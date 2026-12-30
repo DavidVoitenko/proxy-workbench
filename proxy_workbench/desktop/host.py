@@ -339,6 +339,15 @@ def unverified_gui():
               'If that does not help, restart the computer.')
 
 
+def forbidden_file(path):
+    """A start with sudo or a copied folder leaves files of another owner. Nobody runs then, and waiting changes nothing."""
+    return tr(f'Программа не может записывать в файл {path}.\nВозможно, его создал другой пользователь или запуск '
+              f'с sudo. Верните себе доступ к папке {path.parent}. Другую папку для данных задаёт переменная {DATA_ENV}.',
+              f'The application cannot write to the file {path}.\nAnother user or a start with sudo may have created it. '
+              f'Give yourself access to the folder {path.parent}. The variable {DATA_ENV} sets another folder for the '
+              f'data.')
+
+
 # --------------------------------------------------------------------------
 # the host: one process, one instance, one lifecycle
 # --------------------------------------------------------------------------
@@ -471,13 +480,14 @@ class DesktopHost:
                 closing = closing or url is False
             # The page of a closing copy still answers for a moment. Nobody should be sent there.
             url = '' if closing else published_url(self.layout)
-            if url or time.monotonic() >= deadline:
+            if url or self.lock.denied or time.monotonic() >= deadline:
                 break
             time.sleep(.2)                  # A second click came while the first copy is starting or closing.
             if self.claim():
                 return -1
         if not url:
-            startup_help.tell(unverified_gui(), quiet=self.background)
+            startup_help.tell(forbidden_file(self.lock.path) if self.lock.denied else unverified_gui(),
+                              quiet=self.background)
             return 2
         if not self.background and '--no-browser' not in self.argv:
             self.open_interface(url)

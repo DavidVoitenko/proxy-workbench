@@ -56,15 +56,16 @@ func TestSignedList(t *testing.T) {
 		t.Error("one list stands for another")
 	}
 	for address, path := range map[string]string{
-		"https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt":      "",
-		"https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/fresh.txt":                "fresh.txt",
-		"https://cdn.statically.io/gh/DavidVoitenko/proxy-workbench/servers/servers/DE.txt":      "servers/DE.txt",
-		"https://testingcf.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/servers/NL.txt": "servers/NL.txt",
-		"https://proxyworkbench.com/gh/DavidVoitenko/proxy-workbench/servers/fresh.txt":          "fresh.txt",
-		"https://files.example.org/pwb/DavidVoitenko/proxy-workbench/servers/fresh.txt":          "fresh.txt",
-		"HTTPS://files.example.org/pwb/DavidVoitenko/proxy-workbench/servers/fresh.txt":          "fresh.txt",
-		"https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/proxies.txt":          "",
-		"https://cdn.jsdelivr.net/gh/somebody/lists@main/fresh.txt":                              "",
+		"https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt":                    "",
+		"https://raw.githubusercontent.com/somebody/copy/main/DavidVoitenko/proxy-workbench/servers/fresh.txt": "fresh.txt",
+		"https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/fresh.txt":                              "fresh.txt",
+		"https://cdn.statically.io/gh/DavidVoitenko/proxy-workbench/servers/servers/DE.txt":                    "servers/DE.txt",
+		"https://testingcf.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/servers/NL.txt":               "servers/NL.txt",
+		"https://proxyworkbench.com/gh/DavidVoitenko/proxy-workbench/servers/fresh.txt":                        "fresh.txt",
+		"https://files.example.org/pwb/DavidVoitenko/proxy-workbench/servers/fresh.txt":                        "fresh.txt",
+		"HTTPS://files.example.org/pwb/DavidVoitenko/proxy-workbench/servers/fresh.txt":                        "fresh.txt",
+		"https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/proxies.txt":                        "",
+		"https://cdn.jsdelivr.net/gh/somebody/lists@main/fresh.txt":                                            "",
 	} {
 		if found := signedPath(address); found != path {
 			t.Error(address, found)

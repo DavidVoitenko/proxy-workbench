@@ -175,7 +175,7 @@ class GuiPortConflictTests(unittest.TestCase):
 
     def test_desktop_fallback_never_opens_an_unverified_address(self):
         host = SimpleNamespace(layout=SimpleNamespace(data=self.home), argv=[], background=False,
-                               running_instance=lambda:None, open_interface=Mock())
+                               running_instance=lambda:None, lock=SimpleNamespace(denied=False), open_interface=Mock())
         self.marker.write_text(json.dumps(dict(port=PORT, instance='f'*32)))
         with patch.object(desktop,'interface_holder',return_value=True), \
                 patch.object(httpx,'head',return_value=httpx.Response(200,headers={'Server':'Proxy Workbench'})) as head:

@@ -26,7 +26,7 @@ To measure the start from the sources on a Mac, run `python -m tests.web.measure
 4. Under **Start at login**, choose **Start when I log in**.
 5. Press **Apply**.
 
-Next time you log in to Windows, macOS or Linux, the app starts without opening your browser. On Windows and Linux, confirm the prompt when turning this on; you can also tick **Start the local gateway at login (127.0.0.1)** there. Portable copies on Windows and Linux do not support start at login. To undo this, choose **Do not start** and press **Apply**.
+Next time you log in to Windows, macOS or Linux, the app starts without opening your browser. On Windows and Linux, confirm the prompt when turning this on; you can also tick **Start the local gateway at login (127.0.0.1)** there. Portable copies on Windows and Linux do not support start at login. To undo this, choose **Do not start** and press **Apply**. After you moved the app or replaced an AppImage with a newer file, turn the start on again: the old entry points to the file that is gone.
 
 In a terminal, use `proxy-workbench --autostart on` or `proxy-workbench --autostart off`. To check the setting, run `proxy-workbench --autostart-status`.
 

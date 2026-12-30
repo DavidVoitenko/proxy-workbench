@@ -270,6 +270,10 @@ class SelfUpdate:
             self._still()
             self._record_source(version)
             ready = self._state['ready']
+            known = ready['version'] if ready else self._state['version']
+            if (known and _newer(known, version) and not rollout.stopped(self.data, known)
+                    and getattr(self.source, 'last_source', ('',))[0] not in ('', 'github')):
+                version, notes = known, self._state['notes']    # A spare place can be behind. Only GitHub takes back.
             if ready and ready['version'] != version:
                 ready = None            # It was replaced or taken back.
             newer = _newer(version, self.current)

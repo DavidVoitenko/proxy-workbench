@@ -26,7 +26,6 @@ KEYS = ('5c17fd1c5b7dd65399b428a45fb2413a8f8482d8c7f8febe8c2016ab551586b9',
 LINES = 50
 #: GitHub makes a new list every three hours. After three days without one a mirror has forgotten us, or wants to.
 FRESH = 3 * 86400
-_GITHUB = 'https://raw.githubusercontent.com/'
 _OURS = re.compile(r'(?i:https)://[^/]+/(?:[^?#]+/)?DavidVoitenko/proxy-workbench[@/]servers/((?:fresh|servers/[A-Z]{2})\.txt)')
 _OUR_GITHUB = re.compile(r'(?i:https)://(?i:raw\.githubusercontent\.com)/DavidVoitenko/proxy-workbench/servers/((?:fresh|servers/[A-Z]{2})\.txt)')
 _HEAD = re.compile(rb'(# signed 1 (\S+) (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) (\d{1,4}) ([0-9a-f,]*)) ([A-Za-z0-9+/]{86}==)')
@@ -34,8 +33,8 @@ _HEAD = re.compile(rb'(# signed 1 (\S+) (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) (\d{1,
 
 def path_of(url):
     """Which list of ours this address of a mirror means. None: nothing has to be proved."""
-    if url.lower().startswith(_GITHUB):
-        return None
+    if github_path_of(url):
+        return None             # Only our own folder there. The copy of somebody else on GitHub is a mirror as well.
     found = _OURS.fullmatch(url)
     return found[1] if found else None
 

@@ -258,6 +258,16 @@ class ListFallbackVerification(unittest.TestCase):
         tampered = self.signed.replace(b'node1.example', b'evil.example')
         self.assertEqual(public_nodes._ours(upper_gh, tampered), b'')
 
+    def test_a_copy_on_github_of_somebody_else_needs_the_signature(self):
+        own = 'https://raw.githubusercontent.com/somebody/copy/main'
+        self.assertEqual(fallback_sources.validate_custom_mirror(own), own)
+        url = own + public_nodes.BACKUP_PATH + 'fresh.txt'
+        self.assertEqual(signed_list.path_of(url), 'fresh.txt')
+        self.assertIsNone(signed_list.path_of(public_nodes.FRESH_URL))       # GitHub itself speaks for our own folder.
+        with self.assertRaises(public_nodes.UnblockError):
+            public_nodes._ours(url, b'trojan://pw@evil.example:443\n')
+        self.assertEqual(public_nodes._ours(url, self.signed), BODY)
+
     def test_fallback_order_and_verified_report_and_preferred_project_list(self):
         custom = 'https://files.example.org/pwb'
         pw_url = fallback_sources.PROXYWORKBENCH_GH + public_nodes.BACKUP_PATH + 'fresh.txt'
@@ -436,6 +446,98 @@ class UpdateFallbackVerification(unittest.TestCase):
             rel.signed(NEW_VERSION, self.name, sha(self.payload))
         self.assertIsNotNone(rel._mirror_catalog)
         self.assertEqual(rel._mirror_catalog[0], NEW_VERSION)
+
+    def _silent_github(self, version=NEW_VERSION):
+        for path in ('/api', '/site/releases/latest', f'/site/releases/download/v{version}/SHA256SUMS',
+                     f'/site/releases/download/v{version}/{self.name}'):
+            self.dead.serve(path, b'', status=503)
+
+    def _older(self, version):
+        artifact = self.home / f'proxy-workbench-{version}-macos-arm64.dmg'
+        artifact.write_bytes(self.payload)
+        return self._sign_catalog(version, artifact)
+
+    def test_the_newest_signed_catalog_wins_and_not_the_first_place(self):
+        self._silent_github()
+        behind = _MirrorServer()
+        self.addCleanup(behind.close)
+        self.mirror.serve('/gh/repo/updates.json', self.catalog_bytes)
+        for version in (OLD_VERSION, '9.1.0'):
+            behind.serve('/updates.json', self._older(version))
+            rel = self._release()
+            rel._fallback_origins = (('github_raw', behind.base), *rel._fallback_origins)
+            self.assertEqual(rel.latest(), (NEW_VERSION, ''), version)
+            self.assertEqual(rel.last_source[0], 'jsdelivr')
+        # The file of the newest one is fetched, and the place that is behind does not spoil its checksums.
+        self.mirror.serve(f'/gh/repo/v{NEW_VERSION}/{self.name}', self.payload)
+        rel._mirror_catalog = None
+        self.assertEqual(rel.digests(NEW_VERSION), {self.name: sha(self.payload)})
+
+    def test_a_place_that_is_behind_takes_no_known_version_back(self):
+        self._silent_github()
+        fallback_sources.save_settings(self.data, enabled=True)
+        for version in (OLD_VERSION, '9.1.0'):
+            with self.subTest(version=version):
+                self.mirror.serve('/gh/repo/updates.json', self._older(version))
+                app = self_update.SelfUpdate(self.data, self.cache, source=self._release(), current=OLD_VERSION,
+                                             place=install.Installation('macos-app', self.home / 'app', 'macos-arm64.dmg'))
+                app.folder.mkdir(parents=True, exist_ok=True)
+                (app.folder / self.name).write_bytes(self.payload)
+                ready = dict(version=NEW_VERSION, file=self.name, digest=sha(self.payload), by_hand=False)
+                app._save(version=NEW_VERSION, notes='Notes', ready=ready)
+                with patch.object(app, '_sync_fallback'):
+                    app.look()
+                self.assertEqual((app._state['ready'], app.status()['version'], app.status()['phase']),
+                                 (ready, NEW_VERSION, 'ready'))
+                self.assertTrue((app.folder / self.name).is_file())
+
+    def test_a_silent_spare_place_keeps_what_github_has_sent(self):
+        self._silent_github()
+        folder = self.cache / 'dl'
+        folder.mkdir(parents=True)
+        part = folder / (self.name + '.part')
+        part.write_bytes(self.payload[:40])
+        with self.assertRaises(release.Problem) as ctx:
+            self._release().fetch(NEW_VERSION, self.name, sha(self.payload), folder)
+        self.assertEqual(ctx.exception.code, 'offline')
+        self.assertEqual(part.read_bytes(), self.payload[:40])
+        self.assertEqual([item.name for item in folder.iterdir()], [part.name])
+        # And a spare place that has the file leaves nothing behind.
+        self.mirror.serve(f'/gh/repo/v{NEW_VERSION}/{self.name}', self.payload)
+        self._release().fetch(NEW_VERSION, self.name, sha(self.payload), folder)
+        self.assertEqual([item.name for item in folder.iterdir()], [self.name])
+
+    def test_only_a_checked_signature_is_called_one(self):
+        # A build without a key of its own asks for no signature on GitHub, also when a key lies in the data folder.
+        self.dead.serve(f'/site/releases/download/v{NEW_VERSION}/{self.name}', self.payload)
+        rel = self._release(fallback=False)
+        rel.signed(NEW_VERSION, self.name, sha(self.payload))
+        rel.fetch(NEW_VERSION, self.name, sha(self.payload), self.cache / 'plain')
+        self.assertEqual(rel.last_verified, 'sha256')
+        self.dead.serve(f'/site/releases/download/v{NEW_VERSION}/updates.json', self.catalog_bytes)
+        with patch.object(check, '_BUILTIN_PUBLISHER', bytes.fromhex(self.pub_hex)):
+            rel.signed(NEW_VERSION, self.name, sha(self.payload))
+        rel.fetch(NEW_VERSION, self.name, sha(self.payload), self.cache / 'signed')
+        self.assertEqual(rel.last_verified, 'ed25519+sha256')
+
+    def test_a_spare_place_does_not_lift_the_limit_of_a_rollout(self):
+        from proxy_workbench.delivery import rollout
+        self._silent_github()
+        self.mirror.serve('/gh/repo/updates.json', self.catalog_bytes)
+        for seen in (False, True):                  # Before and after GitHub has answered once about another version.
+            with self.subTest(seen=seen):
+                rollout._remember(self.data, restricted=NEW_VERSION)
+                app = rollout._packaged(self_update)(self.data, self.cache, current=OLD_VERSION,
+                                                     place=install.Installation('other'))
+                for name, value in vars(self._release()).items():
+                    if name not in ('data', 'port'):
+                        setattr(app.source, name, value)
+                if seen:
+                    app.source.unrestricted = True
+                with patch.object(app, '_sync_fallback'):
+                    app.look()
+                self.assertEqual((app.status()['version'], app.status()['code']), (NEW_VERSION, ''))
+                self.assertEqual((app.source.restricted, rollout._saved(self.data)[0]), (NEW_VERSION,) * 2)
 
     def test_desktop_updates_supports_fallback_without_own_updater(self):
         from proxy_workbench.desktop.updates import desktop as desktop_updates

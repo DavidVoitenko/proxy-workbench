@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import plistlib
 import re
+import shlex
 import subprocess
 import tempfile
 import time
@@ -207,6 +208,10 @@ def autostart_status(layout=None, *, platform=None, environ=None, executable=Non
             previous = autostart_command(platform=platform, executable=executable)
             legacy = ' '.join(f'"{part}"' if ' ' in part else part for part in previous)
             if not any(f'Exec={line}' in lines for line in (_linux_exec(command), legacy)):
+                if _linux_gone(lines):
+                    return AutostartStatus(platform, True, False, path, command, tr(
+                        'Автозапуск ведёт к программе, которой больше нет. Включите его заново.',
+                        'The login item starts a copy that is gone. Turn it on again.'))
                 return AutostartStatus(platform, False, False, path, reason=tr(
                     'Автозапуск занят другой установкой.', 'Another installation owns the login item.'))
             if 'Hidden=true' in lines or 'X-GNOME-Autostart-enabled=false' in lines:
@@ -265,6 +270,22 @@ def _linux_exec(command):
         arg = re.sub(r'(["\x60$\\])', r'\\\1', arg)
         return '"' + arg.replace('\\', '\\\\').replace('%', '%%') + '"'
     return ' '.join(map(quote, command))
+
+
+def _linux_gone(lines):
+    """Our own entry for a program that no longer exists: each AppImage has its version in its name, and the old one went.
+
+    A line with escapes is not judged, because it could be read wrongly. A disk that is not connected now proves nothing.
+    """
+    line = next((line[5:] for line in lines if line.startswith('Exec=')), '')
+    try:
+        command = [part.replace('%%', '%') for part in shlex.split(line)]
+    except ValueError:
+        return False
+    if '\\' in line or '--background' not in command:
+        return False
+    path = Path(command[0])
+    return path.is_absolute() and path.parts[1:2] not in (('media',), ('mnt',), ('run',)) and not os.path.lexists(path)
 
 
 def _write_windows_run(key, value):
