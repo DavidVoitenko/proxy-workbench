@@ -41,6 +41,7 @@ history-archive group-plan-backups group-ports.json invite-guides pace.bin pace.
 vpn-device-usage ssh-profiles.json mcp-robots.json mcp-robots.blocked
 outage-pause.json trusted-networks.json network-snapshot.json pool-alerts.lock tailnet-exit.json migration-receipt.json
 orphan-weekly-v1.json orphan-weekly.lock .android-usb.once .pwb-node project-sign.json vault-state.json fallback-sources.json
+offline-pack update-group update-rollout.json update-handover.json page-check.lock run-inputs
 '''.split()))
 _FAMILIES = re.compile(r'\.?(?:gui|desktop|personal|proxies\.sqlite3|grants\.sqlite3|device_usage\.sqlite3)(?:[-.].*)?|'
                        r'\.pwb-.*|.*\.vault|'

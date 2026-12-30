@@ -529,6 +529,17 @@ class PlaceTests(unittest.TestCase):
         self.assertEqual(removal.wipe(places), [])
         self.assertEqual(sorted(path.name for path in found.data.iterdir()), ['guide.pdf', 'personality.txt', 'photos', 'thesis.docx'])
 
+    def test_what_checks_and_updates_leave_in_the_data_folder_goes_too(self):
+        from proxy_workbench.delivery import handover, rollout
+        found = layout(self.home, 'environment', 'Documents')
+        ours = ('run-inputs/7.txt', 'offline-pack/history.json', 'page-check.lock', rollout.LOCAL, rollout._RESTRICTED,
+                handover.TICKET_NAME)
+        self.fill(found.data, *ours, 'letter.txt')
+        places = removal.places(found, home=self.home, environ={}, platform='linux')
+        self.assertEqual([Path(path).name for path in removal.plan(places)['strange']], ['letter.txt'])
+        self.assertEqual(removal.wipe(places), [])
+        self.assertEqual([path.name for path in found.data.iterdir()], ['letter.txt'])
+
     def test_a_folder_named_backups_keeps_what_is_not_ours(self):
         found = layout(self.home, 'environment', 'Documents')
         self.fill(found.data, 'backups/proxies.sqlite3.v18.x.bak', 'backups/family.zip', 'vpn-grants/x', 'self-update.json')
