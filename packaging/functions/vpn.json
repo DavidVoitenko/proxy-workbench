@@ -3237,8 +3237,8 @@
   "en": "Assign different exit countries to websites",
   "what_ru": "Выберите до четырёх стран для 20 сайтов и их поддоменов. Если для сайта ещё и закреплён сервер, оба правила должны выбрать один доступный сервер. Иначе сайт не откроется.",
   "what_en": "Choose up to four countries for up to 20 sites and their subdomains. If you also pin a server for a site, both rules must select the same available server or the site will stay closed.",
-  "where": "Интернет → Все способы и настройки → Какие сайты идут через подключение → Открывать сайт из страны",
-  "where_en": "Internet → All ways and settings → Which sites go through the connection → Open a site from a country",
+  "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Открывать сайт из страны",
+  "where_en": "Internet → All ways and settings → Choose which sites go through the connection → Open a site from a country",
   "guide": "docs/vpn/site-country.ru.md",
   "guide_ok": true
  },

@@ -42,7 +42,7 @@ If you already have a `.pwpack` file ([Pass the app on without internet](without
 3. Build a reserve on normal Wi-Fi: on a computer, press **Connect** once and allow free servers with **Got it, connect** so the app saves up to 200 servers; on Android, open **More → Closed networks** and tap **Get ready** ([Only approved sites open](allowed-sites-only.md)).
 4. If you have your own server, add it under **I have my own proxy** and confirm that it connects ([Connect your own server](i-have-a-key.md)). Free servers come and go and are not safe for passwords or banking.
 5. Make an offline `.pwopen` backup file under **All ways and settings → Share the app → GitHub does not open? → Give it without internet → Make a file**, and write the password separately on paper ([Pass the app on without internet](without-internet.md)).
-6. If you want automatic protection on cafés and hotel Wi-Fi, open **All ways and settings → Unfamiliar networks** and turn on **Turn the VPN on in networks I have not marked as mine**. Before travelling, check local rules ([Is a VPN legal where you live?](is-vpn-legal.md)).
+6. If you want automatic protection on cafés and hotel Wi-Fi, open **All ways and settings → Choose which sites go through the connection → Unfamiliar networks** and turn on **Turn the VPN on in networks I have not marked as mine**. Before travelling, check local rules ([Is a VPN legal where you live?](is-vpn-legal.md)).
 
 ## If it did not work
 
