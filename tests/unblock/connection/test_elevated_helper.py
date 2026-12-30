@@ -1,0 +1,499 @@
+"""The lasting helper: what it lets in, how it comes and goes, and that the question stays for everybody else.
+
+Nothing here has administrator's rights and nothing is installed in the system. A small stand-in for launchd and systemd
+listens on a socket in a folder of the test and starts one process for each connection, as they do.
+packaging/native_checks/stay_allowed.py does the same with the real systems on disposable machines.
+"""
+from __future__ import annotations
+
+from contextlib import suppress
+import hashlib
+import json
+import os
+from pathlib import Path
+import plistlib
+import signal
+import socket
+import stat
+import subprocess
+import sys
+import threading
+import time
+from types import SimpleNamespace
+import unittest
+from unittest import mock
+
+from proxy_workbench.unblock.connection import elevated, elevated_helper as helper, elevated_host as host
+from proxy_workbench.unblock.nodes import profile
+from proxy_workbench.unblock.nodes.model import UnblockError
+from tests.unblock.connection import test_unblock_elevated as here
+from tests.unblock.connection import test_unblock_runtime as fake
+from tests.unblock.connection.test_unblock_runtime import node
+
+POSIX = os.name == 'posix'
+
+#: The helper of the tests: this account plays the administrator, and folders of the test play those of the system.
+PLACE = '''
+from proxy_workbench.unblock.connection import elevated_helper as helper
+
+home = folder
+
+class Place(helper.Unix):
+    root = os.getuid()
+    folder = home / 'system' / 'helper'
+    socket = home / 'door'
+    unit = home / 'system' / 'unit'
+    places = (unit,)
+    def _parent(self):
+        return self.folder.parent
+    def listening(self):
+        return self.unit.exists()
+    def session_folder(self):
+        return home / 'administrator' / host.FOLDER
+    def problem(self):
+        return None
+    def user(self):
+        found = home / 'user'
+        return found.read_text() if found.exists() else super().user()
+    def fill(self, fresh):
+        (fresh / 'program').write_text((home / 'next').read_text() if (home / 'next').exists() else '#!/bin/sh\\nexit 0\\n')
+        (fresh / 'program').chmod(0o755)
+        return [str(self.folder / 'program')]
+    def register(self, owner, words):
+        (home / 'registered').write_text(json.dumps([owner, words]))
+        if (home / 'refuse').exists():
+            raise host.UnblockError('helper_not_registered')
+        self.unit.write_text(owner)
+    def unregister(self):
+        self.unit.unlink(missing_ok=True)
+
+def closed(path, root=0):
+    return not any(info.st_mode & 0o022 for info in (os.lstat(path), os.lstat(os.path.dirname(path))))
+helper.closed = closed
+helper.place = Place
+'''
+
+
+def script(tail):
+    """The administrator's process of the other tests with another last word."""
+    head, found, rest = here.HOST.partition('code = host.main(sys.argv[1:], Host())\n')
+    assert found
+    return head.replace('host._PINS = ', PLACE + '\nhost._PINS = ') + tail + rest
+
+
+SERVE = script('code = helper.main(sys.argv[1:], Host())\n')
+
+
+@unittest.skipUnless(POSIX, 'launchd and systemd')
+class HelperCase(here.DeviceCase):
+    def setUp(self):
+        super().setUp()
+        (self.folder / 'system').mkdir(mode=0o755)
+        scope = dict(os=os, json=json, host=host, folder=self.folder)
+        before = helper.closed, helper.place
+        exec(PLACE, scope)                          # The same helper on the side of the application.
+        self.addCleanup(lambda: setattr(helper, 'closed', before[0]) or setattr(helper, 'place', before[1]))
+        self.here = scope['Place']()
+        self.enterContext(mock.patch.object(elevated, 'administrator', lambda: False))
+        self.enterContext(mock.patch.object(elevated, 'available', lambda: dict(platform=elevated.PLATFORM, how='pkexec')))
+        pins = {(self.binary.stat().st_size, self.digest)}
+        self.enterContext(mock.patch.object(host, 'pins', lambda: pins))
+        self.started, self.door = [], None
+        self.system()
+
+    def command(self, *rest):
+        self.words = rest
+        text = script('code = helper.main(sys.argv[1:], Host()) if sys.argv[1] in helper.WORDS else host.main(sys.argv[1:], Host())\n')
+        return [sys.executable, '-c', text, str(here.ROOT), str(self.folder), *rest]
+
+    def system(self):
+        """launchd or systemd: one process for each connection, with the connection as its first file."""
+        self.door = socket.socket(socket.AF_UNIX)
+        self.door.bind(str(self.folder / 'door'))
+        self.door.listen(8)
+        self.addCleanup(self.door.close)
+        self.addCleanup(lambda: [child.wait(20) for child in self.started])
+        threading.Thread(target=self._accept, args=(self.door,), daemon=True).start()
+
+    def _accept(self, door):
+        while True:
+            try:
+                sock, _ = door.accept()
+            except OSError:
+                return
+            with sock:
+                if not (self.folder / 'system' / 'unit').exists():
+                    continue
+                self.started.append(subprocess.Popen(
+                    [sys.executable, '-c', SERVE, str(here.ROOT), str(self.folder), 'helper'], stdin=sock,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+
+    def ask(self, command, how):
+        self.questions += 1
+        self.assertEqual(how, 'pkexec')
+        return elevated.Question('direct', command)
+
+    def allow(self):
+        helper.allow(ask=self.ask)
+
+    def record(self, **changes):
+        path = self.here.folder / helper.RECORD
+        path.write_text(json.dumps(dict(json.loads(path.read_text()), **changes)))
+
+    def nothing(self):
+        self.assertFalse(self.here.exists())
+        self.assertEqual(list((self.folder / 'system').iterdir()), [])
+
+
+class SessionTests(HelperCase):
+    def test_after_one_question_the_whole_computer_needs_none(self):
+        self.health(tun='up', a=1)
+        self.assertEqual(helper.state(), dict(state='absent', works=False))
+        self.allow()
+        self.assertEqual((helper.state()['state'], self.questions), ('ready', 1))
+        for _ in range(2):
+            session = self.session()
+            state = session.start([node('a')], profile.Options(tun=True))
+            self.assertEqual((state['state'], state['device'], fake.request(state['port'])), ('on', 'on', 'a'))
+            self.assertIs(session._device._question, elevated._Allowed)
+            session.stop()
+            self.wait(lambda: not self.left())
+        self.assertEqual(self.questions, 1)
+        self.assertEqual(self.wall()[-1][0], 'clear')
+
+    def test_killed_helper_is_cleaned_up_like_every_session(self):
+        self.health(tun='up', a=1)
+        self.allow()
+        session = self.session(kill_switch=True)
+        session.start([node('a')], profile.Options(tun=True))
+        os.kill(self.number('process'), signal.SIGKILL)
+        self.wait(lambda: session.state()['state'] == 'off', 20)
+        self.assertEqual(session.state()['code'], 'device_lost')
+        self.wait(lambda: not self.left())
+
+    def test_changed_core_does_not_run(self):
+        self.allow()
+        self.binary.write_bytes(self.binary.read_bytes()[:-1] + b'#')
+        self.fails('binary_mismatch', self.device().__enter__)
+        self.assertEqual(self.calls(), [])
+        self.wait(lambda: not self.left())
+
+    def test_a_helper_that_does_not_answer_leaves_the_question(self):
+        self.health(tun='up', a=1)
+        self.allow()
+        self.door.close()                       # The system does not listen any more.
+        self.wait(lambda: self._dead())
+        session = self.session()
+        self.assertEqual(session.start([node('a')], profile.Options(tun=True))['state'], 'on')
+        self.assertEqual(self.questions, 2)
+
+    def _dead(self):
+        with socket.socket(socket.AF_UNIX) as probe:
+            return probe.connect_ex(str(self.folder / 'door')) != 0
+
+    def test_nobody_in_front_of_the_computer_sees_a_window(self):
+        for prepare in (lambda: None, lambda: (self.allow(), self.record(contract='0' * 64)), self.door.close):
+            prepare()
+            asked, device = self.questions, self.device()
+            device.quiet = True
+            self.fails('helper_silent', device.__enter__)
+            self.assertEqual(self.questions, asked)
+
+    def test_an_update_of_the_program_asks_once(self):
+        self.allow()
+        self.record(version='1.0.0')
+        self.assertEqual(helper.state(), dict(state='old', works=True))
+        device = self.device()                  # Alone, the old one still works, because it understands everything.
+        device.quiet = True
+        device.__enter__()
+        device.close()
+        self.assertEqual(self.questions, 1)
+        for _ in range(2):
+            device = self.device()
+            device.__enter__()
+            self.assertEqual((self.questions, helper.state()['state']), (2, 'ready'))
+            device.close()
+
+    def test_a_refused_renewal_is_a_refusal(self):
+        self.allow()
+        self.record(version='1.0.0')
+        self.ask = lambda command, how: SimpleNamespace(passed=False, poll=lambda: 'device_refused', cancel=int, finish=int)
+        self.fails('device_refused', self.device().__enter__)
+        self.assertEqual(helper.state()['state'], 'old')
+
+    def test_who_said_no_is_asked_as_before(self):
+        self.health(tun='up', a=1)
+        for _ in range(2):
+            session = self.session()
+            session.start([node('a')], profile.Options(tun=True))
+            session.stop()
+        self.assertEqual((self.questions, self.started, helper.state()['state']), (2, [], 'absent'))
+        self.nothing()
+
+
+class DoorTests(HelperCase):
+    """Who may speak, and what may be said."""
+
+    def speak(self, *messages):
+        """The exit code of the helper and what it has answered."""
+        channel, heard = self.here.knock(), []
+        try:
+            for message in messages:
+                channel.send(message)
+            with suppress(EOFError):
+                while True:
+                    heard.append(channel.receive(10))
+        except EOFError:
+            pass
+        finally:
+            channel.close()
+        return self.started[-1].wait(15), heard
+
+    def test_only_three_words_open_it(self):
+        self.allow()
+        word = host.PROTOCOL
+        for message in (dict(helper=word, do='stay'), dict(helper=word, do='install'), dict(helper=word), dict(do='session'),
+                        dict(helper='0', do='session'), dict(helper=word, do='session', path='/etc/passwd'),
+                        dict(helper=word, do=['session']), dict(token='x' * 64), dict(op='start'), b'core'):
+            with self.subTest(message=message):
+                self.assertEqual(self.speak(message), (3, []))
+        self.assertEqual(self.speak(dict(helper=word, do='look')), (0, [dict(open=word, contract=helper.contract())]))
+        self.assertFalse(self.place.exists())
+
+    def test_silence_ends_it(self):
+        self.allow()
+        sock = socket.socket(socket.AF_UNIX)
+        self.addCleanup(sock.close)
+        sock.connect(str(self.folder / 'door'))
+        self.wait(lambda: len(self.started) == 2)
+        sock.shutdown(socket.SHUT_WR)
+        self.assertEqual(self.started[-1].wait(15), 6)
+
+    def test_another_account_is_refused_by_its_number(self):
+        self.allow()
+        self.record(owner=str(os.getuid() + 1))
+        self.assertEqual(helper.state(), dict(state='other', works=False))
+        self.assertEqual(self.speak(dict(helper=host.PROTOCOL, do='session')), (3, []))
+        device = self.device()                  # And the application of that account asks as before.
+        device.__enter__()
+        self.assertEqual(self.questions, 2)
+
+    def test_a_helper_of_a_changed_folder_does_not_work(self):
+        self.allow()
+        for path, mode in ((self.here.folder / 'program', 0o775), (self.here.folder, 0o777), (self.here.folder / helper.RECORD, 0o666)):
+            before = stat.S_IMODE(path.stat().st_mode)
+            path.chmod(mode)
+            self.assertEqual(self.speak(dict(helper=host.PROTOCOL, do='session')), (3, []), path)
+            path.chmod(before)
+        self.assertEqual(self.speak(dict(helper=host.PROTOCOL, do='look'))[0], 0)
+
+    def test_nobody_else_can_play_the_helper(self):
+        self.allow()
+        with mock.patch.object(type(self.here), 'root', os.getuid() + 1):
+            self.assertIsNone(self.here.record())   # Its record is not one of the administrator either.
+            self.fails('helper_silent', self.here.knock)
+
+    def test_requests_of_a_session_are_the_same_short_list(self):
+        self.health(tun='up', a=1)
+        self.allow()
+        device = self.device()
+        device.__enter__()
+        for word in ('stay', 'leave', 'look', 'shell', 'install', 'helper'):
+            self.fails('invalid_request', device.request, word, path='/tmp/x')
+        core = device.core()
+        self.fails('not_allowed', device.request, 'call', run=core._run, method='PUT', path='/configs?force=true',
+                   body=dict(path='/etc/passwd'))
+
+
+class ComingAndGoingTests(HelperCase):
+    def test_the_account_takes_it_away_without_a_question(self):
+        self.allow()
+        helper.forget(ask=self.ask)
+        self.assertEqual(self.questions, 1)
+        self.nothing()
+        helper.forget(ask=self.ask)             # Nothing to do is no question either.
+        self.assertEqual(self.questions, 1)
+
+    def test_a_broken_or_foreign_one_goes_with_a_question(self):
+        for change in (lambda: (self.folder / 'system' / 'unit').unlink(),
+                       lambda: self.record(owner=str(os.getuid() + 1)),
+                       lambda: (self.here.folder / helper.RECORD).write_text('{')):
+            self.allow()
+            change()
+            asked = self.questions
+            helper.forget(ask=self.ask)
+            self.assertEqual(self.questions, asked + 1)
+            self.nothing()
+
+    def test_it_does_not_go_under_a_running_session(self):
+        self.allow()
+        device = self.device()
+        device.__enter__()
+        self.fails('device_busy', helper.forget, ask=self.ask)
+        self.fails('device_busy', helper.allow, ask=self.ask)
+        self.assertEqual(helper.state()['state'], 'ready')
+        self.assertFalse(device.lost)
+        device.close()
+        helper.forget(ask=self.ask)
+        self.nothing()
+
+    def test_a_copy_that_does_not_start_changes_nothing(self):
+        (self.folder / 'next').write_text('#!/bin/sh\nexit 9\n')
+        self.assertEqual(self.fails('helper_does_not_start', self.allow).detail, 'exit 9')
+        self.nothing()
+        (self.folder / 'next').unlink()
+        self.allow()
+        before = (self.here.folder / 'program').stat().st_ino
+        (self.folder / 'next').write_text('#!/bin/sh\nexit 9\n')
+        self.fails('helper_does_not_start', self.allow)
+        self.assertEqual((before, helper.state()['state']), ((self.here.folder / 'program').stat().st_ino, 'ready'))
+
+    def test_a_system_that_refuses_leaves_nothing(self):
+        (self.folder / 'refuse').touch()
+        self.fails('helper_not_registered', self.allow)
+        self.nothing()
+
+    def test_leftovers_of_a_killed_attempt_go_with_the_next(self):
+        rest = self.folder / 'system' / '.helper-00'
+        rest.mkdir()
+        (rest / 'x').touch()
+        self.allow()
+        self.assertFalse(rest.exists())
+
+    def test_the_record_holds_no_secret(self):
+        self.allow()
+        found = json.loads((self.here.folder / helper.RECORD).read_text())
+        self.assertEqual(found, dict(owner=str(os.getuid()), version=helper.PRODUCT_VERSION, contract=helper.contract()))
+        owner, words = json.loads((self.folder / 'registered').read_text())
+        self.assertEqual((owner, words), (str(os.getuid()), [str(self.here.folder / 'program')]))
+
+    def test_the_question_for_installing_is_not_the_one_for_a_session(self):
+        self.allow()
+        self.assertEqual((self.words[0], len(self.words)), ('stay', 5))
+        texts = {elevated._reason(words) for words in (['device', '1', '/x', '501', 'a'], ['device', 'stay', '1'], ['device', 'leave', '1'])}
+        self.assertEqual(len(texts), 3)
+
+
+class FileTests(unittest.TestCase):
+    @unittest.skipUnless(POSIX, 'owners and modes')
+    def test_a_place_that_others_can_change_is_not_closed(self):
+        rows = {}
+
+        def look(path):
+            return rows.get(str(path), SimpleNamespace(st_uid=0, st_gid=0, st_mode=stat.S_IFDIR | 0o755))
+
+        with mock.patch.object(helper.os, 'lstat', look), mock.patch.object(helper.os.path, 'realpath', str):
+            self.assertTrue(helper.closed('/opt/a/b'))
+            for path in ('/opt/a/b', '/opt/a', '/opt', '/'):
+                for uid, gid, mode, expected in ((501, 0, 0o755, False), (0, 0, 0o757, False), (0, 80, 0o775, False),
+                                                 (0, 0, 0o775, True), (0, 0, 0o1777, False), (0, 80, 0o755, True)):
+                    rows = {path: SimpleNamespace(st_uid=uid, st_gid=gid, st_mode=stat.S_IFDIR | mode)}
+                    self.assertEqual(helper.closed('/opt/a/b'), expected, (path, uid, gid, oct(mode)))
+
+    @unittest.skipUnless(POSIX, 'links')
+    def test_a_copy_holds_only_what_lies_in_the_tree(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder, 'App.app')
+            (source / 'a/b').mkdir(parents=True)
+            (source / 'a/program').write_text('x')
+            (source / 'a/program').chmod(0o777)
+            (source / 'a/b/data').write_text('y')
+            (source / 'a/b/data').chmod(0o666)
+            (source / 'a/b/link').symlink_to('../program')
+            (source / 'a/__pycache__').mkdir()
+            helper._copy(source, Path(folder, 'copy'))
+            copy = Path(folder, 'copy')
+            self.assertEqual({str(path.relative_to(copy)): oct(stat.S_IMODE(path.lstat().st_mode))
+                              for path in copy.rglob('*') if not path.is_symlink()},
+                             {'a': '0o755', 'a/b': '0o755', 'a/program': '0o755', 'a/b/data': '0o644'})
+            self.assertEqual(os.readlink(copy / 'a/b/link'), '../program')
+            for goal in ('/etc/passwd', '../../../outside', '../..'):
+                (source / 'a/b/link').unlink()
+                (source / 'a/b/link').symlink_to(goal)
+                with self.assertRaises(UnblockError):
+                    helper._copy(source, Path(folder, 'copy-' + hashlib.md5(goal.encode()).hexdigest()))
+            (source / 'a/b/link').unlink()
+            os.mkfifo(source / 'a/b/link')
+            with self.assertRaises(UnblockError):
+                helper._copy(source, Path(folder, 'copy-pipe'))
+
+    def test_a_record_is_three_short_texts(self):
+        good = dict(owner='501', version='4.8.0', contract='a')
+        self.assertEqual(helper._read_record(json.dumps(good).encode()), good)
+        for wrong in (b'', b'[]', b'{}', b'[' * 100000, json.dumps(dict(good, more='1')).encode(),
+                      json.dumps(dict(good, owner=501)).encode(), json.dumps(dict(good, version='1' * 300)).encode()):
+            self.assertIsNone(helper._read_record(wrong))
+
+    def test_wrong_words_end_at_once(self):
+        session = mock.Mock()
+        for words, code in ((['helper', 'x'], 2), (['check', '/x'], 2), (['stay'], 2), (['leave', '1', '/x'], 2), (['stay', '2', '/x', '501', 'a' * 64], 2)):
+            self.assertEqual(helper.main(words, session, mock.Mock()), code, words)
+        session.prepare.assert_not_called()
+        self.assertEqual(helper.main(['check']), 0)
+
+    @unittest.skipUnless(POSIX, 'the Python of a Linux system')
+    def test_a_python_that_somebody_else_can_change_is_refused(self):
+        import tempfile
+        with mock.patch.object(helper, 'closed', lambda path, root=0: False):
+            self.assertIsNone(helper._system_python())
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(helper, 'closed', lambda path, root=0: True), \
+                mock.patch('sysconfig.get_path', lambda name: folder), \
+                mock.patch.object(helper.sys, 'executable', '/usr/bin/python3'), mock.patch.object(helper.os.path, 'realpath', str):
+            Path(folder, 'json.py').touch()     # A file of this account inside a closed library.
+            self.assertIsNone(helper._system_python() if os.getuid() else None)
+            Path(folder, 'json.py').unlink()
+            self.assertEqual(helper._system_python(), '/usr/bin/python3')
+
+
+class SystemTests(unittest.TestCase):
+    """What launchd and systemd are told."""
+
+    def test_launchd_listens_for_one_account_and_starts_nothing_by_itself(self):
+        mac = helper.Mac()
+        found = plistlib.loads(mac.settings('501', ['/Library/x/Proxy Workbench', '--wireguard-guard', 'device']))
+        self.assertEqual(found['ProgramArguments'], ['/Library/x/Proxy Workbench', '--wireguard-guard', 'device', 'helper'])
+        self.assertEqual(found['Sockets']['Listener'], dict(
+            SockPathName='/private/var/run/org.proxyworkbench.helper.sock', SockPathOwner=501, SockPathMode=0o600))
+        self.assertEqual((found['RunAtLoad'], found['inetdCompatibility'], found['AbandonProcessGroup']), (False, dict(Wait=False), True))
+        self.assertNotIn('KeepAlive', found)
+        self.assertEqual(sorted(found['EnvironmentVariables']), ['LC_ALL', 'PATH', 'TMPDIR'])
+        self.assertTrue(found['EnvironmentVariables']['TMPDIR'].startswith(str(mac.folder)))
+        with self.assertRaises(ValueError):
+            mac.settings('0x1', [])
+
+    def test_systemd_listens_for_one_account_and_starts_nothing_by_itself(self):
+        linux = helper.Linux()
+        door, work = (text.decode().splitlines() for text in linux.settings('1000', ['/usr/bin/python3.12', '-I', '/opt/x/start.py']))
+        for line in ('ListenStream=/run/proxy-workbench-helper.sock', 'SocketUser=1000', 'SocketMode=0600', 'Accept=yes'):
+            self.assertIn(line, door)
+        for line in ('ExecStart=/usr/bin/python3.12 -I /opt/x/start.py helper', 'StandardInput=socket', 'KillMode=process'):
+            self.assertIn(line, work)
+        self.assertNotIn('[Install]', work)
+        self.assertFalse([line for line in work if line.startswith('Restart=')])
+        for word in ('/opt/a b', '/opt/$HOME', '/opt/%h', '/opt/a;b', '/opt/a\nExecStartPre=/x'):
+            with self.assertRaises(UnblockError):
+                linux.settings('1000', [word])
+        with self.assertRaises(ValueError):
+            linux.settings('root\nx', ['/x'])
+
+    def test_where_it_is_not_offered(self):
+        with mock.patch.object(elevated, 'available', lambda: None):
+            self.assertEqual(helper.problem(), 'helper_not_needed')
+        with mock.patch.object(elevated, 'available', lambda: dict(how='direct')):
+            self.assertEqual(helper.problem(), 'helper_not_needed')
+        self.assertEqual(helper.Mac().problem(), 'helper_needs_app')    # From a checkout, with the Python of the person.
+        with mock.patch.object(helper.Path, 'is_dir', lambda path: False):
+            self.assertEqual(helper.Linux().problem(), 'helper_needs_systemd')
+
+    def test_both_sides_agree_about_everything_that_can_change(self):
+        base = helper.contract()
+        for target, name, value in ((host, 'PROTOCOL', '9'), (host, 'PARTS', ('x',)), (host, 'pins', lambda: {(1, 'a')}),
+                                    (host.limits, 'OPTIONS', {'server': 'text'})):
+            with mock.patch.object(target, name, value):
+                self.assertNotEqual(helper.contract(), base, name)
+        self.assertRegex(base, '^[0-9a-f]{64}$')
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,0 +1,408 @@
+"""The lasting helper on Windows: a service that starts only when the account that agreed connects.
+
+The service manager lets this account start it and read its state, and nothing more. The service then opens one pipe
+that admits this account, compares its number once more with the one that Windows tells about the other end, serves one
+conversation and ends. The application looks who owns the pipe before it says a word: a program without rights can name
+only itself there.
+
+The program is one packed file. It unpacks itself into a folder below its own, which only administrators can write to:
+the usual one for temporary files is open to everybody.
+"""
+from __future__ import annotations
+
+from contextlib import contextmanager, suppress
+import ctypes as c
+from ctypes import wintypes as w
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+from . import elevated_helper as helper, elevated_host as host, elevated_windows as windows
+from ..nodes.model import UnblockError
+
+
+SERVICE, PIPE = 'ProxyWorkbenchHelper', 'proxy-workbench-helper'
+_KEY = rf'SYSTEM\CurrentControlSet\Services\{SERVICE}'
+_SYSTEM, _ADMINISTRATORS = 'S-1-5-18', 'S-1-5-32-544'
+#: Everybody may read the program and what the helper says about itself. Only administrators may change it.
+_FOLDER = 'O:BAG:BAD:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;0x1200a9;;;BU)'
+#: Read and write a pipe, and nothing else: the general right to write would also allow one more pipe of this name.
+_TALK = 0x12019B
+#: The account may start the service and ask for its state. A program of low integrity, such as a page of a browser, may not
+#: even open the pipe.
+_DOOR = 'O:SYG:SYD:P(A;;GA;;;SY)(A;;{rights:#x};;;{owner})S:(ML;;NWNR;;;ME)'
+_CONTROL = 'D:P(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;LCRPRC;;;{owner})'
+_ABSENT, _DELETED, _RUNNING, _CONTROLLED = 1060, 1072, 1056, 1061
+_STOPPED, _STARTED, _STOPPING = 1, 4, 3
+_ENDS = (1, 5)                      # Stop and the end of Windows.
+
+
+class _Status(c.Structure):
+    """SERVICE_STATUS"""
+    _fields_ = [('type', w.DWORD), ('state', w.DWORD), ('accepts', w.DWORD), ('code', w.DWORD), ('own', w.DWORD),
+                ('step', w.DWORD), ('hint', w.DWORD)]
+
+
+class _Row(c.Structure):
+    """SERVICE_TABLE_ENTRYW"""
+    _fields_ = [('name', w.LPWSTR), ('main', c.c_void_p)]
+
+
+_CALLS = (
+    ('OpenSCManagerW', w.HANDLE, w.LPCWSTR, w.LPCWSTR, w.DWORD), ('OpenServiceW', w.HANDLE, w.HANDLE, w.LPCWSTR, w.DWORD),
+    ('CreateServiceW', w.HANDLE, w.HANDLE, w.LPCWSTR, w.LPCWSTR, w.DWORD, w.DWORD, w.DWORD, w.DWORD, w.LPCWSTR, w.LPCWSTR,
+     c.c_void_p, w.LPCWSTR, w.LPCWSTR, w.LPCWSTR),
+    ('CloseServiceHandle', w.BOOL, w.HANDLE), ('DeleteService', w.BOOL, w.HANDLE),
+    ('StartServiceW', w.BOOL, w.HANDLE, w.DWORD, c.c_void_p), ('ControlService', w.BOOL, w.HANDLE, w.DWORD, c.c_void_p),
+    ('QueryServiceStatus', w.BOOL, w.HANDLE, c.c_void_p),
+    ('ChangeServiceConfig2W', w.BOOL, w.HANDLE, w.DWORD, c.c_void_p),
+    ('SetServiceObjectSecurity', w.BOOL, w.HANDLE, w.DWORD, c.c_void_p),
+    ('StartServiceCtrlDispatcherW', w.BOOL, c.c_void_p),
+    ('RegisterServiceCtrlHandlerExW', w.HANDLE, w.LPCWSTR, c.c_void_p, c.c_void_p),
+    ('SetServiceStatus', w.BOOL, w.HANDLE, c.c_void_p),
+    ('ImpersonateNamedPipeClient', w.BOOL, w.HANDLE), ('RevertToSelf', w.BOOL),
+    ('OpenThreadToken', w.BOOL, w.HANDLE, w.DWORD, w.BOOL, c.c_void_p),
+    ('GetTokenInformation', w.BOOL, w.HANDLE, c.c_int, c.c_void_p, w.DWORD, c.c_void_p),
+    ('SetFileSecurityW', w.BOOL, w.LPCWSTR, w.DWORD, c.c_void_p))
+_loaded = []
+
+
+def _api():
+    """The calls of `advapi32` that only the helper needs."""
+    if not _loaded:
+        library = c.WinDLL('advapi32.dll', use_last_error=True, winmode=windows._SYSTEM32)
+        for function, result, *arguments in _CALLS:
+            found = getattr(library, function)
+            found.restype, found.argtypes = result, arguments
+        _loaded.append(library)
+    return _loaded[0]
+
+
+@contextmanager
+def _service(rights, manager=1):
+    """An open handle of our service, or OSError. `manager` is the right to look into the list of services."""
+    api = _api()
+    scm = windows._check(api.OpenSCManagerW(None, None, manager))
+    try:
+        service = windows._check(api.OpenServiceW(scm, SERVICE, rights))
+        try:
+            yield service
+        finally:
+            api.CloseServiceHandle(service)
+    finally:
+        api.CloseServiceHandle(scm)
+
+
+def _closed(path):
+    """Whether administrators own this file or folder, and they alone may change it."""
+    if path.is_dir():
+        return windows.closed_folder(path, _FOLDER)
+    # Windows drops the words about what a file hands down, because it has nothing below it.
+    return (not os.lstat(path).st_file_attributes & 0x400
+            and windows._descriptor(path).replace('D:PAI', 'D:P') in (_FOLDER.replace('G:BA', ''),
+                                                                      _FOLDER.replace('G:BA', '').replace('OICI', '')))
+
+
+class Windows(helper.Place):
+    def __init__(self):
+        self._own, self._handle = False, None
+
+    @property
+    def folder(self):
+        return windows.program_files() / helper.NAME
+
+    # What everybody may see.
+
+    def record(self):
+        folder = self.folder
+        with suppress(OSError):
+            if windows.closed_folder(folder, _FOLDER):
+                with (folder / helper.RECORD).open('rb') as stream:
+                    return helper._read_record(stream.read(4096))
+        return None
+
+    @staticmethod
+    def user():
+        return windows.user()
+
+    def _present(self):
+        """Whether the service manager knows the helper. One that is being deleted counts until it is gone."""
+        try:
+            with _service(4):
+                return True
+        except OSError as exc:
+            return exc.winerror not in (_ABSENT, _DELETED)
+
+    def exists(self):
+        return os.path.lexists(self.folder) or self._present()
+
+    def registered(self):
+        return self._present()
+
+    @staticmethod
+    def problem():
+        return None if getattr(sys, 'frozen', False) else 'helper_needs_app'
+
+    def knock(self, seconds=helper.WAKE):
+        """Start the service and open its pipe."""
+        kernel, end, busy = windows._dll('kernel32'), time.monotonic() + seconds, 0
+        while True:
+            self._wake()
+            # Overlapped, and the other side may only learn who we are, not act as we.
+            handle = kernel.CreateFileW(rf'\\.\pipe\{PIPE}', _TALK, 0, None, 3, 0x40110000, None)
+            if handle not in (None, windows._BAD):
+                break
+            error = c.get_last_error()
+            busy = busy or time.monotonic() if error == 231 else 0          # ERROR_PIPE_BUSY: it talks to somebody.
+            if busy and time.monotonic() - busy > host.Posix.patience:
+                raise UnblockError('device_busy')
+            if error not in (2, 231) or time.monotonic() > end:
+                raise UnblockError('helper_silent', f'error {error}')
+            time.sleep(.1)
+        try:
+            if windows._owner(handle) not in (_SYSTEM, _ADMINISTRATORS):
+                raise UnblockError('helper_silent', 'another listener')
+            windows._check(kernel.SetNamedPipeHandleState(handle, c.byref(w.DWORD(2)), None, None))
+        except OSError:
+            kernel.CloseHandle(handle)
+            raise UnblockError('helper_silent', 'pipe') from None
+        except BaseException:
+            kernel.CloseHandle(handle)
+            raise
+        return windows._pipe(handle, host.MAX_ANSWER)
+
+    @staticmethod
+    def _wake():
+        try:
+            with _service(0x10) as service:
+                if not _api().StartServiceW(service, 0, None):
+                    raise c.WinError(c.get_last_error())
+        except OSError as exc:
+            if exc.winerror not in (_RUNNING, _CONTROLLED):     # It works, or the last one is just ending.
+                raise UnblockError('helper_silent', f'error {exc.winerror}') from None
+
+    # What only the administrator does.
+
+    def _parent(self):
+        parent = windows.program_files()
+        if os.lstat(parent).st_file_attributes & 0x400:
+            raise UnblockError('helper_folder_unavailable')
+        return parent
+
+    @staticmethod
+    def _closed_folder(path):
+        security = windows._security(_FOLDER)
+        windows._check(windows._dll('kernel32').CreateDirectoryW(str(path), c.byref(security)))
+        if not windows.closed_folder(path, _FOLDER):
+            raise UnblockError('helper_folder_unavailable')
+
+    def _tidy(self, folder):
+        """Write owner and rights on everything. The owner of a file may always change its rights, and Windows can make the
+        person who has answered the question the owner of what is created for him."""
+        security = windows._security(_FOLDER)
+        for path in (folder, *folder.rglob('*')):
+            windows._check(_api().SetFileSecurityW(str(path), 0x80000005, security.descriptor))     # Owner, own rights only.
+            if not _closed(path):
+                raise UnblockError('helper_folder_unavailable')
+
+    def _variables(self, folder):
+        return dict(windows._environment(), TEMP=str(folder / helper.TEMP), TMP=str(folder / helper.TEMP))
+
+    def idle(self):
+        kernel = windows._dll('kernel32')
+        handle = kernel.CreateFileW(str(windows.program_files() / host.FOLDER / 'lock'), 0xC0000000, 0, None, 3, 0, None)
+        if handle in (None, windows._BAD):
+            return c.get_last_error() in (2, 3)
+        kernel.CloseHandle(handle)
+        return True
+
+    def fill(self, fresh):
+        if self.problem():
+            raise UnblockError('helper_needs_app')
+        os.mkdir(fresh / 'bin')
+        helper._copy_file(os.path.realpath(sys.executable), fresh / 'bin' / 'proxy-workbench-helper.exe', 0o755)
+        return [str(self.folder / 'bin' / 'proxy-workbench-helper.exe'), '--wireguard-guard', 'device']
+
+    def _rename(self, fresh):
+        self._again(lambda: os.rename(fresh, self.folder))
+
+    @staticmethod
+    def _again(step, seconds=20):
+        """An antivirus or the end of the last process holds a file a little longer."""
+        end = time.monotonic() + seconds
+        while True:
+            try:
+                return step()
+            except OSError:
+                if time.monotonic() > end:
+                    raise
+            time.sleep(.2)
+
+    def _delete(self, folder):
+        def step():
+            shutil.rmtree(folder, ignore_errors=True)
+            if os.path.lexists(folder):
+                raise OSError('still there')
+
+        with suppress(OSError):
+            self._again(step)
+
+    def register(self, owner, words):
+        import winreg
+        api, end = _api(), time.monotonic() + 20
+        line = subprocess.list2cmdline([*words, helper.START])
+        scm = windows._check(api.OpenSCManagerW(None, None, 3))
+        try:
+            while not (service := api.CreateServiceW(    # An own process, started on demand, as the system itself.
+                    scm, SERVICE, 'Proxy Workbench Helper', 0xF01FF, 0x10, 3, 1, line, None, None, None, None, None)):
+                if c.get_last_error() != _DELETED or time.monotonic() > end:
+                    raise UnblockError('helper_not_registered', f'error {c.get_last_error()}')
+                time.sleep(.2)
+            try:
+                about = c.c_wchar_p('Lets one account turn on the VPN of Proxy Workbench for the whole computer without a '
+                                    'question each time. Runs only while it is used.')
+                windows._check(api.ChangeServiceConfig2W(service, 1, c.byref(about)))
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, _KEY, 0, winreg.KEY_SET_VALUE) as key:
+                    own = self._variables(self.folder)
+                    winreg.SetValueEx(key, 'Environment', 0, winreg.REG_MULTI_SZ, [f'{name}={own[name]}' for name in ('TEMP', 'TMP')])
+                access = windows._security(_CONTROL.format(owner=owner))
+                windows._check(api.SetServiceObjectSecurity(service, 4, access.descriptor))
+            finally:
+                api.CloseServiceHandle(service)
+        finally:
+            api.CloseServiceHandle(scm)
+
+    def unregister(self):
+        """Stop it and take it out of the list. The service itself only leaves a note there and then ends."""
+        api = _api()
+        try:
+            with _service(0x10024) as service:              # Delete, stop, ask for the state.
+                status, end = _Status(), time.monotonic() + 35
+                while not self._own and api.QueryServiceStatus(service, c.byref(status)) and status.state != _STOPPED:
+                    api.ControlService(service, 1, c.byref(status))
+                    if time.monotonic() > end:
+                        break
+                    time.sleep(.2)
+                if not api.DeleteService(service) and c.get_last_error() != _DELETED:
+                    raise c.WinError(c.get_last_error())
+        except OSError as exc:
+            if exc.winerror not in (_ABSENT, _DELETED):
+                raise
+
+    def remove(self, keep=None):
+        if not self.idle():
+            raise UnblockError('device_busy')
+        self.unregister()
+        if self._own:
+            return self._later()
+        self._delete(self.folder)
+        self._leftovers(keep)
+        end = time.monotonic() + 10
+        while self.exists():
+            if time.monotonic() > end:
+                raise UnblockError('helper_left')
+            time.sleep(.2)
+
+    def _later(self):
+        """A program cannot delete its own file. The command line of Windows does it as soon as this process has ended."""
+        folder = str(self.folder)
+        if not re.fullmatch(r'[A-Za-z]:\\[\w .()-]+(?:\\[\w .()-]+)*', folder):
+            raise UnblockError('helper_left')
+        line = (f'for /l %i in (1,1,60) do @if exist "{folder}\\" '
+                f'(rd /s /q "{folder}" & if exist "{folder}\\" ping -n 2 127.0.0.1)')
+        system = windows.system() / 'System32'
+        subprocess.Popen(f'"{system / "cmd.exe"}" /d /c "{line}"', executable=str(system / 'cmd.exe'), cwd=str(system),
+                         env=windows._environment(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+
+    # The conversation.
+
+    def sound(self):
+        with suppress(OSError):
+            program = Path(sys.executable)
+            return program.resolve().is_relative_to(self.folder.resolve()) and all(
+                _closed(path) for path in (self.folder, self.folder / helper.RECORD, program.parent, program))
+        return False
+
+    def serve(self, talk):
+        """Let the service manager call this process. Returns when the conversation is over."""
+        api, session, code = _api(), windows.Host(), [5]
+        self._own = True
+        main = c.WINFUNCTYPE(None, w.DWORD, c.c_void_p)
+        control = c.WINFUNCTYPE(w.DWORD, w.DWORD, w.DWORD, c.c_void_p, c.c_void_p)
+
+        def stop(number, _kind, _data, _context):
+            if number in _ENDS:
+                self.stopping = True
+                self._tell(_STOPPING)
+                getattr(session, 'finish', lambda: None)()
+            return 0 if number in (*_ENDS, 4) else 120          # ERROR_CALL_NOT_IMPLEMENTED
+
+        def work(_count, _words):
+            self._handle = api.RegisterServiceCtrlHandlerExW(SERVICE, stop, None)
+            self._tell(_STARTED)
+            try:
+                code[0] = talk(session)
+            except BaseException:                       # No text: it could quote a node, and nobody would read it.
+                code[0] = 5
+            finally:
+                self._tell(_STOPPED, code[0])
+
+        stop, work = control(stop), main(work)
+        rows = (_Row * 2)(_Row(SERVICE, c.cast(work, c.c_void_p)), _Row(None, None))
+        if not api.StartServiceCtrlDispatcherW(rows):   # Somebody has started the program by hand.
+            return 2
+        return code[0]
+
+    def _tell(self, state, code=0):
+        status = _Status(type=0x10, state=state, accepts=5 if state == _STARTED else 0, code=1066 if code else 0, own=code,
+                         step=int(state == _STOPPING), hint=30000 if state == _STOPPING else 0)
+        if self._handle:
+            _api().SetServiceStatus(self._handle, c.byref(status))
+
+    def arrived(self, session, owner):
+        session.prepare(owner)
+        self._sweep_temp()
+        listener = self._listener(owner)
+        try:
+            end = time.monotonic() + 30
+            while not listener.accept(.5):
+                if self.stopping or time.monotonic() > end:
+                    raise UnblockError('not_allowed')       # Nobody came.
+            handle, listener._handle = listener._handle, None
+            # Without a break of the pipe at the end: the last word may still wait for its reader.
+            return windows._pipe(handle, host.MAX_REQUEST)
+        finally:
+            listener.close()
+
+    def _listener(self, owner):
+        end = time.monotonic() + 10
+        while True:
+            try:
+                return windows.Listener(PIPE, _DOOR.format(rights=_TALK, owner=owner))
+            except OSError:                                 # The last conversation is just closing its pipe.
+                if time.monotonic() > end:
+                    raise UnblockError('not_allowed') from None
+            time.sleep(.1)
+
+    def same(self, channel, owner):
+        """Whether Windows names the account that agreed at the other end of this very pipe."""
+        api = _api()
+        if not api.ImpersonateNamedPipeClient(channel._connection.fileno()):
+            return False
+        token, data, used, found = w.HANDLE(), c.create_string_buffer(1024), w.DWORD(), False
+        try:
+            if api.OpenThreadToken(w.HANDLE(-2), 8, True, c.byref(token)):
+                found = bool(api.GetTokenInformation(token, 1, data, len(data), c.byref(used)))
+        finally:
+            if not api.RevertToSelf():
+                os._exit(5)                                 # Never go on under another name.
+            if token.value:
+                windows._dll('kernel32').CloseHandle(token)
+        return found and windows._sid(c.c_void_p.from_buffer(data)) == owner
+
+

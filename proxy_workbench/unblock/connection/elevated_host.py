@@ -981,8 +981,10 @@ def _host():
     return Posix()
 
 
-def main(argv, host=None):
-    """`PROTOCOL CHANNEL USER PROOF`. Nothing here is a secret, and a wrong word ends it at once.
+def meet(argv, host):
+    """The channel to the application that has asked, or an exit code. `PROTOCOL CHANNEL USER PROOF`.
+
+    Nothing of the words is a secret, and a wrong one ends it at once.
 
     Before there is a channel only the exit code can tell the reason: 2 wrong words, 3 a refusal, 6 no answer of the
     application, and 1000 with the error number of the system.
@@ -992,7 +994,6 @@ def main(argv, host=None):
     _, endpoint, owner, proof = argv
     if not re.fullmatch(r'\d{1,10}' if os.name == 'posix' else r'S(?:-\d{1,20}){2,16}', owner, re.A):
         return 2
-    host, server = host or _host(), None
     try:
         host.prepare(owner)
         channel = host.connect(endpoint, owner)
@@ -1000,13 +1001,25 @@ def main(argv, host=None):
         token = first.get('token') if type(first) is dict else None
         if type(token) is not str or not hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), proof):
             return 3
+        return channel
     except (EOFError, TimeoutError, ValueError):
         return 6
     except OSError as exc:
         return 1000 + (getattr(exc, 'winerror', None) or exc.errno or 0)
     except UnblockError:
         return 3
-    code = 0
+
+
+def main(argv, host=None):
+    """One session for the application that has asked, after a question of the system."""
+    host = host or _host()
+    met = meet(argv, host)
+    return met if type(met) is int else converse(host, met)
+
+
+def converse(host, channel):
+    """One session: the core arrives, works and stops, and the network is as it was. Returns the exit code."""
+    code, server = 0, None
     try:
         for name in ('SIGTERM', 'SIGINT', 'SIGHUP', 'SIGBREAK'):
             if hasattr(signal, name) and threading.current_thread() is threading.main_thread():
@@ -1014,6 +1027,7 @@ def main(argv, host=None):
         host.open(channel)
         channel.send(dict(open=PROTOCOL))
         server = Server(host, channel)
+        host.finish = server.finish             # The service manager of Windows sends no signal.
         server.receive_core()
         channel.send(dict(ready=PROTOCOL))
         server.run()
@@ -1039,7 +1053,8 @@ def main(argv, host=None):
 def run(argv):
     """The whole process. It does not wait for threads that still talk to somebody who left."""
     try:
-        code = main(argv)
+        from . import elevated_helper
+        code = elevated_helper.main(argv) if argv[:1] and argv[0] in elevated_helper.WORDS else main(argv)
     except BaseException:                       # No text: it could quote a node, and nobody would read it.
         code = 5
     os._exit(code)
