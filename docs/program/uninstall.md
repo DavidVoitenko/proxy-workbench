@@ -42,7 +42,7 @@ The app for Android opens the same file and takes the servers from it.
 | --- | --- |
 | Windows, installed | **Settings → Apps → Installed apps → Proxy Workbench → Uninstall** |
 | Windows, portable copy | Delete the folder with the app |
-| Mac | Drag Proxy Workbench from **Applications** to the Bin |
+| Mac | Drag Proxy Workbench from **Applications** to the Bin. Installed by command, it is in `~/Applications` |
 | Linux, AppImage | Delete the file |
 | pipx | `pipx uninstall proxy-workbench` |
 
@@ -50,9 +50,22 @@ The uninstaller of Windows does the same steps and asks whether to delete your s
 
 If you have chosen the data folder yourself, only files of the app are deleted there. Your own files stay, and the page lists them.
 
+### On a Mac: you have only dragged the app to the Bin
+
+macOS removes nothing but the app itself. These stay:
+
+- the internet settings, if you were connected. No page opens now? [Fix the internet](../start/fix-internet.md);
+- the login item `~/Library/LaunchAgents/com.proxy-workbench.desktop.plist`, if **Start at login** was on;
+- your servers, results and settings in `~/Library/Application Support/proxy-workbench`, and the folders `proxy-workbench` in `~/Library/Caches` and `~/Library/Logs`;
+- `~/.proxy-workbench` with the record of your former internet and DNS settings;
+- saved passwords in the keychain.
+
+Install the app again and do the two steps above: it takes out all of these, also a login item of a copy that is gone. After that drag it to the Bin once more. Delete the folders by hand only when the internet works: `~/.proxy-workbench` is the only record of your former settings.
+
 ### What the app cannot remove
 
 - The downloaded installer and the history of your browser.
+- On a Mac, the lines with the name of the app under **System Settings → Privacy & Security** and **Login Items**. Without the app they do nothing.
 - What your provider has already recorded.
 - Servers that you gave to other people. They work until you change the password on the server itself.
 - The proxy inside Telegram, if you added it. Turn it off in the settings of Telegram.

@@ -10,7 +10,6 @@ Ishlar tartibi o‘zgarishi mumkin.
 - Windows va Mac uchun o‘rnatish fayllarini raqamli imzolash va yangilanishdan keyin sozlamalar saqlanishini tekshirish.
 - Workbench VPN ilovasini Google Play va F-Droid’da chiqarish.
 - Telefondan ulashilgan VPN orqali o‘yin konsolida onlayn o‘yinlar va ovozli suhbatni sinash.
-- Butun oila foydalanadigan server manzilini o‘zgartirishni osonlashtirish.
 - VPN va Android ilovasi xavfsizligini mustaqil mutaxassislarga tekshirtirish va natijalarni e’lon qilish.
 
 [Ustuvor vazifalarga ovoz bering](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Taklif yuboring](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Rus tilidagi interaktiv xarita](https://proxyworkbench.com/roadmap.html)

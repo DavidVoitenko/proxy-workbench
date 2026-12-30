@@ -13,13 +13,13 @@ order: 20
 
 Android TV، Google TV، TV باکس اور Fire TV (جہاں APK فائلیں انسٹال ہو سکیں) پر ایپ براہ راست ٹی وی پر انسٹال ہو جاتی ہے۔ Android کے بغیر ٹی وی اور Apple TV کے لیے روٹر، پوری اسکرین کی مررنگ، HDMI کیبل، یا جہاں دستیاب ہو وہاں پراکسی ترتیب استعمال کریں۔
 
-یقین نہیں کہ آپ کے ٹی وی میں کون سا سسٹم ہے؟ [میرے ٹی وی کے لیے کون سا طریقہ مناسب ہے](tv-brands.ur.md)۔ Fire TV Stick کے لیے [Fire TV](fire-tv.ur.md) دیکھیں (اسے Fire OS 8 یا نیا ورژن چاہیے)۔ Tizen اور webOS کے لیے [Samsung اور LG](tv-samsung-lg.ur.md) دیکھیں۔
+یقین نہیں کہ آپ کے ٹی وی میں کون سا سسٹم ہے؟ [میرے ٹی وی کے لیے کون سا طریقہ مناسب ہے](tv-brands.ur.md)۔ Fire TV Stick کے لیے [Fire TV](fire-tv.ur.md) دیکھیں (اسے Fire OS 7 یا نیا ورژن چاہیے)۔ Tizen اور webOS کے لیے [Samsung اور LG](tv-samsung-lg.ur.md) دیکھیں۔
 
 **آپ کو یہ بٹن چاہیے: کنیکٹ کریں**
 
 ## Android TV، Google TV، باکس یا Fire TV پر
 
-آپ کو Android 10 یا نیا ورژن چاہیے۔ `android-arm64.apk` لیں۔ اگر ٹی وی اسے رد کر دے تو `android-armv7.apk` لیں۔ دیکھیں [کون سی فائل لیں](../phone/personal-vpn-android.md#which-file-to-take)۔
+آپ کو Android 8 یا نیا ورژن چاہیے۔ `android-arm64.apk` لیں۔ اگر ٹی وی اسے رد کر دے تو `android-armv7.apk` لیں۔ دیکھیں [کون سی فائل لیں](../phone/personal-vpn-android.md#which-file-to-take)۔
 
 ### ٹی وی پر APK کیسے ڈالیں
 
@@ -56,7 +56,7 @@ Android TV، Google TV، TV باکس اور Fire TV (جہاں APK فائلیں �
 
 ## کام نہ کرے تو
 
-- **APK انسٹال نہیں ہوتی۔** `android-armv7.apk` آزمائیں اور جانچیں کہ آلے پر Android 10 یا نیا ورژن ہے۔
+- **APK انسٹال نہیں ہوتی۔** `android-armv7.apk` آزمائیں اور جانچیں کہ آلے پر Android 8 یا نیا ورژن ہے۔
 - **باکس Android VPN اجازت کا پیغام نہیں دکھاتا۔** کچھ TV باکس یہ ڈائیلاگ ہٹا دیتے ہیں، اور ایپ اس کی اطلاع دیتی ہے۔ اس کے بجائے HDMI کیبل یا روٹر استعمال کریں۔
 - **Samsung، LG یا Apple TV میں پراکسی مینو نہیں ہے۔** عام Tizen، webOS اور tvOS ماڈلز پر یہ معمول کی بات ہے۔ روٹر، پوری اسکرین کی مررنگ یا HDMI کیبل استعمال کریں۔
 - **شیئرنگ رکنے کے بعد ٹی وی کا انٹرنیٹ بند ہو گیا۔** ٹی وی کی نیٹ ورک ترتیبات میں دستی پراکسی بند کر دیں۔

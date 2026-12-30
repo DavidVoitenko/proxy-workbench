@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "Unterwegs über den Heimanschluss surfen"
-description: "Lassen Sie den Rechner eingeschaltet. Ersetzen Sie HOST durch eine von außen erreichbare Adresse. Die Vorschau öffnet keine Ports. Bei CGNAT kann ein Relay nötig sein."
+description: "Unterwegs über den Heimanschluss surfen. IPv4 läuft über Ihren Heimanschluss. IPv6 kann direkt ins Netz gehen. Richten Sie zu Hause Weiterleitung, NAT und DNS ein."
 entrance: open
 order: 34.3
 ---

@@ -29,6 +29,8 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 
 ## İşe yaramadıysa
 
+[Üç soru, tek adım](it-does-not-work.tr.md#tree)
+
 - **“Henüz olmadı”.** İnternet çalışıyor, ancak bu ağ uygulamanın bulduğu tüm yolları engelliyor. **Yeniden deneyin** düğmesine basın.
 - **İşe yaramadı.** Uygulamayı açık bırakıp başka bir Wi-Fi ağına veya telefonunuzun erişim noktasına bağlanın. Uygulama bir buçuk saat boyunca yeni bir ağ fark edip kendi kendine yeniden arar. Bir şey olmuyor mu? **Yeniden deneyin** düğmesine basın.
 - **“Bu ağ önce oturum açmanızı veya ödeme yapmanızı istiyor.”** Tarayıcıda herhangi bir siteyi açıp gerekeni yapın. Arama kendiliğinden devam eder.

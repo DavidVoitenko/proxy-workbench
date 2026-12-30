@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen weder Computer noch Konto. Die App ist für Handys und [Tablets](tablet.de.md) mit Android 10 oder neuer gedacht.
+Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen weder Computer noch Konto. Die App ist für Handys und [Tablets](tablet.de.md) mit Android 8 oder neuer gedacht.
 
 **Der Knopf, den Sie brauchen: Verbinden**
 
@@ -78,7 +78,7 @@ Senden Sie die Datei niemals zusammen mit ihrer Passphrase. Eine ältere App auf
 
 Schauen Sie, was auf dem Handy steht.
 
-- **„Beim Parsen des Pakets ist ein Problem aufgetreten“.** Meistens ist das Handy zu alt. Öffnen Sie **Einstellungen**, dann **Über das Telefon**: Sie brauchen Android 10 oder neuer. Auf einer älteren Version läuft die App nicht, aber das Handy kann [über einen Computer laufen](tv-console-router.de.md). Wenn die Android-Version passt, wurde die Datei nicht vollständig heruntergeladen: Löschen Sie sie und laden Sie sie noch einmal herunter.
+- **„Beim Parsen des Pakets ist ein Problem aufgetreten“.** Meistens ist das Handy zu alt. Öffnen Sie **Einstellungen**, dann **Über das Telefon**: Sie brauchen Android 8 oder neuer. Auf einer älteren Version läuft die App nicht, aber das Handy kann [über einen Computer laufen](tv-console-router.de.md). Wenn die Android-Version passt, wurde die Datei nicht vollständig heruntergeladen: Löschen Sie sie und laden Sie sie noch einmal herunter.
 - **„Die App wurde nicht installiert, da sie nicht mit deinem Smartphone kompatibel ist“.** Das ist die falsche Datei. Tippen Sie auf der [Downloadseite](https://proxyworkbench.com/download.de.html#android) auf die große Schaltfläche: Diese Datei passt auf fast jedes Handy. Lässt sich auch diese nicht installieren und ist das Handy alt oder eine TV-Box, öffnen Sie darunter die anderen Dateien und nehmen Sie `ARMv7`. Ein Chromebook oder Emulator braucht `x86-64`.
 - **„Die App wurde nicht installiert, da das Paket in Konflikt mit einem bestehenden Paket steht“.** Auf dem Handy ist bereits ein Workbench VPN aus einer anderen Quelle installiert. Entfernen Sie es und installieren Sie die Datei von unserer Seite.
 - **Auf einem Samsung-Handy lässt sich die App nicht installieren oder aktualisieren.** Der Schutz Auto Blocker ist im Weg. Öffnen Sie **Einstellungen**, dann **Sicherheit und Datenschutz**, dann **Auto Blocker**. Schalten Sie ihn aus, installieren Sie die App und schalten Sie ihn wieder ein.
@@ -109,7 +109,7 @@ Google hat die [Android Developer Verification](https://developer.android.com/de
 
 Wenn auf dem Computer keine Android Platform Tools (`adb`) installiert sind, zeigt die Karte den offiziellen Google-Link ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Laden Sie das ZIP herunter, entpacken Sie es in Ihrem Ordner **Downloads**, sodass `platform-tools` darin liegt, und drücken Sie **Neu prüfen** (oder legen Sie `platform-tools` im üblichen Android-SDK-Ordner ab: `%USERPROFILE%\AppData\Local\Android\Sdk\` unter Windows, `~/Library/Android/sdk/` unter macOS, `~/Android/Sdk/` unter Linux). Das Programm lädt `adb` niemals stillschweigend herunter.
 
-Das Handy braucht Android 10 oder neuer. Wenn dieselbe oder eine neuere Version bereits installiert ist, teilt die Karte das mit. Eine von jemand anderem signierte Kopie wird niemals automatisch entfernt. Nachdem die App installiert ist und sich auf dem Handy öffnet, schalten Sie **USB-Debugging** in den **Entwickleroptionen** wieder aus.
+Das Handy braucht Android 8 oder neuer. Wenn dieselbe oder eine neuere Version bereits installiert ist, teilt die Karte das mit. Eine von jemand anderem signierte Kopie wird niemals automatisch entfernt. Nachdem die App installiert ist und sich auf dem Handy öffnet, schalten Sie **USB-Debugging** in den **Entwickleroptionen** wieder aus.
 
 ## Wenn es nicht funktioniert
 

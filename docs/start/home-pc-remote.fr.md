@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "Accéder à son ordinateur à distance"
-description: "Laissez l’ordinateur allumé. Remplacez HOST par une adresse joignable de l’extérieur. L’aperçu n’ouvre aucun port. En cas de CGNAT, un relais peut être nécessaire."
+description: "Accéder à son ordinateur à distance : Moonlight, Steam Link, TCP. Laissez l’ordinateur allumé. En cas de CGNAT, un relais peut être nécessaire."
 entrance: open
 order: 34.4
 ---

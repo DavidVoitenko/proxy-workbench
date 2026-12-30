@@ -60,7 +60,7 @@ A stopped port can cause a page load failure. If the browser emits a proxy error
 
 ### Import a local CSV
 
-**After 3.2.0, from source.** Keep the header when you
+**Since 3.3.0.** Keep the header when you
 [export local ports in Desktop](../gateway/group-csv.md). Disconnect the extension
 and clear any per-site assignments before replacing the list with CSV.
 Choose **Import JSON or CSV** and select the unedited file. Check the

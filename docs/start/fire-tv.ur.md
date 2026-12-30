@@ -2,7 +2,7 @@
 layout: guide
 lang: ur
 title: "Fire TV Stick: ہماری VPN ایپ انسٹال کریں"
-description: "Fire OS 8 یا نئے ورژن والے Fire TV پر Workbench VPN لگائیں، ریموٹ سے استعمال کریں اور ہٹائیں۔"
+description: "Fire OS 7 یا نئے ورژن والے Fire TV پر Workbench VPN لگائیں، ریموٹ سے استعمال کریں اور ہٹائیں۔"
 entrance: open
 order: 20.6
 ---
@@ -17,8 +17,8 @@ order: 20.6
 
 Settings ← My Fire TV (یا Device & Software) ← About کھولیں اور سسٹم کا ورژن دیکھیں۔
 
-- **Fire OS 8 یا نیا:** ایپ انسٹال ہو سکتی ہے۔ [Amazon کی فہرست](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) کے مطابق ان میں Fire TV Stick 4K (2023)، 4K Max (2023) اور 4K Plus (2025) شامل ہیں۔
-- **Fire OS 7 یا پرانا:** یہ انسٹال نہیں ہوگی، کیونکہ ہماری ایپ کو Android 10 چاہیے اور [Fire OS 7 درحقیقت Android 9 ہے](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html)۔ ان میں تیسری نسل کی Stick، Stick Lite اور پہلی 4K Max شامل ہیں۔
+- **Fire OS 7 یا نیا:** ایپ انسٹال ہو سکتی ہے۔ [Amazon کی فہرست](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) کے مطابق ان میں Fire TV Stick 4K (2023)، 4K Max (2023) اور 4K Plus (2025) شامل ہیں۔ ان میں تیسری نسل کی Stick، Stick Lite اور پہلی 4K Max شامل ہیں۔
+- **Fire OS 6 یا پرانا:** یہ انسٹال نہیں ہوگی، کیونکہ ہماری ایپ کو Android 8 چاہیے اور [Fire OS 6 درحقیقت Android 7.1 ہے](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html)۔
 - **Vega OS:** ہماری Android فائل وہاں انسٹال نہیں ہوتی۔ ایسے اسٹکس میں مثال کے طور پر 4K Select اور 2026 والے اسٹکس شامل ہیں، [فہرست دیکھیں](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)۔
 
 اگر یہ موزوں نہیں ہے تو کمپیوٹر سے HDMI کیبل استعمال کریں یا [اپنے سرور والا روٹر](tv-console-router.ur.md#تجربہ-کار-صارفین-کے-لیے-روٹر) لگائیں۔

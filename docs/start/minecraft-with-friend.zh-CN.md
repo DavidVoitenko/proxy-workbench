@@ -2,7 +2,7 @@
 layout: guide
 lang: zh-CN
 title: "和朋友一起玩 Minecraft"
-description: "让家里的电脑保持开机。将 HOST 换成外网可访问的地址。预览不会打开端口。使用运营商级 NAT 时可能需要中继。"
+description: "和朋友一起玩 Minecraft：Java、Bedrock、LAN。让家里的电脑保持开机。使用运营商级 NAT 时可能需要中继。"
 entrance: open
 order: 34.5
 ---

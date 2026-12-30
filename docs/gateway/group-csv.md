@@ -29,7 +29,7 @@ Export uses the same local selection check as the [extension JSON](browser-group
 
 ## Import into a browser or JMeter
 
-**After 3.2.0, from source.** Leave **Include column names** on and
+**Since 3.3.0.** Leave **Include column names** on and
 select `host,port,scheme`. In the [local browser extension](../automation/browser-extension.md#import-a-local-csv)
 choose **Импорт JSON или CSV** while disconnected. To filter the imported
 groups by country, include `country` for groups with a saved country.
@@ -75,7 +75,7 @@ checks SHA-512 before extracting the archive.
 
 ### Импорт в браузер и JMeter
 
-**После 3.2.0, в исходниках.** Оставьте заголовок `host,port,scheme`.
+**Начиная с 3.3.0.** Оставьте заголовок `host,port,scheme`.
 В [расширении Workbench](../automation/browser-extension.md#import-a-local-csv) отключите
 текущий порт, снимите назначения сайтов и выберите «Импорт JSON или CSV».
 После импорта сверьте порт и выберите подключение отдельно. Для JMeter
