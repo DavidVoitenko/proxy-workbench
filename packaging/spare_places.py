@@ -6,6 +6,7 @@
     python packaging/spare_places.py confirm --tag vX.Y.Z --plan plan.json
     python packaging/spare_places.py sign --decision decision.json --plan plan.json --commit SHA --fresh fresh.txt --out spare
     python packaging/spare_places.py check --dir spare [--files files]
+    python packaging/spare_places.py read --commit SHA
 
 GitHub stays the first place. `decide` reads its newest release and the note that is published now. `cut` keeps every piece
 far below the 100 MiB that a branch of GitHub takes. `confirm` compares the plan with the attested SHA256SUMS of the release.
@@ -238,6 +239,32 @@ def check(folder, files=None):
     return note
 
 
+def read(commit, base=None):
+    """Take the note of this commit and all files from the first spare place, as a program does. Nothing is kept."""
+    import httpx
+    from proxy_workbench.delivery import fallback_sources
+
+    base = base or fallback_sources.GITHUB_RAW_UPDATES
+    with httpx.Client(trust_env=False, timeout=60, headers={'Accept-Encoding': 'identity'}) as client:
+        def get(url, limit):
+            for wait in (0, 5, 20, 60):
+                time.sleep(wait)
+                answer = client.get(url)
+                if answer.status_code == 200:
+                    _need(len(answer.content) <= limit, 'An answer is too large')
+                    return answer.content
+            raise Stop(f'No answer: {answer.status_code}')
+        note = spare_note.read(get(spare_note.folder('github_raw', base, commit) + '/' + spare_note.NAME, spare_note.MAX_NOTE))
+        for item in note.files.values():
+            digest = hashlib.sha256()
+            for piece in item.pieces:
+                raw = get(f"{spare_note.folder('github_raw', base, note.places['github_raw'])}/{piece.path}", spare_note.WHOLE)
+                _need(hashlib.sha256(raw).hexdigest() == piece.sha256, f'{piece.path} differs')
+                digest.update(raw)
+            _need(digest.hexdigest() == item.sha256, f'{item.name} differs')
+    return note
+
+
 def _published(path):
     """The note of today. Without a branch there is none. One with a wrong signature needs a person."""
     if path is None or not Path(path).is_file():
@@ -252,10 +279,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
     for name, options in (('decide', ('release',)), ('fetch', ('tag', 'out')), ('cut', ('release', 'version', 'out', 'plan')),
-                          ('confirm', ('tag', 'plan')), ('sign', ('decision', 'out')), ('check', ('dir',))):
+                          ('confirm', ('tag', 'plan')), ('sign', ('decision', 'out')), ('check', ('dir',)), ('read', ('commit',))):
         sub = commands.add_parser(name, allow_abbrev=False)
         for option in options:
-            sub.add_argument('--' + option, required=True, type=str if option in ('tag', 'version') else Path)
+            sub.add_argument('--' + option, required=True, type=str if option in ('tag', 'version', 'commit') else Path)
         for option in dict(decide=('note',), sign=('plan', 'commit', 'note', 'fresh'), check=('files',)).get(name, ()):
             sub.add_argument('--' + option, type=str if option == 'commit' else Path)
     args = parser.parse_args(argv)
@@ -279,7 +306,7 @@ def main(argv=None):
                 raise
             print(f'Signed: {note.version or "nothing is offered"}, taken back: {", ".join(note.withdrawn) or "none"}')
         else:
-            note = check(args.dir, args.files)
+            note = check(args.dir, args.files) if args.command == 'check' else read(args.commit)
             print(f'The programs accept it: {note.version or "nothing is offered"}, {len(note.files)} files')
     except (Stop, origin.VerificationError, pack.VpnError, spare_note.Refused) as error:
         print(getattr(error, 'code', None) or error, file=sys.stderr)

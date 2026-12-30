@@ -399,6 +399,19 @@ class Publisher(Signed):
         self.assertEqual((self.home / 'next/updates.json').read_bytes(), old)
         self.tool.check(self.home / 'next')
 
+    def test_reading_back_from_outside(self):
+        self.branch()
+        place, home = _MirrorServer(), '1' * 40
+        self.addCleanup(place.close)
+        place.serve(f'{PROJECT}/{home}/updates.json', (self.home / 'spare/updates.json').read_bytes())
+        for path in self.out.rglob('v*/*'):
+            place.serve(f'{PROJECT}/{COMMIT}/{path.relative_to(self.out).as_posix()}', path.read_bytes())
+        base = f'{place.base}{PROJECT}/spare'
+        self.assertEqual(self.tool.read(home, base).version, self.VERSION)
+        place.serve(next(path for path in place.routes if path.endswith('.02')), b'x')
+        with self.assertRaises(self.tool.Stop):
+            self.tool.read(home, base)
+
     def test_a_withdrawal_needs_no_files(self):
         self.tool.sign(dict(action='withdraw', version='', withdrawn=['9.2.0']), None, None, self.note(), None, self.home / 'gone',
                        now=NOW, signer=self.key.sign)
