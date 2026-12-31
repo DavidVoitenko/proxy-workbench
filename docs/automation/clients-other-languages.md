@@ -369,6 +369,73 @@ conn:close()
 
 Save it as `gateway.lua` and run `lua5.4 gateway.lua`. Expected output: `HTTP/1.1 200 …`, then the status line of the site (`200`) and the start of the page, which includes `Example Domain`.
 
+## C#
+
+Requires **.NET 8 or newer** and no third-party packages. Create a console
+project, replace its generated `Program.cs` with the code below (also available
+as [GatewayClient.cs](../../examples/gateway-clients/GatewayClient.cs)), and run
+`dotnet run` from the project directory.
+
+```sh
+dotnet new console -n GatewayClient
+cd GatewayClient
+```
+
+Reuse one `HttpClient` for multiple requests so its connection pool can reuse
+connections and avoid unnecessary socket churn.
+
+```csharp
+using System;
+using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+var port = Environment.GetEnvironmentVariable("PROXY_WORKBENCH_GATEWAY_PORT") ?? "8899";
+var gatewayUrl = Environment.GetEnvironmentVariable("PROXY_WORKBENCH_GATEWAY")
+    ?? $"http://127.0.0.1:{port}";
+var token = Environment.GetEnvironmentVariable("PROXY_WORKBENCH_GATEWAY_TOKEN");
+
+var proxy = new WebProxy(new Uri(gatewayUrl));
+if (!string.IsNullOrEmpty(token))
+{
+    proxy.Credentials = new NetworkCredential("workbench", token);
+}
+
+var handler = new SocketsHttpHandler
+{
+    Proxy = proxy,
+    UseProxy = true,
+};
+using var client = new HttpClient(handler)
+{
+    Timeout = TimeSpan.FromSeconds(15),
+};
+
+try
+{
+    using var response = await client.GetAsync("https://example.org/");
+    Console.WriteLine($"{(int)response.StatusCode} {response.ReasonPhrase}");
+    return response.IsSuccessStatusCode ? 0 : 1;
+}
+catch (HttpRequestException error)
+{
+    Console.Error.WriteLine($"Gateway request failed ({error.HttpRequestError}).");
+    if (error.HttpRequestError == HttpRequestError.ProxyTunnelError)
+        Console.Error.WriteLine("For 407, check PROXY_WORKBENCH_GATEWAY_TOKEN.");
+    return 1;
+}
+catch (TaskCanceledException)
+{
+    Console.Error.WriteLine("Gateway request timed out.");
+    return 1;
+}
+```
+
+Expected output with the correct password: `200 OK`. A wrong password on a
+password-protected gateway fails the HTTPS tunnel with a 407 response and exits
+with status 1; check `PROXY_WORKBENCH_GATEWAY_TOKEN` without printing it. Leave
+the variable unset only for a gateway that does not require authentication.
+
 ## If it fails
 
 - **Connection refused:** start the gateway (`./run.sh gateway`, or **Gateway** in the desktop app) and confirm that it listens on `127.0.0.1:8899` or on your `PROXY_WORKBENCH_GATEWAY_PORT`.
