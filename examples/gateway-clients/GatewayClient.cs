@@ -3,9 +3,9 @@ using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
 
-var port = Environment.GetEnvironmentVariable("PROXY_WORKBENCH_GATEWAY_PORT") ?? "8899";
+var port = Environment.GetEnvironmentVariable("PROXY_WORKBENCH_GATEWAY_PORT");
 var gatewayUrl = Environment.GetEnvironmentVariable("PROXY_WORKBENCH_GATEWAY")
-    ?? $"http://127.0.0.1:{port}";
+    ?? (port is null ? "http://127.0.0.1:8899" : $"http://127.0.0.1:{port}");
 var token = Environment.GetEnvironmentVariable("PROXY_WORKBENCH_GATEWAY_TOKEN");
 
 var proxy = new WebProxy(new Uri(gatewayUrl));
