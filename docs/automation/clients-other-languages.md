@@ -72,6 +72,33 @@ try {
 
 Expected output: `200 OK`.
 
+## Puppeteer
+
+Chrome ignores credentials inside `--proxy-server`, so pass the proxy address without a password and authenticate with `page.authenticate`.
+
+```javascript
+import puppeteer from 'puppeteer';
+
+const gateway = 'http://127.0.0.1:8899';
+const token = process.env.PROXY_WORKBENCH_GATEWAY_TOKEN || '';
+
+const browser = await puppeteer.launch({
+  headless: true,
+  args: [`--proxy-server=${gateway}`],
+});
+
+try {
+  const page = await browser.newPage();
+  await page.authenticate({ username: 'workbench', password: token });
+  const response = await page.goto('https://example.org/', { timeout: 15000 });
+  const status = response ? response.status() : 'none';
+  const title = await page.title();
+  console.log(`HTTP ${status} — ${title}`);
+} finally {
+  await browser.close();
+}
+```
+
 ## Go
 
 Uses only the Go standard library (`net/http`, `net/url`, `os`, `time`). Save as `main.go` and run `go run main.go`.
