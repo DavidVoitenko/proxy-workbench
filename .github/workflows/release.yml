@@ -247,7 +247,7 @@ jobs:
             dist/notes.md
       - name: Publish GitHub release
         if: vars.PWB_VT_REVIEW != 'enabled'
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -343,7 +343,7 @@ jobs:
             dist/*.whl.sha256
       - name: Attach the wheel to the release
         if: vars.PWB_VT_REVIEW != 'enabled'
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -681,7 +681,7 @@ jobs:
             ${{ needs.source-archive.outputs.windows_arm64 == 'true' && 'dist/proxy-workbench-*-windows-arm64-portable.zip' || '' }}
       - name: Attach the artifacts to the release
         if: vars.PWB_VT_REVIEW != 'enabled'
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -831,7 +831,7 @@ jobs:
             dist/SHA256SUMS-macos-${{ matrix.arch }}
       - name: Attach the artifacts to the release
         if: vars.PWB_VT_REVIEW != 'enabled'
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -959,7 +959,7 @@ jobs:
             dist/proxy-workbench-*.AppImage.sha256
       - name: Attach the AppImages and checksums
         if: vars.PWB_VT_REVIEW != 'enabled'
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -1187,7 +1187,7 @@ jobs:
             dist/workbench-vpn-*-android-*.apk.sha256
       - name: Attach the signed APK and checksum
         if: vars.PWB_VT_REVIEW != 'enabled'
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -1244,7 +1244,7 @@ jobs:
         run: python3 packaging/review_release_reports.py --verify-staged --tag "$TAG" --commit "$GITHUB_SHA" staged
       - name: Publish all reviewed packages together
         if: vars.PWB_VT_REVIEW == 'enabled'
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -1300,7 +1300,7 @@ jobs:
         with:
           subject-path: release-assets/SHA256SUMS
       - name: Attach the verified list to the release
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
