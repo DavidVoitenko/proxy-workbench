@@ -1,4 +1,4 @@
-# Control a saved system VPN by UUID
+﻿# Control a saved system VPN by UUID
 
 Desktop and the `host-vpn` CLI support Windows RAS, macOS SystemConfiguration and Linux NetworkManager. Use an ordinary login and only a profile you control. Each system can apply the profile's existing DNS and routing policy to the whole computer. Workbench never asks for a password, edits a VPN profile or tests external traffic. Each change needs the complete UUID and explicit confirmation in Desktop or `--confirm` in the CLI.
 
@@ -101,7 +101,7 @@ The macOS `--timeout` option bounds the wait for activation or disconnection, no
 
 ## Linux NetworkManager
 
-For an owner-provided WireGuard configuration, [register an in-memory profile](../vpn/wireguard-profile.md#временный-профиль-networkmanager-в-linux)
+For an owner-provided WireGuard configuration, [register an in-memory profile](../vpn/wireguard-profile.md#temporary-networkmanager-profile-in-linux)
 before selecting its UUID. The registration and activation confirmations are separate.
 
 Use `host-vpn` from your normal Linux login. Choose a saved VPN or WireGuard profile you control in NetworkManager. The profile must already have a working plugin, suitable base network and any credentials it needs. Workbench requires the system versions of `nmcli` and `busctl` with JSON support, the NetworkManager system service and permission to use the profile. It refuses root and elevated IDs.

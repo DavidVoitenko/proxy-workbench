@@ -1,4 +1,4 @@
-# Что доступно в версии 3.2.0
+﻿# Что доступно в версии 3.2.0
 
 Для подсчёта функций используйте [сводку по исходным требованиям](implementation.ru.md). Здесь перечислены действия пользователя, несколько действий могут относиться к одному пункту.
 
@@ -170,7 +170,7 @@
 - [Быстрая выдача](../proxies/quick-find.md#получить-только-готовые-результаты) доступна через `quick-find --cached-only` и [GET /v1/collections/{id}/matches](../automation/api.md#read-saved-private-matches). Новое задание не создаётся. Через [MCP](../automation/mcp-status.md#optional-progress-for-selected-jobs) можно дождаться изменения сразу в нескольких заданиях.
 - [Проверка двух эталонов в личном профиле](../proxies/integrity.md#check-a-saved-pair-with-a-personal-profile) действует и при ручном запуске, и по расписанию. Для [получения IP от своего сервиса](../proxies/owner-fetch.md#optional-exit-ip-reported-by-your-service) нужно явное согласие обеих сторон.
 - Для [выбора страны с телефона](../phone/phone-control.md#choose-a-country) выдайте отдельное разрешение. [Проверка файла клиентом](../phone/device-bundle.md#check-with-installed-clients) требует подтверждённую локальную версию клиента и изоляцию сети.
-- [Текущая сеть Wi-Fi на Windows](../gateway/trusted-networks.md#current-wi-fi-on-windows) проверяется с согласия владельца. [Управление временным WireGuard в Linux](../vpn/wireguard-profile.md) через NetworkManager доступно только для собственной регистрации.
+- [Текущая сеть Wi-Fi на Windows](../gateway/trusted-networks.md#current-wi-fi-on-windows) проверяется с согласия владельца. [Управление временным WireGuard в Linux](../vpn/wireguard-profile.ru.md) через NetworkManager доступно только для собственной регистрации.
 - [Сужение правил для CI](../proxies/allowlist-from-usage.md#narrow-a-stopped-ci-group-from-a-local-log) действует на остановленную группу и допускает отмену. В [экспорте фильтра DNS](../vpn/domain-blocklist.md#use-the-same-rules-in-adguard-home) передайте `--confirm-sha256` для сверки с ранее проверенным файлом.
 - Команда [asset-catalog](asset-catalog.md) проверяет подписанные файлы данных до установки. [Сборка OpenWrt](../gateway/openwrt.md) работает с подготовленным SDK в Linux без загрузки пакетов.
 
@@ -216,7 +216,7 @@
 
 - **Поиск и API.** При [предпросмотре поиска](../proxies/quick-find.md#поиск-через-локальный-api) отпечаток всей коллекции вычисляется порциями. [API](../automation/api.md) выбирает полные записи только для нужной страницы и считает прогресс по индексу. При [обновлении Webshare](../proxies/provider-adapters.md#resume-an-interrupted-webshare-list) обрыв больше не отменяет требование подтвердить исчезнувшие записи.
 - **Сбои связи.** Откройте сохранённую историю версии 2 через `service-evidence --file`. Раздел [comparisons](../vpn/target-health.md#compare-failures-across-addresses-and-targets) отделяет общие отказы устройства от ошибок одной цели или одного пути. При нехватке данных возвращается `unknown`.
-- **Подключение.** В Linux задайте `PROXY_WORKBENCH_HOST_VPN=1` до открытия Desktop. В разделе «Шлюз» [временный WireGuard](../vpn/wireguard-profile.md#временный-wireguard-в-desktop-linux) принимает полный путь к своему защищённому файлу. Регистрация, подключение и отключение подтверждаются отдельно. Для [приглашения по HTTPS](../phone/device-invite.md#invitation-pictures) можно прикрепить снимки до передачи ссылки.
+- **Подключение.** В Linux задайте `PROXY_WORKBENCH_HOST_VPN=1` до открытия Desktop. В разделе «Шлюз» [временный WireGuard](../vpn/wireguard-profile.ru.md#временный-wireguard-в-desktop-linux) принимает полный путь к своему защищённому файлу. Регистрация, подключение и отключение подтверждаются отдельно. Для [приглашения по HTTPS](../phone/device-invite.md#invitation-pictures) можно прикрепить снимки до передачи ссылки.
 - **Ограничения CI.** Для доверенной команды используйте [отдельное сетевое пространство](../proxies/allowlist-from-usage.md#require-private-networking-on-linux) и [контроль адреса назначения](../proxies/allowlist-from-usage.md#require-a-public-dns-answer-for-each-tunnel). Укажите `--connection-timeout` и `--max-connection-bytes` для одного соединения. Для [MCP](../automation/mcp-status.md#share-one-agent-budget-across-restarts) добавьте `--budget-tool` и вызовите `budget_status()` для просмотра остатка.
 - **Обновление и перенос.** [Проверка DMG](update-preflight.md#verify-a-macos-disk-image) требует подписанной программы. Для [возобновления восстановления](update-preflight.md#check-the-saved-point-and-rehearse-a-restore) повторите команду с `--resume-restore`. Для [переноса нескольких образов](oci-cache.md#transfer-a-set-of-images-to-offline-runners) выберите один набор дайджестов в `oci-cache pack` и `unpack`.
 - **Работа с файлами.** [Экспорт HAR](../proxies/redirect-report.md#export-saved-runs-to-har) обезличивает сохранённые трассы. Перед [импортом PAC](../gateway/route-policy.md#compare-back-up-and-restore-a-group) сравните правила и укажите `--expect-revision` и `--backup`. Для [подписи каталога](../proxies/gallery-bundle.md#подписать-проверенный-каталог-сообщества) повторите проверку с подтверждённым SHA-256.
@@ -333,7 +333,7 @@
 | --- | --- | --- |
 | В1 | [host-vpn в Linux](../gateway/host-vpn.md) | Выберите настроенный профиль VPN или WireGuard по UUID. Подключение и отключение требуют подтверждения. Маршрутами управляет NetworkManager. |
 | В1 | [Шлюз → VPN в Linux](../gateway/host-vpn.md#use-the-linux-desktop-panel) | Включается отдельно через `PROXY_WORKBENCH_HOST_VPN=1`. При доступе шлюза из LAN управление отключено. Закрытие окна не завершает соединение. |
-| Н1 | [WireGuard → NetworkManager](../vpn/wireguard-profile.md#закрытый-файл-для-linux-networkmanager) | Создаётся закрытый файл .nmconnection без автозапуска. В нём есть ключи. Для регистрации доступен отдельный режим --register-nm. |
+| Н1 | [WireGuard → NetworkManager](../vpn/wireguard-profile.ru.md#закрытый-файл-для-linux-networkmanager) | Создаётся закрытый файл .nmconnection без автозапуска. В нём есть ключи. Для регистрации доступен отдельный режим --register-nm. |
 | В25 | [Управление доступом устройств](../vpn/vpn-grants.md) | В текущей сессии Desktop можно сократить срок нескольких ссылок или отозвать их с подтверждением. |
 | В25 | [vpn-grants hours](../vpn/vpn-grants.md) | Дни, время, часовой пояс и общий остаток минут действуют на личном порту Workbench. Время простоя открытого порта учитывается. |
 | 10.2 | [Управление своей подпиской с телефона](../phone/phone-control.md) | Владелец разрешает на пять минут просмотр срока и расхода, по желанию также отзыв своей подписки. Нужна активированная HTTPS-ссылка. |
@@ -366,7 +366,7 @@
 | Требование | Как воспользоваться | Границы действия |
 | --- | --- | --- |
 | В1 | [host-vpn в macOS](../gateway/host-vpn.md#macos-cli) | Команда `connect` удерживает соединение в открытом терминале. В другом терминале можно посмотреть статус или запросить отключение. Требуется поддерживаемая системная служба. |
-| Н1 | [Временная регистрация WireGuard](../vpn/wireguard-profile.md#временный-профиль-networkmanager-в-linux) | В Linux `wireguard-profile --register-nm` после подтверждения запрашивает создание профиля в памяти NetworkManager. Подключение выполняется отдельно. |
+| Н1 | [Временная регистрация WireGuard](../vpn/wireguard-profile.ru.md#временный-профиль-networkmanager-в-linux) | В Linux `wireguard-profile --register-nm` после подтверждения запрашивает создание профиля в памяти NetworkManager. Подключение выполняется отдельно. |
 | Н3 | [Личный узел Tailscale](../gateway/tailnet-exit.md) | `tailnet-exit` выбирает собственный ранее настроенный выход через локальную службу Linux. Автоматической установки службы нет. |
 | Н15 | [Текущая сеть Linux](../gateway/trusted-networks.md#linux-with-networkmanager) | Владелец может читать состояние NetworkManager вручную или разрешить наблюдение. Приложение не сканирует соседние сети. |
 | В9 | [Два снимка VPN](../vpn/vpn-leaks.md#capture-before-and-after-with-your-own-https-observer) | `vpn-observe before` и `after` используют свой HTTPS-измеритель. Для DNS нужен собственный журнал. Отсутствие результата не означает отсутствия утечки. |

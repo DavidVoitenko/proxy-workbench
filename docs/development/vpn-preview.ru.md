@@ -1,4 +1,4 @@
-# VPN и подключение устройств
+﻿# VPN и подключение устройств
 
 [Все 31 функция VPN](https://proxyworkbench.com/roadmap.html?list=tunnel) · [Проверены 19](https://proxyworkbench.com/roadmap.html?list=tunnel&state=verified) · [Нужна проверка 11](https://proxyworkbench.com/roadmap.html?list=tunnel&state=review) · [Отложена 1](https://proxyworkbench.com/roadmap.html?list=tunnel&state=deferred)
 
@@ -133,7 +133,7 @@ Android 8 и 9 не поддерживаются. Там приложение н
 
 В локальной ветке есть [команды host-vpn](../gateway/host-vpn.md) для профилей,
 которые уже настроены в macOS, Linux или [Windows](../gateway/host-vpn.md#windows-cli). В Windows доступны командная строка и [панель Desktop](../gateway/host-vpn.md#windows-desktop). Для личного WireGuard в Linux
-можно отдельно [запросить временную регистрацию](../vpn/wireguard-profile.md#временный-профиль-networkmanager-в-linux).
+можно отдельно [запросить временную регистрацию](../vpn/wireguard-profile.ru.md#временный-профиль-networkmanager-в-linux).
 Для использования домашнего выхода Tailscale предусмотрен [tailnet-exit](../gateway/tailnet-exit.md).
 Эти действия не направляют весь компьютер через выбранный в Workbench
 личный прокси. Для управляемого Workbench варианта на Linux используйте установленные службы из раздела ниже.
@@ -406,7 +406,7 @@ TUN для маршрута по умолчанию» и включите «Ра
 
 Сравнивайте данные одного устройства и одной конфигурации. Учебная выборка отмечается отдельно. При нехватке данных или смешении учебных и общедоступных адресов результат остаётся неопределённым, если нет явного признака утечки. Скачиваемый JSON содержит коды и результаты проверок без исходных имён файлов, адресов и интерфейсов. При смене файла предыдущий результат убирается.
 
-Для проверки личного профиля [WireGuard](../vpn/wireguard-profile.md) есть команда `proxy-workbench wireguard-profile --conf ./client.conf`. Она не выводит ключи и не создаёт соединение. По [снимкам доверенной сети](../gateway/trusted-networks.md) можно проверить решение при смене подключения. Исполнение решения отключено.
+Для проверки личного профиля [WireGuard](../vpn/wireguard-profile.ru.md) есть команда `proxy-workbench wireguard-profile --conf ./client.conf`. Она не выводит ключи и не создаёт соединение. По [снимкам доверенной сети](../gateway/trusted-networks.md) можно проверить решение при смене подключения. Исполнение решения отключено.
 
 `proxy-workbench vpn-readiness --data ./preview-data` проверяет доступность отдельных компонентов. Поле `can_enable_tunnel` остаётся ложным. Для проверки предоставленных таблиц маршрутов запустите `proxy-workbench vpn-conflicts routes.txt --json`. В этом режиме программа читает только указанный файл. [Условия готовности](vpn-readiness.md) и [поддерживаемые форматы](../vpn/vpn-conflicts.md) приведены отдельно.
 

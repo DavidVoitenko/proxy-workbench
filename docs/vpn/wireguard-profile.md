@@ -1,287 +1,352 @@
-# Проверка своего конфига WireGuard перед импортом
+# Checking your own WireGuard config before import
 
-По умолчанию команда проверяет один клиентский файл WireGuard на вашем компьютере без записи на диск. Ни проверка, ни отдельный режим экспорта не обращаются к сети, не разрешают имена узлов и не запускают туннель. Отчёт не подтверждает, что VPN включён, работает или безопасен.
+
+
+[Русский](wireguard-profile.ru.md)
+
+
+
+By default, this command checks a single WireGuard client file on your computer without writing anything to disk. Neither the check nor the separate export mode accesses the network, resolves hostnames, or starts a tunnel. The report does not confirm that the VPN is turned on, working, or safe.
+
+
 
 ```sh
+
 python -m proxy_workbench.wireguard_profile --conf /local/wg-home.conf
+
 python -m proxy_workbench.wireguard_profile --stdin < /local/wg-home.conf
+
 ```
 
-Команда печатает JSON. Код выхода 0 означает, что файл можно импортировать (`code: importable`). Код 1 означает отказ (`code: rejected`), а код 2 — ошибку аргументов. В отчёте нет ключей, адресов, имён узлов, комментариев и пути к файлу. В причинах указаны только код, номер строки и стандартное имя параметра.
 
-## Что принимается
 
-- Ровно одна секция `[Interface]` и ровно одна `[Peer]` в точном написании `wg-quick`.
-- В `[Interface]` допустимы `PrivateKey`, `Address`, `DNS`, `MTU` и `ListenPort`. В `[Peer]` допустимы `PublicKey`, `PresharedKey`, `Endpoint`, `AllowedIPs` и `PersistentKeepalive`. Обязательны `PrivateKey`, `Address`, `PublicKey`, `Endpoint` и `AllowedIPs`.
-- Ключ должен состоять из 44 символов base64 и содержать ровно 32 байта. Нулевой ключ отклоняется. Если `PublicKey` собеседника совпадает с открытым ключом самого клиента, импорт отклоняется. Отклоняется и `PresharedKey`, совпадающий с одним из ключей.
-- `Endpoint` задаётся как `IPv4:порт`, `[IPv6]:порт` или `имя:порт`. Перечни `Address`, `DNS` и `AllowedIPs` пишутся через запятую. В `DNS` также допустимы домены поиска.
-- Файл в UTF-8 размером до 16 КиБ и не длиннее 256 строк. Допустимы переводы строк CRLF, BOM и комментарии `#`.
+The command prints JSON. Exit code 0 means the file can be imported (`code: importable`). Exit code 1 means rejection (`code: rejected`), and exit code 2 means an argument error. The report contains no keys, addresses, hostnames, comments, or file path. Reasons only list the code, line number, and standard parameter name.
 
-## Почему импорт отклонён
 
-| Код | Причина |
+
+## What is accepted
+
+
+
+\- Exactly one `[Interface]` section and exactly one `[Peer]` section using exact `wg-quick` spelling.
+
+\- `[Interface]` allows `PrivateKey`, `Address`, `DNS`, `MTU`, and `ListenPort`. `[Peer]` allows `PublicKey`, `PresharedKey`, `Endpoint`, `AllowedIPs`, and `PersistentKeepalive`. Required fields are `PrivateKey`, `Address`, `PublicKey`, `Endpoint`, and `AllowedIPs`.
+
+\- Keys must be 44 base64 characters containing exactly 32 bytes. An all-zero key is rejected. If the peer's `PublicKey` matches the client's own public key, import is rejected. A `PresharedKey` matching either key is also rejected.
+
+\- `Endpoint` is written as `IPv4:port`, `[IPv6]:port`, or `hostname:port`. `Address`, `DNS`, and `AllowedIPs` lists are comma-separated. `DNS` also accepts search domains.
+
+\- A UTF-8 file up to 16 KiB and no longer than 256 lines. CRLF line endings, a BOM, and `#` comments are allowed.
+
+
+
+## Why import is rejected
+
+
+
+| Code | Reason |
+
 | --- | --- |
-| `script_hook_forbidden` | Есть `PreUp`, `PostUp`, `PreDown` или `PostDown`. Команды из конфига не выполняются и не переносятся. |
-| `obfuscation_extension_forbidden` | Есть параметры маскировки AmneziaWG (`Jc`, `Jmin`, `Jmax`, `S1`–`S4`, `H1`–`H4`, `I1`–`I5`, `J1`–`J3`, `Itime`). |
-| `unsupported_key`, `unsupported_section`, `unknown_key` | `Table`, `FwMark`, `SaveConfig`, чужие секции (например `[Socks5]`) или неизвестные параметры. |
-| `duplicate_key`, `noncanonical_key`, `noncanonical_section`, `duplicate_section`, `multiple_peers`, `duplicate_value` | Повторы или варианты написания, которые разные программы прочитают по-разному. |
-| `key_malformed`, `peer_is_self`, `preshared_key_reused` | Ключ неверной формы или перепутан. |
-| `address_invalid`, `dns_invalid`, `endpoint_invalid`, `allowed_ips_invalid`, `number_out_of_range`, `empty_value`, `empty_list_item` | Значение не разбирается однозначно или выходит за допустимые пределы. |
-| `control_character`, `conf_not_utf8`, `conf_too_large`, `conf_too_many_lines`, `conf_empty` | Скрытые управляющие символы, символы направления текста, неверная кодировка или слишком большой файл. |
-| `local_conf_required`, `conf_not_found`, `conf_unreadable`, `conf_changed` | Путь не указывает на обычный файл, указывает на символьную ссылку или файл изменился во время чтения. |
 
-В отчёт попадают все найденные причины, а не только первая.
+| `script_hook_forbidden` | Contains `PreUp`, `PostUp`, `PreDown`, or `PostDown`. Commands from the config are never executed or copied. |
 
-## Сводка
+| `obfuscation_extension_forbidden` | Contains AmneziaWG obfuscation parameters (`Jc`, `Jmin`, `Jmax`, `S1`â€“`S4`, `H1`â€“`H4`, `I1`â€“`I5`, `J1`â€“`J3`, `Itime`). |
 
-- `route.scope` принимает значение `limited`, `full`, `full_ipv4_only` или `full_ipv6_only`. `route.limited` равно `true`, когда `AllowedIPs` не покрывает весь адресный диапазон ни в IPv4, ни в IPv6. Флаг `includes_private_ranges` показывает, захватывает ли маршрут частные диапазоны: локальную сеть, CGNAT и ULA.
-- В `dns` указано, задан ли DNS, сколько в нём серверов IPv4 и IPv6 и доменов поиска. Поле `servers_inside_tunnel` показывает, попадают ли серверы в `AllowedIPs`.
-- В `ipv6` указано, есть ли у клиента IPv6-адрес и направляется ли IPv6 в туннель.
-- В `peer` указаны вид `Endpoint`, наличие `PresharedKey` и значение `PersistentKeepalive`.
+| `unsupported_key`, `unsupported_section`, `unknown_key` | `Table`, `FwMark`, `SaveConfig`, foreign sections (such as `[Socks5]`), or unknown parameters. |
 
-Предупреждения не блокируют импорт, но указывают на неоднозначные правила:
+| `duplicate_key`, `noncanonical_key`, `noncanonical_section`, `duplicate_section`, `multiple_peers`, `duplicate_value` | Duplicates or spelling variants that different programs might parse differently. |
 
-| Код | Значение |
+| `key_malformed`, `peer_is_self`, `preshared_key_reused` | A key is malformed or misused. |
+
+| `address_invalid`, `dns_invalid`, `endpoint_invalid`, `allowed_ips_invalid`, `number_out_of_range`, `empty_value`, `empty_list_item` | A value cannot be parsed unambiguously or is out of range. |
+
+| `control_character`, `conf_not_utf8`, `conf_too_large`, `conf_too_many_lines`, `conf_empty` | Hidden control characters, text-direction characters, invalid encoding, or file too large. |
+
+| `local_conf_required`, `conf_not_found`, `conf_unreadable`, `conf_changed` | The path does not point to a regular file, points to a symlink, or changed while being read. |
+
+
+
+All detected reasons are included in the report, not just the first one.
+
+
+
+## Summary
+
+
+
+\- `route.scope` is `limited`, `full`, `full_ipv4_only`, or `full_ipv6_only`. `route.limited` is `true` when `AllowedIPs` does not cover the entire address range for either IPv4 or IPv6. The `includes_private_ranges` flag shows whether the route captures private ranges: LAN, CGNAT, and ULA.
+
+\- `dns` reports whether DNS is set, how many IPv4 and IPv6 servers and search domains it contains. `servers_inside_tunnel` shows whether the servers fall inside `AllowedIPs`.
+
+\- `ipv6` reports whether the client has an IPv6 address and whether IPv6 is routed into the tunnel.
+
+\- `peer` reports the `Endpoint` type, whether `PresharedKey` is present, and the `PersistentKeepalive` value.
+
+
+
+Warnings do not block import, but point out ambiguous rules:
+
+
+
+| Code | Meaning |
+
 | --- | --- |
-| `allowed_ip_host_bits` | Сеть записана с битами узла (`10.0.0.9/24`). WireGuard округлит её молча. |
-| `overlapping_allowed_ips` | Одна сеть из `AllowedIPs` входит в другую. |
-| `split_default_route` | Весь диапазон покрыт частями (`0.0.0.0/1` и `128.0.0.0/1`), а не `/0`. |
-| `endpoint_inside_allowed_ips` | Адрес сервера попадает в маршрут туннеля без `/0`. Возможна петля маршрутизации. |
-| `dns_not_set`, `dns_outside_tunnel` | При полном маршруте DNS не задан, или DNS-серверы лежат вне туннеля. |
-| `ipv6_not_routed`, `ipv6_address_without_route`, `ipv6_route_without_address` | IPv4 идёт в туннель целиком, а IPv6 нет, или адреса IPv6 не согласованы с маршрутами. |
-| `mtu_below_ipv6_minimum` | При использовании IPv6 MTU меньше 1280. |
-| `file_accessible_by_others` | Файл с закрытым ключом доступен группе или другим пользователям. Владелец может выполнить `chmod 600`. |
 
-## Отдельный порт для приложения
+| `allowed_ip_host_bits` | A network includes host bits (`10.0.0.9/24`). WireGuard will silently round it. |
 
-Чтобы отправить трафик одной программы через свой профиль без смены
-маршрутов всей системы, используйте [wireguard-port](../gateway/wireguard-port.md).
-Команда доступна через CLI из пакета Python или приложения на Linux и macOS. Установите закреплённое
-ядро Mihomo. Проверьте конфигурацию и выберите точный адрес своего сервиса
-в пределах `AllowedIPs`.
+| `overlapping_allowed_ips` | One network in `AllowedIPs` is contained inside another. |
+
+| `split_default_route` | The full range is covered in halves (`0.0.0.0/1` and `128.0.0.0/1`) instead of `/0`. |
+
+| `endpoint_inside_allowed_ips` | The server address falls inside a tunnel route without `/0`. A routing loop is possible. |
+
+| `dns_not_set`, `dns_outside_tunnel` | DNS is not set for a full route, or DNS servers lie outside the tunnel. |
+
+| `ipv6_not_routed`, `ipv6_address_without_route`, `ipv6_route_without_address` | IPv4 is fully routed into the tunnel while IPv6 is not, or IPv6 addresses do not match the routes. |
+
+| `mtu_below_ipv6_minimum` | MTU is below 1280 while IPv6 is in use. |
+
+| `file_accessible_by_others` | The file containing the private key is accessible to the group or others. The owner can run `chmod 600`. |
+
+
+
+## Dedicated port for an application
+
+
+
+To send traffic from a single program through your own profile without changing system-wide routes, use [wireguard-port](../gateway/wireguard-port.md). The command is available via the CLI from the Python package or app on Linux and macOS. Install the pinned Mihomo core. Check the configuration and choose the exact address of your service within `AllowedIPs`.
+
+
 
 ```sh
-proxy-workbench wireguard-port --data ./data --conf ./private/home.conf \
-  --allow files.example.test=10.77.33.2:443 --seconds 600
+
+proxy-workbench wireguard-port --data ./data --conf ./private/home.conf \\
+
+&#x20; --allow files.example.test=10.77.33.2:443 --seconds 600
+
 ```
 
-Сверьте параметры, повторите команду с `--confirm REVIEW` из ответа и введите
-новый временный пароль. Используйте адрес `127.0.0.1`, порт из ответа и имя
-`workbench`. В режиме SOCKS5 передавайте имя сервису через прокси.
-Не вводите ключ WireGuard вместо пароля. Остановка через Ctrl+C.
 
-Работает только TCP к выбранным адресам IPv4. Настройки DNS профиля не
-применяются. Проверка готовности порта не подтверждает доставку.
-Можно [указать несколько файлов или порты остановленных групп](../gateway/wireguard-port.md#use-several-profiles-or-existing-group-ports).
-Чтобы сохранить один порт, задайте [расписание](../gateway/wireguard-port.md#switch-profiles-on-one-port)
-с отдельным `--at ЧЧ:ММ` в UTC для каждого файла. При смене профиля
-переподключите клиентов с долгоживущими соединениями. Таймер не продлевается.
 
-## Временный WireGuard в Desktop Linux
+Review the parameters, repeat the command with `--confirm REVIEW` from the response, and enter a new temporary password. Use address `127.0.0.1`, the port from the response, and username `workbench`. In SOCKS5 mode, pass the hostname to the service through the proxy. Do not enter the WireGuard key as the password. Stop with Ctrl+C.
 
-Перед запуском Desktop задайте в окружении процесса `PROXY_WORKBENCH_HOST_VPN=1`.
-Откройте локальный интерфейс владельца на `127.0.0.1` и выключите доступ
-к шлюзу из LAN. Понадобятся [модули для регистрации](#временный-профиль-networkmanager-в-linux),
-а для управления также `nmcli`, `busctl` с JSON и NetworkManager с `VersionId`.
 
-1. Откройте **Шлюз → Временный WireGuard**. Введите полный путь к своему
-   файлу `.conf` с правами `0400` или `0600`. Не вставляйте содержимое файла.
-   Выберите **Проверить перед регистрацией**. Файл читает локальный процесс
-   Desktop. В окно возвращаются UUID, сводка маршрутов, DNS и предупреждения.
-2. Сверьте сводку и при согласии нажмите **Зарегистрировать профиль**.
-   NetworkManager получит ключи и создаст профиль в памяти для вашей
-   учётной записи, без автоподключения. Сохраните UUID. Если версия
-   профиля недоступна, управляйте им в системных настройках.
-3. Выберите **Предпросмотр подключения**. Сверьте UUID и подтвердите
-   **Подключить VPN**. Могут измениться маршруты и DNS всего компьютера.
-   **Обновить состояние VPN** показывает состояние по данным NetworkManager.
-   Рукопожатие и передача трафика не проверяются.
-4. После повторного открытия окна в том же сеансе Linux введите UUID
-   и обновите состояние. Для подключения, запущенного Workbench, выберите
-   **Предпросмотр отключения** и подтвердите **Отключить VPN**. Проверка
-   и отключение не требуют повторного чтения файла. Закрытие окна оставляет
-   VPN включённым. После отключения профиль может остаться в NetworkManager.
 
-Каждое изменение требует отдельного подтверждения в течение 60 секунд.
-При сигнале сна или пробуждения от Desktop нужен новый предпросмотр.
-Новый предпросмотр или проверка состояния в этой панели отменяют предыдущее
-подтверждение, в том числе в другой вкладке. Для отмены закройте диалог
-клавишей Escape. При потере ответа проверьте UUID в NetworkManager перед
-повтором. После замены подключения или изменения версии профиля Workbench
-не будет останавливать его по одному совпадению UUID.
+Only TCP to the selected IPv4 addresses is supported. The profile's DNS settings are not applied. Port readiness does not confirm delivery. You can [specify several files or ports of stopped groups](../gateway/wireguard-port.md#use-several-profiles-or-existing-group-ports). To keep a single port, set a [schedule](../gateway/wireguard-port.md#switch-profiles-on-one-port) with a separate `--at HH:MM` in UTC for each file. When the profile switches, reconnect clients with long-lived connections. The timer is not extended.
 
-## Временный профиль NetworkManager в Linux
 
-Воспользуйтесь `--register-nm`, если хотите зарегистрировать собственный
-профиль для текущего пользователя без промежуточного .nmconnection.
-Понадобятся Linux, локальный NetworkManager, системная шина D-Bus и
-доступные этому Python модули PyGObject, Gio, GLib и NM 1.0 с поддержкой
-`keyfile_read`. Нужны права обычной учётной записи на добавление своего
-профиля. Команда не запрашивает пароль администратора. Если модули
-отсутствуют, доступен прежний экспорт в закрытый файл.
 
-1. Выберите свой локальный файл .conf с правами 0400 или 0600. Просмотрите
-   выданную сводку, особенно маршруты по умолчанию и настройки DNS.
+## Temporary WireGuard in Desktop Linux
 
-   ~~~sh
-   proxy-workbench wireguard-profile --conf ./private/client.conf --register-nm
-   ~~~
 
-2. Если сводка соответствует выбранному конфигу, передайте значение
-   `register_preview` через `--confirm`. Код действует пять минут и
-   привязан к пользователю, UUID, исходному файлу и содержимому профиля.
 
-   ~~~sh
-   proxy-workbench wireguard-profile --conf ./private/client.conf \
-     --register-nm --confirm "$REGISTER_PREVIEW"
-   ~~~
+Before launching Desktop, set `PROXY_WORKBENCH_HOST_VPN=1` in the process environment. Open the owner's local interface on `127.0.0.1` and turn off LAN access to the gateway. You will need the [registration modules](#temporary-networkmanager-profile-in-linux), and for control also `nmcli`, `busctl` with JSON, and NetworkManager with `VersionId`.
 
-3. При ответе `profile_registered` проверьте UUID через
-   `proxy-workbench host-vpn status --uuid "$PROFILE_UUID"`.
-   Регистрация передаёт ключи локальному NetworkManager. Workbench
-   не запрашивает активацию и не добавляет автозапуск. При необходимости
-   [подключите временный профиль](#подключение-и-остановка-временного-профиля).
-   После отключения профиль может оставаться в памяти NetworkManager.
-   Для удаления используйте системные настройки, сверив UUID.
 
-Создание профиля опирается на [AddConnection2](https://networkmanager.dev/docs/api/latest/gdbus-org.freedesktop.NetworkManager.Settings.html)
-с параметрами in-memory и block-autoconnect. Профиль ограничен текущей
-учётной записью. Поддержку чтения полей определяет установленная версия
-[libnm](https://networkmanager.dev/docs/libnm/latest/libnm-nm-keyfile.html).
-Приложение не записывает ключи в журнал или отдельный файл. При применении
-в личном каталоге сеанса остаётся отметка использованного подтверждения.
-Если NetworkManager сообщает стабильный `VersionId`, в отметке с правами
-`0600` сохраняются идентификаторы регистрации и случайное значение для
-подтверждений. Ключей WireGuard и адресов в ней нет.
 
-Если получен ответ `registration_unconfirmed`, состояние неизвестно.
-Посмотрите список профилей в NetworkManager по возвращённому UUID перед
-повторной попыткой. Автоматического повтора или удаления профиля нет.
-При `nm_dns_not_preserved` или `nm_profile_mismatch` разбор конфигурации
-не сохранил нужные значения. Не отключайте ограничения ради импорта.
-Функция не создаёт выход шлюза Workbench из ключей WireGuard и не
-подтверждает прохождение трафика через VPN.
+1\. Open **Gateway â†’ Temporary WireGuard**. Enter the full path to your `.conf` file with permissions `0400` or `0600`. Do not paste the file contents. Choose **Review registration**. The local Desktop process reads the file. The window receives the UUID, route summary, DNS, and warnings.
 
-## Подключение и остановка временного профиля
+2\. Check the summary and, if you agree, press **Register profile**. NetworkManager receives the keys and creates an in-memory profile for your account without auto-connect. Save the UUID. If the profile version is unavailable, manage it in system settings.
 
-Используйте `uuid` из ответа `profile_registered` с `service_available: true`
-в том же сеансе Linux. Для подключения используйте тот же Python с
-модулями регистрации. Понадобятся `nmcli`, `busctl` с поддержкой JSON и
-права на управление сетью для обычной учётной записи. Команда не повышает
-привилегии. При `service_available: false` или старой пустой отметке
-Workbench не может связать регистрацию с версией профиля. Управляйте
-таким профилем через настройки системы. Общая команда `host-vpn connect`
-принимает только сохранённые профили.
+3\. Choose **Preview connect**. Check the UUID and confirm **Connect VPN**. System routes and DNS may change. **Refresh VPN status** shows the state reported by NetworkManager. Handshake and traffic delivery are not verified.
 
-**Подключение меняет сетевые настройки компьютера.** Проверьте маршруты
-и DNS в сводке регистрации. Трафик других приложений тоже может уйти в
-туннель. Предпросмотр показывает UUID, действие и исходное состояние.
-Сверьте их и подставьте значение `service_preview` в `CONNECT_PREVIEW`.
+4\. After reopening the window in the same Linux session, enter the UUID and refresh the status. For a connection started by Workbench, choose **Preview disconnect** and confirm **Disconnect VPN**. Status checks and disconnecting do not require re-reading the file. Closing the window leaves the VPN on. After disconnecting, the profile may remain in NetworkManager.
 
-~~~sh
+
+
+Every change requires a separate confirmation within 60 seconds. On a sleep or wake signal from Desktop, a new preview is required. A new preview or status check in this panel cancels the previous confirmation, including in another tab. To cancel, close the dialog with Escape. If a response is lost, check the UUID in NetworkManager before retrying. After a connection is replaced or the profile version changes, Workbench will not stop it based on a UUID match alone.
+
+
+
+## Temporary NetworkManager profile in Linux
+
+
+
+Use `--register-nm` if you want to register your own profile for the current user without an intermediate `.nmconnection` file. You need Linux, local NetworkManager, the system D-Bus, and the PyGObject, Gio, GLib, and NM 1.0 modules with `keyfile_read` support available to this Python. Standard user permissions to add your own profile are required. The command does not ask for an administrator password. If the modules are missing, exporting to a private file remains available.
+
+
+
+1\. Choose your local `.conf` file with permissions `0400` or `0600`. Review the printed summary, especially default routes and DNS settings.
+
+
+
+&#x20;  \~\~\~sh
+
+&#x20;  proxy-workbench wireguard-profile --conf ./private/client.conf --register-nm
+
+&#x20;  \~\~\~
+
+
+
+2\. If the summary matches the chosen config, pass the `register_preview` value via `--confirm`. The code is valid for five minutes and bound to the user, UUID, source file, and profile contents.
+
+
+
+&#x20;  \~\~\~sh
+
+&#x20;  proxy-workbench wireguard-profile --conf ./private/client.conf \\
+
+&#x20;    --register-nm --confirm "$REGISTER_PREVIEW"
+
+&#x20;  \~\~\~
+
+
+
+3\. On `profile_registered`, check the UUID with `proxy-workbench host-vpn status --uuid "$PROFILE_UUID"`. Registration passes the keys to the local NetworkManager. Workbench does not request activation and does not enable auto-connect. If needed, [connect the temporary profile](#connecting-and-stopping-a-temporary-profile). After disconnecting, the profile may remain in NetworkManager memory. To remove it, use system settings after checking the UUID.
+
+
+
+Profile creation relies on [AddConnection2](https://networkmanager.dev/docs/api/latest/gdbus-org.freedesktop.NetworkManager.Settings.html) with the `in-memory` and `block-autoconnect` flags. The profile is restricted to the current account. Field parsing support depends on the installed version of [libnm](https://networkmanager.dev/docs/libnm/latest/libnm-nm-keyfile.html). The app does not write keys to logs or a separate file. When applied, a receipt for the used confirmation stays in the user's session directory. If NetworkManager reports a stable `VersionId`, the receipt with permissions `0600` stores the registration identifiers and a random value for confirmations. It contains no WireGuard keys or addresses.
+
+
+
+If `registration_unconfirmed` is returned, the state is unknown. Check the profile list in NetworkManager by the returned UUID before retrying. There is no automatic retry or profile deletion. On `nm_dns_not_preserved` or `nm_profile_mismatch`, config parsing did not preserve the required values. Do not disable restrictions just to import it. This feature does not create a Workbench gateway exit from WireGuard keys and does not confirm traffic flow through the VPN.
+
+
+
+## Connecting and stopping a temporary profile
+
+
+
+Use the `uuid` from a `profile_registered` response with `service_available: true` in the same Linux session. To connect, use the same Python with the registration modules. You need `nmcli`, `busctl` with JSON support, and standard user permissions to manage the network. The command does not elevate privileges. When `service_available: false` or an old empty receipt is present, Workbench cannot tie the registration to a profile version. Manage such a profile through system settings. The general `host-vpn connect` command only accepts saved profiles.
+
+
+
+**Connecting changes your computer's network settings.** Check the routes and DNS in the registration summary. Traffic from other apps may also enter the tunnel. The preview shows the UUID, action, and initial state. Verify them and substitute the `service_preview` value into `CONNECT_PREVIEW`.
+
+
+
+\~\~\~sh
+
 proxy-workbench wireguard-profile --connect-nm "$PROFILE_UUID"
+
 proxy-workbench wireguard-profile --connect-nm "$PROFILE_UUID" --confirm "$CONNECT_PREVIEW"
+
 proxy-workbench host-vpn status --uuid "$PROFILE_UUID"
-~~~
 
-Ответ `connected` означает, что NetworkManager подтвердил `activated`
-для нового подключения. Workbench не проверяет обмен с пиром, внешний
-IP и прохождение DNS. При уже активном профиле, другом туннеле под
-управлением NetworkManager или занятом имени интерфейса команда
-откажет в подключении. Она не отключает другие соединения.
+\~\~\~
 
-Во время запуска NetworkManager может изменить `VersionId` временного
-профиля. Например, это происходит в версии 1.52.1. Workbench принимает
-увеличение на единицу только в ходе собственного подтверждённого запуска.
-Для этого должны совпасть все открытые настройки, кроме времени последнего
-подключения, которое должно попасть в интервал запуска. Workbench сверяет
-также временный статус профиля и объект нового подключения. Новая версия
-сохраняется в закрытой отметке, а прежние подтверждения теряют силу.
-Workbench не запрашивает ключи обратно. Не редактируйте профиль и не
-переключайте его через другие приложения, пока выполняется команда.
 
-Для остановки получите **новый** `service_preview` и подставьте его
-в `DISCONNECT_PREVIEW`. Обе команды обходятся без повторного чтения файла
-`.conf`. Подтверждение одноразовое, действует пять минут и привязано
-к действию, регистрации и состоянию. Для остановки проверяется также
-точный объект подключения, созданный Workbench.
 
-~~~sh
+A `connected` response means NetworkManager confirmed `activated` for the new connection. Workbench does not verify peer handshake, external IP, or DNS resolution. If the profile is already active, another NetworkManager-managed tunnel is active, or the interface name is busy, the command refuses to connect. It does not disconnect other connections.
+
+
+
+During startup, NetworkManager may increment the `VersionId` of a temporary profile (for example, in version 1.52.1). Workbench accepts an increment of one only during its own confirmed startup. All public settings must match except the last-connected timestamp, which must fall within the startup window. Workbench also checks the temporary status of the profile and the new connection object. The new version is saved in the private receipt, and previous confirmations become invalid. Workbench does not read keys back. Do not edit or switch the profile via other apps while the command is running.
+
+
+
+To stop it, obtain a **new** `service_preview` and substitute it into `DISCONNECT_PREVIEW`. Neither command needs to re-read the `.conf` file. Each confirmation is single-use, valid for five minutes, and bound to the action, registration, and state. For stopping, the exact connection object created by Workbench is also verified.
+
+
+
+\~\~\~sh
+
 proxy-workbench wireguard-profile --disconnect-nm "$PROFILE_UUID"
+
 proxy-workbench wireguard-profile --disconnect-nm "$PROFILE_UUID" --confirm "$DISCONNECT_PREVIEW"
-~~~
 
-Ответ `disconnected` подтверждает завершение именно этого подключения.
-Временный профиль остаётся в NetworkManager до удаления или завершения
-его срока жизни. В личном каталоге сеанса остаются пустые отметки
-использованных подтверждений.
+\~\~\~
 
-- При `not_owned`, `invalid_receipt`, `state_changed` или `manager_changed`
-  сверьте UUID и текущее состояние в настройках системы. Одного совпадения
-  UUID недостаточно после изменения профиля, потери отметки, перезапуска
-  службы или замены подключения.
-- Если Workbench получил идентификатор нового подключения, но не сумел
-  сохранить квитанцию или подтвердить запуск, он пытается остановить
-  только это подключение. Ответ `activation_rolled_back` подтверждает
-  остановку.
-- При `outcome_unknown`, `rollback_unconfirmed`, `disconnect_pending` или
-  прерывании команды сразу проверьте состояние в NetworkManager.
-  Подключение может остаться активным. Без подтверждённого идентификатора
-  Workbench не пытается угадать его по UUID.
 
-### Что проверено в Linux
 
-В локальной сборке `405146a8` через HTTP-интерфейс Desktop в изолированной
-Linux ARM64 с NetworkManager 1.52.1 проверены регистрация с UID 1000, отказ
-повторному подтверждению, подключение, статус и отключение. Два тестовых
-узла обменялись датаграммами UDP через WireGuard. После отключения исчезли
-маршрут, интерфейс и квитанция. Временный профиль удалён в конце испытания
-отдельной командой стенда. У виртуальной машины не было внешнего сетевого
-адаптера. Кнопки в Chrome проверены отдельно с имитацией системной шины.
+A `disconnected` response confirms that this specific connection ended. The temporary profile stays in NetworkManager until removed or until its lifetime ends. Empty receipts of used confirmations remain in the user's session directory.
 
-В изолированной ARM64-системе с NetworkManager 1.52.1 обычный пользователь
-зарегистрировал и запустил временный профиль через CLI. Два собственных
-тестовых узла в отдельных сетевых пространствах одной виртуальной машины
-завершили рукопожатие WireGuard и обменялись датаграммами. Получение
-проверено по интерфейсам и SHA-256 запроса и ответа. После отключения
-исчезли маршрут, сетевой интерфейс и квитанция активации. Сам временный
-профиль отдельно удалил стенд.
 
-## Закрытый файл для Linux NetworkManager
 
-Режим `--export-nm` готовит локальный файл с отключённым автоподключением. Workbench не вызывает NetworkManager, не регистрирует соединение и не меняет интерфейсы, DNS или маршруты компьютера. Регистрация и подключение остаются отдельными действиями владельца.
+\- On `not_owned`, `invalid_receipt`, `state_changed`, or `manager_changed`, check the UUID and current state in system settings. A UUID match alone is not enough after profile changes, a lost receipt, a service restart, or a replaced connection.
 
-Экспорт доступен обычному пользователю Linux или macOS. Нужен собственный обычный файл `.conf` с правами `0400` или `0600` и без дополнительных жёстких ссылок. Подготовьте существующую личную папку с правами `0700` вне каталогов NetworkManager. Пути не должны содержать символьные ссылки и переходы на уровень выше. Укажите новое имя файла с расширением `.nmconnection` и логин владельца на целевой машине Linux. В примере это `alex`. Для экспорта чтение конфигурации из stdin недоступно.
+\- If Workbench received the new connection ID but could not save the receipt or confirm startup, it attempts to stop only that connection. An `activation_rolled_back` response confirms the stop.
 
-### Предпросмотр без записи
+\- On `outcome_unknown`, `rollback_unconfirmed`, `disconnect_pending`, or command interruption, immediately check the state in NetworkManager. The connection may remain active. Without a confirmed ID, Workbench will not guess it from the UUID.
 
-~~~sh
-proxy-workbench wireguard-profile --conf ./private/client.conf \
-  --export-nm ./private/client.nmconnection --nm-user alex
-~~~
 
-Изучите разделы `summary` и `warnings`. Поле `uuid` содержит будущий идентификатор соединения. Сохраните его для ручного импорта. Ключи, адреса, имя узла и пути к файлам в ответ не попадают. Параметр `export_preview` действует пять минут. Он привязан к этой конфигурации, получателю, UUID, имени файла и состоянию папки. Изменения в папке могут потребовать нового предпросмотра.
 
-### Запись после подтверждения
+### What has been tested on Linux
 
-Подставьте полученный код подтверждения в `EXPORT_PREVIEW` и повторите исходные аргументы.
 
-~~~sh
-proxy-workbench wireguard-profile --conf ./private/client.conf \
-  --export-nm ./private/client.nmconnection --nm-user alex \
-  --confirm "$EXPORT_PREVIEW"
-~~~
 
-При успехе ответ содержит `code: keyfile_written`, `written: true`, `registered: false` и `activated: false`. Существующие файлы не заменяются. При подтверждении создаётся пустая скрытая отметка `.pwb-wg-used-<UUID>` без ключей. Она защищает от повторного использования кода, даже если итоговый файл удалён. После сбоя записи запросите новый предпросмотр. Отметку можно удалить после истечения срока кода.
+On local build `405146a8` via the Desktop HTTP interface in isolated Linux ARM64 with NetworkManager 1.52.1, registration under UID 1000, rejection of a reused confirmation, connect, status, and disconnect were tested. Two test peers exchanged UDP datagrams over WireGuard. After disconnecting, the route, interface, and receipt were removed. The temporary profile was removed at the end of the test by a separate harness command. The VM had no external network adapter. Chrome buttons were tested separately with a mocked system bus.
 
-**Файл содержит закрытый ключ и, если указан, общий ключ в открытом виде.** Права файла `0600` ограничивают доступ к нему. Не выводите его содержимое в терминал, не прикладывайте к отчётам и не сохраняйте в общей папке. Переносите его только защищённым способом.
 
-Экспорт переносит только разобранные значения из разрешённых полей. Комментарии и команды не копируются. Сети с ненулевыми битами узла, IPv6 с MTU ниже 1280 и семейства адресов, для которых указан DNS или маршрут без адреса интерфейса, требуют исправления до экспорта. Посмотрите, не охватывает ли `AllowedIPs` весь трафик. В файле сохранены маршруты пира для последующей явной активации.
 
-Передайте файл администратору целевого Linux для штатной регистрации в NetworkManager без активации. Убедитесь, что сохранены выданный UUID, ограничение доступа на указанный логин и `autoconnect=false`. До регистрации UUID из предпросмотра не обозначает установленное соединение. Для последующей команды `host-vpn connect` используйте UUID зарегистрированного профиля и отдельно подтвердите подключение.
+In an isolated ARM64 system with NetworkManager 1.52.1, an unprivileged user registered and started a temporary profile via the CLI. Two owned test peers in separate network namespaces of one VM completed the WireGuard handshake and exchanged datagrams. Delivery was verified by interfaces and SHA-256 of the request and response. After disconnecting, the route, network interface, and activation receipt disappeared. The temporary profile itself was removed separately by the harness.
 
-## Для разработчиков
 
-`parse(data)` возвращает `WireGuardProfile`. Ключи, адреса, DNS, адрес сервера и маршруты не попадают в `repr`. `audit(data)` и `audit_file(path)` возвращают отчёт, описанный выше. Ошибки бросают `WireGuardProfileError` с полями `code` и `reasons`. Интерфейс описан в шапке модуля `proxy_workbench/vpn/wireguard/profile.py`.
 
-Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+## Private file for Linux NetworkManager
+
+
+
+The `--export-nm` mode prepares a local file with auto-connect disabled. Workbench does not call NetworkManager, does not register the connection, and does not change the computer's interfaces, DNS, or routes. Registration and connection remain separate actions by the owner.
+
+
+
+Export is available to an unprivileged Linux or macOS user. You need your own regular `.conf` file with permissions `0400` or `0600` and no extra hard links. Prepare an existing private folder with permissions `0700` outside NetworkManager directories. Paths must not contain symlinks or parent-directory traversal. Specify a new filename ending in `.nmconnection` and the owner login on the target Linux machine (in the example, `alex`). Reading the config from stdin is not supported for export.
+
+
+
+### Preview without writing
+
+
+
+\~\~\~sh
+
+proxy-workbench wireguard-profile --conf ./private/client.conf \\
+
+&#x20; --export-nm ./private/client.nmconnection --nm-user alex
+
+\~\~\~
+
+
+
+Review the `summary` and `warnings` sections. The `uuid` field contains the future connection identifier; save it for manual import. Keys, addresses, hostname, and file paths are omitted from the response. `export_preview` is valid for five minutes and bound to this config, recipient, UUID, filename, and folder state. Changes to the folder may require a new preview.
+
+
+
+### Write after confirmation
+
+
+
+Substitute the received confirmation code into `EXPORT_PREVIEW` and repeat the original arguments.
+
+
+
+\~\~\~sh
+
+proxy-workbench wireguard-profile --conf ./private/client.conf \\
+
+&#x20; --export-nm ./private/client.nmconnection --nm-user alex \\
+
+&#x20; --confirm "$EXPORT_PREVIEW"
+
+\~\~\~
+
+
+
+On success, the response contains `code: keyfile_written`, `written: true`, `registered: false`, and `activated: false`. Existing files are never overwritten. Confirmation creates an empty hidden marker `.pwb-wg-used-<UUID>` with no keys, preventing reuse of the code even if the output file is deleted. After a write failure, request a new preview. The marker can be deleted after the code expires.
+
+
+
+**The file contains the private key and, if specified, the preshared key in plaintext.** Permissions `0600` restrict access to it. Do not print its contents to a terminal, attach it to reports, or store it in a shared folder. Transfer it only by a secure method.
+
+
+
+Export copies only parsed values from allowed fields. Comments and commands are not copied. Networks with nonzero host bits, IPv6 with MTU below 1280, and address families that have DNS or a route without an interface address must be fixed before export. Check whether `AllowedIPs` covers all traffic. The file preserves peer routes for later explicit activation.
+
+
+
+Hand the file to the target Linux administrator for standard registration in NetworkManager without activation. Verify that the issued UUID, access restriction to the specified user, and `autoconnect=false` are preserved. Until registered, the preview UUID does not represent an installed connection. For a later `host-vpn connect`, use the UUID of the registered profile and confirm connecting separately.
+
+
+
+## For developers
+
+
+
+`parse(data)` returns `WireGuardProfile`. Keys, addresses, DNS, server address, and routes are excluded from `repr`. `audit(data)` and `audit_file(path)` return the report described above. Errors raise `WireGuardProfileError` with `code` and `reasons` fields. The interface is documented in the module header of `proxy_workbench/vpn/wireguard/profile.py`.
+
+
+
+Did it not work? Ask AI or write to the project on [Telegram](https://t.me/david1799) or on [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+

@@ -1,4 +1,4 @@
-# Proxy Workbench documentation
+﻿# Proxy Workbench documentation
 
 [Install, check and export](program/manual.en.md) · [Установка, проверка и экспорт](program/manual.ru.md) · [Questions from GitHub](program/manual.en.md#faq) · [Вопросы из GitHub](program/manual.ru.md#faq)
 
@@ -600,7 +600,7 @@ Native clients, optional dependencies and system services have separate installa
 - [Export encrypted DNS](vpn/dns-lab.md#export-dot-or-doh-to-mihomo), [validate minimum client versions](phone/device-bundle.md#apply-the-servers-client-requirements), [refresh an approved router file](gateway/router-profile.md#refresh-openclash-from-a-local-subscription) or [handle route loss](vpn/vpn-wake.md#events-and-limits).
 - [Share approved images with CI runners](development/oci-cache.md#serve-private-ci-runners-over-mutual-tls) and [check the Docker results](development/oci-cache.md#private-runner-acceptance).
 
-- Manage [temporary WireGuard profiles on Linux](vpn/wireguard-profile.md#временный-wireguard-в-desktop-linux) or [add instructions to a one-time invitation](phone/device-invite.md#invitation-pictures).
+- Manage [temporary WireGuard profiles on Linux](vpn/wireguard-profile.md#temporary-wireguard-in-desktop-linux) or [add instructions to a one-time invitation](phone/device-invite.md#invitation-pictures).
 - Use [a private CI network](proxies/allowlist-from-usage.md#require-private-networking-on-linux), [require public destinations](proxies/allowlist-from-usage.md#require-a-public-dns-answer-for-each-tunnel) or [read the shared agent budget](automation/mcp-status.md#share-one-agent-budget-across-restarts).
 - [Compare failures by target](vpn/target-health.md#compare-failures-across-addresses-and-targets), [export saved traces to HAR](proxies/redirect-report.md#export-saved-runs-to-har) or [restore group rules after a PAC import](gateway/route-policy.md#compare-back-up-and-restore-a-group).
 - [Transfer approved OCI images together](development/oci-cache.md#transfer-a-set-of-images-to-offline-runners), [sign a reviewed gallery](proxies/gallery-bundle.md#подписать-проверенный-каталог-сообщества) or [resume an interrupted restore](development/update-preflight.md#check-the-saved-point-and-rehearse-a-restore).
