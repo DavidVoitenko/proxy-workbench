@@ -1,4 +1,4 @@
-﻿# VPN и подключение устройств
+# VPN и подключение устройств
 
 [Все 31 функция VPN](https://proxyworkbench.com/roadmap.html?list=tunnel) · [Проверены 19](https://proxyworkbench.com/roadmap.html?list=tunnel&state=verified) · [Нужна проверка 11](https://proxyworkbench.com/roadmap.html?list=tunnel&state=review) · [Отложена 1](https://proxyworkbench.com/roadmap.html?list=tunnel&state=deferred)
 

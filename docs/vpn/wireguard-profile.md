@@ -28,15 +28,15 @@ The command prints JSON. Exit code 0 means the file can be imported (`code: impo
 
 
 
-\- Exactly one `[Interface]` section and exactly one `[Peer]` section using exact `wg-quick` spelling.
+- Exactly one `[Interface]` section and exactly one `[Peer]` section using exact `wg-quick` spelling.
 
-\- `[Interface]` allows `PrivateKey`, `Address`, `DNS`, `MTU`, and `ListenPort`. `[Peer]` allows `PublicKey`, `PresharedKey`, `Endpoint`, `AllowedIPs`, and `PersistentKeepalive`. Required fields are `PrivateKey`, `Address`, `PublicKey`, `Endpoint`, and `AllowedIPs`.
+- `[Interface]` allows `PrivateKey`, `Address`, `DNS`, `MTU`, and `ListenPort`. `[Peer]` allows `PublicKey`, `PresharedKey`, `Endpoint`, `AllowedIPs`, and `PersistentKeepalive`. Required fields are `PrivateKey`, `Address`, `PublicKey`, `Endpoint`, and `AllowedIPs`.
 
-\- Keys must be 44 base64 characters containing exactly 32 bytes. An all-zero key is rejected. If the peer's `PublicKey` matches the client's own public key, import is rejected. A `PresharedKey` matching either key is also rejected.
+- Keys must be 44 base64 characters containing exactly 32 bytes. An all-zero key is rejected. If the peer's `PublicKey` matches the client's own public key, import is rejected. A `PresharedKey` matching either key is also rejected.
 
-\- `Endpoint` is written as `IPv4:port`, `[IPv6]:port`, or `hostname:port`. `Address`, `DNS`, and `AllowedIPs` lists are comma-separated. `DNS` also accepts search domains.
+- `Endpoint` is written as `IPv4:port`, `[IPv6]:port`, or `hostname:port`. `Address`, `DNS`, and `AllowedIPs` lists are comma-separated. `DNS` also accepts search domains.
 
-\- A UTF-8 file up to 16 KiB and no longer than 256 lines. CRLF line endings, a BOM, and `#` comments are allowed.
+- A UTF-8 file up to 16 KiB and no longer than 256 lines. CRLF line endings, a BOM, and `#` comments are allowed.
 
 
 
@@ -50,7 +50,7 @@ The command prints JSON. Exit code 0 means the file can be imported (`code: impo
 
 | `script_hook_forbidden` | Contains `PreUp`, `PostUp`, `PreDown`, or `PostDown`. Commands from the config are never executed or copied. |
 
-| `obfuscation_extension_forbidden` | Contains AmneziaWG obfuscation parameters (`Jc`, `Jmin`, `Jmax`, `S1`â€“`S4`, `H1`â€“`H4`, `I1`â€“`I5`, `J1`â€“`J3`, `Itime`). |
+| `obfuscation_extension_forbidden` | Contains AmneziaWG obfuscation parameters (`Jc`, `Jmin`, `Jmax`, `S1`–`S4`, `H1`–`H4`, `I1`–`I5`, `J1`–`J3`, `Itime`). |
 
 | `unsupported_key`, `unsupported_section`, `unknown_key` | `Table`, `FwMark`, `SaveConfig`, foreign sections (such as `[Socks5]`), or unknown parameters. |
 
@@ -74,13 +74,13 @@ All detected reasons are included in the report, not just the first one.
 
 
 
-\- `route.scope` is `limited`, `full`, `full_ipv4_only`, or `full_ipv6_only`. `route.limited` is `true` when `AllowedIPs` does not cover the entire address range for either IPv4 or IPv6. The `includes_private_ranges` flag shows whether the route captures private ranges: LAN, CGNAT, and ULA.
+- `route.scope` is `limited`, `full`, `full_ipv4_only`, or `full_ipv6_only`. `route.limited` is `true` when `AllowedIPs` does not cover the entire address range for either IPv4 or IPv6. The `includes_private_ranges` flag shows whether the route captures private ranges: LAN, CGNAT, and ULA.
 
-\- `dns` reports whether DNS is set, how many IPv4 and IPv6 servers and search domains it contains. `servers_inside_tunnel` shows whether the servers fall inside `AllowedIPs`.
+- `dns` reports whether DNS is set, how many IPv4 and IPv6 servers and search domains it contains. `servers_inside_tunnel` shows whether the servers fall inside `AllowedIPs`.
 
-\- `ipv6` reports whether the client has an IPv6 address and whether IPv6 is routed into the tunnel.
+- `ipv6` reports whether the client has an IPv6 address and whether IPv6 is routed into the tunnel.
 
-\- `peer` reports the `Endpoint` type, whether `PresharedKey` is present, and the `PersistentKeepalive` value.
+- `peer` reports the `Endpoint` type, whether `PresharedKey` is present, and the `PersistentKeepalive` value.
 
 
 
@@ -144,7 +144,7 @@ Before launching Desktop, set `PROXY_WORKBENCH_HOST_VPN=1` in the process enviro
 
 
 
-1\. Open **Gateway â†’ Temporary WireGuard**. Enter the full path to your `.conf` file with permissions `0400` or `0600`. Do not paste the file contents. Choose **Review registration**. The local Desktop process reads the file. The window receives the UUID, route summary, DNS, and warnings.
+1\. Open **Gateway → Temporary WireGuard**. Enter the full path to your `.conf` file with permissions `0400` or `0600`. Do not paste the file contents. Choose **Review registration**. The local Desktop process reads the file. The window receives the UUID, route summary, DNS, and warnings.
 
 2\. Check the summary and, if you agree, press **Register profile**. NetworkManager receives the keys and creates an in-memory profile for your account without auto-connect. Save the UUID. If the profile version is unavailable, manage it in system settings.
 
@@ -254,11 +254,11 @@ A `disconnected` response confirms that this specific connection ended. The temp
 
 
 
-\- On `not_owned`, `invalid_receipt`, `state_changed`, or `manager_changed`, check the UUID and current state in system settings. A UUID match alone is not enough after profile changes, a lost receipt, a service restart, or a replaced connection.
+- On `not_owned`, `invalid_receipt`, `state_changed`, or `manager_changed`, check the UUID and current state in system settings. A UUID match alone is not enough after profile changes, a lost receipt, a service restart, or a replaced connection.
 
-\- If Workbench received the new connection ID but could not save the receipt or confirm startup, it attempts to stop only that connection. An `activation_rolled_back` response confirms the stop.
+- If Workbench received the new connection ID but could not save the receipt or confirm startup, it attempts to stop only that connection. An `activation_rolled_back` response confirms the stop.
 
-\- On `outcome_unknown`, `rollback_unconfirmed`, `disconnect_pending`, or command interruption, immediately check the state in NetworkManager. The connection may remain active. Without a confirmed ID, Workbench will not guess it from the UUID.
+- On `outcome_unknown`, `rollback_unconfirmed`, `disconnect_pending`, or command interruption, immediately check the state in NetworkManager. The connection may remain active. Without a confirmed ID, Workbench will not guess it from the UUID.
 
 
 

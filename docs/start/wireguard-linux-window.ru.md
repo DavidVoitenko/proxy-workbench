@@ -1,4 +1,4 @@
-﻿---
+---
 layout: guide
 lang: ru
 title: "WireGuard на Linux с окном"

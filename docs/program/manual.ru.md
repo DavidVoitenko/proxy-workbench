@@ -1,4 +1,4 @@
-﻿---
+---
 layout: manual
 lang: ru
 title: Первые шаги в Proxy Workbench

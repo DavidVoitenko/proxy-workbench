@@ -1,4 +1,4 @@
-﻿# Control a saved system VPN by UUID
+# Control a saved system VPN by UUID
 
 Desktop and the `host-vpn` CLI support Windows RAS, macOS SystemConfiguration and Linux NetworkManager. Use an ordinary login and only a profile you control. Each system can apply the profile's existing DNS and routing policy to the whole computer. Workbench never asks for a password, edits a VPN profile or tests external traffic. Each change needs the complete UUID and explicit confirmation in Desktop or `--confirm` in the CLI.
 

@@ -1,4 +1,4 @@
-﻿---
+---
 layout: manual
 lang: en
 title: Start using Proxy Workbench

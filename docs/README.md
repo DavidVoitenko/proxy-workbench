@@ -1,4 +1,4 @@
-﻿# Proxy Workbench documentation
+# Proxy Workbench documentation
 
 [Install, check and export](program/manual.en.md) · [Установка, проверка и экспорт](program/manual.ru.md) · [Questions from GitHub](program/manual.en.md#faq) · [Вопросы из GitHub](program/manual.ru.md#faq)
 

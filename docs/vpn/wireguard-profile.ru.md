@@ -1,4 +1,4 @@
-﻿# Проверка своего конфига WireGuard перед импортом
+# Проверка своего конфига WireGuard перед импортом
 
 [English](wireguard-profile.md)
 
