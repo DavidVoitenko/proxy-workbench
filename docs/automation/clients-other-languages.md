@@ -74,30 +74,58 @@ Expected output: `200 OK`.
 
 ## Puppeteer
 
-Chrome ignores credentials inside `--proxy-server`, so pass the proxy address without a password and authenticate with `page.authenticate`.
+Chromium does not accept proxy credentials inside `--proxy-server`. Do not use
+`page.authenticate` for the gateway password either, because it also answers
+login challenges sent by destination websites and can leak the gateway token.
 
-```javascript
+Instead, attach a CDP session and handle `Fetch.authRequired` only when
+`authChallenge.source === 'Proxy'` and `authChallenge.origin === gateway.origin`
+(the same approach used in `examples/gateway-clients/puppeteer.mjs`):
+
+```js
 import puppeteer from 'puppeteer';
 
-const gateway = 'http://127.0.0.1:8899';
+const gateway = new URL(process.env.PROXY_WORKBENCH_GATEWAY || '[http://127.0.0.1:8899](http://127.0.0.1:8899)');
+if (gateway.protocol !== 'http:' || gateway.username || gateway.password) {
+  throw new Error('Use an HTTP gateway address without credentials.');
+}
 const token = process.env.PROXY_WORKBENCH_GATEWAY_TOKEN || '';
 
 const browser = await puppeteer.launch({
   headless: true,
-  args: [`--proxy-server=${gateway}`],
+  args: [`--proxy-server=${gateway.origin}`],
 });
 
 try {
   const page = await browser.newPage();
-  await page.authenticate({ username: 'workbench', password: token });
-  const response = await page.goto('https://example.org/', { timeout: 15000 });
-  const status = response ? response.status() : 'none';
+  if (token) {
+    // page.authenticate also answers website challenges.
+    const session = await page.createCDPSession();
+    const tried = new Set();
+    session.on('Fetch.requestPaused', ({ requestId }) =>
+      session.send('Fetch.continueRequest', { requestId }).catch(() => {}));
+    session.on('Fetch.authRequired', ({ requestId, authChallenge }) => {
+      const allowed =
+        authChallenge.source === 'Proxy' &&
+        authChallenge.origin === gateway.origin &&
+        !tried.has(requestId) &&
+        tried.size < 256;
+      if (allowed) tried.add(requestId);
+      return session.send('Fetch.continueWithAuth', {
+        requestId,
+        authChallengeResponse: allowed
+          ? { response: 'ProvideCredentials', username: 'user', password: token }
+          : { response: 'CancelAuth' },
+      }).catch(() => {});
+    });
+    await session.send('Fetch.enable', { handleAuthRequests: true });
+  }
+  const response = await page.goto('[https://example.org/](https://example.org/)', { timeout: 15000 });
   const title = await page.title();
-  console.log(`HTTP ${status} — ${title}`);
+  console.log(`HTTP ${response ? response.status() : 'none'} - ${title}`);
 } finally {
   await browser.close();
 }
-```
 
 ## Go
 
