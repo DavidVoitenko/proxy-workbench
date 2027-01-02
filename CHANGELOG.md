@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **API и командная строка делают то, что обещают.** Ключ, ограниченный своими списками, больше не меняет чужие пулы и не получает из них адреса. Прежний секрет ключа работает до конца [заданного времени](docs/automation/api-access.ru.md), доступ на чтение заканчивается в срок, а длинные списки читаются по страницам. Предпросмотр импорта больше ничего не записывает, `get` учитывает все параметры, а английский терминал получает английский текст.
+- **The API and the command line do what they say.** A key limited to some lists no longer changes foreign pools or receives their addresses. The previous secret of a key works until [the time you set](docs/automation/api-access.md) is over, read access ends when it should, and long lists come in pages. An import preview no longer writes anything, `get` respects every option, and an English terminal gets English text.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**
