@@ -1,0 +1,29 @@
+name: Probe of images for phonetv
+on:
+  push:
+    branches: [new48/phonetv]
+    paths: ['.github/workflows/phonetv-probe.yml']
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        image: ['android-30;google_apis;x86_64', 'android-36;google_apis;x86_64', 'android-37.0;google_apis;x86_64']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - run: native/android-vpn/tests/device/emulator.sh "system-images;${{ matrix.image }}" pixel swangle_indirect
+      - run: |
+          s='adb -s emulator-5554 shell'
+          $s getprop ro.build.version.release; $s getprop ro.build.version.sdk; $s getprop ro.build.version.sdk_full; $s getprop ro.product.cpu.abilist; $s getprop ro.build.type
+          $s pm list packages | grep -iE 'talkback|marvin|accessib|tts|speech' || echo 'no reader'
+          $s which curl || echo 'no curl'
+          $s ip -4 addr | grep inet
+          $s settings get secure enabled_accessibility_services
+          $s "dumpsys package com.google.android.marvin.talkback | grep -iE 'versionName|Service' | head -20" || true
