@@ -16,7 +16,7 @@ order: 16
 | 设备 | 可用方法 | 电脑需要一直开着吗？ |
 | --- | --- | --- |
 | [PlayStation（PS5、PS4）](playstation.zh-CN.md)、[Nintendo Switch 和 Switch 2](nintendo-switch.zh-CN.md)、可设置代理的电视 | Android 手机或电脑提供的地址和端口 | 需要（或使用手机） |
-| [Android 10 以下的旧手机](#old-phone) | 电脑提供的地址和端口 | 需要 |
+| [Android 8 以下的旧手机](#old-phone) | 电脑提供的地址和端口 | 需要 |
 | [Android TV、Google TV、电视盒子、Fire TV](android-tv.zh-CN.md) | 直接在电视上安装我们的应用 | 不需要 |
 | [Xbox（Series X、Series S、One）](xbox.zh-CN.md) | Windows 移动热点、Windows 网线连接、路由器或[有线 Linux 网关](home-gateway.zh-CN.md) | 需要，或使用路由器 / Linux |
 | [Apple TV（tvOS）](apple-tv.zh-CN.md) | 免费的 App Store 应用（tvOS 17+）、[有线 Linux 网关](home-gateway.zh-CN.md)、路由器、AirPlay 镜像整个屏幕或 HDMI 线 | 不需要（应用/路由器）/ Linux |
@@ -40,7 +40,7 @@ order: 16
 
 <a id="old-phone"></a>
 
-## Android 10 以下的旧手机
+## Android 8 以下的旧手机
 
 1. 在电脑上按上述第 1 至第 3 步获取 **地址** 和 **端口**。
 2. 在手机上打开 **设置 → Wi-Fi**（或 **网络和互联网 → Wi-Fi**）。长按家庭 Wi-Fi 网络或点按其设置图标，选择 **修改网络**。

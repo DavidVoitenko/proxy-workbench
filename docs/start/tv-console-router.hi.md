@@ -16,7 +16,7 @@ order: 16
 | डिवाइस | क्या मदद करेगा | क्या कंप्यूटर चालू रखना ज़रूरी है? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.hi.md), [Nintendo Switch और Switch 2](nintendo-switch.hi.md), प्रॉक्सी सेटिंग वाला टीवी | Android फ़ोन या कंप्यूटर से मिला पता और पोर्ट | हाँ (या फ़ोन) |
-| [Android 10 से पुराना फ़ोन](#old-phone) | कंप्यूटर से मिला पता और पोर्ट | हाँ |
+| [Android 8 से पुराना फ़ोन](#old-phone) | कंप्यूटर से मिला पता और पोर्ट | हाँ |
 | [Android TV, Google TV, बॉक्स, Fire TV](android-tv.hi.md) | हमारा ऐप सीधे टीवी पर | नहीं |
 | [Xbox (Series X, Series S, One)](xbox.hi.md) | Windows हॉटस्पॉट, Windows से Ethernet केबल, राउटर, या [तार वाला Linux गेटवे](home-gateway.hi.md) | हाँ, या राउटर / Linux |
 | [Apple TV (tvOS)](apple-tv.hi.md) | मुफ़्त App Store ऐप (tvOS 17+), [तार वाला Linux गेटवे](home-gateway.hi.md), राउटर, AirPlay मिररिंग या HDMI | नहीं (ऐप/राउटर) / Linux |
@@ -42,7 +42,7 @@ order: 16
 
 <a id="old-phone"></a>
 
-## Android 10 से पुराना फ़ोन
+## Android 8 से पुराना फ़ोन
 
 1. **Address** (पता) और **Port** (पोर्ट) पाने के लिए कंप्यूटर पर ऊपर के चरण 1 से 3 अपनाएँ।
 2. फ़ोन पर **Settings → Wi-Fi** (सेटिंग → Wi-Fi) या **Network & internet → Wi-Fi** (नेटवर्क और इंटरनेट → Wi-Fi) खोलें। अपने घर के Wi-Fi नेटवर्क को दबाकर रखें या उसके सेटिंग आइकन पर टैप करें और **Modify network** (नेटवर्क में बदलाव करें) चुनें।

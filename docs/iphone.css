@@ -214,11 +214,6 @@ html:not(.js) .iphone-way > h2 {
   outline-offset: 4px;
   border-radius: 6px;
 }
-.iphone-way-lead {
-  color: var(--pw-text);
-  font-size: 1.0625rem;
-  margin: 0 0 1.1rem;
-}
 
 /* Numbered steps inside each way (kept inside the card, clear of the outer doc cable) */
 .doc.is-guide .prose .iphone-way > ol {

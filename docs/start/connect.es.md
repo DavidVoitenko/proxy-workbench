@@ -29,6 +29,8 @@ Esta VPN gratuita es para su ordenador. Pulse un botón y la aplicación buscar�
 
 ## Si no ha funcionado
 
+[Tres preguntas, un paso](it-does-not-work.es.md#tree)
+
 - **«Todavía no».** Hay internet, pero esta red ha bloqueado todas las opciones que encontró la aplicación. Pulse **Volver a intentarlo**.
 - **No ha servido.** Deje la aplicación abierta y conéctese a otra red Wi-Fi o al punto de acceso de un teléfono. Durante una hora y media, la aplicación detectará la nueva red y volverá a buscar por sí sola. ¿No pasa nada? Pulse **Volver a intentarlo**.
 - **«Esta red primero le pide que inicie sesión o pague».** Abra cualquier sitio en el navegador y hágalo. La búsqueda continuará sola.

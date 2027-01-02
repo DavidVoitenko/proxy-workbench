@@ -13,7 +13,7 @@ Neither export modifies the extension.
 
 ## Download from Desktop
 
-In the development checkout, start a checked personal HTTP gateway on
+Start a checked personal HTTP gateway on
 `127.0.0.1` without a listener password. Its upstream credentials stay
 in Workbench. Keep the port private and use trusted HTTPS destinations.
 

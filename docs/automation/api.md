@@ -134,14 +134,13 @@ summary for collection limits. See [restart scenarios](run-stream-recovery.md).
 Use the loopback-only API. On POSIX, the worker requires descriptor-relative
 file access with no link traversal. On [Windows](../program/windows-run-inputs.md),
 use a fixed drive with persistent access control lists and run the worker
-under the same account as the API. Windows support is in the development
-checkout after 3.2.0. Choose a **private collection** and review the saved
+under the same account as the API. Windows is supported since 3.3.0. Choose a **private collection** and review the saved
 profile targets. Existing members participate too. Use an empty collection
 to check only this list. The same API key needs `import.read`, `import.commit`
 and `jobs.submit` for that collection. Add `jobs.read` for progress and
 `jobs.control` to pause and resume.
 
-**After 3.2.0, from source.** The [`stage-inputs` command](#stage-files-from-the-terminal) can perform steps 1 and 2, including recovery from a lost reply. If you send the requests yourself, use the following procedure.
+**Since 3.3.0.** The [`stage-inputs` command](#stage-files-from-the-terminal) can perform steps 1 and 2, including recovery from a lost reply. If you send the requests yourself, use the following procedure.
 
 1. Split a UTF-8 TXT list at line boundaries. Keep each complete JSON
    request under the server body limit (8 MiB by default), with at most
@@ -180,7 +179,7 @@ Follow `collect.inputs_done` and `collect.inputs_total` on
 `GET /v1/jobs/{id}?progress=true`. Resume with the original key on
 `POST /v1/jobs/{id}/resume`. A fully committed chunk whose fingerprint
 and local rules still match costs no additional collection bytes.
-In the development checkout, this also covers committed batches within
+Since 3.3.0, this also covers committed batches within
 a partial chunk, both with and without `check_as_collected`. The worker
 verifies the entire staged file and resumes parsing at the next line.
 Changed local rules or an older checkpoint without a saved line boundary
@@ -302,7 +301,7 @@ members in address order, before the server takes `want` results.
 With either option each item includes `latency_ms` when the accepted observation
 has a valid timing. If you omit both options, the server omits this field.
 
-**After 3.2.0, from source.** To require [confirmed stability](../proxies/result-stability.md#stable-only),
+**Since 3.3.0.** To require [confirmed stability](../proxies/result-stability.md#stable-only),
 add `stable_only=true` to the GET or `"stable_only": true` to an individual
 [batch group](#compare-saved-matches-from-one-collection). The flag is
 returned only when enabled. Within the approved prefix, an address needs
@@ -543,7 +542,7 @@ grants. Each new HTTP request starts with no saved derivation.
 
 ### Poll the results of a private job
 
-**After 3.2.0, from source.** Add `stable_only=true` to `matches=true`
+**Since 3.3.0.** Add `stable_only=true` to `matches=true`
 on either the single job or [batch request](#poll-several-jobs-in-one-snapshot).
 The same saved-history rule as `collections/{id}/matches` applies to
 eligible completed members of each approved queue before its goal,
@@ -668,7 +667,7 @@ fields to work around a refusal.
 
 ### Apply signed limits to one private search
 
-**After 3.2.0, from source.** First [install a signed release](../proxies/region-presets.md#review-and-install)
+**Since 3.3.0.** First [install a signed release](../proxies/region-presets.md#review-and-install)
 and place the independently verified publisher key in
 [`region-publisher.pub`](../proxies/region-presets.md#import-a-signed-regional-update-in-desktop)
 in the server's data folder. The API accepts only a country and an integer
@@ -736,7 +735,7 @@ the general job controls.
 
 ### Resume an interrupted signed search
 
-**After 3.2.0, from source.** In the terminal, use
+**Since 3.3.0.** In the terminal, use
 [signed-find resume-plan and resume](../proxies/signed-find.md#continue-a-paused-job)
 or [recover a lost receipt](../proxies/signed-find.md#recover-a-lost-confirmation-response).
 Keep the original `job_id` and API key.
@@ -950,7 +949,7 @@ Each item contains `id`, `kind`, `state`, `stream`, `profile_id`, `profile_revis
 Pass `compact=true` on subsequent pages along with the cursor. Omit the option for full
 items including `scope` and `input_digest`. Both forms refer to the same jobs.
 
-**After 3.2.0, from source.** If the key names specific pools, the list
+**Since 3.3.0.** If the key names specific pools, the list
 includes work from those pools and ordinary jobs with no pool binding.
 Collection restrictions still apply. A pool job without a recorded pool
 is unavailable to a pool-restricted key. Filtering happens before the
@@ -1213,7 +1212,7 @@ workbench_api "$base/jobs/progress?ids=${first_id:?},${second_id:?}&matches=true
 
 ### Read addresses shared by private jobs
 
-**After 3.2.0, from source.** To find addresses that passed checks for
+**Since 3.3.0.** To find addresses that passed checks for
 several of your services, add `intersection_want=N` to `matches=true` on
 `GET /v1/jobs/progress`. For example, request two addresses shared by
 your calendar and file service jobs, with over a minute of validity left.
@@ -1459,7 +1458,7 @@ Desktop never repeats the request automatically.
 
 ### Explain saved private HTTPS checks
 
-**After 3.2.0, from source.** To find out why a private queue stopped or
+**Since 3.3.0.** To find out why a private queue stopped or
 how many entries passed each service, send one of these requests with an
 API key that has `jobs.read`, `read.results` and `read.results.detail`.
 
@@ -1506,7 +1505,7 @@ keeps changing during the read, HTTP 503 means to read again later.
 
 ### Trace recurring private HTTPS failures
 
-**After 3.2.0, from source.** Add `recurrence=true` to either
+**Since 3.3.0.** Add `recurrence=true` to either
 [HTTPS digest](#explain-saved-private-https-checks) request. Use the same
 API key and permissions. Omit the option for the original response.
 
@@ -1547,7 +1546,7 @@ group exceeds the CLI's 256 KiB response limit, request fewer jobs.
 
 ### Read interrupted paths for one service
 
-**After 3.2.0, from source.** To see which original entries passed later,
+**Since 3.3.0.** To see which original entries passed later,
 choose one interrupted private job and the service number from
 `digest.services[].service`. Use the same three permissions and key as for
 the [HTTPS digest](#explain-saved-private-https-checks).
@@ -1602,7 +1601,7 @@ can read and validate all pages for you.
 
 ### Inspect a private interruption
 
-**After 3.2.0, from source.** Enable [pause on a private HTTPS interruption](../vpn/target-health.md#pause-a-private-check-when-connectivity-changes)
+**Since 3.3.0.** Enable [pause on a private HTTPS interruption](../vpn/target-health.md#pause-a-private-check-when-connectivity-changes)
 for the worker. Use a private collection, an active HTTPS profile and up
 to 500 credential-free members. In addition to ordinary checks and
 rechecks, a [stored-only run](#checking-only-an-existing-collection)

@@ -13,13 +13,13 @@ order: 20
 
 Auf Android TV, Google TV, TV-Boxen und Fire TV (wo sich APK-Dateien installieren lassen) wird die App direkt auf dem Fernseher installiert. Bei Fernsehern ohne Android und bei Apple TV können Sie einen Router, die Spiegelung des ganzen Bildschirms, ein HDMI-Kabel oder, falls verfügbar, eine Proxy-Einstellung verwenden.
 
-Sie wissen nicht, welches System Ihr Fernseher hat? [Welcher Weg passt zu meinem Fernseher](tv-brands.de.md). Für einen Fire TV Stick siehe [Fire TV](fire-tv.de.md) (er benötigt Fire OS 8 oder neuer). Für Tizen und webOS siehe [Samsung und LG](tv-samsung-lg.de.md).
+Sie wissen nicht, welches System Ihr Fernseher hat? [Welcher Weg passt zu meinem Fernseher](tv-brands.de.md). Für einen Fire TV Stick siehe [Fire TV](fire-tv.de.md) (er benötigt Fire OS 7 oder neuer). Für Tizen und webOS siehe [Samsung und LG](tv-samsung-lg.de.md).
 
 **Die benötigte Taste: Verbinden**
 
 ## Auf Android TV, Google TV, einer TV-Box oder Fire TV
 
-Sie benötigen Android 10 oder neuer. Laden Sie `android-arm64.apk` herunter. Falls der Fernseher die Datei nicht akzeptiert, nehmen Sie `android-armv7.apk`. Siehe [Welche Datei soll ich nehmen?](../phone/personal-vpn-android.md#which-file-to-take).
+Sie benötigen Android 8 oder neuer. Laden Sie `android-arm64.apk` herunter. Falls der Fernseher die Datei nicht akzeptiert, nehmen Sie `android-armv7.apk`. Siehe [Welche Datei soll ich nehmen?](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### So übertragen Sie die APK auf den Fernseher
 
@@ -56,7 +56,7 @@ Bei den meisten Samsung-Fernsehern für zuhause (Tizen) und LG-Fernsehern (webOS
 
 ## Wenn es nicht funktioniert
 
-- **Die APK lässt sich nicht installieren.** Versuchen Sie `android-armv7.apk` und prüfen Sie, ob auf dem Gerät Android 10 oder neuer läuft.
+- **Die APK lässt sich nicht installieren.** Versuchen Sie `android-armv7.apk` und prüfen Sie, ob auf dem Gerät Android 8 oder neuer läuft.
 - **Die TV-Box zeigt die Abfrage zur Android-VPN-Berechtigung nicht an.** Manche TV-Boxen entfernen diesen Dialog; die App weist darauf hin. Verwenden Sie stattdessen ein HDMI-Kabel oder einen Router.
 - **Auf Samsung, LG oder Apple TV fehlt das Proxy-Menü.** Bei üblichen Tizen-, webOS- und tvOS-Modellen für zuhause ist das normal. Verwenden Sie einen Router, spiegeln Sie den ganzen Bildschirm oder nutzen Sie ein HDMI-Kabel.
 - **Der Fernseher hat nach dem Ende der Freigabe kein Internet mehr.** Schalten Sie den manuellen Proxy in den Netzwerkeinstellungen des Fernsehers aus.

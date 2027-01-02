@@ -16,7 +16,7 @@ order: 16
 | آلہ | کیا مدد کرتا ہے | کیا کمپیوٹر چالو رہنا ضروری ہے؟ |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.ur.md)، [Nintendo Switch اور Switch 2](nintendo-switch.ur.md)، پراکسی مینو والا ٹی وی | Android فون یا کمپیوٹر کا پتہ اور پورٹ | جی ہاں (یا فون) |
-| [Android 10 سے پرانا فون](#old-phone) | کمپیوٹر کا پتہ اور پورٹ | جی ہاں |
+| [Android 8 سے پرانا فون](#old-phone) | کمپیوٹر کا پتہ اور پورٹ | جی ہاں |
 | [Android TV، Google TV، باکسز، Fire TV](android-tv.ur.md) | ہماری ایپ براہ راست ٹی وی پر | نہیں |
 | [Xbox (Series X, Series S, One)](xbox.ur.md) | Windows ہاٹ اسپاٹ، Windows سے Ethernet کیبل، روٹر یا [تار والا Linux گیٹ وے](home-gateway.ur.md) | جی ہاں، یا روٹر / Linux |
 | [Apple TV (tvOS)](apple-tv.ur.md) | مفت App Store ایپ (tvOS 17+)، [تار والا Linux گیٹ وے](home-gateway.ur.md)، روٹر، AirPlay مررنگ یا HDMI | نہیں (ایپ/روٹر) / Linux |
@@ -42,7 +42,7 @@ order: 16
 
 <a id="old-phone"></a>
 
-## Android 10 سے پرانا فون
+## Android 8 سے پرانا فون
 
 1. **Address** (پتہ) اور **Port** (پورٹ) حاصل کرنے کے لیے اوپر کمپیوٹر کے مراحل 1 سے 3 تک مکمل کریں۔
 2. فون پر **Settings → Wi-Fi** (ترتیبات → Wi-Fi) یا **Network & internet → Wi-Fi** (نیٹ ورک اور انٹرنیٹ → Wi-Fi) کھولیں۔ گھر کے Wi-Fi نیٹ ورک کو دبا کر رکھیں یا اس کے ترتیبات والے آئیکن پر ٹیپ کریں، اور **Modify network** (نیٹ ورک میں ترمیم کریں) منتخب کریں۔

@@ -4,6 +4,20 @@
 
 Proxy Workbench can start when you log in and keep working after you close its tab. You can also choose when it should tell you about a problem.
 
+## Start quickly on a weak computer
+
+There is nothing to switch on. When you start Proxy Workbench, it opens the page first and loads everything else behind it.
+
+1. Start Proxy Workbench. The browser opens at once.
+2. You can already look around, enter a site and choose a country. Your settings fill in first.
+3. The connection, the gateway and the local API follow. **Find** lights up when they are ready. If you press another button before that, the app carries out your request as soon as it can.
+
+A panel for a single server, SSH or WireGuard is loaded when you open it for the first time.
+
+If the start still takes long, let the app start with the computer as described below. Then it is ready before you need it. The first start after an update takes longer: the new version loads all of its parts and only then takes the place of the old one.
+
+To measure the start from the sources on a Mac, run `python -m tests.web.measure_light --start`. It shows how many milliseconds pass until the browser opens, the page answers, the settings are there and everything is ready.
+
 ## Start when I log in
 
 1. Open Proxy Workbench. If **How it works** is missing on the left, press **Advanced mode** at the top.
@@ -12,7 +26,7 @@ Proxy Workbench can start when you log in and keep working after you close its t
 4. Under **Start at login**, choose **Start when I log in**.
 5. Press **Apply**.
 
-Next time you log in to Windows, macOS or Linux, the app starts without opening your browser. On Windows and Linux, confirm the prompt when turning this on; you can also tick **Start the local gateway at login (127.0.0.1)** there. Portable copies on Windows and Linux do not support start at login. To undo this, choose **Do not start** and press **Apply**.
+Next time you log in to Windows, macOS or Linux, the app starts without opening your browser. On Windows and Linux, confirm the prompt when turning this on; you can also tick **Start the local gateway at login (127.0.0.1)** there. Portable copies on Windows and Linux do not support start at login. To undo this, choose **Do not start** and press **Apply**. After you moved the app or replaced an AppImage with a newer file, turn the start on again: the old entry points to the file that is gone.
 
 In a terminal, use `proxy-workbench --autostart on` or `proxy-workbench --autostart off`. To check the setting, run `proxy-workbench --autostart-status`.
 

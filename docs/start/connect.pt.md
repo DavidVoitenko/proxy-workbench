@@ -29,6 +29,8 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 
 ## Se não funcionar
 
+[Três perguntas, um passo](it-does-not-work.pt.md#tree)
+
 - **“Ainda não deu”.** A internet funciona, mas esta rede bloqueou tudo o que o aplicativo encontrou. Toque em **Tentar de novo**.
 - **Não ajudou.** Deixe o aplicativo aberto e conecte-se a outra rede Wi-Fi ou ao ponto de acesso de um celular. Durante uma hora e meia, o aplicativo detecta uma nova rede e tenta de novo sozinho. Se nada acontecer, pressione **Tentar de novo**.
 - **“Esta rede exige que você faça login ou pague antes.”** Abra qualquer site no navegador e faça isso. A busca continua sozinha.

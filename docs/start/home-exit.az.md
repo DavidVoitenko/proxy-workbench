@@ -2,7 +2,7 @@
 layout: guide
 lang: az
 title: "Səfərdə ev interneti"
-description: "Kompüteri açıq saxlayın. HOST yerinə kənardan əlçatan ünvan yazın. Ön baxış port açmır. CGNAT üçün vasitəçi lazım ola bilər."
+description: "Səfərdə ev interneti. IPv4 evdən keçir, IPv6 birbaşa gedə bilər. Evdə yönləndirmə, NAT və DNS qurun."
 entrance: open
 order: 34.3
 ---

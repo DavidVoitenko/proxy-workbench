@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-Na telefonie możesz używać darmowej aplikacji Workbench VPN. Nie potrzebujesz komputera ani konta. Aplikacja jest przeznaczona na telefony i [tablety](tablet.pl.md) z Androidem 10 lub nowszym.
+Na telefonie możesz używać darmowej aplikacji Workbench VPN. Nie potrzebujesz komputera ani konta. Aplikacja jest przeznaczona na telefony i [tablety](tablet.pl.md) z Androidem 8 lub nowszym.
 
 **Potrzebny przycisk: Połącz**
 
@@ -78,7 +78,7 @@ Nigdy nie wysyłaj pliku razem z frazą. Starsza aplikacja na telefonie grzeczni
 
 Zobacz, co pokazuje telefon.
 
-- **„Podczas analizowania pakietu wystąpił problem”.** Najczęściej telefon jest za stary. Otwórz **Ustawienia**, potem **Informacje o telefonie**: potrzebny jest Android 10 lub nowszy. Na starszym aplikacja nie zadziała, ale telefon może [łączyć się przez komputer](tv-console-router.pl.md). Jeśli wersja Androida jest dobra, plik nie pobrał się do końca: usuń go i pobierz jeszcze raz.
+- **„Podczas analizowania pakietu wystąpił problem”.** Najczęściej telefon jest za stary. Otwórz **Ustawienia**, potem **Informacje o telefonie**: potrzebny jest Android 8 lub nowszy. Na starszym aplikacja nie zadziała, ale telefon może [łączyć się przez komputer](tv-console-router.pl.md). Jeśli wersja Androida jest dobra, plik nie pobrał się do końca: usuń go i pobierz jeszcze raz.
 - **„Aplikacja nie została zainstalowana, bo jest niezgodna z Twoim telefonem”.** To niewłaściwy plik. Na [stronie pobierania](https://proxyworkbench.com/download.pl.html#android) naciśnij duży przycisk: ten plik pasuje niemal do każdego telefonu. Jeśli też się nie instaluje, a telefon jest stary albo to przystawka TV, otwórz inne pliki pod przyciskiem i wybierz `ARMv7`. Chromebook albo emulator potrzebuje `x86-64`.
 - **„Aplikacja nie została zainstalowana, bo powoduje konflikt z istniejącym pakietem”.** Na telefonie jest już Workbench VPN z innego miejsca. Usuń go i zainstaluj plik z naszej strony.
 - **Telefon Samsung nie pozwala zainstalować ani zaktualizować aplikacji.** Przeszkadza ochrona Auto Blocker. Otwórz **Ustawienia**, potem **Bezpieczeństwo i prywatność**, a potem **Auto Blocker**. Wyłącz ją, zainstaluj aplikację i włącz z powrotem.
@@ -109,7 +109,7 @@ W Proxy Workbench na komputerze otwórz **Wszystkie sposoby i ustawienia → Tel
 
 Jeśli komputer nie ma Android Platform Tools (`adb`), karta wyświetli oficjalny link Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Pobierz archiwum ZIP, rozpakuj je w folderze **Pobrane** (Downloads), tak aby w środku znalazł się folder `platform-tools`, i naciśnij **Sprawdź ponownie** (albo umieść `platform-tools` w standardowym folderze Android SDK: `%USERPROFILE%\AppData\Local\Android\Sdk\` w Windows, `~/Library/Android/sdk/` w macOS, `~/Android/Sdk/` w Linuksie). Program nigdy nie pobiera `adb` po cichu.
 
-Telefon wymaga Androida 10 lub nowszego. Jeśli ta sama lub nowsza wersja jest już zainstalowana, karta o tym poinformuje. Kopia podpisana przez kogoś innego nigdy nie jest usuwana automatycznie. Gdy aplikacja zainstaluje się i otworzy na telefonie, wyłącz ponownie **Debugowanie USB** w **Opcjach programistycznych**.
+Telefon wymaga Androida 8 lub nowszego. Jeśli ta sama lub nowsza wersja jest już zainstalowana, karta o tym poinformuje. Kopia podpisana przez kogoś innego nigdy nie jest usuwana automatycznie. Gdy aplikacja zainstaluje się i otworzy na telefonie, wyłącz ponownie **Debugowanie USB** w **Opcjach programistycznych**.
 
 ## Jeśli się nie udało
 

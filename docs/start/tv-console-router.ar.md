@@ -16,7 +16,7 @@ order: 16
 | الجهاز | ما الذي يساعد | هل يجب أن يبقى الكمبيوتر قيد التشغيل؟ |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.ar.md)، [Nintendo Switch وSwitch 2](nintendo-switch.ar.md)، وتلفاز يحتوي على إعداد بروكسي | عنوان ومنفذ من هاتف Android أو كمبيوتر | نعم (أو هاتف) |
-| [هاتف Android أقدم من الإصدار 10](#old-phone) | عنوان ومنفذ من كمبيوتر | نعم |
+| [هاتف Android أقدم من الإصدار 8](#old-phone) | عنوان ومنفذ من كمبيوتر | نعم |
 | [Android TV، وGoogle TV، وأجهزة البث، وFire TV](android-tv.ar.md) | تطبيقنا مباشرة على التلفاز | لا |
 | [Xbox (Series X, Series S, One)](xbox.ar.md) | نقطة اتصال Windows، أو كابل Ethernet من Windows، أو موجّه، أو [بوابة Linux سلكية](home-gateway.ar.md) | نعم، أو موجّه / Linux |
 | [Apple TV (tvOS)](apple-tv.ar.md) | تطبيق مجاني من App Store (tvOS 17+)، أو [بوابة Linux سلكية](home-gateway.ar.md)، أو موجّه، أو عكس الشاشة عبر AirPlay، أو HDMI | لا (التطبيق/الموجّه) / Linux |
@@ -42,7 +42,7 @@ order: 16
 
 <a id="old-phone"></a>
 
-## هاتف Android أقدم من الإصدار 10
+## هاتف Android أقدم من الإصدار 8
 
 1. اتبع الخطوات من 1 إلى 3 أعلاه على الكمبيوتر للحصول على **Address** (العنوان) و**Port** (المنفذ).
 2. على الهاتف، افتح **الإعدادات ← Wi-Fi** (أو **الشبكة والإنترنت ← Wi-Fi**). اضغط مطولًا على شبكة Wi-Fi المنزلية، أو اضغط أيقونة الإعدادات الخاصة بها، واختر **تعديل الشبكة**.

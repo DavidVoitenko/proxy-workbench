@@ -1,5 +1,7 @@
 # Exercise the read API across publication changes
 
+For 24 hours with every part of the app, see [A day without slowing down](day-check.md).
+
 From a checkout with the test dependencies installed, run the following command.
 
 ```sh

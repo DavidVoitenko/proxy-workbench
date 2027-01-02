@@ -8,7 +8,7 @@
 
 In a [standard Proxmox installation](../gateway/proxmox.md#снимок-для-home-assistant), the API listens only inside the guest. In this case, use a local snapshot. You need Home Assistant with Supervisor on amd64 or aarch64.
 
-1. Complete steps 1 and 2 of the installation below. In the settings, keep only `port` and `minimum`. Remove the `workbench_ipv4` field completely if it is already filled in. The port is not used when reading a file.
+1. Complete step 1 of the installation below. In the settings, keep only `port` and `minimum`. Remove the `workbench_ipv4` field completely if it is already filled in. The port is not used when reading a file.
 2. Copy the exported `snapshot.json` to `app_configs/local_proxy_workbench/snapshot.json`. Start the add-on and enable **Show in sidebar**. Open **Proxy Workbench** as an administrator.
 3. Verify the snapshot timestamp in UTC and the counters. The panel re-reads the file every 30 seconds while the tab is open. For new data, replace the file manually with a fresh export. One hour after the export time, the panel hides the numbers. The timestamp at the bottom of the page refers to the page refresh.
 
@@ -40,9 +40,8 @@ The command creates `proxy_workbench-0.5.2.zip` in the current directory and pri
 
 ## Installation
 
-1. Unpack the ZIP on your computer and transfer the entire `proxy_workbench` folder into the Home Assistant local apps directory. For a direct installation from source, use `integrations/home-assistant/proxy_workbench`. Check the path `local_apps/proxy_workbench/config.yaml`. `Dockerfile` and `panel.py` must be next to it. If you end up with an extra nested `proxy_workbench` level or only the ZIP file, fix the structure before refreshing the list.
-2. In **Settings → Apps → Install app**, open the menu and check for updates. Select **Proxy Workbench** under local apps and install it. Supervisor builds the image on the device. Building requires access to the container registry, the Python base image, and the Docker CLI image with Buildx. See [the official installation guide](https://contributors.home-assistant.io/apps/first-app/).
-3. In the configuration, specify `workbench_ipv4` without a scheme or port, the HTTPS `port`, and the desired `minimum`. Only addresses from the 10/8, 172.16/12, and 192.168/16 networks are allowed, excluding the Supervisor address. For example, for your own service the settings might look like this:
+1. Unpack the ZIP on your computer and copy the entire `proxy_workbench` folder into `local_apps/proxy_workbench` (or use `integrations/home-assistant/proxy_workbench` from source; check that `config.yaml`, `Dockerfile`, `panel.py`, and `translations/` sit inside it with no extra nesting). In **Settings → Apps → Install app**, check for updates, select **Proxy Workbench** under local apps, and install it. Supervisor builds the image on the device and needs access to the container registry, the Python base image, and the Docker CLI image with Buildx. See [the official installation guide](https://contributors.home-assistant.io/apps/first-app/).
+2. Configure the app: set `workbench_ipv4` without a scheme or port (only 10/8, 172.16/12, or 192.168/16, excluding the Supervisor address), the HTTPS `port`, and the desired `minimum`. Place a `workbench.key` file containing a single key line with no `Bearer` prefix in [the app configuration directory](https://contributors.home-assistant.io/apps/guides/options/) `app_configs/local_proxy_workbench` (and optionally the public `workbench-ca.pem` of your private CA, never its private key). Restrict access to the directory and backups. Other apps with access to all configurations can read these files.
 
    ```yaml
    workbench_ipv4: "192.168.10.8"
@@ -50,8 +49,7 @@ The command creates `proxy_workbench-0.5.2.zip` in the current directory and pri
    minimum: 5
    ```
 
-4. In [the app configuration directory](https://contributors.home-assistant.io/apps/guides/options/) `app_configs/local_proxy_workbench`, place a `workbench.key` file containing a single line with the key and no `Bearer` prefix. For a private certificate authority, place its public certificate `workbench-ca.pem` next to it. Without this file, the container's trusted certificate store is used. Do not copy the certificate's private key. Restrict access to the directory and backups. Other apps with access to all configurations can read these files.
-5. Save the settings, start the app, and enable showing it in the sidebar. After replacing the key, certificate, or address, restart the app. When switching servers, make sure the key belongs to that server.
+3. Save the settings, start the app, and enable showing it in the sidebar. After replacing the key, certificate, or address, restart the app. When switching servers, make sure the key belongs to that server.
 
 ## Panel labels
 

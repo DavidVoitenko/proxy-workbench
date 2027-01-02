@@ -16,7 +16,7 @@ order: 16
 | Құрылғы | Не көмектеседі | Компьютер қосулы тұруы керек пе? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.kk.md), [Nintendo Switch және Switch 2](nintendo-switch.kk.md), прокси баптауы бар теледидар | Android телефонынан не компьютерден алынған мекенжай мен порт | Иә (немесе телефон) |
-| [10-нан ескі Android телефоны](#old-phone) | Компьютерден алынған мекенжай мен порт | Иә |
+| [8-ден ескі Android телефоны](#old-phone) | Компьютерден алынған мекенжай мен порт | Иә |
 | [Android TV, Google TV, приставкалар, Fire TV](android-tv.kk.md) | Біздің қолданба тікелей теледидарда | Жоқ |
 | [Xbox (Series X, Series S, One)](xbox.kk.md) | Windows қатынасу нүктесі, Windows-тан Ethernet кабелі, роутер немесе [кабельді Linux шлюзі](home-gateway.kk.md) | Иә, немесе роутер / Linux |
 | [Apple TV (tvOS)](apple-tv.kk.md) | App Store-дағы тегін қолданба (tvOS 17+), [кабельді Linux шлюзі](home-gateway.kk.md), роутер, AirPlay экран қайталауы немесе HDMI | Жоқ (қолданба/роутер) / Linux |
@@ -42,7 +42,7 @@ order: 16
 
 <a id="old-phone"></a>
 
-## 10-нан ескі Android телефоны
+## 8-ден ескі Android телефоны
 
 1. **Address** (Мекенжай) және **Port** (Порт) алу үшін жоғарыдағы 1–3 қадамдарды компьютерде орындаңыз.
 2. Телефонда **Settings → Wi-Fi** (немесе **Network & internet → Wi-Fi**) бөлімін ашыңыз. Үй Wi-Fi желісін басып тұрыңыз немесе баптаулар белгішесін түртіп, **Modify network** (Желіні өзгерту) тармағын таңдаңыз.

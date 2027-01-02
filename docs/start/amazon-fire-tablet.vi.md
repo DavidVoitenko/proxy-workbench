@@ -2,7 +2,7 @@
 layout: guide
 lang: vi
 title: "VPN trên máy tính bảng Amazon Fire"
-description: "Kiểm tra máy tính bảng Fire chạy Fire OS 8 hay bản cũ hơn, sau đó cài Workbench VPN hoặc dùng proxy Wi-Fi."
+description: "Kiểm tra máy tính bảng Fire chạy Fire OS 7 hay bản cũ hơn, sau đó cài Workbench VPN hoặc dùng proxy Wi-Fi."
 entrance: open
 order: 3.7
 ---
@@ -18,9 +18,10 @@ Máy tính bảng Amazon Fire không có Google Play, và các bản Fire OS cũ
 Mở **Settings → Device Options → System Updates** để xem phiên bản Fire OS (xem [danh sách mẫu máy tính bảng của Amazon](https://developer.amazon.com/docs/device-specs/ft-identify-tablet-devices)):
 
 - [Fire OS 8](https://developer.amazon.com/docs/fire-tablets/fire-os-8) (dựa trên Android 11, API 30) đáp ứng yêu cầu phiên bản Android. Ví dụ như Fire 7 (thế hệ 12, 2022), Fire HD 8 (thế hệ 12, 2022 và 2024), Fire HD 10 (thế hệ 13, 2023) và Fire Max 11 (thế hệ 13, 2023).
-- [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (dựa trên Android 9) trở về trước: Workbench VPN cần Android 10 trở lên nên không cài được. Hãy dùng proxy Wi-Fi từ [điện thoại](share-from-phone.vi.md) hoặc [máy tính](tv-console-router.vi.md#old-phone), hoặc dùng [bộ định tuyến](home-router.vi.md).
+- [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (dựa trên Android 9) cũng dùng được.
+- Fire OS 6 (dựa trên Android 7.1) trở về trước: Workbench VPN cần Android 8 trở lên nên không cài được. Hãy dùng proxy Wi-Fi từ [điện thoại](share-from-phone.vi.md) hoặc [máy tính](tv-console-router.vi.md#old-phone), hoặc dùng [bộ định tuyến](home-router.vi.md).
 
-## Cài ứng dụng Android trên Fire OS 8
+## Cài ứng dụng Android trên Fire OS 7+
 
 1. Mở trình duyệt Silk Browser trên máy tính bảng, vào [trang tải xuống](https://proxyworkbench.com/download.vi.html#android) rồi tải tệp `.apk` bản `ARM64`. Nếu không cài được, hãy thử `ARMv7`.
 2. Mở **Settings → Security & Privacy → Apps from Unknown Sources** (hoặc Install unknown apps).
@@ -33,7 +34,7 @@ Máy chủ miễn phí thuộc về người lạ, và họ có thể thấy b�
 
 ## Nếu không hoạt động
 
-- **“There was a problem parsing the package.”** Thường là do máy tính bảng chạy Fire OS 7 trở về trước (Android 9 trở về trước), hoặc tệp tải chưa xong. Hãy xóa tệp và kiểm tra phiên bản Fire OS trước.
+- **“There was a problem parsing the package.”** Thường là do máy tính bảng chạy Fire OS 6 trở về trước (Android 7.1 trở về trước), hoặc tệp tải chưa xong. Hãy xóa tệp và kiểm tra phiên bản Fire OS trước.
 - Lỗi sai kiến trúc (wrong architecture). Hãy thử tệp `.apk` bản `ARMv7` trên cùng trang tải xuống.
 - Cảnh báo nhà phát triển không xác định. Điều này bình thường khi cài ngoài Amazon Appstore. Nếu cảnh báo nhắc đến phần mềm độc hại hoặc vi-rút, hãy dừng lại và không tắt bảo vệ bảo mật.
 - Cần cách khác. Chia sẻ VPN qua proxy Wi-Fi từ [máy tính](tv-console-router.vi.md#old-phone) hoặc [điện thoại Android](share-from-phone.vi.md).

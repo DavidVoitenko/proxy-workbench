@@ -16,7 +16,7 @@ order: 16
 | 機器 | 方法 | パソコンをつけたままにする必要がありますか |
 | --- | --- | --- |
 | [PlayStation（PS5、PS4）](playstation.ja.md)、[Nintendo Switch、Switch 2](nintendo-switch.ja.md)、プロキシ設定のあるテレビ | Androidスマホまたはパソコンのアドレスとポートを使う | はい（またはスマホ） |
-| [10 より古い Android スマホ](#old-phone) | パソコンのアドレスとポートを使う | はい |
+| [8 より古い Android スマホ](#old-phone) | パソコンのアドレスとポートを使う | はい |
 | [Android TV、Google TV、テレビ端末、Fire TV](android-tv.ja.md) | テレビにアプリを直接入れる | いいえ |
 | [Xbox（Series X、Series S、One）](xbox.ja.md) | Windowsのホットスポット、Windowsパソコンとのイーサネットケーブル接続、ルーター、または[有線 Linux ゲートウェイ](home-gateway.ja.md) | はい、またはルーター / Linux |
 | [Apple TV（tvOS）](apple-tv.ja.md) | 無料の App Store アプリ（tvOS 17 以降）、[有線 Linux ゲートウェイ](home-gateway.ja.md)、ルーター、AirPlayで画面全体をミラーリング、またはHDMIケーブル | いいえ（アプリ / ルーター）/ Linux |
@@ -40,7 +40,7 @@ order: 16
 
 <a id="old-phone"></a>
 
-## 10 より古い Android スマホ
+## 8 より古い Android スマホ
 
 1. 上の手順 1〜3 をパソコンで行い、**アドレス**と**ポート**を取得します。
 2. スマホで**設定 → Wi-Fi**（または**ネットワークとインターネット → Wi-Fi**）を開きます。自宅の Wi-Fi ネットワークを長押しするか設定アイコンをタップし、**ネットワークを変更**を選びます。

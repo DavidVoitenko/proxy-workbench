@@ -38,7 +38,7 @@ order: 16.5
 ## 3. अपने सिस्टम वाला तरीका चुनें
 
 - **Google TV या Android TV:** वर्शन 10 या नए के साथ [हमारा ऐप टीवी पर इंस्टॉल करें](android-tv.hi.md)।
-- **Fire OS 8 या नया:** [हमारा ऐप Fire TV पर इंस्टॉल करें](fire-tv.hi.md)। Fire OS 7 और Vega OS इसे नहीं चला सकते; [उस पेज](fire-tv.hi.md#क्या-यह-मेरे-fire-tv-पर-चलेगा) पर बताया गया है कि क्या करें।
+- **Fire OS 7 या नया:** [हमारा ऐप Fire TV पर इंस्टॉल करें](fire-tv.hi.md)। Fire OS 6 और Vega OS इसे नहीं चला सकते; [उस पेज](fire-tv.hi.md#क्या-यह-मेरे-fire-tv-पर-चलेगा) पर बताया गया है कि क्या करें।
 - **Tizen या webOS:** हमारा कोई ऐप इंस्टॉल नहीं हो सकता। देखें [Samsung और LG](tv-samsung-lg.hi.md)।
 - **Titan OS या VIDAA:** हमारा ऐप Android के लिए बना है और वहाँ इंस्टॉल नहीं होता। कंप्यूटर से HDMI केबल, [अपने सर्वर वाला राउटर](tv-console-router.hi.md#अनुभवी-लोगों-के-लिए-राउटर), या अगर टीवी गेटवे व DNS हाथ से लिखने दे तो [होम गेटवे](home-gateway.hi.md) इस्तेमाल करें।
 - **Roku:** हमारा ऐप इंस्टॉल नहीं होता, और [नेटवर्क सेटअप](https://support.roku.com/en-us/article/connect-to-wifi) सिर्फ़ कनेक्शन प्रकार, Wi-Fi नेटवर्क और पासवर्ड माँगता है, इसलिए गेटवे या प्रॉक्सी लिखने की जगह नहीं है। [अपने सर्वर वाला राउटर](tv-console-router.hi.md#अनुभवी-लोगों-के-लिए-राउटर) या [Windows हॉटस्पॉट](tv-samsung-lg.hi.md#through-a-windows-computer) इस्तेमाल करें।

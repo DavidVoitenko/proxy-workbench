@@ -2,7 +2,7 @@
 layout: guide
 lang: hi
 title: "दोस्त के साथ Minecraft खेलें"
-description: "कंप्यूटर चालू रखें। HOST की जगह बाहर से पहुँचने योग्य पता डालें। पूर्वावलोकन कोई पोर्ट नहीं खोलता। CGNAT पर रिले की ज़रूरत पड़ सकती है।"
+description: "दोस्त के साथ Minecraft खेलें: Java, Bedrock, LAN। कंप्यूटर चालू रखें। CGNAT पर रिले की ज़रूरत पड़ सकती है।"
 entrance: open
 order: 34.5
 ---

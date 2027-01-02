@@ -49,7 +49,7 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 
 - **Nur wenige Websites funktionieren, zum Beispiel Banken:** [Nur erlaubte Websites öffnen](allowed-sites-only.de.md).
 - **Eine Website lässt sich nicht öffnen:** [Den Grund herausfinden](site-does-not-open.de.md).
-- **Die App funktioniert nicht:** [Die angezeigte Meldung finden](it-does-not-work.de.md).
+- **Die App funktioniert nicht:** [Die angezeigte Meldung finden](messages.de.md) · [Drei Fragen, ein Schritt](it-does-not-work.de.md#tree)
 - **Verbunden, aber nichts öffnet sich:** [fünf Gründe](connected-but-nothing-opens.de.md).
 
 ## Ein anderes VPN
