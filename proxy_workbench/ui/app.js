@@ -12338,6 +12338,7 @@ const messages = {
     'workspace.siteDoctor.opens.direct': "No server is connected. The check goes directly, and the sites see your usual address.",
     'workspace.siteDoctor.opens.rules': "Each site is checked on the way that it takes now: through the server or directly.",
     'workspace.siteDoctor.opens.without': "The connection works without a server, so the sites see your usual address.",
+    'workspace.siteDoctor.opens.past': "The programs of this computer go past the connection now, so the browser can get other answers.",
     'workspace.siteDoctor.opens.note': "“Find another server” looks for one that opens this site and the sites that you need. Until it is found, everything goes on through the present server.",
     'workspace.siteDoctor.opens.connect': "Connect first: closed sites may open through a server.",
     'workspace.siteDoctor.opens.yours': "your site",
@@ -24733,6 +24734,7 @@ const messages = {
     'workspace.siteDoctor.opens.direct': "Сервер не подключён. Проверка пойдёт напрямую, и сайты увидят ваш обычный адрес.",
     'workspace.siteDoctor.opens.rules': "Каждый сайт проверяется тем путём, которым он идёт сейчас: через сервер или напрямую.",
     'workspace.siteDoctor.opens.without': "Подключение работает без сервера, поэтому сайты видят ваш обычный адрес.",
+    'workspace.siteDoctor.opens.past': "Программы этого компьютера сейчас идут мимо подключения, поэтому в браузере ответы могут быть другими.",
     'workspace.siteDoctor.opens.note': "«Найти другой сервер» ищет такой, через который откроются и этот сайт, и нужные вам сайты. Пока его нет, всё работает через прежний.",
     'workspace.siteDoctor.opens.connect': "Сначала подключитесь: через сервер закрытые сайты могут открыться.",
     'workspace.siteDoctor.opens.yours': "ваш сайт",
@@ -30634,7 +30636,9 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
 
   function renderOpens() {
     const rows = entries(), found = opens?.rows || new Map(), job = list(state()?.jobs).find(item => item.action === 'sites.check' && item.state === 'running');
-    write(part('opens-way'), say('opens.' + way(), {server: nameOf(session().current?.id)}));
+    // The check uses our connection. A browser that goes past it can get other answers.
+    write(part('opens-way'), [say('opens.' + way(), {server: nameOf(session().current?.id)}), connected() && session().sites === 'direct' && say('opens.past')]
+      .filter(Boolean).join(' '));
     part('opens-run').disabled = Boolean(busy);
     write(part('opens-run'), say(busy === 'opens' ? 'opens.checking' : opens ? 'opens.again' : 'opens.run'));
     part('opens-stop').hidden = !['opens', 'retry'].includes(busy);

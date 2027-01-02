@@ -205,7 +205,9 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
 
   function renderOpens() {
     const rows = entries(), found = opens?.rows || new Map(), job = list(state()?.jobs).find(item => item.action === 'sites.check' && item.state === 'running');
-    write(part('opens-way'), say('opens.' + way(), {server: nameOf(session().current?.id)}));
+    // The check uses our connection. A browser that goes past it can get other answers.
+    write(part('opens-way'), [say('opens.' + way(), {server: nameOf(session().current?.id)}), connected() && session().sites === 'direct' && say('opens.past')]
+      .filter(Boolean).join(' '));
     part('opens-run').disabled = Boolean(busy);
     write(part('opens-run'), say(busy === 'opens' ? 'opens.checking' : opens ? 'opens.again' : 'opens.run'));
     part('opens-stop').hidden = !['opens', 'retry'].includes(busy);

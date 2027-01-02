@@ -12317,6 +12317,7 @@ export default {
     'workspace.siteDoctor.opens.direct': "No server is connected. The check goes directly, and the sites see your usual address.",
     'workspace.siteDoctor.opens.rules': "Each site is checked on the way that it takes now: through the server or directly.",
     'workspace.siteDoctor.opens.without': "The connection works without a server, so the sites see your usual address.",
+    'workspace.siteDoctor.opens.past': "The programs of this computer go past the connection now, so the browser can get other answers.",
     'workspace.siteDoctor.opens.note': "“Find another server” looks for one that opens this site and the sites that you need. Until it is found, everything goes on through the present server.",
     'workspace.siteDoctor.opens.connect': "Connect first: closed sites may open through a server.",
     'workspace.siteDoctor.opens.yours': "your site",

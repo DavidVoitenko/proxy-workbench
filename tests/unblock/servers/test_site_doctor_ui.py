@@ -256,6 +256,9 @@ class Window(unittest.TestCase):
         self.see('opens-way', 'without a server')
         self.stub.state['session'].update(way='key', selected=True, current=dict(id='n1', name='Alpha', latency_ms=42, tool=None, source='personal'))
         self.see('opens-way', 'Alpha')
+        self.assertNotIn('go past the connection', panel.locator('#ob-sd-opens-way').inner_text())
+        self.stub.state['session']['sites'] = 'direct'                  # Connected, but the computer does not use it.
+        self.see('opens-way', 'go past the connection now')
         panel.locator('#ob-sd-opens-run').click()
         self.see('opens-hint', 'You have chosen the server yourself')
         self.done()
