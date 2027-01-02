@@ -11379,7 +11379,7 @@ export default {
     'workspace.unblock.home.fastest': "Самая быстрая",
     'workspace.unblock.home.phoneSub': "Android или iPhone",
     'workspace.unblock.home.siteSub': "Проверим и откроем",
-    'workspace.unblock.own.link': "У меня есть свой прокси или ключ",
+    'workspace.unblock.own.link': "У меня есть свой прокси",
     'workspace.unblock.free.ask': "Бесплатные серверы",
     'workspace.unblock.free.askText': "Эти серверы держат незнакомые люди. Владелец видит, какие сайты вы открываете. Не вводите пароли и не открывайте банк.",
     'workspace.unblock.shield.askText': "Эти серверы держат незнакомые люди. Первый видит ваш адрес, второй видит сайты, и никто не знает всего сразу. Не вводите пароли и не открывайте банк.",

@@ -4090,7 +4090,10 @@
     el('pill').hidden = on || pictured || searching || resting;
     write(el('summary'), full || label('phase.' + title));
     const message = el('main-message').querySelector('p')?.textContent;
-    el('past-fix').hidden = !unreached;
+    // The ports of this very app can hold the settings of the computer. Then the way out leads there.
+    const held = session().system_proxy_holder === 'gateway';
+    el('past-fix').hidden = !unreached || held && !document.querySelector('.nav[data-tab="gateway"]:not([data-unavailable])');
+    write(el('past-fix'), label(held ? 'firstrun.openGateway' : 'reach.use'));
     const available = !unreached && !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
     const row = current && nodes().find(item => item.id === current.id);
     // Of a pair both countries are measured, or the service does not call it one. Sites see the second.
@@ -4111,7 +4114,7 @@
     else if (searching) text = [searchCountry() ? label('countries.looking', {country: countryName(searchCountry())}) : label('home.momentHint'), searchCountry() && searchSticky.widened && label('places.step.widened'), auto().keeps && label('countries.keeps'), auto().running && (!flow || truth().sealed) && nowText].filter(Boolean).join(' ');
     // The page was opened anew in the middle of a search beside the connection.
     else if (on && auto().keeps) text = [searchCountry() && label('countries.looking', {country: countryName(searchCountry())}), label('countries.keeps')].filter(Boolean).join(' ');
-    else if (unreached) text = label(session().system_proxy_holder === 'gateway' ? 'err.systemBusy' : 'home.pastHint');
+    else if (unreached) text = label(held ? 'err.systemBusy' : 'home.pastHint');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
     else if (on && truth().other_vpn && !session().device && session().mode === 'all' && !session().code) text = label(stranger ? 'home.workVpnFree' : 'home.workVpn');
@@ -8794,7 +8797,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     }
     render();
   });
-  click('past-fix', () => el('whole').click());
+  click('past-fix', () => session().system_proxy_holder === 'gateway' ? showTab('gateway') : el('whole').click());
   click('scope-whole', () => el('device-switch').click());
   click('open-anyway', () => work('main', async () => {
     stopping = true;

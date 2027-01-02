@@ -11379,7 +11379,7 @@ export default {
     'workspace.unblock.home.fastest': "The fastest one",
     'workspace.unblock.home.phoneSub': "Android or iPhone",
     'workspace.unblock.home.siteSub': "Check it and open it",
-    'workspace.unblock.own.link': "I have my own proxy or key",
+    'workspace.unblock.own.link': "I have my own proxy",
     'workspace.unblock.free.ask': "Free servers",
     'workspace.unblock.free.askText': "Strangers run these servers. The owner sees which sites you open. Do not enter passwords or open your bank.",
     'workspace.unblock.shield.askText': "Strangers run these servers. The first sees your address, the second sees the sites, and neither knows both. Do not enter passwords or open your bank.",

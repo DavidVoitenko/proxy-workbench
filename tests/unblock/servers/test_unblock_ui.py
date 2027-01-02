@@ -1501,7 +1501,7 @@ class Desktop(unittest.TestCase):
         expect(note).not_to_contain_text('Free VIP')
         session.update(way='key', current=dict(id='t', name='DNS tunnel', latency_ms=20, source='personal', tool='tunnel'), sites='direct', system_proxy=False,
                        system_proxy_holder='gateway')
-        expect(state).to_have_text('Connected, but only for programs you set up yourself')
+        expect(state).to_have_text('Your browser goes past the VPN')
         expect(note).to_contain_text('Another part of this app')
         session.update(way=None, phase='reconnecting', current=None, sites='closed', code='auth', system_proxy=True, system_proxy_holder=None)
         expect(note).to_contain_text('The server did not accept the login')
@@ -1771,11 +1771,11 @@ class Desktop(unittest.TestCase):
         self.assertEqual((self.last('save_options')['device'], self.last('save_options')['system_proxy']), (False, True))
         self.stub.replies['start'] = lambda body: plain(body) or dict(ok=True)
         message.get_by_role('button', name='Connect').click()
-        expect(self.page.locator('#ob-note')).to_contain_text('Works for the browser and most programs')
+        expect(self.page.locator('#ob-note')).to_contain_text('The browser and most programs go through the VPN')
         self.page.get_by_role('button', name='Where the connection applies').click()
         expect(routes.locator('input[name=ob-reach][value=device]')).to_be_focused()
         self.stub.state['session'].update(device=True)
-        expect(self.page.locator('#ob-note')).to_contain_text('Works for every program on this computer')
+        expect(self.page.locator('#ob-note')).to_contain_text('The whole computer goes through the VPN')
 
     def test_an_own_proxy_is_added_from_the_choice_without_a_key(self):
         from playwright.sync_api import expect
@@ -3201,7 +3201,7 @@ class Desktop(unittest.TestCase):
         expect(headline).to_have_text('You are connected')
         # Once the system has refused, nobody wants it any more, and the page says so.
         session.update(system_proxy=False, sites='direct', system_proxy_wanted=False)
-        expect(headline).to_contain_text('only for programs you set up yourself')
+        expect(headline).to_have_text('Your browser goes past the VPN')
 
     def test_connected_says_country_speed_and_traffic(self):
         from playwright.sync_api import expect

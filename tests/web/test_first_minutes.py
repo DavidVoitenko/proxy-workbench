@@ -111,6 +111,12 @@ class FirstMinutes(unittest.TestCase):
         self.page.wait_for_timeout(300)
         self.assertEqual(self.last('start')['system_proxy'], True)
         expect(self.page.locator('#ob-panel')).to_be_hidden()
+        # The ports of this very app hold the settings: the same press would fail again.
+        self.connected(sites='direct', system_proxy=False, system_proxy_wanted=False, system_proxy_holder='gateway')
+        self.show()
+        expect(self.page.locator('#ob-note')).to_contain_text('Another part of this app')
+        self.page.locator('#ob-past-fix').click()
+        expect(self.page.locator('#page-gateway')).to_be_visible()
         # Whoever sets his programs up himself has no such news.
         self.stub.state['options']['system_proxy'] = False
         self.connected(sites='direct', system_proxy=False, system_proxy_wanted=False)
@@ -164,7 +170,7 @@ class FirstMinutes(unittest.TestCase):
         area.locator('#ob-country-find').fill('zzz')
         expect(area).to_contain_text('Nothing found by this name.')
         area.locator('#ob-country-find').fill('malta')
-        area.get_by_role('button', name='I have my own proxy or key').click()
+        area.get_by_role('button', name='I have my own proxy').click()
         expect(self.page.locator('#ob-text')).to_be_visible()
 
     def test_the_first_question_fits_the_protection(self):
