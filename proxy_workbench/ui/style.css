@@ -27014,7 +27014,7 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
 }
 
 /* Before a connection as wide as the country above it. */
-@media (min-width: 761px) {
+@media (min-width: 768px) {
   #page-unblock #ob-tile-country:not([hidden]) + #ob-purpose-bar {
     max-width: 480px;
   }
