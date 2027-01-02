@@ -292,6 +292,7 @@ class OfferTests(base.Case):
             # Outdated helper is still retired even when ALLOWED is False, without setting stay_renew.
             self.service.private.forget('stay_renew')
             self.helper.now, self.helper.works, self.helper.old = 'old', False, True
+            self.assertTrue(self.service.waiting())
             self.service.loop.run(stay.retire(self.service), 20)
             self.assertEqual(self.helper.now, 'absent')
             self.assertIsNone(self.service.private.get('stay_renew'))
