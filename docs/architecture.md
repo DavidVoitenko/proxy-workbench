@@ -61,6 +61,7 @@ An import inside a function may go up, for example when a command starts the pag
 | `vpn/ssh/` | The person's own SSH servers and local ports through them |
 | `vpn/wireguard/` | WireGuard profiles, registration, local ports |
 | `unblock/service/` | "Internet": one connection, its jobs and actions |
+| `unblock/service/controls/` | What a person presses around a connection: a pause, the previous server, the last countries, back to the usual settings, how long it was |
 | `unblock/service/one_site/` | One site: which server opens it, and whether it needs the VPN at all |
 | `unblock/connection/` | The running core, the whole-computer mode, local ports |
 | `unblock/nodes/` | Servers as data: links, formats, storage, profiles |

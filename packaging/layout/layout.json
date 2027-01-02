@@ -691,6 +691,11 @@
      "unblock/service_ways": "ways"
     }
    },
+   "unblock/service/controls": {
+    "en": "What a person presses around a connection: a pause, the previous server, the last countries, back to the usual settings, how long it was",
+    "ru": "Что нажимают до, во время и после подключения: пауза, прежний сервер, последние страны, возврат обычных настроек, сколько оно длилось",
+    "modules": {}
+   },
    "unblock/service/one_site": {
     "en": "One site: which server opens it, and whether it needs the VPN at all",
     "ru": "Один сайт: какой сервер его открывает и нужен ли ему VPN",

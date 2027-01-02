@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from proxy_workbench.unblock.nodes import reliable
-from proxy_workbench.unblock.service import ended
+from proxy_workbench.unblock.service.controls import ended
 from tests.unblock.service.test_unblock_service import Case
 
 
@@ -23,7 +23,7 @@ class Ended(Case):
     def keep(self, seconds, **changes):
         with mock.patch.object(type(self.service.connection), 'view', lambda connection: self.view(seconds, **changes)):
             ended.keep(self.service)
-        return self.ok('session.last')['last']
+        return self.ok('state')['ended']
 
     def test_time_traffic_and_the_country_that_a_check_has_seen(self):
         self.service.private.set(seen=dict(one='NL'))
@@ -43,20 +43,20 @@ class Ended(Case):
 
     def test_it_ends_with_a_press_with_time_and_with_the_next_connection(self):
         self.assertIsNotNone(self.keep(600))
-        self.ok('session.last', forget=True)
-        self.assertIsNone(self.ok('session.last')['last'])
+        self.ok('session.forget')
+        self.assertIsNone(self.ok('state')['ended'])
         self.keep(600)
         self.service.last_session['at'] -= ended.NEWS
-        self.assertIsNone(self.ok('session.last')['last'])
+        self.assertIsNone(self.ok('state')['ended'])
         self.keep(600)
         with mock.patch.object(self.service.connection, 'session', SimpleNamespace()):
-            self.assertIsNone(self.ok('session.last')['last'])
+            self.assertIsNone(ended.view(self.service))
 
     def test_nothing_of_it_is_written_to_the_disk(self):
-        self.ok('session.last')                 # The first question of all makes the folder ready.
+        self.ok('state')                 # The first question of all makes the folder ready.
         with mock.patch.object(type(self.service.private), 'set') as written:
             self.assertIsNotNone(self.keep(600))
-            self.ok('session.last', forget=True)
+            self.ok('session.forget')
         written.assert_not_called()
         self.assertNotRegex(Path(ended.__file__).read_text('utf-8'), r'private\.set|open\(|write')
 
@@ -68,7 +68,7 @@ class Ended(Case):
     def test_whatever_goes_wrong_here_the_connection_still_ends(self):
         with mock.patch.object(ended, '_summary', side_effect=RuntimeError('broken')):
             self.ok('stop')
-        self.assertIsNone(self.ok('session.last')['last'])
+        self.assertIsNone(self.ok('state')['ended'])
 
     def test_the_robots_answer_comes_from_the_signed_copy_on_the_disk(self):
         nodes = (object(),) * 87

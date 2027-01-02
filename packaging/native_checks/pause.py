@@ -191,7 +191,7 @@ def check_browser(desk, server, exit_, root, real):
     desk.phase('connected', 90)
     desk.act('save_options', kill_switch=False)
     if real:
-        from proxy_workbench.unblock.service import pause
+        from proxy_workbench.unblock.service.controls import pause
         skew, desk.skew = desk.skew, 0.0
         began = time.monotonic()
         desk.rest(5)
@@ -200,7 +200,8 @@ def check_browser(desk, server, exit_, root, real):
             require(desk.view()['phase'] == 'paused' and port_reaches_outside(port), 'real_pause_ended_early', f'{time.monotonic() - began:.0f} s')
         desk.phase('connected', 40)
         lasted = time.monotonic() - began
-        require(300 <= lasted < 315, 'real_pause_has_a_wrong_length', f'{lasted:.1f} s')
+        # Two clocks: the pause goes by the one of the computer, which steps by 16 ms on Windows.
+        require(299.5 <= lasted < 315, 'real_pause_has_a_wrong_length', f'{lasted:.3f} s')
         go('server', 'not_back_after_the_real_pause')
         desk.skew = skew
         require(pause.MINUTES == (5, 15, 60), 'other_lengths')

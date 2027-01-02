@@ -19,14 +19,12 @@ import threading
 # noqa: F401  (they register more)
 from . import (
     auto as service_auto, check as service_check, countries as service_countries, devices as service_devices,
-    ended as service_ended, files as service_files,
+    files as service_files,
     game as service_game,
     guard as service_guard, many as service_many, moving as service_moving,
-    network as service_network, pause as service_pause, previous as service_previous,
-    programs as service_programs, proxies as service_proxies, servers as service_servers,
+    network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
-    undo as service_undo, repair as service_repair, usual as service_usual, visited as service_visited,
-    wireguard_conf as service_wireguard_conf,
+    undo as service_undo, repair as service_repair, wireguard_conf as service_wireguard_conf,
 )
 from ..nodes import vault_actions as service_vault
 from ..nodes.model import MAX_NAME, UnblockError
@@ -34,6 +32,9 @@ from ..servers import ikev2_actions as service_ikev2, strong_actions as service_
 from ..sharing import family_actions, family_lan, family_page, home_exit_actions  # noqa: F401  (register their panels)
 from .jobs import action, answer, blocking, job
 from .connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere
+from .controls import (  # noqa: F401
+    ended as service_ended, pause as service_pause, previous as service_previous, usual as service_usual, visited as service_visited,
+)
 from .one_site import first_way as service_first_way, fit as service_fit, fit_more as service_fit_more  # noqa: F401
 from ..sharing import homepc as service_homepc  # noqa: F401  (registers its panel too)
 from .rules import APPS, clean_apps_mode, clean_programs, clean_site_countries
@@ -47,7 +48,7 @@ def state(service):
     import sys
     if service.application is not None:
         service.warm_up()
-    result = service.state()
+    result = dict(service.state(), ended=service_ended.view(service))
     if sys.platform == 'win32' and service.application is not None:
         from proxy_workbench.vpn.windows.hotspot import panel
         if spot := panel(service):

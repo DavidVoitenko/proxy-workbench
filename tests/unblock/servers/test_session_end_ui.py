@@ -16,13 +16,7 @@ class SessionEnd(unittest.TestCase):
         self.auto = dict(asked=True, running=False, steps=[], code=None, network=None, installing=False, address_open=False)
         self.stub.state.update(auto=self.auto, truth=dict(calls=None, address=None, other_vpn=False, partly=False, sealed=False), options=dict(allow_public=True),
                                nodes=[ui.node(1, last=ui.passed(20))])
-        self.ended = None
-        self.stub.replies['session.last'] = self.answer
-
-    def answer(self, body):
-        if body.get('forget'):
-            self.ended = None
-        return dict(ok=True, last=self.ended)
+        self.stub.state['ended'] = None
 
     def open(self, lang='en'):
         self.page.add_init_script(f"localStorage.setItem('proxy-workbench-lang', '{lang}')")
@@ -35,7 +29,7 @@ class SessionEnd(unittest.TestCase):
         self.open('ru')
         card = self.page.locator('#ob-ended')
         expect(card).to_be_hidden()
-        self.ended = dict(seconds=4320, bytes=340_000_000, country='NL', at=int(time.time()))
+        self.stub.state['ended'] = dict(seconds=4320, bytes=340_000_000, country='NL', at=int(time.time()))
         self.page.locator('#ob-connect').click()
         expect(card).to_be_visible(timeout=15000)
         expect(card.locator('b')).to_have_text('1\u00a0ч 12\u00a0мин в сети через VPN')
@@ -46,7 +40,7 @@ class SessionEnd(unittest.TestCase):
         self.page.keyboard.press('Escape')
         card.get_by_role('button', name='Скрыть').click()
         expect(card).to_be_hidden()
-        self.assertEqual(self.last('session.last'), dict(action='session.last', forget=True))
+        self.assertEqual(self.stub.actions()[-1], 'session.forget')
 
     def test_without_a_last_connection_there_is_no_line(self):
         from playwright.sync_api import expect
@@ -54,11 +48,11 @@ class SessionEnd(unittest.TestCase):
         self.until('true')
         self.page.wait_for_timeout(600)
         expect(self.page.locator('#ob-ended')).to_be_hidden()
-        self.assertLessEqual(self.stub.actions().count('session.last'), 2)
+        self.assertEqual(self.stub.actions(), [])                                   # The page asks nothing that nobody wanted.
 
     def test_after_an_hour_the_line_goes_by_itself(self):
         from playwright.sync_api import expect
-        self.ended = dict(seconds=4320, bytes=340_000_000, country='NL', at=int(time.time()) - 3590)
+        self.stub.state['ended'] = dict(seconds=4320, bytes=340_000_000, country='NL', at=int(time.time()) - 3590)
         self.page.clock.install()
         self.open()
         expect(self.page.locator('#ob-ended')).to_be_visible()

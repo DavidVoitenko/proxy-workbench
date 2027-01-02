@@ -68,6 +68,7 @@
 | --- | --- | --- |
 | Раздельный туннель для шести протоколов | macOS, Windows | `split_tun.py` |
 | VPN для всего компьютера: утечки, выключатель, страницы без шифрования через чужой сервер, убитые процессы | Linux, macOS, Windows | `device_vpn.py` |
+| Пауза: что видят программы до неё, во время неё и после | Linux, macOS, Windows | `pause.py` |
 | Маршруты приложений | macOS 26, Windows | `app_routes.py` |
 | Фильтр туннеля PF | macOS | `macos_pf.py` |
 | Служба туннеля, Wintun и WFP | Windows x64 и ARM64 | `windows_tunnel.py` |

@@ -1,5 +1,5 @@
 // What differs from the usual settings of the page "Internet", and the way back, one by one or together.
-// The service (unblock/service/usual.py) names the rows and the ordinary requests that take a choice back or bring it again.
+// The service (unblock/service/controls/usual.py) names the rows and the ordinary requests that take a choice back or bring it again.
 function createUsual(kit) {
   const {el, node, button, act, task, work, notice, copy, list, countryName, part} = kit;
   const label = (key, values) => kit.label('usual.' + key, values);

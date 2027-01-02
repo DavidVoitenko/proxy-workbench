@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 1
       matrix:
         include:
           - {os: windows-latest, browser: chrome}
@@ -67,11 +67,11 @@ jobs:
   page:
     name: The page Internet, part ${{ matrix.part }}
     if: github.repository == 'DavidVoitenko/proxy-workbench' && !cancelled()
-    needs: browsers
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         include:
           - {part: 1, tests: "-k Desktop.test_a -k Desktop.test_c -k Source tests.unblock.servers.test_unblock_ui"}

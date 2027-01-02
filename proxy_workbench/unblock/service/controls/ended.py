@@ -1,6 +1,6 @@
 """Two short answers for the first page when nothing is connected.
 
-`session.last`: how long the last connection was, through which country and how much came and went. It lives in memory, is
+`ended` in the state: how long the last connection was, through which country and how much came and went. It lives in memory, is
 written nowhere and ends with the program, with the next connection or with a press of the person.
 
 `lists.robots`: whether the servers themselves are all right. A search that has found nothing leaves a person with the
@@ -12,7 +12,7 @@ from __future__ import annotations
 from contextlib import suppress
 import time
 
-from .jobs import action, blocking, job
+from ..jobs import action, blocking, job
 
 #: Shorter than this nobody has used it, and the line would only be in the way.
 WORTH = 60
@@ -40,18 +40,23 @@ def _summary(service, now):
     return dict(seconds=seconds, bytes=int(view['up'] + view['down']), country=country, at=int(now))
 
 
-@action('session.last', forget=(bool, False))
-def last(service, forget):
+def view(service):
+    """A part of the state, so the page needs no question of its own."""
     found = getattr(service, 'last_session', None)
-    if forget or found and (service.connection.session is not None or not 0 <= time.time() - found['at'] < NEWS):
+    if found and (service.connection.session is not None or not 0 <= time.time() - found['at'] < NEWS):
         found = service.last_session = None
-    return dict(last=found)
+    return found
+
+
+@action('session.forget')
+def forget(service):
+    service.last_session = None
 
 
 @job('lists.robots', wait=True, key='lists.robots')
 async def robots(service, job):
     """Reads the signed short list from the disk. Nothing is asked from the network."""
-    from ..nodes import opens, reliable
+    from ...nodes import opens, reliable
     snapshot = await blocking(reliable.current, service.folder)
     at = opens.parse_utc(snapshot.stamp) if snapshot else None
     if at is None:

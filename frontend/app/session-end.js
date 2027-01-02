@@ -1,12 +1,13 @@
 // Two lines of the first page. After a connection: how long it was, through which country and how much came and went.
 // After a search that has found nothing: whether the servers themselves work. Both answers are on this computer already.
 function createSessionEnd(kit) {
-  const {el, act, task, countryName, size, span, part, session, auto} = kit;
+  const {el, act, task, countryName, size, span, part, session, auto, state} = kit;
   const label = (key, values) => kit.label('ended.' + key, values);
   if (!part('session-end')) return {render() {}};
   const card = el('ended'), robots = el('robots');
-  const HOUR = 3600;                            // As in ended.py: after that it is no news any more.
-  let last = null, lists = null, asked = '', old = null;
+  const HOUR = 3600;                            // As in service/controls/ended.py: after that it is no news any more.
+  let lists = null, asked = '', old = null, closed = 0;
+  const last = () => state()?.ended?.at === closed ? null : state()?.ended;
   el('tile-country').after(card);
   el('helps').before(robots);
 
@@ -16,10 +17,13 @@ function createSessionEnd(kit) {
   };
   function draw() {
     const quiet = session().phase === 'stopped' && !auto().running && el('helps').hidden;
-    card.hidden = !(quiet && last && Date.now() / 1000 - last.at < HOUR);
+    const ended = last();
+    card.hidden = !(quiet && ended && Date.now() / 1000 - ended.at < HOUR);
+    clearTimeout(old);                          // Nobody asks the program while nothing happens, so the page ends the line itself.
     if (!card.hidden) {
-      el('ended-title').textContent = label('title', {time: span(last.seconds)});
-      el('ended-more').textContent = [last.country && countryName(last.country), last.bytes >= 1e6 && size(last.bytes)].filter(Boolean).join(' · ');
+      old = setTimeout(draw, (ended.at + HOUR) * 1000 - Date.now() + 1000);
+      el('ended-title').textContent = label('title', {time: span(ended.seconds)});
+      el('ended-more').textContent = [ended.country && countryName(ended.country), ended.bytes >= 1e6 && size(ended.bytes)].filter(Boolean).join(' · ');
     }
     // Another network, a wrong clock or a list of the person's own explain it better, and each has its own words.
     const silent = !el('helps').hidden && auto().code === 'nothing_worked' && auto().network !== 'limited' && !session().reason && kit.options().allow_public === true;
@@ -27,22 +31,14 @@ function createSessionEnd(kit) {
     if (!robots.hidden) robots.textContent = lists.recent ? label('robots', {count: lists.count, ago: ago(lists.at)}) : label('old');
     return silent;
   }
-  el('ended-close').onclick = () => { last = null; draw(); act('session.last', {forget: true}).catch(() => {}); el('connect').focus(); };
+  el('ended-close').onclick = () => { closed = last()?.at ?? 0; draw(); act('session.forget').catch(() => {}); el('connect').focus(); };
   return {
     render() {
-      // One question at every end of a connection or of a search, and none while the page only repeats itself.
-      const now = [session().phase, auto().running, auto().code].join();
-      const silent = draw();
+      // One question at every end of a search, and none while the page only repeats itself.
+      const silent = draw(), now = [session().phase, auto().running, auto().code].join();
       if (now === asked) return;
       asked = now;
-      if (session().phase !== 'stopped' || auto().running) { last = null; return void draw(); }
       if (silent) task('lists.robots').then(reply => { lists = reply; draw(); }, () => {});
-      else act('session.last').then(reply => {
-        last = reply.last;
-        clearTimeout(old);                      // Nobody asks the program while nothing happens, so the page ends the line itself.
-        if (last) old = setTimeout(draw, (last.at + HOUR) * 1000 - Date.now() + 1000);
-        draw();
-      }, () => {});
     },
     language: draw,
   };

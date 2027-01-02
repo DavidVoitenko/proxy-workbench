@@ -32743,7 +32743,7 @@ function createDeskControls(kit) {
   return {render, icon: {shown: () => tray?.status === 'running'}};
 }
 // What differs from the usual settings of the page "Internet", and the way back, one by one or together.
-// The service (unblock/service/usual.py) names the rows and the ordinary requests that take a choice back or bring it again.
+// The service (unblock/service/controls/usual.py) names the rows and the ordinary requests that take a choice back or bring it again.
 function createUsual(kit) {
   const {el, node, button, act, task, work, notice, copy, list, countryName, part} = kit;
   const label = (key, values) => kit.label('usual.' + key, values);
@@ -32840,12 +32840,13 @@ function createUsual(kit) {
 // Two lines of the first page. After a connection: how long it was, through which country and how much came and went.
 // After a search that has found nothing: whether the servers themselves work. Both answers are on this computer already.
 function createSessionEnd(kit) {
-  const {el, act, task, countryName, size, span, part, session, auto} = kit;
+  const {el, act, task, countryName, size, span, part, session, auto, state} = kit;
   const label = (key, values) => kit.label('ended.' + key, values);
   if (!part('session-end')) return {render() {}};
   const card = el('ended'), robots = el('robots');
-  const HOUR = 3600;                            // As in ended.py: after that it is no news any more.
-  let last = null, lists = null, asked = '', old = null;
+  const HOUR = 3600;                            // As in service/controls/ended.py: after that it is no news any more.
+  let lists = null, asked = '', old = null, closed = 0;
+  const last = () => state()?.ended?.at === closed ? null : state()?.ended;
   el('tile-country').after(card);
   el('helps').before(robots);
 
@@ -32855,10 +32856,13 @@ function createSessionEnd(kit) {
   };
   function draw() {
     const quiet = session().phase === 'stopped' && !auto().running && el('helps').hidden;
-    card.hidden = !(quiet && last && Date.now() / 1000 - last.at < HOUR);
+    const ended = last();
+    card.hidden = !(quiet && ended && Date.now() / 1000 - ended.at < HOUR);
+    clearTimeout(old);                          // Nobody asks the program while nothing happens, so the page ends the line itself.
     if (!card.hidden) {
-      el('ended-title').textContent = label('title', {time: span(last.seconds)});
-      el('ended-more').textContent = [last.country && countryName(last.country), last.bytes >= 1e6 && size(last.bytes)].filter(Boolean).join(' · ');
+      old = setTimeout(draw, (ended.at + HOUR) * 1000 - Date.now() + 1000);
+      el('ended-title').textContent = label('title', {time: span(ended.seconds)});
+      el('ended-more').textContent = [ended.country && countryName(ended.country), ended.bytes >= 1e6 && size(ended.bytes)].filter(Boolean).join(' · ');
     }
     // Another network, a wrong clock or a list of the person's own explain it better, and each has its own words.
     const silent = !el('helps').hidden && auto().code === 'nothing_worked' && auto().network !== 'limited' && !session().reason && kit.options().allow_public === true;
@@ -32866,22 +32870,14 @@ function createSessionEnd(kit) {
     if (!robots.hidden) robots.textContent = lists.recent ? label('robots', {count: lists.count, ago: ago(lists.at)}) : label('old');
     return silent;
   }
-  el('ended-close').onclick = () => { last = null; draw(); act('session.last', {forget: true}).catch(() => {}); el('connect').focus(); };
+  el('ended-close').onclick = () => { closed = last()?.at ?? 0; draw(); act('session.forget').catch(() => {}); el('connect').focus(); };
   return {
     render() {
-      // One question at every end of a connection or of a search, and none while the page only repeats itself.
-      const now = [session().phase, auto().running, auto().code].join();
-      const silent = draw();
+      // One question at every end of a search, and none while the page only repeats itself.
+      const silent = draw(), now = [session().phase, auto().running, auto().code].join();
       if (now === asked) return;
       asked = now;
-      if (session().phase !== 'stopped' || auto().running) { last = null; return void draw(); }
       if (silent) task('lists.robots').then(reply => { lists = reply; draw(); }, () => {});
-      else act('session.last').then(reply => {
-        last = reply.last;
-        clearTimeout(old);                      // Nobody asks the program while nothing happens, so the page ends the line itself.
-        if (last) old = setTimeout(draw, (last.at + HOUR) * 1000 - Date.now() + 1000);
-        draw();
-      }, () => {});
     },
     language: draw,
   };
@@ -34161,12 +34157,12 @@ const HELP_TREE = {
 ],
 "nets": {"home": "@home", "cafe": "@cafe", "work": "@work", "few": "~help.list"},
 "messages": [
-{"id": "again", "name": "~home.again", "guide": "connect", "tool": "computer", "keys": "~err.generic ~err.busy ~err.expired ~err.lost ~err.reload ~err.cancelled ~err.slow ~err.system ~err.disabled ~phase.error ~note.unknown ~copyFailed ~guard.failed ~home.retry error.session error.app error.timeout error.network error.unexpected error.connection error.retryAfter error.accessDenied error.langPack tray.internetFailed ~check.failedHint ~check.busy ~check.nextFailed"},
-{"id": "wait", "name": "~home.search", "guide": "connect", "keys": "~home.search ~home.moment ~phase.loading ~phase.starting ~phase.checking ~phase.download ~phase.auto ~phase.reconnecting ~home.pillWeak ~note.reconnecting ~note.lost ~note.waitBare ~ev.failed ~ev.switched ~ev.network ~ev.restarted ~ev.searching ~now.closed ~seal.closed ~home.sealedWhy tray.noticeLost tray.noticeClosed"},
+{"id": "again", "name": "~home.again", "guide": "connect", "tool": "computer", "keys": "~err.generic ~err.busy ~err.expired ~err.lost ~err.reload ~err.cancelled ~err.slow ~err.system ~err.disabled ~phase.error ~note.unknown ~copyFailed ~guard.failed ~home.retry error.session error.app error.timeout error.network error.unexpected error.connection error.retryAfter error.accessDenied error.langPack tray.internetFailed tray.noticePauseFailed ~check.failedHint ~check.busy ~check.nextFailed"},
+{"id": "wait", "name": "~home.search", "guide": "connect", "keys": "~home.search ~home.moment ~phase.loading ~phase.starting ~phase.checking ~phase.download ~phase.auto ~phase.reconnecting ~phase.paused ~ev.paused ~home.pillWeak ~note.reconnecting ~note.lost ~note.waitBare ~ev.failed ~ev.switched ~ev.network ~ev.restarted ~ev.searching ~now.closed ~seal.closed ~home.sealedWhy tray.noticeLost tray.noticeClosed"},
 {"id": "offline", "name": "~home.offline", "guide": "connected-but-nothing-opens", "keys": "~home.offline ~err.offline ~why.offline ~note.offline ~ev.offline ~entry.c.offline ~report.nothing_worked"},
 {"id": "sign-in", "name": "#hotel-wifi", "guide": "hotel-wifi", "tool": "computer", "keys": "~home.signIn ~home.signInClosed ~ev.networkStrange tray.noticeStrangeAsk tray.noticeStrangeFailed"},
 {"id": "not-yet", "name": "~home.trouble", "guide": "connect", "tool": "computer", "keys": "~home.trouble ~err.nothingWorked ~err.sitesNotOpen ~home.strangersOff ~phase.blocked ~note.blocked ~now.apps"},
-{"id": "server", "name": "alltools.country.title", "guide": "choose-country", "tool": "country", "keys": "~err.noneWork ~err.keyFailed ~err.timeout ~err.refused ~err.tls ~err.noCalls ~err.serverForged ~err.addressVisible ~err.addressUnknown ~err.avoided ~err.noProxies ~err.consent ~home.troubleCountry ~home.troubleAvoided ~pub.none ~ev.siteStopped ~ev.fewProxies ~ev.serverForged ~chain.unavailable ~calls.blocked ~calls.unknown"},
+{"id": "server", "name": "alltools.country.title", "guide": "choose-country", "tool": "country", "keys": "tray.noticePreviousGone ~err.noneWork ~err.keyFailed ~err.timeout ~err.refused ~err.tls ~err.noCalls ~err.serverForged ~err.addressVisible ~err.addressUnknown ~err.avoided ~err.noProxies ~err.consent ~home.troubleCountry ~home.troubleAvoided ~pub.none ~ev.siteStopped ~ev.fewProxies ~ev.serverForged ~chain.unavailable ~calls.blocked ~calls.unknown"},
 {"id": "closed", "name": "~entry.title", "guide": "allowed-sites-only", "tool": "site", "keys": "~err.entryNeeded ~err.noReserve ~err.noDnsWay ~err.noResolver ~why.whitelistYes ~why.whitelist_only ~why.whitelistUnclear ~reserve.none ~a.dns_tunnel"},
 {"id": "site", "name": "alltools.site.title", "guide": "site-does-not-open", "tool": "site", "keys": "~err.badSite ~err.noSite ~err.manySites ~err.siteRefusesAll ~why.ok ~why.dns_poisoned ~why.ip_blocked ~why.sni_blocked ~why.throttled ~why.block_page ~why.quic_blocked ~why.site_refused ~why.site_rate_limited ~why.unknown ~why.already ~why.here ~why.redirect ~why.unsure ~routes.needSite ~desync.none ~a.wait_retry_after ~a.change_exit_ip ~a.noKeyAddress ~must.recheck"},
 {"id": "forged", "name": "#certificate-error", "guide": "certificate-error", "keys": "~err.intercepted ~why.tls_intercepted ~ev.ownForges ~guard.page.title workspace.failure.TLS_CERT_FORGED.title"},
@@ -34192,7 +34188,7 @@ const HELP_TREE = {
 {"id": "fields", "name": "shell.settings", "guide": "check-my-list", "keys": "~err.hours ~err.limits error.input error.limit error.maxTargets error.needTarget error.statusFormat error.statusRange error.headersJson error.urlRequired error.sourceRead error.clashUnsupported"}
 ],
 "pairs": [["workspace.helpErrors.expired", "error.session"], ["workspace.helpErrors.busy", "workspace.helpErrors.wait"], ["workspace.helpErrors.changed", "workspace.helpErrors.reselect"], ["workspace.helpErrors.storage", "error.storage"], ["workspace.helpErrors.privateStore", "workspace.helpErrors.unlock"], ["workspace.helpErrors.limit", "workspace.helpErrors.smaller"], ["workspace.helpErrors.credentials", "workspace.helpErrors.permission"], ["workspace.helpErrors.invalid", "error.input"], ["workspace.helpErrors.disconnected", "workspace.helpErrors.reconnect"], ["workspace.helpErrors.invalidReply", "workspace.helpErrors.reconnect"], ["workspace.helpErrors.plan", "plan.incomplete"], ["workspace.helpErrors.unknown", "workspace.helpErrors.report"], ["workspace.helpErrors.service", "workspace.helpErrors.delay"]],
-"fine": "~phase.stopped ~phase.connected ~why.whitelistNo ~why.title ~why.host ~why.check ~why.whitelist ~why.other ~why.again ~why.open ~why.willOpen ~ev.connected ~ev.stopped ~ev.other ~ev.restored ~ev.networkOn ~ev.networkOff ~entry.c.address_passed ~entry.c.address_answers ~entry.c.ready tray.noticeBack tray.noticeStrange tray.noticeHome",
+"fine": "~phase.stopped ~phase.connected ~why.whitelistNo ~why.title ~why.host ~why.check ~why.whitelist ~why.other ~why.again ~why.open ~why.willOpen ~ev.connected ~ev.stopped ~ev.other ~ev.restored ~ev.networkOn ~ev.networkOff ~ev.pauseOver ~ev.turnedOff ~entry.c.address_passed ~entry.c.address_answers ~entry.c.ready tray.noticeBack tray.noticeStrange tray.noticeHome tray.noticePauseOver tray.noticeTurnedOff",
 "words": {
 "en": {"title": "Three questions, one step", "device": "Which device?", "see": "What do you see?", "net": "Which network?", "home": "At home or on mobile internet", "cafe": "In a hotel, café or airport", "work": "At work or school", "workdo": "On a work or school computer, ask the administrator. On your own device, switch to mobile internet.", "all": "Every message of the app", "find": "Find the words that you see. Next to them is what to do.", "guide": "Open the guide", "#connected-but-nothing-opens": "Connected, but nothing opens", "#hotel-wifi": "Hotel, café or airport Wi-Fi", "#certificate-error": "Certificate error: tampering or a normal network?", "#turn-off-vpn": "How to turn off or remove any VPN", "#own-entry-server": "Your own entry server for a network with approved sites", "#help-others-connect": "Help others reach the internet", "press": "Press the large round button.", "long": "{said} for more than three minutes", "restart": "Press the button to stop, then press it again."},
 "ru": {"title": "Три вопроса и один шаг", "device": "Какое устройство?", "see": "Что вы видите?", "net": "Какая сеть?", "home": "Дома или через мобильный интернет", "cafe": "В гостинице, кафе или аэропорту", "work": "На работе или в школе", "workdo": "На рабочем или школьном компьютере спросите администратора. На своём устройстве перейдите на мобильный интернет.", "all": "Все сообщения программы", "find": "Найдите слова, которые видите. Рядом написано, что делать.", "guide": "Открыть инструкцию", "#connected-but-nothing-opens": "Подключено, а ничего не открывается", "#hotel-wifi": "Wi-Fi в отеле, кафе или аэропорту", "#certificate-error": "Ошибка сертификата: подмена или обычная сеть?", "#turn-off-vpn": "Как выключить или удалить любой VPN", "#own-entry-server": "Свой сервер входа для сети с разрешёнными сайтами", "#help-others-connect": "Помочь другим выйти в сеть", "press": "Нажмите большую круглую кнопку.", "long": "{said} дольше трёх минут", "restart": "Нажмите кнопку, чтобы остановить, и нажмите ещё раз."},

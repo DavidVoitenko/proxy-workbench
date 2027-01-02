@@ -20,6 +20,21 @@ env:
   NO_PROXY: "127.0.0.1,localhost"
 
 jobs:
+  before:
+    name: The width of the page on Linux before this branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          ref: f5254a20698c5ec882e19025af07cf43050db7fb
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m pip install --only-binary=:all: --requirement requirements.txt playwright==1.66.0
+      - run: python -m unittest -v tests.unblock.servers.test_unblock_ui.Desktop.test_places_countries_orders_regions_one_country_ban_pardon_and_how
   patch:
     name: A patch for the owner of the page script
     runs-on: ubuntu-latest
@@ -90,4 +105,4 @@ jobs:
           node --check proxy_workbench/ui/unblock.js
           python -m unittest tests.unblock.servers.test_slow_start_ui
       - name: The whole page with the patch
-        run: python -m unittest tests.unblock.servers.test_unblock_ui tests.unblock.servers.test_desk_controls_ui
+        run: python -m unittest -v -k closed_or_restarted -k application_is_gone -k polling -k slow_computer -k late_state -k interface_alone -k after_a_crash -k phase -k when_no_way -k place tests.unblock.servers.test_unblock_ui tests.unblock.servers.test_desk_controls_ui

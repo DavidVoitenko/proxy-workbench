@@ -9,8 +9,8 @@ decides there, next to the words about what becomes visible. Permissions, server
 """
 from __future__ import annotations
 
-from .connection import OPTIONS
-from .jobs import action
+from ..connection import OPTIONS
+from ..jobs import action
 
 #: The row, the options that belong to it, and the part of the page where it is set. In the order of the page.
 _ROWS = (

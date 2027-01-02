@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 from unittest import mock
 
-from proxy_workbench.unblock.service import usual
+from proxy_workbench.unblock.service.controls import usual
 from proxy_workbench.unblock.service.connection import OPTIONS
 from tests.support.web_support import dictionaries
 from tests.unblock.service.test_unblock_service import Case, link

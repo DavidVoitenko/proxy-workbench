@@ -10,8 +10,8 @@ from __future__ import annotations
 import asyncio
 import time
 
-from ..nodes.model import UnblockError
-from .jobs import blocking, job
+from ...nodes.model import UnblockError
+from ..jobs import blocking, job
 
 
 LASTS = 120.0                       # seconds that the offer stands
@@ -84,7 +84,7 @@ class Previous:
         return row['id']
 
     def view(self):
-        from . import countries as service_countries
+        from .. import countries as service_countries
         if (ident := self.offer()) is None:
             return None
         try:
@@ -110,8 +110,8 @@ def _take_country(service, country):
 
 async def _answers(service, node):
     """Whether this server works now. The present one carries the traffic meanwhile."""
-    from ..connection import controller
-    from .exit import look
+    from ...connection import controller
+    from ..exit import look
     connection, session = service.connection, service.connection.session
     if any(row['id'] == node.key[:16] for row in session.state()['nodes']):
         rows = await blocking(session.test, [node.key[:16]])
@@ -133,7 +133,7 @@ async def _answers(service, node):
 @job('countries.back', key='other', wait=True)
 async def back(service, job):
     """Return to the server before the last change by hand. The present one stays when that one does not answer."""
-    from . import rules as service_rules
+    from .. import rules as service_rules
     connection, ident = service.connection, service.previous.offer()
     if ident is None:
         raise UnblockError('no_other_server')
