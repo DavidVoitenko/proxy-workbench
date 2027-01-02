@@ -191,7 +191,8 @@ class Watcher:
             said = self._command('stop')
             found = self._file.with_suffix('.txt')
             said += self._command('etl2txt', str(self._file), '--out', str(found))
-            text = found.read_text('utf-8', 'replace') if found.exists() else ''
+            raw = found.read_bytes() if found.exists() else b''
+            text = raw.decode('utf-16' if raw[:2] == b'\xff\xfe' else 'utf-8', 'replace')
             self.note = f'{said}\n{_real_hardware()}\n{text[:6000]}'
             # Our own adapter is a card as well. Only what the real one sends has its Ethernet address in front.
             mac = _real_hardware()
