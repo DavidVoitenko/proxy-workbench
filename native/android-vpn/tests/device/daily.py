@@ -224,7 +224,12 @@ class Phone(remote.Device):
     def open(self):
         """The app from its beginning. Before its tabs are there, Back would only close it again."""
         self.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
-        self.sees(self.text("face_home"), 60, whole=True)
+        end = time.monotonic() + 60
+        while not self.find(self.text("face_home")):
+            require(time.monotonic() < end, "The app shows no main page")
+            if self.find(self.text("face_start")):      # the welcome, which nobody has answered: the servers came from another app
+                self.tap(self.text("face_start"))
+            time.sleep(1)
 
     def more(self, name):
         self.home()
