@@ -89,6 +89,9 @@ class ShieldTests(base.Desktop):
         expect(self.page.locator('#ob-public-mark')).to_have_class('badge warn')        # Two servers of strangers.
         expect(self.page.locator('#ob-place')).to_be_hidden()
         expect(self.page.locator('#ob-tile-country')).to_be_visible()
+        # Calls and some programs still go past the two servers. Only the whole computer makes the shield green.
+        expect(self.page.locator('#ob-address-state')).to_contain_text('Calls in the browser and some programs go past the connection')
+        self.stub.state['session'].update(device=True)
         expect(self.page.locator('#ob-address-state')).to_have_text('Sites see Japan, not you')
         moving = "getComputedStyle(document.querySelector('#ob-route i')).animationName"
         self.assertEqual(self.page.evaluate(moving), 'ob-travel')
