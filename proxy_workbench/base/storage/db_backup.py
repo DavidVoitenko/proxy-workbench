@@ -150,7 +150,7 @@ def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_
     """
     from .db import (
         _copy_consistently, _require_space, backup_workspace_bytes, connect, contains_credential,
-        database_contains_credentials, sha256_file, verify_backup,
+        database_contains_credentials, path_contains_credential, sha256_file, verify_backup,
     )
 
     now = _now(now)
@@ -158,7 +158,8 @@ def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_
     reserved = owns = False
     try:
         source_path = str(source) if isinstance(source, (str, Path)) else _database_file(source)
-        if any(contains_credential(str(value)) for value in (reason, name, backup_dir, source_path)):
+        if not stays and (any(contains_credential(str(value)) for value in (reason, name))
+                          or any(path_contains_credential(path) for path in (backup_dir, source_path))):
             raise BackupError(E_BACKUP_FAILED, "backup metadata contains credentials")
         backup_dir.mkdir(parents=True, exist_ok=True)
         if isinstance(source, (str, Path)):
@@ -352,11 +353,11 @@ def restore(source, target_data_path, *, apply=False, reason="restore", now=None
     consistently. The database it came from is left exactly where it is.
     """
     from .db import (
-        _clean_snapshot, contains_credential, database_contains_credentials, probe,
+        _clean_snapshot, contains_credential, database_contains_credentials, path_contains_credential, probe,
         restore_preview, sha256_file, verify_backup,
     )
 
-    if any(contains_credential(str(value)) for value in (source, target_data_path, reason)):
+    if contains_credential(str(reason)) or any(path_contains_credential(path) for path in (source, target_data_path)):
         raise BackupError(E_BACKUP_FAILED, "restore metadata contains credentials")
     preview = restore_preview(source, target_data_path, reason=reason)
     if not apply:

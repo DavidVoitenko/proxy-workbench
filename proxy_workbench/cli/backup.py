@@ -303,7 +303,7 @@ def _last_good(workbench, args, action):
     import errno
     import sqlite3
     from proxy_workbench.base.storage import backup_recovery as recovery, db
-    from proxy_workbench.base.storage.backup_guard import contains_credential
+    from proxy_workbench.base.storage.backup_guard import path_contains_credential
     from proxy_workbench.proxies.checks.engine import Path, WorkbenchError, emit, tr
 
     confirm = args.confirm_restore
@@ -326,7 +326,7 @@ def _last_good(workbench, args, action):
             if (requested.is_symlink() or target.exists() or target.is_relative_to(data)
                     or data.exists() and any(path.samefile(data) for path in (parent, *parent.parents))
                     or not str(target).isprintable() or not str(data).isprintable()
-                    or contains_credential(str(target)) or contains_credential(str(data))):
+                    or path_contains_credential(target) or path_contains_credential(data)):
                 raise WorkbenchError(tr('Укажите новую папку вне рабочего каталога.',
                                         'Choose a new folder outside the working data directory.'),
                                      'E_PATH_CONFLICT')

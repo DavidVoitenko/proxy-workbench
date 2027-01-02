@@ -28,7 +28,7 @@ def _path(value):
     """Allow missing destination parents, never traverse a link or remote name."""
     raw = os.fspath(value)
     if (not raw or not raw.isprintable() or raw.startswith(('//', '\\')) or '://' in raw
-            or '..' in Path(raw).parts or backup_guard.contains_credential(raw)):
+            or '..' in Path(raw).parts or backup_guard.path_contains_credential(raw)):
         _fail('invalid workspace path')
     path = Path(raw).absolute()
     if sys.platform == 'darwin' and path.parts[1:2] in (('tmp',), ('var',)):

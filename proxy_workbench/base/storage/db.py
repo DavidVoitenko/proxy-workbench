@@ -67,6 +67,7 @@ from . import db_startup
 from .backup_guard import (
     contains_credential as contains_credential,
     database_contains_credentials as database_contains_credentials,
+    path_contains_credential as path_contains_credential,
 )
 
 # Preserve the original import paths, including helpers shared by recovery
