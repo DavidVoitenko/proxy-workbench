@@ -343,7 +343,7 @@ func TestTheProofTellsCutServers(t *testing.T) {
 	}{
 		"every page stops":         {[]visit{stopped, stopped, stopped, stopped}, false, true},
 		"one site stops":           {[]visit{stopped, full, full, full}, true, false},
-		"one page came whole":      {[]visit{stopped, stopped, stopped, full}, false, false},
+		"one page came whole":      {[]visit{full, stopped, stopped, stopped}, false, false},
 		"no site lets us in":       {[]visit{shown(403), shown(403), shown(403), shown(403)}, false, false},
 		"nothing answers any more": {[]visit{{TCP: "timeout"}, {TCP: "timeout"}, {TCP: "timeout"}, {TCP: "timeout"}}, false, false},
 	} {
