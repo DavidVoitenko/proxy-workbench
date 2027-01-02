@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04]
+        os: [ubuntu-24.04, windows-2025]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -42,5 +42,45 @@ jobs:
           TEMP: ${{ runner.temp }}
         run: |
           python -B frontend/build.py --check
-          python -B packaging/run_tests.py --only tests.gateway.test_container_gateway_policy tests.gateway.test_gateway_stats \
-            tests.gateway.test_docker tests.project.test_doc_links tests.project.test_places_in_guides tests.delivery.test_release_text
+          python -B packaging/run_tests.py --only \
+            tests.gateway.rotation.test_area_reach_pool_watch tests.gateway.rotation.test_areajobs_pools tests.gateway.rotation.test_native_alerts tests.gateway.rotation.test_own_proxies_ui \
+            tests.gateway.rotation.test_paid_media_rule tests.gateway.rotation.test_pool_alerts tests.gateway.rotation.test_pool_redis138 tests.gateway.rotation.test_pools_api \
+            tests.gateway.rotation.test_pools_lifecycle tests.gateway.rotation.test_pools_quotas tests.gateway.rotation.test_pools_store tests.gateway.rotation.test_retry_and_savings \
+            tests.gateway.rotation.test_rotation tests.gateway.rotation.test_rotation_gateway tests.gateway.rotation.test_rotation_modem tests.gateway.rotation.test_rotation_settings \
+            tests.gateway.test_adapters227 tests.gateway.test_area_gateway_credentials tests.gateway.test_area_gateway_f16 tests.gateway.test_area_gateway_f17 \
+            tests.gateway.test_browser_extension_live tests.gateway.test_browser_extension_proxy tests.gateway.test_browser_groups tests.gateway.test_budget_rollover \
+            tests.gateway.test_cache_replay tests.gateway.test_chat_proxy tests.gateway.test_client_helpers tests.gateway.test_container_gateway_policy \
+            tests.gateway.test_crawlee138 tests.gateway.test_crawlee182 tests.gateway.test_dashboard_widgets tests.gateway.test_docker \
+            tests.gateway.test_docker_acceptance150 tests.gateway.test_exitscreen208 tests.gateway.test_exitscreen220 tests.gateway.test_exitscreen223 \
+            tests.gateway.test_exitscreen_clean tests.gateway.test_extension_store_live tests.gateway.test_feedback227 tests.gateway.test_gateway \
+            tests.gateway.test_gateway322 tests.gateway.test_gateway_asset_cache tests.gateway.test_gateway_bind tests.gateway.test_gateway_budget \
+            tests.gateway.test_gateway_client_examples tests.gateway.test_gateway_connections_browser tests.gateway.test_gateway_denylist tests.gateway.test_gateway_departed \
+            tests.gateway.test_gateway_dns_diagnostics tests.gateway.test_gateway_dying_pool tests.gateway.test_gateway_health tests.gateway.test_gateway_http_privacy \
+            tests.gateway.test_gateway_live_connections tests.gateway.test_gateway_metrics_window tests.gateway.test_gateway_password tests.gateway.test_gateway_policy_edges133 \
+            tests.gateway.test_gateway_privacy_signal tests.gateway.test_gateway_quarantine tests.gateway.test_gateway_recovery tests.gateway.test_gateway_recovery_live \
+            tests.gateway.test_gateway_recovery_races tests.gateway.test_gateway_regressions tests.gateway.test_gateway_replay tests.gateway.test_gateway_rotation \
+            tests.gateway.test_gateway_stats tests.gateway.test_gateway_transports tests.gateway.test_group_badges tests.gateway.test_group_budget_restart \
+            tests.gateway.test_group_connections tests.gateway.test_group_dns130 tests.gateway.test_group_fetch_binding131 tests.gateway.test_group_metric_delivery \
+            tests.gateway.test_group_metrics tests.gateway.test_group_metrics_http tests.gateway.test_group_network_lab tests.gateway.test_group_plan \
+            tests.gateway.test_group_plan_create tests.gateway.test_group_plan_policy tests.gateway.test_group_ports tests.gateway.test_group_stability161 \
+            tests.gateway.test_group_target_filter tests.gateway.test_group_target_tools tests.gateway.test_group_trends tests.gateway.test_group_widget_http \
+            tests.gateway.test_group_working_publication tests.gateway.test_guest_lan153 tests.gateway.test_gui_gateway_lan tests.gateway.test_held_gateway \
+            tests.gateway.test_home_metrics tests.gateway.test_ip154 tests.gateway.test_ipcheck321 tests.gateway.test_ippause174 \
+            tests.gateway.test_ipproof216 tests.gateway.test_ipresults215 tests.gateway.test_lan_acceptance150 tests.gateway.test_lan_transition129 \
+            tests.gateway.test_launch_browser tests.gateway.test_launch_local tests.gateway.test_launch_route_browser tests.gateway.test_live_route_preview \
+            tests.gateway.test_local_client_app tests.gateway.test_omega201 tests.gateway.test_omega216 tests.gateway.test_omega_profile139 \
+            tests.gateway.test_omegadesk322 tests.gateway.test_pac_restore167 tests.gateway.test_plan_check tests.gateway.test_port_recovery_browser \
+            tests.gateway.test_recovery_races tests.gateway.test_route_pac171 tests.gateway.test_sensitive_client152 tests.gateway.test_sensitive_gateway \
+            tests.gateway.test_shared_budget tests.gateway.test_signed_clients tests.gateway.test_signed_playwright tests.gateway.test_web_connect \
+            tests.gateway.test_workspace_image tests.gateway.test_workspace_plan_runtime135 tests.proxies.own.test_asset_cache_browser tests.proxies.own.test_broker_serve168 \
+            tests.proxies.own.test_brokers207 tests.proxies.own.test_brokerserve205 tests.proxies.own.test_budget_browser tests.proxies.own.test_decodo196 \
+            tests.proxies.own.test_desktopv6322 tests.proxies.own.test_device_policy_cache133 tests.proxies.own.test_invoice197 tests.proxies.own.test_listener_destination_policy \
+            tests.proxies.own.test_listener_device_usage tests.proxies.own.test_listener_revocation tests.proxies.own.test_media_budget tests.proxies.own.test_mixed235 \
+            tests.proxies.own.test_monitor_compose197 tests.proxies.own.test_omegadesk207 tests.proxies.own.test_pac_port188 tests.proxies.own.test_pacdesk198 \
+            tests.proxies.own.test_personal tests.proxies.own.test_personal_asset_cache tests.proxies.own.test_personal_asset_replay tests.proxies.own.test_personal_blocklist \
+            tests.proxies.own.test_personal_blocklist_browser tests.proxies.own.test_personal_gateway_limits tests.proxies.own.test_personal_gateway_outcomes tests.proxies.own.test_personal_maintenance175 \
+            tests.proxies.own.test_personaldial209 tests.proxies.own.test_personalrotation209 tests.proxies.own.test_provider228 tests.proxies.own.test_provider234 \
+            tests.proxies.own.test_provider_sync tests.proxies.own.test_provider_usage tests.proxies.own.test_providerfirst213 tests.proxies.own.test_quarantine_delivery \
+            tests.proxies.own.test_royal241 tests.proxies.own.test_teams218 tests.proxies.own.test_v6history321 tests.network.test_routing179 \
+            tests.project.test_gateway_backpressure tests.project.test_doc_links tests.project.test_places_in_guides tests.delivery.test_release_text \
+            tests.network.test_ipv6_prefix
