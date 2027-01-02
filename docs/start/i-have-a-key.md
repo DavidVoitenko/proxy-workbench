@@ -57,7 +57,7 @@ Somebody sent you a server as a link in a chat, or it stands on a site? The prog
 2. Click a link such as `vless://`, `trojan://`, `ss://`, `hysteria2://` or `tt://`. The program opens and shows the name, the country and the address of the server.
 3. Choose **Add and connect**, **Add only** or **Do not add**. Before your answer nothing is saved and nothing connects.
 
-Kinds of links that another program opens already stay with it, and the page names them. The entry is made only for your account of this computer, and it is gone when you turn the switch off. On macOS a click can start the program even while the switch is off, and then it ignores the link. A portable copy writes nothing into the system, so there you paste links by hand. On Android the links of servers open without a switch.
+Kinds of links that another program opens already stay with it, and the page names them. The entry is made only for your account of this computer, and it is gone when you turn the switch off. A portable copy writes nothing into the system, so there you paste links by hand. On Android the links of servers open without a switch.
 
 ## Several servers
 

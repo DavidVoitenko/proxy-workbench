@@ -717,8 +717,6 @@ def main(argv=None):
     try:
         bundle = build_app(root, dist, arch=args.arch, pyinstaller=args.pyinstaller, identity=identity)
         helper, fixed = make_executable(bundle, desktop.TRAY_HELPER_NAME)
-        if links_helper.in_bundle(bundle):
-            os.chmod(links_helper.in_bundle(bundle), 0o755)
         verify_bundle(bundle)
         changed = remove_empty_helper_link(bundle)
         if args.sign:
