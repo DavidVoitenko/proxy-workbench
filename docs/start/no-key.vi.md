@@ -9,7 +9,7 @@ description: "Trang này đã chuyển chỗ: giờ chỉ một nút là ứng d
 
 [English](no-key.md)
 
-Bạn không còn cần thứ gì của riêng mình nữa. Hãy nhấn **Connect** (Kết nối), ứng dụng sẽ tự tìm đường kết nối: [Mở trang web bị chặn bằng một nút](connect.vi.md).
+Bạn không còn cần tự chuẩn bị gì nữa. Hãy nhấn **Kết nối**, ứng dụng sẽ tự tìm đường kết nối: [Mở trang web bị chặn bằng một nút](connect.vi.md).
 
 Trên điện thoại: [Android](phone-android.vi.md) · [iPhone](phone-iphone.vi.md)
 

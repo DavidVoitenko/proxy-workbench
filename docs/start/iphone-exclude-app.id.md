@@ -34,7 +34,7 @@ Pilih negara Anda saat ini sewaktu penyiapan: **Wilayah** (Region) di [Hiddify](
 
 ### 4. Melalui komputer di rumah
 
-Saat iPhone terhubung melalui Proxy Workbench dengan **Without apps, over this Wi-Fi** (Tanpa aplikasi, lewat Wi-Fi ini) ([panduan](phone-iphone.id.md#2-tanpa-aplikasi-melalui-wi-fi-ini)), buka **All ways and settings** (Semua cara dan setelan) **→ Choose which sites go through the connection** (Pilih situs yang lewat koneksi) **→ All except** (Semua kecuali) di komputer, tambahkan domainnya, lalu tekan **Save** (Simpan).
+Saat iPhone terhubung melalui Proxy Workbench dengan **Tanpa aplikasi, lewat Wi-Fi ini** ([panduan](phone-iphone.id.md#2-tanpa-aplikasi-melalui-wi-fi-ini)), buka **Semua cara dan setelan → Pilih situs yang melewati koneksi → Semua, kecuali** di komputer, tambahkan domainnya, lalu tekan **Simpan**.
 
 Di Android dan komputer desktop, mengecualikan satu aplikasi berdasarkan nama dapat dilakukan secara langsung ([Satu program melalui VPN](one-program.id.md)).
 

@@ -11,7 +11,9 @@ order: 41
 
 [English](safari-mac.md)
 
-Ви користуєтеся Safari на Mac і хочете пустити його через Proxy Workbench, бо наше розширення працює в Chrome і Firefox, а не в Safari.
+Ви користуєтеся Safari на Mac і хочете, щоб він працював через Proxy Workbench, бо наше розширення для браузера працює в Chrome і Firefox, а не в Safari.
+
+Потрібен застосунок? [Установіть його на Mac](mac.md).
 
 1. Відкрийте Proxy Workbench на Mac, ліворуч виберіть **Інтернет** і натисніть **Підключити**.
 2. Дочекайтеся напису **Ви підключені** або **Увімкнено, без сервера**. У стандартному режимі **Браузер і більшість програм** Proxy Workbench задає проксі HTTP і HTTPS для активної мережі macOS, і Safari використовує його автоматично ([налаштування проксі Apple](https://support.apple.com/guide/mac-help/mchlp2591/mac)).
@@ -24,7 +26,7 @@ order: 41
 ## Якщо не вийшло
 
 - **Safari ігнорує проксі або показує стару країну.** Перевірте [Приватне реле iCloud](https://support.apple.com/en-us/102602) у **Системні параметри → Обліковий запис Apple → iCloud → Приватне реле** й призупиніть його на час роботи з Proxy Workbench або ввімкніть [**Увесь комп’ютер**](whole-computer.uk.md).
-- **Хочете перевірити, що застосувала macOS.** У Safari відкрийте **Safari → Settings → Advanced → Proxies → Change Settings** ([Apple](https://support.apple.com/guide/mac-help/mchlp2591/mac)).
+- **Хочете перевірити, що застосувала macOS.** У Safari відкрийте **Safari → Параметри → Експертні → Проксі-сервери → Змінити параметри** ([Apple](https://support.apple.com/guide/mac-help/mchlp2591/mac)).
 - **Уже ввімкнено інший VPN.** Вимкніть його або виконайте кроки з розділу [Залишити інший VPN увімкненим під час перегляду сайтів](../vpn/connection-control.md#keep-another-vpn-on-while-browsing).
 - **Немає інтернету після збою.** Відкрийте Proxy Workbench знову, щоб він відновив налаштування, або перегляньте [Як повернути інтернет після VPN](fix-internet.uk.md).
 

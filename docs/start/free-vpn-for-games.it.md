@@ -11,7 +11,7 @@ order: 67
 
 [English](free-vpn-for-games.md)
 
-Proxy Workbench può aiutare ad aprire giochi o server di partita bloccati gratuitamente e senza account su Windows, macOS, Linux e Android. Una VPN abbassa raramente il ping: serve soprattutto quando la tua rete blocca il gioco o i suoi server.
+Proxy Workbench può aiutare ad aprire giochi o server di gioco bloccati gratuitamente e senza account su Windows, macOS, Linux e Android. Una VPN abbassa raramente il ping: serve soprattutto quando la tua rete blocca il gioco o i suoi server.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.it.html">Scarica Proxy Workbench</a></p>
 
@@ -21,9 +21,9 @@ Proxy Workbench può aiutare ad aprire giochi o server di partita bloccati gratu
 2. Premi **Connetti** e verifica che usi un server e non **Attivo, senza server** (scegli un paese o attiva **Nascondi sempre il mio indirizzo** se necessario).
 3. Sul computer attiva [**Tutto il computer**](whole-computer.it.md) così i launcher e il traffico UDP passano dal server. Su Windows e Linux puoi anche scegliere **Solo questi programmi via VPN** ([dettagli](one-program.it.md)).
 4. Su Android tocca **Per tutto → Giochi**, poi apri **Altro → Giochi e chiamate → Trova server per giocare** per cercare un server UDP con ritardo minore ([guida Android](phone-android.it.md)). Se vuoi, attiva **Solo il gioco usa la VPN**.
-5. Scegli un paese vicino sotto **Paese**, avvia il gioco ed evita di cambiare server durante una partita.
+5. Scegli un paese vicino in **Paese**, avvia il gioco ed evita di cambiare server durante una partita.
 
-Guide per singoli giochi: [Roblox](roblox.it.md), [PUBG Mobile e Free Fire](pubg-free-fire.it.md) e [Minecraft](minecraft.it.md). I server gratuiti appartengono a sconosciuti: non inserire mai password o dati di pagamento tramite essi ([È sicuro?](is-it-safe.it.md)).
+Guide per singoli giochi: [Roblox](roblox.it.md), [PUBG Mobile e Free Fire](pubg-free-fire.it.md) e [Minecraft](minecraft.it.md). I server gratuiti appartengono a sconosciuti: non inserire mai password o dati di pagamento mentre li usi ([È sicuro?](is-it-safe.it.md)).
 
 ## Una VPN gratuita abbassa il ping?
 
@@ -39,8 +39,8 @@ Le console non possono eseguire direttamente Proxy Workbench. Condividi la VPN d
 
 ## Se non ha funzionato
 
-- **“Chiamate e giochi potrebbero non funzionare su questo server.”** Quel server non gestisce UDP in modo affidabile. Tocca **Trova server per giocare** (Android) oppure scegli un altro paese vicino.
-- **L’app mostra Attivo, senza server.** Seleziona un paese sotto **Paese** oppure spunta **Nascondi sempre il mio indirizzo** per saltare i metodi senza server.
+- **“Chiamate e giochi potrebbero non funzionare.”** Quel server non fa passare il traffico UDP in modo affidabile. Tocca **Trova server per giocare** (Android) oppure scegli un altro paese vicino.
+- **L’app mostra Attivo, senza server.** Seleziona un paese in **Paese** oppure spunta **Nascondi sempre il mio indirizzo** per saltare i metodi senza server.
 - **Disconnessioni durante partite lunghe.** I server pubblici gratuiti cambiano spesso; per le partite classificate è più stabile [un tuo server](own-server.it.md).
 - **Ritardo alto in un gioco non bloccato.** Premi **Disconnetti** e chiudi i download in background.
 

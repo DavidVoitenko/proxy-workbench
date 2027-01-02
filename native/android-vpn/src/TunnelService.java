@@ -654,11 +654,11 @@ public final class TunnelService extends VpnService {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager != null) {
             boolean quiet = DiscreetStore.disguised(context);
-            int visibility = quiet ? Notification.VISIBILITY_SECRET : Notification.VISIBILITY_PRIVATE;
             NotificationChannel channel = new NotificationChannel(CHANNEL,
                 quiet ? Lang.t("discreet_channel") : "VPN",
                 NotificationManager.IMPORTANCE_LOW);
-            channel.setLockscreenVisibility(visibility);
+            if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+            else channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
             manager.createNotificationChannel(channel);
             String[][] others = {
                 {LOST, "health_stopped"},
@@ -671,10 +671,11 @@ public final class TunnelService extends VpnService {
             for (String[] entry : others) {
                 NotificationChannel existing = manager.getNotificationChannel(entry[0]);
                 if (existing == null) continue;
-                NotificationChannel updated = new NotificationChannel(entry[0],
+                channel = new NotificationChannel(entry[0],
                     quiet ? Lang.t("discreet_channel") : Lang.t(entry[1]), existing.getImportance());
-                updated.setLockscreenVisibility(visibility);
-                manager.createNotificationChannel(updated);
+                if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+                else channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
+                manager.createNotificationChannel(channel);
             }
         }
         if (service != null && service.foreground) {
@@ -1491,11 +1492,11 @@ public final class TunnelService extends VpnService {
                 try {
                     OpenNodes saved = OpenStore.load(TunnelService.this).state;
                     if (saved.tor() && !Tor.on(TunnelService.this)) {
-                        refusal = Lang.join(Lang.t("check_tor") + ":", Lang.t("note_not_started"), Lang.t("note_check_keys"));
+                        refusal = Lang.join(Lang.t("check_tor") + ":", Lang.t("note_not_started"), Lang.t("note_tor_off"));
                         return;
                     }
                     if (saved.warp() && !Warp.accepted(TunnelService.this)) {
-                        refusal = Lang.join(Lang.t("help_warp") + ":", Lang.t("note_not_started"), Lang.t("warp_terms"));
+                        refusal = Lang.join(Lang.t("help_warp") + ":", Lang.t("note_not_started"), Lang.t("note_warp_terms"));
                         return;
                     }
                     if (Shield.sealed(TunnelService.this) && !Warp.accepted(TunnelService.this)) {

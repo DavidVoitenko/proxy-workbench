@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Kendi sunucunuzu bağlayın"
-description: "Kendi sunucunuzdan veya VLESS, Shadowsocks ve Trojan bağlantılarından birini yapıştırıp bağlanın."
+description: "Kendi sunucunuzun bağlantısını (VLESS, Shadowsocks, Trojan ve diğerleri) yapıştırıp bağlanın."
 entrance: expert
 order: 30
 ---
@@ -27,7 +27,7 @@ Sunucudan `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://
 
 <img src="../assets/screenshots/open/own-server-added.webp" alt="Yapıştırılmış bağlantının ve Denetleyin ve bağlanın düğmesinin bulunduğu alan" width="440">
 
-**Bilmeniz gereken bir şey var.** Sunucunuzun barındırma şirketi trafiğin nereye gittiğini görür. Bağlantı sunucunuzu açar; bunu kendinize saklayın.
+**Bilmeniz gereken bir şey var.** Sunucunuzun barındırma şirketi trafiğin nereye gittiğini görür. Bağlantı sunucunuzu açar; kimseyle paylaşmayın.
 
 ## Birden fazla sunucu
 
@@ -39,7 +39,7 @@ Sunucudan `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://
 ## İşe yaramadıysa
 
 - **Uygulama satırı tanımıyor.** Bir bölümü eksik olabilir. Yeniden kopyalayın.
-- **Dosya veya kare kodlu bir resim var.** Android telefonda **Daha fazla**, ardından **Kendi sunucum veya proxy** ve **QR kodu tara** düğmelerine basın. Bilgisayarda bağlantıyı metin olarak yapıştırın. Adı `.pwopen` ile biten dosyayı aynı yerden açabilirsiniz: telefonda **Dosya aç** düğmesine, bilgisayarda **Başka neler uygun?**, ardından **Dosyayı açın** düğmesine basın.
+- **Dosya veya kare kodlu bir resim var.** Android telefonda **Daha fazla**, ardından **Kendi sunucum veya proxy** ve **QR kodu tara** düğmelerine dokunun. Bilgisayarda **Sunucu QR kodunu oku** bölümünü açın. En fazla 8 MB ve 16 megapiksel boyutunda tek bir PNG, JPEG veya WebP resmi seçin ya da **Kamerayı kullan** düğmesine basın. **Okumayı durdur** kamerayı kapatır. Devam etmeden önce alandaki bağlantıyı kontrol edin. Adı `.pwopen` ile biten dosyayı aynı yerden açabilirsiniz: telefonda **Dosya aç** düğmesine, bilgisayarda **Başka neler uygun?**, ardından **Dosyayı açın** düğmesine basın.
 - **Hiçbir sunucu yanıt vermedi.** Sunucu kapalı veya burada engellenmiş olabilir. Barındırma şirketinin panelinden kontrol edin ya da [yeniden kurun](own-server.tr.md).
 - **Sunucu bağlantınıza izin vermedi.** Bağlantının süresi dolmuş. Sunucudan yenisini alın.
 - **Kullanıcı adı ve parolası olan bir proxy'niz var.** [Kendi proxy'm üzerinden bağlanın](own-proxy.tr.md) sayfasına bakın.

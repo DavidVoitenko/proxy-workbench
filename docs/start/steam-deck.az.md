@@ -18,7 +18,7 @@ Yeni Steam Deck məhdud şəbəkədə ilk yeniləməsini yükləyə bilmir və y
 İlk quraşdırma ekranında proksi sahəsi yoxdur və adi Android giriş nöqtəsi VPN-dən yan keçir. Steam Deck-i artıq VPN daşıyan şəbəkəyə qoşun:
 
 - [Öz serveriniz olan yönləndirici](home-router.az.md) və ya [Linux-da ev şlüzü](home-gateway.az.md).
-- **Entire computer** (Bütün kompüter) rejimi açıq olan və giriş nöqtəsi üçün internet paylaşımı qurulmuş Proxy Workbench işləyən Windows kompüteri (bax: [Xbox](xbox.az.md)).
+- **Bütün kompüter** rejimi açıq olan və giriş nöqtəsi üçün internet paylaşımı qurulmuş Proxy Workbench işləyən Windows kompüteri (bax: [Xbox](xbox.az.md)).
 
 [Valve təlimatına](https://help.steampowered.com/en/faqs/view/69E3-14AF-9764-4C28) əsasən, LCD modellər batareya saxlama rejimində göndərilir: Deck-i açmazdan əvvəl enerji adapterini qısa müddət qoşun.
 

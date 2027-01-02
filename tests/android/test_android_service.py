@@ -560,7 +560,7 @@ class Service(unittest.TestCase):
         page = (PHONE / 'src/screens/settings/UpdateScreen.java').read_text(encoding='utf-8')
         self.assertEqual((page.count('agreed(this::check)'), page.count('agreed(this::download)')), (2, 1))
         self.assertNotRegex(page, r'\) (check|download)\(\); \}\)')
-        self.assertIn('if (Shield.unseen(app) && !TunnelService.openSession()) app.confirm(', self.body('screens/settings/UpdateScreen.java', 'private void agreed('))
+        self.assertIn('if (Shield.unseen(app) && !TunnelService.openSession()) app.confirm(', self.body('screens/settings/UpdateScreen.java', 'public static void agreed('))
 
     def test_a_long_sleep_and_another_network_are_noticed(self):
         service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')

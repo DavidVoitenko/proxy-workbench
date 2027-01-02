@@ -11,20 +11,18 @@ order: 11
 
 [English](free-proxies-vpn.md)
 
-Tombol **Connect** (Hubungkan) sudah mencoba proxy gratis jika tidak ada pilihan yang lebih baik. Gunakan halaman ini saat Anda memang ingin memakai proxy gratis, misalnya untuk satu situs.
+Tombol **Hubungkan** sudah mencoba proxy gratis jika tidak ada pilihan yang lebih baik. Gunakan halaman ini saat Anda memang ingin memakai proxy gratis, misalnya untuk satu situs.
 
-**Tombol yang Anda perlukan: Find and connect (Cari dan hubungkan)**
+**Tombol yang Anda perlukan: Cari dan hubungkan**
 
 ## Yang perlu dilakukan
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
-
 1. Buka Proxy Workbench, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Tekan **All ways and settings** (Semua cara dan setelan), lalu **Free ways: without a server, Telegram** (Cara gratis: tanpa server, Telegram).
-3. Buka **Free proxies found and checked by the app** (Proxy gratis yang ditemukan dan diperiksa aplikasi).
+2. Tekan **Semua cara dan setelan**, lalu **Cara gratis: tanpa server, Telegram**.
+3. Buka **Proxy gratis yang ditemukan dan diperiksa aplikasi**.
 4. Ketik situs yang Anda perlukan, atau biarkan kolomnya kosong.
-5. Centang **I understand the risk and will not enter passwords** (Saya memahami risikonya dan tidak akan memasukkan kata sandi), lalu tekan **Find and connect** (Cari dan hubungkan). Aplikasi membaca daftar terbuka dan menghitung: **Checking which ones work** (Memeriksa mana yang berfungsi).
-6. Saat melihat **You are connected** (Terhubung), buka situsnya.
+5. Centang **Saya memahami risikonya dan tidak akan memasukkan kata sandi**, lalu tekan **Cari dan hubungkan**. Aplikasi membaca daftar terbuka dan menghitung: **Memeriksa mana yang berfungsi**.
+6. Saat melihat **Anda sudah terhubung**, buka situsnya.
 
 <img src="../assets/screenshots/open/free-proxies.webp" alt="Aplikasi menghitung proxy gratis yang sudah diperiksa" width="440">
 
@@ -43,7 +41,7 @@ Orang asing menjalankan proxy ini. Pemiliknya melihat alamat Anda dan situs yang
 ## Jika tidak berhasil
 
 - **Tidak ada proxy yang ditemukan.** Kosongkan kolom situs lalu tekan tombol lagi.
-- **Koneksi lambat.** Itu wajar untuk proxy gratis. Tekan **Find more free proxies** (Cari proxy gratis lainnya).
+- **Koneksi lambat.** Itu wajar untuk proxy gratis. Tekan **Cari proxy gratis lagi**.
 - **Tadinya berfungsi lalu berhenti.** Proxy gratis hanya bertahan hitungan jam, bukan bulan. Cari lagi.
 - **Anda memerlukan alamatnya saja.** Lihat [Cari proxy gratis yang berfungsi](find-free-proxies.id.md).
 

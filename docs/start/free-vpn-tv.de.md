@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "Kostenloses VPN für Smart-TV und TV-Boxen"
-description: "Installieren Sie Workbench VPN direkt auf Android TV, Google TV und Fire TV (ab Fire OS 7) oder sehen Sie ehrliche Optionen für Samsung, LG und Apple TV."
+description: "Installieren Sie Workbench VPN direkt auf Android TV, Google TV und Fire TV (ab Fire OS 7) oder erfahren Sie, welche Möglichkeiten es für Samsung, LG und Apple TV gibt."
 entrance: open
 order: 65
 ---
@@ -23,7 +23,7 @@ Auf Android TV, Google TV (ab Android 8) und Fire TV (ab Fire OS 7) können Sie 
 4. Installieren und öffnen Sie **Workbench VPN**. Der Fokus liegt auf **Verbinden**: Drücken Sie **OK**, wählen Sie **Verstanden, verbinden** oder **Ohne Server anderer** und bestätigen Sie die VPN-Abfrage von Android.
 5. Schalten Sie die Berechtigung für unbekannte Apps danach wieder aus. Nutzen Sie **Mehr → Automatisch einschalten**, wenn das VPN nach einem Neustart immer aktiv sein soll.
 
-Kostenlose Server werden von Fremden betrieben und können beim Video abbrechen: Melden Sie sich darüber nicht bei wichtigen Konten an ([Wie sicher ist das?](is-it-safe.de.md)). Für stabiles tägliches Schauen funktioniert [Ihr eigener Server](own-server.de.md) besser.
+Kostenlose Server werden von Fremden betrieben und können bei der Videowiedergabe abbrechen: Melden Sie sich darüber nicht bei wichtigen Konten an ([Wie sicher ist das?](is-it-safe.de.md)). Für zuverlässiges Streaming im Alltag eignet sich [Ihr eigener Server](own-server.de.md) besser.
 
 ## Kann ich die App auf Samsung, LG oder Apple TV installieren?
 
@@ -35,7 +35,7 @@ Probieren Sie zuerst `android-arm64.apk`. Falls der Fernseher oder die Box sie a
 
 ## Nutzt das Übertragen aus einem Video-Player am Handy das Handy-VPN?
 
-Meistens nicht. Ein Cast- oder AirPlay-Knopf im Video-Player sagt dem Fernseher, dass er das Video direkt laden soll, vorbei am VPN des Handys. Spiegeln Sie stattdessen den ganzen Bildschirm oder schließen Sie einen Computer per HDMI an (einige Bezahldienste blockieren Spiegelung).
+Meistens nicht. Ein Cast- oder AirPlay-Knopf im Video-Player sagt dem Fernseher, dass er das Video direkt laden soll, vorbei am VPN des Handys. Spiegeln Sie stattdessen den ganzen Bildschirm oder schließen Sie einen Computer per HDMI an (einige Bezahldienste blockieren die Spiegelung).
 
 ## Wenn es nicht geklappt hat
 

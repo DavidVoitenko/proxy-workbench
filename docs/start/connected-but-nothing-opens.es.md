@@ -15,7 +15,7 @@ La aplicación dice que está conectada, pero las páginas siguen sin cargar. Re
 
 **El botón que necesita: Velocidad y limpieza**
 
-## 1. El propio internet
+## 1. La conexión a internet
 
 Pulse **Desconectar** y abra cualquier sitio.
 
@@ -28,7 +28,7 @@ Con el reloj mal ajustado, los sitios y los servidores no responden. La aplicaci
 
 ## 3. El servidor
 
-Lea la línea grande. Un servidor gratuito puede funcionar al conectar y dejar de hacerlo un minuto después.
+Fíjese en el texto grande de la pantalla. Un servidor gratuito puede funcionar al conectar y dejar de hacerlo un minuto después.
 
 - **Conexión débil:** espere un minuto, la aplicación está eligiendo otro servidor.
 - **Está conectado:** pulse **Velocidad y limpieza** y después **Otro servidor** en una tarjeta que vaya mal. [Qué significan las tarjetas](check-connection.es.md).
@@ -36,7 +36,7 @@ Lea la línea grande. Un servidor gratuito puede funcionar al conectar y dejar d
 
 ## 4. Otra VPN o un filtro
 
-Dos VPN se estorban entre sí. [Desactive la otra](turn-off-vpn.es.md). Una VPN del trabajo es otra cosa: déjela encendida y no compita con ella. Un antivirus con su propio filtro web también puede estorbar.
+Dos VPN se estorban entre sí. [Desactive la otra](turn-off-vpn.es.md). Una VPN del trabajo es otra cosa: déjela activada y no interfiera con ella. Un antivirus con su propio filtro web también puede estorbar.
 
 ## 5. Solo un programa o un sitio
 
@@ -44,7 +44,7 @@ Dos VPN se estorban entre sí. [Desactive la otra](turn-off-vpn.es.md). Una VPN 
 - No se abre un solo sitio: pulse **Todas las opciones y ajustes** y después **Averiguar por qué no abre un sitio**. Puede que el propio sitio rechace la dirección del servidor.
 - El navegador no abre páginas, pero otros programas sí: desactive las extensiones de proxy o VPN en el navegador.
 
-En un teléfono Android, abra **Más → Ayuda → ¿Todo está bien?**: ahí le dirá qué conviene arreglar primero. ¿Ve otro mensaje en la pantalla? Búsquelo en [No funciona](it-does-not-work.es.md).
+En un teléfono Android, abra **Más → Ayuda → ¿Todo está bien?**: ahí verá qué conviene arreglar primero. ¿Ve otro mensaje en la pantalla? Búsquelo en [No funciona](it-does-not-work.es.md).
 
 Los servidores gratuitos pertenecen a desconocidos. Mientras prueba uno tras otro, no abra el banco ni escriba contraseñas a través de ellos.
 

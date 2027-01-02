@@ -15,6 +15,12 @@ Vous êtes connecté et voulez savoir si le serveur est bon ? Un bouton répond 
 
 **Le bouton qu’il vous faut : Vitesse et réputation**
 
+## Vérifier la connexion dans ce navigateur
+
+Ouvrez la [page de vérification du VPN](https://proxyworkbench.com/vpn-check.fr.html). Le bouton **Vérification approfondie** est facultatif. Il vérifie le DNS via bash.ws, WebRTC via Cloudflare STUN et votre adresse visible via Cloudflare. Ces services voient l’adresse utilisée pour le test. Fermez la page pour terminer. Le résultat obtenu dans un navigateur ne permet pas de savoir comment se connecte une autre application.
+
+Sur ordinateur, **D’après l’adresse de sortie** signifie que l’application a vérifié l’adresse vue par les sites. **D’après la liste** et **D’après le nom ou l’adresse du serveur** ne sont que des indications. Regardez l’heure de la vérification. **Pas encore vérifié** signifie qu’aucune mesure n’est enregistrée.
+
 ## Sur un ordinateur
 
 1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). Appuyez sur **Se connecter**.

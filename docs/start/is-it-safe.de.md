@@ -22,8 +22,8 @@ Die kostenlosen Server und Proxys werden von Fremden betrieben. Wir kennen sie n
 | Weg | Wer sieht, welche Websites Sie öffnen | Geeignet für | Nicht geeignet für |
 | --- | --- | --- | --- |
 | **Kostenloser Server** | Der Betreiber, ein Fremder. Er sieht auch Ihre Adresse. | Websites und Videos ohne Anmeldung | Passwörter, Ihre Bank, Arbeit, Dokumente, Torrents |
-| **Kostenloser Proxy** | Der Betreiber, ein Fremder, der auch Ihre Adresse sieht. Außerdem Ihr Internetanbieter: Die Verbindung zu einem Proxy ist meist nicht verschlüsselt. | Öffentliche Seiten und Einblick darin, wie eine Website in einem anderen Land aussieht | Passwörter, Ihre Bank, Arbeit, Dokumente, Torrents |
-| **Kostenpflichtiger Proxy oder VPN** | Der Anbieter sieht auch Ihre Adresse und weiß meist, wer bezahlt hat. Bei einem Proxy ohne Verschlüsselung sieht es auch Ihr Internetanbieter. | Alles, was Sie dem Anbieter anvertrauen würden | Ihre Bank und Dokumente, solange Sie dem Anbieter nicht sicher vertrauen |
+| **Kostenloser Proxy** | Der Betreiber, ein Fremder, der auch Ihre Adresse sieht. Außerdem Ihr Internetanbieter: Die Verbindung zu einem Proxy ist meist nicht verschlüsselt. | Öffentliche Seiten und um zu sehen, wie eine Website aus einem anderen Land aussieht | Passwörter, Ihre Bank, Arbeit, Dokumente, Torrents |
+| **Kostenpflichtiger Proxy oder VPN** | Der Anbieter; er sieht auch Ihre Adresse und weiß meist, wer bezahlt hat. Bei einem Proxy ohne Verschlüsselung sieht es auch Ihr Internetanbieter. | Alles, was Sie dem Anbieter anvertrauen würden | Ihre Bank und Dokumente, solange Sie dem Anbieter nicht sicher vertrauen |
 | [**Ihr eigener Server**](own-server.de.md) | Das Hosting-Unternehmen sieht, wohin der Datenverkehr des Servers geht, und weiß meist, wer bezahlt. Keine Fremden. | Konten, E-Mail und alltägliche Dinge. Eine Bank kann die Serveradresse ablehnen. | Mit Fremden teilen: Was sie tun, sieht so aus, als hätten Sie es getan |
 | **Ohne Server** | Wie immer Ihr Internetanbieter. | Alles, was Sie im normalen Internet tun, auch Bankgeschäfte | Ihre Adresse verbergen: Websites sehen sie |
 
@@ -37,7 +37,7 @@ Warum keine Torrents? Alle, die dieselbe Datei teilen, sehen die Serveradresse, 
 
 - **Verschlüsselung von Websites: `https://`.** Damit sieht der Serverbetreiber den Namen der Website, aber nicht, was Sie lesen oder eingeben. Eine Seite, die der Browser als „Nicht sicher“ kennzeichnet, kann gelesen und verändert werden. Warnt der Browser vor dem Zertifikat, schließen Sie die Seite.
 - **Zertifikatsprüfung.** Vor dem Verbinden öffnet die App über den Server eine echte Website und prüft ihr Zertifikat. Ein Server, der es austauscht, wird nicht verwendet.
-- **Seiten ohne Verschlüsselung.** Die App lässt gewöhnliche `http://`-Seiten nicht über kostenlose Server und Proxys zu, die sie findet: Der Betreiber könnte sie lesen und verändern. Auf dem Handy können Sie sie bis zum Trennen der Verbindung erlauben: **Mehr → Für Fortgeschrittene → Was gerade geschützt wird**. Über einen selbst hinzugefügten Schlüssel öffnen sie sich.
+- **Seiten ohne Verschlüsselung.** Über die gefundenen kostenlosen Server und Proxys lässt die App keine gewöhnlichen `http://`-Seiten zu: Der Betreiber könnte sie lesen und verändern. Auf dem Handy können Sie sie bis zum Trennen der Verbindung erlauben: **Mehr → Für Fortgeschrittene → Was gerade geschützt wird**. Über einen selbst hinzugefügten Schlüssel öffnen sie sich.
 - **Zwei Server.** Die Verbindung kann nacheinander über zwei Server laufen. Der erste sieht Ihre Adresse, aber nicht die Websites. Der zweite sieht die Websites, aber nicht Ihre Adresse. Es ist langsamer. Es hilft nicht, wenn beide derselben Person gehören oder der zweite ein Proxy ohne Verschlüsselung ist. Es gibt auch **Abgeschirmt**, am Computer unter **Alle Wege und Einstellungen → Schutz: normal, abgeschirmt oder doppelt**, auf Android unter **Mehr → Schutz**: einen Server mit Cloudflare WARP dahinter, sodass der Serverbetreiber Ihre Websites nicht sieht und Cloudflare Ihre Adresse nicht sieht. [Mehr dazu](../vpn/double-protection.md)
 
 ## Was die App nicht kann
@@ -55,7 +55,7 @@ Warum keine Torrents? Alle, die dieselbe Datei teilen, sehen die Serveradresse, 
 2. Ändern Sie das Passwort auf dieser Website und überall dort, wo Sie dasselbe Passwort verwenden.
 3. Schalten Sie die Anmeldung in zwei Schritten ein: mit Passwort und einem Code.
 4. Melden Sie in den Kontoeinstellungen alle anderen Geräte ab.
-5. War es eine Karte? Rufen Sie Ihre Bank unter der Nummer auf der Karte an.
+5. Ging es um eine Bank- oder Kreditkarte? Rufen Sie Ihre Bank unter der Nummer auf der Karte an.
 
 War die Adresse der Website korrekt und hat der Browser weder „Nicht sicher“ angezeigt noch gewarnt, hat wahrscheinlich niemand das Passwort gesehen. Ändern sollten Sie es trotzdem.
 
@@ -64,7 +64,7 @@ War die Adresse der Website korrekt und hat der Browser weder „Nicht sicher“
 - **Das Gesetz.** Die Gesetze zu VPNs und Proxys sind von Land zu Land verschieden. Informieren Sie sich über die Regeln bei Ihnen. Sie sind für die Nutzung der App verantwortlich ([Ist ein VPN dort legal, wo Sie leben?](is-vpn-legal.de.md)).
 - **Bei der Arbeit.** Kommerzielle und interne Nutzung ist unter unseren Lizenzen erlaubt; fragen Sie zuerst Ihre IT-Administration ([Darf ich Proxy Workbench bei der Arbeit nutzen?](use-at-work.de.md)).
 - **Kein Konto und keine Werbung.** Die App braucht keine Registrierung, Werbung oder Ausweisdokumente ([VPN ohne Registrierung, Werbung oder Ausweis](no-account-no-ads.de.md)).
-- **Server anderer.** Keine Angriffe, kein Spam, kein Einbrechen und keine riesigen Downloads über diese Server. Andere nutzen sie ebenfalls.
+- **Server anderer Menschen.** Keine Angriffe, kein Spam, kein unbefugter Zugriff und keine riesigen Downloads über diese Server. Andere nutzen sie ebenfalls.
 - **Keine Gewährleistung.** Die App ist kostenlos und wird laut ihren Lizenzen ohne Gewährleistung bereitgestellt: [für den Computer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) und [für Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Diese Seite ist keine Rechtsberatung. [Nutzungsbedingungen](../terms.md)
 
 ## Wo Sie das in der App finden

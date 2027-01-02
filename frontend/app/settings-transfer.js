@@ -24,7 +24,7 @@ function setupMarkTransfer() {
       message.textContent = t('marksFile.saved', {n:fmt(file.entries.length)});
       include.checked = false;
     } catch (error) {
-      message.textContent = error.message || t('marksFile.invalid');
+      message.textContent = error.message || t('marksFile.invalid', {export:t('marksFile.export')});
     } finally {
       save.disabled = include.disabled = false;
     }
@@ -67,7 +67,7 @@ function setupMarkTransfer() {
       current.confirmed = {...request, preview_token:report.preview_token};
       show('ready', t('marksFile.change', {n:fmt(stats.changed)}), stats);
     } catch (error) {
-      if (active(current) && seq === current.sequence) show('retry', error.message || t('marksFile.invalid'));
+      if (active(current) && seq === current.sequence) show('retry', error.message || t('marksFile.invalid', {export:t('marksFile.export')}));
     }
   }
 
@@ -89,7 +89,7 @@ function setupMarkTransfer() {
       const data = JSON.parse(await file.text());
       if (!active(current)) return;
       if (data?.kind !== 'proxy-workbench-annotations' || !Array.isArray(data.entries)) {
-        show('invalid', t('marksFile.invalid'));
+        show('invalid', t('marksFile.invalid', {export:t('marksFile.export')}));
         return;
       }
       const n = data.entries.filter(row => typeof row?.note === 'string' && row.note).length;
@@ -98,7 +98,7 @@ function setupMarkTransfer() {
       current.document = data;
       await preview();
     } catch {
-      if (active(current)) show('invalid', t('marksFile.invalid'));
+      if (active(current)) show('invalid', t('marksFile.invalid', {export:t('marksFile.export')}));
     }
   };
   choices.onchange = preview;
@@ -127,7 +127,7 @@ function setupMarkTransfer() {
     } catch (error) {
       if (!active(current)) return;
       current.confirmed = null;
-      show('retry', error.status === 409 ? t('marksFile.stale') : error.message || t('marksFile.invalid'));
+      show('retry', error.status === 409 ? t('marksFile.stale') : error.message || t('marksFile.invalid', {export:t('marksFile.export')}));
     }
   };
 }

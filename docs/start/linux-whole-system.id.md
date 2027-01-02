@@ -2,7 +2,7 @@
 layout: guide
 lang: id
 title: "Arahkan seluruh Linux melalui satu alamat"
-description: "Rute seluruh sistem Linux melalui satu alamat proxy atau server dengan uji coba dan pemeriksaan."
+description: "Arahkan seluruh sistem Linux melalui satu alamat proxy atau server dengan uji coba dan pemeriksaan."
 entrance: expert
 order: 36
 ---
@@ -39,7 +39,7 @@ Perlindungan penuh (`--device --kill-switch`) berjalan sebagai root dan memerluk
    sudo systemctl enable --now proxy-workbench-vpn.service
    ```
 
-Di Linux desktop dengan jendela grafis, aktifkan saja **Internet → All ways and settings → Entire computer** (Semua cara dan setelan → Seluruh komputer) (memerlukan `polkit`/`pkexec`; lihat [Pilih apa yang melewati VPN](whole-computer.id.md)).
+Di Linux desktop dengan jendela grafis, aktifkan saja **Internet → Semua cara dan setelan → Seluruh komputer** (memerlukan `polkit`/`pkexec`; lihat [Pilih apa yang melewati VPN](whole-computer.id.md)).
 
 ## Jika tidak berhasil
 

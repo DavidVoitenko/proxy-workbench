@@ -17,7 +17,6 @@
     <string name="games_none_better">Лучше этого сервера не нашлось</string>
     <string name="games_two_servers">Недоступно, пока включены два сервера подряд.</string>
     <string name="games_apps_section">Только игра через VPN</string>
-    <string name="games_only_shows_address">Остальные приложения пойдут в интернет напрямую, и сайты увидят ваш настоящий адрес. Оставить VPN только для игры?</string>
     <string name="games_apps_changed">Выбор приложений изменился: теперь через VPN идут только отмеченные.</string>
     <string name="games_apps_restored">Вернулся прежний выбор приложений.</string>
     <string name="games_apps_all_again">Через VPN снова идут все приложения.</string>
@@ -27,4 +26,5 @@
     <string name="games_honest_ping">VPN редко снижает пинг. Он помогает, когда игра или её серверы заблокированы.</string>
     <string name="games_honest_own">Бесплатные серверы часто меняются. Для долгой игры надёжнее свой сервер.</string>
     <string name="games_own_hint">Надёжнее для долгой игры</string>
+    <string name="games_shows_address">Остальные приложения пойдут в интернет напрямую, и сайты увидят ваш настоящий адрес. Оставить VPN только для игры?</string>
 </resources>

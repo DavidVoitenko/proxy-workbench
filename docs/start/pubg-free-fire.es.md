@@ -15,16 +15,16 @@ PUBG Mobile o Free Fire no se conectan a los servidores de partida o se cortan e
 
 ## En un teléfono Android
 
-1. Abra [Workbench VPN](phone-android.es.md), pulse **Para qué: todo** y elija **Juegos** para buscar un servidor con UDP y poca latencia.
+1. Abra [Workbench VPN](phone-android.es.md), pulse **Para qué: todo** y elija **Juegos** para buscar un servidor con UDP y poco retraso.
 2. Pulse **Conectar**. Compruebe que la aplicación ha encontrado un servidor.
 3. Abra **Más**, luego **Juegos y llamadas**, para ver el tiempo de respuesta UDP del servidor.
 4. Pulse **Buscar servidor para jugar** para comparar servidores y cambiar a uno más rápido cuando haya uno disponible.
-5. Para enviar solo el juego por la VPN, marque PUBG Mobile o Free Fire bajo **Solo el juego usa la VPN**. Las demás aplicaciones salen directamente y muestran su dirección real.
+5. Si está de acuerdo en que las aplicaciones no seleccionadas se conecten directamente y muestren su dirección a los sitios, marque PUBG Mobile o Free Fire en **Solo el juego usa la VPN**. Revise el resto de la selección y pulse **Reconectar** si aparece.
 6. Inicie el juego y compruebe la conexión a la partida. Para un iPhone, consulte [Su iPhone: una opción que le sirve](iphone.es.md).
 
 ## Qué saber sobre normas y ping
 
-Una VPN rara vez baja el ping; ayuda cuando el juego o sus servidores están bloqueados. Tanto los [Términos de servicio de PUBG Mobile](https://www.pubgmobile.com/terms.html) como los [Términos de servicio de Garena](https://content.garena.com/legal/tos/tos_en.html) prohíben la interferencia no autorizada en la red o eludir restricciones. Cambiar con frecuencia de IP o región mediante direcciones VPN compartidas puede activar controles de seguridad automáticos o límites temporales en las partidas, así que evite cambiar de servidor durante una partida y use la VPN bajo su propia responsabilidad. Los servidores gratuitos cambian a menudo; para sesiones largas es más estable [su propio servidor](own-server.es.md). No introduzca contraseñas ni datos de pago en servidores gratuitos ([¿Es seguro?](is-it-safe.es.md)).
+Una VPN rara vez baja el ping; ayuda cuando el juego o sus servidores están bloqueados. Tanto los [Términos de servicio de PUBG Mobile](https://www.pubgmobile.com/terms.html) como los [Términos de servicio de Garena](https://content.garena.com/legal/tos/tos_en.html) prohíben la interferencia no autorizada en la red o eludir restricciones. Cambiar con frecuencia de IP o región mediante direcciones VPN compartidas puede activar controles de seguridad automáticos o límites temporales en las partidas, así que evite cambiar de servidor durante una partida y use una VPN bajo su propia responsabilidad. Los servidores gratuitos cambian a menudo; para sesiones largas es más estable [su propio servidor](own-server.es.md). No introduzca contraseñas ni datos de pago en servidores gratuitos ([¿Es seguro?](is-it-safe.es.md)).
 
 ## Si no ha funcionado
 

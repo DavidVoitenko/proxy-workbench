@@ -11,7 +11,7 @@ order: 4.1
 
 [English](who-we-are.md)
 
-Algunas personas mantienen Proxy Workbench en su tiempo libre. Los voluntarios aportan correcciones y traducciones. El código es público. Consulte [Licencias](../program/licences.md) para la aplicación de escritorio, la extensión del navegador y la aplicación de Android.
+Varias personas mantienen Proxy Workbench en su tiempo libre. Los voluntarios aportan correcciones y traducciones. El código es público. Consulte [Licencias](../program/licences.md) para la aplicación de escritorio, la extensión del navegador y la aplicación de Android.
 
 ## Cómo se mantiene gratuito
 

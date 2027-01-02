@@ -15,7 +15,19 @@ Notre propre application ne fonctionne pas sur Apple TV. Vous avez deux options 
 
 ## 1. Application gratuite de l’App Store sur Apple TV (tvOS 17 ou plus récent)
 
-Depuis [tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes), Apple TV HD et Apple TV 4K prennent en charge les applications VPN natives. Ces applications clientes sont gratuites sur l’App Store sans achats intégrés (vérifié sur la boutique américaine ; elles sont développées hors de ce projet, et leur disponibilité dépend du pays de votre compte Apple) :
+### Le même profil sing-box que sur votre iPhone ou iPad
+
+1. Installez [sing-box](https://apps.apple.com/app/sing-box-mt/id6785326793) depuis l’App Store sur les deux appareils. Il faut tvOS 17 ou plus récent, iOS ou iPadOS 15 ou plus récent, et la même version de l’application sur les deux appareils. La disponibilité dépend de votre App Store.
+2. Sur le téléphone ou la tablette, [ajoutez le profil à changement automatique](iphone-auto-switch.fr.md). Vous pouvez scanner le code dans **Téléphone et autres appareils → iPhone et Apple TV** sur l’ordinateur. Enregistrez le profil et vérifiez la mise à jour automatique (Auto Update).
+3. Connectez les deux appareils au même réseau domestique. Pour le transfert, sing-box vous demande de désactiver le VPN sur les deux appareils. Pendant ce temps, le trafic peut passer directement. Reportez le transfert si vous avez besoin d’une protection continue. Laissez sing-box ouvert sur le téléphone ou la tablette (écran déverrouillé).
+4. Dans sing-box sur Apple TV, choisissez New Profile → Import from iPhone or iPad → Select Device. Sélectionnez votre appareil, confirmez la demande dessus, puis choisissez le profil sur le téléviseur. Si l’appareil n’apparaît pas, vérifiez l’accès au réseau local pour sing-box et assurez-vous de ne pas être sur un réseau invité.
+5. Sélectionnez le profil importé sur Apple TV, démarrez le VPN, acceptez la demande tvOS et ouvrez l’application voulue. Si vous aviez mis le VPN en pause sur le téléphone ou la tablette, réactivez-le. Le téléviseur peut désormais se connecter sans téléphone ni ordinateur. Pour vous déconnecter, désactivez le VPN dans sing-box sur le téléviseur.
+
+[Page officielle de sing-box](https://sing-box.sagernet.org/en/docs/clients/apple/) · [Importation sur tvOS](https://sing-box.sagernet.org/en/docs/clients/apple/features/) · [Écran de choix d’appareil](https://github.com/SagerNet/sing-box-for-apple/blob/dev/ApplicationLibrary/Views/Profile/ImportProfileView.swift)
+
+### Autres applications gratuites
+
+Depuis [tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes), Apple TV HD et Apple TV 4K prennent en charge les applications VPN natives. Vous pouvez aussi essayer ces applications gratuites. Leur disponibilité dépend de votre App Store.
 
 - **Karing** ([App Store](https://apps.apple.com/app/id6472431552), développeur Supernova Nebula LLC, tvOS 17.0 ou plus récent).
 - **Happ - Proxy Utility for TV** ([App Store](https://apps.apple.com/app/id6748297274), développeur Flyfrog LLC, tvOS 17.6 ou plus récent).
@@ -31,7 +43,7 @@ Les serveurs gratuits de la liste ouverte appartiennent à des inconnus qui voie
 
 ## 2. Passerelle domestique sur Linux (sans application sur Apple TV)
 
-Fonctionne sur n’importe quel modèle d’Apple TV, même ancien, sans modifier votre routeur. Il vous faut un ordinateur Linux toujours allumé, relié au routeur par câble Ethernet et faisant tourner Docker. Vérifiez d’abord [si cela vous convient](home-gateway.fr.md#est-ce-fait-pour-moi-).
+Fonctionne sur n’importe quel modèle d’Apple TV, même ancien, sans modifier votre routeur. Il vous faut un ordinateur Linux toujours allumé, relié au routeur par câble Ethernet et équipé de Docker. Vérifiez d’abord [si cela vous convient](home-gateway.fr.md#est-ce-fait-pour-moi-).
 
 1. Lancez le conteneur et exécutez la commande `steps` indiquée dans [VPN pour toute la maison](home-gateway.fr.md#installation).
 2. Sur Apple TV, ouvrez **Réglages → Réseau** et sélectionnez votre connexion **Wi-Fi** ou **Ethernet**.

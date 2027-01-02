@@ -241,12 +241,15 @@
       form.disabled = true;
       output.textContent = uiLabel('personal.working');
       let verifying = false;
+      const controller = new AbortController();
+      let timer = null;
       try {
         const body = await selection();
         if (!live()) return;
+        timer = setTimeout(() => controller.abort(), 60000);
         const response = await guiFetch('/api/device-bundle-review', {
           method:'POST', headers:{'Content-Type':'application/json'}, body, cache:'no-store',
-          signal:AbortSignal.timeout(60000)
+          signal:controller.signal
         });
         if (!live()) return;
         const result = await response.json();
@@ -257,6 +260,7 @@
       } catch (error) {
         if (live()) output.textContent = reason(verifying ? 'changed' : error.code);
       } finally {
+        if (timer !== null) clearTimeout(timer);
         form.disabled = false;
       }
     }

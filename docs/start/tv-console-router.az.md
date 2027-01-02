@@ -27,14 +27,14 @@ Cihazlara görə qısa təlimatlar: [PlayStation](playstation.az.md) · [Nintend
 
 ## PlayStation, Nintendo Switch, proxy ayarı olan televizor (kompüterdən)
 
-1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (Qoşul) düyməsinə basın.
-2. **All ways and settings → Connect a phone, a TV, a console or a router** (Bütün üsullar və ayarlar → Telefon, televizor, konsol və ya yönləndirici qoş), sonra **TV and console** (Televizor və konsol) və **Console, or a TV with a proxy setting** (Konsol və ya proxy ayarı olan televizor) seçin.
-3. **Show the address and the port** (Ünvanı və portu göstər) düyməsinə basın. Həmin səhifədə **Address** (Ünvan) və **Port** görünür (adətən `8888`, `8080` və ya `3128` portu). Parolsuz ictimai Wi-Fi-də tətbiq əvvəlcə soruşur, çünki həmin şəbəkəni tanımadığınız şəxslər də istifadə edir.
+1. Proxy Workbench-i açın və soldan **İnternet** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Qoşul** düyməsinə basın.
+2. **Bütün üsullar və ayarlar → Telefon, televizor, konsol və ya yönləndirici qoş**, sonra **Televizor və konsol** və **Konsol və ya proxy ayarı olan televizor** seçin.
+3. **Ünvanı və portu göstər** düyməsinə basın. Həmin səhifədə **Ünvan** və **Port** görünür (adətən `8888`, `8080` və ya `3128` portu). Parolsuz ictimai Wi-Fi-də tətbiq əvvəlcə soruşur, çünki həmin şəbəkəni tanımadığınız şəxslər də istifadə edir.
 4. Konsolda və ya televizorda şəbəkə ayarlarını açın, ev şəbəkənizi seçin, proxy serverini yandırın və bu ünvanla portu yazın. İstifadəçi adı və parol xanalarını boş saxlayın.
-5. Konsolda internet yoxlamasını başladın. İlk dəfə alınmaya bilər. Kompüter cihazın sizə aid olub-olmadığını soruşur: **Yes, allow** (Bəli, icazə ver) düyməsinə basın.
+5. Konsolda internet yoxlamasını başladın. İlk dəfə alınmaya bilər. Kompüter cihazın sizə aid olub-olmadığını soruşur: **Bəli, icazə ver** düyməsinə basın.
 6. Konsolda yoxlamanı bir də başladın.
 
-Kompüter cihazın yanında **It works through this computer.** (Bu kompüter vasitəsilə işləyir.) göstərir. Eyni anda 8 cihaz istifadə edə bilər və yenidən başladıqdan sonra da eyni ev şəbəkəsində icazə saxlanılır. Dayandırmaq üçün cihazın yanındakı **Remove** (Sil) və ya **Turn off for all** (Hamısı üçün söndür) düyməsini istifadə edin. Cihazlar yalnız internetə çıxır, kompüterin özünə və ya ev şəbəkənizin qalan hissəsinə daxil ola bilmir.
+Kompüter cihazın yanında **Bu kompüter vasitəsilə işləyir.** yazısını göstərir. Eyni anda 8 cihaz istifadə edə bilər və yenidən başladıqdan sonra da eyni ev şəbəkəsində icazə saxlanılır. Dayandırmaq üçün cihazın yanındakı **Sil** və ya **Hamısı üçün söndür** düyməsini istifadə edin. Cihazlar yalnız internetə çıxır, kompüterin özünə və ya ev şəbəkənizin qalan hissəsinə daxil ola bilmir.
 
 Mağaza, video və yükləmələr bundan sonra kompüterdən keçir. Onlayn oyunlar çox vaxt proxy-dən yan keçir: bunun üçün yönləndirici lazımdır. Kompüter sönülü olanda konsolda da proxy-ni söndürün, yoxsa onda internet olmayacaq.
 
@@ -42,10 +42,10 @@ Mağaza, video və yükləmələr bundan sonra kompüterdən keçir. Onlayn oyun
 
 ## 8-dən köhnə Android telefon
 
-1. **Address** (Ünvan) və **Port** almaq üçün yuxarıdakı 1-dən 3-dək addımları kompüterdə yerinə yetirin.
+1. **Ünvan** və **Port** almaq üçün yuxarıdakı 1-dən 3-dək addımları kompüterdə yerinə yetirin.
 2. Telefonda **Settings → Wi-Fi** (və ya **Network & internet → Wi-Fi**) bölməsini açın. Ev Wi-Fi şəbəkəsinə basıb saxlayın və ya onun ayarlar nişanına toxunun, sonra **Modify network** seçin.
 3. **Advanced options** bölməsini açın, **Proxy** seçimini **Manual** edin, kompüterdəki **Ünvan** və **Port** dəyərlərini daxil edin və **Save** düyməsinə toxunun.
-4. Telefonun brauzerində hər hansı səhifəni açın. İlk dəfə alınmaya bilər. Kompüterdə **Yes, allow** (Bəli, icazə ver) düyməsinə basın, sonra telefonda səhifəni yeniləyin.
+4. Telefonun brauzerində hər hansı səhifəni açın. İlk dəfə alınmaya bilər. Kompüterdə **Bəli, icazə ver** düyməsinə basın, sonra telefonda səhifəni yeniləyin.
 
 Bəzi tətbiqlər Wi-Fi proxy-sini nəzərə almır və kompüterdən yan keçir. Kompüter sönəndə və ya evdən çıxanda həmin Wi-Fi ayarlarında **Proxy** seçimini yenidən **None** edin, yoxsa telefonda bu şəbəkədə internet olmayacaq.
 
@@ -54,11 +54,11 @@ Bəzi tətbiqlər Wi-Fi proxy-sini nəzərə almır və kompüterdən yan keçir
 Android TV, Google TV və ya TV pristavkada Workbench VPN-i birbaşa televizora quraşdırın. PlayStation, Switch, proxy menyusu olan başqa televizor, yaxud eyni Wi-Fi və ya telefonun giriş nöqtəsindəki planşet üçün telefon öz VPN-ini paylaşa bilər ([adi giriş nöqtəsinin VPN-dən niyə yan keçdiyi](android-hotspot-vpn.az.md)):
 
 1. Telefonda Workbench VPN-i bir server vasitəsilə qoşun. Birbaşa yan keçmə rejimi paylaşa bilmir.
-2. Əsas səhifədə **VPN-i televizorla paylaş** düyməsinə toxunun (və ya **Daha çox → VPN-i paylaş** bölməsini açın) və **Paylaşımı yandırın** düyməsinə toxunun. Səhifədə **Ünvan** və **Port** görünür (adətən `8899` portu).
+2. Əsas səhifədə **VPN-i televizorla paylaş** düyməsinə toxunun (və ya **Daha çox → VPN-i paylaş** bölməsini açın) və **Paylaşımı yandır** düyməsinə toxunun. Səhifədə **Ünvan** və **Port** görünür (adətən `8899` portu).
 3. Televizor, konsol və ya planşetdə şəbəkə ayarlarını açın, eyni Wi-Fi və ya giriş nöqtəsinə qoşulun, əl ilə proxy seçin və həmin ünvanla portu daxil edin. İstifadəçi adı və parol xanalarını boş saxlayın.
-4. Cihaz qoşulanda telefon onun sizə aid olub-olmadığını soruşur. **Bəli, icazə verin** düyməsinə toxunun. Cihaz **İcazə verilən cihazlar** altında görünür və yalnız bu sessiya üçün icazəli qalır.
+4. Cihaz qoşulanda telefon onun sizə aid olub-olmadığını soruşur. **Bəli, icazə ver** düyməsinə toxunun. Cihaz **İcazə verilən cihazlar** altında görünür və yalnız bu sessiya üçün icazəli qalır.
 
-Televizor və ya konsolda proxy ayarı ilə mağaza, video və yükləmələr telefondan keçir (yalnız TCP), onlayn oyunlar və cihaz proxy-sini nəzərə almayan tətbiqlər isə yan keçir. VPN və ya Wi-Fi kəsiləndə paylaşım avtomatik dayanır; istənilən vaxt icazə verilən cihazın yanındakı **Bağlantını kəsin** və ya **Paylaşımı söndürün** düyməsinə toxuna bilərsiniz. Sonra televizorda və ya konsolda proxy-ni söndürün ki, yenidən interneti olsun.
+Televizor və ya konsolda proxy ayarı ilə mağaza, video və yükləmələr telefondan keçir (yalnız TCP), onlayn oyunlar və cihaz proxy-sini nəzərə almayan tətbiqlər isə yan keçir. VPN və ya Wi-Fi kəsiləndə paylaşım avtomatik dayanır; istənilən vaxt icazə verilən cihazın yanındakı **Bağlantını kəsin** və ya **Paylaşımı söndür** düyməsinə toxuna bilərsiniz. Sonra televizorda və ya konsolda proxy-ni söndürün ki, yenidən interneti olsun.
 
 ## QR kodla VPN-i istənilən cihazla paylaşın
 
@@ -69,20 +69,20 @@ Televizor və ya konsolda proxy ayarı ilə mağaza, video və yükləmələr te
    - **Başqa Android telefon:** lazımdırsa Workbench VPN-i birbaşa birinci telefondan yükləyin, sonra bu telefonu server kimi əlavə edib qoşulmaq üçün **Bu telefon vasitəsilə qoşulun** düyməsinə toxunun. Birinci telefonun cari serveri UDP ötürürsə, zənglər və onlayn oyunlar da onun vasitəsilə işləyir. Əl ilə Wi-Fi proxy addımları da göstərilir.
    - **Windows, macOS və Linux:** sistem proxy ayarlarında avtomatik quraşdırma skriptinin ünvanını (`/proxy.pac`) istifadə edin və ya əl ilə proxy quraşdırın.
    - **ChromeOS, televizor və konsol brauzerləri:** ünvanı və portu əl ilə daxil edin, istifadəçi adı və parol xanalarını boş saxlayın.
-4. Digər cihaz proxy-dən həqiqətən istifadə edəndə birinci telefon cihazın sizə aid olub-olmadığını soruşur. Quraşdırma səhifəsini və ya `/proxy.pac` faylını açmaq bu sualı yaratmır. Bu sessiya üçün bir dəfə **Bəli, icazə verin** düyməsinə toxunun.
+4. Digər cihaz proxy-dən həqiqətən istifadə edəndə birinci telefon cihazın sizə aid olub-olmadığını soruşur. Quraşdırma səhifəsini və ya `/proxy.pac` faylını açmaq bu sualı yaratmır. Bu sessiya üçün bir dəfə **Bəli, icazə ver** düyməsinə toxunun.
 
 `/proxy.pac` faylı ictimai saytları birbaşa bağlantıya qayıtmadan telefondan keçirir və yalnız ev şəbəkəsi ünvanlarını birbaşa saxlayır. Proxy vasitəsilə brauzerlər, video və yükləmələr telefondan keçir, əksər onlayn oyunlar və bəzi tətbiqlər isə proxy-ni nəzərə almayıb yan keçir. Workbench VPN quraşdırılmış başqa Android telefon bütün tətbiqləri, server UDP dəstəklədikdə isə UDP zənglərini və oyunları da birinci telefondan keçirir. Paylaşım bitəndə digər cihazda proxy-ni söndürün ki, yenidən interneti olsun.
 
 ## Apple TV, Samsung, LG və ya Xbox
 
-- **Xbox (Series X|S, One):** proxy ayarı yoxdur. **Entire computer** (Bütün kompüter) aktiv olan Windows mobil giriş nöqtəsindən, Windows internet bağlantısını paylaşan Ethernet kabelindən və ya yönləndiricidən istifadə edin. Bax: [Xbox](xbox.az.md).
+- **Xbox (Series X|S, One):** proxy ayarı yoxdur. **Bütün kompüter** aktiv olan Windows mobil giriş nöqtəsindən, Windows internet bağlantısını paylaşan Ethernet kabelindən və ya yönləndiricidən istifadə edin. Bax: [Xbox](xbox.az.md).
 - **Apple TV (tvOS):** adi modellərdə Wi-Fi ayarlarında əl ilə proxy menyusu yoxdur (yalnız MDM vasitəsilə konfiqurasiya profilləri). Pulsuz App Store tətbiqləri (tvOS 17+), Linux ev şlüzü, AirPlay ekran əks etdirməsi, HDMI və ya yönləndirici üçün bax: [VPN ilə Apple TV](apple-tv.az.md).
 - **Samsung (Tizen) və LG (webOS):** adi modellərdə adətən proxy menyusu olmur (yalnız IP və DNS). Kompüteri HDMI kabeli ilə qoşun və bütün ekranı əks etdirin.
 - Video pleyerin içindəki yayım (cast) və ya AirPlay düyməsi kömək etmir: televizor videonu VPN-dən yan keçərək özü yükləyir. Bunun əvəzinə bütün ekranı əks etdirin (bəzi ödənişli xidmətlər ekran əks etdirməsini qadağan edir).
 
 ## Təcrübəli istifadəçilər üçün: yönləndirici
 
-Yönləndirici üçün [öz serveriniz](i-have-a-key.az.md) lazımdır. Pulsuz serverlər tez-tez dayanır, onda bütün ev internetsiz qalardı. **All ways and settings → Connect a phone, a TV, a console or a router → Router** (Bütün üsullar və ayarlar → Telefon, televizor, konsol və ya yönləndirici qoş → Yönləndirici) bölməsində tətbiq WireGuard və ya OpenClash üçün yönləndirici faylı yaradır və nə etməli olduğunuzu göstərir.
+Yönləndirici üçün [öz serveriniz](i-have-a-key.az.md) lazımdır. Pulsuz serverlər tez-tez dayanır, onda bütün ev internetsiz qalardı. **Bütün üsullar və ayarlar → Telefon, televizor, konsol və ya yönləndirici qoş → Yönləndirici** bölməsində tətbiq WireGuard və ya OpenClash üçün yönləndirici faylı yaradır və nə etməli olduğunuzu göstərir.
 
 ## İşləmirsə
 

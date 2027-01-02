@@ -9,9 +9,9 @@
     <string name="task_video">Video</string>
     <string name="task_video_hint">Higher download speed and steady servers first</string>
     <string name="task_calls">Calls</string>
-    <string name="task_calls_hint">UDP passes, small and even delay</string>
+    <string name="task_calls_hint">Clear calls with a small and even delay</string>
     <string name="task_games">Games</string>
-    <string name="task_games_hint">Smallest delay and UDP through the server</string>
+    <string name="task_games_hint">The fastest answer for online games</string>
     <string name="task_ai">AI</string>
     <string name="task_ai_hint">Server accepted by your chosen AI services</string>
     <string name="task_for_video">For video</string>

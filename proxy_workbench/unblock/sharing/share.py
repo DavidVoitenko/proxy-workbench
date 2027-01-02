@@ -136,7 +136,9 @@ _CLIENTS = (
            'links', _SING_BOX | {'mieru'}, 'https://github.com/hiddify/hiddify-app/wiki/URL-Scheme', HIDDIFY,
            unlinked=frozenset({'snell'}),   # its publisher defines no link
            # Its reader leaves an account in base64 undecoded when the password has a dot or a comma.
-           subscribe='hiddify://import/{raw}#{name}', direct='hiddify://import/{raw}', hop='port', account='plain'),
+           # The wiki promises the same for a single key, but 6.5.0 takes every such link for a subscription and fails to
+           # download it (lib/features/profile/notifier/profile_notifier.dart). So a key goes in from the clipboard or the code.
+           subscribe='hiddify://import/{raw}#{name}', hop='port', account='plain'),
     Client('karing', 'Karing', (('ios', _apple(6472431552)),
                                 ('android', 'https://github.com/KaringX/karing/releases/latest'),
                                 ('desktop', 'https://github.com/KaringX/karing/releases/latest')),
@@ -500,7 +502,7 @@ def _file(name, content):
     return File(name, _MIME[name.rpartition('.')[2]], content if type(content) is bytes else content.encode())
 
 
-def _profile(item, nodes, options):
+def _profile(item, nodes, options, version=None):
     """A complete profile. Returns the file, how many nodes it holds and those it could not take."""
     links = profile.plan(nodes, options).links
     if item.format == 'clash':
@@ -510,7 +512,7 @@ def _profile(item, nodes, options):
         return _file('profile.yaml', profile.encode({**project_sign.field(), **config})), len(links), ()
     from ..nodes import profile_singbox
 
-    rendered = profile_singbox.build(nodes, options)
+    rendered = profile_singbox.build(nodes, options, version=version)
     keys = {link.name: link.node.key[:16] for link in links}
     skipped = tuple(Skip(keys[entry.name], entry.code) for entry in rendered.skipped)
     body = json.dumps(rendered.config, ensure_ascii=False, indent=1).encode()
@@ -523,12 +525,13 @@ def _packages(names):
                  if _PACKAGE.fullmatch(name.strip()) and not name.strip().lower().endswith(('.exe', '.app')))
 
 
-def export(nodes, identifier, *, allow_public=False, options=None, ready=None, title=TITLE) -> Export:
+def export(nodes, identifier, *, allow_public=False, options=None, ready=None, title=TITLE, version=None) -> Export:
     """Prepare the nodes for one client. `options` is a `profile.Options` for clients that take a full profile.
 
     Raises `nothing_supported` with the first reason when the client can use none of the nodes. `ready` is a
     dict to share between calls for the same nodes. It fills with links, so drop it with the last call.
     `title` is the name of the list in the application. Karing refuses a second list with the same name.
+    `version` is the version of sing-box that asks, when it is known.
     """
     item, usable, skipped, ready = client(identifier), [], [], {} if ready is None else ready
     if options is not None and type(options) is not profile.Options:
@@ -550,7 +553,7 @@ def export(nodes, identifier, *, allow_public=False, options=None, ready=None, t
                            desync_port=None, local_apps=(), bypass_addresses=(), apps=_packages(settings.apps),
                            direct_apps=_packages(settings.direct_apps))
         try:
-            file, count, refused = _profile(item, usable, settings)
+            file, count, refused = _profile(item, usable, settings, version)
             skipped += refused
             links = [] if refused else _taps(item, usable, ready)
         except UnblockError as exc:

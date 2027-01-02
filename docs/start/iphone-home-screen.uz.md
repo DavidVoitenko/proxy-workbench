@@ -19,7 +19,7 @@ Serverlarni biz topamiz, tekshiramiz va yangilaymiz. VPN’ni [SagerNet va loyih
 
 1. “**Sozlash**”ni, so‘ng “[**App Store’dan sing-box ilovasini o‘rnatish**](https://apps.apple.com/app/id6785326793)”ni bosing. Ilova allaqachon o‘rnatilgan bo‘lsa, o‘rnatish bosqichini o‘tkazib yuboring.
 2. “**Barcha mamlakatlar**”ni qoldiring yoki “**Mamlakatni tanlash**”ni bosing. “**sing-box ilovasiga qo‘shish**”ni, keyin **Open** tugmasini bosing va profil qo‘shishni tasdiqlang. sing-box’da **Import**, keyin **Create** tugmasini bosing.
-3. Birinchi marta sing-box’da **Install Network Extension**, keyin **Allow** tugmasini bosing va iPhone passcode kodini kiriting. Yangi profilni tanlang va ▶︎ tugmasini bosing. Sozlash sahifasida “**VPN’ni tekshirish**”ni bosing.
+3. Birinchi marta sing-box’da **Install Network Extension**, keyin **Allow** tugmasini bosing va iPhone kirish kodini kiriting. Yangi profilni tanlang va ▶︎ tugmasini bosing. Sozlash sahifasida “**VPN’ni tekshirish**”ni bosing.
 
 Ayrim saytlar uchun alohida mamlakat tanlamoqchimisiz yoki reklamani bloklamoqchimisiz? 2-qadamda “**Barcha mamlakatlar**”ni qoldiring va “**Sozlamali profil**” katagiga belgi qo‘ying. Dastlab bu katak bo‘sh bo‘ladi. Sahifa GitHub’dagi ro‘yxatni tekshiradi. Profil topilmasa, oddiy profil tanlanganicha qoladi. Oddiy profilni qayta tanlash uchun belgini olib tashlang. sing-box’da [Groups](iphone-auto-switch.uz.md) bo‘limini oching. Ikkala profilni ham qo‘shgan bo‘lsangiz, oddiy profilga qaytish uchun uni sing-box’da tanlang.
 

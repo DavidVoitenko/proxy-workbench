@@ -67,7 +67,7 @@ curl -fsSL https://proxyworkbench.com/install.sh | sh
 irm https://proxyworkbench.com/install.ps1 | iex
 ```
 
-Скрипт компьютеріңізге арналған соңғы шығарылымды таңдап, оның SHA-256 сомасын GitHub-пен салыстырады. Бұл баспагерді растамайды. Mac-та `~/Applications` қалтасын қарап, [алғашқы іске қосу ескертуін](../program/download-warnings.md) оқыңыз. Linux мәзірде жарлық пен `~/.local/bin/proxy-workbench` файлын жасайды. Windows тіркелгіңізге орнатқышты іске қосады.
+Скрипт компьютеріңізге арналған соңғы шығарылымды таңдап, оның SHA-256 сомасын GitHub-пен салыстырады. Бұл баспагерді растамайды. Mac-та `~/Applications` бумасын қарап, [алғашқы іске қосу ескертуін](../program/download-warnings.md) оқыңыз. Linux мәзірде жарлық пен `~/.local/bin/proxy-workbench` файлын жасайды. Windows тіркелгіңізге орнатқышты іске қосады.
 
 - **Алдын ала көру** үшін `| sh` орнына `| PW_DRY_RUN=1 sh` жазыңыз. PowerShell-де алдымен `$env:PW_DRY_RUN='1'` орындаңыз.
 - **Нұсқаны таңдау** дәл солай жасалады: `PW_DRY_RUN` орнына `PW_VERSION` және `1` орнына `4.2.0` сияқты нөмір қойыңыз.

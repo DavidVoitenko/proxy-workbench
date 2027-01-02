@@ -23,7 +23,7 @@ O Proxy Workbench é grátis, de código aberto e não pede conta nem cartão ba
 4. Se você também usa uma VPN da universidade, deixe **Todo o computador** desligado e coloque portais do campus e domínios da biblioteca em **Todos, exceto** ([guia de VPN universitária](university-vpn.pt.md)).
 5. Pressione **Conectar** para páginas públicas de referência e pressione **Desconectar** antes de entrar em provas, portais acadêmicos, e-mail ou banco.
 
-Nunca digite senhas, logins de prova nem documentos pessoais em servidores grátis de desconhecidos ([É seguro?](is-it-safe.pt.md)). Para contas e tarefas do dia a dia, [seu próprio servidor](own-server.pt.md) é mais estável e privado.
+Nunca digite senhas nem logins de prova, e não envie documentos pessoais por servidores grátis de desconhecidos ([É seguro?](is-it-safe.pt.md)). Para contas e tarefas do dia a dia, [seu próprio servidor](own-server.pt.md) é mais estável e privado.
 
 ## Posso usar junto com a VPN da universidade?
 
@@ -31,7 +31,7 @@ Sim, no modo só para navegador. Deixe **Todo o computador** desligado, adicione
 
 ## E se um site de estudo estiver bloqueado no computador da universidade?
 
-Não contorne filtros em uma máquina gerenciada por escola ou universidade. Envie o endereço exato e o nome da disciplina para o suporte de TI ou biblioteca usando o modelo pronto em [Um site está bloqueado na rede da escola ou universidade](school-or-university-block.pt.md).
+Não contorne filtros em uma máquina gerenciada por escola ou universidade. Envie o endereço exato e o nome da disciplina para o suporte de TI ou para a biblioteca usando o modelo pronto em [Um site está bloqueado na rede da escola ou universidade](school-or-university-block.pt.md).
 
 ## É seguro fazer provas ou entrar em portais do campus por servidores grátis?
 
@@ -40,7 +40,7 @@ Não. Servidores grátis pertencem a desconhecidos que podem ver seu endereço I
 ## Se não funcionou
 
 - **O portal do campus recusa a conexão.** Adicione todos os subdomínios da universidade em **Todos, exceto**, salve e recarregue a página.
-- **O notebook gerenciado bloqueia a instalação ou o proxy.** Fale com a TI do campus em vez de alterar políticas do aparelho.
+- **O notebook gerenciado bloqueia a instalação ou o proxy.** Fale com a TI do campus em vez de tentar contornar as políticas do aparelho.
 - **O Wi-Fi do campus pede login.** Abra qualquer página comum no navegador e entre primeiro; o app continua buscando depois.
 - **A rede só permite sites aprovados.** Veja o que ainda funciona em [Só sites aprovados abrem](allowed-sites-only.pt.md).
 

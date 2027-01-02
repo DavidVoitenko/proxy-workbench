@@ -2,7 +2,7 @@
 layout: guide
 lang: es
 title: "Steam Deck: primera actualización y VPN en el modo juego"
-description: "Actualice una Steam Deck nueva mediante una red con VPN y mantenga una VPN WireGuard activa en el modo juego sin modificar SteamOS."
+description: "Actualice una Steam Deck nueva mediante una red con VPN y compruebe si WireGuard sigue conectado en el modo juego."
 entrance: open
 order: 19.5
 ---
@@ -15,7 +15,7 @@ Una Steam Deck nueva no puede descargar su primera actualización en una red res
 
 ## Primer inicio y actualización
 
-La pantalla de configuración inicial no tiene campo de proxy y una zona Wi-Fi normal de Android no pasa por la VPN. Conecte la Steam Deck a una red que ya lleve VPN:
+La pantalla de configuración inicial no tiene campo de proxy y un punto de acceso Wi-Fi normal de Android no pasa por la VPN. Conecte la Steam Deck a una red que ya lleve VPN:
 
 - Un [router con su propio servidor](home-router.es.md) o una [pasarela doméstica en Linux](home-gateway.es.md).
 - Un ordenador Windows con Proxy Workbench, **Todo el ordenador** y la conexión compartida configurada para el punto de acceso (consulte [Xbox](xbox.es.md)).
@@ -24,13 +24,13 @@ Según la [guía de Valve](https://help.steampowered.com/en/faqs/view/69E3-14AF-
 
 ## VPN en el modo juego
 
-Si añade un perfil de WireGuard en el modo escritorio, este se guarda dentro de NetworkManager sin modificar los archivos del sistema de solo lectura de SteamOS ([Preguntas frecuentes de escritorio de Steam Deck](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
+En el modo escritorio puede añadir un perfil de WireGuard a NetworkManager sin editar a mano los archivos de SteamOS ([Preguntas frecuentes de escritorio de Steam Deck](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
 
 1. Pulse STEAM → Apagar → Cambiar al escritorio (el trackpad derecho mueve el ratón; STEAM + X abre el teclado).
 2. Guarde un archivo WireGuard `.conf` de [su propio servidor](i-have-a-key.es.md) y cópielo en la Steam Deck.
 3. Abra Configuración del sistema → Conexiones (o Red) → + → Importar conexión VPN, seleccione el archivo `.conf` y guarde.
-4. Haga clic en Conectar en la nueva conexión VPN y compruebe que un sitio se abra en el navegador.
-5. Haga doble clic en Volver al modo juego en el escritorio. Compruebe que la VPN siga activa tras cambiar de modo. No dé por hecho que sobrevivirá al reposo o a un reinicio. Para desactivarla, vuelva al modo escritorio y desconéctese.
+4. Haga clic en Conectar en la nueva conexión VPN y compruebe que se abra un sitio en el navegador.
+5. Haga doble clic en Volver al modo juego en el escritorio. Compruebe que la VPN siga activa tras cambiar de modo. No dé por hecho que seguirá activa tras el reposo o un reinicio. Para desactivarla, vuelva al modo escritorio y desconéctese.
 
 Sin su propio servidor, puede configurar un proxy HTTP/HTTPS manual en los ajustes de red del modo escritorio usando la **Dirección** y el **Puerto** de [Compartir la VPN en Android](share-from-phone.es.md) o de un ordenador. Solo las aplicaciones que usan el proxy envían tráfico TCP por él. Los juegos en línea por UDP pueden exponer su dirección.
 

@@ -325,6 +325,9 @@ download:
     portable: "便携版"
     portable_text: "ZIP 不需要安装，把它解压到一个单独的文件夹就行。"
     arm: "在 Arm 版 Windows 11 上，应用通过 x64 模拟运行，首次连接时会下载 Arm 网络组件。此版本不支持 Arm 版 Windows 10。"
+    arm_installer: "ARM 安装包"
+    arm_portable: "ARM 便携版"
+    arm_text: "如果你使用的是 Snapdragon 等 ARM 处理器笔记本电脑，请选择 ARM 文件。不确定？打开**设置 → 系统 → 系统信息 → 系统类型**。普通文件也可在 ARM 版 Windows 11 上运行。"
   mac:
     heading: "Mac"
     text: "不确定选哪个？打开苹果菜单，选择**关于本机**。如果看到**芯片：Apple M…**，请选第一个文件；如果看到**处理器：Intel**，请选第二个。需要 macOS 11 或更高版本。"
@@ -336,6 +339,7 @@ download:
     appimage: "AppImage（x86_64）"
     appimage_arm: "AppImage（ARM64）"
     wheel: "Python 包"
+    packages_text: "在 Debian、Ubuntu、Mint 和 Kali 上选择 .deb 文件，在 Fedora 和 openSUSE 上选择 .rpm 文件。双击打开后，应用会出现在菜单中，并可像其他应用一样卸载。"
     wheel_text: "这个包需要 Python 3.11 或更高版本。请把它安装到虚拟环境中，然后运行 `proxy-workbench`。"
     setup: "安装命令"
     setup_path: manual
@@ -377,6 +381,7 @@ download:
       differs: "不要打开这个文件。它的校验和与 {version} 的任何一个文件都对不上。请删除它并重新下载；如果还是不一致，请在 GitHub 上向我们提问。"
       failed: "本页无法读取这个文件。请按下面的说明手动核对。"
       proof: "校验和一致，说明文件在送到您这里的途中没有被人改动。它不能证实发布者的身份。"
+      defender: "Microsoft Defender 已于 {date} 检查了此版本的全部 {n} 个文件，未发现问题。单个杀毒软件可能会有遗漏，因此也请核对校验和。"
     hand:
       title: "手动核对"
       steps:
@@ -386,7 +391,7 @@ download:
       sums: "{version} 的校验和"
     open:
       title: "打开文件"
-      windows: "运行文件。在蓝色窗口中点击**更多信息**，再点击**仍要运行**。安装界面为英文，依次点击 **Next**、**Install** 和 **Finish**。应用会在浏览器中以网页形式打开，以后可以在“开始”菜单里找到它。如果因为智能应用控制而没有**仍要运行**按钮，请查看下方链接。"
+      windows: "运行文件。在蓝色窗口中点击**更多信息**，再点击**仍要运行**。安装界面使用您的 Windows 语言，依次点击**下一步**、**安装**和**完成**。应用会在浏览器中以网页形式打开，以后可以在“开始”菜单里找到它。如果因为智能应用控制而没有**仍要运行**按钮，请查看下方链接。"
       mac: "打开下载好的磁盘映像，把 Proxy Workbench 拖到**应用程序**。从那里打开它。在警告窗口中点击**完成**，不要点**移到废纸篓**。然后打开**系统设置 → 隐私与安全性**，向下滚动并点击**仍要打开**。在 macOS 14 或更早版本中，请改点**取消**，然后按住 Control 键点击应用并选择**打开**。请求密码的是 Mac 系统，应用看不到密码。"
       android: "打开下载好的 .apk 文件。系统询问时，允许浏览器安装应用，装好 Workbench VPN 后再关闭该权限。如果手机提示文件是病毒，请立即停止。"
       linux: "在 AppImage 文件属性中允许它作为程序运行，然后打开。应用会在浏览器中以网页形式打开。"

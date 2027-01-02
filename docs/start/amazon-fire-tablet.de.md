@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "VPN auf einem Amazon Fire-Tablet"
-description: "Prüfen Sie, ob Ihr Fire-Tablet Fire OS 7 oder älter nutzt, und installieren Sie dann Workbench VPN oder verwenden Sie einen WLAN-Proxy."
+description: "Prüfen Sie, ob Ihr Fire-Tablet Fire OS 7 oder neuer nutzt, und installieren Sie dann Workbench VPN oder verwenden Sie einen WLAN-Proxy."
 entrance: open
 order: 3.7
 ---
@@ -30,12 +30,12 @@ Amazon Fire-Tablets haben kein Google Play, und ältere Fire-OS-Versionen sind z
 5. Kehren Sie zur Einstellung aus Schritt 2 zurück und schalten Sie die Berechtigung wieder aus.
 6. Öffnen Sie Workbench VPN, tippen Sie auf **Los geht’s**, dann auf **Verbinden**, und bestätigen Sie die VPN-Abfrage.
 
-Kostenlose Server gehören Fremden, die sehen können, welche Websites Sie besuchen. Vermeiden Sie darüber Online-Banking und Passwörter ([Wie sicher ist das?](is-it-safe.de.md)).
+Kostenlose Server gehören Fremden, die sehen können, welche Websites Sie besuchen. Nutzen Sie darüber kein Online-Banking und geben Sie keine Passwörter ein ([Wie sicher ist das?](is-it-safe.de.md)).
 
 ## Wenn es nicht geklappt hat
 
-- **„Beim Parsen des Pakets ist ein Problem aufgetreten.“** Meist läuft auf dem Tablet Fire OS 6 oder älter (Android 7.1 oder älter), oder der Download ist unvollständig. Löschen Sie die Datei und prüfen Sie zuerst Ihre Fire-OS-Version.
-- Fehler zur falschen Architektur. Probieren Sie die `.apk`-Datei für `ARMv7` von derselben Downloadseite.
+- **„Beim Parsen des Pakets ist ein Problem aufgetreten.“** Prüfen Sie zuerst Ihre Fire-OS-Version. Wenn Sie Fire OS 7 oder neuer haben, laden Sie die Datei noch einmal herunter.
+- Fehlermeldung wegen falscher Architektur. Probieren Sie die `.apk`-Datei für `ARMv7` von derselben Downloadseite.
 - Warnung vor einem unbekannten Entwickler. Außerhalb des Amazon Appstore ist das normal. Nennt eine Warnung Schadsoftware oder einen Virus, brechen Sie ab und schalten Sie keine Sicherheitsprüfungen aus.
 - Sie brauchen eine andere Möglichkeit. Teilen Sie das VPN über einen WLAN-Proxy von einem [Computer](tv-console-router.de.md) oder einem [Android-Handy](share-from-phone.de.md).
 

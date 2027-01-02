@@ -976,6 +976,12 @@ public final class OpenNodes {
     /** The apps outside and the sites for the nodes. The sites past them stay as they are. */
     public OpenNodes details(String typed, String packages) { return details(typed, String.join("\n", direct), packages); }
 
+    /** Adds this host to `sites`, keeping the exact name when `direct` lists it so `past(host)` becomes false. */
+    public OpenNodes cover(String host) {
+        String target = direct.contains(host) ? host : host.replaceFirst("^www\\.", "");
+        return details(String.join("\n", sites) + "\n" + target, outside);
+    }
+
     /** `through` and `past` as typed. A site in both belongs to the list where the person has just written it. */
     public OpenNodes details(String through, String past, String packages) {
         List<String> served = typed(through), free = typed(past);

@@ -11,16 +11,14 @@ order: 40
 
 [English](windows-7.md)
 
-Proxy Workbench không chạy trên Windows 7, vì vậy một máy tính Windows 7 cũ hơn có thể dùng nhờ VPN của một máy tính mới hơn trong cùng mạng gia đình.
+Proxy Workbench không chạy trên Windows 7, vì vậy một máy tính Windows 7 cũ có thể dùng nhờ VPN của một máy tính mới hơn trong cùng mạng gia đình.
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
-1. Trên một máy tính Windows, macOS hoặc Linux mới hơn trong cùng mạng gia đình, mở Proxy Workbench, vào **Internet** rồi nhấn **Connect** (Kết nối).
-2. Mở **All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Console, or a TV with a proxy setting** (Tất cả cách và cài đặt → Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến → TV và máy chơi game → Máy chơi game, hoặc TV có cài đặt proxy), rồi nhấn **Show the address and the port** (Hiển thị địa chỉ và cổng). Ghi lại **Address** (Địa chỉ) và **Port** (Cổng) (thường là `8888`, `8080` hoặc `3128`).
+1. Trên một máy tính Windows, macOS hoặc Linux mới hơn trong cùng mạng gia đình, mở Proxy Workbench, vào **Internet** rồi nhấn **Kết nối**.
+2. Mở **Tất cả cách và cài đặt** → **Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến** → **TV và máy chơi game** → **Máy chơi game, hoặc TV có cài đặt proxy**, rồi nhấn **Hiện địa chỉ và cổng**. Ghi lại **Địa chỉ** và **Cổng** (thường là `8888`, `8080` hoặc `3128`).
 3. Kết nối máy tính Windows 7 vào cùng bộ định tuyến ở nhà (bằng Wi-Fi hoặc dây cáp, không dùng mạng khách).
 4. Trên Windows 7, mở **Control Panel → Network and Internet → Internet Options → Connections → LAN settings**.
-5. Đánh dấu **Use a proxy server for your LAN**, nhập **Address** (Địa chỉ) và **Port** (Cổng) từ máy tính mới hơn, đánh dấu **Bypass proxy server for local addresses**, rồi nhấn **OK** hai lần.
-6. Mở một trang web trên Windows 7 (lần đầu có thể không tải được), nhấn **Yes, allow** (Có, cho phép) trên máy tính mới hơn rồi tải lại trang.
+5. Đánh dấu **Use a proxy server for your LAN**, nhập **Địa chỉ** và **Cổng** từ máy tính mới hơn, đánh dấu **Bypass proxy server for local addresses**, rồi nhấn **OK** hai lần.
+6. Mở một trang web trên Windows 7 (lần đầu có thể không tải được), nhấn **Có, cho phép** trên máy tính mới hơn rồi tải lại trang.
 
 [Microsoft đã ngừng cập nhật bảo mật cho Windows 7](https://learn.microsoft.com/en-us/lifecycle/products/windows-7) từ tháng 1 năm 2020. Không dùng Windows 7 cho ngân hàng trực tuyến, mật khẩu email hay tài khoản nhạy cảm, và không gửi thông tin đăng nhập qua máy chủ miễn phí của người lạ ([Có an toàn không?](is-it-safe.vi.md)).
 

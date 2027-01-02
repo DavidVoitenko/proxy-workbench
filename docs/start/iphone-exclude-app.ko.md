@@ -34,9 +34,7 @@ Apple의 **단축어** 앱([Apple](https://support.apple.com/guide/shortcuts/apd
 
 ### 4. 집의 컴퓨터를 통해 연결하기
 
-컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 여기서는 프로그램 버튼 이름을 영어로 쓰고 뜻을 괄호 안에 적었습니다.
-
-iPhone이 Proxy Workbench의 **Without apps, over this Wi-Fi** (앱 없이 이 Wi-Fi로)로 연결되어 있다면([안내](phone-iphone.ko.md#2-앱-없이-이-wi-fi로)), 컴퓨터에서 **All ways and settings → Choose which sites go through the connection → All except** (모든 방법 및 설정 → 연결을 거칠 사이트 선택 → 다음을 제외한 모든 사이트)를 열고 도메인을 추가한 뒤 **Save** (저장)를 누르세요.
+iPhone이 Proxy Workbench의 **앱 없이 이 Wi-Fi로**를 통해 연결되어 있다면([안내](phone-iphone.ko.md#2-앱-없이-이-wi-fi로)), 컴퓨터에서 **모든 방법 및 설정 → 연결을 거칠 사이트 선택 → 다음을 제외한 모든 사이트**를 열고 도메인을 추가한 뒤 **저장**을 누르세요.
 
 Android와 컴퓨터에서는 앱 이름으로 하나만 제외하는 기능이 바로 작동해요([프로그램 하나만 VPN으로 연결하기](one-program.ko.md)).
 

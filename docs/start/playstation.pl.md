@@ -39,10 +39,12 @@ Na PlayStation nie można zainstalować aplikacji VPN, ale w ustawieniach sieci 
 
 **Jak sprawdzić, czy działa:** obok adresu konsoli na komputerze pojawia się komunikat **Działa przez ten komputer.**, a test PlayStation kończy się powodzeniem.
 
+W systemie Windows 11 24H2 lub nowszym możesz też udostępnić samo połączenie VPN przez tymczasową sieć Wi-Fi bez ustawiania proxy: uruchom Proxy Workbench jako administrator, połącz się przez serwer z opcjami **Cały komputer** i **Zawsze ukrywaj mój adres**, naciśnij **Udostępnij połączenie VPN przez Wi-Fi** w sekcji **Telewizor i konsola**, połącz PlayStation z tą siecią i ustaw ręcznie DNS na `1.1.1.1` oraz `1.0.0.1`. Ten sposób przenosi również UDP (gry online i czat głosowy) oraz blokuje bezpośredni internet, jeśli VPN się rozłączy. Aby zakończyć, naciśnij **Wyłącz udostępnianie przez Wi-Fi i przywróć ustawienia**.
+
 ## Co przechodzi przez VPN i jak wrócić do poprzednich ustawień
 
 - PlayStation Store, aplikacje wideo i pobierane gry przechodzą przez VPN (tylko TCP).
-- Gry online przeważnie używają UDP i omijają serwer proxy. Do gry online potrzebujesz [własnego serwera](i-have-a-key.pl.md) na routerze albo [VPN dla całego domu](home-gateway.pl.md) na przewodowym komputerze z Linuksem i własnym serwerem (darmowe serwery nadają się do sklepu, filmów i pobierania, nie do gry online ze znajomymi). Zobacz [telewizor, konsola albo router](tv-console-router.pl.md).
+- Gry online przeważnie używają UDP i omijają serwer proxy. Do gry online potrzebujesz [własnego serwera](i-have-a-key.pl.md) na routerze, tymczasowej sieci Wi-Fi w Windows 11 24H2 lub nowszym (opisanej wyżej) albo [VPN dla całego domu](home-gateway.pl.md) na przewodowym komputerze z Linuksem i własnym serwerem (darmowe serwery nadają się do sklepu, filmów i pobierania, nie do gry online ze znajomymi). Zobacz [telewizor, konsola albo router](tv-console-router.pl.md).
 - Na telefonie z Androidem zgoda obowiązuje tylko w bieżącej sesji. Jeśli VPN lub Wi-Fi przestanie działać, udostępnianie wyłączy się automatycznie. Naciśnij **Rozłącz** obok urządzenia albo **Wyłącz udostępnianie**, aby je zakończyć.
 - Na komputerze dostęp pozostaje zapisany w tej samej sieci domowej po ponownym uruchomieniu (do 8 urządzeń naraz). Naciśnij **Usuń** obok urządzenia albo **Wyłącz dla wszystkich**, aby zakończyć udostępnianie.
 - Gdy udostępnianie się zatrzyma lub komputer będzie wyłączony, PlayStation nie będzie mieć internetu. Otwórz to samo menu Serwer proxy i ustaw Nie używaj.

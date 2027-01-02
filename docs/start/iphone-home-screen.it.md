@@ -21,7 +21,7 @@ Cerchiamo, verifichiamo e aggiorniamo i server. L’[app sing-box di SagerNet e 
 2. Lascia selezionata l’opzione **Tutti i paesi** o tocca **Scegli un paese**. Tocca **Aggiungi a sing-box**, poi **Apri** e conferma l’importazione. In sing-box tocca **Import**, poi **Create**.
 3. La prima volta tocca **Install Network Extension** in sing-box, poi **Consenti**, e inserisci il codice dell’iPhone. Seleziona il nuovo profilo e tocca ▶︎. Sulla pagina di configurazione tocca **Verifica VPN**.
 
-Vuoi scegliere un paese per singoli siti o bloccare la pubblicità? Al punto 2 mantieni l’opzione **Tutti i paesi** e spunta la casella **Profilo con opzioni**. La casella è deselezionata per impostazione predefinita. La pagina controlla l’elenco su GitHub. Se il profilo non c’è, resta selezionato quello standard. Togli la spunta per tornare al profilo standard. In sing-box apri [Groups](iphone-auto-switch.it.md). Se hai già aggiunto entrambi i profili, torna a quello standard in sing-box.
+Vuoi scegliere un paese per singoli siti o bloccare la pubblicità? Al punto 2 lascia selezionato **Tutti i paesi** e spunta **Profilo con opzioni**. All’inizio questa casella è deselezionata. La pagina controlla l’elenco su GitHub. Se il profilo non c’è, resta selezionato quello standard. Togli la spunta per tornare al profilo standard. In sing-box apri [Groups](iphone-auto-switch.it.md). Se hai già aggiunto entrambi i profili, torna a quello standard in sing-box.
 
 ## Connettersi con il pulsante grande
 
@@ -35,7 +35,7 @@ Per cambiare paese, aggiungi il nuovo profilo e selezionalo in sing-box. Se il c
 
 ## Come leggere il risultato
 
-Quando tocchi **Verifica VPN**, la pagina chiede a Cloudflare quale paese rileva dal tuo indirizzo IP. Confrontalo con il tuo. Se ripeti la verifica senza chiudere la pagina, vengono confrontati anche i due indirizzi. Il risultato è solo un indizio. La VPN può usare un server nel tuo paese e anche un proxy può cambiare l’indirizzo. Solo iOS e sing-box possono confermare se la VPN è attiva. Per saperne di più, [verifica la connessione](https://proxyworkbench.com/vpn-check.it.html).
+Quando tocchi **Verifica VPN**, la pagina chiede a Cloudflare quale paese rileva dal tuo indirizzo IP. Confrontalo con il tuo. Se ripeti la verifica senza chiudere la pagina, vengono confrontati anche i due indirizzi. Il risultato è solo un’indicazione. La VPN può usare un server nel tuo paese e anche un proxy può cambiare l’indirizzo. Solo iOS e sing-box possono confermare se la VPN è attiva. Per saperne di più, [verifica la connessione](https://proxyworkbench.com/vpn-check.it.html).
 
 Apri la pagina dall’icona e nella sezione **Aggiungi alla schermata Home** attiva **Conserva una copia offline**. Attendi il messaggio **Disponibile offline**. Il dispositivo conserva la pagina, il nome del profilo scelto, l’ultimo paese rilevato, l’ora della verifica e i dati pubblici sul numero di server. Non salva il tuo indirizzo IP. Disattiva l’opzione per eliminare la copia. Safari e l’app web possono avere impostazioni separate. Offline vedi solo i risultati dell’ultima verifica.
 

@@ -13,7 +13,9 @@ order: 36
 
 Tarayıcı proxy ayarları terminal araçlarını, arka plan hizmetlerini ve pek çok Linux uygulamasını doğrudan bağlantıda bırakır. Hazır bir komut ve denetimle tüm Linux makinesini tek bir adresten yönlendirebilirsiniz.
 
-Tam koruma (`--device --kill-switch`) root olarak çalışır ve Linux çekirdeği 5.12 veya daha yenisini (otomatik başlatma için ayrıca `systemd`) gerektirir. Her kullanıcı ayrı anahtarlar tutar; bu yüzden her adımda `sudo` kullanmaya devam edin.
+Masaüstünde uygulamayı normal kullanıcınızla çalıştırın. **İnternet → Tüm yöntemler ve ayarlar** bölümünden [Tüm bilgisayar](whole-computer.tr.md) seçeneğini seçin. Sistem, polkit aracılığıyla yalnızca ağı yapılandıran bölüm için izin ister.
+
+Aşağıdaki komutlar, `proxy-workbench` paketinin sistem genelinde kurulu olduğu bir sunucu içindir. AppImage dosyasını root olarak çalıştırmayın. Tam koruma (`--device --kill-switch`) için Linux çekirdeği 5.12 veya daha yenisi, nftables desteği (`nf_tables`) ve `ip` komutu gerekir. iptables kurallarını elle değiştirmeniz gerekmez. Otomatik başlatma için `systemd` gerekir. Her kullanıcı ayrı anahtarlar tutar; bu yüzden tüm adımlarda aynı hesabı kullanın.
 
 1. Mihomo bileşenini root için kurun: `sudo proxy-workbench unblock install`.
 2. Adresinizi kaydedin (`socks5://user:pass@host:port`, `http://...` gibi bir proxy veya `vless://...`, `wireguard://...` gibi bir sunucu bağlantısı): `sudo proxy-workbench unblock add` yazın, satırı yapıştırın ve Ctrl+D tuşlarına basın. Şema içermeyen düz bir `host:port` proxy için `--kind socks5` veya `--kind http` ekleyin.
@@ -39,8 +41,6 @@ Tam koruma (`--device --kill-switch`) root olarak çalışır ve Linux çekirde�
    sudo systemctl enable --now proxy-workbench-vpn.service
    ```
 
-Pencereli bir Linux masaüstünde bunun yerine **İnternet → Tüm yöntemler ve ayarlar → Tüm bilgisayar** seçeneğini açın (`polkit`/`pkexec` gerekir; bkz. [VPN üzerinden neyin geçeceğini seçin](whole-computer.tr.md)).
-
 ## İşe yaramadıysa
 
 - **Başka bir VPN (WireGuard, Tailscale) etkin.** `--device`, o tünelin bozulmaması için işlemi reddeder; önce onu kapatın veya doğrudan SSH üzerinden giriş yapın.
@@ -48,4 +48,4 @@ Pencereli bir Linux masaüstünde bunun yerine **İnternet → Tüm yöntemler v
 - **Gelen bir hizmet bağlantı noktasının açık kalması gerekiyor.** `--open-port PORT` ekleyin (ana makinedeki TCP; Docker kapsayıcıları kill switch tarafından kapalı tutulur).
 - **Daha fazla ayrıntı.** [Ekransız Linux sunucusu](../vpn/linux-server.md) sayfasına bakın.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

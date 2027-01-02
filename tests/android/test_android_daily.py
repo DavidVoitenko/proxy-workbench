@@ -67,6 +67,13 @@ class SharedSite(unittest.TestCase):
     def test_a_site_can_be_looked_for_beside_a_connection(self):
         self.assertIn('if (site == null && !app.idle() || app.starting())', read('screens/FirstScreen.java'))
 
+    def test_spared_only_applies_without_own_servers_and_seek_uses_cover(self):
+        why = read('screens/WhyScreen.java')
+        spared = part(why, 'static boolean spared(MainActivity app, String host) {')
+        self.assertIn('if (!Model.others(app) || Model.ownServers(app) > 0) return false;', spared)
+        seek = part(why, 'static void seek(MainActivity app, String host) {')
+        self.assertIn('state.cover(host)', seek)
+
 
 class Countries(unittest.TestCase):
     def setUp(self):
@@ -128,6 +135,30 @@ class Countries(unittest.TestCase):
         self.assertIn('AwayStore.of(app)', store)
         self.assertIn('AwayStore.moved(app,', store)
 
+    def test_cache_pair_first_hop_and_screen_exit(self):
+        store = read('search/AwayStore.java')
+        self.assertIn('private static final class Cache', store)
+        self.assertNotIn('volatile String read;', store)
+        self.assertNotIn('volatile Set<String> cached', store)
+        leave = part(self.run_, 'private void leaveAway() {')
+        self.assertIn('Shield.activePlaces()', leave)
+        self.assertIn('Away.seen(away, route, place)', leave)
+        leads = part(self.run_, 'private static boolean leadsAway(Context context, OpenNodes state) {')
+        self.assertIn('Shield.pairPlaces(node)', leads)
+        self.assertIn('Away.seen(', leads)
+        chosen = part(self.run_, 'public static void chosen() {')
+        self.assertIn('changed();', chosen)
+        screen = read('screens/AwayScreen.java')
+        self.assertIn('AwayStore.version(app)', screen)
+        self.assertNotIn('private boolean changed;', screen)
+        shield = read('search/Shield.java')
+        self.assertIn('Pairs.codes(', part(shield, 'static String[] activePlaces() {'))
+        self.assertIn('Pairs.codes(', part(shield, 'static String[] pairPlaces(OpenNodes.Node node) {'))
+        first = part(shield, 'public static void first(MainActivity app, String code) {')
+        self.assertIn('AwayStore.ask(', first)
+        version = part(shield, 'public static String version(Context context) {')
+        self.assertIn('first(context)', version)
+
 
 class PreviousServer(unittest.TestCase):
     def test_it_is_offered_only_where_it_fits(self):
@@ -164,6 +195,11 @@ class WhatHappened(unittest.TestCase):
         # Its end is not seen, so a list that only lost its lines took the next connection for a change of the server.
         self.assertIn('events = null;', part(read('state/EventsStore.java'), 'public static void forget(Context context) {'))
 
+    def test_back_sets_cause_only_when_origin_was_restored(self):
+        back = part(read('search/AutoRun.java'), '@Override public Way back() {')
+        self.assertIn('boolean switched = !saved.state.save().equals(origin.save());', back)
+        self.assertIn('cause = switched ? Events.Why.BACK : Events.Why.SILENT;', back)
+
 
 class TrafficByDays(unittest.TestCase):
     def test_nothing_wakes_the_phone_for_it_and_nothing_is_switched_off(self):
@@ -180,6 +216,13 @@ class TrafficByDays(unittest.TestCase):
         service = read('TunnelService.java')
         look = service.index('UsageStore.look(TunnelService.this, false); // what has gone through')
         self.assertLess(look, service.index('selectDefault();', look))
+
+    def test_limit_parsing_and_silent_erase(self):
+        self.assertIn('Usage.parseLimit(', read('screens/TrafficScreen.java'))
+        erase = part(read('session/UsageStore.java'), 'public static void erase(Context context) {')
+        self.assertNotIn('look(', erase)
+        self.assertNotIn('tell(', erase)
+        self.assertIn('cancel(NOTICE)', erase)
 
 
 class Guides(unittest.TestCase):

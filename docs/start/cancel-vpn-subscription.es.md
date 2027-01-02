@@ -11,7 +11,7 @@ order: 7
 
 [English](cancel-vpn-subscription.md)
 
-Borrar la aplicación no cancela la suscripción ([Apple](https://support.apple.com/en-us/102610), [Google](https://support.google.com/googleplay/answer/7018481)). Mire el extracto bancario o el recibo del correo: ahí pone quién hace el cobro.
+Borrar la aplicación no cancela la suscripción ([Apple](https://support.apple.com/en-us/102610), [Google](https://support.google.com/googleplay/answer/7018481)). Mire el extracto bancario o el recibo del correo: ahí se indica quién hace el cobro.
 
 ## App Store (iPhone, iPad, Mac)
 
@@ -35,7 +35,7 @@ Borrar la aplicación no cancela la suscripción ([Apple](https://support.apple.
 
 El reembolso no está garantizado: depende de la compra y del país.
 
-- **Apple:** inicie sesión en [reportaproblem.apple.com](https://reportaproblem.apple.com/), elija **Solicitar un reembolso**, indique el motivo, seleccione el artículo y envíelo. La respuesta suele tardar entre 24 y 48 horas. Un cargo aún pendiente todavía no se puede reembolsar ([Apple](https://support.apple.com/en-us/118223)).
+- **Apple:** inicie sesión en [reportaproblem.apple.com](https://reportaproblem.apple.com/), elija **Solicitar un reembolso**, indique el motivo, seleccione el artículo y envíelo. La respuesta suele tardar entre 24 y 48 horas. Un cargo pendiente todavía no se puede reembolsar ([Apple](https://support.apple.com/en-us/118223)).
 - **Google Play, en las 48 horas siguientes a la compra:** puede pedir un reembolso a Google. En [play.google.com](https://play.google.com/) pulse su foto de perfil, **Pagos y suscripciones**, **Presupuesto e historial de pedidos** y después **Informar de un problema** junto al pedido ([Google](https://support.google.com/googleplay/answer/15574897)). Pasado ese plazo, escriba al creador de la aplicación ([normas](https://support.google.com/googleplay/answer/15574908)).
 - **Un cargo que no hizo usted:** puede denunciarlo a Google en un plazo de 120 días ([Google](https://support.google.com/googleplay/answer/2479637)).
 

@@ -33,7 +33,7 @@ order: 0
 - **تلویزیون، کنسول یا کل خانه:** [آوردن VPN روی آن‌ها](tv-console-router.fa.md) ([PlayStation](playstation.fa.md)، [Nintendo Switch](nintendo-switch.fa.md)، [Xbox](xbox.fa.md)، [Android TV و تلویزیون‌های دیگر](android-tv.fa.md)).
 - **یک کشور مشخص:** [انتخاب کشور](choose-country.fa.md).
 - **آیا این سرور خوب است؟** [بررسی سرعت و نشانی](check-connection.fa.md).
-- **آیا امن است؟** [چه کسی چه چیزی را می‌بیند](is-it-safe.fa.md).
+- **امن است؟** [چه کسی چه چیزی را می‌بیند](is-it-safe.fa.md).
 - **VPN چیست؟** [پروکسی، VPN، Tor یا DNS](vpn-proxy-tor-dns.fa.md).
 - **فهرست زندهٔ سرورهای بررسی‌شده:** [سرورهای فعال اکنون همراه با نقشه](https://proxyworkbench.com/servers.fa.html).
 

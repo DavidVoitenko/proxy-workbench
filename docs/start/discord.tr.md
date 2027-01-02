@@ -27,15 +27,15 @@ Mac’inizde program seçici yoksa sesli aramalar için **Tüm bilgisayar** seç
 ## Android telefonda
 
 1. [Workbench VPN](phone-android.tr.md) uygulamasını açın, **Ne için: her şey** seçeneğine dokunun ve **Aramalar** seçin (veya **Daha fazla** → **Oyunlar ve aramalar** bölümünü açın).
-2. **Bağlan** seçeneğine dokunun. Diğer uygulamaların adresinizi görmesini kabul ediyorsanız **Daha fazla** → **VPN kullanan uygulamalar** altında diğer uygulamaları kapatın.
+2. **Bağlan** seçeneğine dokunun. Diğer uygulamaların doğrudan bağlanmasını ve adresinizi sitelere göstermesini kabul ediyorsanız **Daha fazla → VPN kullanan uygulamalar → Yalnızca seçilenler** bölümünü açın ve yalnızca Discord’u seçili bırakın.
 3. Geri dönün ve istenirse **Yeniden bağlan** seçeneğine dokunun. Android VPN olmadan bağlantıları engelliyorsa diğer uygulamaların internet erişimi olmaz.
 
-Ücretsiz sunucular çoğu zaman UDP’yi keser veya görüşmenin ortasında kopar; uzun sesli sohbetler ve ekran paylaşımı için [kendi sunucunuz](own-server.tr.md) daha kararlıdır. Ücretsiz herkese açık sunucularda Discord parolanızı girmeyin ([Ne kadar güvenli?](is-it-safe.tr.md)).
+Bazı ücretsiz sunucular UDP’yi engeller. Uzun aramalar ve ekran paylaşımı için [kendi sunucunuzu](own-server.tr.md) kullanmayı düşünebilirsiniz. Ücretsiz herkese açık sunucularda Discord parolanızı girmeyin ([Ne kadar güvenli?](is-it-safe.tr.md)).
 
 ## İşe yaramadıysa
 
 - Ses RTC Connecting veya No Route yazısında kalıyor. **Tüm bilgisayar** ayarının açık olduğundan emin olun, ardından UDP geçiren bir sunucu bulmak için **Başka sunucu** düğmesine basın.
 - Güncellemeden sonra Discord çalışmayı durdurdu. Bir güncelleme program dosyasını taşımış olabilir. Eski satırı kaldırın ve yeni Discord dosyasını yeniden seçin.
-- Ses yalnızca tarayıcıda çalışıyor. [Discord Desteği](https://support.discord.com/hc/articles/360028038312-Voice-Connection-Errors) önerdiği gibi Discord için yerel güvenlik duvarı veya antivirüs kurallarını kontrol edin.
+- Ses yalnızca tarayıcıda çalışıyor. [Discord Desteği](https://support.discord.com/hc/articles/360028038312-Voice-Connection-Errors)’nin önerdiği gibi Discord için yerel güvenlik duvarı veya antivirüs kurallarını kontrol edin.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

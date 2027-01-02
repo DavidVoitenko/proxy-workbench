@@ -17,9 +17,9 @@ order: 63
 
 ## 如何在 Android 上安装并连接
 
-1. 在手机上打开[下载页面](https://proxyworkbench.com/download.zh-CN.html#android)，下载 `.apk` 文件。几乎所有现代手机都适合 `ARM64`；旧设备和部分电视盒子需要 `ARMv7`。
+1. 在手机上打开[下载页面](https://proxyworkbench.com/download.zh-CN.html#android)，下载 `.apk` 文件。`ARM64` 适用于绝大多数较新的手机；旧设备和部分电视盒子需要 `ARMv7`。
 2. 打开下载好的文件。Android 提示时，允许浏览器安装应用，然后点按 **安装**。
-3. 打开 **Workbench VPN**，点按 **开始**，再点按 **连接**。阅读有关免费服务器的提示，然后选择 **了解并连接** 或 **不使用他人的服务器**。
+3. 打开 **Workbench VPN**，点按 **开始**，再点按 **连接**。阅读关于免费服务器的提示，然后选择 **了解并连接** 或 **不使用他人的服务器**。
 4. 确认 Android 的 VPN 提示。看到 **已连接** 后，就可以打开需要的网站或应用。
 5. 完成后，打开 Android 设置，搜索“未知应用”，关闭浏览器的安装未知应用权限。
 
@@ -27,11 +27,11 @@ order: 63
 
 ## 为什么提供 APK 而不是上架 Google Play？
 
-本应用以带 SHA-256 校验值的签名 APK 形式发布在 GitHub Releases 上，没有商店账号，也没有广告。请始终只从项目下载页面获取，切勿使用聊天里转发的文件。如果 Android 对未验证应用要求开发者验证，也可以[通过 USB 数据线安装](phone-android.zh-CN.md#by-cable)。
+本应用作为已签名的 APK 发布在 GitHub Releases 上，并附带 SHA-256 校验值，无需商店账号，也没有广告。请始终只从项目下载页面获取，切勿使用聊天里转发的文件。如果 Android 对未验证应用要求开发者验证，也可以[通过 USB 数据线安装](phone-android.zh-CN.md#by-cable)。
 
 ## 需要哪个 Android 版本和哪些权限？
 
-需要 Android 8 及以上版本。它只申请 VPN 权限、仅在扫描二维码时申请相机权限，以及安装自身更新的权限。它绝不申请通讯录、位置、文件或短信权限（[权限说明](android-permissions.zh-CN.md)）。
+需要 Android 8 及以上版本。它只申请 VPN 权限、扫描二维码时才用到的相机权限，以及安装自身更新的权限。它绝不申请通讯录、位置、文件或短信权限（[权限说明](android-permissions.zh-CN.md)）。
 
 ## 如何让银行应用不走 VPN？
 
@@ -41,7 +41,7 @@ order: 63
 
 - **Samsung 阻止安装。** 安装期间请在 **设置 → 安全和隐私** 中关闭 **Auto Blocker**，安装完成后再重新打开。
 - **“解析软件包时出现问题。”** 请检查 **设置 → 关于手机**：需要 Android 8 或更高版本。旧手机可以使用电脑共享出来的 VPN（[详情](tv-console-router.zh-CN.md)）。
-- **“应用不兼容。”** 请尝试下载页面上的 `ARMv7` APK（Chromebook 或模拟器请选 `x86-64`）。
+- **“应用未安装：应用与您的手机不兼容。”** 请尝试下载页面上的 `ARMv7` APK（Chromebook 或模拟器请选 `x86-64`）。
 - **另一个 VPN 正在运行。** Android 同一时间只能运行一个 VPN。请先断开其他应用。
 
-没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

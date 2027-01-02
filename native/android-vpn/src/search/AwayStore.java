@@ -14,8 +14,15 @@ import org.proxyworkbench.vpn.state.Lang;
 /** The countries of Away on this phone. An empty list is the default, and then nothing here changes or costs anything. */
 public final class AwayStore {
     private static final String NAME = "away";
-    private static volatile String read;
-    private static volatile Set<String> cached = Collections.emptySet();
+    private static final class Cache {
+        final String raw;
+        final Set<String> codes;
+        Cache(String raw, Set<String> codes) {
+            this.raw = raw;
+            this.codes = codes;
+        }
+    }
+    private static volatile Cache cache = new Cache("", Collections.emptySet());
 
     private AwayStore() { }
 
@@ -24,11 +31,12 @@ public final class AwayStore {
     /** In the order of the choice. Any thread. */
     public static Set<String> of(Context context) {
         String saved = memory(context).getString(NAME, "");
-        if (!saved.equals(read)) {
-            cached = saved.isEmpty() ? Collections.emptySet() : Collections.unmodifiableSet(Away.read(saved));
-            read = saved;
+        Cache now = cache;
+        if (!saved.equals(now.raw)) {
+            now = new Cache(saved, saved.isEmpty() ? Collections.emptySet() : Collections.unmodifiableSet(Away.read(saved)));
+            cache = now;
         }
-        return cached;
+        return now.codes;
     }
 
     public static boolean closed(Context context, String country) { return Away.closed(of(context), country); }

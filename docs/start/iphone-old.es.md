@@ -21,7 +21,7 @@ Compruebe su versión de iOS en **Ajustes → General → Información** ([Apple
 | iOS 13.0–13.7 | [Fair VPN](https://apps.apple.com/app/id1533873488) (UltraReach Internet Corp.), [1.1.1.1](https://apps.apple.com/app/id1423538627) (Cloudflare Inc.) | 1.1.1.1 ofrece DNS cifrado y WARP, aunque las redes estrictas pueden bloquearlo |
 | iOS 12.0–12.5 | [Fair VPN](https://apps.apple.com/app/id1533873488) (UltraReach Internet Corp.) | Admite VLESS, VMess, Trojan y Shadowsocks |
 
-Las versiones mínimas de iOS y la gratuidad se comprobaron en el App Store (`itunes.apple.com/lookup`).
+Se comprobaron en el App Store (`itunes.apple.com/lookup`) las versiones mínimas de iOS y que las apps sean gratuitas.
 
 ## Qué hacer en iOS 12–14
 

@@ -32,17 +32,19 @@ No puede instalar una aplicación VPN en PlayStation, pero puede configurar un p
 
 ## Desde un ordenador
 
-1. Abra Proxy Workbench en el ordenador y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala con seguridad](../program/download-warnings.md#if-your-system-warns-about-a-download). Pulse **Conectar**.
+1. Abra Proxy Workbench en el ordenador y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download). Pulse **Conectar**.
 2. Pulse **Todas las opciones y ajustes → Conectar un teléfono, televisor, consola o router**, después **Televisor y consola**, **Consola o televisor con ajustes de proxy** y **Mostrar dirección y puerto**. **Dirección** y **Puerto** aparecen en esa página (el puerto suele ser `8888`, `8080` o `3128`). En una red Wi-Fi pública sin contraseña, la aplicación pregunta primero porque otras personas comparten esa red.
 3. Introduzca esa dirección y ese puerto en PS5 o PS4, en el mismo menú Servidor proxy, y elija Usar.
 4. Inicie Probar conexión a Internet en PlayStation. Pulse **Sí, permitir** en el ordenador y repita Probar conexión a Internet en la consola.
 
 **Cómo comprobar que funciona:** el ordenador muestra **Funciona a través de este ordenador.** junto a la dirección de la consola y la prueba de PlayStation se completa.
 
+En Windows 11 24H2 o posterior, también puede compartir la propia VPN mediante una red Wi-Fi temporal sin configurar un proxy: ejecute Proxy Workbench como administrador, conéctese a través de un servidor con **Todo el ordenador** y **Ocultar siempre mi dirección**, pulse **Compartir la VPN por wifi** en **Televisor y consola**, conéctese a esa red en PlayStation y configure el DNS manual en `1.1.1.1` y `1.0.0.1`. Esto también transporta UDP (juegos en línea y chat de voz) y bloquea el acceso directo a internet si la VPN se corta. Para detenerlo, pulse **Dejar de compartir por wifi y restaurar los ajustes**.
+
 ## Qué pasa por la VPN y cómo volver a la conexión habitual
 
 - PlayStation Store, las aplicaciones de vídeo y las descargas de juegos pasan por la VPN (solo TCP).
-- Los juegos en línea suelen usar UDP y pasan por fuera del proxy. Para jugar en línea necesita [su propio servidor](i-have-a-key.es.md) en un router o [VPN para toda la casa](home-gateway.es.md) en un ordenador Linux conectado por cable con su propio servidor (los servidores gratuitos sirven para la tienda, los vídeos y las descargas, no para jugar en línea con amigos). Consulte [un televisor, una consola o un router](tv-console-router.es.md).
+- Los juegos en línea suelen usar UDP y pasan por fuera del proxy. Para jugar en línea necesita [su propio servidor](i-have-a-key.es.md) en un router, la red Wi-Fi temporal en Windows 11 24H2+ (descrita arriba) o [VPN para toda la casa](home-gateway.es.md) en un ordenador Linux conectado por cable con su propio servidor (los servidores gratuitos sirven para la tienda, los vídeos y las descargas, no para jugar en línea con amigos). Consulte [un televisor, una consola o un router](tv-console-router.es.md).
 - En el teléfono Android, el permiso solo dura durante esta sesión. Si se interrumpe la VPN o el Wi-Fi, el uso compartido se detiene automáticamente. Pulse **Desconectar** junto al dispositivo o **Dejar de compartir** para terminarlo.
 - En el ordenador, el acceso permanece guardado en la misma red doméstica después de reiniciar (hasta 8 dispositivos a la vez). Pulse **Quitar** junto al dispositivo o **Desactivar para todos** para terminarlo.
 - Cuando se detiene el uso compartido o el ordenador está apagado, PlayStation se queda sin internet. Abra el mismo menú Servidor proxy y vuelva a cambiarlo a No usar.

@@ -395,7 +395,7 @@
     <string name="pool_unlock">فتح القفل</string>
     <string name="pool_unlocked">فُتح قفل الملف المحمي.</string>
     <string name="pool_unreadable">تعذّرت قراءة المجموعة المحفوظة. اضغط «حذف المجموعة»، ثم افتح الملف مجددًا.</string>
-    <string name="public_risk">يدير هذه الخوادم غرباء. يرى المالك المواقع التي تفتحها ويمكنه قراءة الصفحات غير المحمية. لا تُدخل كلمات مرور ولا تفتح موقع بنكك من خلالها.</string>
+    <string name="public_risk">يدير هذه الخوادم غرباء. يرى المالك المواقع التي تفتحها ويمكنه قراءة الصفحات غير المحمية. لا تُدخل كلمات مرور ولا تفتح موقع مصرفك من خلالها.</string>
     <string name="quic">قد يبدأ الفيديو أسرع، لكن فتح المواقع دون خادم أقل نجاحًا</string>
     <string name="receive_add">مراجعة الخوادم وإضافتها</string>
     <string name="receive_check">فحص الملف</string>

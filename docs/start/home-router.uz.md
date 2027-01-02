@@ -17,7 +17,7 @@ Sizga [o‘z serveringiz](own-server.uz.md) va router uchun alohida mijoz profil
 
 1. **Avval kompyuteringizga zaxira nusxasini saqlang.** Joriy DNS, marshrutlar, qurilma qoidalari va VPN sozlamalarini yozib oling. Tekshirayotgan paytda routerga kabel bilan ulangan bo‘ling. Yangi profil nomidan foydalaning.
 2. Proxy Workbench o‘rnatilgan Linux yoki macOS’da shaxsiy profilingizni shaxsiy mahalliy papkaga `input.conf` nomi bilan saqlang. Cheklov 16 KiB. Oddiy fayldan foydalaning va kalitni buyruq satriga kiritmang.
-3. Quyidagi birinchi ustundan nomni tanlang. Masalan, Keenetic uchun quyidagini bajaring
+3. Quyidagi birinchi ustundan nomni tanlang. Masalan, Keenetic uchun quyidagini bajaring:
 
    ```sh
    chmod 600 input.conf
@@ -47,6 +47,6 @@ Modelingiz uchun ishlab chiqaruvchi qo‘llanmasidan foydalaning. Agar ko‘rsat
 
 Yoqishdan oldin DNS, IPv6 va tunnel uzilganda trafikni bloklash opsiyasini tekshiring. Aks holda router trafikni to‘g‘ridan-to‘g‘ri yuborishi mumkin. Imkoni bo‘lsa bitta qurilmadan boshlang. [Uning manzilini tekshiring](check-connection.uz.md) va VPN serverini uzganingizda yangi sahifa ochilmay qolishini tasdiqlang.
 
-Bekor qilish uchun yangi qurilma qoidasini olib tashlang, yangi profilni o‘chiring va olib tashlang, keyin dastlabki marshrutlar, firewall va DNS’ni qaytaring. OpenWrt’da `ifdown pwhome` faqat siz shu nom bilan yaratgan interfeysni to‘xtatadi. OpenClash uchun uni to‘xtating va avvalgi fayl hamda rejimini qaytaring. MikroTik’da o‘chirishdan oldin interfeys nomini tekshiring. To‘liq zaxira nusxasini tiklash keyingi o‘zgarishlarni ham bekor qiladi va routerni qayta ishga tushiradi. Avval `steps.txt` dagi alohida qadamlarni o‘qing.
+Bekor qilish uchun yangi qurilma qoidasini olib tashlang, yangi profilni to‘xtating va olib tashlang, keyin dastlabki marshrutlar, firewall va DNS’ni qaytaring. OpenWrt’da `ifdown pwhome` faqat siz shu nom bilan yaratgan interfeysni to‘xtatadi. OpenClash uchun uni to‘xtating va avvalgi fayl hamda rejimini qaytaring. MikroTik’da o‘chirishdan oldin interfeys nomini tekshiring. To‘liq zaxira nusxasini tiklash keyingi o‘zgarishlarni ham bekor qiladi va routerni qayta ishga tushiradi. Avval `steps.txt` dagi alohida qadamlarni o‘qing.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoki [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

@@ -164,7 +164,7 @@ uri_len=$(printf '%s' "$uri" | wc -c | tr -d ' \t\r\n')
 [ "$uri_len" -gt 5 ] && [ "$uri_len" -le "$MAX_URI_LEN" ] || die "URI length out of bounds"
 
 # Reject control characters, CR, LF, backslash, quotes, and spaces in raw URI.
-PWB_TEXT="$uri" awk 'BEGIN {
+PWB_TEXT="$uri" LC_ALL=C awk 'BEGIN {
 	u = ENVIRON["PWB_TEXT"]
 	sq = sprintf("%c", 39)
 	for (i = 1; i <= length(u); i++) {
@@ -200,7 +200,7 @@ url_decode() {
 }
 
 check_safe_field() {
-	PWB_TEXT="$1" awk 'BEGIN {
+	PWB_TEXT="$1" LC_ALL=C awk 'BEGIN {
 		s = ENVIRON["PWB_TEXT"]
 		if (length(s) > 1024) exit 1
 		for (i = 1; i <= length(s); i++) {
@@ -218,7 +218,6 @@ check_host_not_private() {
 	awk -v h="$h" 'BEGIN {
 		if (length(h) > 253) exit 1
 		if (h == "localhost" || h ~ /\.localhost$/ || h ~ /\.local$/) exit 5
-		if (h == "::" || h == "::1" || h ~ /^(fc|fd|fe80)[0-9a-f]*:/) exit 5
 		if (h ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) {
 			n = split(h, o, ".")
 			if (n != 4) exit 1
@@ -234,6 +233,53 @@ check_host_not_private() {
 			if (a >= 224) exit 5
 		} else if (index(h, ":") > 0) {
 			if (h !~ /^[0-9a-f:]+$/) exit 1
+			if (h ~ /:::/) exit 1
+			if (h ~ /^:[^:]/ || h ~ /[^:]:$/) exit 1
+			d = index(h, "::")
+			if (d > 0) {
+				left_s = substr(h, 1, d - 1)
+				right_s = substr(h, d + 2)
+				if (index(right_s, "::") > 0) exit 1
+				nl = (left_s == "") ? 0 : split(left_s, lh, ":")
+				nr = (right_s == "") ? 0 : split(right_s, rh, ":")
+				if (nl + nr >= 8) exit 1
+				for (i = 1; i <= nl; i++) {
+					if (length(lh[i]) < 1 || length(lh[i]) > 4) exit 1
+					g[i] = lh[i]
+				}
+				for (i = nl + 1; i <= 8 - nr; i++) g[i] = "0"
+				for (i = 1; i <= nr; i++) {
+					if (length(rh[i]) < 1 || length(rh[i]) > 4) exit 1
+					g[8 - nr + i] = rh[i]
+				}
+			} else {
+				ng = split(h, g, ":")
+				if (ng != 8) exit 1
+				for (i = 1; i <= 8; i++) {
+					if (length(g[i]) < 1 || length(g[i]) > 4) exit 1
+				}
+			}
+			hex = "0123456789abcdef"
+			for (i = 1; i <= 8; i++) {
+				v = 0
+				for (j = 1; j <= length(g[i]); j++) {
+					v = v * 16 + index(hex, substr(g[i], j, 1)) - 1
+				}
+				gn[i] = v
+			}
+			if (gn[1] == 0 && gn[2] == 0 && gn[3] == 0 && gn[4] == 0 && gn[5] == 0 && gn[6] == 0 && gn[7] == 0 && (gn[8] == 0 || gn[8] == 1)) exit 5
+			if (gn[1] >= 64512 && gn[1] <= 65023) exit 5
+			if (gn[1] >= 65024 && gn[1] <= 65279) exit 5
+			if (gn[1] >= 65280) exit 5
+			if (gn[1] == 0 && gn[2] == 0 && gn[3] == 0 && gn[4] == 0 && gn[5] == 0 && gn[6] == 65535) {
+				a = int(gn[7] / 256); b = gn[7] % 256
+				if (a == 0 || a == 10 || a == 127) exit 5
+				if (a == 169 && b == 254) exit 5
+				if (a == 172 && b >= 16 && b <= 31) exit 5
+				if (a == 192 && b == 168) exit 5
+				if (a == 100 && b >= 64 && b <= 127) exit 5
+				if (a >= 224) exit 5
+			}
 		} else {
 			if (h !~ /^[a-z0-9.-]+$/ || h ~ /^\./ || h ~ /\.$/ || h ~ /\.\./) exit 1
 		}
@@ -314,8 +360,8 @@ esac
 
 case "$rest" in
 	*@*)
-		userinfo="${rest%%@*}"
-		hostport="${rest#*@}"
+		userinfo="${rest%@*}"
+		hostport="${rest##*@}"
 		;;
 	*)
 		die "missing user credentials in URI"
@@ -404,6 +450,7 @@ case "$scheme" in
 		fi
 		;;
 	ss)
+		[ -z "$(query_get "$query" "plugin")" ] || die "unsupported shadowsocks plugin" 3
 		ui_decoded="$userinfo"
 		case "$ui_decoded" in
 			*:*)
@@ -411,19 +458,29 @@ case "$scheme" in
 				ss_pass=$(url_decode "${ui_decoded#*:}")
 				;;
 			*)
-				# Decode base64url / base64 userinfo.
-				b64=$(printf '%s' "$ui_decoded" | tr '_-' '/+')
-				rem=$(( ${#b64} % 4 ))
-				[ "$rem" -eq 2 ] && b64="${b64}=="
-				[ "$rem" -eq 3 ] && b64="${b64}="
-				command -v openssl >/dev/null 2>&1 || die "openssl required to decode ss URI"
-				plain=$(printf '%s' "$b64" | openssl base64 -d -A 2>/dev/null) || die "invalid ss base64 userinfo"
-				case "$plain" in
+				ui_dec=$(url_decode "$ui_decoded") || die "invalid ss userinfo"
+				case "$ui_dec" in
 					*:*)
-						ss_method="${plain%%:*}"
-						ss_pass="${plain#*:}"
+						ss_method="${ui_dec%%:*}"
+						ss_pass="${ui_dec#*:}"
 						;;
-					*) die "invalid ss credentials" ;;
+					*)
+						# Decode base64url / base64 userinfo.
+						b64=$(printf '%s' "$ui_dec" | tr '_-' '/+')
+						rem=$(( ${#b64} % 4 ))
+						[ "$rem" -ne 1 ] || die "invalid ss base64 userinfo"
+						[ "$rem" -eq 2 ] && b64="${b64}=="
+						[ "$rem" -eq 3 ] && b64="${b64}="
+						command -v openssl >/dev/null 2>&1 || die "openssl required to decode ss URI"
+						plain=$(printf '%s' "$b64" | openssl base64 -d -A 2>/dev/null) || die "invalid ss base64 userinfo"
+						case "$plain" in
+							*:*)
+								ss_method="${plain%%:*}"
+								ss_pass="${plain#*:}"
+								;;
+							*) die "invalid ss credentials" ;;
+						esac
+						;;
 				esac
 				;;
 		esac
@@ -457,7 +514,14 @@ if [ "$scheme" = "hysteria2" ]; then
 		*) die "unsupported obfuscation" 3 ;;
 	esac
 	# A server with a certificate of its own. mihomo compares the fingerprint, sing-box cannot.
-	cert_pin=$(query_get "$query" "pinSHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+	pin_raw=$(query_get "$query" "pinSHA256")
+	cert_pin=""
+	if [ -n "$pin_raw" ]; then
+		cert_pin=$(url_decode "$pin_raw") || die "invalid certificate fingerprint"
+		cert_pin=$(printf '%s' "$cert_pin" | tr '[:upper:]' '[:lower:]')
+		cert_pin="${cert_pin#sha256:}"
+		cert_pin=$(printf '%s' "$cert_pin" | tr -d ':-')
+	fi
 	if [ -n "$cert_pin" ]; then
 		[ "$engine" = "mihomo" ] || die "sing-box cannot compare a certificate with its fingerprint" 3
 		printf '%s' "$cert_pin" | awk '/^[0-9a-f]+$/ && length($0) == 64 { ok=1 } END { exit (ok ? 0 : 1) }' \
@@ -469,10 +533,18 @@ ws_path=""
 ws_host=""
 if [ "$type_raw" = "ws" ]; then
 	ws_path_raw=$(query_get "$query" "path")
-	[ -n "$ws_path_raw" ] && ws_path=$(url_decode "$ws_path_raw") || ws_path="/"
+	if [ -n "$ws_path_raw" ]; then
+		ws_path=$(url_decode "$ws_path_raw") || die "invalid ws path"
+	else
+		ws_path="/"
+	fi
 	check_safe_field "$ws_path"
 	ws_host_raw=$(query_get "$query" "host")
-	[ -n "$ws_host_raw" ] && ws_host=$(url_decode "$ws_host_raw") || ws_host="$sni"
+	if [ -n "$ws_host_raw" ]; then
+		ws_host=$(url_decode "$ws_host_raw") || die "invalid ws host"
+	else
+		ws_host="$sni"
+	fi
 	check_safe_field "$ws_host"
 fi
 

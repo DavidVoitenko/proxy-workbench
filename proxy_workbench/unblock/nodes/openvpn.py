@@ -154,7 +154,9 @@ def _private(text, password):
 
 
 def locked(text):
-    return 'ENCRYPTED' in text
+    found = _KEY.search(text)
+    return bool(found and (found[1] == 'ENCRYPTED PRIVATE KEY'
+                           or re.search(r'(?m)^Proc-Type:[ \t]*4,[ \t]*ENCRYPTED\b', found[0])))
 
 
 def _pair(o, password=''):
@@ -400,7 +402,8 @@ def read(text, files=None) -> File:
                     seen['key-direction'] = values[1]
         elif name == 'auth-user-pass':
             body = block if type(block) is str else given.get(_base(values[0])) if values else None
-            login = _login(body) if body else None
+            if body is not None:
+                login = _login(body)
             seen[name] = True
         elif name == 'remote':
             parts.append([(number, name, values, block)])
@@ -444,7 +447,7 @@ def read(text, files=None) -> File:
                 title = title or values[1]
         elif name not in _HARMLESS and block is not False:
             raise UnblockError('ovpn_setting')
-    remotes, more = _remotes(parts, seen)
+    remotes, more = _remotes(parts, seen, notes)
     o.update({key: seen[key] for key in ('data-ciphers-fallback', 'comp-lzo', 'tran-window') if key in seen})
     o['auth'] = _digest(seen.get('auth', 'SHA1'))           # What OpenVPN takes when the file says nothing.
     if 'tls-auth' in o and seen.get('key-direction') not in (None, 'bidirectional'):
@@ -472,7 +475,10 @@ def read(text, files=None) -> File:
             raise UnblockError('ovpn_key')
         if 'cert' not in trial:
             raise UnblockError('ovpn_files', 'cert')
-        _authorities(trial.pop('cert'), datetime.datetime.now(datetime.timezone.utc))
+        now = datetime.datetime.now(datetime.timezone.utc)
+        certs = _authorities(trial.pop('cert'), now)
+        if certs[0].not_valid_after_utc <= now:
+            raise UnblockError('ovpn_certificate_expired', certs[0].not_valid_after_utc.date().isoformat())
         trial.setdefault('username', '-')
     check(trial)
     o.update({name: trial[name] for name in ('ca', 'tls-auth', 'tls-crypt', 'tls-crypt-v2') if name in trial})
@@ -491,15 +497,25 @@ def _address(text):
     return '%' not in text
 
 
-def _remotes(parts, seen):
+def _remotes(parts, seen, notes=None):
     """Every place of the server, once, in the order of the file."""
     result = {}
     for part in parts:
-        common = {name: values[0] for _, name, values, _ in part if name in ('proto', 'port', 'rport') and values}
+        common = {}
+        for _, name, values, _ in part:
+            if name in ('proto', 'port', 'rport'):
+                if not values:
+                    raise UnblockError('ovpn_setting', name)
+                common[name] = values[0]
         for _, name, values, block in part:
-            if name in SCRIPTS or name in _REFUSED or name in _CHANGES:
-                raise UnblockError('ovpn_script' if name in SCRIPTS else _REFUSED.get(name, 'ovpn_setting'))
+            if name in SCRIPTS or name in _REFUSED or name == 'mode' and values[:1] == ['server'] or name in _CHANGES:
+                if block is False and name in _CHANGES:
+                    continue
+                raise UnblockError('ovpn_script' if name in SCRIPTS else _REFUSED.get(
+                    name, 'ovpn_server_file' if name == 'mode' else 'ovpn_setting'))
             if name != 'remote':
+                if name in ('verify-x509-name', 'tls-remote') and notes is not None:
+                    notes.append('name_not_checked')
                 # A key of its own for one place. Without it that place would only stay silent.
                 if name not in _HARMLESS and name not in _PLACE and block is not False:
                     raise UnblockError('ovpn_setting', name if name in (*BLOCKS, 'key-direction') else None)
@@ -531,8 +547,13 @@ def _ciphers(o, seen, notes):
     if not offered and not single:
         raise UnblockError('unsupported_cipher')
     fallback = o.pop('data-ciphers-fallback', '').upper()
-    if fallback in CIPHERS:
-        o['data-ciphers-fallback'] = single = fallback
+    if fallback:
+        if fallback in CIPHERS:
+            o['data-ciphers-fallback'] = single = fallback
+        elif _OLD_CIPHERS.fullmatch(fallback):
+            notes.append('old_cipher')
+        else:
+            raise UnblockError('unsupported_cipher')
     o['data-ciphers'] = [*dict.fromkeys((*([single] if single else ()), *offered))]
     o['cipher'] = o['data-ciphers'][0]
 

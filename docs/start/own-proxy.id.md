@@ -13,19 +13,17 @@ order: 10
 
 Anda membeli proxy dan ingin komputer atau ponsel terhubung ke internet melaluinya, seperti melalui VPN. Tidak ada yang perlu ditulis ulang: aplikasi dapat membaca satu baris, tabel, pesan berisi “Login: … Password: …”, serta tautan Telegram.
 
-**Tombol yang Anda perlukan: Check and connect (Periksa dan hubungkan)**
+**Tombol yang Anda perlukan: Periksa dan hubungkan**
 
 ## Di komputer
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
-
 1. Salin semua yang dikirim oleh penjual.
 2. Buka Proxy Workbench, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Tekan **I have my own proxy** (Saya punya proxy sendiri), lalu tempel yang Anda salin ke dalam kotak.
-4. Tekan **Check and connect** (Periksa dan hubungkan). Aplikasi mencari tahu jenis proxy, memastikan situs dapat dibuka melaluinya, lalu terhubung.
-5. Saat melihat **You are connected** (Terhubung), periksa negaranya. Jika pesan penjual menyebut satu negara tetapi situs melihat negara lain, aplikasi akan memberi tahu Anda.
+3. Tekan **Saya punya proxy sendiri**, lalu tempel yang Anda salin ke dalam kotak.
+4. Tekan **Periksa dan hubungkan**. Aplikasi mencari tahu jenis proxy, memastikan situs dapat dibuka melaluinya, lalu terhubung.
+5. Saat melihat **Anda sudah terhubung**, periksa negaranya. Jika pesan penjual menyebut satu negara tetapi situs melihat negara lain, aplikasi akan memberi tahu Anda.
 
-<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Pesan dari penjual di kolom input, di bawahnya tombol Check and connect" width="440">
+<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Pesan dari penjual di kolom input, di bawahnya tombol Periksa dan hubungkan" width="440">
 
 ## Di ponsel
 
@@ -35,7 +33,7 @@ Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa
 ## Satu alamat atau banyak
 
 - **Beberapa proxy.** Tempel semuanya, satu per baris. Aplikasi menggunakan yang tercepat dan beralih saat ada yang gagal. Jika tidak ada proxy Anda yang merespons, aplikasi bertanya dulu sebelum memakai server gratis.
-- **Selalu alamat yang sama.** Buka **All ways and settings → For experienced people → My servers** (Semua cara dan setelan → Untuk pengguna berpengalaman → Server saya), lalu tekan **Use** (Gunakan) di samping satu proxy. Aplikasi akan tetap memakainya.
+- **Selalu alamat yang sama.** Buka **Semua cara dan setelan → Untuk pengguna berpengalaman → Server saya**, lalu tekan **Gunakan** di samping satu proxy. Aplikasi akan tetap memakainya.
 - **Alamat baru untuk setiap koneksi.** Itu untuk program, bukan peramban: [Satu alamat untuk program saya](one-address.id.md).
 - **Periksa daftar panjang pada situs Anda.** Lihat [Periksa daftar saya sendiri](check-my-list.id.md).
 
@@ -43,7 +41,7 @@ Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa
 
 ## Jika tidak berhasil
 
-- **“Wrong login or password” (Login atau kata sandi salah).** Salin ulang keduanya. Beberapa penjual hanya mengizinkan akses dari alamat internet yang sudah Anda masukkan di akun pada situs mereka.
+- **“Login atau kata sandi salah”.** Salin ulang keduanya. Beberapa penjual hanya mengizinkan akses dari alamat internet yang sudah Anda masukkan di akun pada situs mereka.
 - **Proxy tidak merespons.** Periksa di akun Anda bahwa proxy sudah dibayar dan aktif.
 - **Aplikasi menanyakan jenis proxy.** Cari HTTP, HTTPS, atau SOCKS5 di pesan penjual, lalu pilih jenisnya.
 - **SOCKS4.** VPN tidak dapat menggunakan jenis lama ini. Minta SOCKS5 kepada penjual.

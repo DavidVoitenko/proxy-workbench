@@ -6,6 +6,6 @@
     <string name="service_country">not available in the country of this address</string>
     <string name="service_refused">refuses this address</string>
     <string name="service_silent">does not answer</string>
-    <string name="trouble_services_silent">No server was found with which the services you chose work</string>
+    <string name="trouble_services_silent">No server works with all selected services. Tap “Use any server” under “Other ways” or try again later.</string>
     <string name="help_any_server">Use any server</string>
 </resources>

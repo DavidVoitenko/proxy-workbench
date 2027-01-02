@@ -11,11 +11,11 @@ order: 14.3
 
 [English](iphone-after-update.md)
 
-Tras actualizar iOS, la VPN suele fallar porque la lista de servidores gratuitos caducó, la aplicación necesita actualizarse en el App Store o hay que volver a crear la configuración de VPN. Siga los pasos de abajo de lo simple a lo avanzado y párese en cuanto los sitios abran.
+Tras actualizar iOS, la VPN suele fallar porque la lista de servidores gratuitos caducó, la aplicación necesita actualizarse en el App Store o hay que volver a crear la configuración de VPN. Siga los pasos de abajo de lo simple a lo avanzado y deténgase en cuanto los sitios se abran.
 
 ## 1. Pruebe internet normal y reinicie el iPhone
 
-Desactive la VPN en la aplicación y abra cualquier sitio normal. Si tampoco carga, revise primero su Wi-Fi o datos móviles y después reinicie el iPhone.
+Desactive la VPN en la aplicación y abra cualquier sitio normal. Si no carga nada, revise primero su Wi-Fi o datos móviles y después reinicie el iPhone.
 
 ## 2. Actualice la lista de servidores
 
@@ -27,13 +27,13 @@ Los servidores gratuitos duran poco.
 
 ## 3. Actualice la aplicación en el App Store
 
-Abra el App Store e instale cualquier actualización de [Hiddify](https://apps.apple.com/app/id6596777532), [Karing](https://apps.apple.com/app/id6472431552), [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215), [Streisand](https://apps.apple.com/app/id6450534064) o [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690). Tras una versión grande de iOS, los desarrolladores suelen publicar arreglos para el túnel.
+Abra el App Store e instale cualquier actualización de [Hiddify](https://apps.apple.com/app/id6596777532), [Karing](https://apps.apple.com/app/id6472431552), [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215), [Streisand](https://apps.apple.com/app/id6450534064) o [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690). Tras una actualización importante de iOS, los desarrolladores suelen publicar correcciones para el túnel.
 
 ## 4. Revise una segunda VPN, el proxy Wi-Fi, el DNS y la fecha
 
 - Abra **Ajustes → General → VPN y gestión de dispositivos** ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)). Desactive cualquier otra VPN y revise **DNS**: un perfil DNS antiguo puede entrar en conflicto.
 - Abra **Ajustes → Wi-Fi**, pulse la «i» junto a su red y revise **Configurar proxy**. Salvo que esté compartiendo desde su ordenador, déjelo en **No**.
-- Asegúrese de que la fecha y la hora estén en automático: un reloj mal puesto rompe las conexiones cifradas.
+- Asegúrese de que la fecha y la hora estén en automático: un reloj mal ajustado impide las conexiones cifradas.
 
 ## 5. Borre y vuelva a crear la configuración VPN
 

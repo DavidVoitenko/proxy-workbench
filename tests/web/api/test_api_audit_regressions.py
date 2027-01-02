@@ -121,6 +121,16 @@ class ResultsTests(LiveServerCase):
         self.assertEqual(len(self.call('GET', '/v1/results/top',
                                        params={'count': 2}).json()['items']), 2)
 
+    def test_random_and_top_take_a_country_and_a_protocol(self):
+        rows = self.call('GET', '/v1/results').json()['items']
+        country, protocol = rows[0]['country'], rows[0]['protocol']
+        wanted = {row['proxy'] for row in rows if row['country'] == country and row['protocol'] == protocol}
+        for path in ('random', 'top'):
+            reply = self.call('GET', '/v1/results/' + path, params={'count': 50, 'country': country, 'protocol': protocol})
+            self.assertEqual(reply.status_code, 200, reply.text)
+            self.assertEqual({row['proxy'] for row in reply.json()['items']}, wanted)
+            self.assertEqual(self.call('GET', '/v1/results/' + path, params={'country': 'ZZ'}).json()['items'], [])
+
     def test_selection_accepts_host_and_port(self):
         first = self.proxies(self.call('GET', '/v1/results'))[0]
         picked = self.proxies(self.call('GET', '/v1/results/selection',

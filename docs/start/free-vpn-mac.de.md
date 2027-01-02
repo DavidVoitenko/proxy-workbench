@@ -20,7 +20,7 @@ Proxy Workbench ist ein kostenloses Open-Source-VPN für macOS (Apple Silicon un
 1. Laden Sie die `.dmg`-Datei für Ihren Mac von der [Download-Seite](https://proxyworkbench.com/download.de.html) herunter (oder installieren Sie per Terminal: `curl -fsSL https://proxyworkbench.com/install.sh | sh`) und prüfen Sie zuerst die SHA-256-Prüfsumme.
 2. Öffnen Sie das Disk-Image und ziehen Sie Proxy Workbench in den Ordner **Programme**.
 3. Starten Sie die App. Wenn macOS meldet, dass es die App nicht prüfen konnte, klicken Sie auf **Fertig**, öffnen Sie **Systemeinstellungen → Datenschutz & Sicherheit → Sicherheit** und klicken Sie auf **Trotzdem öffnen** ([Details](../program/download-warnings.md#if-your-system-warns-about-a-download)).
-4. Wählen Sie links **Internet** und drücken Sie auf **Verbinden**. Bestätigen Sie Ihr macOS-Administratorpasswort, falls das System nach Änderungen der Proxy-Einstellungen fragt.
+4. Wählen Sie links **Internet** und drücken Sie auf **Verbinden**. Bestätigen Sie Ihr macOS-Administratorpasswort, falls das System fragt, ob es die Proxy-Einstellungen ändern darf.
 5. Warten Sie auf **Sie sind verbunden** oder **Eingeschaltet, ohne Server**. Trennen Sie die Verbindung in der App oder über das Symbol in der Menüleiste neben der Uhr.
 
 Kostenlose Server werden von Fremden betrieben: Öffnen Sie darüber kein Online-Banking, keine Passwörter und keine Arbeitsdokumente ([Wie sicher ist das?](is-it-safe.de.md)). Für Programme, die den Systemproxy ignorieren, schalten Sie [**Ganzer Computer**](whole-computer.de.md) ein.
@@ -35,7 +35,7 @@ Ja. Im Standardmodus **Browser und die meisten Programme** ändert Proxy Workben
 
 ## Kann ich auf einem Mac einzelne Apps für das VPN auswählen?
 
-Nein. macOS meldet der App nicht zuverlässig, welches Programm eine Verbindung geöffnet hat, daher ist die App-Liste auf dem Mac ausgeblendet. Nutzen Sie stattdessen **Alle außer** oder **Nur Webseiten aus meiner Liste** unter **Wählen, welche Seiten über die Verbindung gehen** ([Details](whole-computer.de.md#nur-bestimmte-websites)).
+Nein. macOS meldet der App nicht zuverlässig, welches Programm eine Verbindung geöffnet hat, daher ist die App-Liste auf dem Mac ausgeblendet. Nutzen Sie stattdessen **Alle außer** oder **Nur Websites aus meiner Liste** unter **Wählen, welche Seiten über die Verbindung gehen** ([Details](whole-computer.de.md#nur-bestimmte-websites)).
 
 ## Wenn es nicht geklappt hat
 

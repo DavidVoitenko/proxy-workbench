@@ -13,15 +13,13 @@ order: 13
 
 Bạn đã kết nối và muốn biết máy chủ có ổn không? Một nút sẽ trả lời ba câu hỏi: máy chủ có nhanh không, các trang web có chấp nhận địa chỉ đó không, và có dữ liệu nào đi ngoài VPN không.
 
-**Nút cần nhấn: Speed and cleanliness (Tốc độ và độ sạch)**
+**Nút cần nhấn: Tốc độ và độ sạch**
 
 ## Trên máy tính
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
-1. Mở Proxy Workbench rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download). Nhấn **Connect** (Kết nối).
-2. Nhấn **Speed and cleanliness** (Tốc độ và độ sạch). Ba thẻ sẽ lần lượt điền kết quả, thường trong vòng nửa phút.
-3. Có thẻ báo xấu? Nhấn **Another server** (Máy chủ khác) ngay trên thẻ đó. Ứng dụng sẽ chuyển sang máy chủ tiếp theo rồi kiểm tra lại.
+1. Mở Proxy Workbench rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download). Nhấn **Kết nối**.
+2. Nhấn **Tốc độ và độ sạch**. Ba thẻ sẽ lần lượt hiện kết quả, thường trong vòng nửa phút.
+3. Có thẻ báo không tốt? Nhấn **Máy chủ khác** ngay trên thẻ đó. Ứng dụng sẽ chuyển sang máy chủ tiếp theo rồi kiểm tra lại.
 
 <img src="../assets/screenshots/open/speed-check.webp" alt="Ba thẻ: tốc độ, địa chỉ sạch, rò rỉ" width="440">
 
@@ -38,11 +36,11 @@ Chương trình trên máy tính chưa có bằng tiếng Việt và hiển th�
 - **Rò rỉ.** Các trang web có thấy địa chỉ thật của bạn ngoài VPN không? Thấy **Có rò rỉ**: hãy kết nối lại. Vẫn còn? Hãy chọn máy chủ khác.
 - **Không xác định được, chưa rõ, chưa kiểm tra.** Đây không phải lỗi của máy chủ: một dịch vụ không trả lời hoặc hai dịch vụ đưa ra kết quả khác nhau. Hãy thử lại sau.
 
-**Điều cần biết.** Địa chỉ sạch không biến máy chủ của người lạ thành đáng tin: đừng nhập mật khẩu hoặc mở ngân hàng qua máy chủ miễn phí. Ứng dụng hỏi các dịch vụ bên ngoài về địa chỉ của máy chủ. Xem danh sách các dịch vụ đó tại trang [Quyền riêng tư](../privacy.md).
+**Điều cần biết.** Địa chỉ sạch không biến máy chủ của người lạ trở nên đáng tin: đừng nhập mật khẩu hoặc mở ngân hàng qua máy chủ miễn phí. Ứng dụng hỏi các dịch vụ bên ngoài về địa chỉ của máy chủ. Xem danh sách các dịch vụ đó tại trang [Quyền riêng tư](../privacy.md).
 
 ## Nếu không hoạt động
 
-- **Mọi thứ đều chậm dù đổi máy chủ nào.** Ngắt kết nối rồi kiểm tra lại. Khi đó ứng dụng sẽ đo mạng Internet thông thường của bạn.
+- **Mọi thứ đều chậm dù đổi sang máy chủ nào.** Ngắt kết nối rồi kiểm tra lại. Khi đó ứng dụng sẽ đo mạng Internet thông thường của bạn.
 - **Một trang web từ chối bạn dù địa chỉ sạch.** Có thể trang đó chặn mọi địa chỉ từ trung tâm dữ liệu. [Proxy riêng của bạn](own-proxy.vi.md) có địa chỉ nhà riêng thường giúp ích hơn.
 - **Cuộc gọi trong trình duyệt.** Kiểm tra trên điện thoại không thấy được rò rỉ bên trong trình duyệt. Kiểm tra trên máy tính chỉ xem trình duyệt mà bạn dùng để mở kiểm tra.
 

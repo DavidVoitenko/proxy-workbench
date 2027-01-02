@@ -27,16 +27,14 @@ Panduan singkat per perangkat: [PlayStation](playstation.id.md) · [Nintendo Swi
 
 ## PlayStation, Nintendo Switch, TV dengan setelan proxy (dari komputer)
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
-
-1. Buka Proxy Workbench, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download). Tekan **Connect** (Hubungkan).
-2. Tekan **All ways and settings → Connect a phone, a TV, a console or a router** (Semua cara dan setelan → Hubungkan ponsel, TV, konsol, atau router), lalu **TV and console** (TV dan konsol) dan **Console, or a TV with a proxy setting** (Konsol, atau TV dengan setelan proxy).
-3. Tekan **Show the address and the port** (Tampilkan alamat dan port). **Address** (Alamat) dan **Port** akan muncul di halaman itu (biasanya port `8888`, `8080`, atau `3128`). Di Wi-Fi publik tanpa kata sandi, aplikasi akan bertanya dulu karena orang lain juga memakai jaringan tersebut.
+1. Buka Proxy Workbench, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download). Tekan **Hubungkan**.
+2. Tekan **Semua cara dan setelan → Hubungkan ponsel, TV, konsol, atau router**, lalu **TV dan konsol** dan **Konsol atau TV dengan setelan proxy**.
+3. Tekan **Tampilkan alamat dan port**. **Alamat** dan **Port** akan muncul di halaman itu (biasanya port `8888`, `8080`, atau `3128`). Di Wi-Fi publik tanpa kata sandi, aplikasi akan bertanya dulu karena orang lain juga memakai jaringan tersebut.
 4. Di konsol atau TV, buka setelan jaringan, pilih jaringan rumah Anda, aktifkan server proxy, lalu ketik alamat dan port tersebut. Biarkan nama pengguna dan kata sandi kosong.
-5. Mulai pemeriksaan internet di konsol. Pertama kali mungkin gagal. Komputer akan bertanya apakah perangkat itu milik Anda: tekan **Yes, allow** (Ya, izinkan).
+5. Mulai pemeriksaan internet di konsol. Pertama kali mungkin gagal. Komputer akan bertanya apakah perangkat itu milik Anda: tekan **Ya, izinkan**.
 6. Mulai pemeriksaan di konsol sekali lagi.
 
-Komputer menampilkan **It works through this computer.** (Berfungsi melalui komputer ini.) di samping perangkat. Hingga 8 perangkat dapat menggunakannya sekaligus, dan akses tetap tersimpan di jaringan rumah yang sama setelah memulai ulang. Gunakan **Remove** (Hapus) di samping perangkat atau **Turn off for all** (Matikan untuk semua) untuk berhenti. Perangkat hanya bisa mengakses internet, tidak pernah ke komputer itu sendiri atau perangkat lain di jaringan rumah Anda.
+Komputer menampilkan **Berfungsi melalui komputer ini.** di samping perangkat. Hingga 8 perangkat dapat menggunakannya sekaligus, dan akses tetap tersimpan di jaringan rumah yang sama setelah memulai ulang. Gunakan **Hapus** di samping perangkat atau **Matikan untuk semua** untuk berhenti. Perangkat hanya bisa mengakses internet, tidak pernah ke komputer itu sendiri atau perangkat lain di jaringan rumah Anda.
 
 Toko aplikasi, video, dan unduhan akan melewati komputer. Permainan daring sebagian besar melewati proxy secara langsung: untuk itu Anda memerlukan router. Saat komputer mati, matikan juga proxy di konsol agar internetnya tetap berfungsi.
 
@@ -44,10 +42,10 @@ Toko aplikasi, video, dan unduhan akan melewati komputer. Permainan daring sebag
 
 ## Ponsel Android lebih lama dari 8
 
-1. Ikuti langkah 1 sampai 3 di atas pada komputer untuk mendapatkan **Address** (Alamat) dan **Port**.
+1. Ikuti langkah 1 sampai 3 di atas pada komputer untuk mendapatkan **Alamat** dan **Port**.
 2. Di ponsel, buka **Setelan → Wi-Fi** (atau **Jaringan & internet → Wi-Fi**). Ketuk dan tahan jaringan Wi-Fi rumah Anda, atau ketuk ikon setelannya, lalu pilih **Ubah jaringan**.
-3. Buka **Opsi lanjutan**, atur **Proxy** ke **Manual**, masukkan **Address** dan **Port** dari komputer, lalu ketuk **Simpan**.
-4. Buka sebuah halaman di browser ponsel. Pertama kali mungkin gagal. Di komputer, tekan **Yes, allow** (Ya, izinkan), lalu muat ulang halaman di ponsel.
+3. Buka **Opsi lanjutan**, atur **Proxy** ke **Manual**, masukkan **Alamat** dan **Port** dari komputer, lalu ketuk **Simpan**.
+4. Buka sebuah halaman di browser ponsel. Pertama kali mungkin gagal. Di komputer, tekan **Ya, izinkan**, lalu muat ulang halaman di ponsel.
 
 Beberapa aplikasi mengabaikan proxy Wi-Fi dan tidak melewati komputer. Saat komputer mati atau Anda keluar rumah, kembalikan **Proxy** ke **Tidak ada** di setelan Wi-Fi yang sama, agar ponsel tetap bisa terhubung ke internet di jaringan itu.
 
@@ -77,14 +75,14 @@ File `/proxy.pac` mengirim situs publik melalui ponsel tanpa kembali ke koneksi 
 
 ## Apple TV, Samsung, LG, atau Xbox
 
-- **Xbox (Series X|S, One):** tidak ada setelan proxy. Gunakan hotspot seluler Windows dengan **Entire computer** (Seluruh komputer), kabel Ethernet dengan berbagi koneksi internet Windows, atau router. Lihat [Xbox](xbox.id.md).
+- **Xbox (Series X|S, One):** tidak ada setelan proxy. Gunakan hotspot seluler Windows dengan **Seluruh komputer**, kabel Ethernet dengan berbagi koneksi internet Windows, atau router. Lihat [Xbox](xbox.id.md).
 - **Apple TV (tvOS):** model rumahan tidak memiliki menu proxy manual di setelan Wi-Fi (hanya profil konfigurasi melalui MDM). Lihat [Apple TV melalui VPN](apple-tv.id.md) untuk aplikasi gratis App Store (tvOS 17+), gateway rumah Linux, pencerminan AirPlay, HDMI, atau router.
 - **Samsung (Tizen) dan LG (webOS):** model rumahan biasanya tidak memiliki menu proxy (hanya IP dan DNS). Hubungkan komputer dengan kabel HDMI lalu cerminkan seluruh layar.
 - Tombol cast atau AirPlay di dalam pemutar video tidak membantu: TV memuat video sendiri di luar VPN. Cerminkan seluruh layar sebagai gantinya (beberapa layanan berbayar melarang pencerminan).
 
 ## Untuk pengguna berpengalaman: router
 
-Router memerlukan [server Anda sendiri](i-have-a-key.id.md). Server gratis sering berhenti, dan saat itu seluruh rumah bisa kehilangan internet. Di **All ways and settings → Connect a phone, a TV, a console or a router → Router** (Semua cara dan setelan → Hubungkan ponsel, TV, konsol, atau router → Router), aplikasi membuat file untuk router dengan WireGuard atau OpenClash dan menjelaskan cara memakainya.
+Router memerlukan [server Anda sendiri](i-have-a-key.id.md). Server gratis sering berhenti, dan saat itu seluruh rumah bisa kehilangan internet. Di **Semua cara dan setelan → Hubungkan ponsel, TV, konsol, atau router → Router**, aplikasi membuat file untuk router dengan WireGuard atau OpenClash dan menjelaskan cara memakainya.
 
 ## Jika tidak berhasil
 

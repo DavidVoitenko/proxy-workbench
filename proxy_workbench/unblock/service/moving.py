@@ -177,6 +177,8 @@ def _take_private(service, private):
     options |= {name: True for name in ('hide_address', 'kill_switch', 'checked_only', 'strict_network') if before[name]}
     if before['shield'] != 'one':               # Two servers, Tor and the sealed way hide different things: the one of here stays.
         options['shield'] = before['shield']
+    if before['device'] and (before['hide_address'] or before['kill_switch'] or before['shield'] != 'one'):
+        options['device'] = True
     try:
         service.save_options(options)
     except Exception:                           # One setting of another system must not take the others along.

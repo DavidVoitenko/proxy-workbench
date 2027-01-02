@@ -33,14 +33,14 @@ Televizyonun ayarlarını açın ve genellikle System, Support veya My Fire TV a
 | Roku | [Roku OS](https://support.roku.com/en-us/article/connect-to-wifi) |
 | Apple TV | tvOS |
 
-Tablo örnekleri gösterir; seçenekler ülkeye ve yıla göre değişir. Kendi televizyonunuzun gösterdiği bilgiye güvenin.
+Tablo örnek amaçlıdır; seçenekler ülkeye ve yıla göre değişir. Kendi televizyonunuzun gösterdiği bilgiyi esas alın.
 
 ## 3. Sisteminize uygun yöntemi seçin
 
 - **Google TV veya Android TV:** sürüm 10 veya daha yeniyse [uygulamamızı TV’ye yükleyin](android-tv.tr.md).
-- **Fire OS 7 veya daha yeni:** [uygulamamızı Fire TV’ye yükleyin](fire-tv.tr.md). Fire OS 6 ve Vega OS üzerinde çalışmaz; [o sayfa](fire-tv.tr.md#fire-tvme-uyar-mı) ne yapacağınızı anlatır.
-- **Tizen veya webOS:** uygulamalarımız yüklenemez. [Samsung ve LG](tv-samsung-lg.tr.md) sayfasına bakın.
-- **Titan OS veya VIDAA:** uygulamamız Android için yapılmıştır ve buraya yüklenmez. Bilgisayardan HDMI kablosu, [kendi sunucunuzla bir yönlendirici](tv-console-router.tr.md#deneyimli-kullanıcılar-için-yönlendirici) veya TV ağ geçidi ve DNS değerlerini elle girmenize izin veriyorsa [ev ağ geçidini](home-gateway.tr.md) kullanın.
+- **Fire OS 7 veya daha yeni sürüm:** [uygulamamızı Fire TV’ye yükleyin](fire-tv.tr.md). Fire OS 6 ve Vega OS üzerinde çalışmaz; [ilgili sayfa](fire-tv.tr.md#fire-tvme-uyar-mı) ne yapacağınızı anlatır.
+- **Tizen veya webOS:** uygulamamız yüklenemez. [Samsung ve LG](tv-samsung-lg.tr.md) sayfasına bakın.
+- **Titan OS veya VIDAA:** uygulamamız Android için yapılmıştır ve bu sistemlere yüklenmez. Bilgisayardan HDMI kablosu, [kendi sunucunuzla bir yönlendirici](tv-console-router.tr.md#deneyimli-kullanıcılar-için-yönlendirici) veya TV, ağ geçidi ve DNS değerlerini elle girmenize izin veriyorsa [ev ağ geçidini](home-gateway.tr.md) kullanın.
 - **Roku:** uygulamamız yüklenmez ve [ağ kurulumu](https://support.roku.com/en-us/article/connect-to-wifi) yalnızca bağlantı türünü, Wi-Fi ağını ve parolayı sorar; yani ağ geçidi veya proxy yazacak bir yer yoktur. [Kendi sunucunuzla bir yönlendirici](tv-console-router.tr.md#deneyimli-kullanıcılar-için-yönlendirici) veya [Windows etkin noktası](tv-samsung-lg.tr.md#through-a-windows-computer) kullanın.
 - **tvOS (Apple TV):** [VPN üzerinden Apple TV](apple-tv.tr.md) sayfasına bakın.
 

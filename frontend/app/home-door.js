@@ -279,7 +279,9 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
   function render() {
     renderHome();
     renderVisit();
-    part('guide').href = 'https://proxyworkbench.com/start/home-pc-remote' + (lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang) + '.html';
+    part('guide').href = typeof guideLink === 'function'
+      ? guideLink('home-pc-remote')
+      : 'https://proxyworkbench.com/start/home-pc-remote' + (lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang) + '.html';
   }
   return {render, clear};
 }

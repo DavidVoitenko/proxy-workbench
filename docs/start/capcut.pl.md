@@ -2,7 +2,7 @@
 layout: guide
 lang: pl
 title: "CapCut pokazuje błąd sieci lub regionu"
-description: "Wymagaj otwierania CapCut na wybranym serwerze, połącz aplikację i sprawdź szybkość przesyłania."
+description: "Ustaw sprawdzanie CapCut na wybranym serwerze, połącz aplikację i sprawdź szybkość przesyłania."
 entrance: open
 order: 26
 ---

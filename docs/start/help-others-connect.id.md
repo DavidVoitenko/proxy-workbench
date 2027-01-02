@@ -14,11 +14,11 @@ order: 33.5
 Internet Anda terbuka dan Anda ingin membantu orang di jaringan terbatas menjangkau Tor tanpa membuat situs web melihat alamat IP Anda.
 
 1. Instal `snowflake-proxy` dari Tor Project. Ikuti [panduan pemasangan mandiri Snowflake](https://community.torproject.org/relay/setup/snowflake/). Jika lebih suka tidak menginstal program terpisah, Anda bisa memakai ekstensi browser dari [Snowflake](https://snowflake.torproject.org/). Langkah selanjutnya ditujukan untuk program mandiri.
-2. Buka halaman pembantu di Proxy Workbench. Masuk ke **Internet → All ways and settings → For experienced people → Log and other tools → Help people you do not know** (Internet → Semua cara dan setelan → Untuk pengguna berpengalaman → Log dan alat lainnya → Bantu orang yang tidak Anda kenal).
-3. Pilih file programnya. Jika Proxy Workbench tidak menemukan `snowflake-proxy` secara otomatis, tekan **Choose…** (Pilih…) lalu pilih filenya.
-4. Atur batasan. Isi **People at the same time** (Orang pada saat yang sama) dari 1 sampai 100, batas opsional **Traffic per day, MB** (Lalu lintas per hari, MB), dan jam lokal opsional (**From what time** / Dari pukul dan **Until what time** / Sampai pukul). Biarkan kotak baterai dan jaringan berbayar tidak dicentang agar dijeda otomatis.
-5. Tinjau peringatan lalu aktifkan. Tekan **See what will change** (Lihat apa yang akan berubah), baca peringatannya (orang yang Anda bantu dan Tor Project melihat alamat IP Anda; situs web melihat server keluar Tor; unggahan mungkin melambat), centang **I have read this and want to help** (Saya telah membaca ini dan ingin membantu), lalu tekan **Start helping** (Mulai membantu).
-6. Hentikan atau ubah batasan kapan saja. Tekan **Stop helping** (Berhenti membantu) untuk menjeda dan mengubah setelan. Untuk membantu teman secara langsung atau meneruskan aplikasi tanpa internet, lihat [Bagikan internet dengan orang terdekat](help-relatives.id.md) dan [Teruskan aplikasi tanpa internet](without-internet.id.md).
+2. Buka halaman pembantu di Proxy Workbench. Masuk ke **Internet → Semua cara dan setelan → Untuk pengguna berpengalaman → Log dan alat lainnya → Bantu orang lain**.
+3. Pilih file programnya. Jika Proxy Workbench tidak menemukan `snowflake-proxy` secara otomatis, tekan **Pilih…** lalu pilih filenya.
+4. Atur batasan. Isi **Jumlah orang bersamaan** dari 1 sampai 100, batas opsional **Lalu lintas per hari, MB**, dan jam lokal opsional (**Dari jam** dan **Sampai jam**). Biarkan kotak baterai dan jaringan berbasis kuota tidak dicentang agar dijeda otomatis.
+5. Tinjau peringatan lalu aktifkan. Tekan **Lihat yang akan berubah**, baca peringatannya (orang yang Anda bantu dan Tor Project melihat alamat IP Anda; situs web melihat server keluar Tor; unggahan mungkin melambat), centang **Saya sudah membaca ini dan ingin membantu**, lalu tekan **Mulai membantu**.
+6. Hentikan atau ubah batasan kapan saja. Tekan **Berhenti membantu** untuk menjeda dan mengubah setelan. Untuk membantu teman secara langsung atau meneruskan aplikasi tanpa internet, lihat [Bagikan internet dengan orang terdekat](help-relatives.id.md) dan [Teruskan aplikasi tanpa internet](without-internet.id.md).
 
 ## Jika tidak berhasil
 

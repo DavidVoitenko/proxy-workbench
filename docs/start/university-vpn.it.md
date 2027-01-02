@@ -11,7 +11,7 @@ order: 38
 
 [English](university-vpn.md)
 
-Ti serve la VPN dell’università aperta per i portali del campus e le riviste della biblioteca, ma vuoi aprire altri siti con Proxy Workbench senza che le due VPN si blocchino a vicenda.
+Devi tenere attiva la VPN dell’università per i portali del campus e le riviste della biblioteca, ma vuoi aprire altri siti con Proxy Workbench senza che le due VPN si blocchino a vicenda.
 
 1. Controlla prima il regolamento di rete della tua università ([Posso usare Proxy Workbench al lavoro?](use-at-work.it.md)). Connetti la VPN universitaria come fai di solito.
 2. Apri Proxy Workbench e vai su **Internet → Tutti i metodi e le impostazioni → Scegliere quali siti passano dalla connessione**.
@@ -26,7 +26,7 @@ Non inviare account universitari, esami o risorse interne tramite server gratuit
 ## Se non ha funzionato
 
 - **Il portale del campus chiede di accedere di nuovo o rifiuta l’indirizzo.** Aggiungi tutti i sottodomini dell’università in **Tutti tranne**, salva e ricarica la pagina.
-- **La VPN universitaria blocca le modifiche al proxy locale.** Chiedi al supporto IT del campus. Non cercare di aggirare le policy di rete gestite.
+- **La VPN universitaria blocca le modifiche al proxy locale.** Chiedi al supporto IT del campus. Non cercare di aggirare le regole di rete gestite dal campus.
 - **Ancora in conflitto.** Segui [Keep another VPN on while browsing](../vpn/connection-control.md#keep-another-vpn-on-while-browsing) oppure controlla [Connesso, ma non si apre nulla](connected-but-nothing-opens.it.md).
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

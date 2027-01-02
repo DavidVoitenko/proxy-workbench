@@ -23,17 +23,17 @@ Otwórz ustawienia telewizora i poszukaj strony z informacjami o urządzeniu, zw
 | --- | --- |
 | Samsung | [Tizen](https://www.samsung.com/uk/support/tv-audio-video/what-is-screen-mirroring-and-how-do-i-use-it-with-my-samsung-tv-and-samsung-mobile-device/) |
 | LG | [webOS](https://www.lg.com/us/support/help-library/lg-tv-how-to-manually-change-the-dns-server-settings--20150576570174) |
-| Sony | [Google TV lub Android TV](https://www.sony.com/electronics/support/articles/00200248) |
+| Sony | [Google TV albo Android TV](https://www.sony.com/electronics/support/articles/00200248) |
 | Philips | [Google TV](https://usa.philips.com/c-e/so/televisions/android-tv.html) albo [Titan OS](https://www.philips.co.uk/c-e/tv-buying-guide/tv-101/what-is-titan-os) |
 | TCL | [Google TV](https://www.tcl.com/global/en/google-tv), [Fire TV](https://www.tcl.com/eu/en/news/tcl-introduces-fire-tv-built-in) albo [Roku TV](https://support.roku.com/en-ca/article/how-to-know-if-you-have-a-roku-tv) |
 | Hisense | [Google TV, Fire TV, Roku TV](https://www.hisense-usa.com/televisions) albo [VIDAA](https://www.vidaa.com/customer_support/what-is-vidaa/) |
 | Xiaomi | [Google TV](https://www.mi.com/global/product/xiaomi-tv-a-pro-43-2026/specs/) albo [Fire TV](https://www.mi.com/global/product/xiaomi-tv-f2-43-fire-tv/) |
-| Haier | [Google TV lub Android TV](https://www.haier.com/in/blogs/why-should-you-buy-haier-android-smart-tv.shtml) |
+| Haier | [Google TV albo Android TV](https://www.haier.com/in/blogs/why-should-you-buy-haier-android-smart-tv.shtml) |
 | Amazon Fire TV (przystawka lub TV) | [Fire OS albo Vega OS](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) |
 | Roku | [Roku OS](https://support.roku.com/en-us/article/connect-to-wifi) |
 | Apple TV | tvOS |
 
-Tabela pokazuje przykłady, a wybór różni się w zależności od kraju i rocznika. Zaufaj temu, co pokazuje Twój telewizor.
+Tabela pokazuje przykłady, a wybór różni się w zależności od kraju i rocznika. Kieruj się tym, co pokazuje Twój telewizor.
 
 ## 3. Wybierz sposób dla swojego systemu
 

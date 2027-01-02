@@ -33,7 +33,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Ứng dụng đã khởi động lại nên trang này thuộc phiên chạy trước. Hãy tải lại trang.
 - Đã hủy.
 - Một phần của ứng dụng khởi động quá chậm. Có thể máy tính đang bận. Chờ một chút rồi thử lại.
-- Không đổi được cài đặt máy tính. Hãy tự đặt địa chỉ hoặc thử lại.
+- Cài đặt máy tính không thay đổi. Hãy thử lại: hệ thống có thể hỏi mật khẩu của bạn.
 - Tính năng này không khả dụng trong chế độ hiện tại của ứng dụng. Hãy khởi động lại như bình thường trên máy tính này.
 - Không thể kiểm tra trạng thái
 - Ứng dụng không phản hồi nên không rõ kết nối có hoạt động không
@@ -108,8 +108,8 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 [Wi-Fi khách sạn, quán cà phê hoặc sân bay](hotel-wifi.vi.md)
 
 - Hãy đăng nhập Wi-Fi trước
-- Mạng này yêu cầu đăng nhập hoặc thanh toán trước. Hãy mở trang web bất kỳ trong trình duyệt để thực hiện: tìm kiếm sẽ tự tiếp tục.
-- Mạng này yêu cầu đăng nhập hoặc thanh toán trước, nhưng Internet đang bị khóa để ẩn địa chỉ của bạn. Nhấn “Ngắt kết nối”, đăng nhập rồi kết nối lại.
+- Mạng này yêu cầu đăng nhập hoặc thanh toán trước. Nhấn “Mở trang đăng nhập”: sau đó quá trình tìm kiếm sẽ tự tiếp tục.
+- Mạng này yêu cầu đăng nhập hoặc thanh toán trước, còn Internet đang bị khóa để ẩn địa chỉ của bạn. Nhấn “Mở trang đăng nhập”: chỉ trang đó mở ra, rồi ứng dụng sẽ tự tiếp tục.
 - Mạng lạ. VPN chưa tự bật
 - Mạng lạ. Hãy mở ứng dụng và bật VPN.
 - Mạng lạ nhưng VPN không tự bật được. Hãy mở ứng dụng.
@@ -375,12 +375,12 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Chưa có bảo vệ kép: không tìm thấy hai máy chủ hoạt động cùng nhau. Hãy thử lại hoặc chọn một máy chủ.
 - Chưa có bảo vệ kép: không tìm thấy hai máy chủ hoạt động cùng nhau. Hãy thử lại.
 - Tor hiện không hoạt động ở đây, và ứng dụng không bật cách khác thay thế.
-- Hiện không có cặp máy chủ nào hoạt động nên kết nối đã đóng. Để tìm cặp mới, hãy nhấn “Ngắt kết nối” rồi nhấn “Kết nối”. Trong lúc đó, trang web sẽ thấy địa chỉ của bạn.
+- Hiện không có cặp máy chủ nào hoạt động nên kết nối đã đóng. Để tìm cặp mới, nhấn “Ngắt kết nối: trang web sẽ thấy địa chỉ của bạn” rồi “Kết nối”. Hãy đóng các trang riêng tư trước: trong lúc đó, trang web sẽ thấy địa chỉ của bạn.
 - Bảo vệ kép cần hai máy chủ. Bạn chưa cho phép máy chủ miễn phí của người khác và chưa có hai máy chủ riêng.
 - Chưa có bảo vệ kín: không tìm thấy máy chủ UDP và đường qua Cloudflare hoạt động. Hãy thử lại hoặc chọn một máy chủ.
 - Chưa có bảo vệ kín: không tìm thấy máy chủ UDP và đường qua Cloudflare hoạt động. Hãy thử lại.
 - Bảo vệ kín cần một máy chủ có UDP trước Cloudflare. Hãy cho phép máy chủ miễn phí hoặc thêm máy chủ của bạn.
-- Kết nối kín đã dừng nên lưu lượng bị ngắt. Để tìm lại, nhấn “Ngắt kết nối” rồi nhấn “Kết nối”. Trong lúc đó, trang web sẽ thấy địa chỉ của bạn.
+- Đường bảo vệ kín đã dừng nên kết nối đã đóng. Để tìm lại, nhấn “Ngắt kết nối: trang web sẽ thấy địa chỉ của bạn” rồi “Kết nối”. Hãy đóng các trang riêng tư trước: trong lúc đó, trang web sẽ thấy địa chỉ của bạn.
 
 <a id="clock"></a>
 
@@ -651,7 +651,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Không mở được thư mục. Hãy sao chép đường dẫn và tự tìm tệp.
 - Không mở được cửa sổ chọn tệp tại đây. Hãy nhập đường dẫn đầy đủ vào ô.
 - Tệp chưa sẵn sàng.
-- Tệp lớn hơn 32 MB.
+- Tệp lớn hơn 20 MB.
 - Không thể truy cập dữ liệu cục bộ. Kiểm tra quyền thư mục và dung lượng trống.
 - Dòng nhật ký không nhận diện được đã bị ẩn để bảo vệ dữ liệu riêng tư.
 
@@ -782,7 +782,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - **Trình duyệt mất kết nối với ứng dụng trên máy.**<br>Mở ứng dụng đang chạy trên máy. Kiểm tra trạng thái tác vụ trước khi lặp lại thao tác.
 - **Ứng dụng cục bộ trả về phản hồi không đọc được.**<br>Mở ứng dụng đang chạy trên máy. Kiểm tra trạng thái tác vụ trước khi lặp lại thao tác.
 - **Một hồ sơ kiểm tra có tham số không hợp lệ.**<br>Hãy sửa giá trị này trước khi xem lại kế hoạch.
-- **Không thể hoàn tất thao tác.**<br>Kiểm tra các cài đặt đã chọn. Nếu vấn đề vẫn tiếp diễn, mở “Trợ giúp” và tạo báo cáo lỗi không kèm dữ liệu riêng tư.
+- **Không thể hoàn tất thao tác.**<br>Kiểm tra các cài đặt đã chọn. Nếu vấn đề vẫn tiếp diễn, hãy mở “Cách hoạt động” và tạo báo cáo lỗi không kèm dữ liệu riêng tư.
 - **Dịch vụ tạm thời từ chối yêu cầu.**<br>Chờ đến … rồi thử lại.
 
 <a id="start"></a>
@@ -1141,6 +1141,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Cần có máy chủ đang hoạt động để chia sẻ. Không thể chia sẻ khi dùng chế độ không qua máy chủ.
 - Chưa có thiết bị nào được phép trong phiên này.
 - Không có ứng dụng nào ở đây mở được liên kết này. Hãy quét mã bằng điện thoại hoặc nhập địa chỉ.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1159,6 +1160,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Địa chỉ phải bắt đầu bằng https:// và dẫn đến một thư mục.
 - Phiên bản mới hơn từ nhà phát triển. Chữ ký hợp lệ.
 - Ứng dụng khác. Không rõ ai đã tạo ứng dụng này.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1173,6 +1175,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Không thể lưu. Hãy kiểm tra dung lượng trống trên điện thoại.
 - Tệp này thuộc ứng dụng khác. Hãy xin liên kết thông thường.
 - Chọn nội dung muốn chia sẻ: máy chủ hoặc ứng dụng.
+- The picture was not saved. Check the free space and try again.
 - Không lưu được. Hãy kiểm tra dung lượng trống.
 - Còn rất ít dung lượng trống (…).
 - Dung lượng trống sắp hết (…).

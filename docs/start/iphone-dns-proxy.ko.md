@@ -34,13 +34,11 @@ order: 14.6
 
 iPhone에 앱을 설치하지 않고 Safari와 대부분의 iPhone 앱을 컴퓨터의 Proxy Workbench 연결로 보내요([Apple](https://support.apple.com/guide/iphone/iphd1cf4268/ios)).
 
-컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 여기서는 프로그램 버튼 이름을 영어로 쓰고 뜻을 괄호 안에 적었습니다.
-
-1. 컴퓨터에서 **Internet** (인터넷)을 열고 **Connect** (연결)를 누른 뒤 **You are connected** (연결됨)가 표시될 때까지 기다리세요.
-2. **All ways and settings → Connect a phone, a TV, a console or a router → iPhone → Without apps, over this Wi-Fi** (모든 방법 및 설정 → 휴대전화, TV, 콘솔 또는 공유기 연결 → iPhone → 앱 없이 이 Wi-Fi로)를 누르세요. (터미널: `proxy-workbench unblock share --wifi`.)
-3. iPhone에서 QR 코드를 스캔하고 **Copy the address** (주소 복사)를 누르세요.
-4. **설정 → Wi-Fi**를 열고 네트워크 옆의 “i”를 누른 다음 맨 아래의 **프록시 구성**을 열고 **자동**을 선택해 **URL**에 주소를 붙여넣고 **저장**을 누르세요.
-5. 휴대전화 페이지로 돌아가 **Check** (확인)를 누르세요.
+1. 컴퓨터에서 **인터넷**을 열고 **연결**을 누른 뒤 **연결됨**이 표시될 때까지 기다리세요.
+2. **모든 방법 및 설정 → 휴대전화, TV, 콘솔 또는 공유기 연결 → iPhone → 앱 없이 이 Wi-Fi로**를 누르세요. (터미널: `proxy-workbench unblock share --wifi`.)
+3. iPhone에서 QR 코드를 스캔하고 **주소 복사**를 누르세요.
+4. **설정 → Wi-Fi**를 열고 네트워크 옆의 “i”를 누른 다음 맨 아래의 **프록시 구성**을 열고 **자동**을 선택해 **URL**에 주소를 붙여 넣고 **저장**을 누르세요.
+5. 휴대전화 페이지로 돌아가 **확인**을 누르세요.
 
 **제한 사항:** 컴퓨터가 같은 Wi-Fi에서 켜져 있는 동안에만 작동해요(근처에 컴퓨터 없이 쓰는 원격 한 줄 프록시는 없어요). 통화, 게임, 메일, 일부 메신저는 컴퓨터를 거치지 않아요. 사용이 끝나면 **프록시 구성**을 다시 **끔**으로 돌리세요. 그렇지 않으면 컴퓨터가 꺼져 있을 때 사이트가 멈춰요. 자세한 내용: [iPhone 연결: 세 가지 방법](phone-iphone.ko.md#2-앱-없이-이-wi-fi로).
 

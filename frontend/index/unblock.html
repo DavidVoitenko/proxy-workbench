@@ -102,7 +102,7 @@
             </div>
             <button type="button" class="ob-place ob-glass" id="ob-tile-country" data-ob-open="countries">
               <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg></span>
-              <span class="ob-place-text"><b id="ob-country-title" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-country-now">The fastest one</small></span>
+              <span class="ob-place-text"><b id="ob-country-title" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-country-now" data-i18n="workspace.unblock.home.fastest">The fastest one</small></span>
             </button>
             <button type="button" class="gh-problem-link" id="ob-problem" hidden data-i18n="workspace.github.writeUs">It did not work? Write to us</button>
             <div id="ob-guard-ask" role="status" hidden></div>
@@ -112,8 +112,8 @@
               <button type="button" id="ob-review" class="button light" data-ob-open="connection" data-i18n="workspace.unblock.details" hidden>Details</button>
             </div>
           </div>
-          <div class="ob-tip" id="ob-tip" hidden role="status">
-            <p><span id="ob-tray-note" data-i18n="workspace.unblock.trayNote">You can close this page, the connection stays. Disconnect in the menu next to the clock.</span> <button type="button" class="ob-link" id="ob-tip-autostart" data-i18n="workspace.unblock.autostart">Connect when the computer starts</button></p>
+          <div class="ob-tip" id="ob-tip" hidden>
+            <p><span id="ob-tray-note" role="status" data-i18n="workspace.unblock.trayNote">You can close this page, the connection stays. Disconnect in the menu next to the clock.</span> <button type="button" class="ob-link" id="ob-tip-autostart" data-i18n="workspace.unblock.autostart">Connect when the computer starts</button></p>
             <button type="button" class="ob-icon" id="ob-tip-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
           </div>
         </div>
@@ -162,7 +162,7 @@
           <div id="ob-own-answer"></div>
           <details id="ob-own-else" hidden>
             <summary data-i18n="workspace.unblock.own.else">What else fits</summary>
-            <p class="hint" data-i18n="workspace.unblock.own.elseText">VLESS, Trojan and Shadowsocks links, and subscription links. Paste them into the same field.</p>
+            <p class="hint" data-i18n="workspace.unblock.own.elseText">VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC and WireGuard links, and subscription links. Paste them into the same field.</p>
             <button type="button" class="ob-link" data-ob-open="buy" data-i18n="workspace.unblock.buy.nothing">Nothing to paste? Make a VPN of your own</button>
             <div class="ob-actions" id="ob-own-more"><button type="button" class="ob-quiet" id="ob-own-open" data-i18n="workspace.unblock.own.openFile">Open the file</button></div>
           </details>
@@ -457,7 +457,7 @@
         <button type="button" class="ob-quiet" id="ob-check-stop" data-i18n="monitor.stop" hidden>Stop</button>
         <button type="button" class="ob-quiet pic-open" id="ob-check-share" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg><span><span data-i18n="card.share">Share the result</span><small data-i18n="card.showsVpn">The picture shows that you use a VPN</small></span></button>
         <button type="button" class="gh-problem-link" id="ob-check-write" data-i18n="workspace.github.writeUs" hidden>It did not work? Write to us</button>
-        <p class="hint" id="ob-check-cost" data-i18n="workspace.unblock.check.cost">One check loads up to 25 MB.</p>
+        <p class="hint" id="ob-check-cost" data-i18n="workspace.unblock.check.cost">One check loads up to 25 MB. On a slow connection that takes a few minutes.</p>
         <button type="button" class="ob-quiet ob-check-guard" id="ob-check-guard" data-ob-open="guard" data-i18n="seal.checkHint" hidden>Hide which sites you open from this server: turn on Sealed protection</button>
         <details class="ob-check-who" id="ob-check-who">
           <summary data-i18n="workspace.unblock.check.who">Who is asked</summary>
@@ -733,8 +733,9 @@
           <h3 id="ob-undo-data-title" data-i18n="workspace.unblock.undo.data">Delete my servers, passwords and results too?</h3>
           <p id="ob-undo-facts"></p>
           <div class="ob-risk" id="ob-undo-risk" data-i18n="workspace.unblock.undo.risk">They cannot be brought back. Files that the app made go too: copy the ones you need to another folder.</div>
+          <div class="ob-risk" id="ob-undo-rented" hidden></div>
           <button type="button" class="button light" data-ob-open="move" data-i18n="workspace.unblock.move.title">Move to another computer</button>
-          <details><summary data-i18n="workspace.unblock.undo.list">What exactly goes</summary><ul id="ob-undo-list"></ul></details>
+          <details><summary data-i18n="workspace.unblock.undo.list">What exactly goes</summary><ul id="ob-undo-list"></ul><div id="ob-undo-keep"></div></details>
           <label class="check-label"><input type="checkbox" id="ob-undo-agree" autocomplete="off" aria-describedby="ob-undo-risk"><span data-i18n="workspace.unblock.undo.agree">I understand that nothing can be brought back</span></label>
           <button type="button" class="button danger" id="ob-undo-erase" disabled data-i18n="workspace.unblock.undo.erase">Delete everything and close the app</button>
         </section>
@@ -1386,6 +1387,8 @@
               </section>
             </div>
             <div class="ob-road" id="ob-road-ios" hidden>
+              <details id="ob-ios-legacy">
+                <summary id="ob-apple-manual"><span data-i18n="workspace.unblock.apple.manual">Other ways using this computer</span></summary>
               <button type="button" class="ob-choice-card" id="ob-ios-key" aria-pressed="false">
                 <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 2.5 2.5M14 9l2 2"/></svg></span>
                 <span class="ob-choice-copy"><b data-i18n="workspace.unblock.phone.i1">With my server</b><small data-i18n="workspace.unblock.phone.i1Hint">One page on the phone: install the app and add the server</small></span>
@@ -1398,6 +1401,7 @@
                 <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 9.5a14 14 0 0 1 19 0M6 13a9 9 0 0 1 12 0m-8.6 3.4a4 4 0 0 1 5.2 0"/><circle cx="12" cy="19.6" r=".7"/></svg></span>
                 <span class="ob-choice-copy"><b data-i18n="workspace.unblock.phone.i3">Without apps, over this Wi‑Fi</b><small data-i18n="workspace.unblock.phone.i3Hint">Set up the proxy manually. Sites may open directly if it stops</small></span>
               </button>
+              </details>
               <button type="button" class="ob-link" id="ob-ios-other" hidden data-i18n="workspace.unblock.auto.w.other">Another way</button>
               <div class="ob-step" id="ob-ios-step" hidden>
                 <p class="ob-stranger" id="ob-ios-risk" hidden data-i18n="workspace.unblock.phone.freeRisk">Strangers run these servers and see which sites you open. Do not enter passwords or open your bank through them.</p>

@@ -68,8 +68,17 @@ class Waiting:
     def put(self, link, told):
         """`told`: a page is opened for it. Otherwise the page that starts with the program takes it."""
         with self._lock:
+            now = self._clock()
+            opening = told or (self._link is not None and self._told and now < self._until)
             self._number += 1
-            self._link, self._until, self._told = link, self._clock() + KEEP, told
+            self._link, self._until, self._told = link, now + KEEP, opening
+            return self._number
+
+    def unopened(self, number):
+        """The page could not be opened for this link, so an already open page should pick it up."""
+        with self._lock:
+            if self._number == number:
+                self._told = False
 
     def tab(self):
         """Whether a new page may be opened now."""
@@ -89,7 +98,7 @@ class Waiting:
 
     def take(self):
         with self._lock:
-            link, self._link = (self._link if self._clock() < self._until else None), None
+            link, self._link, self._told = (self._link if self._clock() < self._until else None), None, False
             return link
 
 
@@ -131,10 +140,12 @@ def received(host, link, told=True):
         return dict(ok=False, error='closing' if host._quitting else 'starting')
     on = enabled(host.layout)
     told = told or bool(host.url)               # That took a moment, and the first page may have opened without the link.
-    if on:
-        WAITING.put(link, told)
-    if told and WAITING.tab():
-        host.open_interface(_page(host.url, 'open-link' if on else 'links'))
+    open_tab = told and WAITING.tab()
+    number = WAITING.put(link, open_tab) if on else None
+    if open_tab:
+        opened = host.open_interface(_page(host.url, 'open-link' if on else 'links'))
+        if on and isinstance(opened, dict) and opened.get('opened') is False:
+            WAITING.unopened(number)
     return dict(ok=True)
 
 
@@ -269,10 +280,11 @@ def _windows_opener(name):
 
 def _windows_status(layout):
     wanted, ours = _windows_text(layout), dict(_windows_ours())
-    mine = [name for name, text in ours.items() if text == wanted]
     openers = {name: _windows_opener(name) for name in SCHEMES}
     other = [name for name, text in openers.items() if text and FLAG not in text]
-    return dict(supported=True, on=bool(mine), stale=bool(ours) and not mine, other=other, reason='')
+    mine = [name for name, text in ours.items() if text == wanted and name not in other]
+    return dict(supported=True, on=bool(mine), stale=bool(ours) and not mine and any(name not in other for name in ours),
+                other=other, reason='')
 
 
 def _windows_told():
@@ -325,11 +337,11 @@ def _linux_paths(environ=None):
     return data / 'applications' / DESKTOP_NAME, config / 'mimeapps.list'
 
 
-def _linux_entry(layout):
+def _linux_entry(layout, kinds=SCHEMES):
     from .autostart import _linux_exec
-    kinds = ''.join(f'x-scheme-handler/{name};' for name in SCHEMES)
+    mime_types = ''.join(f'x-scheme-handler/{name};' for name in kinds)
     return (f'[Desktop Entry]\nType=Application\nName=Proxy Workbench\nExec={_linux_exec(command(layout))} %u\n'
-            f'NoDisplay=true\nTerminal=false\nStartupNotify=false\nMimeType={kinds}\nX-{MARK}=true\n')
+            f'NoDisplay=true\nTerminal=false\nStartupNotify=false\nMimeType={mime_types}\nX-{MARK}=true\n')
 
 
 def _linux_choices(text):
@@ -341,7 +353,7 @@ def _linux_choices(text):
             part = line
         elif part == '[Default Applications]' and line.startswith('x-scheme-handler/') and '=' in line:
             name, _, programs = line.partition('=')
-            found.setdefault(name[17:].strip(), [item for item in programs.split(';') if item.strip()])
+            found.setdefault(name[17:].strip(), [item.strip() for item in programs.split(';') if item.strip()])
     return found
 
 
@@ -362,15 +374,17 @@ def _linux_others(choices):
             for line in (folder / 'mimeinfo.cache').read_text(encoding='utf-8').split('\n'):
                 name, _, programs = line.partition('=')
                 if name.startswith('x-scheme-handler/') and name[17:] in SCHEMES and any(
-                        item and item != DESKTOP_NAME for item in programs.split(';')):
+                        (item := raw.strip()) and item != DESKTOP_NAME for raw in programs.split(';')):
                     found.add(name[17:])
     return found
 
 
 def _linux_status(layout):
+    from .autostart import _linux_exec
     entry, chosen = _linux_paths()
     text, choices = _linux_text(entry), _linux_choices(_linux_text(chosen))
-    ours, right = f'X-{MARK}=true' in text, text == _linux_entry(layout)
+    ours = f'X-{MARK}=true' in text
+    right = ours and f'\nExec={_linux_exec(command(layout))} %u\n' in text
     mine = [name for name, programs in choices.items() if programs[:1] == [DESKTOP_NAME]]
     return dict(supported=True, on=right and bool(mine), stale=ours and not right,
                 other=[name for name in SCHEMES if name in _linux_others(choices) and name not in mine], reason='')
@@ -403,14 +417,17 @@ def _linux_on(layout):
     entry, chosen = _linux_paths()
     text = _linux_text(chosen)
     taken = _linux_others(_linux_choices(text))
-    _replace(entry, _linux_entry(layout))
+    kinds = [name for name in SCHEMES if name not in taken]
+    if not kinds:
+        return
+    _replace(entry, _linux_entry(layout, kinds))
     rows = _without_ours(text).split('\n')
     head = '[Default Applications]'
     at = next((index for index, line in enumerate(rows) if line.strip() == head), None)
     if at is None:
         rows = [*(rows if text.strip() else ()), head]
         at = len(rows) - 1
-    rows[at + 1:at + 1] = [f'x-scheme-handler/{name}={DESKTOP_NAME}' for name in SCHEMES if name not in taken]
+    rows[at + 1:at + 1] = [f'x-scheme-handler/{name}={DESKTOP_NAME}' for name in kinds]
     _replace(chosen, '\n'.join(rows).rstrip('\n') + '\n')
     _linux_told(entry.parent)
 
@@ -420,11 +437,14 @@ def _without_ours(text):
     rows = []
     for line in text.split('\n'):
         name, mark, programs = line.partition('=')
-        if mark and DESKTOP_NAME in programs.split(';'):
-            left = [item for item in programs.split(';') if item.strip() and item != DESKTOP_NAME]
-            if left:
-                rows.append(name + '=' + ';'.join(left) + ';')
-            continue
+        if mark:
+            items = [item.strip() for item in programs.split(';') if item.strip()]
+            if DESKTOP_NAME in items:
+                left = [item for item in items if item != DESKTOP_NAME]
+                if left:
+                    ending = '\r' if line.endswith('\r') else ''
+                    rows.append(name + '=' + ';'.join(left) + ';' + ending)
+                continue
         rows.append(line)
     return '\n'.join(rows)
 
@@ -529,6 +549,8 @@ def _macos_on(layout):
     helper, (bundle, program) = _macos_helper(), _macos_paths(layout)
     kinds = [name for name in SCHEMES if name not in _macos_status(layout)['other']]
     _macos_off(layout)
+    if not kinds:
+        return
     inside = bundle / 'Contents'
     (inside / 'MacOS').mkdir(parents=True, mode=0o700)
     (inside / 'MacOS' / HELPER_NAME).write_bytes(helper.read_bytes())
@@ -560,8 +582,10 @@ def renew(layout):
         bundle, program = _macos_paths(layout)
         if layout.portable or not bundle.is_dir() or (helper := _macos_helper()) is None:
             return
-        if (program.read_text('utf-8') != _macos_command(layout)
-                or (bundle / 'Contents' / 'MacOS' / HELPER_NAME).read_bytes() != helper.read_bytes()):
+        bundled = bundle / 'Contents' / 'MacOS' / HELPER_NAME
+        if (not program.is_file() or not bundled.is_file()
+                or program.read_text('utf-8') != _macos_command(layout)
+                or bundled.read_bytes() != helper.read_bytes()):
             _macos_on(layout)
     except (OSError, ValueError, AttributeError):
         pass                                    # The page says that the switch is off or belongs to another copy.

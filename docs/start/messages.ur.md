@@ -1140,6 +1140,7 @@ order: 1.7
 - شیئر کرنے کے لیے فعال سرور ضروری ہے۔ سرور کے بغیر شیئر نہیں کر سکتے۔
 - اس سیشن میں ابھی کوئی آلہ منظور نہیں کیا گیا۔
 - یہاں کوئی ایپ یہ لنک نہیں کھول سکتی۔ کوڈ کو فون سے اسکین کریں یا پتہ ٹائپ کریں۔
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1158,6 +1159,7 @@ order: 1.7
 - پتہ https:// سے شروع ہو اور کسی فولڈر تک جائے۔
 - ڈویلپرز کا نیا ورژن۔ دستخط درست ہے۔
 - یہ کوئی اور ایپ ہے۔ یہاں کسی کو نہیں پتا اسے کس نے بنایا۔
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1172,6 +1174,7 @@ order: 1.7
 - محفوظ نہیں ہو سکا۔ دیکھیں کہ فون میں خالی جگہ ہے۔
 - یہ فائل کسی اور پروگرام کی ہے۔ عام لنک مانگیں۔
 - منتخب کریں کہ کیا شیئر کرنا ہے: سرور یا ایپ۔
+- The picture was not saved. Check the free space and try again.
 - محفوظ نہیں ہو سکا۔ خالی جگہ دیکھیں۔
 - خالی جگہ بہت کم ہے (…)۔
 - خالی جگہ کم ہوتی جا رہی ہے (…)۔

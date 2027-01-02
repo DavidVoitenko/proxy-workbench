@@ -45,6 +45,15 @@ class Terminal(unittest.TestCase):
         self.assertEqual(json.loads(said.strip().splitlines()[-1])['code'], 'ovpn_login')
         code, said = self.run_it(files.FILE, '--json', tty=False)
         self.assertEqual((code or 0, json.loads(said)['added']), (0, 1))
+        locked = files.FILE.replace(files.private(files.KEY), files.private(files.KEY, b'word'))
+        code, said = self.run_it(locked, '--json', tty=False)
+        self.assertTrue(code)
+        self.assertEqual(json.loads(said.strip().splitlines()[-1])['code'], 'ovpn_key_password')
+
+    def test_inside_note_is_printed(self):
+        code, said = self.run_it(files.FILE + 'route 10.0.0.0 255.0.0.0\n')
+        self.assertFalse(code, said)
+        self.assertTrue('закрытую сеть' in said or 'closed network' in said, said)
 
     def test_files_in_the_same_folder(self):
         text = files.HEAD + 'ca keys/ca.crt\ncert me.crt\nkey /home/other/me.key\n'

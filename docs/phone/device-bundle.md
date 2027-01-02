@@ -1339,6 +1339,22 @@ The next reissue inherits the narrower limits without requesting approval
 for those omissions again. A damaged file or a failed client check blocks
 publication and cannot be approved as an omission.
 
+<a id="applications"></a>
+
+## What other applications have really opened
+
+The checks above read a file. They do not start the application of somebody else. So once a week and before a release GitHub sets up an own server with the command `proxy-workbench unblock server install`, on a machine of its own. Only for Windows the same server runs beside the programs. Each key then goes into published versions of other programs, by link, by profile and by the picture of the code, and the program has to open a page that only this server can reach. On computers the same key with one wrong part must open nothing, and on the phone the page must be closed again without the application.
+
+- sing-box, Xray and Mihomo on Linux and Windows.
+- v2rayNG, sing-box and Hiddify on an Android phone in an emulator.
+
+Two things came out of the first check. Hiddify 6.5.0 takes the link of a single key for a subscription and fails, so our
+window offers to copy the key or to scan its code instead. And the second key of an own server, Hysteria 2 with a pinned
+certificate, is not offered to sing-box and Hiddify, because they pin the key of a
+certificate and not the certificate itself.
+
+`proxy-workbench vpn-compat --apps` prints the table with versions and the date. The window shows the same line beside an application when you give a key to a phone. It speaks about that version and that day. Nothing of your keys is used for it.
+
 ## Compatibility boundaries
 
 Choose one input format and up to 16 distinct targets.

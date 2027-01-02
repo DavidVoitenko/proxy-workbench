@@ -32,7 +32,7 @@ App Store’u açın ve [Hiddify](https://apps.apple.com/app/id6596777532), [Kar
 ## 4. İkinci bir VPN, Wi-Fi proxy, DNS ve tarihi kontrol edin
 
 - **Ayarlar → Genel → VPN ve Aygıt Yönetimi** bölümünü açın ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)). Başka bir VPN varsa kapatın ve **DNS** bölümünü kontrol edin: eski bir DNS profili çakışma yaratabilir.
-- **Ayarlar → Wi-Fi** bölümünü açın, ağınızın yanındaki “i” simgesine dokunun ve **Proxy'yi Yapılandır** ayarını kontrol edin. Bilgisayarınızdan paylaşım yapmıyorsanız **Kapalı** yapın.
+- **Ayarlar → Wi-Fi** bölümünü açın, ağınızın yanındaki “i” simgesine dokunun ve **Proxy’yi Yapılandır** ayarını kontrol edin. Bilgisayarınızdan paylaşım yapmıyorsanız **Kapalı** yapın.
 - Tarih ve saatin otomatik ayarlandığından emin olun: yanlış saat şifreli bağlantıları bozar.
 
 ## 5. VPN yapılandırmasını silip yeniden oluşturun
@@ -41,7 +41,7 @@ App Store’u açın ve [Hiddify](https://apps.apple.com/app/id6596777532), [Kar
 2. Uygulamanın yanındaki “i” simgesine dokunun, **VPN’i Sil** seçeneğine dokunun ve onaylayın.
 3. Uygulamayı yeniden açın, bağlan’a dokunun, **İzin Ver**’e dokunun ve iPhone parolanızı girin.
 
-Bir IKEv2 profili kullanıyorsanız Apple’ın iOS 26 ile birlikte eski şifreleri (DES, 3DES, SHA-1 ve zayıf anahtar grupları) kaldırdığını unutmayın. AES-256-GCM ve SHA2-256 içeren güncel bir profile ihtiyacınız vardır.
+Bir IKEv2 profili kullanıyorsanız Apple’ın iOS 26 ile birlikte eski şifreleme yöntemlerini (DES, 3DES, SHA-1 ve zayıf anahtar grupları) kaldırdığını unutmayın. AES-256-GCM ve SHA2-256 içeren güncel bir profile ihtiyacınız var.
 
 ## 6. İkinci bir uygulama deneyin veya ağ ayarlarını sıfırlayın
 

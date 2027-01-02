@@ -19,7 +19,7 @@ PUBG Mobile lub Free Fire nie łączy się z serwerami meczu albo rozłącza si�
 2. Naciśnij **Połącz**. Sprawdź, czy aplikacja znalazła serwer.
 3. Otwórz **Więcej**, a potem **Gry i rozmowy**, aby zobaczyć czas odpowiedzi serwera po UDP.
 4. Naciśnij **Znajdź serwer do gier**, aby porównać serwery i przełączyć się na szybszy, gdy jest dostępny.
-5. Aby przez VPN szła tylko gra, zaznacz PUBG Mobile lub Free Fire w sekcji **VPN tylko dla gry**. Inne aplikacje łączą się bezpośrednio i pokazują Twój prawdziwy adres.
+5. Jeśli zgadzasz się, aby niezaznaczone aplikacje łączyły się bezpośrednio i ujawniały stronom Twój adres, zaznacz PUBG Mobile lub Free Fire w sekcji **VPN tylko dla gry**. Sprawdź pozostałe zaznaczenia i naciśnij **Połącz ponownie**, jeśli się pojawi.
 6. Uruchom grę i sprawdź połączenie z meczem. Na iPhonie zobacz [Twój iPhone: jeden dopasowany sposób](iphone.pl.md).
 
 ## Co warto wiedzieć o zasadach i pingu
@@ -29,7 +29,7 @@ VPN rzadko obniża ping; pomaga wtedy, gdy gra lub jej serwery są zablokowane. 
 ## Jeśli się nie udało
 
 - Rozmowy i gry mogą nie działać na tym serwerze. Ten serwer źle przepuszcza UDP. Na Androidzie naciśnij **Znajdź serwer do gier** albo wybierz pobliski kraj w **Kraje**.
-- Wyszukiwanie jest niedostępne. Wyszukiwanie do gier wymaga jednego serwera. Zostaw włączoną podwójną ochronę, jeśli jej potrzebujesz.
+- Wyszukiwanie jest niedostępne. Wyszukiwanie serwera do gier wymaga jednego serwera. Zostaw włączoną podwójną ochronę, jeśli jej potrzebujesz.
 - Wysokie opóźnienie. Zamknij pobieranie w tle i sprawdź, czy sygnał sieci komórkowej lub Wi-Fi jest stabilny. Jeśli gra nie jest zablokowana, rozłączenie zwykle daje niższy ping.
 
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -41,6 +41,6 @@ order: 35
 - **没有保存密钥。** 运行 `proxy-workbench unblock add`，或在 `up` 中传入 `--auto --agree`。
 - **另一个终端看不到连接。** 请给两条命令传入相同的 `--data FOLDER`。
 - **崩溃后网络设置未恢复。** 运行 `proxy-workbench unblock recover`。
-- **更多选项。** 请参阅 [Everything about the connection](../vpn/connection-control.md) 和 [A Linux server without a screen](../vpn/linux-server.md)。
+- **更多选项。** 请参阅[关于连接的一切](../vpn/connection-control.md)和[无屏幕的 Linux 服务器](../vpn/linux-server.md)。
 
 没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

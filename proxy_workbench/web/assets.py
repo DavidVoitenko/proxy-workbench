@@ -127,7 +127,8 @@ UI_ASSETS = {
                     'tray-settings', 'project-sign', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'vpn-trust', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
                     'provider-trial', 'provider-replacement', 'region-report', 'redirect-review', 'owner-archive',
-                    'program-closed-worker', 'program-closed-page')},
+                    'program-closed-worker', 'program-closed-page', 'guide')},
+    '/guide.css': (ROOT / 'ui' / 'guide.css', 'text/css'),
     # Pictures of the Open internet tab. The page asks for one only when its state is shown.
     **{f'/art/{name}-{theme}.webp': (ROOT / 'ui' / 'art' / f'{name}-{theme}.webp', 'image/webp')
        for name in ('aurora', 'night', 'trouble', 'server', 'gift', 'share', 'blocked', 'open') for theme in ('dark', 'light')},
@@ -142,4 +143,5 @@ UI_ASSETS = {
     **{f'/art/shell-{name}-{theme}.webp': (ROOT / 'ui' / 'art' / f'shell-{name}-{theme}.webp', 'image/webp')
        for name in ('scene', 'welcome', 'beacon', 'server', 'lists', 'trouble') for theme in ('dark', 'light')},
     '/art/services.svg': (ROOT / 'ui' / 'art' / 'services.svg', 'image/svg+xml'),
+    '/whats-new.json': (ROOT / 'data' / 'whats-new.json', 'application/json'),
 }

@@ -34,7 +34,7 @@ Apple के **Shortcuts** (शॉर्टकट्स) ऐप ([Apple](https:/
 
 ### 4. घर के कंप्यूटर के ज़रिए
 
-जब आपका iPhone Proxy Workbench से **Without apps, over this Wi-Fi** (बिना ऐप, इस Wi-Fi पर) के ज़रिए जुड़ा हो ([गाइड](phone-iphone.hi.md)), तो कंप्यूटर पर **All ways and settings** (सभी तरीके और सेटिंग) → **Choose which sites go through the connection** (चुनें कि कौन-सी साइटें कनेक्शन से जाएँ) → **All except** (इन्हें छोड़कर सब) खोलें, डोमेन जोड़ें और **Save** (सहेजें) दबाएँ।
+जब आपका iPhone Proxy Workbench से **Without apps, over this Wi-Fi** (बिना ऐप, इस Wi-Fi पर) के ज़रिए जुड़ा हो ([गाइड](phone-iphone.hi.md)), तो कंप्यूटर पर **सभी तरीके और सेटिंग्स** → **चुनें कि कौन-सी साइटें कनेक्शन से जाएँ** → **इनके अलावा सब** खोलें, डोमेन जोड़ें और **सहेजें** दबाएँ।
 
 Android और डेस्कटॉप कंप्यूटर पर एक ऐप को नाम से बाहर रखना सीधे काम करता है ([VPN से एक प्रोग्राम](one-program.hi.md))।
 

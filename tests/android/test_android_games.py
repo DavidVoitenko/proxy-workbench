@@ -96,7 +96,7 @@ class GamesWiring(unittest.TestCase):
         self.assertIn('state.apps(', src)
         self.assertIn('saveApps(', src)
         self.assertIn('VpnRequest.open(', src)
-        self.assertIn('games_only_shows_address', src)
+        self.assertIn('games_shows_address', src)
         self.assertIn('apps_gap', src)
         self.assertIn('new AppsScreen()', src)
         self.assertIn('new AddScreen()', src)

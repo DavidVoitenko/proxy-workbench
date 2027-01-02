@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Ücretsiz ev tipi proxy'ler: nereden gelirler ve neden risklidirler"
-description: "Ücretsiz ev proxy adresleri nasıl ortaya çıkar, ne gibi riskler taşır ve daha güvenli seçenekler nelerdir."
+description: "Ücretsiz ev tipi proxy adresleri nasıl ortaya çıkar, ne gibi riskler taşır ve daha güvenli seçenekler nelerdir."
 entrance: proxies
 order: 20.5
 ---
@@ -14,10 +14,10 @@ order: 20.5
 Listeler, sohbet kanalları ve uygulamalar bazen "ücretsiz ev (residential) proxy'leri" vaat eder ya da ev internetinizi paylaşmanız karşılığında ücretsiz VPN ve küçük ödemeler teklif eder. Bu adresler nadiren yabancıların trafiğini bilerek taşımayı kabul etmiş gönüllülere aittir.
 
 - **Nereden gelirler:** (1) ücretsiz VPN'lere, tarayıcı eklentilerine, oyunlara veya yardımcı programlara eklenen ve yabancıların trafiğini kullanıcıların ev bağlantılarından geçiren gelir modülleri; (2) sahiplerinin haberi olmadan proxy düğümüne dönüştürülmüş virüslü ev yönlendiricileri, kameralar ve ucuz TV kutuları; (3) yanlış yapılandırılıp internete açık bırakılmış ev cihazları.
-- **Neden risklidirler:** böyle bir proxy kullanırsanız düğümü işleten kişi hangi siteleri açtığınızı görür ve şifrelenmemiş (`http://`) sayfaları okuyup değiştirebilir. Kendi cihazınız bir düğüme dönüşürse yabancıların spam, veri kazıma veya kötüye kullanım trafiği sizin ev IP adresinizden çıkar ve hesap engellerine ya da internet sağlayıcınızın sorularına yol açabilir.
+- **Neden risklidirler:** böyle bir proxy kullanırsanız düğümü işleten kişi hangi siteleri açtığınızı görür ve şifrelenmemiş (`http://`) sayfaları okuyup değiştirebilir. Kendi cihazınız bir düğüme dönüşürse yabancıların spam, veri kazıma veya kötüye kullanım trafiği sizin ev IP adresinizden çıkar ve hesaplarınızın engellenmesine ya da internet sağlayıcınızın sorularına yol açabilir.
 
 1. Hiçbir ücretsiz proxy üzerinden parola, çerez, kart bilgisi veya kişisel oturum bilgisi girmeyin ([Ne kadar güvenli?](is-it-safe.tr.md)).
-2. Oturum açmadan açık sayfaları okumak için [Çalışan ücretsiz proxy'leri bulun](find-free-proxies.tr.md) aracını kullanın: Proxy Workbench sertifikaları denetler ve sayfa değiştiren proxy'leri eler.
+2. Oturum açmadan açık sayfaları okumak için [Çalışan ücretsiz proxy'leri bulun](find-free-proxies.tr.md) aracını kullanın: Proxy Workbench sertifikaları denetler ve sayfaları değiştirdiği tespit edilen proxy'leri eler.
 3. Düzenli veya güvenilir erişim için [kendi sunucunuzu](buy-own-vpn.tr.md) kiralayın ya da adreslerini sahiplerinin izniyle nasıl topladığını açıklayan ücretli bir proxy sağlayıcısı seçin.
 4. Ev ağınızı koruyun: bilinmeyen "ücretsiz VPN" veya "kullanılmayan trafikten kazan" uygulama ve eklentilerini kaldırın, varsayılan yönlendirici parolalarını değiştirin ve yönlendirici güncellemelerini yükleyin.
 

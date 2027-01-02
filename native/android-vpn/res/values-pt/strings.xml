@@ -73,7 +73,7 @@
     <string name="entry_network">Este celular vai acessar vários sites conhecidos pela sua rede. Continuar?</string>
     <string name="entry_show">Este código pode ser lido com uma câmera</string>
     <string name="entry_target">Este celular vai acessar %1$s e vários sites conhecidos pela sua rede. Continuar?</string>
-    <string name="entry_title">Pediram para eu verificar</string>
+    <string name="entry_title">Pediram que eu verifique</string>
     <string name="entry_vpn">Há uma VPN ligada, e a verificação daria errado. Desligue-a e tente de novo.</string>
     <string name="entry_wifi">O celular não está na rede móvel agora. Desligue o Wi-Fi, senão outra rede será verificada.</string>
     <string name="error_busy">Espere um momento: a VPN está iniciando.</string>

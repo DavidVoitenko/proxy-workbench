@@ -22,6 +22,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.update.OtherDevice;
 import org.proxyworkbench.vpn.update.Updates;
 
 /**
@@ -46,14 +47,18 @@ public final class LocalPage implements Closeable {
 
     public static final class Item {
         final String name, type;
-        final long size;
+        final long size, space;
         final Body body;
-        public Item(String name, String type, long size, Body body) {
+        public Item(String name, String type, long size, Body body) { this(name, type, size, body, 0); }
+
+        /** `space`: the bytes that an app takes on the other device, or zero where nobody has counted them. */
+        public Item(String name, String type, long size, Body body, long space) {
             if (!name.matches("[A-Za-z0-9._-]{1,100}") || size <= 0) throw new IllegalArgumentException();
             this.name = name;
             this.type = type;
             this.size = size;
             this.body = body;
+            this.space = space;
         }
     }
 
@@ -278,11 +283,16 @@ public final class LocalPage implements Closeable {
     private String page() {
         StringBuilder text = top();
         int step = 1;
+        boolean second = false; // a package for another device stands below the one that the owner of the phone has chosen
         for (Item item : items) {
             boolean app = item.type.equals(APK);
-            text.append("<p>").append(step++).append(". ").append(app
-                ? Lang.t("page_app") : Lang.t("page_keys"))
-                .append("</p><a href=\"").append(item.name).append("\">").append(Lang.t(app ? "page_app_button" : "page_keys_button"))
+            OtherDevice.Kind kind = app ? OtherDevice.of(item.name) : null;
+            text.append("<p>").append(step++).append(". ");
+            if (kind != null) text.append("<b>").append(Lang.t(kind.text())).append("</b><br>");
+            text.append(app ? Lang.t(second ? "page_app_other" : "page_app") : Lang.t("page_keys"));
+            if (item.space > 0) text.append(' ').append(Lang.t("page_app_space", Lang.size(item.space)));
+            second |= app;
+            text.append("</p><a href=\"").append(item.name).append("\">").append(Lang.t(app ? "page_app_button" : "page_keys_button"))
                 .append(" · ").append(Lang.size(item.size)).append("</a>");
         }
         text.append("<p>").append(Lang.t("project_source")).append(": ").append(Updates.PROJECT.substring("https://".length())).append("</p>"); // to type later, here is no internet

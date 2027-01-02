@@ -117,6 +117,7 @@ function setupNetworkChoices({el, click, node, task, work, notice, copy, picture
     hide();
     available = false;
     notice('strong');
+    notice('own');               // What the other kind of server has said does not belong to this one.
     el('strong').hidden = !strong();
     el('strong-normal').hidden = true;
     el('strong-direct').hidden = true;

@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "iPhone'u bağlayın: üç yol"
-description: "Bilgisayarınızdan ücretsiz sunucularla, aynı Wi-Fi'de uygulama olmadan veya kendi proxy'nizle."
+description: "sing-box kullanın, kendi IKEv2 sunucunuza bağlanın veya ev Wi-Fi ağını tek bir profille ayarlayın."
 entrance: open
 order: 3
 ---
@@ -11,11 +11,7 @@ order: 3
 
 [English](phone-iphone.md)
 
-**Telefon ve diğer cihazlar → iPhone ve Apple TV → Sunucuyu otomatik değiştiren VPN**
-
-iPhone veya iPad’e ücretsiz sing-box uygulamasını yükleyin. “Yeni Profil” → “QR Kodunu Tara” seçeneğini kullanın. Profili kaydedin ve VPN bağlantısına izin verin. Bu bilgisayar olmadan da çalışır. Liste otomatik güncellenir. Herkese açık sunucuların yöneticileri hangi siteleri ziyaret ettiğinizi görebilir.
-
-[sing-box · Ek ayarlı profil](iphone-auto-switch.tr.md) · [Uygulama ve App Store olmadan](iphone-built-in-vpn.tr.md) · [Proxy Workbench’i Ana Ekran’a ekle](iphone-home-screen.tr.md)
+Bir iPhone veya iPad ayarlamak için Proxy Workbench'te **Telefon ve diğer cihazlar → iPhone ve Apple TV** bölümünü açın. sing-box için yalnızca internet erişimi gerekir. Özel bir profil aktarmak için iki cihazı da aynı ev ağına bağlayın. Ücretli Apple Developer üyeliği gerekmez.
 
 Bilgisayarınız yok mu? [iPhone’da bilgisayarsız ücretsiz VPN kurun](iphone-without-computer.tr.md). Hangi yöntemin uygun olduğundan emin değil misiniz? [Üç kısa soruyu yanıtlayın](iphone.tr.md).
 
@@ -23,11 +19,20 @@ Bilgisayarınız yok mu? [iPhone’da bilgisayarsız ücretsiz VPN kurun](iphone
 
 | | Gerekenler | Ev dışındayken çalışır mı? |
 | --- | --- | --- |
-| [1. Ücretsiz sunucularla](#1-ücretsiz-sunucularla) | Size ait bir şey gerekmez | Sunucular hâlâ çalışıyorsa |
-| [2. Uygulamasız](#2-uygulamasız-bu-wi-fide) | Açık kalacak bir bilgisayar | Hayır |
-| [3. Kendi proxy'mle](#3-kendi-proxym) | Satın aldığınız bir proxy | Evet |
+| [sing-box](#1-ücretsiz-sunucularla) | Ücretsiz bir uygulama | Evet, liste internet üzerinden güncellenir |
+| [Yerleşik VPN](iphone-built-in-vpn.tr.md) | Kendi IKEv2 sunucunuz | Evet |
+| [Evdeki Wi-Fi ağı](#2-uygulamasız-bu-wi-fide) | Açık kalacak bir bilgisayar | Hayır |
+| [Kendi proxy'mle](#3-kendi-proxym) | Satın aldığınız bir proxy | Evet |
 
 ## 1. Ücretsiz sunucularla
+
+sing-box seçeneğini kullanın. [Ücretsiz uygulamayı](https://apps.apple.com/app/sing-box-mt/id6785326793) yükleyin, açın, **Install Network Extension**, ardından **Allow** seçeneğine dokunup iPhone parolanızı girin. Sonra **New Profile** → **Scan QR Code** yolunu izleyip bilgisayardaki kodu tarayın ve **Create** seçeneğine dokunun. Otomatik güncelleme zaten açıktır. VPN'i başlatmak için ▶︎ simgesine dokunun. iPhone Kamera uygulaması da bu kodu okuyabilir. Tarayıcı kullanılamıyorsa [profili telefondan ekleyin](iphone-auto-switch.tr.md). [Profil sunucuları otomatik değiştirir](iphone-auto-switch.tr.md) ve bilgisayardan uzaktayken bile güncellenir.
+
+macOS 13 veya daha yeni sürüm kullanan bir Mac'te [macOS için sing-box](https://sing-box.sagernet.org/en/docs/clients/apple/) yükleyin. Proxy Workbench'te **Bağlantıyı kopyala** düğmesine basın. sing-box'ta bir Remote profili oluşturun, bağlantıyı yapıştırın, kaydedin ve VPN'i açın. Profili bir iPhone veya iPad'den [Apple TV](apple-tv.tr.md)'ye aktarabilirsiniz.
+
+[Kendi IKEv2 sunucunuz](iphone-built-in-vpn.tr.md) varsa **Yerleşik VPN** seçeneğini belirleyin. Profili yükledikten sonra bilgisayar veya ek uygulama olmadan bağlanabilirsiniz. [Kestirmeler ile hızlı başlatmayı ayarlayın](iphone-auto-vpn.tr.md).
+
+### Başka bir uygulama için bu bilgisayardan bir liste
 
 1. Bilgisayarda **Ücretsiz sunucularla** seçeneğine basıp **Sunucu bulun ve kodu gösterin** düğmesine basın. Bilgisayar ücretsiz sunucuları arayıp denetler ve bir kod gösterir.
 2. iPhone kamerasını koda tutup sayfayı açın. Safari bağlantının gizli olmadığını söyler. Bu beklenen bir durumdur; sayfa kendi bilgisayarınızdadır. **Ayrıntıları Göster**, ardından **bu web sitesini ziyaret et** seçeneğine dokunun.
@@ -45,18 +50,21 @@ Bu sunucuları yabancılar işletir ve hangi siteleri açtığınızı görebili
 
 ## 2. Uygulamasız, bu Wi-Fi'de
 
-**Evdeki Wi-Fi ağı**
+### Tek bir profil yükleyin
 
-Bu ağdaki iPhone ve iPad’ler içindir. Bilgisayarı açık tutun ve tüm siteler için bir sunucu üzerinden bağlı kalın. Profil, Wi-Fi ve proxy ayarlarını yapar. Parola cihazınızdaki profilde kalır. Bu bilgisayar olmadan Safari’de sayfalar yüklenirken takılır veya hata verir. Proxy kullanmayan uygulamalar doğrudan bağlanabilir. Siz kapatana kadar paylaşım devam eder.
+1. Bilgisayarı tüm siteler için bir sunucu üzerinden bağlayın. Bu yöntemi yalnızca kendi ağınızda kullanın. iPhone veya iPad'i aynı ev Wi-Fi ağına bağlayın. Pencerede **Evdeki Wi-Fi ağı** seçeneğini belirleyin.
+2. Ağ adını ve WPA2 veya WPA3 parolasını eksiksiz girin. **QR kodunu göster** düğmesine basın. Profil parolayı içerir. Proxy Workbench parolayı bilgisayarda kaydetmez.
+3. Kodu Safari'de açmak için kamerayı kullanın. Parolaya erişim verdiğinden kodu gizli tutun. Bağlantı beş dakika içinde tek bir indirmeye izin verir. Safari sertifika konusunda uyarırsa adresi ve SHA-256 parmak izini bilgisayar ekranındakilerle karşılaştırın. Farklılarsa veya denetleyemiyorsanız iptal edin.
+4. İndirmeye izin verin. Sekiz dakika içinde Ayarlar → Profil İndirildi bölümüne gidin, ağ adını denetleyip Yükle'ye dokunun. Wi-Fi ayarlarında Proxy'yi Yapılandır seçeneğinin Otomatik olduğunu kontrol edin. Safari'de bir site açın. Bilgisayarda cihaz listesini görmek için **Telefon ve diğer cihazlar** penceresini kapatıp yeniden açın.
 
-**QR kodunu göster** · Ev ağında 5 dakika içinde tek indirme. Kodu kimseyle paylaşmayın. Koddaki bağlantıyı aynı ağda Safari ile açın. Uyarı çıkarsa adresi ve sertifika parmak izini karşılaştırın. İndirmeye izin verin. 8 dakika içinde Ayarlar → Profil İndirildi → Yükle yolunu izleyin.
+Bilgisayar kapalıyken Safari'deki siteler normalde bekler veya hata gösterir. Proxy çalışmazsa doğrudan erişime izin vermek için kutuyu işaretleyebilirsiniz. Bu durumda siteler adresinizi görebilir. Daha sonra bilgisayarda korumayı değiştirseniz bile bu izin cihazda kalır. İptal etmek için kutunun işareti kaldırılmış yeni bir profil yükleyin. Sistem proxy'sini yok sayan uygulamalar yine doğrudan bağlanır. Bu uygulamalar için VPN kullanın.
 
-**Tüm cihazlarla paylaşımı durdur** · Paylaşım durduruldu. Önceki erişiminizi geri yüklemek için cihaz ayarlarından Wi-Fi profilini kaldırın.
+İndirmeden önce bağlantıyı geri çekmek için **İndirmeyi iptal et** düğmesine basın. Kurulumdan sonra ayarı geri almak için Ayarlar → Genel → VPN ve Cihaz Yönetimi altından profili kaldırın. Wi-Fi ağına yeniden bağlanmanız gerekebilir. Bilgisayardaki **Tüm cihazlarla paylaşımı durdur** düğmesi paylaşımı bitirir ancak yüklü profili cihazda bırakır. Bilgisayarın veya telefonun adresi değişirse yeni bir kod alın.
 
-### Bu bilgisayarla diğer yöntemler
+### Başarısızlıkta doğrudan erişimle elle ayarlayın
 
 1. Bilgisayarda **Bağlan** düğmesine basıp **Bağlandınız** yazısını bekleyin.
-2. **Uygulamasız, bu Wi-Fi üzerinden** seçeneğine basın. Bir kod görürsünüz.
+2. **Uygulamasız, bu Wi‑Fi üzerinden** seçeneğine basın. Bir kod görürsünüz.
 3. iPhone ile kodu tarayın ve sayfadaki **Adresi kopyala** düğmesine dokunun.
 4. iPhone'da **Ayarlar → Wi-Fi** bölümünü açın ve ağınızın yanındaki “i” işaretine dokunun.
 5. En alttaki **Proxy'yi Yapılandır** seçeneğini açın, **Otomatik**'i seçin, adresi **URL** alanına yapıştırıp **Kaydet** düğmesine dokunun.
@@ -70,7 +78,7 @@ Bu yol Safari'de ve uygulamaların çoğunda çalışır. Aramalar, oyunlar, e-p
 
 1. Bilgisayarda [proxy'nizi ekleyip](own-proxy.tr.md) bağlanın.
 2. **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın**, **iPhone ve Apple TV** ve **Kendi sunucumla** seçeneklerine basın. Bir kod görürsünüz.
-3. iPhone'da ilk yöntemin 2–7. adımlarını uygulayın.
+3. iPhone'da bu bilgisayardan alınan liste altındaki 2–7. adımları uygulayın.
 
 Bundan sonra telefon bilgisayar olmadan çalışır. Kod proxy'nize erişim verir; yabancılara göstermeyin. [Kendi sunucunuzun](i-have-a-key.tr.md) bağlantısını da aynı şekilde telefona aktarabilirsiniz.
 

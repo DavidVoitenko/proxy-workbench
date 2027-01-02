@@ -31,6 +31,11 @@ Bu işlem bilgisayarda ve [Android telefonda](#android-telefonda) yapılabilir.
 
 ![Uygulama çalışan proxy'ler buldu](../assets/screenshots/open/quick-start-found.tr.webp)
 
+## Ülke tablosundan
+
+- **Uygulamada.** **İnternet → Ülkeler** bölümünü açın ve bir ülkenin yanındaki proxy simgesine ya da ülke sayfasındaki **Bu ülkenin proxy’leri** düğmesine basın. **Proxy** bölümü o ülke seçili olarak açılır. Arama kendiliğinden başlamaz: liste boşsa uygulama **Aramayı başlat** düğmesini sunar.
+- **Web sitesinde.** [Ülkeye göre proxy’ler](https://proxyworkbench.com/proxies-country.tr.html) sayfasında bir karttaki **Bu ülkenin proxy’leri** düğmesi, o ülkenin hazır adreslerini tek tıkla her satırda bir adres olacak şekilde kopyalar. Ülkenin tam listesini ve protokol filtresini açmak için ülke adına tıklayın.
+
 ## Android telefonda
 
 1. [Workbench VPN](phone-android.tr.md) uygulamasında **Daha fazla**, ardından **Ücretsiz proxy’ler** seçeneğine dokunun.
@@ -44,7 +49,7 @@ Bu işlem bilgisayarda ve [Android telefonda](#android-telefonda) yapılabilir.
 
 - **Az proxy bulundu veya hiç bulunmadı.** **Diğer ayarlar** bölümünü açın, **Ülkeler** alanını boşaltın, **Etkin tüm kaynaklar** kutusunu işaretleyip yeniden **Bulun** düğmesine basın.
 - **Telegram veya YouTube açılmıyor.** **Diğer ayarlar** bölümünü açıp **Proxy ne için gerekli?** alanında ilgili hizmeti seçin ve yeniden arayın.
-- **Yavaşlar veya siteler sizi robot sanır.** **Bulun** bölümünde **Yalnızca hızlı** veya **Yalnızca temiz** seçeneğini işaretleyip yeniden arayın. Arama daha uzun sürer.
+- **Yavaşlar veya siteler sizi robot sanıyor.** **Bulun** altında **Yalnızca hızlı** veya **Yalnızca temiz** seçeneğini işaretleyip yeniden arayın. Arama daha uzun sürer.
 - **“Hizmet kullanılamıyor.”** Sitenin kendisi yanıt vermiyor ya da beklemenizi istiyor olabilir. Adresini kontrol edip daha sonra deneyin.
 - **Bir saat önce çalışıyorlardı, şimdi çalışmıyorlar.** Ücretsiz proxy'lerde bu normaldir. Kullanmadan hemen önce yeniden kontrol edin.
 - **Bir proxy'nin neden çalışmadığını öğrenmek istiyorsunuz.** Soldan **Proxy** bölümünü seçin, **Diğer ayarlar** bölümünü açıp **Başarısız** seçeneğini belirleyin.

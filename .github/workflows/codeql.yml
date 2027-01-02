@@ -78,6 +78,9 @@ jobs:
            go build -tags with_gvisor -o /dev/null "$GITHUB_WORKSPACE/proxy_workbench/unblock/servers/awg.go")
           (cd native/windows-tun && GOOS=windows go build -o /dev/null .)
           (cd integrations/firecrawl && go build -o /dev/null ./...)
+          (cd packaging/closed_networks/bridge && go build -o /dev/null .)
+          (cd packaging/closed_networks/filter && go build -o /dev/null .)
+          (cd packaging/closed_networks/world && go build -o /dev/null .)
       - name: Read the code
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
         with:

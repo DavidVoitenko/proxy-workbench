@@ -692,7 +692,7 @@ function setupEnhancedListeners() {
       const res = await guiFetch('/api/download/' + filename);
       if (res.ok) {
         const text = await res.text();
-        await navigator.clipboard.writeText(text);
+        try { await navigator.clipboard.writeText(text); } catch { return void toast(t('toast.copyFailed'), true); }
         if (button) markCopied(button);
         toast(t('toast.copied', {count: 1}));
         return;

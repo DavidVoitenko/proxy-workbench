@@ -13,11 +13,9 @@ order: 14.05
 
 無料サーバーは突然応答しなくなることがあります。当プロジェクトのプロファイルには確認済みのサーバーが最大48台入っています。アプリが応答を確認し、使えるサーバーに切り替えます。プロファイルも自動で更新されます。
 
-## [QR · スマートフォンなどの端末](phone-iphone.ja.md)
+## パソコンから設定する
 
-**スマートフォンなどの端末 → iPhoneとApple TV → サーバーを自動で切り替えるVPN**
-
-iPhoneまたはiPadに無料アプリ sing-box をインストールします。アプリで「新規プロファイル」→「QRコードをスキャン」を選び、プロファイルを保存してVPNの使用を許可してください。 Macでは sing-box で「Remote」タイプのプロファイルを新規作成し、リンクを貼り付けてください。
+**スマートフォンなどの端末 → iPhoneとApple TV → サーバーを自動で切り替えるVPN** を開きます。iPhoneまたはiPadに無料アプリ sing-box をインストールし、初回はアプリを開いて「**Install Network Extension**」をタップします。続けて「**New Profile**」→「**Scan QR Code**」を選びます。[iPhoneやiPadでコードを読み取り](phone-iphone.ja.md)、プロファイルを保存します。必要に応じて[Apple TVに転送](apple-tv.ja.md)することもできます。Macでは「**リンクをコピー**」を押して、Remoteプロファイルに貼り付けます。設定後はパソコンの電源を切っても構いません。
 
 ## 設定の手順
 
@@ -62,7 +60,7 @@ sing-boxで「**Settings**」→「**On Demand Rules**」を開き、「**Always
 - **一覧を読み込めません。** ページ下部の「**ボタンが反応しないときは？**」を開き、プロファイルのアドレスをコピーしてアプリに貼り付けてください。
 - **古いサーバーが残っています。** sing-boxでプロファイルを開き、**Auto Update**をオンにしてください。
 
-以下のアドレスは全ての国を対象とする通常のプロファイル用です。国を指定する場合や切り替え機能付きのプロファイルを使う場合は、設定ページで選んでからリンクをコピーしてください。
+以下のアドレスはすべての国を対象とする通常のプロファイル用です。国を指定する場合や「**設定を切り替えられるプロファイル**」を使う場合は、設定ページで選んでからリンクをコピーしてください。
 
 プロファイルのアドレスは、sing-box、Karing、Hiddifyでは `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`、Clash Miでは `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml` です。
 

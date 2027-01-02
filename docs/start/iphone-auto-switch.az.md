@@ -25,7 +25,7 @@ Safari-də [iPhone üçün VPN səhifəsini](https://proxyworkbench.com/iphone.a
 
 1. “**sing-box tətbiqini App Store-dan quraşdır**” düyməsinə toxunun. Tətbiq artıq quraşdırılıbsa, növbəti addıma keçin.
 2. “**Bütün ölkələr**” seçimini saxlayın və ya “**Ölkə seç**” düyməsinə toxunun. “**sing-box tətbiqinə əlavə et**”, sonra **Open** düyməsinə toxunub profilin əlavə edilməsini təsdiqləyin. sing-box-da **Import**, sonra **Create** düyməsinə toxunun.
-3. İlk dəfə sing-box-da **Install Network Extension**, sonra **Allow** düyməsinə toxunun və iPhone-un passcode kodunu daxil edin. Yeni profili seçin və ▶︎ düyməsinə toxunun. Quraşdırma səhifəsində “**VPN-i yoxla**” düyməsinə toxunun.
+3. İlk dəfə sing-box-da **Install Network Extension**, sonra **Allow** düyməsinə toxunun və iPhone-un parol kodunu daxil edin. Yeni profili seçin və ▶︎ düyməsinə toxunun. Quraşdırma səhifəsində “**VPN-i yoxla**” düyməsinə toxunun.
 
 Ayrı-ayrı saytlar üçün ölkə seçmək və ya reklamları bloklamaq istəyirsiniz? 2-ci addımda “**Bütün ölkələr**” seçimini saxlayın və “**Tənzimlənən profil**” xanasını işarələyin. Əvvəlcə bu xana boş olur. Səhifə GitHub-dakı siyahını yoxlayır. Profil tapılmazsa, adi profil seçilmiş qalır. Yenidən adi profili seçmək üçün işarəni götürün.
 

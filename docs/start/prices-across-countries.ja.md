@@ -21,8 +21,8 @@ order: 24.5
    - <b>Steam</b>：[ストアの国のルール](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) および [Steamworks 価格設定の概要](https://partner.steamgames.com/doc/store/pricing)。
    - <b>Google Play と YouTube</b>：[Google Play の国のルール](https://support.google.com/googleplay/answer/7431675) および [YouTube Premium](https://support.google.com/youtube/answer/6307365)。
 3. ほかのショップでも、VPN やプロキシをオンにする前に、ページ下部の国・通貨セレクターを探してください。
-4. それでも IP アドレスで価格を隠している公開ストアページを複数の国でまとめて比べたい場合は、Proxy Workbench の[同じページを各国から見る](../proxies/page-from-countries.md)を使ってください。
-5. 数字を参考にする前に最終購入ルールを確認します。表示価格に税金、送料、銀行の為替手数料が含まれない場合があり、デジタルストアでは通常、現地の支払い方法が必要で国変更の回数も制限されています。
+4. それでもアクセス元の国（IP アドレス）によって価格が表示されない公開ストアページを複数の国でまとめて比べたい場合は、Proxy Workbench の[同じページを各国から見る](../proxies/page-from-countries.md)を使ってください。
+5. 表示された金額をそのまま信じる前に、購入確定画面のルールを確認してください。表示価格に税金、送料、銀行の為替手数料が含まれない場合があり、デジタルストアでは通常、現地の支払い方法が必要で国変更の回数も制限されています。
 
 ## うまくいかないとき
 

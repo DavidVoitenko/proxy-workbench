@@ -1655,6 +1655,21 @@ class Desktop(unittest.TestCase):
         expect(phone.locator('#ob-phone-steps li')).to_have_count(2)
         expect(phone.locator('#ob-phone-copy')).to_be_visible()
 
+    def test_what_our_own_check_has_seen_stands_beside_an_application(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        proof = dict(version='2.3.15', opens=['vless', 'hysteria2'], ways=['link'], checked='2027-01-02')
+        self.stub.replies['share.clients'] = dict(ok=True, clients=[
+            dict(id='v2rayng', name='v2rayNG', platform='android', install_url='https://github.com/x', proof=proof),
+            dict(id='happ@android', name='Happ', platform='android', install_url='https://github.com/y', proof=None)])
+        self.open()
+        phone = self.other_apps()
+        line = phone.locator('#ob-phone-proof')
+        expect(line).to_have_text('Our own check on January 2, 2027: v2rayNG 2.3.15 opened a page through an own server with these keys: '
+                                  'VLESS, Hysteria 2. Your version or your network may differ.')
+        phone.locator('#ob-phone-app').select_option('happ@android')
+        expect(line).to_be_hidden()             # Where nobody has looked, nothing is said.
+
     def test_the_interface_alone_offers_no_connection(self):
         from playwright.sync_api import expect
         self.stub.replies['state'] = dict(ok=False, code='disabled')
@@ -3019,6 +3034,7 @@ class Desktop(unittest.TestCase):
         area.locator('#ob-android-done').click()
         expect(area.locator('#ob-android-3')).to_contain_text('Allow VPN')
         area.get_by_role('button', name='iPhone').click()
+        area.locator('#ob-apple-manual').click()
         area.get_by_role('button', name='With my server').click()
         message = area.locator('#ob-phone-message')
         expect(message).to_contain_text('This Wi-Fi has no password')
@@ -3131,6 +3147,7 @@ class Desktop(unittest.TestCase):
         self.way('phone')
         area = self.page.locator('#ob-phone')
         area.get_by_role('button', name='iPhone').click()
+        area.locator('#ob-apple-manual').click()
         area.locator('#ob-ios-wifi').click()
         expect(area.locator('#ob-ios-state')).to_contain_text('Waiting for the phone')
         expect(area.locator('#ob-ios-state')).to_contain_text('sites see your address')

@@ -60,6 +60,10 @@ class Manifest(unittest.TestCase):
         self.assertEqual(self.app.get(NS + 'allowBackup'), 'false')
         # Only for the sign-in page of a cafe. No other class opens an address with Android or Java.
         self.assertEqual(self.app.get(NS + 'usesCleartextTraffic'), 'true')
+        # A later Android reads only the file. It opens nothing else: no certificates of the person, no exceptions for a site.
+        self.assertEqual(self.app.get(NS + 'networkSecurityConfig'), '@xml/network')
+        network = ET.parse(PHONE / 'res/xml/network.xml').getroot()
+        self.assertEqual([(row.tag, row.attrib, len(row)) for row in network], [('base-config', {'cleartextTrafficPermitted': 'true'}, 0)])
         used = {path.name for path in (PHONE / 'src').rglob('*.java')
                 if re.search(r'WebView|URLConnection|openStream\(|DownloadManager|MediaPlayer|\.http\.', path.read_text(encoding='utf-8'))}
         self.assertEqual(used, {'SignInScreen.java'})
@@ -115,6 +119,8 @@ class Manifest(unittest.TestCase):
     def test_a_page_comes_back_after_android_stopped_the_app(self):
         # A page with somebody's keys must not, and every other one has to be in the list that restores them.
         restored = set(re.findall(r'case "(\w+)": return new \1\(', (PHONE / 'src/screens/MoreScreen.java').read_text(encoding='utf-8')))
+        # The help has many answers, and the name says which one was open.
+        restored |= set(re.findall(r'default: return (\w+)\.restored\(name\);', (PHONE / 'src/screens/MoreScreen.java').read_text(encoding='utf-8')))
         for path in (PHONE / 'src').rglob('*Screen.java'):
             code = path.read_text(encoding='utf-8')
             if path.stem in ('Screen', 'HomeScreen') or 'String saved() { return null; }' in code:
@@ -176,6 +182,54 @@ class Manifest(unittest.TestCase):
         order = [page.index(part) for part in ('country(', '.risk(foot,', 'exit(code);', 'graphs();')]
         self.assertEqual(order, sorted(order))
         self.assertIn('Parts.fit(page,picture,', (PHONE / 'src/screens/WelcomeScreen.java').read_text(encoding='utf-8'))
+
+    def test_the_big_button_of_a_failure_is_the_thing_that_helps(self):
+        # "Try again" stood there also for another VPN, damaged servers and no network, and the real help lay behind "Other ways".
+        home = (PHONE / 'src/screens/HomeScreen.java').read_text(encoding='utf-8')
+        page = home[home.index('private void trouble()'):]
+        self.assertIn('Trouble.bright(now.reason, now.help)', page)
+        self.assertLess(page.index('for (Trouble.Help answer : answers)'), page.index('ui_other_ways'))
+        # Android gave no window, or the person said no: the page says which of the two.
+        model = (PHONE / 'src/state/Model.java').read_text(encoding='utf-8')
+        self.assertIn('reason == Trouble.Reason.NOT_ALLOWED && !app.failure.isEmpty()) return app.failure;', model)
+
+    def test_the_question_of_android_is_announced_where_everybody_sees_it(self):
+        # It stood only in a tooltip and in the words for TalkBack.
+        source = (PHONE / 'src/screens/FirstScreen.java').read_text(encoding='utf-8')
+        self.assertIn('if (permission != null) ui.note(page,permission)', source)
+
+    def test_an_empty_list_of_countries_says_why_and_its_button_does_what_it_says(self):
+        source = (PHONE / 'src/screens/CountriesScreen.java').read_text(encoding='utf-8')
+        self.assertIn('alone ? t("countries_alone") : Face.word("empty")', source)
+        self.assertIn('alone ? t("add_key") : Face.word("discover")', source)
+        self.assertIn('line.setHorizontalFadingEdgeEnabled(true);', source)
+
+    def test_another_server_and_a_pause_come_before_the_traffic(self):
+        home = (PHONE / 'src/screens/HomeScreen.java').read_text(encoding='utf-8')
+        page = home[home.index('private void connected('):home.index('private void services(')]
+        self.assertLess(page.index('quickActions();'), page.index('graphs();'))
+
+    def test_ai_asks_first_which_services(self):
+        source = (PHONE / 'src/screens/TaskScreen.java').read_text(encoding='utf-8')
+        choose = source[source.index('private void choose('):]
+        self.assertLess(choose.index('app.open(new ServicesScreen());'), choose.index('AutoRun.forTask(app, kind);'))
+
+    def test_every_channel_hides_on_the_lock_screen_in_the_discreet_mode(self):
+        for path in sorted((PHONE / 'src').rglob('*.java')):
+            source = path.read_text(encoding='utf-8')
+            self.assertEqual(source.count('new NotificationChannel('), source.count('channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET)'), path.name)
+
+    def test_a_missing_consent_an_app_and_a_file_have_their_own_words(self):
+        trouble = (PHONE / 'src/state/Trouble.java').read_text(encoding='utf-8')
+        self.assertIn('case "consent_required": return Reason.CONSENT;', trouble)
+        for name in ('GamesScreen', 'settings/AppsScreen'):
+            source = (PHONE / f'src/screens/{name}.java').read_text(encoding='utf-8')
+            self.assertIn('t("apps_cannot")', source)
+            self.assertNotIn('t("error_generic")', source)
+        self.assertNotIn('t("shows_address"), t("apps_only")', (PHONE / 'src/screens/GamesScreen.java').read_text(encoding='utf-8'))    # it asked "Check anyway?"
+        for language in ('values', 'values-ru'):
+            task = (PHONE / f'res/{language}/task.xml').read_text(encoding='utf-8')
+            self.assertNotIn('UDP', task)
 
     def test_every_picture_that_the_code_names_is_there(self):
         # They are found by name while the app runs, and a name without a file ends the app on that page.

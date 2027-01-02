@@ -49,7 +49,7 @@ Android 8 이상이 필요해요. `android-arm64.apk`를 받으세요. TV에서 
 대부분의 가정용 Samsung(Tizen) 및 LG(webOS) TV는 네트워크 메뉴에 프록시 설정이 없고 IP와 DNS만 있어요. 수동 프록시는 일부 구형이나 상업용 모델에만 있어요.
 
 - **Apple TV(tvOS).** 일반 가정용 Apple TV 모델의 Wi-Fi나 네트워크 설정에는 수동 프록시 메뉴가 없어요(tvOS 프록시는 MDM이나 Apple Configurator 구성 프로필로만 설정할 수 있어요). App Store의 무료 VPN 앱(tvOS 17 이상), 홈 게이트웨이, 공유기, AirPlay 전체 화면 미러링 또는 HDMI 케이블을 사용하세요. [VPN으로 Apple TV 사용하기](apple-tv.ko.md)를 확인하세요.
-- **TV에 프록시 설정이 있는 경우.** Android 휴대전화(**더보기 → VPN 공유**)나 컴퓨터(**All ways and settings** (모든 방법 및 설정) → **Connect a phone, a TV, a console or a router** (휴대전화, TV, 콘솔 또는 공유기 연결) → **TV and console** (TV 및 콘솔))에서 VPN을 공유하세요. TV 프록시 메뉴에 주소와 포트를 입력하고 로그인과 비밀번호는 비워 둔 다음 **허용**을 누르세요. 프록시를 통하면 스토어, 동영상, 다운로드가 VPN을 거쳐요(TCP만 지원). UDP 온라인 게임과 TV 프록시를 무시하는 앱은 VPN을 거치지 않아요. 공유를 중지하면 TV에서 프록시를 꺼야 인터넷이 다시 연결돼요.
+- **TV에 프록시 설정이 있는 경우.** Android 휴대전화(**더보기 → VPN 공유**)나 컴퓨터(**모든 방법 및 설정** → **휴대전화, TV, 콘솔 또는 공유기 연결** → **TV 및 콘솔**)에서 VPN을 공유하세요. TV 프록시 메뉴에 주소와 포트를 입력하고 로그인과 비밀번호는 비워 둔 다음 **예, 허용**을 누르세요. 프록시를 통하면 스토어, 동영상, 다운로드가 VPN을 거쳐요(TCP만 지원). UDP 온라인 게임과 TV 프록시를 무시하는 앱은 VPN을 거치지 않아요. 공유를 중지하면 TV에서 프록시를 꺼야 인터넷이 다시 연결돼요.
 - **HDMI 케이블 또는 전체 화면 미러링.** Proxy Workbench가 실행 중인 컴퓨터를 HDMI 케이블로 TV에 연결하고 컴퓨터에서 동영상을 여세요. 동영상 플레이어 안의 전송이나 AirPlay 버튼은 TV가 VPN을 거치지 않고 영상을 직접 받기 때문에 도움이 되지 않아요. 대신 전체 화면을 미러링하세요(일부 유료 서비스는 미러링을 금지해요).
 - **Linux 홈 게이트웨이.** 공유기에 이더넷 케이블로 연결되고 Docker가 실행 중인 상시 가동 Linux 컴퓨터가 있다면 [집 전체 VPN](home-gateway.ko.md)을 실행하고 공유기를 건드리지 않은 채 Samsung, LG, Apple TV에 IP, 게이트웨이, DNS만 입력할 수 있어요.
 - **공유기.** WireGuard나 OpenClash가 있는 공유기와 [내 서버](i-have-a-key.ko.md)를 쓰면 컴퓨터가 꺼져 있어도 작동해요. [TV, 콘솔 또는 공유기](tv-console-router.ko.md)를 확인하세요.

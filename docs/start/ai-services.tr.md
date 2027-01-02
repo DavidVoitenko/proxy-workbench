@@ -11,7 +11,7 @@ order: 6
 
 [English](ai-services.md)
 
-Bir yapay zekâ hizmeti sayfasını gösterebilir ama ülkenize veya adresinize yine de izin vermeyebilir. Uygulama her hizmeti kendi kuralına göre kontrol eder. Bu yüzden “ülkenizde kullanılamıyor” yazan bir sayfa, hizmet açılıyor demek değildir. Uygulama ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney ve Mistral'i tanır.
+Bir yapay zekâ hizmeti sayfasını gösterebilir ama ülkenize veya adresinize yine de izin vermeyebilir. Uygulama her hizmeti kendi kuralına göre kontrol eder. Bu yüzden “ülkenizde kullanılamıyor” yazan bir sayfa açık sayılmaz. Uygulama ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney ve Mistral'i tanır.
 
 **İhtiyacınız olan düğme: Bir yol bulun ve bağlanın**
 
@@ -23,7 +23,7 @@ Bir yapay zekâ hizmeti sayfasını gösterebilir ama ülkenize veya adresinize 
 4. **Bir yol bulun ve bağlanın** düğmesine basın. Uygulama önce kendi sunucularınızı dener, başkalarının sunucularını kullanmadan önce size sorar.
 5. **Bağlandınız** veya **Açık, sunucusuz** yazmasını bekleyin; hizmeti açıp her zamanki gibi oturum açın.
 
-Genel sunucuları kabul ettikten sonra uygulama, sunucu listesinin yanındaki `opens.json` dosyasını da okur (üç saatte en fazla bir kez; 24 saatten eskiyse yok sayılır). ChatGPT, Claude, Gemini ve Copilot altında kaç ülkenin erişime izin verdiğini gösterir, örneğin **55 ülkeden 53 tanesinde açılır**. Seçtiğiniz bir ülke hizmetlerinizden birini reddederse başka ülkeler önerir ve geçiş için bir düğme sunar. Arama sırasında önce seçilen tüm hizmetlerin açıldığı ülkeler, sonra bilinmeyenler ve en son reddeden ülkeler denenir. Her sunucu kullanılmadan önce yine denetlenir ve seçtiğiniz ülke her zaman önce gelir.
+Herkese açık sunucuları kabul ettikten sonra uygulama, sunucu listesinin yanındaki `opens.json` dosyasını da okur (üç saatte en fazla bir kez; 24 saatten eskiyse yok sayılır). ChatGPT, Claude, Gemini ve Copilot altında kaç ülkenin erişime izin verdiğini gösterir, örneğin **55 ülkeden 53 tanesinde açılır**. Seçtiğiniz bir ülke hizmetlerinizden birini reddederse başka ülkeler önerir ve geçiş için bir düğme sunar. Arama sırasında önce seçilen tüm hizmetlerin açıldığı ülkeler, sonra bilinmeyenler ve en son reddeden ülkeler denenir. Her sunucu kullanılmadan önce yine denetlenir ve seçtiğiniz ülke her zaman önce gelir.
 
 <img src="../assets/screenshots/open/ai-services.tr.webp" alt="Yapay zekâ hizmetleri listesi ve denetim sonucu" width="440">
 
@@ -44,7 +44,7 @@ Genel sunucuları kabul ettikten sonra uygulama, sunucu listesinin yanındaki `o
 
 ## İşe yaramadıysa
 
-- **“Bu siteler uygulamadaki hiçbir yolla açılmadı.”** Daha az hizmet seçip yeniden deneyin. Mesaj, hangilerinin izin vermediğini söyler.
+- **“Bu siteler eldeki hiçbir yolla açılmadı.”** Daha az hizmet seçip yeniden deneyin. Mesaj, hangilerinin izin vermediğini söyler.
 - **Uygulama “çalışıyor” diyor ama tarayıcı insan olup olmadığınızı soruyor.** Tarayıcıda kendiniz doğrulayın. Uygulama bunu sizin yerinize yapmaz.
 - **Çalışıyordu, sonra durdu.** Hizmet adresi engellemiştir. Yeniden **Bir yol bulun ve bağlanın** düğmesine basın.
 - **Sık sık oluyor.** Bu hizmetler birçok ücretsiz adresi engeller. [Kendi proxy'niz](own-proxy.tr.md) daha istikrarlıdır ve adresi değişmez.

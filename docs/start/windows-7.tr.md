@@ -30,4 +30,4 @@ Bazı programlar Windows yerel ağ proxy ayarlarını yok sayar. Firefox'ta **Si
 - **Çalışıyordu, yeniden başlattıktan sonra durdu.** Yönlendiriciniz yeni bilgisayara farklı bir adres vermiş olabilir. Sayfayı kontrol edip Windows 7'deki adresi güncelleyin.
 - **Durdurduktan sonra internet yok.** Windows 7 **Yerel Ağ Ayarları** bölümünde **Yerel ağınız için bir proxy sunucusu kullanın** işaretini kaldırın.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

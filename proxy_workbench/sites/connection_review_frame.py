@@ -11,10 +11,12 @@ from proxy_workbench.vpn.observe import _REVIEW
 
 _SCRIPT = """
 async function observe({url, challenge}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
   try {
     const response = await fetch(url, {
       mode:'cors', credentials:'omit', cache:'no-store', redirect:'error',
-      referrerPolicy:'no-referrer', signal:AbortSignal.timeout(8000)
+      referrerPolicy:'no-referrer', signal:controller.signal
     });
     if (response.status !== 200 || response.headers.get('Content-Type') !== 'application/json')
       return null;
@@ -37,7 +39,7 @@ async function observe({url, challenge}) {
     const dns = Array.isArray(doc.dns) && doc.dns.length <= 64 && doc.dns.every(digest)
       ? [...new Set(doc.dns)] : [];
     return {family:doc.family, digest:doc.digest, dns};
-  } catch { return null; }
+  } catch { return null; } finally { clearTimeout(timer); }
 }
 Promise.all([targets.dns && observe(targets.dns), targets.ipv6 && observe(targets.ipv6)])
   .then(([dns, ipv6]) => parent.postMessage({dns, ipv6:ipv6?.family === 6 ? ipv6 : null}, desktop));

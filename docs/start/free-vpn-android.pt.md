@@ -29,7 +29,7 @@ Guia completo com **Países**, **Para quê** (Vídeo, Chamadas, Jogos, IA), prot
 
 O app é publicado no GitHub Releases como um APK assinado com somas de verificação SHA-256, sem conta de loja e sem anúncios. Baixe sempre apenas pela página de download do projeto, nunca por chats. Se o Android exigir verificação de desenvolvedor para apps não verificados, você também pode [instalar por cabo USB](phone-android.pt.md#by-cable).
 
-## Qual versão do Android e quais permissões ele precisa?
+## De qual versão do Android e de quais permissões ele precisa?
 
 Precisa de Android 8 ou mais recente. Pede só a permissão de VPN, a câmera apenas ao ler um código QR e permissão para instalar as próprias atualizações. Nunca pede contatos, localização, arquivos nem mensagens ([permissões explicadas](android-permissions.pt.md)).
 
@@ -41,7 +41,7 @@ Abra **Mais → Aplicativos que usam a VPN** e desative o app do seu banco na li
 
 - **A Samsung bloqueia a instalação.** Desative o **Bloqueador Automático** em **Configurações → Segurança e privacidade** durante a instalação e ative-o de novo depois.
 - **“Houve um problema ao analisar o pacote.”** Confira em **Configurações → Sobre o telefone**: é necessário Android 8 ou mais recente. Celulares antigos podem usar uma VPN compartilhada de um computador ([detalhes](tv-console-router.pt.md)).
-- **“O app não é compatível.”** Tente o APK `ARMv7` na página de download (ou `x86-64` em Chromebook ou emulador).
-- **Outra VPN está em execução.** O Android permite apenas uma VPN por vez. Desconecte o outro app primeiro.
+- **“App não instalado porque não é compatível com seu celular.”** Tente o APK `ARMv7` na página de download (ou `x86-64` em Chromebook ou emulador).
+- **Outra VPN está ativa.** O Android permite apenas uma VPN por vez. Desconecte o outro app primeiro.
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

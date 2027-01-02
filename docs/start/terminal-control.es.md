@@ -11,11 +11,11 @@ order: 35
 
 [English](terminal-control.md)
 
-Quiere conectarse, comprobar si un sitio abre y desconectarse desde una terminal sin abrir la ventana, o controlar una conexión que ya está en marcha.
+Quiere conectarse, comprobar si un sitio se abre y desconectarse desde una terminal sin abrir la ventana, o controlar una conexión que ya está en marcha.
 
 Con el paquete de Python, el comando es `proxy-workbench`. Con el instalador de Windows es `proxy-workbench-cli`.
 
-1. Instale el componente de conexión una sola vez si falta: `proxy-workbench unblock install`. Si la descarga está bloqueada, indique un archivo guardado de Mihomo o un archivo `.pwopen` con `--file FILE`.
+1. Instale el componente de conexión una sola vez si falta: `proxy-workbench unblock install`. Si la descarga está bloqueada, indique un archivo comprimido de Mihomo guardado o un archivo `.pwopen` con `--file FILE`.
 2. Opcional: guarde su propia clave o proxy con `proxy-workbench unblock add` (pegue la línea y pulse Ctrl+D) o `proxy-workbench unblock add --file FILE`. Omita este paso para el modo automático.
 3. Conéctese y mantenga abierta esta terminal:
 
@@ -23,7 +23,7 @@ Con el paquete de Python, el comando es `proxy-workbench`. Con el instalador de 
    proxy-workbench unblock up --auto --system-proxy
    ```
 
-   Añada `--agree` para permitir servidores públicos sin preguntar, o use `--own` solo para sus propias claves. Omita `--system-proxy` para obtener únicamente un proxy local `127.0.0.1:PORT` (HTTP y SOCKS5). Añada `--try-minutes 5` para desconectarse automáticamente al cabo de cinco minutos.
+   Añada `--agree` para permitir servidores públicos sin preguntar, o indique `--own` para usar solo sus propias claves. Omita `--system-proxy` para obtener únicamente un proxy local `127.0.0.1:PORT` (HTTP y SOCKS5). Añada `--try-minutes 5` para desconectarse automáticamente al cabo de cinco minutos.
 4. En una segunda terminal, compruebe el estado y los sitios:
 
    ```sh

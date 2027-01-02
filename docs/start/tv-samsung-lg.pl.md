@@ -17,7 +17,7 @@ Telewizory Samsung działają na Tizenie, a LG na webOS. Naszej aplikacji nie da
 
 **Czego potrzebujesz:** komputera z Linuksem, który jest ciągle włączony i podłączony do routera kablem. Najpierw [skonfiguruj bramę](home-gateway.pl.md): pokaże cztery liczby dla telewizora.
 
-1. Samsung: otwórz Ustawienia → Ogólne (albo Połączenie) → Sieć → Stan sieci → Ustawienia IP. Ustaw ustawienie IP i ustawienie DNS na Wprowadź ręcznie.
+1. Samsung: otwórz Ustawienia → Ogólne (albo Połączenie) → Sieć → Stan sieci → Ustawienia IP. Zmień ustawienie IP i ustawienie DNS na Wprowadź ręcznie.
 2. LG z webOS 6 lub nowszym: otwórz Wszystkie ustawienia → Ogólne → Sieć, wybierz połączenie przewodowe albo Wi-Fi, potem Edytuj (dla Wi-Fi: Zaawansowane ustawienia Wi-Fi). Wyłącz opcję Ustaw automatycznie. W starszych modelach zacznij od Wszystkie ustawienia → Sieć albo Połączenie.
 3. Wpisz adres IP, maskę podsieci, bramę i DNS z bramy domowej i połącz się.
 4. Aby wrócić do poprzednich ustawień, znów ustaw wszystko na automatyczne.

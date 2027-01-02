@@ -11,7 +11,7 @@
     <string name="family_left">Серверов в списке %1$s. Осталось %2$s с. Если закрыть окно, передача прекратится.</string>
     <string name="family_undo">Отменить добавление</string>
     <string name="family_undone">Добавление отменено.</string>
-    <string name="family_none">Нет подходящих общедоступных серверов с успешной проверкой за последние сутки.</string>
+    <string name="family_none">Делиться пока нечем: за последние сутки ни один общий сервер не прошёл проверку. Сначала подключитесь, потом вернитесь сюда.</string>
     <string name="family_bad_code">Проверьте сеть и код. Если код уже использован или истёк, получите новый.</string>
     <string name="family_wifi">Нужна одна домашняя сеть Wi-Fi на обоих устройствах.</string>
     <string name="family_protected">При выбранной защите передача недоступна.</string>

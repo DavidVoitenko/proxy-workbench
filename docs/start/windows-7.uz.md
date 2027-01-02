@@ -13,14 +13,12 @@ order: 40
 
 Proxy Workbench Windows 7’da ishlamaydi, shuning uchun eskiroq Windows 7 kompyuteri bitta uy tarmog‘idagi yangiroq kompyuter VPN’idan foydalanishi mumkin.
 
-Kompyuterdagi dastur hozircha o‘zbek tilida emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
-1. Shu uy tarmog‘idagi yangiroq Windows, macOS yoki Linux kompyuterida Proxy Workbench’ni oching, **Internet** bo‘limiga o‘ting va **Connect** (Ulanish) tugmasini bosing.
-2. **All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Console, or a TV with a proxy setting** (Barcha usullar va sozlamalar → Telefon, televizor, konsol yoki routerni ulash → Televizor va konsol → Konsol yoki proksi sozlamasi bor televizor) bo‘limini oching, so‘ng **Show the address and the port** (Manzil va portni ko‘rsatish) tugmasini bosing. **Address** (Manzil) va **Port** (odatda `8888`, `8080` yoki `3128`)ni yozib oling.
+1. Shu uy tarmog‘idagi yangiroq Windows, macOS yoki Linux kompyuterida Proxy Workbench’ni oching, **Internet** bo‘limiga o‘ting va **Ulanish** tugmasini bosing.
+2. **Barcha usullar va sozlamalar → Telefon, televizor, pristavka yoki routerni ulash → Televizor va pristavka → Pristavka yoki proksi sozlamasi bor televizor** bo‘limini oching, so‘ng **Manzil va portni ko‘rsatish** tugmasini bosing. **Manzil** va **Port** (odatda `8888`, `8080` yoki `3128`) qiymatlarini yozib oling.
 3. Windows 7 kompyuterini shu uy routeriga ulang (Wi-Fi yoki kabel orqali, mehmon tarmog‘iga emas).
 4. Windows 7’da **Control Panel → Network and Internet → Internet Options → Connections → LAN settings** bo‘limini oching.
 5. **Use a proxy server for your LAN** katakchasini belgilang, yangiroq kompyuterdagi **Address** (Manzil) va **Port**ni yozing, **Bypass proxy server for local addresses** katakchasini belgilang va **OK** tugmasini ikki marta bosing.
-6. Windows 7’da biror veb-sahifani oching (birinchi marta ochilmasligi mumkin), yangiroq kompyuterda **Yes, allow** (Ha, ruxsat berish) tugmasini bosing va sahifani yangilang.
+6. Windows 7’da biror veb-sahifani oching (birinchi marta ochilmasligi mumkin), yangiroq kompyuterda **Ha, ruxsat berish** tugmasini bosing va sahifani yangilang.
 
 [Microsoft Windows 7 uchun xavfsizlik yangilanishlarini 2020-yil yanvarida to‘xtatgan](https://learn.microsoft.com/en-us/lifecycle/products/windows-7). Windows 7’dan onlayn banking, pochta parollari yoki muhim hisoblar uchun foydalanmang va begonalarning bepul serverlari orqali login yubormang ([Bu xavfsizmi?](is-it-safe.uz.md)).
 

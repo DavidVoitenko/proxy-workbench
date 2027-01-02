@@ -11,7 +11,7 @@ order: 6.5
 
 [English](fix-internet.md)
 
-Bir VPN’i kapattınız veya kaldırdınız ve siteler açılmayı bıraktı. Başka bir program geride bir proxy veya DNS adresi bırakmış olabilir. Önce bir VPN uygulamasını kapatmak veya silmek için [Herhangi bir VPN nasıl kapatılır veya kaldırılır](turn-off-vpn.tr.md) rehberine bakın.
+Bir VPN’i kapattınız veya kaldırdınız ve siteler artık açılmıyor. Başka bir program geride bir proxy veya DNS adresi bırakmış olabilir. Önce bir VPN uygulamasını kapatmak veya silmek için [Herhangi bir VPN nasıl kapatılır veya kaldırılır](turn-off-vpn.tr.md) rehberine bakın.
 
 **Gereken kart: VPN sonrası interneti düzelt**
 
@@ -21,7 +21,7 @@ Bir VPN’i kapattınız veya kaldırdınız ve siteler açılmayı bıraktı. B
 
 Şunlara bakar:
 - Windows, macOS ve Linux’ta sistem proxy’si ve otomatik proxy seçimi (PAC veya WPAD).
-- Dinleyen bir DNS hizmeti yokken `127.0.0.1` adresini veya kullanılamayan bir adresi gösterenler dahil DNS adresleri.
+- Çalışan bir DNS hizmeti yokken `127.0.0.1` adresini veya kullanılamayan bir adresi gösterenler dahil DNS adresleri.
 - VPN uygulamalarının bıraktığı varsayılan yollar ve ağ bağdaştırıcıları.
 - Bilinen VPN ve proxy araçlarının arka plan hizmetleri.
 - Proxy ortam değişkenleri (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `FTP_PROXY`, `NO_PROXY`).
@@ -30,7 +30,7 @@ Bir VPN’i kapattınız veya kaldırdınız ve siteler açılmayı bıraktı. B
 
 Bir satırın yanında görünen uygulama adları ipucudur. Gerçek neden farklı olabilir.
 
-## 2. Onayla düzeltin ve Geri al
+## 2. Onayınızla düzeltin ve Geri al
 
 İncelemeden sonra uygulama yapabileceği güvenli değişikliklerin bir listesini gösterir. Sizin yerinize hiçbir şey işaretlenmez.
 
@@ -47,11 +47,11 @@ Denetimi yeniden çalıştırmak kayıtlı yedekleri bozmaz. Yedeklemeden sonra 
 ## 3. Proxy kendi kendine yeniden açılıyor
 
 Bazı programlar oturum açıldığında veya belirli aralıklarla sistem proxy’sini yeniden açar. İnceleme şunları işaretler:
-- **Windows:** Adlarında veya komutlarında bir VPN ya da proxy yazıcı (`ProxyEnable`, `ProxyServer`, `AutoConfigURL`, `winhttp set proxy`, `Set-ItemProperty` veya `reg add`) geçen başlangıç öğeleri ve etkin zamanlanmış görevler.
+- **Windows:** Adlarında veya komutlarında bir VPN ya da proxy ayarı yazan bir ifade (`ProxyEnable`, `ProxyServer`, `AutoConfigURL`, `winhttp set proxy`, `Set-ItemProperty` veya `reg add`) geçen başlangıç öğeleri ve etkin zamanlanmış görevler.
 - **macOS:** `~/Library/LaunchAgents` içindeki etkin plist dosyaları.
 - **Linux:** `~/.config/autostart` içindeki etkin `.desktop` dosyaları.
 
-Proxy yazdığı belirtilen satırlar, komutun proxy ayarlarını değiştirdiğini gösterir. Başlangıç, Görev Zamanlayıcısı, Oturum Açma Öğeleri veya masaüstü otomatik başlatma ayarlarını açın, o adı bulun ve programın içinde otomatik proxy kurulumunu kapatın.
+Proxy ayarı yazdığı belirtilen satırlar, komutun proxy ayarlarını değiştirdiğini gösterir. Başlangıç, Görev Zamanlayıcısı, Oturum Açma Öğeleri veya masaüstü otomatik başlatma ayarlarını açın, o adı bulun ve programın içinde otomatik proxy kurulumunu kapatın.
 
 ## 4. WSL 2 ve Docker
 

@@ -16,7 +16,7 @@ CapCut ağ hatası veriyor, bölgenin kullanılamadığını söylüyor ya da ş
 ## Bilgisayarda
 
 1. Proxy Workbench’i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Açılması gereken siteleri belirle** ve **Hangi siteler açılmalı?** seçeneklerine basın. `capcut.com` yazın ve arama sırasında web sitesinin yanıt verdiğini kontrol etmek için **Kaydet** düğmesine basın. Bu kontrol şablonları veya yüklemeleri kapsamaz.
+2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Açılması gereken siteleri belirleyin** ve **Hangi siteler açılmalı?** seçeneklerine basın. `capcut.com` yazın ve arama sırasında web sitesinin yanıt verdiğini kontrol etmek için **Kaydet** düğmesine basın. Bu kontrol şablonları veya yüklemeleri kapsamaz.
 3. **Ülke** düğmesine basın, CapCut’ın açık olduğu bir ülke seçin ve **Bağlan** düğmesine basın.
 4. Sadece tarayıcıyı değil CapCut masaüstü uygulamasını kullanıyorsanız **Tüm bilgisayar** seçeneğini açın ([VPN üzerinden nelerin geçeceğini seçin](whole-computer.tr.md)).
 5. CapCut önbelleğini veya tarayıcı çerezlerini temizleyip CapCut’ı yeniden başlatın.

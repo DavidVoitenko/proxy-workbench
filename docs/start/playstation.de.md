@@ -39,12 +39,14 @@ Auf einer PlayStation lässt sich keine VPN-App installieren, aber Sie können e
 
 **So erkennen Sie, dass es funktioniert:** Neben der Konsolenadresse zeigt der Computer **Funktioniert über diesen Computer.** an, und der PlayStation-Test ist erfolgreich.
 
+Unter Windows 11 24H2 oder neuer können Sie das VPN selbst auch über ein temporäres WLAN ohne Proxy-Einstellung teilen: Starten Sie Proxy Workbench als Administrator, verbinden Sie sich über einen Server mit **Ganzer Computer** und **Meine Adresse immer verbergen**, klicken Sie unter **Fernseher und Konsole** auf **VPN über WLAN teilen**, verbinden Sie die PlayStation mit diesem Netzwerk und stellen Sie DNS manuell auf `1.1.1.1` und `1.0.0.1` ein. Damit wird auch UDP übertragen (Online-Spiele und Sprachchat), und bei einem Verbindungsabbruch des VPN wird der direkte Internetzugang blockiert. Zum Beenden klicken Sie auf **WLAN-Freigabe beenden und Einstellungen wiederherstellen**.
+
 ## Was über die Verbindung läuft und wie Sie zurückwechseln
 
 - PlayStation Store, Video-Apps und Spieledownloads laufen über das VPN (nur TCP).
-- Online-Spiele nutzen meist UDP und umgehen den Proxy. Dafür brauchen Sie [Ihren eigenen Server](i-have-a-key.de.md) auf einem Router oder ein [VPN für das ganze Zuhause](home-gateway.de.md) auf einem per Kabel verbundenen Linux-Computer mit eigenem Server (kostenlose Server eignen sich für Store, Video und Downloads, nicht für Online-Spiele mit Freunden). Siehe [Fernseher, Konsole oder Router](tv-console-router.de.md).
+- Online-Spiele nutzen meist UDP und umgehen den Proxy. Dafür brauchen Sie [Ihren eigenen Server](i-have-a-key.de.md) auf einem Router, das oben beschriebene temporäre WLAN unter Windows 11 24H2+ oder ein [VPN für das ganze Zuhause](home-gateway.de.md) auf einem per Kabel verbundenen Linux-Computer mit eigenem Server (kostenlose Server eignen sich für Store, Video und Downloads, nicht für Online-Spiele mit Freunden). Siehe [Fernseher, Konsole oder Router](tv-console-router.de.md).
 - Auf dem Android-Handy gilt die Freigabe nur für die aktuelle Sitzung. Wenn das VPN oder Wi-Fi ausfällt, wird das Teilen automatisch beendet. Tippen Sie neben dem Gerät auf **Trennen** oder auf **Teilen ausschalten**, um es zu beenden.
-- Auf dem Computer bleibt der Zugriff nach einem Neustart im selben Heimnetzwerk gespeichert (bis zu 8 Geräte gleichzeitig). Tippen Sie neben dem Gerät auf **Entfernen** oder auf **Für alle ausschalten**, um ihn zu beenden.
+- Auf dem Computer bleibt der Zugriff nach einem Neustart im selben Heimnetzwerk gespeichert (bis zu 8 Geräte gleichzeitig). Klicken Sie neben dem Gerät auf **Entfernen** oder auf **Für alle ausschalten**, um ihn zu beenden.
 - Wenn das Teilen endet oder der Computer ausgeschaltet ist, hat die PlayStation kein Internet. Öffnen Sie dasselbe Proxy-Server-Menü und stellen Sie es auf Nicht verwenden.
 
 ## Wenn es nicht geklappt hat

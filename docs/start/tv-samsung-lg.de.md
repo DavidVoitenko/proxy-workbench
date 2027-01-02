@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "Samsung- und LG-Fernseher über ein VPN"
-description: "Auf Tizen oder webOS lässt sich keine unserer VPN-Apps installieren. Nutzen Sie ein Heim-Gateway oder einen Computer oder ein Handy neben dem Fernseher."
+description: "Auf Tizen oder webOS lässt sich keine unserer VPN-Apps installieren. Nutzen Sie ein Heim-Gateway, einen Computer oder ein Handy neben dem Fernseher."
 entrance: open
 order: 20.3
 ---
@@ -20,7 +20,7 @@ Auf Samsung-Fernsehern läuft Tizen und auf LG-Fernsehern webOS. Unsere App läs
 1. Samsung: Öffnen Sie Einstellungen → Allgemein (oder Verbindung) → Netzwerk → Netzwerkstatus → IP-Einstellungen. Stellen Sie IP-Einstellung und DNS-Einstellung auf Manuell eingeben.
 2. LG mit webOS 6 oder neuer: Öffnen Sie Alle Einstellungen → Allgemein → Netzwerk, wählen Sie die Kabel- oder WLAN-Verbindung und dann Bearbeiten (bei WLAN: Erweiterte WLAN-Einstellungen). Schalten Sie Automatisch einstellen aus. Auf älteren Modellen starten Sie unter Alle Einstellungen → Netzwerk oder Verbindung.
 3. Geben Sie IP-Adresse, Subnetzmaske, Gateway und DNS aus dem Gateway ein und verbinden Sie sich.
-4. Um zurückzugehen, stellen Sie alles wieder auf automatisch.
+4. Um das rückgängig zu machen, stellen Sie alles wieder auf automatisch.
 
 Prüfen Sie auch [IPv6](home-gateway.de.md#ipv6-prüfen) im Router, sonst geht ein Teil des Datenverkehrs am VPN vorbei.
 

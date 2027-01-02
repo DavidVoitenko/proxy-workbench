@@ -17,14 +17,12 @@ Trò chuyện Discord không mở được, gọi thoại bị kẹt ở RTC Con
 
 ## Chỉ Discord đi qua VPN (Windows và Linux)
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
+1. Mở Proxy Workbench rồi chọn **Internet**. Nhấn **Tất cả cách và cài đặt**, sau đó chọn **Chọn trang web đi qua kết nối**.
+2. Chỉ tiếp tục nếu bạn đồng ý cho các chương trình khác dùng địa chỉ thật của mình. Dưới mục **Chương trình**, chọn **Chỉ các chương trình này đi qua VPN**, nhấn **Chọn chương trình**, rồi chọn Discord (nếu bản cập nhật đặt nó trong thư mục phiên bản, hãy chọn tệp chạy Discord bên trong thư mục đó).
+3. Bật **Toàn bộ máy tính, mọi chương trình (VPN)** để ứng dụng có thể phân luồng theo từng chương trình và truyền UDP.
+4. Nhấn **Lưu**, rồi nhấn **Kết nối** ([Chọn thứ gì đi qua VPN](whole-computer.vi.md)).
 
-1. Mở Proxy Workbench rồi chọn **Internet**. Nhấn **All ways and settings** (Tất cả cách và cài đặt), sau đó **Choose which sites go through the connection** (Chọn trang web đi qua kết nối).
-2. Chỉ tiếp tục nếu bạn đồng ý cho các chương trình khác dùng địa chỉ thật của mình. Dưới mục **Programs** (Chương trình), chọn **Only these programs through the VPN** (Chỉ các chương trình này đi qua VPN), nhấn **Choose a program** (Chọn chương trình), rồi chọn Discord (nếu bản cập nhật đặt nó trong thư mục phiên bản, hãy chọn tệp chạy Discord bên trong thư mục đó).
-3. Bật **Whole computer, every program (VPN)** (Toàn bộ máy tính, mọi chương trình (VPN)) để ứng dụng có thể phân luồng theo từng chương trình và truyền UDP.
-4. Nhấn **Save** (Lưu), rồi nhấn **Connect** (Kết nối) ([Chọn thứ gì đi qua VPN](whole-computer.vi.md)).
-
-Nếu máy Mac của bạn không có mục chọn chương trình, hãy bật **Entire computer** (Toàn bộ máy tính) cho cuộc gọi thoại, hoặc dùng **Only sites from my list** (Chỉ trang web trong danh sách của tôi) cho chat trên web.
+Nếu máy Mac của bạn không có mục chọn chương trình, hãy bật **Toàn bộ máy tính** cho cuộc gọi thoại, hoặc dùng **Chỉ các trang trong danh sách của tôi** cho chat trên web.
 
 ## Trên điện thoại Android
 
@@ -36,7 +34,7 @@ Máy chủ miễn phí thường chặn UDP hoặc ngắt giữa cuộc gọi; n
 
 ## Nếu không hoạt động
 
-- Cuộc gọi thoại vẫn kẹt ở RTC Connecting hoặc No Route. Đảm bảo đã bật **Entire computer** (Toàn bộ máy tính), sau đó nhấn **Another server** (Máy chủ khác) để tìm máy chủ truyền được UDP.
+- Cuộc gọi thoại vẫn kẹt ở RTC Connecting hoặc No Route. Đảm bảo đã bật **Toàn bộ máy tính**, sau đó nhấn **Máy chủ khác** để tìm máy chủ truyền được UDP.
 - Discord ngừng hoạt động sau khi cập nhật. Bản cập nhật có thể đổi vị trí tệp chương trình. Hãy xóa dòng cũ rồi chọn lại tệp Discord mới.
 - Cuộc gọi thoại chỉ hoạt động trên trình duyệt. Hãy kiểm tra quy tắc tường lửa hoặc phần mềm diệt virus trên máy đối với Discord theo gợi ý trong [Hỗ trợ Discord](https://support.discord.com/hc/articles/360028038312-Voice-Connection-Errors).
 

@@ -123,7 +123,7 @@ class QuickTestTests(unittest.TestCase):
             elapsed = time.monotonic() - started
         self.assertLess(elapsed, 5, 'the quick test ran without a whole-call deadline')
         self.assertTrue(answer['timed_out'])
-        self.assertEqual(answer['error'], 'E_LIMIT_BUDGET')
+        self.assertEqual(answer['error'], 'TIMEOUT')
         self.assertEqual(answer['scope']['whole_deadline_s'], 0.4)
 
     def test_a_failed_measurement_reports_the_code_and_never_a_pass(self):

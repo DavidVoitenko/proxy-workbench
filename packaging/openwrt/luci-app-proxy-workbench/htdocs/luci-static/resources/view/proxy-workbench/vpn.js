@@ -305,7 +305,7 @@ return view.extend({
 					}
 				}, _('Use this server'))
 			]));
-		else if (check.error && !(check.servers || []).some(function(one) { return one.error; }))
+		else if (check.error && !(check.servers || []).some(function(one) { return one.error === check.error; }))
 			this.checkBox.appendChild(E('p', {}, errorLabel(check.error)));
 
 		if (check.state === 'checking' && !this.waiting) {
@@ -313,7 +313,7 @@ return view.extend({
 			window.setTimeout(function() {
 				self.waiting = false;
 				self.ownSeen = null;
-				callStatus().then(function(s) { self.updateView(s); });
+				callStatus().then(function(s) { self.updateView(s); }).catch(function() {});
 			}, 2000);
 		}
 	},

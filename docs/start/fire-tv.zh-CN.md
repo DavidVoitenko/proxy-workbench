@@ -17,7 +17,7 @@ order: 20.6
 
 打开 **设置 → 我的 Fire TV（或 设备和软件）→ 关于**，查看系统版本。
 
-- **Fire OS 7 或更新：** 可以安装此应用。根据 [Amazon 的列表](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)，包括 Fire TV Stick 4K（2023）、4K Max（2023）和 4K Plus（2025）。这包括第 3 代 Stick、Stick Lite 和初代 4K Max。
+- **Fire OS 7 或更新：** 可以安装此应用。根据 [Amazon 的列表](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)，包括 Fire TV Stick 4K（2023）、4K Max（2023）和 4K Plus（2025）。第 3 代 Stick、Stick Lite 和初代 4K Max 也同样适用。
 - **Fire OS 6 或更旧：** 无法安装，因为我们的应用需要 Android 8，而 [Fire OS 6 基于 Android 7.1](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html)。
 - **Vega OS：** 我们的 Android 安装包无法在该系统上安装。这类设备包括例如 4K Select 和 2026 年新款电视棒，请查看[列表](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)。
 

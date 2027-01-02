@@ -44,7 +44,7 @@
     return 'request';
   }
   const aliases = {
-    session_required:'session', E_AUTH_EXPIRED:'session', E_AUTH_REVOKED:'session',
+    session_required:'session', E_AUTH_EXPIRED:'access', E_AUTH_REVOKED:'access',
     E_AUTH_RATE_LIMITED:'rate', provider_rate:'rate', check_cooldown:'rate', cooldown:'rate',
     busy:'busy', E_STATE_JOB_RUNNING:'busy', E_CONFLICT_BUSY:'busy', explanation_busy:'busy',
     invalid_plan:'plan', invalid_target:'plan', invalid_profile:'plan', invalid_scope:'plan',

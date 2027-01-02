@@ -97,7 +97,7 @@ Google은 [Android 개발자 인증](https://developer.android.com/developer-ver
 1. Android에서 미인증 앱용 고급 설치 절차를 제공하면 개발자 옵션에서 일회성 설정(대기 기간 포함)을 완료한 뒤 다운로드 페이지의 `.apk`를 설치하세요. 거기에서 항상 SHA-256을 확인하고, 악성코드 경고는 절대 끄지 마세요.
 2. 대기 기간 없이 컴퓨터에서 USB 케이블로 설치하려면 아래 단계를 따르세요. Google은 이전과 마찬가지로 `adb` USB 설치를 계속 허용해요.
 
-컴퓨터의 Proxy Workbench에서 **All ways and settings → Phone and other devices → Android phone** (모든 방법 및 설정 → 휴대전화 및 기타 기기 → Android 휴대전화)을 연 다음 **Install on the phone by cable** (케이블로 휴대전화에 설치)을 누르세요. 카드가 휴대전화를 감지하고 현재 단계를 표시해요.
+컴퓨터의 Proxy Workbench에서 **모든 방법 및 설정 → 휴대전화 및 기타 기기 → Android 휴대전화**를 연 다음 **케이블로 휴대전화에 설치**를 누르세요. 카드가 휴대전화를 감지하고 현재 단계를 표시해요.
 
 1. **케이블로 휴대전화를 연결하세요.** 충전 전용이 아닌 데이터 전송이 되는 USB 케이블을 사용하세요.
 2. **USB 디버깅을 켜세요.**
@@ -105,9 +105,9 @@ Google은 [Android 개발자 인증](https://developer.android.com/developer-ver
    - **Samsung:** **설정 → 휴대전화 정보 → 소프트웨어 정보** → **빌드 번호**를 7번 누르기 → **개발자 옵션 → USB 디버깅**(Samsung이 설치를 차단하면 **보안 및 개인정보 보호**에서 **Auto Blocker**를 끄세요).
    - **Xiaomi:** **설정 → 휴대전화 정보** → **OS 버전**을 7번 누르기 → **추가 설정 → 개발자 옵션** → **USB 디버깅** 및 **USB로 설치** 켜기.
 3. **휴대전화에서 이 컴퓨터를 허용하세요.** 화면 잠금을 풀고 USB 디버깅 허용 창이 뜨면 **허용**을 누르세요.
-4. **Install** (설치)을 누르세요. 프로그램이 휴대전화의 프로세서 종류를 확인한 뒤 버튼을 눌렀을 때만 맞는 릴리스 APK를 다운로드하고, SHA-256과 프로젝트의 서명 인증서를 모두 확인해요.
+4. **설치**를 누르세요. 프로그램이 휴대전화의 프로세서 종류를 확인한 뒤 버튼을 눌렀을 때만 맞는 릴리스 APK를 다운로드하고, SHA-256과 프로젝트의 서명 인증서를 모두 확인해요.
 
-컴퓨터에 Android Platform Tools(`adb`)가 없으면 카드에 공식 Google 링크([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools))가 표시돼요. ZIP을 받아 **다운로드** 폴더 안에 `platform-tools`가 들어가도록 압축을 풀고 **Check again** (다시 확인)을 누르세요(또는 `platform-tools`를 표준 Android SDK 폴더에 두세요: Windows는 `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS는 `~/Library/Android/sdk/`, Linux는 `~/Android/Sdk/`). 프로그램은 `adb`를 몰래 다운로드하지 않아요.
+컴퓨터에 Android Platform Tools(`adb`)가 없으면 카드에 공식 Google 링크([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools))가 표시돼요. ZIP을 받아 **다운로드** 폴더 안에 `platform-tools`가 들어가도록 압축을 풀고 **다시 확인**을 누르세요(또는 `platform-tools`를 표준 Android SDK 폴더에 두세요: Windows는 `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS는 `~/Library/Android/sdk/`, Linux는 `~/Android/Sdk/`). 프로그램은 `adb`를 몰래 다운로드하지 않아요.
 
 휴대전화는 Android 8 이상이어야 해요. 같은 버전이나 더 새 버전이 이미 설치돼 있으면 카드가 알려 줘요. 다른 사람이 서명한 사본은 자동으로 삭제하지 않아요. 휴대전화에 앱을 설치해 연 다음 **개발자 옵션**에서 **USB 디버깅**을 다시 끄세요.
 
@@ -126,6 +126,6 @@ Google은 [Android 개발자 인증](https://developer.android.com/developer-ver
 
 - **주소 자동 변경.** **더보기 → 고급 사용자용 → 주소 자동 변경**에서 10분, 30분 또는 60분마다 바꾸도록 선택하세요. 앱은 연결된 동안 다른 서버를 찾아 작동하는 경우에만 전환해요.
 - **내 서버.** **더보기 → 내 서버 또는 프록시** 입력란에는 `vless://…` 같은 링크도 입력할 수 있어요. [내 서버](i-have-a-key.ko.md)
-- **컴퓨터에 있는 내 서버.** 컴퓨터에서 **All ways and settings** (모든 방법 및 설정)을 누른 다음 **Connect a phone, a TV, a console or a router** (휴대전화, TV, 콘솔 또는 공유기 연결)을 누르세요. **Android**를 선택하고 카메라를 코드에 대면 앱이 설치돼요. **The app is installed** (앱 설치 완료)를 누르세요. 내 서버가 담긴 다음 코드는 앱에서 직접 스캔하세요. **더보기 → 내 서버 또는 프록시 → QR 코드 스캔**
+- **컴퓨터에 있는 내 서버.** 컴퓨터에서 **모든 방법 및 설정**을 누른 다음 **휴대전화, TV, 콘솔 또는 공유기 연결**을 누르세요. **Android 휴대전화**를 선택하고 카메라를 코드에 대면 앱이 설치돼요. **앱이 설치됐어요**를 누르세요. 내 서버가 담긴 다음 코드는 앱에서 직접 스캔하세요. **더보기 → 내 서버 또는 프록시 → QR 코드 스캔**
 
 문제가 해결되지 않았나요? AI에 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

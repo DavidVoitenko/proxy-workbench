@@ -34,7 +34,7 @@ Bạn cần Android 8 trở lên và không cần tài khoản.
 
 1. Cài **Hiddify Proxy & VPN** từ [App Store](https://apps.apple.com/app/id6596777532) (nhà phát triển Holistic Resilience, iPadOS 15.5 trở lên). Nếu không có ở khu vực của bạn, hãy cài **Karing** từ [App Store](https://apps.apple.com/app/id6472431552) (nhà phát triển Supernova Nebula LLC, iPadOS 15.0 trở lên).
 2. Mở [trang máy chủ](https://proxyworkbench.com/servers.vi.html) trên iPad rồi cuộn tới bảng **Quốc gia**.
-3. Trong Hiddify, chạm **Hiddify** ở dòng của bất kỳ quốc gia nào khác quốc gia của bạn, xác nhận **Add profile?** → **OK**, rồi nhấn **Tap to connect**. Trong Karing, chạm **Sao chép liên kết** rồi nhập theo hướng dẫn tại [hướng dẫn cho iPhone và iPad](iphone-without-computer.vi.md#nếu-không-có-hiddify-trong-app-store).
+3. Trong Hiddify, chạm **Hiddify** ở dòng của bất kỳ quốc gia nào khác quốc gia của bạn, xác nhận **Add profile?** → **OK**, rồi nhấn **Tap to connect**. Trong Karing, chạm **Sao chép liên kết** rồi nhập theo [hướng dẫn cho iPhone và iPad](iphone-without-computer.vi.md#nếu-không-có-hiddify-trong-app-store).
 4. Cho phép cấu hình VPN khi iPadOS hỏi ([Apple](https://support.apple.com/en-gb/guide/platform-support/sup7e57396ba/web)) rồi đợi hiện **Connected**.
 
 Bạn cũng có thể kết nối iPad [qua máy tính](phone-iphone.vi.md) hoặc [từ điện thoại Android](android-hotspot-vpn.vi.md).

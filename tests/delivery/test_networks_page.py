@@ -57,12 +57,15 @@ class NetworksPageTests(unittest.TestCase):
                 self.assertTrue(20 <= len(own['description']) <= 175, len(own['description']))
                 for trail, val in texts(own):
                     self.assertTrue(isinstance(val, str) and val.strip(), trail)
-                    self.assertNotIn('!', val, trail)
+                    if trail != 'operators.kg-o':   # The operator is really called so.
+                        self.assertNotIn('!', val, trail)
                     self.assertNotIn('—', val, trail)
                 self.assertEqual(set(own['countries']), set(field_report.COUNTRIES))
                 self.assertEqual(set(own['operators']), expected_ops)
                 self.assertEqual(set(own['regions']), set(field_report.REGIONS))
                 self.assertEqual(set(own['methods']), set(field_report.METHODS))
+        for op_id, name in data['ru']['operators'].items():
+            self.assertNotIn('(formerly ', name, op_id)
 
         for name, expected_lang in (('networks.html', 'en'), ('networks.ru.html', 'ru')):
             fields = front_matter(DOCS / 'pages' / name)
@@ -91,6 +94,27 @@ class NetworksPageTests(unittest.TestCase):
             'window_weeks': 8,
             'rows': [],
         })
+
+    def test_the_table_of_the_laboratory_has_a_word_for_everything(self):
+        table = json.loads((DOCS / '_data/closed_networks.json').read_text(encoding='utf-8'))
+        include = (DOCS / '_includes/closed-networks.html').read_text(encoding='utf-8')
+        self.assertIn('{% include closed-networks.html %}', (DOCS / '_layouts/networks.html').read_text(encoding='utf-8'))
+        order = re.search(r'assign order = "([^"]+)"', include)[1].split(',')
+        cases = re.search(r'assign cases = "([^"]+)"', include)[1].split(',')
+        self.assertEqual(set(order), set(table['presses']))
+        self.assertRegex(table['date'], r'^\d{4}-\d\d-\d\d$')
+        for code, own in load(DOCS / '_data' / 'networks.yml').items():
+            lab = own['lab']
+            self.assertEqual(set(lab['networks']), set(order), code)
+            self.assertEqual(set(lab['cases']), set(cases), code)
+            kinds = {label.partition(' ')[0] for label in table['kinds']['open']}
+            self.assertLessEqual(kinds, set(lab['kinds']), code)
+            self.assertTrue('not in a real network' in lab['note'] or 'не в настоящей сети' in lab['note'])
+        for name in order:                      # A press that has never been made would look like a closed network.
+            for app in ('computer-with-core', 'phone'):
+                self.assertLessEqual(set(cases), set(table['presses'][name][app]), (name, app))
+        self.assertIn('all.opens != "no" and', include)
+        self.assertNotIn('all.opens == "yes" and', include)
 
     def test_networks_js_empty_state(self):
         data = load(DOCS / '_data' / 'networks.yml')['en']

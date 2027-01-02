@@ -163,8 +163,10 @@ function renderSources(report, urls, keys=[], quality={}) {
         statusBadge = `<span class="badge status-badge pass"><span class="badge-icon">${typeof pwIcon === 'function' ? pwIcon('check', 12) : '✓'}</span> ${esc(t('report.statusDone'))}</span>`;
       }
     } else {
-      const errText = row.error || t('report.statusError');
-      statusBadge = `<span class="badge status-badge fail" title="${esc(row.error || '')}"><span class="badge-icon">${typeof pwIcon === 'function' ? pwIcon('x', 12) : '×'}</span> ${esc(errText.length > 20 ? errText.slice(0, 19) + '…' : errText)}</span>`;
+      // The code is for a report, the reason in words is for the person. Half a code helps nobody.
+      const reason = row.error ? serverCodeText(row.error) : '';
+      statusBadge = `<span class="badge status-badge fail" title="${esc(row.error || '')}"><span class="badge-icon">${typeof pwIcon === 'function' ? pwIcon('x', 12) : '×'}</span> ${esc(t('report.statusError'))}</span>${
+        reason ? `<small class="hint">${esc(reason)}</small>` : ''}`;
     }
 
     const blockedBadge = (row.blocked && row.blocked > 0)

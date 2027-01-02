@@ -15,7 +15,7 @@ iPhone · iPad · Mac · Apple TV
 
 ## 1. Debian / Ubuntu · systemd · SSH · UDP 500/4500
 
-İzi hostinq paneli ilə tutuşdurun. Ünvanı, SSH açarının yolunu və serverin açıq açarını əvəz edin. Quraşdırmanı təsdiqləməzdən əvvəl plana baxın.
+Barmaq izini hostinq paneli ilə tutuşdurun. Ünvanı, SSH açarının yolunu və serverin açıq açarını əvəz edin. Quraşdırmanı təsdiqləməzdən əvvəl plana baxın.
 
 ```sh
 proxy-workbench unblock server host-key SERVER_IP

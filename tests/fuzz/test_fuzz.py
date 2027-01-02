@@ -14,7 +14,7 @@ from unittest.mock import patch
 import zipfile
 
 from proxy_workbench.unblock.nodes.model import UnblockError
-from proxy_workbench.unblock.sharing import trip_kit
+from proxy_workbench.unblock.sharing import family_lan, trip_kit
 from tests.support.offline_guard import offline_network
 
 from . import engine, run
@@ -28,6 +28,7 @@ FOUND = (
     ('other-computer', PART.replace('"groups": ["manual"]', '"groups": 1.5')),
     ('other-computer', PART.replace('"subscriptions": [0]', '"subscriptions": 7')),
     ('trip-kit', json.dumps(KIT | dict(files={'servers/trip-de.pwopen': ''})).encode()),
+    ('family-phone', b'{"pwbpool":2,"nodes":[{"type":{"":null}}]}'),
 )
 
 
@@ -89,6 +90,21 @@ class Readers(unittest.TestCase):
                         read()
                     # The key of the server lists stays in such a build, and nothing is signed by it here.
                     self.assertIn(caught.exception.code, ('trusted_public_key_required', 'invalid_pack_signature'))
+
+    def test_family_phone_damaged_or_deep_json_is_refused(self):
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        key, nonce = bytes(32), bytes(12)
+        for body in (b'{bad', b'[' * 250_000):
+            sealed = nonce + AESGCM(key).encrypt(nonce, body, family_lan._SEAL)
+            with self.subTest(size=len(body)):
+                with self.assertRaises(UnblockError) as caught:
+                    family_lan._open_phone(key, sealed)
+                self.assertEqual(caught.exception.code, 'invalid_reply')
+
+    def test_security_md_names_the_real_number_of_readers(self):
+        text = (Path(__file__).resolve().parents[2] / 'SECURITY.md').read_text('utf-8')
+        self.assertIn(f'for {len(TARGETS)} readers:', text)
+        self.assertIn(f'для {len(TARGETS)} мест,', text)
 
 
 def _planted(text):

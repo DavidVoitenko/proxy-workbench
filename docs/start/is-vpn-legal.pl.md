@@ -15,7 +15,7 @@ Przepisy dotyczące VPN i proxy różnią się w zależności od kraju i zmienia
 
 ## Gdzie sprawdzić zasady, które Cię dotyczą
 
-1. **Prawo Twojego kraju (albo kraju podróży).** Sprawdź oficjalną stronę krajowego regulatora telekomunikacji, ministerstwa cyfryzacji lub oficjalną państwową bazę aktów prawnych.
+1. **Prawo Twojego kraju (albo kraju podróży).** Sprawdź oficjalną stronę krajowego regulatora telekomunikacji, ministerstwa łączności lub oficjalną państwową bazę aktów prawnych.
 2. **Zasady w pracy lub szkole.** Nawet tam, gdzie VPN jest legalny, pracodawca albo uczelnia mogą zabronić niezatwierdzonych aplikacji VPN na zarządzanych urządzeniach lub w sieci firmowej. Najpierw zapytaj administratora ([Czy mogę używać w pracy?](use-at-work.pl.md)).
 3. **Regulamin serwisu, który otwierasz.** Banki, sklepy internetowe, gry i serwisy streamingowe mają własne zasady. Wiele z nich ogranicza albo blokuje konta przy logowaniu z innego kraju lub ze współdzielonego adresu serwera.
 
@@ -23,8 +23,8 @@ Przepisy dotyczące VPN i proxy różnią się w zależności od kraju i zmienia
 
 - Proxy Workbench to ogólne narzędzie sieciowe o otwartym kodzie źródłowym, bez gwarancji ([Warunki korzystania](../terms.md)).
 - Aplikacja nie sprawdza lokalnych przepisów za Ciebie i nie potrafi ocenić, czy konkretne użycie jest dozwolone w Twoim miejscu pobytu.
-- Sam odpowiadasz za przestrzeganie prawa swojego kraju, zasad sieci i regulaminów odwiedzanych stron.
-- Szanuj serwery innych osób: bez ataków, spamu, nieuprawnionego dostępu i ciężkiego pobierania przez darmowe listy ([Czy to bezpieczne?](is-it-safe.pl.md)).
+- Odpowiadasz za przestrzeganie prawa swojego kraju, zasad sieci i regulaminów odwiedzanych stron.
+- Szanuj serwery innych osób: bez ataków, spamu, nieuprawnionego dostępu i pobierania dużych plików przez darmowe listy ([Czy to bezpieczne?](is-it-safe.pl.md)).
 
 ## Pytania przed włączeniem VPN
 

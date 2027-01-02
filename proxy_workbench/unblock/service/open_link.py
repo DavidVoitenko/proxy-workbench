@@ -23,9 +23,12 @@ def _layout(service):
     """The folders of the desktop program. A program without a window of its own has no links to open."""
     if service.application is None:
         return None
+    host = getattr(getattr(service.application, '_unblock', None), 'host', None)
+    if getattr(host, 'layout', None) is not None:
+        return host.layout
     from proxy_workbench.desktop.host import resolve_layout
     layout = resolve_layout()
-    return layout if layout.data == service.data.resolve() or layout.data == service.data else None
+    return layout if layout.data.resolve() == service.data.resolve() else None
 
 
 def view():

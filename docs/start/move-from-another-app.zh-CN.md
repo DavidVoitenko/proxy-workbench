@@ -13,9 +13,9 @@ order: 4.5
 
 您打算从其他 VPN 或代理应用切换到 Proxy Workbench，希望把服务器和网站列表带过来，同时不断网。
 
-**支持迁移的内容：** 链接（`vless://`、`vmess://`、`ss://`（含 Outline）、`trojan://`、`hysteria2://`、`tuic://`、`anytls://`、`wireguard://`、AmneziaVPN 的 `vpn://`）、`https://` 订阅、Clash/Mihomo YAML、sing-box JSON、Xray/V2Ray JSON、SIP008 JSON、WireGuard/AmneziaWG `.conf`、Base64 列表和 `.pwopen`。
+**支持迁移的内容：** 链接（`vless://`、`vmess://`、含 Outline 的 `ss://`、`trojan://`、`hysteria2://`、`tuic://`、`anytls://`、`wireguard://`、AmneziaVPN 的 `vpn://`）、`https://` 订阅、Clash/Mihomo YAML、sing-box JSON、Xray/V2Ray JSON、SIP008 JSON、WireGuard/AmneziaWG `.conf`、Base64 列表和 `.pwopen`。
 
-**不支持迁移的内容：** OpenVPN（`.ovpn`）、IKEv2、SoftEther，以及只能用邮箱和密码登录的封闭式付费 VPN 应用。如果服务商后台提供 WireGuard `.conf` 文件，可以改用该文件导入。
+**不支持迁移的内容：** OpenVPN（`.ovpn`）、IKEv2、SoftEther，以及只能用邮箱和密码登录的封闭式付费 VPN 应用。如果服务商的账号后台提供 WireGuard `.conf` 文件，可以改用该文件导入。
 
 1. 在旧应用（如 Hiddify、v2rayN、Nekobox、Clash、Outline、WireGuard 或 AmneziaVPN）中复制服务器链接或订阅地址，或者导出配置文件。请保管好密钥，不要外泄。
 2. 断开并关闭旧 VPN 应用，以免两个应用互相冲突（[如何关闭或移除任意 VPN](turn-off-vpn.zh-CN.md)）。

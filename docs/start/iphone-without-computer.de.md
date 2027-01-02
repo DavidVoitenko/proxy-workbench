@@ -11,7 +11,7 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-Wir haben keine eigene App im App Store. Fügen Sie unser Profil in der kostenlosen App sing-box hinzu oder nutzen Sie das integrierte VPN. Für fremde Server übernehmen wir keine Verantwortung.
+Wir haben keine eigene App im App Store. Installieren Sie die kostenlose App sing-box und fügen Sie unser Profil hinzu, oder nutzen Sie das integrierte VPN. Die öffentlichen Server werden von anderen betrieben. Für sie übernehmen wir keine Verantwortung.
 
 [sing-box · Profil mit zusätzlichen Optionen](iphone-auto-switch.de.md) · [Ohne Apps und App Store](iphone-built-in-vpn.de.md) · [Proxy Workbench zum Home-Bildschirm hinzufügen](iphone-home-screen.de.md)
 
@@ -23,7 +23,7 @@ Wir haben keine eigene App im App Store. Fügen Sie unser Profil in der kostenlo
 2. Lassen Sie **Alle Länder** ausgewählt oder tippen Sie auf **Land auswählen**. Tippen Sie auf **Zu sing-box hinzufügen**, dann auf **Öffnen** und bestätigen Sie den Import. Tippen Sie in sing-box auf **Import**, dann auf **Create**.
 3. Tippen Sie beim ersten Mal in sing-box auf **Install Network Extension**, dann auf **Erlauben**, und geben Sie Ihren iPhone-Code ein. Wählen Sie das neue Profil und tippen Sie auf ▶︎. Tippen Sie auf der Einrichtungsseite auf **VPN prüfen**.
 
-Schalten Sie das VPN in sing-box aus. Verbindet es sich erneut, deaktivieren Sie in den VPN-Einstellungen die Verbindung bei Bedarf.
+Zum Beenden schalten Sie das VPN in sing-box aus. Verbindet es sich erneut, deaktivieren Sie in den VPN-Einstellungen **Bei Bedarf verbinden**.
 
 [Ihr iPhone: ein Weg, der passt](iphone.de.md) · [VPN für ein Tablet: Android und iPad](tablet.de.md)
 
@@ -39,7 +39,7 @@ Fremde betreiben diese Server und sehen, welche Websites Sie öffnen. Geben Sie 
 6. Das iPhone fragt nach einer VPN-Konfiguration: Tippen Sie auf **Erlauben** und geben Sie Ihren iPhone-Code ein. Das müssen Sie nur einmal tun.
 7. Warten Sie auf **Verbunden** (Connected) und öffnen Sie die Website, die vorher nicht erreichbar war.
 
-Um das VPN auszuschalten, tippen Sie auf denselben großen Knopf. Kostenlose Server halten nicht lange. Wenn Websites nicht mehr aufgehen, tippen Sie auf den Knopf mit den zwei Pfeilen auf der Profilkarte, und Hiddify lädt eine frische Liste.
+Um das VPN auszuschalten, tippen Sie auf denselben großen Knopf. Kostenlose Server funktionieren oft nicht lange. Wenn Websites nicht mehr aufgehen, tippen Sie auf den Knopf mit den zwei Pfeilen auf der Profilkarte, und Hiddify lädt eine aktuelle Liste.
 
 ## Wenn Hiddify nicht in Ihrem App Store ist
 
@@ -57,12 +57,12 @@ Um das VPN auszuschalten, tippen Sie auf denselben Schild. Karing aktualisiert d
 ## Wenn es nicht funktioniert
 
 - **Der Hiddify-Link auf der Serverseite öffnet nichts.** Tippen Sie in derselben Zeile auf **Link kopieren**. Tippen Sie dann in Hiddify oben rechts auf **+** und auf **Zwischenablage** (Clipboard). Wenn das iPhone fragt, ob das Einfügen erlaubt werden soll, erlauben Sie es.
-- **Die App meldet, dass das Profil nicht hinzugefügt werden konnte.** Neben **Link kopieren** auf der Serverseite gibt es einen Link **Spiegelserver** mit derselben Liste unter einer anderen Adresse. Halten Sie den Finger darauf, kopieren Sie den Link und fügen Sie ihn stattdessen zur App hinzu.
-- **Das Verbinden hört nicht auf, oder es hat früher funktioniert und jetzt nicht mehr.** Die kostenlosen Server in Ihrer Liste sind vielleicht nicht mehr erreichbar, holen Sie sich also eine frische Liste. Tippen Sie in Hiddify auf der Profilkarte auf den Knopf mit den zwei Pfeilen. Öffnen Sie in Karing **Meine Profile** (My Profiles) und tippen Sie auf die Wolke mit dem Pfeil. Keine Änderung? Kopieren Sie den Link eines anderen Landes und fügen Sie ihn auf dieselbe Weise hinzu. Geben Sie dafür in Karing bei **Anmerkung** (Remark) einen anderen Namen ein.
+- **Die App meldet, dass das Profil nicht hinzugefügt werden konnte.** Neben **Link kopieren** auf der Serverseite gibt es einen Link **Spiegelserver** mit derselben Liste unter einer anderen Adresse. Halten Sie den Finger darauf, kopieren Sie den Link und fügen Sie ihn stattdessen in der App hinzu.
+- **Es versucht ständig zu verbinden, oder es hat früher funktioniert und jetzt nicht mehr.** Die kostenlosen Server in Ihrer Liste sind vielleicht nicht mehr erreichbar, holen Sie sich also eine aktuelle Liste. Tippen Sie in Hiddify auf der Profilkarte auf den Knopf mit den zwei Pfeilen. Öffnen Sie in Karing **Meine Profile** (My Profiles) und tippen Sie auf die Wolke mit dem Pfeil. Keine Änderung? Kopieren Sie den Link eines anderen Landes und fügen Sie ihn auf dieselbe Weise hinzu. Geben Sie dafür in Karing bei **Anmerkung** (Remark) einen anderen Namen ein.
 - **Es ist verbunden, aber eine Website öffnet sich nicht.** Wählen Sie selbst einen anderen Server. Tippen Sie in Hiddify auf die Serverkarte unter dem großen Knopf. Tippen Sie in Karing ganz unten auf die Zeile mit dem Server.
 - **Weder Hiddify noch Karing ist in Ihrem App Store.** Die Verfügbarkeit hängt vom Land Ihres Apple-Kontos ab. Wenn Sie Zugang zu einem Computer haben, probieren Sie die [drei Möglichkeiten mit einem Computer](phone-iphone.de.md), darunter auch eine ganz ohne App.
 - **Die App verlangt Geld.** Sowohl Hiddify Proxy & VPN als auch Karing sind kostenlos. Prüfen Sie den Namen des Entwicklers im App Store (Holistic Resilience bei Hiddify, Supernova Nebula LLC bei Karing): Es gibt Nachahmungen.
 
-Siehe auch: [Tabelle mit fünf kostenlosen Apps](iphone-apps.de.md) · [Anleitung für ältere iPhones](iphone-old.de.md) · [Hilfe nach einem iOS-Update](iphone-after-update.de.md).
+Siehe auch: [VPN-Profil mit automatischem Serverwechsel](iphone-auto-switch.de.md) · [Tabelle mit fünf kostenlosen Apps](iphone-apps.de.md) · [Anleitung für ältere iPhones](iphone-old.de.md) · [Hilfe nach einem iOS-Update](iphone-after-update.de.md).
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -32,21 +32,19 @@ Anda tidak dapat memasang aplikasi VPN di PlayStation, tetapi Anda bisa mengatur
 
 ## Dari komputer
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
-
-1. Buka Proxy Workbench di komputer, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download). Tekan **Connect** (Hubungkan).
-2. Tekan **All ways and settings → Connect a phone, a TV, a console or a router** (Semua cara dan setelan → Hubungkan ponsel, TV, konsol, atau router), lalu **TV and console** (TV dan konsol), **Console, or a TV with a proxy setting** (Konsol, atau TV dengan setelan proxy), dan **Show the address and the port** (Tampilkan alamat dan port). **Address** (Alamat) dan **Port** akan muncul di halaman tersebut (biasanya port `8888`, `8080`, atau `3128`). Pada Wi-Fi publik tanpa kata sandi, aplikasi akan bertanya dulu karena orang lain berbagi jaringan tersebut.
+1. Buka Proxy Workbench di komputer, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download). Tekan **Hubungkan**.
+2. Tekan **Semua cara dan setelan → Hubungkan ponsel, TV, konsol, atau router**, lalu **TV dan konsol**, **Konsol atau TV dengan setelan proxy**, dan **Tampilkan alamat dan port**. **Alamat** dan **Port** akan muncul di halaman tersebut (biasanya port `8888`, `8080`, atau `3128`). Pada Wi-Fi publik tanpa kata sandi, aplikasi akan bertanya dulu karena orang lain berbagi jaringan tersebut.
 3. Masukkan alamat dan port itu di PS5 atau PS4 pada menu Proxy Server yang sama, lalu pilih Use.
-4. Jalankan Test Internet Connection di PlayStation. Tekan **Yes, allow** (Ya, izinkan) di komputer, lalu ulangi Test Internet Connection di konsol.
+4. Jalankan Test Internet Connection di PlayStation. Tekan **Ya, izinkan** di komputer, lalu ulangi Test Internet Connection di konsol.
 
-**Cara mengetahui ini berhasil:** komputer menampilkan **It works through this computer.** (Berfungsi melalui komputer ini.) di samping alamat konsol, dan pengujian PlayStation berhasil.
+**Cara mengetahui ini berhasil:** komputer menampilkan **Berfungsi melalui komputer ini.** di samping alamat konsol, dan pengujian PlayStation berhasil.
 
 ## Apa yang melewati VPN dan cara mengembalikannya
 
 - PlayStation Store, aplikasi video, dan unduhan permainan melewati VPN (hanya TCP).
 - Bermain daring sebagian besar menggunakan UDP dan melewati proxy. Untuk bermain daring, Anda memerlukan [server Anda sendiri](i-have-a-key.id.md) di router, atau [VPN untuk seluruh rumah](home-gateway.id.md) di komputer Linux berkabel dengan server Anda sendiri (server gratis cocok untuk toko, video, dan unduhan, bukan untuk bermain daring bersama teman). Lihat [TV, konsol, atau router](tv-console-router.id.md).
 - Di ponsel Android, izin hanya berlaku untuk sesi ini. Jika VPN atau Wi-Fi terputus, berbagi berhenti otomatis. Ketuk **Putuskan** di samping perangkat atau **Hentikan** untuk mengakhirinya.
-- Di komputer, akses tetap tersimpan pada jaringan rumah yang sama setelah dimulai ulang (hingga 8 perangkat sekaligus). Gunakan **Remove** (Hapus) di samping perangkat atau **Turn off for all** (Matikan untuk semua) untuk mengakhirinya.
+- Di komputer, akses tetap tersimpan pada jaringan rumah yang sama setelah dimulai ulang (hingga 8 perangkat sekaligus). Gunakan **Hapus** di samping perangkat atau **Matikan untuk semua** untuk mengakhirinya.
 - Saat berbagi dihentikan atau komputer dimatikan, PlayStation tidak memiliki internet. Buka menu Proxy Server yang sama dan kembalikan ke Do Not Use.
 
 ## Jika tidak berhasil
