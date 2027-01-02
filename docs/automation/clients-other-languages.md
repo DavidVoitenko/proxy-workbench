@@ -72,6 +72,61 @@ try {
 
 Expected output: `200 OK`.
 
+## Puppeteer
+
+Chromium does not accept proxy credentials inside `--proxy-server`. Do not use
+`page.authenticate` for the gateway password either, because it also answers
+login challenges sent by destination websites and can leak the gateway token.
+
+Instead, attach a CDP session and handle `Fetch.authRequired` only when
+`authChallenge.source === 'Proxy'` and `authChallenge.origin === gateway.origin`
+(the same approach used in `examples/gateway-clients/puppeteer.mjs`):
+
+```js
+import puppeteer from 'puppeteer';
+
+const gateway = new URL(process.env.PROXY_WORKBENCH_GATEWAY || '[http://127.0.0.1:8899](http://127.0.0.1:8899)');
+if (gateway.protocol !== 'http:' || gateway.username || gateway.password) {
+  throw new Error('Use an HTTP gateway address without credentials.');
+}
+const token = process.env.PROXY_WORKBENCH_GATEWAY_TOKEN || '';
+
+const browser = await puppeteer.launch({
+  headless: true,
+  args: [`--proxy-server=${gateway.origin}`],
+});
+
+try {
+  const page = await browser.newPage();
+  if (token) {
+    // page.authenticate also answers website challenges.
+    const session = await page.createCDPSession();
+    const tried = new Set();
+    session.on('Fetch.requestPaused', ({ requestId }) =>
+      session.send('Fetch.continueRequest', { requestId }).catch(() => {}));
+    session.on('Fetch.authRequired', ({ requestId, authChallenge }) => {
+      const allowed =
+        authChallenge.source === 'Proxy' &&
+        authChallenge.origin === gateway.origin &&
+        !tried.has(requestId) &&
+        tried.size < 256;
+      if (allowed) tried.add(requestId);
+      return session.send('Fetch.continueWithAuth', {
+        requestId,
+        authChallengeResponse: allowed
+          ? { response: 'ProvideCredentials', username: 'user', password: token }
+          : { response: 'CancelAuth' },
+      }).catch(() => {});
+    });
+    await session.send('Fetch.enable', { handleAuthRequests: true });
+  }
+  const response = await page.goto('[https://example.org/](https://example.org/)', { timeout: 15000 });
+  const title = await page.title();
+  console.log(`HTTP ${response ? response.status() : 'none'} - ${title}`);
+} finally {
+  await browser.close();
+}
+
 ## Go
 
 Uses only the Go standard library (`net/http`, `net/url`, `os`, `time`). Save as `main.go` and run `go run main.go`.
