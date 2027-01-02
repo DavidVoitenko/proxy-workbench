@@ -116,8 +116,11 @@ class LocalApp(unittest.TestCase):
         os.environ['PROXY_WORKBENCH_DATA'] = '/kept'
         self.assertEqual(run(dict(good, server=reality)), 0)
         self.assertEqual(os.environ.get('PROXY_WORKBENCH_DATA'), '/kept')
+        for padded in (f'  {link}\n', f'\r\n\t{link} '):
+            self.assertEqual(run(dict(good, server=padded)), 0)
+            self.assertEqual(prepare.call_args.args[1]['PW_VPN_KEY'], link)
         self.assertEqual(run(dict(good, enabled=False)), 0)
-        self.assertEqual(start.call_count, 2)
+        self.assertEqual(start.call_count, 4)
         self.assertEqual(list(self.root.iterdir()), [])
         for value in (password, link, reality):
             self.assertFalse(value in self.output.getvalue() or value in str(start.call_args))

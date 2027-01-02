@@ -61,6 +61,65 @@ class DiagnosticScopeTests(unittest.TestCase):
             self.assertTrue(data['truncated'])
         return view, payload
 
+    def test_health_includes_limits_and_saved_control_without_probing(self):
+        rows = [measurement(1, 10)]
+        self.start(rows, passed=1)
+        report, _ = self.read()
+        checks = {item['name']: item for item in report['health']['checks']}
+        self.assertIn('limits', checks)
+        self.assertTrue(checks['limits']['ok'])
+        self.assertEqual(checks['limits']['detail'], f'control_requests={diagnostics.DEFAULT_CONTROL_LIMITS.total_requests}')
+        self.assertNotIn('control', checks)
+
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            job_id = 'a' * 20
+            conn.execute(
+                'INSERT OR IGNORE INTO job(id, kind, state, scope_json, collection_id, profile_id, profile_revision, created_at) '
+                'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                (job_id, 'run', 'succeeded', '{}', 'public-base', PROFILE, 1, NOW - 5),
+            )
+            payload_ok = json.dumps({
+                'binding': 'test',
+                'facts': {'state': 'ok', 'code': None, 'probes': [{'ok': True}, {'ok': True}]},
+            })
+            conn.execute(
+                'INSERT OR REPLACE INTO checkpoint(job_id, name, at, state_json) VALUES (?, ?, ?, ?)',
+                (job_id, 'direct_http_v1', NOW - 2, payload_ok),
+            )
+        report_ok, _ = self.read()
+        checks_ok = {item['name']: item for item in report_ok['health']['checks']}
+        self.assertIn('control', checks_ok)
+        self.assertTrue(checks_ok['control']['ok'])
+        self.assertEqual(checks_ok['control']['detail'], 'ok')
+
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            payload_outage = json.dumps({
+                'binding': 'test',
+                'facts': {'state': 'target_outage', 'code': 'TARGET_OUTAGE', 'probes': [{'ok': False}]},
+            })
+            conn.execute(
+                'UPDATE checkpoint SET at=?, state_json=? WHERE job_id=? AND name=?',
+                (NOW - 1, payload_outage, 'a' * 20, 'direct_http_v1'),
+            )
+        report_outage, _ = self.read()
+        checks_outage = {item['name']: item for item in report_outage['health']['checks']}
+        self.assertIn('control', checks_outage)
+        self.assertFalse(checks_outage['control']['ok'])
+        self.assertEqual(checks_outage['control']['code'], 'TARGET_OUTAGE')
+
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            payload_skipped = json.dumps({
+                'binding': 'test',
+                'facts': {'state': 'skipped', 'code': None, 'probes': []},
+            })
+            conn.execute(
+                'UPDATE checkpoint SET at=?, state_json=? WHERE job_id=? AND name=?',
+                (NOW, payload_skipped, 'a' * 20, 'direct_http_v1'),
+            )
+        report_skipped, _ = self.read()
+        checks_skipped = {item['name']: item for item in report_skipped['health']['checks']}
+        self.assertNotIn('control', checks_skipped)
+
     def test_newer_other_profile_cannot_change_published_failures_or_zero_explanation(self):
         # No successful address entered ranked.json. The failures still belong to this run.
         rows = [dict(measurement(i, 60 + i, 'UNREACHABLE'), published=False) for i in range(1, 4)]

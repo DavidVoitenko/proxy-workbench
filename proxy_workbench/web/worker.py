@@ -242,6 +242,8 @@ class WorkerMixin:
             command.append('--fail-fast' if settings['fail_fast'] else '--no-fail-fast')
             if not settings.get('check_certificates', True):
                 command.append('--no-check-certificates')
+            elif scope_collection and scope_collection != schema.PUBLIC_COLLECTION_ID:
+                command.append('--check-certificates')
             if settings['detect_protocols']:
                 command.append('--detect-protocols')
             if settings['exclude_hosting']:

@@ -653,11 +653,29 @@ public final class TunnelService extends VpnService {
         TunnelService service = instance;
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager != null) {
+            boolean quiet = DiscreetStore.disguised(context);
+            int visibility = quiet ? Notification.VISIBILITY_SECRET : Notification.VISIBILITY_PRIVATE;
             NotificationChannel channel = new NotificationChannel(CHANNEL,
-                DiscreetStore.disguised(context) ? Lang.t("discreet_channel") : "VPN",
+                quiet ? Lang.t("discreet_channel") : "VPN",
                 NotificationManager.IMPORTANCE_LOW);
-            if (DiscreetStore.disguised(context)) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+            channel.setLockscreenVisibility(visibility);
             manager.createNotificationChannel(channel);
+            String[][] others = {
+                {LOST, "health_stopped"},
+                {SEEN, "note_visible"},
+                {"autonet", "autonet_channel"},
+                {"safety", "safe_title"},
+                {"data", "daily_use_title"},
+                {"update", "menu_update"},
+            };
+            for (String[] entry : others) {
+                NotificationChannel existing = manager.getNotificationChannel(entry[0]);
+                if (existing == null) continue;
+                NotificationChannel updated = new NotificationChannel(entry[0],
+                    quiet ? Lang.t("discreet_channel") : Lang.t(entry[1]), existing.getImportance());
+                updated.setLockscreenVisibility(visibility);
+                manager.createNotificationChannel(updated);
+            }
         }
         if (service != null && service.foreground) {
             service.lastNotification = null;

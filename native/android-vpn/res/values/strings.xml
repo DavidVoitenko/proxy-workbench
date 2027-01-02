@@ -403,7 +403,7 @@
     <string name="pool_no_servers">The servers appear here after you import a file.</string>
     <string name="pool_not_confirmed">Saving was not confirmed. Check the list of servers.</string>
     <string name="pool_open">Open the pool</string>
-    <string name="pool_open_file">Open a file</string>
+    <string name="pool_open_file">Open the file</string>
     <string name="pool_open_text">The open TXT contains passwords.</string>
     <string name="pool_other_mode">The connection of the main page is on. Disconnect there to use this pool.</string>
     <string name="pool_owner">I confirm that I may use these servers and this DNS. The saved pool will be replaced. The VPN stays off.</string>
@@ -445,6 +445,7 @@
     <string name="pool_unreadable">The saved pool cannot be read. Tap “Delete the pool”, then open the file again.</string>
     <string name="public_risk">Strangers run these servers. The owner sees which sites you open and can read unprotected pages. Do not enter passwords or open your bank through them.</string>
     <string name="quic">Video may start sooner, but sites open less often without a server</string>
+    <string name="quic_title">QUIC (UDP 443)</string>
     <string name="receive_add">Look at the servers and add them</string>
     <string name="receive_check">Check the file</string>
     <string name="receive_checking">Checking the file…</string>

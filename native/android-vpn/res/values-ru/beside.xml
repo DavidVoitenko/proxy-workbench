@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">QR-код для настройки VPN</string>
     <string name="beside_address">Адрес</string>
     <string name="beside_port">Порт</string>
+    <string name="beside_pac">Автоматическая настройка (PAC)</string>
     <string name="beside_copy_hint">Нажмите, чтобы скопировать</string>
     <string name="beside_steps_title">На устройстве без камеры</string>
     <string name="beside_step_one">Откройте настройки сети и подключитесь к тому же Wi-Fi или точке доступа.</string>

@@ -17,6 +17,7 @@
     <string name="games_none_better">No better server found</string>
     <string name="games_two_servers">Not available while two servers in a row are turned on.</string>
     <string name="games_apps_section">Only the game uses the VPN</string>
+    <string name="games_only_shows_address">All other apps will go online directly, and sites will see your real address. Use the VPN only for the game?</string>
     <string name="games_apps_changed">App choice changed: now only the ticked apps use the VPN.</string>
     <string name="games_apps_restored">Previous app choice is back.</string>
     <string name="games_apps_all_again">All apps use the VPN again.</string>

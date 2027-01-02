@@ -445,6 +445,7 @@
     <string name="pool_unreadable">Сохранённый пул не читается. Нажмите «Удалить пул», затем откройте файл заново.</string>
     <string name="public_risk">Эти серверы держат незнакомые люди. Владелец видит, какие сайты вы открываете, и может читать незащищённые страницы. Не вводите через них пароли и не открывайте банк.</string>
     <string name="quic">Видео может начинаться быстрее, но без сервера сайты открываются хуже</string>
+    <string name="quic_title">QUIC (UDP 443)</string>
     <string name="receive_add">Посмотреть и добавить серверы</string>
     <string name="receive_check">Проверить файл</string>
     <string name="receive_checking">Проверяем файл…</string>

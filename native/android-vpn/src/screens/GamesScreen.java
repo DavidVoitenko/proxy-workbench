@@ -240,7 +240,7 @@ public final class GamesScreen extends Screen {
                 redrawHere();
             };
             if (!state.only && state.hide) {
-                app.confirm(t("shows_address"), t("apps_only"), apply);
+                app.confirm(t("games_only_shows_address"), t("apps_only"), apply);
                 return false;
             }
             apply.run();

@@ -105,8 +105,10 @@ def settings(raw):
         return None
     secret, server = options.get('password'), options.get('server')
     if (options['enabled'] is not True or type(secret) is not str or type(server) is not str
-            or not 12 <= len(secret) <= 255 or not secret.isascii() or not secret.isprintable() or ' ' in secret
-            or not server.startswith('vless://') or not server.isprintable()):
+            or not 12 <= len(secret) <= 255 or not secret.isascii() or not secret.isprintable() or ' ' in secret):
+        raise ValueError
+    server = server.strip()
+    if not server.startswith('vless://') or not server.isprintable():
         raise ValueError
     server = server.partition('#')[0]
     if any(ch.isspace() for ch in server):
