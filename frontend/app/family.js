@@ -202,7 +202,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   function renderHomes() {
     const rows = nodes().filter(row => homes.includes(row.id)).map(row => [row.id, nameOf(row)]);
     part('homes').hidden = !rows.length;
-    const signature = JSON.stringify([lang, rows]), select = part('home'), current = select.value;
+    const signature = JSON.stringify([wordsNow(), rows]), select = part('home'), current = select.value;
     if (signature === homesDrawn) return;
     homesDrawn = signature;
     select.replaceChildren(...rows.map(([id, name]) => new Option(name, id)));
@@ -348,7 +348,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
       ...nodes().filter(row => row.enabled && row.source === 'personal' &&
         ['ss', 'vless', 'trojan', 'hysteria2', 'tuic', 'vmess'].includes(row.kind))
         .map(row => [row.id, nameOf(row)])];
-    const signature = JSON.stringify([lang, items]);
+    const signature = JSON.stringify([wordsNow(), items]);
     if (signature !== choices) {
       const current = source.value;
       choices = signature;

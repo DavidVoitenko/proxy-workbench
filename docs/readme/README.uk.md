@@ -96,7 +96,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Як нас перевірити</b></summary>
 
 - GitHub збирає файли з цього коду й підписує запис про це: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Понад 22 000 автоматичних перевірок запускаються у Windows, macOS і Linux. [Переглянути результати](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Понад 23 000 автоматичних перевірок запускаються у Windows, macOS і Linux. [Переглянути результати](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Знайшли проблему з безпекою? Повідомте нам [приватно](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), а не в публічному обговоренні.
 
 Усередині — [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo), програма з відкритим кодом, яка забезпечує роботу VPN. Якщо встановити через pip або Docker, вона завантажиться під час першого підключення. Розмір — близько 25 МБ.
@@ -444,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[Усі функції, кожна в окремому рядку · 1449](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Усі функції, кожна в окремому рядку · 1453](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

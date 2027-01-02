@@ -169,10 +169,10 @@ def main():
         home = Path(name).resolve()
         if sys.platform == 'linux':
             os.environ.update(HOME=str(home), XDG_DATA_HOME=str(home / 'share'), XDG_CONFIG_HOME=str(home / 'config'))
-            page = home / 'browser'
-            page.write_text(f'#!/bin/sh\necho "$1" >> {home}/pages\n')
-            page.chmod(0o755)
-            os.environ['BROWSER'] = str(page)
+        page = home / 'browser'                 # Writes down what it is asked to open.
+        page.write_text(f'#!/bin/sh\necho "$1" >> {home}/pages\n')
+        page.chmod(0o755)
+        os.environ['BROWSER'] = str(page)
         # The same folder for the copy that the system starts on its own: on macOS it gets no environment of ours.
         if not MAC:
             os.environ.update({desktop.DATA_ENV: str(home / 'data'), desktop.LOGS_ENV: str(home / 'logs'),
@@ -181,7 +181,7 @@ def main():
         if WINDOWS:
             os.environ['BROWSER'] = 'C:/Windows/System32/where.exe'
         if MAC:
-            for name, value in (('BROWSER', '/usr/bin/true'), ('PROXY_WORKBENCH_UPDATES', 'off')):
+            for name, value in (('BROWSER', str(page)), ('PROXY_WORKBENCH_UPDATES', 'off')):
                 subprocess.run(['launchctl', 'setenv', name, value], check=True, timeout=30)
                 os.environ[name] = value
         environment = dict(os.environ, PROXY_WORKBENCH_UPDATES='off', PROXY_WORKBENCH_LANG='en', PYTHONUTF8='1')
@@ -235,9 +235,14 @@ def run(program, home, layout):
     print('ok    the answer "Add only" saves it, and nothing connects', flush=True)
 
     program.stop()
+    pages = home / 'pages'
+    before = 0 if WINDOWS else pages.read_text().count('\n')
     said = click(link(4))
     program.reached()
     wait(program.waiting, f'the program was started without the link ({said})', 60)
+    if not WINDOWS:
+        # The usual first page can be another one, where nobody would ask.
+        wait(lambda: '?ob=open-link#unblock' in ' '.join(pages.read_text().split('\n')[before:]), 'no page with the question was opened')
     require(program.ask('link.preview')['servers'][0]['address'] == '192.0.2.4:443', 'another link')
     require(program.saved() == ['192.0.2.3'], 'a server was saved without a question')
     click(link(7))

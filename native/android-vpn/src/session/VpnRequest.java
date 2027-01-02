@@ -143,6 +143,7 @@ public final class VpnRequest {
         String[] names = input.split(",", -1);
         if (names.length > most) throw new IllegalArgumentException();
         for (int i = 0; i < names.length; i++) {
+            if (names[i].length() > 1024) throw new IllegalArgumentException(); // thousands of spaces would take seconds
             String name = names[i].replaceAll("^ +| +$", "");
             if (name.length() > 255 || !NAME.matcher(name).matches()) throw new IllegalArgumentException();
             names[i] = name;

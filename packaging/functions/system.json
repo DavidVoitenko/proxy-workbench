@@ -199,8 +199,8 @@
   "level": "simple",
   "ru": "Пользоваться программой с экранным диктором",
   "en": "Use the app with screen readers",
-  "what_ru": "Подписывает окна, кнопки со значками и статусы, не заставляя диктор заново читать таблицу при обновлениях.",
-  "what_en": "Labels dialogs, icon buttons, and status updates without re-reading the whole results table on changes.",
+  "what_ru": "Подписывает окна, кнопки и статусы и говорит главное один раз. NVDA и VoiceOver проходят путь подключения каждую ночь.",
+  "what_en": "Labels dialogs, buttons and status updates and says the main thing once. NVDA and VoiceOver go the way of a connection every night.",
   "where": "Встроено во все страницы, диалоги и уведомления интерфейса",
   "guide": "docs/program/look-and-reading.md",
   "guide_ok": true

@@ -96,7 +96,7 @@ Nessun account, nessuna statistica d'uso, nessun rapporto sugli arresti anomali.
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Come puoi verificarci</b></summary>
 
 - GitHub crea i file da questo codice e ne firma la registrazione: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Più di 22 000 test automatici vengono eseguiti su Windows, macOS e Linux. [Vedi le esecuzioni](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Più di 23 000 test automatici vengono eseguiti su Windows, macOS e Linux. [Vedi le esecuzioni](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Hai trovato un problema di sicurezza? Segnalacelo [in privato](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), non in una discussione pubblica.
 
 Include [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo), il programma a codice aperto che gestisce la VPN. Con l’installazione tramite pip o Docker, lo scarica alla prima connessione: circa 25 MB.
@@ -444,7 +444,7 @@ Oppure inserisci un indirizzo, `127.0.0.1:8899`, e l’app cambia i proxy che ci
 
 </details>
 
-[Tutte le funzioni, una per riga · 1449](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Tutte le funzioni, una per riga · 1453](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

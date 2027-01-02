@@ -685,6 +685,8 @@ class DesktopHost:
             journal(self.layout, 'update.handover.adopted', pid=pending.core_pid)
         url = f'http://127.0.0.1:{server.server_port}/'
         self.url = url
+        from .link_handler import first_page
+        server.first_page = first_page(url)
         if self.instance is not None:
             self.instance = self.lock.publish(Instance(
                 pid=self.instance.pid, control=self.instance.control, token=self.token, url=url,
@@ -696,7 +698,7 @@ class DesktopHost:
                 os.kill(os.getpid(), signal.SIGTERM)
         elif self._open_on_ready:
             self._open_on_ready = False
-            self.open_interface()
+            self.open_interface(server.first_page)
         _refresh_tray(self)
         if getattr(self.app, 'start_deferred', False) is True:
             self.app.when_started = lambda: _refresh_tray(self)

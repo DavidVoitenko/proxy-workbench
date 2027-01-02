@@ -34,7 +34,7 @@ dialog.gone:not([open]) { display: none; }
 .gone .gone-look:hover { filter: brightness(1.07); }
 .gone .gone-forget { min-height: 44px; padding: 8px 12px; background: none; color: var(--gone-soft); font-size: 15px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
 .gone :is(button, summary):focus-visible { outline: 3px solid var(--gone-green); outline-offset: 3px; }
-.gone details { width: 100%; padding-top: 16px; border-top: 1px solid var(--gone-line); text-align: start; }
-.gone summary { min-height: 32px; color: var(--gone-ink); font-size: 16px; font-weight: 600; text-align: center; cursor: pointer; }
+.gone details { width: 100%; padding-top: 6px; border-top: 1px solid var(--gone-line); text-align: start; }
+.gone summary { box-sizing: border-box; min-height: 44px; padding-block: 10px; color: var(--gone-ink); font-size: 16px; font-weight: 600; text-align: center; cursor: pointer; }
 .gone details p { max-width: none; margin-top: 10px; font-size: 15.5px; }
 @media (prefers-reduced-motion: reduce) { .gone .gone-wait i { animation: none; } }

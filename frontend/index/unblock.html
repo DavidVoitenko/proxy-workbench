@@ -67,7 +67,8 @@
           </div>
           <div class="ob-hero-text">
             <p class="ob-pill" id="ob-pill"><i aria-hidden="true"></i><span id="ob-pill-text"></span></p>
-            <h2><span id="ob-headline" hidden aria-hidden="true"></span><span id="ob-state" role="status" aria-live="polite"></span></h2>
+            <h2><span id="ob-headline" hidden aria-hidden="true"></span><span id="ob-state"></span></h2>
+            <span class="ob-sr" id="ob-said" role="status" aria-live="polite"></span>
             <div class="ob-since" id="ob-since"><span class="ob-timer" id="ob-timer" dir="ltr" hidden aria-live="off"></span></div>
             <p id="ob-note"></p>
             <button type="button" class="ob-go" id="ob-past-fix" hidden data-i18n="workspace.unblock.reach.use">Use for the browser and most programs</button>
@@ -81,7 +82,7 @@
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg><span data-i18n="workspace.unblock.flow.down">Download</span></span><span class="ob-flow-value"><b id="ob-flow-down">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-down" aria-hidden="true"></canvas></div>
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m-6 6 6-6 6 6"/></svg><span data-i18n="workspace.unblock.flow.up">Upload</span></span><span class="ob-flow-value"><b id="ob-flow-up">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-up" aria-hidden="true"></canvas></div>
             </div>
-            <p class="ob-shield" id="ob-shield" data-ob-open="guard" role="button" tabindex="0" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state" role="status"></span></p>
+            <p class="ob-shield" id="ob-shield" data-ob-open="guard" role="button" tabindex="0" aria-labelledby="ob-address-state" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state" role="status"></span></p>
             <p class="ob-scope" id="ob-scope" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2.4"/><path d="M8.5 20h7M12 16.5V20"/></svg><span><span id="ob-scope-text"></span> <button type="button" class="ob-link" id="ob-scope-whole" data-i18n="workspace.unblock.check.whole">Turn on “Entire computer”</button></span></p>
             <div class="ob-slot" id="ob-slot-desk"></div>
             <div class="ob-pills" id="ob-pills">

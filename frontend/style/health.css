@@ -38,6 +38,6 @@ html[data-theme="light"] #page-unblock .pw-health-mark { color: color-mix(in srg
   #page-unblock #ob-wifi-door { max-width: none; margin-bottom: 12px; justify-self: stretch; }
   #page-unblock #ob-helps { margin-bottom: 12px; }         /* The last card touched the choice of the country. */
 }
-.pw-health-way { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; }
+.page .pw-health-way { display: flex !important; flex-flow: row wrap !important; gap: 14px 24px; align-items: center; justify-content: space-between; }
 .pw-health-way > div { flex: 1 1 280px; min-width: 0; }
 .pw-health-way :is(h2, p) { margin-bottom: 4px; }

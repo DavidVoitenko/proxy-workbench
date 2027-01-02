@@ -33,12 +33,13 @@ sys.path.insert(0, str(FOLDER))
 try:
     import app_routes
     import split_tun as tun
+    import unix_ssh
     import windows_login as login
     import windows_ssh as shell
 finally:
     sys.path.remove(str(FOLDER))
 
-SCRIPTS = ('split_tun.py', 'app_routes.py', 'windows_login.py', 'windows_ssh.py')
+SCRIPTS = ('split_tun.py', 'app_routes.py', 'windows_login.py', 'windows_ssh.py', 'unix_ssh.py')
 CORE = os.environ.get('PROXY_WORKBENCH_TEST_CORE_DATA')
 
 
@@ -770,16 +771,49 @@ class SSHSession(unittest.TestCase):
         except (OSError, ValueError):
             return set()
 
-    def exercise(self, mistake='none'):
+    def exercise(self, mistake='none', **options):
         (self.home / 'active').unlink(missing_ok=True)
         command = [sys.executable, '-S', str(self.home / 'cli.py'), str(self.home), str(self.service.port), mistake]
         return shell.exercise(command, ['--unused'], self.authority.root,
-                              dict(path='abc', body=self.service.answer('/abc')), processes=self.processes)
+                              dict(path='abc', body=self.service.answer('/abc')), processes=self.processes, **options)
 
     def test_complete_session_then_killed_command_line(self):
         report = self.exercise()
         self.assertEqual((report['https'], report['children_after_kill'], report['closed_on_time']), (200, 0, True))
         self.assertEqual(self.service.seen, [('direct', '/abc')])
+
+    def test_one_client_for_the_whole_session_may_stay_until_its_end(self):
+        # On Linux and macOS the client stays while the port is open. The fake one ends at once, so count the questions.
+        asked = []
+        real = self.processes
+        self.processes = lambda: asked.append(1) or real()
+        self.assertEqual(self.exercise(one_client=True)['closed_on_time'], True)
+        with_one, asked[:] = len(asked), []
+        self.exercise()
+        self.assertGreater(len(asked), with_one)
+
+    def test_another_server_must_not_open_a_port(self):
+        for reply, code in ((dict(state='listening', host='127.0.0.1', port=1), 'other_server_accepted'),
+                            (dict(code='cleanup_unconfirmed'), 'other_server_wrong_answer'),
+                            (dict(code='ssh_unavailable'), None)):
+            script = ("import json, sys\n"
+                      "print(json.dumps(dict(state='preview', confirm='R', system_routes=False)) if '--confirm' not in sys.argv"
+                      f" else {json.dumps(json.dumps(reply))})")
+            arguments = ['--server-key', '/pinned']
+            with self.subTest(code=code):
+                call = (unix_ssh.refuse_other_server, [sys.executable, '-S', '-c', script], arguments, '/other')
+                if code:
+                    failure(self, code, *call)
+                else:
+                    call[0](*call[1:])
+                self.assertEqual(arguments, ['--server-key', '/pinned'])
+
+    def test_the_unix_server_is_the_same_one_without_a_service_manager(self):
+        for platform, pam in (('linux', 'yes'), ('darwin', 'no')):
+            text = unix_ssh.server_config(self.home, 'runner', platform)
+            self.assertTrue(text.startswith(shell.sshd_config(self.home, 'runner')))
+            self.assertIn(f'\nPidFile {self.home}/sshd.pid\nUsePAM {pam}\n', text)
+        self.assertEqual(tun.alias_commands(tun.NODE_IP, 'linux')[1], ['/sbin/ip', 'address', 'del', tun.NODE_IP + '/32', 'dev', 'lo'])
 
     def test_each_accepted_mistake_has_its_own_code(self):
         for mistake, code in (('password', 'wrong_password_accepted'), ('name', 'other_name_accepted'),

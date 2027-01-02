@@ -101,7 +101,7 @@ def scripts(rows, text):
         text, count = re.subn(old, new, text)
         if count != 1:
             raise LayoutError(f'{APP}/build.sh: expected once, found {count} times: {old}')
-    return re.sub(r'(for name in )((?:\w+Test ?)+)(; do)', listed, text)
+    return re.sub(r'(for name in )(\w+Test(?: \w+Test)*)(; do)', listed, text)
 
 
 def rewrite(tree, rows, everything, jdk, library):

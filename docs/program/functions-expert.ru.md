@@ -1,5 +1,5 @@
 ---
-title: "Функции для опытных (710)"
+title: "Функции для опытных (713)"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "Функции для опытных (710)"
 
 [English](functions-expert.md)
 
-Инструменты версии 4.7.0 для опытных пользователей: 710 функций. Повседневные задачи собраны на странице [Все функции](functions.ru.md).
+Инструменты версии 4.7.0 для опытных пользователей: 713 функций. Повседневные задачи собраны на странице [Все функции](functions.ru.md).
 
 - [VPN и другие устройства](#expert-vpn) · [Прокси](#expert-proxies) · [Шлюз и API](#expert-gateway) · [Приложение для Android](#expert-phone) · [Сама программа](#expert-system)
 
@@ -73,7 +73,10 @@ title: "Функции для опытных (710)"
 - [Запустить домашний веб-шлюз на Mac или Windows](../start/home-gateway.ru.md). Шлюз IPv4 обслуживает выбранные устройства. Он поддерживает HTTP и HTTPS с видимым именем сайта. · `python -m proxy_workbench.vpn.home.desktop gateway --host HOST --device IP --port PORT --ipv4-only`
 - [Указать на телевизоре только DNS](../start/home-gateway.ru.md). Для выбранных сайтов нужно открытое имя сайта в начале соединения HTTPS. Режим требует согласия на прямой выход. Остальные сайты и запросы DNS к ним идут через роутер мимо VPN. · `python -m proxy_workbench.vpn.home.desktop tv --host HOST --device IP --port PORT --site SITE --router-dns DNS --allow-direct`
 - [Посчитать ночной трафик по устройствам](../start/home-gateway.ru.md). По вашему выбору шлюз считает принятые и отправленные данные с полуночи до шести утра. Счётчики хранятся только в памяти. · `python -m proxy_workbench.vpn.home.desktop gateway --host HOST --device IP --port PORT --ipv4-only --night`
-- [Управлять VPN на роутере OpenWrt](../start/openwrt-vpn.ru.md). Отдельный пакет luci-app-proxy-workbench добавляет в LuCI подключение, выбор страны и защиту при обрыве. · `LuCI → Службы → Proxy Workbench VPN`
+- [Управлять VPN на роутере OpenWrt](../start/openwrt-vpn.ru.md). Отдельный пакет luci-app-proxy-workbench для OpenWrt 24.10 и 25.12 добавляет в LuCI подключение, выбор страны и защиту при обрыве. · `LuCI → Службы → Proxy Workbench VPN`
+- [Подключить роутер OpenWrt к своему серверу](../start/openwrt-vpn.ru.md). Ссылка вставляется на странице роутера, проверяется и хранится только на нём. Бесплатные серверы подменяют ваш, только если вы разрешили. · `LuCI → Службы → Proxy Workbench VPN → Свой сервер`
+- [Выбрать, какие устройства дома идут мимо VPN роутера](../start/openwrt-vpn.ru.md). У каждого устройства на странице роутера есть выбор «Через VPN» или «Напрямую». По умолчанию через VPN идёт весь дом. · `LuCI → Службы → Proxy Workbench VPN → Устройства дома`
+- [Оставить открытые порты роутера доступными при включённом VPN](../start/openwrt-vpn.ru.md). Ответы на подключения снаружи уходят тем же путём, каким пришёл запрос. Остальное по-прежнему идёт через VPN. · `LuCI → Службы → Proxy Workbench VPN → Порты, открытые на роутере`
 - [Подключиться к домашнему компьютеру для игры](../start/home-pc-remote.ru.md). Создайте разовое приглашение для портов Moonlight или Steam Link. Домашний узел должен быть доступен извне. · `proxy-workbench peers preview --preset moonlight`
 - [Открыть порт по приглашению из терминала](../start/home-pc-remote.ru.md). Команда open держит доступ открытым до Ctrl+C, join открывает приглашение на другом компьютере. Команды и окно видят одни и те же приглашения. · `proxy-workbench unblock door open minecraft_java --hours 6`
 - [Пригласить друга на свой сервер Minecraft](../start/minecraft-with-friend.ru.md). Откройте доступ к игровому порту Java или Bedrock по одноразовому приглашению. Доступ можно отозвать. · `proxy-workbench peers preview --preset minecraft_java`

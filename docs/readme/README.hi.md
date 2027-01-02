@@ -96,7 +96,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>हमें कैसे जाँचें</b></summary>
 
 - GitHub इस कोड से फ़ाइलें बनाता है और इसका रिकॉर्ड साइन करता है: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`।
-- Windows, macOS और Linux पर 22 000 से ज़्यादा अपने आप चलने वाली जाँचें होती हैं। [जाँच के नतीजे देखें](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS और Linux पर 23 000 से ज़्यादा अपने आप चलने वाली जाँचें होती हैं। [जाँच के नतीजे देखें](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - सुरक्षा की समस्या मिली? सार्वजनिक issue में लिखने के बजाय हमें [निजी तौर पर बताएँ](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)।
 
 इसमें [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) है, VPN चलाने वाला ओपन-सोर्स ऐप। pip से इंस्टॉल करने पर या Docker में, यह पहले कनेक्शन के समय डाउनलोड होता है; आकार लगभग 25 MB है।
@@ -444,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[हर सुविधा, एक-एक पंक्ति में · 1449](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[हर सुविधा, एक-एक पंक्ति में · 1453](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

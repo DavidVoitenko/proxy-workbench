@@ -25,6 +25,12 @@ CODES = {**dict.fromkeys(('ovpn_certificate', 'ovpn_key', 'ovpn_tls_key', 'ovpn_
                           'unsupported_cipher'), 'ovpn_setting')}
 
 
+#: Lines that were added to the examples after their keys had been made.
+LATER = ('tun-ipv6\nncp-disable\ncomp-noadapt', 'data-ciphers DEFAULT:AES-256-CBC',
+         '<connection>\nremote b.example 443 tcp\nconnect-timeout 5\nsetenv opt unheard-of 1\n</connection>',
+         '<connection>\nremote b.example 443 tcp\n<tls-crypt>\nx\n</tls-crypt>\n</connection>')
+
+
 def answer(text):
     try:
         if text.startswith('tt://'):
@@ -85,7 +91,7 @@ def texts():
         head + 'ca ca.crt\n', login + 'data-ciphers AES-128-GCM\ndata-ciphers-fallback AES-256-CBC\n', login.replace('vpn.example.com', 'YOUR_SERVER_IP'), *(full + line + '\n' for line in (
             'up /bin/x', 'setenv opt up x', 'plugin x.so', 'dev tap', 'secret x', block('secret', make.STATIC), 'mode server', 'pkcs12 a.p12',
             'http-proxy 192.0.2.1 80', 'static-challenge "Code" 1', 'fragment 1300', 'compress lz4', 'auth none', 'cipher none', 'unheard-of 1',
-            'setenv opt unheard-of 1', 'setenv opt fragment 1', 'verb "3', 'keepalive x y', 'verify-x509-name a name', "verb '3' # a word")))
+            'setenv opt unheard-of 1', 'setenv opt fragment 1', 'verb "3', 'keepalive x y', 'verify-x509-name a name', "verb '3' # a word", *LATER)))
     der = ca_made.public_bytes(serialization.Encoding.DER)
     for more in ([], [(2, '[2001:db8::1]:8443'), (3, 'example.org'), (12, 'Мій сервер')], [(9, b'\2')], [(16, b'\3'), (40, b'later')],
                  [(8, der)], [(8, der), (7, b'\1')], [(11, 'aabb')], [(0, b'\3')]):

@@ -53,6 +53,24 @@ class PreviewRunnersTests(unittest.TestCase):
             dict(runner='macos-15', track='newest available'),
         ])
 
+    def test_reads_the_table_of_january_2027_and_finds_macos_27_in_the_image_of_xcode(self):
+        # The image "Xcode 27" runs macOS 27.0.1. It had no row of its own among the macOS images.
+        rows = preview_runners.matrix("""## Available Images
+
+| Image | Architecture | YAML Label | Included Software |
+| --------------------|--------------|---------------------|------------------|
+| Ubuntu 26.04<br>![Endpoint Badge](https://example.invalid/a) | x64 | `ubuntu-latest` or `ubuntu-26.04` | [ubuntu-26.04] |
+| Xcode 27<br>![Endpoint Badge](https://example.invalid/a) | arm64 | `xcode-27` or `xcode-27-xlarge` | [xcode-27] |
+| macOS 26<br>![Endpoint Badge](https://example.invalid/a) | x64 | `macos-latest-large`, `macos-26-intel`, `macos-26-large` | [macOS-26] |
+| macOS 26 Arm64<br>![Endpoint Badge](https://example.invalid/a) | arm64 | `macos-latest`, `macos-26` or `macos-26-xlarge` | [macOS-26-arm64] |
+| Windows Server 2025<br>![Endpoint Badge](https://example.invalid/a) | x64 | `windows-latest`, `windows-2025`, or `windows-2025-vs2026` | [windows-2025-vs2026] |
+| Windows 11 Arm64 with Visual Studio 2026<br>![Endpoint Badge](https://example.invalid/a) | arm64 | `windows-11-arm` or `windows-11-vs2026-arm` | [windows-11-vs2026-arm64] |
+
+### Label scheme
+""".encode('utf-8'))
+        self.assertEqual(rows['include'], [dict(runner='windows-2025-vs2026', track='newest available'),
+                                           dict(runner='xcode-27', track='newest available')])
+
     def test_rejects_custom_paid_and_invalid_inputs(self):
         with self.assertRaisesRegex(ValueError, 'too large'):
             preview_runners.matrix(b'x' * (preview_runners.LIMIT + 1))

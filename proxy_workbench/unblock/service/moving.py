@@ -190,7 +190,7 @@ def _take_private(service, private):
         if type(value) is dict:
             service.private.set(**{name: {**moving.given_ids(value, check), **service.private.get(name, {})} or None})
     known = {node.key[:16] for node in service.store.nodes(enabled=None)}
-    if private.get('selected') in known:
+    if type(private.get('selected')) is str and private['selected'] in known:
         service.private.set(selected=private['selected'])
     with suppress(Exception):
         service.private.set(desync=Strategy.from_dict(private['desync']).to_dict())

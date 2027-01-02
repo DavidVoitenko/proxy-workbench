@@ -28,6 +28,8 @@ You need [your own server](own-server.md) and a separate client profile for the 
 
 WireGuard needs a standard client file with one interface, one peer, one IPv4 address and `AllowedIPs = 0.0.0.0/0`. If you include an IPv6 address, provide `::/0` with it. An IPv4-only profile may also list `::/0` to stop IPv6 traffic from bypassing the tunnel. Scripts, search domains, AmneziaWG and overlapping routes are refused. The program writes a clean `home.conf` and parses it again. Check your model's support for IPv6, DNS and extra fields before importing.
 
+On OpenWrt 24.10 and 25.12 it is easier to [paste a VLESS, Trojan, Shadowsocks or Hysteria 2 link on the page of our package](openwrt-vpn.md#own-server). There you also choose which devices at home go directly. The command below is for a router that already has OpenClash.
+
 VLESS is for `openwrt` with [OpenClash](https://github.com/vernesong/OpenClash) and a compatible Mihomo core. Save a single VLESS link with TLS certificate checks or Reality in the input file. The command produces `home.yaml`. In OpenClash use **Config Manage → Upload**. Check its routing and DNS settings before enabling it. This is a separate package for OpenWrt. No other target in the table accepts VLESS in this command.
 
 ## Where to import WireGuard

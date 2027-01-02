@@ -10,7 +10,7 @@ from pathlib import Path
 from ..nodes import model, openvpn, profile, store
 from ..nodes.model import UnblockError
 from . import countries as service_countries, wireguard_conf
-from .jobs import Reported, action
+from .jobs import Reported, action, blocking, job
 
 CONFIRM_ACTION = 'openvpn.add'
 MAX_FILES = 12
@@ -100,6 +100,28 @@ def save(service, nodes):
     service.connection.renew()
     added = len({node.key for node in nodes} - known)
     return dict(added=added, duplicates=len(ids) - added, ids=ids)
+
+
+@job('servers.first', ids=list)
+async def first(service, job, ids):
+    """Which of the places of one server answers now. A connection to a chosen server holds only that one, and a file names its
+    places in order because OpenVPN goes on to the next. The first one when none answers: the connection then says why.
+    """
+    from ..connection import controller
+    if not ids:
+        raise UnblockError('no_nodes')
+    nodes, heard = service.shield.unseen([service.find(ident) for ident in ids[:openvpn.MAX_REMOTES]]), []
+    if len(nodes) > 1:
+        job.progress(0, len(nodes))
+
+        def found(row):
+            heard.append(row)
+            job.progress(len(heard))
+        await blocking(service.shield.met.ask, nodes)
+        options = {'url': service.extra['test_url']} if 'test_url' in service.extra else {}
+        await blocking(controller.check, service.data, nodes, want=1, timeout=8.0, on_result=found, cancelled=job.stopped, **options)
+        await blocking(service.remember, heard)
+    return dict(id=next((row.node.key[:16] for row in heard if row.ok), ids[0]))
 
 
 @action('openvpn.cancel', local=True, confirm=(str, ''))

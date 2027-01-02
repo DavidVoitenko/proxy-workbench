@@ -1,5 +1,5 @@
 ---
-title: "710 functions for experienced people"
+title: "713 functions for experienced people"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "710 functions for experienced people"
 
 [Русский](functions-expert.ru.md)
 
-These are the advanced tools of version 4.7.0: 710 functions. The everyday ones are on the page [All functions](functions.md).
+These are the advanced tools of version 4.7.0: 713 functions. The everyday ones are on the page [All functions](functions.md).
 
 - [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
 
@@ -73,7 +73,10 @@ These are the advanced tools of version 4.7.0: 710 functions. The everyday ones 
 - [Run a home web gateway on Mac or Windows](../start/home-gateway.md). The IPv4 gateway handles HTTP and HTTPS with a visible site name for devices you select. · `python -m proxy_workbench.vpn.home.desktop gateway --host HOST --device IP --port PORT --ipv4-only`
 - [Set just the DNS address on a TV](../start/home-gateway.md). Selected sites need a visible host name at the start of the HTTPS connection. This mode requires your permission to send all other sites and their DNS requests through the router outside the VPN. · `python -m proxy_workbench.vpn.home.desktop tv --host HOST --device IP --port PORT --site SITE --router-dns DNS --allow-direct`
 - [Measure overnight traffic by device](../start/home-gateway.md). Opt in to count data sent and received between midnight and 6 am. The gateway keeps the totals in memory only. · `python -m proxy_workbench.vpn.home.desktop gateway --host HOST --device IP --port PORT --ipv4-only --night`
-- [Control the VPN on an OpenWrt router](../start/openwrt-vpn.md). The separate luci-app-proxy-workbench package adds a connection button, country selection and a kill switch to LuCI. · `LuCI → Services → Proxy Workbench VPN`
+- [Control the VPN on an OpenWrt router](../start/openwrt-vpn.md). The separate luci-app-proxy-workbench package for OpenWrt 24.10 and 25.12 adds a connection button, country selection and a kill switch to LuCI. · `LuCI → Services → Proxy Workbench VPN`
+- [Connect an OpenWrt router to your own server](../start/openwrt-vpn.md). Paste the link on the page of the router. It is checked and stored only there. Free servers stand in for yours only if you allow it. · `LuCI → Services → Proxy Workbench VPN → Your own server`
+- [Choose which devices at home go around the VPN of the router](../start/openwrt-vpn.md). Every device on the page of the router has the choice “Through the VPN” or “Directly”. By default the whole home uses the VPN. · `LuCI → Services → Proxy Workbench VPN → Devices at home`
+- [Keep opened ports of the router reachable while the VPN is on](../start/openwrt-vpn.md). Answers to connections from outside leave the way the request came. Everything else still goes through the VPN. · `LuCI → Services → Proxy Workbench VPN → Ports opened on this router`
 - [Connect to a home gaming PC](../start/home-pc-remote.md). Create a one-use invitation for the Moonlight or Steam Link ports. The home computer must be reachable from outside your network. · `proxy-workbench peers preview --preset moonlight`
 - [Open a port by invitation from the terminal](../start/home-pc-remote.md). The command open keeps the access open until Ctrl+C, join opens an invitation on the other computer. The commands and the window see the same invitations. · `proxy-workbench unblock door open minecraft_java --hours 6`
 - [Invite a friend to your Minecraft server](../start/minecraft-with-friend.md). Share the Java or Bedrock game port with a one-use invitation. You can revoke access later. · `proxy-workbench peers preview --preset minecraft_java`

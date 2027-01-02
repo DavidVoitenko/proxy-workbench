@@ -221,6 +221,16 @@ class Phone(remote.Device):
             time.sleep(1)
         sys.exit("No way leads back to the main page")
 
+    def open(self):
+        """The app from its beginning. Before its tabs are there, Back would only close it again."""
+        self.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
+        end = time.monotonic() + 60
+        while not self.find(self.text("face_home")):
+            require(time.monotonic() < end, "The app shows no main page")
+            if self.find(self.text("face_start")):      # the welcome, which nobody has answered: the servers came from another app
+                self.tap(self.text("face_start"))
+            time.sleep(1)
+
     def more(self, name):
         self.home()
         self.tab("more")
@@ -521,11 +531,14 @@ def day(phone, apk):
     sums = traffic(phone)
     phone.shell("am", "force-stop", APP)
     clock(phone, time.time() - 7 * 365 * 86400)
-    phone.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
-    phone.more("daily_use_title")
-    phone.shell("am", "force-stop", APP)
-    clock(phone, time.time())
-    phone.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
+    try:
+        phone.open()
+        then = traffic(phone)       # the app was ended without a word, so the last megabyte is not in its file yet
+        phone.shell("am", "force-stop", APP)
+    finally:
+        clock(phone, time.time())
+    require(all(was - 1 <= now <= was + 1 for now, was in zip(then, sums)), f"In another year the page shows other sums for today: {sums} and then {then}")
+    phone.open()
     after = traffic(phone)
     require(all(now >= was for now, was in zip(after, sums)), f"A wrong clock has taken the traffic away: {sums} and then {after}")
     print(f"11. The sums are still there after a start in another year: {after}", flush=True)

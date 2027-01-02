@@ -96,7 +96,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>如何检查我们</b></summary>
 
 - GitHub 会根据这份代码构建文件，并为构建记录签名：`gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`。
-- 超过 22 000 项自动化测试在 Windows、macOS 和 Linux 上运行。[查看运行记录](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- 超过 23 000 项自动化测试在 Windows、macOS 和 Linux 上运行。[查看运行记录](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - 发现安全问题？请[私下告诉我们](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)，不要发到公开问题区。
 
 应用内置开源程序 [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo)，负责建立 VPN。使用 pip 安装或通过 Docker 运行时，会在首次连接时下载该程序，大小约 25 MB。
@@ -444,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[所有功能逐条列出 · 1449](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[所有功能逐条列出 · 1453](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

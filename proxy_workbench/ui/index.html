@@ -75,7 +75,7 @@
 <body>
   <a class="pw-skip-link" id="skip-to-main" href="#main-content" data-i18n="a11y.skipToMain">Skip to main content</a>
   <aside class="sidebar">
-    <a class="brand" href="#">
+    <a class="brand" href="#" aria-label="Proxy Workbench">
       <span class="brand-icon">
         <svg width="34" height="34" viewBox="0 0 512 512" aria-hidden="true">
           <defs><radialGradient id="sign-glass" gradientUnits="userSpaceOnUse" cx="256" cy="256" r="253"><stop offset="0" stop-color="#067a50"/><stop offset=".5" stop-color="#045c3d"/><stop offset=".8" stop-color="#034c33"/><stop offset=".91" stop-color="#078554"/><stop offset=".965" stop-color="#3be8a2"/><stop offset="1" stop-color="#1fcf8a"/></radialGradient><radialGradient id="sign-floor" gradientUnits="userSpaceOnUse" cx="256" cy="540" r="290"><stop offset="0" stop-color="#c4ffe7"/><stop offset=".16" stop-color="#7dffcb"/><stop offset=".45" stop-color="#12d98c" stop-opacity=".8"/><stop offset="1" stop-color="#05a466" stop-opacity="0"/></radialGradient><radialGradient id="sign-core" gradientUnits="userSpaceOnUse" cx="256" cy="312" r="185"><stop offset="0" stop-color="#6bffc4"/><stop offset=".3" stop-color="#22dd95" stop-opacity=".8"/><stop offset="1" stop-color="#0bb377" stop-opacity="0"/></radialGradient><radialGradient id="sign-light" gradientUnits="userSpaceOnUse" cx="126" cy="96" r="170"><stop offset="0" stop-color="#effff9" stop-opacity=".95"/><stop offset=".35" stop-color="#c9ffe9" stop-opacity=".7"/><stop offset="1" stop-color="#8ff5cd" stop-opacity=".08"/></radialGradient></defs>
@@ -348,7 +348,8 @@
           </div>
           <div class="ob-hero-text">
             <p class="ob-pill" id="ob-pill"><i aria-hidden="true"></i><span id="ob-pill-text"></span></p>
-            <h2><span id="ob-headline" hidden aria-hidden="true"></span><span id="ob-state" role="status" aria-live="polite"></span></h2>
+            <h2><span id="ob-headline" hidden aria-hidden="true"></span><span id="ob-state"></span></h2>
+            <span class="ob-sr" id="ob-said" role="status" aria-live="polite"></span>
             <div class="ob-since" id="ob-since"><span class="ob-timer" id="ob-timer" dir="ltr" hidden aria-live="off"></span></div>
             <p id="ob-note"></p>
             <button type="button" class="ob-go" id="ob-past-fix" hidden data-i18n="workspace.unblock.reach.use">Use for the browser and most programs</button>
@@ -362,7 +363,7 @@
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg><span data-i18n="workspace.unblock.flow.down">Download</span></span><span class="ob-flow-value"><b id="ob-flow-down">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-down" aria-hidden="true"></canvas></div>
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m-6 6 6-6 6 6"/></svg><span data-i18n="workspace.unblock.flow.up">Upload</span></span><span class="ob-flow-value"><b id="ob-flow-up">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-up" aria-hidden="true"></canvas></div>
             </div>
-            <p class="ob-shield" id="ob-shield" data-ob-open="guard" role="button" tabindex="0" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state" role="status"></span></p>
+            <p class="ob-shield" id="ob-shield" data-ob-open="guard" role="button" tabindex="0" aria-labelledby="ob-address-state" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state" role="status"></span></p>
             <p class="ob-scope" id="ob-scope" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2.4"/><path d="M8.5 20h7M12 16.5V20"/></svg><span><span id="ob-scope-text"></span> <button type="button" class="ob-link" id="ob-scope-whole" data-i18n="workspace.unblock.check.whole">Turn on “Entire computer”</button></span></p>
             <div class="ob-slot" id="ob-slot-desk"></div>
             <div class="ob-pills" id="ob-pills">
@@ -2286,7 +2287,7 @@
         <span class="ob-device-text"><b data-i18n="workspace.unblock.family.title">Family and friends</b><small data-i18n="workspace.unblock.family.sub">Give or accept a link</small></span>
       </button>
       <details class="ob-section" id="ob-family">
-        <summary><span data-i18n="workspace.unblock.family.title">Family and friends</span></summary>
+        <summary data-tool-aliases="alltools.share.words"><span data-i18n="workspace.unblock.family.title">Family and friends</span></summary>
         <p class="hint" data-i18n="workspace.unblock.family.hint">One link for a phone, tablet and computer. Only accept it from someone you trust.</p>
         <div class="ob-actions">
           <button type="button" class="button light" id="ob-family-ask" data-i18n="workspace.unblock.family.ask">Ask for help</button>
@@ -2583,7 +2584,7 @@
             <button type="button" class="button light compact" data-homepc-hours="6" data-i18n="workspace.unblock.homepc.h6">6 hours</button>
             <button type="button" class="button light compact" data-homepc-hours="24" data-i18n="workspace.unblock.help.day1">1 day</button>
             <button type="button" class="button light compact" data-homepc-hours="168" data-i18n="workspace.unblock.help.day7">7 days</button>
-            <small id="ob-homepc-ends" data-i18n="workspace.unblock.homepc.ends">Expiry is required. When the time is over, turn the profile off in WireGuard too.</small>
+            <small class="hint" id="ob-homepc-ends" data-i18n="workspace.unblock.homepc.ends">Expiry is required. When the time is over, turn the profile off in WireGuard too.</small>
           </div>
           <details id="ob-homepc-addr-box">
             <summary data-i18n="workspace.unblock.homepc.address">Reachable address (optional)</summary>
@@ -2965,6 +2966,7 @@
         <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.2 4.2 0 0 0 6 0l3.5-3.5a4.2 4.2 0 0 0-6-6L12 6M14 10a4.2 4.2 0 0 0-6 0l-3.5 3.5a4.2 4.2 0 0 0 6 6L12 18"/></svg></span>
         <span data-i18n="workspace.unblock.links.title">Open server links in this app</span>
       </button>
+      <div class="ob-job" id="ob-ovpn-job" data-ob-job="servers.first" hidden></div>
       <form class="ob-review ob-wg-preview" id="ob-ovpn" autocomplete="off" hidden>
         <div class="ob-link-servers" id="ob-ovpn-servers"></div>
         <ul class="ob-buy-list" id="ob-ovpn-notes" hidden></ul>
@@ -2982,6 +2984,7 @@
         <summary><span><b data-i18n="workspace.unblock.openLink.title">Add a server from a link?</b></span></summary>
         <p class="ob-lead" data-i18n="workspace.unblock.openLink.hint">You opened a link with a server. Nothing is added until you choose. The owner of the server will see which sites you open, so take links only from people you trust.</p>
         <div id="ob-open-link-message" role="status"></div>
+        <div class="ob-job" data-ob-job="servers.first" hidden></div>
         <div class="ob-review ob-wg-preview" id="ob-open-link-box" hidden>
           <div class="ob-link-servers" id="ob-open-link-servers"></div>
           <div class="ob-actions ob-wg-actions">
@@ -3010,7 +3013,7 @@
     </div>
     <!-- Pause, the server from before and the icon next to the clock. The script of the same name puts it into its place on the page "Internet". -->
     <div hidden data-ob-part="desk-controls">
-      <div class="ob-review" id="ob-silent" role="alert" hidden>
+      <div class="ob-review ob-glass" id="ob-silent" role="alert" hidden>
         <p class="ob-lead" id="ob-silent-text"></p>
         <div class="ob-actions">
           <button type="button" class="button primary" id="ob-silent-switch" data-i18n="workspace.gameUi.silent.switch">Switch server</button>
@@ -3160,7 +3163,7 @@
             <div class="scenario-meta">
               <strong data-i18n="scenario.youtube">YouTube page + speed</strong>
             </div>
-            <span class="scenario-tag">Mbit/s</span>
+            <span class="scenario-tag" data-i18n="col.mbps">Mbit/s</span>
           </div>
 
           <div class="scenario-card" data-scenario="anon" data-i18n-title="scenario.anonHint" title="Screens the exit address with a judge and DNSBL zones and keeps only the rows you asked for.">
@@ -3168,7 +3171,7 @@
             <div class="scenario-meta">
               <strong data-i18n="scenario.anon">Anonymity screening</strong>
             </div>
-            <span class="scenario-tag">Elite</span>
+            <span class="scenario-tag" data-i18n="anon.elite">Elite</span>
           </div>
 
           <div class="scenario-card" data-scenario="scrape" data-i18n-title="scenario.scrapeHint" title="256 workers, 2s connect timeout, prefiltering for big lists. No anonymity judge and no speed test.">
@@ -3176,7 +3179,7 @@
             <div class="scenario-meta">
               <strong data-i18n="scenario.scrape">High-throughput sweep</strong>
             </div>
-            <span class="scenario-tag">256 Thr</span>
+            <span class="scenario-tag">256 <span data-i18n="unit.threads">threads</span></span>
           </div>
 
           <div class="scenario-card active" data-scenario="custom" data-i18n-title="scenario.customHint" title="Manual control over all check, identity and export parameters">
@@ -3184,7 +3187,7 @@
             <div class="scenario-meta">
               <strong data-i18n="scenario.custom">Custom Pro</strong>
             </div>
-            <span class="scenario-tag">Full</span>
+            <span class="scenario-tag" data-i18n="scenario.tagFull">All settings</span>
           </div>
         </div>
         <p class="scenarios-note" id="scenario-note"></p>
@@ -3369,7 +3372,7 @@
                 <span data-i18n="output.ranking">Ranking</span>
                 <div class="select-unit-wrap">
                   <select id="sort">
-                    <option value="recommended" data-i18n="sort.recommended">Recommended: quality, survival, rare lists, trusted sources</option>
+                    <option value="recommended" data-i18n="results.byRecommended">Recommended</option>
                     <option value="quality" data-i18n="sort.quality">Quality (speed + response)</option>
                     <option value="speed" data-i18n="sort.speed">Speed (fastest ping)</option>
                     <option value="stability" data-i18n="sort.stability">Stability: lowest jitter first</option>
@@ -3389,6 +3392,7 @@
                   </select>
                 </div>
               </label>
+              <p class="hint scan-sort-note" data-i18n="sort.recommended">Recommended: quality, survival, rare lists, trusted sources</p>
 
               <div class="country-field-wrapper">
                 <div class="field-label-with-count scan-country-heading">
@@ -3399,7 +3403,7 @@
                   <input id="countries" class="country-native-input" type="hidden" spellcheck="false" autocomplete="off" placeholder="DE, NL, US">
                   <div class="country-input-box scan-country-input" id="countries-box">
                     <div class="country-chips-list" id="countries-chips"></div>
-                    <input type="text" class="country-typeahead-input" id="countries-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="countries-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="DE, NL, US or select from list…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
+                    <input type="text" class="country-typeahead-input" id="countries-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="countries-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="Any country" autocomplete="off" spellcheck="false" data-i18n-placeholder="shell.anyCountry">
                     <div class="country-input-actions">
                       <button type="button" class="country-clear-btn hidden" id="countries-clear-btn" data-i18n-aria-label="geo.clearAll" title="Clear all" aria-label="Clear all" data-i18n-title="geo.clearAll"><svg class="pw-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                       <button type="button" class="country-toggle-btn" id="countries-toggle-btn" aria-controls="countries-dropdown" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria-label="geo.openDropdown" title="Open country list" aria-label="Open country list" data-i18n-title="geo.openDropdown">
@@ -3462,7 +3466,7 @@
                     <span data-i18n="check.rate">Requests / second</span>
                     <div class="input-unit-wrap">
                       <input id="rate" type="number" min="0" max="10000" value="100">
-                      <span class="unit-badge">req/s</span>
+                      <span class="unit-badge" data-i18n="unit.perSecond">per sec</span>
                     </div>
                   </label>
                   <label>
@@ -3476,21 +3480,21 @@
                     <span data-i18n="results.top">How many to export</span>
                     <div class="input-unit-wrap">
                       <input type="number" id="top" min="0" value="0">
-                      <span class="unit-badge">0=all</span>
+                      <span class="unit-badge" data-i18n="unit.zeroAll">0 = all</span>
                     </div>
                   </label>
                   <label>
                     <span data-i18n="filter.maxLatency">Max latency, ms</span>
                     <div class="input-unit-wrap">
                       <input id="max_latency" type="number" min="0" max="600000" step="50" value="0">
-                      <span class="unit-badge">ms</span>
+                      <span class="unit-badge" data-i18n="unit.ms_badge">ms</span>
                     </div>
                   </label>
                   <label>
                     <span data-i18n="want.label">Stop after finding</span>
                     <div class="input-unit-wrap">
                       <input type="number" id="want" min="0" value="0">
-                      <span class="unit-badge">0=all</span>
+                      <span class="unit-badge" data-i18n="unit.zeroAll">0 = all</span>
                     </div>
                   </label>
                 </div>
@@ -3581,7 +3585,7 @@
                     <label class="dnsbl-timeout-label">
                       <span data-i18n="identity.dnsblTimeout">DNSBL timeout, seconds</span>
                       <input id="reputation-timeout" type="number" min="0.1" max="30" step="0.1" value="2.5">
-                      <span class="sub-unit">s</span>
+                      <span class="sub-unit" data-i18n="unit.sec">sec</span>
                     </label>
                     <label class="check-label strict-check-label" for="strict-clean">
                       <input type="checkbox" id="strict-clean">
@@ -3746,7 +3750,7 @@
               <button type="button" class="term-height-btn active" data-height="240" title="Normal (240px)">240</button>
               <button type="button" class="term-height-btn" data-height="450" title="Expanded (450px)">450</button>
             </div>
-            <div class="mac-terminal-badge"><span class="terminal-live-dot"></span>LIVE</div>
+            <div class="mac-terminal-badge"><span class="terminal-live-dot"></span><span data-i18n="terminal.live">Live</span></div>
           </div>
           <pre id="log">Check progress will appear here.</pre>
         </div>
@@ -4024,7 +4028,7 @@
 
           <label class="tb-mini-field">
             <span data-i18n="tb.top">How many to show (0: all)</span>
-            <input type="number" id="result-top" value="0" min="0" placeholder="0=all">
+            <input type="number" id="result-top" value="0" min="0" data-i18n-placeholder="unit.zeroAll" placeholder="0 = all">
           </label>
 
           <label class="tb-mini-field">
@@ -4633,7 +4637,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <div class="api-card-row">
           <span class="api-method-tag">GET</span>
           <span class="api-title-text" data-i18n="api.label">API for your programs:</span>
-          <code id="api-example">http://127.0.0.1:8765/random?protocol=socks5&amp;format=txt</code>
+          <code id="api-example">http://127.0.0.1:8765/random?format=txt</code>
           <button class="button chip copy-action-btn" id="copy-api">
             <span class="btn-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2.2"/><path d="M16 8V6a2.2 2.2 0 0 0-2.2-2.2H6A2.2 2.2 0 0 0 3.8 6v8.8A2.2 2.2 0 0 0 6 17h2"/></svg></span>
             <span class="btn-text" data-i18n="api.copy">Copy</span>
@@ -4902,11 +4906,12 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <label>
             <span data-i18n="imp.mode">Mode</span>
             <select id="import-mode" data-i18n-aria-label="imp.mode" aria-label="Mode">
-              <option value="merge" data-i18n="imp.modeMerge">Merge — add, keep what is already in the list</option>
-              <option value="replace" data-i18n="imp.modeReplace">Replace — the list becomes exactly this file</option>
+              <option value="merge" data-i18n="imports.merge">Merge</option>
+              <option value="replace" data-i18n="imports.replace">Replace</option>
             </select>
           </label>
         </div>
+        <p class="hint" id="import-mode-note" role="status" data-i18n="imp.modeMerge">Merge — add, keep what is already in the list</p>
 
         <details class="advanced-accordion" id="import-paste-box">
           <summary id="import-text-label" data-i18n="imp.pasteTitle">Or paste the text</summary>
@@ -4993,7 +4998,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </label>
           <label>
             <span data-i18n="col.newName">Name of a new collection</span>
-            <input id="collection-name" maxlength="160" spellcheck="false" placeholder="My lists">
+            <input id="collection-name" maxlength="160" spellcheck="false" data-i18n-placeholder="col.nameExample" placeholder="My lists">
           </label>
           <div class="align-end">
             <button class="button light" id="collection-create" data-i18n="col.create">Create</button>
@@ -5029,11 +5034,11 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             </div>
             <p id="pair-summary" class="hint"></p>
             <div class="button-row" id="pair-groups" role="group" aria-label="List membership" data-i18n-aria-label="col.overlap">
-              <button type="button" class="button chip" data-pair-group="all" disabled>All</button>
-              <button type="button" class="button chip" data-pair-group="left" disabled>A only</button>
-              <button type="button" class="button chip" data-pair-group="shared" disabled>Both</button>
-              <button type="button" class="button chip" data-pair-group="right" disabled>B only</button>
-              <button type="button" class="button chip" data-pair-group="different" disabled>Differences</button>
+              <button type="button" class="button chip" data-pair-group="all" data-i18n="pair.all" disabled>All</button>
+              <button type="button" class="button chip" data-pair-group="left" data-i18n="pair.left" disabled>A only</button>
+              <button type="button" class="button chip" data-pair-group="shared" data-i18n="pair.shared" disabled>Both</button>
+              <button type="button" class="button chip" data-pair-group="right" data-i18n="pair.right" disabled>B only</button>
+              <button type="button" class="button chip" data-pair-group="different" data-i18n="pair.different" disabled>Differences</button>
             </div>
             <div class="button-row">
               <button type="button" class="button chip" id="pair-first" data-i18n="col.first" disabled>First</button>

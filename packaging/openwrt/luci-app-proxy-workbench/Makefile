@@ -33,6 +33,8 @@ endef
 
 define Package/luci-app-proxy-workbench/conffiles
 /etc/config/proxy_workbench_vpn
+/etc/proxy-workbench-vpn/own-server
+/etc/proxy-workbench-vpn/about.json
 endef
 
 # rpcd reads the methods of the page only at its start.
@@ -46,6 +48,10 @@ fi
 # An update keeps the old place in the start order. 4.6.0-r1 started after the network.
 if [ -e /etc/rc.d/S96proxy-workbench-vpn ]; then
 	/etc/init.d/proxy-workbench-vpn enable
+fi
+# apk puts the new files in while the service runs, so a VPN that is on starts anew. The protection holds meanwhile.
+if [ "$$PKG_UPGRADE" = "1" ] && [ "$$(uci -q get proxy_workbench_vpn.main.enabled)" = "1" ]; then
+	/etc/init.d/proxy-workbench-vpn restart >/dev/null 2>&1 || true
 fi
 exit 0
 endef
@@ -83,6 +89,11 @@ else
 	fi
 fi
 rm -f /var/lock/procd_proxy-workbench-vpn.lock
+# The links of an own server are secrets, so they go together with the package.
+rm -f /etc/proxy-workbench-vpn/own-server /etc/proxy-workbench-vpn/about.json
+rmdir /etc/proxy-workbench-vpn 2>/dev/null || true
+# An update puts the new default settings beside the changed ones.
+rm -f /etc/config/proxy_workbench_vpn-opkg /etc/config/proxy_workbench_vpn.apk-new
 rmdir /usr/share/proxy-workbench-vpn/keys /usr/share/proxy-workbench-vpn \
 	/usr/libexec/proxy-workbench-vpn /www/luci-static/resources/view/proxy-workbench \
 	/usr/share/nftables.d/ruleset-post /usr/share/nftables.d/chain-pre/input /usr/share/nftables.d/chain-pre 2>/dev/null || true

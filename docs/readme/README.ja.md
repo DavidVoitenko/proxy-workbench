@@ -96,7 +96,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>安全性の確認方法</b></summary>
 
 - GitHub はこのコードからファイルを作り、記録に署名します：`gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`。
-- Windows、macOS、Linux で 22 000 件以上の自動テストを実行します。[実行結果を見る](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows、macOS、Linux で 23 000 件以上の自動テストを実行します。[実行結果を見る](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - セキュリティ上の問題を見つけましたか？公開の課題に書かず、[非公開でお知らせください](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)。
 
 [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) は VPN 通信を担うオープンソースのプログラムで、アプリに含まれています。pip または Docker でインストールした場合は初回接続時に約 25 MB をダウンロードします。
@@ -444,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[全機能を 1 行ずつ見る · 1449](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[全機能を 1 行ずつ見る · 1453](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

@@ -596,6 +596,22 @@ class Desktop(unittest.TestCase):
             self.assertLess(time.monotonic(), deadline, condition)
             self.page.wait_for_timeout(50)
 
+    def asked(self, action, count=1):
+        """Wait until the page has asked for it so often, and make sure that it was not asked more often."""
+        deadline = time.monotonic() + 8
+        while self.stub.actions().count(action) < count and time.monotonic() < deadline:
+            self.page.wait_for_timeout(50)
+        self.assertEqual(self.stub.actions().count(action), count, self.stub.actions())
+
+    def seen(self):
+        """Wait until the page has read the state of this moment. An answer that is on its way does not count."""
+        def polls():
+            return sum(call['action'] == 'state' for call in self.stub.calls)
+        before, deadline = polls(), time.monotonic() + 8
+        while polls() < before + 2:
+            self.assertLess(time.monotonic(), deadline, 'the page reads nothing')
+            self.page.wait_for_timeout(50)
+
     def section(self, name):
         """Open a row the way a person does: first the groups around it."""
         area = self.page.locator('#ob-' + name)
@@ -886,7 +902,7 @@ class Desktop(unittest.TestCase):
         self.stub.state['nodes'] = [node(1, last=passed(20)), node(2, last=passed(30))]
         self.open()
         area = self.section('handoff')
-        area.get_by_label('Windows').check()
+        area.get_by_label('Windows', exact=True).check()
         # There was no list to check the file with, so it was not fetched. Nobody has damaged it.
         self.stub.replies['handoff.download'] = dict(ok=False, code='unverified')
         area.locator('#ob-handoff-file').click()
@@ -911,7 +927,7 @@ class Desktop(unittest.TestCase):
         self.assertTrue(result.locator('img').evaluate('image => image.decode().then(() => image.naturalWidth > 0)'))
         result.get_by_role('button', name='Next').click()
         expect(result).to_contain_text('Code 2 of 3')
-        area.get_by_label('Windows').uncheck()
+        area.get_by_label('Windows', exact=True).uncheck()
         self.stub.public_network = True
         area.locator('#ob-handoff-wifi').click()
         again = area.locator('#ob-handoff-public-run')
@@ -938,7 +954,7 @@ class Desktop(unittest.TestCase):
         area.get_by_role('button', name='Check the file').click()
         save = area.get_by_role('button', name='Add the servers and save the files')
         expect(save).to_be_disabled()
-        area.get_by_label('Save them anyway').check()
+        area.locator('#ob-receive-result').get_by_label('Save them anyway').check()
         save.click()
         expect(area.locator('#ob-receive-message')).to_contain_text('Servers added: 2')
         # Neither the second password nor saving sends the file again.
@@ -1854,7 +1870,7 @@ class Desktop(unittest.TestCase):
         expect(button).to_have_attribute('title', 'Connect')
         expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites')
         expect(self.page.locator('#ob-tile-country')).to_contain_text('The fastest one')
-        self.assertEqual(self.page.locator('#ob-hero, #ob-home').locator('button:visible, a:visible').evaluate_all('rows => rows.map(row => row.id)'),
+        self.assertEqual(self.page.locator('#ob-hero, #ob-home').locator('button:visible, a:visible').evaluate_all("rows => rows.filter(row => !row.closest('#ob-purpose-bar')).map(row => row.id)"),
                          ['ob-connect', 'ob-tile-country', 'ob-home-own', 'ob-home-conf', 'ob-home-ways'])
         expect(home.locator('.ob-tiles')).to_be_hidden()
         self.assertNotRegex(self.page.locator('#page-unblock').inner_text(), r'(?i)\bkeys?\b')
@@ -2167,7 +2183,7 @@ class Desktop(unittest.TestCase):
             before = self.stub.actions().count('cancel')
             self.page.locator(press).click()
             expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites')
-            self.assertEqual(self.stub.actions().count('cancel'), before + 1)
+            self.asked('cancel', before + 1)
         self.assertNotIn('start', self.stub.actions())
 
     def test_a_choice_during_a_search_begins_it_anew(self):
@@ -2199,8 +2215,7 @@ class Desktop(unittest.TestCase):
         expect(self.page.locator('#ob-main-message')).not_to_contain_text('ancelled')
         self.way('ai')
         self.page.locator('#ob-ai-run').click()
-        self.page.wait_for_timeout(700)
-        self.assertEqual(self.stub.actions().count('auto.start'), 3)
+        self.asked('auto.start', 3)
         self.assertEqual(self.last('save_options')['must_open'], ['chatgpt', 'claude', 'gemini'])
         self.stub.steps = 1
         self.page.locator('#ob-connect').click()
@@ -2596,7 +2611,7 @@ class Desktop(unittest.TestCase):
                 self.page.locator('#ob-check-open').wait_for()
                 self.page.wait_for_timeout(500)
                 self.assertLessEqual(self.page.locator('#ob-home-ways').evaluate('item => item.getBoundingClientRect().bottom'), 900)
-                shown = self.page.evaluate("""() => [...document.querySelectorAll('#ob-hero button, #ob-home button, #ob-home a')].filter(item => item.checkVisibility()).map(item => item.id || item.dataset.obOpen)""")
+                shown = self.page.evaluate("""() => [...document.querySelectorAll('#ob-hero button, #ob-home button, #ob-home a')].filter(item => item.checkVisibility() && !item.closest('#ob-purpose-bar')).map(item => item.id || item.dataset.obOpen)""")
                 self.assertEqual(shown, ['ob-connect', 'ob-place', 'ob-scope-whole', 'ob-check-open', 'ob-sd-hero', 'ob-home-own', 'ob-home-conf', 'ob-home-ways'])
 
     def test_another_server_and_a_star(self):
@@ -2716,9 +2731,8 @@ class Desktop(unittest.TestCase):
         self.open()
         self.page.locator('#ob-tile-country').click()
         area.locator('.ob-server .ob-line').nth(1).click()
-        self.page.wait_for_timeout(400)
+        self.asked('start')
         self.assertIn('countries.pick', self.stub.actions())
-        self.assertIn('start', self.stub.actions())
 
     def test_finding8_and_9_more_cancel_in_countries_and_now_polling_after_reload(self):
         from playwright.sync_api import expect
@@ -3132,6 +3146,7 @@ class Desktop(unittest.TestCase):
         expect(area.locator('#ob-home-count')).to_have_text('Devices allowed: 1')
         expect(area.locator('#ob-ios-code')).to_be_visible()
         self.until("document.querySelector('#ob-ios-more').hidden")
+        self.seen()
         self.lend(invited=False, devices=here)
         expect(area.locator('#ob-ios-state')).to_contain_text('This code no longer works')
         expect(area.locator('#ob-ios-code')).to_be_hidden()
@@ -3639,7 +3654,9 @@ class Desktop(unittest.TestCase):
             self.page.keyboard.press('Tab')
             order.append(self.page.evaluate("document.activeElement.closest('details')?.id || document.activeElement.id"))
         self.assertEqual(order, ['ob-tile-country', 'ob-more-keys', 'ob-homepc', 'ob-why'])     # "Nearby" waits for the service.
-        self.assertEqual(self.page.locator('#ob-state').get_attribute('role'), 'status')
+        # The state is a heading. What is said stands beside it, because VoiceOver reads the old text inside of a heading.
+        self.assertEqual(self.page.locator('#ob-said').get_attribute('role'), 'status')
+        self.assertIsNone(self.page.locator('#ob-state').get_attribute('role'))
 
 
 if __name__ == '__main__':

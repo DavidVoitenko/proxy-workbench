@@ -190,14 +190,14 @@
   .sidebar nav button.nav > span { color: inherit !important; }
 
   /* Unified focus ring (matches kit-micro emerald ring) */
-  :is(button, input, select, summary, textarea, a, [tabindex]):focus-visible {
+  :is(button, input, select, summary, textarea, a, [tabindex]:not(h1, h2, h3)):focus-visible {
     outline: 2px solid var(--shell-accent) !important;
     outline-offset: 2px !important;
   }
   .pw-focus-managed :not(dialog[open] *):focus-visible {
     outline: none !important;
   }
-  dialog[open] :is(button, input, select, summary, textarea, a, [tabindex]):focus-visible {
+  dialog[open] :is(button, input, select, summary, textarea, a, [tabindex]:not(h1, h2, h3)):focus-visible {
     outline: 2px solid var(--shell-accent) !important;
     outline-offset: 2px !important;
   }

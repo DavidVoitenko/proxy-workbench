@@ -6,6 +6,7 @@ HOME is a temporary folder too, so no test can reach a setting or a file of this
 from __future__ import annotations
 
 from contextlib import closing
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
@@ -19,7 +20,7 @@ from unittest import mock
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
-from proxy_workbench.desktop import commands as desktop_commands, profile as desktop_profile, removal
+from proxy_workbench.desktop import commands as desktop_commands, link_handler, profile as desktop_profile, removal
 from proxy_workbench.unblock.sharing import handoff, moving
 from proxy_workbench.unblock.terminal import leave as service_leave
 from proxy_workbench.unblock.service import moving as service_moving, undo as service_undo
@@ -439,6 +440,22 @@ class StepTests(UndoCase):
         with mock.patch.object(service_undo, '_login_off', lambda layout: path.unlink()):
             self.assertEqual(self.steps()['login'], ('done', None))
         self.assertFalse(path.exists())
+
+    def test_links_of_servers_do_not_lead_to_a_program_that_goes(self):
+        layout = service_undo._layout(self.service)
+        for name, value in (('_platform', lambda: 'linux'), ('_linux_told', lambda folder: None)):
+            self.enterContext(mock.patch.object(link_handler, name, value))
+        self.enterContext(mock.patch.dict(os.environ, XDG_DATA_HOME=str(self.home / 'share'), XDG_CONFIG_HOME=str(self.home / 'config')))
+        link_handler.turn(layout, True)
+        self.assertEqual(len(link_handler.written(layout)), 2)
+        self.assertEqual({row['step']: row['state'] for row in self.ok('undo.look')['steps']}['login'], 'on')
+        self.assertEqual(self.steps()['login'], ('done', None))
+        self.assertEqual(link_handler.written(layout), [])
+        # What an installed copy has written is not the business of a portable one.
+        link_handler.turn(layout, True)
+        with mock.patch.object(service_undo, '_layout', lambda service: replace(layout, mode='portable')):
+            self.assertEqual(self.steps()['login'], ('done', None))
+        self.assertEqual(len(link_handler.written(layout)), 2)
 
     def test_a_dangling_login_symlink_is_not_treated_as_ours(self):
         path = self.home / 'proxy-workbench.desktop'

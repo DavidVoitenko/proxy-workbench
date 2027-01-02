@@ -379,7 +379,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
     if (lastPreviewAnswer && previewConfirm && lastPreviewLang !== lang) {
       renderPreview(lastPreviewAnswer);
     }
-    const sig = JSON.stringify([lang, livePeers]);
+    const sig = JSON.stringify([wordsNow(), livePeers]);
     if (sig !== listSignature) {
       listSignature = sig;
       part('list').replaceChildren(...livePeers.map(peerRow));
