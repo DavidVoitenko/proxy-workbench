@@ -235,7 +235,9 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     if (code && (wasOn && !on || shown && shown.outdated && !codeFresh)) hideCode();
     wasOn = on;
     drawVerdict();
-    part('guide').href = 'https://proxyworkbench.com/start/home-exit' + (lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang) + '.html';
+    part('guide').href = typeof guideLink === 'function'
+      ? guideLink('home-exit')
+      : 'https://proxyworkbench.com/start/home-exit' + (lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang) + '.html';
   }
   return {render};
 }
