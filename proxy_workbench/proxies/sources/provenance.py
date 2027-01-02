@@ -295,6 +295,22 @@ def source_contributions(db, source_ids=()):
     return result
 
 
+def _without_key(db, source_id, url):
+    """The address as the database keeps it. With a key or a token in it only the host stays, also in earlier rows.
+
+    A database with a key in plain sight is never backed up, and the person could not take it out himself.
+    """
+    from proxy_workbench.base.storage.backup_guard import contains_credential
+    from ..checks.engine import public_url
+
+    if not url or not contains_credential(url):
+        return url
+    kept = public_url(url)
+    db.execute('UPDATE source_observation SET endpoint_id=? WHERE source_id=? AND endpoint_id=?', (kept, source_id, url))
+    db.execute('UPDATE source_generation SET endpoint_url=? WHERE source_id=? AND endpoint_url=?', (kept, source_id, url))
+    return kept
+
+
 def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_state, parse_state,
                              outcome, status, attempts, pages, nbytes, received, recognized,
                              accepted, rejected, duplicate, blocked, new_endpoints, partial,
@@ -318,6 +334,7 @@ def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_s
         record_source_state,
     )
 
+    url, final_url = (_without_key(db, plan.source_id, value) for value in (url, final_url))
     ended = clock()
     cache_state = 'not_modified' if not_modified else (
         'last_good' if delivered else ('stale_last_good' if stale else 'none'))
