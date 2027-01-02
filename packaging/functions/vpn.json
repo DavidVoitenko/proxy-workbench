@@ -7,7 +7,7 @@
   "en": "Find a server pair in different countries",
   "what_ru": "Программа ищет два сервера без видимых признаков общего владельца и проверяет путь через оба.",
   "what_en": "The app looks for two servers with no apparent common owner and tests the route through both.",
-  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая, двойная или Tor → Двойная → Подключить",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая или двойная → Двойная → Подключить",
   "guide": "docs/double-protection.ru.md",
   "guide_ok": true
  },
@@ -19,7 +19,7 @@
   "en": "Choose entry and exit countries",
   "what_ru": "Можно задать страну первого сервера и страну, которую увидят сайты.",
   "what_en": "Set the first server's country and the country that websites see.",
-  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая, двойная или Tor → Двойная → Настроить пару → Страна первого сервера и Страна, которую видят сайты",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая или двойная → Двойная → Настроить пару → Страна первого сервера и Страна, которую видят сайты",
   "guide": "docs/double-protection.ru.md",
   "guide_ok": true
  },
@@ -31,7 +31,7 @@
   "en": "Choose where your own server sits in the pair",
   "what_ru": "Свой сервер можно поставить первым или сделать выходным.",
   "what_en": "Use your own server as the first hop or the exit.",
-  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая, двойная или Tor → Двойная → Настроить пару → Ваш сервер в паре",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая или двойная → Двойная → Настроить пару → Ваш сервер в паре",
   "guide": "docs/double-protection.ru.md",
   "guide_ok": true
  },
@@ -43,7 +43,7 @@
   "en": "Switch to another server pair",
   "what_ru": "Программа возьмёт проверенную пару из запаса или поищет новую.",
   "what_en": "The app takes a tested backup pair or searches for a new one.",
-  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая, двойная или Tor → Двойная → Другая пара",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая или двойная → Двойная → Другая пара",
   "guide": "docs/double-protection.ru.md",
   "guide_ok": true
  },
@@ -55,7 +55,7 @@
   "en": "Maintain double protection after a failure",
   "what_ru": "При сбое программа ищет замену паре без самостоятельного перехода на один сервер.",
   "what_en": "If a pair fails, the app seeks a replacement without dropping to a single server on its own.",
-  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая, двойная или Tor → Двойная",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая или двойная → Двойная",
   "guide": "docs/double-protection.ru.md",
   "guide_ok": true
  },
@@ -67,7 +67,7 @@
   "en": "Require Tor for the connection",
   "what_ru": "Если Tor останавливается, соединение остаётся закрытым до его возвращения.",
   "what_en": "If Tor stops, the connection stays closed until Tor returns.",
-  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая, двойная или Tor → Через Tor",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая или двойная → Через Tor",
   "guide": "docs/double-protection.ru.md",
   "guide_ok": true
  },
@@ -667,7 +667,7 @@
   "en": "Review protection on the current connection",
   "what_ru": "Видно, что проверено, когда это было и может ли кто-то выдать себя за сервер.",
   "what_en": "See which checks ran, when they ran and whether someone could impersonate the server.",
-  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая, двойная или Tor → Что защищено сейчас → Проверить ещё раз",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая или двойная → Что защищено сейчас → Проверить ещё раз",
   "guide": "docs/strangers-servers.ru.md",
   "guide_ok": true
  },
@@ -679,7 +679,7 @@
   "en": "Block unencrypted web pages and mail",
   "what_ru": "Через чужие серверы программа блокирует обычные незашифрованные службы на известных портах.",
   "what_en": "The app blocks common unencrypted services on known ports when using other people's servers.",
-  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая, двойная или Tor → Страницы без шифрования",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая или двойная → Страницы без шифрования",
   "guide": "docs/strangers-servers.ru.md",
   "guide_ok": true
  },
@@ -703,7 +703,7 @@
   "en": "Temporarily allow an unencrypted site",
   "what_ru": "Исключение для сайта и его поддоменов действует только до отключения.",
   "what_en": "The exception covers the site and its subdomains until disconnection.",
-  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая, двойная или Tor → Страницы без шифрования → Открыть до отключения",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая или двойная → Страницы без шифрования → Открыть до отключения",
   "guide": "docs/strangers-servers.ru.md",
   "guide_ok": true
  },
@@ -715,7 +715,7 @@
   "en": "Detect a server that substitutes websites",
   "what_ru": "Программа сверяет сертификаты и исключает чужой сервер при подтверждённой подмене.",
   "what_en": "The app checks certificates and excludes a public server when tampering is confirmed.",
-  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая, двойная или Tor → Подмена сайтов",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая или двойная → Подмена сайтов",
   "guide": "docs/strangers-servers.ru.md",
   "guide_ok": true
  },
@@ -727,7 +727,7 @@
   "en": "Choose a fallback if your server fails",
   "what_ru": "Можно ждать свой сервер, разово разрешить чужой или запомнить разрешение.",
   "what_en": "Wait for your server, allow a public one once or save permission for future use.",
-  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая, двойная или Tor → Спрашивать перед чужим сервером → при сбое «Подключить бесплатный» или «Ждать свой»",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая или двойная → Спрашивать перед чужим сервером → при сбое «Подключить бесплатный» или «Ждать свой»",
   "guide": "docs/strangers-servers.ru.md",
   "guide_ok": true
  },
@@ -4211,7 +4211,7 @@
   "en": "Hide sites from the owner of a server through Cloudflare",
   "what_ru": "Трафик идёт через сервер, а за ним через Cloudflare: владелец сервера не видит сайты, а Cloudflare не видит ваш адрес.",
   "what_en": "Traffic goes through a server and then through Cloudflare: the owner does not see the sites and Cloudflare does not see your address.",
-  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая, двойная или Tor → Закрытая → Подключить",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая или двойная → Закрытая → Подключить",
   "guide": "docs/vpn/double-protection.ru.md",
   "guide_ok": true
  },
