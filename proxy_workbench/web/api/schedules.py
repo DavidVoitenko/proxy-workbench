@@ -82,6 +82,10 @@ class ScheduleOperationsMixin:
             if not self._schedule_visible(spec, call, workbench):
                 raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
             spec = engine.add(spec)
+            # The plan starts now, as it does for the command line and the window.
+            state = engine.state(spec.id)
+            state.activated_at = workbench.clock()
+            engine.store.save_state(spec.id, state)
             return _schedule_dict(spec)
         return self._with_workbench(action)
 
