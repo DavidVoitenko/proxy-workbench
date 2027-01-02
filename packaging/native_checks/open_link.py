@@ -138,7 +138,8 @@ def traces(folder):
 
 
 def reopened(layout):
-    return sum(path.read_text('utf-8', 'replace').count('instance.reopened') for path in layout.logs.rglob('*') if path.is_file())
+    journal = desktop.journal_path(layout)
+    return journal.read_text('utf-8', 'replace').count('instance.reopened') if journal.is_file() else 0
 
 
 def main():
