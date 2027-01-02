@@ -11612,11 +11612,15 @@ const messages = {
     'workspace.unblock.stay.yes': "Allow",
     'workspace.unblock.stay.off': "Ask me every time again",
     'workspace.unblock.stay.renew': "Allow again",
-    'workspace.unblock.stay.how.once': "The app puts a copy of itself into a folder of the administrator as a helper. The system asks for your permission now, and once more after each update of the app.",
-    'workspace.unblock.stay.how.one': "The helper serves only your account and does one thing: it leads this computer through the VPN of this app. Other accounts are asked as before.",
-    'workspace.unblock.stay.how.any': "From then on any program that you have started can also turn this VPN on without a question, or lead this computer through its own server.",
-    'workspace.unblock.stay.how.back': "You can take the permission back here at any time. If the VPN for the whole computer is on, turn it off first.",
+    'workspace.unblock.stay.how.unsigned': "This build is not signed by a verified publisher. Allow installation only if you got the app from a trusted source.",
+    'workspace.unblock.stay.how.once': "The app puts a copy of itself into a folder of the administrator as a helper. The system asks for your permission now, and once more when you connect after an update (until then a compatible older helper may still work in the background).",
+    'workspace.unblock.stay.how.one': "The helper serves only your account: it manages the VPN for the whole computer, blocking the internet, connection details and access from the local network. Other accounts are asked as before.",
+    'workspace.unblock.stay.how.any': "After you allow it, any program that you have started can change the route of the whole computer’s internet traffic without a password, including other users’ traffic, open access from the local network, or block the internet for a time.",
+    'workspace.unblock.stay.how.back': "You can take the permission back here when “Entire computer” is turned off. If it is on, turn it off first; if the helper is damaged, the system will ask for a password.",
     'workspace.unblock.stay.ready': "The VPN for the whole computer turns on without a question, also after a restart.",
+    'workspace.unblock.stay.unsure': "The helper is installed, and the app is checking whether it answers. Until then the system asks as before.",
+    'workspace.unblock.stay.silent': "The helper is on this computer, but the system did not start it, so you are asked as before. Allow it again or remove it below.",
+    'workspace.unblock.stay.newer': "This helper was installed by a newer version of the app, so this version does not use or replace it. Remove it first if you need to go back.",
     'workspace.unblock.stay.old': "The app was updated. The next time you turn the VPN for the whole computer on, the system will ask once more.",
     'workspace.unblock.stay.broken': "Parts of the helper are missing, so the system asks as before.",
     'workspace.unblock.stay.other': "Another account of this computer has this permission. You are asked as before.",
@@ -11630,6 +11634,7 @@ const messages = {
     'workspace.unblock.stay.err.system': "The system did not accept the helper, so nothing was installed and you are asked as before. On a Mac, check that it is allowed to run in the background: System Settings → General → Login Items.",
     'workspace.unblock.stay.err.silent': "The helper is on this computer, but the system did not start it, so you are asked as before. On a Mac, let it run in the background: System Settings → General → Login Items. Or remove it with “Ask me every time again”.",
     'workspace.unblock.stay.err.other': "Another account of this computer has already allowed it. It has to take its permission back first.",
+    'workspace.unblock.stay.err.newer': "A newer version of the helper is installed, so nothing was replaced. Remove it first with “Ask me every time again”.",
     'workspace.unblock.stay.err.left': "The helper is not removed completely. Restart the computer and try again.",
     'workspace.unblock.stay.err.any': "It did not work. You are asked as before.",
     'workspace.unblock.home.addressUnknown': "Could not find out whether sites see your address",
@@ -24820,11 +24825,15 @@ const messages = {
     'workspace.unblock.stay.yes': "Разрешить",
     'workspace.unblock.stay.off': "Снова спрашивать каждый раз",
     'workspace.unblock.stay.renew': "Разрешить снова",
-    'workspace.unblock.stay.how.once': "Программа положит свою копию в папку администратора, это и есть помощник. Система спросит разрешение сейчас и ещё раз после каждого обновления программы.",
-    'workspace.unblock.stay.how.one': "Помощник слушается только вашей учётной записи и умеет одно: вести этот компьютер через VPN этой программы. Остальных система спрашивает как раньше.",
-    'workspace.unblock.stay.how.any': "После этого любая запущенная вами программа тоже сможет без вопроса включить этот VPN или пустить компьютер через свой сервер.",
-    'workspace.unblock.stay.how.back': "Забрать разрешение можно здесь в любой момент. Если включён VPN для всего компьютера, сначала выключите его.",
+    'workspace.unblock.stay.how.unsigned': "Сборка не подписана проверенным издателем. Разрешайте установку только для программы из доверенного источника.",
+    'workspace.unblock.stay.how.once': "Программа положит свою копию в папку администратора, это и есть помощник. Система спросит разрешение сейчас и ещё раз при подключении после обновления (до этого совместимый старый помощник может работать в фоне).",
+    'workspace.unblock.stay.how.one': "Помощник слушается только вашей учётной записи: он управляет VPN всего компьютера, блокировкой интернета, сведениями о соединениях и доступом из локальной сети. Остальных система спрашивает как раньше.",
+    'workspace.unblock.stay.how.any': "После согласия любая программа вашей учётной записи сможет без пароля менять маршрут интернет-трафика всего компьютера, включая трафик других пользователей, открывать доступ из локальной сети или временно блокировать интернет.",
+    'workspace.unblock.stay.how.back': "Забрать разрешение можно здесь, когда режим «Весь компьютер» выключен. Если он включён, сначала выключите его; если помощник повреждён, система спросит пароль.",
     'workspace.unblock.stay.ready': "VPN для всего компьютера включается без вопроса, в том числе после перезагрузки.",
+    'workspace.unblock.stay.unsure': "Помощник установлен, программа проверяет, отвечает ли он. До этого система спрашивает как раньше.",
+    'workspace.unblock.stay.silent': "Помощник есть на компьютере, но система его не запустила, поэтому вопросы остаются. Разрешите его снова или уберите кнопкой ниже.",
+    'workspace.unblock.stay.newer': "Этот помощник установлен более новой версией программы, поэтому эта версия его не использует и не заменяет. Сначала уберите его, если нужно вернуться.",
     'workspace.unblock.stay.old': "Программа обновилась. Когда вы в следующий раз включите VPN для всего компьютера, система спросит ещё один раз.",
     'workspace.unblock.stay.broken': "У помощника не хватает частей, поэтому система спрашивает как раньше.",
     'workspace.unblock.stay.other': "Это разрешение есть у другой учётной записи этого компьютера. Вас система спрашивает как раньше.",
@@ -24838,6 +24847,7 @@ const messages = {
     'workspace.unblock.stay.err.system': "Система не приняла помощника, поэтому ничего не установлено и вопросы остаются. На Mac проверьте, разрешена ли ему работа в фоне: Системные настройки → Основные → Объекты входа.",
     'workspace.unblock.stay.err.silent': "Помощник уже на компьютере, но система его не запустила, поэтому вопросы остаются. На Mac разрешите ему работать в фоне: Системные настройки → Основные → Объекты входа. Или уберите его кнопкой «Снова спрашивать каждый раз».",
     'workspace.unblock.stay.err.other': "Это уже разрешила другая учётная запись этого компьютера. Сначала она должна забрать своё разрешение.",
+    'workspace.unblock.stay.err.newer': "Установлена более новая версия помощника, поэтому ничего не заменено. Сначала уберите её кнопкой «Снова спрашивать каждый раз».",
     'workspace.unblock.stay.err.left': "Помощник убран не полностью. Перезагрузите компьютер и попробуйте ещё раз.",
     'workspace.unblock.stay.err.any': "Не получилось. Система спрашивает как раньше.",
     'workspace.unblock.home.addressUnknown': "Не удалось узнать, видят ли сайты ваш адрес",
@@ -34927,7 +34937,8 @@ function setupGameUi(refresh) {
 function createStayAllowed(kit) {
   const {el, label, write, task, work, notice, state} = kit;
   const own = {device_refused: 'refused', device_timeout: 'refused', interrupted: 'refused', device_busy: 'busy',
-    helper_folder_unavailable: 'folder', helper_not_registered: 'system', helper_silent: 'silent', helper_other: 'other', helper_left: 'left'};
+    helper_folder_unavailable: 'folder', helper_not_registered: 'system', helper_silent: 'silent', helper_other: 'other',
+    helper_left: 'left', helper_newer: 'newer'};
   kit.slot('stay-allowed').append(el('stay-open'));
   el('panel-body').append(el('stay'));
 
@@ -34947,14 +34958,16 @@ function createStayAllowed(kit) {
 
   function render() {
     const found = state()?.stay || {}, now = found.state || 'absent', busy = kit.busy('stay');
-    const mine = ['ready', 'old', 'broken'].includes(now), offers = now === 'absent' && found.offered === true;
+    const mine = ['ready', 'unsure', 'silent', 'old', 'broken', 'newer'].includes(now);
+    const offers = now === 'absent' && found.offered === true;
+    const canAllow = offers || ['old', 'broken', 'silent'].includes(now);
     el('stay-open').hidden = !(mine || offers || now === 'other' && found.used);
     write(el('stay-title'), label(now === 'ready' || now === 'old' ? 'stay.onTitle' : 'stay.title'));
     const text = now === 'absent' && !offers ? '' : label('stay.' + (now === 'absent' ? 'offer' : now));
     write(el('stay-sub'), text);
     write(el('stay-text'), text);
-    el('stay-how').hidden = now === 'ready' || now === 'other';
-    el('stay-yes').hidden = !(offers || now === 'old' || now === 'broken');
+    el('stay-how').hidden = !canAllow;
+    el('stay-yes').hidden = !canAllow;
     write(el('stay-yes'), label(offers ? 'stay.yes' : 'stay.renew'));
     el('stay-off').hidden = !mine;
     el('stay-yes').disabled = el('stay-off').disabled = busy;

@@ -27,6 +27,8 @@ the question of the system.
 - The copy, the unit and the folders above them belong to the administrator. If somebody else can write to one of them, nothing is
   installed. On Windows this means: nobody else may delete, rename or give away what lies in the folder of installed programs. The
   helper looks again at its own files at every start.
+- Source trees on Unix are copied step by step through open directory and file descriptors (`dir_fd`, `O_NOFOLLOW`), checking file
+  type, owner, permissions and `st_nlink == 1`, then verified after copying so a concurrent swap cannot publish foreign files.
 - On Linux without the AppImage the helper uses the Python of the system, and only when every file of its library belongs to the
   administrator. On macOS and Windows it needs the packaged app.
 - The kernel names the account at the other end, and the helper compares it with the one that agreed. The application checks in turn
@@ -34,11 +36,19 @@ the question of the system.
 - The core arrives as bytes and runs only with the size and the SHA-256 from the helper's own `vpn-cores.json`.
 - A session takes the one place first and then looks whether the permission is still there. Taking it away holds the same place. So a
   program that has connected before gets nothing afterwards.
-- Time limits hold for half a message too, and a small request cannot grow into a huge configuration.
+- On Windows, cleanup ends only processes known by an open handle and their full executable path inside the helper's own folder
+  (never by name). Delayed deletion checks that `helper.json` is gone so a reinstall is never wiped.
+- Time limits hold for half a message too, both sides share one LAN password rule (`profile.lan_password`), and a small request cannot
+  grow into a huge configuration (`profile._fits` plus `profile.encode`).
 - When the application ends, falls silent for two minutes or is killed, the tunnel stops and routes, DNS and filters come back. On
   macOS and Linux a second process does this even when the helper itself is killed. On Windows the kernel does it.
-- `GENERATION` in `elevated_helper.py` goes up with every repaired fault of this part. An older helper is not used any more then, not
-  even by a start with nobody in front of the computer.
+- `GENERATION` in `elevated_helper.py` goes up with every repaired fault of this part. An older helper is not used any more, not
+  even by a start with nobody in front of the computer; it is retired automatically when the repaired app starts (or by the next
+  elevated question for another account). A helper from a higher generation reports `newer` and is neither used nor replaced.
+- A helper reports `ready` only after it has answered the running process; otherwise the page shows `unsure` or `silent` and never
+  claims it is ready.
+- Data deletion (`undo.erase`, `removal.Farewell.erase`, CLI `unblock undo --everything`) and the Windows uninstaller
+  (`InitializeUninstall`) refuse to finish while this account's helper cannot be removed, and print the manual removal commands.
 - After an update of the program the system asks once more, and the new helper replaces the old one only after it has started in a
   trial.
 

@@ -57,7 +57,9 @@ class StayAllowedPage(unittest.TestCase):
         self.assertTrue(self.text('stay-open').startswith('Do not ask any more'))
         self.look()
         said = self.text('stay-how')
-        for word in ('a copy of itself', 'only your account', 'any program that you have started', 'take the permission back'):
+        for word in ('not signed by a verified publisher', 'a copy of itself', 'only your account',
+                     'any program that you have started', 'other users’ traffic', 'local network',
+                     'block the internet', 'take the permission back', 'turn it off first'):
             self.assertIn(word, said)
         self.assertEqual((self.buttons(), self.stub.actions().count('stay.allow')), (['Allow'], 0))
         self.job('stay.allow', READY)
@@ -99,9 +101,24 @@ class StayAllowedPage(unittest.TestCase):
             self.open(stay, options=options)
             self.until(f"document.querySelector('#ob-device-sub').innerText.trim() === {said!r}")
 
+    def test_a_silent_helper_is_never_called_ready(self):
+        silent = dict(OFFER, state='silent', works=False, offered=False)
+        self.job('stay.allow', silent, code='helper_silent')
+        self.open(OFFER)
+        self.look()
+        self.page.locator('#ob-stay-yes').click()
+        self.until("!document.querySelector('#ob-stay-yes').disabled && document.querySelector('#ob-stay-message .ob-bad')")
+        self.assertEqual(self.text('stay-title'), 'Do not ask any more')
+        self.assertIn('did not start it', self.text('stay-text'))
+        self.assertNotIn('turns on without a question', self.text('stay-text'))
+        self.assertIn('is on this computer', self.text('stay-message'))
+        self.assertEqual(self.buttons(), ['Allow again', 'Ask me every time again'])
+
     def test_pictures(self):
         """Every state, Russian and English, wide and narrow: nothing is cut off and no key is shown."""
-        cases = dict(offer=OFFER, ready=READY, old=dict(READY, state='old'), broken=dict(READY, state='broken', works=False),
+        cases = dict(offer=OFFER, ready=READY, unsure=dict(READY, state='unsure', works=False),
+                     silent=dict(READY, state='silent', works=False), newer=dict(READY, state='newer', works=False),
+                     old=dict(READY, state='old'), broken=dict(READY, state='broken', works=False),
                      other=dict(READY, state='other', works=False))
         for lang, width, (name, stay) in itertools.product(('en', 'ru', 'ar'), (1440, 390), cases.items()):
             with self.subTest(name, lang=lang, width=width):

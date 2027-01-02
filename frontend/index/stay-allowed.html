@@ -8,10 +8,11 @@
         <summary><span><b data-i18n="workspace.unblock.stay.title">Do not ask any more</b></span></summary>
         <p class="ob-lead" id="ob-stay-text"></p>
         <ul class="ob-plain-list" id="ob-stay-how">
-          <li data-i18n="workspace.unblock.stay.how.once">The app puts a copy of itself into a folder of the administrator as a helper. The system asks for your permission now, and once more after each update of the app.</li>
-          <li data-i18n="workspace.unblock.stay.how.one">The helper serves only your account and does one thing: it leads this computer through the VPN of this app. Other accounts are asked as before.</li>
-          <li data-i18n="workspace.unblock.stay.how.any">From then on any program that you have started can also turn this VPN on without a question, or lead this computer through its own server.</li>
-          <li data-i18n="workspace.unblock.stay.how.back">You can take the permission back here at any time. If the VPN for the whole computer is on, turn it off first.</li>
+          <li data-i18n="workspace.unblock.stay.how.unsigned">This build is not signed by a verified publisher. Allow installation only if you got the app from a trusted source.</li>
+          <li data-i18n="workspace.unblock.stay.how.once">The app puts a copy of itself into a folder of the administrator as a helper. The system asks for your permission now, and once more when you connect after an update (until then a compatible older helper may still work in the background).</li>
+          <li data-i18n="workspace.unblock.stay.how.one">The helper serves only your account: it manages the VPN for the whole computer, blocking the internet, connection details and access from the local network. Other accounts are asked as before.</li>
+          <li data-i18n="workspace.unblock.stay.how.any">After you allow it, any program that you have started can change the route of the whole computer’s internet traffic without a password, including other users’ traffic, open access from the local network, or block the internet for a time.</li>
+          <li data-i18n="workspace.unblock.stay.how.back">You can take the permission back here when “Entire computer” is turned off. If it is on, turn it off first; if the helper is damaged, the system will ask for a password.</li>
         </ul>
         <button type="button" class="ob-go" id="ob-stay-yes" data-i18n="workspace.unblock.stay.yes">Allow</button>
         <button type="button" class="ob-quiet" id="ob-stay-off" data-i18n="workspace.unblock.stay.off">Ask me every time again</button>

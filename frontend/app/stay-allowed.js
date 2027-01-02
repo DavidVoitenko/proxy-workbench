@@ -2,7 +2,8 @@
 function createStayAllowed(kit) {
   const {el, label, write, task, work, notice, state} = kit;
   const own = {device_refused: 'refused', device_timeout: 'refused', interrupted: 'refused', device_busy: 'busy',
-    helper_folder_unavailable: 'folder', helper_not_registered: 'system', helper_silent: 'silent', helper_other: 'other', helper_left: 'left'};
+    helper_folder_unavailable: 'folder', helper_not_registered: 'system', helper_silent: 'silent', helper_other: 'other',
+    helper_left: 'left', helper_newer: 'newer'};
   kit.slot('stay-allowed').append(el('stay-open'));
   el('panel-body').append(el('stay'));
 
@@ -22,14 +23,16 @@ function createStayAllowed(kit) {
 
   function render() {
     const found = state()?.stay || {}, now = found.state || 'absent', busy = kit.busy('stay');
-    const mine = ['ready', 'old', 'broken'].includes(now), offers = now === 'absent' && found.offered === true;
+    const mine = ['ready', 'unsure', 'silent', 'old', 'broken', 'newer'].includes(now);
+    const offers = now === 'absent' && found.offered === true;
+    const canAllow = offers || ['old', 'broken', 'silent'].includes(now);
     el('stay-open').hidden = !(mine || offers || now === 'other' && found.used);
     write(el('stay-title'), label(now === 'ready' || now === 'old' ? 'stay.onTitle' : 'stay.title'));
     const text = now === 'absent' && !offers ? '' : label('stay.' + (now === 'absent' ? 'offer' : now));
     write(el('stay-sub'), text);
     write(el('stay-text'), text);
-    el('stay-how').hidden = now === 'ready' || now === 'other';
-    el('stay-yes').hidden = !(offers || now === 'old' || now === 'broken');
+    el('stay-how').hidden = !canAllow;
+    el('stay-yes').hidden = !canAllow;
     write(el('stay-yes'), label(offers ? 'stay.yes' : 'stay.renew'));
     el('stay-off').hidden = !mine;
     el('stay-yes').disabled = el('stay-off').disabled = busy;
