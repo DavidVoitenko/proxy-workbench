@@ -174,24 +174,38 @@ def family_link(text):
     usable([family_links.decode(text)])
 
 
-def moved_family(text):
-    usable([new for _, new in family_address.read(text, FAMILY).pairs])
-
-
 def _family():
-    """A saved server and a signed message of its owner about a new address."""
+    """A saved server of a family, and the good content of a message from its owner about a new address."""
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
-    private = X25519PrivateKey.from_private_bytes(bytes(range(32)))
-    public = base64.urlsafe_b64encode(private.public_key().public_bytes(
-        serialization.Encoding.Raw, serialization.PublicFormat.Raw)).decode().rstrip('=')
-    node = links.parse_link(LINKS[0].replace(URLKEY, public))
-    body = json.dumps(dict(server='198.51.100.7', port=443, hysteria=None, pin='0' * 32), sort_keys=True).encode()
-    raw = struct.pack('>I', 1_800_000_000) + bytes(12)
-    return (node,), raw, body
+    private = bytes(range(32))
+    public = X25519PrivateKey.from_private_bytes(private).public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    return private, (links.parse_link(LINKS[0].replace(URLKEY, base64.urlsafe_b64encode(public).decode().rstrip('='))),)
 
 
-FAMILY, *_ = _family()
+OWNER, FAMILY = _family()
+MOVED = json.dumps(dict(server='8.8.8.8', port=443, hysteria=8443, pin='0' * 32))
+
+
+def _sealed(body):
+    """The same content as the owner would send it: closed for one account and signed."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    nonce, key = bytes(12), bytes(range(16))
+    head = (1_800_000_000).to_bytes(4, 'big') + nonce + b'\1' + family_address._mix(key, family_address._pad(UUID, nonce))
+    raw = head + AESGCM(key).encrypt(nonce, body, family_address._CONTEXT + head)
+    raw += family_address.sign(OWNER, family_address._CONTEXT + raw)
+    return family_address.PREFIX + base64.urlsafe_b64encode(raw).decode('ascii').rstrip('=')
+
+
+def moved_family(text):
+    """A pasted message: as a stranger can write it, or a damaged content with the right signature."""
+    if not text.startswith(family_address.PREFIX):
+        text = _sealed(text.encode('utf-8', 'surrogatepass'))
+    change = family_address.read(text, FAMILY)
+    told(change.place)
+    usable([new for _, new in change.pairs])
+
 
 # Files ------------------------------------------------------------------------
 
@@ -578,6 +592,7 @@ TARGETS = (
         b'trojan://' + b'secret' * 5 + b'@8.8.8.8:443?sni=exit.example.com'), (VpnError,), WORDS),
     Target('wireguard-conf', conf, (CONF.encode(),), (wireguard_profile.WireGuardProfileError,), WORDS),
     Target('family-link', family_link, (family_links.encode(links.parse_link(LINKS[5].replace('example.com', '8.8.8.8'))),), (UnblockError,), WORDS),
+    Target('family-address', moved_family, (MOVED, _sealed(MOVED.encode())), (UnblockError,)),
     Target('shared-keys', shared_keys, (NODES.encode(),), (UnblockError,), WORDS),
     Target('other-computer', other_computer, (PART,), (UnblockError,), WORDS),
     Target('pwopen', pwopen, _bundles()),
