@@ -25665,6 +25665,7 @@ function createRollingNumber(el, opts = {}) {
   const format = opts.format || ((v) => String(v));
   const duration = opts.duration || DUR.base;
   el.classList.add('pw-num');
+  el.dir = 'ltr'; // every digit has a box of its own, and on an Arabic page the boxes would stand the other way round: 02 for 20
 
   let value = opts.initial ?? 0;
   let renderedStr = '';
