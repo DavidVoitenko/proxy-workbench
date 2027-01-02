@@ -2,7 +2,7 @@
 layout: guide
 lang: uz
 title: "Android uchun ro‘yxatdan o‘tishsiz bepul VPN"
-description: "Android 10 yoki yangisida hisobsiz, reklamasiz va minimal ruxsatlar bilan Workbench VPN’ni APK fayldan to‘g‘ridan-to‘g‘ri o‘rnating."
+description: "Android 8 yoki yangisida hisobsiz, reklamasiz va minimal ruxsatlar bilan Workbench VPN’ni APK fayldan to‘g‘ridan-to‘g‘ri o‘rnating."
 entrance: open
 order: 63
 ---
@@ -11,7 +11,7 @@ order: 63
 
 [English](free-vpn-android.md)
 
-**Workbench VPN** Android 10 yoki undan yangi telefon va planshetlar uchun bepul, ochiq kodli (GPL-3.0) ilova. U hisob so‘ramaydi, reklama ko‘rsatmaydi, kompyuter talab qilmaydi va bitta bosish bilan ulanish imkonini beradi.
+**Workbench VPN** Android 8 yoki undan yangi telefon va planshetlar uchun bepul, ochiq kodli (GPL-3.0) ilova. U hisob so‘ramaydi, reklama ko‘rsatmaydi, kompyuter talab qilmaydi va bitta bosish bilan ulanish imkonini beradi.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.uz.html">Proxy Workbench’ni yuklab olish</a></p>
 
@@ -31,7 +31,7 @@ Ilova GitHub Releases’da do‘kon hisobisiz va reklamasiz, SHA-256 nazorat yig
 
 ## Qaysi Android versiyasi va ruxsatlar kerak?
 
-Android 10 yoki undan yangisi kerak. U faqat VPN ruxsatini, QR-kod skanerlaganingizdagina kamera ruxsatini va o‘z yangilanishlarini o‘rnatish ruxsatini so‘raydi. Kontaktlar, joylashuv, fayllar yoki xabarlarni hech qachon so‘ramaydi ([ruxsatlar tushuntirilgan](android-permissions.uz.md)).
+Android 8 yoki undan yangisi kerak. U faqat VPN ruxsatini, QR-kod skanerlaganingizdagina kamera ruxsatini va o‘z yangilanishlarini o‘rnatish ruxsatini so‘raydi. Kontaktlar, joylashuv, fayllar yoki xabarlarni hech qachon so‘ramaydi ([ruxsatlar tushuntirilgan](android-permissions.uz.md)).
 
 ## Bank ilovamni VPN’dan tashqarida qanday qoldiraman?
 
@@ -40,7 +40,7 @@ Android 10 yoki undan yangisi kerak. U faqat VPN ruxsatini, QR-kod skanerlaganin
 ## Ishlamasa
 
 - **Samsung o‘rnatishni bloklayapti.** O‘rnatish paytida **Settings → Security and privacy** bo‘limida **Auto Blocker**ni o‘chiring, keyin yana yoqib qo‘ying.
-- **“There was a problem parsing the package.”** **Settings → About phone** bo‘limini tekshiring: Android 10 yoki undan yangisi kerak. Eski telefonlar kompyuterdan ulashilgan VPN’dan foydalanishi mumkin ([batafsil](tv-console-router.uz.md)).
+- **“There was a problem parsing the package.”** **Settings → About phone** bo‘limini tekshiring: Android 8 yoki undan yangisi kerak. Eski telefonlar kompyuterdan ulashilgan VPN’dan foydalanishi mumkin ([batafsil](tv-console-router.uz.md)).
 - **“App isn’t compatible.”** Yuklab olish sahifasidan `ARMv7` APK’ni sinab ko‘ring (yoki Chromebook va emulyator uchun `x86-64`).
 - **Boshqa VPN ishlamoqda.** Android bir vaqtning o‘zida faqat bitta VPN’ga ruxsat beradi. Avval boshqa ilovani uzing.
 

@@ -16,7 +16,7 @@ Nem sempre dá para instalar uma VPN em um console ou uma TV. Um proxy é um end
 | Aparelho | O que ajuda | O computador precisa ficar ligado? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.pt.md), [Nintendo Switch e Switch 2](nintendo-switch.pt.md), TV com configuração de proxy | Um endereço e uma porta do celular Android ou do computador | Sim (ou um celular) |
-| [Um celular Android anterior ao 10](#old-phone) | Um endereço e uma porta do computador | Sim |
+| [Um celular Android anterior ao 8](#old-phone) | Um endereço e uma porta do computador | Sim |
 | [Android TV, Google TV, aparelhos de TV, Fire TV](android-tv.pt.md) | Nosso app direto na TV | Não |
 | [Xbox (Series X, Series S, One)](xbox.pt.md) | Um ponto de acesso do Windows, um cabo Ethernet ligado ao Windows, um roteador ou um [gateway Linux cabeado](home-gateway.pt.md) | Sim, ou um roteador / Linux |
 | [Apple TV (tvOS)](apple-tv.pt.md) | Um app grátis da App Store (tvOS 17+), um [gateway Linux cabeado](home-gateway.pt.md), um roteador, espelhamento por AirPlay ou HDMI | Não (app/roteador) / Linux |
@@ -40,7 +40,7 @@ A loja, os vídeos e os downloads passam pelo computador. A maioria dos jogos on
 
 <a id="old-phone"></a>
 
-## Um celular Android anterior ao 10
+## Um celular Android anterior ao 8
 
 1. Siga as etapas 1 a 3 acima no computador para obter o **Endereço** e a **Porta**.
 2. No celular, abra **Configurações → Wi-Fi** (ou **Rede e internet → Wi-Fi**). Toque e segure sua rede Wi-Fi de casa, ou toque no ícone de configurações dela, e escolha **Modificar rede**.

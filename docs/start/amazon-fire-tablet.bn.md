@@ -2,7 +2,7 @@
 layout: guide
 lang: bn
 title: "Amazon Fire ট্যাবলেটে VPN"
-description: "আপনার Fire ট্যাবলেটে Fire OS 8 নাকি তার পুরোনো সংস্করণ চলছে দেখে নিন, তারপর Workbench VPN ইনস্টল করুন বা Wi-Fi প্রক্সি ব্যবহার করুন।"
+description: "আপনার Fire ট্যাবলেটে Fire OS 7 নাকি তার পুরোনো সংস্করণ চলছে দেখে নিন, তারপর Workbench VPN ইনস্টল করুন বা Wi-Fi প্রক্সি ব্যবহার করুন।"
 entrance: open
 order: 3.7
 ---
@@ -18,9 +18,10 @@ Amazon Fire ট্যাবলেটে Google Play থাকে না, আর 
 Fire OS সংস্করণ দেখতে **Settings → Device Options → System Updates** খুলুন ([Amazon-এর ট্যাবলেট মডেলের তালিকা](https://developer.amazon.com/docs/device-specs/ft-identify-tablet-devices) দেখুন):
 
 - [Fire OS 8](https://developer.amazon.com/docs/fire-tablets/fire-os-8) (Android 11, API 30-এর ওপর ভিত্তি করে) Android সংস্করণের শর্ত পূরণ করে। উদাহরণ হিসেবে আছে Fire 7 (১২তম প্রজন্ম, ২০২২), Fire HD 8 (১২তম প্রজন্ম, ২০২২ ও ২০২৪), Fire HD 10 (১৩তম প্রজন্ম, ২০২৩) এবং Fire Max 11 (১৩তম প্রজন্ম, ২০২৩)।
-- [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (Android 9-এর ওপর ভিত্তি করে) বা পুরোনো সংস্করণ: Workbench VPN-এর জন্য Android 10 বা পরের সংস্করণ লাগে এবং এটি ইনস্টল হবে না। [ফোন](share-from-phone.bn.md) বা [কম্পিউটার](tv-console-router.bn.md#old-phone) থেকে Wi-Fi প্রক্সি, অথবা একটি [রাউটার](home-router.bn.md) ব্যবহার করুন।
+- [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (Android 9-এর ওপর ভিত্তি করে) হলেও চলবে।
+- Fire OS 6 (Android 7.1-এর ওপর ভিত্তি করে) বা পুরোনো সংস্করণ: Workbench VPN-এর জন্য Android 8 বা পরের সংস্করণ লাগে এবং এটি ইনস্টল হবে না। [ফোন](share-from-phone.bn.md) বা [কম্পিউটার](tv-console-router.bn.md#old-phone) থেকে Wi-Fi প্রক্সি, অথবা একটি [রাউটার](home-router.bn.md) ব্যবহার করুন।
 
-## Fire OS 8-এ Android অ্যাপ ইনস্টল করুন
+## Fire OS 7+-এ Android অ্যাপ ইনস্টল করুন
 
 1. ট্যাবলেটে Silk Browser খুলুন, [ডাউনলোড পাতায়](https://proxyworkbench.com/download.bn.html#android) যান এবং `ARM64` `.apk` ফাইলটি ডাউনলোড করুন। এটি ইনস্টল না হলে `ARMv7` চেষ্টা করুন।
 2. **Settings → Security & Privacy → Apps from Unknown Sources** (অথবা Install unknown apps) খুলুন।
@@ -33,7 +34,7 @@ Fire OS সংস্করণ দেখতে **Settings → Device Options → 
 
 ## কাজ না হলে
 
-- **“There was a problem parsing the package.”** বেশির ভাগ সময় ট্যাবলেটে Fire OS 7 বা তার পুরোনো সংস্করণ (Android 9 বা পুরোনো) চলে, অথবা ডাউনলোড অসম্পূর্ণ হয়েছে। ফাইলটি মুছে আগে আপনার Fire OS সংস্করণ দেখে নিন।
+- **“There was a problem parsing the package.”** বেশির ভাগ সময় ট্যাবলেটে Fire OS 6 বা তার পুরোনো সংস্করণ (Android 7.1 বা পুরোনো) চলে, অথবা ডাউনলোড অসম্পূর্ণ হয়েছে। ফাইলটি মুছে আগে আপনার Fire OS সংস্করণ দেখে নিন।
 - ভুল আর্কিটেকচারের ত্রুটি। একই ডাউনলোড পাতা থেকে `ARMv7` `.apk` চেষ্টা করুন।
 - অজানা ডেভেলপার সম্পর্কে সতর্কবার্তা। Amazon Appstore-এর বাইরে এটি স্বাভাবিক। কোনো সতর্কবার্তায় ম্যালওয়্যার বা ভাইরাসের কথা থাকলে থেমে যান এবং নিরাপত্তা পরীক্ষা বন্ধ করবেন না।
 - অন্য উপায় দরকার। [কম্পিউটার](tv-console-router.bn.md#old-phone) বা [Android ফোন](share-from-phone.bn.md) থেকে Wi-Fi প্রক্সির মাধ্যমে VPN শেয়ার করুন।

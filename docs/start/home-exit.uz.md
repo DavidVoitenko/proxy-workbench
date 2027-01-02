@@ -2,7 +2,7 @@
 layout: guide
 lang: uz
 title: "Safarda uy internetidan foydalanish"
-description: "Kompyuterni yoqilgan holda qoldiring. HOST o‘rniga tashqaridan ulanish mumkin bo‘lgan manzilni yozing. Oldindan ko‘rish port ochmaydi. CGNAT uchun vositachi kerak bo‘lishi mumkin."
+description: "Safarda uy internetidan foydalanish. IPv4 uy orqali o‘tadi. IPv6 bevosita chiqishi mumkin. Uyda yo‘naltirish, NAT va DNS ni sozlang."
 entrance: open
 order: 34.3
 ---

@@ -43,6 +43,7 @@ Yo‘q. macOS ulanishni qaysi dastur ochganini ilovaga ishonchli tarzda bildirma
 
 - **Safari hali ham eski mamlakatni ko‘rsatyapti.** macOS sozlamalarida iCloud Private Relay’ni vaqtincha to‘xtating yoki [**Entire computer** (Butun kompyuter)](whole-computer.uz.md)ni yoqing ([Safari qo‘llanmasi](safari-mac.uz.md)).
 - **Open Anyway tugmasi ko‘rinmayapti.** Avval ilovani bir marta ishga tushiring, shunda macOS urinishni qayd etadi; tugma taxminan bir soat ko‘rinib turadi.
+- **Done tugmasi yo‘q.** Sizda macOS 14 yoki undan eski versiya. **Cancel** tugmasini bosing, **Applications** papkasida Control tugmasini bosib turib ilovani bosing, **Open** va yana **Open** ni tanlang.
 - **Boshqa VPN ishlamoqda.** Avval boshqa VPN’ni uzing yoki [Ulandi, lekin hech narsa ochilmayapti](connected-but-nothing-opens.uz.md) sahifasiga qarang.
 - **Nosozlikdan keyin internet yo‘q.** Proksi sozlamalarini tiklash uchun Proxy Workbench’ni qayta oching yoki [VPN’dan keyin internetni tiklash](fix-internet.uz.md) ko‘rsatmalariga amal qiling.
 

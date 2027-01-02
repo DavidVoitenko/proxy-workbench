@@ -10,7 +10,6 @@
 - Windows və Mac quraşdırma fayllarını rəqəmsal imza ilə imzalamaq və yeniləmədən sonra parametrlərin saxlanmasını yoxlamaq.
 - Workbench VPN tətbiqini Google Play və F-Droid-də yayımlamaq.
 - Telefondan paylaşılan VPN bağlantısı ilə oyun konsolunda onlayn oyunları və səsli söhbəti sınamaq.
-- Ailənin birgə istifadə etdiyi serverin ünvanını dəyişməyi asanlaşdırmaq.
 - VPN və Android tətbiqinin təhlükəsizliyini müstəqil mütəxəssislərə yoxlatdırmaq və nəticələri dərc etmək.
 
 [Prioritetlərə səs verin](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Fikir təklif edin](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Rus dilində interaktiv xəritə](https://proxyworkbench.com/roadmap.html)

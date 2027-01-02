@@ -56,7 +56,7 @@ home:
   more_items: "{n} और दिखाएँ"
   caution_short: "मुफ़्त सर्वर अनजान लोग चलाते हैं: पासवर्ड और बैंक से बचें"
   cartridge_linux: "एक AppImage फ़ाइल · या Python पैकेज"
-  cartridge_android: "Workbench VPN ऐप · Android 10+ और TV"
+  cartridge_android: "Workbench VPN ऐप · Android 8+ और TV"
   copy_curl: "curl कमांड कॉपी करें"
   copy_cli: "proxy-workbench कमांड कॉपी करें"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "इसी बटन वाला अलग ऐप, Workbench VPN। Android 10 और नए वर्शन के साथ Android TV, Google TV और Fire TV के लिए। फ़ाइल इस प्रोजेक्ट की कुंजी से साइन है।"
+    text: "इसी बटन वाला अलग ऐप, Workbench VPN। Android 8 और नए वर्शन के साथ Android TV, Google TV और Fire TV के लिए। फ़ाइल इस प्रोजेक्ट की कुंजी से साइन है।"
     permission: "Android पूछेगा कि ब्राउज़र ऐप इंस्टॉल कर सकता है या नहीं। अनुमति दें और बाद में वापस ले लें।"
     apk: "Android के लिए डाउनलोड"
     most: "ज़्यादातर फ़ोन"
     trouble: "फ़ाइल इंस्टॉल नहीं हो रही?"
-    old: "इस फ़ोन में Android {version} है। इस ऐप के लिए Android 10 या नया वर्शन चाहिए, इसलिए फ़ाइल इंस्टॉल नहीं होगी। इसके बजाय फ़ोन को कंप्यूटर के ज़रिए चला सकते हैं।"
+    old: "इस फ़ोन में Android {version} है। इस ऐप के लिए Android 8 या नया वर्शन चाहिए, इसलिए फ़ाइल इंस्टॉल नहीं होगी। इसके बजाय फ़ोन को कंप्यूटर के ज़रिए चला सकते हैं।"
     old_link: "कैसे करें"
     tv_setup: "Android TV गाइड"
     other_summary: "पुराना फ़ोन, टीवी बॉक्स, Chromebook?"
@@ -386,7 +386,7 @@ download:
     open:
       title: "खोलें"
       windows: "फ़ाइल चलाएँ। नीली विंडो में **More info**, फिर **Run anyway** चुनें। इंस्टॉलर में **Next**, **Install** और **Finish** दबाएँ। ऐप आपके ब्राउज़र में एक पेज की तरह खुलेगा। बाद में यह Start मेन्यू में मिलेगा। Smart App Control के कारण **Run anyway** बटन नहीं दिख रहा? नीचे दिया लिंक देखें।"
-      mac: "डाउनलोड की गई इमेज खोलें और Proxy Workbench को **Applications** में खींचें। इसे वहीं से खोलें। चेतावनी आने पर **Move to Trash** नहीं, **Done** दबाएँ। फिर **System Settings → Privacy & Security** खोलें, नीचे स्क्रॉल करें और **Open Anyway** चुनें। पासवर्ड Mac माँगता है, ऐप उसे नहीं देखता।"
+      mac: "डाउनलोड की गई इमेज खोलें और Proxy Workbench को **Applications** में खींचें। इसे वहीं से खोलें। चेतावनी आने पर **Move to Trash** नहीं, **Done** दबाएँ। फिर **System Settings → Privacy & Security** खोलें, नीचे स्क्रॉल करें और **Open Anyway** चुनें। macOS 14 या उससे पुराने संस्करण में इसके बजाय **Cancel** दबाएँ, फिर Control दबाए रखकर ऐप पर क्लिक करें और **Open** चुनें। पासवर्ड Mac माँगता है, ऐप उसे नहीं देखता।"
       android: "डाउनलोड की गई .apk फ़ाइल खोलें। पूछने पर ब्राउज़र को ऐप इंस्टॉल करने की अनुमति दें, Workbench VPN इंस्टॉल करें, और फिर वह अनुमति वापस बंद कर दें। अगर फ़ोन फ़ाइल को वायरस बताए, तो रुक जाएँ।"
       linux: "AppImage की प्रॉपर्टीज़ में उसे चलाने की अनुमति दें, फिर खोलें। ऐप आपके ब्राउज़र में एक पेज की तरह खुलेगा।"
       more: "हर कदम का विवरण और सिस्टम फिर भी रोके तो क्या करें"

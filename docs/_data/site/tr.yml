@@ -33,7 +33,7 @@ footer:
   star: "Uygulama işinize yaradı mı? [GitHub](https://github.com/DavidVoitenko/proxy-workbench) sayfasına yıldız vermeniz başkalarının uygulamayı bulmasına yardımcı olur."
 
 links:
-  online: "Bizi çevrimiçi bulun"
+  online: "Bizi internette bulun"
   bot: "Botla kur"
   channel: "Kanaldaki haberler"
   bot_full: "Telegram botuyla kur"
@@ -55,19 +55,19 @@ home:
   cancel: "İptal"
   get_lead: "Ücretsiz, hesap gerekmez. Cihazınız için uygun dosyayı seçin."
   more_items: "{n} tane daha göster"
-  caution_short: "Ücretsiz sunucular yabancılara ait: parola ve banka yok"
+  caution_short: "Ücretsiz sunucular başkalarına ait: parola ve banka yok"
   cartridge_linux: "Tek dosyalık AppImage · veya Python paketi"
-  cartridge_android: "Workbench VPN uygulaması · Android 10+ ve TV"
+  cartridge_android: "Workbench VPN uygulaması · Android 8+ ve TV"
   copy_curl: "curl komutunu kopyala"
   copy_cli: "proxy-workbench komutunu kopyala"
   show:
     note: "Nasıl bağlandığını görmek için basın. Gerçek bağlantı uygulamada kurulur."
     lists: "Binlerce ücretsiz adres. Çok azı yanıt verir."
-    asked: "Deneyen proxy sayısı"
-    opened: "Sayfa açtı"
-    kept: "Listede çalışan proxy"
+    asked: "Denenen proxy sayısı"
+    opened: "Sayfa açan"
+    kept: "Seçilen çalışan proxy"
     vpn_pool: "VPN sunucusu"
-    vpn_countries: "VPN’li ülke"
+    vpn_countries: "VPN ülkesi"
   shot:
     alt: "Proxy sayfası: her adresin yanıt hızı, türü ve ülkesi"
     caption: "Kontrolden geçen proxy’ler. Veriler örnektir."
@@ -85,7 +85,7 @@ home:
         text: "Kontroller ve havuz takibi için topluluk düğümleri."
       - name: "Docker"
         path: docker
-        text: "Bir sunucuda veya NAS’ta proxy kontrolü, API ve gateway."
+        text: "Bir sunucuda veya NAS’ta proxy kontrolü, API ve ağ geçidi."
       - name: "Komut satırı"
         path: guide
         text: "Python paketinde `proxy-workbench`, Windows yükleyicisinde `proxy-workbench-cli`. `--help` ile başlayın."
@@ -93,7 +93,7 @@ home:
 
 open:
   title: "Bilgisayar ve telefon için ücretsiz VPN · Proxy Workbench"
-  description: "Bir düğmeye basın, uygulama çalışan bir yol arasın. Hesap gerekmez. Kendi proxy’niz, telefon, Telegram ve yapay zekâ hizmetleri için de."
+  description: "Bir düğmeye basın, uygulama çalışan bir yol arasın. Hesap gerekmez. Kendi proxy’niz, telefon, Telegram ve yapay zekâ hizmetleri için de uygundur."
   heading: "Tek düğmeyle ücretsiz VPN"
   lead: "**Bağlan** düğmesine basın; uygulama sitelerinizi açan bir yol arar. Bu yol çalışmayı durdurursa sıradakine geçer. Hesap veya kendi sunucunuz gerekmez."
   download: "Uygulamayı indirin"
@@ -102,13 +102,13 @@ open:
     notes:
       - "Ücretsiz sunucular başkalarına aittir; sunucu sahibi hangi siteleri açtığınızı görür. Siteler ve videolar için uygundur. Parola girmeyin, bankanızı açmayın."
       - "Uygulama çöktükten veya elektrik kesildikten sonra hiçbir şey açılmıyor mu? Uygulamayı yeniden başlatın, **Ayrıntılar** bölümünü, ardından **Ayarları geri yükle** düğmesini seçin."
-    more: "Her adım ayrıntılı olarak ve işe yaramazsa ne yapmalı"
+    more: "Her adımın ayrıntısı ve işe yaramazsa yapılacaklar"
   ways:
     heading: "İhtiyacınıza göre"
     tv_title: "Televizyon, konsol veya yönlendirici"
-    tv_text: "Android TV, Google TV ve Fire TV’de uygulama doğrudan televizyona kurulur ve kumandayla kullanılır. PlayStation ve Switch’e VPN’i telefondan veya bilgisayardan paylaşın; Xbox için Windows erişim noktası veya kablo, Apple TV, Samsung ve LG içinse yönlendirici, ekran yansıtma veya HDMI kullanın."
+    tv_text: "Android TV, Google TV ve Fire TV’de uygulama doğrudan televizyona kurulur ve kumandayla kullanılır. VPN’i telefondan veya bilgisayardan PlayStation ve Switch ile paylaşın; Xbox için Windows erişim noktası veya kablo, Apple TV, Samsung ve LG içinse yönlendirici, ekran yansıtma veya HDMI kullanın."
     tv_cta_android: "Android TV kılavuzu"
-    tv_cta_other: "TV, konsol ve yönlendirici"
+    tv_cta_other: "TV, konsol veya yönlendirici"
     items:
       - id: own
         title: "Bir proxy satın aldınız"
@@ -133,7 +133,7 @@ open:
         also: start/iphone
       - id: free-proxies
         title: "Ücretsiz proxy’leri VPN olarak kullanmak istiyorsunuz"
-        text: "Uygulama proxy’leri bulur, sitelerinizin bunlarla açıldığını kontrol eder ve ancak sonra bağlanır."
+        text: "Uygulama proxy’leri bulur, sitelerinizin bunlarla açıldığını kontrol eder ve ancak o zaman bağlanır."
         path: start/free-proxies-vpn
       - id: allowlist
         title: "Yalnızca izin verilen birkaç site açılıyor"
@@ -141,7 +141,7 @@ open:
         path: start/allowed-sites-only
       - id: offline
         title: "Karşınızdaki kişi hiçbir şey indiremiyor"
-        text: "Uygulamayı internet olmadan Wi-Fi üzerinden verin veya USB belleğe koyup götürün. Çalışan sunucuları parola korumalı olarak da aktarabilirsiniz."
+        text: "Uygulamayı internet olmadan Wi-Fi üzerinden gönderin veya USB belleğe koyup götürün. Çalışan sunucuları parola korumalı olarak da aktarabilirsiniz."
         path: start/without-internet
   cta:
     own: "Kendi proxy’nizi bağlayın"
@@ -163,8 +163,8 @@ open:
         text: "Bağlantısını yapıştırın: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard, AmneziaWG veya abonelik."
         path: start/i-have-a-key
       - id: own-server
-        title: "Küçük bir sunucunun ücretini ödeyebiliyorsunuz"
-        text: "Debian veya Ubuntu yüklü bir sunucu kiralayın. Uygulama her değişikliği gösterir ve sunucuyu kurar. Başkalarıyla paylaşılmaz. Terminali yalnızca bir kez kullanmanız gerekir."
+        title: "Küçük bir sunucunun ücretini ödeyebilirsiniz"
+        text: "Yurt dışından Debian veya Ubuntu yüklü bir sunucu kiralayın. Uygulama her değişikliği gösterir ve sunucuyu kurar. Başkalarıyla paylaşılmaz. Terminali yalnızca bir kez kullanmanız gerekir."
         path: start/own-server
   why:
     heading: "Bir sitenin neden açılmadığını öğrenin"
@@ -177,7 +177,7 @@ open:
       - found: "Ağ siteyi adından tanıyor ve bağlantıyı kesiyor"
         helps: "Sunucusuz açma veya çalışan herhangi bir sunucu"
       - found: "Ağ sitenin adresini engelliyor"
-        helps: "Başka bir ülkede bulunan sunucu"
+        helps: "Başka bir ülkedeki sunucu"
       - found: "Burada yalnızca izin verilen siteler açılıyor"
         helps: "Başka bir ağ veya kaydedilmiş yedek"
       - found: "Sorun ağda değil, site sizi kabul etmiyor"
@@ -187,7 +187,7 @@ open:
   who:
     road: "Kendi sunucunuz mu var? Çift korumada onu sona koyun. Ücretsiz sunucu yalnızca yol olur, siteler sizin sunucunuzu görür."
     heading: "Kim neyi görebilir"
-    text: "Sunucuyu işleten kişi veya şirket, hangi siteleri açtığınızı görür. Bunun kim olduğu tabloda yazıyor. Tablo, tarayıcı ve bağlantıyı kullanan diğer programlar için geçerlidir. Tarayıcıdaki aramalar ve bazı programlar VPN’i atlayabilir; o zaman siteler kendi adresinizi görür."
+    text: "Sunucuyu işleten kişi veya şirket, hangi siteleri açtığınızı görür. Bunun kim olduğu tabloda yazıyor. Tablo, tarayıcı ve bağlantıyı kullanan diğer programlar için geçerlidir. Tarayıcıdaki sesli ve görüntülü aramalar ile bazı programlar VPN’i atlayabilir; o zaman siteler kendi adresinizi görür."
     way: "Yol"
     sees: "Hangi siteleri açtığınızı kim görür"
     hides: "Siteler IP adresinizi görür mü?"
@@ -217,8 +217,8 @@ open:
         sees: "Cloudflare"
         hides: "Hayır, bölgeniz civarından bir Cloudflare adresi görürler"
         price: "Ücretsiz"
-    note: "IP adresi, bağlantınızın numarasıdır. İnternet sağlayıcınızı ve yaklaşık şehrinizi gösterir; sokağınızı veya evinizi göstermez."
-    more: "Güvenlik hakkında ayrıntılar ve zaten parola girdiyseniz ne yapmalı"
+    note: "IP adresi, bağlantınızın numarasıdır. İnternet sağlayıcınızı ve yaklaşık olarak şehrinizi gösterir; sokağınızı veya evinizi göstermez."
+    more: "Güvenlik hakkında ayrıntılar ve daha önce parola girdiyseniz yapılacaklar"
   stuck:
     heading: "Çalışmıyor mu?"
     text: "Uygulamanın gösterdiği mesajı bulun ve hangi düğmeye basacağınıza bakın."
@@ -247,9 +247,9 @@ proxies:
       alt: "Bir proxy: ülkesi ve hızı, adresinizi gizleyip gizlemediği ve son kontrol zamanı"
     - id: use
       title: "Kullanın"
-      text: "Listeyi kopyalayın, dosya olarak kaydedin veya gateway’i açın. Gateway açıkken programınıza tek bir adres yeter, arkasındaki proxy’leri uygulama değiştirir."
+      text: "Listeyi kopyalayın, dosya olarak kaydedin veya ağ geçidini açın. Ağ geçidi açıkken programınıza tek bir adres yeter, arkasındaki proxy’leri uygulama değiştirir."
       shot: open/gateway
-      alt: "Gateway sayfası açık: programların kullanacağı adres, kullanıcı adı ve parola"
+      alt: "Ağ geçidi sayfası açık: programların kullanacağı adres, kullanıcı adı ve parola"
   uses:
     heading: "Proxy’leri nerede kullanabilirsiniz"
     items:
@@ -269,11 +269,11 @@ proxies:
         text: "Kontroller ve havuz takibi için topluluk düğümleri."
         path: n8n
       - title: "Sunucu veya NAS"
-        text: "Proxy kontrolü, API ve gateway Docker’da zamanlamaya göre çalışır."
+        text: "Proxy kontrolü, API ve ağ geçidi Docker’da zamanlamaya göre çalışır."
         path: docker
   code:
     heading: "Aynısını terminalden yapın"
-    text: "Bu komut sitenizi açan beş proxy bulur ve durur. Sitenizin adresini `--url` sözcüğünden sonra yazın. Komut, Python paketiyle birlikte gelir. Windows yükleyicisinde aynı komutun adı şudur: `proxy-workbench-cli`."
+    text: "Bu komut sitenizi açan beş proxy bulur ve durur. Sitenizin adresini `--url` seçeneğinden sonra yazın. Komut, Python paketiyle birlikte gelir. Windows yükleyicisinde adı `proxy-workbench-cli` olur."
     api: "Ya da uygulamanın yerel API’sinden (bağlantı noktası 8765) kontrol edilmiş bir proxy isteyin:"
     copy_cli: "proxy-workbench komutunu kopyala"
     copy_curl: "curl komutunu kopyala"
@@ -282,10 +282,10 @@ proxies:
   limits:
     heading: "Başarılı bir kontrol ne anlama gelir"
     items:
-      - "Bu sonuç yalnızca bu site ve bu an için geçerlidir. Ücretsiz proxy’ler çoğu zaman dakikalar veya saatler içinde çalışmaz olur; kullanmadan hemen önce yeniden kontrol edin."
+      - "Bu sonuç yalnızca bu site ve bu an için geçerlidir. Ücretsiz proxy’ler çoğu zaman dakikalar veya saatler içinde çalışmayı durdurur; kullanmadan hemen önce yeniden kontrol edin."
       - "Ücretsiz bir proxy tanımadığınız birine aittir ve bu kişi korumasız trafiği okuyabilir. Üzerinden parola göndermeyin, e-posta ve banka için kullandığınız tarayıcıya da eklemeyin."
       - "Yalnızca size ait olan veya test etme izniniz olan siteleri kontrol edin."
-      - "Proxy sizi anonim yapmaz: sahibi ve internet sağlayıcınız adresinizi ve bağlandığınızı yine görür."
+      - "Proxy sizi anonim yapmaz: sahibi ve internet sağlayıcınız adresinizi ve bağlantınızı yine görür."
   guides: "Adım adım"
   vpn: "Yalnızca engellenen siteleri mi açmak istiyorsunuz? Tek düğmeli ücretsiz VPN’i kullanın."
 
@@ -324,7 +324,7 @@ download:
     installer: "Yükleyici"
     portable: "Taşınabilir"
     portable_text: "ZIP kurulum gerektirmez: ayrı bir klasöre çıkarın."
-    arm: "Arm için Windows 11’de uygulama x64 öykünmesiyle çalışır. İlk bağlantıda Arm ağ bileşenini indirir. Bu sürüm Arm için Windows 10’da çalışmaz."
+    arm: "Arm tabanlı Windows 11’de uygulama x64 öykünmesiyle çalışır. İlk bağlantıda Arm ağ bileşenini indirir. Bu sürüm Arm tabanlı Windows 10’da çalışmaz."
   mac:
     heading: "Mac"
     text: "Hangisi olduğunu bilmiyor musunuz? Apple menüsünü açıp **Bu Mac Hakkında** seçeneğine tıklayın. **Çip: Apple M…** yazıyorsa ilk dosyayı, **İşlemci: Intel** yazıyorsa ikinciyi seçin. macOS 11 veya üzeri gerekir."
@@ -342,12 +342,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Aynı düğmeye sahip ayrı bir uygulama: Workbench VPN. Android 10 ve üzeri ile Android TV, Google TV ve Fire TV içindir. Dosya projenin anahtarıyla imzalanmıştır."
+    text: "Aynı düğmeye sahip ayrı bir uygulama: Workbench VPN. Android 8 ve üzeri ile Android TV, Google TV ve Fire TV içindir. Dosya projenin anahtarıyla imzalanmıştır."
     permission: "Android, tarayıcının uygulama yüklemesine izin verip vermediğinizi sorar. İzin verin, kurulumdan sonra bu izni geri alın."
     apk: "Android için indirin"
     most: "Çoğu telefon"
     trouble: "Dosya yüklenmiyor mu?"
-    old: "Bu telefonda Android {version} var. Uygulama Android 10 veya sonrası gerektirdiği için dosya yüklenmez. Bunun yerine telefon bilgisayar üzerinden bağlanabilir."
+    old: "Bu telefonda Android {version} var. Uygulama Android 8 veya sonrası gerektirdiği için dosya yüklenmez. Bunun yerine telefon bilgisayar üzerinden bağlanabilir."
     old_link: "Nasıl yapılır"
     tv_setup: "Android TV kılavuzu"
     other_summary: "Eski telefon, TV kutusu veya Chromebook mu kullanıyorsunuz?"
@@ -363,14 +363,14 @@ download:
     for_computer: "Bilgisayar için indirin"
   docker:
     heading: "Sunucu ve NAS"
-    text: "Proxy kontrolü, API ve gateway Docker’da çalışır. Bunların ayrı bir penceresi yoktur."
+    text: "Proxy kontrolü, API ve ağ geçidi Docker’da çalışır. Bunların ayrı bir penceresi yoktur."
     setup: "Docker’da nasıl başlatılır"
     setup_path: docker
   check:
     heading: "Dosyayı kontrol edin, sonra açın"
     file:
       title: "Dosyayı kontrol edin"
-      text: "İndirdiğiniz dosyayı seçin. Bu sayfa dosyanın sağlama değerini (SHA-256) sizin cihazınızda hesaplar ve yayımlanan değerle karşılaştırır. Dosya hiçbir yere gönderilmez. Tarayıcı indirmeyi beklettiyse dosyayı saklamayı seçin, ama dosyayı henüz açmayın."
+      text: "İndirdiğiniz dosyayı seçin. Bu sayfa dosyanın sağlama değerini (SHA-256) sizin cihazınızda hesaplar ve yayımlanan değerle karşılaştırır. Dosya hiçbir yere gönderilmez. Tarayıcı indirmeyi beklettiyse dosyayı saklamayı seçin, ama henüz açmayın."
       choose: "İndirdiğiniz dosyayı seçin"
       busy: "Sağlama değeri hesaplanıyor…"
       match: "Sağlama değeri eşleşti ({file}). Dosya değişmeden ulaştı — aşağıdaki 2. adıma geçin."
@@ -387,10 +387,10 @@ download:
     open:
       title: "Dosyayı açın"
       windows: "Dosyayı çalıştırın. Mavi pencerede önce **Ek bilgi**, sonra **Yine de çalıştır** seçeneğine tıklayın. Yükleyici İngilizcedir: **Next**, **Install** ve **Finish** düğmelerine basın. Uygulama tarayıcınızda bir sayfa olarak açılır. Daha sonra Başlat menüsünde bulabilirsiniz. Akıllı Uygulama Denetimi yüzünden **Yine de çalıştır** düğmesi yok mu? Aşağıdaki bağlantıya bakın."
-      mac: "İndirdiğiniz disk görüntüsünü açın ve Proxy Workbench’i **Uygulamalar** klasörüne sürükleyin. Uygulamayı oradan açın. Uyarıda **Çöp Sepeti’ne Taşı** yerine **Bitti** düğmesine basın. Ardından **Sistem Ayarları → Gizlilik ve Güvenlik** bölümünü açın, aşağı kaydırın ve **Yine de Aç** seçeneğine tıklayın. Parolanızı isteyen Mac’in kendisidir; uygulama parolayı görmez."
+      mac: "İndirdiğiniz disk görüntüsünü açın ve Proxy Workbench’i **Uygulamalar** klasörüne sürükleyin. Uygulamayı oradan açın. Uyarıda **Çöp Sepeti’ne Taşı** yerine **Bitti** düğmesine basın. Ardından **Sistem Ayarları → Gizlilik ve Güvenlik** bölümünü açın, aşağı kaydırın ve **Yine de Aç** seçeneğine tıklayın. macOS 14 veya daha eskisinde bunun yerine **Vazgeç** düğmesine basın, Control tuşunu basılı tutarak uygulamaya tıklayın ve **Aç** seçeneğini seçin. Parolanızı isteyen Mac’in kendisidir; uygulama parolayı görmez."
       android: "İndirdiğiniz .apk dosyasını açın. Telefon sorarsa tarayıcının uygulama yüklemesine izin verin, Workbench VPN’i kurun ve ardından bu izni tekrar kapatın. Telefon dosyaya virüs derse durun."
       linux: "AppImage dosyasının özelliklerinden çalıştırılmasına izin verin, ardından açın. Uygulama tarayıcınızda bir sayfa olarak açılır."
-      more: "Her adım ayrıntılı olarak ve sistem yine de izin vermezse ne yapmalı"
+      more: "Her adımın ayrıntısı ve sistem yine de izin vermezse yapılacaklar"
       path: download-warnings
       anchor: if-your-system-warns-about-a-download
   update: "Mevcut sürümü mü güncelliyorsunuz? Önce veri klasörünüzün tamamını yedekleyin (sunucular, proxy’ler ve ayarlar):"
@@ -455,19 +455,19 @@ doc:
 
 opens:
   heading: "ChatGPT ve diğer yapay zekâlar nerede açılıyor"
-  lead: "VPN açık olduğu hâlde bir hizmet hâlâ kabul etmiyor mu? Üzerine basın: aşağıdaki listede açıldığı ülkeler kalır."
+  lead: "VPN açık olduğu hâlde bir hizmet sizi hâlâ kabul etmiyor mu? Üzerine basın: aşağıdaki listede açıldığı ülkeler kalır."
   group_label: "Ülkeleri yapay zekâ hizmetine göre filtrele"
-  opens_of_one: "{total} ülkeden {open} ülkede açılır"
-  opens_of_two: "{total} ülkeden {open} ülkede açılır"
-  opens_of_few: "{total} ülkeden {open} ülkede açılır"
-  opens_of_many: "{total} ülkeden {open} ülkede açılır"
+  opens_of_one: "{total} ülkeden {open} tanesinde açılır"
+  opens_of_two: "{total} ülkeden {open} tanesinde açılır"
+  opens_of_few: "{total} ülkeden {open} tanesinde açılır"
+  opens_of_many: "{total} ülkeden {open} tanesinde açılır"
   refused_prefix: "Kabul etmiyor: {names}"
   more_one: "ve {n} ülke daha"
   more_two: "ve {n} ülke daha"
   more_few: "ve {n} ülke daha"
   more_many: "ve {n} ülke daha"
   filter_active: "Yalnızca {service} açılan ülkeler"
-  note: "Robot, oturum açmadan bir veri merkezinden kontrol etti. Sizde hizmet farklı yanıt verebilir. Uygulamada **Yapay zekâ hizmetleri için** seçeneğini seçin; bağlanmadan önce hizmeti kontrol eder."
+  note: "Robot, oturum açmadan bir veri merkezinden kontrol etti. Sizde hizmet farklı yanıt verebilir. Uygulamada **Yapay zekâ servisleri için** seçeneğini seçin; bağlanmadan önce hizmeti kontrol eder."
 
 who_sees:
   heading: "Kim neyi görür"
@@ -480,7 +480,7 @@ who_sees:
   table_caption: "Her bağlantı yolunda kim neyi görür"
   col_way: "Yol"
   col_summary: "Kısaca"
-  footnote: "Bir hesaba giriş yaparsanız site sizi her yolda tanır. Şifrelemesiz ücretsiz proxy kullanırsanız siteleri internet sağlayıcınız da görür. “Tüm bilgisayar” açık değilse tarayıcıdaki bazı aramalar ve uygulamalar bağlantının dışından gidebilir."
+  footnote: "Bir hesaba giriş yaparsanız site sizi her durumda tanır. Şifrelemesiz ücretsiz proxy kullanırsanız siteleri internet sağlayıcınız da görür. “Tüm bilgisayar” açık değilse tarayıcıdaki sesli ve görüntülü aramalar ile bazı uygulamalar bağlantının dışından gidebilir."
   actors:
     you: "Siz"
     provider: "İnternet sağlayıcınız"
@@ -499,8 +499,8 @@ who_sees:
   items:
     ip: "Adresiniz"
     sites: "Hangi siteleri açtığınız"
-    https: "Okuduğunuz ve yazdığınız (https)"
-    http: "Okuduğunuz ve yazdığınız (http)"
+    https: "Okuyup yazdıklarınız (https)"
+    http: "Okuyup yazdıklarınız (http)"
   state:
     sees: "Görür"
     blind: "Görmez"
@@ -509,7 +509,7 @@ who_sees:
     direct:
       label: "VPN olmadan"
       short: "VPN yok"
-      summary: "VPN olmadan hem internet sağlayıcınız hem site adresinizi ve açtığınız siteleri görür. Okuduğunuzu ve yazdığınızı yalnızca https korur."
+      summary: "VPN olmadan hem internet sağlayıcınız hem de site, adresinizi ve açtığınız siteleri görür. Okuyup yazdıklarınızı yalnızca https korur."
       role_you: "Cihazınız"
       role_provider: "Normal bağlantı"
       role_server: "Doğrudan siteye"
@@ -528,12 +528,12 @@ who_sees:
       note_site_https: "Ona bağlanıyorsunuz"
       note_site_http: "Ona bağlanıyorsunuz"
     free:
-      label: "Yabancının ücretsiz sunucusu"
+      label: "Başkasının ücretsiz sunucusu"
       short: "Ücretsiz sunucu"
-      summary: "Bir yabancının ücretsiz sunucusuyla sağlayıcınız VPN kullandığınızı görür ama siteleri görmez. Sunucu sahibi adresinizi ve siteleri, site ise sunucunun adresini görür."
+      summary: "Başkasının ücretsiz sunucusuyla sağlayıcınız VPN kullandığınızı görür ama siteleri görmez. Sunucu sahibi adresinizi ve siteleri, site ise sunucunun adresini görür."
       role_you: "Cihazınız"
       role_provider: "Şifreli tünel"
-      role_server: "Bir yabancı işletiyor"
+      role_server: "Başkası işletiyor"
       role_site: "Hedef"
       note_you_ip: "Kendi bağlantınız"
       note_you_sites: "Kendi tarayıcınız"
@@ -554,7 +554,7 @@ who_sees:
     own:
       label: "Kendi sunucunuz veya anahtarınız"
       short: "Kendi sunucunuz"
-      summary: "Kendi sunucunuz veya anahtarınızla araya yabancılar girmez. Sağlayıcınız sunucunuza bağlandığınızı görür; barındırma şirketi kimin ödediğini bilir ve trafiğin nereye gittiğini görür."
+      summary: "Kendi sunucunuz veya anahtarınızla araya başkaları girmez. Sağlayıcınız sunucunuza bağlandığınızı görür; barındırma şirketi kimin ödediğini bilir ve trafiğin nereye gittiğini görür."
       role_you: "Cihazınız"
       role_provider: "Şifreli tünel"
       role_server: "Sunucunuz ve barındırma"
@@ -564,7 +564,7 @@ who_sees:
       note_you_https: "Kendi ekranınız"
       note_you_http: "Kendi ekranınız"
       note_provider_ip: "Size o verdi"
-      note_provider_sites: "Sunucunuza VPN görür, siteleri değil"
+      note_provider_sites: "Sunucunuzdaki VPN’i görür, siteleri değil"
       note_provider_https: "VPN ve https ile korunuyor"
       note_provider_http: "VPN tüneli ile korunuyor"
       note_server_ip: "Barındırma şirketi kimin ödediğini bilir"
@@ -598,7 +598,7 @@ who_sees:
       note_server2_ip: "Yalnızca 1. sunucuyu görür"
       note_server2_sites: "Sizin için açıyor"
       note_server2_https: "https ile korunuyor"
-      note_server2_http: "Açılırsa okunabilir; yabancı sunucularda engelli"
+      note_server2_http: "Açılırsa okunabilir; başkasının sunucusunda engelli"
       note_site_ip: "2. sunucunun adresini görür"
       note_site_sites: "Sitenin kendisi"
       note_site_https: "Ona bağlanıyorsunuz"
@@ -626,22 +626,22 @@ who_sees:
       note_site_http: "Ona bağlanıyorsunuz"
 vpn_check:
   nav: "VPN açık mı?"
-  title: "VPN açık mı? Sitelerin gördüğü · Proxy Workbench"
+  title: "VPN açık mı? Siteler ne görüyor · Proxy Workbench"
   description: "Sitelerin hangi ülke ve adresi gördüğünü, saat diliminin uyup uymadığını ve WebRTC sızıntısını kontrol edin."
   heading: "VPN açık mı?"
   lead: "Sitelerin hangi ülke ve adresi gördüğünü öğrenmek için düğmeye basın. Öncesinde istek gönderilmez."
   btn_check: "Kontrol et"
   btn_again: "Tekrar kontrol et"
-  btn_checking: "Kontrol ediliyor..."
-  privacy_note: "Proxy Workbench hiçbir şey göndermez veya saklamaz. Sadece **Kontrol et** sonrası tarayıcı `www.cloudflare.com` (`1.1.1.1`) ve WebRTC için `stun.cloudflare.com` sorar."
-  status_idle: "Henüz istek yapılmadı."
-  status_loading: "www.cloudflare.com soruluyor ve WebRTC kontrol ediliyor..."
-  status_done: "Kontrol bitti. Aşağıdaki ülkeyi gerçek yerinizle karşılaştırın."
+  btn_checking: "Kontrol ediliyor…"
+  privacy_note: "Proxy Workbench hiçbir şey göndermez, saklamaz. Yalnızca **Kontrol et** düğmesine basınca tarayıcı `www.cloudflare.com` (`1.1.1.1`) ve WebRTC için `stun.cloudflare.com` adreslerini sorgular."
+  status_idle: "Henüz istek gönderilmedi."
+  status_loading: "www.cloudflare.com sorgulanıyor ve WebRTC kontrol ediliyor…"
+  status_done: "Kontrol bitti. Aşağıdaki ülkeyi gerçek konumunuzla karşılaştırın."
   err_network: "www.cloudflare.com adresine ulaşılamadı. İnternet veya VPN bağlantısını kontrol edin."
   err_timeout: "www.cloudflare.com zamanında yanıt vermedi. Tekrar deneyin."
   err_refused: "www.cloudflare.com isteği reddetti (HTTP {n}). Daha sonra deneyin."
   err_bad_reply: "www.cloudflare.com beklenmeyen bir yanıt verdi. Tekrar deneyin."
-  card_ip_title: "Sitelerin gördüğü"
+  card_ip_title: "Siteler ne görüyor"
   label_country: "Ülke"
   label_ip: "Adres (IP)"
   btn_show_ip: "Tamamını göster"
@@ -653,19 +653,19 @@ vpn_check:
   tz_unknown: "Bu saat dilimi ülkeyle karşılaştırılamadı"
   tz_note: "Bazı siteler cihaz saatini ülkeyle karşılaştırır. VPN başka ülkedeyken fark olması normaldir."
   card_rtc_title: "Bu tarayıcıda WebRTC"
-  rtc_none: "WebRTC üzerinden başka bir açık adres verilmedi."
-  rtc_same: "WebRTC yalnızca sitelerin gördüğü aynı adresi verdi."
-  rtc_leak: "Tarayıcı WebRTC üzerinden başka bir açık adres gösterdi."
+  rtc_none: "WebRTC üzerinden başka bir dış IP adresi görünmedi."
+  rtc_same: "WebRTC yalnızca sitelerin zaten gördüğü adresi verdi."
+  rtc_leak: "Tarayıcı WebRTC üzerinden başka bir dış IP adresi gösterdi."
   rtc_unavailable: "WebRTC kapalı veya kullanılamıyor."
-  rtc_note: "Aramalar ve bazı siteler WebRTC kullanır; bu bazen proxy dışına çıkabilir."
+  rtc_note: "Sesli/görüntülü aramalar ve bazı siteler WebRTC kullanır; bazen proxy’yi atlar."
   card_ask_title: "Bu sizin ülkeniz mi?"
   ask_prompt: "Bu sayfa nerede olduğunuzu tahmin etmez. Yukarıdaki ülkeye bakıp kendiniz yanıtlayın."
   ask_yes: "Evet, bu benim ülkem"
   ask_no: "Hayır, başka ülke"
-  answer_yes: "Siteler sizin ülkenizi görüyor. VPN kapalı, duraklatılmış veya tarayıcı dışından gidiyor olabilir."
+  answer_yes: "Siteler sizin ülkenizi görüyor. VPN kapalı, duraklatılmış ya da bu tarayıcı VPN’i atlıyor olabilir."
   answer_no: "Siteler başka bir ülke görüyor. Sunucu sahibinin açtığınız siteleri gördüğünü unutmayın ve WebRTC kartına bakın."
   link_safety: "Ne kadar güvenli?"
-  link_whole: "Tüm bilgisayarı VPN ile yönlendir"
+  link_whole: "Tüm bilgisayarı VPN’den geçirin"
   noscript_heading: "JavaScript kapalı"
-  noscript_text: "JavaScript olmadan kontrol çalışmaz. Cloudflare sayfasını açıp `loc` (ülke) ve `ip` (adres) satırlarına bakın. Proxy Workbench hiçbir şey almaz."
+  noscript_text: "JavaScript olmadan kontrol çalışmaz. Cloudflare sayfasını açıp `loc` (ülke) ve `ip` (adres) satırlarına bakın. Proxy Workbench hiçbir şey görmez."
   noscript_link: "cloudflare.com/cdn-cgi/trace aç"

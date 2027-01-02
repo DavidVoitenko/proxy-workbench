@@ -61,7 +61,7 @@ order: 0
 
 - **لا تعمل إلا مواقع قليلة، مثل البنوك:** [لا تفتح إلا المواقع المسموح بها](allowed-sites-only.ar.md).
 - **موقع واحد لا يفتح:** [اعرف السبب](site-does-not-open.ar.md).
-- **التطبيق لا يعمل:** [ابحث عن رسالتك](it-does-not-work.ar.md).
+- **التطبيق لا يعمل:** [ابحث عن رسالتك](messages.ar.md) · [ثلاثة أسئلة وخطوة واحدة](it-does-not-work.ar.md#tree)
 - **متصل، لكن لا شيء يفتح:** [خمسة أسباب](connected-but-nothing-opens.ar.md).
 
 ## VPN آخر

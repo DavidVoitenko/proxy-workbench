@@ -43,6 +43,7 @@ Tidak. macOS tidak memberi tahu aplikasi secara andal program mana yang membuka 
 
 - **Safari masih menampilkan negara lama Anda.** Jeda iCloud Private Relay di setelan macOS atau aktifkan [**Entire computer** (Seluruh komputer)](whole-computer.id.md) ([panduan Safari](safari-mac.id.md)).
 - **Tombol Open Anyway tidak muncul.** Jalankan aplikasi sekali terlebih dahulu agar macOS mencatat percobaan tersebut; tombol itu muncul selama sekitar satu jam.
+- **Tidak ada tombol Done.** Anda memakai macOS 14 atau yang lebih lama. Klik **Cancel**, tahan Control lalu klik aplikasi di **Applications**, pilih **Open**, lalu **Open** sekali lagi.
 - **VPN lain sedang aktif.** Putuskan VPN lain terlebih dahulu, atau lihat [Terhubung, tetapi tidak ada yang terbuka](connected-but-nothing-opens.id.md).
 - **Tidak ada internet setelah aplikasi berhenti mendadak.** Buka ulang Proxy Workbench untuk memulihkan setelan proxy, atau ikuti [Perbaiki internet setelah VPN](fix-internet.id.md).
 

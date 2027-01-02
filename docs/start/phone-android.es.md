@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-El teléfono tiene su propia aplicación gratuita, Workbench VPN. No necesita ordenador ni cuenta. Está pensada para teléfonos y [tabletas](tablet.es.md) con Android 10 o posterior.
+El teléfono tiene su propia aplicación gratuita, Workbench VPN. No necesita ordenador ni cuenta. Está pensada para teléfonos y [tabletas](tablet.es.md) con Android 8 o posterior.
 
 **El botón que necesita: Conectar**
 
@@ -78,7 +78,7 @@ No envíe nunca el archivo junto con su frase. Una versión antigua de la aplica
 
 Fíjese en lo que dice el teléfono.
 
-- **«No se ha podido analizar el paquete».** Lo más habitual es que el teléfono sea demasiado antiguo. Abra **Ajustes** y luego **Información del teléfono**: hace falta Android 10 o posterior. En una versión anterior la aplicación no funcionará, pero el teléfono puede [conectarse a través de un ordenador](tv-console-router.es.md). Si la versión de Android es correcta, la descarga está incompleta: borre el archivo y descárguelo otra vez.
+- **«No se ha podido analizar el paquete».** Lo más habitual es que el teléfono sea demasiado antiguo. Abra **Ajustes** y luego **Información del teléfono**: hace falta Android 8 o posterior. En una versión anterior la aplicación no funcionará, pero el teléfono puede [conectarse a través de un ordenador](tv-console-router.es.md). Si la versión de Android es correcta, la descarga está incompleta: borre el archivo y descárguelo otra vez.
 - **«La aplicación no se ha instalado porque no es compatible con tu teléfono».** Ese no es el archivo correcto. En la [página de descarga](https://proxyworkbench.com/download.es.html#android) pulse el botón grande: ese archivo sirve para casi todos los teléfonos. Si tampoco se instala y el teléfono es antiguo o es una TV Box, abra los otros archivos de abajo y elija `ARMv7`. Para un Chromebook o un emulador hace falta `x86-64`.
 - **«La aplicación no se ha instalado debido a un conflicto con un paquete».** El teléfono ya tiene Workbench VPN de otro sitio. Desinstálelo e instale el archivo de nuestra página.
 - **Un teléfono Samsung no deja instalar ni actualizar.** Su protección Auto Blocker lo impide. Abra **Ajustes**, luego **Seguridad y privacidad** y después **Auto Blocker**. Desactívela, instale la aplicación y vuelva a activarla.
@@ -109,7 +109,7 @@ En Proxy Workbench en su ordenador, abra **Todas las opciones y ajustes → Tel�
 
 Si el ordenador no tiene Android Platform Tools (`adb`), la tarjeta muestra el enlace oficial de Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Descargue el ZIP, descomprímalo en su carpeta **Descargas** (`Downloads`) para que `platform-tools` quede dentro y pulse **Revisar de nuevo** (o ponga `platform-tools` en la carpeta estándar del SDK de Android: `%USERPROFILE%\AppData\Local\Android\Sdk\` en Windows, `~/Library/Android/sdk/` en macOS, `~/Android/Sdk/` en Linux). El programa nunca descarga `adb` en silencio.
 
-El teléfono necesita Android 10 o posterior. Si ya está instalada la misma versión o una más nueva, la tarjeta lo indica. Nunca se elimina automáticamente una copia firmada por otra persona. Cuando la aplicación se instale y se abra en el teléfono, vuelva a desactivar **Depuración por USB** en **Opciones para desarrolladores**.
+El teléfono necesita Android 8 o posterior. Si ya está instalada la misma versión o una más nueva, la tarjeta lo indica. Nunca se elimina automáticamente una copia firmada por otra persona. Cuando la aplicación se instale y se abra en el teléfono, vuelva a desactivar **Depuración por USB** en **Opciones para desarrolladores**.
 
 ## Si no ha funcionado
 

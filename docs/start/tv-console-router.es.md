@@ -16,7 +16,7 @@ No siempre se puede instalar una VPN en una consola o un televisor. Un proxy es 
 | Dispositivo | Qué puede ayudar | ¿Debe quedarse encendido el ordenador? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.es.md), [Nintendo Switch y Switch 2](nintendo-switch.es.md), televisor con ajustes de proxy | Una dirección y un puerto de un teléfono Android o del ordenador | Sí (o un teléfono) |
-| [Un teléfono Android anterior a la versión 10](#old-phone) | Una dirección y un puerto desde un ordenador | Sí |
+| [Un teléfono Android anterior a la versión 8](#old-phone) | Una dirección y un puerto desde un ordenador | Sí |
 | [Android TV, Google TV, decodificadores y Fire TV](android-tv.es.md) | Nuestra aplicación directamente en el televisor | No |
 | [Xbox (Series X, Series S, One)](xbox.es.md) | Una zona Wi-Fi de Windows, un cable Ethernet desde Windows, un router o una [pasarela Linux por cable](home-gateway.es.md) | Sí, o un router / Linux |
 | [Apple TV (tvOS)](apple-tv.es.md) | Una aplicación gratuita del App Store (tvOS 17+), una [pasarela Linux por cable](home-gateway.es.md), un router, duplicar pantalla con AirPlay o un cable HDMI | No (app/router) / Linux |
@@ -40,7 +40,7 @@ La tienda, los vídeos y las descargas pasan por el ordenador. La mayoría de lo
 
 <a id="old-phone"></a>
 
-## Un teléfono Android anterior a la versión 10
+## Un teléfono Android anterior a la versión 8
 
 1. Siga los pasos 1 a 3 anteriores en el ordenador para obtener la **Dirección** y el **Puerto**.
 2. En el teléfono, abra **Ajustes → Wi-Fi** (o **Red e Internet → Wi-Fi**). Mantenga pulsada su red Wi-Fi doméstica, o pulse su icono de ajustes, y elija **Modificar red**.

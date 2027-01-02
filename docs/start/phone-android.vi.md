@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-Điện thoại có ứng dụng miễn phí riêng là Workbench VPN. Không cần máy tính hay tài khoản. Ứng dụng dành cho điện thoại và [máy tính bảng](tablet.vi.md) chạy Android 10 trở lên.
+Điện thoại có ứng dụng miễn phí riêng là Workbench VPN. Không cần máy tính hay tài khoản. Ứng dụng dành cho điện thoại và [máy tính bảng](tablet.vi.md) chạy Android 8 trở lên.
 
 **Nút cần chạm: Kết nối**
 
@@ -78,7 +78,7 @@ Không bao giờ gửi tệp cùng với cụm từ. Ứng dụng cũ trên đi�
 
 Hãy xem điện thoại báo gì.
 
-- **“Đã xảy ra sự cố khi phân tích cú pháp gói”.** Thường là do điện thoại quá cũ. Mở **Cài đặt**, rồi mở **Giới thiệu về điện thoại**: cần Android 10 trở lên. Ứng dụng không chạy trên bản cũ hơn, nhưng điện thoại có thể [đi qua máy tính](tv-console-router.vi.md). Nếu phiên bản Android phù hợp thì tệp chưa tải xong: hãy xóa tệp và tải lại.
+- **“Đã xảy ra sự cố khi phân tích cú pháp gói”.** Thường là do điện thoại quá cũ. Mở **Cài đặt**, rồi mở **Giới thiệu về điện thoại**: cần Android 8 trở lên. Ứng dụng không chạy trên bản cũ hơn, nhưng điện thoại có thể [đi qua máy tính](tv-console-router.vi.md). Nếu phiên bản Android phù hợp thì tệp chưa tải xong: hãy xóa tệp và tải lại.
 - **“Chưa cài đặt được ứng dụng do ứng dụng không tương thích với điện thoại của bạn”.** Đây không phải tệp đúng. Trên [trang tải xuống](https://proxyworkbench.com/download.vi.html#android), chạm nút lớn: tệp đó dùng được cho hầu hết điện thoại. Nếu tệp đó vẫn không cài được, và điện thoại đã cũ hoặc là TV box, hãy mở các tệp khác bên dưới nút rồi chọn `ARMv7`. Chromebook hoặc trình giả lập cần `x86-64`.
 - **“Chưa cài đặt được ứng dụng do gói xung đột với một gói hiện có”.** Trên điện thoại đã có Workbench VPN từ nơi khác. Hãy gỡ bỏ nó rồi cài tệp từ trang của chúng tôi.
 - **Điện thoại Samsung không cho cài đặt hoặc cập nhật.** Tính năng bảo vệ Auto Blocker đang chặn. Mở **Cài đặt**, rồi **Bảo mật và riêng tư**, rồi **Auto Blocker**. Tắt nó đi, cài ứng dụng, rồi bật lại.
@@ -109,7 +109,7 @@ Trong Proxy Workbench trên máy tính, mở **All ways and settings → Phone a
 
 Nếu máy tính chưa có Android Platform Tools (`adb`), thẻ sẽ hiển thị liên kết chính thức của Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Tải tệp ZIP, giải nén vào thư mục **Downloads** (Tải xuống) sao cho thư mục `platform-tools` nằm bên trong đó, rồi nhấn **Check again** (Kiểm tra lại) (hoặc đặt `platform-tools` vào thư mục Android SDK tiêu chuẩn: `%USERPROFILE%\AppData\Local\Android\Sdk\` trên Windows, `~/Library/Android/sdk/` trên macOS, `~/Android/Sdk/` trên Linux). Chương trình không bao giờ tải ngầm `adb`.
 
-Điện thoại cần chạy Android 10 trở lên. Nếu đã cài sẵn phiên bản tương đương hoặc mới hơn, thẻ sẽ thông báo. Bản cài do người khác ký không bao giờ bị gỡ tự động. Sau khi ứng dụng cài xong và mở được trên điện thoại, hãy tắt lại **Gỡ lỗi USB** trong **Tùy chọn nhà phát triển**.
+Điện thoại cần chạy Android 8 trở lên. Nếu đã cài sẵn phiên bản tương đương hoặc mới hơn, thẻ sẽ thông báo. Bản cài do người khác ký không bao giờ bị gỡ tự động. Sau khi ứng dụng cài xong và mở được trên điện thoại, hãy tắt lại **Gỡ lỗi USB** trong **Tùy chọn nhà phát triển**.
 
 ## Nếu không hoạt động
 

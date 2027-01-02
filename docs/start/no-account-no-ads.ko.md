@@ -49,7 +49,7 @@ Proxy Workbench는 제3자 서버와 프록시의 공개 목록이나 내 키로
 
 ## 휴대전화에서도 계정 없이 쓸 수 있나요?
 
-네. Android 10 이상에서 다운로드 페이지의 **Workbench VPN**을 설치하면 프로필을 만들지 않고 탭 한 번으로 연결할 수 있어요([Android 안내서](phone-android.ko.md)).
+네. Android 8 이상에서 다운로드 페이지의 **Workbench VPN**을 설치하면 프로필을 만들지 않고 탭 한 번으로 연결할 수 있어요([Android 안내서](phone-android.ko.md)).
 
 ## 작동하지 않을 때
 

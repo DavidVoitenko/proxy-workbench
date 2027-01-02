@@ -2,7 +2,7 @@
 layout: guide
 lang: kk
 title: "Fire TV Stick: VPN қолданбамызды орнату"
-description: "Workbench VPN қолданбасын Fire OS 8 немесе одан жаңа Fire TV құрылғысына орнатып, пультпен басқарыңыз және жойыңыз."
+description: "Workbench VPN қолданбасын Fire OS 7 немесе одан жаңа Fire TV құрылғысына орнатып, пультпен басқарыңыз және жойыңыз."
 entrance: open
 order: 20.6
 ---
@@ -17,8 +17,8 @@ order: 20.6
 
 Settings → My Fire TV (немесе Device & Software) → About бөлімін ашып, жүйе нұсқасын табыңыз.
 
-- **Fire OS 8 немесе одан жаңа:** қолданбаны орнатуға болады. [Amazon тізімі](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) бойынша оларға Fire TV Stick 4K (2023), 4K Max (2023) және 4K Plus (2025) кіреді.
-- **Fire OS 7 немесе одан ескі:** орнатылмайды, өйткені қолданбамызға Android 10 керек, ал [Fire OS 7 нұсқасы Android 9 негізінде](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html). Бұған 3-буын Stick, Stick Lite және алғашқы 4K Max кіреді.
+- **Fire OS 7 немесе одан жаңа:** қолданбаны орнатуға болады. [Amazon тізімі](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) бойынша оларға Fire TV Stick 4K (2023), 4K Max (2023) және 4K Plus (2025) кіреді. Бұған 3-буын Stick, Stick Lite және алғашқы 4K Max кіреді.
+- **Fire OS 6 немесе одан ескі:** орнатылмайды, өйткені қолданбамызға Android 8 керек, ал [Fire OS 6 нұсқасы Android 7.1 негізінде](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html).
 - **Vega OS:** Android файлымыз онда орнатылмайды. Мұндай құрылғыларға, мысалы, 4K Select пен 2026 жылғы стиктер жатады, [тізімді](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) қараңыз.
 
 Сәйкес келмесе, компьютерден HDMI кабелін не [өз серверіңіз бар роутерді](tv-console-router.kk.md#тәжірибелі-пайдаланушыларға-роутер) қолданыңыз.
