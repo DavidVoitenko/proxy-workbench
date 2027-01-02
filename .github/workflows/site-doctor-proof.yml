@@ -55,6 +55,8 @@ jobs:
           tests.unblock.service.one_site.test_unblock_opened
           tests.unblock.service.one_site.test_site_doctor_scenarios
           tests.unblock.test_unblock_cli
+          tests.unblock.connection.test_unblock_runtime
+          tests.unblock.connection.test_unblock_remote_access
       - name: One way for a page with four names, with the real engine
         env:
           PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.temp }}/pinned-core

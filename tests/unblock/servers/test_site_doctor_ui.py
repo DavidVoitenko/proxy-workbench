@@ -328,7 +328,8 @@ class Window(unittest.TestCase):
         panel = self.open()
         for code, text in (('shield_on', 'The chosen protection'), ('invalid_selection', 'You have chosen the server yourself'),
                            ('busy', 'previous action is still running'), ('invalid_domain', 'for example example.org'),
-                           ('local_server', 'a program on your computer')):
+                           ('local_server', 'a program on your computer'), ('not_running', 'First connect this computer'),
+                           ('cancelled', 'The server changed during the check')):
             self.stub.replies['sites.retry'] = dict(ok=False, code=code)
             panel.locator('#ob-sd-host').fill('shop.example')
             panel.locator('#ob-sd-retry').click()

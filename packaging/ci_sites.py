@@ -134,7 +134,8 @@ def check(program):
         run('pin', SITE, '--answer', 'switch', '--server', two['id'])
         run.until(lambda: run('check', SITE, codes=(0, 1))['checks'][0]['ok'], 'the pinned site goes through the second server')
         require(run('pin', '--unpin', '--all')['items'] == [], 'A pin has stayed')
-        calls = run('calls', 'telegram')
+        # Without the pin the program has just put its servers in order again. A check in the middle of that is cancelled.
+        calls = run.until(lambda: (reply := run('calls', 'telegram', codes=(0, 1))).get('apps') and reply, 'the check of calls')
         require([row['app'] for row in calls['apps']] == ['telegram'], f'The check of calls says {calls}')
         run('down')
         up.wait(60)

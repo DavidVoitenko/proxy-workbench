@@ -30505,14 +30505,14 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
   const ruled = site => Boolean(site) && [...list(state()?.pins?.items).map(item => item.site), ...Object.keys(options().site_countries || {})]
     .some(name => site === name || site.endsWith('.' + name));
 
-  function reason(error, site) {
+  function reason(error, site, byHand) {
     if (error?.code === 'shield_on') {
       if (ruled(site)) return say('error.ruled', {site});
       return say(['without', 'rules'].includes(way()) ? 'error.allSites' : 'error.rules');
     }
     if (error?.code === 'invalid_selection') return say('error.manual');
     if (error?.code === 'local_server') return say('error.local');
-    if (error?.code === 'not_running') return say('why.connect');
+    if (error?.code === 'cancelled' && !byHand) return say('opens.moved');      // Nobody pressed "Cancel": the connection has changed.
     return label(errorKey(error || {}));
   }
   function note(area, text, tone = '') {
@@ -30531,7 +30531,8 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
     try {
       await work();
     } catch (error) {
-      note(area, () => reason(error, site), error?.code === 'cancelled' ? '' : 'bad');
+      const byHand = stopped;
+      note(area, () => reason(error, site, byHand), error?.code === 'cancelled' ? 'warn' : 'bad');
     } finally {
       busy = about = '';
       render();
