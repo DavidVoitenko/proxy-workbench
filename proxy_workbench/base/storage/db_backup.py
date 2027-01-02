@@ -137,13 +137,16 @@ def _default_backup_name(reason, user_version, now):
 
 
 def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_version=None, now=None,
-                  verify=False):
+                  verify=False, stays=False):
     """Copy a database through a consistent SQLite path and write a manifest.
 
     ``source`` is a path or an already open connection. The copy is a complete,
     readable database rather than a byte copy of a WAL-mode file, which is what makes
     the pre-migration backup restorable. An existing artifact is never overwritten.
     With verify=True the manifest is published only after integrity checks pass.
+    A copy that is made to be kept or carried away is refused while the database holds a
+    plaintext credential. With stays=True it lies in the private folder of the database
+    for the way back from an update, next to the same credential, and is made all the same.
     """
     from .db import (
         _copy_consistently, _require_space, backup_workspace_bytes, connect, contains_credential,
@@ -183,7 +186,7 @@ def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_
         # Check before creating even a temporary database. If another
         # connection commits while we copy, inspect the actual snapshot too.
         version = conn.execute("PRAGMA data_version").fetchone()[0]
-        if database_contains_credentials(conn):
+        if not stays and database_contains_credentials(conn):
             raise BackupError(E_BACKUP_FAILED,
                               "plaintext credentials detected. Move them to the vault before backing up.")
         try:
@@ -192,7 +195,7 @@ def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_
             raise BackupError(E_BACKUP_FAILED, "backup file already exists", path=target) from exc
         reserved = True
         tool = _copy_consistently(conn, target)
-        if conn.execute("PRAGMA data_version").fetchone()[0] != version:
+        if not stays and conn.execute("PRAGMA data_version").fetchone()[0] != version:
             copy = connect(target.absolute(), read_only=True)
             try:
                 if database_contains_credentials(copy):

@@ -425,6 +425,19 @@ finish([], None)
         self.quit(updater)
         self.assertEqual((updater.status()['code'], self.version()), ('backup_failed', OLD))
 
+    def test_the_key_in_the_address_of_a_list_stops_no_update(self):
+        address = 'https://lists.example.com/get?token=0123456789abcdef'
+        with sqlite3.connect(self.data / db.DB_FILENAME) as conn:
+            conn.execute("INSERT INTO source_state(source_id, endpoint_id, final_url) VALUES ('mine', '', ?)", (address,))
+        with self.assertRaises(db.BackupError):     # A copy to be kept or carried away is still refused.
+            db.create_backup(self.data / db.DB_FILENAME, self.home / 'elsewhere')
+        updater = self.updater()
+        updater.look()
+        self.quit(updater)
+        self.assertEqual((updater.status()['code'], self.version()), ('', NEW))
+        copy, = (self.data / 'backups').glob('*.bak')
+        self.assertEqual(copy.stat().st_mode & 0o777, 0o600)
+
     def test_two_copies_of_the_data_are_kept(self):
         for version in ('9.0.1', '9.0.2', '9.0.3'):
             install.copy_data(self.data, version)

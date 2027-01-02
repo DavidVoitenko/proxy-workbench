@@ -490,7 +490,8 @@ def copy_data(data, version):
         os_vault.ensure_private_dir(folder, 0o700)
         manifest = None
         if (data / db.DB_FILENAME).is_file():
-            manifest = db.create_backup(data / db.DB_FILENAME, folder, reason=reason, app_version=version, verify=True)
+            manifest = db.create_backup(data / db.DB_FILENAME, folder, reason=reason, app_version=version, verify=True,
+                                        stays=True)
         settings = folder / f'settings-{reason}'
         excluded = {'gateway-password.json', 'unblock/owner.json'}
         files = [item for item in (*data.glob('*.json'), data / 'denylist.txt', *(data / 'unblock').glob('*.json'))
