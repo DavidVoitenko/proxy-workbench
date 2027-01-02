@@ -391,7 +391,7 @@ public final class Updates {
     /** Same as downloadFrom(), notifying `observed` of any newly seen withdrawals or spare_made floor even on failure. */
     public static Taken downloadFrom(Found found, Apk own, File target, Source source, Inspector inspector,
             java.util.function.BiConsumer<Set<String>, Long> observed) {
-        boolean strange = false;
+        boolean strange = false, withdrawnVersion = false;
         File part = new File(target.getParentFile(), target.getName() + ".part");
         List<SpareNote> notes = found.notes.isEmpty() ? null : found.notes;
         Set<String> withdrawn = new LinkedHashSet<>(found.withdrawn);
@@ -411,13 +411,20 @@ public final class Updates {
                                 notes.add(word);
                                 withdrawn.addAll(word.withdrawn);
                                 if (word.made > floor) floor = word.made;
+                                if (withdrawn.contains(found.version)) {
+                                    withdrawnVersion = true;
+                                    break;
+                                }
                             }
                         }
                         if (observed != null && (!withdrawn.isEmpty() || floor > found.spareMade)) {
                             observed.accept(Collections.unmodifiableSet(new LinkedHashSet<>(withdrawn)), floor);
                         }
                     }
-                    if (withdrawn.contains(found.version)) throw new OpenNodes.Failure("mirrors_failed");
+                    if (withdrawn.contains(found.version)) {
+                        withdrawnVersion = true;
+                        break;
+                    }
                     for (SpareNote each : notes) {
                         if (each.made >= floor && each.version.equals(found.version) && hasCommit(each, mirror) && each.file() != null) note = each;
                     }
@@ -449,6 +456,7 @@ public final class Updates {
                 if (!kept) part.delete();
             }
         }
+        if (withdrawnVersion) throw new OpenNodes.Failure("mirrors_failed");
         throw new OpenNodes.Failure(strange ? "unverified" : "mirrors_failed");
     }
 

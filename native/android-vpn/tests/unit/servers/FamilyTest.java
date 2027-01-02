@@ -109,7 +109,15 @@ public final class FamilyTest {
         }
         expect(!LastChange.restore("{}", 2000, 500_000) && !LastChange.restore("broken", 2000, 500_000), "a damaged file");
         expect(!LastChange.restore("{\"address\":false,\"added\":[],\"back\":{},\"since\":1000,\"wall\":499000}", 2000, 500_000)
-            && !LastChange.restore("{\"address\":true,\"added\":[],\"back\":{},\"since\":1000,\"wall\":499000}", 2000, 500_000), "an empty change");
+            && !LastChange.restore("{\"address\":true,\"added\":[],\"back\":{},\"since\":1000,\"wall\":499000}", 2000, 500_000)
+            && !LastChange.restore("{\"address\":false,\"added\":[\"k\"],\"back\":{},\"since\":-1,\"wall\":499000}", 2000, 500_000), "an empty or negative-since change");
+        // If latest is expired in memory, restore must load the fresh saved record instead of returning true with null of(now).
+        LastChange.forget();
+        String fresh = last.save(20_000, 500_000);
+        LastChange.added(OpenNodes.EMPTY, OpenNodes.of(Collections.singletonList(trojan("expired.example.org"))), 0);
+        expect(LastChange.of(1000 + LastChange.LIMIT_MS) == null, "old in-memory change expired");
+        expect(LastChange.restore(fresh, 20_000, 500_000) && LastChange.of(20_000) != null, "fresh restore replaces expired latest");
+        LastChange.forget();
         expect(LastChange.restore(text, 1000 + 9 * minute, 499_000 + 9 * minute), "after nine minutes");
         LastChange again = LastChange.of(1000 + 9 * minute);
         OpenNodes back = again == null ? null : again.undone(next);
@@ -129,6 +137,15 @@ public final class FamilyTest {
             && back.nodes.stream().anyMatch(node -> node.options.get("server").equals("later.example.org"))
             && back.nodes.stream().anyMatch(node -> node.options.get("server").equals("old.example.org")), "what came later stays");
         expect(last.undone(back) == null, "nothing is left to take back");
+        // Undoing an added server must also drop pairs containing that server.
+        OpenNodes.Node addedNode = after.nodes.stream().filter(n -> n.options.get("server").equals("one.example.org")).findFirst().get();
+        OpenNodes.Node exitNode = trojan("later.example.org");
+        Map<String, Object> pairOptions = new LinkedHashMap<>(exitNode.options);
+        pairOptions.put(org.proxyworkbench.vpn.search.Pairs.BEFORE, addedNode.options);
+        OpenNodes.Node pairNode = OpenNodes.Node.build(pairOptions, "Pair");
+        OpenNodes withPair = later.add(OpenNodes.own(Collections.singletonList(pairNode)));
+        OpenNodes undonePair = last.undone(withPair);
+        expect(undonePair != null && undonePair.nodes.stream().noneMatch(org.proxyworkbench.vpn.search.Pairs::pair), "pair holding added server removed");
         String text = last.save(12, 900);
         LastChange.forget();
         expect(LastChange.restore(text, 13, 901) && LastChange.of(13).undone(later).export().equals(back.export()), "after the app was closed");

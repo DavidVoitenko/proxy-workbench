@@ -158,6 +158,17 @@ class OtherDevice(unittest.TestCase):
     def test_the_files_go_with_the_version(self):
         self.assertIn('new ApkFiles(context).clean();', read('src/Restarted.java'))
 
+    def test_fetch_passes_withdrawn_and_replay_floor(self):
+        fetch = method(self.files, 'public File fetch(')
+        self.assertIn('AutoUpdate.savedWithdrawn(context)', fetch)
+        self.assertIn('AutoUpdate.savedSpareMade(context)', fetch)
+        self.assertIn('AutoUpdate.rememberSpare(context,', fetch)
+
+    def test_share_files_rejects_unrecognized_app_names(self):
+        find = method(read('src/ShareFiles.java'), 'private File find(')
+        self.assertIn('OtherDevice.Kind kind = OtherDevice.of(path.get(1));', find)
+        self.assertIn('kind == null ? null : new ApkFiles(context).file(kind)', find)
+
     def test_the_page_names_the_device_and_no_processor(self):
         for folder in ('values', 'values-ru'):
             words = {row.get('name'): row.text for row in ET.parse(PHONE / 'res' / folder / 'strings.xml').getroot()}

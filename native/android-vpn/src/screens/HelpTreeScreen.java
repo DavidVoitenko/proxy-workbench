@@ -85,7 +85,7 @@ public final class HelpTreeScreen extends Screen {
             return;
         }
         HelpTree.Seen seen = way.length > 1 ? all.seen(way[0], way[1]) : null;
-        if (seen == null) see(p, all, all.device(way[0]));
+        if (seen == null || (seen.step == null && seen.nets.isEmpty())) see(p, all, all.device(way[0]));
         else if (seen.step != null) step(p, all, seen, seen.step);
         else if (way.length > 2 && seen.nets.containsKey(way[2])) step(p, all, seen, seen.nets.get(way[2]));
         else nets(p, all, seen);

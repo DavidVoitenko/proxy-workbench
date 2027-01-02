@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import org.proxyworkbench.vpn.search.Pairs;
 import org.proxyworkbench.vpn.state.Json;
 
 /** The servers that came last, or their new address, which the person can take back for ten minutes. Undo keeps it in a file. */
@@ -64,11 +65,11 @@ public final class LastChange {
 
     /** False when it is too old, from before a restart of the phone, or cannot be read. A newer change in memory stays. */
     static boolean restore(String text, long now, long wall) {
-        if (latest != null) return true;
+        if (of(now) != null) return true;
         try {
             Map<String, Object> document = Json.read(text), nodes = Json.object(document.get("back"));
             long since = Json.number(document, "since"), age = wall - Json.number(document, "wall");
-            if (now < since || now - since >= LIMIT_MS || age < 0 || age >= LIMIT_MS) return false;
+            if (since < 0 || now < since || now - since >= LIMIT_MS || age < 0 || age >= LIMIT_MS) return false;
             Map<String, OpenNodes.Node> back = new LinkedHashMap<>();
             for (Map.Entry<String, Object> row : nodes.entrySet()) {
                 Map<String, Object> raw = Json.object(row.getValue());
@@ -89,7 +90,11 @@ public final class LastChange {
     /** The list without this change, or null when nothing of it is left there. Whatever else has changed since then stays. */
     public OpenNodes undone(OpenNodes now) {
         Set<String> ours = address ? back.keySet() : added;
-        if (now.nodes.stream().noneMatch(node -> ours.contains(node.key))) return null;
-        return address ? now.moved(back) : now.only(node -> !ours.contains(node.key));
+        boolean found = now.nodes.stream().anyMatch(node -> ours.contains(node.key)
+            || Pairs.pair(node) && Pairs.halves(node).stream().anyMatch(half -> ours.contains(half.key)));
+        if (!found) return null;
+        OpenNodes result = address ? now.moved(back) : now;
+        for (String key : ours) result = Pairs.forget(result, key);
+        return result;
     }
 }
