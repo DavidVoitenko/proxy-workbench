@@ -302,7 +302,7 @@ class ServiceCatalogTests(InterfaceCase):
         self.assertTrue(body['report']['set'], 'applying a set must report what it changed')
         self.assertIn('workers', body['report']['carried_over'],
                       'a user field is carried over and reported, never set by a set')
-        self.assertEqual(body['cost']['presets'], 3)
+        self.assertEqual(body['cost']['presets'], 4)
         # The set fills the form; the next check measures exactly those targets.
         saved = self.client.post('/api/settings', json=settings)
         self.assertEqual(saved.status_code, 200, saved.text)
