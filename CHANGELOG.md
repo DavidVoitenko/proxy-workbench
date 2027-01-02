@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Linux: одна кнопка на любом рабочем столе и установка двойным щелчком](docs/start/free-vpn-linux.ru.md).** Кнопка «Подключить» сама направляет браузер через VPN в KDE, на Linux Mint, Kali и других рабочих столах, а не только в GNOME. Если какой-то браузер не слушается, страница скажет об этом и откроет его отдельное окно через VPN. Для Ubuntu, Debian, Mint, Kali, Zorin OS, Fedora и openSUSE есть файлы .deb и .rpm, для Arch рецепт сборки. Погас свет при включённом VPN? Прежние настройки вернутся [при следующем входе](docs/start/free-vpn-linux.ru.md#power-cut). Запуск из исходников подсказывает [одну нужную команду](docs/start/linux-distributions.ru.md) для вашей системы.
+- **[Linux: one button on any desktop and a double click to install](docs/start/free-vpn-linux.md).** Connect points the browser at the VPN on KDE, Linux Mint, Kali and other desktops, not only on GNOME. If a browser does not follow, the page says so and opens a separate window of it through the VPN. Ubuntu, Debian, Mint, Kali, Zorin OS, Fedora and openSUSE get .deb and .rpm files, Arch a recipe to build. The power went out while the VPN was on? Your previous settings come back [at the next login](docs/start/free-vpn-linux.md#power-cut). A start from the sources names [the one command](docs/start/linux-distributions.md) that your system needs.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**

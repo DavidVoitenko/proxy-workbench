@@ -27,7 +27,7 @@ Prefer the terminal? [Install with one command](../start/connect.md#one-command)
 - **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.zip)
 - **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.zip)
 - **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-portable.zip)
-- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it.
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it. Since 4.8.0 the [download page](https://proxyworkbench.com/download.html) also has a **.deb** file for Ubuntu, Debian, Mint, Kali and Zorin OS and an **.rpm** file for Fedora and openSUSE. [Double-click it to install](../start/free-vpn-linux.md#package).
 - [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS)
 
 Back up your workspace before installing. On Windows 11 ARM64 the tray icon may be missing at login. Press **Alt+Tab** to select the Proxy Workbench window or launch the app again.
@@ -971,7 +971,9 @@ Use [`proxybroker find --judge URL`](../automation/proxybroker.md#select-a-saved
 
 Use [`proxybroker find --dnsbl`](../automation/proxybroker.md#filter-by-saved-dnsbl-answers) to require existing clear answers from the chosen profile. It sends no new DNS requests.
 
-On [Linux with GNOME](../gateway/system-proxy-gnome.md#linux-desktop), start a personal gateway with the system proxy off. Review the change before confirming. Programs may ignore these settings. Avoid editing proxy preferences while the session is active.
+On Linux, **Connect** points the browser at the VPN on every usual desktop. On XFCE and LXQt only Firefox follows, and the first page offers [two ways on for other browsers](../start/free-vpn-linux.md#connect-and-restore-settings). After a power cut the settings come back [at the next login](../start/free-vpn-linux.md#power-cut).
+
+To use the **Gateway** page with [the settings of a Linux desktop](../gateway/system-proxy-gnome.md#linux-desktop), start a personal gateway with the system proxy off. Review the change before confirming. Programs may ignore these settings. Avoid editing proxy preferences while the session is active.
 
 In the [private WireGuard panel](../gateway/wireguard-port.md#schedule-profiles-in-desktop), select a daily schedule, enter two to eight files and their UTC start times, then approve each pair. The displayed profile number changes on the same port. Reconnect long-lived clients if needed.
 

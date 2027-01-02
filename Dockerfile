@@ -25,9 +25,10 @@ COPY proxy_workbench/ ./proxy_workbench/
 COPY examples/gallery/*.json ./proxy_workbench/gallery/
 COPY proxytool.py examples/service.example.json ./
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
-RUN PYTHONHASHSEED=1 python -m compileall -q --invalidation-mode=checked-hash \
-        /app/proxy_workbench /app/proxytool.py \
-        "$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" \
+# The base image comes without the compiled files of Python, and nothing may be written at run time. Without them every
+# start compiles again. They name the content of their source and no time, so a mounted or newer source still counts.
+RUN PYTHONHASHSEED=1 python -m compileall -q --invalidation-mode checked-hash \
+        /app "$(python -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')" \
     && groupadd --gid 10001 workbench \
     && useradd --create-home --uid 10001 --gid 10001 --shell /usr/sbin/nologin workbench \
     && install -d -m 0700 -o workbench -g workbench /app/data \

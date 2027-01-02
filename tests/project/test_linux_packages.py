@@ -265,48 +265,21 @@ class Installed(Folder):
             back.assert_not_called()
 
 
-class Bytecode(unittest.TestCase):
-    """Compiled files that depend on the text of their source and on no time, so that two builds stay equal."""
-
-    @unittest.skipUnless(os.name == 'posix', 'POSIX permissions')
-    def test_portable_compile_is_deterministic_and_checked_hash(self):
-        with tempfile.TemporaryDirectory() as work:
-            base = Path(work).resolve()
-            first = base / 'first'
-            second = base / 'second'
-            r1 = portable_builder.build(first, compile_pyc=True)
-            time.sleep(1.1)
-            r2 = portable_builder.build(second, compile_pyc=True)
-            self.assertEqual(r1['manifest_sha256'], r2['manifest_sha256'])
-            pyc_files = sorted(first.rglob('*.pyc'))
-            self.assertGreater(len(pyc_files), 50)
-            for pyc in pyc_files:
-                raw = pyc.read_bytes()
-                flags = struct.unpack_from('<I', raw, 4)[0]
-                self.assertEqual(flags & 0x3, 0x3, f'{pyc} is not CHECKED_HASH')
-                self.assertNotIn(str(base).encode('utf-8'), raw)
-                self.assertEqual(raw, (second / pyc.relative_to(first)).read_bytes())
-            # verify_bundle passes on the compiled bundle
-            launcher_check = subprocess.run(
-                [sys.executable, '-B', str(first / 'packaging' / 'linux_portable.py'),
-                 '--verify-bundle', r1['manifest_sha256']],
-                capture_output=True, text=True, timeout=30,
-            )
-            self.assertEqual(launcher_check.returncode, 0, launcher_check.stderr)
-            # Compiled bundle keeps PYTHONDONTWRITEBYTECODE=1 at runtime
-            env = launcher.portable_environment(first)
-            self.assertEqual(env.get('PYTHONDONTWRITEBYTECODE'), '1')
-            self.assertNotIn('PYTHONPYCACHEPREFIX', env)
-
-    @unittest.skipUnless(os.name == 'posix', 'POSIX permissions')
-    def test_uncompiled_portable_uses_private_pycache_prefix(self):
-        with tempfile.TemporaryDirectory() as work:
-            base = Path(work).resolve() / 'plain'
-            portable_builder.build(base, compile_pyc=False)
-            with patch.dict(os.environ, {k: v for k, v in os.environ.items() if k != 'PYTHONDONTWRITEBYTECODE'}, clear=True):
-                env = launcher.portable_environment(base)
-            self.assertNotIn('PYTHONDONTWRITEBYTECODE', env)
-            self.assertEqual(env['PYTHONPYCACHEPREFIX'], str(base / 'portable/data/cache/pycache'))
+@unittest.skipUnless(os.name == 'posix', 'POSIX permissions')
+class Portable(Folder):
+    def test_a_copy_from_the_sources_keeps_its_compiled_files_apart(self):
+        """The second start needs no compiling, and the bundle passes its own check afterwards."""
+        bundle = self.base / 'copy'
+        receipt = portable_builder.build(bundle)
+        with patch.dict(os.environ):
+            os.environ.pop('PYTHONDONTWRITEBYTECODE', None)
+            env = launcher.portable_environment(bundle)
+        cache = bundle / 'portable/data/cache/python'
+        self.assertEqual((env['PYTHONPYCACHEPREFIX'], cache.stat().st_mode & 0o777), (str(cache), 0o700))
+        subprocess.run([sys.executable, '-c', 'import proxy_workbench.base.paths'], env=env, cwd='/', check=True, timeout=60)
+        self.assertTrue(list(cache.rglob('paths.*.pyc')))
+        self.assertEqual(list((bundle / 'proxy_workbench').rglob('*.pyc')), [])
+        self.assertEqual(launcher.verify_bundle(bundle, receipt['manifest_sha256'])['manifest_sha256'], receipt['manifest_sha256'])
 
 
 if __name__ == '__main__':

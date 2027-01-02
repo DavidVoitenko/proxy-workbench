@@ -84,26 +84,7 @@ def sources(*, publishers=None):
     return files
 
 
-def compile_bytecode(destination):
-    """Compile Python modules deterministically with checked-hash invalidation."""
-    script = (
-        'import importlib.util, os, pathlib, py_compile, sys\n'
-        'root = pathlib.Path(sys.argv[1]).resolve()\n'
-        'for path in sorted((root / "proxy_workbench").rglob("*.py")):\n'
-        '    rel = path.relative_to(root).as_posix()\n'
-        '    cfile = importlib.util.cache_from_source(str(path))\n'
-        '    py_compile.compile(str(path), cfile=cfile, dfile=rel,\n'
-        '                       doraise=True, invalidation_mode=py_compile.PycInvalidationMode.CHECKED_HASH)\n'
-        '    os.chmod(cfile, 0o644)\n'
-    )
-    env = {k: v for k, v in os.environ.items() if not k.startswith('PYTHON')}
-    env['PYTHONHASHSEED'] = '1'
-    env['PYTHONDONTWRITEBYTECODE'] = '1'
-    subprocess.run([sys.executable, '-P', '-s', '-c', script, str(destination)],
-                   check=True, env=env, stdin=subprocess.DEVNULL)
-
-
-def build(destination, *, publishers=None, compile_pyc=False):
+def build(destination, *, publishers=None):
     files = sources(publishers=publishers)
     destination.mkdir(mode=0o700)  # exclusive, with an existing parent
     for name, content in sorted(files.items()):
@@ -111,13 +92,6 @@ def build(destination, *, publishers=None, compile_pyc=False):
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open('xb') as stream:
             stream.write(content)
-    if compile_pyc:
-        compile_bytecode(destination)
-        files = {
-            path.relative_to(destination).as_posix(): path.read_bytes()
-            for path in sorted(destination.rglob('*'))
-            if path.is_file()
-        }
     manifest = manifest_for(files)
     with (destination / MANIFEST).open('xb') as stream:
         stream.write(manifest)
@@ -146,14 +120,10 @@ if __name__ == '__main__':
     mode.add_argument('--zip', type=Path, help='new portable ZIP in a trusted directory')
     mode.add_argument('--verify-zip', type=Path, help='verify a portable ZIP without extracting')
     parser.add_argument('--sha256', help='trusted SHA-256 of the entire ZIP for --verify-zip')
-    parser.add_argument('--compile', action='store_true',
-                        help='precompile deterministic checked-hash .pyc files (only with --into)')
     publisher_options(parser)
     args = parser.parse_args()
     if args.sha256 is not None and not args.verify_zip:
         parser.error('--sha256 requires --verify-zip')
-    if args.compile and not args.into:
-        parser.error('--compile requires --into')
     try:
         publishers = publisher_keys(args, building=not args.verify_zip)
         if args.verify_zip:
@@ -161,7 +131,7 @@ if __name__ == '__main__':
         elif args.zip:
             result = build_zip(args.zip, publishers=publishers)
         else:
-            result = build(args.into, publishers=publishers, compile_pyc=args.compile)
+            result = build(args.into, publishers=publishers)
         print(json.dumps(result, indent=2))
     except (OSError, subprocess.CalledProcessError, tarfile.TarError, *ZIP_ERRORS) as exc:
         parser.error(str(exc))

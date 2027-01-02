@@ -142,10 +142,8 @@ def portable_environment(root):
     logs = private_folder(data / 'logs')
     home = private_folder(data / 'home')
     tmp = private_folder(data / 'tmp')
-    import importlib.util
     env = os.environ.copy()
     env.pop('PROXY_WORKBENCH_PREVIOUS_DATA', None)
-    precompiled = Path(importlib.util.cache_from_source(str(root / 'proxy_workbench/__init__.py'))).is_file()
     env.update(
         PROXY_WORKBENCH_DATA=str(data), PROXY_WORKBENCH_CACHE=str(cache),
         PROXY_WORKBENCH_LOGS=str(logs), HOME=str(home), TMPDIR=str(tmp),
@@ -155,13 +153,9 @@ def portable_environment(root):
         PYTHONNOUSERSITE='1', PYTHONSAFEPATH='1',
         PYTHONPATH=os.pathsep.join(filter(None, (str(root), env.get('PYTHONPATH')))),
     )
-    if precompiled or env.get('PYTHONDONTWRITEBYTECODE') == '1':
-        env['PYTHONDONTWRITEBYTECODE'] = '1'
-        env.pop('PYTHONPYCACHEPREFIX', None)
-    else:
-        pycache = private_folder(cache / 'pycache')
-        env.pop('PYTHONDONTWRITEBYTECODE', None)
-        env['PYTHONPYCACHEPREFIX'] = str(pycache)
+    # Without its compiled files each start would read a few megabytes of source
+    # again. They lie with the cache, because the bundle itself may not change.
+    env['PYTHONPYCACHEPREFIX'] = str(private_folder(cache / 'python'))
     return env
 
 

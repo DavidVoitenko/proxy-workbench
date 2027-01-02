@@ -3037,10 +3037,10 @@ const roadmapItems = [
     "id": "idea-58",
     "number": "58",
     "topic": "app",
-    "status": "open",
+    "status": "verified",
     "title": "Первый запуск на разных Linux",
-    "now": "Файл для Linux проверен на нескольких системах.",
-    "todo": "Первый запуск на Ubuntu, Mint, Fedora, Kali и Zorin. Чего не хватает, исправляем."
+    "now": "Программа запускается на Ubuntu, Debian, Mint, Zorin, Kali, Fedora, openSUSE и Arch. Её можно поставить файлом .deb или .rpm, а кнопка «Подключить» сама направляет браузер на любом рабочем столе.",
+    "guide": "free-vpn-linux.ru.md"
   },
   {
     "id": "idea-59",
