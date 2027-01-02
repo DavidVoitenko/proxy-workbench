@@ -189,13 +189,13 @@ function createSiteDoctor(kit) {
   }
   /** Lists are built again only when something in them has changed: a button must not vanish under the finger. */
   function fill(target, signature, rows) {
-    const mark = JSON.stringify([lang, busy, about, ...signature]);
+    const mark = JSON.stringify([wordsNow(), busy, about, ...signature]);
     if (target.dataset.signature === mark) return;
     target.dataset.signature = mark;
     target.replaceChildren(...rows());
   }
   function pick(target, choices, first) {
-    const mark = JSON.stringify([lang, choices, first]);
+    const mark = JSON.stringify([wordsNow(), choices, first]);
     if (target.dataset.signature === mark) return;
     target.dataset.signature = mark;
     const before = target.value;
