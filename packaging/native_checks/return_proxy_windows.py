@@ -18,6 +18,7 @@ import ctypes as c
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -160,6 +161,25 @@ def by_windows(program, system, before):
     return 'did not start the line here'
 
 
+def on_a_stick(folder, home, env):
+    """The same program with the mark of a portable copy. Its line may open no window about the profile and make no folders."""
+    from proxy_workbench.desktop import host
+    copy = home / 'Kit'
+    shutil.copytree(folder, copy)
+    host.portable_marker(copy).write_text(json.dumps(dict(
+        schema=1, product='proxy-workbench', data='data', cache='cache', logs='logs')), encoding='utf-8')
+    before = sorted(path.name for path in copy.iterdir())
+    try:
+        done = subprocess.run([copy / 'proxy-workbench-gui.exe', '--return-proxy', '--data', str(home / 'Elsewhere')], env=env,
+                              cwd=windows_tool(''), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              timeout=60)
+    except subprocess.TimeoutExpired:
+        require(False, 'window_at_the_sign_in')
+    require(done.returncode == 0, 'line_failed', str(done.returncode))
+    require(sorted(path.name for path in copy.iterdir()) == before, 'profile_touched')
+    return True
+
+
 def check(folder):
     from release_start import server
     disposable(('win32',))
@@ -177,6 +197,8 @@ def check(folder):
         program = Program(folder, home, own)
         program.ask('add', data=own.key('127.0.0.1').encode())
 
+        if folder:
+            notes['portable_copy'] = on_a_stick(folder, home, program.env)
         with program.connected(system):
             program.ask('down')
             wait(lambda: system.saved() == before and stored() is None, 'line_left_after_disconnect', 60)

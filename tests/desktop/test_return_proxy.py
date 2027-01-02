@@ -19,15 +19,15 @@ from tests.network.test_system_proxy_windows136 import GATEWAY, PORT, SyntheticD
 class Registry(SyntheticDLLs):
     """The settings of WinINet and beside them the key RunOnce of the same account."""
 
-    HKEY_CURRENT_USER, KEY_SET_VALUE, REG_SZ = -2147483647, 2, 1
+    HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_SZ = -2147483647, 1, 2, 1
 
     def __init__(self):
         super().__init__()
-        self.lines, self.refuses = {}, False
+        self.lines, self.refuses, self.on_disk = {}, False, []
 
     @contextmanager
     def CreateKeyEx(self, root, name, reserved, access):
-        assert (root, name, reserved, access) == (self.HKEY_CURRENT_USER, return_proxy.KEY, 0, self.KEY_SET_VALUE)
+        assert (root, name, reserved, access & self.KEY_SET_VALUE) == (self.HKEY_CURRENT_USER, return_proxy.KEY, 0, self.KEY_SET_VALUE)
         if self.refuses:
             raise PermissionError(5, 'a rule of the administrator')
         yield 'RunOnce'
@@ -39,6 +39,10 @@ class Registry(SyntheticDLLs):
             return super().SetValueEx(key, name, reserved, kind, value)
         assert reserved == 0 and kind == self.REG_SZ
         self.lines[name] = value
+
+    def FlushKey(self, key):
+        assert key == 'RunOnce'
+        self.on_disk.append((dict(self.lines), dict(self.values)))
 
     def DeleteValue(self, key, name):
         if key != 'RunOnce':
@@ -106,6 +110,15 @@ class Line(Case):
         self.run_session(lambda: seen.append(self.kept))
         self.assertEqual((seen, self.kept), ([self.line], None))
 
+    def test_it_is_on_the_disk_before_the_settings_change(self):
+        """Windows keeps its registry in memory for a while, and a power cut takes what is only there."""
+        found = dict(self.native.values)
+        self.run_session(lambda: self.assertNotEqual(self.native.values, found))
+        self.assertEqual(self.native.on_disk, [({return_proxy.NAME: self.line}, found)])
+        with patch.object(Registry, 'FlushKey', side_effect=OSError('the disk is busy')):
+            self.assertTrue(return_proxy.keep(self.native))
+        self.assertEqual(self.kept, self.line)
+
     def test_a_program_that_was_killed_and_its_watching_process(self):
         from proxy_workbench.network.system_proxy_watch import _recover
         before = self.power_cut(ProxyEnable=0)
@@ -136,13 +149,13 @@ class Line(Case):
         from proxy_workbench.unblock.connection.system_switch import SystemProxy
         other = self.home / 'Another data'
         session = SimpleNamespace(data=other, _op=threading.Lock(), port=PORT, personal=True, open_port=True,
-                                  serving=lambda: True, closes=False)
+                                  serving=lambda: True, closes=True, unsaved=False)
         manager = SimpleNamespace(switch=self.switch, open=lambda choice: self.power_cut(), status=lambda: dict(state='active'))
         SystemProxy(session, manager).enable(confirmed=True)
         self.assertEqual(self.kept, self.line.replace(str(self.data), str(other)))
         # "Stay offline" of one connection of the terminal is saved nowhere. Then there is no such line at all.
         self.switch._restore(self.switch._load())
-        session.closes = True
+        session.unsaved = True
         SystemProxy(session, manager).enable(confirmed=True)
         self.assertTrue(self.switch.journal.exists())
         self.assertIsNone(self.kept)
@@ -213,6 +226,27 @@ class SignIn(Case):
         (self.data / 'unblock' / 'service.json').write_text('{', encoding='utf-8')
         self.power_cut()
         self.assertEqual(self.sign_in(), 1)
+        (self.data / 'unblock' / 'service.json').write_text('[]', encoding='utf-8')
+        self.native.lines[return_proxy.NAME] = self.line
+        self.assertEqual(self.sign_in(), 1)
+
+    def test_choices_on_a_disk_that_is_not_there(self):
+        """The data can lie on a stick or behind a password, and Windows signs in without them."""
+        self.power_cut()
+        found = dict(self.native.values)
+        away = self.home / 'a stick that is not there' / 'data'
+        self.assertEqual(return_proxy.give_back(away), 1)
+        with patch.object(Path, 'lstat', side_effect=PermissionError(5, 'locked')):
+            self.assertTrue(return_proxy.closed(self.data))
+        self.assertEqual(self.native.values, found)
+        # The person has deleted the data himself. Then no wish is left, and the usual way comes back.
+        self.assertFalse(self.data.exists())
+        self.assertEqual(self.sign_in(), 0)
+
+    def test_a_copy_on_a_stick_opens_no_window_and_prepares_nothing(self):
+        from proxy_workbench.desktop.updates import portable_profile
+        with patch.object(portable_profile.desktop, 'portable_root', side_effect=AssertionError('looked at the profile')):
+            self.assertIsNone(portable_profile.prepare_windows(['--return-proxy', '--data', str(self.home / 'elsewhere')]))
 
     def test_only_this_one_command(self):
         with patch.object(return_proxy, 'give_back', side_effect=AssertionError('started')):

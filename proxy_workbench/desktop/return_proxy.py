@@ -41,8 +41,10 @@ def keep(registry, data=None):
     line = command(data)
     if len(line) > LONGEST:
         return False
-    with registry.CreateKeyEx(registry.HKEY_CURRENT_USER, KEY, 0, registry.KEY_SET_VALUE) as key:
+    with registry.CreateKeyEx(registry.HKEY_CURRENT_USER, KEY, 0, registry.KEY_SET_VALUE | registry.KEY_QUERY_VALUE) as key:
         registry.SetValueEx(key, NAME, 0, registry.REG_SZ, line)
+        with suppress(OSError):     # Windows writes its registry to the disk later. A power cut before that would take the line along.
+            registry.FlushKey(key)
     return True
 
 
@@ -72,23 +74,30 @@ def left_over():
 def closed(data):
     """Whether the person has asked that nothing goes past a server. The sites then wait for the application, as before.
 
-    A power cut is no word of the person. Choices that cannot be read count as such a wish.
+    A power cut is no word of the person. Choices that cannot be read count as such a wish, also when they lie on a disk that
+    is not there: a stick, or a drive that is still locked.
     """
     from proxy_workbench.unblock.nodes.model import UnblockError
     from proxy_workbench.unblock.servers.portmap import load_private
     from proxy_workbench.unblock.service.promise import DIRECT, WISHES, may_be_open
     path = Path(data) / 'unblock' / 'service.json'
-    if not path.exists():
-        return False                # Only the page of the found proxies was used. It has no such choice.
+    try:
+        path.lstat()
+    except FileNotFoundError:       # Only the page of the found proxies was used, which has no such choice, or the data was deleted.
+        return not Path(data).parent.is_dir()
+    except OSError:
+        return True
     try:
         saved = load_private(path, {})
     except UnblockError:
         return True
-    options = saved.get('options') if type(saved) is dict else None
+    if type(saved) is not dict:
+        return True
+    options = saved.get('options')
     options = options if type(options) is dict else {}
     options = {name: options[name] if type(options.get(name)) is type(usual) else usual
                for name, usual in WISHES.items()}
-    return not may_be_open(options, DIRECT, not (type(saved) is dict and saved.get('wanted')))
+    return not may_be_open(options, DIRECT, not saved.get('wanted'))
 
 
 def give_back(data):
