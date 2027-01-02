@@ -203,6 +203,8 @@ class Bench:
         while time.monotonic() < end:
             # One core of the local port is always kept ready for the next press.
             left = {name: pid for name, pid in self.program.parts().items() if name not in ('program', 'port core')}
+            for name in [name for name, pid in left.items() if parts.never_ran(pid)]:
+                parts.kill(left.pop(name))
             now = self.machine()
             seen = {key: (self.before[key], now[key]) for key in now if now[key] != self.before[key]}
             if left:

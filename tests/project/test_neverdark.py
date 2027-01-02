@@ -49,6 +49,9 @@ class Judgement(unittest.TestCase):
         worst, said, truth = parts.untrue(pages(*[O] * 20), claims(*['connection'] * 20))
         self.assertGreater(worst, 3.5)
         self.assertEqual((said, truth), ('connection', O))
+        # Two wrong words one after the other are two mistakes, each with its own time.
+        worst, said, _ = parts.untrue(pages(*[D] * 40), claims(*['connection'] * 20, *['direct'] * 20))
+        self.assertLess(worst, 7)
         # Nobody says anything while the application is dead, and a change of a moment ago is no lie.
         self.assertEqual(parts.untrue(pages(O, O, O), claims(None, None, None))[0], 0)
         self.assertEqual(parts.untrue(pages(S, O), claims('connection', 'direct'))[0], 0)

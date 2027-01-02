@@ -174,6 +174,26 @@ def sort_out(rows, program):
     return found
 
 
+def never_ran(pid):
+    """Whether Windows has created this process and nobody has let it begin.
+
+    A program that is killed in the middle of starting another one leaves it like that: the last step of the start is its
+    own. Such a process has done nothing and never will.
+    """
+    if os.name != 'nt':
+        return False
+    kernel, times = c.WinDLL('kernel32'), (c.c_uint64 * 4)()
+    kernel.OpenProcess.restype = c.c_void_p
+    handle = c.c_void_p(kernel.OpenProcess(0x1000, False, pid))
+    if not handle:
+        return True                             # It is gone.
+    try:
+        kernel.GetProcessTimes(handle, *(c.byref(times, 8 * place) for place in range(4)))
+        return times[2] + times[3] == 0         # Of the processor, in the system and outside of it.
+    finally:
+        kernel.CloseHandle(handle)
+
+
 def _as_root(*argv):
     return list(argv) if os.name == 'nt' or os.geteuid() == 0 else ['/usr/bin/sudo', '-n', *argv]
 
@@ -471,17 +491,19 @@ def promised(claims, until):
 
 
 def untrue(pages, claims, edge=.5):
-    """The longest time for which the window said something else than what pages met: (seconds, its words, the truth)."""
-    worst, began, last = (0.0, None, None), None, None
+    """The longest time for which the window said one thing and pages met another: (seconds, its word, the truth).
+
+    A page without an answer takes two seconds to find that out, so only the time counts in which the word stood there.
+    """
+    worst, began = (0.0, None, None), {}
     for asked, seen, way, *_ in sorted(pages):
-        said = {row[2] for row in claims if row[1] >= asked - edge and row[0] <= seen + edge}
-        wrong = said and None not in said and way not in {FITS.get(word) for word in said}
-        if not wrong:
-            began = None
-            continue
-        began, last = began if began is not None else asked, seen
-        if last - began > worst[0]:
-            worst = last - began, '/'.join(sorted(map(str, said))), way
+        near = [row for row in claims if row[1] >= asked - edge and row[0] <= seen + edge]
+        said = {word: [row for row in near if row[2] == word] for word in {row[2] for row in near}}
+        wrong = said if said and None not in said and way not in map(FITS.get, said) else {}
+        began = {word: began.get(word, max(asked, rows[0][0])) for word, rows in wrong.items()}
+        for word, rows in wrong.items():
+            if min(seen, rows[-1][1]) - began[word] > worst[0]:
+                worst = min(seen, rows[-1][1]) - began[word], word, way
     return worst
 
 
