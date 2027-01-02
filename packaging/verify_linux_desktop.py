@@ -136,13 +136,11 @@ def main():
             if done.returncode != (47 if action == 'crash' else 0):
                 raise RuntimeError(f'{desktop} {backend} failed on {action}')
             deadline = time.monotonic() + 30
-            while (runtime.default_dir() / 'system-proxy-recovery.json').exists():
+            while (runtime.default_dir() / 'system-proxy-recovery.json').exists() or ENTRY.exists():
                 if time.monotonic() > deadline:
                     raise RuntimeError('Watcher did not finish restoration')
                 time.sleep(.1)
             check_route(False)
-            if ENTRY.exists():
-                raise RuntimeError('The entry for the next login stayed')
             if KDE_FILE.read_bytes() != original:
                 raise RuntimeError('KDE original settings changed')
             print(desktop, backend, action, 'verified', flush=True)
