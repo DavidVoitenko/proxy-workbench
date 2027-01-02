@@ -173,7 +173,7 @@ class Auto(Double, Steps, FarWays):
         self._public_write, self._first_picks = asyncio.Lock(), ()
         self._warp, self._tor_bytes = None, (0, 0)      # The search for WARP, and the download of Tor.
         self._cause = self._vain = None         # Why nothing opened at all. After a press in vain: where it was.
-        self._until = None                      # The end of the half hour in which another network is worth a search.
+        self._until = None                      # The end of `HOPE`, in which another network is worth a search.
         self._stuck = None                      # The network in which a held connection has found no other way.
         self._calm = 0.0                        # Somebody talks or plays: no better server before this moment.
         self._upgrade = 0.0                     # Next look for a checked server beside an unchecked one.

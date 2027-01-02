@@ -1,7 +1,9 @@
 """Tests for single-purpose WireGuard peer invitations, NAT assessment, and loopback port gate."""
 from __future__ import annotations
 
-from contextlib import redirect_stderr, redirect_stdout
+import asyncio
+from contextlib import redirect_stderr, redirect_stdout, suppress
+import errno
 import io
 import ipaddress
 import json
@@ -12,7 +14,9 @@ import socket
 import struct
 import tempfile
 import threading
+import time
 import unittest
+from unittest import mock
 
 from proxy_workbench import __main__ as main_entry
 from proxy_workbench.unblock.servers.portmap import Mapping, Opened
@@ -404,6 +408,44 @@ class LoopbackGateTests(PeerCase):
         session.stop()
         self.assertFalse(session.running)
         self.assertIsNone(session.state()['tcp_port'])
+
+    def test_a_long_transfer_one_way_is_not_cut_for_silence_on_the_other_side(self):
+        srv = socket.create_server(('127.0.0.1', 0))
+        self.addCleanup(srv.close)
+        port = srv.getsockname()[1]
+
+        def serve():
+            conn, _ = srv.accept()
+            with conn, suppress(OSError):
+                for _ in range(20):         # A file from the home computer: the visitor only listens.
+                    conn.sendall(b'x')
+                    time.sleep(0.1)
+
+        threading.Thread(target=serve, daemon=True).start()
+        store = self.store()
+        claimed = store.claim(self.issue(store, 'minecraft_java', port=port, ttl_seconds=600)[2])
+        session = peer_tunnel.PeerSession(store)
+        gate = session.start()['tcp_port']
+        self.addCleanup(session.stop)
+        with mock.patch.object(peer_tunnel, '_TCP_IDLE', 1.0), peer_tunnel.PeerClientBridge(
+                '127.0.0.1', gate, claimed.peer_id, claimed.gate_token, port, protocol='tcp') as bridge, \
+                socket.create_connection(('127.0.0.1', bridge.local_port), timeout=10.0) as sock:
+            seen = b''
+            while chunk := sock.recv(64):
+                seen += chunk
+        self.assertEqual(seen, b'x' * 20)
+
+    def test_a_connection_that_the_system_has_given_up_ends_at_once(self):
+        async def given_up():
+            reader = asyncio.StreamReader()
+            reader.set_exception(TimeoutError(errno.ETIMEDOUT, 'x'))
+            began = time.monotonic()
+            with self.assertRaises(TimeoutError):
+                await peer_tunnel.PortGate._pump(reader, None, [began])
+            return time.monotonic() - began
+
+        with mock.patch.object(peer_tunnel, '_TCP_IDLE', 3.0):
+            self.assertLess(asyncio.run(given_up()), 2)
 
     def test_udp_allowed_port_and_revoke(self):
         allowed_port = self._start_udp_echo()

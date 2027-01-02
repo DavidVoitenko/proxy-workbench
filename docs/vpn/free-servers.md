@@ -62,7 +62,7 @@ To connect only through the found proxies in step 5, use `proxy-workbench unbloc
 
 ## Keep one server for a browser profile
 
-1. Open Proxy Workbench, press **Find a tool** (`Ctrl+K` / `Cmd+K`), and search for **Separate address for a browser profile** (or open Proxy Workbench in a browser, choose **Internet** on the left, and replace `#unblock` at the end of the page address with `?ob=ports#unblock`).
+1. Open **Internet → All ways and settings → For experienced people → Separate address for a browser profile**.
 2. Under **Your server**, choose one of your own servers that has no address here yet.
 3. Press **Give it an address**. You can have up to 20 local ports. Each stays with one server, even if it stops working.
 4. Press **Open a browser**. This opens a separate profile for that port. The button appears when the port is on and the app finds a supported browser.

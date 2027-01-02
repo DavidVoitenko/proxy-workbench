@@ -374,7 +374,8 @@ class LaterTests(Desk):
         self.connect('One', system_proxy=True)
         reply = self.ok('pause.later')
         self.assertEqual(reply['pause'], dict(kind='off', until=int(self.now) + 3600, can=True, asks=False, shared=False))
-        until(lambda: self.phase('connected')['sites'] == 'connection')     # The system proxy comes a moment later.
+        self.phase('connected')
+        until(lambda: self.view()['sites'] == 'connection')     # The system takes the proxy a moment later.
         self.assertFalse(self.direct())
         self.ok('start')                        # Another choice does not take the hour back.
         self.phase('connected')
@@ -383,6 +384,7 @@ class LaterTests(Desk):
         until(lambda: 'noticeTurnedOff' in self.truths.asked)   # Before the next question for the state: a page that is open tells it itself.
         self.phase('stopped')
         self.assertFalse(self.adapter.fields)
+        until(lambda: 'noticeTurnedOff' in self.truths.asked)
 
     def test_an_hour_of_a_connection_that_has_ended_does_not_end_the_next_one(self):
         self.connect('One')

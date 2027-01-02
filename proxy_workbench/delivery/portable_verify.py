@@ -73,7 +73,8 @@ ADDED = {
     'proxy_workbench/unblock/whitelist_data.json': 'proxy_workbench/unblock/ways/whitelist.py',
     'proxy_workbench/unblock/seed_servers.json': 'proxy_workbench/unblock/nodes/seed.py',
     'proxy_workbench/demo/checksums-v3.3.0.txt': 'proxy_workbench/unblock/sharing/handoff.py',
-    # The tray is older than its own picture, so a module of the same release stands for it here.
+    # The tray is older than its own files, so a module of the same release stands for each of them here.
+    'proxy_workbench/tray/countries.json': 'proxy_workbench/unblock/service/controls/visited.py',
     'proxy_workbench/tray/app-icon.png': 'proxy_workbench/unblock/sharing/handoff.py',
     'proxy_workbench/tray/tray-icon.png': 'proxy_workbench/unblock/sharing/handoff.py',
     # Older menus know no names of countries.

@@ -416,9 +416,10 @@ class World(shield.Levels):
                 self.service.store.save_public([])
             self.service.connection.look_again()
         elif step == 'file':
-            self.wish = dict(hide=not self.wish['hide'], stay=not self.wish['stay'], level='one')
-            service_moving._take_private(self.service, dict(options=dict(
-                hide_address=self.wish['hide'], kill_switch=self.wish['stay'], shield='one', system_proxy=True)))
+            # A file can add a protection. It never takes one away, whatever the other computer had.
+            file = dict(hide_address=not self.wish['hide'], kill_switch=not self.wish['stay'], shield='one', system_proxy=True)
+            self.wish = dict(hide=True, stay=True, level=self.wish['level'])
+            service_moving._take_private(self.service, dict(options=file))
         elif step == 'restart':
             self.service.close()
             for name in 'desync', 'telegram':

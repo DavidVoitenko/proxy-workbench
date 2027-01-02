@@ -27,7 +27,7 @@ What `polite-check` does:
 1. Reads `/robots.txt` (including `Sitemap:` lines and `Crawl-delay`, which is shown in the output if present). If the target URL is disallowed or `/robots.txt` returns `401`/`403`, it stops without requesting the page.
 2. Reads HTTP `Link` headers and HTML `<link>` tags in `<head>` to find API definitions (`service-desc`, `describedby`, `api`, OpenAPI), RSS/Atom/JSON feeds and sitemaps.
 3. On `/robots.txt` and the target page, stops immediately on `401`, `403`, `429` or (on the target page) a human verification form. It never retries around a refusal.
-4. For categories still missing, by default probes `/sitemap.xml`, `/openapi.json`, `/.well-known/openapi.json`, `/feed.xml` and `/rss.xml` (respecting `robots.txt` and a limit of 8 requests total). During these extra checks, `429` stops immediately, while `401`/`403` skips only that path. Pass `--no-probe` to skip those checks.
+4. For categories still missing, by default probes `/sitemap.xml`, `/openapi.json`, `/.well-known/openapi.json`, `/feed.xml` and `/rss.xml` (respecting `robots.txt` and a limit of 8 requests total). During these extra checks, `401`, `403` and `429` end the guessing at once; what the page itself offered stays in the report. Pass `--no-probe` to skip those checks.
 
 The command waits the `Crawl-delay` of the site (at most 60 seconds) before every request, so one check can take a few minutes. If the page sends on to another address, the command names that address and stops. Check it with a command of its own.
 

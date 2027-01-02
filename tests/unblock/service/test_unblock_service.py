@@ -1836,6 +1836,59 @@ class ToolTests(Case):
         friend.stop.assert_called_once_with()
         self.assertIsNone(self.service.marks.get('sharing'))
 
+    def test_the_last_limits_stand_in_the_form_and_own_limits_of_a_guest_stay(self):
+        from proxy_workbench.unblock.sharing.friend import Limits, Settings
+        self.assertIsNone(self.ok('sharing.saved')['settings'])
+        self.assertIsNone(self.ok('volunteer.saved')['settings'])
+        common, own = Limits(mb_per_day=100, days=2), Limits(mb_per_day=100, days=2, devices=5)
+        friend = mock.Mock(settings=Settings(limits=common, guests=('A', 'B')),
+                           guests={'g1': dict(name='A', limits=common), 'g2': dict(name='B', limits=own), 'g3': dict(name='C', limits=common)})
+        friend.preview.return_value = dict(confirm='inner', ports=[], warnings=[], sees=[], blocked=[])
+        friend.invite.side_effect = lambda ident: dict(guest=ident, name=ident, links=['vless://invite'], expires=5)
+        friend.state.return_value = dict(guests=[], online=0, used=0, phase='running', notes=[], events=[])
+        self.service._friend = friend
+        self.assertEqual(self.ok('sharing.saved')['settings'], dict(limit_mb=100, days=2, guests=3))
+        self.ok('sharing.start', confirm=self.ok('sharing.preview', limit_mb=100, days=2, guests=3)['confirm'])
+        friend.set_limits.assert_not_called()       # Nobody has asked for new limits, so nobody gets them, nor a new term.
+        self.ok('sharing.stop')
+        self.ok('sharing.start', confirm=self.ok('sharing.preview', limit_mb=300, days=2, guests=3)['confirm'])
+        self.assertEqual({call.args for call in friend.set_limits.call_args_list},
+                         {(ident, Limits(mb_per_day=300, days=2)) for ident in ('g1', 'g2', 'g3')})
+
+    def test_a_file_of_another_computer_takes_no_protection_away(self):
+        from proxy_workbench.unblock.service import moving
+        names = 'hide_address', 'kill_switch', 'checked_only', 'strict_network'
+        for level, other in (('two', 'one'), ('sealed', 'two'), ('tor', None)):
+            with self.subTest(level=level, other=other):
+                self.service.save_options(dict.fromkeys(names, True) | dict(shield=level, block_ads=False))
+                moving._take_private(self.service, dict(options=dict.fromkeys(names, False) | dict(block_ads=True) | (
+                    dict(shield=other) if other else {})))
+                now = self.service.options()
+                self.assertEqual([now[name] for name in names], [True] * 4)
+                self.assertEqual((now['shield'], now['block_ads']), (level, True))
+        # What the file adds is taken.
+        self.service.save_options(dict.fromkeys(names, False) | dict(shield='one'))
+        moving._take_private(self.service, dict(options=dict(kill_switch=True, shield='two')))
+        now = self.service.options()
+        self.assertEqual((now['kill_switch'], now['hide_address'], now['shield']), (True, False, 'two'))
+
+    def test_a_site_for_this_search_is_checked_beside_the_saved_ones(self):
+        from proxy_workbench.unblock.service import proxies
+        self.ok('save_options', must_open=['a.test', 'b.test'])
+        with mock.patch.object(proxies, 'search', mock.AsyncMock(return_value=3)) as search:
+            for site in ('b.test', 'news.test', None):
+                self.assertEqual(self.job('proxies.find', consent=True, **({'site': site} if site else {}))['result'], dict(found=3))
+        self.assertEqual([call.args[1] for call in search.call_args_list],
+                         [['b.test', 'a.test'], ['news.test', 'a.test', 'b.test'], ['a.test', 'b.test']])
+
+    def test_an_unfinished_change_of_an_address_names_its_place(self):
+        from proxy_workbench.unblock.servers.cloud_ip import Guard
+        guard = Guard(self.service.folder / 'cloud-ip.json')
+        for ident, provider, place in (('a', 'scaleway', 'fr-par-1'), ('b', 'hetzner', '')):
+            guard.save(dict(id=ident, at=1.0, provider=provider, place=place, server='7', done=False))
+        self.assertEqual(self.ok('cloud.unfinished')['records'], [
+            dict(id='a', provider='scaleway', place='fr-par-1', at=1), dict(id='b', provider='hetzner', place=None, at=1)])
+
     def test_a_server_is_changed_only_by_the_reviewed_plan(self):
         from proxy_workbench.unblock.servers import install as server_install
         key = 'ssh-ed25519 ' + base64.b64encode(b'\0\0\0\x0bssh-ed25519\0\0\0 ' + bytes(32)).decode()

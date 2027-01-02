@@ -5659,6 +5659,7 @@ const messages = {
     'workspace.alerts.lowRate': "Below minimum. {n} of {checked} matched ({rate}%), minimum {min}%.",
     'workspace.alerts.recoveredRate': "Minimum reached again. {n} of {checked} matched ({rate}%), minimum {min}%.",
     'workspace.github.about': "About the project",
+    'workspace.github.mailShortened': "shortened; the full report is copied",
     'workspace.github.what': "A free VPN with one button and free proxies in one app.",
     'workspace.github.who': "Made by {owner} together with people on GitHub. Open source, AGPL-3.0 licence.",
     'workspace.github.version': "Version {version}",
@@ -8499,7 +8500,7 @@ const messages = {
     'workspace.helpErrors.disconnected': "The browser lost contact with the desktop app.",
     'workspace.helpErrors.reconnect': "Open the running desktop app. Check the job status before repeating an action.",
     'workspace.helpErrors.unknown': "The operation could not finish.",
-    'workspace.helpErrors.report': "Review the selected settings. If the problem persists, open Help and prepare a private-data-free issue report.",
+    'workspace.helpErrors.report': "Review the selected settings. If the problem persists, open “How it works” and prepare a problem report without private data.",
     'workspace.helpErrors.service': "The service temporarily refused the request.",
     'workspace.helpErrors.privateStore': "The selected password store is unavailable.",
     'workspace.helpErrors.unlock': "Unlock the selected password store and confirm that the original account is still there.",
@@ -9233,7 +9234,7 @@ const messages = {
     'workspace.unblock.programs.emptyHome': "Add at least one program for “Only these programs through the VPN”.",
     'workspace.unblock.programs.needDevice': "Needs “Whole computer, every program (VPN)”: a system proxy cannot tell programs apart.",
     'workspace.unblock.programs.needDeviceUnavailable': "Needs “Whole computer, every program (VPN)”, which is not available on this computer.",
-    'workspace.unblock.programs.turnDevice': "Turn on “Whole computer (VPN)”",
+    'workspace.unblock.programs.turnDevice': "Turn on “Whole computer, every program (VPN)”",
     'workspace.unblock.programs.hint': "They go online directly, and sites see your address.",
     'workspace.unblock.programs.add': "Choose a program",
     'workspace.unblock.programs.remove': "Remove",
@@ -9247,7 +9248,7 @@ const messages = {
     'workspace.unblock.programs.wrong': "This program cannot be added. Choose another file.",
     'workspace.unblock.programs.tooMany': "There is room for 50 programs. Remove one first.",
     'workspace.unblock.siteCountry.title': "Open a site from a country",
-    'workspace.unblock.siteCountry.hint': "Choose a country for a site. If it is empty, the site opens as before. Up to 20 sites and 4 countries.",
+    'workspace.unblock.siteCountry.hint': "Choose a country for a site. Without a rule the site opens as before. Up to 20 sites and 4 countries.",
     'workspace.unblock.siteCountry.siteLabel': "Site address",
     'workspace.unblock.siteCountry.countryLabel': "Country",
     'workspace.unblock.siteCountry.chooseCountry': "Choose a country",
@@ -9259,6 +9260,7 @@ const messages = {
     'workspace.unblock.siteCountry.missing': "No working server ({country}). The site is closed.",
     'workspace.unblock.siteCountry.find': "Find server",
     'workspace.unblock.siteCountry.finding': "Looking for a working server ({country})…",
+    'workspace.unblock.siteCountry.findClosed': "The search waits while “Entire computer” or “Stay offline if the connection drops” is on. Turn that off, find a server and turn it on again.",
     'workspace.unblock.siteCountry.found': "Found a working server ({country}).",
     'workspace.unblock.siteCountry.notFound': "No working server found ({country}). Add a key or remove this rule.",
     'workspace.unblock.siteCountry.needPublic': "No personal server ({country}). Add a key, allow public servers, or remove this rule.",
@@ -9266,7 +9268,7 @@ const messages = {
     'workspace.unblock.siteCountry.waitHide': "The rules wait: “Always hide my address” is on.",
     'workspace.unblock.siteCountry.waitShield': "The rules wait: sealed or double protection is on.",
     'workspace.unblock.siteCountry.waitTor': "The rules wait: Tor is active.",
-    'workspace.unblock.siteCountry.waitChain': "The rules wait: double protection is on.",
+    'workspace.unblock.siteCountry.waitChain': "The rules wait: “Double protection with two servers you choose” is on.",
     'workspace.unblock.siteCountry.waitPinned': "The rules wait: a server is pinned.",
     'workspace.unblock.siteCountry.waitApps': "The rules wait: “Only these programs” mode is on.",
     'workspace.unblock.siteCountry.waitWithout': "The rules wait: connected without a server.",
@@ -9559,12 +9561,13 @@ const messages = {
     'workspace.unblock.tor.any': "Any",
     'workspace.unblock.tor.bridges': "Tor is blocked here too",
     'workspace.unblock.tor.bridgesLabel': "Bridges, one per line. The @GetBridgesBot bot in Telegram gives them out",
-    'workspace.unblock.tor.on': "Tor is on. Press “Connect” above to use it.",
+    'workspace.unblock.tor.on': "Tor is on. To use it, press “Connect”.",
     'workspace.unblock.warp.title': "Free Cloudflare WARP key",
     'workspace.unblock.warp.hint': "Cloudflare issues a key for this computer. Networks that block VPNs often block it too.",
     'workspace.unblock.warp.agree': "I accept the Cloudflare terms",
     'workspace.unblock.warp.get': "Get a key",
     'workspace.unblock.warp.terms': "Read the terms",
+    'workspace.unblock.warp.kept': "The registration is saved. While your address stays hidden, only sealed protection uses it, so no server is added to the list.",
     'workspace.unblock.pub.title': "Public servers",
     'workspace.unblock.pub.risk': "Strangers run these servers. The owner sees which sites you open and can read unprotected pages. Do not enter passwords or open your bank through them.",
     'workspace.unblock.pub.agree': "I understand the risk and will not enter passwords",
@@ -9611,7 +9614,7 @@ const messages = {
     'workspace.unblock.buy.two': "2. Paste its address",
     'workspace.unblock.buy.user': "Usually root. Some sellers use ubuntu, debian or admin: their letter about the server says it.",
     'workspace.unblock.buy.three': "3. Set it up and connect",
-    'workspace.unblock.buy.then': "First you see everything that will change on the server. After “Set up the server” press “Connect”. Then show the code to your phone.",
+    'workspace.unblock.buy.then': "Press “Set up” below: first you see everything that will change on the server. Then press “Set up the server” and “Connect”, and show the code to your phone.",
     'workspace.unblock.buy.run': "Set up",
     'workspace.unblock.buy.needKey': "Create a key in step 1 first and put it on the server. Without it the app cannot get in.",
     'workspace.unblock.buy.compare': "Compare: free, own, ready paid VPN",
@@ -10042,7 +10045,7 @@ const messages = {
     'workspace.netUi.video.slow': "Data flows steadily, but speed is low. Try lower video quality or another server.",
     'workspace.netUi.video.stalls': "Video may freeze or stop on this server. Try another server.",
     'workspace.netUi.video.notRunning': "Connect first to check video through the server.",
-    'workspace.netUi.video.shieldOn': "Video check needs all sites going through one server without app exceptions.",
+    'workspace.netUi.video.shieldOn': "The video check works when every site goes through one server: without exceptions for programs or sites and without a server of its own for a site.",
     'workspace.netUi.video.busy': "Another check is running right now. Wait for it to finish or cancel it.",
     'workspace.netUi.video.failed': "Could not finish the video check. Try again.",
     'workspace.netUi.video.speed': "Speed",
@@ -10142,7 +10145,7 @@ const messages = {
     'workspace.netUi.modes.strictHint': "Looks only for servers on web ports 443 and 80 without falling back to a direct path.",
     'workspace.netUi.modes.twoTitle': "Two paths",
     'workspace.netUi.modes.twoHint': "Compares two servers in parallel and keeps the faster one for each required site.",
-    'workspace.netUi.modes.protectedNote': "Current protection rules (Always hide my address, double protection, chain or Tor) take priority over these modes.",
+    'workspace.netUi.modes.protectedNote': "“Always hide my address”, double protection, a chain and Tor take priority over these modes. “Two paths” also waits while you have chosen a country, a server or countries to avoid.",
     'workspace.netUi.modes.nextConnect': "Changes take effect on the next connection.",
     'workspace.netUi.modes.activeNow': "Active now: {modes}.",
     'workspace.netUi.suggest.weakTitle': "Connection looks slow. Turn on Weak connection?",
@@ -10241,6 +10244,7 @@ const messages = {
     'workspace.unblock.dns.confirmInSettings': "Open System Settings, find the new profile and install it.",
     'workspace.unblock.dns.removeInSettings': "To finish, remove the profile in System Settings.",
     'workspace.unblock.dns.changed': "Another program changed these settings later.",
+    'workspace.unblock.dns.partial': "On, but not for every connection of this computer: a new one has appeared since then. Put the previous settings back and turn it on again.",
     'workspace.unblock.dns.recovery': "The previous settings were not put back.",
     'workspace.unblock.dns.on': "On. The provider no longer sees which addresses you look up.",
     'workspace.unblock.dns.off': "Off. The previous settings are back.",
@@ -11121,7 +11125,7 @@ const messages = {
     'workspace.unblock.home.deviceTitle': "Entire computer",
     'workspace.unblock.home.deviceOn': "All browsers and apps",
     'workspace.unblock.home.deviceOff': "Turn on for every program. The system will ask for your password",
-    'workspace.unblock.home.tryAnother': "Try another server",
+    'workspace.unblock.home.tryAnother': "Another server",
     'workspace.unblock.home.privateHint': "No strangers’ servers",
     'workspace.unblock.speed.fast': "fast ({ms})",
     'workspace.unblock.speed.normal': "normal ({ms})",
@@ -11346,7 +11350,7 @@ const messages = {
     'workspace.unblock.winhot.hidden': "Sharing is on. To see a new password, turn sharing off and on again.",
     'workspace.unblock.winhot.wait': "Waiting for Windows…",
     'workspace.unblock.winhot.admin': "Sharing needs administrator rights. Close Proxy Workbench and run it as administrator.",
-    'workspace.unblock.winhot.vpn': "Connect through a server. Select Entire computer and Always hide my address. Turn off exceptions for apps.",
+    'workspace.unblock.winhot.vpn': "Connect through a server, not through Tor. Turn on “Entire computer” and “Always hide my address”, choose “Everything” for the sites and remove the exceptions for programs. Turn off “Open sites without a server when that is enough”.",
     'workspace.unblock.winhot.adapter': "Windows cannot share this VPN over Wi-Fi. Check that Wi-Fi is on and the adapter supports a mobile hotspot.",
     'workspace.unblock.winhot.busy': "Sharing or Wi-Fi Direct is already in use. Try again when it is off.",
     'workspace.unblock.winhot.unsupported': "Temporary Wi-Fi networks need Windows 11 24H2 or later.",
@@ -11366,7 +11370,8 @@ const messages = {
     'workspace.unblock.devices.t1': "On the console or the TV open the network settings, choose your home network and turn on the proxy server.",
     'workspace.unblock.devices.t2': "Enter this address and port. If it asks for a name and a password, leave them empty.",
     'workspace.unblock.devices.t3': "Start the internet check there and look here: a question will appear.",
-    'workspace.unblock.devices.goes': "The store, video and downloads go through the computer. Online play usually goes past it: for that you need a router.",
+    'workspace.unblock.devices.goes': "The store, video and downloads go through the computer. Online play usually goes past it: for that you need a router or Wi-Fi shared from a computer with Windows 11 24H2 or later.",
+    'workspace.unblock.devices.sitesOnly': "Only sites and Telegram pass now. For everything else connect through a server and choose “Everything” for the sites.",
     'workspace.unblock.devices.offLater': "When the computer is off, the console has no internet. Then turn the proxy off in its settings.",
     'workspace.unblock.devices.viaRouter': "Connect everything through the router",
     'workspace.unblock.devices.a1': "Download the app to this computer and put it on a USB stick. The TV needs Android 8 or newer.",
@@ -11376,7 +11381,7 @@ const messages = {
     'workspace.unblock.devices.armv7': "Take the file with the word android-arm64. If the TV refuses it, take android-armv7.",
     'workspace.unblock.devices.cable': "Connect this computer to the TV with an HDMI cable and open the video on the computer.",
     'workspace.unblock.devices.cast': "The cast button in a video does not help: the TV then loads the video itself, past the VPN. Mirror the whole screen instead.",
-    'workspace.unblock.devices.xbox': "An Xbox has no proxy setting. Only a router helps it.",
+    'workspace.unblock.devices.xbox': "An Xbox has no proxy setting. A router helps it, or Wi-Fi shared from a computer with Windows 11 24H2 or later.",
     'workspace.unblock.devices.routerLead': "The router connects everything at home by itself. The computer can stay off.",
     'workspace.unblock.devices.rw': "My router has WireGuard",
     'workspace.unblock.devices.rwHint': "Look for a page called VPN or WireGuard in its settings",
@@ -12288,7 +12293,7 @@ const messages = {
     'workspace.gameUi.ping.title': "Ping before and after",
     'workspace.gameUi.ping.hint': "Measures median delay, jitter and packet loss through the server. Without consent, only a previous baseline is used.",
     'workspace.gameUi.ping.agree': "Allow a direct check before comparison (STUN servers will see my IP address)",
-    'workspace.gameUi.ping.hiddenNote': "Direct checks are disabled while Always hide my address or extra protection is turned on.",
+    'workspace.gameUi.ping.hiddenNote': "Direct checks are off while “Always hide my address”, “Stay offline if the connection drops” or extra protection is on.",
     'workspace.gameUi.ping.run': "Measure ping",
     'workspace.gameUi.ping.better': "Better with this server",
     'workspace.gameUi.ping.worse': "Worse with this server",
@@ -18778,6 +18783,7 @@ const messages = {
     'workspace.alerts.lowRate': "Доля ниже порога. Подходят {n} из {checked} ({rate}%) при минимуме {min}%.",
     'workspace.alerts.recoveredRate': "Порог снова достигнут. Подходят {n} из {checked} ({rate}%) при минимуме {min}%.",
     'workspace.github.about': "О проекте",
+    'workspace.github.mailShortened': "сокращено; полный отчёт скопирован",
     'workspace.github.what': "Бесплатный VPN одной кнопкой и бесплатные прокси в одной программе.",
     'workspace.github.who': "Делает {owner} вместе с людьми с GitHub. Код открыт, лицензия AGPL-3.0.",
     'workspace.github.version': "Версия {version}",
@@ -21618,7 +21624,7 @@ const messages = {
     'workspace.helpErrors.disconnected': "Браузер потерял связь с приложением.",
     'workspace.helpErrors.reconnect': "Откройте запущенное приложение. Перед повтором действия проверьте состояние задания.",
     'workspace.helpErrors.unknown': "Не удалось завершить операцию.",
-    'workspace.helpErrors.report': "Проверьте выбранные настройки. Если проблема повторяется, откройте «Справка» и подготовьте отчёт без личных данных.",
+    'workspace.helpErrors.report': "Проверьте выбранные настройки. Если проблема повторяется, откройте «Как это работает» и подготовьте отчёт без личных данных.",
     'workspace.helpErrors.service': "Сервис временно отклонил запрос.",
     'workspace.helpErrors.privateStore': "Выбранное хранилище паролей недоступно.",
     'workspace.helpErrors.unlock': "Разблокируйте хранилище и убедитесь, что исходная запись на месте.",
@@ -22352,7 +22358,7 @@ const messages = {
     'workspace.unblock.programs.emptyHome': "Добавьте хотя бы одну программу для режима «Только эти программы через VPN».",
     'workspace.unblock.programs.needDevice': "Нужен режим «Весь компьютер, все программы (VPN)»: системный прокси не различает программы.",
     'workspace.unblock.programs.needDeviceUnavailable': "Нужен режим «Весь компьютер, все программы (VPN)», но на этом компьютере он недоступен.",
-    'workspace.unblock.programs.turnDevice': "Включить «Весь компьютер (VPN)»",
+    'workspace.unblock.programs.turnDevice': "Включить «Весь компьютер, все программы (VPN)»",
     'workspace.unblock.programs.hint': "Они выходят в интернет напрямую, и сайты видят ваш адрес.",
     'workspace.unblock.programs.add': "Выбрать программу",
     'workspace.unblock.programs.remove': "Убрать",
@@ -22366,7 +22372,7 @@ const messages = {
     'workspace.unblock.programs.wrong': "Эту программу добавить нельзя. Выберите другой файл.",
     'workspace.unblock.programs.tooMany': "Можно указать не больше 50 программ. Сначала уберите лишнюю.",
     'workspace.unblock.siteCountry.title': "Открывать сайт из страны",
-    'workspace.unblock.siteCountry.hint': "Выберите страну для сайта. Если поле пустое, сайт открывается как раньше. До 20 сайтов и 4 стран.",
+    'workspace.unblock.siteCountry.hint': "Выберите страну для сайта. Без правила сайт открывается как раньше. До 20 сайтов и 4 стран.",
     'workspace.unblock.siteCountry.siteLabel': "Адрес сайта",
     'workspace.unblock.siteCountry.countryLabel': "Страна",
     'workspace.unblock.siteCountry.chooseCountry': "Выберите страну",
@@ -22378,6 +22384,7 @@ const messages = {
     'workspace.unblock.siteCountry.missing': "Нет рабочего сервера ({country}). Сайт закрыт.",
     'workspace.unblock.siteCountry.find': "Найти сервер",
     'workspace.unblock.siteCountry.finding': "Ищем рабочий сервер ({country})…",
+    'workspace.unblock.siteCountry.findClosed': "Поиск ждёт, пока включено «Весь компьютер» или «Не выходить в интернет, если связь пропала». Выключите, найдите сервер и включите снова.",
     'workspace.unblock.siteCountry.found': "Найден рабочий сервер ({country}).",
     'workspace.unblock.siteCountry.notFound': "Рабочий сервер не найден ({country}). Добавьте ключ или снимите правило.",
     'workspace.unblock.siteCountry.needPublic': "Своего сервера нет ({country}). Добавьте ключ, разрешите общие серверы или снимите правило.",
@@ -22385,7 +22392,7 @@ const messages = {
     'workspace.unblock.siteCountry.waitHide': "Правила ждут: включено «Всегда скрывать мой адрес».",
     'workspace.unblock.siteCountry.waitShield': "Правила ждут: включена закрытая или двойная защита.",
     'workspace.unblock.siteCountry.waitTor': "Правила ждут: используется Tor.",
-    'workspace.unblock.siteCountry.waitChain': "Правила ждут: включена двойная защита.",
+    'workspace.unblock.siteCountry.waitChain': "Правила ждут: включена «Двойная защита из двух серверов на выбор».",
     'workspace.unblock.siteCountry.waitPinned': "Правила ждут: выбран конкретный сервер.",
     'workspace.unblock.siteCountry.waitApps': "Правила ждут: включён режим «Только эти программы».",
     'workspace.unblock.siteCountry.waitWithout': "Правила ждут: подключение без сервера.",
@@ -22678,12 +22685,13 @@ const messages = {
     'workspace.unblock.tor.any': "Любая",
     'workspace.unblock.tor.bridges': "Tor здесь тоже заблокирован",
     'workspace.unblock.tor.bridgesLabel': "Мосты, по одному в строке. Их выдаёт бот @GetBridgesBot в Telegram",
-    'workspace.unblock.tor.on': "Tor включён. Чтобы им пользоваться, нажмите «Подключить» вверху.",
+    'workspace.unblock.tor.on': "Tor включён. Чтобы им пользоваться, нажмите «Подключить».",
     'workspace.unblock.warp.title': "Бесплатный ключ Cloudflare WARP",
     'workspace.unblock.warp.hint': "Cloudflare выдаёт ключ для этого компьютера. Там, где блокируют VPN, его часто блокируют тоже.",
     'workspace.unblock.warp.agree': "Я принимаю условия Cloudflare",
     'workspace.unblock.warp.get': "Получить ключ",
     'workspace.unblock.warp.terms': "Прочитать условия",
+    'workspace.unblock.warp.kept': "Регистрация сохранена. Пока ваш адрес скрыт, ею пользуется только закрытая защита, поэтому сервера в списке не будет.",
     'workspace.unblock.pub.title': "Публичные серверы",
     'workspace.unblock.pub.risk': "Эти серверы держат незнакомые люди. Владелец видит, какие сайты вы открываете, и может читать незащищённые страницы. Не вводите через них пароли и не открывайте банк.",
     'workspace.unblock.pub.agree': "Я понимаю риск и не буду вводить пароли",
@@ -22730,7 +22738,7 @@ const messages = {
     'workspace.unblock.buy.two': "2. Вставьте его адрес",
     'workspace.unblock.buy.user': "Обычно root. У некоторых продавцов ubuntu, debian или admin: это написано в письме о сервере.",
     'workspace.unblock.buy.three': "3. Настройте и подключитесь",
-    'workspace.unblock.buy.then': "Сначала вы увидите всё, что изменится на сервере. После «Настроить сервер» нажмите «Подключить». Потом покажите код телефону.",
+    'workspace.unblock.buy.then': "Нажмите ниже «Настроить»: сначала вы увидите всё, что изменится на сервере. Потом нажмите «Настроить сервер» и «Подключить», а телефону покажите код.",
     'workspace.unblock.buy.run': "Настроить",
     'workspace.unblock.buy.needKey': "Сначала создайте ключ в шаге 1 и добавьте его на сервер. Без него приложение туда не войдёт.",
     'workspace.unblock.buy.compare': "Сравнить: бесплатный, свой, готовый платный",
@@ -23161,7 +23169,7 @@ const messages = {
     'workspace.netUi.video.slow': "Данные идут ровно, но скорость низкая. Попробуйте снизить качество видео или выбрать другой сервер.",
     'workspace.netUi.video.stalls': "Видео может зависать или обрываться на этом сервере. Попробуйте другой сервер.",
     'workspace.netUi.video.notRunning': "Сначала подключитесь, чтобы проверить видео через сервер.",
-    'workspace.netUi.video.shieldOn': "Проверка видео работает, когда все сайты идут через один сервер без исключений для программ.",
+    'workspace.netUi.video.shieldOn': "Проверка видео работает, когда все сайты идут через один сервер: без исключений для программ и сайтов и без отдельных серверов для сайтов.",
     'workspace.netUi.video.busy': "Сейчас идёт другая проверка. Дождитесь окончания или отмените её.",
     'workspace.netUi.video.failed': "Не удалось завершить проверку видео. Попробуйте снова.",
     'workspace.netUi.video.speed': "Скорость",
@@ -23261,7 +23269,7 @@ const messages = {
     'workspace.netUi.modes.strictHint': "Ищет серверы только на веб-портах 443 и 80 без перехода на прямой путь.",
     'workspace.netUi.modes.twoTitle': "Два пути",
     'workspace.netUi.modes.twoHint': "Сравнивает два сервера параллельно и закрепляет более быстрый для каждого нужного сайта.",
-    'workspace.netUi.modes.protectedNote': "Текущая защита («Всегда скрывать мой адрес», двойная защита, цепочка или Tor) главнее этих режимов.",
+    'workspace.netUi.modes.protectedNote': "«Всегда скрывать мой адрес», двойная защита, цепочка и Tor главнее этих режимов. «Два пути» ждут и тогда, когда вы выбрали страну, сервер или страны, которых надо избегать.",
     'workspace.netUi.modes.nextConnect': "Изменения сработают при следующем подключении.",
     'workspace.netUi.modes.activeNow': "Сейчас включено: {modes}.",
     'workspace.netUi.suggest.weakTitle': "Связь кажется медленной. Включить режим «Слабая связь»?",
@@ -23360,6 +23368,7 @@ const messages = {
     'workspace.unblock.dns.confirmInSettings': "Откройте Системные настройки, найдите новый профиль и установите его.",
     'workspace.unblock.dns.removeInSettings': "Чтобы закончить, удалите профиль в Системных настройках.",
     'workspace.unblock.dns.changed': "Позже эти настройки изменила другая программа.",
+    'workspace.unblock.dns.partial': "Включён, но не для всех подключений компьютера: с тех пор появилось новое. Верните прежние настройки и включите заново.",
     'workspace.unblock.dns.recovery': "Прежние настройки не вернулись.",
     'workspace.unblock.dns.on': "Включено. Провайдер больше не видит, какие адреса вы ищете.",
     'workspace.unblock.dns.off': "Выключено. Прежние настройки вернулись.",
@@ -23924,7 +23933,7 @@ const messages = {
     'workspace.unblock.mine.kind': "Какого вида эти прокси ({count})? Это написано на странице продавца.",
     'workspace.unblock.mine.list': "Или возьмите из «Моих прокси»",
     'workspace.unblock.mine.all': "Все ({count})",
-    'workspace.unblock.mine.use': "Проверить и подключиться",
+    'workspace.unblock.mine.use': "Проверить и подключить",
     'workspace.unblock.err.proxySilent': "Этот прокси не отвечает. Проверьте адрес и порт или спросите продавца.",
     'workspace.unblock.err.ownProxies': "«Мои прокси» сейчас нельзя прочитать. Откройте там хранилище паролей и повторите.",
     'workspace.unblock.ev.siteStopped': "Сайт перестал открываться",
@@ -24417,7 +24426,7 @@ const messages = {
     'workspace.unblock.apple.home': "Домашний Wi-Fi",
     'workspace.unblock.apple.proxy': "Через этот компьютер",
     'workspace.unblock.apple.recommended': "Без своего сервера рекомендуем sing-box",
-    'workspace.unblock.apple.scan': "На iPhone или iPad установите бесплатный sing-box. В приложении откройте «Новый профиль» → «Сканировать QR-код». Сохраните профиль и разрешите VPN.",
+    'workspace.unblock.apple.scan': "На iPhone или iPad установите бесплатный sing-box. В приложении откройте «Новая конфигурация» → «Сканировать QR-код». Сохраните её и разрешите VPN.",
     'workspace.unblock.apple.public': "Работает без компьютера. Список обновляется сам. Владельцы открытых серверов могут видеть, какие сайты вы посещаете.",
     'workspace.unblock.apple.tv': "Apple TV с tvOS 17 или новее может взять этот профиль с iPhone или iPad.",
     'workspace.unblock.apple.mac': "На Mac скопируйте ссылку в новый профиль sing-box типа Remote.",
@@ -24465,7 +24474,7 @@ const messages = {
     'workspace.unblock.winhot.hidden': "Раздача включена. Чтобы увидеть новый пароль, выключите раздачу и включите снова.",
     'workspace.unblock.winhot.wait': "Ждём ответа Windows…",
     'workspace.unblock.winhot.admin': "Для раздачи нужны права администратора. Закройте Proxy Workbench и запустите от имени администратора.",
-    'workspace.unblock.winhot.vpn': "Подключитесь через сервер. Включите «Весь компьютер» и «Всегда скрывать мой адрес». Уберите исключения для программ.",
+    'workspace.unblock.winhot.vpn': "Подключитесь через сервер, не через Tor. Включите «Весь компьютер» и «Всегда скрывать мой адрес», для сайтов выберите «Все» и уберите исключения для программ. Выключите «Открывать сайты без сервера, когда этого достаточно».",
     'workspace.unblock.winhot.adapter': "Windows не может раздать этот VPN по Wi-Fi. Проверьте, включён ли Wi-Fi и поддерживает ли адаптер мобильную точку доступа.",
     'workspace.unblock.winhot.busy': "Раздача или Wi-Fi Direct уже заняты. Повторите попытку, когда они освободятся.",
     'workspace.unblock.winhot.unsupported': "Для временной сети Wi-Fi нужна Windows 11 24H2 или новее.",
@@ -24485,7 +24494,8 @@ const messages = {
     'workspace.unblock.devices.t1': "На приставке или телевизоре откройте настройки сети, выберите домашнюю сеть и включите прокси-сервер.",
     'workspace.unblock.devices.t2': "Введите этот адрес и порт. Если спросят имя и пароль, оставьте их пустыми.",
     'workspace.unblock.devices.t3': "Запустите там проверку интернета и посмотрите сюда: появится вопрос.",
-    'workspace.unblock.devices.goes': "Магазин, видео и загрузки пойдут через компьютер. Сама игра по сети обычно идёт мимо него: для неё нужен роутер.",
+    'workspace.unblock.devices.goes': "Магазин, видео и загрузки пойдут через компьютер. Сама игра по сети обычно идёт мимо него: для неё нужен роутер или Wi-Fi, который раздаёт компьютер с Windows 11 24H2 или новее.",
+    'workspace.unblock.devices.sitesOnly': "Сейчас проходят только сайты и Telegram. Для остального подключитесь через сервер и для сайтов выберите «Все».",
     'workspace.unblock.devices.offLater': "Когда компьютер выключен, у приставки не будет интернета. Тогда выключите прокси в её настройках.",
     'workspace.unblock.devices.viaRouter': "Подключить всё через роутер",
     'workspace.unblock.devices.a1': "Скачайте приложение на этот компьютер и перенесите на флешку. На телевизоре нужен Android 8 или новее.",
@@ -24495,7 +24505,7 @@ const messages = {
     'workspace.unblock.devices.armv7': "Возьмите файл со словом android-arm64. Если телевизор его не примет, возьмите android-armv7.",
     'workspace.unblock.devices.cable': "Подключите этот компьютер к телевизору кабелем HDMI и откройте видео на компьютере.",
     'workspace.unblock.devices.cast': "Кнопка трансляции в самом видео не поможет: телевизор загрузит его сам, мимо VPN. Повторите на телевизоре весь экран целиком.",
-    'workspace.unblock.devices.xbox': "В Xbox указать прокси нельзя. Ему поможет только роутер.",
+    'workspace.unblock.devices.xbox': "В Xbox указать прокси нельзя. Поможет роутер или Wi-Fi, который раздаёт компьютер с Windows 11 24H2 или новее.",
     'workspace.unblock.devices.routerLead': "Роутер сам подключит всё дома. Компьютер можно выключить.",
     'workspace.unblock.devices.rw': "В роутере есть WireGuard",
     'workspace.unblock.devices.rwHint': "Поищите в его настройках раздел VPN или WireGuard",
@@ -25407,7 +25417,7 @@ const messages = {
     'workspace.gameUi.ping.title': "Пинг до и после",
     'workspace.gameUi.ping.hint': "Измеряет медиану задержки, разброс и потери через сервер. Без согласия используется только прошлый замер.",
     'workspace.gameUi.ping.agree': "Разрешить прямой замер до сравнения (STUN-серверы увидят мой адрес)",
-    'workspace.gameUi.ping.hiddenNote': "Прямой замер недоступен, пока включено «Всегда скрывать мой адрес» или двойная защита.",
+    'workspace.gameUi.ping.hiddenNote': "Прямой замер недоступен, пока включено «Всегда скрывать мой адрес», «Не выходить в интернет, если связь пропала» или усиленная защита.",
     'workspace.gameUi.ping.run': "Измерить пинг",
     'workspace.gameUi.ping.better': "Стало лучше",
     'workspace.gameUi.ping.worse': "Стало хуже",
@@ -33547,7 +33557,8 @@ function setupGameUi(refresh) {
 
   function protectedOn() {
     const opts = lastOptions || {};
-    return Boolean(opts.hide_address === true || (opts.shield && opts.shield !== 'one'));
+    // The same three wishes as `closed_wish` of the service, which refuses a look past the server.
+    return Boolean(opts.hide_address === true || opts.kill_switch === true || (opts.shield && opts.shield !== 'one'));
   }
 
   function formatMetrics(stats) {
@@ -33771,7 +33782,7 @@ function setupGameUi(refresh) {
   function parseServers() {
     const box = el('mc-servers');
     if (!box) return [];
-    return box.value.split(/[\s,;]+/).map(item => item.trim()).filter(Boolean).slice(0, 20);
+    return box.value.split(/[\s,;]+/).map(item => item.trim()).filter(Boolean);        // More than the limit is refused with words, not cut in silence.
   }
 
   function syncInvitePortPlaceholder() {
@@ -37502,7 +37513,7 @@ const HELP_TREE = {
 ],
 "nets": {"home": "@home", "cafe": "@cafe", "work": "@work", "few": "~help.list"},
 "messages": [
-{"id": "again", "name": "~home.again", "guide": "connect", "tool": "computer", "keys": "~err.generic ~err.busy ~err.expired ~err.lost ~err.reload ~err.cancelled ~err.slow ~err.system ~err.disabled ~phase.error ~note.unknown ~copyFailed ~guard.failed ~home.retry error.session error.app error.timeout error.network error.unexpected error.connection error.retryAfter error.accessDenied error.langPack tray.internetFailed tray.noticePauseFailed ~check.failedHint ~check.busy ~check.nextFailed"},
+{"id": "again", "name": "~home.again", "guide": "connect", "tool": "computer", "keys": "~err.generic ~err.busy ~err.expired ~err.lost ~err.reload ~err.cancelled ~err.slow ~err.system ~err.disabled ~phase.error ~note.unknown ~copyFailed ~guard.failed ~home.retry error.session error.app error.timeout error.network error.unexpected error.connection error.retryAfter error.accessDenied error.langPack tray.internetFailed tray.noticePauseFailed ~check.failedHint ~check.busy ~check.nextFailed ~ads.failed"},
 {"id": "wait", "name": "~home.search", "guide": "connect", "keys": "~home.search ~home.moment ~phase.loading ~phase.starting ~phase.checking ~phase.download ~phase.auto ~phase.reconnecting ~phase.paused ~ev.paused ~home.pillWeak ~note.reconnecting ~note.lost ~note.waitBare ~ev.failed ~ev.switched ~ev.network ~ev.restarted ~ev.searching ~now.closed ~seal.closed ~home.sealedWhy tray.noticeLost tray.noticeClosed"},
 {"id": "offline", "name": "~home.offline", "guide": "connected-but-nothing-opens", "keys": "~home.offline ~err.offline ~why.offline ~note.offline ~ev.offline ~entry.c.offline ~report.nothing_worked"},
 {"id": "sign-in", "name": "#hotel-wifi", "guide": "hotel-wifi", "tool": "computer", "keys": "~home.signIn ~home.signInClosed ~ev.networkStrange tray.noticeStrangeAsk tray.noticeStrangeFailed"},
@@ -37511,26 +37522,27 @@ const HELP_TREE = {
 {"id": "closed", "name": "~entry.title", "guide": "allowed-sites-only", "tool": "site", "keys": "~err.entryNeeded ~err.noReserve ~err.noDnsWay ~err.noResolver ~why.whitelistYes ~why.whitelist_only ~why.whitelistUnclear ~reserve.none ~a.dns_tunnel"},
 {"id": "site", "name": "alltools.site.title", "guide": "site-does-not-open", "tool": "site", "keys": "~err.badSite ~err.noSite ~err.manySites ~err.siteRefusesAll ~why.ok ~why.dns_poisoned ~why.ip_blocked ~why.sni_blocked ~why.throttled ~why.block_page ~why.quic_blocked ~why.site_refused ~why.site_rate_limited ~why.unknown ~why.already ~why.here ~why.redirect ~why.unsure ~routes.needSite ~desync.none ~a.wait_retry_after ~a.change_exit_ip ~a.noKeyAddress ~must.recheck"},
 {"id": "forged", "name": "#certificate-error", "guide": "certificate-error", "keys": "~err.intercepted ~why.tls_intercepted ~ev.ownForges ~guard.page.title workspace.failure.TLS_CERT_FORGED.title"},
-{"id": "key", "name": "~keys.title", "guide": "i-have-a-key", "tool": "one", "keys": "~err.badKey ~err.badKind ~err.ovpnFile ~err.tooMany ~err.subscription ~err.insecure ~err.noKeys ~err.auth ~err.keyAddress ~err.invalidNode ~err.exitPlain ~err.secondAddress ~err.otherApp ~err.udpKey ~err.tcpKey ~err.ownSilent ~err.keysPlain ~err.sameServer ~keys.failed ~ev.ownSilent ~ev.recovered ~ev.helper ~home.sealedOwn ~guard.ask.title ~guard.ask.sites ~phone.skipped ~receive.expired"},
-{"id": "proxy", "name": "~mine.title", "guide": "own-proxy", "tool": "one", "keys": "~err.proxySilent ~err.proxyClosed ~err.proxyLoginNeeded ~err.proxyLoginWrong ~err.proxyAddress ~err.proxyPaidOut ~err.proxyBusy ~err.proxyNoHttps ~err.proxyForbids ~err.proxyNoWay ~err.proxyOtherKind ~err.proxyCertificate ~err.socks4 ~err.brackets ~err.unclearProxy ~err.ownProxies ~err.ownPlain ~proxy.none"},
+{"id": "key", "name": "~keys.title", "guide": "i-have-a-key", "tool": "one", "keys": "~err.badKey ~err.badKind ~err.ovpnFile ~err.tooMany ~err.subscription ~err.insecure ~err.noKeys ~err.auth ~err.keyAddress ~err.invalidNode ~err.exitPlain ~err.secondAddress ~err.otherApp ~err.udpKey ~err.tcpKey ~err.ownSilent ~err.keysPlain ~err.sameServer ~keys.failed ~ev.ownSilent ~ev.recovered ~ev.helper ~home.sealedOwn ~guard.ask.title ~guard.ask.sites ~phone.skipped ~receive.expired ~vault.s.locked ~vault.s.keyLost"},
+{"id": "proxy", "name": "~mine.title", "guide": "own-proxy", "tool": "one", "keys": "~err.proxySilent ~err.proxyClosed ~err.proxyLoginNeeded ~err.proxyLoginWrong ~err.proxyAddress ~err.proxyPaidOut ~err.proxyBusy ~err.proxyNoHttps ~err.proxyForbids ~err.proxyNoWay ~err.proxyOtherKind ~err.proxyCertificate ~err.socks4 ~err.brackets ~err.unclearProxy ~err.ownProxies ~err.ownPlain ~proxy.none ~err.browserMissing"},
 {"id": "telegram", "name": "alltools.telegram.title", "guide": "telegram", "tool": "telegram", "keys": "~err.telegramProxy"},
 {"id": "other-vpn", "name": "#turn-off-vpn", "guide": "turn-off-vpn", "tool": "computer", "keys": "~err.otherVpn ~err.otherVpnOn ~err.vpnOn ~err.systemBusy ~err.pac ~torrents.otherVpn tray.systemProxyRecovery tray.systemProxyError"},
-{"id": "whole", "name": "~reach.title", "guide": "whole-computer", "keys": "~err.admin ~err.wayIn ~err.localHelper ~err.deviceLost ~err.deviceTimeout ~err.deviceBusy ~err.devicePkexec ~err.deviceUnavailable ~err.notRunning ~reach.refused ~bare.device ~bare.kill ~bare.hide ~programs.needOne ~programs.needDevice ~programs.needDeviceUnavailable ~programs.system ~programs.wrong ~programs.tooMany ~programs.starter ~torrents.refused ~torrents.need ~ev.deviceLost ~ev.onlyBrowser ~ev.wayIn ~phase.apps ~phase.limited ~check.leaks.wholeHint ~check.leaks.pastHint tray.noticePartly tray.noticeStrangePartly"},
+{"id": "whole", "name": "~reach.title", "guide": "whole-computer", "keys": "~err.admin ~err.wayIn ~err.localHelper ~err.deviceLost ~err.deviceTimeout ~err.deviceBusy ~err.devicePkexec ~err.deviceUnavailable ~err.notRunning ~reach.refused ~bare.device ~bare.kill ~bare.hide ~programs.needOne ~programs.needDevice ~programs.needDeviceUnavailable ~programs.system ~programs.wrong ~programs.tooMany ~programs.starter ~torrents.refused ~torrents.need ~ev.deviceLost ~ev.onlyBrowser ~ev.wayIn ~phase.apps ~phase.limited ~check.leaks.wholeHint ~check.leaks.pastHint ~nearby.protected ~nearby.offline ~nearby.blocked ~nearby.error tray.noticePartly tray.noticeStrangePartly"},
 {"id": "address", "name": "alltools.check.title", "guide": "check-connection", "tool": "check", "keys": "~phase.bypass ~auto.ownAddress ~home.openAnyway ~ev.addressOpen ~ev.pastStopped ~home.addressUnknown ~err.showsAddress tray.noticeOpen tray.noticeSeen"},
 {"id": "two", "name": "~shield.title", "guide": "is-it-safe", "tool": "chain", "keys": "~err.chain ~err.chainMissing ~err.sameCountry ~err.shieldOn ~err.noPair ~shield.none ~shield.noneKept ~shield.noTor ~shield.closedWhole ~shield.consent ~seal.none ~seal.noneKept ~seal.consent ~seal.closedWhole"},
 {"id": "clock", "name": "~home.clockOpen", "guide": "connected-but-nothing-opens", "keys": "~home.clock"},
 {"id": "after-vpn", "name": "~repair.title", "guide": "fix-internet", "at": "#ob-repair > summary", "keys": "~repair.retry ~repair.managed ~repair.protected ~repair.storage ~repair.unknown ~repair.conflict ~repair.state.missing ~repair.state.routeMissing ~repair.state.dnsMissing ~repair.state.local ~repair.state.writer ~repair.state.suspect ~repair.state.custom ~repair.628 ~repair.691 ~repair.720 ~repair.789 ~repair.806 ~repair.809 ~repair.868"},
-{"id": "dns", "name": "alltools.dns.title", "guide": "vpn-proxy-tor-dns", "tool": "dns", "keys": "~err.dnsSystem ~err.dnsOn ~ads.failed"},
+{"id": "leave", "name": "~undo.title", "guide": "remove-the-app", "at": "#ob-undo > summary", "keys": "~undo.f.port_map_failed ~undo.f.session_busy ~undo.f.other"},
+{"id": "dns", "name": "alltools.dns.title", "guide": "vpn-proxy-tor-dns", "tool": "dns", "keys": "~err.dnsSystem ~err.dnsOn"},
 {"id": "tor", "name": "~ways.g.more", "guide": "connect", "tool": "tor", "keys": "~err.tor ~err.bridges ~err.terms ~err.warp ~err.psiphonConfig ~err.program ~err.programChanged ~err.programFailed ~err.tunnelData ~err.turnServer ~tor.bridges"},
-{"id": "own", "name": "alltools.own.title", "guide": "own-server", "tool": "own", "keys": "~err.ssh ~err.cover ~err.sudo ~err.python ~err.serverSystem ~err.serverCpu ~err.serverDownload ~err.serverStart ~err.notSame ~err.wrongStep ~err.badAddress ~own.refused ~own.portBusy ~own.shut ~buy.needKey ~vault.s.locked ~vault.s.keyLost"},
+{"id": "own", "name": "alltools.own.title", "guide": "own-server", "tool": "own", "keys": "~err.ssh ~err.cover ~err.sudo ~err.python ~err.serverSystem ~err.serverCpu ~err.serverDownload ~err.serverStart ~err.notSame ~err.wrongStep ~err.badAddress ~own.refused ~own.portBusy ~own.shut ~buy.needKey"},
 {"id": "entry", "name": "#own-entry-server", "guide": "own-entry-server", "at": "#ob-entry > summary", "keys": "~entry.c.network_not_checked ~entry.c.entry_not_needed ~entry.c.whitelist_off ~entry.c.network_unclear ~entry.c.exit_needed ~entry.c.owner_identified ~entry.c.choose_hosting ~entry.c.address_not_checked ~entry.c.whitelist_off_now ~entry.c.server_silent ~entry.c.greeting_lost ~entry.c.address_silent ~entry.c.entry_blocked ~entry.c.compare_fingerprint ~entry.c.review_needed ~entry.c.review_changes ~entry.c.chain_not_checked ~entry.c.check_from_limited_network ~entry.c.entry_passes ~entry.c.chain_works ~entry.c.entry_down ~entry.c.name_rejected ~entry.c.waiting_for_phone ~entry.c.address_unsure ~entry.c.exit_down ~entry.w.clock_skew ~entry.w.firewall_failed ~entry.w.exit_not_verified"},
 {"id": "new-address", "name": "alltools.changeip.title", "guide": "own-server", "tool": "changeip", "keys": "~err.link ~err.linkHttp ~err.modemReach ~err.modemLogin ~err.modemKind ~err.modemLost ~err.modemOnly ~err.cloudToken ~err.keychain ~err.cloudServer ~err.cloudAddress ~err.cloudLimit ~err.cloudBusy ~err.cloudFailed ~renew.unchanged ~renew.unverified ~renew.refused ~renew.unreachable"},
 {"id": "share", "name": "alltools.share.title", "guide": "help-relatives", "tool": "share", "keys": "~err.carrierNat ~err.port ~help.outdated ~help.full"},
 {"id": "homeexit", "name": "alltools.homeexit.title", "guide": "home-exit", "tool": "homeexit", "keys": "~err.meetingRandom ~err.meetingUdp ~err.meetingSilent ~err.meetingDenied ~err.meetingFull ~err.meetingTaken ~err.invalidMeeting ~err.homeAway ~ev.doorOpen ~help.addressOpen"},
 {"id": "devices", "name": "alltools.devices.title", "guide": "tv-console-router", "tool": "devices", "keys": "~err.manyDevices ~err.deviceGone ~err.wifiNone ~devices.noServer ~devices.noWireguard ~devices.masked ~devices.w.over ~tvinstall.refused ~tvinstall.unsafe ~tvinstall.unknown ~apple.failed ~apple.shield ~apple.ended ~apple.cancelFailed ~winhot.admin ~winhot.adapter ~winhot.busy ~winhot.failed"},
 {"id": "cable", "name": "~cable.title", "guide": "phone-android", "tool": "phone", "keys": "~cable.err.incompatible_update ~cable.err.insufficient_storage ~cable.err.downgrade_refused ~cable.err.device_policy_refused ~cable.err.installation_cancelled ~cable.err.android_verification_failed ~cable.err.invalid_apk ~cable.err.android_install_refused ~cable.err.installation_unconfirmed ~cable.err.device_changed ~cable.err.device_offline ~cable.err.primary_user_required ~cable.err.unsupported_abi ~cable.err.unsupported_adb ~cable.err.adb_server_version_mismatch ~cable.err.adb_server_required ~cable.err.adb_command_failed ~cable.err.android_tools_changed ~cable.err.package_state_unavailable ~cable.err.retained_package_or_state_changed ~cable.err.signer_mismatch ~cable.err.apk_signature_failed ~cable.err.altered ~cable.err.unverified ~cable.err.mirrors_failed ~cable.err.tool_timeout ~cable.err.confirm_expired ~cable.err.cancelled ~cable.err.fallback ~cable.state.no_adb ~cable.state.android_too_old"},
-{"id": "files", "name": "~receive.title", "guide": "without-internet", "tool": "handoff", "keys": "~tripkit.err.invalidCountry ~tripkit.err.noServers ~err.component ~err.mirrors ~err.badFile ~err.noFile ~err.upload ~err.notInFile ~err.wrongPassword ~err.needPassword ~err.nothingToShare ~err.bigCodes ~err.diskFull ~err.storage ~err.folder ~err.noDialog ~err.browserMissing ~undo.f.port_map_failed ~undo.f.session_busy ~undo.f.other error.fileNotReady error.fileTooLarge error.storage error.logHidden"},
-{"id": "helpers", "name": "#help-others-connect", "guide": "help-others-connect", "keys": "~err.badAnswer ~err.notTask ~err.taskExpired ~err.nothingToReport ~family.badCode ~family.protected ~family.issue.sites ~family.issue.other ~nearby.protected ~nearby.offline ~nearby.blocked ~nearby.error"},
+{"id": "files", "name": "~receive.title", "guide": "without-internet", "tool": "handoff", "keys": "~tripkit.err.invalidCountry ~tripkit.err.noServers ~err.component ~err.mirrors ~err.badFile ~err.noFile ~err.upload ~err.notInFile ~err.wrongPassword ~err.needPassword ~err.nothingToShare ~err.bigCodes ~err.diskFull ~err.storage ~err.folder ~err.noDialog error.fileNotReady error.fileTooLarge error.storage error.logHidden"},
+{"id": "helpers", "name": "#help-others-connect", "guide": "help-others-connect", "keys": "~err.badAnswer ~err.notTask ~err.taskExpired ~err.nothingToReport ~family.badCode ~family.protected ~family.issue.sites ~family.issue.other"},
 {"id": "fields", "name": "shell.settings", "guide": "check-my-list", "keys": "~err.hours ~err.limits error.input error.limit error.maxTargets error.needTarget error.statusFormat error.statusRange error.headersJson error.urlRequired error.sourceRead error.clashUnsupported"}
 ],
 "pairs": [["workspace.helpErrors.expired", "error.session"], ["workspace.helpErrors.busy", "workspace.helpErrors.wait"], ["workspace.helpErrors.changed", "workspace.helpErrors.reselect"], ["workspace.helpErrors.storage", "error.storage"], ["workspace.helpErrors.privateStore", "workspace.helpErrors.unlock"], ["workspace.helpErrors.limit", "workspace.helpErrors.smaller"], ["workspace.helpErrors.credentials", "workspace.helpErrors.permission"], ["workspace.helpErrors.invalid", "error.input"], ["workspace.helpErrors.disconnected", "workspace.helpErrors.reconnect"], ["workspace.helpErrors.invalidReply", "workspace.helpErrors.reconnect"], ["workspace.helpErrors.plan", "plan.incomplete"], ["workspace.helpErrors.unknown", "workspace.helpErrors.report"], ["workspace.helpErrors.service", "workspace.helpErrors.delay"]],
@@ -50359,7 +50371,7 @@ function problemLink(area, ...codes) {
 }
 const MAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const MAILTO_MAX = 1800;
-const MAILTO_SHORTENED = '[shortened; full report is copied]';
+const mailtoShortened = () => '[' + projectWords('mailShortened') + ']';
 let problemMail = '', problemSubject = '';
 
 function validMail(value) {
@@ -50395,9 +50407,9 @@ function buildMailto(address, subject, userNote, report) {
   const full = note && tech ? note + '\n\n' + tech : (note || tech);
   if (encodeMailto(full).length <= budget) return prefix + encodeMailto(full);
   const notePrefix = note ? note + '\n\n' : '';
-  const lineMarker = '\n... ' + MAILTO_SHORTENED;
+  const lineMarker = '\n... ' + mailtoShortened();
   let body;
-  if (encodeMailto(notePrefix + MAILTO_SHORTENED).length <= budget) {
+  if (encodeMailto(notePrefix + mailtoShortened()).length <= budget) {
     const markerBudget = budget - encodeMailto(notePrefix + lineMarker).length;
     if (tech && markerBudget > 0) {
       let kept = '';
@@ -50407,14 +50419,14 @@ function buildMailto(address, subject, userNote, report) {
         kept = next;
       }
       if (!kept) kept = fitMailtoChars(tech, markerBudget);
-      body = kept ? notePrefix + kept + lineMarker : notePrefix + MAILTO_SHORTENED;
+      body = kept ? notePrefix + kept + lineMarker : notePrefix + mailtoShortened();
     } else {
-      body = notePrefix + MAILTO_SHORTENED;
+      body = notePrefix + mailtoShortened();
     }
   } else {
-    const tail = '\n\n' + MAILTO_SHORTENED;
+    const tail = '\n\n' + mailtoShortened();
     const keptNote = fitMailtoChars(note, Math.max(0, budget - encodeMailto(tail).length));
-    body = keptNote ? keptNote + tail : MAILTO_SHORTENED;
+    body = keptNote ? keptNote + tail : mailtoShortened();
   }
   return prefix + encodeMailto(body);
 }

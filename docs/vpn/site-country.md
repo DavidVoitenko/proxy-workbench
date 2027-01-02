@@ -31,7 +31,7 @@ If you also pin an exit for the same site, the country rule and the pin have to 
 
 ## If no working server is found
 
-The site never opens directly and never switches silently to another country. Instead, the app blocks that site and shows a message: **No working server (country). The site is closed.** You can press **Find server**, add a key in that country, or press **Remove** to clear the rule. **Find server** cannot search if that country is listed under **Don’t connect through…** or if **Stay offline if the connection drops** is on.
+The site never opens directly and never switches silently to another country. Instead, the app blocks that site and shows a message: **No working server (country). The site is closed.** You can press **Find server**, add a key in that country, or press **Remove** to clear the rule. **Find server** cannot search if that country is listed under **Don’t connect through…** or if **Entire computer** or **Stay offline if the connection drops** is on. Turn that off, find the server and turn it on again.
 
 ## What takes priority
 

@@ -29,7 +29,7 @@ Free servers are run by strangers: do not enter passwords or account details thr
 ## If it did not work
 
 - The feed still looks the same. The For You feed also adapts to what you watch, like, and search, not only your country.
-- TikTok refuses to load on this server. On a computer with a public server, press **Try another server** in the country list (or **Another server** in the menu next to the clock); on Android, press **Another server**. You can also pick a different country or your own server. Some shared free addresses are blocked.
+- TikTok refuses to load on this server. On a computer with a public server, press **Another server** in the country list or in the menu next to the clock; on Android, press the button of the same name. You can also pick a different country or your own server. Some shared free addresses are blocked.
 - Nothing helps in the app. Try the web version in a fresh private browser tab with the VPN connected, or check [TikTok Support](https://support.tiktok.com/) for account region eligibility.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

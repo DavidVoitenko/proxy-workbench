@@ -906,7 +906,7 @@ def _dispatch(p, args, resources=None):
                  'The country database could not be verified. Check the restore status.'), file=sys.stderr)
         lock.close()
         return 2
-    if countries and geo is None:
+    if (countries or country_exclude) and geo is None:
         print(tr('База стран не найдена: страна известна только для адресов из Geonode. '
               'Скачайте базу командой update-geoip.', 'No country database: countries are known only for Geonode addresses. '
               'Download it with the update-geoip command.'), file=sys.stderr)

@@ -6,7 +6,7 @@ import sys
 
 from proxy_workbench.base.i18n import tr
 from ..servers.ikev2 import CERT_MODES, PLATFORMS, RENEW_DAYS
-from .shared import Client, agree, hold
+from .shared import Client, agree, certificate, hold
 
 
 def add_parsers(command, group):
@@ -84,6 +84,13 @@ def _export_profile(client, args, device_name):
     return reply
 
 
+def _unused(args):
+    """The two options describe a profile. Without a file there is none yet, and nothing remembers them."""
+    return [tr('--no-always и --except-wifi ни на что не повлияли: они относятся к профилю. Укажите их в команде ikev2 profile.',
+               '--no-always and --except-wifi have changed nothing: they belong to a profile. Give them to the command ikev2 profile.')
+            ] if (args.no_always or args.except_wifi) and not args.output else []
+
+
 def _serve_page(args):
     from ..sharing.share import qr_matrix
     from .cli import _picture
@@ -99,7 +106,8 @@ def _serve_page(args):
         )
         lines = [*(_picture(qr_matrix(reply['url'])) if sys.stdout.isatty() else ()), reply['url'],
                  tr('Откройте код камерой iPhone или iPad в этой же сети Wi-Fi. Профиль ставится через Safari.',
-                    'Open the code with the camera of your iPhone or iPad on the same Wi-Fi. Safari installs the profile.')]
+                    'Open the code with the camera of your iPhone or iPad on the same Wi-Fi. Safari installs the profile.'),
+                 *certificate(reply)]
         client.show({k: v for k, v in reply.items() if k not in ('ok', 'qr_svg')}, *lines,
                     tr('Остановить: Ctrl+C.', 'Stop: Ctrl+C.'))
         hold(client, lambda state: state['tools'].get('page', {}).get('running'),
@@ -135,7 +143,7 @@ def handle(args):
 
         if args.what == 'add':
             result = client.job('ikev2.add_device', name=args.name, platform=args.platform)
-            lines = [tr(f'Устройство добавлено: {args.name}.', f'Device added: {args.name}.')]
+            lines = [tr(f'Устройство добавлено: {args.name}.', f'Device added: {args.name}.'), *_unused(args)]
             if args.output:
                 exported = _export_profile(client, args, args.name)
                 result['profile'] = exported
@@ -177,7 +185,7 @@ def handle(args):
             print('\n'.join(lines), flush=True)
         agree(args, tr('Выполнить эти изменения?', 'Make these changes?'))
         result = client.job('ikev2.install', confirm=shown['confirm'])
-        out_lines = [tr('Готово. Сервер IKEv2 настроен.', 'Done. The IKEv2 server is ready.')]
+        out_lines = [tr('Готово. Сервер IKEv2 настроен.', 'Done. The IKEv2 server is ready.'), *_unused(args)]
         if args.output:
             exported = _export_profile(client, args, args.device)
             result['profile'] = exported

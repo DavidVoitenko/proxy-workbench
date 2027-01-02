@@ -31,7 +31,7 @@ Do not sign in to your Instagram account through free public servers run by stra
 ## If it did not work
 
 - Tracks are still missing on a Business account. Use Instagram's royalty-free audio collection or original audio; changing VPN countries will not lift commercial music limits.
-- Instagram asks to verify your identity. Shared free addresses often trigger security checks. Switch to another server: on a computer, open the country card and press **Try another server** (or choose **Another server** in the tray menu); on Android, tap **Another server** on the main screen. For steadier access, use [your own server](own-server.md).
+- Instagram asks to verify your identity. Shared free addresses often trigger security checks. Switch to another server: on a computer, press **Another server** in the country card or in the tray menu; on Android, tap it on the main screen. For steadier access, use [your own server](own-server.md).
 - Instagram does not open at all. See [A site or messenger does not open](site-does-not-open.md).
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
