@@ -32,8 +32,9 @@ jobs:
       max-parallel: 4
       matrix:
         include:
-          - {os: ubuntu-24.04, way: power, only: '^[a-z ]*browser'}
-          - {os: ubuntu-24.04, way: power, only: '^[a-z ]*computer'}
+          - {os: windows-2025, way: browser, only: '.'}
+          - {os: windows-2025, way: computer, only: '.'}
+          - {os: ubuntu-24.04, way: power, only: '^sleep'}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
