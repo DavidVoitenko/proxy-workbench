@@ -26000,6 +26000,7 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
   transition: transform 180ms var(--pw-ease), opacity 180ms var(--pw-ease);
 }
 #page-unblock .ob-shield:hover::after { opacity: 1; transform: translateX(2px) rotate(45deg); }
+#page-unblock #ob-repair-list > .button { margin-top: 12px; }
 #page-unblock .ob-place-change { color: var(--pw-accent); font-weight: 560; }
 #page-unblock .ob-scope { display: flex; align-items: flex-start; gap: 10px; margin: -8px 0 0; font-size: 16px; line-height: 1.35; color: var(--ob-soft); }
 #page-unblock .ob-scope[hidden] { display: none; }
