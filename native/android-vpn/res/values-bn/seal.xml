@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">আগে আপনার WARP নিবন্ধন সরাসরি করা হয়েছিল, তাই Cloudflare সেটি আপনার ঠিকানাসহ দেখেছে। নিবন্ধনটি মুছে সার্ভারের মাধ্যমে আবার নিবন্ধন করুন।</string>
     <string name="seal_reregister">সার্ভারের মাধ্যমে আবার নিবন্ধন করুন</string>
     <string name="seal_reregistered">সার্ভারের মাধ্যমে নতুন নিবন্ধন করা হয়েছে।</string>
-    <string name="seal_reregister_fail">এখন সার্ভারের মাধ্যমে নিবন্ধন করা যায়নি। পরে আবার চেষ্টা করুন।</string>
+    <string name="seal_reregister_fail">সার্ভারের মাধ্যমে নিবন্ধন করা যায়নি। VPN চালু আছে ও কাজ করছে কি না দেখে পরে আবার চেষ্টা করুন।</string>
     <string name="seal_all_sites">নিশ্ছিদ্র সুরক্ষায় সব সাইট VPN দিয়ে যায়। শুধু আটকে থাকা সাইটগুলো এই পথে পাঠাতে আগে সাধারণ সুরক্ষা বেছে নিন।</string>
     <string name="seal_only_sealed">নিশ্ছিদ্র সুরক্ষায় শুধু পেছনে Cloudflare থাকা সার্ভার ব্যবহার করা যায়। আগে সাধারণ সুরক্ষা বেছে নিন।</string>
     <string name="seal_games">নিশ্ছিদ্র সুরক্ষা চালু থাকলে এটি পাওয়া যায় না।</string>

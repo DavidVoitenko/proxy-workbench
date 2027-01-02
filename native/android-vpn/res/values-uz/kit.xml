@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">Bu fayl dasturchilardan</string>
+    <string name="kit_whole">Safar to‘plami butun</string>
+    <string name="kit_servers">%1$s, yig‘ilgan: %2$s</string>
+    <string name="kit_servers_old">Bu fayldagi serverlarga uch kundan oshgan. Ko‘pchiligi endi ishlamaydi, shuning uchun ular qo‘shilmaydi.</string>
+    <string name="kit_clock">Telefondagi sana bu serverlar yig‘ilgan kundan oldin turibdi. Soatni to‘g‘rilab, faylni qayta oching.</string>
+    <string name="kit_withdrawn">Dasturchilar bu versiyani qaytarib olgan. Uni o‘rnatmang.</string>
+    <string name="kit_computers">Kompyuterlar uchun o‘rnatish fayllari. Bu faylni u yerda o‘sha dasturda oching.</string>
+    <string name="kit_foreign">Bu fayl dasturchilardan emas yoki uni kimdir o‘zgartirgan. Undan hech narsa olinmadi.</string>
+</resources>

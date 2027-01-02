@@ -6,6 +6,6 @@
     <string name="service_country">در کشور این آدرس در دسترس نیست</string>
     <string name="service_refused">این آدرس را رد می‌کند</string>
     <string name="service_silent">پاسخ نمی‌دهد</string>
-    <string name="trouble_services_silent">سروری پیدا نشد که سرویس‌های انتخابی شما روی آن کار کنند</string>
+    <string name="trouble_services_silent">سروری پیدا نشد که همهٔ سرویس‌های انتخابی روی آن کار کنند. در «راه‌های دیگر»، «هر سروری خوب است» را بزنید یا بعداً دوباره تلاش کنید.</string>
     <string name="help_any_server">هر سروری خوب است</string>
 </resources>

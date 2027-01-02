@@ -78,6 +78,6 @@
     <string name="check_state_closed">kapalı, dışarı hiçbir şey çıkmıyor</string>
     <string name="check_state_visible">görünür</string>
     <string name="check_asked">Uygulama hız için Cloudflare veya CacheFly’a; sunucu adresi için proxycheck.io, IPQuery, Tor Project ve üç kara listeye sordu. Bize hiçbir şey gönderilmez.</string>
-    <string name="check_title">Hız ve adres</string>
+    <string name="check_title">Hız ve adres temizliği</string>
     <string name="check_clean_listed">Kara listede</string>
 </resources>

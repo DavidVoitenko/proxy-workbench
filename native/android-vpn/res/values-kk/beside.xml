@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">VPN баптауға арналған QR коды</string>
     <string name="beside_address">Мекенжай</string>
     <string name="beside_port">Порт</string>
+    <string name="beside_pac">Автоматты баптау (PAC)</string>
     <string name="beside_copy_hint">Көшіру үшін түртіңіз</string>
     <string name="beside_steps_title">Камерасы жоқ құрылғыда</string>
     <string name="beside_step_one">Желі баптауларын ашып, сол Wi-Fi желісіне не кіру нүктесіне қосылыңыз.</string>
@@ -40,5 +41,5 @@
     <string name="beside_short_ask">Жаңа құрылғы</string>
     <string name="beside_err_no_server">Алдымен сервер арқылы қосылыңыз.</string>
     <string name="beside_err_no_wifi">Жергілікті Wi-Fi не кіру нүктесінің мекенжайы табылмады.</string>
-    <string name="beside_err_port">Жергілікті порт ашылмады. Қайталап көріңіз.</string>
+    <string name="beside_err_port">Тарату іске қосылмады. Қайталап көріңіз не интернет тарататын басқа қолданбаларды жабыңыз.</string>
 </resources>

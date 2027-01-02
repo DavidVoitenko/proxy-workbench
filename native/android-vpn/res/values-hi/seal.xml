@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">आपका WARP पंजीकरण पहले सीधे हुआ था, इसलिए Cloudflare ने उसे आपके पते के साथ देखा। उसे मिटाकर सर्वर के ज़रिए फिर से पंजीकरण करें।</string>
     <string name="seal_reregister">सर्वर के ज़रिए फिर से पंजीकरण करें</string>
     <string name="seal_reregistered">सर्वर के ज़रिए नया पंजीकरण हो गया।</string>
-    <string name="seal_reregister_fail">अभी सर्वर के ज़रिए पंजीकरण नहीं हो सका। बाद में फिर कोशिश करें।</string>
+    <string name="seal_reregister_fail">सर्वर के ज़रिए पंजीकरण नहीं हो सका। जाँचें कि VPN चालू है और काम कर रहा है, फिर बाद में कोशिश करें।</string>
     <string name="seal_all_sites">सीलबंद सुरक्षा में सभी साइटें VPN से होकर जाती हैं। सिर्फ़ ब्लॉक की गई साइटों के लिए पहले मानक सुरक्षा चुनें।</string>
     <string name="seal_only_sealed">सीलबंद सुरक्षा सिर्फ़ उस सर्वर से चलती है जिसके पीछे Cloudflare है। पहले मानक सुरक्षा चुनें।</string>
     <string name="seal_games">सीलबंद सुरक्षा चालू होने पर उपलब्ध नहीं है।</string>

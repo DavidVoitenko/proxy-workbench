@@ -26,4 +26,5 @@
     <string name="games_honest_ping">VPN 很少能降低延迟。游戏或其服务器受限时，VPN 才有帮助。</string>
     <string name="games_honest_own">免费服务器经常变化。长时间玩游戏时，自有服务器更稳定。</string>
     <string name="games_own_hint">长时间使用更稳定</string>
+    <string name="games_shows_address">其他所有应用将直接联网，网站会看到您的真实地址。确定只让游戏使用 VPN 吗？</string>
 </resources>

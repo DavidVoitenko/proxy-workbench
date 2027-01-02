@@ -26,4 +26,6 @@
     <string name="card_open">GitHub-da açıq mənbə kodu</string>
     <string name="card_mine">Hazırda mənim VPN-im: %1$s</string>
     <string name="card_about">Proxy Workbench: pulsuz, açıq mənbəli VPN və proxy-lər</string>
+    <string name="card_not_saved">Şəkil saxlanılmadı. Boş yeri yoxlayın və yenidən cəhd edin.</string>
+    <string name="card_wait">Şəkil hələ hazır deyil.</string>
 </resources>

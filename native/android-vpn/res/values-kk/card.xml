@@ -26,4 +26,6 @@
     <string name="card_open">GitHub-тағы ашық код</string>
     <string name="card_mine">Қазір менің VPN-ім: %1$s</string>
     <string name="card_about">Proxy Workbench: тегін, бастапқы коды ашық VPN және проксилер</string>
+    <string name="card_not_saved">Сурет сақталмады. Бос орынды тексеріп, қайталап көріңіз.</string>
+    <string name="card_wait">Сурет әлі дайын емес.</string>
 </resources>

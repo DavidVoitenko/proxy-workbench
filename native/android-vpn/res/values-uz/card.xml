@@ -26,4 +26,6 @@
     <string name="card_open">GitHub’da ochiq kod</string>
     <string name="card_mine">Hozirgi VPNim: %1$s</string>
     <string name="card_about">Proxy Workbench: bepul, ochiq kodli VPN va proksilar</string>
+    <string name="card_not_saved">Rasm saqlanmadi. Bo‘sh joyni tekshiring va qayta urinib ko‘ring.</string>
+    <string name="card_wait">Rasm hali tayyor emas.</string>
 </resources>

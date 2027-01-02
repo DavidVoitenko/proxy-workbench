@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">開発者によるファイルです</string>
+    <string name="kit_whole">旅行用キットはすべて正常です</string>
+    <string name="kit_servers">%1$s（%2$s 収集）</string>
+    <string name="kit_servers_old">このファイルのサーバーは3日以上前のものです。多くはもう使えないため、追加されません。</string>
+    <string name="kit_clock">スマホの日付が、これらのサーバーを集めた日より前になっています。時計を合わせてから、もう一度ファイルを開いてください。</string>
+    <string name="kit_withdrawn">開発者がこのバージョンを取り下げました。インストールしないでください。</string>
+    <string name="kit_computers">パソコン用のインストーラーです。パソコンの同じプログラムでこのファイルを開いてください。</string>
+    <string name="kit_foreign">開発者によるファイルではないか、誰かが変更しています。内容は取り込んでいません。</string>
+</resources>

@@ -32,7 +32,7 @@
 
 </td></tr></table>
 
-**4.8 sürümündeki yenilikler**<br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.tr.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.tr.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.tr.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.tr.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.tr.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.tr.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.tr.html) · [All changes](../../CHANGELOG.md)
+**4.8’deki yenilikler**<br>[Şu an neler açılıyor](../vpn/site-fit.md)<sup>EN</sup> · [Duraklatma ve saatin yanındaki simge](https://proxyworkbench.com/start/connect.tr.html) · [Tek izinle tüm bilgisayar](https://proxyworkbench.com/start/whole-computer.tr.html) · [Video, arama veya oyun için](../vpn/test-call.md)<sup>EN</sup> · [Telefonda açılmayan site](https://proxyworkbench.com/start/phone-android.tr.html) · [Bu bilgisayar üzerinden TV veya konsol](https://proxyworkbench.com/start/home-gateway.tr.html) · [Tek davetle arkadaşınızla oyun](https://proxyworkbench.com/start/minecraft-with-friend.tr.html) · [Elinizdeki VPN dosyası](https://proxyworkbench.com/start/i-have-a-key.tr.html) · [USB bellekten yeni sürüm](https://proxyworkbench.com/start/without-internet.tr.html) · [Tüm değişiklikler](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -46,7 +46,7 @@
 2. **Bağlan**’a basın (telefonda önce **Başla**’ya dokunun), ücretsiz sunucuları kabul edin ve VPN iznini onaylayın.
 3. **Bağlandı** yazısını bekleyin (bilgisayarda **Bağlandınız** yazar), sonra sitenizi açın.
 
-**[Adım adım bağlantı kılavuzu](https://proxyworkbench.com/start/connect.tr.html)**<br><sub>Android telefonda aynı düğme. Android’de 4.1.1 sürümünün gerçek kaydı, arama kısaltılmıştır.</sub>
+**[Adım adım bağlantı kılavuzu](https://proxyworkbench.com/start/connect.tr.html)**<br><sub>Android telefonda aynı düğme. Gerçek uygulama, örnek verilerle.</sub>
 
 <a id="free-proxies"></a>
 
@@ -148,7 +148,7 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>Yapabildikleri</h2>
 
-<a href="https://proxyworkbench.com/features.tr.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/tr/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/tr/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/tr/more-dark.webp"><img src="../assets/readme/tr/more-light.webp" alt="See which popular sites open right now, Ücretsiz listelerden ülke seçin, Hızı, kara listeleri ve gerçek adresinizin görünüp görünmediğini kontrol edin" width="100%"></picture></a><br><sub>Örnek veriler.</sub>
+<a href="https://proxyworkbench.com/features.tr.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/tr/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/tr/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/tr/more-dark.webp"><img src="../assets/readme/tr/more-light.webp" alt="Şu anda hangi popüler sitelerin açıldığını görün, Ücretsiz listelerden ülke seçin, Hızı, kara listeleri ve gerçek adresinizin görünüp görünmediğini kontrol edin" width="100%"></picture></a><br><sub>Örnek veriler.</sub>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Temel özellikler</b>&nbsp;·&nbsp;26</summary>
@@ -159,22 +159,22 @@ Linux · `sha256sum 'FILE'`
 | Ücretsiz listelerden ülke seçin | ✓ | ✓ |
 | Hızı, kara listeleri ve gerçek adresinizin görünüp görünmediğini kontrol edin | ✓ | ✓ |
 | Kendi proxy’niz üzerinden bağlanın | ✓ | ✓ |
-| Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
+| OpenVPN veya WireGuard dosyasıyla bağlanın | ✓ | ✓ |
 | Yapay zekâ hizmetlerinin kabul ettiği bir adres bulun | ✓ | ✓ |
 | Ülkeye göre ücretsiz proxy bulun ve biriyle bağlanın | ✓ | ✓ |
-| See which popular sites open right now | ✓ | ✓ |
+| Şu anda hangi popüler sitelerin açıldığını görün | ✓ | ✓ |
 | Bir sitenin neden açılmadığını öğrenin | ✓ | ✓ |
 | Bankanızı ve diğer programları VPN dışında bırakın | ✓ | ✓ |
 | Yalnızca ihtiyacınız olan siteleri açan sunucuyla bağlanın | ✓ | ✓ |
 | Arka arkaya iki sunucu kullanın; hiçbiri hem sizi hem sitelerinizi görmesin | ✓ | ✓ |
 | Sahte site gösteren başkasının sunucusunu devre dışı bırakın | ✓ | ✓ |
 | Bağlıyken reklamları ve izleyicileri engelleyin | ✓ | ✓ |
-| Take a server that suits video, calls or games | ✓ | ✓ |
+| Video, arama veya oyunlara uygun sunucu seçin | ✓ | ✓ |
 | Oyunların ve aramaların bağlanıp bağlanmadığını öğrenin | ✓ | ✓ |
 | Az sayıda site açılan ağlarda kullanmak için çalışan sunucuları yedekte tutun | ✓ | ✓ |
 | Uygulamayı internet olmadan paylaşın | ✓ | ✓ |
 | Yeniden başlatınca yeniden bağlanın | ✓ | ✓ |
-| Pause the VPN, it comes back by itself | ✓ | ✓ |
+| VPN’i duraklatın, kendiliğinden döner | ✓ | ✓ |
 | Oyun konsolu veya televizyon bağlayın | ✓ | ✓ |
 | Android TV, Google TV ve Fire TV’de kendi uygulamamız | – | ✓ |
 | VPN sunucusu olmadan Telegram’ı yeniden açın | ✓ | – |
@@ -191,11 +191,11 @@ Linux · `sha256sum 'FILE'`
 - [Ülke](https://proxyworkbench.com/start/choose-country.tr.html). En hızlısını veya ücretsiz listelerdeki herhangi bir ülkeyi seçin. Uygulama orada sunucu arar ve sitelerin gerçekten o ülkeyi gördüğünü kontrol eder.
 - [Ülkeleri hariç tutun](../vpn/internet-connection.md)<sup>EN</sup>. Görünmek istemediğiniz ülkeleri seçin, örneğin kendi ülkenizi.
 - [Hız ve temiz adres](https://proxyworkbench.com/start/check-connection.tr.html). Tek düğmeyle hızı, sitelerin adresi nasıl gördüğünü ve VPN dışına veri çıkıp çıkmadığını öğrenin.
-- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
-- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
+- [Şu an neler açılıyor](../vpn/site-fit.md)<sup>EN</sup>. Tek düğme popüler siteleri, yapay zekâ hizmetlerini ve kendi sitelerinizi kontrol eder. Açılmayan site için nedeni söyler ve başka sunucu arar.
+- [Ne için](../vpn/test-call.md)<sup>EN</sup>. Video, arama, oyun veya yapay zekâ: uygulama birkaç sunucuyu karşılaştırıp uygun olanı seçer. Deneme araması sesin ulaşıp ulaşmadığını gösterir.
 - [Pause](https://proxyworkbench.com/start/connect.tr.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
 - [Kendi proxy’niz](https://proxyworkbench.com/start/own-proxy.tr.html). Satıcının gönderdiği satırı yapıştırın ve **Denetleyin ve bağlanın** düğmesine basın.
-- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.tr.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
+- [Kendi VPN dosyanız](https://proxyworkbench.com/start/i-have-a-key.tr.html). OpenVPN (.ovpn), WireGuard ve AmneziaWG (.conf): dosyayı seçin, sunucuyu kontrol edin ve bağlanın.
 - [Sunucu çalışmazsa](https://proxyworkbench.com/start/connect.tr.html), uygulama çalışan bir sonrakine geçer. Size ait sunucuların hiçbiri yanıt vermezse başka birinin sunucusunu kullanmadan önce sorar.
 - [Tüm bilgisayar veya tarayıcı](https://proxyworkbench.com/start/whole-computer.tr.html). Tek anahtarla tüm programlar VPN’e bağlanır. Bu seçenek kapalıyken VPN tarayıcıya ve çoğu programa hizmet eder.
 - [Konsol, televizyon ve yönlendirici](https://proxyworkbench.com/start/tv-console-router.tr.html). Telefondan veya bilgisayardan PlayStation ve Switch’e paylaşın; Xbox için Windows erişim noktası veya kablo; Apple TV, Samsung ve LG için yönlendirici, ekran yansıtma veya HDMI kullanın.
@@ -210,7 +210,7 @@ Linux · `sha256sum 'FILE'`
 - [Çift koruma](../vpn/double-protection.md)<sup>EN</sup>. İki ülkede art arda iki sunucu kullanılır: aradaki hiç kimse hem sizi hem sitelerinizi bilemez. Daha yavaştır.
 - [Bağlantı koparsa internete çıkma](https://proxyworkbench.com/start/whole-computer.tr.html). Başlangıçta kapalıdır. Tarayıcıdaki siteler VPN’i atlayıp açılmak yerine VPN’i bekler. Tüm programlar için **Tüm bilgisayar** seçeneğini de açın.
 - [Bağlantı kesildiğinde bildirim](../vpn/internet-connection.md)<sup>EN</sup>: sayfa kapalıyken de haber verir.
-- [Yeniden başlatınca yeniden bağlanır](https://proxyworkbench.com/start/connect.tr.html) seçeneği için **Bilgisayar açıldığında bağlanın** kutusunu işaretleyin. **Tüm bilgisayar** açıksa **Bağlan** düğmesine kendiniz basın: sistem her seferinde izin ister.
+- [Yeniden başlatınca yeniden bağlanır](https://proxyworkbench.com/start/connect.tr.html); bunun için **Bilgisayar açıldığında bağlanın** kutusunu işaretleyin. **Tüm bilgisayar** açıksa bir kez izin verin veya her seferinde **Bağlan** düğmesine kendiniz basın.
 - [Telegram](https://proxyworkbench.com/start/telegram.tr.html). Mesajları sunucusuz ve başka yerde hesap açmadan geri getirir.
 - [Bir site neden açılmıyor?](https://proxyworkbench.com/start/site-does-not-open.tr.html) Adresi yazın; nedeni sade bir dille ve yardımcı olabilecek bir düğmeyle görün.
 - [Tarayıcı eklentisi](https://proxyworkbench.com/start/extension.tr.html). Uygulama kurmadan Chrome, Edge, Brave, Opera veya Firefox için tek düğme. Arşiv sitededir (Firefox’ta her yeniden başlatmadan sonra tekrar yüklemek gerekir).
@@ -247,7 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [Çift koruma](../vpn/double-protection.md)<sup>EN</sup>. İki ülkede iki sunucu: ilki sizi bilir, siteleri bilmez; ikincisi tersini bilir.
 - [Yabancı sunuculara karşı koruma](../vpn/strangers-servers.md)<sup>EN</sup>. Bağlıyken uygulama tanınmış sitelerin sertifikalarını kontrol eder ve sahtesini gösteren sunucuyu devre dışı bırakır.
 - [Bir site açılmıyor mu?](https://proxyworkbench.com/start/site-does-not-open.tr.html) Telefon nedeni kendi bulur.
-- [Share a closed site](https://proxyworkbench.com/start/phone-android.tr.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
+- [Kapalı siteyi paylaşın](https://proxyworkbench.com/start/phone-android.tr.html). Tarayıcıda “Paylaş” seçeneğine dokunun ve Workbench VPN’i seçin: uygulama nedeni veya siteyi açan bir sunucuyu arar.
 - [Her şey yolunda mı](https://proxyworkbench.com/start/it-does-not-work.tr.html). Tek dokunuşla telefonu, ağı ve uygulamayı kontrol eder, önce neyi düzeltmeniz gerektiğini gösterir ve kişisel bilgi içermeyen bir raporu kopyalar.
 - [Kapalı ağlar](https://proxyworkbench.com/start/allowed-sites-only.tr.html). Yalnızca izin verilen siteler açıldığında bunu fark eder ve o gün için 100’e kadar sunucuyu yedekte tutar.
 - [Mutlaka açılması gereken siteler](../phone/phone-extras.md)<sup>EN</sup>. En fazla dört site yazın; uygulama yalnızca hepsini açan bir sunucu seçer.

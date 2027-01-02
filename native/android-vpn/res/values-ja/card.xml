@@ -26,4 +26,6 @@
     <string name="card_open">GitHubでオープンソース公開</string>
     <string name="card_mine">現在のVPN：%1$s</string>
     <string name="card_about">Proxy Workbench：無料のオープンソースVPNとプロキシ</string>
+    <string name="card_not_saved">画像を保存できませんでした。空き容量を確認して、もう一度お試しください。</string>
+    <string name="card_wait">画像はまだ作成中です。</string>
 </resources>

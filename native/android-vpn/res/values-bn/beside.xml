@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">VPN সেটআপের QR কোড</string>
     <string name="beside_address">ঠিকানা</string>
     <string name="beside_port">পোর্ট</string>
+    <string name="beside_pac">স্বয়ংক্রিয় সেটআপ (PAC)</string>
     <string name="beside_copy_hint">কপি করতে চাপ দিন</string>
     <string name="beside_steps_title">ক্যামেরা নেই এমন ডিভাইসে</string>
     <string name="beside_step_one">নেটওয়ার্ক সেটিংস খুলে একই Wi-Fi বা হটস্পটে যুক্ত করুন।</string>
@@ -39,6 +40,6 @@
     <string name="beside_short_on">চালু · %1$s</string>
     <string name="beside_short_ask">নতুন ডিভাইস</string>
     <string name="beside_err_no_server">আগে সার্ভারের মাধ্যমে সংযোগ করুন।</string>
-    <string name="beside_err_no_wifi">স্থানীয় Wi-Fi বা হটস্পটের ঠিকানা পাওয়া যায়নি।</string>
-    <string name="beside_err_port">স্থানীয় পোর্ট খোলা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="beside_err_no_wifi">ফোনটি Wi-Fi-তে যুক্ত নেই এবং হটস্পটও বন্ধ। যেকোনো একটি চালু করে আবার চেষ্টা করুন।</string>
+    <string name="beside_err_port">শেয়ার চালু করা যায়নি। আবার চেষ্টা করুন, অথবা ইন্টারনেট শেয়ার করে এমন অন্য অ্যাপ বন্ধ করুন।</string>
 </resources>

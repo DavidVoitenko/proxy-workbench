@@ -133,6 +133,8 @@ jobs:
             echo "Tag $TAG does not match PRODUCT_VERSION $version" >&2
             exit 1
           fi
+      - name: Require real spare update keys before release
+        run: python packaging/spare_key.py --check
       - name: Install pinned dependencies
         run: python -m pip install --requirement requirements.txt
       # Only a warning: an old list helps less, and a release must not wait for it.

@@ -17,6 +17,13 @@ Boshqa odam yuklab olish sahifasini ocha olmayapti. Ilova va ishlaydigan serverl
 
 **Kerakli tugma: Ilovani ulashish**
 
+
+## `.pwpack` fayli va zaxira yangilanish manzillari
+
+4.8.0 dan keyingi yangilanishdan boshlab loyiha imzolangan bosh qismini (`one/head`) va serverlar ro‘yxatini (`one/fresh.txt`) `spare` tarmog‘ida e’lon qiladi. GitHub ochiladigan har kim to‘liq `.pwpack` faylini `python -m proxy_workbench.delivery.offline_pack make --output proxy-workbench.pwpack --allow-network` buyrug‘i bilan yig‘ishi mumkin (kompyuterda **Internet**, Android’da **Yana → Yordam → Menga fayl berildi** bo‘limida ochiladi).
+
+**Zaxira yuklab olish manzillari** yoqilganda va GitHub javob bermaganda ilova loyihaning alohida yangilanish imzosi bilan tasdiqlangan yangi versiyani `raw.githubusercontent.com`, `cdn.jsdelivr.net` va o‘zingizning HTTPS manzilingizdan qidiradi. Eski yoki qaytarib olingan versiyalar rad etiladi.
+
 ## Bir xonadasiz: Wi-Fi orqali
 
 1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).

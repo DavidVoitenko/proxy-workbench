@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">Бұл файл әзірлеушілерден</string>
+    <string name="kit_whole">Сапар жинағы бүтін</string>
+    <string name="kit_servers">%1$s, жиналғаны: %2$s</string>
+    <string name="kit_servers_old">Бұл файлдағы серверлерге үш күннен асқан. Көбі енді жұмыс істемейді, сондықтан қосылмайды.</string>
+    <string name="kit_clock">Бұл телефондағы күн осы серверлер жиналған күннен бұрын тұр. Сағатты түзетіп, файлды қайта ашыңыз.</string>
+    <string name="kit_withdrawn">Әзірлеушілер бұл нұсқаны қайтарып алды. Оны орнатпаңыз.</string>
+    <string name="kit_computers">Компьютерге арналған орнатқыштар. Бұл файлды сондағы сол бағдарламада ашыңыз.</string>
+    <string name="kit_foreign">Бұл файл әзірлеушілерден емес не біреу өзгерткен. Одан ештеңе алынбады.</string>
+</resources>

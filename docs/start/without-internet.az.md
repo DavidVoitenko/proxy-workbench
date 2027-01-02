@@ -17,6 +17,13 @@ Digər insan yükləmə səhifəsini aça bilmir. Tətbiqi və işlək serverlə
 
 **Lazım olan düymə: Tətbiqi paylaş**
 
+
+## `.pwpack` faylı və ehtiyat yeniləmə yerləri
+
+4.8.0-dən sonrakı növbəti yeniləmədən başlayaraq layihə imzalanmış başlanğıcı (`one/head`) və server siyahısını (`one/fresh.txt`) `spare` budağında dərc edir. GitHub-a çıxışı olan hər kəs tam `.pwpack` faylını `python -m proxy_workbench.delivery.offline_pack make --output proxy-workbench.pwpack --allow-network` əmri ilə yığa bilər (kompüterdə **İnternet**, Android-də **Daha çox → Kömək → Mənə fayl verilib** bölməsində açılır).
+
+**Ehtiyat yükləmə yerləri** aktiv olduqda və GitHub cavab vermədikdə tətbiq ayrıca yeniləmə imzası ilə yoxlanan versiyanı `raw.githubusercontent.com`, `cdn.jsdelivr.net` və öz HTTPS ünvanınızdan axtarır. Köhnə və ya geri çağırılmış versiyalar qəbul edilmir.
+
 ## Eyni otaqdasınız: Wi-Fi ilə
 
 1. Proxy Workbench-i açın və soldan **İnternet** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).

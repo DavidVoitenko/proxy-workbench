@@ -78,6 +78,6 @@
     <string name="check_state_closed">geschlossen, nichts geht nach außen</string>
     <string name="check_state_visible">sichtbar</string>
     <string name="check_asked">Die App hat Cloudflare oder CacheFly zur Geschwindigkeit und proxycheck.io, IPQuery, das Tor Project sowie drei Sperrlisten zur Adresse des Servers befragt. Es wird nichts an uns gesendet.</string>
-    <string name="check_title">Geschwindigkeit und Adresse</string>
+    <string name="check_title">Geschwindigkeit und Sauberkeit</string>
     <string name="check_clean_listed">Auf einer Sperrliste</string>
 </resources>

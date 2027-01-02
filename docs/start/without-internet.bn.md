@@ -17,6 +17,13 @@ order: 15
 
 **যে বোতামটি দরকার: অ্যাপ শেয়ার করুন**
 
+
+## `.pwpack` ফাইল ও বিকল্প আপডেটের ঠিকানা
+
+4.8.0-এর পরবর্তী আপডেট থেকে প্রকল্পটি স্বাক্ষরিত শুরুর অংশ (`one/head`) এবং সার্ভারের তালিকা (`one/fresh.txt`) `spare` শাখায় প্রকাশ করে। GitHub খোলা যায় এমন যে কেউ `python -m proxy_workbench.delivery.offline_pack make --output proxy-workbench.pwpack --allow-network` কমান্ড দিয়ে পূর্ণ `.pwpack` ফাইল তৈরি করতে পারবেন (কম্পিউটারে **ইন্টারনেট** এবং Android-এ **আরও → সহায়তা → আমাকে একটি ফাইল দেওয়া হয়েছে** থেকে খুলুন)।
+
+**বিকল্প ডাউনলোডের জায়গা** চালু থাকলে GitHub সাড়া না দিলে অ্যাপটি প্রকল্পের আলাদা আপডেট স্বাক্ষরসহ `raw.githubusercontent.com`, `cdn.jsdelivr.net` এবং আপনার নিজস্ব HTTPS ঠিকানায় আপডেট খোঁজে। পুরনো বা প্রত্যাহার করা সংস্করণ গ্রহণ করা হয় না।
+
 ## আপনারা এক ঘরে আছেন: Wi-Fi দিয়ে
 
 1. Proxy Workbench খুলে বাঁ দিক থেকে **ইন্টারনেট** বেছে নিন। অ্যাপটি নেই? [ডাউনলোড করুন](https://proxyworkbench.com/download.bn.html) এবং [নিরাপদে খুলুন](../program/download-warnings.md#if-your-system-warns-about-a-download)।

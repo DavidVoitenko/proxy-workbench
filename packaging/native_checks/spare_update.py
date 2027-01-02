@@ -42,7 +42,7 @@ from split_tun import CheckFailed, disposable, require, wait  # noqa: E402
 
 OLDER = '4.6.9'
 COMMIT = 'c' * 40
-PLACES = ('raw.githubusercontent.com', 'cdn.jsdelivr.net', 'proxyworkbench.com')
+PLACES = ('raw.githubusercontent.com', 'cdn.jsdelivr.net')
 CLOSED = ('github.com', 'api.github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com')
 PROJECT = 'DavidVoitenko/proxy-workbench'
 
@@ -91,12 +91,12 @@ def certificates(out):
 def make(release, fresh, out, key=None):
     """The same steps as spare-places.yml, with a key of its own in the place of that of the project."""
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-    from proxy_workbench.unblock.nodes import signed_list
+    from proxy_workbench.delivery import spare_note
     import spare_places as tool
 
     key = key or Ed25519PrivateKey.generate()
     public = key.public_key().public_bytes_raw().hex()
-    signed_list.KEYS = (signed_list.KEYS[0], public)
+    spare_note.KEYS = (spare_note.KEYS[0], public)
     version = next(path.name for path in release.glob('workbench-vpn-*-android-*.apk')).split('-')[2]
     out.mkdir(exist_ok=True)
     pieces = out / 'pieces'
@@ -126,7 +126,7 @@ def before(trial):
     row = json.loads((trial / 'trial.json').read_text(encoding='utf-8'))
     for path, old, new in ((ROOT / 'proxy_workbench/base/branding.py', r'PRODUCT_VERSION = "[0-9.]+"', f'PRODUCT_VERSION = "{OLDER}"'),
                            (ROOT / 'pyproject.toml', r'(?m)^version = "[0-9.]+"', f'version = "{OLDER}"'),
-                           (ROOT / 'proxy_workbench/unblock/nodes/signed_list.py', r"(KEYS = \('[0-9a-f]{64}',\s+')[0-9a-f]{64}", rf'\g<1>{row["public"]}')):
+                           (ROOT / 'proxy_workbench/delivery/spare_note.py', r"(KEYS = \('[0-9a-f]{64}',\s+')[0-9a-f]{64}", rf'\g<1>{row["public"]}')):
         text, count = re.subn(old, new, path.read_text(encoding='utf-8'))
         require(count == 1, 'source_changed', str(path))
         path.write_text(text, encoding='utf-8', newline='\n')
@@ -415,11 +415,11 @@ def check_open(trial):
     """Half a gigabyte with the sources alone: this very file is real, it has an installer for this system, a changed one is refused."""
     import socket
     from tests.support.offline_guard import offline_network
-    from proxy_workbench.unblock.nodes import signed_list
+    from proxy_workbench.delivery import spare_note
     from proxy_workbench.unblock.nodes.model import UnblockError
     from proxy_workbench.unblock.sharing import open_kit
     row = json.loads((trial / 'trial.json').read_text(encoding='utf-8'))
-    signed_list.KEYS = (signed_list.KEYS[0], row['public'])
+    spare_note.KEYS = (spare_note.KEYS[0], row['public'])
     path, data = trial / 'one.pwpack', trial / 'data'
     folder = data / 'unblock/received'
     data.mkdir(mode=0o700)
@@ -466,13 +466,13 @@ RESOLVERS = '1.1.1.1 1.0.0.1 8.8.8.8 8.8.4.4 9.9.9.9 149.112.112.112 94.140.14.1
 def phone_before(trial):
     """The same for the app: the key of the trial in its three files, and the authority of the places in its core."""
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-    from proxy_workbench.unblock.nodes import signed_list
+    from proxy_workbench.delivery import spare_note
     trial.mkdir()
     key = Ed25519PrivateKey.generate()
     (trial / 'trial.key').write_bytes(key.private_bytes_raw())
     certificates(trial)
-    app, second = ROOT / 'native/android-vpn', signed_list.KEYS[1]
-    for path in (app / 'engine/signed.go', app / 'src/servers/Signed.java', ROOT / 'proxy_workbench/unblock/nodes/signed_list.py'):
+    app, second = ROOT / 'native/android-vpn', spare_note.KEYS[1]
+    for path in (app / 'src/update/SpareNote.java', ROOT / 'proxy_workbench/delivery/spare_note.py'):
         text = path.read_text(encoding='utf-8')
         require(text.count(second) == 1, 'source_changed', str(path))
         path.write_text(text.replace(second, key.public_key().public_bytes_raw().hex()), encoding='utf-8')

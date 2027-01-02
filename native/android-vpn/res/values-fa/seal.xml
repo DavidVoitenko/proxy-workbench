@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">ثبت‌نام WARP قبلی‌تان مستقیم انجام شده بود، پس Cloudflare آن را همراه آدرس شما دید. آن را حذف کنید و این بار از راه یک سرور دوباره ثبت‌نام کنید.</string>
     <string name="seal_reregister">ثبت‌نام دوباره از راه سرور</string>
     <string name="seal_reregistered">ثبت‌نام تازه از راه سرور انجام شد.</string>
-    <string name="seal_reregister_fail">فعلاً ثبت‌نام از راه سرور انجام نشد. بعداً دوباره تلاش کنید.</string>
+    <string name="seal_reregister_fail">ثبت‌نام از راه سرور انجام نشد. مطمئن شوید VPN روشن است و کار می‌کند و بعداً دوباره تلاش کنید.</string>
     <string name="seal_all_sites">در محافظت مهروموم‌شده، همهٔ سایت‌ها از VPN می‌گذرند. برای عبور فقط سایت‌های مسدودشده، اول محافظت معمولی را انتخاب کنید.</string>
     <string name="seal_only_sealed">محافظت مهروموم‌شده فقط از سروری استفاده می‌کند که Cloudflare پشت آن باشد. اول محافظت معمولی را انتخاب کنید.</string>
     <string name="seal_games">هنگام روشن بودن محافظت مهروموم‌شده در دسترس نیست.</string>

@@ -27,6 +27,7 @@ import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.proxyworkbench.vpn.state.Json;
+import org.proxyworkbench.vpn.update.SpareNote;
 
 /**
  * A file from a USB stick that brings the app and fresh servers to a place without internet, as
@@ -175,7 +176,7 @@ public final class KitFile implements java.io.Closeable {
         while (end < start.length && start[end] != '\n') end++;
         require(end + 65 <= start.length, "bundle_damaged");
         byte[] line = Arrays.copyOf(start, end + 1);
-        require(Signed.ours(utf8(PURPOSE), line, Arrays.copyOfRange(start, end + 1, end + 65)), "kit_foreign");
+        require(Signed.ours(SpareNote.keys, utf8(PURPOSE), line, Arrays.copyOfRange(start, end + 1, end + 65)), "kit_foreign");
         Map<String, Object> document = Json.read(OpenLinks.text(Arrays.copyOf(line, end))), rows = Json.object(document.get("files"));
         found.version = Json.string(document, "version");
         require(VERSION.matcher(found.version).matches() && rows.size() <= MAX_FILES, "bundle_damaged");

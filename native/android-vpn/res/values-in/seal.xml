@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">Pendaftaran WARP Anda sebelumnya dibuat secara langsung, sehingga Cloudflare melihatnya bersama alamat Anda. Hapus pendaftaran itu, lalu daftar ulang melalui server.</string>
     <string name="seal_reregister">Daftar ulang melalui server</string>
     <string name="seal_reregistered">Pendaftaran baru dibuat melalui server.</string>
-    <string name="seal_reregister_fail">Pendaftaran melalui server belum dapat dilakukan. Coba lagi nanti.</string>
+    <string name="seal_reregister_fail">Pendaftaran melalui server belum dapat dilakukan. Pastikan VPN aktif dan berfungsi, lalu coba lagi nanti.</string>
     <string name="seal_all_sites">Dengan perlindungan tertutup, semua situs melalui VPN. Untuk memakai VPN hanya pada situs yang diblokir, pilih perlindungan Standar terlebih dahulu.</string>
     <string name="seal_only_sealed">Perlindungan tertutup hanya menggunakan server dengan Cloudflare di belakangnya. Pilih perlindungan Standar terlebih dahulu.</string>
     <string name="seal_games">Tidak tersedia saat perlindungan tertutup aktif.</string>

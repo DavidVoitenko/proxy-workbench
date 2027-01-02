@@ -6,6 +6,6 @@
     <string name="service_country">이 주소의 국가에서는 쓸 수 없어요</string>
     <string name="service_refused">이 주소를 거부해요</string>
     <string name="service_silent">응답 없음</string>
-    <string name="trouble_services_silent">선택한 서비스가 모두 작동하는 서버를 찾지 못했어요</string>
+    <string name="trouble_services_silent">선택한 서비스가 모두 작동하는 서버를 찾지 못했어요. ‘다른 방법’의 ‘아무 서버나 사용’을 누르거나 나중에 다시 시도하세요.</string>
     <string name="help_any_server">아무 서버나 사용</string>
 </resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">Tệp này từ nhà phát triển</string>
+    <string name="kit_whole">Gói du lịch đầy đủ, nguyên vẹn</string>
+    <string name="kit_servers">%1$s, thu thập %2$s</string>
+    <string name="kit_servers_old">Các máy chủ trong tệp này đã cũ hơn ba ngày. Phần lớn không còn hoạt động nên sẽ không được thêm vào.</string>
+    <string name="kit_clock">Ngày trên điện thoại sớm hơn ngày thu thập các máy chủ này. Hãy chỉnh lại đồng hồ rồi mở lại tệp.</string>
+    <string name="kit_withdrawn">Nhà phát triển đã thu hồi phiên bản này. Đừng cài đặt.</string>
+    <string name="kit_computers">Trình cài đặt cho máy tính. Mở tệp này trên máy tính bằng cùng chương trình.</string>
+    <string name="kit_foreign">Tệp này không phải từ nhà phát triển hoặc đã bị ai đó thay đổi. Không có dữ liệu nào được lấy từ tệp.</string>
+</resources>

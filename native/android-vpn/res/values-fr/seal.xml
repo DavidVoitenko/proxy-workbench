@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">Votre inscription WARP a été créée directement auparavant. Cloudflare l’a donc vue avec votre adresse. Supprimez-la et inscrivez-vous de nouveau via un serveur.</string>
     <string name="seal_reregister">Se réinscrire via un serveur</string>
     <string name="seal_reregistered">Nouvelle inscription créée via un serveur.</string>
-    <string name="seal_reregister_fail">Impossible de s’inscrire via un serveur pour le moment. Réessayez plus tard.</string>
+    <string name="seal_reregister_fail">Impossible de s’inscrire via un serveur. Vérifiez que le VPN est activé et fonctionne, puis réessayez plus tard.</string>
     <string name="seal_all_sites">Avec la protection cloisonnée, tous les sites passent par le VPN. Pour ne faire passer que les sites bloqués, choisissez d’abord la protection Standard.</string>
     <string name="seal_only_sealed">La protection cloisonnée utilise uniquement un serveur avec Cloudflare derrière lui. Choisissez d’abord la protection Standard.</string>
     <string name="seal_games">Indisponible lorsque la protection cloisonnée est activée.</string>

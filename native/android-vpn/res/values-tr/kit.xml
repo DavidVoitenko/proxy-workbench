@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">Bu dosya geliştiricilerden</string>
+    <string name="kit_whole">Seyahat paketi eksiksiz</string>
+    <string name="kit_servers">%1$s, toplanma: %2$s</string>
+    <string name="kit_servers_old">Bu dosyadaki sunucular üç günden eski. Çoğu artık çalışmadığı için eklenmiyor.</string>
+    <string name="kit_clock">Telefondaki tarih, bu sunucuların toplandığı günden daha eski. Saati düzeltip dosyayı yeniden açın.</string>
+    <string name="kit_withdrawn">Geliştiriciler bu sürümü geri çekti. Kurmayın.</string>
+    <string name="kit_computers">Bilgisayarlar için kurulum dosyaları. Bu dosyayı orada aynı programla açın.</string>
+    <string name="kit_foreign">Bu dosya geliştiricilerden değil veya biri tarafından değiştirilmiş. İçinden hiçbir şey alınmadı.</string>
+</resources>

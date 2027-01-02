@@ -21,6 +21,7 @@ _LOCK = threading.Lock()
 _last_stop = object()
 _LIMIT = 32
 _UNSAVED = {}  # A full disk must not let another updater install a known withdrawal.
+_UNSAVED_MADE = {}  # Same for the highest spare_note.made timestamp seen.
 WINDOW = 48 * 3600
 _MARKER = re.compile(r'<!-- pwb-rollout-v1 (v[0-9.]{5,29}) (stop|[1-9]|10) -->')
 
@@ -62,23 +63,63 @@ def read(raw):
         return None
 
 
-def _saved(data):
+def _read_state(data):
     """The original string means staged or redirected. It is not proof of a stop."""
     try:
         path = local_files.local_path(Path(data) / _RESTRICTED)
         _, record = patiently(lambda: check._read_pointer(path))
         if isinstance(record, str) and check.VERSION.fullmatch(record):
-            return record, []
-        if isinstance(record, dict) and record.keys() == {'restricted', 'stopped'}:
+            return record, [], 0
+        if isinstance(record, dict) and set(record) - {'spare_made'} == {'restricted', 'stopped'}:
             restricted, stops = record['restricted'], record['stopped']
+            made = record.get('spare_made', 0)
             if (isinstance(restricted, str) and (not restricted or check.VERSION.fullmatch(restricted))
                     and isinstance(stops, list) and len(stops) <= _LIMIT
                     and all(isinstance(v, str) and check.VERSION.fullmatch(v) for v in stops)
-                    and len(set(stops)) == len(stops)):
-                return restricted, stops
+                    and len(set(stops)) == len(stops)
+                    and type(made) is int and 0 <= made <= (1 << 40)):
+                return restricted, stops, made
     except (OSError, ValueError, check.Refusal):
         pass
-    return '', []
+    return '', [], 0
+
+
+def _saved(data):
+    """The original string means staged or redirected. It is not proof of a stop."""
+    return _read_state(data)[:2]
+
+
+def spare_made(data):
+    """Highest `made` timestamp accepted from a signed spare note (monotonically non-decreasing)."""
+    if data is None:
+        return 0
+    with _LOCK:
+        saved = _read_state(data)[2]
+        return max(saved, _UNSAVED_MADE.get(data, 0))
+
+
+def observe_spare_made(data, made):
+    """Persist a higher `made` timestamp from a verified spare note so older notes cannot be replayed."""
+    if data is None or type(made) is not int or not 0 < made <= (1 << 40):
+        return
+    from proxy_workbench.desktop import host as desktop
+
+    with _LOCK:
+        previous, stops, saved_made = _read_state(data)
+        stops = _with_unsaved(data, stops)
+        target = max(saved_made, _UNSAVED_MADE.get(data, 0), made)
+        if target <= saved_made and data not in _UNSAVED and data not in _UNSAVED_MADE:
+            return
+        record = dict(restricted=previous, stopped=stops, spare_made=target)
+        try:
+            desktop._write_json(local_files.local_path(data / _RESTRICTED), record)
+        except (OSError, ValueError):
+            if data not in _UNSAVED_MADE and len(_UNSAVED_MADE) >= _LIMIT:
+                _UNSAVED_MADE.pop(next(iter(_UNSAVED_MADE)))
+            _UNSAVED_MADE[data] = target
+        else:
+            _UNSAVED.pop(data, None)
+            _UNSAVED_MADE.pop(data, None)
 
 
 def _with_unsaved(data, stops):
@@ -112,8 +153,9 @@ def _remember(data, *, restricted=None, version=None, stop=False, snapshot=None)
             _last_stop = object()
         elif version is not None and snapshot is not _last_stop:
             return
-        previous, stops = _saved(data)
+        previous, stops, saved_made = _read_state(data)
         stops = _with_unsaved(data, stops)
+        saved_made = max(saved_made, _UNSAVED_MADE.get(data, 0))
         if version is not None:
             if stop == (version in stops) and data not in _UNSAVED:
                 return
@@ -124,7 +166,10 @@ def _remember(data, *, restricted=None, version=None, stop=False, snapshot=None)
                 stops = [v for v in stops if v != version]
         elif previous == restricted:
             return
-        record = dict(restricted=restricted, stopped=stops) if stops else restricted
+        if saved_made:
+            record = dict(restricted=restricted, stopped=stops, spare_made=saved_made)
+        else:
+            record = dict(restricted=restricted, stopped=stops) if stops else restricted
         try:
             desktop._write_json(local_files.local_path(data / _RESTRICTED), record)
         except (OSError, ValueError):
@@ -135,6 +180,7 @@ def _remember(data, *, restricted=None, version=None, stop=False, snapshot=None)
                 _UNSAVED[data] = ([v for v in pending if v != version] + [version])[-_LIMIT:]
         else:
             _UNSAVED.pop(data, None)
+            _UNSAVED_MADE.pop(data, None)
 
 
 def withdraw(data, versions):

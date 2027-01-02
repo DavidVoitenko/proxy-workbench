@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>Workbench VPN uygulama bilgilerinde Pil bölümünü açın ve Kısıtlamasız seçeneğine dokunun.</item>
+        <item>Ayarlar’da Pil → Arka plan kullanım sınırları bölümünü açın. Workbench VPN’i Uyku moduna alınan ve Derin uyku moduna alınan uygulamalardan çıkarın. Varsa Asla uyku moduna alınmayan uygulamalar listesine ekleyin.</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>Workbench VPN uygulama bilgilerinde Pil tasarrufu bölümünü açın ve Kısıtlama yok olarak ayarlayın.</item>
+        <item>Ayarlar’da Uygulamalar → İzinler → Arka planda otomatik başlatma bölümünü açın ve Workbench VPN’e izin verin. Bazı telefonlarda uygulama izinlerine veya Güvenlik → Otomatik başlatma bölümüne bakın.</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>Ayarlar’da Pil → Uygulama başlatma bölümünü açın. Workbench VPN’i bulup bu uygulama için otomatik yönetimi kapatın.</item>
+        <item>Elle yönet bölümünde otomatik başlatmaya, ikincil başlatmaya ve arka planda çalıştırmaya izin verin.</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>Workbench VPN uygulama bilgilerinde Pil kullanımı bölümünü açın ve arka plan etkinliğine izin verin.</item>
+        <item>Uygulama bilgilerinde veya Uygulamalar altında Otomatik başlatma varsa Workbench VPN için izin verin.</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>Ayarlar’da Pil → Arka plan güç tüketimi yönetimi bölümünü açın. Workbench VPN’i seçin ve arka planda çalışmasına izin verin.</item>
+        <item>Ayarlar’da Otomatik başlatma seçeneğini arayın ve Workbench VPN’e izin verin. Eski telefonlarda iManager → Uygulama yöneticisi bölümüne bakın.</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>Workbench VPN uygulama bilgilerinde Pil kullanımı bölümünü açın ve arka plan etkinliğine izin verin.</item>
+        <item>Eski sürümlerde Pil → Pil optimizasyonu → Tüm uygulamalar yolunu açın. Workbench VPN’i seçip Optimize etme seçeneğine dokunun.</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>Workbench VPN uygulama bilgilerinde Pil bölümünü açın ve arka plan kullanımına izin verin. Varsa Kısıtlamasız seçeneğine dokunun.</item>
+        <item>Eski telefonlarda aşağıdaki Pil ayarları bölümünü açın. Tüm uygulamalar → Workbench VPN → Optimize etme yolunu izleyin.</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>Bildirim VPN durumunu gösterir. Uygulama penceresini kapatmak VPN’i normalde durdurmaz.</item>
+        <item>Android uygulamayı durdurur veya güncellerse uygulama, önceki bağlantıyı geri getirmeye çalışır. Yeniden başlattıktan sonra önce telefonun kilidini açın. Özel havuz her seferinde onayınızı ister.</item>
+        <item>Bazı telefonlar uygulamayı yine de durdurabilir. Zorla durdur işleminden sonra uygulamayı yeniden açın. “VPN olmadan bağlantıları engelle” açık değilse yeniden bağlanma sırasında trafik VPN dışına çıkabilir.</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>Başlat kısayolu ekle</item>
+        <item>Kayıtlı bağlantıyı başlatır. İkinci kez dokunduğunuzda uygulama açılır. Kısayolu kaldırmak için üzerine basılı tutun.</item>
+        <item>Bu ana ekrana kısayol eklenemiyor. Widget’ı deneyin.</item>
+    </string-array>
+</resources>

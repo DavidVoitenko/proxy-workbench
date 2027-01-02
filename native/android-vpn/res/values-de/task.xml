@@ -9,9 +9,9 @@
     <string name="task_video">Videos</string>
     <string name="task_video_hint">Zuerst höhere Downloadgeschwindigkeit und stabile Server</string>
     <string name="task_calls">Anrufe</string>
-    <string name="task_calls_hint">UDP möglich, geringe und gleichmäßige Verzögerung</string>
+    <string name="task_calls_hint">Klare Anrufe mit geringer, gleichmäßiger Verzögerung</string>
     <string name="task_games">Spiele</string>
-    <string name="task_games_hint">Geringste Verzögerung und UDP über den Server</string>
+    <string name="task_games_hint">Schnellste Reaktion für Online-Spiele</string>
     <string name="task_ai">KI</string>
     <string name="task_ai_hint">Server, über den Ihre gewählten KI-Dienste erreichbar sind</string>
     <string name="task_for_video">Für Videos</string>

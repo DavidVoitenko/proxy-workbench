@@ -78,6 +78,6 @@
     <string name="check_state_closed">đã chặn, không có gì được gửi đi</string>
     <string name="check_state_visible">có thể thấy</string>
     <string name="check_asked">Ứng dụng kiểm tra tốc độ qua Cloudflare hoặc CacheFly, và kiểm tra địa chỉ máy chủ qua proxycheck.io, IPQuery, Tor Project cùng ba danh sách đen. Không có dữ liệu nào được gửi cho chúng tôi.</string>
-    <string name="check_title">Tốc độ và địa chỉ</string>
+    <string name="check_title">Tốc độ và độ sạch</string>
     <string name="check_clean_listed">Có trong danh sách đen</string>
 </resources>

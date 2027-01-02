@@ -32,7 +32,8 @@ from tests.unblock.service import test_unblock_service as service_base
 NOW = 1_800_000_000
 DAY = 86400
 FIXTURES = Path(__file__).resolve().parents[2] / 'fixtures/spare'
-PHONE_KEY = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))      # of no use anywhere else
+PHONE_LIST_KEY = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))      # of no use anywhere else
+PHONE_SPARE_KEY = Ed25519PrivateKey.from_private_bytes(bytes(range(32, 64)))  # separate key for .pwpack head
 COUNTRY = 'DE'
 SERVERS = ''.join(f'trojan://pw{n}@s{n}.example.org:443?sni=s{n}.example.org#{COUNTRY}%20{n}\n' for n in range(3)).encode()
 
@@ -46,11 +47,13 @@ class Kits:
 
     def keys(self):
         self.key = Ed25519PrivateKey.generate()
-        self.enterContext(patch.object(signed_list, 'KEYS', (self.key.public_key().public_bytes_raw().hex(),)))
+        self.list_key = Ed25519PrivateKey.generate()
+        self.enterContext(patch.object(spare_note, 'KEYS', (self.key.public_key().public_bytes_raw().hex(),)))
+        self.enterContext(patch.object(signed_list, 'KEYS', (self.list_key.public_key().public_bytes_raw().hex(),)))
 
     def fresh(self, stamp, path='fresh.txt', body=SERVERS, key=None):
         date = datetime.fromtimestamp(stamp, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-        return signed_list.head(path, body, date, (key or self.key).sign) + body
+        return signed_list.head(path, body, date, (key or self.list_key).sign) + body
 
     def apps(self, version):
         return {f'proxy-workbench-{version}-windows-x64-setup.exe': pe(), f'proxy-workbench-{version}-macos-arm64.dmg': dmg(),
@@ -274,6 +277,7 @@ class OpenKit(Kits, unittest.TestCase):
         other = Ed25519PrivateKey.generate()
         mine, self.key = self.key, other
         with patch.object(signed_list, 'KEYS', (other.public_key().public_bytes_raw().hex(),)):
+            self.list_key = other
             self.trip()
         self.key = mine
         self.refused('invalid_pack_signature', self.look, self.home / 'kit.zip')
@@ -281,9 +285,10 @@ class OpenKit(Kits, unittest.TestCase):
     # The same files on the phone
 
     def test_the_phone_reads_the_same_files(self):
-        """native/android-vpn/tests/unit/servers/KitFileTest.java opens these two with the same key."""
-        self.key = PHONE_KEY
-        with patch.object(signed_list, 'KEYS', (self.key.public_key().public_bytes_raw().hex(),)):
+        """native/android-vpn/tests/unit/servers/KitFileTest.java opens these two with the same keys."""
+        self.key, self.list_key = PHONE_SPARE_KEY, PHONE_LIST_KEY
+        with patch.object(spare_note, 'KEYS', (PHONE_SPARE_KEY.public_key().public_bytes_raw().hex(),)), \
+                patch.object(signed_list, 'KEYS', (PHONE_LIST_KEY.public_key().public_bytes_raw().hex(),)):
             self.assertEqual(self.pack(version='99.0.0').read_bytes(), (FIXTURES / 'one.pwpack').read_bytes())
             report = self.look(FIXTURES / 'kit.zip')
         self.assertEqual((report['version'], report['made'], report['servers'], [row['system'] for row in report['files']]),
@@ -330,12 +335,30 @@ class OpenKit(Kits, unittest.TestCase):
         name = f'proxy-workbench-{NEWER}-macos-arm64.dmg'
         self.take(self.pack(), name)
 
-        def full(source, target):
-            Path(target).write_bytes(b'half')
-            raise OSError(errno.ENOSPC, 'full')
-        with patch.object(self_update.shutil, 'copyfile', full):
+        real_fdopen = self_update.os.fdopen
+
+        class FullFile:
+            def __init__(self, inner):
+                self._inner = inner
+
+            def write(self, data):
+                self._inner.write(b'half')
+                raise OSError(errno.ENOSPC, 'full')
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return self._inner.__exit__(*exc)
+
+        def fdopen(fd, mode, *args, **kwargs):
+            handle = real_fdopen(fd, mode, *args, **kwargs)
+            return FullFile(handle) if 'w' in mode else handle
+
+        with patch.object(self_update.os, 'fdopen', side_effect=fdopen):
             self.assertRaises(ValueError, updater.action, {'action': 'self-kit', 'version': NEWER})
         self.assertEqual((updater.status()['code'], (updater.folder / name).exists()), ('no_space', False))
+        self.assertEqual([p.name for p in updater.folder.iterdir() if '.bring-' in p.name], [])
 
     def test_the_program_believes_only_the_signature(self):
         updater, _ = self.updater()

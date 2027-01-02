@@ -78,6 +78,6 @@
     <string name="check_state_closed">遮断中（外部への通信なし）</string>
     <string name="check_state_visible">見えています</string>
     <string name="check_asked">速度はCloudflareまたはCacheFlyに、サーバーのアドレスはproxycheck.io、IPQuery、Tor Project、3つのブラックリストに問い合わせました。開発者に情報が送信されることはありません。</string>
-    <string name="check_title">速度とアドレス</string>
+    <string name="check_title">速度とアドレスの安全性</string>
     <string name="check_clean_listed">ブラックリストに登録</string>
 </resources>

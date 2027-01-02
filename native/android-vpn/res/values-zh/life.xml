@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>在 Workbench VPN 的应用信息中，打开“电池”并选择“无限制”。</item>
+        <item>在“设置”中打开“电池” → “后台使用限制”。将 Workbench VPN 从“休眠应用”和“深度休眠应用”中移除；如果有“永不休眠的应用”，请将其添加进去。</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>在 Workbench VPN 的应用信息中，打开“省电策略”，选择“无限制”。</item>
+        <item>在“设置”中打开“应用” → “权限” → “后台自启动”，并允许 Workbench VPN。部分手机需在应用权限中查找，或打开“安全” → “自启动”。</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>在“设置”中打开“电池” → “应用启动管理”。找到 Workbench VPN，并关闭此应用的自动管理。</item>
+        <item>在“手动管理”中，开启“允许自启动”、“允许关联启动”和“允许后台活动”。</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>在 Workbench VPN 的应用信息中，打开“电池用量”并允许后台活动。</item>
+        <item>如果在应用信息或“应用”中看到“自启动”，请允许 Workbench VPN 自启动。</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>在“设置”中打开“电池” → “后台耗电管理”。选择 Workbench VPN 并允许后台使用。</item>
+        <item>在“设置”中搜索“自启动”，并允许 Workbench VPN。在较旧的手机上，请查看 iManager → “应用管理”。</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>在 Workbench VPN 的应用信息中，打开“电池用量”并允许后台活动。</item>
+        <item>在旧版本中，打开“电池” → “电池优化” → “所有应用”，找到 Workbench VPN 并选择“不优化”。</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>在 Workbench VPN 的应用信息中，打开“电池”并允许后台使用。如有“无限制”选项，请选择它。</item>
+        <item>在较旧的手机上，打开下方的“电池设置”，选择“所有应用” → Workbench VPN → “不优化”。</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>通知栏会显示 VPN 状态。关闭应用窗口通常不会断开 VPN。</item>
+        <item>如果 Android 停止或更新了应用，它会尝试恢复之前的连接。重启手机后请先解锁。个人服务器池每次都需要您的确认。</item>
+        <item>部分手机仍可能停止此应用。强制停止后，请重新打开它。除非开启“屏蔽未使用 VPN 的所有连接”，否则在恢复期间流量可能会绕过 VPN。</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>添加“开始”快捷方式</item>
+        <item>启动已保存的连接。再次点击会打开应用。长按快捷方式即可将其移除。</item>
+        <item>此主屏幕无法添加快捷方式。请试试小部件。</item>
+    </string-array>
+</resources>

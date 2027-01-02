@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>W informacjach o aplikacji Workbench VPN otwórz „Bateria” i wybierz „Bez ograniczeń”.</item>
+        <item>W Ustawieniach otwórz Bateria → Limity użycia w tle. Usuń Workbench VPN z uśpionych i głęboko uśpionych aplikacji. Jeśli jest dostępna lista aplikacji nigdy nieusypianych, dodaj tam tę aplikację.</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>W informacjach o aplikacji Workbench VPN otwórz Oszczędzanie baterii i wybierz Bez ograniczeń.</item>
+        <item>W Ustawieniach otwórz Aplikacje → Uprawnienia → Autostart w tle i włącz go dla Workbench VPN. Na niektórych telefonach znajdziesz to w uprawnieniach aplikacji albo w Bezpieczeństwo → Autostart.</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>W ustawieniach otwórz „Bateria” → „Uruchamianie aplikacji”. Znajdź Workbench VPN i wyłącz dla tej aplikacji automatyczne zarządzanie.</item>
+        <item>W sekcji „Zarządzaj ręcznie” włącz automatyczne uruchamianie, uruchamianie pośrednie i działanie w tle.</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>W informacjach o aplikacji Workbench VPN otwórz „Użycie baterii” i zezwól na działanie w tle.</item>
+        <item>Jeśli w informacjach o aplikacji lub w sekcji „Aplikacje” jest „Autouruchamianie”, włącz je dla Workbench VPN.</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>W Ustawieniach otwórz Bateria → Zarządzanie zużyciem energii w tle. Wybierz Workbench VPN i zezwól na działanie w tle.</item>
+        <item>Wyszukaj „Autostart” w Ustawieniach i zezwól na niego dla Workbench VPN. Na starszych telefonach zajrzyj do iManager → Menedżer aplikacji.</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>W informacjach o aplikacji Workbench VPN otwórz „Użycie baterii” i zezwól na działanie w tle.</item>
+        <item>W starszych wersjach otwórz „Bateria” → „Optymalizacja baterii” → „Wszystkie aplikacje”. Wybierz Workbench VPN i „Nie optymalizuj”.</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>W informacjach o aplikacji Workbench VPN otwórz „Bateria” i zezwól na działanie w tle. Jeśli jest opcja „Bez ograniczeń”, wybierz ją.</item>
+        <item>Na starszych telefonach otwórz „Ustawienia baterii” poniżej. Wybierz „Wszystkie aplikacje” → Workbench VPN → „Nie optymalizuj”.</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>Powiadomienie pokazuje stan VPN. Zamknięcie okna aplikacji zwykle nie wyłącza VPN.</item>
+        <item>Jeśli Android zatrzyma lub zaktualizuje aplikację, spróbuje ona przywrócić poprzednie połączenie. Po restarcie najpierw odblokuj telefon. Prywatna pula za każdym razem wymaga Twojej zgody.</item>
+        <item>Niektóre telefony i tak mogą zatrzymać aplikację. Po „Wymuś zatrzymanie” otwórz ją ponownie. Podczas wznawiania ruch może omijać VPN, jeśli nie włączysz „Blokuj połączenia bez VPN”.</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>Dodaj skrót „Uruchom”</item>
+        <item>Włącza zapisane połączenie. Drugie dotknięcie otwiera aplikację. Aby usunąć skrót, przytrzymaj go.</item>
+        <item>Ten ekran główny nie pozwala dodać skrótu. Wypróbuj widżet.</item>
+    </string-array>
+</resources>

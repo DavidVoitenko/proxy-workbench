@@ -6,6 +6,6 @@
     <string name="service_country">bu manzil mamlakatida mavjud emas</string>
     <string name="service_refused">bu manzilni rad etadi</string>
     <string name="service_silent">javob bermayapti</string>
-    <string name="trouble_services_silent">Tanlangan xizmatlar ishlaydigan server topilmadi</string>
+    <string name="trouble_services_silent">Tanlangan barcha xizmatlar ishlaydigan server topilmadi. “Boshqa usullar” ichida “Istalgan server bo‘ladi” tugmasini bosing yoki keyinroq urinib ko‘ring.</string>
     <string name="help_any_server">Istalgan server bo‘ladi</string>
 </resources>

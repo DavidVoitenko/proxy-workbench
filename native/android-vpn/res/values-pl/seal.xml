@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">Twoja rejestracja WARP została wcześniej utworzona bezpośrednio, więc Cloudflare widział ją razem z Twoim adresem. Usuń ją i zarejestruj ponownie przez serwer.</string>
     <string name="seal_reregister">Zarejestruj ponownie przez serwer</string>
     <string name="seal_reregistered">Nowa rejestracja została utworzona przez serwer.</string>
-    <string name="seal_reregister_fail">Nie udało się teraz zarejestrować przez serwer. Spróbuj później.</string>
+    <string name="seal_reregister_fail">Nie udało się zarejestrować przez serwer. Sprawdź, czy VPN jest włączony i działa, i spróbuj później.</string>
     <string name="seal_all_sites">Przy szczelnej ochronie wszystkie strony przechodzą przez VPN. Aby kierować przez niego tylko zablokowane strony, najpierw wybierz zwykłą ochronę.</string>
     <string name="seal_only_sealed">Szczelna ochrona działa tylko przez serwer, za którym działa Cloudflare. Najpierw wybierz zwykłą ochronę.</string>
     <string name="seal_games">Niedostępne, gdy włączona jest szczelna ochrona.</string>

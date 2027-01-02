@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">لأي جهاز هذا؟</string>
+    <string name="give_phone">هاتف أو جهاز لوحي</string>
+    <string name="give_box">تلفاز أو جهاز بث أو هاتف قديم</string>
+    <string name="give_chromebook">جهاز Chromebook</string>
+    <string name="give_other">يحتوي هذا الجهاز على الملف الخاص بنوعه فقط. حجم الملف الآخر نحو %1$s، ويُنزَّل مرة واحدة ويبقى هنا حتى الإصدار التالي.</string>
+    <string name="give_other_get">تنزيل الملف</string>
+    <string name="give_other_offline">لا يوجد إنترنت الآن. يمكنك نقل الملف الموجود هنا فقط: «%1$s».</string>
+    <string name="give_other_full">يحتاج الملف إلى %1$s من المساحة المتاحة على هذا الجهاز.</string>
+    <string name="give_space">يحتاج الجهاز الآخر إلى نحو %1$s من المساحة المتاحة.</string>
+    <string name="page_app_other">اختر هذا الملف فقط إذا أظهر Android أن الملف الأول غير مناسب أو تعذّرت قراءته.</string>
+    <string name="page_app_space">يحتاج إلى نحو %1$s من المساحة المتاحة.</string>
+    <string name="help_tree">مساعدة في ثلاثة أسئلة</string>
+    <string name="help_tree_hint">يعمل دون إنترنت</string>
+    <string name="help_tree_guide">لا يُفتح الدليل إلا بوجود إنترنت.</string>
+    <string name="home_network_closed">يمنع Android هذا التطبيق من الوصول إلى أجهزة شبكة Wi-Fi لديك. افتح إعدادات التطبيق، ثم «الأذونات» ← «الأجهزة القريبة» ← «سماح». يعمل VPN من دون ذلك.</string>
+</resources>

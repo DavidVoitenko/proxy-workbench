@@ -78,6 +78,6 @@
     <string name="check_state_closed">已关闭，没有流量流出</string>
     <string name="check_state_visible">可见</string>
     <string name="check_asked">应用向 Cloudflare 或 CacheFly 查询速度，并向 proxycheck.io、IPQuery、Tor Project 和三个黑名单查询服务器地址。我们不会收到任何信息。</string>
-    <string name="check_title">网速和地址</string>
+    <string name="check_title">速度与纯净度</string>
     <string name="check_clean_listed">已列入黑名单</string>
 </resources>

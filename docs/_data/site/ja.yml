@@ -106,7 +106,7 @@ open:
   ways:
     heading: "こんなときに"
     tv_title: "テレビ、ゲーム機、ルーター"
-    tv_text: "Android TV、Google TV、Fire TV はテレビに直接入れてリモコンで操作できます。PlayStation と Switch はスマホやパソコンから VPN を共有し、Xbox は Windows のモバイルホットスポットやケーブルで接続、Apple TV・Samsung・LG はルーター、画面ミラーリング、HDMI で使います。"
+    tv_text: "Android TV、Google TV、Fire TV はテレビに直接入れてリモコンで操作できます。PlayStation と Switch はスマホやパソコンから VPN を共有し、Xbox は Windows のモバイルホットスポットやケーブルで接続します。tvOS 17 の Apple TV では無料の sing-box と iPhone・iPad を使って VPN をオンにし、Samsung と LG はルーター、画面ミラーリング、HDMI で使います。"
     tv_cta_android: "Android TV の手順"
     tv_cta_other: "テレビ・ゲーム機・ルーター"
     items:
@@ -340,7 +340,7 @@ download:
     appimage_arm: "ARM64 用 AppImage"
     wheel: "Python パッケージ"
     packages_text: "Debian、Ubuntu、Mint、Kali では .deb ファイル、Fedora と openSUSE では .rpm ファイルを選んでください。ダブルクリックで開くとメニューに追加され、他のアプリと同様に削除できます。"
-    wheel_text: "このパッケージには Python 3.11 以降が必要です。仮想環境にインストールしてから、`proxy-workbench` を実行してください。"
+    wheel_text: ".whl パッケージには Python 3.11 以降が必要です。仮想環境にインストールしてから、`proxy-workbench` を実行してください。"
     setup: "インストール用のコマンド"
     setup_path: manual
     setup_anchor: install

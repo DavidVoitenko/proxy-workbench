@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>Workbench VPN 앱 정보에서 ‘배터리’를 열고 ‘제한 없음’을 선택하세요.</item>
+        <item>설정에서 ‘배터리’ → ‘백그라운드 사용 제한’을 여세요. ‘절전 상태 앱’과 ‘초절전 상태 앱’에서 Workbench VPN을 빼고, 가능하면 ‘절전 예외 앱’에 추가하세요.</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>Workbench VPN 앱 정보에서 ‘배터리 절약’을 열고 ‘제한 없음’을 선택하세요.</item>
+        <item>설정에서 ‘앱’ → ‘권한’ → ‘백그라운드 자동 시작’을 열고 Workbench VPN을 허용하세요. 일부 휴대전화에서는 앱 권한이나 ‘보안’ → ‘자동 시작’에 있어요.</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>설정에서 ‘배터리’ → ‘앱 실행’을 여세요. Workbench VPN을 찾아 자동 관리를 끄세요.</item>
+        <item>‘수동 관리’에서 자동 실행, 보조 실행, 백그라운드에서 실행을 모두 허용하세요.</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>Workbench VPN 앱 정보에서 ‘배터리 사용량’을 열고 백그라운드 활동을 허용하세요.</item>
+        <item>앱 정보나 ‘앱’ 항목에 ‘자동 실행’이 있으면 Workbench VPN에서 허용하세요.</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>설정에서 ‘배터리’ → ‘백그라운드 전력 소비 관리’를 여세요. Workbench VPN을 선택하고 백그라운드 사용을 허용하세요.</item>
+        <item>설정에서 ‘자동 시작’을 검색해 Workbench VPN을 허용하세요. 구형 휴대전화에서는 iManager → ‘앱 관리자’를 확인하세요.</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>Workbench VPN 앱 정보에서 ‘배터리 사용량’을 열고 백그라운드 활동을 허용하세요.</item>
+        <item>구버전에서는 ‘배터리’ → ‘배터리 최적화’ → ‘모든 앱’을 여세요. Workbench VPN에서 ‘최적화하지 않음’을 선택하세요.</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>Workbench VPN 앱 정보에서 ‘배터리’를 열고 백그라운드 사용을 허용하세요. ‘제한 없음’ 항목이 있으면 선택하세요.</item>
+        <item>구형 휴대전화에서는 아래의 ‘배터리 설정’을 여세요. ‘모든 앱’ → Workbench VPN → ‘최적화하지 않음’을 선택하세요.</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>알림에서 VPN 상태를 볼 수 있어요. 앱 창을 닫아도 보통 VPN은 계속 실행돼요.</item>
+        <item>Android가 앱을 중지하거나 업데이트하면 이전 연결을 복구하려 해요. 휴대전화를 다시 시작한 뒤에는 먼저 잠금을 해제하세요. 개인 풀은 매번 승인이 필요해요.</item>
+        <item>그래도 앱이 중지될 수 있어요. ‘강제 중지’를 눌렀다면 앱을 다시 여세요. ‘VPN 없는 연결 차단’을 켜지 않으면 복구하는 동안 트래픽이 VPN 밖으로 나갈 수 있어요.</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>‘시작’ 바로가기 추가</item>
+        <item>저장된 연결을 시작해요. 한 번 더 누르면 앱이 열려요. 바로가기를 지우려면 길게 누르세요.</item>
+        <item>이 홈 화면에는 바로가기를 추가할 수 없어요. 위젯을 사용해 보세요.</item>
+    </string-array>
+</resources>

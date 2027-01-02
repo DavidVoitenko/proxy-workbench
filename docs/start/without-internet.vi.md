@@ -17,6 +17,13 @@ Người kia không mở được trang tải xuống. Hãy tự đưa ứng d�
 
 **Nút cần dùng: Chia sẻ ứng dụng**
 
+
+## Tệp `.pwpack` và các nơi cập nhật dự phòng
+
+Từ bản cập nhật tiếp theo sau 4.8.0, dự án đăng phần đầu đã ký (`one/head`) và danh sách máy chủ (`one/fresh.txt`) trên nhánh `spare`. Bất kỳ ai mở được GitHub đều có thể tạo tệp `.pwpack` đầy đủ bằng lệnh `python -m proxy_workbench.delivery.offline_pack make --output proxy-workbench.pwpack --allow-network` (mở trên máy tính tại **Internet** hoặc trên Android tại **Thêm → Trợ giúp → Tôi được gửi một tệp**).
+
+Khi bật **Nơi tải xuống dự phòng** và GitHub không phản hồi, ứng dụng sẽ tìm bản cập nhật có chữ ký cập nhật riêng của dự án tại `raw.githubusercontent.com`, `cdn.jsdelivr.net` và địa chỉ HTTPS của bạn. Phiên bản cũ hoặc đã thu hồi luôn bị từ chối.
+
 ## Ở cùng một phòng: qua Wi-Fi
 
 1. Mở Proxy Workbench rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
