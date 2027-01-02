@@ -10,6 +10,6 @@ Environment variables:
 | File | Runtime | Third-party packages | Run |
 | --- | --- | --- | --- |
 | `GatewayClient.java` | JDK 11+ | None | `java GatewayClient.java` |
-| `GatewayClient.cs` | .NET 6+ | None | Place in a console project and `dotnet run` |
+| `GatewayClient.cs` | .NET 8+ | None | Replace `Program.cs` in a console project and `dotnet run` |
 | `gateway_client.php` | PHP 8+ with `ext-curl` | None | `php gateway_client.php` |
 | `puppeteer.mjs` | Node 18+ | `puppeteer` | `node puppeteer.mjs` |

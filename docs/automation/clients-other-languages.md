@@ -416,6 +416,130 @@ Expected output: `200`.
 
 Note: On some JDK builds, Basic proxy authentication for HTTPS `CONNECT` tunnels can be disabled by default; if you hit `407` with a valid token, pass `-Djdk.http.auth.tunneling.disabledSchemes=""` to `java`.
 
+## C#
+
+Requires **.NET 8 or newer** and no third-party packages. Create a console
+project, replace its generated `Program.cs` with the code below (also available
+as [GatewayClient.cs](../../examples/gateway-clients/GatewayClient.cs)), and run
+`dotnet run` from the project directory.
+
+```sh
+dotnet new console -n GatewayClient
+cd GatewayClient
+```
+
+Reuse one `HttpClient` for multiple requests so its connection pool can reuse
+connections and avoid unnecessary socket churn.
+
+```csharp
+using System;
+using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+var port = Environment.GetEnvironmentVariable("PROXY_WORKBENCH_GATEWAY_PORT");
+var gatewayUrl = Environment.GetEnvironmentVariable("PROXY_WORKBENCH_GATEWAY")
+    ?? (port is null ? "http://127.0.0.1:8899" : $"http://127.0.0.1:{port}");
+var token = Environment.GetEnvironmentVariable("PROXY_WORKBENCH_GATEWAY_TOKEN");
+
+var proxy = new WebProxy(new Uri(gatewayUrl));
+if (!string.IsNullOrEmpty(token))
+{
+    proxy.Credentials = new NetworkCredential("workbench", token);
+}
+
+var handler = new SocketsHttpHandler
+{
+    Proxy = proxy,
+    UseProxy = true,
+};
+using var client = new HttpClient(handler)
+{
+    Timeout = TimeSpan.FromSeconds(15),
+};
+
+try
+{
+    using var response = await client.GetAsync("https://example.org/");
+    Console.WriteLine($"{(int)response.StatusCode} {response.ReasonPhrase}");
+    return response.IsSuccessStatusCode ? 0 : 1;
+}
+catch (HttpRequestException error)
+{
+    Console.Error.WriteLine($"Gateway request failed ({error.HttpRequestError}).");
+    if (error.HttpRequestError == HttpRequestError.ProxyTunnelError)
+        Console.Error.WriteLine("For 407, check PROXY_WORKBENCH_GATEWAY_TOKEN.");
+    return 1;
+}
+catch (TaskCanceledException)
+{
+    Console.Error.WriteLine("Gateway request timed out.");
+    return 1;
+}
+```
+
+Expected output with the correct password: `200 OK`. A wrong password on a
+password-protected gateway fails the HTTPS tunnel with a 407 response and exits
+with status 1; check `PROXY_WORKBENCH_GATEWAY_TOKEN` without printing it. Leave
+the variable unset only for a gateway that does not require authentication.
+
+## PHP
+
+Use the PHP CLI with the cURL extension enabled. Save the script as `gateway.php` and run `php gateway.php`:
+
+```php
+<?php
+$port = getenv('PROXY_WORKBENCH_GATEWAY_PORT') ?: '8899';
+$token = getenv('PROXY_WORKBENCH_GATEWAY_TOKEN');
+
+$ch = curl_init('https://example.org/');
+if ($ch === false) {
+    fwrite(STDERR, "Failed to initialize cURL\n");
+    exit(1);
+}
+
+curl_setopt_array($ch, [
+    CURLOPT_PROXY => "http://127.0.0.1:{$port}",
+    CURLOPT_NOPROXY => '',
+    CURLOPT_CONNECTTIMEOUT => 10,
+    CURLOPT_TIMEOUT => 15,
+    CURLOPT_RETURNTRANSFER => true,
+]);
+
+if ($token !== false && $token !== '') {
+    curl_setopt($ch, CURLOPT_PROXYUSERPWD, 'workbench:' . $token);
+}
+
+$body = curl_exec($ch);
+if ($body === false) {
+    $proxyStatus = curl_getinfo($ch, CURLINFO_HTTP_CONNECTCODE);
+    if ($proxyStatus !== 0) {
+        echo "Proxy HTTP {$proxyStatus}\n";
+    }
+    fwrite(STDERR, 'Request failed: ' . curl_error($ch) . "\n");
+    curl_close($ch);
+    exit(1);
+}
+
+echo 'HTTP ' . curl_getinfo($ch, CURLINFO_HTTP_CODE) . "\n";
+curl_close($ch);
+```
+
+Expected output: `HTTP 200`. A wrong gateway password is reported as
+`Proxy HTTP 407` with the cURL error on standard error. The token is read
+from the shell and is not printed. HTTPS certificate verification keeps
+its defaults.
+
+If you already use [Guzzle](https://docs.guzzlephp.org/), pass the same
+HTTP proxy as a URI, using the `$port` and `$token` above. Encode the
+password before including it in the URI:
+
+```php
+$login = ($token !== false && $token !== '') ? 'workbench:' . rawurlencode($token) . '@' : '';
+$client = new \GuzzleHttp\Client(['proxy' => "http://{$login}127.0.0.1:{$port}", 'timeout' => 15]);
+$response = $client->get('https://example.org/');
+```
+
 ## If it fails
 
 - **Connection refused:** start the gateway (`./run.sh gateway`, or **Gateway** in the desktop app) and confirm that it listens on `127.0.0.1:8899` or on your `PROXY_WORKBENCH_GATEWAY_PORT`.
