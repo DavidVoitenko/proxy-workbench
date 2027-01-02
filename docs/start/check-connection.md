@@ -13,7 +13,7 @@ order: 13
 
 You are connected and want to know whether the server is any good? One button answers three questions: is it fast, do sites like its address, and does anything go past the VPN.
 
-**The buttons you need: Speed and cleanliness · What opens and what is wrong with a site**
+**The buttons you need: Speed and cleanliness** and **What opens and what is wrong with a site**
 
 ## Check the connection in this browser
 
