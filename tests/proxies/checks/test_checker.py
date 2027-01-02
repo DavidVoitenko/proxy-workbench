@@ -138,10 +138,13 @@ class CheckerTests(unittest.TestCase):
                          ['198.51.100.1:8080', 'socks5://proxy.example:1080'])
 
     def test_refused_input_says_what_to_do(self):
+        notepad = self.home / 'notepad.txt'
+        notepad.write_text('198.51.100.1:8080\n', encoding='utf-16')
         big = self.home / 'big.txt'
         big.write_bytes(b'198.51.100.1:8080\n' * 3)
         for argument, limits, words in (
                 ('http://198.51.100.1:0', {}, 'host:port'),
+                (str(notepad), {}, 'not UTF-8'),
                 (str(big), {'DEFAULT_SOURCE_MAX_BYTES': 20}, 'MiB'),
                 (str(big), {'DEFAULT_SOURCE_MAX_CANDIDATES': 2}, 'addresses')):
             stderr = io.StringIO()

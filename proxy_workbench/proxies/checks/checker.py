@@ -361,6 +361,9 @@ def _parser():
 
 def _explain(exc):
     """Our own codes in words; everything else already says what is wrong."""
+    if isinstance(exc, UnicodeError):
+        return tr('файл не в кодировке UTF-8. Сохраните его как обычный текст UTF-8.',
+                  'the file is not UTF-8. Save it as plain UTF-8 text.')
     return {
         'NO_VALID_ADDRESSES': tr('нет ни одного адреса вида host:port. Передайте адреса, файл или --input.',
                                  'no address of the form host:port. Supply addresses, a file or --input.'),
