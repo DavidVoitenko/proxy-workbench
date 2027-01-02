@@ -193,6 +193,16 @@ class Reading(unittest.TestCase):
             self.assertEqual((len(file.remotes), file.options['cipher'], file.login, file.inside), (places, cipher, True, False))
             self.assertEqual(len(openvpn.build(file, username='a', password='b')), places)
         self.refused(provider + block('ca', CA) + 'up /etc/openvpn/update-resolv-conf\n', 'ovpn_script')
+        # Lines that were usual in files of 2.3 and 2.4, and that change nothing for the core.
+        old = openvpn.read(FILE + 'tun-ipv6\nncp-disable\ncomp-lzo\ncomp-noadapt\npause-exit\n')
+        self.assertEqual((old.options['comp-lzo'], len(openvpn.build(old))), ('yes', 1))
+
+    def test_a_key_for_one_place_only_is_not_lost_in_silence(self):
+        part = '<connection>\nremote b.example 443 tcp\nconnect-timeout 5\n{}</connection>\n'
+        self.assertEqual(len(openvpn.read(FILE + part.format('setenv opt unheard-of 1\n')).remotes), 2)
+        self.refused(FILE + part.format(block('tls-crypt', STATIC)), 'ovpn_setting', 'tls-crypt')
+        self.refused(FILE + part.format('key-direction 1\n'), 'ovpn_setting', 'key-direction')
+        self.refused(FILE + part.format('unheard-of 1\n'), 'ovpn_setting')
 
     def test_damaged_and_finished_certificates(self):
         self.refused(FILE.replace(CA.split('\n')[3], 'AAAA'), 'ovpn_certificate')
@@ -215,6 +225,8 @@ class Reading(unittest.TestCase):
         self.assertEqual(of('cipher AES-128-CBC').options['cipher'], 'AES-128-CBC')
         self.assertEqual(of('data-ciphers AES-128-GCM:?CHACHA20-POLY1305:X', 'data-ciphers-fallback AES-256-CBC').options[
             'data-ciphers'], ['AES-256-CBC', 'AES-128-GCM', 'CHACHA20-POLY1305'])
+        self.assertEqual(of('data-ciphers DEFAULT').options['data-ciphers'], [*openvpn.AEAD])      # The word of OpenVPN 2.7.
+        self.assertEqual(of('data-ciphers DEFAULT:AES-256-CBC').options['data-ciphers'], [*openvpn.AEAD, 'AES-256-CBC'])
         for line in ('comp-lzo', 'comp-lzo no', 'comp-lzo adaptive', 'compress lzo'):       # All of them add the same byte.
             self.assertEqual(of(line).options['comp-lzo'], 'yes', line)
         self.assertNotIn('comp-lzo', of('compress stub-v2').options)
