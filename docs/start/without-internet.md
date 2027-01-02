@@ -25,23 +25,23 @@ A `.pwpack` file carries installers for Windows, Mac, Linux and Android and a li
 
 **For now the project does not publish such a file.** Until it does, take [a travel kit](before-a-trip.md) along: you make it yourself, and it opens in the same place.
 
-**On a computer**
+### Open it on a computer
 
 1. Copy the file from the stick to the computer.
 2. Open Proxy Workbench and choose **Internet** on the left. Drop the file anywhere on that page. Or press **I have my own proxy**, expand **What else fits** and press **Open the file**. The search also finds it: **Find a tool → Open a file from a USB stick**.
 3. Look at the answer. **This file is from the developers** means that the signature is right and every byte was compared. Below it stand the version, the day on which the servers were collected, and the systems.
 4. Press what you need:
-   - **Update the program to VERSION** installs the newer version out of the file and opens it again. Your settings and servers stay. On a Mac it opens the new version, and you drag it to **Applications**. If the button is **Save the installer**, this copy cannot exchange itself: the file is saved and you open it.
+   - **Update the program to** VERSION installs the newer version out of the file and opens it again. Your settings and servers stay. On a Mac it opens the new version, and you drag it to **Applications**. If the button offers to save the installer instead, this copy cannot exchange itself: the file is saved and you open it.
    - **Add the servers to the reserve** keeps up to 200 of the public servers for a day without lists. They belong to strangers, and the first connection asks you about that.
    - **Installers inside** saves the files for other devices. Nothing starts by itself. [Open the matching file safely](../program/download-warnings.md#step-3-open-the-file).
 
-**On Android**
+### Open it on Android
 
 1. Copy the file to the phone or put the stick into it.
-2. In the app open **More → Help → I was given a file** and tap **Open the file**.
-3. The app says whether the file is from the developers. Tap **Install version** or **Look at the servers and add them**. An app counts only with the certificate of the one that you have.
+2. In the Android app open **More → Help → I was given a file** and tap **Open the file**.
+3. The Android app says whether the file is from the developers. Tap **Install version** or **Look at the servers and add them**. An app counts only with the certificate of the one that you have.
 
-**What is refused**
+### What is refused
 
 - A file without the signature of the project, or one in which something was changed.
 - A file that was copied only in part. Copy it again.
