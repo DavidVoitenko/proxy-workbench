@@ -55,6 +55,9 @@ def forget(registry):
 
 def left_over():
     """For "Remove everything": take the line out and say what is still there."""
+    if sys.platform.startswith('linux'):        # A desktop keeps a file for the next sign-in instead of a line.
+        from proxy_workbench.network import system_proxy_runtime as runtime
+        getattr(runtime, 'disarm_linux_recovery', lambda: None)()
     if sys.platform != 'win32':
         return []
     import winreg

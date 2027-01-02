@@ -7,8 +7,6 @@ on:
   workflow_run:
     workflows: [Source release]
     types: [completed]
-  push:
-    branches: [ci/packages, new48/windows]
   workflow_dispatch:
     inputs:
       tag:
@@ -25,7 +23,7 @@ jobs:
   installs:
     name: Install, start and remove / ${{ matrix.name }}
     if: >-
-      github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'workflow_dispatch' ||
       github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.path == '.github/workflows/release.yml'

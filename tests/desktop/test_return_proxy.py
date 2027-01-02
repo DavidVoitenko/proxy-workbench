@@ -224,16 +224,25 @@ class SignIn(Case):
 
 class Removal(unittest.TestCase):
     def test_what_lies_outside_of_the_folders_goes_as_well(self):
-        calls = []
-        steps = (('proxy', lambda: calls.append('line') or []), ('links', lambda: ['a registration']),
-                 ('helper', lambda: 1 / 0))
-        with patch.object(removal, 'OUTSIDE', steps):
+        calls, folder = [], removal.__package__ + '.'
+        modules = {folder + 'one': SimpleNamespace(left_over=lambda: calls.append('line') or []),
+                   folder + 'two': SimpleNamespace(left_over=lambda: ['a registration']),
+                   folder + 'three': SimpleNamespace(left_over=lambda: 1 / 0)}
+        with (patch.object(removal, 'OUTSIDE', (('proxy', 'one'), ('links', 'two'), ('helper', 'three'), ('later', 'four'))),
+              patch.object(removal.importlib.util, 'find_spec', modules.get),
+              patch.object(removal.importlib, 'import_module', modules.__getitem__)):
             self.assertEqual(removal.outside(), ['a registration', 'helper'])
             self.assertEqual(calls, ['line'])
             removal.outside(waiting=('proxy',))
             self.assertEqual(calls, ['line'])       # The record is still needed, and so is its way back.
-        self.assertIn(removal._start_entry, [step for _, step in removal.OUTSIDE])
-        self.assertEqual(return_proxy.left_over(), [])
+        self.assertIn(('proxy', 'return_proxy'), removal.OUTSIDE)
+
+    def test_the_file_of_a_linux_desktop_goes_too(self):
+        called = []
+        with patch.object(return_proxy, 'sys', SimpleNamespace(platform='linux')), \
+                patch.object(runtime, 'disarm_linux_recovery', lambda: called.append(True), create=True):
+            self.assertEqual(return_proxy.left_over(), [])
+        self.assertEqual(called, [True])
 
     def test_everything_goes_only_when_this_is_gone_too(self):
         with tempfile.TemporaryDirectory() as temp:

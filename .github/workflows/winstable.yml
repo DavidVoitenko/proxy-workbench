@@ -66,8 +66,9 @@ jobs:
         run: python packaging/verify_move_to_arm.py dist
       - name: Whole computer through the VPN on ARM
         if: ${{ !cancelled() && matrix.arch == 'arm64' }}
-        timeout-minutes: 13
-        run: python -B packaging/native_checks/device_vpn.py
+        timeout-minutes: 30
+        # PowerShell, which looks at the routes here, needs half a minute for each answer on these machines.
+        run: python -B -c "import sys; sys.path.insert(0, 'packaging/native_checks'); import device_vpn; device_vpn.LIMIT = 1500; sys.exit(device_vpn.main([]))"
       - name: Look at the files with Microsoft Defender
         if: ${{ !cancelled() }}
         run: python packaging/scan_defender.py dist "$env:RUNNER_TEMP/zip" --result defender.json

@@ -13,6 +13,7 @@ from __future__ import annotations
 from contextlib import suppress
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -210,25 +211,23 @@ def busy(layout):
 
 # Outside of the folders -------------------------------------------------------
 
-def _start_entry():
-    from . import return_proxy
-    return return_proxy.left_over()
-
-
-#: What the application may have written into the system itself: a line at the sign-in, a registration. Each call takes its
-#: own thing out and returns the names of what is still there. The first word is the record that it belongs to.
-OUTSIDE = (('proxy', _start_entry),)
+#: What the application may have written into the system itself: a line at the sign-in, a registration for server links. The
+#: function `left_over` of each module takes its own thing out and returns the names of what is still there. The first word
+#: is the record that it belongs to, see `waiting` in `places`.
+OUTSIDE = (('proxy', 'return_proxy'), ('links', 'link_handler'))
 
 
 def outside(waiting=()):
     """Take these things out as well. One that a waiting record still needs stays with it."""
     left = []
-    for record, clear in OUTSIDE:
-        if record not in waiting:
-            try:
-                left += clear()
-            except Exception:                   # The others go all the same, and the person hears about this one.
-                left.append(record)
+    for record, name in OUTSIDE:
+        module = f'{__package__}.{name}'
+        if record in waiting or importlib.util.find_spec(module) is None:
+            continue
+        try:
+            left += importlib.import_module(module).left_over()
+        except Exception:                       # The others go all the same, and the person hears about this one.
+            left.append(record)
     return left
 
 

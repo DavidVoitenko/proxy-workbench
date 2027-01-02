@@ -50,8 +50,12 @@ def keys(cli, env, data):
 
 
 def starts_with_windows():
-    done = subprocess.run([windows_tool('reg.exe'), 'query', RUN, '/v', 'ProxyWorkbench'], capture_output=True, timeout=30)
-    return done.stdout.decode('mbcs', 'replace') if done.returncode == 0 else ''
+    import winreg                   # reg.exe would spoil the letters of other languages on the way.
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN.partition('\\')[2]) as key:
+            return winreg.QueryValueEx(key, 'ProxyWorkbench')[0]
+    except FileNotFoundError:
+        return ''
 
 
 def exchange(kind, ending, folder, download):
