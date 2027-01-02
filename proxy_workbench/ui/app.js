@@ -12287,6 +12287,7 @@ const messages = {
     'tray.noticeStrangeFailed': "Unfamiliar network, and the VPN did not turn itself on. Open the app.",
     'tray.noticeHome': "You are in your own network. The VPN has turned itself off.",
     'a11y.skipToMain': "Skip to main content",
+    'workspace.appProof.seen': "Our own check on {day}: {app} {version} opened a page through an own server with these keys: {keys}. Your version or your network may differ.",
     'workspace.gameUi.title': "Games",
     'workspace.gameUi.lead': "Check whether games and voice chat get through, compare the delay before and after, and keep one server while you play.",
     'workspace.gameUi.cancel': "Cancel",
@@ -25461,6 +25462,7 @@ const messages = {
     'tray.noticeStrangeFailed': "Незнакомая сеть, а VPN сам не включился. Откройте приложение.",
     'tray.noticeHome': "Вы в своей сети. VPN выключился сам.",
     'a11y.skipToMain': "Перейти к основному содержимому",
+    'workspace.appProof.seen': "Наша проверка {day}: {app} {version} открыл страницу через свой сервер с такими ключами: {keys}. Ваша версия или сеть могут отличаться.",
     'workspace.gameUi.title': "Игры",
     'workspace.gameUi.lead': "Проверьте, пройдут ли игра и голосовой чат, сравните задержку до и после и не меняйте сервер во время игры.",
     'workspace.gameUi.cancel': "Отмена",
@@ -32211,6 +32213,31 @@ function setupServerQr(el, isSubscription) {
   } catch { disable(); }
   return close;
 }
+// One line under the choice of an application of somebody else: which version of it has opened a page with a key of ours,
+// and when (unblock/sharing/app_proof.py). Where nobody has looked, nothing is said.
+const appProofNames = {vless: 'VLESS', vmess: 'VMess', trojan: 'Trojan', ss: 'Shadowsocks', hysteria2: 'Hysteria 2', tuic: 'TUIC', anytls: 'AnyTLS', wireguard: 'WireGuard'};
+let appProofShown = null;
+function appProof(before, app) {
+  if (!before) return;
+  appProofShown = [before, app];
+  let line = document.getElementById('ob-phone-proof');
+  if (!line) {
+    line = document.createElement('p');
+    line.id = 'ob-phone-proof';
+    line.className = 'hint';
+    before.before(line);
+  }
+  const seen = app?.proof, kinds = Array.isArray(seen?.opens) ? seen.opens : [];
+  const version = typeof seen?.version === 'string' ? seen.version.trim() : '';
+  const when = typeof seen?.checked === 'string' ? new Date(seen.checked + 'T12:00') : null;
+  const valid = Boolean(kinds.length && version && app?.name && when && !Number.isNaN(when.getTime()));
+  line.hidden = !valid;
+  line.textContent = valid ? uiLabel('appProof.seen', {
+    app: String(app.name), version, keys: kinds.map(kind => appProofNames[kind] || kind).join(', '),
+    day: when.toLocaleDateString(lang, {dateStyle: 'long'}),
+  }) : '';
+}
+document.addEventListener('pwb:language', () => { if (appProofShown) appProof(...appProofShown); });
 
 // The existing phone picker owns navigation. The Apple panel holds at most one private code.
 const appleHomeState = (() => {

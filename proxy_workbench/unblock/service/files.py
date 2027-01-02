@@ -52,13 +52,14 @@ def _install_qr(address):
 def share_clients(service):
     """One row per application and system, ours first. An application of several systems gets `name@system` as its id.
 
-    `install_qr` is a code of the download page for the camera of the phone.
+    `install_qr` is a code of the download page for the camera of the phone. `proof` says which version has opened a page
+    with a key of ours, and when.
     """
-    from ..sharing import share
+    from ..sharing import app_proof, share
     rows = [phone_app(), *share.clients()]
     several = {row['id'] for row in rows if sum(other['id'] == row['id'] for other in rows) > 1}
     return dict(clients=[dict(row, id=f'{row["id"]}@{row["platform"]}' if row['id'] in several else row['id'],
-                              install_qr=_install_qr(row['install_url'])) for row in rows])
+                              install_qr=_install_qr(row['install_url']), proof=app_proof.of(row['id'], row['platform'])) for row in rows])
 
 
 def _asked(service, ids):
@@ -199,7 +200,7 @@ def _taken(item, nodes, limit):
     return found
 
 
-def _export(service, ids, client, *, group=None, subscription=None, country=None, limit=_FIXED):
+def _export(service, ids, client, *, group=None, subscription=None, country=None, limit=_FIXED, version=None):
     """The chosen nodes and what one application needs: keys by id, a group, or the address of a subscription."""
     from ..sharing import share
     if bool(ids) + (group is not None) + (subscription is not None) > 1:
@@ -215,7 +216,7 @@ def _export(service, ids, client, *, group=None, subscription=None, country=None
     name = client.partition('@')[0] if client else _best(nodes, country)
     if group and name in share.CLIENTS:
         nodes = _taken(share.client(name), nodes, limit) if group != 'own' else nodes
-    return nodes, share.export(nodes, name, allow_public=_strangers(service), title=_title())
+    return nodes, share.export(nodes, name, allow_public=_strangers(service), title=_title(), version=version)
 
 
 @job('share.find', key='proxies', consent=(bool, False), want=(int, _FIXED))
@@ -361,10 +362,10 @@ async def _renewing(service, place):
     if tool is not None and tool.feed.open and tool.feed.host == place['host']:
         return tool.feed
 
-    def make(client, group):
+    def make(client, group, version=None):
         if group not in GROUPS[1:]:
             raise UnblockError('invalid_request')       # The person's own keys never travel without TLS.
-        return _export(service, [], client, group=group, limit=_RENEWED)[1]
+        return _export(service, [], client, group=group, limit=_RENEWED, version=version)[1]
     saved = service.private.get('feed', {})
     port = saved.get('port') if type(saved.get('port')) is int and 1024 <= saved['port'] <= 65535 else 0
     feed = Feed(make, token=saved.get('token'), port=port, **place)

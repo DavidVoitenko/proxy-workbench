@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.Locale;
+import java.util.Map;
 import java.util.TreeSet;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Executor;
@@ -43,6 +44,7 @@ public final class Where {
         });
     };
     private static volatile Learned cached;
+    private static Hosting hosts; // under the lock of this class
 
     private Where() { }
 
@@ -141,6 +143,30 @@ public final class Where {
         return current(context).of(id(context, hide, limited), System.currentTimeMillis());
     }
 
+    /** The network of now for the memory of hosting companies. The wish to hide the address changes nothing in it. */
+    static String here(Context context) { return id(context, false, false); }
+
+    static Map<Long, Hosting.Row> hosts(Context context, long now) { return hosts(context, here(context), now); }
+
+    static synchronized Map<Long, Hosting.Row> hosts(Context context, String network, long now) {
+        return allHosts(context).of(network, now);
+    }
+
+    static synchronized void hosts(Context context, String network, Map<Long, Hosting.Row> rows) {
+        allHosts(context).put(network, rows);
+        save(context, current(context).save());
+    }
+
+    private static Hosting allHosts(Context context) {
+        if (hosts == null) {
+            String saved;
+            try { saved = memory(context).getString("hosts", ""); }
+            catch (ClassCastException damaged) { saved = ""; }
+            hosts = Hosting.read(saved);
+        }
+        return hosts;
+    }
+
     /** This way has opened a page here. */
     static void worked(Context context, boolean hide, boolean limited, AutoWay.Way way, OpenNodes.Node server) {
         change(context, hide, limited, old -> old.with(way, server, System.currentTimeMillis()));
@@ -198,9 +224,13 @@ public final class Where {
         }
     }
 
-    private static void save(Context context, String saved) {
+    private static synchronized void save(Context context, String saved) {
         Context app = context.getApplicationContext();
-        FILES.execute(() -> memory(app).edit().putString("learned", saved).apply());
+        final String savedHosts = hosts == null ? null : hosts.save();
+        FILES.execute(() -> { // one write for both, because only the last one of several is kept
+            SharedPreferences.Editor all = memory(app).edit().putString("learned", saved);
+            (savedHosts == null ? all : all.putString("hosts", savedHosts)).apply();
+        });
     }
 
     private static Network trustedIn;
@@ -233,6 +263,7 @@ public final class Where {
 
     public static synchronized void cleared(Context context) {
         cached = new Learned();
+        hosts = new Hosting();
         trustedIn = null;
         TRUSTED.clear();
         latest = null;

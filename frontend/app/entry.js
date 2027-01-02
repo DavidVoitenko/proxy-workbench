@@ -48,6 +48,7 @@ const messages = {
 // @include site-sets.js
 
 // @include server-qr.js
+// @include app-proof.js
 
 // @include apple-home.js
 

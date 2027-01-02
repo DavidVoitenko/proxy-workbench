@@ -4,6 +4,12 @@ Needs sing-box 1.12 or newer: typed DNS servers, AnyTLS and TLS fragmentation
 appeared there. By default only fields of 1.12.0 are written, and none that
 1.14 removed. Pass target_114=True to opt into the newer outbound fields.
 
+1.15 has new words for two things and drops the old ones in 1.17 (its file
+experimental/deprecated/constants.go): how the TLS handshake is divided, and the
+networks behind a WireGuard server. A profile for a program of an unknown age
+keeps the old words, which 1.12 to 1.16 read. `version` is the version of the
+program that asks for the profile, and then it gets the words of its own time.
+
 Differences from the Mihomo profile that come from sing-box itself:
 
 * it has no fallback or balancing group, so every automatic strategy becomes a
@@ -626,7 +632,46 @@ def _dns(options, open_tag, hidden):
             'rules': rules, 'final': 'dns-open', 'strategy': 'prefer_ipv4' if options.ipv6 else 'ipv4_only'}
 
 
-def build(nodes, options, *, target_114=False) -> Rendered:
+def version_of(agent):
+    """The version of sing-box in the User-Agent of an application, or None. SFI, SFA, SFM and Karing name it there."""
+    found = re.search(r'\bsing-box[ /](\d{1,3}\.\d{1,3}(?:\.\d{1,3})?)', agent if type(agent) is str else '', re.IGNORECASE)
+    return found and found[1]
+
+
+#: The first version with the new words, and the first without the old ones.
+_NEW_WORDS, _OLD_GONE = (1, 15), (1, 17)
+_SPLIT = (('fragment', 'record_fragment'), ('tls_fragment', 'tls_record_fragment'))
+_EVERYTHING = {'0.0.0.0/0', '::/0'}
+
+
+def _reworded(config, version):
+    """The same profile in the words of this version."""
+    match = re.match(r'^v?(\d+)\.(\d+)', version) if isinstance(version, str) else None
+    release = (int(match[1]), int(match[2])) if match else (0, 0)
+    if release < _NEW_WORDS:
+        return config
+    places = [item['tls'] for item in config['outbounds'] if 'tls' in item] + config['route']['rules']
+    for place in places:
+        for segment, record in _SPLIT:
+            # Two switches became one field that names the method.
+            if place.pop(record, False):
+                place[segment] = 'record'
+            elif place.get(segment) is True:
+                place[segment] = 'segment'
+    for endpoint in config.get('endpoints', ()):
+        for peer in endpoint.get('peers', ()):
+            # The first server is used for every address now, and only a route rule could narrow it.
+            allowed = peer.get('allowed_ips')
+            if allowed is None:
+                continue
+            if _EVERYTHING <= set(allowed):
+                del peer['allowed_ips']
+            elif release >= _OLD_GONE:
+                raise UnblockError('unsupported_field', 'allowed-ips')
+    return config
+
+
+def build(nodes, options, *, target_114=False, version=None) -> Rendered:
     """A profile to import, and the nodes that sing-box has no equivalent for."""
     route, skipped, outbounds, endpoints = profile.plan(list(nodes), options), [], [], []
     if options.mode == 'blocked' and options.desync_port is None and not _match(
@@ -692,4 +737,4 @@ def build(nodes, options, *, target_114=False) -> Rendered:
     if options.dns_guard:
         from . import dns_guard
         dns_guard.sing_box(config, options)
-    return Rendered(config, tuple(skipped))
+    return Rendered(_reworded(config, version), tuple(skipped))

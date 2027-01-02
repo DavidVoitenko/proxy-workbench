@@ -1,0 +1,149 @@
+name: Closed networks
+
+# An imitation of filtered networks on machines of GitHub: packaging/closed_networks/README.md.
+# The real programs press their one button behind a filter of our own. Nothing leaves the machine after the setup, and
+# nothing is published. The result is compared with docs/_data/closed_networks.json, the table of the page about networks:
+# a way that passes no longer makes the run red.
+on:
+  schedule:
+    - cron: '37 2 * * 3'
+  push:
+    branches:
+      - ci/closed-networks
+      - 'release/**'
+    paths:
+      - .github/workflows/closed-networks.yml
+      - packaging/closed_networks/**
+      - proxy_workbench/unblock/**
+      - native/android-vpn/engine/**
+      - native/android-vpn/src/**
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: closed-networks-table-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  libraries:
+    name: Test libraries of the phone
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch them once, each with its SHA-256
+        run: python3 packaging/closed_networks/phone/build.py --fetch "$RUNNER_TEMP/phone"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: libraries
+          path: ${{ runner.temp }}/phone/libraries
+          retention-days: 3
+          compression-level: 0
+
+  press:
+    needs: libraries
+    name: ${{ matrix.app }} / ${{ matrix.profile }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3           # The machines are for everybody.
+      matrix:
+        profile: [open, names-and-freeze, names-and-freeze-mobile, reassembling, reassembling-hard, entropy-and-poison]
+        app: [computer, phone]
+        include:
+          - {profile: one-hosting, app: computer}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - if: matrix.app == 'phone'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: libraries
+          path: ${{ runner.temp }}/tools/phone/libraries
+      - name: Get and build the parts
+        env:
+          PART: ${{ matrix.app }}
+        run: |
+          python -m pip install --quiet .
+          python -m pip uninstall --quiet --yes proxy-workbench
+          sudo apt-get install -y -qq ethtool iproute2 iptables >/dev/null
+          packaging/closed_networks/setup.sh "$RUNNER_TEMP/tools" "$PART"
+      - name: Press the button behind the filter
+        env:
+          APP: ${{ matrix.app }}
+          FILTER: ${{ matrix.profile }}
+        run: |
+          set --
+          if [ "$FILTER" = one-hosting ]; then      # Does the memory of hosting companies find a server sooner?
+            APP=computer-with-core
+            for day in remembers forgets remembers forgets remembers forgets remembers forgets; do
+              set -- "$@" --run "$APP:$FILTER:$day"
+            done
+          elif [ "$APP" = computer ]; then
+            set -- --run "kinds:$FILTER:all" --run "computer:$FILTER:all" --run "computer:$FILTER:closed"
+            APP=computer-with-core
+          fi
+          if [ "$FILTER" != one-hosting ]; then
+            for servers in all packed closed own none; do set -- "$@" --run "$APP:$FILTER:$servers"; done
+            case "$FILTER" in names-and-freeze-mobile | reassembling-hard) set -- "$@" --run "$APP:$FILTER:strict" ;; esac
+          fi
+          sudo --preserve-env=PYTHONDONTWRITEBYTECODE,PYTHONUTF8,PATH,LD_LIBRARY_PATH "$(which python)" packaging/closed_networks/lab.py \
+            --work /tmp/closed-networks --core "$RUNNER_TEMP/tools/mihomo" --archives "$RUNNER_TEMP/tools/archives" \
+            --tools "$RUNNER_TEMP/tools" --out "$RUNNER_TEMP/results" "$@"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: press-${{ matrix.app }}-${{ matrix.profile }}
+          path: ${{ runner.temp }}/results
+          retention-days: 14
+
+  table:
+    needs: press
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: press-*
+          path: results
+      - name: Put the table together and compare it with the last one
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 packaging/closed_networks/report.py results --write closed_networks.json --strict | tee table.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: table
+          path: |
+            table.md
+            closed_networks.json
+          retention-days: 90
