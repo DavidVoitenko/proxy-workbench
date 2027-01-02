@@ -11,7 +11,13 @@
   border-radius: 16px;
 }
 
-#page-unblock.ob-ready .ob-hero-text > :is(#ob-purpose-bar, #ob-faster-bar) {
+#page-unblock.ob-ready .ob-hero-text > #ob-purpose-bar {
+  width: fit-content;
+  justify-self: start;
+  text-align: start;
+}
+
+#page-unblock.ob-ready .ob-hero-text > #ob-faster-bar {
   width: 100%;
   justify-self: stretch;
   text-align: start;

@@ -2,6 +2,9 @@
 .ob-pills { display: flex; flex-wrap: wrap; gap: 10px 12px; }
 .ob-pills:not(:has(> :not([hidden]))) { display: none; }
 #page-unblock .ob-hero-text > #ob-silent { width: 100%; }
+.ob-pause-later { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ob-pause-later[hidden] { display: none; }
+.ob-pause-later .hint { margin: 0; }
 @media (width < 768px) {
   .ob-hero-text > .ob-pills { width: 100%; justify-content: center; margin-bottom: 14px; }
   .ob-hero-text > #ob-silent { justify-self: stretch; margin-bottom: 14px; text-align: start; }

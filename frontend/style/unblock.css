@@ -1263,7 +1263,7 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   #ob-panel #ob-own-else > summary { padding-block: 11px; }
   #ob-panel :is(.check-label, #ob-handoff-apps label, #ob-tripkit-apps label) { display: flex; align-items: center; min-height: 44px; }
   #page-unblock input[type="file"]::file-selector-button { min-height: 44px; }
-  #page-unblock :is(.ob-scope .ob-link, #ob-tray-offer-yes) { display: inline-flex; align-items: center; min-height: 44px; }
+  #page-unblock :is(.ob-scope .ob-link, #ob-tray-offer-yes) { display: flex; width: fit-content; align-items: center; min-height: 44px; }
   #page-unblock .ob-shield { min-height: 44px; }
 }
 @media (max-width: 480px) {

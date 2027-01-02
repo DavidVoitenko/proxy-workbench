@@ -9295,9 +9295,9 @@ const messages = {
     'workspace.unblock.job.wait': "Working…",
     'workspace.unblock.routes.title': "Which sites go through the connection",
     'workspace.unblock.routes.all': "Everything",
-    'workspace.unblock.routes.allHint': "All sites and programs.",
+    'workspace.unblock.routes.allHint': "All sites you open.",
     'workspace.unblock.routes.except': "Everything except",
-    'workspace.unblock.routes.exceptHint': "Listed sites open without the VPN. Each site will see your address.",
+    'workspace.unblock.routes.exceptHint': "Listed sites open without the VPN and see your real address.",
     'workspace.unblock.routes.listExcept': "Sites to open directly, one per line",
     'workspace.unblock.routes.system': "Use for the whole computer",
     'workspace.unblock.routes.systemHint': "Otherwise only in programs where you set the address yourself.",
@@ -10065,7 +10065,7 @@ const messages = {
     'workspace.unblock.ev.network': "The network changed",
     'workspace.unblock.ev.restarted': "The connection restarted",
     'workspace.unblock.ev.other': "The connection state changed",
-    'workspace.unblock.err.generic': "It did not work. Try again. If it repeats, open the details and send the code to the developers.",
+    'workspace.unblock.err.generic': "It did not work. Try again. If it repeats, write to us.",
     'workspace.unblock.err.badKey': "This does not look like a link or a proxy. Copy it once more, from the first letter to the last.",
     'workspace.unblock.err.emptyField': "The field is empty. Paste the whole link there, from the first letter to the last.",
     'workspace.unblock.err.badKind': "The app does not support this kind of server. Ask for another one where you got it.",
@@ -10865,7 +10865,7 @@ const messages = {
     'workspace.unblock.cloud.found': "Servers found: {count}. Choose one in the field above.",
     'workspace.unblock.program.choose': "Choose…",
     'workspace.unblock.routes.blocked': "Only sites from my list",
-    'workspace.unblock.routes.blockedHint': "Other sites open without the VPN. Each site will see your address.",
+    'workspace.unblock.routes.blockedHint': "Other sites open without the VPN and see your real address.",
     'workspace.unblock.routes.listBlocked': "Sites that go through the connection, one per line",
     'workspace.sys.heldByOpen': "“{tab}” is using the system proxy now.",
     'workspace.unblock.entry.copyKey': "Copy the key",
@@ -11944,9 +11944,9 @@ const messages = {
     'workspace.unblock.places.connectCountry': "Connect through {country}",
     'workspace.unblock.places.showAll': "Show all servers: {count}",
     'workspace.unblock.places.checkedNow': "checked just now",
-    'workspace.unblock.places.agoMin': "checked {count} min ago",
-    'workspace.unblock.places.agoHour': "checked {count} h ago",
-    'workspace.unblock.places.agoDay': "checked {count} d ago",
+    'workspace.unblock.places.agoMin': "checked {count}\u00a0min ago",
+    'workspace.unblock.places.agoHour': "checked {count}\u00a0h ago",
+    'workspace.unblock.places.agoDay': "checked {count}\u00a0d ago",
     'workspace.unblock.places.ban': "Never use it again",
     'workspace.unblock.places.banAsk': "This server will not be tried any more. You can take that back at the end of the page Countries.",
     'workspace.unblock.places.pardon': "Allow the servers you turned away: {count}",
@@ -12779,6 +12779,7 @@ const messages = {
     'workspace.unblock.pause.note': "Sites open directly and see your address. The VPN comes back by itself at {time}.",
     'workspace.unblock.pause.now': "Turn on now",
     'workspace.unblock.pause.off60': "Turn off in an hour",
+    'workspace.unblock.pause.offHint': "Or turn the VPN off after an hour and leave it off:",
     'workspace.unblock.pause.offAt': "Turns off at {time}",
     'workspace.unblock.pause.offCancel': "Cancel auto turn off",
     'workspace.unblock.pause.shared': "Other devices are online through this connection, so it cannot be paused.",
@@ -22578,9 +22579,9 @@ const messages = {
     'workspace.unblock.job.wait': "Выполняем…",
     'workspace.unblock.routes.title': "Какие сайты идут через подключение",
     'workspace.unblock.routes.all': "Все",
-    'workspace.unblock.routes.allHint': "Все сайты и программы.",
+    'workspace.unblock.routes.allHint': "Все сайты, которые вы открываете.",
     'workspace.unblock.routes.except': "Все, кроме",
-    'workspace.unblock.routes.exceptHint': "Сайты из списка откроются без VPN. Каждый сайт увидит ваш адрес.",
+    'workspace.unblock.routes.exceptHint': "Сайты из списка откроются без VPN и увидят ваш настоящий адрес.",
     'workspace.unblock.routes.listExcept': "Сайты, которые открывать напрямую, по одному в строке",
     'workspace.unblock.routes.system': "Для всего компьютера",
     'workspace.unblock.routes.systemHint': "Иначе только в программах, где вы сами укажете адрес.",
@@ -23348,7 +23349,7 @@ const messages = {
     'workspace.unblock.ev.network': "Сеть сменилась",
     'workspace.unblock.ev.restarted': "Подключение перезапущено",
     'workspace.unblock.ev.other': "Состояние подключения изменилось",
-    'workspace.unblock.err.generic': "Не получилось. Повторите. Если ошибка не проходит, откройте подробности и отправьте код разработчикам.",
+    'workspace.unblock.err.generic': "Не получилось. Повторите. Если ошибка не проходит, напишите нам.",
     'workspace.unblock.err.badKey': "Это не похоже на ссылку или прокси. Скопируйте ещё раз, от первой буквы до последней.",
     'workspace.unblock.err.emptyField': "Поле пустое. Вставьте туда ссылку целиком, от первой буквы до последней.",
     'workspace.unblock.err.badKind': "Приложение не поддерживает такой вид сервера. Попросите другой у того, кто его дал.",
@@ -24148,7 +24149,7 @@ const messages = {
     'workspace.unblock.cloud.found': "Найдено серверов: {count}. Выберите нужный в поле выше.",
     'workspace.unblock.program.choose': "Выбрать…",
     'workspace.unblock.routes.blocked': "Только сайты из моего списка",
-    'workspace.unblock.routes.blockedHint': "Остальные сайты откроются без VPN. Каждый сайт увидит ваш адрес.",
+    'workspace.unblock.routes.blockedHint': "Остальные сайты откроются без VPN и увидят ваш настоящий адрес.",
     'workspace.unblock.routes.listBlocked': "Сайты, которые идут через подключение, по одному в строке",
     'workspace.sys.heldByOpen': "Системный прокси сейчас использует «{tab}».",
     'workspace.unblock.entry.copyKey': "Копировать ключ",
@@ -25227,9 +25228,9 @@ const messages = {
     'workspace.unblock.places.connectCountry': "Подключиться: {country}",
     'workspace.unblock.places.showAll': "Показать все серверы: {count}",
     'workspace.unblock.places.checkedNow': "проверен только что",
-    'workspace.unblock.places.agoMin': "проверен {count} мин назад",
-    'workspace.unblock.places.agoHour': "проверен {count} ч назад",
-    'workspace.unblock.places.agoDay': "проверен {count} д назад",
+    'workspace.unblock.places.agoMin': "проверен {count}\u00a0мин назад",
+    'workspace.unblock.places.agoHour': "проверен {count}\u00a0ч назад",
+    'workspace.unblock.places.agoDay': "проверен {count}\u00a0д назад",
     'workspace.unblock.places.ban': "Больше не использовать",
     'workspace.unblock.places.banAsk': "Приложение больше не будет пробовать этот сервер. Вернуть его можно в конце страницы «Страны».",
     'workspace.unblock.places.pardon': "Вернуть отключённые серверы: {count}",
@@ -26062,6 +26063,7 @@ const messages = {
     'workspace.unblock.pause.note': "Сайты открываются напрямую и видят ваш адрес. VPN включится сам в {time}.",
     'workspace.unblock.pause.now': "Включить сейчас",
     'workspace.unblock.pause.off60': "Отключить через час",
+    'workspace.unblock.pause.offHint': "Или просто выключить VPN через час:",
     'workspace.unblock.pause.offAt': "Отключится в {time}",
     'workspace.unblock.pause.offCancel': "Отменить отключение",
     'workspace.unblock.pause.shared': "Через это подключение выходят в интернет другие устройства, поэтому поставить его на паузу нельзя.",
@@ -36628,7 +36630,10 @@ function createDeskControls(kit) {
     const why = pause.can ? kit.tools().wifi?.running === true && 'pause.wifi' : pause.shared ? 'pause.shared' : session().phase !== 'connected' && 'ip.off';
     el('pause-why').hidden = !why;
     write(el('pause-why'), why ? label(why) : '');
-    el('pause-off').hidden = Boolean(asked) || resting || !pause.can;
+    const hideOff = Boolean(asked) || resting || !pause.can;
+    el('pause-off').hidden = hideOff;
+    el('pause-later').hidden = hideOff;
+    el('pause-off-hint').hidden = off || hideOff;
     write(el('pause-off'), label(off ? 'pause.offCancel' : 'pause.off60'));
     el('pause-off-at').hidden = !off;
     write(el('pause-off-at'), off ? label('pause.offAt', {time: clockTime(pause.until)}) : '');

@@ -4172,7 +4172,9 @@
     // Another network does not help against a server that forges sites.
     // Without the part that connects neither a key nor another country helps: first it has to arrive.
     const noModule = pictured && view?.core?.installed === false && ['download_failed', 'download_timeout'].includes(auto().code);
-    el('helps').hidden = !pictured || gone || silent || offline || unrestored || noModule || session().code === 'server_forged' || networkWants() === 'home.clock' || signIn;
+    // Refusing the system password prompt is not a network block: another Wi-Fi or proxy cannot help.
+    const refusedPassword = auto().code === 'device_refused' || ['reach.refused', 'reach.refusedKept'].includes(news?.key);
+    el('helps').hidden = !pictured || gone || silent || offline || unrestored || noModule || refusedPassword || session().code === 'server_forged' || networkWants() === 'home.clock' || signIn;
     el('home-own').hidden = gone || noModule || !el('helps').hidden;       // The same words are a card above.
     el('home-conf').hidden = gone;
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';

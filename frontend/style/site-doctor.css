@@ -53,6 +53,7 @@ html[data-theme="light"] .ob-sd-badge[data-state="closed"] { color: #be123c; bac
 @media (min-width: 560px) {
   .ob-sd-sites { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ob-sd-sites .ob-sd-row:is([data-state="closed"], [data-state="human"], [data-own]) { grid-column: 1 / -1; }
+  #ob-site-doctor .ob-sd-sites .ob-sd-row > .button { flex: 1 1 100%; }
 }
 @media (max-width: 520px) {
   .ob-sd-form, .ob-sd-pin { grid-template-columns: minmax(0, 1fr); }

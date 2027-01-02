@@ -49,7 +49,10 @@ function createDeskControls(kit) {
     const why = pause.can ? kit.tools().wifi?.running === true && 'pause.wifi' : pause.shared ? 'pause.shared' : session().phase !== 'connected' && 'ip.off';
     el('pause-why').hidden = !why;
     write(el('pause-why'), why ? label(why) : '');
-    el('pause-off').hidden = Boolean(asked) || resting || !pause.can;
+    const hideOff = Boolean(asked) || resting || !pause.can;
+    el('pause-off').hidden = hideOff;
+    el('pause-later').hidden = hideOff;
+    el('pause-off-hint').hidden = off || hideOff;
     write(el('pause-off'), label(off ? 'pause.offCancel' : 'pause.off60'));
     el('pause-off-at').hidden = !off;
     write(el('pause-off-at'), off ? label('pause.offAt', {time: clockTime(pause.until)}) : '');
