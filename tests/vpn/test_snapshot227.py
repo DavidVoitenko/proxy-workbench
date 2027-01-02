@@ -167,6 +167,42 @@ class ProfileRefresh(unittest.TestCase):
         with self.assertRaisesRegex(VpnError, 'not_active'):
             self.preview.subscriptions.wait_for_profile(key, revision=0)
 
+    def test_wait_tolerates_brief_lock_hold_and_refuses_long_hold(self):
+        key, _ = self.activate()
+        held, release = Event(), Event()
+
+        def hold():
+            with self.subs._lock:
+                held.set()
+                release.wait(2)
+
+        def release_soon():
+            time.sleep(0.05)
+            release.set()
+
+        with ThreadPoolExecutor(2) as worker:
+            task = worker.submit(hold)
+            self.assertTrue(held.wait(2))
+            try:
+                releaser = worker.submit(release_soon)
+                self.assertEqual(self.subs.wait_for_profile(key, revision=0)['result'], 'waiting')
+                releaser.result(timeout=2)
+                task.result(timeout=2)
+            finally:
+                release.set()
+
+        held.clear()
+        release.clear()
+        with ThreadPoolExecutor(1) as worker:
+            task = worker.submit(hold)
+            self.assertTrue(held.wait(2))
+            try:
+                with self.assertRaisesRegex(VpnError, '^busy$'):
+                    self.subs.wait_for_profile(key, revision=0)
+            finally:
+                release.set()
+                task.result(timeout=2)
+
     def test_gate_refusal_revoke_expiry_and_strict_scope(self):
         wait = self.subs.wait_for_profile
         local = self.post('issue', **self.options)
