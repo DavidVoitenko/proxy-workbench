@@ -1,0 +1,67 @@
+name: Nobody stays without internet
+
+# Kills the application, its core, its helpers and the servers at every moment of a connection, on real systems, and
+# looks from outside how long pages do not open, whether anything goes past the server, and what the window says.
+# The scripts change real settings of the machine. They refuse to start anywhere but on a machine of GitHub.
+on:
+  push:
+    branches: [new48/neverdark]
+    paths: [.github/workflows/neverdark.yml, .github/neverdark.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neverdark-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      rows: ${{ steps.read.outputs.rows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - id: read
+        run: echo "rows=$(jq -c . .github/neverdark.json)" >> "$GITHUB_OUTPUT"
+
+  moments:
+    name: ${{ matrix.way }} ${{ matrix.only }} / ${{ matrix.os }}
+    needs: plan
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.rows) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install pinned dependencies
+        run: python -m pip install --requirement requirements.txt
+      - name: Settings of a GNOME desktop
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends dbus gsettings-desktop-schemas dconf-gsettings-backend dconf-service libglib2.0-bin
+      - name: Kill, look and restore
+        shell: bash
+        env:
+          ONLY: ${{ matrix.only }}
+          XDG_CURRENT_DESKTOP: GNOME
+        run: |
+          ${{ runner.os == 'Linux' && 'dbus-run-session --' || '' }} python -B packaging/native_checks/neverdark.py ${{ matrix.way }} --only "$ONLY"
