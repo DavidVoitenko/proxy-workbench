@@ -44,4 +44,5 @@ jobs:
             tests.unblock.servers.test_desktop_way tests.unblock.service.test_unblock_service tests.unblock.service.test_unblock_truth \
             tests.web.test_quick_start_early tests.web.test_web_quick_start tests.web.test_self_update_page tests.web.test_quick_start_browser \
             tests.desktop.test_linux_events170 tests.desktop.updates.test_self_update tests.desktop.updates.test_linux_appimage \
+            tests.gateway.test_workspace_image tests.desktop.updates.test_version_notice \
             tests.delivery.test_linux_portable152 tests.delivery.test_portable_zip131 tests.native.test_source_startup168
