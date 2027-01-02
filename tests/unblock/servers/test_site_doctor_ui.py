@@ -328,7 +328,7 @@ class Window(unittest.TestCase):
     def test_a_refusal_of_the_service_is_said_in_words(self):
         panel = self.open()
         for code, text in (('shield_on', 'The chosen protection'), ('invalid_selection', 'You have chosen the server yourself'),
-                           ('busy', 'previous action is still running'), ('invalid_domain', 'for example example.org'),
+                           ('busy', 'already running or already on'), ('invalid_domain', 'for example example.org'),
                            ('local_server', 'a program on your computer'), ('not_running', 'First connect this computer'),
                            ('cancelled', 'The server changed during the check')):
             self.stub.replies['sites.retry'] = dict(ok=False, code=code)
