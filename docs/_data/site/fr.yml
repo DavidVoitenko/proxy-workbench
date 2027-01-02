@@ -327,6 +327,9 @@ download:
     portable: "Portable"
     portable_text: "Le ZIP ne demande aucune installation : décompressez-le dans un dossier à part."
     arm: "Sous Windows 11 pour Arm, l’application utilise l’émulation x64 et télécharge le module réseau Arm à la première connexion. Cette version ne fonctionne pas sous Windows 10 pour Arm."
+    arm_installer: "Programme d’installation pour ARM"
+    arm_portable: "Portable pour ARM"
+    arm_text: "Un ordinateur portable avec un processeur ARM, comme Snapdragon ? Prenez le fichier pour ARM. Vous hésitez ? Ouvrez **Paramètres → Système → Informations système → Type du système**. Le fichier habituel fonctionne aussi sur Windows 11 pour ARM."
   mac:
     heading: "Mac"
     text: "Vous ne savez pas quel modèle vous avez ? Ouvrez le menu Apple et choisissez **À propos de ce Mac**. Si vous voyez **Puce : Apple M…**, prenez le premier fichier. Si vous voyez **Processeur : Intel**, prenez le second. Il faut macOS 11 ou plus récent."
@@ -338,6 +341,7 @@ download:
     appimage: "AppImage pour x86_64"
     appimage_arm: "AppImage pour ARM64"
     wheel: "Paquet Python"
+    packages_text: "Sur Debian, Ubuntu, Mint et Kali, prenez le fichier .deb ; sur Fedora et openSUSE, le fichier .rpm. Ouvrez-le d’un double-clic : l’application apparaît dans le menu et se supprime comme n’importe quelle autre."
     wheel_text: "Le paquet a besoin de Python 3.11 ou plus récent. Installez-le dans un environnement virtuel, puis lancez `proxy-workbench`."
     setup: "Commandes d’installation"
     setup_path: manual
@@ -379,6 +383,7 @@ download:
       differs: "N’ouvrez pas ce fichier. Sa somme de contrôle ne figure pas parmi les fichiers de la version {version}. Supprimez-le et téléchargez-le à nouveau. Si elle est encore différente, posez-nous la question sur GitHub."
       failed: "La page n’a pas pu lire ce fichier. Vérifiez-le à la main, comme expliqué ci-dessous."
       proof: "Une somme identique montre que personne n’a modifié le fichier pendant son trajet jusqu’à vous. Elle ne confirme pas l’identité de l’éditeur."
+      defender: "Microsoft Defender a analysé les {n} fichiers de cette version le {date} et n’a rien trouvé. Un seul antivirus peut manquer quelque chose, alors comparez aussi la somme de contrôle."
     hand:
       title: "Vérifier à la main"
       steps:
@@ -388,7 +393,7 @@ download:
       sums: "Sommes de contrôle de la version {version}"
     open:
       title: "Ouvrez-le"
-      windows: "Lancez le fichier. Dans la fenêtre bleue, cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**. Dans le programme d’installation (en anglais), cliquez sur **Next**, **Install** et **Finish**. L’application s’ouvre dans une page de votre navigateur. Vous la retrouverez ensuite dans le menu Démarrer. Pas de bouton **Exécuter quand même** à cause du Contrôle intelligent des applications ? Consultez le lien ci-dessous."
+      windows: "Lancez le fichier. Dans la fenêtre bleue, cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**. Le programme d’installation utilise la langue de votre Windows : cliquez sur **Suivant**, **Installer** et **Terminer**. L’application s’ouvre dans une page de votre navigateur. Vous la retrouverez ensuite dans le menu Démarrer. Pas de bouton **Exécuter quand même** à cause du Contrôle intelligent des applications ? Consultez le lien ci-dessous."
       mac: "Ouvrez l’image disque téléchargée et faites glisser Proxy Workbench dans **Applications**. Lancez l’application depuis ce dossier. Dans l’avertissement, cliquez sur **Terminé**, pas sur **Placer dans la corbeille**. Ouvrez ensuite **Réglages Système → Confidentialité et sécurité**, descendez tout en bas et cliquez sur **Ouvrir quand même**. Sous macOS 14 ou une version antérieure, cliquez plutôt sur **Annuler**, puis sur l’application en maintenant la touche Contrôle, et choisissez **Ouvrir**. C’est le Mac qui demande votre mot de passe ; l’application ne le voit pas."
       android: "Ouvrez le fichier .apk téléchargé. Quand le téléphone vous le demande, autorisez le navigateur à installer des applications, installez Workbench VPN, puis retirez cette autorisation. Si le téléphone signale un virus, arrêtez l’installation."
       linux: "Autorisez l’exécution du fichier AppImage dans ses propriétés, puis ouvrez-le. L’application s’ouvre dans une page de votre navigateur."

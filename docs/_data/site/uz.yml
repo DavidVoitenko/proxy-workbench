@@ -324,6 +324,9 @@ download:
     portable: "O‘rnatilmaydigan"
     portable_text: "ZIP o‘rnatishni talab qilmaydi: uni alohida papkaga chiqaring."
     arm: "Arm uchun Windows 11 da ilova x64 emulyatsiyasida ishlaydi va birinchi ulanishda Arm tarmoq modulini yuklab oladi. Bu versiya Arm uchun Windows 10 da ishlamaydi."
+    arm_installer: "ARM uchun o‘rnatuvchi"
+    arm_portable: "ARM uchun o‘rnatilmaydigan"
+    arm_text: "Snapdragon kabi ARM protsessorli noutbukingiz bormi? ARM uchun faylni oling. Ishonchingiz komil emasmi? **Sozlamalar → Tizim → Haqida → Tizim turi** bo‘limini oching. Oddiy fayl ham ARM uchun Windows 11 da ishlaydi."
   mac:
     heading: "Mac"
     text: "Qaysi biri kerakligini bilmaysizmi? Apple menyusini ochib, **About This Mac** bandini tanlang. **Chip: Apple M…** deb yozilgan bo‘lsa, birinchi faylni oling. **Processor: Intel** bo‘lsa, ikkinchisini oling. macOS 11 yoki yangiroq versiya kerak."
@@ -335,6 +338,7 @@ download:
     appimage: "x86_64 uchun AppImage"
     appimage_arm: "ARM64 uchun AppImage"
     wheel: "Python paketi"
+    packages_text: "Debian, Ubuntu, Mint va Kali uchun .deb faylini, Fedora va openSUSE uchun .rpm faylini oling. Ikki marta bosib oching: ilova menyuda paydo bo‘ladi va boshqa ilovalar kabi o‘chirish mumkin."
     wheel_text: "Paket uchun Python 3.11 yoki yangiroq kerak. Uni virtual muhitga o‘rnating, so‘ng `proxy-workbench` ni ishga tushiring."
     setup: "O‘rnatish buyruqlari"
     setup_path: manual
@@ -376,6 +380,7 @@ download:
       differs: "Bu faylni ochmang. Uning nazorat yig‘indisi {version} versiya fayllarinikiga mos emas. Uni o‘chirib, qayta yuklab oling. Yana mos kelmasa, GitHub’da bizga xabar bering."
       failed: "Sahifa bu faylni o‘qiy olmadi. Quyida aytilgandek qo‘lda tekshiring."
       proof: "Moslik fayl sizga yetib kelguncha o‘zgartirilmaganini ko‘rsatadi. Nashriyotchining kimligini tasdiqlamaydi."
+      defender: "Microsoft Defender {date} kuni ushbu versiyaning barcha {n} ta faylini tekshirdi va hech narsa topmadi. Bitta tekshiruvchi biror narsani o‘tkazib yuborishi mumkin, shuning uchun nazorat summasini ham solishtiring."
     hand:
       title: "Qo‘lda sinash"
       steps:
@@ -385,7 +390,7 @@ download:
       sums: "{version} versiyasining nazorat yig‘indilari"
     open:
       title: "Ochish"
-      windows: "Faylni ishga tushiring. Ko‘k oynada **Batafsil**, keyin **Baribir ishga tushirish**ni bosing. O‘rnatuvchi ingliz tilida: **Next**, **Install** va **Finish** tugmalarini bosing. Ilova brauzeringizda sahifa sifatida ochiladi. Keyin uni Start menyusidan topasiz. Aqlli ilovalar boshqaruvi (Smart App Control) sababli **Baribir ishga tushirish** tugmasi yo‘qmi? Quyidagi havolaga qarang."
+      windows: "Faylni ishga tushiring. Ko‘k oynada **Batafsil**, keyin **Baribir ishga tushirish**ni bosing. O‘rnatuvchi Windows tilingizda ishlaydi: **Keyingi**, **Oʻrnatish** va **Tayyor** tugmalarini bosing. Ilova brauzeringizda sahifa sifatida ochiladi. Keyin uni Start menyusidan topasiz. Aqlli ilovalar boshqaruvi (Smart App Control) sababli **Baribir ishga tushirish** tugmasi yo‘qmi? Quyidagi havolaga qarang."
       mac: "Yuklab olingan faylni oching va Proxy Workbench’ni **Applications** papkasiga sudrab o‘tkazing. Uni o‘sha yerdan oching. Ogohlantirishda **Move to Trash** emas, **Done** tugmasini bosing. Keyin **System Settings → Privacy & Security** bo‘limini oching, pastga tushing va **Open Anyway** tugmasini bosing. macOS 14 va undan eski versiyalarda buning o‘rniga **Cancel** tugmasini bosing, keyin Control tugmasini bosib turib ilovani bosing va **Open** ni tanlang. Parolni Mac’ning o‘zi so‘raydi, ilova uni ko‘rmaydi."
       android: "Yuklab olingan .apk faylini oching. Telefon so‘rasa, brauzerga ilova o‘rnatishga ruxsat bering, Workbench VPN’ni o‘rnating va keyin ruxsatni yana o‘chirib qo‘ying. Agar telefon faylni virus desa — to‘xtang."
       linux: "AppImage fayli xususiyatlarida uni ishga tushirishga ruxsat bering, keyin oching. Ilova brauzeringizda sahifa sifatida ochiladi."
