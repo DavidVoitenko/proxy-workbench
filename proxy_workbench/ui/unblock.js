@@ -5094,6 +5094,7 @@
       const ownOnly = kind === 'sealed' ? Boolean(pair?.entry?.own) : Boolean(pair && pair.entry?.own && pair.exit?.own);
       el('public-mark').className = 'badge ' + (pair && !ownOnly ? kindTone.free : kind === 'sealed' ? kindTone.own : kindTone[kind]);
       write(el('public-mark'), label(kind === 'sealed' ? 'seal.kind' : 'kind.' + kind));
+      el('public-mark').title = kind === 'free' ? label('note.public') : '';       // No passwords here: said again on pointing.
     }
     const button = el('connect'), download = downloadSize();
     const busy = Boolean(flow) || Boolean(looking);
