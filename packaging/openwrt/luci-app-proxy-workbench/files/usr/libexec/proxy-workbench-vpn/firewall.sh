@@ -20,6 +20,7 @@ WAY_BIT="0x40000000"
 # uses it, so its questions can be told from those of the router itself.
 NAMES_PORT="10853"
 NAMES_UID="1"
+PREF_OWN="10047"
 PREF_DNS="10048"
 PREF_LOCAL="10049"
 PREF_TUNNEL="10050"
@@ -147,6 +148,33 @@ names_possible() {
 	[ -x "$DNSMASQ" ] && [ "$(uci -q get 'dhcp.@dnsmasq[0].noresolv' 2>/dev/null || true)" != "1" ]
 }
 
+# The ports of the router itself that are open to the outside in the firewall settings: "tcp 80" or "udp 5000-5010" in a
+# line. Ports that lead to a device at home are not among them.
+own_ports() {
+	uci -q show firewall 2>/dev/null | tr -d "'" | awk '
+	{
+		at = index($0, "=")
+		n = split(substr($0, 1, at - 1), part, ".")
+		if (n == 3) option[part[2], part[3]] = substr($0, at + 1)
+		else if (n == 2 && substr($0, at + 1) == "rule") rule[part[2]] = 1
+	}
+	END {
+		for (one in rule) {
+			if (option[one, "src"] != "wan" || option[one, "target"] != "ACCEPT" || option[one, "dest"] != "" ||
+				option[one, "enabled"] == "0" || option[one, "dest_port"] == "") continue
+			if (option[one, "name"] ~ /^Allow-(DHCP-Renew|DHCPv6)$/) continue
+			proto = " " tolower(option[one, "proto"]) " "
+			n = split(option[one, "dest_port"], port, " ")
+			for (i = 1; i <= n; i++) {
+				sub(/:/, "-", port[i])
+				if (port[i] !~ /^[0-9]+(-[0-9]+)?$/) continue
+				if (proto ~ /^  $| (tcp|6|tcpudp|all|any) /) print "tcp", port[i]
+				if (proto ~ /^  $| (udp|17|tcpudp|all|any) /) print "udp", port[i]
+			}
+		}
+	}' | sort -u || true
+}
+
 # All that the second table depends on, to see a change. Empty when nothing goes around the tunnel.
 ways_text() {
 	devices=$(direct_devices)
@@ -162,6 +190,7 @@ ways_text() {
 		for device in $(wan_devices); do
 			printf 'outside %s\n' "$device"
 		done
+		own_ports | sed 's/^/own /'
 	fi
 }
 
@@ -228,8 +257,8 @@ names_nft() {
 
 delete_rules() {
 	for family in -4 -6; do
-		for pref in "$PREF_DNS" "$PREF_LOCAL" "$PREF_TUNNEL"; do
-			left=16
+		for pref in "$PREF_OWN" "$PREF_DNS" "$PREF_LOCAL" "$PREF_TUNNEL"; do
+			left=64
 			while [ "$left" -gt 0 ] && ip "$family" rule del pref "$pref" >/dev/null 2>&1; do
 				left=$((left - 1))
 			done
@@ -247,6 +276,28 @@ flush_routes() {
 add_rules() {
 	ip "$1" rule add lookup main suppress_prefixlength 0 pref "$PREF_LOCAL" &&
 		ip "$1" rule add not fwmark "$2" lookup "$3" pref "$PREF_TUNNEL"
+}
+
+# What the router itself sends around the tunnel: the names for the devices that go directly and the answers of its own
+# opened ports. The marks of the second table come too late for them, because without a tunnel the first look for a route
+# already ends at "unreachable". The drop protection still lets only answers through.
+add_own_rules() {
+	printf '%s\n' "$ways" | while read -r kind what port; do
+		case "$kind" in
+			names)
+				family="-4"
+				case "$what" in *:*) family="-6" ;; esac
+				for proto in udp tcp; do
+					ip "$family" rule add uidrange "$NAMES_UID-$NAMES_UID" to "$what" ipproto "$proto" dport 53 \
+						lookup main pref "$PREF_OWN" >/dev/null 2>&1 || true
+				done
+				;;
+			own)
+				ip -4 rule add iif lo ipproto "$what" sport "$port" lookup main pref "$PREF_OWN" >/dev/null 2>&1 || true
+				! has_ipv6 || ip -6 rule add iif lo ipproto "$what" sport "$port" lookup main pref "$PREF_OWN" >/dev/null 2>&1 || true
+				;;
+		esac
+	done
 }
 
 add_guard() {
@@ -458,6 +509,7 @@ cmd_apply() {
 		add_rules -6 "$fwmark" "$route_table" || die "failed to add IPv6 rule"
 	fi
 
+	add_own_rules
 	printf '%s\n' "$resolvers" > "$RUN_DIR/resolvers"
 	for resolver in $resolvers; do
 		family="-4"

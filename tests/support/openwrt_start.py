@@ -333,6 +333,8 @@ class Home:
                 run('ip', '-n', name, 'addr', 'add', f'{address}/24', 'dev', f'{name}0')
                 run('ip', '-n', name, 'route', 'add', 'default', 'via', address.rsplit('.', 1)[0] + '.1')
         for name, last in (('phone', 50), ('tv', 51)):
+            # One address for each, so that the pages know them. The router offers others.
+            run('ip', 'netns', 'exec', name, 'sysctl', '-qw', f'net.ipv6.conf.{name}0.accept_ra=0')
             run('ip', '-n', name, '-6', 'addr', 'add', f'{LAN6}:{last}/64', 'dev', f'{name}0', 'nodad')
             run('ip', '-n', name, '-6', 'route', 'add', 'default', 'via', f'{LAN6}:1')
         log = open(self.folder / 'internet.out', 'w', encoding='utf-8')
@@ -488,11 +490,11 @@ class Home:
         assert not names, f'names of the home asked in the open: {names}'
 
     def reached(self):
-        """Who knocks from the internet: a port that leads to the phone, a port of the router itself, and the phone over IPv6."""
+        """Who knocks from the internet: a port that leads to the phone, a port of the router itself, and both over IPv6."""
         inet = self.inside('internet')
         return [word in run(*inet, 'curl', '-sS', '-m', '4', '--interface', source, url, ok=False) for word, source, url in (
             ('fresh.txt', SITE, f'http://{ROUTER}:8080/'), ('cgi-bin/luci', SITE, f'http://{ROUTER}/'),
-            ('fresh.txt', SITE6, f'http://[{LAN6}:50]:8000/'))]
+            ('fresh.txt', SITE6, f'http://[{LAN6}:50]:8000/'), ('cgi-bin/luci', SITE6, f'http://[{ROUTER6}]/'))]
 
     def lease(self, name, device):
         """The TV asks the router for an address and says its name, as every device does."""
@@ -585,7 +587,7 @@ class Home:
         for device in ('phone', 'tv', 'printer'):
             self.opens(ROUTER, device=device)
         self.opens(f'{LAN6}:50', 'six', '-6')
-        assert self.reached() == [True, True, True], self.reached()
+        assert self.reached() == [True] * 4, self.reached()
         self.router('sleep 1')
         before = self.rules()
 
@@ -601,7 +603,7 @@ class Home:
             self.wait_state('connected', 180)
             self.tunnel_works()
             assert self.router('uci get proxy_workbench_vpn.main.core').strip() == 'sing-box'
-            assert self.reached() == [False, False, False], 'an update must not open anything by itself'
+            assert self.reached() == [False] * 4, 'an update must not open anything by itself'
             time.sleep(20)                                      # Nobody looks at the page any more.
             work = self.work_of_the_watcher()
             print(f'  work of the watcher, thousandths of one processor: {old_work:.1f} before, {work:.1f} now', flush=True)
@@ -639,13 +641,13 @@ class Home:
         self.blocked('six', '-6')                               # The server has no IPv6, and nothing goes around it.
         self.opens(VPN, 'six')                                  # A name with both kinds of addresses still opens.
         assert self.log('doh', since), 'names must be asked through the tunnel'
-        assert self.reached() == [False, False, False], self.reached()
+        assert self.reached() == [False] * 4, self.reached()
         self.nothing_leaked(since)
 
         print('The opened ports answer when the owner wants it', flush=True)
         assert status['ports'] == {'open': False, 'count': 3}, status['ports']
         assert self.call('set_options', open_ports=True)['status']['ports']['open'] is True
-        self.wait('the opened ports', lambda: self.reached() == [True, True, True], 20)
+        self.wait('the opened ports', lambda: self.reached() == [True] * 4, 20)
         self.tunnel_works()
         self.nothing_leaked(since, answers=True)
 
@@ -670,7 +672,7 @@ class Home:
         self.router('/etc/init.d/firewall restart')
         self.tunnel_works()
         self.opens(ROUTER, device='tv')
-        assert self.reached() == [True, True, True], self.reached()
+        assert self.reached() == [True] * 4, self.reached()
         self.nothing_leaked(since, tv=True, answers=True)
 
         print('The core is killed and cannot start', flush=True)
@@ -682,7 +684,7 @@ class Home:
         self.blocked('six', '-6', seconds=3)
         self.blocked(device='printer', seconds=3)
         self.opens(ROUTER, device='tv')
-        assert self.reached() == [True, True, True], self.reached()
+        assert self.reached() == [True] * 4, self.reached()
         self.home_works()
         assert self.state() == ('reconnecting', 'tunnel_down'), self.state()
         self.router('mv /usr/bin/away /usr/bin/sing-box')
@@ -751,7 +753,7 @@ class Home:
         self.lease('living-room-tv', 'tv')
         self.tunnel_works()
         self.opens(ROUTER, device='tv')
-        assert self.reached() == [True, True, True], self.reached()
+        assert self.reached() == [True] * 4, self.reached()
         self.nothing_leaked(since, (VPN, 444), (LISTS, 443), tv=True, answers=True)
 
         self.own_server(since)
@@ -763,7 +765,7 @@ class Home:
         since = time.time() + 1
         time.sleep(1)
         self.opens(VPN, device='tv')
-        assert self.reached() == [False, False, False], self.reached()
+        assert self.reached() == [False] * 4, self.reached()
         self.nothing_leaked(since)
 
         if self.pictures:
@@ -777,7 +779,7 @@ class Home:
         self.same_rules(before)
         self.wait('page without the VPN', lambda: 'you came from ' + ROUTER in self.page(), 20)
         self.opens(f'{LAN6}:50', 'six', '-6')
-        assert self.reached() == [True, True, True], self.reached()
+        assert self.reached() == [True] * 4, self.reached()
 
         print('Removal while the VPN is on', flush=True)
         self.connect()

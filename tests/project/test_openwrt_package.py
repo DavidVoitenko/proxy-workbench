@@ -1086,7 +1086,15 @@ start_service || exit 1
         self.assertNotIn('iifname { "wan0" }', tables['proxy_workbench_ways'])
         self.assertNotIn('reboot', json.dumps(tables))
         self.assertEqual(subprocess.run(['sh', *fw, 'names'], env=env, capture_output=True, text=True).stdout, '10853\n')
+        # Without a tunnel the first look for a route would already refuse these questions.
+        self.assertIn('-4 uidrange 1-1 to 192.0.2.53 ipproto udp dport 53 lookup main pref 10047', self._rules())
 
+        uci = self._uci()
+        uci.update({'firewall.a': 'rule', 'firewall.a.src': 'wan', 'firewall.a.target': 'ACCEPT', 'firewall.a.dest_port': '22 5000:5010',
+                    'firewall.a.proto': 'tcp', 'firewall.b': 'rule', 'firewall.b.src': 'wan', 'firewall.b.dest': 'lan',
+                    'firewall.b.target': 'ACCEPT', 'firewall.b.dest_port': '81', 'firewall.c': 'rule', 'firewall.c.src': 'lan',
+                    'firewall.c.target': 'ACCEPT', 'firewall.c.dest_port': '82'})
+        (self.state_dir / 'uci.json').write_text(json.dumps(uci))
         self._options(direct='', open_ports='1')
         call('check', ok=False)
         call('keep')
@@ -1094,6 +1102,8 @@ start_service || exit 1
         tables = self._nft_tables()
         self.assertNotIn('ether saddr', tables['proxy_workbench_vpn'] + tables['proxy_workbench_ways'] + tables['fw4'])
         self.assertIn('iifname { "wan0" } ct direction original ct mark set', tables['proxy_workbench_ways'])
+        self.assertEqual([rule for rule in self._rules() if rule.endswith('pref 10047')],
+                         [f'-4 iif lo ipproto tcp sport {port} lookup main pref 10047' for port in ('22', '5000-5010')])
         # Only answers to what began outside may pass. Nothing that begins at home gets this mark.
         self.assertIn('ct direction reply ct mark & 0x40000000 != 0 accept', tables['proxy_workbench_vpn'])
         self.assertNotEqual(subprocess.run(['sh', *fw, 'names'], env=env, capture_output=True).returncode, 0)
