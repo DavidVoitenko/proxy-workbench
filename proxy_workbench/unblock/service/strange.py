@@ -31,7 +31,7 @@ from ..nodes.model import UnblockError
 from ..servers.portmap import load_private, save_private
 from . import stay as service_stay, truth as service_truth
 from .jobs import blocking, job, report
-from .promise import by_itself
+from .promise import _ITSELF, by_itself
 
 
 #: Seconds between two looks at the addresses of this computer, and between two looks at its router.
@@ -65,6 +65,7 @@ class Strange:
         self._running = self._calling = False
         self._fresh = False                     # What the person did a moment ago belongs to the network that is found next.
         self._at = None                         # The sign of the network of the last attempts and notices.
+        self._stops = self._starts = 0
         self._forget()
 
     def _forget(self):
@@ -152,12 +153,15 @@ class Strange:
     def asked(self, action):
         """A press of the person counts more than anything here, for the whole time in this network."""
         service = self._service
-        if action in ('start', 'auto.start') and not self._calling and service.returning is None:
+        if action in ('start', 'auto.start') and not _ITSELF.get() and not self._calling and service.returning is None:
+            self._starts += 1
             self._fresh = False
             self._note(strange_here=None, strange_off=None)
-        elif action == 'stop' and (service.private.get('strange_here') or service.options()['strange_on']):
-            self._fresh = self.place is None    # He was quicker than the look.
-            self._note(strange_here=None, strange_off=self.place and self.place.sign)
+        elif action == 'stop':
+            self._stops += 1
+            if service.private.get('strange_here') or service.options()['strange_on']:
+                self._fresh = self.place is None    # He was quicker than the look.
+                self._note(strange_here=None, strange_off=self.place and self.place.sign)
 
     def _note(self, **changes):
         with suppress(UnblockError):            # A full disk must not keep anybody from connecting or disconnecting.
@@ -234,6 +238,12 @@ class Strange:
                     or service.pause.active
                     or service.auto.hoping or service.returning is not None or service.coming or service.restoring)
 
+    def _still_auto(self, place, stops, starts, *, allow_busy=False):
+        """Whether an automatic connection in this network is still allowed after waiting on a check."""
+        return not (self._service._closed or not self.wanted() or self.place != place or self.place.mine
+                    or (not allow_busy and self._busy()) or self._stops != stops or self._starts != starts
+                    or self._service.private.get('strange_off') == place.sign)
+
     async def _decide(self, now):
         service, place = self._service, self.place
         if place.mine:
@@ -243,6 +253,7 @@ class Strange:
             return
         if self._busy() or service.private.get('strange_off') == place.sign or now < self._after:
             return
+        stops, starts = self._stops, self._starts
         if await blocking(service_truth._other_vpn):    # Two of them break each other. That one protects as well.
             self._after = now + AGAIN
             return
@@ -250,7 +261,7 @@ class Strange:
         if await diagnose.portal(service.sites.direct()):
             self._after = now + SIGN_IN         # Behind a VPN the page of the hotel would not open.
             return
-        if self._busy() or self.place != place or not self.wanted():
+        if not self._still_auto(place, stops, starts):
             return                              # Somebody was quicker.
         self._after = time.monotonic() + TRIES[min(self._tries, len(TRIES) - 1)]
         self._tries += 1
@@ -276,11 +287,14 @@ class Strange:
         return dict(action=action, loyal=own, **(
             dict(remember=False, device=False, system_proxy=True) if partly else {})), partly
 
-    async def _turn_on(self, place):
+    async def _turn_on(self, place, *, allow_busy=False):
         from .actions import _stopped
         service, connection = self._service, self._service.connection
+        stops, starts = self._stops, self._starts
         if (found := await blocking(self.way)) is None:
             return self._tell('noticeStrangeAsk', 'network_strange')
+        if not self._still_auto(place, stops, starts, allow_busy=allow_busy):
+            return                              # The person disconnected or connected while the helper was checked.
         request, partly = found
         self._note(strange_here=True)
         self._calling = True
@@ -305,9 +319,9 @@ class Strange:
         if service.promise.back():              # Nothing was promised, so nothing of the attempt stays on.
             self._note(strange_here=None)
             await _stopped(service)
-        if no_card and self.place == place and self.wanted():       # The card did not come. At least the browser, and at once.
+        if no_card and self._still_auto(place, stops, starts, allow_busy=True):      # The card did not come. At least the browser, and at once.
             self._no_card = place.sign
-            return await self._turn_on(place)
+            return await self._turn_on(place, allow_busy=True)
         if offline:                             # The network itself is not ready yet, and that is no news.
             self._tries, self._after = 0, time.monotonic() + AGAIN
         else:

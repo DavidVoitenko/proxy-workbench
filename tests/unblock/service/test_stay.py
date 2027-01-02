@@ -249,6 +249,78 @@ class ReturnTests(base.ReturnTests):
         base.until(lambda: self.view()['code'] == 'no_working_node' and self.service.returning is None)
         self.assertTrue(quiet(self.service))
 
+    def test_disconnect_during_return_helper_check_does_not_fail_or_reconnect(self):
+        import threading
+        self.connect(device=True)
+        base.until(lambda: self.view()['device'])
+        self.assertTrue(self.again((0,)))
+        # Replace service with fresh state matching restart: wanted=True, resume set.
+        entered, release = threading.Event(), threading.Event()
+        called = []
+
+        def slow_comes_back(_service):
+            entered.set()
+            release.wait(10)
+            return True
+
+        real_by_itself = base.service.by_itself
+
+        async def watch_by_itself(service, request):
+            called.append(request)
+            return await real_by_itself(service, request)
+
+        with mock.patch.object(stay, 'comes_back', slow_comes_back), \
+                mock.patch.object(base.service, 'by_itself', watch_by_itself):
+            future = self.service.loop.submit(self.service._come_back())
+            self.assertTrue(entered.wait(10))
+            self.ok('stop')
+            self.phase('stopped')
+            release.set()
+            future.result(10)
+        self.assertEqual(called, [])
+        self.assertEqual(self.view()['phase'], 'stopped')
+
+    def test_manual_connect_during_return_helper_check_sends_no_extra_start(self):
+        import threading
+        self.connect(device=True)
+        base.until(lambda: self.view()['device'])
+        self.assertTrue(self.again((0,)))
+        entered, release = threading.Event(), threading.Event()
+        called = []
+
+        def slow_comes_back(_service):
+            entered.set()
+            release.wait(10)
+            return True
+
+        real_by_itself = base.service.by_itself
+
+        async def watch_by_itself(service, request):
+            called.append(request)
+            return await real_by_itself(service, request)
+
+        with mock.patch.object(stay, 'comes_back', slow_comes_back), \
+                mock.patch.object(base.service, 'by_itself', watch_by_itself):
+            future = self.service.loop.submit(self.service._come_back())
+            self.assertTrue(entered.wait(10))
+            self.ok('start', device=True)
+            base.until(self.connected)
+            release.set()
+            future.result(10)
+        self.assertEqual(called, [])
+
+    def test_corrupted_resume_note_is_safe_in_keep_way(self):
+        self.connect()
+        self.service.returning = None
+        for once, partly in ((False, False), (True, True)):
+            self.service.private.set(resume='start', wanted=True)
+            self.service.truth.partly = partly
+            with mock.patch.object(self.service.connection, 'view', lambda: dict(current=None)):
+                self.service._keep_way(dict(once=once, ladder=False, without_server=False, only=None))
+            saved = self.service.private.get('resume')
+            self.assertIsInstance(saved, dict)
+            self.assertEqual(saved['action'], 'start')
+
 
 for name in [name for name in dir(base.ReturnTests) if name.startswith('test_') and name not in vars(ReturnTests)]:
     setattr(ReturnTests, name, None)
@@ -376,6 +448,34 @@ class CafeTests(cafe.Case):
                 self.ok('stop')
                 self.phase('stopped')
                 self.go(cafe.HOME, 'mine')
+
+    def test_disconnect_during_helper_check_in_strange_network_prevents_start(self):
+        import threading
+        from proxy_workbench.unblock.service import strange as strange_module
+        entered, release = threading.Event(), threading.Event()
+        called = []
+
+        def slow_comes_back(_service):
+            entered.set()
+            release.wait(10)
+            return True
+
+        real_by_itself = strange_module.by_itself
+
+        async def watch_by_itself(service, request):
+            called.append(request)
+            return await real_by_itself(service, request)
+
+        with mock.patch.object(stay, 'comes_back', slow_comes_back), \
+                mock.patch.object(strange_module, 'by_itself', watch_by_itself):
+            self.go(cafe.CAFE)
+            self.assertTrue(entered.wait(10))
+            self.ok('stop')
+            self.phase('stopped')
+            release.set()
+            cafe.time.sleep(.3)
+        self.assertEqual(called, [])
+        self.assertEqual(self.view()['phase'], 'stopped')
 
 
 class UndoTests(leave.UndoCase):

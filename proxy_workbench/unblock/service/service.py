@@ -35,7 +35,7 @@ from proxy_workbench.network import pace
 from ..nodes.model import UnblockError
 from ..servers.portmap import load_private, save_private
 from .connection import OPTIONS, Connection, broken_promise
-from .promise import Promise, by_itself
+from .promise import _ITSELF, Promise, by_itself
 from .exit import Exits
 from .jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of, failure, report
 from .many import Many
@@ -145,6 +145,7 @@ class Service:
         self.picked, self.rotator, self.wizard, self.dns_switch = None, None, None, None
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
         self.returning = None           # how `_come_back` connects, until it is done or the person presses Stop
+        self._presses = 0               # incremented on every manual start/stop so background attempts step aside
         self.restoring = False          # The start is giving back the settings of a run that was cut off.
         self.coming = False             # A connection that was on is about to come back for the first time.
         self._cloud_environment = None
@@ -311,7 +312,13 @@ class Service:
         if not await self.pause.over():
             return
         connection, self.returning = self.connection, self._noted()
-        whole, pauses = True, deque(self.returns)
+        whole, pauses, presses = True, deque(self.returns), self._presses
+
+        def obsolete():
+            return (self._closed or self.returning is None or self._presses != presses
+                    or not self._left_connected() or connection.starting or self.auto.active
+                    or (connection.session is not None and not connection.holding and (whole or not self.promise.alone)))
+
         await connection.obey()
         try:
             while pauses:
@@ -320,11 +327,11 @@ class Service:
                     if await blocking(self.network):
                         break
                     await service_wake.wait(self, 1)
-                if (connection.session is not None and not connection.holding and (whole or not self.promise.alone)      # His own.
-                        or connection.starting or self.auto.active
-                        or not self._left_connected()):
+                if obsolete():
                     return
                 partly = self.options()['device'] and not (whole and await blocking(service_stay.comes_back, self))
+                if obsolete():
+                    return
                 if self.returning.get('without_server') and not self.promise.back():
                     self.returning = dict(action='start')
                 reply = await by_itself(self, {**self.returning, **(
@@ -340,6 +347,8 @@ class Service:
                     self.private.set(resume=None)       # By the person, not by the end of the application.
                 if (not partly and whole and self.options()['device'] and self.promise.alone
                         and service_stay.card_failed(self, reply)):
+                    if self._closed or self.returning is None or self._presses != presses:
+                        return
                     whole = False           # The helper did not manage it. At least the browser, as without one.
                     pauses.appendleft(0)
                     continue
@@ -474,6 +483,8 @@ class Service:
         name = payload.get('action') if type(payload) is dict else None
         try:
             action, fields = actions.read(payload)
+            if name in ('start', 'auto.start', 'stop') and not _ITSELF.get():
+                self._presses += 1
             self.notices.asked(name)
             self.strange.asked(name)
             if not action.local:
@@ -1014,10 +1025,11 @@ class Service:
         """
         if self.application is None or settings is None and self._closed or settings is not None and self.promise.disconnected:
             return
+        saved = self._noted() if self.private.get('resume') else None
         if settings is None:
             way = self.returning
         elif settings.get('once'):          # Only the browser after a restart: the next one asks for the same again.
-            way = self.returning or (self.private.get('resume') if self.truth.partly else None)
+            way = self.returning or (saved if self.truth.partly else None)
         elif settings.get('ladder'):
             options = self.options()
             way = dict(action='auto.start') if options['auto'] or options['shield'] != 'one' else None
@@ -1028,8 +1040,8 @@ class Service:
         if way is not None and settings is not None and not settings.get('without_server'):
             # A return is no press: strangers' servers do not replace a silent own one then without a question.
             current = self.connection.view()['current']
-            if (current['source'] == 'personal' if current else (self.private.get('resume') or {}).get('loyal')):
-                way['loyal'] = True
+            if (current['source'] == 'personal' if current else bool(saved and saved.get('loyal'))):
+                way = dict(way, loyal=True)
         with suppress(UnblockError):
             self.private.set(resume=way)
 

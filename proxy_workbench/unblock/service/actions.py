@@ -424,6 +424,7 @@ def stop(service):
 
 async def _stopped(service):
     service.returning, service.coming = None, False
+    service._presses += 1
     service.jobs.cancel_all('countries_more')
     service.jobs.cancel_all('site_country')
     if service._lists is not None:
