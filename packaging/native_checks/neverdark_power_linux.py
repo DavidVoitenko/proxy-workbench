@@ -477,10 +477,11 @@ def play(bench, case):
             virtual.sleep()
             bench.slept = True
             time.sleep(25)
-            if case.how == 'other':
+            virtual.tell('system_wakeup')
+            if case.how == 'other':             # The lid opens somewhere else. A card that sleeps would not see the change.
+                time.sleep(1)
                 virtual.link('net0', False)
                 virtual.link('net1', True)
-            virtual.tell('system_wakeup')
         elif case.how == 'link':
             virtual.link('net0', False)
             time.sleep(12)
