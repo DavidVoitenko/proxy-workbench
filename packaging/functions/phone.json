@@ -902,6 +902,19 @@
   "guide_ok": true
  },
  {
+  "id": "android-ovpn-file",
+  "group": "Свои серверы и подписки",
+  "level": "simple",
+  "ru": "Открыть файл OpenVPN (.ovpn) на Android",
+  "en": "Open an OpenVPN file (.ovpn) on Android",
+  "what_ru": "Приложение открывает файл .ovpn из почты, загрузок или другой программы, спрашивает имя и пароль, если VPN их просит, и проверяет сервер.",
+  "what_en": "The app opens an .ovpn file from mail, downloads or another app, asks for the name and the password if the VPN wants them, and checks the server.",
+  "where": "Нажать файл .ovpn → Workbench VPN или Ещё → Свой сервер или прокси → Открыть файл",
+  "where_en": "Tap the .ovpn file → Workbench VPN, or More → My own server or proxy → Open a file",
+  "guide": "docs/start/i-have-a-key.ru.md#openvpn",
+  "guide_ok": true
+ },
+ {
   "id": "android-pin-or-auto-server",
   "group": "Свои серверы и подписки",
   "level": "expert",

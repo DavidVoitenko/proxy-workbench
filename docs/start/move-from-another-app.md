@@ -15,7 +15,7 @@ You are switching to Proxy Workbench from another VPN or proxy app and want to b
 
 **What transfers:** links (`vless://`, `vmess://`, `ss://` including Outline, `trojan://`, `hysteria2://`, `tuic://`, `anytls://`, `wireguard://`, `vpn://` from AmneziaVPN), `https://` subscriptions, Clash/Mihomo YAML, sing-box JSON, Xray/V2Ray JSON, SIP008 JSON, WireGuard/AmneziaWG `.conf`, Base64 lists and `.pwopen`.
 
-**What does not transfer:** OpenVPN (`.ovpn`), IKEv2, SoftEther, and closed paid-VPN apps that only sign in with email and password. If a provider offers a WireGuard `.conf` file in its account panel, you can import that file instead.
+**What does not transfer:** IKEv2, SoftEther, and closed paid-VPN apps that only sign in with email and password. If a provider offers a WireGuard `.conf` or an OpenVPN `.ovpn` file in its account panel, [open that file](i-have-a-key.md#openvpn) instead.
 
 1. In your old app (such as Hiddify, v2rayN, Nekobox, Clash, Outline, WireGuard or AmneziaVPN), copy your server links or subscription URL, or export the config file. Keep keys private.
 2. Disconnect and close the old VPN app so the two apps do not interfere ([How to turn off or remove any VPN](turn-off-vpn.md)).
@@ -25,7 +25,7 @@ You are switching to Proxy Workbench from another VPN or proxy app and want to b
 
 ## If it did not work
 
-- **The app does not recognize the file.** `.ovpn`, IKEv2 and SoftEther configs are not supported by our engine. Check if your provider gives a VLESS, Shadowsocks or WireGuard export.
+- **The app does not recognize the file.** IKEv2 and SoftEther configs are not supported by our engine. Check if your provider gives a VLESS, Shadowsocks, WireGuard or OpenVPN export. With an `.ovpn` file the program says [what it cannot do](i-have-a-key.md#openvpn).
 - **No server answers.** Make sure the old VPN is fully turned off and that your key has not expired ([Connect your own server](i-have-a-key.md)).
 - **Moving Proxy Workbench itself to another computer.** Use [Move to a new computer](new-computer.md) instead.
 

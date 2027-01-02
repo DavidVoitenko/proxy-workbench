@@ -43,7 +43,7 @@ from .local_ports import LOOPBACK, Barrier, free_port as _free_port     # noqa: 
 from . import pins, warm
 from ..nodes.model import SECRETS, UnblockError, unique
 from ..nodes import dns_guard
-from ..nodes.profile import _under, with_own_dns
+from ..nodes.profile import _under, single_key as _wg_key, with_own_dns
 
 
 TEST_URL = 'https://www.gstatic.com/generate_204'
@@ -967,11 +967,6 @@ def refused(cores, proxies, encode, *, timeout=15.0, cancelled=None):
 
 
 # -- node tests ------------------------------------------------------------
-
-def _wg_key(node):
-    """The private key of a WireGuard node, or None for other kinds."""
-    return node.options.get('private-key') if node.kind == 'wireguard' else None
-
 
 def measure(names, work, *, parallel, stopped, found, serial_key=None, stop_event=None):
     """Run `work(name)` for every name, at most `parallel` at once, and report in this thread.

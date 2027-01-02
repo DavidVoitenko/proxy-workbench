@@ -27,7 +27,8 @@ from .tools import Tool, agreed, local_path, stopper, through
 
 PHONE = 'workbench-vpn'                         # the Android application of this project
 #: What `OpenNodes.java` accepts. A proxy does not encrypt, so the phone takes `_PROXY_KINDS` only from the person.
-_PHONE_KINDS = ('anytls', 'http', 'hysteria2', 'socks5', 'ss', 'trojan', 'tuic', 'vless', 'vmess', 'wireguard')
+_PHONE_KINDS = ('anytls', 'http', 'hysteria2', 'openvpn', 'shadowquic', 'socks5', 'ss', 'sudoku', 'trojan', 'trusttunnel', 'tuic',
+                'vless', 'vmess', 'wireguard')
 _PROXY_KINDS = ('http', 'socks5')
 _CODES_RESERVE = 15                             # more would be a series of codes that nobody scans to the end
 

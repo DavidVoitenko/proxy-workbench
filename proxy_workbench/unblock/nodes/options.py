@@ -14,8 +14,8 @@ import re
 import ssl
 from urllib.parse import urlsplit
 
-from . import modern
-from .model import IMPORT_FIELDS, MAX_ITEMS, MAX_TEXT, Node, UnblockError, host as check_host, port
+from . import modern, openvpn
+from .model import IMPORT_FIELDS, LINES, MAX_ITEMS, MAX_TEXT, Node, UnblockError, host as check_host, port
 
 
 #: What broken input raises inside the parsers. Callers replace it with a code.
@@ -74,13 +74,18 @@ OPTIONS = _schema(
     'client-fingerprint fingerprint name-cert-verify ip-version plugin ports hop-interval up down obfs '
     'obfs-password obfs-param protocol protocol-param auth auth-str psk userkey mode port-range transport '
     'multiplexing handshake-mode traffic-pattern ip ipv6 private-key public-key pre-shared-key '
-    'private-key-passphrase udp-relay-mode congestion-controller',
+    'private-key-passphrase udp-relay-mode congestion-controller '
+    'proto dev data-ciphers-fallback comp-lzo ca cert key tls-auth key-direction tls-crypt tls-crypt-v2 '
+    'bbr-profile aead-method padding-rate table-type custom-table multiplex server-key udp-mode',
     'alterId heartbeat-interval request-timeout max-udp-relay-packet-size max-open-streams mtu version '
     'persistent-keepalive idle-session-check-interval idle-session-timeout min-idle-session udp-over-tcp-version '
-    'udp-over-stream-version obfs-min-packet-size obfs-max-packet-size insecure-concurrency idle-timeout tunnel-timeout',
+    'udp-over-stream-version obfs-min-packet-size obfs-max-packet-size insecure-concurrency idle-timeout tunnel-timeout '
+    'ping ping-restart tran-window handshake-timeout cwnd max-connections min-streams max-streams keep-alive-interval '
+    'max-datagram-frame-size recv-window-conn recv-window conns',
     'udp tfo mptcp tls skip-cert-verify global-padding authenticated-length udp-over-tcp disable-sni reduce-rtt '
-    'fast-open remote-dns-resolve udp-over-stream reuse disable-reuse',
-    texts='alpn dns allowed-ips host-key host-key-algorithms',
+    'fast-open remote-dns-resolve udp-over-stream reuse disable-reuse health-check quic zero-rtt disable-mtu-discovery',
+    'enable-pure-downlink', texts='alpn dns allowed-ips host-key host-key-algorithms data-ciphers quic-versions custom-tables',
+    peer_info='map', httpmask=_schema('mode host path-root multiplex', flag='disable tls'),
     port='raw', reserved='raw', plugin_opts='raw', obfs_opts='raw', headers='map', reality_opts=_REALITY,
     ech_opts=_ECH, realm_opts=_REALM, shadow_tls_opts=_schema('password', 'version'), mkcp_opts=_schema(
         'seed header', 'mtu tti uplink-capacity downlink-capacity write-buffer read-buffer', 'congestion'),
@@ -108,7 +113,8 @@ _NETWORKS = {'vless': ('tcp', 'ws', 'grpc', 'http', 'h2', 'xhttp'),
              'vmess': ('tcp', 'ws', 'grpc', 'http', 'h2', 'mkcp'), 'trojan': ('tcp', 'ws', 'grpc')}
 _REQUIRED = {'vless': ('uuid',), 'vmess': ('uuid',), 'trojan': ('password',), 'ss': ('cipher',),
              'wireguard': ('private-key', 'public-key'), 'anytls': ('password',), 'ssh': ('username',),
-             'ssr': ('cipher', 'password'), 'snell': ('psk',), 'mieru': ('username', 'password')}
+             'ssr': ('cipher', 'password'), 'snell': ('psk',), 'mieru': ('username', 'password'),
+             'trusttunnel': ('username', 'password'), 'shadowquic': ('username', 'password'), 'sudoku': ('key',)}
 _BROWSERS = frozenset((
     'chrome firefox safari ios android edge 360 qq random randomized chrome120 firefox120 safari16 chrome_psk '
     'chrome_psk_shuffle chrome_padding_psk_shuffle chrome_pq chrome_pq_psk').split())
@@ -187,7 +193,7 @@ def _typed(value, kind, field):
                 raise UnblockError('invalid_field', field)
             return text
         text, form = text.strip(' +' if field in _RANGES else None), _FORMS.get(field)
-        if not text or (form.fullmatch(text) if form else '\n' not in text or field == 'private-key'):
+        if not text or (form.fullmatch(text) if form else '\n' not in text or field in LINES):
             return _ordered(text) if text and field in _RANGES else text
     if kind == 'number' and type(value) in (str, int, float):
         if type(value) is float and value.is_integer() or re.fullmatch(r'\s*-?\d{1,18}\s*', str(value)):
@@ -777,7 +783,8 @@ def _sealed(kind, text):
     return False
 
 
-_CHECKS = {'naive': modern.check_naive, 'vless': _check_vless, 'vmess': _check_vmess, 'trojan': _check_trojan, 'ss': _check_ss,
+_CHECKS = {'naive': modern.check_naive, 'openvpn': openvpn.check, 'trusttunnel': modern.check_trusttunnel,
+           'shadowquic': modern.check_shadowquic, 'sudoku': modern.check_sudoku, 'vless': _check_vless, 'vmess': _check_vmess, 'trojan': _check_trojan, 'ss': _check_ss,
            'hysteria2': _check_hysteria2, 'tuic': _check_tuic, 'wireguard': _check_wireguard, 'ssh': _check_ssh,
            'hysteria': _check_hysteria, 'ssr': _check_ssr, 'snell': _check_snell, 'mieru': _check_mieru}
 
@@ -799,7 +806,8 @@ def make(options, name='', source='personal') -> Node:
     if type(kind) is not str or kind not in IMPORT_FIELDS:
         raise UnblockError('unsupported_type')
     fields = IMPORT_FIELDS[kind]
-    given = {str(key).replace('_', '-'): value for key, value in options.items() if value not in (None, '', False)}
+    given = {str(key).replace('_', '-'): value for key, value in options.items()
+             if value not in (None, '', False) or value is False and OPTIONS.get(str(key).replace('_', '-')) == 'switch'}
     if kind == 'naive':
         modern.naive_fields(given, fields | {'name', 'servername', 'dialer-proxy'})
     if 'shadow-tls-opts' in given and type(given['shadow-tls-opts']) is not dict:

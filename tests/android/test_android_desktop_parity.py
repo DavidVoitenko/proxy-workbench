@@ -58,6 +58,16 @@ class RecordedExamples(unittest.TestCase):
             with self.subTest(text=row['text']):
                 self.assertEqual(row, fresh, HINT.replace('golden.py', 'proxies.py'))
 
+    def test_openvpn_files(self):
+        spec = importlib.util.spec_from_file_location('android_ovpn', PHONE / 'tests/desktop/ovpn.py')
+        ovpn = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ovpn)
+        saved = json.loads(ovpn.FILE.read_text(encoding='utf-8'))
+        self.assertGreater(len(saved), 40)
+        for row, fresh in zip(saved, plain(ovpn.answers()), strict=True):
+            with self.subTest(text=row['text'][-60:]):
+                self.assertEqual(row, fresh, HINT.replace('golden.py', 'ovpn.py'))
+
     def test_ai_services(self):
         spec = importlib.util.spec_from_file_location('android_services', PHONE / 'tests/desktop/services.py')
         services = importlib.util.module_from_spec(spec)

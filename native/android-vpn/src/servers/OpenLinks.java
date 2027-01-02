@@ -153,7 +153,7 @@ public final class OpenLinks {
             + " remote-dns-resolve udp-over-stream disable-reuse").of("texts", "dns allowed-ips").of("raw", "reserved");
     private static final Shape OPTIONS = new Shape()
         .of("map", "headers").of("text", "type server uuid username password token cipher flow encryption network servername sni client-fingerprint"
-            + " fingerprint name-cert-verify plugin ip ipv6").of("number", "alterId").of("flag", "tls skip-cert-verify").of("texts", "alpn")
+            + " fingerprint name-cert-verify plugin ip ipv6").of("number", "alterId").of("flag", "tls skip-cert-verify quic health-check").of("texts", "alpn")
         .of("raw", "port plugin-opts").with("reality-opts", REALITY).with("ech-opts", ECH)
         .with("shadow-tls-opts", new Shape().of("text", "password").of("number", "version"))
         .with("ws-opts", new Shape().of("text", "path early-data-header-name").of("number", "max-early-data")
@@ -737,6 +737,11 @@ public final class OpenLinks {
 
     // ---- Reading ----
 
+    /** Every server of one link. Only a link of TrustTunnel holds several. */
+    static List<OpenNodes.Node> all(String link) {
+        return link.toLowerCase(Locale.ROOT).startsWith("tt://") ? TrustLink.read(link) : Collections.singletonList(parse(link));
+    }
+
     public static OpenNodes.Node parse(String link) {
         try { return read(link); }
         catch (OpenNodes.Failure known) { throw known; }
@@ -748,6 +753,7 @@ public final class OpenLinks {
         if (mark <= 0 || link.length() > 65536) throw bad("invalid_link");
         String scheme = link.substring(0, mark).toLowerCase(Locale.ROOT);
         boolean meeting = scheme.matches("(?:hy2|hysteria2)\\+realm(?:\\+http)?");
+        if (scheme.equals("tt")) return TrustLink.read(link).get(0);
         String kind = scheme.equals("hy2") || meeting ? "hysteria2" : scheme.equals("wg") ? "wireguard" : scheme.equals("https") ? "http"
             : scheme.equals("socks") || scheme.equals("socks5h") ? "socks5" : scheme;
         boolean proxy = kind.equals("http") || kind.equals("socks5");

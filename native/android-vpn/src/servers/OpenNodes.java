@@ -62,7 +62,7 @@ public final class OpenNodes {
 
     // ---- Accepted fields. engine/policy.go has the same table and applies it again. ----
 
-    private static final String COMMON = "type server port udp ip-version tfo mptcp smux";
+    private static final String DIALED = "type server port udp ip-version tfo mptcp", COMMON = DIALED + " smux";
     private static final String TLS =
         " tls sni servername alpn skip-cert-verify fingerprint name-cert-verify client-fingerprint reality-opts ech-opts shadow-tls-opts";
     private static final String TRANSPORT = " network ws-opts grpc-opts h2-opts http-opts xhttp-opts";
@@ -89,6 +89,16 @@ public final class OpenNodes {
             + " allowed-ips remote-dns-resolve dns amnezia-wg-option");
         accept("anytls", COMMON + " password client-fingerprint sni alpn skip-cert-verify fingerprint name-cert-verify ech-opts"
             + " idle-session-check-interval idle-session-timeout min-idle-session shadow-tls-opts disable-reuse");
+        accept("openvpn", DIALED + " proto dev cipher data-ciphers data-ciphers-fallback auth comp-lzo ca cert key tls-auth key-direction"
+            + " tls-crypt tls-crypt-v2 username password peer-info ping ping-restart tran-window handshake-timeout mtu"
+            + " remote-dns-resolve dns");
+        accept("trusttunnel", DIALED + " username password alpn sni skip-cert-verify fingerprint name-cert-verify ech-opts"
+            + " client-fingerprint health-check quic congestion-controller cwnd bbr-profile max-connections min-streams max-streams");
+        accept("shadowquic", DIALED + " username password sni alpn quic-versions udp-over-stream zero-rtt"
+            + " keep-alive-interval congestion-controller up down cwnd bbr-profile max-datagram-frame-size max-open-streams"
+            + " recv-window-conn recv-window disable-mtu-discovery");
+        accept("sudoku", DIALED + " key aead-method padding-rate table-type enable-pure-downlink custom-table custom-tables"
+            + " multiplex httpmask server-key udp-mode conns");
         accept("socks5", COMMON + " username password tls skip-cert-verify fingerprint name-cert-verify");
         accept("http", COMMON + " username password tls headers sni skip-cert-verify fingerprint name-cert-verify");
     }
@@ -96,7 +106,8 @@ public final class OpenNodes {
     private static final Map<String, String> REQUIRED = new HashMap<>();
     static {
         for (String line : new String[]{"vless uuid", "vmess uuid", "trojan password", "ss cipher password",
-                "wireguard private-key public-key", "anytls password"})
+                "wireguard private-key public-key", "anytls password", "openvpn ca", "trusttunnel username password",
+                "shadowquic username password", "sudoku key"})
             REQUIRED.put(line.split(" ", 2)[0], line.split(" ", 2)[1]);
     }
 
@@ -320,8 +331,9 @@ public final class OpenNodes {
             for (String place : new String[]{"sni", "servername", field})
                 if (options.get(place) instanceof String && !((String) options.get(place)).isEmpty()) name = (String) options.get(place);
             if (options.containsKey("ip") && kind.equals("tuic")) return this; // it dials that address already
+            if (kind.equals("sudoku")) return this; // its disguise takes the name of the site from this one
             boolean secure = Boolean.TRUE.equals(options.get("tls")) || options.containsKey("reality-opts")
-                || !Arrays.asList("vless", "vmess", "ss", "wireguard", "socks5", "http").contains(kind);
+                || !Arrays.asList("vless", "vmess", "ss", "wireguard", "socks5", "http", "openvpn").contains(kind);
             Map<String, Object> next = new LinkedHashMap<>(options);
             next.put("server", address);
             next.remove("ip-version");
@@ -390,6 +402,7 @@ public final class OpenNodes {
             // A Realm peer supplies UDP destinations after the list has been read. Checking the meeting URL alone
             // cannot keep its packets out of the home network. Only a personally added server may use it.
             if (kind().equals("hysteria2") && options.containsKey("realm-opts")) return false;
+            if (kind().equals("openvpn")) return false; // it holds the key of a person and comes from a file, never from a list
             if (kind().equals("tuic") && options.containsKey("ip") && !remote(options.get("ip"))) return false;
             Map<String, Object> down = copy(copy(options.get("xhttp-opts")).get("download-settings")); // answers may come from there
             return !bare(down) && remote(options.get("server")) && remote(down.getOrDefault("server", options.get("server")));
@@ -404,6 +417,7 @@ public final class OpenNodes {
             switch (kind()) {
                 case "vless": return (!secure || !Boolean.TRUE.equals(down.getOrDefault("tls", true))) && (inside.isEmpty() || inside.equals("none"));
                 case "vmess": return (!secure || !Boolean.TRUE.equals(down.getOrDefault("tls", true))) && ("none".equals(cipher) || "zero".equals(cipher));
+                case "sudoku": return "none".equals(options.get("aead-method"));
                 case "ss": return "none".equals(cipher) || "plain".equals(cipher) || "dummy".equals(cipher);
                 default: return open();
             }
@@ -444,13 +458,20 @@ public final class OpenNodes {
                 return first.containsKey("shadow-tls-opts") && !ShadowTls.protectedInside(first, !shared);
             }
             if (options.containsKey("shadow-tls-opts")) return !ShadowTls.protectedInside(options, !shared);
+            if (kind().equals("openvpn")) return OvpnFile.anybody(this);
             return Boolean.TRUE.equals(options.get("skip-cert-verify")) && options.get("fingerprint") == null;
+        }
+
+        private static final Map<String, String> SPOKEN = new HashMap<>();
+        static {
+            for (String name : new String[]{"OpenVPN", "TrustTunnel", "ShadowQUIC", "Sudoku"}) SPOKEN.put(name.toLowerCase(Locale.ROOT), name);
         }
 
         /** Safe for the screen: protocol, protection and address. */
         public String detail() {
             String shape = kind().equals("ss") ? "Shadowsocks" : kind().equals("wireguard")
-                ? (options.containsKey("amnezia-wg-option") ? "AmneziaWG" : "WireGuard") : kind().toUpperCase(Locale.ROOT);
+                ? (options.containsKey("amnezia-wg-option") ? "AmneziaWG" : "WireGuard")
+                : SPOKEN.getOrDefault(kind(), kind().toUpperCase(Locale.ROOT));
             String security = options.containsKey("shadow-tls-opts") ? " · ShadowTLS"
                 : options.containsKey("reality-opts") ? " · Reality"
                 : Boolean.TRUE.equals(options.get("tls")) ? " · TLS" : "";
@@ -601,6 +622,7 @@ public final class OpenNodes {
             require(document.containsKey(FORMAT), "unsupported_format");
             return document(document);
         }
+        if (OvpnFile.looks(text)) return own(OvpnFile.read(text).nodes("", ""));
         if (text.toLowerCase(Locale.ROOT).contains("[interface]"))
             return unique(WireGuardFile.nodes(text), 0, null);
         if (!onlyLinks(text)) {
@@ -617,7 +639,7 @@ public final class OpenNodes {
         return lines(decoded);
     }
 
-    private static final Pattern LINK = Pattern.compile("(?i)\\s*(?:#|//|(?:vless|vmess|trojan|ssr?|hysteria2?|hy2|tuic|anytls|wireguard|wg)(?:\\+[a-z+]{1,12})?://)");
+    private static final Pattern LINK = Pattern.compile("(?i)\\s*(?:#|//|(?:vless|vmess|trojan|ssr?|hysteria2?|hy2|tuic|anytls|wireguard|wg|tt)(?:\\+[a-z+]{1,12})?://)");
 
     /** A list of servers may have a million signs and needs no search for the letters of sellers. */
     private static boolean onlyLinks(String text) {
@@ -639,7 +661,7 @@ public final class OpenNodes {
             if (row.kind == null || row.kind.equals("https")) second.add(Node.of(row, "http", true));
         }
         for (String line : found.rest.split("\n")) if (line.contains("://")) {
-            try { nodes.add(OpenLinks.parse(line.trim())); }
+            try { nodes.addAll(OpenLinks.all(line.trim())); }
             catch (Failure unsupported) { skipped++; }
         }
         // Nothing but one that cannot work here, and the person can do something about it.
@@ -690,7 +712,7 @@ public final class OpenNodes {
         for (String line : text.split("[\r\n]+")) {
             line = line.replace("\uFEFF", "").trim();
             if (line.isEmpty() || line.startsWith("#") || line.startsWith("//")) continue;
-            try { nodes.add(OpenLinks.parse(line)); }
+            try { nodes.addAll(OpenLinks.all(line)); }
             catch (Failure unsupported) { skipped++; }
         }
         return unique(nodes, skipped, null);

@@ -24,7 +24,7 @@ import time
 import unittest
 
 from proxy_workbench.unblock.nodes import profile, profile_singbox
-from proxy_workbench.unblock.nodes.model import CLOSED, FIELDS, Node, UnblockError
+from proxy_workbench.unblock.nodes.model import CLOSED, FIELDS, IMPORT_FIELDS, Node, UnblockError
 from proxy_workbench.unblock.nodes.profile import Options, build, encode
 from proxy_workbench.vpn.distribution import resolve_pinned
 
@@ -783,7 +783,7 @@ class SingBoxTest(unittest.TestCase):
             'query': 'unsupported_plugin', 'cover': 'unsupported_pin'})
         self.assertEqual(tags['Auto']['outbounds'], ['reality'])
         self.assertEqual(refusal(profile_singbox.build, pool[1:], Options())[0], 'nothing_supported')
-        self.assertEqual(profile_singbox._CONVERTERS.keys(), FIELDS.keys())
+        self.assertEqual(profile_singbox._CONVERTERS.keys(), IMPORT_FIELDS.keys() - {'naive'})
         public = node('trojan', source='public')
         self.assertEqual(refusal(profile_singbox.build, [public], Options())[0], 'public_nodes_need_consent')
         self.assertNotIn('secret', repr(profile_singbox.build([node('trojan')], Options())))

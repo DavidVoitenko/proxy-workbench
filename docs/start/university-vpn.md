@@ -23,6 +23,12 @@ Leave **Always hide my address** turned off while using site exceptions: when it
 
 Never send university accounts, exams or internal resources through strangers’ free servers ([How safe is it?](is-it-safe.md)). On Windows and Linux you can also exclude a desktop app under **Programs without the VPN** ([One program through the VPN](one-program.md)); on macOS use the site list above.
 
+## Your university gave you a .ovpn file
+
+You can open it in Proxy Workbench itself, without a second program: **Internet → I have a .conf or .ovpn file** ([how it works](i-have-a-key.md#openvpn)). All sites then go through the university, and it sees their names.
+
+Keep the program of the university when it asks for a one-time code at every sign-in, or when the file leads only to its library and portal and not to the whole internet. Ask the campus helpdesk whether another program is allowed.
+
 ## If it did not work
 
 - **The campus portal asks to sign in again or refuses the address.** Add all university subdomains to **Everything except**, save, and reload the page.

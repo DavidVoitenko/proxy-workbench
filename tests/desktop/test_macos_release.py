@@ -110,6 +110,7 @@ class MacReleaseTests(unittest.TestCase):
         self.enterContext(patch.object(build, 'verify_bundle'))
         self.enterContext(patch.object(Path, 'symlink_to'))
         self.enterContext(patch.object(build.tray_helper, 'in_bundle', return_value=self.bundle / 'helper'))
+        self.enterContext(patch.object(build.links_helper, 'in_bundle', return_value=self.bundle / 'links'))
         self.enterContext(patch.object(desktop.shutil, 'which', side_effect=lambda name: name))
         commands = []
 
