@@ -47,7 +47,7 @@ You can also use `192.0.2.10:8080` in place of an ID if that is the address in y
 5. Send `GET /v1/exports/{id}` with `artifact_id` from the reply in place of `{id}`. Keep `job_id` for the job only.
 6. Check `item.state` and `item.expires_at`. The names in `item.manifest_json` tell you which files you can download.
 
-Always supply a nonempty `endpoint_ids` string for a selection. With no addresses, even `"kind":"selection"` can replace the active list. The `format` field picks a file from the set the app creates.
+A selection needs 1 to 1,000 addresses in `endpoint_ids`. To save the whole list, send `"kind":"published"`: it also replaces the active list. The `format` field picks a file from the set the app creates.
 
 ## Check what my program can use and download the file
 

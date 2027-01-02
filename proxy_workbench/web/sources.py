@@ -166,6 +166,8 @@ class SourceCatalogMixin:
                 for key, values in query.items()}
         if wanted:
             flat.pop('support', None)
+            page = source_management.parse_query(
+                {name: flat[name] for name in ('limit', 'offset') if flat.get(name) is not None}) or dict(limit=200, offset=0)
             flat['limit'] = source_management.MAX_ROWS
             flat['offset'] = 0
         with self.source_db() as db:
@@ -185,14 +187,7 @@ class SourceCatalogMixin:
                 if str(row.get('support') or '').replace('_', '-') in wanted]
         view['sources_all'] = len(view['sources'])
         view['total'] = len(rows)
-        try:
-            offset = max(0, int(query.get('offset') or 0))
-        except (TypeError, ValueError):
-            offset = 0
-        try:
-            limit = int(query.get('limit') or 200)
-        except (TypeError, ValueError):
-            limit = 200
+        offset, limit = page['offset'], page['limit']
         view['offset'] = offset
         view['limit'] = limit
         view['sources'] = rows[offset:offset + limit]
