@@ -37,4 +37,20 @@ python examples/converters/threeproxy.py proxies.txt
 python examples/converters/nginx_stream.py proxies.txt
 ```
 
+### Privoxy (версия из репозитория)
+
+Создайте конфигурацию Privoxy, принимающего соединения только на `127.0.0.1:8118`:
+
+```sh
+python examples/converters/privoxy.py proxies.txt > privoxy.cfg
+```
+
+Скрипт берёт первый подходящий URL HTTP или SOCKS5 с явно указанным портом.
+URL HTTP с логином пропускаются. Логины SOCKS5 сохраняются, только если
+их можно безопасно записать в конфигурацию (буквы латиницы, цифры, `.`, `_`,
+`~`, `-`). Если файл содержит пароль, храните его в закрытом месте.
+Некорректные строки пропускаются; при пустом или полностью некорректном списке
+скрипт завершится с кодом 1 и не создаст конфигурацию. Перед использованием
+результата проверьте код завершения.
+
 Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
