@@ -133,6 +133,7 @@ async def _begin(service, home, run):
         raise
     service._door_stopped = False
     await _hold(service, home)
+    service.marks.set(door=True)                # Right after a crash `recover` may have taken it off while this was opening.
     return reply
 
 
@@ -199,7 +200,7 @@ def recover(service):
     if 'door' not in service.tools:
         home = _door(service)
         home.recover()
-        if not home.left_open:
+        if not home.left_open and 'door' not in service.tools:
             service.marks.forget('door')
 
 

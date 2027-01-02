@@ -627,6 +627,20 @@ class Actions(fixture.Case):
         self.service.loop.run(self.service.close_ports())
         self.assertEqual((self.ports.log[-1], self.service.marks.get('door')), ('recover', None))
 
+    def test_the_cleaning_after_a_crash_does_not_forget_a_door_that_opens_meanwhile(self):
+        """Otherwise a second crash would leave its port open on the router."""
+        admit = self.home.admit
+
+        def while_cleaning(*args, **options):
+            made = admit(*args, **options)
+            door_actions.recover(self.service)
+            return made
+        with patch.object(self.home, 'admit', while_cleaning):
+            self.open()
+        self.assertTrue(self.service.marks.get('door'))
+        self.ok('door.stop')
+        self.assertIsNone(self.service.marks.get('door'))
+
     def test_another_computer_is_told_what_stays_here(self):
         self.assertEqual(self.ok('moving.look')['left'], ['results'])
         self.open()
