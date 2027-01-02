@@ -73,7 +73,7 @@ def own_system(name, work):
     run('dbus-daemon', '--system', '--fork')
     conf = Path(f'/run/{name}.conf')
     conf.write_text(f'[server]\nhost-name={name}\nuse-ipv6=no\nallow-interfaces=cable0\n[publish]\npublish-workstation=no\n[rlimits]\n')
-    start((Path(work) / f'{name}.avahi.log').open('ab'), 'avahi-daemon', '--debug', '--no-drop-root', '--no-chroot', '--no-rlimits', '-f', conf)
+    start((Path(work) / f'{name}.avahi.log').open('ab'), 'avahi-daemon', '--no-drop-root', '--no-chroot', '--no-rlimits', '-f', conf)
     wait(lambda: not run('avahi-browse', '--all', '--terminate', check=False).startswith('Failed'), 'avahi_not_started', 20, .5)
 
 
@@ -170,7 +170,7 @@ def home(work):
     Cast(tls, notes).start()
     start(log, 'ippeveprinter', '-vv', '-d', spool, '-k', '-p', PRINTER, '-n', 'pwbhome.local', '-f', 'application/pdf,text/plain,image/urf,image/pwg-raster',
           'PWB Printer')
-    subprocess.Popen(['shairport-sync', '-a', 'PWB Speaker', '-p', str(RAOP), '-o', 'stdout'], stdin=subprocess.DEVNULL,
+    subprocess.Popen(['shairport-sync', '-vv', '-a', 'PWB Speaker', '-p', str(RAOP), '-o', 'stdout'], stdin=subprocess.DEVNULL,
                      stdout=sound.open('ab'), stderr=log)
     start(log, '/usr/bin/python3', '-B', Path(__file__).resolve(), '--camera', work)
     start(log, sys.executable, '-B', Path(__file__).resolve(), '--lamp', work)
@@ -368,7 +368,8 @@ def computer(work):
     own_system('pwbcomputer', work)
     work, table, problems = Path(work), {}, []
     errands = Errands(work)
-    wait(lambda: errands.notes() and all(map(answers, (PRINTER, RAOP, CAMERA, LAMP, CAST))), 'home_not_ready', 60, .5)
+    for name, port in dict(printer=PRINTER, airplay=RAOP, camera=CAMERA, lamp=LAMP, cast=CAST).items():
+        wait(lambda: errands.notes() and answers(port), f'no_{name}_at_home', 40, .5)
     with ExitStack() as stack:
         data = work / 'data'
         say(printers(work))
