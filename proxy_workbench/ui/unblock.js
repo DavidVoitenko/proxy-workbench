@@ -297,6 +297,7 @@
     'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : '',
     programs: (key, code) => ({invalid_app: 'programs.wrong', app_only_starts: 'programs.starter', too_many_entries: 'programs.tooMany'}[code] || ''),
     ads: () => adsAsked ? 'ads.failed' : '',
+    undo: (key, code) => code === 'not_allowed' ? 'undo.terminal' : '',
     own: (key, code, reason) => reason === 'login_refused' ? 'own.refused' : code === 'port_busy' ? 'own.portBusy' : '',
     'wg-conf': (key, code) => ({
       conf_extension_required: 'wgConf.err.ext',
