@@ -33,7 +33,8 @@ class HomeGatewayPage(unittest.TestCase):
 
     def live(self):
         if self.status['on']:
-            self.stub.state['tools']['home_gateway'] = {key: value for key, value in self.status.items() if key != 'ok'}
+            self.stub.state['tools']['home_gateway'] = dict(
+                {key: value for key, value in self.status.items() if key != 'ok'}, running=True)
         else:
             self.stub.state['tools'].pop('home_gateway', None)
 
@@ -175,8 +176,78 @@ class HomeGatewayPage(unittest.TestCase):
                     opens()
                 self.sent(action)
                 self.page.wait_for_timeout(2500)
-                self.assertLessEqual(self.stub.actions().count(action), 2)
+                if action == 'home_gateway.status':
+                    self.assertEqual(self.stub.actions().count(action), 1)
+                    self.page.locator('#ob-tv-gateway').click()
+                    self.page.wait_for_timeout(400)
+                    self.assertEqual(self.stub.actions().count(action), 1)
+                else:
+                    self.assertLessEqual(self.stub.actions().count(action), 2)
                 del self.stub.replies[action]
+
+    def test_guide_link_matches_platform(self):
+        self.open(IDLE, lang='en')
+        self.assertTrue(self.page.locator('#ob-homegw-guide').get_attribute('href').endswith('/start/tv-through-computer.html'))
+        self.open(IDLE, lang='ru')
+        self.assertTrue(self.page.locator('#ob-homegw-guide').get_attribute('href').endswith('/start/tv-through-computer.ru.html'))
+        self.open(dict(IDLE, everything=False, web=False), lang='en')
+        self.assertTrue(self.page.locator('#ob-homegw-guide').get_attribute('href').endswith('/start/home-gateway.html'))
+
+    def test_consents_are_cleared_and_not_sent_silently(self):
+        self.open(dict(IDLE, saved=dict(mode='everything', devices=['192.168.1.60'])))
+        self.job('home_gateway.start', dict(started=False, issues=[dict(code='stranger_server'), dict(code='ipv6_enabled')]))
+        self.press('start')
+        self.settled('home_gateway.start', 1)
+        self.page.locator('#ob-homegw-agree').check()
+        self.page.locator('#ob-homegw-ipv6').check()
+        self.job('home_gateway.start', dict(started=True, issues=[]), **{key: RUNS[key] for key in ('on', 'mode', 'open', 'devices')})
+        self.press('start')
+        first = self.settled('home_gateway.start', 2)
+        self.assertTrue(first['accept_strangers'])
+        self.assertTrue(first['ipv6_off'])
+        self.job('home_gateway.stop', dict(stopped=True), on=False, open=False, reason='', devices=[])
+        self.press('stop')
+        self.settled('home_gateway.stop', 1)
+        self.assertFalse(self.page.locator('#ob-homegw-agree').is_checked())
+        self.assertFalse(self.page.locator('#ob-homegw-ipv6').is_checked())
+        self.job('home_gateway.start', dict(started=False, issues=[dict(code='vpn_needed')]))
+        self.press('start')
+        second = self.settled('home_gateway.start', 3)
+        self.assertFalse(second['accept_strangers'])
+        self.assertFalse(second['ipv6_off'])
+        self.job('home_gateway.start', dict(started=False, issues=[dict(code='stranger_server'), dict(code='ipv6_enabled')]))
+        self.press('start')
+        self.settled('home_gateway.start', 4)
+        self.page.locator('#ob-homegw-agree').check()
+        self.page.locator('#ob-homegw-ipv6').check()
+        self.page.locator('[name="ob-homegw-mode"][value="web"]').check()
+        self.assertFalse(self.page.locator('#ob-homegw-agree').is_checked())
+        self.assertFalse(self.page.locator('#ob-homegw-ipv6').is_checked())
+
+    def test_stale_printer_reply_does_not_reshow_tile(self):
+        import threading
+        release = threading.Event()
+        calls = 0
+
+        def reply(body):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                release.wait(5)
+                return dict(ok=True, mode='closed', printer=True)
+            return dict(ok=True, mode='normal', printer=False)
+
+        self.stub.replies['nearby.status'] = reply
+        tile = self.page.locator('#ob-home-printer')
+        truth.TruthPage.show(self, 'stale-printer', session=dict(device=True, since=10))
+        self.sent('nearby.status')
+        self.page.evaluate("document.querySelector('[data-ob-open=\"nearby\"]').click()")
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(150)
+        release.set()
+        self.page.wait_for_timeout(400)
+        self.assertTrue(tile.is_hidden())
+        del self.stub.replies['nearby.status']
 
     def test_a_system_that_cannot_says_where_to_go(self):
         self.open(dict(IDLE, everything=False, web=False))

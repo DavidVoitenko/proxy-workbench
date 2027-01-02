@@ -35860,14 +35860,17 @@ function createHealthPage(kit) {
 // forgotten. `home-gateway.js` makes it with the `kit` of `unblock.js`. A press leads to the card that opens the access again.
 function createHomePrinter(kit) {
   const {el, act, session, opened} = kit;
-  let away = false, asked = '', looking = false, visited = false;
+  let away = false, asked = '', looking = false, visited = false, seq = 0;
   el('tile-asking').after(el('home-printer'));
 
-  async function look(mark) {
+  async function look(mark, id) {
     looking = true;
+    let found = false;
     try {
-      away = (await act('nearby.status')).printer === true;
-    } catch { away = false; } finally { looking = false; }
+      found = (await act('nearby.status')).printer === true;
+    } catch { found = false; } finally { looking = false; }
+    if (id !== seq) return;
+    away = found;
     asked = mark;                               // Also after an error. The next connection asks again, and nobody in between.
     render();
   }
@@ -35877,12 +35880,14 @@ function createHomePrinter(kit) {
     else if (visited) {                         // The rules may be others after that card.
       visited = false;
       asked = '';
+      seq += 1;
     }
     const mark = whole ? String(now.since) : '';
     if (!whole) {
       away = false;
       asked = '';
-    } else if (asked !== mark && !looking) look(mark);
+      seq += 1;
+    } else if (asked !== mark && !looking) look(mark, ++seq);
     el('home-printer').hidden = !away;
   }
   return {render};
@@ -35902,20 +35907,32 @@ function createHomeGateway(kit) {
   const WAITS = ['vpn_needed', 'protected', 'only_programs', 'home_closed', 'stranger_server', 'other_network', 'forwarding_on'], AGAIN = 5000;
   // Whoever comes back later sees at once that a device is connected, without looking for the way that was chosen then.
   kit.slot('home-gateway').append(el('homegw-now'));
-  let now = null, found = [], issues = [], searched = false, chosen = false, after = '', drawn = '', asked = false, next = 0;
+  let now = null, found = [], issues = [], searched = false, chosen = false, after = '', drawn = '', asked = false, looking = false, next = 0;
 
   const mode = () => modes.find(item => item.checked)?.value || 'everything';
   const busy = () => kit.busy('homegw');
   const visible = () => el('tv-gateway-step').offsetParent !== null;
   const named = row => [row.address, row.label || (row.kind === 'screen' ? label('homegw.screen') : '')].filter(Boolean).join(' · ');
+  const clearConsents = () => {
+    el('homegw-ipv6').checked = false;
+    el('homegw-agree').checked = false;
+  };
+  const guideHref = () => {
+    const page = !now || now.everything || now.web ? 'tv-through-computer' : 'home-gateway';
+    el('homegw-guide').href = 'https://proxyworkbench.com/start/' + page + (lang === 'ru' ? '.ru' : '') + '.html';
+  };
 
   /** The first look at an open card also brings back what was chosen the last time. */
   async function look() {
+    if (looking) return;
     asked = true;
+    looking = true;
     try { now = await act('home_gateway.status'); } catch {
       asked = false;
       next = Date.now() + AGAIN;
       setTimeout(render, AGAIN);
+    } finally {
+      looking = false;
     }
     if (now && !chosen) {
       chosen = true;
@@ -35944,13 +35961,18 @@ function createHomeGateway(kit) {
       if (!devices.length) return kit.notice('homegw', {key: 'homegw.nothing'});
       issues = [];
       after = '';
-      const reply = await task('home_gateway.start', {devices, mode: mode(), ipv6_off: el('homegw-ipv6').checked,
-        accept_strangers: el('homegw-agree').checked, ...(mode() === 'web' && el('homegw-server').value && {server: el('homegw-server').value})});
+      const reply = await task('home_gateway.start', {devices, mode: mode(),
+        ipv6_off: !el('homegw-ipv6-box').hidden && el('homegw-ipv6').checked,
+        accept_strangers: !el('homegw-agree-box').hidden && el('homegw-agree').checked,
+        ...(mode() === 'web' && el('homegw-server').value && {server: el('homegw-server').value})});
       issues = list(reply.issues);
-      if (typed && reply.started) {
-        picked.add(typed);
-        el('homegw-address').value = '';
-        if (!found.some(row => row.address === typed)) found.push({address: typed});
+      if (reply.started) {
+        clearConsents();
+        if (typed) {
+          picked.add(typed);
+          el('homegw-address').value = '';
+          if (!found.some(row => row.address === typed)) found.push({address: typed});
+        }
       }
       await look();
     });
@@ -35979,6 +36001,7 @@ function createHomeGateway(kit) {
       box.checked = picked.has(row.address);
       box.addEventListener('change', () => {
         picked[box.checked ? 'add' : 'delete'](row.address);
+        clearConsents();
         drawn = JSON.stringify([found, [...picked], label('homegw.screen'), searched]);
       });
       const text = node('b', '', named(row));
@@ -36021,7 +36044,8 @@ function createHomeGateway(kit) {
       if (!now?.on) asked = false;
       return;
     }
-    if (!asked && !live && Date.now() >= next) look();
+    if (!asked && !looking && !live && Date.now() >= next) look();
+    guideHref();
     if (!now) return;
     const on = now.on === true, able = now.everything || now.web, rows = list(now.devices), codes = issues.map(row => row.code);
     el('homegw-form').hidden = on || !able;
@@ -36058,7 +36082,7 @@ function createHomeGateway(kit) {
     }
   }
   function language() {
-    el('homegw-guide').href = 'https://proxyworkbench.com/start/home-gateway' + (lang === 'ru' ? '.ru' : '') + '.html';
+    guideHref();
     drawn = '';
     render();
   }
@@ -36072,12 +36096,17 @@ function createHomeGateway(kit) {
   el('homegw-stop').addEventListener('click', stop);
   el('homegw-add').addEventListener('click', () => kit.openAdd());
   el('homegw-vpn').addEventListener('click', () => kit.goTo('', true, false, 'device-switch'));
-  for (const item of modes) item.addEventListener('change', () => { issues = []; render(); });
-  el('tv-gateway').addEventListener('click', () => { after = ''; setTimeout(look); });
+  el('homegw-address').addEventListener('input', clearConsents);
+  for (const item of modes) item.addEventListener('change', () => { issues = []; clearConsents(); render(); });
+  el('tv-gateway').addEventListener('click', () => {
+    after = '';
+    setTimeout(() => { if (visible() && !asked && !looking && Date.now() >= next) look(); });
+  });
   language();
   return {render, language, leave() {
     after = '';
     issues = [];
+    clearConsents();
   }};
 }
 // A file from a USB stick: is it real, fresh and for these systems. `kit` is described in `unblock.js`, where the cards are made.
