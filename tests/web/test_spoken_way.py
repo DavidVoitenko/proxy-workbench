@@ -46,8 +46,8 @@ SPEAK = """(() => {
 
 
 class ChromeReader:
-    def __init__(self, page):
-        self.page = page
+    def __init__(self, page, language):
+        self.page, self.button = page, screen_reader.BUTTON[language]
 
     def press(self, key):
         self.page.keyboard.press(key.capitalize())
@@ -87,6 +87,10 @@ class Compare(unittest.TestCase):
         record = screen_reader.Record(Scripted(['First'], ['Second'], ['Third']), None, 'en')
         record.find('two', 'Second', 'tab')
         self.assertEqual((record.wrong, record.steps[0]['heard']), ([], ['First', 'Second']))
+        record.reader.rows = [['Third, said by others'], ['Third it does this button']]
+        record.find('role', 'Third', 'tab', role='button')
+        self.assertEqual((record.wrong, len(record.steps[-1]['heard'])), ([], 2))
+        self.assertTrue(screen_reader.named(['Third button it does this'], 'Third', 'button'))
         record.find('none', 'Fourth', 'tab')
         self.assertEqual(record.wrong, ['en, none: silent about "Fourth"'])
 
@@ -127,7 +131,7 @@ class Spoken(unittest.TestCase):
                     page = chrome.new_page(viewport=dict(width=1280, height=900))
                     page.add_init_script(f'const BUTTON = {json.dumps(screen_reader.BUTTON[language])};{SPEAK}')
                     page.goto(way.url)
-                    record = screen_reader.go(ChromeReader(page), way, language)
+                    record = screen_reader.go(ChromeReader(page, language), way, language)
                 finally:
                     chrome.close()
                 if os.environ.get('SHOW'):

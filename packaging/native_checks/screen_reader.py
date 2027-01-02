@@ -40,6 +40,11 @@ def count(spoken, phrase):
     return len(re.findall(rf'(?<!\S){re.escape(plain(phrase))}(?!\S)', ' '.join(map(plain, spoken))))
 
 
+def named(spoken, name, role):
+    """Whether an element with this name and role was read. NVDA says the description after the role, VoiceOver before it."""
+    return any(plain(text).startswith(plain(name) + ' ') and role in plain(text).split() for text in spoken)
+
+
 class Record:
     """Everything that was heard, step by step, and what was wrong with it."""
 
@@ -72,22 +77,22 @@ class Record:
             elif times > 1 and phrase in once:
                 self.wrong.append(f'{self.language}, {name}: "{phrase}" is said {times} times')
 
-    def find(self, name, phrase, key, *, hear=()):
+    def find(self, name, phrase, key, *, role=None, hear=()):
         """Go on with the key for the next element until the reader names this one. A lost place is a fault too."""
         spoken = []
         for _ in range(MOST_TABS):
             self.reader.press(key)
             now = self.reader.heard(1)
             spoken += now
-            if count(now, phrase):
+            if named(now, phrase, role) if role else count(now, phrase):
                 break
         self.judge(name, spoken, hear=(phrase, *hear))
 
 
 def go(reader, way, language, *, tab='tab', enter='enter'):
-    """The whole way. `reader` has `press(key)` and `heard(seconds of silence)`, and the browser is open and in front."""
+    """The whole way. `reader` has its word for a button in `button`, `press(key)` and `heard(seconds of silence)`, and the browser is open and in front."""
     record = Record(reader, way, language)
-    texts, (fastest, other), button = record.texts, COUNTRIES[language], ' ' + BUTTON[language]
+    texts, (fastest, other) = record.texts, COUNTRIES[language]
     start = []
     for _ in range(10):                         # A slow machine needs a while until the page is there.
         start += reader.heard(3)
@@ -96,7 +101,7 @@ def go(reader, way, language, *, tab='tab', enter='enter'):
     record.judge('the first start', start, hear=(texts['first.title'],))
     record.find('the first answer', texts['first.open'], tab)
     record.step('the page Internet', enter, hear=(way_title(language),), phase='loaded')
-    record.find('the button', texts['connect'] + button, tab, hear=(texts['phase.stopped'], texts['home.helloHint']))
+    record.find('the button', texts['connect'], tab, role=reader.button, hear=(texts['phase.stopped'], texts['home.helloHint']))
     record.step('connect', enter, once=(texts['phase.auto'], texts['phase.connected']), phase='connected')
     record.find('the country', fastest, tab)
     record.step('the countries', enter, hear=(texts['countries.title'],))

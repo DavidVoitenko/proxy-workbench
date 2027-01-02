@@ -42,6 +42,7 @@ def script(text, seconds=15):
 
 class VoiceOver:
     """Its last phrase is asked many times a second. It has no list of phrases."""
+    button = 'button'                       # It speaks the language of the Mac, and the page its own.
 
     def __init__(self):
         self.said, self.last, self.stop = [], '', threading.Event()

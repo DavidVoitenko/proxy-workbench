@@ -56,7 +56,7 @@ def utterance(line):
 
 class Nvda:
     def __init__(self, program, folder, language):
-        self.log, self.at = folder / 'nvda.log', 0
+        self.log, self.at, self.button = folder / 'nvda.log', 0, screen_reader.BUTTON[language]
         settings = folder / 'settings'
         settings.mkdir()
         (settings / 'nvda.ini').write_text(SETTINGS.format(language=language), 'utf-8')
