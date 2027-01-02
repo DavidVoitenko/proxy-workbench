@@ -240,7 +240,8 @@ class PagesAndSelections(ApiCase):
             bench.conn.executemany(
                 'INSERT INTO observations(id, endpoint_id, access_id, access_revision, profile_id, profile_revision, '
                 "finished_at, verdict) VALUES (?, ?, 'a', 1, 'p', 1, ?, 'pass')",
-                [(f'o{number}', endpoint, number) for number in range(203)])
+                # Two checks can end in the same moment. No page may repeat or lose one.
+                [(f'o{number}', endpoint, number // 2) for number in range(203)])
             bench.conn.commit()
         path, seen = f'/v1/results/{endpoint}/observations', []
         page = self.ok('GET', path)
@@ -249,7 +250,7 @@ class PagesAndSelections(ApiCase):
         page = self.ok('GET', path, query='cursor=' + page['next_cursor'])
         seen += page['items']
         self.assertIsNone(page['next_cursor'])
-        self.assertEqual([item['finished_at'] for item in seen], list(range(202, -1, -1)))
+        self.assertEqual([item['id'] for item in seen], [f'o{number}' for number in range(202, -1, -1)])
         self.assertEqual(len(self.ok('GET', path, query='limit=3')['items']), 3)
 
     def test_a_selection_has_pages_and_no_invented_name(self):

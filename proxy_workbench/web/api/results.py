@@ -461,7 +461,7 @@ class ResultOperationsMixin:
                        + " AND ".join(clauses) + ") ") if clauses else ""
             rows = conn.execute(
                 'SELECT o.* FROM (SELECT rowid AS rid FROM observations '
-                f'WHERE endpoint_id=? {visible}ORDER BY finished_at DESC LIMIT ? OFFSET ?) recent '
+                f'WHERE endpoint_id=? {visible}ORDER BY finished_at DESC, rowid DESC LIMIT ? OFFSET ?) recent '
                 'CROSS JOIN observations o ON o.rowid=recent.rid', (endpoint, *args, limit + 1, offset))
             items = [dict(item) for item in rows]
         except sqlite3.Error:

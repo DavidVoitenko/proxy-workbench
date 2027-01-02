@@ -209,7 +209,7 @@ def _send(args):
             raise UnblockError('input_unreadable')
         try:
             key = getpass.getpass(tr('Ключ API: ', 'API key: ')) if sys.stdin.isatty() else sys.stdin.readline().strip()
-        except (OSError, UnicodeError):
+        except (EOFError, OSError, UnicodeError):
             raise UnblockError('invalid_key') from None
     rows = _rows(args)
     if args.type:

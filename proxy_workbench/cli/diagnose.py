@@ -120,7 +120,7 @@ def _cmd_diagnose(workbench, args, action):
         status = _diagnose_status(workbench) or {}
         # The scope of the published results, as the window reports it. Without
         # results there is no scope yet, and the report says so.
-        scope = dict(collection_id=status.get('collection_id'), profile_id=status['profile'],
+        scope = dict(collection_id=status.get('collection_id') or 'default', profile_id=status['profile'],
                      profile_revision=status.get('profile_revision') or 1) if status.get('profile') else None
         body = diagnostics.health_report(version=PRODUCT_VERSION,
                                          schema_version=workbench.conn.execute('PRAGMA user_version').fetchone()[0],
