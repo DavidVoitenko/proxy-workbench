@@ -331,9 +331,11 @@ class Spare(Faster):
                 return self._take_over([Result(node, code='timeout'), row], epoch)
         if others:
             rows, over, go = [Result(node, code='timeout')], threading.Event(), threading.Event()
-            # The best ones are enough most of the time. While servers of the person are among them, no stranger is.
-            best = next(iter(others.values())).source
-            first, unproven = [key for key, row in others.items() if not self._ordered() or row.source == best][:FIRST], []
+            # The best ones are enough most of the time. While servers of the person are among them, no stranger is, and while
+            # one of them suits what the person does, nobody who only answers sooner.
+            best = next(iter(others.values()))
+            first, unproven = [key for key, row in others.items() if (not self._ordered() or row.source == best.source)
+                               and (self._fits(row) or not self._fits(best))][:FIRST], []
 
             def hold(name):
                 if name not in first:
@@ -399,6 +401,8 @@ class Spare(Faster):
         self._home_at = now + self._away
         self._choose(rows, epoch, complete=True)
         self._vains, self._warm_at = 0, 0.0     # Another spare one is needed now.
+        if self._places and not self._fits(self._node(self._current)):
+            self._sweep_now = True              # Somebody is better than nobody. One that suits may only be slower to answer.
         if not asked:                           # Its last answer is some seconds old, so it has to give a new one at once.
             self._sure, self._hurry = None, True
             self._kick.set()

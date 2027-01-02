@@ -70,6 +70,9 @@ class Faster:
             return self._current
         return min(found, key=found.get, default=None)
 
+    def _fits(self, node):
+        return node is not None and node.key[:16] in self._places
+
     def _place(self, node):
         """For the order of the spare servers: those that suit come first."""
         return self._places.get(node.key[:16], len(self._places) + 1) if self._places else 0
@@ -109,7 +112,7 @@ class Faster:
             self._compare_at, self._pause = time.monotonic() + self._pause, min(2 * self._pause, LONGEST)
             # Who has said what the VPN is for gets no offer of a server that does not suit that.
             spares = [other for other in self._others(node.name).values() if other.key != node.key and self.permitted(
-                other, self._options) and (not self._places or other.key[:16] in self._places)][:SPARES]
+                other, self._options) and (not self._places or self._fits(other))][:SPARES]
             found = self._samples([node, *spares]) if spares else None
             if not found or self._current != node.name or not self._may_compare():
                 return
