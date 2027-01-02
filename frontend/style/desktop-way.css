@@ -1,3 +1,6 @@
 /* Which browser goes past the connection on this Linux desktop */
 #page-unblock #ob-desktop-way { width: 100%; }
-@media (width < 768px) { #page-unblock #ob-desktop-way { margin-bottom: 14px; } }
+@media (width < 768px) {
+  #page-unblock #ob-desktop-way { margin-bottom: 14px; text-align: start; }
+  #page-unblock :is(#ob-desktop-way, #ob-silent) .ob-actions > button { flex: 1 1 100%; }
+}

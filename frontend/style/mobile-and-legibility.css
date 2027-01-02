@@ -852,8 +852,9 @@ pre#log,
   min-height: 0;
 }
 /* Behind a tool stands the name of its page. These are words and no codes: the letters of the page, and room between the two. */
-#tool-finder-results button { gap: 14px; }
-#tool-finder-results .lang-menu-code { max-width: 42%; font-family: var(--font); font-size: 12.5px; text-align: end; }
+#tool-finder-results button { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: auto; }
+#tool-finder-results button::after { content: none; }
+#tool-finder-results .lang-menu-code { flex: 0 1 auto; max-width: 42%; font-family: var(--font); font-size: 12.5px; text-align: end; }
 
 @media (max-width: 680px) {
   .header-actions #open-tool-finder {

@@ -25292,8 +25292,9 @@ pre#log,
   min-height: 0;
 }
 /* Behind a tool stands the name of its page. These are words and no codes: the letters of the page, and room between the two. */
-#tool-finder-results button { gap: 14px; }
-#tool-finder-results .lang-menu-code { max-width: 42%; font-family: var(--font); font-size: 12.5px; text-align: end; }
+#tool-finder-results button { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: auto; }
+#tool-finder-results button::after { content: none; }
+#tool-finder-results .lang-menu-code { flex: 0 1 auto; max-width: 42%; font-family: var(--font); font-size: 12.5px; text-align: end; }
 
 @media (max-width: 680px) {
   .header-actions #open-tool-finder {
@@ -26135,6 +26136,7 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
   line-height: 1.3; text-decoration: underline; text-underline-offset: .32em; text-decoration-thickness: 1px;
 }
 #page-unblock .ob-link:hover { color: var(--pw-accent); }
+#page-unblock #ob-public > .ob-link { display: flex; }          /* Short words stood in one line with the tick below. */
 #page-unblock #ob-ways .ob-link { margin: 0; padding-inline-start: 0; }
 #ob-ways .ob-link::before { content: "←"; display: inline-block; margin-inline-end: 10px; }
 #page-unblock #ob-ways h2 { font-size: clamp(32px, 4cqw, 46px) !important; font-weight: 720; letter-spacing: -.02em; margin: 12px 0 26px; line-height: 1.12; }
@@ -27257,6 +27259,9 @@ html[data-theme="light"] #page-unblock :is(#ob-trial-call-verdict, #ob-call-apps
     grid-row: 2;
     justify-self: start;
   }
+
+  #page-unblock #ob-hero .ob-hero-text .ob-faster-switch { min-height: 44px !important; }
+  .ob-purpose-btn { min-width: 44px; }
 }
 #ob-road-ios.ob-picked > :is(#ob-apple, #ob-apple-manual) { display: none; }
 #ob-apple-name { min-width: 0; font-size: 18px; font-weight: 640; line-height: 1.25; }
@@ -27415,7 +27420,7 @@ html[data-theme="light"] #page-unblock .pw-health-mark { color: color-mix(in srg
 #page-unblock .ob-ended .ob-ended-close { display: grid; place-items: center; width: 44px; padding: 0; color: var(--ob-soft); }
 .ob-ended-close svg { width: 18px; height: 18px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; }
 #page-unblock .ob-robots { margin: 0; font-size: 16.5px; line-height: 1.45; color: var(--ob-soft); text-wrap: pretty; }
-@media (max-width: 767px) { #page-unblock .ob-ended { max-width: none; margin-top: 10px; } }
+@media (max-width: 767px) { #page-unblock .ob-ended { max-width: none; margin-top: 10px; } #page-unblock .ob-ended .ob-ended-share { min-height: 44px; } }
 /* The simple view has one button and nothing beside it. */
 #page-unblock.ob-simple .ob-ended { display: none; }
 
@@ -27595,7 +27600,10 @@ html[data-theme="light"] #page-unblock .pw-health-mark { color: color-mix(in srg
 }
 /* Which browser goes past the connection on this Linux desktop */
 #page-unblock #ob-desktop-way { width: 100%; }
-@media (width < 768px) { #page-unblock #ob-desktop-way { margin-bottom: 14px; } }
+@media (width < 768px) {
+  #page-unblock #ob-desktop-way { margin-bottom: 14px; text-align: start; }
+  #page-unblock :is(#ob-desktop-way, #ob-silent) .ob-actions > button { flex: 1 1 100%; }
+}
 
 /* ==========================================================================
    The shared shell fits every language from 320 px up: controls wrap or turn
@@ -31797,7 +31805,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .page:not(#page-unblock) .results-card :is(.proto-tag, td [class*="badge"], td .score, td .score *) { font: 600 13px/1.35 var(--font) !important; letter-spacing: normal !important; }
   .page:not(#page-unblock) .results-card td.country { white-space: nowrap; }
   .page:not(#page-unblock) .results-card .lat-dim, .page:not(#page-unblock) .results-card .lat-dim .lat-val { color: var(--ink-secondary) !important; opacity: 1 !important; }
-  .page:not(#page-unblock) .row-actions-group { display: flex !important; flex-wrap: wrap !important; justify-content: flex-end !important; gap: 6px !important; min-width: 154px; max-width: 236px; margin-inline-start: auto; }
+  .page:not(#page-unblock) .row-actions-group { display: flex !important; flex-wrap: wrap !important; justify-content: flex-end !important; gap: 6px !important; min-width: 120px; max-width: 236px; margin-inline-start: auto; }
   .page:not(#page-unblock) .pagination-nav { border: 0 !important; background: none !important; box-shadow: none !important; gap: 8px !important; }
   .page:not(#page-unblock) .results-card .country-flag { display: inline-block; margin-inline-end: 3px; }
   .page:not(#page-unblock) .result-total-pill, .page:not(#page-unblock) .page-badge { font: 600 14.5px/1.4 var(--font) !important; }
@@ -31898,6 +31906,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   #page-scan .scenario-card strong, #page-scan .scenario-meta > * { font: 650 16px/1.3 var(--font) !important; letter-spacing: -.01em !important; color: var(--ink) !important; white-space: normal !important; }
   #page-scan .scenario-icon { width: 42px !important; height: 42px !important; border-radius: 14px !important; }
   #page-scan .scenario-icon svg { width: 22px; height: 22px; }
+  #page-scan .scenario-card.active .scenario-tag { background: var(--shell-fill) !important; color: var(--shell-fill-ink) !important; }
   #page-scan .scenario-tag { padding: 4px 11px !important; border-radius: 99px !important; font: 600 13px/1.3 var(--font) !important; letter-spacing: normal !important; text-transform: none !important; }
 
   #page-scan .target { padding: 14px !important; border: 1px solid var(--shell-edge) !important; border-radius: 18px !important; background: color-mix(in srgb, var(--bg-surface) 50%, transparent) !important; box-shadow: none !important; height: auto !important; }
@@ -32133,7 +32142,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     font: 600 14.5px/1.25 var(--font) !important; letter-spacing: normal !important; text-transform: none !important; white-space: normal !important;
   }
   dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) .button-row { flex-wrap: wrap !important; }
-  dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) .button-row > .button { flex: 0 1 auto !important; }
+  dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) :is(.dialog-heading, .card-title) > .button { flex: none; }
+  @media (width >= 768px) { dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) .button-row > .button { flex: 0 1 auto !important; } }
   dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) .button.primary { background: var(--shell-fill) !important; color: var(--shell-fill-ink) !important; border-color: transparent !important; }
   @media (width < 768px) {
     dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) :is(.button:not(td .button), select, input:not([type="checkbox"], [type="radio"]), summary) { min-height: 44px !important; }
@@ -32654,8 +32664,8 @@ dialog.gone:not([open]) { display: none; }
 .gone .gone-look:hover { filter: brightness(1.07); }
 .gone .gone-forget { min-height: 44px; padding: 8px 12px; background: none; color: var(--gone-soft); font-size: 15px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
 .gone :is(button, summary):focus-visible { outline: 3px solid var(--gone-green); outline-offset: 3px; }
-.gone details { width: 100%; padding-top: 16px; border-top: 1px solid var(--gone-line); text-align: start; }
-.gone summary { min-height: 32px; color: var(--gone-ink); font-size: 16px; font-weight: 600; text-align: center; cursor: pointer; }
+.gone details { width: 100%; padding-top: 6px; border-top: 1px solid var(--gone-line); text-align: start; }
+.gone summary { box-sizing: border-box; min-height: 44px; padding-block: 10px; color: var(--gone-ink); font-size: 16px; font-weight: 600; text-align: center; cursor: pointer; }
 .gone details p { max-width: none; margin-top: 10px; font-size: 15.5px; }
 @media (prefers-reduced-motion: reduce) { .gone .gone-wait i { animation: none; } }
 /* Accessibility safeguards: skip link, dialog focus rings, forced colors and reduced motion. */
@@ -32695,6 +32705,7 @@ dialog[open] :focus-visible {
 /* A title gets the focus only to be read aloud. Nobody can press it, so it has no frame. */
 dialog[open] :is(h1, h2, h3)[tabindex="-1"]:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 
 @media (forced-colors: active) {
@@ -33160,4 +33171,4 @@ html[dir="rtl"] #lang-menu .lang-menu-name { text-align: right; }
 
 /* Korean breaks between words, Japanese between phrases. The browser would break them after any letter. */
 :root:lang(ko) body { word-break: keep-all; }
-:root:lang(ja) :is(h1, h2, h3, b, strong, summary, button, label, .nav span, .hint, p) { word-break: auto-phrase; }
+:root:lang(ja) :is(h1, h2, h3, b, strong, summary, button, label, .nav span) { word-break: auto-phrase; }

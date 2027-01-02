@@ -208,4 +208,4 @@ html[dir="rtl"] #lang-menu .lang-menu-name { text-align: right; }
 
 /* Korean breaks between words, Japanese between phrases. The browser would break them after any letter. */
 :root:lang(ko) body { word-break: keep-all; }
-:root:lang(ja) :is(h1, h2, h3, b, strong, summary, button, label, .nav span, .hint, p) { word-break: auto-phrase; }
+:root:lang(ja) :is(h1, h2, h3, b, strong, summary, button, label, .nav span) { word-break: auto-phrase; }

@@ -268,6 +268,77 @@ class Walk:
             self.stop('ob-' + name, full=True)
         self.go('')
 
+    def moments(self):
+        """What stands on the first page and in a sheet only for some minutes: a pause, an offer, an answer, a closed program."""
+        state, replies, soon = self.stub.state, self.stub.replies, int(time.time()) + 900
+        tray = dict(ok=True, supported=True, enabled=False, override=False, status='off', autostart=True, watch=False, login_supported=True, gateway=False)
+        self.context.route(self.url + 'api/tray-settings', lambda route: route.fulfill(json=tray))
+        call = dict(loss_pct=3.2, delay_ms=82.4, jitter_ms=7.1, spread_ms=20, bytes_total=460000, offer_other=True, closed=False, real_call_tried=False, verdict='rough', mode='two_servers')
+        friend = dict(id='g1', name='Anna', kind='minecraft_java', ports=[dict(protocol='tcp', port=51234)], expires=soon, over=False, seen=None, connected=False, lines=0, outdated=False, silent=[])
+        door = dict(running=True, phase='running', waiting=False, by_hand=False, only_ipv6=False, guests=[friend], connected=0, again=False, stopped_by_protection=False)
+        server = dict(name='Server of a friend', address='198.51.100.7:443', kind='vless', transport='tcp', security='tls')
+
+        def reset():
+            self.stub.connected()
+            state['session'].update(way='key', sites='connection', address_hidden=True, system_proxy=True, system_proxy_wanted=True, device=False, code=None, reason=None)
+            state.update(pause=dict(kind=None, until=None, can=True, asks=False), previous=None, desktop_way=None, ended=None)
+            state['auto'].update(code=None)
+            state['truth'].update(faster=None, test_call=None)
+            state['truth']['purpose'].update(purpose='everything', matched=None, note=None, numbers=None)
+            state['game'].update(silent=None, active=False)
+
+        def see(name, place='', press='', wait=''):
+            self.page.goto('about:blank')
+            self.page.goto(self.url + (f'?ob={place}' if place else '') + '#unblock')
+            self.until("document.querySelector('#ob-hero').dataset.phase !== 'loading'")
+            self.page.wait_for_timeout(300)
+            if press:
+                self.page.locator(press).first.click()
+            if wait:
+                self.page.locator(wait).first.wait_for()
+            self.stop('moment-' + name, full=True)
+            reset()
+
+        reset()
+        state['pause'] = dict(kind='off', until=soon, can=True, asks=True)
+        see('pause', 'pause', '#ob-pause-times [data-minutes="5"]', '#ob-pause-ask')
+        state['session'].update(phase='paused', sites='direct', way=None, address_hidden=None)
+        state['pause'] = dict(kind='pause', until=soon, can=True, asks=False)
+        see('paused')
+        state.update(previous=dict(own=False, name=None, country='GB'), desktop_way=dict(firefox=True, chrome=False, window='Google Chrome'))
+        state['game'].update(enabled=True, active=True, silent=dict(name='Helsinki Core', waiting=False))
+        see('silent')
+        state['truth'].update(faster=dict(id='n2', name='Berlin 1', current_kbps=900, spare_kbps=12400))
+        state['truth']['purpose'].update(purpose='calls', matched=True, numbers=dict(udp_ms=48, spread_ms=9, loss_pct=4))
+        see('faster')
+        state['truth'].update(test_call=call)
+        replies['calls.check'] = lambda body: self.stub.job('calls.check', lambda: None, result=dict(ok=False, changed=False, needs_device=True, suggested=dict(id='n2', name='Berlin 1', udp_ms=30), apps=[
+            dict(app='telegram', name='Telegram', ok=False, code='udp_blocked', udp_ms=None), dict(app='zoom', name='Zoom', ok=True, code=None, udp_ms=42)]))
+        see('calls', 'check', '#ob-call-apps-run', '#ob-call-apps-list li')
+        state['session'].update(running=False, phase='stopped', current=None, way=None, sites='direct', address_hidden=False, since=None)
+        state['ended'] = dict(seconds=4320, bytes=340_000_000, country='NL', at=int(time.time()))
+        see('ended')
+        state['session'].update(running=False, phase='stopped', current=None, way=None, sites='direct', code='nothing_worked', reason='sign_in_first', since=None)
+        state['auto'].update(code='nothing_worked')
+        see('sign-in')
+        replies['check.break'] = dict(ok=True, status='leaked', fixes=['device'], browser=True, channels=dict(ipv4='leaked', ipv6='unavailable', dns='leaked'), restored=False)
+        see('break', 'break', '#ob-break-run', '#ob-break-state')
+        replies['sites.slow'] = lambda body: self.stub.job('sites.slow', lambda: None, dict(other_ms=90, peers=1, bytes=2048, code='site', status=200, site_ms=1900, reference_ms=80))
+        see('site', 'site-doctor', '#ob-sd-chips button', '#ob-sd-answer')
+        replies['link.preview'] = dict(ok=True, confirm='c' * 24, count=1, servers=[server], skipped=0)
+        state['tools']['links'] = dict(waiting=dict(kind='vless', at=int(time.time())))
+        see('link', 'open-link')
+        state['tools']['links'] = dict(waiting=None)
+        state['tools']['homepc'] = dict(state['tools']['homepc'], door=door, visit=dict(running=False, again=False, stopped_by_protection=False))
+        replies['homepc.status'] = dict(ok=True, **state['tools']['homepc'])
+        see('door', 'homepc')
+        # The program is gone: three questions stay without an answer.
+        self.context.route(self.url + '**', lambda route: route.abort())
+        self.page.evaluate("for (let n = 0; n < 3; n++) fetch('/api/state').catch(() => {}); document.dispatchEvent(new Event('visibilitychange'))")
+        self.page.locator('dialog.gone').wait_for()
+        self.page.evaluate("for (const fold of document.querySelectorAll('dialog.gone details')) fold.open = true")
+        self.stop('moment-closed')
+
     def dialogs(self):
         self.page.keyboard.press('Control+k')
         self.page.locator('#tool-finder[open]').wait_for()
@@ -307,6 +378,7 @@ class EveryPageFits(unittest.TestCase):
             walk.tabs(SIMPLE, 'simple-')
             walk.page.evaluate("showTab('unblock')")
             walk.internet()
+            walk.moments()
         self.assertEqual(walk.errors, [])
         self.assertEqual(walk.found, [])
 
