@@ -52,8 +52,8 @@ class ChromeReader:
     def press(self, key):
         self.page.keyboard.press(key.capitalize())
 
-    def heard(self):
-        return screen_reader.quiet(lambda: self.page.evaluate('window.said.splice(0)'), .9)
+    def heard(self, seconds):
+        return screen_reader.quiet(lambda: self.page.evaluate('window.said.splice(0)'), seconds)
 
 
 class Scripted:
@@ -65,7 +65,7 @@ class Scripted:
     def press(self, key):
         pass
 
-    def heard(self):
+    def heard(self, seconds):
         return self.rows.pop(0) if self.rows else []
 
 

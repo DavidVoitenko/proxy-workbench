@@ -49,17 +49,19 @@ class Record:
 
     def step(self, name, press=None, *, hear=(), once=(), phase=None):
         """Press a key, wait for the connection and for silence, and compare. `hear` may come again, `once` may not."""
-        self.reader.heard()                     # What was still said about the step before does not count here.
+        self.reader.heard(.5)                   # What was still said about the step before does not count here.
+        before = self.way.searches() if phase == 'connected' else None
         if callable(press):
             press()
         elif press:
             self.reader.press(press)
         try:
             if phase:
-                self.way.loaded() if phase == 'loaded' else self.way.phase(phase)
+                self.way.loaded() if phase == 'loaded' else self.way.phase(phase, after=before)
         except TimeoutError as exc:
             self.wrong.append(f'{self.language}, {name}: {exc}')
-        self.judge(name, self.reader.heard(), hear, once)
+        # The page looks at the state every two seconds, so the answer may come a moment later.
+        self.judge(name, self.reader.heard(3 if phase else 1.5), hear, once)
 
     def judge(self, name, spoken, hear=(), once=()):
         self.steps.append(dict(step=name, heard=spoken))
@@ -75,7 +77,7 @@ class Record:
         spoken = []
         for _ in range(MOST_TABS):
             self.reader.press(key)
-            now = self.reader.heard()
+            now = self.reader.heard(1)
             spoken += now
             if count(now, phrase):
                 break
@@ -83,10 +85,10 @@ class Record:
 
 
 def go(reader, way, language, *, tab='tab', enter='enter'):
-    """The whole way. `reader` has `press(key)` and `heard()`, and the browser is open and in front."""
+    """The whole way. `reader` has `press(key)` and `heard(seconds of silence)`, and the browser is open and in front."""
     record = Record(reader, way, language)
     texts, (fastest, other), button = record.texts, COUNTRIES[language], ' ' + BUTTON[language]
-    record.judge('the first start', reader.heard(), hear=(texts['first.title'],))
+    record.judge('the first start', reader.heard(3), hear=(texts['first.title'],))
     record.find('the first answer', texts['first.open'], tab)
     record.step('the page Internet', enter, hear=(way_title(language), texts['phase.stopped']), phase='loaded')
     record.find('the button', texts['connect'] + button, tab)

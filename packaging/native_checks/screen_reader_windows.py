@@ -74,8 +74,8 @@ class Nvda:
         self.at += len(raw)
         return [text for line in raw.decode('utf-8', 'replace').splitlines() if (text := utterance(line))]
 
-    def heard(self):
-        return screen_reader.quiet(self._read)
+    def heard(self, seconds):
+        return screen_reader.quiet(self._read, seconds)
 
     def press(self, key):
         user = c.WinDLL('user32', use_last_error=True)

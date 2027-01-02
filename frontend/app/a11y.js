@@ -54,16 +54,21 @@
     about.hidden = true;
     btn.after(about);
     btn.setAttribute('aria-describedby', about.id);
+    const words = () => ['ob-state', 'ob-note'].map(id => ($(id)?.textContent || '').trim()).filter(Boolean).join(' ');
+    let old = '';
     const sync = () => {
       if (document.activeElement === btn) return;
-      const text = ['ob-state', 'ob-note'].map(id => ($(id)?.textContent || '').trim()).filter(Boolean).join(' ');
+      const text = words();
+      if (text === old) return;
+      old = '';
       if (about.textContent !== text) about.textContent = text;
     };
     sync();
     new MutationObserver(sync).observe(hero, { childList: true, characterData: true, subtree: true });
-    btn.addEventListener('blur', () => queueMicrotask(sync));
-    // A press anywhere begins something new. Until its answer comes the old words are wrong.
-    document.addEventListener('click', () => { about.textContent = ''; }, true);
+    // A press begins something new, and the focus often goes back to the button before the answer. Until the state
+    // changes its old words would be wrong. They come back with the next look at the button if nothing has begun.
+    document.addEventListener('click', () => { old = words(); about.textContent = ''; }, true);
+    btn.addEventListener('blur', () => { old = ''; setTimeout(sync); });
   }
 
   // After a break the button with the focus is gone, and the next Tab would begin at the top of the page.

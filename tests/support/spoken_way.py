@@ -95,9 +95,15 @@ class Way(ExitStack):
                 raise TimeoutError('the page does not ask for the state')
             time.sleep(.05)
 
-    def phase(self, wanted, seconds=30):
+    def searches(self):
+        """How many times the page has asked for a way."""
+        return sum(call['action'] == 'auto.start' for call in self.stub.calls)
+
+    def phase(self, wanted, *, after=None, seconds=30):
+        """Wait for a phase. With `after` the page has to ask for a way first, more often than so many times."""
         deadline = time.monotonic() + seconds
-        while self.stub.state['session']['phase'] != wanted:
+        while self.stub.state['session']['phase'] != wanted or after is not None and (
+                self.searches() <= after or self.stub.state['auto']['running']):
             if time.monotonic() > deadline:
                 raise TimeoutError(f'the page did not reach {wanted}: {self.stub.state["session"]["phase"]}')
             time.sleep(.05)

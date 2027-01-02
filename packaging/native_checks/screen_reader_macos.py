@@ -64,8 +64,8 @@ class VoiceOver:
         new, self.said = self.said, []
         return new
 
-    def heard(self):
-        return screen_reader.quiet(self._read, 2)
+    def heard(self, seconds):
+        return screen_reader.quiet(self._read, seconds + .5)            # It is asked, so it is always a little late.
 
     def press(self, key):
         script(f'tell application "System Events" to {KEYS[key]}')
@@ -110,7 +110,7 @@ def listen(language, out):
             subprocess.run(['/usr/sbin/screencapture', '-x', str(out / f'screen-{language}.png')], timeout=30)
             with suppress(CheckFailed, subprocess.TimeoutExpired):
                 print('windows:', script('tell application "System Events" to return name of every process whose visible is true'), file=sys.stderr)
-            print('heard so far:', *reader.heard(), sep='\n  ', file=sys.stderr)
+            print('heard so far:', *reader.heard(1), sep='\n  ', file=sys.stderr)
             raise
         finally:
             with suppress(CheckFailed, subprocess.TimeoutExpired):
