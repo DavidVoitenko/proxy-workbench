@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: upgrade-${{ github.ref }}
+  group: upgrade-linux-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -35,8 +35,6 @@ jobs:
       matrix:
         include:
           - {system: Linux, os: ubuntu-22.04}
-          - {system: Windows, os: windows-2025}
-          - {system: macOS, os: macos-15}
     defaults:
       run:
         shell: bash
