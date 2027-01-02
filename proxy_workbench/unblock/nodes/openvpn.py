@@ -396,6 +396,12 @@ def check(o):
         raise UnblockError('invalid_field', 'mtu')
     if o.get('remote-dns-resolve') and not o.get('dns') or o.get('dns') and not o.get('remote-dns-resolve'):
         o.pop('dns', None), o.pop('remote-dns-resolve', None)
+    if o.get('dns'):
+        from . import options
+        dns = o['dns']
+        if type(dns) not in (list, tuple) or not all(
+                type(item) is str and (options.literal(item) or options._DNS.fullmatch(item)) for item in dns):
+            raise UnblockError('invalid_field', 'dns')
     # A dead tunnel of the core is noticed by nothing else, and its first greeting takes longer than one check.
     o.setdefault('ping', 10)
     o.setdefault('ping-restart', 120)

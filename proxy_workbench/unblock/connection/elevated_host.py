@@ -257,6 +257,45 @@ def _port(value):
     return value
 
 
+def _remap_key(value, full_map):
+    prefix, key = ('!', value[1:]) if value.startswith('!') else ('', value)
+    return prefix + full_map.get(key, key)
+
+
+def _remap_options(options, full_map, short_map):
+    """Remap full and short node keys across every Option field after canonicalization."""
+    updates = {}
+    if options.chain:
+        updates['chain'] = tuple(full_map.get(item, short_map.get(item, item)) for item in options.chain)
+    if options.pairs:
+        updates['pairs'] = tuple(
+            ':'.join(full_map.get(part, short_map.get(part, part)) for part in item.split(':'))
+            for item in options.pairs)
+    if options.strangers:
+        updates['strangers'] = tuple(full_map.get(item, item) for item in options.strangers)
+    if options.guests:
+        updates['guests'] = tuple(
+            '>'.join((parts[0], *(_remap_key(part, full_map) for part in parts[1:])))
+            for item in options.guests if (parts := item.split('>')))
+    if options.country_exits:
+        updates['country_exits'] = tuple(
+            f'{code}>{_remap_key(key, full_map)}'
+            for item in options.country_exits for code, _, key in (item.partition('>'),))
+    if options.site_pins:
+        updates['site_pins'] = {site: short_map.get(ident, ident) for site, ident in options.site_pins.items()}
+    if options.pin_exits:
+        updates['pin_exits'] = tuple(
+            f'{short_map.get(ident, ident)}>{_remap_key(key, full_map)}'
+            for item in options.pin_exits for ident, _, key in (item.partition('>'),))
+    if options.site_paths:
+        updates['site_paths'] = tuple(
+            f'{site}>{short_map.get(ident, ident)}'
+            for item in options.site_paths for site, _, ident in (item.partition('>'),))
+    if options.trial:
+        updates['trial'] = (short_map.get(options.trial[0], options.trial[0]), options.trial[1])
+    return replace(options, **updates) if updates else options
+
+
 def configuration(message):
     """The document for the core and the options behind it. Every part is checked again here."""
     rows, chosen, password = message.get('nodes'), message.get('options'), message.get('password')
@@ -277,7 +316,7 @@ def configuration(message):
     elif password is not None and (type(password) is not str or not 0 < len(password) <= 256):
         raise UnblockError('invalid_secret')
     port = _port(message.get('port'))
-    nodes, key_map = [], {}
+    nodes, full_map, short_map = [], {}, {}
     for place, row in enumerate(rows):
         try:
             raw_key = (Node.build(row['options'], row['name'], row['source']).key
@@ -287,10 +326,10 @@ def configuration(message):
             raise UnblockError('invalid_node', place) from None
         nodes.append(node)
         if raw_key is not None and raw_key != node.key:
-            key_map[raw_key] = node.key
-    if options.chain and key_map and isinstance(options.chain, (list, tuple)):
-        options = replace(options, chain=type(options.chain)(
-            key_map.get(item, item) if type(item) is str else item for item in options.chain))
+            full_map[raw_key] = node.key
+            short_map[raw_key[:16]] = node.key[:16]
+    if full_map:
+        options = _remap_options(options, full_map, short_map)
     document = profile.build(nodes, options, mixed_port=port, password=password)
     config = profile.captured(profile.sealed(document, hold=options.dns_guard), ipv6=has_ipv6())
     if config.keys() - _SECTIONS or any(item['type'] != 'inline' for item in config['rule-providers'].values()):
