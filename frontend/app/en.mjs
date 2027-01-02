@@ -9763,7 +9763,7 @@ export default {
     'workspace.unblock.family.onPhoneHint': "Scan the code with the camera. For 15 minutes one device on this Wi-Fi can see the guests, their traffic and limits, and change them. The browser will warn about the certificate of this computer. That is expected.",
     'workspace.unblock.help.title': "Help someone close: share your internet",
     'workspace.unblock.help.hint': "For those who live where sites open freely. Your relative goes online through this computer while it is on.",
-    'workspace.unblock.help.risk': "Everything your guests do online will look as if you did it. Share only with people you trust. Check that your provider allows it. The app opens a port on your router.",
+    'workspace.unblock.help.risk': "Everything your guests do online will look as if you did it. Share only with people you trust. Check that your provider allows it. The app opens a port on your router, unless the guests come through a meeting point.",
     'workspace.unblock.help.limit': "Traffic per day, MB",
     'workspace.unblock.help.days': "For how many days",
     'workspace.unblock.help.guests': "Number of people",

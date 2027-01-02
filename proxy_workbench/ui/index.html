@@ -1832,7 +1832,7 @@
         <details class="ob-section" id="ob-help">
           <summary><span data-i18n="workspace.unblock.help.title">Help someone close: share your internet</span></summary>
           <p class="hint" data-i18n="workspace.unblock.help.hint">For those who live where sites open freely. Your relative goes online through this computer while it is on.</p>
-          <div class="ob-risk" id="ob-help-risk" data-i18n="workspace.unblock.help.risk">Everything your guests do online will look as if you did it. Share only with people you trust. Check that your provider allows it. The app opens a port on your router.</div>
+          <div class="ob-risk" id="ob-help-risk" data-i18n="workspace.unblock.help.risk">Everything your guests do online will look as if you did it. Share only with people you trust. Check that your provider allows it. The app opens a port on your router, unless the guests come through a meeting point.</div>
           <form id="ob-help-form" autocomplete="off">
             <div class="ob-fields three">
               <label><span data-i18n="workspace.unblock.help.limit">Traffic per day, MB</span><input id="ob-help-limit" type="number" required min="50" max="1000000" value="2000" autocomplete="off"></label>
@@ -2280,12 +2280,14 @@
         </details>
         <details id="ob-family-homes" data-tool-exclude hidden>
           <summary data-i18n="workspace.unblock.family.homes">A home that does not answer</summary>
-          <p class="hint" data-i18n="workspace.unblock.family.homesHint">For homes that you reach through a meeting point. The app asks the servers named in the code, so they learn the address of this network.</p>
-          <form id="ob-family-why" autocomplete="off">
-            <label><span data-i18n="workspace.unblock.family.homesWhich">Which home</span><select id="ob-family-home" autocomplete="off"></select></label>
-            <div class="ob-actions"><button type="submit" class="button light" data-i18n="workspace.unblock.family.why">Find out why</button></div>
-          </form>
-          <p id="ob-family-because" role="status" hidden></p>
+          <div class="ob-lines">
+            <p class="hint" data-i18n="workspace.unblock.family.homesHint">For homes that you reach through a meeting point. The app asks the servers named in the code, so they learn the address of this network.</p>
+            <form id="ob-family-why" autocomplete="off">
+              <label><span data-i18n="workspace.unblock.family.homesWhich">Which home</span><select id="ob-family-home" autocomplete="off"></select></label>
+              <div class="ob-actions"><button type="submit" class="button light" data-i18n="workspace.unblock.family.why">Find out why</button></div>
+            </form>
+            <p id="ob-family-because" role="status" hidden></p>
+          </div>
         </details>
         <div id="ob-family-message" role="status"></div>
       </details>

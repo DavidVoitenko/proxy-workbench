@@ -114,19 +114,6 @@ class MeetingTests(unittest.TestCase):
     def test_the_way_home_in_russian_on_a_narrow_page(self):
         self.way_home('ru', (375, 812))
 
-    def test_a_search_that_found_nothing_does_not_speak_about_guests(self):
-        from playwright.sync_api import expect
-        self.stub.state['nodes'].append(base.node(1))
-        self.stub.connected()
-        self.stub.state['options'].update(hide_address=True)
-        self.home()
-        self.until("document.querySelector('#ob-hero').dataset.phase === 'connected'")
-        self.stub.state['session'].update(running=False, phase='stopped', current=None, port=None)
-        self.stub.state['events'] += [dict(at=1790000400, code='nothing_worked', name=None), dict(at=1790000401, code='address_open', name=None)]
-        said = self.page.locator('#ob-main-message')
-        expect(said).to_be_visible(timeout=15_000)
-        self.assertNotIn('guests', said.inner_text())
-
     def test_sharing_and_a_home_that_does_not_answer(self):
         from playwright.sync_api import expect
         way = dict(ok=True, on=False, own='', next=None, open=False)

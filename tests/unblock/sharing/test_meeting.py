@@ -3,6 +3,8 @@ from contextlib import suppress
 import http.server
 import ipaddress
 import json
+from pathlib import Path
+import re
 import secrets
 import shutil
 import socket
@@ -659,6 +661,17 @@ class Actions(fixture.Case):
         self.assertEqual(self.ok('family.why', id=ident, agree=True)['state'], 'home_away')
         self.enterContext(patch.object(self.service.connection, 'view', lambda: dict(device=True, phase='connected')))
         self.assertEqual(self.act('family.why', id=ident, agree=True)['code'], 'vpn_is_on')
+
+
+class Words(unittest.TestCase):
+    def test_the_warning_about_guests_is_not_the_reason_of_another_failure(self):
+        # After a failed connection the page looks for the reason among the newest events that have a text for an error.
+        source = (Path(__file__).resolve().parents[3] / 'proxy_workbench' / 'ui' / 'unblock.js').read_text(encoding='utf-8')
+        code, = re.findall(r"\['(\w+)', 'help\.addressOpen'\]", source)
+        events = re.search(r'const eventKeys = new Map\(Object\.entries\(\{(.*?)\}\)', source, re.S)[1]
+        self.assertIn('address_open', re.findall(r'\w+', events))
+        self.assertNotIn(code, re.findall(r'\w+', events))
+        self.assertEqual(code, 'guests_see_address')
 
 
 @unittest.skipUnless(shutil.which('node'), 'node is not installed')

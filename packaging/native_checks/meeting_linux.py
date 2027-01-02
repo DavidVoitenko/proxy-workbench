@@ -186,6 +186,11 @@ class _Page(http.server.BaseHTTPRequestHandler):
             self.wfile.flush()
             time.sleep(5)
 
+    def do_HEAD(self):
+        """The program of a guest asks like this whether a server works."""
+        self.send_response(200)
+        self.end_headers()
+
     def log_message(self, *args):
         pass
 

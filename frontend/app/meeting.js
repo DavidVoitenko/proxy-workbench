@@ -15,10 +15,11 @@ function createMeetingBox({box, action, label, node, button, write, task, run, r
     return [line, input];
   };
   const [placeLine, place] = field('address', 'text'), [keyLine, key] = field('token', 'password');
-  const facts = node('ul'), own = node('details'), said = node('p'), actions = node('div', 'ob-actions');
+  const facts = node('ul'), own = node('details'), fieldLines = node('div', 'ob-lines'), said = node('p'), actions = node('div', 'ob-actions');
   facts.append(...['sees', 'public', 'needs'].map(name => say('li', '', name)));
   own.dataset.toolExclude = '';
-  own.append(say('summary', '', 'own'), placeLine, keyLine, say('p', 'hint', 'ownHint'));
+  fieldLines.append(placeLine, keyLine, say('p', 'hint', 'ownHint'));
+  own.append(say('summary', '', 'own'), fieldLines);
   said.setAttribute('role', 'status');
   const check = button('meeting.check', () => run(async () => {
     found = null;
