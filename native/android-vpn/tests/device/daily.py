@@ -175,15 +175,15 @@ class Phone(remote.Device):
     def tap(self, wanted, whole=True, seconds=10):
         """Press these words, further down on the page if need be."""
         height = self.size()[1]
-        end, turn = time.monotonic() + seconds, 0
+        end, turn, last = time.monotonic() + seconds, 0, None
         while turn < 40:
             place = self.find(wanted, whole)
-            # Half of a row may hide behind the tabs at the bottom.
-            if place and height * .06 < place[1] < height * .86:
+            # Half of a row may hide behind the tabs at the bottom. What does not move any more stands at the end of its page.
+            if place and (height * .06 < place[1] < height * .86 or place == last):
                 self.shell("input", "tap", str(place[0]), str(place[1]))
                 time.sleep(1.5)
                 return
-            turn += 1
+            turn, last = turn + 1, place
             if place:
                 self.scroll(up=place[1] < height * .5, far=.2)
             elif turn > 2 and (turn > 3 or time.monotonic() > end - seconds + 3):
