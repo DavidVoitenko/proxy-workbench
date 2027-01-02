@@ -11,9 +11,7 @@ order: 4.2
 
 [English](no-account-no-ads.md)
 
-Proxy Workbench və **Workbench VPN** qeydiyyatsız, reklamsız işləyir və sənəd, e-poçt, telefon nömrəsi, bank kartı və ya yaş yoxlaması tələb etmir. Tətbiqi yükləyin, açın və **Connect** (Qoşul) düyməsinə basın.
-
-Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
+Proxy Workbench və **Workbench VPN** qeydiyyatsız, reklamsız işləyir və sənəd, e-poçt, telefon nömrəsi, bank kartı və ya yaş yoxlaması tələb etmir. Tətbiqi yükləyin, açın və **Qoşul** düyməsinə basın.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.az.html">Proxy Workbench-i yükləyin</a></p>
 
@@ -21,8 +19,8 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 
 1. Kompüteriniz üçün Proxy Workbench və ya Android üçün **Workbench VPN** tətbiqini [yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html) endirin. Windows və Mac-də əvvəlcə SHA-256 yoxlama cəmini tutuşdurun ([yükləmə xəbərdarlıqları](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 2. Tətbiqi birbaşa açın: qeydiyyat ekranı, e-poçt forması və ya ödəniş addımı yoxdur.
-3. **Connect** (Qoşul) düyməsinə basın. Pulsuz serverlər barədə ilk qeydi oxuyun, sonra **Got it, connect** (Aydındır, qoşul) basın (və ya onlardan yan keçmək üçün **Only without other people’s servers** (Yalnız başqalarının serverləri olmadan) seçin).
-4. **You are connected** (Qoşulmusunuz) yazısını (Android-də isə **Qoşulub**) gözləyin. İşiniz bitəndə **Disconnect** (Bağlantını kəsin) düyməsinə basın.
+3. **Qoşul** düyməsinə basın. Pulsuz serverlər barədə ilk qeydi oxuyun, sonra **Aydındır, qoşul** düyməsini basın (və ya onlardan yan keçmək üçün **Yalnız başqalarının serverləri olmadan** seçin).
+4. **Qoşuldunuz** yazısını (Android-də isə **Qoşulub**) gözləyin. İşiniz bitəndə **Bağlantını kəsin** düyməsinə basın.
 
 iPhone və ya iPad üçün baxın: [iPhone-da kompütersiz pulsuz VPN](iphone-without-computer.az.md). Masaüstü proqram quraşdırmadan yalnız brauzerdə istifadə üçün baxın: [Brauzer genişlənməsi](extension.az.md).
 
@@ -45,7 +43,7 @@ Proxy Workbench sizi üçüncü tərəf server və proksilərinin ictimai siyah�
 
 ## Qeydiyyatın olmaması görünməz olmaq deməkdirmi?
 
-Xeyr. Pulsuz serveri kim işlədirsə, yenə IP ünvanınızı və açdığınız saytların adlarını görür. Tanımadığınız şəxslərin serverlərindən heç vaxt parol daxil etməyin, onlayn bankı açmayın və sənəd göndərməyin ([Bu nə qədər təhlükəsizdir?](is-it-safe.az.md)).
+Xeyr. Pulsuz serveri kim işlədirsə, yenə IP ünvanınızı və açdığınız saytların adlarını görür. Tanımadığınız şəxslərin serverləri üzərindən heç vaxt parol daxil etməyin, onlayn bankı açmayın və sənəd göndərməyin ([Bu nə qədər təhlükəsizdir?](is-it-safe.az.md)).
 
 ## Telefonda da hesabsız istifadə edə bilərəmmi?
 
@@ -54,7 +52,7 @@ Bəli. Android 8 və ya daha yeni cihazlarda yükləmə səhifəsindən **Workbe
 ## İşləmirsə
 
 - **Sisteminiz imzasız yükləmə barədə xəbərdarlıq edir.** Açmazdan əvvəl yükləmə səhifəsində SHA-256 dəyərini müqayisə edin ([ətraflı](../program/download-warnings.md#if-your-system-warns-about-a-download)).
-- **Heç bir pulsuz server cavab vermədi.** **Try again** (Yenidən cəhd edin) basın, başqa ölkə sınayın və ya [İşləmir](it-does-not-work.az.md) təlimatını oxuyun.
+- **Heç bir pulsuz server cavab vermədi.** **Yenidən cəhd et** düyməsini basın, başqa ölkə sınayın və ya [İşləmir](it-does-not-work.az.md) təlimatını oxuyun.
 - **Bank və ya hesab girişləri lazımdır.** Pulsuz serverlər tanımadığınız şəxslərə məxsusdur; onun əvəzinə [öz serverinizdən](own-server.az.md) istifadə edin.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) ya da [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

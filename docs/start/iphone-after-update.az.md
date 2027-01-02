@@ -11,7 +11,7 @@ order: 14.3
 
 [English](iphone-after-update.md)
 
-iOS yeniləməsindən sonra VPN ən çox pulsuz server siyahısının köhnəlməsi, tətbiqin App Store-da yenilənməməsi və ya saxlanmış VPN konfiqurasiyasının yenidən yaradılmalı olması səbəbindən dayanır. Aşağıdakı addımları sadədən mürəkkəbə keçin və saytlar açılan kimi dayanın.
+iOS yeniləməsindən sonra VPN ən çox pulsuz server siyahısının köhnəlməsi, tətbiqin App Store-da yenilənməməsi və ya saxlanmış VPN konfiqurasiyasının yenidən yaradılmalı olması səbəbindən dayanır. Aşağıdakı addımları sadədən mürəkkəbə doğru yerinə yetirin və saytlar açılan kimi dayanın.
 
 ## 1. Adi interneti yoxlayın və iPhone-u yenidən başladın
 
@@ -41,7 +41,7 @@ App Store-u açın və [Hiddify](https://apps.apple.com/app/id6596777532), [Kari
 2. Tətbiqin yanındakı “i” işarəsinə, sonra **Delete VPN** düyməsinə toxunun və təsdiqləyin.
 3. Tətbiqi yenidən açın, qoşulma düyməsinə toxunun, **Allow** seçin və iPhone-un parol kodunu daxil edin.
 
-IKEv2 profilindən istifadə edirsinizsə, nəzərə alın ki, iOS 26-dan başlayaraq Apple köhnə şifrələri (DES, 3DES, SHA-1 və zəif açar qruplarını) ləğv edib. Sizə AES-256-GCM və SHA2-256 dəstəkli müasir profil lazımdır.
+IKEv2 profilindən istifadə edirsinizsə, nəzərə alın ki, iOS 26-dan başlayaraq Apple köhnə şifrləri (DES, 3DES, SHA-1 və zəif açar qruplarını) ləğv edib. Sizə AES-256-GCM və SHA2-256 dəstəkli müasir profil lazımdır.
 
 ## 6. İkinci tətbiqi sınayın və ya şəbəkə ayarlarını sıfırlayın
 

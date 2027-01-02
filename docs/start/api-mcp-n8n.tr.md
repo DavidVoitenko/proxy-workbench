@@ -11,11 +11,11 @@ order: 23
 
 [English](api-mcp-n8n.md)
 
-Bu sayfa, betik (script) yazan veya otomasyon kuranlar içindir. Betiğiniz, kendi bilgisayarınızdaki uygulamaya sorar ve çalışan bir proxy alır. Dışarıdan erişime hiçbir şey açılmaz.
+Bu sayfa, betik (script) yazan veya otomasyon kuranlar içindir. Betiğiniz, kendi bilgisayarınızdaki uygulamaya sorar ve çalışan bir proxy alır. Ağa hiçbir şey açılmaz.
 
 Önce [ücretsiz proxy bulun](find-free-proxies.tr.md) veya [kendi listenizi kontrol edin](check-my-list.tr.md). Ücretsiz proxy'leri tanımadığınız kişiler işletir, bu yüzden onların üzerinden parola veya özel bilgi göndermeyin.
 
-**Size gereken düğme: Kopyala**
+**İhtiyacınız olan düğme: Kopyala**
 
 ## Ne yapmalısınız
 
@@ -41,7 +41,7 @@ Bu sayfa, betik (script) yazan veya otomasyon kuranlar içindir. Betiğiniz, ken
 - **Tarayıcıda proxy yerine hata görünüyor.** Şu anda SOCKS5 proxy olmayabilir. Adresteki `socks5` sözcüğünü `all` yapın veya yeniden arama yapın.
 - **Tarayıcı adresi açamıyor.** Proxy Workbench aynı bilgisayarda çalışıyor olmalı. Bağlantı noktasını (port) uygulamadakiyle karşılaştırın.
 - **API 403 yanıtı veriyor.** Anahtarın gereken yetkisi yok. Bu yetkiye sahip başka bir anahtar oluşturun.
-- **Docker kullanıyorsunuz.** Bir kapsayıcının içinde `127.0.0.1`, kapsayıcının kendisidir. [Docker kılavuzuna](../automation/docker.md) bakın.
+- **Docker kullanıyorsunuz.** Bir konteynerin içinde `127.0.0.1`, konteynerin kendisidir. [Docker kılavuzuna](../automation/docker.md) bakın.
 - **Soldaki adlar farklı.** **Gelişmiş mod** açıktır. Bu sayfada anlatılan basit görünüme dönmek için üstteki düğmeye basın.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

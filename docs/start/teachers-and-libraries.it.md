@@ -11,13 +11,13 @@ order: 4.9
 
 [English](teachers-and-libraries.md)
 
-Ti occupi di computer condivisi in una scuola o in una biblioteca e vuoi installare l’app in modo pulito senza diritti di amministratore e spiegare come usarla in sicurezza.
+Ti occupi di computer condivisi in una scuola o in una biblioteca e vuoi preparare l’app senza diritti di amministratore e spiegare alle persone come usarla in sicurezza.
 
-1. Controlla prima le regole locali. Verifica il regolamento della scuola o della biblioteca ([Posso usare Proxy Workbench al lavoro?](use-at-work.it.md), [Nessun account, nessuna pubblicità](no-account-no-ads.it.md)), ma chiedi all’amministratore IT prima di cambiare le impostazioni di rete su computer gestiti.
-2. Usa una copia portatile senza diritti di amministratore. Estrai il pacchetto ZIP portatile per Windows in una cartella utente scrivibile oppure avvia l’AppImage su Linux: nessuno dei due installa un servizio di sistema ([Modalità portatile](../program/portable.md)). Verifica prima il codice SHA-256 ([Avvisi di download](../program/download-warnings.md)).
-3. Dai a ogni visitatore una sessione ospite separata. Non salvare mai password o link a server personali su una macchina condivisa. Dopo l’uso, premi **Disconnetti**, chiudi l’app e termina la sessione ospite. Il [comando di pulizia](../privacy.md) mantiene impostazioni, voci personali, backup e dati del browser.
+1. Controlla il regolamento della scuola o della biblioteca ([Posso usare Proxy Workbench al lavoro?](use-at-work.it.md), [Nessun account, nessuna pubblicità](no-account-no-ads.it.md)). Chiedi all’amministratore IT prima di cambiare le impostazioni di rete su computer gestiti.
+2. Usa una copia portatile senza diritti di amministratore. Estrai il pacchetto ZIP portatile per Windows in una cartella utente in cui si può scrivere oppure avvia l’AppImage su Linux: nessuno dei due installa un servizio di sistema ([Modalità portatile](../program/portable.md)). Verifica prima il codice SHA-256 ([Avvisi di download](../program/download-warnings.md)).
+3. Dai a ogni visitatore una sessione ospite separata. Non salvare mai password o link a server personali su un computer condiviso. Dopo l’uso, premi **Disconnetti**, chiudi l’app e termina la sessione ospite. Il [comando di pulizia](../privacy.md) mantiene impostazioni, voci personali, backup e dati del browser.
 4. Condividi tre semplici regole. I server gratuiti appartengono a sconosciuti: usali solo per leggere pagine pubbliche, mai per password, email o banca ([Quanto è sicuro?](is-it-safe.it.md)). Chiudi qualsiasi pagina che mostri un [errore di certificato](certificate-error.it.md). Premi **Disconnetti** quando hai finito ([Disattiva o rimuovi qualsiasi VPN](turn-off-vpn.it.md)).
-5. Aiuta i visitatori a iniziare in sicurezza sui propri dispositivi. Mostra la demo integrata nel browser senza richieste di rete oppure consegna file verificati offline ([Passa l’app senza internet](without-internet.it.md)).
+5. Aiuta i visitatori a iniziare in sicurezza sui propri dispositivi. Mostra la demo nel browser oppure condividi file verificati offline ([Passa l’app senza internet](without-internet.it.md)).
 
 ## Se non ha funzionato
 

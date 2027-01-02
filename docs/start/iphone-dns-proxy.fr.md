@@ -15,7 +15,7 @@ Les deux options existent déjà dans Proxy Workbench et passent par un ordinate
 
 ## DNS chiffré en un fichier (iOS 14 et plus récent)
 
-Un profil `.mobileconfig` chiffre les requêtes DNS via Cloudflare (`cloudflare`), Google (`google`), Quad9 (`quad9`) ou AdGuard (`adguard`). Ce n’est pas un VPN : il masque seulement les requêtes DNS aux blocages simples et ne change pas votre adresse IP ([Proxy, VPN, Tor ou DNS](vpn-proxy-tor-dns.fr.md)).
+Un profil `.mobileconfig` chiffre les requêtes DNS via Cloudflare (`cloudflare`), Google (`google`), Quad9 (`quad9`) ou AdGuard (`adguard`). Ce n’est pas un VPN : il protège seulement les requêtes DNS contre les blocages simples et ne change pas votre adresse IP ([Proxy, VPN, Tor ou DNS](vpn-proxy-tor-dns.fr.md)).
 
 1. Dans un terminal sur l’ordinateur, exécutez :
 
@@ -24,7 +24,7 @@ Un profil `.mobileconfig` chiffre les requêtes DNS via Cloudflare (`cloudflare`
    ```
 
    Vous pouvez remplacer `cloudflare` par `google`, `quad9` ou `adguard`.
-2. Scannez le code QR avec l’appareil photo de l’iPhone sur le même Wi-Fi et ouvrez la page dans **Safari** (les autres navigateurs n’installent pas le profil). L’avertissement concernant le certificat de votre ordinateur est attendu : continuez seulement si l’adresse correspond.
+2. Scannez le code QR avec l’appareil photo de l’iPhone sur le même Wi-Fi et ouvrez la page dans **Safari** (les autres navigateurs n’installent pas le profil). L’avertissement concernant le certificat de votre ordinateur est normal : continuez seulement si l’adresse correspond.
 3. Touchez **Télécharger le réglage** et **Autoriser**.
 4. Dans les 8 minutes, ouvrez **Réglages → Profil téléchargé** et touchez **Installer** ([Apple](https://support.apple.com/102400)).
 
@@ -40,8 +40,8 @@ Cela fait passer Safari et la plupart des applications de l’iPhone par la conn
 4. Ouvrez **Réglages → Wi-Fi**, touchez le « i » à côté de votre réseau, ouvrez **Configurer le proxy** en bas, choisissez **Automatique**, collez l’adresse dans **URL** et touchez **Enregistrer**.
 5. Revenez sur la page du téléphone et touchez **Vérifier**.
 
-**Limites :** cela ne fonctionne que tant que l’ordinateur reste allumé sur le même Wi-Fi (il n’existe pas de proxy distant en une ligne sans ordinateur à proximité). Les appels, les jeux, la messagerie électronique et certaines applications de messagerie passent en dehors de l’ordinateur. Quand vous avez fini, remettez **Configurer le proxy** sur **Désactivé**, sinon les sites bloquent quand l’ordinateur est éteint. Plus de détails : [Connecter un iPhone : trois méthodes](phone-iphone.fr.md#2-sans-application-sur-ce-wi-fi).
+**Limites :** cela ne fonctionne que tant que l’ordinateur reste allumé sur le même Wi-Fi (il n’existe pas de proxy distant en une ligne sans ordinateur à proximité). Les appels, les jeux, la messagerie électronique et certaines applications de messagerie ne passent pas par l’ordinateur. Quand vous avez fini, remettez **Configurer le proxy** sur **Désactivé**, sinon les sites ne s’ouvriront plus quand l’ordinateur sera éteint. Plus de détails : [Connecter un iPhone : trois méthodes](phone-iphone.fr.md#2-sans-application-sur-ce-wi-fi).
 
-Si votre ordinateur utilise des serveurs gratuits, des inconnus les gèrent et voient les sites que vous ouvrez. N’y saisissez pas de mots de passe et n’ouvrez pas votre banque par leur intermédiaire.
+Si votre ordinateur utilise des serveurs gratuits, des inconnus les gèrent et voient les sites que vous ouvrez. Ne saisissez pas de mots de passe et n’ouvrez pas votre banque via ces serveurs.
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

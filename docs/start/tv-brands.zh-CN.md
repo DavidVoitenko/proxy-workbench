@@ -15,7 +15,7 @@ order: 16.5
 
 ## 1. 查看电视系统
 
-打开电视设置，找到“关于”页面，通常位于“系统”、“支持”或“我的 Fire TV”下。系统名称也经常印在包装盒、启动画面或该型号的产品页面上。
+打开电视设置，找到“关于”页面，通常位于“系统”、“支持”或“我的 Fire TV”下。包装盒上、开机画面里，或者该型号的产品页面上，也经常能看到系统名称。
 
 ## 2. 查找您的品牌
 
@@ -33,15 +33,15 @@ order: 16.5
 | Roku | [Roku OS](https://support.roku.com/en-us/article/connect-to-wifi) |
 | Apple TV | tvOS |
 
-此表仅作示例，实际配置因国家/地区和年份而异。请以您电视上显示的信息为准。
+此表仅作示例，实际搭载的系统因国家/地区和年份而异。请以您电视上显示的信息为准。
 
 ## 3. 选择适合您系统的方法
 
 - **Google TV 或 Android TV：** 版本为 10 或更新时，请[在电视上安装我们的应用](android-tv.zh-CN.md)。
 - **Fire OS 7 或更新：** 请[在 Fire TV 上安装我们的应用](fire-tv.zh-CN.md)。Fire OS 6 和 Vega OS 无法运行；[该页面](fire-tv.zh-CN.md#适合我的-fire-tv-吗)说明了替代方法。
 - **Tizen 或 webOS：** 无法安装我们的应用。请查看 [Samsung 和 LG](tv-samsung-lg.zh-CN.md)。
-- **Titan OS 或 VIDAA：** 我们的应用面向 Android 开发，无法安装在这些系统上。请使用电脑的 HDMI 线、带[自己服务器的路由器](tv-console-router.zh-CN.md#适合有经验的用户路由器)，或者在电视允许手动填写网关和 DNS 时使用[家庭网关](home-gateway.zh-CN.md)。
-- **Roku：** 无法安装我们的应用，而且[网络设置](https://support.roku.com/en-us/article/connect-to-wifi)只要求填写连接类型、Wi-Fi 网络和密码，没有地方输入网关或代理。请使用带[自己服务器的路由器](tv-console-router.zh-CN.md#适合有经验的用户路由器)或 [Windows 热点](tv-samsung-lg.zh-CN.md#through-a-windows-computer)。
+- **Titan OS 或 VIDAA：** 我们的应用面向 Android 开发，无法安装在这些系统上。请使用电脑的 HDMI 线、[配合自己服务器的路由器](tv-console-router.zh-CN.md#适合有经验的用户路由器)，或者在电视允许手动填写网关和 DNS 时使用[家庭网关](home-gateway.zh-CN.md)。
+- **Roku：** 无法安装我们的应用，而且[网络设置](https://support.roku.com/en-us/article/connect-to-wifi)只要求填写连接类型、Wi-Fi 网络和密码，没有地方输入网关或代理。请使用[配合自己服务器的路由器](tv-console-router.zh-CN.md#适合有经验的用户路由器)或 [Windows 热点](tv-samsung-lg.zh-CN.md#through-a-windows-computer)。
 - **tvOS（Apple TV）：** 请查看 [Apple TV 通过 VPN 连接](apple-tv.zh-CN.md)。
 
 遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

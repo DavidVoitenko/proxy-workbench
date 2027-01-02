@@ -9,7 +9,7 @@ order: 12
 
 # Tek düğmeli tarayıcı uzantısı
 
-[Русский](extension.tr.md)
+[English](extension.md)
 
 Uzantı, bilgisayara hiçbir şey yüklenemeyen durumlar içindir. Yalnızca bu tarayıcının adresini değiştirir ve yönetici izni gerektirmez.
 
@@ -18,7 +18,7 @@ Uzantı, bilgisayara hiçbir şey yüklenemeyen durumlar içindir. Yalnızca bu 
 ## Arşivi indirin
 
 - Chrome, Edge, Brave ve Opera için: [proxy-workbench-extension-chrome.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-chrome.zip)
-- Firefox 109 veya daha yenisi için: [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
+- Firefox 115 ESR dahil Firefox 109 ve sonraki sürümler için [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip) dosyasını indirin.
 
 Tarayıcı mağazalarında uzantı henüz yok, bu yüzden onu elle yükleyin. Python veya başka bir program gerekmez. İndirme başlamazsa aynı dosyaları [GitHub'dan](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension) alın.
 
@@ -47,16 +47,20 @@ Chrome türevleri Manifest V3 ve proxy'yi denetleme izni ister. Parolayla oturum
 
 ## Firefox'a yükleyin
 
+Aynı arşiv Windows 7, 8 ve 8.1 ile eski Mac bilgisayarlarda Firefox 115 ESR’yi destekler. Firefox, uzantının istekleri yönlendirebilmesi için kurulum sırasında tüm sitelere erişim izni verir. Her site için ayrı ayrı erişim açmanız gerekmez. Siz **Bağlan** düğmesine tıklayana kadar proxy kapalı kalır.
+
 1. Arşivi bir klasöre açın.
 2. `about:debugging#/runtime/this-firefox` adresini açın.
 3. **Geçici Eklenti Yükle**'ye tıklayın ve o klasördeki `manifest.json` dosyasını seçin.
 
 Firefox bu şekilde yüklenen bir eklentiyi yalnızca tarayıcıyı kapatana kadar tutar. Her başlatmadan sonra `manifest.json` dosyasını yeniden yükleyin. Uzantı mağazaya girene kadar böyle devam eder.
 
+Güncellemek için bağlantıyı kesin, aynı klasördeki dosyaları değiştirin ve `about:debugging#/runtime/this-firefox` sayfasındaki uzantı kartında **Yeniden yükle** düğmesine tıklayın. Ayarlarınızı ve site listelerinizi korumak için aynı tarayıcı profilini kullanın ve eklentiyi kurulu bırakın.
+
 ## Kullanımı
 
 1. Uzantı simgesine tıklayın ve bir kaynak seçin:
-   - **Ücretsiz ve denetlenmiş**: Bu proje için GitHub Actions tarafından üç saatte bir denetlenen HTTP ve SOCKS5 proxy'leri; yedek aynalar da kullanılır.
+   - **Ücretsiz ve denetlenmiş**: Bu proje için GitHub Actions tarafından üç saatte bir denetlenen HTTP ve SOCKS5 proxy'leri; yedek yansılar da kullanılır.
    - **Kendi proxy'niz**: Sunucu adresi, bağlantı noktası ve isteğe bağlı kullanıcı adı ile parola. Proxy oturum açma bilgisi istiyorsa **Proxy oturum açmaya izin ver**'e tıklayın.
    - **Ağ geçidi**: Bu bilgisayarda çalışan Proxy Workbench (varsayılan olarak `127.0.0.1:8899`).
 2. Ücretsiz proxy'lerde **Ülke**'yi seçin (başlangıçta **En hızlısı** seçilidir) ve **Bağlan**'a tıklayın.
@@ -74,6 +78,23 @@ Firefox bu şekilde yüklenen bir eklentiyi yalnızca tarayıcıyı kapatana kad
 2. Firefox'ta **Yalnızca bu sekme**, o sekmedeki gezinmeyi izler. Diğer sekmeler ve sekme kimliği olmayan istekler doğrudan gider.
 3. Seçiminizi gözden geçirin, **Bağlan**'a tıklayın ve sayfayı yeniden yükleyin. Bağlanmadan önce seçimi iptal etmek için aynı seçime tekrar tıklayın. **Bağlantıyı kes**, önceki tarayıcı ayarlarını geri yükler. Seçili bir sekmeyi kapatmak da proxy'nin bağlantısını keser.
 4. Kayıtlı bir liste için **Ayarlar → Yalnızca listedeki siteler** yolunu izleyin. **Video**, **Yapay zekâ**, **Sosyal medya** veya tekil hizmetleri seçin. Kendi alan adlarınızı her satıra bir tane olacak şekilde ekleyin ve **Kaydet**'e tıklayın. Değişiklikler bir sonraki bağlantıda etkin olur. Normal duruma dönmek için **Tüm siteler** seçeneğini seçin ve istisnaları gözden geçirin.
+
+## Bir site veya sekme için ülke seçin
+
+**Ücretsiz ve denetlenmiş** altında **Listeyi yenile**'ye tıklayın. **Ülke** menüsü adların yanında iki harfli kodları gösterir. Ülke bilgisi listenin son denetimindeki durumu yansıtır; çıkış adresi o zamandan beri değişmiş olabilir.
+
+1. **Ayarlar → Siteye göre ülke** bölümünü açın. Bir alan adı, bir boşluk ve bir ülke kodu girin. Her satıra bir alan adı yazın; en fazla 20 alan adı ekleyebilirsiniz.
+2. **Kaydet**'e tıklayın. Kurallar bir sonraki bağlantıda geçerli olur ve alt alan adlarını da kapsar. Daha ayrıntılı bir alt alan adı kuralı önceliklidir. **Proxy'yi atla** listesi ikisinden de önceliklidir.
+3. **Yalnızca listedeki siteler** modunda ülke atanmış alan adları da proxy üzerinden geçer. **Yalnızca bu site** ve **Yalnızca bu sekme** ana ülke seçimini kullanır. Bir kuralı kaldırmak için satırını silip kaydedin.
+4. Chrome ve Edge bir alan adı kuralını tüm sekmelere uygular. Firefox'ta **Tüm siteler** modunda bağlanın, bir sekme açın ve uzantı simgesine tıklayın. **Bu sekmenin ülkesi** seçeneğini seçin ve sayfayı yeniden yükleyin. İki ayrı sekmede aynı site için farklı ülkeler kullanabilirsiniz.
+
+Firefox'ta rozet seçilen sekmenin ülke kodunu gösterir. O sekme kimliğine sahip istekler, herhangi bir site kuralından önce sekmenin ülkesini kullanır. İstisnalar geçerli kalır. Sekme kimliği olmayan istekler genel kuralları izler. Değişikliği geri almak için **Site ve tarayıcı ayarlarını kullan** seçeneğini seçin. Sekmeyi kapatmak veya bağlantıyı kesmek de seçimi temizler. Aynı anda en fazla 20 sekme için ülke ayarlayabilirsiniz.
+
+Tarayıcı, bir site veya sekme için aynı ülkede en fazla dört adres alır. Bunlar çalışmazsa sayfa yüklenmeyebilir. Uzantı bu kural için doğrudan yol veya başka ülke önermez. Yeni sekme seçimi için adres yoksa uzantı sorunu bildirir ve önceki seçimi korur.
+
+## Masaüstü ağ geçidini kullanın
+
+HTTP ağ geçidi Proxy Workbench içinde zaten çalışıyorsa **Ağ geçidi** seçeneğini seçin, sunucu adresi ile bağlantı noktasını masaüstü uygulamasıyla karşılaştırın ve uzantıda **Bağlan**'a tıklayın. Uzantı uygulamayı aramaz veya başlatmaz. Çıkışı ağ geçidi ayarlarından değiştirin. Tarayıcı ayarlarınızı geri yüklemek için **Bağlantıyı kes**'e tıklayın.
 
 ## SwitchyOmega veya ZeroOmega'dan kuralları taşıyın
 
@@ -100,21 +121,25 @@ Tarayıcının saat dilimi ve dilleri için **Siteler ne görür** bölümünü 
 
 WebRTC denetimi, harici bir sunucu olmadan yerel adresleri arar. Tarayıcı bir `.local` adı gösterebilir veya adresleri gizleyebilir. Boş sonuç koruma garantisi vermez. **Bağlantı sırasında WebRTC’yi sınırla**, tüm sekmeler için tarayıcı ayarını denetler. Uzantının kısıtlamasını kaldırmak için onay kutusunun işaretini kaldırın.
 
+Firefox ayrıca **Bağlıyken WebRTC’yi kapat. Aramalar kesilebilir.** seçeneğini sunar. Bu ayar istisnalar dahil tüm sekmeleri etkiler. Başlangıçta işaretli değildir. Önceki ayarı geri yüklemek için işareti kaldırın veya bağlantıyı kesin. Chrome ve Edge, uzantının UDP üzerindeki WebRTC trafiğini sınırlamasına izin verir.
+
+Tarayıcınızda WebRTC denetimi yoksa uzantı bu onay kutusunun yerine kısa bir açıklama gösterir.
+
 ## Bilmeniz gerekenler
 
 - **Yalnızca bu tarayıcı.** Uzantı tüm bilgisayarın bağlantısını değiştirmez ve sistem VPN'i değildir. Diğer programlar doğrudan bağlanır.
 - **Başkalarının sunucuları.** Ücretsiz proxy'ler başkalarına aittir. Sunucu sahibi hangi siteleri açtığınızı görebilir. Bu proxy'ler üzerinden parola girmeyin ve bankanızı açmayın.
 - **Yalnızca HTTPS.** Ücretsiz proxy üzerinden yalnızca `https://` ve `wss://` adresleri geçer. Seçili sitelerdeki şifresiz `http://` sayfaları engellenir.
 - **WebRTC.** Onay kutusu seçiliyse ve tarayıcı izin verirse uzantı `webRTCIPHandlingPolicy` değerini `disable_non_proxied_udp` yapar. Tarayıcı ilkesi bu ayarı engellerse WebRTC gerçek adresinizi gösterebilir.
-- **Ülke etiketleri.** Düz `proxies.txt` dosyasında her satır için ülke etiketi yoktur. Üst verilerde yalnızca ülke başına sayılar varsa uzantı bunu açıkça belirtir.
+- **Ülke etiketleri.** Ülke bilgileri `proxies/countries.json` dosyasından veya tekil adres etiketlerinden gelir. Tek başına ülke toplamları seçilen ülkedeki bir proxy'yi belirleyemez.
 - **Yerel depolama.** Ayarlar ve kurallar tarayıcıda kalır. Listeler ve denetimler dış hizmetleri kullanır.
 
 ## Çalışmadıysa
 
 - **Geliştirici modu açılamıyor.** Bu bilgisayarı yöneten kişi bunu yasakladı ve uzantı buraya yüklenemez.
 - **Çalışan proxy bulunamadı.** Uzantı en fazla 12 adres denedi ve proxy'yi kapattı. Başka bir ülke deneyin, **Listeyi yenile**'ye tıklayın veya daha sonra yeniden deneyin.
-- **Proxy listesi GitHub'dan veya aynalarından yüklenemedi.** Bu ağ GitHub'ı ve aynalarını engelliyor. **Kendi proxy'niz** veya **Ağ geçidi** seçeneğini kullanın.
-- **Proxy kullanım sırasında çalışmayı durdurdu.** Ücretsiz proxy'lerde uzantı sıradaki adayı dener ve rozetteki durumu günceller (arama sırasında `...`, bağlanınca `ON`, hata durumunda `X`). Kendi proxy'niz ve yerel ağ geçidi başka birinin sunucusuna geçmez.
+- **Proxy listesi GitHub'dan veya yansılarından yüklenemedi.** Bu ağ GitHub'ı ve yansılarını engelliyor. **Kendi proxy'niz** veya **Ağ geçidi** seçeneğini kullanın.
+- **Proxy kullanım sırasında çalışmayı durdurdu.** Uzantı yerine geçecek ücretsiz bir proxy arar. Rozet arama sırasında `...`, bağlıyken `ON`, ilk bağlantı başarısız olursa `X` gösterir. Yedeklerden hiçbiri çalışmazsa `STOP`, ana proxy için trafiğin duraklatıldığı anlamına gelir. Uzantı her dakika yeniden dener. Ülke kuralları ve istisnalar geçerli olmaya devam eder. Tarayıcı ayarlarınızı geri yüklemek için **Bağlantıyı kes**'e tıklayın. Kendi proxy'niz ve yerel ağ geçidi asla başka birinin sunucusuna geçmez.
 - **Banka veya yerel site açılmıyor.** Alan adını **Proxy'yi atla**'ya ekleyin ve **Kaydet**'e tıklayın.
 - **Parolalı kendi proxy'niz çalışmıyor.** Kullanıcı adını ve parolayı kontrol edin, ardından **Proxy oturum açmaya izin ver**'e tıklayın.
 - **Tüm bilgisayar için VPN gerekiyor.** Proxy Workbench masaüstü uygulamasını kullanın: [Engelli siteleri tek düğmeyle açın](connect.tr.md).

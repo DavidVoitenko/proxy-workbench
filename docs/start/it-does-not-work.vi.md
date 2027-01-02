@@ -271,7 +271,7 @@ Khi bạn ẩn địa chỉ hoặc dùng bảo vệ hai lớp, ứng dụng sẽ
 
 ## Hỏi mọi người
 
-1. Trên máy tính, nhấn **Không được à? Hãy viết cho chúng tôi** trên thẻ báo lỗi, trong mục kiểm tra kết nối hoặc trong **Cách hoạt động**. Trên điện thoại Android, chạm **Không được? Nhắn chúng tôi** trên thẻ **Chưa kết nối được** hoặc trong mục **Thêm**.
+1. Trên máy tính, nhấn **Không được? Hãy nhắn cho chúng tôi** trên thẻ báo lỗi, trong mục kiểm tra kết nối hoặc trong **Cách hoạt động**. Trên điện thoại Android, chạm **Không được? Nhắn chúng tôi** trên thẻ **Chưa kết nối được** hoặc trong mục **Thêm**.
 2. Viết bạn muốn mở gì và chuyện gì đã xảy ra. Đừng đưa mật khẩu, khóa và địa chỉ riêng tư vào. Đọc lại văn bản đã chuẩn bị ngay bên dưới ghi chú của bạn.
 3. Chọn **Sao chép và mở Telegram** (không cần tài khoản GitHub) hoặc **Sao chép và mở GitHub**, rồi dán văn bản vào cuộc trò chuyện hoặc một cuộc thảo luận mới. Nếu cả hai đều đang bị chặn, hãy chọn **Chỉ sao chép** và gửi sau. Ứng dụng không tự gửi bất cứ thứ gì.
 

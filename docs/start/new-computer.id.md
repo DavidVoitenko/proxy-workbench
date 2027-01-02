@@ -13,17 +13,15 @@ order: 4
 
 Satu file dengan kata sandi membawa server, proxy, setelan, dan daftar situs Anda. Komputer baru akan diatur persis seperti komputer lama.
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
-
-**Tombol yang Anda perlukan: Move to another computer** (Pindah ke komputer lain)
+**Tombol yang Anda perlukan: Pindahkan ke komputer lain**
 
 ## Yang perlu dilakukan
 
-1. Di komputer lama, buka Proxy Workbench dan pilih **Internet** di sebelah kiri. Tekan **All ways and settings** (Semua cara dan setelan), lalu **Move to another computer** (Pindah ke komputer lain).
-2. Tekan **Make the file** (Buat file) dan catat kata sandinya. Peramban menyimpan file ke folder Unduhan.
+1. Di komputer lama, buka Proxy Workbench dan pilih **Internet** di sebelah kiri. Tekan **Semua cara dan setelan**, lalu **Pindahkan ke komputer lain**.
+2. Tekan **Buat file** dan catat kata sandinya. Peramban menyimpan file ke folder Unduhan.
 3. Pindahkan file itu ke komputer baru, misalnya menggunakan flashdisk USB.
-4. Di sana, buka halaman yang sama lalu tekan **Open a file from the old computer** (Buka file dari komputer lama). Pilih file dan ketik kata sandinya. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
-5. Tekan **Yes, move everything** (Ya, pindahkan semua), lalu **Connect** (Hubungkan). Hapus file dari flashdisk.
+4. Di sana, buka halaman yang sama lalu tekan **Buka file dari komputer lama**. Pilih file dan ketik kata sandinya. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
+5. Tekan **Ya, pindahkan semuanya**, lalu **Hubungkan**. Hapus file dari flashdisk.
 
 **Yang tidak ikut berpindah.** Hasil pemeriksaan, kunci akses ke perusahaan hosting, undangan untuk orang terdekat, Tor, dan file berisi kunci SSH. Halaman akan menyebutkan mana saja yang Anda miliki.
 

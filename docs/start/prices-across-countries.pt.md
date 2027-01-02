@@ -13,7 +13,7 @@ order: 24.5
 
 Você quer ver quanto custa um aplicativo, uma assinatura ou um aparelho em outros países, e não quer configurar uma VPN só para conferir preços públicos. Muitos serviços publicam lojas regionais ou regras de preço abertamente.
 
-1. Abra uma janela privada (anônima) no navegador para que sua conta conectada e os cookies não prendam as páginas ao seu país de cobrança.
+1. Abra uma janela privada (anônima) no navegador para que sua conta conectada e os cookies não fixem as páginas no seu país de cobrança.
 2. Confira páginas oficiais que abrem sem VPN:
    - **Apple**: [Escolha seu país ou região](https://www.apple.com/choose-country-region/) e [regras de região da Conta Apple](https://support.apple.com/en-us/102400).
    - **Spotify**: [Selecione seu país ou região](https://www.spotify.com/select-your-country-region/) e [configurações de país ou região](https://support.spotify.com/us/article/country-region-settings/).

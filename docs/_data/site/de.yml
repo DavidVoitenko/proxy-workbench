@@ -328,7 +328,7 @@ download:
     arm: "Unter Windows 11 für Arm läuft die App per x64-Emulation. Beim ersten Verbinden lädt sie die Netzwerkkomponente für Arm herunter. Unter Windows 10 für Arm läuft diese Version nicht."
     arm_installer: "Installationsprogramm für ARM"
     arm_portable: "Portabel für ARM"
-    arm_text: "Ein Laptop mit ARM-Prozessor, zum Beispiel Snapdragon? Nehmen Sie die Datei für ARM. Nicht sicher? Öffnen Sie **Einstellungen → System → Info → Systemtyp**. Die normale Datei läuft auch unter Windows 11 für ARM."
+    arm_text: "Ein Laptop mit ARM-Prozessor, zum Beispiel Snapdragon? Nehmen Sie die Datei für ARM. Nicht sicher? Öffnen Sie **Einstellungen → System → Info → Systemtyp**. Die übliche Datei läuft unter Windows 11 für ARM ebenfalls."
   mac:
     heading: "Mac"
     text: "Sie wissen nicht, welche Datei? Öffnen Sie das Apple-Menü und wählen Sie **Über diesen Mac**. Steht dort **Chip: Apple M…**, nehmen Sie die erste. Steht dort **Prozessor: Intel**, nehmen Sie die zweite. macOS 11 oder neuer."
@@ -340,7 +340,7 @@ download:
     appimage: "AppImage für x86_64"
     appimage_arm: "AppImage für ARM64"
     wheel: "Python-Paket"
-    packages_text: "Für Debian, Ubuntu, Mint und Kali nehmen Sie die Datei .deb, für Fedora und openSUSE die Datei .rpm. Öffnen Sie sie mit einem Doppelklick: Die App erscheint im Menü und lässt sich wie jede andere entfernen."
+    packages_text: "Unter Debian, Ubuntu, Mint und Kali nehmen Sie die Datei .deb, unter Fedora und openSUSE die Datei .rpm. Öffnen Sie sie per Doppelklick: Die App erscheint im Menü und lässt sich wie jede andere entfernen."
     wheel_text: "Das Paket braucht Python 3.11 oder neuer. Installieren Sie es in einer virtuellen Umgebung und starten Sie dann `proxy-workbench`."
     setup: "Befehle für die Installation"
     setup_path: manual
@@ -382,7 +382,7 @@ download:
       differs: "Öffnen Sie diese Datei nicht. Die Prüfsumme gehört zu keiner der Dateien von {version}. Löschen Sie die Datei und laden Sie sie noch einmal herunter. Weicht die Prüfsumme wieder ab, fragen Sie uns auf GitHub."
       failed: "Die Seite konnte diese Datei nicht lesen. Prüfen Sie sie von Hand, wie unten beschrieben."
       proof: "Stimmt die Prüfsumme, hat niemand die Datei auf dem Weg zu Ihnen verändert. Den Herausgeber bestätigt das nicht."
-      defender: "Microsoft Defender hat am {date} alle {n} Dateien dieser Version geprüft und nichts gefunden. Ein einzelner Scanner kann etwas übersehen, vergleichen Sie daher auch die Prüfsumme."
+      defender: "Microsoft Defender hat alle {n} Dateien dieser Version am {date} geprüft und nichts gefunden. Ein einzelner Scanner kann etwas übersehen, vergleichen Sie daher auch die Prüfsumme."
     hand:
       title: "Von Hand prüfen"
       steps:
@@ -392,7 +392,7 @@ download:
       sums: "Prüfsummen von {version}"
     open:
       title: "Datei öffnen"
-      windows: "Starten Sie die Datei. Klicken Sie im blauen Fenster auf **Weitere Informationen**, dann auf **Trotzdem ausführen**. Das Installationsprogramm nutzt die Sprache Ihres Windows: Klicken Sie auf **Weiter**, **Installieren** und **Fertigstellen**. Die App öffnet sich als Seite in Ihrem Browser. Später finden Sie sie im Startmenü. Fehlt **Trotzdem ausführen** wegen Smart App Control? Sehen Sie sich den Link unten an."
+      windows: "Starten Sie die Datei. Klicken Sie im blauen Fenster auf **Weitere Informationen**, dann auf **Trotzdem ausführen**. Das Installationsprogramm spricht die Sprache Ihres Windows: Klicken Sie auf **Weiter**, **Installieren** und **Fertigstellen**. Die App öffnet sich als Seite in Ihrem Browser. Später finden Sie sie im Startmenü. Fehlt **Trotzdem ausführen** wegen Smart App Control? Sehen Sie sich den Link unten an."
       mac: "Öffnen Sie die heruntergeladene Image-Datei und ziehen Sie Proxy Workbench in den Ordner **Programme**. Öffnen Sie die App von dort aus. Klicken Sie in der Warnung auf **Fertig**, nicht auf **In den Papierkorb legen**. Öffnen Sie dann **Systemeinstellungen → Datenschutz & Sicherheit**, scrollen Sie nach unten und klicken Sie auf **Dennoch öffnen**. Unter macOS 14 oder älter klicken Sie stattdessen auf **Abbrechen**, dann bei gedrückter Ctrl-Taste auf die App und wählen **Öffnen**. Nach Ihrem Passwort fragt der Mac selbst. Die App sieht es nicht."
       android: "Öffnen Sie die heruntergeladene .apk-Datei. Erlauben Sie dem Browser auf Nachfrage, Apps zu installieren, installieren Sie Workbench VPN und schalten Sie die Erlaubnis danach wieder aus. Meldet das Handy einen Virus, brechen Sie ab."
       linux: "Erlauben Sie in den Dateieigenschaften das Ausführen der AppImage-Datei und öffnen Sie sie dann. Die App öffnet sich als Seite in Ihrem Browser."

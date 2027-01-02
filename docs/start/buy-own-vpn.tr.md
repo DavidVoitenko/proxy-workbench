@@ -68,7 +68,7 @@ Bazı siteler, bazen bankalar da sunucu yalnızca size ait olsa bile veri merkez
 
 1. Saatlik ödemeyi seçin. Bir akşamlık sunucu birkaç sente mal olur.
 2. Kurup ihtiyacınız olan siteleri açın.
-3. Uygun olmadı mı? Barındırma şirketinin sitesinde **Sil** düğmesiyle sunucuyu silin. Yalnızca kapatılan sunucunun ücreti alınmaya devam eder.
+3. Uygun olmadı mı? Barındırma şirketinin sitesinde **Sil** düğmesiyle sunucuyu silin. Sunucuyu yalnızca kapatırsanız ücreti alınmaya devam eder.
 
 Saatlik ödeme yok mu? Para iadesi yapıp yapmadıklarını okuyun ve bir aylık alın.
 
@@ -147,10 +147,10 @@ Telefon için: kurulumdan sonra **Kodu telefona gösterin** düğmesine basıp t
 
 ## Çalışmadıysa
 
-- **“Sunucu uygulamanın içeri girmesine izin vermedi.”** Kullanıcı adını ve anahtarı kontrol edin. **Sunucu için anahtar oluşturun**'a yeniden basın; anahtar değişmez. Komutu sunucu konsoluna yapıştırın. Uygulamadaki kullanıcı adı, konsolda oturum açarken kullandığınız ad olmalı.
+- **“Sunucu uygulamanın erişimine izin vermedi.”** Kullanıcı adını ve anahtarı kontrol edin. **Sunucu için anahtar oluşturun**'a yeniden basın; anahtar değişmez. Komutu sunucu konsoluna yapıştırın. Uygulamadaki kullanıcı adı, konsolda oturum açarken kullandığınız ad olmalı.
 - **Konsol parola istiyor.** Parolayı barındırma panelinde veya sunucu hakkındaki e-postada bulabilirsiniz; çoğu zaman panelden sıfırlamak da mümkündür. Konsola metin yapışmıyor mu? Komutu yazın.
-- **“Sunucu kuruldu ama buradan yanıt vermiyor.”** Barındırma sitesinin kendi güvenlik duvarı olabilir. Uygulamanın belirttiği bağlantı noktalarını açın. Amazon Lightsail, Ubuntu ve Debian'da başlangıçta yalnızca 22 ve 80 numaralı bağlantı noktalarını açar.
-- **“Bu sunucu uygun değil”** ya da **“Sunucudaki başka bir program bir bağlantı noktasını zaten kullanıyor.”** Barındırma panelinden sade Ubuntu veya Debian'ı yeniden yükleyin. Sunucudaki her şey silinir.
+- **“Sunucu kuruldu ancak buradan yanıt vermiyor.”** Barındırma sitesinin kendi güvenlik duvarı olabilir. Uygulamanın belirttiği bağlantı noktalarını açın. Amazon Lightsail, Ubuntu ve Debian'da başlangıçta yalnızca 22 ve 80 numaralı bağlantı noktalarını açar.
+- **“Bu sunucu uygun değil”** ya da **“Sunucuda başka bir program, genellikle web sunucusu, VPN'in ihtiyaç duyduğu bir bağlantı noktasını kullanıyor.”** Barındırma panelinden sade Ubuntu veya Debian'ı yeniden yükleyin. Sunucudaki her şey silinir.
 - **İhtiyacınız olan site açılmıyor.** Başka ülke veya satıcı deneyin. Yapay zekâ hizmetleri için [ayrı bir kontrol](ai-services.tr.md) var.
 - **Artık sunucuya ihtiyacınız yok.** Ödeme sürmesin diye barındırma sitesinden sunucuyu silin.
 

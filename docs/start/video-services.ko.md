@@ -17,13 +17,11 @@ order: 29
 
 ## 컴퓨터에서
 
-컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
-
-1. Proxy Workbench를 열고 왼쪽에서 **Internet** (인터넷)을 선택하세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **Country** (국가)를 누르고 필요한 국가를 선택하세요([국가 선택](choose-country.ko.md)).
-3. **All ways and settings** (모든 방법 및 설정) → **Set which sites must open** (열려야 하는 사이트 설정) → **Which sites must open?** (어떤 사이트가 열려야 하나요?)를 열고 사이트 주소(예: `youtube.com`)를 입력한 다음 **Save** (저장)와 **Connect** (연결)를 누르세요.
-4. **Speed and cleanliness** (속도와 주소)를 눌러 처리 속도와 서버 주소가 프록시로 표시되는지 확인하세요([속도와 주소 확인](check-connection.ko.md)).
-5. 브라우저 대신 데스크톱 동영상 앱을 사용한다면 **Entire computer** (전체 컴퓨터)를 켜세요([VPN을 거칠 항목 선택](whole-computer.ko.md)).
+1. Proxy Workbench를 열고 왼쪽에서 **인터넷**을 선택하세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. **국가**를 누르고 필요한 국가를 선택하세요([국가 선택](choose-country.ko.md)).
+3. **모든 방법 및 설정** → **열려야 하는 사이트 설정** → <b>어떤 사이트가 열려야 하나요?</b>를 열고 사이트 주소(예: `youtube.com`)를 입력한 다음 **저장**과 **연결**을 누르세요.
+4. **속도와 주소**를 눌러 처리 속도와 서버 주소가 프록시로 표시되는지 확인하세요([속도와 주소 확인](check-connection.ko.md)).
+5. 브라우저 대신 데스크톱 동영상 앱을 사용한다면 **전체 컴퓨터**를 켜세요([VPN을 거칠 항목 선택](whole-computer.ko.md)).
 
 ## Android 휴대전화에서
 
@@ -32,7 +30,7 @@ order: 29
 
 ## 작동하지 않을 때
 
-- 서비스에서 VPN이나 프록시를 사용 중이라고 나와요. 무료 공개 서버는 자주 감지돼요. **Another server** (다른 서버)를 시도하거나, [내 프록시](own-proxy.ko.md)를 쓰거나, 사이트와 하위 도메인에 내 IP 주소를 공유해도 괜찮은 경우에만 **Everything except** (다음을 제외한 모든 사이트)를 사용하세요.
+- 서비스에서 VPN이나 프록시를 사용 중이라고 나와요. 무료 공개 서버는 자주 감지돼요. **다른 서버**를 시도하거나, [내 프록시](own-proxy.ko.md)를 쓰거나, 사이트와 하위 도메인에 내 IP 주소를 공유해도 괜찮은 경우에만 **다음을 제외한 모든 사이트**를 사용하세요.
 - 동영상이 계속 버퍼링돼요. 컴퓨터에서 현재 서버로 [동영상 연결을 테스트](../vpn/network-modes.md)하세요. 속도와 멈춤을 측정하며, 특정 영화에 대한 접근 여부는 확인할 수 없어요.
 - TV나 콘솔에서 시청하고 있어요. [TV, 콘솔 또는 공유기](tv-console-router.ko.md)를 참고하세요.
 

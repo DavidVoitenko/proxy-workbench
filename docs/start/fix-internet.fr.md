@@ -38,7 +38,7 @@ Après l’examen, l’application affiche une liste de changements sûrs qu’e
 2. Cliquez sur **Appliquer la sélection**. Avant chaque étape, l’application enregistre la valeur précédente dans `~/.proxy-workbench/repair/undo.json`.
 3. Pour rétablir les réglages, cliquez sur **Examiner**, cochez les étapes enregistrées et cliquez sur **Annuler**.
 
-Relancer l’examen n’abîme jamais les sauvegardes. Si un outil externe a modifié un réglage après votre sauvegarde, l’application laisse le réglage et la sauvegarde intacts.
+Relancer l’examen n’endommage jamais les sauvegardes. Si un outil externe a modifié un réglage après votre sauvegarde, l’application laisse le réglage et la sauvegarde intacts.
 
 **Ordinateur professionnel ou géré.** Si des stratégies de groupe, des profils MDM ou des règles NRPT sont présents, la carte passe en examen uniquement. Demandez à votre administrateur.
 
@@ -62,7 +62,7 @@ Ces deux réglages sont proposés séparément et s’appliquent uniquement si v
 
 ## 5. Codes d’erreur VPN Windows
 
-Saisissez un code dans le champ **Code d’erreur VPN Windows** de la fiche de réparation, ou lancez cette commande hors ligne :
+Saisissez un code dans le champ **Code d’erreur VPN Windows** de la carte de réparation, ou lancez cette commande hors ligne :
 
 ```sh
 proxy-workbench diagnose vpn-error 809
@@ -76,6 +76,6 @@ Codes pris en charge :
 - **789 :** La négociation de sécurité L2TP/IPsec a échoué. Ouvrez les propriétés du VPN → **Sécurité** → **Paramètres avancés**. Vérifiez la méthode d’authentification, le certificat ou la clé partagée auprès de votre administrateur.
 - **806 :** Le serveur a répondu, mais le tunnel a échoué. Pour PPTP, demandez à l’administrateur de vérifier le protocole GRE (protocole 47). Dans les paramètres VPN, choisissez un autre type si votre fournisseur le propose.
 - **809 :** Le serveur VPN n’a pas répondu à temps. Ouvrez VPN → **Options avancées** → **Modifier** et vérifiez l’adresse. Pour IPsec, demandez à l’administrateur de vérifier les ports UDP 500 et 4500.
-- **868 :** Le DNS n’a pas trouvé l’adresse du serveur. Ouvrez VPN → **Options avancées** → **Modifier** et vérifiez le nom. S’il est correct, cliquez sur **Examiner** dans la fiche de réparation et vérifiez le DNS.
+- **868 :** Le DNS n’a pas trouvé l’adresse du serveur. Ouvrez VPN → **Options avancées** → **Modifier** et vérifiez le nom. S’il est correct, cliquez sur **Examiner** dans la carte de réparation et vérifiez le DNS.
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

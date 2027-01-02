@@ -11,21 +11,19 @@ order: 7
 
 [English](telegram.md)
 
-على الكمبيوتر لا تحتاج إلى خادم. يشغّل التطبيق بروكسي ويب محليًا على `127.0.0.1` (MTProto/SOCKS5) وينقل Telegram داخل TLS WebSocket إلى بوابة الويب الرسمية (`web.telegram.org`، [وسائل نقل Telegram MTProto](https://core.telegram.org/mtproto/mtproto-transports))، من دون خوادم أشخاص آخرين. عند تفعيل التجاوز من دون خادم، يمرّر التطبيق بوابة الويب عبره، وإذا تعذّر الوصول إلى عناوين الويب أثناء اتصال VPN فإنه ينتقل تلقائيًا إلى VPN العامل. يستطيع مزوّد الخدمة رؤية ذلك العنوان. يشفّر Telegram رسائلك بنفسه كالمعتاد. هذه الطريقة مخصصة للرسائل. للمكالمات، [اتصل بزر واحد](connect.ar.md) وشغّل [**Entire computer** (الكمبيوتر بالكامل)](whole-computer.ar.md). هل تريد بروكسي SOCKS5 مفحوصًا بدلًا من ذلك؟ راجع [بروكسيات Telegram المجانية العاملة](free-telegram-proxy.ar.md).
+على الكمبيوتر لا تحتاج إلى خادم. يشغّل التطبيق بروكسي ويب محليًا على `127.0.0.1` (MTProto/SOCKS5) وينقل Telegram داخل TLS WebSocket إلى بوابة الويب الرسمية (`web.telegram.org`، [وسائل نقل Telegram MTProto](https://core.telegram.org/mtproto/mtproto-transports))، من دون خوادم أشخاص آخرين. عند تفعيل التجاوز من دون خادم، يمرّر التطبيق بوابة الويب عبره، وإذا تعذّر الوصول إلى عناوين الويب أثناء اتصال VPN فإنه ينتقل تلقائيًا إلى VPN العامل. يستطيع مزوّد الخدمة رؤية ذلك العنوان. يشفّر Telegram رسائلك بنفسه كالمعتاد. هذه الطريقة مخصصة للرسائل. للمكالمات، [اتصل بزر واحد](connect.ar.md) وشغّل [**الكمبيوتر كله**](whole-computer.ar.md). هل تريد بروكسي SOCKS5 مفحوصًا بدلًا من ذلك؟ راجع [بروكسيات Telegram المجانية العاملة](free-telegram-proxy.ar.md).
 
-**الزر الذي تحتاج إليه: Turn on for Telegram** (التشغيل لـ Telegram)
+**الزر الذي تحتاج إليه: تشغيل لـ Telegram**
 
 ## على الكمبيوتر
 
-البرنامج على الكمبيوتر غير متاح باللغة العربية بعد، ويعرض الإنجليزية. لذلك ترد أسماء أزراره هنا بالإنجليزية، ومعناها بين قوسين.
-
-1. افتح Proxy Workbench واختر **Internet** (الإنترنت) على اليسار. هل التطبيق غير مثبت بعد؟ [نزّله](https://proxyworkbench.com/download.ar.html) و[افتحه بأمان](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. اضغط **All ways and settings** (كل الطرق والإعدادات)، ثم **Free ways: without a server, Telegram** (طرق مجانية: دون خادم، Telegram)، ثم **Telegram**.
-3. اضغط **Turn on for Telegram** (التشغيل لـ Telegram). عندما يتغير الزر إلى **Open in Telegram** (فتح في Telegram)، اضغطه مجددًا.
+1. افتح Proxy Workbench واختر **الإنترنت** على اليسار. هل التطبيق غير مثبت بعد؟ [نزّله](https://proxyworkbench.com/download.ar.html) و[افتحه بأمان](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. اضغط **كل الطرق والإعدادات**، ثم **طرق مجانية: بلا خادم، Telegram**، ثم **Telegram**.
+3. اضغط **تشغيل لـ Telegram**. عندما يتغير الزر إلى **فتح في Telegram**، اضغطه مجددًا.
 4. يعرض Telegram نافذة صغيرة حول خادم بروكسي بالعنوان `127.0.0.1`. هذا هو كمبيوترك نفسه. اضغط **Connect Proxy** (توصيل البروكسي).
 5. خلال ثوانٍ قليلة تبدأ محادثاتك بالتحديث.
 
-<img src="../assets/screenshots/open/telegram-on.webp" alt="تم تشغيل Telegram مع ظهور زر Open in Telegram" width="440">
+<img src="../assets/screenshots/open/telegram-on.webp" alt="تم تشغيل Telegram مع ظهور زر فتح في Telegram" width="440">
 
 **معلومة مهمة.** لا يطلب Proxy Workbench أبدًا رمز التحقق أو كلمة مرور حسابك في Telegram.
 
@@ -45,8 +43,8 @@ order: 7
 
 ## إذا لم يعمل
 
-- **يستمر Telegram في محاولة الاتصال.** في التطبيق، اضغط **Turn off** (إيقاف)، ثم **Turn on for Telegram** (التشغيل لـ Telegram) و**Open in Telegram** (فتح في Telegram) مجددًا.
-- **توقف Telegram بعد إغلاق التطبيق أو إعادة تشغيل الكمبيوتر.** شغّل التطبيق، وافتح المكان نفسه، واضغط **Turn on for Telegram** (التشغيل لـ Telegram) مجددًا. سيعيد Telegram الاتصال تلقائيًا. أو أوقف البروكسي كما هو موضح أعلاه.
+- **يستمر Telegram في محاولة الاتصال.** في التطبيق، اضغط **إيقاف**، ثم **تشغيل لـ Telegram** و**فتح في Telegram** مجددًا.
+- **توقف Telegram بعد إغلاق التطبيق أو إعادة تشغيل الكمبيوتر.** شغّل التطبيق، وافتح المكان نفسه، واضغط **تشغيل لـ Telegram** مجددًا. سيعيد Telegram الاتصال تلقائيًا. أو أوقف البروكسي كما هو موضح أعلاه.
 - **لم يساعد شيء.** قد تحجب شبكتك موقع Telegram أيضًا. عندها [اتصل بزر واحد](connect.ar.md).
 
 هل هناك شيء لا يعمل؟ اسأل مساعدًا ذكيًا أو اكتب إلى المشروع على [Telegram](https://t.me/david1799) أو [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

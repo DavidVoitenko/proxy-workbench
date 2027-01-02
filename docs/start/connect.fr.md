@@ -34,20 +34,21 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 - **« Pas encore ».** Internet fonctionne, mais ce réseau bloque toutes les solutions trouvées. Appuyez sur **Réessayer**.
 - **Ça n’a rien changé.** Laissez l’application ouverte et connectez-vous à un autre Wi-Fi ou au partage de connexion d’un téléphone. Pendant une heure et demie, l’application détecte un nouveau réseau et relance seule la recherche. Rien ne se passe ? Appuyez sur **Réessayer**.
 - **« Ce réseau vous demande d’abord de vous connecter ou de payer. Ouvrez un site dans le navigateur et faites-le : la recherche reprendra automatiquement. »**
-- **Rien ne marche.** Réessayez plus tard ou depuis un autre réseau : les serveurs gratuits vont et viennent. Si vous avez acheté un proxy, [connectez-vous avec lui](own-proxy.fr.md).
+- **Rien ne marche.** Réessayez plus tard ou depuis un autre réseau : les serveurs gratuits apparaissent et disparaissent. Si vous avez acheté un proxy, [utilisez-le pour vous connecter](own-proxy.fr.md).
 - **Un site ne s’ouvre toujours pas.** Appuyez sur **Toutes les méthodes et réglages**, puis sur **Savoir pourquoi un site ne s’ouvre pas**, et [saisissez son adresse](site-does-not-open.fr.md).
 - **Un programme ne passe pas par le VPN.** Activez [**Tout l’ordinateur**](whole-computer.fr.md).
 - **Le site de votre banque ne fonctionne pas.** Appuyez sur **Se déconnecter** le temps de l’utiliser, ou [faites passer la banque en dehors du VPN](whole-computer.fr.md#seulement-certains-sites).
-- **Internet a disparu après un plantage.** Relancez l’application. [En savoir plus](it-does-not-work.fr.md#internet-ne-marche-plus-du-tout).
+- **Internet ne fonctionne plus après un plantage.** Relancez l’application. [En savoir plus](it-does-not-work.fr.md#internet-ne-marche-plus-du-tout).
 
 ## Ce que vous pouvez aussi faire
 
 - **Choisir un pays.** Appuyez sur **Pays**. Au départ, le choix est **Le plus rapide**. Une fois connecté, appuyez sur la carte avec le nom du pays.
-- **Laisser l’application faire si un serveur tombe.** Elle passe toute seule au suivant. Si aucun de vos serveurs ou proxys ne répond, elle vous demande avant d’utiliser le serveur de quelqu’un d’autre. Aucun site ne s’ouvre tant que vous n’avez pas répondu.
+- **Vue simple et prochaines étapes.** Le premier écran précise que les deux parties restent dans le menu et que la page de démarrage se change en bas de la fenêtre. **Vue simple** ne garde qu’un grand bouton de connexion et les messages de sécurité. Les écrans vides et les messages d’erreur affichent un seul bouton clair pour l’étape suivante.
+- **Ne rien faire si un serveur ne répond plus.** Elle passe toute seule au suivant. Si aucun de vos serveurs ou proxys ne répond, elle vous demande avant d’utiliser le serveur de quelqu’un d’autre. Aucun site ne s’ouvre tant que vous n’avez pas répondu.
 - **Fermer la page.** La connexion reste active. Pour vous déconnecter, rouvrez Proxy Workbench. Sur Mac, le menu près de l’horloge permet aussi de le faire.
 - **Redémarrer l’ordinateur.** Cochez **Se connecter au démarrage de l’ordinateur** dans **Toutes les méthodes et réglages → Choisir les sites passant par la connexion** : l’application démarre et se connecte de nouveau. Avec **Tout l’ordinateur** activé, appuyez vous-même sur **Se connecter** : le système demande une autorisation à chaque fois.
 - **Indiquer les sites qui doivent s’ouvrir.** Appuyez sur **Toutes les méthodes et réglages**, puis sur **Indiquer les sites qui doivent s’ouvrir** et **Quels sites doivent s’ouvrir ?** Saisissez-en jusqu’à huit et appuyez sur **Enregistrer**. L’application ne se connecte qu’avec une solution qui les ouvre tous.
-- **Toujours cacher votre adresse.** <a id="always-hide"></a>Certaines solutions ouvrent un site sans serveur, qui voit alors votre adresse. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Choisir les sites passant par la connexion**, cochez **Toujours masquer mon adresse** et appuyez sur **Enregistrer**. L’application ignorera ces solutions. Les appels dans le navigateur et certains programmes peuvent tout de même contourner le VPN : activez aussi [**Tout l’ordinateur**](whole-computer.fr.md).
+- **Toujours cacher votre adresse.** <a id="always-hide"></a>Certaines solutions ouvrent un site sans passer par un serveur : le site voit alors votre adresse. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Choisir les sites passant par la connexion**, cochez **Toujours masquer mon adresse** et appuyez sur **Enregistrer**. L’application ignorera ces solutions. Les appels dans le navigateur et certains programmes peuvent tout de même contourner le VPN : activez aussi [**Tout l’ordinateur**](whole-computer.fr.md).
 
 <a id="one-command"></a>
 

@@ -27,7 +27,7 @@ Revise Ajustes → Acerca del teléfono (consulte [soporte de Huawei](https://co
 ## Instalar en EMUI 8+ o HarmonyOS 2 a 4 (Android)
 
 1. Abra la [página de descarga](https://proxyworkbench.com/download.es.html#android) y descargue el archivo `.apk` `ARM64`.
-2. Abra Ajustes → Seguridad (o Seguridad y privacidad) → Más ajustes → Instalar aplicaciones de fuentes externas y permítalo a su navegador.
+2. Abra Ajustes → Seguridad (o Seguridad y privacidad) → Más ajustes → Instalar aplicaciones de fuentes externas y active el permiso para su navegador.
 3. Abra el `.apk` descargado. Si HarmonyOS App Guard avisa de que la aplicación no es de AppGallery, continúe solo si la descargó de nuestra página oficial y verificó el SHA-256.
 4. Abra Workbench VPN, pulse **Empezar**, luego **Conectar** y acepte la solicitud de VPN.
 5. Desactive el permiso de fuentes externas del paso 2. Si quiere, abra Ajustes → Batería → Inicio de aplicaciones, busque Workbench VPN, desactive Gestionar automáticamente y mantenga activo Ejecutar en segundo plano para que el teléfono no cierre la VPN.
@@ -36,8 +36,8 @@ Los servidores gratuitos pertenecen a desconocidos que pueden ver qué sitios vi
 
 ## Si no ha funcionado
 
-- El archivo no abre o dice que no es compatible. Su dispositivo puede usar HarmonyOS NEXT (5+) o EMUI 5 o anterior. Use un proxy Wi-Fi desde un [ordenador](tv-console-router.es.md) o [teléfono Android](share-from-phone.es.md), o un [router con su propio servidor](home-router.es.md).
+- El archivo no se abre o dice que no es compatible. Su dispositivo puede usar HarmonyOS NEXT (5+) o EMUI 5 o anterior. Use un proxy Wi-Fi desde un [ordenador](tv-console-router.es.md) o [teléfono Android](share-from-phone.es.md), o un [router con su propio servidor](home-router.es.md).
 - El sistema avisa de malware o virus. Deténgase de inmediato y no se salte el aviso; verifique el SHA-256 del archivo en la página de descarga.
-- La VPN se desconecta al apagar la pantalla. Revise el ajuste de Inicio de aplicaciones en la batería del paso 5.
+- La VPN se desconecta al apagar la pantalla. Revise el ajuste Inicio de aplicaciones en Batería (paso 5).
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

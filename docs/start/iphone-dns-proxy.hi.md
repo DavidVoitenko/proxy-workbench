@@ -26,7 +26,7 @@ order: 14.6
    आप `cloudflare` की जगह `google`, `quad9` या `adguard` लिख सकते हैं।
 2. उसी Wi-Fi पर iPhone कैमरे से QR कोड स्कैन करें और पेज को **Safari** में खोलें (दूसरे ब्राउज़र प्रोफ़ाइल इंस्टॉल नहीं करते)। आपके कंप्यूटर के सर्टिफ़िकेट की चेतावनी सामान्य है: पता मिलने पर ही आगे बढ़ें।
 3. **Download the setting** (सेटिंग डाउनलोड करें) और **Allow** (अनुमति दें) पर टैप करें।
-4. 8 मिनट के अंदर **Settings → Profile Downloaded** (सेटिंग्स → प्रोफ़ाइल डाउनलोड किया गया) खोलें और **Install** (इंस्टॉल करें) पर टैप करें ([Apple](https://support.apple.com/102400))।
+4. 8 मिनट के अंदर **Settings → Profile Downloaded** (सेटिंग्स → प्रोफ़ाइल डाउनलोड की गई) खोलें और **Install** (इंस्टॉल करें) पर टैप करें ([Apple](https://support.apple.com/102400))।
 
 बाद में प्रोफ़ाइल हटाने के लिए **Settings → General → VPN & Device Management** खोलें और **Remove Profile** (प्रोफ़ाइल हटाएँ) पर टैप करें ([Apple](https://support.apple.com/guide/personal-safety/ips327569a75/web))। अभी वेबसाइट पर डेस्कटॉप बटन या सीधा `.mobileconfig` डाउनलोड नहीं है: फिलहाल यह सिर्फ़ टर्मिनल से चलता है। ज़्यादा जानकारी: [कंप्यूटर से फ़ोन कनेक्ट करें](../phone/phones-from-the-computer.md#encrypt-dns-requests-on-my-iphone)।
 
@@ -34,8 +34,8 @@ order: 14.6
 
 यह बिना iPhone पर कोई ऐप इंस्टॉल किए Safari और ज़्यादातर iPhone ऐप्स को आपके कंप्यूटर के Proxy Workbench कनेक्शन से भेजता है ([Apple](https://support.apple.com/guide/iphone/iphd1cf4268/ios))।
 
-1. कंप्यूटर पर **Internet** (इंटरनेट) खोलें, **Connect** (कनेक्ट करें) दबाएँ और **You are connected** (आप कनेक्ट हैं) दिखने का इंतज़ार करें।
-2. **All ways and settings** (सभी तरीके और सेटिंग) → **Connect a phone, a TV, a console or a router** (फ़ोन, टीवी, कंसोल या राउटर कनेक्ट करें) → **iPhone** → **Without apps, over this Wi-Fi** (बिना ऐप, इस Wi-Fi पर) दबाएँ। (टर्मिनल: `proxy-workbench unblock share --wifi`।)
+1. कंप्यूटर पर **इंटरनेट** खोलें, **कनेक्ट करें** दबाएँ और **आप कनेक्ट हैं** दिखने का इंतज़ार करें।
+2. **सभी तरीके और सेटिंग्स** → **फ़ोन, टीवी, कंसोल या राउटर जोड़ें** → **iPhone** → **Without apps, over this Wi-Fi** (बिना ऐप, इस Wi-Fi पर) दबाएँ। (टर्मिनल: `proxy-workbench unblock share --wifi`।)
 3. iPhone पर QR कोड स्कैन करें और **Copy the address** (पता कॉपी करें) पर टैप करें।
 4. **Settings → Wi-Fi** खोलें, अपने नेटवर्क के पास वाले “i” पर टैप करें, नीचे **Configure Proxy** (प्रॉक्सी कॉन्फ़िगर करें) खोलें, **Automatic** (स्वचालित) चुनें, **URL** में पता पेस्ट करें और **Save** (सहेजें) पर टैप करें।
 5. फ़ोन के पेज पर वापस जाएँ और **Check** (जाँचें) पर टैप करें।

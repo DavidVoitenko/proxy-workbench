@@ -29,7 +29,7 @@ Tiene una lista de proxies y quiere saber cuáles abren el sitio que necesita.
 
 ## Proxies que falsifican sitios
 
-Algunos proxies gratuitos muestran una copia falsa del sitio en lugar del real, para leer lo que escribe. La aplicación los busca por sí sola: a cada proxy que abrió su sitio le pide los certificados de dos sitios conocidos. Si muestra certificados falsos, pasa a **Fallida** con el motivo «Falsifica sitios web: muestra un certificado falso». No lo use ni siquiera para sitios sin contraseña.
+Algunos proxies gratuitos muestran una copia falsa del sitio en lugar del sitio real, para leer lo que escribe. La aplicación los busca por sí sola: a cada proxy que abrió su sitio le pide los certificados de dos sitios conocidos. Si muestra certificados falsos, pasa a **Fallida** con el motivo «Falsifica sitios web: muestra un certificado falso». No lo use ni siquiera para sitios sin contraseña.
 
 ## Si no ha funcionado
 
@@ -38,6 +38,6 @@ Algunos proxies gratuitos muestran una copia falsa del sitio en lugar del real, 
 - **No se encontró ninguno.** Elija **Proxies** a la izquierda, abra **Más ajustes** y elija **Fallida** para ver los motivos. Si las líneas no indican el protocolo, abra **Más ajustes** en **Fuentes** y marque **Probar HTTP, SOCKS4 y SOCKS5 en las direcciones sin protocolo**.
 - **Hay direcciones que no son suyas.** La aplicación recuerda lo que recopiló antes.
 - **No se comprobaron todos a tiempo.** Esta comprobación rápida se detiene al cabo de tres minutos. Para una lista larga, use el formulario completo en **Más ajustes**, en la página **Prueba**. [El manual](../program/manual.en.md#check) lo explica.
-- **Los nombres de la izquierda son distintos.** Está activado **Avanzado**. Púlselo arriba para volver a la vista sencilla que se explica en esta página.
+- **Los nombres de la izquierda son distintos.** Está activado **Modo avanzado**. Púlselo arriba para volver a la vista sencilla que se explica en esta página.
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

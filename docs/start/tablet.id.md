@@ -35,7 +35,7 @@ Aplikasi kami sendiri tidak ada di App Store. Sebagai gantinya, instal aplikasi 
 1. Instal **Hiddify Proxy & VPN** dari [App Store](https://apps.apple.com/app/id6596777532) (pengembang Holistic Resilience, iPadOS 15.5 atau lebih baru). Jika tidak tersedia di wilayah Anda, instal **Karing** dari [App Store](https://apps.apple.com/app/id6472431552) (pengembang Supernova Nebula LLC, iPadOS 15.0 atau lebih baru).
 2. Buka [halaman server](https://proxyworkbench.com/servers.id.html) di iPad dan gulir ke **Negara**.
 3. Di Hiddify, ketuk **Hiddify** di baris negara mana saja selain negara Anda sendiri, konfirmasi **Tambah profil?** (Add profile?) → **Oke** (OK), lalu ketuk **Ketuk untuk menyambungkan** (Tap to connect). Di Karing, ketuk **Salin tautan** dan impor seperti yang ditunjukkan di [panduan iPhone dan iPad](iphone-without-computer.id.md#jika-hiddify-tidak-ada-di-app-store-anda).
-4. Izinkan konfigurasi VPN saat iPadOS memintanya ([Apple](https://support.apple.com/en-gb/guide/platform-support/sup7e57396ba/web)) dan tunggu sampai tertulis **Tersambung** (Connected).
+4. Izinkan konfigurasi VPN saat iPadOS memintanya ([Apple](https://support.apple.com/en-gb/guide/platform-support/sup7e57396ba/web)) dan tunggu sampai tertulis **Terhubung** (Connected).
 
 Anda juga dapat menghubungkan iPad [melalui komputer](phone-iphone.id.md) atau [dari ponsel Android](android-hotspot-vpn.id.md).
 

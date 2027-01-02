@@ -15,20 +15,20 @@ Bu, öz proxy ayarları olan proqram üçündür. Brauzerdəki saytlar üçün [
 
 Əvvəlcə [pulsuz proxy-lər tapın](find-free-proxies.az.md) və ya [öz siyahınızı yoxlayın](check-my-list.az.md): tətbiqə ən azı bir işlək proxy lazımdır.
 
-**Lazım olan düymə: Copy (Kopyala)**
+**Lazım olan düymə: Kopyala**
 
 ## Nə etməli
 
-1. Proxy Workbench-i açın və soldan **Gateway** (Şlüz) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). Yuxarıda **On** (Aktiv), altında isə adətən `127.0.0.1:8899` olan ünvan görünür.
-2. **Off** (Sönüb) yazılıbsa, yanındakı açarı yandırın.
-3. Ünvanın yanındakı **Copy** (Kopyala) düyməsinə basın.
+1. Proxy Workbench-i açın və soldan **Şlüz** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). Yuxarıda **Aktivdir**, altında isə adətən `127.0.0.1:8899` olan ünvan görünür.
+2. **Sönülüdür** yazılıbsa, yanındakı açarı yandırın.
+3. Ünvanın yanındakı **Kopyala** düyməsinə basın.
 4. Proqramınızın proxy ayarlarını açın və **SOCKS5** və ya **HTTP** növünü seçin. Adətən hər ikisi uyğundur.
 5. Proqramınızda hər şey üçün bir sahə var? 3-cü addımda kopyaladığınızı yapışdırın: giriş adı və parol artıq içindədir. Bir neçə sahə var? `127.0.0.1` ünvanını və `8899` portunu (və ya tətbiqin göstərdiyini) yazın, giriş adını və parolu həmin səhifədən kopyalayın. Onlarsız ünvan işləmir.
 6. Həmin proqramda IP ünvanınızı göstərən istənilən səhifəni açın. O, sizin öz ünvanınız olmamalıdır.
 
 ![Proqramlarınız üçün ünvan olan səhifə](../assets/screenshots/open/gateway.webp)
 
-Proqramınız işlədiyi müddətdə Proxy Workbench açıq qalmalıdır. Onun brauzerdəki səhifəsini bağlaya bilərsiniz. Ünvan yalnız bu kompüter üçün açıqdır. Yenidən başladıqdan sonra parol dəyişmir, ona görə bir dəfə daxil edirsiniz. Onu başqası bilib? Yanındakı **New password** (Yeni parol) düyməsinə basın, sonra yenisini proqramınıza yazın.
+Proqramınız işlədiyi müddətdə Proxy Workbench açıq qalmalıdır. Onun brauzerdəki səhifəsini bağlaya bilərsiniz. Ünvan yalnız bu kompüter üçün açıqdır. Yenidən başladıqdan sonra parol dəyişmir, ona görə bir dəfə daxil edirsiniz. Onu başqası bilib? Yanındakı **Yeni parol** düyməsinə basın, sonra yenisini proqramınıza yazın.
 
 **Bilməli olduğunuz bir məqam.** Pulsuz proxy-ləri tanımadığınız şəxslər işlədir. Bu ünvanı gündəlik brauzerinizə yazmayın, onunla poçtunuzu və bankınızı heç vaxt açmayın.
 
@@ -41,11 +41,11 @@ Proqramınız işlədiyi müddətdə Proxy Workbench açıq qalmalıdır. Onun b
 
 ## İşləmədisə
 
-- **“Proxies in pool” (Hovuzda proxy-lər) 0 göstərir.** Bu, **More settings** (Daha çox ayar) bölməsində görünür. Hazırda heç bir proxy işləmir: yenidən axtarın və ya yoxlayın.
-- **Proqram ümumiyyətlə qoşulmur.** Ünvanı, portu, giriş adını və parolu tətbiqdəkilərlə müqayisə edin, **Gateway** (Şlüz) bölməsinin aktiv olub-olmadığına baxın. Digər növü sınayın: HTTP və ya SOCKS5.
+- **“Hovuzdakı proxy-lər” 0 göstərir.** Bu, **Daha çox ayar** bölməsində görünür. Hazırda heç bir proxy işləmir: yenidən axtarın və ya yoxlayın.
+- **Proqram ümumiyyətlə qoşulmur.** Ünvanı, portu, giriş adını və parolu tətbiqdəkilərlə müqayisə edin, **Şlüz** bölməsinin aktiv olub-olmadığına baxın. Digər növü sınayın: HTTP və ya SOCKS5.
 - **Bəzi saytlar açılır, digərləri yox.** Bir saytı açan proxy başqasında bloklana bilər. Proxy-ləri lazım olan saytda yoxlayın.
 - **Proqramınız skriptdir.** [Bir neçə dil üçün](../automation/clients-other-languages.md) hazır nümunələrə baxın və ya [API-yə qoşun](api-mcp-n8n.az.md).
-- **Soldakı adlar fərqlidir.** **Advanced mode** (Təkmil rejim) aktivdir. Bu səhifənin təsvir etdiyi sadə görünüşə qayıtmaq üçün yuxarıda ona basın.
+- **Soldakı adlar fərqlidir.** **Təkmil** rejimi aktivdir. Bu səhifənin təsvir etdiyi sadə görünüşə qayıtmaq üçün yuxarıda ona basın.
 - **Geri qayıtmaq istəyirsiniz.** Proqramınızın ayarlarında proxy-ni söndürün.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) ya da [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

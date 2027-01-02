@@ -11,7 +11,7 @@ order: 2.2
 
 [English](android-hotspot-vpn.md)
 
-Android normal envía el tráfico del punto de acceso directamente a su operador móvil y se salta cualquier aplicación VPN ([punto de acceso de Android](https://support.google.com/android/answer/9059108), [VpnService](https://developer.android.com/reference/android/net/VpnService)). Por eso los dispositivos conectados a su punto de acceso ven su dirección habitual. Para pasarlos por la VPN, active **Compartir la VPN** en **Workbench VPN**.
+En un Android normal, el tráfico del punto de acceso va directamente a su operador móvil y se salta cualquier aplicación VPN ([punto de acceso de Android](https://support.google.com/android/answer/9059108), [VpnService](https://developer.android.com/reference/android/net/VpnService)). Por eso los dispositivos conectados a su punto de acceso ven su dirección habitual. Para pasarlos por la VPN, active **Compartir la VPN** en **Workbench VPN**.
 
 Cuando su punto de acceso está activo, **Workbench VPN** muestra esta línea en la pantalla principal: **«Estás compartiendo internet. Esos dispositivos pasan por fuera de la VPN.»**
 
@@ -31,19 +31,19 @@ Abrir la página de configuración o `/proxy.pac` no activa el aviso de permiso.
 
 ## Qué pasa por la VPN
 
-- Mediante un ajuste de proxy (ordenador, iPhone, iPad, televisor, consola): navegadores, vídeo y descargas pasan por el teléfono (solo TCP). La mayoría de los juegos online por UDP y las aplicaciones que ignoran el proxy se lo saltan.
+- Mediante un ajuste de proxy (ordenador, iPhone, iPad, televisor, consola): navegadores, vídeo y descargas pasan por el teléfono (solo TCP). La mayoría de los juegos en línea por UDP y las aplicaciones que ignoran los ajustes de proxy pasan por fuera de la VPN.
 - **En otro teléfono Android con Workbench VPN:** todas las aplicaciones pasan por el primer teléfono, incluidas las llamadas y los juegos por UDP si el servidor activo admite UDP.
-- **Android TV o decodificador:** es mejor instalar [Workbench VPN directamente en el televisor](android-tv.es.md).
+- **Android TV o TV box:** es mejor instalar [Workbench VPN directamente en el televisor](android-tv.es.md).
 
 Más detalles y solución de problemas: [Un televisor, una consola o un router: desde un teléfono Android](tv-console-router.es.md#desde-un-teléfono-android).
 
 ## Al terminar
 
-1. Pulse **Desconectar** junto a un solo dispositivo, o **Dejar de compartir** en Android para detenerlo para todos. También se detiene solo si se cae la VPN o el Wi-Fi.
+1. Pulse **Desconectar** junto a un solo dispositivo, o **Dejar de compartir** en Android para detenerlo para todos. También se detiene automáticamente si se corta la VPN o el Wi-Fi.
 2. En el otro dispositivo, vuelva a poner el proxy manual o automático en **Desactivado**, o se quedará sin internet.
 
 No abra el banco ni escriba contraseñas a través de servidores gratuitos de desconocidos ([¿Es seguro?](is-it-safe.es.md)).
 
-Para un segundo teléfono, un ordenador por cable USB, usar el teléfono como proxy o tres maneras con un iPhone, consulte [Compartir la VPN de un teléfono con otro teléfono u ordenador](share-from-phone.es.md).
+Para un segundo teléfono, un ordenador por cable USB, usar el teléfono como proxy o tres opciones con un iPhone, consulte [Compartir la VPN de un teléfono con otro teléfono u ordenador](share-from-phone.es.md).
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

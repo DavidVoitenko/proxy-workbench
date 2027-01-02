@@ -13,11 +13,9 @@ order: 14.05
 
 Un serveur gratuit peut cesser de répondre à tout moment. Notre profil propose à l’app jusqu’à 48 serveurs vérifiés. Elle les teste et passe à un serveur qui répond. Le profil se met à jour tout seul.
 
-## [QR · Téléphone et autres appareils](phone-iphone.fr.md)
+## Depuis un ordinateur
 
-**Téléphone et autres appareils → iPhone et Apple TV → VPN avec changement automatique de serveur**
-
-Installez l’application gratuite sing-box sur votre iPhone ou iPad. Choisissez « Nouveau profil » → « Scanner un code QR ». Enregistrez le profil et autorisez la connexion VPN. Sur Mac, créez un profil de type « Remote » dans sing-box et collez-y le lien.
+Ouvrez **Téléphone et autres appareils → iPhone et Apple TV → VPN avec changement automatique de serveur**. Installez l’app gratuite sing-box sur l’iPhone ou l’iPad. Ouvrez-la et, la première fois, touchez **Install Network Extension**. Choisissez ensuite **New Profile → Scan QR Code**. [Scannez le code sur iPhone ou iPad](phone-iphone.fr.md), enregistrez le profil et, si vous le souhaitez, [transférez-le vers l’Apple TV](apple-tv.fr.md). Sur Mac, appuyez sur **Copier le lien** et collez-le dans un profil Remote. L’ordinateur peut rester éteint après la configuration.
 
 ## Marche à suivre
 
@@ -51,7 +49,7 @@ Dans sing-box, ouvrez **Settings** → **On Demand Rules** et choisissez **Alway
 
 - Si le serveur ne répond plus alors que le VPN est activé, le chargement des sites est suspendu. Seuls les sites pour lesquels vous avez explicitement choisi **Direct** font exception.
 - L’imprimante et le téléviseur de votre réseau Wi-Fi restent accessibles.
-- Des inconnus gèrent les serveurs et voient les sites que vous ouvrez. Ne saisissez pas de mot de passe et n’accédez pas à votre banque via ces serveurs. D’autres développeurs ont créé les apps.
+- Des inconnus gèrent les serveurs et voient les sites que vous ouvrez. Ne saisissez pas de mot de passe et n’accédez pas à votre banque via ces serveurs. Nous ne créons pas ces apps.
 
 ## En cas de problème
 
@@ -68,7 +66,7 @@ Pour sing-box, Karing et Hiddify, l’adresse du profil est `https://raw.githubu
 
 Voir aussi [VPN sur iPhone sans ordinateur](iphone-without-computer.fr.md) · [apps gratuites pour iPhone](iphone-apps.fr.md).
 
-Désactivez le VPN dans sing-box. S’il se reconnecte, désactivez la connexion à la demande dans les réglages VPN.
+Pour arrêter, désactivez le VPN dans sing-box. S’il se reconnecte, désactivez la connexion à la demande dans les réglages VPN.
 
 [Ajouter Proxy Workbench à l’écran d’accueil](iphone-home-screen.fr.md) · [Sans application ni App Store](iphone-built-in-vpn.fr.md) · [Telegram](iphone-telegram.fr.md)
 

@@ -2,7 +2,7 @@
 layout: guide
 lang: zh-CN
 title: "iPhone 更新后 VPN 无法使用：逐步排查"
-description: "iOS 更新后 VPN 无法连接或打不开网站时的六个从简到繁检查步骤。"
+description: "iOS 更新后 VPN 无法连接或打不开网站时，由简到繁的六个检查步骤。"
 entrance: open
 order: 14.3
 ---
@@ -27,7 +27,7 @@ iOS 更新后，VPN 无法使用通常是因为免费服务器列表已过期、
 
 ## 3. 在 App Store 更新应用
 
-打开 App Store，安装 [Hiddify](https://apps.apple.com/app/id6596777532)、[Karing](https://apps.apple.com/app/id6472431552)、[Happ - Proxy Utility](https://apps.apple.com/app/id6504287215)、[Streisand](https://apps.apple.com/app/id6450534064) 或 [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) 的所有可用更新。iOS 大版本更新后，开发者经常会发布隧道修复更新。
+打开 App Store，安装 [Hiddify](https://apps.apple.com/app/id6596777532)、[Karing](https://apps.apple.com/app/id6472431552)、[Happ - Proxy Utility](https://apps.apple.com/app/id6504287215)、[Streisand](https://apps.apple.com/app/id6450534064) 或 [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) 的所有可用更新。iOS 大版本更新后，开发者经常会发布 VPN 连接修复更新。
 
 ## 4. 检查其他 VPN、Wi-Fi 代理、DNS 和日期
 

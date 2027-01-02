@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Signal mesajları, aramaları ve TLS proxy"
-description: "Signal mesajlarını ve aramalarını VPN üzerinden bağlayın ya da bir Signal TLS proxy bağlantısı girin."
+description: "Signal'ı VPN üzerinden bağlayın, bir proxy bağlantısı açın veya Linux'ta kendi Signal TLS proxy'nizi başlatın."
 entrance: open
 order: 31
 ---
@@ -18,7 +18,18 @@ Signal ağınızda mesaj göndermiyor ya da sesli ve görüntülü aramaları ba
 1. Cihazınızda varsa önce Signal'ın yerleşik sansür aşma özelliğini deneyin (Signal Settings → Privacy → Advanced → Censorship circumvention).
 2. Bilgisayarda Proxy Workbench'i açın, **İnternet** bölümünü seçin, **Bağlan** düğmesine basın ve Signal Desktop ile UDP arama trafiğinin VPN üzerinden geçmesi için **Tüm bilgisayar** seçeneğini açın ([VPN'den nelerin geçeceğini seçin](whole-computer.tr.md)).
 3. Telefonda güvendiğiniz birinin gönderdiği Signal proxy bağlantısını (`https://signal.tube/#...`) açın ve Signal'da onaylayın ([Signal Proxy Support](https://support.signal.org/hc/articles/360056058012-Proxy-Support)).
-4. Bir sunucuda kendi TLS proxy'nizi çalıştırmak için resmi [Signal-TLS-Proxy](https://github.com/signalapp/Signal-TLS-Proxy) rehberini izleyin. Proxy Workbench bir Signal TLS proxy'sini otomatik olarak kurmaz.
+
+## Kendi Signal proxy'nizi çalıştırın
+
+1. Linux'ta Docker, sunucuya yönlendirilmiş bir alan adı ve `/etc/letsencrypt/live/` içinde o ada ait mevcut bir sertifika gerekir. TCP 443 bağlantı noktasının boş olduğu bir adres kullanın. Bu bağlantı noktasına ulaşabilen herkes proxy'yi Signal için kullanabilir.
+2. Her iki örneği sunucunuzun IPv4 adresi ve alan adıyla değiştirin. Bunu sunucu terminalinde çalıştırın.
+
+   ```sh
+   proxy-workbench chat-proxy signal --host 192.168.40.3 --domain relay.example.org --confirm
+   ```
+
+3. Planı gözden geçirin ve başlatmak için `yes` yazın. `--confirm` olmadan yalnızca planı görürsünüz. QR kodunu tarayın veya ekranda yazan bağlantıyı telefonunuzda açın. Signal'da onaylayın. Bağlantıyı gizli olarak paylaşın.
+4. Bitirmek için Signal'da proxy'yi kapatın ve ekranda yazan komutu `--stop` ile çalıştırın. Sertifika yenileme için [sunucu rehberine](../gateway/whatsapp-proxy.md), kendi kurulum adımları için ise [resmi Signal projesine](https://github.com/signalapp/Signal-TLS-Proxy) bakın.
 
 ## Android telefonda
 

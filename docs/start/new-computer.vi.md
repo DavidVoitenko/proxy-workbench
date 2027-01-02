@@ -13,19 +13,17 @@ order: 4
 
 Một tệp có mật khẩu sẽ mang theo máy chủ, proxy, cài đặt và danh sách trang web của bạn. Máy tính mới sẽ được thiết lập giống hệt máy cũ.
 
-**Nút cần dùng: Move to another computer (Chuyển sang máy tính khác)**
+**Nút cần dùng: Chuyển sang máy tính khác**
 
 ## Cách làm
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
-1. Trên máy tính cũ, mở Proxy Workbench rồi chọn **Internet** ở bên trái. Nhấn **All ways and settings** (Tất cả cách và cài đặt), sau đó nhấn **Move to another computer** (Chuyển sang máy tính khác).
-2. Nhấn **Make the file** (Tạo tệp) và ghi lại mật khẩu. Trình duyệt lưu tệp vào thư mục Tải xuống (Downloads).
+1. Trên máy tính cũ, mở Proxy Workbench rồi chọn **Internet** ở bên trái. Nhấn **Tất cả cách và cài đặt**, sau đó nhấn **Chuyển sang máy tính khác**.
+2. Nhấn **Tạo tệp** và ghi lại mật khẩu. Trình duyệt lưu tệp vào thư mục Tải xuống (Downloads).
 3. Chép tệp sang máy tính mới, chẳng hạn bằng USB.
-4. Trên máy mới, mở cùng trang đó rồi nhấn **Open a file from the old computer** (Mở tệp từ máy tính cũ). Chọn tệp và nhập mật khẩu. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
-5. Nhấn **Yes, move everything** (Có, chuyển tất cả), rồi nhấn **Connect** (Kết nối). Xóa tệp khỏi USB.
+4. Trên máy mới, mở cùng trang đó rồi nhấn **Mở tệp từ máy tính cũ**. Chọn tệp và nhập mật khẩu. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
+5. Nhấn **Có, chuyển tất cả**, rồi nhấn **Kết nối**. Xóa tệp khỏi USB.
 
-**Những gì không được chuyển theo.** Kết quả kiểm tra, khóa truy cập tới đơn vị lưu trữ, lời mời cho người thân, Tor và tệp khóa SSH. Trang này sẽ liệt kê những mục bạn đang có.
+**Những gì không được chuyển theo.** Kết quả kiểm tra, khóa truy cập tới nhà cung cấp máy chủ, lời mời cho người thân, Tor và tệp khóa SSH. Trang này sẽ liệt kê những mục bạn đang có.
 
 **Điều cần biết.** Tệp này mở được các máy chủ của bạn. Đừng bao giờ gửi tệp kèm mật khẩu trong cùng một lần.
 

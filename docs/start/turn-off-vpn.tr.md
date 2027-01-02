@@ -31,7 +31,7 @@ VPN’i kapatmak onu cihazda bırakır. Kaldırmak ise siler. Ücretli abonelik 
 1. **Ayarlar → Ağ ve internet → VPN** bölümünü açın. Menü adları telefondan telefona değişir: bulamazsanız ayarlarda “VPN” araması yapın.
 2. VPN’in yanındaki dişli simgesine dokunun. VPN’i kapatın. **Her zaman açık VPN** açık mı? Onu da kapatın.
 3. Kaldırmak için **Unut** seçeneğine dokunun ([Google](https://support.google.com/android/answer/9089766)).
-4. Bir uygulamayla mı geldi? **Google Play**’de profil resminize, **Uygulamaları ve cihazı yönetin**, **Yönet** bölümüne dokunun, uygulamayı seçip **Kaldır** düğmesine basın ([Google](https://support.google.com/googleplay/answer/13627402)).
+4. Bir uygulamayla mı geldi? **Google Play**’de profil resminize dokunun, **Uygulamaları ve cihazı yönetin** → **Yönet** bölümünü açın, uygulamayı seçip **Kaldır** düğmesine basın ([Google](https://support.google.com/googleplay/answer/13627402)).
 
 ## Windows
 
@@ -62,6 +62,6 @@ Bir VPN geride proxy veya DNS ayarı bırakabilir. Önce bilgisayarı yeniden ba
 - Tüm bilgisayar için şifreli DNS’i açtınız mı? **Önceki ayarları geri yükle** düğmesine basın.
 - Her şeyi kaldırmak için [Uygulamayı kaldırın](remove-the-app.tr.md) adımlarını izleyin.
 
-Uygulama yalnızca kendi yaptığı değişiklikleri geri alır. Başka bir VPN’in bıraktıklarını yukarıdaki gibi elle kaldırırsınız.
+Uygulama yalnızca kendi yaptığı değişiklikleri geri alır. Başka bir VPN’in bıraktıklarını yukarıdaki gibi elle kaldırmanız gerekir.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

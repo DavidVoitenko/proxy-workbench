@@ -32,6 +32,11 @@ order: 20
 
 ![应用已找到可用代理](../assets/screenshots/open/quick-start-found.zh-CN.webp)
 
+## 从国家列表中查找
+
+- **在应用中。** 打开 **互联网 → 国家**，点击某个国家旁边的代理图标，或在该国家页面上点击 **该国家的代理**。**代理** 页面会打开，并自动选中该国家。搜索不会自动开始：如果列表为空，应用会显示 **开始搜索（{country}）** 按钮。
+- **在网站上。** 在[按国家查看代理](https://proxyworkbench.com/proxies-country.zh-CN.html)页面上，卡片上的 **该国家的代理** 按钮可一键复制该国家已准备好的地址，每行一个。点击国家名称可打开该国的完整列表和协议筛选器。
+
 ## 在 Android 手机上
 
 1. 在 [Workbench VPN](phone-android.zh-CN.md) 中点按 **更多**，再点按 **免费代理**。

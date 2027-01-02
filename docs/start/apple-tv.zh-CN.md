@@ -15,7 +15,19 @@ order: 20.8
 
 ## 1. 在 Apple TV 上使用免费的 App Store 应用（tvOS 17 或更新）
 
-自 [tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes) 起，Apple TV HD 和 Apple TV 4K 支持原生 VPN 应用。以下客户端应用在 App Store 免费且无应用内购买（已在美国区商店核实；它们由本项目以外的开发者制作，是否上架取决于您的 Apple 账户所属国家/地区）：
+### 与 iPhone 或 iPad 使用相同的 sing-box 配置
+
+1. 在两台设备上都从 App Store 安装 [sing-box](https://apps.apple.com/app/sing-box-mt/id6785326793)。需要 tvOS 17 或更新版本、iOS 或 iPadOS 15 或更新版本，且两台设备使用相同版本的应用。是否上架取决于您所在的 App Store。
+2. 在手机或平板上[添加自动切换配置文件](iphone-auto-switch.zh-CN.md)。您可以扫描电脑上 **手机和其他设备 → iPhone 和 Apple TV** 中的二维码。保存配置文件，并确认已开启自动更新。
+3. 将两台设备连接到同一个家庭网络。传输时，sing-box 会要求在两台设备上关闭 VPN。在此期间流量可能会直接连接。如果您需要持续保护，请先推迟传输。保持手机或平板解锁，并打开 sing-box。
+4. 在 Apple TV 上的 sing-box 中选择 New Profile → Import from iPhone or iPad → Select Device。选择您的设备，在设备上确认请求，然后在电视上选择该配置文件。如果找不到设备，请检查 sing-box 的本地网络权限，并确认未连接到访客网络。
+5. 在 Apple TV 上选中导入的配置文件，开启 VPN，允许 tvOS 提示，然后打开需要的应用。如果刚才暂停了手机或平板上的 VPN，请重新开启。之后电视就可以不依赖手机或电脑直接连接。要断开时，在电视上的 sing-box 中关闭 VPN 即可。
+
+[sing-box 官方页面](https://sing-box.sagernet.org/en/docs/clients/apple/) · [tvOS 导入说明](https://sing-box.sagernet.org/en/docs/clients/apple/features/) · [设备选择界面](https://github.com/SagerNet/sing-box-for-apple/blob/dev/ApplicationLibrary/Views/Profile/ImportProfileView.swift)
+
+### 其他免费应用
+
+自 [tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes) 起，Apple TV HD 和 Apple TV 4K 支持原生 VPN 应用。您也可以试试以下免费应用。是否上架取决于您所在的 App Store。
 
 - **Karing**（[App Store](https://apps.apple.com/app/id6472431552)，开发者 Supernova Nebula LLC，需要 tvOS 17.0 或更新版本）。
 - **Happ - Proxy Utility for TV**（[App Store](https://apps.apple.com/app/id6748297274)，开发者 Flyfrog LLC，需要 tvOS 17.6 或更新版本）。

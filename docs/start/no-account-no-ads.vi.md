@@ -11,7 +11,7 @@ order: 4.2
 
 [English](no-account-no-ads.md)
 
-Proxy Workbench và **Workbench VPN** không cần đăng ký, không hiện quảng cáo và không yêu cầu giấy tờ, email, số điện thoại, thẻ ngân hàng hay xác minh độ tuổi. Hãy tải ứng dụng, mở lên và nhấn **Connect** (Kết nối; trên Android là **Kết nối**).
+Proxy Workbench và **Workbench VPN** không cần đăng ký, không hiện quảng cáo và không yêu cầu giấy tờ, email, số điện thoại, thẻ ngân hàng hay xác minh độ tuổi. Hãy tải ứng dụng, mở lên và nhấn **Kết nối**.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.vi.html">Tải Proxy Workbench</a></p>
 
@@ -19,8 +19,8 @@ Proxy Workbench và **Workbench VPN** không cần đăng ký, không hiện qu�
 
 1. Tải Proxy Workbench cho máy tính hoặc **Workbench VPN** cho Android từ [trang tải xuống](https://proxyworkbench.com/download.vi.html). Trên Windows và Mac, hãy kiểm tra mã SHA-256 trước ([cảnh báo tải xuống](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 2. Mở thẳng ứng dụng: không có màn hình đăng ký, mẫu email hay bước thanh toán nào.
-3. Nhấn **Connect** (Kết nối; trên Android là **Kết nối**). Đọc thông báo lần đầu về máy chủ miễn phí, sau đó chạm **Đã hiểu, kết nối** (trên máy tính là **Got it, connect**), hoặc **Only without other people’s servers** (Chỉ không dùng máy chủ của người khác; trên Android là **Không dùng máy chủ của người khác**) để bỏ qua chúng.
-4. Chờ hiện **You are connected** (Đã kết nối; hoặc **Đã kết nối** trên Android). Khi dùng xong, nhấn **Disconnect** (Ngắt kết nối; trên Android là **Ngắt kết nối**).
+3. Nhấn **Kết nối**. Đọc thông báo lần đầu về máy chủ miễn phí, sau đó nhấn **Đã hiểu, kết nối**, hoặc **Chỉ dùng không qua máy chủ người khác** (trên Android là **Không dùng máy chủ của người khác**) để bỏ qua chúng.
+4. Chờ hiện **Bạn đã kết nối** (hoặc **Đã kết nối** trên Android). Khi dùng xong, nhấn **Ngắt kết nối**.
 
 Với iPhone hoặc iPad, xem [VPN miễn phí trên iPhone không cần máy tính](iphone-without-computer.vi.md). Nếu chỉ muốn dùng trong trình duyệt mà không cài phần mềm máy tính, xem [Tiện ích trình duyệt](extension.vi.md).
 
@@ -52,7 +52,7 @@ Có. Trên Android 8 trở lên, cài **Workbench VPN** từ trang tải xuống
 ## Nếu không hoạt động
 
 - **Hệ thống cảnh báo tệp tải xuống chưa có chữ ký.** Đối chiếu SHA-256 trên trang tải xuống trước khi mở ([chi tiết](../program/download-warnings.md#if-your-system-warns-about-a-download)).
-- **Không có máy chủ miễn phí nào phản hồi.** Nhấn **Try again** (Thử lại; trên Android là **Thử lại**), thử quốc gia khác hoặc đọc [Không hoạt động](it-does-not-work.vi.md).
+- **Không có máy chủ miễn phí nào phản hồi.** Nhấn **Thử lại**, thử quốc gia khác hoặc đọc [Không hoạt động](it-does-not-work.vi.md).
 - **Bạn cần đăng nhập ngân hàng hoặc tài khoản.** Máy chủ miễn phí thuộc về người lạ; hãy dùng [máy chủ của riêng bạn](own-server.vi.md) thay thế.
 
 Có gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

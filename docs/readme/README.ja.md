@@ -44,7 +44,7 @@
 
 1. アプリを開きます（パソコンでは<b>ネット</b>タブ）。
 2. <b>接続</b>を押します（スマホでは先に<b>始める</b>をタップ）。無料サーバーの利用に同意し、VPN の接続許可を確認してください。
-3. <b>接続しました</b>（パソコンでも<b>接続しました</b>）と表示されたら、開きたいサイトを開きます。
+3. <b>接続しました</b>と表示されるまで待ち、開きたいサイトを開きます。
 
 <b>[接続方法を順番に見る](https://proxyworkbench.com/start/connect.ja.html)</b><br><sub>Android スマホでも同じボタン Android 版バージョン 4.1.1 の実際の録画（検索部分は短縮）.</sub>
 
@@ -62,7 +62,7 @@
 
 <b>[プロキシの探し方を順番に見る](https://proxyworkbench.com/start/find-free-proxies.ja.html)</b><br><sub>サンプルデータを使ったアプリ画面</sub>
 
-自宅の回線では、アプリが4～5秒で使えるプロキシを20個見つけました（当社で計測）。<br>Android スマホでは <b>その他 → 無料プロキシ → プロキシを探す</b>。
+自宅の回線では、アプリが4～5秒で使えるプロキシを20個見つけました（当プロジェクトで計測）。<br>Android スマホでは <b>その他 → 無料プロキシ → プロキシを探す</b>。
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; または、3時間ごとに確認しているリストをどうぞ： [地図付きのライブページ](https://proxyworkbench.com/servers.ja.html) · [国別ファイル](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) · [サーバー](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt) · [プロキシ](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt)
 
@@ -97,13 +97,13 @@
 
 - GitHub はこのコードからファイルを作り、記録に署名します：`gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`。
 - Windows、macOS、Linux で 23 000 件以上の自動テストを実行します。[実行結果を見る](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- セキュリティ上の問題を見つけましたか？公開の課題に書かず、[非公開でお知らせください](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)。
+- セキュリティ上の問題を見つけましたか？公開の Issue に書かず、[非公開でお知らせください](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)。
 
 [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) は VPN 通信を担うオープンソースのプログラムで、アプリに含まれています。pip または Docker でインストールした場合は初回接続時に約 25 MB をダウンロードします。
 
 </details>
 
-[利用規約](../terms.md)<sup>EN</sup>：アプリは無料で、保証なしの現状有姿で提供されます。サーバーはプロジェクトではなく、私たちの知らない人々が所有しています。
+[利用規約](../terms.md)<sup>EN</sup>：アプリは無料で、保証なしの現状のままで提供されます。サーバーはプロジェクトではなく、見知らぬ人が運営しています。
 
 <a id="download"></a>
 
@@ -136,7 +136,7 @@ Linux · `sha256sum 'FILE'`
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Linux</b><br><sub>ファイルのプロパティで実行を許可してから開く</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11 以降が使えるシステム | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [セットアップ](https://proxyworkbench.com/manual.en.html#install) |
 
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ja.html)</b> App Storeから無料のsing-boxをインストールします。Safariでこのページを開いてプロファイルを追加し、sing-boxでVPNをオンにします。<br><b>[標準のVPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ja.html)</b> Safari で署名のない VPN Gate のプロファイルをダウンロードし、「設定」で内容を確認してインストールします。サーバーの選択と切り替えは手動です。<br>[Telegramボットで設定](https://t.me/ProxyWorkbenchBot)<br>App Storeに当プロジェクト独自のアプリはありません。第三者のサーバーについては責任を負いません。
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ja.html)</b> App Storeから無料のsing-boxをインストールします。Safariでこのページを開いてプロファイルを追加し、sing-boxでVPNをオンにします。<br><b>[標準のVPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ja.html)</b> Safari で署名のない VPN Gate のプロファイルをダウンロードし、「設定」で内容を確認してインストールします。サーバーの選択と切り替えは手動です。<br>[Telegramボットで設定](https://t.me/ProxyWorkbenchBot)<br>App Storeに独自のアプリはありません。公開サーバーは第三者の運営で、責任は負いません。
 
 [すべてのダウンロード](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS) · [ソースコード](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz)
 
@@ -180,7 +180,7 @@ Linux · `sha256sum 'FILE'`
 | VPN サーバーなしで Telegram を使えるようにする | ✓ | – |
 | 使いたくない国を除外 | ✓ | – |
 | 必要なサイトがプロキシで開けるか確認 | ✓ | – |
-| プロキシの速度とブラックリストを見る | ✓ | – |
+| プロキシの速度とブロックリストを見る | ✓ | – |
 
 </details>
 
@@ -207,13 +207,13 @@ Linux · `sha256sum 'FILE'`
 - [常に自分のアドレスを隠す](https://proxyworkbench.com/start/connect.ja.html)。 サーバーを使わない方法はスキップします。<b>パソコン全体</b>がオフの場合、ブラウザー内の通話や一部のプログラムは VPN を通らないことがあります。
 - [他人のサーバーからの保護](../vpn/strangers-servers.md)<sup>EN</sup>。 証明書を差し替えたりページを書き換えたりする無料 VPN サーバーは切断され、通常の暗号化されていないページ（標準ポートの `http://`）は初期設定でブロックされます。
 - [秘匿保護](../vpn/double-protection.md)<sup>EN</sup>。 他人のサーバーの先に無料の VPN 層 Cloudflare WARP を通します。サーバーの運営者には開いたサイトが見えず、Cloudflare にはあなたのアドレスが見えません。
-- [二重の保護](../vpn/double-protection.md)<sup>EN</sup>。 2 か国のサーバーを順に経由します。途中の人にはあなたと閲覧先の両方はわかりません。速度は遅くなります。
+- [二重保護](../vpn/double-protection.md)<sup>EN</sup>。 2 か国のサーバーを順に経由します。途中の人にはあなたと閲覧先の両方はわかりません。速度は遅くなります。
 - [接続が切れたら通信を止める](https://proxyworkbench.com/start/whole-computer.ja.html)。 初期設定ではオフです。ブラウザーのサイトは VPN 経由になるまで待ちます。すべてのプログラムで有効にするには、<b>パソコン全体</b>もオンにしてください。
 - [接続が切れたときに通知](../vpn/internet-connection.md)<sup>EN</sup>。 ページを閉じている間も知らせます。
 - [再起動後に再接続](https://proxyworkbench.com/start/connect.ja.html)するには、<b>パソコン起動時に自動接続</b>にチェックを入れます。<b>パソコン全体</b>がオンの場合は、毎回システムの許可が必要なため、<b>接続</b>を押してください。
-- [Telegram](https://proxyworkbench.com/start/telegram.ja.html)。 サーバーを用意したり、どこかに登録したりしなくても、メッセージがまた届くようになります。
+- [Telegram](https://proxyworkbench.com/start/telegram.ja.html)。 サーバーや別サービスのアカウントなしで、メッセージがまた届くようになります。
 - [サイトが開かない理由](https://proxyworkbench.com/start/site-does-not-open.ja.html)。 アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。
-- [ブラウザー拡張機能](https://proxyworkbench.com/start/extension.ja.html)。 アプリを入れられない環境でも、Chrome、Edge、Brave、Opera、Firefox でボタンひとつで使えます。アーカイブはサイトにあります（Firefox では再起動のたびに読み込み直す必要があります）。
+- [ブラウザー拡張機能](https://proxyworkbench.com/start/extension.ja.html)。 アプリをインストールせずに、Chrome、Edge、Brave、Opera、Firefox でボタンひとつで使えます。アーカイブはサイトにあります（Firefox では再起動のたびに読み込み直す必要があります）。
 
 </details>
 
@@ -244,8 +244,8 @@ Linux · `sha256sum 'FILE'`
 - [VPN を使うアプリ](https://proxyworkbench.com/start/phone-android.ja.html)。 銀行など選んだアプリ以外すべて、または選んだアプリだけを対象にします。
 - [自分のプロキシ](https://proxyworkbench.com/start/own-proxy.ja.html)。 販売元から届いた情報を貼り付けるか、コードを読み取ります。
 - [秘匿保護](../vpn/double-protection.md)<sup>EN</sup>。 他人のサーバーの先に無料の VPN 層 Cloudflare WARP を通します。サーバーの運営者には開いたサイトが見えず、Cloudflare にはあなたのアドレスが見えません。
-- [二重の保護](../vpn/double-protection.md)<sup>EN</sup>。 2 か国のサーバーを経由します。最初はあなたを知り、閲覧先は知りません。次はその逆です。
-- [見知らぬサーバーから保護](../vpn/strangers-servers.md)<sup>EN</sup>。 接続中に有名サイトの証明書を確認し、偽装するサーバーを除外します。
+- [二重保護](../vpn/double-protection.md)<sup>EN</sup>。 2 か国のサーバーを経由します。最初はあなたを知り、閲覧先は知りません。次はその逆です。
+- [他人のサーバーからの保護](../vpn/strangers-servers.md)<sup>EN</sup>。 接続中も有名サイトの証明書を確認し続け、偽装するサーバーを除外します。
 - [サイトが開かないとき](https://proxyworkbench.com/start/site-does-not-open.ja.html) は、スマホが理由を調べます。
 - [Share a closed site](https://proxyworkbench.com/start/phone-android.ja.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
 - [問題がないか確認](https://proxyworkbench.com/start/it-does-not-work.ja.html)。 1回タップするだけでスマホ、ネットワーク、アプリを確認し、最初に直すところを表示します。個人情報を含まないレポートもコピーできます。
@@ -270,12 +270,12 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone / iPad</b>&nbsp;·&nbsp;5</summary>
 
 - [iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ja.html) App Storeから無料のsing-boxをインストールします。Safariでこのページを開いてプロファイルを追加し、sing-boxでVPNをオンにします。
-- [iPhone：サーバーが自動で切り替わる](https://proxyworkbench.com/start/iphone-auto-switch.ja.html)。 サーバーが応答しなくなると、sing-box や Clash Mi が次のサーバーに切り替えます。動画、ゲーム、その他のサイトで別々の国を選ぶこともできます。
+- [サーバーの自動切り替え](https://proxyworkbench.com/start/iphone-auto-switch.ja.html)。 サーバーが応答しなくなると、sing-box や Clash Mi が次のサーバーに切り替えます。動画、ゲーム、その他のサイトで別々の国を選ぶこともできます。
 - [標準のVPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ja.html) Safari で署名のない VPN Gate のプロファイルをダウンロードし、「設定」で内容を確認してインストールします。サーバーの選択と切り替えは手動です。
 - [Wi-Fi](https://proxyworkbench.com/start/phone-iphone.ja.html) 同じWi-Fiに接続すると、Safariでパソコンのプロキシを使えます。ほかのアプリはプロキシを経由しないことがあります。
 - [自分のサーバー · IKEv2](https://proxyworkbench.com/start/iphone-own-server.ja.html)
 
-App Storeに当プロジェクト独自のアプリはありません。第三者のサーバーについては責任を負いません。
+App Storeに独自のアプリはありません。公開サーバーは第三者の運営で、責任は負いません。
 
 [Telegramボットで設定](https://t.me/ProxyWorkbenchBot)
 
@@ -285,7 +285,7 @@ App Storeに当プロジェクト独自のアプリはありません。第三�
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI サービス</b>&nbsp;·&nbsp;3</summary>
 
 - [実際にチェック](https://proxyworkbench.com/start/ai-services.ja.html)。 ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney、Mistral が、お使いのアドレスや国から使えるか調べます。
-- [どこで開けるか](https://proxyworkbench.com/servers.ja.html)。 ロボットが 3 時間ごとに、どの国で ChatGPT、Claude、Gemini、Copilot が開けるか調べます。アプリはまずそこから始めます。
+- [どこで開けるか](https://proxyworkbench.com/servers.ja.html)。 3 時間ごとに自動で確認し、どの国で ChatGPT、Claude、Gemini、Copilot が開けるか調べます。アプリはまずそれらの国から試します。
 - [使える方法を探して接続](https://proxyworkbench.com/start/ai-services.ja.html)。 必要なサービスを選ぶと、すべてで使えるアドレスをアプリが探します。
 
 </details>
@@ -444,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[全機能を 1 行ずつ見る · 1456](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[全機能を 1 行ずつ見る · 1458](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -502,7 +502,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhoneの自動起動](https://proxyworkbench.com/start/iphone-auto-vpn.ja.html)
 - [iPhoneで1アプリを除外](https://proxyworkbench.com/start/iphone-exclude-app.ja.html)
 - [iPhoneのDNSとWi-Fiプロキシ](https://proxyworkbench.com/start/iphone-dns-proxy.ja.html)
-- [TelegramでiPhone](https://proxyworkbench.com/start/iphone-telegram.ja.html)
+- [Telegram経由でiPhone](https://proxyworkbench.com/start/iphone-telegram.ja.html)
 - [iPhone：サーバーが自動で切り替わる](https://proxyworkbench.com/start/iphone-auto-switch.ja.html)
 - [iPhone のホーム画面に Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.ja.html)
 - [iPhone標準VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ja.html)
@@ -525,7 +525,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Mac](https://proxyworkbench.com/start/free-vpn-mac.ja.html)
 - [Linux](https://proxyworkbench.com/start/free-vpn-linux.ja.html)
 - [Android](https://proxyworkbench.com/start/free-vpn-android.ja.html)
-- [ブラウザで使う](https://proxyworkbench.com/start/free-vpn-browser.ja.html)
+- [ブラウザーで使う](https://proxyworkbench.com/start/free-vpn-browser.ja.html)
 - [TV](https://proxyworkbench.com/start/free-vpn-tv.ja.html)
 - [ゲーム向け](https://proxyworkbench.com/start/free-vpn-for-games.ja.html)
 - [学生向け](https://proxyworkbench.com/start/free-vpn-for-students.ja.html)
@@ -686,11 +686,11 @@ EN と表示されたページは英語です。
 
 <a id="help"></a>
 
-<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-heart-dark.svg"><img src="../assets/readme/signs/chapter-heart-light.svg" width="48" alt=""></picture><br>5 分でできる手伝い</h2>
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-heart-dark.svg"><img src="../assets/readme/signs/chapter-heart-light.svg" width="48" alt=""></picture><br>5 分でできる協力</h2>
 
 - <b>1 分。</b> [次に作る機能に投票](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop)：アイデアの横の矢印を押します。
 - <b>2 分。</b> [あなたのネットワークで使えるか教える](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)：国、ネットワークの種類、役立った方法を回答します。
-- <b>5 分。</b> [わかりにくい表現を直す](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml)。あなたの言語でお願いします。
+- <b>5 分。</b> あなたの言語で[わかりにくい表現を直す](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml)。
 - <b>5 分。</b> 自分で見つけた、または管理する無料プロキシやサーバーの[リストを送る](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml)。
 
 時間がありますか？[初めての方向けの課題](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)には対象ファイル、手順、確認方法が書かれています。[始め方](../contributing/CONTRIBUTING.ja.md) · [ディスカッション](https://github.com/DavidVoitenko/proxy-workbench/discussions)（どの言語でも）

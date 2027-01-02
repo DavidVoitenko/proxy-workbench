@@ -27,7 +27,7 @@ Veja em Configurações → Sobre o telefone (consulte o [Suporte Huawei](https:
 ## Instalar no EMUI 8+ ou HarmonyOS 2 a 4 (Android)
 
 1. Abra a [página de download](https://proxyworkbench.com/download.pt.html#android) e baixe o arquivo `.apk` `ARM64`.
-2. Abra Configurações → Segurança (ou Segurança e privacidade) → Mais configurações → Instalar apps de fontes externas e permita o seu navegador.
+2. Abra Configurações → Segurança (ou Segurança e privacidade) → Mais configurações → Instalar apps de fontes externas e libere o seu navegador.
 3. Abra o `.apk` baixado. Se o HarmonyOS App Guard avisar que o app não é da AppGallery, continue só se você baixou da nossa página oficial e conferiu o SHA-256.
 4. Abra o Workbench VPN, toque em **Começar**, depois em **Conectar**, e aceite o pedido de VPN.
 5. Desative a permissão de fontes externas do passo 2. Se quiser, abra Configurações → Bateria → Inicialização de apps, encontre o Workbench VPN, desative Gerenciar automaticamente e mantenha Executar em segundo plano ligado para o celular não fechar a VPN.

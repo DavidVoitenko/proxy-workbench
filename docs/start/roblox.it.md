@@ -25,11 +25,11 @@ Roblox non si apre, non carica i giochi o si disconnette sulla tua rete.
 
 1. Apri [Workbench VPN](phone-android.it.md) e tocca **Connetti**. Controlla che si connetta tramite un server e non con **Senza server**.
 2. Tocca **Altro**, poi **Giochi e chiamate**, e premi **Trova server per giocare** (oppure scegli **Per tutto** → **Giochi** nella schermata principale).
-3. Per far passare solo Roblox dalla VPN, spuntalo sotto **Solo il gioco usa la VPN**. Le altre app escono direttamente e mostrano il tuo indirizzo reale.
+3. Se accetti che le app non selezionate si connettano direttamente e mostrino il tuo indirizzo ai siti, seleziona Roblox sotto **Solo il gioco usa la VPN**. Controlla le altre selezioni e tocca **Riconnetti ora**, se compare.
 
 ## Cosa dicono le regole di Roblox
 
-Roblox rileva automaticamente la posizione dell’account dai segnali del dispositivo, incluso l’indirizzo IP ([Posizione dell’account Roblox](https://en.help.roblox.com/hc/en-us/articles/23030386766484-Account-Location)). Prima di connetterti leggi i [termini d’uso di Roblox](https://en.help.roblox.com/hc/en-us/articles/115004647846-Roblox-Terms-of-Use) e le [norme della community](https://about.roblox.com/community-standards), perché i cambi rapidi di posizione possono causare controlli di sicurezza o limiti sull’account. I server gratuiti sono gestiti da sconosciuti: non inserire password o dati di pagamento tramite essi ([Quanto è sicuro?](is-it-safe.it.md)).
+Roblox rileva automaticamente la posizione dell’account dai segnali del dispositivo, incluso l’indirizzo IP ([Posizione dell’account Roblox](https://en.help.roblox.com/hc/en-us/articles/23030386766484-Account-Location)). Prima di connetterti leggi i [termini d’uso di Roblox](https://en.help.roblox.com/hc/en-us/articles/115004647846-Roblox-Terms-of-Use) e le [norme della community](https://about.roblox.com/community-standards), perché i cambi rapidi di posizione possono causare controlli di sicurezza o limiti sull’account. I server gratuiti sono gestiti da sconosciuti: non inserire password o dati di pagamento su questi server ([Quanto è sicuro?](is-it-safe.it.md)).
 
 ## Se non ha funzionato
 

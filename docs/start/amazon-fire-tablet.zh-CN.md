@@ -2,7 +2,7 @@
 layout: guide
 lang: zh-CN
 title: "在 Amazon Fire 平板上使用 VPN"
-description: "检查 Fire 平板运行的是 Fire OS 7 还是更旧的版本，然后安装 Workbench VPN 或使用 Wi-Fi 代理。"
+description: "检查 Fire 平板运行的是 Fire OS 7 或更新版本，然后安装 Workbench VPN 或使用 Wi-Fi 代理。"
 entrance: open
 order: 3.7
 ---
@@ -34,7 +34,7 @@ Amazon Fire 平板没有预装 Google Play，且较旧的 Fire OS 版本太老�
 
 ## 如果还是不行
 
-- **“There was a problem parsing the package.”**（解析程序包时出现问题。）通常是平板运行的是 Fire OS 6 或更旧版本（Android 7.1 或更低），或者文件未下载完整。请先删除文件并检查 Fire OS 版本。
+- **“There was a problem parsing the package.”**（解析程序包时出现问题。）请先检查 Fire OS 版本。如果是 Fire OS 7 或更新版本，请重新下载文件后再试。
 - 架构不匹配错误。请从同一下载页面改用 `ARMv7` `.apk`。
 - 提示未知开发者。从 Amazon Appstore 以外安装时这是正常提示。如果提示涉及恶意软件或病毒，请立即停止，不要关闭安全检查。
 - 需要其他方法。从[电脑](tv-console-router.zh-CN.md#old-phone)或 [Android 手机](share-from-phone.zh-CN.md)通过 Wi-Fi 代理共享 VPN。

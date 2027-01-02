@@ -2,7 +2,7 @@
 layout: guide
 lang: zh-CN
 title: "Windows 7：从较新的电脑共享 VPN"
-description: "让 Windows 7 电脑的浏览器流量经由家里另一台较新电脑上运行的 Proxy Workbench。"
+description: "让 Windows 7 电脑的浏览器通过家里较新电脑上运行的 Proxy Workbench 上网。"
 entrance: open
 order: 40
 ---
@@ -26,7 +26,7 @@ Proxy Workbench 无法在 Windows 7 上运行，因此较旧的 Windows 7 电脑
 
 ## 如果还是不行
 
-- **较新电脑没有提示是否允许。** 请确保两台电脑连接的是同一个非访客网络。如果较新电脑的防火墙询问传入连接，请选择允许。
+- **较新电脑没有提示是否允许。** 请确保两台电脑连接的是同一个非访客网络。如果较新电脑的防火墙询问是否允许传入连接，请选择允许。
 - **之前能用，重启后不行了。** 路由器可能给较新电脑分配了新地址。查看应用页面并更新 Windows 7 上的地址。
 - **停止共享后无法上网。** 在 Windows 7 的 **局域网设置** 中取消勾选 **为 LAN 使用代理服务器**。
 

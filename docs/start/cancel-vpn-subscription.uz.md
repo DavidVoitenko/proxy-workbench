@@ -23,7 +23,7 @@ Ro‘yxatda yo‘qmi? Kvitansiyada qaysi Apple hisobi ko‘rsatilganini tekshiri
 ## Google Play (Android)
 
 1. To‘lov qilingan hisobga kirgan holda Google Play’da obunalaringizni oching.
-2. VPNni tanlang, **Cancel subscription**ni (Obunani bekor qilish) bosing va ko‘rsatmalarga amal qiling ([Google](https://support.google.com/googleplay/answer/7018481)).
+2. VPNni tanlang, **Cancel subscription** (Obunani bekor qilish) tugmasini bosing va ko‘rsatmalarga amal qiling ([Google](https://support.google.com/googleplay/answer/7018481)).
 
 ## Saytda karta bilan
 

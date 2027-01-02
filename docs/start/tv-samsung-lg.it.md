@@ -11,7 +11,7 @@ order: 20.3
 
 [English](tv-samsung-lg.md)
 
-Le TV Samsung usano Tizen e le TV LG usano webOS. La nostra app non si può installare lì. Le loro impostazioni di rete permettono di inserire indirizzo, maschera, gateway e DNS ([Samsung](https://www.samsung.com/us/support/troubleshoot/TSG10002209/), [LG](https://www.lg.com/us/support/help-library/lg-tv-how-to-manually-change-the-dns-server-settings--20150576570174)), ma non hanno un menu per il proxy HTTP, quindi non puoi inserire indirizzo e porta del nostro programma.
+Le TV Samsung usano Tizen e le TV LG usano webOS. La nostra app non si può installare su queste TV. Le loro impostazioni di rete permettono di inserire indirizzo, maschera, gateway e DNS ([Samsung](https://www.samsung.com/us/support/troubleshoot/TSG10002209/), [LG](https://www.lg.com/us/support/help-library/lg-tv-how-to-manually-change-the-dns-server-settings--20150576570174)), ma non hanno un menu per il proxy HTTP, quindi non puoi inserire indirizzo e porta del nostro programma.
 
 ## Tramite il gateway di casa
 
@@ -38,13 +38,13 @@ Alcune versioni di Windows condividono la connessione normale fuori dalla VPN. S
 
 ## Mostra lo schermo di un computer o di un telefono
 
-Così il video parte sul tuo dispositivo, tramite la sua VPN, e la TV mostra solo l’immagine.
+Così il video viene riprodotto sul tuo dispositivo, tramite la sua VPN, e la TV mostra solo l’immagine.
 
 - Il modo più semplice è un cavo HDMI da un computer.
-- Senza cavo: da Windows premi [Win+K](https://support.microsoft.com/en-us/windows/hardware/display-graphics/screen-mirroring-and-projecting-to-your-pc-or-wireless-display), da un Mac usa il [mirroring dello schermo](https://support.apple.com/guide/mac-help/stream-video-and-audio-with-airplay-mchld7e543a0/mac), da un telefono usa il [mirroring Samsung](https://www.samsung.com/us/support/answer/ANS10001896/) o il [mirroring LG](https://www.lg.com/us/support/help-library/mirror-your-smartphone-to-your-lg-tv-wirelessly--20155311499809). Non tutti i modelli li supportano.
-- Condividi l’intero schermo. Il pulsante di trasmissione dentro un video fa caricare il video direttamente alla TV, fuori dalla VPN.
+- Senza cavo: da Windows premi [Win+K](https://support.microsoft.com/en-us/windows/hardware/display-graphics/screen-mirroring-and-projecting-to-your-pc-or-wireless-display), da un Mac usa il [mirroring dello schermo](https://support.apple.com/guide/mac-help/stream-video-and-audio-with-airplay-mchld7e543a0/mac), da un telefono usa il [mirroring Samsung](https://www.samsung.com/us/support/answer/ANS10001896/) o il [mirroring LG](https://www.lg.com/us/support/help-library/mirror-your-smartphone-to-your-lg-tv-wirelessly--20155311499809). Non tutti i modelli supportano ognuna di queste opzioni.
+- Duplica l’intero schermo. Il pulsante di trasmissione dentro un video fa caricare il video direttamente alla TV, fuori dalla VPN.
 - Samsung consiglia di disattivare la VPN se il mirroring segnala un errore nelle impostazioni VPN. In quel caso usa il cavo. Alcuni servizi a pagamento vietano il mirroring.
 
-L’hotspot di un telefono non aiuta: la nostra app mobile condivide la VPN tramite indirizzo e porta, e queste TV non hanno un posto dove inserirli.
+L’hotspot di un telefono non serve: la nostra app mobile condivide la VPN tramite indirizzo e porta, e queste TV non permettono di inserirli.
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -240,7 +240,7 @@ La conexión ya está activa. Vuelva a cargar la página del sitio.<br>[No se ab
 ## Su propio proxy no responde
 
 1. Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Mis servidores**.
-2. Pulse **Comprobar todas**. Junto a un proxy o servidor que funciona aparecerá un número, por ejemplo **84 ms**.
+2. Pulse **Comprobar todos**. Junto a un proxy o servidor que funciona aparecerá un número, por ejemplo **84 ms**.
 3. ¿En todos aparece **No funciona**? Pida otro proxy al vendedor. O elimínelos, vuelva a **Internet** y pulse **Conectar**: la aplicación buscará servidores gratuitos.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Lista de servidores después de comprobarlos, con los tiempos y la marca No funciona -->
@@ -260,26 +260,26 @@ Haga una foto de esta parte ahora: sin internet no podrá volver a abrirla.
 
 ## ¿Todo está bien?
 
-En la aplicación Android, abra **Más**, después **Ayuda** y pulse la primera fila, **¿Todo está bien?**. La misma fila también aparece después de un fallo de conexión, en **Otras opciones**.
+En la aplicación de Android, abra **Más**, después **Ayuda** y pulse la primera fila, **¿Todo está bien?**. La misma fila también aparece después de un fallo de conexión, en **Otras opciones**.
 
 1. Pulse **Comprobar**.
 2. Espere unos segundos. La aplicación comprueba internet, los ajustes del teléfono, las listas de servidores y la VPN, y le indica qué debe reparar primero.
 3. Cada fila muestra un estado y, cuando la aplicación puede ayudar, un botón. Abajo aparece una línea breve que indica qué hacer primero.
 4. Si quiere escribir al proyecto, pulse **Copiar informe**. El texto no incluye direcciones, nombres de redes, sitios ni aplicaciones.
 
-Si oculta su dirección o usa la protección Doble, la comprobación directa de la red se omite salvo que dé su consentimiento.
+Si oculta su dirección o usa la protección doble, la comprobación directa de la red se omite salvo que lo permita.
 
 ## Pida ayuda
 
 1. En un ordenador, pulse **¿No funcionó? Escríbanos** en la tarjeta del error, en la comprobación de la conexión o en **Cómo funciona**. En un teléfono Android, toque **¿No funcionó? Escríbanos** en la tarjeta **Aún sin conexión** o en **Más**.
-2. Escriba qué quería abrir y qué ocurrió. No incluya contraseñas, claves ni direcciones privadas. Lea el texto listo debajo de su nota.
+2. Escriba qué quería abrir y qué ocurrió. No incluya contraseñas, claves ni direcciones privadas. Lea el texto ya preparado debajo de su nota.
 3. Elija **Copiar y abrir Telegram** (no necesita cuenta de GitHub) o **Copiar y abrir GitHub**, y pegue el texto en el chat o en un debate nuevo. Si ambos están bloqueados ahora mismo, elija **Solo copiar** y envíelo más tarde. La aplicación no envía nada por sí sola.
 
 ## Si no ha funcionado
 
 - **El sistema no le deja abrir la aplicación.** Consulte [cómo abrirla de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download) (en inglés).
 - **Conectado, pero no se abre nada.** [Cinco motivos en orden](connected-but-nothing-opens.es.md).
-- **Otra VPN molesta.** [Desactívela o elimínela](turn-off-vpn.es.md).
+- **Otra VPN interfiere.** [Desactívela o elimínela](turn-off-vpn.es.md).
 - **¿Le han cobrado por una VPN?** [Cómo cancelar el pago](cancel-vpn-subscription.es.md).
 - **Hay muy pocos proxies.** Consulte [Buscar proxies gratuitos que funcionen](find-free-proxies.es.md).
 - **La aplicación del teléfono no funciona.** Consulte [Android](phone-android.es.md#si-no-ha-funcionado) o [iPhone](phone-iphone.es.md#si-no-ha-funcionado).

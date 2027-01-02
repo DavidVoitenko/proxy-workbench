@@ -19,8 +19,8 @@ L’application indique qu’elle est connectée, mais les pages ne se chargent 
 
 Cliquez sur **Se déconnecter** et ouvrez n’importe quel site.
 
-- Rien ne s’ouvre non plus ? Vérifiez le Wi-Fi, le câble ou votre forfait.
-- Un réseau de café, d’hôtel ou de gare peut demander une connexion ou un paiement d’abord. Faites-le dans le navigateur, puis cliquez de nouveau sur **Se connecter**.
+- Rien ne s’ouvre non plus ? Vérifiez le Wi-Fi, le câble ou le solde de votre forfait.
+- Un réseau de café, d’hôtel ou de gare peut d’abord demander de vous connecter ou de payer. Faites-le dans le navigateur, puis cliquez de nouveau sur **Se connecter**.
 
 ## 2. La date et l’heure
 
@@ -31,12 +31,12 @@ Si l’horloge est fausse, les sites et les serveurs ne répondent pas. L’appl
 Lisez la grande ligne d’état. Un serveur gratuit peut marcher à la connexion puis s’arrêter une minute plus tard.
 
 - **Connexion faible :** attendez une minute, l’application choisit un autre serveur.
-- **Vous êtes connecté :** cliquez sur **Vitesse et réputation**, puis sur **Autre serveur** dans une carte défaillante. [Ce que signifient les cartes](check-connection.fr.md).
+- **Vous êtes connecté :** cliquez sur **Vitesse et réputation**, puis sur **Un autre serveur** dans une carte qui signale un problème. [Ce que signifient les cartes](check-connection.fr.md).
 - **Activé, sans serveur :** aucun serveur ne fait relais, donc seule une partie des blocages peut être contournée. Cliquez sur **Se connecter par un serveur**.
 
 ## 4. Un autre VPN ou un filtre
 
-Deux VPN se gênent mutuellement. [Désactivez l’autre](turn-off-vpn.fr.md). Un VPN professionnel est à part : laissez-le actif et ne le bloquez pas. Un antivirus avec son propre filtre web peut aussi gêner.
+Deux VPN se gênent mutuellement. [Désactivez l’autre](turn-off-vpn.fr.md). Un VPN professionnel est à part : laissez-le actif et ne cherchez pas à le contourner. Un antivirus avec son propre filtre web peut aussi gêner.
 
 ## 5. Un seul programme ou un seul site
 

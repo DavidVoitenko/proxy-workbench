@@ -22,6 +22,6 @@ order: 14.7
 
 ## 如果车辆仍然找不到手机
 
-重启 iPhone 和车辆。如果准备重新配对，请打开 **设置 → 通用 → CarPlay 车载**，选择车辆并点按 **忽略此车**。按车辆说明重新设置 CarPlay。如果开启 VPN 应用时无线 CarPlay 仍无法连接，仅在您可以接受应用使用真实地址的情况下，在停车时尝试[关闭 VPN](turn-off-vpn.zh-CN.md)。测试 CarPlay 后再重新开启 VPN。
+重启 iPhone 和车辆。如果准备重新配对，请打开 **设置 → 通用 → CarPlay 车载**，选择车辆并点按 **忽略此车**。按车辆说明重新设置 CarPlay。如果开启 VPN 应用时无线 CarPlay 仍无法连接，且您能接受应用使用真实地址，可以在停车时尝试[关闭 VPN](turn-off-vpn.zh-CN.md)。测试 CarPlay 后再重新开启 VPN。
 
 没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

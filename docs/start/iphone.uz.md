@@ -83,12 +83,12 @@ Bu iPhone yoki iPad’dagi barcha ilovalar uchun ishlaydi, kompyuter kerak emas.
 
 4. Hiddify **Add profile?** (Profil qo‘shilsinmi?) deb so‘raydi. **OK** tugmasini bosing va ro‘yxat qo‘shilgunicha kuting.
 5. Katta dumaloq **Tap to connect** (Ulanish uchun bosing) tugmasini bosing. Hiddify eng tez serverni o‘zi tanlaydi.
-6. iPhone VPN konfiguratsiyasi haqida so‘raydi: **Allow** tugmasini bosing, keyin iPhone passcode kodini kiriting. Buni faqat bir marta qilasiz.
+6. iPhone VPN konfiguratsiyasi haqida so‘raydi: **Allow** tugmasini bosing, keyin iPhone passcode’ini kiriting. Buni faqat bir marta qilasiz.
 7. **Connected** (Ulangan) yozuvini kuting va kerakli sayt yoki ilovani oching.
 
 Agar sayt baribir ochilmasa, Hiddify o‘z mamlakatingizdagi serverni tanlagan bo‘lishi mumkin: katta tugma ostidagi server kartasini bosing va boshqa mamlakatdagi serverni tanlang.
 
-Agar bir bosishlik havola hech narsani ochmasa, [serverlar sahifasini](https://proxyworkbench.com/servers.uz.html) oching, **Nusxalash** (yoki uning yonidagi **oyna** havolasini bosib turib nusxalang), keyin Hiddify’da yuqori o‘ng burchakdagi **+** va **Clipboard** (Vaqtinchalik xotira) tugmalarini bosing. Keyinroq yangi ro‘yxat olish uchun profil kartasidagi ikki strelkali tugmani bosing. Hiddify’ni boshqa odamlar yaratadi va bu loyiha uni nazorat qilmaydi.
+Agar bir bosishlik havola hech narsani ochmasa, [serverlar sahifasini](https://proxyworkbench.com/servers.uz.html) oching, **Nusxalash** tugmasini bosing (yoki uning yonidagi **oyna** havolasini bosib turib nusxalang), keyin Hiddify’da yuqori o‘ng burchakdagi **+** va **Clipboard** (Vaqtinchalik xotira) tugmalarini bosing. Keyinroq yangi ro‘yxat olish uchun profil kartasidagi ikki strelkali tugmani bosing. Hiddify’ni boshqa odamlar yaratadi va bu loyiha uni nazorat qilmaydi.
 
 <div class="caution" role="note"><p>Bu bepul serverlarni begona odamlar yuritadi va qaysi saytlarni ochganingizni ko‘radi. Ular orqali parol kiritmang va bankingizni ochmang.</p></div>
 
@@ -117,7 +117,7 @@ App Store’ingizda Hiddify bo‘lmasa, u ulanmasa yoki quyidagi iPhone Shortcut
 3. Karing’ni oching va **Accept & Continue** tugmasini bosing. Tilingizni tanlang va yuqori o‘ng burchakdagi **Next** tugmasini bosing. **Country Or Region** bo‘limida hozir turgan mamlakatingizni tanlang. Boshqa hech narsani o‘zgartirmay, **Next**, oxirgi ekranda esa **Done** tugmasini bosing. Ro‘yxat qo‘shish menyusi o‘zi ochiladi.
 4. **Import From Clipboard** tugmasini bosing va iPhone so‘rasa, joylashtirishga ruxsat bering.
 5. **Add Profile Link** ekranida manzil allaqachon yozilgan bo‘ladi. **Remark** maydoni bo‘sh bo‘lsa, unga istalgan nom yozing. Yuqori o‘ng burchakdagi tasdiq belgisini bosing, **Added successfully** yozuvini kuting va **Ok** tugmasini bosing.
-6. Asosiy ekranga qaytish uchun yuqori chap burchakdagi strelkani, keyin pastdagi qizil qalqonli dumaloq tugmani bosing. iPhone VPN konfiguratsiyasi haqida so‘rasa, **Allow** tugmasini bosing va passcode kodini kiriting.
+6. Asosiy ekranga qaytish uchun yuqori chap burchakdagi strelkani, keyin pastdagi qizil qalqonli dumaloq tugmani bosing. iPhone VPN konfiguratsiyasi haqida so‘rasa, **Allow** tugmasini bosing va passcode’ini kiriting.
 7. Qalqon yashil rangga kirgach, kerakli sayt yoki ilovani oching.
 
 VPN’ni o‘chirish uchun o‘sha qalqonni bosing. Karing ro‘yxatni har 12 soatda o‘zi yangilaydi. Qo‘lda yangilash uchun **My Profiles** bo‘limini oching va strelkali bulut belgisini bosing. Pulli soxta nusxani o‘rnatmaslik uchun App Store’da ishlab chiquvchi nomini (Supernova Nebula LLC) tekshiring.
@@ -147,10 +147,10 @@ Agar sizda server havolasi (`vless://`, `vmess://`, `ss://`, `trojan://`, `hyste
 1. Butun qatorni birinchi harfidan oxirgi harfigacha nusxalang.
 2. [App Store](https://apps.apple.com/app/id6596777532) orqali **Hiddify Proxy & VPN** ilovasini o‘rnating (ishlab chiquvchi: Holistic Resilience). App Store’ingizda u bo‘lmasa, [Karing](https://apps.apple.com/app/id6472431552) ilovasini o‘rnating (ishlab chiquvchi: Supernova Nebula LLC).
 3. Hiddify’da yuqori o‘ng burchakdagi **+** va **Clipboard** tugmalarini bosing (so‘rasa, joylashtirishga ruxsat bering). Karing’da **My Profiles** (yoki qo‘shish menyusini) oching, **Import From Clipboard** tugmasini bosing, **Remark** bo‘sh bo‘lsa nom yozing va yuqori o‘ng burchakdagi tasdiq belgisini bosing.
-4. Katta ulanish tugmasini (Karing’da dumaloq qalqonni) bosing. iPhone VPN konfiguratsiyasi haqida so‘rasa, **Allow** tugmasini bosing va passcode kodini kiriting.
+4. Katta ulanish tugmasini (Karing’da dumaloq qalqonni) bosing. iPhone VPN konfiguratsiyasi haqida so‘rasa, **Allow** tugmasini bosing va passcode’ini kiriting.
 5. Kerakli sayt yoki ilovani oching.
 
-**Login va parolli pulli proksingiz bormi yoki kompyuter QR-kod tayyorlashini xohlaysizmi?** Kompyuterda Proxy Workbench’ni oching (dastur hozircha inglizcha), **Internet**ni tanlang, **I have my own proxy** (O‘z proksim bor) tugmasini bosing, qatorni joylashtiring va **Check and connect** (Tekshirish va ulanish)ni bosing. Keyin **All ways and settings** (Barcha usullar va sozlamalar), **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol yoki routerni ulash), **iPhone va Apple TV** va **With my server** (Mening serverim bilan)ni bosing. iPhone kamerasini kodga qarating va sahifadagi ko‘rsatmalarga amal qiling.
+**Login va parolli pulli proksingiz bormi yoki kompyuter QR-kod tayyorlashini xohlaysizmi?** Kompyuterda Proxy Workbench’ni oching, **Internet** bo‘limini tanlang, **O‘z proksim bor** tugmasini bosing, qatorni joylashtiring va **Tekshirish va ulanish** tugmasini bosing. Keyin **Barcha usullar va sozlamalar**, **Telefon, televizor, pristavka yoki routerni ulash**, **iPhone va Apple TV** va **O‘z serverim bilan** tugmalarini ketma-ket bosing. iPhone kamerasini kodga qarating va sahifadagi ko‘rsatmalarga amal qiling.
 
 Havolangizni hech kimga bermang: u bor har bir kishi serveringizdan foydalana oladi. Xosting kompaniyasi yoki proksi sotuvchisi trafik qayerga ketayotganini ko‘radi. Qo‘llanmalar: [O‘z serveringizni ulang](i-have-a-key.uz.md) · [O‘z proksim orqali ulanish](own-proxy.uz.md) · [O‘z serveringizni sozlash](own-server.uz.md).
 
@@ -172,12 +172,12 @@ Havolangizni hech kimga bermang: u bor har bir kishi serveringizdan foydalana ol
 
 iPhone’ga hech qanday ilova o‘rnatish shart emas. Kompyuteringiz yoqiq turadi va VPN ulanishini uy Wi-Fi tarmog‘i orqali Safari va ko‘pchilik ilovalarga ulashadi. Hali Proxy Workbench yo‘qmi? [Kompyuteringiz uchun yuklab oling](https://proxyworkbench.com/download.uz.html).
 
-1. Kompyuterda Proxy Workbench’ni oching (dastur hozircha inglizcha), **Internet**ni tanlang, **Connect** (Ulanish)ni bosing va **You are connected** (Ulandingiz) yozuvini kuting.
-2. **All ways and settings** (Barcha usullar va sozlamalar), keyin **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol yoki routerni ulash), **iPhone va Apple TV** va **Without apps, over this Wi-Fi** (Ilovalarsiz, shu Wi-Fi orqali)ni bosing. QR-kod ko‘rinadi.
-3. iPhone kamerasini kodga qarating va sahifani oching. O‘sha sahifada **Copy the address** (Manzilni nusxalash) tugmasini bosing.
+1. Kompyuterda Proxy Workbench’ni oching, **Internet** bo‘limini tanlang, **Ulanish** tugmasini bosing va **Ulandingiz** yozuvini kuting.
+2. **Barcha usullar va sozlamalar**, keyin **Telefon, televizor, pristavka yoki routerni ulash**, **iPhone va Apple TV** va **Ilovalarsiz, shu Wi-Fi orqali** tugmalarini ketma-ket bosing. QR-kod ko‘rinadi.
+3. iPhone kamerasini kodga qarating va sahifani oching. O‘sha sahifada **Manzilni nusxalash** tugmasini bosing.
 4. iPhone’da **Settings → Wi-Fi** bo‘limini oching va tarmog‘ingiz yonidagi “i” belgisini bosing.
 5. Eng pastda **Configure Proxy** bo‘limini oching, **Automatic** ni tanlang, manzilni **URL** maydoniga joylashtiring va **Save** tugmasini bosing.
-6. Telefondagi sahifaga qayting va **Check** (Tekshirish) tugmasini bosing.
+6. Telefondagi sahifaga qayting va **Tekshirish** tugmasini bosing.
 
 **Bilish foydali:** qo‘ng‘iroqlar, o‘yinlar, pochta va ayrim messenjerlar kompyuterni chetlab o‘tadi (Telegram uchun o‘sha sahifada alohida tugma bor). Bir vaqtning o‘zida 8 tagacha qurilma ulanishi mumkin. Kompyuter o‘chsa yoki taxminan bir yarim daqiqa aloqani yo‘qotsa, iPhone bildirmasdan to‘g‘ridan-to‘g‘ri internetga qaytadi. **Ishingiz tugagach, Configure Proxy’ni yana Off holatiga qaytaring**, aks holda kompyuter o‘chiq paytda saytlar ochilmay qoladi.
 

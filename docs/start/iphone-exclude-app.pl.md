@@ -11,19 +11,19 @@ order: 14.4
 
 [English](iphone-exclude-app.md)
 
-iOS zwykle nie pozwala zwykłej aplikacji VPN wykluczyć innej aplikacji po nazwie. Apple ogranicza reguły Per-App VPN do urządzeń zarządzanych przez organizację za pomocą MDM ([Apple](https://support.apple.com/guide/deployment/depae3d361d0/web)). Dlatego ani [Hiddify](https://apps.apple.com/app/id6596777532), ani [Karing](https://apps.apple.com/app/id6472431552) nie mają listy wykluczeń aplikacji jak Android.
+System iOS zwykle nie pozwala standardowej aplikacji VPN wykluczyć innej aplikacji po nazwie. Apple ogranicza reguły Per-App VPN do urządzeń zarządzanych przez organizację za pomocą MDM ([Apple](https://support.apple.com/guide/deployment/depae3d361d0/web)). Dlatego ani [Hiddify](https://apps.apple.com/app/id6596777532), ani [Karing](https://apps.apple.com/app/id6472431552) nie mają listy wykluczeń aplikacji jak Android.
 
 ## Co można zrobić zamiast tego
 
 ### 1. Reguła według nazwy strony (domeny)
 
-Jeśli jedna usługa odrzuca VPN, dodaj jej domenę (na przykład domenę banku) do reguł bezpośredniego połączenia w [Karing](https://apps.apple.com/app/id6472431552) lub [Streisand](https://apps.apple.com/app/id6450534064). Żądania do tej domeny pójdą bezpośrednio, a reszta ruchu zostanie w VPN.
+Jeśli jedna usługa odrzuca VPN, dodaj jej domenę (na przykład domenę banku) do reguł bezpośredniego połączenia w [Karing](https://apps.apple.com/app/id6472431552) lub [Streisand](https://apps.apple.com/app/id6450534064). Połączenia z tą domeną pójdą bezpośrednio, a reszta ruchu zostanie w VPN.
 
 ### 2. Wyłącz VPN na czas otwarcia tej aplikacji
 
 Za pomocą aplikacji Apple **Skróty** ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)) i **Karing** utwórz dwie automatyzacje:
 
-1. **Automatyzacja → + → Aplikacja**: wybierz aplikację, ustaw **Po otwarciu**, wybierz **Uruchamiaj natychmiast** i dodaj akcję **Karing** wyłączającą VPN.
+1. **Automatyzacja → + → Aplikacja**: wybierz aplikację, ustaw **Po otwarciu**, wybierz **Uruchamiaj natychmiast** i dodaj czynność **Karing** wyłączającą VPN.
 2. Utwórz drugą automatyzację z opcją **Po zamknięciu**, która ponownie włącza **Karing**.
 
 Pełne kroki znajdziesz w instrukcji [Automatyczne włączanie VPN na iPhonie](iphone-auto-vpn.pl.md). Pamiętaj, że gdy ta aplikacja jest otwarta, cały ruch iPhone’a idzie bezpośrednio bez VPN.
@@ -40,6 +40,6 @@ Na Androidzie i komputerach wykluczenie jednej aplikacji po nazwie działa bezpo
 
 ## Pamiętaj
 
-Każda strona lub aplikacja łącząca się bezpośrednio widzi Twój prawdziwy adres IP, a dostawca internetu widzi, że ją otwierasz. W przypadku banku, haseł i płatności bezpośrednie połączenie jest zwykle bezpieczniejsze niż korzystanie z darmowych serwerów prowadzonych przez nieznajomych.
+Każda strona lub aplikacja łącząca się bezpośrednio widzi Twój prawdziwy adres IP, a dostawca internetu widzi, że ją otwierasz. W przypadku bankowości, haseł i płatności bezpośrednie połączenie jest zwykle bezpieczniejsze niż korzystanie z darmowych serwerów prowadzonych przez nieznajomych.
 
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

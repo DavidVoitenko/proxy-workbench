@@ -15,15 +15,13 @@ order: 19
 
 **چه چیزی نیاز دارید:** یک Xbox Series X|S یا Xbox One و یک رایانهٔ Windows با Proxy Workbench یا یک روتر با سرور خودتان.
 
-**دکمهٔ موردنیاز: Entire computer (کل رایانه)**
+**دکمهٔ موردنیاز: کل رایانه**
 
 ## نقطهٔ اتصال همراه در رایانهٔ Windows
 
-برنامهٔ رایانه هنوز به زبان فارسی در دسترس نیست و انگلیسی را نشان می‌دهد. بنابراین نام دکمه‌های آن اینجا به انگلیسی و معنایشان داخل پرانتز آمده است.
-
-1. Proxy Workbench را در Windows باز کنید و در سمت چپ **Internet** (اینترنت) را انتخاب کنید. هنوز برنامه را ندارید؟ [آن را بارگیری کنید](https://proxyworkbench.com/download.fa.html) و [با خیال آسوده بازش کنید](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (اتصال) را بزنید.
-2. **All ways and settings** (همهٔ روش‌ها و تنظیمات) را باز کنید و **Entire computer** (کل رایانه) را روشن کنید. وقتی Windows اجازه خواست **Yes** (بله) را بزنید و منتظر **All browsers and apps** (همهٔ مرورگرها و برنامه‌ها) بمانید. راهنمای [انتخاب کنید چه چیزهایی از VPN بگذرند](whole-computer.fa.md) را ببینید.
-3. در Windows مسیر Settings → Network & internet → Mobile hotspot (تنظیمات ← شبکه و اینترنت ← نقطهٔ اتصال همراه) را باز کنید. اتصال اینترنتی را که می‌خواهید به اشتراک بگذارید انتخاب کنید، Wi-Fi را بردارید، نام و گذرواژهٔ شبکه را یادداشت کنید و Mobile hotspot را روشن کنید.
+1. Proxy Workbench را در Windows باز کنید و در سمت چپ **اینترنت** را انتخاب کنید. هنوز برنامه را ندارید؟ [آن را بارگیری کنید](https://proxyworkbench.com/download.fa.html) و [با خیال آسوده بازش کنید](../program/download-warnings.md#if-your-system-warns-about-a-download). **اتصال** را بزنید.
+2. **همهٔ روش‌ها و تنظیمات** را باز کنید و **کل رایانه** را روشن کنید. وقتی Windows اجازه خواست **Yes** (بله) را بزنید و منتظر **همهٔ مرورگرها و برنامه‌ها** بمانید. راهنمای [انتخاب کنید چه چیزهایی از VPN بگذرند](whole-computer.fa.md) را ببینید.
+3. در Windows مسیر Settings → Network & internet → Mobile hotspot (تنظیمات ← شبکه و اینترنت ← نقطهٔ اتصال همراه) را باز کنید. اتصال اینترنتی را که می‌خواهید به اشتراک بگذارید انتخاب کنید، Wi-Fi را انتخاب کنید، نام و گذرواژهٔ شبکه را یادداشت کنید و Mobile hotspot را روشن کنید.
 4. در Xbox دکمهٔ Xbox را بزنید، مسیر Profile & system → Settings → General → Network settings را باز کنید و به آن شبکهٔ Wi-Fi ساخته‌شده توسط Windows وصل شوید.
 
 در بعضی نسخه‌های Windows، نقطهٔ اتصال همراه به‌جای تونل VPN، کارت شبکهٔ فیزیکی Wi-Fi یا Ethernet را مستقیم به اشتراک می‌گذارد. بررسی کنید آیا فروشگاه یا برنامه‌های Xbox کشور VPN را می‌بینند؛ اگر Xbox هنوز نشانی یا منطقهٔ عادی شما را نشان می‌دهد، از روش کابل Ethernet یا روتر در پایین استفاده کنید.
@@ -32,13 +30,13 @@ order: 19
 
 ## کابل Ethernet از رایانهٔ Windows
 
-1. کنسول Xbox را با کابل Ethernet به رایانهٔ Windows وصل کنید. گزینهٔ **Entire computer** (کل رایانه) را در Proxy Workbench روشن نگه دارید.
+1. کنسول Xbox را با کابل Ethernet به رایانهٔ Windows وصل کنید. گزینهٔ **کل رایانه** را در Proxy Workbench روشن نگه دارید.
 2. در Windows کلیدهای Win+R را بزنید، `ncpa.cpl` تایپ کنید و Enter بزنید. Properties کارت شبکهٔ فعال VPN را باز کنید، به زبانهٔ Sharing بروید، به سایر کاربران شبکه اجازه دهید از طریق اتصال اینترنت این رایانه وصل شوند و کارت شبکهٔ Ethernet متصل به Xbox را انتخاب کنید.
 3. در Xbox مسیر Profile & system → Settings → General → Network settings → Advanced settings را باز کنید. IP settings و DNS settings را روی Automatic بگذارید.
 
 ## روتر
 
-این مطمئن‌ترین راه برای Xbox است و رایانه می‌تواند خاموش بماند. به [سرور خودتان](i-have-a-key.fa.md) نیاز دارید. در Proxy Workbench مسیر **All ways and settings → Connect a phone, a TV, a console or a router** (همهٔ روش‌ها و تنظیمات ← اتصال گوشی، تلویزیون، کنسول یا روتر) ← **Router** (روتر) را باز کنید و یک فایل برای WireGuard یا OpenClash ذخیره کنید. راهنماهای [تلویزیون، کنسول یا روتر](tv-console-router.fa.md) و [راه‌اندازی روتر](../phone/other-devices.md#router) را ببینید.
+این مطمئن‌ترین راه برای Xbox است و رایانه می‌تواند خاموش بماند. به [سرور خودتان](i-have-a-key.fa.md) نیاز دارید. در Proxy Workbench مسیر **همهٔ روش‌ها و تنظیمات ← اتصال گوشی، تلویزیون، کنسول یا روتر ← روتر** را باز کنید و یک فایل برای WireGuard یا OpenClash ذخیره کنید. راهنماهای [تلویزیون، کنسول یا روتر](tv-console-router.fa.md) و [راه‌اندازی روتر](../phone/other-devices.md#router) را ببینید.
 
 اگر یک رایانهٔ Linux همیشه روشن با Docker دارید که با کابل Ethernet به روتر وصل است، می‌توانید از [VPN برای کل خانه](home-gateway.fa.md) هم استفاده کنید: IP، دروازه و DNS کنسول Xbox را بدون تغییر روتر روی آن کانتینر بگذارید. برای بازی آنلاین و گفت‌وگوی صوتی روی UDP، سرور خودتان همچنان از سرور رایگان بهتر است.
 

@@ -18,9 +18,9 @@ Proxy Workbench **no** incluye servidores de VPN Gate y no puede abrir perfiles 
 1. Abra Proxy Workbench, vaya a **Internet** y pulse **Conectar**. Permita los servidores gratuitos una vez con **Entendido, conectar**.
 2. ¿Necesita Japón u otro país? Pulse **País** (en Android: **Países**), escriba el nombre del país o `JP` y selecciónelo ([Elija un país](choose-country.es.md)).
 3. Para ver qué países responden en este momento, consulte la [página de servidores](https://proxyworkbench.com/servers.es.html).
-4. Si necesita específicamente los relés SoftEther, OpenVPN o L2TP/IPsec de VPN Gate, descárguelos directamente de [vpngate.net](https://www.vpngate.net/) y use un cliente compatible con esos protocolos.
+4. Si necesita específicamente los servidores SoftEther, OpenVPN o L2TP/IPsec de VPN Gate, descárguelos directamente de [vpngate.net](https://www.vpngate.net/) y use un cliente compatible con esos protocolos.
 
-Tanto los relés voluntarios de VPN Gate como nuestros servidores públicos gratuitos los gestionan desconocidos que pueden ver qué sitios abre. No los use nunca para contraseñas ni banca en línea ([¿Es seguro?](is-it-safe.es.md)).
+Tanto los servidores voluntarios de VPN Gate como nuestros servidores públicos gratuitos los gestionan desconocidos que pueden ver qué sitios abre. No los use nunca para contraseñas ni banca en línea ([¿Es seguro?](is-it-safe.es.md)).
 
 ## Si no ha funcionado
 

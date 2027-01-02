@@ -13,15 +13,13 @@ order: 13
 
 연결된 상태에서 이 서버가 괜찮은지 알고 싶나요? 버튼 하나로 세 가지를 확인할 수 있어요. 속도가 빠른지, 사이트가 주소를 받아들이는지, VPN 밖으로 새는 트래픽이 있는지예요.
 
-**필요한 버튼: Speed and cleanliness (속도와 주소)**
+**필요한 버튼: 속도와 안전성**
 
 ## 컴퓨터에서
 
-컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
-
-1. Proxy Workbench를 열고 왼쪽에서 **Internet** (인터넷)을 선택하세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (연결)를 누르세요.
-2. **Speed and cleanliness** (속도와 주소)를 누르세요. 카드 세 개가 차례대로 채워지며 보통 30초 안에 끝나요.
-3. 결과가 좋지 않은 카드가 있나요? 해당 카드의 **Another server** (다른 서버)를 누르세요. 앱이 다음 서버로 바꾸고 다시 확인해요.
+1. Proxy Workbench를 열고 왼쪽에서 **인터넷**을 선택하세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download). **연결**을 누르세요.
+2. **속도와 안전성**을 누르세요. 카드 세 개가 차례대로 채워지며 보통 30초 안에 끝나요.
+3. 결과가 좋지 않은 카드가 있나요? 해당 카드의 **다른 서버**를 누르세요. 앱이 다음 서버로 바꾸고 다시 확인해요.
 
 <img src="../assets/screenshots/open/speed-check.webp" alt="세 개의 카드: 속도, 깨끗한 주소, 노출" width="440">
 

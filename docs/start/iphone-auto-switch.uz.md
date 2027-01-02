@@ -25,7 +25,7 @@ Safari’da [iPhone uchun VPN sahifasini](https://proxyworkbench.com/iphone.uz.h
 
 1. “**App Store’dan sing-box ilovasini o‘rnatish**” tugmasini bosing. Ilova o‘rnatilgan bo‘lsa, keyingi qadamga o‘ting.
 2. “**Barcha mamlakatlar**”ni qoldiring yoki “**Mamlakatni tanlash**”ni bosing. “**sing-box ilovasiga qo‘shish**”ni, keyin **Open** tugmasini bosing va profil qo‘shishni tasdiqlang. sing-box’da **Import**, keyin **Create** tugmasini bosing.
-3. Birinchi marta sing-box’da **Install Network Extension**, keyin **Allow** tugmasini bosing va iPhone passcode kodini kiriting. Yangi profilni tanlang va ▶︎ tugmasini bosing. Sozlash sahifasida “**VPN’ni tekshirish**”ni bosing.
+3. Birinchi marta sing-box’da **Install Network Extension**, keyin **Allow** tugmasini bosing va iPhone kirish kodini kiriting. Yangi profilni tanlang va ▶︎ tugmasini bosing. Sozlash sahifasida “**VPN’ni tekshirish**”ni bosing.
 
 Ayrim saytlar uchun alohida mamlakat tanlamoqchimisiz yoki reklamani bloklamoqchimisiz? 2-qadamda “**Barcha mamlakatlar**”ni qoldiring va “**Sozlamali profil**” katagiga belgi qo‘ying. Dastlab bu katak bo‘sh bo‘ladi. Sahifa GitHub’dagi ro‘yxatni tekshiradi. Profil topilmasa, oddiy profil tanlanganicha qoladi. Oddiy profilni qayta tanlash uchun belgini olib tashlang.
 
@@ -68,7 +68,7 @@ sing-box, Karing va Hiddify uchun profil manzili `https://raw.githubusercontent.
 
 Yana qarang: [iPhone’da kompyutersiz VPN ishlatish](iphone-without-computer.uz.md) · [iPhone uchun bepul ilovalar](iphone-apps.uz.md).
 
-sing-box’da VPN’ni o‘chiring. U qayta ulansa, VPN sozlamalarida talab bo‘yicha ulanishni o‘chiring.
+O‘chirish uchun sing-box’da VPN’ni o‘chiring. U qayta ulansa, VPN sozlamalarida talab bo‘yicha ulanishni o‘chiring.
 
 [Proxy Workbench’ni bosh ekranga qo‘shish](iphone-home-screen.uz.md) · [Ilovasiz va App Store’siz](iphone-built-in-vpn.uz.md) · [Telegram](iphone-telegram.uz.md)
 

@@ -2,7 +2,7 @@
 layout: guide
 lang: it
 title: "Una VPN è legale dove vivi?"
-description: "Le leggi su VPN e proxy cambiano tra paesi e ambienti di lavoro. Dove controllare le regole ufficiali che valgono per te, senza promesse legali."
+description: "Le leggi su VPN e proxy cambiano da paese a paese e negli ambienti di lavoro. Dove controllare le regole ufficiali che valgono per te, senza promesse legali."
 entrance: open
 order: 4.7
 ---
@@ -15,9 +15,9 @@ Le leggi su VPN e proxy cambiano da paese a paese e nel tempo. In molti posti us
 
 ## Dove controllare le regole che valgono per te
 
-1. **Leggi del tuo paese (o di dove viaggi).** Controlla il sito ufficiale dell’autorità nazionale per le telecomunicazioni, del ministero delle comunicazioni o della banca dati legislativa governativa.
+1. **Leggi del tuo paese (o del paese in cui viaggi).** Controlla il sito ufficiale dell’autorità nazionale per le telecomunicazioni, del ministero delle comunicazioni o della banca dati legislativa governativa.
 2. **Regole del lavoro o della scuola.** Anche dove le VPN sono legali, un datore di lavoro o un’università può vietare app VPN non approvate su dispositivi gestiti o reti aziendali. Chiedi prima al tuo amministratore ([Posso usarla al lavoro?](use-at-work.it.md)).
-3. **Condizioni del servizio che apri.** Banche, negozi online, giochi e servizi di streaming stabiliscono le proprie regole. Molti limitano o bloccano gli account quando gli accessi arrivano da un altro paese o da un indirizzo server condiviso.
+3. **Condizioni del servizio che usi.** Banche, negozi online, giochi e servizi di streaming stabiliscono le proprie regole. Molti limitano o bloccano gli account quando gli accessi arrivano da un altro paese o da un indirizzo server condiviso.
 
 ## Cosa fa e cosa non fa questa app
 

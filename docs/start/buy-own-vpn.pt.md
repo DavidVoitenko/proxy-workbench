@@ -24,7 +24,7 @@ Você aluga um servidor pequeno, e o Proxy Workbench o transforma em uma VPN só
 | | Servidores gratuitos | Seu próprio servidor | VPN paga pronta |
 | --- | --- | --- | --- |
 | Preço | 0 | cerca de US$ 2–7 ou € 2–7 por mês | consulte o vendedor |
-| Configuração | um botão | um pedido à empresa de hospedagem e três etapas no aplicativo | geralmente o aplicativo e uma conta da empresa |
+| Configuração | um botão | um pedido em uma empresa de hospedagem e três etapas no aplicativo | geralmente o aplicativo e uma conta da empresa |
 | Quem vê os sites que você acessa | o dono do servidor, um desconhecido | a empresa de hospedagem vê a quais endereços o servidor se conecta | a empresa; você só sabe o que ela registra pelo que ela própria diz |
 | Quem mais usa o endereço | qualquer pessoa | só você e quem recebeu uma chave sua | outros clientes |
 | Quantos países | muitos, mas nem sempre | um por servidor | geralmente muitos |
@@ -36,7 +36,7 @@ Seu próprio servidor não torna você invisível. A empresa de hospedagem sabe 
 
 ## O que comprar
 
-Ele é chamado de VPS ou “servidor virtual”. No pedido, escolha:
+Isso se chama VPS ou “servidor virtual”. No pedido, escolha:
 
 - **Memória:** 1 GB basta; 512 MB também dá. Não há motivo para pagar por mais.
 - **Sistema:** Ubuntu ou Debian sem extras. Não escolha uma imagem com programas prontos (WordPress, LEMP, Plesk): o servidor web dela ocupa a porta de que a VPN precisa. No Amazon Lightsail, escolha a guia **OS Only**.
@@ -50,7 +50,7 @@ Você não precisa de painel de controle, backups, licenças nem de um segundo e
 ## Qual país escolher
 
 - **Quanto mais perto, mais rápido.** Em geral, um país vizinho é melhor que outro continente.
-- **Os sites de que você precisa precisam abrir lá.** Serviços de IA e vídeo não funcionam em todos os países.
+- **Os sites que você usa precisam abrir lá.** Serviços de IA e vídeo não funcionam em todos os países.
 - **Quer esconder de que país você é?** Escolha um servidor em outro país.
 - **As leis variam.** Confira o que é permitido onde você mora e onde fica o servidor. Você é responsável pelo que fizerem usando seu servidor.
 
@@ -59,7 +59,7 @@ Alguns sites, às vezes até um banco, reconhecem os endereços de centros de da
 ## Como pagar e o que podem pedir
 
 - A maioria dos vendedores aceita cartões e PayPal. Nem todos aceitam criptomoedas.
-- Seu cartão pode ser recusado em outro país. Antes de informar os dados, confira no site do vendedor quais formas de pagamento ele aceita.
+- Um cartão do seu banco pode ser recusado em compras no exterior. Antes de informar os dados, confira no site do vendedor quais formas de pagamento ele aceita.
 - Às vezes, cartões virtuais e pré-pagos são recusados.
 - Para novos clientes, pode ser necessário confirmar um número de telefone ou apresentar um documento. Informe seus dados verdadeiros: um pedido com dados de outra pessoa ou inventados pode ser cancelado.
 - Desative a VPN e o proxy durante o pedido. Alguns vendedores pedem isso.
@@ -126,7 +126,7 @@ Os números ao lado do nome levam às outras páginas em que consultamos as info
 
 <!-- /sellers: logins -->
 
-Para os outros, consulte a mensagem sobre o servidor. Na maioria dos casos, o nome é `root`.
+Para os outros, consulte o e-mail sobre o servidor. Na maioria dos casos, o nome é `root`.
 
 ## Sinais de um vendedor ruim
 
@@ -140,17 +140,17 @@ Para os outros, consulte a mensagem sobre o servidor. Na maioria dos casos, o no
 ## Depois da compra: três etapas
 
 1. **Compre.** No aplicativo, abra **Todos os métodos e ajustes → Uma VPN segura só sua** e pressione **Criar uma chave para o servidor**. Cole a linha no campo “SSH key” do pedido. O servidor já está criado ou o campo não existe? Copie o comando e cole-o no console do servidor, no site da empresa de hospedagem.
-2. **Cole o endereço.** Ele é parecido com `203.0.113.5` e aparece no painel de hospedagem ou na mensagem. Confira o nome de usuário.
+2. **Cole o endereço.** Ele é parecido com `203.0.113.5` e aparece no painel de hospedagem ou no e-mail. Confira o nome de usuário.
 3. **Configure.** O aplicativo mostra o que vai mudar no servidor e a impressão digital dele. Compare-a com a que aparece no site de hospedagem. Não encontrou? Ao lado há um comando para mostrá-la no console do servidor. São iguais? Pressione **Configurar o servidor** e depois **Conectar**.
 
 No celular: depois da configuração, pressione **Mostrar o código ao celular** e aponte a câmera para o código. Saiba mais: [Android](phone-android.pt.md), [iPhone](phone-iphone.pt.md).
 
 ## Se não funcionou
 
-- **“O servidor não deixou o aplicativo entrar.”** Confira o nome de usuário e a chave. Pressione **Criar uma chave para o servidor** de novo: a chave continua a mesma. Cole o comando no console do servidor. O nome no aplicativo deve ser o mesmo que você usou para entrar no console.
-- **O console pede uma senha.** Ela fica no painel de hospedagem ou na mensagem sobre o servidor; muitas vezes você pode redefini-la lá. O console não aceita colar o texto? Digite o comando.
+- **“O servidor não permitiu o acesso do aplicativo.”** Confira o nome de usuário e a chave. Pressione **Criar uma chave para o servidor** de novo: a chave continua a mesma. Cole o comando no console do servidor. O nome no aplicativo deve ser o mesmo que você usou para entrar no console.
+- **O console pede uma senha.** Ela fica no painel de hospedagem ou no e-mail sobre o servidor; muitas vezes você pode redefini-la lá. O console não aceita colar o texto? Digite o comando.
 - **“O servidor está configurado, mas não responde daqui.”** O site de hospedagem tem o próprio firewall. Abra nele as portas indicadas pelo aplicativo. No início, o Amazon Lightsail só libera as portas 22 e 80 para Ubuntu e Debian.
-- **“Este servidor não serve. Use um servidor virtual comum com Debian ou Ubuntu”** ou **“Outro programa no servidor já está usando uma porta.”** Instale novamente o Ubuntu ou Debian sem extras pelo painel de hospedagem. Tudo o que estava no servidor será apagado.
+- **“Este servidor não serve. Use um servidor virtual comum com Debian ou Ubuntu.”** ou **“Outro programa no servidor já está usando uma porta necessária para a VPN”** Instale novamente o Ubuntu ou Debian sem extras pelo painel de hospedagem. Tudo o que estava no servidor será apagado.
 - **Um site de que você precisa recusa a conexão.** Tente outro país ou vendedor. Para serviços de IA, há [uma verificação específica](ai-services.pt.md).
 - **Você não precisa mais do servidor.** Exclua-o no site de hospedagem, ou continuará pagando.
 
@@ -159,7 +159,7 @@ Outras dúvidas: [Configure seu próprio servidor](own-server.pt.md).
 ## Mantenha-o seguro
 
 - **Atualize o sistema uma vez por mês.** O aplicativo não faz isso. No console do servidor, digite `sudo -i`, depois `apt update && apt upgrade`, e reinicie o servidor no painel de hospedagem.
-- **Proteja sua conta na empresa de hospedagem.** Quem entrar nela terá acesso ao servidor. Use uma senha que não usa em nenhum outro lugar e ative a verificação em duas etapas.
+- **Proteja sua conta na empresa de hospedagem.** Quem entrar nela terá acesso ao servidor. Escolha uma senha que você não usa em nenhum outro lugar e ative a verificação em duas etapas.
 - **Não dê a ninguém o arquivo da chave nem a senha do servidor.** Para um amigo, basta um código ou link do aplicativo. Você será responsável pelo que seu amigo fizer usando seu servidor.
 
 ## Se você precisa de um proxy, não de uma VPN

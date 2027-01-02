@@ -27,11 +27,11 @@ Notre application [Workbench VPN](phone-android.fr.md) vérifie le réseau du t�
 2. Ouvrez l’application et touchez **Plus**, puis **Réseaux restreints**.
 3. Touchez **Vérifier**.
 4. Lisez la réponse. Elle reste aussi visible sur la page d’accueil.
-   - **« Réseau ordinaire »** Touchez **Accueil**, puis **Se connecter** : le bouton suffit.
-   - **« Seuls les sites autorisés s’ouvrent ici »** Passez à l’étape 5.
-   - **Pas de réponse claire.** Faites un essai : si le site de votre banque s’ouvre, mais pas `wikipedia.org` ni `github.com`, passez à l’étape 5.
+   - **« Réseau ordinaire ».** Touchez **Accueil**, puis **Se connecter** : le bouton suffit.
+   - **« Seuls les sites autorisés s’ouvrent ici ».** Passez à l’étape 5.
+   - **Pas de réponse claire.** Vérifiez vous-même : si le site de votre banque s’ouvre, mais pas `wikipedia.org` ni `github.com`, passez à l’étape 5.
 5. Connectez-vous à un autre réseau, par exemple au Wi-Fi de la maison, puis touchez **Se connecter**.
-6. Vous n’avez pas d’autre réseau ? Touchez **Se connecter** ici. L’application essaie les serveurs qu’elle a enregistrés à l’avance.
+6. Vous n’avez pas d’autre réseau ? Touchez **Se connecter** ici même. L’application essaie les serveurs qu’elle a enregistrés à l’avance.
 
 **Préparer à l’avance.** La même page indique le nombre de serveurs dans la réserve et la date de son renouvellement. Le bouton **Préparer** la constitue tout de suite : faites-le sur un réseau ordinaire. L’application la renouvelle aussi automatiquement : autorisez une fois les serveurs gratuits avec **Compris, se connecter**, puis ouvrez l’application de temps en temps en Wi-Fi. Une fois par jour, elle renouvelle sa réserve, jusqu’à 100 serveurs actifs, s’il existe des listes pour ce type de réseau.
 
@@ -42,10 +42,10 @@ Notre application [Workbench VPN](phone-android.fr.md) vérifie le réseau du t�
 3. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Savoir pourquoi un site ne s’ouvre pas**.
 4. Cliquez sur **Vérifier si seuls les sites autorisés s’ouvrent ici** et lisez le résultat.
    - **« Ce réseau n’a pas de liste de sites autorisés. »** [Un seul bouton](connect.fr.md) suffit.
-   - **« Seuls les sites d’une liste autorisée s’ouvrent sur ce réseau en ce moment. »** Passez à l’étape 5.
-   - **Pas de réponse claire.** Pour l’instant, l’application connaît les sites autorisés de trois pays. Ailleurs, faites un essai : si votre banque s’ouvre, mais pas `wikipedia.org` ni `github.com`, passez à l’étape 5.
+   - **« Sur ce réseau, seuls les sites autorisés s’ouvrent en ce moment. »** Passez à l’étape 5.
+   - **Pas de réponse claire.** Pour l’instant, l’application connaît les sites autorisés de trois pays. Ailleurs, vérifiez vous-même : si votre banque s’ouvre, mais pas `wikipedia.org` ni `github.com`, passez à l’étape 5.
 5. Connectez-vous à un autre réseau, par exemple au Wi-Fi de la maison, puis cliquez sur **Se connecter**. L’internet à la maison n’a souvent pas de liste de ce type.
-6. Vous n’avez pas d’autre réseau ? Cliquez sur **Se connecter** ici. L’application essaie les serveurs qu’elle a enregistrés à l’avance.
+6. Vous n’avez pas d’autre réseau ? Cliquez sur **Se connecter** ici même. L’application essaie les serveurs qu’elle a enregistrés à l’avance.
 
 <img src="../assets/screenshots/open/allowed-check.webp" alt="Le résultat de la vérification de la liste des sites autorisés" width="440">
 
@@ -63,11 +63,11 @@ Tant que le réseau fonctionne, personne ne peut savoir lesquels de ces serveurs
 
 ## Dernière solution : votre propre serveur d’entrée
 
-Vous louez deux serveurs : un à l’étranger et un dans le pays. Cela coûte de l’argent, et chaque adresse qui ne passe pas vous coûte aussi. L’hébergeur du pays sait qui loue le serveur et peut être tenu d’en informer les autorités. Les règles changent selon le pays : renseignez-vous d’abord. [Voir comment ça marche](own-entry-server.fr.md)
+Vous louez deux serveurs : un à l’étranger et un dans le pays. Cela coûte de l’argent, et chaque adresse qui ne passe pas vous coûte aussi de l’argent. L’hébergeur dans le pays sait qui loue le serveur et peut être tenu d’en informer les autorités. Les règles changent selon le pays : renseignez-vous d’abord. [Voir comment ça marche](own-entry-server.fr.md)
 
 ## Si ça n’a pas marché
 
-- **La vérification ne donne pas de réponse claire.** C’est encore habituel dans la plupart des pays : faites un essai comme indiqué plus haut. Sinon, attendez quelques minutes et réessayez ; les restrictions vont et viennent.
+- **La vérification ne donne pas de réponse claire.** C’est encore courant dans la plupart des pays : vérifiez vous-même comme indiqué plus haut. Sinon, attendez quelques minutes et réessayez ; les restrictions vont et viennent.
 - **Ça fonctionnait hier.** La liste change. Réessayez une fois depuis l’autre réseau.
 - **Vous voulez seulement appeler ou écrire.** Les appels téléphoniques ordinaires et les SMS n’ont pas besoin d’internet.
 

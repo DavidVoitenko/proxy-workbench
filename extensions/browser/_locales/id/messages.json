@@ -3,7 +3,7 @@
     "message": "Proxy Workbench"
   },
   "ext_description": {
-    "message": "Satu tombol untuk menghubungkan peramban lewat proxy gratis terverifikasi, proxy Anda, atau gerbang Proxy Workbench lokal."
+    "message": "Satu tombol untuk menghubungkan browser lewat proxy gratis terverifikasi, proxy Anda, atau gateway Proxy Workbench lokal."
   },
   "connect": {
     "message": "Hubungkan"
@@ -35,7 +35,7 @@
     "message": "Membaca daftar proxy..."
   },
   "status_failover": {
-    "message": "Proxy terhenti, memeriksa berikutnya ($1 dari $2)",
+    "message": "Proxy berhenti, memeriksa berikutnya ($1 dari $2)",
     "placeholders": {
       "1": {
         "content": "$1"
@@ -61,7 +61,7 @@
     "message": "Masukkan alamat dan port proxy yang valid."
   },
   "err_invalid_gateway": {
-    "message": "Masukkan alamat dan port gerbang lokal yang valid."
+    "message": "Masukkan alamat dan port gateway lokal yang valid."
   },
   "err_proxy_stopped": {
     "message": "Proxy berhenti merespons dan dimatikan."
@@ -91,7 +91,7 @@
     "message": "Proxy Anda"
   },
   "source_gateway": {
-    "message": "Gerbang"
+    "message": "Gateway"
   },
   "mode_label": {
     "message": "Situs yang melewati proxy"
@@ -115,7 +115,7 @@
     "message": "Lewati proxy"
   },
   "bypass_hint": {
-    "message": "Situs ini dan alamat lokal dibuka langsung tanpa perlindungan proksi."
+    "message": "Situs ini dan alamat lokal dibuka langsung tanpa perlindungan proxy."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -148,7 +148,7 @@
     "message": "Izin masuk ke proxy aktif."
   },
   "gateway_hint": {
-    "message": "Menggunakan Proxy Workbench di komputer ini (setelan awal 127.0.0.1:8899)."
+    "message": "Memakai Proxy Workbench di komputer ini (bawaan 127.0.0.1:8899)."
   },
   "save": {
     "message": "Simpan"
@@ -192,7 +192,7 @@
     "message": "WebRTC masih dapat menampilkan alamat asli Anda jika browser memblokir pengaturan ini."
   },
   "honest_nothing_sent": {
-    "message": "Setelan tetap di peramban ini."
+    "message": "Setelan tetap di browser ini."
   },
   "theme_toggle_label": {
     "message": "Tema"
@@ -230,7 +230,7 @@
     "message": "Hanya tab ini"
   },
   "direct_warning": {
-    "message": "Trafik lain lewat langsung dan TIDAK dilindungi proksi ini."
+    "message": "Lalu lintas lain lewat langsung dan TIDAK dilindungi proxy ini."
   },
   "group_video": {
     "message": "Video"
@@ -260,7 +260,7 @@
     "message": "Pilih situs publik di luar pengecualian."
   },
   "err_auth_required": {
-    "message": "Izinkan login proksi dan pilih HTTP."
+    "message": "Izinkan masuk ke proxy dan gunakan HTTP."
   },
   "rtc_limit": {
     "message": "Batasi WebRTC saat terhubung"

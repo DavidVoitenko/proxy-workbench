@@ -2,7 +2,7 @@
 layout: guide
 lang: es
 title: "Iniciar la VPN automáticamente en iPhone: Wi-Fi desconocidas y aplicaciones elegidas"
-description: "Cómo activar la VPN automáticamente en un iPhone con Atajos, Conectar a petición y qué admite nuestro generador de perfiles de configuración."
+description: "Cree un botón de VPN en Atajos y conéctese al abrir una aplicación o al entrar en una red Wi-Fi desconocida."
 entrance: open
 order: 14.1
 ---
@@ -11,30 +11,32 @@ order: 14.1
 
 [English](iphone-auto-vpn.md)
 
-Sin ordenador, su iPhone puede activar la VPN automáticamente al abrir una aplicación elegida o al salir del Wi-Fi de casa usando la app **Atajos** de Apple ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)) y [Karing](https://apps.apple.com/app/id6472431552). Para mantener la VPN siempre activa, use **Conectar a petición** de iOS ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
+En su iPhone o iPad, configure [sing-box](iphone-auto-switch.es.md) o [su propio perfil IKEv2](iphone-built-in-vpn.es.md). Conéctese una vez, permita la configuración VPN y compruebe que aparece en **Ajustes → VPN**. El perfil de proxy Wi-Fi no crea una conexión VPN.
 
-## Con una aplicación elegida
+## Un botón para conectarse o cambiar de VPN
 
-Hiddify no tiene acción de Atajos para iniciar su túnel desde fuera, así que use **Karing**. Conéctese manualmente dentro de Karing una vez primero para que iOS guarde la configuración VPN.
+1. Abra **Atajos**, pulse **+**, busque VPN y elija **Configurar VPN**. Esta acción del sistema está disponible desde iOS 16.4. Elija **Conectar** y la VPN guardada. Use **Conectar** en los inicios automáticos para que, si se ejecuta una segunda vez, la VPN siga activa.
+2. Llame al atajo «Iniciar VPN». Pulse su botón de reproducción y compruebe el estado de la VPN en **Ajustes**. Si la aplicación no aparece en la lista, ábrala e inicie la conexión una vez. Con [Karing](https://apps.apple.com/app/id6472431552) también puede usar su propia acción ajustada en **ON**.
+3. Para conectarse con un solo toque, abra el menú del atajo y elija **Añadir a pantalla de inicio**. Para un botón manual de encendido y apagado, duplique el atajo y elija **Alternar** en lugar de **Conectar**. Un segundo toque puede desconectarlo y mostrar su dirección real. Mantenga este botón separado de las automatizaciones.
+4. Para cambiar a otra VPN guardada, duplique «Iniciar VPN» y elija la otra configuración. Para cambiar de servidor dentro de sing-box, elija un perfil en la aplicación. El perfil automático puede cambiar de servidor por sí solo.
 
-1. Abra **Atajos** y vaya a la pestaña **Automatización**.
-2. Pulse **+** y elija **App**.
-3. Elija la aplicación que quiera, deje **Se abre**, elija **Ejecutar inmediatamente** y pulse **Siguiente**.
-4. Pulse **Nueva automatización vacía**, busque **Karing**, añada su acción para activar o desactivar la VPN y ponga **ON** activado.
-5. Pulse **Hecho**. Para desactivar la VPN al cerrar la aplicación, cree una segunda automatización con **Se cierra** y el interruptor desactivado.
+## Al abrir una aplicación
 
-En algunas versiones de iOS, el interruptor de Karing en Atajos puede no cambiar el estado: si ocurre, pulse el escudo directamente dentro de Karing.
+1. En **Atajos → Automatización**, pulse **+**, elija **App** y seleccione una o varias aplicaciones.
+2. Elija **Se abre** y **Ejecutar inmediatamente** si aparece esa opción. Pulse **Siguiente** y elija «Iniciar VPN». Si aparece una automatización vacía, añada **Ejecutar atajo** y seleccione «Iniciar VPN».
+3. Guárdela, abra una aplicación elegida y compruebe **Ajustes → VPN**. Esto activa la VPN para todo el dispositivo. Puede tardar un momento en conectarse, así que conéctese antes de abrir la aplicación si necesita que incluso la primera petición pase por la VPN.
 
-## En una Wi-Fi desconocida
+## Al conectarse a una Wi-Fi desconocida
 
-Atajos actúa con redes concretas por su nombre, no con cualquier Wi-Fi desconocida, así que apunte a su red de casa:
+1. En **Atajos → Automatización**, pulse **+**, elija **Wi-Fi**, luego al conectarse a una red y **Cualquier red**. Elija **Ejecutar inmediatamente** si está disponible.
+2. Abra **Nueva automatización vacía** y añada **Obtener detalles de la red**. Elija **Wi-Fi** y **Nombre de la red**. Permita el acceso cuando se lo pida para que el atajo pueda leer el nombre.
+3. Añada **Si**. Si **Nombre de la red** coincide exactamente con el nombre de su Wi-Fi de casa, use **Detener este atajo**. En **Si no**, añada **Ejecutar atajo** → «Iniciar VPN». Guárdela. Así se respeta la conexión que ya tenga en casa. Si también quiere VPN en casa, ejecute «Iniciar VPN» al conectarse a cualquier red Wi-Fi sin añadir la condición.
+4. Pruébelo en otra red de confianza. El nombre de una red se puede copiar. Si no aparece la opción **Cualquier red**, elija redes concretas o active la VPN al salir de su red de casa. En versiones anteriores es posible que deba confirmar cada ejecución.
 
-1. En **Atajos**, abra **Automatización → + → Wi-Fi** ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)).
-2. Elija su red de casa, marque al desconectarse de ella, elija **Ejecutar inmediatamente** y añada la acción de **Karing** para activar la VPN.
-3. Cree una segunda automatización que desactive **Karing** al conectarse a su red de casa.
+[Guía de Apple sobre disparadores de automatización](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios) · [Conectar a petición](https://support.apple.com/guide/platform-support/sup7e57396ba/web)
 
-Para mantener la VPN conectada todo el tiempo, abra **Ajustes → VPN**, pulse la «i» junto a **Karing** y active **Conectar a petición** (o **Mantener siempre conectado** dentro de Karing).
+## Desactivarla
 
-Si la VPN se activa sola todo el rato y quiere pararlo, vea [Cómo desactivar o eliminar cualquier VPN](turn-off-vpn.es.md).
+Abra **Atajos → Automatización**, elija la regla y desactívela, o deslícela hacia la izquierda para eliminarla. Esto deja encendida una VPN que ya esté activa. Desconéctese desde la aplicación o en **Ajustes → VPN** cuando quiera volver a su conexión normal. Si la VPN se vuelve a conectar sola, revise **Conectar a petición** en los ajustes de la VPN o [elimine la configuración](turn-off-vpn.es.md).
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

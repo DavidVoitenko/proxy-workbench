@@ -21,7 +21,7 @@ Quando non trova niente di meglio, il pulsante **Connetti** prova già i proxy g
 2. Premi **Tutti i metodi e le impostazioni**, poi **Gratis: senza server o con Telegram**.
 3. Apri **Proxy gratuiti trovati e verificati dall’app**.
 4. Scrivi il sito che ti serve oppure lascia il campo vuoto.
-5. Seleziona **Capisco il rischio e non inserirò password** e premi **Trova e connetti**. L’app legge le liste pubbliche e conta i risultati: **Verifica di quelli che funzionano**.
+5. Seleziona **Capisco il rischio e non inserirò password** e premi **Trova e connetti**. L’app legge gli elenchi pubblici e mostra l’avanzamento: **Verifica di quelli che funzionano**.
 6. Quando vedi **Sei connesso**, apri il sito.
 
 <img src="../assets/screenshots/open/free-proxies.webp" alt="L’app conta i proxy gratuiti già controllati" width="440">
@@ -34,7 +34,7 @@ Quando non trova niente di meglio, il pulsante **Connetti** prova già i proxy g
 
 ## Cosa vede il proprietario del proxy
 
-Questi proxy sono gestiti da sconosciuti. Il proprietario vede il tuo indirizzo e i siti che apri. Non può leggere quello che leggi o scrivi su un sito con `https://`. Anche il tuo provider internet vede quali siti apri.
+Questi proxy sono gestiti da sconosciuti. Il proprietario vede il tuo indirizzo e i siti che apri. Quello che leggi o scrivi su un sito con `https://` resta nascosto al proprietario. Anche il tuo provider internet vede quali siti apri.
 
 **Quando evitarli:** per la banca, la posta, il lavoro e tutto ciò che richiede una password. Per queste cose usa [il tuo proxy](own-proxy.it.md).
 
@@ -43,6 +43,6 @@ Questi proxy sono gestiti da sconosciuti. Il proprietario vede il tuo indirizzo 
 - **Non è stato trovato nessun proxy.** Lascia vuoto il campo del sito e premi di nuovo il pulsante.
 - **È lento.** Con i proxy gratuiti è normale. Premi **Cerca altri proxy gratuiti**.
 - **Funzionava, poi ha smesso.** I proxy gratuiti durano ore, non mesi. Cercane altri.
-- **Ti servono gli indirizzi dei proxy.** Leggi [Trova proxy gratuiti che funzionano](find-free-proxies.it.md).
+- **Ti servono gli indirizzi dei proxy.** Leggi [Trova proxy gratuiti funzionanti](find-free-proxies.it.md).
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

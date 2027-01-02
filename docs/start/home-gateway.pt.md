@@ -27,7 +27,7 @@ order: 34
 
 **Quando outro caminho é melhor:**
 
-Se você não tem um computador Linux ligado sempre e conectado por cabo, este guia não serve para você. Xbox, Apple TV e a maioria das TVs Samsung ou LG não têm campo de proxy, então com um gateway o tráfego delas passa pela VPN sem mexer no roteador. Sem um servidor Linux, há outras formas:
+Se você não tem um computador Linux ligado sempre e conectado por cabo, o gateway Docker não vai servir para você. Ainda dá para rodar o [gateway web no Mac ou Windows](#sem-linux-no-mac-ou-windows) para aparelhos escolhidos (HTTP e HTTPS com nome de site visível), ou usar o [modo só DNS para uma TV](#se-você-só-pode-mudar-o-dns) se a TV só deixar mudar o DNS. Outros caminhos também continuam valendo:
 
 - [Xbox](xbox.pt.md): ponto de acesso móvel do Windows, cabo Ethernet de um computador com Windows ou roteador.
 - [PlayStation](playstation.pt.md) e [Nintendo Switch](nintendo-switch.pt.md): proxy de um celular Android ou de um computador.
@@ -40,9 +40,26 @@ Você roda um único contêiner nesse computador Linux e muda só **IP**, **Gate
 
 ### Se você só pode mudar o DNS
 
-O DNS informa ao aparelho o endereço do site. O gateway define a rota. Mesmo que o DNS devolva o endereço do contêiner, o nome do site no início da conexão (SNI) pode estar oculto. Um navegador pode pedir vários sites pela mesma conexão com um servidor compartilhado. O gateway não consegue ler os nomes dentro de pedidos criptografados. Um app com DNS próprio pode sair direto.
+Em um computador Mac ou Windows, você pode rodar um modo simples só de DNS para uma TV que só deixa mudar o DNS:
 
-Não há modo só DNS aqui. Se você já mudou o DNS, restaure o valor anterior. Você pode [usar um roteador com seu próprio servidor](home-router.pt.md). Para apps com campos de proxy, usuário e senha, veja o [Home Assistant](home-assistant-vpn.pt.md).
+```sh
+python -m proxy_workbench.vpn.home.desktop tv --host 192.168.1.10 --device 192.168.1.60 --port 19101 --site example.com --router-dns 192.168.1.1 --allow-direct
+```
+
+Como funciona:
+
+- Só os aparelhos indicados com `--device` recebem resposta. Isso não é um servidor DNS aberto, e cada pedido tem limites rígidos de tamanho e frequência.
+- Para cada site listado em `--site` (e seus subdomínios), o DNS responde com o endereço deste computador e recusa atalhos IPv6 e HTTPS/SVCB.
+- Conexões HTTPS com nome de site visível (SNI) seguem sem modificação pela porta fixa do seu servidor pessoal (`--port`). Essa porta precisa apontar para seu próprio servidor TLS, Reality ou WireGuard, com ocultação de endereço desligada e proteção única ligada.
+- Os outros sites e o DNS deles vão direto pelo `--router-dns`. Você precisa passar `--allow-direct` para confirmar isso explicitamente.
+
+Limites sinceros:
+
+- Só HTTPS com nome de site visível é compatível. Encrypted ClientHello (ECH) e apps com DNS próprio não são capturados.
+- Se uma proteção mais forte estiver ligada (bloqueio sem VPN, ocultação de endereço, proteção dupla ou Tor), o programa se recusa a iniciar.
+- Para desfazer, pare o comando com `Ctrl+C` e volte o DNS da TV para **Automático**.
+
+No contêiner Docker no Linux ainda não há modo só DNS. Você também pode [usar um roteador com seu próprio servidor](home-router.pt.md). Para apps com campos de proxy, usuário e senha, veja o [Home Assistant](home-assistant-vpn.pt.md).
 
 ### Se você usa Starlink
 
@@ -79,7 +96,7 @@ Você precisa de uma porta Ethernet no roteador ou de um adaptador compatível. 
 Os nomes dos menus variam um pouco conforme o modelo e o ano. Digite os quatro números mostrados pelo comando `steps` (IP do aparelho, máscara de sub-rede ou tamanho do prefixo, gateway e DNS). Tanto **Gateway** quanto **DNS** recebem o endereço do contêiner.
 
 - **Android TV / Google TV:** se a TV permitir instalar arquivos APK, instalar o [Workbench VPN direto na TV](android-tv.pt.md) é mais simples e não precisa de computador Linux. Para usar o gateway doméstico, abra **Configurações → Rede e Internet → sua rede Wi-Fi ou Ethernet → Configurações de IP → Estático**. Digite o IP do aparelho, gateway, tamanho do prefixo (por exemplo `24`) e DNS 1.
-- **Samsung (Tizen):** abra **Configurações → Geral (ou Conexão) → Rede → Status da rede → Configurações de IP**. Mude **Configuração IP** para **Digitar manualmente** (e **Configuração DNS** para **Digitar manualmente**, se aparecer separada), depois preencha Endereço IP, Máscara de Sub-rede, Gateway e Servidor DNS.
+- **Samsung (Tizen):** abra **Configurações → Geral (ou Conexão) → Rede → Status da rede → Configurações de IP**. Mude **Configuração IP** para **Inserir manualmente** (e **Configuração DNS** para **Inserir manualmente**, se aparecer separada), depois preencha Endereço IP, Máscara de Sub-rede, Gateway e Servidor DNS.
 - **LG (webOS):** abra **Configurações (ícone de engrenagem) → Todas as configurações → Geral → Rede** (no webOS antigo: **Todas as configurações → Rede**). Escolha **Conexão com fio (Ethernet)** ou **Conexão Wi-Fi → Outras configurações de rede → Configurações avançadas de Wi-Fi → Editar**. Desative **Definir automaticamente**, preencha Endereço IP, Máscara de sub-rede, Gateway e Servidor DNS e escolha **Conectar**.
 - **Roku:** o gateway não pode ser usado aqui. A [configuração de rede do Roku](https://support.roku.com/en-us/article/connect-to-wifi) pede só cabo ou Wi-Fi, a rede e a senha, sem campos de gateway ou DNS. Use um roteador com seu próprio servidor ou um [ponto de acesso do Windows](tv-samsung-lg.pt.md#through-a-windows-computer).
 
@@ -160,6 +177,38 @@ O contêiner trabalha só com IPv4. Se o seu roteador distribuir IPv6, os aparel
 
 - **Como perceber:** os detalhes de rede do aparelho mostram um endereço IPv6 ou DNS IPv6 (endereços longos com dois pontos `:`), um site de verificação de IP mostra seu endereço ou país real em vez do país da VPN, ou os sites continuam abrindo quando nenhum servidor VPN responde.
 - **Como corrigir:** primeiro desligue o IPv6 nas configurações do roteador (a maioria das TVs, consoles e celulares não tem botão próprio de IPv6). No Windows, você também pode desmarcar **Protocolo IP Versão 6 (TCP/IPv6)** nas propriedades do adaptador de rede.
+
+## Sem Linux: no Mac ou Windows
+
+Se você não tem um computador Linux ligado o tempo todo, pode rodar um gateway web IPv4 em primeiro plano em um Mac ou Windows comum para aparelhos escolhidos:
+
+```sh
+python -m proxy_workbench.vpn.home.desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only
+```
+
+- `--host` é o endereço deste computador em uma rede doméstica privada (não um Wi-Fi público nem um adaptador virtual).
+- `--device` é o endereço de cada aparelho autorizado a usar o gateway (repita `--device` para adicionar mais, até 16).
+- `--port` é uma porta fixa de servidor pessoal aberta no Proxy Workbench (seu próprio servidor TLS, Reality ou WireGuard, nunca um servidor de desconhecidos).
+- `--ipv4-only` confirma que o IPv6 está desligado no aparelho.
+
+O que continua seguro:
+
+- O programa não muda rotas, regras de firewall, proxy do sistema nem ARP neste computador, e não ativa encaminhamento de pacotes. O Compartilhamento de Internet deve ficar desligado.
+- Quando você para com `Ctrl+C`, ou se o programa travar, a rede deste computador fica exatamente como estava antes.
+- Se a porta do servidor VPN parar, mudar ou ficar indisponível, o gateway para e não envia o tráfego web do aparelho diretamente.
+
+O que você precisa e limites sinceros:
+
+- As portas 53, 80 e 443 precisam estar livres em `--host` (no macOS, usar portas abaixo de 1024 exige permissão de administrador, por exemplo `sudo`).
+- Este modo trata só HTTP e HTTPS IPv4 com nome de site visível (SNI). UDP, jogos online e SNI oculto (ECH) não são compatíveis.
+- Em cada aparelho, escolha IPv4 **Manual** (ou **Estático**). Mantenha o próprio endereço IP e máscara de sub-rede do aparelho. Coloque só **Gateway** e **DNS** como o endereço do computador (`--host`). Para voltar um aparelho à internet normal, mude o IP e o DNS de volta para **Automático**.
+
+## Tráfego noturno dos aparelhos de casa
+
+Você pode ver qual aparelho da casa baixa quanto entre meia-noite e 06:00 e de onde, contado só na memória deste computador. Fica desligado por padrão, é mantido por no máximo 24 horas (ou até o dia seguinte), limitado a 512 linhas, nunca gravado em arquivo e nunca enviado para fora. Funciona só no modo de gateway para a casa inteira, não no modo só DNS para TV.
+
+- No Mac ou Windows, adicione `--night` ao comando `gateway` acima. Os totais aparecem quando você pressiona `Ctrl+C`.
+- No gateway Docker no Linux, inicie o comando do contêiner com `python -m proxy_workbench.vpn.home.night --gateway` e leia os totais atuais com `python -m proxy_workbench.vpn.home.night show`.
 
 ## Quando um servidor para e como desfazer
 

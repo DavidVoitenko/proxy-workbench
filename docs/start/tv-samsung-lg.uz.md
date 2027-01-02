@@ -30,9 +30,7 @@ Routerda [IPv6’ni ham tekshiring](home-gateway.uz.md#ipv6ni-tekshiring), aks h
 
 Televizor kompyuterning o‘z Wi-Fi tarmog‘iga ulanadi.
 
-Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
-1. Proxy Workbench’da **Internet**ni tanlang, **Connect** (Ulanish)ni bosing, **All ways and settings** (Barcha usullar va sozlamalar)ni oching va **Entire computer** (Butun kompyuter)ni yoqing. Windows so‘raganda **Yes** (Ha)ni bosing.
+1. Proxy Workbench’da **Internet**ni tanlang, **Ulanish**ni bosing, **Barcha usullar va sozlamalar**ni oching va **Butun kompyuter**ni yoqing. Windows so‘raganda **Yes** (Ha)ni bosing.
 2. Windows’da Settings → Network & internet → Mobile hotspot bo‘limini oching va uni yoqing.
 3. Televizorda shu Wi-Fi tarmog‘iga ulaning.
 

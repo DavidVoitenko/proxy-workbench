@@ -11,9 +11,7 @@ order: 4.2
 
 [English](no-account-no-ads.md)
 
-Proxy Workbench va **Workbench VPN** ro‘yxatdan o‘tishni talab qilmaydi, reklama ko‘rsatmaydi hamda hujjat, elektron pochta, telefon raqami, bank kartasi yoki yoshni tasdiqlashni so‘ramaydi. Ilovani yuklab oling, oching va **Connect** (Ulanish) tugmasini bosing.
-
-Kompyuterdagi dastur hozircha o‘zbek tilida emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
+Proxy Workbench va **Workbench VPN** ro‘yxatdan o‘tishni talab qilmaydi, reklama ko‘rsatmaydi hamda hujjat, elektron pochta, telefon raqami, bank kartasi yoki yoshni tasdiqlashni so‘ramaydi. Ilovani yuklab oling, oching va **Ulanish** tugmasini bosing.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.uz.html">Proxy Workbench’ni yuklab olish</a></p>
 
@@ -21,8 +19,8 @@ Kompyuterdagi dastur hozircha o‘zbek tilida emas va inglizcha ko‘rsatiladi. 
 
 1. [Yuklab olish sahifasidan](https://proxyworkbench.com/download.uz.html) kompyuter uchun Proxy Workbench’ni yoki Android uchun **Workbench VPN**ni yuklab oling. Windows va Mac’da avval SHA-256 nazorat yig‘indisini tekshiring ([yuklab olish haqidagi ogohlantirishlar](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 2. Ilovani to‘g‘ridan-to‘g‘ri oching: unda ro‘yxatdan o‘tish oynasi, pochta formasi yoki to‘lov bosqichi yo‘q.
-3. **Connect** (Ulanish) tugmasini bosing. Bepul serverlar haqidagi birinchi xabarni o‘qing, keyin **Got it, connect** (Tushundim, ulanish) tugmasini bosing (yoki ularni o‘tkazib yuborish uchun **Only without other people’s servers** (Faqat begonalar serverlarisiz)ni tanlang).
-4. **You are connected** (Ulandingiz) yozuvini kuting (Android’da **Ulangan**). Ishingiz tugagach, **Disconnect** (Uzish) tugmasini bosing.
+3. **Ulanish** tugmasini bosing. Bepul serverlar haqidagi birinchi xabarni o‘qing, keyin **Tushundim, ulash** tugmasini bosing (yoki ularni o‘tkazib yuborish uchun **Faqat begona serverlarsiz**ni tanlang).
+4. **Ulandingiz** yozuvini kuting (Android’da **Ulangan**). Ishingiz tugagach, **Uzish** tugmasini bosing.
 
 iPhone yoki iPad uchun [iPhone’da kompyutersiz bepul VPN](iphone-without-computer.uz.md) sahifasiga qarang. Kompyuter dasturini o‘rnatmasdan faqat brauzerda ishlash uchun [brauzer kengaytmasi](extension.uz.md)ga qarang.
 
@@ -54,7 +52,7 @@ Ha. Android 8 yoki undan yangisida yuklab olish sahifasidan **Workbench VPN**ni 
 ## Ishlamasa
 
 - **Tizim imzosiz yuklama haqida ogohlantiradi.** Ochishdan oldin yuklab olish sahifasidagi SHA-256 ni solishtiring ([batafsil](../program/download-warnings.md#if-your-system-warns-about-a-download)).
-- **Hech bir bepul server javob bermadi.** **Try again** (Qayta urinib ko‘rish) tugmasini bosing, boshqa mamlakatni sinang yoki [Ishlamayapti](it-does-not-work.uz.md) sahifasini o‘qing.
+- **Hech bir bepul server javob bermadi.** **Qayta urinib ko‘rish** tugmasini bosing, boshqa mamlakatni sinang yoki [Ishlamayapti](it-does-not-work.uz.md) sahifasini o‘qing.
 - **Bank yoki hisobga kirish kerak.** Bepul serverlar begonalarga tegishli; uning o‘rniga [o‘z serveringizdan](own-server.uz.md) foydalaning.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoxud [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

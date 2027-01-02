@@ -20,11 +20,9 @@ Có hai yếu tố có thể ảnh hưởng đến việc có nhạc hay không.
 
 ## Các bước kiểm tra
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
 1. Mở cài đặt Instagram rồi kiểm tra loại tài khoản của bạn. Một số tài khoản doanh nghiệp (Business) có kho nhạc bản quyền nhỏ hơn so với tài khoản Cá nhân (Personal) hoặc Người sáng tạo (Creator).
 2. Kiểm tra Trạng thái tài khoản trong cài đặt Instagram để xem hồ sơ có bị hạn chế âm thanh hay tính năng nào không.
-3. Kết nối qua máy chủ tại một quốc gia được hỗ trợ (**Country** (Quốc gia) trên máy tính, **Quốc gia** trên Android; xem [Chọn quốc gia](choose-country.vi.md)). Đảm bảo bạn không đang kết nối ở chế độ không có máy chủ (**On, without a server** (Đang bật, không dùng máy chủ) hoặc **Đang bật, không dùng máy chủ** / **Không dùng máy chủ** trên Android).
+3. Kết nối qua máy chủ tại một quốc gia được hỗ trợ (**Quốc gia** trên máy tính và Android; xem [Chọn quốc gia](choose-country.vi.md)). Đảm bảo bạn không đang kết nối ở chế độ không có máy chủ (**Đang bật, không dùng máy chủ**, hoặc **Không dùng máy chủ** trên Android).
 4. Xác nhận quốc gia hiển thị trên [trang kiểm tra kết nối](https://proxyworkbench.com/vpn-check.vi.html).
 5. Đóng hẳn Instagram, xóa bộ nhớ đệm ứng dụng (giữ nguyên dữ liệu đăng nhập) rồi mở lại khi đang kết nối.
 
@@ -33,7 +31,7 @@ Chương trình trên máy tính chưa có bằng tiếng Việt và hiển th�
 ## Nếu không hoạt động
 
 - Vẫn thiếu bài hát trên tài khoản doanh nghiệp. Hãy dùng kho âm thanh miễn phí bản quyền của Instagram hoặc âm thanh gốc; đổi quốc gia VPN không gỡ được giới hạn nhạc thương mại.
-- Instagram yêu cầu xác minh danh tính. Địa chỉ miễn phí dùng chung thường kích hoạt kiểm tra bảo mật. Hãy chuyển sang **Another server** (Máy chủ khác) (trên Android: **Máy chủ khác**) hoặc dùng [máy chủ riêng của bạn](own-server.vi.md).
+- Instagram yêu cầu xác minh danh tính. Địa chỉ miễn phí dùng chung thường kích hoạt kiểm tra bảo mật. Hãy chuyển sang **Máy chủ khác** hoặc dùng [máy chủ riêng của bạn](own-server.vi.md).
 - Instagram hoàn toàn không mở được. Xem [Trang web hoặc ứng dụng nhắn tin không mở được](site-does-not-open.vi.md).
 
 Có gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

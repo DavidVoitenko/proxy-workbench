@@ -13,7 +13,7 @@ order: 11
 
 O botão **Conectar** já tenta proxies gratuitos quando não encontra uma opção melhor. Use esta página quando quiser usar exatamente esses proxies, por exemplo, para um site.
 
-**O botão que você precisa: Encontrar e conectar**
+**O botão de que você precisa: Encontrar e conectar**
 
 ## O que fazer
 
@@ -29,19 +29,19 @@ O botão **Conectar** já tenta proxies gratuitos quando não encontra uma opç�
 ## O que o aplicativo verifica
 
 - Se o site que você indicou realmente abre pelo proxy.
-- Se o certificado deste site está sendo trocado naquele momento. Se detectar essa troca, o aplicativo descarta o proxy.
+- Se ninguém está trocando o certificado desse site naquele momento. Se detectar essa troca, o aplicativo descarta o proxy.
 - Se o proxy ainda funciona. Quando ele para, o aplicativo usa o próximo e avisa quando restam poucos.
 
 ## O que o dono do proxy vê
 
 Esses proxies são mantidos por desconhecidos. O dono vê seu endereço e quais sites você acessa. Ele não vê o que você lê ou escreve em sites com `https://`. Seu provedor de internet ainda vê quais sites você acessa.
 
-**Evite usar para:** banco, e-mail, trabalho e qualquer coisa que exija senha. Para isso, use [seu próprio proxy](own-proxy.pt.md).
+**Quando não usar:** para banco, e-mail, trabalho e qualquer coisa que exija senha. Para isso, use [seu próprio proxy](own-proxy.pt.md).
 
 ## Se não funcionar
 
-- **Nenhum proxy foi encontrado.** Deixe vazio o campo do site e toque no botão de novo.
-- **Está lento.** Isso é comum com proxies gratuitos. Toque em **Encontrar mais proxies grátis**.
+- **Nenhum proxy foi encontrado.** Deixe vazio o campo do site e pressione o botão de novo.
+- **Está lento.** Isso é comum com proxies gratuitos. Pressione **Encontrar mais proxies grátis**.
 - **Funcionou e parou.** Proxies gratuitos duram horas, não meses. Faça outra busca.
 - **Você precisa dos próprios endereços.** Veja [encontrar proxies gratuitos que funcionam](find-free-proxies.pt.md).
 

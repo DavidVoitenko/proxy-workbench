@@ -49,7 +49,7 @@ Nếu không muốn cài ứng dụng, Android TV và Google TV cũng có mục 
 Hầu hết TV gia đình Samsung (Tizen) và LG (webOS) không có mục proxy trong menu mạng, mà chỉ có IP và DNS. Proxy thủ công chỉ xuất hiện trên một số mẫu cũ hoặc mẫu thương mại.
 
 - **Apple TV (tvOS).** Các mẫu Apple TV phổ thông không có mục proxy thủ công trong cài đặt Wi-Fi hoặc Mạng (proxy trên tvOS chỉ đặt được qua hồ sơ cấu hình MDM hoặc Apple Configurator). Hãy dùng ứng dụng VPN miễn phí trên App Store (tvOS 17 trở lên), cổng mạng gia đình (home gateway), bộ định tuyến, phản chiếu toàn màn hình qua AirPlay hoặc cáp HDMI. Xem [Apple TV qua VPN](apple-tv.vi.md).
-- **Nếu TV có mục cài đặt proxy.** Chia sẻ VPN từ điện thoại Android (**Thêm → Chia sẻ VPN**) hoặc từ máy tính (**All ways and settings** (Tất cả cách và cài đặt) → **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến) → **TV and console** (TV và máy chơi game)). Nhập địa chỉ và cổng vào menu proxy của TV, để trống tên đăng nhập và mật khẩu rồi chạm **Cho phép**. Qua proxy, cửa hàng ứng dụng, video và nội dung tải xuống đi qua VPN (chỉ TCP); trò chơi trực tuyến dùng UDP và ứng dụng bỏ qua proxy TV sẽ đi vòng ngoài. Khi ngừng chia sẻ, hãy tắt proxy trên TV để TV có Internet trở lại.
+- **Nếu TV có mục cài đặt proxy.** Chia sẻ VPN từ điện thoại Android (**Thêm → Chia sẻ VPN**) hoặc từ máy tính (**Tất cả cách và cài đặt** → **Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến** → **TV và máy chơi game**). Nhập địa chỉ và cổng vào menu proxy của TV, để trống tên đăng nhập và mật khẩu rồi chạm **Cho phép**. Qua proxy, cửa hàng ứng dụng, video và nội dung tải xuống đi qua VPN (chỉ TCP); trò chơi trực tuyến dùng UDP và ứng dụng bỏ qua proxy TV sẽ đi vòng ngoài. Khi ngừng chia sẻ, hãy tắt proxy trên TV để TV có Internet trở lại.
 - **Cáp HDMI hoặc phản chiếu toàn màn hình.** Nối máy tính đang chạy Proxy Workbench vào TV bằng cáp HDMI rồi mở video trên máy tính. Nút cast hoặc AirPlay bên trong trình phát video không có tác dụng vì TV tự tải video và bỏ qua VPN. Thay vào đó hãy phản chiếu toàn bộ màn hình (một số dịch vụ trả phí cấm phản chiếu).
 - **Cổng mạng gia đình trên Linux.** Nếu bạn có máy tính Linux luôn bật, nối dây cáp Ethernet với bộ định tuyến và chạy Docker, bạn có thể chạy [VPN cho cả nhà](home-gateway.vi.md) rồi chỉ cần nhập IP, Gateway và DNS trên TV Samsung, LG hoặc Apple TV mà không đụng tới bộ định tuyến.
 - **Bộ định tuyến.** Bộ định tuyến có WireGuard hoặc OpenClash cùng [máy chủ riêng của bạn](i-have-a-key.vi.md) hoạt động cả khi máy tính đã tắt. Xem [TV, máy chơi game hoặc bộ định tuyến](tv-console-router.vi.md).
@@ -57,7 +57,7 @@ Hầu hết TV gia đình Samsung (Tizen) và LG (webOS) không có mục proxy 
 ## Nếu không hoạt động
 
 - **Không cài được APK.** Hãy thử `android-armv7.apk` và kiểm tra thiết bị có chạy Android 8 trở lên không.
-- **Đầu thu TV không hiện hộp thoại quyền VPN của Android.** Một số đầu thu bỏ mất hộp thoại này, và ứng dụng sẽ báo điều đó. Hãy dùng cáp HDMI hoặc bộ định tuyến thay thế.
+- **Đầu thu TV không hiện hộp thoại quyền VPN của Android.** Một số đầu thu thiếu hộp thoại này, và ứng dụng sẽ báo điều đó. Hãy dùng cáp HDMI hoặc bộ định tuyến thay thế.
 - **TV Samsung, LG hoặc Apple TV không có menu proxy.** Điều đó là bình thường với các mẫu Tizen, webOS và tvOS phổ thông. Hãy dùng bộ định tuyến, phản chiếu toàn màn hình hoặc cáp HDMI.
 - **TV mất Internet sau khi ngừng chia sẻ.** Tắt proxy thủ công trong cài đặt mạng của TV.
 

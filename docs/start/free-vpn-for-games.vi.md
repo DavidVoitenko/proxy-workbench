@@ -18,10 +18,10 @@ Proxy Workbench giúp mở các trò chơi hoặc máy chủ trận đấu bị 
 ## Cách kết nối cho trò chơi
 
 1. Tải và mở Proxy Workbench trên máy tính hoặc **Workbench VPN** trên Android từ [trang tải xuống](https://proxyworkbench.com/download.vi.html).
-2. Nhấn **Connect** (Kết nối; trên Android là **Kết nối**) và chắc chắn ứng dụng đang dùng máy chủ, không phải **On, without a server** (Đang bật, không dùng máy chủ; chọn quốc gia hoặc bật **Always hide my address** / **Luôn ẩn địa chỉ của tôi** nếu cần).
-3. Trên máy tính, bật [**Entire computer** (Toàn bộ máy tính)](whole-computer.vi.md) để trình khởi chạy game và lưu lượng UDP đi qua máy chủ. Trên Windows và Linux, bạn cũng có thể chọn **Only these programs through the VPN** (Chỉ các chương trình này qua VPN) ([chi tiết](one-program.vi.md)).
+2. Nhấn **Kết nối** và chắc chắn ứng dụng đang dùng máy chủ, không phải **Đang bật, không dùng máy chủ** (chọn quốc gia hoặc bật **Luôn ẩn địa chỉ của tôi** nếu cần).
+3. Trên máy tính, bật [**Toàn bộ máy tính**](whole-computer.vi.md) để trình khởi chạy game và lưu lượng UDP đi qua máy chủ. Trên Windows và Linux, bạn cũng có thể chọn **Chỉ các chương trình này đi qua VPN** ([chi tiết](one-program.vi.md)).
 4. Trên Android, chạm **Dùng cho: mọi việc → Trò chơi**, sau đó mở **Thêm → Trò chơi và cuộc gọi → Tìm máy chủ cho trò chơi** để tìm máy chủ UDP có độ trễ thấp hơn ([hướng dẫn Android](phone-android.vi.md)). Tùy chọn bật **Chỉ trò chơi dùng VPN**.
-5. Chọn một quốc gia gần bạn trong mục **Country** (Quốc gia; trên Android là **Quốc gia**), mở game và tránh đổi máy chủ giữa trận đấu.
+5. Chọn một quốc gia gần bạn trong mục **Quốc gia**, mở game và tránh đổi máy chủ giữa trận đấu.
 
 Hướng dẫn theo từng game: [Roblox](roblox.vi.md), [PUBG Mobile và Free Fire](pubg-free-fire.vi.md), và [Minecraft](minecraft.vi.md). Máy chủ miễn phí thuộc về người lạ: đừng bao giờ nhập mật khẩu hoặc thông tin thanh toán qua đó ([Có an toàn không?](is-it-safe.vi.md)).
 
@@ -39,9 +39,9 @@ Máy chơi game không thể chạy trực tiếp Proxy Workbench. Hãy chia s�
 
 ## Nếu không hoạt động
 
-- **“Cuộc gọi và trò chơi có thể không hoạt động ở đây”** (hoặc **Calls and games may not work on this server.**). Máy chủ đó không chuyển UDP ổn định. Chạm **Tìm máy chủ cho trò chơi** (Android) hoặc chọn quốc gia khác gần bạn.
-- **Ứng dụng hiện On, without a server (Đang bật, không dùng máy chủ).** Chọn một quốc gia dưới mục **Country** (Quốc gia) hoặc đánh dấu **Always hide my address** (Luôn ẩn địa chỉ của tôi) để bỏ qua các cách không dùng máy chủ.
+- **“Cuộc gọi và trò chơi có thể không hoạt động ở đây.”** Máy chủ đó không chuyển UDP ổn định. Chạm **Tìm máy chủ cho trò chơi** (Android) hoặc chọn quốc gia khác gần bạn.
+- **Ứng dụng hiện Đang bật, không dùng máy chủ.** Chọn một quốc gia dưới mục **Quốc gia** hoặc đánh dấu **Luôn ẩn địa chỉ của tôi** để bỏ qua các cách không dùng máy chủ.
 - **Bị ngắt kết nối trong trận dài.** Máy chủ miễn phí công khai thay đổi thường xuyên; [máy chủ của riêng bạn](own-server.vi.md) ổn định hơn khi chơi xếp hạng.
-- **Độ trễ cao với game không bị chặn.** Nhấn **Disconnect** (Ngắt kết nối) và đóng các lượt tải nền.
+- **Độ trễ cao với game không bị chặn.** Nhấn **Ngắt kết nối** và đóng các lượt tải nền.
 
 Có gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

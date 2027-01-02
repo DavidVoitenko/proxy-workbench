@@ -28,7 +28,7 @@ Bir `.mobileconfig` profili, DNS sorgularını Cloudflare (`cloudflare`), Google
 3. **Ayarı indir** ve **İzin Ver** seçeneklerine dokunun.
 4. 8 dakika içinde **Ayarlar → Profil İndirildi** bölümünü açın ve **Yükle**’ye dokunun ([Apple](https://support.apple.com/102400)).
 
-Profili daha sonra kaldırmak için **Ayarlar → Genel → VPN ve Aygıt Yönetimi** bölümünü açın ve **Profili Sil**’e dokunun ([Apple](https://support.apple.com/guide/personal-safety/ips327569a75/web)). Web sitesinde henüz bir masaüstü düğmesi veya doğrudan `.mobileconfig` indirme seçeneği yok: şimdilik yalnızca terminalden çalışır. Daha fazla ayrıntı: [Bilgisayardan telefon bağlama](../phone/phones-from-the-computer.md#encrypt-dns-requests-on-my-iphone).
+Profili daha sonra kaldırmak için **Ayarlar → Genel → VPN ve Aygıt Yönetimi** bölümünü açın ve **Profili Sil**’e dokunun ([Apple](https://support.apple.com/guide/personal-safety/ips327569a75/web)). Masaüstü uygulamasında veya web sitesinde doğrudan `.mobileconfig` indirme düğmesi henüz yok: şimdilik yalnızca terminalden çalışır. Daha fazla ayrıntı: [Bilgisayardan telefon bağlama](../phone/phones-from-the-computer.md#encrypt-dns-requests-on-my-iphone).
 
 ## Wi-Fi’de tek satırlık proxy
 
@@ -37,11 +37,11 @@ Bu yöntem, iPhone’a hiçbir uygulama yüklemeden Safari’yi ve çoğu iPhone
 1. Bilgisayarda **İnternet** bölümünü açın, **Bağlan** düğmesine basın ve **Bağlandınız** yazısını bekleyin.
 2. **Tüm yöntemler ve ayarlar → Telefon, TV, oyun konsolu veya yönlendirici bağlayın → iPhone → Uygulamasız, bu Wi‑Fi üzerinden** yolunu izleyin. (Terminal: `proxy-workbench unblock share --wifi`.)
 3. iPhone’da QR kodunu tarayın ve **Adresi kopyala** düğmesine dokunun.
-4. **Ayarlar → Wi-Fi** bölümünü açın, ağınızın yanındaki “i” simgesine dokunun, en altta **Proxy'yi Yapılandır** seçeneğini açın, **Otomatik**’i seçin, adresi **URL** alanına yapıştırın ve **Kaydet**’e dokunun.
+4. **Ayarlar → Wi-Fi** bölümünü açın, ağınızın yanındaki “i” simgesine dokunun, en altta **Proxy’yi Yapılandır** seçeneğini açın, **Otomatik**’i seçin, adresi **URL** alanına yapıştırın ve **Kaydet**’e dokunun.
 5. Telefon sayfasına dönün ve **Denetle** düğmesine dokunun.
 
-**Sınırlar:** yalnızca bilgisayar aynı Wi-Fi’de açık kaldığı sürece çalışır (yakında bilgisayar olmadan uzaktan tek satırlık proxy yoktur). Aramalar, oyunlar, e-posta ve bazı mesajlaşma uygulamaları bilgisayarın dışından gider. İşiniz bitince **Proxy'yi Yapılandır** ayarını **Kapalı** yapın; yoksa bilgisayar kapalıyken siteler takılır. Daha fazla ayrıntı: [iPhone'u bağlayın: üç yol](phone-iphone.tr.md#2-uygulamasız-bu-wi-fide).
+**Sınırlar:** yalnızca bilgisayar aynı Wi-Fi’de açık kaldığı sürece çalışır (yakınınızda bilgisayar olmadan uzaktan tek satırlık proxy kullanılamaz). Aramalar, oyunlar, e-posta ve bazı mesajlaşma uygulamaları bilgisayardan geçmez. İşiniz bitince **Proxy’yi Yapılandır** ayarını **Kapalı** yapın; yoksa bilgisayar kapalıyken siteler takılır. Daha fazla ayrıntı: [iPhone'u bağlayın: üç yol](phone-iphone.tr.md#2-uygulamasız-bu-wi-fide).
 
-Bilgisayarınız ücretsiz sunucular kullanıyorsa bunları yabancılar işletir ve hangi siteleri açtığınızı görür. Bu sunucular üzerinden parola yazmayın veya bankanızı açmayın.
+Bilgisayarınız ücretsiz sunucular kullanıyorsa bunları yabancılar işletir ve hangi siteleri açtığınızı görür. Bu sunucular üzerinden parola girmeyin veya bankanızı açmayın.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

@@ -11,7 +11,7 @@ order: 34.2
 
 [English](home-assistant-vpn.md)
 
-Bunu 64 bit Intel, AMD veya ARM bilgisayarında Supervisor ile çalışan Home Assistant OS üzerinde kullanın. Cihazın veya uygulamanın proxy, kullanıcı adı ve parola alanlarına sahip olması gerekir. Yalnızca bu proxy'ye gönderilen istekler onu kullanır. Diğer uygulamalar, DNS ve UDP doğrudan gitmeye devam edebilir. TV'nizde yalnızca ağ geçidi ve DNS alanları varsa [kablolu Linux ağ geçidini](home-gateway.tr.md) kullanın.
+Bunu 64 bit Intel, AMD veya ARM bir bilgisayarda Supervisor ile çalışan Home Assistant OS üzerinde kullanın. Cihazın veya uygulamanın proxy, kullanıcı adı ve parola alanlarının olması gerekir. Yalnızca bu proxy'ye gönderilen istekler onu kullanır. Diğer uygulamalar, DNS ve UDP doğrudan gitmeye devam edebilir. TV'nizde yalnızca ağ geçidi ve DNS alanları varsa [kablolu Linux ağ geçidini](home-gateway.tr.md) kullanın.
 
 Bu yerel uygulama, ağ geçidiyle aynı kapsayıcı imajını kullanır. Supervisor ona dahili bir ağ verir. Home Assistant'ın rotalarına ve DNS ayarlarına dokunmaz. [İzleme paneli](../automation/home-assistant.md) ayrı bir uygulamadır.
 
@@ -23,7 +23,7 @@ Bu yerel uygulama, ağ geçidiyle aynı kapsayıcı imajını kullanır. Supervi
    python -m proxy_workbench.vpn.home_assistant pw_home
    ```
 
-2. `.dockerignore` dahil tüm klasörü Home Assistant üzerindeki `/addons/pw_home` konumuna kopyalayın (örneğin yerel Samba paylaşımıyla). Anahtarları bu klasörün dışında tutun.
+2. `.dockerignore` ve `translations` dahil tüm klasörü Home Assistant üzerindeki `/local_apps/pw_home` (eski adıyla `/addons/pw_home`) konumuna kopyalayın (örneğin yerel Samba paylaşımıyla). Anahtarları bu klasörün dışında tutun.
 3. **Ayarlar → Uygulamalar → Uygulama mağazası** (eski adıyla **Eklentiler**) bölümünü açın. Menüden güncellemeleri denetleyin, yerel uygulamalar altında **Proxy Workbench Home** öğesini bulun ve **Yükle** seçeneğini seçin. Derleme için sürümünüze ait yayımlanmış imaj gerekir. [Supervisor yönergelerine](https://developers.home-assistant.io/docs/apps/tutorial/) bakın.
 4. **Yapılandırma** bölümünü açın. `server` alanına TLS veya Reality içeren tek bir kişisel VLESS bağlantısı yapıştırın. `password` alanına boşluksuz, yazdırılabilir 12 ila 255 ASCII karakterden oluşan yeni ve rastgele bir parola yazın. Ayarlara ve yedeklere erişimi koruyun; ikisi de her iki gizli bilgiyi içerir.
 5. Yalnızca güvenilir bir ev ağında, boşsa `7890/tcp` için ana bilgisayar bağlantı noktasını `7890` yapın. `enabled` ayarını açık (`true`) yapın, kaydedin ve **Başlat** düğmesine basın. Uygulama elle başlar. Her başlatmada VPN bileşenini yeni bir geçici klasöre indirir.

@@ -27,7 +27,7 @@ Ya. Lisensi sumber terbuka Proxy Workbench mengizinkan pemakaian gratis di perus
 1. **Tanyakan dulu kepada admin TI Anda.** Kebijakan perusahaan sering membatasi pemasangan aplikasi, perubahan setelan proxy/DNS, atau cara melewati firewall kantor.
 2. **Jangan pernah mengirim data kerja lewat server orang asing.** Server dan proxy publik gratis dimiliki orang tidak dikenal yang bisa melihat nama situs dan lalu lintas tidak terenkripsi ([Seberapa aman?](is-it-safe.id.md)). Untuk pekerjaan, gunakan hanya proxy resmi perusahaan atau [server Anda sendiri](own-server.id.md).
 3. **Untuk tinjauan keamanan.** Setiap alamat tujuan dan file lokal didokumentasikan di [Referensi teknis privasi](../privacy-technical.md). Pemeriksaan pembaruan otomatis dapat dimatikan dengan `PROXY_WORKBENCH_UPDATES=off`.
-4. **Baca lisensi di dalam aplikasi.** Di komputer (aplikasi berbahasa Inggris), buka **How it works → Licenses** (Cara kerja → Lisensi). Di Android, buka **Lainnya → Bantuan → Lisensi**.
+4. **Baca lisensi di dalam aplikasi.** Di komputer, buka **Cara kerja → Lisensi**. Di Android, buka **Lainnya → Bantuan → Lisensi**.
 
 Periksa juga aturan setempat: [Apakah VPN legal di tempat Anda tinggal?](is-vpn-legal.id.md).
 

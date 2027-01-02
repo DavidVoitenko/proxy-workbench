@@ -38,7 +38,7 @@ Nega torrentlar emas: ayni faylni ulashayotgan hamma server manzilini ko‘radi 
 - **Saytlarni shifrlash: `https://`.** U bilan server egasi sayt nomini ko‘radi, lekin nima o‘qiyotganingiz va yozayotganingizni ko‘rmaydi. Brauzer “Not secure” (“Xavfsiz emas”) deb belgilagan sahifani o‘qish va o‘zgartirish mumkin. Brauzer sertifikat haqida ogohlantirsa, sahifani yoping.
 - **Sertifikatlarni tekshirish.** Ulanishdan oldin ilova server orqali haqiqiy saytni ochadi va uning sertifikatini tekshiradi. Uni almashtiradigan server ishlatilmaydi.
 - **Shifrlanmagan sahifalar.** Ilova o‘zi topgan bepul serverlar va proksilar orqali oddiy `http://` sahifalarini o‘tkazmaydi: egasi ularni o‘qishi va o‘zgartirishi mumkin. Telefonda ularga ulanishni uzmaguningizcha ruxsat berishingiz mumkin: **Yana → Tajribali foydalanuvchilar uchun → Hozir nimalar himoyalangan**. O‘zingiz qo‘shgan kalit orqali ular ochiladi.
-- **Ikki server.** Ulanish ketma-ket ikki server orqali o‘tishi mumkin. Birinchisi manzilingizni ko‘radi, saytlarni emas; ikkinchisi saytlarni ko‘radi, manzilingizni emas. Bu sekinroq. Ikkalasi bir kishiniki bo‘lsa yoki ikkinchisi shifrlanmagan proksi bo‘lsa, yordam bermaydi. **Yopiq** himoya ham bor: kompyuterda **All ways and settings → Protection: usual, sealed or double** (Barcha usullar va sozlamalar → Himoya: oddiy, yopiq yoki ikki karra), Android’da **Yana → Himoya**. Bu ortida Cloudflare WARP turgan server, shuning uchun server egasi saytlaringizni, Cloudflare esa manzilingizni ko‘rmaydi. [Bu haqda batafsil](../vpn/double-protection.md)
+- **Ikki server.** Ulanish ketma-ket ikki server orqali o‘tishi mumkin. Birinchisi manzilingizni ko‘radi, saytlarni emas; ikkinchisi saytlarni ko‘radi, manzilingizni emas. Bu sekinroq. Ikkalasi bir kishiniki bo‘lsa yoki ikkinchisi shifrlanmagan proksi bo‘lsa, yordam bermaydi. **Yopiq** himoya ham bor: kompyuterda **Barcha usullar va sozlamalar → Himoya: oddiy, yopiq yoki ikki karra**, Android’da **Yana → Himoya**. Bu ortida Cloudflare WARP turgan server, shuning uchun server egasi saytlaringizni, Cloudflare esa manzilingizni ko‘rmaydi. [Bu haqda batafsil](../vpn/double-protection.md)
 
 ## Ilova nimalarni qila olmaydi
 
@@ -69,7 +69,7 @@ Sayt manzili to‘g‘ri bo‘lsa va brauzer “Not secure” deb belgilamagan h
 
 ## Ilovada buni qayerdan topish mumkin
 
-- **Kompyuterda** (dastur hozircha inglizcha): **Internet → All ways and settings → How safe is it?** (Barcha usullar va sozlamalar → Bu qanchalik xavfsiz?). Shu havola bepul serverlardan oldingi savolda va proksilar ro‘yxati ostida ham bor.
+- **Kompyuterda:** **Internet → Barcha usullar va sozlamalar → Bu qanchalik xavfsiz?** Shu havola bepul serverlardan oldingi savolda va proksilar ro‘yxati ostida ham bor.
 - **Android telefonda:** **Yana → Yordam → Bu qanchalik xavfsiz?**
 
 ## Telefonda VPN bo‘lishi xavf tug‘dirsa

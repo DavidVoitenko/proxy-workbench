@@ -25,7 +25,7 @@ order: 63
 
 Pełna instrukcja z funkcjami **Kraje**, **Do czego** (Wideo, Rozmowy, Gry, AI), ochroną **Szczelna** i **Double** oraz **Udostępnij VPN**: [instrukcja dla Androida](phone-android.pl.md). Darmowe serwery należą do nieznajomych: nie korzystaj przez nie z bankowości ani nie wpisuj haseł ([Czy to bezpieczne?](is-it-safe.pl.md)).
 
-## Dlaczego aplikacja jest jako APK zamiast w Google Play?
+## Dlaczego aplikacja jest dostępna jako APK, a nie w Google Play?
 
 Aplikacja jest publikowana w GitHub Releases jako podpisany plik APK z sumami kontrolnymi SHA-256, bez konta w sklepie i bez reklam. Zawsze pobieraj ją wyłącznie ze strony pobierania projektu, nigdy z czatów. Jeśli Android wymaga weryfikacji dewelopera dla niezweryfikowanych aplikacji, możesz też [zainstalować ją przez kabel USB](phone-android.pl.md#by-cable).
 
@@ -41,7 +41,7 @@ Otwórz **Więcej → Aplikacje przez VPN** i wyłącz swoją aplikację banku n
 
 - **Samsung blokuje instalację.** Na czas instalacji wyłącz **Auto Blocker** w **Ustawienia → Bezpieczeństwo i prywatność**, a potem włącz go z powrotem.
 - **„Podczas analizowania pakietu wystąpił problem.”** Sprawdź **Ustawienia → Informacje o telefonie**: potrzebny jest Android 8 lub nowszy. Starsze telefony mogą korzystać z VPN udostępnionego z komputera ([szczegóły](tv-console-router.pl.md)).
-- **„Aplikacja nie jest zgodna.”** Wypróbuj plik APK `ARMv7` ze strony pobierania (albo `x86-64` dla Chromebooka lub emulatora).
+- **„Aplikacja nie została zainstalowana, ponieważ nie jest zgodna z telefonem.”** Wypróbuj plik APK `ARMv7` ze strony pobierania (albo `x86-64` dla Chromebooka lub emulatora).
 - **Działa inny VPN.** Android pozwala tylko na jeden VPN naraz. Najpierw rozłącz drugą aplikację.
 
-Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do nas na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

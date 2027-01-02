@@ -34,12 +34,12 @@ Elija su país actual al configurar: **Región** (Region) en [Hiddify](https://a
 
 ### 4. A través de un ordenador en casa
 
-Cuando su iPhone se conecta mediante Proxy Workbench con **Sin aplicaciones, por esta Wi-Fi** ([guía](phone-iphone.es.md#2-sin-aplicaciones-con-esta-red-wi-fi)), abra **Todas las opciones y ajustes → Qué sitios pasan por la conexión → Todos excepto** en el ordenador, añada los dominios y pulse **Guardar**.
+Cuando su iPhone se conecta mediante Proxy Workbench con **Sin aplicaciones, por esta Wi-Fi** ([guía](phone-iphone.es.md#2-sin-aplicaciones-con-esta-red-wi-fi)), abra **Todas las opciones y ajustes → Elija qué sitios pasan por la conexión → Todos excepto** en el ordenador, añada los dominios y pulse **Guardar**.
 
 En Android y ordenadores de escritorio, excluir una sola aplicación por su nombre sí funciona directamente ([Una aplicación a través de la VPN](one-program.es.md)).
 
 ## Tenga en cuenta
 
-Cualquier sitio o aplicación que vaya directamente ve su dirección IP real, y su proveedor de internet ve que lo abre. Para el banco, contraseñas y pagos, ir directamente suele ser más seguro que usar servidores gratuitos de desconocidos.
+Cualquier sitio o aplicación que vaya directamente ve su dirección IP real, y su proveedor de internet ve que los abre. Para el banco, contraseñas y pagos, ir directamente suele ser más seguro que usar servidores gratuitos de desconocidos.
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

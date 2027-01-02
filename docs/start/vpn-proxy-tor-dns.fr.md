@@ -13,20 +13,20 @@ order: 4.5
 
 ## Qu’est-ce qu’un VPN et que voit le fournisseur
 
-Un VPN est un chemin chiffré entre votre appareil et un autre ordinateur, le serveur. Les sites sont ouverts depuis ce serveur. Votre fournisseur d’accès voit que vous vous connectez au serveur, quand et quel volume de données passe, mais pas quels sites vous ouvrez. C’est le propriétaire du serveur qui le voit. Un VPN ne vous rend donc pas invisible : il déplace votre confiance du fournisseur vers le propriétaire du serveur.
+Un VPN est un chemin chiffré entre votre appareil et un autre ordinateur, le serveur. Les sites sont ouverts depuis ce serveur. Votre fournisseur d’accès voit que vous vous connectez au serveur, quand et quel volume de données circule, mais pas quels sites vous ouvrez. C’est le propriétaire du serveur qui le voit. Un VPN ne vous rend donc pas invisible : il déplace votre confiance du fournisseur vers le propriétaire du serveur.
 
 <!-- who-sees -->
 
-## Qui voit quoi
+## Ce qui est caché à qui
 
-| Méthode | Pour le fournisseur : les sites que vous ouvrez | Pour le site : votre adresse | Pour le propriétaire du serveur |
+| Méthode | Au fournisseur : les sites que vous ouvrez | Au site : votre adresse | Au propriétaire du serveur |
 | --- | --- | --- | --- |
-| Proxy | En général pas masqué | Masquée, dans le programme qui l’utilise | Voit votre adresse et les sites |
-| VPN | Masqué | Masquée | Voit votre adresse et les sites |
-| Tor | Masqué | Masquée | Aucun propriétaire unique ne voit les deux |
-| DNS chiffré | Seulement les requêtes DNS : le fournisseur peut souvent deviner le site | Pas masquée | Le service DNS voit votre adresse et les noms demandés |
+| Proxy | En général non cachés | Cachée, dans le programme qui l’utilise | Voit votre adresse et les sites |
+| VPN | Cachés | Cachée | Voit votre adresse et les sites |
+| Tor | Cachés | Cachée | Aucun propriétaire unique ne voit les deux |
+| DNS chiffré | Seulement les recherches d’adresse : le fournisseur peut souvent deviner le site | Non cachée | Le service DNS voit votre adresse et les noms demandés |
 
-**Proxy.** C’est un intermédiaire pour un seul programme, par exemple un navigateur. La plupart des proxys gratuits ne chiffrent pas, donc votre fournisseur voit aussi les sites.
+**Proxy.** C’est un intermédiaire pour un seul programme, par exemple un navigateur. La plupart des proxys gratuits n’utilisent pas de chiffrement, donc votre fournisseur voit aussi les sites.
 
 **VPN.** Il fait passer le navigateur, ou tout l’ordinateur, par un serveur. Les appels dans le navigateur et certains programmes peuvent passer hors du VPN tant que [tout l’ordinateur](whole-computer.fr.md) n’est pas couvert.
 
@@ -34,6 +34,6 @@ Un VPN est un chemin chiffré entre votre appareil et un autre ordinateur, le se
 
 **DNS chiffré.** Il cache uniquement la question « quelle est l’adresse de ce site » et empêche qu’elle soit falsifiée. Il aide contre les blocages simples, mais ce n’est pas un VPN.
 
-Avec toutes ces méthodes, le site vous reconnaît dès que vous vous connectez à un compte. Avec `https://`, le propriétaire d’un serveur voit le nom du site, pas ce que vous lisez ni ce que vous tapez. Les serveurs gratuits appartiennent à des inconnus : pas de banque et pas de mots de passe via ces serveurs. Plus d’infos : [Est-ce sûr ?](is-it-safe.fr.md)
+Avec toutes ces méthodes, le site vous reconnaît dès que vous vous connectez à un compte. Avec `https://`, le propriétaire d’un serveur voit le nom du site, pas ce que vous lisez ni ce que vous tapez. Les serveurs gratuits appartiennent à des inconnus : pas de banque ni de mots de passe via ces serveurs. Plus d’infos : [Est-ce sûr ?](is-it-safe.fr.md)
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

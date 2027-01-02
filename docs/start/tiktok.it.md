@@ -24,12 +24,12 @@ Una VPN cambia solo il tuo indirizzo di rete. Secondo l’[informativa sulla pri
 5. Prova ad aprire TikTok in una finestra privata del browser su Wi-Fi con la VPN connessa.
 6. Cancella la cache dell’app TikTok o i cookie del browser e riavvia l’app.
 
-I server gratuiti sono gestiti da sconosciuti: non inserire password o dati dell’account passando da essi ([Quanto è sicuro?](is-it-safe.it.md)).
+I server gratuiti sono gestiti da sconosciuti: non inserire password o dati dell’account tramite questi server ([Quanto è sicuro?](is-it-safe.it.md)).
 
 ## Se non ha funzionato
 
-- Il feed sembra ancora lo stesso. Il feed Per te si adatta anche a ciò che guardi, metti mi piace e cerchi, non solo al tuo paese.
-- TikTok rifiuta di caricarsi su questo server. Premi **Un altro server** o scegli un altro paese. Alcuni indirizzi gratuiti condivisi sono bloccati.
+- Il feed sembra ancora lo stesso. Il feed Per te si adatta anche a ciò che guardi e cerchi e ai contenuti a cui metti mi piace, non solo al tuo paese.
+- TikTok non si carica su questo server. Premi **Un altro server** o scegli un altro paese. Alcuni indirizzi gratuiti condivisi sono bloccati.
 - Nell’app non cambia nulla. Prova la versione web in una nuova scheda privata del browser con la VPN connessa, oppure controlla l’[assistenza TikTok](https://support.tiktok.com/) per i requisiti della regione dell’account.
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

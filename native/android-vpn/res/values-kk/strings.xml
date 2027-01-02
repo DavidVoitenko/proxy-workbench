@@ -541,7 +541,7 @@
     <string name="testing_sites">Сайттар тексеріліп жатыр. Жарты минуттай уақыт алуы мүмкін.</string>
     <string name="update_auto">Автоматты жаңарту</string>
     <string name="update_auto_hint">Күніне бір рет және қолданбаны ашқанда</string>
-    <string name="update_bad_mirror">Мекенжай https:// деп басталып, қалтаға апаруы керек.</string>
+    <string name="update_bad_mirror">Мекенжай https:// деп басталып, бумаға апаруы керек.</string>
     <string name="update_badge">жаңа</string>
     <string name="update_check">Жаңа нұсқаны тексеру</string>
     <string name="update_checking">Жаңа нұсқа сұралып жатыр…</string>

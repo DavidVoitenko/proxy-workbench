@@ -13,11 +13,11 @@ order: 14.4
 
 iOS ne permet généralement pas à une application VPN classique d’exclure une autre application par son nom. Apple réserve les règles Per-App VPN aux appareils gérés par une organisation via MDM ([Apple](https://support.apple.com/guide/deployment/depae3d361d0/web)). C’est pourquoi ni [Hiddify](https://apps.apple.com/app/id6596777532) ni [Karing](https://apps.apple.com/app/id6472431552) ne proposent de liste d’exclusions d’applications comme sur Android.
 
-## Quoi utiliser à la place
+## Que faire à la place
 
 ### 1. Une règle par nom de site (domaine)
 
-Si un service refuse le VPN, ajoutez son domaine (par exemple celui de votre banque) dans les règles de routage direct de [Karing](https://apps.apple.com/app/id6472431552) ou de [Streisand](https://apps.apple.com/app/id6450534064). Les requêtes vers ce domaine passent directement tandis que le reste du trafic reste dans le VPN.
+Si un service refuse le VPN, ajoutez son domaine (par exemple celui de votre banque) dans les règles de routage direct de [Karing](https://apps.apple.com/app/id6472431552) ou de [Streisand](https://apps.apple.com/app/id6450534064). Les requêtes vers ce domaine passent directement tandis que le reste du trafic continue de passer par le VPN.
 
 ### 2. Désactiver le VPN tant que cette application est ouverte
 
@@ -30,7 +30,7 @@ Consultez les étapes complètes dans [Démarrage automatique du VPN sur iPhone]
 
 ### 3. Règles régionales dans l’application
 
-Choisissez votre pays actuel lors de la configuration : **Région** (Region) dans [Hiddify](https://apps.apple.com/app/id6596777532) ou **Pays ou région** (Country Or Region) dans [Karing](https://apps.apple.com/app/id6472431552). Cela fait passer automatiquement de nombreux sites locaux en direct sans créer votre propre liste.
+Choisissez votre pays actuel lors de la configuration : **Région** (Region) dans [Hiddify](https://apps.apple.com/app/id6596777532) ou **Pays ou région** (Country Or Region) dans [Karing](https://apps.apple.com/app/id6472431552). Cela fait passer automatiquement de nombreux sites locaux directement, sans avoir à créer votre propre liste.
 
 ### 4. Par un ordinateur à la maison
 
@@ -40,6 +40,6 @@ Sur Android et sur les ordinateurs de bureau, exclure une seule application par 
 
 ## À garder en tête
 
-Tout site ou application qui passe en direct voit votre vraie adresse IP, et votre fournisseur d’accès voit que vous l’ouvrez. Pour la banque, les mots de passe et les paiements, passer en direct est généralement plus sûr que d’utiliser des serveurs gratuits gérés par des inconnus.
+Tout site ou application qui passe directement voit votre vraie adresse IP, et votre fournisseur d’accès voit que vous l’ouvrez. Pour la banque, les mots de passe et les paiements, la connexion directe est généralement plus sûre que d’utiliser des serveurs gratuits gérés par des inconnus.
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

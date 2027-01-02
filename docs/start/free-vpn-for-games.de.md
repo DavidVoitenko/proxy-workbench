@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "Kostenloses VPN für Spiele: PC, Android und Konsolen"
-description: "Nutzen Sie Proxy Workbench, wenn ein Spiel oder seine Server auf PC, Android oder Konsole blockiert sind. Ehrliche Grenzen zu Ping, UDP und Spielregeln."
+description: "Nutzen Sie Proxy Workbench, wenn ein Spiel oder seine Server auf PC, Android oder Konsole blockiert sind – mit ehrlichen Hinweisen zu Ping, UDP und Spielregeln."
 entrance: open
 order: 67
 ---
@@ -39,7 +39,7 @@ Auf Konsolen läuft Proxy Workbench nicht direkt. Teilen Sie das VPN über einen
 
 ## Wenn es nicht geklappt hat
 
-- **„Anrufe und Spiele funktionieren auf diesem Server vielleicht nicht.“** Dieser Server leitet UDP nicht zuverlässig weiter. Tippen Sie auf **Server für Spiele finden** (Android) oder wählen Sie ein anderes nahes Land.
+- **„Anrufe und Spiele funktionieren hier vielleicht nicht.“** Dieser Server leitet UDP nicht zuverlässig weiter. Tippen Sie auf **Server für Spiele finden** (Android) oder wählen Sie ein anderes nahes Land.
 - **Die App zeigt Eingeschaltet, ohne Server.** Wählen Sie unter **Land** ein Land oder setzen Sie den Haken bei **Meine Adresse immer verbergen**, damit Wege ohne Server übersprungen werden.
 - **Abbrüche bei langen Matches.** Kostenlose öffentliche Server wechseln oft; für Ranglistenspiele ist [Ihr eigener Server](own-server.de.md) stabiler.
 - **Hohe Verzögerung bei einem nicht blockierten Spiel.** Drücken Sie auf **Trennen** und schließen Sie Downloads im Hintergrund.

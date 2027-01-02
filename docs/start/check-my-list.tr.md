@@ -37,7 +37,7 @@ Bazı ücretsiz proxy'ler, yazdıklarınızı okumak için gerçek sitenin yerin
 - **Uygulama 20'de durdu.** **Test** sayfasında **Diğer ayarlar** bölümünü açın ve **Bulunca durdur** alanına listenizdeki proxy sayısını yazın.
 - **Hiçbir şey bulunmadı.** Nedenleri görmek için soldan **Proxy** bölümünü seçin, **Diğer ayarlar** bölümünü açıp **Başarısız** seçeneğini belirleyin. Satırlarda protokol yoksa **Kaynaklar** bölümünde **Diğer ayarlar**'ı açıp **Protokolü olmayan adresler için HTTP, SOCKS4 ve SOCKS5 dene** seçeneğini işaretleyin.
 - **Size ait olmayan adresler görünüyor.** Uygulama daha önce topladığı adresleri hatırlıyor.
-- **Zamanında hepsi kontrol edilmedi.** Bu hızlı denetim üç dakika sonra durur. Uzun bir liste için **Test** sayfasında **Diğer ayarlar** bölümündeki tam formu kullanın. [Kılavuzda](../program/manual.en.md#check) ayrıntıları bulabilirsiniz.
+- **Hepsi zamanında kontrol edilmedi.** Bu hızlı denetim üç dakika sonra durur. Uzun bir liste için **Test** sayfasında **Diğer ayarlar** bölümündeki tam formu kullanın. [Kılavuzda](../program/manual.en.md#check) ayrıntıları bulabilirsiniz.
 - **Soldaki adlar farklı.** **Gelişmiş mod** açıktır. Bu sayfada anlatılan basit görünüme dönmek için üstteki düğmeye basın.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

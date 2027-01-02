@@ -55,22 +55,22 @@
     "message": "代理列表为空，请稍后重试。"
   },
   "err_no_country_candidates": {
-    "message": "当前没有该国家/地区的代理，请选择最快。"
+    "message": "当前没有该国家/地区的代理，请尝试“最快”。"
   },
   "err_invalid_own_proxy": {
     "message": "请输入有效的代理主机和端口。"
   },
   "err_invalid_gateway": {
-    "message": "请输入有效的本地主机和端口。"
+    "message": "请输入有效的本地网关主机和端口。"
   },
   "err_proxy_stopped": {
-    "message": "代理已停止响应并关闭。"
+    "message": "代理无响应，已自动关闭。"
   },
   "err_consent_required": {
     "message": "使用免费代理前，请阅读并确认警告。"
   },
   "warning_stranger": {
-    "message": "他人的代理：只有 HTTPS 流量会经过此代理。请勿输入密码或访问银行网站。"
+    "message": "陌生人的代理：只有 HTTPS 流量经过此代理。请勿输入密码或登录网银。"
   },
   "country_label": {
     "message": "国家/地区"
@@ -79,7 +79,7 @@
     "message": "最快"
   },
   "country_unverified_note": {
-    "message": "纯文本列表没有逐行标注国家/地区。正在检测最快的已检测条目。"
+    "message": "纯文本列表未逐行标注国家/地区，正在测试最快的已验证条目。"
   },
   "source_label": {
     "message": "代理来源"
@@ -171,7 +171,7 @@
     "message": "使用免费代理前"
   },
   "consent_body": {
-    "message": "这些服务器由陌生人运行。所有者能看到您访问的网站，也能读取未受保护的网页。请勿通过这些代理输入密码或访问银行网站。"
+    "message": "这些服务器由陌生人运营。所有者能看到您访问的网站，也能读取未加密的网页。请勿通过这些代理输入密码或登录网银。"
   },
   "consent_https_note": {
     "message": "此扩展程序只通过免费代理发送 HTTPS 流量。普通 HTTP 页面（http://）会被拦截，不会以明文发送。"
@@ -183,10 +183,10 @@
     "message": "取消"
   },
   "honest_browser_only": {
-    "message": "仅更改此浏览器的连接地址，不影响整台电脑。这不是系统 VPN。"
+    "message": "仅作用于此浏览器，不影响整台电脑。这不是系统 VPN。"
   },
   "honest_webrtc_on": {
-    "message": "连接期间，未经过代理的 WebRTC 数据流量会受到限制。"
+    "message": "连接期间会限制未经过代理的 WebRTC UDP 流量。"
   },
   "honest_webrtc_off": {
     "message": "如果浏览器阻止此设置，WebRTC 仍可能显示您的真实地址。"
@@ -236,7 +236,7 @@
     "message": "视频"
   },
   "group_ai": {
-    "message": "人工智能"
+    "message": "AI"
   },
   "group_social": {
     "message": "社交媒体"
@@ -248,7 +248,7 @@
     "message": "仅域名及子域名。保存前请检查更改。"
   },
   "skipped": {
-    "message": "已跳过（配置 / 规则或行号）"
+    "message": "已跳过（配置 / 规则或行）"
   },
   "add_rules": {
     "message": "添加到列表"
@@ -257,10 +257,10 @@
     "message": "请检查文件和限制（1 MiB，4096 条规则）。"
   },
   "err_invalid_scope": {
-    "message": "请选择例外列表之外的公共网站。"
+    "message": "请选择“绕过代理”之外的公开网站。"
   },
   "err_auth_required": {
-    "message": "请允许代理登录并选择 HTTP。"
+    "message": "请允许代理登录并使用 HTTP。"
   },
   "rtc_limit": {
     "message": "连接时限制 WebRTC"

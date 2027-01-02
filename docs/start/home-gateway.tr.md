@@ -27,22 +27,39 @@ order: 34
 
 **Ne zaman başka bir yol daha iyidir:**
 
-Sürekli açık kablolu bir Linux bilgisayarınız yoksa bu rehber size uymaz. Xbox, Apple TV ve çoğu Samsung veya LG TV'de proxy alanı yoktur; ağ geçidiyle bu cihazların trafiği yönlendiricide değişiklik yapmadan VPN üzerinden geçer. Linux sunucusu olmadan şu yolları kullanabilirsiniz:
+Sürekli açık kablolu bir Linux bilgisayarınız yoksa Docker ağ geçidi size uymaz. Seçili cihazlar için [Mac veya Windows’ta web ağ geçidini](#linux-olmadan-mac-veya-windowsta) çalıştırabilir (görünür site adlı HTTP ve HTTPS) ya da TV yalnızca DNS değiştirmenize izin veriyorsa [TV için yalnızca DNS modunu](#yalnızca-dns-değiştirebiliyorsanız) kullanabilirsiniz. Diğer yollar da geçerlidir:
 
 - [Xbox](xbox.tr.md): Windows mobil etkin noktası, Windows bilgisayardan Ethernet kablosu veya yönlendirici.
 - [PlayStation](playstation.tr.md) ve [Nintendo Switch](nintendo-switch.tr.md): Android telefondan veya bilgisayardan proxy.
 - [Android TV ve Google TV](android-tv.tr.md): Workbench VPN'i doğrudan TV'ye yükleyin.
 - Samsung, LG ve Apple TV: HDMI kablosu, tüm ekran yansıtma veya yönlendirici ([TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md)).
 
-O Linux bilgisayarda tek bir kapsayıcı çalıştırırsınız ve cihazda yalnızca **IP**, **Ağ Geçidi** ve **DNS** değiştirirsiniz. Konsola veya TV'ye hiçbir şey yüklenmez, yönlendirici de olduğu gibi kalır.
+O Linux bilgisayarda tek bir kapsayıcı çalıştırırsınız ve cihazda yalnızca **IP**, **Ağ geçidi** ve **DNS** değiştirirsiniz. Konsola veya TV'ye hiçbir şey yüklenmez, yönlendirici de olduğu gibi kalır.
 
 > **Dürüst sınırlar:** ücretsiz sunucular yabancılara aittir ve sahipleri evinizin hangi siteleri açtığını görür (bankalar, ödeme servisleri, satıcı hesapları ve devlet servisleri [listemizden](../vpn/finance-domain-sources.md) adres gizleme açılmadıkça doğrudan gider). Ücretsiz sunucular mağaza, video ve indirmeler için işe yarar, arkadaşlarla çevrimiçi oyunlar için **uygun değildir**: çevrimiçi oyunlarda yavaştır ve çoğu zaman UDP geçirmez. Çevrimiçi oyun veya günlük ev kullanımı için [kendi sunucunuz](i-have-a-key.tr.md) daha iyidir.
 
 ### Yalnızca DNS değiştirebiliyorsanız
 
-DNS cihaza bir sitenin adresini söyler. Rotayı ise ağ geçidi belirler. DNS kapsayıcının adresini döndürse bile bağlantı başındaki site adı (SNI) gizli olabilir. Bir tarayıcı, paylaşılan bir sunucuya tek bağlantı üzerinden birden fazla site isteyebilir. Ağ geçidi şifreli isteklerin içindeki adları okuyamaz. Kendi DNS'ini kullanan bir uygulama doğrudan gidebilir.
+Bir Mac veya Windows bilgisayarda, yalnızca DNS değiştirmeye izin veren bir TV için küçük bir yalnızca DNS modu çalıştırabilirsiniz:
 
-Burada yalnızca DNS modu yoktur. DNS'i zaten değiştirdiyseniz eski değerini geri yükleyin. [Kendi sunucunuzla bir yönlendirici](home-router.tr.md) kullanabilirsiniz. Proxy, kullanıcı ve parola alanları olan uygulamalar için [Home Assistant](home-assistant-vpn.tr.md) rehberine bakın.
+```sh
+python -m proxy_workbench.vpn.home.desktop tv --host 192.168.1.10 --device 192.168.1.60 --port 19101 --site example.com --router-dns 192.168.1.1 --allow-direct
+```
+
+Nasıl çalışır:
+
+- Yalnızca `--device` ile belirtilen cihazlar yanıt alır. Bu açık bir DNS çözümleyici değildir; her istek sıkı boyut ve hız sınırlarına tabidir.
+- `--site` ile listelenen her site (ve alt alan adları) için DNS bu bilgisayarın adresini döndürür ve IPv6 ile HTTPS/SVCB kısayollarını reddeder.
+- Görünür site adına (SNI) sahip HTTPS bağlantıları, sabit kişisel sunucu bağlantı noktanız (`--port`) üzerinden değiştirilmeden gönderilir. Bu bağlantı noktası, adres gizleme kapalı ve tek koruma açık halde kendi TLS, Reality veya WireGuard sunucunuzu göstermelidir.
+- Diğer siteler ve DNS istekleri `--router-dns` üzerinden doğrudan gider. Bunu açıkça onaylamak için `--allow-direct` eklemelisiniz.
+
+Dürüst sınırlar:
+
+- Yalnızca görünür site adına sahip HTTPS desteklenir. Şifreli ClientHello (ECH) ve kendi DNS'ini kullanan uygulamalar yakalanmaz.
+- Daha güçlü bir koruma açıksa (bağlantı koparsa kesme, adres gizleme, çift koruma veya Tor) program başlamayı reddeder.
+- Eski haline döndürmek için komutu `Ctrl+C` ile durdurun ve TV'nin DNS ayarını yeniden **Otomatik** konumuna alın.
+
+Linux Docker kapsayıcısında hâlâ yalnızca DNS modu yoktur. [Kendi sunucunuzla bir yönlendirici](home-router.tr.md) de kullanabilirsiniz. Proxy, kullanıcı ve parola alanları olan uygulamalar için [Home Assistant](home-assistant-vpn.tr.md) rehberine bakın.
 
 ### Starlink kullanıyorsanız
 
@@ -76,7 +93,7 @@ Yönlendiricide bir Ethernet bağlantı noktası veya uyumlu bir adaptör gereki
 
 ## TV için adımlar
 
-Menü adları modele ve yıla göre biraz değişebilir. `steps` komutunun yazdırdığı dört sayıyı girin (cihaz IP'si, alt ağ maskesi veya önek uzunluğu, ağ geçidi ve DNS). Hem **Ağ Geçidi** hem de **DNS** kapsayıcının adresini alır.
+Menü adları modele ve yıla göre biraz değişebilir. `steps` komutunun yazdırdığı dört sayıyı girin (cihaz IP'si, alt ağ maskesi veya önek uzunluğu, ağ geçidi ve DNS). Hem **Ağ geçidi** hem de **DNS** kapsayıcının adresini alır.
 
 - **Android TV / Google TV:** TV APK dosyalarını yüklemeye izin veriyorsa [Workbench VPN'i doğrudan TV'ye yüklemek](android-tv.tr.md) daha kolaydır ve Linux bilgisayar gerektirmez. Bunun yerine ev ağ geçidini kullanmak için **Ayarlar → Ağ ve İnternet → Wi-Fi veya Ethernet ağınız → IP ayarları → Statik** yolunu açın. Cihaz IP'si, ağ geçidi, önek uzunluğu (örneğin `24`) ve DNS 1 değerlerini girin.
 - **Samsung (Tizen):** **Ayarlar → Genel** (veya **Bağlantı**) **→ Ağ → Ağ Durumu → IP Ayarları** yolunu açın. **IP ayarı** seçeneğini **Elle gir** konumuna (ayrıca gösteriliyorsa **DNS ayarı** seçeneğini de **Elle gir** konumuna) alın ve IP Adresi, Alt Ağ Maskesi, Ağ Geçidi ve DNS Sunucusu değerlerini doldurun.
@@ -91,7 +108,7 @@ Menü adları modele ve yıla göre biraz değişebilir. `steps` komutunun yazd�
 - *Bu cihaz VPN üzerinden gitmiyor* ve ne girilmesi gerektiği.
 - *Şu an çalışan sunucu yok* ve cihazın kapalı mı yoksa doğrudan mı gittiği.
 
-Sayfa yalnızca bilgi gösterir. Üzerinde basılacak bir şey yoktur ve sadece kapsayıcıyı kullanmasına izin verilen cihazlarda açılır.
+Sayfa yalnızca bilgi gösterir. Üzerinde basılacak bir şey yoktur ve yalnızca kapsayıcıyı kullanmasına izin verilen cihazlarda açılır.
 
 Yeşil “VPN çalışıyor” onay işareti, tarayıcı kapsayıcının dahili sayfasına hem adresle hem de adla ulaştığında ve ağ geçidi VPN'e bağlı olduğunda görünür. Bu tarayıcı kurulumunu denetler. Her uygulamayı veya IPv6'yı doğrulayamaz. Sonucu paylaşmak için ekran görüntüsünü yalnızca onay işareti ve üç adımı içeren kutuya kırpın. Cihaz adresi dışarıda kalır.
 
@@ -124,7 +141,7 @@ Tüm ayarlar `.env` dosyasına yazılır. Bir cihaz adresiyle belirtilir, birden
 PW_VPN_DIRECT_WHEN_DOWN='192.168.1.70'
 ```
 
-Bir sunucu çalıştığı sürece TV herkes gibi VPN üzerinden gider. Hiçbir sunucu çalışmazken doğrudan internete çıkar, diğer tüm cihazlar ise kapalı kalır. Geçiş yaklaşık bir dakika sürer ve bir sunucu geri gelir gelmez TV yeniden onun üzerinden gider. Doğrudan giderken siteler gerçek adresinizi görür ve sizde engelli olanlar açılmaz.
+Bir sunucu çalıştığı sürece TV herkes gibi VPN üzerinden gider. Hiçbir sunucu çalışmazken doğrudan internete çıkar, diğer tüm cihazlar ise kapalı kalır. Geçiş en fazla yaklaşık bir dakika sürer ve bir sunucu geri gelir gelmez TV yeniden onun üzerinden gider. Doğrudan giderken siteler gerçek adresinizi görür ve sizde engelli olanlar açılmaz.
 
 `PW_VPN_DEVICES` listesinde de yer alan bir cihaz kapalı kalır: o liste "yalnızca VPN üzerinden" anlamına gelir. Kapsayıcının kendisi kapatıldığında onu kullanan hiçbir cihazın interneti olmaz.
 
@@ -160,6 +177,38 @@ Kapsayıcı yalnızca IPv4 ile çalışır. Yönlendiriciniz IPv6 dağıtıyorsa
 
 - **Nasıl anlaşılır:** cihazın ağ ayrıntılarında bir IPv6 adresi veya IPv6 DNS (iki nokta `:` içeren uzun adresler) görünür, IP denetim sitesi VPN ülkesi yerine normal adresinizi veya ülkenizi gösterir ya da hiçbir VPN sunucusu yanıt vermezken siteler açılmaya devam eder.
 - **Nasıl düzeltilir:** önce yönlendirici ayarlarından IPv6'yı kapatın (çoğu TV, konsol ve telefonun kendi IPv6 anahtarı yoktur). Windows'ta ağ bağdaştırıcısı özelliklerinden **İnternet Protokolü Sürüm 6 (TCP/IPv6)** seçeneğini de kapatabilirsiniz.
+
+## Linux olmadan: Mac veya Windows'ta
+
+Sürekli açık bir Linux bilgisayarınız yoksa seçili cihazlar için sıradan bir Mac veya Windows bilgisayarda ön planda çalışan bir IPv4 web ağ geçidi çalıştırabilirsiniz:
+
+```sh
+python -m proxy_workbench.vpn.home.desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only
+```
+
+- `--host` bu bilgisayarın özel ev ağındaki adresidir (herkese açık Wi-Fi veya sanal bağdaştırıcı değil).
+- `--device` ağ geçidini kullanmasına izin verilen her cihazın adresidir (birden fazla cihaz için `--device` seçeneğini tekrarlayın, en fazla 16).
+- `--port` Proxy Workbench'te açılmış sabit kişisel sunucu bağlantı noktasıdır (bir yabancının sunucusu değil, kendi TLS, Reality veya WireGuard sunucunuz).
+- `--ipv4-only` cihazda IPv6'nın kapalı olduğunu doğrular.
+
+Güvende kalanlar:
+
+- Program bu bilgisayardaki rotaları, güvenlik duvarı kurallarını, sistem proxy'sini veya ARP kayıtlarını değiştirmez ve paket yönlendirmeyi açmaz. İnternet Paylaşımı kapalı olmalıdır.
+- Komutu `Ctrl+C` ile durdurduğunuzda veya program çöktüğünde bu bilgisayarın ağı önceki haliyle tamamen aynı kalır.
+- VPN sunucu bağlantı noktası durursa, değişirse veya ulaşılamaz hale gelirse ağ geçidi durur ve cihazın web trafiğini doğrudan göndermez.
+
+Gerekenler ve dürüst sınırlar:
+
+- `--host` üzerinde 53, 80 ve 443 bağlantı noktaları boş olmalıdır (macOS'ta 1024'ün altındaki bağlantı noktalarını açmak için yönetici izni gerekir, örneğin `sudo`).
+- Bu mod yalnızca görünür site adına (SNI) sahip IPv4 HTTP ve HTTPS trafiğini işler. UDP, çevrimiçi oyunlar ve gizli SNI (ECH) desteklenmez.
+- Her cihazda **Elle** (veya **Statik**) IPv4 seçin. Cihazın kendi IP adresini ve alt ağ maskesini koruyun. Yalnızca **Ağ geçidi** ve **DNS** alanlarına bilgisayarın adresini (`--host`) yazın. Bir cihazı normal internete döndürmek için IP ve DNS ayarlarını yeniden **Otomatik** konumuna alın.
+
+## Ev cihazlarının gece trafiği
+
+Gece yarısı ile 06:00 arasında hangi ev cihazının ne kadar ve nereye veri indirdiğini yalnızca bu bilgisayarın belleğinde tutarak görebilirsiniz. Varsayılan olarak kapalıdır, en fazla 24 saat (veya ertesi güne kadar) saklanır, 512 satırla sınırlıdır, hiçbir zaman dosyaya yazılmaz ve dışarı gönderilmez. Yalnızca tüm ev ağ geçidi modunda çalışır; TV yalnızca DNS modunda çalışmaz.
+
+- Mac veya Windows'ta yukarıdaki `gateway` komutuna `--night` ekleyin. Toplamlar `Ctrl+C` tuşlarına bastığınızda yazdırılır.
+- Linux Docker ağ geçidinde kapsayıcı komutunu `python -m proxy_workbench.vpn.home.night --gateway` ile başlatın ve mevcut toplamları `python -m proxy_workbench.vpn.home.night show` ile okuyun.
 
 ## Bir sunucu durduğunda ve nasıl geri dönülür
 

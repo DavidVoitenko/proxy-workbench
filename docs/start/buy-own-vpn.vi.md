@@ -15,11 +15,9 @@ order: 29
 > **Bạn cần phiên bản mới hơn 3.3.3.** Số phiên bản nằm ở cuối trang ứng dụng. Nếu [danh sách bản phát hành](https://github.com/DavidVoitenko/proxy-workbench/releases) chưa có bản mới hơn, các nút này chưa có trong ứng dụng.
 <!-- {% endcomment %} -->
 
-Bạn thuê một máy chủ nhỏ, và Proxy Workbench biến nó thành VPN dành riêng cho bạn. Tiền thuê khoảng 2 đến 7 đô la hoặc euro mỗi tháng, còn ứng dụng thì miễn phí. Bạn không cần dùng cửa sổ lệnh (terminal) trên máy tính. Bạn chỉ có thể phải dán một hoặc hai lệnh có sẵn vào cửa sổ điều khiển (console) của máy chủ trên trang nhà cung cấp.
+Bạn thuê một máy chủ nhỏ, và Proxy Workbench biến nó thành VPN dành riêng cho bạn. Tiền thuê khoảng 2 đến 7 đô la hoặc euro mỗi tháng, còn ứng dụng thì miễn phí. Bạn không cần dùng cửa sổ lệnh (terminal) trên máy tính. Có thể bạn chỉ cần dán một hoặc hai lệnh có sẵn vào cửa sổ điều khiển (console) của máy chủ trên trang nhà cung cấp.
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
-**Nút cần nhấn: A safe VPN of your own** (VPN an toàn của riêng bạn). Nút này nằm ở trang **Tools** (Công cụ) và trong **Internet → All ways and settings** (Tất cả cách và cài đặt).
+**Nút cần nhấn: VPN an toàn của riêng bạn**. Nút này nằm ở trang **Công cụ** và trong **Internet → Tất cả cách và cài đặt**.
 
 ## Bạn có cần mua riêng không
 
@@ -32,7 +30,7 @@ Chương trình trên máy tính chưa có bằng tiếng Việt và hiển th�
 | Số quốc gia | nhiều, nhưng không phải lúc nào cũng có | mỗi máy chủ một quốc gia | thường rất nhiều |
 | Chuyện gì có thể xảy ra | máy chủ biến mất bất cứ ngày nào | địa chỉ bị chặn và bạn cần địa chỉ mới | các trang web nhận ra địa chỉ dùng chung và từ chối |
 
-Chưa chắc chắn? Hãy bắt đầu với nút **Connect** (Kết nối) miễn phí. Máy chủ miễn phí không dành cho mật khẩu, ngân hàng hay công việc: với những việc đó, bạn cần máy chủ riêng hoặc công ty mà bạn tin tưởng.
+Chưa chắc chắn? Hãy bắt đầu với nút **Kết nối** miễn phí. Máy chủ miễn phí không dành cho mật khẩu, ngân hàng hay công việc: với những việc đó, bạn cần máy chủ riêng hoặc công ty mà bạn tin tưởng.
 
 Máy chủ riêng không giúp bạn vô hình hoàn toàn. Công ty lưu trữ biết ai thanh toán. Trang web bạn đăng nhập biết bạn là ai. Địa chỉ luôn cố định và chỉ mình bạn dùng, nên các trang web có thể nhận ra bạn qua địa chỉ đó.
 
@@ -45,7 +43,7 @@ Nó được gọi là VPS hoặc “máy chủ ảo”. Khi đặt mua, hãy ch
 - **Địa chỉ:** có IPv4 riêng. Các gói rẻ nhất đôi khi chỉ có IPv6: không dùng được.
 - **Lưu lượng (traffic):** 500 GB mỗi tháng thường đủ cho một người. Video độ nét cao tốn vài gigabyte mỗi giờ. Một số nhà cung cấp tính gộp cả lưu lượng nhận và gửi: khi đó bạn chỉ còn một nửa của 1 TB. Hãy xem điều gì xảy ra khi vượt mức: nơi thì giảm tốc độ, nơi thì thu thêm tiền. Ở Amazon Lightsail, mỗi gigabyte vượt mức có giá từ $0.09, nên 100 GB sẽ đắt hơn cả tiền máy chủ.
 - **Kỳ hạn:** trả theo giờ hoặc từng tháng một. Đừng trả cả năm một lần.
-- **Khóa SSH:** dán dòng chữ lấy từ ứng dụng. Nút **Create a key for the server** (Tạo khóa cho máy chủ) sẽ tạo dòng đó.
+- **Khóa SSH:** dán dòng chữ lấy từ ứng dụng. Nút **Tạo khóa cho máy chủ** sẽ tạo dòng đó.
 
 Bạn không cần bảng điều khiển (control panel), sao lưu tự động, giấy phép bản quyền hay địa chỉ thứ hai.
 
@@ -141,18 +139,18 @@ Với các bên khác, xem trong email thông tin máy chủ. Phần lớn là `
 
 ## Sau khi mua xong: ba bước
 
-1. **Mua.** Trong ứng dụng, mở **All ways and settings → A safe VPN of your own** (Tất cả cách và cài đặt → VPN an toàn của riêng bạn) rồi nhấn **Create a key for the server** (Tạo khóa cho máy chủ). Sao chép dòng đó vào ô “SSH key” khi đặt mua. Đã có máy chủ sẵn, hoặc không thấy ô đó? Hãy sao chép lệnh và dán vào cửa sổ điều khiển (console) của máy chủ trên trang nhà cung cấp.
+1. **Mua.** Trong ứng dụng, mở **Tất cả cách và cài đặt → VPN an toàn của riêng bạn** rồi nhấn **Tạo khóa cho máy chủ**. Sao chép dòng đó vào ô “SSH key” khi đặt mua. Đã có máy chủ sẵn, hoặc không thấy ô đó? Hãy sao chép lệnh và dán vào cửa sổ điều khiển (console) của máy chủ trên trang nhà cung cấp.
 2. **Dán địa chỉ.** Địa chỉ có dạng `203.0.113.5`, nằm trong bảng điều khiển hoặc email thông báo. Kiểm tra tên người dùng.
-3. **Thiết lập.** Ứng dụng cho biết những gì sẽ thay đổi trên máy chủ và dấu vân tay (fingerprint) của máy chủ. Đối chiếu dấu vân tay với thông tin trên trang nhà cung cấp. Không thấy ở đó? Ngay bên cạnh có lệnh giúp hiển thị nó trong cửa sổ điều khiển của máy chủ. Trùng khớp? Nhấn **Set up the server** (Thiết lập máy chủ), sau đó nhấn **Connect** (Kết nối).
+3. **Thiết lập.** Ứng dụng cho biết những gì sẽ thay đổi trên máy chủ và dấu vân tay (fingerprint) của máy chủ. Đối chiếu dấu vân tay với thông tin trên trang nhà cung cấp. Không thấy ở đó? Ngay bên cạnh có lệnh giúp hiển thị nó trong cửa sổ điều khiển của máy chủ. Trùng khớp? Nhấn **Thiết lập máy chủ**, sau đó nhấn **Kết nối**.
 
-Trên điện thoại: sau khi thiết lập xong, nhấn **Show the code to a phone** (Hiện mã cho điện thoại) rồi hướng máy ảnh vào đó. Xem thêm: [Android](phone-android.vi.md), [iPhone](phone-iphone.vi.md).
+Trên điện thoại: sau khi thiết lập xong, nhấn **Hiện mã cho điện thoại** rồi hướng máy ảnh vào đó. Xem thêm: [Android](phone-android.vi.md), [iPhone](phone-iphone.vi.md).
 
 ## Nếu không hoạt động
 
-- **“The server did not let the app in.”** (Máy chủ không cho ứng dụng đăng nhập.) Kiểm tra tên người dùng và khóa. Nhấn **Create a key for the server** (Tạo khóa cho máy chủ) lần nữa: vẫn là cùng một khóa. Dán lệnh vào cửa sổ điều khiển của máy chủ. Tên nhập trong ứng dụng phải giống tên bạn dùng để đăng nhập vào cửa sổ điều khiển.
+- **“Máy chủ từ chối kết nối từ ứng dụng.”** Kiểm tra tên người dùng và khóa. Nhấn **Tạo khóa cho máy chủ** lần nữa: vẫn là cùng một khóa. Dán lệnh vào cửa sổ điều khiển của máy chủ. Tên nhập trong ứng dụng phải giống tên bạn dùng để đăng nhập vào cửa sổ điều khiển.
 - **Cửa sổ điều khiển hỏi mật khẩu.** Mật khẩu nằm trong bảng điều khiển hoặc email thông báo, và thường có thể đặt lại ở đó. Không dán được chữ vào cửa sổ điều khiển? Hãy gõ tay lệnh đó.
-- **“The server is set up, but it does not answer from here.”** (Máy chủ đã được thiết lập nhưng không phản hồi từ đây.) Trang nhà cung cấp có tường lửa riêng. Hãy mở các cổng mà ứng dụng đã nêu. Amazon Lightsail ban đầu chỉ mở cổng 22 và 80 cho Ubuntu và Debian.
-- **“This server does not fit”** (Máy chủ này không phù hợp) hoặc **“Another program on the server already holds a port.”** (Một chương trình khác trên máy chủ đã chiếm cổng.) Hãy cài lại Ubuntu hoặc Debian thuần trong bảng điều khiển. Mọi dữ liệu cũ trên máy chủ sẽ bị xóa sạch.
+- **“Máy chủ đã thiết lập nhưng không phản hồi từ đây.”** Trang nhà cung cấp có tường lửa riêng. Hãy mở các cổng mà ứng dụng đã nêu. Amazon Lightsail ban đầu chỉ mở cổng 22 và 80 cho Ubuntu và Debian.
+- **“Máy chủ này không phù hợp.”** hoặc **“Một chương trình khác trên máy chủ đang chiếm cổng mà VPN cần.”** Hãy cài lại Ubuntu hoặc Debian thuần trong bảng điều khiển. Mọi dữ liệu cũ trên máy chủ sẽ bị xóa sạch.
 - **Trang web bạn cần từ chối kết nối.** Thử quốc gia khác hoặc nhà cung cấp khác. Với dịch vụ AI có [công cụ kiểm tra riêng](ai-services.vi.md).
 - **Bạn không còn cần nữa.** Hãy xóa máy chủ trên trang nhà cung cấp, nếu không sẽ tiếp tục bị tính tiền.
 
@@ -199,7 +197,7 @@ Chúng tôi không đoán mò: “không tìm thấy” nghĩa là các trang đ
 ### Kiểm tra trước khi đặt đơn lớn
 
 1. Mua gói nhỏ nhất trước: một địa chỉ, một gigabyte hoặc một ngày.
-2. Trên máy tính, nhấn **I have my own proxy** (Tôi có proxy riêng). Trên Android, mở **Thêm → Proxy của tôi**. Dán dòng của người bán rồi nhấn **Kiểm tra và kết nối**.
+2. Trên máy tính, nhấn **Tôi có proxy riêng**. Trên Android, mở **Thêm → Máy chủ hoặc proxy của tôi**. Dán dòng của người bán rồi nhấn **Kiểm tra và kết nối**.
 3. Trên trang [Tốc độ và độ sạch](../vpn/speed-and-cleanliness.md), xem quốc gia, tốc độ và các danh sách có liệt kê địa chỉ này.
 4. Mở trang web bạn cần. Dùng ổn một hai ngày rồi hẵng mua thêm.
 

@@ -328,7 +328,7 @@ download:
     arm: "No Windows 11 para Arm, o aplicativo usa a emulação x64 e baixa o módulo de rede para Arm na primeira conexão. Esta versão não funciona no Windows 10 para Arm."
     arm_installer: "Instalador para ARM"
     arm_portable: "Portátil para ARM"
-    arm_text: "Tem um notebook com processador ARM, como Snapdragon? Baixe o arquivo para ARM. Não tem certeza? Abra **Configurações → Sistema → Sobre → Tipo de sistema**. O arquivo comum também funciona no Windows 11 para ARM."
+    arm_text: "Um notebook com processador ARM, como Snapdragon? Baixe o arquivo para ARM. Não tem certeza? Abra **Configurações → Sistema → Sobre → Tipo de sistema**. O arquivo comum também funciona no Windows 11 para ARM."
   mac:
     heading: "Mac"
     text: "Não sabe qual é o seu? Abra o menu Apple e escolha **Sobre Este Mac**. Se aparecer **Chip: Apple M…**, escolha o primeiro arquivo. Se aparecer **Processador: Intel**, escolha o segundo. Precisa do macOS 11 ou mais recente."
@@ -340,7 +340,7 @@ download:
     appimage: "AppImage para x86_64"
     appimage_arm: "AppImage para ARM64"
     wheel: "Pacote Python"
-    packages_text: "No Debian, Ubuntu, Mint e Kali, baixe o arquivo .deb; no Fedora e openSUSE, o arquivo .rpm. Abra com um clique duplo: o aplicativo aparece no menu e pode ser removido como qualquer outro."
+    packages_text: "No Debian, Ubuntu, Mint e Kali use o arquivo .deb; no Fedora e openSUSE, o arquivo .rpm. Abra com um clique duplo: o aplicativo aparece no menu e pode ser removido como qualquer outro."
     wheel_text: "O pacote precisa do Python 3.11 ou mais recente. Instale em um ambiente virtual e depois execute `proxy-workbench`."
     setup: "Comandos para a instalação"
     setup_path: manual
@@ -382,7 +382,7 @@ download:
       differs: "Não abra este arquivo. A soma de verificação dele não corresponde a nenhum arquivo da versão {version}. Apague o arquivo e baixe de novo. Se continuar diferente, fale conosco no GitHub."
       failed: "A página não conseguiu ler este arquivo. Confira manualmente, como explicado abaixo."
       proof: "Se a soma é igual, ninguém mudou o arquivo no caminho até você. Isso não confirma a identidade do editor."
-      defender: "O Microsoft Defender verificou todos os {n} arquivos desta versão em {date} e não encontrou nada. Um único antivírus pode deixar algo passar, então compare também a soma de verificação."
+      defender: "O Microsoft Defender verificou todos os {n} arquivos desta versão em {date} e não encontrou nada. Um único verificador pode deixar algo passar, então compare também a soma de verificação."
     hand:
       title: "Conferir manualmente"
       steps:

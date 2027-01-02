@@ -19,16 +19,14 @@ Ilova bir necha soat oldin tekshirilgan ro‘yxatdan boshlaydi, u bo‘lmasa bos
 
 Bu kompyuterda va [Android telefonda](#android-telefonda) ishlaydi.
 
-**Kerakli tugma: Find (Topish)**
+**Kerakli tugma: Topish**
 
 ## Nima qilish kerak
 
-Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
-1. Proxy Workbench’ni oching va chap tomondan **Check** (Tekshirish) bo‘limini tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench’ni oching va chap tomondan **Tekshirish** bo‘limini tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Proksilar ochishi kerak bo‘lgan saytni yozing yoki maydonni bo‘sh qoldiring. Faqat tekshirishga ruxsatingiz bor saytlarni tekshiring.
-3. **Find** (Topish) tugmasini bosing. Pastdagi qator sanab boradi: **Found 7 / 20** (Topildi: 7 / 20). Qidiruv uch daqiqagacha davom etadi.
-4. **Copy** (Nusxalash) tugmasini bosing. Ishlaydigan manzillar endi vaqtinchalik xotirada, har qatorda bittadan.
+3. **Topish** tugmasini bosing. Pastdagi qator sanab boradi: **Topildi: 7 / 20**. Qidiruv uch daqiqagacha davom etadi.
+4. **Nusxalash** tugmasini bosing. Ishlaydigan manzillar endi vaqtinchalik xotirada, har qatorda bittadan.
 5. Manzillardan birini yoki dasturingiz ro‘yxat qabul qilsa butun ro‘yxatni uning proksi sozlamalariga joylang. Yoki ularni ilovaning o‘zi almashtirsin: [Dasturim uchun bitta manzil](one-address.uz.md).
 
 ![Ilova ishlaydigan proksilarni topdi](../assets/screenshots/open/quick-start-found.webp)
@@ -44,13 +42,13 @@ Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsat
 
 ## Ishlamasa
 
-- **Kam yoki umuman topilmadi.** **More settings** (Qo‘shimcha sozlamalar)ni oching, **Countries** (Mamlakatlar) maydonini tozalang, **All enabled sources** (Barcha yoqilgan manbalar)ni belgilang va **Find** (Topish) tugmasini yana bosing.
-- **Telegram yoki YouTube’ni ochmayapti.** **More settings**ni oching, **What do you need?** (Sizga nima kerak?) ostida shuni tanlab, qayta qidiring.
-- **Sekin ishlayapti yoki saytlar sizni robot deb o‘ylayapti.** **Find** ostida **Only fast** (Faqat tezlari) yoki **Only clean** (Faqat tozalari)ni belgilab, qayta qidiring. Shunda qidiruv uzoqroq davom etadi.
-- **“Service unavailable” (Xizmat mavjud emas).** Saytning o‘zi javob bermayapti yoki kutishni so‘rayapti. Manzilini tekshirib, keyinroq urinib ko‘ring.
+- **Kam yoki umuman topilmadi.** **Boshqa sozlamalar**ni oching, **Mamlakatlar** maydonini tozalang, **Barcha yoqilgan manbalar**ni belgilang va **Topish** tugmasini yana bosing.
+- **Telegram yoki YouTube’ni ochmayapti.** **Boshqa sozlamalar**ni oching, **Sizga nima kerak?** ostida shuni tanlab, qayta qidiring.
+- **Sekin ishlayapti yoki saytlar sizni robot deb o‘ylayapti.** **Topish** ostida **Faqat tezlari** yoki **Faqat tozalari**ni belgilab, qayta qidiring. Shunda qidiruv uzoqroq davom etadi.
+- **“Xizmat mavjud emas”.** Saytning o‘zi javob bermayapti yoki kutishni so‘rayapti. Manzilini tekshirib, keyinroq urinib ko‘ring.
 - **Bir soat oldin ishlagan, endi ishlamayapti.** Bepul proksilar uchun bu odatiy hol. Ishlatishdan oldin yana tekshiring.
-- **Proksi nega ishlamaganini bilmoqchisiz.** Chap tomondan **Proxies** (Proksilar)ni tanlang, **More settings**ni oching va **Failed** (Xato)ni tanlang.
+- **Proksi nega ishlamaganini bilmoqchisiz.** Chap tomondan **Proksilar**ni tanlang, **Boshqa sozlamalar**ni oching va **Xatolar**ni tanlang.
 - **Qidiruv paytida uy interneti sekinlashdi.** Bir vaqtning o‘zida ko‘p ulanish kichik routerni yuklaydi. Router ularni rad etganda ilova sekinlashadi. Qidiruv tugashini kuting.
-- **Chap tomondagi nomlar boshqacha.** **Advanced mode** (Kengaytirilgan rejim) yoqilgan. Ushbu sahifa tasvirlagan oddiy ko‘rinishga qaytish uchun tepada uni bosing.
+- **Chap tomondagi nomlar boshqacha.** **Kengaytirilgan** rejim yoqilgan. Ushbu sahifa tasvirlagan oddiy ko‘rinishga qaytish uchun tepada uni bosing.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoki [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

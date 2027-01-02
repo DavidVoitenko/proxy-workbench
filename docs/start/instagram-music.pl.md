@@ -15,22 +15,22 @@ Instagram informuje, że muzyka jest niedostępna w Twoim regionie, albo ukrywa 
 
 Na dostępność muzyki mogą wpływać dwie rzeczy.
 
-- Kraj serwera. Decyduje o tym, czy Instagram się ładuje i które funkcje regionalne pojawiają się podczas przeglądania.
+- Kraj serwera. Wpływa na to, czy Instagram się ładuje i które funkcje regionalne pojawiają się podczas przeglądania.
 - Typ konta i licencje. Licencje muzyczne mogą ograniczać listę utworów dostępnych dla kont firmowych ([zasady dotyczące muzyki na Instagramie](https://help.instagram.com/402084904469945/)). Licencje regionalne mogą też zależeć od historii konta. VPN nie zdejmie ograniczeń typu konta ani praw autorskich.
 
 ## Co sprawdzić
 
 1. Otwórz ustawienia Instagrama i sprawdź typ konta. Niektóre konta firmowe widzą mniejszy katalog licencjonowanej muzyki niż konta osobiste lub twórców.
-2. Sprawdź Stan konta w ustawieniach Instagrama, czy profil nie ma ograniczeń dźwięku albo funkcji.
+2. W ustawieniach Instagrama sprawdź Stan konta, aby upewnić się, że profil nie ma ograniczeń dźwięku ani funkcji.
 3. Połącz się przez serwer w obsługiwanym kraju (**Kraj** na komputerze, **Kraje** na Androidzie; zobacz [Wybierz kraj](choose-country.pl.md)). Upewnij się, że nie łączysz się bez serwera (**Włączone, bez serwera** albo **Bez serwera** na Androidzie).
 4. Potwierdź widoczny kraj na [stronie sprawdzania połączenia](https://proxyworkbench.com/vpn-check.pl.html).
 5. Całkowicie zamknij Instagrama, wyczyść pamięć podręczną aplikacji (zachowaj dane logowania) i otwórz go ponownie z włączonym VPN.
 
-Nie loguj się na swoje konto Instagram przez darmowe publiczne serwery prowadzone przez nieznajomych ([Czy to bezpieczne?](is-it-safe.pl.md)). Do regularnego korzystania z konta stabilniejszy jest [własny serwer](own-server.pl.md) albo [własne proxy](own-proxy.pl.md).
+Nie loguj się na swoje konto na Instagramie przez darmowe publiczne serwery należące do nieznajomych ([Czy to bezpieczne?](is-it-safe.pl.md)). Do regularnego korzystania z konta stabilniejszy jest [własny serwer](own-server.pl.md) albo [własne proxy](own-proxy.pl.md).
 
 ## Jeśli się nie udało
 
-- Na koncie firmowym nadal brakuje utworów. Skorzystaj z bezpłatnej kolekcji dźwięków Instagrama lub własnego dźwięku; zmiana kraju VPN nie zniesie ograniczeń licencji komercyjnych.
+- Na koncie firmowym nadal brakuje utworów. Skorzystaj z kolekcji dźwięków Instagrama bez opłat licencyjnych lub własnego dźwięku; zmiana kraju VPN nie zniesie ograniczeń licencji komercyjnych.
 - Instagram prosi o weryfikację tożsamości. Wspólne darmowe adresy często wywołują kontrole bezpieczeństwa. Przełącz się na **Inny serwer** albo użyj [własnego serwera](own-server.pl.md).
 - Instagram w ogóle się nie otwiera. Zobacz [Strona lub komunikator się nie otwiera](site-does-not-open.pl.md).
 

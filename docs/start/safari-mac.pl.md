@@ -13,13 +13,15 @@ order: 41
 
 Korzystasz z Safari na Macu i chcesz puścić jego ruch przez Proxy Workbench, ponieważ nasze rozszerzenie działa w Chrome i Firefox, a nie w Safari.
 
+Nie masz jeszcze aplikacji? [Zainstaluj ją na Macu](mac.md).
+
 1. Otwórz Proxy Workbench na Macu, wybierz po lewej **Internet** i naciśnij **Połącz**.
 2. Poczekaj na komunikat **Połączono** lub **Włączone, bez serwera**. W domyślnym trybie **Przeglądarka i większość programów** Proxy Workbench ustawia proxy HTTP i HTTPS systemu macOS dla aktywnego połączenia sieciowego, a Safari korzysta z niego automatycznie ([ustawienia proxy Apple](https://support.apple.com/guide/mac-help/mchlp2591/mac)).
 3. Jeśli macOS poprosi o hasło administratora, aby zmienić ustawienia proxy sieciowego, potwierdź je w oknie systemowym.
 4. Otwórz Safari i sprawdź, jaki adres widzą strony ([Sprawdź szybkość i adres](check-connection.pl.md)). Gdy aplikacja pokazuje **Włączone, bez serwera**, strony nadal widzą Twój własny adres.
 5. Gdy skończysz, naciśnij **Rozłącz** w aplikacji lub na pasku menu Maca obok zegara. Proxy Workbench przywróci poprzednie ustawienia proxy systemu macOS.
 
-Nie wpisuj haseł i nie otwieraj bankowości przez darmowe serwery obcych osób ([Czy to jest bezpieczne?](is-it-safe.pl.md)).
+Nie wpisuj haseł i nie korzystaj z bankowości przez darmowe serwery obcych osób ([Czy to jest bezpieczne?](is-it-safe.pl.md)).
 
 ## Jeśli się nie udało
 

@@ -15,11 +15,13 @@ scripts:
 
 [English](iphone.md)
 
-我们在 App Store 没有自己的应用。请在免费应用 sing-box 中添加我们的配置，或使用系统自带的 VPN。第三方服务器由他人运营，我们不对这些服务器负责。
+我们在 App Store 没有自己的应用。请安装免费应用 sing-box 并添加我们的配置，或使用系统自带的 VPN。公共服务器由他人运营，我们不对这些服务器负责。
 
 [sing-box · 可自定义的配置](iphone-auto-switch.zh-CN.md) · [无需安装应用或使用 App Store](iphone-built-in-vpn.zh-CN.md) · [将 Proxy Workbench 添加到主屏幕](iphone-home-screen.zh-CN.md)
 
-<div class="caution iphone-intro-caution" role="note"><p><strong>关于免费服务器：</strong>它们由陌生人运营，对方能看到您打开了哪些网站。请勿通过免费服务器打开银行或输入密码。</p></div>
+在电脑版应用中打开 **手机和其他设备 → iPhone 和 Apple TV**。您可以[通过二维码传输配置](phone-iphone.zh-CN.md)、[设置 Apple TV](apple-tv.zh-CN.md) 以及[用快捷指令启动 VPN](iphone-auto-vpn.zh-CN.md)。
+
+<div class="caution iphone-intro-caution" role="note"><p><strong>关于免费服务器：</strong>它们由陌生人运营，对方能看到您打开了哪些网站。请勿通过免费服务器打开银行应用、登录网银或输入密码。</p></div>
 
 <div class="iphone-stage" data-cable-home data-progress-tpl="第 {done} 题，共 {total} 题" data-done-label="适合您的方法已就绪" data-next-tpl="试试{way}" data-announce-tpl="推荐方法：{way}" data-reset-announce="已清除回答，从第一题重新开始。" markdown="1">
 <section class="iphone-picker plate" aria-label="为您的 iPhone 选择一种方法" hidden markdown="0">
@@ -67,7 +69,7 @@ scripts:
 <span class="site-hidden iphone-live" role="status" aria-live="polite"></span>
 
 <div class="iphone-ways" markdown="1">
-<section class="iphone-way" id="hiddify" data-short="使用我们列表的 Hiddify" markdown="1">
+<section class="iphone-way" id="hiddify" data-short="Hiddify（使用我们的列表）" markdown="1">
 <i class="iphone-cable-in" data-cable="down 34" aria-hidden="true"></i>
 <p class="iphone-way-badge"><i class="lamp is-on" aria-hidden="true"></i><span>最适合您的方法</span></p>
 
@@ -86,11 +88,11 @@ scripts:
 6. iPhone 会询问是否添加 VPN 配置：点按 **允许**，然后输入 iPhone 密码。此操作只需执行一次。
 7. 等到显示 **Connected** 后，即可打开需要的网站或应用。
 
-如果网站仍打不开，Hiddify 可能选中了您本国的服务器：请点按大按钮下方的服务器卡片，换成其他国家/地区的服务器。
+如果网站仍打不开，Hiddify 可能选中了您所在国家/地区的服务器：请点按大按钮下方的服务器卡片，换成其他国家/地区的服务器。
 
 如果一键链接没有反应，请打开[服务器页面](https://proxyworkbench.com/servers.zh-CN.html)，点按 **复制链接**（或长按复制旁边的 **镜像** 链接），然后在 Hiddify 右上角点按 **+**，选择 **Clipboard**。以后如需更新列表，请点按配置卡片上的双向箭头按钮。Hiddify 由他人开发，本项目不控制它。
 
-<div class="caution" role="note"><p>这些免费服务器由陌生人运营，对方能看到您打开了哪些网站。请勿通过它们输入密码或打开银行。</p></div>
+<div class="caution" role="note"><p>这些免费服务器由陌生人运营，对方能看到您打开了哪些网站。请勿通过它们输入密码或登录银行。</p></div>
 
 更多详情：[不用电脑在 iPhone 上使用免费 VPN](iphone-without-computer.zh-CN.md)。
 
@@ -122,7 +124,7 @@ scripts:
 
 要关闭 VPN，再次点按同一个盾牌即可。Karing 每 12 小时会自动更新列表。如需手动刷新，请打开 **My Profiles** 并点按带箭头的云朵图标。请在 App Store 中核对开发者名称（Supernova Nebula LLC），以免装到付费山寨应用。
 
-<div class="caution" role="note"><p>这些免费服务器由陌生人运营，对方能看到您打开了哪些网站。请勿通过它们输入密码或打开银行。</p></div>
+<div class="caution" role="note"><p>这些免费服务器由陌生人运营，对方能看到您打开了哪些网站。请勿通过它们输入密码或登录银行。</p></div>
 
 更多详情：[不用电脑在 iPhone 上使用免费 VPN](iphone-without-computer.zh-CN.md#如果您的-app-store-中没有-hiddify)。
 
@@ -150,7 +152,7 @@ scripts:
 4. 点按大型连接按钮（Karing 中为圆形盾牌）。iPhone 询问是否添加 VPN 配置时，点按 **允许** 并输入密码。
 5. 打开需要的网站或应用。
 
-**使用的是带用户名和密码的付费代理，或者想让电脑帮您生成二维码？** 请在电脑上打开 Proxy Workbench，选择 **互联网**，点击 **我有自己的代理**，粘贴链接并点击 **检查并连接**。然后依次点击 **所有方式与设置**、**连接手机、电视、游戏机或路由器**、**iPhone 和 Apple TV** 和 **使用我的服务器**。用 iPhone 相机扫描二维码，并按页面操作。
+**使用的是带用户名和密码的付费代理，或者想让电脑帮您生成二维码？** 请在电脑上打开 Proxy Workbench，选择 **互联网**，点击 **我有自己的代理**，粘贴这一行并点击 **检查并连接**。然后依次点击 **所有方式与设置**、**连接手机、电视、游戏机或路由器**、**iPhone 和 Apple TV** 和 **使用我的服务器**。用 iPhone 相机扫描二维码，并按页面操作。
 
 请妥善保管您的链接：拿到链接的任何人都能使用您的服务器。托管服务商或代理卖家能看到流量去向。相关指南：[连接自己的服务器](i-have-a-key.zh-CN.md) · [通过自己的代理连接](own-proxy.zh-CN.md) · [搭建自己的服务器](own-server.zh-CN.md)。
 
@@ -172,6 +174,10 @@ scripts:
 
 iPhone 上无需安装任何应用。电脑保持开机，即可通过家庭 Wi-Fi 将 VPN 连接共享给 Safari 和大多数应用。还没有 Proxy Workbench？[下载电脑版](https://proxyworkbench.com/download.zh-CN.html)。
 
+如果希望只用一个文件完成设置，请选择 **iPhone 和 Apple TV → 家庭 Wi-Fi** 并[安装 Wi-Fi 描述文件](phone-iphone.zh-CN.md#2-不用应用通过当前-wi-fi)。默认情况下，如果电脑关机，Safari 会一直等待或显示错误。
+
+下面的手动设置允许在连接失败时直接上网。
+
 1. 在电脑上打开 Proxy Workbench，选择 **互联网**，点击 **连接** 并等待显示 **您已连接**。
 2. 点击 **所有方式与设置**，然后依次点击 **连接手机、电视、游戏机或路由器**、**iPhone 和 Apple TV** 和 **无需应用，通过此 Wi-Fi**。屏幕会显示一个二维码。
 3. 用 iPhone 相机对准二维码并打开页面。在该页面上点按 **复制地址**。
@@ -179,9 +185,9 @@ iPhone 上无需安装任何应用。电脑保持开机，即可通过家庭 Wi-
 5. 在最底部打开 **配置代理**，选择 **自动**，将地址粘贴到 **URL** 中，然后点按 **存储**。
 6. 返回手机上的页面并点按 **检查**。
 
-**注意事项：** 通话、游戏、邮件和部分即时通讯应用会绕过电脑（Telegram 在同一页面上有单独的按钮）。最多可同时连接 8 台设备。如果电脑关机或断线约一分半钟，iPhone 会静默切回直接上网。**使用完毕后，请将“配置代理”改回“关闭”**，以免电脑关机后网站打不开。
+**注意事项：** 通话、游戏、邮件和部分即时通讯应用会绕过电脑（Telegram 在同一页面上有单独的按钮）。最多可同时连接 8 台设备。如果电脑关机或断线约一分半钟，iPhone 会在没有提示的情况下自动切回直接上网。**使用完毕后，请将“配置代理”改回“关闭”**，以免电脑关机后网页一直卡住打不开。
 
-<div class="caution" role="note"><p>如果电脑使用的是免费服务器，它们由陌生人运营，对方能看到您打开了哪些网站。请勿通过它们输入密码或打开银行。</p></div>
+<div class="caution" role="note"><p>如果电脑使用的是免费服务器，它们由陌生人运营，对方能看到您打开了哪些网站。请勿通过它们输入密码或登录银行。</p></div>
 
 更多详情：[连接 iPhone：三种方法](phone-iphone.zh-CN.md#2-不用应用通过当前-wi-fi)。
 
@@ -217,7 +223,7 @@ iPhone 上无需安装任何应用。电脑保持开机，即可通过家庭 Wi-
    有自己的密钥或订阅？把它填进 `PW_VPN_KEY='...'`，并删掉 `PW_VPN_STRANGERS`。
 3. 启动容器：`docker compose -f compose.gateway.yml up -d`。
 4. 等待 `docker compose -f compose.gateway.yml ps` 显示 `healthy`。
-5. 输出您的 iPhone 需要填写的确切数字：
+5. 输出 iPhone 需要填写的具体地址：
 
    ```sh
    docker compose -f compose.gateway.yml exec vpn python -m proxy_workbench.vpn.container steps
@@ -227,9 +233,9 @@ iPhone 上无需安装任何应用。电脑保持开机，即可通过家庭 Wi-
 
 6. 在 iPhone 上打开 **设置 → Wi-Fi**，点按家庭网络旁边的“i”。打开 **配置 IP**，选择 **手动**，填入上方输出的 **IP 地址**、**子网掩码** 和 **路由器**，然后点按 **存储**。再打开 **配置 DNS**，选择 **手动**，删除旧的 DNS 条目，添加输出中的 **DNS** 地址，然后点按 **存储**。
 
-出门或想恢复普通上网时，请将 **配置 IP** 和 **配置 DNS** 改回 **自动**。如果没有 VPN 服务器响应，IPv4 流量会停止而不会直接流出（在路由器中关闭 IPv6 后，不会有任何流量直连）。
+出门或想恢复普通上网时，请将 **配置 IP** 和 **配置 DNS** 改回 **自动**。如果没有 VPN 服务器响应，IPv4 流量会被阻止，不会绕过 VPN 直接联网（在路由器中关闭 IPv6 后，所有流量都不会直连）。
 
-<div class="caution" role="note"><p>使用 <code>PW_VPN_STRANGERS='yes'</code> 时，服务器由陌生人运营，对方能看到您打开了哪些网站（除非开启隐藏地址，否则我们列表中的银行、支付服务、卖家账号和政务服务会直接连接）。请勿通过免费服务器输入密码或打开银行。</p></div>
+<div class="caution" role="note"><p>使用 <code>PW_VPN_STRANGERS='yes'</code> 时，服务器由陌生人运营，对方能看到您打开了哪些网站（除非开启隐藏地址，否则我们列表中的银行、支付服务、卖家账号和政务服务会直接连接）。请勿通过免费服务器输入密码或登录银行。</p></div>
 
 更多详情：[全家共享 VPN：游戏机、电视、iPhone](home-gateway.zh-CN.md)。
 
@@ -249,17 +255,11 @@ iPhone 上无需安装任何应用。电脑保持开机，即可通过家庭 Wi-
 
 ## 自动开启
 
-您可以使用 Apple 的 **快捷指令** 应用配合 **Karing**，在打开指定应用时让 iPhone 自动启动 VPN。请先在 Karing 中手动连接至少一次，让 iOS 保存 VPN 配置。
+想要一个一键开启 VPN 的按钮，请先在 sing-box 或您自己的 IKEv2 描述文件中连接一次。打开 **快捷指令**，点按 **+**，搜索“VPN”，选择“连接”并选定已保存的 VPN。然后将这个快捷指令添加到主屏幕。
 
-1. 打开 iPhone 上的 **快捷指令** 应用，切换到底部的 **自动化** 标签页。
-2. 点按 **+** 新建自动化，然后选择 **App**。
-3. 选好目标应用，保持勾选 **打开时**，选择 **立即运行**，然后点按 **下一步**。
-4. 点按 **新建空白自动化**，搜索 **Karing**，添加它的 VPN 开关操作，并将 **ON** 开关打开。
-5. 点按 **完成**。现在打开该应用时会请求 Karing 自动连接。如果想在退出应用时关闭 VPN，请再建一个自动化，选择 **关闭时**，并将同一个开关设为关闭。
+要实现自动启动，请打开 **自动化 → + → App**，选择需要的应用，勾选 **打开时** 和 **立即运行**，然后选择刚才创建的快捷指令。您也可以[为陌生 Wi-Fi 添加规则](iphone-auto-vpn.zh-CN.md)。建立连接可能需要几秒钟。
 
-**始终保持连接（按需连接）：** Karing 也支持 iOS 的 **按需连接**。打开 **设置 → VPN**，点按 **Karing** 旁边的“i”，开启 **按需连接**（或在 Karing 内开启 **Always keep connected**）。
-
-**关于 Hiddify：** Hiddify 没有提供用于在打开应用时启动 VPN 的 iOS 快捷指令操作，因为它的 iOS 隧道必须从应用内启动（其设置中只有用于在断线后重连的 **Always-on VPN**）。如果您希望打开特定应用时自动启动 VPN，请使用 **Karing**。请注意，在部分 iOS 版本上，Karing 的快捷指令开关可能无法正确刷新状态：如果出现这种情况，请在 Karing 内手动打开盾牌开关。
+要停止自动启动，请在“快捷指令”中关闭这条规则。如果 VPN 仍会自动重连，请检查 VPN 设置中的 **按需连接**。
 
 </section>
 

@@ -1,5 +1,5 @@
 ---
-title: "All 1,454 functions"
+title: "All 1,458 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,454 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.7.0 includes 1,454 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.7.0 includes 1,458 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -48,6 +48,7 @@ Version 4.7.0 includes 1,454 functions. Everyday tasks come first, followed by a
 - [Quick site groups in the browser extension](../start/extension.md). Adds preset domain groups for video, AI services and social media in one click.
 - Stay on a working public server without jumping. When a connection moves to another public server, it stays there while that server works. It returns only to your own server, a favourite, a pair with one of them or an order you set yourself.
 - [Show one connection button](look-and-reading.md). Simple view keeps safety warnings visible. Choose Full view to bring the settings back. · `Internet → Simple view`
+- [Remember which hosting companies pass in your network](../vpn/server-lists.md). The next search begins with servers of the companies that opened pages in this very network. The counts stay on the device, and no server is left out. · `Runs by itself: Internet → Connect; on Android → Connect`
 - [Pause the VPN for 5, 15 or 60 minutes](../start/connect.md). Sites open directly, and then the same server takes over by itself. If you hide your address, the app asks first. · `Internet → Pause; menu of the icon next to the clock → Pause`
 - [Turn the VPN off in an hour](../start/connect.md). The VPN works as usual and ends by itself. The end can be cancelled. · `Internet → Pause → Turn off in an hour`
 - [See what you have changed and go back to the usual settings](everyday-help.md). Shows only what differs from the usual settings, takes it back one by one or together and leaves the protection alone. · `Internet → All ways and settings → What you have changed`
@@ -144,6 +145,7 @@ Version 4.7.0 includes 1,454 functions. Everyday tasks come first, followed by a
 - [Remove all failed servers](../vpn/keys-and-subscriptions.md). Remove all servers that failed their last check in one go.
 - [Refresh server subscriptions automatically](../vpn/keys-and-subscriptions.md). While connected, the app refreshes server lists that are due for an update.
 - [Read a server QR code on a computer](../start/i-have-a-key.md). If your browser can read QR codes, open, paste or drop an image up to 8 MB, or allow camera access. · `Internet → Add a server → Read a server QR code`
+- [See which version of another app has opened a page with our key](../phone/device-bundle.md). Once a week and before a release, keys of an own server are checked in v2rayNG, sing-box, Hiddify, Xray and Mihomo. The version and the date stand beside the app. · `Internet → All ways and settings → Connect a phone, TV, box or router → Choose another app; proxy-workbench vpn-compat --apps`
 
 **Ways around blocks**
 
@@ -304,6 +306,7 @@ Version 4.7.0 includes 1,454 functions. Everyday tasks come first, followed by a
 - [Allow Minecraft to connect directly](../vpn/game-mode.md). Once you confirm, the game bypasses the VPN and the server sees your IP. Stronger protection takes priority. · `Internet → All ways and settings → Games → Minecraft direct rule`
 - [Find a connection method for this network](../vpn/network-modes.md). With your permission, the app contacts servers and encrypted DNS directly and opens the site through the server being tested. You can use the suggestion once or forget it. · `Internet → All ways and settings → Choose which sites go through the connection → More settings → Find a way through this network`
 - [Encrypt DNS queries inside the VPN](../vpn/protected-dns.md). Choose and test a DNS resolver for the VPN or restore the default. System DNS settings stay the same. · `Internet → All ways and settings → Protect site addresses (encrypted DNS)`
+- [See what the app opens behind different filters](../vpn/server-lists.md). A table on the website shows six kinds of networks: free servers, a server of your own and no server at all. It is a check in a laboratory, not in a real network. · `Website → What works by operator → What opens which network`
 - [Check which sites open right now](../vpn/site-fit.md). One button checks YouTube, Telegram, Instagram, ChatGPT, eight more services and your own sites. For a closed site you can look for another server, and the present connection goes on until it is found. · `Internet → What opens`
 - [Learn what to repair first](../start/it-does-not-work.md). One press looks at the internet, date and time, the network, another VPN, servers, the connection, free space and the version, and gives one button for what to begin with. The report for a letter has no addresses or names. · `Internet → All ways and settings → Is everything all right?`
 - [Sign in to hotel Wi-Fi in a separate window](../start/hotel-wifi.md). A separate window of Chrome, Chromium or Edge lets out only the sign-in page of this network and the check address. After the sign-in it closes by itself and the connection goes on; after ten minutes at the latest. · `Internet → All ways and settings → Is everything all right? → Sign in to hotel or cafe Wi-Fi`

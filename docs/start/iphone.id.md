@@ -150,7 +150,7 @@ Jika Anda sudah punya tautan server (`vless://`, `vmess://`, `ss://`, `trojan://
 4. Ketuk tombol sambungkan yang besar (di Karing, perisai bulat). Saat iPhone meminta izin konfigurasi VPN, ketuk **Izinkan** dan masukkan kode sandi Anda.
 5. Buka situs atau aplikasi yang Anda perlukan.
 
-**Punya proxy berbayar dengan nama pengguna dan kata sandi, atau ingin komputer menyiapkan kode QR?** Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis dalam bahasa Inggris dengan artinya dalam tanda kurung. Buka Proxy Workbench di komputer, pilih **Internet**, tekan **I have my own proxy** (Saya punya proxy sendiri), tempel barisnya, lalu tekan **Check and connect** (Periksa dan hubungkan). Kemudian tekan **All ways and settings** (Semua cara dan setelan), **Connect a phone, a TV, a console or a router** (Hubungkan ponsel, TV, konsol, atau router), **iPhone dan Apple TV**, dan **With my server** (Dengan server saya). Pindai kode itu dengan kamera iPhone dan ikuti halamannya.
+**Punya proxy berbayar dengan nama pengguna dan kata sandi, atau ingin komputer menyiapkan kode QR?** Buka Proxy Workbench di komputer, pilih **Internet**, tekan **Saya punya proxy sendiri**, tempel barisnya, lalu tekan **Periksa dan hubungkan**. Kemudian tekan **Semua cara dan setelan**, **Hubungkan ponsel, TV, konsol, atau router**, **iPhone dan Apple TV**, dan **Dengan server saya**. Pindai kode itu dengan kamera iPhone dan ikuti halamannya.
 
 Jaga kerahasiaan tautan Anda: siapa pun yang memilikinya dapat memakai server Anda. Perusahaan hosting atau penjual proxy dapat melihat ke mana lalu lintas mengarah. Panduan: [Hubungkan server sendiri](i-have-a-key.id.md) · [Hubungkan lewat proxy saya sendiri](own-proxy.id.md) · [Siapkan server sendiri](own-server.id.md).
 
@@ -172,14 +172,12 @@ Jaga kerahasiaan tautan Anda: siapa pun yang memilikinya dapat memakai server An
 
 Anda tidak memerlukan aplikasi apa pun di iPhone. Komputer tetap menyala dan membagikan koneksi VPN-nya ke Safari serta sebagian besar aplikasi melalui Wi-Fi rumah. Belum punya Proxy Workbench? [Unduh untuk komputer Anda](https://proxyworkbench.com/download.id.html).
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis dalam bahasa Inggris dengan artinya dalam tanda kurung.
-
-1. Di komputer, buka Proxy Workbench, pilih **Internet**, tekan **Connect** (Hubungkan), lalu tunggu sampai muncul **You are connected** (Terhubung).
-2. Tekan **All ways and settings** (Semua cara dan setelan), lalu **Connect a phone, a TV, a console or a router** (Hubungkan ponsel, TV, konsol, atau router), **iPhone dan Apple TV**, dan **Without apps, over this Wi-Fi** (Tanpa aplikasi, lewat Wi-Fi ini). Anda akan melihat kode QR.
-3. Arahkan kamera iPhone ke kode itu dan buka halamannya. Di halaman itu, ketuk **Copy the address** (Salin alamat).
+1. Di komputer, buka Proxy Workbench, pilih **Internet**, tekan **Hubungkan**, lalu tunggu sampai muncul **Anda sudah terhubung**.
+2. Tekan **Semua cara dan setelan**, lalu **Hubungkan ponsel, TV, konsol, atau router**, **iPhone dan Apple TV**, dan **Tanpa aplikasi, lewat Wi-Fi ini**. Anda akan melihat kode QR.
+3. Arahkan kamera iPhone ke kode itu dan buka halamannya. Di halaman itu, ketuk **Salin alamat**.
 4. Di iPhone, buka **Pengaturan → Wi-Fi**, lalu ketuk ikon “i” di samping jaringan Anda.
 5. Di bagian paling bawah, buka **Konfigurasi Proxy**, pilih **Otomatis**, tempel alamat tadi ke **URL**, lalu ketuk **Simpan**.
-6. Kembali ke halaman di ponsel lalu ketuk **Check** (Periksa).
+6. Kembali ke halaman di ponsel lalu ketuk **Periksa**.
 
 **Perlu diketahui:** panggilan, permainan, surel, dan beberapa aplikasi pesan berjalan langsung tanpa melalui komputer (Telegram punya tombol sendiri di halaman yang sama). Hingga 8 perangkat dapat terhubung sekaligus. Jika komputer mati atau kehilangan koneksi selama sekitar satu setengah menit, iPhone diam-diam kembali ke internet langsung. **Setelah selesai, kembalikan Konfigurasi Proxy ke Mati** agar situs tidak tersendat saat komputer mati.
 

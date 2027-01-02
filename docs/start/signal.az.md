@@ -13,12 +13,10 @@ order: 31
 
 Şəbəkənizdə Signal mesaj göndərmir və ya səsli və görüntülü zəngləri qoşa bilmir.
 
-Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
-
 ## Nə etməli
 
-1. Cihazınızda varsa, əvvəlcə Signal-ın daxili bloklama keçmə ayarını sınayın (Signal Settings → Privacy → Advanced → Censorship circumvention).
-2. Kompüterdə Proxy Workbench-i açın, **Internet** (İnternet) bölməsini seçin, **Connect** (Qoşul) düyməsinə basın və Signal Desktop ilə UDP zəng trafikinin VPN-dən keçməsi üçün **Entire computer** (Bütün kompüter) seçimini yandırın ([VPN-dən nəyin keçəcəyini seçin](whole-computer.az.md)).
+1. Cihazınızda varsa, əvvəlcə Signal-ın daxili bloklamadan keçmə ayarını sınayın (Signal Settings → Privacy → Advanced → Censorship circumvention).
+2. Kompüterdə Proxy Workbench-i açın, **İnternet** bölməsini seçin, **Qoşul** düyməsinə basın və Signal Desktop ilə UDP zəng trafikinin VPN-dən keçməsi üçün **Bütün kompüter** seçimini yandırın ([VPN-dən nəyin keçəcəyini seçin](whole-computer.az.md)).
 3. Telefonda güvəndiyiniz bir şəxsin göndərdiyi Signal proksi keçidini (`https://signal.tube/#...`) açın və Signal-da təsdiqləyin ([Signal proksi dəstəyi](https://support.signal.org/hc/articles/360056058012-Proxy-Support)).
 4. Serverdə öz TLS proksinizi qurmaq üçün rəsmi [Signal-TLS-Proxy](https://github.com/signalapp/Signal-TLS-Proxy) təlimatına əməl edin. Proxy Workbench Signal TLS proksisini avtomatik quraşdırmır.
 
@@ -31,8 +29,8 @@ Signal mesajları və zəngləri başdan-başa şifrələyir, buna görə proksi
 
 ## Alınmadısa
 
-- Mesajlar işləyir, zənglər alınmır. Server UDP-ni bloklaya bilər. Kompüterdə **Another server** (Başqa server) düyməsinə basın və ya Android-də **Oyunlar və zənglər** bölməsindən istifadə edin.
-- Signal Desktop oflayn qalır. **Entire computer** (Bütün kompüter) seçiminin yandırıldığını yoxlayın.
+- Mesajlar işləyir, zənglər alınmır. Server UDP-ni bloklaya bilər. Kompüterdə **Başqa server** düyməsinə basın və ya Android-də **Oyunlar və zənglər** bölməsindən istifadə edin.
+- Signal Desktop oflayn qalır. **Bütün kompüter** seçiminin yandırıldığını yoxlayın.
 - TLS proksi keçidi qoşulmur. Onu işlədən şəxslə dəqiqləşdirin və ya bunun əvəzinə VPN-ə keçin.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) vasitəsilə yazın.

@@ -23,7 +23,7 @@ order: 63
 4. Android’ning VPN so‘rovini tasdiqlang. **Ulangan** yozuvini ko‘rgach, kerakli sayt yoki ilovani oching.
 5. Shundan keyin Android sozlamalarini oching, “noma’lum ilovalar” deb qidiring va brauzeringiz uchun o‘rnatish ruxsatini o‘chirib qo‘ying.
 
-**Mamlakatlar**, **Nima uchun** (Video, Qo‘ng‘iroqlar, O‘yinlar, Sun’iy intellekt), **Yopiq** va **Ikki karra** himoya hamda **VPNni ulashish** bilan to‘liq qo‘llanma: [Android telefon qo‘llanmasi](phone-android.uz.md). Bepul serverlar begonalarga tegishli: ular orqali bank ishlari va parollardan saqlaning ([Bu qanchalik xavfsiz?](is-it-safe.uz.md)).
+**Mamlakatlar**, **Nima uchun** (Video, Qo‘ng‘iroqlar, O‘yinlar, Sun’iy intellekt), **Yopiq** va **Ikki karra** himoya hamda **VPNni ulashish** bilan to‘liq qo‘llanma: [Android telefon qo‘llanmasi](phone-android.uz.md). Bepul serverlar begonalarga tegishli: ular orqali bank amallari bajarishdan va parol kiritishdan saqlaning ([Bu qanchalik xavfsiz?](is-it-safe.uz.md)).
 
 ## Nima uchun ilova Google Play’da emas, APK ko‘rinishida?
 
@@ -31,7 +31,7 @@ Ilova GitHub Releases’da do‘kon hisobisiz va reklamasiz, SHA-256 nazorat yig
 
 ## Qaysi Android versiyasi va ruxsatlar kerak?
 
-Android 8 yoki undan yangisi kerak. U faqat VPN ruxsatini, QR-kod skanerlaganingizdagina kamera ruxsatini va o‘z yangilanishlarini o‘rnatish ruxsatini so‘raydi. Kontaktlar, joylashuv, fayllar yoki xabarlarni hech qachon so‘ramaydi ([ruxsatlar tushuntirilgan](android-permissions.uz.md)).
+Android 8 yoki undan yangisi kerak. U faqat VPN ruxsatini, QR-kod skanerlaganingizdagina kamera ruxsatini va o‘z yangilanishlarini o‘rnatish ruxsatini so‘raydi. Kontaktlar, joylashuv, fayllar yoki xabarlarni hech qachon so‘ramaydi ([ruxsatlar izohi](android-permissions.uz.md)).
 
 ## Bank ilovamni VPN’dan tashqarida qanday qoldiraman?
 

@@ -31,21 +31,21 @@ Apri l’App Store e installa gli aggiornamenti disponibili per [Hiddify](https:
 
 ## 4. Controlla una seconda VPN, proxy Wi-Fi, DNS e data
 
-- Apri **Impostazioni → Generali → VPN e gestione dispositivi** ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)). Disattiva eventuali altre VPN e controlla **DNS**: un vecchio profilo DNS può creare conflitto.
+- Apri **Impostazioni → Generali → VPN e gestione dispositivo** ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)). Disattiva eventuali altre VPN e controlla **DNS**: un vecchio profilo DNS può creare conflitto.
 - Apri **Impostazioni → Wi-Fi**, tocca la “i” accanto alla tua rete e controlla **Configura proxy**. Se non stai condividendo dal computer, impostalo su **No**.
 - Assicurati che data e ora siano impostate in automatico: un orologio sbagliato blocca le connessioni cifrate.
 
 ## 5. Elimina e ricrea la configurazione VPN
 
-1. Apri **Impostazioni → Generali → VPN e gestione dispositivi → VPN** ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
+1. Apri **Impostazioni → Generali → VPN e gestione dispositivo → VPN** ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
 2. Tocca la “i” accanto all’app, tocca **Elimina VPN** e conferma.
 3. Riapri l’app, tocca Connetti, tocca **Consenti** e inserisci il codice dell’iPhone.
 
-Se usi un profilo IKEv2, ricorda che da iOS 26 Apple ha rimosso i vecchi cifrari (DES, 3DES, SHA-1 e gruppi di chiavi deboli). Ti serve un profilo moderno con AES-256-GCM e SHA2-256.
+Se usi un profilo IKEv2, ricorda che da iOS 26 Apple ha rimosso i vecchi metodi di cifratura (DES, 3DES, SHA-1 e gruppi di chiavi deboli). Ti serve un profilo moderno con AES-256-GCM e SHA2-256.
 
 ## 6. Prova una seconda app o ripristina le impostazioni di rete
 
-Se un’app continua a non andare, aggiungi lo stesso elenco in una seconda app dalla [tabella delle cinque app](iphone-apps.it.md). Come ultima risorsa, apri **Impostazioni → Generali → Trasferisci o inizializza iPhone → Ripristina → Ripristina impostazioni rete** ([Apple](https://support.apple.com/guide/iphone/iphea1c2fe48/ios)). Questo cancella le password Wi-Fi salvate e le VPN manuali, ma conserva foto, app e file.
+Se un’app continua a non funzionare, aggiungi lo stesso elenco in una seconda app dalla [tabella delle cinque app](iphone-apps.it.md). Come ultima risorsa, apri **Impostazioni → Generali → Trasferisci o inizializza iPhone → Ripristina → Ripristina impostazioni rete** ([Apple](https://support.apple.com/guide/iphone/iphea1c2fe48/ios)). Questo cancella le password Wi-Fi salvate e le VPN manuali, ma conserva foto, app e file.
 
 Guide correlate: [Come disattivare o rimuovere qualsiasi VPN](turn-off-vpn.it.md) · [Connesso, ma non si apre nulla](connected-but-nothing-opens.it.md).
 

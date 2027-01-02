@@ -11,7 +11,7 @@ order: 3.5
 
 [English](tablet.md)
 
-Oui, cela fonctionne sur tablette. Une tablette Android (Android 8 ou plus récent) fait tourner directement notre application gratuite **Workbench VPN**. Un iPad (iPadOS 15 ou plus récent) se connecte via une application gratuite de l’App Store avec notre liste publique de serveurs, ou via un ordinateur ou un téléphone Android.
+Oui, cela fonctionne sur tablette. Une tablette Android (Android 8 ou plus récent) utilise directement notre application gratuite **Workbench VPN**. Un iPad (iPadOS 15 ou plus récent) se connecte via une application gratuite de l’App Store avec notre liste publique de serveurs, ou via un ordinateur ou un téléphone Android.
 
 **Le bouton qu’il vous faut : Se connecter**
 
@@ -19,7 +19,7 @@ Oui, cela fonctionne sur tablette. Une tablette Android (Android 8 ou plus réce
 
 Il vous faut Android 8 ou plus récent et aucun compte.
 
-1. Sur la tablette, ouvrez la [page de téléchargement](https://proxyworkbench.com/download.fr.html#android) et touchez le fichier Android (`.apk`). Prenez d’abord `ARM64` ; si la tablette le refuse, prenez `ARMv7` (ou `x86-64` sur un Chromebook ou un émulateur).
+1. Sur la tablette, ouvrez la [page de téléchargement](https://proxyworkbench.com/download.fr.html#android) et touchez le fichier Android (`.apk`). Choisissez d’abord `ARM64` ; si la tablette le refuse, utilisez `ARMv7` (ou `x86-64` sur un Chromebook ou un émulateur).
 2. Ouvrez le fichier téléchargé. Autorisez votre navigateur à installer des applications quand on vous le demande, puis touchez **Installer**.
 3. Ouvrez **Workbench VPN**, touchez **Commencer**, puis **Se connecter**.
 4. Choisissez **Compris, se connecter** pour inclure des serveurs gratuits d’inconnus, ou **Sans serveurs gérés par des inconnus** pour les éviter.
@@ -30,7 +30,7 @@ Pour les erreurs d’installation sur Android (y compris le **Bloqueur automatiq
 
 ## Sur un iPad
 
-Notre propre application n’est pas dans l’App Store. À la place, installez une application tierce gratuite (faite hors de ce projet) et ajoutez notre liste ouverte de serveurs, vérifiée toutes les 3 heures :
+Notre propre application n’est pas dans l’App Store. À la place, installez une application tierce gratuite (développée en dehors de ce projet) et ajoutez notre liste ouverte de serveurs, vérifiée toutes les 3 heures :
 
 1. Installez **Hiddify Proxy & VPN** depuis l’[App Store](https://apps.apple.com/app/id6596777532) (développeur Holistic Resilience, iPadOS 15.5 ou plus récent). Si elle n’est pas disponible dans votre région, installez **Karing** depuis l’[App Store](https://apps.apple.com/app/id6472431552) (développeur Supernova Nebula LLC, iPadOS 15.0 ou plus récent).
 2. Ouvrez la [page des serveurs](https://proxyworkbench.com/servers.fr.html) sur l’iPad et faites défiler jusqu’à **Pays**.
@@ -41,8 +41,8 @@ Vous pouvez aussi connecter un iPad [via un ordinateur](phone-iphone.fr.md) ou [
 
 ## À savoir
 
-- Les serveurs gratuits appartiennent à des inconnus, et leurs propriétaires voient quels sites vous ouvrez. Ils conviennent aux sites et à la vidéo, pas aux mots de passe, à la banque ni aux documents. Voyez [Est-ce sûr ?](is-it-safe.fr.md).
-- Pour transférer vos propres serveurs entre appareils Android, utilisez **Plus → Transférer sur un autre téléphone** (marche aussi sur tablette).
+- Les serveurs gratuits appartiennent à des inconnus, et leurs propriétaires voient quels sites vous ouvrez. Ils conviennent aux sites web et à la vidéo, pas aux mots de passe, à la banque ni aux documents. Voyez [Est-ce sûr ?](is-it-safe.fr.md).
+- Pour transférer vos propres serveurs entre appareils Android, utilisez **Plus → Transférer sur un autre téléphone** (fonctionne aussi sur tablette).
 - Les serveurs gratuits vont et viennent. Pour une connexion stable tous les jours, ajoutez [votre propre serveur](i-have-a-key.fr.md) ou [votre propre proxy](own-proxy.fr.md).
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

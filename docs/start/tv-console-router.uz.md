@@ -27,16 +27,14 @@ Qurilmalar bo‘yicha qisqa qo‘llanmalar: [PlayStation](playstation.uz.md) · 
 
 ## PlayStation, Nintendo Switch, proksi sozlamasi bor televizor (kompyuterdan)
 
-Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
-1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (Ulanish) tugmasini bosing.
-2. **All ways and settings → Connect a phone, a TV, a console or a router** (Barcha usullar va sozlamalar → Telefon, televizor, pristavka yoki routerni ulash), keyin **TV and console** (Televizor va pristavka) va **Console, or a TV with a proxy setting** (Pristavka yoki proksi sozlamasi bor televizor)ni bosing.
-3. **Show the address and the port** (Manzil va portni ko‘rsatish)ni bosing. **Address** (Manzil) va **Port** (Port) shu sahifada chiqadi (odatda port `8888`, `8080` yoki `3128`). Parolsiz ochiq Wi-Fi tarmog‘ida dastur avval so‘raydi, chunki bu tarmoqdan begonalar ham foydalanadi.
+1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download). **Ulanish** tugmasini bosing.
+2. **Barcha usullar va sozlamalar → Telefon, televizor, pristavka yoki routerni ulash**, keyin **Televizor va pristavka** va **Pristavka yoki proksi sozlamasi bor televizor**ni bosing.
+3. **Manzil va portni ko‘rsatish**ni bosing. **Manzil** va **Port** shu sahifada chiqadi (odatda port `8888`, `8080` yoki `3128`). Parolsiz ochiq Wi-Fi tarmog‘ida dastur avval so‘raydi, chunki bu tarmoqdan begonalar ham foydalanadi.
 4. Pristavka yoki televizorda tarmoq sozlamalarini oching, uy tarmog‘ingizni tanlang, proksi-serverni yoqing va shu manzil hamda portni kiriting. Login va parolni bo‘sh qoldiring.
-5. Pristavkada internetni tekshirishni ishga tushiring. Birinchi marta u o‘tmasligi mumkin. Kompyuter qurilma siznikimi deb so‘raydi: **Yes, allow** (Ha, ruxsat berish)ni bosing.
+5. Pristavkada internetni tekshirishni ishga tushiring. Birinchi marta u o‘tmasligi mumkin. Kompyuter qurilma siznikimi deb so‘raydi: **Ha, ruxsat berish**ni bosing.
 6. Pristavkada tekshiruvni yana bir marta ishga tushiring.
 
-Kompyuter qurilma yonida **It works through this computer.** (Bu kompyuter orqali ishlayapti.) deb ko‘rsatadi. Bir vaqtda 8 tagacha qurilma ishlashi mumkin, qayta ishga tushirilgandan keyin ham shu uy tarmog‘ida ruxsat saqlanib qoladi. To‘xtatish uchun qurilma yonidagi **Remove** (Olib tashlash) yoki **Turn off for all** (Barchasi uchun o‘chirish)ni bosing. Qurilmalar faqat internetga chiqadi, kompyuterning o‘ziga yoki uy tarmog‘ingizning qolgan qismiga kira olmaydi.
+Kompyuter qurilma yonida **Bu kompyuter orqali ishlayapti.** deb ko‘rsatadi. Bir vaqtda 8 tagacha qurilma ishlashi mumkin, qayta ishga tushirilgandan keyin ham shu uy tarmog‘ida ruxsat saqlanib qoladi. To‘xtatish uchun qurilma yonidagi **Olib tashlash** yoki **Barchasi uchun o‘chirish**ni bosing. Qurilmalar faqat internetga chiqadi, kompyuterning o‘ziga yoki uy tarmog‘ingizning qolgan qismiga kira olmaydi.
 
 Do‘kon, video va yuklamalar kompyuter orqali o‘tadi. Onlayn o‘yinlar esa ko‘pincha proksini chetlab o‘tadi: buning uchun router kerak. Kompyuter o‘chiq bo‘lganda pristavkada ham proksini o‘chiring, aks holda unda internet bo‘lmaydi.
 
@@ -44,10 +42,10 @@ Do‘kon, video va yuklamalar kompyuter orqali o‘tadi. Onlayn o‘yinlar esa k
 
 ## 8 dan eski Android telefon
 
-1. **Address** (Manzil) va **Port** (Port)ni olish uchun yuqoridagi 1 dan 3 gacha bo‘lgan qadamlarni kompyuterda bajaring.
+1. **Manzil** va **Port**ni olish uchun yuqoridagi 1 dan 3 gacha bo‘lgan qadamlarni kompyuterda bajaring.
 2. Telefonda **Settings → Wi-Fi** (yoki **Network & internet → Wi-Fi**) bo‘limini oching. Uy Wi-Fi tarmog‘ingizni bosib turing yoki sozlamalar belgisiga tegib, **Modify network** bandini tanlang.
-3. **Advanced options** bandini oching, **Proxy** uchun **Manual**ni tanlang, kompyuterdagi **Address** va **Port**ni kiriting va **Save** tugmasini bosing.
-4. Telefon brauzerida biror sahifa oching. Birinchi marta u ochilmasligi mumkin. Kompyuterda **Yes, allow** (Ha, ruxsat berish)ni bosing, keyin telefonda sahifani yangilang.
+3. **Advanced options** bandini oching, **Proxy** uchun **Manual**ni tanlang, kompyuterdagi **Manzil** va **Port**ni kiriting va **Save** tugmasini bosing.
+4. Telefon brauzerida biror sahifa oching. Birinchi marta u ochilmasligi mumkin. Kompyuterda **Ha, ruxsat berish**ni bosing, keyin telefonda sahifani yangilang.
 
 Ba’zi ilovalar Wi-Fi proksisini e’tiborsiz qoldiradi va kompyuterni chetlab o‘tadi. Kompyuter o‘chiq bo‘lganda yoki uydan chiqqanda xuddi shu Wi-Fi sozlamalarida **Proxy**ni yana **None**ga qaytaring, aks holda telefonda bu tarmoqda internet bo‘lmaydi.
 
@@ -77,14 +75,14 @@ Televizor yoki pristavkada proksi sozlamasi orqali do‘kon, video va yuklamalar
 
 ## Apple TV, Samsung, LG yoki Xbox
 
-- **Xbox (Series X|S, One):** proksi sozlamasi yo‘q. **Entire computer** (Butun kompyuter) yoqilgan Windows mobil ulanish nuqtasi, Windows internetni ulashish bilan Ethernet kabeli yoki routerdan foydalaning. Qarang: [Xbox](xbox.uz.md).
+- **Xbox (Series X|S, One):** proksi sozlamasi yo‘q. **Butun kompyuter** yoqilgan Windows mobil ulanish nuqtasi, Windows internetni ulashish bilan Ethernet kabeli yoki routerdan foydalaning. Qarang: [Xbox](xbox.uz.md).
 - **Apple TV (tvOS):** oddiy modellarda Wi-Fi sozlamalarida qo‘lda proksi menyusi yo‘q (faqat MDM orqali konfiguratsiya profillari bor). App Store’dagi bepul ilovalar (tvOS 17+), Linux uy shlyuzi, AirPlay ekranni ko‘rsatish, HDMI yoki router uchun [VPN orqali Apple TV](apple-tv.uz.md) sahifasiga qarang.
 - **Samsung (Tizen) va LG (webOS):** oddiy modellarda odatda proksi menyusi yo‘q (faqat IP va DNS). Kompyuterni HDMI kabeli bilan ulang va butun ekranni ko‘rsating.
 - Video pleyer ichidagi translatsiya yoki AirPlay tugmasi yordam bermaydi: televizor videoni o‘zi, VPN’dan chetda yuklaydi. Buning o‘rniga butun ekranni ko‘rsating (ayrim pulli xizmatlar ekranni ko‘rsatishni taqiqlaydi).
 
 ## Tajribali foydalanuvchilar uchun: router
 
-Routerga [o‘z serveringiz](i-have-a-key.uz.md) kerak. Bepul serverlar tez-tez to‘xtab qoladi, shunda butun uy internetsiz qoladi. **All ways and settings → Connect a phone, a TV, a console or a router → Router** (Barcha usullar va sozlamalar → Telefon, televizor, pristavka yoki routerni ulash → Router) bo‘limida dastur WireGuard yoki OpenClash uchun fayl tayyorlaydi va uni nima qilish kerakligini tushuntiradi.
+Routerga [o‘z serveringiz](i-have-a-key.uz.md) kerak. Bepul serverlar tez-tez to‘xtab qoladi, shunda butun uy internetsiz qoladi. **Barcha usullar va sozlamalar → Telefon, televizor, pristavka yoki routerni ulash → Router** bo‘limida dastur WireGuard yoki OpenClash uchun fayl tayyorlaydi va u bilan nima qilish kerakligini tushuntiradi.
 
 ## Ishlamasa
 

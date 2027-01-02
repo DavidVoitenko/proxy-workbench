@@ -11,7 +11,7 @@ order: 10
 
 [English](own-proxy.md)
 
-Vous avez acheté un proxy et voulez que votre ordinateur ou votre téléphone se connecte à Internet par son intermédiaire, comme avec un VPN. Rien à réécrire : l’application comprend une ligne, un tableau, un e-mail avec « Login : … Password : … » ou un lien Telegram.
+Vous avez acheté un proxy et voulez que votre ordinateur ou votre téléphone se connecte à Internet en passant par lui, comme avec un VPN. Rien à réécrire : l’application comprend une ligne, un tableau, un message avec « Login : … Password : … » ou un lien Telegram.
 
 **Le bouton qu’il vous faut : Vérifier et se connecter**
 
@@ -32,7 +32,7 @@ Vous avez acheté un proxy et voulez que votre ordinateur ou votre téléphone s
 
 ## Une adresse ou plusieurs
 
-- **Plusieurs proxys.** Collez-les tous, un par ligne. L’application utilise le plus rapide et passe au suivant si l’un ne répond plus. Si aucun de vos proxys ne répond, elle vous demande avant d’utiliser un serveur gratuit.
+- **Plusieurs proxys.** Collez-les tous, un par ligne. L’application utilise le plus rapide et passe au suivant si l’un ne répond plus. Si aucun de vos proxys ne répond, elle vous demande votre accord avant d’utiliser un serveur gratuit.
 - **Toujours la même adresse.** Ouvrez **Toutes les méthodes et réglages → Pour les utilisateurs avertis → Mes serveurs**, puis appuyez sur **Utiliser** à côté d’un proxy. L’application le gardera.
 - **Une nouvelle adresse à chaque connexion.** Cette solution est faite pour les programmes, pas pour le navigateur : [Une adresse pour mon programme](one-address.fr.md).
 - **Vérifier une longue liste sur votre site.** Consultez [Vérifier ma liste](check-my-list.fr.md).

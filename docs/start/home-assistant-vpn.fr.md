@@ -23,16 +23,16 @@ Cette application locale utilise la même image de conteneur que la passerelle. 
    python -m proxy_workbench.vpn.home_assistant pw_home
    ```
 
-2. Copiez tout le dossier, y compris `.dockerignore`, dans `/addons/pw_home` sur Home Assistant, par exemple via le partage Samba local. Ne mettez aucune clé dans ce dossier.
-3. Ouvrez **Paramètres → Applications → Boutique d’applications** (anciennement **Modules complémentaires**). Recherchez les mises à jour dans le menu, trouvez **Proxy Workbench Home** dans les applications locales et choisissez **Installer**. La compilation nécessite l’image publiée pour votre version. Consultez les [instructions Supervisor](https://developers.home-assistant.io/docs/apps/tutorial/).
+2. Copiez tout le dossier, y compris `.dockerignore` et `translations`, dans `/local_apps/pw_home` (anciennement `/addons/pw_home`) sur Home Assistant, par exemple via Samba. Ne mettez aucune clé dans ce dossier.
+3. Ouvrez **Paramètres → Applications → Boutique d’applications** (anciennement **Modules complémentaires**). Recherchez les mises à jour dans le menu, trouvez **Proxy Workbench Home** dans les applications locales et choisissez **Installer**. La construction nécessite l’image publiée pour votre version. Consultez les [instructions Supervisor](https://developers.home-assistant.io/docs/apps/tutorial/).
 4. Ouvrez **Configuration**. Dans `server`, collez un lien VLESS personnel avec TLS ou Reality. Définissez `password` avec un nouveau mot de passe aléatoire de 12 à 255 caractères ASCII imprimables sans espace. Protégez l’accès aux réglages et aux sauvegardes : ils contiennent les deux secrets.
-5. Sur un réseau domestique de confiance uniquement, réglez le port hôte pour `7890/tcp` sur `7890` s’il est libre. Passez `enabled` à `true`, enregistrez et appuyez sur **Démarrer**. L’application se lance manuellement. À chaque démarrage, elle télécharge le composant VPN dans un nouveau dossier temporaire.
+5. Sur un réseau domestique de confiance uniquement, réglez le port hôte pour `7890/tcp` sur `7890` s’il est libre. Passez `enabled` à `true`, enregistrez et cliquez sur **Démarrer**. L’application se lance manuellement. À chaque démarrage, elle télécharge le composant VPN dans un nouveau dossier temporaire.
 
 ## Connecter une application et vérifier
 
 Choisissez un proxy HTTP ou SOCKS5 dans le client. Indiquez l’adresse locale de Home Assistant, le port choisi, le nom d’utilisateur `workbench` et votre nouveau mot de passe. Avec SOCKS5, activez le DNS distant si cette option existe. Le mot de passe circule sans chiffrement sur le réseau local. Gardez le port fermé vers Internet. Désactivez le retour automatique vers une connexion directe dans le client.
 
-[Vérifiez l’adresse](check-connection.fr.md) dans cette application. Arrêtez l’application Home Assistant et ouvrez une nouvelle page. Si elle charge, vérifiez que votre client ne bascule pas vers une connexion directe.
+[Vérifiez l’adresse](check-connection.fr.md) dans cette application. Arrêtez l’application Home Assistant et ouvrez une nouvelle page. Si elle s’ouvre, vérifiez que votre client ne bascule pas vers une connexion directe.
 
 ## Annuler
 

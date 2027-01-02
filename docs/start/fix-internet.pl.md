@@ -21,7 +21,7 @@ Otwórz kartę **Napraw internet po VPN** i naciśnij **Sprawdź**. Kontrola zos
 
 Sprawdza:
 - Systemowe proxy i automatyczny wybór proxy (PAC lub WPAD) w Windows, macOS i Linuksie.
-- Adresy DNS, w tym te wskazujące na `127.0.0.1` lub niepoprawny adres, gdy nie działa żadna lokalna usługa DNS.
+- Adresy DNS, w tym te wskazujące na `127.0.0.1` lub niedziałający adres, gdy nie działa żadna lokalna usługa DNS.
 - Domyślne trasy i karty sieciowe pozostawione przez aplikacje VPN.
 - Usługi w tle znanych narzędzi VPN i proxy.
 - Zmienne środowiskowe proxy (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `FTP_PROXY`, `NO_PROXY`).
@@ -51,7 +51,7 @@ Niektóre programy ponownie włączają systemowe proxy przy logowaniu lub wedł
 - **macOS:** włączone pliki `.plist` w `~/Library/LaunchAgents`.
 - **Linux:** włączone pliki `.desktop` w `~/.config/autostart`.
 
-Wiersze oznaczone jako zapisujące proxy oznaczają, że polecenie prawdopodobnie zmienia ustawienia proxy. Otwórz Autostart, Harmonogram zadań, Elementy logowania lub ustawienia autostartu środowiska graficznego, znajdź tę nazwę i wyłącz automatyczne proxy w samym programie.
+Wiersze oznaczone jako zapisujące proxy wskazują, że polecenie prawdopodobnie zmienia ustawienia proxy. Otwórz Autostart, Harmonogram zadań, Elementy logowania lub ustawienia autostartu środowiska graficznego, znajdź tę nazwę i wyłącz automatyczne proxy w samym programie.
 
 ## 4. WSL 2 i Docker
 

@@ -27,7 +27,7 @@ order: 34
 
 **Wann ein anderer Weg besser ist:**
 
-Wenn Sie keinen dauerhaft laufenden, verkabelten Linux-Computer haben, passt diese Anleitung nicht. Xbox, Apple TV und die meisten Samsung- oder LG-Fernseher haben kein Proxy-Feld; über ein Gateway läuft ihr Verkehr ohne Änderungen am Router durch ein VPN. Ohne Linux-Server gibt es andere Wege:
+Wenn Sie keinen dauerhaft laufenden, per Kabel verbundenen Linux-Computer haben, passt das Docker-Gateway nicht zu Ihnen. Sie können dennoch das [Web-Gateway unter Mac oder Windows](#ohne-linux-unter-mac-oder-windows) für ausgewählte Geräte starten (HTTP und HTTPS mit sichtbarem Seitennamen) oder den [reinen DNS-Modus für einen Fernseher](#wenn-sie-nur-dns-ändern-können) nutzen, wenn sich am Fernseher nur DNS ändern lässt. Außerdem bleiben weitere Wege:
 
 - [Xbox](xbox.de.md): ein mobiler Hotspot unter Windows, ein Ethernet-Kabel von einem Windows-Computer oder ein Router.
 - [PlayStation](playstation.de.md) und [Nintendo Switch](nintendo-switch.de.md): ein Proxy von einem Android-Handy oder einem Computer.
@@ -36,13 +36,30 @@ Wenn Sie keinen dauerhaft laufenden, verkabelten Linux-Computer haben, passt die
 
 Sie starten einen Container auf diesem Linux-Computer und ändern auf dem Gerät nur **IP**, **Gateway** und **DNS**. Auf Konsole oder Fernseher wird nichts installiert, und der Router bleibt unverändert.
 
-> **Ehrliche Grenzen:** Kostenlose Server gehören Fremden, und deren Betreiber sehen, welche Seiten Ihr Zuhause öffnet (Banken, Zahlungsdienste, Verkäuferkonten und staatliche Dienste [aus unserer Liste](../vpn/finance-domain-sources.md) gehen direkt, sofern Sie das Verbergen der Adresse nicht einschalten). Kostenlose Server taugen für den Store, Videos und Downloads, aber **nicht** für Online-Spiele mit Freunden: Sie sind dafür zu langsam und leiten oft kein UDP weiter. Für Online-Spiele oder den täglichen Heimgebrauch ist [Ihr eigener Server](i-have-a-key.de.md) besser.
+> **Ehrliche Grenzen:** Kostenlose Server gehören Fremden, und deren Betreiber sehen, welche Seiten Ihr Zuhause öffnet (Banken, Zahlungsdienste, Verkäuferkonten und staatliche Dienste [aus unserer Liste](../vpn/finance-domain-sources.md) laufen direkt, sofern Sie das Verbergen der Adresse nicht einschalten). Kostenlose Server taugen für den Store, Videos und Downloads, aber **nicht** für Online-Spiele mit Freunden: Sie sind dafür zu langsam und leiten oft kein UDP weiter. Für Online-Spiele oder den täglichen Heimgebrauch ist [Ihr eigener Server](i-have-a-key.de.md) besser.
 
 ### Wenn Sie nur DNS ändern können
 
-DNS nennt einem Gerät die Adresse einer Website. Das Gateway bestimmt den Weg. Selbst wenn DNS die Adresse des Containers zurückgibt, kann der Seitenname am Anfang der Verbindung (SNI) verborgen sein. Ein Browser kann mehrere Seiten über eine Verbindung zu einem gemeinsamen Server abrufen. Das Gateway kann die Namen in verschlüsselten Anfragen nicht lesen. Eine App mit eigenem DNS geht vielleicht direkt.
+Auf einem Mac- oder Windows-Computer können Sie einen kleinen reinen DNS-Modus für einen Fernseher starten, bei dem sich nur DNS ändern lässt:
 
-Einen reinen DNS-Modus gibt es hier nicht. Wenn Sie DNS bereits geändert haben, stellen Sie den vorherigen Wert wieder her. Sie können [einen Router mit eigenem Server nutzen](home-router.de.md). Für Apps mit Feldern für Proxy, Benutzer und Passwort siehe [Home Assistant](home-assistant-vpn.de.md).
+```sh
+python -m proxy_workbench.vpn.home.desktop tv --host 192.168.1.10 --device 192.168.1.60 --port 19101 --site example.com --router-dns 192.168.1.1 --allow-direct
+```
+
+So funktioniert es:
+
+- Nur die mit `--device` genannten Geräte erhalten Antworten. Dies ist kein offener Resolver, und jede Anfrage unterliegt strengen Größen- und Ratenlimits.
+- Für jede mit `--site` angegebene Website (und ihre Unterdomains) antwortet DNS mit der Adresse dieses Computers und lehnt IPv6- sowie HTTPS/SVCB-Einträge ab.
+- HTTPS-Verbindungen mit sichtbarem Seitennamen (SNI) werden unverändert über Ihren festen persönlichen Serverport (`--port`) geleitet. Dieser Port muss auf Ihren eigenen TLS-, Reality- oder WireGuard-Server zeigen, wobei das Verbergen der Adresse aus und der einfache Schutz eingeschaltet ist.
+- Andere Websites und deren DNS laufen direkt über `--router-dns`. Sie müssen `--allow-direct` übergeben, um das ausdrücklich zu bestätigen.
+
+Ehrliche Grenzen:
+
+- Unterstützt wird nur HTTPS mit sichtbarem Seitennamen. Encrypted ClientHello (ECH) und Apps mit eigenem DNS werden nicht erfasst.
+- Ist ein stärkerer Schutz aktiv (Notausschalter, Verbergen der Adresse, doppelter Schutz oder Tor), verweigert das Programm den Start.
+- Zum Zurückstellen beenden Sie den Befehl mit `Ctrl+C` und stellen das DNS am Fernseher wieder auf **Automatisch**.
+
+Im Linux-Docker-Container gibt es weiterhin keinen reinen DNS-Modus. Sie können auch [einen Router mit eigenem Server nutzen](home-router.de.md). Für Apps mit Feldern für Proxy, Benutzername und Passwort siehe [Home Assistant](home-assistant-vpn.de.md).
 
 ### Wenn Sie Starlink nutzen
 
@@ -50,7 +67,7 @@ Sie brauchen einen Ethernet-Anschluss am Router oder einen kompatiblen Adapter. 
 
 ## Einrichtung
 
-1. Laden Sie [compose.gateway.yml](../../compose.gateway.yml) in einen Ordner auf Ihrem verkabelten Linux-Computer (Raspberry Pi, Mini-PC oder kompatibles NAS) herunter.
+1. Laden Sie [compose.gateway.yml](../../compose.gateway.yml) in einen Ordner auf Ihrem per Kabel verbundenen Linux-Computer (Raspberry Pi, Mini-PC oder kompatibles NAS) herunter.
 2. Erstellen Sie daneben eine Datei `.env` mit Ihrer kabelgebundenen Netzwerkkarte, Ihrem Heim-Subnetz, der Router-Adresse und einer freien Adresse für den Container (Werte in einfachen Anführungszeichen):
 
    ```sh
@@ -124,7 +141,7 @@ Alle Einstellungen kommen in die Datei `.env`. Ein Gerät wird über seine Adres
 PW_VPN_DIRECT_WHEN_DOWN='192.168.1.70'
 ```
 
-Solange ein Server arbeitet, läuft der Fernseher wie alle anderen über das VPN. Sobald keiner arbeitet, geht er direkt ins Internet, und alle anderen Geräte bleiben gesperrt. Der Wechsel dauert bis zu etwa einer Minute; sobald ein Server zurück ist, läuft der Fernseher wieder darüber. Während er direkt geht, sehen Websites Ihre echte Adresse, und bei Ihnen gesperrte Inhalte öffnen sich nicht.
+Solange ein Server funktioniert, läuft der Fernseher wie alle anderen über das VPN. Wenn keiner funktioniert, geht er direkt ins Internet, und alle anderen Geräte bleiben gesperrt. Der Wechsel dauert bis zu etwa einer Minute; sobald ein Server zurück ist, läuft der Fernseher wieder darüber. Während er direkt geht, sehen Websites Ihre echte Adresse, und bei Ihnen gesperrte Inhalte öffnen sich nicht.
 
 Ein Gerät, das auch in `PW_VPN_DEVICES` steht, bleibt gesperrt: Diese Liste bedeutet „nur über das VPN“. Wenn der Container selbst ausgeschaltet ist, hat keines seiner Geräte Internet.
 
@@ -134,9 +151,9 @@ Ein Gerät, das auch in `PW_VPN_DEVICES` steht, bleibt gesperrt: Diese Liste bed
 PW_VPN_KIDS='192.168.1.60, 192.168.1.61'
 ```
 
-Für diese Geräte lehnt der Container Websites für Erwachsene ab: rund 48.000 Namen aus der öffentlichen [Liste von Steven Black](https://github.com/StevenBlack/hosts) samt allem darunter. Er lädt die Liste über das VPN und erneuert sie einmal pro Woche. Klappt eine Erneuerung nicht, bleibt die alte Liste aktiv. Gibt es noch gar keine Liste, wie beim ersten Start, bleiben diese Geräte **ohne Internet**, bis sie da ist.
+Für diese Geräte lehnt der Container Websites für Erwachsene ab: rund 48.000 Namen aus der öffentlichen [Liste von Steven Black](https://github.com/StevenBlack/hosts) samt allen Unterdomains. Er lädt die Liste über das VPN und erneuert sie einmal pro Woche. Klappt eine Erneuerung nicht, bleibt die alte Liste aktiv. Gibt es noch gar keine Liste, wie beim ersten Start, bleiben diese Geräte **ohne Internet**, bis sie da ist.
 
-**Das ist eine Hilfe und keine Garantie.** Er kennt nur Namen auf der Liste; eine neue Seite kommt durch, ebenso Bilder in Suchmaschinen, Messengern und sozialen Netzwerken. Ein Kind umgeht das über Mobilfunk, ein anderes VPN oder einen Proxy auf dem Gerät, eine andere Adresse oder ein anderes Gateway in den Netzwerkeinstellungen, über IPv6 im Router oder einen Browser, der Seitennamen verbirgt. Der Container kann auch keinen Familienfilter eines DNS-Dienstes nur für ein Gerät einschalten, weil er einen DNS für alle nutzt. Richten Sie zusätzlich die Kindersicherung auf Handy, Konsole oder Fernseher ein.
+**Das ist eine Hilfe und keine Garantie.** Er kennt nur Namen auf der Liste; eine neue Seite kommt durch, ebenso Bilder in Suchmaschinen, Messengern und sozialen Netzwerken. Ein Kind umgeht das über Mobilfunk, ein anderes VPN oder einen Proxy auf dem Gerät, eine andere Adresse oder ein anderes Gateway in den Netzwerkeinstellungen, über IPv6 im Router oder einen Browser, der Seitennamen verbirgt. Der Container kann auch keinen Familienfilter eines DNS-Dienstes nur für ein Gerät einschalten, weil er einen DNS-Server für alle nutzt. Richten Sie zusätzlich die Kindersicherung auf Handy, Konsole oder Fernseher ein.
 
 ### Weniger Werbung
 
@@ -152,14 +169,46 @@ Für alle Geräte lehnt der Container die Namen von Werbung und Trackern ab, mit
 PW_VPN_UDP='yes'
 ```
 
-Spiele und Sprache brauchen UDP, und viele kostenlose Server leiten es nicht weiter. Mit dieser Einstellung probiert der Container nach dem Verbinden bis zu acht funktionierende Server aus und behält den mit UDP und der geringsten Verzögerung. Das dauert etwa eine halbe Minute, Downloads können dabei abbrechen. Während jemand spielt, wechselt er den Server nicht. `devices` und `steps` zeigen die Verzögerung.
+Spiele und Sprachchats brauchen UDP, und viele kostenlose Server leiten es nicht weiter. Mit dieser Einstellung probiert der Container nach dem Verbinden bis zu acht funktionierende Server aus und behält den mit UDP und der geringsten Verzögerung. Das dauert etwa eine halbe Minute, Downloads können dabei abbrechen. Während jemand spielt, wechselt er den Server nicht. `devices` und `steps` zeigen die Verzögerung.
 
 ## IPv6 prüfen
 
-Der Container verarbeitet nur IPv4. Wenn Ihr Router IPv6 vergibt, behalten Geräte die IPv6-Adresse und das IPv6-DNS des Routers; ein Teil ihres Verkehrs geht dann direkt am VPN vorbei, selbst wenn kein VPN-Server läuft.
+Der Container verarbeitet nur IPv4. Wenn Ihr Router IPv6 vergibt, behalten Geräte die IPv6-Adresse und die IPv6-DNS-Adresse des Routers; ein Teil ihres Verkehrs geht dann direkt am VPN vorbei, selbst wenn kein VPN-Server läuft.
 
-- **Woran man es merkt:** Die Netzwerkdetails des Geräts zeigen eine IPv6-Adresse oder ein IPv6-DNS (lange Adressen mit Doppelpunkten `:`), eine IP-Prüfseite zeigt Ihre normale Adresse oder Ihr normales Land statt des VPN-Landes, oder Seiten öffnen sich weiterhin, obwohl kein VPN-Server antwortet.
+- **Woran man es merkt:** Die Netzwerkdetails des Geräts zeigen eine IPv6-Adresse oder eine IPv6-DNS-Adresse (lange Adressen mit Doppelpunkten `:`), eine IP-Prüfseite zeigt Ihre normale Adresse oder Ihr normales Land statt des VPN-Landes, oder Seiten öffnen sich weiterhin, obwohl kein VPN-Server antwortet.
 - **So beheben Sie es:** Schalten Sie IPv6 zuerst in den Router-Einstellungen aus (die meisten Fernseher, Konsolen und Handys haben keinen eigenen IPv6-Schalter). Unter Windows können Sie zusätzlich in den Eigenschaften des Netzwerkadapters **Internetprotokoll, Version 6 (TCP/IPv6)** deaktivieren.
+
+## Ohne Linux: unter Mac oder Windows
+
+Wenn Sie keinen dauerhaft laufenden Linux-Computer haben, können Sie ein IPv4-Web-Gateway im Vordergrund auf einem normalen Mac- oder Windows-Computer für ausgewählte Geräte starten:
+
+```sh
+python -m proxy_workbench.vpn.home.desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only
+```
+
+- `--host` ist die Adresse dieses Computers in einem privaten Heimnetz (kein öffentliches WLAN und kein virtueller Adapter).
+- `--device` ist die Adresse jedes Geräts, das das Gateway nutzen darf (wiederholen Sie `--device` für weitere Geräte, bis zu 16).
+- `--port` ist ein fester persönlicher Serverport, der in Proxy Workbench geöffnet wurde (Ihr eigener TLS-, Reality- oder WireGuard-Server, niemals ein fremder Server).
+- `--ipv4-only` bestätigt, dass IPv6 auf dem Gerät ausgeschaltet ist.
+
+Was sicher bleibt:
+
+- Das Programm ändert weder Routen noch Firewall-Regeln, Systemproxy oder ARP auf diesem Computer und aktiviert keine Paketweiterleitung. Die Internetfreigabe muss ausgeschaltet sein.
+- Wenn Sie es mit `Ctrl+C` beenden oder das Programm abstürzt, bleibt das Netz dieses Computers genau so, wie es vorher war.
+- Wenn der VPN-Serverport stoppt, sich ändert oder unerreichbar wird, stoppt das Gateway und leitet den Webverkehr des Geräts nicht direkt weiter.
+
+Was Sie brauchen und ehrliche Grenzen:
+
+- Die Ports 53, 80 und 443 müssen auf `--host` frei sein (unter macOS brauchen Ports unter 1024 Administratorrechte, zum Beispiel `sudo`).
+- Dieser Modus verarbeitet nur IPv4-HTTP und -HTTPS mit sichtbarem Seitennamen (SNI). UDP, Online-Spiele und verborgenes SNI (ECH) werden nicht unterstützt.
+- Wählen Sie auf jedem Gerät **Manuell** (oder **Statisch**) für IPv4. Behalten Sie die eigene IP-Adresse und Subnetzmaske des Geräts bei. Tragen Sie nur bei **Gateway** und **DNS** die Adresse dieses Computers (`--host`) ein. Um ein Gerät auf normales Internet zurückzustellen, schalten Sie IP und DNS wieder auf **Automatisch**.
+
+## Nachtverkehr von Heimgeräten
+
+Sie können sehen, welches Heimgerät zwischen Mitternacht und 06:00 Uhr wie viele Daten wohin herunterlädt – gezählt wird nur im Arbeitsspeicher dieses Computers. Diese Funktion ist standardmäßig aus, wird höchstens 24 Stunden lang (oder bis zum nächsten Kalendertag) behalten, auf 512 Zeilen begrenzt, niemals in eine Datei geschrieben und niemals nach außen gesendet. Sie funktioniert nur im Modus „VPN für das ganze Zuhause“, nicht im reinen TV-DNS-Modus.
+
+- Fügen Sie unter Mac oder Windows dem Befehl `gateway` oben `--night` hinzu. Die Summen werden ausgegeben, wenn Sie `Ctrl+C` drücken.
+- Starten Sie beim Linux-Docker-Gateway den Container-Befehl mit `python -m proxy_workbench.vpn.home.night --gateway` und lesen Sie die aktuellen Summen mit `python -m proxy_workbench.vpn.home.night show` aus.
 
 ## Wenn ein Server ausfällt und wie Sie zurückstellen
 

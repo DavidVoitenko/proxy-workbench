@@ -26,7 +26,7 @@ Bu yerli tətbiq şlüzlə eyni konteyner təsvirindən istifadə edir. Supervis
 2. Bütün qovluğu `.dockerignore` daxil olmaqla Home Assistant-da `/addons/pw_home` qovluğuna köçürün, məsələn yerli Samba paylaşımı ilə. Açarları bu qovluqdan kənarda saxlayın.
 3. **Settings → Apps → App store** (əvvəllər **Add-ons**) bölməsini açın. Menyuda yeniləmələri yoxlayın, yerli tətbiqlər arasında **Proxy Workbench Home** tətbiqini tapın və **Install** seçin. Yığım üçün versiyanızın dərc olunmuş təsviri lazımdır. Baxın: [Supervisor təlimatları](https://developers.home-assistant.io/docs/apps/tutorial/).
 4. **Configuration** bölməsini açın. `server` sahəsinə TLS və ya Reality ilə bir şəxsi VLESS keçidi yapışdırın. `password` sahəsinə boşluqsuz 12-dən 255-dək çap edilə bilən ASCII simvolundan ibarət yeni təsadüfi şifrə təyin edin. Ayarlara və ehtiyat nüsxələrə girişi qoruyun. Onlarda hər iki gizli məlumat saxlanılır.
-5. Yalnız etibarlı ev şəbəkəsində `7890/tcp` üçün host portunu boşdursa `7890` edin. `enabled` seçimini true edin, yadda saxlayın və **Start** basın. Tətbiq əllə işə düşür. Hər işə düşmə VPN komponentini yeni müvəqqəti qovluğa yükləyir.
+5. Yalnız etibarlı ev şəbəkəsində `7890/tcp` üçün host portunu boşdursa `7890` edin. `enabled` seçimini true edin, yadda saxlayın və **Start** düyməsinə basın. Tətbiq əllə işə düşür. Hər işə düşmə VPN komponentini yeni müvəqqəti qovluğa yükləyir.
 
 ## Bir tətbiqi qoşun və yoxlayın
 
@@ -36,6 +36,6 @@ Həmin tətbiqdə [ünvanı yoxlayın](check-connection.az.md). Home Assistant t
 
 ## Geri qaytarma
 
-Klientin əvvəlki proxy ayarlarını bərpa edin. Tətbiqi dayandırın, `enabled` seçimini söndürün, host portunu təmizləyin və yadda saxlayın. Artıq lazım deyilsə, gizli məlumatları silin və ya tətbiqi quraşdırmadan silin.
+Klientin əvvəlki proxy ayarlarını bərpa edin. Tətbiqi dayandırın, `enabled` seçimini söndürün, host portunu təmizləyin və yadda saxlayın. Artıq lazım deyilsə, gizli məlumatları silin və ya tətbiqi silin.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)-da layihəyə yazın.

@@ -13,15 +13,19 @@ order: 0
 
 Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krótkich kroków.
 
-**VPN czy proxy?** VPN kieruje strony i programy przez inny serwer. Twoja sieć widzi wtedy ten serwer, ale nie wie, jakie strony otwierasz. Gdy aplikacja korzysta z darmowego proxy albo sposobu bez serwera, Twoja sieć nadal widzi te strony. Proxy działa podobnie, ale tylko dla jednego programu i zwykle nie ukrywa tego przed Twoją siecią.
+**VPN czy proxy?** VPN kieruje strony i programy przez inny serwer. Twoja sieć widzi wtedy ten serwer, ale nie widzi, jakie strony otwierasz. Gdy aplikacja korzysta z darmowego proxy albo sposobu bez serwera, Twoja sieć nadal widzi te strony. Proxy działa podobnie, ale tylko dla jednego programu i zwykle nie ukrywa tego przed Twoją siecią.
 
 ## 1. Chcę otwierać strony
 
 - **Na tym komputerze:** [połącz się jednym przyciskiem](connect.pl.md).
-- **Tylko w przeglądarce, bez instalowania:** [rozszerzenie do przeglądarki](extension.pl.md).
 - **Na telefonie z Androidem:** [ten sam przycisk w telefonie](phone-android.pl.md).
 - **Na iPhonie:** [odpowiedz na trzy pytania i wybierz jeden sposób](iphone.pl.md) (wszystkie opcje: [z komputerem](phone-iphone.pl.md) albo [bez komputera](iphone-without-computer.pl.md)).
 - **Przez kupione proxy:** [połącz się przez własne proxy](own-proxy.pl.md).
+
+<details markdown="1">
+<summary>Więcej sytuacji</summary>
+
+- **Tylko w przeglądarce, bez instalowania:** [rozszerzenie do przeglądarki](extension.pl.md).
 - **ChatGPT i inne usługi AI:** [znajdź adres, który zaakceptują](ai-services.pl.md).
 - **Telegram:** [przywróć wiadomości](telegram.pl.md).
 - **We wszystkich programach albo tylko dla niektórych stron:** [wybierz, co przechodzi przez VPN](whole-computer.pl.md).
@@ -29,17 +33,25 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 - **Telewizor, konsola albo cały dom:** [przenieś tam VPN](tv-console-router.pl.md) ([PlayStation](playstation.pl.md), [Nintendo Switch](nintendo-switch.pl.md), [Xbox](xbox.pl.md), [Android TV i inne telewizory](android-tv.pl.md)).
 - **Konkretny kraj:** [wybierz kraj](choose-country.pl.md).
 - **Czy ten serwer jest dobry?** [Sprawdź szybkość i adres](check-connection.pl.md).
-- **Czy to jest bezpieczne?** [Kto co widzi](is-it-safe.pl.md).
+- **Czy to bezpieczne?** [Kto co widzi](is-it-safe.pl.md).
 - **Czym jest VPN?** [Proxy, VPN, Tor lub DNS](vpn-proxy-tor-dns.pl.md).
 - **Aktualna lista sprawdzonych serwerów:** [działające serwery i mapa](https://proxyworkbench.com/servers.pl.html).
+
+</details>
 
 ## 2. Potrzebuję proxy, a nie VPN
 
 - **Darmowych:** [znajdź działające darmowe proxy](find-free-proxies.pl.md).
 - **Mam listę:** [sprawdź swoją listę](check-my-list.pl.md).
 - **Do programu:** [jeden adres, który sam zmienia proxy](one-address.pl.md).
+
+<details markdown="1">
+<summary>Więcej sytuacji</summary>
+
 - **Do skryptu, agenta AI lub n8n:** [połącz go](api-mcp-n8n.pl.md).
-- **Jak darmowy VPN:** [połącz się przez darmowe proxy](free-proxies-vpn.pl.md).
+- **Jako darmowy VPN:** [połącz się przez darmowe proxy](free-proxies-vpn.pl.md).
+
+</details>
 
 ## 3. Chcę przekazać komuś aplikację
 
@@ -64,7 +76,7 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 
 ## Dla zaawansowanych
 
-Nie musisz korzystać z tych możliwości, aby zacząć.
+Aby zacząć, nie potrzebujesz niczego z tej listy.
 
 - **Połącz się z własnym serwerem za pomocą linku, na przykład `vless://…`:** [własny serwer](i-have-a-key.pl.md).
 - **Co wynająć, aby mieć bezpieczny własny VPN:** [ceny i sprzedawcy](buy-own-vpn.pl.md).

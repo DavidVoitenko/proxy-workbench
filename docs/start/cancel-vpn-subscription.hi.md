@@ -15,7 +15,7 @@ order: 7
 
 ## App Store (iPhone, iPad, Mac)
 
-1. iPhone पर **सेटिंग्स** खोलें, अपने नाम पर टैप करें, फिर **सदस्यताएँ** (Subscriptions) पर। Mac पर App Store खोलें, अपने नाम पर क्लिक करें, फिर **Subscriptions** पर।
+1. iPhone पर **सेटिंग्स** खोलें, अपने नाम पर टैप करें, फिर **सब्सक्रिप्शन** (Subscriptions) पर। Mac पर App Store खोलें, अपने नाम पर क्लिक करें, फिर **Subscriptions** पर।
 2. VPN चुनें और **सदस्यता रद्द करें** (Cancel Subscription) दबाएँ ([Apple](https://support.apple.com/en-us/118428))।
 
 सूची में नहीं है? जाँचें कि रसीद पर कौन-सा Apple खाता है। हो सकता है कोई दूसरी कंपनी बिल काट रही हो।
@@ -36,7 +36,7 @@ order: 7
 रिफ़ंड का वादा नहीं होता: यह खरीदारी और देश पर निर्भर करता है।
 
 - **Apple:** [reportaproblem.apple.com](https://reportaproblem.apple.com/) पर साइन इन करें, **Request a refund** चुनें, वजह लिखें, खरीदी गई चीज़ चुनें और भेज दें। जवाब आमतौर पर 24 से 48 घंटे में आता है। जो भुगतान अभी पेंडिंग है, उसका रिफ़ंड अभी नहीं हो सकता ([Apple](https://support.apple.com/en-us/118223))।
-- **Google Play, खरीदारी के 48 घंटे के भीतर:** आपको Google से रिफ़ंड मिल सकता है। [play.google.com](https://play.google.com/) पर अपनी प्रोफ़ाइल तस्वीर दबाएँ, फिर **भुगतान और सदस्यताएँ** (Payments & subscriptions), **बजट और ऑर्डर इतिहास** (Budget & order history), और ऑर्डर के पास **समस्या की शिकायत करें** (Report a problem) दबाएँ ([Google](https://support.google.com/googleplay/answer/15574897))। इसके बाद ऐप बनाने वाले को लिखें ([नियम](https://support.google.com/googleplay/answer/15574908))।
+- **Google Play, खरीदारी के 48 घंटे के भीतर:** आपको Google से रिफ़ंड मिल सकता है। [play.google.com](https://play.google.com/) पर अपनी प्रोफ़ाइल तस्वीर दबाएँ, फिर **भुगतान और सदस्यताएँ** (Payments & subscriptions), **बजट और ऑर्डर इतिहास** (Budget & order history), और ऑर्डर के पास **समस्या की रिपोर्ट करें** (Report a problem) दबाएँ ([Google](https://support.google.com/googleplay/answer/15574897))। इसके बाद ऐप बनाने वाले को लिखें ([नियम](https://support.google.com/googleplay/answer/15574908))।
 - **ऐसा कोई शुल्क जो आपने नहीं किया,** उसकी शिकायत आप 120 दिनों के भीतर Google से कर सकते हैं ([Google](https://support.google.com/googleplay/answer/2479637))।
 
 रिफ़ंड और रद्दीकरण दो अलग चीज़ें हैं: सदस्यता भी रद्द करें।

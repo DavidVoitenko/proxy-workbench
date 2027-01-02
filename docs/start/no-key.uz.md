@@ -9,7 +9,7 @@ description: "Bu sahifa ko‘chirildi: endi bitta tugmaning o‘zi yo‘l topadi
 
 [English](no-key.md)
 
-Endi o‘zingizga tegishli hech narsa kerak emas. **Connect** (Ulanish) tugmasini bosing, ilova yo‘lni o‘zi qidiradi: [Bloklangan saytlarni bitta tugma bilan oching](connect.uz.md).
+Endi o‘zingizga tegishli hech narsa kerak emas. **Ulanish** tugmasini bosing, ilova yo‘lni o‘zi qidiradi: [Bloklangan saytlarni bitta tugma bilan oching](connect.uz.md).
 
 Telefonda: [Android](phone-android.uz.md) · [iPhone](phone-iphone.uz.md)
 

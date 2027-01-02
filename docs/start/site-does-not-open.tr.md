@@ -37,7 +37,7 @@ Adresi yazın. Uygulama sorunun nedenini bulup işe yarayabilecek bir düğme ö
 ## İşe yaramadıysa
 
 - **“Site buradan açılıyor.”** Ağınız siteyi engellemiyor. Sayfayı yenileyin veya tarayıcı eklentilerini kapatın.
-- **Site açılıyor ama mesajlaşma uygulaması açılmıyor.** Mesajlaşma uygulaması başka adresler de kullanır. [Bağlan](connect.tr.md) düğmesine basın.
+- **Site açılıyor ama mesajlaşma uygulaması açılmıyor.** Mesajlaşma uygulaması başka adresler de kullanır. [**Bağlan**](connect.tr.md) düğmesine basın.
 - **“Bu bir tahmin.”** Bazı denemeler yanıt vermedi. Bir dakika bekleyip **Öğren** düğmesine yeniden basın.
 - **Yalnızca bankalar gibi birkaç site açılıyor.** [Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md) sayfasını okuyun.
 - **Bir yapay zekâ hizmeti sizi kabul etmiyor.** [ChatGPT ve diğer yapay zekâ hizmetleri](ai-services.tr.md) sayfasına bakın.

@@ -17,13 +17,11 @@ Başqa VPN və ya proksi tətbiqindən Proxy Workbench-ə keçirsiniz və bağla
 
 **Nə köçürülmür:** OpenVPN (`.ovpn`), IKEv2, SoftEther və yalnız e-poçt və şifrə ilə daxil olunan qapalı ödənişli VPN tətbiqləri. Provayder hesab panelində WireGuard `.conf` faylı təklif edirsə, onun əvəzinə həmin faylı idxal edə bilərsiniz.
 
-Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
-
 1. Köhnə tətbiqinizdə (məsələn, Hiddify, v2rayN, Nekobox, Clash, Outline, WireGuard və ya AmneziaVPN) server keçidlərinizi və ya abunəlik URL-inizi kopyalayın, ya da konfiqurasiya faylını ixrac edin. Açarları məxfi saxlayın.
-2. İki tətbiqin bir-birinə mane olmaması üçün köhnə VPN tətbiqini ayırın və bağlayın ([İstənilən VPN-i necə söndürməli və ya silməli](turn-off-vpn.az.md)).
-3. Proxy Workbench-i açın, **Internet** (İnternet) bölməsinə keçin və **I have my own proxy** (Öz proxy-m var) düyməsinə basın.
-4. Keçidlərinizi və ya `https://` abunəliyinizi yapışdırın, ya da `.conf`, YAML və ya JSON faylı yükləmək üçün **What else fits → Open the file** (Başqa nə uyğun gəlir → Faylı aç) düyməsinə basın. Android-də **Daha çox → Öz serveriniz və ya proxy** bölməsini açın, sonra yapışdırın, **QR kodu skan et** və ya **Faylı aç** seçin.
-5. **Check and connect** (Yoxla və qoşul) düyməsinə basın. Birbaşa açılan sayt istisnalarınız (məsələn, bankınız) var idisə, onları **All ways and settings → Choose which sites go through the connection → Everything except** (Bütün üsullar və ayarlar → Bağlantıdan hansı saytların keçəcəyini seç → Bunlardan başqa hamısı) bölməsində əlavə edin ([VPN-dən nəyin keçəcəyini seçin](whole-computer.az.md)).
+2. İki tətbiqin bir-birinə mane olmaması üçün köhnə VPN tətbiqində bağlantını kəsin və onu bağlayın ([İstənilən VPN-i necə söndürməli və ya silməli](turn-off-vpn.az.md)).
+3. Proxy Workbench-i açın, **İnternet** bölməsinə keçin və **Öz proxy-m var** düyməsinə basın.
+4. Keçidlərinizi və ya `https://` abunəliyinizi yapışdırın, ya da `.conf`, YAML və ya JSON faylı yükləmək üçün **Başqa nə uyğundur → Faylı aç** düyməsinə basın. Android-də **Daha çox → Öz serveriniz və ya proxy** bölməsini açın, sonra yapışdırın, **QR kodu skan et** və ya **Faylı aç** seçin.
+5. **Yoxla və qoşul** düyməsinə basın. Birbaşa açılan sayt istisnalarınız (məsələn, bankınız) var idisə, onları **Bütün üsullar və ayarlar → Bağlantıdan hansı saytların keçdiyini seç → Bunlardan başqa hamısı** bölməsində əlavə edin ([VPN-dən nəyin keçəcəyini seçin](whole-computer.az.md)).
 
 ## Alınmadısa
 

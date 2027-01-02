@@ -27,7 +27,7 @@ class Together(unittest.TestCase):
         for code in ('ar', 'fa', 'ur'):
             pack = read(UI / 'i18n' / f'{code}.js', code)
             pack = pack if isinstance(pack, dict) else pack[0]
-            for key in ('link', 'hint', 'drop', 'choose', 'err.ext', 'err.manyFiles'):
+            for key in ('link', 'title', 'hint', 'drop', 'err.ext', 'err.manyFiles'):
                 with self.subTest(code=code, key=key):
                     self.assertRegex(pack['workspace.unblock.wgConf.' + key], '\u200e\\.conf')
 
