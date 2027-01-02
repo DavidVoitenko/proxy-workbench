@@ -57,9 +57,12 @@ async function requestJson(url, options, limit) {
   const timer = setTimeout(() => controller.abort(), 6000);
   try {
     const response = await fetch(url, {...options, signal: controller.signal, redirect: 'error'});
+    const rawDate = response.headers?.get?.('date');
+    const parsedDate = rawDate ? Date.parse(rawDate) : NaN;
+    const serverNow = Number.isFinite(parsedDate) && parsedDate >= Date.parse('2024-01-01T00:00:00Z') ? parsedDate : null;
     let body;
     try { body = await readJson(response, limit); } catch { body = null; }
-    return {status: response.status, body};
+    return {status: response.status, body, serverNow};
   } finally {
     clearTimeout(timer);
     controller.abort();
@@ -156,18 +159,25 @@ async function allowed(id, number) {
 
 async function fresh() {
   try {
-    const {status, body} = await requestJson(LIST_BASE + 'fresh.json', {cache: 'no-store'}, 262144);
-    if (status === 200) return parseFresh(body);
+    const {status, body, serverNow} = await requestJson(LIST_BASE + 'fresh.json', {cache: 'no-store'}, 262144);
+    if (status === 200) return parseFresh(body, serverNow ?? Date.now());
   } catch { return; }
 }
 
-function parseFresh(body) {
+async function history() {
+  try {
+    const {status, body, serverNow} = await requestJson(LIST_BASE + 'history.json', {cache: 'no-store'}, 524288);
+    if (status === 200) return parseHistory(body, serverNow ?? Date.now());
+  } catch { return; }
+}
+
+function parseFresh(body, nowMs = Date.now()) {
   try {
     if (!object(body) || !count(body.published)) return;
     const stamp = body.checked_at;
     if (typeof stamp !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(stamp)) return;
     const time = Date.parse(stamp);
-    if (new Date(time).toISOString() !== stamp.replace('Z', '.000Z') || time > Date.now() + 300000) return;
+    if (new Date(time).toISOString() !== stamp.replace('Z', '.000Z') || time > nowMs + 300000) return;
     const profiles = object(body.iphone_profiles) ? body.iphone_profiles : null;
     const available = new Set(Array.isArray(profiles?.countries) ? profiles.countries.filter(country) : []);
     if (profiles && Object.hasOwn(profiles, 'by_format')) {
@@ -177,14 +187,36 @@ function parseFresh(body) {
     }
     const counts = object(body.countries) ? Object.entries(body.countries).filter(([cc, n]) =>
       country(cc) && cc !== 'XX' && cc !== 'ZZ' && count(n) && n > 0 && n <= body.published) : [];
+    const allCountries = new Map([...counts].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)));
     // Match the country picker in docs/iphone.js.
     const min = counts.some(([, n]) => n >= 10) ? 10 : 1;
     const countries = new Map(counts.filter(([cc, n]) => n >= min && available.has(cc))
       .sort(([a, x], [b, y]) => y - x || a.localeCompare(b)));
-    const age = Math.max(0, Date.now() - time);
-    return {total: body.published, countries, age, stale: age > 86400000,
+    const age = Math.max(0, nowMs - time);
+    return {total: body.published, countries, allCountries, age, stale: age > 86400000,
             latency: object(body.median_ms) ? body.median_ms : {},
             ready: body.published > 0 && (!profiles || (count(profiles.sing_box) && profiles.sing_box > 0))};
+  } catch { return; }
+}
+
+function parseHistory(body, nowMs = Date.now()) {
+  try {
+    if (!object(body) || !Array.isArray(body.rows)) return;
+    if (Object.hasOwn(body, 'schema') && body.schema !== 1) return;
+    const byTs = new Map();
+    for (const item of body.rows) {
+      if (!object(item) || typeof item.t !== 'string' || !count(item.servers)) continue;
+      if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(item.t)) continue;
+      const time = Date.parse(item.t);
+      if (new Date(time).toISOString() !== item.t.replace('Z', '.000Z') || time > nowMs + 600000) continue;
+      byTs.set(time, item.servers);
+    }
+    const nums = [...byTs.entries()].sort((a, b) => a[0] - b[0]).slice(-24).map(([, n]) => n);
+    if (!nums.length) return;
+    nums.sort((a, b) => a - b);
+    const mid = Math.floor(nums.length / 2);
+    const median24 = nums.length % 2 === 1 ? nums[mid] : Math.round((nums[mid - 1] + nums[mid]) / 2);
+    return {median24, rows: nums.length};
   } catch { return; }
 }
 
@@ -246,9 +278,56 @@ function share(ui) {
     '&text=' + encodeURIComponent(ui.shareText)};
 }
 
+function statusAgo(ui, age) {
+  const minutes = Math.floor(Math.max(0, age) / 60000);
+  if (!minutes) return ui.now;
+  const [unit, scale] = minutes >= 1440 ? ['day', 1440] : minutes >= 60 ? ['hour', 60] : ['minute', 1];
+  return new Intl.RelativeTimeFormat(ui.lang).format(-Math.floor(minutes / scale), unit);
+}
+
+function statusView(ui, data, hist) {
+  const pageUrl = ui.lang === 'ru' ? 'https://proxyworkbench.com/status.ru.html' : 'https://proxyworkbench.com/status.html';
+  const median = hist?.median24 ?? null;
+  let sentence, detail = '', top = [];
+  if (!data) {
+    sentence = ui.statusUnknown;
+    detail = ui.statusOffline;
+  } else if (data.age > 43200000) {
+    sentence = ui.statusUnknown;
+    detail = ui.statusOld.replace('{when}', statusAgo(ui, data.age));
+  } else {
+    const low = median !== null && data.total < median / 2;
+    const when = statusAgo(ui, data.age);
+    if (data.age < 18000000 && data.total > 0 && !low) {
+      sentence = ui.statusOk.replace('{n}', number(ui, data.total)).replace('{when}', when);
+    } else {
+      sentence = ui.statusWarn;
+      detail = number(ui, data.total) + ' · ' + when;
+    }
+    top = [...(data.allCountries || data.countries)].slice(0, 5);
+  }
+  const lines = [sentence];
+  if (detail) lines.push(detail);
+  if (top.length) {
+    lines.push('', ui.statusTop);
+    for (const [cc, n] of top) lines.push(region(ui, cc) + ' · ' + number(ui, n));
+    lines.push('');
+  }
+  const rows = [
+    [button(ui.labels.help, 'help')],
+    [{text: ui.statusPage, url: pageUrl}],
+    [button(ui.refresh, 'status'), button(ui.labels.iphone, 'iphone')],
+  ];
+  return {title: ui.statusTitle, body: lines.join('\n'), rows};
+}
+
 async function screen({action, arg, ui}) {
   const menu = key => button(ui.labels[key], key);
   const home = [menu('iphone')], choose = [menu('country')];
+  if (action === 'status') {
+    const [data, hist] = await Promise.all([fresh(), history()]);
+    return statusView(ui, data, hist);
+  }
   if (['android', 'desktop', 'proxy', 'help'].includes(action)) {
     const body = action === 'help' ? steps(ui.tip1, ui.tip2, ui.tip3) : ui[action + 'Intro'];
     return {title: 'Proxy Workbench · ' + ui.labels[action], body,
@@ -457,11 +536,11 @@ async function qrPNG(link) {
 // Generated by build.py below this line.
 const LIST_BASE = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/";
 const APP_STORE = "https://apps.apple.com/app/id6785326793";
-const ACTIONS = {"start": "iphone", "computer": "desktop", "telegram": "proxy", "iphone": "iphone", "android": "android", "desktop": "desktop", "country": "country", "proxy": "proxy", "help": "help"};
+const ACTIONS = {"start": "iphone", "computer": "desktop", "telegram": "proxy", "iphone": "iphone", "android": "android", "desktop": "desktop", "country": "country", "proxy": "proxy", "help": "help", "status": "status"};
 const LIMIT = 12, MAX_PEOPLE = 2048;
 const DIALOG = {
-  en: {"title": "Proxy Workbench: free VPN on iPhone", "step1": "Install the free sing-box app from the App Store.", "step2": "Come back here and tap “Add our VPN”. In Safari, tap “Add to sing-box” and confirm.", "step3": "Turn on the switch in sing-box and allow the VPN. The app will switch servers automatically.", "install": "Install the app", "add": "Add our VPN", "all": "All countries", "share": "Tell a friend", "qr": "Show a QR code for another phone", "scan": "On the other phone, install sing-box, then scan this code with the camera or in sing-box.", "selected": "Tap “Add our VPN”. In Safari, tap “Add to sing-box”, confirm and turn on the VPN in the app.", "choose": "The number next to each country shows how many servers responded. The largest groups are first.", "tip1": "Refresh the profile in sing-box.", "tip2": "Choose another country and add the new profile.", "tip3": "Switch from Wi-Fi to mobile data or back again.", "androidIntro": "Install Workbench VPN on your Android phone. Open the app and tap Get started, then Connect.", "desktopIntro": "Open Proxy Workbench on your computer. Choose Internet and click Connect.", "proxyIntro": "If only Telegram won’t open, try a free proxy. The guide shows you where to find one and how to add it in Telegram.", "shareText": "Set up a free VPN on your iPhone in three steps with Proxy Workbench.", "star": "Proxy Workbench is free and open source. If it helped, give it a star on GitHub.", "unavailable": "List unavailable. Open the iPhone page in Safari to check again.", "noProfile": "There’s no iPhone profile available right now. Please try again later.", "noCountry": "This country has no profile right now. Choose another country or try again later.", "noChoices": "There are no separate country profiles right now. You can still add the profile for all countries.", "about": "Proxy Workbench helps you set up a free VPN on iPhone in three steps.", "description": "Set up a free VPN on your iPhone with Proxy Workbench. Tap Start for the app, a choice of countries and a profile that switches servers automatically.", "stale": "This list is older than 24 hours. Tap Update list and refresh the profile in the app.", "lang": "en", "guides": {"iphone": {"text": "📖 VPN on iPhone", "url": "https://proxyworkbench.com/start/iphone-telegram.html"}, "android": {"text": "📖 Android", "url": "https://proxyworkbench.com/start/phone-android.html"}, "desktop": {"text": "📖 Computer", "url": "https://proxyworkbench.com/start/connect.html"}, "country": {"text": "📖 Change the country", "url": "https://proxyworkbench.com/start/choose-country.html"}, "proxy": {"text": "📖 Proxy for Telegram", "url": "https://proxyworkbench.com/start/free-telegram-proxy.html"}, "help": {"text": "📖 Not working?", "url": "https://proxyworkbench.com/start/it-does-not-work.html"}}, "caution": "Strangers run the free servers. Avoid passwords and banking.", "labels": {"iphone": "VPN on iPhone", "android": "Android", "desktop": "Computer", "country": "Choose a country", "proxy": "Proxy for Telegram", "help": "Can’t connect?"}, "guide": "User guide", "refresh": "Update list", "checked": "Checked", "working": "Working servers", "now": "just now", "servers": "{n} VPN servers", "page": "https://proxyworkbench.com/iphone.html"},
-  ru: {"title": "Proxy Workbench: бесплатный VPN на iPhone", "step1": "Установите бесплатное приложение sing-box из App Store.", "step2": "Вернитесь сюда и нажмите «Добавить наш VPN». В Safari нажмите «Добавить в sing-box» и подтвердите.", "step3": "Включите переключатель в sing-box и разрешите добавить VPN. Дальше приложение само меняет серверы.", "install": "Установить приложение", "add": "Добавить наш VPN", "all": "Все страны", "share": "Рассказать другу", "qr": "Показать QR-код для другого телефона", "scan": "На другом телефоне установите sing-box, затем отсканируйте этот код камерой или в самом sing-box.", "selected": "Нажмите «Добавить наш VPN». В Safari нажмите «Добавить в sing-box», подтвердите и включите VPN в приложении.", "choose": "Рядом со страной видно, сколько серверов ответило. Сначала идут страны, где их больше всего.", "tip1": "Обновите профиль в sing-box.", "tip2": "Выберите другую страну и добавьте новый профиль.", "tip3": "Переключитесь с Wi-Fi на мобильную сеть или обратно.", "androidIntro": "Установите Workbench VPN на телефон с Android. Откройте приложение и нажмите «Начать», затем «Подключить».", "desktopIntro": "Откройте Proxy Workbench на компьютере. Выберите «Интернет» и нажмите «Подключить».", "proxyIntro": "Если не открывается только Telegram, попробуйте бесплатный прокси. В инструкции показано, где его найти и как добавить в Telegram.", "shareText": "С Proxy Workbench можно подключить бесплатный VPN на iPhone за три шага.", "star": "Проект бесплатный и открытый. Если помогло, поставьте звезду на GitHub.", "unavailable": "Не удалось загрузить список. Откройте страницу для iPhone в Safari, чтобы проверить ещё раз.", "noProfile": "Сейчас нет готового профиля для iPhone. Попробуйте позже.", "noCountry": "Для этой страны сейчас нет профиля. Выберите другую страну или попробуйте позже.", "noChoices": "Отдельных профилей по странам сейчас нет. Можно добавить общий профиль для всех стран.", "about": "Proxy Workbench поможет подключить бесплатный VPN на iPhone за три шага.", "description": "Подключите бесплатный VPN на iPhone с Proxy Workbench. Нажмите «Старт», чтобы установить приложение, выбрать страну и добавить профиль, который сам меняет серверы.", "stale": "Список старше 24 часов. Нажмите «Обновить список» и обновите профиль в приложении.", "lang": "ru", "guides": {"iphone": {"text": "📖 VPN на iPhone", "url": "https://proxyworkbench.com/start/iphone-telegram.ru.html"}, "android": {"text": "📖 Android", "url": "https://proxyworkbench.com/start/phone-android.ru.html"}, "desktop": {"text": "📖 Компьютер", "url": "https://proxyworkbench.com/start/connect.ru.html"}, "country": {"text": "📖 Сменить страну", "url": "https://proxyworkbench.com/start/choose-country.ru.html"}, "proxy": {"text": "📖 Прокси для Telegram", "url": "https://proxyworkbench.com/start/free-telegram-proxy.ru.html"}, "help": {"text": "📖 Не работает", "url": "https://proxyworkbench.com/start/it-does-not-work.ru.html"}}, "caution": "Бесплатные серверы держат незнакомые люди. Не вводите пароли и не открывайте банк.", "labels": {"iphone": "VPN на iPhone", "android": "Android", "desktop": "Компьютер", "country": "Выбрать страну", "proxy": "Прокси для Telegram", "help": "Не подключается"}, "guide": "Руководство", "refresh": "Обновить список", "checked": "Проверено", "working": "Рабочих серверов", "now": "только что", "servers": "VPN-серверов: {n}", "page": "https://proxyworkbench.com/iphone.ru.html"},
+  en: {"title": "Proxy Workbench: free VPN on iPhone", "step1": "Install the free sing-box app from the App Store.", "step2": "Come back here and tap “Add our VPN”. In Safari, tap “Add to sing-box” and confirm.", "step3": "Turn on the switch in sing-box and allow the VPN. The app will switch servers automatically.", "install": "Install the app", "add": "Add our VPN", "all": "All countries", "share": "Tell a friend", "qr": "Show a QR code for another phone", "scan": "On the other phone, install sing-box, then scan this code with the camera or in sing-box.", "selected": "Tap “Add our VPN”. In Safari, tap “Add to sing-box”, confirm and turn on the VPN in the app.", "choose": "The number next to each country shows how many servers responded. The largest groups are first.", "tip1": "Refresh the profile in sing-box.", "tip2": "Choose another country and add the new profile.", "tip3": "Switch from Wi-Fi to mobile data or back again.", "androidIntro": "Install Workbench VPN on your Android phone. Open the app and tap Get started, then Connect.", "desktopIntro": "Open Proxy Workbench on your computer. Choose Internet and click Connect.", "proxyIntro": "If only Telegram won’t open, try a free proxy. The guide shows you where to find one and how to add it in Telegram.", "shareText": "Set up a free VPN on your iPhone in three steps with Proxy Workbench.", "star": "Proxy Workbench is free and open source. If it helped, give it a star on GitHub.", "unavailable": "List unavailable. Open the iPhone page in Safari to check again.", "noProfile": "There’s no iPhone profile available right now. Please try again later.", "noCountry": "This country has no profile right now. Choose another country or try again later.", "noChoices": "There are no separate country profiles right now. You can still add the profile for all countries.", "about": "Proxy Workbench helps you set up a free VPN on iPhone in three steps.", "description": "Set up a free VPN on your iPhone with Proxy Workbench. Tap Start for the app, a choice of countries and a profile that switches servers automatically.", "statusTitle": "Is it working now?", "statusOk": "Free servers are working. {n} answered {when}", "statusWarn": "Working, but fewer than usual today", "statusUnknown": "No fresh data", "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.", "statusOld": "The newest check we could read is from {when}.", "statusTop": "Most servers by country:", "statusPage": "Full status page", "stale": "This list is older than 24 hours. Tap Update list and refresh the profile in the app.", "lang": "en", "guides": {"iphone": {"text": "📖 VPN on iPhone", "url": "https://proxyworkbench.com/start/iphone-telegram.html"}, "android": {"text": "📖 Android", "url": "https://proxyworkbench.com/start/phone-android.html"}, "desktop": {"text": "📖 Computer", "url": "https://proxyworkbench.com/start/connect.html"}, "country": {"text": "📖 Change the country", "url": "https://proxyworkbench.com/start/choose-country.html"}, "proxy": {"text": "📖 Proxy for Telegram", "url": "https://proxyworkbench.com/start/free-telegram-proxy.html"}, "help": {"text": "📖 Not working?", "url": "https://proxyworkbench.com/start/it-does-not-work.html"}}, "caution": "Strangers run the free servers. Avoid passwords and banking.", "labels": {"iphone": "VPN on iPhone", "android": "Android", "desktop": "Computer", "country": "Choose a country", "proxy": "Proxy for Telegram", "help": "Can’t connect?"}, "guide": "User guide", "refresh": "Update list", "checked": "Checked", "working": "Working servers", "now": "just now", "servers": "{n} VPN servers", "page": "https://proxyworkbench.com/iphone.html"},
+  ru: {"title": "Proxy Workbench: бесплатный VPN на iPhone", "step1": "Установите бесплатное приложение sing-box из App Store.", "step2": "Вернитесь сюда и нажмите «Добавить наш VPN». В Safari нажмите «Добавить в sing-box» и подтвердите.", "step3": "Включите переключатель в sing-box и разрешите добавить VPN. Дальше приложение само меняет серверы.", "install": "Установить приложение", "add": "Добавить наш VPN", "all": "Все страны", "share": "Рассказать другу", "qr": "Показать QR-код для другого телефона", "scan": "На другом телефоне установите sing-box, затем отсканируйте этот код камерой или в самом sing-box.", "selected": "Нажмите «Добавить наш VPN». В Safari нажмите «Добавить в sing-box», подтвердите и включите VPN в приложении.", "choose": "Рядом со страной видно, сколько серверов ответило. Сначала идут страны, где их больше всего.", "tip1": "Обновите профиль в sing-box.", "tip2": "Выберите другую страну и добавьте новый профиль.", "tip3": "Переключитесь с Wi-Fi на мобильную сеть или обратно.", "androidIntro": "Установите Workbench VPN на телефон с Android. Откройте приложение и нажмите «Начать», затем «Подключить».", "desktopIntro": "Откройте Proxy Workbench на компьютере. Выберите «Интернет» и нажмите «Подключить».", "proxyIntro": "Если не открывается только Telegram, попробуйте бесплатный прокси. В инструкции показано, где его найти и как добавить в Telegram.", "shareText": "С Proxy Workbench можно подключить бесплатный VPN на iPhone за три шага.", "star": "Проект бесплатный и открытый. Если помогло, поставьте звезду на GitHub.", "unavailable": "Не удалось загрузить список. Откройте страницу для iPhone в Safari, чтобы проверить ещё раз.", "noProfile": "Сейчас нет готового профиля для iPhone. Попробуйте позже.", "noCountry": "Для этой страны сейчас нет профиля. Выберите другую страну или попробуйте позже.", "noChoices": "Отдельных профилей по странам сейчас нет. Можно добавить общий профиль для всех стран.", "about": "Proxy Workbench поможет подключить бесплатный VPN на iPhone за три шага.", "description": "Подключите бесплатный VPN на iPhone с Proxy Workbench. Нажмите «Старт», чтобы установить приложение, выбрать страну и добавить профиль, который сам меняет серверы.", "statusTitle": "Работает ли сейчас?", "statusOk": "Бесплатные серверы работают. {n} ответили {when}", "statusWarn": "Работают, но сегодня их меньше", "statusUnknown": "Свежих данных нет", "statusOffline": "Возможно, GitHub закрыт в вашей сети. В программе проверка идёт иначе.", "statusOld": "Последняя доступная проверка была {when}.", "statusTop": "Больше всего серверов:", "statusPage": "Подробно на сайте", "stale": "Список старше 24 часов. Нажмите «Обновить список» и обновите профиль в приложении.", "lang": "ru", "guides": {"iphone": {"text": "📖 VPN на iPhone", "url": "https://proxyworkbench.com/start/iphone-telegram.ru.html"}, "android": {"text": "📖 Android", "url": "https://proxyworkbench.com/start/phone-android.ru.html"}, "desktop": {"text": "📖 Компьютер", "url": "https://proxyworkbench.com/start/connect.ru.html"}, "country": {"text": "📖 Сменить страну", "url": "https://proxyworkbench.com/start/choose-country.ru.html"}, "proxy": {"text": "📖 Прокси для Telegram", "url": "https://proxyworkbench.com/start/free-telegram-proxy.ru.html"}, "help": {"text": "📖 Не работает", "url": "https://proxyworkbench.com/start/it-does-not-work.ru.html"}}, "caution": "Бесплатные серверы держат незнакомые люди. Не вводите пароли и не открывайте банк.", "labels": {"iphone": "VPN на iPhone", "android": "Android", "desktop": "Компьютер", "country": "Выбрать страну", "proxy": "Прокси для Telegram", "help": "Не подключается"}, "guide": "Руководство", "refresh": "Обновить список", "checked": "Проверено", "working": "Рабочих серверов", "now": "только что", "servers": "VPN-серверов: {n}", "page": "https://proxyworkbench.com/iphone.ru.html"},
   uk: {"install": "Установити застосунок", "share": "Розповісти другу", "all": "Усі країни", "stale": "Список не оновлювався понад 24 години. Натисніть «Оновити список» і оновіть профіль у застосунку.", "lang": "uk", "guides": {"iphone": {"text": "📖 VPN на iPhone", "url": "https://proxyworkbench.com/start/iphone-telegram.uk.html"}, "android": {"text": "📖 Android", "url": "https://proxyworkbench.com/start/phone-android.uk.html"}, "desktop": {"text": "📖 Комп’ютер", "url": "https://proxyworkbench.com/start/connect.uk.html"}, "country": {"text": "📖 Змінити країну", "url": "https://proxyworkbench.com/start/choose-country.uk.html"}, "proxy": {"text": "📖 Проксі для Telegram", "url": "https://proxyworkbench.com/start/free-telegram-proxy.uk.html"}, "help": {"text": "📖 Не працює?", "url": "https://proxyworkbench.com/start/it-does-not-work.uk.html"}}, "caution": "Безкоштовні сервери тримають незнайомці: без паролів і банку", "labels": {"iphone": "VPN на iPhone", "android": "Android", "desktop": "Комп’ютер", "country": "Виберіть країну", "proxy": "Проксі для Telegram", "help": "Не працює?"}, "guide": "Посібник користувача", "refresh": "Оновити список", "checked": "Перевірено", "working": "Робочі сервери", "now": "щойно", "servers": "{n} VPN-серверів", "page": "https://proxyworkbench.com/iphone.uk.html"},
   de: {"install": "App installieren", "share": "Freunden empfehlen", "all": "Alle Länder", "stale": "Die Liste ist älter als 24 Stunden. Tippen Sie auf „Liste aktualisieren“ und aktualisieren Sie das Profil in der App.", "lang": "de", "guides": {"iphone": {"text": "📖 VPN auf dem iPhone", "url": "https://proxyworkbench.com/start/iphone-telegram.de.html"}, "android": {"text": "📖 Android", "url": "https://proxyworkbench.com/start/phone-android.de.html"}, "desktop": {"text": "📖 Computer", "url": "https://proxyworkbench.com/start/connect.de.html"}, "country": {"text": "📖 Land wechseln", "url": "https://proxyworkbench.com/start/choose-country.de.html"}, "proxy": {"text": "📖 Proxy für Telegram", "url": "https://proxyworkbench.com/start/free-telegram-proxy.de.html"}, "help": {"text": "📖 Klappt nicht?", "url": "https://proxyworkbench.com/start/it-does-not-work.de.html"}}, "caution": "Kostenlose Server betreiben Fremde: keine Passwörter, kein Banking", "labels": {"iphone": "VPN auf dem iPhone", "android": "Android", "desktop": "Computer", "country": "Land wählen", "proxy": "Proxy für Telegram", "help": "Klappt nicht?"}, "guide": "Benutzerhandbuch", "refresh": "Liste aktualisieren", "checked": "Geprüft", "working": "Funktionierende Server", "now": "gerade eben", "servers": "{n} VPN-Server", "page": "https://proxyworkbench.com/iphone.de.html"},
   es: {"install": "Instalar la aplicación", "share": "Recomendar a alguien", "all": "Todos los países", "stale": "Esta lista tiene más de 24 horas. Pulse «Actualizar lista» y actualice el perfil en la app.", "lang": "es", "guides": {"iphone": {"text": "📖 VPN en iPhone", "url": "https://proxyworkbench.com/start/iphone-telegram.es.html"}, "android": {"text": "📖 Android", "url": "https://proxyworkbench.com/start/phone-android.es.html"}, "desktop": {"text": "📖 Ordenador", "url": "https://proxyworkbench.com/start/connect.es.html"}, "country": {"text": "📖 Cambiar de país", "url": "https://proxyworkbench.com/start/choose-country.es.html"}, "proxy": {"text": "📖 Proxy para Telegram", "url": "https://proxyworkbench.com/start/free-telegram-proxy.es.html"}, "help": {"text": "📖 ¿No funciona?", "url": "https://proxyworkbench.com/start/it-does-not-work.es.html"}}, "caution": "Servidores gratis de desconocidos: ni contraseñas ni banco", "labels": {"iphone": "VPN en iPhone", "android": "Android", "desktop": "Ordenador", "country": "Elija un país", "proxy": "Proxy para Telegram", "help": "¿No funciona?"}, "guide": "Guía del usuario", "refresh": "Actualizar lista", "checked": "Comprobado", "working": "Servidores activos", "now": "ahora mismo", "servers": "{n} servidores VPN", "page": "https://proxyworkbench.com/iphone.es.html"},

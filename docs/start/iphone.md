@@ -19,6 +19,8 @@ We have no app of our own in the App Store. Install the free sing-box app and ad
 
 [sing-box · Profile with controls](iphone-auto-switch.md) · [Without apps or the App Store](iphone-built-in-vpn.md) · [Put Proxy Workbench on the Home Screen](iphone-home-screen.md)
 
+sing-box renews itself from the App Store, and a new version can read a profile in another way. So every day a robot gives our profiles to the newest version of the sing-box core and to its next trial version, and opens a page through them. We learn about a problem there before your app is renewed.
+
 In the desktop app open **Phone and other devices → iPhone and Apple TV**. You can [transfer a profile by QR code](phone-iphone.md), [set up Apple TV](apple-tv.md) and [start VPN with Shortcuts](iphone-auto-vpn.md).
 
 <div class="caution iphone-intro-caution" role="note"><p><strong>About free servers:</strong> strangers run them and see which sites you open. Do not open your bank or type passwords through free servers.</p></div>

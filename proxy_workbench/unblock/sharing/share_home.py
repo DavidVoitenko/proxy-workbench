@@ -30,6 +30,7 @@ from urllib.parse import urlsplit
 
 from . import share, share_page
 from proxy_workbench.base import project_sign
+from ..nodes import profile_singbox
 from ..nodes.model import UnblockError
 from ..nodes.profile import LOCAL_NAMES
 
@@ -174,7 +175,8 @@ class Feed(_Port):
     """One address with public servers for the applications of the home network.
 
     `make(client, group)` returns a `share.Export` and may block. When it raises there is nothing new, and the
-    application keeps the list that it has: so the list also lives on when this computer is off.
+    application keeps the list that it has: so the list also lives on when this computer is off. An application that
+    names its version of sing-box gets a profile in the words of this version: `make(client, group, version=...)`.
     """
 
     HOURS = 1
@@ -201,7 +203,9 @@ class Feed(_Port):
         if not _same(token, self.token) or client not in share.CLIENTS or any(rest):
             raise _Refused(404)
         try:
-            export = await asyncio.to_thread(self._make, client, group)
+            version = next((found for name, value in headers if name.lower() == 'user-agent'
+                            and (found := profile_singbox.version_of(value))), None)
+            export = await asyncio.to_thread(self._make, client, group, **(dict(version=version) if version else {}))
             file = export.subscription()
         except UnblockError:
             raise _Refused(503) from None

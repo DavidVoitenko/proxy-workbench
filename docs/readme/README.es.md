@@ -444,7 +444,7 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 
 </details>
 
-[Todas las funciones, una por línea · 1453](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Todas las funciones, una por línea · 1456](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

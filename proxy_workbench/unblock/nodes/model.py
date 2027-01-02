@@ -258,8 +258,9 @@ class Node:
 
     def public(self):
         """Safe for the interface and reports. No account data."""
+        from .hosting import shown
         from .modern import method, warning
-        return dict(id=self.key[:16], name=self.name, method=method(self), warning=warning(self),
+        return dict(id=self.key[:16], name=shown(self.name), method=method(self), warning=warning(self),
                     kind=self.kind, server=self.server, port=self.port,
                     transport=self.transport, security=self.security, sni=self.sni, source=self.source)
 

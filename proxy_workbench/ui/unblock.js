@@ -7185,6 +7185,7 @@
     if (link.hidden) link.removeAttribute('href');
     else link.href = url;
     el('phone-store').hidden = app?.platform !== 'ios';
+    window.appProof?.(el('phone-store'), app);
   }
   // ---- One road for each kind of phone ------------------------------------------
 
@@ -7689,7 +7690,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el(button).focus();
   }
   function renderBuy() {
-    el('buy-guide').href = el('buy-sellers').href = `https://proxyworkbench.com/start/buy-own-vpn${lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang}.html`;
+    el('buy-guide').href = el('buy-sellers').href = typeof guideLink === 'function'
+      ? guideLink('buy-own-vpn')
+      : `https://proxyworkbench.com/start/buy-own-vpn${lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang}.html`;
   }
   async function setUpBought() {
     if (!el('own-identity').value.trim()) {
