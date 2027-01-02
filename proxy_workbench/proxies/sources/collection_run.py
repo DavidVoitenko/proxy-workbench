@@ -20,7 +20,7 @@ import httpx
 
 from proxy_workbench.cli import messages as cli_messages
 from ..checks.geography import geoip
-from proxy_workbench.base import http_outcomes
+from proxy_workbench.base import http_outcomes, local_network
 from proxy_workbench.network import pace
 from proxy_workbench.base.storage import db as schema
 from proxy_workbench.base.i18n import tr
@@ -61,6 +61,19 @@ def _source_backoff_seconds(failures):
 
     index = max(0, min(len(SOURCE_BACKOFF_S) - 1, int(failures) - 1))
     return SOURCE_BACKOFF_S[index]
+
+
+def _without_network(exc):
+    """The computer itself has no network, so the failure says nothing about the list.
+
+    Counted against the lists it paused every one of them for hours: a laptop
+    that was offline over night had nothing to search in the next morning.
+    """
+    from ..checks.engine import _network_down, local_os_error
+
+    local = local_os_error(exc)
+    return ((local is not None and _network_down(local) or getattr(exc, 'code', None) == 'SOURCE_DNS_ERROR')
+            and not local_network.route_addresses())
 
 
 async def collect_to_size(db, collection_id, sources, inputs, *, want=0, max_items=None,
@@ -1368,6 +1381,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                 raise
                             except (httpx.HTTPError, TimeoutError, OSError, ValueError, OverflowError) as exc:
                                 error = exc.code if isinstance(exc, SourceFetchError) else type(exc).__name__
+                                if _without_network(exc):
+                                    error = 'DEVICE_NETWORK_DOWN'
+                                    break
                                 if isinstance(exc, SourceFetchError) and not exc.retryable:
                                     break
                                 if cli_readers_stopped():

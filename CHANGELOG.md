@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **Поиск и проверка прокси не сдаются из-за чужих ошибок.** Один список со сломанной переадресацией больше не обрывает сбор остальных. Если на компьютере пропала сеть, программа ставит проверку на паузу и не записывает все прокси в нерабочие, а списки не отдыхают из-за этого часами. Проверка анонимности знает оба ваших адреса, IPv4 и IPv6. Расписание продолжает работать после исправления часов.
+- **Searching for and checking proxies no longer gives up because of others.** One list with a broken redirect does not end the collection of the rest. When the computer loses its network, the check pauses instead of marking every proxy as dead, and the lists are not put on hold for hours. The anonymity check knows both of your addresses, IPv4 and IPv6. A schedule goes on after the clock was set right.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**
