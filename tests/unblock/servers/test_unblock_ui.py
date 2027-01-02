@@ -3637,7 +3637,7 @@ class Desktop(unittest.TestCase):
         for _ in range(4):
             self.page.keyboard.press('Tab')
             order.append(self.page.evaluate("document.activeElement.closest('details')?.id || document.activeElement.id"))
-        self.assertEqual(order, ['ob-tile-country', 'ob-more-keys', 'ob-nearby', 'ob-homepc'])
+        self.assertEqual(order, ['ob-tile-country', 'ob-more-keys', 'ob-homepc', 'ob-why'])     # "Nearby" waits for the service.
         self.assertEqual(self.page.locator('#ob-state').get_attribute('role'), 'status')
 
 

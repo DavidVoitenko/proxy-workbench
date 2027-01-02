@@ -626,6 +626,11 @@ os._exit(2)
         self.assertTrue(session.handover_eligibility(platform='darwin')['supported'])
         self.assertEqual(session.handover_eligibility(platform='win32')['code'], 'platform_unsupported')
 
+        # A document that sends everything directly never goes to a process that would take it for the usual one.
+        for paused, loaded in ((True, False), (False, True)):
+            with mock.patch.object(type(session), 'paused', paused), mock.patch.object(session, '_loaded', Options(paused=loaded)):
+                self.assertEqual(session.handover_eligibility(platform='darwin')['code'], 'paused')
+
         # Elevated TUN device not eligible.
         with mock.patch.object(session, '_device', object()):
             self.assertEqual(session.handover_eligibility(platform='darwin')['code'], 'elevated_device_unsupported')

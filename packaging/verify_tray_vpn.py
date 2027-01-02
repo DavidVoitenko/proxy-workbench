@@ -64,7 +64,8 @@ class WindowsMenu:
                 ('mouse_event', [wt.DWORD, wt.DWORD, wt.DWORD, wt.DWORD, ct.c_size_t], None)):
             function = getattr(u32, name)
             function.argtypes, function.restype = args, answer
-        self.pid = pid
+        from pystray._util import win32
+        self.notify, self.pid = win32.WM_NOTIFY, pid
         self.hwnd = wait('no window of the icon', lambda: self.window('SystemTrayIcon'))
 
     def window(self, name, after=None):
@@ -93,7 +94,7 @@ class WindowsMenu:
     def open(self):
         require(not self.popup(), 'a menu is open already')
         self.u32.SetCursorPos(700, 700)
-        self.u32.PostMessageW(self.hwnd, 0x400 + 20, 0, 0x0205)          # What the shell sends for a right click on the icon.
+        self.u32.PostMessageW(self.hwnd, self.notify, 0, 0x0205)          # What the shell sends for a right click on the icon.
         popup = wait('the menu did not open', self.popup, 10)
         menu = ct.c_size_t()
         require(self.u32.SendMessageTimeoutW(popup, 0x01E1, 0, 0, 2, 2000, ct.byref(menu)) and menu.value, 'no handle of the menu')
@@ -274,6 +275,12 @@ class App:
         self.log.close()
 
 
+def settle():
+    """The icon asks the application every five seconds. What a click has started is drawn by then."""
+    from proxy_workbench.desktop.platform_tray import POLL_S
+    time.sleep(POLL_S + .7)
+
+
 def story(app, menu, language, prefix):
     """What a person does in the menu in a day. Only the first language goes the whole way."""
     from proxy_workbench.desktop.tray import clock
@@ -283,13 +290,15 @@ def story(app, menu, language, prefix):
     menu.choose(say('internetConnect'))
     here = app.phase('connected')['country']
     wait('the countries were not counted', lambda: len((app.status()['open_internet']['places'] or {}).get('others', ())) == 3)
-    time.sleep(1)                               # The menu follows the state.
+    settle()
     menu.choose(say('country'), place('NL'), picture=f'{prefix}-country')
     app.phase('connected', country='NL')
     state = app.phase('connected', previous=True) if here != 'NL' else None
+    settle()
     menu.choose(say('pause'), say('pause15'), picture=f'{prefix}-pause')
     state = app.phase('paused')
     require(840 < state['pause']['until'] - time.time() <= 900, f'wrong end of the pause: {state}')
+    settle()
     labels = [row.get('label') for row in app.status()['menu']]
     require(say('pausedUntil', time=clock(state['pause']['until'])) in labels, f'the menu does not name the end: {labels}')
     if prefix and language == 'en':
@@ -297,24 +306,32 @@ def story(app, menu, language, prefix):
     else:
         menu.choose(say('resume'))
     app.phase('connected', country='NL')
+    settle()
     if language == 'en':
         if here != 'NL':
             menu.choose(say('previous'))
             app.phase('connected', country=here, previous=False)
+            settle()
         menu.choose(say('internetOther'))
         other = app.phase('connected', previous=True)['country']
         require(other != here, 'the same server')
+        settle()
         menu.choose(say('previous'))
         app.phase('connected', country=here)
+        settle()
         menu.choose(say('pause'), say('offHour'))
         wait('no end after an hour', lambda: app.status()['open_internet']['pause']['kind'] == 'off')
+        settle()
         menu.choose(say('pause'), say('offCancel'))
         wait('the end stayed', lambda: app.status()['open_internet']['pause']['kind'] is None)
+        settle()
         menu.choose(say('country'), say('countryForget'))
         wait('the last countries stayed', lambda: not app.status()['open_internet']['places']['recent'])
+        settle()
         menu.choose(say('country'), say('countryFastest'))
         wait('the country stayed', lambda: app.status()['open_internet']['places']['chosen'] == '')
         app.phase('connected')
+        settle()
     menu.choose(say('internetDisconnect'))
     app.phase('stopped')
     print(f'{language}: connect, country, pause, turn on now{", previous, other, off in an hour, forget, fastest" if language == "en" else ""}, disconnect')
@@ -329,7 +346,7 @@ def restart(folder, make):
         menu = make(app)
         menu.choose(say('internetConnect'))
         app.phase('connected')
-        time.sleep(1)
+        settle()
         menu.choose(say('pause'), say('pause60'))
         app.phase('paused')
     finally:
@@ -343,7 +360,9 @@ def restart(folder, make):
     app = App(folder, 'en', skew=3700)
     try:
         app.phase('connected')
-        make(app).choose(say('internetDisconnect'))
+        menu = make(app)
+        settle()
+        menu.choose(say('internetDisconnect'))
         app.phase('stopped')
     finally:
         app.quit()

@@ -290,6 +290,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             if (self._thread is None or self._stop.is_set() or self._core is None
                     or not self._core.alive() or self._walled):
                 return dict(supported=False, code='not_running', reason='')
+            if self.paused or getattr(self._loaded, 'paused', False):
+                # The next process would take this document for the usual one, and its sites would go on directly after the pause.
+                return dict(supported=False, code='paused', reason='')
             elevated = self._device is not None or bool(getattr(self._options, 'tun', False))
             local_helper = (getattr(self._options, 'desync_port', None) is not None
                             or any(is_local(node.server) for node in self._live))

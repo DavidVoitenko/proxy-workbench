@@ -18,7 +18,7 @@ jobs:
   tray:
     name: Tray / ${{ matrix.panel }} / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -44,7 +44,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-venv python3-gi gir1.2-gtk-3.0 \
-            fonts-noto-core fonts-noto-cjk fonts-dejavu-core dbus xvfb trayer xdotool ${{ matrix.panel == 'wayland' && 'gir1.2-ayatanaappindicator3-0.1 sway waybar grim' || '' }}
+            fonts-noto-core fonts-droid-fallback fonts-dejavu-core dbus xvfb trayer xdotool ${{ matrix.panel == 'wayland' && 'gir1.2-ayatanaappindicator3-0.1 sway waybar grim' || '' }}
           python3 -m venv --system-site-packages "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/python" -m pip install --requirement requirements.txt pystray==0.19.5 Pillow==13.0.0
       - name: Click through the menu on Windows

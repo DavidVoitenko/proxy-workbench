@@ -70,7 +70,7 @@ class Desk:
             raise
 
     def connect(self, **options):
-        self.act('start', **dict(dict(system_proxy=False, kill_switch=False, device=False, mode='all'), **options))
+        self.act('start', **dict(dict(system_proxy=False, device=False, mode='all'), **options))
         return self.phase('connected', 90)
 
     def rest(self, minutes=5, **fields):
@@ -215,6 +215,9 @@ def check_browser(desk, server, exit_, root, real):
 
 def check_computer(desk, server, exit_, root, before):
     """Every program, without any setting of its own. The administrator is asked once."""
+    # The lock that comes along with the card, as long as the person has said nothing about "stay offline".
+    private = desk.service.private
+    private.set(options={name: value for name, value in private.get('options', {}).items() if name != 'kill_switch'})
     desk.connect(device=True)
     name = desk.view()['current']['name']
     require(desk.service.connection.session.closes, 'card_without_its_lock')
