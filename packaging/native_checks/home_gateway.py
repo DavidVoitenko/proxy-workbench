@@ -486,7 +486,7 @@ class Card:
         stack.enter_context(mock.patch.object(manager.handoff_page, 'network_state', lambda *_: dict(kind='unknown', reasons=[])))
         self.service = Service(data)
         stack.callback(self.service.close)
-        self.ask('add', text=f'socks5://tester:{exit_.password}@{exit_.server_address[0]}:{exit_.port}#own')
+        self.ask('add', text=f'socks5://tester:{exit_.password}@{exit_.server_address[0]}:{exit_.port}?udp=1#own')
 
     def ask(self, action, **fields):
         reply = self.service.act(dict(fields, action=action))
