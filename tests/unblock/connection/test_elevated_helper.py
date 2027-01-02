@@ -455,7 +455,7 @@ class FileTests(unittest.TestCase):
             Path(folder, 'secret').write_text('only for the administrator')
             outside.symlink_to('secret')            # Also as the very thing that is copied.
             with self.assertRaises(UnblockError):
-                helper._copy(outside, Path(folder, 'copy-of-a-link'))
+                helper._copy(outside, Path(folder, 'copy-of-a-link'), asker=os.getuid())
             (source / 'a/b').mkdir(parents=True)
             (source / 'a/program').write_text('x')
             (source / 'a/program').chmod(0o777)
@@ -463,7 +463,7 @@ class FileTests(unittest.TestCase):
             (source / 'a/b/data').chmod(0o666)
             (source / 'a/b/link').symlink_to('../program')
             (source / 'a/__pycache__').mkdir()
-            helper._copy(source, Path(folder, 'copy'))
+            helper._copy(source, Path(folder, 'copy'), asker=os.getuid())
             copy = Path(folder, 'copy')
             self.assertEqual({str(path.relative_to(copy)): oct(stat.S_IMODE(path.lstat().st_mode))
                               for path in copy.rglob('*') if not path.is_symlink()},
@@ -473,11 +473,11 @@ class FileTests(unittest.TestCase):
                 (source / 'a/b/link').unlink()
                 (source / 'a/b/link').symlink_to(goal)
                 with self.assertRaises(UnblockError):
-                    helper._copy(source, Path(folder, 'copy-' + hashlib.md5(goal.encode()).hexdigest()))
+                    helper._copy(source, Path(folder, 'copy-' + hashlib.md5(goal.encode()).hexdigest()), asker=os.getuid())
             (source / 'a/b/link').unlink()
             os.mkfifo(source / 'a/b/link')
             with self.assertRaises(UnblockError):
-                helper._copy(source, Path(folder, 'copy-pipe'))
+                helper._copy(source, Path(folder, 'copy-pipe'), asker=os.getuid())
 
     def test_a_record_is_three_short_texts(self):
         good = dict(owner='501', version='4.8.0', contract='a')

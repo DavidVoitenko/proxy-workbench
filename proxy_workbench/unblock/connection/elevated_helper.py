@@ -50,7 +50,8 @@ SESSION, LOOK = 'session', 'look'
 #: Seconds for the first words, for a program that starts, and for copying it.
 HELLO, WAKE, COPY = 10.0, 45.0, 180.0
 _MOST_FILES, _MOST_BYTES = 50_000, 2 << 30
-#: What a copy of the package from a checkout or from pipx does not need.
+#: This program without its page and what a copy of it from a checkout or from pipx does not need.
+_PACKAGE = Path(__file__).resolve().parents[2]
 _NOT_COPIED = frozenset(('ui', 'core', '__pycache__'))
 _STARTER = b'''import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -95,49 +96,181 @@ def closed(path, root=0):
     return True
 
 
-def _copy(source, target):
-    """A copy that belongs to this process alone. Links may only lead to places inside the tree."""
-    if os.path.islink(source):                      # It would publish what only the administrator can read.
-        raise UnblockError('helper_copy_failed', 'a link that leads away')
-    top, count, size = os.path.realpath(source), 0, 0
+# A copy of a folder that belongs to the person. Other programs of this account may change it at any moment, so nothing here
+# follows a name twice: each folder and file is opened from the folder before it, and the open one is judged.
 
-    def one(here, there):
-        nonlocal count, size
-        info = os.lstat(here)
-        count += 1
-        if count > _MOST_FILES:
-            raise UnblockError('helper_copy_failed', 'too many files')
-        if stat.S_ISDIR(info.st_mode):
-            os.mkdir(there, 0o700)
-            for name in sorted(os.listdir(here)):
-                if name != '__pycache__':
-                    one(os.path.join(here, name), os.path.join(there, name))
-            os.chmod(there, 0o755)
-        elif stat.S_ISLNK(info.st_mode):
-            way = os.readlink(here)
-            goal = os.path.normpath(os.path.join(os.path.realpath(os.path.dirname(here)), way))
-            if os.path.isabs(way) or not goal.startswith(top + os.sep):
-                raise UnblockError('helper_copy_failed', 'a link that leads away')
-            os.symlink(way, there)
-        elif stat.S_ISREG(info.st_mode):
-            size += info.st_size
-            if size > _MOST_BYTES:
-                raise UnblockError('helper_copy_failed', 'too large')
-            _copy_file(here, there, 0o755 if info.st_mode & 0o111 else 0o644)
-        else:
-            raise UnblockError('helper_copy_failed', 'neither a file nor a folder')
-
-    one(top, str(target))
+#: No link is followed, and a pipe in the place of a file does not hold anybody.
+_READ = os.O_RDONLY | sum(getattr(os, name, 0) for name in ('O_NOFOLLOW', 'O_NONBLOCK', 'O_BINARY', 'O_CLOEXEC'))
+#: A folder on the way to them. Linux lets everybody pass through one whose names he may not read.
+_WAY = getattr(os, 'O_PATH', os.O_RDONLY) | sum(getattr(os, name, 0) for name in ('O_NOFOLLOW', 'O_DIRECTORY', 'O_CLOEXEC'))
 
 
-def _copy_file(here, there, mode):
-    follow, binary = getattr(os, 'O_NOFOLLOW', 0), getattr(os, 'O_BINARY', 0)
-    with (os.fdopen(os.open(here, os.O_RDONLY | follow | binary), 'rb') as source,
-          os.fdopen(os.open(there, os.O_WRONLY | os.O_CREAT | os.O_EXCL | follow | binary, 0o600), 'wb') as target):
-        shutil.copyfileobj(source, target, 1 << 20)
+def _bad(why):
+    return UnblockError('helper_copy_failed', why)
+
+
+def _plain(info, owners, asker=None):
+    """Refuse an open file that somebody else may have lent to this folder.
+
+    The copy is open to everybody. A second name, a third owner or a file that is closed to the one who asks can mean
+    something that only the administrator may read.
+    """
+    if not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):
+        raise _bad('neither a file nor a folder')
+    if info.st_uid not in owners or info.st_uid != asker and not info.st_mode & 0o004:
+        raise _bad('a file of another account')
+    if info.st_nlink != 1 and not stat.S_ISDIR(info.st_mode):
+        raise _bad('a file with a second name')
+
+
+def _sign(info):
+    """What is never the same again after somebody has changed a file or put another one in its place. A folder is judged by
+    the names in it: a program that runs writes down there what Python has compiled."""
+    first = info.st_dev, info.st_ino, info.st_uid, stat.S_IFMT(info.st_mode)
+    return first if stat.S_ISDIR(info.st_mode) else (*first, info.st_mode, info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
+def _tree(folder, owners, asker, skip=(), way=''):
+    """(path, facts, descriptor) of everything below an open folder. A link has its text in place of both."""
+    for name in sorted(os.listdir(folder)):
+        if name == '__pycache__' or name in skip:
+            continue
+        if stat.S_ISLNK(os.stat(name, dir_fd=folder, follow_symlinks=False).st_mode):
+            yield way + name, os.readlink(name, dir_fd=folder), None
+            continue
+        descriptor = os.open(name, _READ, dir_fd=folder)
+        try:
+            info = os.fstat(descriptor)
+            _plain(info, owners, asker)
+            yield way + name, info, descriptor
+            if stat.S_ISDIR(info.st_mode):
+                yield from _tree(descriptor, owners, asker, way=f'{way}{name}/')
+        finally:
+            os.close(descriptor)
+
+
+@contextmanager
+def _opened(path, asker):
+    """What lies at this path, reached step by step without a link, and the accounts that may own it: the administrator, who asks
+    and who has installed it. The way may not go through a folder that is closed to the one who asks."""
+    path = os.path.abspath(path)
+    if os.name == 'nt':                             # Windows opens no folders this way, and nobody can write to a running program.
+        folder, steps = None, [path]
+    else:
+        folder, steps = os.open('/', _WAY), [name for name in path.split('/') if name]
+    try:
+        for name in steps[:-1]:
+            deeper = os.open(name, _WAY, dir_fd=folder)
+            os.close(folder)
+            folder, info = deeper, os.fstat(deeper)
+            if not stat.S_ISDIR(info.st_mode) or info.st_uid != asker and not info.st_mode & 0o001:
+                raise _bad('a folder of another account')
+        descriptor = os.open(steps[-1], _READ, dir_fd=folder)
+        try:
+            info = os.fstat(descriptor)
+            owners = {0, info.st_uid, *(() if asker is None else (asker,))}
+            _plain(info, owners, asker)
+            yield descriptor, owners
+        finally:
+            os.close(descriptor)
+    finally:
+        if folder is not None:
+            os.close(folder)
+
+
+def _pour(descriptor, there, mode):
+    """Write a new file out of an open one. Returns the digest of what was read."""
+    digest = hashlib.sha256()
+    new = os.open(there, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0), 0o600)
+    with os.fdopen(new, 'wb') as target:
+        while block := os.read(descriptor, 1 << 20):
+            digest.update(block)
+            target.write(block)
         target.flush()
         os.fsync(target.fileno())
     os.chmod(there, mode)
+    return digest.hexdigest()
+
+
+def _digest(path):
+    with open(path, 'rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def _copy(source, target, skip=(), asker=None):
+    """A copy that belongs to this process alone. It holds the source as it was at one moment, or there is none.
+
+    Links may only lead to places inside the copy. After the last file the source is looked at once more: each file has to be
+    the one that was read, untouched. Then the copy is read from the disk and compared with what was read.
+    """
+    if os.path.islink(source):                      # It would publish what only the administrator can read.
+        raise _bad('a link that leads away')
+    target, seen, digests, size = str(target), {}, {}, 0
+    try:
+        with _opened(os.path.realpath(source), asker) as (top, owners):
+            os.mkdir(target, 0o700)
+            os.chmod(target, 0o755)
+            for place, info, descriptor in _tree(top, owners, asker, skip):
+                there = os.path.join(target, place)
+                seen[place] = info if descriptor is None else _sign(info)
+                if len(seen) > _MOST_FILES:
+                    raise _bad('too many files')
+                if descriptor is None:
+                    os.symlink(info, there)
+                elif stat.S_ISDIR(info.st_mode):
+                    os.mkdir(there, 0o700)
+                    os.chmod(there, 0o755)
+                else:
+                    size += info.st_size
+                    if size > _MOST_BYTES:
+                        raise _bad('too large')
+                    digests[place] = _pour(descriptor, there, 0o755 if info.st_mode & 0o111 else 0o644)
+            if seen != {place: info if descriptor is None else _sign(info) for place, info, descriptor in _tree(
+                    top, owners, asker, skip)}:
+                raise _bad('the program changed while it was read')
+    except OSError as exc:                          # Also a name that has become a link or has gone meanwhile.
+        raise _bad(f'{type(exc).__name__} {exc.errno}') from None
+    _compared(target, seen, digests)
+
+
+def _compared(target, seen, digests):
+    """Look at the finished copy, which nobody else can change, and refuse it unless it is exactly what was read."""
+    found = {os.path.relpath(os.path.join(here, name), target).replace(os.sep, '/')
+             for here, folders, names in os.walk(target) for name in (*folders, *names)}
+    if found != set(seen):
+        raise _bad('the copy is not complete')
+    for place in found:
+        path = os.path.join(target, place)
+        if type(seen[place]) is str:
+            if os.readlink(path) != seen[place] or os.path.isabs(seen[place]) or not os.path.realpath(path).startswith(
+                    os.path.realpath(target) + os.sep):
+                raise _bad('a link that leads away')
+        elif place in digests and _digest(path) != digests[place]:
+            raise _bad('the copy differs')
+
+
+def _copy_file(here, there, mode, asker=None):
+    """One finished program, with the same rules."""
+    try:
+        with _opened(here, asker) as (descriptor, _):
+            before = os.fstat(descriptor)
+            if not stat.S_ISREG(before.st_mode):
+                raise _bad('not a file')
+            digest = _pour(descriptor, there, mode)
+            if _sign(os.fstat(descriptor)) != _sign(before):
+                raise _bad('the program changed while it was read')
+        if _digest(there) != digest:
+            raise _bad('the copy differs')
+    except OSError as exc:
+        raise _bad(f'{type(exc).__name__} {exc.errno}') from None
+
+
+def _whole(source, skip=()):
+    """Whether this folder can be copied by the rules above, asked before the offer is shown. Reads no file."""
+    asker = os.getuid()
+    with suppress(OSError, UnblockError), _opened(os.path.realpath(source), asker) as (top, owners):
+        return all(descriptor is not None or not os.path.isabs(info) for _, info, descriptor in _tree(top, owners, asker, skip))
+    return False
 
 
 def _write(path, data, mode=0o644):
@@ -187,10 +320,11 @@ def _system_python():
 class Place:
     """The steps that are the same on every system: a new copy is made and tried beside the old one."""
 
-    folder, stopping = None, False
+    folder, stopping, asker = None, False, None
 
     def install(self, owner):
         """Only when the new one starts does the old one go, and a failure leaves nothing half done."""
+        self.asker = owner
         if self.exists() and not self.idle():
             raise UnblockError('device_busy')       # Its own session runs from the files that would be replaced.
         parent = self._parent()
@@ -275,6 +409,10 @@ class Unix(Place):
 
     def user(self):
         return str(os.getuid())
+
+    def number(self):
+        """The account that asks for the installation."""
+        return None if self.asker is None else int(self.asker)
 
     def exists(self):
         return any(os.path.lexists(path) for path in (self.folder, *self.places))
@@ -439,7 +577,7 @@ class Mac(Unix):
         if bundle is None:
             raise UnblockError('helper_needs_app')
         program = Path(os.path.realpath(sys.executable)).relative_to(bundle)
-        _copy(bundle, fresh / 'Helper.app')
+        _copy(bundle, fresh / 'Helper.app', asker=self.number())
         return [str(self.folder / 'Helper.app' / program), '--wireguard-guard', 'device']
 
     def _tidy(self, folder):
@@ -493,24 +631,22 @@ class Linux(Unix):
         if not Path('/run/systemd/system').is_dir() or self.units.is_symlink() or not self.units.is_dir() or not self._tool(
                 'systemctl'):
             return 'helper_needs_systemd'
-        if not getattr(sys, 'frozen', False) and _system_python() is None:
+        # Some installers, such as uv, share each file with a folder of their own by a second name. Nobody can tell that from a
+        # file that was lent, so such an installation is not offered the helper.
+        if not getattr(sys, 'frozen', False) and (_system_python() is None or not _whole(_PACKAGE, _NOT_COPIED)):
             return 'helper_needs_app'
         return None
 
     def fill(self, fresh):
         if getattr(sys, 'frozen', False):
             self._folder(fresh / 'bin')
-            _copy_file(os.path.realpath(sys.executable), fresh / 'bin' / 'proxy-workbench', 0o755)
+            _copy_file(os.path.realpath(sys.executable), fresh / 'bin' / 'proxy-workbench', 0o755, self.number())
             return [str(self.folder / 'bin' / 'proxy-workbench'), '--wireguard-guard', 'device']
         python = _system_python()
         if python is None:
             raise UnblockError('helper_needs_app')
-        package = Path(__file__).resolve().parents[2]
         self._folder(fresh / 'lib')
-        self._folder(fresh / 'lib' / package.name)
-        for item in sorted(package.iterdir()):
-            if item.name not in _NOT_COPIED:
-                _copy(item, fresh / 'lib' / package.name / item.name)
+        _copy(_PACKAGE, fresh / 'lib' / _PACKAGE.name, _NOT_COPIED, self.number())
         _write(fresh / 'lib' / 'start.py', _STARTER)
         return [python, '-I', '-S', '-B', str(self.folder / 'lib' / 'start.py')]
 
