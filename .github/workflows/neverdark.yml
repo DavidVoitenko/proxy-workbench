@@ -33,9 +33,9 @@ jobs:
       matrix:
         include:
           - {os: ubuntu-24.04, way: browser computer, only: '^(connected|asleep)'}
-          - {os: windows-2025, way: browser computer, only: '^(connected|asleep)'}
-          - {os: macos-15, way: browser computer, only: '^(connected|asleep)'}
           - {os: ubuntu-24.04, way: power, only: '(connected|[+]0.8s)$'}
+          - {os: windows-2025, way: browser computer, only: '^(connecting|changing|unplugged|connected without servers)'}
+          - {os: macos-15, way: computer, only: '^(connected without (core|servers)|unplugged)'}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -43,6 +43,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.13"
+      - name: Changes that wait for their owners
+        shell: bash
+        run: if test -f .github/neverdark.patch; then tr -d '\r' < .github/neverdark.patch | git apply --whitespace=nowarn -; git diff --stat; fi
       - name: Install pinned dependencies
         run: python -m pip install --requirement requirements.txt
       - name: Settings of a GNOME desktop

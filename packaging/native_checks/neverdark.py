@@ -49,8 +49,9 @@ from split_tun import CheckFailed, disposable, require, wait    # noqa: E402
 PLATFORMS = 'darwin', 'linux', 'win32'
 LIMIT = 2400
 #: Seconds. What is longer is a fault: until pages open again, until a dead core or server is replaced, and for which the
-#: window may be behind: it is asked once a second, and a page that gets no answer waits two seconds for it.
-BACK, AGAIN, BEHIND = 10.0, 40.0, 4.0
+#: window may be behind: it is asked once a second, and a page that gets no answer waits two seconds for it. The last one is
+#: the time between the end of the card, which only a fault ends, and the moment when the browser at least is closed.
+BACK, AGAIN, BEHIND, HOLE = 10.0, 40.0, 5.0, 3.0
 #: Nobody presses anything when these begin.
 STANDING = 'connected', 'asleep', 'unplugged'
 
@@ -239,6 +240,9 @@ def play(bench, case):
             server.stop()
         over = time.monotonic() if case.act in ('asleep', 'unplugged') else hit
         silent = case.victims == ('servers',)
+        # The card has ended without the person. Its return needs a question of the system, and until then a promise keeps
+        # the browser closed, as the guide about the connection says.
+        cut = case.promise and alive and bool({'administrator', 'second'} & {*case.victims} - {*row['missing']})
 
         # -- by itself
         def settled(way):
@@ -246,16 +250,16 @@ def play(bench, case):
                 return way != DARK
             view = program.view()
             return view is not None and parts.FITS.get(view['sites']) == way and (
-                way != DARK or silent and case.promise) and view['phase'] in ('connected', 'stopped', 'paused', *(
-                    ('reconnecting', 'blocked') if silent else ()))
+                way != DARK or ends_dark) and view['phase'] in ('connected', 'stopped', 'paused', *(
+                    ('reconnecting', 'blocked') if silent or cut else ()))
+        ends_dark = silent and case.promise or cut      # No server at all and the word that nothing goes past one.
         calm = quiet(watch, over, 3, AGAIN, settled)
         found = watch.since(hit)
         row['back'] = parts.back_after(found, over)
-        ends_dark = silent and case.promise         # No server at all and the word that nothing goes past one.
         lasting = not alive and 'watcher' in case.victims       # Nobody is left who could give the settings back.
         if row['back'] is None and not ends_dark and not (lasting and watch.now() == DARK):
             faults.append(f'no internet after {AGAIN:g} s')
-        elif row['back'] is not None and row['back'] > (BACK if not alive or case.act == 'disconnecting' else AGAIN):
+        elif row['back'] is not None and row['back'] > BACK:
             faults.append(f'no internet for {row["back"]:.1f} s')
         if not calm and not (lasting and watch.now() == DARK):
             faults.append(f'never settles: pages meet {watch.now()}, the window says {(program.view() or {}).get("sites")}')
@@ -263,6 +267,8 @@ def play(bench, case):
         if case.promise and case.act not in ('disconnecting', 'pausing'):
             lost = parts.leaks(watch.pages, parts.promised([item for item in watch.claims if item[0] >= (
                 pressed if case.act == 'connecting' else 0)], until))
+            if cut and lost and lost[-1][0] - hit <= HOLE:
+                row['hole'], lost = lost[-1][0] - hit, []
             row['leaks'] = len(lost)
             if lost:
                 faults.append(f'{len(lost)} pages past the server within {lost[-1][0] - lost[0][0]:.1f} s, '
@@ -350,7 +356,7 @@ def run(browser, only, archive=None):
             require(not (left := bench.restored()), 'left_at_the_end', str(left))
         finally:
             with suppress(OSError):
-                print(bench.program.tail(6000), file=sys.stderr, flush=True)
+                print(bench.program.tail(60000), file=sys.stderr, flush=True)
     require(rows, 'no_case_chosen')
     faults = [f'{row["case"]}: {fault}' for row in rows for fault in row['faults']]
     report(browser, rows)

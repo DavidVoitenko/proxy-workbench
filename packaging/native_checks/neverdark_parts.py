@@ -222,7 +222,8 @@ def program(data, world):
     machine without a person can only answer with the rights it has already.
     """
     import httpx
-    from proxy_workbench.unblock.connection import elevated
+    from proxy_workbench.unblock.connection import elevated, runtime
+    from proxy_workbench.unblock.nodes.model import UnblockError
     from proxy_workbench.unblock.service import auto, service
     begin, door = service.Service.__init__, auto._door
 
@@ -242,6 +243,19 @@ def program(data, world):
                 return (found,)
         return None
 
+    def told(self, name, node=None, **extra):
+        print(time.strftime('%H:%M:%S'), name, node.name if node else '', extra or '', flush=True)
+        return event(self, name, node, **extra)
+
+    def launched(self, *args):
+        try:
+            return launch(self, *args)
+        except UnblockError as exc:
+            print(time.strftime('%H:%M:%S'), 'not launched:', exc.code, exc.detail, flush=True)
+            raise
+
+    event, launch = runtime.Session._event, runtime.Session._launch
+    runtime.Session._event, runtime.Session._launch = told, launched        # For the log of the run only.
     service.Service.__init__, auto._door = started, asked
     if os.name != 'nt' and os.geteuid():
         elevated.available = lambda: dict(platform=elevated.PLATFORM, how='pkexec')

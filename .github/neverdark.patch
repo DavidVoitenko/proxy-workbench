@@ -1,0 +1,241 @@
+diff --git a/proxy_workbench/unblock/connection/runtime.py b/proxy_workbench/unblock/connection/runtime.py
+index 9280a1813..fd2b4601e 100644
+--- a/proxy_workbench/unblock/connection/runtime.py
++++ b/proxy_workbench/unblock/connection/runtime.py
+@@ -100,7 +100,7 @@ class Ruled:
+     Without a rule a session is a tool of its own, and then `kill_switch` alone decides.
+     """
+ 
+-    kill_switch, rule = False, None
++    kill_switch, rule, forsaken = False, None, False
+ 
+     @property
+     def paused(self):
+@@ -119,9 +119,9 @@ class Ruled:
+ 
+     def strict(self, options, nodes=None):
+         """The options without anything that goes past the servers, while the address is to stay hidden. In a pause it is
+-        the other way round.
++        the other way round, and also without any server when nobody has asked for a closed internet.
+         """
+-        if self.paused and hasattr(options, 'paused') and not (options.gateway or options.lan):
++        if (self.paused or self.forsaken) and hasattr(options, 'paused') and not (options.gateway or options.lan):
+             return replace(options, paused=True, proving='', dns_guard=False)
+         if self.rule is None or self.rule.past():
+             return options
+@@ -639,6 +639,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+             return dict(
+                 state=state,
+                 code=self._code, host=LOOPBACK, port=self.port,
++                # The question to the server in use is unanswered, and nothing else comes back either.
++                silent=state == 'on' and self._failed > 0 and time.monotonic() - self._heard > self.timing.hush,
++                direct=bool(getattr(self._loaded, 'paused', False)),    # The card is there, and everybody goes past the servers.
+                 password=self._password is not None, kill_switch=self.kill_switch,
+                 selected=chosen.key[:16] if chosen else 'auto',
+                 two_paths=bool(state == 'on' and getattr(self._loaded, 'two_paths', False) and not chosen
+@@ -671,6 +674,17 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+             self._system = SystemProxy(self, manager)
+         return self._system
+ 
++    @property
++    def forsaken(self):
++        """Whether the card of the whole computer has no server left and nobody has asked for a closed internet.
++
++        A browser gets its old settings back then. A card cannot go: its return would need another question of the system.
++        So it stays, and everything goes directly through it until a server answers.
++        """
++        options = self._options
++        return (self._state == 'no_node' and self._code == 'no_working_node' and self._captured() and not (
++            self.closes or getattr(options, 'dns_guard', False) or site_rules(options) or self.waits()))
++
+     def serving(self):
+         """Whether a system proxy may keep pointing at the port."""
+         if self._stop.is_set() or self._state == 'off':
+@@ -1770,6 +1784,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+             if self._state != 'on':
+                 self._enter('on')
+                 self._event('node_found', self._node(self._current))
++                if getattr(self._loaded, 'paused', False):
++                    self._kick.set()            # Everybody goes directly still, and the next step ends that.
+             self._first.set()
+ 
+     def _restore_paths(self, core, config, options):
+diff --git a/proxy_workbench/unblock/connection/runtime_spare.py b/proxy_workbench/unblock/connection/runtime_spare.py
+index 6255aece3..9eab0df14 100644
+--- a/proxy_workbench/unblock/connection/runtime_spare.py
++++ b/proxy_workbench/unblock/connection/runtime_spare.py
+@@ -369,6 +369,9 @@ class Spare:
+                 self._failed, self._seek, self._sweep_now = 0, True, True
+                 return self._kick.set()
+         self._note_vain(sure is not False)
++        if not self._failed:                # Nobody has answered: the first of the failures that condemn the server in use.
++            self._failed = 1
++            self._event('probe_failed', node)
+         self._next = min(self._next, time.monotonic())
+ 
+     def _note_vain(self, sure):
+diff --git a/proxy_workbench/unblock/service/connection.py b/proxy_workbench/unblock/service/connection.py
+index c52b6d36d..4dedb3440 100644
+--- a/proxy_workbench/unblock/service/connection.py
++++ b/proxy_workbench/unblock/service/connection.py
+@@ -1545,6 +1545,8 @@ class Connection:
+             phase = 'checking'              # A moment: what sites see behind this server in this network.
+         else:
+             phase = _PHASES.get(row['state']) or ('blocked' if self._service.guard.closed(session) else 'reconnecting')
++        if phase == 'connected' and row.get('silent'):
++            phase = 'reconnecting'              # Pages meet nothing now, and the other servers are being asked.
+         running, on = phase != 'stopped', phase == 'connected'
+         settings = self.settings if running and (session is not None or phase != 'paused') else self._service.options()
+         current, traffic = row and row['current'], row['traffic'] if row else {}
+@@ -1567,7 +1569,7 @@ class Connection:
+         if not ours and captured and row and row['state'] == 'restarting':
+             # Between two cores only the kill switch holds the computer, and it lets the bypass through.
+             captured = self._service.guard.closed(session) and not (settings['use_desync'] and settings['mode'] == 'blocked')
+-        sites = 'direct' if not captured or phase == 'paused' else 'connection' if on else 'closed'
++        sites = 'direct' if not captured or phase == 'paused' or row and row.get('direct') else 'connection' if on else 'closed'
+         return dict(
+             running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],
+             weak_link=bool(running and settings.get('weak_link')), two_paths=bool(on and row.get('two_paths')),
+diff --git a/proxy_workbench/unblock/service/service.py b/proxy_workbench/unblock/service/service.py
+index d29c4af36..2fc1b7807 100644
+--- a/proxy_workbench/unblock/service/service.py
++++ b/proxy_workbench/unblock/service/service.py
+@@ -367,9 +367,13 @@ class Service:
+ 
+     def _give_back(self, port, confirmed, keep):
+         from proxy_workbench.network.system_proxy import ProxyError
++        from proxy_workbench.network.system_proxy_watch import standing_by
+         from ..connection.runtime import SystemProxy
+         system = SystemProxy(None, self.manager)
+-        manager, end = system._manager, time.monotonic() + (0 if confirmed else self.patience)
++        manager = system._manager
++        # After a power cut nobody is left who would do it, and then every second here is one without internet.
++        helped = not confirmed and standing_by(manager.switch.directory)
++        end = time.monotonic() + (self.patience if helped else 0)
+         while (waiting := system.status()['state'] == 'recovery') and time.monotonic() < end:
+             time.sleep(.1)
+         if not waiting:                     # The recovery process of the switch usually finishes first.
+diff --git a/tests/unblock/connection/test_silent_servers.py b/tests/unblock/connection/test_silent_servers.py
+new file mode 100644
+index 000000000..a225d917e
+--- /dev/null
++++ b/tests/unblock/connection/test_silent_servers.py
+@@ -0,0 +1,118 @@
++"""No server answers any more, and no machine says "no" either: the worst line there is. What the session does and says.
++
++On Windows every refused connection looks like this for two seconds, and behind a dead router all of them do for ever. The
++window went on saying "connected" for 27 seconds then, while no page opened.
++"""
++from dataclasses import replace
++import os
++import time
++from types import SimpleNamespace
++import unittest
++from unittest import mock
++
++from proxy_workbench.unblock.nodes.profile import Options
++from tests.unblock.connection import test_unblock_elevated as card_tests, test_unblock_runtime as runtime_tests
++from tests.unblock.service import test_unblock_service as service_tests
++
++FAST, node = runtime_tests.FAST, runtime_tests.node
++
++
++class Silent(runtime_tests.SessionCase):
++    def begin(self, **timing):
++        self.health(a=1, b=30)
++        session = self.session(timing=replace(FAST, probe=3600, hesitate=.2, retry=1.5, hush=1, **timing))
++        session.start([node('a'), node('b')], Options())
++        self.wait(lambda: self.current(session) == 'a' and session._heard)
++        return session
++
++    def test_the_first_silence_counts_and_the_session_says_so(self):
++        session = self.begin(failures=3, timeout=1)
++        self.assertFalse(session.state()['silent'])
++        before = len(self.asked())
++        self.health(traffic='silent')                   # Both time out from now on.
++        self.wait(lambda: session.state()['silent'])
++        self.assertEqual(session.state()['state'], 'on', 'it has not been given up yet')
++        self.assertIn('probe_failed', self.names(session))
++        self.wait(lambda: session.state()['state'] == 'no_node', 12)
++        # The question that raised the doubt and two more, not that one and three more.
++        self.assertLessEqual(self.asked()[before:].count('Open'), 4)
++        self.assertEqual(self.names(session).count('probe_failed'), 1)
++        self.health(a=1, b=30)
++        self.wait(lambda: session.state()['state'] == 'on' and not session.state()['silent'])
++
++    def test_a_question_without_an_answer_says_nothing_while_bytes_come_back(self):
++        session = self.begin(failures=3, timeout=1)
++        with session._lock:
++            session._failed, session._heard = 1, time.monotonic()
++            self.assertFalse(session.state()['silent'])
++            session._heard -= 60
++            self.assertTrue(session.state()['silent'])
++            session._failed = 0
++            self.assertFalse(session.state()['silent'])
++
++
++@unittest.skipUnless(os.name == 'posix', 'the stand-in for the administrator speaks over a Unix socket')
++class Card(card_tests.DeviceCase):
++    """The whole computer goes through a card, and every server behind it is gone."""
++
++    def begin(self, **more):
++        self.health(tun='up', a=1)
++        session = self.session(**more)
++        session.rule = SimpleNamespace(back=lambda: self.open, past=lambda: True, server=lambda *_: True, paused=False)
++        session.start([node('a')], Options(tun=True))
++        self.assertEqual((session.state()['state'], session.state()['direct']), ('on', False))
++        return session
++
++    def lose(self, session):
++        self.health(tun='up')
++        self.wait(lambda: session.state()['state'] == 'no_node')
++
++    def test_without_a_promise_the_computer_goes_directly_until_a_server_answers(self):
++        self.open = True
++        session = self.begin(kill_switch=False)
++        self.lose(session)
++        self.wait(lambda: session.state()['direct'])
++        self.assertEqual(session.state()['device'], 'on', 'the card stays, or its return would need a password')
++        self.health(tun='up', a=1)
++        self.wait(lambda: session.state()['state'] == 'on' and not session.state()['direct'])
++        self.assertEqual(self.questions, 1)
++
++    def test_a_promise_keeps_it_closed(self):
++        for name, more in (('the lock of the card', dict(kill_switch=True)), ('the rule', dict(kill_switch=False))):
++            with self.subTest(name):
++                self.open = more['kill_switch']
++                session = self.begin(**more)
++                self.lose(session)
++                time.sleep(.3)
++                self.assertFalse(session.state()['direct'])
++                # Taking the promise back opens the way, and giving it again closes it.
++                session.kill_switch, self.open = False, True
++                self.wait(lambda: session.state()['direct'])
++                self.open = False
++                self.wait(lambda: not session.state()['direct'])
++                session.stop()
++
++    def test_a_search_for_another_way_keeps_it_closed(self):
++        self.open = True
++        session = self.begin(kill_switch=False)
++        session.waits = lambda: True
++        self.lose(session)
++        time.sleep(.3)
++        self.assertFalse(session.state()['direct'])
++
++
++class Window(service_tests.Case):
++    def test_the_window_does_not_say_connected_while_nothing_answers(self):
++        self.connect('One', system_proxy=True)
++        service_tests.until(lambda: self.view()['sites'] == 'connection')
++        state = self.sessions[-1].state
++        with mock.patch.object(self.sessions[-1], 'state', lambda: dict(state(), silent=True)):
++            view = self.view()
++            self.assertEqual((view['phase'], view['sites'], view['address_hidden']), ('reconnecting', 'closed', None))
++        with mock.patch.object(self.sessions[-1], 'state', lambda: dict(state(), state='no_node', direct=True)):
++            self.assertEqual((self.view()['phase'], self.view()['sites']), ('reconnecting', 'direct'))
++        self.assertEqual(self.view()['phase'], 'connected')
++
++
++if __name__ == '__main__':
++    unittest.main()
