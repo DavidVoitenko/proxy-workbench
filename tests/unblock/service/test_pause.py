@@ -373,7 +373,8 @@ class LaterTests(Desk):
         self.connect('One', system_proxy=True)
         reply = self.ok('pause.later')
         self.assertEqual(reply['pause'], dict(kind='off', until=int(self.now) + 3600, can=True, asks=False, shared=False))
-        self.assertEqual(self.phase('connected')['sites'], 'connection')
+        self.phase('connected')
+        until(lambda: self.view()['sites'] == 'connection')     # The system takes the proxy a moment later.
         self.assertFalse(self.direct())
         self.ok('start')                        # Another choice does not take the hour back.
         self.phase('connected')
@@ -382,7 +383,7 @@ class LaterTests(Desk):
         until(lambda: self.service.connection.session is None)
         self.phase('stopped')
         self.assertFalse(self.adapter.fields)
-        self.assertIn('noticeTurnedOff', self.truths.asked)
+        until(lambda: 'noticeTurnedOff' in self.truths.asked)
 
     def test_an_hour_of_a_connection_that_has_ended_does_not_end_the_next_one(self):
         self.connect('One')
@@ -442,6 +443,7 @@ class LaterTests(Desk):
 
     def test_an_unfamiliar_network_does_not_turn_it_on_again(self):
         self.connect('One')
+        self.service.strange.step = mock.AsyncMock()        # Its own look at the network of this computer would forget the café.
         self.ok('save_options', strange_on=True)
         self.service.strange.place = Place('cafe')
         self.ok('pause.later')
