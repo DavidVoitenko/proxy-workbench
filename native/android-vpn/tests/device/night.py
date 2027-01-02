@@ -117,8 +117,11 @@ class Night(Phone):
         return count
 
     async def memory(self):
-        found = soak.parse_meminfo(await self.shell(f"dumpsys meminfo {APP} | head -80"))
-        return found["total_pss_kb"]
+        text = await self.shell(f"dumpsys meminfo {APP} | grep -E 'TOTAL' | head -4 || true")
+        found = soak.parse_meminfo(text)["total_pss_kb"]
+        if not found:
+            print("The memory cannot be read:", text[:200], flush=True)
+        return found
 
     async def sleep(self, cycle, seconds):
         counts = []
