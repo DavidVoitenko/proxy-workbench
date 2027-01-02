@@ -67,6 +67,8 @@
  ],
  "server": [
   "trouble_country_silent",
+  "trouble_avoided",
+  "trouble_previous_silent",
   "trouble_servers_silent",
   "trouble_services_silent",
   "trouble_site_silent",

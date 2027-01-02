@@ -961,12 +961,12 @@ public final class MainActivity extends Activity {
                 String text = clean[0];
                 if (found instanceof OpenNodes.Import) go(new ReviewScreen((OpenNodes.Import) found, null));
                 else if (found instanceof FamilyAddress) go(new MovedScreen((FamilyAddress) found));
-                else if (found instanceof String) go(new SharedSiteScreen((String) found, OpenNodes.subscription(text)));
                 else if (found == Incoming.FINDS) go(new FamilyScreen(text));
                 else if (found == Incoming.TASK) go(new EntryScreen(text));
                 else if (found == Incoming.SERIES) go(new ScanScreen(text));
                 else if (found == Incoming.SUBSCRIPTION) go(new LoadScreen(OpenNodes.subscription(text), own && text.equals(raw)));
                 else if (found == Incoming.ANSWER) say(Lang.t("take_answer"), Ui.WAIT);
+                else if (found instanceof String) go(new SharedSiteScreen((String) found, OpenNodes.subscription(text)));
                 else say(Lang.t(found == Incoming.PAGE ? "take_page" : reason(raw)), Ui.BAD);
             }
             @Override public void failed(String code) { say(Problem.text(code), Ui.BAD); }

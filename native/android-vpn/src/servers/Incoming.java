@@ -21,8 +21,7 @@ public enum Incoming {
     UNKNOWN;
 
     private static final Pattern KEY = Pattern.compile("(?i)(?<![a-z0-9])(?:vless|vmess|trojan|ss|hysteria2|hy2|tuic|anytls|wireguard)://[^\\s<>\"]+"),
-        TASK_LINK = Pattern.compile("(?:" + EntryTask.TASK + "|" + EntryTask.RESULT + ")[A-Za-z0-9_-]+"), PAGE_LINK = Pattern.compile("https?://[^\\s<>\"]+"),
-        SHARED_LINK = Pattern.compile("(?i)(?<![a-z0-9])https?://[^\\s<>\"]+");
+        TASK_LINK = Pattern.compile("(?:" + EntryTask.TASK + "|" + EntryTask.RESULT + ")[A-Za-z0-9_-]+"), PAGE_LINK = Pattern.compile("https?://[^\\s<>\"]+");
 
     /** The links inside a message with other words around them, or an empty text. */
     public static String inside(String message) {
@@ -37,6 +36,8 @@ public enum Incoming {
         String first = page.find() ? end(page.group()) : "";
         return page.find() ? "" : first; // of two addresses the person has to choose
     }
+
+    private static final Pattern SHARED_LINK = Pattern.compile("(?i)(?<![a-z0-9])https?://[^\\s<>\"]+");
 
     /**
      * The site of a text that another app shares, or null. A browser sends the title and the address of a page, some apps only
