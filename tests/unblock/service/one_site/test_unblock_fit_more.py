@@ -340,7 +340,7 @@ class CallsCheckTests(ladder.Case):
         self.sig_by_login = {}
         self.visited = []
 
-        def beside(ways, ask):
+        def beside(ways, ask, lines=None):
             self.assertTrue(all(len(way) == 1 for way in ways))
             return ask([(way, session.port, way[0].name, 'guest') for way in ways])
 
@@ -510,7 +510,7 @@ class MediaCheckTests(ladder.Case):
         first = session.now
         other = next(node for node in session.nodes if node != first)
 
-        def beside(ways, ask):
+        def beside(ways, ask, lines=None):
             return ask([(way, session.port, way[0].name, 'guest') for way in ways])
 
         async def fake_visits(network, names, timeout, found=None):
