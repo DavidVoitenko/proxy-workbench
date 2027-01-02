@@ -76,7 +76,7 @@ class Updater:
     def __init__(self, place, source, new, version, current):
         kind, suffix = ('windows-setup', 'windows-x64-setup.exe') if SYSTEM == 'windows' else (
             'appimage', 'linux-x86_64.AppImage' if os.uname().machine == 'x86_64' else 'linux-arm64.AppImage')
-        cache = place.data / 'Cache' if SYSTEM == 'windows' else place.home / '.cache/proxy-workbench'
+        cache = place.data / ('Cache' if SYSTEM == 'windows' else 'cache')
         self.place = place
         self.command = [sys.executable, '-P', '-c', DRIVER, place.data, cache, kind, place.program, suffix, new, version, current]
         self.env = dict(place.environment(), PYTHONPATH=str(source), PYTHONUTF8='1', PYTHONDONTWRITEBYTECODE='1')

@@ -1,10 +1,11 @@
-"""A new version that lies beside the old one instead of in its place.
+"""A new version that lies beside the old one instead of in its place, and works with the same data.
 
-On Linux every AppImage has its version in the file name, and a ZIP for Windows opens in a folder of its own. Whoever
-downloads the new one and opens it still has the old one near the clock and in the start at login. Without this the page
-of the old version came back, and after the old file was deleted nothing started at login any more.
+A ZIP for Windows opens in a folder of its own, and an application for the Mac can lie in Downloads and in Applications.
+Whoever downloads the new one and opens it still has the old one near the clock and in the start at login. Without this the
+page of the old version came back, and after the old folder was deleted nothing started at login any more.
 
-Nothing here is a new choice: the person has opened the newer copy and has asked for the start at login himself.
+Nothing here is a new choice: the person has opened the newer copy and has asked for the start at login himself. A portable
+copy has data of its own and no start at login, see `older_profile`.
 """
 from __future__ import annotations
 
@@ -56,17 +57,11 @@ def _entry(platform, command):
                                 winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE) as key:
                 autostart._write_windows_run(key, new)
         return lambda: write(None), lambda: write(value)
+    from .. import macos_login
     path = autostart.autostart_path(platform=platform)
-    if platform == 'darwin':
-        from .. import macos_login
-        item = macos_login._read(path)
-        if item is None or item[0].get('ProgramArguments') != command or item[1] or item[0].get('Disabled'):
-            return None
-    else:
-        lines = path.read_text(encoding='utf-8').splitlines() if path.is_file() and not path.is_symlink() else []
-        if (f'Exec={autostart._linux_exec(command)}' not in lines or 'Hidden=true' in lines
-                or 'X-GNOME-Autostart-enabled=false' in lines):
-            return None
+    item = macos_login._read(path)
+    if item is None or item[0].get('ProgramArguments') != command or item[1] or item[0].get('Disabled'):
+        return None
     raw = path.read_bytes()
 
     def back():
@@ -79,7 +74,7 @@ def _entry(platform, command):
 def _gone(program):
     """A disk that is not connected now proves nothing."""
     path = Path(program)
-    away = tuple(part.lower() for part in path.parts[1:2]) in (('volumes',), ('media',), ('mnt',), ('run',))
+    away = tuple(part.lower() for part in path.parts[1:2]) == ('volumes',)
     return path.is_absolute() and not away and (not path.drive or os.path.isdir(path.drive + os.sep)) and not os.path.lexists(path)
 
 
@@ -94,7 +89,7 @@ def follow_login(data, *, platform=None, version=PRODUCT_VERSION):
     layout = _layout(data)
     chosen = desktop.read_preferences(layout)['autostart']
     saved = chosen.get('command')
-    if (not desktop.frozen() or layout.portable or platform not in ('linux', 'win32', 'darwin')
+    if (not desktop.frozen() or layout.portable or platform not in ('win32', 'darwin')
             or chosen.get('enabled') is not True or chosen.get('platform') != platform
             or type(saved) is not list or not saved or not all(type(part) is str for part in saved)):
         return False

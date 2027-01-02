@@ -4,8 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **[Обновление вручную](docs/program/old-versions.ru.md).** Если открыть новую версию, пока работает старая, старая закроется, а новая займёт её место и подключится снова. Раньше открывалась страница старой версии. Запуск вместе с компьютером теперь переходит к новому файлу, даже если старый удалён. Вернуться на прошлую версию можно с теми же данными.
-- **[Updating by hand](docs/program/old-versions.md).** Open a new version while the old one is running: the old app closes, and the new one takes its place and connects again. It used to open the page of the old version. Start at login now moves to the new file, even if the old one was deleted. You can go back to an earlier version with the same data.
+- **[Обновление вручную](docs/program/old-versions.ru.md).** Новый AppImage для Linux и новый переносимый комплект для Windows теперь сами берут серверы, ключи и настройки у прежней версии рядом. Раньше они начинали с чистого листа. Если старая программа ещё работает, она закроется, а новая займёт её место и подключится снова. На Windows и Mac запуск вместе с компьютером переходит к новой программе, даже если она лежит в другой папке. Исправлена редкая ошибка, из-за которой программа могла не открыться с первого раза.
+- **[Updating by hand](docs/program/old-versions.md).** A new AppImage for Linux and a new portable kit for Windows now take the servers, keys and settings of the earlier version beside them. They used to start empty. If the old app is still running, it closes, and the new one takes its place and connects again. On Windows and Mac, start at login moves to the new app even if it lies in another folder. Fixed a rare error that could keep the app from opening at the first try.
 
 ## [4.7.0] — 2026-12-30
 

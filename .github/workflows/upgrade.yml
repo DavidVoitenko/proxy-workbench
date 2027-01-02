@@ -70,7 +70,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: dist
-          key: upgrade-${{ runner.os }}-${{ hashFiles('proxy_workbench/**', 'packaging/*.py', 'packaging/*.spec', 'packaging/*.iss', 'packaging/upgrade/next_number.py', 'requirements.txt', 'native/vpn-helper/**', 'native/windows-tun/**') }}
+          key: upgrade-2-${{ runner.os }}-${{ hashFiles('proxy_workbench/**', 'packaging/*.py', 'packaging/*.spec', 'packaging/*.iss', 'packaging/upgrade/next_number.py', 'requirements.txt', 'native/vpn-helper/**', 'native/windows-tun/**') }}
       - name: Build the new version
         if: steps.built.outputs.cache-hit != 'true'
         run: |
@@ -79,7 +79,7 @@ jobs:
           git -c user.name=check -c user.email=check@example.invalid commit --quiet --all --message 'The number of this check'
           case "$RUNNER_OS" in
             Linux) python packaging/build_appimage_release.py --dist dist;;
-            Windows) python packaging/build_windows.py --dist dist --installer;;
+            Windows) python packaging/build_windows.py --dist dist --installer --portable-kit;;
             macOS) python packaging/build_macos.py --dist dist --arch arm64 --no-tray --no-sign;;
           esac
           git reset --quiet --hard HEAD~1
@@ -93,6 +93,9 @@ jobs:
       - name: Every choice, the update, the way back and forward again
         id: choices
         run: packaging/upgrade/machine.sh choices
+      - name: The portable kit, which has the data in its own folder
+        if: ${{ !cancelled() && steps.choices.outcome != 'skipped' && runner.os == 'Windows' }}
+        run: packaging/upgrade/machine.sh kit
       - name: The update in the middle of a connection
         if: ${{ !cancelled() && steps.choices.outcome != 'skipped' }}
         run: packaging/upgrade/machine.sh connection

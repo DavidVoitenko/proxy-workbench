@@ -146,6 +146,8 @@ def prepare(base, argv, *, linux=False):
     else:
         adopt = False
         _validate_args(argv, data)
+        from . import older_profile
+        older_profile.bring(base, argv, linux=linux)
     home, tmp = data / 'home', data / 'tmp'
     folders = (base, data, cache, logs, home, tmp) if linux else (data, cache, logs)
     # Check ancestors first. A refusal here must not probe or create siblings.

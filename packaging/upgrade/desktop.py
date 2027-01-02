@@ -1,11 +1,13 @@
 """Update the published files of old versions to a new one, as a person does, and compare everything he would miss.
 
     python packaging/upgrade/desktop.py choices --new dist/FILE --out report.json 4.3.0 4.5.0 4.6.1 4.7.0
+    python packaging/upgrade/desktop.py kit --new dist/KIT.zip --out report.json 4.3.0 4.7.0
     python packaging/upgrade/desktop.py connection --new dist/FILE --out report.json 4.7.0
     python packaging/upgrade/desktop.py own --out report.json 4.3.0 4.6.1
 
 choices     each old version is installed from its published file and used by `person.py`. Then the new file takes its place,
             the same person looks again, makes the choices that are new, and goes back to the old version and forward again.
+kit         the same with the portable kit for Windows, which has its data in its own folder.
 connection  the same while the old version is connected to a server of our own, with the protections on.
 own         the old version updates itself from GitHub to the newest published release, by one press on its page.
 
@@ -29,7 +31,9 @@ import sys
 import tempfile
 import time
 import traceback
+from types import SimpleNamespace
 import urllib.request
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'packaging'), str(ROOT / 'packaging' / 'native_checks'), str(Path(__file__).resolve().parent)]
@@ -73,8 +77,11 @@ def run(*command, seconds=300, check=True, env=None):
 
 # -- the published files -----------------------------------------------------
 
-def published(version, folder):
+def published(version, folder, kit=False):
     """The file of this system from the release, after its checksum."""
+    if kit:
+        name = f'proxy-workbench-{version}-windows-x64-portable-kit.zip'
+        return fetched(version, name, folder, name + '.sha256')
     arch = {'amd64': 'x86_64', 'aarch64': 'arm64'}.get(platform.machine().lower(), platform.machine().lower())
     name = {'windows': f'proxy-workbench-{version}-windows-x64-setup.exe', 'macos': f'proxy-workbench-{version}-macos-{arch}.dmg',
             'linux': f'proxy-workbench-{version}-linux-{arch}.AppImage'}[SYSTEM]
@@ -109,6 +116,9 @@ def fetched(version, name, folder, sums):
 class Place:
     """The program on this computer. `put` installs a file over whatever is there, as a person does."""
 
+    kit = False
+    apart = False               # Each version has its own copy of the data, and a start at login does not exist.
+
     def __init__(self, work):
         self.work, self.home = Path(work), Path.home()
         self.process = None
@@ -116,8 +126,7 @@ class Place:
     @property
     def data(self):
         return {'windows': Path(os.environ.get('LOCALAPPDATA', '')) / 'proxy-workbench',
-                'macos': self.home / 'Library/Application Support/proxy-workbench',
-                'linux': self.home / '.local/share/proxy-workbench'}[SYSTEM]
+                'macos': self.home / 'Library/Application Support/proxy-workbench'}[SYSTEM]
 
     def environment(self, **more):
         env = {key: value for key, value in os.environ.items() if not key.startswith(('PROXY_WORKBENCH_', 'PYTHON'))}
@@ -159,8 +168,8 @@ class Place:
     def running(self):
         """Whether the lock of the data folder is held by a program that lives."""
         from proxy_workbench.desktop import host
-        layout = host.resolve_layout(environ={key: value for key, value in os.environ.items() if not key.startswith('PROXY_WORKBENCH_')})
-        return host.read_instance(layout) is not None or host.interface_holder(layout)
+        layout = SimpleNamespace(data=self.data, portable=False)
+        return self.data.is_dir() and (host.read_instance(layout) is not None or host.interface_holder(layout))
 
     def quit(self):
         run(self.terminal, '--quit', seconds=120, env=self.environment())
@@ -193,8 +202,7 @@ class Place:
     def clean(self):
         """A computer that has never seen the program."""
         self.leave()
-        for folder in (self.data, self.home / '.cache/proxy-workbench', self.home / '.local/state/proxy-workbench',
-                       self.home / 'Library/Caches/proxy-workbench', self.home / 'Library/Logs/proxy-workbench'):
+        for folder in (self.data, self.home / 'Library/Caches/proxy-workbench', self.home / 'Library/Logs/proxy-workbench'):
             try:
                 wait(lambda: shutil.rmtree(folder, ignore_errors=True) or not folder.exists(), f'{folder} stays', 30)
             except Lost as exc:
@@ -229,6 +237,34 @@ class Windows(Place):
             winreg.DeleteValue(key, 'ProxyWorkbench')
 
 
+class Kit(Windows):
+    """The folder that "Extract all" makes out of the ZIP, with the data inside."""
+
+    kit = apart = True
+
+    def __init__(self, work):
+        Place.__init__(self, work)
+        self.shelf = self.home / 'Downloads'
+        self.program = self.terminal = None
+
+    @property
+    def data(self):
+        return self.program.parent / 'data'
+
+    def put(self, file, *, over_running=False):
+        folder = self.shelf / file.stem
+        with zipfile.ZipFile(file) as archive:
+            archive.extractall(folder)
+        self.program, self.terminal = (folder / f'proxy-workbench-{kind}.exe' for kind in ('gui', 'cli'))
+
+    def login(self):
+        return None
+
+    def clean(self):
+        for folder in [*self.shelf.glob('proxy-workbench-*'), *self.shelf.glob('.proxy-workbench-*')]:
+            shutil.rmtree(folder)
+
+
 class Mac(Place):
     def __init__(self, work):
         super().__init__(work)
@@ -258,12 +294,20 @@ class Mac(Place):
 
 
 class Linux(Place):
-    """Every version is a file of its own in the folder of the downloads, and the old one usually stays there."""
+    """Every version is a file of its own in the folder of the downloads, with a folder for its data beside it. Nobody deletes
+    the old one before he has seen the new one. A start at login does not exist for such a copy.
+    """
+
+    apart = True
 
     def __init__(self, work):
         super().__init__(work)
         self.folder = self.home / 'Downloads'
         self.program = self.terminal = None
+
+    @property
+    def data(self):
+        return self.program.with_name(self.program.name + '.profile') / 'data'
 
     def put(self, file, *, over_running=False):
         self.folder.mkdir(exist_ok=True)
@@ -272,15 +316,11 @@ class Linux(Place):
         self.program.chmod(0o755)
 
     def login(self):
-        import shlex
-        file = self.home / '.config/autostart/proxy-workbench.desktop'
-        line = next((line[5:] for line in file.read_text('utf-8').splitlines() if line.startswith('Exec=')), '') if file.is_file() else ''
-        return shlex.split(line) or None
+        return None
 
-    def leave(self):
-        for file in self.folder.glob('proxy-workbench-*.AppImage'):
-            file.unlink()
-        (self.home / '.config/autostart/proxy-workbench.desktop').unlink(missing_ok=True)
+    def clean(self):
+        for file in [*self.folder.glob('proxy-workbench-*'), *self.folder.glob('.proxy-workbench-*')]:
+            shutil.rmtree(file) if file.is_dir() else file.unlink()
 
 
 # -- the data folder itself ----------------------------------------------------
@@ -379,7 +419,7 @@ def choices(place, new, version, files):
     """One old version: weeks of use, the update, the way back and forward again."""
     report = dict(version=version, lost=[])
     place.clean()
-    place.put(published(version, files))
+    place.put(published(version, files, place.kit))
     require(place.version() == version, f'the published file says {place.version()}')
     page = place.start()
     try:
@@ -414,17 +454,13 @@ def choices(place, new, version, files):
     page = place.start()
     new_choices(page)
     later = person.see(page)
-    if login and SYSTEM == 'linux':                 # As the guide says: each version is a file of its own there.
-        page.post('/api/desktop/action', action='autostart-off')
     place.quit()
-    old = published(version, files)
-    place.put(old)
+    place.put(published(version, files, place.kit))
     page = place.start()
-    if login and SYSTEM == 'linux':
-        person.icon_and_login(page)
     back = person.see(page)
     place.quit()
-    report['lost'] += [f'back in {version}: ' + line for line in person.lost(known_to(before, later), back)]
+    # An AppImage and a kit have their own data, as they were when the new one came.
+    report['lost'] += [f'back in {version}: ' + line for line in person.lost(before if place.apart else known_to(before, later), back)]
     place.put(new)
     page = place.start()
     report['lost'] += ['forward again: ' + line for line in person.lost(later, person.see(page))]
@@ -546,7 +582,7 @@ def own(place, _, version, files):
     return report
 
 
-WAYS = dict(choices=choices, connection=connection, own=own)
+WAYS = dict(choices=choices, kit=choices, connection=connection, own=own)
 
 
 def main(argv=None):
@@ -565,7 +601,7 @@ def main(argv=None):
         new = published(str(new), files)
     rows = []
     for version in args.versions:
-        place = {'windows': Windows, 'macos': Mac, 'linux': Linux}[SYSTEM](work)
+        place = {'windows': Kit if args.way == 'kit' else Windows, 'macos': Mac, 'linux': Linux}[SYSTEM](work)
         say(f'== {args.way}: {version}')
         try:
             row = WAYS[args.way](place, new, version, files)

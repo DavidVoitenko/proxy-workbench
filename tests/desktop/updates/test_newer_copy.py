@@ -44,93 +44,6 @@ class Folder(unittest.TestCase):
         return newer_copy.follow_login(self.data, version=version)
 
 
-@unittest.skipUnless(os.name == 'posix', 'desktop entries')
-class AppImage(Folder):
-    def setUp(self):
-        super().setUp()
-        self.platform('linux')
-        self.path = self.home / '.config/autostart/proxy-workbench.desktop'
-
-    def image(self, version):
-        file = self.root / f'proxy-workbench-{version}-linux-x86_64.AppImage'
-        file.touch()
-        os.environ['APPIMAGE'] = str(file)
-        return file
-
-    def test_the_login_follows_to_a_newer_file_and_keeps_the_choice_of_the_rotating_proxy(self):
-        old = self.image(OLD)
-        self.assertTrue(desktop.enable_autostart(self.layout, gateway=True).enabled)
-        self.forget_the_number()
-        new = self.image(NEW)
-        self.assertFalse(desktop.autostart_status(self.layout).supported)       # What the person saw until now.
-        self.assertTrue(self.follow())
-        self.assertIn(str(new), self.path.read_text('utf-8'))
-        self.assertNotIn(str(old), self.path.read_text('utf-8'))
-        saved = desktop.read_preferences(self.layout)['autostart']
-        self.assertEqual((saved['enabled'], saved['gateway'], saved['command'][0]), (True, True, str(new)))
-        self.assertTrue(desktop.autostart_status(self.layout).enabled)
-        self.assertFalse(self.follow())
-
-    def test_it_also_follows_when_the_old_file_was_deleted_even_back_to_an_older_version(self):
-        self.image(NEW)
-        desktop.enable_autostart(self.layout)
-        Path(os.environ['APPIMAGE']).unlink()
-        old = self.image(OLD)
-        self.assertTrue(self.follow(OLD))
-        self.assertIn(str(old), self.path.read_text('utf-8'))
-
-    def test_an_older_copy_that_is_only_opened_takes_nothing(self):
-        new = self.image(NEW)
-        with patch.object(autostart, 'PRODUCT_VERSION', NEW):
-            desktop.enable_autostart(self.layout)
-        before = self.path.read_bytes()
-        self.image(OLD)
-        self.assertFalse(self.follow(OLD))
-        self.image('4.8.0-copy')
-        self.assertFalse(self.follow(NEW))
-        self.assertEqual(self.path.read_bytes(), before)
-        self.assertIn(str(new), before.decode('utf-8'))
-
-    def test_what_somebody_has_changed_or_switched_off_stays(self):
-        self.image(OLD)
-        desktop.enable_autostart(self.layout)
-        self.forget_the_number()
-        text = self.path.read_text('utf-8')
-        self.image(NEW)
-        for changed in (text.replace('--background', '--background --lan'), text + 'Hidden=true\n',
-                        text.replace('enabled=true', 'enabled=false')):
-            self.path.write_text(changed, 'utf-8')
-            self.assertFalse(self.follow())
-            self.assertEqual(self.path.read_text('utf-8'), changed)
-        self.path.unlink()
-        self.assertFalse(self.follow())
-        self.assertFalse(self.path.exists())
-
-    def test_whoever_has_no_start_at_login_gets_none(self):
-        self.image(NEW)
-        self.assertFalse(self.follow())
-        desktop.enable_autostart(self.layout)
-        desktop.disable_autostart(self.layout)
-        self.image('4.9.0')
-        self.assertFalse(self.follow('4.9.0'))
-        self.assertFalse(self.path.exists())
-
-    def test_a_failure_leaves_the_old_entry(self):
-        self.image(OLD)
-        desktop.enable_autostart(self.layout)
-        self.forget_the_number()
-        before = self.path.read_bytes()
-        self.image(NEW)
-        with patch.object(desktop, 'enable_autostart', side_effect=OSError(28, 'full')), self.assertRaises(OSError):
-            self.follow()
-        self.assertEqual(self.path.read_bytes(), before)
-
-    def test_a_disk_that_is_not_connected_now_proves_nothing(self):
-        self.assertFalse(newer_copy._gone('/media/me/stick/proxy-workbench.AppImage'))
-        self.assertFalse(newer_copy._gone('/mnt/disk/proxy-workbench.AppImage'))
-        self.assertTrue(newer_copy._gone(str(self.root / 'nothing.AppImage')))
-
-
 class Windows(Folder):
     def setUp(self):
         super().setUp()
@@ -167,6 +80,50 @@ class Windows(Folder):
         before = self.reg.value
         self.copy('Downloads')
         self.assertFalse(self.follow())
+        self.assertEqual(self.reg.value, before)
+
+    def test_it_also_follows_when_the_old_folder_was_deleted_even_back_to_an_older_version(self):
+        new = self.copy('new')
+        desktop.enable_autostart(self.layout)
+        for file in new.iterdir():
+            file.unlink()
+        new.rmdir()
+        old = self.copy('old')
+        self.assertTrue(self.follow(OLD))
+        self.assertEqual(self.reg.value[0], self.line(old))
+
+    def test_an_older_copy_that_is_only_opened_takes_nothing(self):
+        new = self.copy('new')
+        with patch.object(autostart, 'PRODUCT_VERSION', NEW):
+            desktop.enable_autostart(self.layout)
+        self.copy('old')
+        self.assertFalse(self.follow(OLD))
+        self.copy('the same once more')
+        self.assertFalse(self.follow(NEW))
+        self.assertEqual(self.reg.value[0], self.line(new))
+
+    def test_what_somebody_has_changed_stays_and_whoever_has_none_gets_none(self):
+        self.copy('old')
+        self.assertFalse(self.follow())
+        self.assertIsNone(self.reg.value)
+        desktop.enable_autostart(self.layout)
+        self.forget_the_number()
+        changed = self.reg.value = (self.reg.value[0] + ' --lan', self.reg.REG_SZ)
+        self.copy('new')
+        self.assertFalse(self.follow())
+        self.assertEqual(self.reg.value, changed)
+        self.reg.value = None
+        self.assertFalse(self.follow())
+        self.assertIsNone(self.reg.value)
+
+    def test_a_failure_leaves_the_old_entry(self):
+        self.copy('old')
+        desktop.enable_autostart(self.layout)
+        self.forget_the_number()
+        before = self.reg.value
+        self.copy('new')
+        with patch.object(desktop, 'save_preferences', side_effect=OSError(28, 'full')), self.assertRaises(OSError):
+            self.follow()
         self.assertEqual(self.reg.value, before)
 
     def test_off_in_the_task_manager_stays_off(self):
@@ -219,6 +176,10 @@ class Mac(Folder):
         self.assertTrue(self.follow())
         self.assertEqual(plistlib.loads(self.path.read_bytes())['ProgramArguments'][0], str(new))
         self.assertTrue(desktop.autostart_status(self.layout).enabled)
+
+    def test_a_disk_that_is_not_connected_now_proves_nothing(self):
+        self.assertFalse(newer_copy._gone('/Volumes/Stick/Proxy Workbench.app/Contents/MacOS/Proxy Workbench'))
+        self.assertTrue(newer_copy._gone(str(self.root / 'nothing')))
 
     def test_the_menu_understands_what_the_page_has_switched_on(self):
         """The page sets the folder in the environment, so its entry names it. The menu knew only the usual folder."""

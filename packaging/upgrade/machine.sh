@@ -11,6 +11,7 @@ esac
 versions=$VERSIONS
 case "$way" in
   own) versions=$(for one in $VERSIONS; do [ "$one" = "${LATEST:-4.7.0}" ] || echo "$one"; done);;
+  kit) new=$(ls dist/*-portable-kit.zip);;
   broken) versions="${BROKEN:-4.3.0 4.7.0 new}";;
 esac
 if [ "$way" = broken ]; then
