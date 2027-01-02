@@ -190,6 +190,11 @@ func TestFirstPageOnASlowPhoneLine(t *testing.T) {
 			found := searchAndOpen(t, tc.line, tc.line.strangers(t, 24))
 			fmt.Printf("FIRST_PAGE %s: found %.2f s, open %.2f s, %d connections, %d KB, %d asked\n", tc.name,
 				found.found.Seconds(), found.open.Seconds(), found.calls, found.bytes/1000, found.asked)
+			// On the slow line it took 7.2 seconds, 44 connections and 790 KB until a server had passed, and now 2.5 to 3
+			// seconds, 26 connections and 350 KB. The limits lie between, because the computer of this test may be busy.
+			if tc.name == "slow phone line" && (found.found > 6*time.Second || found.calls > 36 || found.bytes > 600_000) {
+				t.Errorf("the first page takes too long again: %+v", found)
+			}
 		})
 	}
 }
