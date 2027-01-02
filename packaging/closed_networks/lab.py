@@ -222,14 +222,14 @@ class Lab:
         """The servers that worked yesterday are gone, as those of public lists do. The list has others."""
         for row in servers.many(self.many, 1):
             if row['server'].startswith(servers.GOOD_NET):
-                ip('-n', 'servers', 'route', 'replace', 'blackhole', f'{row["server"]}/32')
+                ip('-n', 'world', 'route', 'replace', 'blackhole', f'{row["server"]}/32')    # On the way there: at home an address always answers.
         self.content(scenario, day=2)
         self.open_side(scenario)
 
     def first_day(self):
         for row in servers.many(self.many, 1):
             if row['server'].startswith(servers.GOOD_NET):
-                subprocess.run(['ip', '-n', 'servers', 'route', 'del', 'blackhole', f'{row["server"]}/32'], capture_output=True)
+                subprocess.run(['ip', '-n', 'world', 'route', 'del', 'blackhole', f'{row["server"]}/32'], capture_output=True)
 
     def start(self, name, command, log, **options):
         self.stop(name)

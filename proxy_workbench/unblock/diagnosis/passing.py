@@ -63,6 +63,23 @@ def _rows(value):
             if type(good) is int and type(total) is int and 0 <= good <= total} if type(value) is dict else {}
 
 
+def judged(results, cut, opened):
+    """(company, outcome) of the servers of a look that say something. `cut` and `opened` are keys.
+
+    An answer is no page. A filter that stops a connection after the first kilobytes lets the answer through, so a server
+    that answered and was not looked at any further is left out.
+    """
+    rows = []
+    for row in results:
+        if getattr(row, 'code', None) in ('not_checked', 'invalid') or row.node.source != 'public':
+            continue
+        outcome = (hosting.SILENT if not row.ok else hosting.FROZEN if row.node.key in cut
+                   else hosting.OPENED if row.node.key in opened else None)
+        if outcome is not None:
+            rows.append((hosting.number(row.node.name), outcome))
+    return rows
+
+
 class Passing:
     """The memory of one service for the network in which the computer is now."""
 
@@ -142,15 +159,17 @@ class Passing:
             return hosting.clean(self._saved().get('hosts'), time.time())
         return {}
 
-    def hosted(self, results, cut=()):
-        """The same look by the company behind each server. `cut` are those that answered and then stopped halfway."""
-        cut = {node.key for node in cut}
-        rows = [(hosting.number(row.node.name), hosting.FROZEN if row.node.key in cut else hosting.OPENED if row.ok else hosting.SILENT)
-                for row in results if getattr(row, 'code', None) not in ('not_checked', 'invalid') and row.node.source == 'public']
-        if any(network is not None for network, _ in rows):
-            known = self._hosted()
-            if (found := hosting.learn(known, rows, time.time())) != known:
-                self.note(hosts={str(network): row for network, row in found.items()})
+    def companies(self):
+        """Where a search begins, and what is known there about hosting companies. `hosted` wants it back."""
+        return self._service.place(), self._hosted()
+
+    def hosted(self, looked, before):
+        """A search so far by the company behind each server, counted again from its beginning. `looked` comes from `judged`."""
+        place, known = before
+        if place != self._service.place() or not any(network is not None for network, _ in looked):
+            return
+        if (found := hosting.learn(known, looked, time.time())) != self._hosted():
+            self.note(hosts={str(network): row for network, row in found.items()})
 
     def recognised(self):
         """Whether servers without a disguise are recognised here: True, False, or None when nobody can tell yet."""

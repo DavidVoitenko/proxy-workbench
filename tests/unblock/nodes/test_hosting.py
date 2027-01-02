@@ -58,12 +58,16 @@ class Memory(unittest.TestCase):
         self.memory = passing.Passing(self.service)
         self.nodes = [server(number, (24940, 24940, 24940, 13335)[number % 4]) for number in range(80)]
 
-    def look(self, nodes, opens):
-        return [SimpleNamespace(node=node, ok=opens(node), code=None if opens(node) else 'timeout') for node in nodes]
+    def look(self, nodes, opens, cut=()):
+        """One search: who answered, whose pages opened and whose stopped halfway. `opens` may also be 'an answer'."""
+        rows = [SimpleNamespace(node=node, ok=bool(opens(node)), code=None if opens(node) else 'timeout') for node in nodes]
+        cut = {node.key for node in cut}
+        opened = {node.key for node in nodes if opens(node) is True and node.key not in cut}
+        self.memory.hosted(passing.judged(rows, cut, opened), self.memory.companies())
 
     def test_a_closed_company_comes_later_and_nobody_is_left_out(self):
         self.assertEqual([node.key for node in self.memory.order(self.nodes)], [node.key for node in self.nodes])
-        self.memory.hosted(self.look(self.nodes[:40], lambda node: hosting.number(node.name) == 13335))
+        self.look(self.nodes[:40], lambda node: hosting.number(node.name) == 13335)
         rest = self.nodes[40:]
         ordered = passing.Passing(self.service).order(rest)             # Another start of the application.
         self.assertEqual({hosting.number(node.name) for node in ordered[:8]}, {13335})
@@ -74,25 +78,46 @@ class Memory(unittest.TestCase):
     def test_a_connection_that_stops_halfway_is_worse_than_silence(self):
         nodes = self.nodes[:16]
         half = [node for node in nodes if hosting.number(node.name) == 24940]
-        self.memory.hosted(self.look(nodes, lambda node: node.key != nodes[3].key), cut=half)
+        self.look(nodes, lambda node: node.key != nodes[3].key, cut=half)
         row = self.saved['passing']['home']['hosts']['24940']
         self.assertEqual(row[0], 0)
         self.assertGreater(row[1], len(half))
         self.assertLess(hosting.worth(self.memory._hosted(), 24940, time.time()), .3)
 
+    def test_an_answer_is_no_page(self):
+        # Found by packaging/closed_networks: the cut company answers, so it was moved forward, before the one that passes.
+        cut, closed, good = ([server(100 * place + number, network) for number in range(20)] for place, network in enumerate((1, 2, 3), 4))
+        answers = {node.key for node in cut}
+        self.look([*cut, *closed], lambda node: 'an answer' if node.key in answers else False)
+        self.assertEqual(self.saved, {})
+        self.look([*cut, *closed, good[0]], lambda node: node.key == good[0].key or ('an answer' if node.key in answers else False), cut=cut[:8])
+        ordered = [hosting.number(node.name) for node in self.memory.order([*cut[8:], *good[1:5], *closed])]
+        self.assertEqual(ordered[:5].count(3), 4, ordered)               # They stood behind twelve others.
+
+    def test_a_search_is_counted_from_its_beginning_and_only_in_its_network(self):
+        before, rows = self.memory.companies(), [(24940, hosting.SILENT)] * 6 + [(13335, hosting.OPENED)] * 4
+        self.memory.hosted(rows, before)
+        once = self.saved['passing']['home']['hosts']['24940'][:2]
+        self.memory.hosted(rows, before)        # The next wave of the same search brings the earlier ones along.
+        self.assertEqual(self.saved['passing']['home']['hosts']['24940'][:2], once)
+        self.place = 'cafe'
+        self.memory.hosted(rows, before)
+        self.assertEqual(set(self.saved['passing']), {'home'})
+
     def test_kinds_keep_their_turn(self):
         nodes = [node for pair in zip(self.nodes, (server(number, 13335, 'ss') for number in range(80)), strict=True) for node in pair]
         before = [passing.kind(node) for node in self.memory.order(nodes)]
-        self.memory.hosted(self.look(self.nodes[:40], lambda node: hosting.number(node.name) == 13335))
+        self.look(self.nodes[:40], lambda node: hosting.number(node.name) == 13335)
         self.assertEqual([passing.kind(node) for node in self.memory.order(nodes)], before)
 
     def test_what_says_nothing_teaches_nothing(self):
-        self.memory.hosted(self.look(self.nodes, lambda node: False))   # The network itself was down.
-        self.memory.hosted([SimpleNamespace(node=node, ok=False, code='not_checked') for node in self.nodes])
+        self.look(self.nodes, lambda node: False)                       # The network itself was down.
+        skipped = [SimpleNamespace(node=node, ok=False, code='not_checked') for node in self.nodes]
+        self.assertEqual(passing.judged(skipped, set(), set()), [])
         own = [Node(node.name, node.options, 'personal') for node in self.nodes]
-        self.memory.hosted(self.look(own, lambda node: hosting.number(node.name) == 13335))
+        self.look(own, lambda node: hosting.number(node.name) == 13335)
         plain = [Node('DE', node.options, 'public') for node in self.nodes]
-        self.memory.hosted(self.look(plain, lambda node: node.key[0] in '01'))
+        self.look(plain, lambda node: node.key[0] in '01')
         self.assertEqual(self.saved, {})
 
 

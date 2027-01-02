@@ -980,7 +980,7 @@ public final class Known {
         private final String network;   // in which this look began
         private Map<Long, Hosting.Row> before; // what was known about the hosting companies of the servers at its beginning
         private int counted = -1;
-        private boolean alive;
+        private boolean alive, whole;
 
         Shown(Context context, OpenNodes tested) {
             this.context = context;
@@ -988,9 +988,15 @@ public final class Known {
             network = Where.here(context);
         }
 
+        /** For a check with whole(): it tells an answer from a page, so it says something about the hosting companies too. */
+        Shown whole() {
+            whole = true;
+            return this;
+        }
+
         /** The whole look so far, counted again from its beginning: a server may answer first and stop halfway later. */
         private void hosts(OpenNodes.Report report) {
-            if (!alive || network == null) return;
+            if (!whole || !alive || network == null) return;
             int size = report.delays.size() / 8 * 1000 + report.cuts.size(); // not after every single answer
             if (size == counted) return;
             counted = size;

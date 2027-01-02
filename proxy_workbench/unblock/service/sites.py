@@ -910,6 +910,7 @@ class Sites:
         from . import fast as service_fast
         from . import countries as service_countries
         memory, url = self._service.passing, {}
+        looked, before = [], memory.companies()
         if 'test_url' in self._service.extra:
             url = {'url': self._service.extra['test_url']}
         if weak:
@@ -968,7 +969,9 @@ class Sites:
             seen = [scan.results[node.key] for node in alive if node.key in scan.results]
             cut = [row for row in seen if isinstance(row, Seen) and _CUT.issuperset(row.sites.values())]
             memory.learn(cut)
-            memory.hosted(rows, [row.node for row in cut if any(row.sites.values())])
+            looked += passing.judged(rows, {row.node.key for row in cut if any(row.sites.values())},
+                                     {row.node.key for row in seen if isinstance(row, Seen) and None in row.sites.values()})
+            memory.hosted(looked, before)
             over = {row.node.key for row in rows if row.code != 'not_checked'}
             left = [node for node in left if node.key not in over] if over else []
             # Whoever was silent a moment ago comes after all that nobody has asked yet.
