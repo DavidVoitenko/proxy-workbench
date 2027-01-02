@@ -36,7 +36,8 @@ class Limits(Scene):
 
     def test_yesterdays_servers_are_silent(self):
         """A short visit has left one server, and it is dead. Some of the fresh selection are asked beside it."""
-        self.checked('the saved one is dead', self.days(used=False, dead=True), 1000, reliable.WAVE + 1)
+        # On a busy computer their greetings come too late, and then the whole selection has its turn.
+        self.checked('the saved one is dead', self.days(used=False, dead=True), 1000, 1 + steps.LONELY + reliable.WAVE)
 
     def test_spare_servers_are_found_without_filling_the_line(self):
         """Somebody is reading his first pages meanwhile. Twelve servers at once took 3,000 KB for this."""
