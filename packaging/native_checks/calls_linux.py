@@ -9,7 +9,8 @@ service, the session, the core and the datagrams through it. Nothing leaves the 
     sudo GITHUB_ACTIONS=true python3 packaging/native_checks/calls_linux.py --core DATA --out report.json
 
 Needs root, iproute2, nftables and openssl. With `--go TEST_BINARY` the core of the Android app chooses among the same
-servers. With `--chromium` a browser talks through the VPN with a browser at the friend. DATA is a folder where
+servers: TEST_BINARY is that of native/android-vpn/engine with the file that `--phone-test` prints. With `--chromium` a
+browser talks through the VPN with a browser at the friend. DATA is a folder where
 `python -m proxy_workbench.vpn_distribution` installed the core. The check refuses to run outside GitHub Actions.
 """
 from __future__ import annotations
@@ -425,17 +426,303 @@ def client(folder, core, log, out, part):
 
 
 def part_guests(folder, core, log):
+    """A datagram to a candidate leaves through the candidate, not through the server in use."""
     person = Person(folder, core, log)
     try:
         person.connect()
         found = check_guests(person)
         say(json.dumps(found))
+        expected = {name: name if row['udp'] else None for name, row in SERVERS.items()}
+        require(found['by_line'] == expected, 'a datagram has left through another server', found)
         return found
     finally:
         person.close()
 
 
-PARTS = dict(guests=part_guests)
+def part_purposes(folder, core, log):
+    """Each purpose gets its server, the numbers are those of the cables, and the choice stays when the server dies."""
+    person, found = Person(folder, core, log), {}
+    try:
+        found['everything'] = person.connect()
+        require(found['everything'] == 'near', 'without a choice the first to answer carries the traffic', found)
+        time.sleep(5)
+        require(not person.notes.loads() and person.view()['truth']['purpose']['matched'] is None, 'somebody was measured without a choice')
+        names = {row['id']: row['name'] for row in person.view()['nodes']}
+        for purpose, expected in EXPECTED.items():
+            person.notes.mark()
+            row = person.job('purpose.apply', purpose=purpose)
+            require(row['state'] == 'done', f'{purpose} has failed', row)
+            numbers = {names[ident]: value for ident, value in row['result']['metrics'].items()}
+            found[purpose] = dict(server=person.server(), matched=row['result']['matched'], numbers=numbers,
+                                  loaded=person.notes.loads(), asked=person.notes.asked())
+            say(f'{purpose}: {json.dumps(found[purpose])}')
+            require(person.server() == expected, f'{purpose} got another server', found[purpose])
+            told = person.view()['truth']['purpose']
+            require(told['matched'] is True and told['purpose'] == purpose, 'the page says something else', told)
+        speeds = {name: value['kbps'] for name, value in found['video']['numbers'].items()}
+        require(all(speeds[name] <= 1.1 * row['rate'] for name, row in SERVERS.items()), 'faster than its cable', speeds)
+        require(600 <= speeds['near'] <= 1100, 'the slow one is measured wrong', speeds)
+        require(max(found['video']['loaded'].values()) <= 1_000_000, 'more than a megabyte', found['video'])
+        for name, value in found['calls']['numbers'].items():
+            there_and_back = 4 * SERVERS[name]['delay']
+            require(there_and_back <= value['udp_ms'] <= there_and_back + 25, f'the delay of {name} is wrong', value)
+        require('near' not in found['calls']['numbers'] or not found['calls']['numbers']['near']['udp_ms'], 'a closed one answers', found)
+        # The server of the calls dies. The next one that fits takes over, not the one that is the quickest to answer.
+        person.act('purpose.apply', purpose='calls')
+        person.wait(lambda: not person.view()['truth']['purpose']['busy'] and person.server() == 'calm', 40, 'calls do not go to calm')
+        dead('calm', True)
+        began = time.monotonic()
+        person.wait(lambda: person.server() not in (None, 'calm'), 60, 'nobody has taken over')
+        found['after_the_end'] = dict(server=person.server(), seconds=round(time.monotonic() - began, 1))
+        require(person.server() in ('shut', 'far', 'wide'), 'a server without calls has taken over', found['after_the_end'])
+        heir = person.server()
+        dead('calm', False)
+        session = person.session
+        session._sweep_now = True               # What a change of the network does: all servers are asked again.
+        session._kick.set()
+        time.sleep(8)
+        require(person.server() == heir, 'the traffic has jumped back', person.server())
+        # Another connection with the saved choice: nobody presses anything.
+        person.act('stop')
+        person.wait(lambda: person.view()['session']['phase'] == 'stopped', 30, 'not stopped')
+        person.connect()
+        person.wait(lambda: person.server() == 'calm' and person.view()['truth']['purpose']['matched'], 60, 'the next connection has forgotten it')
+        found['next_connection'] = person.server()
+        person.act('purpose.set', purpose='everything')
+        require(person.view()['truth']['purpose']['matched'] is None, 'it is not forgotten')
+        return found
+    finally:
+        dead('calm', False)
+        person.close()
+
+
+def dead(name, wanted):
+    """Nothing gets in or out of a server any more, as after a power cut."""
+    run('ip', 'netns', 'exec', f'pwbc{name}', 'nft', *(('-f', '-') if wanted else ('delete', 'table', 'inet', 'dead')), check=wanted,
+        **(dict(input='add table inet dead\nadd chain inet dead in { type filter hook input priority -5; policy drop; }\n') if wanted else {}))
+
+
+def line_bytes():
+    """What has passed the cable of the person, both ways, with everything that the protocols add."""
+    row, = json.loads(run('ip', '-j', '-s', 'link', 'show', 'eth0'))
+    return row['stats64']['rx']['bytes'] + row['stats64']['tx']['bytes']
+
+
+def part_trial(folder, core, log):
+    """Ten seconds of voice against cables with known numbers."""
+    def ways(*names):
+        return sum(SERVERS[name]['delay'] for name in names)
+    cases = dict(
+        # The servers that the person has; who is in use; what has to come out; one way in ms; loss of one way in percent.
+        alone=(('calm',), 'calm', dict(verdict='clean', mode='one_server', closed=False), 2 * ways('calm'), 0),
+        two=(('calm', 'far'), 'calm', dict(verdict='clean', mode='two_servers', closed=False), 2 * ways('calm', 'far'), 0),
+        lossy=(('wide', 'far'), 'wide', dict(verdict='rough', mode='two_servers', closed=False), 2 * ways('wide', 'far'), 5),
+        bad_second=(('calm', 'wide'), 'calm', dict(verdict='clean', mode='one_server', closed=False), 2 * ways('calm'), 0),
+        shut=(('shut',), 'shut', dict(verdict='clean', mode='short', closed=True), 2 * ways('shut'), 0),
+        shut_second=(('calm', 'shut'), 'calm', dict(verdict='clean', mode='two_servers', closed=False), 2 * ways('calm', 'shut'), 0),
+        no_datagrams=(('near',), 'near', dict(verdict='broken', mode='short', closed=False), None, 100))
+    found, wrong = {}, []
+    for case, (names, server, expected, delay, loss) in cases.items():
+        person = Person(folder, core, log, names)
+        try:
+            person.connect()
+            require(person.server() == server, 'another server is in use', person.server())
+            time.sleep(4)                       # The first questions of the program about this server are over.
+            person.notes.mark()
+            before = line_bytes()
+            row = person.job('calls.trial')
+            require(row['state'] == 'done', f'{case} has failed', row)
+            result = dict(row['result'], line=line_bytes() - before, asked=person.notes.asked())
+            found[case] = result
+            say(f'{case}: {json.dumps(result)}')
+            if any(result[name] != value for name, value in expected.items()):
+                wrong.append((case, 'another answer', expected))
+            if delay is not None and not delay <= result['delay_ms'] <= delay + 12:
+                wrong.append((case, 'another delay', delay))
+            if not loss - 2.5 <= result['loss_pct'] <= loss + 2.5:
+                wrong.append((case, 'another loss', loss))
+            if result['line'] > 1_200_000:
+                wrong.append((case, 'too much traffic', result['line']))
+            if result['real_call_tried'] is not False or person.view()['truth']['test_call']['verdict'] != result['verdict']:
+                wrong.append((case, 'the page says something else', None))
+            # One question for each channel. Only the short check asks twenty more.
+            if sum(result['asked'].values()) > (24 if result['mode'] == 'short' else 4):
+                wrong.append((case, 'too many questions to others', result['asked']))
+        finally:
+            person.close()
+    require(not wrong, 'the trial call is wrong', wrong)
+    return found
+
+
+class Download(threading.Thread):
+    """A download of the person through the port of the program. Counts its bytes and notices an end."""
+
+    def __init__(self, port, size=400_000_000, kbps=None):
+        super().__init__(daemon=True)
+        self.query = f'/file?bytes={size}' + (f'&kbps={kbps}' if kbps else '')
+        self.port, self.size, self.got, self.ended, self.stopped = port, size, 0, None, False
+        self.start()
+
+    def run(self):
+        try:
+            with socket.create_connection(('127.0.0.1', self.port), 20) as sock:
+                sock.sendall(b'CONNECT www.gstatic.com:80 HTTP/1.1\r\nHost: www.gstatic.com:80\r\n\r\n')
+                head = b''
+                while b'\r\n\r\n' not in head:
+                    head += sock.recv(1)
+                sock.sendall(f'GET {self.query} HTTP/1.1\r\nHost: www.gstatic.com\r\n\r\n'.encode())
+                while not self.stopped and (part := sock.recv(65536)):
+                    self.got += len(part)
+        except OSError as exc:
+            self.ended = repr(exc)
+        else:
+            self.ended = 'stopped' if self.stopped else 'closed'
+
+    def rate(self, seconds):
+        before = self.got
+        time.sleep(seconds)
+        return (self.got - before) * 8 // seconds // 1000
+
+
+def offered(person):
+    return person.view()['truth']['faster']
+
+
+def part_faster(folder, core, log):
+    """A slow server: one offer, and the download goes on. A slow line, or a site that is slow: no offer."""
+    found = {}
+    person = Person(folder, core, log, ('near', 'wide', 'calm'))
+    try:
+        require(person.connect() == 'near', 'another server is in use')
+        person.notes.mark()
+        load, began = Download(person.port), time.monotonic()
+        offer = person.wait(lambda: offered(person), 90, 'no offer on a slow server')
+        found['slow_server'] = row = dict(offer=offer, seconds=round(time.monotonic() - began, 1), measured=person.notes.loads())
+        say(json.dumps(row))
+        require(offer['name'] == 'wide' and offer['current_kbps'] <= 1100 and offer['spare_kbps'] >= 4000, 'a wrong offer', offer)
+        require(all(size <= 512_000 for size in row['measured'].values()) and sum(row['measured'].values()) <= 2_048_000,
+                'too much was loaded', row)
+        row['rate_afterwards'] = load.rate(25)
+        require(load.ended is None and row['rate_afterwards'] > 600, 'the download has suffered', row, load.ended)
+        require(person.notes.loads() == row['measured'] and person.server() == 'near', 'it was measured or changed again', person.notes.loads())
+        person.act('faster.dismiss')
+        require(offered(person) is None, 'it does not go away')
+        row['after_no'] = load.rate(30)
+        require(offered(person) is None and person.notes.loads() == row['measured'], 'it has come again')
+        load.stopped = True
+    finally:
+        person.close()
+
+    person = Person(folder, core, log, ('near', 'wide', 'calm'))
+    try:
+        require(person.connect() == 'near', 'another server is in use')
+        load = Download(person.port)
+        person.wait(lambda: offered(person), 90, 'no offer on a slow server')
+        require(person.job('faster.switch')['state'] == 'done' and person.server() == 'wide', 'not switched', person.server())
+        quick = Download(person.port)
+        found['taken'] = dict(rate=quick.rate(5))
+        load.join(20)                           # What was open gets eight seconds on the old server.
+        found['taken']['old_download'] = load.ended
+        session = person.session
+        session._sweep_now = True
+        session._kick.set()
+        time.sleep(8)
+        require(person.server() == 'wide' and found['taken']['rate'] > 4000 and quick.ended is None, 'the quick one is lost again',
+                person.server(), found)
+        quick.stopped = True
+        say(json.dumps(found['taken']))
+    finally:
+        person.close()
+
+    person = Person(folder, core, log, ('calm', 'wide'))
+    try:
+        require(person.connect() == 'calm', 'another server is in use')
+        shape(ME, 'v-' + ME[4:], 1000, 1)       # The line of the person is the slow one.
+        person.notes.mark()
+        load = Download(person.port)
+        found['slow_line'] = dict(rate=load.rate(60), measured=person.notes.loads(), offer=offered(person))
+        say(json.dumps(found['slow_line']))
+        require(found['slow_line']['measured'] and offered(person) is None, 'the line of the person is taken for a slow server', found)
+        load.stopped = True
+    finally:
+        for space, card in ((ME, 'eth0'), (NET, 'v-' + ME[4:])):
+            run('ip', 'netns', 'exec', space, 'tc', 'qdisc', 'del', 'dev', card, 'root', check=False)
+        person.close()
+
+    person = Person(folder, core, log, ('calm', 'wide'))
+    try:
+        require(person.connect() == 'calm', 'another server is in use')
+        person.notes.mark()
+        load = Download(person.port, kbps=1200)
+        found['slow_site'] = dict(rate=load.rate(60), measured=person.notes.loads(), offer=offered(person))
+        say(json.dumps(found['slow_site']))
+        require(found['slow_site']['measured'] and offered(person) is None, 'a slow site is taken for a slow server', found)
+        load.stopped = True
+    finally:
+        person.close()
+    return found
+
+
+PHONE = r'''
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"testing"
+
+	"github.com/metacubex/mihomo/adapter"
+	C "github.com/metacubex/mihomo/constant"
+)
+
+// The core of the phone chooses among the same servers as the program on the computer.
+func TestCallsProof(t *testing.T) {
+	text, err := os.ReadFile(os.Getenv("PWB_CALLS"))
+	if err != nil {
+		t.Skip("only for packaging/native_checks/calls_linux.py")
+	}
+	var servers []map[string]any
+	if err := json.Unmarshal(text, &servers); err != nil {
+		t.Fatal(err)
+	}
+	proxies, order := map[int]C.Proxy{}, []int{}
+	for at, server := range servers {
+		proxy, err := adapter.ParseProxy(server)
+		if err != nil {
+			t.Fatal(err)
+		}
+		proxies[at], order = proxy, append(order, at)
+	}
+	for _, task := range []string{"video", "calls", "games"} {
+		list, kbps, udp, spread, loss, matched := openRequest{Task: task}.evaluateTask(context.Background(), proxies, order, nil)
+		numbers := map[string]any{}
+		for at, server := range servers {
+			numbers[server["name"].(string)] = map[string]int{"kbps": kbps[at], "udp_ms": udp[at], "spread_ms": spread[at], "loss_pct": loss[at]}
+		}
+		found, _ := json.Marshal(map[string]any{"task": task, "best": servers[list[0]]["name"], "matched": matched, "numbers": numbers})
+		fmt.Println("CHOICE " + string(found))
+	}
+}
+'''
+
+
+def part_phone(folder, core, log):
+    """The core of the Android app, in the same small internet."""
+    servers = [dict(name=name, type='ss', server=row['ip'], port=PORT, cipher='aes-256-gcm', password=SECRET, udp=True)
+               for name, row in SERVERS.items()]
+    path = Path(folder) / 'servers.json'
+    path.write_text(json.dumps(servers))
+    told = run(os.environ['PWB_PHONE'], '-test.run', '^TestCallsProof$', '-test.v', env={**os.environ, 'PWB_CALLS': str(path)})
+    found = {row['task']: row for row in (json.loads(line.partition('CHOICE ')[2]) for line in told.splitlines() if 'CHOICE ' in line)}
+    say(json.dumps(found))
+    require({task: row['best'] for task, row in found.items()} == EXPECTED and all(row['matched'] for row in found.values()),
+            'the phone chooses others', found)
+    return found
+
+
+PARTS = dict(guests=part_guests, purposes=part_purposes, trial=part_trial, faster=part_faster, phone=part_phone)
 
 
 # ---------------------------------------------------------------- the whole
@@ -444,6 +731,8 @@ def main():
     roles = {'--site': site, '--client': client}
     if sys.argv[1:] and sys.argv[1] in roles:
         return roles[sys.argv[1]](*sys.argv[2:])
+    if sys.argv[1:] == ['--phone-test']:        # For `go test -c`, which takes only files of its own folder.
+        return print(PHONE)
     parser = argparse.ArgumentParser(description=__doc__.partition('\n')[0])
     parser.add_argument('--core', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
@@ -481,7 +770,9 @@ def main():
                 time.sleep(.1)
             else:
                 raise AssertionError(f'{name} did not start: ' + (folder / f'server-{name}' / 'log').read_text()[-800:])
-        for part in options.only or PARTS:
+        if options.go:
+            os.environ['PWB_PHONE'] = str(options.go.resolve())
+        for part in options.only or [name for name in PARTS if name != 'phone' or options.go]:
             say(f'--- {part}')
             out, began = folder / f'{part}.json', time.monotonic()
             code = role(ME, '--client', str(folder), str(options.core.resolve()), str(log), str(out), part).wait(LIMIT)

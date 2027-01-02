@@ -37,6 +37,11 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.13'
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
       - name: Install pinned dependencies
         run: python -m pip install --requirement requirements.txt
       - name: Install the system packages of this check
@@ -45,10 +50,16 @@ jobs:
           sudo apt-get install --yes --no-install-recommends iproute2 nftables openssl
       - name: Download the pinned core for root
         run: sudo -E "$(command -v python)" -B -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
+      # The core of the phone has to choose the same servers, so it takes part as a program of its own.
+      - name: Build the core of the phone with one more test
+        run: |
+          python -B packaging/native_checks/calls_linux.py --phone-test > native/android-vpn/engine/calls_proof_test.go
+          cd native/android-vpn/engine
+          go test -c -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -o "$RUNNER_TEMP/phone.test" .
       - name: Talk, watch and play through servers with known numbers
         run: |
           sudo -E env "PATH=$PATH" "$(command -v python)" -B packaging/native_checks/calls_linux.py \
-            --core "$RUNNER_TEMP/core" --out "$RUNNER_TEMP/calls.json"
+            --core "$RUNNER_TEMP/core" --go "$RUNNER_TEMP/phone.test" --out "$RUNNER_TEMP/calls.json"
       - name: Keep the numbers
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

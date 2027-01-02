@@ -1,162 +1,250 @@
-"""Tests for passive 'There is a faster server' watcher in runtime_spare.py."""
+"""The server that suits stays, and a faster one is offered once, only for a download that the server makes slow."""
 from __future__ import annotations
 
+from dataclasses import dataclass
+import threading
+import time
 from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from proxy_workbench.unblock.connection import runtime_spare
+from proxy_workbench.unblock.connection import runtime_faster
+from proxy_workbench.unblock.nodes.model import UnblockError
+from tests.unblock.connection import test_unblock_runtime as base
+from tests.unblock.connection.test_unblock_runtime import node
 
 
-class _FakeSpare(runtime_spare.Spare):
-    def __init__(self, *, options=None, metered=False, chosen=None, sealed=(), spares=(), measured=None, udp_busy=False):
-        self._lock = __import__('threading').RLock()
-        self._core = SimpleNamespace(controller=SimpleNamespace(datagrams=lambda: {}))
-        self._state = 'on'
-        self._epoch = 1
-        self._reloads = 0
-        self._current = 'Cur'
-        self._options = options or SimpleNamespace(strategy='auto', game_mode=False, chain=(), pairs=(), proving='')
-        self._metered = metered
-        self._chosen = chosen
-        self._sealed = set(sealed)
-        self._spares = list(spares)
-        self._measured = dict(measured or {})
-        self._measure_calls = 0
-        self._udp = udp_busy
-        self._nodes = {
-            'Cur': SimpleNamespace(key='a' * 64, name='Cur', source='personal', server='1.1.1.1'),
-            **{n.name: n for n in self._spares},
-        }
-        self._forget_doubts()
+@dataclass(frozen=True)
+class Options(base.Options):
+    game_mode: bool = False
+
+
+PROFILE = SimpleNamespace(**dict(vars(base.PROFILE), Options=Options))
+
+
+class SuitingTests(base.SessionCase):
+    """With the fake core: who suits carries the traffic, also after a look at all servers, and after the end of another one."""
+
+    def connect(self, *names, **options):
+        session = self.session(profile=PROFILE)
+        nodes = [node(name) for name in names]
+        session.start(nodes, Options(**options))
+        self.wait(lambda: all(row['code'] != 'not_checked' for row in session.state()['nodes']))
+        return session, {item.name: item.key[:16] for item in nodes}
+
+    def look_again(self, session):
+        """What a change of the network does: everybody is asked, and the traffic goes to the best one."""
+        asked = len(self.asked())
+        session._sweep_now = True
+        session._kick.set()
+        self.wait(lambda: len(self.asked()) >= asked + 3 and not session._sweep_now)
+        time.sleep(.3)
+
+    def test_who_suits_takes_over_and_stays(self):
+        self.health(a=1, b=40, c=60)
+        session, ids = self.connect('a', 'b', 'c')
+        self.wait(lambda: self.current(session) == 'a')
+        self.assertTrue(session.prefer({ids['c']: 1, ids['b']: 2}))
+        self.assertEqual(self.current(session), 'c')
+        self.look_again(session)
+        self.assertEqual(self.current(session), 'c', 'the quickest answer has taken the traffic back')
+        self.health(a=1, b=40)                                  # It dies. The next one that suits is slower than `a`.
+        self.wait(lambda: self.current(session) == 'b')
+        self.health(a=1, b=40, c=60)
+        self.look_again(session)
+        self.assertEqual(self.current(session), 'b', 'somebody who suits stays, also when the first one is back')
+        session.prefer({})
+        self.assertEqual(self.current(session), 'b', 'nothing is cut off by the end of the choice')
+        self.look_again(session)
+        self.assertEqual(self.current(session), 'a')
+
+    def test_nobody_who_suits_is_left(self):
+        self.health(a=1, b=40, c=60)
+        session, ids = self.connect('a', 'b', 'c')
+        session.prefer({ids['c']: 1})
+        self.health(a=1, b=40)
+        self.wait(lambda: self.current(session) == 'a')
+
+    def test_a_server_of_the_person_and_an_order_come_first(self):
+        self.health(a=1, b=40, c=60)
+        session, ids = self.connect('a', 'b', 'c')
+        session.select(ids['b'])
+        self.assertFalse(session.prefer({ids['c']: 1}))
+        self.assertEqual(self.current(session), 'b')
+        session, ids = self.connect('a', 'b', 'c', strategy='fallback')
+        self.assertTrue(session.prefer({ids['c']: 1}))
+        session._home_at = 0.0
+        session._look_home(session._core)
+        time.sleep(.3)
+        self.assertEqual(self.current(session), 'c')
+
+    def test_who_may_not_carry_the_traffic_never_suits(self):
+        self.health(a=1, b=40, c=60)
+        session, ids = self.connect('a', 'b', 'c')
+        session.rule = mock.Mock(**{'server.side_effect': lambda node, route, pairs: node.name != 'c', 'back.return_value': True,
+                                    'past.return_value': True})
+        self.assertTrue(session.prefer({ids['c']: 1, ids['b']: 2}))
+        self.assertEqual(self.current(session), 'b')
+
+
+class Line:
+    """A session with only what the watch needs. `speeds` are kbit/s through each server while the download goes on."""
+
+    def __init__(self, speeds, *, current='slow', loads=125_000, talk=False, **state):
+        self.nodes = {name: SimpleNamespace(name=name, key=name * 8 + 'k' * 32, server=name, source='personal') for name in speeds}
+        self.speeds, self.visits, self.talk, self.loads = speeds, [], talk, loads
+        self._lock = self._op = threading.RLock()
+        self._stop = mock.Mock(**{'wait.return_value': False, 'is_set.return_value': False})
+        self._options = SimpleNamespace(strategy='auto', **state.pop('options', {}))
+        self._state, self._current, self._chosen, self._metered = 'on', current, None, None
+        self.moves = []
+        for name, value in state.items():
+            setattr(self, '_' + name, value)
+        self._forget_speed()
+        self._core = SimpleNamespace(controller=SimpleNamespace(flows=self.flows))
+        self.turn = 0
+
+    def flows(self):
+        self.turn += 1
+        rows = {'load': ('tcp', (self._current, 'Open'), 10, self.turn * self.loads)}
+        if self.talk:
+            rows['talk'] = 'udp', (self._current, 'Open'), self.turn * 8000, self.turn * 8000
+        return rows
 
     def _node(self, name):
-        return self._nodes.get(name)
+        return self.nodes.get(name)
 
-    def _sealed_keys(self):
-        return set(self._sealed)
-
-    def _manual(self):
-        return getattr(self._options, 'strategy', 'auto') == 'manual' and bool(self._chosen)
+    def _members(self):
+        return [*self.nodes]
 
     def _others(self, name):
-        return {n.name: n for n in self._spares}
+        return {key: node for key, node in self.nodes.items() if key != name}
+
+    def _manual(self):
+        return False
+
+    def _sealed_keys(self):
+        return frozenset()
+
+    def _running(self):
+        pass
 
     def permitted(self, node, options):
-        return True
+        return node.name != 'forbidden'
 
-    def _udp_busy(self, core):
-        return self._udp
+    def beside(self, ways, ask, lines=None):
+        self.visits.append([way[0].name for way in ways])
+        return ask([(way, 1, 'guest', str(self.speeds[way[0].name])) for way in ways])     # See `OfferTests.setUp`.
 
-    def _measure_faster_spares(self, spares):
-        self._measure_calls += 1
-        return {n.key: self._measured.get(n.key, 0) for n in spares}
+    def _route_to(self, name):
+        self.moves.append(name)
+        self._current = self._target = name
+
+    _target, _health, _named = None, {}, property(lambda self: self.nodes)
 
 
-class FasterServerTests(unittest.TestCase):
-    def _spare_node(self, ch, name):
-        return SimpleNamespace(key=ch * 64, name=name, source='personal', server='2.2.2.2', kind='vless', security='tls', options={})
+class Session(Line, runtime_faster.Faster):
+    def watch(self, seconds=20, down=125_000):
+        for _ in range(seconds):
+            self._watch_download(self._core, down)
+        end = time.monotonic() + 5
+        while self._comparing and time.monotonic() < end:
+            time.sleep(.005)
+        return self.faster_offer()
 
-    def test_throttled_server_offers_once_and_dismiss_hides(self):
-        s1 = self._spare_node('b', 'FastOne')
-        s2 = self._spare_node('c', 'SlowOne')
-        obj = _FakeSpare(spares=[s1, s2], measured={s1.key: 10000, s2.key: 1500})
-        # Run synchronously inside test by executing target directly.
-        with mock.patch.object(runtime_spare, 'FASTER_HOLD', 3), \
-                mock.patch('proxy_workbench.unblock.connection.runtime_spare.threading.Thread') as thread_cls:
-            captured = []
-            thread_cls.side_effect = lambda target, args, **kw: SimpleNamespace(start=lambda: captured.append((target, args)))
-            for _ in range(3):
-                obj._watch_download(obj._core, 125_000)  # 1 Mbit/s
-            self.assertEqual(len(captured), 1)
-            target, args = captured[0]
-            with mock.patch('proxy_workbench.unblock.connection.runtime_spare.proven', return_value=True):
-                target(*args)
-            offer = obj.faster_offer()
-            self.assertIsNotNone(offer)
-            self.assertEqual(offer['id'], s1.key[:16])
-            self.assertEqual(offer['spare_kbps'], 10000)
-            # Does not re-trigger a second time for the same server.
-            for _ in range(5):
-                obj._watch_download(obj._core, 125_000)
-            self.assertEqual(len(captured), 1)
-            # Dismiss hides it cleanly.
-            obj.dismiss_faster()
-            self.assertIsNone(obj.faster_offer())
 
-    def test_slow_own_internet_no_offer(self):
-        s1 = self._spare_node('b', 'AlsoSlow')
-        obj = _FakeSpare(spares=[s1], measured={s1.key: 1200})  # Only ~1.2 Mbit/s spare
-        with mock.patch('proxy_workbench.unblock.connection.runtime_spare.proven', return_value=True):
-            obj._check_faster_spares(obj._core, obj._reloads, obj._node('Cur'), 1000)
-        self.assertEqual(obj._measure_calls, 1)
-        self.assertIsNone(obj.faster_offer())
+class OfferTests(unittest.TestCase):
+    def setUp(self):
+        def measured(url, limit_bytes, timeout):
+            self.assertLessEqual((limit_bytes, timeout), (512_000, 3))
+            return int(url.partition('guest:')[2].partition('@')[0])
+        self.enterContext(mock.patch('proxy_workbench.unblock.service.purpose.measure_video', measured))
 
-    def test_reloads_drops_offer_but_epoch_bump_keeps_it(self):
-        s1 = self._spare_node('b', 'FastOne')
+    def test_a_slow_server(self):
+        session = Session(dict(slow=400, other=9000, best=20000, forbidden=90000))
+        self.assertIsNone(session.watch(19), 'not long enough')
+        self.assertEqual(session.visits, [])
+        offer = session.watch(1)
+        self.assertEqual({name: offer[name] for name in ('name', 'current_kbps', 'spare_kbps')}, dict(name='best', current_kbps=1000, spare_kbps=20000))
+        self.assertEqual(session.visits, [['slow', 'other', 'best']], 'the one in use is measured like the others')
+        session._compare_at = 0.0
+        session.dismiss_faster()
+        self.assertIsNone(session.watch(60), 'once is enough')
+        self.assertEqual((len(session.visits), session.moves), (1, []), 'nothing changes by itself')
 
-        class EpochBumpSpare(_FakeSpare):
-            def _measure_faster_spares(self, spares):
-                self._measure_calls += 1
-                self._epoch += 2  # Mirrors Session.beside()
-                return {n.key: self._measured.get(n.key, 0) for n in spares}
+    def test_everybody_is_slow_or_the_site_is(self):
+        for speeds in (dict(slow=500, other=600, best=900),                 # The line of the person.
+                       dict(slow=30000, other=20000, best=35000),           # The site: this server could do much more.
+                       dict(slow=900, other=1900, best=2400),               # A little better is not worth a change.
+                       dict(slow=900, other=0, best=0)):
+            with self.subTest(speeds):
+                session = Session(speeds)
+                self.assertIsNone(session.watch())
+                self.assertEqual(len(session.visits), 1)
+                self.assertIsNone(session.watch(60), 'the next look comes much later')
+                self.assertEqual(len(session.visits), 1)
 
-        keep_obj = EpochBumpSpare(spares=[s1], measured={s1.key: 10000})
-        with mock.patch('proxy_workbench.unblock.connection.runtime_spare.proven', return_value=True):
-            keep_obj._check_faster_spares(keep_obj._core, keep_obj._reloads, keep_obj._node('Cur'), 1000)
-        self.assertIsNotNone(keep_obj.faster_offer())
+    def test_what_is_no_slow_download(self):
+        for down in (0, 31_000, 250_000, 5_000_000):
+            session = Session(dict(slow=1, best=20000))
+            self.assertIsNone(session.watch(60, down))
+            self.assertEqual(session.visits, [], down)
+        session = Session(dict(slow=1, best=20000))
+        for _ in range(5):                                              # A page every few seconds is no download.
+            session.watch(15)
+            session.watch(1, 0)
+        self.assertEqual(session.visits, [])
+        session = Session(dict(slow=1, best=20000), loads=0)            # The bytes go past the server.
+        self.assertIsNone(session.watch())
+        self.assertEqual(session.visits, [])
 
-        class ReloadBumpSpare(_FakeSpare):
-            def _measure_faster_spares(self, spares):
-                self._measure_calls += 1
-                self._reloads += 1
-                return {n.key: self._measured.get(n.key, 0) for n in spares}
+    def test_nobody_is_disturbed(self):
+        """A talk, a game, a fixed server, two servers in a row, and a network where megabytes cost."""
+        for state in (dict(talk=True), dict(options=dict(game_mode=True)), dict(chosen='key'), dict(metered=True), dict(state='no_node'),
+                      dict(options=dict(chain=('a',))), dict(options=dict(pairs=('a:b',))), dict(options=dict(proving='x'))):
+            with self.subTest(state):
+                session = Session(dict(slow=400, best=20000), **state)
+                self.assertIsNone(session.watch())
+                self.assertEqual(session.visits, [])
+        session = Session(dict(slow=400, best=20000))                   # The talk begins during the comparison.
+        beside = session.beside
 
-        drop_obj = ReloadBumpSpare(spares=[s1], measured={s1.key: 10000})
-        with mock.patch('proxy_workbench.unblock.connection.runtime_spare.proven', return_value=True):
-            drop_obj._check_faster_spares(drop_obj._core, drop_obj._reloads, drop_obj._node('Cur'), 1000)
-        self.assertIsNone(drop_obj.faster_offer())
+        def and_then_a_call(*args):
+            found = beside(*args)
+            session.talk = True
+            return found
+        session.beside = and_then_a_call
+        self.assertIsNone(session.watch())
 
-    def test_suppression_gates(self):
-        s1 = self._spare_node('b', 'Fast')
-        # Positive control: same harness with no gate active must produce an offer.
-        control = _FakeSpare(spares=[s1], measured={s1.key: 15000})
-        with mock.patch('proxy_workbench.unblock.connection.runtime_spare.proven', return_value=True):
-            control._check_faster_spares(control._core, control._reloads, control._node('Cur'), 1000)
-        self.assertEqual(control._measure_calls, 1)
-        self.assertIsNotNone(control.faster_offer())
-        cases = [
-            dict(name='game_mode', kwargs=dict(options=SimpleNamespace(strategy='auto', game_mode=True, chain=(), pairs=(), proving=''))),
-            dict(name='pinned', kwargs=dict(options=SimpleNamespace(strategy='manual', game_mode=False, chain=(), pairs=(), proving=''), chosen='a' * 64)),
-            dict(name='metered', kwargs=dict(metered=True)),
-            dict(name='chain', kwargs=dict(options=SimpleNamespace(strategy='auto', game_mode=False, chain=('x',), pairs=(), proving=''))),
-            dict(name='pairs', kwargs=dict(options=SimpleNamespace(strategy='auto', game_mode=False, chain=(), pairs=('x:y',), proving=''))),
-            dict(name='sealed', kwargs=dict(sealed=('a' * 64,))),
-            dict(name='udp_busy', kwargs=dict(udp_busy=True)),
-        ]
-        for case in cases:
-            with self.subTest(gate=case['name']):
-                obj = _FakeSpare(spares=[s1], measured={s1.key: 15000}, **case['kwargs'])
-                with mock.patch('proxy_workbench.unblock.connection.runtime_spare.proven', return_value=True):
-                    obj._check_faster_spares(obj._core, obj._reloads, obj._node('Cur'), 1000)
-                self.assertEqual(obj._measure_calls, 0)
-                self.assertIsNone(obj.faster_offer())
+    def test_an_offer_ends(self):
+        session = Session(dict(slow=400, best=20000))
+        self.assertIsNotNone(session.watch())
+        for change, back in ((dict(_current='best'), dict(_current='slow')), (dict(_metered=True), dict(_metered=None)),
+                             (dict(_chosen='key'), dict(_chosen=None))):
+            for name, value in change.items():
+                setattr(session, name, value)
+            self.assertIsNone(session.faster_offer(), change)
+            for name, value in back.items():
+                setattr(session, name, value)
+            self.assertIsNotNone(session.faster_offer())
+        with mock.patch.object(runtime_faster.time, 'monotonic', lambda now=time.monotonic(): now + 901):
+            self.assertIsNone(session.faster_offer())
 
-    def test_purpose_ranks_orders_others_without_breaking_permissions(self):
-        s1 = self._spare_node('b', 'Unranked')
-        s2 = self._spare_node('c', 'Ranked')
-        obj = _FakeSpare(spares=[s1, s2])
-        obj._groups = {runtime_spare.OPEN: SimpleNamespace(members=('Unranked', 'Ranked'))}
-        obj._named = {'Cur': obj._node('Cur'), 'Unranked': s1, 'Ranked': s2}
-        obj._health = {
-            s1.key: SimpleNamespace(ok=True, code=None, delay=20),
-            s2.key: SimpleNamespace(ok=True, code=None, delay=40),
-        }
-        obj._ordered = lambda: False
-        obj._purpose_ranks = {s2.key[:16]: 1}
-        # Call real Spare._others
-        ordered = list(runtime_spare.Spare._others(obj, 'Cur').keys())
-        self.assertEqual(ordered[0], 'Ranked')
+    def test_the_press(self):
+        session = Session(dict(slow=400, other=3000, best=20000))
+        offer = session.watch()
+        self.assertFalse(session.take_faster('somebody else'))
+        session._places = {session.nodes['slow'].key[:16]: 1}
+        self.assertTrue(session.take_faster(offer['id']))
+        self.assertEqual((session.moves, session.faster_offer()), (['best'], None))
+        self.assertEqual(session._places, {session.nodes['best'].key[:16]: 1, session.nodes['slow'].key[:16]: 2})
+        self.assertFalse(session.take_faster(offer['id']), 'an offer is good for one press')
+
+    def test_a_connection_that_ends_meanwhile(self):
+        session = Session(dict(slow=400, best=20000))
+        session.beside = mock.Mock(side_effect=UnblockError('not_running'))
+        self.assertIsNone(session.watch())
+        self.assertFalse(session._comparing)
 
 
 if __name__ == '__main__':
