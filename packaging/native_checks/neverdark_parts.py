@@ -507,6 +507,13 @@ def untrue(pages, claims, edge=.5):
     return worst
 
 
+def no_network(claims, begin, end):
+    """The claims without "sites open directly" for a time in which there is no network at all: nothing opens then, and the
+    window says that as well. What it says about the connection counts."""
+    return [(asked, seen, None if sites == 'direct' and begin <= asked <= end else sites, *rest)
+            for asked, seen, sites, *rest in claims]
+
+
 def spans_of(pages):
     """The story in short: each way with its seconds, for the log."""
     rows, text = sorted(pages), []

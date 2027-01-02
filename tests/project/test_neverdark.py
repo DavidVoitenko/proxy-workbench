@@ -52,6 +52,10 @@ class Judgement(unittest.TestCase):
         # Two wrong words one after the other are two mistakes, each with its own time.
         worst, said, _ = parts.untrue(pages(*[D] * 40), claims(*['connection'] * 20, *['direct'] * 20))
         self.assertLess(worst, 7)
+        # Without any network nothing opens, whichever way. What is said about the connection counts all the same.
+        rows = claims(*['connection'] * 20, *['direct'] * 20)
+        self.assertEqual(parts.untrue(pages(*[D] * 40)[25:], parts.no_network(rows, 104, 200))[0], 0)
+        self.assertGreater(parts.untrue(pages(*[D] * 40), parts.no_network(rows, 100, 200))[0], 3)
         # Nobody says anything while the application is dead, and a change of a moment ago is no lie.
         self.assertEqual(parts.untrue(pages(O, O, O), claims(None, None, None))[0], 0)
         self.assertEqual(parts.untrue(pages(S, O), claims('connection', 'direct'))[0], 0)

@@ -361,9 +361,10 @@ class Moment:
             self.promise(since, watch.pages[-1][1])
 
     def truth(self):
-        # Without any network there is no way to be right about. The window says that there is none.
-        pages = [page for page in self.watch.pages if self.case.act != 'unplugged' or not self.hit - 1 < page[0] < self.over + 3]
-        self.row['untrue'], said, truth = parts.untrue(pages, self.watch.claims)
+        claims = self.watch.claims
+        if self.case.act == 'unplugged':
+            claims = parts.no_network(claims, self.hit, self.over + (self.row['back'] or 0) + 1)
+        self.row['untrue'], said, truth = parts.untrue(self.watch.pages, claims)
         if self.row['untrue'] > BEHIND:
             self.faults.append(f'for {self.row["untrue"]:.1f} s the window says {said} and pages meet {truth}')
 

@@ -516,6 +516,8 @@ def play(bench, case):
             faults.append(f'{len(lost)} pages past the server, {lost[0][0] - hit:+.1f} s from the hit')
     pages, claims = ([item for item in rows if item[0] >= since] for rows in (inside.pages, inside.claims))
     row['words'] = moments.words(claims)
+    if case.what != 'power':
+        claims = parts.no_network(claims, hit, over + (row['back'] or 0) + 1)
     row['untrue'], said, truth = parts.untrue(pages, claims)
     if row['untrue'] > moments.BEHIND:
         faults.append(f'for {row["untrue"]:.1f} s the window says {said} and pages meet {truth}')
