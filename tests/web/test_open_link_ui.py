@@ -205,6 +205,7 @@ class OpenLinkPage(unittest.TestCase):
             switch, card = self.page.locator('#ob-links-switch'), self.page.locator('#ob-links')
             expect(card).to_contain_text(other)
             expect(switch).to_have_attribute('aria-checked', 'false')
+            expect(self.page.locator('#ob-links-kinds')).to_contain_text('\u2066vless:// ss://\u2069')         # In Arabic "ss://" is not torn.
             self.shot(f'links-{lang}')
             switch.click()
             expect(switch).to_have_attribute('aria-checked', 'true')

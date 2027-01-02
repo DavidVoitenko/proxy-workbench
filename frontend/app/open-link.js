@@ -213,6 +213,8 @@ function createOpenLink(kit) {
   }
 
   // ---- The switch ------------------------------------------------------------
+  /** From left to right also inside a sentence in Arabic. Otherwise the end of "ss://" comes first. */
+  const row = (names, between) => '\u2066' + names.join(between) + '\u2069';
   function drawLinks() {
     const on = links?.on === true, others = list(links?.other);
     el('links-switch').disabled = !links?.supported || kit.busy('links');
@@ -220,10 +222,10 @@ function createOpenLink(kit) {
     const reason = {portable: 'portable', bundle: 'bundle'}[links?.reason] || 'system';
     write(el('links-state'), !links ? '' : label('links.' + (!links.supported ? reason : on ? 'on' : links.stale ? 'moved' : 'off')));
     el('links-other').hidden = !others.length || !links?.supported;
-    write(el('links-other'), others.length ? label('links.other', {kinds: others.join(', ')}) : '');
+    write(el('links-other'), others.length ? label('links.other', {kinds: row(others, ', ')}) : '');
     const kinds = list(links?.schemes).filter(name => !others.includes(name));
     el('links-kinds').hidden = !kinds.length;
-    write(el('links-kinds'), kinds.length ? label('links.kinds', {kinds: kinds.map(name => name + '://').join(' ')}) : '');
+    write(el('links-kinds'), kinds.length ? label('links.kinds', {kinds: row(kinds.map(name => name + '://'), ' ')}) : '');
   }
   el('links').addEventListener('toggle', () => {
     if (!el('links').open) return notice('links');
