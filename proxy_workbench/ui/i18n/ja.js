@@ -13227,7 +13227,7 @@
     'workspace.unblock.asked.vpn': "VPN経由",
     'workspace.unblock.asked.count': "×{count}",
     'workspace.unblock.asked.more': "上限を超えて非表示のホスト名：{count}件",
-    'workspace.unblock.asked.coreNote': "VPNコア（Mihomo）は別で動作しています。通信はここを通り、コア自体は {host} 経由でサーバーを確認します。",
+    'workspace.unblock.asked.coreNote': "VPNコアは別で動作しています。通信はここを通り、コア自体は {host} 経由でサーバーを確認します。",
     'workspace.unblock.asked.ipNote': "数字のIPアドレスだけで確認されるプロキシやサーバーは、ここには表示されません。",
     'workspace.unblock.asked.searchExcluded': "プロキシ検索は含まれません。一覧は「取得元」タブで確認できます。",
     'workspace.unblock.asked.reason.lists': "サーバーとプロキシの一覧",
