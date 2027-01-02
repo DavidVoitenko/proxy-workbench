@@ -27,6 +27,7 @@ class UpdatePage(unittest.TestCase):
             self.skipTest(f'Chrome is not installed: {type(exc).__name__}')
         self.addCleanup(chromium.close)
         self.page = chromium.new_page()
+        self.kind = 'appimage'
         self.page.route('**/*', self.answer)
 
     def answer(self, route):
@@ -46,7 +47,7 @@ class UpdatePage(unittest.TestCase):
         if json.loads(route.request.post_data) == {'action': 'self-install'} and self.phases == ['gone']:
             self.instance = None                # It answers once more, and before the next question it has left.
         return route.fulfill(content_type='application/json', body=json.dumps(dict(own=dict(
-            kind='appimage', can_install=True, auto=True, phase='current' if new else phase, version='' if new else '4.0.1',
+            kind=self.kind, can_install=True, auto=True, phase='current' if new else phase, version='' if new else '4.0.1',
             current='4.0.1' if new else '4.0.0', code=self.code, failed='4.0.1' if self.code else '', notes='',
             url='https://page.test/', command='', updated='4.0.0' if new else '',
             keep_connection=self.keep, handover_supported=self.supported))))
@@ -84,6 +85,20 @@ class UpdatePage(unittest.TestCase):
         self.page.reload()
         expect(self.page.locator('#self-update-status')).to_be_visible()
         expect(keep).to_have_count(0)
+
+    def test_a_package_of_linux_promises_nothing_that_needs_a_password(self):
+        from playwright.sync_api import expect
+        self.kind, self.phases = 'deb', ['available']
+        self.page.goto('https://page.test/')
+        settings = self.page.locator('#version-settings')
+        expect(settings).to_contain_text('selfUpdate.newsHint')
+        self.assertNotIn('selfUpdate.hint', settings.inner_text())
+        expect(self.page.get_by_role('checkbox', name='selfUpdate.news')).to_be_visible()
+        expect(self.page.get_by_role('checkbox', name='selfUpdate.keep')).to_have_count(0)
+        expect(settings.get_by_role('button', name='selfUpdate.now', exact=True)).to_be_visible()
+        self.phases = ['by_hand']
+        self.page.reload()
+        expect(settings.get_by_role('button', name='selfUpdate.open', exact=True)).to_be_visible()
 
     def test_the_way_back_is_said_in_one_sentence(self):
         from playwright.sync_api import expect
