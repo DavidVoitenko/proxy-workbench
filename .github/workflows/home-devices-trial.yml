@@ -45,7 +45,7 @@ jobs:
           python -m pip install --requirement requirements.txt
           python -m pip install pyatv PyChromecast HAP-python
           sudo apt-get update --quiet
-          sudo apt-get install --yes --no-install-recommends cups cups-client cups-ipp-utils cups-filters avahi-daemon avahi-utils \
+          sudo apt-get install --yes --no-install-recommends cups cups-client cups-ipp-utils cups-filters avahi-daemon avahi-utils libnss-mdns \
             dbus shairport-sync ffmpeg openssl python3-gi gir1.2-gst-rtsp-server-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good
           sudo systemctl stop cups cups.socket cups.path cups-browsed avahi-daemon avahi-daemon.socket shairport-sync || true
           sudo aa-teardown || true

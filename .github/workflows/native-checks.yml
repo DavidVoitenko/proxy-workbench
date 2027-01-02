@@ -65,7 +65,7 @@ jobs:
           - {check: IPv6 prefix, os: ubuntu-24.04, script: ipv6_prefix_linux.py, root: true, packages: ndppd openssl}
           - {check: Sharing behind a router, os: ubuntu-24.04, script: friend_router_linux.py, root: true, core: true, packages: miniupnpd-nftables nftables openssl curl}
           - {check: A TV through this computer, os: macos-15, script: home_gateway.py, root: true}
-          - {check: Things at home behind the VPN, os: ubuntu-24.04, script: nearby_linux.py, root: true, modules: pyatv==0.18.0 PyChromecast==14.1.1 HAP-python==6.0.3, packages: cups cups-client cups-ipp-utils cups-filters avahi-daemon avahi-utils dbus shairport-sync ffmpeg openssl python3-gi gir1.2-gst-rtsp-server-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good}
+          - {check: Things at home behind the VPN, os: ubuntu-24.04, script: nearby_linux.py, root: true, modules: pyatv==0.18.0 PyChromecast==14.1.1 HAP-python==6.0.3, packages: cups cups-client cups-ipp-utils cups-filters avahi-daemon avahi-utils libnss-mdns dbus shairport-sync ffmpeg openssl python3-gi gir1.2-gst-rtsp-server-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
