@@ -4,7 +4,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **[Android: поделиться сайтом, страны под запретом и что происходило](docs/start/phone-android.ru.md#share-a-site).** Сайт не открылся? Нажмите в браузере «Поделиться» и выберите Workbench VPN: приложение узнает причину или найдёт сервер, который его откроет. Можно запретить страны, две минуты возвращать прежний сервер, посмотреть, что было с VPN, и расход трафика по дням со своим лимитом.
+- **[Android: поделиться сайтом, страны под запретом и что происходило](docs/start/phone-android.ru.md#share-a-site).** Сайт не открылся? Нажмите в браузере «Поделиться» и выберите Workbench VPN: приложение узнает причину или найдёт сервер, который его откроет. Можно запретить страны, в течение двух минут вернуть прежний сервер, посмотреть, что было с VPN, и расход трафика по дням со своим лимитом.
 - **[Android: share a site, leave countries out and see what happened](docs/start/phone-android.md#share-a-site).** A site does not open? Tap “Share” in the browser and choose Workbench VPN: the app finds out why, or finds a server that opens it. You can leave countries out, go back to the previous server for two minutes, see what happened to the VPN, and see traffic by days with your own limit.
 
 ## [4.7.0] — 2026-12-30
