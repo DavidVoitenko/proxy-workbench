@@ -52,6 +52,8 @@ _PUBLISHED_LIMIT = 65_536
 SOURCE_BACKOFF_S = (60.0, 300.0, 1800.0, 7200.0, 21600.0)
 SOURCE_QUARANTINE_AFTER = 3
 SOURCE_QUARANTINE_S = 3600.0
+#: A last attempt further ahead than this means that the clock was set back since.
+SOURCE_CLOCK_SLACK_S = 3600.0
 
 
 def _source_backoff_seconds(failures):
@@ -200,7 +202,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         record_provenance=record_provenance, bounded_prefix=bounded_prefix,
                         max_pages=max_pages, sleep=sleep, quiet=quiet,
                         max_requests=max_requests, max_items=max_items, max_bytes=max_bytes,
-                        _refill_sources=_refill_sources)
+                        _refill_sources=_refill_sources, polite=polite, bot_signer=bot_signer)
                 finally:
                     sample = [row[0] for row in temporary.execute(
                         'SELECT proxy FROM candidates ORDER BY proxy LIMIT ?', (int(sample_limit),))]
@@ -866,6 +868,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             error = None
             started_at = clock()
             state = _source_state_for_fetch(db, key) if record_provenance else None
+            if state and (state.get('last_attempt_at') or 0) > started_at + SOURCE_CLOCK_SLACK_S:
+                # Written while the clock of the computer was ahead. Its pauses
+                # would keep the list silent until that day comes.
+                state.update(quarantine_until=None, backoff_until=None, retry_after=None)
             # The worker must refetch after a plan or local rule changes.
             # Legacy collectors share validators by catalog ID.
             feed_digest = digests[index - 1] if _completed_feeds is not None else None
