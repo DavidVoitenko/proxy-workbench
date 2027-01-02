@@ -38,7 +38,7 @@ jobs:
     timeout-minutes: 65
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 3
       matrix:
         include:
           - {os: ubuntu-24.04, way: browser}
@@ -90,6 +90,7 @@ jobs:
     timeout-minutes: 65
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         way: [browser, computer]
     steps:
