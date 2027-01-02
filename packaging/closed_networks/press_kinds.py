@@ -23,8 +23,8 @@ def main():
         'proxies': [dict(row['options'], name=f'P{index}') for index, row in enumerate(rows)],
         'listeners': [dict(name=f'L{index}', type='mixed', listen='127.0.0.1', port=21000 + index, proxy=f'P{index}') for index in range(len(rows))],
         'rules': ['MATCH,REJECT']}))
-    log = open(seat / 'core.log', 'wb')
-    core = subprocess.Popen([os.environ['LAB_CORE'], '-d', str(home), '-f', str(home / 'config.json')], stdout=log, stderr=subprocess.STDOUT)
+    with open(seat / 'core.log', 'wb') as log:
+        core = subprocess.Popen([os.environ['LAB_CORE'], '-d', str(home), '-f', str(home / 'config.json')], stdout=log, stderr=subprocess.STDOUT)
     time.sleep(2)
 
     def one(index):
@@ -40,6 +40,11 @@ def main():
             found = dict(pool.map(one, range(len(rows))))
     finally:
         core.terminate()
+        try:
+            core.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            core.kill()
+            core.wait(timeout=10)
     print((seat / 'core.log').read_text('utf-8', 'replace')[-4000:])
     (seat / 'result.json').write_text(json.dumps(dict(connected=False, kinds=found)))
 

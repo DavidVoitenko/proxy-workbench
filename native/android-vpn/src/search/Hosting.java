@@ -123,7 +123,7 @@ public final class Hosting {
     static Hosting read(String text) {
         Hosting result = new Hosting();
         if (text == null || text.length() > MAX_TEXT) return result;
-        for (String line : text.split("\n")) {
+        for (String line : text.split("\\r?\\n")) {
             String[] words = line.split(" ");
             if (words.length != 5 || !words[0].matches("[a-zA-Z0-9]{1,64}") || !words[1].matches("\\d{1,10}")) continue;
             try {
@@ -152,8 +152,9 @@ public final class Hosting {
     }
 
     Hosting put(String network, Map<Long, Row> rows) {
+        if (network == null || !network.matches("[a-zA-Z0-9]{1,64}")) return this;
         networks.remove(network);
-        if (!rows.isEmpty()) networks.put(network, rows);
+        if (rows != null && !rows.isEmpty()) networks.put(network, rows);
         List<String> names = new ArrayList<>(networks.keySet());
         for (String old : names.subList(0, Math.max(0, names.size() - NETWORKS))) networks.remove(old);
         return this;
