@@ -13,7 +13,8 @@ from unittest import mock
 
 from proxy_workbench.gateway import launch_browser
 from proxy_workbench.unblock.nodes.model import UnblockError
-from proxy_workbench.unblock.service import service, sign_in
+from proxy_workbench.unblock.service import service
+from proxy_workbench.unblock.service.checkup import sign_in
 
 PAGE = '<html><form method="post" action="{form}"><input name="room"></form>{more}</html>'
 

@@ -10,8 +10,9 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.unblock.diagnosis import diagnose
-from proxy_workbench.unblock.service import health, service, truth
-from proxy_workbench.unblock.service.health import Facts
+from proxy_workbench.unblock.service import service, truth
+from proxy_workbench.unblock.service.checkup import health
+from proxy_workbench.unblock.service.checkup.health import Facts
 from tests.unblock.service.test_unblock_service import link
 
 ROOT = Path(__file__).parents[3]

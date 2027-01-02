@@ -19,8 +19,8 @@ import struct
 import threading
 import time
 
-from ..nodes.model import UnblockError
-from .jobs import blocking, job
+from ...nodes.model import UnblockError
+from ..jobs import blocking, job
 
 
 SECONDS = 10.0                      # How long the way to the server leads into nowhere.
@@ -59,7 +59,7 @@ class Hole:
         self._thread.join(30)
 
     def _hold(self):
-        from ..connection.runtime import OPEN, REJECT
+        from ...connection.runtime import OPEN, REJECT
         session, core, target = self._session, None, None
         try:
             with session._op:
@@ -194,7 +194,7 @@ def _system(seconds):
 
 def _near():
     """The resolvers that this network gave out, without those on this computer."""
-    from ..ways.dns_tunnel import system_resolvers
+    from ...ways.dns_tunnel import system_resolvers
     with suppress(Exception):
         return [(item.endpoint, item.port or 53) for item in system_resolvers()
                 if not (found := ipaddress.ip_address(item.endpoint)).is_loopback and not any(
@@ -279,14 +279,14 @@ async def run(service, *, seconds=SECONDS, pause=ROUND, asks=None, progress=None
 
 async def _returned(service, session, seconds=12.0):
     """Whether the same connection carries the traffic again. The answer of a server proves it, not our own word."""
-    from ..connection.controller import expected_status
+    from ...connection.controller import expected_status
     end = time.monotonic() + seconds
 
     def answers():
         core = session._core
         if core is None or session._stop.is_set() or session.state()['state'] != 'on':
             return False
-        from ..connection.runtime import OPEN
+        from ...connection.runtime import OPEN
         with suppress(UnblockError):
             core.controller.delay(OPEN, session._url, 4.0, expected_status(session._url))
             return True

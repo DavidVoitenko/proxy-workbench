@@ -25,10 +25,10 @@ import time
 from urllib.parse import urljoin, urlsplit
 from weakref import WeakKeyDictionary, ref
 
-from ..connection.local_ports import LOOPBACK
-from ..nodes.model import UnblockError
-from .jobs import action, blocking, job
-from .truth import ask_first
+from ...connection.local_ports import LOOPBACK
+from ...nodes.model import UnblockError
+from ..jobs import action, blocking, job
+from ..truth import ask_first
 
 
 #: Both answer without encryption, so a network can put its own page there. The first one is also what `diagnose.portal` asks.
@@ -50,10 +50,8 @@ _NAME = re.compile(r'(?=.{1,253}\Z)[a-z0-9_](?:[a-z0-9_-]{0,62})(?:\.[a-z0-9_](?
 #: This computer, a link without a router, and answers that the core of a VPN makes up.
 _NEVER = tuple(ipaddress.ip_network(item) for item in (
     '0.0.0.0/8', '127.0.0.0/8', '169.254.0.0/16', '198.18.0.0/15', '::/127', 'fe80::/10', 'fc00::/18', 'fdfe:dcba::/32'))
-#: A browser asks its maker for these by itself. The page of the network does not need them.
-_MAKERS = ('.googleapis.com', '.gvt1.com', '.gvt2.com', 'clients2.google.com', 'clients4.google.com', 'mtalk.google.com',
-           'android.clients.google.com', 'update.googleapis.com', 'redirector.gvt1.com', 'www.gstatic.com', 'edge.microsoft.com',
-           '.edge.microsoft.com', '.smartscreen.microsoft.com', 'config.edge.skype.com', '.msn.com')
+#: A browser asks its maker for this and that by itself. The page of the network does not need it.
+_MAKERS = frozenset('google googleapis gstatic gvt1 gvt2 microsoft skype msn bing'.split())
 
 
 def blocked_host(raw):
@@ -168,8 +166,8 @@ class Gate:
         return owner is not None and any(_owner(known) == owner for known in self.places.keys() - self._own)
 
     def _note(self, host):
-        if self.shown and host not in self._own and not self._blocked(host) and not any(
-                host.endswith(item) if item[0] == '.' else host == item for item in _MAKERS):
+        if self.shown and host not in self._own and not self._blocked(host) and (
+                _owner(host) or '').partition('.')[0] not in _MAKERS:
             self.asked[host] = self.asked.pop(host, 0) + 1
             while len(self.asked) > 8:
                 self.asked.popitem(last=False)

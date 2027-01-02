@@ -12,7 +12,8 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.unblock.nodes.model import UnblockError
-from proxy_workbench.unblock.service import breaking, service
+from proxy_workbench.unblock.service import service
+from proxy_workbench.unblock.service.checkup import breaking
 from tests.unblock.connection.test_unblock_runtime import Options, SessionCase, kill, node, request
 
 

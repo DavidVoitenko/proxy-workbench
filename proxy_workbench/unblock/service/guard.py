@@ -574,4 +574,4 @@ def guard_look(service):
 
 
 # The pages of "Is everything all right?" bring their own actions.
-from . import breaking, health, outside, sign_in      # noqa: E402, F401
+from .checkup import breaking, health, outside, sign_in      # noqa: E402, F401

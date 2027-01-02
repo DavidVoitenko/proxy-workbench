@@ -62,6 +62,7 @@ An import inside a function may go up, for example when a command starts the pag
 | `vpn/wireguard/` | WireGuard profiles, registration, local ports |
 | `unblock/service/` | "Internet": one connection, its jobs and actions |
 | `unblock/service/one_site/` | One site: which server opens it, and whether it needs the VPN at all |
+| `unblock/service/checkup/` | Is everything all right: a look at the computer and the network, a sign-in page, a break, programs past the VPN |
 | `unblock/connection/` | The running core, the whole-computer mode, local ports |
 | `unblock/nodes/` | Servers as data: links, formats, storage, profiles |
 | `unblock/ways/` | Ways around a block: Tor, WARP, Psiphon, DNS, CDN, allowlists |

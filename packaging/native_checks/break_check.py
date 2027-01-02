@@ -268,7 +268,7 @@ def check_crash(data, before):
 
 def doomed(data):
     """The application of `check_crash`. It is never closed."""
-    from proxy_workbench.unblock.service import breaking
+    from proxy_workbench.unblock.service.checkup import breaking
     from proxy_workbench.unblock.service.service import Service
     found = Service(Path(data), extra=dict(test_url=TEST)).open()
     connect(found, device=True)

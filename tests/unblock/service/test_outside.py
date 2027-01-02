@@ -7,13 +7,13 @@ import socket
 import subprocess
 import sys
 import tempfile
-import threading
 from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from proxy_workbench.unblock.service import outside, service
-from proxy_workbench.unblock.service.outside import Open
+from proxy_workbench.unblock.service import service
+from proxy_workbench.unblock.service.checkup import outside
+from proxy_workbench.unblock.service.checkup.outside import Open
 
 CHAT, MAIL = '/opt/chat/chat', '/opt/mail/mail'
 SITE = '93.184.216.34'
@@ -120,7 +120,7 @@ class ActionTests(unittest.TestCase):
         reply = self.ask([Open(2, CHAT, '192.168.1.7', SITE, 443)])
         self.assertEqual((reply['ok'], reply['on'], [row['name'] for row in reply['programs']]), (True, True, ['chat']))
         self.assertNotIn(SITE, repr(reply))
-        state = repr(self.found.act(dict(action='state'))['jobs'])
+        state = repr(self.found.jobs.rows())
         self.assertIn('outside.check', state)
         self.assertNotIn('chat', state, 'the list of finished jobs keeps what was seen')
         self.assertEqual({path: path.read_bytes() for path in self.found.folder.rglob('*') if path.is_file()}, before)

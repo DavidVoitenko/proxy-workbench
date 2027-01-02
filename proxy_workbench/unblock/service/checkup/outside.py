@@ -20,8 +20,8 @@ import struct
 import subprocess
 import sys
 
-from ..nodes.model import UnblockError
-from .jobs import blocking, job
+from ...nodes.model import UnblockError
+from ..jobs import blocking, job
 
 
 #: One open connection. Only this module sees it.
@@ -155,7 +155,7 @@ def _mac():
 def _windows():
     import ctypes as c
     from ctypes import wintypes as w
-    from ..connection import elevated_windows as win
+    from ...connection import elevated_windows as win
     kernel, me, seen = win._dll('kernel32'), win.user(), {}
     image = c.WinDLL('kernel32.dll', winmode=win._SYSTEM32).QueryFullProcessImageNameW
     image.argtypes, image.restype = [w.HANDLE, w.DWORD, w.LPWSTR, c.c_void_p], w.BOOL

@@ -22,8 +22,8 @@ import tempfile
 import time
 
 from proxy_workbench.base.branding import PRODUCT_VERSION
-from ..nodes.model import UnblockError
-from .jobs import blocking, job
+from ...nodes.model import UnblockError
+from ..jobs import blocking, job
 
 
 ITEMS = 'internet', 'clock', 'network', 'other_vpn', 'lists', 'core', 'disk_space', 'version'
@@ -229,8 +229,8 @@ def _space(folder):
 
 def _conflicts(service):
     """(another VPN, another proxy) as `network.conflicts` finds them, and our own ones do not count."""
-    from ..connection import elevated
-    from . import truth
+    from ...connection import elevated
+    from .. import truth
     vpn = proxy = None
     with suppress(Exception):                   # Some desktops have no adapter, or will not disclose their settings.
         if service.connection.captured():
@@ -290,8 +290,8 @@ def _core_fault(service):
 
 async def ask(service):
     """The network itself: whether it wants a sign-in, whether names lead into the world, and the time of several sites."""
-    from ..diagnosis import diagnose
-    from . import truth
+    from ...diagnosis import diagnose
+    from .. import truth
     direct = service.sites.direct()
 
     async def quiet(question, seconds):
