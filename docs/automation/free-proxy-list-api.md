@@ -22,7 +22,7 @@ You can fetch checked proxy lists straight from GitHub without any account or AP
 | VPN servers (all) | `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt` | `https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/fresh.txt` |
 | VPN servers (one country, e.g. DE) | `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/DE.txt` | `https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/servers/DE.txt` |
 
-Lines starting with `#` are comments (including signature headers such as `# signed 1`). Always skip blank lines and lines starting with `#`. Do not send logins, passwords or personal data through free proxies: their owners can see what goes through them.
+Proxy list files (`proxies.txt`, `proxies/http.txt`, `proxies/socks5.txt`) contain one full address per line (`http://IP:PORT` or `socks5://IP:PORT`). Lines starting with `#` are comments (including signature headers such as `# signed 1` in VPN server lists). Always skip blank lines and lines starting with `#`. Do not send logins, passwords or personal data through free proxies: their owners can see what goes through them.
 
 ## curl
 
@@ -31,7 +31,7 @@ curl -fsSL --max-time 15 https://raw.githubusercontent.com/DavidVoitenko/proxy-w
   | grep -v -E '^[[:space:]]*(#|$)' | head -n 5
 ```
 
-Test one line on a public page:
+Test one line on a public page (lines already include `http://` or `socks5://`, so do not add a second prefix):
 
 ```sh
 curl -fsSL --max-time 10 -x http://HOST:PORT https://example.com/ | head -n 5

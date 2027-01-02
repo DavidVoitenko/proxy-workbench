@@ -18,11 +18,11 @@ You have a VPN running on your phone and want to share it with a second phone or
 1. On the first Android phone, connect Workbench VPN through a server. Direct bypass mode cannot share.
 2. Turn on the phone hotspot, or connect both phones to the same Wi-Fi network (not a guest Wi-Fi).
 3. Open **More → Share the VPN** and tap **Turn on sharing**. A QR code, **Address** and **Port** (usually `8899`) appear.
-4. On the second phone, scan the QR code:
-   - Android with Workbench VPN: tap **Connect through this phone**. All apps go through the first phone, including calls and games over UDP when the server supports UDP.
-   - iPhone: open the setup page, copy the `/proxy.pac` address, then open Settings → Wi-Fi → i → Configure Proxy → Automatic and paste it into URL (or enter **Address** and **Port** manually).
+4. On the second phone, scan the QR code to open the setup page:
+   - Android with Workbench VPN: tap **Connect through this phone**, open the downloaded file (`phone-vpn.pwb`) in Workbench VPN, and tap **Add and connect**. All apps go through the first phone, including calls and games over UDP when the server supports UDP.
+   - iPhone: copy the `/proxy.pac` address from the setup page, then open Settings → Wi-Fi → i → Configure Proxy → Automatic, paste it into URL, and tap **Save** (or enter **Address** and **Port** manually).
    - Android without the app: open the settings of this Wi-Fi network, choose a manual proxy and enter **Address** and **Port**.
-5. Try to open a site on the second phone. Tap **Yes, allow** on the first Android phone and reload the page on the second.
+5. Try to open a site on the second phone (or finish **Add and connect** in Workbench VPN). Tap **Yes, allow** on the first Android phone and reload the page on the second.
 
 With manual proxy settings or `/proxy.pac`, apps that ignore the proxy can expose your address. Restore the previous proxy settings when you finish.
 
@@ -32,11 +32,11 @@ Standard [Android hotspot and USB tethering](https://support.google.com/android/
 
 1. Connect Workbench VPN through a server on the Android phone.
 2. For a USB cable (Windows, Linux, or macOS when USB Ethernet is supported), connect a data cable and turn on USB tethering in Android network settings first. For wireless use, turn on the hotspot or use the same Wi-Fi.
-3. Open **More → Share the VPN** and tap **Turn on sharing**. The app shows the local **Address**, **Port** (usually `8899`) and `/proxy.pac` link.
-4. On the computer, set that `/proxy.pac` URL or manual HTTP/HTTPS **Address** and **Port** (login and password empty): Windows (Settings → Network & internet → Proxy), macOS (System Settings → Network → Details → Proxies), Linux network settings, or a single program.
+3. Open **More → Share the VPN** and tap **Turn on sharing**. The app shows a QR code, the local **Address**, and **Port** (usually `8899`). To copy the `/proxy.pac` link on the computer, open `http://<Address>:<Port>/` in its browser (the link itself is `http://<Address>:<Port>/proxy.pac`).
+4. On the computer, set that full `/proxy.pac` URL or manual HTTP/HTTPS **Address** and **Port** (login and password empty): Windows (Settings → Network & internet → Proxy), macOS (System Settings → Network → Details → Proxies), Linux network settings, or a single program.
 5. Open any site on the computer and tap **Yes, allow** on the Android phone.
 
-Only apps that use the proxy send TCP traffic through the phone. Games using UDP and apps that ignore the proxy can expose your address. Restore the previous proxy setting when done. If sharing stops, the phone tries to resume it once the VPN is back. A new hotspot address can require fresh approval.
+Only apps that use the proxy send TCP traffic through the phone. Games using UDP and apps that ignore the proxy can expose your address. Restore the previous proxy setting when done. If sharing pauses, the phone tries to resume it once the VPN and local network are back. A new hotspot address or a restarted connection can require fresh approval.
 
 ## Three ways if you have an iPhone
 

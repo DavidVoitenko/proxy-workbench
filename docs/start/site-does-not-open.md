@@ -32,7 +32,7 @@ Type the address. The app finds out what gets in the way and offers one button t
 - **Open a site without a server**, under **Other ways**. The app looks for a free way around the block, without a server in between. The site then sees your own address.
 - **Change IP address**, or **Ways without my own server** if you have none. The network is fine. The site itself refuses you, and another address may help.
 
-**One thing to know.** To check a site, the app asks it from your computer, so your network sees this question like any other visit.
+**One thing to know.** On a computer, to check a site the app asks it directly, so your network sees this question like any other visit (if your address is set to stay hidden, the app asks you first). On Android, if your server already carries that site, the check goes through it; otherwise the phone asks directly and confirms first if your address should stay hidden or a server is connected.
 
 ## If it did not work
 

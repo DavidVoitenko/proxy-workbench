@@ -5,11 +5,11 @@ Give a script temporary access to results, pause a key or find out who changed i
 
 ## Connect my HTTP client
 
-1. Open Proxy Workbench and turn on **Advanced mode** at the top.
+1. Open Proxy Workbench and turn on **Advanced mode** at the top (on a narrow window, open **Settings** and switch **Interface** to **Advanced**).
 2. Choose **API Keys** on the left.
 3. If you have no administrator key yet, press **Issue the first key**.
 4. Save the secret in a password manager. You see it only once.
-5. In your HTTP client, enter the address shown on that page up to but excluding `/v1`. The paths below already include it.
+5. In your HTTP client, enter the **Base address** shown under **Your keys** up to but excluding `/v1`. The paths below already include it.
 6. Set the header `Authorization: Bearer SECRET`. Replace `SECRET` with your administrator secret. Keep it out of URLs and scripts you share.
 
 For each new `POST`, `PATCH` or `DELETE`, add a fresh header such as `Idempotency-Key: change-001`. Reuse the value only to retry the same request. Send JSON with `Content-Type: application/json`. Where no body is shown for a change, use `{}`.
@@ -52,7 +52,7 @@ From the terminal, with your administrator secret in `PROXY_WORKBENCH_ADMIN_KEY`
 4. If you want to end access permanently and the key is still unrevoked, send `POST /v1/keys/{id}/revoke` with its ID. You cannot undo this with `enable`.
 5. To remove the revoked record from the list, send `DELETE /v1/keys/{id}`.
 
-## Save a gateway address, limits and pool
+## Find the gateway address and save limits and a pool
 
 1. In your HTTP client, send `GET /v1/gateway/listeners` with `gateway.read`. Read `host` and `port` in `items`. The API always returns `running: false` here, even if a gateway is running.
 2. Send `GET /v1/gateway/config` to find the current `revision`.

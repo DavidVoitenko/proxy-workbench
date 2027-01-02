@@ -17,8 +17,8 @@ Proxy Workbench is a free, open-source VPN for macOS (Apple Silicon and Intel) w
 
 ## How to connect on a Mac
 
-1. Download the `.dmg` file for your Mac from the [download page](https://proxyworkbench.com/download.html) (or install via Terminal: `curl -fsSL https://proxyworkbench.com/install.sh | sh`) and check its SHA-256 checksum first.
-2. Open the disk image and drag Proxy Workbench into **Applications**.
+1. Download the `.dmg` file for your Mac from the [download page](https://proxyworkbench.com/download.html) and check its SHA-256 checksum first. (Or run `curl -fsSL https://proxyworkbench.com/install.sh | sh` in Terminal: the script downloads the `.zip` archive, checks its SHA-256 checksum itself, and installs the app into `~/Applications`.)
+2. If you downloaded the `.dmg`, open it and drag Proxy Workbench into **Applications**.
 3. Start the app. If macOS says it could not verify the app, click **Done**, open **System Settings → Privacy & Security → Security** and click **Open Anyway** ([details](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 4. Choose **Internet** on the left and press **Connect**. Confirm your macOS administrator password if the system asks to change proxy settings.
 5. Wait for **You are connected** or **On, without a server**. Disconnect from the app or from the menu bar icon next to the clock.
@@ -35,7 +35,7 @@ Yes. In the default **Browser and most programs** mode, Proxy Workbench updates 
 
 ## Can I pick individual apps to go through the VPN on a Mac?
 
-No. macOS does not reliably tell the app which program opened a connection, so the per-app list is hidden on Mac. Use **Everything except** or **Only sites from my list** under **Choose which sites go through the connection** instead ([details](whole-computer.md#only-some-sites)).
+It depends on your macOS version. If your Mac does not tell the app which program opened a connection (for example, on macOS 27), **Choose a program** is hidden and the **Programs** section asks you to list sites instead. Use **Everything except** or **Only sites from my list** under **Choose which sites go through the connection** ([details](whole-computer.md#only-some-sites)).
 
 ## If it did not work
 

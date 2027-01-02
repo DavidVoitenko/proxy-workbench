@@ -61,7 +61,7 @@ To update, disconnect, replace the files in the same folder and click **Reload**
 
 1. Click the extension icon and pick a source:
    - **Free checked**: HTTP and SOCKS5 proxies checked every three hours by GitHub Actions for this project, with mirror fallbacks.
-   - **My proxy**: host, port, and optional login and password. For a proxy with a login, click **Allow proxy login**.
+   - **My proxy**: host, port, and optional login and password. For an HTTP proxy with a login, click **Allow proxy login**.
    - **Gateway**: Proxy Workbench running on this computer (`127.0.0.1:8899` by default), with the password the app shows.
 2. For free proxies, choose **Country** (starts at **Fastest**) and click **Connect**.
 3. Before the first free proxy, the extension shows a warning. Read it and click **Got it, connect**.
@@ -76,14 +76,14 @@ To update, disconnect, replace the files in the same folder and click **Reload**
 
 1. Open a regular web page and click the extension icon. Select **Only this site** to route the displayed domain in every tab. In Chrome, `activeTab` lets the extension read the current page address when you open the popup.
 2. In Firefox, **Only this tab** follows navigation in that tab. Other tabs and requests without a tab ID go directly.
-3. Review your choice, click **Connect** and reload the page. Click a selection again before connecting to cancel it. **Disconnect** restores the previous browser settings. Closing a selected tab also disconnects the proxy.
-4. For a saved list, open **Settings → Listed sites only**. Pick **Video**, **AI**, **Social media** or individual services. Add your own domains one per line and click **Save**. Changes take effect on the next connection. To return to normal, select **All sites** and review the exceptions.
+3. Review your choice, click **Connect** and reload the page. Click a selection again before connecting to cancel it. **Disconnect** restores the previous browser settings. In **Only this tab** mode (Firefox), closing that tab also disconnects the proxy.
+4. For a saved list, open **Settings → Listed sites only**. Pick **Video**, **AI**, **Social media** or individual services. Add your own domains one per line and click **Save**. Changes take effect on the next connection. To return to normal, select **All sites**, review the exceptions and click **Save**.
 
 ## Choose a country for a site or tab
 
 Under **Free checked**, click **Refresh list**. The **Country** menu shows two-letter codes next to the names. The country reflects the last list check. The exit may have changed since then.
 
-1. Open **Settings → Country by site**. Enter a domain, a space and a country code. Use one line per domain, up to 20 domains.
+1. Open **Settings → Country by site** (available under **Free checked**). Enter a domain, a space and a country code. Use one line per domain, up to 20 domains.
 2. Click **Save**. The rules apply on the next connection. They include subdomains. A more specific subdomain takes priority. **Bypass proxy** takes priority over both.
 3. In **Listed sites only**, domains with a country also use the proxy. **Only this site** and **Only this tab** use the main country choice. To remove a rule, delete its line and save.
 4. Chrome and Edge apply a domain rule to all tabs. In Firefox, connect in **All sites** mode, open a tab and click the extension icon. Choose **Country for this tab** and reload the page. You can use different countries for the same site in two tabs.
@@ -107,11 +107,11 @@ If the HTTP gateway is already running in Proxy Workbench, choose **Gateway** an
 
 Back up Omega first. In the desktop app check the address and port of your running HTTP gateway. In SwitchyOmega or ZeroOmega create a "Proxy" profile, enter HTTP, `127.0.0.1`, that port and the login and password from the app, apply the changes and select the profile. Only one extension should control the proxy.
 
-For ZeroOmega you can [download a gateway profile](../gateway/omega-profile.md#download-from-desktop) under "Gateway -> Developer tools -> ZeroOmega". Choose to keep existing settings, review the changes and load the new file with "Import/Export -> Restore from file". Restoring replaces settings. To go back, restore the original backup and select the previous profile.
+For ZeroOmega you can [download a gateway profile](../gateway/omega-profile.md#download-from-desktop) under “Gateway → More settings → Developer tools → ZeroOmega” (in Advanced mode, “Rotating Gateway → Developer tools → ZeroOmega”). It exports a running personal gateway without a password. Choose to keep existing settings, review the changes and load the new file with "Import/Export -> Restore from file". Restoring replaces settings. To go back, restore the original backup and select the previous profile.
 
 ## Proxy passwords in Chrome
 
-Under **My proxy**, select HTTP and enter the host, port, login and password. Click **Allow proxy login**. Access to all sites lets the browser report proxy login requests for any destination. The extension responds only to the selected proxy host and port, once per request. Check your details if refused. Chrome does not support this login method for SOCKS5.
+Under **My proxy**, select HTTP and enter the host, port, login and password. Click **Allow proxy login**. Access to all sites lets the browser report proxy login requests for any destination. The extension responds only to the selected proxy host and port, once per request. Check your details if refused. Neither Chrome nor Firefox supports SOCKS5 login in this extension; use HTTP with both a login and a password, and click **Allow proxy login** in either browser.
 
 The browser profile stores these details, the password of the gateway too. To keep passwords in the desktop app, use **Gateway** with a private local port that needs no password. Keep that port closed to other devices.
 
@@ -137,11 +137,11 @@ If your browser lacks a WebRTC control, the extension replaces that checkbox wit
 ## If it did not work
 
 - **Developer mode cannot be turned on.** Whoever manages this computer has forbidden it, and the extension cannot be loaded there.
-- **No working proxy found.** The extension tried up to 12 addresses and turned the proxy off. Try another country, click **Refresh list**, or try again later.
+- **No working proxy found.** The extension tried up to 12 addresses and turned the proxy off (if **Country by site** rules are set, the badge shows `STOP` and main-proxy traffic stays paused while it retries every minute). Try another country, click **Refresh list**, or try again later.
 - **Could not load the proxy list from GitHub or its mirrors.** This network blocks GitHub and its mirrors. Use **My proxy** or **Gateway**.
 - **A proxy died while in use.** The extension searches for a replacement free proxy. The badge shows `...` during search, `ON` while connected and `X` if the initial connection fails. If no replacement works, `STOP` means traffic for the main proxy is paused. The extension retries every minute. Country rules and exceptions still apply. Click **Disconnect** to restore your browser settings. Your own proxy and the local gateway never fall back to a stranger's server.
 - **Your bank or a local site fails.** Add its domain to **Bypass proxy** and click **Save**.
-- **Your own proxy with a password fails.** Check the login and password and click **Allow proxy login**.
+- **Your own proxy with a password fails.** Make sure **Protocol** is **HTTP**, check the login and password, and click **Allow proxy login**.
 - **You need a VPN for the whole computer.** Use the desktop Proxy Workbench app: [Open blocked sites with one button](connect.md).
 
 ## Build it yourself

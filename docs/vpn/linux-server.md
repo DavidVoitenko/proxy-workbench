@@ -7,8 +7,9 @@ All commands run as root, so put `sudo` before each of them. Every account keeps
 
 ## Install
 
-You need Python 3.11 or newer; on Debian and Ubuntu also the package `python3-venv`. Take the file `.whl` from the
-[newest release](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) and install it where root finds it:
+You need Python 3.11 or newer; on Debian and Ubuntu also the package `python3-venv`. Download the `.whl` file from the
+[newest release](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) onto the server, then run these
+commands from the folder that holds the file:
 
 ```sh
 sudo python3 -m venv /opt/proxy-workbench
@@ -72,26 +73,28 @@ The state: `sudo proxy-workbench unblock status`. The reason of a refusal:
 
 ## One address for scripts
 
-Without `--device` nothing changes on the server. `up` gives an address for programs and prints it:
+Without `--device` nothing changes on the server. `up` gives an address for programs and prints it (use `sudo` if you
+saved keys as root; without `sudo`, install Mihomo and add keys under your regular user):
 
 ```sh
-proxy-workbench unblock up
+sudo proxy-workbench unblock up
 curl --proxy http://127.0.0.1:PORT https://example.com
 ```
 
 It is HTTP and SOCKS5 on one port, and the port stays the same between starts. `--change-every 10` takes the next
-server every ten minutes. For another address with each connection use the
-[rotating gateway](../gateway/exit-rotation.md).
+server every ten minutes (from `0.05` to `1440` minutes; not with `--node`, `--chain`, or Tor protection). For another
+address with each connection use the [rotating gateway](../gateway/exit-rotation.md).
 
 ## Lend the connection to your other devices
 
 ```sh
-proxy-workbench unblock up --listen 7890 --password-file /root/vpn-password
+sudo proxy-workbench unblock up --listen 7890 --password-file /root/vpn-password
 ```
 
 Devices of the same network enter the address of the server, port 7890, the user `workbench` and your password. The
-password has 12 characters or more and is never written on the command line. Only private addresses are let in. The
-password crosses the network unencrypted, so do not use this over a network of strangers.
+password is 12 to 255 Latin letters, digits and signs without spaces, and is never written on the command line. Only
+private addresses are let in. The password crosses the network unencrypted, so do not use this over a network of
+strangers.
 
 The same in a container: [Docker](../automation/docker.md#a-vpn-for-your-home).
 
@@ -101,15 +104,14 @@ The app sets up a rented server from your computer: [Your own server](../start/o
 asks for the password of the server. `proxy-workbench unblock server key` makes the key and prints the line for the
 order form and the command for the console of the hosting.
 
-Begin with `--try-minutes 5`: when you lose the connection to the server, it undoes everything by itself.
-
 ## Team server for up to ten people
 
-Run a dedicated team server with one shared IPv4 exit address, up to ten people and up to three devices per person. Nothing starts listening until you pass `--confirm`.
+Run a dedicated team server with one shared IPv4 exit address, up to ten people and up to three devices per person. Nothing starts listening until you pass `--confirm`. Run the commands as the same account that owns `/srv/pwb-team`, and install Mihomo into that data folder first.
 
 ```sh
-T="python -m proxy_workbench.unblock.servers.team --data /srv/pwb-team"
-install -d -m 700 /srv/pwb-team
+T="sudo /opt/proxy-workbench/bin/python -m proxy_workbench.unblock.servers.team --data /srv/pwb-team"
+sudo install -d -m 700 /srv/pwb-team
+sudo proxy-workbench unblock --data /srv/pwb-team install
 
 $T add alice phone --mb 5000 --days 30 --mbit 25
 $T add alice laptop --mb 10000 --days 30 --mbit 50
@@ -117,11 +119,12 @@ $T limits alice phone --mb 8000 --days 60
 $T list
 
 # Preview settings without opening a port, then start when ready.
+# --port accepts 1024 to 65535 (default 8443).
 $T serve --address 203.0.113.10 --port 8443 --cover www.samsung.com
 $T serve --address 203.0.113.10 --port 8443 --cover www.samsung.com --confirm
 ```
 
-While the server runs, create private invitations (saved with mode `0600` in `team/<member>.<device>.txt`), link optional device grants or guest API keys, and revoke everything for a leaving teammate in one step:
+`$T serve ... --confirm` stays open in the terminal while the server runs. From a second terminal (or while the `systemd` service below is running), create private invitations (saved with mode `0600` in `/srv/pwb-team/team/<member>.<device>.txt` without overwriting an existing file), link optional device grants or guest API keys, and revoke everything for a leaving teammate in one step:
 
 ```sh
 $T invite alice phone
@@ -145,7 +148,7 @@ sudo systemctl enable --now proxy-workbench-team.service
 
 Ready-made files for putting the HTTP API behind `oauth2-proxy` and `Caddy` live in `examples/team-oidc/`: [compose.oidc.yml](../../examples/team-oidc/compose.oidc.yml), [Caddyfile](../../examples/team-oidc/Caddyfile) and [.env.example](../../examples/team-oidc/.env.example).
 
-Copy `.env.example` to `.env`, set your domain, OIDC provider values and random secrets, then start or stop:
+Copy `examples/team-oidc/.env.example` to `examples/team-oidc/.env`, set your domain, OIDC provider values and random secrets, then start or stop:
 
 ```sh
 docker compose -f examples/team-oidc/compose.oidc.yml up -d

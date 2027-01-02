@@ -1,24 +1,24 @@
-# Save traffic on the personal gateway
+# Save traffic on the personal and rotating gateways
 
 [Русский](media-budget.ru.md)
 
-Enable the traffic saver when connecting one checked account in **My proxies**.
-The setting lasts until you disconnect. The default is off. Other gateways,
-private checks and provider synchronization are unaffected.
+Enable the traffic saver when connecting one checked account in **My proxies**:
+
+1. Open Proxy Workbench and choose **Sources** on the left. In the simple view, open **More settings** first, then open **My proxies**.
+2. Select one checked, working proxy with a password (not quarantined).
+3. Tick **Save traffic for this session**.
+4. Optionally enter exact domain names (one per line, up to 100) in **Media hosts to block on all protocols (optional)**.
+5. Press **Start private gateway** and confirm.
+
+The setting lasts until you press **Stop private gateway** or close the app. The default is off. Other gateways, private checks and provider synchronization are unaffected.
 
 ## Rotating gateway: keep media off the paid tier
 
-On the rotating gateway, set `skip_paid_media: true` (and optional exact
-`media_domains`) in the rotation policy or `gui-rotation.json`. It is off by
-default. When enabled, requests that match the media suffix list on plain HTTP
-or an exact hostname in `media_domains` (HTTP, CONNECT or SOCKS5) are never
-sent through the `paid` tier. If a free tier exists, only free tiers are tried.
-If only the `paid` tier is configured, the gateway refuses the request locally
-with HTTP `403` or SOCKS5 code `2` and counts it in `savings.media_blocked_paid`.
+On the rotating gateway, set `"skip_paid_media": true` (and optional exact `"media_domains"`) in `gui-rotation.json` in your data folder (with `"enabled": true`, `"paid"` in `"tiers"`, and a daily paid limit) or in `rotation.Policy`. It is off by default. The app’s **Change the exit automatically** panel and the `gateway --auto-change` CLI do not yet have controls for these two fields, and pressing **Save settings** in that panel resets both to off/empty in `gui-rotation.json`.
 
-Inside HTTPS tunnels and SOCKS5 streams, encryption hides the URL path and
-response `Content-Type`. The gateway can only match the exact host name sent by
-the client; it never decrypts HTTPS, looks up reverse DNS or guesses media hosts.
+When enabled and `paid` is in the active tiers for a covered host, requests that match the media suffix list on plain HTTP or an exact hostname in `media_domains` (HTTP, CONNECT or SOCKS5) are never sent through the `paid` tier, and each such request increments `savings.media_blocked_paid` (visible in the gateway’s JSON `/status` or `POST /api/rotation` status, not on the UI counters line). If a non-paid tier (`public` or `personal`) is also configured, only non-paid tiers are tried. If only the `paid` tier is configured, the gateway refuses the request locally with HTTP `403` or SOCKS5 reply code `2`.
+
+Inside HTTPS tunnels and SOCKS5 streams, encryption hides the URL path and response `Content-Type`. The gateway can only match the exact host name sent by the client; it never decrypts HTTPS, looks up reverse DNS or guesses media hosts. If the client sends only an IP address or a site serves images from the same host as ordinary pages, they cannot be separated without decryption.
 
 ## What gets blocked
 
@@ -45,8 +45,8 @@ The ordinary HTTP path filter covers these suffixes.
 | Fonts | woff, woff2, otf, ttf, ttc, eot |
 
 A suffix cannot establish the actual content type. Pages may lose images,
-playback or fonts. To restore normal behavior, disconnect and reconnect with
-the setting off.
+playback or fonts. To restore normal behavior, press **Stop private gateway**
+and start it again with the setting off.
 
 ## Local API
 

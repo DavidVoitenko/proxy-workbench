@@ -11,13 +11,13 @@ order: 14.4
 
 [Русский](iphone-exclude-app.ru.md)
 
-iOS usually does not let a regular VPN app exclude another app by name. Apple restricts Per-App VPN rules to devices managed by an organization through MDM ([Apple](https://support.apple.com/guide/deployment/depae3d361d0/web)). That is why neither [Hiddify](https://apps.apple.com/app/id6596777532) nor [Karing](https://apps.apple.com/app/id6472431552) has an app exclusion list like Android does.
+iOS usually does not let a regular VPN app exclude another app by name. Apple restricts Per-App VPN rules to devices managed by an organization through MDM ([Apple](https://support.apple.com/guide/deployment/depae3d361d0/web)). That is why [sing-box](https://apps.apple.com/app/id6785326793), [Hiddify](https://apps.apple.com/app/id6596777532) and [Karing](https://apps.apple.com/app/id6472431552) do not have an app exclusion list like Android does.
 
 ## What to use instead
 
 ### 1. Rule by site name (domain)
 
-If one service refuses VPN, add its domain (for example, your bank's domain) to the direct routing rules in [Karing](https://apps.apple.com/app/id6472431552) or [Streisand](https://apps.apple.com/app/id6450534064). Requests to that domain go directly while other traffic stays inside VPN.
+If you use our [profile with controls](iphone-auto-switch.md) in sing-box or Clash Mi, you can switch built-in groups (such as banks and shops) to direct without typing domains. That covers known site names only. For any specific site that refuses VPN, add its domain (for example, your bank's domain) to the direct routing rules in [Karing](https://apps.apple.com/app/id6472431552) or [Streisand](https://apps.apple.com/app/id6450534064). Requests to that domain go directly while other traffic stays inside VPN.
 
 ### 2. Turn VPN off while that app is open
 
@@ -26,7 +26,7 @@ With Apple's **Shortcuts** app ([Apple](https://support.apple.com/guide/shortcut
 1. **Automation → + → App**: choose the app, pick **Is Opened**, choose **Run Immediately** and add the **Karing** action to turn VPN off.
 2. Make a second automation with **Is Closed** that turns **Karing** back on.
 
-See full steps in [Auto-start VPN on iPhone](iphone-auto-vpn.md). Note that while that app is open, all iPhone traffic goes directly without VPN.
+The [Auto-start VPN on iPhone](iphone-auto-vpn.md) guide shows the same Shortcuts automation steps for turning VPN on (including Apple's Set VPN action on iOS 16.4 and newer, which also works with sing-box). Note that while that app is open, all iPhone traffic goes directly without VPN.
 
 ### 3. Regional rules inside the app
 
@@ -34,9 +34,9 @@ Choose your current country during setup: **Region** in [Hiddify](https://apps.a
 
 ### 4. Through a computer at home
 
-When your iPhone connects through Proxy Workbench with **Without apps, over this Wi-Fi** ([guide](phone-iphone.md#2-without-apps-over-this-wi-fi)), open **All ways and settings → Choose which sites go through the connection → Everything except** on the computer, add the domains and press **Save**.
+When your iPhone connects through Proxy Workbench with the manual **Without apps, over this Wi-Fi** setup ([guide](phone-iphone.md#2-without-apps-over-this-wi-fi)), open **Internet → All ways and settings → Choose which sites go through the connection → Everything except** on the computer, add the domains and press **Save**. The one-profile **Home Wi-Fi** method requires routing all sites through the server and does not work with **Everything except**. Site exceptions also do not apply while **Always hide my address**, sealed or double protection, or Tor is on; in this mode the phone proxy carries web and Telegram ports (80, 443 and 5222).
 
-On Android and desktop computers, excluding a single app by name works directly ([One program through the VPN](one-program.md)).
+On Android and most computers (except macOS 27, where site lists are used instead), excluding a single app by name works directly ([One program through the VPN](one-program.md)).
 
 ## Keep in mind
 

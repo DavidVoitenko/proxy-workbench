@@ -11,7 +11,7 @@ order: 4.1
 
 [Русский](who-we-are.ru.md)
 
-People maintain Proxy Workbench in their spare time. Volunteers contribute fixes and translations. The code is public. See [Licences](../program/licences.md) for the desktop app, browser extension and Android app.
+People maintain Proxy Workbench in their spare time. Volunteers contribute fixes and translations. The code is public. See [Licences](../program/licences.md) for the desktop app and Android app; the rest of the repository, including the browser extension, uses AGPL-3.0-only.
 
 ## How it stays free
 
@@ -23,4 +23,4 @@ The app runs on your device. It sends no usage analytics or automatic crash repo
 
 The [technical privacy guide](../privacy-technical.md) lists the services used for checks and updates. Before installing, [verify the download](../program/download-warnings.md) and review [Android permissions](android-permissions.md).
 
-Need help? Ask an AI or contact the project.
+Need help? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

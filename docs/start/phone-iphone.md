@@ -11,7 +11,7 @@ order: 3
 
 [Русский](phone-iphone.ru.md)
 
-In Proxy Workbench open **Phone and other devices → iPhone and Apple TV** to set up an iPhone or iPad. For sing-box you only need internet access. To transfer a private profile, connect both devices to the same home network. No paid Apple Developer membership is needed.
+In Proxy Workbench, **iPhone and Apple TV** lets you set up an iPhone or iPad. For sing-box you only need internet access. To transfer a private profile, connect both devices to the same home network. No paid Apple Developer membership is needed.
 
 No computer? [Set up a free VPN on an iPhone without a computer](iphone-without-computer.md). Not sure which way fits? [Answer three short questions](iphone.md).
 
@@ -57,7 +57,7 @@ Strangers run these servers and see which sites you open. Do not type passwords 
 3. Use the camera to open the code in Safari. Keep the code private as it gives access to the password. The link allows one download within five minutes. If Safari warns about the certificate, compare the address and SHA-256 fingerprint with the computer screen. Cancel if they differ or you cannot check them.
 4. Allow the download. Within eight minutes go to Settings → Profile Downloaded, check the network name and tap Install. In Wi-Fi settings check that Configure Proxy says Automatic. Open a site in Safari. To see the device list on the computer, close and reopen **Phone and other devices**.
 
-When the computer is off, sites in Safari normally wait or show an error. You can tick the box to allow direct access if the proxy fails. Sites can then see your address. This permission stays on the device even if you change protection on the computer later. To revoke it, install a new profile with the box cleared. Apps that ignore the system proxy still connect directly. Use VPN for those apps.
+When the computer is off, sites in Safari normally wait or show an error. You can tick the box to allow direct access if the proxy fails (unavailable while stay-offline protection, double or sealed protection, or Tor is on). Sites can then see your address. This permission stays on the device even if you change protection on the computer later. To revoke it, install a new profile with the box cleared. Apps that ignore the system proxy still connect directly. Use VPN for those apps.
 
 Press **Cancel download** to withdraw the link before download. To undo the setup after installation, remove the profile under Settings → General → VPN & Device Management. You may need to rejoin Wi-Fi. **Stop sharing with all devices** on the computer ends sharing but leaves the installed profile in place. If the computer or phone changes address, get a new code.
 

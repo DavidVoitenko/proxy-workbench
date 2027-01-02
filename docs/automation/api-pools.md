@@ -6,8 +6,8 @@ Keep proxy addresses in a collection. Your script can ask a pool to keep a set n
 ## Connect my script
 
 1. Open Proxy Workbench and turn on **Advanced mode** at the top.
-2. Choose **API Keys** on the left. For all the steps below, use a key with `collections.read`, `collections.write`, `pools.read` and `pools.write` for the lists and pools you need.
-3. Set the base address in your HTTP client to the app’s local address, usually `http://127.0.0.1:8765`.
+2. Choose **API Keys** on the left. If you have no key yet, press **Issue the first key**. The app shows the secret once and grants the rights needed below. To restrict access, use a key created over `POST /v1/keys` with `collections.read`, `collections.write`, `pools.read` and `pools.write` for the lists and pools you need.
+3. Set the base address in your HTTP client to the app’s local address, usually `http://127.0.0.1:8765` (without `/v1`, because the paths below already include `/v1`).
 4. Set `Authorization: Bearer <key>` with your key. For JSON bodies, set `Content-Type: application/json`.
 5. Give each new `POST`, `PATCH` or `DELETE` a unique `Idempotency-Key` header. Reuse it only to retry the same request after a lost reply.
 
@@ -50,7 +50,7 @@ The pool name is its permanent ID, here `daily`. For pool edits the API expects 
 2. Check its collection, profile and target with `GET /v1/pools/{id}`.
 3. Read `GET /v1/pools/{id}/status`. Compare `served` with `desired`. The gap is `shortfall`. The last refill left a reason in `deficit_reason` and a retry time in `next_attempt_at` if known.
 4. Look up each member’s `endpoint_id` and `state` with `GET /v1/pools/{id}/members`.
-5. If results are missing or old, send `POST /v1/pools/{id}/recheck` with `{"protocol":"all"}`. This runs a separate check of the pool’s collection and returns a `job_id`.
+5. If results are missing or old, send `POST /v1/pools/{id}/recheck` with `{"protocol":"all"}`. The request waits until this separate check of the pool’s collection finishes, then returns `202` with a `job_id`.
 6. Send `POST /v1/pools/{id}/refill` with `{}`. It selects proxies from saved results without contacting them. Check `served` and the breakdown in `deficit_reasons`.
 
 ## Reserve proxies for one task
@@ -70,7 +70,7 @@ Feedback leaves global reputation unchanged. The API lists any supplied `target_
 - **no profile was given and no check has run yet**. Run a check or supply an existing `profile_id` when creating the pool.
 - **a collection cannot be merged into itself**. Use two different collection IDs.
 - **E_CONFLICT_REVISION**. Read the collection again. Check the changes before retrying with the current revision and a new `Idempotency-Key`.
-- **E_LIMIT_QUEUE** on `acquire`. Wait `retry_after_s` seconds. If no proxy is free, check the pool status and refill it.
+- **E_LIMIT_QUEUE** on `acquire`. Wait `error.details.retry_after_s` seconds (also in the `Retry-After` header). If no proxy is free, check the pool status and refill it.
 - **E_STATE_NOT_FOUND** on renewal. Check the pool ID, lease ID and API key. If the lease expired, request a new one.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

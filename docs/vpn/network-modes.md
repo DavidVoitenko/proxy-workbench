@@ -11,19 +11,22 @@ order: 13.1
 
 [Русский](network-modes.ru.md)
 
-In version 4.6 the connection service supports three extra modes. All three start off. Choose a mode when you connect. To return to the usual settings, turn it off and reconnect. A suggestion on its own changes nothing.
+The connection service supports three extra modes. All three start off. To turn one on, open Proxy Workbench, choose
+**Internet** on the left, then **All ways and settings → Choose which sites go through the connection → More settings →
+Network modes**, tick the mode, press **Save**, and connect. To return to the usual settings, turn it off, save, and
+reconnect. A suggestion on its own changes nothing.
 
 ## Find a way through this network
 
-In 4.6, disconnect the VPN and open **Internet → All ways and settings → Choose which sites go through the connection → More settings**. Save any changes to network modes before testing.
+Disconnect the VPN and open **Internet → All ways and settings → Choose which sites go through the connection → More settings**. Save any changes to network modes before testing.
 
-Select **Find a way through this network**. The app contacts allowed servers and encrypted DNS directly. It opens the site through the server under test. Up to five attempts share a 12-second budget. Starting and stopping may take a little longer. The app skips direct tests when the kill switch, address hiding, a chain, double protection or Tor is selected.
+Select **Find a way through this network**. The app contacts allowed servers and encrypted DNS directly. It opens the site through the server under test. Up to five attempts share a 12-second budget. Starting and stopping may take a little longer. The app skips direct tests when the kill switch, address hiding, a chain, double protection, Tor or an active game session is selected.
 
-If the site opens, the app shows what helped. **Use** starts one connection and keeps your saved keys intact. Disconnect the VPN to stop. A suggestion for a known network lasts up to six hours. **Forget** clears the suggestion and cancels any unused result.
+If the site opens, the app shows what helped. **Use** starts one connection and keeps your saved keys intact; it does not apply packet splitting in **Only blocked sites** mode or when a different server is pinned. Disconnect the VPN to stop. A suggestion for a known network lasts up to six hours. **Forget** clears the suggestion and cancels any unused result.
 
 ## Before you connect
 
-Request a check for another VPN or proxy. The check reads settings on this computer and leaves them in place.
+While the VPN is disconnected on the **Internet** screen, the app checks automatically for another VPN or proxy and shows a notice below the country card if it finds one or cannot read settings. The notice includes **Check again** (and **Fix internet** for another VPN or proxy). The check reads settings on this computer and leaves them in place.
 
 - **Another VPN** (`other_vpn`). Open VPN settings. If the connection is yours and you want to replace it, press **Disconnect** in that app. Check again. The network adapter can sometimes tell you the type of VPN.
 - **Another proxy** (`other_proxy`). Open the system proxy settings and find out which app set them. A proxy alone does not establish that a VPN is active.
@@ -33,7 +36,7 @@ On a work computer, ask the administrator first. A check with no warning can sti
 
 ## The page opens but the video freezes
 
-Request a video check with a server connected for all sites and no app exceptions. The service downloads up to 8 MB of test data from Cloudflare within 15 seconds. If the first source sends no usable data, it tries CacheFly within the same limits. The source sees the exit address. You can cancel the check.
+While connected through a server for **Everything** with no app exceptions (and without routing both test hosts away via per-site rules), open **Internet → Speed and cleanliness → Check video**. The service downloads up to 8 MB of test data from Cloudflare within 15 seconds. If the first source sends no usable data, it tries CacheFly within the same limits. The source sees the exit address. You can stop it with **Cancel**.
 
 | Result | What it means |
 | --- | --- |
@@ -41,11 +44,11 @@ Request a video check with a server connected for all sites and no app exception
 | `slow` | Steady transfer below 5 Mbit/s. Try a lower video quality. |
 | `stalls` | No usable sample arrived, the transfer broke off or a pause lasted at least two seconds. Try another server. |
 
-The result includes the speed and the longest pause in milliseconds. The first pause includes the wait for a reply. A particular video service can have its own limits. Repeat the check if the network or server changes.
+Under **Details**, the screen shows the speed, the longest pause in milliseconds and the downloaded size. The first pause includes the wait for a reply. A particular video service can have its own limits. Repeat the check if the network or server changes.
 
 ## Which mode to choose
 
-**Weak connection** (`weak_link`) helps on slow networks and when roaming. The service allows 12 seconds for a server to respond instead of 5. It checks less often and postpones background updates of the reserve list. If replies keep taking at least a second for two minutes, the app may offer this mode once. Any protection you chose for a lost connection stays on.
+**Weak connection** (`weak_link`) helps on slow networks and when roaming. The service allows 12 seconds for a server to respond instead of 5. It checks less often, postpones background updates of the reserve list and pauses **The better way for each new site**. If replies keep taking at least a second for two minutes, the app may offer this mode once. Any protection you chose for a lost connection stays on.
 
 These estimates cover one stable hour with the usual settings.
 
@@ -63,7 +66,7 @@ This calculation uses a 40,960-byte sample for each check of an ordinary page. T
 
 **Two paths** (`two_paths`) checks two servers in parallel during automatic selection. If you use the VPN for all sites, the service can compare the two paths separately for up to eight required sites. Both servers must pass the checks. For each site, the service remembers which server returned the first successful reply. Updating the list keeps that choice while the server is available and allowed.
 
-Other sites share the first server to answer the control request. The service does not duplicate browser requests. Each site keeps its exit address while its server responds. The address can change on failure. If only one server works, it handles all sites. Country selection, a pinned server, Always hide my address, a chain, double protection and Tor take priority.
+Other sites share the first server to answer the control request. The service does not duplicate browser requests. Each site keeps its exit address while its server responds. The address can change on failure. If only one server works, it handles all sites. Country selection, excluded countries (**Don’t connect through…**), a pinned server, per-site country or server rules, **Games** mode, Always hide my address, a chain, double protection, WARP and Tor take priority.
 
 ## The better way for each new site
 
@@ -87,8 +90,9 @@ These sites are never compared:
 - AI services, because they look at the country and not only at the speed
 - sites that show your address, and those with which the app checks the connection
 - everything, while you hide your address, stay offline without the connection, have chosen a country, or use a chain, double protection or Tor
+- everything, while **Weak connection** is on, when **Only these programs through the VPN** is chosen, while the connection is shared with other devices (LAN or home gateway), or while connecting without a server
 
-Sites that are often blocked are not asked directly either. If you agree that your provider sees their names, tick **Also compare sites that are often blocked**. The app cannot know every blocked site in advance. When a direct question meets a block, it asks no other name of that site directly for 6 hours.
+Sites that are often blocked are not asked directly either. If you agree that your provider sees their names, tick **Also compare sites that are often blocked** (this option is hidden in **Only blocked sites** mode, where sites open directly by default). The app cannot know every blocked site in advance. When a direct question meets a block, it asks no other name of that site directly for 6 hours.
 
 A site that opens directly sees your usual address, and your provider sees its name. That is why nothing is compared until you switch it on.
 
@@ -101,6 +105,6 @@ Under the setting you see each compared site, the way it takes and the time of b
 - **Do not compare**. The site follows your usual rules again, together with the names below it. **Compare again** takes this back.
 - **Forget what was found**. The list is emptied, and sites are compared at their next opening.
 
-The list is kept in memory only. It is gone when you join another network, disconnect, switch the setting off or close the app. Many pages take pictures and the login from other sites, and each of those goes its own way. If a site asks you to sign in again after a change, press **Do not compare**.
+The results are kept in memory only. They are gone when you join another network, disconnect, change the routing mode, switch the setting off or close the app. Sites where you pressed **Do not compare** (up to 100) are kept until you press **Compare again**. Many pages take pictures and the login from other sites, and each of those goes its own way. If a site asks you to sign in again after a change, press **Do not compare**.
 
 Something does not work? Ask an AI or write to the project.
