@@ -465,6 +465,12 @@ finish([], None)
         self.assertEqual(names, {'before-update-9.0.2', 'before-update-9.0.3'})
         self.assertFalse((self.data / 'backups' / 'settings-before-update-9.0.1').exists())
 
+    def test_the_copy_of_this_update_stays_when_the_clock_has_gone_back(self):
+        with patch.object(time, 'time', side_effect=iter((1_800_000_000, 1_800_000_100, 1_500_000_000)).__next__):
+            made = [install.copy_data(self.data, version) for version in ('9.0.1', '9.0.2', '9.0.3')]
+        self.assertTrue(db.verify_backup(made[2]))
+        self.assertEqual([Path(path).exists() for path in made], [False, True, True])
+
     def test_the_settings_stay_when_one_version_tries_again_and_again(self):
         with patch.object(time, 'time', side_effect=iter(range(1_800_000_000, 1_800_001_000, 10)).__next__):
             for _ in range(3):

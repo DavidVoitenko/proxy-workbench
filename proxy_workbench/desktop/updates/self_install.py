@@ -507,15 +507,16 @@ def copy_data(data, version):
     except (db.DbError, OSError, sqlite3.Error) as exc:
         full = isinstance(exc, OSError) and release._full(exc) or 'disk space' in str(exc)
         raise Problem('no_space' if full else 'backup_failed') from None
-    _keep_two(folder)
+    _keep_two(folder, manifest)
     return str(manifest.path) if manifest else ''
 
 
-def _keep_two(folder):
+def _keep_two(folder, made):
     from proxy_workbench.base.storage import db
     with suppress(OSError, ValueError):
+        # The copy of this moment counts as the newest, also when the clock of the computer has gone back.
         rows = sorted((item for item in db.list_backups(folder, local_only=True) if item.reason.startswith('before-update-')),
-                      key=lambda row: row.created_at)
+                      key=lambda row: (made is not None and Path(row.path).name == Path(made.path).name, row.created_at))
         kept = {item.reason for item in rows[-2:]}
         for item in rows[:-2]:
             Path(item.path).unlink(missing_ok=True)
