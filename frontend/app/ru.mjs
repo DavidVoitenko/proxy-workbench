@@ -2184,7 +2184,7 @@ export default {
     'cat.scopeShared': 'общий',
     'pool.minimum': 'Минимум',
     'imp.proxy': 'Адрес',
-    'error.fileTooLarge': 'Файл больше 32 МБ.',
+    'error.fileTooLarge': 'Файл больше 20 МБ.',
     'gateway.restarted': 'Ротирующий прокси перезапущен с новой привязкой.',
     // Pools, schedules, jobs: what is in service and what is not.
     'pool.unit.endpoint': 'адресов',

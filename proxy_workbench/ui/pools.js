@@ -91,6 +91,7 @@ async function selectPool(poolId) {
   if (box) box.open = true;
   try {
     const view = await api('/api/pools?id=' + encodeURIComponent(poolId));
+    if (poolsState.selected !== poolId) return;     // Another pool was opened meanwhile, and the buttons belong to it.
     const status = view.status || {};
     const targets = $('pool-targets');
     if (targets) {

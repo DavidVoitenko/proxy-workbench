@@ -2205,7 +2205,7 @@ const messages = {
     'cat.scopeShared': 'shared',
     'pool.minimum': 'Minimum',
     'imp.proxy': 'Address',
-    'error.fileTooLarge': 'The file is larger than 32 MB.',
+    'error.fileTooLarge': 'The file is larger than 20 MB.',
     'gateway.restarted': 'The rotating proxy was restarted with it.',
     // Pools, schedules, jobs: what is in service and what is not.
     'pool.unit.endpoint': 'addresses',
@@ -14843,7 +14843,7 @@ const messages = {
     'cat.scopeShared': 'общий',
     'pool.minimum': 'Минимум',
     'imp.proxy': 'Адрес',
-    'error.fileTooLarge': 'Файл больше 32 МБ.',
+    'error.fileTooLarge': 'Файл больше 20 МБ.',
     'gateway.restarted': 'Ротирующий прокси перезапущен с новой привязкой.',
     // Pools, schedules, jobs: what is in service and what is not.
     'pool.unit.endpoint': 'адресов',
@@ -35639,6 +35639,7 @@ function updateIdentity() {
 }
 
 function fill(value, saved = true) {
+  const chosen = savedSettingsForm === null && currentTab === 'results' && $('result-country')?.value;
   settings = value;
   const reputation = {...(value.reputation || {local_enabled:true, dnsbl_enabled:false, dnsbl_zones:[], timeout:2.5, strict:false})};
   for (const key of numeric) {
@@ -35686,6 +35687,7 @@ function fill(value, saved = true) {
   if (resultCountryComboboxInstance) resultCountryComboboxInstance.syncFromInput();
   if (typeof updateCodeEditors === 'function') updateCodeEditors();
   if (saved) savedSettingsForm = settingsFormSnapshot();
+  if (chosen) openProxiesForCountry(chosen);      // Pressed on a slow computer before the first answer came.
 }
 
 function syncResultControls() {
@@ -35828,6 +35830,7 @@ async function start(action, selection=null) {
       value.protocol = $('result-protocol') ? $('result-protocol').value : 'all';
       value.max_latency = Number($('result-max-latency') ? $('result-max-latency').value : 0) || 0;
       value.countries = $('result-country') ? $('result-country').value : '';
+      if ($('result-collection')?.value) value.collection = $('result-collection').value;     // The list on the screen.
       if (value.countries) Object.assign(request, resultState.countryRules);
       request.q = $('result-search') ? $('result-search').value.trim() : '';
       request.quick = activeQuickFilter();
@@ -35883,7 +35886,7 @@ function duration(seconds) {
   if (seconds == null) return '—';
   if (seconds < 60) return t('duration.lessThanMinute');
   if (seconds < 3600) return t('duration.minutes', {count:Math.ceil(seconds / 60)});
-  return t('duration.hours', {count:(seconds / 3600).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', {minimumFractionDigits:1, maximumFractionDigits:1})});
+  return t('duration.hours', {count:(seconds / 3600).toLocaleString(lang, {minimumFractionDigits:1, maximumFractionDigits:1})});
 }
 
 function anonymityCounts(report) {
@@ -36095,7 +36098,7 @@ function snapshotTime(value) {
   if (!Number.isFinite(timestamp) && typeof value === 'string') timestamp = Date.parse(value) / 1000;
   if (!Number.isFinite(timestamp)) return '—';
   const milliseconds = timestamp > 1e12 ? timestamp : timestamp * 1000;
-  return new Date(milliseconds).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US');
+  return new Date(milliseconds).toLocaleString(lang);
 }
 
 // ---------------------------------------------------------------------------
@@ -36340,8 +36343,9 @@ function renderState(value) {
     const gatewayPort = separator > 0 ? rawAddress.slice(separator + 1) : '';
     if (gatewayHost.startsWith('[') && gatewayHost.endsWith(']')) gatewayHost = gatewayHost.slice(1, -1);
     let tgUrl = `tg://socks?server=${encodeURIComponent(gatewayHost)}&port=${encodeURIComponent(gatewayPort)}`;
-    if (value.gateway.mobile_ready && value.gateway.username) {
-      tgUrl += `&username=${encodeURIComponent(value.gateway.username)}&password=${encodeURIComponent(value.gateway.password || '')}`;
+    // Telegram knows these two names. The port asks for the password on this computer too.
+    if (value.gateway.username) {
+      tgUrl += `&user=${encodeURIComponent(value.gateway.username)}&pass=${encodeURIComponent(value.gateway.password || '')}`;
     }
     if ($('telegram-gateway')) $('telegram-gateway').href = tgUrl;
     const gatewayStats = $('gateway-stats');
@@ -37570,9 +37574,9 @@ function renderCountryDistribution(data) {
     const headers = columns.map(key => `<th scope="col">${esc(t(key))}</th>`).join('');
     const lines = sorted().map(row => {
       const code = row.country;
-      const name = code ? `${label(code)} · ${title(code)}` : title(code);
+      const name = code ? `${label(code)} · ${esc(title(code))}` : esc(title(code));      // With the picture of the flag.
       const button = code ? `<button type="button" class="button text chip" data-region="${esc(code)}"
-        aria-label="${esc(t('regions.show', {country:name}))}">${esc(name)}</button>` : esc(name);
+        aria-label="${esc(t('regions.show', {country: `${code} · ${title(code)}`}))}">${name}</button>` : name;
       const cells = regionBuckets.map(key => `<td>${fmt(row[key])}</td>`).join('');
       return `<tr><th scope="row">${button}</th><td>${fmt(row.total)}</td><td>${share(row.total)}</td>${cells}</tr>`;
     }).join('');
@@ -39099,12 +39103,13 @@ function humanWhen(stamp) {
   if (!stamp) return '';
   const at = Number(stamp) * 1000;
   if (!isFinite(at) || at <= 0) return '';
-  const diff = Math.max(0, Date.now() - at);
+  // Ahead too: the next run of a schedule, the last day of a key.
+  const away = at - Date.now(), size = Math.abs(away);
   const minute = 60000, hour = 3600000, day = 86400000;
-  if (diff < minute) return t('keys.usedAgo', {when: '< 1 min'});
-  if (diff < hour) return t('keys.usedAgo', {when: Math.floor(diff / minute) + ' min'});
-  if (diff < day) return t('keys.usedAgo', {when: Math.floor(diff / hour) + ' h'});
-  return t('keys.usedAgo', {when: Math.floor(diff / day) + ' d'});
+  const [unit, length] = size >= day ? ['day', day] : size >= hour ? ['hour', hour] : ['minute', minute];
+  const when = size < minute ? new Intl.RelativeTimeFormat(lang, {numeric: 'auto'}).format(0, 'second')
+    : new Intl.RelativeTimeFormat(lang, {style: 'short'}).format(Math.round(away / length), unit);
+  return t('keys.usedAgo', {when});
 }
 
 if ($('clear-data')) $('clear-data').onclick = clearLocalData;
@@ -39275,9 +39280,7 @@ function syncScanToResults(sourceId) {
     if (sourceId === 'countries' || !sourceId) {
       if ($('countries') && $('result-country')) {
         $('result-country').value = $('countries').value;
-        if (typeof countriesComboboxInstance !== 'undefined' && countriesComboboxInstance) {
-          countriesComboboxInstance.syncFromInput();
-        }
+        resultCountryComboboxInstance?.syncFromInput();
       }
     }
     if (sourceId === 'top' || !sourceId) {
@@ -39408,6 +39411,7 @@ function updateLineCounts() {
       if (mod10 >= 2 && mod10 <= 4) return `${c} строки`;
       return `${c} строк`;
     }
+    if (lang !== 'en') return `${c} ${t('sources.lines')}`;
     return c === 1 ? '1 line' : `${c} lines`;
   };
   const dZones = $('dnsbl-zones');
@@ -40523,22 +40527,31 @@ if ($('reset-sources')) {
   };
 }
 
+async function loadListFile(file) {
+  if (!file) return;
+  if (file.size > 20_000_000) { toast(t('error.fileTooLarge'), true); return; }
+  let text;
+  try {
+    text = await file.text();
+  } catch (error) {       // Deleted or changed after it was chosen, or on a disk that is gone.
+    toast(error.message, true);
+    return;
+  }
+  if ($('proxies')) $('proxies').value = text;
+  updateCodeEditors();
+  const lineCount = text.split('\n').filter(l => l.trim()).length;
+  toast(t('toast.listLoaded') + ` (${fmt(lineCount)})`);
+  const zone = document.querySelector('.file-drop');
+  if (zone) {
+    zone.classList.add('file-loaded');
+    setTimeout(() => zone.classList.remove('file-loaded'), 1200);
+  }
+}
+
 if ($('import-file')) {
   $('import-file').onchange = async event => {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
-    if (file.size > 20_000_000) { toast(t('error.fileTooLarge'), true); return; }
-    const text = await file.text();
-    if ($('proxies')) $('proxies').value = text;
-    updateCodeEditors();
-    const lineCount = text.split('\n').filter(l => l.trim()).length;
-    toast(t('toast.listLoaded') + ` (${fmt(lineCount)})`);
-    const dropZone = document.querySelector('.file-drop');
-    if (dropZone) {
-      dropZone.classList.add('file-loaded');
-      setTimeout(() => dropZone.classList.remove('file-loaded'), 1200);
-    }
-    event.target.value = '';
+    await loadListFile(event.target.files?.[0]);
+    event.target.value = '';        // So that the same file can be chosen again, also after a refusal.
   };
 }
 
@@ -40575,16 +40588,7 @@ if (dropZone) {
     e.stopPropagation();
     dragCounter = 0;
     dropZone.classList.remove('drag-over');
-    const file = e.dataTransfer && e.dataTransfer.files[0];
-    if (!file) return;
-    if (file.size > 20_000_000) { toast(t('error.fileTooLarge'), true); return; }
-    const text = await file.text();
-    $('proxies').value = text;
-    updateCodeEditors();
-    const lineCount = text.split('\n').filter(l => l.trim()).length;
-    toast(t('toast.listLoaded') + ` (${fmt(lineCount)})`);
-    dropZone.classList.add('file-loaded');
-    setTimeout(() => dropZone.classList.remove('file-loaded'), 1200);
+    await loadListFile(e.dataTransfer?.files[0]);
   });
 }
 
@@ -43687,7 +43691,7 @@ async function loadCollectionMembers(collectionId, at = collectionsState.offset,
     const input = $('collection-input');
     const {detailId, drafts} = collectionsState;
     if (input && detailId && input.value) drafts.set(detailId, input.value);
-    if (input && detailId) input.value = drafts.get(collectionId) || '';
+    if (input && detailId !== null) input.value = drafts.get(collectionId) || '';
     drafts.delete(collectionId);
     if (search) search.value = '';
     if (overlap) overlap.value = 'all';
@@ -45487,14 +45491,12 @@ function setupGatewayBindingListeners() {
         restarted: result.restarted ? ' — ' + t('gateway.restarted') : '',
         rows: applied ? ' — ' + t('gwb.rows', {count: fmt(applied.rows)}) : ''
       }) + (result.empty ? ' — ' + t('gwb.empty') : ''));
-      const note = $('gwb-note');
-      if (note) {
-        note.textContent = result.empty
-          ? t('gwb.emptyNote')
-          : applied ? t('gwb.appliedNote', {rows: fmt(applied.rows)}) : t('gwb.applied');
-      }
       await poll();
       await loadGatewayOptions();
+      const note = $('gwb-note');       // After the options: they write their own line there.
+      if (note && applied) {
+        note.textContent = result.empty ? t('gwb.emptyNote') : t('gwb.appliedNote', {rows: fmt(applied.rows)});
+      }
     } catch (error) {
       toast(error.message, true);
     } finally {
@@ -47461,7 +47463,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const otherFiltered = Boolean(query.collection) || Object.keys(resultFilterDefaults).some(
         key => key !== 'min_success' && key !== 'country' && (query[key] ?? '') !== resultFilterDefaults[key]
       );
-      const countryEmpty = Boolean(countryCode) && !otherFiltered && resultState.view === 'fresh' && !(data?.counts?.all > 0);
+      const countryEmpty = Boolean(countryCode) && !otherFiltered && resultState.view === 'fresh' && !(data?.counts?.fresh > 0);
       const countryLabel = countryEmpty ? (countryText(countryCode) || countryCode) : '';
       const fallbackDesc = filtered ? (errText || t('shell.emptyDesc')) : t('shell.emptyDesc');
       if (globalThis.PWKit?.createStateCard) {

@@ -19,7 +19,7 @@ A TV, a laptop or a console uses it as an HTTP or SOCKS5 proxy.
 
    | Variable | What to put there |
    | --- | --- |
-   | `PROXY_WORKBENCH_VPN_PASSWORD` | A password for your devices, 12 Latin characters or more. Needed. |
+   | `PROXY_WORKBENCH_VPN_PASSWORD` | A password for your devices: 12 to 255 Latin letters, digits and signs without spaces. Needed. |
    | `PW_VPN_KEY` | Your key, the lines of your proxies or the address of your subscription. |
    | `PW_BIND` | The address of this server in your home network, for example `192.168.1.10`. Without it only the server itself reaches the port. |
    | `PW_VPN_PORT` | Another port instead of 7890. |
@@ -37,6 +37,8 @@ A TV, a laptop or a console uses it as an HTTP or SOCKS5 proxy.
 - While no server of the VPN answers, the port is closed. Nothing goes out directly in its place.
 - It is a proxy for the devices and programs that you set up, not a VPN for the whole network by itself.
 - A reason why it does not connect: `docker compose -f compose.vpn.yml logs vpn`.
+- The log says that the container cannot write to its data folder? Then a folder of the server stands in the place of the
+  volume and belongs to another user. Give it to the container: `sudo chown -R 10001:10001 FOLDER`.
 - The component starts from a copy in `/tmp`. If your compose file is older and gives `/tmp` too little room (`size=64m`), the
   container keeps the copy in its volume instead. You do not have to change the file.
 - The keys stay in the volume. See them with `docker compose -f compose.vpn.yml exec vpn python -m proxy_workbench unblock list`
@@ -87,10 +89,10 @@ A second mode of the container (`PW_VPN_MODE=gateway`) gives it its own IPv4 add
 | `PW_VPN_KEY` | empty | Your own key or subscription address |
 | `PW_VPN_STRANGERS` | empty | `yes` consents to free servers of strangers |
 | `PW_VPN_WHEN_DOWN` | `closed` | `closed` (fail closed) or `direct` |
-| `PW_VPN_DEVICES` | empty | Optional private IPs/CIDRs allowed to use the gateway. When set, only devices in `PW_VPN_DEVICES` and in the other lists of devices are served; when empty, all private networks are allowed (never public addresses) |
-| `PW_VPN_DIRECT_DEVICES` | empty | Optional private IPs/CIDRs routed directly through the gateway. Setting it alone (with `PW_VPN_DEVICES` empty) does not lock out other devices in the home network |
-| `PW_VPN_DIRECT_WHEN_DOWN` | empty | Optional private IPs/CIDRs that go directly while no server works, for example the TV. All others stay closed, and so does a device that is in `PW_VPN_DEVICES` too. No effect with `PW_VPN_WHEN_DOWN=direct` |
-| `PW_VPN_KIDS` | empty | Optional private IPs/CIDRs for which sites for adults are refused. A help and not a guarantee, [the ways around it](../start/home-gateway.md#kids-mode) |
+| `PW_VPN_DEVICES` | empty | Optional private IPv4 addresses or CIDRs allowed to use the gateway. When set, only devices in `PW_VPN_DEVICES` and in the other lists of devices are served; when empty, all private networks are allowed (never public addresses) |
+| `PW_VPN_DIRECT_DEVICES` | empty | Optional private IPv4 addresses or CIDRs routed directly through the gateway. Setting it alone (with `PW_VPN_DEVICES` empty) does not lock out other devices in the home network |
+| `PW_VPN_DIRECT_WHEN_DOWN` | empty | Optional private IPv4 addresses or CIDRs that go directly while no server works, for example the TV. All others stay closed, and so does a device that is in `PW_VPN_DEVICES` too. No effect with `PW_VPN_WHEN_DOWN=direct` |
+| `PW_VPN_KIDS` | empty | Optional private IPv4 addresses or CIDRs for which sites for adults are refused. A help and not a guarantee, [the ways around it](../start/home-gateway.md#kids-mode) |
 | `PW_VPN_BLOCK_ADS` | empty | `yes` refuses ads and trackers for all devices |
 | `PW_VPN_UDP` | empty | `yes` prefers servers that pass UDP, the one with the lowest delay first |
 | `PW_VPN_HIDE_ADDRESS` | empty | `yes` routes banks, payments, seller accounts and state services through the server too when using strangers' servers |
@@ -121,7 +123,7 @@ For an existing export without the periodic checker, start with `docker compose 
 A successful `preflight` exits with code 0. This network-disabled service checks the two credentials and data directory permissions before starting the long-running services. The API receives only its own token, the gateway only its own password and the checker neither. Docker administrators can inspect environment values, including those of the stopped preflight container. Avoid sharing raw `docker inspect` or `docker compose config` output. After changing credentials, use `docker compose up -d --force-recreate` to refresh container environments.
 
 * The HTTP API is published on `127.0.0.1:8765`. Send the read token as an `Authorization: Bearer` header for the legacy read endpoints. The v1 control API has its own scoped keys. Version and health information are public.
-* The gateway is published on `127.0.0.1:8899`. Use HTTP or SOCKS5 TCP, username `workbench` and the separate gateway password. The Compose gateway requires authentication even from its own loopback interface. Its private statistics mode omits recent proxy samples from `/status`. In current source builds, sensitive destinations such as banking, mail, and sign-in services require a trusted personal route and are refused by this public-pool gateway.
+* The gateway is published on `127.0.0.1:8899`. Use HTTP or SOCKS5 TCP, username `workbench` and the separate gateway password. To keep one proxy for a program, give it the username `session-NAME`, other names are in [sessions](../gateway/gateway-sessions.md). The Compose gateway requires authentication even from its own loopback interface. Its private statistics mode omits recent proxy samples from `/status`. In current source builds, sensitive destinations such as banking, mail, and sign-in services require a trusted personal route and are refused by this public-pool gateway.
 * Inside each container the service listens on all IPv4 interfaces so Docker can forward the host port. Keep the default network namespace and the host-side loopback bindings. Other containers on the same Compose network can reach the listeners.
 * Host ports are loopback-only by default. For other devices of your home set `PW_BIND` to the address of this computer in the home network, for example `192.168.1.10`. The passwords then cross that network unencrypted. Do not expose these plaintext protocols directly to the internet. Use a protected tunnel for remote access.
 
@@ -145,7 +147,7 @@ curl --noproxy '' --proxy http://127.0.0.1:8899 --proxy-basic --proxy-user workb
 | `PW_RATE` | 100 | Request starts per second |
 | `PW_ROTATE` | round-robin | Gateway rotation, also accepts `random` and `health-aware` |
 | `PW_MAX_PER_PROXY` | 0 | Maximum simultaneous connections per proxy, 0 removes the cap |
-| `PW_SESSION_TTL` | 10 | Sticky session lifetime in minutes |
+| `PW_SESSION_TTL` | 10 | How many minutes `session-NAME` keeps one proxy |
 
 The Compose healthchecks run every 30 seconds. The API and gateway probes request their own `/status` on container loopback. They never dial an upstream proxy or follow redirects. An empty pool is healthy. The checker probe opens SQLite in read-only mode and checks that its schema is accessible. It does not measure scan progress or export freshness. Docker reports failed checks as unhealthy. The restart policy restarts exited services, not a running but unhealthy process.
 
