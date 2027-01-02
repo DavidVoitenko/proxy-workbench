@@ -2,24 +2,40 @@
 'use strict';
 // -- guides-search helpers start --
 const CJK=/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Myanmar}]{2,}/gu,W=/[\p{L}\p{M}\p{N}]+/gu,LN=/[a-z0-9]+/g;
-const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/ß/g,'ss').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/([\p{Script=Latin}\p{M}]+)/gu,m=>m.normalize('NFD').replace(/[\u0300-\u036f]/g,'')).replace(/\s+/g,' ').trim();
+const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/ß/g,'ss').replace(/ı/g,'i').replace(/[أإآ]/g,'ا').replace(/[ةۀ]/g,'ه').replace(/[ىیئ]/g,'ي').replace(/ک/g,'ك').replace(/ؤ/g,'و').replace(/[\u064B-\u065F\u0670\u0640\u200C-\u200F]/g,'').replace(/([\p{Script=Latin}\p{M}]+)/gu,m=>m.normalize('NFD').replace(/[\u0300-\u036f]/g,'')).replace(/\s+/g,' ').trim();
 const gfmId=h=>{let o='';for(const c of String(h||'').trim().toLowerCase())o+=c==' '?'-':c=='-'||c=='_'||/[\p{L}\p{M}\p{N}\p{Pc}]/u.test(c)?c:'';return o};
 const tok=s=>{const n=norm(s),words=n.match(W)||[],parts=[];for(const r of n.match(CJK)||[]){parts.push(r);const k=/\p{Script=Myanmar}/u.test(r)&&r.length>3?3:2;for(let i=0;i<=r.length-k;i++)if(r.length>k)parts.push(r.slice(i,i+k))}return{n,words,parts}};
 const ed1=(a,b)=>{const x=a.length,y=b.length;if(Math.abs(x-y)>1)return 0;let i=0,j=0,d=0;while(i<x&&j<y){if(a[i]==b[j]){i++;j++;continue}if(d++)return 0;if(x==y){if(a[i]==b[i+1]&&a[i+1]==b[i]){i+=2;j+=2;continue}i++;j++}else x>y?i++:j++}return d+x-i+y-j<2};
-const ws=(q,w)=>{if(q==w)return 1;const a=q.length,b=w.length;if(a<4||b<4)return 0;if(w.startsWith(q)||q.startsWith(w))return.85;const m=Math.max(4,Math.min(a,b)-2);if(Math.abs(a-b)<4&&q.slice(0,m)==w.slice(0,m))return.75;if(Math.abs(a-b)<2&&ed1(q,w))return.65;return a>4&&b>a&&ed1(q,w.slice(0,a))?.55:0};
-const bs=(t,a)=>{let m=0;for(const w of a){const s=ws(t,w);if(s>m&&(m=s)==1)break}return m};
-const prepareIndex=d=>({lang:d.l||'en',items:(d.i||[]).map(r=>{const f=r[0][0]=='!',slug=f?r[0].slice(1):r[0],title=r[1]||'',desc=r[2]||'',hs=(r[3]||[]).map(h=>{const t=Array.isArray(h)?h[0]:h;return{text:t,anchor:Array.isArray(h)?h[1]:gfmId(t),...tok(t)}});return{slug,foreign:f,title,desc,hs,t:tok(title),d:tok(desc),s:tok(r[4]||'')}})});
+const ws=(q,w)=>{if(q==w)return 1;const a=q.length,b=w.length;if(Math.min(a,b)>=2&&(w===q+'s'||q===w+'s'))return.9;if(a<4||b<4)return 0;if(w.startsWith(q)||q.startsWith(w))return.85;const m=Math.max(4,Math.min(a,b)-2);if(Math.abs(a-b)<4&&q.slice(0,m)==w.slice(0,m))return.75;if(Math.abs(a-b)<2&&ed1(q,w))return.65;return a>4&&b>a&&ed1(q,w.slice(0,a))?.55:0};
+const bs=(t,a,idf,def)=>{let m=0,w='';for(const x of a){const s=ws(t,x);if(s>m||(s==m&&s>0&&(idf.get(x)||def)>(idf.get(w)||def))){m=s;w=x;if(m==1&&(idf.get(w)||def)>=def)break}}return{s:m,i:m?(idf.get(w)||def):0}};
+const prepareIndex=d=>{
+  const items=(d.i||[]).map(r=>{const f=r[0][0]=='!',slug=f?r[0].slice(1):r[0],title=r[1]||'',desc=r[2]||'',hs=(r[3]||[]).map(h=>{const t=Array.isArray(h)?h[0]:h;return{text:t,anchor:Array.isArray(h)?h[1]:gfmId(t),...tok(t)}});return{slug,foreign:f,title,desc,hs,t:tok(title),d:tok(desc),s:tok(r[4]||'')}});
+  const N=items.length||1,df=new Map();
+  for(const it of items){const seen=new Set([...it.t.words,...it.d.words,...it.s.words]);for(const h of it.hs)for(const w of h.words)seen.add(w);for(const w of seen)df.set(w,(df.get(w)||0)+1)}
+  const idf=new Map();for(const [w,c] of df)idf.set(w,Math.log(1+N/(1+c))*(c>N*0.2?0.2:(w.length<=2&&c>8?0.25:1)));
+  return{lang:d.l||'en',items,idf,def:Math.log(1+N)};
+};
 function searchGuides(p,rq,lim=8){
   const q=tok(rq);if(q.n.length<2)return[];
   const cjk=/^(zh|ja|my)/.test(p.lang)||q.parts.length>0,qn=q.n.replace(/ /g,''),ts=[];
   for(const w of q.words)if(cjk&&/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Myanmar}]/u.test(w))ts.push(...(w.match(LN)||[]).filter(z=>z.length>1));else if(w.length>1||/\d/.test(w))ts.push(w);
-  const need=ts.length+(q.parts.length?1:0),out=[];
+  const idf=p.idf||new Map(),def=p.def||1;
+  const dNeed=ts.filter(t=>(idf.get(t)??def)>=1.2).length+(q.parts.length?1:0),out=[];
   for(const it of p.items){
-    let sc=0,sec=0,ss=0,hit=0;
-    if(it.t.n==q.n)sc+=120;else if(q.n.length>2&&(it.t.n.includes(q.n)||cjk&&it.t.n.replace(/ /g,'').includes(qn)))sc+=45;else if(q.n.length>2&&it.s.n.includes(q.n))sc+=32;else if(q.n.length>3&&it.d.n.includes(q.n))sc+=14;
-    if(cjk){let ok=0;for(const k of q.parts){const w=k.length>2?2:1;let ts=0,ks=0,hs=0,ds=0;if(it.t.n.includes(k))ts=16*w;if(it.s.n.includes(k))ks=14*w;for(const h of it.hs)if(h.n.includes(k)){const v=11*w;if(v>hs)hs=v;if(v>ss)ss=v,sec=h}if(it.d.n.includes(k))ds=7*w;if(ts||ks||hs||ds)ok=1,sc+=Math.max(ts,ks,hs,ds)}hit+=ok}
-    for(const t of ts){const a=bs(t,it.t.words),b=bs(t,it.s.words),c=bs(t,it.d.words);let h=0;for(const x of it.hs){const v=bs(t,x.words);if(v>h)h=v;if(v*11>ss)ss=v*11,sec=x}if(a||b||h||c)hit++,sc+=a*16+b*18+h*11+c*7}
-    if(sc)out.push({slug:it.slug,foreign:it.foreign,title:it.title,desc:it.desc,section:sec&&ss>=5?{text:sec.text,anchor:sec.anchor}:null,score:sc+(need>1&&hit>=need?24:0)});
+    let sc=0,sec=0,ss=0,dHit=0,tHit=0;
+    if(it.t.n==q.n)sc+=180*def;else if(q.n.length>2&&(it.t.n.includes(q.n)||cjk&&it.t.n.replace(/ /g,'').includes(qn)))sc+=45*def;else if(q.n.length>2&&it.s.n.includes(q.n))sc+=32*def;else if(q.n.length>3&&it.d.n.includes(q.n))sc+=14*def;
+    if(cjk){let ok=0;for(const k of q.parts){const w=k.length>2?2:1;let ts=0,ks=0,hs=0,ds=0;if(it.t.n.includes(k))ts=24*w*def;if(it.s.n.includes(k))ks=24*w*def;for(const h of it.hs)if(h.n.includes(k)){const v=10*w*def;if(v>hs)hs=v;if(v>ss)ss=v,sec=h}if(it.d.n.includes(k))ds=6*w*def;const top=Math.max(ts,ks,hs,ds);if(top)ok=1,sc+=top+0.2*(ts+ks+hs+ds-top)}dHit+=ok}
+    for(const t of ts){
+      const a=bs(t,it.t.words,idf,def),b=bs(t,it.s.words,idf,def),c=bs(t,it.d.words,idf,def);
+      let hv=0,hi=0;for(const x of it.hs){const r=bs(t,x.words,idf,def),w=r.s*r.i*10;if(w>hv*hi*10){hv=r.s;hi=r.i}if(w>ss)ss=w,sec=x}
+      if(a.s>0&&(idf.get(t)??def)>=1.2)tHit++;
+      const tv=a.s*a.i*24,sv=b.s*b.i*24,hval=hv*hi*10,dv=c.s*c.i*6,top=Math.max(tv,sv,hval,dv);
+      if(top>0){if((idf.get(t)??def)>=1.2)dHit++;sc+=top+0.2*(tv+sv+hval+dv-top)}
+    }
+    if(sc){
+      if(tHit)sc+=(tHit/Math.max(2,it.t.words.length))*15;
+      out.push({slug:it.slug,foreign:it.foreign,title:it.title,desc:it.desc,section:sec&&ss>=5?{text:sec.text,anchor:sec.anchor}:null,score:sc+(dNeed>1&&dHit>=dNeed?20:0)});
+    }
   }
   return out.sort((a,b)=>b.score-a.score||a.foreign-b.foreign||a.title.localeCompare(b.title)).slice(0,lim);
 }

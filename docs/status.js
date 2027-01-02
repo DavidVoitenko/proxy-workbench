@@ -155,6 +155,7 @@
     if (!isCount(raw.asked) || !isCount(raw.opened) || !isCount(raw.answered) || !isCount(raw.published)) return null;
     if (raw.opened > raw.asked || raw.answered > raw.opened || raw.published > raw.answered) return null;
     const countries = validateCountries(raw.countries, raw.published);
+    const proxies = isPlainObj(raw.proxies) ? validateProxies(raw.proxies, nowMs) : null;
     return {
       checked_at: raw.checked_at,
       ts,
@@ -164,6 +165,7 @@
       published: raw.published,
       countries,
       countryCount: Object.keys(countries).length,
+      proxies,
     };
   };
 
@@ -266,7 +268,8 @@
       const serverNow = parseDateHeader(res);
       if (!res.body || typeof res.body.getReader !== 'function') {
         const rawText = await res.text();
-        if (rawText.length > MAX_BYTES) throw new Error('too_large');
+        const byteLen = typeof TextEncoder === 'function' ? new TextEncoder().encode(rawText).byteLength : rawText.length;
+        if (byteLen > MAX_BYTES) throw new Error('too_large');
         return { raw: JSON.parse(rawText), serverNow };
       }
       const reader = res.body.getReader();
@@ -286,15 +289,35 @@
     }
   }
 
-  async function fetchWithFallback(filename, validator, fallbackNowMs) {
+  async function fetchRawFromMirror(filename, index) {
+    try {
+      const { raw, serverNow } = await fetchJsonWithTimeout(BASES[index] + filename);
+      return { raw, serverNow, mirrorIndex: index };
+    } catch {
+      return null;
+    }
+  }
+
+  async function fetchRawWithFallback(filename) {
     for (let i = 0; i < BASES.length; i += 1) {
-      try {
-        const { raw, serverNow } = await fetchJsonWithTimeout(BASES[i] + filename);
-        const refNow = serverNow ?? fallbackNowMs();
-        const data = validator(raw, refNow);
-        if (data) return { data, serverNow };
-      } catch {
-        // Try the next mirror.
+      const res = await fetchRawFromMirror(filename, i);
+      if (res) return res;
+    }
+    return null;
+  }
+
+  async function validateOrFallback(filename, initial, validator, nowMs) {
+    let cur = initial;
+    if (cur) {
+      const refNow = cur.serverNow ?? nowMs;
+      const data = validator(cur.raw, refNow);
+      if (data) return { data, serverNow: cur.serverNow };
+      if (cur.mirrorIndex === 0 && BASES.length > 1) {
+        cur = await fetchRawFromMirror(filename, 1);
+        if (cur) {
+          const data2 = validator(cur.raw, cur.serverNow ?? nowMs);
+          if (data2) return { data: data2, serverNow: cur.serverNow };
+        }
       }
     }
     return null;
@@ -355,6 +378,8 @@
             when,
             median: fmtNum(verdict.median24),
           });
+        } else if (verdict.reason === 'low') {
+          detail.textContent = `${countText} · ${when}`;
         } else {
           detail.textContent = fmt(T.state_warn_old || '{n} answered {when}. No newer check has arrived yet.', {
             n: countText,
@@ -435,8 +460,12 @@
       return;
     }
 
-    const maxServers = Math.max(1, ...rows.map(r => r.servers));
-    const minServers = Math.min(...rows.map(r => r.servers));
+    let maxServers = 1;
+    let minServers = rows[0].servers;
+    for (const row of rows) {
+      if (row.servers > maxServers) maxServers = row.servers;
+      if (row.servers < minServers) minServers = row.servers;
+    }
     const threshold = median24 !== null ? median24 / 2 : 0;
 
     if (list) {
@@ -468,7 +497,7 @@
       summaryEl.textContent = fmt(T.history_summary || '{checks} checks in the last 7 days: from {min} to {max} VPN servers, usual median {median}', {
         checks: fmtNum(rows.length),
         min: fmtNum(minServers),
-        max: fmtNum(Math.max(...rows.map(r => r.servers))),
+        max: fmtNum(maxServers),
         median: median24 !== null ? fmtNum(median24) : '-',
       });
       setHidden(summaryEl, false);
@@ -523,25 +552,37 @@
     if (btn) btn.disabled = true;
     const localNow = Date.now();
     let bestServerNow = null;
-    const getNow = () => bestServerNow ?? localNow;
 
     try {
-      const [freshRes, histRes, opensRes, proxiesRes] = await Promise.all([
-        fetchWithFallback('fresh.json', validateFresh, getNow),
-        fetchWithFallback('history.json', validateHistory, getNow),
-        fetchWithFallback('opens.json', validateOpens, getNow),
-        fetchWithFallback('proxies.json', validateProxies, getNow),
+      const [freshRaw, histRaw, opensRaw, proxiesRaw] = await Promise.all([
+        fetchRawWithFallback('fresh.json'),
+        fetchRawWithFallback('history.json'),
+        fetchRawWithFallback('opens.json'),
+        fetchRawWithFallback('proxies.json'),
       ]);
-      for (const res of [freshRes, histRes, opensRes, proxiesRes]) {
+      for (const res of [freshRaw, histRaw, opensRaw, proxiesRaw]) {
         if (res && res.serverNow !== null && (bestServerNow === null || res.serverNow > bestServerNow)) {
           bestServerNow = res.serverNow;
         }
       }
       const nowMs = bestServerNow ?? localNow;
+      const validateOpensAllowStale = (raw, refNow) => {
+        if (!isPlainObj(raw) || !Number.isInteger(raw.schema) || raw.schema !== 1) return null;
+        const ts = parseStrictIso(raw.checked_at);
+        if (ts === null || ts > refNow + FUTURE_SLACK_MS) return null;
+        if (refNow - ts >= OPENS_MAX_AGE_MS) return { stale: true, ts, services: [] };
+        return validateOpens(raw, refNow);
+      };
+      const [freshRes, histRes, opensRes, proxiesRes] = await Promise.all([
+        validateOrFallback('fresh.json', freshRaw, validateFresh, nowMs),
+        validateOrFallback('history.json', histRaw, validateHistory, nowMs),
+        validateOrFallback('opens.json', opensRaw, validateOpensAllowStale, nowMs),
+        validateOrFallback('proxies.json', proxiesRaw, validateProxies, nowMs),
+      ]);
       const fresh = freshRes ? freshRes.data : null;
       const hist = histRes ? histRes.data : null;
-      const opens = opensRes && nowMs - opensRes.data.ts < OPENS_MAX_AGE_MS ? opensRes.data : null;
-      const proxies = proxiesRes ? proxiesRes.data : null;
+      const opens = opensRes && !opensRes.data.stale && nowMs - opensRes.data.ts < OPENS_MAX_AGE_MS ? opensRes.data : null;
+      const proxies = (proxiesRes ? proxiesRes.data : null) || (fresh ? fresh.proxies : null);
 
       const verdict = computeState(fresh, hist, nowMs);
       renderVerdict(verdict, fresh, nowMs);
