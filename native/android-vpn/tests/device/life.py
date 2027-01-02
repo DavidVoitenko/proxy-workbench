@@ -166,7 +166,7 @@ class Phone(Device):
             said = await self.shell(*self.privileged, "am", "startservice", "-n", SERVICE, "-a", "vpn.stop")
             require("Error" not in said, said[:120])
         else:
-            await asyncio.to_thread(self.switch_off)
+            await asyncio.to_thread(self.big_button, "disconnect")
         await self.disconnected()
         result = await self.adb("install", "-r", "-t", apk, timeout=60)
         require("Success" in result.splitlines(), "Update while disconnected failed")
@@ -175,20 +175,25 @@ class Phone(Device):
         await self.disconnected(stays=True)
         print("Manual disconnect survived replacement", flush=True)
 
-    def switch_off(self):
-        """The big button, as the person presses it with the remote control."""
+    def big_button(self, name):
+        """Opens the app and presses the big button with the keys, as somebody in front of a television does."""
         device = remote.Device(self.serial)
+        label, crash = (remote.plain(words("values-ru")[text]) for text in (name, "crash_title"))
         device.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
-        time.sleep(6)
-        off = remote.plain(words("values-ru")["disconnect"])
-        for _ in range(4):
+        time.sleep(5)
+        seen = []
+        for key in (None, remote.DOWN, remote.UP, remote.UP, remote.DOWN, remote.LEFT, remote.UP, remote.UP):
+            if key:
+                device.key(key)
+            if device.visible((crash,)):        # the app tells about the crash of this check, and its window is above the button
+                device.key(remote.BACK)
             now = device.focus() or ""
-            if now.startswith(off):
+            if now.startswith(label):
                 device.key(remote.OK)
+                print(f"The big button was pressed: {label}", flush=True)
                 return
-            print(f"Before the button there is {now[:80]!r}", flush=True)
-            device.key(remote.BACK if device.visible((remote.plain(words("values-ru")["crash_title"]),)) else remote.UP)
-        raise RuntimeError("The button that disconnects has no light")
+            seen.append(now[:60])
+        raise RuntimeError(f"No light on {label!r}: {seen}, on the page {[remote.words_of(node)[:40] for node in device.nodes() if remote.words_of(node)][:25]}")
 
     @property
     def pins(self):
@@ -196,20 +201,10 @@ class Phone(Device):
         return not self.tv and self.api < 37
 
     async def press(self):
-        """The first start by the person: the shortcut on a phone, else the big button, on a television with the light on it."""
+        """The first start by the person: the shortcut on a phone, else the big button."""
         if self.pins:
             return await self.shortcut()
-        await self.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
-        await asyncio.sleep(5)          # the page takes the light first, and a press before that would be lost
-        if self.tv:
-            await self.shell("input", "dpad", "keyevent", "KEYCODE_DPAD_CENTER")
-        else:
-            label = words("values-ru")["connect"]
-            button = next(node for node in await asyncio.to_thread(remote.Device(self.serial).nodes)
-                          if remote.words_of(node).startswith(label))
-            left, top, right, bottom = remote.bounds(button)
-            await self.shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
-        print("The big button was pressed", flush=True)
+        await asyncio.to_thread(self.big_button, "connect")
 
     async def shortcut(self):
         await self.shell("input", "keyevent", "KEYCODE_HOME")

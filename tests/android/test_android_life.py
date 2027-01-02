@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import AsyncMock, call, patch
+from unittest.mock import AsyncMock, Mock, call, patch
 import xml.etree.ElementTree as ET
 
 PHONE = Path(__file__).resolve().parents[2] / "native/android-vpn"
@@ -205,15 +205,24 @@ class DeviceChecks(unittest.IsolatedAsyncioTestCase):
             with self.assertRaisesRegex(RuntimeError, "came back after a manual disconnect"):
                 await phone.disconnected(stays=True)
 
-    async def test_a_television_is_started_with_the_remote_control(self):
+    async def test_a_television_and_android_17_are_started_with_the_big_button(self):
         phone = life.Phone("emulator-5554")
-        phone.api = 36
-        self.assertTrue(phone.pins)
-        phone.tv, phone.shell, phone.shortcut = True, AsyncMock(), AsyncMock()
-        with redirect_stdout(StringIO()), patch.object(asyncio, "sleep", new_callable=AsyncMock):
-            await phone.press()
+        phone.shortcut = AsyncMock()
+        for api, tv, pins in ((36, False, True), (36, True, False), (37, False, False)):
+            phone.api, phone.tv = api, tv
+            self.assertEqual(phone.pins, pins)
+        phone.big_button = pressed = Mock()
+        await phone.press()
+        pressed.assert_called_once_with("connect")
         phone.shortcut.assert_not_awaited()
-        self.assertEqual(phone.shell.await_args_list[-1], call("input", "dpad", "keyevent", "KEYCODE_DPAD_CENTER"))
+
+    def test_the_light_has_to_come_to_the_button_first(self):
+        device = Mock()
+        device.visible.return_value = False
+        device.focus.side_effect = [None, "Подключить"]
+        with redirect_stdout(StringIO()), patch.object(life.remote, "Device", return_value=device), patch.object(life.time, "sleep"):
+            life.Phone("emulator-5554").big_button("connect")
+        self.assertEqual(device.key.call_args_list, [call(life.remote.DOWN), call(life.remote.OK)])
 
     async def test_a_sleep_is_counted_in_the_dark_at_its_beginning_and_at_its_end(self):
         phone, steps = life.Phone("emulator-5554"), []
