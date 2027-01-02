@@ -4131,7 +4131,7 @@
     el('check-guard').hidden = !(Boolean(view?.shield) && on && view?.shield?.level === 'one' && stranger);
     write(el('check-last'), window.pwbCheck?.summary(lineBridge) || '');
     // The browser can go past a connection that hides the address: another program has changed the settings of the system.
-    const past = on && session().sites === 'direct', seen = !on ? null : past ? false : addressHidden();
+    const past = on && (session().sites === 'direct' || desktopWay.past()), seen = !on ? null : past ? false : addressHidden();
     // Nobody says "hidden" before it was measured. A look takes some seconds, and it may find out nothing.
     const asked = on && seen === null && !bypassing() ? {checking: 'home.checkingAddress', unknown: 'home.addressUnknown'}[truth().address] || '' : '';
     // With "always hide" the whole computer belongs to it: calls in a browser go past its settings.
@@ -4213,6 +4213,7 @@
       write(el('review'), label('details'));
     }
     renderDesktopBits(on);
+    desktopWay.render();
     el('problem').hidden = !pictured || offline || Boolean(networkWants());
     // The invitation of github.js waits for a connection that opens what was closed before.
     const helps = on && !nothingClosed && !problem && !session().code && !fewProxies();
@@ -6912,6 +6913,8 @@
     notice, copy, openSection, moment, size});
   const homepc = createHomePcPage({el, label, node, button, picture, tools, task, work,
     notice, copy, saveFile, openSection, day});
+  const desktopWay = createDesktopWay({el, label, node, button, write, act, work, view: () => view, session, quoted,
+    connected: () => session().phase === 'connected'});
   function renderTools() {
     family.render();
     homeExit.render();
