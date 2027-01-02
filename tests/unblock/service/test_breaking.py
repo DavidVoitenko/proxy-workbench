@@ -5,6 +5,7 @@ import asyncio
 from contextlib import suppress
 import socket
 import struct
+import tempfile
 import threading
 import time
 from types import SimpleNamespace
@@ -239,12 +240,12 @@ class RunTests(SessionCase):
 
 class ActionTests(unittest.TestCase):
     def test_the_person_is_warned_first_and_nothing_runs_without_a_connection(self):
-        import tempfile
-        with tempfile.TemporaryDirectory() as folder:
-            found = service.Service(folder).open()
-            self.addCleanup(found.close)
-            self.assertEqual(found.act(dict(action='check.break'))['code'], 'confirmation_required')
-            self.assertEqual(found.act(dict(action='check.break', confirm=True))['code'], 'not_running')
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        found = service.Service(folder.name).open()
+        self.addCleanup(found.close)
+        self.assertEqual(found.act(dict(action='check.break'))['code'], 'confirmation_required')
+        self.assertEqual(found.act(dict(action='check.break', confirm=True))['code'], 'not_running')
 
 
 if __name__ == '__main__':

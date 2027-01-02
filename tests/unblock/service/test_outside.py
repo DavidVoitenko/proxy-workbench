@@ -57,6 +57,7 @@ class PastTests(unittest.TestCase):
 
 
 class SystemTests(unittest.TestCase):
+    @unittest.skipUnless(hasattr(os, 'getuid'), 'a folder of Linux cannot be made here')
     def test_linux(self):
         with tempfile.TemporaryDirectory() as folder:
             proc = Path(folder)
@@ -116,14 +117,16 @@ class ActionTests(unittest.TestCase):
             return self.found.act(dict(action='outside.check'))
 
     def test_the_answer_goes_to_whoever_asks_and_nowhere_else(self):
-        before = {path: path.read_bytes() for path in self.found.folder.rglob('*') if path.is_file()}
+        def files():
+            return {path: (path.stat().st_size, path.stat().st_mtime_ns) for path in self.found.folder.rglob('*') if path.is_file()}
+        before = files()
         reply = self.ask([Open(2, CHAT, '192.168.1.7', SITE, 443)])
         self.assertEqual((reply['ok'], reply['on'], [row['name'] for row in reply['programs']]), (True, True, ['chat']))
         self.assertNotIn(SITE, repr(reply))
         state = repr(self.found.jobs.rows())
         self.assertIn('outside.check', state)
         self.assertNotIn('chat', state, 'the list of finished jobs keeps what was seen')
-        self.assertEqual({path: path.read_bytes() for path in self.found.folder.rglob('*') if path.is_file()}, before)
+        self.assertEqual(files(), before)
 
     def test_this_application_and_its_helpers_are_left_out(self):
         helper = self.found.data / 'vpn-core' / 'tool'

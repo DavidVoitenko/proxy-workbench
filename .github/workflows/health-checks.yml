@@ -51,10 +51,12 @@ jobs:
           name: window
           path: ${{ runner.temp }}/pictures
           retention-days: 3
+      - name: The tests of this part on this system
+        if: ${{ !cancelled() }}
+        run: python -B -m unittest tests.unblock.service.test_breaking tests.unblock.service.test_health tests.unblock.service.test_outside tests.unblock.service.test_sign_in
       - name: The break, programs past the VPN and the faults
         if: ${{ !cancelled() }}
         shell: bash
         run: |
-          python -B -m unittest tests.unblock.service.test_breaking tests.unblock.service.test_health tests.unblock.service.test_outside tests.unblock.service.test_sign_in
           if [ "$RUNNER_OS" = Windows ]; then python -B packaging/native_checks/break_check.py
           else sudo -E "$(command -v python)" -B packaging/native_checks/break_check.py; fi
