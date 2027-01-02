@@ -9,6 +9,7 @@ choices     each old version is installed from its published file and used by `p
             the same person looks again, makes the choices that are new, and goes back to the old version and forward again.
 kit         the same with the portable kit for Windows, which has its data in its own folder.
 connection  the same while the old version is connected to a server of our own, with the protections on.
+lock        on a Mac: the lock for keys, and a next version that the keychain does not know yet.
 own         the old version updates itself from GitHub to the newest published release, by one press on its page.
 
 Only for the machines of GitHub, which are deleted afterwards: it installs programs, writes into the real data folder of the
@@ -456,13 +457,21 @@ def choices(place, new, version, files):
     page = place.start()
     new_choices(page)
     later = person.see(page)
+    # As the guide says: a version before 4.6 cannot open the lock for keys, on a Mac none before 4.8. Who forgets that finds
+    # the servers after the next update, and on Windows this check forgets it.
+    early = tuple(map(int, version.split('.'))) < (4, 6)
+    forgotten = SYSTEM == 'windows' and early and later['locks'].get('enabled')
+    if later['locks'].get('enabled') and not forgotten and (SYSTEM == 'macos' or early):
+        page.act('vault.disable')
+        later = person.see(page)
     place.quit()
     place.put(published(version, files, place.kit))
     page = place.start()
     back = person.see(page)
     place.quit()
     # An AppImage and a kit have their own data, as they were when the new one came.
-    report['lost'] += [f'back in {version}: ' + line for line in person.lost(before if place.apart else known_to(before, later), back)]
+    report['lost'] += [f'back in {version}: ' + line for line in person.lost(before if place.apart else known_to(before, later), back)
+                       if not (forgotten and line.startswith(('/servers', '/clock/ports')))]
     place.put(new)
     page = place.start()
     report['lost'] += ['forward again: ' + line for line in person.lost(later, person.see(page))]
@@ -588,7 +597,51 @@ def own(place, _, version, files):
     return report
 
 
-WAYS = dict(choices=choices, kit=choices, connection=connection, own=own)
+def lock(place, new, version, files):
+    """Keys that are locked with the keychain of a Mac, and the next version, which the keychain does not know.
+
+    Nobody can answer the question of the system here. So the page has to come up without it, the servers have to stay in their
+    file, and they have to be there again for a program that the keychain knows.
+    """
+    report = dict(version=version, lost=[])
+    place.clean()
+    place.put(new)
+    page = place.start()
+    person.add_keys(page)
+    report['on'] = page.act('vault.enable')
+    require(report['on']['state'] == 'ok', f'the lock does not go on: {report["on"]}')
+    place.quit()
+    page = place.start()
+    before = person.by_name(page)
+    require(len(before) == len(person.KEYS.splitlines()), f'{len(before)} servers after a start with the lock')
+    place.quit()
+    file = place.data / 'unblock/nodes.json'
+    sealed = file.read_bytes()
+    require(b'vless' not in sealed and b'203.0.113' not in sealed, 'the list is not locked')
+    (place.app / 'Contents/Resources/another-build.txt').write_text('x')
+    run('codesign', '--force', '--deep', '--sign', '-', place.app)
+    began = time.monotonic()
+    page = place.start()
+    report['page_seconds'] = round(time.monotonic() - began, 1)
+    report['after_an_update'] = page.act('vault.status')
+    require(time.monotonic() - began < 60, 'the question of the system stops the start')
+    if report['after_an_update']['state'] != 'locked':
+        report['lost'].append(f'the lock says {report["after_an_update"]}')
+    place.quit()
+    if file.read_bytes() != sealed:
+        report['lost'].append('the locked list was written anew')
+    place.put(new)
+    page = place.start()
+    if (after := person.by_name(page)).keys() != before.keys():
+        report['lost'].append(f'servers: {sorted(before)} -> {sorted(after)}')
+    report['off'] = page.act('vault.disable')
+    if person.by_name(page).keys() != before.keys() or b'vless' not in file.read_bytes():
+        report['lost'].append('the list is not open again after the lock went off')
+    place.quit()
+    return report
+
+
+WAYS = dict(choices=choices, kit=choices, connection=connection, own=own, lock=lock)
 
 
 def main(argv=None):

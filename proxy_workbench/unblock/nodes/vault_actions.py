@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from contextlib import suppress
 
-from proxy_workbench.base.vault import ProfileVault, VaultError
+from proxy_workbench.base.vault import ProfileVault, VaultError, may_ask
 from .model import UnblockError
 from ..service.jobs import action
 from ..service.tools import agreed
@@ -28,7 +28,8 @@ def vault_status(service):
 def vault_enable(service):
     pv = _vault_of(service)
     try:
-        status = pv.enable()
+        with may_ask():
+            status = pv.enable()
     except VaultError as exc:
         raise UnblockError(exc.code) from None
     _reset_store_cache(service)
@@ -39,7 +40,8 @@ def vault_enable(service):
 def vault_disable(service):
     pv = _vault_of(service)
     try:
-        status = pv.disable()
+        with may_ask():
+            status = pv.disable()
     except VaultError as exc:
         raise UnblockError(exc.code) from None
     _reset_store_cache(service)
@@ -50,8 +52,10 @@ def vault_disable(service):
 def vault_retry(service):
     _reset_store_cache(service)
     pv = _vault_of(service)
-    status = pv.status(probe=True)
+    with may_ask():
+        status = pv.status(probe=True)
     if status['state'] == 'ok':
+        service.store._vault = pv               # It has the key now, also when the person has allowed it only this once.
         with suppress(UnblockError):
             service.store.nodes(enabled=None)
     return status

@@ -105,6 +105,9 @@ jobs:
       - name: The update in the middle of a connection
         if: ${{ !cancelled() && steps.choices.outcome != 'skipped' }}
         run: packaging/upgrade/machine.sh connection
+      - name: Keys that are locked with the keychain
+        if: ${{ !cancelled() && steps.choices.outcome != 'skipped' && runner.os == 'macOS' }}
+        run: VERSIONS=new packaging/upgrade/machine.sh lock
       - name: The old version updates itself from GitHub
         if: ${{ !cancelled() && steps.choices.outcome != 'skipped' && runner.os != 'macOS' }}
         run: packaging/upgrade/machine.sh own

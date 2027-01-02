@@ -11,6 +11,7 @@ from pathlib import Path
 import secrets
 import stat
 import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -217,6 +218,34 @@ class EnvelopeAndBackendsTests(unittest.TestCase):
         self.assertFalse(kc.delete_key(profile))
         self.assertGreater(api.freed, 0)
         self.assertGreater(api.released, 0)
+
+    def test_a_mac_shows_its_question_only_after_a_press(self):
+        """After an update the keychain does not know the application, and a question at the start would stop it."""
+        said = []
+
+        class Security:
+            def SecKeychainSetUserInteractionAllowed(self, allowed):
+                said.append(allowed)
+
+            def SecKeychainFindGenericPassword(self, *_):
+                said.append('read')
+                return -25308
+        api = object.__new__(vault._MacSecurityCtypesApi)
+        api._sec = Security()
+        backend = vault.MacKeychainBackend(api=api, platform='darwin')
+        api.free_content = api.release = lambda *_: None
+        with self.assertRaises(vault.VaultLockedError):
+            backend.load_key(secrets.token_hex(16))
+        self.assertEqual(said, [0, 'read', 1])
+        with vault.may_ask(), self.assertRaises(vault.VaultLockedError):
+            backend.load_key(secrets.token_hex(16))
+        self.assertEqual(said[3:], ['read'])
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'the library of a Mac')
+    def test_a_mac_has_its_key_store(self):
+        """The file of the library is gone since macOS 11, and the lock said that this computer has no key store."""
+        self.assertTrue(vault.MacKeychainBackend().available())
+        self.assertEqual(vault.detect_backend().name, 'macos_keychain')
 
     def test_linux_secret_service_passes_secret_via_stdin_only(self):
         stored = {}
