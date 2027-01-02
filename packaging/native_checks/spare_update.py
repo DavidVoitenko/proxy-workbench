@@ -245,6 +245,8 @@ class Desk:
         from proxy_workbench.delivery import rollout
         self.start()
         self.stop()
+        # A second start beside the first one only shows the window of that one and ends.
+        wait(self.ended, 'did_not_end', 120, 1)
         rollout._remember(self.data, restricted=version)
         require(rollout._saved(self.data)[0] == version, 'not_remembered')
         self.start()
@@ -322,6 +324,24 @@ class Desk:
         other = self.program.with_name('proxy-workbench-cli.exe')
         return str(other if other.is_file() else self.program)
 
+    def running(self):
+        """This check has the same path in its own command, so a name alone is not enough."""
+        if os.name == 'nt':
+            rows = subprocess.run(['tasklist', '/FI', f'IMAGENAME eq {self.program.name}', '/FO', 'CSV', '/NH'], capture_output=True, text=True, timeout=60).stdout
+            return [0] if self.program.name.casefold() in rows.casefold() else []
+        rows = [line.strip().partition(' ') for line in subprocess.run(['ps', '-axo', 'pid=,stat=,command='], capture_output=True, text=True, timeout=60).stdout.splitlines()]
+        found = {int(pid) for pid, _, rest in rows if str(self.program) in rest and 'spare_update' not in rest and not rest.lstrip().startswith('Z')}
+        for place in Path('/proc').glob('[0-9]*/environ'):      # What an AppImage starts runs from a folder with another name.
+            with contextlib.suppress(OSError):
+                if f'APPIMAGE={self.program}\0'.encode() in place.read_bytes():
+                    found.add(int(place.parent.name))
+        return sorted(found)
+
+    def ended(self):
+        if self.process is not None:
+            self.process.poll()
+        return not self.running()
+
     def stop(self):
         """The new program was started by the old one, so it is ended by its name."""
         if self.client is not None:
@@ -329,12 +349,9 @@ class Desk:
         if os.name == 'nt':
             subprocess.run(['taskkill', '/F', '/T', '/IM', self.program.name], capture_output=True, timeout=60)
         else:
-            # This check has the same path in its own command, so it is not ended by a name alone.
-            for line in subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, timeout=60).stdout.splitlines():
-                pid, _, command = line.strip().partition(' ')
-                if str(self.program) in command and 'spare_update' not in command:
-                    with contextlib.suppress(OSError):
-                        os.kill(int(pid), signal.SIGTERM)
+            for pid in self.running():
+                with contextlib.suppress(OSError):
+                    os.kill(pid, signal.SIGTERM)
         time.sleep(3)
 
 
