@@ -46,7 +46,7 @@ WORDS = (START, STAY, LEAVE, CHECK)
 #: One more whenever a fault in the part with administrator's rights is repaired. A helper of an earlier one is never used again,
 #: not even by a start with nobody in front of the computer. It is sent away when the repaired program starts, see `retire`,
 #: and by the first question that somebody allows, see `clear_away`.
-GENERATION = 4
+GENERATION = 5
 #: With it every conversation with the helper begins. It never changes, so that a later program can always send this one away.
 GREETING = '1'
 #: What the account may ask for.
