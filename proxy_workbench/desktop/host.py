@@ -29,7 +29,7 @@ import threading
 import time
 
 # Keep the original desktop names available to callers and packaging tools.
-from . import control as desktop_control, link_handler, profile as desktop_profile
+from . import control as desktop_control, profile as desktop_profile
 from proxy_workbench.base import i18n, startup_help
 from .control import (
     CONTROL_MAX_LINE as CONTROL_MAX_LINE,
@@ -887,7 +887,8 @@ class DesktopHost:
             if request.get('open_browser', True):
                 self.open_interface()
             return dict(self.status(), bye=False)
-        if action == link_handler.ACTION:
+        if action == 'open-link':
+            from . import link_handler              # Not with every start: most people never turn that on.
             return link_handler.received(self, request.get('link'), told=bool(self.url) or request.get('first') is not True)
         if action == 'version':
             if self.url and self.app is not None:
@@ -1141,7 +1142,8 @@ class DesktopHost:
         if self.platform == sys.platform == 'darwin' and frozen() and macos_bundle():
             from .macos_events import listen
             listen(dict(reopen=self.reopened, quit=self.quit_by_system))
-            link_handler.renew(self.layout)
+            from .link_handler import renew
+            renew(self.layout)
         if self.tray_requested:
             address = self.control.address if self.control else ''
             if self.platform in ('linux', 'win32'):

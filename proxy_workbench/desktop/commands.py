@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from . import control as desktop_control, link_handler
+from . import control as desktop_control
 from .control import QUIT_WAIT_S
 
 
@@ -32,6 +32,7 @@ def main(argv=None):
         CACHE_ENV, DATA_ENV, LOGS_ENV, DesktopHost, LayoutError, ensure_layout, frozen, resolve_layout, sys,
     )
 
+    from . import link_handler
     argv, link = link_handler.split(sys.argv[1:] if argv is None else argv)
     given, environment = list(argv), dict(os.environ)
     # Resolve --data before taking the instance lock. Otherwise two folders
@@ -197,6 +198,7 @@ def _host_command(argv):
                 return 2
             return _quit_running(layout, reason='uninstall', expected_program=argv[2])
         if argv[1:] == ['--uninstall']:
+            from . import link_handler
             link_handler.left_over(layout)          # Otherwise a click on a server link would look for a program that is gone.
             return _quit_running(layout, reason='uninstall')
         return _quit_running(layout, reason='command')
