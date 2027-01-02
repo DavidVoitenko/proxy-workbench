@@ -66,10 +66,13 @@ class WindowsMenu:
             function.argtypes, function.restype = args, answer
         from pystray._util import win32
         self.notify, self.pid = win32.WM_NOTIFY, pid
-        self.hwnd = wait('no window of the icon', lambda: self.window('SystemTrayIcon'))
+        wait('no window of the icon', lambda: self.windows('SystemTrayIcon'))
 
-    def window(self, name, after=None):
-        """A window of our program, or a popup menu, by a part of its class."""
+    def window(self, name):
+        return next(iter(self.windows(name)), None)
+
+    def windows(self, name):
+        """The windows of our program, popup menus among them, by a part of their class."""
         found, hwnd = [], None
         while hwnd := self.u32.FindWindowExW(None, hwnd, None, None):
             text, owner = ct.create_unicode_buffer(256), self.wt.DWORD()
@@ -77,7 +80,7 @@ class WindowsMenu:
             self.u32.GetWindowThreadProcessId(hwnd, ct.byref(owner))
             if name in text.value and owner.value == self.pid:
                 found.append(hwnd)
-        return found[0] if found else None
+        return found
 
     def popup(self):
         return next((hwnd for hwnd in [self.window('#32768')] if hwnd and self.u32.IsWindowVisible(hwnd)), None)
@@ -94,7 +97,9 @@ class WindowsMenu:
     def open(self):
         require(not self.popup(), 'a menu is open already')
         self.u32.SetCursorPos(700, 700)
-        self.u32.PostMessageW(self.hwnd, self.notify, 0, 0x0205)          # What the shell sends for a right click on the icon.
+        # What the shell sends for a right click on the icon. There are two windows of this class, and only that of the icon listens.
+        for hwnd in self.windows('SystemTrayIcon'):
+            self.u32.PostMessageW(hwnd, self.notify, 0, 0x0205)
         popup = wait('the menu did not open', self.popup, 10)
         menu = ct.c_size_t()
         require(self.u32.SendMessageTimeoutW(popup, 0x01E1, 0, 0, 2, 2000, ct.byref(menu)) and menu.value, 'no handle of the menu')
