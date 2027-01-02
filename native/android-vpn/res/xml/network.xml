@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Only the sign-in page of a hotel or a cafe comes without encryption, and nobody knows its address before, see SignInScreen.
+     A later Android will read this file instead of android:usesCleartextTraffic. Certificates are trusted as everywhere. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true"/>
+</network-security-config>

@@ -40,6 +40,12 @@ var (
 	checkup      = 5 * time.Minute  // a request after bytes that nobody has answered
 	idle         = 30 * time.Minute // and while nobody uses the session. Traffic that comes back needs no request
 	retry        = 30 * time.Second // the first new attempt when nothing works
+	// How long after the last question a dead server may go unnoticed. They were multiples of glance once, and grew with it.
+	// The short times count while the screen is on and apps get nothing at all. With a dark screen nobody waits for the answer.
+	refusedSoon  = 15 * time.Second // connections that fail one after another
+	refusedLate  = 45 * time.Second
+	unservedSoon = 2 * time.Minute // without a server: no byte comes back past the block
+	unservedLate = 6 * time.Minute
 	testRoots    *x509.CertPool
 	// Names of loopback servers instead of the encrypted resolvers.
 	pinnedNames *ordered
@@ -754,7 +760,16 @@ func (p *pilot) stalled() bool {
 	} else if hanging.Load() >= 2 && now.Sub(p.vain) > p.rest() {
 		silent = true // while others get bytes it is only the site that does not answer
 	}
-	return silent || p.group != nil && p.group.failed.Load() >= 2 && now.Sub(p.checked) > 3*glance
+	return silent || p.group != nil && p.group.failed.Load() >= 2 && now.Sub(p.checked) >= p.patience(refusedSoon, refusedLate)
+}
+
+// patience is the time between two questions about the same trouble. Each one that was answered well doubles it, because then
+// only the site of that app is dead, and an app can ask for a dead site for hours.
+func (p *pilot) patience(soon, late time.Duration) time.Duration {
+	if asleep.Load() || time.Since(p.heard) < soon { // bytes for another app prove that the way itself is alive
+		return late
+	}
+	return min(soon<<min(p.vains, 5), max(late, 5*time.Minute))
 }
 
 // rest is the time after a silence that was none, until the next one is looked at. An app that asks a dead site for hours
@@ -850,7 +865,12 @@ func (p *pilot) fly(names *ordered) {
 			due := time.Now().Add(pause)
 			for p.now.Real > 0 || time.Now().Before(due) {
 				// Unless apps ask and not one byte comes back: a network can begin to let only approved sites through.
-				if !p.beat(&beat) || p.wait() || p.stalled() && p.now.Real > 0 && time.Since(p.checked) > 24*glance {
+				if !p.beat(&beat) || p.wait() {
+					break
+				}
+				if p.stalled() && p.now.Real > 0 && time.Since(p.checked) >= p.patience(unservedSoon, unservedLate) {
+					p.vain = time.Now()
+					p.vains++ // until bytes come back again
 					break
 				}
 			}

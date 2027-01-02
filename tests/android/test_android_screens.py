@@ -60,6 +60,10 @@ class Manifest(unittest.TestCase):
         self.assertEqual(self.app.get(NS + 'allowBackup'), 'false')
         # Only for the sign-in page of a cafe. No other class opens an address with Android or Java.
         self.assertEqual(self.app.get(NS + 'usesCleartextTraffic'), 'true')
+        # A later Android reads only the file. It opens nothing else: no certificates of the person, no exceptions for a site.
+        self.assertEqual(self.app.get(NS + 'networkSecurityConfig'), '@xml/network')
+        network = ET.parse(PHONE / 'res/xml/network.xml').getroot()
+        self.assertEqual([(row.tag, row.attrib, len(row)) for row in network], [('base-config', {'cleartextTrafficPermitted': 'true'}, 0)])
         used = {path.name for path in (PHONE / 'src').rglob('*.java')
                 if re.search(r'WebView|URLConnection|openStream\(|DownloadManager|MediaPlayer|\.http\.', path.read_text(encoding='utf-8'))}
         self.assertEqual(used, {'SignInScreen.java'})
@@ -115,6 +119,8 @@ class Manifest(unittest.TestCase):
     def test_a_page_comes_back_after_android_stopped_the_app(self):
         # A page with somebody's keys must not, and every other one has to be in the list that restores them.
         restored = set(re.findall(r'case "(\w+)": return new \1\(', (PHONE / 'src/screens/MoreScreen.java').read_text(encoding='utf-8')))
+        # The help has many answers, and the name says which one was open.
+        restored |= set(re.findall(r'default: return (\w+)\.restored\(name\);', (PHONE / 'src/screens/MoreScreen.java').read_text(encoding='utf-8')))
         for path in (PHONE / 'src').rglob('*Screen.java'):
             code = path.read_text(encoding='utf-8')
             if path.stem in ('Screen', 'HomeScreen') or 'String saved() { return null; }' in code:

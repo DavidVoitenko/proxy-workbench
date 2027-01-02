@@ -1140,6 +1140,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Zum Teilen muss ein Server verbunden sein. Ohne Server ist das nicht möglich.
 - In dieser Sitzung sind noch keine Geräte zugelassen.
 - Keine App hier kann diesen Link öffnen. Scannen Sie den Code mit dem Handy oder tippen Sie die Adresse ein.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1158,6 +1159,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Die Adresse muss mit https:// beginnen und zu einem Ordner führen.
 - Eine neuere Version von den Entwicklern. Die Signatur stimmt.
 - Eine andere App. Von wem sie stammt, ist unbekannt.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1172,6 +1174,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Speichern nicht möglich. Prüfen Sie, ob das Handy freien Speicher hat.
 - Diese Datei gehört zu einem anderen Programm. Bitten Sie um einen gewöhnlichen Link.
 - Wählen Sie, was Sie teilen möchten: Server oder die App.
+- The picture was not saved. Check the free space and try again.
 - Speichern nicht möglich. Prüfen Sie den freien Speicher.
 - Fast kein Speicherplatz mehr frei (…).
 - Der freie Speicherplatz wird knapp (…).

@@ -1,4 +1,40 @@
 {
+ "open": {
+  "android-check": "health",
+  "android-blocked": {
+   "home": "networks",
+   "cafe": "sign-in",
+   "work": "networks",
+   "few": "closed"
+  },
+  "android-offline": "networks",
+  "android-country": "fastest",
+  "android-vpn": "vpn-settings",
+  "android-permission": "connect",
+  "android-site": "site",
+  "again": "connect",
+  "wait": "home",
+  "offline": "networks",
+  "sign-in": "sign-in",
+  "not-yet": "networks",
+  "server": "countries",
+  "closed": "closed",
+  "site": "site",
+  "forged": "networks",
+  "key": "keys",
+  "proxy": "server",
+  "telegram": "",
+  "other-vpn": "vpn-settings",
+  "whole": "health",
+  "address": "check",
+  "two": "shield",
+  "clock": "date",
+  "new-address": "rotate",
+  "devices": "share",
+  "cable": "update",
+  "files": "receive",
+  "helpers": "entry"
+ },
  "again": [
   "error_busy",
   "error_generic",
@@ -242,7 +278,8 @@
  "devices": [
   "beside_need_server",
   "beside_allowed_empty",
-  "links_closed_tv"
+  "links_closed_tv",
+  "home_network_closed"
  ],
  "cable": [
   "apk_damaged",
@@ -255,7 +292,8 @@
   "update_gone",
   "update_bad_mirror",
   "apk_newer",
-  "apk_other"
+  "apk_other",
+  "give_other_full"
  ],
  "files": [
   "error_file",
@@ -265,6 +303,7 @@
   "error_storage",
   "error_other_app",
   "error_nothing_to_share",
+  "card_not_saved",
   "trouble_no_space",
   "health_msg_space_critical",
   "health_msg_space_low",

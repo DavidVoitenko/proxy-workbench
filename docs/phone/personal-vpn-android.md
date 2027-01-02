@@ -492,7 +492,11 @@ version for every system is, so that phone needs internet. **Send the link** han
 
 **GitHub does not open?** is the second way, for a phone without internet or where GitHub is closed:
 
-* **Send as a file** hands the installed APK to Bluetooth, Quick Share or a messenger.
+* **Which device is it for?** A phone holds only the package for itself. For a TV, a TV box, an old phone or a Chromebook choose
+  that kind and tap **Download the file** once. The app takes the package of its own version from the places of the updates,
+  compares it with the checksum list of the release, lets Android confirm the signature and keeps it until the next version.
+  A file that was changed or signed by somebody else is deleted. The page also says how much space the other device needs.
+* **Send as a file** hands this APK to Bluetooth, Quick Share or a messenger.
 * **Share over Wi-Fi** opens a page for a phone in your Wi-Fi or hotspot. It
   works for 15 minutes and only while you keep the app open.
 
