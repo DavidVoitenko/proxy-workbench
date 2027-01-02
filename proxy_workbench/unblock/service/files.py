@@ -51,13 +51,14 @@ def _install_qr(address):
 def share_clients(service):
     """One row per application and system, ours first. An application of several systems gets `name@system` as its id.
 
-    `install_qr` is a code of the download page for the camera of the phone.
+    `install_qr` is a code of the download page for the camera of the phone. `proof` says which version has opened a page
+    with a key of ours, and when.
     """
-    from ..sharing import share
+    from ..sharing import app_proof, share
     rows = [phone_app(), *share.clients()]
     several = {row['id'] for row in rows if sum(other['id'] == row['id'] for other in rows) > 1}
     return dict(clients=[dict(row, id=f'{row["id"]}@{row["platform"]}' if row['id'] in several else row['id'],
-                              install_qr=_install_qr(row['install_url'])) for row in rows])
+                              install_qr=_install_qr(row['install_url']), proof=app_proof.of(row['id'], row['platform'])) for row in rows])
 
 
 def _asked(service, ids):

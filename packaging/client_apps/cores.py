@@ -120,8 +120,11 @@ def attempt(binary, make, text, seconds=25):
 
 def spoiled(text):
     """The same key with other secrets. It must open nothing, or the page says nothing about the key at all."""
-    return re.sub(r'(?<=://)[0-9a-f]{8}(?=-)', '00000000', re.sub(r'(?<=://)[^/@:-]{12}(?=[^/@]*@)', 'wrongwrongwr', text, count=1)) if '://' in text[:20] else (
-        re.sub(r'("uuid": ?")[0-9a-f]{8}', r'\g<1>00000000', re.sub(r'("password": ?")[^"]{6}', r'\g<1>wrong-', text)))
+    if '://' in text[:20]:
+        scheme, _, rest = text.partition('://')
+        secret, at, place = rest.partition('@')
+        return f'{scheme}://' + ('00000000' if re.fullmatch('[0-9a-f-]{36}', secret) else 'wrongwro') + secret[8:] + at + place
+    return re.sub(r'("uuid": ?")[0-9a-f]{8}', r'\g<1>00000000', re.sub(r'("password": ?")[^"]{6}', r'\g<1>wrong-', text))
 
 
 # --- The server ---------------------------------------------------------------------

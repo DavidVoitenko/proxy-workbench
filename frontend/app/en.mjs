@@ -11932,6 +11932,7 @@ export default {
     'tray.noticeStrangeFailed': "Unfamiliar network, and the VPN did not turn itself on. Open the app.",
     'tray.noticeHome': "You are in your own network. The VPN has turned itself off.",
     'a11y.skipToMain': "Skip to main content",
+    'workspace.appProof.seen': "Our own check on {day}: {app} {version} opened a page through an own server with these keys: {keys}. Your version or your network may differ.",
     'workspace.gameUi.title': "Games",
     'workspace.gameUi.lead': "Check UDP and NAT, compare ping before and after, and keep one server steady while you play.",
     'workspace.gameUi.cancel': "Cancel",

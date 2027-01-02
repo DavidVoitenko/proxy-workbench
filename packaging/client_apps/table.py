@@ -3,7 +3,7 @@
 
     python packaging/client_apps/table.py results [--write] [--strict]
 
-The table lies in proxy_workbench/unblock/sharing/app_proof.json. The window shows it beside an application when a key is
+The table lies in proxy_workbench/unblock/sharing/app_proof_table.py. The window shows it beside an application when a key is
 given out. With --strict the end is red when something opened a page the last time and does not now.
 """
 from __future__ import annotations
@@ -69,8 +69,9 @@ def main(argv=None):
     for line in worse:
         print(f'::error title=Our keys in other applications::{line}', file=sys.stderr)
     if args.write:
-        text = json.dumps(now, indent=1, ensure_ascii=False) + '\n'
-        (ROOT / 'proxy_workbench/unblock/sharing/app_proof.json').write_text(text, 'utf-8')
+        text = ('"""Written by packaging/client_apps/table.py from what its checks have seen. Not by hand."""\n\nTABLE = '
+                + json.dumps(now, indent=1, ensure_ascii=False) + '\n')
+        (ROOT / 'proxy_workbench/unblock/sharing/app_proof_table.py').write_text(text, 'utf-8')
     return int(args.strict and bool(worse))
 
 

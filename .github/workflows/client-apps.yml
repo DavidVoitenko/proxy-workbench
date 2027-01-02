@@ -150,3 +150,33 @@ jobs:
             ${{ runner.temp }}/android.json
             ${{ runner.temp }}/apps/shots
           retention-days: 14
+
+  table:
+    name: What each application understands
+    needs: [computers, phone]
+    if: always() && needs.computers.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --requirement requirements.txt opencv-python-headless==5.1.0.95 numpy==2.6.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: apps-*
+          path: results
+      - name: Put the results together and compare them with the last table
+        shell: bash
+        run: |
+          set -o pipefail
+          python packaging/client_apps/table.py results --write --strict | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: table
+          path: proxy_workbench/unblock/sharing/app_proof_table.py
+          retention-days: 90

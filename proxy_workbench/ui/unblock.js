@@ -7056,6 +7056,7 @@
     if (link.hidden) link.removeAttribute('href');
     else link.href = url;
     el('phone-store').hidden = app?.platform !== 'ios';
+    window.appProof?.(el('phone-store'), app);
   }
   // ---- One road for each kind of phone ------------------------------------------
 

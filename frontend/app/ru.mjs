@@ -11932,6 +11932,7 @@ export default {
     'tray.noticeStrangeFailed': "Незнакомая сеть, а VPN сам не включился. Откройте приложение.",
     'tray.noticeHome': "Вы в своей сети. VPN выключился сам.",
     'a11y.skipToMain': "Перейти к основному содержимому",
+    'workspace.appProof.seen': "Наша проверка {day}: {app} {version} открыл страницу через свой сервер с такими ключами: {keys}. Ваша версия или сеть могут отличаться.",
     'workspace.gameUi.title': "Игры",
     'workspace.gameUi.lead': "Проверьте UDP и NAT, сравните пинг до и после и удерживайте один сервер во время игры.",
     'workspace.gameUi.cancel': "Отмена",

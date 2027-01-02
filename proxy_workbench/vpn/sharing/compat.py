@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 import time
 
 from proxy_workbench.base import local_files as corporate_bundle
@@ -218,10 +219,23 @@ def _parser():
                         help='identify an executable or official release archive by SHA-256 '
                              'without extracting or running it, instead of --client. '
                              'Mihomo platforms ending in -amd64-compatible use baseline x86-64 (v1).')
+    parser.epilog = '--apps alone prints which published programs have opened a page with a key of ours, and when.'
     return parser
 
 
+def applications():
+    """The table of what was seen and not declared: an own server, published programs and a page behind that server."""
+    from proxy_workbench.unblock.sharing import app_proof
+    table = app_proof.table()
+    return dict(ok=bool(table['programs']), code='applications_checked' if table['programs'] else 'not_checked',
+                checked=table['checked'], programs=table['programs'])
+
+
 def main(argv=None):
+    if (sys.argv[1:] if argv is None else list(argv)) == ['--apps']:
+        found = applications()
+        print(json.dumps(found))
+        return 0 if found['ok'] else 2
     error = 'invalid_arguments'
     try:
         args = _parser().parse_args(argv)

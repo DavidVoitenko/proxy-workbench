@@ -131,5 +131,73 @@ class Daily(unittest.TestCase):
                 self.assertEqual(rendered.skipped, (), (version, name))
 
 
+class Table(unittest.TestCase):
+    """What published programs have opened, and how the window learns it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.table, cls.cores, cls.common = load('table'), load('cores'), load('common')
+
+    @staticmethod
+    def row(**more):
+        return dict(dict(program='xray', version='26.1.1', system='linux', kind='vless', client='v2rayng', way='link', opens=True,
+                         wrong_key_opens=False, key_was_changed=True), **more)
+
+    def test_only_what_opened_is_in_the_table(self):
+        rows = [self.row(), self.row(way='picture', same_text=True), self.row(kind='hysteria2', opens=False, said='x'),
+                self.row(program='sing-box', kind='hysteria2', way=None, opens=False, refused='unsupported'),
+                self.row(program='mihomo', wrong_key_opens=True),
+                dict(program='v2rayng', version='2', system='android', kind='vless', client='v2rayng', way='link', opens=True, closed_again=True),
+                dict(program='hiddify', version='6', system='android', kind='vless', client='hiddify', way='link', opens=True, closed_again=False)]
+        found = self.table.build(rows, '2027-01-02')
+        self.assertEqual(found['programs'], {
+            'v2rayng': {'android': dict(version='2', opens=['vless'], ways=['link'])},
+            'xray': {'linux': dict(version='26.1.1', opens=['vless'], ways=['link', 'picture'])}})
+        self.assertEqual(self.table.lost(found, found, {('xray', 'linux')}), [])
+        worse = self.table.build(rows[:1], '2027-01-09')
+        self.assertEqual(self.table.lost(worse, found, {('xray', 'linux')}),
+                         ['xray on linux: picture opened a page with version 26.1.1 and does not now'])
+
+    def test_the_window_hears_about_it(self):
+        from proxy_workbench.unblock.sharing import app_proof
+        table = dict(schema=1, checked='2027-01-02', programs={'hiddify': {'android': dict(version='6', opens=['vless'], ways=['link'])}})
+        with patch.object(app_proof, 'TABLE', table):
+            self.assertEqual(app_proof.of('hiddify', 'android'), dict(version='6', opens=['vless'], ways=['link'], checked='2027-01-02'))
+            self.assertIsNone(app_proof.of('hiddify', 'ios'))
+            self.assertIsNone(app_proof.of('karing', 'android'))
+            from proxy_workbench.unblock.service import files
+            clients = {(row['id'].partition('@')[0], row['platform']): row['proof'] for row in files.share_clients(None)['clients']}
+        self.assertEqual({key for key, proof in clients.items() if proof}, {('hiddify', 'android')})
+
+    def test_the_command_prints_it(self):
+        done = subprocess.run([sys.executable, '-m', 'proxy_workbench', 'vpn-compat', '--apps'], capture_output=True, text=True, cwd=APPS.parents[1])
+        body = json.loads(done.stdout)
+        self.assertEqual((done.returncode, body['ok'], body['code']), (0, True, 'applications_checked'))
+        self.assertRegex(body['checked'], r'^\d{4}-\d\d-\d\d$')
+        for systems in body['programs'].values():
+            for row in systems.values():
+                self.assertTrue(row['version'] and row['opens'] and row['ways'])
+
+    def test_xray_gets_what_its_applications_read_from_our_links(self):
+        from proxy_workbench.unblock.nodes.links import to_link
+        from proxy_workbench.unblock.servers import server
+        reality, hysteria = map(to_link, server.client_nodes(server.create_plan('203.0.113.7', cover='www.example.com')))
+        first, second = self.cores.xray_outbound(reality), self.cores.xray_outbound(hysteria)
+        self.assertEqual((first['settings']['flow'], first['streamSettings']['realitySettings']['serverName']), ('xtls-rprx-vision', 'www.example.com'))
+        self.assertRegex(second['streamSettings']['tlsSettings']['pinnedPeerCertSha256'], '^[0-9a-f]{64}$')
+        self.assertEqual(second['streamSettings']['finalmask']['udp'][0]['type'], 'salamander')
+        for link in (reality, hysteria):        # The wrong key is another key, and the rest stays.
+            wrong = self.cores.spoiled(link)
+            self.assertNotEqual(wrong, link)
+            self.assertEqual(wrong.partition('@')[2], link.partition('@')[2])
+
+    def test_every_pinned_file_has_its_sum(self):
+        for name, pin in self.common.PINS.items():
+            for system in set(pin) - {'version'}:
+                url, digest = pin[system]
+                self.assertRegex(digest, '^[0-9a-f]{64}$')
+                self.assertTrue(url.startswith('https://github.com/') and pin['version'] in url, name)
+
+
 if __name__ == '__main__':
     unittest.main()

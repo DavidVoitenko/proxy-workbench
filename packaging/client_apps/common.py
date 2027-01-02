@@ -38,6 +38,8 @@ def program(name, system, folder):
     """The one program inside an archive, by its name and not by its path."""
     archive, suffix = fetch(name, system, folder), '.exe' if system == 'windows' else ''
     target = Path(folder) / f'{name}{suffix}'
+    if target.exists():                 # Windows does not let anybody write over a program that runs.
+        return target
     if archive.suffix == '.zip':
         with zipfile.ZipFile(archive) as packed:
             member = next(item for item in packed.namelist() if item.lower().endswith('.exe') and name in item.lower()
