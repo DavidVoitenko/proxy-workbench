@@ -39,6 +39,7 @@ _TIMEOUT = 8.0
 _DEAF = 9.0                         # After ten seconds the meeting point answers without having heard from the home.
 _TTL = 60.0                         # A home that has left without a word is forgotten after this time.
 _PROOF = 25.0
+_AGAIN = 3.0                        # A home whose address has just changed is away for a moment, until it has signed in again.
 _STEP = 4                           # As in `expandSymmetricNATCandidates` of the core.
 _NOWHERE = '127.0.0.1:9'            # A knock of our own needs an address. This one never leaves the computer.
 
@@ -343,6 +344,9 @@ def why(node):
     if code in (None, 'meeting_random'):
         try:
             state, places = _call(point)
+            if state == 'gone':
+                time.sleep(_AGAIN)
+                state, places = _call(point)
             if state != 'here':
                 code = 'home_away'
             elif found.address in places and not (found.address6 and any(':' in place for place in places)):

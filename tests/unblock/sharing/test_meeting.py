@@ -242,6 +242,18 @@ class Look(MeetCase):
 
 
 class Why(MeetCase):
+    def setUp(self):
+        super().setUp()
+        self.patch(meeting, '_AGAIN', 0)
+
+    def test_a_home_that_signs_in_again_at_this_moment_is_not_away(self):
+        plan, answers = server.create_plan('203.0.113.1', cover='cover.example', users=['g1']), [('gone', []), ('here', [OTHER])]
+        node = meeting.node(self.point(), plan, 'g1')
+        self.patch(meeting, '_call', lambda point: answers.pop(0))
+        self.assertEqual(meeting.why(node)['state'], 'ready')
+        answers += [('gone', [])] * 2
+        self.assertEqual((meeting.why(node)['state'], answers), ('home_away', []))
+
     def test_the_other_side_learns_why_a_home_does_not_answer(self):
         plan = server.create_plan('203.0.113.1', cover='cover.example', users=['g1'])
 
