@@ -5,42 +5,22 @@ on:
     paths: ['.github/workflows/phonetv-probe.yml']
 permissions:
   contents: read
-  actions: read
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with:
-          name: test-packages
-          path: packages
-          run-id: 53246424973
-          github-token: ${{ github.token }}
-      - run: native/android-vpn/tests/device/emulator.sh "system-images;android-36;google_apis;x86_64" pixel swangle_indirect
       - run: |
-          cat > "$RUNNER_TEMP/kills.py" <<'P'
-          import asyncio, sys
-          from contextlib import AsyncExitStack
-          from pathlib import Path
-          sys.path.insert(0, 'native/android-vpn/tests/device')
-          import life
-          class Kills(life.Phone):
-              async def run(self):
-                  await self.look()
-                  async with AsyncExitStack() as cleanup:
-                      await self.install(Path('packages/life'), cleanup)
-                      async with AsyncExitStack() as lab:
-                          await self.lab(lab)
-                          pid = await self.first()
-                          for turn in range(25):
-                              self.begin(f'kill {turn + 1}')
-                              await asyncio.sleep((turn % 5) * 4)
-                              await self.shell(*self.privileged, 'kill', '-9', pid)
-                              pid = await self.report(previous=pid)
-          asyncio.run(Kills('emulator-5554').run())
-          P
-          python3 -B "$RUNNER_TEMP/kills.py"
+          for kind in google-tv google-tv-ps16k android-tv; do
+            native/android-vpn/tests/device/emulator.sh "system-images;android-36;$kind;x86_64" tv_1080p swiftshader_indirect > /dev/null 2>&1 || { echo "$kind does not start"; continue; }
+            s='adb -s emulator-5554 shell'
+            echo "== $kind $($s getprop ro.build.type) $($s getprop ro.debuggable) $($s id -u)"
+            adb -s emulator-5554 root || true
+            $s 'su 0 id -u' || true
+            $s "dumpsys batterystats --checkin | head -5"
+            $s 'cat /proc/1/status | head -2; ls /proc | head -3'
+            pkill -f 'avd walk' || true; sleep 8
+          done
