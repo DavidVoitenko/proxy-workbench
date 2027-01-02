@@ -11,6 +11,7 @@ if [ "$MODE" = later ]; then
   python packaging/trial48/kept.py "$RUNNER_TEMP/then/list" "$T/list"
   exit 0
 fi
+if [ "$MODE" = more ]; then python packaging/trial48/more.py "$RUNNER_TEMP/engine"; exit 0; fi
 if [ "$MODE" = seeds ]; then
   python packaging/seed_servers.py --check-alive
   python -m unittest tests.unblock.nodes.test_unblock_world.Packed
