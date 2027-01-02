@@ -1,4 +1,4 @@
-name: The whole suite for the branch of the update
+name: The whole suite for the branch of the update, once more
 
 on:
   push:
