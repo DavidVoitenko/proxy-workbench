@@ -460,6 +460,91 @@ def nodes(port, password):
                             udp=True), 'own')]
 
 
+# -- the card itself
+
+class Card:
+    """The real service with its real list of servers, asked as the page asks it. Two things are told to it: which of the
+    networks of this machine is the home, and that the test address for a server is the one of our exit."""
+
+    def __init__(self, stack, data, exit_):
+        from dataclasses import replace
+        from unittest import mock
+        from proxy_workbench.gateway import lan
+        from proxy_workbench.unblock.service import connection
+        from proxy_workbench.unblock.service.service import Service
+        from proxy_workbench.vpn.home import manager
+        choose = connection.Connection.options
+        stack.enter_context(mock.patch.object(connection.Connection, 'options', lambda *args, **more: replace(
+            choose(*args, **more), test_url=whole.TEST_URL, bypass_addresses=('198.51.100.77',))))
+        stack.enter_context(mock.patch.object(manager, 'home', lambda: (second.OWN, lan.interfaces().get(second.OWN))))
+        stack.enter_context(mock.patch.object(manager.handoff_page, 'network_state', lambda *_: dict(kind='unknown', reasons=[])))
+        self.service = Service(data)
+        stack.callback(self.service.close)
+        self.ask('add', text=f'socks5://tester:{exit_.password}@127.0.0.1:{exit_.port}#own')
+
+    def ask(self, action, **fields):
+        reply = self.service.act(dict(fields, action=action))
+        require(reply.get('ok'), 'service_refused', f'{action}: {reply}')
+        if 'job' in reply:
+            wait(lambda: self.service.jobs.get(reply['job']).state != 'running', 'job_never_ended', 90, .2)
+            row = self.service.jobs.get(reply['job']).public()
+            require(row['state'] == 'done', 'job_failed', str(row))
+            return row['result'] or {}
+        return reply
+
+    def until(self, check, code, seconds=60):
+        def ready():
+            self.seen = self.ask('home_gateway.status')
+            return check(self.seen)
+        try:
+            wait(ready, code, seconds, .5)
+        except CheckFailed as exc:
+            exc.detail = f'{self.seen}\n{self.service.state().get("session")}'
+            raise
+
+    def connect(self, **more):
+        self.ask('start', device=True, system_proxy=False, auto=False, **more)
+        self.until(lambda seen: seen['captured'] and self.service.connection.steady(), 'service_not_connected')
+
+
+def check_card(data, exit_, named, other, before):
+    with Watcher() as watcher, ExitStack() as stack:
+        card = Card(stack, data, exit_)
+        wish = dict(devices=[second.NAMED], mode='everything')
+        require(card.ask('home_gateway.start', **wish)['issues'] == [dict(code='vpn_needed')], 'started_without_a_vpn')
+        card.connect()
+        say('the service is connected')
+        found = [row['address'] for row in card.ask('home_gateway.discover')['devices']]
+        say(f'found at home: {found}')
+        require(second.NAMED in found or sys.platform == 'win32', 'neighbour_not_found')     # A cable of Wintun has no neighbours.
+        reply = card.ask('home_gateway.start', **wish)
+        require(reply['started'], 'card_did_not_start', str(reply))
+        row, = card.ask('home_gateway.status')['devices']
+        require((row['address'], row['mask'], row['gateway']) == (second.NAMED, '255.255.255.0', second.OWN)
+                and row['seen'] is None, 'wrong_numbers', str(row))
+        online(second.Device(named._all, row['address'], row['dns']), exit_, 'the card, with the numbers that it shows')
+        card.until(lambda seen: seen['devices'][0]['seen'] is not None, 'never_seen', 30)
+        offline(other, exit_, 'the card, a device that nobody has chosen', 2)
+        card.ask('stop')
+        card.until(lambda seen: seen['reason'] == 'vpn_needed', 'says_nothing_about_the_vpn')
+        offline(named, exit_, 'the card without the VPN', 2)
+        card.connect()
+        card.until(lambda seen: seen['open'], 'did_not_come_back')
+        online(named, exit_, 'the card, after the VPN has come back')
+        card.ask('save_options', hide_address=True)
+        card.until(lambda seen: seen['reason'] == 'protected', 'protection_does_not_win')
+        offline(named, exit_, 'the card with a hidden address', 2)
+        card.ask('save_options', hide_address=False)
+        card.until(lambda seen: seen['open'], 'did_not_come_back_after_the_protection')
+        card.ask('home_gateway.stop')
+        offline(named, exit_, 'the card after "Put everything back"', 2)
+        require(not _still_passes(), 'forwarding_left')
+        left = watcher.seen()
+    require(not left, 'packets_past_the_card', '\n'.join(left[:20]))
+    restored(before, 'not_restored_after_the_card')
+    say('the card: every state is told, no packet left past the VPN, and every setting is back')
+
+
 # -- pages only, without any rights
 
 def check_pages(authority, neighbours, before):
@@ -566,6 +651,7 @@ def run():
         check_everything(data, rows, exit_, named, other, before, True)
         check_killed(data, rows, exit_, named, before, 'application')
         check_killed(data, rows, exit_, named, before, 'administrator')
+        check_card(data, exit_, named, other, before)
         check_pages(authority, neighbours, before)
     return dict(ok=True, platform=elevated.PLATFORM, version=version, second_device=type(cable).__name__, restored=True)
 
