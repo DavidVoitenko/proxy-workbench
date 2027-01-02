@@ -320,7 +320,7 @@ class PublicationMixin:
             return None, (409, dict(error='Снимок экспорта завершился ошибкой.'))
         empty = status.get('exported') == 0 or (not snapshot.rows and status.get('empty_export'))
         if (status.get('stale') or snapshot.status.get('stale')) and not empty:
-            return None, (410, dict(error='Снимок экспорта устарел. Выполните перепроверку.'))
+            return None, (410, dict(error='Снимок экспорта устарел; выполните перепроверку.'))
         rows = () if empty else (row for row in snapshot.rows
                                  if isinstance(row, dict) and row.get('proxy') in pub.admitted)
         return programs.render_program(fmt, rows), None

@@ -643,7 +643,7 @@ While the GUI is open, a read-only API runs on `http://127.0.0.1:8765` (this com
 | `GET /clash` | Clash / Mihomo config with an automatic fastest-proxy group |
 | `GET /status` | how many are available, when the export was built, which services were checked |
 
-Filters for `/random` and `/proxies`: `protocol=http\|https\|socks4\|socks5`, `country=DE,NL`, `max_latency=800` (ms), `anonymity=anonymous\|elite`, `limit=N`, `format=json\|txt\|hostport`.
+Filters for `/random` and `/proxies`: `protocol=http\|https\|socks4\|socks5`, `country=DE,NL`, `max_latency=800` (ms), `anonymity=anonymous\|elite`, `limit=N`, `format=json\|txt\|hostport` or [the key of a program](../proxies/export-formats.md#command-line-and-api), for example `format=squid`.
 
 ```sh
 curl "http://127.0.0.1:8765/random?protocol=socks5&country=DE&format=txt"

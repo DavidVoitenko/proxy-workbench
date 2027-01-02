@@ -95,7 +95,7 @@ jobs:
           printf 'auth none\nproxy -p3199 -i127.0.0.1\n' > "$RUNNER_TEMP/direct.cfg"
           3proxy "$RUNNER_TEMP/direct.cfg" & sleep 1
           for s in whatsapp-home linkedin-home; do
-            python -m proxy_workbench test http://127.0.0.1:3199 --allow-private-endpoints --service $s --format json | cut -c1-900; echo "exit $?"; done
+            python -m proxy_workbench test http://127.0.0.1:3199 --allow-private-endpoints --service $s --format json | cut -c1-900; echo "exit $?"; done  # new
           cat > "$RUNNER_TEMP/dates.py" <<'E'
           import sys; sys.path.insert(0, 'packaging')
           import fresh_proxy_lists as f
