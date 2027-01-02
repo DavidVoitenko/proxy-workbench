@@ -89,6 +89,12 @@ class SiteSources(unittest.TestCase):
             for found in re.findall(r'\{%-?\s*include(?:_cached)?\s.*?%\}', path.read_text(encoding='utf-8')):
                 self.assertIsNotNone(tag.fullmatch(found), f'{path.name}: {found}')
 
+    def test_no_brace_stands_inside_of_a_printed_value(self):
+        """Liquid ends `{{ "{n} files" }}` at the first brace and refuses the whole site. In `{% assign %}` it is allowed."""
+        for path in sorted([*(DOCS / '_layouts').glob('*.html'), *(DOCS / '_includes').glob('*.html'), *DOCS.glob('*.html')]):
+            for found in re.findall(r'\{\{-?[^{}]*[{}](?!\})[^{}]*', path.read_text(encoding='utf-8')):
+                self.assertNotRegex(found, r'\{\w+\}?', path.name)
+
     def test_every_language_has_the_same_texts(self):
         english = shape({k: v for k, v in self.languages['en'].items() if k != 'opens'})
         known = {item['code'] for item in self.config['languages']}

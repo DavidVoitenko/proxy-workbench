@@ -213,6 +213,8 @@ def main(argv=None):
     if os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted' or any(WAYS[way][0] != sys.platform for way in args.ways):
         parser.error('Only for a machine of GitHub with the system of these package managers')
     failed = False
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')      # WinGet draws its progress with letters of its own.
     with tempfile.TemporaryDirectory(prefix='pwb-packages-', ignore_cleanup_errors=True) as temp:
         root = Path(temp).resolve()
         (root / 'release').mkdir()

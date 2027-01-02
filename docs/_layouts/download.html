@@ -203,7 +203,9 @@ layout: base
             </details>
             <p class="small">{{ p.check.file.proof }}</p>
             {%- if site.release.defender.version == version %}
-            <p class="small">{{ p.check.file.defender | default: "Microsoft Defender looked at all {n} files of this version on {date} and found nothing. One scanner can miss something, so compare the checksum too." | replace: "{n}", site.release.defender.files | replace: "{date}", site.release.defender.date }} <span dir="ltr">({{ site.release.defender.signatures }})</span></p>
+            {%- assign looked = p.check.file.defender | default: "Microsoft Defender looked at all {n} files of this version on {date} and found nothing. One scanner can miss something, so compare the checksum too." %}
+            {%- assign looked = looked | replace: "{n}", site.release.defender.files | replace: "{date}", site.release.defender.date %}
+            <p class="small">{{ looked }} <span dir="ltr">({{ site.release.defender.signatures }})</span></p>
             {%- endif %}
           </li>
           <li>
