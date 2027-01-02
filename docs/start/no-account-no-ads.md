@@ -34,7 +34,7 @@ For iPhone or iPad, see [A free VPN on an iPhone without a computer](iphone-with
 ## What to check in any free VPN
 
 - **Why is it free?** A server costs money. Check whether an app earns from ads, selling browsing data, or paid plans. Proxy Workbench reads open lists of third-party servers instead of running a paid fleet.
-- **App permissions.** On Android, **Workbench VPN** asks for the VPN permission and notifications (to show connection status), plus the camera only for QR codes, biometrics only if you lock the app, and permission to install its own updates — never contacts, microphone, messages or location ([permissions guide](android-permissions.md)).
+- **App permissions.** On Android, **Workbench VPN** asks for the VPN permission and notifications (to show connection status), plus the camera only for QR codes, biometrics only if you lock the app, and permission to install its own updates. It never asks for contacts, microphone, messages or location ([permissions guide](android-permissions.md)).
 - **Clean exit and ownership.** Prefer open-source tools that let you [turn off or remove the VPN](turn-off-vpn.md) cleanly and switch to [your own server](own-server.md) whenever you need trust.
 
 ## Why is it free without ads or an account?

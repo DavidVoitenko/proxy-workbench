@@ -33,7 +33,7 @@ This works on a computer and [on an Android phone](#on-an-android-phone).
 
 ## From the country table
 
-- **In the app.** Open **Internet**, press **Country** (or the current country card when connected), and press the proxies icon beside a country or **Proxies of this country** on the country page. **Proxies** opens with that country already selected. No search starts automatically: if no proxies are found for that country yet, the app offers a **Start search (<country>)** button.
+- **In the app.** Open **Internet**, press **Country** (or the current country card when connected), and press the proxies icon beside a country or **Proxies of this country** on the country page. **Proxies** opens with that country already selected. No search starts automatically: if no proxies are found for that country yet, the app offers a **Start search** button with the name of the country.
 - **On the website.** On the [proxies by country](https://proxyworkbench.com/proxies-country.html) page, the **Proxies of this country** button on a card copies that country's ready addresses in one click, one per line. Click the country name to open its full list and protocol filter.
 
 ## On an Android phone

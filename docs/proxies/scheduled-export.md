@@ -54,7 +54,7 @@ Rules enforced by the runner:
 - Commands run directly (`shell=False`) with an absolute executable path.
 - Network data (proxy addresses, URLs, responses, headers and logins) is never placed in arguments or environment variables.
 - The command only receives fixed local metadata: `PROXY_WORKBENCH_EXPORT_DIR`, `PROXY_WORKBENCH_EXPORT_GENERATION`, `PROXY_WORKBENCH_EXPORT_COUNT`, `PROXY_WORKBENCH_EXPORT_CSV` (when `ranked.csv` exists) and `PROXY_WORKBENCH_EXPORT_TABLE` (only when a scheduled export wrote a table).
-- Both config files (`export-table-targets.json` and `export-commands.json`) are rejected if they are symlinks, larger than 64 KiB, contain duplicate JSON keys, are not owned by you, or are group- or world-writable — and on macOS also if an access list (`ls -le`) lets other accounts edit them.
+- Both config files (`export-table-targets.json` and `export-commands.json`) are rejected if they are symlinks, larger than 64 KiB, contain duplicate JSON keys, are not owned by you, or are group- or world-writable, and on macOS also if an access list (`ls -le`) lets other accounts edit them.
 
 You can also run an allowlisted command after checking a published export:
 

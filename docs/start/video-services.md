@@ -19,14 +19,14 @@ Major streaming platforms actively block known VPN and data-center addresses bec
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Optional: to make sure the app only picks a server that opens a specific site (up to 8), open **All ways and settings** → **Set which sites must open** → **Which sites must open?**, type the site address (for example `youtube.com`), press **Save**, and close the **Connection** dialog.
-3. Press **Country** (once connected through one server, this button shows the country name) and pick the country you need ([Choose a country](choose-country.md)) — the app connects right away. Or press **Connect** on the **Internet** screen: it tries your own servers first, then free servers (if allowed) and fallback ways.
+3. Press **Country** (once connected through one server, this button shows the country name) and pick the country you need ([Choose a country](choose-country.md)): the app connects right away. Or press **Connect** on the **Internet** screen: it tries your own servers first, then free servers (if allowed) and fallback ways.
 4. Once connected, open **Speed and cleanliness** and click **Check speed and cleanliness** (up to 25 MB) to measure speed, delay, leaks, and whether the server address is flagged as a VPN, proxy, or listed on blacklists ([Check the speed and the address](check-connection.md)).
 5. If you use a desktop video app instead of a browser, open **All ways and settings** and turn on **Entire computer** (shown once connected through a server, if your computer supports it; the system asks for your password or confirmation; [Choose what goes through the VPN](whole-computer.md)).
 
 ## On an Android phone
 
 1. Open [Workbench VPN](phone-android.md), tap **What for: everything**, and choose **Video** so the app prefers faster, steadier servers. If you are already connected through a server, it starts looking right away.
-2. To pick a country, tap **Countries** and choose one — the app starts searching and connecting right away. Otherwise tap **Connect** on the home screen. Once connected, open **More** → **What opens** and tap **Check what opens** to test common sites and AI services.
+2. To pick a country, tap **Countries** and choose one: the app starts searching and connecting right away. Otherwise tap **Connect** on the home screen. Once connected, open **More** → **What opens** and tap **Check what opens** to test common sites and AI services.
 
 ## If it did not work
 

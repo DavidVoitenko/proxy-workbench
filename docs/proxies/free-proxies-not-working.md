@@ -11,7 +11,7 @@ Most free proxies from public lists stop answering within hours or return the wr
 
 ## Check free proxies automatically in Proxy Workbench
 
-Instead of testing addresses by hand, Proxy Workbench on Windows, Mac and Linux reads public lists and checks every proxy against the site you choose. It filters out timeouts, `407` login prompts, `403` blocks, `429` rate limits, bad certificates and — when you set an expected text marker — HTTP 200 pages with the wrong content, keeping only working proxies. On Android, it checks public lists against a protected test page with certificate verification.
+Instead of testing addresses by hand, Proxy Workbench on Windows, Mac and Linux reads public lists and checks every proxy against the site you choose. It filters out timeouts, `407` login prompts, `403` blocks, `429` rate limits, bad certificates and, when you set an expected text marker, HTTP 200 pages with the wrong content, keeping only working proxies. On Android, it checks public lists against a protected test page with certificate verification.
 
 - See how it works on the [Free proxies](https://proxyworkbench.com/proxies.html) page.
 - [Download Proxy Workbench](https://proxyworkbench.com/download.html) for Windows, Mac, Linux or Android.

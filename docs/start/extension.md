@@ -107,7 +107,7 @@ If the HTTP gateway is already running without a password in Proxy Workbench, ch
 
 Back up Omega first. In the desktop app check the address and port of your running HTTP gateway. In SwitchyOmega or ZeroOmega create a "Proxy" profile, enter HTTP, `127.0.0.1` and that port, apply the changes and select the profile. Only one extension should control the proxy.
 
-For ZeroOmega you can [download a gateway profile](../gateway/omega-profile.md#download-from-desktop) under **Gateway → More settings → Developer tools → ZeroOmega** (in Advanced mode, **Rotating Gateway → Developer tools → ZeroOmega**). It exports a running **Personal gateway** without a password. Choose to keep existing settings, review the changes and load the new file with "Import/Export -> Restore from file". Restoring replaces settings. To go back, restore the original backup and select the previous profile.
+For ZeroOmega you can [download a gateway profile](../gateway/omega-profile.md#download-from-desktop) under “Gateway → More settings → Developer tools → ZeroOmega” (in Advanced mode, “Rotating Gateway → Developer tools → ZeroOmega”). It exports a running personal gateway without a password. Choose to keep existing settings, review the changes and load the new file with "Import/Export -> Restore from file". Restoring replaces settings. To go back, restore the original backup and select the previous profile.
 
 ## Proxy passwords in Chrome
 

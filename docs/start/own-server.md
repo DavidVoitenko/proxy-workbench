@@ -30,7 +30,7 @@ For experienced people. You rent a small server in another country, and the app 
 3. Paste the address of the new server into **Server address**. In **SSH key file on this computer**, type `~/.ssh/id_ed25519`.
 4. In **Cover site**, type a large foreign site that opens where you are (or leave it empty so the app chooses one). Outsiders will see it instead of your server.
 5. Press **See what will change**. Compare the fingerprint with the one on the hosting site. Different? Stop here.
-6. Press **Set up the server** and wait for **Done. Servers added: …** (if the hosting panel firewall blocks the ports, the app lists them to open first).
+6. Press **Set up the server** and wait until the app says how many servers it has added (if the hosting panel firewall blocks the ports, the app lists them to open first).
 7. Press **Connect**.
 
 <!-- screenshot: ../assets/screenshots/open/own-server-review.png | alt: The list of changes on the server and its fingerprint -->

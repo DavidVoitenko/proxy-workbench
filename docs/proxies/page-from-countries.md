@@ -38,7 +38,7 @@ For a browser check of your own site after scripts run, use [region-run](region-
 
 ## Watch and get messages
 
-Tick **Watch this page every hour while the app runs** before pressing **Compare**. Watching checks only basic page availability and price — when this box is ticked, the ads/search and response-speed options below are not used. Choose desktop notifications, Telegram or a local webhook. Keep the app running. The existing job worker repeats the check at most once an hour, when available. It skips missed hours. If the proxies expire, the line of the page says so. Run a new proxy search, and the checks go on.
+Tick **Watch this page every hour while the app runs** before pressing **Compare**. Watching checks only basic page availability and price: when this box is ticked, the ads/search and response-speed options below are not used. Choose desktop notifications, Telegram or a local webhook. Keep the app running. The existing job worker repeats the check at most once an hour, when available. It skips missed hours. If the proxies expire, the line of the page says so. Run a new proxy search, and the checks go on.
 
 Up to ten links and their last 90 checks each are saved in the local workbench database. **History** shows the newest check first, marks changes and lists failed notifications. **Stop watching** removes the watch and history.
 

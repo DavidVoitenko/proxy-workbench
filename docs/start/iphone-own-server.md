@@ -54,7 +54,7 @@ To send the profile over local Wi-Fi as a QR code, run:
 proxy-workbench unblock ikev2 profile iPhone --page
 ```
 
-The local page uses HTTPS with a temporary certificate and stays open for 10 minutes by default (`--minutes`), so Safari warns that the connection is not private before letting you download the profile. Stop it with **Ctrl+C**. For Mac and Apple TV, pass `--output file.mobileconfig` instead of `--page`.
+The local page uses HTTPS with a temporary certificate and stays open for 10 minutes by default (`--minutes`), so Safari warns that the connection is not private before letting you download the profile. Stop it with Ctrl+C. For Mac and Apple TV, pass `--output file.mobileconfig` instead of `--page`.
 
 - **iPhone and iPad:** open the link in **Safari** (other browsers only save the file), tap **Allow**, then within 8 minutes open **Settings → Profile Downloaded → Install**. Turn the VPN on in **Settings → VPN**.
 - **Mac:** open the `.mobileconfig` file, then go to **System Settings → General → Device Management** and install it. Turn the VPN on in **System Settings → VPN**.

@@ -41,7 +41,9 @@ ELSEWHERE = dict(
         |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources
         |System type|More info|Run anyway|Extract all|Privacy & Security|Open Anyway|GNOME|KDE Plasma|Services
         |Advertise exit node|Exit Node|Open to LAN|Multiplayer|Direct Connection|Storage and data|New Profile|Scan QR Code
-        |Import|Create|Install Network Extension|On Demand Rules|Always On|Always Allow|Login Items|Moonlight|Steam Link''',
+        |Import|Create|Install Network Extension|On Demand Rules|Always On|Always Allow|Login Items|Moonlight|Steam Link
+        |Auto-Join|Allowed Apps & Features|CarPlay|Forget This Car|DNS server assignment|Set VPN|Check VPN|YouTube|Gemini
+        |VPN servers|Fastest|Where ChatGPT and other AI open|All proxies''',
     ru='''Открыть|Заменить|Разрешать всегда|Объекты входа|Извлечь все|Moonlight|Steam Link|Импорт|Создать|Установить сетевое расширение|Запуск по требованию|Всегда запускать|Новая конфигурация|Сканировать QR-код|Автообновление|Группы|Режим
         |Дополнительные параметры|Очистить данные для входа|Безопасность|Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
         |Системные настройки|Сеть|Подробнее|Прокси|Веб-прокси (HTTP)|Защищенный веб-прокси (HTTPS)|ОК|Настройки|Wi-Fi
@@ -66,7 +68,9 @@ ELSEWHERE = dict(
         |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources
         |Выполнить в любом случае|Извлечь всё|Yes|No|Пуск|Конфиденциальность и безопасность|Всё равно открыть
         |GNOME|KDE Plasma|Службы|О системе|Advertise exit node|Exit Node|Открыть для сети|Сетевая игра
-        |Прямое подключение|Данные и хранилище|New Profile|Scan QR Code''')
+        |Прямое подключение|Данные и хранилище|New Profile|Scan QR Code|Автоподключение|Разрешённые приложения и функции|CarPlay
+        |Забыть этот автомобиль|Назначение DNS-сервера|Проверить VPN|YouTube|Gemini|VPN-серверы|Лучший отклик
+        |Где открываются ChatGPT и другие ИИ|Все прокси''')
 
 
 def stars(line):

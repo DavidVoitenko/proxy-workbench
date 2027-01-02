@@ -27,7 +27,7 @@ Own proxies come from **My proxies** and from the servers you added on the **Int
 
 When you choose only your own proxies and none can be used now, the gateway refuses the connection. It never takes a free proxy instead.
 
-For paid proxies, fill in the **Provider** field in **My proxies**. Then choose an order that includes **Paid** under **Order of proxies** — the paid provider checkboxes and daily-limit fields appear only then. Tick the paid providers and set a daily limit in megabytes or connections. The day starts at 00:00 UTC, and the count survives a restart.
+For paid proxies, fill in the **Provider** field in **My proxies**. Then choose an order that includes **Paid** under **Order of proxies**: the paid provider checkboxes and daily-limit fields appear only then. Tick the paid providers and set a daily limit in megabytes or connections. The day starts at 00:00 UTC, and the count survives a restart.
 
 An own proxy is left out when it has expired, its password cannot be read now or it has a traffic limit of its own, which this port cannot count. If you open the encrypted file later, its proxies join by themselves in a few seconds.
 

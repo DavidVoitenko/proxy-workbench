@@ -23,7 +23,7 @@ The Proxy Workbench browser extension routes only this browser through checked f
 4. Click the extension icon. **Free checked** is selected by default (or switch to **My proxy** / **Gateway**). For free proxies, leave **Fastest** or click **Refresh list** to pick a **Country**, then press **Connect**.
 5. The first time you use free proxies, read the warning and click **Got it, connect**. Wait until the badge shows **ON**, and press **Disconnect** when finished.
 
-Free proxies belong to strangers and carry `https://` and `wss://` only (plain `http://` is blocked on selected sites). Never enter passwords or open banking through them ([How safe is it?](is-it-safe.md)). You can also choose **Only this site**, **Only this tab** (Firefox), **Limit WebRTC while connected**, and under **Settings** — **Listed sites only** and **Bypass proxy** ([full guide](extension.md)).
+Free proxies belong to strangers and carry `https://` and `wss://` only (plain `http://` is blocked on selected sites). Never enter passwords or open banking through them ([How safe is it?](is-it-safe.md)). You can also choose **Only this site**, **Only this tab** (Firefox), **Limit WebRTC while connected**, and under **Settings**: **Listed sites only** and **Bypass proxy** ([full guide](extension.md)).
 
 ## Does the browser extension protect other programs on my computer?
 

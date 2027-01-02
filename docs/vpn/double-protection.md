@@ -65,7 +65,7 @@ Either way the free server knows your address and sees how much data goes, but n
 
 ## Server identity verification
 
-On **What is protected now** (and in connection **Details** on the computer, or on the connection check page on the phone), the app shows one row describing the encryption up to the server: encrypted and its identity is checked (Reality, checked TLS, WireGuard, or Shadowsocks with a modern cipher — on the computer, only for your own Shadowsocks servers), encrypted but the identity of the server is not checked, or (on the computer) not encrypted at all, such as a plain HTTP or SOCKS5 proxy.
+On **What is protected now** (and in connection **Details** on the computer, or on the connection check page on the phone), the app shows one row describing the encryption up to the server: encrypted and its identity is checked (Reality, checked TLS, WireGuard, or Shadowsocks with a modern cipher: on the computer, only for your own Shadowsocks servers), encrypted but the identity of the server is not checked, or (on the computer) not encrypted at all, such as a plain HTTP or SOCKS5 proxy.
 
 In automatic choice, checked servers are preferred even when an unchecked server answers up to 300 ms faster. When connected through an unchecked server and a checked one is found beside it, the app switches to the checked server.
 

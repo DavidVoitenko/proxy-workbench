@@ -18,7 +18,7 @@ Discord chat does not open, voice hangs on RTC Connecting or No Route, or screen
 ## Only Discord through the VPN (Windows and Linux)
 
 1. Open Proxy Workbench and choose **Internet** (on the first start, press **Open blocked sites**). Press **All ways and settings**, then **Choose which sites go through the connection**.
-2. Only continue if other programs may use your real address. Under **Programs**, select **Only these programs through the VPN**, press **Choose a program**, and pick Discord (if updates place it in a version folder, select the Discord executable inside it; on Linux, choose Discord's own binary — Snap, Flatpak and AppImage are not supported).
+2. Only continue if other programs may use your real address. Under **Programs**, select **Only these programs through the VPN**, press **Choose a program**, and pick Discord (if updates place it in a version folder, select the Discord executable inside it; on Linux, choose Discord's own binary: Snap, Flatpak and AppImage are not supported).
 3. Turn on **Whole computer, every program (VPN)** so the app can route per program and carry UDP.
 4. Press **Save**, go back to **Internet**, and press **Connect** ([Choose what goes through the VPN](whole-computer.md)).
 

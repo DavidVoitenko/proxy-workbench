@@ -515,7 +515,7 @@ class Names(unittest.TestCase):
 
     def test_variables_and_words_of_the_containers(self):
         code = ''.join(text_of(path) for top, end in (('proxy_workbench', '*.py'), ('tests', '*.py'), ('packaging', '*.py'), ('.', '*.yml'),
-                                                      ('integrations', '*.py'), ('integrations', '*.y*ml'), ('native', '*.sh'))
+                                                      ('integrations', '*.py'), ('integrations', '*.y*ml'), ('examples', '*.y*ml'), ('native', '*.sh'))
                        for path in ((ROOT / top).glob(end) if top == '.' else (ROOT / top).rglob(end)))
         # Settings of one family are put together from a common beginning: _PREFIX + 'CHECK_PORTS'.
         beginnings = set(re.findall(r"'((?:PROXY_WORKBENCH|PW|PWB)_(?:[A-Z0-9]+_)*)'", code))

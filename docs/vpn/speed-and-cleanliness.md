@@ -8,7 +8,7 @@ You are connected and want to know whether the server is any good? One button an
 
 ## Check the connection
 
-1. Open **Internet** and press **Speed and cleanliness** (also available under **All ways and settings**). Then press **Check speed and cleanliness** inside the panel — nothing starts until you press it.
+1. Open **Internet** and press **Speed and cleanliness** (also available under **All ways and settings**). Then press **Check speed and cleanliness** inside the panel: nothing starts until you press it.
 2. Three cards fill one after the other. It usually takes 5 to 30 seconds.
 3. If you are connected through a server and a card shows a problem, press **Another server** in it to switch and check again. On **Leaks**, when a leak is not your main address and **Entire computer** is available, the button is **Turn on “Entire computer”** instead.
 
