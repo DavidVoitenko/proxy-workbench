@@ -20,6 +20,77 @@ env:
   NO_PROXY: "127.0.0.1,localhost"
 
 jobs:
+  patch:
+    name: A patch for the owner of the page script
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m pip install --only-binary=:all: --requirement requirements.txt playwright==1.66.0
+      - name: Write the patch and its test
+        run: |
+          cat > page.diff <<'DIFF'
+          diff --git a/proxy_workbench/ui/unblock.js b/proxy_workbench/ui/unblock.js
+          index 283f845b6..6a305dbeb 100644
+          --- a/proxy_workbench/ui/unblock.js
+          +++ b/proxy_workbench/ui/unblock.js
+          @@ -3736,7 +3736,7 @@
+           
+             // ---- Pictures. One is loaded only when its state is shown --------------------
+           
+          -  const pictureName = name => `/art/${name}-${!['trouble', 'share'].includes(name) && document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}.webp`;
+          +  const pictureName = name => `/art/${name}-${name !== 'share' && document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}.webp`;
+             function show(id, name, visible) {
+               const image = el(id), source = pictureName(name);
+               if (visible && image.getAttribute('src') !== source) {
+          @@ -4354,7 +4354,9 @@
+             }
+             function schedule() {
+               clearTimeout(timer);
+          -    if (!reading && present() && active()) timer = setTimeout(refresh, POLL_MS);
+          +    // Until the first answer the page goes on asking: a slow computer needs more than one question at the start.
+          +    const first = !view && failed && !page.hasAttribute('data-ob-disabled');
+          +    if (!reading && present() && (first || active())) timer = setTimeout(refresh, first ? 3000 : POLL_MS);
+             }
+             function accept(reply) {
+               const before = session().phase, old = new Set(list(view?.events).map(event => JSON.stringify(event)));
+          DIFF
+          cat > tests/unblock/servers/test_slow_start_ui.py <<'PY'
+          import unittest
+          from tests.unblock.servers import test_unblock_ui as ui
+          class SlowStart(unittest.TestCase):
+              until, last = ui.Desktop.until, ui.Desktop.last
+              def setUp(self):
+                  self.missed = 2
+                  ui.Desktop.setUp(self)
+                  self.stub.state.update(auto=dict(asked=True, running=False, steps=[], code=None, network=None, installing=False, address_open=False), truth=dict(sealed=False))
+              def route(self, route):
+                  if route.request.url == self.url + 'api/unblock' and self.missed:
+                      self.missed -= 1
+                      return route.abort()
+                  return ui.Desktop.route(self, route)
+              def test_the_page_goes_on_asking_until_the_first_answer(self):
+                  self.page.goto(self.url + '#unblock')
+                  self.page.wait_for_timeout(5000)
+                  self.until("document.querySelector('#page-unblock').classList.contains('ob-ready')")
+                  self.assertEqual(self.missed, 0)
+          PY
+      - name: Without it the test has to be red
+        run: |
+          if python -m unittest tests.unblock.servers.test_slow_start_ui; then echo "green without the patch"; exit 1; fi
+      - name: With it the test is green
+        run: |
+          git apply --whitespace=nowarn page.diff
+          node --check proxy_workbench/ui/unblock.js
+          python -m unittest tests.unblock.servers.test_slow_start_ui
+      - name: The whole page with the patch
+        run: python -m unittest tests.unblock.servers.test_unblock_ui tests.unblock.servers.test_desk_controls_ui
   pictures:
     name: Pictures of the first page
     runs-on: ubuntu-latest
@@ -49,7 +120,7 @@ jobs:
           with mock.patch.object(OwnerPanelsMixin, '_unblock_enabled', return_value=True), tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
               server = web_support.ServerFixture(Path(folder)); url = f'http://127.0.0.1:{server.server.server_port}/'
               browser = pw.chromium.launch(headless=True, channel='chrome')
-              for name, code, theme, size in (('ended-dark', None, 'dark', (1280, 900)), ('ended-light', None, 'light', (1280, 900)), ('robots-dark', 'nothing_worked', 'dark', (1280, 900)), ('ended-phone', None, 'dark', (390, 844)), ('robots-phone', 'nothing_worked', 'light', (390, 844))):
+              for name, code, theme, size in (('ended-dark', None, 'dark', (1280, 900)), ('ended-light', None, 'light', (1280, 900)), ('robots-dark', 'nothing_worked', 'dark', (1280, 900)), ('ended-phone', None, 'dark', (390, 844)), ('robots-light', 'nothing_worked', 'light', (1280, 900)), ('robots-phone', 'nothing_worked', 'light', (390, 844))):
                   stub = Stub(); stub.state.update(auto=dict(asked=True, running=False, steps=[], code=code, network=None, installing=False, address_open=False), truth=dict(sealed=False), options=dict(allow_public=True, tell_lost=False), capabilities=dict(device=True),
                       nodes=[node(1, name='One', country='DE', country_checked=True, last=passed(40))], previous=None, recent=['DE'], pause=dict(kind=None, until=None, can=False, asks=False))
                   stub.replies['session.last'] = dict(ok=True, last=dict(seconds=4320, bytes=340_000_000, country='NL', at=int(time.time())))
@@ -76,6 +147,8 @@ jobs:
               browser.close(); server.close()
           PY
           python draw.py pictures
+          sed -i "s/!\['trouble', 'share'\].includes(name) \&\&/name !== 'share' \&\&/" proxy_workbench/ui/unblock.js
+          python draw.py pictures/with-the-patch
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: pictures
