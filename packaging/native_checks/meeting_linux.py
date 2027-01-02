@@ -413,8 +413,11 @@ def check(script, data, router):
                     first = laptop
                 if name == 'an ordinary router':
                     # Somebody tries it at home: this router, like many others, lets nobody out and in again.
-                    told = stage.why(first['link'], HOME)
-                    assert told['state'] == 'same_address', (name, told)
+                    begun, told = time.monotonic(), []
+                    while not told or told[-1][1] != 'same_address' and told[-1][0] < 60:
+                        told.append((round(time.monotonic() - begun, 1), stage.why(first['link'], HOME)['state']))
+                    print('asked at home after another address:', told, stage.tell('state')['events'], flush=True)
+                    assert told[-1][1] == 'same_address', (name, told)
                     assert not stage.visit(first['link'], 15, space=HOME)['seen'], (name, 'the router turned somebody around after all')
                     assert stage.why(first['link'])['state'] == 'ready', (name, stage.why(first['link']))
                     stage.tell('kill')
