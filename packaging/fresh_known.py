@@ -11,14 +11,18 @@ from __future__ import annotations
 from pathlib import Path
 import re
 import sys
+import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+for _folder in (ROOT / 'packaging', ROOT):
+    if str(_folder) not in sys.path:
+        sys.path.insert(0, str(_folder))
 
 from proxy_workbench.unblock.nodes import links  # noqa: E402
 from proxy_workbench.unblock.nodes.model import Node, UnblockError  # noqa: E402
 
+LIFE_URL = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/life.json'
 UNLISTED_SECONDS = 48 * 3600
 #: A country with fewer servers than this in the last list gives those that were silent a second chance.
 FEW = 4
@@ -64,6 +68,29 @@ def carried(before: list[Node], listed: set[str], life: dict, now_ts: int) -> tu
         if not entry.gone or 0 <= now_ts - entry.gone <= UNLISTED_SECONDS:
             kept.append(node)
     return kept, {node.key[:16] for node in kept}
+
+
+async def days_seen(fetch=None) -> dict[str, int]:
+    """short key -> whole days that our robot has seen a server answer, a week at most, for the servers in a package.
+
+    They have to last until the next version. Of the servers on the lists of 25 December 2026 that had been known for
+    less than three hours 28 of 100 answered eight days later, of those known for a day and longer 77. Without an
+    answer from GitHub nothing is known, and the packed servers are chosen as before.
+    """
+    from proxy_workbench.unblock.nodes import public_nodes
+    import fresh_life
+    try:
+        raw = await public_nodes.download(fetch or public_nodes.fetcher(), LIFE_URL)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'life.json'
+            path.write_bytes(raw)
+            now = int(time.time())
+            lives = fresh_life.load_life(path, now_ts=now)
+    except Exception as exc:            # This only changes the order. A release must not wait for it.
+        print(f'No ages of the servers ({type(exc).__name__}).', file=sys.stderr)
+        return {}
+    return {key: min(7, fresh_life.life_hours(entry.checks, entry.since, now) // 24)
+            for key, entry in lives.items() if not entry.misses}
 
 
 def answered(life: dict, stability) -> frozenset[str]:

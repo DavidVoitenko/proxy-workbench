@@ -4,8 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **[Бесплатные серверы](docs/vpn/server-lists.ru.md#who-stands-where) стали надёжнее.** Раньше 85 из 100 мест короткого списка занимал один владелец, а из 1828 строк общего списка почти половина вела на одни и те же машины. Теперь разные машины и владельцы идут по очереди, в том числе в профилях для iPhone. Работающий сервер больше не пропадает из списка из-за того, что чужой список не загрузился, а сервер с поддельными страницами уходит на 14 дней.
-- **[The free servers](docs/vpn/server-lists.md#who-stands-where) are more reliable.** One owner had 85 of the 100 places in the short list, and almost half of the 1,828 entries of the main list led to the same machines. Now different machines and owners take turns, also in the iPhone profiles. A working server no longer disappears because a list of somebody else did not arrive, and a server with false pages is out for 14 days.
+- **[Бесплатные серверы](docs/vpn/server-lists.ru.md#who-stands-where) стали надёжнее.** Раньше 85 из 100 мест короткого списка занимал один владелец, а из 1828 строк общего списка почти половина вела на одни и те же машины. Теперь разные машины и владельцы идут по очереди, в том числе в профилях для iPhone. Работающий сервер больше не пропадает из списка из-за того, что чужой список не загрузился, а сервер с поддельными страницами уходит на 14 дней. В саму программу и приложение для Android мы теперь кладём серверы, которые работают уже много дней: они нужны, когда GitHub закрыт.
+- **[The free servers](docs/vpn/server-lists.md#who-stands-where) are more reliable.** One owner had 85 of the 100 places in the short list, and almost half of the 1,828 entries of the main list led to the same machines. Now different machines and owners take turns, also in the iPhone profiles. A working server no longer disappears because a list of somebody else did not arrive, and a server with false pages is out for 14 days. The servers inside the program and the Android app are now those that have worked for many days: they are needed where GitHub is closed.
 
 ## [4.7.0] — 2026-12-30
 

@@ -60,6 +60,7 @@ On 2 January 2027 we asked 13,914 servers twice within ten minutes, among them e
 - **New servers wait.** Of those that had answered only once, half were silent three hours later. A country with ten or more steady machines lists a new server only after it has answered in the next run too.
 - **A second chance for rare countries.** Where the last list had three servers or fewer, a silent one is asked again. It still has to answer twice.
 - **False pages.** The robot looks at the certificates of four known sites and at three unprotected pages that never change. A server that shows something else twice in a row leaves the list with everything on the same machine and stays out for 14 days. That day none of 6,788 working servers did it. New servers and the short list are looked at every time, the others about once a day. The file `stability.json` keeps a code made from the address of such a server, not the address.
+- **The servers in the package have to last.** They are for the first press where neither GitHub nor its copies open. Of the servers packed on 23 December 2026, 146 of 273 still worked ten days later. Now those come first that the robot has seen answer for days: after eight days 77 of 100 servers that had been known for a day still worked, and only 28 of 100 new ones.
 
 How many servers of a list still answered, all measured in the same ten minutes:
 

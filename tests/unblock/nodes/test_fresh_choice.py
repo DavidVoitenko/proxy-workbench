@@ -13,6 +13,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import types
 import unittest
 
@@ -357,6 +358,27 @@ class Files(unittest.TestCase):
             loaded = life.load_life(path)
             self.assertEqual(loaded, {'0' * 16: life.LifeEntry(5, 100), '1' * 16: life.LifeEntry(5, 100, 0, 200)})
             self.assertEqual(json.loads(life.format_life(loaded))['entries'], good)
+
+    def test_days_of_a_server_come_out_of_our_own_file_and_nothing_comes_out_of_a_broken_one(self):
+        now = int(time.time())
+        doc = {'schema': 1, 'updated_at': '', 'entries': {
+            'a' * 16: [100, now - 80 * HOUR, 0], 'b' * 16: [500, now - 900 * HOUR, 0], 'c' * 16: [2, now - 90 * HOUR, 0],
+            'd' * 16: [100, now - 80 * HOUR, 1]}}
+
+        async def good(url):
+            self.assertEqual(url, known.LIFE_URL)
+            return json.dumps(doc).encode()
+
+        async def closed(url):
+            raise UnblockError('source_timeout')
+
+        async def strange(url):
+            return b'{"schema": 1, "entries": [1]}'
+        # The third one has passed two checks only, so it is known for three hours at most.
+        self.assertEqual(asyncio.run(known.days_seen(good)), {'a' * 16: 3, 'b' * 16: 7, 'c' * 16: 0})
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(asyncio.run(known.days_seen(closed)), {})
+            self.assertEqual(asyncio.run(known.days_seen(strange)), {})
 
     def test_who_stays_out_survives_a_damaged_file(self):
         mark = honest.mark('45.1.1.1')
