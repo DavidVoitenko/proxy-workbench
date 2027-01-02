@@ -97,7 +97,22 @@ public final class UsageTest {
         expect(Usage.due(10_000 * MB, 0, 0) == 0 && Usage.percent(5, 0) == 0, "Without a limit nobody is told anything");
     }
 
+    private static void shown(long mobile, long other, long first, long second) {
+        Usage.Sum sum = new Usage.Sum(mobile, other).even();
+        expect(sum.mobile == first && sum.other == second, "Shown " + sum.mobile + " and " + sum.other);
+    }
+
+    /** What the page shows in whole megabytes makes its sum. */
+    private static void even() {
+        shown(13 * MB - MB / 4, 30 * MB - MB / 3, 13 * MB, 29 * MB);      // 42.4 in all
+        shown(10 * MB, 5 * MB, 10 * MB, 5 * MB);
+        shown(MB / 2, 9 * MB, MB / 2, 9 * MB);                            // a part in kilobytes stays as it is
+        shown(0, 9 * MB + 5, 0, 9 * MB + 5);
+        shown(700 * MB, 700 * MB, 700 * MB, 700 * MB);                    // together in gigabytes
+    }
+
     public static void main(String[] args) {
+        even();
         networks();
         days();
         files();

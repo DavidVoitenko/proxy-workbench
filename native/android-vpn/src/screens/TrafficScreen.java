@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.screens;
 
-import android.text.format.DateUtils;
+import android.text.format.DateFormat;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import org.proxyworkbench.vpn.session.Usage;
 import org.proxyworkbench.vpn.session.UsageStore;
 import org.proxyworkbench.vpn.state.Lang;
@@ -43,14 +46,17 @@ public final class TrafficScreen extends Screen {
         }));
     }
 
-    private String date(LocalDate day) {
-        return DateUtils.formatDateTime(app, day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_NO_YEAR);
+    /** "1 December" in the language of the app, which can be another one than that of the phone. */
+    static String date(LocalDate day) {
+        Locale words = Locale.forLanguageTag(Lang.t("language_code"));
+        return new SimpleDateFormat(DateFormat.getBestDateTimePattern(words, "dMMMM"), words).format(Date.from(day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()));
     }
 
-    private void sum(Parts p, LinearLayout group, String name, Usage.Sum sum) {
+    private void sum(Parts p, LinearLayout group, String name, Usage.Sum measured) {
         LinearLayout row = p.bare(group, null);
+        Usage.Sum sum = measured.even();
         String parts = t("daily_use_parts", UsageStore.text(sum.mobile), UsageStore.text(sum.other)), all = UsageStore.text(sum.all());
-        p.text(row, name, parts);
+        p.text(row, name, parts.replace(" \u00B7 ", "\n")); // the dot would hang at the end of a line
         TextView value = p.words(row, all, p.narrow() ? 17 : 19, 700, ui.text());
         value.setFontFeatureSettings("tnum");
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-2, -2);

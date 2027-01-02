@@ -441,6 +441,9 @@ public final class HomeScreen extends Screen {
             return;
         }
         taskLine(TaskStore.get(app), true);
+        // The answer to something that the person has just done. Further down nobody would find it.
+        boolean answer = now.reason == Trouble.Reason.AVOIDED || now.reason == Trouble.Reason.PREVIOUS_SILENT;
+        if (answer) reason();
         if (now.others) new Parts(this,false).risk(foot,t("way_risk"));
         if (!now.services.isEmpty()) services(); // these two only for whoever has chosen services or sites
         must();
@@ -457,13 +460,16 @@ public final class HomeScreen extends Screen {
         if (!offered.isEmpty()) letPast(offered);
         rotateLine();
         recentCountries(code);
-        if (now.reason != null) {
-            ui.note(foot,Model.why(app,now.reason)).setTextColor(ui.warn());
-            for (Trouble.Help help : now.help)
-                ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
-        }
+        if (now.reason != null && !answer) reason();
         String notice = Safety.notice();
         if (notice != null) Face.action(ui,ui.pane(foot,12,58,() -> app.open(new SafetyScreen())),"lock",notice,true);
+    }
+
+    /** Why a wish was in vain, while the connection goes on. */
+    private void reason() {
+        ui.note(foot,Model.why(app,now.reason)).setTextColor(ui.warn());
+        for (Trouble.Help help : now.help)
+            ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
     }
 
     /** The words of the button that gives this VPN to a television, or null where there is nothing to give. A television has no use for it. */

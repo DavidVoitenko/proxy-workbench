@@ -253,6 +253,10 @@ class Phone(remote.Device):
             time.sleep(1)
         sys.exit(f"The phone does not go over to {wanted}")
 
+    def notices(self):
+        """The words and the buttons of every notification that Android shows now."""
+        return remote.plain(self.adb("shell", "dumpsys", "notification", "--noredact", check=False))
+
     def saved(self, name):
         """A file with settings of the app, as the phone keeps it. {} when there is none."""
         text = self.adb("shell", f"cat /data/data/{APP}/shared_prefs/{name}.xml 2>/dev/null", check=False)
@@ -340,6 +344,9 @@ def day(phone, apk):
     phone.home()
     phone.sees(phone.text("trouble_avoided"), 120)
     phone.shot("nobody is left")
+    phone.tab("face_countries")
+    phone.shot("the page Countries")
+    phone.home()
     require(phone.carrier() == "Germany", "The connection has to go on while nobody else answers")
     require(quick.carried(TRACE) > 0, "Nobody has asked through Quick where it stands")
     require(quick.carried(release_start.NAME) == 0, "Quick has carried the person although its country is left out")
@@ -358,6 +365,7 @@ def day(phone, apk):
     phone.home()
     phone.sees(phone.text("daily_back"))
     phone.shot("the previous server")
+    require(phone.text("daily_back") in phone.notices(), "The notification does not offer the previous server")
     phone.tap(phone.text("daily_back"))
     phone.carrier("Poland")
     phone.home()
@@ -407,6 +415,26 @@ def day(phone, apk):
     print(f"7. Of 12 MB through mobile data the page shows {mobile}, of 25 MB through Wi-Fi {other}", flush=True)
     require(12 <= mobile <= 15 and 25 <= other <= 30, f"Wrong sums: {before} and then {after}")
 
+    # The own limit: a tenth of a gigabyte, and Wi-Fi counts too. One notice at 80 per cent, one at 100, and the VPN goes on.
+    phone.tap(phone.text("daily_use_own"))
+    field = phone.sees(phone.text("daily_use_typed"))
+    phone.shell("input", "tap", str(field[0]), str(field[1]))
+    time.sleep(1)
+    phone.shell("input", "text", "0.1")
+    phone.tap(phone.text("save"))
+    phone.tap(phone.text("daily_use_everything"))
+    phone.shot("the own limit")
+    near, full = phone.text("daily_use_near"), phone.text("daily_use_full")
+    require(near not in phone.notices() and full not in phone.notices(), "A notice came too early")
+    used = sum(traffic(phone))
+    for share, title in ((.87, near), (1.06, full)):
+        size = round(102.4 * share - used)
+        require(phone.get(str(size), 70, 95) > size * MB, f"The file of {size} MB has not come")
+        used = sum(traffic(phone))
+        require(title in phone.notices(), f"No notice at {used} MB of 102")
+    require(phone.carrier(), "The connection has ended because of the limit")
+    print("   The notices at 80 and at 100 per cent of the own limit have come, and the connection goes on", flush=True)
+
     # 8. A pause, its end, and the end of the day.
     phone.home()
     phone.tap(phone.text("quick_pause"))
@@ -453,7 +481,7 @@ def day(phone, apk):
 def traffic(phone):
     """Mobile data and everything else of today, in megabytes, as the page shows them."""
     phone.more("daily_use_title")
-    pattern = re.escape(phone.text("daily_use_parts")).replace(r"%1\$s", "(.+?)").replace(r"%2\$s", "(.+)")
+    pattern = re.escape(phone.text("daily_use_parts").replace(" · ", " ")).replace(r"%1\$s", "(.+?)").replace(r"%2\$s", "(.+)")
     for node in phone.nodes():
         match = re.fullmatch(pattern, node.get("text") or "")
         if match:

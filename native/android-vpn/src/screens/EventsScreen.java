@@ -3,6 +3,8 @@ package org.proxyworkbench.vpn.screens;
 
 import android.text.format.DateUtils;
 import android.widget.LinearLayout;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import org.proxyworkbench.vpn.state.Events;
 import org.proxyworkbench.vpn.state.EventsStore;
@@ -36,8 +38,7 @@ public final class EventsScreen extends Screen {
         int most = all ? rows.size() : Math.min(AT_ONCE, rows.size());
         LinearLayout group = null;
         for (Events.Event row : rows.subList(0, most)) {
-            String date = DateUtils.getRelativeTimeSpanString(row.at, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS,
-                DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_NO_YEAR).toString();
+            String date = DateUtils.isToday(row.at) ? t("ui_today") : TrafficScreen.date(Instant.ofEpochMilli(row.at).atZone(ZoneId.systemDefault()).toLocalDate());
             if (!date.equals(day)) {
                 p.section(page, day = date);
                 group = p.group(page);

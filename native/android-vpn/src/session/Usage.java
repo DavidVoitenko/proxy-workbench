@@ -29,6 +29,12 @@ public final class Usage {
             this.other = other;
         }
         public long all() { return mobile + other; }
+
+        /** The same for a page that shows whole megabytes: there the two parts have to make the sum, or 13 and 30 would be 42. */
+        public Sum even() {
+            long unit = 1 << 20, whole = (all() + unit / 2) / unit, part = (mobile + unit / 2) / unit;
+            return all() >= 1L << 30 || mobile < unit || other < unit ? this : new Sum(part * unit, Math.max(0, whole - part) * unit);
+        }
     }
 
     private final TreeMap<Long, long[]> days = new TreeMap<>(); // the day since 1970: mobile data, everything else
