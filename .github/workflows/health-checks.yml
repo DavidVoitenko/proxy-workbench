@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [new48/health]
-    paths: [.github/workflows/health-checks.yml, packaging/native_checks/break_check.py, packaging/native_checks/hotel_linux.py, packaging/native_checks/hotel_android.py, proxy_workbench/unblock/service/checkup/**]
+    paths: [.github/workflows/health-checks.yml, packaging/native_checks/break_check.py, packaging/native_checks/hotel_linux.py, packaging/native_checks/hotel_android.py, proxy_workbench/unblock/service/checkup/**, proxy_workbench/gateway/launch_browser.py, frontend/app/health.js, tests/web/test_health_browser.py]
 
 permissions:
   contents: read
