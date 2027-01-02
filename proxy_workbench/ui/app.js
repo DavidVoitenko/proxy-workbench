@@ -12382,7 +12382,7 @@ const messages = {
     'workspace.siteDoctor.step.media': "Check video",
     'workspace.siteDoctor.step.pin': "Pin",
     'workspace.siteDoctor.retry.running': "Looking for a server that opens {site}. Until then everything goes on through the present one.",
-    'workspace.siteDoctor.retry.changed': "Now {server} is connected, and {site} opens through it. Check the other sites again.",
+    'workspace.siteDoctor.retry.changed': "Now {server} is connected, and {site} opens through it. Check the other sites again. To keep this site on that server, pin it.",
     'workspace.siteDoctor.retry.already': "{site} opens through this server.",
     'workspace.siteDoctor.retry.none': "No server was found that opens {site}. The present one stays.",
     'workspace.siteDoctor.media.note': "Only the page was opened, without signing in. No video was played.",
@@ -12414,6 +12414,7 @@ const messages = {
     'workspace.siteDoctor.error.rules': "The chosen protection does not allow another server for one site.",
     'workspace.siteDoctor.error.ruled': "You have already chosen a server or a country for {site}. Take that back first.",
     'workspace.siteDoctor.error.manual': "You have chosen the server yourself. To let the app look for another one, switch the automatic choice on again.",
+    'workspace.siteDoctor.error.local': "This server is really a program on your computer. Only a real server can be pinned to a site.",
   },
   ru: {
     // The page with all tools
@@ -24778,7 +24779,7 @@ const messages = {
     'workspace.siteDoctor.step.media': "Проверить видео",
     'workspace.siteDoctor.step.pin': "Закрепить",
     'workspace.siteDoctor.retry.running': "Ищем сервер, через который откроется {site}. Пока всё работает через прежний.",
-    'workspace.siteDoctor.retry.changed': "Теперь подключён {server}, и через него {site} открывается. Остальные сайты проверьте ещё раз.",
+    'workspace.siteDoctor.retry.changed': "Теперь подключён {server}, и через него {site} открывается. Остальные сайты проверьте ещё раз. Чтобы этот сайт всегда шёл через него, закрепите сервер.",
     'workspace.siteDoctor.retry.already': "{site} открывается через этот сервер.",
     'workspace.siteDoctor.retry.none': "Сервер, через который откроется {site}, не нашёлся. Остался прежний.",
     'workspace.siteDoctor.media.note': "Открыта только страница, без входа в аккаунт. Само видео не запускалось.",
@@ -24810,6 +24811,7 @@ const messages = {
     'workspace.siteDoctor.error.rules': "Выбранная защита не разрешает другой сервер для одного сайта.",
     'workspace.siteDoctor.error.ruled': "Для {site} вы уже выбрали сервер или страну. Сначала уберите этот выбор.",
     'workspace.siteDoctor.error.manual': "Вы сами выбрали сервер. Чтобы программа искала другой, верните автоматический выбор.",
+    'workspace.siteDoctor.error.local': "Этот сервер на самом деле программа на вашем компьютере. За сайтом можно закрепить только настоящий сервер.",
   }
 };
 
@@ -30490,11 +30492,11 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
     for (const site of list(options().must_open)) if (typeof site === 'string') add(site, site, {own: true});
     return found;
   }
-  /** Own servers, and then those of others that answered last, the quickest first. */
+  /** Own servers, and then those of others that answered last, the quickest first. A program on this computer is none. */
   function servers(without) {
     const rank = item => item.last?.ok === true ? Number(item.last.latency_ms) || 0 : 1e6;
     const mine = item => item.source !== 'public';
-    return list(nodes()).filter(item => typeof item?.id === 'string' && item.enabled !== false && item.id !== without && (mine(item) || item.last?.ok === true))
+    return list(nodes()).filter(item => typeof item?.id === 'string' && item.enabled !== false && item.id !== without && !/^(127\.|localhost|::1)/.test(item.server || '') && (mine(item) || item.last?.ok === true))
       .sort((a, b) => mine(b) - mine(a) || rank(a) - rank(b)).slice(0, SERVERS).map(item => [item.id, quoted(item.name || item.id)]);
   }
   const nameOf = id => id ? quoted((session().current?.id === id ? session().current : list(nodes()).find(item => item?.id === id))?.name || id) : '';
@@ -30509,6 +30511,7 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
       return say(['without', 'rules'].includes(way()) ? 'error.allSites' : 'error.rules');
     }
     if (error?.code === 'invalid_selection') return say('error.manual');
+    if (error?.code === 'local_server') return say('error.local');
     if (error?.code === 'not_running') return say('why.connect');
     return label(errorKey(error || {}));
   }

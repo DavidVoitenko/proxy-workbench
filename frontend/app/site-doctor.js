@@ -59,11 +59,11 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
     for (const site of list(options().must_open)) if (typeof site === 'string') add(site, site, {own: true});
     return found;
   }
-  /** Own servers, and then those of others that answered last, the quickest first. */
+  /** Own servers, and then those of others that answered last, the quickest first. A program on this computer is none. */
   function servers(without) {
     const rank = item => item.last?.ok === true ? Number(item.last.latency_ms) || 0 : 1e6;
     const mine = item => item.source !== 'public';
-    return list(nodes()).filter(item => typeof item?.id === 'string' && item.enabled !== false && item.id !== without && (mine(item) || item.last?.ok === true))
+    return list(nodes()).filter(item => typeof item?.id === 'string' && item.enabled !== false && item.id !== without && !/^(127\.|localhost|::1)/.test(item.server || '') && (mine(item) || item.last?.ok === true))
       .sort((a, b) => mine(b) - mine(a) || rank(a) - rank(b)).slice(0, SERVERS).map(item => [item.id, quoted(item.name || item.id)]);
   }
   const nameOf = id => id ? quoted((session().current?.id === id ? session().current : list(nodes()).find(item => item?.id === id))?.name || id) : '';
@@ -78,6 +78,7 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
       return say(['without', 'rules'].includes(way()) ? 'error.allSites' : 'error.rules');
     }
     if (error?.code === 'invalid_selection') return say('error.manual');
+    if (error?.code === 'local_server') return say('error.local');
     if (error?.code === 'not_running') return say('why.connect');
     return label(errorKey(error || {}));
   }

@@ -12361,7 +12361,7 @@ export default {
     'workspace.siteDoctor.step.media': "Проверить видео",
     'workspace.siteDoctor.step.pin': "Закрепить",
     'workspace.siteDoctor.retry.running': "Ищем сервер, через который откроется {site}. Пока всё работает через прежний.",
-    'workspace.siteDoctor.retry.changed': "Теперь подключён {server}, и через него {site} открывается. Остальные сайты проверьте ещё раз.",
+    'workspace.siteDoctor.retry.changed': "Теперь подключён {server}, и через него {site} открывается. Остальные сайты проверьте ещё раз. Чтобы этот сайт всегда шёл через него, закрепите сервер.",
     'workspace.siteDoctor.retry.already': "{site} открывается через этот сервер.",
     'workspace.siteDoctor.retry.none': "Сервер, через который откроется {site}, не нашёлся. Остался прежний.",
     'workspace.siteDoctor.media.note': "Открыта только страница, без входа в аккаунт. Само видео не запускалось.",
@@ -12393,4 +12393,5 @@ export default {
     'workspace.siteDoctor.error.rules': "Выбранная защита не разрешает другой сервер для одного сайта.",
     'workspace.siteDoctor.error.ruled': "Для {site} вы уже выбрали сервер или страну. Сначала уберите этот выбор.",
     'workspace.siteDoctor.error.manual': "Вы сами выбрали сервер. Чтобы программа искала другой, верните автоматический выбор.",
+    'workspace.siteDoctor.error.local': "Этот сервер на самом деле программа на вашем компьютере. За сайтом можно закрепить только настоящий сервер.",
   };

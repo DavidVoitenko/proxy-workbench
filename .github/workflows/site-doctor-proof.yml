@@ -1,6 +1,10 @@
 name: Sites and who is to blame
 
+# The window "What opens and what is wrong with a site" and its commands on the three systems: the answers of the service, one
+# way for all names of a site with the real engine, and the commands in the finished programs with a real connection. Everything
+# stays on the machine, except example.com and www.gstatic.com. Nothing is published.
 on:
+  workflow_dispatch:
   push:
     branches: [new48/sites]
 
@@ -11,25 +15,82 @@ concurrency:
   group: site-doctor-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  NO_PROXY: 127.0.0.1,localhost
+
 jobs:
-  live:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 12
+  system:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {name: Linux, os: ubuntu-22.04, python: '3.12', program: 'dist/*.AppImage'}
+          - {name: Windows, os: windows-2022, python: '3.13', tray: pystray==0.19.5 Pillow==13.0.0, program: dist/proxy-workbench-cli.exe}
+          - {name: macOS, os: macos-15, python: '3.12', program: 'dist/Proxy Workbench.app/Contents/MacOS/Proxy Workbench'}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: '3.12'
-      - run: python -m pip install --requirement requirements.txt
-      - env:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install --requirement requirements.txt pyinstaller==6.22.3 ${{ matrix.tray }}
+      - name: Answers of the service and the commands
+        run: >-
+          python -m unittest
+          tests.unblock.service.one_site.test_first_way
+          tests.unblock.service.one_site.test_unblock_fit
+          tests.unblock.service.one_site.test_unblock_fit_more
+          tests.unblock.service.one_site.test_unblock_opened
+          tests.unblock.service.one_site.test_site_doctor_scenarios
+          tests.unblock.test_unblock_cli
+      - name: One way for a page with four names, with the real engine
+        env:
           PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.temp }}/pinned-core
           PROXY_WORKBENCH_TEST_PORT_443: '1'
-          PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
-          NO_PROXY: 127.0.0.1,localhost
         run: |
           set -eu
-          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
+          if [ "$RUNNER_OS" = Linux ]; then sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443; fi
           python -m proxy_workbench.vpn_distribution --data "$PROXY_WORKBENCH_TEST_CORE_DATA" --download
           python -m unittest -v tests.unblock.service.one_site.test_one_way_live
+      - name: Build the finished program
+        id: build
+        if: ${{ !cancelled() }}
+        run: |
+          set -eu
+          case "$RUNNER_OS" in
+            Linux)
+              sudo apt-get update --quiet
+              sudo apt-get install --yes --no-install-recommends binutils squashfs-tools
+              python packaging/build_appimage_release.py --dist dist ;;
+            Windows) python packaging/build_windows.py --dist dist --no-verify ;;
+            macOS) python packaging/build_macos.py --dist dist --no-dmg --no-tray ;;
+          esac
+          ls -l dist
+      - name: The commands in the finished program, with a real connection
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          PROGRAM: ${{ matrix.program }}
+        run: |
+          set -eu
+          case "$RUNNER_OS" in Linux) for file in $PROGRAM; do PROGRAM="$file"; done ;; esac
+          python packaging/ci_sites.py "$PROGRAM"
+      # The last one: the build would take the packages of this step along.
+      - name: Each answer of the window in Chrome, wide and narrow
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        env:
+          PROXY_WORKBENCH_TEST_CHROME: '1'
+        run: |
+          python -m pip install --only-binary=:all: playwright==1.66.0
+          python -m unittest -v tests.unblock.servers.test_site_doctor_ui

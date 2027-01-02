@@ -12361,7 +12361,7 @@ export default {
     'workspace.siteDoctor.step.media': "Check video",
     'workspace.siteDoctor.step.pin': "Pin",
     'workspace.siteDoctor.retry.running': "Looking for a server that opens {site}. Until then everything goes on through the present one.",
-    'workspace.siteDoctor.retry.changed': "Now {server} is connected, and {site} opens through it. Check the other sites again.",
+    'workspace.siteDoctor.retry.changed': "Now {server} is connected, and {site} opens through it. Check the other sites again. To keep this site on that server, pin it.",
     'workspace.siteDoctor.retry.already': "{site} opens through this server.",
     'workspace.siteDoctor.retry.none': "No server was found that opens {site}. The present one stays.",
     'workspace.siteDoctor.media.note': "Only the page was opened, without signing in. No video was played.",
@@ -12393,4 +12393,5 @@ export default {
     'workspace.siteDoctor.error.rules': "The chosen protection does not allow another server for one site.",
     'workspace.siteDoctor.error.ruled': "You have already chosen a server or a country for {site}. Take that back first.",
     'workspace.siteDoctor.error.manual': "You have chosen the server yourself. To let the app look for another one, switch the automatic choice on again.",
+    'workspace.siteDoctor.error.local': "This server is really a program on your computer. Only a real server can be pinned to a site.",
   };

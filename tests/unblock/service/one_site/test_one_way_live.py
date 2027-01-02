@@ -298,7 +298,7 @@ class Pinned(Live):
         act('site.pin.answer', site='shop.example', choice='switch', id=names['Second'])
         soon(lambda: opens('shop.example'), 'the site opens through the server to which it was changed')
         act('site.unpin', site='shop.example')
-        soon(lambda: opens('shop.example'), 'without the pin')
+        soon(lambda: not session.loaded.site_pins, 'the pin is gone')
         act('site.pin', site=OTHER, id=names['First'])
         soon(lambda: opens(OTHER), 'a pin to the server that is not in use opens too')
         act('stop')

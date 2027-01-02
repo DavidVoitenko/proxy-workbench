@@ -12,7 +12,7 @@ Does a site refuse the server, ask you to prove that you are a human, or load sl
 2. Press **What opens** under **You are connected**. **All ways and settings → What opens and what is wrong with a site** opens the same page.
 3. Press **Check now**. The app checks YouTube, Instagram, TikTok, Facebook, X, Telegram, WhatsApp, Discord, ChatGPT, Claude, Gemini, Copilot and your own sites. Your sites come from the list [**Which sites must open?**](connection-checks.md#check-again-when-a-site-stops-opening)
 4. Each site has one of three answers: **Opens**, **Does not open** or **Wants to see that you are a human**. Closed sites come first, and the reason stands under the name when it is known.
-5. Press **Find another server** beside a closed site. The app looks for a server that opens this site and your needed sites. Until it is found, everything goes on through the present one. After a change check the other sites again: the answers of the old server say nothing about the new one.
+5. Press **Find another server** beside a closed site. The app looks for a server that opens this site and your needed sites. Until it is found, everything goes on through the present one. After a change check the other sites again: the answers of the old server say nothing about the new one. Your list of servers stays as it is, so the app can return to the old one later. To keep the site on the server that was found, [pin it](#pin-a-server-to-a-site).
 
 Without a connection the check goes directly, and the sites see your usual address. This is written above the button. If you always hide your address, the app asks first. If only some sites go through the server, each is checked on its own way, and no other server is looked for.
 

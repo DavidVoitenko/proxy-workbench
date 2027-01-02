@@ -327,7 +327,8 @@ class Window(unittest.TestCase):
     def test_a_refusal_of_the_service_is_said_in_words(self):
         panel = self.open()
         for code, text in (('shield_on', 'The chosen protection'), ('invalid_selection', 'You have chosen the server yourself'),
-                           ('busy', 'previous action is still running'), ('invalid_domain', 'for example example.org')):
+                           ('busy', 'previous action is still running'), ('invalid_domain', 'for example example.org'),
+                           ('local_server', 'a program on your computer')):
             self.stub.replies['sites.retry'] = dict(ok=False, code=code)
             panel.locator('#ob-sd-host').fill('shop.example')
             panel.locator('#ob-sd-retry').click()
@@ -339,6 +340,7 @@ class Window(unittest.TestCase):
         self.done()
 
     def test_pinning_a_site_and_taking_it_back(self):
+        self.stub.state['nodes'].append(node(3, name='Helper', server='127.0.0.1', last=passed(5)))
         panel = self.open()
         panel.locator('#ob-sd-host').fill('chatgpt')
         self.assertEqual(panel.locator('#ob-sd-server option').all_inner_texts(), ['Present server: \u2068Alpha\u2069', '\u2068Beta\u2069'])

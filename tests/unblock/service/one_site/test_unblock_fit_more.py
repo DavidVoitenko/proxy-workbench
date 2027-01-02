@@ -11,6 +11,7 @@ import json
 import socket
 import struct
 import threading
+import time
 import unittest
 from unittest import mock
 
@@ -618,6 +619,36 @@ class ServicePinTests(ladder.Case):
         self.assertEqual(self.service.pins.paused_reason(dict(chain=['x', 'y'])), 'shield_on')
         self.assertEqual(self.service.pins.paused_reason(dict(strategy='manual')), 'manual')
         self.assertEqual(self.service.pins.options(dict(shield='two'), [self.a]), {})
+
+    def test_a_server_chosen_for_everything_pauses_the_pins_and_says_so(self):
+        """The engine refuses each site with an exit of its own then. So the site would be closed without a word."""
+        self.start()
+        session = self.sessions[-1]
+        self.ok('site.pin', site='shop.example', id=self.b.key[:16])
+        self.assertEqual(self.ok('site.pins')['items'][0]['state'], 'active')
+        self.ok('select', id=self.a.key[:16])
+        until(lambda: session.chosen == self.a.key[:16])
+        until(lambda: (session.options.site_pins, session.options.pin_exits) == ({}, ()))
+        shown = self.ok('site.pins')
+        self.assertEqual((shown['paused'], shown['items'][0]['state'], shown['waiting']), ('manual', 'paused', []))
+        self.ok('select', id='auto')
+        until(lambda: session.options.site_pins == {'shop.example': self.b.key[:16]})
+        self.assertEqual(session.options.pin_exits, (f'{self.b.key[:16]}>{self.b.key}',))
+        self.assertEqual(self.ok('site.pins')['items'][0]['state'], 'active')
+        changes = session.log.count('change')
+        time.sleep(.3)
+        self.assertEqual(session.log.count('change'), changes, 'the engine is told again and again')
+
+    def test_a_program_on_this_computer_is_no_server_for_a_site(self):
+        """The engine makes no exit for it, and the site would stay closed while the window says that the pin works."""
+        self.start()
+        self.ok('add', text=link('Helper', 9050, host='127.0.0.1'))
+        helper = next(row['id'] for row in self.ok('state')['nodes'] if row['name'] == 'Helper')
+        self.assertEqual(self.act('site.pin', site='shop.example', id=helper)['code'], 'local_server')
+        self.assertEqual(self.ok('site.pins')['items'], [])
+        self.ok('site.pin', site='shop.example', id=self.b.key[:16])
+        self.assertEqual(self.act('site.pin.answer', site='shop.example', choice='switch', id=helper)['code'], 'local_server')
+        self.assertEqual(self.service.pins.saved(), {'shop.example': self.b.key[:16]})
 
 
 class FitMoreCliTests(unittest.TestCase):

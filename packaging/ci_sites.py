@@ -16,6 +16,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -30,14 +31,21 @@ from release_start import CHECKED, CIPHER, Server, free_port, require, running  
 SITE = 'example.com'
 
 
+def own_address():
+    """The address of this machine in its network. A server on 127.0.0.1 is a helper, and no site is pinned to one."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        probe.connect(('192.0.2.1', 9))         # Nothing is sent. The system only looks for the way.
+        return probe.getsockname()[0]
+
+
 def serve(stack, core, name, allowed):
     """One server and the key that its owner would give to a person."""
     own = Server(core)
     own.port = free_port()
     stack.enter_context(running(core, own.port, listeners=[{
-        'name': name, 'type': 'shadowsocks', 'listen': '127.0.0.1', 'port': own.port, 'cipher': CIPHER, 'password': own.password}],
+        'name': name, 'type': 'shadowsocks', 'listen': '0.0.0.0', 'port': own.port, 'cipher': CIPHER, 'password': own.password}],
         rules=[*(f'DOMAIN,{host},DIRECT' for host in allowed), 'MATCH,REJECT']))
-    return own.key('127.0.0.1').replace('#Release', '#' + name)
+    return own.key(own_address()).replace('#Release', '#' + name)
 
 
 class Program:
@@ -117,6 +125,8 @@ def check(program):
         require(said['status'] == 200 and 0 < said['bytes'] <= 512 * 1024, f'The sample was {said}')
         require(run('media', f'https://{SITE}/', codes=(0,))['checks'][0]['ok'], 'The page of a catalogue does not open')
         # A pin sends only this site through the chosen server.
+        helper = run('pin', SITE, '--server', 'nobody', codes=(1,))
+        require(helper['code'] == 'unknown_node', f'A server that does not exist is answered with {helper}')
         pins = run('pin', SITE, '--server', one['id'])
         require([(row['site'], row['server']) for row in pins['items']] == [(SITE, one['id'])], f'The pin is {pins}')
         run.until(lambda: not run('check', SITE, codes=(0, 1))['checks'][0]['ok'], 'the pinned site goes through the first server')
