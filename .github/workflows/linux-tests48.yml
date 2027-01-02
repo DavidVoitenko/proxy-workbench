@@ -46,3 +46,6 @@ jobs:
             tests.desktop.test_linux_events170 tests.desktop.updates.test_self_update tests.desktop.updates.test_linux_appimage \
             tests.gateway.test_workspace_image tests.desktop.updates.test_version_notice \
             tests.delivery.test_linux_portable152 tests.delivery.test_portable_zip131 tests.native.test_source_startup168
+      - name: Everything about the project itself
+        if: matrix.os == 'ubuntu-24.04' && !cancelled()
+        run: python -m unittest discover -s tests/project -t .
