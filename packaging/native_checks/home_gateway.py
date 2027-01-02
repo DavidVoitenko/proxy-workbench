@@ -367,7 +367,9 @@ def check_everything(data, rows, exit_, named, other, before, kill_switch):
         whole.kill(whole.core_pid())
         say('the core was killed while the device talks')
         noise.join()
-        wait(lambda: found.state()['state'] == 'on' and ask(found, 'home.look')['open'], 'never_opened_again', 40, .5)
+        # The application looks every two seconds, and an adapter that is just leaving can still have the old number.
+        wait(lambda: found.state()['state'] == 'on' and ask(found, 'home.look')['open']
+             and whole.inside(named.find(SERVICE, 1.5) or '127.0.0.1'), 'never_opened_again', 40, .5)
         online(named, exit_, f'{note}, after a crash of the core')
 
         ask(found, 'home.close')
