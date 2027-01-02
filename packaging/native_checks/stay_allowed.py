@@ -195,6 +195,18 @@ class Desk:
     def __init__(self, folder, administrator=None):
         self.folder, self.administrator, self._number, self._stop = Path(folder), administrator, 0, threading.Event()
 
+    @staticmethod
+    def _read_json(path, seconds=5.0):
+        """Retry transient Windows sharing/permission errors briefly right after atomic replace."""
+        end = time.monotonic() + seconds
+        while True:
+            try:
+                return json.loads(path.read_text())
+            except (PermissionError, FileNotFoundError, ValueError):
+                if time.monotonic() > end:
+                    raise
+                time.sleep(.05)
+
     def __getattr__(self, name):
         if name not in _ASKED:
             raise AttributeError(name)
@@ -204,8 +216,12 @@ class Desk:
             place, answer = self.folder / f'ask-{self._number}', self.folder / f'answer-{self._number}.json'
             place.with_suffix('.new').write_text(json.dumps([name, values, fields]))
             place.with_suffix('.new').replace(place.with_suffix('.json'))
-            wait(answer.exists, 'administrator_silent', 90, .02)
-            good, value = json.loads(answer.read_text())
+            try:
+                wait(answer.exists, 'administrator_silent', 90, .02)
+            except CheckFailed as exc:
+                entries = sorted(p.name for p in self.folder.iterdir()) if self.folder.exists() else []
+                raise CheckFailed(exc.code, f'ask-{self._number} {name} {values!r} {fields!r}; out={entries}') from exc
+            good, value = self._read_json(answer)
             require(good, 'administrator_failed', f'{name}: {value}')
             return value
         return call
@@ -217,15 +233,18 @@ class Desk:
             if not place.exists():
                 time.sleep(.02)
                 continue
-            name, values, fields = json.loads(place.read_text())
             try:
+                name, values, fields = self._read_json(place)
                 require(name in _ASKED, 'wrong_request')
                 answer = True, getattr(self.administrator, name)(*values, **fields)
             except Exception as exc:
+                import traceback
+                traceback.print_exc(file=sys.stderr)
                 answer = False, f'{type(exc).__name__}: {exc}'
             fresh = self.folder / f'answer-{number}.new'
-            fresh.write_text(json.dumps(answer))
-            fresh.replace(fresh.with_suffix('.json'))
+            with suppress(OSError):
+                fresh.write_text(json.dumps(answer))
+                fresh.replace(fresh.with_suffix('.json'))
             number += 1
 
     def close(self):
@@ -437,9 +456,31 @@ def application(test_url):
     return device.application(test_url)
 
 
+def _leftover_details(person, files):
+    """Describe exactly what remains on disk or in the service manager when cleanup fails."""
+    now_files = person.administrator.files()
+    diff = sorted(set(now_files) ^ set(files))
+    contents = {}
+    roots = ([Path(os.environ['ProgramFiles'])] if WINDOWS else
+             [Path('/Library/PrivilegedHelperTools')] if sys.platform == 'darwin' else [Path('/opt')])
+    for root in roots:
+        with suppress(OSError):
+            for entry in root.iterdir():
+                if 'workbench' in entry.name.lower():
+                    if entry.is_dir():
+                        with suppress(OSError):
+                            contents[str(entry)] = sorted(str(p.relative_to(entry)) for p in entry.rglob('*'))[:40]
+                    else:
+                        contents[str(entry)] = 'file'
+    return json.dumps(dict(state=person.state(), diff=diff, contents=contents, processes=device.processes()), indent=1)
+
+
 def check_end(person, before, files, code):
     """Nothing of the helper is left anywhere."""
-    wait(lambda: person.state() == 'absent' and person.administrator.files() == files, code, 30, .5)
+    try:
+        wait(lambda: person.state() == 'absent' and person.administrator.files() == files, code, 30, .5)
+    except CheckFailed as exc:
+        raise CheckFailed(code, _leftover_details(person, files)) from exc
     restored(before, code)
 
 
@@ -651,7 +692,10 @@ def check_stranger(administrator):
     finally:
         wait(lambda: not device.processes(), 'helper_goes_on', 60, .5)
         helper.forget()
-    wait(lambda: person.state() == 'absent', 'helper_left_something', 30, .5)
+    try:
+        wait(lambda: person.state() == 'absent', 'helper_left_something', 30, .5)
+    except CheckFailed as exc:
+        raise CheckFailed('helper_left_something', _leftover_details(person, [])) from exc
     return 'refused'
 
 
