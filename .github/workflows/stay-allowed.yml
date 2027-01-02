@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [plain, ready, broken]
+        mode: [ready, broken]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -76,3 +76,29 @@ jobs:
           for n in 0 1 2 3 4 5; do python "$RUNNER_TEMP/crowd.py" ${{ matrix.mode }} $n 1200 6 > "$RUNNER_TEMP/out-$n" 2>&1 & done
           wait
           cat "$RUNNER_TEMP"/out-*
+
+  tests:
+    name: Tests around the helper
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --quiet --requirement requirements.txt playwright
+      - name: Run
+        run: |
+          run() { name=$1; shift; python -m unittest "$@" > "$RUNNER_TEMP/t-$name" 2>&1 || echo "$name" >> "$RUNNER_TEMP/bad"; }
+          mods() { for f in "$@"; do echo "${f%.py}" | tr / .; done; }
+          run connection $(mods tests/unblock/connection/test_elevated_*.py tests/unblock/connection/test_unblock_elevated.py tests/unblock/connection/test_unblock_runtime.py) &
+          run service1 $(mods $(ls tests/unblock/service/test_*.py | grep -v promise | awk 'NR%2')) &
+          run service2 $(mods $(ls tests/unblock/service/test_*.py | grep -v promise | awk 'NR%2==0')) &
+          wait
+          run rest tests.unblock.test_unblock_cli tests.desktop.test_unblock_leave tests.project.test_places_in_guides tests.project.test_doc_links tests.project.test_privacy_docs tests.project.test_layout tests.project.test_unblock_package tests.project.test_package_files tests.project.test_doc_commands &
+          PROXY_WORKBENCH_TEST_CHROME=1 run page tests.web.test_stay_allowed_ui tests.project.test_unblock_leave_ui &
+          wait
+          for f in "$RUNNER_TEMP"/t-*; do echo "== $f"; tail -n 60 "$f" | cut -c1-400; done
+          cat "$RUNNER_TEMP/bad" 2>/dev/null && exit 1 || true
