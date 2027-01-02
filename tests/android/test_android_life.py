@@ -195,6 +195,8 @@ class DeviceChecks(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_television_is_started_with_the_remote_control(self):
         phone = life.Phone("emulator-5554")
+        phone.api = 36
+        self.assertTrue(phone.pins)
         phone.tv, phone.shell, phone.shortcut = True, AsyncMock(), AsyncMock()
         with redirect_stdout(StringIO()), patch.object(asyncio, "sleep", new_callable=AsyncMock):
             await phone.press()

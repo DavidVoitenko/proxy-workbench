@@ -15,6 +15,7 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import remote
 from leaktest import APP, MAIN, Device, require
 from remote import words
 
@@ -118,14 +119,26 @@ class Phone(Device):
         await self.disconnected()
         print("Manual disconnect survived replacement", flush=True)
 
+    @property
+    def pins(self):
+        """A television takes no shortcut, and the start screen of Android 17 asks in another way than LifeSetup knows."""
+        return not self.tv and self.api < 37
+
     async def press(self):
-        """The first start by the person: the shortcut on a phone, the button with the light on a television."""
-        if not self.tv:
+        """The first start by the person: the shortcut on a phone, else the big button, on a television with the light on it."""
+        if self.pins:
             return await self.shortcut()
         await self.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
         await asyncio.sleep(5)          # the page takes the light first, and a press before that would be lost
-        await self.shell("input", "dpad", "keyevent", "KEYCODE_DPAD_CENTER")
-        print("The big button was pressed with the remote control", flush=True)
+        if self.tv:
+            await self.shell("input", "dpad", "keyevent", "KEYCODE_DPAD_CENTER")
+        else:
+            label = words("values-ru")["connect"]
+            button = next(node for node in await asyncio.to_thread(remote.Device(self.serial).nodes)
+                          if remote.words_of(node).startswith(label))
+            left, top, right, bottom = remote.bounds(button)
+            await self.shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+        print("The big button was pressed", flush=True)
 
     async def shortcut(self):
         await self.shell("input", "keyevent", "KEYCODE_HOME")
@@ -206,7 +219,7 @@ class Phone(Device):
 
     async def first(self):
         self.begin("power guide and initial open session")
-        result = await self.adb("shell", "am", "instrument", "-w", "-e", "tv", "yes" if self.tv else "no", RUNNER + "/.LifeSetup", timeout=75)
+        result = await self.adb("shell", "am", "instrument", "-w", "-e", "tv", "no" if self.pins else "yes", RUNNER + "/.LifeSetup", timeout=75)
         require("INSTRUMENTATION_RESULT: setup=ready" in result.splitlines(), "Setup failed: " + result[:160])
         # Instrumentation stops its target on exit, on a slow machine a second later. Start the regular app once after that.
         async with asyncio.timeout(30):
@@ -252,7 +265,7 @@ class Phone(Device):
                 kept = await sh("settings", "get", *setting)
                 require(kept == APP, f"Lost always-on setting: {kept}")
                 await self.report()
-                if not self.tv:
+                if self.pins:
                     self.begin("start shortcut while already connected")
                     await self.shortcut()
                     await self.report()
