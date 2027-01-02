@@ -40,4 +40,10 @@ If no usable proxy remains, the command exits with status 1.
   Restoring replaces the extension settings. Use **Import/Export → Make backup**
   first, then **Restore from file** and select a profile.
 
+**curl:** `python examples/converters/curl.py proxies.txt` generates a shell
+script with curl checks for HTTP, HTTPS, SOCKS4, SOCKS5 and SOCKS5H proxies with
+explicit ports. The generated script retains the input scheme, including
+`socks5h` for proxy-side DNS. It is printed, not executed. The script contains
+the original proxy addresses, including any credentials, so keep it private.
+
 All code examples and sample configurations in this folder are under the [MIT License](../COPYRIGHT.md). You may copy, change and use them freely.
