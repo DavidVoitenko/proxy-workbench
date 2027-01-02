@@ -83,6 +83,8 @@ _HANDLES = {
         ('CreateDirectoryW', w.BOOL, w.LPCWSTR, c.c_void_p), ('CloseHandle', w.BOOL, w.HANDLE),
         ('OpenProcess', w.HANDLE, w.DWORD, w.BOOL, w.DWORD), ('GetProcessId', w.DWORD, w.HANDLE),
         ('WaitForSingleObject', w.DWORD, w.HANDLE, w.DWORD), ('GetExitCodeProcess', w.BOOL, w.HANDLE, c.c_void_p),
+        ('QueryFullProcessImageNameW', w.BOOL, w.HANDLE, w.DWORD, w.LPWSTR, c.c_void_p),
+        ('GetProcessTimes', w.BOOL, w.HANDLE, c.c_void_p, c.c_void_p, c.c_void_p, c.c_void_p),
         ('CreateToolhelp32Snapshot', w.HANDLE, w.DWORD, w.DWORD), ('Process32FirstW', w.BOOL, w.HANDLE, c.c_void_p),
         ('Process32NextW', w.BOOL, w.HANDLE, c.c_void_p), ('CreateJobObjectW', w.HANDLE, c.c_void_p, w.LPCWSTR),
         ('SetInformationJobObject', w.BOOL, w.HANDLE, c.c_int, c.c_void_p, w.DWORD),

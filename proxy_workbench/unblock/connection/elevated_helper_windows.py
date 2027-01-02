@@ -8,7 +8,8 @@ only itself there.
 The program is one packed file. It unpacks itself into a folder below its own, which only administrators can write to:
 the usual one for temporary files is open to everybody. An outer process of it waits for the inner one and then deletes that
 folder. When it cannot, it shows a warning and waits for an answer, and nobody sees a window of a service. So whoever takes
-the files away ends such a process first.
+the files away ends such a process first. He knows it by an open handle and the full path of its program, never by a name:
+another program of somebody else may have the same one.
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ from contextlib import contextmanager, suppress
 import ctypes as c
 from ctypes import wintypes as w
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 import shutil
 import subprocess
@@ -129,11 +130,35 @@ def _guarded(text):
     return True
 
 
+def _image(process):
+    """The full path of the program behind an open process, or None."""
+    text, size = c.create_unicode_buffer(32768), w.DWORD(32768)
+    found = windows._dll('kernel32').QueryFullProcessImageNameW(process, 0, text, c.byref(size))
+    return PureWindowsPath(text.value) if found and text.value else None
+
+
+def _begun(process):
+    """When an open process was started."""
+    row = [c.c_uint64() for _ in range(4)]
+    windows._check(windows._dll('kernel32').GetProcessTimes(process, *map(c.byref, row)))
+    return row[0].value
+
+
+def _ours(image, folder, keep=None):
+    """Whether this program lies in our folder, or in that of a killed attempt beside it."""
+    folder = PureWindowsPath(folder)
+    if image is None or not image.is_relative_to(folder.parent):
+        return False
+    place = PureWindowsPath(image.relative_to(folder.parent).parts[0])         # Windows does not tell capitals apart.
+    return place == PureWindowsPath(folder.name) or str(place).lower().startswith(f'.{folder.name.lower()}-') and (
+        keep is None or place != PureWindowsPath(keep.name))
+
+
 class Windows(helper.Place):
     commands = f'sc.exe delete {SERVICE}', f'Remove-Item -Recurse -Force "$env:ProgramFiles\\{helper.NAME}"'
 
     def __init__(self):
-        self._own, self._handle = False, None
+        self._own, self._handle, self._job = False, None, None
 
     @property
     def folder(self):
@@ -332,7 +357,7 @@ class Windows(helper.Place):
         self.unregister()
         if self._own:
             return self._later()
-        self._end_others()
+        self._end_others(keep)
         self._delete(self.folder)
         self._leftovers(keep)
         end = time.monotonic() + 10
@@ -341,21 +366,45 @@ class Windows(helper.Place):
                 raise UnblockError('helper_left')
             time.sleep(.2)
 
-    @staticmethod
-    def _end_others():
-        """No session runs, so what still has this name only waits for an answer that nobody can give, see above."""
-        tool = windows.system() / 'System32' / 'taskkill.exe'
-        with suppress(OSError, subprocess.SubprocessError):
-            subprocess.run([str(tool), '/f', '/im', PROGRAM], env=windows._environment(), timeout=20, stdin=subprocess.DEVNULL,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+    def _end_others(self, keep=None):
+        """No session runs, so a process of our files only waits for an answer that nobody can give, see above."""
+        kernel, tool = windows._dll('kernel32'), windows.system() / 'System32' / 'taskkill.exe'
+        for number in windows._parents():
+            process = kernel.OpenProcess(0x1000, False, number)     # Only to ask about it. Windows gives its number to
+            if not process:                                         # nobody else as long as this handle is open.
+                continue
+            try:
+                if _ours(_image(process), self.folder, keep):
+                    with suppress(OSError, subprocess.SubprocessError):
+                        subprocess.run([str(tool), '/f', '/pid', str(number)], env=windows._environment(), timeout=20,
+                                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                       creationflags=subprocess.CREATE_NO_WINDOW)
+            finally:
+                kernel.CloseHandle(process)
+
+    def _end_outer(self):
+        """Let Windows end the outer process together with this one. It ends everything in a job when the last handle of the job
+        closes, and this process never closes it. A later program with the same number is told by its path and its start."""
+        kernel = windows._dll('kernel32')
+        number = windows._parents().get(os.getpid())
+        process = kernel.OpenProcess(0x1101, False, number) if number else None      # Ask, end, put into a job.
+        if not process:
+            return
+        with suppress(OSError):
+            if _image(process) == _image(-1) and _begun(process) <= _begun(-1):
+                limits = windows._Limits(flags=0x2000)
+                self._job = windows._check(kernel.CreateJobObjectW(None, None))
+                windows._check(kernel.SetInformationJobObject(self._job, 9, c.byref(limits), c.sizeof(limits)))
+                windows._check(kernel.AssignProcessToJobObject(self._job, process))
+        kernel.CloseHandle(process)
 
     def _later(self):
         """A program cannot delete its own file. The command line of Windows does it as soon as this process has ended."""
         folder = str(self.folder)
         if not re.fullmatch(r'[A-Za-z]:\\[\w .()-]+(?:\\[\w .()-]+)*', folder):
             raise UnblockError('helper_left')
-        # Three seconds for the outer process to delete its own files. Then it has to end, see above.
-        line = (f'ping -n 4 127.0.0.1 & taskkill /f /im {PROGRAM} & for /l %i in (1,1,60) do @if exist "{folder}\\" '
+        self._end_outer()
+        line = (f'ping -n 3 127.0.0.1 & for /l %i in (1,1,60) do @if exist "{folder}\\" '
                 f'(rd /s /q "{folder}" & if exist "{folder}\\" ping -n 2 127.0.0.1)')
         system = windows.system() / 'System32'
         subprocess.Popen(f'"{system / "cmd.exe"}" /d /c "{line}"', executable=str(system / 'cmd.exe'), cwd=str(system),

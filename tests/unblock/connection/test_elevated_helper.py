@@ -10,7 +10,7 @@ from contextlib import suppress
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import plistlib
 import signal
 import socket
@@ -770,6 +770,55 @@ class WindowsRulesTests(unittest.TestCase):
     def test_structures_have_the_sizes_of_the_system(self):
         import ctypes
         self.assertEqual((ctypes.sizeof(self.windows._Status), ctypes.sizeof(self.windows._Row)), (28, 16))
+
+    def system(self, images, started=None, own=7):
+        """Windows with these programs: number -> full path. An open process is known by a handle, here its number and 1000."""
+        def image(handle, _flags, text, size):
+            text.value = images.get(handle - 1000 if handle != -1 else own, '')
+            return bool(text.value)
+
+        def times(handle, created, *_):
+            created._obj.value = (started or {}).get(handle - 1000 if handle != -1 else own, 5)
+            return True
+        kernel = mock.Mock(QueryFullProcessImageNameW=image, GetProcessTimes=times, CloseHandle=lambda handle: log.append(('close', handle - 1000)),
+                           OpenProcess=lambda _rights, _inherit, number: number + 1000, CreateJobObjectW=lambda *_: 99,
+                           AssignProcessToJobObject=lambda job, handle: log.append(('job', job, handle - 1000)) or True)
+        log = []
+        self.enterContext(mock.patch.object(self.windows.windows, '_dll', lambda name: kernel))
+        self.enterContext(mock.patch.object(self.windows.windows, 'system', lambda: Path('C:/Windows')))
+        self.enterContext(mock.patch.object(self.windows.windows, '_environment', dict))
+        self.enterContext(mock.patch.object(self.windows.windows, 'program_files', lambda: PureWindowsPath(r'C:\Program Files')))
+        self.enterContext(mock.patch.object(self.windows.subprocess, 'CREATE_NO_WINDOW', 0, create=True))
+        self.enterContext(mock.patch.object(self.windows.subprocess, 'run', lambda words, **_: log.append(tuple(words[1:]))))
+        self.enterContext(mock.patch.object(self.windows.subprocess, 'Popen', lambda line, **_: log.append(line)))
+        return log
+
+    def test_only_processes_of_this_very_installation_are_ended(self):
+        """Another program may have the same name, also one of another person who has started a copy by hand."""
+        name = self.windows.PROGRAM
+        images = {10: rf'C:\Program Files\proxy-workbench-helper\bin\{name}', 11: rf'c:\program files\PROXY-WORKBENCH-HELPER\BIN\{name}',
+                  12: rf'C:\Program Files\.proxy-workbench-helper-0a\bin\{name}', 13: rf'C:\Program Files\.proxy-workbench-helper-new\bin\{name}',
+                  20: rf'C:\Users\x\Desktop\{name}', 21: rf'C:\Program Files\proxy-workbench-helper-2\bin\{name}', 22: rf'C:\Program Files\{name}',
+                  23: rf'D:\Program Files\proxy-workbench-helper\bin\{name}', 24: ''}
+        log = self.system(images)
+        with mock.patch.object(self.windows.windows, '_parents', lambda: dict.fromkeys(images, 1)):
+            self.windows.Windows()._end_others(keep=PureWindowsPath(r'C:\Program Files\.proxy-workbench-helper-new'))
+        self.assertEqual([row for row in log if row[0] != 'close'], [('/f', '/pid', str(number)) for number in (10, 11, 12)])
+        for number in (10, 11, 12):                     # While the process is open, nobody else can get its number.
+            self.assertLess(log.index(('/f', '/pid', str(number))), log.index(('close', number)))
+
+    def test_the_helper_ends_its_outer_process_by_a_handle_and_nobody_by_a_name(self):
+        image = rf'C:\Program Files\proxy-workbench-helper\bin\{self.windows.PROGRAM}'
+        for outer, started, wanted in ((image, 4, [('job', 99, 3)]), (r'C:\Windows\System32\services.exe', 4, []), (image, 6, [])):
+            log = self.system({7: image, 3: outer}, {7: 5, 3: started})      # 6: a later program has got the number of the outer one.
+            here = self.windows.Windows()
+            with mock.patch.object(self.windows.windows, '_parents', lambda: {7: 3}), mock.patch.object(self.windows.os, 'getpid', lambda: 7):
+                here._later()
+            self.assertEqual([row for row in log if row[0] == 'job'], wanted, (outer, started))
+            line = next(row for row in log if type(row) is str)
+            self.assertNotIn('taskkill', line)
+            self.assertNotIn('/im', line)
+            self.assertIn(r'rd /s /q "C:\Program Files\proxy-workbench-helper"', line)
 
     def test_the_last_command_names_only_a_plain_folder(self):
         here = self.windows.Windows()
