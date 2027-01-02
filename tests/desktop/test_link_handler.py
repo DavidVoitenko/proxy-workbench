@@ -154,6 +154,14 @@ class Windows(Place):
             now = links.status(self.layout)
         self.assertEqual((now['on'], now['stale']), (False, True))
 
+    def test_user_choice_overriding_all_schemes_reports_off(self):
+        registry = self.registry(**{'Their.Url': 'their.exe "%1"'})
+        links.turn(self.layout, True)
+        for name in links.SCHEMES:
+            registry.user[f'{links._CHOICES}\\{name}\\UserChoice'] = {'ProgId': 'Their.Url'}
+        now = links.status(self.layout)
+        self.assertEqual((now['on'], now['stale'], now['other']), (False, False, list(links.SCHEMES)))
+
 
 class Linux(Place):
     system = 'linux'
@@ -226,6 +234,21 @@ class Linux(Place):
         (folder / 'mimeinfo.cache').write_text('[MIME Cache]\nx-scheme-handler/trojan=their.desktop;\n')
         self.assertEqual(links.turn(self.layout, True)['other'], ['trojan'])
         self.assertNotIn('trojan', links._linux_choices(self.chosen.read_text()))
+        self.assertNotIn('x-scheme-handler/trojan;', self.entry.read_text())
+
+    def test_crlf_lists_are_cleaned_without_leaving_entries(self):
+        self.chosen.parent.mkdir()
+        before = '[Default Applications]\r\ntext/html=web.desktop\r\nx-scheme-handler/vmess=other.desktop\r\n'
+        self.chosen.write_bytes(before.encode('utf-8'))
+        folder = self.home / 'system' / 'applications'
+        folder.mkdir(parents=True)
+        (folder / 'mimeinfo.cache').write_bytes(b'[MIME Cache]\r\nx-scheme-handler/trojan=their.desktop;\r\n')
+        now = links.turn(self.layout, True)
+        self.assertEqual((now['on'], sorted(now['other'])), (True, ['trojan', 'vmess']))
+        self.assertNotIn('x-scheme-handler/trojan;', self.entry.read_text())
+        self.assertFalse(links.turn(self.layout, False)['on'])
+        self.assertNotIn(links.DESKTOP_NAME, self.chosen.read_text())
+        self.assertFalse(self.entry.exists())
 
     def test_a_portable_copy_writes_nothing(self):
         portable = desktop.Layout(self.layout.data, self.home, self.home, 'portable', self.home, '')
@@ -325,6 +348,28 @@ class OneLink(Place):
             self.assertTrue(links.received(host, LINK, told=False)['ok'])
         self.assertEqual(host.opened, ['http://127.0.0.1:5000/?ob=open-link#unblock'])
 
+    def test_a_second_link_within_tab_pause_after_take_still_asks_to_open(self):
+        now = [10.0]
+        waiting = links.Waiting(clock=lambda: now[0])
+        host = self.host()
+        with patch.object(links, 'WAITING', waiting), patch.object(links, 'enabled', return_value=True):
+            links.received(host, LINK)
+            self.assertEqual(len(host.opened), 1)
+            self.assertEqual(waiting.take(), LINK)
+            now[0] += 0.5
+            links.received(host, LINK)
+            self.assertEqual(len(host.opened), 1)
+            self.assertEqual(waiting.look(), dict(id=2, open=True))
+
+    def test_a_failed_open_interface_lets_an_open_page_take_the_link(self):
+        opened = []
+        host = SimpleNamespace(layout=self.layout, url='http://127.0.0.1:5000/', _quitting=False,
+                               open_interface=lambda url: (opened.append(url), dict(opened=False, reason='x'))[1])
+        with patch.object(links, 'enabled', return_value=True):
+            self.assertTrue(links.received(host, LINK)['ok'])
+        self.assertEqual(opened, ['http://127.0.0.1:5000/?ob=open-link#unblock'])
+        self.assertEqual(links.WAITING.look(), dict(id=1, open=True))
+
     def test_the_launcher_knows_the_same_word(self):
         self.assertEqual(launcher.OPEN_LINK, links.FLAG)
 
@@ -389,6 +434,17 @@ class MacOS(Place):
         self.helper.unlink()
         links.renew(self.layout)
         self.assertEqual(links.status(self.layout)['reason'], 'bundle')
+
+    def test_renew_repairs_missing_program_file_and_on_skips_empty_schemes(self):
+        links.turn(self.layout, True)
+        self.command.unlink()
+        links.renew(self.layout)
+        self.assertTrue(self.command.is_file())
+        self.assertTrue(links.status(self.layout)['on'])
+        self.others = dict.fromkeys(links.SCHEMES, 'com.example.other')
+        links._macos_on(self.layout)
+        self.assertFalse(self.bundle.exists())
+        self.assertFalse(self.command.exists())
 
     def test_the_system_starts_the_program_and_the_link_follows(self):
         running, sent, started = [], [], []
