@@ -43,12 +43,15 @@ def unanswered(service):
 
 
 def protected(service):
-    """A wish was switched on while a door is open. It stays open, and both the window and the list of events say so."""
-    if not conflict(service):
-        return wake.nudge(service)          # A way home that has waited for an answer opens now.
+    """A wish was switched on while a door is open. It stays open, and both the window and the list of events say so, once."""
+    hidden = conflict(service)
     for name in ('homeexit', 'sharing'):
-        if name in service.tools and not (name == 'homeexit' and service.private.get(ANSWER) is True):
-            service.event('door_open', name)
+        if (tool := service.tools.get(name)) is not None:
+            if hidden and not (getattr(tool, 'told', False) or name == 'homeexit' and service.private.get(ANSWER) is True):
+                service.event('door_open', name)
+            tool.told = hidden
+    if not hidden and service.private.get(ANSWER) is False:
+        wake.nudge(service)                 # A way home that has waited for an answer opens now.
 
 
 def saved(sharing):

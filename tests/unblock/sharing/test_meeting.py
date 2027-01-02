@@ -503,6 +503,8 @@ class Actions(fixture.Case):
         self.service.save_options(dict(shield='two'))
         self.assertTrue(self.tool()['running'])
         self.assertEqual((self.tool()['asks'], self.codes()[-1]), (True, 'door_open'))
+        self.service.save_options(dict(country='DE'))           # Another choice is no reason to say it again.
+        self.assertEqual(self.codes().count('door_open'), 1)
         self.service.loop.run(self.service.drop('homeexit'))
         with patch.object(home_exit_actions, '_AGAIN', (0, 0)):
             back = self.service.loop.submit(home_exit_actions.come_back(self.service))
@@ -557,6 +559,11 @@ class Actions(fixture.Case):
         self.assertEqual(self.ports.log, [])
         self.ok('sharing.start', confirm=shown['confirm'], agree=True)
         self.assertTrue(self.tool('sharing')['running'])
+        self.service.save_options(dict(country='DE'))
+        self.assertNotIn('door_open', self.codes())             # He knows it already.
+        self.service.save_options(dict(hide_address=False))
+        self.service.save_options(dict(hide_address=True))
+        self.assertEqual(self.codes().count('door_open'), 1)
 
 
     def test_a_saved_home_can_be_asked_about(self):

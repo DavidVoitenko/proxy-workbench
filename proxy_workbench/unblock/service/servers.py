@@ -386,7 +386,7 @@ async def sharing_start(service, job, confirm, agree):
         task.add_done_callback(lambda done: done.cancelled() or done.exception() or asyncio.ensure_future(close()))
         raise
     tool = Tool(view, close)
-    tool.revoked, tool.limits, tool.names = revoked, limits, names
+    tool.revoked, tool.limits, tool.names, tool.told = revoked, limits, names, meeting_actions.conflict(service)
     await service.hold('sharing', tool)
     job.answer = dict(invite=text, invites=[dict(id=row['guest'], name=row['name'], links=row['links'],
                                                  expires=row['expires']) for row in rows])
