@@ -12,15 +12,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  browsers:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+  packages:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - name: Which setting do browsers read
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build the AppImage
         run: |
           sudo apt-get update --quiet
-          sudo apt-get install --yes --no-install-recommends dconf-service dconf-gsettings-backend libglib2.0-bin gsettings-desktop-schemas dbus
-          dbus-run-session -- python3 packaging/linux_packages/probe_browsers.py
+          sudo apt-get install --yes --no-install-recommends binutils squashfs-tools rpm
+          python -m pip install --quiet --requirement requirements.txt pyinstaller==6.22.3
+          python packaging/build_appimage_release.py --dist dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: appimage
+          path: dist/*.AppImage
+          retention-days: 2
+      - name: Install, update and remove on real systems
+        run: bash packaging/linux_packages/check_all.sh dist/*.AppImage x86_64
