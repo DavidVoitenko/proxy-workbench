@@ -143,13 +143,21 @@ class Phone(Device):
         await self.wake()
 
     async def disconnected(self):
-        async with asyncio.timeout(45):
-            while True:
-                status = await self.shell("dumpsys", "activity", "services", APP)
-                if "TunnelService" not in status:
-                    if "INSTRUMENTATION_RESULT: probe=no VPN" in (await self.probe()).splitlines():
-                        return
-                await asyncio.sleep(1)
+        """No service, and the probe has an ordinary network. After an update Wi-Fi of an emulator can be away for a minute."""
+        end, seen = time.monotonic() + 120, []
+        while time.monotonic() < end:
+            running = "TunnelService" in await self.shell("dumpsys", "activity", "services", APP)
+            found = re.search(r"^INSTRUMENTATION_RESULT: probe=(.*)$", await self.probe(), re.M)
+            now = ("the service runs" if running else "no service") + ", " + (found[1] if found else "no answer of the probe")
+            if now == "no service, no VPN":
+                if seen:
+                    print("Before the network was back:", "; ".join(seen), flush=True)
+                return
+            if now not in seen:
+                seen.append(now)
+            await asyncio.sleep(1)
+        await self.explain()
+        raise RuntimeError(f"Not disconnected after {self.step}: {'; '.join(seen)}")
 
     async def manual_stop(self, apk):
         self.begin("manual disconnect and package replacement")
