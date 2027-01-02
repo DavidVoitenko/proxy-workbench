@@ -27,9 +27,13 @@ class Together(unittest.TestCase):
         for code in ('ar', 'fa', 'ur'):
             pack = read(UI / 'i18n' / f'{code}.js', code)
             pack = pack if isinstance(pack, dict) else pack[0]
-            for key in ('link', 'hint', 'drop', 'choose', 'err.ext', 'err.manyFiles'):
+            # `choose` became "Choose a VPN file" when OpenVPN support was added.
+            for key in ('link', 'hint', 'drop', 'err.ext', 'err.manyFiles'):
                 with self.subTest(code=code, key=key):
                     self.assertRegex(pack['workspace.unblock.wgConf.' + key], '\u200e\\.conf')
+            for key in ('link', 'hint', 'drop', 'err.ext'):
+                with self.subTest(code=code, key=key, ext='.ovpn'):
+                    self.assertRegex(pack['workspace.unblock.wgConf.' + key], '\u200e\\.ovpn')
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')

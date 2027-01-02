@@ -74,7 +74,6 @@ class Seeds(unittest.TestCase):
         self.assertFalse([row for row in found['open'] if 'channel' in row['name']])
         self.assertTrue([row for row in found['open'] if row['name'].startswith('\U0001F1E9\U0001F1EA trojan')])
 
-    @unittest.skipIf(os.name == 'nt', 'a script stands for the engine')
     def test_servers_that_have_worked_for_days_come_first_also_from_the_end_of_a_long_list(self):
         # A package lasts for weeks. Of the servers known for a day 77 of 100 worked eight days later, of new ones 28.
         from proxy_workbench.unblock.nodes import links
@@ -96,6 +95,7 @@ class Seeds(unittest.TestCase):
         self.assertEqual({row['server'] for row in found[:30]}, {f'77.{n}.1.1' for n in range(30)})
         self.assertEqual(len(found), seeds.OPEN)
 
+    @unittest.skipIf(os.name == 'nt', 'a script stands for the engine')
     def test_only_servers_that_answer(self):
         with tempfile.TemporaryDirectory() as work:
             engine = Path(work, 'engine')
