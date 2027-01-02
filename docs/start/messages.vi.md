@@ -742,7 +742,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - **Chưa cung cấp thông tin đăng nhập**<br>Thiết lập quyền truy cập cho địa chỉ: thiếu tên đăng nhập và mật khẩu thì proxy có xác thực không thể qua.
 - **Kho bí mật đang bị khóa**<br>Mở khóa kho rồi thử lại: khi không có quyền truy cập, mật khẩu không được điền và địa chỉ không thể qua.
 - **Chưa có bản chụp nào được phát hành**<br>Chạy kiểm tra và phát hành một bộ dữ liệu; các bên dùng không tự động đổi đầu ra.
-- **Nhóm proxy đang trống**<br>Mức thiếu hụt được nêu rõ số lượng và lý do. Không được kết nối trực tiếp dự phòng: hãy bổ sung từ kho dự phòng và các nguồn.
+- **Nhóm proxy đang trống**<br>Không còn proxy hoạt động. Hãy thêm nguồn hoặc chạy kiểm tra. Ứng dụng không kết nối trực tiếp thay thế.
 - **Bản chụp đã cũ**<br>Phát hành bản chụp mới: không được dùng bản hết hạn như hiện hành, nhưng các dòng còn mới vẫn giữ nguyên.
 - **Đồng hồ đã bị lùi lại**<br>Phép đo trước đó không còn hiệu lực sau khi đồng hồ lùi. Hãy chỉnh đồng hồ rồi đo lại.
 - **Thời gian của dòng nằm ở tương lai**<br>Kiểm tra đồng hồ thiết bị rồi đo lại; thời gian đáng ngờ không bao giờ được tính là mới.
@@ -837,11 +837,11 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Mở trang web bị chặn chỉ với một nút](connect.vi.md)
 
-- Chờ một chút: VPN đang khởi động.
+- Chờ một chút: ứng dụng đang bận tìm kiếm hoặc khởi động VPN.
 - Không được. Hãy thử lại.
 - Chưa có thông tin để gửi. Hãy kiểm tra trước.
-- Không thể kết nối.
-- Kết nối đã bị ngắt.
+- Không thể kết nối. Hãy thử lại hoặc thử từ mạng khác.
+- Kết nối đã bị ngắt. Hãy chạm nút để kết nối lại.
 - VPN chưa khởi động. Hãy thử lại. Nếu vẫn không được, hãy khởi động lại điện thoại.
 - VPN chưa khởi động.
 - Kiểm tra không thành công.
@@ -854,7 +854,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Bộ kết nối không khởi động hoặc không phản hồi.
 - Điện thoại này đã ghi nhận một lỗi gần đây.
 - VPN đã dừng
-- Không mở được cổng nội bộ. Hãy thử lại.
+- Không bật được chia sẻ. Hãy thử lại hoặc đóng các ứng dụng chia sẻ Internet khác.
 - VPN chưa kết nối. Hãy kết nối trước khi chia sẻ.
 - Không tạo được ảnh. Hãy giải phóng bớt bộ nhớ điện thoại rồi thử lại.
 - Kiểm tra thất bại
@@ -883,7 +883,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 [Đã kết nối nhưng không mở được gì](connected-but-nothing-opens.vi.md)
 
 - Không có mạng. Hãy bật Wi-Fi hoặc dữ liệu di động.
-- Mạng đã kết nối nhưng Internet không phản hồi.
+- Mạng đã kết nối nhưng Internet không phản hồi. Hãy kiểm tra bộ định tuyến, số dư hoặc chọn mạng khác.
 - Không có mạng hoặc mạng đã thay đổi trong lúc kiểm tra. Hãy thử lại.
 - Không có Internet. Hãy kiểm tra Wi-Fi, dữ liệu di động hoặc số dư rồi thử lại.
 - Không có mạng
@@ -893,7 +893,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Chưa xác nhận được Internet trên mạng này.
 - Mạng này không có Internet.
 - Hiện tại: không có Wi-Fi
-- Không tìm thấy địa chỉ Wi-Fi hoặc điểm phát sóng nội bộ.
+- Điện thoại chưa kết nối Wi-Fi và điểm phát sóng đang tắt. Hãy bật một trong hai rồi thử lại.
 - Không có Internet
 - Đang chờ mạng.
 
@@ -915,7 +915,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Mở trang web bị chặn chỉ với một nút](connect.vi.md)
 
-- Internet hoạt động nhưng mạng này chặn tất cả những gì chúng tôi đã thử.
+- Internet hoạt động nhưng mạng này chặn tất cả những gì chúng tôi đã thử. Dùng mạng khác thường hiệu quả nhất.
 - Trong thời gian đó, các trang web sẽ không mở được.
 - Chưa có máy chủ nào sẵn sàng và danh sách công khai đang tắt.
 - Chưa tải danh sách máy chủ.
@@ -928,11 +928,11 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Chọn quốc gia](choose-country.vi.md)
 
-- Hiện không có máy chủ nào ở quốc gia này phản hồi.
-- No working server was found outside the countries you left out. Allow some of them again or add your own server.
-- The previous server does not answer any more. This connection stays.
-- Hiện không có máy chủ nào phản hồi.
-- Không tìm thấy máy chủ nào dùng được với các dịch vụ bạn đã chọn
+- Hiện không có máy chủ nào ở quốc gia này phản hồi. Hãy thử lại sau, hoặc chọn “Chọn quốc gia nhanh nhất” trong “Cách khác”.
+- Không tìm thấy máy chủ hoạt động ngoài các quốc gia bạn đã loại trừ. Hãy cho phép lại một số quốc gia hoặc thêm máy chủ của bạn.
+- Máy chủ trước không còn phản hồi. Kết nối này vẫn được giữ nguyên.
+- Hiện không có máy chủ nào phản hồi. Hãy thử lại sau ít phút hoặc từ mạng khác.
+- Không tìm thấy máy chủ nào dùng được với tất cả dịch vụ bạn đã chọn. Hãy chạm “Dùng máy chủ bất kỳ” trong “Cách khác” hoặc thử lại sau.
 - Trang web này không mở được qua bất kỳ máy chủ nào đã thử. Proxy riêng có địa chỉ mạng tại nhà thường giúp được.
 - Khi dùng máy chủ này, trang web sẽ thấy địa chỉ thật của bạn. Tùy chọn “Luôn ẩn địa chỉ của tôi” đang bật nên mọi thứ vẫn bị chặn.
 - Máy chủ phản hồi, nhưng chưa thể xác nhận máy chủ ẩn địa chỉ của bạn. Tùy chọn “Luôn ẩn địa chỉ của tôi” đang bật nên mọi thứ vẫn bị chặn.
@@ -1020,30 +1020,30 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Kết nối máy chủ riêng của bạn](i-have-a-key.vi.md)
 
-- Đây không giống liên kết máy chủ. Hãy sao chép lại toàn bộ, từ đầu đến cuối.
-- Ứng dụng không hỗ trợ loại máy chủ này. Hãy xin liên kết khác từ nơi bạn nhận liên kết này.
-- Có quá nhiều máy chủ cùng lúc. Hãy thêm từng phần hoặc xóa bớt.
-- Không tải được danh sách máy chủ. Các máy chủ cũ vẫn còn. Hãy kiểm tra địa chỉ hoặc thử mạng khác.
+- Không đọc được thông tin này hoặc có giá trị không hợp lệ. Hãy kiểm tra rồi dán hoặc chọn lại.
+- Liên kết này dùng loại máy chủ hoặc tùy chọn mà ứng dụng không hỗ trợ. Hãy xin liên kết khác từ nơi bạn nhận liên kết này.
+- Như vậy là quá nhiều cùng lúc. Hãy bớt ra hoặc thêm từng phần.
+- Không tải được danh sách máy chủ. Những gì bạn có trước đó vẫn còn. Hãy kiểm tra địa chỉ, thử lại sau hoặc từ mạng khác.
 - Máy chủ của bạn không phản hồi.
 - Không thể so sánh các địa chỉ. Đây là máy chủ của bạn. Nếu máy chủ này đặt ở nhà bạn, các trang web sẽ thấy địa chỉ của bạn. Kết nối?
-- Không đọc được máy chủ đã lưu.
-- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
-- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
-- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
-- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
-- Enter both the name and the password.
-- This file wants to start programs on your device. The app never does that, so it did not take the file.
-- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
+- Không đọc được các máy chủ đã lưu. Hãy xóa tại đây và bắt đầu lại.
+- Tệp OpenVPN này bị cắt bớt, bị hỏng hoặc ghép từ nhiều tệp khác nhau. Hãy xin gửi lại tệp.
+- Chứng chỉ trong tệp OpenVPN này đã hết hạn. Hãy xin tệp mới.
+- Một số phần của VPN này nằm ở tệp khác. Hãy xin một tệp .ovpn chứa đủ mọi thứ, hoặc mở tất cả cùng lúc trong chương trình trên máy tính.
+- Tệp này còn được bảo vệ bằng một mật khẩu khác. Hãy mở tệp trong chương trình trên máy tính rồi chuyển máy chủ sang điện thoại từ đó.
+- Hãy nhập cả tên lẫn mật khẩu.
+- Tệp này muốn chạy chương trình trên thiết bị của bạn. Ứng dụng không bao giờ làm vậy nên đã bỏ qua tệp.
+- Tệp OpenVPN này yêu cầu tính năng mà ứng dụng không hỗ trợ. Hãy xin tệp thông thường cho OpenVPN Connect có “dev tun” và chứng chỉ.
 - Không đọc được máy chủ đã lưu
 - Máy chủ của bạn không phản hồi
 - Không đọc được dữ liệu ứng dụng đã lưu.
 - Không đọc được nhóm máy chủ đã lưu. Chạm “Xóa nhóm máy chủ”, rồi mở lại tệp.
-- Không chấp nhận tệp. Hãy kiểm tra định dạng (.pwb hoặc .txt), dung lượng và máy chủ trùng lặp.
+- Không chấp nhận tệp. Hãy kiểm tra xem tệp có mở được không, định dạng (.pwb hoặc .txt), dung lượng và máy chủ trùng lặp.
 - Chưa xác nhận lưu. Hãy kiểm tra danh sách máy chủ.
-- Sai cụm từ hoặc tệp bị hỏng
+- Sai cụm từ hoặc tệp bị hỏng. Hãy kiểm tra cụm từ hoặc chọn tệp khác.
 - Lựa chọn đã cũ. Hãy kiểm tra lại máy chủ và ứng dụng.
 - Nhập IPv4 công khai, không kèm cổng
-- Nhập 1–8 tên khác nhau của ứng dụng đã cài, cách nhau bằng dấu phẩy. Không thể chọn VPN này và ứng dụng dùng chung UID
+- Nhập 1–8 tên khác nhau của ứng dụng đã cài, cách nhau bằng dấu phẩy. Không thể chọn VPN này và các phần của hệ thống.
 - Các máy chủ này đã hết hạn và sẽ không được thêm.
 - Đây là địa chỉ của một trang web thông thường, không phải địa chỉ máy chủ.
 - Không nhận dạng được hoặc không hỗ trợ: ….
@@ -1055,8 +1055,8 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Kết nối qua proxy riêng của tôi](own-proxy.vi.md)
 
-- Đây là SOCKS4, không dùng được ở đây. Hãy xin nhà cung cấp SOCKS5 hoặc HTTP.
-- Đặt địa chỉ IPv6 trong ngoặc vuông: \[2001:db8::1\]:1080.
+- Loại proxy cũ này (SOCKS4) không được hỗ trợ. Hãy xin người bán SOCKS5 hoặc HTTP.
+- Đặt địa chỉ có dấu hai chấm trong ngoặc vuông, ví dụ \[2001:db8::1\]:1080.
 - Hiện không phản hồi
 - Không mở được danh sách trên mạng này. Hãy thử mạng khác.
 - Không khởi động được proxy
@@ -1077,7 +1077,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 [Cách tắt hoặc gỡ bất kỳ VPN nào](turn-off-vpn.vi.md)
 
 - VPN đang bật và gây cản trở. Hãy tắt VPN rồi thử lại.
-- Android chỉ cho phép dùng một VPN cùng lúc. Nếu VPN do nơi làm việc bật, chỉ họ mới có thể tắt.
+- Android chỉ cho phép dùng một VPN cùng lúc. Hãy tắt VPN kia trong cài đặt. Nếu VPN do nơi làm việc bật, chỉ họ mới có thể tắt.
 - VPN khác đang bật và chặn ứng dụng này.
 - Lưu lượng đi qua ứng dụng VPN khác.
 - VPN khác che giấu loại mạng này.
@@ -1093,8 +1093,8 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Chọn những gì đi qua VPN](whole-computer.vi.md)
 
-- Android cần bạn cho phép kết nối.
-- This way needs your yes, and there is none now. Choose below.
+- Android cần bạn cho phép VPN. Hãy đồng ý trong cửa sổ của Android.
+- Cách này cần sự đồng ý của bạn, nhưng hiện chưa có. Hãy chọn bên dưới.
 - Android chưa nhận được sự cho phép dùng VPN. Hãy chạm nút lần nữa và đồng ý trong cửa sổ Android.
 - Chưa được cấp quyền VPN.
 - Android có thể dừng VPN để tiết kiệm pin.
@@ -1102,12 +1102,12 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Giới hạn dữ liệu nền có thể dừng VPN.
 - Một số thông báo đang tắt. Bạn có thể bỏ lỡ khi trạng thái VPN thay đổi.
 - Không thể để ứng dụng này nằm ngoài VPN: ….
-- This app cannot be chosen: it is the VPN itself or a part of the system.
+- Không thể chọn ứng dụng này: đây là chính VPN hoặc một phần của hệ thống.
 - Danh sách ứng dụng đã cũ. Đường hầm đã tạm dừng. Hãy ngắt kết nối rồi chọn lại.
 - Kiểm tra ứng dụng, nhóm máy chủ và quyền. Lưu lượng vẫn hoạt động bình thường.
 - Kiểm tra quyền và máy chủ của bạn.
-- Tor is switched off in the settings. Turn it on there.
-- First accept the terms of Cloudflare on the page WARP.
+- Tor đang tắt trong cài đặt. Hãy bật ở đó.
+- Trước tiên, hãy chấp nhận điều khoản của Cloudflare trên trang WARP.
 - Kiểm tra quyền và nhóm máy chủ đã lưu.
 - Đang đi qua VPN. Trên xe có thể không khởi động được.
 
@@ -1137,7 +1137,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Hiện không có cặp máy chủ nào hoạt động cùng nhau. Kết nối qua một máy chủ?
 - Hiện không tìm thấy đường kết nối kín. Kết nối qua một máy chủ không?
 - Hiện không tìm thấy đường kết nối kín. Bạn đã chọn luôn ẩn địa chỉ nên không dùng cách bảo vệ yếu hơn.
-- Hiện chưa thể đăng ký qua máy chủ. Hãy thử lại sau.
+- Hiện chưa thể đăng ký qua máy chủ. Hãy kiểm tra xem VPN có đang bật và hoạt động không, rồi thử lại sau.
 - Trước tiên, hãy chấp nhận điều khoản của Cloudflare để dùng bảo vệ kín. Thiết bị sẽ được đăng ký qua máy chủ để Cloudflare không thấy địa chỉ của bạn.
 - Không thể dùng khi hai máy chủ liên tiếp đang bật.
 - Không dùng được khi đang bật hai máy chủ liên tiếp.
@@ -1173,7 +1173,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Cần có máy chủ đang hoạt động để chia sẻ. Không thể chia sẻ khi dùng chế độ không qua máy chủ.
 - Chưa có thiết bị nào được phép trong phiên này.
 - Không có ứng dụng nào ở đây mở được liên kết này. Hãy quét mã bằng điện thoại hoặc nhập địa chỉ.
-- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
+- Android đang ngăn ứng dụng kết nối với các thiết bị trong mạng Wi-Fi của bạn. Mở cài đặt ứng dụng, rồi chọn “Quyền” → “Thiết bị ở gần” → “Cho phép”. VPN vẫn hoạt động khi không bật quyền này.
 
 <a id="android-cable"></a>
 
@@ -1185,14 +1185,14 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Từ nhà phát triển, nhưng dành cho loại thiết bị khác nên không dùng được ở đây.
 - Tệp từ nhà phát triển nhưng không mới hơn phiên bản của bạn.
 - Ứng dụng giả mạo ứng dụng này nhưng có chữ ký của người khác. Đừng cài đặt.
-- Tệp không phải từ nhà phát triển ứng dụng này. Tệp đã bị xóa.
+- Không có gì xác nhận tệp này là từ nhà phát triển ứng dụng nên tệp đã bị xóa. Hãy tải lại sau.
 - Không thể tải ứng dụng từ nguồn nào. Hãy kết nối trước hoặc thử lại sau.
 - Android không mở trình cài đặt. Hãy thử lại hoặc cài ứng dụng từ tệp.
 - Tệp đã bị xóa. Hãy tải lại.
 - Địa chỉ phải bắt đầu bằng https:// và dẫn đến một thư mục.
 - Phiên bản mới hơn từ nhà phát triển. Chữ ký hợp lệ.
 - Ứng dụng khác. Không rõ ai đã tạo ứng dụng này.
-- The file needs … of free space on this device.
+- Tệp này cần … dung lượng trống trên thiết bị.
 
 <a id="android-files"></a>
 
@@ -1200,15 +1200,15 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Chuyển ứng dụng khi không có Internet](without-internet.vi.md)
 
-- Tệp bị hỏng hoặc đã bị sửa đổi khi truyền. Hãy xin gửi lại.
+- Tệp này không phù hợp: tệp trống, bị hỏng, quá lớn hoặc khác loại. Hãy xin gửi lại hoặc chọn tệp khác.
 - Mật khẩu không đúng. Hãy kiểm tra rồi thử lại.
 - Tệp được tạo bằng phiên bản mới hơn. Hãy cập nhật ứng dụng.
 - Quá nhiều máy chủ để hiển thị bằng mã. Hãy chọn ít máy chủ hơn hoặc gửi tệp.
-- Không thể lưu. Hãy kiểm tra dung lượng trống trên điện thoại.
+- Không thể lưu. Hãy kiểm tra dung lượng trống trên điện thoại rồi thử lại.
 - Tệp này thuộc ứng dụng khác. Hãy xin liên kết thông thường.
 - Chọn nội dung muốn chia sẻ: máy chủ hoặc ứng dụng.
-- The picture was not saved. Check the free space and try again.
-- Không lưu được. Hãy kiểm tra dung lượng trống.
+- Không lưu được ảnh. Hãy kiểm tra dung lượng trống rồi thử lại.
+- Không lưu được. Hãy kiểm tra dung lượng trống trên điện thoại rồi thử lại.
 - Còn rất ít dung lượng trống (…).
 - Dung lượng trống sắp hết (…).
 - Điện thoại này không có ứng dụng mở tệp.
@@ -1217,7 +1217,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Đọc mã bị lỗi. Hãy đưa mã ra quét lại.
 - Không mở được camera. Hãy đóng ứng dụng khác đang dùng camera hoặc chọn ảnh có mã.
 - Chưa cho phép dùng camera. Hãy cấp quyền trong phần cài đặt Android hoặc chọn ảnh có mã.
-- Không tìm thấy mã QR trong ảnh. Hãy chọn ảnh rõ hơn.
+- Không đọc được mã QR từ tệp này. Hãy chọn ảnh rõ nét hoặc đưa mã ra trước camera.
 - Mã này thuộc bộ khác. Hãy đưa ra các mã trong cùng một bộ.
 - Thiết bị này không có camera. Hãy mở ảnh mã hoặc một tệp.
 - Không có ứng dụng nào ở đây mở được liên kết này. Hãy sao chép địa chỉ rồi mở ở nơi khác.

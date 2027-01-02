@@ -791,7 +791,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - **Gizli bilgi deposu kilitli**<br>Deponun kilidini açıp yeniden deneyin: erişim olmadan parola kullanılamaz ve adres denetimi geçemez.
 - **Kimlik bilgileri sağlanmadı**<br>Adres için erişim bilgilerini ayarlayın: kullanıcı adı ve parola olmadan kimlik doğrulamalı proxy denetimi geçemez.
 - **Dosya veya kaynak tanınmadı**<br>Biçimi kontrol edin: TXT, CSV, JSON veya URI. Hatalı satır içe aktarma raporunda görünür.
-- **Havuz boş**<br>Eksik miktar bir sayı ve gerekçeyle gösterilir. Doğrudan bağlantıya geçilemez: rezerv ve kaynaklardan yeniden doldurun.
+- **Havuz boş**<br>Çalışan proxy kalmadı. Kaynak ekleyin veya bir kontrol başlatın. Uygulama onların yerine doğrudan bağlanmaz.
 
 <a id="window"></a>
 
@@ -837,11 +837,11 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Engelli siteleri tek düğmeyle açın](connect.tr.md)
 
-- Biraz bekleyin: VPN başlıyor.
+- Biraz bekleyin: uygulama arama yapıyor veya VPN’i başlatıyor.
 - Olmadı. Yeniden deneyin.
 - Henüz anlatılacak bir şey yok. Önce bir denetim yapın.
-- Bağlanılamadı.
-- Bağlantı kapatıldı.
+- Bağlanılamadı. Yeniden veya başka bir ağdan deneyin.
+- Bağlantı kesildi. Yeniden bağlanmak için düğmeye dokunun.
 - VPN başlamadı. Yeniden deneyin. İşe yaramazsa telefonu yeniden başlatın.
 - VPN başlamadı.
 - Denetim başarısız.
@@ -854,7 +854,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Bağlantı altyapısı başlamadı veya yanıt vermedi.
 - Bu telefonda yakın zamanda bir uygulama çökmesi kaydedildi.
 - VPN durdu
-- Yerel bağlantı noktası açılamadı. Yeniden deneyin.
+- Paylaşım başlatılamadı. Yeniden deneyin veya internet paylaşan diğer uygulamaları kapatın.
 - VPN henüz bağlı değil. Paylaşmak için önce bağlanın.
 - Görsel oluşturulamadı. Telefonda biraz yer açıp yeniden deneyin.
 - Denetim hatası
@@ -883,7 +883,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 [Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
 
 - Ağ yok. Wi-Fi’yi veya mobil veriyi açın.
-- Ağ var ama internet yanıt vermiyor.
+- Ağ var ama internet yanıt vermiyor. Yönlendiriciyi veya bakiyenizi kontrol edin ya da başka bir ağ seçin.
 - Ağ yok veya denetim sırasında değişti. Yeniden deneyin.
 - İnternet yok. Wi-Fi’yi, mobil veriyi veya bakiyenizi denetleyip yeniden deneyin.
 - Ağ yok
@@ -893,7 +893,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Bu ağda internet bağlantısı henüz doğrulanmadı.
 - Bu ağda internet yok.
 - Şimdi: Wi-Fi yok
-- Yerel Wi-Fi veya erişim noktası adresi bulunamadı.
+- Telefon Wi-Fi’ye bağlı değil ve erişim noktası kapalı. Birini açıp yeniden deneyin.
 - İnternet yok
 - Ağ bekleniyor.
 
@@ -915,7 +915,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Engelli siteleri tek düğmeyle açın](connect.tr.md)
 
-- İnternet çalışıyor ama bu ağ denediğimiz her şeyi engelliyor.
+- İnternet çalışıyor ama bu ağ denediğimiz her şeyi engelliyor. En çok başka bir ağ işe yarar.
 - O zamana kadar siteler açılmaz.
 - Hazır sunucu yok ve herkese açık listeler kapalı.
 - Sunucu listeleri henüz yüklenmedi.
@@ -928,11 +928,11 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Ülke seçin](choose-country.tr.md)
 
-- Bu ülkedeki hiçbir sunucu şu an yanıt vermiyor.
-- No working server was found outside the countries you left out. Allow some of them again or add your own server.
-- The previous server does not answer any more. This connection stays.
-- Şu an hiçbir sunucu yanıt vermiyor.
-- Seçtiğiniz hizmetlerin çalıştığı bir sunucu bulunamadı
+- Bu ülkedeki hiçbir sunucu şu an yanıt vermiyor. Daha sonra deneyin veya “Diğer yollar” altından “En hızlı ülkeyi kullan”ı seçin.
+- Hariç tuttuğunuz ülkeler dışında çalışan sunucu bulunamadı. Bazılarına yeniden izin verin veya kendi sunucunuzu ekleyin.
+- Önceki sunucu artık yanıt vermiyor. Mevcut bağlantı korunuyor.
+- Şu an hiçbir sunucu yanıt vermiyor. Biraz sonra veya başka bir ağdan yeniden deneyin.
+- Seçili hizmetlerin tümüyle çalışan sunucu yok. “Diğer yollar” altında “Herhangi bir sunucu olur”a dokunun veya daha sonra deneyin.
 - Bu site denenen hiçbir sunucuyla açılmadı. Ev adresli kendi proxy’niz çoğu zaman işe yarar.
 - Bu sunucuyla siteler kendi adresinizi görebilir. “Adresimi her zaman gizle” açık, bu yüzden her şey kapalı kalıyor.
 - Sunucu yanıt veriyor, ancak adresinizi gizlediği kesin değil. “Adresimi her zaman gizle” açık, bu yüzden her şey kapalı kalıyor.
@@ -1020,30 +1020,30 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Kendi sunucunuzu bağlayın](i-have-a-key.tr.md)
 
-- Bu bir sunucu bağlantısına benzemiyor. Baştan sona yeniden kopyalayın.
-- Uygulama bu tür sunucuyu desteklemiyor. Veren kişiden başka bir bağlantı isteyin.
-- Bir seferde çok fazla sunucu. Parça parça ekleyin veya bazılarını silin.
-- Sunucu listesi yüklenmedi. Önceki sunucular duruyor. Adresi kontrol edin veya başka bir ağ deneyin.
-- Sunucunuz yanıt vermiyor.
+- Bu bilgiler okunamadı veya bir değer geçersiz. Kontrol edip yeniden yapıştırın ya da seçin.
+- Bu bağlantı, uygulamanın desteklemediği bir sunucu türü veya ayar içeriyor. Aldığınız yerden başka bir bağlantı isteyin.
+- Bir seferde çok fazla. Bazılarını çıkarın veya parça parça ekleyin.
+- Sunucu listesi yüklenmedi. Önceki sunucularınız duruyor. Adresi kontrol edin, daha sonra veya başka bir ağdan deneyin.
+- Sunucunuz yanıt vermiyor. Açık olduğundan emin olun veya başka bir ağ deneyin.
 - Adresler karşılaştırılamadı. Bu sizin sunucunuz. Bu sunucu evinizdeyse siteler adresinizi görür. Bağlanmak ister misiniz?
-- Kayıtlı sunucular okunamıyor.
-- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
-- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
-- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
-- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
-- Enter both the name and the password.
-- This file wants to start programs on your device. The app never does that, so it did not take the file.
-- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
+- Kayıtlı sunucular okunamıyor. Buradan silip yeniden başlayın.
+- Bu OpenVPN dosyası yarım, bozuk ya da farklı dosyaların parçalarından birleştirilmiş. Yeniden isteyin.
+- Bu OpenVPN dosyasındaki sertifika artık geçerli değil. Yeni bir dosya isteyin.
+- Bu VPN’in parçaları başka dosyalarda duruyor. Her şeyin içinde olduğu tek bir .ovpn dosyası isteyin veya hepsini bilgisayardaki programda birlikte açın.
+- Bu dosya başka bir parolayla kilitlenmiş. Bilgisayardaki programda açıp sunucuyu oradan telefona aktarın.
+- Hem adı hem de parolayı girin.
+- Bu dosya cihazınızda program çalıştırmak istiyor. Uygulama bunu asla yapmadığı için dosyayı almadı.
+- Bu OpenVPN dosyası uygulamanın yapamadığı bir şey istiyor. “dev tun” ve sertifika içeren sıradan bir OpenVPN Connect dosyası isteyin.
 - Kayıtlı sunucular okunamıyor
 - Sunucunuz yanıt vermiyor
 - Kaydedilen uygulama verileri okunamıyor.
 - Kayıtlı havuz okunamıyor. “Havuzu sil” düğmesine dokunup dosyayı yeniden açın.
-- Dosya kabul edilmedi. Biçimi (.pwb veya .txt), boyutu ve yinelenen sunucuları denetleyin.
+- Dosya kabul edilmedi. Açılıp açılmadığını, biçimini (.pwb veya .txt), boyutunu ve yinelenen sunucuları denetleyin.
 - Kaydetme doğrulanmadı. Sunucu listesini denetleyin.
-- Yanlış ifade veya bozuk dosya
+- Yanlış ifade veya bozuk dosya. İfadeyi kontrol edin ya da başka bir dosya seçin.
 - Seçim güncel değil. Sunucuyu ve uygulamaları yeniden denetleyin.
 - Bağlantı noktası olmadan genel bir IPv4 girin
-- Kurulu uygulamaların 1–8 farklı adını virgülle ayırarak yazın. Bu VPN ve ortak UID kullanan uygulamalar seçilemez
+- Kurulu uygulamaların 1–8 farklı adını virgülle ayırarak yazın. Bu VPN ve sistemin parçaları seçilemez.
 - Bu sunucuların süresi doldu, eklenmeyecekler.
 - Bu bir sunucunun değil, sıradan bir sayfanın adresi.
 - Tanınmayan veya desteklenmeyen: ….
@@ -1055,8 +1055,8 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Kendi proxy'm üzerinden bağlanın](own-proxy.tr.md)
 
-- Bu SOCKS4, burada çalışmaz. Satıcıdan SOCKS5 veya HTTP isteyin.
-- IPv6 adresini köşeli paranteze alın: \[2001:db8::1\]:1080.
+- Bu eski proxy türü (SOCKS4) desteklenmiyor. Satıcıdan SOCKS5 veya HTTP isteyin.
+- İki nokta üst üste içeren adresi köşeli paranteze alın: \[2001:db8::1\]:1080.
 - Şu an yanıt vermiyor
 - Listeler bu ağda açılmadı. Başka bir ağ deneyin.
 - Proxy başlatılamadı
@@ -1077,7 +1077,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 [Herhangi bir VPN nasıl kapatılır veya kaldırılır](turn-off-vpn.tr.md)
 
 - Açık olan bir VPN engel oluyor. Kapatıp yeniden deneyin.
-- Android aynı anda yalnızca bir VPN’e izin verir. İşvereniniz açtıysa yalnızca o kapatabilir.
+- Android aynı anda yalnızca bir VPN’e izin verir. Diğerini ayarlardan kapatın. İşvereniniz açtıysa yalnızca o kapatabilir.
 - Başka bir VPN açık ve bu uygulamayı engelliyor.
 - Trafik başka bir VPN uygulamasından geçiyor.
 - Başka bir VPN bu ağın türünü gizliyor.
@@ -1093,8 +1093,8 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [VPN'den nelerin geçeceğini seçin](whole-computer.tr.md)
 
-- Android, bağlanmak için izninizi bekliyor.
-- This way needs your yes, and there is none now. Choose below.
+- Android, VPN için izninizi bekliyor. Açılan pencerede onaylayın.
+- Bu yöntem onayınızı gerektiriyor ama şu an verilmemiş. Aşağıdan seçin.
 - Android VPN iznini almadı. Düğmeye yeniden dokunup Android penceresinde izin verin.
 - VPN izni verilmedi.
 - Android pil tasarrufu için VPN’i durdurabilir.
@@ -1102,12 +1102,12 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Arka plan verisi kısıtlamaları VPN’i durdurabilir.
 - Bazı bildirimler kapalı. VPN durumundaki değişiklikleri kaçırabilirsiniz.
 - Bu uygulama VPN dışında kalamaz: ….
-- This app cannot be chosen: it is the VPN itself or a part of the system.
+- Bu uygulama seçilemez: VPN’in kendisi veya sistemin bir parçası.
 - Uygulama seçimi güncel değil. Tünel duraklatıldı. Bağlantıyı kesip yeniden seçin.
 - Uygulamaları, havuzu ve izni denetleyin. Trafik her zamanki gibi akıyor.
 - İzni ve sunucularınızı kontrol edin.
-- Tor is switched off in the settings. Turn it on there.
-- First accept the terms of Cloudflare on the page WARP.
+- Tor ayarlarda kapalı. Oradan açın.
+- Önce WARP sayfasında Cloudflare koşullarını kabul edin.
 - İzni ve kayıtlı havuzu denetleyin.
 - VPN üzerinden gider. Arabada başlamayabilir.
 
@@ -1172,7 +1172,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Paylaşım için etkin bir sunucu gerekir. Sunucusuz modda paylaşılamaz.
 - Bu oturumda henüz izin verilen cihaz yok.
 - Burada bu bağlantıyı açabilecek uygulama yok. Kodu telefonla tarayın veya adresi yazın.
-- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
+- Android bu uygulamanın Wi-Fi ağınızdaki cihazlara erişmesini engelliyor. Uygulama ayarlarını açıp İzinler → Yakındaki cihazlar → İzin ver yolunu izleyin. VPN bu izin olmadan da çalışır.
 
 <a id="android-cable"></a>
 
@@ -1184,14 +1184,14 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Geliştiricilerden, ancak başka tür bir cihaz için. Burada kullanılamaz.
 - Geliştiricilerden, ama sizinkinden yeni değil.
 - Bu uygulama gibi görünüyor ama başkası imzalamış. Kurmayın.
-- Dosya bu uygulamanın geliştiricilerinden değil. Silindi.
+- Bu dosyanın uygulamanın geliştiricilerinden geldiğine dair kanıt yok, bu yüzden silindi. Daha sonra yeniden indirin.
 - Uygulama hiçbir yerden indirilemedi. Önce bağlanın veya daha sonra deneyin.
 - Android kurucuyu açmadı. Yeniden deneyin veya uygulamayı dosyadan kurun.
 - Dosya artık yok. Yeniden alın.
 - Adres https:// ile başlamalı ve bir klasöre götürmeli.
 - Geliştiricilerden daha yeni bir sürüm. İmza doğru.
 - Başka bir uygulama. Kimin yaptığı bilinmiyor.
-- The file needs … of free space on this device.
+- Bu dosya için cihazda … boş alan gerekiyor.
 
 <a id="android-files"></a>
 
@@ -1199,15 +1199,15 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Uygulamayı internet olmadan paylaşın](without-internet.tr.md)
 
-- Dosya bozuk veya yolda değiştirilmiş. Yeniden isteyin.
+- Bu dosya uygun değil: boş, bozuk, çok büyük veya başka türden. Yeniden isteyin ya da başka bir dosya seçin.
 - Parola yanlış. Kontrol edip yeniden deneyin.
 - Bu, daha yeni bir sürümle yapılmış. Uygulamayı güncelleyin.
 - Bu, kodlar için çok fazla. Daha az sunucu seçin veya dosya gönderin.
 - Kaydedilemedi. Telefonda boş alan olup olmadığını kontrol edin.
 - Bu dosya başka bir programa ait. Normal bir bağlantı isteyin.
 - Ne paylaşacağınızı seçin: sunucular mı, uygulama mı?
-- The picture was not saved. Check the free space and try again.
-- Kaydedilemedi. Boş alanı kontrol edin.
+- Görsel kaydedilemedi. Boş alanı kontrol edip yeniden deneyin.
+- Kaydedilemedi. Telefondaki boş alanı kontrol edip yeniden deneyin.
 - Çok az boş alan kaldı (…).
 - Boş alan azalıyor (…).
 - Bu telefonda dosya açan bir uygulama yok.
@@ -1216,7 +1216,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Kod hatalı okundu. Bir daha gösterin.
 - Kamera açılmadı. Kamerayı kullanan diğer uygulamaları kapatın veya kodun resmini seçin.
 - Kameraya izin verilmedi. Android ayarlarından izin verin veya kodun resmini seçin.
-- Resimde QR kod bulunamadı. Daha net bir resim seçin.
+- Bu dosyadan QR kod okunamadı. Daha net bir resim seçin veya kodu kameraya gösterin.
 - Bu kod başka bir diziden. Tek bir dizinin kodlarını gösterin.
 - Bu cihazda kamera yok. Kodun resmini veya bir dosyayı açın.
 - Burada bu bağlantıyı açabilecek uygulama yok. Adresi kopyalayın, başka yerde açın.

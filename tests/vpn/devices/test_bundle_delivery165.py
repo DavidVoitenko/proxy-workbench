@@ -213,9 +213,13 @@ class Desktop(unittest.TestCase):
             page.locator('#workspace-mode').click()
         nav.click()
         panel = page.locator('#device-bundle-review')
+        expect(panel).to_be_visible()
         panel.locator('summary').click()
+        expect(panel.locator('details')).to_have_attribute('open', '')
         button = test_personal_browser.PersonalBrowser.button
-        button(panel, 'Add bundle').click()
+        add_bundle = button(panel, 'Add bundle')
+        expect(add_bundle).to_be_visible()
+        add_bundle.click()
         files = panel.locator('input[type=file]')
         for i, value in enumerate([policy, binary, *sets]):
             files.nth(i).set_input_files(value)

@@ -198,6 +198,7 @@ vpn.avoid: "**[Ülkeleri hariç tutun](@internet).** Görünmek istemediğiniz �
 vpn.check: "**[Hız ve temiz adres](@start_check).** Tek düğmeyle hızı, sitelerin adresi nasıl gördüğünü ve VPN dışına veri çıkıp çıkmadığını öğrenin."
 vpn.opens: "**[Şu an neler açılıyor](@site_fit).** Tek düğme popüler siteleri, yapay zekâ hizmetlerini ve kendi sitelerinizi kontrol eder. Açılmayan site için nedeni söyler ve başka sunucu arar."
 vpn.purpose: "**[Ne için](@testcall).** Video, arama, oyun veya yapay zekâ: uygulama birkaç sunucuyu karşılaştırıp uygun olanı seçer. Deneme araması sesin ulaşıp ulaşmadığını gösterir."
+vpn.pause: "**[Duraklat](@start_pause).** 5, 15 veya 60 dakikalığına ya da bir saat sonra VPN’i kapatın. Windows, Mac ve Linux’ta saatin yanındaki simge de aynı işi yapar."
 vpn.proxy: "**[Kendi proxy’niz](@start_ownproxy).** Satıcının gönderdiği satırı yapıştırın ve **Denetleyin ve bağlanın** düğmesine basın."
 vpn.file: "**[Kendi VPN dosyanız](@start_openvpn).** OpenVPN (.ovpn), WireGuard ve AmneziaWG (.conf): dosyayı seçin, sunucuyu kontrol edin ve bağlanın."
 vpn.next: "**[Sunucu çalışmazsa](@start_connect),** uygulama çalışan bir sonrakine geçer. Size ait sunucuların hiçbiri yanıt vermezse başka birinin sunucusunu kullanmadan önce sorar."

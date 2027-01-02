@@ -6714,8 +6714,8 @@ az:
       tuic: "TUIC"
       wireguard: "WireGuard"
       amneziawg: "AmneziaWG"
-      http: "HTTP proxy"
-      socks5: "SOCKS5 proxy"
+      http: "HTTP proksi"
+      socks5: "SOCKS5 proksi"
     date: "Son yoxlama:"
     more: "Laboratoriya necə işləyir"
 my:

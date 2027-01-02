@@ -153,7 +153,7 @@ Leggi [come aprirla in sicurezza](../program/download-warnings.md#if-your-system
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>Internet funziona, ma questa rete blocca tutto ciò che abbiamo provato.</summary>
+<summary>Internet funziona, ma questa rete blocca tutto ciò che abbiamo provato. Di solito aiuta un’altra rete.</summary>
 
 **Quale rete?**
 
@@ -167,7 +167,7 @@ Leggi [come aprirla in sicurezza](../program/download-warnings.md#if-your-system
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>La rete c’è, ma internet non risponde.</summary>
+<summary>La rete c’è, ma internet non risponde. Controlla il router o il credito, oppure scegli un’altra rete.</summary>
 
 Nessuna connessione internet. Controlla il Wi-Fi, i dati mobili o il credito e riprova.<br>[Connesso, ma non si apre nulla](connected-but-nothing-opens.it.md)
 
@@ -194,7 +194,7 @@ Apri le impostazioni VPN<br>[Come disattivare o rimuovere qualsiasi VPN](turn-of
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>Android ha bisogno del tuo permesso per connettersi.</summary>
+<summary>Android ha bisogno del tuo permesso per la VPN. Accetta nella sua finestra.</summary>
 
 Android non ha ricevuto il permesso per la VPN. Tocca di nuovo il pulsante e accetta nella finestra di Android.<br>[Quali permessi servono a Workbench VPN su Android?](android-permissions.it.md)
 

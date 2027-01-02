@@ -194,7 +194,7 @@ de:
   version_heading: "Neueste Version"
   version_label: "Version"
   version_date_label: "Prüfdatum"
-  version_download: "Download"
+  version_download: "Herunterladen"
   version_changelog: "Versionshinweise"
   trouble_heading: "Bei anderen klappt es, bei mir nicht"
   trouble_lead: "Probieren Sie zuerst diese drei kurzen Schritte."
@@ -210,6 +210,7 @@ de:
   btn_bot: "Telegram-Bot fragen"
 es:
   title: "¿Funciona ahora? · Proxy Workbench"
+  description: "Comprobación en vivo de servidores VPN gratis desde robots de GitHub: estado actual, últimos siete días, servicios que abren, última versión y ayuda si falla."
   nav: "¿Funciona ahora?"
   heading: "¿Funciona ahora?"
   lead: "Los robots comprueban los servidores VPN y proxies gratis desde GitHub cada tres horas aproximadamente. Esta página muestra su última respuesta."
@@ -349,6 +350,7 @@ fa:
   btn_bot: "از ربات Telegram بپرسید"
 fr:
   title: "Ça marche en ce moment ? · Proxy Workbench"
+  description: "Vérification en direct des serveurs VPN gratuits par des robots GitHub : état actuel, sept derniers jours, services ouverts, dernière version et aide en cas de panne."
   nav: "Ça marche en ce moment ?"
   heading: "Ça marche maintenant ?"
   lead: "Des robots vérifient les serveurs VPN et les proxys gratuits depuis GitHub environ toutes les trois heures. Cette page affiche leur dernière réponse."
@@ -558,6 +560,7 @@ id:
   btn_bot: "Tanya bot Telegram"
 it:
   title: "Funziona ora? · Proxy Workbench"
+  description: "Verifica in tempo reale dei server VPN gratuiti dai robot di GitHub: stato attuale, ultimi sette giorni, servizi aperti, ultima versione e primi passi se non funziona."
   nav: "Funziona ora?"
   heading: "Funziona adesso?"
   lead: "I robot controllano i server VPN e i proxy gratuiti da GitHub circa ogni tre ore. Qui trovi l’ultimo risultato."
@@ -977,6 +980,7 @@ pl:
   btn_bot: "Zapytaj bota w Telegramie"
 pt:
   title: "Está funcionando agora? · Proxy Workbench"
+  description: "Verificação ao vivo de servidores VPN grátis pelos robôs do GitHub: estado atual, últimos sete dias, serviços que abrem, versão mais recente e passos de ajuda."
   nav: "Está funcionando agora?"
   heading: "Está funcionando agora?"
   lead: "Robôs verificam servidores VPN e proxies grátis a partir do GitHub mais ou menos a cada três horas. Esta página mostra a última resposta."
@@ -1326,6 +1330,7 @@ uz:
   btn_bot: "Telegram botidan so‘rash"
 vi:
   title: "Hiện có hoạt động không? · Proxy Workbench"
+  description: "Kiểm tra trực tiếp máy chủ VPN miễn phí từ robot GitHub: trạng thái hiện tại, bảy ngày qua, dịch vụ mở được, phiên bản mới nhất và cách xử lý khi gặp lỗi."
   nav: "Hiện có hoạt động không?"
   heading: "Hiện có hoạt động không?"
   lead: "Robot kiểm tra các máy chủ VPN và proxy miễn phí từ GitHub khoảng ba giờ một lần. Trang này hiển thị kết quả mới nhất."

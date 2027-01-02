@@ -82,7 +82,11 @@ class DesktopSession(unittest.TestCase):
         panel = page.locator('#vpn-preview')
         expect(panel).to_be_visible()
         expect(enable).to_have_count(0)
-        panel.get_by_role('button', name='VPN setup', exact=True).click()
+        with page.expect_response('**/api/personal/vpn-preview') as loaded:
+            panel.get_by_role('button', name='VPN setup', exact=True).click()
+        self.assertEqual(loaded.value.status, 200)
+        expect(panel.get_by_role('button', name='Refresh', exact=True)).to_be_visible()
+        expect(panel.locator('> p[role="status"]')).to_be_empty()
         status = self.server.app.vpn_preview.action({'action':'status'})
         self.assertFalse(status['running'] or status['tunnel'])
         self.assertNotIn('PROXY_WORKBENCH_VPN_PREVIEW', os.environ)

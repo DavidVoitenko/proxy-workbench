@@ -69,12 +69,14 @@
     <string name="daily_use_erase_ask">要清除所有日期的流量记录吗？</string>
     <string name="daily_use_limit">自定义限额</string>
     <string name="daily_use_own">达到限额时提醒我</string>
+    <string name="daily_use_own_hint">每月达到百分之 80 和百分之 100 时提醒。应用不会关闭任何连接。</string>
     <string name="daily_use_state">本月已用：%1$s / %2$s</string>
     <string name="daily_use_of">限额：已用 %1$s / %2$s</string>
     <string name="daily_use_typed">限额（GB），最小 0.1</string>
     <string name="daily_use_mobile_only">仅统计移动数据</string>
     <string name="daily_use_everything">同时统计 Wi-Fi</string>
     <string name="daily_use_start">每月统计起始日</string>
+    <string name="daily_use_near">已使用每月限额的百分之 80</string>
     <string name="daily_use_full">流量已达限额</string>
     <string name="daily_use_goes_on">连接会继续保持。</string>
 </resources>

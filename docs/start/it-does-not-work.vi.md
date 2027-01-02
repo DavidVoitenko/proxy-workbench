@@ -153,7 +153,7 @@ Xem [cách mở ứng dụng an toàn](../program/download-warnings.md#if-your-s
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>Internet hoạt động nhưng mạng này chặn tất cả những gì chúng tôi đã thử.</summary>
+<summary>Internet hoạt động nhưng mạng này chặn tất cả những gì chúng tôi đã thử. Dùng mạng khác thường hiệu quả nhất.</summary>
 
 **Mạng nào?**
 
@@ -167,7 +167,7 @@ Xem [cách mở ứng dụng an toàn](../program/download-warnings.md#if-your-s
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>Mạng đã kết nối nhưng Internet không phản hồi.</summary>
+<summary>Mạng đã kết nối nhưng Internet không phản hồi. Hãy kiểm tra bộ định tuyến, số dư hoặc chọn mạng khác.</summary>
 
 Không có Internet. Hãy kiểm tra Wi-Fi, dữ liệu di động hoặc số dư rồi thử lại.<br>[Đã kết nối nhưng không mở được gì](connected-but-nothing-opens.vi.md)
 
@@ -176,7 +176,7 @@ Không có Internet. Hãy kiểm tra Wi-Fi, dữ liệu di động hoặc số d
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>Hiện không có máy chủ nào ở quốc gia này phản hồi.</summary>
+<summary>Hiện không có máy chủ nào ở quốc gia này phản hồi. Hãy thử lại sau, hoặc chọn “Chọn quốc gia nhanh nhất” trong “Cách khác”.</summary>
 
 Chọn quốc gia nhanh nhất<br>[Chọn quốc gia](choose-country.vi.md)
 
@@ -194,7 +194,7 @@ Mở cài đặt VPN<br>[Cách tắt hoặc gỡ bất kỳ VPN nào](turn-off-v
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>Android cần bạn cho phép kết nối.</summary>
+<summary>Android cần bạn cho phép VPN. Hãy đồng ý trong cửa sổ của Android.</summary>
 
 Android chưa nhận được sự cho phép dùng VPN. Hãy chạm nút lần nữa và đồng ý trong cửa sổ Android.<br>[Workbench VPN cần những quyền gì trên Android?](android-permissions.vi.md)
 

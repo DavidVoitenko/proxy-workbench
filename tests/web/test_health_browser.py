@@ -121,11 +121,8 @@ class HealthPage(unittest.TestCase):
 
     def test_the_entrances(self):
         from playwright.sync_api import expect
-        self.stub.state['session'].update(reason='sign_in_first')
         self.stub.state['auto'].update(code='nothing_worked')
         self.show('')
-        door = self.page.locator('#ob-wifi-door')
-        expect(door).to_be_visible()
         expect(self.page.locator('#ob-help-health')).to_be_visible()
         self.assertFalse(self.page.locator('#ob-health').is_visible(), 'the panel stays behind its entrance')
         self.picture('not-yet')
@@ -133,7 +130,11 @@ class HealthPage(unittest.TestCase):
             self.show('', lang, width, 'dark' if lang == 'ar' else 'light')
             self.page.locator('#ob-help-health').scroll_into_view_if_needed()
             self.picture(f'not-yet-{lang}-{width}')
+        self.stub.state['session'].update(reason='sign_in_first')
         self.show('')
+        door = self.page.locator('#ob-wifi-door')
+        expect(door).to_be_visible()
+        expect(self.page.locator('#ob-help-health')).to_be_hidden()
         self.stub.replies['sign_in.start'] = dict(ok=True, state='running', active=True, left=590, own=False, asked=[], goes_on=False)
         door.click()
         expect(self.page.locator('#ob-wifi-state')).to_contain_text('up to 10 min left')

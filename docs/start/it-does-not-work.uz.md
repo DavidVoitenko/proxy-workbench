@@ -153,7 +153,7 @@ VPN’ni o‘chirdingiz va internet ishlamay qoldimi? Tekshiruv bu kompyuter soz
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>Internet ishlayapti, ammo bu tarmoq biz sinagan hamma narsani bloklaydi.</summary>
+<summary>Internet ishlayapti, ammo bu tarmoq biz sinagan hamma narsani bloklaydi. Eng yaxshisi boshqa tarmoqqa o‘tish.</summary>
 
 **Qaysi tarmoq?**
 
@@ -167,7 +167,7 @@ VPN’ni o‘chirdingiz va internet ishlamay qoldimi? Tekshiruv bu kompyuter soz
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>Tarmoq bor, lekin internet javob bermayapti.</summary>
+<summary>Tarmoq bor, lekin internet javob bermayapti. Routerni, balansni tekshiring yoki boshqa tarmoqni tanlang.</summary>
 
 Internet yo‘q. Wi-Fi, mobil internet yoki hisobingizni tekshirib, qayta urinib ko‘ring.<br>[Ulangan, lekin hech narsa ochilmayapti](connected-but-nothing-opens.uz.md)
 
@@ -176,7 +176,7 @@ Internet yo‘q. Wi-Fi, mobil internet yoki hisobingizni tekshirib, qayta urinib
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>Bu mamlakatdagi hech bir server hozir javob bermayapti.</summary>
+<summary>Bu mamlakatdagi hech bir server hozir javob bermayapti. Keyinroq urinib ko‘ring yoki “Boshqa usullar” ichidan “Eng tez mamlakatni tanlash”ni tanlang.</summary>
 
 Eng tez mamlakatni tanlash<br>[Mamlakatni tanlang](choose-country.uz.md)
 
@@ -194,7 +194,7 @@ VPN sozlamalarini ochish<br>[Istalgan VPNni qanday o‘chirish yoki olib tashlas
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>Android ulanish uchun ruxsatingizni kutmoqda.</summary>
+<summary>Android VPN uchun ruxsatingizni kutmoqda. Uning oynasida rozi bo‘ling.</summary>
 
 Android VPN uchun ruxsat olmadi. Tugmani yana bosing va Android oynasida ruxsat bering.<br>[Workbench VPN Androidda qaysi ruxsatlarni so‘raydi?](android-permissions.uz.md)
 

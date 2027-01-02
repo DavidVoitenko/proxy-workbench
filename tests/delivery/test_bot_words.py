@@ -62,9 +62,9 @@ const cases = [
   ['не подключается', 'ru', 'it-does-not-work', 'Не подключается', 'Написать нам'],
   ['samsung smart tv', 'en', 'tv-samsung-lg', 'Can’t connect?', 'Write to us'],
   ['youtube', 'en', 'video-services', 'Can’t connect?', 'Write to us'],
-  ['samsung fernseher', 'de', 'tv-samsung-lg', 'Klappt nicht?', 'Write to us'],
-  ['samsung 电视', 'zh', 'tv-samsung-lg', '还是不行？', 'Write to us'],
-  ['تلفاز samsung', 'ar', 'tv-samsung-lg', 'ألا يعمل؟', 'Write to us'],
+  ['samsung fernseher', 'de', 'tv-samsung-lg', 'Klappt nicht?', 'Uns schreiben'],
+  ['samsung 电视', 'zh', 'tv-samsung-lg', '还是不行？', '给我们写信'],
+  ['تلفاز samsung', 'ar', 'tv-samsung-lg', 'ألا يعمل؟', 'راسلنا'],
 ];
 let uid = 1000;
 for (const [text, lang, slug, helpLabel, writeLabel] of cases) {

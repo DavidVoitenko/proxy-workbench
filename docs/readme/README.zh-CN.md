@@ -32,7 +32,7 @@
 
 </td></tr></table>
 
-<b>4.8 版新功能</b><br>[现在能打开什么](../vpn/site-fit.md)<sup>EN</sup> · [暂停与时钟旁的图标](https://proxyworkbench.com/start/connect.zh-CN.html) · [整台电脑，只需授权一次](https://proxyworkbench.com/start/whole-computer.zh-CN.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [手机上打不开的网站](https://proxyworkbench.com/start/phone-android.zh-CN.html) · [电视和游戏机经由这台电脑上网](https://proxyworkbench.com/start/home-gateway.zh-CN.html) · [发一条邀请就能和朋友联机](https://proxyworkbench.com/start/minecraft-with-friend.zh-CN.html) · [直接用已有的 VPN 文件](https://proxyworkbench.com/start/i-have-a-key.zh-CN.html) · [用 U 盘更新版本](https://proxyworkbench.com/start/without-internet.zh-CN.html) · [全部更新](../../CHANGELOG.md)
+<b>4.8 版新功能</b><br>[现在能打开什么](../vpn/site-fit.md)<sup>EN</sup> · [暂停与时钟旁的图标](https://proxyworkbench.com/start/connect.zh-CN.html) · [整台电脑，只需授权一次](https://proxyworkbench.com/start/whole-computer.zh-CN.html) · [用于视频、通话或游戏](../vpn/test-call.md)<sup>EN</sup> · [手机上打不开的网站](https://proxyworkbench.com/start/phone-android.zh-CN.html) · [电视和游戏机经由这台电脑上网](https://proxyworkbench.com/start/home-gateway.zh-CN.html) · [发一条邀请就能和朋友联机](https://proxyworkbench.com/start/minecraft-with-friend.zh-CN.html) · [直接用已有的 VPN 文件](https://proxyworkbench.com/start/i-have-a-key.zh-CN.html) · [用 U 盘更新版本](https://proxyworkbench.com/start/without-internet.zh-CN.html) · [全部更新](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 

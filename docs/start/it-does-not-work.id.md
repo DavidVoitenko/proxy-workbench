@@ -153,7 +153,7 @@ Lihat [cara membukanya dengan aman](../program/download-warnings.md#if-your-syst
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>Internet berfungsi, tetapi jaringan ini memblokir semua yang kami coba.</summary>
+<summary>Internet berfungsi, tetapi jaringan ini memblokir semua yang kami coba. Jaringan lain paling membantu.</summary>
 
 **Jaringan apa?**
 
@@ -167,7 +167,7 @@ Lihat [cara membukanya dengan aman](../program/download-warnings.md#if-your-syst
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>Jaringan aktif, tetapi internet tidak merespons.</summary>
+<summary>Jaringan aktif, tetapi internet tidak merespons. Periksa router atau pulsa Anda, atau pakai jaringan lain.</summary>
 
 Tidak ada internet. Periksa Wi-Fi, data seluler, atau pulsa Anda, lalu coba lagi.<br>[Terhubung, tetapi tidak ada yang terbuka](connected-but-nothing-opens.id.md)
 
@@ -176,7 +176,7 @@ Tidak ada internet. Periksa Wi-Fi, data seluler, atau pulsa Anda, lalu coba lagi
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>Tidak ada server di negara ini yang merespons saat ini.</summary>
+<summary>Tidak ada server di negara ini yang merespons saat ini. Coba lagi nanti, atau ketuk “Pilih negara tercepat” di “Cara lain”.</summary>
 
 Pilih negara tercepat<br>[Pilih negara](choose-country.id.md)
 
@@ -194,7 +194,7 @@ Buka setelan VPN<br>[Cara mematikan atau menghapus VPN apa pun](turn-off-vpn.id.
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>Android memerlukan izin Anda untuk terhubung.</summary>
+<summary>Android memerlukan izin Anda untuk VPN. Setujui di jendelanya.</summary>
 
 Android tidak menerima izin VPN dari Anda. Ketuk tombol lagi dan setujui di jendela Android.<br>[Izin apa saja yang diperlukan Workbench VPN di Android?](android-permissions.id.md)
 

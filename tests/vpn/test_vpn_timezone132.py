@@ -43,6 +43,17 @@ class TabTimezoneTests(unittest.TestCase):
         with patch.object(leaks, '_zone_names', side_effect=OSError('PRIVATE')):
             self.assertEqual(leaks.evaluate_timezone(reading())['reason'], 'timezone_data_unavailable')
 
+    def test_falls_back_to_system_tzpath_when_tzdata_package_missing(self):
+        from zoneinfo import TZPATH
+        if not any((Path(entry) / 'tzdata.zi').is_file() for entry in TZPATH):
+            self.skipTest('No system TZPATH directory with tzdata.zi')
+        leaks._zone_root.cache_clear()
+        leaks._zone_names.cache_clear()
+        self.addCleanup(leaks._zone_names.cache_clear)
+        self.addCleanup(leaks._zone_root.cache_clear)
+        with patch.object(leaks, 'files', side_effect=ModuleNotFoundError('tzdata')):
+            self.assertEqual(leaks.evaluate_timezone(reading())['verdict'], 'match')
+
     def test_dst_transitions_and_aliases_use_the_given_utc_instant(self):
         spring, autumn = instant(3, 30, 1), instant(10, 26, 1)
         for when, minutes in ((spring - 1, 60), (spring, 120), (autumn - 1, 120), (autumn, 60)):

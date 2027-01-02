@@ -50066,7 +50066,7 @@ const TOOL_GROUPS = {
   ],
   help: [
     ['', ['help-tree']],
-    ['tools.help.app', ['version-settings', 'help-online', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
+    ['tools.help.app', ['version-settings', 'help-guides-inside', 'help-online', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
     ['tools.help.data', ['workspace-panel', 'archive-panel', 'retention-card', 'restore-card']],
     ['tools.help.how', ['client-examples', 'help-pipeline', 'help-features', 'help-faq', 'help-storage']],
   ],

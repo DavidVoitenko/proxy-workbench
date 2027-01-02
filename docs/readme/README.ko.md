@@ -32,7 +32,7 @@
 
 </td></tr></table>
 
-<b>4.8의 새로운 기능</b><br>[지금 열리는 사이트](../vpn/site-fit.md)<sup>EN</sup> · [일시 중지와 시계 옆 아이콘](https://proxyworkbench.com/start/connect.ko.html) · [한 번 허용으로 전체 컴퓨터 연결](https://proxyworkbench.com/start/whole-computer.ko.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [휴대전화에서 막힌 사이트](https://proxyworkbench.com/start/phone-android.ko.html) · [이 컴퓨터로 TV나 게임기 연결](https://proxyworkbench.com/start/home-gateway.ko.html) · [초대 한 번으로 친구와 게임하기](https://proxyworkbench.com/start/minecraft-with-friend.ko.html) · [이미 있는 VPN 파일 쓰기](https://proxyworkbench.com/start/i-have-a-key.ko.html) · [USB 메모리로 새 버전 설치](https://proxyworkbench.com/start/without-internet.ko.html) · [전체 변경 내역](../../CHANGELOG.md)
+<b>4.8의 새로운 기능</b><br>[지금 열리는 사이트](../vpn/site-fit.md)<sup>EN</sup> · [일시 중지와 시계 옆 아이콘](https://proxyworkbench.com/start/connect.ko.html) · [한 번 허용으로 전체 컴퓨터 연결](https://proxyworkbench.com/start/whole-computer.ko.html) · [영상, 통화, 게임용](../vpn/test-call.md)<sup>EN</sup> · [휴대전화에서 막힌 사이트](https://proxyworkbench.com/start/phone-android.ko.html) · [이 컴퓨터로 TV나 게임기 연결](https://proxyworkbench.com/start/home-gateway.ko.html) · [초대 한 번으로 친구와 게임하기](https://proxyworkbench.com/start/minecraft-with-friend.ko.html) · [이미 있는 VPN 파일 쓰기](https://proxyworkbench.com/start/i-have-a-key.ko.html) · [USB 메모리로 새 버전 설치](https://proxyworkbench.com/start/without-internet.ko.html) · [전체 변경 내역](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 

@@ -192,7 +192,8 @@ def _merge_words(parts: list[str], existing_tokens: set[str]) -> str:
     kept: list[str] = []
     for part in parts:
         for tok in part.split():
-            norm = next(iter(_norm_tokens(tok)), tok.lower())
+            norm_set = _norm_tokens(tok)
+            norm = min(norm_set, key=lambda s: (-len(s), s)) if norm_set else tok.lower()
             if not norm or norm in seen or norm in existing_tokens:
                 continue
             seen.add(norm)
