@@ -190,21 +190,22 @@ def main():
         person.back(3)
 
         # And an error of the main page. Without a network nothing connects, and the server of a stranger is not even asked about.
-        if not alone(person):
+        cut = alone(person)
+        if cut:
+            person.tab("Home")
+            person.press(remote.plain(TEXTS["connect"]))        # there are two Russian words for "Connect"
+            person.press(shown("Without strangers’ servers")[0])
+            person.see(help_, seconds=60)
+            person.press(help_)
+            text = person.see(*(say("%" + name) for name in ("trouble_no_network", "trouble_no_internet")))
+            person.see(say("@guide"))
+            print(f"The error leads to its step: {text}", flush=True)
+        else:
             print("This device still has a network, so nothing fails on its main page", flush=True)
-            return
-        person.tab("Home")
-        person.press(remote.plain(TEXTS["connect"]))        # there are two Russian words for "Connect"
-        person.press(shown("Without strangers’ servers")[0])
-        person.see(help_, seconds=60)
-        person.press(help_)
-        text = person.see(*(say("%" + name) for name in ("trouble_no_network", "trouble_no_internet")))
-        person.see(say("@guide"))
-        print(f"The error leads to its step: {text}", flush=True)
         log = person.adb("logcat", "-d")
         wrong = [line for line in log.splitlines() if remote.BROKEN.search(line) and ("proxyworkbench" in line or "libowned" in line)]
         require(not wrong, "\n".join(wrong))
-        print("Help in three questions works without a network", "with a finger" if person.finger else "with a remote control", flush=True)
+        print("Help in three questions works", "without a network" if cut else "in airplane mode", "with a finger" if person.finger else "with a remote control", flush=True)
     finally:
         flight(person, False)
         person.adb("uninstall", APP, check=False)
