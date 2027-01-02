@@ -712,7 +712,7 @@ class Auto(Double, Steps, FarWays):
             except UnblockError as exc:
                 code = code_of(exc, 'auto')[0]
                 self._mark(way, 'failed', code)
-                if code in ('core_missing', 'core_crashed', 'device_refused', 'other_vpn'):
+                if code in ('core_missing', 'core_crashed', 'device_refused', 'helper_silent', 'other_vpn'):
                     return code, None           # Another way has the same trouble.
             else:
                 return await self._chosen(way, left)
