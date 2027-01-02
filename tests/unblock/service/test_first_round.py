@@ -9,7 +9,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.unblock.nodes.model import UnblockError
-from proxy_workbench.unblock.service import afterwards, first_round
+from proxy_workbench.unblock.service import afterwards, first_round, steps
 from tests.unblock.nodes.test_reliable import node
 from tests.unblock.service import test_unblock_auto as ladder
 
@@ -74,6 +74,45 @@ class PatienceTests(unittest.TestCase):
         self.assertEqual(first_round.patience([dict(ok=True, delay=90)]), first_round.SOON)
         self.assertEqual(first_round.patience([dict(ok=True, delay=9000)]), first_round.SILENT)
         self.assertEqual(first_round.patience([None, dict(ok=True, delay=None)]), first_round.SILENT)
+
+
+class ListsLaterTests(ladder.Case):
+    """How long the download lets the servers at hand go first."""
+
+    def waited(self, need):
+        """Seconds of `_later` in a task of its own. `need`: seconds until somebody asks for the lists, None for never."""
+        owner = self.service.auto
+
+        async def run():
+            owner._lists_due = owner._lists_urgent = None
+            began = time.monotonic()
+            owner._ready['public'] = task = asyncio.ensure_future(owner._later())
+            if need == 0:
+                owner._need_lists()             # Before the task has had its first turn.
+            elif need is not None:
+                await asyncio.sleep(need)
+                owner._need_lists()
+            await task
+            owner._ready.clear()
+            return time.monotonic() - began
+        with (mock.patch.object(owner, '_plain_search', lambda: True), mock.patch.object(owner, '_at_hand', lambda: True),
+              mock.patch.object(steps, 'LISTS_LATER', 30.0 if need is not None else .3)):
+            return self.service.loop.run(run(), 60)
+
+    def test_it_ends_with_its_time_or_at_the_first_word(self):
+        self.assertGreaterEqual(self.waited(None), .3)
+        self.assertLess(self.waited(.1), 20)
+        self.assertLess(self.waited(0), 20, 'the word came before the task, and was lost')
+
+    def test_nobody_at_hand_and_other_searches_do_not_wait(self):
+        owner = self.service.auto
+        for name, value in (('_at_hand', False), ('_plain_search', False)):
+            with self.subTest(name), mock.patch.object(steps, 'LISTS_LATER', 30.0), \
+                    mock.patch.object(owner, '_plain_search', lambda: True), mock.patch.object(owner, '_at_hand', lambda: True), \
+                    mock.patch.object(owner, name, lambda: value):
+                began = time.monotonic()
+                self.service.loop.run(owner._later(), 60)
+                self.assertLess(time.monotonic() - began, 20)
 
 
 class AfterwardsTests(ladder.Case):

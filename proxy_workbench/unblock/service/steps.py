@@ -66,7 +66,8 @@ async def _surely(work):
 class Steps:
     """The part of `Auto` that knows the ways one by one."""
 
-    _lists_due = None                           # Set as soon as somebody needs the lists, see `LISTS_LATER`.
+    #: The download that somebody waits for already, and the signal to one that lets others go first, see `LISTS_LATER`.
+    _lists_urgent = _lists_due = None
 
     async def _step_own(self):
         """The keys of the person, and beside them the own entry for limited networks when there is one.
@@ -268,18 +269,23 @@ class Steps:
         return await self._starters(left)
 
     def _at_hand(self):
-        from ..nodes import reliable
-        return bool(self._usable(True, only='public')) or reliable.current(self._service.folder) is not None
+        """Whether there is probably somebody to try. Whoever finds out that there is not calls `_need_lists`."""
+        from ..nodes import reliable, seed
+        return (bool(self._usable(True, only='public')) or (self._service.folder / reliable.NAME).is_file()
+                or seed.shortlist() is not None)
 
     async def _later(self):
         """Let the servers at hand go first."""
-        if self._plain_search() and await blocking(self._at_hand):
-            self._lists_due = asyncio.Event()
-            with suppress(TimeoutError):
-                async with asyncio.timeout(LISTS_LATER):
-                    await self._lists_due.wait()
+        self._lists_due = due = asyncio.Event()
+        if self._lists_urgent is asyncio.current_task() or not self._plain_search() or not await blocking(self._at_hand):
+            return
+        with suppress(TimeoutError):
+            async with asyncio.timeout(LISTS_LATER):
+                await due.wait()
 
     def _need_lists(self):
+        """Somebody waits for them. The download may not even have begun to let others go first."""
+        self._lists_urgent = self._ready.get('public')
         if self._lists_due is not None:
             self._lists_due.set()
 

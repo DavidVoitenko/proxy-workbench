@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Первая страница открывается быстрее на медленной линии](docs/vpn/server-lists.ru.md#first-page).** Сначала пробуются серверы, которые уже есть, а списки загружаются после подключения. Серверы больше не отбирают линию друг у друга во время проверки. Сама проверка осталась прежней.
+- **[The first page opens sooner on a slow line](docs/vpn/server-lists.md#first-page).** The servers that are already there go first, and the lists are read after connecting. During the check the servers no longer take the line from each other. The check itself is the same as before.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**

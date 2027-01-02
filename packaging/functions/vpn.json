@@ -4492,6 +4492,18 @@
   "guide_ok": true
  },
  {
+  "id": "vpn-48-first-page",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Быстрее открыть первую страницу на медленной линии",
+  "en": "Open the first page sooner on a slow line",
+  "what_ru": "Сначала пробуются серверы, которые уже есть на компьютере, а списки загружаются после подключения.",
+  "what_en": "The servers that are already on the computer go first, and the lists are read after connecting.",
+  "where": "Работает само",
+  "guide": "docs/vpn/server-lists.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-43-must-memory",
   "group": "Правила подключения",
   "level": "simple",
