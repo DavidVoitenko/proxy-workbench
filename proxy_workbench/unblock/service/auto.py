@@ -1033,11 +1033,15 @@ class Auto(Double, Steps, FarWays):
             with suppress(UnblockError):
                 known = await blocking(service.sites.choose, head, settings, options, stopped, first=first,
                                        budget=max(min(KNOWN, budget), budget / 3), want=2,
-                                       silent=None if options.weak_link else first_round.SILENT)
+                                       silent=None if options.weak_link else first_round.patience(
+                                           checks.get(node.key) for node in head))
                 if not options.two_paths or len(known) >= 2:
                     return result
+        # A handful of strangers from yesterday: when they are silent, there are fresh ones behind them.
+        few = only == 'public' and first and len(nodes) <= 12 and not options.weak_link
         await blocking(service.sites.choose, nodes, settings, options, stopped, first=first,
-                       budget=max(5.0, end - time.monotonic()), want=3)
+                       budget=max(5.0, end - time.monotonic()), want=3,
+                       silent=first_round.patience(checks.get(node.key) for node in nodes) if few else None)
         return result
 
     async def _connect(self, way, extra):

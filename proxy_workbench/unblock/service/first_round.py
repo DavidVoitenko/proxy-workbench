@@ -19,8 +19,15 @@ import time
 #: Seconds until the next server loads beside the ones before: as long as the greeting took, within these limits. Pages
 #: of a good server need about as long as its greetings.
 LEAST, MOST = .5, 2.0
-#: Seconds for servers that worked here before. When not one of them has greeted by then the others begin.
-SILENT = 2.5
+#: Seconds for servers that worked here before. When not one of them has greeted by then the others begin. A greeting takes
+#: less than the whole answer that was measured then, so for a known server the wait is `SLOWER` times that answer.
+SILENT, SOON, SLOWER = 2.5, 1.0, 1.5
+
+
+def patience(checks):
+    """Seconds for the first greeting of these servers, by the last check of each: dict(ok, delay in ms) or None."""
+    delays = [check['delay'] for check in checks if check and check.get('ok') and type(check.get('delay')) is int]
+    return min(SILENT, max(SOON, SLOWER * min(delays) / 1000)) if delays else SILENT
 
 
 class Turns:

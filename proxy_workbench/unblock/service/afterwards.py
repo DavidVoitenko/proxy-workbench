@@ -2,8 +2,8 @@
 
 A search that finds a server at once needs no list. It used to download them all the same and threw them away at the
 moment of success, and on a slow line they took the time of the first page. But the lists are the servers of tomorrow,
-and the first one of a quick start has nobody beside it. So they come now: a minute later, through the connection, and
-twice a day at most. After that the ordinary look at the connection finds its spare servers there.
+and the first one of a quick start has nobody beside it. So they come now: some seconds later, through the connection,
+and twice a day at most. After that the ordinary look at the connection finds its spare servers there.
 """
 from __future__ import annotations
 
@@ -18,6 +18,8 @@ from .jobs import blocking
 FEW, OLD = 30, 12 * 3600
 #: Seconds until the next try when no list has answered.
 AGAIN = 1800.0
+#: Seconds of a connection before that. The person opens his first pages in them.
+SETTLED = 20.0
 
 
 def read(service, nodes):
@@ -42,17 +44,22 @@ class Afterwards:
 
     def __init__(self, service):
         self._service, self._next = service, 0.0
+        self._since = None, 0.0                 # (session, when it was seen first)
 
     async def tick(self):
-        service = self._service
-        if time.monotonic() < self._next or not await blocking(due, service):
+        """Called every few seconds."""
+        service, now = self._service, time.monotonic()
+        session = service.connection.session
+        if session is not self._since[0]:
+            self._since = session, now
+        if session is None or now < max(self._next, self._since[1] + SETTLED) or not await blocking(due, service):
             return False
         self._next = time.monotonic() + AGAIN
         from proxy_workbench.delivery import fallback_sources
         from ..nodes import opens, public_nodes
         from . import countries
         from .steps import LISTED
-        session, away = service.connection.session, await blocking(countries._banned_keys, service)
+        away = await blocking(countries._banned_keys, service)
         with (public_nodes.seeded(service.spread_seed()), opens.with_opens(service.opens),
               public_nodes.with_fallback(fallback_sources.list_backup_roots(service.data))):
             # `strict`: nobody waits for this, so it never goes past the connection.

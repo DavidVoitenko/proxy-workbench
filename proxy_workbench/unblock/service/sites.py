@@ -310,7 +310,7 @@ class _Scan(controller._Scan):
         self.hidden = hidden                # What `service_exit` says about (node, port, login), or None when nobody asks.
         self.hidden_async = hidden_async
         self.first = bool(first)
-        self.greeted = None                 # Called when a server has greeted a site.
+        self.began = self.greeted = None    # Called when the core is ready to ask, and when a server has greeted a site.
         self.phase_timer = phase_timer
         self.trial_options = None
 
@@ -332,6 +332,8 @@ class _Scan(controller._Scan):
         port = controller._free_port()
         core.listen(port)
         turns = Turns(greeted=self.greeted) if self.first else None
+        if self.began is not None:
+            self.began()
 
         def look(user, node):
             more = [BEHIND] if node.source == 'public' and BEHIND not in self.sites else []
@@ -422,6 +424,7 @@ class Sites:
         self.done = self.total = 0
         self._answers = False                   # In this look some server has answered.
         self._heard = threading.Event()         # And has greeted a site, which comes before.
+        self._asking = None                     # Since when they are asked. The start of a core is not their silence.
         self._due, self._task = 0.0, None
 
     @property
@@ -674,7 +677,7 @@ class Sites:
         """The nodes through which every site opens. Blocks. Raises `sites_not_open` when there is none.
 
         `budget` is a time limit in seconds: what has passed by then is enough. `silent`: when no server at all has
-        greeted a site after so many seconds the look ends, because others wait for their turn.
+        greeted a site so many seconds after the question the look ends, because others wait for their turn.
         """
         from . import fast as service_fast
         sites = self.wanted(settings)
@@ -736,11 +739,12 @@ class Sites:
                 self._looks += 1
             try:
                 end, self._answers = None if budget is None else time.monotonic() + budget, False
-                quiet = None if silent is None else time.monotonic() + silent
+                self._asking = None
                 self._heard.clear()
 
                 def over():
-                    if quiet is not None and time.monotonic() > quiet and not self._heard.is_set():
+                    if silent is not None and self._asking is not None and not self._heard.is_set() and (
+                            time.monotonic() > self._asking + silent):
                         return True
                     # A filter that lets few servers through needs more tests than an open network.
                     return stopped() or end and time.monotonic() > end + (min(GRACE, budget) if self._answers else 0)
@@ -821,6 +825,9 @@ class Sites:
             found.sort(key=lambda node: node.key[:16] not in winners)
         return tuple(found)
 
+    def _asks(self):
+        self._asking = self._asking or time.monotonic()
+
     @contextmanager
     def _noted(self, spoken):
         """These servers have seen the address of this computer, however the look at them ends."""
@@ -892,7 +899,7 @@ class Sites:
                          on_site=site, network=self.network, country=country, hidden=self._hidden,
                          hidden_async=hidden_async, first=short, warm_core=self._service.warm,
                          phase_timer=phase_timer)
-            scan.greeted = self._heard.set
+            scan.greeted, scan.began = self._heard.set, self._asks
             if getattr(options, 'trial', ()):
                 scan.trial_options = options
             scan.spoken, scan.few = spoken, self._few

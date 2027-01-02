@@ -32,16 +32,12 @@ jobs:
           go vet -tags $TAGS . || true
           for i in 1 2 3; do FIRST_PAGE=1 go test -count=1 -mod=readonly -tags $TAGS -timeout 300s -run '^TestFirstPage' -v . | grep -E 'FIRST_PAGE|^(---|FAIL|ok)|panic|_test.go'; done
       - name: Before
-        if: always()
+        if: ${{ !cancelled() }}
         working-directory: native/android-vpn/engine
         run: |
           git checkout -q $BEFORE -- session.go services.go double.go services_test.go
           for i in 1 2 3; do FIRST_PAGE=1 go test -count=1 -mod=readonly -tags $TAGS -timeout 300s -run '^TestFirstPage' -v . | grep -E 'FIRST_PAGE|^(---|FAIL|ok)|panic|_test.go'; done
           git checkout -q HEAD -- .
-      - name: The whole suite of the engine
-        if: always()
-        working-directory: native/android-vpn/engine
-        run: go test -count=1 -mod=readonly -tags $TAGS -timeout 900s .
   computer:
     if: github.repository == 'DavidVoitenko/proxy-workbench'
     runs-on: ubuntu-latest
@@ -58,7 +54,7 @@ jobs:
       - name: After
         run: for i in 1 2; do FIRST_PAGE_TABLE=1 python -m unittest tests.unblock.service.test_first_page; done; python -m unittest tests.unblock.service.test_first_round tests.unblock.service.test_seed_start
       - name: Before
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           git checkout -q $BEFORE -- proxy_workbench
           for i in 1 2; do FIRST_PAGE_TABLE=1 python -m unittest tests.unblock.service.test_first_page; done
@@ -76,3 +72,25 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install --quiet --requirement requirements.txt setuptools==84.0.0 PyYAML==6.0.3
       - run: python -m unittest discover -s tests/unblock -t . 2>&1 | tail -150
+  android:
+    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build, with the tests of the engine and of the JVM part
+        env:
+          OUT_DIR: ${{ runner.temp }}/android
+          ABIS: x86_64
+        run: native/android-vpn/build.sh --test-only 2>&1 | grep -v "go: downloading" | tail -150
+        shell: bash -o pipefail {0}

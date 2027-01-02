@@ -11,6 +11,7 @@ from contextlib import suppress
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import time
 import unittest
@@ -44,7 +45,7 @@ class Case(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.data = Path(folder.name).resolve()
         self.line = line = slow_phone.Line(self.trip, self.width)
-        self.lists, self.list_bytes = [], 750_000
+        self.lists, self.list_bytes = [], 450_000       # Twice: the first lists, and all of them. Compressed, as measured.
         core = type('Core', (slow_phone.Core,), dict(line=line, started_cold=0))
         self.core = core
         through = type('Through', (slow_phone.Through,), dict(line=line))
@@ -181,9 +182,27 @@ class FirstPage(Case):
                         item.unlink()
                 self.service = self.make()
 
+    def use(self):
+        """Half a minute with the connection: the lists come, and with them the spare servers."""
+        keeper = getattr(self.service.reserve, '_afterwards', None)
+        if keeper is not None:                  # The program before this change has nothing of the kind.
+            with mock.patch.object(sys.modules[type(keeper).__module__], 'SETTLED', 0.0):
+                self.assertTrue(self.service.loop.run(keeper.tick(), 60))
+            until(lambda: len(self.service.connection.health()) > 1)
+
+    def test_the_next_day_after_a_short_visit(self):
+        self.warm()
+        self.press()
+        self.act('stop')
+        self.line.servers[self.last()].dead = True
+        self.again()
+        self.warm()
+        tell('the next day, one server was saved and is dead', self.press())
+
     def test_the_next_days(self):
         self.warm()
         self.press()
+        self.use()
         self.act('stop')
         self.again()
         self.warm()

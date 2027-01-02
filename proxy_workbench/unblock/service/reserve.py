@@ -232,12 +232,13 @@ class Reserve:
                 with suppress(UnblockError, OSError):
                     await reliable.refresh(self._service.folder, self._service.fetch(strict=True), permitted)
                 seeds_due = False
-            await asyncio.sleep(60)
+            for _ in range(6):
+                await asyncio.sleep(10)
+                with suppress(UnblockError, OSError):
+                    await self._afterwards.tick()
             hidden = self._service.promise.hidden_wish()
             if hidden and self._service.connection.view()['phase'] != 'connected':
                 continue        # The sites with the lists would see the address that has to stay hidden.
-            with suppress(UnblockError, OSError):
-                await self._afterwards.tick()
             if self.due() and not self._service.connection.captured():
                 self._due = time.monotonic() + 3600
                 with suppress(UnblockError):

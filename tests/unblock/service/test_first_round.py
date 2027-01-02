@@ -67,6 +67,15 @@ class TurnsTests(unittest.TestCase):
         self.assertIs(turns.paced(script, 'two'), script)
 
 
+class PatienceTests(unittest.TestCase):
+    def test_by_what_the_servers_needed_yesterday(self):
+        known = [dict(ok=True, delay=1200), None, dict(ok=False, delay=100), dict(ok=True, delay=1900)]
+        self.assertAlmostEqual(first_round.patience(known), 1.8)
+        self.assertEqual(first_round.patience([dict(ok=True, delay=90)]), first_round.SOON)
+        self.assertEqual(first_round.patience([dict(ok=True, delay=9000)]), first_round.SILENT)
+        self.assertEqual(first_round.patience([None, dict(ok=True, delay=None)]), first_round.SILENT)
+
+
 class AfterwardsTests(ladder.Case):
     def connected(self):
         self.opens.add('Public')
@@ -74,8 +83,9 @@ class AfterwardsTests(ladder.Case):
         self.service.private.forget('lists_read')
         self.asked.clear()
 
-    def tick(self):
-        return self.service.loop.run(self.service.reserve._afterwards.tick())
+    def tick(self, settled=0.0):
+        with mock.patch.object(afterwards, 'SETTLED', settled):
+            return self.service.loop.run(self.service.reserve._afterwards.tick())
 
     def collected(self):
         return [row for row in self.asked if type(row) is tuple and row[0] == 'collect']
@@ -83,6 +93,7 @@ class AfterwardsTests(ladder.Case):
     def test_the_lists_come_after_the_first_page_and_not_again(self):
         self.connected()
         self.lists = [node(i) for i in range(afterwards.FEW)]
+        self.assertFalse(self.tick(settled=20.0), 'the person still opens his first page')
         self.assertTrue(self.tick())
         self.assertEqual(len(self.collected()), 1)
         saved = {row['name'] for row in self.ok('state')['nodes']}
