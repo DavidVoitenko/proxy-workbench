@@ -272,6 +272,11 @@ function countries(data) {
     const entries = [...data.countries].filter(([cc]) => !favoritesOnly || favorites.has(cc));
     let shown = filter.trim() ? entries.filter(([cc]) => matches(u.lang, cc, filter)) : entries;
     if (filter.trim() && !shown.length) shown = entries.filter(([cc]) => fuzzyMatches(u.lang, cc, filter));
+    let formatMs = value => Math.round(value) + ' ms';
+    try {
+      const nf = new Intl.NumberFormat(u.lang, {style: 'unit', unit: 'millisecond', useGrouping: false});
+      formatMs = value => nf.format(value);
+    } catch { /* Older iOS WebViews reject style: 'unit'. */ }
     for (const [cc, n] of shown) {
       const title = countryName(u.lang, cc);
       const star = named(toggle(btn('fav', () => {
@@ -285,8 +290,7 @@ function countries(data) {
         (list.querySelector('[data-cc="' + cc + '"]') || favorite).focus({preventScroll: true});
       }, icon('star')), favorites.has(cc)), u.favorites + ' · ' + title);
       star.dataset.cc = cc;
-      const ms = data.latency?.[cc] > 0
-        ? new Intl.NumberFormat(u.lang, {style: 'unit', unit: 'millisecond', useGrouping: false}).format(data.latency[cc]) : '';
+      const ms = data.latency?.[cc] > 0 ? formatMs(data.latency[cc]) : '';
       const count = [u.servers.replace('{n}', String(n)), ms].filter(Boolean).join(' · ');
       const titleNode = el('span', '', el('strong', '', title), el('small', '', count));
       const flagNode = el('span', 'flag', flag(cc));

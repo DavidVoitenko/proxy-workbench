@@ -29,9 +29,11 @@ function renderKeys(view) {
       ? t('keys.apiEndpoint', {url: view.api_url})
       : (state && state.api ? t('keys.apiEndpoint', {url: state.api}) : '');
     const url = view.api_url || (state && state.api), example = $('keys-api-example');
-    example.hidden = !url;
-    if (url) {
-      example.querySelector('code').textContent = `curl -H "Authorization: Bearer <key>" "${url}/v1/results?country=<code>&limit=50"`;
+    if (example) {
+      example.hidden = !url;
+      if (url) {
+        example.querySelector('code').textContent = `curl -H "Authorization: Bearer <key>" "${url}/v1/results?country=<code>&limit=50"`;
+      }
     }
   }
   const list = $('keys-list');

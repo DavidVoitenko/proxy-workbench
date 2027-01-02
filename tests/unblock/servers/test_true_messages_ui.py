@@ -130,6 +130,19 @@ class Words(unittest.TestCase):
         own.locator('#ob-own-install').click()
         own.locator('#ob-own-message').get_by_role('button', name='Show the code to a phone').click()
         expect(self.page.locator('#ob-phone-key')).to_have_value('n700')
+        expect(self.page.locator('#ob-phone-result')).to_be_hidden()
+
+    def test_use_it_now_clears_the_notice_on_the_invite_sheet(self):
+        from playwright.sync_api import expect
+        self.stub.connected()
+        self.go('invite', nodes=[ui.node(1, name='Friend', last=ui.passed(20))])
+        self.page.locator('#ob-invite-text').fill('hy2://secret@203.0.113.7:443')
+        self.page.locator('#ob-invite-form button[type=submit]').click()
+        message = self.page.locator('#ob-invite-message')
+        expect(message).to_contain_text('Servers added: 1')
+        message.get_by_role('button', name='Use it now', exact=True).click()
+        expect(message).to_be_empty()
+        self.assertEqual(self.last('select')['id'], 'n2')
 
     def test_a_key_of_your_own_is_named_on_the_page_about_the_rented_server(self):
         from playwright.sync_api import expect

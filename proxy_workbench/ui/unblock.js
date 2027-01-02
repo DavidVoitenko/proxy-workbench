@@ -4739,7 +4739,7 @@
       [item.line, codeText(item.code)].filter(value => value || value === 0).join(' · ')]);
     // While another server works, a new one waits in the list. Who has just pasted it wants it now, and that is one press.
     const fresh = running() ? nodes().filter(item => !before.has(item.id)) : [];
-    const turnTo = !running() || !(added || duplicates) ? [] : [...(fresh.length === 1 && !guard?.paired() ? [['keys.useNew', () => work('main', () => useKey(fresh[0].id))]] : []), ['keys.title', () => openSection('keys')]];
+    const turnTo = !running() || !(added || duplicates) ? [] : [...(fresh.length === 1 && !guard?.paired() ? [['keys.useNew', () => work(area, () => useKey(fresh[0].id))]] : []), ['keys.title', () => openSection('keys')]];
     // A key that most sites go past would not be used, whatever the message says.
     const some = options().mode === 'blocked' && (bypassing() || limited()) || limited(), next = {buttons: [...(some ? [['allSites', allSites]] : []), ...turnTo, ...(area === 'main' || running() ? [] : [connectButton()])],
       also: some ? () => ['addedSome', {sites: siteNames(listedSites())}] : null};

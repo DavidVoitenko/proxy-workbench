@@ -48,6 +48,19 @@ class Messages(unittest.TestCase):
         self.assertIn('not in a home network', said('port_map_failed', 'no_home_network'))
         self.assertNotIn('router', said('port_map_failed', 'no_home_network'))
         self.assertIn('router did not open', said('port_map_failed', 'router_refused'))
+        self.assertIn('Update the application', said('storage_failed', 'store_newer'))
+        self.assertNotIn('free space', said('storage_failed', 'store_newer'))
+        sudo_text = said('ssh_auth_failed', 'sudo_without_password_required')
+        self.assertIn('root', sudo_text)
+        self.assertIn('sudo', sudo_text)
+        self.assertNotIn('--identity', sudo_text)
+        self.assertIn('unblock recover', said('system_proxy_failed', 'recovery_pending'))
+        self.assertIn('proxy setup script', said('system_proxy_failed', 'pac_in_use'))
+
+    def test_rotated_does_not_repeat_unknown_code(self):
+        line = commands._rotated(dict(ok=False, code='unknown_reason', active='203.0.113.5', old='203.0.113.5'))
+        self.assertNotIn('(unknown_reason)', line)
+        self.assertIn('203.0.113.5', line)
 
     def test_a_rest_of_old_settings_leads_to_the_command_that_brings_them_back(self):
         out = io.StringIO()

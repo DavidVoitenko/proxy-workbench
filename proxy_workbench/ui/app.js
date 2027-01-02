@@ -570,7 +570,7 @@ const messages = {
     'check.connectTimeoutHint': 'Dead addresses fail sooner; the full request still gets the main timeout.',
     'check.failFast': 'Stop early when a proxy can no longer pass',
     'check.checkCertificates': 'Check certificates of other sites',
-    'check.checkCertificatesHint': "For public lists. Your own lists are left out, because each connection there may cost you money.",
+    'check.checkCertificatesHint': "Applies to the list chosen in Scan; turn it off for paid lists where each connection costs money. In “My proxies” it is off by default.",
     'results.certNotCompared': 'Certificates not compared',
     'results.certNotComparedHint': 'This SOCKS4 proxy does not accept site names, so the app could not check its certificates.',
     'check.failFastHint': 'Skips the remaining attempts once the success threshold is out of reach. Much faster on big lists.',
@@ -13853,7 +13853,7 @@ const messages = {
     'check.connectTimeoutHint': 'Мёртвые адреса отсеиваются быстрее; на весь запрос по-прежнему действует основной таймаут.',
     'check.failFast': 'Досрочно отбраковывать безнадёжные прокси',
     'check.checkCertificates': 'Проверять сертификаты других сайтов',
-    'check.checkCertificatesHint': "Для публичных списков. Ваши собственные списки не трогаем: там каждое соединение может стоить вам денег.",
+    'check.checkCertificatesHint': "Действует для выбранного в «Проверке» списка; выключите для платных списков, где каждое соединение стоит денег. В «Моих прокси» проверка выключена по умолчанию.",
     'results.certNotCompared': 'Сертификаты не сверены',
     'results.certNotComparedHint': 'Этот прокси SOCKS4 не принимает имена сайтов, поэтому программа не смогла сверить его сертификаты.',
     'check.failFastHint': 'Оставшиеся попытки пропускаются, когда порог успешности уже недостижим. Сильно ускоряет большие списки.',
@@ -26948,7 +26948,7 @@ function failureDescription(code, action=false) {
 
 // What an adapter of a list says is long and exact. For a person these are a few cases, and each has its next step.
 const sourceKeys = [
-  [/^SOURCE_ROBOTS_/, 'error.sourceRules'], [/^SOURCE_(?:QUARANTINED|BACKOFF)$/, 'error.sourcePause'], [/^SOURCE_REDIRECT_/, 'error.sourceMoved'],
+  [/^SOURCE_ROBOTS_DISALLOWED$/, 'error.sourceRules'], [/^SOURCE_(?:QUARANTINED|BACKOFF)$/, 'error.sourcePause'], [/^SOURCE_REDIRECT_/, 'error.sourceMoved'],
   [/^SOURCE_(?:\w+_BUDGET|\w+_LIMIT|\w+_DEPTH|STRING_TOO_LARGE)$/, 'error.limit'], [/^SOURCE_(?:DEADLINE|TIMEOUT)$/, 'error.sourceSlow'],
   [/^SOURCE_(?:UNAVAILABLE|HTTP_ERROR|DNS_ERROR|TLS_ERROR|RATE_LIMITED|URL_INVALID|TRUNCATED|NEVER_FETCHED)$/, ''], [/^SOURCE_/, 'error.sourceFormat']
 ];
@@ -26956,6 +26956,7 @@ const sourceKeys = [
 function serverCodeText(code) {
   if (typeof code !== 'string' || code.length > 64) return '';
   if (code === 'E_SCOPE_DENYLIST') code = 'SCOPE_DENYLIST';
+  if (code === 'SOURCE_ROBOTS_UNAVAILABLE') code = 'SOURCE_UNAVAILABLE';
   if (Object.hasOwn(serverErrorKeys, code)) return t(serverErrorKeys[code]);
   const advice = (reason, tip = reason) => t('targetHealth.' + reason) + ' · ' + t('targetHealth.tip.' + tip);
   if (/^HTTP_[345]\d\d$/.test(code)) {
@@ -48671,7 +48672,9 @@ function renderPermissions(view) {
   keysState.permissions = view.permissions || [];
   const grid = $('keys-permissions');
   if (!grid) return;
-  const selected = new Set(selectedPermissions());
+  const firstBootstrapped = !keysState.permissionsReady && view.bootstrapped && !grid.querySelectorAll('[data-permission]').length;
+  const selected = new Set(firstBootstrapped ? (view.read_permissions || ['read.results']) : selectedPermissions());
+  if (view.bootstrapped) keysState.permissionsReady = true;
   const buckets = [
     {label: 'read.*', items: view.read_permissions || []},
     {label: 'write.*', items: view.write_permissions || []},
