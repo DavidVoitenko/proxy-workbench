@@ -175,7 +175,7 @@ class ProgramTests(unittest.TestCase):
         xray = json.loads(formats.xray(VALID))
         self.assertEqual(xray['inbounds'], [dict(listen='127.0.0.1', port=1080, protocol='socks', settings={'udp': False})])
         self.assertEqual([out['protocol'] for out in xray['outbounds']], ['http', 'socks', 'socks', 'blackhole'])
-        self.assertEqual(xray['outbounds'][1]['settings']['servers'], [dict(address='2001:db8::4', port=1080)])
+        self.assertEqual(xray['outbounds'][1]['settings'], dict(address='2001:db8::4', port=1080))
         self.assertEqual(xray['routing']['balancers'], [dict(tag='free', selector=['free-'], strategy={'type': 'roundRobin'})])
         self.assertEqual(xray['routing']['rules'], [dict(type='field', network='tcp,udp', balancerTag='free')])
         self.assertEqual(json.loads(formats.xray([]))['outbounds'], [dict(tag='block', protocol='blackhole', settings={})])

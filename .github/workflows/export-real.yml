@@ -87,33 +87,20 @@ jobs:
           python examples/verify_export_real.py --forms --parity --binaries --playwright \
             --zeroomega --zeroomega-dir "$RUNNER_TEMP/zeroomega" --gateway-clients --require-all
 
-      - name: TEMPORARY real pages and real lists
+      - name: TEMPORARY which Xray reads the file
         if: always()
         shell: bash
         run: |
           set +e
-          printf 'auth none\nproxy -p3199 -i127.0.0.1\n' > "$RUNNER_TEMP/direct.cfg"
-          3proxy "$RUNNER_TEMP/direct.cfg" & sleep 1
-          for s in whatsapp-home linkedin-home; do
-            python -m proxy_workbench test http://127.0.0.1:3199 --allow-private-endpoints --service $s --format json; echo "exit $?"; done
-          python - <<'E'
-          import httpx
-          for url in ('https://www.whatsapp.com/', 'https://www.linkedin.com/'):
-              r = httpx.get(url, timeout=20)
-              print(url, r.status_code, len(r.content), 'WhatsApp' in r.text[:65536], 'LinkedIn' in r.text[:65536], r.text.find('WhatsApp'), r.text.find('LinkedIn'), r.headers.get('location'))
-          E
-          d="$RUNNER_TEMP/lists"
-          time timeout 400 python -m proxy_workbench collect --data "$d" | tail -3
-          ls -la "$d"; head -c 400 "$d/proxy-lists.json"
-          time timeout 400 python -m proxy_workbench collect --data "$d" | tail -3
-          python - "$d" <<'E'
-          import json, sys, collections, pathlib
-          from proxy_workbench.proxies.sources import abandoned, catalog
-          d = pathlib.Path(sys.argv[1])
-          state = abandoned.load_local_state(d)
-          print('remembered', len(state), 'changed between the two', sum(bool(e['changed']) for e in state.values()))
-          print('dates of GitHub', len(abandoned.load_github_dates(d)))
-          view = abandoned.build_freshness_map(catalog.load_bundled(), {}, d)
-          print(collections.Counter((v['unchanged_days'], v['abandoned'], v['freshness_source']) for v in view.values()))
-          E
+          python -c "
+          import sys; sys.path.insert(0, '.')
+          from proxy_workbench.proxies.export import programs
+          open('/tmp/x.json', 'w').write(programs.render_program('xray', ['http://127.0.0.1:1', 'socks5://127.0.0.1:2']).content)"
+          perl -v > /dev/null; gh api 'repos/XTLS/Xray-core/releases?per_page=60' -q '.[].tag_name' | tr '\n' ' '
+          for v in $(gh api 'repos/XTLS/Xray-core/releases?per_page=60' -q '.[].tag_name' | awk 'NR%3==1'); do
+            curl -sL -o /tmp/x.zip "https://github.com/XTLS/Xray-core/releases/download/$v/Xray-linux-64.zip" && unzip -qo /tmp/x.zip xray -d /tmp/xr
+            /tmp/xr/xray run -test -c /tmp/x.json > /tmp/x.log 2>&1; echo "$v exit $? $(tail -1 /tmp/x.log | cut -c1-160)"
+          done
           exit 0
+        env:
+          GH_TOKEN: ${{ github.token }}

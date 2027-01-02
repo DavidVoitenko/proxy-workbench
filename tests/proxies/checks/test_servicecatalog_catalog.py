@@ -193,11 +193,11 @@ class HonestNamingTest(unittest.TestCase):
                 self.assertIn(preset_id, self.catalog.service_set(category).optional)
                 self.assertEqual(preset.categories, (category,))
                 self.assertEqual(preset.capability, 'homepage')
-                self.assertEqual(preset.verification, 'unverified_live')
+                self.assertEqual((preset.verification, preset.live_checked_on), ('documented', '2027-01-02'))
                 self.assertEqual(preset.contract_source, url)
                 probe, = preset.probes
                 self.assertEqual((probe.url, probe.method, probe.statuses), (url, 'GET', (200,)))
-                self.assertIsNone(probe.contains)
+                self.assertEqual(probe.contains, {'whatsapp-home': 'WhatsApp', 'linkedin-home': 'LinkedIn'}[preset_id])
                 self.assertIsNone(probe.sha256)
                 self.assertIn(ru, preset.not_proved_ru)
                 self.assertIn(en, preset.not_proved_en)

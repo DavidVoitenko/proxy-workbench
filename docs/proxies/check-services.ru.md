@@ -34,12 +34,12 @@
 - **Telegram: главная страница сайта.** Ждёт HTTP 200 и слово `Telegram` на `https://telegram.org/`. Не проверяет приложение Telegram, протокол MTProto, сообщения и звонки.
 - **Discord: публичный API шлюза.** Ждёт HTTP 200 и адрес `gateway.discord.gg` в ответе `https://discord.com/api/v10/gateway`. Соединение WebSocket, голос и видео не проверяет.
 - **Signal: главная страница.** Ждёт HTTP 200 от `https://signal.org/`. Текст страницы, протокол Signal, сообщения и звонки не проверяет.
-- **WhatsApp: главная страница.** Ждёт HTTP 200 от `https://www.whatsapp.com/`. Открытая страница не доказывает работу голосовых и видеозвонков, сообщений и приложения WhatsApp.
+- **WhatsApp: главная страница.** Ждёт HTTP 200 и слово `WhatsApp` на `https://www.whatsapp.com/`. Открытая страница не доказывает работу голосовых и видеозвонков, сообщений и приложения WhatsApp.
 - **Instagram: главная страница.** Ждёт HTTP 200 и слово `Instagram` на `https://www.instagram.com/`. Проверяет только ответ публичной страницы, без входа и ленты.
 - **Reddit: главная страница.** Ждёт HTTP 200 от `https://www.reddit.com/`. Текст страницы, ленты и API Reddit не проверяет.
 - **X: главная страница.** Ждёт HTTP 200 от `https://x.com/`. Текст страницы, ленту и API X не проверяет.
 - **TikTok: главная страница.** Ждёт HTTP 200 от `https://www.tiktok.com/`. Текст страницы, видео и региональные ограничения не проверяет.
-- **LinkedIn: главная страница.** Ждёт HTTP 200 от `https://www.linkedin.com/`. Открытая страница не доказывает вход в аккаунт, переписку и работу звонков.
+- **LinkedIn: главная страница.** Ждёт HTTP 200 и слово `LinkedIn` на `https://www.linkedin.com/`. Открытая страница не доказывает вход в аккаунт, переписку и работу звонков.
 - **GitHub: главная страница.** Ждёт HTTP 200 и слово `GitHub` на `https://github.com/`. Не проверяет `api.github.com`, `git` по HTTPS и SSH.
 - **OpenAI: контракт ошибки /v1/models без ключа.** Ждёт HTTP 401 и `invalid_request_error` от `https://api.openai.com/v1/models` без ключа. Подтверждает, что API отвечает, но не проверяет ключ и модели.
 - **Microsoft identity platform: OIDC discovery.** Ждёт HTTP 200 и поле `authorization_endpoint` в ответе `https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration`. Вход, токены и Microsoft Graph не проверяет.

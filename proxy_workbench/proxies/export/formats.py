@@ -372,7 +372,7 @@ def xray(rows, limit=CLASH_LIMIT, *, _stats=None):
     outbounds = []
     for scheme, host, port, _ in _entries(rows, HTTP_SOCKS5, limit, _stats):
         outbounds.append({'tag': f'free-{len(outbounds) + 1}', 'protocol': 'http' if scheme == 'http' else 'socks',
-                          'settings': {'servers': [{'address': host, 'port': port}]}})
+                          'settings': {'address': host, 'port': port}})  # Xray has removed the list "servers".
     rule = {'type': 'field', 'network': 'tcp,udp'}
     routing = {'rules': [rule]}
     if outbounds:

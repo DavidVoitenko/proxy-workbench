@@ -34,12 +34,12 @@ Each service row also shows its own request count, response limit and weight. Th
 - **Telegram: website homepage.** Expects HTTP 200 and `Telegram` from `https://telegram.org/`. Does not check the Telegram app, MTProto, message delivery or calls.
 - **Discord: public gateway API.** Expects HTTP 200 and `gateway.discord.gg` from `https://discord.com/api/v10/gateway`. Does not open a WebSocket connection or check voice and video.
 - **Signal: homepage.** Expects HTTP 200 from `https://signal.org/`. Does not check page text, the Signal protocol, messages or calls.
-- **WhatsApp: homepage.** Expects HTTP 200 from `https://www.whatsapp.com/`. An opened page does not prove voice or video calls, messages or the WhatsApp app.
+- **WhatsApp: homepage.** Expects HTTP 200 and the word `WhatsApp` on `https://www.whatsapp.com/`. An opened page does not prove voice or video calls, messages or the WhatsApp app.
 - **Instagram: homepage.** Expects HTTP 200 and `Instagram` from `https://www.instagram.com/`. Checks only that the public page answers, not sign-in or feeds.
 - **Reddit: homepage.** Expects HTTP 200 from `https://www.reddit.com/`. Does not check page text, feeds or the Reddit API.
 - **X: homepage.** Expects HTTP 200 from `https://x.com/`. Does not check page text, timelines or the X API.
 - **TikTok: homepage.** Expects HTTP 200 from `https://www.tiktok.com/`. Does not check page text, video playback or regional limits.
-- **LinkedIn: homepage.** Expects HTTP 200 from `https://www.linkedin.com/`. An opened page does not prove signing in, messaging or voice and video calls.
+- **LinkedIn: homepage.** Expects HTTP 200 and the word `LinkedIn` on `https://www.linkedin.com/`. An opened page does not prove signing in, messaging or voice and video calls.
 - **GitHub: homepage.** Expects HTTP 200 and `GitHub` from `https://github.com/`. Does not check `api.github.com`, `git` over HTTPS or SSH.
 - **OpenAI: /v1/models error contract without a key.** Expects HTTP 401 and `invalid_request_error` from `https://api.openai.com/v1/models` without a key. Confirms the API answers, not that a key or model works.
 - **Microsoft identity platform: OIDC discovery.** Expects HTTP 200 and `authorization_endpoint` from `https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration`. Does not check sign-in, tokens or Microsoft Graph.
