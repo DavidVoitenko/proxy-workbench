@@ -9,6 +9,7 @@ name: Verify program exports
       - 'packaging/verify_export_real.py'
       - '.github/workflows/export-real.yml'
   push:
+    branches: [main]
     paths:
       - 'proxy_workbench/proxies/export/**'
       - 'examples/gateway-clients/**'
@@ -17,6 +18,10 @@ name: Verify program exports
 
 permissions:
   contents: read
+
+concurrency:
+  group: export-real-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
