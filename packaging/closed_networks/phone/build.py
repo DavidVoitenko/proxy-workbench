@@ -20,7 +20,8 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 SOURCE = ROOT / 'native/android-vpn'
-MAVEN = 'https://repo.maven.apache.org/maven2/'
+#: Maven Central, and the public copy that Google keeps of it. The first one refuses when many machines ask at the same time.
+MAVEN = ('https://maven-central.storage-download.googleapis.com/maven2/', 'https://repo.maven.apache.org/maven2/')
 # The same files with the same SHA-256 as in native/android-vpn/build.sh.
 SDK = ('https://android.googlesource.com/platform/prebuilts/sdk/+/3af7c93524be6f51e092b87b17f009f13ee98b43/35/public/android.jar?format=TEXT',
        '2983733ea44ec808d25ce4cfd64eb48ff32b0cf540921839c2043a0ee8e0b71f')
@@ -34,10 +35,16 @@ def tags():
     return re.search(r'^\s*tags=(\S+)$', (SOURCE / 'build.sh').read_text('utf-8'), re.MULTILINE)[1]
 
 
-def fetch(url, digest, path):
+def fetch(url, digest, path, *others):
     if not path.exists():
         part = path.with_suffix('.part')
-        subprocess.run(['curl', '-q', '-fsSL', '--proto', '=https', '--retry', '8', '--retry-all-errors', '--connect-timeout', '15', url, '-o', part], check=True)
+        for place in (url, *others):        # A refused machine is told to wait for many minutes, so it does not wait long here.
+            done = subprocess.run(['curl', '-q', '-fsSL', '--proto', '=https', '--retry', '4', '--retry-all-errors', '--retry-max-time', '90',
+                                   '--connect-timeout', '15', place, '-o', part])
+            if not done.returncode:
+                break
+        else:
+            raise SystemExit('Nobody gives ' + path.name)
         part.replace(path)
     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         raise SystemExit('SHA-256 mismatch: ' + path.name)
@@ -72,7 +79,7 @@ def fetch_libraries(out):
     libraries.mkdir(parents=True, exist_ok=True)
     rows = [line.split() for line in (HERE / 'deps.lock').read_text().splitlines()]
     with ThreadPoolExecutor(2) as pool:
-        return list(pool.map(lambda row: fetch(MAVEN + row[1], row[0], libraries / Path(row[1]).name), rows))
+        return list(pool.map(lambda row: fetch(MAVEN[0] + row[1], row[0], libraries / Path(row[1]).name, *(place + row[1] for place in MAVEN[1:])), rows))
 
 
 def main():
