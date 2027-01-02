@@ -7,17 +7,16 @@ You can share your internet with someone you trust or use a friend’s connectio
 
 1. Open Proxy Workbench and choose **Internet** on the left.
 2. Press **All ways and settings**.
-3. Expand **For experienced people**.
-4. Choose **Share my internet**.
-5. Under **Number of people**, enter how many guests to invite, from 1 to 20. Choosing a smaller number next time won’t remove existing guests.
-6. Under **Traffic per day, MB**, enter a limit from 50 to 1,000,000. Each guest gets that much every day. Uploads and downloads both count.
-7. Under **For how many days**, choose a term from 1 to 365 days. Access ends automatically.
+3. Under **With other people**, choose **Share internet with someone close** (the button is also inside **Share the app**).
+4. Under **Number of people**, enter how many guests to invite, from 1 to 20. Choosing a smaller number next time won’t remove existing guests.
+5. Under **Traffic per day, MB**, enter a limit from 50 to 1,000,000. Each guest gets that much every day. Uploads and downloads both count.
+6. Under **For how many days**, choose a term from 1 to 365 days. Access ends automatically.
 
 ## Check which ports will open and send an invitation
 
 Sites see your IP address when a guest visits them. Your provider can see which sites they visit. Check that your provider allows sharing.
 
-1. In **Share my internet**, press **See what will change**. Sharing is still off.
+1. In **Share internet with someone close**, press **See what will change**. Sharing is still off.
 2. Check the proposed ports for your computer and router. The router may assign a different port at startup.
 3. If you agree, tick **I trust these people and understand the risk**.
 4. Press **Start sharing**. Keep the app running and the computer awake.
@@ -42,11 +41,10 @@ If only certain sites use the connection, **Use my servers for all sites** lets 
 
 1. Open Proxy Workbench and choose **Internet** on the left.
 2. Press **All ways and settings**.
-3. Expand **For experienced people**.
-4. Open **Share my internet**. The number beside each guest is their total usage so far. The figure above the list is today’s usage for all guests together.
-5. To revoke one invitation, press **Turn off** in that guest’s row. Other guests keep access. Those using Hysteria 2 may need to reconnect.
-6. Press **Invite somebody new** to fill the vacant place.
-7. Press **Copy invitation** in the new guest’s row. This invitation is for that person alone.
+3. Under **With other people**, open **Share internet with someone close**. The number beside each guest is their total usage so far. The figure above the list is today’s usage for all guests together.
+4. To revoke one invitation, press **Turn off** in that guest’s row. Other guests keep access. Those using Hysteria 2 may need to reconnect.
+5. Press **Invite somebody new** to fill the vacant place.
+6. Press **Copy invitation** in the new guest’s row. This invitation is for that person alone.
 
 To disconnect everyone at once, press **Stop sharing**. The app keeps the guest list. Old invitations may work again when you restart sharing. To remove a guest for good, use **Turn off** before you stop.
 
@@ -56,11 +54,9 @@ Install the Tor Project’s `snowflake-proxy` program separately before you begi
 
 1. Open Proxy Workbench and choose **Internet** on the left.
 2. Press **All ways and settings**.
-3. Expand **For experienced people**.
-4. Open **Log and other tools**.
-5. Choose **Help people you do not know**.
-6. If the app hasn’t found `snowflake-proxy`, use **Choose…** to select it.
-7. Under **People at the same time**, enter a number from 1 to 100.
+3. Under **With other people**, choose **Help people you do not know**.
+4. If the app hasn’t found `snowflake-proxy`, use **Choose…** to select it. If you do not have it yet, the section shows **Open the Snowflake site**.
+5. Under **People at the same time**, enter a number from 1 to 100.
 
 - **Traffic per day, MB**. Enter a daily limit or leave this blank for no limit. Snowflake reports usage once a minute, so you may go over the limit before it pauses.
 - **From what time** and **Until what time**. Use local time. You can start in the evening and finish the next morning. Leave both blank for all day.

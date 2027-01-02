@@ -56,7 +56,7 @@ home:
   more_items: "Hiện thêm {n}"
   caution_short: "Máy chủ miễn phí của người lạ: tránh mật khẩu, ngân hàng"
   cartridge_linux: "Một tệp AppImage · hoặc gói Python"
-  cartridge_android: "Ứng dụng Workbench VPN · Android 10+ và TV"
+  cartridge_android: "Ứng dụng Workbench VPN · Android 8+ và TV"
   copy_curl: "Sao chép lệnh curl"
   copy_cli: "Sao chép lệnh proxy-workbench"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Ứng dụng riêng Workbench VPN với cùng một nút. Dành cho Android 10 trở lên, cùng Android TV, Google TV và Fire TV. Tệp được ký bằng khóa của dự án."
+    text: "Ứng dụng riêng Workbench VPN với cùng một nút. Dành cho Android 8 trở lên, cùng Android TV, Google TV và Fire TV. Tệp được ký bằng khóa của dự án."
     permission: "Android sẽ hỏi trình duyệt có được cài ứng dụng không. Hãy cho phép rồi tắt lại quyền đó sau."
     apk: "Tải cho Android"
     most: "Hầu hết điện thoại"
     trouble: "Không cài được tệp?"
-    old: "Điện thoại này đang chạy Android {version}. Ứng dụng cần Android 10 trở lên nên tệp sẽ không cài được. Thay vào đó, điện thoại có thể kết nối qua máy tính."
+    old: "Điện thoại này đang chạy Android {version}. Ứng dụng cần Android 8 trở lên nên tệp sẽ không cài được. Thay vào đó, điện thoại có thể kết nối qua máy tính."
     old_link: "Cách làm"
     tv_setup: "Hướng dẫn Android TV"
     other_summary: "Điện thoại cũ, TV box hay Chromebook?"
@@ -386,7 +386,7 @@ download:
     open:
       title: "Mở"
       windows: "Chạy tệp. Trong cửa sổ màu xanh, chọn **Thông tin khác**, rồi **Vẫn chạy**. Trong bộ cài, nhấn **Next**, **Install** rồi **Finish**. Ứng dụng sẽ mở thành một trang trong trình duyệt. Sau này, bạn tìm lại ứng dụng trong menu Start. Không thấy nút **Vẫn chạy** do Smart App Control? Xem liên kết bên dưới."
-      mac: "Mở tệp đã tải rồi kéo Proxy Workbench vào **Applications**. Mở ứng dụng từ đó. Trong cảnh báo, nhấn **Xong**, đừng chọn **Chuyển vào thùng rác**. Sau đó mở **Cài đặt hệ thống → Quyền riêng tư & Bảo mật**, cuộn xuống và chọn **Vẫn mở**. Chính máy Mac hỏi mật khẩu, ứng dụng không thấy mật khẩu đó."
+      mac: "Mở tệp đã tải rồi kéo Proxy Workbench vào **Applications**. Mở ứng dụng từ đó. Trong cảnh báo, nhấn **Xong**, đừng chọn **Chuyển vào thùng rác**. Sau đó mở **Cài đặt hệ thống → Quyền riêng tư & Bảo mật**, cuộn xuống và chọn **Vẫn mở**. Trên macOS 14 trở về trước, hãy nhấn **Hủy**, sau đó giữ phím Control, nhấn vào ứng dụng và chọn **Mở**. Chính máy Mac hỏi mật khẩu, ứng dụng không thấy mật khẩu đó."
       android: "Mở tệp .apk đã tải. Khi điện thoại hỏi, hãy cho phép trình duyệt cài ứng dụng, cài Workbench VPN, rồi tắt lại quyền đó. Nếu điện thoại báo tệp là vi-rút, hãy dừng lại."
       linux: "Cho phép chạy tệp AppImage trong phần thuộc tính tệp, rồi mở tệp. Ứng dụng sẽ mở thành một trang trong trình duyệt."
       more: "Xem chi tiết từng bước và cách xử lý nếu hệ thống vẫn không cho phép"

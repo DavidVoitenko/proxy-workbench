@@ -2,7 +2,7 @@
 layout: guide
 lang: uz
 title: "Uy kompyuteriga masofadan ulanish"
-description: "Kompyuterni yoqilgan holda qoldiring. HOST o‘rniga tashqaridan ulanish mumkin bo‘lgan manzilni yozing. Oldindan ko‘rish port ochmaydi. CGNAT uchun vositachi kerak bo‘lishi mumkin."
+description: "Uy kompyuteriga masofadan ulanish: Moonlight, Steam Link, TCP. Kompyuterni yoqilgan holda qoldiring. CGNAT uchun vositachi kerak bo‘lishi mumkin."
 entrance: open
 order: 34.4
 ---

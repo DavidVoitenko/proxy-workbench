@@ -20,7 +20,7 @@ It runs on Windows, macOS, Linux and Android, an iPhone connects without a compu
 | Repository | [github.com/DavidVoitenko/proxy-workbench](https://github.com/DavidVoitenko/proxy-workbench) |
 | Website and guides | [proxyworkbench.com](https://proxyworkbench.com/) |
 | Browser demo (no install, sample data) | [proxyworkbench.com/try.html](https://proxyworkbench.com/try.html) |
-| Platforms | Windows x64, macOS (Apple Silicon and Intel), Linux (x86_64 and ARM64), Android 10+ (ARM64, ARMv7, x86_64, Android TV and Google TV), Docker, Python 3.11+ |
+| Platforms | Windows x64, macOS (Apple Silicon and Intel), Linux (x86_64 and ARM64), Android 8+ (ARM64, ARMv7, x86_64, Android TV and Google TV), Docker, Python 3.11+ |
 | iPhone | No computer needed: [our profile](https://proxyworkbench.com/iphone.html) in the free sing-box app, or the built-in VPN. No app of our own in the App Store |
 | Telegram bot | [@ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot): sets up a VPN on an iPhone, Android or computer step by step and gives proxies for Telegram |
 | Telegram channel | [@ProxyWorkbench](https://t.me/ProxyWorkbench): new versions and news |
@@ -30,7 +30,7 @@ It runs on Windows, macOS, Linux and Android, an iPhone connects without a compu
 | Own servers | None. The app is free, runs no servers of its own and sells no keys |
 | First commit | 24 September 2026 |
 | Languages | 24 on the desktop, on Android, on the website and in the browser extension |
-| Current version | 4.6.1 (details in [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
+| Current version | 4.7.0 (details in [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
 
 ### Important limits to state plainly
 
@@ -46,7 +46,7 @@ Always include the date and note that public servers change every hour.
 
 | Metric | Number | Source |
 | --- | --- | --- |
-| Enabled public proxy lists | 113 (163 total in catalog) | `proxy_workbench/source-catalog.json` |
+| Enabled public proxy lists | 93 (168 total in catalog) | `proxy_workbench/source-catalog.json` |
 | Public VPN server lists | 23 whole lists plus 45 per-country files | `proxy_workbench/unblock/public_sources.json` |
 | Automated tests | 22,000+ on Windows, macOS, and Linux | GitHub Actions workflow `ci.yml` |
 

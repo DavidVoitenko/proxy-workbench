@@ -84,7 +84,7 @@ Concurrent identical cache-eligible requests share one in-flight leader key `(or
 ## Constructor API & Gateway Integration
 
 ```python
-from proxy_workbench import gateway
+from proxy_workbench.gateway import server as gateway
 from proxy_workbench.http_asset_cache import HttpAssetCache, HttpAssetCacheConfig
 
 config = HttpAssetCacheConfig(

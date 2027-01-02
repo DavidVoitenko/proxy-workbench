@@ -61,7 +61,7 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 
 - **Yalnızca bankalar gibi birkaç site çalışıyor:** [yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md).
 - **Bir site açılmıyor:** [nedenini bulun](site-does-not-open.tr.md).
-- **Uygulama çalışmıyor:** [karşılaştığınız mesajı bulun](it-does-not-work.tr.md).
+- **Uygulama çalışmıyor:** [karşılaştığınız mesajı bulun](messages.tr.md) · [Üç soru, tek adım](it-does-not-work.tr.md#tree)
 - **Bağlandı ama hiçbir şey açılmıyor:** [beş neden](connected-but-nothing-opens.tr.md).
 
 ## Başka bir VPN

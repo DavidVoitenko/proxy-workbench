@@ -2,7 +2,7 @@
 layout: guide
 lang: vi
 title: "VPN cho máy tính bảng: Android và iPad"
-description: "Cài Workbench VPN trên máy tính bảng Android (Android 10 trở lên) hoặc dùng ứng dụng miễn phí trên App Store với danh sách mở của chúng tôi trên iPad."
+description: "Cài Workbench VPN trên máy tính bảng Android (Android 8 trở lên) hoặc dùng ứng dụng miễn phí trên App Store với danh sách mở của chúng tôi trên iPad."
 entrance: open
 order: 3.5
 ---
@@ -11,13 +11,13 @@ order: 3.5
 
 [English](tablet.md)
 
-Có, ứng dụng hoạt động trên máy tính bảng. Máy tính bảng Android (Android 10 trở lên) chạy trực tiếp ứng dụng **Workbench VPN** miễn phí của chúng tôi. iPad (iPadOS 15 trở lên) kết nối qua một ứng dụng miễn phí trên App Store với danh sách máy chủ mở của chúng tôi, hoặc qua máy tính hay điện thoại Android.
+Có, ứng dụng hoạt động trên máy tính bảng. Máy tính bảng Android (Android 8 trở lên) chạy trực tiếp ứng dụng **Workbench VPN** miễn phí của chúng tôi. iPad (iPadOS 15 trở lên) kết nối qua một ứng dụng miễn phí trên App Store với danh sách máy chủ mở của chúng tôi, hoặc qua máy tính hay điện thoại Android.
 
 **Nút cần dùng: Kết nối**
 
 ## Trên máy tính bảng Android
 
-Bạn cần Android 10 trở lên và không cần tài khoản.
+Bạn cần Android 8 trở lên và không cần tài khoản.
 
 1. Trên máy tính bảng, mở [trang tải xuống](https://proxyworkbench.com/download.vi.html#android) rồi chạm vào tệp Android (`.apk`). Chọn `ARM64` trước; nếu máy tính bảng từ chối, hãy dùng `ARMv7` (hoặc `x86-64` trên Chromebook hay trình giả lập).
 2. Mở tệp đã tải về. Cho phép trình duyệt cài đặt ứng dụng khi được hỏi, rồi chạm **Cài đặt**.

@@ -13,13 +13,13 @@ order: 20
 
 Trên Android TV, Google TV, đầu thu TV và Fire TV (nơi cài được tệp APK), bạn có thể cài ứng dụng trực tiếp lên TV. Với TV không chạy Android và Apple TV, hãy dùng bộ định tuyến, phản chiếu toàn bộ màn hình, cáp HDMI hoặc cài đặt proxy nếu máy có hỗ trợ.
 
-Chưa rõ TV nhà bạn chạy hệ điều hành nào? Xem [Cách nào phù hợp với TV của tôi](tv-brands.vi.md). Với Fire TV Stick, xem [Fire TV](fire-tv.vi.md) (cần Fire OS 8 trở lên). Với Tizen và webOS, xem [Samsung và LG](tv-samsung-lg.vi.md).
+Chưa rõ TV nhà bạn chạy hệ điều hành nào? Xem [Cách nào phù hợp với TV của tôi](tv-brands.vi.md). Với Fire TV Stick, xem [Fire TV](fire-tv.vi.md) (cần Fire OS 7 trở lên). Với Tizen và webOS, xem [Samsung và LG](tv-samsung-lg.vi.md).
 
 **Nút cần nhấn: Kết nối**
 
 ## Trên Android TV, Google TV, đầu thu TV hoặc Fire TV
 
-Cần Android 10 trở lên. Chọn tệp `android-arm64.apk`. Nếu TV từ chối, hãy lấy `android-armv7.apk`. Xem [nên chọn tệp nào](../phone/personal-vpn-android.md#which-file-to-take).
+Cần Android 8 trở lên. Chọn tệp `android-arm64.apk`. Nếu TV từ chối, hãy lấy `android-armv7.apk`. Xem [nên chọn tệp nào](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### Cách chép APK vào TV
 
@@ -56,7 +56,7 @@ Hầu hết TV gia đình Samsung (Tizen) và LG (webOS) không có mục proxy 
 
 ## Nếu không hoạt động
 
-- **Không cài được APK.** Hãy thử `android-armv7.apk` và kiểm tra thiết bị có chạy Android 10 trở lên không.
+- **Không cài được APK.** Hãy thử `android-armv7.apk` và kiểm tra thiết bị có chạy Android 8 trở lên không.
 - **Đầu thu TV không hiện hộp thoại quyền VPN của Android.** Một số đầu thu bỏ mất hộp thoại này, và ứng dụng sẽ báo điều đó. Hãy dùng cáp HDMI hoặc bộ định tuyến thay thế.
 - **TV Samsung, LG hoặc Apple TV không có menu proxy.** Điều đó là bình thường với các mẫu Tizen, webOS và tvOS phổ thông. Hãy dùng bộ định tuyến, phản chiếu toàn màn hình hoặc cáp HDMI.
 - **TV mất Internet sau khi ngừng chia sẻ.** Tắt proxy thủ công trong cài đặt mạng của TV.

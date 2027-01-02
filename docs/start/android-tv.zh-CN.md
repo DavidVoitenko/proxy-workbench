@@ -13,13 +13,13 @@ order: 20
 
 在 Android TV、Google TV、电视盒子和 Fire TV（支持安装 APK 的设备）上，可以直接在电视上安装应用。对于没有 Android 系统的电视和 Apple TV，可以使用路由器、全屏镜像、HDMI 线，或电视提供的代理设置。
 
-不确定您的电视是什么系统？请参阅[哪种方法适合我的电视](tv-brands.zh-CN.md)。Fire TV Stick 请参阅 [Fire TV](fire-tv.zh-CN.md)（需要 Fire OS 8 或更新版本）。Tizen 和 webOS 请参阅 [Samsung 和 LG](tv-samsung-lg.zh-CN.md)。
+不确定您的电视是什么系统？请参阅[哪种方法适合我的电视](tv-brands.zh-CN.md)。Fire TV Stick 请参阅 [Fire TV](fire-tv.zh-CN.md)（需要 Fire OS 7 或更新版本）。Tizen 和 webOS 请参阅 [Samsung 和 LG](tv-samsung-lg.zh-CN.md)。
 
 **需要的按钮：连接**
 
 ## 在 Android TV、Google TV、电视盒子或 Fire TV 上
 
-需要 Android 10 或更新版本。请下载 `android-arm64.apk`。如果电视无法安装，再试试 `android-armv7.apk`。请参阅[如何选择文件](../phone/personal-vpn-android.md#which-file-to-take)。
+需要 Android 8 或更新版本。请下载 `android-arm64.apk`。如果电视无法安装，再试试 `android-armv7.apk`。请参阅[如何选择文件](../phone/personal-vpn-android.md#which-file-to-take)。
 
 ### 如何将 APK 传到电视
 
@@ -56,7 +56,7 @@ order: 20
 
 ## 如果没有成功
 
-- **APK 无法安装。** 试试 `android-armv7.apk`，并确认设备运行的是 Android 10 或更新版本。
+- **APK 无法安装。** 试试 `android-armv7.apk`，并确认设备运行的是 Android 8 或更新版本。
 - **电视盒子没有显示 Android VPN 权限提示。** 有些电视盒子移除了此对话框，应用会提示您。请改用 HDMI 线或路由器。
 - **Samsung、LG 或 Apple TV 没有代理菜单。** 普通家用 Tizen、webOS 和 tvOS 型号没有此选项很常见。请使用路由器、全屏镜像或 HDMI 线。
 - **停止分享后电视无法上网。** 在电视的网络设置中关闭手动代理。

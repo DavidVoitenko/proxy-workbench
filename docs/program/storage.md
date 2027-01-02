@@ -26,13 +26,13 @@ If you chose another folder, `proxy-workbench --print-paths` shows it. With the 
 
 ## Workbench database backups
 
-**Source checkout.** Schema 21 adds six optional fields for endpoint hosting
+Schema 21 adds six optional fields for endpoint hosting
 evidence, measured exit geography and the pool quota unit. On first opening
 an existing schema 20 workspace, Workbench verifies a pre-migration backup.
 Keep that backup and the matching older application together. Do not open
 the upgraded file in an older build or edit the version number manually.
 
-**After 3.2.0, from source.** An upgrade can safely repeat the last
+**Since 3.3.0.** An upgrade can safely repeat the last
 migration already recorded by an older build. Its existing migration
 journal entry retains the original date, application version and backup
 path. New migrations record the new backup. A missing entry for the
@@ -87,7 +87,7 @@ secret in free text or arbitrary binary data.
 
 ### Copy a workspace in Desktop
 
-**After 3.2.0, from source.** Open **How it works → Move the data folder** when
+**Since 3.3.0.** Open **How it works → Move the data folder** when
 no operation is running. Use this for a separate local copy on the same
 computer. For a move, [copy the whole folder yourself](#move-to-another-computer).
 Keep the destination private. A database can contain addresses,
@@ -130,7 +130,7 @@ folder is requested by this operation.
 
 ### Verify every local database backup
 
-**Source checkout.** Close Workbench and point `--data` at the workspace
+Close Workbench and point `--data` at the workspace
 that contains `backups`. You can use a read-only copy of the workspace
 even if the live database is missing or damaged.
 
@@ -163,7 +163,7 @@ A newer backup can pass every check after a list was deleted. Compare the
 saved counts before choosing a copy. Keep the workspace and its backup
 folder in place.
 
-**Desktop, after 3.2.0 from source.** Open **How it works → Local database
+**Desktop, since 3.3.0.** Open **How it works → Local database
 backups**. Opening the panel or choosing **Refresh** reads the local
 inventory without scanning database rows.
 
@@ -237,7 +237,7 @@ folder follow the same steps as last-good recovery below.
 
 ### Verify an existing restore
 
-**Source checkout, after 3.2.0.** If the final response was lost, leave
+**Since 3.3.0.** If the final response was lost, leave
 the recovered folder in place. Check it before opening it as a workspace.
 Keep both databases idle. This check is for a database restored from a
 verified local backup with **Verify and compare**, `--backup-sha256` or
@@ -275,7 +275,7 @@ No result triggers a retry, repair or switch of workspace.
 
 ### Recover the last good database backup
 
-**Source checkout.** If the newest technical backup is damaged, close other
+If the newest technical backup is damaged, close other
 Workbench processes. Run these commands from a terminal even if the GUI
 cannot start. Point `--data` at the workspace containing the `backups`
 folder. The live database can be missing or damaged. Recovery reads the

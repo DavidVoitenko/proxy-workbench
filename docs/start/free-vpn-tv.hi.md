@@ -2,7 +2,7 @@
 layout: guide
 lang: hi
 title: "Smart TV और टीवी बॉक्स के लिए मुफ़्त VPN"
-description: "Android TV, Google TV और Fire TV (Fire OS 8+) पर सीधे Workbench VPN इंस्टॉल करें, या Samsung, LG और Apple TV के सही विकल्प देखें।"
+description: "Android TV, Google TV और Fire TV (Fire OS 7+) पर सीधे Workbench VPN इंस्टॉल करें, या Samsung, LG और Apple TV के सही विकल्प देखें।"
 entrance: open
 order: 65
 ---
@@ -11,13 +11,13 @@ order: 65
 
 [English](free-vpn-tv.md)
 
-Android TV, Google TV (Android 10+) और Fire TV (Fire OS 8+) पर आप **Workbench VPN** को बिना खाते और मुफ़्त में सीधे टीवी पर इंस्टॉल कर सकते हैं। Samsung (Tizen), LG (webOS), Apple TV (tvOS) और Roku पर हमारा ऐप इंस्टॉल नहीं हो सकता, इसलिए नीचे दिए गए HDMI मिररिंग, राउटर या अन्य विकल्प इस्तेमाल करें।
+Android TV, Google TV (Android 8+) और Fire TV (Fire OS 7+) पर आप **Workbench VPN** को बिना खाते और मुफ़्त में सीधे टीवी पर इंस्टॉल कर सकते हैं। Samsung (Tizen), LG (webOS), Apple TV (tvOS) और Roku पर हमारा ऐप इंस्टॉल नहीं हो सकता, इसलिए नीचे दिए गए HDMI मिररिंग, राउटर या अन्य विकल्प इस्तेमाल करें।
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.hi.html">Proxy Workbench डाउनलोड करें</a></p>
 
 ## Android TV, Google TV या Fire TV पर कैसे इंस्टॉल करें
 
-1. अपने टीवी के अंदर **Settings → About** में सिस्टम जाँचें ([ब्रांड गाइड](tv-brands.hi.md))। आपको Android 10 या नया, या Fire OS 8 या नया चाहिए ([Fire TV गाइड](fire-tv.hi.md))।
+1. अपने टीवी के अंदर **Settings → About** में सिस्टम जाँचें ([ब्रांड गाइड](tv-brands.hi.md))। आपको Android 8 या नया, या Fire OS 7 या नया चाहिए ([Fire TV गाइड](fire-tv.hi.md))।
 2. [डाउनलोड पेज](https://proxyworkbench.com/download.hi.html) से टीवी ब्राउज़र/Downloader, USB स्टिक, या Android फ़ोन से **Wi-Fi पर शेयर करें** के ज़रिए APK (`android-arm64.apk`, या मना होने पर `android-armv7.apk`) टीवी पर रखें ([विवरण](android-tv.hi.md))।
 3. डेवलपर विकल्प खोलें (Build/डिवाइस नाम पर 7 बार OK दबाएँ) और अपने ब्राउज़र, Downloader या फ़ाइल मैनेजर के लिए अनजान ऐप इंस्टॉल करने की अनुमति दें।
 4. **Workbench VPN** इंस्टॉल करके खोलें। फ़ोकस **कनेक्ट करें** पर होता है: **OK** दबाएँ, **ठीक है, कनेक्ट करें** या **दूसरे लोगों के सर्वरों के बिना** चुनें, और Android VPN प्रॉम्प्ट को मंज़ूरी दें।
@@ -39,7 +39,7 @@ Android TV, Google TV (Android 10+) और Fire TV (Fire OS 8+) पर आप **
 
 ## काम न करे तो
 
-- **APK इंस्टॉल नहीं हो रहा।** Android 10 या नया जाँचें और `android-armv7.apk` आज़माएँ।
+- **APK इंस्टॉल नहीं हो रहा।** Android 8 या नया जाँचें और `android-armv7.apk` आज़माएँ।
 - **Android VPN प्रॉम्प्ट नहीं दिख रहा।** कुछ टीवी बॉक्स सिस्टम VPN डायलॉग हटा देते हैं। इसकी जगह HDMI केबल या राउटर इस्तेमाल करें।
 - **मैन्युअल प्रॉक्सी शेयरिंग रुकने के बाद टीवी का इंटरनेट चला गया।** टीवी की नेटवर्क सेटिंग में मैन्युअल प्रॉक्सी बंद कर दें।
 - **मुफ़्त सर्वरों पर वीडियो अटकता या रुकता है।** कोई दूसरा देश चुनें या [आपका अपना सर्वर](own-server.hi.md) इस्तेमाल करें।

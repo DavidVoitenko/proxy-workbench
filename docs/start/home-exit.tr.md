@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Seyahatte ev internetini kullanın"
-description: "Bilgisayarı açık tutun. HOST yerine dışarıdan erişilebilen bir adres yazın. Önizleme bağlantı noktası açmaz. CGNAT için aracı gerekebilir."
+description: "Seyahatte ev internetini kullanın. IPv4 evden geçer. IPv6 doğrudan çıkabilir. Evde yönlendirme, NAT ve DNS ayarlarını yapın."
 entrance: open
 order: 34.3
 ---

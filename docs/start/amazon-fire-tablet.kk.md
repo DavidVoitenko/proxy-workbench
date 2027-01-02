@@ -2,7 +2,7 @@
 layout: guide
 lang: kk
 title: "Amazon Fire планшетіндегі VPN"
-description: "Fire планшетінде Fire OS 8 не ескірек нұсқа екенін тексеріңіз, содан кейін Workbench VPN орнатыңыз не Wi-Fi проксиін қолданыңыз."
+description: "Fire планшетінде Fire OS 7 не ескірек нұсқа екенін тексеріңіз, содан кейін Workbench VPN орнатыңыз не Wi-Fi проксиін қолданыңыз."
 entrance: open
 order: 3.7
 ---
@@ -18,9 +18,10 @@ Amazon Fire планшеттерінде Google Play жоқ, ал ескі Fire 
 Fire OS нұсқасын көру үшін **Settings → Device Options → System Updates** бөлімін ашыңыз ([Amazon планшет үлгілерінің тізімін](https://developer.amazon.com/docs/device-specs/ft-identify-tablet-devices) қараңыз):
 
 - [Fire OS 8](https://developer.amazon.com/docs/fire-tablets/fire-os-8) (Android 11, API 30 негізінде) Android нұсқасының талабына сай. Мысалы: Fire 7 (12-буын, 2022), Fire HD 8 (12-буын, 2022 және 2024), Fire HD 10 (13-буын, 2023) және Fire Max 11 (13-буын, 2023).
-- [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (Android 9 негізінде) не одан ескі: Workbench VPN үшін Android 10 немесе одан жаңа нұсқа керек, ол орнатылмайды. [Телефоннан](share-from-phone.kk.md) не [компьютерден](tv-console-router.kk.md#old-phone) Wi-Fi проксиін немесе [роутерді](home-router.kk.md) қолданыңыз.
+- [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (Android 9 негізінде) де жарайды.
+- Fire OS 6 (Android 7.1 негізінде) не одан ескі: Workbench VPN үшін Android 8 немесе одан жаңа нұсқа керек, ол орнатылмайды. [Телефоннан](share-from-phone.kk.md) не [компьютерден](tv-console-router.kk.md#old-phone) Wi-Fi проксиін немесе [роутерді](home-router.kk.md) қолданыңыз.
 
-## Fire OS 8-ге Android қолданбасын орнату
+## Fire OS 7-ге Android қолданбасын орнату
 
 1. Планшетте Silk Browser ашып, [жүктеп алу бетіне](https://proxyworkbench.com/download.kk.html#android) өтіңіз де, `ARM64` `.apk` файлын жүктеп алыңыз. Орнатылмаса, `ARMv7` нұсқасын көріңіз.
 2. **Settings → Security & Privacy → Apps from Unknown Sources** (немесе Install unknown apps) бөлімін ашыңыз.
@@ -33,7 +34,7 @@ Fire OS нұсқасын көру үшін **Settings → Device Options → Sys
 
 ## Істемесе
 
-- **«Пакетті талдау кезінде ақау пайда болды».** Көбіне планшетте Fire OS 7 не одан ескі нұсқа (Android 9 не одан төмен) тұрады немесе файл толық жүктелмеген. Алдымен файлды өшіріп, Fire OS нұсқасын тексеріңіз.
+- **«Пакетті талдау кезінде ақау пайда болды».** Көбіне планшетте Fire OS 6 не одан ескі нұсқа (Android 7.1 не одан төмен) тұрады немесе файл толық жүктелмеген. Алдымен файлды өшіріп, Fire OS нұсқасын тексеріңіз.
 - Архитектура сәйкес келмейтіні туралы қате. Сол жүктеп алу бетінен `ARMv7` `.apk` файлын көріңіз.
 - Белгісіз әзірлеуші туралы ескерту. Amazon Appstore-дан тыс орнатқанда бұл қалыпты жағдай. Ескертуде зиянды бағдарлама не вирус аталса, тоқтаңыз, қауіпсіздік тексеруін өшірмеңіз.
 - Басқа жол керек. VPN-ді Wi-Fi проксиі арқылы [компьютерден](tv-console-router.kk.md#old-phone) не [Android телефонынан](share-from-phone.kk.md) бөлісіңіз.
