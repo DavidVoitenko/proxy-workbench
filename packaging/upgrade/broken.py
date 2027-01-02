@@ -55,6 +55,7 @@ updater._now = True
 if not updater.hold():
     sys.exit('the updater does not want to')
 print('ready', flush=True)
+sys.stdin.readline()
 updater.finish(['--no-browser'])
 print('done', (updater._state.get('failed') or {}).get('code', ''), flush=True)
 '''
@@ -73,21 +74,27 @@ def source_of(version, work):
 
 
 class Updater:
-    def __init__(self, place, source, new, version, current):
+    """The old updater in a process of its own. `meanwhile` runs when the download is complete and nothing is replaced yet."""
+
+    def __init__(self, place, source, new, version, current, meanwhile=lambda: None):
         kind, suffix = ('windows-setup', 'windows-x64-setup.exe') if SYSTEM == 'windows' else (
             'appimage', 'linux-x86_64.AppImage' if os.uname().machine == 'x86_64' else 'linux-arm64.AppImage')
         cache = place.data / ('Cache' if SYSTEM == 'windows' else 'cache')
-        self.place = place
+        self.place, self.meanwhile = place, meanwhile
         self.command = [sys.executable, '-P', '-c', DRIVER, place.data, cache, kind, place.program, suffix, new, version, current]
         self.env = dict(place.environment(), PYTHONPATH=str(source), PYTHONUTF8='1', PYTHONDONTWRITEBYTECODE='1')
 
     def __enter__(self):
         self.log = (self.place.work / 'updater.log').open('wb')
-        self.process = subprocess.Popen([str(part) for part in self.command], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        self.process = subprocess.Popen([str(part) for part in self.command], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=self.log, env=self.env, cwd=self.place.work, text=True,
                                         start_new_session=SYSTEM != 'windows')
         line = self.process.stdout.readline()
         require(line == 'ready\n', 'the updater does not begin: ' + self.said())
+        self.meanwhile()
+        self.process.stdin.write('\n')
+        self.process.stdin.close()
+        self.process.stdin = None                   # `communicate` would write to it once more.
         self.began = time.monotonic()
         return self
 
@@ -200,8 +207,9 @@ def small_disk(folder, megabytes):
         shutil.copytree(kept / 'it', folder, symlinks=True, dirs_exist_ok=True)
 
 
-def megabytes(folder):
-    return sum(path.stat().st_size for path in Path(folder).rglob('*') if path.is_file() and not path.is_symlink()) // 2 ** 20 + 1
+def megabytes(path):
+    files = [path] if path.is_file() else [item for item in path.rglob('*') if item.is_file() and not item.is_symlink()]
+    return sum(item.stat().st_size for item in files) // 2 ** 20 + 1
 
 
 def fill_up(folder, leave=0):
@@ -249,14 +257,14 @@ def one(version, new, place, work):
         report['off'][f'{took * moment:.1f} s'] = looks_right(place, before, (old, target), lost, f'off after {took * moment:.1f} s')
 
     again(place, old, files, copy)
-    with small_disk(place.data, megabytes(copy) + 24):
-        filler = fill_up(place.data, 2 ** 20)
-        with Updater(place, source, new, target, old) as updater:
+    # The download lies in the folder of the data too, so it was there before the room ended.
+    with small_disk(place.data, megabytes(copy) + megabytes(new) + 24):
+        with Updater(place, source, new, target, old, lambda: fill_up(place.data, 2 ** 20)) as updater:
             report['no_room_for_data'] = updater.rest()
         time.sleep(5)
         with suppress(Lost):
             place.quit()
-        filler.unlink()
+        (place.data / 'filler').unlink()
         report['after_it'] = looks_right(place, before, (old, target), lost, 'no room for the data')
     if SYSTEM != 'windows':
         again(place, old, files, copy)
