@@ -100,7 +100,8 @@ class TestOpenWrtStatic(unittest.TestCase):
     def test_shell_syntax_and_posix_rules(self):
         bashisms = [
             (r'\[\[(?!:)', '[[ ... ]]'),
-            (r'(?m)^\s*function\s+\w+', 'function keyword'),
+            # awk needs the word, but always with names in the brackets.
+            (r'(?m)^\s*function\s+\w+\s*(\(\s*\))?\s*(\{|$)', 'function keyword'),
             (r'<<<', 'here-string <<<'),
             (r'\becho\s+-e\b', 'echo -e'),
             (r'\bsed\s+-i\b', 'sed -i'),
@@ -150,9 +151,10 @@ class TestOpenWrtStatic(unittest.TestCase):
         acl = json.loads(ACL_JSON.read_text(encoding='utf-8'))
         self.assertEqual(set(acl.keys()), {'luci-app-proxy-workbench'})
         grant = acl['luci-app-proxy-workbench']
-        self.assertEqual(grant['read']['ubus'], {'luci.proxy_workbench': ['status', 'countries']})
+        self.assertEqual(grant['read']['ubus'], {'luci.proxy_workbench': ['status', 'countries', 'devices']})
         self.assertEqual(grant['read']['uci'], ['proxy_workbench_vpn'])
-        self.assertEqual(grant['write']['ubus'], {'luci.proxy_workbench': ['connect', 'disconnect', 'set_options']})
+        self.assertEqual(grant['write']['ubus'], {'luci.proxy_workbench': [
+            'connect', 'disconnect', 'set_options', 'set_device', 'check_server', 'use_server', 'forget_server']})
         self.assertEqual(grant['write']['uci'], ['proxy_workbench_vpn'])
 
     def test_luci_view_js_syntax_and_safety(self):
@@ -510,10 +512,17 @@ if cmd == 'get':
     val = data.get(args[1])
     if val is None: sys.exit(1)
     print(val)
-elif cmd == 'set':
+elif cmd in ('set', 'add_list'):
     k, _, v = args[1].partition('=')
-    data[k] = v
+    data[k] = v if cmd == 'set' or k not in data else data[k] + ' ' + v
     f.write_text(json.dumps(data))
+elif cmd == 'delete':
+    if args[1] not in data: sys.exit(1)
+    del data[args[1]]
+    f.write_text(json.dumps(data))
+elif cmd == 'show':
+    for k, v in data.items():
+        if k.startswith(args[1] + '.'): print(k + '=' + (v if k.count('.') == 1 else "'" + v + "'"))
 elif cmd == 'commit':
     pass
 ''')
@@ -597,6 +606,8 @@ elif args[:3] == ['link', 'show', 'dev']:
 elif args[:2] == ['route', 'flush']:
     routes.pop(table, None)
     rt.write_text(json.dumps(routes))
+elif args == ['neigh', 'show'] and (st / 'neigh').exists():
+    print((st / 'neigh').read_text(), end='')
 ''')
         self._write_exec('uclient-fetch', f'''#!{sys.executable} -ISs
 import os, sys
@@ -625,6 +636,9 @@ if url.endswith('/generate_204'):
         sys.exit(1)
     Path(out).touch()
     sys.exit(4)             # So does the real one after an answer without a body.
+if url.endswith('/cdn-cgi/trace'):
+    Path(out).write_text('fl=1\\nloc=NL\\ntls=TLSv1.3\\n')
+    sys.exit(0)
 src = st / 'server_list.txt'
 if not src.exists():
     sys.exit(1)
@@ -677,6 +691,10 @@ exit 0
             PWB_WATCH_PAUSE='0.1',
             PWB_PROBE_SECONDS='3',
             PWB_TCP_FILE=str(self.tmp / 'no-tcp'),
+            PWB_OWN_DIR=str(self.tmp / 'own'),
+            PWB_DNSMASQ=str(self.bin_dir / 'dnsmasq'),
+            PWB_MEMORY_FILE=str(self.tmp / 'meminfo'),
+            PWB_COUNTERS=str(self.tmp / 'net'),
             PWB_IPV6_FILE=str(self.tmp / 'no-ipv6'),
             PWB_RESOLV_FILE=str(self.state_dir / 'resolv'),
             PWB_NOW=str(int(datetime.datetime(2026, 12, 26, 10, 0, 0, tzinfo=datetime.timezone.utc).timestamp())),

@@ -5,20 +5,35 @@
 # makes the tunnel device a moment after its start and makes a new one after every restart, so the watcher puts the route
 # back each time. It also looks for a server when there are no settings, because /var/run is empty after a reboot.
 # The state is "connected" only after a page was loaded through the tunnel.
+#
+# The links of an own server are secrets. They lie in one file that only root can read, come in through the standard input
+# and go to config-gen.sh the same way: never as an argument, in an answer, in the state or in the log.
 set -eu
 
 LIBEXEC="${PWB_LIBEXEC:-/usr/libexec/proxy-workbench-vpn}"
 KEY_DIR="${PWB_KEY_DIR:-/usr/share/proxy-workbench-vpn/keys}"
 RUN_DIR="${PWB_RUN_DIR:-/var/run/proxy-workbench-vpn}"
 CACHE_DIR="${PWB_CACHE_DIR:-/tmp/proxy-workbench-vpn}"
+OWN_DIR="${PWB_OWN_DIR:-/etc/proxy-workbench-vpn}"
+OWN_FILE="$OWN_DIR/own-server"
 INIT_SCRIPT="${PWB_INIT_SCRIPT:-/etc/init.d/proxy-workbench-vpn}"
 SKIP_PROCD="${PWB_SKIP_PROCD:-0}"
 CHECK_URL="${PWB_CHECK_URL:-https://cp.cloudflare.com/generate_204}"
 MAX_CANDIDATES="${PWB_MAX_CANDIDATES:-8}"
 PROBE_SECONDS="${PWB_PROBE_SECONDS:-6}"
 WATCH_PAUSE="${PWB_WATCH_PAUSE:-3}"
-CHECK_SECONDS=30
+# How often a working tunnel is tried: rarely, more often while somebody looks at the page, and at once (but not again
+# before QUIET_SECONDS) when the devices ask and nothing comes back.
+CHECK_SECONDS="${PWB_CHECK_SECONDS:-30}"
+WATCHED_SECONDS=10
+QUIET_SECONDS=9
+# While a free server stands in, the own one is tried this often.
+OWN_SECONDS="${PWB_OWN_SECONDS:-900}"
+# A second core for the check of a server needs memory. With less than this the router could stop the first one.
+CHECK_MEMORY_KB=65536
 TCP_FILE="${PWB_TCP_FILE:-/proc/net/tcp}"
+MEMORY_FILE="${PWB_MEMORY_FILE:-/proc/meminfo}"
+COUNTERS="${PWB_COUNTERS:-/sys/class/net}"
 VERIFY_MANIFEST="${PWB_VERIFY_MANIFEST:-0}"
 MAX_FETCH_BYTES=2097152
 
@@ -160,17 +175,18 @@ fetch_list_file() {
 
 # Opens the check page. uclient-fetch of OpenWrt 24.10 calls an answer without a body an error, although the answer is
 # right. It makes the file only when a server with a good certificate has answered 200 or 204, so the file decides.
+# $1 is how many seconds to wait.
 load_check_page() {
 	if command -v uclient-fetch >/dev/null 2>&1; then
 		page="$RUN_DIR/check-page"
 		rm -f "$page"
-		uclient-fetch -q -T 8 -O "$page" "$CHECK_URL" >/dev/null 2>&1 || true
+		uclient-fetch -q -T "${1:-8}" -O "$page" "$CHECK_URL" >/dev/null 2>&1 || true
 		[ -e "$page" ] || return 1
 		rm -f "$page"
 	elif command -v curl >/dev/null 2>&1; then
-		curl -fsS --proto '=https' --proto-redir '=https' --max-time 8 -o /dev/null "$CHECK_URL" >/dev/null 2>&1
+		curl -fsS --proto '=https' --proto-redir '=https' --max-time "${1:-8}" -o /dev/null "$CHECK_URL" >/dev/null 2>&1
 	else
-		wget -q -T 8 -O /dev/null "$CHECK_URL" >/dev/null 2>&1
+		wget -q -T "${1:-8}" -O /dev/null "$CHECK_URL" >/dev/null 2>&1
 	fi
 }
 
@@ -186,9 +202,20 @@ probe_tunnel() {
 	tunnel_up || return 1
 	(
 		unset http_proxy https_proxy
-		load_check_page
+		load_check_page "${1:-8}"
 	) || return 1
 	tunnel_up
+}
+
+# In which country the server comes out. The check page has this on another address of the same site.
+exit_country() {
+	(
+		export http_proxy="http://127.0.0.1:$1" https_proxy="http://127.0.0.1:$1"
+		trace="$RUN_DIR/check-trace"
+		fetch_https "${CHECK_URL%/*}/cdn-cgi/trace" "$trace" || true
+		sed -n 's/^loc=\([A-Z][A-Z]\)$/\1/p' "$trace" 2>/dev/null || true
+		rm -f "$trace"
+	)
 }
 
 tunnel_up() {
@@ -221,7 +248,7 @@ write_state() {
 	tmp_st=$(mktemp "$RUN_DIR/.state.XXXXXX")
 	chmod 0644 "$tmp_st"
 	cat > "$tmp_st" <<EOF
-{"state":"$(json_escape "$st")","error":"$(json_escape "$err")","country":"$(json_escape "$country")","core":"$(json_escape "$core")","server_label":"$(json_escape "$label")","server_host":"$(json_escape "$host")","kill_switch":$( [ "$kill_sw" = "1" ] && printf 'true' || printf 'false' ),"list_verified":$( [ "$verified" = "1" ] && printf 'true' || printf 'false' ),"updated_at":"$(json_escape "$updated")"}
+{"state":"$(json_escape "$st")","error":"$(json_escape "$err")","country":"$(json_escape "$country")","core":"$(json_escape "$core")","server_label":"$(json_escape "$label")","server_host":"$(json_escape "$host")","source":"$(json_escape "$(run_file server_source)")","kill_switch":$( [ "$kill_sw" = "1" ] && printf 'true' || printf 'false' ),"list_verified":$( [ "$verified" = "1" ] && printf 'true' || printf 'false' ),"updated_at":"$(json_escape "$updated")"}
 EOF
 	mv -f "$tmp_st" "$RUN_DIR/state.json"
 }
@@ -232,7 +259,9 @@ run_file() {
 
 # The state together with the server that is in use.
 write_server_state() {
-	write_state "$1" "$2" "$(run_file active_core)" "$(run_file server_label)" "$(run_file server_host)" 1
+	signed=1
+	[ "$(run_file server_source)" != "own" ] || signed=0
+	write_state "$1" "$2" "$(run_file active_core)" "$(run_file server_label)" "$(run_file server_host)" "$signed"
 }
 
 # Who holds the lock, or nothing. A lock of a process that is gone does not count.
@@ -441,6 +470,8 @@ load_options() {
 	tun_name=$(uci_get tun_name pwb0)
 	fwmark=$(uci_get fwmark 0x100)
 	route_table=$(uci_get route_table 105)
+	public_after=$(uci_get public_after 0)
+	open_ports=$(uci_get open_ports 0)
 	case "$kill_sw" in 0|1) ;; *) kill_sw=1 ;; esac
 	case "$MAX_CANDIDATES" in ''|0*|*[!0-9]*) MAX_CANDIDATES=8 ;; esac
 
@@ -463,7 +494,7 @@ load_core() {
 
 remove_config() {
 	rm -f "$RUN_DIR/config.json" "$RUN_DIR/config.yaml" "$RUN_DIR/probe.json" "$RUN_DIR/probe.yaml" \
-		"$RUN_DIR/active_core" "$RUN_DIR/server_host" "$RUN_DIR/server_label" "$RUN_DIR/candidates.txt" \
+		"$RUN_DIR/active_core" "$RUN_DIR/server_host" "$RUN_DIR/server_label" "$RUN_DIR/server_source" "$RUN_DIR/candidates.txt" \
 		"$RUN_DIR/probe.log" "$RUN_DIR/core.log"
 }
 
@@ -507,56 +538,86 @@ load_list() {
 	return 1
 }
 
+# Writes the settings of the core for the link $1. META says what is known about the server.
+prepare_server() {
+	META=$(printf '%s\n' "$1" | "$LIBEXEC/config-gen.sh" "$core_name" - "$probe_port" "$tun_name" "$fwmark" "$probe_cfg" "$resolver" 2>/dev/null)
+}
+
+meta() {
+	printf '%s\n' "$META" | sed -n "s/^$1=//p"
+}
+
+# Starts a core with the prepared settings and opens the check page through it. With "country" as an argument it also
+# asks in which country the server comes out.
+server_answers() {
+	works=0
+	if start_probe; then
+		tries=0
+		until_time=$(($(seconds) + PROBE_SECONDS))
+		while kill -0 "$(run_file probe.pid)" 2>/dev/null; do
+			if probe_proxy "$probe_port"; then
+				works=1
+				[ "${1:-}" != "country" ] || COUNTRY=$(exit_country "$probe_port")
+				break
+			fi
+			# The port is known to be open, so a third refusal comes from the server.
+			tries=$((tries + 1))
+			if [ -r "$TCP_FILE" ] && [ "$tries" -ge 3 ]; then break; fi
+			[ "$(seconds)" -lt "$until_time" ] || break
+			sleep 0.2 2>/dev/null || sleep 1
+		done
+	fi
+	stop_probe
+	[ "$works" -eq 1 ]
+}
+
+# Takes the first server from the file $1 that answers. $2 says whose servers these are.
+take_server() {
+	tested=0
+	while [ "$tested" -lt "$MAX_CANDIDATES" ] && IFS= read -r uri; do
+		# A server that this package cannot use is passed over and does not count.
+		prepare_server "$uri" || continue
+		tested=$((tested + 1))
+		server_answers || continue
+		meta host > "$RUN_DIR/server_host"
+		if [ "$2" = "own" ]; then meta name; else meta label; fi > "$RUN_DIR/server_label"
+		printf '%s\n' "$2" > "$RUN_DIR/server_source"
+		chmod 0600 "$probe_cfg"
+		mv -f "$probe_cfg" "$RUN_DIR/config.$cfg_ext"
+		printf '%s\n' "$core_name" > "$RUN_DIR/active_core"
+		return 0
+	done < "$1"
+	rm -f "$probe_cfg"
+	return 1
+}
+
+own_saved() {
+	[ -s "$OWN_FILE" ] && [ ! -L "$OWN_FILE" ]
+}
+
 # Finds a server and writes the settings of the core. No other core may run meanwhile. FAILURE says what went wrong.
+# The own server comes first. The free ones follow only when there is no own server or its owner has allowed it.
 build_config() {
 	verified_file="$CACHE_DIR/verified-${country}.txt"
 	candidates_file="$RUN_DIR/candidates.txt"
 	mkdir -p "$CACHE_DIR" "$RUN_DIR"
 	resolver=$("$LIBEXEC/firewall.sh" resolvers "$fwmark" 2>/dev/null | sed -n '1p' || true)
 
+	if own_saved; then
+		FAILURE=own_no_answer
+		if take_server "$OWN_FILE" own; then return 0; fi
+		[ "$public_after" = "1" ] || return 1
+	fi
+
 	FAILURE=list_verify_failed
 	load_list "$verified_file" || return 1
 
 	FAILURE=no_working_server
 	extract_candidates "$verified_file" 100 > "$candidates_file"
-	found=0
-	tested=0
-	meta=""
-	while [ "$tested" -lt "$MAX_CANDIDATES" ] && IFS= read -r uri; do
-		# A server that this package cannot use is passed over and does not count.
-		meta=$("$LIBEXEC/config-gen.sh" "$core_name" "$uri" "$probe_port" "$tun_name" "$fwmark" "$probe_cfg" \
-			"$resolver" 2>/dev/null || true)
-		[ -n "$meta" ] || continue
-		tested=$((tested + 1))
-		if start_probe; then
-			tries=0
-			until_time=$(($(seconds) + PROBE_SECONDS))
-			while kill -0 "$(run_file probe.pid)" 2>/dev/null; do
-				if probe_proxy "$probe_port"; then
-					found=1
-					break
-				fi
-				# The port is known to be open, so a third refusal comes from the server.
-				tries=$((tries + 1))
-				if [ -r "$TCP_FILE" ] && [ "$tries" -ge 3 ]; then break; fi
-				[ "$(seconds)" -lt "$until_time" ] || break
-				sleep 0.2 2>/dev/null || sleep 1
-			done
-		fi
-		stop_probe
-		[ "$found" -eq 0 ] || break
-	done < "$candidates_file"
+	found=1
+	take_server "$candidates_file" public || found=0
 	rm -f "$candidates_file"
-	if [ "$found" -eq 0 ]; then
-		rm -f "$probe_cfg"
-		return 1
-	fi
-
-	printf '%s\n' "$meta" | sed -n 's/^host=//p' > "$RUN_DIR/server_host"
-	printf '%s\n' "$meta" | sed -n 's/^label=//p' > "$RUN_DIR/server_label"
-	chmod 0600 "$probe_cfg"
-	mv -f "$probe_cfg" "$RUN_DIR/config.$cfg_ext"
-	printf '%s\n' "$core_name" > "$RUN_DIR/active_core"
+	[ "$found" -eq 1 ]
 }
 
 # Brings the service in line with the settings: with a server the core runs, without one only the watcher does.
@@ -618,6 +679,7 @@ failure_text() {
 		core_missing) printf 'neither sing-box nor mihomo is installed' ;;
 		list_verify_failed) printf 'server list verification failed' ;;
 		no_working_server) printf 'no working server found' ;;
+		own_no_answer) printf 'your own server does not answer' ;;
 		core_start_failed) printf 'failed to start service' ;;
 		firewall_failed) printf 'failed to apply firewall rules' ;;
 		no_traffic) printf 'no page opens through the tunnel' ;;
@@ -691,10 +753,59 @@ cmd_disconnect() {
 	trap 'exit 1' HUP INT TERM
 
 	switch_off
+	[ "$(run_file own-state)" != "checking" ] || forget_check
 	rm -f "$CACHE_DIR"/.raw.* "$CACHE_DIR"/.man.* "$CACHE_DIR"/.sig.*
 
 	write_state disconnected
 	printf '{"ok":true,"state":"disconnected"}\n'
+}
+
+# The devices have sent something since the last look and got no more back than bare confirmations, which the core gives by
+# itself. That is no proof, but a reason to try the tunnel now and not in half a minute.
+tunnel_quiet() {
+	old_sent="$sent"
+	old_got="$got"
+	old_bytes="$bytes"
+	sent=0
+	got=0
+	bytes=0
+	read -r sent < "$COUNTERS/$tun_name/statistics/tx_packets" || true
+	read -r got < "$COUNTERS/$tun_name/statistics/rx_packets" || true
+	read -r bytes < "$COUNTERS/$tun_name/statistics/rx_bytes" || true
+	# After a new start of the core the counters begin again.
+	[ "$sent" -ge "$old_sent" ] && [ "$got" -ge "$old_got" ] && [ "$bytes" -ge "$old_bytes" ] || return 1
+	if [ "$got" -eq "$old_got" ]; then
+		[ "$sent" -gt "$old_sent" ]
+	else
+		[ $((sent - old_sent)) -ge 3 ] && [ $((bytes - old_bytes)) -le $(((got - old_got) * 100)) ]
+	fi
+} 2>/dev/null
+
+# Does somebody look at the page? Every question for the state leaves the time.
+page_open() {
+	looked=$(run_file looked)
+	[ -n "$looked" ] && [ $(($1 - looked)) -ge 0 ] && [ $(($1 - looked)) -le 15 ]
+}
+
+# A free server stands in for the own one. Back to the own one as soon as it answers.
+own_server_back() {
+	acquire_lock || return 0
+	answers=0
+	if load_core && check_room; then
+		resolver=$("$LIBEXEC/firewall.sh" resolvers "$fwmark" 2>/dev/null | sed -n '1p' || true)
+		check_begin
+		while IFS= read -r uri; do
+			prepare_server "$uri" || continue
+			if server_answers; then
+				answers=1
+				break
+			fi
+		done < "$OWN_FILE"
+		check_end
+	fi
+	release_lock
+	FAILURE=""
+	if [ "$answers" -eq 1 ]; then find_server connecting; fi
 }
 
 # Takes another server, or the first one after a reboot. $1 is the state to show meanwhile.
@@ -717,6 +828,8 @@ find_server() {
 	fi
 	shown="$FAILURE"
 	write_state reconnecting "$FAILURE" "${core_name:-}"
+	# Without the list there is nothing to load, so an own server that is back is found soon.
+	if own_saved && [ "$public_after" != "1" ]; then pause=15; fi
 	search_at=$(($(seconds) + pause))
 	[ "$pause" -ge 240 ] || pause=$((pause * 2))
 	release_lock
@@ -728,8 +841,13 @@ cmd_watch() {
 	shown=""            # What the state file says, as far as this process knows: connected or the reason why not.
 	failed=0            # How many checks in a row have failed.
 	check_at=0
+	checked=0
 	search_at=0
 	pause=15
+	sent=0
+	got=0
+	bytes=0
+	own_at=$(($(seconds) + OWN_SECONDS))
 	if [ -z "$(lock_owner)" ]; then
 		stop_probe
 		if load_options && config_ready; then
@@ -760,19 +878,42 @@ cmd_watch() {
 			continue
 		fi
 
-		[ "$shown" != connected ] || [ "$now" -ge "$check_at" ] || tunnel_missing || continue
-		if firewall check && probe_tunnel; then
+		if [ "$shown" = connected ] && own_saved && [ "$now" -ge "$own_at" ]; then
+			own_at=$((now + OWN_SECONDS))
+			if [ "$(run_file server_source)" = "public" ]; then
+				own_server_back
+				continue
+			fi
+		fi
+
+		quiet=0
+		if tunnel_quiet; then quiet=1; fi
+		if [ "$shown" = connected ] && ! tunnel_missing; then
+			due="$check_at"
+			if [ "$quiet" -eq 1 ]; then
+				due=$((checked + QUIET_SECONDS))
+			elif page_open "$now"; then
+				due=$((checked + WATCHED_SECONDS))
+			fi
+			[ "$now" -ge "$due" ] || [ "$now" -ge "$check_at" ] || continue
+		fi
+		wait=8
+		if [ "$quiet" -eq 1 ] || page_open "$now"; then wait=5; fi
+		if firewall check && probe_tunnel "$wait"; then
 			failed=0
-			check_at=$(($(seconds) + CHECK_SECONDS))
+			checked=$(seconds)
+			check_at=$((checked + CHECK_SECONDS))
+			tunnel_quiet || true        # The check itself is no traffic of the devices.
 			[ "$shown" = connected ] || write_server_state connected ""
 			shown=connected
 			continue
 		fi
 		failed=$((failed + 1))
 		check_at=0
+		checked=0
 		if tunnel_missing; then reason=tunnel_down; else reason=no_traffic; fi
-		# One lost request is not yet a broken VPN, a missing tunnel is.
-		if [ "$shown" != "$reason" ] && { [ "$reason" = tunnel_down ] || [ "$failed" -ge 2 ]; }; then
+		# One lost request is not yet a broken VPN. A missing tunnel is, and so are devices that get no answer either.
+		if [ "$shown" != "$reason" ] && { [ "$reason" = tunnel_down ] || [ "$failed" -ge 2 ] || [ "$quiet" -eq 1 ]; }; then
 			write_server_state reconnecting "$reason"
 			shown="$reason"
 		fi
@@ -784,9 +925,331 @@ cmd_watch() {
 	done
 }
 
+# ------------------------------------------------------------------------------------------------- the own server
+#
+# "server check" reads the links and says at once what they are, then it tries them. "server use" keeps what has passed.
+# In RUN_DIR: own-new the links that wait for "use", own-check.json what the page may know about them.
+
+# Is there room for a second core beside the one that runs?
+check_room() {
+	tunnel_up || return 0
+	free=$(sed -n 's/^MemAvailable: *\([0-9][0-9]*\) kB$/\1/p' "$MEMORY_FILE" 2>/dev/null || true)
+	[ -z "$free" ] || [ "$free" -ge "$CHECK_MEMORY_KB" ]
+}
+
+# A server is tried beside the one that is in use: with a second core on the next local port and without a tunnel. The
+# drop protection lets the core reach only its own server, so until check_end it lets it reach any. Nothing else changes.
+check_begin() {
+	export PWB_TUNNEL=0
+	normal_port="$probe_port"
+	probe_port=$((probe_port + 1))
+	[ "$probe_port" -le 65535 ] || probe_port=$((probe_port - 2))
+	"$LIBEXEC/firewall.sh" keep "$tun_name" "" "$kill_sw" "$fwmark" "$route_table" >/dev/null 2>&1 || true
+}
+
+check_end() {
+	unset PWB_TUNNEL
+	probe_port="$normal_port"
+	rm -f "$probe_cfg"
+	firewall keep || true
+}
+
+# One link per line out of what a person has pasted. A name after "#" may hold spaces.
+clean_links() {
+	tr -d '\r' | awk '{
+		named = 0
+		for (i = 1; i <= NF; i++) {
+			if (index($i, "://") > 1) {
+				if (n >= 8) exit
+				link[++n] = $i
+				named = index($i, "#")
+			} else if (named) {
+				link[n] = link[n] "%20" $i
+			}
+		}
+	} END { for (i = 1; i <= n; i++) print link[i] }'
+}
+
+# What is known about the links of the file $1, as JSON without any secret. The links that can be used go into $2.
+describe_links() {
+	: > "$2"
+	comma=""
+	printf '['
+	while IFS= read -r uri; do
+		reason=""
+		prepare_server "$uri" || case "$?" in
+			3) reason=link_unsupported ;;
+			4) reason=link_unsafe ;;
+			5) reason=link_home ;;
+			*) reason=link_unknown ;;
+		esac
+		address=""
+		if [ -z "$reason" ]; then
+			printf '%s\n' "$uri" >> "$2"
+			address=$(meta host)
+			case "$address" in *:*) address="[$address]" ;; esac
+			address="$address:$(meta port)"
+		fi
+		printf '%s{"name":"%s","address":"%s","type":"%s","error":"%s"}' "$comma" "$(json_escape "$(meta name)")" \
+			"$(json_escape "$address")" "$(json_escape "$(meta scheme)")" "$reason"
+		comma=","
+	done < "$1"
+	printf ']'
+}
+
+# $1 checking, works or failed, $2 the reason, $3 the country, $4 which of the servers has answered.
+write_check() {
+	servers=$(run_file own-servers.json)
+	printf '{"state":"%s","error":"%s","country":"%s","answers":%s,"servers":%s}\n' \
+		"$1" "$2" "$(json_escape "${3:-}")" "${4:-0}" "${servers:-[]}" > "$RUN_DIR/.own-check"
+	printf '%s\n' "$1" > "$RUN_DIR/own-state"
+	mv -f "$RUN_DIR/.own-check" "$RUN_DIR/own-check.json"
+}
+
+forget_check() {
+	rm -f "$RUN_DIR"/own-*
+}
+
+server_check() {
+	acquire_lock || die "another operation is in progress"
+	trap 'release_lock' EXIT
+	trap 'exit 1' HUP INT TERM
+	forget_check
+	clean_links > "$RUN_DIR/own-pasted"
+	FAILURE=link_unknown
+	usable=0
+	if load_options && load_core; then
+		FAILURE=link_unknown
+		resolver=""
+		describe_links "$RUN_DIR/own-pasted" "$RUN_DIR/own-new" > "$RUN_DIR/own-servers.json"
+		rm -f "$probe_cfg"
+		if [ -s "$RUN_DIR/own-new" ]; then usable=1; fi
+	fi
+	rm -f "$RUN_DIR/own-pasted"
+	if [ "$usable" -eq 0 ]; then
+		first=$(sed -n 's/^\[{[^}]*"error":"\([a-z_]*\)"}.*/\1/p' "$RUN_DIR/own-servers.json" 2>/dev/null || true)
+		write_check failed "${first:-$FAILURE}"
+		cat "$RUN_DIR/own-check.json"
+		return 1
+	fi
+	write_check checking ""
+	release_lock
+	if [ "${1:-}" = "--background" ]; then
+		"$0" server try </dev/null >/dev/null 2>&1 &
+		cat "$RUN_DIR/own-check.json"
+		return 0
+	fi
+	server_try
+}
+
+server_try() {
+	i=0
+	until acquire_lock; do                  # The watcher may be looking for a server just now.
+		[ "$i" -lt 20 ] || { write_check failed busy; return 1; }
+		sleep 1
+		i=$((i + 1))
+	done
+	trap 'release_lock' EXIT
+	trap 'exit 1' HUP INT TERM
+	if ! load_options || ! load_core; then
+		write_check failed "$FAILURE"
+		return 1
+	fi
+	if ! check_room; then
+		write_check failed memory_low
+		return 1
+	fi
+	resolver=$("$LIBEXEC/firewall.sh" resolvers "$fwmark" 2>/dev/null | sed -n '1p' || true)
+	COUNTRY=""
+	number=0
+	answers=0
+	check_begin
+	while IFS= read -r uri; do
+		number=$((number + 1))
+		prepare_server "$uri" || continue
+		if server_answers country; then
+			answers=$number
+			break
+		fi
+	done < "$RUN_DIR/own-new"
+	check_end
+	if [ "$answers" -eq 0 ]; then
+		write_check failed own_no_answer
+		cat "$RUN_DIR/own-check.json"
+		return 1
+	fi
+	# The one that has answered comes first, the others stay behind it as spare ways.
+	awk -v first="$answers" 'NR == first' "$RUN_DIR/own-new" > "$RUN_DIR/own-order"
+	awk -v first="$answers" 'NR != first' "$RUN_DIR/own-new" >> "$RUN_DIR/own-order"
+	describe_links "$RUN_DIR/own-order" "$RUN_DIR/own-new" > "$RUN_DIR/own-servers.json"
+	rm -f "$RUN_DIR/own-order" "$probe_cfg"
+	write_check works "" "$COUNTRY" 1
+	cat "$RUN_DIR/own-check.json"
+}
+
+server_use() {
+	[ "$(run_file own-state)" = "works" ] && [ -s "$RUN_DIR/own-new" ] || die "check the server first"
+	mkdir -p "$OWN_DIR"
+	chmod 0700 "$OWN_DIR"
+	tmp_own=$(mktemp "$OWN_DIR/.own.XXXXXX")
+	cat "$RUN_DIR/own-new" > "$tmp_own"
+	chmod 0600 "$tmp_own"
+	cat "$RUN_DIR/own-check.json" > "$OWN_DIR/about.json"
+	mv -f "$tmp_own" "$OWN_FILE"
+	forget_check
+	if [ "$(uci_get enabled 0)" = "1" ]; then
+		cmd_connect --background
+	fi
+}
+
+# While the VPN is on this would send the home through servers that its owner has not chosen.
+server_forget() {
+	[ "$(uci_get enabled 0)" != "1" ] || die "switch the VPN off first"
+	rm -f "$OWN_FILE" "$OWN_DIR/about.json"
+	rmdir "$OWN_DIR" 2>/dev/null || true
+	forget_check
+}
+
+cmd_server() {
+	umask 077
+	case "${1:-}" in
+		check) server_check "${2:-}" ;;
+		try) server_try ;;
+		use) server_use ;;
+		forget) server_forget ;;
+		*) die "usage: proxy-workbench-vpn server <check|use|forget>, the links for the check come from the standard input" ;;
+	esac
+}
+
+# --------------------------------------------------------------------------------------------- the devices at home
+
+# Everything that has an address in the home now or goes directly, as JSON.
+cmd_devices() {
+	leases=$(uci -q get 'dhcp.@dnsmasq[0].leasefile' || true)
+	{
+		{
+			ip -4 route show default table main
+			ip -6 route show default table main
+		} 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "dev") print "wan", $(i + 1) }'
+		for entry in $(uci -q get proxy_workbench_vpn.main.direct || true); do
+			printf 'direct %s\n' "$entry"
+		done
+		uci -q show dhcp | sed -n "s/^dhcp\.\([^.]*\)\.\(name\|mac\)=/host \1 \2 /p" | tr -d "'" || true
+		awk 'NF >= 4 { print "lease", $2, $3, $4 }' "${leases:-/tmp/dhcp.leases}" 2>/dev/null || true
+		ip neigh show 2>/dev/null | awk '{ print "near", $0 }' || true
+	} | awk '
+	function card(text) {
+		text = tolower(text)
+		if (length(text) != 17 || text !~ /^[0-9a-f][0-9a-f](:[0-9a-f][0-9a-f])+$/ || text == "00:00:00:00:00:00") return ""
+		if (index("13579bdf", substr(text, 2, 1))) return ""
+		if (!(text in known)) { known[text] = 1; order[++n] = text }
+		return text
+	}
+	function call(mac, text) {
+		gsub(/[^A-Za-z0-9._-]/, "", text)
+		if (mac != "" && text != "" && name[mac] == "") name[mac] = substr(text, 1, 63)
+	}
+	function place(mac, text) {
+		if (mac == "" || text !~ /^[0-9a-fA-F:.]+$/) return
+		home[mac] = 1
+		if (address[mac] == "" || (index(address[mac], ":") && !index(text, ":"))) address[mac] = text
+	}
+	$1 == "wan" { wan[$2] = 1 }
+	$1 == "direct" {
+		at = index($2, "=")
+		mac = card(at ? substr($2, 1, at - 1) : $2)
+		if (mac != "") { direct[mac] = 1; given[mac] = at ? substr($2, at + 1) : "" }
+	}
+	$1 == "host" && $3 == "name" { host[$2] = $4 }
+	$1 == "host" && $3 == "mac" { for (i = 4; i <= NF; i++) cards[$2 " " $i] = $i }
+	$1 == "lease" { mac = card($2); place(mac, $3); call(mac, $4) }
+	$1 == "near" {
+		mac = ""
+		if ($3 == "dev" && !($4 in wan))
+			for (i = 5; i < NF; i++) if ($i == "lladdr") mac = card($(i + 1))
+		place(mac, $2)
+	}
+	END {
+		for (key in cards) {
+			split(key, part, " ")
+			mac = tolower(cards[key])
+			if (mac in known && host[part[1]] != "") { name[mac] = ""; call(mac, host[part[1]]) }
+		}
+		printf "["
+		for (i = 1; i <= n; i++) {
+			mac = order[i]
+			call(mac, given[mac])
+			printf "%s{\"mac\":\"%s\",\"name\":\"%s\",\"address\":\"%s\",\"home\":%s,\"direct\":%s}", (i > 1 ? "," : ""),
+				mac, name[mac], address[mac], (home[mac] ? "true" : "false"), (direct[mac] ? "true" : "false")
+		}
+		printf "]\n"
+	}'
+}
+
+# "device MAC direct [name]" or "device MAC vpn".
+cmd_device() {
+	mac=$(printf '%s' "${1:-}" | tr 'A-F' 'a-f')
+	printf '%s' "$mac" | awk '/^[0-9a-f][0-9a-f](:[0-9a-f][0-9a-f])+$/ && length($0) == 17 { ok=1 } END { exit !ok }' ||
+		die "the address of a device looks like 02:00:00:aa:bb:cc"
+	case "${2:-}" in direct|vpn) ;; *) die "usage: proxy-workbench-vpn device <address> <direct|vpn> [name]" ;; esac
+	name=$(printf '%s' "${3:-}" | LC_ALL=C tr -cd 'A-Za-z0-9._-' | cut -c1-63)
+	entries=$(uci -q get proxy_workbench_vpn.main.direct || true)
+	uci -q delete proxy_workbench_vpn.main.direct || true
+	set -f
+	for entry in $entries; do
+		if [ "$(printf '%s' "${entry%%=*}" | tr 'A-F' 'a-f')" != "$mac" ]; then
+			uci add_list "proxy_workbench_vpn.main.direct=$entry"
+		fi
+	done
+	set +f
+	if [ "$2" = "direct" ]; then
+		uci add_list "proxy_workbench_vpn.main.direct=$mac${name:+=$name}"
+	fi
+	uci commit proxy_workbench_vpn
+	cmd_renew
+}
+
+# Brings changed settings into a VPN that is on, at once and not with the next look of the watcher.
+cmd_renew() {
+	[ "$(uci_get enabled 0)" = "1" ] || return 0
+	load_options || return 0
+	if [ "$SKIP_PROCD" != "1" ] && [ -x "$INIT_SCRIPT" ]; then
+		"$INIT_SCRIPT" start >/dev/null 2>&1 || true
+	fi
+	firewall keep || true
+}
+
+# How many ports the owner of the router has opened to the outside: forwarded ones and those of the router itself.
+opened_ports() {
+	uci -q show firewall 2>/dev/null | tr -d "'" | awk '
+	{
+		at = index($0, "=")
+		key = substr($0, 1, at - 1)
+		value = substr($0, at + 1)
+		n = split(key, part, ".")
+		if (n == 2) kind[key] = value
+		else if (n == 3) option[part[1] "." part[2], part[3]] = value
+	}
+	END {
+		for (one in kind) {
+			if (option[one, "src"] != "wan" || option[one, "enabled"] == "0") continue
+			target = option[one, "target"]
+			if (kind[one] == "redirect" && (target == "" || target == "DNAT")) count++
+			# The rules that every OpenWrt has are not the choice of its owner.
+			if (kind[one] == "rule" && target == "ACCEPT" && option[one, "dest_port"] != "" &&
+				option[one, "name"] !~ /^Allow-(DHCP-Renew|DHCPv6|ISAKMP)$/) count++
+		}
+		print count + 0
+	}' || printf '0\n'
+}
+
 cmd_status() {
 	load_options || true
 	enabled=$(uci_get enabled 0)
+	# The watcher looks at the tunnel more often while the page is open.
+	if [ "$enabled" = "1" ] && [ -d "$RUN_DIR" ]; then
+		seconds > "$RUN_DIR/looked" 2>/dev/null || true
+	fi
 
 	sb_ok=false
 	mh_ok=false
@@ -798,7 +1261,7 @@ cmd_status() {
 		fw_state="active"
 	fi
 
-	state_json='{"state":"disconnected","error":"","country":"","core":"","server_label":"","server_host":"","kill_switch":true,"list_verified":false,"updated_at":""}'
+	state_json='{"state":"disconnected","error":"","country":"","core":"","server_label":"","server_host":"","kill_switch":true,"list_verified":false,"updated_at":"","source":""}'
 	if [ -f "$RUN_DIR/state.json" ] && [ ! -L "$RUN_DIR/state.json" ]; then
 		state_json=$(cat "$RUN_DIR/state.json")
 	elif [ "$enabled" = "1" ]; then     # Right after a reboot.
@@ -809,31 +1272,39 @@ cmd_status() {
 		state_json=$(printf '%s' "$state_json" | sed 's/"state":"connected","error":""/"state":"reconnecting","error":"tunnel_down"/')
 	fi
 
-	printf '{"enabled":%s,"country":"%s","kill_switch":%s,"core_pref":"%s","firewall":"%s","cores":{"sing-box":%s,"mihomo":%s},"runtime":%s}\n' \
+	own_saved_json=false
+	if own_saved; then own_saved_json=true; fi
+	about=$(cat "$OWN_DIR/about.json" 2>/dev/null || true)
+	checked_json=$(run_file own-check.json)
+
+	printf '{"enabled":%s,"country":"%s","kill_switch":%s,"core_pref":"%s","firewall":"%s","cores":{"sing-box":%s,"mihomo":%s},"runtime":%s,' \
 		"$( [ "$enabled" = "1" ] && printf 'true' || printf 'false' )" \
 		"$(json_escape "$country")" \
 		"$( [ "$kill_sw" = "1" ] && printf 'true' || printf 'false' )" \
 		"$(json_escape "$core_pref")" \
 		"$(json_escape "$fw_state")" \
 		"$sb_ok" "$mh_ok" "$state_json"
+	printf '"own":{"saved":%s,"public_after":%s,"about":%s,"check":%s},"ports":{"open":%s,"count":%s}}\n' \
+		"$own_saved_json" \
+		"$( [ "$public_after" = "1" ] && printf 'true' || printf 'false' )" \
+		"${about:-null}" "${checked_json:-null}" \
+		"$( [ "$open_ports" = "1" ] && printf 'true' || printf 'false' )" \
+		"$(opened_ports)"
 }
 
 cmd_countries() {
 	list_file="$CACHE_DIR/verified-auto.txt"
 	if [ -f "$list_file" ] && [ ! -L "$list_file" ]; then
+		# The name of a server begins with a flag: two letters, each of them F0 9F 87 and then A6 for A to BF for Z.
 		codes=$(awk '
+		function letter(hex) {
+			return substr("ABCDEFGHIJKLMNOPQRSTUVWXYZ", 16 * (index("AB", substr(hex, 1, 1)) - 1) + index(digits, substr(hex, 2, 1)) - 6, 1)
+		}
+		BEGIN { digits = "0123456789ABCDEF" }
 		/^(trojan|vless|ss|hysteria2|hy2):\/\// {
-			pos = index($0, "#")
-			if (pos == 0) next
-			frag = substr($0, pos + 1)
-			# Extract two-letter uppercase token if present in fragment (e.g. %20DE%20 or _DE_).
-			if (match(frag, /(^|[^A-Za-z])[A-Z][A-Z]([^A-Za-z]|$)/)) {
-				tok = substr(frag, RSTART, RLENGTH)
-				gsub(/[^A-Z]/, "", tok)
-				if (length(tok) == 2 && !seen[tok]++) {
-					print tok
-				}
-			}
+			if (!match($0, /#%F0%9F%87%[AB][0-9A-F]%F0%9F%87%[AB][0-9A-F]/)) next
+			code = letter(substr($0, RSTART + 11, 2)) letter(substr($0, RSTART + 23, 2))
+			if (length(code) == 2 && !seen[code]++) print code
 		}' "$list_file" | sort)
 	else
 		codes=""
@@ -867,7 +1338,7 @@ cmd_cleanup() {
 	"$LIBEXEC/cleanup.sh" "${1:-prerm}"
 }
 
-[ "$#" -ge 1 ] || die "usage: proxy-workbench-vpn <connect|disconnect|status|refresh|countries|watch|cleanup>"
+[ "$#" -ge 1 ] || die "usage: proxy-workbench-vpn <connect|disconnect|status|server|devices|device|renew|refresh|countries|watch|cleanup>"
 action="$1"
 shift
 case "$action" in
@@ -876,6 +1347,10 @@ case "$action" in
 	status) cmd_status "$@" ;;
 	refresh) cmd_refresh "$@" ;;
 	countries) cmd_countries "$@" ;;
+	server) cmd_server "$@" ;;
+	devices) cmd_devices ;;
+	device) cmd_device "$@" ;;
+	renew) cmd_renew ;;
 	watch) cmd_watch ;;
 	cleanup) cmd_cleanup "$@" ;;
 	*) die "unknown command" ;;

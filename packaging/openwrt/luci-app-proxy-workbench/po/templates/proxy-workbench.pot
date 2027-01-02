@@ -8,6 +8,12 @@ msgstr ""
 msgid "Active"
 msgstr ""
 
+msgid "Answer from outside while the VPN is on"
+msgstr ""
+
+msgid "Answers"
+msgstr ""
+
 msgid "Auto"
 msgstr ""
 
@@ -15,6 +21,12 @@ msgid "Auto (fastest verified)"
 msgstr ""
 
 msgid "Block traffic if the VPN drops"
+msgstr ""
+
+msgid "Check"
+msgstr ""
+
+msgid "Checking whether the server answers. This takes up to half a minute."
 msgstr ""
 
 msgid "Connect"
@@ -38,7 +50,22 @@ msgstr ""
 msgid "Country"
 msgstr ""
 
+msgid "Country not known"
+msgstr ""
+
+msgid "Devices at home"
+msgstr ""
+
+msgid "Devices that go directly are outside the VPN, also when it breaks: sites see your home address, and your provider sees which sites they open."
+msgstr ""
+
+msgid "Directly"
+msgstr ""
+
 msgid "Disconnect"
+msgstr ""
+
+msgid "Disconnect the VPN first."
 msgstr ""
 
 msgid "Disconnected"
@@ -50,6 +77,15 @@ msgstr ""
 msgid "Error"
 msgstr ""
 
+msgid "Forget this server"
+msgstr ""
+
+msgid "If it does not answer"
+msgstr ""
+
+msgid "If you have opened a port, for example for a camera or a game server, nobody reaches it from outside while the VPN is on: the answers go into the VPN."
+msgstr ""
+
 msgid "Inactive"
 msgstr ""
 
@@ -57,6 +93,12 @@ msgid "Install sing-box or mihomo first."
 msgstr ""
 
 msgid "Last error"
+msgstr ""
+
+msgid "Link"
+msgstr ""
+
+msgid "No devices found yet. Connect one to this router and wait a moment."
 msgstr ""
 
 msgid "No page opens through the VPN server."
@@ -68,10 +110,31 @@ msgstr ""
 msgid "None"
 msgstr ""
 
+msgid "Not at home now"
+msgstr ""
+
 msgid "Not checked"
 msgstr ""
 
+msgid "Not known"
+msgstr ""
+
+msgid "Not needed, this is your own server"
+msgstr ""
+
 msgid "One-button VPN using verified server lists. Traffic stops if the tunnel drops while protection is on."
+msgstr ""
+
+msgid "Opened in the firewall settings: %d."
+msgstr ""
+
+msgid "Opened ports"
+msgstr ""
+
+msgid "Paste the link of your VPN server, and the router uses it instead of the free ones. Several links of one server may be pasted together. They are stored on the router, where only its administrator can read them, and are never shown again."
+msgstr ""
+
+msgid "Ports opened on this router"
 msgstr ""
 
 msgid "Reconnecting"
@@ -89,11 +152,65 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
+msgid "The VPN core of this router does not have this kind of connection."
+msgstr ""
+
 msgid "The VPN core stopped and is starting again."
+msgstr ""
+
+msgid "The country is for the free servers. Your own server stays where it is."
+msgstr ""
+
+msgid "The router has too little free memory for a check while the VPN is on. Disconnect and check again."
+msgstr ""
+
+msgid "The router is busy with the connection. Try again in a minute."
+msgstr ""
+
+msgid "The server answers and pages open through it."
+msgstr ""
+
+msgid "There are no opened ports in the firewall settings."
+msgstr ""
+
+msgid "This address belongs to a home network, not to a server on the internet."
+msgstr ""
+
+msgid "This is not a link of a VPN server. Such a link starts with vless://, trojan://, ss:// or hysteria2://."
+msgstr ""
+
+msgid "This link switches off the check of the certificate. Somebody on the way could read everything, so it is not used."
+msgstr ""
+
+msgid "Through the VPN"
+msgstr ""
+
+msgid "Use free public servers"
+msgstr ""
+
+msgid "Use this server"
 msgstr ""
 
 msgid "Verified signature"
 msgstr ""
 
 msgid "Warning"
+msgstr ""
+
+msgid "While the VPN is on, every device goes through it. Choose “Directly” for a device that must not, for example a TV with channels of your country. The choice belongs to the network card of the device. A phone that changes its Wi-Fi address goes through the VPN again."
+msgstr ""
+
+msgid "Whoever connects sees your home address, the same as without a VPN. Only the answers to such connections go around the VPN."
+msgstr ""
+
+msgid "Without a name"
+msgstr ""
+
+msgid "Without this the router waits until your server is back. With it a free server stands in, and the router returns to yours as soon as it answers."
+msgstr ""
+
+msgid "Your own server"
+msgstr ""
+
+msgid "Your own server does not answer."
 msgstr ""

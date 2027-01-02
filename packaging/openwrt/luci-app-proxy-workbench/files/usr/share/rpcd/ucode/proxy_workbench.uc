@@ -1,6 +1,6 @@
 'use strict';
 
-import { popen, readfile } from 'fs';
+import { popen } from 'fs';
 import { cursor } from 'uci';
 
 const CTRL = '/usr/bin/proxy-workbench-vpn';
@@ -13,30 +13,45 @@ function valid_core(val) {
 	return val === 'auto' || val === 'sing-box' || val === 'mihomo';
 }
 
-// The controller answers for the page and for the command line, so both say the same.
-function load_status() {
-	let pipe = popen('/usr/bin/proxy-workbench-vpn status 2>/dev/null', 'r');
+function valid_mac(val) {
+	return type(val) === 'string' && match(val, /^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$/) !== null;
+}
+
+// The controller answers for the page and for the command line, so both say the same. The command is always a text from
+// this file: nothing that comes from the page may stand in it.
+function answer(command, kind) {
+	let pipe = popen(command, 'r');
 	let raw = pipe ? pipe.read('all') : null;
 	if (pipe) {
 		pipe.close();
 	}
 	try {
 		let parsed = json(raw);
-		if (type(parsed) === 'object') {
+		if (type(parsed) === kind) {
 			return parsed;
 		}
 	} catch (e) {
-		/* Without an answer the page must not claim a VPN. */
+		/* Without an answer the page must not claim anything. */
 	}
-	return {
+	return null;
+}
+
+function load_status() {
+	return answer('/usr/bin/proxy-workbench-vpn status 2>/dev/null', 'object') || {
 		enabled: false,
 		country: 'auto',
 		kill_switch: true,
 		core_pref: 'auto',
 		firewall: 'inactive',
 		cores: { 'sing-box': false, 'mihomo': false },
-		runtime: { state: 'disconnected', error: '', country: 'auto' }
+		runtime: { state: 'disconnected', error: '', country: 'auto' },
+		own: { saved: false, public_after: false, about: null, check: null },
+		ports: { open: false, count: 0 }
 	};
+}
+
+function load_devices() {
+	return answer('/usr/bin/proxy-workbench-vpn devices 2>/dev/null', 'array') || [];
 }
 
 const methods = {
@@ -48,19 +63,13 @@ const methods = {
 
 	countries: {
 		call: function() {
-			let fallback = [ 'auto', 'AT', 'CH', 'DE', 'ES', 'FI', 'FR', 'GB', 'JP', 'NL', 'PL', 'RO', 'SE', 'SG', 'US' ];
-			let raw = readfile('/tmp/proxy-workbench-vpn/countries.json');
-			if (raw) {
-				try {
-					let arr = json(raw);
-					if (type(arr) === 'array' && length(arr) > 0) {
-						return { countries: arr };
-					}
-				} catch (e) {
-					/* Fall back to default country list. */
-				}
-			}
-			return { countries: fallback };
+			return { countries: answer('/usr/bin/proxy-workbench-vpn countries 2>/dev/null', 'array') || [ 'auto' ] };
+		}
+	},
+
+	devices: {
+		call: function() {
+			return { devices: load_devices() };
 		}
 	},
 
@@ -68,7 +77,9 @@ const methods = {
 		args: {
 			country: 'country',
 			kill_switch: true,
-			core: 'core'
+			core: 'core',
+			public_after: false,
+			open_ports: false
 		},
 		call: function(req) {
 			let args = req.args || {};
@@ -89,7 +100,16 @@ const methods = {
 				}
 				u.set('proxy_workbench_vpn', 'main', 'core', args.core);
 			}
+			if (exists(args, 'public_after')) {
+				u.set('proxy_workbench_vpn', 'main', 'public_after', args.public_after ? '1' : '0');
+			}
+			if (exists(args, 'open_ports')) {
+				u.set('proxy_workbench_vpn', 'main', 'open_ports', args.open_ports ? '1' : '0');
+			}
 			u.commit('proxy_workbench_vpn');
+			if (exists(args, 'open_ports')) {
+				system([ CTRL, 'renew' ]);
+			}
 			return { ok: true, status: load_status() };
 		}
 	},
@@ -122,6 +142,59 @@ const methods = {
 			u.commit('proxy_workbench_vpn');
 			// The search for a server takes longer than the page waits for an answer.
 			let ok = system([ CTRL, 'connect', '--background' ]) === 0;
+			return { ok: ok, status: load_status() };
+		}
+	},
+
+	set_device: {
+		args: {
+			mac: 'mac',
+			direct: true,
+			name: 'name'
+		},
+		call: function(req) {
+			let args = req.args || {};
+			if (!valid_mac(args.mac)) {
+				return { ok: false, error: 'invalid_mac' };
+			}
+			let name = type(args.name) === 'string' ? args.name : '';
+			let ok = system([ CTRL, 'device', args.mac, args.direct ? 'direct' : 'vpn', name ]) === 0;
+			return { ok: ok, devices: load_devices() };
+		}
+	},
+
+	// The links go to the controller through its standard input. They are in no answer, no command line and no log.
+	check_server: {
+		args: {
+			links: 'links'
+		},
+		call: function(req) {
+			let links = (req.args || {}).links;
+			if (type(links) !== 'string' || !length(links) || length(links) > 16384) {
+				return { ok: false, error: 'link_unknown' };
+			}
+			let pipe = popen('/usr/bin/proxy-workbench-vpn server check --background >/dev/null 2>&1', 'w');
+			if (!pipe) {
+				return { ok: false, error: 'busy' };
+			}
+			pipe.write(links + '\n');
+			pipe.close();
+			// Without a result the controller was busy with the connection.
+			let status = load_status();
+			return { ok: status?.own?.check != null, error: 'busy', status: status };
+		}
+	},
+
+	use_server: {
+		call: function() {
+			let ok = system([ CTRL, 'server', 'use' ]) === 0;
+			return { ok: ok, status: load_status() };
+		}
+	},
+
+	forget_server: {
+		call: function() {
+			let ok = system([ CTRL, 'server', 'forget' ]) === 0;
 			return { ok: ok, status: load_status() };
 		}
 	},

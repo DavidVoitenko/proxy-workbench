@@ -7,9 +7,19 @@
 # - fw4 treats the tunnel like the internet zone: whoever may go to the internet may go into the tunnel, and a rule that
 #   blocks a device blocks it here as well. The two files for that lie in RUN_DIR, the include files of the package
 #   (/usr/share/nftables.d) read them. The settings in /etc/config/firewall are never changed.
+# - A second nftables table marks what goes around the tunnel because the owner has asked for it: the devices from
+#   "list direct" of the settings and, with "open_ports", the answers to connections that began outside. Both are off
+#   until somebody chooses them, and then this table does not exist.
 set -eu
 
 TABLE="proxy_workbench_vpn"
+WAYS="proxy_workbench_ways"
+# Lives in the mark of a connection, next to what other packages keep there.
+WAY_BIT="0x40000000"
+# A second dnsmasq for the names of the devices that go directly. The account is there on every OpenWrt and nothing else
+# uses it, so its questions can be told from those of the router itself.
+NAMES_PORT="10853"
+NAMES_UID="1"
 PREF_DNS="10048"
 PREF_LOCAL="10049"
 PREF_TUNNEL="10050"
@@ -25,6 +35,7 @@ PRIVATE6="::1/128, fc00::/7, fe80::/10"
 RUN_DIR="${PWB_RUN_DIR:-/var/run/proxy-workbench-vpn}"
 RESOLV_FILE="${PWB_RESOLV_FILE:-/tmp/resolv.conf.d/resolv.conf.auto}"
 IPV6_FILE="${PWB_IPV6_FILE:-/proc/net/if_inet6}"
+DNSMASQ="${PWB_DNSMASQ:-/usr/sbin/dnsmasq}"
 
 die() {
 	printf '%s\n' "firewall: $1" >&2
@@ -115,6 +126,106 @@ provider_resolvers() {
 		done || true
 }
 
+# The devices that go directly, one address of a network card in a line. An entry of the settings is the address alone
+# or "address=name", the name is for people.
+direct_devices() {
+	uci -q get proxy_workbench_vpn.main.direct 2>/dev/null | awk '{
+		for (i = 1; i <= NF; i++) {
+			mac = tolower($i)
+			sub(/=.*/, "", mac)
+			if (length(mac) == 17 && mac ~ /^[0-9a-f][0-9a-f](:[0-9a-f][0-9a-f])+$/ && !seen[mac]++) print mac
+		}
+	}' || true
+}
+
+open_ports() {
+	[ "$(uci -q get proxy_workbench_vpn.main.open_ports 2>/dev/null || true)" = "1" ]
+}
+
+# Can a second dnsmasq ask for names? Not where the owner has given dnsmasq servers of his own.
+names_possible() {
+	[ -x "$DNSMASQ" ] && [ "$(uci -q get 'dhcp.@dnsmasq[0].noresolv' 2>/dev/null || true)" != "1" ]
+}
+
+# All that the second table depends on, to see a change. Empty when nothing goes around the tunnel.
+ways_text() {
+	devices=$(direct_devices)
+	for device in $devices; do
+		printf 'direct %s\n' "$device"
+	done
+	if [ -n "$devices" ] && names_possible; then
+		for resolver in $1; do
+			printf 'names %s\n' "$resolver"
+		done
+	fi
+	if open_ports; then
+		for device in $(wan_devices); do
+			printf 'outside %s\n' "$device"
+		done
+	fi
+}
+
+# The values of one kind from ways_text with commas between them.
+ways_list() {
+	printf '%s\n' "$ways" | awk -v kind="$1" -v quote="${2:-}" '$1 == kind {
+		printf "%s%s%s%s", (n++ ? ", " : ""), quote, $2, quote
+	}'
+}
+
+# Chains only mark and never let anything through: a packet still has to pass the drop protection.
+add_ways() {
+	if [ -z "$ways" ]; then
+		nft delete table inet "$WAYS" >/dev/null 2>&1 || true
+		return 0
+	fi
+	direct=$(ways_list direct)
+	outside=$(ways_list outside '"')
+	direct_rules=""
+	names_chain=""
+	names_rules=""
+	outside_rule=""
+	if [ -n "$direct" ]; then
+		direct_rules="ether saddr { $direct } ct mark set ct mark or $WAY_BIT
+		ether saddr { $direct } meta mark set $fwmark"
+	fi
+	if [ -n "$(ways_list names)" ]; then
+		names_rules=$(names_nft "meta mark set $fwmark")
+		names_chain="chain names {
+		type nat hook prerouting priority -105; policy accept;
+		ether saddr { $direct } fib daddr type local meta l4proto { tcp, udp } th dport 53 redirect to :$NAMES_PORT
+	}"
+	fi
+	if [ -n "$outside" ]; then
+		outside_rule="iifname { $outside } ct direction original ct mark set ct mark or $WAY_BIT"
+	fi
+	nft -f - <<NFT || return 1
+table inet $WAYS
+delete table inet $WAYS
+table inet $WAYS {
+	chain marks {
+		type filter hook prerouting priority -150; policy accept;
+		$direct_rules
+		$outside_rule
+		ct direction reply ct mark & $WAY_BIT != 0 meta mark set $fwmark
+	}
+	chain answers {
+		type route hook output priority -150; policy accept;
+		ct direction reply ct mark & $WAY_BIT != 0 meta mark set $fwmark
+		$names_rules
+	}
+	$names_chain
+}
+NFT
+}
+
+# The questions of the second dnsmasq to the name servers of the provider, with $1 as the verdict.
+names_nft() {
+	printf '%s\n' "$ways" | awk -v uid="$NAMES_UID" -v verdict="$1" '$1 == "names" {
+		printf "\t\tmeta skuid %s %s daddr %s meta l4proto { tcp, udp } th dport 53 %s\n",
+			uid, (index($2, ":") ? "ip6" : "ip"), $2, verdict
+	}'
+}
+
 delete_rules() {
 	for family in -4 -6; do
 		for pref in "$PREF_DNS" "$PREF_LOCAL" "$PREF_TUNNEL"; do
@@ -149,6 +260,27 @@ add_guard() {
 			mark, tun, (index($1, ":") ? "ip6" : "ip"), $1
 	}')
 
+	# Only the chosen devices and the answers to the outside pass. The address of the card is looked at again here, and
+	# not only the mark: other packages use the same marks.
+	direct=$(ways_list direct)
+	outside=$(ways_list outside '"')
+	ways_forward=""
+	ways_output=""
+	if [ -n "$direct" ]; then
+		ways_forward="ether saddr { $direct } accept"
+		ways_output=$(names_nft accept)
+	fi
+	if [ -n "$ways" ]; then
+		ways_forward="$ways_forward
+		ct direction reply ct mark & $WAY_BIT != 0 accept"
+	fi
+	if [ -n "$outside" ]; then
+		ways_forward="$ways_forward
+		iifname { $outside } ct direction original ct mark & $WAY_BIT != 0 accept"
+		ways_output="$ways_output
+		ct direction reply ct mark & $WAY_BIT != 0 accept"
+	fi
+
 	# One transaction: the old table goes and the new one comes at the same moment.
 	# Protocols 4, 41 and 47 and the ports 1701 and 1723 carry the connection to the provider itself (DS-Lite, 6in4,
 	# L2TP, PPTP). What is inside was already looked at on its way into them.
@@ -162,6 +294,7 @@ table inet $TABLE {
 		oifname "$tun_name" accept
 		ip daddr { $PRIVATE4 } accept
 		ip6 daddr { $PRIVATE6 } accept
+		$ways_forward
 		counter drop
 	}
 
@@ -171,6 +304,7 @@ table inet $TABLE {
 		oifname "$tun_name" accept
 $dns_rules
 		$mark_rule
+		$ways_output
 		ip daddr { $PRIVATE4, 224.0.0.0/4, 255.255.255.255 } accept
 		ip6 daddr { $PRIVATE6, ff00::/8 } accept
 		udp dport { 67, 68, 546, 547 } accept
@@ -196,32 +330,45 @@ fw4_reload() {
 	"${PWB_FW4:-fw4}" -q reload >/dev/null 2>&1 || true
 }
 
-# Puts the tunnel beside the internet devices in every zone that holds one of them.
-fw4_add_tunnel() {
+# Puts the tunnel beside the internet devices in every zone that holds one of them. $1 is 1 when the tunnel is there.
+# Without it only the port for the names of the devices that go directly is needed.
+fw4_update() {
 	fw4_loaded || return 0          # The firewall is switched off, so nothing rejects the tunnel.
-	zones=$(for dev in $(wan_devices); do
-		"${PWB_FW4:-fw4}" -q device "$dev" 2>/dev/null || true
-	done | awk '/^[A-Za-z0-9_]+$/ && !seen[$0]++')
-	[ -n "$zones" ] || zones="wan"
+	[ "$1" = "1" ] || [ -n "$(ways_list names)" ] || return 0
 
 	mkdir -p "$RUN_DIR"
 	new_zone="$RUN_DIR/.zone.new"
 	new_input="$RUN_DIR/.input.new"
-	{
-		printf 'table inet fw4 {\n'
-		for zone in $zones; do
-			printf '\tchain accept_to_%s { oifname "%s" counter accept comment "%s"; }\n' "$zone" "$tun_name" "$NOTE"
-			printf '\tchain reject_to_%s { oifname "%s" counter reject comment "%s"; }\n' "$zone" "$tun_name" "$NOTE"
-			printf '\tchain drop_to_%s { oifname "%s" counter drop comment "%s"; }\n' "$zone" "$tun_name" "$NOTE"
-		done
-		printf '}\n'
-	} > "$new_zone"
+	if [ "$1" = "1" ]; then
+		zones=$(for dev in $(wan_devices); do
+			"${PWB_FW4:-fw4}" -q device "$dev" 2>/dev/null || true
+		done | awk '/^[A-Za-z0-9_]+$/ && !seen[$0]++')
+		[ -n "$zones" ] || zones="wan"
+		{
+			printf 'table inet fw4 {\n'
+			for zone in $zones; do
+				printf '\tchain accept_to_%s { oifname "%s" counter accept comment "%s"; }\n' "$zone" "$tun_name" "$NOTE"
+				printf '\tchain reject_to_%s { oifname "%s" counter reject comment "%s"; }\n' "$zone" "$tun_name" "$NOTE"
+				printf '\tchain drop_to_%s { oifname "%s" counter drop comment "%s"; }\n' "$zone" "$tun_name" "$NOTE"
+			done
+			printf '}\n'
+		} > "$new_zone"
+	else
+		cat "$RUN_DIR/fw4-zone.nft" > "$new_zone" 2>/dev/null || true
+	fi
 	# The core takes the connections of the home from the tunnel at its own address.
 	{
 		printf 'iifname "%s" ip saddr %s ip daddr %s meta l4proto tcp counter accept comment "%s"\n' \
 			"$tun_name" "$TUN_NET4" "$TUN_NET4" "$NOTE"
 		printf 'iifname "%s" ip6 saddr %s ip6 daddr %s meta l4proto tcp counter accept comment "%s"\n' \
 			"$tun_name" "$TUN_NET6" "$TUN_NET6" "$NOTE"
+		if [ -n "$(ways_list names)" ]; then
+			printf 'ether saddr { %s } meta l4proto { tcp, udp } th dport %s ct status dnat counter accept comment "%s"\n' \
+				"$(ways_list direct)" "$NAMES_PORT" "$NOTE"
+		fi
+		# A new start of the firewall also ends the shortcuts of open connections ("flow offloading"), which would keep
+		# their old way. So a changed list of devices has to change this file.
+		printf '# %s\n' "$(ways_list direct)"
 	} > "$new_input"
 
 	if fw4_has_tunnel && [ "$(cat "$new_zone" "$new_input")" = \
@@ -275,6 +422,7 @@ read_arguments() {
 cmd_apply() {
 	read_arguments "$@"
 	resolvers=$(provider_resolvers "$fwmark")
+	ways=$(ways_text "$resolvers")
 	: > "$RUN_DIR/on"
 
 	if [ "$kill_switch" = "1" ]; then
@@ -282,12 +430,12 @@ cmd_apply() {
 	else
 		nft delete table inet "$TABLE" >/dev/null 2>&1 || true
 	fi
+	add_ways || die "failed to mark the ways around the tunnel"
+	printf '%s\n' "$ways" > "$RUN_DIR/ways"
 
 	up=0
-	if tunnel_up "$tun_name"; then
-		up=1
-		fw4_add_tunnel || die "the firewall does not let the tunnel through"
-	fi
+	if tunnel_up "$tun_name"; then up=1; fi
+	fw4_update "$up" || die "the firewall does not let the tunnel through"
 
 	if [ "$up" = "0" ] && [ "$kill_switch" = "0" ]; then
 		delete_rules
@@ -342,6 +490,13 @@ cmd_check() {
 	guard=0
 	nft list table inet "$TABLE" >/dev/null 2>&1 && guard=1
 	[ "$guard" = "$kill_switch" ] || return 1
+	resolvers=$(provider_resolvers "$fwmark")
+	ways=$(ways_text "$resolvers")
+	[ "$ways" = "$(cat "$RUN_DIR/ways" 2>/dev/null || true)" ] || return 1
+	if [ -n "$ways" ]; then
+		nft list table inet "$WAYS" >/dev/null 2>&1 || return 1
+		[ -z "$(ways_list names)" ] || ! fw4_loaded || fw4_has_tunnel || return 1
+	fi
 	rules=$(ip -4 rule show pref "$PREF_TUNNEL" 2>/dev/null || true)
 	if ! tunnel_up "$tun_name"; then
 		if [ "$kill_switch" = "1" ]; then [ -n "$rules" ]; else [ -z "$rules" ]; fi
@@ -349,7 +504,7 @@ cmd_check() {
 	fi
 	[ -n "$rules" ] || return 1
 	ip -4 route show table "$route_table" 2>/dev/null | grep -qF "dev $tun_name" || return 1
-	[ "$(provider_resolvers "$fwmark")" = "$(cat "$RUN_DIR/resolvers" 2>/dev/null || true)" ] || return 1
+	[ "$resolvers" = "$(cat "$RUN_DIR/resolvers" 2>/dev/null || true)" ] || return 1
 	! fw4_loaded || fw4_has_tunnel
 }
 
@@ -359,8 +514,9 @@ cmd_remove() {
 	validate_fwmark "$fwmark"
 	validate_route_table "$route_table"
 
-	rm -f "$RUN_DIR/on" "$RUN_DIR/resolvers"
+	rm -f "$RUN_DIR/on" "$RUN_DIR/resolvers" "$RUN_DIR/ways"
 	nft delete table inet "$TABLE" >/dev/null 2>&1 || true
+	nft delete table inet "$WAYS" >/dev/null 2>&1 || true
 	delete_rules
 	flush_routes "$route_table"
 	fw4_remove_tunnel
@@ -376,7 +532,7 @@ cmd_status() {
 	return 1
 }
 
-[ "$#" -ge 1 ] || die "usage: firewall.sh <apply|keep|check|remove|status|resolvers> ..."
+[ "$#" -ge 1 ] || die "usage: firewall.sh <apply|keep|check|remove|status|resolvers|names> ..."
 sub="$1"
 shift
 case "$sub" in
@@ -386,5 +542,6 @@ case "$sub" in
 	remove) take_lock; cmd_remove "$@" ;;
 	status) cmd_status ;;
 	resolvers) provider_resolvers "${1:-$DEFAULT_FWMARK}" ;;
+	names) [ -n "$(direct_devices)" ] && names_possible && printf '%s\n' "$NAMES_PORT" ;;
 	*) die "unknown subcommand" ;;
 esac
