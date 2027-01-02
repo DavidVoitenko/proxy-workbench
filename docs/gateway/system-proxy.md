@@ -157,6 +157,13 @@ this even if new sessions are disabled.
   and retires the journal. If the session route remains in the same scope,
   it attempts to restore the previous fields, including absent keys.
   A lost acknowledgement triggers a read-back instead of a blind retry.
+- If the recovery process itself ends while the session goes on, another
+  one takes its place within seconds. The proxy settings stay as they are:
+  giving them back would send the browser past the gateway.
+- A command that changes the settings can outlive a killed desktop, for
+  example `gdbus` on GNOME. When the settings look untouched after a crash,
+  the watcher keeps the journal for up to 12 seconds and restores them as
+  soon as such a command has changed them.
 - After a crash the watcher can wait briefly for macOS preferences or a
   Windows registry transaction to become available. Once the native read
   begins, a conflicting observation ends that attempt. Neither the watcher

@@ -39,6 +39,11 @@ def systems(script):
     return {row['os'].partition('-')[0] for row in ROWS if row.get('script') == script}
 
 
+#: Scripts that take long or need a machine set up for them alone: the workflow that starts each of them.
+ALONE = {'neverdark': 'neverdark.yml', 'neverdark_power_linux': 'neverdark.yml', 'break_check': 'health-checks.yml',
+         'hotel_linux': 'health-checks.yml', 'hotel_android': 'hotel-android.yml'}
+
+
 class Workflow(unittest.TestCase):
     def test_every_check_runs_on_every_system_it_supports(self):
         expected = {'split_tun': {'macos', 'windows'}, 'app_routes': {'macos', 'windows'},
@@ -60,6 +65,9 @@ class Workflow(unittest.TestCase):
         self.assertEqual(set(re.findall(r'machine: (macos|windows|ubuntu)', own)), {'macos', 'windows', 'ubuntu'})
         self.assertIn('packaging/native_checks/spare_update.py', own)
         scripts.remove('spare_update')
+        for name, workflow in ALONE.items():
+            self.assertIn(f'packaging/native_checks/{name}.py', (ROOT / '.github/workflows' / workflow).read_text(encoding='utf-8'))
+        scripts -= ALONE.keys()
         for name in scripts:
             with self.subTest(script=name):
                 native = {'macos'} if 'macos' in name else {'ubuntu'} if 'linux' in name else {'windows'}
