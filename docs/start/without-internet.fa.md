@@ -17,6 +17,13 @@ order: 15
 
 **دکمهٔ موردنیاز: اشتراک‌گذاری برنامه**
 
+
+## فایل `.pwpack` و محل‌های پشتیبان به‌روزرسانی
+
+از به‌روزرسانی بعدی پس از 4.8.0، پروژه ابتدای امضاشده فایل (`one/head`) و فهرست سرورها (`one/fresh.txt`) را در شاخه `spare` منتشر می‌کند. هر کس به GitHub دسترسی داشته باشد می‌تواند فایل کامل `.pwpack` را با دستور `python -m proxy_workbench.delivery.offline_pack make --output proxy-workbench.pwpack --allow-network` بسازد (روی رایانه از بخش **اینترنت** و روی Android از **بیشتر ← راهنما ← فایلی به من داده شده** باز می‌شود).
+
+با فعال کردن **محل‌های پشتیبان دانلود**، اگر GitHub پاسخ ندهد برنامه به‌روزرسانی امضاشده با کلید جداگانه پروژه را در `raw.githubusercontent.com`،‏ `cdn.jsdelivr.net` و نشانی HTTPS شما جست‌وجو می‌کند. نسخه‌های قدیمی یا لغوشده پذیرفته نمی‌شوند.
+
 ## در یک اتاق هستید: از راه Wi-Fi
 
 1. Proxy Workbench را باز کنید و در سمت چپ **اینترنت** را انتخاب کنید. هنوز برنامه را ندارید؟ [آن را بارگیری کنید](https://proxyworkbench.com/download.fa.html) و [با خیال آسوده بازش کنید](../program/download-warnings.md#if-your-system-warns-about-a-download).

@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 import httpx
 
 from proxy_workbench.base.storage import db
-from proxy_workbench.delivery import offline_pack as pack, release_provenance as origin, update_preflight as check
+from proxy_workbench.delivery import offline_pack as pack, release_provenance as origin, spare_note, update_preflight as check
 from proxy_workbench.unblock.nodes import public_nodes, signed_list
 from proxy_workbench.vpn.exits import VpnError
 from tests.delivery.test_sign_update import VERSION, dmg, pe, signer
@@ -48,6 +48,7 @@ class Pack(unittest.TestCase):
         self.pub.write_text(self.public.hex(), encoding='ascii')
         self.list_key = Ed25519PrivateKey.generate()
         self.enterContext(patch.object(signed_list, 'KEYS', (self.list_key.public_key().public_bytes_raw().hex(),)))
+        self.enterContext(patch.object(spare_note, 'KEYS', (self.public.hex(),)))
         self.clock = self.enterContext(patch.object(pack, '_now', return_value=NOW))
         self.apps = {
             f'proxy-workbench-{VERSION}-windows-x64-setup.exe': pe(),
@@ -280,8 +281,6 @@ class Pack(unittest.TestCase):
 
     def test_the_file_is_put_together_from_its_signed_beginning_and_the_release(self):
         """What the spare places hold is the beginning only. The installers come from GitHub and have to be the right ones."""
-        self.key, self.public = self.list_key, self.list_key.public_key().public_bytes_raw()
-        self.pub.write_text(self.public.hex(), encoding='ascii')
         size = self.build()['bytes']
         raw = self.file.read_bytes()
         at = raw.index(b'\n') + 65

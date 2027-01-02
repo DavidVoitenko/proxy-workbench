@@ -1,7 +1,7 @@
 """The signed note of the spare places: the newest version, its files and the versions that were taken back.
 
 GitHub names a version itself, and TLS proves that. A spare place is somebody else, or a copy that has stayed behind. So
-the note is signed with the key that signs the lists of servers:
+the note is signed with the dedicated update key SPARE_SIGNING_KEY (separate from LIST_SIGNING_KEY for server lists):
 
     {"format": "proxy-workbench/spare/v1", "text": "<JSON>", "signature": "<base64>"}
 
@@ -29,8 +29,14 @@ PIECE = 16 << 20
 WHOLE = 48 << 20
 MAX_FILE = 512 << 20
 MAX_WITHDRAWN = 32
+#: Whoever signs a new version has the first. The second lies apart, for the day when the first is lost.
+#: Run `python packaging/spare_key.py` before releasing 4.8.0; until then these stay placeholders.
+KEYS = ('UNSET_SPARE_KEY_PRIMARY',
+        'UNSET_SPARE_KEY_BACKUP')
 #: Places that may hold the files. Every other place has the note alone.
-HOLDERS = ('github_raw', 'jsdelivr', 'proxyworkbench')
+HOLDERS = ('github_raw', 'jsdelivr')
+
+_HEX64 = re.compile(r'[0-9a-f]{64}')
 
 _VERSION = re.compile(r'(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}')
 _FILE = re.compile(r'[A-Za-z0-9_][A-Za-z0-9._-]{0,118}[A-Za-z0-9]')
@@ -125,11 +131,35 @@ def ours(raw):
     return type(row) is dict and type(row.get('format')) is str and row['format'].startswith('proxy-workbench/spare/')
 
 
+def configured(keys=None):
+    """Whether real 64-hex Ed25519 public keys are configured instead of placeholders."""
+    keys = KEYS if keys is None else keys
+    return bool(keys) and all(type(key) is str and bool(_HEX64.fullmatch(key)) for key in keys)
+
+
+def release_ready(keys=None):
+    """Whether the spare update keys are valid, distinct, configured and separate from server-list keys."""
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    from proxy_workbench.unblock.nodes import signed_list
+
+    keys = KEYS if keys is None else keys
+    if len(keys) != 2 or not configured(keys) or keys[0] == keys[1]:
+        return False
+    list_keys = set(signed_list.KEYS)
+    if any(key in list_keys for key in keys):
+        return False
+    for key in keys:
+        try:
+            Ed25519PublicKey.from_public_bytes(bytes.fromhex(key))
+        except ValueError:
+            return False
+    return True
+
+
 def _keys(keys):
     if keys is None:
-        from proxy_workbench.unblock.nodes import signed_list
-        keys = signed_list.KEYS
-    return [bytes.fromhex(key) for key in keys]
+        keys = KEYS
+    return [bytes.fromhex(key) for key in keys if type(key) is str and _HEX64.fullmatch(key)]
 
 
 def verified(purpose, message, signature, keys=None):

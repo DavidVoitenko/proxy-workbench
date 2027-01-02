@@ -578,7 +578,8 @@
     <string name="update_loading_start">Скачиваем приложение…</string>
     <string name="update_mirror">Другой адрес загрузки, если сайт проекта закрыт</string>
     <string name="update_fallback">Запасные места для скачивания</string>
-    <string name="update_fallback_hint">Если GitHub не отвечает, приложение спрашивает о новой версии raw.githubusercontent.com, cdn.jsdelivr.net и proxyworkbench.com. Верит оно только записке с подписью проекта и проверяет сам файл. Без VPN эти сайты увидят ваш IP-адрес.</string>
+    <string name="update_fallback_hint">Если GitHub не отвечает, приложение спрашивает о новой версии raw.githubusercontent.com и cdn.jsdelivr.net. Верит оно только записке с подписью проекта и проверяет сам файл. Без VPN эти сайты увидят ваш IP-адрес.</string>
+    <string name="update_fallback_github_only">Пока обновления доступны только на GitHub.</string>
     <string name="update_new_ready">Новая версия готова</string>
     <string name="update_no_installer">Android не открыл установщик. Попробуйте ещё раз или установите приложение из файла.</string>
     <string name="update_none">Новее вашей версии нет.</string>

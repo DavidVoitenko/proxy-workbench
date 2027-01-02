@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 NEW, OLD = '9.2.0', '9.0.0'
 COMMIT = 'c' * 40
 PROJECT = '/DavidVoitenko/proxy-workbench'
-KEYS = signed_list.KEYS                     # the real ones, before a test puts its own in their place
+LIST_KEYS = signed_list.KEYS                # the real server-list keys
 NAME = f'proxy-workbench-{NEW}-linux-x86_64.AppImage'
 NOW = 1_800_000_000
 
@@ -52,7 +52,9 @@ def rows(files, piece=None):
 class Signed(unittest.TestCase):
     def setUp(self):
         self.key = Ed25519PrivateKey.generate()
-        self.enterContext(patch.object(signed_list, 'KEYS', (self.key.public_key().public_bytes_raw().hex(),)))
+        self.list_key = Ed25519PrivateKey.generate()
+        self.enterContext(patch.object(spare_note, 'KEYS', (self.key.public_key().public_bytes_raw().hex(),)))
+        self.enterContext(patch.object(signed_list, 'KEYS', (self.list_key.public_key().public_bytes_raw().hex(),)))
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
 
     def note(self, version=NEW, files=None, *, withdrawn=(), places=None, made=NOW, key=None, piece=None):
@@ -87,11 +89,30 @@ class Note(Signed):
         """The first line of a list that the project has published, with the real signature. The reader has the real keys here."""
         raw = (ROOT / 'tests/fixtures/spare/signed-list-head.txt').read_bytes()
         message, _, signature = raw.strip().rpartition(b' ')
-        with patch.object(signed_list, 'KEYS', KEYS):
-            self.assertTrue(spare_note.verified(b'', message, base64.b64decode(signature)), 'the sample has a right signature')
+        with patch.object(signed_list, 'KEYS', LIST_KEYS):
+            self.assertTrue(spare_note.verified(b'', message, base64.b64decode(signature), keys=LIST_KEYS),
+                            'the sample has a right server-list signature')
             self.refused(raw, 'foreign')
             self.refused(json.dumps(dict(format=spare_note.FORMAT, text=message.decode(), signature=signature.decode())).encode(),
                          'not_signed')
+
+    def test_list_key_and_spare_key_are_rejected_in_both_directions(self):
+        # A spare note signed with LIST_SIGNING_KEY is refused.
+        self.refused(self.note(key=self.list_key), 'not_signed')
+        # A server list signed with SPARE_SIGNING_KEY is refused.
+        head = signed_list.head('fresh.txt', b'trojan://a@b.example:443\n', '2026-12-24T03:00:00Z', self.key.sign)
+        self.assertIsNone(signed_list.proved('fresh.txt', head + b'trojan://a@b.example:443\n', signed_list.KEYS))
+        # A .pwpack head signed with LIST_SIGNING_KEY is refused.
+        line = b'{"a":1}\n'
+        with self.assertRaises(pack.VpnError):
+            pack._signature(pack._keys(None), line, self.list_key.sign(pack.DOMAIN + line))
+        # And with SPARE_SIGNING_KEY it succeeds.
+        pack._signature(pack._keys(None), line, self.key.sign(pack.DOMAIN + line))
+        # Placeholder keys refuse every note cleanly without crashing.
+        with patch.object(spare_note, 'KEYS', ('UNSET_SPARE_KEY_PRIMARY', 'UNSET_SPARE_KEY_BACKUP')):
+            self.assertFalse(spare_note.configured())
+            self.refused(self.note(), 'not_signed')
+            self.assertEqual(pack._keys(None), ())
 
     def test_a_note_passes_neither_for_a_list_nor_for_the_file_without_internet(self):
         row = json.loads(self.note())
@@ -300,6 +321,88 @@ class Places(Signed):
         app.action({'action': 'self-install'})
         self.assertEqual((left, app.status()['phase'], app.status()['code']), ([1], 'installing', ''))
 
+    def test_a_place_that_is_behind_or_replays_an_older_note_is_ignored(self):
+        # Cross-mirror replay: older note offers NEW, newer note withdraws NEW.
+        self.serve_notes(self.note(NEW, {NAME: self.PROGRAM}, made=NOW + 10, piece=4096),
+                         self.note('', {}, withdrawn=(NEW,), places={}, made=NOW + 20))
+        self.serve_pieces()
+        app = self.app()
+        self.assertEqual(self.look(app)['version'], '')
+        self.assertGreaterEqual(rollout.spare_made(self.data), NOW + 20)
+
+        # Cross-session replay: an older note signed BEFORE spare_made is refused even with a different version.
+        rollout.withdraw(self.data, ())
+        self.serve_notes(self.note('9.3.0', {f'proxy-workbench-9.3.0-linux-x86_64.AppImage': self.PROGRAM}, made=NOW + 15, piece=4096),
+                         self.note('', {}, withdrawn=(), places={}, made=NOW + 20))
+        app2 = self.app()
+        status = self.look(app2)
+        self.assertEqual((status['version'], status['phase']), ('', 'current'))
+
+    def test_oversized_and_gzip_pieces_are_refused_before_filling_disk(self):
+        self.serve_notes(self.good)
+        self.serve_pieces()
+        # Content-Length larger than piece size -> bad_release, nothing written.
+        self.raw.serve(self.pieces[0], b'x' * 5000)
+        app = self.app()
+        status = self.look(app)
+        self.assertEqual((status['phase'], status['code']), ('available', 'bad_release'))
+        self.assertFalse((app.folder / NAME).exists())
+        # Gzip-encoded piece -> refused before decompressing.
+        self.raw.serve(self.pieces[0], b'x' * 100, **{'Content-Encoding': 'gzip'})
+        status = self.look(app)
+        self.assertEqual((status['phase'], status['code']), ('available', 'bad_release'))
+        # Chunked/streaming oversized response without Content-Length is stopped during read.
+        source, folder = self.source(), self.home / 'dl-huge'
+        folder.mkdir()
+        huge = self.home / 'huge.bin'
+        with self.assertRaises(release.Problem) as caught:
+            source._receive(f'{self.raw.base}/{self.pieces[1]}', huge, None, lambda: None, lambda _: None,
+                            mirror_host=self.raw.host, max_bytes=16)
+        self.assertEqual(caught.exception.code, 'bad_release')
+
+    def test_toctou_tamper_and_symlink_swap_are_refused_before_install_or_open(self):
+        self.serve_notes(self.good)
+        self.serve_pieces()
+        app = self.app()
+        self.assertEqual(self.look(app)['phase'], 'ready')
+        # Tamper file between readiness and Exchange.apply (e.g., while copy_data runs).
+        target_file = app.folder / NAME
+        def tamper_during_backup(*_args, **_kwargs):
+            target_file.write_bytes(b'evil-swapped-bytes')
+            return ''
+        with patch.object(install, 'copy_data', side_effect=tamper_during_backup):
+            self.assertFalse(app._install(install.Exchange(app.place, NEW)))
+        self.assertEqual(app.status()['code'], 'wrong_checksum')
+        self.assertFalse(target_file.exists())
+
+        # macOS by_hand open refuses tampered file.
+        self.assertEqual(self.look(app)['phase'], 'ready')
+        app._state['ready']['by_hand'] = True
+        target_file.write_bytes(b'evil-dmg')
+        with patch.object(self_update, 'open_file') as opener:
+            app._finish_or_open()
+            opener.assert_not_called()
+        self.assertEqual(app.status()['code'], 'wrong_checksum')
+        self.assertFalse(target_file.exists())
+
+        # Symlink in .spare is refused.
+        evil = self.home / 'evil.bin'
+        evil.write_bytes(self.PROGRAM)
+        dl = self.home / 'dl-sym'
+        dl.mkdir()
+        (dl / (NAME + '.spare')).symlink_to(evil)
+        with self.assertRaises(release.Problem) as caught:
+            self.source().fetch(NEW, NAME, sha(self.PROGRAM), dl)
+        self.assertEqual(caught.exception.code, 'not_writable')
+
+    def test_placeholder_keys_behave_honestly_as_offline_github_only(self):
+        self.serve_notes(self.good)
+        with patch.object(spare_note, 'KEYS', ('UNSET_SPARE_KEY_PRIMARY', 'UNSET_SPARE_KEY_BACKUP')):
+            app = self.app()
+            self.assertFalse(app.status()['spare_configured'])
+            status = self.look(app)
+            self.assertEqual((status['version'], status['code']), ('', 'offline'))
+
     def test_an_own_place_with_whole_files_works_as_before(self):
         own = _MirrorServer()
         self.addCleanup(own.close)
@@ -400,7 +503,7 @@ class Publisher(Signed):
         from datetime import datetime, timezone
         date = datetime.fromtimestamp(NOW - 60, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
         body = b'trojan://test@server.example:443\n'
-        fresh = signed_list.head('fresh.txt', body, date, self.key.sign) + body
+        fresh = signed_list.head('fresh.txt', body, date, self.list_key.sign) + body
         self.enterContext(patch.object(pack, '_now', return_value=NOW))
         note = self.branch(fresh=fresh)
         self.tool.check(self.home / 'spare')

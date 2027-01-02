@@ -522,7 +522,8 @@
     <string name="update_loading_start">در حال بارگیری برنامه…</string>
     <string name="update_mirror">آدرس دانلود دیگری، اگر سایت پروژه باز نشود</string>
     <string name="update_fallback">مکان‌های جایگزین بارگیری</string>
-    <string name="update_fallback_hint">اگر GitHub پاسخ ندهد،‏ GitHub raw،‏ jsDelivr،‏ proxyworkbench.com و نشانی شما را امتحان می‌کند. این سایت‌ها بدون VPN نشانی IP شما را می‌بینند؛ امضاها و کدهای بررسی صحت در همه‌جا بررسی می‌شوند.</string>
+    <string name="update_fallback_hint">اگر GitHub پاسخ ندهد،‏ GitHub raw،‏ jsDelivr و نشانی شما را امتحان می‌کند. این سایت‌ها بدون VPN نشانی IP شما را می‌بینند؛ امضاها و کدهای بررسی صحت در همه‌جا بررسی می‌شوند.</string>
+    <string name="update_fallback_github_only">در حال حاضر به‌روزرسانی‌ها فقط در GitHub هستند.</string>
     <string name="update_new_ready">نسخهٔ جدید آماده است</string>
     <string name="update_no_installer">Android نصب‌کننده را باز نکرد. دوباره تلاش کنید یا برنامه را از فایل نصب کنید.</string>
     <string name="update_none">نسخه‌ای جدیدتر از نسخهٔ شما نیست.</string>

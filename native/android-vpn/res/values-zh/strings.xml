@@ -522,7 +522,8 @@
     <string name="update_loading_start">正在下载应用…</string>
     <string name="update_mirror">备用下载地址，用于项目网站无法打开时</string>
     <string name="update_fallback">备用下载位置</string>
-    <string name="update_fallback_hint">如果 GitHub 没有响应，则尝试 GitHub raw、jsDelivr、proxyworkbench.com 和您的地址。不使用 VPN 时，这些网站会看到您的 IP；所有来源都会检查签名和校验和。</string>
+    <string name="update_fallback_hint">如果 GitHub 没有响应，则尝试 GitHub raw、jsDelivr 和您的地址。不使用 VPN 时，这些网站会看到您的 IP；所有来源都会检查签名和校验和。</string>
+    <string name="update_fallback_github_only">目前更新仅在 GitHub 上提供。</string>
     <string name="update_new_ready">新版本已就绪</string>
     <string name="update_no_installer">Android 没有打开安装程序。请重试，或从文件安装应用。</string>
     <string name="update_none">您当前已是最新版本。</string>

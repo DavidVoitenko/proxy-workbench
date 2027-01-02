@@ -522,7 +522,8 @@
     <string name="update_loading_start">Baixando o aplicativo…</string>
     <string name="update_mirror">Outro endereço de download, se o site do projeto estiver bloqueado</string>
     <string name="update_fallback">Locais alternativos de download</string>
-    <string name="update_fallback_hint">Se o GitHub não responder, tenta GitHub raw, jsDelivr, proxyworkbench.com e o seu endereço. Esses sites veem o seu IP sem VPN; as assinaturas e os códigos de verificação são conferidos em todos os locais.</string>
+    <string name="update_fallback_hint">Tenta GitHub raw, jsDelivr e seu endereço se o GitHub não responder. Esses sites veem seu IP sem VPN; assinaturas e códigos de verificação são conferidos em todos os locais.</string>
+    <string name="update_fallback_github_only">Por enquanto, as atualizações estão apenas no GitHub.</string>
     <string name="update_new_ready">Uma nova versão está pronta</string>
     <string name="update_no_installer">O Android não abriu o instalador. Tente de novo ou instale o aplicativo pelo arquivo.</string>
     <string name="update_none">Não há nada mais novo que a sua versão.</string>

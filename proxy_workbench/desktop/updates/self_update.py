@@ -9,6 +9,7 @@ Where another tool owns the program, such as pip or Docker, there is only the ne
 from __future__ import annotations
 
 from contextlib import ExitStack, suppress
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -28,7 +29,7 @@ from proxy_workbench.base.branding import PRODUCT_VERSION, PROJECT_URL
 from proxy_workbench.base.held import patiently
 from proxy_workbench.base.i18n import tr
 from proxy_workbench.base.maintenance import DataBusy, exclusive_lock
-from proxy_workbench.delivery import rollout
+from proxy_workbench.delivery import rollout, spare_note
 from .self_release import Problem
 
 STATE = 'self-update.json'
@@ -198,6 +199,7 @@ class SelfUpdate:
                 handover_reason=support['reason'],
                 fallback_enabled=fb['enabled'],
                 custom_mirror=fb['custom_mirror'],
+                spare_configured=spare_note.configured(),
                 source=fb_snap.get('source', ''),
                 source_verified=fb_snap.get('verified', ''))
 
@@ -311,11 +313,27 @@ class SelfUpdate:
             self._clear()
             self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
             file = self.folder / name
+            temp = self.folder / (name + '.bring-' + secrets.token_hex(6))
             try:
-                shutil.copyfile(received / name, file)
-                if release.file_digest(file) != digest:
+                src_flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+                with os.fdopen(os.open(received / name, src_flags), 'rb') as source:
+                    sinfo = os.fstat(source.fileno())
+                    if not paths.regular_file(sinfo) or sinfo.st_nlink != 1 or sinfo.st_size > release.MAX_FILE:
+                        raise Problem('wrong_checksum')
+                    tflags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+                    actual = hashlib.sha256()
+                    with os.fdopen(os.open(temp, tflags, 0o600), 'wb') as output:
+                        while block := source.read(desktop.READ_CHUNK):
+                            actual.update(block)
+                            output.write(block)
+                        output.flush()
+                        os.fsync(output.fileno())
+                if actual.hexdigest() != digest:
                     raise Problem('wrong_checksum')
+                os.replace(temp, file)
             except (Problem, OSError):          # Half of a copy would only fill the disk.
+                with suppress(OSError):
+                    temp.unlink(missing_ok=True)
                 with suppress(OSError):
                     file.unlink(missing_ok=True)
                 raise
@@ -438,7 +456,22 @@ class SelfUpdate:
         if not ready or rollout.stopped(self.data, ready['version']):
             return
         if ready.get('by_hand'):
-            open_file(self.folder / ready['file'])
+            file = self.folder / ready['file']
+            try:
+                info = local_files.local_path(file).lstat()
+                if not paths.regular_file(info) or info.st_nlink != 1 or info.st_size > release.MAX_FILE:
+                    raise Problem('wrong_checksum')
+                rflags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+                with os.fdopen(os.open(file, rflags), 'rb') as stream:
+                    opened = os.fstat(stream.fileno())
+                    if not os.path.samestat(info, opened) or hashlib.file_digest(stream, 'sha256').hexdigest() != ready['digest']:
+                        raise Problem('wrong_checksum')
+            except (Problem, OSError, ValueError):
+                with suppress(OSError):
+                    file.unlink(missing_ok=True)
+                self._save(ready=None, code='wrong_checksum')
+                return
+            open_file(file)
             return
         self._step('installing')
         self._now = True
@@ -538,10 +571,13 @@ class SelfUpdate:
             backup = install.copy_data(self.data, self.current)
             if rollout.stopped(self.data, ready['version']):
                 raise Problem('not_ready')
-            exchange.apply(file)
+            exchange.apply(file, expected_digest=ready['digest'])
         except Exception as exc:        # Of whatever kind: the program that is there has to start again.
             code = (exc.code if isinstance(exc, Problem) else
                     'no_space' if isinstance(exc, OSError) and release._full(exc) else 'in_use')
+            if code == 'wrong_checksum':
+                with suppress(OSError):
+                    file.unlink(missing_ok=True)
             self._save(failed=dict(version=ready['version'], code=code, at=int(self.clock())),
                        ready=ready if file.is_file() else None)
             return False

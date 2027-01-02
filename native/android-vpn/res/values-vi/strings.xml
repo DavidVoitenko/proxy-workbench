@@ -522,7 +522,8 @@
     <string name="update_loading_start">Đang tải ứng dụng…</string>
     <string name="update_mirror">Địa chỉ tải khác nếu trang dự án không truy cập được</string>
     <string name="update_fallback">Nguồn tải dự phòng</string>
-    <string name="update_fallback_hint">Nếu GitHub không phản hồi, thử GitHub raw, jsDelivr, proxyworkbench.com và địa chỉ của bạn. Các trang web này thấy IP của bạn khi không dùng VPN; chữ ký và mã kiểm tra được xác minh ở mọi nơi.</string>
+    <string name="update_fallback_hint">Nếu GitHub không phản hồi, thử GitHub raw, jsDelivr và địa chỉ của bạn. Các trang web này thấy IP của bạn khi không dùng VPN; chữ ký và mã kiểm tra được xác minh ở mọi nơi.</string>
+    <string name="update_fallback_github_only">Hiện tại, các bản cập nhật chỉ có trên GitHub.</string>
     <string name="update_new_ready">Đã có phiên bản mới</string>
     <string name="update_no_installer">Android không mở trình cài đặt. Hãy thử lại hoặc cài ứng dụng từ tệp.</string>
     <string name="update_none">Không có phiên bản nào mới hơn phiên bản bạn đang dùng.</string>

@@ -3,8 +3,8 @@ name: Spare places
 # If GitHub does not open, a person can let the program ask other places about a new version. This workflow fills them after
 # a release: the branch `spare` has one signed note, and the files lie in pieces in a commit of their own.
 #
-# SWITCHED OFF until the repository variable SPARE_PLACES is `on`. The note has a signature of the key that signs the lists
-# of servers, and only the owner can agree to that. Read docs/development/spare-places.md before switching it on.
+# SWITCHED OFF until the repository variable SPARE_PLACES is `on`. The note is signed with the dedicated SPARE_SIGNING_KEY
+# (separate from the server-list key). Read docs/development/spare-places.md before switching it on.
 on:
   # Source release publishes with GITHUB_TOKEN, so no release event comes from it.
   workflow_run:
@@ -205,20 +205,21 @@ jobs:
           VERSION: ${{ steps.decide.outputs.version }}
         run: python packaging/spare_places.py confirm --tag "v$VERSION" --plan "$RUNNER_TEMP/plan/plan.json"
       - name: Take the present list of servers
+        if: steps.decide.outputs.action != 'withdraw'
         run: |
           set -eu
           git fetch --quiet --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/servers
           git show FETCH_HEAD:fresh.txt > "$RUNNER_TEMP/fresh.txt"
       - name: Sign the note
         env:
-          LIST_SIGNING_KEY: ${{ secrets.LIST_SIGNING_KEY }}
+          SPARE_SIGNING_KEY: ${{ secrets.SPARE_SIGNING_KEY }}
           ACTION: ${{ steps.decide.outputs.action }}
           COMMIT: ${{ needs.store.outputs.commit }}
         run: |
           set -eu
           more=()
           if [ "$ACTION" = publish ]; then more=(--plan "$RUNNER_TEMP/plan/plan.json" --commit "$COMMIT"); fi
-          if [ "$ACTION" = keep ]; then more=(--note "$RUNNER_TEMP/updates.json"); fi
+          if [ -f "$RUNNER_TEMP/updates.json" ]; then more+=(--note "$RUNNER_TEMP/updates.json"); fi
           if [ "$ACTION" != withdraw ]; then more+=(--fresh "$RUNNER_TEMP/fresh.txt"); fi
           python -I packaging/spare_places.py sign --decision "$RUNNER_TEMP/decision.json" "${more[@]}" --out "$RUNNER_TEMP/spare"
       - name: Read it with the keys that are built into the programs

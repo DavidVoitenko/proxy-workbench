@@ -522,7 +522,8 @@
     <string name="update_loading_start">Mengunduh aplikasi…</string>
     <string name="update_mirror">Alamat unduhan lain jika situs proyek tidak dapat dibuka</string>
     <string name="update_fallback">Lokasi unduhan cadangan</string>
-    <string name="update_fallback_hint">Mencoba GitHub raw, jsDelivr, proxyworkbench.com, dan alamat Anda jika GitHub tidak merespons. Situs-situs tersebut melihat IP Anda tanpa VPN; tanda tangan dan checksum diperiksa di semua sumber.</string>
+    <string name="update_fallback_hint">Mencoba GitHub raw, jsDelivr, dan alamat Anda jika GitHub tidak merespons. Situs-situs tersebut melihat IP Anda tanpa VPN; tanda tangan dan checksum diperiksa di semua sumber.</string>
+    <string name="update_fallback_github_only">Saat ini, pembaruan hanya tersedia di GitHub.</string>
     <string name="update_new_ready">Versi baru siap</string>
     <string name="update_no_installer">Android tidak membuka pemasang. Coba lagi atau pasang aplikasi dari file.</string>
     <string name="update_none">Tidak ada versi yang lebih baru.</string>

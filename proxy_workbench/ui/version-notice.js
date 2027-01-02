@@ -429,7 +429,14 @@
     fbSave.id = 'self-fallback-save';
     fbSave.disabled = busy;
     fbActions.append(fbSave);
-    fallbackBox.append(hint, fbLabel, mirrorLabel, fbActions, fbNote);
+    fallbackBox.append(hint);
+    if (fbState.spare_configured === false) {
+      const ghOnly = node('p', own('fallbackGithubOnly'), 'hint');
+      ghOnly.id = 'self-fallback-github-only';
+      ghOnly.style.marginTop = '6px';
+      fallbackBox.append(ghOnly);
+    }
+    fallbackBox.append(fbLabel, mirrorLabel, fbActions, fbNote);
     return fallbackBox;
   }
 
@@ -502,6 +509,7 @@
     const fallbackBox = buildFallbackBox({
       enabled: state.fallback_enabled,
       custom_mirror: state.custom_mirror,
+      spare_configured: state.spare_configured,
       source: state.source,
       source_verified: state.source_verified,
     });
