@@ -11339,7 +11339,7 @@ const messages = {
     'workspace.unblock.stay.how.once': "The app puts a copy of itself into a folder of the administrator as a helper. The system asks for your permission now, and once more after each update of the app.",
     'workspace.unblock.stay.how.one': "The helper serves only your account and does one thing: it leads this computer through the VPN of this app. Other accounts are asked as before.",
     'workspace.unblock.stay.how.any': "From then on any program that you have started can also turn this VPN on without a question, or lead this computer through its own server.",
-    'workspace.unblock.stay.how.back': "You can take the permission back here at any time.",
+    'workspace.unblock.stay.how.back': "You can take the permission back here at any time. If the VPN for the whole computer is on, turn it off first.",
     'workspace.unblock.stay.ready': "The VPN for the whole computer turns on without a question, also after a restart.",
     'workspace.unblock.stay.old': "The app was updated. The next time you turn the VPN for the whole computer on, the system will ask once more.",
     'workspace.unblock.stay.broken': "Parts of the helper are missing, so the system asks as before.",
@@ -11351,7 +11351,8 @@ const messages = {
     'workspace.unblock.stay.err.refused': "The permission was not given, so nothing changed.",
     'workspace.unblock.stay.err.busy': "The helper is at work now. Turn off “Entire computer” and try again.",
     'workspace.unblock.stay.err.folder': "On this computer other programs can change the folder for installed programs. A helper would not be safe there, so nothing was installed.",
-    'workspace.unblock.stay.err.system': "The system did not start the helper, so you are asked as before. On a Mac, check that it is allowed to run in the background: System Settings → General → Login Items.",
+    'workspace.unblock.stay.err.system': "The system did not accept the helper, so nothing was installed and you are asked as before. On a Mac, check that it is allowed to run in the background: System Settings → General → Login Items.",
+    'workspace.unblock.stay.err.silent': "The helper is on this computer, but the system did not start it, so you are asked as before. On a Mac, let it run in the background: System Settings → General → Login Items. Or remove it with “Ask me every time again”.",
     'workspace.unblock.stay.err.other': "Another account of this computer has already allowed it. It has to take its permission back first.",
     'workspace.unblock.stay.err.left': "The helper is not removed completely. Restart the computer and try again.",
     'workspace.unblock.stay.err.any': "It did not work. You are asked as before.",
@@ -23733,7 +23734,7 @@ const messages = {
     'workspace.unblock.stay.how.once': "Программа положит свою копию в папку администратора, это и есть помощник. Система спросит разрешение сейчас и ещё раз после каждого обновления программы.",
     'workspace.unblock.stay.how.one': "Помощник слушается только вашей учётной записи и умеет одно: вести этот компьютер через VPN этой программы. Остальных система спрашивает как раньше.",
     'workspace.unblock.stay.how.any': "После этого любая запущенная вами программа тоже сможет без вопроса включить этот VPN или пустить компьютер через свой сервер.",
-    'workspace.unblock.stay.how.back': "Забрать разрешение можно здесь в любой момент.",
+    'workspace.unblock.stay.how.back': "Забрать разрешение можно здесь в любой момент. Если включён VPN для всего компьютера, сначала выключите его.",
     'workspace.unblock.stay.ready': "VPN для всего компьютера включается без вопроса, в том числе после перезагрузки.",
     'workspace.unblock.stay.old': "Программа обновилась. Когда вы в следующий раз включите VPN для всего компьютера, система спросит ещё один раз.",
     'workspace.unblock.stay.broken': "У помощника не хватает частей, поэтому система спрашивает как раньше.",
@@ -23745,7 +23746,8 @@ const messages = {
     'workspace.unblock.stay.err.refused': "Разрешение не дано, поэтому ничего не изменилось.",
     'workspace.unblock.stay.err.busy': "Помощник сейчас работает. Выключите «Весь компьютер» и попробуйте ещё раз.",
     'workspace.unblock.stay.err.folder': "На этом компьютере папку для установленных программ могут менять другие программы. Помощник там был бы в опасности, поэтому ничего не установлено.",
-    'workspace.unblock.stay.err.system': "Система не запустила помощника, поэтому вопросы остаются. На Mac проверьте, разрешена ли ему работа в фоне: Системные настройки → Основные → Объекты входа.",
+    'workspace.unblock.stay.err.system': "Система не приняла помощника, поэтому ничего не установлено и вопросы остаются. На Mac проверьте, разрешена ли ему работа в фоне: Системные настройки → Основные → Объекты входа.",
+    'workspace.unblock.stay.err.silent': "Помощник уже на компьютере, но система его не запустила, поэтому вопросы остаются. На Mac разрешите ему работать в фоне: Системные настройки → Основные → Объекты входа. Или уберите его кнопкой «Снова спрашивать каждый раз».",
     'workspace.unblock.stay.err.other': "Это уже разрешила другая учётная запись этого компьютера. Сначала она должна забрать своё разрешение.",
     'workspace.unblock.stay.err.left': "Помощник убран не полностью. Перезагрузите компьютер и попробуйте ещё раз.",
     'workspace.unblock.stay.err.any': "Не получилось. Система спрашивает как раньше.",
@@ -32463,7 +32465,7 @@ function setupGameUi(refresh) {
 function createStayAllowed(kit) {
   const {el, label, write, task, work, notice, state} = kit;
   const own = {device_refused: 'refused', device_timeout: 'refused', interrupted: 'refused', device_busy: 'busy',
-    helper_folder_unavailable: 'folder', helper_not_registered: 'system', helper_silent: 'system', helper_other: 'other', helper_left: 'left'};
+    helper_folder_unavailable: 'folder', helper_not_registered: 'system', helper_silent: 'silent', helper_other: 'other', helper_left: 'left'};
   kit.slot('stay-allowed').append(el('stay-open'));
   el('panel-body').append(el('stay'));
 

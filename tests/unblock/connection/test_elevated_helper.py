@@ -269,6 +269,49 @@ class DoorTests(HelperCase):
         sock.shutdown(socket.SHUT_WR)
         self.assertEqual(self.started[-1].wait(15), 6)
 
+    def test_half_a_message_does_not_hold_it_longer(self):
+        self.allow()
+        with mock.patch.dict(os.environ), socket.socket(socket.AF_UNIX) as sock:
+            sock.connect(str(self.folder / 'door'))
+            sock.sendall(b'\0\0\0\x40{"helper"')     # The rest of these 64 bytes never comes.
+            self.wait(lambda: len(self.started) == 2)
+            self.assertEqual(self.started[-1].wait(25), 6)
+
+    def test_half_a_core_does_not_hold_the_place_for_ever(self):
+        (self.folder / 'hand').write_text('1')
+        self.allow()
+        channel = self.here.knock()
+        self.addCleanup(channel.close)
+        channel.send(dict(helper=host.PROTOCOL, do='session'))
+        self.assertEqual(channel.receive(15), dict(open=host.PROTOCOL))
+        channel.send(dict(size=self.binary.stat().st_size))
+        os.write(channel._connection.fileno(), b'\0\0\x40\0core')
+        self.assertEqual(self.started[-1].wait(25), 4)
+        self.wait(lambda: not self.left())
+
+    def test_who_has_connected_before_gets_nothing_after_the_permission_is_gone(self):
+        """Any program of the account could wait with an open connection for the moment after "Ask me every time again"."""
+        self.allow()
+        early = self.here.knock()
+        self.addCleanup(early.close)
+        self.wait(lambda: len(self.started) == 2)
+        helper.forget(ask=self.ask)
+        early.send(dict(helper=host.PROTOCOL, do='session'))
+        self.assertEqual(early.receive(15), dict(fatal='not_allowed'))
+        self.assertEqual(self.started[1].wait(15), 4)
+        self.wait(lambda: not self.left())
+        self.assertFalse(self.place.exists())
+
+    def test_no_session_begins_while_the_files_go(self):
+        self.allow()
+        with self.here.reserved():
+            self.assertFalse(self.here.idle())
+            self.fails('device_busy', self.here.reserved().__enter__)
+            device = self.device()
+            self.fails('device_busy', device.__enter__)
+        self.assertTrue(self.here.idle())
+        self.assertFalse(self.place.exists())       # And nothing of the lock stays.
+
     def test_another_account_is_refused_by_its_number(self):
         self.allow()
         self.record(owner=str(os.getuid() + 1))
@@ -408,7 +451,11 @@ class FileTests(unittest.TestCase):
     def test_a_copy_holds_only_what_lies_in_the_tree(self):
         import tempfile
         with tempfile.TemporaryDirectory() as folder:
-            source = Path(folder, 'App.app')
+            source, outside = Path(folder, 'App.app'), Path(folder, 'App.py')
+            Path(folder, 'secret').write_text('only for the administrator')
+            outside.symlink_to('secret')            # Also as the very thing that is copied.
+            with self.assertRaises(UnblockError):
+                helper._copy(outside, Path(folder, 'copy-of-a-link'))
             (source / 'a/b').mkdir(parents=True)
             (source / 'a/program').write_text('x')
             (source / 'a/program').chmod(0o777)
@@ -445,6 +492,15 @@ class FileTests(unittest.TestCase):
             self.assertEqual(helper.main(words, session, mock.Mock()), code, words)
         session.prepare.assert_not_called()
         self.assertEqual(helper.main(['check']), 0)
+
+    def test_systemd_hears_of_no_failure(self):
+        """It would list the process as failed, also after the helper is gone. After a question the number tells the reason."""
+        self.assertEqual(helper.START, 'helper')
+        for words, code in ((['helper', 'x'], 0), (['helper'], 0), (['stay'], 2), (['1'], 2)):
+            with mock.patch.object(host.os, '_exit') as leave, mock.patch.object(helper, 'place', side_effect=RuntimeError) \
+                    if words == ['helper'] else mock.patch.object(host, '_host'):
+                host.run(words)
+            leave.assert_called_once_with(code)
 
     @unittest.skipUnless(POSIX, 'the Python of a Linux system')
     def test_a_virtual_environment_has_the_library_of_its_python(self):
@@ -538,7 +594,7 @@ class SystemTests(unittest.TestCase):
 
     def test_both_sides_agree_about_everything_that_can_change(self):
         base = helper.contract()
-        for target, name, value in ((host, 'PROTOCOL', '9'), (host, 'PARTS', ('x',)), (host, 'pins', lambda: {(1, 'a')}),
+        for target, name, value in ((host, 'PROTOCOL', '9'), (host, 'PARTS', ('x',)), (helper, 'GENERATION', 0), (host, 'pins', lambda: {(1, 'a')}),
                                     (host.limits, 'OPTIONS', {'server': 'text'})):
             with mock.patch.object(target, name, value):
                 self.assertNotEqual(helper.contract(), base, name)

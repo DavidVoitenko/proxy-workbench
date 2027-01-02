@@ -304,10 +304,10 @@ class Strange:
         if service.promise.back():              # Nothing was promised, so nothing of the attempt stays on.
             self._note(strange_here=None)
             await _stopped(service)
-        if no_card and self.place == place:     # The card did not come. At least the browser, and at once.
+        if no_card and self.place == place and self.wanted():       # The card did not come. At least the browser, and at once.
             self._no_card = place.sign
             return await self._turn_on(place)
-        if offline:                           # The network itself is not ready yet, and that is no news.
+        if offline:                             # The network itself is not ready yet, and that is no news.
             self._tries, self._after = 0, time.monotonic() + AGAIN
         else:
             self._tell('noticeStrangeFailed', 'network_strange')

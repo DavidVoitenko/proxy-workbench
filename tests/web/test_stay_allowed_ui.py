@@ -80,7 +80,7 @@ class StayAllowedPage(unittest.TestCase):
 
     def test_a_refusal_changes_no_setting_of_the_connection(self):
         for code, words in (('device_refused', 'nothing changed'), ('device_busy', 'Turn off'), ('helper_folder_unavailable', 'not be safe'),
-                            ('helper_not_registered', 'Login Items'), ('helper_failed', 'did not work')):
+                            ('helper_not_registered', 'nothing was installed'), ('helper_silent', 'is on this computer'), ('helper_failed', 'did not work')):
             self.job('stay.allow', code=code)
             self.open(OFFER)
             self.look()

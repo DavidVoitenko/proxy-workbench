@@ -186,6 +186,17 @@ class ReturnTests(base.ReturnTests):
         self.ok('start', device=True)
         self.assertFalse(quiet(self.service))
 
+    def test_a_note_that_somebody_else_has_written_gives_no_permission(self):
+        self.connect()
+        for note in (dict(action='stay.allow', agree=True), dict(action='stay.forget'), dict(action='undo.step', step='dns'), 'start'):
+            self.service.private.set(resume=note, wanted=True)
+            self.helper.now = 'absent'
+            self.assertTrue(self.again((0,)))
+            base.until(self.connected)
+            self.assertEqual([item for item in self.helper.log if item != 'look'], [], note)
+        self.service.private.set(resume=dict(action='start', only=None, loyal=True, device=True, listen=dict(port=1)))
+        self.assertEqual(self.service._noted(), dict(action='start', only=None, loyal=True))
+
     def test_what_the_return_has_begun_opens_no_window_later_either(self):
         """Its search goes on alone when a server appears, long after the last attempt. An updated program would ask then."""
         self.connect(device=True)
@@ -251,6 +262,13 @@ class SearchTests(search.Case):
 
 
 class CardTests(base.unittest.TestCase):
+    def test_tor_keeps_to_the_browser_where_programs_cannot_be_told_apart(self):
+        for sees, level, wanted in ((True, 'tor', True), (False, 'tor', False), (False, 'one', True), (False, 'two', True)):
+            with mock.patch.object(stay.elevated, 'sees_programs', lambda: sees), \
+                    mock.patch.object(helper, 'state', lambda: dict(state='ready', works=True)), mock.patch.object(helper, 'answers', lambda: True):
+                service = base.SimpleNamespace(extra={}, options=lambda: dict(shield=level))
+                self.assertEqual(stay.comes_back(service), wanted, (sees, level))
+
     def test_what_counts_as_a_trouble_of_the_card(self):
         """The browser alone is tried only when that can help. Without a server it would not, and the next attempt may bring both."""
         def asked(code=None, reason=None, reply=(), steps=(), session=None, holding=False, **settings):

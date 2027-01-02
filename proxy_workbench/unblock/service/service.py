@@ -280,6 +280,15 @@ class Service:
         """Whether the application ended while connected."""
         return self.application is not None and (bool(self.private.get('resume')) or not self.promise.back())
 
+    def _noted(self):
+        """How to connect again. The note is a file that any program of the account can write. So it can name one of our two
+        ways to connect and nothing else, least of all a yes to a window of the system.
+        """
+        way = self.private.get('resume')
+        if type(way) is not dict or way.get('action') not in ('start', 'auto.start'):
+            return dict(action='start')
+        return {name: way[name] for name in ('action', 'only', 'without_server', 'loyal') if name in way}
+
     async def _come_back(self):
         """Connect again after a restart of the application or of the computer, as the person left it.
 
@@ -291,7 +300,7 @@ class Service:
         from .shield import LATER
         from . import wake as service_wake
         # What was closed by the rule comes back closed, and looks for a server with the saved choices.
-        connection, self.returning = self.connection, self.private.get('resume') or dict(action='start')
+        connection, self.returning = self.connection, self._noted()
         whole, pauses = True, deque(self.returns)
         await connection.obey()
         try:
@@ -319,7 +328,8 @@ class Service:
                 self.truth.came_back(partly)
                 if job is not None and job.state == 'cancelled' and not self._closed:
                     self.private.set(resume=None)       # By the person, not by the end of the application.
-                if not partly and whole and self.options()['device'] and service_stay.card_failed(self, reply):
+                if (not partly and whole and self.options()['device'] and self.promise.alone
+                        and service_stay.card_failed(self, reply)):
                     whole = False           # The helper did not manage it. At least the browser, as without one.
                     pauses.appendleft(0)
                     continue

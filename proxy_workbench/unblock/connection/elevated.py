@@ -553,7 +553,7 @@ class Device:
                 channel.close()
                 raise
         except UnblockError as exc:
-            if exc.code == 'helper_silent':
+            if exc.code in ('helper_silent', 'not_allowed'):       # The second one: it has just been taken away.
                 return False
             raise
         self._channel, self._question = channel, _Allowed

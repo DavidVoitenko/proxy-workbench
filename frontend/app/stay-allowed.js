@@ -2,7 +2,7 @@
 function createStayAllowed(kit) {
   const {el, label, write, task, work, notice, state} = kit;
   const own = {device_refused: 'refused', device_timeout: 'refused', interrupted: 'refused', device_busy: 'busy',
-    helper_folder_unavailable: 'folder', helper_not_registered: 'system', helper_silent: 'system', helper_other: 'other', helper_left: 'left'};
+    helper_folder_unavailable: 'folder', helper_not_registered: 'system', helper_silent: 'silent', helper_other: 'other', helper_left: 'left'};
   kit.slot('stay-allowed').append(el('stay-open'));
   el('panel-body').append(el('stay'));
 
