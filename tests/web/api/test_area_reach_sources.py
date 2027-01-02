@@ -178,6 +178,16 @@ class CliReachesTheComparison(unittest.TestCase):
         self.assertAlmostEqual(row['reliability'], 3 / 7)
         self.assertIn('unknown_measurements', {b['code'] for b in json.loads(done.stdout)['biases']})
 
+    def test_an_english_terminal_gets_english_words(self):
+        for extra in (('pub-a', 'pub-b', 'pub-c', '--survival'), ('--suppliers', 'pub-a,pub-b')):
+            done = self.cli(*extra, lang='en')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn('IDENTICAL LISTS', done.stdout)
+            # Remarks of the comparison itself come from the shared report.
+            own = [line for line in done.stdout.splitlines() if not line.lstrip().startswith(('!', '·', 'BIAS', 'cost'))]
+            self.assertGreater(len(own), 3)
+            self.assertNotRegex('\n'.join(own), '[а-яё]')
+
     def test_permuting_the_sources_changes_nothing(self):
         first = json.loads(self.cli('pub-a', 'pub-b', 'pub-c', '--json').stdout)
         second = json.loads(self.cli('pub-c', 'pub-a', 'pub-b', '--json').stdout)

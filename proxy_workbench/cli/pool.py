@@ -48,8 +48,8 @@ def _pool_watch_text(status):
     if not watching:
         return tr('Ни один пул не наблюдается.', 'no pool is being watched')
     return '\n'.join(
-        f"{pool_id}: тактов {item.get('ticks', 0)}"
-        + (f" — ошибка {item['error']}" if item.get('error') else '')
+        tr(f"{pool_id}: проверок {item.get('ticks', 0)}", f"{pool_id}: rounds {item.get('ticks', 0)}")
+        + (tr(f", ошибка {item['error']}", f", error {item['error']}") if item.get('error') else '')
         for pool_id, item in watching.items())
 
 
@@ -78,7 +78,7 @@ def _cmd_pool(workbench, args, action):
         tr,
     )
 
-    if action not in POOL_SUBCOMMANDS:
+    if action and action not in POOL_SUBCOMMANDS:
         raise WorkbenchError(
             tr(f'Неизвестное действие pool: {action}. Возможны: ' + ', '.join(POOL_SUBCOMMANDS),
                f'unknown pool action: {action}. Available: ' + ', '.join(POOL_SUBCOMMANDS)),

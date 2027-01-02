@@ -9,6 +9,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 import httpx
 
@@ -122,7 +123,7 @@ class PlacesTests(unittest.TestCase):
         query = places.build_overpass_query(box, 'cafe', timeout_s=15, max_bytes=1024 * 1024)
         self.assertIn('[out:json][timeout:15][maxsize:1048576];', query)
         self.assertIn('nwr["amenity"="cafe"](48.850000,2.340000,48.860000,2.360000);', query)
-        self.assertIn(f'out center qt {places.MAX_ELEMENTS};', query)
+        self.assertIn(f'out center qt {places.MAX_ELEMENTS + 1};', query)
 
         custom = places.build_overpass_query(box, 'shop=bakery')
         self.assertIn('nwr["shop"="bakery"]', custom)
@@ -268,6 +269,26 @@ class PlacesTests(unittest.TestCase):
         with self.assertRaises(places.PlacesError) as ctx:
             places.fetch_places('48.85,2.34,48.86,2.36', proxy='ftp://127.0.0.1:8899')
         self.assertEqual(ctx.exception.code, 'invalid_proxy')
+
+    def test_a_cut_or_unfinished_list_is_not_taken_for_a_full_one(self):
+        def rows(count):
+            return [{'type': 'node', 'id': number, 'lat': 1, 'lon': 1} for number in range(count)]
+        late = 'runtime error: Query timed out in "query" at line 3 after 21 seconds.'
+        for payload, count, cut in (({'elements': rows(places.MAX_ELEMENTS)}, places.MAX_ELEMENTS, False),
+                                    ({'elements': rows(places.MAX_ELEMENTS + 1)}, places.MAX_ELEMENTS, True),
+                                    ({'elements': rows(3), 'remark': late}, 3, True),
+                                    ({'elements': [], 'remark': late}, None, None)):
+            out, err = io.StringIO(), io.StringIO()
+            with self.subTest(count=count, cut=cut), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
+                    unittest.mock.patch.object(places, '_DEFAULT_LIMITER', places.RequestLimiter()), \
+                    unittest.mock.patch.object(places.httpx, 'Client', lambda client=httpx.Client, payload=payload, **options: client(
+                        transport=httpx.MockTransport(lambda request: httpx.Response(200, json=payload)))):
+                code = places.main(['--bbox', '48.85,2.34,48.86,2.36', '--format', 'json'])
+                self.assertEqual(code, 1 if count is None else 0, err.getvalue())
+                if count is not None:
+                    body = json.loads(out.getvalue())
+                    self.assertEqual([body['count'], body['truncated']], [count, cut])
+                self.assertEqual(bool(err.getvalue()), cut is not False)
 
     def test_write_table_atomic_and_refuses_symlink(self):
         tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))

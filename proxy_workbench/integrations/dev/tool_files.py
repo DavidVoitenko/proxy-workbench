@@ -32,6 +32,15 @@ def locations(home, data, platform, environ):
 def target(name, folder, saved):
     home = Path.home().resolve()
     path = locations(home, folder, sys.platform, os.environ)[name]
+    if not saved:
+        overrides = {'docker': 'DOCKER_CONFIG', 'cargo': 'CARGO_HOME', 'vscode': 'VSCODE_PORTABLE'}
+        if name in overrides and os.getenv(overrides[name]):
+            raise ValueError
+        if name in ('git', 'npm', 'gradle', 'pip'):
+            user_profile._target(name)
+        if name == 'vscode' and sys.platform.startswith('linux') and os.getenv('XDG_CONFIG_HOME'):
+            if Path(os.environ['XDG_CONFIG_HOME']) != home / '.config':
+                raise ValueError
     if name == 'pip' and sys.platform == 'darwin':
         mac = home / user_profile.MAC_PIP
         legacy = saved['legacy'] if saved else safe_path(mac).parent.is_dir()
@@ -42,15 +51,6 @@ def target(name, folder, saved):
         legacy = saved['legacy'] if saved else os.path.lexists(safe_path(old))
         if legacy:
             return old, True
-    if not saved:
-        overrides = {'docker': 'DOCKER_CONFIG', 'cargo': 'CARGO_HOME', 'vscode': 'VSCODE_PORTABLE'}
-        if name in overrides and os.getenv(overrides[name]):
-            raise ValueError
-        if name in ('git', 'npm', 'gradle', 'pip'):
-            user_profile._target(name)
-        if name == 'vscode' and sys.platform.startswith('linux') and os.getenv('XDG_CONFIG_HOME'):
-            if Path(os.environ['XDG_CONFIG_HOME']) != home / '.config':
-                raise ValueError
     return path, False
 
 

@@ -159,6 +159,9 @@ class SourceOperationsMixin:
             filters.update({key: value for key, value in (call.query or {}).items()
                             if key in ('q', 'set', 'category', 'protocol', 'format', 'access',
                                        'state', 'sort', 'limit', 'offset')})
+            for name, known in (('state', source_management.FILTER_STATES), ('sort', source_management.SORT_KEYS)):
+                if filters.get(name) and filters[name] not in known:
+                    raise apiv1.field_error(name, ', '.join(sorted(known)))
             if call.query.get('cursor_seq') is not None:
                 filters['offset'] = call.query['cursor_seq']
             if call.query.get('query') and not filters.get('q'):
@@ -241,6 +244,8 @@ class SourceOperationsMixin:
             _close(db)
         if detail is None:
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': wanted})
+        if not self._guard_objects([detail], call, 'id', 'sources'):
+            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': wanted})
         return detail
 
     def _op_sources_create(self, call):
@@ -317,8 +322,11 @@ class SourceOperationsMixin:
         for field in ('interval_minutes', 'max_bytes'):
             if body.get(field) not in (None, 0):
                 raise apiv1.field_error(field, tr(
-                    'Переопределение не поддерживается для источника; используйте настройки задания сбора.',
-                    'This source override is unsupported; configure the collection job instead.'))
+                    'У источника нет своего интервала: задайте interval_minutes расписанию в /v1/schedules.',
+                    'A source has no interval of its own: set interval_minutes on a schedule in /v1/schedules.')
+                    if field == 'interval_minutes' else tr(
+                    'У источника нет своего лимита: задайте budget.max_bytes заданию сбора.',
+                    'A source has no limit of its own: set budget.max_bytes on the collection job.'))
 
     def _op_sources_enable(self, call):
         return self._source_flag(call, enabled=True)
@@ -359,12 +367,13 @@ class SourceOperationsMixin:
         ``503 E_SERVICE_UNAVAILABLE``.  The decision is recorded as a finished
         job, the same way imports report, so a client can follow it.
         """
-        body = self._source_refresh_state(call, refresh=True)
+        collection_id = str((call.body or {}).get('collection_id') or schema_public_collection())
+        apiv1.require_scope(call.principal, 'collection', collection_id)
+        body = self._source_refresh_state(call, refresh=True, collection_id=collection_id)
 
         def action(workbench):
-            return self._record_job(workbench, 'source_refresh',
-                                    str((call.body or {}).get('collection_id')
-                                        or schema_public_collection()), 0)
+            self._collection_row(workbench.conn, collection_id)
+            return self._record_job(workbench, 'source_refresh', collection_id, 0)
         body['job_id'] = self._with_workbench(action)
         return body
 
@@ -424,13 +433,13 @@ class SourceOperationsMixin:
             access_id=record.get('access_id'),
             access_revision=int(record.get('access_revision') or 1))
 
-    def _source_refresh_state(self, call, *, refresh):
+    def _source_refresh_state(self, call, *, refresh, collection_id=None):
         from proxy_workbench.proxies.sources import desk as sourcedesk
         wanted = str(call.params.get('id') or '')
         if not self._known_source(wanted):
             # An unknown id used to get a plan of its own ("never fetched").
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': wanted})
-        state = self._feed_state_of(wanted, schema_public_collection())
+        state = self._feed_state_of(wanted, collection_id or schema_public_collection())
         fetched = bool(state.active or state.last_good or state.last_attempt_at)
         if not fetched:
             # A source that has never been fetched has no refresh plan, and
@@ -476,9 +485,15 @@ class SourceOperationsMixin:
         wanted = str(call.params.get('id') or '')
         if not self._known_source(wanted):
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': wanted})
-        state = self._feed_state_of(wanted, schema_public_collection())
+        job_id = str(call.params.get('job_id') or '')
+        with self._job_reader() as store:
+            # An invented id, or a job of another kind, used to be echoed back as if it were this one.
+            job = self._read_job(store, call, job_id)
+        if job.kind != 'source_refresh':
+            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': job_id})
+        state = self._feed_state_of(wanted, job.scope.collection_id)
         diagnostics = sourcedesk.feed_diagnostics(state, now=self.clock())
-        return {'source_id': wanted, 'job_id': str(call.params.get('job_id') or ''),
+        return {'source_id': wanted, 'job_id': job_id, 'state': job.state,
                 'outcome': state.last_outcome, 'has_feed_row': bool(state.last_attempt_at),
                 'feed': {'active': list(state.active), 'last_good': list(state.last_good),
                          'expires_at': state.expires_at, 'etag': state.etag,
@@ -567,12 +582,16 @@ class SourceOperationsMixin:
         body = call.body or {}
         sources = _compare_source_ids(call)
         specs = [item for item in (body.get('cohorts') or ()) if isinstance(item, dict)]
+        # What the body says once counts for every window. It used to be dropped:
+        # the key was checked against a collection the comparison did not use.
+        shared = {name: body[name] for name in ('profile_id', 'profile_revision', 'collection_id',
+                                                'min_success') if body.get(name) is not None}
         cohorts = []
         for index, item in enumerate(specs):
             # A window given in the body is used as it stands; one that is not
             # falls back to the span of the observations, so a client that only
             # says "the two periods I care about" still gets a real window.
-            spec = {name: item[name] for name in COHORT_KEYS if item.get(name) is not None}
+            spec = dict(shared, **{name: item[name] for name in COHORT_KEYS if item.get(name) is not None})
             spec.setdefault('label', f'window-{index + 1}')
             cohorts.append(workbench.source_cohort(sources, **spec))
         # ``compare_cohorts`` refuses to average windows that are not

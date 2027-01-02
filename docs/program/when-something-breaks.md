@@ -48,7 +48,7 @@ Only addresses still kept in the local database can be copied. The original list
 ## Roll back a database update and rebind saved secrets
 
 1. Close Proxy Workbench and open a terminal on the computer.
-2. Preview the rollback into a new empty folder: `proxy-workbench backup rollback --to-data /path/to/restored`. Add `--data /path/to/data` if you use a custom data folder, or put the path to a specific backup file right after `rollback` instead of taking the newest copy.
+2. Preview the rollback into a new empty folder: `proxy-workbench backup rollback --to-data /path/to/restored`. Add `--data /path/to/data` if you use a custom data folder, or put the name of a copy from `proxy-workbench backup list`, or the path to its file, right after `rollback` instead of taking the newest copy.
 3. Review the preview and run the same command with `--apply` to restore the verified copy into the new folder without changing the current database.
 4. If secret vault references changed after a restore, create a JSON file that maps each old vault reference to its new vault reference. Put only vault references in it, never raw passwords or URLs with credentials.
 5. Preview the changes with `proxy-workbench backup rebind --data /path/to/restored --mapping /path/to/map.json`.
@@ -65,7 +65,7 @@ Rollback checks the backup checksum first and refuses to write into a folder wit
 5. Under **Diagnostic package for a bug report**, check **File name** (default `diagnostic.json`) and press **Preview**.
 6. To remove extra lines before saving, tick **Let me remove lines before saving**, edit **Package text, editable**, and press **Save**.
 
-From a terminal, run `proxy-workbench diagnose funnel`, `proxy-workbench diagnose zero`, `proxy-workbench diagnose health`, or `proxy-workbench diagnose bundle` (writes `diagnostics/bundle.json` inside the data folder). Note that `diagnose health` in the terminal checks the app version, expected database format, and default result lifetime without an active check scope (so its scope check reports unspecified); the app shows the active check scope, database format, and download sources.
+From a terminal, run `proxy-workbench diagnose funnel`, `proxy-workbench diagnose zero`, `proxy-workbench diagnose health`, or `proxy-workbench diagnose bundle` (writes `diagnostics/bundle.json` inside the data folder). `diagnose health` names each problem with its action. Before the first check it reports that there is no check scope yet. The app also shows the download sources.
 
 The diagnostic file replaces passwords, tokens, and authorization headers with `***`, checks the text against live secrets before saving, writes into the `diagnostics` folder inside your data folder, and sends nothing anywhere. Still inspect the preview before sharing it. To prepare a public issue draft, see [Report a problem](issue-report.md).
 
