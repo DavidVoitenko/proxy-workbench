@@ -22,6 +22,13 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with: {python-version: '3.13'}
       - run: python -m pip install --requirement requirements.txt playwright==1.66.0
+      - name: Pictures
+        env: {PROXY_WORKBENCH_TEST_CHROME: "1", S: "${{ github.workspace }}/pics"}
+        run: |
+          mkdir -p pics/shots
+          for c in "ru 390 light" "ru 390 dark" "ar 390 light" "ar 1280 light" "ru 1280 dark" "ar 1280 dark"; do set -- $c; echo "== $c"; L=$1 W=$2 T=$3 timeout 240 python packaging/homepc_shots_tmp.py 2>&1 | grep -v "^PWDOOR" | tail -24; done
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with: {name: homepc-pictures, path: pics, retention-days: 1}
       - env: {PROXY_WORKBENCH_TEST_CHROME: "1"}
         run: |
           one() { if timeout 900 python -m unittest $1 > out.$1 2>&1; then echo "ok $1 $(grep ^Ran out.$1)"; else echo "BAD $1 $(grep ^Ran out.$1)"; grep -E "^(FAIL|ERROR):|Error:" out.$1 | cut -c1-400 | sort -u | head -14; fi; }
