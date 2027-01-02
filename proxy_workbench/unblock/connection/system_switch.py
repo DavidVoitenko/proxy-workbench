@@ -114,7 +114,8 @@ class SystemProxy:
             if not personal and allow_public is not True:
                 raise UnblockError('public_nodes_need_consent')
             with suppress(AttributeError):      # Whose choices count after a power cut, see `desktop.return_proxy`.
-                self._manager.switch.operations.data = self.session.data
+                operations = self._manager.switch.operations
+                operations.data, operations.closes = self.session.data, self.session.closes
             try:
                 self._manager.open(SimpleNamespace(port=self.session.port, personal=personal,
                                                    probe=lambda port: self.probe(port, personal)))

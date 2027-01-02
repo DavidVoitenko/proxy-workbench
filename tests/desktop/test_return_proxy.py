@@ -134,10 +134,17 @@ class Line(Case):
         """A terminal can have another folder than the usual one, and its choices are the ones that count."""
         from proxy_workbench.unblock.connection.system_switch import SystemProxy
         other = self.home / 'Another data'
-        session = SimpleNamespace(data=other, _op=threading.Lock(), port=PORT, personal=True, open_port=True, serving=lambda: True)
+        session = SimpleNamespace(data=other, _op=threading.Lock(), port=PORT, personal=True, open_port=True,
+                                  serving=lambda: True, closes=False)
         manager = SimpleNamespace(switch=self.switch, open=lambda choice: self.power_cut(), status=lambda: dict(state='active'))
         SystemProxy(session, manager).enable(confirmed=True)
         self.assertEqual(self.kept, self.line.replace(str(self.data), str(other)))
+        # "Stay offline" of one connection of the terminal is saved nowhere. Then there is no such line at all.
+        self.switch._restore(self.switch._load())
+        session.closes = True
+        SystemProxy(session, manager).enable(confirmed=True)
+        self.assertTrue(self.switch.journal.exists())
+        self.assertIsNone(self.kept)
 
     def test_from_the_sources_the_file_itself_starts(self):
         with patch.object(host, 'frozen', return_value=False):

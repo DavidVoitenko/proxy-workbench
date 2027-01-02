@@ -7,6 +7,8 @@ on:
   workflow_run:
     workflows: [Source release]
     types: [completed]
+  push:
+    branches: [ci/packages, new48/windows]
   workflow_dispatch:
     inputs:
       tag:
@@ -19,6 +21,46 @@ permissions:
   attestations: read
 
 jobs:
+  # Descriptions that stay on the machine. Nothing goes to a catalogue.
+  installs:
+    name: Install, start and remove / ${{ matrix.name }}
+    if: >-
+      github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/release.yml'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - {name: WinGet and Scoop, os: windows-2025, ways: winget scoop}
+          - {name: Homebrew on Apple, os: macos-15, ways: homebrew}
+          - {name: Homebrew on Intel, os: macos-15-intel, ways: homebrew}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --requirement requirements.txt
+      - name: Find the WinGet of this machine
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (!(Get-Command winget.exe -ErrorAction SilentlyContinue)) {
+            (Get-AppxPackage Microsoft.DesktopAppInstaller | Select-Object -First 1).InstallLocation >> $env:GITHUB_PATH
+          }
+      - name: Confirm the origin, install, start and remove
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        shell: bash
+        run: python packaging/package_managers_trial.py --tag "$RELEASE_TAG" ${{ matrix.ways }}
+
   macos:
     if: >-
       (github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft) ||

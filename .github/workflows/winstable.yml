@@ -2,7 +2,7 @@ name: Windows setup and recovery
 
 on:
   push:
-    branches: [ci/winstable, new/winfirst]
+    branches: [ci/winstable, new48/windows]
 
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
           - {os: windows-2025, arch: x64}
           - {os: windows-11-arm, arch: arm64}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 75
     env:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
@@ -44,6 +44,33 @@ jobs:
           }
       - name: Install, open, update while running, remove and check the ZIP
         run: python packaging/verify_windows_setup.py dist
+      - name: Open and install the setup in each of its languages
+        if: ${{ !cancelled() }}
+        run: python packaging/verify_setup_languages.py (Get-ChildItem dist/*-setup.exe).FullName pictures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: setup-pictures-${{ matrix.arch }}
+          path: pictures/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Give the proxy back after a power cut
+        if: ${{ !cancelled() }}
+        run: |
+          Expand-Archive (Get-ChildItem dist/*-portable.zip).FullName -DestinationPath "$env:RUNNER_TEMP/zip"
+          python packaging/native_checks/return_proxy_windows.py "$env:RUNNER_TEMP/zip"
+      - name: Move a published x64 copy to the programs for ARM
+        if: ${{ !cancelled() && matrix.arch == 'arm64' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python packaging/verify_move_to_arm.py dist
+      - name: Whole computer through the VPN on ARM
+        if: ${{ !cancelled() && matrix.arch == 'arm64' }}
+        timeout-minutes: 13
+        run: python -B packaging/native_checks/device_vpn.py
+      - name: Look at the files with Microsoft Defender
+        if: ${{ !cancelled() }}
+        run: python packaging/scan_defender.py dist "$env:RUNNER_TEMP/zip" --result defender.json
       - name: Restore WinINet after disconnect, crash and interrupted writes
         if: ${{ !cancelled() }}
         run: python packaging/native_checks/system_proxy_windows.py

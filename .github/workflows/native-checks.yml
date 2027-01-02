@@ -106,6 +106,7 @@ jobs:
           - {check: Split tunnel, os: windows-2025, script: split_tun.py}
           - {check: Application routes, os: windows-2025, script: app_routes.py}
           - {check: System proxy, os: windows-2025, script: system_proxy_windows.py}
+          - {check: Proxy after a power cut, os: windows-2025, script: return_proxy_windows.py}
           - {check: System DNS, os: windows-2025, script: system_dns.py}
           - {check: Login item and standard user, os: windows-2025, script: windows_login.py}
           # Windows Server 2025 already has sshd. Older images install it for ten minutes.
