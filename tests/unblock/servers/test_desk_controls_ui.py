@@ -23,9 +23,11 @@ class Source(unittest.TestCase):
             self.assertNotIn(sink, SOURCE)
         page = (web_support.ROOT / 'proxy_workbench' / 'ui' / 'index.html').read_text(encoding='utf-8')
         script = (web_support.ROOT / 'proxy_workbench' / 'ui' / 'unblock.js').read_text(encoding='utf-8')
-        cards = re.search(r'cards\.push\(\.\.\.\[(.*?)\]\.map', script, re.S)[1].replace('\n', ' ')
-        self.assertEqual([name.strip() for name in cards.split(',')], [
-            'createStayAllowed', 'createSiteDoctor', 'createHealthPage', 'createPurposePage', 'createHomeGateway', 'createOpenKit', 'createDeskControls'])
+        app = (web_support.ROOT / 'proxy_workbench' / 'ui' / 'app.js').read_text(encoding='utf-8')
+        cards = re.findall(r"'(create\w+)'", re.search(r'cards\.push\(desk, (.*?)\)\.filter', script, re.S)[1])
+        self.assertEqual(cards, ['createStayAllowed', 'createSiteDoctor', 'createHealthPage', 'createPurposePage', 'createHomeGateway', 'createOpenKit'])
+        for name in (*cards, 'createDeskControls'):
+            self.assertIn(f'\nfunction {name}(kit)', app, 'the page leaves out a card that it does not find')
         for part, slot in (('stay-allowed', 'stay-allowed'), ('site-doctor', 'sites'), ('health', 'health'), ('purpose', 'purpose'),
                            ('home-gateway', 'home-gateway'), ('open-kit', 'open-kit'), ('desk-controls', 'desk')):
             self.assertEqual(page.count(f'data-ob-part="{part}"'), 1, part)
