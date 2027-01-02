@@ -184,7 +184,7 @@ class HealthPage(unittest.TestCase):
         self.show('break')
         for reply, words in (
                 (dict(ok=False, code='not_running'), 'Connect through a server first'),
-                (dict(ok=True, status='closed', fixes=[], channels=dict(ipv4='closed', ipv6='unavailable', dns='closed'), restored=True), 'Nothing went out'),
+                (dict(ok=True, status='closed', fixes=[], channels=dict(ipv4='closed', ipv6='unavailable', dns='closed'), restored=True), 'No attempt got past the VPN'),
                 (dict(ok=True, status='later', fixes=['kill_switch'], channels=dict(ipv4='closed', ipv6='closed', dns='closed'), restored=True), 'In a longer break'),
                 (dict(ok=True, status='chosen', fixes=[], channels={}, restored=True), 'only some sites or programs'),
                 (dict(ok=True, status='leaked', fixes=['device'], browser=True, channels=dict(ipv4='leaked', ipv6='unavailable', dns='leaked'), restored=False), 'stay closed in a break')):

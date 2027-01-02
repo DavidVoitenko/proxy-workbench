@@ -277,7 +277,7 @@ This check on a computer shows whether something gets past the VPN when the serv
 
 1. Connect and open **Is everything all right? → Check what happens when the connection breaks**.
 2. Finish calls, games and downloads: they break off. Press **Break the connection for 10 seconds**.
-3. Read the answer. **Nothing went out** means that everything is closed. If something did, there is a button for the setting that closes it.
+3. Read the answer. **No attempt got past the VPN** means that the way is closed. If one did, there is a button for the setting that closes it.
 
 Settings and servers stay as they are, and the connection comes back by itself. If something does get past the VPN, Cloudflare and the name service of your network see your address. The choice **Browser and most programs** does not close everything: a program with a connection of its own goes past it even without a break.
 
