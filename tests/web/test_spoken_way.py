@@ -181,6 +181,41 @@ class Spoken(unittest.TestCase):
             finally:
                 chrome.close()
 
+    def test_a_repeated_failure_within_ten_seconds_is_spoken_again(self):
+        from playwright.sync_api import sync_playwright
+        from tests.support.spoken_way import Way
+        with Way('en') as way, sync_playwright() as tool:
+            chrome = tool.chromium.launch(channel='chrome', headless=True, args=[
+                '--disable-background-networking', '--disable-sync', '--disable-component-update', '--no-proxy-server',
+                '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'])
+            try:
+                page = chrome.new_page(viewport=dict(width=1280, height=900))
+                page.add_init_script(f'const BUTTON = {json.dumps(screen_reader.BUTTON["en"])};{SPEAK}')
+                page.goto(way.url)
+                reader = ChromeReader(page, 'en')
+                page.locator('#first-run h1').wait_for()
+                page.locator('#first-run-unblock').press('Enter')
+                page.locator('#ob-hero[data-phase=stopped]').wait_for()
+                page.locator('#ob-connect').press('Enter')
+                page.locator('#ob-hero[data-phase=connected] #ob-place').wait_for()
+                way.cut()
+                page.locator('#ob-again').wait_for()
+                heard_first = reader.heard(1.5)
+                self.assertGreaterEqual(screen_reader.count(heard_first, 'Not connected'), 1, heard_first)
+                # Retry fails within 700 ms after showing "Looking for a working way…",
+                # so #ob-said still holds "Not connected." when the state returns to it.
+                way.broken = True
+                way.stub.steps = 2
+                page.locator('#ob-again').press('Enter')
+                page.wait_for_function("() => document.querySelector('#ob-state').textContent.includes('Looking')")
+                page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+                page.locator('#ob-again').wait_for()
+                heard_again = reader.heard(2.0)
+                self.assertGreaterEqual(screen_reader.count(heard_again, 'Not connected'), 1, heard_again)
+                self.assertEqual((way.stub.refused, list(way.attempts)), ([], []))
+            finally:
+                chrome.close()
+
 
 if __name__ == '__main__':
     unittest.main()
