@@ -22,23 +22,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with: {python-version: '3.13'}
       - run: python -m pip install --requirement requirements.txt playwright==1.66.0
-      - name: Pictures
-        env: {PROXY_WORKBENCH_TEST_CHROME: "1", S: "${{ github.workspace }}/pics"}
-        run: |
-          mkdir -p pics/shots
-          for c in "ru 390 light" "ru 390 dark" "ar 390 light" "ar 1280 light" "ru 1280 dark" "ar 1280 dark"; do set -- $c; echo "== $c"; L=$1 W=$2 T=$3 timeout 240 python packaging/homepc_shots_tmp.py 2>&1 | grep -v "^PWDOOR" | tail -24; done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: {name: homepc-pictures, path: pics, retention-days: 1}
       - env: {PROXY_WORKBENCH_TEST_CHROME: "1"}
         run: |
           one() { if timeout 900 python -m unittest $1 > out.$1 2>&1; then echo "ok $1 $(grep ^Ran out.$1)"; else echo "BAD $1 $(grep ^Ran out.$1)"; grep -E "^(FAIL|ERROR):|Error:" out.$1 | cut -c1-400 | sort -u | head -14; fi; }
           export -f one
-          printf '%s\n' tests.unblock.sharing.test_home_door_ui tests.unblock.sharing.test_homepc_ui tests.unblock.sharing.test_home_exit_ui tests.web.test_screens_together tests.project.test_unblock_leave_ui \
-            | xargs -n1 -P2 bash -c 'one $0'
-          printf '%s\n' tests.vpn.test_peers tests.unblock.sharing.test_homepc tests.unblock.sharing.test_two_doors tests.unblock.sharing.test_home_door tests.unblock.sharing.test_home_door_terminal \
-            tests.unblock.sharing.test_home_exit tests.unblock.sharing.test_unblock_friend tests.unblock.sharing.test_guide_names tests.unblock.service.test_game tests.unblock.service.test_unblock_service \
-            tests.unblock.service.test_unblock_promise tests.unblock.connection.test_unblock_together tests.unblock.servers.test_unblock_portmap tests.project.test_privacy_docs tests.project.test_doc_links \
-            tests.project.test_doc_commands tests.project.test_places_in_guides tests.project.test_functions_page tests.project.test_native_checks_workflow tests.project.test_package_files \
-            tests.project.test_layout tests.project.test_locale_coverage tests.project.test_server_error_i18n tests.project.test_help_tree tests.project.test_feature_map tests.web.test_gui tests.web.test_all_tools \
-            tests.web.test_web_i18n tests.base.test_i18n tests.delivery.test_release_text tests.delivery.test_site_links \
-            | xargs -n1 -P4 bash -c 'one $0'
+          printf '%s\n' tests.unblock.sharing.test_home_door_ui tests.unblock.sharing.test_homepc_ui tests.unblock.sharing.test_home_door tests.unblock.sharing.test_home_door_terminal tests.vpn.test_peers tests.unblock.service.test_game tests.unblock.sharing.test_homepc | xargs -n1 -P2 bash -c 'one $0'

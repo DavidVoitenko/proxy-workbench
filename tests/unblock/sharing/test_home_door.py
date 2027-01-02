@@ -367,7 +367,10 @@ class Wire:
     def close(self):
         self.live = False
         while self.socks:
-            self.socks.pop().close()
+            sock = self.socks.pop()
+            with suppress(OSError):                 # Linux keeps the port while a thread waits in `accept`.
+                sock.shutdown(socket.SHUT_RDWR)
+            sock.close()
 
 
 class Guest(Pretended):
