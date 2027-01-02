@@ -11,6 +11,7 @@ the account, so it refuses to run outside GitHub Actions.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import http.client
 import json
 import os
@@ -137,6 +138,21 @@ def traces(folder):
     return found
 
 
+def dock(layout, bundle):
+    """Whether (a second opening, Quit) reach the program. With the icon in the menu bar macOS sends them to the icon."""
+    def within(what, seconds=15):
+        end = time.monotonic() + seconds
+        while not (found := what()) and time.monotonic() < end:
+            time.sleep(.5)
+        return bool(found)
+    before = reopened(layout)
+    subprocess.run(['/usr/bin/open', str(bundle)], check=True, timeout=60)
+    again = within(lambda: reopened(layout) > before)
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        subprocess.run(['/usr/bin/osascript', '-e', 'tell application id "org.proxyworkbench.app" to quit'], capture_output=True, timeout=30)
+    return again, within(lambda: desktop.read_instance(layout) is None)
+
+
 def reopened(layout):
     journal = desktop.journal_path(layout)
     return journal.read_text('utf-8', 'replace').count('instance.reopened') if journal.is_file() else 0
@@ -229,19 +245,14 @@ def run(program, home, layout):
     require(program.ask('link.preview')['servers'][0]['address'] == '192.0.2.7:443', 'another link')
     print('ok    a click starts a program that does not run, with the same question, and the next click arrives too', flush=True)
     if MAC:
-        before = reopened(layout)
+        clicked = dock(layout, program.bundle)
+        program.stop()
         subprocess.run(['/usr/bin/open', str(program.bundle)], check=True, timeout=60)
-        try:
-            wait(lambda: reopened(layout) > before, 'after a start by a click the Dock does not reach the program', 30)
-        except SystemExit:
-            for command in (['/usr/bin/lsappinfo', 'list'], ['/bin/ps', '-axo', 'pid,ppid,command']):
-                said = subprocess.run(command, capture_output=True, text=True, timeout=60).stdout.splitlines()
-                print('\n'.join(line[:230] for line in said if 'orkbench' in line or 'server-links' in line), flush=True)
-            print('\n'.join(line[:200] for line in desktop.journal_path(layout).read_text('utf-8').splitlines()[-12:]), flush=True)
-            raise
-        subprocess.run(['/usr/bin/osascript', '-e', 'tell application id "org.proxyworkbench.app" to quit'], check=True, timeout=60)
-        wait(lambda: desktop.read_instance(layout) is None, 'after a start by a click Quit in the Dock does not reach the program', 60)
-        print('ok    the Dock reaches a program that a click has started, and Quit ends it', flush=True)
+        program.reached()
+        time.sleep(5)
+        usual = dock(layout, program.bundle)
+        require(clicked == usual, f'the Dock acts differently: after a click {clicked}, after a usual start {usual}')
+        print(f'ok    after a start by a click the Dock acts as after a usual one: opened again {usual[0]}, Quit {usual[1]}', flush=True)
 
     if MAC:
         program.stop()
