@@ -94,7 +94,7 @@ class ZeroResultExplanationTests(unittest.TestCase):
                                    'valid_until': NOW - 3600, 'requests': 3,
                                    'samples': [{'ok': True, 'status': 200}]} for i in (1, 2, 3)])
         self.assertEqual(zero.code, 'E_TIME_TTL_EXPIRED')
-        self.assertIn('recheck', zero.action.lower())
+        self.assertIn('check the addresses again', zero.action.lower())
 
     def test_no_row_carries_a_measurement_time(self):
         zero = self.explain(rows=[{'proxy': 'http://11.0.0.1:8080', 'requests': 3,
