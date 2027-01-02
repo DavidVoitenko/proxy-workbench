@@ -9221,6 +9221,7 @@ export default {
     'workspace.unblock.siteCountry.missing': "Нет рабочего сервера ({country}). Сайт закрыт.",
     'workspace.unblock.siteCountry.find': "Найти сервер",
     'workspace.unblock.siteCountry.finding': "Ищем рабочий сервер ({country})…",
+    'workspace.unblock.siteCountry.findClosed': "Поиск ждёт, пока включено «Не выходить в интернет, если связь пропала». Выключите, найдите сервер и включите снова.",
     'workspace.unblock.siteCountry.found': "Найден рабочий сервер ({country}).",
     'workspace.unblock.siteCountry.notFound': "Рабочий сервер не найден ({country}). Добавьте ключ или снимите правило.",
     'workspace.unblock.siteCountry.needPublic': "Своего сервера нет ({country}). Добавьте ключ, разрешите общие серверы или снимите правило.",

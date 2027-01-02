@@ -6217,7 +6217,11 @@
     const place = countryName(code);
     notice('site-countries', {key: 'siteCountry.finding', values: {country: place}});
     return work('site-countries', async () => {
-      const reply = await task('site_countries.find', {country: code});
+      const reply = await task('site_countries.find', {country: code}).catch(error => {
+        // The look at new servers goes past the connection, which this wish forbids.
+        if (error.code !== 'not_allowed' || !(options().kill_switch || session().kill_switch)) throw error;
+      });
+      if (!reply) return notice('site-countries', {key: 'siteCountry.findClosed', tone: 'bad'});
       if (reply?.need_public) return notice('site-countries', {key: 'siteCountry.needPublic', values: {country: place}, tone: 'bad'});
       if (reply?.found > 0) return notice('site-countries', {key: 'siteCountry.found', values: {country: place}, tone: 'good'});
       return notice('site-countries', {key: 'siteCountry.notFound', values: {country: place}, tone: 'bad'});

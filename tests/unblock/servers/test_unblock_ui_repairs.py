@@ -188,6 +188,15 @@ class Repairs(unittest.TestCase):
         self.lend()
         expect(area.locator('#ob-home-list')).to_be_hidden()
 
+    def test_a_search_for_the_country_of_a_site_names_the_wish_that_holds_it(self):
+        self.stub.state.update(auto=dict(asked=True, running=False, steps=[], code=None), nodes=[node(1, name='Mine', last=passed(20))],
+                               saved=dict(rules=dict(site_countries=[dict(site='shop.test', country='DE', state='missing')], site_countries_waits=None)))
+        self.stub.state['options'] = dict(kill_switch=True, site_countries={'shop.test': 'DE'})
+        self.stub.replies['site_countries.find'] = lambda body: self.stub.job('site_countries.find', lambda: None, code='not_allowed')
+        self.reopen('ways/routes')
+        self.page.locator('#ob-site-countries-list').get_by_role('button', name='Find server').click()
+        self.see('site-countries-message', 'The search waits while “Stay offline if the connection drops” is on')
+
     def test_telegram_opens_at_the_first_press_after_the_page_was_loaded_anew(self):
         from playwright.sync_api import expect
         self.stub.state['tools']['telegram'] = dict(running=True, port=1443)

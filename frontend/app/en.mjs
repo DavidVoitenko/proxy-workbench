@@ -9221,6 +9221,7 @@ export default {
     'workspace.unblock.siteCountry.missing': "No working server ({country}). The site is closed.",
     'workspace.unblock.siteCountry.find': "Find server",
     'workspace.unblock.siteCountry.finding': "Looking for a working server ({country})…",
+    'workspace.unblock.siteCountry.findClosed': "The search waits while “Stay offline if the connection drops” is on. Turn it off, find a server and turn it on again.",
     'workspace.unblock.siteCountry.found': "Found a working server ({country}).",
     'workspace.unblock.siteCountry.notFound': "No working server found ({country}). Add a key or remove this rule.",
     'workspace.unblock.siteCountry.needPublic': "No personal server ({country}). Add a key, allow public servers, or remove this rule.",
