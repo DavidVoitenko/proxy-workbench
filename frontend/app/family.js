@@ -186,7 +186,8 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     await showWay();
   }));
   function renderWay() {
-    const {running, meeting: point, hidden} = tools().sharing || {};
+    const {running, meeting, hidden} = tools().sharing || {};
+    const point = meeting?.host ? meeting : null;
     const lines = !running ? [] : [point && label('homeexit.' + (point.silent ? 'meetingSilent' : 'meetingOn'), {host: point.host}),
       hidden && label('help.addressOpen')].filter(Boolean);
     el('help-meeting').hidden = Boolean(running);

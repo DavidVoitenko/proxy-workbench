@@ -35,7 +35,7 @@ A server gives you a link that starts with `vless://`, `vmess://`, `ss://`, `tro
 Work, a university, a VPN service or a home router often gives a file instead of a link.
 
 1. On the page **Internet** press **I have a .conf or .ovpn file**.
-2. Choose the file or drop it there. Are there `.crt` and `.key` files next to it? Choose all of them at once.
+2. Choose the file or drop it there. Are there `.crt`, `.key` or `.pem` files next to it? Choose all of them at once.
 3. The program shows the address and the country of the server, never the keys. Does the VPN ask for a name and a password? Type them: whoever gave you the file knows them.
 4. Press **Connect**, or **Add only** to keep the server for later. Does the file name several addresses? The program connects to the first one that answers.
 

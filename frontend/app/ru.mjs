@@ -11450,7 +11450,7 @@ export default {
     'workspace.unblock.devices.ways': "Подключить телефон, телевизор, приставку или роутер",
     'workspace.unblock.devices.which': "Что вы хотите подключить?",
     'workspace.unblock.devices.android': "Телефон Android",
-    'workspace.unblock.devices.tv': "Телевизор и приставка",
+    'workspace.unblock.devices.tv': "Телевизор и\u00a0приставка",
     'workspace.unblock.winhot.start': "Раздать VPN по Wi-Fi",
     'workspace.unblock.winhot.stop': "Выключить раздачу и вернуть настройки",
     'workspace.unblock.winhot.off': "Нужна Windows 11 24H2 или новее. Подключите весь компьютер через сервер VPN с защитой при обрыве связи. На приставке нужно будет указать DNS вручную.",

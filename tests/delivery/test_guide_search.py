@@ -45,6 +45,9 @@ PHRASES = {
         ('прокси для телеграма', 'free-telegram-proxy'),
         ('списали деньги за впн', 'cancel-vpn-subscription'),
         ('роутер на весь дом', 'home-router'),
+        ('приглашение для родных', 'family'),
+        ('семейный доступ', 'family'),
+        ('openvpn ovpn ключ', 'i-have-a-key'),
         # Typo & inflection variants
         ('телевизр самсуг', 'tv-samsung-lg'),
         ('дискрод звонки', 'discord'),
@@ -61,6 +64,7 @@ PHRASES = {
         ('safe for banking', 'is-it-safe'),
         ('high ping lag games', 'free-vpn-for-games'),
         ('free telegram proxy', 'free-telegram-proxy'),
+        ('openvpn ovpn key', 'i-have-a-key'),
     ],
     'de': [
         ('samsung fernseher', 'tv-samsung-lg'),
