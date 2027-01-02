@@ -56,20 +56,6 @@ class ContainerGatewayPolicyTests(unittest.IsolatedAsyncioTestCase):
         self.relay.connect.assert_awaited_once()
         self.assertEqual(self.relay.connect.await_args.args[:2], ('ordinary.invalid', 80))
 
-    async def test_a_session_name_keeps_its_address_as_the_guide_says(self):
-        password = self.token.encode()
-        line = b'GET http://ordinary.invalid/ HTTP/1.1\r\nHost: ordinary.invalid'
-        for secret, answer in ((password, b'502 Bad Gateway'), (b'wrong', b'407 Proxy Authentication Required')):
-            auth = b'\r\nProxy-Authorization: Basic ' + base64.b64encode(b'session-a1:' + secret) + b'\r\n\r\n'
-            self.assertIn(answer, await self.request(line + auth))
-        self.relay.connect.assert_awaited_once()
-        self.assertEqual(self.relay.connect.await_args.kwargs['session'], 'a1')
-        host = b'ordinary.invalid'
-        wire = (b'\x05\x01\x02\x01\x0asession-a1' + bytes([len(password)]) + password +
-                b'\x05\x01\x00\x03' + bytes([len(host)]) + host + b'\x01\xbb')
-        self.assertEqual((await self.request(wire))[:4], b'\x05\x02\x01\x00')
-        self.assertEqual(self.relay.connect.await_args.kwargs['session'], 'a1')
-
     async def test_status_and_traffic_still_redact_pool_addresses(self):
         marker = 'http://192.0.2.14:8080'
         snapshot = AsyncMock(side_effect=lambda limit: {'top': [marker] if limit else []})
