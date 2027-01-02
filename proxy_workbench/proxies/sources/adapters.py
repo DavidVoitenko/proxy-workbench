@@ -917,9 +917,12 @@ def _line(body, profile, page_context, limits):
             addresses = re.findall(r"(?:(?:https?|socks[45]h?)://)?(\d{1,3}(?:\.\d{1,3}){3})(?::|\s+)(\d{2,5})(?!\d)", flat, re.I)
             if not addresses:
                 continue
-            for host, port in addresses:
+            for host, port in addresses[:limits["max_records"] - len(records)]:
                 records.append({"value": f"{host}:{port}", "values": [f"http://{host}:{port}"],
                                 "protocol_origin": "profile", "declared": {}})
+            if len(records) >= limits["max_records"]:
+                truncated = True
+                break
             continue
         if _has_credentials(value):
             rejects["credentials_present"] = rejects.get("credentials_present", 0) + 1

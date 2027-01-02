@@ -329,6 +329,16 @@ class UnsupportedAndLimitTest(unittest.TestCase):
             sa.parse_page(b'x', ADAPTER_CASES['line'][1], limits={'max_bytes': 10 ** 9})
         self.assertEqual(caught.exception.code, 'SOURCE_LIMIT_INVALID')
 
+    def test_every_shape_of_a_list_keeps_the_limit_of_records(self):
+        # The shape "text" once took every address of a page, however many there were.
+        addresses = [f'198.51.100.{number % 250 + 1}:{8000 + number}' for number in range(300)]
+        for kind in ('auto', 'text', ''):
+            for body in ('\n'.join(addresses), ' '.join(addresses)) if kind == 'text' else ('\n'.join(addresses),):
+                with self.subTest(kind=kind, lines=body.count('\n') + 1):
+                    result = sa.parse_page(body.encode(), dict(kind='line', profile='line-v1', config=dict(legacy_kind=kind)),
+                                           limits=dict(max_records=100))
+                    self.assertEqual((len(result['records']), result['truncated'], result['reason']), (100, True, 'SOURCE_RECORD_LIMIT'))
+
     def test_a_hostile_json_shape_is_refused_instead_of_unrolled(self):
         body = json.dumps({'data': [{'ip': '198.51.100.1', 'port': 1}]}).encode()
         deep = body
