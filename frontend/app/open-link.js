@@ -5,7 +5,7 @@ function createOpenLink(kit) {
   const LIMIT = 256 * 1024, MOST = 5;
   let file = null, turn = 0, link = null, seen = 0, asked = false, links = null;
   el('ways').querySelector('[data-ob-open="buy"]').after(el('links-open'));
-  el('wg-conf-preview').after(el('ovpn'));
+  el('wg-conf-preview').after(el('ovpn-job'), el('ovpn'));
   el('panel-body').append(el('open-link'), el('links'));
   const chooser = el('wg-conf-file'), card = el('wg-conf');
   chooser.accept = '.conf,.ovpn,.crt,.cer,.pem,.key,.ca,.txt';
@@ -144,19 +144,30 @@ function createOpenLink(kit) {
   el('ovpn-add').addEventListener('click', () => saveFile(false));
   el('ovpn-other').addEventListener('click', () => { forgetFile(); notice('wg-conf'); chooser.click(); });
 
+  /** The connection to what was added. Of a server with several places the one that answers now: only one is taken along. */
+  async function start(ids, shieldOn) {
+    if (ids.length > 1 && !shieldOn) {
+      try {
+        if (!kit.state()?.core?.installed) await kit.task('core.install', {confirm: true});
+        ids = [(await kit.task('servers.first', {ids})).id];
+      } catch (error) { if (error?.code === 'cancelled') throw error; }       // Whatever else it was, the connection says it better.
+    }
+    return kit.connectAdded(ids, shieldOn);
+  }
   /** What is said after a server was added, and the connection when it was asked for. */
   async function added(area, reply, connect) {
     const {options = {}, shield = {}} = kit.state() || {}, ids = list(reply.ids);
     const shieldOn = Boolean((options.shield && options.shield !== 'one') || (shield.level && shield.level !== 'one'));
-    if (connect && !(shieldOn && running())) return kit.connectAdded(ids, shieldOn);
+    if (connect && !(shieldOn && running())) return start(ids, shieldOn);
     notice(area, {...(reply.added ? {key: 'added', values: {count: reply.added}, tone: 'good'} : {key: 'addedDuplicate'}),
-      buttons: running() ? [] : [[kit.withSize('connect'), () => work(area, () => kit.connectAdded(ids, shieldOn))]]});
+      buttons: running() ? [] : [[kit.withSize('connect'), () => work(area, () => start(ids, shieldOn))]]});
   }
 
   // ---- A link ----------------------------------------------------------------
   function drawLink() {
     el('open-link-box').hidden = !link;
     el('open-link-servers').replaceChildren(...(link ? servers(list(link.servers), link.count) : []));
+    write(el('open-link-connect'), kit.withSize('openLink.connect')());
   }
   const ask = () => work('open-link', async () => {
     asked = true;
@@ -203,6 +214,8 @@ function createOpenLink(kit) {
   }
 
   // ---- The switch ------------------------------------------------------------
+  /** From left to right also inside a sentence in Arabic. Otherwise the end of "ss://" comes first. */
+  const row = (names, between) => '\u2066' + names.join(between) + '\u2069';
   function drawLinks() {
     const on = links?.on === true, others = list(links?.other);
     el('links-switch').disabled = !links?.supported || kit.busy('links');
@@ -210,10 +223,10 @@ function createOpenLink(kit) {
     const reason = {portable: 'portable', bundle: 'bundle'}[links?.reason] || 'system';
     write(el('links-state'), !links ? '' : label('links.' + (!links.supported ? reason : on ? 'on' : links.stale ? 'moved' : 'off')));
     el('links-other').hidden = !others.length || !links?.supported;
-    write(el('links-other'), others.length ? label('links.other', {kinds: others.join(', ')}) : '');
+    write(el('links-other'), others.length ? label('links.other', {kinds: row(others, ', ')}) : '');
     const kinds = list(links?.schemes).filter(name => !others.includes(name));
     el('links-kinds').hidden = !kinds.length;
-    write(el('links-kinds'), kinds.length ? label('links.kinds', {kinds: kinds.map(name => name + '://').join(' ')}) : '');
+    write(el('links-kinds'), kinds.length ? label('links.kinds', {kinds: row(kinds.map(name => name + '://'), ' ')}) : '');
   }
   el('links').addEventListener('toggle', () => {
     if (!el('links').open) return notice('links');

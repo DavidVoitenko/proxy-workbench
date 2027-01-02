@@ -37,7 +37,7 @@ Work, a university, a VPN service or a home router often gives a file instead of
 1. On the page **Internet** press **I have a .conf or .ovpn file**.
 2. Choose the file or drop it there. Are there `.crt` and `.key` files next to it? Choose all of them at once.
 3. The program shows the address and the country of the server, never the keys. Does the VPN ask for a name and a password? Type them: whoever gave you the file knows them.
-4. Press **Connect**, or **Add only** to keep the server for later.
+4. Press **Connect**, or **Add only** to keep the server for later. Does the file name several addresses? The program connects to the first one that answers.
 
 On Android open the file in any app, or tap **More**, **My own server or proxy**, **Open a file**. In a terminal: `proxy-workbench unblock add --file office.ovpn`.
 
@@ -45,7 +45,8 @@ On Android open the file in any app, or tap **More**, **My own server or proxy**
 
 - It never starts programs that the file names (`up`, `down`, `plugin`). Such a file is refused. Some VPN services put these lines only into the file for Linux: take the one for Windows or Android.
 - A whole virtual network (`dev tap`), one shared key without certificates, a way through another proxy and a one-time code at every sign-in do not work. The program says which of them it is.
-- It sends all traffic into this VPN, like any other server here. Does the file lead only into the closed network of your work? Then ordinary sites do not open through it, and the program says that the server does not answer. Keep the client of your work for that.
+- It sends your internet into this VPN, like any other server here, but not the inner network of your work. Addresses such as `10.0.0.5` or `192.168.1.5` and names that end in `.local`, `.lan` or `.internal` always go past the VPN. Other inner names open only if the file itself names their DNS server (`dhcp-option DNS`). Keep the client of your work for such pages.
+- Does the file lead only into a closed network? Then ordinary sites do not open through it, and the program says that the server does not answer.
 - It checks who signed the certificate of the server, but not the name in it. If anybody can get a certificate of that authority, the server counts as not checked, and you see that.
 
 <a id="links"></a>
