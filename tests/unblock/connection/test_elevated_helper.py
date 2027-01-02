@@ -669,6 +669,91 @@ class GenerationTests(HelperCase):
         self.assertFalse(orphan.exists())
         self.assertEqual(helper.state()['state'], 'ready')
 
+    def test_external_lock_on_helper_folder_cannot_block_removal_and_parallel_probes_stay_false(self):
+        """An external LOCK_SH on the public 0o755 helper/staging folder must not block forget/remove/install/clear_away/erase."""
+        import fcntl
+        from proxy_workbench.desktop import profile as desktop_profile, removal
+        from proxy_workbench.unblock.service import undo
+
+        self.allow()
+        lock_dir = self.here.folder / helper.TEMP
+        self.assertTrue(lock_dir.is_dir())
+        self.assertEqual(stat.S_IMODE(lock_dir.stat().st_mode), 0o700)
+
+        # Simulate another unprivileged user holding LOCK_SH on the 0o755 helper folder and staging dir.
+        orphan = self.folder / 'system' / '.helper-new-foreign'
+        orphan.mkdir(mode=0o755)
+        fds = []
+        try:
+            for target in (self.here.folder, orphan):
+                fd = os.open(target, os.O_RDONLY | os.O_DIRECTORY)
+                fcntl.flock(fd, fcntl.LOCK_SH)
+                fds.append(fd)
+
+            self.assertFalse(self.here.installing())
+            self.assertFalse(helper.busy())
+
+            # Parallel installing() probes must never conflict with each other.
+            false_positives = []
+
+            def probe():
+                for _ in range(500):
+                    if self.here.installing():
+                        false_positives.append(True)
+
+            threads = [threading.Thread(target=probe) for _ in range(4)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(10)
+            self.assertEqual(false_positives, [])
+
+            # Reinstall, clear_away, forget, undo, and Farewell.erase all succeed under external LOCK_SH.
+            self.allow()
+            self.assertEqual(helper.state()['state'], 'ready')
+
+            self.record(generation=str(helper.GENERATION - 1))
+            helper.clear_away(self.here)
+            self.assertEqual(helper.state()['state'], 'absent')
+            self.assertFalse(orphan.exists())
+
+            # Reinstall and test forget() / undo / Farewell.erase() under external LOCK_SH on both helper and orphan.
+            self.allow()
+            self.assertEqual(helper.state()['state'], 'ready')
+            orphan.mkdir(mode=0o755)
+            fd_helper = os.open(self.here.folder, os.O_RDONLY | os.O_DIRECTORY)
+            fcntl.flock(fd_helper, fcntl.LOCK_SH)
+            fds.append(fd_helper)
+            fd_orphan = os.open(orphan, os.O_RDONLY | os.O_DIRECTORY)
+            fcntl.flock(fd_orphan, fcntl.LOCK_SH)
+            fds.append(fd_orphan)
+
+            helper.forget(ask=self.ask)
+            self.assertEqual(helper.state()['state'], 'absent')
+            self.assertFalse(orphan.exists())
+            self.assertEqual(undo._helper_now(), ('off', None))
+
+            layout = desktop_profile.Layout(self.folder / 'data', self.folder / 'cache', self.folder / 'logs',
+                                            'environment', self.folder / 'data', '')
+            layout.data.mkdir(exist_ok=True)
+            erased = removal.Farewell(layout).erase()
+            self.assertTrue(erased['done'], erased)
+        finally:
+            for fd in fds:
+                os.close(fd)
+
+    def test_failed_hold_staging_cleans_up_empty_staging_directory(self):
+        from contextlib import contextmanager
+
+        @contextmanager
+        def busy(_fresh):
+            raise UnblockError('device_busy')
+            yield
+
+        with mock.patch.object(self.here, '_hold_staging', busy):
+            self.fails('device_busy', self.here.install, str(os.getuid()))
+        self.assertEqual(list((self.folder / 'system').glob('.helper-new-*')), [])
+
     def test_silent_outdated_helper_retires_quickly_without_holding_lock(self):
         self.older()
         self.door.close()
