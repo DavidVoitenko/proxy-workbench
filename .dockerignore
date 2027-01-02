@@ -201,6 +201,9 @@ proxy_workbench/workspace/**
 !proxy_workbench/sources.json
 !proxy_workbench/vpn-cores.json
 !proxy_workbench/contributors.json
+!proxy_workbench/tray/
+proxy_workbench/tray/**
+!proxy_workbench/tray/countries.json
 !proxy_workbench/data/
 proxy_workbench/data/**
 !proxy_workbench/data/service_sets.json
