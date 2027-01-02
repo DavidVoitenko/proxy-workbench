@@ -3,9 +3,6 @@ name: Sign-in page of a hotel, Android
 # The published package in the Wi-Fi of an imaginary hotel. Publishes nothing. Its pictures stand in the guide about hotels.
 on:
   workflow_dispatch:
-  push:
-    branches: [new48/health]
-    paths: [.github/workflows/hotel-android.yml, packaging/native_checks/hotel_android.py]
 
 permissions:
   contents: read

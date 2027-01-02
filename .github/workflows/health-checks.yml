@@ -4,9 +4,6 @@ name: Self-check, hotel and break
 # to start outside a disposable machine of GitHub, bring everything back themselves and publish nothing.
 on:
   workflow_dispatch:
-  push:
-    branches: [new48/health]
-    paths: [.github/workflows/health-checks.yml, packaging/native_checks/break_check.py, packaging/native_checks/hotel_linux.py, proxy_workbench/unblock/service/checkup/**, proxy_workbench/gateway/launch_browser.py, frontend/app/health.js, tests/web/test_health_browser.py, tests/unblock/servers/test_unblock_ui.py]
 
 permissions:
   contents: read
