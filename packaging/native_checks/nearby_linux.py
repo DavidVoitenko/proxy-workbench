@@ -83,10 +83,11 @@ def own_system(name, work):
 def _cast_words():
     """The messages of the protocol, as the library of the sender has them. Their place in it has changed once."""
     from importlib import import_module
-    import pkgutil
     import pychromecast
-    name, = (row.name for row in pkgutil.walk_packages(pychromecast.__path__, 'pychromecast.') if row.name.endswith('.cast_channel_pb2'))
-    return import_module(name)
+    root = Path(pychromecast.__file__).parent
+    found = sorted(root.rglob('*cast_channel*pb2*.py'))
+    require(found, 'no_messages_of_chromecast', str(sorted(item.name for item in root.rglob('*.py'))))
+    return import_module('.'.join(('pychromecast', *found[0].relative_to(root).with_suffix('').parts)))
 
 
 class Cast(threading.Thread):
@@ -191,8 +192,6 @@ def home(work):
         time.sleep(.2)
         notes['sheets'] = sorted(item.name for item in spool.rglob('*') if item.is_file() and item.stat().st_size)
         notes['sound'] = sound.stat().st_size
-        if not answers(PRINTER):
-            notes['doors'] = run('ss', '-ltnp', check=False)
         place = work / 'notes.new'
         place.write_text(json.dumps(notes))
         place.replace(work / 'notes.json')
@@ -277,13 +276,16 @@ class Errands:
 
     def airplay(self):
         """A short tone over AirPlay, and the receiver has to get sound that is not silence."""
-        place = str(Path(sys.executable).parent / 'atvremote')
-        return self._grows('sound', lambda: run(place, '-s', HOME, '--id', self._speaker(), '--protocol', 'raop',
-                                                f'stream_file={self.work / "tone.wav"}', check=False, seconds=40), 5)
+        def send():
+            text = run(str(Path(sys.executable).parent / 'atvremote'), '-s', HOME, '--id', self._speaker(), '--debug',
+                       f'stream_file={self.work / "tone.wav"}', check=False, seconds=60)
+            (self.work / 'airplay.log').write_text(text)
+        return self._grows('sound', send, 5)
 
     def _speaker(self):
         text = run(str(Path(sys.executable).parent / 'atvremote'), '-s', HOME, 'scan', check=False, seconds=30)
         found = re.search(r'Identifiers:\s*- (\S+)', text)
+        (self.work / 'scan.log').write_text(text)
         return found[1] if found else 'none'
 
     def cast(self):
@@ -415,7 +417,7 @@ def computer(work):
 
 def _tail(work):
     return json.dumps(Errands(work).notes(), indent=1) + ''.join(f'\n--- {name}\n' + (Path(work) / name).read_text('utf-8', 'replace')[-2500:]
-                   for name in ('home.log', 'pwbhome.avahi.log', 'pwbcomputer.avahi.log', 'cups.log', 'cast.log') if (Path(work) / name).exists())
+                   for name in ('home.log', 'pwbhome.avahi.log', 'pwbcomputer.avahi.log', 'cups.log', 'cast.log', 'scan.log', 'airplay.log') if (Path(work) / name).exists())
 
 
 # ---------------------------------------------------------------- both ends
