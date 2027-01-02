@@ -9,7 +9,7 @@ const whatsNew = (() => {
   const MAX_ITEMS = 8;
   const listEl = $('wn-list'), emptyEl = $('wn-empty'), titleEl = $('wn-title'), allEl = $('wn-all');
   const TONES = new Set(['green', 'amber', 'blue', 'violet', 'rose']);
-  let catalog = null, loading = null, opener = null;
+  let catalog = null, catalogFailed = false, loading = null, opener = null, restoreFocus = true;
 
   function readMark() {
     try { return localStorage.getItem(STORE_KEY) || ''; } catch { return ''; }
@@ -47,21 +47,24 @@ const whatsNew = (() => {
     if (catalog) return catalog;
     if (loading) return loading;
     loading = fetch('/whats-new.json', {cache: 'no-cache'})
-      .then(reply => reply.ok ? reply.json() : null)
+      .then(reply => {
+        if (!reply.ok) throw new Error('HTTP ' + reply.status);
+        return reply.json();
+      })
       .then(data => {
-        if (data && typeof data === 'object' && Array.isArray(data.items)) {
-          catalog = {
-            version: typeof data.version === 'string' && data.version ? data.version : PRODUCT_VERSION,
-            items: data.items.filter(validItem).slice(0, MAX_ITEMS),
-          };
-        } else {
-          catalog = {version: PRODUCT_VERSION, items: []};
+        if (!data || typeof data !== 'object' || !Array.isArray(data.items)) {
+          throw new Error('Invalid catalog');
         }
+        catalog = {
+          version: typeof data.version === 'string' && data.version ? data.version : PRODUCT_VERSION,
+          items: data.items.filter(validItem).slice(0, MAX_ITEMS),
+        };
+        loading = null;
         return catalog;
       })
       .catch(() => {
         loading = null;
-        return {version: PRODUCT_VERSION, items: []};
+        return null;
       });
     return loading;
   }
@@ -109,6 +112,7 @@ const whatsNew = (() => {
     const place = typeof item.open.place === 'string' ? item.open.place : '';
     const focusId = typeof item.open.focus === 'string' ? item.open.focus : '';
     if (!tabAvailable(tab)) return;
+    restoreFocus = false;
     opener = null;
     dialog.close();
     if (place.startsWith('ob=')) {
@@ -139,7 +143,7 @@ const whatsNew = (() => {
     titleEl.textContent = t('whatsNew.title', {version});
     if (allEl && typeof releasePage === 'function') allEl.href = releasePage(version);
     const items = (catalog?.items || []).filter(canShow);
-    emptyEl.hidden = items.length > 0;
+    emptyEl.hidden = (!catalog && !catalogFailed) || items.length > 0;
     listEl.replaceChildren(...items.map(item => {
       const row = document.createElement('li');
       row.className = 'wn-card';
@@ -176,21 +180,29 @@ const whatsNew = (() => {
     if (!dialog.open) {
       const active = document.activeElement;
       opener = active && active !== document.body && !dialog.contains(active) ? active : null;
+      restoreFocus = true;
       dialog.showModal();
     }
     markSeen();
+    catalogFailed = false;
     render();
     titleEl.focus({preventScroll: true});
     const loaded = await loadCatalog();
-    catalog = loaded;
+    if (loaded) {
+      catalog = loaded;
+      catalogFailed = false;
+    } else {
+      catalogFailed = true;
+    }
     if (dialog.open) render();
-    if (loaded.items.some(item => item.needs) && typeof askToolFacts === 'function') {
+    if (loaded?.items.some(item => item.needs) && typeof askToolFacts === 'function') {
       askToolFacts().then(() => { if (dialog.open) render(); }).catch(() => {});
     }
   }
 
   $('wn-close').onclick = () => dialog.close();
   $('wn-tell').onclick = () => {
+    restoreFocus = false;
     opener = null;
     dialog.close();
     aboutProject.open('share');
@@ -216,6 +228,11 @@ const whatsNew = (() => {
     }
   });
   dialog.addEventListener('close', () => {
+    if (!restoreFocus) {
+      restoreFocus = true;
+      opener = null;
+      return;
+    }
     const target = opener?.isConnected && opener.checkVisibility?.() ? opener : $('sidebar-about');
     opener = null;
     if (target?.isConnected && target.checkVisibility?.()) target.focus({preventScroll: true});

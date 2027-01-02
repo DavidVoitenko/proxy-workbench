@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager, suppress
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -33,8 +34,16 @@ REASON_ORDER = (
 )
 
 SUFFIX_REASONS = {
-    'github.io': 'check',
+    'asn.cymru.com': 'check',
     'bash.ws': 'address',
+    'bl.blocklist.de': 'check',
+    'bl.spamcop.net': 'check',
+    'dnsbl.dronebl.org': 'check',
+    'dnsel.torproject.org': 'check',
+    'github.io': 'check',
+    'origin.asn.cymru.com': 'check',
+    'origin6.asn.cymru.com': 'check',
+    'zen.spamhaus.org': 'check',
 }
 
 _LOCAL_TLDS = frozenset({'localhost', 'local', 'localdomain', 'lan', 'internal'})
@@ -48,13 +57,19 @@ REASONS = {
     'cdn.statically.io': 'lists',
     'fastly.jsdelivr.net': 'lists',
     'gcore.jsdelivr.net': 'lists',
+    'openproxylist.xyz': 'lists',
+    'proxio.io': 'lists',
+    'proxmint.com': 'lists',
+    'proxysniper.com': 'lists',
     'raw.githack.com': 'lists',
     'raw.githubusercontent.com': 'lists',
     'testingcf.jsdelivr.net': 'lists',
+    'www.proxylistplus.com': 'lists',
     'www.vpngate.net': 'lists',
 
     # updates: releases, binaries, and project website
     'api.github.com': 'updates',
+    'downloads.sourceforge.net': 'updates',
     'github.com': 'updates',
     'objects.githubusercontent.com': 'updates',
     'proxyworkbench.com': 'updates',
@@ -63,24 +78,38 @@ REASONS = {
     'storage.googleapis.com': 'updates',
 
     # check: connectivity, speed, reachability, DNSBL, relay meeting, and health checks
+    'api.anthropic.com': 'check',
+    'api.mistral.ai': 'check',
+    'api.openai.com': 'check',
     'api.telegram.org': 'check',
     'aparat.com': 'check',
+    'archive.org': 'check',
+    'asn.cymru.com': 'check',
     'ayabank.com': 'check',
     'azenv.net': 'check',
+    'bale.ai': 'check',
     'bl.blocklist.de': 'check',
     'bl.spamcop.net': 'check',
     'cachefly.cachefly.net': 'check',
     'capcut.com': 'check',
+    'chat.deepseek.com': 'check',
+    'chat.mistral.ai': 'check',
+    'chatgpt.com': 'check',
+    'claude.ai': 'check',
     'connectivitycheck.gstatic.com': 'check',
+    'copilot.microsoft.com': 'check',
     'digikala.com': 'check',
     'discord.com': 'check',
     'disneyplus.com': 'check',
     'dnsbl.dronebl.org': 'check',
+    'dnsel.torproject.org': 'check',
     'duckduckgo.com': 'check',
     'example.com': 'check',
     'g.whatsapp.net': 'check',
+    'gemini.google.com': 'check',
     'github.io': 'check',
     'gosuslugi.ru': 'check',
+    'grok.com': 'check',
     'habr.com': 'check',
     'httpbin.org': 'check',
     'kbzbank.com': 'check',
@@ -97,6 +126,7 @@ REASONS = {
     'proxyjudge.us': 'check',
     'realm.hy2.io': 'check',
     'rutube.ru': 'check',
+    'signal.org': 'check',
     'speed.cloudflare.com': 'check',
     'store.steampowered.com': 'check',
     't.me': 'check',
@@ -109,35 +139,46 @@ REASONS = {
     'web.telegram.org': 'check',
     'web.whatsapp.com': 'check',
     'wikipedia.org': 'check',
+    'www.anthropic.com': 'check',
     'www.apple.com': 'check',
     'www.bamsoftware.com': 'check',
+    'www.bbc.com': 'check',
     'www.bing.com': 'check',
     'www.capcut.com': 'check',
     'www.cloudflare.com': 'check',
     'www.debian.org': 'check',
     'www.disneyplus.com': 'check',
     'www.eff.org': 'check',
+    'www.facebook.com': 'check',
+    'www.gnu.org': 'check',
     'www.google.com': 'check',
     'www.gstatic.com': 'check',
     'www.iana.org': 'check',
     'www.instagram.com': 'check',
     'www.kbzpay.com': 'check',
     'www.lg.com': 'check',
+    'www.linkedin.com': 'check',
     'www.microsoft.com': 'check',
+    'www.midjourney.com': 'check',
     'www.mozilla.org': 'check',
     'www.msftconnecttest.com': 'check',
     'www.msftncsi.com': 'check',
     'www.netflix.com': 'check',
+    'www.openstreetmap.org': 'check',
+    'www.perplexity.ai': 'check',
     'www.primevideo.com': 'check',
     'www.python.org': 'check',
     'www.reddit.com': 'check',
     'www.samsung.com': 'check',
     'www.sony.com': 'check',
+    'www.tiktok.com': 'check',
     'www.twitch.tv': 'check',
     'www.vimeo.com': 'check',
+    'www.whatsapp.com': 'check',
     'www.wikipedia.org': 'check',
     'www.yahoo.com': 'check',
     'www.youtube.com': 'check',
+    'x.com': 'check',
     'ya.ru': 'check',
     'yandex.ru': 'check',
     'youtube.com': 'check',
@@ -157,9 +198,15 @@ REASONS = {
     'dns.adguard-dns.com': 'names',
     'dns.google': 'names',
     'dns.msftncsi.com': 'names',
+    'dns.nextdns.io': 'names',
     'dns.quad9.net': 'names',
+    'dns10.quad9.net': 'names',
     'doh.dns.sb': 'names',
+    'dot.sb': 'names',
+    'one.one.one.one': 'names',
+    'protective.joindns4.eu': 'names',
     'unfiltered.adguard-dns.com': 'names',
+    'unfiltered.joindns4.eu': 'names',
     'use-application-dns.net': 'names',
 
     # countries: IP-to-country and ASN databases
@@ -183,6 +230,7 @@ REASONS = {
     'mirrors.mit.edu': 'tor',
     'snowflake-broker.torproject.net': 'tor',
     'snowflake.torproject.net': 'tor',
+    'tor.eff.org': 'tor',
     'www.cdn77.com': 'tor',
 
     # warp: Cloudflare WARP registration and endpoint
@@ -295,7 +343,6 @@ ONLY_LINKS = frozenset({
     # Documentation, licence, store, and external-app links shown to the user
     'app.hiddify.com',
     'apps.apple.com',
-    'archive.org',
     'changedetection.io',
     'developer.android.com',
     'docs.dolphin-anty-cdn.com',
@@ -322,17 +369,15 @@ ONLY_LINKS = frozenset({
     'sing-box.sagernet.org',
     'slsa.dev',
     'support.morelogin.com',
-    'tor.eff.org',
     'wa.me',
-    'www.gnu.org',
     'www.happ.su',
-    'www.openstreetmap.org',
     'www.wireguard.com',
 })
 
 _lock = threading.Lock()
 _installed = False
 _httpx_wrapped = False
+_httpx_hook = None
 _started_at = time.time()
 _entries: dict[str, list] = {}
 _overflow_hashes: set[bytes] = set()
@@ -343,12 +388,12 @@ _last_urllib: dict[int, tuple[str, float]] = {}
 _dirty = False
 _active_child = False
 _clean_cache: dict[str, str | None] = {}
-_BAD_HOST_CHAR = re.compile(r'[\x00-\x20\x7f:/?@]')
+_BAD_HOST_CHAR = re.compile(r'[\x00-\x20\x7f:/?@#\\[\]%]')
 _CLEAN_CACHE_MAX = 512
 
 
 def _clean_host(value):
-    """Return lowercase host name, or None for loopback, local, empty, or bare IP values."""
+    """Return lowercase ASCII/IDNA host name, or None for loopback, local, empty, malformed, or bare IP values."""
     if type(value) is str:
         cached = _clean_cache.get(value, ...)
         if cached is not ...:
@@ -367,9 +412,21 @@ def _clean_host(value):
     if not raw or len(raw) > 255 or _BAD_HOST_CHAR.search(raw):
         return None
     name = raw.rstrip('.').lower()
+    if '..' in name or name.startswith('.'):
+        return None
     dot = name.rfind('.')
     if dot <= 0 or len(name) > 253:
         return None
+    if not name.isascii():
+        try:
+            name = name.encode('idna').decode('ascii').lower()
+        except UnicodeError:
+            return None
+        if len(name) > 253 or '..' in name or name.startswith('.'):
+            return None
+        dot = name.rfind('.')
+        if dot <= 0:
+            return None
     tld = name[dot + 1:]
     if not tld or tld.isdigit() or tld in _LOCAL_TLDS:
         return None
@@ -456,7 +513,7 @@ def _note_urllib(url):
 
 
 def _audit(event, args):
-    if event == 'socket.getaddrinfo':
+    if event == 'socket.getaddrinfo' or event == 'socket.gethostbyname':
         if args and args[0]:
             _note_direct(args[0])
     elif event == 'urllib.Request':
@@ -481,41 +538,24 @@ def _transport_uses_proxy(client, url):
 
 
 def _record_httpx(client, request, response, before_seq):
-    global _seq, _overflow_more, _dirty
     try:
         req_url = request.url if request is not None else None
         req_host = req_url.host if req_url is not None else None
         history = response.history if response is not None else None
-        if not history:
-            final_url = response.request.url if response is not None and response.request is not None else None
-            final_host = final_url.host if final_url is not None else None
-            if not final_host or final_host == req_host:
-                name = _clean_host(req_host)
-                if name is None:
-                    return
-                ts = time.time()
-                with _lock:
-                    if _direct_seq.get(name, 0) > before_seq:
-                        return
-                    entry = _entries.get(name)
-                    if entry is not None:
-                        entry[0] += 1
-                        entry[2] = ts
-                        _dirty = True
-                        return
-                    _seq += 1
-                    if len(_entries) >= MAX_HOSTS:
-                        digest = hashlib.blake2b(name.encode('ascii', 'ignore'), digest_size=8).digest()
-                        if digest not in _overflow_hashes:
-                            if len(_overflow_hashes) < _OVERFLOW_HASH_CAP:
-                                _overflow_hashes.add(digest)
-                            else:
-                                _overflow_more += 1
-                            _dirty = True
-                        return
-                    _entries[name] = [1, ts, ts, False]
-                    _dirty = True
+        final_url = response.request.url if response is not None and response.request is not None else None
+        final_host = final_url.host if final_url is not None else None
+        if not history and (not final_host or final_host == req_host):
+            name = _clean_host(req_host)
+            if name is None:
                 return
+            if _transport_uses_proxy(client, req_url):
+                _record(name, False)
+                return
+            with _lock:
+                if _direct_seq.get(name, 0) > before_seq:
+                    return
+            _record(name, True)
+            return
         seen = {}
         if req_host:
             name = _clean_host(req_host)
@@ -527,36 +567,29 @@ def _record_httpx(client, request, response, before_seq):
                 name = _clean_host(hop_url.host)
                 if name is not None:
                     seen[name] = hop_url
-        if response is not None and response.request is not None:
-            final_url = response.request.url
-            name = _clean_host(final_url.host)
+        if final_host:
+            name = _clean_host(final_host)
             if name is not None:
                 seen[name] = final_url
         for name, url in seen.items():
+            if _transport_uses_proxy(client, url):
+                _record(name, False)
+                continue
             with _lock:
                 if _direct_seq.get(name, 0) > before_seq:
                     continue
-                already_direct = bool(_entries.get(name) and _entries[name][3])
-            direct = already_direct and not _transport_uses_proxy(client, url)
-            _record(name, direct)
+            _record(name, True)
     except Exception:
         pass
 
 
-def _wrap_httpx():
+def _wrap_httpx_module(httpx_mod):
     global _httpx_wrapped
     with _lock:
         if _httpx_wrapped:
             return
-    try:
-        import httpx
-    except ImportError:
-        return
-    with _lock:
-        if _httpx_wrapped:
-            return
-        orig_sync = httpx.Client.send
-        orig_async = httpx.AsyncClient.send
+        orig_sync = httpx_mod.Client.send
+        orig_async = httpx_mod.AsyncClient.send
 
         def sync_send(self, request, *args, **kwargs):
             before = _seq
@@ -576,9 +609,59 @@ def _wrap_httpx():
             finally:
                 _record_httpx(self, request, response, before)
 
-        httpx.Client.send = sync_send
-        httpx.AsyncClient.send = async_send
+        httpx_mod.Client.send = sync_send
+        httpx_mod.AsyncClient.send = async_send
         _httpx_wrapped = True
+
+
+class _WrappingLoader:
+    """Delegate module execution and wrap httpx once it finishes loading."""
+
+    def __init__(self, loader):
+        self._loader = loader
+
+    def create_module(self, spec):
+        creator = getattr(self._loader, 'create_module', None)
+        return creator(spec) if creator is not None else None
+
+    def exec_module(self, module):
+        self._loader.exec_module(module)
+        _wrap_httpx_module(module)
+
+    def __getattr__(self, name):
+        return getattr(self._loader, name)
+
+
+class _HttpxImportHook:
+    """Meta-path hook that avoids importing httpx eagerly at app startup."""
+
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname != 'httpx':
+            return None
+        with _lock:
+            if self in sys.meta_path:
+                sys.meta_path.remove(self)
+        spec = importlib.util.find_spec(fullname)
+        if spec is None or spec.loader is None or not hasattr(spec.loader, 'exec_module'):
+            return spec
+        spec.loader = _WrappingLoader(spec.loader)
+        return spec
+
+
+def _wrap_httpx():
+    global _httpx_hook
+    with _lock:
+        if _httpx_wrapped:
+            return
+        loaded = sys.modules.get('httpx')
+    if loaded is not None:
+        _wrap_httpx_module(loaded)
+        return
+    with _lock:
+        if _httpx_wrapped or _httpx_hook is not None:
+            return
+        _httpx_hook = _HttpxImportHook()
+        sys.meta_path.insert(0, _httpx_hook)
 
 
 def install():
@@ -675,11 +758,11 @@ def _write_search_file(data, entries, more):
     target_dir = Path(data)
     target = target_dir / SEARCH_FILE
     if target.is_symlink():
-        return
+        return False
     try:
         target_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     except OSError:
-        return
+        return False
     payload = json.dumps({'entries': entries, 'more': int(more)}, sort_keys=True, separators=(',', ':')).encode('utf-8')
     temp_path = None
     try:
@@ -694,10 +777,18 @@ def _write_search_file(data, entries, more):
             raise
         with suppress(OSError):
             os.chmod(temp_path, 0o600)
-        os.replace(temp_path, target)
-        temp_path = None
+        for attempt in range(5):
+            try:
+                os.replace(temp_path, target)
+                temp_path = None
+                return True
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                time.sleep(0.02 * (attempt + 1))
+        return False
     except OSError:
-        pass
+        return False
     finally:
         if temp_path is not None:
             with suppress(OSError):
@@ -798,13 +889,16 @@ def child(data):
         with _lock:
             if not _dirty:
                 return
+            flushed_seq = _seq
             current = {name: list(row) for name, row in _entries.items()}
             current_more = len(_overflow_hashes) + _overflow_more
-            _dirty = False
         if not current and not current_more:
             return
         merged, overflow = _merge_maps(base_entries, current)
-        _write_search_file(data, merged, base_more + current_more + overflow)
+        if _write_search_file(data, merged, base_more + current_more + overflow):
+            with _lock:
+                if _seq == flushed_seq:
+                    _dirty = False
 
     def loop():
         while not stop.wait(FLUSH_INTERVAL):

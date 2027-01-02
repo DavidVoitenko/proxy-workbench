@@ -33,7 +33,7 @@ class AskedUiTests(unittest.TestCase):
 
     def open(self, place='?ob=asked', lang='ru', width=1280, height=800):
         self.page.set_viewport_size(dict(width=width, height=height))
-        self.page.add_init_script(f"localStorage.setItem('proxy-workbench-lang', '{lang}')")
+        self.page.add_init_script(f"try {{ localStorage.setItem('proxy-workbench-lang', '{lang}') }} catch {{}}")
         self.page.goto(self.url + place + '#unblock')
         self.until("document.querySelector('#ob-hero').dataset.phase !== 'loading'")
         return self.page.locator('#ob-asked')
@@ -100,6 +100,28 @@ class AskedUiTests(unittest.TestCase):
         sheet_overflow = sheet.evaluate('el => el.scrollWidth - el.clientWidth')
         self.assertLessEqual(sheet_overflow, 0)
         self.assertNotRegex(sheet.inner_text(), r'workspace\.|undefined')
+
+    def test_dark_theme_vpn_contrast_and_arabic_rtl_390px_host_alignment(self):
+        from playwright.sync_api import expect
+        sheet = self.open(place='?ob=asked', lang='ru', width=1280, height=800)
+        expect(sheet.locator('.ob-asked-vpn')).to_be_visible()
+        self.page.evaluate("document.documentElement.dataset.theme = 'dark'")
+        vpn_color = sheet.locator('.ob-asked-vpn').evaluate("el => getComputedStyle(el).color")
+        parts = [int(x) for x in vpn_color.replace('rgba(', '').replace('rgb(', '').rstrip(')').split(',')[:3]]
+        self.assertGreaterEqual(parts[1], 180, f'Dark theme .ob-asked-vpn color too dark: {vpn_color}')
+
+        self.page.goto('about:blank')
+        sheet = self.open(place='?ob=asked', lang='ar', width=390, height=844)
+        expect(sheet.locator('.ob-asked-row')).to_have_count(3)
+        self.assertEqual(self.page.evaluate('document.documentElement.dir'), 'rtl')
+        offsets = self.page.evaluate("""() =>
+            [...document.querySelectorAll('#ob-asked .ob-asked-row')].map(row => {
+                const host = row.querySelector('bdi.ob-asked-host');
+                return row.getBoundingClientRect().right - host.getBoundingClientRect().right;
+            })
+        """)
+        for gap in offsets:
+            self.assertLessEqual(gap, 4, f'Host not right-aligned in Arabic RTL 390px: offsets={offsets}')
 
 
 if __name__ == '__main__':

@@ -12,6 +12,7 @@ function createAsked(kit) {
   document.querySelector('.ob-tiles [data-ob-open="safe"]')?.after(el('asked-tile'));
   $('ob-safe')?.append(el('asked-from-safe'));
   el('panel-body').append(sheet);
+  coreNote('www.gstatic.com');
 
   const routeText = direct => label(direct ? 'direct' : 'vpn');
   const reasonText = reason => label('reason.' + (ORDER.includes(reason) ? reason : 'unknown'));

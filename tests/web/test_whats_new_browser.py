@@ -222,6 +222,85 @@ class WhatsNewBrowserTests(unittest.TestCase):
                 }""")
                 self.assertEqual(report, {'overflowPage': False, 'overflowDialog': False, 'bad': []})
 
+    def test_show_and_tell_a_friend_do_not_steal_focus_back_to_about(self):
+        from playwright.sync_api import expect
+        self.page.goto(self.url + '#scan')
+        self.page.locator('#sidebar-about').click()
+        self.page.locator('#gh-whats-new').click()
+        dialog = self.page.locator('#wn-dialog')
+        expect(dialog).to_be_visible()
+
+        dialog.locator('#wn-tell').click()
+        expect(dialog).to_be_hidden()
+        self.page.wait_for_timeout(100)
+        in_about = self.page.evaluate("Boolean(document.querySelector('#gh-about')?.contains(document.activeElement))")
+        active_id = self.page.evaluate("document.activeElement?.id || ''")
+        self.assertTrue(in_about, f'Focus left #gh-about (active={active_id!r})')
+        self.assertNotEqual(active_id, 'sidebar-about')
+
+        self.page.keyboard.press('Escape')
+        self.page.locator('#sidebar-about').click()
+        self.page.locator('#gh-whats-new').click()
+        expect(dialog).to_be_visible()
+        dialog.locator('.wn-card[data-wn-item="spare"] .wn-show').click()
+        expect(dialog).to_be_hidden()
+        self.page.wait_for_timeout(150)
+        active_id = self.page.evaluate("document.activeElement?.id || ''")
+        self.assertNotEqual(active_id, 'sidebar-about', 'Show stole focus back to #sidebar-about')
+
+    def test_transient_catalog_failure_retries_on_reopen_and_no_empty_flash_while_loading(self):
+        from playwright.sync_api import expect
+        attempts = {'n': 0}
+
+        def handle_catalog(route):
+            attempts['n'] += 1
+            if attempts['n'] == 1:
+                return route.fulfill(status=500, content_type='application/json', body='{}')
+            return route.fulfill(json=WHATS_NEW)
+
+        # Use a fresh page so the intentional HTTP 500 does not trip the shared fixture's >=400 cleanup check.
+        err_page = self.context.new_page()
+        try:
+            err_page.set_default_timeout(8000)
+            err_page.route('**/whats-new.json', handle_catalog)
+            err_page.goto(self.url + '#scan')
+            err_page.locator('#sidebar-about').click()
+            err_page.locator('#gh-whats-new').click()
+            dialog = err_page.locator('#wn-dialog')
+            expect(dialog).to_be_visible()
+            err_page.wait_for_timeout(200)
+            expect(dialog.locator('.wn-card')).to_have_count(0)
+            expect(dialog.locator('#wn-empty')).to_be_visible()
+            err_page.keyboard.press('Escape')
+            expect(dialog).to_be_hidden()
+
+            err_page.locator('#sidebar-about').click()
+            err_page.locator('#gh-whats-new').click()
+            expect(dialog).to_be_visible()
+            expect(dialog.locator('.wn-card')).to_have_count(len(WHATS_NEW['items']))
+            self.assertGreaterEqual(attempts['n'], 2)
+        finally:
+            err_page.close()
+
+        # Fresh page with delayed catalog fetch: #wn-empty must stay hidden while loading.
+        page2 = self.context.new_page()
+        try:
+            page2.set_default_timeout(8000)
+            def delayed_catalog(route):
+                page2.wait_for_timeout(250)
+                return route.fulfill(json=WHATS_NEW)
+            page2.route('**/whats-new.json', delayed_catalog)
+            page2.goto(self.url + '#scan')
+            page2.locator('#sidebar-about').click()
+            page2.locator('#gh-whats-new').click()
+            dlg2 = page2.locator('#wn-dialog')
+            expect(dlg2).to_be_visible()
+            empty_hidden = dlg2.locator('#wn-empty').evaluate("el => el.hidden")
+            self.assertTrue(empty_hidden, '#wn-empty flashed visible while catalog was still loading')
+            expect(dlg2.locator('.wn-card')).to_have_count(len(WHATS_NEW['items']))
+        finally:
+            page2.close()
+
 
 if __name__ == '__main__':
     unittest.main()

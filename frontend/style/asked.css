@@ -6,14 +6,14 @@
 #page-unblock .ob-asked-group h3 { margin: 0 0 8px; font-size: 15px; }
 #page-unblock .ob-asked-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--pw-border, rgba(127, 127, 127, 0.25)); }
 #page-unblock .ob-asked-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; padding: 10px 0; border-bottom: 1px solid var(--pw-border, rgba(127, 127, 127, 0.2)); min-width: 0; }
-#page-unblock .ob-asked-host { font-weight: 600; overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
+#page-unblock .ob-asked-host { font-weight: 600; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
 #page-unblock .ob-asked-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; color: var(--pw-muted, inherit); }
 #page-unblock .ob-asked-route { font-weight: 500; }
 #page-unblock .ob-asked-direct { color: var(--pw-amber, #b45309); }
-#page-unblock .ob-asked-vpn { color: var(--pw-green, #047857); }
+#page-unblock .ob-asked-vpn { color: var(--pw-accent-text, #066547); }
 #page-unblock .ob-asked-empty { margin: 14px 0; }
 #page-unblock .ob-asked-notes { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--pw-border, rgba(127, 127, 127, 0.2)); display: flex; flex-direction: column; gap: 8px; }
 #page-unblock .ob-asked-notes p { margin: 0; }
 @media (max-width: 520px) {
-  #page-unblock .ob-asked-row { flex-direction: column; align-items: stretch; gap: 4px; }
+  #page-unblock .ob-asked-row { flex-direction: column; align-items: flex-start; gap: 4px; }
 }
