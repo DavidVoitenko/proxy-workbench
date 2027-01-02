@@ -9464,6 +9464,31 @@ const messages = {
     'workspace.unblock.usual.was.silent': "Usually: a message appears on the screen",
     'workspace.unblock.usual.row.ads': "Ads and trackers are blocked",
     'workspace.unblock.usual.was.ads': "Usually: they are not",
+    'workspace.unblock.asked.title': "What the program contacted",
+    'workspace.unblock.asked.lead': "Since start ({time}). The list stays in memory and disappears when the program closes.",
+    'workspace.unblock.asked.reading': "Reading the list…",
+    'workspace.unblock.asked.none': "Since start, the program has not contacted any host name yet.",
+    'workspace.unblock.asked.refresh': "Refresh",
+    'workspace.unblock.asked.copy': "Copy list",
+    'workspace.unblock.asked.direct': "direct",
+    'workspace.unblock.asked.vpn': "via VPN",
+    'workspace.unblock.asked.count': "×{count}",
+    'workspace.unblock.asked.more': "More host names above the limit (not shown): {count}",
+    'workspace.unblock.asked.coreNote': "The VPN core (Mihomo) runs separately. Your traffic goes through it, and the core itself checks the server via {host}.",
+    'workspace.unblock.asked.ipNote': "Proxies and servers that are tested only by their numeric IP address are not listed here.",
+    'workspace.unblock.asked.searchExcluded': "Proxy search is not included here; its sources are in the Sources section.",
+    'workspace.unblock.asked.reason.lists': "Server and proxy lists",
+    'workspace.unblock.asked.reason.updates': "App updates",
+    'workspace.unblock.asked.reason.check': "Connection and site checks",
+    'workspace.unblock.asked.reason.address': "Address checks",
+    'workspace.unblock.asked.reason.names': "Name services (DNS)",
+    'workspace.unblock.asked.reason.countries': "Country and network database",
+    'workspace.unblock.asked.reason.calls': "Call checks (STUN)",
+    'workspace.unblock.asked.reason.tor': "Tor and its bridges",
+    'workspace.unblock.asked.reason.warp': "Cloudflare WARP",
+    'workspace.unblock.asked.reason.cloud': "Optional services and providers",
+    'workspace.unblock.asked.reason.chosen': "From a list or site you chose",
+    'workspace.unblock.asked.reason.unknown': "Reason not recorded",
     'workspace.unblock.usual.row.minecraft': "Minecraft goes past the VPN",
     'workspace.unblock.usual.was.minecraft': "Usually: through the VPN",
     'workspace.unblock.usual.row.hide': "Your address is always hidden",
@@ -22638,6 +22663,31 @@ const messages = {
     'workspace.unblock.usual.was.silent': "Обычно: на экране появляется сообщение",
     'workspace.unblock.usual.row.ads': "Реклама и слежка блокируются",
     'workspace.unblock.usual.was.ads': "Обычно: нет",
+    'workspace.unblock.asked.title': "Куда программа ходила сама",
+    'workspace.unblock.asked.lead': "С запуска {time}. Список лежит в памяти и исчезает, когда программа закрывается.",
+    'workspace.unblock.asked.reading': "Читаем список…",
+    'workspace.unblock.asked.none': "С запуска программа ещё не обращалась ни к одному имени сайта.",
+    'workspace.unblock.asked.refresh': "Обновить",
+    'workspace.unblock.asked.copy': "Скопировать список",
+    'workspace.unblock.asked.direct': "напрямую",
+    'workspace.unblock.asked.vpn': "через VPN",
+    'workspace.unblock.asked.count': "×{count}",
+    'workspace.unblock.asked.more': "Ещё имён сверх лимита (не показаны): {count}",
+    'workspace.unblock.asked.coreNote': "Ядро VPN (Mihomo) работает отдельно. Через него идёт ваш трафик, а само оно проверяет сервер через {host}.",
+    'workspace.unblock.asked.ipNote': "Прокси и серверы, которые проверяются только по цифровому адресу (IP), в этом списке не показаны.",
+    'workspace.unblock.asked.searchExcluded': "Поиск прокси здесь не учтён, его источники стоят в разделе «Источники».",
+    'workspace.unblock.asked.reason.lists': "Списки серверов и прокси",
+    'workspace.unblock.asked.reason.updates': "Обновления программы",
+    'workspace.unblock.asked.reason.check': "Проверка связи и сайтов",
+    'workspace.unblock.asked.reason.address': "Проверка вашего адреса",
+    'workspace.unblock.asked.reason.names': "Службы имён (DNS)",
+    'workspace.unblock.asked.reason.countries': "База стран и сетей",
+    'workspace.unblock.asked.reason.calls': "Проверка звонков (STUN)",
+    'workspace.unblock.asked.reason.tor': "Tor и его мосты",
+    'workspace.unblock.asked.reason.warp': "Cloudflare WARP",
+    'workspace.unblock.asked.reason.cloud': "Дополнительные службы и провайдеры",
+    'workspace.unblock.asked.reason.chosen': "Из списка или сайта, который выбрали вы",
+    'workspace.unblock.asked.reason.unknown': "Причина не записана",
     'workspace.unblock.usual.row.minecraft': "Minecraft идёт мимо VPN",
     'workspace.unblock.usual.was.minecraft': "Обычно: через VPN",
     'workspace.unblock.usual.row.hide': "Ваш адрес всегда скрыт",
@@ -36344,6 +36394,135 @@ function createUsual(kit) {
       else if (trouble && !asked) { asked = true; look().then(found => { rows = found; drawHelp(); }, () => {}); }
     },
     language() { if (rows) draw(); },
+  };
+}
+// Host names the program itself contacted since start, grouped by reason.
+// Kept in memory only; the service action `asked` merges the child proxy-search file on read without writing.
+function createAsked(kit) {
+  const {el, node, work, notice, copy, list, part, moment, clockTime} = kit;
+  const label = (key, values) => kit.label('asked.' + key, values);
+  const own = part('asked');
+  if (!own) return {render() {}};
+  const sheet = el('asked');
+  const ORDER = ['lists', 'updates', 'check', 'address', 'names', 'countries', 'calls', 'tor', 'warp', 'cloud', 'chosen', 'unknown'];
+  let data = null;
+
+  document.querySelector('.ob-tiles [data-ob-open="safe"]')?.after(el('asked-tile'));
+  $('ob-safe')?.append(el('asked-from-safe'));
+  el('panel-body').append(sheet);
+
+  const routeText = direct => label(direct ? 'direct' : 'vpn');
+  const reasonText = reason => label('reason.' + (ORDER.includes(reason) ? reason : 'unknown'));
+
+  function bdi(text, cls = '') {
+    const item = node('bdi', cls, text);
+    item.dir = 'ltr';
+    return item;
+  }
+
+  function coreNote(host) {
+    const box = el('asked-core-note');
+    const template = label('coreNote', {host: '\u0000'});
+    const [before, after = ''] = template.split('\u0000');
+    box.replaceChildren(before, bdi(host || 'www.gstatic.com'), after);
+  }
+
+  function groupRows(rows) {
+    const buckets = new Map();
+    for (const row of list(rows)) {
+      const key = ORDER.includes(row.reason) ? row.reason : 'unknown';
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(row);
+    }
+    return ORDER.filter(key => buckets.has(key)).map(key => [key, buckets.get(key)]);
+  }
+
+  function renderRow(row) {
+    const item = node('li', 'ob-asked-row');
+    const host = bdi(String(row.host || ''), 'ob-asked-host');
+    const meta = node('div', 'ob-asked-meta');
+    const route = node('span', 'ob-asked-route ' + (row.direct ? 'ob-asked-direct' : 'ob-asked-vpn'), routeText(Boolean(row.direct)));
+    const count = node('span', 'ob-asked-count', label('count', {count: Number(row.count) || 0}));
+    count.dir = 'ltr';
+    const timeText = row.last ? clockTime(row.last) : '—';
+    const last = node('span', 'ob-asked-time', timeText);
+    last.dir = 'ltr';
+    meta.append(route, count, last);
+    item.append(host, meta);
+    return item;
+  }
+
+  function draw() {
+    if (!data) {
+      el('asked-lead').textContent = label('reading');
+      el('asked-groups').replaceChildren();
+      el('asked-copy').hidden = true;
+      el('asked-more').hidden = true;
+      coreNote('www.gstatic.com');
+      return;
+    }
+    const since = data.started_at ? moment(data.started_at) : '—';
+    el('asked-lead').textContent = label('lead', {time: since});
+    const groups = groupRows(data.rows);
+    if (!groups.length) {
+      el('asked-groups').replaceChildren(node('p', 'hint ob-asked-empty', label('none')));
+    } else {
+      el('asked-groups').replaceChildren(...groups.map(([reason, rows]) => {
+        const section = node('section', 'ob-asked-group');
+        section.dataset.reason = reason;
+        const heading = node('h3', '', reasonText(reason));
+        const items = node('ul', 'ob-asked-list');
+        items.append(...rows.map(renderRow));
+        section.append(heading, items);
+        return section;
+      }));
+    }
+    const more = Number(data.more) || 0;
+    el('asked-more').hidden = more <= 0;
+    el('asked-more').textContent = more > 0 ? label('more', {count: more}) : '';
+    el('asked-copy').hidden = !groups.length;
+    el('asked-search-note').hidden = data.search_included !== false;
+    coreNote(data.core_check_host || 'www.gstatic.com');
+  }
+
+  async function read() {
+    const reply = await api('/api/unblock', {action: 'asked'});
+    if (reply?.ok !== true) throw kit.fault(reply?.code);
+    data = reply;
+    draw();
+  }
+
+  function copyList() {
+    if (!data) return;
+    const lines = [label('lead', {time: data.started_at ? moment(data.started_at) : '—'})];
+    for (const [reason, rows] of groupRows(data.rows)) {
+      lines.push('', reasonText(reason));
+      for (const row of rows) {
+        const timeText = row.last ? clockTime(row.last) : '—';
+        lines.push(`- ${row.host} — ${routeText(Boolean(row.direct))}, ${label('count', {count: Number(row.count) || 0})}, ${timeText}`);
+      }
+    }
+    const more = Number(data.more) || 0;
+    if (more > 0) lines.push('', label('more', {count: more}));
+    copy('asked', lines.join('\n'));
+  }
+
+  el('asked-refresh').onclick = () => {
+    notice('asked', null);
+    work('asked', read);
+  };
+  el('asked-copy').onclick = copyList;
+  sheet.addEventListener('toggle', () => {
+    if (!sheet.open) return;
+    notice('asked', null);
+    work('asked', read);
+  });
+
+  return {
+    render() {},
+    language() {
+      draw();
+    },
   };
 }
 // Two lines of the first page. After a connection: how long it was, through which country and how much came and went.
