@@ -388,6 +388,19 @@
   "guide_ok": true
  },
  {
+  "id": "whats-new-dialog",
+  "group": "Обновления",
+  "level": "simple",
+  "ru": "Посмотреть, что нового, прямо в программе",
+  "en": "See what is new inside the app",
+  "what_ru": "Показывает главные изменения версии с кнопкой «Показать» для каждого места, ссылкой на полный список изменений и кнопкой «Рассказать другу».",
+  "what_en": "Shows the main changes of the version with a Show button for each place, a link to the full release notes, and Tell a friend.",
+  "where": "Строка после обновления → «что нового»; либо О проекте → Что нового",
+  "where_en": "Line after an update → “what is new”; or About the project → What is new",
+  "guide": "docs/program/about-page.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "check-downloads-offline-ui",
   "group": "Обновления",
   "level": "expert",

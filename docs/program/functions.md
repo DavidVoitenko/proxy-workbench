@@ -1,5 +1,5 @@
 ---
-title: "All 1,453 functions"
+title: "All 1,454 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,453 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.7.0 includes 1,453 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.7.0 includes 1,454 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -916,6 +916,7 @@ Version 4.7.0 includes 1,453 functions. Everyday tasks come first, followed by a
 
 - [Update the installed app automatically](auto-update.md). Checks GitHub daily, verifies the update, backs up data, and installs it with rollback on failure.
 - [Check version notices without automatic updates](version-notice.md). Without background mode, checks GitHub manually or daily, shows release notes, and lets you skip a version.
+- [See what is new inside the app](about-page.md). Shows the main changes of the version with a Show button for each place, a link to the full release notes, and Tell a friend. · `Line after an update → “what is new”; or About the project → What is new`
 - [Check for a staged update early](auto-update.md). Use Check now to get an available release before the 48-hour wait ends. If the program learns that a release has been withdrawn, it cancels installation. · `How it works → Updates → Check now`
 - [Keep the connection during an update](auto-update.md). On Mac and Linux the new version takes over the running connection, so downloads and open pages are not cut. It is off at first. · `How it works → Updates → Keep the connection during an update`
 - [Backup download places on desktop](../start/without-internet.md). Optionally looks for server lists at your own HTTPS address too when GitHub does not respond. Only lists with our signature are accepted. For now updates are only on GitHub. The source appears in Diagnostics. · `How it works → Updates → Backup download places`
