@@ -1,13 +1,12 @@
 /* 24-language system font stacks and RTL layout adjustments (fa, ar, ur).
    No fonts are bundled; every stack uses fonts shipped by the operating system. */
 
+/* Urdu too: the page Internet always had this font, and beside it the tall slanting letters of a Nastaliq font covered each other
+   and gave the digits of an address the look of a book. */
 :root:lang(fa),
+:root:lang(ur),
 :root:lang(ar) {
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Vazirmatn", "SF Arabic", "Geeza Pro", "Tahoma", "Noto Sans Arabic", "Droid Arabic Naskh", sans-serif;
-}
-
-:root:lang(ur) {
-  --font: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", -apple-system, BlinkMacSystemFont, "Segoe UI", "SF Arabic", "Geeza Pro", "Tahoma", "Noto Sans Arabic", sans-serif;
 }
 
 :root:lang(ur) body {
