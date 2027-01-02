@@ -196,7 +196,8 @@ class Virtual:
                 self.run('sudo systemctl suspend --no-block', 10, False)
             with suppress(CheckFailed):
                 return wait(lambda: self.tell('query-status')['status'] == 'suspended', 'awake', 12)
-        raise CheckFailed('did_not_fall_asleep', self.run('journalctl -b --no-pager | grep -iE "suspend|sleep|PM:" | tail -40', 20, False))
+        raise CheckFailed('did_not_fall_asleep', self.run(
+            'sudo journalctl -b --no-pager | grep -iE "suspend|sleep|PM:|freez" | grep -v sudo | tail -40; systemctl list-jobs', 20, False))
 
     def link(self, name, up):
         self.tell('set_link', name=f'card-{name}', up=up)
@@ -380,7 +381,17 @@ class Bench:
         require(pack.wait(10) == 0, 'not_carried', str(folder))
 
     def enter(self):
-        self.inside = Inside(self.virtual, self.world)
+        self.inside, self.slept = Inside(self.virtual, self.world), False
+
+    def again(self):
+        """The same computer after a restart, in its first network."""
+        with suppress(Exception):
+            self.inside.child.kill()
+        for name, up in (('net0', True), ('net1', False)):
+            self.virtual.link(name, up)
+        self.virtual.tell('system_reset')
+        self.boot = self.virtual.up(before=self.boot)
+        self.enter()
 
     def options(self, case):
         return dict(device=not case.browser, system_proxy=case.browser, kill_switch=case.promise, mode='all', auto=False)
@@ -464,6 +475,7 @@ def play(bench, case):
     else:
         if case.what == 'sleep':
             virtual.sleep()
+            bench.slept = True
             time.sleep(25)
             if case.how == 'other':
                 virtual.link('net0', False)
@@ -543,17 +555,13 @@ def run(way, only):
             if way and case.browser != (way == 'browser') or only and not re.search(only, case.name) or time.monotonic() > end:
                 continue
             try:
+                if case.what == 'sleep' and bench.slept:
+                    bench.again()               # This virtual machine falls asleep once after each start.
                 rows.append(play(bench, case))
             except (CheckFailed, OSError, subprocess.SubprocessError) as exc:
                 rows.append(dict(case=case.name, faults=[f'{getattr(exc, "code", exc)} {getattr(exc, "detail", "")}'[:3000]]))
-                # A fresh computer for the next one.
-                with suppress(Exception):
-                    bench.inside.child.kill()
-                    for name, up in (('net0', True), ('net1', False)):
-                        bench.virtual.link(name, up)
-                    bench.virtual.tell('system_reset')
-                    bench.boot = bench.virtual.up(before=bench.boot)
-                    bench.enter()
+                with suppress(Exception):       # A fresh computer for the next one.
+                    bench.again()
             print(('ok     ' if not rows[-1]['faults'] else 'FAULT  ') + json.dumps(rows[-1]), file=sys.stderr, flush=True)
         with suppress(Exception):
             print(bench.inside.do('tail', 20), file=sys.stderr, flush=True)
