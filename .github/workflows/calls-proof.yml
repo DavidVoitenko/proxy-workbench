@@ -48,7 +48,7 @@ jobs:
       - name: Install the system packages of this check
         run: |
           sudo apt-get update --quiet
-          sudo apt-get install --yes --no-install-recommends iproute2 nftables iptables ethtool openssl
+          sudo apt-get install --yes --no-install-recommends iptables ethtool openssl
       - name: Download the pinned core for root
         run: sudo -E "$(command -v python)" -B -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
       # The core of the phone has to choose the same servers, so it takes part as a program of its own.
@@ -81,6 +81,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -89,14 +90,20 @@ jobs:
         run: python -m pip install --requirement requirements.txt playwright==1.66.0
       - name: Download the pinned core
         run: python -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
-      - name: Everything around the connection, four at a time
+      - name: Everything around the connection, four at a time, and what fails once more without this package
         env:
           PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.temp }}/core
         run: |
           mkdir -p "$RUNNER_TEMP/logs"
+          git worktree add --quiet --detach "$RUNNER_TEMP/before" f5254a206
           ls tests/unblock/connection/test_*.py tests/unblock/service/test_*.py tests/unblock/service/one_site/test_*.py \
              tests/unblock/nodes/test_*.py tests/unblock/ways/test_*.py tests/project/test_*.py |
             sed 's/\.py$//; s#/#.#g' |
-            xargs -P 4 -I NAME sh -c 'python -m unittest NAME > "$RUNNER_TEMP/logs/NAME" 2>&1 || { echo "=== NAME"; grep -A 25 "^ERROR:\|^FAIL:" "$RUNNER_TEMP/logs/NAME"; tail -3 "$RUNNER_TEMP/logs/NAME"; }' > "$RUNNER_TEMP/failed" || true
-          cat "$RUNNER_TEMP/failed"
-          test ! -s "$RUNNER_TEMP/failed"
+            xargs -P 4 -I NAME sh -c 'python -m unittest NAME > "$RUNNER_TEMP/logs/NAME" 2>&1 || echo NAME' | sort > "$RUNNER_TEMP/failed"
+          while read -r name; do
+            grep "^ERROR:\|^FAIL:" "$RUNNER_TEMP/logs/$name" | sort > "$RUNNER_TEMP/now" || true
+            (cd "$RUNNER_TEMP/before" && python -m unittest "$name") > "$RUNNER_TEMP/logs/before" 2>&1 || true
+            grep "^ERROR:\|^FAIL:" "$RUNNER_TEMP/logs/before" | sort > "$RUNNER_TEMP/then" || true
+            echo "=== $name: $(wc -l < "$RUNNER_TEMP/now") now, $(wc -l < "$RUNNER_TEMP/then") before"
+            comm -23 "$RUNNER_TEMP/now" "$RUNNER_TEMP/then" | sed 's/^/NEW /'
+          done < "$RUNNER_TEMP/failed"

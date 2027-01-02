@@ -64,6 +64,7 @@ jobs:
           - {check: System DNS, os: ubuntu-24.04, script: system_dns.py, root: true}
           - {check: IPv6 prefix, os: ubuntu-24.04, script: ipv6_prefix_linux.py, root: true, packages: ndppd openssl}
           - {check: Sharing behind a router, os: ubuntu-24.04, script: friend_router_linux.py, root: true, core: true, packages: miniupnpd-nftables nftables openssl curl}
+          - {check: Calls and video through servers of our own, os: ubuntu-24.04, script: calls_linux.py, root: true, core: true, packages: iptables ethtool openssl}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

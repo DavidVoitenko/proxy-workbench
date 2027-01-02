@@ -6,9 +6,9 @@ person and one for a friend. Each VPN server is the pinned core, and its cable h
 set here. So the numbers of the program can be compared with the truth, and it is the whole program that runs: the
 service, the session, the core and the datagrams through it. Nothing leaves the machine.
 
-    sudo GITHUB_ACTIONS=true python3 packaging/native_checks/calls_linux.py --core DATA --out report.json
+    sudo GITHUB_ACTIONS=true python3 packaging/native_checks/calls_linux.py --core DATA
 
-Needs root, iproute2, nftables, iptables, ethtool and openssl. With `--go TEST_BINARY` the core of the Android app chooses among the same
+Needs root, iproute2, iptables, ethtool and openssl. With `--go TEST_BINARY` the core of the Android app chooses among the same
 servers: TEST_BINARY is that of native/android-vpn/engine with the file that `--phone-test` prints. With `--chromium` a
 browser talks through the VPN with a browser at the friend. DATA is a folder where
 `python -m proxy_workbench.vpn_distribution` installed the core. The check refuses to run outside GitHub Actions.
@@ -543,9 +543,9 @@ def part_purposes(folder, core, log):
 
 
 def dead(name, wanted):
-    """Nothing gets in or out of a server any more, as after a power cut."""
-    run('ip', 'netns', 'exec', f'pwbc{name}', 'nft', *(('-f', '-') if wanted else ('delete', 'table', 'inet', 'dead')), check=wanted,
-        **(dict(input='add table inet dead\nadd chain inet dead in { type filter hook input priority -5; policy drop; }\n') if wanted else {}))
+    """Nothing gets into a server any more, as after a power cut."""
+    run('ip', 'netns', 'exec', f'pwbc{name}', 'iptables', '-P', 'INPUT', 'DROP' if wanted else 'ACCEPT')
+    run('ip', 'netns', 'exec', f'pwbc{name}', 'iptables', *(('-I', 'INPUT', '1') if wanted else ('-D', 'INPUT')), '-j', 'DROP', check=wanted)
 
 
 def line_bytes():
@@ -862,7 +862,7 @@ def main():
         return print(PHONE)
     parser = argparse.ArgumentParser(description=__doc__.partition('\n')[0])
     parser.add_argument('--core', type=Path, required=True)
-    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--out', type=Path, help='a file for all numbers')
     parser.add_argument('--go', type=Path, help='the test binary of native/android-vpn/engine')
     parser.add_argument('--chromium', action='store_true')
     parser.add_argument('--only', action='append', choices=sorted(PARTS))
@@ -917,7 +917,8 @@ def main():
                     os.kill(int(number), signal.SIGKILL)
             run('ip', 'netns', 'del', space, check=False)
             shutil.rmtree(Path('/etc/netns', space), ignore_errors=True)
-        options.out.write_text(json.dumps(dict(passed=sorted(report), failed=sorted(failed), found=report), indent=1) + '\n')
+        if options.out:
+            options.out.write_text(json.dumps(dict(passed=sorted(report), failed=sorted(failed), found=report), indent=1) + '\n')
     print(json.dumps(report, indent=1))
     if failed:
         raise SystemExit(f'failed: {", ".join(failed)}')
