@@ -115,6 +115,17 @@ class ClosedNetworksTests(unittest.TestCase):
         self.assertEqual(report.gained(now, before), ['open: a server http · rare: was "cut" and is "yes"'])
         self.assertEqual(report.lost(before, report.last(Path('no such table'))), [])
 
+    def test_a_page_lost_to_a_reset_counts_only_where_the_filter_resets(self):
+        def opens(profile, *pages):
+            row = self.pressed(pages=dict(zip('abcd', pages)), pages_open=False) | dict(profile=profile)
+            return self.report.summary([row])['presses'][profile]['phone']['all']['opens']
+        self.assertEqual(opens('reassembling', '2/3', '3/3', '2/3', '3/3'), 'yes')
+        self.assertEqual(opens('reassembling', '2/3', '2/3', '2/3', '3/3'), 'partly')
+        self.assertEqual(opens('names-and-freeze', '2/3', '3/3', '3/3', '3/3'), 'partly')
+        for name in self.lab.PROFILES:
+            settings = json.loads((LAB / f'profiles/{name}.json').read_text('utf-8'))['settings']
+            self.assertEqual('foreign_name_resets' in settings, name in self.report.RESETS, name)
+
     def test_a_seen_address_is_always_a_fault(self):
         report, seen = self.report, self.pressed(address_hidden=False)
         table = report.summary([seen])

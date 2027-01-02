@@ -20,6 +20,20 @@ LAST = Path(__file__).resolve().parents[2] / 'docs/_data/closed_networks.json'
 APPS = {'computer-with-core': 'computer', 'computer': 'computer, component not in the package', 'phone': 'phone'}
 #: These filters throw dice for these servers, so a single run says nothing.
 CHANCE = {('entropy-and-poison', kind) for kind in ('ss-2022', 'ss-aead', 'snell', 'mieru')}
+#: These filters reset a connection with a foreign name some seconds after it has begun, whatever is in it. So a page is lost there
+#: now and then, and a person loads it again. With more lost pages than this of the twelve the way does not pass.
+RESETS, LOST_PAGES = ('reassembling', 'reassembling-hard'), 2
+
+
+def _pages(row):
+    """(opened, asked) of all pages."""
+    rows = [list(map(int, item.split('/'))) for item in (row.get('pages') or {}).values()]
+    return sum(opened for opened, _ in rows), sum(asked for _, asked in rows)
+
+
+def _opens(row):
+    opened, asked = _pages(row)
+    return bool(row.get('pages_open')) or row['profile'] in RESETS and asked > 0 and asked - opened <= LOST_PAGES
 
 
 def cell(row):
@@ -31,10 +45,7 @@ def cell(row):
         told = row.get('told')
         return f'no: {told} after {row.get("told_after", 0):.0f} s' if told else 'no, and nothing said in time'
     words = [f'{row.get("way") or "?"}, {row["seconds"]:.0f} s']
-    pages = row.get('pages') or {}
-    opened = sum(int(item.split('/')[0]) for item in pages.values())
-    asked = sum(int(item.split('/')[1]) for item in pages.values())
-    words.append(f'pages {opened}/{asked}')
+    words.append('pages {}/{}'.format(*_pages(row)))
     words.append('1 MB whole' if row.get('big_whole') else f'1 MB cut at {row.get("big_bytes", 0) // 1024} KB')
     if 'long_whole' in row:
         words.append('12 s in one piece' if row['long_whole'] else f'a long connection cut after {row["long_seconds"]:.0f} s')
@@ -63,7 +74,7 @@ def summary(rows):
         if not row.get('connected'):
             seen[row['scenario']] = {'opens': 'no', **({'broken': True} if row.get('error') else {})}
             continue
-        seen[row['scenario']] = {'opens': 'yes' if row.get('pages_open') and row.get('big_whole') else 'partly', 'way': row.get('way'),
+        seen[row['scenario']] = {'opens': 'yes' if _opens(row) and row.get('big_whole') else 'partly', 'way': row.get('way'),
                                  'seconds': round(row['seconds']), 'hidden': bool(row.get('address_hidden'))}
     return found
 

@@ -54,7 +54,8 @@ long both need for the first server that works.
 
 `docs/_data/closed_networks.json` is the table that the page about networks shows. `report.py results --strict` compares a
 new run with it and ends red when a way passes no longer, or when a site has seen an address that was to be hidden. What
-passed the last time gets a second try before it counts as lost. To take over a new table, put the file
+passed the last time gets a second try before it counts as lost. Two filters reset connections by dice, so there two lost pages of twelve
+are forgiven (`RESETS` in `report.py`). To take over a new table, put the file
 `closed_networks.json` of the artifact `table` in its place and say in the commit what has changed.
 
 ## What a result means
