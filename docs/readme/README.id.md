@@ -96,7 +96,7 @@ Tanpa akun, statistik penggunaan, atau laporan kerusakan. [Kontak aplikasi dan d
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Cara memeriksa kami</b></summary>
 
 - GitHub membuat file dari kode ini dan menandatangani catatannya: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Lebih dari 22 000 pengujian otomatis dijalankan di Windows, macOS, dan Linux. [Lihat prosesnya](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Lebih dari 23 000 pengujian otomatis dijalankan di Windows, macOS, dan Linux. [Lihat prosesnya](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Menemukan masalah keamanan? Beri tahu kami [secara pribadi](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), bukan lewat laporan publik.
 
 Di dalamnya sudah ada [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo), program sumber terbuka yang menjalankan VPN. Jika dipasang dengan pip atau Docker, program ini akan diunduh saat koneksi pertama, ukurannya sekitar 25 MB.
@@ -444,7 +444,7 @@ Atau masukkan satu alamat, `127.0.0.1:8899`, lalu aplikasi akan mengganti proxy 
 
 </details>
 
-[Semua fitur, satu per baris · 1449](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Semua fitur, satu per baris · 1453](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

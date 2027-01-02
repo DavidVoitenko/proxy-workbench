@@ -1,5 +1,5 @@
 ---
-title: "Все функции (1450)"
+title: "Все функции (1453)"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "Все функции (1450)"
 
 [English](functions.md)
 
-В списке для версии 4.7.0 всего 1450 функций. Сначала идут повседневные задачи, затем инструменты для опытных пользователей.
+В списке для версии 4.7.0 всего 1453 функции. Сначала идут повседневные задачи, затем инструменты для опытных пользователей.
 
 - Для всех: [VPN и другие устройства](#simple-vpn) · [Прокси](#simple-proxies) · [Шлюз и API](#simple-gateway) · [Приложение для Android](#simple-phone) · [Сама программа](#simple-system)
 - Для опытных: [VPN и другие устройства](#expert-vpn) · [Прокси](#expert-proxies) · [Шлюз и API](#expert-gateway) · [Приложение для Android](#expert-phone) · [Сама программа](#expert-system)
@@ -1048,7 +1048,7 @@ title: "Все функции (1450)"
 
 ### VPN и другие устройства
 
-[В этой части 238 функций](functions-expert.ru.md#expert-vpn)
+[В этой части 241 функция](functions-expert.ru.md#expert-vpn)
 
 <a id="expert-proxies"></a>
 

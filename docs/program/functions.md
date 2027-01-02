@@ -1,5 +1,5 @@
 ---
-title: "All 1,450 functions"
+title: "All 1,453 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,450 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.7.0 includes 1,450 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.7.0 includes 1,453 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -1048,7 +1048,7 @@ Version 4.7.0 includes 1,450 functions. Everyday tasks come first, followed by a
 
 ### VPN and connected devices
 
-[238 functions in this part](functions-expert.md#expert-vpn)
+[241 functions in this part](functions-expert.md#expert-vpn)
 
 <a id="expert-proxies"></a>
 
