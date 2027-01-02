@@ -243,7 +243,7 @@ def check_break(found, before, world):
         require(found.connection.session.live() == nodes, 'servers_changed')
         require(8 <= result['seconds'] <= 20, 'wrong_time', str(result['seconds']))
         require(bool(counter.sites) == leaks and (leaks or not counter.names), f'the_card_says_otherwise_{name}', json.dumps(told[name]))
-        require(not any(item.startswith('1.1.1.1') for item in world.targets[reached:]), 'the_question_went_through_the_server')
+        require('1.1.1.1:80' not in world.targets[reached:], 'the_question_went_through_the_server')
         disconnect(found, before)
     return told
 

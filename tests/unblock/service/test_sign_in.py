@@ -135,6 +135,13 @@ class GateTests(GateCase):
         writer.close()
         self.assertIn(b'thank you', await self.get('http://192.168.88.1:8002/login', method='POST', body=b'room=12'))
 
+    async def test_a_frame_inside_of_the_page_is_no_part_of_it(self):
+        way = await self.gate(more='<iframe src="https://frame.adverts.example/"></iframe>')
+        await way.look()
+        await self.get('http://wifi.harbor-hotel.example/start')
+        self.assertFalse(way.opens('frame.adverts.example', 443))
+        self.assertFalse(way.opens('track.adverts.example', 443), 'one frame would bring everything of its owner along')
+
     async def test_a_page_cannot_lead_to_this_computer(self):
         for place in ('http://127.0.0.1:8899/api', 'http://localhost/', 'http://0/', 'http://[::1]/', 'file:///etc/passwd',
                       'http://169.254.169.254/latest', 'http://[::ffff:127.0.0.1]/'):

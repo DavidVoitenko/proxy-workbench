@@ -40,11 +40,12 @@ MOST = 12                           # Sites that may belong to one page without 
 HEAD, PAGE = 64 * 1024, 512 * 1024  # How much of an answer is looked at.
 LINE = 1024                         # An address may be cut in two by the network.
 _HEADS = frozenset({'connection', 'proxy-connection', 'keep-alive', 'proxy-authorization', 'accept-encoding', 'upgrade'})
-#: Where an answer leads: a refresh, the target of a form, a frame, or a line of script.
+#: Where an answer leads: a refresh, the target of a form, or a line of script.
 _LEADS = re.compile(
     rb'''(?is)<meta\b[^>]{0,500}?\burl\s{0,9}=\s{0,9}['"]?([^"'>\s]{1,500})|<form\b[^>]{0,500}?\baction\s{0,9}=\s{0,9}["']?([^"'>\s]{1,500})'''
-    rb'''|<i?frame\b[^>]{0,500}?\bsrc\s{0,9}=\s{0,9}["']?([^"'>\s]{1,500})'''
     rb'''|\blocation(?:\.href|\.replace|\.assign)?\s{0,9}[=(]\s{0,9}["']([^"'\s]{1,500})["']''')
+#: Some networks put their page into a frame. Inside of that page a frame is most likely an advertisement.
+_FRAMES = re.compile(rb'''(?is)<i?frame\b[^>]{0,500}?\bsrc\s{0,9}=\s{0,9}["']?([^"'>\s]{1,500})''')
 _CHUNK = re.compile(rb'\r\n[0-9a-fA-F]{1,8}\r\n')
 _DIGITS = re.compile(r'(?:[0-9]+|0x[0-9a-f]*)(?:\.(?:[0-9]+|0x[0-9a-f]*)){0,3}')
 _NAME = re.compile(r'(?=.{1,253}\Z)[a-z0-9_](?:[a-z0-9_-]{0,62})(?:\.[a-z0-9_](?:[a-z0-9_-]{0,62}))*')
@@ -179,8 +180,10 @@ class Gate:
             for name, value in heads:
                 if name == 'location':
                     self._trust(value, url)
-        for found in _LEADS.finditer(_plain(body)):
-            self._trust(next(filter(None, found.groups())).decode('latin-1'), url)
+        text = _plain(body)
+        for kind in (_LEADS, _FRAMES) if _place(url)[0] in self._own else (_LEADS,):
+            for found in kind.finditer(text):
+                self._trust(next(filter(None, found.groups())).decode('latin-1'), url)
 
     # Its own question
 

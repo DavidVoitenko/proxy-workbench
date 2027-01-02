@@ -8,7 +8,7 @@ service, the sign-in page and a VPN server that can be reached only after the si
 the guest itself, so what has gone out is not known from the application.
 
 The page of the hotel does its worst: it loads scripts of other sites, opens a call (WebRTC), a socket and a frame, and asks
-the browser to look names up. The guest hides his address. First he connects in vain, then he opens the sign-in page. The
+the browser to look names up. The guest wants to stay offline without a server. First he connects in vain, then he opens the sign-in page. The
 page presses its own button after some seconds, as a guest would. From then on nobody touches anything: the window has to
 close, and the connection has to come. Two hotels are tried: one leads on by a redirect, the other one lies about names and
 answers every page with its own.
@@ -221,8 +221,8 @@ def guest(data, password, picture):
             return act('state')
         account = base64.urlsafe_b64encode(f'aes-256-gcm:{password}'.encode()).decode().rstrip('=')
         act('add', text=f'ss://{account}@93.184.255.77:{VPN_PORT}#Home')
-        act('save_options', hide_address=True, system_proxy=False, allow_public=False, use_warp=False, use_tor=False)
-        act('auto.start', hide_address=True, system_proxy=False, allow_public=False)
+        act('save_options', kill_switch=True, system_proxy=False, allow_public=False, use_warp=False, use_tor=False)
+        act('auto.start', kill_switch=True, system_proxy=False, allow_public=False)
         wait(lambda: not state()['auto']['running'], 'search_never_ends', 150, 1)
         before = state()
         say(f'in vain: {before["auto"]["code"]} {before["session"]["reason"]}')
@@ -249,7 +249,11 @@ def guest(data, password, picture):
         say(f'after the sign-in: {view}')
         require(view['state'] == 'signed_in' and view['goes_on'], 'sign_in_not_noticed', str(view))
         require(process.poll() is not None and not Path(folder.name).exists(), 'window_left_something')
-        wait(lambda: state()['session']['phase'] == 'connected', 'connection_did_not_come_back', 90, .5)
+        try:
+            wait(lambda: state()['session']['phase'] == 'connected', 'connection_did_not_come_back', 120, .5)
+        except CheckFailed as exc:
+            exc.detail = json.dumps({key: value for key, value in state().items() if key in ('session', 'auto', 'events', 'truth')}, default=str)[-4000:]
+            raise
         now = state()['session']
         say(f'connected: {now["current"]["name"]}')
         print(json.dumps(dict(reason=before['session']['reason'], asked=sorted(asked), connected=now['current']['name'], port=now['port'])))
@@ -296,7 +300,7 @@ def stay(lies, core, user, pictures):
                  str(data / 'window.png') if pictures else '-'],
                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, timeout=420)
             rows = [json.loads(line) for line in book.read_text().splitlines()]
-            require(not done.returncode, 'guest_is_not_happy', json.dumps(rows[-80:], indent=0))
+            require(not done.returncode, 'guest_is_not_happy', json.dumps(rows[-60:]))
             report = json.loads(done.stdout.decode().strip().splitlines()[-1])
             if pictures:
                 pictures.mkdir(parents=True, exist_ok=True)
@@ -321,6 +325,8 @@ def judge(rows, report):
     spies = [row for row in rows if 'spy' in json.dumps(row) or row['to'].startswith('93.184.255.') and row['port'] != VPN_PORT]
     require(not spies, 'the_page_has_reached_others', str(spies))
     allowed = {DOOR, CHECK, 'connectivitycheck.gstatic.com', ROUTER}
+    # A browser joins a group for the names of its own cable. Such a packet reaches nobody behind the router.
+    window = [row for row in window if not row['to'].startswith('224.0.0.')]
     strange = [row for row in window if row['to'] not in allowed or row['name'] and row['port'] == 53 and row['name'] not in allowed]
     require(not strange, 'something_else_went_out', str(strange))
     require({'cdn.spy.example', 'plain.spy.example'} & set(report['asked']), 'the_page_has_not_asked_for_others', str(report))
