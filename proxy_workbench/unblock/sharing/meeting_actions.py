@@ -44,12 +44,13 @@ def unanswered(service):
 
 def protected(service):
     """A wish was switched on while a door is open. It stays open, and both the window and the list of events say so, once."""
-    hidden = conflict(service)
+    hidden, news = conflict(service), False
     for name in ('homeexit', 'sharing'):
         if (tool := service.tools.get(name)) is not None:
-            if hidden and not (getattr(tool, 'told', False) or name == 'homeexit' and service.private.get(ANSWER) is True):
-                service.event('door_open', name)
+            news |= hidden and not (getattr(tool, 'told', False) or name == 'homeexit' and service.private.get(ANSWER) is True)
             tool.told = hidden
+    if news:
+        service.event('door_open')          # One line for both doors, and without a name of ours that nobody knows.
     if not hidden and service.private.get(ANSWER) is False:
         wake.nudge(service)                 # A way home that has waited for an answer opens now.
 

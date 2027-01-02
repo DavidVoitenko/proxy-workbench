@@ -584,7 +584,7 @@ class Actions(fixture.Case):
         self.assertTrue(self.tool()['running'])
         self.assertEqual((self.tool()['asks'], self.tool()['closes'], self.codes()[-1]), (True, True, 'door_open'))
         self.service.save_options(dict(country='DE'))           # Another choice is no reason to say it again.
-        self.assertEqual(self.codes().count('door_open'), 1)
+        self.assertEqual([row['name'] for row in self.ok('state')['events'] if row['code'] == 'door_open'], [None])
         self.service.loop.run(self.service.drop('homeexit'))
         with patch.object(home_exit_actions, '_AGAIN', (0, 0)):
             back = self.service.loop.submit(home_exit_actions.come_back(self.service))
