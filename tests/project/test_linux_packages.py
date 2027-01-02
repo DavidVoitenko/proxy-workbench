@@ -183,7 +183,7 @@ class Recipes(unittest.TestCase):
         self.assertEqual({line for line in listed if line != '/opt/proxy-workbench'},
                          {'/' + name for name in names if not name.startswith('opt/')})
 
-    @unittest.skipUnless(shutil.which('bash'), 'bash is the shell of pacman')
+    @unittest.skipUnless(os.name == 'posix' and shutil.which('bash'), 'bash is the shell of pacman')
     def test_arch(self):
         """`prepare` takes the one line of the release for this very file. A similar name does not count."""
         folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
