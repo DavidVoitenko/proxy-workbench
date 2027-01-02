@@ -21,6 +21,7 @@ import http.server
 import ipaddress
 import os
 from pathlib import Path
+import random
 import shutil
 import socket
 import socketserver
@@ -205,9 +206,12 @@ def waiting(what, seconds, step=.3):
 
 
 def free_port(kind=socket.SOCK_STREAM):
-    with socket.socket(socket.AF_INET, kind) as probe:
-        probe.bind(('127.0.0.1', 0))
-        return probe.getsockname()[1]
+    """Below the numbers that a system gives to outgoing connections. One of those was taken now and then before the core came."""
+    while True:
+        number = random.randint(20000, 31000)
+        with socket.socket(socket.AF_INET, kind) as probe, suppress(OSError):
+            probe.bind(('127.0.0.1', number))
+            return number
 
 
 # --- One case ---------------------------------------------------------------
@@ -330,7 +334,8 @@ class Lab:
         mixed, folder = free_port(), self.folder / f'run-{mixed_name(case)}'
         folder.mkdir()
         options = profile.Options(direct_private=False, test_url=url)
-        (folder / 'config.yaml').write_bytes(profile.encode(profile.build(good, options, mixed_port=mixed)))
+        document = dict(profile.build(good, options, mixed_port=mixed), **{'log-level': 'warning'})     # To say why it does not run.
+        (folder / 'config.yaml').write_bytes(profile.encode(document))
         with (folder / 'core.log').open('w') as out:
             core = subprocess.Popen([self.core, '-d', str(folder), '-f', str(folder / 'config.yaml')], stdout=out,
                                     stderr=subprocess.STDOUT, creationflags=HIDDEN)
@@ -353,7 +358,7 @@ class Lab:
                 rekeyed = ', 35 questions in 35 s while the keys changed'
             return f'checked in {took:.1f} s, seen as {who}, a name, {speed:.0f} Mbit/s, upload, datagrams{rekeyed}'
         except BaseException:
-            print((folder / 'core.log').read_text(errors='replace')[-3000:], flush=True)
+            print(f'port {mixed}, the core has ended: {core.poll()}', (folder / 'core.log').read_text(errors='replace')[-3000:], flush=True)
             raise
         finally:
             core.kill()
