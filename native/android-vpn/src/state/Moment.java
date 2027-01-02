@@ -146,7 +146,8 @@ public class Moment {
         if (facts.changing || search.recovering() || facts.on && health.worked && health.busy()) return new Now(State.WEAK, facts, null, null);
         if (facts.starting || facts.on && (health.busy() || health.state == Health.State.OFF)) return new Now(State.SEARCHING, facts, null, null);
         // The country explains more than the last server of it that was tried.
-        boolean wish = search.reason().equals("country_silent") || search.reason().equals(AutoWay.SERVICES) || search.reason().equals(AutoWay.SITE);
+        boolean wish = search.reason().equals("country_silent") || search.reason().equals(AutoWay.SERVICES) || search.reason().equals(AutoWay.SITE)
+            || search.reason().equals(AutoWay.AWAY) && Trouble.servers(health.state.name().toLowerCase(Locale.ROOT)); // and without the internet no country is at fault
         boolean doubt = health.state == Health.State.UNPROVEN || health.state == Health.State.VISIBLE;
         if (facts.on) return failed(facts, !doubt && (wish || search.reason().equals(AutoWay.UNPROVEN)) ? search.reason() : health.state.name().toLowerCase(Locale.ROOT));
         if (!facts.readable) return failed(facts, "unreadable");

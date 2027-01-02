@@ -22,6 +22,8 @@ public final class Trouble {
         OWN_SILENT,         // the person's own server does not answer, and nobody has allowed one of a stranger instead
         NO_PAIR,            // two servers in a row are wanted and none were found. The person decides about one
         NO_PAIR_CLOSED,     // the same for somebody who always hides the address, so nobody asks
+        AVOIDED,            // servers answer only in countries that the person has left out, or none that is known
+        PREVIOUS_SILENT,    // the server from before a change by hand does not answer any more, and the new one goes on
         PAIR_KEPT,          // another pair was looked for in vain, and the one in use goes on
         UNPROVEN,           // the address always has to be hidden, and of no server that answers is that certain
         UNPROVEN_OWN,       // the same about a server of the person, who is asked once
@@ -54,6 +56,7 @@ public final class Trouble {
         ANY_SERVER,         // give up the chosen AI services and take the fastest server
         OWN_SERVER,         // opens the page "own server"
         ALLOW_OTHERS,       // asks for the consent to servers of other people
+        COUNTRIES,          // the page with the countries that are left out
         SETTINGS,           // the VPN page of Android
         RESET,              // asks, and then deletes what cannot be read
         TOR,                // asks whether the Tor network may be used
@@ -101,6 +104,7 @@ public final class Trouble {
             case "country_silent": return Reason.COUNTRY_SILENT;
             case AutoWay.SERVICES: return Reason.SERVICES_SILENT;
             case AutoWay.SITE: return Reason.SITE_SILENT;
+            case AutoWay.AWAY: return Reason.AVOIDED;
             case "no_key": case "subscription_unreachable": return Reason.SERVERS_SILENT;
             case AutoWay.UNPROVEN: return Reason.UNPROVEN;
             case "visible": return Reason.VISIBLE;
@@ -116,7 +120,7 @@ public final class Trouble {
     }
 
     /** The big button of a failure. Trying again is of no use before the thing itself is put right. */
-    public static Help bright(Reason reason) { return reason == Reason.SIGN_IN ? Help.SIGN_IN : reason == Reason.CLOCK ? Help.DATE : Help.RETRY; }
+    public static Help bright(Reason reason) { return reason == Reason.SIGN_IN ? Help.SIGN_IN : reason == Reason.CLOCK ? Help.DATE : reason == Reason.AVOIDED ? Help.COUNTRIES : Help.RETRY; }
 
     /** Whether a sign-in page of the network explains this end of a search. */
     static boolean portal(String code) {
@@ -134,6 +138,7 @@ public final class Trouble {
     /** After a wish in vain, while the previous connection goes on. */
     static List<Help> kept(Reason reason) {
         return reason == Reason.PAIR_KEPT ? Collections.singletonList(Help.RETRY) : reason == Reason.SERVICES_SILENT ? Arrays.asList(Help.ANY_SERVER, Help.RETRY)
+            : reason == Reason.AVOIDED ? Arrays.asList(Help.COUNTRIES, Help.RETRY) : reason == Reason.PREVIOUS_SILENT ? Collections.emptyList()
             : reason == Reason.SITE_SILENT ? Arrays.asList(Help.OWN_SERVER, Help.RETRY) : Arrays.asList(Help.FASTEST, Help.RETRY);
     }
 
@@ -159,6 +164,7 @@ public final class Trouble {
             case ONLY_APPROVED: return country || !others ? Arrays.asList(country ? Help.FASTEST : Help.ALLOW_OTHERS, Help.OTHER_NETWORK, Help.OWN_SERVER)
                 : Arrays.asList(Help.OTHER_NETWORK, Help.OWN_SERVER);
             case COUNTRY_SILENT: return Arrays.asList(Help.FASTEST, Help.RETRY, Help.OWN_SERVER);
+            case AVOIDED: return Arrays.asList(Help.COUNTRIES, others ? Help.RETRY : Help.ALLOW_OTHERS, Help.OWN_SERVER);
             case SITE_SILENT: return Arrays.asList(others ? Help.RETRY : Help.ALLOW_OTHERS, Help.OWN_SERVER);
             case SERVICES_SILENT: return others ? Arrays.asList(Help.ANY_SERVER, Help.RETRY, Help.OWN_SERVER) : Arrays.asList(Help.ALLOW_OTHERS, Help.ANY_SERVER, Help.OWN_SERVER);
             // Two servers with another country protect better than one of the wanted country.
@@ -168,7 +174,7 @@ public final class Trouble {
             case UNPROVEN: case VISIBLE: return others ? Arrays.asList(Help.RETRY, Help.OTHER_NETWORK) : Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY, Help.OTHER_NETWORK);
             case OTHER_VPN: return Arrays.asList(Help.SETTINGS, Help.RETRY);
             case NOT_ALLOWED: return locked ? Arrays.asList(Help.SETTINGS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.SETTINGS);
-            case PAIR_KEPT: case ENDED: case NO_SPACE: return Collections.singletonList(Help.RETRY);
+            case PAIR_KEPT: case PREVIOUS_SILENT: case ENDED: case NO_SPACE: return Collections.singletonList(Help.RETRY);
             case DAMAGED: return Collections.singletonList(Help.RESET);
             default: return others ? Arrays.asList(Help.RETRY, Help.OTHER_NETWORK, Help.OWN_SERVER) : Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY, Help.OWN_SERVER);
         }

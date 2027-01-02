@@ -92,6 +92,7 @@ for name in state.TextsTest state.PhoneOptionsTest state.PassingTest search.Seal
   PWB_SEEDS="$seeds" PWB_PROXY_LISTS="$out/proxy_lists.json" PWB_DIRECT_SITES="$out/direct_sites.json" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 java -cp "$out/jvm" org.proxyworkbench.vpn.servers.LocalPageTest
+for name in state.EventsTest session.UsageTest search.AwayTest servers.SharedTest; do java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"; done
 
 # Get only the public API stubs and two open-source Android build tools.
 python3 - "$OUT_DIR" "$out" "$mode" <<'PY'

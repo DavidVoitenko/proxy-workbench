@@ -46,6 +46,7 @@ import org.proxyworkbench.vpn.screens.Pages;
 import org.proxyworkbench.vpn.screens.PauseSheet;
 import org.proxyworkbench.vpn.screens.RiskScreen;
 import org.proxyworkbench.vpn.screens.Screen;
+import org.proxyworkbench.vpn.screens.SharedSiteScreen;
 import org.proxyworkbench.vpn.screens.WelcomeScreen;
 import org.proxyworkbench.vpn.screens.keys.FamilyScreen;
 import org.proxyworkbench.vpn.screens.keys.LoadScreen;
@@ -925,14 +926,17 @@ public final class MainActivity extends Activity {
         if (update) open(new UpdateScreen(true));
         else if (pause) PauseSheet.askNotificationPause(this);
         else if (file != null) openFile(file);
-        else take(text, false);
+        else take(text, false, Intent.ACTION_SEND.equals(intent.getAction()));
     }
 
     /**
      * Text from the clipboard, a code, a link or another app. Nothing is saved or contacted before the
      * person agrees on the next page. `own`: the person pasted it here and expects a download at once.
      */
-    public void take(String raw, boolean own) {
+    public void take(String raw, boolean own) { take(raw, own, false); }
+
+    /** `shared`: another app has sent it. Then a web address may be a site that does not open, and only the person knows. */
+    private void take(String raw, boolean own, boolean shared) {
         if (raw.length() > OpenNodes.MAX_BYTES) {
             say(Problem.text("too_large"), Ui.BAD);
             return;
@@ -952,6 +956,11 @@ public final class MainActivity extends Activity {
                 change.check(OpenStore.secret(this, FamilyAddress.FILE));
                 return change;
             }
+            if (shared && (kind == Incoming.SUBSCRIPTION || kind == Incoming.PAGE || kind == Incoming.UNKNOWN)) {
+                if (reason(raw).equals("error_telegram")) return Incoming.UNKNOWN; // a proxy of that messenger looks like a page
+                String site = Incoming.site(raw);
+                if (site != null) return site;
+            }
             return kind == Incoming.KEYS ? OpenNodes.parse(clean[0]) : kind;
         }, null, new Look.Answer<Object>() {
             @Override public void done(Object found) {
@@ -964,6 +973,7 @@ public final class MainActivity extends Activity {
                 else if (found == Incoming.SERIES) go(new ScanScreen(text));
                 else if (found == Incoming.SUBSCRIPTION) go(new LoadScreen(OpenNodes.subscription(text), own && text.equals(raw)));
                 else if (found == Incoming.ANSWER) say(Lang.t("take_answer"), Ui.WAIT);
+                else if (found instanceof String) go(new SharedSiteScreen((String) found, OpenNodes.subscription(text)));
                 else say(Lang.t(found == Incoming.PAGE ? "take_page" : reason(raw)), Ui.BAD);
             }
             @Override public void failed(String code) { say(Problem.text(code), Ui.BAD); }

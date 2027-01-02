@@ -195,6 +195,15 @@ public final class MomentTest {
         now = now(f -> { f.search = run; f.on = true; f.health = silent; f.nodes = OTHERS; f.wanted = "NL"; f.others = true; });
         expect(now.state == State.FAILED && now.reason == Reason.COUNTRY_SILENT && now.help.equals(Arrays.asList(Help.FASTEST, Help.RETRY, Help.OWN_SERVER)), "The country is silent");
         expect(now.on && !now(f -> f.refused = true).on, "The big button switches off what is still on");
+
+        // So do the countries that the person has left out, while the lost connection keeps everything closed. But not without the internet.
+        phone.country = false;
+        run.watch(Way.PUBLIC);
+        run.finish(AutoWay.AWAY);
+        Health offline = works(OTHERS, "\"why\":\"offline\"");
+        now = now(f -> { f.search = run; f.on = true; f.health = silent; f.nodes = OTHERS; f.others = true; });
+        expect(now.state == State.FAILED && now.reason == Reason.AVOIDED && now.help.get(0) == Help.COUNTRIES, "Nobody is left outside of these countries");
+        expect(now(f -> { f.search = run; f.on = true; f.health = offline; f.nodes = OTHERS; f.others = true; }).reason == Reason.NO_INTERNET, "The network comes first");
     }
 
     /** The page of a cafe comes before every server, also when Android finds it later than the search. */
@@ -209,7 +218,7 @@ public final class MomentTest {
         for (String code : new String[]{"no_key", "unclear", "no_internet", "allowed_only", "bypass_fails", "subscription_unreachable", "country_silent"})
             expect(Trouble.portal(code), code);
         for (String code : new String[]{"no_network", "vpn_is_on", "refused", "stopped", "not_saved", "unreadable"}) expect(!Trouble.portal(code), code);
-        for (Reason reason : Reason.values()) expect(Trouble.bright(reason) == (reason == Reason.SIGN_IN ? Help.SIGN_IN : reason == Reason.CLOCK ? Help.DATE : Help.RETRY), "The big button: " + reason);
+        for (Reason reason : Reason.values()) expect(Trouble.bright(reason) == (reason == Reason.SIGN_IN ? Help.SIGN_IN : reason == Reason.CLOCK ? Help.DATE : reason == Reason.AVOIDED ? Help.COUNTRIES : Help.RETRY), "The big button: " + reason);
     }
 
     private static void troubles() {
@@ -217,7 +226,7 @@ public final class MomentTest {
         expect(Trouble.help(Reason.CLOCK, true, false, false).equals(Arrays.asList(Help.DATE, Help.RETRY)), "A wrong date");
         for (String server : new String[]{"no_key", "unclear", "allowed_only", "country_silent", "blocked"}) expect(Trouble.servers(server), server);
         for (String code : new String[]{"no_network", "network_changed", "no_internet", "allowed_only", "country_silent", AutoWay.SERVICES, AutoWay.SITE, "no_key", "subscription_unreachable",
-                "bypass_fails", "vpn_is_on", "refused", "stopped", "consent_required", "not_saved", "unreadable", "no_pair", "unproven", "visible"})
+                "bypass_fails", "vpn_is_on", "refused", "stopped", "consent_required", "not_saved", "unreadable", "no_pair", "unproven", "visible", AutoWay.AWAY})
             expect(Trouble.of(code) != Reason.UNKNOWN, "No reason for " + code);
         for (Health.State state : new Health.State[]{Health.State.NO_NETWORK, Health.State.NO_INTERNET, Health.State.ALLOWED_ONLY, Health.State.NO_KEY, Health.State.BYPASS_FAILS})
             expect(Trouble.of(state.name().toLowerCase(java.util.Locale.ROOT)) != Reason.UNKNOWN, "No reason for " + state);
@@ -225,7 +234,7 @@ public final class MomentTest {
             boolean country = (bits & 1) > 0, others = (bits & 2) > 0;
             List<Help> help = Trouble.help(reason, country, others, (bits & 4) > 0);
             expect(!help.isEmpty() && help.size() <= 3 && new java.util.HashSet<>(help).size() == help.size(), "Buttons of " + reason);
-            boolean server = Arrays.asList(Reason.ONLY_APPROVED, Reason.COUNTRY_SILENT, Reason.SERVICES_SILENT, Reason.SITE_SILENT, Reason.SERVERS_SILENT, Reason.OWN_SILENT, Reason.BLOCKED, Reason.UNKNOWN).contains(reason);
+            boolean server = Arrays.asList(Reason.ONLY_APPROVED, Reason.COUNTRY_SILENT, Reason.SERVICES_SILENT, Reason.SITE_SILENT, Reason.AVOIDED, Reason.SERVERS_SILENT, Reason.OWN_SILENT, Reason.BLOCKED, Reason.UNKNOWN).contains(reason);
             expect(server == (help.get(help.size() - 1) == Help.OWN_SERVER) && server == help.contains(Help.OWN_SERVER), "Where a server can help, one's own is the last way: " + reason);
             expect(!others || !help.contains(Help.ALLOW_OTHERS), "The consent is there already");
             expect(country || reason == Reason.COUNTRY_SILENT || !help.contains(Help.FASTEST), "No country to give up");
@@ -282,39 +291,10 @@ public final class MomentTest {
         expect(!rate.known(), "A phone without counters");
     }
 
-    private static void todayCounter() {
-        long flush = 64L * 1024L;
-        // 1. Cold start on a new day after 1 GB background traffic: must NOT count prior-day backlog.
-        Rate.Today nextDay = new Rate.Today(2026356, 500_000L, 1_000_000L, 2026357);
-        expect(nextDay.update(2026357, 1_001_000_000L, flush, false), "Persist baseline on new day");
-        expect(nextDay.day == 2026357 && nextDay.bytes == 0L && nextDay.lastUid == 1_001_000_000L, "No cross-day backlog");
-        expect(!nextDay.update(2026357, 1_001_004_000L, flush, false), "Small delta below flush");
-        expect(nextDay.bytes == 4_000L, "Only new-day delta counted");
-
-        // 2. Live midnight day rollover after 1 GB overnight: resets to 0 and re-baselines cleanly.
-        expect(nextDay.update(2026358, 2_001_004_000L, flush, false), "Persist baseline on midnight rollover");
-        expect(nextDay.day == 2026358 && nextDay.bytes == 0L && nextDay.lastUid == 2_001_004_000L, "Rollover reset");
-        expect(!nextDay.update(2026358, 2_001_014_000L, flush, false), "Post-rollover small delta");
-        expect(nextDay.bytes == 10_000L, "Only post-rollover delta counted");
-
-        // 3. Same-day reopen adds same-day delta; reboot on same day resets counter and adds new boot traffic.
-        Rate.Today sameDay = new Rate.Today(2026358, 100_000L, 500_000L, 2026358);
-        expect(sameDay.update(2026358, 600_000L, flush, false), "Flush when delta >= 64 KiB");
-        expect(sameDay.bytes == 200_000L && sameDay.lastUid == 600_000L, "Same-day delta");
-        expect(!sameDay.update(2026358, 25_000L, flush, false), "Small reboot delta");
-        expect(sameDay.bytes == 225_000L && sameDay.lastUid == 25_000L, "Reboot counter reset handled");
-
-        // 4. Negative TrafficStats counter is ignored and preserves baseline-needed state.
-        Rate.Today cold = new Rate.Today(2026356, 500_000L, 1_000_000L, 2026357);
-        expect(!cold.update(2026357, -1L, flush, true), "Negative counter ignored");
-        expect(cold.bytes == 0L && cold.lastUid == -1L, "Still unbaselined");
-        expect(cold.update(2026357, 9_000_000L, flush, false), "First valid sample persists baseline");
-        expect(cold.bytes == 0L && cold.lastUid == 9_000_000L, "Still zero after first valid sample");
-    }
-
     /** A hotel asks for a sign-in on its own page. The search follows by itself, so the page offers that first. */
     private static void signIn() {
         expect(Trouble.of("sign_in") == Trouble.Reason.SIGN_IN, "sign-in");
+        expect(Trouble.kept(Trouble.Reason.PREVIOUS_SILENT).isEmpty() && Trouble.kept(Trouble.Reason.AVOIDED).get(0) == Trouble.Help.COUNTRIES, "while another connection goes on");
         expect(Trouble.help(Trouble.Reason.SIGN_IN, true, false, false).get(0) == Trouble.Help.SIGN_IN && Trouble.help(Trouble.Reason.SIGN_IN, false, true, true).contains(Trouble.Help.RETRY), "help for a sign-in");
     }
 
@@ -357,7 +337,6 @@ public final class MomentTest {
         portals();
         countries();
         rates();
-        todayCounter();
         System.out.println("The model of the pages OK");
     }
 }

@@ -1131,11 +1131,17 @@ public final class OpenNodes {
      */
     public byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow,
                    boolean allowed, Map<String, Object> more) {
+        return request(check, resolvers, prefer, country, silentDns, whole, slow, allowed, Collections.emptySet(), more);
+    }
+
+    /** `refused`: keys of servers that the core must not contact, because the person has left their country out. */
+    public byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow,
+                   boolean allowed, Set<String> refused, Map<String, Object> more) {
         Map<String, Object> request = new LinkedHashMap<>();
         List<Object> entries = new ArrayList<>();
         // Keep report positions stable, including Pick and Double.Own. The core refuses an empty entry.
         if (mode != Mode.ALONE) for (Node node : used())
-            entries.add(!allowed && strangers.contains(node.key) ? Collections.emptyMap() : node.outbound());
+            entries.add(!allowed && strangers.contains(node.key) || refused.contains(node.key) ? Collections.emptyMap() : node.outbound());
         request.put("Nodes", entries);
         request.put("Pick", check || mode != Mode.PICKED ? -1L : (long) index());
         for (int i = 0; prefer != null && mode != Mode.ALONE && mode != Mode.SERVICE && i < nodes.size(); i++)

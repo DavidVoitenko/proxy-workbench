@@ -20,6 +20,7 @@ import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.servers.OpenStore;
 import org.proxyworkbench.vpn.servers.Vault;
 import org.proxyworkbench.vpn.state.Discreet;
+import org.proxyworkbench.vpn.state.EventsStore;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.update.AutoUpdate;
 
@@ -32,7 +33,7 @@ public final class DiscreetStore {
     private static final String[] KNOWN_PREFS = {
         "discreet", "screen", "service", "quick", "rotate", "check", "safety",
         "servers", "lists_http", "met", "reserve", "guard", "ways", "networks",
-        "project", "traffic", "update", "passing", "phone", "tasker"
+        "project", "traffic", "update", "passing", "phone", "tasker", "events"
     };
 
     private DiscreetStore() { }
@@ -107,6 +108,7 @@ public final class DiscreetStore {
             try { reconcile(context); } catch (RuntimeException ignored) { }
             return false;
         }
+        if (target.disguised()) EventsStore.forget(context);
         TunnelService.refreshDiscreet(context);
         QuickTile.changed();
         Widget.changed(context);

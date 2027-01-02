@@ -1018,6 +1018,7 @@ public final class Known {
     private static OpenNodes sample(Context context, OpenNodes saved, boolean others) {
         List<OpenNodes.Node> all = new ArrayList<>();
         Map<String, Integer> count = new HashMap<>();
+        for (String code : AwayStore.of(context)) count.put(code, OF_COUNTRY); // nobody there is contacted
         for (Finds.Found row : finds().rows) if (others && count.merge(row.country, 1, Integer::sum) <= OF_COUNTRY) all.add(row.node);
         for (OpenNodes.Node node : strangers()) {
             String place = place(context, node);
@@ -1031,7 +1032,7 @@ public final class Known {
             if (rest > 0) try { all.addAll(now.servers(code, body, rest, node -> true, deviceSeed)); }
             catch (IOException damaged) { /* the others are enough */ }
         }
-        OpenNodes own = AutoWay.candidates(saved, false), strange = OpenNodes.strangers(all);
+        OpenNodes own = AwayStore.left(context, AutoWay.candidates(saved, false)), strange = OpenNodes.strangers(all);
         return strange.nodes.isEmpty() ? own : merge(own, strange);
     }
 

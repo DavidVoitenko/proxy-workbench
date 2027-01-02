@@ -15,6 +15,7 @@ import org.proxyworkbench.vpn.RotateStore;
 import org.proxyworkbench.vpn.check.Safety;
 import org.proxyworkbench.vpn.check.ServiceDesk;
 import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.AwayStore;
 import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.search.Finds;
 import org.proxyworkbench.vpn.search.Known;
@@ -84,7 +85,7 @@ public final class MoveStore {
             state.sites, state.direct,
             state.only, state.outside, state.inside,
             services, must, rotate, recentHidden,
-            torOn, torBridges, language, theme, PassingStore.answers(app, state));
+            torOn, torBridges, language, theme, PassingStore.answers(app, state), AwayStore.of(app));
     }
 
     /**
@@ -126,6 +127,7 @@ public final class MoveStore {
         else guard.putString("first", merged.shieldFirst);
         guard.putBoolean("own_later", merged.shieldOwnLater);
         guard.commit();
+        AwayStore.moved(app, new java.util.LinkedHashSet<>(merged.away));
         PassingStore.answers(app, saved.state, merged.passing); // after the level, to which an exception belongs
 
         SharedPreferences.Editor safety = app.getSharedPreferences("safety", Context.MODE_PRIVATE).edit();
