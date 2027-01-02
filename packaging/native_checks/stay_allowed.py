@@ -40,7 +40,7 @@ import split_tun                            # noqa: E402
 from split_tun import CheckFailed, disposable, require, wait    # noqa: E402
 
 WINDOWS = sys.platform == 'win32'
-LIMIT = 900
+LIMIT = 1500 if sys.platform == 'win32' else 900
 MARKS = ('proxy-workbench-device', 'proxy-workbench-helper', 'org.proxyworkbench.helper', 'elevated_host')
 _WORD = re.compile(r'[\w.:/\\ -]{1,200}')
 say = device.say
@@ -158,6 +158,31 @@ class Administrator:
         return None
 
 
+class Shell:
+    """One Windows PowerShell for all looks at the machine. On a slow one each start takes longer than the look itself."""
+
+    def __init__(self):
+        env = {name: value for name, value in os.environ.items() if name.upper() != 'PSMODULEPATH'}
+        self._child = subprocess.Popen(['powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', '-'], env=env,
+                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self._number = 0
+
+    def run(self, script, ok=True):
+        require('\n' not in script, 'one_line_required')
+        self._number += 1
+        mark = f'pwb-end-{self._number}'
+        self._child.stdin.write(f'{script}\n\nWrite-Output "{mark}"\n\n'.encode())
+        self._child.stdin.flush()
+        rows = []
+        while True:
+            row = self._child.stdout.readline()
+            require(row, 'powershell_ended')
+            text = row.decode('utf-8', 'replace').rstrip('\r\n')
+            if text == mark:
+                return '\n'.join(rows) + '\n'
+            rows.append(text)
+
+
 SEEN = device.observe
 _ASKED = ('observe', 'processes', 'kill', 'files', 'ask', 'ended', 'touch_record', 'lose', 'restart', 'close_opt')
 
@@ -236,6 +261,18 @@ class Person:
 
     def state(self):
         return self.helper.state()['state']
+
+
+def restored(before, code):
+    """Like that of `device_vpn`, with time for a machine where each look takes long."""
+    seen, end = {}, time.monotonic() + (150 if WINDOWS else 40)
+    while True:
+        seen.update(now=device.observe(), left=device.processes())
+        if seen['now'] == before and not seen['left']:
+            return
+        if time.monotonic() > end:
+            raise CheckFailed(code, json.dumps(dict(before=before, **seen), indent=1))
+        time.sleep(.5)
 
 
 def refused(code, call, *values, **fields):
@@ -331,7 +368,7 @@ def check_session(person, data, rows, exit_, root, before):
         device.kill(device.core_pid())
         require(not device.reaches_outside(seconds=2), 'leak_without_a_core')
         wait(lambda: found.state()['restarts'] and found.state()['state'] == 'on', 'core_did_not_return', 40)
-    device.restored(before, 'not_restored_after_stop')
+    restored(before, 'not_restored_after_stop')
     require(device.reaches_outside(), 'network_lost_after_stop')
     require(len(person.questions) == asked, 'question_in_spite_of_the_helper', str(person.questions))
 
@@ -347,7 +384,7 @@ def check_changed_core(person, data, before):
         other.chmod(0o700)
         with mock.patch.object(distribution, 'resolve_pinned', lambda _data: (other, digest, version)):
             refused('binary_mismatch', person.elevated.Device(data).__enter__)
-    device.restored(before, 'not_restored_after_a_changed_core')
+    restored(before, 'not_restored_after_a_changed_core')
     say('a core with one changed byte does not run')
 
 
@@ -364,7 +401,7 @@ def check_killed_helper(person, data, rows, before):
             device.kill(pid)
         wait(lambda: found.state()['state'] == 'off', 'session_did_not_end', 40)
         require(found.state()['code'] == 'device_lost', 'wrong_end', str(found.state()['code']))
-        device.restored(before, 'not_restored_after_killed_helper')
+        restored(before, 'not_restored_after_killed_helper')
     require(device.reaches_outside(), 'network_lost_after_killed_helper')
     say('killed helper, everything is back')
 
@@ -385,7 +422,7 @@ def check_killed_application(data, rows, before, folder):
         child.wait(10)
         child.stdin.close()
         child.stdout.close()
-    device.restored(before, 'not_restored_after_killed_application')
+    restored(before, 'not_restored_after_killed_application')
     say('killed application, everything is back')
 
 
@@ -401,7 +438,7 @@ def application(test_url):
 def check_end(person, before, files, code):
     """Nothing of the helper is left anywhere."""
     wait(lambda: person.state() == 'absent' and person.administrator.files() == files, code, 30, .5)
-    device.restored(before, code)
+    restored(before, code)
 
 
 def check_undo(command, folder):
@@ -423,6 +460,7 @@ def check_undo(command, folder):
 
 def scenario(administrator, command, archive=None):
     """Everything that the account without rights does, from the first yes to the end."""
+    from proxy_workbench.unblock.nodes.model import UnblockError
     person = Person(administrator)
     helper = person.helper
     with tempfile.TemporaryDirectory(prefix='pwb-stay-') as work, ExitStack() as stack:
@@ -440,7 +478,7 @@ def scenario(administrator, command, archive=None):
             require(person.state() == 'absent', 'machine_has_a_helper')
             with device.session(data, kill_switch=False) as found:      # Whoever says no: as before, and nothing stays.
                 device.begin(found, rows[:1])
-            device.restored(before, 'not_restored_after_a_question')
+            restored(before, 'not_restored_after_a_question')
             require((person.questions, administrator.files()) == ([person.host.PROTOCOL], files), 'something_was_installed')
             say('without the permission it asks and leaves nothing')
 
@@ -475,11 +513,11 @@ def scenario(administrator, command, archive=None):
             with device.session(data, kill_switch=False) as found:      # Nobody in front of it: the old one works.
                 found.quiet = lambda: True
                 device.begin(found, rows[:1])
-            device.restored(before, 'not_restored_after_an_old_helper')
+            restored(before, 'not_restored_after_an_old_helper')
             require(len(person.questions) == asked, 'question_for_an_empty_chair')
             with device.session(data, kill_switch=False) as found:
                 device.begin(found, rows[:1])
-            device.restored(before, 'not_restored_after_a_renewal')
+            restored(before, 'not_restored_after_a_renewal')
             require((person.questions[asked:], person.state()) == (['stay'], 'ready'), 'not_renewed', str(person.questions))
             say('an update of the program asks once')
 
@@ -501,6 +539,9 @@ def scenario(administrator, command, archive=None):
             check_undo(command, work)
             check_end(person, before, files, 'undo_left_something')
             say('the finished program removes it with its own command')
+        except UnblockError as exc:
+            raise CheckFailed('refused_' + exc.code, f'{exc.detail}\nquestions: {person.questions}\nfiles: '
+                              f'{sorted(set(administrator.files()) ^ set(files))}\n' + '\n'.join(administrator.processes())) from exc
         except CheckFailed as exc:
             exc.detail += f'\nquestions: {person.questions}\nfiles: {sorted(set(administrator.files()) ^ set(files))}\nserver: {server.log()}'
             raise
@@ -545,6 +586,7 @@ def stranger():
 def on_windows(program, archive):
     """The administrator of the machine: gives the account its "Yes" and looks at what it cannot see."""
     import windows_login as login
+    device.powershell = Shell().run
     administrator = Administrator([str(program), '--wireguard-guard', 'device'])
     with split_tun.Machine() as machine:
         account = login.create_account(machine)
@@ -555,7 +597,7 @@ def on_windows(program, archive):
         thread = threading.Thread(target=desk.serve, daemon=True)
         thread.start()
         try:
-            report = login.run_child(account, folder, Path(__file__).name, dict(folder=str(folder), cli=cli.name), 900)
+            report = login.run_child(account, folder, Path(__file__).name, dict(folder=str(folder), cli=cli.name), LIMIT)
         finally:
             desk.close()
             thread.join(10)

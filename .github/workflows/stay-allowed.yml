@@ -33,7 +33,7 @@ jobs:
   helper:
     name: ${{ matrix.program }} / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 50
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -93,7 +93,7 @@ jobs:
           "$RUNNER_TEMP/app/bin/python" -m pip install --requirement requirements.txt
 
       - name: One yes, no more questions, refuse everybody else, kill both sides and remove it
-        timeout-minutes: 20
+        timeout-minutes: 32
         shell: bash
         run: |
           if [ -n "$PROGRAM" ]; then
