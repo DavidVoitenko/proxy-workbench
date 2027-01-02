@@ -143,7 +143,7 @@ class MeetingTests(unittest.TestCase):
         self.shot('en-1280-6-sharing')
         area.locator('#ob-help-meeting-back').click()
         expect(area.locator('#ob-help-meeting-back')).to_be_hidden()
-        self.page.locator('#ob-home-ways').click()
+        self.page.keyboard.press('Escape')
         family = self.section('family')
         homes = family.locator('#ob-family-homes')
         expect(homes).to_be_visible()

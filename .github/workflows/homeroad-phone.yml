@@ -1,0 +1,71 @@
+name: Home without an open port, the phone
+
+on:
+  push:
+    branches: [new48/homeroad]
+    paths: [.github/workflows/homeroad-phone.yml, native/android-vpn/tests/device/home_key.py]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homeroad-phone
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      SDK: /usr/local/lib/android/sdk
+      SERIAL: emulator-5554
+      ANDROID_AVD_HOME: /tmp/avd
+      IMAGE: 'system-images;android-36;google_apis;x86_64'
+      DEVICE: pixel
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build x86_64 test APK and independent client
+        env:
+          OUT_DIR: ${{ runner.temp }}/android
+          ABIS: x86_64
+          WITHOUT_TOR: '1'
+        run: |
+          native/android-vpn/build.sh --test-only
+          cp "$OUT_DIR"/build.*/workbench-vpn-x86_64-test.apk "$RUNNER_TEMP/test.apk"
+      - name: Allow the emulator to use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Get the image
+        run: |
+          set -eu
+          tools="$SDK/cmdline-tools/latest/bin"
+          # The machines of GitHub have accepted the only licence of these images. For another one this step stops.
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$tools/avdmanager" create avd --name walk --package "$IMAGE" --device "$DEVICE"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK/emulator" >> "$GITHUB_PATH"
+      - name: Start it and wait
+        id: boot
+        run: native/android-vpn/tests/device/boot.sh "$SERIAL" swangle_indirect
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Give the app the code of a home without an open port
+        timeout-minutes: 12
+        run: |
+          python -m pip install --quiet --requirement requirements.txt
+          python -I -B native/android-vpn/tests/device/home_key.py "$RUNNER_TEMP/test.apk" "$SERIAL"
