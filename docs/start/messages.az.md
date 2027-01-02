@@ -33,7 +33,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Tətbiq yenidən başladılıb, bu səhifə isə əvvəlki başlatmadan qalıb. Səhifəni yeniləyin.
 - Ləğv edildi.
 - Tətbiqin bir hissəsi çox gec başladı. Kompüter məşğul ola bilər. Bir az gözləyib yenidən yoxlayın.
-- Kompüter ayarları dəyişmədi. Ünvanı özünüz təyin edin və ya yenidən cəhd edin.
+- Kompüter ayarları dəyişmədi. Yenidən cəhd edin: sistem parolunuzu istəyə bilər.
 - Tətbiqin cari rejimində bu mümkün deyil. Onu bu kompüterdə həmişəki kimi yenidən başladın.
 - Vəziyyəti almaq olmadı
 - Tətbiq cavab vermir, ona görə bağlantının işləyib-işləmədiyi məlum deyil
@@ -50,9 +50,11 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Giriş rədd edildi. İcazələrinizi və sorğu ünvanını yoxlayın.
 - Bu dil paketini yükləmək mümkün olmadı.
 - Qoşulmaq olmadı. Səbəbi tətbiqdə göstərilir.
+- Pauza bitdi, amma VPN yenidən yanmadı. Tətbiqi açın.
 - Yoxlama xidməti cavab vermədi. Yenidən cəhd edin.
 - Hələ başqa yoxlama gedir. Bir az sonra yenidən cəhd edin.
 - Başqa serverə keçmək alınmadı. Yenidən cəhd edin.
+- Siyahı yüklənmədi. Qoşulub yenidən cəhd edin.
 
 <a id="wait"></a>
 
@@ -68,6 +70,8 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Tətbiqin bir hissəsi yüklənir…
 - İşləyən üsul axtarılır…
 - Bağlantı kəsildi. Yenidən qoşulur…
+- Pauza
+- VPN pauzadadır
 - Zəif bağlantı
 - Heç nə etmək lazım deyil: tətbiq başqa server seçir
 - İndi heç bir server cavab vermir. Tətbiq cəhdləri davam etdirir
@@ -103,8 +107,9 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)
 
-- Bu şəbəkə əvvəlcə giriş və ya ödəniş istəyir. Brauzerdə istənilən saytı açıb bunu edin: axtarış özü davam edəcək.
-- Bu şəbəkə əvvəlcə giriş və ya ödəniş istəyir, ünvanınızı gizlətmək üçün isə internet bağlıdır. “Bağlantını kəs” basın, daxil olun, sonra yenidən qoşulun.
+- Əvvəlcə Wi-Fi-yə daxil olun
+- Bu şəbəkə əvvəlcə giriş və ya ödəniş istəyir. “Giriş səhifəsini aç” basın: bundan sonra axtarış özü davam edəcək.
+- Bu şəbəkə əvvəlcə giriş və ya ödəniş istəyir, ünvanınızı gizlətmək üçün isə internet bağlıdır. “Giriş səhifəsini aç” basın: yalnız o səhifə açılacaq, sonra tətbiq özü davam edəcək.
 - Tanış olmayan şəbəkə. VPN özü yanmadı
 - Tanımadığınız şəbəkə. Tətbiqi açıb VPN-i yandırın.
 - Tanımadığınız şəbəkə, VPN özü qoşulmadı. Tətbiqi açın.
@@ -129,6 +134,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Ölkə seçin](choose-country.az.md)
 
+- Əvvəlki server cavab vermir və ya uyğun deyil. Bağlantı olduğu kimi qaldı.
 - Heç bir server cavab vermədi. Başqa ölkə seçin və ya şəbəkəni dəyişin.
 - Server hazırda işləmir. Sonra yoxlayın və ya başqasını götürün.
 - Server cavab vermir. Şəbəkə onu bloklaya bilər. Başqasını seçin.
@@ -138,6 +144,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Server saytları saxtalaşdırdı, ona görə bağlantını bağladıq. Başqa server seçin və ya “Bağlantını kəsin” düyməsini basın.
 - Bu server üzərindən saytlar ünvanınızı görərdi, ona görə onu istifadə etmədik. Başqa server və ya ölkə sınayın.
 - Saytların hansı ünvanı gördüyünü yoxlamaq olmadı, ona görə heç nə qoşulmadı. Yenidən cəhd edin və ya “Bağlantıdan hansı saytlar keçir” bölməsində buna icazə verin.
+- Bu server üzərindən cavab yoxdur. Yenidən cəhd edin və ya başqa server seçin.
 - İstisna etdiyiniz ölkələrdən kənarda server qalmadı. İstisna siyahısından ölkə silin və ya öz serverinizi əlavə edin.
 - İndi işləyən pulsuz proxy tapılmadı. Sonra yenidən yoxlayın və ya başqa üsul seçin: dəvət, Tor və ya öz açarınız.
 - Yalnız ictimai serverlər qalıb. Əvvəlcə risk barədə oxuyub razılaşın.
@@ -178,6 +185,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Siyahıda ən çox 8 sayt saxlayın.
 - Bu sayt bütün serverləri rədd edir: …. Şəbəkə qaydasındadır, problem saytın özündədir.
 - Buradan sayt açılır. Brauzer xəta göstərirsə, səhifəni yeniləyin və ya genişlənmələri söndürün.
+- VPN olmadan bu sayt açılır. Brauzerdə yüklənmirsə, server mane olur: başqasını seçin.
 - Şəbəkə bu sayt üçün saxta ünvan verir. Aşağıdakı üsullar kömək edir.
 - Şəbəkə bu saytın ünvanını bloklayır. Onu xaricdəki server vasitəsilə açmaq olar.
 - Şəbəkə bu saytı adından tanıyır və bağlantını kəsir. Aşağıdakı üsullar kömək edir.
@@ -218,6 +226,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 - Bu, keçidə və ya proxy-yə oxşamır. İlk hərfdən sonuncuya qədər yenidən kopyalayın.
 - Tətbiq bu növ serveri dəstəkləmir. Aldığınız yerdən başqasını istəyin.
+- Bu, OpenVPN faylıdır. Mətni adı .ovpn ilə bitən fayl kimi saxlayıb “İnternet” səhifəsindəki “.conf və ya .ovpn faylım var” düyməsindən seçin. Orada tətbiq parolu soruşacaq və ya nəyin səhv olduğunu deyəcək.
 - Eyni anda çox açar var. Hissə-hissə əlavə edin və ya artıq olanları silin.
 - Abunəlik yüklənmədi. Əvvəlki açarlarınız saxlanılıb. Ünvanı yoxlayın və ya başqa şəbəkədən cəhd edin.
 - Abunəlik ünvanı https:// ilə başlamalıdır. Yoxlayıb yenidən yapışdırın.
@@ -242,6 +251,8 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Lazım olan sayt serveriniz üzərindən açılmır
 - Bu tətbiqin dəstəkləmədiyi serverlər: …
 - Açarların vaxtı bitib və əlavə olunmayacaq.
+- Kilidlidir. … anbarının kilidini açıb yenidən cəhd edin. Serverləriniz silinməyib.
+- … anbarında açar tapılmadı. Ehtiyat nüsxədən bərpa edin və ya şifrələnmiş faylları ayrıca saxlayın.
 
 <a id="proxy"></a>
 
@@ -267,6 +278,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - “Mənim proxy-lərim” indi oxunmur. Həmin səhifədə parol anbarını açıb yenidən cəhd edin.
 - Proxy-nizin öz şifrələməsi yoxdur, ona görə yalnız birinci ola bilər. Əks halda birinci server saytları görərdi.
 - Proxy işləmir, ona görə heç nə yandırılmadı.
+- Bu kompüterdə Chrome, Chromium və ya Edge tapılmadı. Ünvanı öz brauzerinizə kopyalayın.
 
 <a id="telegram"></a>
 
@@ -326,6 +338,10 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Qoşulub, amma yalnız seçilmiş saytlar üçün
 - “Bütün kompüter” seçimini yandırın: onda heç nə bağlantıdan yan keçməz.
 - Brauzer hazırda bağlantıdan istifadə etmir, ona görə saytlar ünvanınızı görür. “Bütün kompüter” bütün proqramları qoruyur.
+- Qoruma ayarları yerli şəbəkəyə girişə icazə vermir. Qaydalar dəyişməyib.
+- VPN yenidən qoşulana qədər gözləyin və bir daha cəhd edin.
+- Sorğunu göndərmək mümkün olmadı. Yerli şəbəkəyə giriş icazəsini və təhlükəsizlik divarı qaydalarını yoxlayın.
+- Nəticəni təsdiqləmək mümkün olmadı. Bu paneli yenidən açıb bir daha yoxlayın.
 - Yalnız brauzer qorunur. Bütün proqramlar üçün tətbiqi açıb “Bütün kompüter” seçimini yandırın.
 - Tanımadığınız şəbəkə. VPN özü qoşuldu, amma yalnız brauzer üçün. Bütün proqramlar üçün tətbiqi açın.
 
@@ -359,12 +375,12 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Hələ ikiqat qoruma yoxdur: birlikdə işləyən iki server tapılmadı. Yenidən cəhd edin və ya bir server seçin.
 - Hələ ikiqat qoruma yoxdur: birlikdə işləyən iki server tapılmadı. Yenidən cəhd edin.
 - Tor burada indi işləmir və əvəzinə başqa heç nə yandırılmadı.
-- Hazırda heç bir server cütlüyü işləmir, ona görə bağlantı bağlandı. Yeni cütlük üçün yenidən başlayın: “Bağlantını kəs”, sonra “Qoşul” düyməsini basın. Aradakı müddətdə saytlar ünvanınızı görür.
+- Hazırda heç bir server cütlüyü işləmir, ona görə bağlantı bağlandı. Yeni cütlük tapmaq üçün “Ayır: saytlar ünvanınızı görəcək”, sonra “Qoşul” basın. Əvvəlcə şəxsi səhifələri bağlayın: aradakı vaxtda saytlar ünvanınızı görür.
 - İkiqat qoruma üçün iki server lazımdır. Başqalarının pulsuz serverlərinə icazə verməmisiniz, özünüzün də iki serveriniz hələ yoxdur.
 - Hələ qapalı qoruma yoxdur: işlək UDP serveri və Cloudflare yolu tapılmadı. Yenidən cəhd edin və ya bir server seçin.
 - Hələ qapalı qoruma yoxdur: işlək UDP serveri və Cloudflare yolu tapılmadı. Yenidən cəhd edin.
 - Qapalı qoruma üçün Cloudflare-dən əvvəl UDP dəstəkli server lazımdır. Pulsuz serverlərə icazə verin və ya özünüzünkünü əlavə edin.
-- Qapalı yol kəsildi, ona görə trafik dayandırıldı. Yenidən axtarmaq üçün “Bağlantını kəsin”, sonra “Qoşulun” düyməsini basın. Aradakı müddətdə saytlar ünvanınızı görür.
+- Qapalı yol dayandı, ona görə bağlantı bağlandı. Yenidən axtarmaq üçün “Ayır: saytlar ünvanınızı görəcək”, sonra “Qoşul” basın. Əvvəlcə şəxsi səhifələri bağlayın: aradakı vaxtda saytlar ünvanınızı görür.
 
 <a id="clock"></a>
 
@@ -401,6 +417,16 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - VPN serveri vaxtında cavab vermədi. VPN → Əlavə seçimlər → Redaktə et bölməsini açın və ünvanı yoxlayın. IPsec üçün administratordan 500 və 4500 UDP portlarını yoxlamasını istəyin.
 - DNS server adını ünvana çevirə bilmədi. VPN → Əlavə seçimlər → Redaktə et bölməsini açın və adı yoxlayın. Düzgündürsə, bərpa bölməsində “Yoxla” basın və DNS-i yoxlayın.
 
+<a id="leave"></a>
+
+### Bu kompüterdən hər şeyi sil
+
+[Tətbiqi silmək](remove-the-app.az.md)
+
+- Router təsdiqləmədi. Ev şəbəkənizdə yenidən yoxlayın.
+- Ayarları tətbiqin başqa nüsxəsi tutur. Onu bağlayıb yenidən cəhd edin.
+- Alınmadı. Yenidən cəhd edin.
+
 <a id="dns"></a>
 
 ### Qorunan DNS
@@ -409,7 +435,6 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 - Kompüterin DNS ayarları dəyişmədi. Yenidən cəhd edin.
 - Şifrəli DNS artıq aktivdir və ya əvvəlki dəyişiklik bitməyib.
-- Siyahı yüklənmədi. Qoşulub yenidən cəhd edin.
 
 <a id="tor"></a>
 
@@ -450,8 +475,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Serverdəki başqa proqram VPN-ə lazım olan portu artıq tutur, çox vaxt veb-server olur. Hostinq panelində serverə yenidən təmiz Ubuntu və ya Debian quraşdırın (bu, hər şeyi silir), sonra yenidən qurun.
 - Server qurulub, amma buradan cavab vermir. Hostinq panelinin təhlükəsizlik divarında bu portları açıb sonra “Qoşul” basın: ….
 - Əvvəlcə 1-ci addımda açar yaradıb serverə əlavə edin. Onsuz tətbiq daxil ola bilmir.
-- Kilidlidir. … anbarının kilidini açıb yenidən cəhd edin. Serverləriniz silinməyib.
-- … anbarında açar tapılmadı. Ehtiyat nüsxədən bərpa edin və ya şifrələnmiş faylları ayrıca saxlayın.
+- Tətbiq bu serveri hələ qurmayıb. Əvvəlcə “Nəyin dəyişəcəyinə baxın” düyməsini basın.
 
 <a id="entry"></a>
 
@@ -523,6 +547,23 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Bu kompüterdəki port tutulub. Onu istifadə edən proqramı bağlayıb yenidən cəhd edin.
 - Əvvəlki dəvət artıq işləmir. Yenidən kopyalayıb yenisini göndərin.
 - Daha az adama razılıq vermisiniz. Daha çox adam dəvət etmək üçün paylaşımı dayandırıb dəyişikliklərə yenidən baxın: indi qoşulu olanlar bir müddətlik kəsiləcək.
+
+<a id="homeexit"></a>
+
+### Öz evimdən çıxış
+
+[Səfərdə ev interneti](home-exit.az.md)
+
+- Bu şəbəkə hər bağlantı üçün yeni port seçir, ona görə ev və cihaz bir-birini tapa bilmir. Başqa şəbəkədən yoxlayın. Burada Tailscale və ya öz serveriniz də işləyir.
+- Bu şəbəkə UDP-ni buraxmır, onsuz tərəflər görüşə bilmir. Başqa şəbəkə sınayın.
+- Görüş nöqtəsi cavab vermir. Sonra yenidən cəhd edin və ya özünüzünkünü yazın.
+- Görüş nöqtəsi bu açarı qəbul etmir. Açarı yoxlayın.
+- Görüş nöqtəsi ünvanınızdan daha çox ev qəbul etmir. Provayder bir ünvan arxasında çoxlu ev saxladıqda belə olur. Sonra cəhd edin və ya öz görüş nöqtənizi yazın.
+- Bu evin adı görüş nöqtəsində məşğuldur, məsələn tətbiqin ikinci nüsxəsi tərəfindən. Yenidən yandırın: ev yeni ad alacaq və hər cihaza yeni kod lazım olacaq.
+- Bu, görüş nöqtəsinin ünvanına oxşamır. Ünvan belə olmalıdır: meet.example.org:8443.
+- Ev görüş nöqtəsində deyil. Oradakı kompüter sönülüdür, yuxudadır, internetsizdir və ya çıxış söndürülüb. Hər şey aktivdirsə, iki dəqiqə sonra yenidən yoxlayın: ünvan dəyişəndə evə bir az vaxt lazımdır. Kömək etməsə, yeni kod istəyin.
+- Ünvanınızı gizlətməyi seçmisiniz, amma başqa cihazlar hələ də bu kompüterdən internetə çıxıb onu göstərir
+- Ünvanınızı gizlətməyi seçmisiniz. Qonaqlarınız və açdıqları saytlar onu görəcək.
 
 <a id="devices"></a>
 
@@ -609,12 +650,8 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Yadda saxlamaq olmadı. Boş yeri və tətbiq qovluğuna giriş icazəsini yoxlayın.
 - Qovluq açılmadı. Yolu kopyalayıb faylı özünüz tapın.
 - Fayl seçmə pəncərəsi burada açılmır. Tam yolu sahəyə yazın.
-- Bu kompüterdə Chrome, Chromium və ya Edge tapılmadı. Ünvanı öz brauzerinizə kopyalayın.
-- Router təsdiqləmədi. Ev şəbəkənizdə yenidən yoxlayın.
-- Ayarları tətbiqin başqa nüsxəsi tutur. Onu bağlayıb yenidən cəhd edin.
-- Alınmadı. Yenidən cəhd edin.
 - Fayl hələ hazır deyil.
-- Fayl 32 MB-dan böyükdür.
+- Fayl 20 MB-dan böyükdür.
 - Yerli məlumatlara giriş yoxdur. Qovluq icazələrini və boş yeri yoxlayın.
 - Şəxsi məlumatları qorumaq üçün tanınmayan jurnal qeydi gizlədilib.
 
@@ -632,10 +669,6 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Cari qoruma ayarları ilə bu məlumatları ötürmək mümkün deyil.
 - Saytlar açılmadı.
 - VPN-in vəziyyətinə əsasən səbəbi müəyyən etmək mümkün olmadı.
-- Qoruma ayarları yerli şəbəkəyə girişə icazə vermir. Qaydalar dəyişməyib.
-- VPN yenidən qoşulana qədər gözləyin və bir daha cəhd edin.
-- Sorğunu göndərmək mümkün olmadı. Yerli şəbəkəyə giriş icazəsini və təhlükəsizlik divarı qaydalarını yoxlayın.
-- Nəticəni təsdiqləmək mümkün olmadı. Bu paneli yenidən açıb bir daha yoxlayın.
 
 <a id="fields"></a>
 
@@ -749,7 +782,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - **Brauzer tətbiqlə əlaqəni itirdi.**<br>İşləyən tətbiqi açın. Əməliyyatı təkrarlamazdan əvvəl tapşırığın vəziyyətini yoxlayın.
 - **Yerli tətbiqdən oxunmayan cavab gəldi.**<br>İşləyən tətbiqi açın. Əməliyyatı təkrarlamazdan əvvəl tapşırığın vəziyyətini yoxlayın.
 - **Yoxlama profilində yanlış parametr var.**<br>Planı nəzərdən keçirməzdən əvvəl bu ayarı düzəldin.
-- **Əməliyyatı bitirmək olmadı.**<br>Seçilmiş ayarları yoxlayın. Problem davam edərsə, “Kömək” bölməsini açıb şəxsi məlumatsız hesabat hazırlayın.
+- **Əməliyyatı bitirmək olmadı.**<br>Seçilmiş ayarları yoxlayın. Problem davam edərsə, “Necə işləyir” bölməsini açıb şəxsi məlumatsız hesabat hazırlayın.
 - **Xidmət sorğunu müvəqqəti rədd etdi.**<br>Yenidən cəhd etməzdən əvvəl … vaxtına qədər gözləyin.
 
 <a id="start"></a>
@@ -791,7 +824,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - VPN aktivdir, amma hazırda məlumat ötürmür.
 - Son bağlantı yoxlamasında problem tapıldı.
 - Mühərrik başlamadı və ya cavab vermədi.
-- Bu telefonda yaxın vaxtda dayanma qeydə alınıb.
+- Bu telefonda yaxın vaxtda nasazlıq qeydə alınıb.
 - VPN dayandı
 - Yerli port açıla bilmədi. Yenidən cəhd edin.
 - VPN hələ qoşulmayıb. Paylaşmaq üçün əvvəlcə qoşulun.
@@ -824,7 +857,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Şəbəkə yoxdur. Wi-Fi-ni və ya mobil interneti yandırın.
 - Şəbəkə var, amma internet cavab vermir.
 - Şəbəkə yoxdur və ya yoxlama zamanı dəyişib. Yenidən yoxlayın.
-- İnternet yoxdur. Wi-Fi-ı, mobil məlumatı və ya balansınızı yoxlayıb yenidən cəhd edin.
+- İnternet yoxdur. Wi-Fi-ni, mobil interneti və ya balansınızı yoxlayıb yenidən cəhd edin.
 - Şəbəkə yoxdur
 - İnternet cavab vermir
 - Hazırda heç bir şəbəkəyə qoşulmayıb.
@@ -832,7 +865,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Bu şəbəkədə internet hələ təsdiqlənməyib.
 - Bu şəbəkədə internet yoxdur.
 - İndi: Wi-Fi yoxdur
-- Wi-Fi və ya qaynar nöqtə üçün yerli ünvan tapılmadı.
+- Wi-Fi və ya giriş nöqtəsi üçün yerli ünvan tapılmadı.
 - İnternet yoxdur
 - Şəbəkə gözlənilir.
 
@@ -868,9 +901,11 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 [Ölkə seçin](choose-country.az.md)
 
 - Bu ölkədəki heç bir server hazırda cavab vermir.
+- No working server was found outside the countries you left out. Allow some of them again or add your own server.
+- The previous server does not answer any more. This connection stays.
 - Hazırda heç bir server cavab vermir.
 - Seçdiyiniz xidmətlərin işlədiyi server tapılmadı
-- Bu sayt yoxladığımız serverlərin heç biri ilə açılmadı. Ev ünvanlı öz proxy-niz çox vaxt kömək edir.
+- Bu sayt yoxladığımız serverlərin heç biri ilə açılmadı. Öz ev ünvanlı proxy-niz çox vaxt kömək edir.
 - Bu serverlə saytlar öz ünvanınızı görə bilər. “Ünvanımı həmişə gizlət” aktivdir, ona görə hər şey bağlı qalır.
 - Server cavab verir, amma ünvanınızı gizlətdiyi dəqiq deyil. “Ünvanımı həmişə gizlət” aktivdir, ona görə hər şey bağlı qalır.
 - Heç bir server cavab vermir
@@ -908,7 +943,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Bu şəbəkədə yalnız icazə verilən saytlar açılır.
 - Bu şəbəkədə indi yalnız icazə verilən saytlar açılır. Adi serverlər işləməyə bilər.
 - Məhdud şəbəkələr üçün ehtiyat hələ yoxdur.
-- Ehtiyat yoxdur. İkiqat qorunma avtomatik yığımı dayandırır.
+- Hələ ehtiyat yoxdur. İkiqat qoruma rejimində avtomatik yığım işə düşmür.
 - Ehtiyatda … var, amma bir həftədən köhnədir.
 - Bu şəbəkədə server siyahılarını yükləmək olmadı. Adi şəbəkədə sınayın.
 - Hələ ehtiyat yoxdur
@@ -964,10 +999,17 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Serveriniz cavab vermir.
 - Ünvanları müqayisə etmək olmadı. Bu sizin serverinizdir. Server evinizdədirsə, saytlar ünvanınızı görəcək. Qoşulmaq istəyirsiniz?
 - Saxlanmış serverləri oxumaq olmur.
+- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
+- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
+- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
+- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
+- Enter both the name and the password.
+- This file wants to start programs on your device. The app never does that, so it did not take the file.
+- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
 - Saxlanmış serverləri oxumaq olmur
 - Serveriniz cavab vermir
 - Saxlanmış tətbiq məlumatlarını oxumaq olmur.
-- Saxlanmış siyahı oxunmur. “Hovuzu silin” düyməsinə toxunun, sonra faylı yenidən açın.
+- Saxlanmış hovuz oxunmur. “Hovuzu sil” düyməsinə toxunun, sonra faylı yenidən açın.
 - Fayl qəbul edilmədi. Formatı (.pwb və ya .txt), ölçüsünü və təkrar serverləri yoxlayın.
 - Saxlama təsdiqlənmədi. Server siyahısını yoxlayın.
 - İfadə səhvdir və ya fayl zədələnib
@@ -976,7 +1018,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Vergüllə ayrılmış, quraşdırılmış tətbiqlərin 1–8 fərqli adını daxil edin. Bu VPN-i və eyni UID-li tətbiqləri seçmək olmaz
 - Bu serverlərin vaxtı bitib, əlavə olunmayacaq.
 - Bu, serverin yox, adi səhifənin ünvanıdır.
-- Tanımadı və ya dəstəkləmir: ….
+- Tanınmadı və ya dəstəklənmir: ….
 - Siyahıya ən çox … server yerləşir. Əlavə edilmədi: ….
 
 <a id="android-proxy"></a>
@@ -989,7 +1031,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - IPv6 ünvanını mötərizəyə alın: \[2001:db8::1\]:1080.
 - İndi cavab vermir
 - Bu şəbəkədə siyahılar açılmadı. Başqa şəbəkəni sınayın.
-- Proxy başlada bilmədi
+- Proxy başlaya bilmədi
 - Android 10 saniyə ərzində mobil interneti təsdiqləmədi.
 
 <a id="android-telegram"></a>
@@ -998,7 +1040,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Telegram-ı geri qaytarın](telegram.az.md)
 
-- Bu proxy yalnız Telegram-da işləyir. Linki orada açın.
+- Bu proxy yalnız Telegram-da işləyir. Keçidi orada açın.
 
 <a id="android-other-vpn"></a>
 
@@ -1013,7 +1055,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Başqa VPN bu şəbəkənin növünü gizlədir.
 - Android VPN-i rədd edir; buna səbəb çox vaxt həmişə aktiv olan başqa VPN-dir.
 - Burada icazəni yoxlamaq üçün digər VPN-i söndürün.
-- Android bu VPN-i söndürdü. Bəlkə başqa VPN aktiv oldu.
+- Android bu VPN-i söndürdü. Ola bilsin, başqa VPN aktivləşib.
 - Başqa VPN aktivdir, buna görə bu nəticə onun marşrutuna aiddir.
 - İndi: başqa VPN aktivdir
 
@@ -1023,13 +1065,13 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [VPN-dən nəyin keçdiyini seçin](whole-computer.az.md)
 
-- Qoşulmaq üçün Android-dən icazə verməyinizi gözləyir.
+- Qoşulmaq üçün Android icazənizi gözləyir.
 - Android VPN üçün icazənizi almadı. Düyməyə yenidən toxunun və Android pəncərəsində razılıq verin.
 - VPN icazəsi verilməyib.
 - Android batareyaya qənaət üçün VPN-i dayandıra bilər.
 - Batareyaya qənaət aktivdir və VPN-i dayandıra bilər.
 - Arxa plan məlumat məhdudiyyətləri VPN-i dayandıra bilər.
-- Bildirişlər sönülüdür, VPN dayansa xəbəriniz olmaya bilər.
+- Bəzi bildirişlər sönülüdür. VPN vəziyyətinin dəyişməsini qaçıra bilərsiniz.
 - Bu tətbiq VPN-dən kənarda qala bilməz: ….
 - Tətbiq seçimi köhnəlib. Tunel dayandırılıb. Bağlantını kəsib yenidən seçin.
 - Tətbiqləri, hovuzu və icazəni yoxlayın. Trafik adi qaydada gedir.
@@ -1060,11 +1102,11 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Bu nə qədər təhlükəsizdir?](is-it-safe.az.md)
 
-- Hazırda birlikdə işləyən iki server yoxdur. Bir server üzərindən qoşulaq
-- Hazırda möhürlü marşrut tapılmadı. Bir server vasitəsilə qoşulaq?
-- Hazırda möhürlü marşrut tapılmadı. Ünvanınızı həmişə gizlətməyi seçmisiniz, ona görə daha zəif üsuldan istifadə edilmir.
+- Hazırda birlikdə işləyən iki server yoxdur. Bir server üzərindən qoşulaq?
+- Hazırda qapalı marşrut tapılmadı. Bir server vasitəsilə qoşulaq?
+- Hazırda qapalı marşrut tapılmadı. Ünvanınızı həmişə gizlətməyi seçmisiniz, ona görə daha zəif üsuldan istifadə edilmir.
 - Hazırda server vasitəsilə qeydiyyatdan keçmək mümkün olmadı. Sonra yenidən cəhd edin.
-- Qapalı qorunmanı işlətmək üçün əvvəl Cloudflare şərtlərini qəbul edin. Cloudflare ünvanınızı görməsin deyə cihazınız server vasitəsilə qeydiyyatdan keçiriləcək.
+- Qapalı qorumanı işlətmək üçün əvvəl Cloudflare şərtlərini qəbul edin. Cloudflare ünvanınızı görməsin deyə cihazınız server vasitəsilə qeydiyyatdan keçiriləcək.
 - Ardıcıl iki server aktiv olduqda əlçatan deyil.
 - Hazırda birlikdə işləyən iki server yoxdur. Ünvanınızı həmişə gizlətməyi seçmisiniz, ona görə daha zəif üsuldan istifadə etmirik.
 - Başqa cütlük tapılmadı. Əvvəlki cütlükdən istifadə edirsiniz.
@@ -1108,7 +1150,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Tətbiq faylı zədələnib və ya dəyişdirilib. Quraşdırmayın.
 - Tərtibatçılardandır, amma başqa növ cihaz üçündür. Bu cihaza uyğun deyil.
 - Tərtibatçılardandır, amma sizinkindən yeni deyil.
-- Bu tətbiqə bənzəyir, amma başqası imzalayıb. Quraşdırmayın.
+- Özünü bu tətbiq kimi göstərir, amma başqası imzalayıb. Quraşdırmayın.
 - Fayl bu tətbiqin tərtibatçılarından gəlməyib. Silinib.
 - Tətbiqi heç yerdən yükləmək olmadı. Əvvəlcə qoşulun və ya sonra yenidən yoxlayın.
 - Android quraşdırıcını açmadı. Yenidən cəhd edin və ya tətbiqi fayldan quraşdırın.
@@ -1124,7 +1166,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 [Tətbiqi internetsiz paylaşın](without-internet.az.md)
 
 - Fayl zədələnib və ya ötürülərkən dəyişib. Yenidən istəyin.
-- Şifrə uyğun deyil. Yoxlayıb yenidən cəhd edin.
+- Parol uyğun deyil. Yoxlayıb yenidən cəhd edin.
 - Bu, daha yeni versiyada hazırlanıb. Tətbiqi yeniləyin.
 - Kodlar üçün bu çoxdur. Daha az server seçin və ya fayl göndərin.
 - Yadda saxlamaq olmadı. Telefonda boş yer olub-olmadığını yoxlayın.

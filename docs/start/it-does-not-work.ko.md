@@ -106,7 +106,7 @@ order: 1
 <details markdown="1">
 <summary>연결됐는데 아무것도 열리지 않을 때</summary>
 
-현재 서버가 작동하지 않아요. 나중에 다시 확인하거나 다른 서버를 쓰세요.<br>[연결됐는데 아무것도 열리지 않을 때](connected-but-nothing-opens.ko.md)
+다른 서버를 선택하세요. 그래도 아무것도 안 열리면 ‘연결 끊기’를 누르고 인터넷 연결 자체, 날짜와 시간, 다른 VPN이 켜져 있는지 확인하세요.<br>[연결됐는데 아무것도 열리지 않을 때](connected-but-nothing-opens.ko.md)
 
 </details>
 

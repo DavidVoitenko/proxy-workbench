@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">Ailə və dostlar</string>
-    <string name="family_share">Tapılan serverləri evdəki Wi-Fi vasitəsilə paylaş</string>
+    <string name="family_share">Pulsuz serverləri ev Wi-Fi ilə ötür</string>
     <string name="family_local">Yalnız öz Wi-Fi şəbəkənizdə istifadə edin. Hər iki cihazda ictimai serverlərə icazə verilməlidir. Məlumatlar VPN-dən keçmədən birbaşa Wi-Fi ilə ötürülür. Şəxsi serverlərinizin məlumatları göndərilmir.</string>
     <string name="family_how">Son 24 saatda yoxlamadan keçmiş ən çox 8 ictimai serverin siyahısı 5 dəqiqə açıq qalacaq. Birdəfəlik kodu yalnız özünüzə məxsus digər cihazda daxil edin.</string>
     <string name="family_offer">Bir dəfə paylaş</string>
