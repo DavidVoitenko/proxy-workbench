@@ -28,7 +28,7 @@
           <div class="code-editor-frame">
             <div class="code-editor-header">
               <div class="code-editor-title-wrap">
-                <span class="code-editor-badge" data-i18n="badge.sources">SOURCES</span>
+                <span class="code-editor-badge" data-i18n="badge.sources">Sources</span>
                 <span class="code-editor-title" id="sources-label" data-i18n="sources.list">Sources: URL or protocol + URL, one per line</span>
               </div>
               <span class="code-editor-meta" id="sources-line-count">0 lines</span>
@@ -71,7 +71,7 @@
           <div class="code-editor-frame">
             <div class="code-editor-header">
               <div class="code-editor-title-wrap">
-                <span class="code-editor-badge" data-i18n="badge.proxies">PROXIES</span>
+                <span class="code-editor-badge" data-i18n="badge.proxies">Proxies</span>
                 <span class="code-editor-title" id="proxies-label" data-i18n="own.list">One proxy per line</span>
               </div>
               <span class="code-editor-meta" id="proxies-line-count">0 lines</span>
@@ -100,7 +100,7 @@
       <section class="card catalog-card" id="import-card">
         <div class="card-title">
           <div class="geo-title-wrap">
-            <span class="code-editor-badge" data-i18n="badge.import">IMPORT</span>
+            <span class="code-editor-badge" data-i18n="badge.import">Import</span>
             <h2 data-i18n="imp.title">Import a list from a file, with a preview</h2>
           </div>
           <div class="catalog-head-meta">
@@ -174,7 +174,7 @@
               <label>
                 <span data-i18n="fix.group">Rows to review</span>
                 <select id="import-issue-state">
-                  <option value="rejected" data-i18n="imp.rejectedLines">Rejected rows</option>
+                  <option value="rejected" data-i18n="imp.rejectedLines">Refused lines</option>
                   <option value="duplicate" data-i18n="fix.duplicates">Duplicates</option>
                 </select>
               </label>
@@ -198,7 +198,7 @@
               <span id="fix-prompt"></span>
               <input type="text" id="fix-address" maxlength="512" spellcheck="false" autocomplete="off" placeholder="http://192.0.2.1:8080">
             </label>
-            <p class="hint" data-i18n="fix.hint">Enter one complete address without credentials. The original file stays unchanged.</p>
+            <p class="hint" data-i18n="fix.hint">Enter one complete address without credentials. Corrections apply to this preview only. The original file stays unchanged.</p>
             <div class="button-row">
               <button type="button" class="button primary" id="fix-recheck" data-i18n="fix.recheck">Check correction</button>
               <button type="button" class="button light" id="fix-cancel" data-i18n="common.cancel">Cancel</button>
@@ -213,7 +213,7 @@
       <section class="card catalog-card" id="collections">
         <div class="card-title">
           <div class="geo-title-wrap">
-            <span class="code-editor-badge" data-i18n="badge.lists">LISTS</span>
+            <span class="code-editor-badge" data-i18n="badge.lists">Lists</span>
             <h2 data-i18n="col.title">Collections and the scope of the check</h2>
           </div>
           <div class="catalog-head-meta">
@@ -226,7 +226,7 @@
         <div class="field-grid">
           <label>
             <span data-i18n="col.scope">Scope of the check</span>
-            <select id="collection-scope" data-i18n-aria-label="col.scope" aria-label="Collection scope"></select>
+            <select id="collection-scope" data-i18n-aria-label="col.scope" aria-label="Scope of the check"></select>
           </label>
           <label>
             <span data-i18n="col.newName">Name of a new collection</span>
@@ -243,7 +243,7 @@
         <details class="advanced-accordion" id="collection-comparison">
           <summary data-tool-destination data-i18n="pair.title">Compare two collections</summary>
           <div class="accordion-content">
-            <p class="hint" data-i18n="pair.hint">Matches use the saved protocol, address and port. Comparing lists does not change the scan scope.</p>
+            <p class="hint" data-i18n="pair.hint">A match requires the same protocol, address and port. Dates use local time. Comparing lists leaves your scan scope unchanged.</p>
             <div class="field-grid" id="pair-lists">
               <label>
                 <span data-i18n="pair.leftList">Collection A</span>
@@ -265,7 +265,7 @@
               <button type="button" class="button light chip" id="pair-save" data-i18n="pair.save" disabled>Save counts as CSV</button>
             </div>
             <p id="pair-summary" class="hint"></p>
-            <div class="button-row" id="pair-groups" role="group" aria-label="Membership" data-i18n-aria-label="col.overlap">
+            <div class="button-row" id="pair-groups" role="group" aria-label="List membership" data-i18n-aria-label="col.overlap">
               <button type="button" class="button chip" data-pair-group="all" disabled>All</button>
               <button type="button" class="button chip" data-pair-group="left" disabled>A only</button>
               <button type="button" class="button chip" data-pair-group="shared" disabled>Both</button>
@@ -329,7 +329,7 @@
       <section class="card catalog-card" id="catalog">
         <div class="card-title">
           <div class="geo-title-wrap">
-            <span class="code-editor-badge" data-i18n="badge.catalog">CATALOG</span>
+            <span class="code-editor-badge" data-i18n="badge.catalog">Catalog</span>
             <h2 data-i18n="cat.title">Source catalog</h2>
           </div>
           <div class="catalog-head-meta">
@@ -340,7 +340,7 @@
             </button>
           </div>
         </div>
-        <p class="hint" data-i18n="cat.rules">Five statuses stay separate.</p>
+        <p class="hint" data-i18n="cat.rules">Five statuses stay separate: found in documentation, URL answered, format confirmed, data looks refreshable, proxies checked. The last one is never set here — this application does not connect to a source's proxies. A source row never means working, dead or quality: it means what the app observed. Nothing is selected automatically.</p>
         <p class="hint" id="catalog-update-note" hidden></p>
 
         <div class="catalog-section">
@@ -354,25 +354,25 @@
 
         <div class="catalog-section">
           <h3 data-i18n="cat.sets">Sets</h3>
-          <p class="hint" data-i18n="cat.setsHint">A set is a snapshot.</p>
+          <p class="hint" data-i18n="cat.setsHint">A set is a snapshot of source IDs at the moment you apply it. A later catalog update does not add anything to it. Nothing is ever included without your confirmation.</p>
           <div class="catalog-sets" id="catalog-sets"></div>
         </div>
 
         <div class="catalog-section">
           <h3 data-i18n="cat.conditions">Access conditions</h3>
-          <p class="hint" data-i18n="cat.conditionsHint">Providers by their own terms.</p>
+          <p class="hint" data-i18n="cat.conditionsHint">Groups of providers by their own terms, with the date those terms were checked and a link to the primary source. One free tier found in research is not the only one on the market.</p>
           <div class="catalog-groups" id="catalog-groups"></div>
         </div>
 
         <div class="catalog-filters">
-          <input id="catalog-q" type="search" class="catalog-search" data-i18n-placeholder="cat.search" data-i18n-aria-label="cat.search" aria-label="Search" placeholder="Name, ID, publisher or host" autocomplete="off">
-          <select id="catalog-state" data-i18n-aria-label="cat.filterState" aria-label="filterState"><option value="" data-i18n="cat.filterState">State</option></select>
-          <select id="catalog-category" data-i18n-aria-label="cat.filterCategory" aria-label="filterCategory"><option value="" data-i18n="cat.filterCategory">Category</option></select>
-          <select id="catalog-protocol" data-i18n-aria-label="cat.filterProtocol" aria-label="filterProtocol"><option value="" data-i18n="cat.filterProtocol">Protocol</option></select>
-          <select id="catalog-format" data-i18n-aria-label="cat.filterFormat" aria-label="filterFormat"><option value="" data-i18n="cat.filterFormat">Data format</option></select>
-          <select id="catalog-access" data-i18n-aria-label="cat.filterAccess" aria-label="filterAccess"><option value="" data-i18n="cat.filterAccess">Access</option></select>
-          <select id="catalog-support" data-i18n-aria-label="cat.filterSupport" aria-label="filterSupport"><option value="" data-i18n="cat.filterSupport">Support</option></select>
-          <select id="catalog-set-filter" data-i18n-aria-label="cat.filterSet" aria-label="filterSet"><option value="" data-i18n="cat.filterSet">Set</option></select>
+          <input id="catalog-q" type="search" class="catalog-search" data-i18n-placeholder="cat.search" data-i18n-aria-label="cat.search" aria-label="Name, ID, publisher or host" placeholder="Name, ID, publisher or host" autocomplete="off">
+          <select id="catalog-state" data-i18n-aria-label="cat.filterState" aria-label="State"><option value="" data-i18n="cat.filterState">State</option></select>
+          <select id="catalog-category" data-i18n-aria-label="cat.filterCategory" aria-label="Category"><option value="" data-i18n="cat.filterCategory">Category</option></select>
+          <select id="catalog-protocol" data-i18n-aria-label="cat.filterProtocol" aria-label="Protocol"><option value="" data-i18n="cat.filterProtocol">Protocol</option></select>
+          <select id="catalog-format" data-i18n-aria-label="cat.filterFormat" aria-label="Data format"><option value="" data-i18n="cat.filterFormat">Data format</option></select>
+          <select id="catalog-access" data-i18n-aria-label="cat.filterAccess" aria-label="Access"><option value="" data-i18n="cat.filterAccess">Access</option></select>
+          <select id="catalog-support" data-i18n-aria-label="cat.filterSupport" aria-label="Support"><option value="" data-i18n="cat.filterSupport">Support</option></select>
+          <select id="catalog-set-filter" data-i18n-aria-label="cat.filterSet" aria-label="Set"><option value="" data-i18n="cat.filterSet">Set</option></select>
         </div>
 
         <div class="catalog-head">
@@ -412,7 +412,7 @@
               <button class="button light" id="catalog-add-preview" data-i18n="cat.addPreview">Preview</button>
               <button class="button primary" id="catalog-add-submit" data-i18n="cat.addSubmit">Add to my set</button>
             </div>
-            <p class="hint" data-i18n="cat.previewNote">Availability and format only.</p>
+            <p class="hint" data-i18n="cat.previewNote">Availability and format only. These addresses were not checked as proxies and are not added to the database.</p>
             <div class="catalog-preview" id="catalog-add-result"></div>
             <section class="maint-block" id="source-proposal"></section>
           </div>

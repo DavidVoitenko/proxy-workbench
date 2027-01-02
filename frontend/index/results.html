@@ -12,8 +12,8 @@
             <button type="button" class="view-tab" data-view="stale" aria-pressed="false"><span data-i18n="view.stale">Expired</span> <span class="view-count">0</span></button>
             <button type="button" class="view-tab" data-view="failed" aria-pressed="false"><span data-i18n="view.failed">Failed</span> <span class="view-count">0</span></button>
             <button type="button" class="view-tab" data-view="rejected" aria-pressed="false"><span data-i18n="recovery.rejected">Rejected by rules</span> <span class="view-count">0</span></button>
-            <button type="button" class="view-tab" data-view="unknown" aria-pressed="false"><span data-i18n="view.unknown">Unknown</span> <span class="view-count">0</span></button>
-            <button type="button" class="view-tab" data-view="all" aria-pressed="false"><span data-i18n="view.all">All</span> <span class="view-count">0</span></button>
+            <button type="button" class="view-tab" data-view="unknown" aria-pressed="false"><span data-i18n="view.unknown">Unknown time</span> <span class="view-count">0</span></button>
+            <button type="button" class="view-tab" data-view="all" aria-pressed="false"><span data-i18n="view.all">All rows</span> <span class="view-count">0</span></button>
           </div>
           <div class="view-tools">
             <select id="saved-views" data-tool-destination class="compact-select" data-i18n-aria-label="results.views" aria-label="Saved views"></select>
@@ -27,7 +27,7 @@
             <button type="button" class="button light chip" id="open-target-health" data-tool-destination data-i18n="targetHealth.title">Service diagnostics</button>
             <button type="button" class="button light chip" id="open-matrix" data-tool-destination data-i18n="results.matrix">Targets matrix</button>
             <button class="button light compact" id="refresh-results">
-              <span>↻</span> <span data-i18n="results.refresh">Refresh</span>
+              <span>↻</span> <span data-i18n="results.refresh">Refresh table</span>
             </button>
           </div>
         </div>
@@ -142,7 +142,7 @@
           <!-- Search box -->
           <div class="results-tb-search">
             <span class="search-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-            <input type="search" id="result-search" aria-label="Search by address or port" data-i18n-aria-label="filter.searchPlaceholder" data-i18n-placeholder="filter.searchPlaceholder" placeholder="Search address or port…" spellcheck="false">
+            <input type="search" id="result-search" aria-label="Search by address or port" data-i18n-aria-label="filter.searchPlaceholder" data-i18n-placeholder="filter.searchPlaceholder" placeholder="Search by address or port" spellcheck="false">
           </div>
 
 
@@ -153,7 +153,7 @@
               <input id="result-country" class="country-native-input" type="hidden" spellcheck="false" autocomplete="off" placeholder="Country">
               <div class="country-input-box" id="result-country-box">
                 <div class="country-chips-list" id="result-country-chips"></div>
-                <input type="text" class="country-typeahead-input" id="result-country-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="result-country-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="Countries…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
+                <input type="text" class="country-typeahead-input" id="result-country-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="result-country-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="DE, NL, US or select from list…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
                 <div class="country-input-actions">
                   <button type="button" class="country-clear-btn hidden" id="result-country-clear-btn" data-i18n-aria-label="geo.clearAll" data-i18n-title="geo.clearAll" title="Clear all" aria-label="Clear all"><svg class="pw-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                   <button type="button" class="country-toggle-btn" id="result-country-toggle-btn" aria-controls="result-country-dropdown" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria-label="geo.openDropdown" data-i18n-title="geo.openDropdown" title="Open country list" aria-label="Open country list">
@@ -167,7 +167,7 @@
                 <div class="country-dropdown-header">
                   <div class="country-search-field">
                     <span class="country-search-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-                    <input type="search" class="country-search-input" id="result-country-search" aria-label="Search country by name or ISO code" data-i18n-aria-label="geo.searchPlaceholder" placeholder="Search country…" autocomplete="off" spellcheck="false">
+                    <input type="search" class="country-search-input" id="result-country-search" aria-label="Search country by name or ISO code…" data-i18n-aria-label="geo.searchPlaceholder" placeholder="Search country…" autocomplete="off" spellcheck="false">
                     <button type="button" class="country-search-clear hidden" id="result-country-search-clear" aria-label="Clear" data-i18n-aria-label="chip.clear"><svg class="pw-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                   </div>
                   <div class="country-dropdown-stats">
@@ -176,7 +176,7 @@
                   </div>
                 </div>
                 <div class="country-regions-bar">
-                  <span class="regions-label" data-i18n="geo.quickRegions">Regions:</span>
+                  <span class="regions-label" data-i18n="geo.quickRegions">Quick regions:</span>
                   <div class="regions-chips-list">
                     <button type="button" class="region-chip" data-reg="top">Top 5</button>
                     <button type="button" class="region-chip" data-reg="eu">Europe</button>
@@ -187,13 +187,13 @@
                 </div>
                 <div class="country-list-scroll" id="result-country-list-scroll"></div>
                 <div class="country-dropdown-footer">
-                  <button type="button" class="button light country-done-btn" id="result-country-done-btn" data-i18n="common.close">Done</button>
+                  <button type="button" class="button light country-done-btn" id="result-country-done-btn" data-i18n="common.close">Close</button>
                 </div>
               </div>
             </div>
           </div>
           <label class="tb-mini-field">
-            <span data-i18n="tb.order">Order:</span>
+            <span data-i18n="tb.order">Order</span>
             <select id="result-sort">
               <option value="recommended" data-i18n="results.byRecommended">Recommended</option>
               <option value="quality" data-i18n="results.byQuality">By quality</option>
@@ -204,9 +204,9 @@
             </select>
           </label>
           <label class="tb-mini-field">
-            <span data-i18n="tb.proto">Proto:</span>
+            <span data-i18n="tb.proto">Protocol</span>
             <select id="result-protocol">
-              <option value="all" data-i18n="filter.allProtocols">All</option>
+              <option value="all" data-i18n="filter.allProtocols">All protocols</option>
               <option value="http">HTTP</option>
               <option value="https">HTTPS</option>
               <option value="socks4">SOCKS4</option>
@@ -230,10 +230,10 @@
             <button type="button" class="filter-chip" data-filter="hash_mismatch" data-i18n="filter.hash_mismatch">SHA-256 mismatch</button>
             <button type="button" class="filter-chip" data-filter="socks5" data-i18n="filter.socks5">SOCKS5</button>
             <button type="button" class="filter-chip" data-filter="http" data-i18n="filter.http">HTTP/S</button>
-            <button type="button" class="filter-chip" data-filter="fast" data-i18n="filter.fast">&lt;300ms</button>
-            <button type="button" class="filter-chip" data-filter="clean" data-i18n="filter.clean">Verified clean</button>
+            <button type="button" class="filter-chip" data-filter="fast" data-i18n="filter.fast">Fast (&lt;300ms)</button>
+            <button type="button" class="filter-chip" data-filter="clean" data-i18n="filter.clean">Verified clean IP</button>
             <button type="button" class="filter-chip" data-filter="elite" data-i18n="filter.elite">Elite</button>
-            <button type="button" class="filter-chip" data-filter="speed" data-i18n="filter.withSpeed">Speed</button>
+            <button type="button" class="filter-chip" data-filter="speed" data-i18n="filter.withSpeed">With Speed</button>
           </div>
         </div>
         </section>
@@ -244,35 +244,35 @@
 
 
           <label class="tb-mini-field">
-            <span data-i18n="tb.anon">Anon:</span>
+            <span data-i18n="tb.anon">Hides your address</span>
             <select id="result-anon">
-              <option value="any" data-i18n="anon.any">Any</option>
-              <option value="anonymous" data-i18n="anon.minAnonymous">Anon+</option>
-              <option value="elite" data-i18n="anon.minElite">Elite</option>
+              <option value="any" data-i18n="anon.any">Any level</option>
+              <option value="anonymous" data-i18n="anon.minAnonymous">Anonymous or elite</option>
+              <option value="elite" data-i18n="anon.minElite">Elite only</option>
             </select>
           </label>
 
           <label class="tb-mini-field">
-            <span data-i18n="tb.min">Success:</span>
+            <span data-i18n="tb.min">Successful checks</span>
             <select id="result-min">
-              <option value="0.6666666666666666" data-i18n="results.minTwoThirds">≥ ⅔</option>
-              <option value="1" data-i18n="results.minAll">100%</option>
-              <option value="0" data-i18n="results.minOne">≥ 1</option>
+              <option value="0.6666666666666666" data-i18n="results.minTwoThirds">At least ⅔</option>
+              <option value="1" data-i18n="results.minAll">All attempts</option>
+              <option value="0" data-i18n="results.minOne">At least 1</option>
             </select>
           </label>
 
           <label class="tb-mini-field">
-            <span data-i18n="tb.latency">Max Latency:</span>
+            <span data-i18n="tb.latency">Slowest reply, ms (0: any)</span>
             <input type="number" id="result-max-latency" min="0" max="600000" step="50" value="0" placeholder="0=off">
           </label>
 
           <label class="tb-mini-field">
-            <span data-i18n="tb.top">Top:</span>
+            <span data-i18n="tb.top">How many to show (0: all)</span>
             <input type="number" id="result-top" value="0" min="0" placeholder="0=all">
           </label>
 
           <label class="tb-mini-field">
-            <span data-i18n="tb.hosting">Hosting:</span>
+            <span data-i18n="tb.hosting">Hosting companies</span>
             <select id="result-hosting">
               <option value="keep" data-i18n="filter.keepHosting">Keep all</option>
               <option value="exclude" data-i18n="filter.excludeHostingAction">Exclude</option>
@@ -301,8 +301,8 @@
           <span id="network-type-notice" class="hint" role="status" hidden></span>
 
           <label class="tb-mini-field">
-            <span data-i18n="tb.collection">Collection:</span>
-            <select id="result-collection" data-i18n-aria-label="col.scope" aria-label="Collection scope">
+            <span data-i18n="tb.collection">List</span>
+            <select id="result-collection" data-i18n-aria-label="col.scope" aria-label="Scope of the check">
               <option value="" data-i18n="col.allCollections">All collections</option>
             </select>
           </label>
@@ -314,7 +314,7 @@
         <h2 data-i18n="tools.save" data-tool-exclude>Save or use the list</h2>
           <!-- Build Export & Quick Download Chips -->
           <div class="results-tb-downloads">
-            <button class="button primary btn-export-main" id="export" data-i18n="results.export">Build Export</button>
+            <button class="button primary btn-export-main" id="export" data-i18n="results.export">Build export</button>
             <button class="button light chip download-chip" data-download="proxies.txt" disabled title="Standard text list (IP:Port)"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg> TXT</button>
             <button class="button light chip download-chip" data-download="ranked.csv" disabled title="CSV spreadsheet table"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/></svg> CSV</button>
             <button class="button light chip download-chip" data-download="ranked.json" disabled title="Full JSON dump"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg> JSON</button>
@@ -365,13 +365,13 @@
             <label>
               <span data-i18n="viewEdit.unknown">Unknown country</span>
               <select id="result-country-unknown">
-                <option value="exclude" data-i18n="countryRule.exclude">Exclude</option>
+                <option value="exclude" data-i18n="countryRule.exclude">Exclude unknowns</option>
                 <option value="include_unverified" data-i18n="viewEdit.include_unverified">Include unverified</option>
                 <option value="require_measurement" data-i18n="countryRule.flag">Keep and flag for measurement</option>
               </select>
             </label>
           </div>
-          <p class="hint" data-i18n="countryRule.help">Select countries in the results toolbar. Rows show endpoint → exit. The country summary always groups by endpoint. No new checks are run.</p>
+          <p class="hint" data-i18n="countryRule.help">Select countries above. Rows show endpoint → exit. The country summary groups by endpoint. Choosing a country in that summary restores the default rules. No new checks run.</p>
           <div class="button-row">
             <button type="button" class="button light chip" id="country-rule-defaults" data-i18n="countryRule.defaults">Restore country defaults</button>
           </div>
@@ -386,7 +386,7 @@
             <label>
               <span data-i18n="personal.mark">Personal marks</span>
               <select id="result-mark">
-                <option value="" data-i18n="personal.all">All rows</option>
+                <option value="" data-i18n="personal.all">Any marks</option>
                 <option value="favorite" data-i18n="personal.favorite">Favorites</option>
                 <option value="tagged" data-i18n="personal.tagged">With tags</option>
                 <option value="noted" data-i18n="personal.noted">With notes</option>
@@ -405,7 +405,7 @@
           </div>
           <div class="button-row">
             <button type="button" class="button light chip" id="result-marks-clear" data-i18n="personal.clear">Clear personal filters</button>
-            <small class="hint" data-i18n="personal.hint">Filters work together across all pages. Note searches stay in this tab.</small>
+            <small class="hint" data-i18n="personal.hint">All conditions apply together across all pages. Note searches stay in this tab.</small>
           </div>
         </div>
       </details>
@@ -447,7 +447,7 @@
       <details class="advanced-accordion" id="region-report-panel">
         <summary data-i18n="workspace.regionFile.title">Site availability by country</summary>
         <section class="card">
-          <p class="hint" data-i18n="workspace.regionFile.help">Open a saved region-report JSON file. The file stays in this tab.</p>
+          <p class="hint" data-i18n="workspace.regionFile.help">Open a JSON report from region-run or region-report. This tab displays saved results without contacting the site.</p>
           <div class="button-row">
             <label><span data-i18n="workspace.regionFile.file">Country report</span>
               <input type="file" accept=".json,application/json">
@@ -504,12 +504,12 @@
 
       <div class="country-bar-wrap thin-bar hidden" id="country-distribution-card">
         <div class="country-bar-header">
-          <span class="country-bar-title" data-i18n="results.geoBarTitle">Country distribution</span>
+          <span class="country-bar-title" data-i18n="results.geoBarTitle">Country Distribution</span>
           <span class="country-bar-stats" id="country-bar-stats"></span>
         </div>
         <div class="country-bar" id="country-distribution-bar" aria-hidden="true"></div>
         <details id="region-details">
-          <summary data-i18n="regions.details">See all countries and statuses</summary>
+          <summary data-i18n="regions.details">All countries and statuses</summary>
           <p class="hint" id="region-scope"></p>
           <div class="button-row">
             <label>
@@ -606,9 +606,9 @@
           <div class="result-total-pill" id="result-total">0 matching</div>
           <div class="pagination-nav">
             <button type="button" class="button light nav-page-btn" id="result-first" disabled aria-label="First" data-i18n-aria-label="col.first" data-i18n-title="col.first">«</button>
-            <button type="button" class="button light nav-page-btn" id="prev" disabled aria-label="Previous page" data-i18n-aria-label="col.prev" data-i18n-title="col.prev">←</button>
+            <button type="button" class="button light nav-page-btn" id="prev" disabled aria-label="Previous" data-i18n-aria-label="col.prev" data-i18n-title="col.prev">←</button>
             <span class="page-badge" id="page-number" role="status">1 / 1</span>
-            <button type="button" class="button light nav-page-btn" id="next" disabled aria-label="Next page" data-i18n-aria-label="col.next" data-i18n-title="col.next">→</button>
+            <button type="button" class="button light nav-page-btn" id="next" disabled aria-label="Next" data-i18n-aria-label="col.next" data-i18n-title="col.next">→</button>
             <button type="button" class="button light nav-page-btn" id="result-last" disabled aria-label="Last" data-i18n-aria-label="col.last" data-i18n-title="col.last">»</button>
           </div>
           <form id="result-page-jump" hidden>
@@ -640,15 +640,15 @@
           <button type="button" class="button light chip" id="compare-selected" hidden></button>
           <button type="button" class="button light chip" id="bulk-export" data-i18n="picked.exportScope">Download scope</button>
           <button type="button" class="button light chip" id="bulk-recheck" data-i18n="results.bulkRecheck" title="Full re-check">Re-check</button>
-          <input type="text" id="bulk-tag-input" list="result-tag-suggestions" class="compact-input" data-i18n-placeholder="results.tagInput" data-i18n-aria-label="results.tag" aria-label="Tag" placeholder="Tag" maxlength="40">
+          <input type="text" id="bulk-tag-input" list="result-tag-suggestions" class="compact-input" data-i18n-placeholder="results.tagInput" data-i18n-aria-label="results.tag" aria-label="Tag" placeholder="Tag name" maxlength="40">
           <button type="button" class="button light chip" id="bulk-tag" data-i18n="results.tag">Tag</button>
           <button type="button" class="button light chip" id="bulk-untag" data-i18n="results.untag">Remove tag</button>
-          <button type="button" class="button light chip" id="bulk-favorite" data-i18n="results.favorite">Favorite</button>
+          <button type="button" class="button light chip" id="bulk-favorite" data-i18n="results.favorite">Favourite</button>
           <button type="button" class="button light chip" id="bulk-unfavorite" data-i18n="results.unfavorite">Unfavourite</button>
-          <input type="text" id="bulk-note-input" class="compact-input wide" data-i18n-placeholder="results.noteInput" data-i18n-aria-label="results.note" aria-label="Note" placeholder="Note" maxlength="2000">
+          <input type="text" id="bulk-note-input" class="compact-input wide" data-i18n-placeholder="results.noteInput" data-i18n-aria-label="results.note" aria-label="Note" placeholder="Note text" maxlength="2000">
           <button type="button" class="button light chip" id="bulk-note" data-i18n="results.note">Note</button>
-          <button type="button" class="button light chip" id="bulk-exclude" data-i18n="results.exclude">Exclude</button>
-          <button type="button" class="button light chip" id="bulk-include" data-i18n="results.include">Return</button>
+          <button type="button" class="button light chip" id="bulk-exclude" data-i18n="results.exclude">Exclude from my list</button>
+          <button type="button" class="button light chip" id="bulk-include" data-i18n="results.include">Return to my list</button>
           <button type="button" class="button danger chip selection-only" id="action-ban-selected" data-i18n="results.banSelected">Add to Denylist</button>
           <button type="button" class="button text chip selection-only" id="action-clear-selection" data-i18n="results.clearSelection">Clear</button>
         </div>

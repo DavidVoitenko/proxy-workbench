@@ -2605,9 +2605,9 @@ class Desktop(unittest.TestCase):
         self.stub.replies['countries.other'] = dict(ok=True, id='n2', country='NL', latency_ms=204)
         self.stub.replies['countries.star'] = dict(ok=True)
         self.abroad()
-        expect(self.page.locator('#ob-hero').get_by_role('button', name='Try another server')).to_have_count(0)      # One level deeper, with the country.
+        expect(self.page.locator('#ob-hero').get_by_role('button', name='Another server')).to_have_count(0)      # One level deeper, with the country.
         self.page.locator('#ob-place').click()
-        self.page.locator('#ob-countries').get_by_role('button', name='Try another server').click()
+        self.page.locator('#ob-countries').get_by_role('button', name='Another server').click()
         expect(self.page.locator('#ob-main-message')).to_contain_text('Now you use another server.')
         self.assertNotIn('auto.start', self.stub.actions())
         self.page.locator('#ob-place').click()
@@ -2620,7 +2620,7 @@ class Desktop(unittest.TestCase):
         # When no checked one is left, the search begins by itself and leaves the present one on.
         self.stub.replies['countries.other'] = dict(ok=False, code='no_other_server')
         self.stub.replies['auto.start'] = dict(ok=False, code='nothing_worked', reason='no_server_there')
-        self.page.locator('#ob-countries').get_by_role('button', name='Try another server').click()
+        self.page.locator('#ob-countries').get_by_role('button', name='Another server').click()
         expect(self.page.locator('#ob-main-message')).to_contain_text('No other working server was found now.')
 
     def test_the_lists_are_read_when_the_countries_are_opened(self):
@@ -2825,8 +2825,8 @@ class Desktop(unittest.TestCase):
         self.assertNotRegex(ways.inner_text(), words)
         expect(ways.locator('.ob-promo')).to_contain_text('Share the app')
         group.locator('summary').click()
-        self.assertEqual(group.locator('button').evaluate_all('rows => rows.map(row => row.dataset.obOpen)'), ['keys', 'own', 'invite', 'help', 'homeexit', 'tor', 'warp', 'last', 'more'])
-        for name, title in (('own', 'My own server'), ('invite', 'An invitation from someone close'), ('tor', 'Tor'), ('last', 'When nothing else gets through')):
+        self.assertEqual(group.locator('button').evaluate_all('rows => rows.map(row => row.dataset.obOpen)'), ['keys', 'ports', 'watch', 'own', 'invite', 'help', 'homeexit', 'tor', 'warp', 'last', 'more'])
+        for name, title in (('ports', 'Separate address for a browser profile'), ('own', 'My own server'), ('invite', 'An invitation from someone close'), ('tor', 'Tor'), ('last', 'When nothing else gets through')):
             group.locator(f'[data-ob-open={name}]').click()
             expect(self.page.locator('#ob-panel-title')).to_contain_text(title)
             if name == 'invite':        # The way for the other person, in the words that stand on the buttons now.

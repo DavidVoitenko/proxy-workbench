@@ -25,7 +25,7 @@ Free public servers are frequently blocked by Google or flagged for verification
 
 ## If it did not work
 
-- The server is refused. On a computer, open **Country** on the **Internet** page to pick another country or press **Try another server** for a free server, or press **Find a way and connect** again in **For AI services**. On Android, open **Countries** to pick another country, tap **Another server**, or tap **Find a server for them** in **For AI services**.
+- The server is refused. On a computer, open **Country** on the **Internet** page to pick another country or press **Another server** for a free server, or press **Find a way and connect** again in **For AI services**. On Android, open **Countries** to pick another country, tap **Another server**, or tap **Find a server for them** in **For AI services**.
 - Work, school, or managed account. An administrator may disable Gemini regardless of your location or VPN.
 - Google asks to prove you are human. Complete the check yourself in the browser. Proxy Workbench never solves it for you.
 

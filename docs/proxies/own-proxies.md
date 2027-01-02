@@ -26,7 +26,7 @@ For scripts that need a new address for each connection use the [rotating gatewa
 
 ## Separate address for a browser profile
 
-For several accounts, each with an address of its own. Open **Internet → All ways and settings → Get another IP address**, press the arrow at the top left (this opens **Servers and settings**) and then **Separate address for a browser profile**. Choose your server and press **Give it an address**. The app opens a port such as `127.0.0.1:19101` that always goes out through this one server. There can be 20 of them.
+For several accounts, each with an address of its own. Open **Internet → All ways and settings → For experienced people → Separate address for a browser profile**. Choose your server and press **Give it an address**. The app opens a port such as `127.0.0.1:19101` that always goes out through this one server. There can be 20 of them.
 
 - **Open a browser** starts Chrome, Chromium or Edge in a window with its own folder and this address. Accounts and cookies of that window stay apart from your usual browser and are kept for the next time, in the folder `unblock/browsers` of the app data. **Remove** closes the port and leaves this folder, so delete it yourself if you no longer need the accounts.
 - In your own browser enter the address as an HTTP proxy. It needs no login, also when the proxy itself has one. Firefox has this setting in each profile. Chrome uses the settings of the computer for all its profiles, so take **Open a browser** there.
@@ -42,7 +42,7 @@ Programs on this computer can use these ports without a password. Other devices 
 
 ## Check by the clock
 
-Open **Internet → All ways and settings → Get another IP address**, press the arrow at the top left (this opens **Servers and settings**) and then **Check my proxies by the clock**. In the advanced mode the same card is at the top of **Pools & Schedules** (**Pools and schedules**). Set how often to check (from 10 to 1440 minutes) and the smallest number that should work, then press **Turn on**. The first check starts at once.
+Open **Internet → All ways and settings → For experienced people → Check my proxies by the clock**. In the advanced mode the same card is at the top of **Pools & Schedules** (**Pools and schedules**). Set how often to check (from 10 to 1440 minutes) and the smallest number that should work, then press **Turn on**. The first check starts at once.
 
 - Your proxies from the Internet page and from **My proxies** are checked. Keys of other kinds are not.
 - When fewer work than you set, a message appears on the screen of this computer. The silent ones are asked a second time before that. The next message comes when enough work again, or when none is left. If you have fewer proxies than you set, the message comes when one of them stops working. If this computer cannot show system notifications, the page says so and shows the result right in the card.
