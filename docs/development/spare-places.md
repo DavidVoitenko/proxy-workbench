@@ -64,4 +64,4 @@ python -m proxy_workbench.delivery.offline_pack make --output proxy-workbench.pw
 
 ## Check it without publishing
 
-[`spare-check.yml`](../../.github/workflows/spare-check.yml) builds an app with an older number and lets it update itself to the newest release while GitHub is closed for it, on Windows, macOS and Linux. Its key lives for one run, and its spare places are names that lead to the machine itself.
+[`spare-check.yml`](../../.github/workflows/spare-check.yml) builds an app with an older number and lets it update itself to the newest release while GitHub is closed for it, on Windows, macOS and Linux. Its key lives for one run, and its spare places are names that lead to the machine itself. [`spare-check-phone.yml`](../../.github/workflows/spare-check-phone.yml) does the same with the Android app in an emulator.

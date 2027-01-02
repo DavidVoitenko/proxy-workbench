@@ -55,4 +55,4 @@ python -m proxy_workbench.delivery.offline_pack make --output proxy-workbench.pw
 
 ## Проверить, ничего не публикуя
 
-[`spare-check.yml`](../../.github/workflows/spare-check.yml) собирает программу с номером постарше и даёт ей обновиться до последнего выпуска, когда GitHub для неё закрыт: на Windows, macOS и Linux. Ключ живёт один запуск, а запасные места ведут на ту же машину.
+[`spare-check.yml`](../../.github/workflows/spare-check.yml) собирает программу с номером постарше и даёт ей обновиться до последнего выпуска, когда GitHub для неё закрыт: на Windows, macOS и Linux. Ключ живёт один запуск, а запасные места ведут на ту же машину. [`spare-check-phone.yml`](../../.github/workflows/spare-check-phone.yml) делает то же с приложением для Android в эмуляторе.
