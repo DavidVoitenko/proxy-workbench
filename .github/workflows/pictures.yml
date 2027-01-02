@@ -4,7 +4,7 @@ name: Pictures in 24 languages
 # below and puts the result into docs/. All data in the pictures is invented, and no server of anybody is asked.
 on:
   push:
-    branches: [ci/pictures, new48/pictures]
+    branches: [ci/pictures]
 
 permissions:
   contents: read
