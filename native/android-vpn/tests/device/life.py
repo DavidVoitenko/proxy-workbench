@@ -185,10 +185,11 @@ class Phone(Device):
         label, crash, welcome = (remote.plain(words("values-ru")[text]) for text in (name, "crash_title", "face_start"))
         device.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
         time.sleep(5)
-        seen = []
+        seen, fresh = [], False
         for key in (None, remote.DOWN, remote.UP, remote.UP, remote.DOWN, remote.LEFT, remote.UP, remote.UP):
-            if key:
+            if key and not fresh:       # a new page gives the light to its bright button by itself
                 device.key(key)
+            fresh = False
             if device.visible((crash,)):        # the app tells about the crash of this check, and its window is above the button
                 device.key(remote.BACK)
             now = device.focus() or ""
@@ -198,6 +199,7 @@ class Phone(Device):
                 return
             if now.startswith(welcome):             # the first page of a new app, which LifeSetup has passed without a key
                 device.key(remote.OK, pause=3)
+                fresh = True
             seen.append(now[:60])
         raise RuntimeError(f"No light on {label!r}: {seen}, on the page {[remote.words_of(node)[:40] for node in device.nodes() if remote.words_of(node)][:25]}")
 

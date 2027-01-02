@@ -222,7 +222,7 @@ class DeviceChecks(unittest.IsolatedAsyncioTestCase):
         device.focus.side_effect = [None, "Начать", "Подключить"]
         with redirect_stdout(StringIO()), patch.object(life.remote, "Device", return_value=device), patch.object(life.time, "sleep"):
             life.Phone("emulator-5554").big_button("connect")
-        self.assertEqual(device.key.call_args_list, [call(life.remote.DOWN), call(life.remote.OK, pause=3), call(life.remote.UP), call(life.remote.OK)])
+        self.assertEqual(device.key.call_args_list, [call(life.remote.DOWN), call(life.remote.OK, pause=3), call(life.remote.OK)])
 
     async def test_a_sleep_is_counted_in_the_dark_at_its_beginning_and_at_its_end(self):
         phone, steps = life.Phone("emulator-5554"), []
