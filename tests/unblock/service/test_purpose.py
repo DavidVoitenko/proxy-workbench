@@ -427,6 +427,15 @@ class ChoiceTests(base.Case):
         time.sleep(2.5)
         self.assertEqual((len(asked), self.page()['busy'], self.page()['matched']), (1, False, None))
 
+    def test_back_to_everything_while_the_connection_ends(self):
+        session = self.connect()
+        self.job('purpose.apply', purpose='calls')
+        with mock.patch.object(session, 'prefer', side_effect=UnblockError('not_running')) as asked:
+            self.assertEqual(self.ok('purpose.set', purpose='everything')['purpose']['purpose'], 'everything')
+            self.assertEqual(self.job('purpose.apply', purpose='everything')['state'], 'done')
+        self.assertEqual(asked.call_count, 2)
+        self.assertIsNone(self.service.private.get('purpose'))
+
     def test_only_known_choices(self):
         for wrong in ('downloads', 5, None):
             self.assertFalse(self.act('purpose.set', purpose=wrong)['ok'])

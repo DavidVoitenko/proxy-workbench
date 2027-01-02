@@ -479,14 +479,25 @@ def view(service, chosen):
     return row
 
 
+def _save(service, name):
+    service.private.set(purpose=None if name == DEFAULT else name)
+    service.truth.chosen.forget()
+
+
+def _let_go(service):
+    """The automatic choice goes on from the server in use, and nothing is cut off."""
+    if (session := service.connection.session) is not None:
+        with suppress(UnblockError):                # It has ended meanwhile.
+            session.prefer({})
+
+
 @action('purpose.set', purpose=str)
 def purpose_set(service, purpose):
     """Save the choice. Without a connection that is all, and the next one follows it."""
-    value = clean(purpose)
-    service.private.set(purpose=None if value == DEFAULT else value)
-    service.truth.chosen.forget()
-    if value == DEFAULT and (session := service.connection.session) is not None:
-        session.prefer({})                          # The automatic choice goes on from here, and nothing is cut off.
+    name = clean(purpose)
+    _save(service, name)
+    if name == DEFAULT:
+        _let_go(service)
     return dict(purpose=view(service, service.truth.chosen))
 
 
@@ -494,7 +505,9 @@ def purpose_set(service, purpose):
 async def purpose_apply(service, job, purpose):
     """Save the choice and look for a server that fits it among those of the connection, at once."""
     name = clean(purpose if purpose is not None else current(service))
-    purpose_set(service, name)
+    _save(service, name)                            # Nothing waits between this and `apply`, or the watch would begin one too.
+    if name == DEFAULT:
+        await blocking(_let_go, service)
     if name == DEFAULT or service.connection.session is None:
         return dict(purpose=name, matched=None, moved=False)
     found = await apply(service, name, pressed=True)
