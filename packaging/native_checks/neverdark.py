@@ -52,7 +52,7 @@ LIMIT = 3300
 #: nobody has asked for a closed internet: each of them gets its time to answer. Until everything is calm. For which the
 #: window may be behind: a silent server looks like a slow one for some seconds. And between the end of the card, which only
 #: a fault ends, and the moment when the browser at least is closed.
-BACK, SILENT, AGAIN, BEHIND, HOLE = 10.0, 25.0, 40.0, 7.0, 3.0
+BACK, SILENT, AGAIN, BEHIND, HOLE = 10.0, 25.0, 40.0, 7.0, 1.5
 #: Nobody presses anything when these begin.
 STANDING = 'connected', 'asleep', 'unplugged'
 
