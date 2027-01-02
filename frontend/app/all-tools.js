@@ -42,7 +42,6 @@ const TOOL_TILES = {
   },
   safe: {
     kill: ['lock', 'violet', '#ob-kill'],
-    hide: ['shield', 'green', '#ob-hide'],
     chain: ['layers', 'violet', '#ob-guard-two'],
     blocklist: ['ban', 'rose', '#ob-ads | #blocklist-panel button'],
     vault: ['lock', 'violet', '#ob-vault > summary'],
