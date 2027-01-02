@@ -476,7 +476,8 @@ def plan_migration(layout, *, environ=None, executable=None, package=None, sourc
         if not path.is_file() or path.is_symlink():
             continue
         relative = path.relative_to(candidate)
-        if relative.as_posix() in ('proxies.sqlite3-wal', 'proxies.sqlite3-shm', 'proxies.sqlite3-journal'):
+        if (relative.as_posix() in ('proxies.sqlite3-wal', 'proxies.sqlite3-shm', 'proxies.sqlite3-journal')
+                or relative.as_posix() in _COPY_EXCLUDED - {_GATEWAY_PASSWORD}):
             continue
         size = path.stat().st_size
         existing = layout.data / relative
@@ -516,7 +517,8 @@ def apply_migration(plan, *, execute=False):
         for relative, _size in plan.items:
             # The snapshot contains committed WAL data; copying the original
             # main database here would silently discard those transactions.
-            source_file = backup / relative
+            # No backup holds the password of the rotating proxy, but the programs that use it go on with the new folder.
+            source_file = (plan.source if relative.as_posix() == _GATEWAY_PASSWORD else backup) / relative
             destination = plan.target / relative
             try:
                 destination.parent.mkdir(parents=True, exist_ok=True)
@@ -661,8 +663,9 @@ def _unlink(path):
         pass
 
 
+_GATEWAY_PASSWORD = 'gateway-password.json'
 _COPY_EXCLUDED = frozenset({
-    'gateway-password.json',
+    _GATEWAY_PASSWORD,
     'desktop-instance.lock',
     'desktop-control.sock',
     'unblock/owner.json',
