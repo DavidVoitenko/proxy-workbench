@@ -32,6 +32,7 @@ class Many:
     def opened(self):
         self.watch.begin()
         if self._service.application is not None:       # A short command of the terminal opens nothing by itself.
+            self.ports.left()
             self.ports.begin()
 
     async def tick(self):

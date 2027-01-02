@@ -1041,6 +1041,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             try:
                 if hasattr(core, 'load'):   # The administrator's process builds the same document itself.
                     pending, self._dns_pending = self._dns_pending, True
+                    self._without_guests(options)
                     try:
                         core.load(active, options, port=self.port, listen=port, password=self._password,
                                   kill_switch=closes)
@@ -1077,6 +1078,14 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                     core.controller.version()
                 except UnblockError:
                     raise UnblockError('core_crashed') from None
+
+    def _without_guests(self, options):
+        """A TV or a console behind this computer was promised the VPN. Before everything goes directly its way closes, and
+        `vpn.home.manager` opens it again with the servers."""
+        from . import elevated_home
+        if self._device is not None and elevated_home.past(options):
+            with suppress(UnblockError):        # No way was open, or the administrator's process has ended.
+                self._device.request('home.close')
 
     def _culprits(self, error, config, nodes):
         """The nodes behind a refused configuration. Empty when the trouble is somewhere else."""

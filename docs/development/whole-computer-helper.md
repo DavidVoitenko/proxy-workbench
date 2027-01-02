@@ -53,7 +53,8 @@ the question of the system.
 
 The border is the account. Any program of the same person can turn this VPN on without a question, lead the computer through a server of
 its own or keep it offline while that program runs. That concerns the traffic of everybody on this computer, as with every VPN for the
-whole computer. It gets no other power: it reads no file, starts no program and becomes no other account. The guide says this before
+whole computer. It can also let up to eight devices of the home network send their packets into that VPN, only while the VPN works,
+see `elevated_home.py`. It gets no other power: it reads no file, starts no program and becomes no other account. The guide says this before
 the yes, and the window the part about the server.
 
 Nobody is asked when nobody has pressed anything. After a restart, in an unfamiliar network and in a search that goes on by itself the

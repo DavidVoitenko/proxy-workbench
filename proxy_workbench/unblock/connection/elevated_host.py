@@ -62,7 +62,7 @@ PATH = '/usr/sbin:/usr/bin:/sbin:/bin'
 MARK, GROUP = 0x5057, 0x505742
 TUN_ADDRESS = re.compile(r'\binet 198\.18\.')
 #: Modules beside this one that bring more requests, each with a class `Part`. One name per module, see `Part`.
-PARTS = ()
+PARTS = ('elevated_home',)
 
 #: The refusals that belong to the work. Everything else that ends a session is a fault of this process or of the computer.
 _REFUSALS = frozenset(('not_allowed', 'device_busy', 'binary_mismatch', 'administrator_required'))
@@ -1121,8 +1121,11 @@ def converse(host, channel, allowed=lambda: True):
 def run(argv):
     """The whole process. It does not wait for threads that still talk to somebody who left."""
     try:
-        from . import elevated_helper
-        code = elevated_helper.main(argv) if argv[:1] and argv[0] in elevated_helper.WORDS else main(argv)
+        try:
+            from . import elevated_helper
+        except ImportError:
+            elevated_helper = None
+        code = elevated_helper.main(argv) if elevated_helper is not None and argv[:1] and argv[0] in elevated_helper.WORDS else main(argv)
     except BaseException:                       # No text: it could quote a node, and nobody would read it.
         code = 5
     # Nobody reads the number of the lasting helper. systemd would list a failed one until the next restart, also when

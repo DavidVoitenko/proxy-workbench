@@ -317,6 +317,35 @@ class PortTests(base.Case):
                 self.ok('port.remove', id=one)
                 self.assertEqual(self.ok('port.add', id=self.ident('Own 3'))['port'], first)    # There is no other left.
 
+    def test_a_lent_port_ends_with_its_borrower_even_when_that_one_was_killed(self):
+        ports = self.service.many.ports
+        self.service.store.save_group('own', [proxy(1), proxy(2)])
+        one, two = self.ident('Own 1'), self.ident('Own 2')
+        with mock.patch.object(ports, '_serve'), mock.patch.object(ports, 'begin'):
+            self.ok('port.add', id=two)
+            ports.lend(one)
+            self.assertEqual([row['id'] for row in ports.saved()], [two, one])
+            ports.give_back()
+            self.assertEqual([row['id'] for row in ports.saved()], [two])
+            ports.lend(two)                                     # The person had this one before.
+            ports.give_back()
+            self.assertEqual([row['id'] for row in ports.saved()], [two])
+            ports.lend(one)
+            self.ok('port.add', id=one)                         # And asks for this one while it is lent.
+            ports.give_back()
+            self.assertEqual([row['id'] for row in ports.saved()], [two, one])
+            self.ok('port.remove', id=one)
+            ports.lend(one)                                     # Now the application is killed.
+            self.service.application = object()
+            with mock.patch.object(self.service.many.watch, 'begin'):
+                self.service.many.opened()
+            self.assertEqual([row['id'] for row in ports.saved()], [two])
+            self.service.application = None
+            ports.lend(one)
+            ports.follow({one: 'f' * 16})                       # The line of this server was corrected meanwhile.
+            ports.give_back()
+            self.assertEqual([row['id'] for row in ports.saved()], [two])
+
     def test_a_new_server_behind_the_same_port_keeps_the_profile(self):
         ports = self.service.many.ports
         self.service.store.save_group('own', [proxy(1), proxy(2), proxy(3)])

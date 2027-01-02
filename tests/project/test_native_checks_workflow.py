@@ -44,7 +44,7 @@ ALONE = {'neverdark': 'neverdark.yml', 'neverdark_power_linux': 'neverdark.yml',
          'hotel_linux': 'health-checks.yml', 'hotel_android': 'hotel-android.yml'}
 
 
-class OwnWorkflow(unittest.TestCase):
+class LastingHelper(unittest.TestCase):
     def test_the_lasting_helper_is_tried_on_every_system_with_each_change(self):
         text = (ROOT / '.github/workflows/stay-allowed.yml').read_text(encoding='utf-8')
         rows = re.findall(r'- \{program: ([^,]+), os: ([\w.-]+)\}', text)
@@ -64,11 +64,12 @@ class Workflow(unittest.TestCase):
     def test_every_check_runs_on_every_system_it_supports(self):
         expected = {'split_tun': {'macos', 'windows'}, 'app_routes': {'macos', 'windows'},
                     'system_dns': {'macos', 'windows', 'ubuntu'}, 'device_vpn': {'macos', 'windows', 'ubuntu'},
-                    'pause': {'macos', 'windows', 'ubuntu'}, 'unix_ssh': {'macos', 'ubuntu'}}
+                    'pause': {'macos', 'windows', 'ubuntu'}, 'unix_ssh': {'macos', 'ubuntu'},
+                    'home_gateway': {'macos', 'windows'}}
         # The others are parts of a script, such as `way_in_linux.py` of `device_vpn.py`.
         scripts = {path.stem for path in FOLDER.glob('*.py') if "__name__ == '__main__'" in path.read_text(encoding='utf-8')}
         self.assertGreaterEqual(len(scripts), 12)
-        scripts -= {'stay_allowed'}              # It needs the finished program, see `OwnWorkflow`.
+        scripts -= {'stay_allowed'}              # It needs the finished program, see `LastingHelper`.
         for name, (workflow, wanted) in OWN.items():
             text = (ROOT / '.github/workflows' / workflow).read_text(encoding='utf-8')
             self.assertIn(f'python packaging/native_checks/{name}.py', text.replace('"$(which python)"', 'python'))
@@ -117,6 +118,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual({key for key, row in rows.items() if row.get('root')},
                          {('system_dns.py', 'macos'), ('system_dns.py', 'ubuntu'), ('ipv6_prefix_linux.py', 'ubuntu'),
                           ('friend_router_linux.py', 'ubuntu'), ('home_door_linux.py', 'ubuntu'), ('calls_linux.py', 'ubuntu'),
+                          ('home_gateway.py', 'macos'), ('nearby_linux.py', 'ubuntu'),
                           ('device_vpn.py', 'macos'), ('device_vpn.py', 'ubuntu'),
                           ('pause.py', 'macos'), ('pause.py', 'ubuntu')})
         for (script, _), row in rows.items():  # the core has to belong to the user who runs it
