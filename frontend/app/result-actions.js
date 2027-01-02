@@ -391,6 +391,7 @@ async function bulkAction(op, extra={}) {
       toast(t('error.app'), true);
       return;
     }
+    if (op === 'export' && query.collection) body.settings.collection = query.collection;       // The list on the screen.
   }
   if (scope === 'selected' && !body.proxies?.length) {
     toast(t('results.scope') + ': ' + t('scope.selected'), true);

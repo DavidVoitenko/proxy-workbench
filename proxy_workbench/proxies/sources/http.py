@@ -288,6 +288,8 @@ async def _iter_decoded_chunks(response, max_bytes, *, keep_prefix=False):
                 break
             emitted += len(out)
             yield out
+        if not keep_prefix and emitted < limit_total and not decoder.eof and not first_chunk:
+            raise SourceFetchError('SOURCE_BAD_ENCODING')       # A list that was cut must not replace a whole one.
     except zlib.error as exc:
         if not keep_prefix:
             raise SourceFetchError('SOURCE_BAD_ENCODING') from exc

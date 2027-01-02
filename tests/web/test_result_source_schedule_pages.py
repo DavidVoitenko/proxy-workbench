@@ -166,6 +166,29 @@ assert.ok(transportCell({last_attempt_at: 1, backoff_until: until}).includes('ca
         page = (UI / 'index.html').read_text(encoding='utf-8')
         self.assertRegex(page, r'<div class="table-wrap" tabindex="0">\s*<table class="results-table" id="result-table"')
 
+    def test_the_sources_follow_the_last_filter(self):
+        self.run_page(r"""
+let catalogTimer = null, catalogRevision = 0;
+const shown = [], renderCatalog = view => shown.push(view), catalogQuery = () => '';
+""", ws.js_slice('async function reloadCatalog()', 'function catalogToggle('), r"""
+const both = [reloadCatalog(), reloadCatalog()];
+requests[1].resolve('new filter');
+await settled();
+requests[0].resolve('old filter');
+await Promise.all(both);
+assert.deepEqual(shown, ['new filter']);
+""")
+
+    def test_the_export_of_chosen_rows_takes_the_list_on_the_screen(self):
+        self.run_page(r"""
+const sent = [], resultState = {digest: 'x'}, resultQuery = () => ({collection: 'mine'});
+api = async (path, body) => { sent.push(body.settings.collection); return {count: 1}; };
+const currentSettingsPayload = async () => ({collection: 'of-the-check'}), loadResults = () => {};
+""", ws.js_slice('async function bulkAction(op, extra={})', '\n}\n') + '\n}', r"""
+await bulkAction('export', {scope: 'selected', proxies: ['http://198.51.100.1:8080']});
+assert.deepEqual(sent, ['mine']);
+""")
+
 
 if __name__ == '__main__':
     unittest.main()

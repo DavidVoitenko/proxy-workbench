@@ -41086,6 +41086,7 @@ async function bulkAction(op, extra={}) {
       toast(t('error.app'), true);
       return;
     }
+    if (op === 'export' && query.collection) body.settings.collection = query.collection;       // The list on the screen.
   }
   if (scope === 'selected' && !body.proxies?.length) {
     toast(t('results.scope') + ': ' + t('scope.selected'), true);
@@ -43108,6 +43109,7 @@ let catalogData = null;
 let catalogLimit = CATALOG_PAGE;
 let catalogDetailId = null;
 let catalogTimer = null;
+let catalogRevision = 0;
 
 // The sets of the application have a name in every language. A set of the person keeps its own.
 function catalogSetName(set) {
@@ -43255,11 +43257,15 @@ function bindCatalogRows() {
 }
 
 async function reloadCatalog() {
+  clearTimeout(catalogTimer);
+  const revision = ++catalogRevision;
   try {
     const list = $('catalog-list');
     if (!list) return;
-    renderCatalog(await api('/api/source-catalog?' + catalogQuery()));
+    const view = await api('/api/source-catalog?' + catalogQuery());
+    if (revision === catalogRevision) renderCatalog(view);      // Else the filters have changed meanwhile.
   } catch (error) {
+    if (revision !== catalogRevision) return;
     const list = $('catalog-list');
     if (list) list.innerHTML = `<p class="hint">${esc(error.message)}</p>`;
   }

@@ -348,5 +348,17 @@ class UnsupportedAndLimitTest(unittest.TestCase):
         self.assertEqual(set(sa.PARSERS), set(sa.ADAPTER_KINDS))
 
 
+class BrokenLineTest(unittest.TestCase):
+    def test_one_broken_line_does_not_cost_the_whole_list(self):
+        found = sa.parse_line(b'http://user@[:1\nhttp://:secret@198.51.100.1:8080\n198.51.100.2:8080\n')
+        self.assertEqual([row['value'] for row in found['records']], ['198.51.100.2:8080'])
+        self.assertEqual(found['rejects'], {'invalid_address': 1, 'credentials_present': 1})
+
+    def test_one_long_line_keeps_the_limit(self):
+        line = ' '.join(f'198.51.100.{end}:8080' for end in range(1, 11)).encode()
+        found = sa.parse_line(line, profile={'profile': 'text', 'config': {'legacy_kind': 'text'}}, limits={'max_records': 3})
+        self.assertEqual((len(found['records']), found.get('reason')), (3, 'SOURCE_RECORD_LIMIT'))
+
+
 if __name__ == '__main__':
     unittest.main()
