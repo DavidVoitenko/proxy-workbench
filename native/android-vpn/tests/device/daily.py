@@ -197,6 +197,12 @@ class Phone(remote.Device):
         there = [words for node in self.nodes() if (words := remote.words_of(node))]
         sys.exit(f"{wanted!r} cannot be pressed. The page says: {there[:60]}")
 
+    def close_keyboard(self):
+        """A swipe that begins on the keyboard moves no page."""
+        if "mInputShown=true" in self.shell("dumpsys", "input_method", check=False):
+            self.shell("input", "keyevent", "KEYCODE_BACK")
+            time.sleep(1)
+
     def tab(self, name):
         """One of the three tabs at the bottom, which are on no other page."""
         place = self.sees(self.text(name), whole=True)
@@ -299,7 +305,7 @@ def leave_out(phone, now, *codes):
         phone.tap(NAMES[code])
         phone.shot(f"{code} in the list of countries")
         phone.tap(phone.text("field_clear"))
-    phone.sees(phone.text("daily_away_now", ", ".join(NAMES[code] for code in now)))
+    phone.sees(phone.text("daily_away_now", ", ".join(NAMES[code] for code in now)) if now else phone.text("daily_away_none"))
 
 
 def by_hand(phone, name):
@@ -348,7 +354,10 @@ def day(phone, apk):
     phone.home()
     phone.sees(phone.text("trouble_avoided"), 120)
     require(phone.carrier() == "Germany", "After a try in vain the same connection has to go on, and not the next best")
-    # And now the country of Quick too, while the last search may still have a word to say.
+    # The same once more, and now the country of Quick follows at once, while the search for the first one still runs.
+    leave_out(phone, (), "DE")
+    phone.home()
+    leave_out(phone, ("DE",), "DE")
     leave_out(phone, ("DE", here), here)
     phone.home()
     phone.sees(phone.text("trouble_avoided"), 120)
@@ -430,6 +439,9 @@ def day(phone, apk):
     phone.shell("input", "tap", str(field[0]), str(field[1]))
     time.sleep(1)
     phone.shell("input", "text", "0.1")
+    time.sleep(1)
+    phone.shot("typing the limit")
+    phone.close_keyboard()
     phone.tap(phone.text("save"))
     phone.tap(phone.text("daily_use_everything"))
     phone.shot("the own limit")

@@ -371,8 +371,14 @@ public final class CountriesScreen extends Screen {
     private void away() {
         List<String> names = new ArrayList<>();
         for (String code : AwayStore.of(app)) names.add(Countries.name(code));
-        LinearLayout row = p.row(rows,"direct",Parts.AZURE,t("daily_away_title"),String.join(", ",names),"",() -> app.open(new AwayScreen()));
+        LinearLayout row = ui.pane(rows,12,Parts.ROW_MIN,() -> app.open(new AwayScreen()));
         Remote.mark(row,"away");
+        p.tile(row,"direct",Parts.AZURE,ui.large() ? 36 : Parts.TILE);
+        LinearLayout words = Face.words(ui,row);
+        ui.type(words,t("daily_away_title"),18,600);
+        if (!names.isEmpty()) ui.type(words,String.join(", ",names),15,400).setTextColor(ui.muted());
+        ui.arrow(row);
+        row.setContentDescription(Lang.join(t("daily_away_title"),String.join(", ",names)));
     }
 
     private void option(Countries.Country item, boolean connected) {

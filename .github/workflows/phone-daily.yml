@@ -78,6 +78,7 @@ jobs:
           - {name: Android 8.0, image: 'system-images;android-26;default;x86_64', memory: 2048}
           - {name: Android 10, image: 'system-images;android-29;default;x86_64'}
           - {name: Android 16, image: 'system-images;android-36;google_apis;x86_64', gpu: swangle_indirect}
+          - {name: Android TV, image: 'system-images;android-36;android-tv;x86_64', device: tv_1080p}
     env:
       SDK: /usr/local/lib/android/sdk
       SERIAL: emulator-5554
@@ -106,12 +107,17 @@ jobs:
           tools="$SDK/cmdline-tools/latest/bin"
           mkdir -p "$ANDROID_AVD_HOME"
           "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
-          echo no | "$tools/avdmanager" create avd --name walk --package "$IMAGE" --device pixel
+          echo no | "$tools/avdmanager" create avd --name walk --package "$IMAGE" --device ${{ matrix.device || 'pixel' }}
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
           echo "$SDK/emulator" >> "$GITHUB_PATH"
       - name: Start it and wait
         run: native/android-vpn/tests/device/boot.sh "$SERIAL" ${{ matrix.gpu || 'swiftshader_indirect' }} ${{ matrix.memory || 3072 }}
+      - name: Every page with a remote control
+        if: matrix.device == 'tv_1080p'
+        timeout-minutes: 25
+        run: python -I -B native/android-vpn/tests/device/remote.py packages/workbench-vpn-x86_64-test.apk "$SERIAL" --tv --shots shots
       - name: One day with the app
+        if: matrix.device != 'tv_1080p'
         timeout-minutes: 25
         run: |
           python -m pip install --quiet --requirement requirements.txt

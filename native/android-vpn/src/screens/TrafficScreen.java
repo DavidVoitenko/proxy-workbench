@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.screens;
 
+import android.text.InputType;
 import android.text.format.DateFormat;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -83,6 +84,7 @@ public final class TrafficScreen extends Screen {
         Parts.Flow chips = p.chips(page);
         for (int size : LIMITS) p.chip(chips, null, UsageStore.text(size * GB), size * GB == limit, () -> set(size * GB));
         Parts.Field typed = p.new Field(page, "gauge", t("daily_use_typed"), "7.5", false);
+        typed.edit.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         p.second(page, t("save"), () -> {
             double wanted;
             try { wanted = Double.parseDouble(typed.text().replace(',', '.').replaceAll("[^0-9.]", "")); }
