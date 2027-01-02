@@ -39049,6 +39049,23 @@ function receiveState(value, etag) {
   }
 }
 
+// The program was started again, most often by its own update. A page from before has no right to ask it any more, and its
+// texts belong to the version before. It opens itself anew, unless somebody is in the middle of something here.
+const WRITING_MS = 600000, AGAIN_MS = 60000;
+let typedAt = -Infinity;
+function noticeTyping(event) {
+  if (event.isTrusted && event.target.matches?.('textarea, [contenteditable], input:not([type=checkbox], [type=radio], [type=range])')) typedAt = Date.now();
+}
+
+function openAnew() {
+  if (Date.now() - typedAt < WRITING_MS || document.querySelector('dialog[open]')) return;
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('pw-opened-anew')) < AGAIN_MS) return; // Something else is wrong. The words stay.
+    sessionStorage.setItem('pw-opened-anew', String(Date.now()));
+  } catch { return; }
+  location.reload();
+}
+
 // Explicit refresh after an action and fallback for browsers without streams.
 async function poll() {
   if (polling) return;
@@ -39064,6 +39081,7 @@ async function poll() {
   } catch (error) {
     if (revision !== stateRevision) return;
     stateTag = null;
+    if (error?.code === 'session_required') openAnew();
     collectPollFailed(error);
     const gwBadge = document.querySelector('.gateway-status-badge');
     const gwPulse = document.querySelector('.status-pulse-large');
@@ -39180,6 +39198,7 @@ function startStateUpdates() {
     update();
   }
 
+  document.addEventListener('input', noticeTyping, true);
   document.addEventListener('visibilitychange', start);
   window.addEventListener('pagehide', stop);
   window.addEventListener('pageshow', event => { if (event.persisted) start(); });

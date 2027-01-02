@@ -11,6 +11,8 @@ import os
 from pathlib import Path
 import shutil
 
+from proxy_workbench.base.held import remove_tree
+
 
 EXPORT_GENERATION_RETENTION = 3
 
@@ -52,7 +54,7 @@ def prune_export_generations(directory, keep=EXPORT_GENERATION_RETENTION, curren
     removed, failed = [], []
     for path in others[keep_others:]:
         try:
-            shutil.rmtree(path)
+            remove_tree(path)
             removed.append(path.name)
         except OSError:
             failed.append(path.name)

@@ -2351,5 +2351,18 @@
   "where_en": "An open tab or a bookmark while the program is closed",
   "guide": "docs/program/everyday-help.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "system-48-newer-copy",
+  "group": "Обновления",
+  "level": "simple",
+  "ru": "Открыть новую версию, пока работает старая",
+  "en": "Open a new version while the old one is running",
+  "what_ru": "Старая программа закроется, новая займёт её место и подключится снова. AppImage и переносимый комплект сами возьмут данные прежней версии из той же папки, а она останется целой.",
+  "what_en": "The old app closes, and the new one takes its place and connects again. An AppImage and the portable kit take the data of the earlier version from the same folder, and that copy stays whole.",
+  "where": "Откройте скачанный файл новой версии",
+  "where_en": "Open the downloaded file of the new version",
+  "guide": "docs/program/old-versions.ru.md",
+  "guide_ok": true
  }
 ]

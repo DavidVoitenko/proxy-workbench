@@ -19,13 +19,13 @@ import os
 from pathlib import Path
 import re
 import secrets
-import shutil
 import sys
 import time
 
 from . import profile as desktop_profile
 from .tray import TRAY_HELPER_NAME
 from proxy_workbench.base import maintenance
+from proxy_workbench.base.held import remove_tree
 
 
 #: Files and folders of the application directly inside a data folder.
@@ -175,7 +175,7 @@ def _delete(path):
     for attempt in range(6):
         with suppress(OSError):
             if path.is_dir() and not path.is_symlink():
-                shutil.rmtree(path, ignore_errors=attempt < 5)
+                remove_tree(path, ignore_errors=attempt < 5)
             else:                               # Also the socket that a crash has left behind.
                 path.unlink()
         if not os.path.lexists(path):
