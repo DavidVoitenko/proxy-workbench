@@ -78,6 +78,18 @@ class TrustAndOoniTests(unittest.TestCase):
                     self.assertTrue(text)
                     self.assertNotIn('\u2014', text)
 
+    def test_the_certificate_of_the_site_behind_a_redirect_is_explained_too(self):
+        def found(code, *evidence, also=()):
+            return trust.site_issue(diagnose.Report('a.example.org', 443, code, 'low', tuple(
+                diagnose.Evidence(probe, 'tls', outcome) for probe, outcome in evidence), also))
+        self.assertEqual(found('unknown', ('site', 'ok'), ('redirect_site', 'mismatch')), 'mismatch')
+        self.assertEqual(found('tls_intercepted', ('site', 'ok'), ('redirect_site', 'untrusted'), ('redirect_system_trust', 'ok')), 'local_trust')
+        # What the system says about the first site proves nothing about the second one.
+        self.assertEqual(found('tls_intercepted', ('site', 'ok'), ('system_trust', 'ok'), ('redirect_site', 'untrusted')), 'untrusted')
+        # False names stand first, and the foreign certificate is still worth its explanation.
+        self.assertEqual(found('dns_poisoned', ('site', 'mismatch'), also=('tls_intercepted',)), 'mismatch')
+        self.assertIsNone(found('dns_poisoned', ('site', 'mismatch')))
+
     def test_report_public_and_advise_for_certificates_and_ooni(self):
         # Single expired site + DoH returning nxdomain proves clock is fine -> 'dates'
         ev = (

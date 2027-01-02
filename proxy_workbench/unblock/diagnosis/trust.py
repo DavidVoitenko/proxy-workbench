@@ -58,14 +58,15 @@ def certificate_advice(issue):
 
 
 def site_issue(report):
-    failed = next((item.outcome for item in report.evidence
-                   if item.probe in ('site', 'site_real_address', 'site_other_address', 'site_repeat')
-                   and item.stage == 'tls' and item.outcome in ('expired', 'untrusted', 'mismatch')), None)
-    if not failed or report.code not in ('unknown', 'tls_intercepted', 'block_page'):
+    found = next((item for item in report.evidence
+                  if item.probe.removeprefix('redirect_') in ('site', 'site_real_address', 'site_other_address', 'site_repeat')
+                  and item.stage == 'tls' and item.outcome in ('expired', 'untrusted', 'mismatch')), None)
+    if not found or report.code not in ('unknown', 'tls_intercepted', 'block_page') and 'tls_intercepted' not in report.also:
         return None
+    failed, place = found.outcome, 'redirect_' if found.probe.startswith('redirect_') else ''    # The site it leads to.
     others = {item.target: 'ok' if item.outcome in ('ok', 'nxdomain', 'no_data') else item.outcome
               for item in report.evidence if item.probe in ('doh', 'redirect_doh')}
-    return certificate_issue([failed, *others.values()], local=report.saw('system_trust', 'ok'),
+    return certificate_issue([failed, *others.values()], local=report.saw(place + 'system_trust', 'ok'),
                              replaced=report.code == 'tls_intercepted' and report.confidence == 'high')
 
 

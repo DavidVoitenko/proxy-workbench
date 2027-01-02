@@ -26,7 +26,7 @@ from ..nodes.model import UnblockError, port
 from ..connection import remote_access
 from ..servers import unit as server_unit
 from . import commands as service_commands, leave as service_leave, vault as service_vault
-from .shared import Client, Failed, Parser, agree, foreground, hold, latency, pause, private_input, say, secret
+from .shared import Client, Failed, Parser, agree, certificate, foreground, hold, latency, pause, private_input, say, secret
 from .texts import ADVICE, FINDINGS, PHASES, STEPS, TEXT
 
 
@@ -528,7 +528,9 @@ def _up(args):
         seen, shown, whole, climbed, noted, due, far = set(before), None, False, [], False, None, None
         auto_job = None
         if args.auto:
-            if not args.agree and not client.json and sys.stdin.isatty():
+            if args.own and not args.found:     # Only the own servers were asked for, also when `--agree` stands beside it.
+                args.agree = False
+            elif not args.agree and not client.json and sys.stdin.isatty():
                 with suppress(Failed):          # A no leaves the ways without strangers.
                     service_commands.stranger(client, args)
                     args.agree = True
@@ -764,8 +766,12 @@ def _status(args):
         current = session['current'] or {}
         lines.append(' '.join(filter(None, (say(PHASES, session['phase']), current.get('name'), latency(current.get('latency_ms'))))))
         if session['running'] and session['port']:
-            lines.append(tr(f'Адрес: 127.0.0.1:{session["port"]}, для всего компьютера: {"да" if session["system_proxy"] else "нет"}',
-                            f'Address: 127.0.0.1:{session["port"]}, whole computer: {"yes" if session["system_proxy"] else "no"}'))
+            lines.append(tr(f'Адрес: 127.0.0.1:{session["port"]}. ', f'Address: 127.0.0.1:{session["port"]}. ') + (
+                tr('Через подключение идёт весь компьютер (VPN).', 'The whole computer uses the connection (VPN).') if session.get('device') else
+                tr('Через подключение идут браузер и программы, которые берут прокси из системы.',
+                   'The browser and programs that take the proxy of the system use the connection.') if session['system_proxy'] else
+                tr('Через подключение идут только программы, где указан этот адрес.',
+                   'Only programs with this address in their settings use the connection.')))
             lines.append(tr(f'Получено {session["down"]} байт, отправлено {session["up"]} байт',
                             f'Received {session["down"]} bytes, sent {session["up"]} bytes'))
         lines += [f'{name}: {tool.get("port") or tr("работает", "running")}' for name, tool in state['tools'].items() if tool.get('running')]
@@ -977,7 +983,7 @@ def _shown(args, tool, start, text):
     stop = dict(page='share.page_stop', wifi='share.wifi_stop', feed='share.updates_stop')[tool]
     with Client(args, control=True) as client:
         reply = start(client)
-        lines = [*(_picture(qr_matrix(reply['url'])) if sys.stdout.isatty() else ()), reply['url'], text]
+        lines = [*(_picture(qr_matrix(reply['url'])) if sys.stdout.isatty() else ()), reply['url'], text, *certificate(reply)]
         if reply.get('name'):
             lines.append(tr(f'Приложение для телефона: {reply["name"]}, серверов: {reply["count"]}.',
                             f'Application for the phone: {reply["name"]}, servers: {reply["count"]}.'))

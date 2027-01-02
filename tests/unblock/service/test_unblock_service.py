@@ -1814,6 +1814,26 @@ class ToolTests(Case):
         self.assertEqual({call.args for call in friend.set_limits.call_args_list},
                          {(ident, Limits(mb_per_day=300, days=2)) for ident in ('g1', 'g2', 'g3')})
 
+    def test_a_file_of_another_computer_takes_no_protection_away(self):
+        from proxy_workbench.unblock.service import moving
+        self.service.save_options(dict(hide_address=True, kill_switch=True, shield='two'))
+        moving._take_private(self.service, dict(options=dict(hide_address=False, kill_switch=False, shield='one', block_ads=True)))
+        now = self.service.options()
+        self.assertEqual((now['hide_address'], now['kill_switch'], now['shield'], now['block_ads']), (True, True, 'two', True))
+        # What the file adds is taken.
+        self.service.save_options(dict(hide_address=False, kill_switch=False, shield='one'))
+        moving._take_private(self.service, dict(options=dict(kill_switch=True, shield='two')))
+        self.assertEqual((self.service.options()['kill_switch'], self.service.options()['shield']), (True, 'two'))
+
+    def test_a_site_for_this_search_is_checked_beside_the_saved_ones(self):
+        from proxy_workbench.unblock.service import proxies
+        self.ok('save_options', must_open=['a.test', 'b.test'])
+        with mock.patch.object(proxies, 'search', mock.AsyncMock(return_value=3)) as search:
+            for site in ('b.test', 'news.test', None):
+                self.assertEqual(self.job('proxies.find', consent=True, **({'site': site} if site else {}))['result'], dict(found=3))
+        self.assertEqual([call.args[1] for call in search.call_args_list],
+                         [['b.test', 'a.test'], ['news.test', 'a.test', 'b.test'], ['a.test', 'b.test']])
+
     def test_an_unfinished_change_of_an_address_names_its_place(self):
         from proxy_workbench.unblock.servers.cloud_ip import Guard
         guard = Guard(self.service.folder / 'cloud-ip.json')

@@ -406,7 +406,7 @@ def pack_nodes(nodes, password=None) -> bytes:
             raise UnblockError('local_only', node.key[:16])     # a helper on this computer, useless elsewhere
     document = {'pwbpool': 2, 'nodes': [node.outbound() for node in found]}
     public = [index for index, node in enumerate(found) if node.source == 'public']
-    if public:                          # the phone refuses this field, and that is right: it could not warn
+    if public:                          # the phone reads this field and says whose servers they are
         document['public'] = public
     raw = json.dumps(document, ensure_ascii=False, separators=(',', ':')).encode()
     if len(raw) > MAX_KEYS:
