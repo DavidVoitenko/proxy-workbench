@@ -203,6 +203,19 @@ class SecurityDeskHttpTests(unittest.IsolatedAsyncioTestCase):
             await source_http._read_bounded_body(response, {'used': 0}, 4096)
         self.assertEqual(caught.exception.code, 'SOURCE_BAD_ENCODING')
 
+    async def test_read_bounded_body_reads_all_members_of_multi_member_gzip(self):
+        multi = gzip.compress(b'198.51.100.1:8080\n') + gzip.compress(b'198.51.100.2:8080\n')
+        for chunk_size in (64, 7, 1):
+            with self.subTest(chunk_size=chunk_size):
+                response = _GzipBombResponse(multi, chunk_size=chunk_size)
+                body = await source_http._read_bounded_body(response, {'used': 0}, 4096, keep_prefix=False)
+                self.assertEqual(body, b'198.51.100.1:8080\n198.51.100.2:8080\n')
+
+        cut_second = gzip.compress(b'198.51.100.1:8080\n') + gzip.compress(b'198.51.100.2:8080\n')[:-8]
+        with self.assertRaises(source_http.SourceFetchError) as caught:
+            await source_http._read_bounded_body(_GzipBombResponse(cut_second, chunk_size=7), {'used': 0}, 4096)
+        self.assertEqual(caught.exception.code, 'SOURCE_BAD_ENCODING')
+
 
 if __name__ == '__main__':
     unittest.main()

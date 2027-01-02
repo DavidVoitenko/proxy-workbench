@@ -981,7 +981,7 @@ public final class Known {
         private Map<Long, Hosting.Row> before; // what was known about the hosting companies of the servers at its beginning
         private int counted = -1;
         private OpenNodes.Report lastReport;
-        private boolean alive, whole;
+        private boolean alive, whole, ended;
 
         Shown(Context context, OpenNodes tested) {
             this.context = context;
@@ -997,7 +997,7 @@ public final class Known {
 
         /** The whole look so far, counted again from its beginning: a server may answer first and stop halfway later. */
         private void hosts(OpenNodes.Report report, boolean flush) {
-            if (!whole || !alive || network == null) return;
+            if (!whole || !alive || network == null || !network.equals(Where.here(context))) return;
             int size = report.delays.size() / 8 * 1000 + report.cuts.size(); // not after every single answer
             if (!flush && size == counted) return;
             counted = size;
@@ -1048,6 +1048,8 @@ public final class Known {
 
         /** Where nothing has answered, the network is to blame and not the servers. */
         void end() {
+            if (ended) return;
+            ended = true;
             if (lastReport != null) hosts(lastReport, true);
             if (alive && !silent.isEmpty()) Known.silent(context, silent);
         }

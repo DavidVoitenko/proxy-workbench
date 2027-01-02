@@ -100,7 +100,8 @@ function decode(update) {
 async function fetchJsonCached(path, parse, limit) {
   try {
     const saved = await cache.get(path).catch(() => null);
-    if (saved) return parse(saved);
+    const cached = saved && parse(saved);
+    if (cached) return cached;
     const response = await fetch(LIST_BASE + path);
     if (response.status !== 200) return;
     const raw = await response.text();
@@ -408,7 +409,7 @@ async function personalize(item, base) {
   const code = item.picked ? item.code : marked(previous);
   // When the address of the app cannot be read, the button keeps its own.
   const own = /^https:\/\/app[a-z0-9-]{1,60}\.tgcloud\.ai\//.exec(previous?.web_app?.url || '')?.[0];
-  const next = menu(code ? dialog(code) : item.ui, success || done, base || own, code);
+  const next = menu(code ? dialog(code) : item.ui, success || done, appUrl(base) ? base : own, code);
   if (previous?.text !== next.text || previous?.web_app?.url !== next.web_app.url) {
     await api.setChatMenuButton({chat_id, menu_button: next});
   }
@@ -526,7 +527,7 @@ function event(update, actions = ACTIONS) {
   if (cb && (typeof cb.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(cb.id))) return;
   const trimmed = cb ? value : value.trim();
   const match = cb ? /^([a-z]{2,12})(?::([A-Z]{2}|\d{1,2}))?(!?)$/.exec(trimmed)
-                   : /^\/([a-z]{2,12})(?:@[A-Za-z0-9_]{5,32})?(?: ([a-zA-Z]{2}))?$/.exec(trimmed);
+                   : /^\/([a-z]{2,12})(?:@[A-Za-z0-9_]{5,32})?(?:\s+([a-zA-Z]{2}))?$/.exec(trimmed);
   if (!match) return;
   const qr = cb && match[1] === 'qr' && (!match[2] || country(match[2]));
   if (!qr && !Object.hasOwn(actions, match[1])) return;

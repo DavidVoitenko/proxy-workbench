@@ -297,9 +297,11 @@ class DiagnosticsMixin:
                 where += ' AND j.collection_id=?'
                 params.append(collection)
             row = conn.execute(
-                f"""SELECT CAST(c.state_json AS BLOB) FROM checkpoint c
+                f"""SELECT CASE WHEN length(CAST(c.state_json AS BLOB))<=1024
+                           THEN CAST(c.state_json AS BLOB) END
+                    FROM checkpoint c
                     JOIN job j ON j.id=c.job_id
-                    WHERE {where} AND length(CAST(c.state_json AS BLOB))<=1024
+                    WHERE {where}
                     ORDER BY c.at DESC LIMIT 1""",
                 ('direct_http_v1', *params),
             ).fetchone()
@@ -314,7 +316,8 @@ class DiagnosticsMixin:
                 return None
             probes = facts.get('probes')
             checked = len(probes) if isinstance(probes, list) else 0
-            code = facts.get('code') if isinstance(facts.get('code'), str) else None
+            raw_code = facts.get('code')
+            code = raw_code if isinstance(raw_code, str) and diag.is_known_code(raw_code) else None
             return diag.ControlVerdict(
                 state=state, checked=checked, limit=checked, code=code, reason=code or '',
             )

@@ -20,7 +20,7 @@ Key separation guarantees:
 - A signature made with `LIST_SIGNING_KEY` is never accepted for an update note or `.pwpack` head.
 - A signature made with `SPARE_SIGNING_KEY` is never accepted for a server list.
 - Each signature begins with its own purpose string.
-- One step of the `sign` job sees `SPARE_SIGNING_KEY`. That job has `contents: read` and no `GH_TOKEN`, and the jobs that write (`store`, `publish`) never see the key.
+- Only the signing step of the `sign` job sees `SPARE_SIGNING_KEY`, and that step has no `GH_TOKEN`. The `sign` job itself has read-only permissions (`contents: read`, `attestations: read`), and the jobs that write (`store`, `publish`) never see the key.
 - The `sign` job asks GitHub for the newest release itself and compares every checksum with the attested files.
 - Spare places are asked only after a yes, and only while GitHub is silent.
 - Monotonic `made` timestamps and withdrawal lists stop replayed older notes and keep withdrawn versions hidden even when another mirror lags behind.

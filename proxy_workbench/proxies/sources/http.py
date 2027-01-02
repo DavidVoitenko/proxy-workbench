@@ -257,18 +257,38 @@ async def _iter_decoded_chunks(response, max_bytes, *, keep_prefix=False):
     if len(tokens) != 1 or tokens[0] not in ('gzip', 'x-gzip', 'deflate'):
         raise SourceFetchError('SOURCE_UNSUPPORTED_ENCODING')
     token = tokens[0]
-    wbits = (zlib.MAX_WBITS | 16) if token in ('gzip', 'x-gzip') else zlib.MAX_WBITS
+    gzip_mode = token in ('gzip', 'x-gzip')
+    wbits = (zlib.MAX_WBITS | 16) if gzip_mode else zlib.MAX_WBITS
     decoder = zlib.decompressobj(wbits)
     tried_raw_deflate = token != 'deflate'
     first_chunk = True
     emitted = 0
+    saw_data = False
+    done_stream = False
+    pending = b''
     limit_total = max(0, max_bytes) + 1
     try:
         async for raw_chunk in response.aiter_raw():
+            if done_stream:
+                break
             if not raw_chunk:
                 continue
-            data = raw_chunk
-            while data:
+            saw_data = True
+            data = pending + raw_chunk
+            pending = b''
+            if decoder is None:
+                if len(data) == 1:
+                    if data == b'\x1f':
+                        pending = data
+                        continue
+                    done_stream = True
+                    break
+                if data.startswith(b'\x1f\x8b'):
+                    decoder = zlib.decompressobj(zlib.MAX_WBITS | 16)
+                else:
+                    done_stream = True
+                    break
+            while data and decoder is not None:
                 step = max(1, min(65536, limit_total - emitted))
                 try:
                     out = decoder.decompress(data, step)
@@ -285,15 +305,35 @@ async def _iter_decoded_chunks(response, max_bytes, *, keep_prefix=False):
                     yield out
                     if emitted >= limit_total:
                         return
+                if decoder.eof:
+                    rest = decoder.unused_data
+                    if gzip_mode:
+                        if not rest:
+                            decoder = None
+                            break
+                        if len(rest) == 1:
+                            if rest == b'\x1f':
+                                pending = rest
+                                decoder = None
+                                break
+                            done_stream = True
+                            break
+                        if rest.startswith(b'\x1f\x8b'):
+                            decoder = zlib.decompressobj(zlib.MAX_WBITS | 16)
+                            data = rest
+                            continue
+                    done_stream = True
+                    break
                 data = decoder.unconsumed_tail
-        while emitted < limit_total:
+        while decoder is not None and emitted < limit_total:
             step = max(1, min(65536, limit_total - emitted))
             out = decoder.flush(step)
             if not out:
                 break
             emitted += len(out)
             yield out
-        if not keep_prefix and emitted < limit_total and not decoder.eof and not first_chunk:
+        if (decoder is not None and saw_data and not done_stream
+                and emitted < limit_total and not decoder.eof and not keep_prefix):
             raise SourceFetchError('SOURCE_BAD_ENCODING')       # A list that was cut must not replace a whole one.
     except zlib.error as exc:
         if not keep_prefix:

@@ -596,7 +596,8 @@ def _up(args):
                 if json.dumps(row) not in seen:
                     seen.add(json.dumps(row))
                     if row['code'].startswith('system_proxy') and not client.json:
-                        print(say(TEXT, row['code']) + f' ({row.get("reason") or row["code"]})', flush=True)
+                        shown_code = _precise_code(row['code'], row.get('reason'))
+                        print(say(TEXT, shown_code) + f' ({row.get("reason") or row["code"]})', flush=True)
                     elif row['code'] in ('entry_blocked', 'entry_down', 'exit_down', 'name_rejected', 'whitelist_off') \
                             and not client.json:
                         print(say(STEPS, row['code']) + ' proxy-workbench unblock relay status', flush=True)
@@ -1193,6 +1194,13 @@ def _interrupt(number, frame):
     raise KeyboardInterrupt
 
 
+def _precise_code(code, reason):
+    """Pick the specific reason when it has its own message for this error code."""
+    if reason in TEXT and (ALIASES.get(reason) == code or (code == 'system_proxy_failed' and reason in ('recovery_pending', 'pac_in_use'))):
+        return reason
+    return code
+
+
 def main(argv=None):
     utf8_output()
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -1214,7 +1222,7 @@ def main(argv=None):
             print(json.dumps(dict(ok=False, code=exc.code, **({'reason': reason} if reason else {}))), flush=True)
         else:
             # The service folds several causes into one code. The exact one comes first, where it has words of its own.
-            code = reason if reason in TEXT and ALIASES.get(reason) == exc.code else exc.code
+            code = _precise_code(exc.code, reason)
             print(say(TEXT, code) + (f' ({reason or exc.code})' if code in TEXT else ''), file=sys.stderr, flush=True)
         return 1
     finally:

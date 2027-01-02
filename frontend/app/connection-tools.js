@@ -37,19 +37,29 @@ function bindCodeEditor(textareaId, gutterId, counterId) {
   if (!textarea || !gutter) return () => {};
 
   // Pasting a 20 MB list would rebuild thousands of gutter nodes per keystroke;
-  // debounce the heavy rebuild and update the cheap counter immediately.
+  // debounce the heavy rebuild, count without splitting, and cap the gutter DOM.
+  const MAX_GUTTER_LINES = 5000;
   let gutterTimer = null;
   let renderedLines = -1;
+  function countLines(text) {
+    if (!text.length) return 0;
+    let total = 1;
+    let pos = -1;
+    while ((pos = text.indexOf('\n', pos + 1)) !== -1) total += 1;
+    return total;
+  }
   function update() {
     const text = textarea.value || '';
-    const lines = text.length ? text.split('\n').length : 0;
+    const lines = countLines(text);
     if (counter) counter.textContent = `${fmt(lines)} ${t('sources.lines')}`;
     clearTimeout(gutterTimer);
     gutterTimer = setTimeout(() => {
       const count = Math.max(1, lines);
       if (count !== renderedLines) {
         renderedLines = count;
-        gutter.innerHTML = Array.from({length: count}, (_, i) => i + 1).join('<br>');
+        const shown = Math.min(count, MAX_GUTTER_LINES);
+        gutter.innerHTML = Array.from({length: shown}, (_, i) => i + 1).join('<br>') +
+          (count > MAX_GUTTER_LINES ? '<br>…' : '');
       }
     }, 120);
   }
@@ -73,9 +83,9 @@ function updateCodeEditors() {
   if (updateProxiesLines) updateProxiesLines();
 }
 
-if ($('sources')) $('sources').oninput = () => { updateSourceCount(); updateCodeEditors(); };
-if ($('use_sources')) $('use_sources').onchange = () => { updateSourceCount(); updateCodeEditors(); };
-if ($('proxies')) $('proxies').oninput = updateCodeEditors;
+if ($('sources')) $('sources').oninput = () => { updateSourceCount(); updateSourcesLines(); };
+if ($('use_sources')) $('use_sources').onchange = () => { updateSourceCount(); updateSourcesLines(); };
+if ($('proxies')) $('proxies').oninput = updateProxiesLines;
 if ($('request-profile')) $('request-profile').onchange = updateIdentity;
 if ($('dnsbl-enabled')) $('dnsbl-enabled').onchange = updateIdentity;
 

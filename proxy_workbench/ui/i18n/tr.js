@@ -13207,7 +13207,7 @@
     'whatsNew.home.title': "Davetle ev bilgisayarı ve Minecraft",
     'whatsNew.home.text': "Ev bilgisayarınızın bir portunu veya bir Minecraft dünyasını, seçtiğiniz saatte kapanan tek bir davetle açın.",
     'whatsNew.phonetv.title': "Bu bilgisayar üzerinden TV veya konsol",
-    'whatsNew.phonetv.text': "TV veya oyun konsoluna üç sayı girin; oyunlar ve ses dahil tüm trafiği bu bilgisayarın VPN’inden geçirin.",
+    'whatsNew.phonetv.text': "TV veya oyun konsoluna dört sayı girin; oyunlar ve ses dahil tüm trafiği bu bilgisayarın VPN’inden geçirin.",
     'whatsNew.closednets.title': "Kapalı ağlar için bağlantılar",
     'whatsNew.closednets.text': "Ağınızda sıradan VPN sunucuları yanıt vermediğinde internete çıkmak için daha güçlü yöntemler seçin.",
     'error.siteRefuses': "Site bu adresi kabul etmiyor veya oturum açmanızı istiyor.",

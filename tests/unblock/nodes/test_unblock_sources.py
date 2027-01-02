@@ -1343,5 +1343,37 @@ class LiveCore(Saved):
         self.assertEqual(answers, [True, True, False])
 
 
+class RegressionTests(Case):
+    real_parser = True
+
+    def _fake_response(self, payload, encoding, chunk_size=64):
+        class _Resp:
+            headers = {'content-encoding': encoding}
+
+            async def aiter_raw(self_inner):
+                for offset in range(0, len(payload), chunk_size):
+                    yield payload[offset:offset + chunk_size]
+
+        return _Resp()
+
+    def test_read_supports_raw_deflate_response(self):
+        compressor = zlib.compressobj(wbits=-zlib.MAX_WBITS)
+        raw_deflate = compressor.compress(b'node a.example 443 s1\n') + compressor.flush()
+        out = asyncio.run(public_nodes._read(self._fake_response(raw_deflate, 'deflate'), 4096, bytearray()))
+        self.assertEqual(bytes(out), b'node a.example 443 s1\n')
+
+    def test_add_text_reads_utf16_subscription_url(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(folder)
+            for encoding in ('utf-16', 'utf-16-be'):
+                with self.subTest(encoding=encoding):
+                    payload = 'https://panel.example/sub/token\n'.encode(encoding)
+                    if encoding == 'utf-16-be':
+                        payload = b'\xfe\xff' + payload
+                    added = store.add_text(payload)
+                    self.assertEqual(len(added.subscriptions), 1)
+                    self.assertEqual(store.secret_url(added.subscriptions[0]), 'https://panel.example/sub/token')
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -12,6 +12,7 @@ export default async function ({at = 0, url} = {}) {
     delay = wait + 1;
     next = at;
   }
-  if (next < languages.length) await tasks.enqueue('introduce', {at: next}, {delay});
+  const nextArgs = next === 0 && url !== undefined ? {at: next, url} : {at: next};
+  if (next < languages.length) await tasks.enqueue('introduce', nextArgs, {delay});
   return next;
 }

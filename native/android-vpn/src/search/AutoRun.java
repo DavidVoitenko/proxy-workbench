@@ -2707,6 +2707,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                     return;
                 }
                 taskMissed = !matched;
+                if (strange) shown.end();
                 take(list, picked);
                 return;
             }
@@ -2736,6 +2737,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             if (winner != null) {
                 for (int i = 0; i < list.nodes.size(); i++) {
                     if (winner.equals(list.nodes.get(i).key)) {
+                        if (strange) shown.end();
                         take(list, i);
                         return;
                     }
@@ -2908,18 +2910,20 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             }
             if (best < 0 && spare >= 0) {
                 // It has to do only when no better one answers soon.
-                if (cut[0] < 0) main.postDelayed(settleFor = () -> { if (checking == mine[0] && search.current() == way) take(list, cut[0]); }, CUT_MS);
+                if (cut[0] < 0) main.postDelayed(settleFor = () -> { if (checking == mine[0] && search.current() == way) { if (strange) shown.end(); take(list, cut[0]); } }, CUT_MS);
                 cut[0] = spare;
                 sight = new Queue.Sight(sight.noDatagrams, true);
             }
             if (best >= 0) {
                 if (strange) ReserveKeeper.alive(context, alive);
-                if (wanted == null && (bestChecked || pendingChecked == 0 || way == Way.RESERVE)) take(list, best);
-                else { // wait briefly for a checked server or more of this country
+                if (wanted == null && (bestChecked || pendingChecked == 0 || way == Way.RESERVE)) {
+                    if (strange) shown.end();
+                    take(list, best);
+                } else { // wait briefly for a checked server or more of this country
                     long waitMs = wanted != null ? MORE_MS : UNCHECKED_WAIT_MS;
                     if (sure[0] < 0 || bestChecked && !Verify.checked(list.nodes.get(sure[0]))) {
                         main.removeCallbacks(settleFor);
-                        main.postDelayed(settleFor = () -> { if (checking == mine[0] && search.current() == way) take(list, sure[0]); }, waitMs);
+                        main.postDelayed(settleFor = () -> { if (checking == mine[0] && search.current() == way) { if (strange) shown.end(); take(list, sure[0]); } }, waitMs);
                     }
                     sure[0] = best;
                 }
