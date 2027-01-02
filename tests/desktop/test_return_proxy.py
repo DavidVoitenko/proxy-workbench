@@ -216,7 +216,8 @@ class SignIn(Case):
 
     def test_only_this_one_command(self):
         with patch.object(return_proxy, 'give_back', side_effect=AssertionError('started')):
-            self.assertEqual(return_proxy.main(['--data', str(self.data)]), 2)      # not on Windows
+            with patch.object(return_proxy, 'sys', SimpleNamespace(platform='linux')):
+                self.assertEqual(return_proxy.main(['--data', str(self.data)]), 2)
             with patch.object(return_proxy, 'sys', SimpleNamespace(platform='win32')):
                 for wrong in ([], ['--data'], ['--port', '80'], ['--data', 'x', 'y']):
                     self.assertEqual(return_proxy.main(wrong), 2)

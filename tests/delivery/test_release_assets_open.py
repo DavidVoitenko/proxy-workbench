@@ -96,9 +96,12 @@ class ReleaseInventory(unittest.TestCase):
         builder = ROOT / 'packaging/linux_packages/build.py'
         if not builder.is_file():
             self.skipTest('packaging/linux_packages/build.py comes with the branch new48/linux')
-        made = runpy.run_path(str(builder))
-        for arch in origin.LINUX_ARCHES:
-            self.assertEqual((made['deb_name']('4.8.0', arch), made['rpm_name']('4.8.0', arch)), origin.linux_packages('4.8.0', arch))
+        text, arches = builder.read_text(encoding='utf-8'), runpy.run_path(str(builder))['ARCHES']
+        self.assertIn("f'proxy-workbench_{version}_{ARCHES[arch][0]}.deb'", text)
+        self.assertIn("f'proxy-workbench-{version}-1.{ARCHES[arch][1]}.rpm'", text)
+        self.assertEqual(set(arches), set(origin.LINUX_ARCHES))
+        for arch, (deb, rpm, *_) in arches.items():
+            self.assertEqual(origin.linux_packages('4.8.0', arch), (f'proxy-workbench_4.8.0_{deb}.deb', f'proxy-workbench-4.8.0-1.{rpm}.rpm'))
 
     def test_linux_packages_are_taken_only_complete_and_unchanged(self):
         with tempfile.TemporaryDirectory() as temp:
