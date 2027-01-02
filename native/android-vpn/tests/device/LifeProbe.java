@@ -52,6 +52,16 @@ public final class LifeProbe extends Instrumentation {
         return false;
     }
 
+    /** What the window in front says, for whoever reads a failed run. */
+    static String words(AccessibilityNodeInfo node) {
+        if (node == null) return "";
+        StringBuilder text = new StringBuilder();
+        if (node.getText() != null) text.append(node.getText()).append(" | ");
+        else if (node.getContentDescription() != null) text.append(node.getContentDescription()).append(" | ");
+        for (int i = 0; i < node.getChildCount() && text.length() < 600; i++) text.append(words(node.getChild(i)));
+        return text.toString().replace('\n', ' ');
+    }
+
     @Override public void onStart() {
         if (launch != null) {
             Bundle result = new Bundle();

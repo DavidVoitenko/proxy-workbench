@@ -77,7 +77,7 @@ public final class LifeSetup extends Instrumentation {
         runOnMainSync(request);
         if (!request.get()) return "missing pin button";
         if (!LifeProbe.launcherClick(getUiAutomation(), "Add automatically", "Add to Home screen", "Add"))
-            return "no launcher confirmation";
+            return "no launcher confirmation in " + LifeProbe.words(getUiAutomation().getRootInActiveWindow());
         long end = SystemClock.elapsedRealtime() + 5000;
         while (SystemClock.elapsedRealtime() < end) {
             for (ShortcutInfo item : manager.getPinnedShortcuts()) {

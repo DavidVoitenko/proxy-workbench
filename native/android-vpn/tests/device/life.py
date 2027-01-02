@@ -220,7 +220,7 @@ class Phone(Device):
     async def first(self):
         self.begin("power guide and initial open session")
         result = await self.adb("shell", "am", "instrument", "-w", "-e", "tv", "no" if self.pins else "yes", RUNNER + "/.LifeSetup", timeout=75)
-        require("INSTRUMENTATION_RESULT: setup=ready" in result.splitlines(), "Setup failed: " + result[:160])
+        require("INSTRUMENTATION_RESULT: setup=ready" in result.splitlines(), "Setup failed: " + result[:700])
         # Instrumentation stops its target on exit, on a slow machine a second later. Start the regular app once after that.
         async with asyncio.timeout(30):
             while await self.pid():
