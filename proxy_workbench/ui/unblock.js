@@ -333,6 +333,15 @@
       torrents = false;
       return notice(area, {key: code === 'other_vpn' ? 'torrents.otherVpn' : 'torrents.refused', tone: 'bad', code: ['device_refused', 'other_vpn'].includes(code) ? '' : code});
     }
+    const connectWithoutVpn = async () => {
+      if (!findsWay()) return connect({device: false, system_proxy: true}, true);
+      let saved = false;
+      await work('main', async () => {
+        await act('save_options', {...options(), device: false, system_proxy: true});
+        saved = true;
+      });
+      if (saved) return openAuto();
+    };
     // Refusing the password is an answer, not a failure: the choice without a password is back.
     if (/^(device_|tun_failed|pkexec_missing|local_helper_needs_bypass|kill_switch_unavailable)/.test(code || '')) {
       const onlyApps = appsMode() === 'only';
@@ -340,7 +349,7 @@
       const kept = !onlyApps && staysClosed() && deviceBefore !== false;
       if (!onlyApps && !kept) act('save_options', {...options(), device: false, system_proxy: true}).catch(() => {});
       return notice(area, {key: code === 'device_refused' ? kept ? 'reach.refusedKept' : 'reach.refused' : errorKeys.get(code) || 'err.deviceLost', code: code === 'device_refused' ? '' : code,
-        buttons: onlyApps ? [] : running() ? kept ? [['check.whole', () => el('device-switch').click()]] : [] : [...(kept ? [['home.again', () => findsWay() ? openAuto() : connect({}, true)]] : []), [withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]]});
+        buttons: onlyApps ? [] : running() ? kept ? [['check.whole', () => el('device-switch').click()]] : [] : [...(kept ? [['home.again', () => findsWay() ? openAuto() : connect({}, true)]] : []), [withSize('home.withoutVpn'), connectWithoutVpn]]});
     }
     // The shared API client already translated its own transport messages.
     if (!code && error?.message) return notice(area, {text: error.message, tone: 'bad'});
@@ -354,7 +363,7 @@
       'err.chainMissing': [['chain.replace', openChain]],
       'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
       'err.noneWork': [...(view && 'auto' in view ? [[withSize('auto.run'), openAuto]] : []), ['why.title', () => openSection('why')]],
-      'err.otherVpnOn': running() ? [] : [[withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]],
+      'err.otherVpnOn': running() ? [] : [[withSize('home.withoutVpn'), connectWithoutVpn]],
       'err.nothingWorked': [['addKey', openAdd]],
       'err.entryNeeded': [['entry.title', () => openSection('entry')]],
       'err.avoided': [['avoid.change', () => openSection('avoid')]],
@@ -4099,7 +4108,7 @@
     // Or this system has no setting that the app could change. The same press would fail again: the whole computer, or the address for the programs.
     const fixed = !held && /unsupported|gsettings_unavailable/.test(list(view?.events).findLast(event => /^system_proxy_(failed|changed)$/.test(event.code))?.reason || '');
     const fix = held ? 'firstrun.openGateway' : fixed ? 'check.whole' : 'reach.use';
-    el('past-fix').hidden = !unreached || held && !document.querySelector('.nav[data-tab="gateway"]:not([data-unavailable])') || fixed && view?.capabilities?.device !== true;
+    el('past-fix').hidden = !unreached || held && !document.querySelector('.nav[data-tab="gateway"]:not([data-unavailable])') || fixed && (view?.capabilities?.device !== true || truth().other_vpn === true);
     el('past-fix').dataset.fix = fix;
     write(el('past-fix'), label(fix));
     const available = !unreached && !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
@@ -7589,14 +7598,21 @@
   const explained = new Set(['you_answer_for_guests', 'provider_terms', 'computer_must_stay_on', 'router_rule',
     'traffic_counts_twice', 'system_firewall_prompt', 'destinations_not_recorded']);
   /** A form begins with what was chosen the last time, read once when it is first seen. What is being typed stays. */
-  const restored = new Set();
+  const restored = new Set(), restoring = new Set();
   async function restoreForm(name, fill) {
-    if (restored.has(name)) return;
-    restored.add(name);
+    if (restored.has(name) || restoring.has(name)) return;
+    restoring.add(name);
     let typed = false;
-    el(name + '-form').addEventListener('input', () => { typed = true; }, {once: true});
-    const {settings} = await act((name === 'help' ? 'sharing' : name) + '.saved').catch(() => ({}));
-    if (settings && !typed) fill(settings);
+    const mark = () => { typed = true; };
+    el(name + '-form').addEventListener('input', mark, {once: true});
+    try {
+      const {settings} = await act((name === 'help' ? 'sharing' : name) + '.saved');
+      restored.add(name);
+      if (settings && !typed) fill(settings);
+    } catch { /* Retry when the form is opened again. */ } finally {
+      el(name + '-form').removeEventListener('input', mark);
+      restoring.delete(name);
+    }
   }
   function fillHelp({limit_mb: limit, days, guests}) {
     for (const [name, value] of Object.entries({limit, days, guests})) if (Number(value) > 0) el('help-' + name).value = value;
@@ -8783,7 +8799,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     else if (lines.some(isSubscription)) kind = 'paste.sub';
     else if (lines.some(l => /:\d{2,5}\b/.test(l))) kind = 'paste.proxy';
     // Short and new names of keys have a port like a proxy. The same list as in server-qr.js.
-    if (lines.some(l => /^(hy2|hysteria2\+realm(\+http)?|wg|anytls|mierus):\/\//i.test(l))) kind = 'paste.key';
+    if (lines.some(l => /^((?:hysteria2|hy2)(?:\+realm(?:\+http)?)?|wg|awg|amneziawg|naive(?:\+(?:https|quic))?|anytls|mierus):\/\//i.test(l))) kind = 'paste.key';
     badge.hidden = !kind;
     write(badge, kind ? label(kind) : '');
   }
@@ -9263,6 +9279,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }
   for (const choice of page.querySelectorAll('[data-ob-days]')) choice.addEventListener('click', () => {
     el('help-days').value = choice.dataset.obDays;
+    el('help-days').dispatchEvent(new Event('input', {bubbles: true}));
     forgetHelp();
   });
   submit('report-form', previewReport);

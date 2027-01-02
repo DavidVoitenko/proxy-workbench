@@ -32092,7 +32092,7 @@ function setupServerQr(el, isSubscription) {
   function accept(codes) {
     const raw = codes.length === 1 && codes[0]?.rawValue;
     const link = typeof raw === 'string' && raw.length <= 16384 ? raw.trim() : '';
-    const server = /^(?:vless|vmess|trojan|ssr?|snell|(?:hysteria2|hy2)(?:\+realm(?:\+http)?)?|hysteria|tuic|wireguard|wg|anytls|mierus?|tt|socks5?h?|https?|ssh):\/\/.+$/i;
+    const server = /^(?:vless|vmess|trojan|ssr?|snell|(?:hysteria2|hy2)(?:\+realm(?:\+http)?)?|hysteria|tuic|wireguard|wg|awg|amneziawg|naive(?:\+(?:https|quic))?|anytls|mierus?|tt|socks5?h?|https?|ssh):\/\/.+$/i;
     if (!link || /[\s\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(link) ||
         !(isSubscription(link) || server.test(link))) return finish('invalid');
     close();
@@ -33618,7 +33618,7 @@ function setupGameUi(refresh) {
   const isTabVisible = () => currentTab === 'unblock';
 
   let gameView = null;
-  let lastSession = null, canDevice = false;
+  let lastSession = null, canDevice = false, otherVpn = false;
   let lastOptions = null;
   let lastJobs = [];
 
@@ -33787,7 +33787,7 @@ function setupGameUi(refresh) {
     // A server that suits games is no help while the games themselves go past it.
     const past = current.suitable !== false && lastSession?.phase === 'connected' && lastSession.device !== true;
     // The words about the server are those of the check. One press helps only where this system can do it.
-    const press = past && canDevice, both = press && kind === 'cone' && lastSession.sites !== 'direct';
+    const press = past && canDevice && !otherVpn, both = press && kind === 'cone' && lastSession.sites !== 'direct';
     verdict.dataset.tone = past ? 'warn' : tone;
     write(verdict, both ? label('nat.pastServer') : [label(textKey), past && lastSession.sites !== 'direct' && uiLabel('unblock.reach.onSystem')].filter(Boolean).join(' '));
     const rows = [
@@ -34436,6 +34436,7 @@ function setupGameUi(refresh) {
     gameView = reply.game || null;
     lastSession = reply.session || null;
     canDevice = reply.capabilities?.device === true;
+    otherVpn = reply.truth?.other_vpn === true;
     lastOptions = reply.options || null;
     lastJobs = list(reply.jobs);
     for (const job of lastJobs) handleJob(job);
