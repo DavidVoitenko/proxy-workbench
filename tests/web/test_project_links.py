@@ -192,6 +192,7 @@ class OnTheScreen(unittest.TestCase):
         alone.locator('summary').click()
         expect(code).to_be_visible()
         self.assertTrue(code.evaluate('image => image.complete && image.naturalWidth > 0'))
+        self.page.locator('#ob-apple-manual').click()
         self.page.locator('#ob-ios-free').click()
         step_alone = self.page.locator('#ob-ios-alone')
         expect(step_alone).to_be_visible()

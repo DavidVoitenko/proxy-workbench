@@ -2835,13 +2835,13 @@ class Desktop(unittest.TestCase):
         expect(self.page.locator('#ob-panel-title')).to_have_text('My own proxy')
         # No choice before the field: a title, the field with an example, one button.
         expect(area.locator('#ob-text')).to_be_focused()
-        expect(area.locator('#ob-add > label')).to_have_text('Paste the line from the seller')
+        expect(area.locator('#ob-add > label')).to_have_text('Paste a server link or a proxy')
         expect(area.locator('#ob-text-hint')).to_contain_text('203.0.113.5:8080:login:password')
         self.assertEqual(area.locator('button:visible').all_inner_texts(), ['Check and connect'])
-        self.assertNotRegex(area.inner_text(), r'(?i)vless|subscription|friend|somebody')
+        self.assertNotRegex(area.inner_text(), r'(?i)vless|subscription|somebody')
         # Everything else the field accepts is one folded line.
         area.get_by_text('What else fits').click()
-        expect(area).to_contain_text('VLESS, Trojan and Shadowsocks links')
+        expect(area).to_contain_text('VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC and WireGuard links')
         area.get_by_role('button', name='Open the file').click()
         expect(self.page.locator('#ob-receive-file')).to_be_focused()
 

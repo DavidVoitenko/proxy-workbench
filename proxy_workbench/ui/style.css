@@ -33053,6 +33053,9 @@ dialog[open] :focus-visible {
       padding-block: 0 !important;
       padding-inline: 42px 12px !important;
     }
+    html[dir="rtl"] #shell-scan #quick-url:not(:placeholder-shown) {
+      padding-inline: 12px 42px !important;
+    }
     #shell-site svg {
       inset-inline-start: 14px !important;
       width: 18px !important;
