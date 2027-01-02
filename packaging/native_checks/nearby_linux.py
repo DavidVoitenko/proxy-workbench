@@ -65,7 +65,9 @@ def own_system(name):
     run('mount', '-t', 'tmpfs', 'tmpfs', '/run')
     for place in ('/run/dbus', '/run/avahi-daemon', '/run/cups', '/run/lock'):
         os.makedirs(place, exist_ok=True)
-    run('hostname', name, check=False)
+    address = HOME if name == 'pwbhome' else COMPUTER
+    Path('/run/hosts').write_text(f'127.0.0.1 localhost\n{address} {name} {name}.local\n')      # Programs ask for their own name.
+    run('mount', '--bind', '/run/hosts', '/etc/hosts')
     run('dbus-daemon', '--system', '--fork')
     conf = Path(f'/run/{name}.conf')
     conf.write_text(f'[server]\nhost-name={name}\nuse-ipv6=no\nallow-interfaces=cable0\n[publish]\npublish-workstation=no\n[rlimits]\n')
@@ -184,6 +186,7 @@ def home(work):
 def camera(_work):
     """With the Python of the system: GStreamer has its module there."""
     import gi
+    gi.require_version('Gst', '1.0')
     gi.require_version('GstRtspServer', '1.0')
     from gi.repository import GLib, Gst, GstRtspServer
     Gst.init(None)
@@ -329,6 +332,10 @@ def send_cast(address):
 def printers(work):
     """CUPS of this end with two queues to the same printer: by its address, and by the name that it announces."""
     conf = Path(work) / 'cups'
+    for place in ('requests/tmp', 'cache'):
+        os.makedirs(Path(work) / place, exist_ok=True)
+        shutil.chown(Path(work) / place, 'root', 'lp')
+        os.chmod(Path(work) / place, 0o1770)
     shutil.copytree('/etc/cups', conf, symlinks=True)
     (conf / 'cupsd.conf').write_text('LogLevel debug\nListen /run/cups/cups.sock\nBrowsing Off\nDefaultAuthType None\n'
                                      '<Location />\nOrder allow,deny\nAllow all\n</Location>\n'

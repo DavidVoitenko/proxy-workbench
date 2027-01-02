@@ -27,7 +27,7 @@ order: 34
 
 **When another way is better:**
 
-If you do not have an always-on wired Linux computer, the Docker gateway will not fit you. You can still run the [web gateway on Mac or Windows](#without-linux-on-mac-or-windows) for chosen devices (HTTP and HTTPS with a visible site name), or use [DNS-only mode for a TV](#if-you-can-change-only-dns) if the TV lets you change only DNS. Other ways also remain:
+If you do not have an always-on wired Linux computer, the Docker gateway will not fit you. You can still connect [a TV or a console through an ordinary computer](tv-through-computer.md) with Windows or macOS, or use [DNS-only mode for a TV](#if-you-can-change-only-dns) if the TV lets you change only DNS. Other ways also remain:
 
 - [Xbox](xbox.md): a Windows mobile hotspot, an Ethernet cable from a Windows computer, or a router.
 - [PlayStation](playstation.md) and [Nintendo Switch](nintendo-switch.md): a proxy from an Android phone or a computer.
@@ -180,6 +180,8 @@ The container handles IPv4 only. If your router gives out IPv6, devices keep the
 
 ## Without Linux: on Mac or Windows
 
+The easiest way is the window of the program: [any TV or console through a computer](tv-through-computer.md). Games and voice work there too. Below is the same for sites and video, as a command.
+
 If you do not have an always-on Linux computer, you can run a foreground IPv4 web gateway on a regular Mac or Windows computer for chosen devices:
 
 ```sh
@@ -199,7 +201,7 @@ What stays safe:
 
 What you need and honest limits:
 
-- Ports 53, 80 and 443 must be free on `--host` (on macOS, binding ports below 1024 needs administrator rights, for example `sudo`).
+- Ports 53, 80 and 443 must be free on `--host` (on Windows and macOS no administrator rights are needed).
 - This mode handles IPv4 HTTP and HTTPS with a visible site name (SNI) only. UDP, online games and hidden SNI (ECH) are not supported.
 - On each device choose **Manual** (or **Static**) IPv4. Keep its own IP address and subnet mask. Set only **Gateway** and **DNS** to the computer’s address (`--host`). To return a device to normal internet, switch its IP and DNS back to **Automatic**.
 

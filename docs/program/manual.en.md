@@ -346,7 +346,7 @@ Under [Family and friends](../start/family.md), review a link before adding it, 
 
 ### At home and away
 
-For a [smart home](../vpn/nearby-devices.md), check whether your TV, camera and printer respond. Discovery runs locally outside the VPN. Allow access for this connection or close it. The [home gateway](../start/home-gateway.md) covers selected devices, a DNS-only setup for TVs and an optional night counter. On Mac and Windows the web gateway needs IPv4 and visible site names. Restore automatic network settings on the device to undo.
+For a [smart home](../vpn/nearby-devices.md), check whether your TV, camera and printer respond. Discovery runs locally outside the VPN. Allow access for this connection or close it. The [home gateway](../start/home-gateway.md) covers selected devices, a DNS-only setup for TVs and an optional night counter. On Mac and Windows the card **Any TV or console through this computer** shows four numbers, and [the device goes through the VPN of the computer](../start/tv-through-computer.md), games and voice included. To undo, press **Put everything back** and restore automatic network settings on the device.
 
 Install on [Android TV, Google TV or Fire TV](../start/android-tv.md) from a computer after confirming on the TV. Then disable debugging. There you can [paste your own server on a phone](../start/android-tv.md#allow-installation-and-connect-with-the-remote) instead of typing it with the remote. Sharing with a [console](../start/xbox.md) on Windows 11 24H2 or newer requires whole-computer VPN and drop protection. Stop sharing with the restore button. [OpenWrt](../start/openwrt-vpn.md) has a separate LuCI package.
 

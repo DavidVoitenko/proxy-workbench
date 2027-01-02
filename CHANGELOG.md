@@ -4,6 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Любой телевизор или приставка через компьютер](docs/start/tv-through-computer.ru.md).** PlayStation, Xbox, Switch, Apple TV, Samsung и LG выходят в интернет через VPN вашего Mac или Windows вместе с играми и голосом. Программа найдёт устройство дома и покажет четыре числа, которые надо в него вписать. Роутер остаётся как был, а если VPN оборвётся, интернет на устройстве закроется.
+- **[Any TV or console through a computer](docs/start/tv-through-computer.md).** PlayStation, Xbox, Switch, Apple TV, Samsung and LG go online through the VPN of your Mac or Windows computer, games and voice included. The app finds the device at home and shows four numbers to type into it. The router stays as it was, and when the VPN breaks, the internet on the device closes.
 - **[Весь компьютер без вопроса каждый раз](docs/start/whole-computer.ru.md#подключаться-без-вопроса-каждый-раз).** Разрешите один раз, и VPN для всех программ будет включаться сам, в том числе после перезагрузки. Программа предложит это после первого включения режима «Весь компьютер». Забрать разрешение можно одним нажатием. Кто ничего не менял, того система спрашивает как раньше.
 - **[The whole computer without a question each time](docs/start/whole-computer.md#connect-without-a-question-each-time).** Allow it once, and the VPN for all programs turns on by itself, also after a restart. The app offers this after you have used “Entire computer” once. One press takes the permission back. For everybody else nothing changes.
 
