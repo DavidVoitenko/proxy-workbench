@@ -121,6 +121,10 @@ class Promise:
         """Any of the three wishes, also while nothing is connected. Repairs of the network wait for the person then."""
         return not may_be_open(self.options(), DIRECT, False)
 
+    def unsaved(self):
+        """Whether this one connection was asked for a wish that no file knows. After a power cut nobody could read it."""
+        return any(value != WISHES[name] for name, value in self._once.items())
+
     # The questions
 
     def back(self):
