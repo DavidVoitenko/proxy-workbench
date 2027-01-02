@@ -37,6 +37,7 @@ Native clients, optional dependencies and system services have separate installa
 - [Защищённый DNS](vpn/protected-dns.ru.md) · [Protected DNS](vpn/protected-dns.md)
 - [Если связь слабая или серверы не отвечают](vpn/network-modes.ru.md) · [When the connection is slow or servers do not respond](vpn/network-modes.md)
 - [Игры без сюрпризов](vpn/game-mode.ru.md) · [Games without surprises](vpn/game-mode.md)
+- [Выбор цели, пробный звонок и сервер быстрее](vpn/test-call.ru.md) · [Purpose choice, trial call and faster server](vpn/test-call.md)
 - [Как держать нужный сайт открытым](vpn/site-fit.ru.md) · [Keep the site you need open](vpn/site-fit.md)
 
 ### Свои серверы и доступ · Your servers and access

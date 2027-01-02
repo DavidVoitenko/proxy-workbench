@@ -336,11 +336,25 @@ class Auto(Double, Steps, FarWays):
 
     def _based(self, settings):
         """What the person wants, as the settings of a search."""
+        from . import purpose as service_purpose
         base = {**settings, 'chain': [], 'strategy': 'auto', 'ladder': True, 'only': None}
-        base.update(self._service.sites.steady(base))       # AI services end a session whose address keeps changing.
+        purpose_name = service_purpose.clean(settings.get('purpose')) if settings.get('purpose') else service_purpose.current(self._service)
+        base['purpose'] = purpose_name
+        needed = list(settings['must_open'] or SITES)
+        ai_added = False
+        if purpose_name == 'ai':
+            from proxy_workbench.proxies.checks import ai_services
+            if not ai_services.chosen(needed):
+                needed = list(dict.fromkeys([*needed, *ai_services.expand(ai_services.ALL)]))
+                ai_added = True
+            base.update(strategy='fallback', steady_ai=True)
+        else:
+            base.update(self._service.sites.steady(base))       # AI services end a session whose address keeps changing.
         if base['strategy'] == 'auto' and in_country(self._service, self._favourites(), base['country']):
             base['strategy'] = 'fallback'       # The core takes the first that works, and the favourites come first.
-        return {**base, 'needed': list(settings['must_open'] or SITES)}
+        if ai_added:
+            base['_purpose_ai_added'] = True
+        return {**base, 'needed': needed}
 
     # Another country
 
@@ -574,6 +588,20 @@ class Auto(Double, Steps, FarWays):
                 code, reason = code_of(climb.exception(), 'auto') if climb.exception() else climb.result()
                 if code == 'nothing_worked' and reason is None and left_out(self._service, self._consent):
                     reason = 'countries_avoided'
+            if (code in ('sites_not_open', 'nothing_worked')
+                    and reason not in ('offline', 'clock_wrong', 'sign_in_first', 'no_server_there')
+                    and self._base.get('purpose') == 'ai'
+                    and self._base.get('_purpose_ai_added')
+                    and not self._base.get('_purpose_ai_retried')):
+                # Nothing opened AI services: fall back to the usual sites and say so honestly.
+                self._base = {**self._base, 'needed': list(self._base['must_open'] or SITES),
+                              '_purpose_ai_retried': True}
+                self._base.pop('steady_ai', None)
+                if self._base.get('strategy') == 'fallback' and not in_country(self._service, self._favourites(), self._base['country']):
+                    self._base['strategy'] = 'auto'
+                self._settings = _tuned(self._base)
+                self._service.truth.set_purpose_note('ai', matched=False, note='fallback', ranks={})
+                continue
             again = self._changed and not signing
             strangers = not self._consent and any(node.source != 'personal' for node in self._running_nodes())
             # A session without any server waits for another one. Without a yes to strangers there is none to wait for.
@@ -769,6 +797,13 @@ class Auto(Double, Steps, FarWays):
         alone = way in ('public', 'reserve') and len(service.connection.health()) < 2
         if not self._settings.get('weak_link'):
             service.sites.soon(2 if alone else 20)
+        purpose_name = (self._base or {}).get('purpose', 'everything')
+        if purpose_name in ('video', 'calls', 'games') and way in ('own', 'public', 'reserve'):
+            from . import purpose as service_purpose
+            with suppress(Exception):
+                await service_purpose.apply_after_connect(service, purpose_name)
+        elif purpose_name == 'ai' and not (self._base or {}).get('_purpose_ai_retried'):
+            service.truth.set_purpose_note('ai', matched=True, note=None, ranks={})
         return None, None
 
     def _late(self):
@@ -1007,9 +1042,11 @@ class Auto(Double, Steps, FarWays):
         hours = service.hours.order()
         country_ranks = service.country_hours.order() if service_fast.COUNTRY_HOUR_ORDER else {}
         stars = service.private.get('stars', {})
+        purpose_ranks = getattr(service.truth, '_purpose_ranks', None) or None
         nodes = service_fast.rank_nodes(
             service, nodes, only=only, last=last, before=before, hours=hours,
             country_ranks=country_ranks, stars=stars, seed=service.spread_seed() if only == 'public' else None,
+            purpose_ranks=purpose_ranks,
         )
         checks = {entry.node.key: entry.check for entry, _ in service.entries()}
         refused = service.sites.declined(service.sites.wanted(settings))
@@ -1649,8 +1686,8 @@ def _pressed(service, remember, **fields):
      entry_country=(str, None), own_place=(str, None), checked_only=(bool, None), direct_apps=(list, None),
      apps_mode=(str, None), answer_ports=(list, None), listen=(dict, None), weak_link=(bool, None),
      strict_network=(bool, None), two_paths=(bool, None), site_countries=(dict, None),
-     game_mode=(bool, None))
-async def auto_start(service, job, remember, loyal, answer_ports, listen, **changes):
+     game_mode=(bool, None), purpose=(str, None))
+async def auto_start(service, job, remember, loyal, answer_ports, listen, purpose=None, **changes):
     """Connect without a key. `allow_public` is the yes to servers and proxies of strangers, and is saved as such.
     `use_tor` lets the search download and use Tor when everything faster has failed, and `use_warp` is the acceptance
     of Cloudflare's terms (`warp.TERMS_URL`) by the person.
@@ -1658,8 +1695,12 @@ async def auto_start(service, job, remember, loyal, answer_ports, listen, **chan
     The component is installed when it is missing: the button says its size. With `hide_address` only a way
     counts that shows the sites another address, also where nothing is blocked. `loyal` is explained at `start`.
     """
+    from . import purpose as service_purpose
     job.pressed = time.monotonic()
     changes = given(changes)
+    purpose_val = service_purpose.clean(purpose) if purpose is not None else None
+    if purpose_val is not None and remember:
+        service.private.set(purpose=purpose_val)
     others = await blocking(reached, service, {**service.options(), **changes}, answer_ports, listen)
     if 'must_open' in changes:
         changes['must_open'] = service.sites.clean(changes['must_open'])
@@ -1683,7 +1724,8 @@ async def auto_start(service, job, remember, loyal, answer_ports, listen, **chan
         await blocking(service.save_options, {**changes, 'auto': True})
         service.private.set(auto_asked=True, more_asked=service.private.get('more_asked') or (
             True if changes.keys() & {'use_tor', 'use_warp'} else None))
-    return await service.auto.work(job, {**service.options(changes), **others, 'saved': remember, 'undo': undo,
+    extra = {'purpose': purpose_val} if purpose_val is not None else {}
+    return await service.auto.work(job, {**service.options(changes), **others, **extra, 'saved': remember, 'undo': undo,
                                          'once': not remember, 'loyal': loyal,
                                          'apps_once': [name for name in APPS if name in changes]})
 

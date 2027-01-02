@@ -4359,6 +4359,7 @@
     if (!homeReady && 'auto' in view) prepareHome();
     networkUi.applyState(view);
     gameUi?.applyState(view);
+    if (typeof applyPurposeState === 'function') applyPurposeState(view, refresh);
     failed = false;
     page.removeAttribute('data-ob-disabled');
     if (notices.get('main')?.state) notice('main');

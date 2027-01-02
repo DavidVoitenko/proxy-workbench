@@ -1,0 +1,96 @@
+name: Calls proof
+
+# Manual workflow prepared for the coordinator to verify package `calls` (4.8.0)
+# on disposable Linux runners: netns fake servers, Android Go engine parity,
+# two Chromium WebRTC audio call, and nightly trial-call count on free servers.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calls-proof-${{ github.run_id }}
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  calls-linux:
+    name: Calls netns, parity and Chromium
+    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Install tools and dependencies
+        run: |
+          set -eu
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends iproute2 nftables
+          python -m pip install --requirement requirements.txt playwright
+          python -m playwright install chromium
+      - name: Run calls Linux proof
+        run: |
+          PY_BIN="$(command -v python)"
+          sudo env GITHUB_ACTIONS=true PATH="$PATH" "$PY_BIN" packaging/native_checks/calls_linux.py "$RUNNER_TEMP/calls_proof.json"
+      - name: Upload calls proof result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: calls-proof
+          path: ${{ runner.temp }}/calls_proof.json
+          retention-days: 1
+          if-no-files-found: ignore
+          overwrite: true
+
+  live-test-call:
+    name: Free servers trial call count
+    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install from checkout
+        run: |
+          set -eu
+          python -m venv "$RUNNER_TEMP/user-venv"
+          "$RUNNER_TEMP/user-venv/bin/python" -m pip install .
+      - name: Run trial call check on free servers
+        run: |
+          python packaging/live_check.py test-call \
+            --executable "$RUNNER_TEMP/user-venv/bin/proxy-workbench" \
+            --sample 10 \
+            --out "$RUNNER_TEMP/test_call.json" \
+            --summary "$GITHUB_STEP_SUMMARY"
+      - name: Upload trial call counts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: live-test-call
+          path: ${{ runner.temp }}/test_call.json
+          retention-days: 1
+          if-no-files-found: ignore
+          overwrite: true

@@ -23,6 +23,18 @@ UNUSED = 600.0                      # Seconds without a byte after which nobody 
 HINT = 10.0                         # Between two questions because of a first sign, which is often none.
 RECENT = 60.0                       # A second change within this time says more about the line here than about the servers.
 
+# Passive slow-download watcher ('There is a faster server'). Never interrupts active downloads.
+FASTER_ACTIVE_BPS = 32_000          # ~256 kbps: ongoing download, ignores idle browsing.
+FASTER_SLOW_BPS = 250_000           # ~2 Mbps: slow download threshold.
+FASTER_HOLD = 20                    # Consecutive slow seconds before checking spares.
+FASTER_COOLDOWN = 600.0             # Minimum seconds between two passive checks.
+FASTER_SPARES = 3                   # Number of spare servers compared.
+FASTER_SAMPLE_BYTES = 512_000       # Hard traffic cap per spare (512 KB).
+FASTER_SAMPLE_WAIT = 3.0            # Max seconds per spare measurement.
+FASTER_MIN_KBPS = 2500              # Spare must reach at least 2.5 Mbps.
+FASTER_RATIO = 2.0                  # Spare must be at least 2x current download speed.
+FASTER_MIN_GAIN_KBPS = 1000         # Spare must beat current by >= 1 Mbps (no offer on slow own internet).
+
 
 class Question:
     """One control request on the way the traffic takes. Whoever waits for its answer can do something else meanwhile."""
@@ -67,6 +79,10 @@ class Spare:
         self._changed = float('-inf')                   # The last quick change.
         self._home = None                               # (epoch, node): the first server of an order, which answers again.
         self._homing, self._home_at, self._away, self._came_home = False, 0.0, 0.0, float('-inf')     # See `_look_home`.
+        self._slow_ticks, self._slow_bps_sum = 0, 0
+        self._faster_checking, self._faster_at = False, 0.0
+        self._faster_offer, self._faster_seen_for, self._faster_dismissed = None, set(), set()
+        self._purpose_ranks = {}
 
     # Signs
 
@@ -90,6 +106,193 @@ class Spare:
                 self._doubt(core)
             elif quiet == 1 and up:             # Somebody has asked for something in this second.
                 self._doubt(core, sure=False)
+            self._watch_download(core, down)
+
+    def _faster_allowed(self, core=None):
+        """Whether passive faster-server checking/offering is allowed right now."""
+        if core is not None and core is not self._core:
+            return False
+        if self._state != 'on':
+            return False
+        if getattr(self._options, 'game_mode', False):
+            return False
+        if self._manual() or self._chosen:
+            return False
+        if self._metered is True:
+            return False
+        if getattr(self._options, 'chain', ()) or getattr(self._options, 'pairs', ()):
+            return False
+        if getattr(self._options, 'proving', '') or self._sealed_keys():
+            return False
+        return True
+
+    def _udp_busy(self, core):
+        """True if bidirectional UDP traffic is active (call or game)."""
+        controller = getattr(core, 'controller', None)
+        if controller is None or not hasattr(controller, 'datagrams'):
+            return False
+        try:
+            before = controller.datagrams()
+            if not before:
+                return False
+            time.sleep(1.0)
+            after = controller.datagrams()
+        except Exception:
+            return False
+        return any(up - before[ident][0] > 2000 and down - before[ident][1] > 2000
+                   for ident, (up, down) in after.items() if ident in before)
+
+    def _watch_download(self, core, down):
+        """Watch only downloads already running; never start traffic unless slow for long."""
+        if not self._faster_allowed(core):
+            with self._lock:
+                self._slow_ticks, self._slow_bps_sum = 0, 0
+            return
+        spawn = None
+        with self._lock:
+            node = self._node(self._current)
+            if node is None:
+                self._slow_ticks, self._slow_bps_sum = 0, 0
+                return
+            # Key by node.key (not self._epoch) because beside() increments _epoch on every guest load.
+            marker = node.key
+            if (self._faster_checking or time.monotonic() < self._faster_at
+                    or marker in self._faster_seen_for or marker in self._faster_dismissed):
+                self._slow_ticks, self._slow_bps_sum = 0, 0
+                return
+            if FASTER_ACTIVE_BPS <= down < FASTER_SLOW_BPS:
+                self._slow_ticks += 1
+                self._slow_bps_sum += down
+                if self._slow_ticks >= FASTER_HOLD:
+                    avg_kbps = int((self._slow_bps_sum / self._slow_ticks) * 8 / 1000)
+                    self._slow_ticks, self._slow_bps_sum = 0, 0
+                    self._faster_checking = True
+                    self._faster_at = time.monotonic() + FASTER_COOLDOWN
+                    self._faster_seen_for.add(marker)
+                    spawn = (core, getattr(self, '_reloads', 0), node, avg_kbps)
+            else:
+                self._slow_ticks, self._slow_bps_sum = 0, 0
+        if spawn is not None:
+            threading.Thread(
+                target=self._check_faster_spares,
+                args=spawn,
+                name='unblock-faster',
+                daemon=True,
+            ).start()
+
+    def _measure_faster_spares(self, spares):
+        """Measure spare servers through session.beside without interrupting the active download."""
+        from concurrent.futures import ThreadPoolExecutor
+        from ..service import purpose as service_purpose
+        if not hasattr(self, 'beside'):
+            return {}
+
+        def ask(rows):
+            if not rows:
+                return {}
+
+            def probe_one(item):
+                way, port, user, password = item
+                node = way[0]
+                url = service_purpose._proxy_url(port, user, password)
+                rate = service_purpose.measure_video(
+                    url,
+                    limit_bytes=FASTER_SAMPLE_BYTES,
+                    timeout=FASTER_SAMPLE_WAIT,
+                )
+                return node.key, rate
+
+            with ThreadPoolExecutor(max_workers=len(rows)) as pool:
+                return dict(pool.map(probe_one, rows))
+
+        res = self.beside([(node,) for node in spares], ask)
+        return res if isinstance(res, dict) else {}
+
+    def _check_faster_spares(self, core, reloads, current, current_kbps):
+        """Compare 2-3 spare servers with a short capped download and store one offer."""
+        try:
+            if not self._faster_allowed(core) or reloads != getattr(self, '_reloads', 0):
+                return
+            if self._udp_busy(core):
+                # Do not burn the one-time offer while a call/game is active; retry after a short pause.
+                with self._lock:
+                    self._faster_seen_for.discard(current.key)
+                    self._faster_at = min(self._faster_at, time.monotonic() + 60.0)
+                return
+            others = [node for node in self._others(current.name).values() if self.permitted(node, self._options)]
+            spares = others[:FASTER_SPARES]
+            if not spares:
+                return
+            measured = self._measure_faster_spares(spares)
+            # Check core and _reloads (NOT _epoch, which self.beside() bumps twice per measurement!).
+            if (not self._faster_allowed(core) or reloads != getattr(self, '_reloads', 0)
+                    or self._current != current.name):
+                return
+            if self._udp_busy(core):
+                with self._lock:
+                    self._faster_seen_for.discard(current.key)
+                    self._faster_at = min(self._faster_at, time.monotonic() + 60.0)
+                return
+            best = None
+            for node in spares:
+                raw_kbps = int(measured.get(node.key) or 0)
+                if raw_kbps <= 0:
+                    continue
+                eff_kbps = (raw_kbps * 85) // 100 if not proven(node) else raw_kbps
+                if (eff_kbps >= FASTER_MIN_KBPS
+                        and eff_kbps >= current_kbps * FASTER_RATIO
+                        and eff_kbps - current_kbps >= FASTER_MIN_GAIN_KBPS):
+                    if best is None or eff_kbps > best[0]:
+                        best = (eff_kbps, raw_kbps, node)
+            if best is not None:
+                _, raw_kbps, node = best
+                with self._lock:
+                    self._faster_offer = dict(
+                        id=node.key[:16],
+                        key=node.key,
+                        name=node.name,
+                        current_kbps=current_kbps,
+                        spare_kbps=raw_kbps,
+                        for_id=current.key[:16],
+                        at=time.time(),
+                    )
+        except Exception:
+            pass
+        finally:
+            with self._lock:
+                self._faster_checking = False
+
+    def faster_offer(self):
+        """Current faster-server suggestion dict (without internal key), or None."""
+        with self._lock:
+            offer = self._faster_offer
+            if offer is None:
+                return None
+            node = self._node(self._current)
+            if node is None or node.key[:16] != offer.get('for_id') or not self._faster_allowed():
+                return None
+            if node.key in self._faster_dismissed:
+                return None
+            return dict(
+                id=offer['id'],
+                name=offer['name'],
+                current_kbps=offer['current_kbps'],
+                spare_kbps=offer['spare_kbps'],
+                for_id=offer['for_id'],
+                at=offer['at'],
+            )
+
+    def dismiss_faster(self):
+        """Hide the faster-server suggestion for the current server."""
+        with self._lock:
+            node = self._node(self._current)
+            if node is not None:
+                self._faster_dismissed.add(node.key)
+            self._faster_offer = None
+
+    def clear_faster(self):
+        with self._lock:
+            self._faster_offer = None
 
     def _overhear(self, core, closer):
         """Connections that cannot be opened. The text names sites, so only its beginning and its end are looked at."""
@@ -126,10 +329,18 @@ class Spare:
         another machine, who is quick. Where strangers only help out, the servers of the person come before them.
         """
         here, options, exits, helped = self._node(name), self._options, self._groups[OPEN].members, self._ordered()
+        ranks = getattr(self, '_purpose_ranks', None) or {}
+
+        def purpose_slot(node):
+            if not ranks:
+                return 0
+            val = ranks.get(node.key[:16], 0)
+            return val if val > 0 else len(ranks) + 1
 
         def order(item):
             row, node = self._health.get(item[1].key), item[1]
             return (not self.permitted(node, options), 1 if row is None or row.code == 'not_checked' else 0 if row.ok else 2,
+                    purpose_slot(node),
                     helped and node.source != 'personal', here is not None and node.server == here.server,
                     (row and row.delay or 0) + (0 if proven(node) else UNVERIFIED_PENALTY_MS))
         return dict(sorted(((key, node) for key, node in self._named.items() if key != name and key in exits), key=order))

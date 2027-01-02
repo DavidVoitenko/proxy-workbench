@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Выбор цели, пробный звонок и сервер быстрее](docs/vpn/test-call.ru.md).** Под выбором страны появилась строка **Для чего** (**Всё**, **Видео**, **Звонки**, **Игры**, **ИИ**) с правилами как в Android. В разделе **Скорость и чистота** добавлены 10-секундный пробный звонок (до 512 КБ, настоящий звонок с учётной записью не проверялся) и карточка проверки **Telegram**, **WhatsApp**, **Discord** и **Zoom**. При долгой медленной загрузке программа сравнивает 2–3 запасных сервера и показывает одну строку с кнопкой переключения (не во время звонка, игры, при закреплённом сервере или в сети с лимитом трафика).
+- **[Purpose choice, trial call and faster server](docs/vpn/test-call.md).** A **What for** line (**Everything**, **Video**, **Calls**, **Games**, **AI**) sits under the country selector with rules matching Android. **Speed and cleanliness** adds a 10-second trial call (up to 512 KB, a real call with an account was not tried) and a card for **Telegram**, **WhatsApp**, **Discord** and **Zoom**. During a long slow download, 2 to 3 spare servers are compared and one line offers a switch (never during a call, a game, with a pinned server, or on a metered network).
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**

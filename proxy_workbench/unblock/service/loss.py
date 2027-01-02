@@ -157,23 +157,41 @@ def _summarize(sent, all_samples):
                 level=classify(loss_pct))
 
 
+def summarize_loss(sent, samples):
+    """Summarize samples matching Android engine/loss.go (drops single worst outlier when got >= 8)."""
+    if sent <= 0:
+        return dict(ok=False, delay_ms=None, spread_ms=-1, loss_pct=-1, sent=0, got=0, level=None)
+    if not samples:
+        return dict(ok=False, delay_ms=None, spread_ms=-1, loss_pct=100, sent=sent, got=0, level='poor')
+    ordered = sorted(samples)
+    got = len(ordered)
+    median = ordered[got // 2]
+    last = got - 2 if got >= 8 else got - 1
+    spread = max(0, ordered[last] - ordered[0])
+    loss_pct = min(100, max(0, ((sent - got) * 100 + sent // 2) // sent))
+    return dict(ok=True, delay_ms=median, spread_ms=spread, loss_pct=loss_pct, sent=sent, got=got,
+                level=classify(loss_pct))
+
+
 def probe_loss(port, echoes=ECHOES, *, probes=PROBES, window=WINDOW, interval=INTERVAL, tail=TAIL,
-               max_bytes=MAX_BYTES):
+               max_bytes=MAX_BYTES, login=None, drop_outlier=False):
     """Send a bounded burst of STUN Binding Requests through the local SOCKS5 port.
 
     Returns None when the local port itself cannot relay UDP; otherwise returns a dict with
-    ok, delay_ms, spread_ms, loss_pct, sent, got, level.
+    ok, delay_ms, spread_ms, loss_pct, sent, got, level. When `drop_outlier=True`, summarizes
+    samples with `summarize_loss()` to match Android `engine/loss.go`.
     """
     from .truth import _payload, _relay
 
     ops = list(enumerate(list(echoes)[:2]))
     if not ops or probes <= 0:
         return None
+    summarize = summarize_loss if drop_outlier else _summarize
     deadline = time.monotonic() + window
     try:
         conn_timeout = max(0.2, min(window, 1.5))
         with socket.create_connection(('127.0.0.1', port), timeout=conn_timeout) as stream:
-            relay = _relay(stream)
+            relay = _relay(stream, login=login)
             family = socket.AF_INET6 if ':' in relay[0] else socket.AF_INET
             with socket.socket(family, socket.SOCK_DGRAM) as line:
                 pending = {}
@@ -195,9 +213,9 @@ def probe_loss(port, echoes=ECHOES, *, probes=PROBES, window=WINDOW, interval=IN
                             line, relay, [ops[only]], remaining, deadline, interval, tail, max_bytes,
                             _payload, pending, samples, op_sent, op_got, read_bytes,
                         )
-                    return _summarize(op_sent[only], samples[only])
+                    return summarize(op_sent[only], samples[only])
                 total_sent = sum(op_sent)
                 all_samples = [item for group in samples for item in group]
-                return _summarize(total_sent, all_samples)
+                return summarize(total_sent, all_samples)
     except OSError:
         return None

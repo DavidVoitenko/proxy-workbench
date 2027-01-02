@@ -683,6 +683,102 @@ class SummaryPrivacyAndWorkflowTests(unittest.TestCase):
         self.assertIn('needs: [connect, kill-switch, phone-opens, docker-vpn, proxies]', jobs['summary'])
         self.assertIn('live.json', jobs['summary'])
 
+    def test_evaluate_and_summarize_test_call(self):
+        ok_res = live.evaluate_test_call(live.TestCallObservation(
+            total=10, clean=4, rough=2, broken=4, fallback=1, median_delay_ms=55.0, median_loss_pct=1.0,
+        ))
+        self.assertTrue(ok_res['ok'])
+        self.assertEqual(ok_res['passed'], 6)
+        self.assertEqual(ok_res['rate'], 0.6)
+        self.assertFalse(live.contains_sensitive_data(json.dumps(ok_res)))
+
+        empty_res = live.evaluate_test_call(live.TestCallObservation(total=0, clean=0, rough=0, broken=0, fallback=0))
+        self.assertFalse(empty_res['ok'])
+        self.assertEqual(empty_res['defect'], 'no_servers')
+
+        class FakeProc:
+            def __init__(self, line):
+                self.stdout = [line]
+                self.returncode = 0
+
+            def poll(self):
+                return self.returncode
+
+            def terminate(self):
+                self.returncode = 0
+
+            def wait(self, timeout=None):
+                return self.returncode
+
+            def kill(self):
+                self.returncode = -9
+
+        procs = iter([
+            FakeProc(json.dumps({'session': {'phase': 'connected', 'port': 41234}}) + '\n'),
+            FakeProc(json.dumps({'session': {'phase': 'connected', 'port': 41235}}) + '\n'),
+            FakeProc(json.dumps({'session': {'phase': 'failed', 'code': 'no_working_node'}}) + '\n'),
+        ])
+        ask_calls = []
+
+        def fake_asker(folder, payload, timeout=90.0):
+            ask_calls.append(payload['action'])
+            if payload['action'] == 'calls.trial':
+                if len([a for a in ask_calls if a == 'calls.trial']) == 1:
+                    return {'ok': True, 'result': {'verdict': 'clean', 'delay_ms': 40, 'loss_pct': 0}}
+                return {'ok': True, 'job': 'job-rough'}
+            if payload['action'] == 'state':
+                state_count = len([a for a in ask_calls if a == 'state'])
+                if state_count == 1:
+                    return {'jobs': [{'id': 'job-rough', 'state': 'running'}]}
+                return {'jobs': [{'id': 'job-rough', 'state': 'done', 'result': {
+                    'verdict': 'rough', 'delay_ms': 90, 'loss_pct': 3, 'fallback_used': True,
+                }}]}
+            raise AssertionError(f'unexpected payload: {payload}')
+
+        res = live.run_test_call(
+            'fake-bin',
+            sample=3,
+            duration=1.0,
+            retries=0,
+            popen=lambda *a, **kw: next(procs),
+            asker=fake_asker,
+            sleep=lambda *_: None,
+        )
+        self.assertTrue(res['ok'])
+        self.assertEqual((res['total'], res['clean'], res['rough'], res['broken'], res['fallback']), (3, 1, 1, 1, 1))
+        self.assertEqual(res['median_delay_ms'], 65.0)
+        self.assertEqual(res['median_loss_pct'], 1.5)
+        self.assertFalse(live.contains_sensitive_data(json.dumps(res)))
+
+        # Booleans must not skew medians.
+        procs_bool = iter([FakeProc(json.dumps({'session': {'phase': 'connected', 'port': 41236}}) + '\n')])
+        res_bool = live.run_test_call(
+            'fake-bin',
+            sample=1,
+            duration=1.0,
+            retries=0,
+            popen=lambda *a, **kw: next(procs_bool),
+            asker=lambda *a, **kw: {'ok': True, 'result': {'verdict': 'clean', 'delay_ms': True, 'loss_pct': False}},
+            sleep=lambda *_: None,
+        )
+        self.assertIsNone(res_bool['median_delay_ms'])
+        self.assertIsNone(res_bool['median_loss_pct'])
+
+        parts = {
+            'connect': {'ok': True, 'defect': None, 'attempts': 1, 'total': 15, 'connected': 12, 'opened_any': 11, 'rate': 0.7333},
+            'kill_switch': {'ok': True, 'defect': None, 'attempts': 1, 'blocked_probes': 3, 'leaked': False},
+            'opens': {'ok': True, 'defect': None, 'attempts': 1, 'countries': 12, 'services': {}},
+            'docker': {'ok': True, 'defect': None, 'attempts': 1, 'healthy': True},
+            'proxies': {'ok': True, 'defect': None, 'attempts': 1, 'sampled': 60, 'checked': 60, 'passed': 3},
+            'test_call': res,
+        }
+        doc = live.summarize_parts(parts, checked_at='2026-12-30T04:00:00Z')
+        self.assertTrue(doc['ok'])
+        self.assertIn('test_call', doc['parts'])
+        summary = live.render_summary(doc)
+        self.assertIn('passed 2/3 (clean 1, rough 1, broken 1, fallback 1)', summary)
+        self.assertFalse(live.contains_sensitive_data(summary))
+
 
 if __name__ == '__main__':
     unittest.main()

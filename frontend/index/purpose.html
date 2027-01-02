@@ -1,0 +1,63 @@
+<div id="ob-purpose-mount" hidden>
+  <div class="ob-purpose-bar ob-glass" id="ob-purpose-bar">
+    <span class="ob-purpose-label" data-i18n="purpose.label">What for</span>
+    <div class="ob-purpose-group" id="ob-purpose-group" role="radiogroup" data-i18n-aria-label="purpose.label" aria-label="What for">
+      <button type="button" role="radio" class="ob-purpose-btn" data-purpose="everything" aria-checked="true" data-i18n="purpose.everything">Everything</button>
+      <button type="button" role="radio" class="ob-purpose-btn" data-purpose="video" aria-checked="false" data-i18n="purpose.video">Video</button>
+      <button type="button" role="radio" class="ob-purpose-btn" data-purpose="calls" aria-checked="false" data-i18n="purpose.calls">Calls</button>
+      <button type="button" role="radio" class="ob-purpose-btn" data-purpose="games" aria-checked="false" data-i18n="purpose.games">Games</button>
+      <button type="button" role="radio" class="ob-purpose-btn" data-purpose="ai" aria-checked="false" data-i18n="purpose.ai">AI</button>
+    </div>
+    <p class="ob-purpose-note hint" id="ob-purpose-note" role="status" aria-live="polite" dir="auto" hidden></p>
+  </div>
+
+  <div class="ob-faster-bar ob-glass" id="ob-faster-bar" role="status" aria-live="polite" hidden>
+    <span class="ob-faster-text" id="ob-faster-text" dir="auto"></span>
+    <button type="button" class="button light compact ob-faster-switch" id="ob-faster-switch" data-i18n="purpose.faster.switch">Switch</button>
+    <button type="button" class="ob-icon ob-faster-dismiss" id="ob-faster-dismiss" data-i18n-aria-label="purpose.faster.dismiss" aria-label="Dismiss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+  </div>
+
+  <section class="ob-net-card" id="ob-trial-call-card" aria-labelledby="ob-trial-call-title">
+    <h3 id="ob-trial-call-title" data-i18n="purpose.trial.title">Trial call</h3>
+    <p class="hint" id="ob-trial-call-hint" dir="auto" data-i18n="purpose.trial.hint">Sends a 10-second voice-sized UDP stream (up to 512 KB) between two channels through your server without loading foreign STUN servers. A real call with an account was not tried.</p>
+    <div class="ob-actions">
+      <button type="button" class="button light ob-net-btn" id="ob-trial-call-run" data-i18n="purpose.trial.run">Run trial call</button>
+      <button type="button" class="button light ob-net-btn" id="ob-trial-call-cancel" hidden data-i18n="purpose.cancel">Cancel</button>
+      <button type="button" class="button light ob-net-btn" id="ob-trial-call-other" hidden data-i18n="purpose.trial.other">Another server</button>
+    </div>
+    <div class="ob-net-progress" id="ob-trial-call-progress" hidden>
+      <progress id="ob-trial-call-bar" max="1000" value="0" data-i18n-aria-label="purpose.trial.title" aria-label="Trial call"></progress>
+      <span class="hint" id="ob-trial-call-progress-text" dir="auto"></span>
+    </div>
+    <p class="ob-net-verdict" id="ob-trial-call-verdict" role="status" aria-live="polite" dir="auto"></p>
+    <p class="hint" id="ob-trial-call-note" role="status" dir="auto" hidden></p>
+    <details id="ob-trial-call-details" hidden>
+      <summary data-i18n="purpose.details">Details</summary>
+      <dl class="ob-facts" id="ob-trial-call-facts"></dl>
+    </details>
+  </section>
+
+  <section class="ob-net-card" id="ob-call-apps-card" aria-labelledby="ob-call-apps-title">
+    <h3 id="ob-call-apps-title" data-i18n="purpose.apps.title">Call apps</h3>
+    <p class="hint" id="ob-call-apps-hint" dir="auto" data-i18n="purpose.apps.hint">Checks UDP/STUN and official signaling endpoints without an account. A live call is not placed. Desktop call apps need Whole computer mode.</p>
+    <div class="ob-call-apps-pick" id="ob-call-apps-pick" role="radiogroup" data-i18n-aria-label="purpose.apps.title" aria-label="Call apps">
+      <button type="button" role="radio" class="ob-purpose-btn" data-app="all" aria-checked="true" data-i18n="purpose.apps.all">All</button>
+      <button type="button" role="radio" class="ob-purpose-btn" data-app="telegram" aria-checked="false">Telegram</button>
+      <button type="button" role="radio" class="ob-purpose-btn" data-app="whatsapp" aria-checked="false">WhatsApp</button>
+      <button type="button" role="radio" class="ob-purpose-btn" data-app="discord" aria-checked="false">Discord</button>
+      <button type="button" role="radio" class="ob-purpose-btn" data-app="zoom" aria-checked="false">Zoom</button>
+    </div>
+    <div class="ob-actions">
+      <button type="button" class="button light ob-net-btn" id="ob-call-apps-run" data-i18n="purpose.apps.run">Check</button>
+      <button type="button" class="button light ob-net-btn" id="ob-call-apps-cancel" hidden data-i18n="purpose.cancel">Cancel</button>
+      <button type="button" class="button light ob-net-btn" id="ob-call-apps-switch" hidden></button>
+    </div>
+    <p class="ob-net-verdict" id="ob-call-apps-status" role="status" aria-live="polite" dir="auto"></p>
+    <p class="hint" id="ob-call-apps-device" dir="auto" hidden data-i18n="purpose.apps.needsDevice">Desktop call apps need Whole computer mode.</p>
+    <ul class="ob-call-apps-list" id="ob-call-apps-list" hidden></ul>
+  </section>
+
+  <section class="ob-net-card ob-faster-auto-card" id="ob-faster-auto-card">
+    <label class="check-label ob-faster-auto-label"><input type="checkbox" id="ob-faster-auto" autocomplete="off"><span dir="auto" data-i18n="purpose.faster.auto">Switch to a faster server automatically when downloads stay slow</span></label>
+  </section>
+</div>
