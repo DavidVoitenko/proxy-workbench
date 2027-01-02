@@ -16,10 +16,8 @@ jobs:
       max-parallel: 4
       matrix:
         include:
-          - {what: life, image: 'android-36;android-tv;x86_64', device: tv_1080p, gpu: swiftshader_indirect}
+          - {what: rights, image: 'android-37.0;google_apis;x86_64', device: pixel, gpu: swangle_indirect}
           - {what: night, image: 'android-36;android-tv;x86_64', device: tv_1080p, gpu: swiftshader_indirect}
-          - {what: night, image: 'android-29;default;x86_64', device: pixel, gpu: swiftshader_indirect}
-          - {what: 'home_network remote help_walk', image: 'android-37.0;google_apis;x86_64', device: pixel, gpu: swangle_indirect}
     env:
       PHONE: ${{ matrix.device == 'pixel' && '--finger' || '' }}
     steps:
@@ -41,6 +39,41 @@ jobs:
             echo "######## $what"
             case $what in
               life) python3 -I -B life.py "$P/life" $S ;;
+              rights)
+                cat > "$RUNNER_TEMP/rights.py" <<'P'
+          import asyncio, sys, time
+          from contextlib import AsyncExitStack
+          from pathlib import Path
+          sys.path.insert(0, '.')
+          import home_network as h
+          async def main():
+              d, p = h.Device('emulator-5554'), h.Phone('emulator-5554')
+              await p.look()
+              async with AsyncExitStack() as c:
+                  await p.install(Path(sys.argv[1]), c)
+                  uid = await p.package_uid(h.APP)
+                  def show(when):
+                      print('#', when, '|', d.shell(f"dumpsys package {h.APP} | grep -F LOCAL_NETWORK", check=False))
+                      print('  ops |', d.shell(f"appops get {h.APP} | grep -iE 'local|nearby'", check=False), '|', d.shell(f"appops get {uid} | grep -iE 'local|nearby'", check=False))
+                      print('  reaches |', h.reaches(d, uid), flush=True)
+                  show('start')
+                  print(d.shell('pm', 'revoke', h.APP, h.PERMISSION, check=False)); show('pm revoke')
+                  print(d.shell('pm', 'revoke', h.APP, 'android.permission.NEARBY_WIFI_DEVICES', check=False))
+                  print(d.shell('pm', 'set-permission-flags', h.APP, h.PERMISSION, 'user-set', 'user-fixed', check=False)); show('flags')
+                  print(d.shell("cmd appops list-ops 2>/dev/null | grep -i local; cmd appops help | head -5", check=False))
+                  print(d.shell(f"appops set --uid {h.APP} ACCESS_LOCAL_NETWORK ignore", check=False)); show('appops ignore')
+                  # As a person does it in the settings.
+                  d.shell("am", "start", "-a", "android.settings.APPLICATION_DETAILS_SETTINGS", "-d", f"package:{h.APP}"); time.sleep(6)
+                  import help_walk as w
+                  person = w.Person('emulator-5554'); person.finger = True
+                  def press(t):
+                      person.press(t); time.sleep(3); print('  page |', [w.words_of(n) for n in person.nodes() if w.words_of(n)][:30], flush=True)
+                  press('Permissions'); press('Nearby devices'); press('Don')
+                  show('settings')
+                  print('  app says |', h.warned(d, True))
+          asyncio.run(main())
+          P
+                python3 -B "$RUNNER_TEMP/rights.py" "$P/life" ;;
               night) python3 -I -B night.py "$P/life" $S --cycles 8 --minutes 4 --out "$RUNNER_TEMP/night" ;;
               talkback) python3 -I -B talkback.py "$P/voice" $S ;;
               home_network) python3 -I -B home_network.py "$P/life" $S ;;
