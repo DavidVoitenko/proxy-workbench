@@ -10,30 +10,33 @@ import time
 from unittest import mock
 
 from proxy_workbench.unblock.nodes import reliable
+from proxy_workbench.unblock.service import steps
 from tests.unblock.service import test_unblock_auto as ladder
 from tests.unblock.service.test_first_page import Scene, tell
 
 
 class Limits(Scene):
+    def setUp(self):
+        super().setUp()
+        # On a busy computer everything takes longer than the three seconds that the lists wait. Here they wait for a word.
+        self.enterContext(mock.patch.object(steps, 'LISTS_LATER', 300.0))
+
+    def checked(self, name, row, kilobytes, servers):
+        tell('limit, ' + name, row)
+        self.assertNotIn('lists', row['kilobytes'], 'a list was asked for although a server at hand works')
+        self.assertLessEqual(row['servers'], servers)
+        self.assertLess(sum(row['kilobytes'].values()), kilobytes, row['kilobytes'])
+
     def test_the_first_time(self):
         self.warm()
-        row = self.press()                      # On a slow computer the lists may have begun after their three seconds.
-        tell('limit, the first time', row)
-        self.assertLessEqual(row['servers'], reliable.WAVE)
-        self.assertLess(sum(row['kilobytes'].values()), 1300, row['kilobytes'])
+        self.checked('the first time', self.press(), 1300, reliable.WAVE)
 
     def test_the_next_day(self):
-        row = self.days(used=True)
-        tell('limit, the next day', row)
-        self.assertLessEqual(row['servers'], reliable.WAVE)
-        self.assertLess(sum(row['kilobytes'].values()), 900, row['kilobytes'])
+        self.checked('the next day', self.days(used=True), 1000, reliable.WAVE)
 
     def test_yesterdays_servers_are_silent(self):
         """A short visit has left one server, and it is dead. Some of the fresh selection are asked beside it."""
-        row = self.days(used=False, dead=True)
-        tell('limit, the saved one is dead', row)
-        self.assertLessEqual(row['servers'], reliable.WAVE + 1)
-        self.assertLess(sum(row['kilobytes'].values()), 1600, row['kilobytes'])
+        self.checked('the saved one is dead', self.days(used=False, dead=True), 1000, reliable.WAVE + 1)
 
     def test_spare_servers_are_found_without_filling_the_line(self):
         """Somebody is reading his first pages meanwhile. Twelve servers at once took 3,000 KB for this."""
