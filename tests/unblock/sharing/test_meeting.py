@@ -276,6 +276,16 @@ class DoorTests(MeetCase):
         self.assertTrue(door.moved())
         self.assertEqual((door.close(), door.mappings, door.moved()), ((), [], True))
 
+    def test_a_home_that_arrives_late_is_looked_at_soon_and_counts_then(self):
+        self.patch(meeting, '_PROOF', .1)
+        door, point = self.door()
+        door.open([('udp', 5000, 5000)])
+        self.fails('listener_unverified', door.prove)
+        self.assertEqual((door.met, door.pace), (False, 15))
+        self.meet.homes[point.name] = 'core'
+        self.assertFalse(door.moved())
+        self.assertEqual((door.met, door.pace), (True, 120))
+
     def test_another_network_of_the_computer_is_a_reason_to_begin_again_and_no_network_is_not(self):
         door, _ = self.door()
         door.open([('udp', 5000, 5000)])
@@ -312,12 +322,13 @@ class FakeDoor(FakePorts):
 
     def __init__(self, point):
         super().__init__()
-        self.point, self.silent, self.proved = point, False, 0
+        self.point, self.silent, self.proved, self.met = point, False, 0, False
 
     def prove(self):
         self.proved += 1
         if self.error:
             raise UnblockError(self.error)
+        self.met = True
 
 
 class HomeCase(Case):
@@ -373,6 +384,41 @@ class Home(HomeCase):
         # Unchanged, the listener would not begin again, so there was a moment without one.
         self.assertEqual([len(row['listeners']) for row in self.cores[-1].documents], [1, 0, 1])
         self.fails('nothing_to_share', self.home.address_message)
+
+    def test_a_home_that_is_found_later_than_expected_is_open_again(self):
+        self.start()
+        self.doors[-1].away, self.broken, self.home._look = True, 'meeting_silent', 0
+        self.fails('meeting_silent', self.home.check)
+        self.home._look = 0
+        self.home.check()                                       # Nobody has seen the home there yet.
+        self.assertEqual(self.home.view()['phase'], 'reconnecting')
+        self.doors[-1].met, self.home._look = True, 0           # What `Door.moved` notes when the home answers after all.
+        self.home.check()
+        self.assertEqual((self.home.view()['phase'], len(self.doors)), ('running', 2))
+
+    def test_a_name_that_somebody_else_has_is_replaced_by_the_next_attempt_of_the_person(self):
+        invite, = self.start(autostart=True)['invites']
+        name = self.home.point.name
+        self.home.close()
+        self.broken = 'meeting_taken'
+        self.fails('meeting_taken', self.home.resume)           # By itself the program keeps the codes.
+        self.assertEqual(self.home.point.name, name)
+        self.fails('meeting_taken', self.start)
+        self.assertNotEqual(self.home.point.name, name)
+        self.assertNotIn(name, self.home.path.with_name('meeting.json').read_text(encoding='utf-8'))
+        self.broken, name = None, self.home.point.name
+        self.start()
+        self.assertEqual((self.home.point.name, self.doors[-1].point.name), (name, name))
+        self.assertTrue(self.home.view()['devices'][0]['outdated'])
+        self.assertNotEqual(self.home.invite(invite['guest'])['link'], invite['link'])
+
+    def test_any_other_failure_keeps_the_name(self):
+        self.start()
+        name = self.home.point.name
+        self.home.stop()
+        self.broken = 'meeting_silent'
+        self.fails('meeting_silent', self.start)
+        self.assertEqual(self.home.point.name, name)
 
     def test_the_end_tells_the_meeting_point(self):
         self.start()
@@ -490,6 +536,12 @@ class Actions(fixture.Case):
         self.ok('homeexit.start', confirm=shown['confirm'], agree=True)     # The same confirmation is still good.
         self.assertEqual((self.tool()['running'], self.tool()['asks'], self.tool()['hidden']), (True, False, True))
 
+    def test_a_wish_to_stay_offline_without_a_server_asks_before_the_check_too(self):
+        self.service.save_options(dict(kill_switch=True))
+        for name in ('homeexit.meeting', 'sharing.meeting'):
+            self.assertEqual(self.act(name)['code'], 'shows_address')
+            self.assertEqual(self.ok(name, agree=True)['state'], 'ready')
+
     def test_the_answer_lasts_over_a_power_cut(self):
         self.service.save_options(dict(hide_address=True))
         self.begin(agree=True, autostart=True)
@@ -544,18 +596,20 @@ class Actions(fixture.Case):
         self.ok('sharing.meeting')
         self.assertEqual(self.ok('sharing.way')['next'], dict(host='realm.hy2.io', own=False))
         shown = self.ok('sharing.preview')
-        self.assertEqual((shown['router'], [row.rpartition('/')[2] for row in shown['computer']]), ([], ['udp']))
+        self.assertEqual((shown['router'], [row.rpartition('/')[2] for row in shown['computer']], shown['meeting']), ([], ['udp'], 'realm.hy2.io'))
         reply = self.ok('sharing.start', confirm=shown['confirm'])
         self.assertTrue(reply['invite'].startswith('hysteria2+realm://'))
         self.assertEqual(self.tool('sharing')['meeting'], dict(host='realm.hy2.io', own=False, silent=False))
         self.ok('sharing.stop')
+        self.assertEqual(self.ok('sharing.preview')['meeting'], 'realm.hy2.io')     # The same way as the last time, and the review says so.
         self.ok('sharing.router')
-        self.assertEqual(self.ok('sharing.preview')['router'], ['443/tcp', '443/udp'])
+        shown = self.ok('sharing.preview')
+        self.assertEqual((shown['router'], shown['meeting']), (['443/tcp', '443/udp'], None))
 
     def test_sharing_asks_too_and_says_so_in_its_review(self):
         self.service.save_options(dict(hide_address=True))
         shown = self.ok('sharing.preview')
-        self.assertIn('address_open', shown['warnings'])
+        self.assertIn('guests_see_address', shown['warnings'])
         self.assertEqual(self.act('sharing.start', confirm=shown['confirm'])['code'], 'shows_address')
         self.assertEqual(self.ports.log, [])
         self.ok('sharing.start', confirm=shown['confirm'], agree=True)
@@ -565,7 +619,6 @@ class Actions(fixture.Case):
         self.service.save_options(dict(hide_address=False))
         self.service.save_options(dict(hide_address=True))
         self.assertEqual(self.codes().count('door_open'), 1)
-
 
     def test_a_saved_home_can_be_asked_about(self):
         plan = server.create_plan('203.0.113.1', cover='cover.example', users=['g1'])
@@ -682,11 +735,31 @@ class Window(unittest.TestCase):
   home = {running: false, waiting: false};
   page.render();
   assert.deepEqual([box.hidden, part('form').hidden, part('host-box').hidden], [false, false, true]);
+  assert.equal(part('known').textContent, 'homeexit.devices:{"names":"Phone"}');
   key.value = '';
   await part('form').fire('submit');
   assert.deepEqual(calls.at(-1)[1].meeting, true);
   assert.deepEqual([calls.at(-1)[1].address, calls.at(-1)[1].token], ['meet.example.org', '']);
   assert.deepEqual(failed, []);
+
+  // A port after all: the codes for the meeting point do not open it, and nobody says that they stay good.
+  answers['homeexit.check'] = {state: 'ready', why: null, ipv6: false, port: 8443, computer: '192.168.7.5', address: '9.9.9.7'};
+  await part('check').fire('click');
+  assert.deepEqual([box.hidden, part('known').textContent], [true, 'Phone: help.outdated']);
+
+  // The router has promised a port and has no public address. The way without one is offered although the check says "ready" again.
+  answers['homeexit.preview'] = {confirm: 'two', router: ['443/tcp'], computer: ['50000/tcp'], devices: ['Phone'], meeting: null, open: false};
+  await part('form').fire('submit');
+  answers['homeexit.start'] = Object.assign(new Error(), {code: 'carrier_nat'});
+  await part('start').fire('click');
+  assert.deepEqual([failed, box.hidden], [['carrier_nat'], false]);
+  assert.ok(part('verdict').words().includes('homeexit.s.no') && part('verdict').words().includes('homeexit.why.behind'));
+  answers['homeexit.start'] = Object.assign(new Error(), {code: 'port_map_failed'});
+  await part('check').fire('click');
+  assert.equal(box.hidden, true);
+  await part('form').fire('submit');
+  await part('start').fire('click');
+  assert.deepEqual([box.hidden, part('verdict').words().includes('homeexit.s.by_hand')], [false, true]);
 })().catch(error => { console.error(error); process.exit(1); });
 """)
 

@@ -223,7 +223,7 @@
   for (const [code, key] of [['whitelist_unclear', 'why.whitelistUnclear'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
     ['apps_required', 'programs.needOne'], ['apps_need_device', 'programs.needDevice'], ['apps_unsupported', 'programs.system'],
     ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.hint'],
-    ['address_open', 'help.addressOpen'], ['invalid_country', 'tripkit.err.invalidCountry'], ['tripkit_no_servers', 'tripkit.err.noServers'],
+    ['guests_see_address', 'help.addressOpen'], ['invalid_country', 'tripkit.err.invalidCountry'], ['tripkit_no_servers', 'tripkit.err.noServers'],
     ['expired_or_incomplete_list', 'tripkit.err.noServers'], ['no_usable_servers', 'tripkit.err.noServers']]) errorKeys.set(code, key);
   // The service may answer with a wider code. These reasons say what to do about it.
   const precise = new Set(['sudo_without_password_required', 'pac_in_use', 'invalid_node']);
@@ -7500,7 +7500,7 @@
       const ports = list(reply.ports).map(port => String(port?.port ?? port)), codes = list(reply.warnings).map(codeText).filter(Boolean);
 const router = list(reply.router).map(String), computer = list(reply.computer).map(String);
       write(el('help-ports'), !ports.length ? label('help.noPorts') : !router.length && !computer.length ? label('help.ports', {ports: ports.join(', ')}) :
-        [computer.length && label('help.computer', {ports: computer.join(', ')}), router.length && label('help.router', {ports: router.join(', ')})].filter(Boolean).join(' '));
+        [reply.meeting && label('homeexit.meetingOn', {host: reply.meeting}), computer.length && label('help.computer', {ports: computer.join(', ')}), router.length && label('help.router', {ports: router.join(', ')})].filter(Boolean).join(' '));
       el('help-warnings').replaceChildren(...codes.filter(code => errorKeys.has(code)).map(code => node('li', '', label(errorKeys.get(code)))));
       const other = codes.filter(code => !errorKeys.has(code) && !explained.has(code));
       if (other.length) notice('help', {key: 'help.checkMore', rows: other.map(code => ['code', code])});

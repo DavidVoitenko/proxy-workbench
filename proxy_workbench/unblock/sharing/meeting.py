@@ -343,11 +343,12 @@ class Door(portmap.PortMap):
     def __init__(self, point, **more):
         super().__init__(**more)
         self.point, self.silent, self._bad, self._own_name = point, False, 0, True
+        self.met = False                        # Whether the home was found there since the last `open`.
 
     @property
     def pace(self):
         """Seconds between two looks. The core notices most changes by itself and sooner."""
-        return 15 if self._bad else 120
+        return 120 if self.met and not self._bad else 15
 
     def _local(self):
         return portmap.local_address('192.0.2.1') or portmap.local_address('2001:4860:4860::8888')
@@ -359,6 +360,7 @@ class Door(portmap.PortMap):
     def open(self, wanted):
         with self._lock:
             self._cancelled.clear()
+            self.met = False
             if self._tunnelled():
                 raise UnblockError('vpn_is_on')
             found = network(self.point.stun)
@@ -384,6 +386,7 @@ class Door(portmap.PortMap):
             code = 'listener_unverified' if self._own_name else 'meeting_taken'
             try:
                 if knock(self.point) == 'here':
+                    self.met = True
                     return
             except UnblockError as exc:
                 code = exc.code
@@ -407,4 +410,5 @@ class Door(portmap.PortMap):
             self.silent = True                  # The core asks again by itself.
             return False
         self.silent, self._bad = False, 0 if state == 'here' else self._bad + 1
+        self.met = self.met or state == 'here'
         return self._bad >= 2

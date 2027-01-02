@@ -599,8 +599,15 @@ class Sharing:
             self._outside = self.settings.port if last and self.settings.port != last.port else None
             try:
                 found = self._start()
-            except BaseException:               # The keys behind earlier links must survive a failed attempt.
+            except BaseException as exc:        # The keys behind earlier links must survive a failed attempt.
                 self.settings, self.plan, self.guests, self.internal, self.point, self.meets = before
+                if getattr(exc, 'code', None) == 'meeting_taken' and self.point is not None and (
+                        self.point.url, self.point.name) == (offer[2].url, offer[2].name):
+                    # Somebody else has the name, so no code leads here any more. The next attempt takes another one.
+                    self.point = meeting.renamed(offer[2])
+                    self._choice = (self.point,)
+                    with suppress(UnblockError):
+                        self._save()
                 raise
             self._choice = None
             return found
@@ -926,6 +933,9 @@ class Sharing:
             self._look = time.monotonic() + 30  # A failed attempt is repeated sooner.
             if self.ports.moved():
                 self._reopen()
+            elif self._phase == 'reconnecting' and getattr(self.ports, 'met', False):
+                self._phase = 'running'         # The home is at the meeting point after all, later than `_prove` has waited.
+                self._event('ports_reopened')
             self._look = time.monotonic() + self._pace
         if time.monotonic() - self._written > 30:
             self._save()

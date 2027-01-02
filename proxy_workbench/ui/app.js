@@ -9719,7 +9719,7 @@ const messages = {
     'workspace.unblock.homeexit.guide': "How it works, step by step",
     'workspace.unblock.homeexit.meetingOn': "The home waits for its devices at the meeting point {host}. No port is open on the router.",
     'workspace.unblock.homeexit.meetingSilent': "The meeting point {host} does not answer now. Devices that are connected go on, new ones have to wait.",
-    'workspace.unblock.homeexit.notMet': "If the phone does not connect there either, that mobile network and your home cannot meet. Try one more network before you leave.",
+    'workspace.unblock.homeexit.notMet': "If the phone does not connect over mobile internet, that network and your home probably cannot meet. Try one more network before you leave.",
     'workspace.unblock.homeexit.meetingPorts': "No port opens on the router. This computer waits on {ports}.",
     'workspace.unblock.homeexit.codeMet': "On the phone, scan the code in Workbench VPN. For a laptop, copy the invitation and add it in Proxy Workbench as your own key. Another VPN app fits only if it knows Hysteria 2 with a meeting point (Realms). Whoever has the code can use your home internet, so show it to nobody.",
     'workspace.unblock.homeexit.removeMet': "It can still learn the address of your home from the meeting point, but it does not get in. To end that too, remove all devices and add the others again.",
@@ -9753,15 +9753,14 @@ const messages = {
     'workspace.unblock.meeting.router': "Back to a port on the router",
     'workspace.unblock.meeting.s.ready': "This network can do it. You need no open port, and when the address of your home changes, the codes stay good.",
     'workspace.unblock.meeting.s.ipv6': "This network can do it, but only together with networks that have IPv6. You need no open port, and when the address of your home changes, the codes stay good.",
-    'workspace.unblock.meeting.s.port': "Your router opens a port by itself, so this way is not needed. Press “See what will change” above.",
     'workspace.unblock.err.meetingRandom': "This network uses a new port for every connection, so the home and the device cannot find each other. Try it from another network. Tailscale or a server of your own works here too.",
     'workspace.unblock.err.meetingUdp': "This network does not let UDP through, and without it the two sides cannot meet. Try another network.",
     'workspace.unblock.err.meetingSilent': "The meeting point does not answer. Try again later or enter one of your own.",
     'workspace.unblock.err.meetingDenied': "The meeting point does not accept this key. Check the key.",
     'workspace.unblock.err.meetingFull': "The meeting point takes no more homes from your address. This happens when the provider keeps many homes behind one. Try later or enter a meeting point of your own.",
-    'workspace.unblock.err.meetingTaken': "The name of this home is taken at the meeting point. If the app was closed just now, try again in a minute. If that does not help, remove all devices and add them again: the home gets a new name.",
+    'workspace.unblock.err.meetingTaken': "The name of this home is taken at the meeting point, for example by a second copy of this app. Turn it on once more: the home gets a new name, and every device needs a new code.",
     'workspace.unblock.err.invalidMeeting': "This does not look like the address of a meeting point. It should be like meet.example.org:8443.",
-    'workspace.unblock.err.homeAway': "The home is not at the meeting point. The computer there is off, asleep or without internet, or the exit is turned off.",
+    'workspace.unblock.err.homeAway': "The home is not at the meeting point. The computer there is off, asleep or without internet, or the exit is turned off. If everything is on there, ask for a new code.",
     'workspace.unblock.family.homes': "A home that does not answer",
     'workspace.unblock.family.homesHint': "For homes that you reach through a meeting point. The app asks the servers named in the code, so they learn the address of this network.",
     'workspace.unblock.family.homesWhich': "Which home",
@@ -22073,7 +22072,7 @@ const messages = {
     'workspace.unblock.homeexit.guide': "Как это работает, по шагам",
     'workspace.unblock.homeexit.meetingOn': "Дом ждёт свои устройства у точки встречи {host}. Порт на роутере не открыт.",
     'workspace.unblock.homeexit.meetingSilent': "Точка встречи {host} сейчас не отвечает. Подключённые устройства работают дальше, новым придётся подождать.",
-    'workspace.unblock.homeexit.notMet': "Если телефон и так не подключился, значит, эта мобильная сеть и ваш дом встретиться не могут. Проверьте до отъезда ещё одну сеть.",
+    'workspace.unblock.homeexit.notMet': "Если телефон не подключится через мобильный интернет, скорее всего, эта сеть и ваш дом встретиться не могут. Проверьте до отъезда ещё одну сеть.",
     'workspace.unblock.homeexit.meetingPorts': "На роутере порт не открывается. Этот компьютер ждёт на {ports}.",
     'workspace.unblock.homeexit.codeMet': "На телефоне отсканируйте код в Workbench VPN. Для ноутбука скопируйте приглашение и добавьте его в Proxy Workbench как свой ключ. Другое VPN-приложение подойдёт, только если оно умеет Hysteria 2 с точкой встречи (Realms). С этим кодом любой сможет пользоваться вашим домашним интернетом, поэтому никому его не показывайте.",
     'workspace.unblock.homeexit.removeMet': "Оно ещё сможет узнать у точки встречи адрес вашего дома, но войти не сможет. Чтобы закрыть и это, уберите все устройства и добавьте нужные заново.",
@@ -22107,15 +22106,14 @@ const messages = {
     'workspace.unblock.meeting.router': "Вернуться к порту на роутере",
     'workspace.unblock.meeting.s.ready': "Эта сеть подходит. Открытый порт не нужен, а если адрес дома сменится, коды продолжат работать.",
     'workspace.unblock.meeting.s.ipv6': "Эта сеть подходит, но только вместе с сетями, где есть IPv6. Открытый порт не нужен, а если адрес дома сменится, коды продолжат работать.",
-    'workspace.unblock.meeting.s.port': "Ваш роутер сам открывает порт, поэтому этот путь не нужен. Нажмите выше «Посмотреть, что изменится».",
     'workspace.unblock.err.meetingRandom': "Эта сеть берёт новый порт для каждого соединения, поэтому дом и устройство не найдут друг друга. Попробуйте из другой сети. Здесь также работают Tailscale или свой сервер.",
     'workspace.unblock.err.meetingUdp': "Эта сеть не пропускает UDP, а без него стороны не встретятся. Попробуйте другую сеть.",
     'workspace.unblock.err.meetingSilent': "Точка встречи не отвечает. Попробуйте позже или укажите свою.",
     'workspace.unblock.err.meetingDenied': "Точка встречи не принимает этот ключ. Проверьте его.",
     'workspace.unblock.err.meetingFull': "Точка встречи больше не принимает дома с вашего адреса. Так бывает, когда провайдер держит за одним адресом много домов. Попробуйте позже или укажите свою точку встречи.",
-    'workspace.unblock.err.meetingTaken': "Имя этого дома у точки встречи занято. Если программа только что закрывалась, попробуйте через минуту. Если не поможет, уберите все устройства и добавьте их заново: дом получит новое имя.",
+    'workspace.unblock.err.meetingTaken': "Имя этого дома у точки встречи занято, например второй копией программы. Включите ещё раз: дом получит новое имя, и каждому устройству понадобится новый код.",
     'workspace.unblock.err.invalidMeeting': "Это не похоже на адрес точки встречи. Он выглядит так: meet.example.org:8443.",
-    'workspace.unblock.err.homeAway': "Дома нет у точки встречи. Компьютер там выключен, спит или остался без интернета, либо выход выключен.",
+    'workspace.unblock.err.homeAway': "Дома нет у точки встречи. Компьютер там выключен, спит или остался без интернета, либо выход выключен. Если там всё включено, нужен новый код.",
     'workspace.unblock.family.homes': "Дом, который не отвечает",
     'workspace.unblock.family.homesHint': "Для домов, до которых вы добираетесь через точку встречи. Программа спросит серверы из кода, и они узнают адрес этой сети.",
     'workspace.unblock.family.homesWhich': "Какой дом",
@@ -28716,7 +28714,7 @@ function createMeetingBox({box, action, label, node, button, write, task, run, r
   let found = null;
 
   const fields = () => ({address: place.value.trim(), token: key.value.trim()});
-  const words = state => state === 'ready' ? text(found.only_ipv6 ? 's.ipv6' : 's.ready') : state === 'port' ? text('s.port') :
+  const words = state => state === 'ready' ? text(found.only_ipv6 ? 's.ipv6' : 's.ready') :
     label('err.' + state.replace(/_(.)/g, (_, letter) => letter.toUpperCase()));
   function draw() {
     write(said, found ? words(found.state) : '');
@@ -29197,7 +29195,9 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     part('name-box').hidden = known.length > 0;
     part('name').required = !known.length;
     part('known').hidden = !known.length;
-    write(part('known'), known.length ? text('devices', {names: known.join(', ')}) : '');
+    // A code is for one of the two ways. After a change of the way every device needs the other one.
+    write(part('known'), !known.length ? '' : met() === Boolean(saved?.meeting?.on) ? text('devices', {names: known.join(', ')}) :
+      known.join(', ') + ': ' + label('help.outdated'));
     part('myself-box').hidden = !byHand();
     // Without this the switch would only fail: the router has just said that it does not open the port.
     part('myself').required = !met() && (found?.state === 'by_hand' || found?.state === 'no' && twoRouters(found.why)) && !found.ipv6;
@@ -29261,7 +29261,14 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       const reply = await task('homeexit.start', {confirm: offer, ...(asked && {agree: true})});
       if (reply.code) showCode(reply.code);
     } catch (error) {
-      if (closed.has(error.code)) await check();
+      if (closed.has(error.code)) {
+        await check();
+        // Some routers promise a port and only then turn out to have no public address. The check alone would say "ready" again.
+        if (found.state === 'ready') {
+          found = {...found, ...(error.code === 'carrier_nat' ? {state: 'no', why: 'behind'} : {state: 'by_hand', why: null})};
+          drawVerdict();
+        }
+      }
       throw error;
     }
   }));

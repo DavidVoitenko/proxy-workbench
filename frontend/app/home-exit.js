@@ -73,7 +73,9 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     part('name-box').hidden = known.length > 0;
     part('name').required = !known.length;
     part('known').hidden = !known.length;
-    write(part('known'), known.length ? text('devices', {names: known.join(', ')}) : '');
+    // A code is for one of the two ways. After a change of the way every device needs the other one.
+    write(part('known'), !known.length ? '' : met() === Boolean(saved?.meeting?.on) ? text('devices', {names: known.join(', ')}) :
+      known.join(', ') + ': ' + label('help.outdated'));
     part('myself-box').hidden = !byHand();
     // Without this the switch would only fail: the router has just said that it does not open the port.
     part('myself').required = !met() && (found?.state === 'by_hand' || found?.state === 'no' && twoRouters(found.why)) && !found.ipv6;
@@ -137,7 +139,14 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       const reply = await task('homeexit.start', {confirm: offer, ...(asked && {agree: true})});
       if (reply.code) showCode(reply.code);
     } catch (error) {
-      if (closed.has(error.code)) await check();
+      if (closed.has(error.code)) {
+        await check();
+        // Some routers promise a port and only then turn out to have no public address. The check alone would say "ready" again.
+        if (found.state === 'ready') {
+          found = {...found, ...(error.code === 'carrier_nat' ? {state: 'no', why: 'behind'} : {state: 'by_hand', why: null})};
+          drawVerdict();
+        }
+      }
       throw error;
     }
   }));

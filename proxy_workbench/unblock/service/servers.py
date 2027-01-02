@@ -328,13 +328,15 @@ def sharing_preview(service, limit_mb, days, guests, title, names):
     names = tuple((names or [])[:guests]) + tuple(f'Guest {n + 1}' for n in range(len(names or ()), guests))
     settings = replace(before or Settings(), limits=limits, guests=names, **({'title': title} if title else {}))
     shown = friend.preview(settings)
-    token = service.confirm.issue('sharing', (shown['confirm'], limits, names))
+    token, point = service.confirm.issue('sharing', (shown['confirm'], limits, names)), friend.next_point
 
     def ports(*places):
         rows = [row for row in shown['ports'] if row['port'] and row['where'] in places]
         return list(dict.fromkeys(f'{row["port"]}/{row["protocol"]}' for row in rows))
     return dict(ports=ports('router', 'this_computer'), router=ports('router'), computer=ports('this_computer'),
-                warnings=[*shown['warnings'], *(['address_open'] if conflict(service) else [])], sees=shown['sees'], blocked=shown['blocked'], confirm=token)
+                meeting=point.place[0] if point else None,
+                warnings=[*shown['warnings'], *(['guests_see_address'] if conflict(service) else [])],
+                sees=shown['sees'], blocked=shown['blocked'], confirm=token)
 
 
 def _invites(friend):

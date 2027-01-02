@@ -68,7 +68,7 @@ def _directly(service):
 
 
 async def _look(service, job, sharing, address, token, agree):
-    ask_open(service, agree)
+    ask_first(service, agree)                   # These questions go past the server, as the check of the home does.
     _directly(service)
     point = meeting.choose(address, token, sharing.point)
     job.answer = await blocking(meeting.look, point)
