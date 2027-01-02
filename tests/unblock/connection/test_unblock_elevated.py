@@ -522,6 +522,39 @@ time.sleep(60)
         self.fails('interrupted', session.start, [node('a')], profile.Options(tun=True))
         self.assertEqual(session.state()['state'], 'off')
 
+    def test_stop_before_first_start_never_asks_or_opens_device(self):
+        session = self.session()
+        session.stop()
+        self.fails('interrupted', session.start, [node('a')], profile.Options(tun=True))
+        self.assertEqual((self.questions, session.state()['state']), (0, 'off'))
+
+    def test_cancel_during_helper_session_closes_channel_without_delivering(self):
+        from proxy_workbench.unblock.connection import elevated_helper
+        cancelled = [False]
+        channel = mock.Mock()
+        delivered = []
+
+        def fake_session(**kwargs):
+            cancelled[0] = True
+            return channel
+
+        device = elevated.Device(self.folder, cancelled=lambda: cancelled[0], ask=self.ask)
+        with mock.patch.object(elevated_helper, '_allowed', lambda: True), \
+                mock.patch.object(elevated_helper, 'state', lambda: dict(state='ready', works=True)), \
+                mock.patch.object(elevated_helper, 'session', fake_session), \
+                mock.patch.object(device, '_deliver', lambda *a, **k: delivered.append(a)), \
+                mock.patch.object(elevated, '_summon', side_effect=AssertionError('must not prompt')):
+            self.fails('interrupted', device._helped, self.binary)
+        channel.close.assert_called_once()
+        self.assertEqual(delivered, [])
+        self.assertEqual(self.questions, 0)
+
+    def test_windows_knock_stops_immediately_when_cancelled(self):
+        from proxy_workbench.unblock.connection import elevated_helper_windows
+        here = elevated_helper_windows.Windows()
+        with mock.patch.object(here, '_wake', side_effect=AssertionError('must not wake')):
+            self.fails('interrupted', here.knock, 45, lambda: True)
+
     def test_another_wish_takes_the_question_back(self):
         self.health(tun='up', a=1)
         session, taken = self.session(), []
@@ -864,9 +897,14 @@ class ConfigurationTests(unittest.TestCase):
             dict(good, key=dsa_trad_pem),
             dict(good, key=dsa_pkcs8_pem),
             dict(good, key=key_pem + '\n' + key_pem),
+            dict(good, **{'remote-dns-resolve': True, 'dns': ['1.1.1.1#DIRECT']}),
+            dict(good, **{'remote-dns-resolve': True, 'dns': ['dhcp://en0']}),
+            dict(good, **{'remote-dns-resolve': True, 'dns': ['not a dns server /etc/passwd']}),
         ]
         # Verify with cryptography present in this interpreter.
-        msg = dict(nodes=[dict(name='v', source='personal', options=dict(good, ca='\n  ' + ca_pem + '  \n'))],
+        msg = dict(nodes=[dict(name='v', source='personal', options=dict(
+            good, ca='\n  ' + ca_pem + '  \n',
+            **{'remote-dns-resolve': True, 'dns': ['1.1.1.1', 'https://1.1.1.1/dns-query']}))],
                    options=dict(tun=True, platform=host.PLATFORM), port=7890, listen=0)
         cfg, _ = host.configuration(msg)
         self.assertTrue(cfg['proxies'][0]['ca'].startswith('-----BEGIN CERTIFICATE-----'))
@@ -974,6 +1012,63 @@ class ConfigurationTests(unittest.TestCase):
         self.assertIn(sys.platform.replace('win32', 'windows'), {name.partition('-')[0] for name in manifest['targets']})
         self.assertGreaterEqual(len(host.pins()), 2)
         self.assertTrue(all(re.fullmatch('[0-9a-f]{64}', digest) and size > 1 << 20 for size, digest in host.pins()))
+
+    def test_non_canonical_node_remaps_all_option_key_references(self):
+        """When limits.make() changes a node's key (e.g. trojan with tls=True), every reference must remap."""
+        raw_trojan = dict(type='trojan', server='t.example', port=443, password='pw', tls=True)
+        raw_node = host.Node.build(raw_trojan, 't', 'personal')
+        canon_node = host.limits.make(raw_trojan, 't', 'personal')
+        self.assertNotEqual(raw_node.key, canon_node.key)
+        entry_node = node('entry', server='e.example')
+        raw_row = dict(name='t', source='personal', options=raw_trojan)
+        entry_row = dict(name='entry', source='personal', options=entry_node.options)
+        raw_key, raw_id = raw_node.key, raw_node.key[:16]
+
+        # strangers: plain HTTP protection must NOT silently disappear.
+        cfg, opts = host.configuration(dict(
+            nodes=[raw_row],
+            options=dict(tun=True, platform=host.PLATFORM, strangers=[raw_key], allow_plain_http=False),
+            port=7890, listen=0))
+        self.assertEqual(opts.strangers, (canon_node.key,))
+        self.assertTrue(any(rule.startswith('DST-PORT,') and '/80/' in rule and rule.endswith(',REJECT')
+                            for rule in cfg['rules']), cfg['rules'])
+
+        # chain by short IDs.
+        cfg, opts = host.configuration(dict(
+            nodes=[entry_row, raw_row],
+            options=dict(tun=True, platform=host.PLATFORM, chain=[entry_node.key[:16], raw_id]),
+            port=7890, listen=0))
+        self.assertEqual(opts.chain, (entry_node.key[:16], canon_node.key[:16]))
+        self.assertEqual(len(cfg['proxies']), 2)
+
+        # pairs by short IDs.
+        _, opts = host.configuration(dict(
+            nodes=[entry_row, raw_row],
+            options=dict(tun=True, platform=host.PLATFORM, pairs=[f'{entry_node.key[:16]}:{raw_id}']),
+            port=7890, listen=0))
+        self.assertEqual(opts.pairs, (f'{entry_node.key[:16]}:{canon_node.key[:16]}',))
+
+        # guests, country_exits, site_pins+pin_exits, site_paths, trial.
+        _, opts = host.configuration(dict(
+            nodes=[entry_row, raw_row],
+            options=dict(
+                tun=True, platform=host.PLATFORM,
+                guests=[f'guestuser1>{raw_key}'],
+                site_countries={'example.com': 'DE'},
+                country_exits=[f'DE>{raw_key}'],
+                site_pins={'pin.example': raw_id},
+                pin_exits=[f'{raw_id}>{raw_key}'],
+                two_paths=True,
+                site_paths=[f'one.example>{raw_id}'],
+                trial=[raw_id, 'chrome'],
+            ),
+            port=7890, listen=0))
+        self.assertEqual(opts.guests, (f'guestuser1>{canon_node.key}',))
+        self.assertEqual(opts.country_exits, (f'DE>{canon_node.key}',))
+        self.assertEqual(opts.site_pins, {'pin.example': canon_node.key[:16]})
+        self.assertEqual(opts.pin_exits, (f'{canon_node.key[:16]}>{canon_node.key}',))
+        self.assertEqual(opts.site_paths, (f'one.example>{canon_node.key[:16]}',))
+        self.assertEqual(opts.trial, (canon_node.key[:16], 'chrome'))
 
 
 class CoreTests(unittest.TestCase):

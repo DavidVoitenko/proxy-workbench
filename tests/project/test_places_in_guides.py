@@ -78,6 +78,19 @@ class PlacesInGuides(unittest.TestCase):
             window = text[:text.index('WireGuard · UDP 51820')]
             self.assertIn(firewall, window, guide)
 
+    def test_uninstall_guides_tell_the_truth_about_macos_helper_and_login_items(self):
+        cases = (
+            ('docs/program/uninstall.md', 'Without the app they do nothing.', '../start/remove-the-app.md'),
+            ('docs/program/uninstall.ru.md', 'Без самой программы они ничего не делают.', '../start/remove-the-app.ru.md'),
+        )
+        for rel, bad_claim, link in cases:
+            with self.subTest(file=rel):
+                text = (ROOT / rel).read_text(encoding='utf-8')
+                self.assertNotIn(bad_claim, text)
+                self.assertIn('/Library/PrivilegedHelperTools/org.proxyworkbench.helper', text)
+                self.assertIn('/Library/LaunchDaemons/org.proxyworkbench.helper.plist', text)
+                self.assertIn(link, text)
+
 
 if __name__ == '__main__':
     unittest.main()

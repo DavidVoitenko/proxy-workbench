@@ -260,7 +260,7 @@ class Service:
         """Whether the start of the application has something to finish or a consent to follow."""
         return (self.left_behind() or (self.folder / 'volunteer.json').exists() or self.home_exit_wanted() or self.reserve_wanted()
                 or self._left_connected() or self.many.wanted() or self.strange.wanted()
-                or (service_stay.ALLOWED and service_stay.elevated_helper.outdated()))
+                or service_stay.elevated_helper.outdated())
 
     def _listen(self):
         from proxy_workbench.desktop import host as desktop

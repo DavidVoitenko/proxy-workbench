@@ -121,7 +121,7 @@ function event(update, actions = ACTIONS) {
   if (cb && (typeof cb.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(cb.id))) return;
   const trimmed = cb ? value : value.trim();
   const match = cb ? /^([a-z]{2,12})(?::([A-Z]{2}|\d{1,2}))?(!?)$/.exec(trimmed)
-                   : /^\/([a-z]{2,12})(?:@[A-Za-z0-9_]{5,32})?(?: ([a-zA-Z]{2}))?$/.exec(trimmed);
+                   : /^\/([a-z]{2,12})(?:@[A-Za-z0-9_]{5,32})?(?:\s+([a-zA-Z]{2}))?$/.exec(trimmed);
   if (!match) return;
   const qr = cb && match[1] === 'qr' && (!match[2] || country(match[2]));
   if (!qr && !Object.hasOwn(actions, match[1])) return;

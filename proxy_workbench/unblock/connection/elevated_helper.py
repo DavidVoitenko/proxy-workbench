@@ -46,7 +46,7 @@ WORDS = (START, STAY, LEAVE, CHECK)
 #: One more whenever a fault in the part with administrator's rights is repaired. A helper of an earlier one is never used again,
 #: not even by a start with nobody in front of the computer. It is sent away when the repaired program starts, see `retire`,
 #: and by the first question that somebody allows, see `clear_away`.
-GENERATION = 4
+GENERATION = 5
 #: With it every conversation with the helper begins. It never changes, so that a later program can always send this one away.
 GREETING = '1'
 #: What the account may ask for.
@@ -367,8 +367,7 @@ class Place:
     def _hold_staging(self, fresh):
         yield
 
-    @staticmethod
-    def _staging_locked(path):
+    def _staging_locked(self, path):
         return False
 
     @contextmanager
@@ -387,26 +386,34 @@ class Place:
             parent = self._parent()
             fresh = parent / f'.{self.folder.name}-new-{secrets.token_hex(8)}'
             self._closed_folder(fresh)
-            with self._hold_staging(fresh):
-                try:
-                    words = self.fill(fresh)
-                    os.mkdir(fresh / TEMP, 0o700)
-                    _write(fresh / RECORD, _record(owner))
-                    os.chmod(fresh, 0o755)
-                    self._tidy(fresh)
-                    self._try([word.replace(str(self.folder), str(fresh)) for word in words], fresh)
-                    self.remove(keep=fresh, locked=True, own_install=True)
-                    self._rename(fresh)
-                except BaseException:
+            entered = False
+            try:
+                with self._hold_staging(fresh):
+                    entered = True
+                    try:
+                        words = self.fill(fresh)
+                        with suppress(FileExistsError):
+                            os.mkdir(fresh / TEMP, 0o700)
+                        _write(fresh / RECORD, _record(owner))
+                        os.chmod(fresh, 0o755)
+                        self._tidy(fresh)
+                        self._try([word.replace(str(self.folder), str(fresh)) for word in words], fresh)
+                        self.remove(keep=fresh, locked=True, own_install=True)
+                        self._rename(fresh)
+                    except BaseException:
+                        self._delete(fresh)
+                        raise
+                    try:
+                        self._tidy(self.folder)
+                        self.register(owner, words)
+                    except BaseException:
+                        with suppress(Exception):
+                            self.remove(locked=True, own_install=True)
+                        raise
+            except BaseException:
+                if not entered:
                     self._delete(fresh)
-                    raise
-                try:
-                    self._tidy(self.folder)
-                    self.register(owner, words)
-                except BaseException:
-                    with suppress(Exception):
-                        self.remove(locked=True, own_install=True)
-                    raise
+                raise
 
     def _rename(self, fresh):
         os.rename(fresh, self.folder)
@@ -503,12 +510,16 @@ class Unix(Place):
     def registered(self):
         return all(os.path.lexists(path) for path in self.places) and self.listening()
 
-    def knock(self, _seconds=WAKE):
+    def knock(self, _seconds=WAKE, cancelled=None):
         """A connection to the helper. The system answers it, so the other end has to be the administrator."""
+        if cancelled and cancelled():
+            raise UnblockError('interrupted')
         sock = socket.socket(socket.AF_UNIX)
         try:
             sock.settimeout(5)
             sock.connect(str(self.socket))
+            if cancelled and cancelled():
+                raise UnblockError('interrupted')
             if host.peer(sock) != self.root:
                 raise UnblockError('helper_silent', 'another listener')
         except OSError as exc:
@@ -534,7 +545,6 @@ class Unix(Place):
     @staticmethod
     def _closed_folder(path):
         os.mkdir(path, 0o700)
-        os.chmod(path, 0o755)   # Readable so ordinary users can probe flock without gaining write access.
 
     @staticmethod
     def _folder(path):
@@ -595,10 +605,16 @@ class Unix(Place):
 
     @contextmanager
     def _hold_staging(self, fresh):
-        """Mark the staging directory as owned by a live installer so concurrent removal sees `device_busy`."""
+        """Mark the staging directory as owned by a live installer using a private 0o700 directory so others cannot block removal."""
         import fcntl
-        descriptor = os.open(fresh, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        lock_dir = fresh / TEMP
+        with suppress(FileExistsError):
+            os.mkdir(lock_dir, 0o700)
+        descriptor = os.open(lock_dir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
         try:
+            info = os.fstat(descriptor)
+            if info.st_uid != self.root or info.st_mode & 0o077:
+                raise UnblockError('helper_folder_unavailable')
             fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
             yield
         except BlockingIOError:
@@ -606,15 +622,18 @@ class Unix(Place):
         finally:
             os.close(descriptor)
 
-    @staticmethod
-    def _staging_locked(path):
+    def _staging_locked(self, path):
+        """Probe the private 0o700 lock directory with LOCK_SH so concurrent probes never block each other."""
         import fcntl
         try:
-            descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            descriptor = os.open(path / TEMP, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
         except OSError:
             return False
         try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            info = os.fstat(descriptor)
+            if info.st_uid != self.root or info.st_mode & 0o077:
+                return False
+            fcntl.flock(descriptor, fcntl.LOCK_SH | fcntl.LOCK_NB)
             return False
         except BlockingIOError:
             return True
@@ -928,9 +947,13 @@ def problem():
     return place().problem()
 
 
-def call(word, seconds=WAKE):
+def call(word, seconds=WAKE, *, cancelled=None):
     """Start the helper by speaking to it. Returns the channel after the first word, before the first answer."""
-    channel = place().knock(seconds)
+    here = place()
+    channel = here.knock(seconds) if cancelled is None else here.knock(seconds, cancelled=cancelled)
+    if cancelled and cancelled():
+        channel.close()
+        raise UnblockError('interrupted')
     try:
         channel.send(dict(helper=GREETING, do=word))
     except EOFError:
@@ -953,10 +976,10 @@ def heard(channel, word, seconds, silent='helper_silent'):
 
 
 @contextmanager
-def spoken(word, answer, seconds, *, check=None):
+def spoken(word, answer, seconds, *, check=None, cancelled=None):
     """One conversation with the helper: its channel and its first answer. Whether it has answered is remembered for `state`."""
     try:
-        channel = call(word, seconds)
+        channel = call(word, seconds) if cancelled is None else call(word, seconds, cancelled=cancelled)
         try:
             first = heard(channel, answer, seconds)
         except BaseException:
@@ -971,9 +994,9 @@ def spoken(word, answer, seconds, *, check=None):
     yield channel, first
 
 
-def session():
+def session(cancelled=None):
     """The channel of a session that the helper has opened."""
-    with spoken(SESSION, 'open', WAKE) as (channel, _):
+    with spoken(SESSION, 'open', WAKE, cancelled=cancelled) as (channel, _):
         return channel
 
 

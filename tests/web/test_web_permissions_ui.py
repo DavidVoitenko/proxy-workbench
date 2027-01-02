@@ -77,6 +77,23 @@ process.stdout.write(JSON.stringify({first, refreshed, afterGroup,
         self.assertEqual(value['afterSingle'], ['write.views', 'export.secret'])
         self.assertFalse(value['readGroup'])
 
+    def test_bootstrapped_empty_grid_defaults_to_read_permissions_once(self):
+        source = ws.js_slice('function renderPermissions(view)', 'function showKeySecret(issued, message)')
+        script = PERMISSIONS_DOM + source + r"""
+const view = {bootstrapped: true,
+  permissions: ['read.results', 'write.views', 'admin.keys'],
+  read_permissions: ['read.results'], write_permissions: ['write.views'], admin_permissions: ['admin.keys']};
+renderPermissions(view);
+const initial = selectedPermissions();
+for (const node of grid.permissions) node.checked = false;
+renderPermissions(view);
+const afterClear = selectedPermissions();
+process.stdout.write(JSON.stringify({initial, afterClear}));
+"""
+        value = json.loads(ws.node_ok(script))
+        self.assertEqual(value['initial'], ['read.results'])
+        self.assertEqual(value['afterClear'], [])
+
     def test_a_source_action_restores_the_button(self):
         source = ws.js_slice('async function sourceAction(path, button, message)', "if ($('prune-sources'))")
         script = r"""

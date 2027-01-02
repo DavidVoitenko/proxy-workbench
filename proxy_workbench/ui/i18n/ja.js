@@ -13207,7 +13207,7 @@
     'whatsNew.home.title': "招待で使う自宅のパソコンとMinecraft",
     'whatsNew.home.text': "指定した時刻で終わる1回の招待で、自宅のパソコンのポート1つやMinecraftのワールドを共有できます。",
     'whatsNew.phonetv.title': "テレビやゲーム機をこのパソコン経由で接続",
-    'whatsNew.phonetv.text': "テレビやゲーム機に3つの数字を入力するだけで、ゲームや通話を含むすべての通信がこのパソコンのVPNを通ります。",
+    'whatsNew.phonetv.text': "テレビやゲーム機に4つの数字を入力するだけで、ゲームや通話を含むすべての通信がこのパソコンのVPNを通ります。",
     'whatsNew.closednets.title': "閉じたネットワークでの接続",
     'whatsNew.closednets.text': "お使いのネットワークで通常のVPNサーバーが応答しないときに、より強力な接続方法を選べます。",
     'error.siteRefuses': "このサイトはこのアドレスからのアクセスを拒否しているか、ログインを求めています。",

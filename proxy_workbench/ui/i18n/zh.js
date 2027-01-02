@@ -13207,7 +13207,7 @@
     'whatsNew.home.title': "通过邀请访问家用电脑和 Minecraft",
     'whatsNew.home.text': "通过一次性邀请开放家用电脑的一个端口或 Minecraft 世界，并在您选定的时间自动结束。",
     'whatsNew.phonetv.title': "让电视或游戏机经由这台电脑联网",
-    'whatsNew.phonetv.text': "在电视或游戏机上输入三个数字，即可让它的全部流量（包括游戏和语音）都走这台电脑的 VPN。",
+    'whatsNew.phonetv.text': "在电视或游戏机上输入四个数字，即可让它的全部流量（包括游戏和语音）都走这台电脑的 VPN。",
     'whatsNew.closednets.title': "受限网络下的连接方式",
     'whatsNew.closednets.text': "当普通 VPN 服务器在您的网络中无响应时，可选择更强的连接方式。",
     'error.siteRefuses': "该网站拒绝此地址访问，或要求先登录。",

@@ -13207,7 +13207,7 @@
     'whatsNew.home.title': "Computer di casa e Minecraft su invito",
     'whatsNew.home.text': "Apri una porta del computer di casa o un mondo di Minecraft con un unico invito che scade all’ora che scegli.",
     'whatsNew.phonetv.title': "TV o console tramite questo computer",
-    'whatsNew.phonetv.text': "Inserisci tre numeri sulla TV o sulla console per far passare tutto il traffico, giochi e voce inclusi, dalla VPN di questo computer.",
+    'whatsNew.phonetv.text': "Inserisci quattro numeri sulla TV o sulla console per far passare tutto il traffico, giochi e voce inclusi, dalla VPN di questo computer.",
     'whatsNew.closednets.title': "Connessione nelle reti chiuse",
     'whatsNew.closednets.text': "Scegli metodi più efficaci per connetterti quando i normali server VPN non rispondono nella tua rete.",
     'error.siteRefuses': "Il sito non accetta questo indirizzo o chiede di accedere.",

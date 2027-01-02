@@ -292,6 +292,7 @@ class OfferTests(base.Case):
             # Outdated helper is still retired even when ALLOWED is False, without setting stay_renew.
             self.service.private.forget('stay_renew')
             self.helper.now, self.helper.works, self.helper.old = 'old', False, True
+            self.assertTrue(self.service.waiting())
             self.service.loop.run(stay.retire(self.service), 20)
             self.assertEqual(self.helper.now, 'absent')
             self.assertIsNone(self.service.private.get('stay_renew'))
@@ -353,6 +354,76 @@ class OfferTests(base.Case):
         # The one of them that can end a connection: a search that goes on alone finds the helper gone. A press asks again.
         page = (Path(jobs.__file__).parents[2] / 'ui/unblock.js').read_text('utf-8')
         self.assertRegex(page, r"deviceLost: '[a-z_ ]*\bhelper_silent\b")
+
+    def test_stop_during_proven_or_prepare_never_starts_session(self):
+        import threading
+        self.ok('add', text=base.link('Mine'))
+        for hook_name in ('prepare', '_proven'):
+            with self.subTest(hook=hook_name):
+                entered, release, started = threading.Event(), threading.Event(), []
+                real_start = base.Session.start
+
+                def record_start(session, nodes, options=None):
+                    started.append(options)
+                    return real_start(session, nodes, options)
+
+                conn = self.service.connection
+                orig = getattr(conn, hook_name)
+                if hook_name == 'prepare':
+                    def slow_prepare(settings, port=None):
+                        result = orig(settings, port)
+                        if settings.get('device') and not entered.is_set():
+                            entered.set()
+                            release.wait(5)
+                        return result
+
+                    patcher = mock.patch.object(conn, 'prepare', slow_prepare)
+                else:
+                    async def slow_proven(nodes, options, **kwargs):
+                        entered.set()
+                        await base.asyncio.get_running_loop().run_in_executor(None, release.wait, 5)
+                        return await orig(nodes, options, **kwargs)
+
+                    patcher = mock.patch.object(conn, '_proven', slow_proven)
+
+                with patcher, mock.patch.object(base.Session, 'start', record_start):
+                    self.ok('start', device=True)
+                    self.assertTrue(entered.wait(5))
+                    stop_future = self.service.loop.submit(conn.stop())
+                    base.time.sleep(0.05)
+                    release.set()
+                    stop_future.result(5)
+                self.assertEqual(started, [])
+                self.assertIsNone(conn.session)
+                self.assertEqual(self.view()['phase'], 'stopped')
+
+    def test_stop_while_session_start_is_finishing_closes_opened_session(self):
+        import threading
+        self.ok('add', text=base.link('Mine'))
+        entered, release, stopped_calls = threading.Event(), threading.Event(), []
+        real_start, real_stop = base.Session.start, base.Session.stop
+
+        def slow_start(session, nodes, options=None):
+            entered.set()
+            release.wait(5)
+            return real_start(session, nodes, options)
+
+        def record_stop(session):
+            stopped_calls.append(True)
+            return real_stop(session)
+
+        conn = self.service.connection
+        with mock.patch.object(base.Session, 'start', slow_start), \
+                mock.patch.object(base.Session, 'stop', record_stop):
+            self.ok('start', device=True)
+            self.assertTrue(entered.wait(5))
+            stop_future = self.service.loop.submit(conn.stop())
+            base.time.sleep(0.05)
+            release.set()
+            stop_future.result(5)
+        self.assertTrue(stopped_calls)
+        self.assertIsNone(conn.session)
+        self.assertEqual(self.view()['phase'], 'stopped')
 
 
 class ReturnTests(base.ReturnTests):

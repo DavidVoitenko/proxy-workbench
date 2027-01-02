@@ -93,6 +93,8 @@ for (const locale of ['en', 'ru']) {
     assert.equal(serverCodeText(code), pack['error.' + key], code);
     assert.notEqual(serverText('', {api: true, code}), pack['error.unexpected']);
   }
+  assert.equal(serverCodeText('SOURCE_ROBOTS_UNAVAILABLE'), own('SOURCE_UNAVAILABLE'));
+  assert.notEqual(serverCodeText('SOURCE_ROBOTS_UNAVAILABLE'), pack['error.sourceRules']);
   for (const text of ['Сначала выполните проверку: быстрый тест использует её targets.', 'Не удалось прочитать локальный denylist.', 'Укажите адрес списка.',
                       'Такого источника нет в каталоге.', 'Это не список прокси-адресов: формат источника не поддерживается сборщиком.'])
     assert.notEqual(serverText(text, {api: true}), pack['error.unexpected'], text);

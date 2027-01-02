@@ -13207,7 +13207,7 @@
     'whatsNew.home.title': "Heimcomputer und Minecraft auf Einladung",
     'whatsNew.home.text': "Geben Sie einen Port Ihres Heimcomputers oder eine Minecraft-Welt per einmaliger Einladung frei, die zur gewählten Uhrzeit abläuft.",
     'whatsNew.phonetv.title': "Fernseher oder Konsole über diesen Computer",
-    'whatsNew.phonetv.text': "Geben Sie auf einem Fernseher oder einer Konsole drei Zahlen ein, damit der gesamte Datenverkehr samt Spielen und Sprache über das VPN dieses Computers läuft.",
+    'whatsNew.phonetv.text': "Geben Sie auf einem Fernseher oder einer Konsole vier Zahlen ein, damit der gesamte Datenverkehr samt Spielen und Sprache über das VPN dieses Computers läuft.",
     'whatsNew.closednets.title': "Verbindungen für geschlossene Netze",
     'whatsNew.closednets.text': "Wählen Sie stärkere Verbindungswege, wenn normale VPN-Server in Ihrem Netzwerk nicht antworten.",
     'error.siteRefuses': "Die Website lässt diese Adresse nicht durch oder bittet um Anmeldung.",

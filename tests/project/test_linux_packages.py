@@ -134,6 +134,7 @@ class Leave(Folder):
         text = packages.functions().replace('/etc/passwd', str(self.base / 'passwd')).replace('/proc/', f'{proc}/')
         text = text.replace('[ -x /usr/bin/proxy-workbench ]', f'[ -x {tools}/proxy-workbench ]')
         text = text.replace('/etc/systemd', f'{self.base}/systemd').replace('/opt/proxy-workbench-helper', f'{self.base}/helper')
+        text = text.replace('/run/proxy-workbench-helper.sock', f'{self.base}/helper.sock')
         done = subprocess.run([shell, '-euc', text + '_pwb_leave\necho done'], capture_output=True, text=True, timeout=30,
                               env={'PATH': f'{tools}:/usr/bin:/bin'})
         self.assertEqual((done.returncode, done.stdout, done.stderr), (0, 'done\n', ''))
@@ -161,12 +162,30 @@ class Leave(Folder):
         units = self.base / 'systemd/system'
         units.mkdir(parents=True)
         (self.base / 'helper/bin').mkdir(parents=True)
+        (self.base / '.helper-new-1').mkdir(parents=True)
+        (self.base / 'helper.sock').touch()
         for name in ('proxy-workbench-helper.socket', 'proxy-workbench-helper@.service', 'other.service'):
             (units / name).touch()
         self.leave('sh', [])
-        self.assertEqual(([path.name for path in units.iterdir()], (self.base / 'helper').exists()), (['other.service'], False))
+        self.assertEqual(([path.name for path in units.iterdir()], (self.base / 'helper').exists(),
+                          (self.base / '.helper-new-1').exists(), (self.base / 'helper.sock').exists()),
+                         (['other.service'], False, False, False))
         self.assertEqual((self.base / 'units').read_text().splitlines(),
-                         ['--no-ask-password disable --now proxy-workbench-helper.socket', '--no-ask-password daemon-reload'])
+                         ['--no-ask-password disable --now proxy-workbench-helper.socket',
+                          '--no-ask-password stop proxy-workbench-helper@*.service',
+                          '--no-ask-password daemon-reload',
+                          '--no-ask-password reset-failed proxy-workbench-helper.socket proxy-workbench-helper@*.service'])
+
+    def test_lone_service_unit_and_staging_leftover_are_removed(self):
+        units = self.base / 'systemd/system'
+        units.mkdir(parents=True)
+        (units / 'proxy-workbench-helper@.service').touch()
+        (self.base / '.helper-new-stale').mkdir()
+        (self.base / 'helper.sock').touch()
+        self.leave('sh', [])
+        self.assertEqual(list(units.iterdir()), [])
+        self.assertFalse((self.base / '.helper-new-stale').exists())
+        self.assertFalse((self.base / 'helper.sock').exists())
 
     @unittest.skipUnless(shutil.which('dash'), 'dash is the shell of Debian')
     def test_the_shell_of_debian(self):

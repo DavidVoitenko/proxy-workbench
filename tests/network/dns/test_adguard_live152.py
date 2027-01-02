@@ -83,8 +83,10 @@ class LoopbackPairs(unittest.TestCase):
             self.assertEqual(report['verdict'], 'pass', report)
 
     def test_a_busy_port_is_never_shared_and_refused_sockets_are_released(self):
-        with socket.socket() as busy:
-            busy.bind(('127.0.0.1', 0))
+        udp_check, busy = dns_lab.loopback_pair()
+        with udp_check:
+            pass
+        with busy:
             busy.listen(1)
             port = busy.getsockname()[1]
             with patch.object(dns_lab, '_pair_ports', return_value=[port] * 3):

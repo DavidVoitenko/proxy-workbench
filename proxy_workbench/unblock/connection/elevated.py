@@ -518,6 +518,8 @@ class Device:
         return self._ended.is_set() and not self._closing
 
     def __enter__(self):
+        if self._cancelled():
+            raise UnblockError('interrupted')
         with controller._codes('core_missing'):
             binary, _, self.version = vpn_distribution.resolve_pinned(Path(self._data))
         found = available()
@@ -528,8 +530,13 @@ class Device:
         if found['how'] == 'direct' or not self._helped(binary):
             if self.quiet and found['how'] != 'direct':
                 raise UnblockError('helper_silent')
+            if self._cancelled():
+                raise UnblockError('interrupted')
             self._channel, self._question, token = _summon(self._ask, found['how'], self._cancelled)
             self._deliver(binary, token)
+            if self._cancelled():
+                self.close()
+                raise UnblockError('interrupted')
         self._reader = threading.Thread(target=self._read, name='unblock-device', daemon=True)
         self._reader.start()
         threading.Thread(target=self._pulse, name='unblock-device-pulse', daemon=True).start()
@@ -548,20 +555,32 @@ class Device:
         if found['state'] == 'old' and not (self.quiet and found['works']):
             if self.quiet:
                 return False
+            if self._cancelled():
+                raise UnblockError('interrupted')
             try:                                # The program was updated. One question renews the helper with it.
                 elevated_helper.allow(self._cancelled, self._ask)
             except UnblockError as exc:
                 if exc.code in ('device_refused', 'device_timeout', 'interrupted', 'device_busy'):
                     raise
                 return False
+        if self._cancelled():
+            raise UnblockError('interrupted')
         try:
-            channel = elevated_helper.session()
+            channel = elevated_helper.session(cancelled=self._cancelled)
         except UnblockError as exc:
             if exc.code in ('helper_silent', 'not_allowed'):       # The second one: it has just been taken away.
                 return False
             raise
+        if self._cancelled():
+            channel.close()
+            raise UnblockError('interrupted')
         self._channel, self._question = channel, _Allowed
         self._deliver(binary)
+        if self._cancelled():
+            self._channel.close()
+            self._question.finish()
+            self._channel = self._question = None
+            raise UnblockError('interrupted')
         return True
 
     def _deliver(self, binary, token=None):

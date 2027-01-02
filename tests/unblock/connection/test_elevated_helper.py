@@ -669,6 +669,91 @@ class GenerationTests(HelperCase):
         self.assertFalse(orphan.exists())
         self.assertEqual(helper.state()['state'], 'ready')
 
+    def test_external_lock_on_helper_folder_cannot_block_removal_and_parallel_probes_stay_false(self):
+        """An external LOCK_SH on the public 0o755 helper/staging folder must not block forget/remove/install/clear_away/erase."""
+        import fcntl
+        from proxy_workbench.desktop import profile as desktop_profile, removal
+        from proxy_workbench.unblock.service import undo
+
+        self.allow()
+        lock_dir = self.here.folder / helper.TEMP
+        self.assertTrue(lock_dir.is_dir())
+        self.assertEqual(stat.S_IMODE(lock_dir.stat().st_mode), 0o700)
+
+        # Simulate another unprivileged user holding LOCK_SH on the 0o755 helper folder and staging dir.
+        orphan = self.folder / 'system' / '.helper-new-foreign'
+        orphan.mkdir(mode=0o755)
+        fds = []
+        try:
+            for target in (self.here.folder, orphan):
+                fd = os.open(target, os.O_RDONLY | os.O_DIRECTORY)
+                fcntl.flock(fd, fcntl.LOCK_SH)
+                fds.append(fd)
+
+            self.assertFalse(self.here.installing())
+            self.assertFalse(helper.busy())
+
+            # Parallel installing() probes must never conflict with each other.
+            false_positives = []
+
+            def probe():
+                for _ in range(500):
+                    if self.here.installing():
+                        false_positives.append(True)
+
+            threads = [threading.Thread(target=probe) for _ in range(4)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(10)
+            self.assertEqual(false_positives, [])
+
+            # Reinstall, clear_away, forget, undo, and Farewell.erase all succeed under external LOCK_SH.
+            self.allow()
+            self.assertEqual(helper.state()['state'], 'ready')
+
+            self.record(generation=str(helper.GENERATION - 1))
+            helper.clear_away(self.here)
+            self.assertEqual(helper.state()['state'], 'absent')
+            self.assertFalse(orphan.exists())
+
+            # Reinstall and test forget() / undo / Farewell.erase() under external LOCK_SH on both helper and orphan.
+            self.allow()
+            self.assertEqual(helper.state()['state'], 'ready')
+            orphan.mkdir(mode=0o755)
+            fd_helper = os.open(self.here.folder, os.O_RDONLY | os.O_DIRECTORY)
+            fcntl.flock(fd_helper, fcntl.LOCK_SH)
+            fds.append(fd_helper)
+            fd_orphan = os.open(orphan, os.O_RDONLY | os.O_DIRECTORY)
+            fcntl.flock(fd_orphan, fcntl.LOCK_SH)
+            fds.append(fd_orphan)
+
+            helper.forget(ask=self.ask)
+            self.assertEqual(helper.state()['state'], 'absent')
+            self.assertFalse(orphan.exists())
+            self.assertEqual(undo._helper_now(), ('off', None))
+
+            layout = desktop_profile.Layout(self.folder / 'data', self.folder / 'cache', self.folder / 'logs',
+                                            'environment', self.folder / 'data', '')
+            layout.data.mkdir(exist_ok=True)
+            erased = removal.Farewell(layout).erase()
+            self.assertTrue(erased['done'], erased)
+        finally:
+            for fd in fds:
+                os.close(fd)
+
+    def test_failed_hold_staging_cleans_up_empty_staging_directory(self):
+        from contextlib import contextmanager
+
+        @contextmanager
+        def busy(_fresh):
+            raise UnblockError('device_busy')
+            yield
+
+        with mock.patch.object(self.here, '_hold_staging', busy):
+            self.fails('device_busy', self.here.install, str(os.getuid()))
+        self.assertEqual(list((self.folder / 'system').glob('.helper-new-*')), [])
+
     def test_silent_outdated_helper_retires_quickly_without_holding_lock(self):
         self.older()
         self.door.close()
@@ -1021,6 +1106,77 @@ class WindowsRulesTests(unittest.TestCase):
                 self.assertIn(f'rd /s /q "{target}"', line)
                 if rename_error:
                     self.assertIn(rf'if not exist "C:\Program Files\proxy-workbench-helper\{helper.RECORD}" ren', line)
+
+    def test_windows_later_waits_when_rename_fails_and_skips_when_reinstalled(self):
+        """A transient lock on `ren` must sleep between retries instead of burning all 60 iterations immediately."""
+        import re
+        log = self.system({})
+        here = self.windows.Windows()
+        with mock.patch.object(self.windows.windows, '_parents', lambda: {}), \
+                mock.patch.object(self.windows.os, 'getpid', lambda: 7), \
+                mock.patch.object(self.windows.os, 'rename', side_effect=PermissionError('locked')) as rename:
+            here._later()
+        target = str(rename.call_args.args[1])
+        folder = r'C:\Program Files\proxy-workbench-helper'
+        record = rf'{folder}\{helper.RECORD}'
+        line = next(row for row in log if type(row) is str)
+        body = re.search(r'for /l %i in \(1,1,60\) do @\((.+)\)"$', line)
+        self.assertIsNotNone(body, line)
+        statements = [part.strip() for part in body.group(1).split('&')]
+
+        def run_loop(has_folder, has_record, fail_ren_times):
+            state = dict(folder=has_folder, record=has_record, target=False,
+                         fail_ren=fail_ren_times, renames=0, sleeps=0)
+
+            def exists(path):
+                norm = path.rstrip('\\')
+                if norm == folder:
+                    return state['folder']
+                if norm == record:
+                    return state['folder'] and state['record']
+                if norm == target:
+                    return state['target']
+                raise AssertionError(f'unexpected path in loop: {path}')
+
+            for _ in range(60):
+                for stmt in statements:
+                    rest = stmt
+                    ok = True
+                    while m := re.match(r'if (not )?exist "([^"]+)"\s+(.+)$', rest):
+                        neg, path, rest = m.groups()
+                        hit = exists(path)
+                        if (not hit) if neg else hit:
+                            continue
+                        ok = False
+                        break
+                    if not ok:
+                        continue
+                    if rest.startswith('ren '):
+                        state['renames'] += 1
+                        if state['fail_ren'] > 0:
+                            state['fail_ren'] -= 1
+                        else:
+                            state['folder'] = False
+                            state['target'] = True
+                    elif rest.startswith('rd /s /q '):
+                        state['target'] = False
+                    elif rest.startswith('ping -n 2 '):
+                        state['sleeps'] += 1
+                    else:
+                        raise AssertionError(f'unexpected statement: {rest}')
+            return state
+
+        retried = run_loop(has_folder=True, has_record=False, fail_ren_times=3)
+        self.assertFalse(retried['folder'])
+        self.assertFalse(retried['target'])
+        self.assertEqual(retried['renames'], 4)
+        self.assertGreaterEqual(retried['sleeps'], 3)
+
+        reinstalled = run_loop(has_folder=True, has_record=True, fail_ren_times=0)
+        self.assertTrue(reinstalled['folder'])
+        self.assertFalse(reinstalled['target'])
+        self.assertEqual(reinstalled['renames'], 0)
+        self.assertEqual(reinstalled['sleeps'], 0)
 
     def test_windows_remove_unlinks_record_before_delayed_delete(self):
         order, here = [], self.windows.Windows()

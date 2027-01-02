@@ -230,14 +230,21 @@ class Windows(helper.Place):
     def problem():
         return None if getattr(sys, 'frozen', False) else 'helper_needs_app'
 
-    def knock(self, seconds=helper.WAKE):
+    def knock(self, seconds=helper.WAKE, cancelled=None):
         """Start the service and open its pipe."""
+        if cancelled and cancelled():
+            raise UnblockError('interrupted')
         kernel, end, busy = windows._dll('kernel32'), time.monotonic() + seconds, 0
         while True:
+            if cancelled and cancelled():
+                raise UnblockError('interrupted')
             self._wake()
             # Overlapped, and the other side may only learn who we are, not act as we.
             handle = kernel.CreateFileW(rf'\\.\pipe\{PIPE}', _TALK, 0, None, 3, 0x40110000, None)
             if handle not in (None, windows._BAD):
+                if cancelled and cancelled():
+                    kernel.CloseHandle(handle)
+                    raise UnblockError('interrupted')
                 break
             error = c.get_last_error()
             # ERROR_PIPE_BUSY, or a service that works without a free pipe: it talks to somebody.
@@ -246,6 +253,8 @@ class Windows(helper.Place):
                 raise UnblockError('device_busy')
             if error not in (2, 231) or time.monotonic() > end:
                 raise UnblockError('helper_silent', f'error {error}')
+            if cancelled and cancelled():
+                raise UnblockError('interrupted')
             time.sleep(.1)
         try:
             if windows._owner(handle) not in (_SYSTEM, _ADMINISTRATORS):
@@ -494,7 +503,8 @@ class Windows(helper.Place):
             line = (f'ping -n 3 127.0.0.1 & for /l %i in (1,1,60) do @('
                     f'if exist "{folder}\\" if not exist "{folder}\\{helper.RECORD}" ren "{folder}" "{target.name}" & '
                     f'if exist "{target_str}\\" rd /s /q "{target_str}" & '
-                    f'if exist "{target_str}\\" ping -n 2 127.0.0.1)')
+                    f'if exist "{target_str}\\" ping -n 2 127.0.0.1 & '
+                    f'if not exist "{target_str}\\" if exist "{folder}\\" if not exist "{folder}\\{helper.RECORD}" ping -n 2 127.0.0.1)')
         system = windows.system() / 'System32'
         subprocess.Popen(f'"{system / "cmd.exe"}" /d /c "{line}"', executable=str(system / 'cmd.exe'), cwd=str(system),
                          env=windows._environment(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,

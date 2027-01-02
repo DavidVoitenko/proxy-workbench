@@ -76,6 +76,8 @@ public final class KitFileTest {
         String[] savedList = Signed.keys, savedSpare = SpareNote.keys;
         SpareNote.keys = SpareNote.KEYS;
         refuse("kit_foreign", raw);         // unconfigured placeholder spare keys
+        SpareNote.keys = new String[]{"UNSET_SPARE_KEY_PRIMARY", SPARE_KEY};
+        refuse("kit_foreign", raw);         // partial placeholder must also fail closed
         SpareNote.keys = new String[]{LIST_KEY};
         refuse("kit_foreign", raw);         // signed with spare key, not list key
         SpareNote.keys = savedSpare;
@@ -96,6 +98,31 @@ public final class KitFileTest {
         }
         for (int size : new int[]{1, 30, line, line + 30, raw.length - 1}) refuse("bundle_damaged", java.util.Arrays.copyOf(raw, size));
         refuse("bundle_damaged", java.util.Arrays.copyOf(raw, raw.length + 1));
+        // Signed .pwpack with traversal installer filename or overflowing sizes must be refused with bundle_damaged.
+        byte[] priv = new byte[32];
+        for (int i = 0; i < 32; i++) priv[i] = (byte) (32 + i);
+        byte[] pkcs8 = new byte[48];
+        byte[] prefix = {0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20};
+        System.arraycopy(prefix, 0, pkcs8, 0, prefix.length);
+        System.arraycopy(priv, 0, pkcs8, prefix.length, priv.length);
+        java.security.PrivateKey sparePriv = java.security.KeyFactory.getInstance("Ed25519")
+            .generatePrivate(new java.security.spec.PKCS8EncodedKeySpec(pkcs8));
+        for (String badDoc : new String[]{
+            "{\"expires\":1,\"files\":{\"../evil.apk\":{\"sha256\":\"" + "a".repeat(64) + "\",\"size\":1},\"fresh.txt\":{\"sha256\":\"" + "a".repeat(64) + "\",\"size\":1}},\"version\":\"99.0.0\"}\n",
+            "{\"expires\":1,\"files\":{\"a.apk\":{\"sha256\":\"" + "a".repeat(64) + "\",\"size\":" + 9_000_000_000_000_000L + "},\"fresh.txt\":{\"sha256\":\"" + "a".repeat(64) + "\",\"size\":1}},\"version\":\"99.0.0\"}\n",
+        }) {
+            byte[] docBytes = badDoc.getBytes(StandardCharsets.UTF_8);
+            java.security.Signature sig = java.security.Signature.getInstance("Ed25519");
+            sig.initSign(sparePriv);
+            sig.update("proxy-workbench/offline-pack/v1\0".getBytes(StandardCharsets.UTF_8));
+            sig.update(docBytes);
+            byte[] sigBytes = sig.sign();
+            ByteArrayOutputStream crafted = new ByteArrayOutputStream();
+            crafted.write(docBytes);
+            crafted.write(sigBytes);
+            crafted.write(0);
+            refuse("bundle_damaged", crafted.toByteArray());
+        }
     }
 
     /** A file that lets others in between going to a place and reading there, as a slow stick does. */

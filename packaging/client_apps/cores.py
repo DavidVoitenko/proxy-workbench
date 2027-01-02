@@ -144,18 +144,30 @@ def this_machine(work):
     address = next(item[4][0] for item in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET) if not item[4][0].startswith('127.'))
     subprocess.run(['netsh', 'interface', 'ipv4', 'add', 'address', 'Loopback Pseudo-Interface 1', PAGE, '255.255.255.255'], check=True)
     time.sleep(3)
-    page = subprocess.Popen([sys.executable, str(Path(__file__).with_name('page.py')), PAGE, str(PORT), str(work / 'page.jsonl')])
-    plan = server.create_plan(address, cover='www.bing.com')
-    home = work / 'server'
-    home.mkdir(exist_ok=True)
-    (home / 'config.yaml').write_bytes(server._config(plan))
-    core = program('mihomo', 'windows', work)
-    with open(work / 'server.log', 'wb') as log:
-        running = subprocess.Popen([str(core), '-d', str(home), '-f', str(home / 'config.yaml')], stdout=log, stderr=subprocess.STDOUT)
-    time.sleep(4)
-    owner = Owner(work / 'owner')
-    owner.run('add', given='\n'.join(to_link(node) for node in server.client_nodes(plan)))
-    return owner, (page, running)
+    started = []
+    try:
+        page = subprocess.Popen([sys.executable, str(Path(__file__).with_name('page.py')), PAGE, str(PORT), str(work / 'page.jsonl')])
+        started.append(page)
+        plan = server.create_plan(address, cover='www.bing.com')
+        home = work / 'server'
+        home.mkdir(exist_ok=True)
+        (home / 'config.yaml').write_bytes(server._config(plan))
+        core = program('mihomo', 'windows', work)
+        with open(work / 'server.log', 'wb') as log:
+            running = subprocess.Popen([str(core), '-d', str(home), '-f', str(home / 'config.yaml')], stdout=log, stderr=subprocess.STDOUT)
+        started.append(running)
+        time.sleep(4)
+        owner = Owner(work / 'owner')
+        owner.run('add', given='\n'.join(to_link(node) for node in server.client_nodes(plan)))
+        return owner, tuple(started)
+    except BaseException:
+        for process in started:
+            process.kill()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                pass
+        raise
 
 
 # --- All together ---------------------------------------------------------------------
@@ -219,9 +231,9 @@ def main():
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
     owner, running = another_machine(args.server.resolve(), args.work.resolve()) if args.system == 'linux' else this_machine(args.work.resolve())
-    for key in owner.keys():                # A key of ours that our own reader would not understand is no key.
-        assert parse_link(owner.give(key['id'], 'v2rayng')['links'][0]).kind == key['kind']
     try:
+        for key in owner.keys():                # A key of ours that our own reader would not understand is no key.
+            assert parse_link(owner.give(key['id'], 'v2rayng')['links'][0]).kind == key['kind']
         found = look(owner, args.system, args.work.resolve())
     finally:
         for process in running or ():

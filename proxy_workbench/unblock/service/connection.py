@@ -897,8 +897,9 @@ class Connection:
     # Steps on the loop
 
     async def _start(self, generation, settings):
+        stopped = lambda: self.stopping or generation != self.generation
         async with self._turn:
-            if generation != self.generation:
+            if stopped():
                 return
             if self.session is not None and self.session.state()['state'] == 'off':
                 await self._end()               # It has ended by itself, and `tick` has not seen that yet.
@@ -907,15 +908,20 @@ class Connection:
             fallback = not first and before.get('without_server') and not settings.get('without_server')
             asks = False
             try:
+                self._start_stopped = stopped
                 if self.closes():               # First of all: from the press on nothing goes past, if that is the wish.
                     await self._obey(settings)
                 first, before = self.session is None or self.holding, self.settings
                 fallback = fallback and not first
-                await self._service.guard.ready(settings, lambda: self.stopping or generation != self.generation)
-                if generation != self.generation:
+                await self._service.guard.ready(settings, stopped)
+                if stopped():
                     return
                 port = await self._bypass(settings['use_desync'], settings.get('plain'), settings.get('stealth'))
+                if stopped():
+                    return
                 nodes, options = await blocking(self.prepare, settings, port)
+                if stopped():
+                    return
                 self._left, self.settings, self._why = before, settings, None
                 self._used = frozenset(node.key for node in nodes) or self._keys(settings)
                 self._tell_left_out(settings)
@@ -926,18 +932,19 @@ class Connection:
                     steps = steps[:1]           # Strangers do not replace an own server in silence.
                 self.tried = frozenset()
                 for nodes, now in steps:
+                    if stopped():
+                        break
                     last = now is steps[-1][1]
                     self._spare = now is not settings
                     try:
-                        state = await self._connect(nodes, now, port, sites, lambda: (
-                            self.stopping or generation != self.generation), first, held and card)
+                        state = await self._connect(nodes, now, port, sites, stopped, first, held and card)
                     except UnblockError as exc:
-                        if last or exc.code not in _NEXT or generation != self.generation:
+                        if last or exc.code not in _NEXT or stopped():
                             raise
                         continue
-                    if last or state['state'] != 'no_node' or generation != self.generation:
+                    if last or state['state'] != 'no_node' or stopped():
                         break
-                if generation != self.generation:
+                if stopped():
                     if fallback:
                         self.settings = before      # The next step compares with what works now.
                     return
@@ -966,6 +973,8 @@ class Connection:
                 if self._owned() and not settings.get('ladder'):
                     self._service.guard.settled()
             except Exception as exc:
+                if self.stopping:
+                    return
                 code, reason = code_of(exc, 'start')
                 if first and not settings.get('ladder') and code in ('no_working_node', 'node_unavailable') and (
                         await self._service.truth.clock()):
@@ -1000,6 +1009,7 @@ class Connection:
                     if asks and code in _NEXT and not settings.get('ladder'):
                         self._service.guard.helps('sites' if self._service.guard.answers() else None)
             finally:
+                self._start_stopped = None
                 if generation == self.generation:
                     self.starting = self._opening = False
                     if self._chose and self.session is not None and not self.holding:
@@ -1053,6 +1063,8 @@ class Connection:
         if sites and nodes and not settings['chain'] and not settings.get('pairs'):
             nodes = await blocking(self._service.sites.choose, nodes, {
                 **settings, 'ladder': True, 'needed': list(sites)} if shut else settings, options, stopped, first=first and not shut)
+            if stopped():
+                raise UnblockError('interrupted')
             if options.two_paths and not self._service.sites.checked_pair(nodes):
                 # With a whole-device tunnel, the ladder may have only provisional candidates.
                 options = replace(options, two_paths=False)
@@ -1060,6 +1072,8 @@ class Connection:
                 options = replace(options, site_paths=self._service.sites.paths(nodes, settings['must_open']))
         elif self._spare and len(nodes) > _LIVE:
             nodes = await self._shorter(nodes, stopped)
+            if stopped():
+                raise UnblockError('interrupted')
         if self._spare and len(nodes) <= 40 and not settings.get('weak_link'):    # An own node that is back takes over within a minute.
             options = replace(options, interval=min(options.interval, 60))
         if settings['strategy'] == 'manual' and not settings['chain']:
@@ -1070,6 +1084,8 @@ class Connection:
         main_nodes = nodes
         nodes, options = self._with_country_exits(nodes, settings, options)
         nodes, options = self._with_pin_exits(nodes, main_nodes, settings, options)
+        if stopped():
+            raise UnblockError('interrupted')
         running = self.session is not None and self.session.state()['state'] != 'off'
         return await (self._reload(nodes, options) if running else self._open(nodes, options))
 
@@ -1090,8 +1106,8 @@ class Connection:
     async def _proven(self, nodes, options, *, cached_address=False):
         """The one gate to a session: with a promise to hide the address nobody passes who has not shown his exit."""
         generation = self.generation
-        return await self._service.exits.proven(nodes, self.settings, options, lambda: (
-            self.stopping or generation != self.generation), cached_address=cached_address)
+        cancelled = getattr(self, '_start_stopped', None) or (lambda: self.stopping or generation != self.generation)
+        return await self._service.exits.proven(nodes, self.settings, options, cancelled, cached_address=cached_address)
 
     async def _met(self, nodes):
         """The session asks all of these from here, so a stranger among them knows this address now. Of a pair only the
@@ -1138,24 +1154,42 @@ class Connection:
                 self.settings = {**self.settings, 'proving': None}
 
     async def _open(self, nodes, options):
+        check = getattr(self, '_start_stopped', None) or (lambda: self.stopping)
+        if check():
+            raise UnblockError('interrupted')
         nodes = await self._proven(nodes, options)
+        if check():
+            raise UnblockError('interrupted')
         await self._met(nodes)
-        self.session, self.extras = self._service.session(self.settings), _extras(options)
-        self.session.rule = self._service.promise
-        self.session.kill_switch, self._card = self._card_closes(), None
+        if check():
+            raise UnblockError('interrupted')
+        session = self._service.session(self.settings)
+        session.rule = self._service.promise
+        session.kill_switch = self._card_closes()
+        self.session, self.extras, self._card = session, _extras(options), None
+        if check():
+            raise UnblockError('interrupted')
         self._service.wake()                    # The watch may have fallen asleep while there was no session.
-        state = await blocking(self.session.start, nodes, options)
+        state = await blocking(session.start, nodes, options)
+        if check():
+            await blocking(session.stop)
+            raise UnblockError('interrupted')
         self._card = options if options.tun else None
         self._notify_state()
         return state
 
     async def _reload(self, nodes, options, *, check=None):
+        stopped = getattr(self, '_start_stopped', None)
         if check is not None:
             check()
+        if stopped is not None and stopped():
+            raise UnblockError('interrupted')
         nodes = await self._proven(nodes, options, cached_address=check is not None)
         await self._met(nodes)
         if check is not None:
             check()
+        if stopped is not None and stopped():
+            raise UnblockError('interrupted')
         system, public = self._system, any(node.source != 'personal' for node in nodes)
         if system is not None and system.personal and public:
             system.agree()                      # It was turned on for the owner's nodes only.
@@ -1169,6 +1203,8 @@ class Connection:
                 await blocking(self.session.part_port)
             self.wants_system = True
             await self._switch()
+        if stopped is not None and stopped():
+            raise UnblockError('interrupted')
         state = await blocking(self.session.reload, nodes, options, finish=self._may_finish())
         self._card = options if options.tun else None       # A refused card is none.
         self._notify_state()
@@ -1530,6 +1566,7 @@ class Connection:
     async def _drop(self):
         session, helper = self.session, self._helper
         self.wants_system = False
+        self._service._keep_way(None)
         if session is not None:
             await blocking(session.stop)
             await self._settled()
@@ -1547,8 +1584,8 @@ class Connection:
             self._service._lists._found.clear()
         if helper is not None:
             await helper[0].close()
-        self._notify_state()
         await self._service.connected(None)
+        self._notify_state()
 
     # What the interface shows
 
