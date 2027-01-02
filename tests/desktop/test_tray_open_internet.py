@@ -70,7 +70,7 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(self.shown(), [('Finding another server…', ''), ('Internet: disconnect', STOP)])
         self.host.speak('tab', 'ru')
         self.tell('connected', server=True, country='NL', other=True)
-        self.assertEqual([row['label'] for row in self.host.status()['menu'] if row.get('label')][1:4],
+        self.assertEqual([row['label'] for row in self.host.status()['menu'] if row.get('label')][:3],
                          ['Подключено: Нидерланды', 'Другой сервер', 'Интернет: отключить'])
 
     def test_another_server_is_one_click_and_a_refusal_opens_the_page(self):
@@ -112,6 +112,7 @@ class MenuTests(unittest.TestCase):
         pack = {key: f'<{key}>' for key in tray_texts.TEXTS} | dict(pool='{count} im Pool', port='{unknown}')
         with patch.object(tray_texts, '_pack', lambda language: pack if language == 'de' else {}):
             self.host.speak('tab', 'de')
+            self.tell('stopped', ready=False)           # Who uses only the VPN does not see the line about the pool.
             labels = [row['label'] for row in self.host.status()['menu'] if row.get('label')]
             self.assertEqual([label for label in labels if not label.startswith('<')], ['0 im Pool'])
             self.assertEqual(tray_texts.words('de')('port', port=1), 'port 1')          # A placeholder nobody knows.
@@ -200,7 +201,7 @@ class MenuTests(unittest.TestCase):
         status = self.host.status()
         self.assertEqual((status['connection'], status['tip']), ('off', 'Paused until ' + time_of_day))
         rows = [(row['label'], row['action']) for row in platform_tray.normalize_menu(status['menu'])]
-        self.assertEqual(rows[1:4], [(f'Paused until {time_of_day}. Sites can see your address.', ''), ('Turn on now', 'open-internet-resume'),
+        self.assertEqual(rows[:3], [(f'Paused until {time_of_day}. Sites can see your address.', ''), ('Turn on now', 'open-internet-resume'),
                                      ('Internet: disconnect', STOP)])
         self.panel.rest.return_value = dict(ok=True)
         self.host.handle(dict(action='open-internet-resume'))

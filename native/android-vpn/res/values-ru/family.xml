@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">Близкие</string>
-    <string name="family_share">Поделиться находками по домашнему Wi-Fi</string>
+    <string name="family_share">Передать бесплатные серверы по домашнему Wi-Fi</string>
     <string name="family_local">Только в своей сети. На обоих устройствах нужно разрешить общедоступные серверы. Передача идёт напрямую по Wi-Fi в обход VPN. Личные серверы остаются у вас.</string>
     <string name="family_how">На 5 минут откроется доступ к списку из 8 или менее общедоступных серверов, прошедших проверку за последние сутки. Передайте одноразовый код только на своё второе устройство.</string>
     <string name="family_offer">Поделиться один раз</string>
