@@ -94,6 +94,19 @@ class SystemProxy:
         """
         self._promised = False
 
+    def choices(self, running=False):
+        """Say whose choices count after a power cut, see `desktop.return_proxy`. The saved ones are read then.
+
+        A wish for this connection alone is saved nowhere, so with one there is no way back at the next sign-in. `running`:
+        the settings are in use already, and the person has pressed again.
+        """
+        with suppress(AttributeError):          # Not every system has such a way back.
+            switch = self._manager.switch
+            before, switch.operations.data = switch.operations.closes, self.session.data
+            switch.operations.closes = closes = self.session.unsaved
+            if running and closes != before and switch.journal.exists():
+                switch._tell('record_gone' if closes else 'record_kept')
+
     def probe(self, port, personal=False):
         """Called by the switch every second. An exception returns the previous settings."""
         session = self.session
@@ -113,9 +126,7 @@ class SystemProxy:
             personal = self.session.personal and allow_public is not True
             if not personal and allow_public is not True:
                 raise UnblockError('public_nodes_need_consent')
-            with suppress(AttributeError):      # Whose choices count after a power cut, see `desktop.return_proxy`.
-                operations = self._manager.switch.operations
-                operations.data, operations.closes = self.session.data, self.session.closes
+            self.choices()
             try:
                 self._manager.open(SimpleNamespace(port=self.session.port, personal=personal,
                                                    probe=lambda port: self.probe(port, personal)))
