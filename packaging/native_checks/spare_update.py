@@ -86,19 +86,19 @@ def certificates(out):
         pem, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
 
 
-def make(release, fresh, out):
+def make(release, fresh, out, key=None):
     """The same steps as spare-places.yml, with a key of its own in the place of that of the project."""
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from proxy_workbench.unblock.nodes import signed_list
     import spare_places as tool
 
-    key = Ed25519PrivateKey.generate()
+    key = key or Ed25519PrivateKey.generate()
     public = key.public_key().public_bytes_raw().hex()
     signed_list.KEYS = (signed_list.KEYS[0], public)
-    version = next(path.name for path in release.glob('workbench-vpn-*-android-arm64.apk')).split('-')[2]
-    out.mkdir()
+    version = next(path.name for path in release.glob('workbench-vpn-*-android-*.apk')).split('-')[2]
+    out.mkdir(exist_ok=True)
     pieces = out / 'pieces'
-    plan = tool.cut(release, version, pieces)
+    plan = tool.cut(release, version, pieces, {path.name for path in release.iterdir()} - {tool.SUMS})
     shutil.rmtree(pieces / f'v{version}')               # The check takes them out of the one file, see `Place`.
     raw = fresh.read_bytes()
     note = tool.sign(dict(action='publish', version=version, withdrawn=['4.6.5']), plan, COMMIT, None, raw, out / 'spare',
@@ -111,7 +111,8 @@ def make(release, fresh, out):
                 shutil.copyfileobj(stream, one, 1 << 20)
     # The portable ZIP of Windows is no part of the one file, and no check here asks for it.
     (out / 'trial.json').write_text(json.dumps(dict(version=version, public=public)), encoding='utf-8')
-    certificates(out)
+    if not (out / 'place.pem').exists():
+        certificates(out)
     say(f'{version}: {(out / "one.pwpack").stat().st_size >> 20} MiB in one file, {len(note.files)} files in pieces')
 
 
@@ -387,10 +388,238 @@ def check_open(trial):
     say(f'No network was used on {sys.platform} {"" if os.name == "nt" else os.uname().machine} {socket.gethostname()}')
 
 
+# The phone ------------------------------------------------------------------------------
+
+PHONE_OLD, PHONE_NEW = '4.6.9', '4.7.1'
+APP, MAIN = 'org.proxyworkbench.vpn', 'org.proxyworkbench.vpn.MainActivity'
+#: An address that belongs to nobody. The names of the places lead to it, and the machine leads it to itself.
+PLACE, NOWHERE = '198.51.100.7', '198.51.100.8'
+#: Encrypted DNS of the app. Without it the app asks the DNS of its network, as behind a strict network.
+RESOLVERS = '1.1.1.1 1.0.0.1 8.8.8.8 8.8.4.4 9.9.9.9 149.112.112.112 94.140.14.140 94.140.14.141'.split()
+
+
+def phone_before(trial):
+    """The same for the app: the key of the trial in its three files, and the authority of the places in its core."""
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from proxy_workbench.unblock.nodes import signed_list
+    trial.mkdir()
+    key = Ed25519PrivateKey.generate()
+    (trial / 'trial.key').write_bytes(key.private_bytes_raw())
+    certificates(trial)
+    app, second = ROOT / 'native/android-vpn', signed_list.KEYS[1]
+    for path in (app / 'engine/signed.go', app / 'src/servers/Signed.java', ROOT / 'proxy_workbench/unblock/nodes/signed_list.py'):
+        text = path.read_text(encoding='utf-8')
+        require(text.count(second) == 1, 'source_changed', str(path))
+        path.write_text(text.replace(second, key.public_key().public_bytes_raw().hex()), encoding='utf-8')
+    (app / 'engine/trial.go').write_text(
+        'package main\n\nimport "crypto/x509"\n\nfunc init() {\n\tusual := publicRoots\n\tpublicRoots = func() *x509.CertPool {\n'
+        '\t\tpool := usual().Clone()\n\t\tpool.AppendCertsFromPEM([]byte(`' + (trial / 'authority.pem').read_text() + '`))\n\t\treturn pool\n\t}\n}\n', encoding='utf-8')
+    # The tests of the source have a workflow of their own, and the texts of other languages come when everything is joined.
+    build = app / 'build.sh'
+    text = build.read_text(encoding='utf-8')
+    text, tests = re.subn(r'(?m)^  go test .*$', '  : # go test', text)
+    text, words = re.subn(r' state\.TextsTest ', ' ', text)
+    require(tests == words == 1, 'source_changed', str(build))
+    build.write_text(text, encoding='utf-8')
+
+
+def phone_make(apk, fresh, trial):
+    """A release of the new app. The installers for computers are only the smallest files that pass for some."""
+    import hashlib
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from tests.delivery.test_sign_update import dmg, pe
+    release = trial / 'release'
+    release.mkdir()
+    shutil.copy(apk, release / f'workbench-vpn-{PHONE_NEW}-android-x86_64.apk')
+    for name, raw in (('windows-x64-setup.exe', pe()), ('macos-arm64.dmg', dmg()), ('linux-x86_64.AppImage', b'\x7fELF' + bytes(60))):
+        (release / f'proxy-workbench-{PHONE_NEW}-{name}').write_bytes(raw)
+    (release / 'SHA256SUMS').write_text(''.join(
+        f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n' for path in sorted(release.iterdir())), encoding='ascii')
+    make(release, fresh, trial, Ed25519PrivateKey.from_private_bytes((trial / 'trial.key').read_bytes()))
+    raw = bytearray((trial / 'one.pwpack').read_bytes())
+    raw[20] ^= 1
+    (trial / 'changed.pwpack').write_bytes(raw)
+
+
+class Phone:
+    def __init__(self, serial, shots):
+        sys.path.insert(0, str(ROOT / 'native/android-vpn/tests/device'))
+        import remote
+        self.device = remote.Device(serial, shots)
+        self.words = remote.words('values')
+        require('1' in (self.shell('getprop', 'ro.boot.qemu'), self.shell('getprop', 'ro.kernel.qemu')), 'emulator_required')
+
+    def shell(self, *command, check=True):
+        return self.device.shell(*command, check=check)
+
+    def text(self, name, *values):
+        """A text of the app as the phone shows it."""
+        text = self.words[name]
+        for at, value in enumerate(values, 1):
+            text = text.replace(f'%{at}$s', str(value))
+        return text
+
+    def seen(self):
+        return [(node, node.get('text') or node.get('content-desc') or '') for node in self.device.nodes()]
+
+    def find(self, *wanted, seconds=60, tap=False, name=''):
+        """Wait for one of these texts. Returns everything that is on the screen with it."""
+        end = time.monotonic() + seconds
+        while True:
+            rows = self.seen()
+            for node, text in rows:
+                if any(one in text for one in wanted):
+                    if name:
+                        self.device.shot(name)
+                    if tap:
+                        left, top, right, bottom = map(int, re.findall(r'-?\d+', node.get('bounds')))
+                        self.shell('input', 'tap', str((left + right) // 2), str((top + bottom) // 2))
+                        time.sleep(1.5)
+                    return [text for _, text in rows if text]
+            require(time.monotonic() < end, 'not_on_the_screen', f'{wanted}: {[text for _, text in rows if text]}')
+            time.sleep(1)
+
+    def version(self):
+        found = re.search(r'versionName=(\S+)', self.shell('dumpsys', 'package', APP, check=False))
+        return found and found[1]
+
+    def fresh(self, apk):
+        """The old app as on the day when it was installed."""
+        self.device.adb('uninstall', APP, check=False)
+        self.device.adb('install', str(apk))
+        require(self.version() == PHONE_OLD, 'wrong_version', str(self.version()))
+        self.shell('appops', 'set', APP, 'REQUEST_INSTALL_PACKAGES', 'allow')
+        if int(self.shell('getprop', 'ro.build.version.sdk')) >= 33:
+            self.shell('pm', 'grant', APP, 'android.permission.POST_NOTIFICATIONS')
+
+    def network(self, on):
+        self.shell('cmd', 'connectivity', 'airplane-mode', 'disable' if on else 'enable')
+        time.sleep(8)
+        answer = self.shell('ping -c 1 -W 3 10.0.2.2 > /dev/null 2>&1 && echo reached || echo silent', check=False)
+        require(answer.endswith('reached' if on else 'silent'), 'network', answer)
+
+    def open(self, name):
+        """A file of the phone, opened as a file manager does."""
+        place = f'/storage/emulated/0/Download/{name}'
+        self.shell('content', 'call', '--uri', 'content://media', '--method', 'scan_file', '--arg', place, check=False)
+        row = wait(lambda: re.search(r'_id=(\d+)', self.shell(
+            'content', 'query', '--uri', 'content://media/external/file', '--projection', '_id', '--where', f"\"_data='{place}'\"", check=False)),
+            'not_scanned', 40, 2)
+        self.shell('am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', f'content://media/external/file/{row[1]}', '-t', 'application/octet-stream',
+                   '--grant-read-uri-permission', '-n', f'{APP}/{MAIN}')
+
+    def install(self):
+        """Android asks by itself. Its words differ from version to version."""
+        self.find('Update', 'Install', seconds=60, name='android asks', tap=False)
+        end = time.monotonic() + 120
+        while self.version() != PHONE_NEW:
+            require(time.monotonic() < end, 'not_installed', str([text for _, text in self.seen() if text]))
+            for node, text in self.seen():
+                if text.strip().casefold() in ('update', 'install') and node.get('package', '') != APP:
+                    left, top, right, bottom = map(int, re.findall(r'-?\d+', node.get('bounds')))
+                    self.shell('input', 'tap', str((left + right) // 2), str((top + bottom) // 2))
+                    break
+            time.sleep(3)
+        say(f'Android has installed {self.version()}')
+
+
+def phone_file(phone, apk, trial):
+    """No network at all: the file says that it is real, its servers are shown, and the app updates itself from it."""
+    phone.fresh(apk)
+    for name in ('one.pwpack', 'changed.pwpack'):
+        phone.device.adb('push', str(trial / name), f'/sdcard/Download/{name}')
+    phone.network(False)
+    phone.open('changed.pwpack')
+    phone.find(phone.text('kit_foreign')[:40], name='a changed file')
+    say('The changed file is refused')
+    phone.shell('am', 'force-stop', APP)
+    phone.open('one.pwpack')
+    rows = phone.find(phone.text('kit_genuine'), seconds=120, name='the file of the project')
+    say('; '.join(rows))
+    require(any(phone.text('apk_newer') in row for row in rows) and any('Windows, Mac, Linux' in row or 'Linux, Mac, Windows' in row for row in rows),
+            'wrong_page', str(rows))
+    phone.find(phone.text('receive_add'), tap=True)
+    rows = phone.find(phone.text('way_risk')[:30], phone.text('review_add'), name='its servers')
+    say('; '.join(rows)[:400])
+    phone.device.key('KEYCODE_BACK')
+    phone.find(phone.text('update_install', PHONE_NEW), tap=True)
+    phone.install()
+
+
+def phone_places(phone, apk, trial):
+    """GitHub is closed. Nobody else hears of this phone before the yes. Then the new version comes from the spare place."""
+    phone.network(True)
+    phone.fresh(apk)
+    with places(trial) as (asked, cut):
+        cut.append('the phone takes its file whole')
+        phone.shell('am', 'start', '-W', '-n', f'{APP}/{MAIN}')
+        time.sleep(45)                              # The app looks by itself after five seconds.
+        require(not asked, 'asked_without_a_yes', str(asked))
+        say('GitHub is closed, and nobody else was asked')
+        phone.shell('am', 'force-stop', APP)
+        # The switch "Backup download places" of the page Update, as the app keeps it.
+        file = f'/data/data/{APP}/shared_prefs/update.xml'
+        owner = phone.shell('stat', '-c', '%u:%g', f'/data/data/{APP}')
+        phone.shell(f"mkdir -p /data/data/{APP}/shared_prefs && echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"fallback\" value=\"true\" /></map>' > {file} "
+                    f"&& chown -R {owner} /data/data/{APP}/shared_prefs && chmod 771 /data/data/{APP}/shared_prefs && chmod 660 {file} && restorecon -R /data/data/{APP}")
+        phone.shell('am', 'start', '-W', '-n', f'{APP}/{MAIN}')
+        wait(lambda: any(item.endswith('/spare/updates.json') for item in asked), 'not_asked', 120, 2)
+        begin = phone.words['face_start']
+        if any(begin in text for _, text in phone.seen()):
+            phone.find(begin, tap=True)
+        phone.find(phone.words['more'], tap=True)
+        end = time.monotonic() + 180
+        while not any(text.strip() == phone.words['menu_update'] for _, text in phone.seen()):
+            require(time.monotonic() < end, 'no_offer', str(asked))
+            phone.shell('input', 'swipe', '500', '1500', '500', '600')
+            time.sleep(2)
+        phone.find(phone.words['menu_update'], tap=True)
+        rows = phone.find(phone.text('update_install', PHONE_NEW), phone.words['update_download'], seconds=120, name='the offer')
+        say('; '.join(rows)[:300])
+        if not any(phone.text('update_install', PHONE_NEW) in row for row in rows):
+            phone.find(phone.words['update_download'], tap=True)
+        phone.find(phone.text('update_install', PHONE_NEW), seconds=180, tap=True)
+        phone.install()
+        say('Asked: ' + ', '.join(sorted(set(asked))))
+        require(any(f'/{COMMIT}/v{PHONE_NEW}/' in item for item in asked), 'not_from_the_place', str(asked))
+
+
+def phone_network():
+    """What the emulator can reach: the spare place on this machine, and GitHub nowhere. Needs sudo."""
+    with open('/etc/hosts', 'a', encoding='utf-8') as hosts:
+        hosts.write(''.join(f'{PLACE} {name}\n' for name in PLACES) + ''.join(f'{NOWHERE} {name}\n' for name in CLOSED))
+
+    def rule(*words):
+        subprocess.run(['sudo', 'iptables', *words], check=True)
+    rule('-t', 'nat', '-A', 'OUTPUT', '-d', PLACE, '-p', 'tcp', '--dport', '443', '-j', 'REDIRECT', '--to-ports', '443')
+    rule('-A', 'OUTPUT', '-d', NOWHERE, '-j', 'REJECT')
+    for address in RESOLVERS:
+        rule('-A', 'OUTPUT', '-d', address, '-p', 'tcp', '-j', 'REJECT')
+
+
+def check_phone(apk, serial, trial, shots):
+    phone = Phone(serial, shots)
+    phone.device.adb('root')
+    phone.device.adb('wait-for-device')
+    time.sleep(3)
+    phone.shell('settings', 'put', 'secure', 'disable_secure_windows', '1')
+    for check in (phone_file, phone_places):
+        say(check.__doc__.splitlines()[0])
+        try:
+            check(phone, apk, trial)
+        except BaseException:
+            phone.device.shot('at the end')
+            print('\n'.join(line[:240] for line in phone.device.adb('logcat', '-d', check=False).splitlines()
+                            if re.search('proxyworkbench|AndroidRuntime', line))[-6000:], flush=True)
+            raise
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, allow_abbrev=False)
-    parser.add_argument('step', choices=('make', 'before', 'places', 'file', 'open'))
+    parser.add_argument('step', choices=('make', 'before', 'places', 'file', 'open', 'phone-before', 'phone-make', 'phone-network', 'phone'))
     parser.add_argument('program', nargs='?', type=Path)
+    parser.add_argument('--serial', default='emulator-5554')
+    parser.add_argument('--shots', type=Path)
     parser.add_argument('--trial', type=Path)
     for name in ('release', 'fresh', 'out'):
         parser.add_argument('--' + name, type=Path)
@@ -400,6 +629,14 @@ def main(argv=None):
         make(args.release, args.fresh, args.out)
     elif args.step == 'before':
         before(args.trial)
+    elif args.step == 'phone-before':
+        phone_before(args.trial)
+    elif args.step == 'phone-make':
+        phone_make(args.program, args.fresh, args.trial)
+    elif args.step == 'phone-network':
+        phone_network()
+    elif args.step == 'phone':
+        check_phone(args.program, args.serial, args.trial, args.shots)
     elif args.step == 'open':
         check_open(args.trial)
     else:

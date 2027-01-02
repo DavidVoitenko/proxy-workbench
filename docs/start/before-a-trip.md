@@ -25,6 +25,16 @@ You are leaving on a trip where the download page or usual servers may be blocke
    - writes a short memo in your language (`README-<lang>.html` and `README-<lang>.txt`) plus `SHA256SUMS.txt`.
 5. Write the `.pwopen` password separately on paper and copy the folder or ZIP to a USB stick or phone.
 
+## Open the kit on another device
+
+- **On a computer with Proxy Workbench:** choose **Internet** and drop the ZIP file on the page. If the kit is a folder, press **I have my own proxy → What else fits → Open the file**, expand **The travel kit is a folder** and type its full path. The app compares every file, says how old the servers are and shows which installer fits this computer. Press **Add servers** or save the installers.
+- **On Android:** open **More → Help → I was given a file**, tap **Open the file** and choose the ZIP file.
+- **On a computer without the app:** open the memo `README-<lang>.html` and install the file for your system from `installers/`.
+
+An installer is marked **from the developers** when the kit has the signed note of the project about it, or when your copy of the app knows its checksum. Otherwise it says **origin not confirmed**. Then take the kit only from a person you know. Servers older than three days are not added.
+
+## From the command line
+
 The same builder works from the command line (replace `XX` with a two-letter ISO country code):
 
 ```sh

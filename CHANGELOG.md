@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Новая версия и серверы с флешки](docs/start/without-internet.ru.md#один-файл-для-четырёх-систем).** Перетащите файл `.pwpack` или набор для поездки на страницу **Интернет**. Программа без интернета скажет, настоящий ли файл, свежи ли серверы и для каких систем он подходит, обновится из него и добавит серверы. Приложение для Android открывает те же файлы. Чужой, изменённый и старый файл не принимается. Запасные места для новых версий теперь проверяются по подписи проекта. Сами эти места пока пусты.
+- **[A new version and servers from a USB stick](docs/start/without-internet.md#one-file-for-four-systems).** Drop a `.pwpack` file or a travel kit on the page **Internet**. Without internet the app says whether the file is real, how fresh its servers are and for which systems it is, updates itself out of it and adds the servers. The Android app opens the same files. A foreign, changed or older file is refused. The spare places for new versions are now checked by the signature of the project. These places themselves are still empty.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**

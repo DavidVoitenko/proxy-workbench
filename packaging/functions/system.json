@@ -2177,8 +2177,8 @@
   "en": "Verify one offline pack for four systems",
   "what_ru": "Проверьте размер и подписи файла .pwpack с установщиками для Windows, Mac, Linux и Android. Отдельная проверка серверов идёт мимо VPN только с вашего согласия.",
   "what_en": "Check the size and signatures of a .pwpack file with Windows, Mac, Linux and Android installers. The separate server test runs outside the VPN only with your permission.",
-  "where": "python -m proxy_workbench.delivery.offline_pack verify one.pwpack --public-key-file publisher.pub",
-  "where_en": "python -m proxy_workbench.delivery.offline_pack verify one.pwpack --public-key-file publisher.pub",
+  "where": "python -m proxy_workbench.delivery.offline_pack verify one.pwpack",
+  "where_en": "python -m proxy_workbench.delivery.offline_pack verify one.pwpack",
   "guide": "docs/start/without-internet.ru.md",
   "guide_ok": true
  },
@@ -2232,6 +2232,19 @@
   "where": "Инструменты → Набор перед поездкой (или proxy-workbench unblock tripkit)",
   "where_en": "Tools → Travel kit (or proxy-workbench unblock tripkit)",
   "guide": "docs/start/before-a-trip.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-48-open-kit",
+  "group": "Офлайн-комплект и передача",
+  "level": "simple",
+  "ru": "Открыть файл с флешки: новая версия и серверы без интернета",
+  "en": "Open a file from a USB stick: a new version and servers without internet",
+  "what_ru": "Перетащите в окно файл .pwpack или набор для поездки. Программа скажет, настоящий ли он, свежий ли и для каких систем, потом обновится из него и добавит серверы. Чужой, изменённый и старый файл она не примет.",
+  "what_en": "Drop a .pwpack file or a travel kit into the window. The app says whether it is real, fresh and for which systems, then updates itself from it and adds the servers. It refuses a foreign, changed or older file.",
+  "where": "Интернет → перетащить файл на страницу (или Инструменты → Открыть файл с флешки)",
+  "where_en": "Internet → drop the file on the page (or Tools → Open a file from a USB stick)",
+  "guide": "docs/start/without-internet.ru.md",
   "guide_ok": true
  },
  {

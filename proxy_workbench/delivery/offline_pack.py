@@ -9,13 +9,14 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
-from contextlib import contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager, nullcontext
 import hashlib
 import io
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import time
 from types import SimpleNamespace
 from urllib.parse import urljoin, urlsplit
@@ -467,6 +468,68 @@ async def fetch(output, *, data=None, consent=False, backup=False, version=None,
     raise VpnError('download_failed')
 
 
+@contextmanager
+def new_file(target):
+    """A stream for a new file, which gets its name only when everything is in it."""
+    with ExitStack() as stack:
+        parent = target.parent
+        fd = stack.enter_context(local_files._directory(parent))
+        stage = kit._Stage(parent, kit._folder(parent), fd, stack)
+        tmp = parent / ('.pwb-pack-' + os.urandom(16).hex())
+        try:
+            with stage.write(tmp) as stream:
+                yield stream
+            stage.check()
+            local_files._publish(fd, tmp if fd is None else tmp.name, target if fd is None else target.name)
+        except BaseException:
+            stage.cleanup()
+            raise
+
+
+class _Hashed:
+    def __init__(self, stream):
+        self._stream, self.digest = stream, hashlib.sha256()
+
+    def write(self, block):
+        self.digest.update(block)
+        return self._stream.write(block)
+
+
+async def make(output, *, data=None, consent=False):
+    """Put the file without internet together: its signed beginning from the project, the installers from the release."""
+    _require(consent is True, 'network_consent_required')
+    output = local_files.local_path(output)
+    _require(not os.path.lexists(output), 'destination_exists')
+    data = dist._local(data or paths.default_data())
+    data.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with _network(data, consent):
+        async with httpx.AsyncClient(follow_redirects=False, timeout=public_nodes.FETCH_TIMEOUT, verify=public_nodes._tls(),
+                                     headers={'Accept-Encoding': 'identity', 'User-Agent': public_nodes.USER_AGENT}) as client:
+            start, fresh = io.BytesIO(), io.BytesIO()
+            try:
+                await _get(client, fallback_sources.GITHUB_RAW_UPDATES + '/one/head', start, check.MAX_MANIFEST + 64)
+                await _get(client, fallback_sources.GITHUB_RAW_UPDATES + '/one/' + _FRESH, fresh, public_nodes.MAX_BYTES)
+            except _Unavailable:
+                raise VpnError('pack_not_published') from None
+            document, line, size = head(io.BytesIO(start.getvalue()), _keys(None))
+            files, raw = document['files'], fresh.getvalue()
+            _require(len(line) == len(start.getvalue()), 'invalid_pack')
+            _require(len(raw) == files[_FRESH]['size'] and _sha(raw) == files[_FRESH]['sha256'], 'file_mismatch')
+            _, nodes = _fresh(raw)
+            _require(shutil.disk_usage(output.parent).free > size + (64 << 20), 'disk_full')
+            with new_file(output) as stream:
+                _require(stream.write(line + raw) == len(line) + len(raw), 'storage_error')
+                for name in sorted(files.keys() - {_FRESH}):
+                    part = _Hashed(stream)
+                    try:
+                        await _get(client, f'{PROJECT_URL}/releases/download/v{document["version"]}/{name}', part, files[name]['size'], release=True)
+                    except _Unavailable:
+                        raise VpnError('download_failed') from None
+                    _require(part.digest.hexdigest() == files[name]['sha256'], 'file_mismatch')
+                _require(stream.tell() == size, 'incomplete_pack')
+    return dict(document, ok=True, bytes=size, servers=len(nodes))
+
+
 def result(run):
     try:
         report = run()
@@ -485,20 +548,20 @@ def result(run):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('verify', 'unpack', 'check-servers', 'fetch-list', 'fetch-update'):
+    for name in ('verify', 'unpack', 'check-servers', 'make', 'fetch-list', 'fetch-update'):
         sub = commands.add_parser(name, allow_abbrev=False)
         sub.add_argument('--data', type=Path, help='local Workbench profile for protection and rollback checks')
-        if name != 'fetch-list':
+        if name not in ('make', 'fetch-list'):
             sub.add_argument('--public-key-file', type=Path, help='trusted publisher public key obtained separately')
-        if not name.startswith('fetch-'):
+        if name in ('verify', 'unpack', 'check-servers'):
             sub.add_argument('pack', type=Path)
-        else:
+        elif name != 'make':
             sub.add_argument('--allow-backup', action='store_true', help='also try approved backup hosts')
             sub.add_argument('--mirror', action='append', default=[],
                              help='optional backup HTTPS base address (repeatable, implies --allow-backup)')
-        if name in ('unpack', 'fetch-list', 'fetch-update'):
-            sub.add_argument('--output', type=Path, required=True, help='new file for fetch-list, otherwise a new folder')
-        if name in ('check-servers', 'fetch-list', 'fetch-update'):
+        if name in ('unpack', 'make', 'fetch-list', 'fetch-update'):
+            sub.add_argument('--output', type=Path, required=True, help='new file for make and fetch-list, otherwise a new folder')
+        if name in ('check-servers', 'make', 'fetch-list', 'fetch-update'):
             sub.add_argument('--allow-network', action='store_true',
                              help='allow this request outside the Workbench VPN, including public server tests')
         if name == 'fetch-update':
@@ -506,6 +569,8 @@ def main(argv=None):
             sub.add_argument('--catalog-sha256', required=True, help='independently trusted SHA-256 of updates.json')
             sub.add_argument('--target', choices=check.FETCH_TARGETS)
     args = parser.parse_args(argv)
+    if args.command == 'make':
+        return result(lambda: asyncio.run(make(args.output, data=args.data, consent=args.allow_network)))
     if args.command.startswith('fetch-'):
         return result(lambda: asyncio.run(fetch(
             args.output, data=args.data, consent=args.allow_network, backup=args.allow_backup,
