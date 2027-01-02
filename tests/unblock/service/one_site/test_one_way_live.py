@@ -28,12 +28,13 @@ from proxy_workbench.unblock.nodes import profile
 from proxy_workbench.unblock.servers import server
 from proxy_workbench.unblock.service import service, sites
 from proxy_workbench.unblock.service.one_site import first_way
+from tests.unblock.nodes import test_unblock_profile as model
 from tests.unblock.service import test_unblock_service as base
 from tests.unblock.service.test_unblock_service import PASSWORD, link, until
 
 
 FOUR = ('api.shop.example', 'cdn.shop.example', 'shop.example', 'www.shop.example')
-#: It opens only through the server.
+#: This one opens only through the server.
 FIFTH = 'pay.shop.example'
 OTHER = 'news.example'
 
@@ -65,7 +66,8 @@ class OneWay(unittest.TestCase):
                 connection.context = contexts[name]
         contexts[OTHER].sni_callback = chosen
         self.trust = trust = ssl.create_default_context(cadata='\n'.join(roots))
-        self.refused = {('server', 'shop.example')}     # (who answers, name): this one does not let the server in.
+        # (who answers, name): the first one does not let the server in, and the second one nobody else.
+        self.refused = {('server', 'shop.example'), ('direct', FIFTH)}
         self.web('direct', '0.0.0.0' if sys.platform == 'darwin' else '127.0.0.1', socket.AF_INET, contexts[OTHER])
         self.web('server', '::' if sys.platform == 'darwin' else '::1', socket.AF_INET6, contexts[OTHER])
 
@@ -73,11 +75,13 @@ class OneWay(unittest.TestCase):
             def _context(self, kind):
                 return trust
         self.enterContext(mock.patch.object(sites.Sites, 'network', Through))
-        build = profile.build
+        # The names of the test are nowhere in the world. Our own resolver sends whatever is asked directly to 127.0.0.1.
+        names, build = model.Names(), profile.build
+        self.addCleanup(names.close)
 
         def known(*args, **options):
-            config = build(*args, **options)        # The names of the test are nowhere in the world.
-            return {**config, 'hosts': {**config['hosts'], **dict.fromkeys((*FOUR, OTHER), '127.0.0.1')}}
+            config = build(*args, **options)
+            return {**config, 'dns': {**config['dns'], 'nameserver': [names.url], 'direct-nameserver': [names.url]}}
         self.enterContext(mock.patch.object(profile, 'build', known))
 
     def web(self, label, host, kind, context=None):
@@ -203,7 +207,7 @@ class OneWay(unittest.TestCase):
         self.assertEqual(rows['shop.example']['vpn']['code'], 'site_refused')
         self.assertEqual({rows[name]['way'] for name in FOUR}, {'direct'})
 
-        # A name that does not open directly at all takes the whole site back, and nothing of it stays on the direct way.
+        # A name that does not open directly takes the whole site back, and nothing of it stays on the direct way.
         page, who = self.open(FIFTH)
         self.assertEqual(who, 'server')
         until(lambda: not session.loaded.first_direct, 60)

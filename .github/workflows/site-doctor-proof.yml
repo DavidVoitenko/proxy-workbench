@@ -65,13 +65,15 @@ jobs:
           python -m proxy_workbench.vpn_distribution --data "$PROXY_WORKBENCH_TEST_CORE_DATA" --download
           python -m unittest -v tests.unblock.service.one_site.test_one_way_live
       - name: Each answer of the window in Chrome, wide and narrow
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         env:
           PROXY_WORKBENCH_TEST_CHROME: '1'
         run: |
           python -m pip install --only-binary=:all: playwright==1.66.0
           python -m unittest -v tests.unblock.servers.test_site_doctor_ui
       - name: Build the finished program
+        id: build
+        if: ${{ !cancelled() }}
         run: |
           set -eu
           case "$RUNNER_OS" in
@@ -84,6 +86,7 @@ jobs:
           esac
           ls -l dist
       - name: The commands in the finished program, with a real connection
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         env:
           PROGRAM: ${{ matrix.program }}
         run: |
