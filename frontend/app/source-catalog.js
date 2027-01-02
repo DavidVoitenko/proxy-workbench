@@ -92,15 +92,19 @@ function renderAbandonedSummary(view) {
     bar = document.createElement('div');
     bar.id = 'catalog-abandoned-bar';
     bar.className = 'button-row';
-    filters.parentElement.insertBefore(bar, filters);
+    filters.before(bar);
   }
   bar.hidden = false;
   bar.innerHTML = `<span class="hint warn" role="status">${esc(t('cat.abandonedSummary', {
     count: fmt(ids.length), days: fmt(summary.threshold_days || 30)
   }))}</span>` +
+    `<button type="button" class="button light chip" id="catalog-show-abandoned">${esc(t('cat.showAbandoned'))}</button>` +
     `<button type="button" class="button light chip" id="catalog-disable-abandoned">${esc(t('cat.disableAbandoned'))}</button>`;
-  const btn = $('catalog-disable-abandoned');
-  if (btn) btn.onclick = () => catalogAction('/api/sources/toggle', {ids, disabled: true}, null, 'toast.cat.abandonedDisabled');
+  $('catalog-show-abandoned').onclick = () => {
+    $('catalog-state').value = 'abandoned';
+    $('catalog-state').dispatchEvent(new Event('change'));
+  };
+  $('catalog-disable-abandoned').onclick = () => catalogAction('/api/sources/toggle', {ids, disabled: true}, null, 'toast.cat.abandonedDisabled');
 }
 
 function renderCatalog(view) {

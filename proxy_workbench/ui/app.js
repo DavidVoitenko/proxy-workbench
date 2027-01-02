@@ -12321,20 +12321,27 @@ const messages = {
     'workspace.unblock.tripkit.err.noServers': "Could not load a fresh signed server list. Check your connection and try again.",
     'programExport.label': "For another program",
     'programExport.choose': "Choose a program…",
-    'programExport.download': "Download file",
-    'programExport.counts': "Included {included} of {total}. Skipped {skipped}.",
-    'programExport.skipProtocol': "Unsupported protocol: {count}",
-    'programExport.skipInvalid': "Invalid address: {count}",
-    'programExport.skipDuplicate': "Duplicates: {count}",
-    'programExport.skipLimit': "Over the limit: {count}",
-    'programExport.failClosed': "No usable proxies. This file refuses connections and never goes out directly.",
-    'programExport.formOnly': "Checked by form only, without running this client.",
+    'programExport.download': "Save the file",
+    'programExport.counts': "{included} of {total} proxies are in the file.",
+    'programExport.empty': "None of your proxies fits {program}, so there is no file to save.",
+    'programExport.left': "Left out: {reasons}.",
+    'programExport.skipProtocol': "kinds the program does not take, {kinds}",
+    'programExport.skipLogin': "with a password, {count}",
+    'programExport.skipName': "with a name instead of an IP address, {count}",
+    'programExport.skipInvalid': "with a damaged address, {count}",
+    'programExport.skipDuplicate': "repeated, {count}",
+    'programExport.skipLimit': "over the limit of this file, {count}",
+    'programExport.listens': "Start {program} with this file, then enter {address} as the proxy where you need it.",
+    'programExport.zeroomega': "Restoring this copy replaces the profiles you have in ZeroOmega, so save them first.",
+    'programExport.formOnly': "The form of this file is checked, {program} itself was not started for the check.",
     'cat.unchangedDays': "Has not changed for {days} days",
-    'cat.abandonedSummary': "{count} enabled lists have not changed for {days}+ days.",
+    'cat.abandonedSummary': "Lists in use that have not changed for {days} days or more: {count}.",
+    'cat.showAbandoned': "Show them",
     'cat.disableAbandoned': "Switch off the ones that stopped",
-    'toast.cat.abandonedDisabled': "Switched off stopped lists: {count}",
-    'openNetwork.warning': "This network accepted connections to unreachable test addresses ({opened} of {tested}). The quick filter was turned off for this check.",
-    'openNetwork.advice': "Sign in to the Wi-Fi page, turn off proxy or antivirus interception, run with --prefilter 0, or try another network.",
+    'cat.state.abandoned': "Not changed for a long time",
+    'toast.cat.abandonedDisabled': "Switched off: {count}. Each one can be switched on again in its row.",
+    'openNetwork.warning': "This network answers even for addresses that do not exist: {opened} of {tested} test connections opened. The quick check beforehand would believe it, so it is left out this time, and every address is checked in full. That takes longer.",
+    'openNetwork.advice': "What may help: sign in on the page of the Wi-Fi network, switch off a VPN or an antivirus that stands between the program and the network, or use another network.",
     'scanPresets.disabled': "Disabled service: {name}",
     'scanPresets.enabled': "Enabled service: {name}",
     'proxyCompare.compare': "Compare",
@@ -24728,20 +24735,27 @@ const messages = {
     'workspace.unblock.tripkit.err.noServers': "Не удалось загрузить свежий подписанный список серверов. Проверьте связь и попробуйте ещё раз.",
     'programExport.label': "Для другой программы",
     'programExport.choose': "Выберите программу…",
-    'programExport.download': "Скачать файл",
-    'programExport.counts': "Подошло {included} из {total}. Пропущено {skipped}.",
-    'programExport.skipProtocol': "Неподдерживаемый протокол: {count}",
-    'programExport.skipInvalid': "Неверный адрес: {count}",
-    'programExport.skipDuplicate': "Повторы: {count}",
-    'programExport.skipLimit': "Сверх лимита: {count}",
-    'programExport.failClosed': "Нет подходящих прокси. Этот файл закрывает соединения и не выходит напрямую.",
-    'programExport.formOnly': "Проверено только по форме, без запуска этой программы.",
+    'programExport.download': "Сохранить файл",
+    'programExport.counts': "В файл вошло {included} из {total} прокси.",
+    'programExport.empty': "Ни один из найденных прокси не подходит для {program}, поэтому сохранять нечего.",
+    'programExport.left': "Не вошли: {reasons}.",
+    'programExport.skipProtocol': "виды, которые программа не принимает, {kinds}",
+    'programExport.skipLogin': "с паролем, {count}",
+    'programExport.skipName': "с именем вместо IP-адреса, {count}",
+    'programExport.skipInvalid': "с повреждённым адресом, {count}",
+    'programExport.skipDuplicate': "повторы, {count}",
+    'programExport.skipLimit': "сверх предела этого файла, {count}",
+    'programExport.listens': "Запустите {program} с этим файлом и укажите {address} как прокси там, где он нужен.",
+    'programExport.zeroomega': "Восстановление этой копии заменит профили, которые уже есть в ZeroOmega, поэтому сначала сохраните их.",
+    'programExport.formOnly': "У этого файла проверена форма, сама программа {program} для проверки не запускалась.",
     'cat.unchangedDays': "Не менялся {days} дн.",
-    'cat.abandonedSummary': "Включённых списков без изменений {days}+ дн.: {count}.",
+    'cat.abandonedSummary': "Включённых списков, которые не менялись {days} дней и дольше: {count}.",
+    'cat.showAbandoned': "Показать их",
     'cat.disableAbandoned': "Выключить остановившиеся",
-    'toast.cat.abandonedDisabled': "Выключено остановившихся списков: {count}",
-    'openNetwork.warning': "Эта сеть «открыла» недоступные проверочные адреса ({opened} из {tested}). Быстрый фильтр для этой проверки выключен.",
-    'openNetwork.advice': "Войдите на странице Wi-Fi, выключите перехват в прокси или антивирусе, запустите с --prefilter 0 или смените сеть.",
+    'cat.state.abandoned': "Давно не менялись",
+    'toast.cat.abandonedDisabled': "Выключено: {count}. Каждый можно снова включить в его строке.",
+    'openNetwork.warning': "Эта сеть отвечает даже за несуществующие адреса: открылось {opened} из {tested} пробных подключений. Быстрая предпроверка ей поверила бы, поэтому в этот раз она выключена, и каждый адрес проверяется полностью. Это дольше.",
+    'openNetwork.advice': "Что может помочь: войти на странице этой сети Wi-Fi, выключить VPN или антивирус, который встаёт между программой и сетью, или сменить сеть.",
     'scanPresets.disabled': "Отключён сервис: {name}",
     'scanPresets.enabled': "Включён сервис: {name}",
     'proxyCompare.compare': "Сравнить",
@@ -36544,40 +36558,6 @@ function renderResults(data) {
   applyColumns(resultState.columns);
 }
 
-// ---------------------------------------------------------------------------
-// Open-network warning banner (#33): shown only when unreachable canary ports
-// opened TCP connections during the check, never on a normal network.
-// ---------------------------------------------------------------------------
-function renderOpenNetworkWarning() {
-  const host = $('result-notes');
-  if (!host) return;
-  let banner = $('open-network-warning');
-  const info = (state?.progress?.open_network?.detected ? state.progress.open_network
-    : (state?.export?.open_network?.detected ? state.export.open_network : null));
-  if (!info) {
-    if (banner) {
-      banner.hidden = true;
-      banner.textContent = '';
-    }
-    return;
-  }
-  if (!banner) {
-    banner = document.createElement('p');
-    banner.id = 'open-network-warning';
-    banner.className = 'hint warn';
-    banner.setAttribute('role', 'alert');
-    host.prepend(banner);
-  }
-  banner.textContent = t('openNetwork.warning', {opened: fmt(info.opened || 0), tested: fmt(info.tested || 0)}) +
-    ' ' + t('openNetwork.advice');
-  banner.hidden = false;
-}
-
-if (typeof document !== 'undefined') {
-  document.addEventListener('pwb:state', renderOpenNetworkWarning);
-  document.addEventListener('pwb:language', renderOpenNetworkWarning);
-}
-
 function setupQualityChanges() {
   const panel = $('quality-changes');
   if (!panel) return;
@@ -39240,12 +39220,12 @@ async function saveAsFallback(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
-async function downloadFile(name, node) {
+async function downloadFile(name, node, filename = name) {
   // The activation is consumed here, synchronously, before the first await.
   let picker = null;
   if (window.showSaveFilePicker) {
     try {
-      picker = window.showSaveFilePicker({suggestedName: name});
+      picker = window.showSaveFilePicker({suggestedName: filename});
     } catch (error) {
       if (isPickerCancel(error)) return;
       picker = null;
@@ -39289,7 +39269,7 @@ async function downloadFile(name, node) {
         }
       }
     }
-    await saveAsFallback(await response.blob(), name);
+    await saveAsFallback(await response.blob(), filename);
   } catch (error) {
     if (isPickerCancel(error)) return;
     toast(error.message, true);
@@ -39734,165 +39714,122 @@ async function bulkAction(op, extra={}) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// "For another program" export menu (keeps existing download buttons intact;
-// Command execution after export is deliberately excluded per #17).
-// ---------------------------------------------------------------------------
-const programExportState = {formats: [], meta: null, selected: '', generation: '', request: 0};
-
-function programExportAvailable() {
-  const exp = state && state.export;
-  if (!exp || !exp.published || exp.state === 'error') return false;
-  const emptyAtPublish = exp.empty_export === true && Number(exp.exported) === 0;
-  return !exp.stale || emptyAtPublish;
-}
-
-function renderProgramExportNote() {
-  const note = $('program-export-note');
-  if (!note) return;
-  const meta = programExportState.meta;
-  if (!programExportState.selected || !meta) {
-    note.textContent = '';
-    note.hidden = true;
-    note.classList.remove('warn');
-    return;
-  }
-  const reasons = meta.skipped_reasons || {};
-  const byProto = meta.skipped_by_protocol || {};
-  const protoText = Object.entries(byProto).sort().map(([name, count]) => `${name} × ${fmt(count)}`).join(', ');
-  const parts = [t('programExport.counts', {included: fmt(meta.included || 0), total: fmt(meta.total || 0), skipped: fmt(meta.skipped || 0)})];
-  if (Number(meta.skipped) > 0) {
-    const details = [];
-    if (reasons.unsupported_protocol) {
-      details.push(t('programExport.skipProtocol', {count: fmt(reasons.unsupported_protocol)}) + (protoText ? ` (${protoText})` : ''));
-    }
-    if (reasons.invalid_address) details.push(t('programExport.skipInvalid', {count: fmt(reasons.invalid_address)}));
-    if (reasons.duplicate) details.push(t('programExport.skipDuplicate', {count: fmt(reasons.duplicate)}));
-    if (reasons.limit) details.push(t('programExport.skipLimit', {count: fmt(reasons.limit)}));
-    if (details.length) parts.push(details.join('; ') + '.');
-  }
-  if (meta.fail_closed) parts.push(t('programExport.failClosed'));
-  if (meta.verification === 'form_only') parts.push(t('programExport.formOnly'));
-  note.textContent = parts.join(' ');
-  note.hidden = false;
-  note.classList.toggle('warn', Boolean(meta.fail_closed));
-}
-
-function syncProgramExportControls() {
+// The found proxies as a ready file for another program. The server chooses what fits and says why the rest does not,
+// this block only shows its answer. Commands that run after an export are set outside the window on purpose (#17).
+(() => {
   const select = $('program-export-select');
   const button = $('program-export-download');
-  const label = $('program-export-label');
-  if (!select || !button) return;
-  if (label) label.textContent = t('programExport.label');
-  button.textContent = t('programExport.download');
-  const placeholder = select.querySelector('option[value=""]');
-  if (placeholder) placeholder.textContent = t('programExport.choose');
-  const ready = programExportAvailable();
-  const busy = Boolean(state && state.running && state.progress?.phase === 'exporting');
-  select.disabled = !ready || busy;
-  button.disabled = !ready || busy || !select.value || Boolean(button.dataset.downloadBusy);
-  renderProgramExportNote();
-}
-
-async function refreshProgramExportPreview() {
-  const select = $('program-export-select');
   const note = $('program-export-note');
-  if (!select) return;
-  const key = select.value;
-  const generation = state?.export?.generation || '';
-  programExportState.selected = key;
-  programExportState.generation = generation;
-  programExportState.meta = null;
-  const seq = ++programExportState.request;
-  syncProgramExportControls();
-  if (!key || !programExportAvailable()) return;
-  try {
-    const data = await api('/api/export-program?format=' + encodeURIComponent(key));
-    if (seq !== programExportState.request || select.value !== key) return;
-    programExportState.generation = state?.export?.generation || generation;
-    programExportState.meta = data;
-    renderProgramExportNote();
-  } catch (error) {
-    if (seq !== programExportState.request) return;
-    if (note) {
-      note.textContent = error.message || t('error.fileNotReady');
-      note.hidden = false;
-      note.classList.add('warn');
+  if (!select || !button || !note) return;
+  let programs = [];
+  let report = null;       // The answer for the chosen program and for this generation of the results.
+  let problem = '';
+  let shown = '';
+  let asked = 0;
+  let loading = false;
+
+  const generation = () => String(state?.export?.generation || state?.export?.published_at || '');
+
+  function ready() {
+    const now = state?.export;
+    if (!now?.published || now.state === 'error' || (state.running && state.progress?.phase === 'exporting')) return false;
+    return !now.stale || (now.empty_export === true && Number(now.exported) === 0);
+  }
+
+  function words() {
+    if (!select.value) return '';
+    if (problem) return problem;
+    if (!report) return t('activity.loading');
+    const program = report.title;
+    const kinds = Object.entries(report.skipped_by_protocol || {}).sort()
+      .map(([kind, count]) => `${kind.toUpperCase()} × ${fmt(count)}`).join(', ');
+    const left = [['unsupported_protocol', 'programExport.skipProtocol'], ['needs_login', 'programExport.skipLogin'],
+      ['host_name', 'programExport.skipName'], ['invalid_address', 'programExport.skipInvalid'],
+      ['duplicate', 'programExport.skipDuplicate'], ['limit', 'programExport.skipLimit']]
+      .filter(([reason]) => report.skipped_reasons?.[reason])
+      .map(([reason, key]) => t(key, {count: fmt(report.skipped_reasons[reason]), kinds}));
+    const lines = [report.included ? t('programExport.counts', {included: fmt(report.included), total: fmt(report.total)})
+      : t('programExport.empty', {program})];
+    if (left.length) lines.push(t('programExport.left', {reasons: left.join('; ')}));
+    if (report.included) {
+      if (report.listen?.length) lines.push(t('programExport.listens', {program, address: report.listen.join(', ')}));
+      if (report.format === 'zeroomega') lines.push(t('programExport.zeroomega'));
+      if (report.verification === 'form_only') lines.push(t('programExport.formOnly', {program}));
+    }
+    return lines.join(' ');
+  }
+
+  function render() {
+    select.disabled = !ready();
+    button.disabled = !ready() || !report?.included || Boolean(button.dataset.downloadBusy);
+    note.textContent = words();
+    note.hidden = !note.textContent;
+  }
+
+  async function look() {
+    const key = select.value;
+    const request = ++asked;
+    report = null;
+    problem = '';
+    shown = generation();
+    render();
+    if (!key || !ready()) return;
+    try {
+      const answer = await api('/api/export-program?format=' + encodeURIComponent(key));
+      if (request === asked) report = answer;
+    } catch (error) {
+      if (request === asked) problem = error.message || t('error.fileNotReady');
+    }
+    if (request === asked) render();
+  }
+
+  async function load() {
+    if (loading || programs.length) return;
+    loading = true;
+    try {
+      programs = (await api('/api/export-program')).formats || [];
+      for (const item of programs) select.append(new Option(item.title, item.key));
+    } catch {
+      // The next state of the program asks again.
+    } finally {
+      loading = false;
     }
   }
-}
 
-async function downloadProgramExport() {
-  const select = $('program-export-select');
-  const button = $('program-export-download');
-  if (!select || !button || !select.value || !programExportAvailable()) return;
-  const key = select.value;
-  const filename = programExportState.formats.find(item => item.key === key)?.filename || `${key}.txt`;
-  button.dataset.downloadBusy = '1';
-  button.disabled = true;
-  try {
-    const response = await guiFetch('/api/download/program/' + encodeURIComponent(key));
-    if (!response.ok) {
-      let detail = '';
-      try { const err = await response.json(); if (err && err.error) detail = serverText(err.error, {api:true, code:err.code}); } catch {}
-      throw new Error(detail || t('error.fileNotReady'));
-    }
-    await saveAsFallback(await response.blob(), filename);
-  } catch (error) {
-    toast(error.message || t('error.fileNotReady'), true);
-  } finally {
-    delete button.dataset.downloadBusy;
-    syncProgramExportControls();
-  }
-}
-
-async function loadProgramExportCatalog() {
-  const select = $('program-export-select');
-  if (!select || programExportState.formats.length) return;
-  try {
-    const data = await api('/api/export-program');
-    const items = Array.isArray(data?.formats) ? data.formats : [];
-    programExportState.formats = items;
-    const current = select.value;
-    select.innerHTML = `<option value="">${esc(t('programExport.choose'))}</option>` +
-      items.map(item => `<option value="${esc(item.key)}">${esc(item.title)}</option>`).join('');
-    if (current && items.some(item => item.key === current)) select.value = current;
-  } catch {}
-  syncProgramExportControls();
-}
-
-function setupProgramExportMenu() {
-  const host = document.querySelector('.results-tb-downloads');
-  if (!host || $('program-export-select')) return;
-  const wrap = document.createElement('span');
-  wrap.id = 'program-export-wrap';
-  wrap.className = 'tb-mini-field';
-  wrap.innerHTML = `<span id="program-export-label">${esc(t('programExport.label'))}</span>` +
-    `<select class="compact-select" id="program-export-select" aria-describedby="program-export-note">` +
-    `<option value="">${esc(t('programExport.choose'))}</option></select>` +
-    `<button type="button" class="button light chip" id="program-export-download" disabled>${esc(t('programExport.download'))}</button>`;
-  host.appendChild(wrap);
-  const note = document.createElement('p');
-  note.id = 'program-export-note';
-  note.className = 'hint';
-  note.setAttribute('role', 'status');
-  note.hidden = true;
-  host.parentElement?.appendChild(note);
-  $('program-export-select').onchange = refreshProgramExportPreview;
-  $('program-export-download').onclick = downloadProgramExport;
+  select.onchange = look;
+  button.onclick = async () => {
+    const item = programs.find(one => one.key === select.value);
+    if (!item || button.disabled) return;
+    await downloadFile('program/' + item.key, button, item.filename);
+    render();
+  };
   document.addEventListener('pwb:state', () => {
-    syncProgramExportControls();
-    if (!programExportState.formats.length) loadProgramExportCatalog();
-    if (programExportState.selected && programExportAvailable() &&
-        (state?.export?.generation || '') !== programExportState.generation) {
-      refreshProgramExportPreview();
-    }
+    if (ready()) load();
+    if (select.value && shown !== generation()) look();
+    else render();
   });
-  document.addEventListener('pwb:language', syncProgramExportControls);
-  loadProgramExportCatalog();
-}
+  document.addEventListener('pwb:language', render);
+})();
 
-if (typeof document !== 'undefined') setupProgramExportMenu();
+// A network that answers for every address (#33): a page of a Wi-Fi network, a VPN program or an antivirus in the way.
+// The check leaves its quick filter out by itself. These lines say why it takes longer and what may help.
+(() => {
+  function render() {
+    const during = state?.progress?.open_network;
+    const before = state?.export?.open_network;
+    for (const [id, info] of [['open-network-scan', during], ['open-network-results', during?.detected ? during : before]]) {
+      const line = $(id);
+      if (!line) continue;
+      const text = info?.detected ? t('openNetwork.warning', {opened: fmt(info.opened || 0), tested: fmt(info.tested || 0)}) +
+        ' ' + t('openNetwork.advice') : '';
+      // The same words again would make a screen reader repeat them with every state.
+      if (line.textContent !== text) line.textContent = text;
+      line.hidden = !text;
+    }
+  }
+  document.addEventListener('pwb:state', render);
+  document.addEventListener('pwb:language', render);
+})();
 
 async function currentSettingsPayload() {
   try {
@@ -41971,15 +41908,19 @@ function renderAbandonedSummary(view) {
     bar = document.createElement('div');
     bar.id = 'catalog-abandoned-bar';
     bar.className = 'button-row';
-    filters.parentElement.insertBefore(bar, filters);
+    filters.before(bar);
   }
   bar.hidden = false;
   bar.innerHTML = `<span class="hint warn" role="status">${esc(t('cat.abandonedSummary', {
     count: fmt(ids.length), days: fmt(summary.threshold_days || 30)
   }))}</span>` +
+    `<button type="button" class="button light chip" id="catalog-show-abandoned">${esc(t('cat.showAbandoned'))}</button>` +
     `<button type="button" class="button light chip" id="catalog-disable-abandoned">${esc(t('cat.disableAbandoned'))}</button>`;
-  const btn = $('catalog-disable-abandoned');
-  if (btn) btn.onclick = () => catalogAction('/api/sources/toggle', {ids, disabled: true}, null, 'toast.cat.abandonedDisabled');
+  $('catalog-show-abandoned').onclick = () => {
+    $('catalog-state').value = 'abandoned';
+    $('catalog-state').dispatchEvent(new Event('change'));
+  };
+  $('catalog-disable-abandoned').onclick = () => catalogAction('/api/sources/toggle', {ids, disabled: true}, null, 'toast.cat.abandonedDisabled');
 }
 
 function renderCatalog(view) {
@@ -45512,6 +45453,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     move($('phase'), $('shell-phase'));
     move($('stop'), $('shell-submit'));
     move($('quick-status'), $('shell-feedback'));
+    move($('open-network-scan'), $('shell-feedback'));
     move($('quick-output'), $('shell-feedback'));
     move($('pic-found'), $('shell-feedback'));
     move($('quick-form'), options);
@@ -45540,6 +45482,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     for (const file of ['proxies.txt', 'ranked.csv', 'ranked.json']) {
       move(document.querySelector('.results-tb-downloads [data-download="' + file + '"]'), $('shell-downloads'));
     }
+    move($('program-export'), $('shell-downloads'));
     move($('result-pagination'), $('shell-pages'));
     move($('row-recheck-queue'), $('shell-pages'));
     move($('result-read-warning'), $('shell-pages'));

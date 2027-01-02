@@ -742,7 +742,7 @@ def _facets(rows):
         'formats': counter([value for row in rows for value in row['formats']]),
         'access': counter([row['access'] for row in rows]),
         'access_groups': counter([row['access_group'] for row in rows]),
-        'states': counter([row['state'] for row in rows]),
+        'states': counter([row['state'] for row in rows] + ['abandoned' for row in rows if row.get('abandoned')]),
         'adapters': counter([row['adapter'] for row in rows]),
     }
 

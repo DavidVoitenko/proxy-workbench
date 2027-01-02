@@ -345,6 +345,7 @@ def nginx_stream(rows, limit=CLASH_LIMIT, *, _stats=None):
 
 
 def squid(rows, limit=CLASH_LIMIT, *, _stats=None):
+    """Squid with one parent for each HTTP proxy, never a direct request."""
     peers = _entries(rows, ('http',), limit, _stats)
     lines = [*_sign(), 'http_port 127.0.0.1:3128']
     if peers:
@@ -352,7 +353,8 @@ def squid(rows, limit=CLASH_LIMIT, *, _stats=None):
     lines.append('http_access deny all')
     if peers:
         for index, (_, host, port, _) in enumerate(peers, 1):
-            lines.append(f'cache_peer {host} parent {port} 0 no-query round-robin name=p{index}')
+            # Without the two "no" words Squid asks each public proxy for its own tables, and does so through another.
+            lines.append(f'cache_peer {host} parent {port} 0 no-query no-digest no-netdb-exchange round-robin name=p{index}')
         lines.append('never_direct allow all')
     return '\n'.join(lines) + '\n'
 

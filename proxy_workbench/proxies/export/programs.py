@@ -132,9 +132,9 @@ def _summaries(spec, stats, total, skipped, listen):
     for reason, (english, russian) in _REASONS.items():
         count = stats.skipped_reasons[reason]
         if count:
-            detail = f' ({kinds})' if reason == 'unsupported_protocol' else ''
-            en.append(f'{english}{detail}: {count}')
-            ru.append(f'{russian}{detail}: {count}')
+            detail = kinds if reason == 'unsupported_protocol' else count
+            en.append(f'{english}: {detail}')
+            ru.append(f'{russian}: {detail}')
     texts = [f'{spec.title}: {stats.included} of {total} proxies are in the file, {skipped} are not.',
              f'{spec.title}: в файл вошло {stats.included} из {total} прокси, не вошло {skipped}.']
     for index, found in enumerate((en, ru)):

@@ -82,6 +82,10 @@ const messages = {
 
 // @include result-actions.js
 
+// @include program-export.js
+
+// @include open-network.js
+
 // @include activity-and-thresholds.js
 
 // @include saved-views.js

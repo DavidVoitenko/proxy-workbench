@@ -4,6 +4,7 @@ from __future__ import annotations
 import configparser
 import io
 import json
+import os
 import re
 import shlex
 import unittest
@@ -11,6 +12,7 @@ from contextlib import nullcontext
 from email.parser import BytesParser
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
 from proxy_workbench.cli.parser import parser
@@ -20,7 +22,7 @@ from proxy_workbench.web.api import legacy, query, server, v1, v1_routes, v1_val
 from tests.support import web_support as ws
 
 
-VALID = ['http://one.example:80', 'https://two.example:443', 'socks4://192.0.2.3:4145',
+VALID = ['http://192.0.2.1:80', 'https://two.example:443', 'socks4://192.0.2.3:4145',
          'socks5://[2001:db8::4]:1080', 'socks5h://192.0.2.5:1080']
 INVALID = ['http://0.0.0.0:80', 'http://[::]:80', 'http://0x0:80', 'socks5://[fe80::1%25en0]:1080',
            'http://invalid.example:0', 'http://invalid.example:65536', 'http://invalid.example:80/path',
@@ -28,7 +30,7 @@ INVALID = ['http://0.0.0.0:80', 'http://[::]:80', 'http://0x0:80', 'socks5://[fe
            'socks5://a..b:1080', 'http://invalid.example:80\nallow *', None, {}, 123]
 INVALID += [f'http://invalid{char}example.org:8080' for char in ';{}#\'"\\`$|\x00\t']
 ALIASES = {'threeproxy': '3proxy', 'nginx_stream': 'nginx', 'prometheus_sd': 'prometheus'}
-COUNTS = {'3proxy': 4, 'squid': 1, 'nginx': 5, 'glider': 5, 'xray': 3, 'proxychains': 4,
+COUNTS = {'3proxy': 4, 'squid': 1, 'nginx': 4, 'glider': 4, 'xray': 3, 'proxychains': 4,
           'surge': 4, 'quantumult': 3, 'playwright': 4, 'prometheus': 5, 'zeroomega': 4,
           'curl': 4, 'telegram': 2, 'markdown': 5}
 
@@ -46,7 +48,7 @@ def emitted_count(key, content):
     if key == 'proxychains':
         return len(content.split('[ProxyList]\n')[1].splitlines())
     patterns = {
-        '3proxy': r'^parent \d+ \w+ \S+ \d+$', 'squid': r'^cache_peer \S+ parent \d+ 0 no-query round-robin name=p\d+$',
+        '3proxy': r'^parent \d+ \w+ \S+ \d+$', 'squid': r'^cache_peer \S+ parent \d+ 0 no-query no-digest no-netdb-exchange round-robin name=p\d+$',
         'nginx': r'^ +server \S+;$', 'glider': r'^forward=\w+://\S+$',
         'quantumult': r'^\w+=\S+, fast-open=false, udp-relay=false, tag=p\d+$',
         'curl': r'^curl ', 'telegram': r'^https://t\.me/socks\?server=\S+&port=\d+$',
@@ -56,6 +58,9 @@ def emitted_count(key, content):
 
 
 class ProgramTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(mock.patch.dict(os.environ, {'PROXY_WORKBENCH_SIGN': 'off'}))
+
     def test_registry_and_cli_choices(self):
         self.assertEqual(programs.PROGRAM_ALIASES, ALIASES)
         self.assertEqual(programs.PROGRAM_FORMAT_KEYS, (*COUNTS, *ALIASES))
@@ -96,20 +101,21 @@ class ProgramTests(unittest.TestCase):
                 self.assertFalse(res.fail_closed)
                 self.assertEqual(res.content, getattr(service, 'render_' + spec.renderer_name)(rows))
                 form = key in ('surge', 'quantumult')
-                self.assertEqual(res.verification, 'form_only' if form else 'real')
-                self.assertEqual('form only' in res.summary_en, form)
+                self.assertEqual(res.verification, 'form_only' if form else
+                                 'text' if canonical in ('telegram', 'markdown') else 'real')
+                self.assertEqual('by its form only' in res.summary_en, form)
                 self.assertEqual('только по форме' in res.summary_ru, form)
 
     def test_credentials_cannot_reach_content_or_metadata(self):
         for spec in programs.PROGRAM_SPECS:
             with self.subTest(key=spec.key):
                 scheme = spec.schemes[0]
-                row = dict(proxy=f'{scheme}://alice:canary@safe.example:8080', country='xx\ncanary')
+                row = dict(proxy=f'{scheme}://alice:canary@192.0.2.77:8080', country='xx\ncanary')
                 result = programs.render_program(spec.key, [row])
                 self.assertEqual(result.included, int(spec.key != '3proxy'))
                 wrapper = getattr(service, 'render_' + spec.renderer_name)
                 text = wrapper([row])
-                self.assertIn('safe.example', text)
+                self.assertIn('192.0.2.77', text)
                 for output in (result.content, json.dumps(result.meta()), text):
                     self.assertNotRegex(output, 'alice|canary|@')
                 self.assertEqual(wrapper(['http://alice:canary@unsafe.example:80/extra']), wrapper([]))
@@ -118,15 +124,16 @@ class ProgramTests(unittest.TestCase):
         markers = {'3proxy': 'deny *', 'squid': 'http_access deny all', 'nginx': 'deny all;',
                    'glider': 'forward=reject://', 'xray': '"outboundTag": "block"',
                    'proxychains': '[ProxyList]\nhttp 127.0.0.1 9', 'surge': 'FINAL,REJECT',
-                   'quantumult': 'final, reject', 'playwright': '[]', 'prometheus': '[]',
+                   'quantumult': 'final, reject', 'playwright': '"server": "http://127.0.0.1:9"', 'prometheus': '[]',
                    'zeroomega': '"+blocked"', 'curl': 'echo "No usable proxies" >&2\nexit 1',
                    'telegram': '# No usable SOCKS5 proxies.', 'markdown': '# No usable proxies.'}
         for key, marker in markers.items():
             with self.subTest(key=key):
                 empty = programs.render_program(key, [])
                 self.assertTrue(empty.fail_closed)
-                self.assertIn('never', empty.summary_en)
-                self.assertIn('прямое', empty.summary_ru)
+                self.assertIn('never lets anything out directly', empty.summary_en)
+                self.assertIn('не выпускает напрямую', empty.summary_ru)
+                self.assertEqual(empty.listen, ())
                 self.assertNotIn('direct', empty.content.lower())
                 self.assertNotIn('allow localhost', empty.content)
                 self.assertIn(marker, empty.content)
@@ -138,13 +145,23 @@ class ProgramTests(unittest.TestCase):
 
     def test_exact_reasons_and_cap(self):
         result = programs.render_program('threeproxy', [
-            'https://host.example:443', 'socks5h://host.example:1080', 'socks5://HOST.example:1080',
-            'http://localhost:0', 'http://other.example:80'], limit=1)
-        self.assertEqual(result.skipped_reasons, dict(invalid_address=1, unsupported_protocol=1, duplicate=1, limit=1))
+            'https://192.0.2.9:443', 'socks5h://192.0.2.8:1080', 'socks5://192.0.2.8:1080',
+            'http://localhost:0', 'http://192.0.2.7:80', 'http://name.example:80',
+            {'proxy': 'http://192.0.2.6:80', 'access_ref': 'access:one@1'}, 'http://me:secret@192.0.2.5:80'], limit=1)
+        self.assertEqual(result.skipped_reasons, dict(invalid_address=1, unsupported_protocol=1, duplicate=1, limit=1,
+                                                      host_name=1, needs_login=2))
         self.assertEqual(result.skipped_by_protocol, {'https': 1})
-        self.assertIn('parent 1000 socks5 host.example 1080', result.content)
+        self.assertIn('parent 1000 socks5 192.0.2.8 1080', result.content)
+        self.assertEqual(result.summary_en, '3proxy: 1 of 8 proxies are in the file, 7 are not. The program does not take '
+                         'this kind of proxy: https × 1; a password is needed, and the file carries none: 2; a name instead '
+                         'of an IP address, one dead name would stop the program: 1; not a valid address: 1; repeated: 1; '
+                         'over the limit of the file: 1. Start the program with this file and use http://127.0.0.1:3128.')
+        self.assertEqual(result.summary_ru, '3proxy: в файл вошло 1 из 8 прокси, не вошло 7. Программа не принимает такой '
+                         'вид прокси: https × 1; нужен пароль, а в файл он не пишется: 2; имя вместо IP-адреса, одно '
+                         'неработающее имя остановило бы программу: 1; неверный адрес: 1; повторы: 1; сверх предела файла: '
+                         '1. Запустите программу с этим файлом и укажите http://127.0.0.1:3128.')
         for key, cap in [('3proxy', 1000), ('squid', 200)]:
-            result = programs.render_program(key, (f'http://p.example:{i}' for i in range(1, cap + 2)), limit=2000)
+            result = programs.render_program(key, (f'http://192.0.2.1:{i}' for i in range(1, cap + 2)), limit=2000)
             self.assertEqual(result.included, cap)
             self.assertEqual(result.skipped_reasons['limit'], 1)
             self.assertEqual(emitted_count(key, result.content), cap)
@@ -162,9 +179,46 @@ class ProgramTests(unittest.TestCase):
         self.assertEqual(json.loads(formats.xray([]))['outbounds'], [dict(tag='block', protocol='blackhole', settings={})])
         self.assertIn('[policy]\nstatic=auto, p1, p2, p3\n\n[filter_local]\nfinal, auto', formats.quantumult(VALID))
 
+    def test_names_stay_out_where_one_dead_name_stops_the_program(self):
+        # Real answers: nginx "host not found in upstream", 3proxy "'parent' failed with code 5",
+        # proxychains "has invalid value or is not numeric". The others look a name up when they need it.
+        rows = ['http://gone.invalid:8080', 'http://192.0.2.1:80']
+        for spec in programs.PROGRAM_SPECS:
+            with self.subTest(key=spec.key):
+                result = programs.render_program(spec.key, rows)
+                strict = spec.key in ('3proxy', 'nginx', 'proxychains')
+                self.assertEqual(result.skipped_reasons['host_name'], int(strict))
+                if 'http' in spec.schemes:
+                    self.assertEqual('gone.invalid' in result.content, not strict)
+
+    def test_a_proxy_with_a_password_is_named_and_left_out(self):
+        for spec in programs.PROGRAM_SPECS:
+            for name in ('access_ref', 'access_id'):
+                with self.subTest(key=spec.key, name=name):
+                    row = {'proxy': f'{spec.schemes[0]}://192.0.2.1:80', name: 'access:canary@1'}
+                    result = programs.render_program(spec.key, [row])
+                    self.assertEqual(result.skipped_reasons['needs_login'], 1)
+                    self.assertTrue(result.fail_closed)
+                    self.assertNotIn('canary', result.content)
+
+    def test_the_address_to_use_is_named_only_when_something_answers_there(self):
+        ports = {'3proxy': ('http://127.0.0.1:3128',), 'squid': ('http://127.0.0.1:3128',),
+                 'glider': ('http://127.0.0.1:3128',), 'xray': ('socks5://127.0.0.1:1080',),
+                 'nginx': ('http://127.0.0.1:3128', 'socks5://127.0.0.1:1080', 'socks4://127.0.0.1:1081')}
+        for key in programs.PROGRAM_MAP:
+            with self.subTest(key=key):
+                result = programs.render_program(key, VALID)
+                self.assertEqual(result.listen, ports.get(key, ()))
+                self.assertEqual(result.meta()['listen'], result.listen)
+                for address in result.listen:
+                    self.assertIn(address.rpartition(':')[2], result.content)
+                self.assertEqual(programs.render_program(key, []).listen, ())
+        self.assertEqual(programs.render_program('nginx', ['socks4://192.0.2.1:1']).listen, ('socks4://127.0.0.1:1081',))
+
     def test_ipv6_and_shell_quoting(self):
         self.assertIn('cache_peer 2001:db8::1 parent 80', formats.squid(['http://[2001:db8::1]:80']))
         self.assertIn('forward=socks5://[2001:db8::4]:1080', formats.glider(VALID))
+        self.assertNotIn('https://', formats.glider(VALID))  # Glider stops with "unknown scheme 'https'".
         profile = json.loads(formats.zeroomega([VALID[3]]))['+p1']
         self.assertEqual(profile['fallbackProxy'], dict(scheme='socks5', host='[2001:db8::4]', port=1080))
         self.assertEqual(profile['bypassList'], [])
@@ -234,7 +288,7 @@ class ProgramSurfaceTests(unittest.TestCase):
         self.create('json')
         headers, body = self.get('/random?protocol=socks5&format=telegram')
         self.assertEqual(headers['X-Export-Included'], '1')
-        self.assertEqual(body, formats.telegram_links(self.rows).encode())
+        self.assertEqual(body, formats.telegram_links([row['proxy'] for row in self.rows]).encode())
         headers, body = self.get('/proxies?format=telegram&protocol=http&limit=1')
         self.assertEqual(headers['X-Export-Skipped'], '1')
         self.assertEqual(body, formats.telegram_links([]).encode())
