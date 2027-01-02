@@ -52,6 +52,8 @@ def main(argv=None):
             args.watch or args.list or args.history is not None or args.stop is not None
             or args.owner_vpn or args.blacklist):
         command.error('Use --ads, --search and --speed only for a one-off comparison.')
+    if args.format == 'csv' and (args.owner_vpn or args.ads or args.speed or args.search or args.search_url):
+        command.error('CSV is for a page check, --watch and --history. Leave out --format here.')
     if args.blacklist:
         if args.url or args.country or args.format == 'csv':
             command.error('--blacklist does not use --url, --country or CSV output.')

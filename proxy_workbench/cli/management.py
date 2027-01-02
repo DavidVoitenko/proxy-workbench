@@ -244,6 +244,9 @@ def _cmd_import(workbench, args, action):
         Path, WorkbenchError, _PublicRefusal, _busy_collection, _import_policy, _resolve_collection, emit, tr,
     )
 
+    if action not in ('', 'list', 'preview', 'commit'):
+        raise _PublicRefusal(tr(f'Неизвестное действие import: {action}. Возможны: preview, commit, list.',
+                                f'Unknown import action: {action}. Available: preview, commit, list.'))
     if action == 'list':
         rows = workbench.conn.execute(
             'SELECT id, collection_id, state, revision, created_at FROM import_batch '
@@ -261,6 +264,9 @@ def _cmd_import(workbench, args, action):
     # does not exist yet becomes an empty private collection instead of a
     # refusal that leaves them with no CLI way to start one.
     policy = _import_policy(args)
+    if action == 'preview':
+        # Everything up to the answer is undone: also a collection named for the first time.
+        workbench.conn.execute('BEGIN')
     collection_id = _resolve_collection(workbench, args.collection,
                                         create=bool(args.collection) and not policy.public_only)
     fmt = args.import_format or None
@@ -269,6 +275,17 @@ def _cmd_import(workbench, args, action):
         # its endpoints go into the same membership table as a flat list.
         document = path.read_text(encoding='utf-8', errors='strict')
         result = workbench.import_client_config(document, fmt)
+        if action == 'preview':
+            workbench.conn.rollback()
+            return emit(args, {'outcome': result.outcome, 'collection_id': _known(workbench, collection_id),
+                               'valid': len(result.endpoints), 'rejected': [str(item) for item in result.rejected],
+                               'ignored': list(result.ignored)},
+                        tr(f'Предпросмотр {fmt}: принято {len(result.endpoints)}, '
+                           f'отклонено {len(result.rejected)}; ничего не записано',
+                           f'{fmt} preview: {len(result.endpoints)} valid, '
+                           f'{len(result.rejected)} rejected; nothing was written'))
+        if busy := _busy_collection(workbench, collection_id):
+            raise WorkbenchError(busy, 'E_CONFLICT_BUSY')
         added = workbench.add_members(collection_id, [item.endpoint for item in result.endpoints])
         return emit(args, {'outcome': result.outcome, 'collection_id': collection_id,
                            'added': added, 'rejected': [str(item) for item in result.rejected],
@@ -278,7 +295,8 @@ def _cmd_import(workbench, args, action):
     source = workbench.import_source(path)
     plan = workbench.import_preview(source, collection_id, mode=args.merge, fmt=fmt, policy=policy)
     if action == 'preview':
-        return emit(args, plan.to_dict(),
+        workbench.conn.rollback()
+        return emit(args, dict(plan.to_dict(), collection_id=_known(workbench, collection_id)),
                     tr(f'Предпросмотр: принято {len(plan.valid)}, дубликатов {len(plan.duplicates)}, '
                        f'отклонено {len(plan.rejected)}; ничего не записано',
                        f'preview: {len(plan.valid)} valid, {len(plan.duplicates)} duplicates, '
@@ -294,6 +312,11 @@ def _cmd_import(workbench, args, action):
                    f'удалено {report.counts.get("removed", 0)}; коллекция {collection_id}',
                    f'import {report.state}: {report.counts.get("added", 0)} added, '
                    f'{report.counts.get("removed", 0)} removed; collection {collection_id}'))
+
+
+def _known(workbench, collection_id):
+    row = workbench.conn.execute('SELECT id FROM collections WHERE id=?', (collection_id,)).fetchone()
+    return row[0] if row else None
 
 
 def _busy_collection(workbench, collection_id):
@@ -358,13 +381,13 @@ def _cmd_preset(workbench, args, action):
     query = (args.items or [''])[1] if len(args.items) > 1 else args.name
     found = workbench.presets(query or '')
     rows = [{'id': preset.preset_id, 'version': preset.version, 'capability': preset.capability,
-             'title': preset.title_ru, 'verification': preset.verification,
+             'title': tr(preset.title_ru, preset.title_en), 'verification': preset.verification,
              'live_checked_on': preset.live_checked_on,
              'probes': [probe.url for probe in preset.probes]} for preset in found]
     return emit(args, rows, '\n'.join(
         f"{row['id']} v{row['version']} {row['capability']} {row['verification']} "
         f"{'live=' + str(row['live_checked_on']) if row['live_checked_on'] else 'live=never'} "
-        f"{len(row['probes'])} проб" for row in rows) or tr('Наборы не найдены.', 'no sets found'))
+        + tr(f"проб {len(row['probes'])}", f"probes {len(row['probes'])}") for row in rows) or tr('Наборы не найдены.', 'no sets found'))
 
 
 def _cmd_geo(workbench, args, action):

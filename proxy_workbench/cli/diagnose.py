@@ -61,7 +61,7 @@ def _cmd_diagnose(workbench, args, action):
     """Read local evidence or run the explicitly requested direct control."""
     from proxy_workbench.proxies.checks.engine import (
         Denylist, MIN_FRESHNESS_SECONDS, PRODUCT_NAME, PRODUCT_VERSION,
-        WorkbenchError, _diagnose_inputs, atomic, emit, schema, target_config, tr,
+        WorkbenchError, _diagnose_inputs, atomic, cli_messages, emit, target_config, tr,
     )
     from proxy_workbench.base import diagnostics
     if action in ('', 'funnel', 'zero', 'bundle'):
@@ -98,7 +98,11 @@ def _cmd_diagnose(workbench, args, action):
                            'the empty result is not explained: some rows passed the funnel'))
         return emit(args, {'zero': zero.to_dict()}, zero.render())
     if action == 'control':
-        config = target_config(args, denylist=Denylist.empty()) if (args.url or args.config) else None
+        chosen = any(getattr(args, name, None) for name in ('url', 'config', 'service', 'check_bundle'))
+        try:
+            config = target_config(args, denylist=Denylist.empty()) if chosen else None
+        except (ValueError, OSError) as exc:
+            raise WorkbenchError(cli_messages.explain(exc, 'config'), 'E_VALIDATION_FIELD') from None
         targets = (config or {}).get('targets') or ()
         limits = diagnostics.ControlLimits(max_redirects=0, request_profile=(config or {}).get('request_profile'))
         started = workbench.clock()
@@ -113,18 +117,24 @@ def _cmd_diagnose(workbench, args, action):
             f'Контроль: {body.get("state")} ({body.get("checked")} проверок, {body.get("code")})',
             f'control: {body.get("state")} ({body.get("checked")} checks, {body.get("code")})'))
     if action == 'health':
+        status = _diagnose_status(workbench) or {}
+        # The scope of the published results, as the window reports it. Without
+        # results there is no scope yet, and the report says so.
+        scope = dict(collection_id=status.get('collection_id'), profile_id=status['profile'],
+                     profile_revision=status.get('profile_revision') or 1) if status.get('profile') else None
         body = diagnostics.health_report(version=PRODUCT_VERSION,
-                                         schema_version=schema.SCHEMA_VERSION,
-                                         max_age_seconds=MIN_FRESHNESS_SECONDS).to_dict()
+                                         schema_version=workbench.conn.execute('PRAGMA user_version').fetchone()[0],
+                                         scope=scope, max_age_seconds=MIN_FRESHNESS_SECONDS).to_dict()
         # `HealthCheck.to_dict()` answers with the boolean `ok`; there is no
         # `state` field, so asking for it made every check look like a problem
         # and a healthy database reported "5 checks, 5 problems".  `state` is
         # accepted as an alias so a check that grows one keeps working.
         problems = [item for item in body.get('checks', [])
                     if not (item.get('ok', item.get('state') == 'ok'))]
-        return emit(args, body, tr(
+        return emit(args, body, '\n'.join([tr(
             f'Здоровье: проверок {len(body.get("checks", []))}, проблем {len(problems)}',
-            f'health: {len(body.get("checks", []))} checks, {len(problems)} problems'))
+            f'health: {len(body.get("checks", []))} checks, {len(problems)} problems')]
+            + [f'  {item["detail"]}. {item["action"]}' for item in problems]))
     if action == 'bundle':
         bundle = diagnostics.build_bundle(
             environment={'product': PRODUCT_NAME, 'version': PRODUCT_VERSION},

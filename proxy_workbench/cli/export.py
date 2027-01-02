@@ -111,14 +111,18 @@ def print_export_summary(report, command=None):
 def print_proxies(args, countries):
     """Working proxies from the latest export for shell scripts; like serve, no data lock."""
     from proxy_workbench.web.api import server as api
-    from proxy_workbench.proxies.checks.engine import tr
+    from proxy_workbench.proxies.checks.engine import country_criterion, filter_by_country, geoip, tr
 
     rows, _ = api.Exports(args.data / 'exports').load()
     query = {
-        'protocol': args.protocol, 'countries': countries, 'anonymity': args.min_anonymity,
+        'protocol': args.protocol, 'countries': (), 'anonymity': args.min_anonymity,
         'max_latency': args.max_latency, 'min_mbps': 0, 'hosting': '0' if args.no_hosting else '',
     }
     selected = api.select(rows, query)
+    exclude = geoip.parse_countries(args.country_exclude or '')
+    if countries or exclude:
+        selected = list(filter_by_country(selected, country_criterion(
+            countries, exclude, args.country_basis, args.country_unknown)).kept)
     if args.random:
         random.shuffle(selected)
     if args.top:
@@ -127,7 +131,7 @@ def print_proxies(args, countries):
         print(tr('Нет подходящих прокси: запустите проверку или ослабьте фильтры.',
                  'No matching proxies: run a check or relax the filters.'), file=sys.stderr)
         return 1
-    if args.format == 'json':
+    if args.json or args.format == 'json':
         print(json.dumps(selected, ensure_ascii=False, indent=1))
     else:
         for row in selected:
