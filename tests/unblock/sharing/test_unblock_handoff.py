@@ -471,6 +471,25 @@ class AuthenticityTests(SignedCase):
         else:
             self.assertIn('ZoneId=3', Path(f'{path}:Zone.Identifier').read_text())
 
+    @unittest.skipUnless(os.name == 'posix', 'POSIX special files and FIFOs')
+    def test_open_bundle_refuses_non_regular_file_without_blocking(self):
+        import signal
+
+        self.refuses('file_unreadable', handoff.open_bundle, Path('/dev/null'))
+        fifo = self.folder / 'pipe.pwopen'
+        os.mkfifo(fifo)
+
+        def _timeout(signum, frame):
+            raise TimeoutError('open_bundle blocked on FIFO')
+
+        old = signal.signal(signal.SIGALRM, _timeout)
+        signal.alarm(2)
+        try:
+            self.refuses('file_unreadable', handoff.open_bundle, fifo)
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old)
+
 
 class QrTests(Case):
     def test_a_set_of_keys_in_any_order_with_repeats(self):
