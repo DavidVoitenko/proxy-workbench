@@ -314,15 +314,11 @@ class Bench:
         for address in (NEAR, WORLD):
             base.output('sudo', 'ip', 'address', 'add', f'{address}/32', 'dev', 'lo')
         subprocess.run(['sudo', 'tee', '-a', '/etc/hosts'], input=f'{NEAR} {NAME}\n'.encode(), stdout=subprocess.DEVNULL, check=True)
-        page = http.server.ThreadingHTTPServer((WORLD, 0), World)
+        base.output('sudo', 'sysctl', '-w', 'net.ipv4.ip_unprivileged_port_start=80')
+        page = http.server.ThreadingHTTPServer((WORLD, 80), World)
         threading.Thread(target=page.serve_forever, daemon=True).start()
         stack.callback(page.shutdown)
-        base.output('sudo', 'iptables', '-t', 'nat', '-A', 'OUTPUT', '-d', WORLD, '-p', 'tcp', '--dport', '80', '-j', 'REDIRECT',
-                    '--to-ports', str(page.server_address[1]))
-        # REDIRECT leads to 127.0.0.1 for what begins on this machine, so the page listens there as well.
-        near = http.server.ThreadingHTTPServer(('127.0.0.1', page.server_address[1]), World)
-        threading.Thread(target=near.serve_forever, daemon=True).start()
-        stack.callback(near.shutdown)
+        require(parts.look('-', public=WORLD) == OPEN, 'page_unreachable_on_the_host')
         data, (binary, _, self.version) = split_tun.prepare_core(work)
         exit_ = stack.enter_context(parts.Exit(secrets.token_hex(16), ('first', 'second')))
         self.servers = [parts.Far(binary, work, exit_, 'first', NEAR), parts.Far(binary, work, exit_, 'second', NAME)]
@@ -350,7 +346,13 @@ class Bench:
         self.virtual.tell('system_reset')
         self.boot = self.virtual.up(before=boot)
         self.enter()
-        wait(lambda: self.inside.now() == OPEN, 'virtual_computer_without_network', 40)
+        try:
+            wait(lambda: self.inside.now() == OPEN, 'virtual_computer_without_network', 40)
+        except CheckFailed as exc:
+            exc.detail = f'{self.inside.pages[-5:]}\n' + self.virtual.run(
+                f'ip address; ip route; nmcli device; nmcli connection; sudo cat /etc/netplan/*; resolvectl dns; curl -m 5 -sv http://{WORLD}/ 2>&1; '
+                'journalctl -b -u NetworkManager --no-pager | tail -40', 40, False)
+            raise
         self.before = self.inside.do('machine')
         print('inside:', json.dumps(self.before), file=sys.stderr, flush=True)
         self.inside.do('begin', 120)

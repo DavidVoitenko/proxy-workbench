@@ -66,8 +66,9 @@ class Case:
 
     @property
     def name(self):
-        return ' '.join((self.act, f'+{self.after:g}s' if self.act not in STANDING else '', 'without', '+'.join(
-            self.victims), 'promised' if self.promise else '')).replace('  ', ' ').strip()
+        return ' '.join(filter(None, (
+            self.act, f'+{self.after:g}s' if self.act not in STANDING else '', 'without ' + '+'.join(self.victims) if self.victims
+            else 'the card', 'promised' if self.promise else '')))
 
 
 def cases(browser):
@@ -85,6 +86,8 @@ def cases(browser):
         found += [Case('pausing', (one,), promise, after) for one in inner[:2] for after in (.1, 2.0)]
         found += [Case('disconnecting', (one,), promise, after) for one in inner[:3] for after in (.02, .2, .6)]
         found += [Case('returning', ('program',), promise, after) for after in (.5, 2.0)]
+        if not browser:                         # Nobody dies: only the card goes, or comes back.
+            found += [Case(act, (), promise, 1.0) for act in ('leaving', 'entering')]
         if sys.platform != 'linux':             # There `neverdark_power_linux.py` does more of it with a virtual computer.
             found += [Case('unplugged', ('network',), promise)]
     return found
@@ -105,7 +108,7 @@ class Bench:
         self.program = parts.Program(data, dict(test_url=f'http://{PAGE}/generate_204', ask='/usr/bin/sudo'),
                                      self.work / 'program.log')
         stack.callback(self._sweep)
-        self.promise, self.before = None, self.machine()
+        self.wishes, self.known, self.before = None, False, self.machine()
 
     def _sweep(self):
         found = self.program.parts()
@@ -129,23 +132,27 @@ class Bench:
     def options(self, promise):
         return dict(device=not self.browser, system_proxy=self.browser, kill_switch=promise, mode='all', auto=False)
 
-    def settle(self, promise, on):
-        """The application runs with these wishes and is connected, or not. Nothing of the case before is left."""
+    def settle(self, promise, act):
+        """The application runs with these wishes and is connected, or not yet. Nothing of the case before is left."""
         if self.program.pid() is None:
             self.program.begin()
         for server in self.servers:
             if server._child is None:
                 server.start()
-        if self.promise is None:
+        if not self.known:
             self.program.ask('add', text='\n'.join(server.key for server in self.servers))
+            self.known = True
+        wishes, self.promise = self.options(promise), promise
+        if act == 'entering':
+            wishes.update(device=False, system_proxy=True)
         phase = self.program.view()['phase']
-        if phase != 'stopped' and (self.promise != promise or not on or phase != 'connected'):
+        if phase != 'stopped' and (self.wishes != wishes or act == 'connecting' or phase != 'connected'):
             self.stop()
-        if self.promise != promise:
-            self.program.ask('save_options', **self.options(promise))
-            self.promise = promise
-        if on and self.program.view()['phase'] != 'connected':
-            self.program.ask('start', **self.options(promise))
+        if self.wishes != wishes:
+            self.program.ask('save_options', **wishes)
+            self.wishes = wishes
+        if act != 'connecting' and self.program.view()['phase'] != 'connected':
+            self.program.ask('start', **wishes)
             self.phase('connected', 60)
 
     def phase(self, wanted, seconds):
@@ -177,6 +184,9 @@ class Bench:
             view = self.program.view()
             rows = [row['id'] for row in self.program.state()['nodes']]
             self.program.ask('select', id=next(row for row in rows if row != view['current']['id']))
+        elif act in ('leaving', 'entering'):
+            self.program.ask('start', **dict(self.options(self.promise), device=act == 'entering', system_proxy=act == 'leaving'))
+            self.wishes = None
         elif act == 'returning':
             parts.kill(self.program.pid())
             self.program.child.wait(10)
@@ -214,7 +224,7 @@ def quiet(watch, since, least, most, done):
 def play(bench, case):
     """One case from its beginning to an ordinary end. Returns the measured row with the faults in words."""
     program, faults, row = bench.program, [], dict(case=case.name)
-    bench.settle(case.promise, on=case.act not in ('connecting',))
+    bench.settle(case.promise, case.act)
     alive = not {'program'} & {*case.victims} or case.act == 'asleep'
     with parts.Watch(bench.word, program, True) as watch:
         time.sleep(1.2)
@@ -236,7 +246,7 @@ def play(bench, case):
             parts.unplug(12)
         else:
             parts.kill(*victims)
-        for server in bench.servers[:{'server': 1, 'servers': 2}.get(case.victims[0], 0)]:
+        for server in bench.servers[:{('server',): 1, ('servers',): 2}.get(case.victims, 0)]:
             server.stop()
         over = time.monotonic() if case.act in ('asleep', 'unplugged') else hit
         silent = case.victims == ('servers',)

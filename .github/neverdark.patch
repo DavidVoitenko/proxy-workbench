@@ -1,5 +1,25 @@
+diff --git a/proxy_workbench/unblock/connection/elevated.py b/proxy_workbench/unblock/connection/elevated.py
+index 8cad90a51..f7e706e35 100644
+--- a/proxy_workbench/unblock/connection/elevated.py
++++ b/proxy_workbench/unblock/connection/elevated.py
+@@ -417,6 +417,7 @@ class Device:
+         self._lock, self._number, self._waiting, self._streams = threading.Lock(), 0, {}, {}
+         self._channel = self._reader = self._question = None
+         self._ended, self._closing, self._gone, self.version = threading.Event(), False, set(), None
++        self.told = lambda: None                # Called at once when the process has ended, for whoever closes something then.
+ 
+     def runs(self, run):
+         """Whether this core still works."""
+@@ -533,6 +534,7 @@ class Device:
+             for box in (*waiting.values(), *streams.values()):
+                 with suppress(queue.Full):      # Nobody reads a full one any more, or `lines` notices the end itself.
+                     box.put_nowait(None)
++            self.told()
+ 
+     def _heard(self, message):
+         run = message.get('run')
 diff --git a/proxy_workbench/unblock/connection/runtime.py b/proxy_workbench/unblock/connection/runtime.py
-index 9280a1813..fd2b4601e 100644
+index 9280a1813..0fe547a31 100644
 --- a/proxy_workbench/unblock/connection/runtime.py
 +++ b/proxy_workbench/unblock/connection/runtime.py
 @@ -100,7 +100,7 @@ class Ruled:
@@ -51,7 +71,36 @@ index 9280a1813..fd2b4601e 100644
      def serving(self):
          """Whether a system proxy may keep pointing at the port."""
          if self._stop.is_set() or self._state == 'off':
-@@ -1770,6 +1784,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -802,6 +816,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+             device.__enter__()
+         finally:
+             self._asking = False
++        device.told = self._kick.set            # Its end is seen now and not at the next look, a second later.
+         self._event('device_allowed')
+         if sys.platform == 'win32':
+             from . import elevated
+@@ -1058,7 +1073,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+             known = self._current if self._current in members and self._still(self._current, options) else None
+             if known or self.closes:
+                 core.controller.select(OPEN, known or REJECT)
+-            self._barrier.close()
++            if self._barrier is not None:
++                self._barrier.close()
+             try:
+                 core.listen(self.port)
+             except UnblockError:
+@@ -1586,7 +1602,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+                 return
+             self._keep_port()               # Windows can refuse it while connections of the old core are closing.
+             try:
+-                if self._barrier is None:
++                # On macOS a port that a core of the administrator has left is his for half a minute, and the next core of the
++                # card is his as well. Waiting here would leave the whole computer without internet for that time.
++                if self._barrier is None and self._device is None:
+                     raise UnblockError('port_unavailable')
+                 self._launch(self._pool, live if epoch == self._epoch else self._live, self._options)
+             except UnblockError as exc:
+@@ -1770,6 +1788,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
              if self._state != 'on':
                  self._enter('on')
                  self._event('node_found', self._node(self._current))
@@ -97,7 +146,7 @@ index c52b6d36d..4dedb3440 100644
              running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],
              weak_link=bool(running and settings.get('weak_link')), two_paths=bool(on and row.get('two_paths')),
 diff --git a/proxy_workbench/unblock/service/service.py b/proxy_workbench/unblock/service/service.py
-index d29c4af36..2fc1b7807 100644
+index d29c4af36..ad87cebc7 100644
 --- a/proxy_workbench/unblock/service/service.py
 +++ b/proxy_workbench/unblock/service/service.py
 @@ -367,9 +367,13 @@ class Service:
@@ -115,6 +164,16 @@ index d29c4af36..2fc1b7807 100644
          while (waiting := system.status()['state'] == 'recovery') and time.monotonic() < end:
              time.sleep(.1)
          if not waiting:                     # The recovery process of the switch usually finishes first.
+@@ -945,6 +949,9 @@ class Service:
+         if row['event'] in ('online', 'network_changed', 'woke'):
+             from . import wake as service_wake
+             service_wake.on_session_event(self, row['event'])
++        if row['event'] == 'device_lost':       # Other programs go directly already. The browser is closed now, not in a second.
++            from . import wake as service_wake
++            service_wake.nudge(self)
+         if row['event'] == 'probe_failed':
+             return None if self.pause.active else self.loop.submit(self.auto.doubt())
+         if row['event'] == 'node_rejected' and row.get('node'):
 diff --git a/tests/unblock/connection/test_silent_servers.py b/tests/unblock/connection/test_silent_servers.py
 new file mode 100644
 index 000000000..a225d917e
