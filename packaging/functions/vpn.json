@@ -5764,8 +5764,8 @@
   "en": "Turn the VPN off in an hour",
   "what_ru": "VPN работает как обычно и выключается сам. Отключение можно отменить.",
   "what_en": "The VPN works as usual and ends by itself. The end can be cancelled.",
-  "where": "Интернет → Пауза → Отключить через час",
-  "where_en": "Internet → Pause → Turn off in an hour",
+  "where": "Интернет → Пауза → Выключить совсем через час",
+  "where_en": "Internet → Pause → Turn off completely in an hour",
   "guide": "docs/start/connect.ru.md",
   "guide_ok": true
  },

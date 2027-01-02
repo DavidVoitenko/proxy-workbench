@@ -76,7 +76,15 @@ class WhatsNewDataTests(unittest.TestCase):
         texts_path = ROOT / '.loop' / 'texts.json'
         if texts_path.is_file():
             queued = json.loads(texts_path.read_text(encoding='utf-8'))
-            self.assertEqual(sorted(expected - set(queued)), [])
+            cats = _catalogs()
+            untranslated = {
+                key for key in expected
+                if any(key not in words[0] for code, words in cats.items() if code not in ('en', 'ru'))
+            }
+            self.assertEqual(sorted(untranslated - set(queued)), [])
+            for key in expected & set(queued):
+                self.assertEqual(queued[key]['en'], en[key], key)
+                self.assertEqual(queued[key]['ru'], ru[key], key)
 
         for code, words in (('en', en), ('ru', ru)):
             for row in [*data['items'], *data.get('waiting', [])]:

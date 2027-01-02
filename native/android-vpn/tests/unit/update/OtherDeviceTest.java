@@ -75,7 +75,12 @@ public final class OtherDeviceTest {
             expect(OtherDevice.here() == kind && Updates.fileName(VERSION).equals(OtherDevice.name(VERSION, kind)), "The own kind " + kind);
         }
         expect(OtherDevice.of("workbench-keys.pwb") == null && OtherDevice.of("evil-android-armv7.apk") == null
-            && OtherDevice.of("workbench-vpn-4.8.0-android-mips.apk") == null, "Another file has no kind");
+            && OtherDevice.of("workbench-vpn-4.8.0-android-mips.apk") == null
+            && OtherDevice.of("workbench-vpn--android-armv7.apk") == null
+            && OtherDevice.of("workbench-vpn-../evil-android-armv7.apk") == null
+            && OtherDevice.of("workbench-vpn-bad-android-armv7.apk") == null
+            && OtherDevice.of("workbench-vpn-0.1-android-armv7.apk") == OtherDevice.Kind.BOX
+            && OtherDevice.of("workbench-vpn-4.8.0-android-armv7.apk") == OtherDevice.Kind.BOX, "Another file has no kind");
         Updates.installed("/data/app/x/lib/arm64");
 
         Path work = Files.createTempDirectory("other-device");
@@ -214,6 +219,28 @@ public final class OtherDeviceTest {
                 expect(failure.code.equals("mirrors_failed"), "Withdrawn version: " + failure.code);
             }
             expect(web.asked.isEmpty(), "Previously withdrawn version must not touch network");
+
+            // 7. Withdrawn version aborts immediately, notifies observer, and does not fall back to a later custom mirror.
+            Updates.Mirror custom = Updates.own("https://files.example/app");
+            List<Updates.Mirror> withCustom = Arrays.asList(Updates.GITHUB, Updates.GITHUB_RAW, custom);
+            web = new Web();
+            web.pages.put(Updates.GITHUB_RAW.catalog(), spareNote(pair, "", name, good, "\"" + VERSION + "\"", "", true));
+            web.pages.put(custom.file(VERSION, "", name), good);
+            List<String> seenWithdrawn = new ArrayList<>();
+            long[] seenFloor = {0L};
+            try {
+                OtherDevice.take(folder, VERSION, OtherDevice.Kind.BOX, own, withCustom, web, web,
+                    Collections.emptySet(), 0L, (w, f) -> {
+                        seenWithdrawn.addAll(w);
+                        seenFloor[0] = f;
+                    });
+                throw new AssertionError("Withdrawn version fell back to custom mirror");
+            } catch (OpenNodes.Failure failure) {
+                expect(failure.code.equals("mirrors_failed"), "Withdrawn version must not fall back to custom mirror");
+            }
+            expect(!web.asked.contains(custom.file(VERSION, "", name)), "Custom mirror must not be queried for withdrawn version");
+            expect(seenWithdrawn.equals(Collections.singletonList(VERSION)) && seenFloor[0] == 1L,
+                "Observer must receive withdrawn version and floor");
         } finally {
             SpareNote.keys = savedKeys;
         }

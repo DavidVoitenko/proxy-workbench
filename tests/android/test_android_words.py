@@ -29,6 +29,8 @@ class Undo(unittest.TestCase):
         undo = read('servers/Undo')
         last = undo[undo.index('public static LastChange last('):undo.index('public static void added(')]
         self.assertIn('forget(context);', last)
+        keep = undo[undo.index('private static void keep('):undo.index('public static LastChange last(')]
+        self.assertIn('if (kept) forget(context);', keep)
 
 
 class Picture(unittest.TestCase):

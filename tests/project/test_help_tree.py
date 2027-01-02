@@ -51,6 +51,7 @@ class HelpTreeTests(unittest.TestCase):
             self.assertTrue((ROOT / f'native/android-vpn/res/drawable/line_{icon}.xml').is_file(), icon)
         for name in ('native/android-vpn/build.sh', 'native/android-vpn/release/release.py', 'packaging/fdroid/build.sh'):
             self.assertIn('assets/help_tree.json', (ROOT / name).read_text(encoding='utf-8'), name)
+        self.assertIn('seen == null || (seen.step == null && seen.nets.isEmpty())', screen)
 
     def test_the_phone_leads_there_from_an_error_from_help_and_from_the_self_check(self):
         screens = ROOT / 'native/android-vpn/src/screens'

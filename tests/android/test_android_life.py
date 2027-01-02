@@ -309,5 +309,12 @@ class Night(unittest.TestCase):
             self.assertEqual((fill_texts.fill(res), fill_texts.fill(res)), (1, 0))
             self.assertIn('<string name="b">Two *</string>', (res / "values-de/trial-words.xml").read_text(encoding="utf-8"))
             self.assertFalse((res / "values-night/trial-words.xml").exists())
+            (res / "values/strings.xml").write_text(
+                '<resources><string name="a">One</string><string name="b">Two</string><string name="c">Three</string></resources>',
+                encoding="utf-8")
+            self.assertEqual(fill_texts.fill(res), 1)
+            trial = (res / "values-de/trial-words.xml").read_text(encoding="utf-8")
+            self.assertIn('<string name="b">Two *</string>', trial)
+            self.assertIn('<string name="c">Three *</string>', trial)
         workflow = (PHONE.parents[1] / ".github/workflows/android-tv.yml").read_text(encoding="utf-8")
         self.assertIn("if: inputs.trial\n        run: python3 -I -B native/android-vpn/tests/device/fill_texts.py", workflow)

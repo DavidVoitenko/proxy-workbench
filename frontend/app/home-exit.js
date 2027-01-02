@@ -196,7 +196,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       const line = node('li', 'ob-guest'), name = node('strong', 'ob-name', device.name);
       const show = button('phone.show', () => work('homeexit', async () => showCode(await task('homeexit.code', {device: device.id}))), 'button light compact');
       const remove = button('devices.remove', () => {
-        const last = [text('confirmRemove', {name: device.name}), tools().homeexit?.meeting && text(devices.length > 1 ? 'removeMet' : 'removeLast')];
+        const last = [text('confirmRemove', {name: device.name}), tools().homeexit?.meeting?.host && text(devices.length > 1 ? 'removeMet' : 'removeLast')];
         if (!window.confirm(last.filter(Boolean).join(' '))) return;
         return work('homeexit', async () => {
           await task('homeexit.remove', {device: device.id});
@@ -219,7 +219,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     part('live').hidden = !part('setup').hidden;
     part('add').hidden = !on;
     write(part('now'), on ? home.phase === 'running' ? text('on', {count: home.online || 0}) : text('restoring') : home.waiting && !saved?.asks ? text('waiting') : '');
-    const point = home.meeting, notes = !on ? [] : [home.vpn && text('vpnOn'),
+    const point = home.meeting?.host ? home.meeting : null, notes = !on ? [] : [home.vpn && text('vpnOn'),
       point && text(point.silent ? 'meetingSilent' : 'meetingOn', {host: point.host}), home.only_ipv6 && text('s.ipv6'),
       text(home.away ? 'away' : 'notAway'), point && !home.away && text('notMet'), home.hidden && !home.asks && text('openKnown')].filter(Boolean);
     drawQuestion(home);

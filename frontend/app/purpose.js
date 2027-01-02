@@ -118,7 +118,7 @@
   }
 
   function drawFaster() {
-    const offer = state().faster, busy = running('faster.switch'), failed = failure('faster.switch');
+    const offer = live() ? state().faster : null, busy = running('faster.switch'), failed = live() ? failure('faster.switch') : '';
     at('faster-bar').hidden = !offer && !failed;
     at('faster-switch').hidden = !offer;
     at('faster-switch').disabled = busy;

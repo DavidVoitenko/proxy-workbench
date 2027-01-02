@@ -50,7 +50,14 @@ public final class OtherDevice {
 
     /** The kind of a file with the name of a release, or null. */
     public static Kind of(String name) {
-        for (Kind kind : Kind.values()) if (name.startsWith("workbench-vpn-") && name.endsWith("-android-" + kind.file + ".apk")) return kind;
+        if (name == null || !name.startsWith("workbench-vpn-")) return null;
+        for (Kind kind : Kind.values()) {
+            String tail = "-android-" + kind.file + ".apk";
+            if (name.endsWith(tail) && name.length() > 14 + tail.length()) {
+                String version = name.substring(14, name.length() - tail.length());
+                if (version.matches("[0-9]+(?:\\.[0-9]+){1,2}")) return kind;
+            }
+        }
         return null;
     }
 
@@ -108,11 +115,11 @@ public final class OtherDevice {
     /** Same as take(), enforcing saved withdrawals and spare_made floor and reporting newly seen note state. */
     public static File take(File folder, String version, Kind kind, Updates.Apk own, List<Updates.Mirror> mirrors, Updates.Source source,
             Updates.Inspector inspector, Set<String> gone, long lastMade, BiConsumer<Set<String>, Long> observed) throws IOException {
-        Set<String> withdrawn = new LinkedHashSet<>(gone);
+        Set<String> withdrawn = gone == null ? new LinkedHashSet<>() : new LinkedHashSet<>(gone);
         if (withdrawn.contains(version)) throw new OpenNodes.Failure("mirrors_failed");
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException();
         File target = file(folder, version, kind), part = new File(folder, target.getName() + ".part");
-        boolean strange = false;
+        boolean strange = false, withdrawnVersion = false;
         List<SpareNote> notes = null;
         long floor = Math.max(0L, lastMade);
         for (Updates.Mirror mirror : mirrors) {
@@ -130,13 +137,20 @@ public final class OtherDevice {
                                 notes.add(word);
                                 withdrawn.addAll(word.withdrawn);
                                 if (word.made > floor) floor = word.made;
+                                if (withdrawn.contains(version)) {
+                                    withdrawnVersion = true;
+                                    break;
+                                }
                             }
                         }
                         if (observed != null && (!withdrawn.isEmpty() || floor > lastMade)) {
                             observed.accept(Collections.unmodifiableSet(new LinkedHashSet<>(withdrawn)), floor);
                         }
                     }
-                    if (withdrawn.contains(version)) throw new OpenNodes.Failure("mirrors_failed");
+                    if (withdrawn.contains(version)) {
+                        withdrawnVersion = true;
+                        break;
+                    }
                     for (SpareNote each : notes) {
                         SpareNote.File candidate = each.made >= floor && each.version.equals(version) && Updates.hasCommit(each, mirror)
                             ? each.file(target.getName()) : null;
@@ -176,6 +190,7 @@ public final class OtherDevice {
                 if (!kept) part.delete();
             }
         }
+        if (withdrawnVersion) throw new OpenNodes.Failure("mirrors_failed");
         throw new OpenNodes.Failure(strange ? "unverified" : "mirrors_failed");
     }
 }

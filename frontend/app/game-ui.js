@@ -110,6 +110,8 @@ function setupGameUi(refresh) {
     const silentText = el('silent-text');
     const supported = Boolean(gameView && typeof gameView === 'object');
     section.hidden = !supported;
+    const tile = $('ob-ways-game');
+    if (tile) tile.hidden = !supported;
     if (!supported) return;
 
     if (toggle) toggle.checked = Boolean(gameView.enabled);

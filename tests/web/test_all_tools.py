@@ -254,6 +254,25 @@ class Tools(unittest.TestCase):
         expect(self.page.locator('#own-leaks')).to_be_focused()
         expect(self.page.locator('#tool-return-hint')).to_have_text('Press “Look”')
 
+    def test_search_finds_core_48_destinations_and_help_health_is_compact(self):
+        from playwright.sync_api import expect
+        self.tools(1280, 900)
+        for query, expected_title in (
+            ('contacted', 'What the program contacted'),
+            ('usual', 'What you have changed'),
+            ('trial call', 'Trial call'),
+            ('what is new', 'What is new'),
+            ('language', 'Language'),
+            ('theme', 'Theme'),
+        ):
+            with self.subTest(query=query):
+                self.page.locator('#tools-query').fill(query)
+                expect(self.page.locator('#tools-groups')).to_contain_text(expected_title)
+        self.page.evaluate("showTab('help')")
+        self.until("document.querySelector('#help-health')?.checkVisibility?.()")
+        height = self.page.evaluate("document.querySelector('#help-health').getBoundingClientRect().height")
+        self.assertLess(height, 180, f'#help-health too tall ({height}px)')
+
     def test_two_more_things_to_try_on_each_simple_page(self):
         from playwright.sync_api import expect
         self.tools()

@@ -36,7 +36,7 @@ The app for Android opens the same file and takes the servers from it.
    - removes the helper for the whole computer if you allowed **Do not ask any more**.
 
    A tick appears only after the app has looked again and found nothing of its own. A line without a tick says what is wrong or what only you can do. For example, on a Mac you remove a DNS profile yourself in the system settings. If you let the app write its address into the settings of git, pip or npm, a fifth step takes it out again.
-2. Your servers and passwords are still there. To delete them too, read what goes, tick **I understand** and press **Delete everything and close the app**. If the helper could not be removed, deletion stops so the app and instructions stay available. Otherwise the app closes, deletes its folders and the passwords in the password store of the system, looks again and tells the open page what it has found. This cannot be taken back.
+2. Your servers and passwords are still there. To delete them too, read what goes, tick **I understand that nothing can be brought back** and press **Delete everything and close the app**. If the helper could not be removed, deletion stops so the app and instructions stay available. Otherwise the app closes, deletes its folders and the passwords in the password store of the system, looks again and tells the open page what it has found. This cannot be taken back.
 3. Delete the app itself (always remove the helper in step 1 first, including for a portable copy on Windows and on a Mac).
 
 | System | How |

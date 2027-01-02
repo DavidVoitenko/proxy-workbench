@@ -69,7 +69,7 @@ Does a bank or a shop refuse VPN? You do not have to disconnect.
 - **Other devices.** Phones and TVs that get the VPN from this computer do without it during the pause. While a console is online through the hotspot of this computer, there is no pause.
 - **If pages are open already.** They connect anew at the start and at the end of a pause. A download can break off.
 
-**Turn off in an hour** is in the same place: the VPN works as usual and ends by itself. A shorter pause meanwhile changes nothing about that. Changed your mind? Press **Cancel auto turn off**.
+**Turn off completely in an hour** is in the same place: the VPN works as usual and ends by itself. A shorter pause meanwhile changes nothing about that. Changed your mind? Press **Cancel auto turn off**.
 
 <a id="previous-server"></a>
 

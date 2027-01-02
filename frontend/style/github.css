@@ -126,8 +126,8 @@ main:has(> #page-unblock.active) { position: relative; }
   .gh-share :is(.gh-main, .gh-quiet), .gh-small .gh-row > *, #gh-handoff { width: 100%; }
   #gh-invite .gh-row > .gh-main { flex: 2 1 160px; padding-inline: 12px; }
   #gh-invite .gh-row > .gh-quiet { flex: 1 1 108px; padding-inline: 12px; }
-  #gh-updated { flex-wrap: nowrap; }
-  #gh-updated .gh-thanks { display: none; }
+  #gh-updated { flex-wrap: wrap; border-radius: 20px; padding: 6px 8px 6px 14px; }
+  #gh-updated .gh-thanks:not(.wn-updated-btn) { display: none; }
   main:has(> #page-unblock.active) > #gh-updated { top: 60px; }
   #gh-updated:not([hidden]) ~ #page-unblock.ob-ready .ob-hero { padding-top: 46px; }
 }

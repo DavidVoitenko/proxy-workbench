@@ -5773,9 +5773,9 @@ const messages = {
     'whatsNew.wifi.title': "Sign in to hotel or cafe Wi-Fi",
     'whatsNew.wifi.text': "Open the network sign-in page in a separate window that closes by itself once you sign in.",
     'whatsNew.keys.title': "OpenVPN files and server links by a click",
-    'whatsNew.keys.text': "Connect an .ovpn file from work or study, or turn on opening server links from a chat with one click.",
+    'whatsNew.keys.text': "Turn on opening server links from a chat with one click, while .ovpn files open from the .conf or .ovpn link on the Internet tab.",
     'whatsNew.spare.title': "Updates when GitHub is closed",
-    'whatsNew.spare.text': "Turn on spare update places verified by the project signature, or drop a .pwpack file from a USB stick.",
+    'whatsNew.spare.text': "Turn on backup update places verified by the project signature, while .pwpack files from a USB stick open via Tools.",
     'whatsNew.usual.title': "What you have changed and a closed app",
     'whatsNew.usual.text': "See every setting that differs from the usual ones and bring them back, while a closed app leaves a clear tab instead of a browser error.",
     'whatsNew.helper.title': "Whole computer without a password each time",
@@ -5806,7 +5806,7 @@ const messages = {
     'workspace.guidesInside.title': "Guides without internet",
     'workspace.guidesInside.lead': "The essential guides are inside the program and open even when websites are unreachable.",
     'workspace.guidesInside.open': "Open the guides",
-    'workspace.guidesInside.openText': "Search, large print and printing without internet",
+    'workspace.guidesInside.openText': "Search and printing without internet",
     'workspace.issue.title': "Report a problem",
     'workspace.issue.editor': "Review and edit your report",
     'workspace.issue.steps': "Steps to reproduce",
@@ -8198,11 +8198,11 @@ const messages = {
     'workspace.observeDesk.invalid': "Check your origin, policy, phase and evidence file. Use a fresh policy with a matching run and revision.",
     'workspace.observeDesk.failed': "Could not finish the measurement. Check your observer and start a fresh run.",
     'workspace.observeDesk.privacy': "The report contains counts and verdicts. Raw browser candidates stay in this tab. The policy and optional evidence are processed in the local app.",
-    'workspace.trayPrefs.show': "Show the system tray icon",
+    'workspace.trayPrefs.show': "Show icon next to the clock (tray)",
     'workspace.trayPrefs.gateway': "Start the local gateway at login (127.0.0.1)",
     'workspace.trayPrefs.quiet': "Login starts the app without a browser window. The gateway choice applies at the next login. Launch the app again to open the interface.",
-    'workspace.trayPrefs.off': "The tray icon is off.",
-    'workspace.trayPrefs.running': "Tray icon active. Green means the gateway is running, amber indicates a check and red indicates an error.",
+    'workspace.trayPrefs.off': "The icon next to the clock is off.",
+    'workspace.trayPrefs.running': "Icon next to the clock is active. Green means the gateway is running, amber indicates a check and red indicates an error.",
     'workspace.trayPrefs.starting': "Starting the tray icon…",
     'workspace.trayPrefs.disabled': "This launch disabled the tray. Start again without --no-tray.",
     'workspace.trayPrefs.display': "The tray needs a graphical desktop session.",
@@ -9295,9 +9295,9 @@ const messages = {
     'workspace.unblock.job.wait': "Working…",
     'workspace.unblock.routes.title': "Which sites go through the connection",
     'workspace.unblock.routes.all': "Everything",
-    'workspace.unblock.routes.allHint': "All sites and programs.",
+    'workspace.unblock.routes.allHint': "All sites you open.",
     'workspace.unblock.routes.except': "Everything except",
-    'workspace.unblock.routes.exceptHint': "Listed sites open without the VPN. Each site will see your address.",
+    'workspace.unblock.routes.exceptHint': "Listed sites open without the VPN and see your real address.",
     'workspace.unblock.routes.listExcept': "Sites to open directly, one per line",
     'workspace.unblock.routes.system': "Use for the whole computer",
     'workspace.unblock.routes.systemHint': "Otherwise only in programs where you set the address yourself.",
@@ -10065,7 +10065,7 @@ const messages = {
     'workspace.unblock.ev.network': "The network changed",
     'workspace.unblock.ev.restarted': "The connection restarted",
     'workspace.unblock.ev.other': "The connection state changed",
-    'workspace.unblock.err.generic': "It did not work. Try again. If it repeats, open the details and send the code to the developers.",
+    'workspace.unblock.err.generic': "It did not work. Try again. If it repeats, write to us.",
     'workspace.unblock.err.badKey': "This does not look like a link or a proxy. Copy it once more, from the first letter to the last.",
     'workspace.unblock.err.emptyField': "The field is empty. Paste the whole link there, from the first letter to the last.",
     'workspace.unblock.err.badKind': "The app does not support this kind of server. Ask for another one where you got it.",
@@ -10865,7 +10865,7 @@ const messages = {
     'workspace.unblock.cloud.found': "Servers found: {count}. Choose one in the field above.",
     'workspace.unblock.program.choose': "Choose…",
     'workspace.unblock.routes.blocked': "Only sites from my list",
-    'workspace.unblock.routes.blockedHint': "Other sites open without the VPN. Each site will see your address.",
+    'workspace.unblock.routes.blockedHint': "Other sites open without the VPN and see your real address.",
     'workspace.unblock.routes.listBlocked': "Sites that go through the connection, one per line",
     'workspace.sys.heldByOpen': "“{tab}” is using the system proxy now.",
     'workspace.unblock.entry.copyKey': "Copy the key",
@@ -11982,9 +11982,9 @@ const messages = {
     'workspace.unblock.places.connectCountry': "Connect through {country}",
     'workspace.unblock.places.showAll': "Show all servers: {count}",
     'workspace.unblock.places.checkedNow': "checked just now",
-    'workspace.unblock.places.agoMin': "checked {count} min ago",
-    'workspace.unblock.places.agoHour': "checked {count} h ago",
-    'workspace.unblock.places.agoDay': "checked {count} d ago",
+    'workspace.unblock.places.agoMin': "checked {count}\u00a0min ago",
+    'workspace.unblock.places.agoHour': "checked {count}\u00a0h ago",
+    'workspace.unblock.places.agoDay': "checked {count}\u00a0d ago",
     'workspace.unblock.places.ban': "Never use it again",
     'workspace.unblock.places.banAsk': "This server will not be tried any more. You can take that back at the end of the page Countries.",
     'workspace.unblock.places.pardon': "Allow the servers you turned away: {count}",
@@ -12885,7 +12885,8 @@ const messages = {
     'workspace.unblock.pause.until': "Paused until {time}",
     'workspace.unblock.pause.note': "Sites open directly and see your address. The VPN comes back by itself at {time}.",
     'workspace.unblock.pause.now': "Turn on now",
-    'workspace.unblock.pause.off60': "Turn off in an hour",
+    'workspace.unblock.pause.off60': "Turn off completely in an hour",
+    'workspace.unblock.pause.offHint': "Or turn the VPN off after an hour and leave it off:",
     'workspace.unblock.pause.offAt': "Turns off at {time}",
     'workspace.unblock.pause.offCancel': "Cancel auto turn off",
     'workspace.unblock.pause.shared': "Other devices are online through this connection, so it cannot be paused.",
@@ -19165,9 +19166,9 @@ const messages = {
     'whatsNew.wifi.title': "Вход в Wi-Fi отеля или кафе",
     'whatsNew.wifi.text': "Открывает страницу входа в сеть в отдельном окне, которое закрывается само после входа.",
     'whatsNew.keys.title': "Файлы OpenVPN и ссылки нажатием",
-    'whatsNew.keys.text': "Подключайте файл .ovpn от работы или учёбы и включайте открытие ссылок на серверы из чата одним нажатием.",
+    'whatsNew.keys.text': "Включайте открытие ссылок на серверы из чата одним нажатием, а файлы .ovpn открываются по ссылке .conf или .ovpn на вкладке «Интернет».",
     'whatsNew.spare.title': "Обновления, когда GitHub закрыт",
-    'whatsNew.spare.text': "Включайте запасные адреса обновлений с проверкой подписи проекта или перетаскивайте файл .pwpack с флешки.",
+    'whatsNew.spare.text': "Включайте запасные адреса обновлений с проверкой подписи проекта, а файлы .pwpack с флешки открываются через «Инструменты».",
     'whatsNew.usual.title': "Что вы меняли и закрытая программа",
     'whatsNew.usual.text': "Смотрите все отличия от обычных настроек и возвращайте их обратно, а закрытая программа оставляет понятную вкладку вместо ошибки браузера.",
     'whatsNew.helper.title': "Весь компьютер без пароля каждый раз",
@@ -19198,7 +19199,7 @@ const messages = {
     'workspace.guidesInside.title': "Инструкции без интернета",
     'workspace.guidesInside.lead': "Главные инструкции лежат внутри программы и открываются, даже когда сайты недоступны.",
     'workspace.guidesInside.open': "Открыть инструкции",
-    'workspace.guidesInside.openText': "Поиск, крупный шрифт и печать без интернета",
+    'workspace.guidesInside.openText': "Поиск и печать без интернета",
     'workspace.issue.title': "Сообщить о проблеме",
     'workspace.issue.editor': "Проверьте и отредактируйте отчёт",
     'workspace.issue.steps': "Как повторить проблему",
@@ -21590,11 +21591,11 @@ const messages = {
     'workspace.observeDesk.invalid': "Проверьте адрес, политику, фазу и файл замера. Нужна действующая политика с совпадающими запуском и ревизией.",
     'workspace.observeDesk.failed': "Замер не завершён. Проверьте измеритель и начните новый запуск.",
     'workspace.observeDesk.privacy': "В отчёте только счётчики и выводы. Адреса кандидатов остаются во вкладке. Политику и дополнительный файл обрабатывает локальное приложение.",
-    'workspace.trayPrefs.show': "Показывать значок в трее",
+    'workspace.trayPrefs.show': "Показывать значок у часов (в трее)",
     'workspace.trayPrefs.gateway': "Включать локальный шлюз при входе (127.0.0.1)",
     'workspace.trayPrefs.quiet': "При входе программа запускается без окна браузера. Выбор шлюза действует со следующего входа. Чтобы открыть интерфейс, запустите программу ещё раз.",
-    'workspace.trayPrefs.off': "Значок в трее выключен.",
-    'workspace.trayPrefs.running': "Значок в трее активен. Зелёный означает, что шлюз работает, жёлтый — идёт проверка, красный — ошибка.",
+    'workspace.trayPrefs.off': "Значок у часов выключен.",
+    'workspace.trayPrefs.running': "Значок у часов включён. Зелёный — работает шлюз, жёлтый — идёт проверка, красный — ошибка.",
     'workspace.trayPrefs.starting': "Значок загружается…",
     'workspace.trayPrefs.disabled': "В этом сеансе трей отключён. Перезапустите программу без --no-tray.",
     'workspace.trayPrefs.display': "Для трея нужен графический сеанс рабочего стола.",
@@ -22687,9 +22688,9 @@ const messages = {
     'workspace.unblock.job.wait': "Выполняем…",
     'workspace.unblock.routes.title': "Какие сайты идут через подключение",
     'workspace.unblock.routes.all': "Все",
-    'workspace.unblock.routes.allHint': "Все сайты и программы.",
+    'workspace.unblock.routes.allHint': "Все сайты, которые вы открываете.",
     'workspace.unblock.routes.except': "Все, кроме",
-    'workspace.unblock.routes.exceptHint': "Сайты из списка откроются без VPN. Каждый сайт увидит ваш адрес.",
+    'workspace.unblock.routes.exceptHint': "Сайты из списка откроются без VPN и увидят ваш настоящий адрес.",
     'workspace.unblock.routes.listExcept': "Сайты, которые открывать напрямую, по одному в строке",
     'workspace.unblock.routes.system': "Для всего компьютера",
     'workspace.unblock.routes.systemHint': "Иначе только в программах, где вы сами укажете адрес.",
@@ -23457,7 +23458,7 @@ const messages = {
     'workspace.unblock.ev.network': "Сеть сменилась",
     'workspace.unblock.ev.restarted': "Подключение перезапущено",
     'workspace.unblock.ev.other': "Состояние подключения изменилось",
-    'workspace.unblock.err.generic': "Не получилось. Повторите. Если ошибка не проходит, откройте подробности и отправьте код разработчикам.",
+    'workspace.unblock.err.generic': "Не получилось. Повторите. Если ошибка не проходит, напишите нам.",
     'workspace.unblock.err.badKey': "Это не похоже на ссылку или прокси. Скопируйте ещё раз, от первой буквы до последней.",
     'workspace.unblock.err.emptyField': "Поле пустое. Вставьте туда ссылку целиком, от первой буквы до последней.",
     'workspace.unblock.err.badKind': "Приложение не поддерживает такой вид сервера. Попросите другой у того, кто его дал.",
@@ -24257,7 +24258,7 @@ const messages = {
     'workspace.unblock.cloud.found': "Найдено серверов: {count}. Выберите нужный в поле выше.",
     'workspace.unblock.program.choose': "Выбрать…",
     'workspace.unblock.routes.blocked': "Только сайты из моего списка",
-    'workspace.unblock.routes.blockedHint': "Остальные сайты откроются без VPN. Каждый сайт увидит ваш адрес.",
+    'workspace.unblock.routes.blockedHint': "Остальные сайты откроются без VPN и увидят ваш настоящий адрес.",
     'workspace.unblock.routes.listBlocked': "Сайты, которые идут через подключение, по одному в строке",
     'workspace.sys.heldByOpen': "Системный прокси сейчас использует «{tab}».",
     'workspace.unblock.entry.copyKey': "Копировать ключ",
@@ -24865,7 +24866,7 @@ const messages = {
     'workspace.unblock.devices.ways': "Подключить телефон, телевизор, приставку или роутер",
     'workspace.unblock.devices.which': "Что вы хотите подключить?",
     'workspace.unblock.devices.android': "Телефон Android",
-    'workspace.unblock.devices.tv': "Телевизор и приставка",
+    'workspace.unblock.devices.tv': "Телевизор и\u00a0приставка",
     'workspace.unblock.winhot.start': "Раздать VPN по Wi-Fi",
     'workspace.unblock.winhot.stop': "Выключить раздачу и вернуть настройки",
     'workspace.unblock.winhot.off': "Нужна Windows 11 24H2 или новее. Подключите весь компьютер через сервер VPN с защитой при обрыве связи. На приставке нужно будет указать DNS вручную.",
@@ -25374,9 +25375,9 @@ const messages = {
     'workspace.unblock.places.connectCountry': "Подключиться: {country}",
     'workspace.unblock.places.showAll': "Показать все серверы: {count}",
     'workspace.unblock.places.checkedNow': "проверен только что",
-    'workspace.unblock.places.agoMin': "проверен {count} мин назад",
-    'workspace.unblock.places.agoHour': "проверен {count} ч назад",
-    'workspace.unblock.places.agoDay': "проверен {count} д назад",
+    'workspace.unblock.places.agoMin': "проверен {count}\u00a0мин назад",
+    'workspace.unblock.places.agoHour': "проверен {count}\u00a0ч назад",
+    'workspace.unblock.places.agoDay': "проверен {count}\u00a0д назад",
     'workspace.unblock.places.ban': "Больше не использовать",
     'workspace.unblock.places.banAsk': "Приложение больше не будет пробовать этот сервер. Вернуть его можно в конце страницы «Страны».",
     'workspace.unblock.places.pardon': "Вернуть отключённые серверы: {count}",
@@ -26277,7 +26278,8 @@ const messages = {
     'workspace.unblock.pause.until': "Пауза до {time}",
     'workspace.unblock.pause.note': "Сайты открываются напрямую и видят ваш адрес. VPN включится сам в {time}.",
     'workspace.unblock.pause.now': "Включить сейчас",
-    'workspace.unblock.pause.off60': "Отключить через час",
+    'workspace.unblock.pause.off60': "Выключить совсем через час",
+    'workspace.unblock.pause.offHint': "Или просто выключить VPN через час:",
     'workspace.unblock.pause.offAt': "Отключится в {time}",
     'workspace.unblock.pause.offCancel': "Отменить отключение",
     'workspace.unblock.pause.shared': "Через это подключение выходят в интернет другие устройства, поэтому поставить его на паузу нельзя.",
@@ -31249,7 +31251,8 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     await showWay();
   }));
   function renderWay() {
-    const {running, meeting: point, hidden} = tools().sharing || {};
+    const {running, meeting, hidden} = tools().sharing || {};
+    const point = meeting?.host ? meeting : null;
     const lines = !running ? [] : [point && label('homeexit.' + (point.silent ? 'meetingSilent' : 'meetingOn'), {host: point.host}),
       hidden && label('help.addressOpen')].filter(Boolean);
     el('help-meeting').hidden = Boolean(running);
@@ -31643,7 +31646,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       const line = node('li', 'ob-guest'), name = node('strong', 'ob-name', device.name);
       const show = button('phone.show', () => work('homeexit', async () => showCode(await task('homeexit.code', {device: device.id}))), 'button light compact');
       const remove = button('devices.remove', () => {
-        const last = [text('confirmRemove', {name: device.name}), tools().homeexit?.meeting && text(devices.length > 1 ? 'removeMet' : 'removeLast')];
+        const last = [text('confirmRemove', {name: device.name}), tools().homeexit?.meeting?.host && text(devices.length > 1 ? 'removeMet' : 'removeLast')];
         if (!window.confirm(last.filter(Boolean).join(' '))) return;
         return work('homeexit', async () => {
           await task('homeexit.remove', {device: device.id});
@@ -31666,7 +31669,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     part('live').hidden = !part('setup').hidden;
     part('add').hidden = !on;
     write(part('now'), on ? home.phase === 'running' ? text('on', {count: home.online || 0}) : text('restoring') : home.waiting && !saved?.asks ? text('waiting') : '');
-    const point = home.meeting, notes = !on ? [] : [home.vpn && text('vpnOn'),
+    const point = home.meeting?.host ? home.meeting : null, notes = !on ? [] : [home.vpn && text('vpnOn'),
       point && text(point.silent ? 'meetingSilent' : 'meetingOn', {host: point.host}), home.only_ipv6 && text('s.ipv6'),
       text(home.away ? 'away' : 'notAway'), point && !home.away && text('notMet'), home.hidden && !home.asks && text('openKnown')].filter(Boolean);
     drawQuestion(home);
@@ -34394,6 +34397,8 @@ function setupGameUi(refresh) {
     const silentText = el('silent-text');
     const supported = Boolean(gameView && typeof gameView === 'object');
     section.hidden = !supported;
+    const tile = $('ob-ways-game');
+    if (tile) tile.hidden = !supported;
     if (!supported) return;
 
     if (toggle) toggle.checked = Boolean(gameView.enabled);
@@ -35334,7 +35339,7 @@ function setupGameUi(refresh) {
   }
 
   function drawFaster() {
-    const offer = state().faster, busy = running('faster.switch'), failed = failure('faster.switch');
+    const offer = live() ? state().faster : null, busy = running('faster.switch'), failed = live() ? failure('faster.switch') : '';
     at('faster-bar').hidden = !offer && !failed;
     at('faster-switch').hidden = !offer;
     at('faster-switch').disabled = busy;
@@ -37138,7 +37143,10 @@ function createDeskControls(kit) {
     const why = pause.can ? kit.tools().wifi?.running === true && 'pause.wifi' : pause.shared ? 'pause.shared' : session().phase !== 'connected' && 'ip.off';
     el('pause-why').hidden = !why;
     write(el('pause-why'), why ? label(why) : '');
-    el('pause-off').hidden = Boolean(asked) || resting || !pause.can;
+    const hideOff = Boolean(asked) || resting || !pause.can;
+    el('pause-off').hidden = hideOff;
+    el('pause-later').hidden = hideOff;
+    el('pause-off-hint').hidden = off || hideOff;
     write(el('pause-off'), label(off ? 'pause.offCancel' : 'pause.off60'));
     el('pause-off-at').hidden = !off;
     write(el('pause-off-at'), off ? label('pause.offAt', {time: clockTime(pause.until)}) : '');
@@ -37752,9 +37760,64 @@ function findToolDestinations() {
         aliases: [], overview: true, target, guide: true});
     }
   }
-  // Not a page of its own: it opens over any of them, see github.js.
+  // Not a page of its own: it opens over any of them, see github.js and whats-new.js.
   entries.push({title: uiLabel('github.about'), page: 'GitHub', overview: true, open: () => aboutProject.open(),
     aliases: ['github.star', 'github.tell', 'github.ideas', 'github.words', 'github.lists', 'github.news', 'issue.title'].map(key => uiLabel(key))});
+  if (typeof whatsNew !== 'undefined' && $('wn-dialog')) {
+    entries.push({title: t('whatsNew.door'), page: uiLabel('github.about'), overview: true, open: () => whatsNew.open(),
+      aliases: [t('whatsNew.doorText'), t('whatsNew.allChanges')]});
+  }
+  const openControl = (control, narrow) => {
+    const pick = narrow && $(narrow)?.checkVisibility?.() ? $(narrow) : $(control);
+    if (!pick) return;
+    pick.focus({preventScroll: true});
+    pick.click();
+  };
+  if ($('lang-toggle')) {
+    entries.push({title: t('shell.langLabel'), page: t('shell.settings'), overview: true,
+      open: () => openControl('lang-toggle', 'shell-gear'),
+      aliases: [t('lang.currentName')]});
+  }
+  if ($('theme-toggle')) {
+    entries.push({title: t('shell.themeLabel'), page: t('shell.settings'), overview: true,
+      open: () => openControl('theme-toggle', 'shell-gear'),
+      aliases: [t('shell.themeDark'), t('shell.themeLight')]});
+  }
+  const unblockAvailable = Boolean(document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])'));
+  if (unblockAvailable) {
+    const unblockPage = t('shell.unblock');
+    const openSheet = (sheetId, focusId = '') => {
+      const section = $(sheetId);
+      const target = section ? (section.querySelector(':scope > summary') || section) : $('page-unblock');
+      document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab: 'unblock', target, borrow: true}, cancelable: true}));
+      if (currentTab !== 'unblock') showTab('unblock');
+      if (focusId) setTimeout(() => {
+        const box = $(focusId);
+        if (!box) return;
+        if (!box.matches('summary, button, input, select, textarea, a[href], [tabindex]')) box.tabIndex = -1;
+        box.focus({preventScroll: true});
+        box.scrollIntoView({block: 'center', behavior: 'instant'});
+      }, 250);
+    };
+    if ($('ob-asked')) {
+      entries.push({title: t('workspace.unblock.asked.title'), page: unblockPage, overview: true,
+        open: () => openSheet('ob-asked'),
+        aliases: [t('workspace.unblock.asked.lead'), t('workspace.unblock.asked.reason.lists'),
+          t('workspace.unblock.asked.reason.updates'), t('workspace.unblock.asked.reason.check'),
+          t('workspace.unblock.asked.reason.address'), t('workspace.unblock.asked.reason.names'),
+          t('workspace.unblock.asked.reason.calls')]});
+    }
+    if ($('ob-usual')) {
+      entries.push({title: t('workspace.unblock.usual.title'), page: unblockPage, overview: true,
+        open: () => openSheet('ob-usual'),
+        aliases: [t('workspace.unblock.usual.lead'), t('workspace.unblock.usual.all')]});
+    }
+    if ($('ob-trial-call-card') && $('ob-check')) {
+      entries.push({title: t('purpose.trial.title'), page: unblockPage, overview: true,
+        open: () => openSheet('ob-check', 'ob-trial-call-card'),
+        aliases: [t('purpose.calls'), t('purpose.apps.title'), t('purpose.trial.hint'), 'Telegram', 'WhatsApp', 'Discord', 'Zoom']});
+    }
+  }
   for (const nav of document.querySelectorAll('.nav[data-tab]:not([data-unavailable])')) {
     const tab = nav.dataset.tab;
     const page = nav.querySelector('[data-i18n]')?.textContent || t('nav.' + tab);
@@ -38450,6 +38513,9 @@ function namesCountry(term) {
 function matchTools(entries, text) {
   const terms = toolSearchText(text).match(/[\p{L}\p{N}]+/gu) || [];
   if (!terms.length) return {exact: true, entries: []};
+  const whole = terms.join(' ');
+  const exactTitle = entries.filter(entry => toolSearchText(entry.title) === whole);
+  if (exactTitle.length) return {exact: true, entries: exactTitle};
   if (terms.some(namesCountry)) {
     const there = entries.filter(entry => ['country', 'bycountry'].includes(entry.name));
     if (there.length) return {exact: true, entries: /прокс|prox/.test(terms.join(' ')) ? there.reverse() : there};

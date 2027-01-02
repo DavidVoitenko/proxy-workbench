@@ -65,6 +65,17 @@ public final class HelpTreeTest {
         }
         expect(tree.place("trouble_blocked").equals("android/android-blocked"), "The words of the tree come first");
         expect(tree.place("trouble_clock").equals("all/clock") && tree.group("clock").open.equals("date"), "A wrong clock leads to the date");
+        expect(tree.place("health_title") == null, "Open-only row must not be returned as a step");
+        expect(tree.net("unknown").equals("unknown"), "Unknown network id falls back safely");
+        for (HelpTree.Seen seen : tree.device(HelpTree.HERE).see) {
+            if (!seen.say.startsWith("%")) continue;
+            String found = tree.place(seen.say.substring(1));
+            if (found != null && !found.startsWith("all/")) {
+                String[] parts = found.split("/");
+                HelpTree.Seen target = tree.seen(parts[0], parts[1]);
+                expect(target != null && (target.step != null || !target.nets.isEmpty()), "Dead place for " + seen.say + ": " + found);
+            }
+        }
         expect(tree.place("health_msg_engine_ok") == null && tree.place("nothing_like_this") == null, "What is fine needs no step");
 
         expect(HelpTree.guide("connect", "en").equals("https://proxyworkbench.com/start/connect.html"), "English");

@@ -26,7 +26,7 @@ Find the words that you see. Next to them is what to do.
 
 [Open blocked sites with one button](connect.md)
 
-- It did not work. Try again. If it repeats, open the details and send the code to the developers.
+- It did not work. Try again. If it repeats, write to us.
 - This is already running or already on. Wait a moment.
 - Something changed since the review. Look through it again and confirm.
 - The app lost track of this action. Start it again.

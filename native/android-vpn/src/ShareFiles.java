@@ -116,7 +116,8 @@ public final class ShareFiles extends ContentProvider {
         List<String> path = uri.getPathSegments();
         Context context = getContext();
         if (path.size() == 2 && path.get(0).equals("app")) {
-            File apk = new ApkFiles(context).file(OtherDevice.of(path.get(1)));
+            OtherDevice.Kind kind = OtherDevice.of(path.get(1));
+            File apk = kind == null ? null : new ApkFiles(context).file(kind);
             if (apk != null) return apk;
         }
         if (path.size() == 3 && path.get(0).equals("out") && path.get(1).matches("[0-9a-f-]{36}") && path.get(2).matches("[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}")) {
