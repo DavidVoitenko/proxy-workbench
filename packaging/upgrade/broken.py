@@ -111,21 +111,31 @@ class Updater:
         """The power goes. Everything that it has started goes with it."""
         if SYSTEM == 'windows':
             run('taskkill', '/F', '/T', '/PID', self.process.pid, check=False)
-            for name in ('proxy-workbench-gui.exe', 'proxy-workbench-cli.exe'):
-                run('taskkill', '/F', '/IM', name, check=False)
-            run('powershell', '-NoProfile', '-Command', "Get-Process | Where-Object { $_.Name -like 'proxy-workbench-*' } | Stop-Process -Force",
-                check=False)
         else:
             with suppress(OSError):
                 os.killpg(self.process.pid, signal.SIGKILL)
-            # The mounted program of an AppImage lives in a folder of its own, and this check has the name of the file in its words too.
-            for line in run('ps', '-axo', 'pid=,args=').stdout.splitlines():
-                pid, _, words = line.strip().partition(' ')
-                if words.startswith((str(self.place.program.parent), '/tmp/.mount_')):
-                    with suppress(OSError):
-                        os.kill(int(pid), signal.SIGKILL)
+        # A program that was being started at this very moment shows itself a little later.
+        quiet, end = 0, time.monotonic() + 30
+        while quiet < 4 and time.monotonic() < end:
+            quiet = 0 if self.sweep() else quiet + 1
+            time.sleep(.5)
         with suppress(subprocess.TimeoutExpired):
             self.process.wait(30)
+
+    def sweep(self):
+        """Kill what runs of ours. Returns whether there was anything."""
+        if SYSTEM == 'windows':
+            names = {line.split('"')[1] for line in run('tasklist', '/NH', '/FO', 'CSV').stdout.splitlines() if line.startswith('"proxy-workbench-')}
+            for name in names:
+                run('taskkill', '/F', '/T', '/IM', name, check=False)
+            return bool(names)
+        # The mounted program of an AppImage lives in a folder of its own, and this check has the name of the file in its words too.
+        found = [int(line.split()[0]) for line in run('ps', '-axo', 'pid=,args=').stdout.splitlines()
+                 if line.split(None, 1)[1].startswith((str(self.place.program.parent), '/tmp/.mount_'))]
+        for pid in found:
+            with suppress(OSError):
+                os.kill(pid, signal.SIGKILL)
+        return bool(found)
 
     def __exit__(self, *_):
         self.process.stdout.close()
@@ -278,8 +288,6 @@ def one(version, new, place, work):
             report['after_that'] = looks_right(place, before, (old,), lost, 'no room for the program')
 
     # The new version itself on a disk without any room: it may refuse to start, but it must not spoil anything.
-    place.clean()
-    place.data.mkdir(parents=True, exist_ok=True)
     again(place, old, files, copy)
     if SYSTEM == 'linux':
         # As after its own update: the new program under the name of the old file, so it has its data.

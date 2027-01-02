@@ -19,12 +19,15 @@ FOLDERS = ROOT / 'tests' / 'fixtures' / 'old-data'
 
 
 class OldData(unittest.TestCase):
-    def update(self, version):
+    def update(self, version, *, linked=False):
         # The control socket of a Mac needs a short path.
         with tempfile.TemporaryDirectory(dir='/tmp' if os.name == 'posix' else None, ignore_cleanup_errors=True) as work:
             work = Path(work).resolve()
             kept = folder.unpack(FOLDERS / f'{version}.zip', work)
             self.assertEqual(kept['version'], version)
+            if linked:
+                (work / 'data').rename(work / 'other disk')
+                (work / 'data').symlink_to(work / 'other disk', target_is_directory=True)
             # A link that was sent to somebody must go on working, without a word from either side. An invitation lasts only
             # minutes, so it is looked at with the clock of that day, and before the program runs.
             self.assertEqual(person.compare(kept['friends'], folder.friends(ROOT, work / 'data', 'read', kept['at'])), [])
@@ -38,7 +41,8 @@ class OldData(unittest.TestCase):
         self.update('4.3.0')
 
     def test_nothing_is_lost_after_an_update_from_4_7(self):
-        self.update('4.7.0')
+        """Here the data folder is a link to another disk, as people do it when the first one is small."""
+        self.update('4.7.0', linked=os.name == 'posix')
 
 
 class Person(unittest.TestCase):

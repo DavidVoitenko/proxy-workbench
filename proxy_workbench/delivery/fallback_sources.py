@@ -190,7 +190,7 @@ def _read_state(data: Path | None, *, strict_io: bool = False) -> dict:
     if data is None:
         return _empty_state()
     try:
-        path = local_files.local_path(Path(data) / SETTINGS_FILE)
+        path = local_files.local_path(Path(data)) / SETTINGS_FILE     # The folder itself may be a link to another disk.
         def _load_text():
             info = path.lstat()
             if not paths.regular_file(info) or info.st_size > MAX_BYTES:
