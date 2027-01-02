@@ -101,12 +101,17 @@ def network():
     run('ip', '-n', NET, 'address', 'add', SITE + '/24', 'dev', 'br0')
     for address in RESOLVERS:
         run('ip', '-n', NET, 'address', 'add', address + '/32', 'dev', 'br0')
+    run('ip', 'netns', 'exec', NET, 'sysctl', '-qw', 'net.ipv4.ip_forward=1', 'net.ipv4.conf.all.send_redirects=0',
+        'net.ipv4.conf.br0.send_redirects=0')
     for space, address in ((ME, MINE), (FRIEND, THEIRS), *((f'pwbc{name}', row['ip']) for name, row in SERVERS.items())):
         peer = 'v-' + space[4:]
         run('ip', '-n', NET, 'link', 'add', peer, 'type', 'veth', 'peer', 'name', 'eth0', 'netns', space)
         run('ip', '-n', NET, 'link', 'set', peer, 'master', 'br0', 'up')
         run('ip', '-n', space, 'link', 'set', 'eth0', 'up')
-        run('ip', '-n', space, 'address', 'add', address + '/24', 'dev', 'eth0')
+        # The person is behind a router, as at home. Else the friend would be a neighbour, and those are never asked through a VPN.
+        run('ip', '-n', space, 'address', 'add', address + ('/32' if space == ME else '/24'), 'dev', 'eth0')
+        if space == ME:
+            run('ip', '-n', space, 'route', 'add', SITE, 'dev', 'eth0')
         run('ip', '-n', space, 'route', 'add', 'default', 'via', SITE)
     for name, row in SERVERS.items():
         space = f'pwbc{name}'
@@ -727,7 +732,80 @@ def part_phone(folder, core, log):
     return found
 
 
-PARTS = dict(guests=part_guests, purposes=part_purposes, trial=part_trial, faster=part_faster, phone=part_phone)
+PAGE = '''async side => {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    window.pc = new RTCPeerConnection();
+    stream.getTracks().forEach(track => pc.addTrack(track, stream));
+    pc.ontrack = event => { window.heard = new Audio(); heard.srcObject = event.streams[0]; heard.play(); };
+    window.ready = async () => {
+        if (pc.iceGatheringState !== 'complete') await new Promise(done => pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && done()));
+        return pc.localDescription.sdp;
+    };
+    window.numbers = async () => {
+        const rows = [...(await pc.getStats()).values()], pair = rows.find(row => row.type === 'candidate-pair' && row.nominated && row.state === 'succeeded');
+        const sound = rows.find(row => row.type === 'inbound-rtp' && row.kind === 'audio') || {};
+        return {state: pc.connectionState, got: sound.packetsReceived || 0, lost: sound.packetsLost || 0, jitter_ms: Math.round((sound.jitter || 0) * 1000),
+                energy: sound.totalAudioEnergy || 0, round_ms: Math.round((pair?.currentRoundTripTime || 0) * 1000),
+                address: rows.find(row => row.id === pair?.remoteCandidateId)?.address};
+    };
+}'''
+
+
+def part_chromium(folder, core, log):
+    """Two browsers with an artificial microphone talk. One is on this computer behind the VPN, the other one at the friend.
+
+    What a real call gets has to agree with what the trial call has said about the same server.
+    """
+    from playwright.sync_api import sync_playwright
+    chrome, found = shutil.which('google-chrome') or shutil.which('chromium'), {}
+    require(chrome, 'there is no browser')
+    far = Path(folder) / 'browser-of-the-friend'
+    far.write_text(f'#!/bin/sh\nexec ip netns exec {FRIEND} {chrome} "$@"\n')
+    far.chmod(0o755)
+    for name, loss in (('calm', 0), ('wide', 5)):
+        person = Person(folder, core, log, (name,))
+        try:
+            person.connect(device=True)
+            time.sleep(4)
+            trial = person.job('calls.trial')['result']
+            with sync_playwright() as play:
+                def browser(path):
+                    opened = play.chromium.launch(executable_path=str(path), headless=True, args=[
+                        '--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
+                        '--disable-features=WebRtcHideLocalIpsWithMdns', '--autoplay-policy=no-user-gesture-required'])
+                    page = opened.new_context(ignore_https_errors=True).new_page()
+                    page.goto('https://www.gstatic.com/')
+                    page.evaluate(PAGE)
+                    return opened, page
+                (one, here), (two, there) = browser(chrome), browser(far)
+                here.evaluate('async () => pc.setLocalDescription(await pc.createOffer())')
+                there.evaluate('''async sdp => { await pc.setRemoteDescription({type: 'offer', sdp}); await pc.setLocalDescription(await pc.createAnswer()); }''',
+                               here.evaluate('ready()'))
+                here.evaluate('''sdp => pc.setRemoteDescription({type: 'answer', sdp})''', there.evaluate('ready()'))
+                for _ in range(100):
+                    if here.evaluate('pc.connectionState') == there.evaluate('pc.connectionState') == 'connected':
+                        break
+                    here.wait_for_timeout(200)
+                here.wait_for_timeout(15000)
+                row = dict(here=here.evaluate('numbers()'), there=there.evaluate('numbers()'),
+                           trial={key: trial[key] for key in ('verdict', 'mode', 'loss_pct', 'delay_ms', 'jitter_ms')})
+                one.close()
+                two.close()
+            found[name] = row
+            say(f'{name}: {json.dumps(row)}')
+            require(row['there']['address'] == SERVERS[name]['ip'], 'the friend does not see the server', row)
+            for side in ('here', 'there'):
+                heard = row[side]
+                share = 100 * heard['lost'] / max(1, heard['got'] + heard['lost'])
+                require(heard['state'] == 'connected' and heard['got'] > 400 and heard['energy'] > 0, 'nothing is heard', row)
+                require(loss - 3 <= share <= loss + 3, 'the real call has lost something else', share, row)
+            require(trial['verdict'] == ('clean' if not loss else 'rough'), 'the trial call says something else', row)
+        finally:
+            person.close()
+    return found
+
+
+PARTS = dict(chromium=part_chromium, guests=part_guests, purposes=part_purposes, trial=part_trial, faster=part_faster, phone=part_phone)
 
 
 # ---------------------------------------------------------------- the whole
@@ -777,7 +855,7 @@ def main():
                 raise AssertionError(f'{name} did not start: ' + (folder / f'server-{name}' / 'log').read_text()[-800:])
         if options.go:
             os.environ['PWB_PHONE'] = str(options.go.resolve())
-        for part in options.only or [name for name in PARTS if name != 'phone' or options.go]:
+        for part in options.only or [name for name in PARTS if dict(phone=options.go, chromium=options.chromium).get(name, True)]:
             say(f'--- {part}')
             out, began = folder / f'{part}.json', time.monotonic()
             code = role(ME, '--client', str(folder), str(options.core.resolve()), str(log), str(out), part).wait(LIMIT)

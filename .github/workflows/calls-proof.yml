@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: calls-proof-${{ github.ref }}
+  group: calls-proof-${{ github.sha }}
   cancel-in-progress: true
 
 env:
@@ -44,7 +44,7 @@ jobs:
           go-version: '1.27.5'
           cache: false
       - name: Install pinned dependencies
-        run: python -m pip install --requirement requirements.txt
+        run: python -m pip install --requirement requirements.txt playwright==1.66.0
       - name: Install the system packages of this check
         run: |
           sudo apt-get update --quiet
@@ -60,7 +60,7 @@ jobs:
       - name: Talk, watch and play through servers with known numbers
         run: |
           sudo -E env "PATH=$PATH" "$(command -v python)" -B packaging/native_checks/calls_linux.py \
-            --core "$RUNNER_TEMP/core" --go "$RUNNER_TEMP/phone.test" --out "$RUNNER_TEMP/calls.json"
+            --core "$RUNNER_TEMP/core" --go "$RUNNER_TEMP/phone.test" --chromium --out "$RUNNER_TEMP/calls.json"
       - name: Keep the numbers
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
