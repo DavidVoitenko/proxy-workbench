@@ -13,19 +13,17 @@ order: 6
 
 Sun’iy intellekt xizmati o‘z sahifasini ko‘rsatib, baribir mamlakatingiz yoki manzilingizni rad etishi mumkin. Ilova har bir xizmatni o‘z qoidasi bo‘yicha tekshiradi, shuning uchun “mamlakatingizda mavjud emas” degan sahifa ochilgan deb sanalmaydi. U ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney va Mistralni biladi.
 
-**Kerakli tugma: Find a way and connect (Yo‘l topish va ulanish)**
+**Kerakli tugma: Usul topish va ulanish**
 
 ## Kompyuterda
 
-Kompyuterdagi dastur hozircha o‘zbek tilida emas va inglizcha ko‘rsatiladi. Shu sababli uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
 1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **All ways and settings** (Barcha usullar va sozlamalar), keyin **For AI services: ChatGPT, Claude, Gemini** (Sun’iy intellekt xizmatlari uchun: ChatGPT, Claude, Gemini)ni bosing.
-3. Faqat kerakli xizmatlarni tanlang va **Check from here** (Shu yerdan tekshirish)ni bosing. Agar hammasi **works** (ishlaydi) desa, muammo tarmoqda emas.
-4. **Find a way and connect** (Yo‘l topish va ulanish)ni bosing. Ilova avval o‘z serverlaringizni sinaydi va begonalarning serverlaridan foydalanishdan oldin so‘raydi.
-5. **You are connected** (Ulandingiz) yoki **On, without a server** (Yoqilgan, serversiz) yozuvini kuting, xizmatni oching va odatdagidek kiring.
+2. **Barcha usullar va sozlamalar**, keyin **Sun’iy intellekt xizmatlari uchun: ChatGPT, Claude, Gemini**ni bosing.
+3. Faqat kerakli xizmatlarni tanlang va **Shu yerdan tekshirish**ni bosing. Agar hammasi **ishlaydi** desa, muammo tarmoqda emas.
+4. **Usul topish va ulanish**ni bosing. Ilova avval o‘z serverlaringizni sinaydi va begonalarning serverlaridan foydalanishdan oldin so‘raydi.
+5. **Ulandingiz** yoki **Yoqilgan, serversiz** yozuvini kuting, xizmatni oching va odatdagidek kiring.
 
-Ommaviy serverlarga rozi bo‘lganingizdan keyin ilova serverlar ro‘yxati yonidagi `opens.json` faylini ham o‘qiydi (ko‘pi bilan uch soatda bir marta, 24 soatdan eski bo‘lsa e’tiborga olinmaydi). ChatGPT, Claude, Gemini va Copilot ostida nechta mamlakat ularni ochishini ko‘rsatadi, masalan **Opens in 53 of 55 countries** (55 ta mamlakatdan 53 tasida ochiladi). Tanlangan mamlakat xizmatlaringizdan birini rad etsa, boshqa mamlakatlarni taklif qiladi va o‘tish tugmasini beradi. Qidiruv vaqtida barcha tanlangan xizmatlar ochilgan mamlakatlar birinchi, noma’lumlari keyin, rad etilganlari oxirida sinaladi. Har bir server ishlatilishidan oldin baribir tekshiriladi va siz tanlagan mamlakat doim birinchi turadi.
+Ommaviy serverlarga rozi bo‘lganingizdan keyin ilova serverlar ro‘yxati yonidagi `opens.json` faylini ham o‘qiydi (ko‘pi bilan uch soatda bir marta, 24 soatdan eski bo‘lsa e’tiborga olinmaydi). ChatGPT, Claude, Gemini va Copilot ostida nechta mamlakat ularni ochishini ko‘rsatadi, masalan **55 ta mamlakatdan 53 tasida ochiladi**. Tanlangan mamlakat xizmatlaringizdan birini rad etsa, boshqa mamlakatlarni taklif qiladi va o‘tish tugmasini beradi. Qidiruv vaqtida barcha tanlangan xizmatlar ochiladigan mamlakatlar birinchi, noma’lumlari keyin, rad etilganlari oxirida sinaladi. Har bir server ishlatilishidan oldin baribir tekshiriladi va siz tanlagan mamlakat doim birinchi turadi.
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="Sun’iy intellekt xizmatlari ro‘yxati va tekshiruv natijasi" width="440">
 
@@ -47,8 +45,8 @@ Ommaviy serverlarga rozi bo‘lganingizdan keyin ilova serverlar ro‘yxati yoni
 ## Ishlamasa
 
 - **“Bu saytlar ilovadagi hech bir yo‘l orqali ochilmadi.”** Kamroq xizmat tanlab qayta urinib ko‘ring. Xabarda rad etgan xizmatlar nomi ko‘rsatiladi.
-- **Ilova “ishlaydi” deydi, brauzer esa inson ekaningizni so‘raydi.** Buni brauzerda o‘zingiz tasdiqlang. Ilova buni sizning o‘rningizga hech qachon qilmaydi.
-- **Ishlab turib to‘xtab qoldi.** Xizmat manzilni bloklagan. **Find a way and connect** (Yo‘l topish va ulanish)ni yana bosing.
+- **Ilova “ishlaydi” deydi, brauzer esa inson ekaningizni tasdiqlashni so‘raydi.** Buni brauzerda o‘zingiz tasdiqlang. Ilova buni sizning o‘rningizga hech qachon qilmaydi.
+- **Ishlab turib to‘xtab qoldi.** Xizmat manzilni bloklagan. **Usul topish va ulanish**ni yana bosing.
 - **Tez-tez takrorlanadi.** Bu xizmatlar ko‘plab bepul manzillarni bloklaydi. [O‘z proksingiz](own-proxy.uz.md) barqarorroq va manzili o‘zgarmaydi.
 - **Terminalni afzal ko‘rasiz.** Python paketi bilan `proxy-workbench unblock check` shu yerdan tekshiradi (yangi `opens.json` saqlangan bo‘lsa, mamlakatlar soni va takliflarni ham ko‘rsatadi), `proxy-workbench unblock up --auto --for chatgpt --system-proxy` esa yo‘l topib brauzerni ulaydi. Barcha xizmatlar uchun `ai` deb yozing. Windows o‘rnatuvchisida buyruq `proxy-workbench-cli` bo‘ladi.
 

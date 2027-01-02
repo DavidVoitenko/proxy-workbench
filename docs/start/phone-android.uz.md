@@ -97,7 +97,7 @@ Google [Android Developer Verification](https://developer.android.com/developer-
 1. Android tasdiqlanmagan ilovalar uchun kengaytirilgan o‘rnatish jarayonini taklif qilsa, Dasturchi parametrlarida bir martalik sozlashni (kutish muddati bilan birga) bajaring va `.apk` faylni yuklab olish sahifamizdan o‘rnating. U yerda doim SHA-256 ni tekshiring va zararli dastur ogohlantirishlarini hech qachon o‘chirmang.
 2. Kutish muddatisiz kompyuterdan USB kabel orqali o‘rnatish uchun quyidagi qadamlarni bajaring. Google `adb` orqali USB o‘rnatishni avvalgidek ochiq qoldirgan.
 
-Kompyuteringizdagi Proxy Workbench’da **All ways and settings → Phone and other devices → Android phone** (Barcha usullar va sozlamalar → Telefon va boshqa qurilmalar → Android telefon) bo‘limini oching, keyin **Install on the phone by cable** (Telefonga kabel bilan o‘rnatish) tugmasini bosing. Karta telefonni kuzatib, qaysi bosqichda ekaningizni ko‘rsatadi.
+Kompyuteringizdagi Proxy Workbench’da **Barcha usullar va sozlamalar → Telefon va boshqa qurilmalar → Android telefon** bo‘limini oching, keyin **Telefonga kabel orqali o‘rnatish** tugmasini bosing. Karta telefonni kuzatib, qaysi bosqichda ekaningizni ko‘rsatadi.
 
 1. **Telefonni kabel bilan ulang.** Faqat quvvat emas, ma’lumot uzatadigan USB kabeldan foydalaning.
 2. **USB orqali nosozliklarni tuzatishni yoqing.**
@@ -105,9 +105,9 @@ Kompyuteringizdagi Proxy Workbench’da **All ways and settings → Phone and ot
    - **Samsung:** **Sozlamalar → Telefon haqida → Dasturiy ta’minot ma’lumotlari** → **Tuzilish raqami**ga 7 marta bosing, keyin **Dasturchi parametrlari → USB orqali nosozliklarni tuzatish** (Samsung o‘rnatishni bloklasa, **Xavfsizlik va maxfiylik** bo‘limida **Auto Blocker**ni o‘chiring).
    - **Xiaomi:** **Sozlamalar → Telefon haqida** → **OT versiyasi**ga 7 marta bosing, keyin **Qo‘shimcha sozlamalar → Dasturchi parametrlari** → **USB orqali nosozliklarni tuzatish** va **USB orqali o‘rnatish**ni yoqing.
 3. **Telefonda bu kompyuterga ruxsat bering.** Ekranni qulfdan chiqaring va telefon USB orqali nosozliklarni tuzatish haqida so‘raganda **Ruxsat berish**ni bosing.
-4. **Install (O‘rnatish) tugmasini bosing.** Dastur telefondan protsessor turini so‘raydi, faqat tugmani bosganingizdan keyin mos keladigan APK faylni yuklab oladi hamda SHA-256 ni va loyiha imzolash sertifikatini tekshiradi.
+4. **O‘rnatish tugmasini bosing.** Dastur telefondan protsessor turini so‘raydi, faqat tugmani bosganingizdan keyin mos keladigan APK faylni yuklab oladi hamda SHA-256 ni va loyiha imzolash sertifikatini tekshiradi.
 
-Kompyuterda Android Platform Tools (`adb`) bo‘lmasa, karta rasmiy Google havolasini ko‘rsatadi ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). ZIP arxivni yuklab oling, ichida `platform-tools` papkasi bo‘ladigan qilib **Downloads** (Yuklanmalar) papkasiga oching va **Check again** (Qayta tekshirish) tugmasini bosing (yoki `platform-tools` papkasini standart Android SDK papkasiga joylashtiring: Windows’da `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS’da `~/Library/Android/sdk/`, Linux’da `~/Android/Sdk/`). Dastur `adb` ni hech qachon yashirincha yuklab olmaydi.
+Kompyuterda Android Platform Tools (`adb`) bo‘lmasa, karta rasmiy Google havolasini ko‘rsatadi ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). ZIP arxivni yuklab oling, ichida `platform-tools` papkasi bo‘ladigan qilib **Downloads** (Yuklanmalar) papkasiga oching va **Qayta tekshirish** tugmasini bosing (yoki `platform-tools` papkasini standart Android SDK papkasiga joylashtiring: Windows’da `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS’da `~/Library/Android/sdk/`, Linux’da `~/Android/Sdk/`). Dastur `adb` ni hech qachon yashirincha yuklab olmaydi.
 
 Telefonda Android 8 yoki undan yangi versiya bo‘lishi kerak. Xuddi shu yoki undan yangiroq versiya allaqachon o‘rnatilgan bo‘lsa, karta bu haqda aytadi. Boshqa birov imzolagan nusxa hech qachon avtomatik o‘chirilmaydi. Ilova o‘rnatilib, telefonda ochilgach, **Dasturchi parametrlari**da **USB orqali nosozliklarni tuzatish**ni yana o‘chirib qo‘ying.
 
@@ -126,6 +126,6 @@ Telefonda Android 8 yoki undan yangi versiya bo‘lishi kerak. Xuddi shu yoki un
 
 - **Manzilni avtomatik almashtirish.** **Yana → Tajribali foydalanuvchilar uchun → Manzilni avtomatik almashtirish** bo‘limida 10, 30 yoki 60 daqiqani tanlang. Ilova ulanish uzilmagan holda boshqa server qidiradi va faqat ishlasa o‘tadi.
 - **O‘z serveringiz.** **Yana → O‘z serveringiz yoki proksi** maydoniga `vless://…` kabi havolalarni ham qo‘ying. [O‘z serveringiz](i-have-a-key.uz.md)
-- **Serverlaringizni kompyuterdan o‘tkazish.** Kompyuterda **All ways and settings** (Barcha usullar va sozlamalar), keyin **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol yoki marshrutizatorni ulash)ni bosing, **Android**ni tanlang va kamerani kodga qarating: ilova ko‘chadi. **The app is installed** (Ilova o‘rnatildi)ni bosing. Serverlaringiz bor keyingi kodni ilovaning o‘zida skanerlang: **Yana → O‘z serveringiz yoki proksi → QR kodni skanerlash**.
+- **Serverlaringizni kompyuterdan o‘tkazish.** Kompyuterda **Barcha usullar va sozlamalar**, keyin **Telefon, televizor, pristavka yoki routerni ulash**ni bosing, **Android**ni tanlang va kamerani kodga qarating: ilova ko‘chadi. **Ilova o‘rnatildi**ni bosing. Serverlaringiz bor keyingi kodni ilovaning o‘zida skanerlang: **Yana → O‘z serveringiz yoki proksi → QR kodni skanerlash**.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoxud [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

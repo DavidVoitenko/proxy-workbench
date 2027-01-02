@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "Iniciar VPN automaticamente no iPhone: Wi-Fi desconhecido e apps escolhidos"
-description: "Como ligar a VPN automaticamente no iPhone com Atalhos, Conectar sob Demanda e o que o nosso gerador de perfis de configuração suporta."
+description: "Crie um botão de VPN no Atalhos e conecte-se automaticamente ao abrir um app ou entrar em um Wi-Fi desconhecido."
 entrance: open
 order: 14.1
 ---
@@ -11,30 +11,32 @@ order: 14.1
 
 [English](iphone-auto-vpn.md)
 
-Sem computador, seu iPhone pode ligar a VPN sozinho quando você abre um app escolhido ou sai do Wi-Fi de casa usando o app **Atalhos** da Apple ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)) e o [Karing](https://apps.apple.com/app/id6472431552). Para manter a VPN sempre ligada, use **Conectar sob Demanda** do iOS ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
+No iPhone ou iPad, configure o [sing-box](iphone-auto-switch.pt.md) ou o [seu próprio perfil IKEv2](iphone-built-in-vpn.pt.md). Conecte-se uma vez, permita a configuração de VPN e confira se ela aparece em Ajustes → VPN. O perfil de proxy no Wi-Fi não cria uma conexão de VPN.
 
-## Ao abrir um app escolhido
+## Um botão para conectar ou alternar
 
-O Hiddify não tem ação no Atalhos para iniciar o túnel fora do app, então use o **Karing**. Conecte manualmente no Karing uma vez primeiro para que o iOS salve a configuração de VPN.
+1. Abra o app **Atalhos**, toque em **+**, procure por VPN e escolha Definir VPN. Essa ação do sistema está disponível a partir do iOS 16.4. Escolha Conectar e a VPN salva. Use Conectar nas automações para que uma segunda execução mantenha a VPN ligada.
+2. Dê ao atalho o nome “Ativar VPN”. Toque no botão de executar e confira o status da VPN em Ajustes. Se o app não aparecer na lista, abra-o e inicie a conexão uma vez. Com o [Karing](https://apps.apple.com/app/id6472431552), você também pode usar a ação própria do app definida como ON.
+3. Para usar com um toque, abra o menu do atalho e escolha Adicionar à Tela de Início. Para ter um botão manual de ligar e desligar, duplique o atalho e escolha Alternar em vez de Conectar. Um segundo toque pode desconectar você e mostrar seu endereço real. Deixe esse botão separado das automações.
+4. Para trocar para outra VPN salva, duplique “Ativar VPN” e escolha a outra configuração. Para trocar de servidor dentro do sing-box, escolha um perfil no próprio app. O perfil automático consegue trocar de servidor sozinho.
 
-1. Abra **Atalhos** e vá para a aba **Automação**.
-2. Toque em **+** e escolha **App**.
-3. Escolha o app desejado, mantenha **É Aberto**, selecione **Executar Imediatamente** e toque em **Seguinte**.
-4. Toque em **Nova Automação em Branco**, pesquise por **Karing**, adicione a ação de alternar VPN e deixe **ON** ativado.
-5. Toque em **OK**. Para desligar a VPN ao fechar o app, crie uma segunda automação com **É Fechado** e a chave desligada.
+## Ao abrir um app
 
-Em algumas versões do iOS, a ação do Karing nos Atalhos pode não atualizar o estado: se isso acontecer, toque diretamente no escudo dentro do Karing.
+1. Em **Atalhos → Automação**, toque em **+**, escolha **App** e selecione um ou mais apps.
+2. Escolha **É Aberto** e **Executar Imediatamente**, se aparecer. Toque em **Seguinte** e escolha “Ativar VPN”. Se aparecer uma automação em branco, adicione Executar Atalho e selecione “Ativar VPN”.
+3. Salve, abra um dos apps escolhidos e confira em Ajustes → VPN. Isso liga a VPN para todo o aparelho. A conexão pode levar um instante; se até o primeiro acesso precisar passar pela VPN, conecte-se antes de abrir o app.
 
-## Em redes Wi-Fi desconhecidas
+## Ao entrar em um Wi-Fi desconhecido
 
-O Atalhos dispara em redes com nome conhecido, e não em qualquer Wi-Fi desconhecido, então configure a sua rede de casa:
+1. Em **Atalhos → Automação**, toque em **+**, escolha **Wi-Fi**, depois entrar em uma rede e Qualquer Rede. Se disponível, escolha **Executar Imediatamente**.
+2. Abra **Nova Automação em Branco** e adicione Obter Detalhes da Rede. Escolha Wi-Fi e Nome da Rede. Permita o acesso quando o iPhone pedir, para que o atalho consiga ler o nome.
+3. Adicione Se. Se Nome da Rede for exatamente o nome do seu Wi-Fi de casa, use Parar Este Atalho. Em Caso Contrário, adicione Executar Atalho → “Ativar VPN”. Salve. Assim, uma conexão já ativa em casa não é alterada. Se você também quiser VPN em casa, execute “Ativar VPN” ao entrar em qualquer Wi-Fi, sem a condição.
+4. Teste em outra rede de confiança. Um nome de rede pode ser copiado por terceiros. Se não houver a opção Qualquer Rede, selecione redes específicas ou ative a VPN ao sair da sua rede de casa. Em versões mais antigas do iOS, talvez seja necessário confirmar cada execução.
 
-1. No **Atalhos**, abra **Automação → + → Wi-Fi** ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)).
-2. Escolha sua rede de casa, marque a desconexão dela, escolha **Executar Imediatamente** e adicione a ação do **Karing** para ligar a VPN.
-3. Crie uma segunda automação que desliga o **Karing** quando você se conecta ao Wi-Fi de casa.
+[Guia da Apple sobre gatilhos de automação](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios) · [Conectar sob Demanda](https://support.apple.com/guide/platform-support/sup7e57396ba/web)
 
-Para manter a VPN conectada o tempo todo, abra **Ajustes → VPN**, toque no “i” ao lado do **Karing** e ative **Conectar sob Demanda** (ou **Always keep connected** dentro do Karing).
+## Como desativar
 
-Se a VPN continuar ligando sozinha e você quiser parar isso, veja [Como desativar ou remover qualquer VPN](turn-off-vpn.pt.md).
+Abra **Atalhos → Automação**, selecione a regra e desative-a, ou deslize para a esquerda para apagá-la. Isso mantém uma VPN já ligada ativa. Para voltar à internet comum, desconecte-se no app ou em Ajustes → VPN. Se a VPN reconectar sozinha, confira a opção Conectar sob Demanda nos ajustes da VPN ou [remova a configuração](turn-off-vpn.pt.md).
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

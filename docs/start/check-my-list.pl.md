@@ -19,7 +19,7 @@ Masz listę proxy i chcesz sprawdzić, które z nich otwierają potrzebną Ci st
 
 1. Otwórz Proxy Workbench i wybierz po lewej **Źródła**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Wyłącz **Wszystkie publiczne listy**. Aplikacja nie będzie wtedy dodawać proxy z publicznych list.
-3. Otwórz **Więcej ustawień**. W sekcji **Dodaj własną listę** wklej proxy, po jednym w każdym wierszu. Mogą wyglądać tak: `203.0.113.5:8080` lub `socks5://203.0.113.5:1080`. Możesz też nacisnąć **↑ Wybierz plik TXT**.
+3. Otwórz **Więcej ustawień**. W sekcji **Dodaj własną listę** wklej proxy, po jednym w wierszu. Mogą wyglądać tak: `203.0.113.5:8080` lub `socks5://203.0.113.5:1080`. Możesz też nacisnąć **↑ Wybierz plik TXT**.
 4. Wybierz po lewej **Test**.
 5. Wpisz adres strony, którą możesz sprawdzać.
 6. Naciśnij **Szukaj**. Wiersz poniżej pokazuje liczbę działających proxy.
@@ -29,7 +29,7 @@ Masz listę proxy i chcesz sprawdzić, które z nich otwierają potrzebną Ci st
 
 ## Proxy, które podszywają się pod strony
 
-Niektóre darmowe proxy zamiast prawdziwej strony pokazują podrobioną kopię, aby odczytać to, co wpisujesz. Aplikacja szuka ich sama: każde proxy, które otworzyło Twoją stronę, prosi o certyfikaty dwóch znanych stron. Proxy z fałszywymi certyfikatami trafia do **Nieudane** z powodem „Podszywa się pod strony: pokazuje fałszywy certyfikat”. Nie używaj go nawet do stron bez hasła.
+Niektóre darmowe proxy zamiast prawdziwej strony pokazują podrobioną kopię, aby odczytać to, co wpisujesz. Aplikacja szuka ich sama: prosi każde proxy, które otworzyło Twoją stronę, o certyfikaty dwóch znanych stron. Proxy z fałszywymi certyfikatami trafia do **Nieudane** z powodem „Podszywa się pod strony: pokazuje fałszywy certyfikat”. Nie używaj go nawet do stron bez hasła.
 
 ## Jeśli się nie udało
 

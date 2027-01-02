@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "İzinli sitelerin olduğu bir ağ için kendi giriş sunucunuz"
-description: "Başka bir sunucu için ödeme yapmadan önce adresi deneyin, sonra iki sunucuyu tek bir bağlantıda birleştirin."
+description: "Daha fazla ödeme yapmadan önce bir adresi deneyin, sonra iki sunucuyu tek bir bağlantıda birleştirin."
 entrance: expert
 order: 32
 ---
@@ -11,11 +11,11 @@ order: 32
 
 [English](own-entry-server.md)
 
-Önce [Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md) sayfasını okuyun. Ücretleri, kimlerin sizi tanıyabileceğini ve sonucun neden garanti edilemeyeceğini anlatır.
+Önce [Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md) sayfasını okuyun. Ücretleri, kimlerin kimliğinizi bileceğini ve sonucun neden garanti edilemeyeceğini anlatır.
 
 Şimdilik uygulama yalnızca bir ülkenin izin verilen sitelerini biliyor; bu yöntem de bu bilgiye ihtiyaç duyar. Başka yerlerde ilk denetim net bir yanıt vermez.
 
-[Yurt dışında kendi sunucunuz](own-server.tr.md) ve ülkenizde kiralayacağınız ikinci bir sunucu, yani giriş sunucusu için para gerekir. Devam etmeden önce uygulama, ağın bu sunucunun adresine izin verip vermediğini kontrol eder.
+[Yurt dışında kendi sunucunuz](own-server.tr.md) ve ülke içinde kiralayacağınız ikinci bir sunucu, yani giriş sunucusu için para gerekir. Devam etmeden önce uygulama, ağın bu sunucunun adresine izin verip vermediğini denetler.
 
 **İhtiyacınız olan düğme: Bu bilgisayardan denetle**
 
@@ -25,7 +25,7 @@ Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama hen�
 
 1. **Ağı denetleyin.** VPN varsa kapatın ve bilgisayarı [telefonunuzun erişim noktasına](allowed-sites-only.tr.md#bilgisayarda) bağlayın. **Bu bilgisayardan denetle** düğmesine basın.
 2. **Yurt dışında bir sunucu.** Yurt dışındaki sunucunuzu seçip **Devam et** düğmesine basın.
-3. **Sunucu kimin adına.** Uyarıyı okuyun. Kabul ediyorsanız **Sağlayıcının kim olduğumu bildiğini anlıyorum** kutusunu işaretleyip **Devam et** düğmesine basın.
+3. **Sunucu kimin adına.** Uyarıyı okuyun. Yalnızca kabul ediyorsanız devam edin: **Sağlayıcının kim olduğumu bildiğini anlıyorum** kutusunu işaretleyip **Devam et** düğmesine basın.
 4. **Ülke içinde sunucu kiralayın.** Saatlik kiralayabileceğiniz en ucuz sunucuyu alın. Uygulamanın gösterdiği `ssh-ed25519` ile başlayan satırı, sipariş sırasında SSH anahtarı sorulan yere yapıştırın. Yeni sunucunun adresini yazıp **Devam et** düğmesine basın.
 5. **Adresini denetleyin.** Telefonun erişim noktasına yeniden bağlanıp **Bu bilgisayardan denetle** düğmesine basın. Bu denetim belirleyicidir.
    - **Adres açılıyor.** 6. adıma geçin.

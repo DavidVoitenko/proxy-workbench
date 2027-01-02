@@ -284,4 +284,4 @@ Androidアプリで<b>その他</b>を開き、次に<b>ヘルプ</b>を開い�
 - **プロキシが少なすぎる。** [使える無料プロキシを探す](find-free-proxies.ja.md)を見てください。
 - **スマホのアプリが動かない。** [Android](phone-android.ja.md#うまくいかないとき)または[iPhone](phone-iphone.ja.md#うまくいかないとき)を見てください。
 
-うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。
+うまくいきませんでしたか？AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

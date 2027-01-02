@@ -27,7 +27,7 @@ Có. Các giấy phép mã nguồn mở của Proxy Workbench cho phép dùng mi
 1. **Hỏi quản trị viên CNTT trước.** Quy định công ty thường hạn chế cài đặt ứng dụng, thay đổi cài đặt proxy/DNS hoặc vượt tường lửa công ty.
 2. **Không bao giờ gửi dữ liệu công việc qua máy chủ của người lạ.** Máy chủ và proxy công cộng miễn phí thuộc về người lạ, họ thấy tên trang web và lưu lượng không mã hóa ([Có an toàn không?](is-it-safe.vi.md)). Với công việc, chỉ dùng proxy được công ty duyệt hoặc [máy chủ của riêng bạn](own-server.vi.md).
 3. **Dành cho kiểm tra bảo mật.** Mọi máy chủ đích và tệp cục bộ đều được ghi rõ trong [Tài liệu kỹ thuật về quyền riêng tư](../privacy-technical.md). Có thể tắt kiểm tra cập nhật tự động bằng `PROXY_WORKBENCH_UPDATES=off`.
-4. **Đọc giấy phép ngay trong ứng dụng.** Trên máy tính, mở **How it works → Licenses** (Cách hoạt động → Giấy phép). Trên Android, mở **Thêm → Trợ giúp → Giấy phép**.
+4. **Đọc giấy phép ngay trong ứng dụng.** Trên máy tính, mở **Cách hoạt động → Giấy phép**. Trên Android, mở **Thêm → Trợ giúp → Giấy phép**.
 
 Hãy kiểm tra cả quy định tại địa phương: [VPN có hợp pháp ở nơi bạn sống không?](is-vpn-legal.vi.md).
 

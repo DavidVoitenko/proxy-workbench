@@ -17,7 +17,7 @@ O iOS geralmente não deixa um app comum de VPN excluir outro app pelo nome. A A
 
 ### 1. Regra pelo nome do site (domínio)
 
-Se um serviço recusar a VPN, adicione o domínio dele (por exemplo, o do seu banco) às regras de rota direta no [Karing](https://apps.apple.com/app/id6472431552) ou no [Streisand](https://apps.apple.com/app/id6450534064). Os pedidos para esse domínio vão direto, enquanto o restante continua na VPN.
+Se um serviço recusar a VPN, adicione o domínio dele (por exemplo, o do seu banco) às regras de rota direta no [Karing](https://apps.apple.com/app/id6472431552) ou no [Streisand](https://apps.apple.com/app/id6450534064). Os acessos a esse domínio vão direto, enquanto o restante continua na VPN.
 
 ### 2. Desligar a VPN enquanto o app estiver aberto
 
@@ -26,11 +26,11 @@ Com o app **Atalhos** da Apple ([Apple](https://support.apple.com/guide/shortcut
 1. **Automação → + → App**: escolha o app, marque **É Aberto**, selecione **Executar Imediatamente** e adicione a ação do **Karing** para desligar a VPN.
 2. Crie uma segunda automação com **É Fechado** que liga o **Karing** de novo.
 
-Veja o passo a passo completo em [Iniciar VPN automaticamente no iPhone](iphone-auto-vpn.pt.md). Note que, enquanto esse app estiver aberto, todo o tráfego do iPhone vai direto sem VPN.
+Veja o passo a passo completo em [Iniciar VPN automaticamente no iPhone](iphone-auto-vpn.pt.md). Note que, enquanto esse app estiver aberto, todo o tráfego do iPhone sai direto, sem VPN.
 
 ### 3. Regras regionais dentro do app
 
-Escolha seu país atual na configuração: **Região** (Region) no [Hiddify](https://apps.apple.com/app/id6596777532) ou **País ou Região** (Country Or Region) no [Karing](https://apps.apple.com/app/id6472431552). Isso envia automaticamente muitos sites locais direto, sem precisar montar uma lista.
+Escolha seu país atual na configuração: **Região** (Region) no [Hiddify](https://apps.apple.com/app/id6596777532) ou **País ou Região** (Country Or Region) no [Karing](https://apps.apple.com/app/id6472431552). Isso envia automaticamente muitos sites locais diretamente, sem precisar montar uma lista.
 
 ### 4. Pelo computador em casa
 
@@ -40,6 +40,6 @@ No Android e em computadores, excluir um único app pelo nome funciona diretamen
 
 ## Tenha em mente
 
-Qualquer site ou app que vá direto vê seu endereço IP real, e seu provedor de internet vê que você o abriu. Para bancos, senhas e pagamentos, ir direto costuma ser mais seguro do que usar servidores grátis mantidos por desconhecidos.
+Qualquer site ou app que se conecte diretamente vê seu endereço IP real, e seu provedor de internet vê que você o abriu. Para bancos, senhas e pagamentos, acessar diretamente costuma ser mais seguro do que usar servidores grátis mantidos por desconhecidos.
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

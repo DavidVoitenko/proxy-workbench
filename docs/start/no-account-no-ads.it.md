@@ -35,7 +35,7 @@ Per iPhone o iPad vedi [VPN gratuita su iPhone senza computer](iphone-without-co
 
 - **Perché è gratuita?** Un server costa soldi. Controlla se un’app guadagna con la pubblicità, vendendo i dati di navigazione o con piani a pagamento. Proxy Workbench legge elenchi aperti di server di terze parti invece di gestire una flotta a pagamento.
 - **Permessi dell’app.** Su Android, **Workbench VPN** chiede solo il permesso VPN, la fotocamera solo per i codici QR e il permesso per i propri aggiornamenti ([guida ai permessi](android-permissions.it.md)).
-- **Uscita pulita e controllo.** Preferisci strumenti open source che ti lascino [disattivare o rimuovere la VPN](turn-off-vpn.it.md) in modo pulito e passare al [tuo server](own-server.it.md) ogni volta che ti serve fiducia.
+- **Uscita pulita e controllo.** Preferisci strumenti open source che ti lascino [disattivare o rimuovere la VPN](turn-off-vpn.it.md) in modo pulito e passare al [tuo server](own-server.it.md) ogni volta che ti serve una connessione di cui fidarti.
 
 ## Perché è gratuita senza pubblicità né account?
 
@@ -53,6 +53,6 @@ Sì. Su Android 8 o versioni successive, installa **Workbench VPN** dalla pagina
 
 - **Il sistema avvisa di un download non firmato.** Confronta lo SHA-256 sulla pagina di download prima di aprirlo ([dettagli](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 - **Nessun server gratuito ha risposto.** Premi **Riprova**, prova un altro paese oppure leggi [Non funziona](it-does-not-work.it.md).
-- **Ti servono la banca o accessi ad account.** I server gratuiti appartengono a sconosciuti; usa invece [un tuo server](own-server.it.md).
+- **Devi aprire la banca o accedere a un account.** I server gratuiti appartengono a sconosciuti; usa invece [un tuo server](own-server.it.md).
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -16,7 +16,7 @@ Instagram dice que la música no está disponible en su región u oculta cancion
 Hay dos cosas que pueden afectar a la disponibilidad de la música.
 
 - País del servidor. Afecta a si Instagram carga y a qué funciones regionales aparecen al navegar.
-- Tipo de cuenta y licencias. Las licencias de música pueden limitar las canciones disponibles para cuentas de empresa ([normas de música de Instagram](https://help.instagram.com/402084904469945/)). Las licencias regionales también pueden seguir el historial de la cuenta. Una VPN no puede quitar restricciones por tipo de cuenta ni derechos de autor.
+- Tipo de cuenta y licencias. Las licencias de música pueden limitar las canciones disponibles para cuentas de empresa ([normas de música de Instagram](https://help.instagram.com/402084904469945/)). Las licencias regionales también pueden depender del historial de la cuenta. Una VPN no puede quitar restricciones por tipo de cuenta ni derechos de autor.
 
 ## Qué comprobar
 
@@ -26,12 +26,12 @@ Hay dos cosas que pueden afectar a la disponibilidad de la música.
 4. Confirme el país visible en la [página de comprobación de conexión](https://proxyworkbench.com/vpn-check.es.html).
 5. Cierre Instagram por completo, borre la caché de la aplicación (conserve sus datos de inicio de sesión) y vuelva a abrirla con la VPN conectada.
 
-No inicie sesión en su cuenta de Instagram a través de servidores gratuitos públicos administrados por desconocidos ([¿Es seguro?](is-it-safe.es.md)). Para usar la cuenta con regularidad, [su propio servidor](own-server.es.md) o [su propio proxy](own-proxy.es.md) es más estable.
+No inicie sesión en su cuenta de Instagram a través de servidores públicos gratuitos administrados por desconocidos ([¿Es seguro?](is-it-safe.es.md)). Para usar la cuenta con regularidad, [su propio servidor](own-server.es.md) o [su propio proxy](own-proxy.es.md) es más estable.
 
 ## Si no ha funcionado
 
 - Siguen faltando canciones en una cuenta de empresa. Use la biblioteca de audio libre de regalías de Instagram o audio original; cambiar el país de la VPN no levanta los límites de música comercial.
 - Instagram pide verificar su identidad. Las direcciones gratuitas compartidas suelen activar controles de seguridad. Cambie a **Otro servidor** o use [su propio servidor](own-server.es.md).
-- Instagram no abre en absoluto. Consulte [No se abre un sitio o una aplicación de mensajería](site-does-not-open.es.md).
+- Instagram no se abre en absoluto. Consulte [No se abre un sitio o una aplicación de mensajería](site-does-not-open.es.md).
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

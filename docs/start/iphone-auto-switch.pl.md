@@ -13,11 +13,9 @@ order: 14.05
 
 Darmowy serwer może w każdej chwili przestać odpowiadać. Dodaj nasz profil, a aplikacja będzie miała do wyboru nawet 48 sprawdzonych serwerów. Sprawdza je i przełącza się na działający. Profil aktualizuje się sam.
 
-## [QR · Telefon i inne urządzenia](phone-iphone.pl.md)
+## Z komputera
 
-**Telefon i inne urządzenia → iPhone i Apple TV → VPN z automatyczną zmianą serwera**
-
-Zainstaluj bezpłatną aplikację sing-box w wersji na iPhone’a lub iPada. Wybierz „Nowy profil” → „Zeskanuj kod QR”. Zapisz profil i zezwól na połączenie VPN. Na Macu utwórz w sing-box profil typu Remote i wklej do niego link.
+Otwórz **Telefon i inne urządzenia → iPhone i Apple TV → VPN z automatyczną zmianą serwera**. Zainstaluj bezpłatną aplikację sing-box w wersji na iPhone’a lub iPada. Otwórz ją i za pierwszym razem stuknij **Install Network Extension**. Następnie wybierz **Nowy profil → Zeskanuj kod QR**. [Zeskanuj kod na iPhonie lub iPadzie](phone-iphone.pl.md), zapisz profil i opcjonalnie [przenieś go na Apple TV](apple-tv.pl.md). Na Macu naciśnij **Kopiuj link** i wklej go do profilu typu Remote. Po konfiguracji komputer można wyłączyć.
 
 ## Jak to zrobić
 
@@ -62,13 +60,13 @@ W sing-box otwórz **Settings** → **On Demand Rules** i wybierz **Always On**.
 - **Strona nie wczytuje listy.** Na dole strony rozwiń **Przycisk nie działa?** i samodzielnie skopiuj adres profilu do aplikacji.
 - **W aplikacji nadal są stare serwery.** W sing-box otwórz profil i włącz **Auto Update**.
 
-Te adresy dotyczą tylko zwykłego profilu dla wszystkich krajów. Jeśli chcesz wybrać jeden kraj lub profil z przełącznikami, najpierw zaznacz tę opcję na stronie konfiguracji, a potem skopiuj link.
+Te adresy dotyczą tylko zwykłego profilu dla wszystkich krajów. Jeśli chcesz wybierać jeden kraj lub profil z dodatkowymi opcjami, najpierw zaznacz tę opcję na stronie konfiguracji, a potem skopiuj link.
 
 Adres profilu dla sing-box, Karing i Hiddify to `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, a dla Clash Mi `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 Zobacz też [VPN na iPhonie bez komputera](iphone-without-computer.pl.md) · [darmowe aplikacje na iPhone’a](iphone-apps.pl.md).
 
-Wyłącz VPN w sing-box. Jeśli połączenie zostanie wznowione, wyłącz łączenie na żądanie w ustawieniach VPN.
+Aby zakończyć, wyłącz VPN w sing-box. Jeśli połączenie znów się uruchomi, wyłącz **Łącz na żądanie** w ustawieniach VPN.
 
 [Dodaj Proxy Workbench do ekranu początkowego](iphone-home-screen.pl.md) · [Bez aplikacji i App Store](iphone-built-in-vpn.pl.md) · [Telegram](iphone-telegram.pl.md)
 

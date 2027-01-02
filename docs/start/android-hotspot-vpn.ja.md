@@ -11,7 +11,7 @@ order: 2.2
 
 [English](android-hotspot-vpn.md)
 
-標準の Android は、テザリングの通信を携帯会社へ直接送り、どの VPN アプリも通りません（[Android テザリング](https://support.google.com/android/answer/9059108)、[VpnService](https://developer.android.com/reference/android/net/VpnService)）。そのため、テザリングにつないだ端末にはいつものアドレスが見えます。VPN を通すには、<b>Workbench VPN</b> で<b>VPN をほかの端末で使う</b>をオンにします。
+通常の Android では、テザリングの通信がどの VPN アプリも通らず、携帯会社へ直接送られます（[Android テザリング](https://support.google.com/android/answer/9059108)、[VpnService](https://developer.android.com/reference/android/net/VpnService)）。そのため、テザリングにつないだ端末にはいつものアドレスが見えます。VPN を通すには、<b>Workbench VPN</b> で<b>VPN をほかの端末で使う</b>をオンにします。
 
 テザリングがオンのとき、<b>Workbench VPN</b> のメイン画面には次の文が表示されます。<b>「インターネットを共有中です。接続先の端末は VPN を経由しません。」</b>
 
@@ -44,6 +44,6 @@ order: 2.2
 
 見知らぬ人の無料サーバー経由で銀行を開いたり、パスワードを入力したりしないでください（[安全に使えますか？](is-it-safe.ja.md)）。
 
-2台目のスマホ、USBケーブルでつないだパソコン、スマホをプロキシとして使う方法、またはiPhoneでの3つの方法は、[スマホの VPN を別のスマホやパソコンと共有する](share-from-phone.ja.md)を見てください。
+2 台目のスマホ、USB ケーブルでつないだパソコン、スマホをプロキシとして使う方法、または iPhone での 3 つの方法は、[スマホの VPN を別のスマホやパソコンと共有する](share-from-phone.ja.md)を見てください。
 
 うまくいかない場合は、AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

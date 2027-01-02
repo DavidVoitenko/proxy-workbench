@@ -11,17 +11,15 @@ order: 7
 
 [English](telegram.md)
 
-Kompyuterda sizga server kerak emas. Dastur `127.0.0.1` da mahalliy veb-proksi (MTProto/SOCKS5) ishga tushiradi va begonalar serverisiz Telegram’ni TLS WebSocket ichida rasmiy veb-kirishga (`web.telegram.org`, [Telegram MTProto transportlari](https://core.telegram.org/mtproto/mtproto-transports)) olib boradi. Serversiz chetlab o‘tish faol bo‘lsa, veb-kirish u orqali yuboriladi, agar VPN ulangan paytda veb-manzillar ishlamasa, ishlab turgan VPNga o‘tadi. Provayderingiz o‘sha manzilni ko‘rishi mumkin. Telegram xabarlaringizni har doimgidek o‘zi shifrlaydi. Bu usul xabarlar uchun. Qo‘ng‘iroqlar uchun [bitta tugma bilan ulaning](connect.uz.md) va [**Entire computer** (Butun kompyuter)](whole-computer.uz.md)ni yoqing. O‘rniga tekshirilgan SOCKS5 proksi kerakmi? [Telegram uchun ishlaydigan bepul proksilar](free-telegram-proxy.uz.md)ga qarang.
+Kompyuterda sizga server kerak emas. Dastur `127.0.0.1` da mahalliy veb-proksi (MTProto/SOCKS5) ishga tushiradi va begonalar serverisiz Telegram’ni TLS WebSocket ichida rasmiy veb-kirishga (`web.telegram.org`, [Telegram MTProto transportlari](https://core.telegram.org/mtproto/mtproto-transports)) olib boradi. Serversiz chetlab o‘tish faol bo‘lsa, veb-kirish u orqali yuboriladi, agar VPN ulangan paytda veb-manzillar ishlamasa, ishlab turgan VPNga o‘tadi. Provayderingiz o‘sha manzilni ko‘rishi mumkin. Telegram xabarlaringizni har doimgidek o‘zi shifrlaydi. Bu usul xabarlar uchun. Qo‘ng‘iroqlar uchun [bitta tugma bilan ulaning](connect.uz.md) va [**Butun kompyuter**](whole-computer.uz.md)ni yoqing. O‘rniga tekshirilgan SOCKS5 proksi kerakmi? [Telegram uchun ishlaydigan bepul proksilar](free-telegram-proxy.uz.md)ga qarang.
 
-**Kerakli tugma: Turn on for Telegram (Telegram uchun yoqish)**
+**Kerakli tugma: Telegram uchun yoqish**
 
 ## Kompyuterda
 
-Kompyuterdagi dastur hozircha o‘zbek tilida emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
 1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **All ways and settings** (Barcha usullar va sozlamalar), keyin **Free ways: without a server, Telegram** (Bepul usullar: serversiz, Telegram) va **Telegram**ni bosing.
-3. **Turn on for Telegram** (Telegram uchun yoqish)ni bosing. Tugma **Open in Telegram** (Telegram’da ochish)ga o‘zgarganda, uni yana bosing.
+2. **Barcha usullar va sozlamalar**, keyin **Bepul usullar: serversiz, Telegram** va **Telegram**ni bosing.
+3. **Telegram uchun yoqish**ni bosing. Tugma **Telegram’da ochish**ga o‘zgarganda, uni yana bosing.
 4. Telegram `127.0.0.1` manzilli proksi server haqida kichik oyna ko‘rsatadi. Bu o‘zingizning kompyuteringiz. **Connect Proxy** tugmasini bosing.
 5. Bir necha soniyadan keyin chatlaringiz yangilana boshlaydi.
 
@@ -45,8 +43,8 @@ Telegram’da **Settings → Advanced → Connection type** bo‘limini oching v
 
 ## Ishlamasa
 
-- **Telegram doim ulanmoqda.** Dasturda **Turn off** (O‘chirish), keyin yana **Turn on for Telegram** (Telegram uchun yoqish) va **Open in Telegram** (Telegram’da ochish)ni bosing.
-- **Dasturni yopganingizdan yoki kompyuterni qayta yoqqaningizdan keyin Telegram to‘xtab qoldi.** Dasturni ishga tushiring, o‘sha joyni oching va **Turn on for Telegram** (Telegram uchun yoqish)ni yana bosing. Telegram o‘zi qayta ulanadi. Yoki yuqorida aytilganidek proksini o‘chiring.
+- **Telegram doim ulanmoqda.** Dasturda **O‘chirish**, keyin yana **Telegram uchun yoqish** va **Telegram’da ochish**ni bosing.
+- **Dasturni yopganingizdan yoki kompyuterni qayta yoqqaningizdan keyin Telegram to‘xtab qoldi.** Dasturni ishga tushiring, o‘sha joyni oching va **Telegram uchun yoqish**ni yana bosing. Telegram o‘zi qayta ulanadi. Yoki yuqorida aytilganidek proksini o‘chiring.
 - **Hech narsa yordam bermayapti.** Tarmog‘ingiz Telegram saytini ham bloklayotgan bo‘lishi mumkin. Unda [bitta tugma bilan ulaning](connect.uz.md).
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoxud [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

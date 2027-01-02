@@ -7,9 +7,9 @@ L’ordre peut changer.
 - Publier l’extension dans les boutiques de Chrome, Firefox et Edge.
 - Ajouter le paquet LuCI au dépôt principal d’OpenWrt et le tester sur d’autres routeurs.
 - Créer notre propre application pour iPhone et Apple TV.
-- Signer les programmes d’installation pour Windows et Mac et vérifier que les réglages sont conservés lors des mises à jour.
+- Signer les programmes d’installation pour Windows et Mac et vérifier que les mises à jour conservent vos réglages.
 - Publier Workbench VPN sur Google Play et F-Droid.
 - Tester les jeux en ligne et le chat vocal sur une console qui utilise la connexion VPN partagée par un téléphone.
-- Faire réaliser un audit de sécurité indépendant du VPN et de l’application Android, puis publier les résultats.
+- Organiser un examen de sécurité indépendant du VPN et de l’application Android, puis publier les résultats.
 
-[Voter pour les priorités](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Proposer une idée](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Consulter la carte interactive en russe](https://proxyworkbench.com/roadmap.html)
+[Voter pour les priorités](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Proposer une idée](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Consulter la feuille de route interactive en russe](https://proxyworkbench.com/roadmap.html)

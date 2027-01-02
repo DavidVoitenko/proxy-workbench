@@ -11,7 +11,7 @@ order: 6
 
 [English](turn-off-vpn.md)
 
-Wyłączenie VPN zostawia go na urządzeniu. Usunięcie kasuje go z urządzenia. Płatna subskrypcja w obu przypadkach trwa dalej: zobacz, [jak ją anulować](cancel-vpn-subscription.pl.md). Urządzenie jest służbowe albo szkolne? Najpierw zapytaj osoby, które się nim opiekują.
+Wyłączenie VPN zostawia go na urządzeniu. Usunięcie kasuje go z urządzenia. Płatna subskrypcja w obu przypadkach trwa dalej: zobacz, [jak ją anulować](cancel-vpn-subscription.pl.md). Urządzenie jest służbowe albo szkolne? Najpierw zapytaj osoby, które się nim zajmują.
 
 ## iPhone i iPad
 
@@ -29,9 +29,9 @@ Wyłączenie VPN zostawia go na urządzeniu. Usunięcie kasuje go z urządzenia.
 ## Android
 
 1. Otwórz **Ustawienia → Sieć i internet → VPN**. Nazwy różnią się między telefonami: jeśli nie możesz znaleźć tej opcji, wyszukaj „VPN” w ustawieniach.
-2. Naciśnij ikonę koła zębatego obok VPN. Wyłącz VPN. Czy opcja **Stały VPN** jest włączona? Ją też wyłącz.
+2. Naciśnij ikonę koła zębatego obok VPN. Wyłącz VPN. Jeśli opcja **Stały VPN** jest włączona, ją też wyłącz.
 3. Aby usunąć VPN, naciśnij **Zapomnij** ([Google](https://support.google.com/android/answer/9089766)).
-4. VPN był razem z aplikacją? W **Google Play** naciśnij swoje zdjęcie profilowe, **Zarządzaj aplikacjami i urządzeniami**, **Zarządzaj**, wybierz aplikację i naciśnij **Odinstaluj** ([Google](https://support.google.com/googleplay/answer/13627402)).
+4. VPN zainstalował się razem z aplikacją? W **Google Play** naciśnij swoje zdjęcie profilowe, **Zarządzaj aplikacjami i urządzeniami**, **Zarządzaj**, wybierz aplikację i naciśnij **Odinstaluj** ([Google](https://support.google.com/googleplay/answer/13627402)).
 
 ## Windows
 

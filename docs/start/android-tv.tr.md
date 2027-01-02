@@ -9,19 +9,21 @@ order: 20
 
 # Android TV, Google TV, TV kutuları, Apple TV, Samsung ve LG
 
-[Русский](android-tv.tr.md)
+[English](android-tv.md)
 
 Android TV, Google TV, TV kutuları ve Fire TV'de (APK yüklenebilen modellerde) uygulamayı doğrudan TV'ye yükleyebilirsiniz. Android olmayan TV'lerde ve Apple TV'de, varsa yönlendirici, ekranın tamamını yansıtma, HDMI kablosu veya proxy ayarı kullanın.
 
 Televizyonunuzda hangi sistemin olduğunu bilmiyor musunuz? [Televizyonuma hangi yöntem uyar](tv-brands.tr.md). Fire TV Stick için [Fire TV](fire-tv.tr.md) sayfasına bakın (Fire OS 7 veya daha yeni bir sürüm gerekir). Tizen ve webOS için [Samsung ve LG](tv-samsung-lg.tr.md) sayfasına bakın.
 
-**Gereken düğme: Bağlan**
+**İhtiyacınız olan düğme: Bağlan**
 
 ## Android TV, Google TV, TV kutusu veya Fire TV'de
 
-Android 8 veya daha yeni bir sürüm gerekir. `android-arm64.apk` dosyasını indirin. TV kabul etmezse `android-armv7.apk` dosyasını indirin. [Hangi dosyayı indireceğinizi öğrenin](../phone/personal-vpn-android.md#which-file-to-take).
+Android 8 veya daha yeni bir sürüm gerekir ([Android 8 ve 9'da ne farklı](../phone/old-android.md)). `android-arm64.apk` dosyasını indirin. TV kabul etmezse `android-armv7.apk` dosyasını indirin. [Hangi dosyayı indireceğinizi öğrenin](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### APK'yı TV'ye nasıl aktarabilirsiniz
+
+- **Ev ağınızdaki bir bilgisayardan.** İki cihazı da aynı güvenilir ev ağına bağlayın. TV'deki Geliştirici seçeneklerinde ağ üzerinden hata ayıklamayı (daha yeni Android TV ve Google TV'de kablosuz hata ayıklamayı, Fire OS 7 veya üzeri Fire TV'de ADB Debugging'i) açın. Bilgisayarda Proxy Workbench'i açıp **Tüm yöntemler ve ayarlar → Telefon, TV, oyun konsolu veya yönlendirici bağlayın → TV ve oyun konsolu → Android TV, Google TV veya Fire TV → TV bul** yolunu izleyin. Arama ve aktarım, VPN dışında doğrudan yerel cihazlara yapılır. Eşleştirme koduyla kablosuz hata ayıklama, bilgisayarda kurulu Android Platform Tools (`adb`) kullanır. TV'nin adresini kontrol edin, **TV’ye yükle** düğmesine basın ve TV'de hata ayıklamayı onaylayın (yalnızca bu kez izin verin ve “Her zaman izin ver” seçeneğini kapalı bırakın). Bilgisayar, göndermeden önce APK'nın SHA-256 değerini ve imzasını kontrol eder. Kurulumdan sonra hata ayıklamayı kapatın ve bu bilgisayarı TV'deki eşleştirilmiş cihazlardan kaldırın.
 
 - **TV'deki tarayıcı veya Downloader ile.** TV'de tarayıcıyı ya da Downloader uygulamasını açın, [indirme sayfasına](https://proxyworkbench.com/download.tr.html) gidin ve Android APK'sını indirin.
 - **USB bellekle.** APK'yı bilgisayara indirin, USB belleğe kopyalayın, belleği TV'ye takın ve dosya yöneticisinde açın.
@@ -40,6 +42,14 @@ Menü adları sistem sürümüne göre biraz değişebilir.
 4. Kurulumdan sonra tarayıcı veya Downloader için bilinmeyen uygulamaları yükleme iznini kapatın.
 5. TV yeniden başladıktan sonra VPN'i başlatmak için **Daha fazla → Otomatik aç** bölümünü açın ve Android ayarlarında **Her zaman açık VPN**'i etkinleştirin.
 
+Uzaktan kumandayla:
+
+- Bir satırın içindeki yıldız ve üç nokta gibi küçük düğmeler için satırda sağ ok tuşuna basın. Sol ok geri götürür.
+- **Ülkeler** ve **Daha fazla** gibi uzun sayfalarda sol ok, herhangi bir satırdan doğrudan alttaki sekmelere götürür.
+- Uzun metinleri, basılacak bir şey olmayan yerlerde bile aşağı ok tuşuyla kaydırabilirsiniz.
+- **Bağlantılar.** TV'de tarayıcı yoksa telefonunuz için bir adres ve kod gösterilir.
+- **Yazmadan kendi sunucunuz.** **Daha fazla → Kendi sunucum veya proxy → Telefonda yazın** yolunu açın. Telefonu aynı Wi-Fi ağına bağlayın, kodu tarayın, bağlantıyı veya satırı yapıştırın ve **Televizyona gönder** düğmesine basın. TV ne geldiğini gösterir ve kaydetmeden önce onayınızı ister. Metin Wi-Fi üzerinden şifrelenmeden gider, bu yüzden bunu yalnızca ev ağınızda yapın. Telefondaki sayfa, kod ekrandayken en fazla 15 dakika çalışır.
+
 Uygulama doğrudan TV'de çalıştığında mağaza, video, indirmeler ve uygulamalar VPN üzerinden geçer. **Daha fazla → VPN kullanan uygulamalar** bölümünde kapattığınız uygulamalar doğrudan internete çıkar. Seçilen sunucu UDP trafiğine izin veriyorsa çevrimiçi oyunlar UDP üzerinden çalışır.
 
 Uygulamayı yüklemek istemiyorsanız Android TV ve Google TV'de elle proxy ayarı da vardır: **Ayarlar → Ağ ve İnternet → Wi-Fi ağınız → Proxy ayarları → Manuel**. [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) kılavuzunda anlatıldığı gibi telefondan veya bilgisayardan paylaşın. Ancak uygulamayı doğrudan yüklemek daha iyidir.
@@ -54,7 +64,7 @@ Ev tipi Samsung (Tizen) ve LG (webOS) TV'lerin çoğunda ağ menüsünde proxy a
 - **Linux'ta ev ağ geçidi.** Yönlendiriciye Ethernet kablosuyla bağlı, Docker kurulu ve sürekli açık bir Linux bilgisayarınız varsa yönlendiriciye dokunmadan [Tüm ev için VPN](home-gateway.tr.md) çalıştırabilir ve Samsung, LG veya Apple TV'ye yalnızca IP, Ağ Geçidi ve DNS girebilirsiniz.
 - **Yönlendirici.** WireGuard veya OpenClash kullanan bir yönlendirici ve [kendi sunucunuz](i-have-a-key.tr.md), bilgisayar kapalıyken de çalışır. [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) kılavuzuna bakın.
 
-## Çalışmadıysa
+## İşe yaramadıysa
 
 - **APK yüklenmiyor.** `android-armv7.apk` dosyasını deneyin ve cihazda Android 8 veya daha yeni bir sürüm olduğundan emin olun.
 - **TV kutusunda Android VPN izin isteği görünmüyor.** Bazı TV kutuları bu iletişim penceresini kaldırır ve uygulama bunu bildirir. Bunun yerine HDMI kablosu veya yönlendirici kullanın.

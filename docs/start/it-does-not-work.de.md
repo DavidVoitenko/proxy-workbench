@@ -253,7 +253,7 @@ Fotografieren Sie diesen Abschnitt jetzt. Ohne Internet können Sie ihn später 
 
 1. Starten Sie Proxy Workbench und wählen Sie **Internet**. Wird angezeigt, dass die Netzwerkeinstellungen des Computers noch nicht wiederhergestellt sind? Drücken Sie **Details** und dann **Einstellungen wiederherstellen**. Steht auf der großen Taste **Trennen**, drücken Sie darauf.
 2. Die App startet nicht? Schalten Sie den Proxy manuell aus.
-   - **Windows:** Öffnen Sie **Einstellungen → Netzwerk und Internet → Proxy** und suchen Sie **Manuelle Proxyeinrichtung**. Unter Windows 11 drücken Sie die Taste neben **Proxyserver verwenden**, schalten den Schalter aus und drücken **Speichern**. Unter Windows 10 schalten Sie **Proxyserver verwenden** aus.
+   - **Windows:** Öffnen Sie **Einstellungen → Netzwerk und Internet → Proxy** und suchen Sie **Manuelle Proxyeinrichtung**. Unter Windows 11 drücken Sie die Schaltfläche neben **Proxyserver verwenden**, stellen den Schalter auf Aus und drücken **Speichern**. Unter Windows 10 schalten Sie **Proxyserver verwenden** aus.
    - **Mac:** Öffnen Sie **Systemeinstellungen → Netzwerk**, wählen Sie Ihre Verbindung und dann **Details → Proxys**. Schalten Sie **Webproxy (HTTP)** und **Sicherer Webproxy (HTTPS)** aus und drücken Sie **OK**.
 
 <a id="health"></a>

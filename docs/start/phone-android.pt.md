@@ -40,7 +40,7 @@ O celular tem um aplicativo gratuito próprio, o Workbench VPN. Você não preci
 - **Compartilhar VPN com uma TV ou console.** Enquanto estiver conectado por um servidor, toque em **Compartilhar VPN com uma TV** na tela inicial (ou em **Mais** e depois em **Compartilhar VPN**) para compartilhar a VPN do celular por Wi-Fi ou pelo ponto de acesso com um PlayStation, Switch, notebook, tablet ou TV que tenha um menu de proxy. [Por que um ponto de acesso comum pula a VPN](android-hotspot-vpn.pt.md) · [Saiba mais](tv-console-router.pt.md)
 - **Deixar o banco fora da VPN.** Toque em **Mais** e depois em **Aplicativos que usam a VPN**, e desative o banco na lista. Todos os aplicativos do celular estão lá, e a busca encontra cada um pelo nome.
 - **Android Auto, mensagens, chamadas por Wi-Fi e pagamentos.** Eles costumam falhar com a VPN ligada. Depois de conectar, a tela inicial pergunta uma vez se deve deixá-los fora da VPN: toque em **Deixar fora da VPN**. Com **Só os bloqueados**, eles passam fora dela por conta própria. [O que exatamente e quando](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
-- **Jogos e chamadas.** Toque em **Mais** e depois em **Jogos e chamadas**. Veja o tempo de resposta do servidor para chamadas e jogos, procure um servidor com menos atraso e menos pacotes perdidos e escolha um jogo para usar a VPN. Uma VPN raramente reduz o ping; ela ajuda quando o jogo ou os servidores estão bloqueados.
+- **Jogos e chamadas.** Toque em **Mais** e depois em **Jogos e chamadas**. Veja o tempo de resposta do servidor e os pacotes perdidos para chamadas e jogos, procure um servidor com menos atraso e menos perdas e deixe apenas um jogo escolhido usar a VPN. Uma VPN raramente reduz o ping; ela ajuda quando o jogo ou os servidores estão bloqueados.
 - **Seu proxy.** Toque em **Mais** e depois em **Meu servidor ou proxy**. Cole a linha do vendedor e toque em **Verificar e conectar**. [Saiba mais](own-proxy.pt.md)
 - **ChatGPT e outros serviços de IA.** Toque em **Mais** e depois em **Para serviços de IA**. Escolha os que você precisa; o aplicativo procura um servidor que permita acessar todos eles. [Saiba mais](ai-services.pt.md)
 - **Conectar automaticamente.** Toque em **Mais** e depois em **Ativar automaticamente**. A página mostra três etapas nas configurações do Android.
@@ -62,6 +62,14 @@ O celular tem um aplicativo gratuito próprio, o Workbench VPN. Você não preci
 
 **O que o aplicativo pode fazer.** Câmera: só para ler um código, e o Android pergunta antes. Bloqueio do celular: só quando você ativa o bloqueio do aplicativo. Instalar aplicativos: só as atualizações dele mesmo. Ele não pede contatos, localização, arquivos nem mensagens.
 
+Abra **Mais → Celular → Configurações do celular**. Cada opção pode ser desativada aqui.
+
+- **Modo simples** deixa apenas um botão grande. Toque em **Todos os recursos** para voltar.
+- **Lembrar um servidor para cada rede** tenta primeiro o último servidor que funcionou. Desativar essa opção apaga as escolhas salvas.
+- Em **Na estrada**, confira a lista antes de permitir **Mapas e música fora da VPN**. Esses apps veem seu IP. Deixe o botão desativado para manter suas regras de sempre. Uma proteção mais forte tem prioridade.
+- **Economizar dados móveis** adia as atualizações automáticas até você entrar no Wi-Fi. Toque em **Atualizar listas de servidores agora** para verificar na hora.
+- Para o Tasker, primeiro aprove o acesso à VPN no Android, depois ative **Permitir que o Tasker controle a VPN** e copie o código antes de sair da tela. Desative a opção para cancelar o acesso.
+
 ## Mudar para outro celular
 
 Uma etapa transfere seus próprios servidores e nomes, o país escolhido e o nível de proteção, servidores favoritos e ocultos, regras de aplicativos e sites, rotação, idioma e tema. As listas públicas, os resultados das verificações, os registros e os cadastros do aparelho (inclusive da Cloudflare) continuam no celular antigo.
@@ -70,7 +78,7 @@ Uma etapa transfere seus próprios servidores e nomes, o país escolhido e o ní
 2. No celular novo, toque em **Já tenho este aplicativo** na primeira tela (ou abra **Mais → Mudar para outro celular → Trazer para este celular**), depois leia o código ou abra o arquivo e informe a frase.
 3. Leia o que será transferido e escolha **Substituir tudo neste celular** ou **Adicionar ao que já existe**. Nada se conecta sozinho depois da transferência.
 
-Nunca envie o arquivo junto com a frase. Uma versão antiga do aplicativo no celular recusa com cuidado códigos de transferência mais novos. O mesmo arquivo `.pwopen` também pode ser aberto no programa para computador: ele importa seus próprios servidores e ignora as configurações do celular sem gerar erro.
+Nunca envie o arquivo junto com a frase. Uma versão antiga do aplicativo no celular recusa sem erro códigos de transferência mais novos. O mesmo arquivo `.pwopen` também pode ser aberto no programa para computador: ele importa seus próprios servidores e ignora as configurações do celular sem gerar erro.
 
 <a id="does-not-install"></a>
 
@@ -81,7 +89,7 @@ Veja o que aparece na tela do celular.
 - **“Ocorreu um problema ao analisar o pacote”.** Na maioria das vezes, o celular é antigo demais. Abra **Configurações** e depois **Sobre o telefone**: é preciso ter Android 8 ou mais recente. Em versões anteriores o aplicativo não roda, mas o celular pode [passar pelo computador](tv-console-router.pt.md). Se a versão do Android estiver certa, o download ficou incompleto: apague o arquivo e baixe de novo.
 - **“Como o app não é compatível com seu smartphone, ele não foi instalado”.** Este é o arquivo errado. Na [página de download](https://proxyworkbench.com/download.pt.html#android), toque no botão grande: esse arquivo serve para quase todo celular. Se ele também não instalar e o aparelho for antigo ou uma TV box, abra os outros arquivos abaixo do botão e escolha `ARMv7`. Para Chromebook ou emulador, use `x86-64`.
 - **“Como o pacote tem um conflito com um pacote já existente, o app não foi instalado”.** O celular já tem um Workbench VPN vindo de outro lugar. Remova-o e instale o arquivo da nossa página.
-- **Um celular Samsung não deixa instalar ou atualizar.** A proteção Auto Blocker está bloqueando. Abra **Configurações**, depois **Segurança e privacidade**, depois **Auto Blocker**. Desative essa opção, instale o aplicativo e ative novamente.
+- **Um celular Samsung não deixa instalar ou atualizar.** A proteção Bloqueador automático está bloqueando. Abra **Configurações**, depois **Segurança e privacidade**, depois **Bloqueador automático**. Desative essa opção, instale o aplicativo e ative novamente.
 - **O celular diz que esta fonte não pode instalar aplicativos.** Toque em **Configurações** nessa mensagem e permita que o navegador instale aplicativos. Depois, retire essa permissão.
 - **O celular faz você esperar ou bloqueia um aplicativo de fora da loja.** Você pode [instalar no celular por cabo](#by-cable) pelo Proxy Workbench em um computador via USB.
 - **Falta de espaço.** Libere pelo menos 200 MB.

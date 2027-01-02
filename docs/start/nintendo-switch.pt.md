@@ -37,10 +37,12 @@ Não dá para instalar um app de VPN no Nintendo Switch ou Switch 2, mas as conf
 
 **Como confirmar que está funcionando:** o computador mostra **Está funcionando pelo computador.** ao lado do endereço do console, e o teste de conexão é concluído.
 
+No Windows 11 24H2 ou mais recente, você também pode compartilhar a própria VPN por uma rede Wi-Fi temporária, sem configurar proxy: abra o Proxy Workbench como administrador, conecte por um servidor com **Todo o computador** e **Sempre ocultar meu endereço**, pressione **Compartilhar a VPN pelo Wi-Fi** em **TV e console**, conecte o Switch ou Switch 2 a essa rede e defina o DNS manualmente como `1.1.1.1` e `1.0.0.1`. Isso também transmite UDP (jogos online e chat de voz) e bloqueia a internet direta se a VPN cair. Para encerrar, pressione **Desativar o compartilhamento de Wi-Fi e restaurar as configurações**.
+
 ## O que passa pela VPN e como voltar
 
 - A Nintendo eShop, as atualizações, os downloads e os vídeos passam pela VPN (somente TCP).
-- Os jogos online usam principalmente UDP e passam fora do proxy. Para jogar online, você precisa de um roteador com [seu próprio servidor](i-have-a-key.pt.md). Veja [TV, videogame ou roteador](tv-console-router.pt.md).
+- Os jogos online usam principalmente UDP e passam fora do proxy. Para jogar online, você precisa de um roteador com [seu próprio servidor](i-have-a-key.pt.md), ou da rede Wi-Fi temporária no Windows 11 24H2 ou mais recente (descrita acima). Veja [TV, videogame ou roteador](tv-console-router.pt.md).
 - No celular Android, a autorização vale só para esta sessão. Se a VPN ou o Wi-Fi cair, o compartilhamento para automaticamente. Toque em **Desconectar** ao lado do aparelho ou em **Desativar** para encerrar.
 - No computador, o acesso continua salvo na mesma rede doméstica depois de reiniciar (até 8 aparelhos ao mesmo tempo). Use **Remover** ao lado do aparelho ou **Desativar para todos** para encerrar.
 - Quando o compartilhamento parar ou o computador estiver desligado, o console ficará sem internet. Desative Configurações de proxy e selecione Salvar.

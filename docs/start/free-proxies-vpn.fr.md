@@ -11,7 +11,7 @@ order: 11
 
 [English](free-proxies-vpn.md)
 
-Le bouton **Se connecter** essaie déjà des proxys gratuits si aucune meilleure solution ne fonctionne. Suivez ce guide si vous voulez utiliser ces proxys, par exemple pour un seul site.
+Le bouton **Se connecter** essaie déjà des proxys gratuits si aucune meilleure solution n’est trouvée. Suivez ce guide si vous voulez utiliser précisément ces proxys, par exemple pour un seul site.
 
 **Le bouton qu’il vous faut : Trouver et se connecter**
 

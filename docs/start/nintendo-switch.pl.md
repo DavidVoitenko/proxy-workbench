@@ -37,10 +37,12 @@ Na Nintendo Switch ani Switch 2 nie można zainstalować aplikacji VPN, ale w us
 
 **Jak sprawdzić, czy działa:** obok adresu konsoli na komputerze pojawia się komunikat **Działa przez ten komputer.**, a Test połączenia kończy się powodzeniem.
 
+W systemie Windows 11 24H2 lub nowszym możesz też udostępnić samo połączenie VPN przez tymczasową sieć Wi-Fi bez ustawiania proxy: uruchom Proxy Workbench jako administrator, połącz się przez serwer z opcjami **Cały komputer** i **Zawsze ukrywaj mój adres**, naciśnij **Udostępnij połączenie VPN przez Wi-Fi** w sekcji **Telewizor i konsola**, połącz się z tą siecią na Switchu lub Switch 2 i ręcznie ustaw DNS na `1.1.1.1` oraz `1.0.0.1`. Ta metoda obsługuje też UDP (gry online i czat głosowy) oraz blokuje bezpośredni dostęp do internetu, gdy VPN się rozłączy. Aby zakończyć, naciśnij **Wyłącz udostępnianie przez Wi-Fi i przywróć ustawienia**.
+
 ## Co przechodzi przez VPN i jak wrócić do poprzednich ustawień
 
 - Nintendo eShop, aktualizacje, pobieranie i filmy przechodzą przez VPN (tylko TCP).
-- Gry online przeważnie używają UDP i omijają serwer proxy. Do gier online potrzebny jest router z [własnym serwerem](i-have-a-key.pl.md). Zobacz [telewizor, konsola albo router](tv-console-router.pl.md).
+- Gry online przeważnie używają UDP i omijają serwer proxy. Do gier online potrzebny jest router z [własnym serwerem](i-have-a-key.pl.md) albo tymczasowa sieć Wi-Fi w Windows 11 24H2 lub nowszym (opisana wyżej). Zobacz [telewizor, konsola albo router](tv-console-router.pl.md).
 - Na telefonie z Androidem zgoda obowiązuje tylko w tej sesji. Jeśli VPN lub Wi-Fi przestanie działać, udostępnianie wyłączy się automatycznie. Naciśnij **Rozłącz** obok urządzenia albo **Wyłącz udostępnianie**, aby zakończyć udostępnianie.
 - Na komputerze dostęp pozostaje zapisany po ponownym uruchomieniu, jeśli komputer jest w tej samej sieci domowej (jednocześnie może korzystać do 8 urządzeń). Naciśnij **Usuń** obok urządzenia albo **Wyłącz dla wszystkich**, aby zakończyć udostępnianie.
 - Gdy udostępnianie zostanie wyłączone albo komputer będzie wyłączony, konsola nie ma internetu. Wyłącz Ustawienia proxy i wybierz Zapisz.

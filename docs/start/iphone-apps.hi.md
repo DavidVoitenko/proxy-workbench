@@ -17,17 +17,17 @@ order: 14.5
 
 | ऐप (डेवलपर) | कीमत | iOS वर्शन | सर्वर पेज से हमारी सूची कैसे जोड़ें |
 | --- | --- | --- | --- |
-| [Hiddify Proxy & VPN](https://apps.apple.com/app/id6596777532) (Holistic Resilience) | मुफ़्त | iOS 15.5+ | किसी देश की पंक्ति में **Hiddify** पर टैप करें (एक टैप), या **Copy link** (लिंक कॉपी करें), फिर **+ → Clipboard** |
-| [Karing](https://apps.apple.com/app/id6472431552) (SUPERNOVA NEBULA LLC) | मुफ़्त | iOS 15.0+ | **Copy link**, फिर **My Profiles → Import From Clipboard**, **Remark** लिखें और सही के निशान पर टैप करें |
-| [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215) (Flyfrog LLC) | मुफ़्त | iOS 15.0+ | **Copy link**, फिर ऐप के अंदर **+** पर टैप करें और क्लिपबोर्ड से सब्सक्रिप्शन लिंक पेस्ट करें |
-| [Streisand](https://apps.apple.com/app/id6450534064) (ARCADIA ODYSSEY INC.) | मुफ़्त | iOS 15.0+ | **Copy link**, फिर ऐप के अंदर **+** पर टैप करें और क्लिपबोर्ड से सब्सक्रिप्शन लिंक आयात करें |
-| [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) (techlaim) | मुफ़्त | iOS 15.0+ | **Copy link**, फिर कॉन्फ़िग टैब पर **+** दबाएँ, सब्सक्रिप्शन जोड़ें और लिंक पेस्ट करें |
+| [Hiddify Proxy & VPN](https://apps.apple.com/app/id6596777532) (Holistic Resilience) | मुफ़्त | iOS 15.5+ | किसी देश की पंक्ति में **Hiddify** पर टैप करें (एक टैप), या **लिंक कॉपी करें**, फिर **+ → Clipboard** |
+| [Karing](https://apps.apple.com/app/id6472431552) (SUPERNOVA NEBULA LLC) | मुफ़्त | iOS 15.0+ | **लिंक कॉपी करें**, फिर **My Profiles → Import From Clipboard**, **Remark** लिखें और सही के निशान पर टैप करें |
+| [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215) (Flyfrog LLC) | मुफ़्त | iOS 15.0+ | **लिंक कॉपी करें**, फिर ऐप के अंदर **+** पर टैप करें और क्लिपबोर्ड से सब्सक्रिप्शन लिंक पेस्ट करें |
+| [Streisand](https://apps.apple.com/app/id6450534064) (ARCADIA ODYSSEY INC.) | मुफ़्त | iOS 15.0+ | **लिंक कॉपी करें**, फिर ऐप के अंदर **+** पर टैप करें और क्लिपबोर्ड से सब्सक्रिप्शन लिंक आयात करें |
+| [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) (techlaim) | मुफ़्त | iOS 15.0+ | **लिंक कॉपी करें**, फिर कॉन्फ़िग टैब पर **+** दबाएँ, सब्सक्रिप्शन जोड़ें और लिंक पेस्ट करें |
 
 कीमतें और न्यूनतम iOS वर्शन App Store (`itunes.apple.com/lookup`) से जाँचे गए थे।
 
 ## कनेक्ट कैसे करें
 
-1. [सर्वर पेज](https://proxyworkbench.com/servers.hi.html) खोलें और **Countries** (देश) तक स्क्रॉल करें। अपने देश को छोड़कर कोई भी देश चुनें। अगर GitHub न खुले, तो **Copy link** के पास वाले **mirror** (मिरर) लिंक को दबाए रखकर कॉपी करें।
+1. [सर्वर पेज](https://proxyworkbench.com/servers.hi.html) खोलें और **देश** तक स्क्रॉल करें। अपने देश को छोड़कर कोई भी देश चुनें। अगर GitHub न खुले, तो **लिंक कॉपी करें** के पास वाले **मिरर** लिंक को दबाए रखकर कॉपी करें।
 2. ऊपर दी तालिका के अनुसार लिंक अपने चुने हुए ऐप में जोड़ें और कनेक्ट पर टैप करें।
 3. जब iPhone VPN कॉन्फ़िगरेशन के बारे में पूछे, तो **Allow** (अनुमति दें) पर टैप करें और अपना पासकोड डालें ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web))।
 

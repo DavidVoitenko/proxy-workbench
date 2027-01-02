@@ -21,11 +21,11 @@ Proxy Workbench to darmowy VPN o otwartym kodzie źródłowym na macOS (Apple Si
 2. Otwórz obraz dysku i przeciągnij Proxy Workbench do folderu **Aplikacje**.
 3. Uruchom aplikację. Jeśli macOS wyświetli informację, że nie może zweryfikować aplikacji, kliknij **Gotowe**, otwórz **Ustawienia systemowe → Prywatność i ochrona → Ochrona** i kliknij **Otwórz mimo to** ([szczegóły](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 4. Wybierz po lewej **Internet** i naciśnij **Połącz**. Wpisz hasło administratora macOS, jeśli system zapyta o zmianę ustawień proxy.
-5. Poczekaj na **Połączono** albo **Włączone, bez serwera**. Rozłącz się w aplikacji albo z ikony na pasku menu obok zegara.
+5. Poczekaj na **Połączono** albo **Włączone, bez serwera**. Rozłącz się w aplikacji albo za pomocą ikony na pasku menu obok zegara.
 
-Darmowe serwery prowadzą nieznajomi: nie otwieraj przez nie bankowości internetowej, haseł ani dokumentów służbowych ([Czy to bezpieczne?](is-it-safe.pl.md)). Dla programów, które ignorują proxy systemowe, włącz [**Cały komputer**](whole-computer.pl.md).
+Darmowe serwery prowadzą nieznajomi: nie korzystaj przez nie z bankowości internetowej, nie wpisuj haseł i nie otwieraj dokumentów służbowych ([Czy to bezpieczne?](is-it-safe.pl.md)). Dla programów, które ignorują proxy systemowe, włącz [**Cały komputer**](whole-computer.pl.md).
 
-## Dlaczego macOS mówi, że nie może zweryfikować aplikacji?
+## Dlaczego macOS informuje, że nie może zweryfikować aplikacji?
 
 Wersja dla Maca nie ma jeszcze płatnego podpisu Apple Developer, więc Gatekeeper ostrzega nawet przy prawdziwych plikach. Ten komunikat nie oznacza wykrycia złośliwego oprogramowania. Przed użyciem **Otwórz mimo to** sprawdź sumę kontrolną SHA-256 na stronie pobierania.
 
@@ -45,4 +45,4 @@ Nie. macOS nie przekazuje aplikacji w pewny sposób informacji, który program o
 - **Działa inny VPN.** Najpierw rozłącz drugi VPN albo zobacz [Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md).
 - **Brak internetu po awarii.** Otwórz ponownie Proxy Workbench, aby przywrócił ustawienia proxy, albo zobacz [Napraw internet po VPN](fix-internet.pl.md).
 
-Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do nas na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

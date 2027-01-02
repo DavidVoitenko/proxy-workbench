@@ -11,12 +11,12 @@ order: 6.5
 
 [English](janitor-ai-proxy.md)
 
-Você procurou por um "proxy para Janitor AI" e recebeu endereços `IP:port`, ou colou o endereço `127.0.0.1` do Proxy Workbench na aba **Proxy** do Janitor AI e recebeu um erro.
+Você procurou por um "proxy para Janitor AI" e recebeu endereços `IP:port`, ou colou o endereço `127.0.0.1` do Proxy Workbench na aba **Proxy** do Janitor AI e viu um erro.
 
 No Janitor AI (**API Settings → Proxy**), a palavra **Proxy** significa o **endereço de API de um modelo de IA compatível com OpenAI** (uma URL `https://` de um serviço de modelos como o OpenRouter), e não um proxy de rede HTTP ou SOCKS5.
 
 1. Mantenha o acesso à rede separado da URL do modelo. Se o próprio site do Janitor AI não abre na sua rede, conecte o navegador com [um botão](connect.pt.md) no Proxy Workbench primeiro. **Não** cole `127.0.0.1` nem um proxy de rede nas configurações do Janitor AI.
-2. Escolha um provedor oficial de modelos de IA com uma API de chat compatível com OpenAI (por exemplo, [OpenRouter](https://openrouter.ai/) ou outro serviço em que você confie) e crie uma chave de API na sua conta lá. Mantenha essa chave privada.
+2. Escolha um provedor oficial de modelos de IA com uma API de chat compatível com OpenAI (por exemplo, [OpenRouter](https://openrouter.ai/) ou outro serviço em que você confie) e crie uma chave de API na sua conta. Mantenha essa chave privada.
 3. Copie o **Model Name** (ID do modelo) exato da lista de modelos do provedor sem alterar nenhum caractere.
 4. Em um chat do Janitor AI, abra o menu → **API Settings → Proxy**, adicione uma configuração e preencha:
    - **Model Name**: o ID exato do modelo do passo 3.
@@ -28,7 +28,7 @@ No Janitor AI (**API Settings → Proxy**), a palavra **Proxy** significa o **en
 
 - **Erro `401` ou `403`.** Cole a chave de API novamente sem espaços extras e confirme que ela está ativa na conta do provedor.
 - **Erro `404` ou modelo não encontrado.** Confira se a URL termina em `/chat/completions` (para OpenRouter) e se o ID do modelo corresponde exatamente à página do provedor.
-- **Erro `429` (limite de requisições).** Planos gratuitos de modelos têm limites rígidos de pedidos; espere um pouco ou escolha outro ID de modelo.
+- **Erro `429` (limite de requisições).** Planos gratuitos de modelos têm limites rígidos de requisições; espere um pouco ou escolha outro ID de modelo.
 - **O próprio site do Janitor AI não abre.** Veja [ChatGPT e outros serviços de IA](ai-services.pt.md) ou [Um site ou mensageiro não abre](site-does-not-open.pt.md). Nunca envie chaves de API pagas por proxies gratuitos não confiáveis ([É seguro?](is-it-safe.pt.md)).
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

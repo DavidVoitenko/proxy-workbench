@@ -11,18 +11,16 @@ order: 4.2
 
 [English](no-account-no-ads.md)
 
-Proxy Workbench dan **Workbench VPN** tidak memerlukan pendaftaran, tidak menampilkan iklan, dan tidak meminta dokumen, email, nomor telepon, kartu bank, atau pemeriksaan usia. Unduh aplikasinya, buka, lalu tekan **Connect** (Hubungkan) di komputer atau **Hubungkan** di ponsel Android.
+Proxy Workbench dan **Workbench VPN** tidak memerlukan pendaftaran, tidak menampilkan iklan, dan tidak meminta dokumen, email, nomor telepon, kartu bank, atau pemeriksaan usia. Unduh aplikasinya, buka, lalu tekan **Hubungkan** di komputer atau ponsel Android.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.id.html">Unduh Proxy Workbench</a></p>
 
 ## Cara terhubung tanpa daftar
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis dalam bahasa Inggris, dengan artinya dalam tanda kurung.
-
 1. Unduh Proxy Workbench untuk komputer atau **Workbench VPN** untuk Android dari [halaman unduhan](https://proxyworkbench.com/download.id.html). Di Windows dan Mac, periksa checksum SHA-256 terlebih dahulu ([peringatan unduhan](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 2. Buka aplikasi secara langsung: tidak ada layar pendaftaran, formulir email, atau langkah pembayaran.
-3. Tekan **Connect** (Hubungkan). Baca pemberitahuan pertama tentang server gratis, lalu ketuk **Got it, connect** (Mengerti, hubungkan) atau **Only without other people’s servers** (Hanya tanpa server milik orang lain) untuk melewatinya. Di Android: **Mengerti, hubungkan** atau **Tanpa server milik orang lain**.
-4. Tunggu sampai muncul **You are connected** (Terhubung) di komputer atau **Terhubung** di Android. Saat selesai, tekan **Disconnect** (Putuskan) atau **Putuskan**.
+3. Tekan **Hubungkan**. Baca pemberitahuan pertama tentang server gratis, lalu ketuk **Mengerti, hubungkan** atau **Hanya tanpa server orang lain** untuk melewatinya. Di Android: **Mengerti, hubungkan** atau **Tanpa server milik orang lain**.
+4. Tunggu sampai muncul **Anda sudah terhubung** di komputer atau **Terhubung** di Android. Saat selesai, tekan **Putuskan**.
 
 Untuk iPhone atau iPad, lihat [VPN gratis di iPhone tanpa komputer](iphone-without-computer.id.md). Untuk pemakaian hanya di peramban tanpa memasang aplikasi komputer, lihat [Ekstensi peramban](extension.id.md).
 
@@ -54,7 +52,7 @@ Ya. Di Android 8 atau lebih baru, pasang **Workbench VPN** dari halaman unduhan 
 ## Jika tidak berhasil
 
 - **Sistem memperingatkan tentang unduhan tanpa tanda tangan.** Bandingkan SHA-256 di halaman unduhan sebelum membukanya ([selengkapnya](../program/download-warnings.md#if-your-system-warns-about-a-download)).
-- **Tidak ada server gratis yang menjawab.** Tekan **Try again** (Coba lagi) di komputer atau **Coba lagi** di Android, coba negara lain, atau baca [Tidak berfungsi](it-does-not-work.id.md).
+- **Tidak ada server gratis yang menjawab.** Tekan **Coba lagi** di komputer atau ponsel Android, coba negara lain, atau baca [Tidak berfungsi](it-does-not-work.id.md).
 - **Anda perlu layanan bank atau login akun.** Server gratis milik orang asing; gunakan [server sendiri](own-server.id.md) sebagai gantinya.
 
 Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

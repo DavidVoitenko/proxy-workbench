@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "Não funciona: e agora?"
-description: "Encontre a mensagem que o aplicativo mostra e saiba o que tocar."
+description: "Encontre a mensagem que o aplicativo mostra e saiba no que tocar."
 entrance: both
 order: 1
 ---
@@ -269,7 +269,7 @@ No aplicativo Android, abra **Mais**, depois **Ajuda** e toque na primeira linha
 
 Quando você mantém seu endereço oculto ou usa proteção dupla, a verificação direta da rede é ignorada, a menos que você concorde em fazê-la.
 
-## Converse com outras pessoas
+## Peça ajuda a outras pessoas
 
 1. No computador, pressione **Não funcionou? Fale conosco** no cartão de erro, na verificação da conexão ou em **Como funciona**. Em um celular Android, toque em **Não funcionou? Fale conosco** no cartão **Ainda sem conexão** ou em **Mais**.
 2. Escreva o que você queria abrir e o que aconteceu. Não inclua senhas, chaves nem endereços privados. Leia o texto pronto logo abaixo da sua mensagem.

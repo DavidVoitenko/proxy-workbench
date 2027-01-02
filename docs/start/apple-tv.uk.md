@@ -15,7 +15,19 @@ order: 20.8
 
 ## 1. Безкоштовний застосунок з App Store на Apple TV (tvOS 17 або новіша)
 
-Починаючи з [tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes), Apple TV HD та Apple TV 4K підтримують вбудовані застосунки VPN. Ці клієнтські застосунки безкоштовні в App Store і не мають вбудованих покупок (перевірено в американському магазині; вони створені поза цим проєктом, а доступність залежить від країни вашого облікового запису Apple):
+### Той самий профіль sing-box, що й на iPhone або iPad
+
+1. Установіть [sing-box](https://apps.apple.com/app/sing-box-mt/id6785326793) з App Store на обидва пристрої. Потрібні tvOS 17 або новіша, iOS чи iPadOS 15 або новіша та однакова версія застосунку на обох пристроях. Доступність залежить від вашого App Store.
+2. На телефоні або планшеті [додайте профіль з автоматичним перемиканням](iphone-auto-switch.uk.md). Код можна відсканувати на комп’ютері в розділі **Телефон та інші пристрої → iPhone і Apple TV**. Збережіть профіль і перевірте, чи ввімкнено Auto Update.
+3. Підключіть обидва пристрої до тієї самої домашньої мережі. Для передачі sing-box попросить вимкнути VPN на обох пристроях. У цей час трафік може йти напряму. Відкладіть передачу, якщо вам потрібен безперервний захист. Тримайте sing-box відкритим на розблокованому телефоні чи планшеті.
+4. У sing-box на Apple TV виберіть New Profile → Import from iPhone or iPad → Select Device. Виберіть свій пристрій, підтвердьте запит на ньому й виберіть профіль на телевізорі. Якщо пристрою немає у списку, перевірте доступ sing-box до локальної мережі та переконайтеся, що ви не в гостьовій мережі.
+5. Виберіть імпортований профіль на Apple TV, запустіть VPN, дозвольте запит tvOS і відкрийте потрібний застосунок. Якщо ви призупиняли VPN на телефоні чи планшеті, увімкніть його знову. Тепер телевізор може підключатися без телефона чи комп’ютера. Щоб відключитися, вимкніть VPN у sing-box на телевізорі.
+
+[Офіційна сторінка sing-box](https://sing-box.sagernet.org/en/docs/clients/apple/) · [Імпорт на tvOS](https://sing-box.sagernet.org/en/docs/clients/apple/features/) · [Екран вибору пристрою](https://github.com/SagerNet/sing-box-for-apple/blob/dev/ApplicationLibrary/Views/Profile/ImportProfileView.swift)
+
+### Інші безкоштовні застосунки
+
+Починаючи з [tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes), Apple TV HD та Apple TV 4K підтримують повноцінні застосунки VPN. Ви також можете спробувати ці безкоштовні застосунки. Доступність залежить від вашого App Store.
 
 - **Karing** ([App Store](https://apps.apple.com/app/id6472431552), розробник Supernova Nebula LLC, tvOS 17.0 або новішої версії).
 - **Happ - Proxy Utility for TV** ([App Store](https://apps.apple.com/app/id6748297274), розробник Flyfrog LLC, tvOS 17.6 або новішої версії).

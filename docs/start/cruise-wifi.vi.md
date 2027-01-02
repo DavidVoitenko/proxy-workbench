@@ -17,7 +17,7 @@ Wi-Fi vệ tinh trên tàu du lịch thường hạn chế VPN, chỉ cho dùng 
 2. Chuẩn bị mọi thứ khi còn dùng Wi-Fi trên bờ: cập nhật Proxy Workbench, thêm [máy chủ riêng của bạn](i-have-a-key.vi.md) nếu có dùng, và lưu sẵn máy chủ dự phòng ([Chuẩn bị trước chuyến đi](before-a-trip.vi.md)).
 3. Trước khi rời cảng, bật **Chế độ máy bay** trên điện thoại rồi bật lại Wi-Fi để tránh kết nối vào mạng di động hàng hải tốn kém.
 4. Kết nối Wi-Fi của tàu và hoàn tất trang đăng nhập trước ([Wi-Fi khách sạn, quán cà phê hoặc sân bay](hotel-wifi.vi.md)).
-5. Nếu hãng tàu cho phép dùng VPN, hãy nhấn **Connect** (Kết nối) trên máy tính hoặc chạm **Kết nối** trên Android. Mạng vệ tinh sẽ có độ trễ cao hơn, nên tránh tải tệp lớn hoặc cập nhật tự động trên các gói giới hạn dung lượng.
+5. Nếu hãng tàu cho phép dùng VPN, hãy nhấn **Kết nối** trên máy tính hoặc chạm **Kết nối** trên Android. Mạng vệ tinh sẽ có độ trễ cao hơn, nên tránh tải tệp lớn hoặc cập nhật tự động trên các gói giới hạn dung lượng.
 
 Không nhập mật khẩu hoặc mở ứng dụng ngân hàng qua máy chủ miễn phí của người lạ ([Có an toàn không?](is-it-safe.vi.md)).
 

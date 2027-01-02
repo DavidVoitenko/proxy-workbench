@@ -21,19 +21,26 @@ WhatsApp 消息发不出去，或者语音和视频通话一直显示重新连�
 
 ## 在电脑上通话和发消息
 
-1. 打开 Proxy Workbench，选择 **互联网**，点击 **连接**，并开启 **整台电脑**（[选择走 VPN 的内容](whole-computer.zh-CN.md)）。
+1. 打开 Proxy Workbench，选择 **互联网**，点击 **连接**，并开启 **整台电脑**（[选择哪些连接通过 VPN](whole-computer.zh-CN.md)）。
 2. WhatsApp 通话需要 UDP 和 TCP 端口 3478、3480 和 3484（[WhatsApp 通话常见问题](https://faq.whatsapp.com/1318057905455179)）。仅适用于浏览器的代理无法传输通话。
 
 ## 不在手机上开 VPN 的消息代理
 
-1. 在装有 Docker 的 Linux 电脑上，使用 `proxy-workbench whatsapp-proxy`。先查看计划（`plan`），校验镜像，然后启动代理（`start`）并获取设置说明（`guide`）（[WhatsApp 代理指南](../gateway/whatsapp-proxy.md)）。
-2. 请只在可信网络中使用。任何能访问开放端口的人都能使用这个代理。在手机上打开 WhatsApp 设置 → 存储空间和数据 → 代理，然后填入地址（[WhatsApp 代理常见问题](https://faq.whatsapp.com/520504143274092)）。
+1. 在装有 Docker 的 Linux 服务器上，把示例中的地址换成您服务器的私有 IPv4 地址。请仅在可信网络中使用。任何能访问 TCP 端口 443 和 587 的人都可以使用这个代理。
+
+   ```sh
+   proxy-workbench chat-proxy whatsapp --host 192.168.40.2 --confirm
+   ```
+
+2. 阅读执行计划后输入 `yes`，即可下载官方镜像并启动代理。如果只想先预览而不执行，请去掉 `--confirm`。请保存屏幕输出中带有 `--stop` 的命令，方便之后停止。
+3. 用能访问该服务器的手机扫描二维码。打开链接即可将地址发送到 WhatsApp。如需手动设置，请在 WhatsApp 中打开 **设置 → 存储空间和数据 → 代理**（[WhatsApp 帮助](https://faq.whatsapp.com/520504143274092)）。
+4. 用完后，先在手机上关闭代理，再运行之前保存的停止命令。如需私有配置文件或了解原有的 `whatsapp-proxy` 命令，请参阅[服务器指南](../gateway/whatsapp-proxy.md)。
 
 WhatsApp 内置的聊天代理只能传输文字和媒体文件，不支持语音或视频通话。消息仍由 WhatsApp 进行端到端加密。
 
 ## 如果还是不行
 
-- 通话一直重新连接。部分免费服务器会拦截或丢弃 UDP。请点击 **另一台服务器** 或选择更近的国家。如果经常通话，使用[自己的服务器](own-server.zh-CN.md)会更稳定。
+- 通话一直重新连接。部分免费服务器会拦截或丢弃 UDP。请点击 **另一台服务器**（Android 上为 **其他服务器**）或选择更近的国家。如果经常通话，使用[自己的服务器](own-server.zh-CN.md)会更稳定。
 - WhatsApp 网页版正常，桌面应用不行。请确认已开启 **整台电脑**。
 - 停止 Docker 代理后消息发不出去了。请在 WhatsApp 中关闭代理设置。
 

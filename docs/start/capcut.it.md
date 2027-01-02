@@ -2,7 +2,7 @@
 layout: guide
 lang: it
 title: "CapCut mostra un errore di rete o di area geografica"
-description: "Imposta CapCut affinché si apra sul server scelto, connetti l’app e controlla la velocità per i caricamenti."
+description: "Imposta CapCut in modo che si apra sul server scelto, connetti l’app e controlla la velocità per i caricamenti."
 entrance: open
 order: 26
 ---
@@ -27,7 +27,7 @@ CapCut mostra un errore di rete, dice che l’area geografica non è disponibile
 2. Apri **Altro** → **Cosa si apre** per verificare che il server apra correttamente i siti, oppure prova `capcut.com` nel controllo del sito.
 3. Svuota la cache di CapCut nelle impostazioni app di Android e riapri CapCut.
 
-L’accesso regionale e la disponibilità delle funzioni sono disciplinati dai [Termini di servizio di CapCut](https://www.capcut.com/clause/terms-of-service). I server gratuiti sono spesso bloccati o lenti per caricare ed esportare video grandi; controlla la velocità con **Velocità e pulizia** su computer ([Controlla la velocità e l’indirizzo](check-connection.it.md)). Non accedere con la tua password tramite server pubblici gratuiti ([Quanto è sicuro?](is-it-safe.it.md)).
+L’accesso regionale e la disponibilità delle funzioni sono regolati dai [Termini di servizio di CapCut](https://www.capcut.com/clause/terms-of-service). I server gratuiti sono spesso bloccati o lenti per caricare ed esportare video grandi; controlla la velocità con **Velocità e pulizia** su computer ([Controlla la velocità e l’indirizzo](check-connection.it.md)). Non accedere con la tua password tramite server pubblici gratuiti ([Quanto è sicuro?](is-it-safe.it.md)).
 
 ## Se non ha funzionato
 

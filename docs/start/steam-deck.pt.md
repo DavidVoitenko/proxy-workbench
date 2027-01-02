@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "Steam Deck: primeira atualização e VPN no Gaming Mode"
-description: "Atualize um Steam Deck novo por uma rede com VPN e mantenha uma VPN WireGuard ativa no Gaming Mode sem alterar o SteamOS."
+description: "Atualize um Steam Deck novo por uma rede com VPN e confira se o WireGuard continua conectado no Gaming Mode."
 entrance: open
 order: 19.5
 ---
@@ -15,7 +15,7 @@ Um Steam Deck novo não baixa a primeira atualização em uma rede restrita, ou 
 
 ## Primeiro uso e atualização
 
-A tela de configuração inicial não tem campo de proxy, e um ponto de acesso comum do Android pula a VPN. Conecte o Steam Deck a uma rede que já usa VPN:
+A tela de configuração inicial não tem campo de proxy, e um ponto de acesso comum do Android passa por fora da VPN. Conecte o Steam Deck a uma rede que já usa VPN:
 
 - Um [roteador com seu próprio servidor](home-router.pt.md), ou um [gateway doméstico em Linux](home-gateway.pt.md).
 - Um computador Windows rodando o Proxy Workbench com **Todo o computador** e compartilhamento de internet configurado para o ponto de acesso (veja [Xbox](xbox.pt.md)).
@@ -24,13 +24,13 @@ Segundo o [guia da Valve](https://help.steampowered.com/en/faqs/view/69E3-14AF-9
 
 ## VPN no Gaming Mode
 
-Adicionar um perfil WireGuard no Desktop Mode mantém a configuração dentro do NetworkManager, sem mexer nos arquivos somente leitura do SteamOS ([FAQ do Desktop no Steam Deck](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
+No Desktop Mode, você pode adicionar um perfil WireGuard ao NetworkManager sem editar manualmente os arquivos do SteamOS ([FAQ do Desktop no Steam Deck](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
 
 1. Pressione STEAM → Power → Switch to Desktop (o trackpad direito move o mouse; STEAM + X abre o teclado).
 2. Salve um arquivo `.conf` do WireGuard para [seu próprio servidor](i-have-a-key.pt.md) e copie-o para o Steam Deck.
 3. Abra System Settings → Connections (ou Network) → + → Import VPN connection, selecione o arquivo `.conf` e salve.
 4. Clique em Connect na nova conexão VPN e confira se um site abre no navegador.
-5. Dê um clique duplo em Return to Gaming Mode na área de trabalho. Confira se a VPN ainda está ativa depois de trocar de modo. Não espere que ela continue ativa após suspensão ou reinício. Para desligá-la, volte ao Desktop Mode e desconecte.
+5. Dê um clique duplo em Return to Gaming Mode na área de trabalho. Confira se a VPN ainda está ativa depois de trocar de modo. Não conte que ela continue ativa após suspensão ou reinício. Para desligá-la, volte ao Desktop Mode e desconecte.
 
 Sem um servidor próprio, você pode definir um proxy manual HTTP/HTTPS nas configurações de rede do Desktop Mode usando o **Endereço** e a **Porta** de [Compartilhar VPN no Android](share-from-phone.pt.md) ou de um computador. Só aplicativos que usam proxy enviam tráfego TCP por ele. Jogos online via UDP podem mostrar seu endereço.
 

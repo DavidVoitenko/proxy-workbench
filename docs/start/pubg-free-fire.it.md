@@ -2,7 +2,7 @@
 layout: guide
 lang: it
 title: "PUBG Mobile e Free Fire sul telefono"
-description: "Scegli un server con UDP e minor ritardo per PUBG Mobile e Free Fire e conosci le regole dei giochi."
+description: "Scegli un server con UDP e minor ritardo per PUBG Mobile e Free Fire e tieni presenti le regole dei giochi."
 entrance: open
 order: 22
 ---
@@ -19,7 +19,7 @@ PUBG Mobile o Free Fire non si connette ai server delle partite o cade durante i
 2. Tocca **Connetti**. Controlla che l’app abbia trovato un server.
 3. Apri **Altro**, poi **Giochi e chiamate**, per vedere il tempo di risposta UDP del server.
 4. Tocca **Trova server per giocare** per confrontare i server e passare a uno più veloce quando è disponibile.
-5. Per far passare solo il gioco dalla VPN, seleziona PUBG Mobile o Free Fire sotto **Solo il gioco usa la VPN**. Le altre app escono direttamente e mostrano il tuo indirizzo reale.
+5. Se accetti che le app non selezionate si connettano direttamente e mostrino il tuo indirizzo ai siti, seleziona PUBG Mobile o Free Fire sotto **Solo il gioco usa la VPN**. Controlla le altre selezioni e tocca **Riconnetti ora**, se compare.
 6. Avvia il gioco e verifica la connessione alla partita. Per iPhone vedi [Il tuo iPhone: il metodo giusto per te](iphone.it.md).
 
 ## Cosa sapere su regole e ping

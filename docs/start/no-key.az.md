@@ -9,7 +9,7 @@ description: "Bu səhifə köçürülüb: indi bir düymə özü yol tapır."
 
 [English](no-key.md)
 
-Artıq özünüzün heç nəyinizə ehtiyac yoxdur. **Connect** (Qoşul) düyməsinə basın, tətbiq özü yol axtaracaq: [Bloklanmış saytları bir düymə ilə açın](connect.az.md).
+Artıq özünüzün heç nəyinizə ehtiyac yoxdur. **Qoşul** düyməsinə basın, tətbiq özü yol axtaracaq: [Bloklanmış saytları bir düymə ilə açın](connect.az.md).
 
 Telefonda: [Android](phone-android.az.md) · [iPhone](phone-iphone.az.md)
 

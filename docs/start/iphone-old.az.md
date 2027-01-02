@@ -21,13 +21,13 @@ iOS versiyanızı **Settings → General → About** bölməsində yoxlayın ([A
 | iOS 13.0–13.7 | [Fair VPN](https://apps.apple.com/app/id1533873488) (UltraReach Internet Corp.), [1.1.1.1](https://apps.apple.com/app/id1423538627) (Cloudflare Inc.) | 1.1.1.1 şifrələnmiş DNS və WARP təklif edir, lakin sərt şəbəkələr onu bloklaya bilər |
 | iOS 12.0–12.5 | [Fair VPN](https://apps.apple.com/app/id1533873488) (UltraReach Internet Corp.) | VLESS, VMess, Trojan və Shadowsocks dəstəkləyir |
 
-Minimum iOS versiyaları və pulsuz qiymətlər App Store (`itunes.apple.com/lookup`) vasitəsilə yoxlanılıb.
+Minimum iOS versiyaları və tətbiqlərin pulsuz olması App Store (`itunes.apple.com/lookup`) vasitəsilə yoxlanılıb.
 
 ## iOS 12–14-də nə etməli
 
 1. [Fair VPN](https://apps.apple.com/app/id1533873488) (iOS 12+) və ya [OneClick](https://apps.apple.com/app/id1545555197) (iOS 14+) quraşdırın. Tətbiqin mövcudluğu Apple hesabınızın ölkəsindən asılıdır.
 2. [Serverlər səhifəsini](https://proxyworkbench.com/servers.az.html) açın və öz ölkənizdən başqa istənilən ölkənin linkini kopyalayın, ya da öz server açarınızı yapışdırın. Köhnə tətbiqlər yeni protokolları (məsələn, REALITY və ya Hysteria2) buraxa bilər, ona görə adi VLESS, VMess, Trojan və ya Shadowsocks qeydlərinə, yaxud öz serverinizə üstünlük verin.
-3. iPhone-a heç bir tətbiq quraşdırılmırsa, kompüterdən **Without apps, over this Wi-Fi** (Tətbiqsiz, bu Wi-Fi ilə) üsulunu ([təlimat](phone-iphone.az.md#2-tətbiqsiz-bu-wi-fi-üzərindən)) və ya Linux [ev şlüzünü](home-gateway.az.md) istifadə edin. Hər ikisi Wi-Fi olan istənilən iOS versiyasında işləyir.
+3. iPhone-a heç bir tətbiq quraşdırılmırsa, kompüterdən **Tətbiqsiz, bu Wi-Fi üzərindən** üsulunu ([təlimat](phone-iphone.az.md#2-tətbiqsiz-bu-wi-fi-üzərindən)) və ya Linux [ev şlüzünü](home-gateway.az.md) istifadə edin. Hər ikisi Wi-Fi olan istənilən iOS versiyasında işləyir.
 
 Bu tətbiqləri başqaları hazırlayır və bu layihə onlara nəzarət etmir. Ödənişli saxta tətbiq quraşdırmamaq üçün App Store-da tərtibatçının adını yoxlayın.
 

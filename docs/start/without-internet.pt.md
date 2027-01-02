@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "Passe o aplicativo adiante sem internet"
-description: "Entregue o aplicativo e seus servidores a alguém próximo: por Wi-Fi, com códigos ou num pendrive."
+description: "Passe o aplicativo e os servidores num pendrive, por Bluetooth ou no mesmo Wi-Fi. Confira um arquivo assinado para quatro sistemas."
 entrance: open
 order: 15
 ---
@@ -17,12 +17,67 @@ A outra pessoa não consegue abrir a página de download. Entregue o aplicativo 
 
 **O botão de que você precisa: Compartilhar o app**
 
+Para montar um kit de viagem em um clique com o país escolhido, instaladores, perfis para iPhone e uma nota curta, veja [Prepare-se antes de uma viagem](before-a-trip.pt.md).
+
+## Um arquivo para quatro sistemas
+
+Um arquivo `.pwpack` reúne instaladores para Windows, Mac, Linux e Android e uma lista de servidores públicos conferida pelo projeto. Qualquer pessoa pode copiá-lo por pendrive, Bluetooth ou pela rede local. Dá para verificá-lo sem internet. Uma VPN continua precisando de internet funcionando.
+
+Use um computador com uma instalação Python confiável do Proxy Workbench que inclua `offline_pack`. Você precisa da chave **pública** de quem publica o projeto, obtida de outra fonte confiável e salva como `publisher.pub`. Se a sua cópia já traz a chave embutida, tire `--public-key-file publisher.pub`. Nunca use uma chave ou um programa de verificação que veio junto com um arquivo desconhecido.
+
+1. Copie o arquivo para o computador. Estes comandos usam o nome `one.pwpack`. Confira as assinaturas, a validade e as somas SHA-256 antes de passar adiante.
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack verify one.pwpack --public-key-file publisher.pub
+   ```
+
+2. Procure `"ok": true`. O campo `bytes` mostra o tamanho total. Confira os nomes em `files` para o processador certo. Para salvar os instaladores numa nova pasta chamada `apps`, execute
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack unpack one.pwpack --public-key-file publisher.pub --output apps
+   ```
+
+   Nada abre sozinho. [Abra o arquivo correspondente com segurança](../program/download-warnings.md#step-3-open-the-file). Para Android, copie o APK certo para o celular.
+
+3. Quando a internet voltar, você pode testar os servidores no computador que recebeu o arquivo. Isso precisa do componente de rede do Workbench.
+
+   **Os testes rodam fora da VPN do Workbench.** Servidores públicos podem ver seu endereço. Só execute se concordar:
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack check-servers one.pwpack --public-key-file publisher.pub --allow-network
+   ```
+
+   Só os servidores que responderem entram na reserva pública. O comando para se o aplicativo estiver usando o perfil ou se regras de proteção impedirem os testes. Mantenha sua proteção ativada.
+
+O arquivo vence três dias depois que o projeto assinou a lista de servidores. Se a verificação falhar, confira o relógio e peça um arquivo novo. Use sempre o mesmo perfil do Workbench para ele lembrar versões e listas mais recentes.
+
+### Se você prepara o arquivo ou o GitHub está indisponível
+
+Quem publica coloca na mesma pasta os instaladores de uma versão, o `SHA256SUMS` dela e o `fresh.txt` assinado. No código-fonte, execute `python packaging/offline_pack.py --help` para ver as opções. Informe a versão e um SHA-256 conferido à parte do `SHA256SUMS`. Tire `--output` para ver o tamanho exato antes de assinar. Só quem publica precisa assinar. Todo mundo pode passar o mesmo arquivo adiante.
+
+Os comandos opcionais `fetch-list` e `fetch-update` precisam de `--allow-network` para baixar fora da VPN do Workbench. Por exemplo, para obter uma nova lista assinada na pasta atual, execute
+
+```sh
+python -m proxy_workbench.delivery.offline_pack fetch-list --output fresh.txt --allow-network --allow-backup
+```
+
+Com `--allow-backup`, o comando tenta o GitHub primeiro e depois qualquer endereço alternativo configurado pelo projeto. Se a troca der certo, ele a mantém por uma hora. Você também pode indicar seu próprio endereço com `--mirror https://…` (isso ativa `--allow-backup`). Tire a opção para usar só o GitHub. Se não houver endereço alternativo configurado, só o GitHub fica disponível. Uma assinatura inválida interrompe o download. No Windows e no Mac, `python -m proxy_workbench.delivery.offline_pack fetch-update --help` mostra as opções para salvar uma atualização assinada. Você precisa da versão e de um SHA-256 conferido à parte do `updates.json`.
+
+### Locais alternativos no computador e no Android
+
+Sem ajuste nenhum, o aplicativo lê listas de servidores no GitHub e, se ele não responder, em cópias no jsDelivr e em outros sites. Por padrão, as atualizações vêm só do GitHub. Os locais alternativos adicionam proxyworkbench.com e seu próprio endereço HTTPS.
+
+**Por enquanto, as atualizações ficam só no GitHub.** Os endereços alternativos do projeto ainda não têm as atualizações, então essa opção não traz versão nova enquanto o GitHub estiver fechado. Peça o arquivo a alguém que consiga abrir o GitHub, ou passe adiante [pelo Wi-Fi](#vocês-estão-no-mesmo-lugar-usem-o-wi-fi) ou [num pendrive](#leve-num-pendrive). A opção é útil se você tiver um lugar próprio para onde copia as listas.
+
+- **No computador:** abra **Como funciona → Atualizações → Locais alternativos para descarregamento**, ative a chave e, se quiser, digite seu próprio endereço HTTPS. Nossas listas de outro endereço só são aceitas com a nossa assinatura. Uma atualização só é aceita com a assinatura de quem publica e o SHA-256 certo. Uma instalação comum não tem a chave de quem publica, então não baixa atualizações de locais alternativos. **Diagnóstico** mostra de onde vieram a última lista e a última atualização (seu endereço próprio nunca entra no pacote de diagnóstico).
+- **No Android:** abra **Mais → Para quem entende do assunto → Atualização → Mais detalhes → Locais alternativos para descarregamento**. O aplicativo consulta os endereços do projeto só quando o GitHub não responde, ou quando o GitHub informa uma versão nova sem entregar o arquivo. Ele consulta seu próprio endereço a cada verificação. Cada endereço consultado vê seu IP. Um arquivo só é aceito com a assinatura do nosso aplicativo. A origem das últimas listas de servidores e atualizações aparece em **Está tudo certo** e no relatório em texto simples (sem seu endereço próprio).
+
 ## Vocês estão no mesmo lugar: usem o Wi-Fi
 
 1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://proxyworkbench.com/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pressione **Todos os métodos e ajustes**, depois **Compartilhar o app**. Abra **O GitHub não abre?** e pressione **Compartilhar sem internet**.
 3. Em **Incluir o aplicativo para**, escolha o sistema do outro aparelho.
-4. Pressione **Compartilhar por Wi-Fi**. Vai aparecer um código QR e um número.
+4. Pressione **Compartilhar por Wi-Fi**. Você verá um código QR e um número.
 5. A outra pessoa se conecta ao mesmo Wi-Fi, aponta a câmera para o código QR e abre a página. O navegador pode avisar sobre o certificado: isso é esperado, a página está no seu computador. Depois, ela digita o número.
 6. Ela baixa o aplicativo nessa página e abre o arquivo.
 

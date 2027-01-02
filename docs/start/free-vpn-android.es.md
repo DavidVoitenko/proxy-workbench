@@ -23,11 +23,11 @@ order: 63
 4. Confirme el aviso de VPN de Android. Cuando vea **Conectado**, abra el sitio o la aplicación que necesite.
 5. Después, abra los ajustes de Android, busque «aplicaciones desconocidas» y desactive el permiso de instalación para su navegador.
 
-Guía completa con **Países**, **Para qué** (Vídeo, Llamadas, Juegos, IA), protección **Sellada** y **Doble**, y **Compartir la VPN**: [guía para teléfono Android](phone-android.es.md). Los servidores gratuitos pertenecen a desconocidos: evite la banca y las contraseñas a través de ellos ([¿Es seguro?](is-it-safe.es.md)).
+Guía completa con **Países**, **Para qué** (Vídeo, Llamadas, Juegos, IA), protección **Sellada** y **Doble**, y **Compartir la VPN**: [guía para teléfono Android](phone-android.es.md). Los servidores gratuitos pertenecen a desconocidos: evite usar la banca o introducir contraseñas a través de ellos ([¿Es seguro?](is-it-safe.es.md)).
 
 ## ¿Por qué la aplicación es un APK y no está en Google Play?
 
-La aplicación se publica en GitHub Releases como un APK firmado con sumas de comprobación SHA-256, sin cuenta de tienda ni anuncios. Descárguela siempre únicamente desde la página de descarga del proyecto, nunca desde chats. Si Android exige verificación del desarrollador para aplicaciones no verificadas, también puede [instalarla por cable USB](phone-android.es.md#by-cable).
+La aplicación se publica en GitHub Releases como un APK firmado con sumas de comprobación SHA-256, sin cuenta de tienda ni anuncios. Descárguela únicamente desde la página de descarga del proyecto, nunca desde chats. Si Android exige verificación del desarrollador para aplicaciones no verificadas, también puede [instalarla por cable USB](phone-android.es.md#by-cable).
 
 ## ¿Qué versión de Android y qué permisos necesita?
 

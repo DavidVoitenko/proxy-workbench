@@ -241,7 +241,7 @@ La connessione è già attiva. Ricarica la pagina del sito.<br>[Un sito o un’a
 
 1. Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **I miei server**.
 2. Premi **Verifica tutti**. Accanto a un proxy o server funzionante compare un numero, per esempio **84 ms**.
-3. Per tutti compare **Non funziona**? Chiedi al venditore un altro proxy. Oppure rimuovili, torna a **Internet** e premi **Connetti**: l’app cerca server gratuiti.
+3. Tutti mostrano **Non funziona**? Chiedi al venditore un altro proxy. Oppure rimuovili, torna a **Internet** e premi **Connetti**: l’app cerca server gratuiti.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: L’elenco dei server dopo il controllo, con i tempi e la scritta Non funziona -->
 
@@ -263,7 +263,7 @@ Fai subito una foto di questa parte: senza internet non potrai riaprirla.
 Nell’app Android apri **Altro**, poi **Aiuto** e tocca la prima riga, **Va tutto bene**. La stessa riga compare anche dopo una connessione non riuscita, sotto **Altri modi**.
 
 1. Tocca **Verifica**.
-2. Aspetta qualche secondo. L’app controlla internet, le impostazioni del telefono, gli elenchi dei server e la VPN e dice cosa riparare per prima cosa.
+2. Aspetta qualche secondo. L’app controlla internet, le impostazioni del telefono, gli elenchi dei server e la VPN, e indica cosa sistemare per prima cosa.
 3. Ogni riga mostra uno stato e, quando l’app può aiutare, un pulsante. In fondo c’è una breve indicazione su cosa fare per prima cosa.
 4. Se vuoi scrivere al progetto, tocca **Copia il rapporto**. Il testo non contiene indirizzi, nomi di reti, siti o app.
 

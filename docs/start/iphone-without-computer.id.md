@@ -65,4 +65,4 @@ Untuk mematikan VPN, ketuk perisai yang sama. Karing memperbarui daftar sendiri 
 
 Lihat juga: [tabel lima aplikasi gratis](iphone-apps.id.md) · [panduan iPhone lama](iphone-old.id.md) · [bantuan setelah pembaruan iOS](iphone-after-update.id.md).
 
-Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Ada yang tidak berfungsi? Tanyakan kepada AI atau hubungi proyek melalui [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

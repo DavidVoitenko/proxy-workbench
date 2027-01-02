@@ -11,7 +11,7 @@ order: 6
 
 [English](turn-off-vpn.md)
 
-Desativar uma VPN mantém o app no aparelho. Removê-la apaga a configuração. Um plano pago continua cobrando de qualquer jeito: veja [como cancelar](cancel-vpn-subscription.pt.md). O aparelho é do trabalho ou da escola? Pergunte antes a quem cuida dele.
+Desativar uma VPN a mantém no aparelho. Removê-la a apaga. Um plano pago continua cobrando de qualquer jeito: veja [como cancelar](cancel-vpn-subscription.pt.md). O aparelho é do trabalho ou da escola? Pergunte antes a quem cuida dele.
 
 ## iPhone e iPad
 
@@ -36,7 +36,7 @@ Desativar uma VPN mantém o app no aparelho. Removê-la apaga a configuração. 
 ## Windows
 
 1. Para desativar, selecione o ícone de rede na barra de tarefas e desligue a VPN. As mesmas VPNs ficam em **Configurações → Rede e internet → VPN** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/connect-to-a-vpn-in-windows)).
-2. VPN com programa próprio: abra **Configurações → Aplicativos → Aplicativos instalados**, encontre o app, clique nos três pontos e em **Desinstalar** ([Microsoft](https://support.microsoft.com/en-us/windows/uninstall-or-remove-apps-and-programs-in-windows-4b55f974-2cc6-2d2b-d092-5905080eaf98)).
+2. VPN com programa próprio: abra **Configurações → Aplicativos → Aplicativos instalados**, encontre o programa, clique nos três pontos e em **Desinstalar** ([Microsoft](https://support.microsoft.com/en-us/windows/uninstall-or-remove-apps-and-programs-in-windows-4b55f974-2cc6-2d2b-d092-5905080eaf98)).
 3. Uma conexão adicionada manualmente no Windows pode ser removida pelo PowerShell: `Get-VpnConnection` mostra os nomes, `Remove-VpnConnection -Name "the name"` remove a escolhida ([Microsoft](https://learn.microsoft.com/en-us/powershell/module/vpnclient/remove-vpnconnection)).
 
 ## Mac
@@ -48,7 +48,7 @@ Desativar uma VPN mantém o app no aparelho. Removê-la apaga a configuração. 
 
 ## Sem internet depois de usar uma VPN
 
-Uma VPN pode deixar um proxy ou DNS alterado. Reinicie o computador primeiro e depois confira aqui. Em computadores do trabalho, esses ajustes podem ser intencionais.
+Uma VPN pode deixar um proxy ou DNS alterado. Reinicie o computador primeiro e depois confira aqui. Em um computador do trabalho, esses ajustes podem estar lá de propósito.
 
 - **Windows, proxy.** **Configurações → Rede e internet → Proxy**: clique em **Configurar** ao lado de **Usar um servidor proxy**, desative e clique em **Salvar**. Faça o mesmo em **Usar script de configuração** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/use-a-proxy-server-in-windows)).
 - **Windows, DNS.** **Configurações → Rede e internet → Wi-Fi** ou **Ethernet**, abra sua rede, clique em **Editar** ao lado de **Atribuição de IP**, escolha **Automático (DHCP)** e clique em **Salvar** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows)). Anote os valores antigos antes.
@@ -58,7 +58,7 @@ Uma VPN pode deixar um proxy ou DNS alterado. Reinicie o computador primeiro e d
 ## Se a VPN era o Proxy Workbench
 
 - **Desconectar** restaura os ajustes de internet que o app mudou.
-- Após um travamento, abra o app de novo. Se avisar que os ajustes não voltaram, clique em **Detalhes** e depois em **Restaurar os ajustes**.
+- Depois de um travamento, abra o app de novo. Se avisar que os ajustes não voltaram, clique em **Detalhes** e depois em **Restaurar os ajustes**.
 - Você ativou DNS criptografado para todo o computador? Clique em **Restaurar os ajustes anteriores**.
 - Para remover tudo, siga [Remover o app](remove-the-app.pt.md).
 

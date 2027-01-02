@@ -11,7 +11,7 @@ order: 14.1
 
 [English](iphone-auto-vpn.md)
 
-Kompyutersiz ham iPhone tanlangan ilovani ochganingizda yoki uy Wi-Fi’idan chiqqaningizda Apple’ning **Shortcuts** ilovasi ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)) va [Karing](https://apps.apple.com/app/id6472431552) yordamida VPN’ni o‘zi yoqishi mumkin. VPN’ni doim yoqiq saqlash uchun iOS’ning **Connect On Demand** funksiyasidan foydalaning ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
+Kompyutersiz ham iPhone tanlangan ilovani ochganingizda yoki uy Wi-Fi tarmog‘idan chiqqaningizda Apple’ning **Shortcuts** ilovasi ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)) va [Karing](https://apps.apple.com/app/id6472431552) yordamida VPN’ni o‘zi yoqishi mumkin. VPN’ni doim yoqiq saqlash uchun iOS’ning **Connect On Demand** funksiyasidan foydalaning ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
 
 ## Tanlangan ilova bilan
 

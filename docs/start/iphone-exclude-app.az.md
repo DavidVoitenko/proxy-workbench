@@ -34,7 +34,7 @@ Quraşdırma zamanı hazırda olduğunuz ölkəni seçin: [Hiddify](https://apps
 
 ### 4. Evdəki kompüter vasitəsilə
 
-iPhone kompüterdəki Proxy Workbench vasitəsilə **Without apps, over this Wi-Fi** (Tətbiqsiz, bu Wi-Fi ilə) ilə qoşulduqda ([təlimat](phone-iphone.az.md#2-tətbiqsiz-bu-wi-fi-üzərindən)), kompüterdə **All ways and settings** (Bütün üsullar və ayarlar) **→ Choose which sites go through the connection** (Hansı saytların bağlantıdan keçəcəyini seçin) **→ All except** (Bunlardan başqa hamısı) bölməsini açın, domenləri əlavə edin və **Save** (Saxla) düyməsinə basın.
+iPhone kompüterdəki Proxy Workbench vasitəsilə **Tətbiqsiz, bu Wi-Fi üzərindən** üsulu ilə qoşulduqda ([təlimat](phone-iphone.az.md#2-tətbiqsiz-bu-wi-fi-üzərindən)), kompüterdə **Bütün üsullar və ayarlar → Bağlantıdan hansı saytların keçdiyini seç → Bunlardan başqa hamısı** bölməsini açın, domenləri əlavə edin və **Saxlayın** düyməsinə basın.
 
 Android-də və kompüterlərdə tək bir tətbiqi adına görə istisna etmək birbaşa işləyir ([VPN vasitəsilə bir proqram](one-program.az.md)).
 

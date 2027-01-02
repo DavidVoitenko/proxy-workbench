@@ -15,7 +15,7 @@ Você quer conectar, conferir se um site abre e desconectar pelo terminal sem ab
 
 Com o pacote Python, o comando é `proxy-workbench`. Com o instalador do Windows, é `proxy-workbench-cli`.
 
-1. Instale o componente de conexão uma vez se ele estiver faltando: `proxy-workbench unblock install`. Se o download estiver bloqueado, passe um arquivo salvo do Mihomo ou `.pwopen` com `--file FILE`.
+1. Instale o componente de conexão uma vez se ele estiver faltando: `proxy-workbench unblock install`. Se o download estiver bloqueado, passe um arquivo compactado salvo do Mihomo ou um arquivo `.pwopen` com `--file FILE`.
 2. Opcional: salve sua própria chave ou proxy com `proxy-workbench unblock add` (cole a linha e pressione Ctrl+D) ou `proxy-workbench unblock add --file FILE`. Pule esta etapa no modo automático.
 3. Conecte e mantenha este terminal aberto:
 
@@ -23,7 +23,7 @@ Com o pacote Python, o comando é `proxy-workbench`. Com o instalador do Windows
    proxy-workbench unblock up --auto --system-proxy
    ```
 
-   Adicione `--agree` para permitir servidores públicos sem perguntar, ou use `--own` para usar somente as suas chaves. Sem `--system-proxy`, você recebe apenas um proxy local `127.0.0.1:PORT` (HTTP e SOCKS5). Adicione `--try-minutes 5` para desconectar sozinho após cinco minutos.
+   Adicione `--agree` para permitir servidores públicos sem perguntar, ou use `--own` para usar somente as suas chaves. Sem `--system-proxy`, você terá apenas um proxy local `127.0.0.1:PORT` (HTTP e SOCKS5). Adicione `--try-minutes 5` para desconectar sozinho após cinco minutos.
 4. Em um segundo terminal, confira o estado e os sites:
 
    ```sh

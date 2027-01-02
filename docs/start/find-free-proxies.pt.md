@@ -11,7 +11,7 @@ order: 20
 
 [English](find-free-proxies.md)
 
-Um proxy é o computador de outra pessoa, que encaminha os seus pedidos. O site vê o endereço dele no lugar do seu. As listas abertas têm milhares de proxies gratuitos, mas a maioria não funciona. O aplicativo testa os endereços até encontrar uma quantidade que funcione.
+Um proxy é o computador de outra pessoa que encaminha os seus pedidos. O site vê o endereço dele no lugar do seu. As listas abertas têm milhares de proxies gratuitos, mas a maioria não funciona. O aplicativo testa os endereços até encontrar uma quantidade que funcione.
 
 O aplicativo começa com uma lista verificada algumas horas antes e usa outras listas abertas se ela não estiver disponível. De todo modo, testa cada proxy mais uma vez no seu próprio aparelho.
 
@@ -30,6 +30,11 @@ Isso funciona no computador e [em um celular Android](#em-um-celular-android).
 5. Cole um dos endereços, ou a lista inteira se o programa aceitar listas, nas configurações de proxy dele. Ou deixe o aplicativo alternar entre eles: [um endereço para o meu programa](one-address.pt.md).
 
 ![O aplicativo encontrou proxies que funcionam](../assets/screenshots/open/quick-start-found.pt.webp)
+
+## Pela tabela de países
+
+- **No aplicativo.** Abra **Internet → Países** e pressione o ícone de proxies ao lado de um país ou **Proxies deste país** na página do país. A aba **Proxies** abre com esse país já selecionado. Nenhuma busca começa sozinha: se a lista estiver vazia, o aplicativo mostra o botão **Iniciar busca**.
+- **No site.** Na página [proxies por país](https://proxyworkbench.com/proxies-country.pt.html), o botão **Proxies deste país** em um cartão copia os endereços prontos daquele país com um clique, um por linha. Clique no nome do país para abrir a lista completa e o filtro por protocolo.
 
 ## Em um celular Android
 

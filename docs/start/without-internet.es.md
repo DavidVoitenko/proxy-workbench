@@ -2,7 +2,7 @@
 layout: guide
 lang: es
 title: "Pase la aplicación sin internet"
-description: "Lleve la aplicación y sus servidores a otra persona: por Wi-Fi, con códigos o en una memoria USB."
+description: "Pase la aplicación y los servidores en una memoria USB, por Bluetooth o por el mismo Wi-Fi. Compruebe un archivo firmado para cuatro sistemas."
 entrance: open
 order: 15
 ---
@@ -16,6 +16,61 @@ La otra persona no puede abrir la página de descarga. Llévele la aplicación y
 > **¿Le pasan la aplicación a usted?** Acéptela solo de alguien que conozca. Un programa de un desconocido puede hacer cualquier cosa en su dispositivo.
 
 **El botón que necesita: Comparta la aplicación**
+
+Para preparar en un clic un paquete de viaje con el país elegido, los instaladores, los perfiles para iPhone y una nota recordatoria, consulte [Prepárese antes de viajar](before-a-trip.es.md).
+
+## Un archivo para cuatro sistemas
+
+Un archivo `.pwpack` incluye los instaladores para Windows, Mac, Linux y Android y una lista de servidores públicos comprobados por el proyecto. Cualquiera puede copiarlo por USB, Bluetooth o por una red local. Puede comprobarlo sin internet. Una VPN sigue necesitando una conexión a internet que funcione.
+
+Use un ordenador con una instalación de confianza de Python de Proxy Workbench que incluya `offline_pack`. Necesita la clave **pública** del editor obtenida de otra fuente de confianza, guardada como `publisher.pub`. Si su copia ya incluye la clave integrada, omita `--public-key-file publisher.pub`. Nunca use una clave ni un programa de comprobación que vengan junto a un archivo desconocido.
+
+1. Copie el archivo en el ordenador. Estos comandos usan el nombre `one.pwpack`. Compruebe las firmas, la fecha de caducidad y las sumas SHA-256 antes de pasarlo.
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack verify one.pwpack --public-key-file publisher.pub
+   ```
+
+2. Busque `"ok": true`. El campo `bytes` indica el tamaño total. Revise los nombres en `files` para elegir el procesador correcto. Para guardar los instaladores en una carpeta nueva llamada `apps`, ejecute:
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack unpack one.pwpack --public-key-file publisher.pub --output apps
+   ```
+
+   No se inicia nada automáticamente. [Abra el archivo correspondiente de forma segura](../program/download-warnings.md#step-3-open-the-file). Para Android, copie el archivo APK correspondiente en el teléfono.
+
+3. Cuando vuelva internet, puede probar los servidores en el ordenador que los recibió. Esto requiere el componente de red de Workbench.
+
+   **Las comprobaciones se hacen fuera de la VPN de Workbench.** Los servidores públicos pueden ver su dirección. Solo si está de acuerdo, ejecute:
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack check-servers one.pwpack --public-key-file publisher.pub --allow-network
+   ```
+
+   Solo los servidores que respondan aquí pueden entrar en la reserva pública. El comando se detiene si la aplicación está usando el perfil o si las reglas de protección impiden las comprobaciones. Mantenga su protección activada.
+
+El archivo caduca tres días después de que el proyecto firmara la lista de servidores. Si la comprobación falla, revise la hora del equipo y pida un archivo nuevo. Use siempre el mismo perfil de Workbench para que recuerde las versiones y listas más recientes.
+
+### Si prepara el archivo o GitHub no está disponible
+
+El editor coloca los instaladores de una misma versión, su `SHA256SUMS` y el archivo firmado `fresh.txt` en una sola carpeta. En el código fuente, ejecute `python packaging/offline_pack.py --help` para ver las opciones. Indique la versión publicada y una suma SHA-256 de `SHA256SUMS` verificada por separado. Omita `--output` para ver el tamaño exacto antes de firmar. Solo el editor necesita firmar. Todos los demás pueden compartir el mismo archivo.
+
+Los comandos opcionales `fetch-list` y `fetch-update` necesitan `--allow-network` para descargar fuera de la VPN de Workbench. Por ejemplo, para obtener una nueva lista firmada en la carpeta actual, ejecute:
+
+```sh
+python -m proxy_workbench.delivery.offline_pack fetch-list --output fresh.txt --allow-network --allow-backup
+```
+
+Con `--allow-backup`, el comando prueba primero GitHub y luego las direcciones alternativas configuradas por el proyecto. Conserva el cambio durante una hora si funciona. También puede indicar su propia dirección con `--mirror https://…` (esto activa automáticamente `--allow-backup`). Omita la opción para usar solo GitHub. Si no hay ninguna dirección alternativa configurada, solo está disponible GitHub. Una firma incorrecta detiene la descarga. Para Windows y Mac, `python -m proxy_workbench.delivery.offline_pack fetch-update --help` muestra las opciones para guardar una actualización firmada. Necesita la versión y una suma SHA-256 de `updates.json` verificada por separado.
+
+### Ubicaciones de respaldo en escritorio y Android
+
+Sin ningún ajuste, la aplicación lee las listas de servidores desde GitHub y, si no responde, desde sus copias en jsDelivr y otros sitios. De forma predeterminada, las actualizaciones solo llegan desde GitHub. Las ubicaciones de respaldo añaden proxyworkbench.com y su propia dirección HTTPS.
+
+**Por ahora, las actualizaciones solo están en GitHub.** Las direcciones alternativas del proyecto aún no las tienen, así que este ajuste no ofrece una versión nueva mientras GitHub no se abra. Pida el archivo a alguien que pueda abrir GitHub, o páselo [por Wi-Fi](#están-en-la-misma-habitación-por-wi-fi) o [en una memoria USB](#llévela-en-una-memoria-usb). El ajuste resulta útil si tiene un lugar propio al que copiar las listas.
+
+- **En escritorio:** abra **Cómo funciona → Actualizaciones → Ubicaciones de descarga alternativas**, active el interruptor y, si quiere, introduzca su propia dirección HTTPS. Nuestras listas desde otra dirección solo se aceptan con nuestra firma. Una actualización solo se acepta con la firma del editor y la suma SHA-256 correcta. Una instalación normal no tiene la clave del editor, por lo que no acepta actualizaciones desde ubicaciones alternativas. **Diagnóstico** muestra de dónde proceden la última lista y la última actualización (su propia dirección nunca se escribe en un paquete de diagnóstico).
+- **En Android:** abra **Más → Para usuarios con experiencia → Actualización → Más detalles → Ubicaciones de descarga alternativas**. La aplicación acude a las direcciones del proyecto solo cuando GitHub no responde, o cuando GitHub indica una versión nueva pero no entrega el archivo. Consulta su propia dirección en cada comprobación. Todo sitio consultado ve su dirección IP. Un archivo solo se acepta con la firma de nuestra aplicación. El origen de las últimas listas de servidores y actualizaciones aparece en **¿Todo está bien?** y en su informe de texto sin formato (sin su propia dirección).
 
 ## Están en la misma habitación: por Wi-Fi
 
@@ -37,7 +92,7 @@ Desde un teléfono Android es más sencillo: pulse **Más**, luego **Compartir l
 3. Pulse **Crear un archivo**. Aparecerá un archivo cuyo nombre termina en `.pwopen` y una contraseña.
 4. Copie el archivo en la memoria USB. Apunte la contraseña en un papel y guárdelo por separado.
 5. En el otro ordenador, copie los dos archivos de la memoria y [abra la aplicación de forma segura](../program/download-warnings.md#step-3-open-the-file) (en inglés).
-6. En la aplicación de ese ordenador, abra la misma sección: **Compartir la aplicación → ¿No se abre GitHub? → Compartir sin internet**. Pulse **Me han dado un archivo**, elija el archivo que termina en `.pwopen` y escriba la contraseña.
+6. En la aplicación de ese ordenador, abra la misma sección: **Comparta la aplicación → ¿No se abre GitHub? → Compartir sin internet**. Pulse **Me han dado un archivo**, elija el archivo que termina en `.pwopen` y escriba la contraseña.
 7. Pulse **Comprobar el archivo** y después **Añadir los servidores y guardar los archivos**. Ahora pulse **Conectar**.
 
 <!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: El archivo está guardado y la aplicación muestra la contraseña -->

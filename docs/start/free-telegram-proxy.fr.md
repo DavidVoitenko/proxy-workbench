@@ -14,12 +14,12 @@ order: 7.5
 ## Ouvrir un proxy dans Telegram
 
 1. Ouvrez la page [Proxys gratuits pour Telegram](https://proxyworkbench.com/telegram-proxy.fr.html). Vérifiez l’heure du dernier test de la liste.
-2. Touchez **Ouvrir dans Telegram**, puis confirmez dans l’app avec **Connecter le proxy**. Si l’app ne s’ouvre pas, essayez **Ouvrir via t.me**.
+2. Touchez **Ouvrir dans Telegram**, puis confirmez dans l’application avec **Connecter le proxy**. Si l’application ne s’ouvre pas, essayez **Ouvrir via t.me**.
 3. Pour garder des proxys de secours, choisissez plutôt **Ajouter un par un**. Chaque appui ouvre l’un des trois proxys disponibles les plus rapides. Confirmez-le dans Telegram et revenez sur la page pour le suivant. Un seul proxy est actif à la fois.
 
 Le propriétaire du proxy peut voir votre adresse IP et l’heure de votre connexion. Telegram chiffre vos messages, ce qui empêche le propriétaire de les lire. Ne communiquez jamais votre code de connexion.
 
-Si ce proxy MTProto fait la promotion d’une chaîne, elle apparaîtra dans votre liste de discussions. Nous ne pouvons pas le vérifier avant la connexion à votre compte. Vous pouvez changer de proxy ou le désactiver.
+Si un proxy MTProto fait la promotion d’une chaîne, elle apparaîtra dans votre liste de discussions. Le test ne peut pas le vérifier avant la connexion à votre compte. Vous pouvez changer de proxy ou le désactiver.
 
 ## Si les messages n’arrivent plus
 
@@ -29,7 +29,7 @@ Dans les paramètres du proxy dans Telegram, choisissez une adresse de secours e
 
 Sur votre téléphone, ouvrez **Paramètres → Données et stockage → Paramètres du proxy**. Dans Telegram Desktop, ouvrez **Paramètres → Avancé → Type de connexion**.
 
-Désactivez l’option **Utiliser un proxy** ou choisissez **Désactiver le proxy**. Pour retirer une adresse enregistrée, ouvrez son menu et choisissez **Supprimer**. Les réglages des autres apps restent inchangés.
+Désactivez l’option **Utiliser un proxy** ou choisissez **Désactiver le proxy**. Pour retirer une adresse enregistrée, ouvrez son menu et choisissez **Supprimer**. Les réglages des autres applications restent inchangés.
 
 ## Comment nous vérifions la liste
 
@@ -58,7 +58,7 @@ Les tests de ces listes portent sur des pages web. Il faut encore essayer le pro
 
 ## Ce qu’il faut savoir sur les proxys gratuits pour Telegram
 
-- **Appels vocaux et vidéo :** la vérification **Page web de Telegram** teste seulement la page web publique, pas les appels. La plupart des proxys SOCKS5 gratuits et la passerelle locale ne prennent pas en charge le protocole UDP. Pour les appels, connectez-vous en un clic et activez [**Tout l’ordinateur**](whole-computer.fr.md) (ou utilisez **Workbench VPN** sur Android avec un serveur qui accepte UDP).
+- **Appels vocaux et vidéo :** la vérification **Page web de Telegram** teste seulement la page web publique, pas les appels. La plupart des proxys SOCKS5 gratuits et la passerelle locale ne prennent pas en charge le protocole UDP. Pour les appels, connectez-vous en un clic et activez [**Tout l’ordinateur**](whole-computer.fr.md) (ou utilisez **Workbench VPN** sur Android avec un serveur qui accepte le protocole UDP).
 - **Courte durée de vie :** les proxys gratuits cessent vite de fonctionner. Revérifiez-les juste avant usage.
 - **Sécurité :** des inconnus gèrent les proxys gratuits. Proxy Workbench ne vous demande jamais votre code de connexion ni votre mot de passe Telegram ([FAQ Telegram](https://telegram.org/faq)). Telegram chiffre lui-même vos messages, comme d’habitude.
 - **Vos propres proxys :** si vous avez votre propre liste SOCKS5 ou MTProto, consultez le guide [Transférer ses réglages personnels SOCKS5 et MTProto](../gateway/telegram-profile.md).

@@ -24,7 +24,7 @@ Sowohl Freiwilligen-Relays von VPN Gate als auch unsere kostenlosen öffentliche
 
 ## Wenn es nicht geklappt hat
 
-- **Eine `.ovpn`-Datei wird abgelehnt.** Proxy Workbench unterstützt weder OpenVPN noch SoftEther. Nutzen Sie unsere integrierten kostenlosen Server oder öffnen Sie VPN-Gate-Konfigurationen im empfohlenen Client.
+- **Eine `.ovpn`-Datei wird abgelehnt.** Proxy Workbench unterstützt weder OpenVPN noch SoftEther. Nutzen Sie unsere integrierten kostenlosen Server oder öffnen Sie VPN-Gate-Konfigurationen in dem von VPN Gate empfohlenen Client.
 - **Kein funktionierender Server im gewünschten Land.** Klicken Sie auf **Weitere suchen** (auf Android: **Weiter suchen**) oder wählen Sie ein Nachbarland, das gerade antwortet.
 - **Sie brauchen jeden Tag einen stabilen Server.** Kostenlose öffentliche Server kommen und gehen. Denken Sie über [einen eigenen Server](own-server.de.md) nach.
 

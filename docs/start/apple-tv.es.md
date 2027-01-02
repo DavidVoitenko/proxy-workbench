@@ -2,7 +2,7 @@
 layout: guide
 lang: es
 title: "Apple TV a través de una VPN"
-description: "Configure una VPN en Apple TV (tvOS 17 o posterior) con una app gratis del App Store para su servidor, o use la pasarela doméstica en Linux sin instalar apps."
+description: "Configure una VPN en Apple TV (tvOS 17 o posterior) con una aplicación gratuita del App Store para su servidor, o use la pasarela doméstica en Linux sin instalar aplicaciones."
 entrance: open
 order: 20.8
 ---
@@ -13,9 +13,21 @@ order: 20.8
 
 Nuestra propia aplicación no funciona en Apple TV. Tiene dos opciones principales: instalar una aplicación VPN gratuita de terceros en Apple TV (tvOS 17 o posterior) donde añada su propio servidor o nuestra lista abierta, o ejecutar nuestra [pasarela doméstica](home-gateway.es.md) en un ordenador Linux conectado por cable sin instalar nada en Apple TV.
 
-## 1. Aplicación gratis del App Store en Apple TV (tvOS 17 o posterior)
+## 1. Aplicación gratuita del App Store en Apple TV (tvOS 17 o posterior)
 
-Desde [tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes), Apple TV HD y Apple TV 4K admiten aplicaciones VPN nativas. Estas aplicaciones cliente son gratis en el App Store y sin compras integradas (comprobado en la tienda de EE. UU.; son ajenas a este proyecto y su disponibilidad depende del país de su cuenta de Apple):
+### El mismo perfil de sing-box que en su iPhone o iPad
+
+1. Instale [sing-box](https://apps.apple.com/app/sing-box-mt/id6785326793) desde el App Store en ambos dispositivos. Use tvOS 17 o posterior, iOS o iPadOS 15 o posterior y la misma versión de la aplicación en ambos dispositivos. Su disponibilidad depende de su App Store.
+2. En el teléfono o la tableta, [añada el perfil con cambio automático](iphone-auto-switch.es.md). Puede escanear el código en **Teléfono y otros dispositivos → iPhone y Apple TV** en el ordenador. Guarde el perfil y compruebe que Auto Update esté activado.
+3. Conecte ambos dispositivos a la misma red de casa. Para la transferencia, sing-box le pide desactivar la VPN en ambos dispositivos. Durante ese tiempo el tráfico puede ir directamente. Aplace la transferencia si necesita protección continua. Mantenga sing-box abierto en el teléfono o la tableta desbloqueados.
+4. En sing-box en el Apple TV, elija New Profile → Import from iPhone or iPad → Select Device. Seleccione su dispositivo, confirme la solicitud en él y elija el perfil en el televisor. Si el dispositivo no aparece, compruebe el permiso de red local para sing-box y asegúrese de no estar en la red de invitados.
+5. Seleccione el perfil importado en Apple TV, inicie la VPN, acepte el aviso de tvOS y abra la aplicación que quiera. Si pausó la VPN en el teléfono o la tableta, vuelva a activarla. El televisor ya puede conectarse sin teléfono ni ordenador. Para desconectar, desactive la VPN en sing-box en el televisor.
+
+[Página oficial de sing-box](https://sing-box.sagernet.org/en/docs/clients/apple/) · [Importación en tvOS](https://sing-box.sagernet.org/en/docs/clients/apple/features/) · [Pantalla de selección de dispositivo](https://github.com/SagerNet/sing-box-for-apple/blob/dev/ApplicationLibrary/Views/Profile/ImportProfileView.swift)
+
+### Otras aplicaciones gratuitas
+
+Desde [tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes), Apple TV HD y Apple TV 4K admiten aplicaciones VPN nativas. También puede probar estas aplicaciones gratuitas. Su disponibilidad depende de su App Store.
 
 - **Karing** ([App Store](https://apps.apple.com/app/id6472431552), desarrollador Supernova Nebula LLC, tvOS 17.0 o posterior).
 - **Happ - Proxy Utility for TV** ([App Store](https://apps.apple.com/app/id6748297274), desarrollador Flyfrog LLC, tvOS 17.6 o posterior).
@@ -29,7 +41,7 @@ Pasos:
 
 Los servidores gratuitos de la lista abierta pertenecen a desconocidos que ven qué sitios se abren: no inicie sesión en cuentas delicadas ni en el banco a través de ellos ([¿Es seguro?](is-it-safe.es.md)).
 
-## 2. Pasarela doméstica en Linux (sin app en Apple TV)
+## 2. Pasarela doméstica en Linux (sin aplicación en Apple TV)
 
 Funciona en cualquier modelo de Apple TV, incluidos los antiguos, sin cambiar el router. Necesita un ordenador Linux siempre encendido, conectado al router con cable Ethernet y ejecutando Docker. Compruebe primero [si le servirá](home-gateway.es.md#me-sirve-este-método).
 

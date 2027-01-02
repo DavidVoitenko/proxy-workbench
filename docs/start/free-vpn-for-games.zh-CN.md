@@ -11,7 +11,7 @@ order: 67
 
 [English](free-vpn-for-games.md)
 
-Proxy Workbench 可以在 Windows、macOS、Linux 和 Android 上免费免注册帮助打开被屏蔽的游戏或匹配服务器。VPN 很少能降低延迟，它主要适用于游戏或其服务器在您的网络中被屏蔽的情况。
+Proxy Workbench 免费且无需注册，可在 Windows、macOS、Linux 和 Android 上帮助打开被屏蔽的游戏或匹配服务器。VPN 很少能降低延迟，它主要适用于游戏或其服务器在您的网络中被屏蔽的情况。
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.zh-CN.html">下载 Proxy Workbench</a></p>
 
@@ -39,9 +39,9 @@ Proxy Workbench 可以在 Windows、macOS、Linux 和 Android 上免费免注册
 
 ## 如果还是不行
 
-- **“通话和游戏可能无法在此服务器上使用。”** 该服务器不能稳定转发 UDP。请点按 **查找游戏服务器**（Android）或换一个较近的国家。
+- **“通话和游戏可能无法使用。”** 该服务器不能稳定转发 UDP。请点按 **查找游戏服务器**（Android）或换一个较近的国家。
 - **应用显示“已开启，不经过服务器”。** 请在 **国家** 中选择一个国家，或勾选 **始终隐藏我的地址**，以跳过不经过服务器的方式。
 - **长时间对局途中掉线。** 免费公共服务器变动频繁；打排位时使用[自己的服务器](own-server.zh-CN.md)会更稳定。
 - **未屏蔽的游戏延迟很高。** 点击 **断开连接**，并关闭后台下载。
 
-没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

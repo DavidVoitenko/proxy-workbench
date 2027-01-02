@@ -31,10 +31,15 @@ Funziona su un computer e [su un telefono Android](#su-un-telefono-android).
 
 ![L’app ha trovato proxy funzionanti](../assets/screenshots/open/quick-start-found.it.webp)
 
+## Dalla tabella dei paesi
+
+- **Nell’app.** Apri **Internet → Paesi** e premi l’icona dei proxy accanto a un paese oppure **Proxy di questo paese** nella pagina del paese. Si apre **Proxy** con quel paese già selezionato. Non parte nessuna ricerca automatica: se l’elenco è vuoto, l’app propone il pulsante **Avvia ricerca**.
+- **Sul sito.** Nella pagina [proxy per paese](https://proxyworkbench.com/proxies-country.it.html), il pulsante **Proxy di questo paese** su una scheda copia in un clic gli indirizzi pronti di quel paese, uno per riga. Fai clic sul nome del paese per aprire l’elenco completo e il filtro per protocollo.
+
 ## Su un telefono Android
 
 1. In [Workbench VPN](phone-android.it.md), tocca **Altro**, poi **Proxy gratuiti**.
-2. Tocca **Trova proxy**. I primi di solito arrivano entro dieci secondi. La ricerca termina con 30 proxy, dopo quattro minuti o quando lasci la pagina.
+2. Tocca **Trova proxy**. I primi di solito arrivano entro dieci secondi. La ricerca si ferma a 30 proxy, dopo quattro minuti o quando esci dalla pagina.
 3. Ti serve un paese preciso o solo **HTTP** o **SOCKS5**? Sceglilo sopra l’elenco.
 4. Tocca un proxy per copiarne l’indirizzo o connetterti tramite quello. **Copia tutto** prende l’intero elenco.
 

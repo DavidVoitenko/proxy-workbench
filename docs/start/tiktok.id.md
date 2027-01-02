@@ -17,7 +17,7 @@ VPN hanya mengubah alamat jaringan Anda. Menurut [Kebijakan Privasi TikTok](http
 
 ## Yang perlu diperiksa
 
-1. Hubungkan melalui server di negara yang Anda inginkan (**Country** di komputer, **Negara** di Android; lihat [Pilih negara](choose-country.id.md)). Pastikan Anda tidak terhubung tanpa server (**On, without a server** di komputer atau **Tanpa server** di Android).
+1. Hubungkan melalui server di negara yang Anda inginkan (**Negara** di komputer dan Android; lihat [Pilih negara](choose-country.id.md)). Pastikan Anda tidak terhubung tanpa server (**Aktif, tanpa server** di komputer atau **Tanpa server** di Android).
 2. Buka [halaman cek koneksi](https://proxyworkbench.com/vpn-check.id.html) untuk memastikan negara mana yang dilihat situs web.
 3. Di ponsel, periksa setelan lokasi sistem dan matikan izin GPS untuk TikTok jika Anda tidak memerlukannya.
 4. Periksa wilayah, bahasa, dan zona waktu perangkat Anda. Di TikTok, periksa juga Wilayah akun (Pengaturan dan privasi → Akun → Informasi akun) jika opsi itu muncul untuk akun Anda.
@@ -29,7 +29,7 @@ Server gratis dijalankan oleh orang lain: jangan masukkan kata sandi atau detail
 ## Jika tidak berhasil
 
 - Beranda masih terlihat sama. Beranda Untuk Anda juga menyesuaikan dengan apa yang Anda tonton, sukai, dan cari, bukan hanya negara Anda.
-- TikTok menolak dimuat di server ini. Tekan **Another server** (Server lain) di komputer (atau **Server lain** di Android), atau pilih negara lain. Beberapa alamat gratis bersama diblokir.
+- TikTok menolak dimuat di server ini. Tekan **Server lain** di komputer atau Android, atau pilih negara lain. Beberapa alamat gratis bersama diblokir.
 - Tidak ada yang membantu di aplikasi. Coba versi web di tab peramban pribadi baru saat VPN terhubung, atau periksa [Dukungan TikTok](https://support.tiktok.com/) untuk kelayakan perubahan wilayah akun.
 
 Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

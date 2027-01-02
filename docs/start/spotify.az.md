@@ -13,15 +13,13 @@ order: 25
 
 Şəbəkənizdə Spotify açılmır və ya yalnız Spotify kompüter tətbiqinin Proxy Workbench-dən istifadə etməsini istəyirsiniz.
 
-Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
-
 ## Kompüterdə
 
-1. Proxy Workbench-i açın və solda **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Choose which sites go through the connection** (Hansı saytların bağlantıdan keçəcəyini seçin) düyməsinə basın.
-3. **Only programs that I set up myself** (Yalnız özüm quraşdırdığım proqramlar) seçimini edin və **Save** (Yadda saxla) düyməsinə basın (digər tətbiqlərə də lazımdırsa, adi VPN rejimini saxlayın; bax: [Bir proqramı VPN-dən keçirmək](one-program.az.md)).
-4. Lazımdırsa **Country** (Ölkə) seçin. **Connect** (Qoşul) düyməsinə basın. Digər tətbiqlər adi bağlantıda qalır və ünvanınızı göstərə bilər.
-5. **Details** (Ətraflı) bölməsini açın və **Local address** (Yerli ünvan) dəyərini (`127.0.0.1` və port nömrəsi) kopyalayın.
+1. Proxy Workbench-i açın və solda **İnternet** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. **Bütün üsullar və ayarlar**, sonra **Bağlantıdan hansı saytların keçdiyini seç** düyməsinə basın.
+3. **Yalnız özüm qurduğum proqramlar** seçimini edin və **Saxlayın** düyməsinə basın (digər tətbiqlərə də lazımdırsa, adi VPN rejimini saxlayın; bax: [Bir proqramı VPN-dən keçirmək](one-program.az.md)).
+4. Lazımdırsa **Ölkə** seçin. **Qoşul** düyməsinə basın. Digər tətbiqlər adi bağlantıda qalır və ünvanınızı göstərə bilər.
+5. **Ətraflı** bölməsini açın və **Yerli ünvan** dəyərini (`127.0.0.1` və port nömrəsi) kopyalayın.
 6. Spotify kompüter tətbiqində profil menyusu → Settings bölməsini açın, Proxy settings hissəsinə enin, HTTP və ya SOCKS5 seçin, `127.0.0.1` və həmin portu daxil edin, sonra Spotify-ı yenidən başladın.
 
 ## Android telefonda
@@ -34,8 +32,8 @@ Android-də Spotify-da proksi sahəsi yoxdur. [Workbench VPN](phone-android.az.m
 
 ## Alınmadısa
 
-- Spotify sorğunu emal edə bilmədiyini yazır. **Another server** (Başqa server) düyməsinə basın və ya paylaşılan ünvan işarələnibsə [öz proksinizi](own-proxy.az.md) sınayın.
-- Proksi bölməsi yoxdur və ya işləmir. Spotify proksisini yenidən No Proxy və ya Auto-detect edin, sonra Proxy Workbench-də **Everything** (Hər şey) rejiminə qayıdın və **Entire computer** (Bütün kompüter) seçimini yandırın ([VPN-dən nəyin keçəcəyini seçin](whole-computer.az.md)).
+- Spotify sorğunu emal edə bilmədiyini yazır. **Başqa server** düyməsinə basın və ya paylaşılan ünvan işarələnibsə [öz proksinizi](own-proxy.az.md) sınayın.
+- Proksi bölməsi yoxdur və ya işləmir. Spotify proksisini yenidən No Proxy və ya Auto-detect edin, sonra Proxy Workbench-də **Hamısı** rejiminə qayıdın və **Bütün kompüter** seçimini yandırın ([VPN-dən nəyin keçəcəyini seçin](whole-computer.az.md)).
 - Proxy Workbench-i bağladıqdan sonra Spotify işləmir. Tətbiq açıq olmayanda Spotify proksi ayarlarını yenidən Auto-detect və ya No Proxy edin.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) vasitəsilə yazın.

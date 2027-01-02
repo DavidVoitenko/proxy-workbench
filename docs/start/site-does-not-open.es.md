@@ -2,7 +2,7 @@
 layout: guide
 lang: es
 title: "No se abre un sitio o una aplicación de mensajería"
-description: "Escriba la dirección, averigüe qué lo impide y encuentre un botón que puede ayudar."
+description: "Escriba la dirección, averigüe qué lo impide y obtenga un botón que puede ayudar."
 entrance: both
 order: 2
 ---
@@ -17,7 +17,7 @@ Escriba la dirección. La aplicación averiguará qué lo impide y le ofrecerá 
 
 ## Qué hacer
 
-1. Abra Proxy Workbench y, a la izquierda, elija **Internet**. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download). En un teléfono Android, abra [Workbench VPN](phone-android.es.md), pulse **Más** y después **¿No se abre un sitio?**. Escriba el sitio y pulse **Averiguar**: la aplicación le dirá qué hacer.
+1. Abra Proxy Workbench y, a la izquierda, elija **Internet**. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download). En un teléfono Android, abra [Workbench VPN](phone-android.es.md), pulse **Más** y después **¿No se abre un sitio?** Escriba el sitio y pulse **Comprobar**: la aplicación le dirá qué hacer.
 2. Pulse **Todas las opciones y ajustes** y después **Averiguar por qué no abre un sitio**.
 3. Escriba el sitio, por ejemplo `example.org`. Si es una aplicación de mensajería, escriba su sitio web: `whatsapp.com`, `signal.org` o `discord.com`. Telegram tiene [su propio botón](telegram.es.md).
 4. Pulse **Averiguar**. Tras unos instantes verá el motivo explicado con palabras sencillas, por ejemplo **Su red bloquea este sitio**.
@@ -29,7 +29,7 @@ Escriba la dirección. La aplicación averiguará qué lo impide y le ofrecerá 
 ## Qué botón puede aparecer
 
 - **Abrir a través de un servidor.** El sitio está bloqueado aquí. La aplicación se conectará y lo abrirá.
-- **Abrir un sitio sin servidor**, en **Otras opciones**. La aplicación busca gratis una forma de esquivar el bloqueo sin usar un servidor intermedio. En ese caso, el sitio verá su dirección.
+- **Abrir un sitio sin servidor**, en **Otras opciones**. La aplicación busca una forma gratuita de esquivar el bloqueo sin usar un servidor intermedio. En ese caso, el sitio verá su propia dirección.
 - **Cambiar la dirección IP**, o **Formas sin servidor propio** si no tiene uno. La red funciona bien, pero el propio sitio no le deja entrar. Puede que otra dirección ayude.
 
 **Tenga en cuenta.** Para comprobar el sitio, la aplicación accede a él desde su ordenador. Su red lo verá como una visita normal.

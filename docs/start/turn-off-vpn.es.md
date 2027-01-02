@@ -35,7 +35,7 @@ Desactivar una VPN la deja en el dispositivo. Eliminarla la borra por completo. 
 
 ## Windows
 
-1. Para desactivarla, elija el icono de red en la barra de tareas y apague la VPN. Las mismas VPN están en **Configuración → Red e internet → VPN** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/connect-to-a-vpn-in-windows)).
+1. Para desactivarla, elija el icono de red en la barra de tareas y desactive la VPN. Las mismas VPN están en **Configuración → Red e internet → VPN** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/connect-to-a-vpn-in-windows)).
 2. Si la VPN tiene su propio programa: abra **Configuración → Aplicaciones → Aplicaciones instaladas**, búsquelo, pulse los tres puntos y **Desinstalar** ([Microsoft](https://support.microsoft.com/en-us/windows/uninstall-or-remove-apps-and-programs-in-windows-4b55f974-2cc6-2d2b-d092-5905080eaf98)).
 3. Una conexión añadida a mano en Windows se puede quitar en PowerShell: `Get-VpnConnection` muestra los nombres y `Remove-VpnConnection -Name "el nombre"` borra una ([Microsoft](https://learn.microsoft.com/en-us/powershell/module/vpnclient/remove-vpnconnection)).
 
@@ -50,7 +50,7 @@ Desactivar una VPN la deja en el dispositivo. Eliminarla la borra por completo. 
 
 Una VPN puede dejar configurado un proxy o un DNS. Reinicie primero el ordenador y después mire aquí. En un ordenador del trabajo estos ajustes pueden estar puestos a propósito.
 
-- **Windows, proxy.** **Configuración → Red e internet → Proxy**: pulse **Configurar** junto a **Usar un servidor proxy**, desactívelo y pulse **Guardar**. Haga lo mismo con **Usar script de instalación** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/use-a-proxy-server-in-windows)).
+- **Windows, proxy.** **Configuración → Red e internet → Proxy**: pulse **Configurar** junto a **Usar un servidor proxy**, desactívelo y pulse **Guardar**. Haga lo mismo con **Usar script de configuración** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/use-a-proxy-server-in-windows)).
 - **Windows, DNS.** **Configuración → Red e internet → Wi-Fi** o **Ethernet**, abra su red, pulse **Editar** junto a **Asignación de IP**, elija **Automático (DHCP)** y pulse **Guardar** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows)). Anote primero los valores anteriores.
 - **Mac, proxy.** **Ajustes del Sistema → Red**, su conexión, **Detalles → Proxies**: desactive los proxies que no configuró usted y pulse **Aceptar**.
 - **Mac, DNS.** En esos mismos **Detalles**, abra **DNS**: seleccione un servidor que no añadió usted y pulse el botón menos ([Apple](https://support.apple.com/guide/mac-help/mh14127/mac)).

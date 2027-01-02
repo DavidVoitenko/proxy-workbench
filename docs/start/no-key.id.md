@@ -9,7 +9,7 @@ description: "Halaman ini telah dipindahkan: kini satu tombol mencari caranya se
 
 [English](no-key.md)
 
-Anda tidak lagi memerlukan server milik sendiri. Tekan **Connect** (Hubungkan), lalu aplikasi akan mencari caranya sendiri: [Buka situs yang diblokir dengan satu tombol](connect.id.md).
+Anda tidak lagi memerlukan server milik sendiri. Tekan **Hubungkan**, lalu aplikasi akan mencari caranya sendiri: [Buka situs yang diblokir dengan satu tombol](connect.id.md).
 
 Di ponsel: [Android](phone-android.id.md) · [iPhone](phone-iphone.id.md)
 

@@ -23,7 +23,7 @@ Ein KI-Dienst kann seine Seite anzeigen und trotzdem Ihr Land oder Ihre Adresse 
 4. Klicken Sie auf **Weg finden und verbinden**. Die App versucht es zuerst mit Ihren eigenen Servern und fragt, bevor sie fremde Server nutzt.
 5. Warten Sie, bis **Sie sind verbunden** oder **Eingeschaltet, ohne Server** angezeigt wird. Öffnen Sie den Dienst und melden Sie sich wie gewohnt an.
 
-Nachdem Sie öffentlichen Servern zugestimmt haben, liest die App auch `opens.json` neben der Serverliste (höchstens einmal alle drei Stunden; älter als 24 Stunden wird ignoriert). Unter ChatGPT, Claude, Gemini und Copilot zeigt sie, in wie vielen Ländern der Dienst funktioniert, zum Beispiel **Öffnet in 53 von 55 Ländern**. Lehnt ein gewähltes Land einen Ihrer Dienste ab, schlägt sie andere Länder vor und bietet einen Knopf zum Wechseln an. Bei der Suche werden Länder, in denen alle gewählten Dienste geöffnet haben, zuerst getestet, unbekannte danach und abgelehnte zuletzt. Jeder Server wird vor der Nutzung trotzdem geprüft, und ein selbst gewähltes Land steht immer an erster Stelle.
+Nachdem Sie öffentlichen Servern zugestimmt haben, liest die App auch `opens.json` neben der Serverliste (höchstens einmal alle drei Stunden; älter als 24 Stunden wird ignoriert). Unter ChatGPT, Claude, Gemini und Copilot zeigt sie, in wie vielen Ländern der Dienst funktioniert, zum Beispiel **Öffnet sich in 53 von 55 Ländern**. Lehnt ein gewähltes Land einen Ihrer Dienste ab, schlägt sie andere Länder vor und bietet einen Knopf zum Wechseln an. Bei der Suche werden Länder, in denen sich alle gewählten Dienste öffnen ließen, zuerst getestet, unbekannte danach und abgelehnte zuletzt. Jeder Server wird vor der Nutzung trotzdem geprüft, und ein selbst gewähltes Land steht immer an erster Stelle.
 
 <img src="../assets/screenshots/open/ai-services.de.webp" alt="Die Liste der KI-Dienste mit den Prüfergebnissen" width="440">
 
@@ -36,15 +36,15 @@ Nachdem Sie öffentlichen Servern zugestimmt haben, liest die App auch `opens.js
 
 - **Funktioniert.** Der Dienst lässt diese Adresse zu. Die App meldet sich nicht an und kann deshalb die Beschränkungen Ihres Kontos nicht sehen.
 - **Im Land dieser Adresse nicht verfügbar.** Sie brauchen einen Server in einem anderen Land.
-- **Diese Adresse wird abgelehnt.** Das Land ist in Ordnung, aber der Dienst hat genau diese Adresse gesperrt. Mit einer anderen klappt es vielleicht.
-- **Der Dienst selbst ist nicht erreichbar.** Warten Sie und versuchen Sie es später noch einmal.
-- **Nicht eindeutig.** Öffnen Sie den Dienst im Browser und sehen Sie nach.
+- **Lehnt diese Adresse ab.** Das Land ist in Ordnung, aber der Dienst hat genau diese Adresse gesperrt. Mit einer anderen klappt es vielleicht.
+- **Der Dienst selbst ist gestört.** Warten Sie und versuchen Sie es später noch einmal.
+- **Unklar, bitte selbst öffnen.** Öffnen Sie den Dienst im Browser und sehen Sie nach.
 
 **Gut zu wissen.** Ein anderes Land ändert die Nutzungsbedingungen des Dienstes nicht. Der Dienst kann Ihr Konto trotzdem beschränken. OpenAI und Anthropic veröffentlichen Listen unterstützter Länder: [ChatGPT](https://help.openai.com/en/articles/7947663-chatgpt-supported-countries), [Claude](https://www.anthropic.com/legal/supported-regions).
 
 ## Wenn es nicht geklappt hat
 
-- **„Über keinen verfügbaren Weg der App ließen sich alle gewünschten Seiten öffnen.“** Wählen Sie weniger Dienste aus und versuchen Sie es erneut. Die Meldung nennt die Dienste, die nicht erreichbar waren.
+- **„Diese Webseiten öffnet keiner der verfügbaren Wege.“** Wählen Sie weniger Dienste aus und versuchen Sie es erneut. Die Meldung nennt die Dienste, die abgelehnt haben.
 - **Die App meldet „funktioniert“, aber der Browser fragt, ob Sie ein Mensch sind.** Bestätigen Sie das selbst im Browser. Die App übernimmt das nie für Sie.
 - **Es ging erst und dann nicht mehr.** Der Dienst hat die Adresse gesperrt. Klicken Sie noch einmal auf **Weg finden und verbinden**.
 - **Das passiert oft.** Diese Dienste sperren viele kostenlose Adressen. [Ein eigener Proxy](own-proxy.de.md) ist zuverlässiger, und seine Adresse bleibt gleich.

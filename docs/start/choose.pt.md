@@ -18,10 +18,14 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 ## 1. Quero abrir sites
 
 - **Neste computador:** [conectar com um botão](connect.pt.md).
-- **Só no navegador, sem instalar:** [extensão do navegador](extension.pt.md).
 - **Em um celular Android:** [o mesmo botão no celular](phone-android.pt.md).
 - **No iPhone:** [responda a três perguntas para escolher uma maneira](iphone.pt.md) (todas as opções: [com computador](phone-iphone.pt.md) ou [sem computador](iphone-without-computer.pt.md)).
 - **Por um proxy que comprei:** [conectar pelo meu proxy](own-proxy.pt.md).
+
+<details markdown="1">
+<summary>Mais casos</summary>
+
+- **Só no navegador, sem instalar:** [extensão do navegador](extension.pt.md).
 - **ChatGPT e outros serviços de IA:** [encontrar um endereço que eles aceitem](ai-services.pt.md).
 - **Telegram:** [voltar a receber mensagens](telegram.pt.md).
 - **Em todos os programas ou só em alguns sites:** [escolher o que passa pela VPN](whole-computer.pt.md).
@@ -31,15 +35,23 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 - **Este servidor é bom?** [Verificar a velocidade e o endereço](check-connection.pt.md).
 - **É seguro?** [Quem vê o quê](is-it-safe.pt.md).
 - **O que é uma VPN?** [Proxy, VPN, Tor ou DNS](vpn-proxy-tor-dns.pt.md).
-- **Lista ao vivo de servidores verificados:** [servidores funcionando agora com um mapa](https://proxyworkbench.com/servers.pt.html).
+- **Lista atualizada de servidores verificados:** [servidores funcionando agora com um mapa](https://proxyworkbench.com/servers.pt.html).
+
+</details>
 
 ## 2. Preciso de proxies, não de VPN
 
 - **Gratuitos:** [encontrar proxies gratuitos que funcionam](find-free-proxies.pt.md).
 - **Tenho uma lista:** [verificar minha lista](check-my-list.pt.md).
 - **Para um programa:** [um endereço que troca de proxy sozinho](one-address.pt.md).
+
+<details markdown="1">
+<summary>Mais casos</summary>
+
 - **Para um script, agente de IA ou n8n:** [conectar](api-mcp-n8n.pt.md).
 - **Como VPN gratuita:** [conectar por proxies gratuitos](free-proxies-vpn.pt.md).
+
+</details>
 
 ## 3. Quero passar o aplicativo para alguém
 
@@ -47,7 +59,7 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 
 ## 4. Quase nada abre aqui
 
-- **Só alguns sites funcionam, como os bancos:** [só sites permitidos abrem](allowed-sites-only.pt.md).
+- **Só alguns sites funcionam, como bancos:** [só sites permitidos abrem](allowed-sites-only.pt.md).
 - **Um site não abre:** [descobrir o motivo](site-does-not-open.pt.md).
 - **O aplicativo não funciona:** [encontrar a mensagem](messages.pt.md) · [Três perguntas, um passo](it-does-not-work.pt.md#tree)
 - **Conectado, mas nada abre:** [cinco motivos](connected-but-nothing-opens.pt.md).
@@ -55,7 +67,7 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 ## Outra VPN
 
 - **Está atrapalhando:** [desative ou remova](turn-off-vpn.pt.md).
-- **Está cobrando dinheiro:** [cancele a assinatura](cancel-vpn-subscription.pt.md).
+- **Está cobrando:** [cancele a assinatura](cancel-vpn-subscription.pt.md).
 
 ## O aplicativo já está instalado
 

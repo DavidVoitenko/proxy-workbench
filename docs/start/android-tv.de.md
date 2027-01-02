@@ -19,9 +19,11 @@ Sie wissen nicht, welches System Ihr Fernseher hat? [Welcher Weg passt zu meinem
 
 ## Auf Android TV, Google TV, einer TV-Box oder Fire TV
 
-Sie benötigen Android 8 oder neuer. Laden Sie `android-arm64.apk` herunter. Falls der Fernseher die Datei nicht akzeptiert, nehmen Sie `android-armv7.apk`. Siehe [Welche Datei soll ich nehmen?](../phone/personal-vpn-android.md#which-file-to-take).
+Sie benötigen Android 8 oder neuer ([Was unter Android 8 und 9 anders ist](../phone/old-android.md)). Laden Sie `android-arm64.apk` herunter. Falls der Fernseher die Datei nicht akzeptiert, nehmen Sie `android-armv7.apk`. Siehe [Welche Datei soll ich nehmen?](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### So übertragen Sie die APK auf den Fernseher
+
+- **Von einem Computer in Ihrem Heimnetz.** Verbinden Sie beide Geräte mit demselben vertrauenswürdigen Heimnetz. Aktivieren Sie in den Entwickleroptionen des Fernsehers das Netzwerk-Debugging (bzw. das WLAN-Debugging auf neuerem Android TV und Google TV oder ADB-Debugging auf Fire TV mit Fire OS 7 oder neuer). Öffnen Sie Proxy Workbench auf dem Computer und gehen Sie zu **Alle Wege und Einstellungen → Telefon, Fernseher, Konsole oder Router verbinden → Fernseher und Konsole → Android TV, Google TV oder Fire TV → Fernseher suchen**. Suche und Übertragung laufen direkt zu lokalen Geräten, am VPN vorbei. Das WLAN-Debugging mit Kopplungscode nutzt die auf dem Computer installierten Android Platform Tools (`adb`). Prüfen Sie die Adresse des Fernsehers, drücken Sie **Auf dem Fernseher installieren** und bestätigen Sie das Debugging am Fernseher (wählen Sie nur dieses Mal zulassen und lassen Sie „Immer zulassen“ ausgeschaltet). Der Computer prüft vor dem Senden SHA-256 und Signatur der APK. Schalten Sie das Debugging nach der Installation aus und entfernen Sie diesen Computer auf dem Fernseher aus den gekoppelten Geräten.
 
 - **Über einen Browser oder Downloader auf dem Fernseher.** Öffnen Sie auf dem Fernseher einen Browser oder die App Downloader, rufen Sie die [Downloadseite](https://proxyworkbench.com/download.de.html) auf und laden Sie die Android-APK herunter.
 - **Auf einem USB-Stick.** Laden Sie die APK auf einem Computer herunter, kopieren Sie sie auf einen USB-Stick, schließen Sie den Stick an den Fernseher an und öffnen Sie die Datei mit einem Dateimanager.
@@ -40,25 +42,33 @@ Die Menünamen unterscheiden sich je nach Systemversion leicht.
 4. Deaktivieren Sie nach der Installation die Berechtigung zum Installieren unbekannter Apps für den Browser oder Downloader.
 5. Damit sich die App nach einem Neustart des Fernsehers automatisch startet, öffnen Sie **Mehr → Automatisch einschalten** und aktivieren Sie in den Android-Einstellungen das immer aktive VPN.
 
+Mit der Fernbedienung:
+
+- Kleine Tasten in einer Zeile, etwa der Stern und die drei Punkte eines Servers: Drücken Sie auf der Zeile den Pfeil nach rechts. Der Pfeil nach links führt zurück.
+- Lange Seiten wie **Länder** und **Mehr**: Der Pfeil nach links führt von jeder Zeile direkt zu den Tabs am unteren Rand.
+- Lange Texte verschieben Sie mit dem Pfeil nach unten, auch dort, wo es nichts zu drücken gibt.
+- **Links.** Wenn der Fernseher keinen Browser hat, zeigt er die Adresse und einen Code für Ihr Handy an.
+- **Eigener Server ohne Tippen.** Öffnen Sie **Mehr → Eigener Server oder Proxy → Auf dem Handy eingeben**. Verbinden Sie das Handy mit demselben WLAN, scannen Sie den Code, fügen Sie den Link oder die Zeile ein und drücken Sie **An den Fernseher senden**. Der Fernseher zeigt, was angekommen ist, und fragt vor dem Speichern nach. Der Text geht unverschlüsselt über das WLAN; tun Sie das also nur in Ihrem Heimnetz. Die Seite auf dem Handy funktioniert, solange der Code auf dem Bildschirm steht, höchstens 15 Minuten lang.
+
 Wenn die App direkt auf dem Fernseher läuft, gehen App-Store, Videos, Downloads und Apps über das VPN. Apps, die Sie unter **Mehr → Apps über VPN** ausschalten, gehen direkt ins Internet. Online-Spiele über UDP funktionieren, wenn der gewählte Server UDP durchlässt.
 
 Wenn Sie die App nicht installieren möchten, gibt es auf Android TV und Google TV auch einen manuellen Proxy unter **Einstellungen → Netzwerk & Internet → Ihr WLAN-Netzwerk → Proxy-Einstellungen → Manuell**. Teilen Sie die Verbindung wie unter [Fernseher, Konsole oder Router](tv-console-router.de.md) beschrieben von einem Handy oder Computer aus. Die App direkt zu installieren ist jedoch besser.
 
 ## Fernseher ohne Android: Samsung, LG und andere
 
-Bei den meisten Samsung-Fernsehern für zuhause (Tizen) und LG-Fernsehern (webOS) gibt es in den Netzwerkeinstellungen keine Proxy-Einstellung: Dort können Sie nur IP und DNS einstellen. Einen manuellen Proxy gibt es nur bei einigen älteren oder gewerblichen Modellen.
+Bei den meisten Samsung-Fernsehern für zu Hause (Tizen) und LG-Fernsehern (webOS) gibt es in den Netzwerkeinstellungen keine Proxy-Einstellung: Dort können Sie nur IP und DNS einstellen. Einen manuellen Proxy gibt es nur bei einigen älteren oder gewerblichen Modellen.
 
 - **Apple TV (tvOS).** Apple-TV-Modelle für Verbraucher haben in den WLAN- oder Netzwerkeinstellungen kein Menü für einen manuellen Proxy (Proxys werden bei tvOS nur über Konfigurationsprofile mit MDM oder Apple Configurator eingerichtet). Nutzen Sie eine kostenlose VPN-App aus dem App Store (tvOS 17 oder neuer), das Heim-Gateway, einen Router, AirPlay-Bildschirmsynchronisierung des ganzen Bildschirms oder ein HDMI-Kabel. Siehe [Apple TV über ein VPN](apple-tv.de.md).
-- **Wenn der Fernseher eine Proxy-Einstellung hat.** Teilen Sie das VPN von einem Android-Handy (**Mehr → VPN teilen**) oder von einem Computer (**Alle Wege und Einstellungen → Telefon, Fernseher, Konsole oder Router verbinden → Fernseher und Konsole**). Geben Sie die Adresse und den Port in den Proxy-Einstellungen des Fernsehers ein, lassen Sie Benutzername und Passwort leer und tippen Sie auf **Ja, zulassen**. Über den Proxy laufen App-Store, Videos und Downloads (nur TCP). Online-Spiele über UDP und Apps, die den Proxy des Fernsehers ignorieren, umgehen ihn. Wenn Sie die Freigabe beenden, schalten Sie den Proxy am Fernseher aus, damit er wieder Internet hat.
+- **Wenn der Fernseher eine Proxy-Einstellung hat.** Teilen Sie das VPN von einem Android-Handy (**Mehr → VPN teilen**) oder von einem Computer (**Alle Wege und Einstellungen → Telefon, Fernseher, Konsole oder Router verbinden → Fernseher und Konsole**). Geben Sie die Adresse und den Port in den Proxy-Einstellungen des Fernsehers ein, lassen Sie Benutzername und Passwort leer und tippen Sie auf **Ja, zulassen**. Über den Proxy laufen App-Store, Videos und Downloads (nur TCP). Online-Spiele über UDP und Apps, die den Proxy des Fernsehers ignorieren, umgehen ihn. Wenn Sie das Teilen beenden, schalten Sie den Proxy am Fernseher aus, damit er wieder Internet hat.
 - **HDMI-Kabel oder Spiegelung des ganzen Bildschirms.** Verbinden Sie einen Computer mit Proxy Workbench per HDMI-Kabel mit dem Fernseher und öffnen Sie das Video auf dem Computer. Die Übertragungs- oder AirPlay-Taste im Videoplayer hilft nicht, da der Fernseher das Video selbst und damit am VPN vorbei lädt. Spiegeln Sie stattdessen den ganzen Bildschirm (einige kostenpflichtige Dienste verbieten das Spiegeln).
-- **Heim-Gateway auf Linux.** Wenn Sie einen dauerhaft laufenden Linux-Computer per Ethernet-Kabel am Router mit Docker haben, können Sie [VPN für das ganze Zuhause](home-gateway.de.md) betreiben und auf einem Samsung-, LG- oder Apple-TV-Gerät nur IP, Gateway und DNS eintragen, ohne den Router zu ändern.
+- **Heim-Gateway auf Linux.** Wenn Sie einen dauerhaft laufenden Linux-Computer mit Docker haben, der per Ethernet-Kabel mit dem Router verbunden ist, können Sie [VPN für das ganze Zuhause](home-gateway.de.md) betreiben und auf einem Samsung-, LG- oder Apple-TV-Gerät nur IP, Gateway und DNS eintragen, ohne den Router zu ändern.
 - **Router.** Ein Router mit WireGuard oder OpenClash und [eigenem Server](i-have-a-key.de.md) funktioniert auch bei ausgeschaltetem Computer. Siehe [Fernseher, Konsole oder Router](tv-console-router.de.md).
 
-## Wenn es nicht funktioniert
+## Wenn es nicht geklappt hat
 
 - **Die APK lässt sich nicht installieren.** Versuchen Sie `android-armv7.apk` und prüfen Sie, ob auf dem Gerät Android 8 oder neuer läuft.
 - **Die TV-Box zeigt die Abfrage zur Android-VPN-Berechtigung nicht an.** Manche TV-Boxen entfernen diesen Dialog; die App weist darauf hin. Verwenden Sie stattdessen ein HDMI-Kabel oder einen Router.
-- **Auf Samsung, LG oder Apple TV fehlt das Proxy-Menü.** Bei üblichen Tizen-, webOS- und tvOS-Modellen für zuhause ist das normal. Verwenden Sie einen Router, spiegeln Sie den ganzen Bildschirm oder nutzen Sie ein HDMI-Kabel.
-- **Der Fernseher hat nach dem Ende der Freigabe kein Internet mehr.** Schalten Sie den manuellen Proxy in den Netzwerkeinstellungen des Fernsehers aus.
+- **Auf Samsung, LG oder Apple TV fehlt das Proxy-Menü.** Bei üblichen Tizen-, webOS- und tvOS-Modellen für zu Hause ist das normal. Verwenden Sie einen Router, spiegeln Sie den ganzen Bildschirm oder nutzen Sie ein HDMI-Kabel.
+- **Der Fernseher hat nach dem Ende des Teilens kein Internet mehr.** Schalten Sie den manuellen Proxy in den Netzwerkeinstellungen des Fernsehers aus.
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

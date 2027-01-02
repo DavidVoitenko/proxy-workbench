@@ -2,7 +2,7 @@
 layout: guide
 lang: it
 title: "Estensione VPN gratis per Chrome, Edge e Firefox"
-description: "Installa l’estensione open source per browser senza programma desktop né diritti di amministratore su Chrome, Edge, Brave, Opera o Firefox."
+description: "Carica l’estensione open source per browser senza installare programmi desktop né diritti di amministratore su Chrome, Edge, Brave, Opera o Firefox."
 entrance: open
 order: 66
 ---
@@ -11,19 +11,19 @@ order: 66
 
 [English](free-vpn-browser.md)
 
-L’estensione per browser di Proxy Workbench fa passare solo questo browser da proxy gratuiti verificati, dal tuo proxy o dal gateway locale. È gratuita, open source, non richiede account e funziona senza installare software desktop né diritti di amministratore.
+L’estensione per browser di Proxy Workbench fa passare solo il traffico di questo browser attraverso proxy gratuiti verificati, il tuo proxy o il gateway locale. È gratuita, open source, non richiede account e funziona senza installare programmi sul computer e senza diritti di amministratore.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.it.html">Scarica Proxy Workbench</a></p>
 
 ## Come caricare l’estensione per browser
 
-1. Scarica l’archivio ZIP per il tuo browser dalla [guida all’estensione](extension.it.md#scarica-larchivio) (Chrome/Edge/Brave/Opera/Vivaldi/Yandex oppure Firefox 109+) ed estrailo in una cartella che manterrai.
+1. Scarica l’archivio ZIP per il tuo browser dalla [guida all’estensione](extension.it.md#scarica-larchivio) (Chrome/Edge/Brave/Opera/Vivaldi/Yandex oppure Firefox 109+) ed estrailo in una cartella che non cancellerai.
 2. **Chrome, Edge, Brave, Opera:** apri `chrome://extensions` (oppure `edge://extensions`, `brave://extensions`, `opera://extensions`), attiva **Modalità sviluppatore**, fai clic su **Carica estensione non pacchettizzata** e scegli la cartella con `manifest.json`.
 3. **Firefox:** apri `about:debugging#/runtime/this-firefox`, fai clic su **Carica componente aggiuntivo temporaneo…** e scegli `manifest.json` (Firefox rimuove i componenti aggiuntivi temporanei alla chiusura, quindi ricaricalo dopo il riavvio).
 4. Fai clic sull’icona dell’estensione, scegli **Gratuiti verificati** (oppure **Il mio proxy** / **Gateway locale**), seleziona **Paese** e premi **Connetti**.
 5. Leggi una volta l’avviso sui proxy gratuiti, aspetta che il badge mostri **ON** e premi **Disconnetti** quando hai finito.
 
-I proxy gratuiti appartengono a sconosciuti e trasportano solo `https://` e `wss://` (il semplice `http://` viene bloccato sui siti selezionati). Non inserire mai password e non aprire la banca tramite questi proxy ([È sicuro?](is-it-safe.it.md)). Puoi anche scegliere **Solo questo sito**, **Solo questa scheda** (Firefox), **Solo siti nell’elenco**, **Escludi dal proxy** e **Limita WebRTC durante la connessione** ([guida completa](extension.it.md)).
+I proxy gratuiti appartengono a sconosciuti e funzionano solo con `https://` e `wss://` (i normali indirizzi `http://` vengono bloccati sui siti selezionati). Non inserire mai password e non aprire la banca tramite questi proxy ([È sicuro?](is-it-safe.it.md)). Puoi anche scegliere **Solo questo sito**, **Solo questa scheda** (Firefox), **Solo siti nell’elenco**, **Escludi dal proxy** e **Limita WebRTC durante la connessione** ([guida completa](extension.it.md)).
 
 ## L’estensione protegge anche gli altri programmi sul computer?
 
@@ -31,7 +31,7 @@ No. Un’estensione per browser è un proxy solo per quel browser, non una VPN p
 
 ## Perché non è ancora nel Chrome Web Store o su Firefox Add-ons?
 
-L’estensione non è ancora pubblicata negli store dei browser, quindi si carica manualmente dall’archivio ZIP ufficiale. Gli aggiornamenti non arrivano in automatico: scarica il nuovo archivio, sostituisci i file nella stessa cartella e ricarica la scheda dell’estensione.
+L’estensione non è ancora pubblicata negli store dei browser, quindi si carica manualmente dall’archivio ZIP ufficiale. Gli aggiornamenti non arrivano in automatico: scarica il nuovo archivio, sostituisci i file nella stessa cartella e ricarica l’estensione dalla sua scheda.
 
 ## E Safari su Mac?
 

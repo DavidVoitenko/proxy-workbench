@@ -36,7 +36,7 @@ Leggi la riga grande. Un server gratuito può funzionare quando ti connetti e fe
 
 ## 4. Un’altra VPN o un filtro
 
-Due VPN si danno fastidio a vicenda. [Disattiva l’altra](turn-off-vpn.it.md). Una VPN di lavoro è diversa: lasciala attiva e non ostacolarla. Anche un antivirus con un proprio filtro web può creare problemi.
+Due VPN si danno fastidio a vicenda. [Disattiva l’altra](turn-off-vpn.it.md). Una VPN di lavoro è diversa: lasciala attiva senza interferire. Anche un antivirus con un proprio filtro web può creare problemi.
 
 ## 5. Solo un programma o un sito
 

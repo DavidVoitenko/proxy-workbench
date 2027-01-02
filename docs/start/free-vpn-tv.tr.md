@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Akıllı TV ve TV kutusu için ücretsiz VPN"
-description: "Workbench VPN'yi Android TV, Google TV ve Fire TV'ye (Fire OS 7+) doğrudan kurun; Samsung, LG ve Apple TV seçeneklerini görün."
+description: "Workbench VPN'i Android TV, Google TV ve Fire TV'ye (Fire OS 7+) doğrudan kurun; Samsung, LG ve Apple TV seçeneklerini görün."
 entrance: open
 order: 65
 ---
@@ -11,7 +11,7 @@ order: 65
 
 [English](free-vpn-tv.md)
 
-Android TV, Google TV (Android 8+) ve Fire TV’de (Fire OS 7+) **Workbench VPN** uygulamasını hesap olmadan doğrudan televizyona ücretsiz kurabilirsiniz. Samsung (Tizen), LG (webOS), Apple TV (tvOS) ve Roku’ya uygulamamız kurulamaz; bu yüzden aşağıda HDMI yansıtma, yönlendirici veya başka bir seçenek kullanın.
+Android TV, Google TV (Android 8+) ve Fire TV’de (Fire OS 7+) **Workbench VPN** uygulamasını hesap olmadan doğrudan televizyona ücretsiz kurabilirsiniz. Samsung (Tizen), LG (webOS), Apple TV (tvOS) ve Roku’ya uygulamamız kurulamaz; bu yüzden aşağıda anlatılan HDMI yansıtma, yönlendirici veya diğer seçenekleri kullanın.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.tr.html">Proxy Workbench’i indir</a></p>
 
@@ -19,11 +19,11 @@ Android TV, Google TV (Android 8+) ve Fire TV’de (Fire OS 7+) **Workbench VPN*
 
 1. TV’nizdeki **Ayarlar → Hakkında** bölümünden sistemi kontrol edin ([marka kılavuzu](tv-brands.tr.md)). Android 8 veya daha yenisi ya da Fire OS 7 veya daha yenisi gerekir ([Fire TV kılavuzu](fire-tv.tr.md)).
 2. APK dosyasını (`android-arm64.apk`, reddedilirse `android-armv7.apk`) [indirme sayfasından](https://proxyworkbench.com/download.tr.html) TV tarayıcısı/Downloader, USB bellek veya bir Android telefondan **Wi-Fi ile paylaş** ile TV’ye aktarın ([ayrıntılar](android-tv.tr.md)).
-3. Geliştirici seçeneklerini açın (Derleme numarası/cihaz adı üzerine 7 kez Tamam’a basın) ve tarayıcınız, Downloader veya dosya yöneticiniz için bilinmeyen uygulama kurulumuna izin verin.
-4. **Workbench VPN** uygulamasını kurup açın. Odak **Bağlan** üzerindedir: **Tamam** tuşuna basın, **Anladım, bağlan** veya **Yabancıların sunucuları olmadan** seçeneğini belirleyin ve Android VPN istemini onaylayın.
+3. Geliştirici seçeneklerini açın (Derleme numarası veya cihaz adı üzerindeyken 7 kez Tamam tuşuna basın) ve tarayıcınız, Downloader veya dosya yöneticiniz için bilinmeyen uygulama kurulumuna izin verin.
+4. **Workbench VPN** uygulamasını kurup açın. Odak **Bağlan** üzerindedir: **Tamam** tuşuna basın, **Anladım, bağlan** veya **Yabancıların sunucuları olmadan** seçeneğini belirleyin ve Android’in VPN isteğini onaylayın.
 5. Ardından bilinmeyen uygulamalar iznini kapatın. Yeniden başlatma sonrasında Her zaman açık VPN istiyorsanız **Daha fazla → Otomatik aç** seçeneğini kullanın.
 
-Ücretsiz sunucular yabancılar tarafından işletilir ve video sırasında kopabilir: üzerlerinden hassas hesaplara giriş yapmayın ([Ne kadar güvenli?](is-it-safe.tr.md)). Düzenli günlük izleme için [kendi sunucunuz](own-server.tr.md) daha iyi çalışır.
+Ücretsiz sunucular yabancılar tarafından işletilir ve video sırasında kopabilir: bunlar üzerinden hassas hesaplara giriş yapmayın ([Ne kadar güvenli?](is-it-safe.tr.md)). Düzenli günlük izleme için [kendi sunucunuz](own-server.tr.md) daha iyi çalışır.
 
 ## Uygulamayı Samsung, LG veya Apple TV’ye kurabilir miyim?
 
@@ -40,7 +40,7 @@ Genelde hayır. Bir video oynatıcıdaki yayınla veya AirPlay düğmesi, TV’y
 ## İşe yaramadıysa
 
 - **APK kurulmuyor.** Android 8 veya daha yenisini doğrulayın ve `android-armv7.apk` dosyasını deneyin.
-- **Android VPN istemi görünmüyor.** Bazı TV kutuları sistem VPN iletişim kutusunu kaldırmıştır. Bunun yerine HDMI kablosu veya yönlendirici kullanın.
+- **Android VPN isteği görünmüyor.** Bazı TV kutuları sistemin VPN onay penceresini kaldırmıştır. Bunun yerine HDMI kablosu veya yönlendirici kullanın.
 - **Elle proxy paylaşımı durduktan sonra TV’de internet kesildi.** TV’nin ağ ayarlarında elle girilen proxy’yi kapatın.
 - **Ücretsiz sunucularda video takılıyor veya duruyor.** Başka bir ülkeye geçin veya [kendi sunucunuzu](own-server.tr.md) kullanın.
 

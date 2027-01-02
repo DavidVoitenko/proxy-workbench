@@ -37,10 +37,12 @@ Nintendo Switch’e veya Switch 2’ye VPN uygulaması yükleyemezsiniz, ancak a
 
 **Çalıştığını nasıl anlarsınız:** Bilgisayar konsol adresinin yanında **Bu bilgisayar üzerinden çalışıyor.** ifadesini gösterir ve Bağlantı Testi başarılı olur.
 
+Windows 11 24H2 veya daha yenisinde VPN’in kendisini proxy ayarı olmadan geçici bir Wi-Fi ağı üzerinden de paylaşabilirsiniz: Proxy Workbench’i yönetici olarak çalıştırın, **Tüm bilgisayar** ve **Adresimi her zaman gizle** seçenekleriyle bir sunucu üzerinden bağlanın, **TV ve oyun konsolu** altında **VPN’i Wi-Fi üzerinden paylaş** düğmesine basın, Switch veya Switch 2’yi bu ağa bağlayın ve DNS’i elle `1.1.1.1` ve `1.0.0.1` olarak ayarlayın. Bu yöntem UDP trafiğini (çevrimiçi oyun ve sesli sohbet) de taşır ve VPN kesilirse doğrudan interneti engeller. Durdurmak için **Wi-Fi paylaşımını kapat ve ayarları geri yükle** düğmesine basın.
+
 ## VPN’den neler geçer ve bağlantı nasıl geri alınır
 
 - Nintendo eShop, güncellemeler, indirmeler ve videolar VPN’den geçer (yalnızca TCP).
-- Çevrimiçi oyunlar çoğunlukla UDP kullanır ve proxy’yi atlar. Çevrimiçi oyun için [kendi sunucunuzun](i-have-a-key.tr.md) bulunduğu bir yönlendirici gerekir. [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) rehberine bakın.
+- Çevrimiçi oyunlar çoğunlukla UDP kullanır ve proxy üzerinden geçmez. Çevrimiçi oyun için [kendi sunucunuzun](i-have-a-key.tr.md) bulunduğu bir yönlendirici veya yukarıda anlatılan Windows 11 24H2+ üzerindeki geçici Wi-Fi ağı gerekir. [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) rehberine bakın.
 - Android telefonda izin yalnızca bu oturum boyunca geçerlidir. VPN veya Wi-Fi bağlantısı kesilirse paylaşım otomatik olarak durur. Cihazın yanındaki **Kes**’e veya **Paylaşımı kapat**’a dokunarak paylaşımı bitirin.
 - Bilgisayarda erişim aynı ev ağında yeniden başlatmanın ardından da kayıtlı kalır (aynı anda en fazla 8 cihaz). Cihazın yanındaki **Kaldır**’ı veya **Tüm cihazlar için kapatın**’ı kullanarak erişimi bitirin.
 - Paylaşım durduğunda veya bilgisayar kapalı olduğunda konsol internete bağlanamaz. Proxy Ayarları’nı Kapalı yapıp Kaydet’i seçin.
@@ -49,7 +51,7 @@ Nintendo Switch’e veya Switch 2’ye VPN uygulaması yükleyemezsiniz, ancak a
 
 - **Telefon veya bilgisayar sormuyor.** Konsol misafir Wi-Fi’de değil, aynı ev ağında olmalı. Bilgisayar güvenlik duvarı gelen bağlantılar için izin isterse izin verin.
 - **Çalıştı ama sonra durdu.** Yönlendirici telefona veya bilgisayara yeni bir adres vermiş ya da telefondaki paylaşım durmuş olabilir. Ekranı yeniden kontrol edip güncel adresi ve bağlantı noktasını girin.
-- **eShop açılıyor ama çevrimiçi oyun açılmıyor.** UDP üzerinden oyun trafiği proxy’yi atlar. Çevrimiçi oyun için kendi sunucunuzun bulunduğu bir yönlendirici gerekir.
+- **eShop açılıyor ama çevrimiçi oyun açılmıyor.** UDP üzerinden oyun trafiği proxy üzerinden geçmez. Çevrimiçi oyun için kendi sunucunuzun bulunduğu bir yönlendirici gerekir.
 - **Paylaşımı kapattıktan sonra internet yok.** Switch veya Switch 2’de Proxy Ayarları’nı Kapalı yapıp kaydedin.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

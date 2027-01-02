@@ -18,10 +18,14 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 ## 1. Ich möchte Websites öffnen
 
 - **Am Computer:** [Eine Taste drücken](connect.de.md).
-- **Nur im Browser, ohne Installation:** [Browsererweiterung](extension.de.md).
 - **Auf einem Android-Handy:** [Dieselbe Taste auf dem Handy](phone-android.de.md).
 - **Auf einem iPhone:** [drei Fragen beantworten, um einen Weg zu wählen](iphone.de.md) (alle Optionen: [mit Computer](phone-iphone.de.md) oder [ohne Computer](iphone-without-computer.de.md)).
 - **Über einen gekauften Proxy:** [Mit meinem eigenen Proxy verbinden](own-proxy.de.md).
+
+<details markdown="1">
+<summary>Weitere Fälle</summary>
+
+- **Nur im Browser, ohne Installation:** [Browsererweiterung](extension.de.md).
 - **ChatGPT und andere KI-Dienste:** [Eine passende Adresse finden](ai-services.de.md).
 - **Telegram:** [Nachrichten wieder empfangen](telegram.de.md).
 - **Für alle Programme oder nur für bestimmte Websites:** [Festlegen, was durch das VPN läuft](whole-computer.de.md).
@@ -33,13 +37,21 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 - **Was ist ein VPN?** [Proxy, VPN, Tor oder DNS](vpn-proxy-tor-dns.de.md).
 - **Live-Liste geprüfter Server:** [Jetzt funktionierende Server mit Karte](https://proxyworkbench.com/servers.de.html).
 
+</details>
+
 ## 2. Ich brauche Proxys, kein VPN
 
 - **Kostenlose Proxys:** [Funktionierende kostenlose Proxys finden](find-free-proxies.de.md).
 - **Ich habe eine Liste:** [Meine Liste prüfen](check-my-list.de.md).
 - **Für ein Programm:** [Eine Adresse, die den Proxy selbst wechselt](one-address.de.md).
+
+<details markdown="1">
+<summary>Weitere Fälle</summary>
+
 - **Für ein Skript, einen KI-Agenten oder n8n:** [Verbinden](api-mcp-n8n.de.md).
 - **Als kostenloses VPN:** [Über kostenlose Proxys verbinden](free-proxies-vpn.de.md).
+
+</details>
 
 ## 3. Ich möchte jemandem die App geben
 

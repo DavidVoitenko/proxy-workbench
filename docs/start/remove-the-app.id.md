@@ -13,23 +13,21 @@ order: 5
 
 Tidak lagi membutuhkan Proxy Workbench? Biarkan aplikasi mengembalikan setelan asli komputer terlebih dahulu, lalu hapus programnya.
 
-**Tombol yang Anda perlukan: Remove everything from this computer (Hapus semuanya dari komputer ini)**
+**Tombol yang Anda perlukan: Hapus semuanya dari komputer ini**
 
 ## Di komputer
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
-
-1. Buka aplikasi, lalu pilih **Internet** di sebelah kiri. Tekan **All ways and settings** (Semua cara dan setelan), lalu **Remove everything from this computer** (Hapus semuanya dari komputer ini).
-2. Tekan **Put everything back** (Kembalikan semuanya). Aplikasi akan memutuskan koneksi, mengembalikan setelan internet, menutup akses untuk perangkat lain, dan tidak lagi berjalan otomatis saat komputer menyala. Semua itu akan diperiksa satu per satu.
-3. Tunggu sampai muncul **The computer is set up as before.** (Komputer telah kembali seperti semula.) Baris tanpa centang menunjukkan apa yang masih harus dilakukan.
-4. Anda juga tidak lagi memerlukan server, kata sandi, dan hasil pemeriksaan? Centang **I understand that nothing can be brought back** (Saya mengerti bahwa tidak ada yang dapat dikembalikan), lalu tekan **Delete everything and close the app** (Hapus semuanya dan tutup aplikasi). Data tersebut tidak dapat dipulihkan.
+1. Buka aplikasi, lalu pilih **Internet** di sebelah kiri. Tekan **Semua cara dan setelan**, lalu **Hapus semuanya dari komputer ini**.
+2. Tekan **Kembalikan semuanya**. Aplikasi akan memutuskan koneksi, mengembalikan setelan internet, menutup akses untuk perangkat lain, dan tidak lagi berjalan otomatis saat komputer menyala. Semua itu akan diperiksa satu per satu.
+3. Tunggu sampai muncul **Komputer telah kembali seperti semula.** Baris tanpa centang menunjukkan apa yang masih harus dilakukan.
+4. Anda juga tidak lagi memerlukan server, kata sandi, dan hasil pemeriksaan? Centang **Saya mengerti bahwa tidak ada yang dapat dikembalikan**, lalu tekan **Hapus semuanya dan tutup aplikasi**. Data tersebut tidak dapat dipulihkan.
 5. Anda mengaktifkan Telegram di sini? Di Telegram, pilih **Pengaturan → Lanjutan → Jenis koneksi** dan **Nonaktifkan proxy**.
 6. Keluar dari aplikasi, lalu hapus programnya.
    - **Windows:** buka **Setelan → Aplikasi → Aplikasi terinstal**, cari **Proxy Workbench**, lalu tekan **Hapus instalan**. Menggunakan versi portabel? Hapus foldernya.
    - **Mac:** di **Aplikasi**, seret **Proxy Workbench** ke **Tong Sampah**.
    - **Linux:** hapus file AppImage.
 
-Apakah aplikasi menyiapkan server untuk Anda? Sebelum langkah 1, tekan **Remove from the server** (Hapus dari server) seperti [dijelaskan di sini](own-server.id.md#jika-tidak-berhasil). Lalu hentikan sewa di situs hosting, atau tagihan akan terus berjalan.
+Apakah aplikasi menyiapkan server untuk Anda? Sebelum langkah 1, tekan **Hapus dari server** seperti [dijelaskan di sini](own-server.id.md#jika-tidak-berhasil). Lalu hentikan sewa di situs hosting, atau tagihan akan terus berjalan.
 
 ## Di ponsel
 

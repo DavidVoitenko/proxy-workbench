@@ -15,19 +15,17 @@ Bạn không cần bước này để bắt đầu: [một nút bấm](connect.v
 
 Máy chủ cấp cho bạn một liên kết bắt đầu bằng `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://`, `anytls://` hoặc `wireguard://`. Liên kết bắt đầu bằng `https://` có thể chứa nhiều máy chủ cùng lúc. Chưa có máy chủ? [Ứng dụng sẽ tự thiết lập một máy chủ](own-server.vi.md).
 
-**Nút cần chọn: Check and connect (Kiểm tra và kết nối)**
+**Nút cần chọn: Kiểm tra và kết nối**
 
 ## Cách làm
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
 1. Sao chép toàn bộ dòng, từ ký tự đầu tiên đến ký tự cuối cùng.
 2. Mở Proxy Workbench rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Nhấn **I have my own proxy** (Tôi có proxy riêng) rồi dán dòng đó vào. Ô này nhận cả liên kết máy chủ và ứng dụng sẽ báo nó nhận diện được gì.
-4. Nhấn **Check and connect** (Kiểm tra và kết nối).
-5. Khi thấy **You are connected** (Đã kết nối), hãy mở trang web trước đó không mở được.
+3. Nhấn **Tôi có proxy riêng** rồi dán dòng đó vào. Ô này nhận cả liên kết máy chủ và ứng dụng sẽ báo nó nhận diện được gì.
+4. Nhấn **Kiểm tra và kết nối**.
+5. Khi thấy **Bạn đã kết nối**, hãy mở trang web trước đó không mở được.
 
-<img src="../assets/screenshots/open/own-server-added.webp" alt="Ô đã dán liên kết và nút Check and connect" width="440">
+<img src="../assets/screenshots/open/own-server-added.webp" alt="Ô đã dán liên kết và nút Kiểm tra và kết nối" width="440">
 
 **Điều cần biết.** Công ty lưu trữ (hosting) máy chủ của bạn thấy lưu lượng đi tới đâu. Liên kết mở quyền dùng máy chủ của bạn: hãy giữ kín cho riêng mình.
 
@@ -41,7 +39,7 @@ Chương trình trên máy tính chưa có bằng tiếng Việt và hiển th�
 ## Nếu không hoạt động
 
 - **Ứng dụng không nhận ra dòng đó.** Đã bị thiếu một phần. Hãy sao chép lại.
-- **Đó là một tệp hoặc hình ảnh có mã vuông.** Trên điện thoại Android, chạm **Thêm**, sau đó chọn **Proxy của tôi** rồi **Quét mã QR**. Trên máy tính, dán liên kết dưới dạng văn bản. Tệp có đuôi `.pwopen` cũng mở ở cùng nơi: trên điện thoại chạm **Mở tệp**, trên máy tính nhấn **What else fits** (Còn cách nào phù hợp), rồi chọn **Open the file** (Mở tệp).
+- **Đó là một tệp hoặc hình ảnh có mã vuông.** Trên điện thoại Android, chạm **Thêm**, sau đó chọn **Proxy của tôi** rồi **Quét mã QR**. Trên máy tính, dán liên kết dưới dạng văn bản. Tệp có đuôi `.pwopen` cũng mở ở cùng nơi: trên điện thoại chạm **Mở tệp**, trên máy tính nhấn **Định dạng khác được hỗ trợ**, rồi chọn **Mở tệp**.
 - **Không máy chủ nào phản hồi.** Máy chủ đang tắt hoặc bị chặn ở chỗ bạn. Kiểm tra trong bảng điều khiển của nhà cung cấp hosting, hoặc [thiết lập lại](own-server.vi.md).
 - **Máy chủ từ chối bạn.** Liên kết đã hết hạn. Lấy liên kết mới từ máy chủ.
 - **Bạn có proxy kèm tên đăng nhập và mật khẩu.** Xem [Proxy riêng của tôi](own-proxy.vi.md).

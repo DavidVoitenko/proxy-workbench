@@ -17,7 +17,7 @@ VPN yalnız şəbəkə ünvanınızı dəyişir. [TikTok Məxfilik Siyasətinə]
 
 ## Nələri yoxlamalı
 
-1. İstədiyiniz ölkədəki server üzərindən qoşulun (kompüterdə **Country** (Ölkə), Android-də **Ölkələr**; bax: [Ölkə seçin](choose-country.az.md)). Serversiz qoşulmadığınızdan əmin olun (kompüterdə **On, without a server** (Aktivdir, serversiz) və ya Android-də **Serversiz**).
+1. İstədiyiniz ölkədəki server üzərindən qoşulun (kompüterdə **Ölkə**, Android-də **Ölkələr**; bax: [Ölkə seçin](choose-country.az.md)). Serversiz qoşulmadığınızdan əmin olun (kompüterdə **Aktivdir, serversiz** və ya Android-də **Serversiz**).
 2. Saytların hansı ölkəni gördüyünü təsdiqləmək üçün [bağlantı yoxlama səhifəsini](https://proxyworkbench.com/vpn-check.az.html) açın.
 3. Telefonda sistem məkan ayarlarını yoxlayın və lazım deyilsə TikTok üçün GPS icazəsini söndürün.
 4. Cihazın regionunu, dilini və saat qurşağını yoxlayın. TikTok-da hesabınız üçün bu seçim görünürsə, Account region (Settings and privacy → Account → Account information) bölməsini də yoxlayın.
@@ -29,7 +29,7 @@ Pulsuz serverləri tanımadığınız şəxslər işlədir: onlar vasitəsilə p
 ## Alınmadısa
 
 - Lent hələ də eyni görünür. Sizin Üçün lenti yalnız ölkənizə yox, həm də izlədiklərinizə, bəyəndiklərinizə və axtardıqlarınıza uyğunlaşır.
-- TikTok bu serverdə yüklənməkdən imtina edir. **Another server** (Başqa server) düyməsinə basın və ya fərqli ölkə seçin. Bəzi paylaşılan pulsuz ünvanlar bloklanır.
+- TikTok bu serverdə yüklənməkdən imtina edir. **Başqa server** düyməsinə basın və ya fərqli ölkə seçin. Bəzi paylaşılan pulsuz ünvanlar bloklanır.
 - Tətbiqdə heç nə kömək etmir. VPN qoşulu ikən yeni gizli brauzer vərəqində veb versiyanı sınayın və ya hesab regionu uyğunluğu üçün [TikTok Dəstəyinə](https://support.tiktok.com/) baxın.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) vasitəsilə yazın.

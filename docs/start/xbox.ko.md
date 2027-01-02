@@ -15,14 +15,12 @@ Xbox Series X|S와 Xbox One의 네트워크 메뉴에는 프록시 설정이 없
 
 **필요한 것:** Xbox Series X|S 또는 Xbox One, 그리고 Proxy Workbench가 실행 중인 Windows 컴퓨터 또는 내 서버가 있는 공유기예요.
 
-**필요한 버튼: Entire computer (전체 컴퓨터)**
+**필요한 버튼: 전체 컴퓨터**
 
 ## Windows 컴퓨터의 모바일 핫스팟
 
-컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
-
-1. Windows에서 Proxy Workbench를 열고 왼쪽에서 **Internet** (인터넷)을 선택하세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (연결)를 누르세요.
-2. **All ways and settings** (모든 방법 및 설정)를 열고 **Entire computer** (전체 컴퓨터)를 켜세요. Windows가 권한을 요청하면 **예**를 누르고 **All browsers and apps** (모든 브라우저 및 앱)가 표시될 때까지 기다리세요. [VPN을 거칠 항목 선택](whole-computer.ko.md)을 참고하세요.
+1. Windows에서 Proxy Workbench를 열고 왼쪽에서 **인터넷**을 선택하세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download). **연결**을 누르세요.
+2. **모든 방법 및 설정**을 열고 **전체 컴퓨터**를 켜세요. Windows가 권한을 요청하면 **예**를 누르고 **모든 브라우저 및 앱**이 표시될 때까지 기다리세요. [VPN을 거칠 항목 선택](whole-computer.ko.md)을 참고하세요.
 3. Windows에서 설정 → 네트워크 및 인터넷 → 모바일 핫스팟을 여세요. 공유할 인터넷 연결을 고르고 Wi-Fi를 선택한 다음 네트워크 이름과 비밀번호를 확인하고 모바일 핫스팟을 켜세요.
 4. Xbox에서 Xbox 버튼을 누르고 프로필 및 시스템 → 설정 → 일반 → 네트워크 설정을 열어 해당 Windows Wi-Fi 네트워크에 연결하세요.
 
@@ -32,13 +30,13 @@ Xbox Series X|S와 Xbox One의 네트워크 메뉴에는 프록시 설정이 없
 
 ## Windows 컴퓨터의 유선 LAN 케이블
 
-1. Xbox와 Windows 컴퓨터를 유선 LAN 케이블로 연결하세요. Proxy Workbench에서 **Entire computer** (전체 컴퓨터)를 켜 두세요.
+1. Xbox와 Windows 컴퓨터를 유선 LAN 케이블로 연결하세요. Proxy Workbench에서 **전체 컴퓨터**를 켜 두세요.
 2. Windows에서 Win+R을 누르고 `ncpa.cpl`을 입력한 뒤 Enter를 누르세요. 활성화된 VPN 네트워크 어댑터의 속성을 열고 공유 탭으로 이동한 다음, 다른 네트워크 사용자가 이 컴퓨터의 인터넷 연결을 통해 연결할 수 있도록 허용하고 Xbox와 연결된 이더넷 어댑터를 선택하세요.
 3. Xbox에서 프로필 및 시스템 → 설정 → 일반 → 네트워크 설정 → 고급 설정을 여세요. IP 설정과 DNS 설정은 자동으로 두세요.
 
 ## 공유기
 
-Xbox에 가장 안정적인 방법이며 컴퓨터를 꺼 두어도 돼요. [내 서버](i-have-a-key.ko.md)가 필요해요. Proxy Workbench에서 **All ways and settings → Connect a phone, a TV, a console or a router** (모든 방법 및 설정 → 휴대전화, TV, 콘솔 또는 공유기 연결) → **Router** (공유기)를 열고 WireGuard 또는 OpenClash용 파일을 저장하세요. [TV, 콘솔 또는 공유기](tv-console-router.ko.md)와 [공유기 설정](../phone/other-devices.md#router)을 참고하세요.
+Xbox에 가장 안정적인 방법이며 컴퓨터를 꺼 두어도 돼요. [내 서버](i-have-a-key.ko.md)가 필요해요. Proxy Workbench에서 **모든 방법 및 설정 → 휴대전화, TV, 콘솔 또는 공유기 연결** → **공유기**를 열고 WireGuard 또는 OpenClash용 파일을 저장하세요. [TV, 콘솔 또는 공유기](tv-console-router.ko.md)와 [공유기 설정](../phone/other-devices.md#router)을 참고하세요.
 
 Docker가 설치되고 공유기에 유선 LAN 케이블로 연결된 상시 가동 Linux 컴퓨터가 있다면 [집 전체 VPN](home-gateway.ko.md)도 사용할 수 있어요. 공유기를 바꾸지 않고 Xbox의 IP, 게이트웨이, DNS를 해당 컨테이너로 지정하면 돼요. UDP 기반 온라인 게임과 음성 채팅에는 무료 서버보다 내 서버가 더 좋아요.
 

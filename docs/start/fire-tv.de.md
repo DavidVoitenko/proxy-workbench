@@ -17,11 +17,11 @@ order: 20.6
 
 Öffnen Sie Einstellungen → Mein Fire TV (oder Gerät & Software) → Info und suchen Sie die Systemversion.
 
-- **Fire OS 7 oder neuer:** Die App lässt sich installieren. Laut [Amazons Liste](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) zählen dazu Fire TV Stick 4K (2023), 4K Max (2023) und 4K Plus (2025). Dazu gehören der Stick der 3. Generation, Stick Lite und der erste 4K Max.
+- **Fire OS 7 oder neuer:** Die App lässt sich installieren. Laut [Amazons Liste](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) zählen dazu Fire TV Stick 4K (2023), 4K Max (2023) und 4K Plus (2025). Auch der Stick der 3. Generation, Stick Lite und der erste 4K Max passen.
 - **Fire OS 6 oder älter:** Sie lässt sich nicht installieren, weil unsere App Android 8 braucht und [Fire OS 6 Android 7.1 ist](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html).
 - **Vega OS:** Unsere Android-Datei lässt sich dort nicht installieren. Solche Sticks sind zum Beispiel 4K Select und die Sticks von 2026, siehe [die Liste](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html).
 
-Wenn es nicht passt, nutzen Sie ein HDMI-Kabel vom Computer oder einen [Router mit Ihrem eigenen Server](tv-console-router.de.md#für-erfahrene-ein-router).
+Wenn Ihr Gerät nicht passt, nutzen Sie ein HDMI-Kabel vom Computer oder einen [Router mit Ihrem eigenen Server](tv-console-router.de.md#für-erfahrene-ein-router).
 
 ## Unsere Android-App installieren
 
@@ -36,10 +36,10 @@ Geben Sie über Server von Fremden keine Passwörter ein und öffnen Sie kein On
 
 ## Die Fernbedienung in unserer Android-App
 
-- Die Pfeiltasten bewegen die helle Umrandung, die mittlere Taste bestätigt, Zurück bringt Sie zur vorigen Seite.
+- Die Pfeiltasten bewegen die helle Umrandung, die mittlere Taste bestätigt, Zurück bringt Sie zur vorherigen Seite.
 - Drücken Sie unterhalb der letzten Zeile nach unten, um **Start**, **Länder** und **Mehr** zu erreichen.
 - Ein Fernseher hat keine Kamera: Ein QR-Code Ihres eigenen Servers lässt sich dort nicht scannen.
-- Wenn die App meldet, dass Android kein Berechtigungsfenster gezeigt hat, kann das VPN nicht starten. Schalten Sie ein anderes dauerhaft gesetztes VPN aus; hilft das nicht, nutzen Sie das Kabel oder den Router.
+- Wenn die App meldet, dass Android kein Berechtigungsfenster gezeigt hat, kann das VPN nicht starten. Schalten Sie ein anderes dauerhaft aktiviertes VPN aus; hilft das nicht, nutzen Sie das Kabel oder den Router.
 
 ## Die App entfernen
 

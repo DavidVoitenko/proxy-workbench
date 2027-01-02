@@ -62,6 +62,14 @@ Na telefonie możesz używać darmowej aplikacji Workbench VPN. Nie potrzebujesz
 
 **Dostęp aplikacji.** Aparat służy tylko do skanowania kodu; Android zawsze najpierw pyta o zgodę. Blokada telefonu jest używana tylko po włączeniu blokady aplikacji. Instalowanie aplikacji służy tylko do własnych aktualizacji. Aplikacja nie prosi o dostęp do kontaktów, lokalizacji, plików ani wiadomości.
 
+Otwórz **Więcej → Telefon → Ustawienia telefonu**. Każdą opcję można tutaj wyłączyć.
+
+- **Prosty widok** zostawia jeden duży przycisk. Dotknij **Wszystkie funkcje**, aby wrócić.
+- **Zapamiętuj serwer dla każdej sieci** najpierw próbuje ostatnio działającego serwera. Wyłączenie tej opcji usuwa zapisane wybory.
+- W sekcji **W drodze** sprawdź listę, zanim włączysz **Mapy i muzyka poza VPN**. Te aplikacje widzą Twój adres IP. Zostaw przełącznik wyłączony, aby zachować zwykłe reguły. Silniejsza ochrona ma pierwszeństwo.
+- **Oszczędzaj dane komórkowe** opóźnia automatyczne aktualizacje do czasu połączenia z Wi-Fi. Dotknij **Zaktualizuj listy serwerów teraz**, aby sprawdzić je od razu.
+- W przypadku Taskera najpierw zatwierdź dostęp VPN w Androidzie, potem włącz **Pozwól Taskerowi sterować VPN** i skopiuj kod przed opuszczeniem ekranu. Wyłącz tę opcję, aby cofnąć dostęp.
+
 ## Przenieś na inny telefon
 
 Jednym krokiem przeniesiesz własne serwery wraz z nazwami, wybranym krajem i poziomem ochrony, wyróżnione i ukryte serwery, reguły aplikacji i stron, rotację, język oraz motyw. Listy publiczne, wyniki sprawdzania, logi i rejestracje urządzenia (w tym Cloudflare) pozostaną na starym telefonie.
@@ -81,7 +89,7 @@ Zobacz, co pokazuje telefon.
 - **„Podczas analizowania pakietu wystąpił problem”.** Najczęściej telefon jest za stary. Otwórz **Ustawienia**, potem **Informacje o telefonie**: potrzebny jest Android 8 lub nowszy. Na starszym aplikacja nie zadziała, ale telefon może [łączyć się przez komputer](tv-console-router.pl.md). Jeśli wersja Androida jest dobra, plik nie pobrał się do końca: usuń go i pobierz jeszcze raz.
 - **„Aplikacja nie została zainstalowana, bo jest niezgodna z Twoim telefonem”.** To niewłaściwy plik. Na [stronie pobierania](https://proxyworkbench.com/download.pl.html#android) naciśnij duży przycisk: ten plik pasuje niemal do każdego telefonu. Jeśli też się nie instaluje, a telefon jest stary albo to przystawka TV, otwórz inne pliki pod przyciskiem i wybierz `ARMv7`. Chromebook albo emulator potrzebuje `x86-64`.
 - **„Aplikacja nie została zainstalowana, bo powoduje konflikt z istniejącym pakietem”.** Na telefonie jest już Workbench VPN z innego miejsca. Usuń go i zainstaluj plik z naszej strony.
-- **Telefon Samsung nie pozwala zainstalować ani zaktualizować aplikacji.** Przeszkadza ochrona Auto Blocker. Otwórz **Ustawienia**, potem **Bezpieczeństwo i prywatność**, a potem **Auto Blocker**. Wyłącz ją, zainstaluj aplikację i włącz z powrotem.
+- **Telefon Samsung nie pozwala zainstalować ani zaktualizować aplikacji.** Przeszkadza ochrona Auto Blocker (Automatyczne blokowanie). Otwórz **Ustawienia**, potem **Bezpieczeństwo i prywatność**, a potem **Auto Blocker**. Wyłącz ją, zainstaluj aplikację i włącz z powrotem.
 - **Telefon mówi, że to źródło nie może instalować aplikacji.** Naciśnij **Ustawienia** w tym komunikacie i zezwól przeglądarce na instalację. Potem cofnij to zezwolenie.
 - **Telefon każe czekać albo blokuje aplikację spoza sklepu.** Możesz [zainstalować ją na telefonie przez kabel](#by-cable) z programu Proxy Workbench na komputerze przez USB.
 - **Brak miejsca.** Zwolnij co najmniej 200 MB.
@@ -97,14 +105,14 @@ Google wprowadził [weryfikację deweloperów Androida](https://developer.androi
 1. Jeśli Android proponuje zaawansowany proces instalacji niezweryfikowanych aplikacji, wykonaj jednorazową konfigurację w Opcjach programistycznych (w tym okres oczekiwania) i zainstaluj plik `.apk` z naszej strony pobierania. Zawsze sprawdzaj tam sumę SHA-256 i nigdy nie wyłączaj ostrzeżeń przed złośliwym oprogramowaniem.
 2. Aby zainstalować aplikację przez kabel USB z komputera bez tego okresu oczekiwania, wykonaj poniższe kroki. Google pozostawia instalację przez USB za pomocą `adb` dostępną tak jak wcześniej.
 
-W Proxy Workbench na komputerze otwórz **Wszystkie sposoby i ustawienia → Telefon i inne urządzenia → Telefon z Androidem**, a potem naciśnij **Zainstaluj na telefonie przez kabel**. Karta obserwuje telefon i pokazuje, na którym jesteś etapie.
+W Proxy Workbench na komputerze otwórz **Wszystkie sposoby i ustawienia → Połącz telefon, telewizor, konsolę lub router → Telefon z Androidem**, a potem naciśnij **Zainstaluj na telefonie przez kabel**. Karta obserwuje telefon i pokazuje, na którym jesteś etapie.
 
 1. **Podłącz telefon kablem.** Użyj kabla USB z przesyłem danych, nie tylko do ładowania.
 2. **Włącz debugowanie USB.**
    - **Android:** **Ustawienia → Informacje o telefonie** → dotknij **Numer kompilacji** 7 razy → wróć do **Ustawienia → System → Opcje programistyczne** → włącz **Debugowanie USB**.
    - **Samsung:** **Ustawienia → Informacje o telefonie → Informacje o oprogramowaniu** → dotknij **Numer kompilacji** 7 razy, potem **Opcje programistyczne → Debugowanie USB** (jeśli Samsung blokuje instalację, wyłącz **Automatyczne blokowanie** w **Bezpieczeństwo i prywatność**).
    - **Xiaomi:** **Ustawienia → Informacje o telefonie** → dotknij **Wersja OS** 7 razy, potem **Dodatkowe ustawienia → Opcje programistyczne** → włącz **Debugowanie USB** i **Instaluj przez USB**.
-3. **Zezwól na ten komputer w telefonie.** Odblokuj ekran i dotknij **Zezwól**, gdy telefon zapyta o debugowanie USB.
+3. **Zatwierdź ten komputer na telefonie.** Odblokuj ekran i dotknij **Zezwól**, gdy telefon zapyta o debugowanie USB.
 4. **Naciśnij Zainstaluj.** Program zapyta telefon o typ procesora, pobierze pasujący plik APK dopiero po naciśnięciu przycisku i sprawdzi zarówno sumę SHA-256, jak i certyfikat podpisu projektu.
 
 Jeśli komputer nie ma Android Platform Tools (`adb`), karta wyświetli oficjalny link Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Pobierz archiwum ZIP, rozpakuj je w folderze **Pobrane** (Downloads), tak aby w środku znalazł się folder `platform-tools`, i naciśnij **Sprawdź ponownie** (albo umieść `platform-tools` w standardowym folderze Android SDK: `%USERPROFILE%\AppData\Local\Android\Sdk\` w Windows, `~/Library/Android/sdk/` w macOS, `~/Android/Sdk/` w Linuksie). Program nigdy nie pobiera `adb` po cichu.

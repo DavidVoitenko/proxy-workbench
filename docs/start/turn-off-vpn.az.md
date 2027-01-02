@@ -11,7 +11,7 @@ order: 6
 
 [English](turn-off-vpn.md)
 
-VPN-i söndürdükdə cihazda qalır, sildikdə isə pozulur. Ödənişli plan hər iki halda davam edir: baxın [onu necə ləğv etməli](cancel-vpn-subscription.az.md). Cihaz işdən və ya məktəbdəndir? Əvvəlcə ona baxan şəxslərdən soruşun.
+VPN-i söndürdükdə cihazda qalır, sildikdə isə pozulur. Ödənişli plan hər iki halda davam edir: bax: [onu necə ləğv etməli](cancel-vpn-subscription.az.md). Cihaz işdən və ya məktəbdəndir? Əvvəlcə ona baxan şəxslərdən soruşun.
 
 ## iPhone və iPad
 
@@ -57,13 +57,11 @@ VPN arxasında proksi və ya DNS ayarı buraxa bilər. Əvvəlcə kompüteri yen
 
 ## VPN Proxy Workbench idisə
 
-Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
-
-- **Disconnect** (Bağlantını kəsin) tətbiqin dəyişdirdiyi internet ayarlarını geri qaytarır.
-- Çöküşdən sonra tətbiqi yenidən başladın. Ayarların qayıtmadığını yazarsa, **Details** (Ətraflı), sonra **Restore the settings** (Ayarları bərpa edin) düyməsinə basın.
-- Bütün kompüter üçün şifrələnmiş DNS-i yandırmışdınız? **Put the previous settings back** (Əvvəlki ayarları geri qaytar) düyməsinə basın.
+- **Bağlantını kəsin** tətbiqin dəyişdirdiyi internet ayarlarını geri qaytarır.
+- Tətbiq qəza ilə bağlandıqdan sonra onu yenidən başladın. Ayarların qayıtmadığını yazarsa, **Ətraflı**, sonra **Ayarları bərpa edin** düyməsinə basın.
+- Bütün kompüter üçün şifrələnmiş DNS-i yandırmışdınız? **Əvvəlki ayarları bərpa et** düyməsinə basın.
 - Hər şeyi silmək üçün [Tətbiqi silin](remove-the-app.az.md) səhifəsinə əməl edin.
 
-Tətbiq yalnız öz dəyişikliklərini geri qaytarır. Başqa VPN-in buraxdıqlarını yuxarıda göstərildiyi kimi əl ilə silirsiniz.
+Tətbiq yalnız öz dəyişikliklərini geri qaytarır. Başqa VPN-in qoyduğu dəyişiklikləri yuxarıda göstərildiyi kimi əl ilə silin.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) vasitəsilə yazın.

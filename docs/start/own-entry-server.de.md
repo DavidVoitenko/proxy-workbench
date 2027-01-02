@@ -35,7 +35,7 @@ Sie brauchen [einen eigenen Server im Ausland](own-server.de.md) und Geld für e
 
 <!-- screenshot: ../assets/screenshots/open/entry-check.png | alt: Die App zeigt, ob das Netz die Adresse des Eingangsservers durchlässt -->
 
-**Gut zu wissen.** Legen Sie vorher fest, wie viel Geld Sie höchstens verlieren möchten. Die App zählt Ihre Ausgaben zusammen, damit Sie sehen, wie viel Sie bereits bezahlt haben.
+**Gut zu wissen.** Legen Sie vorher fest, wie viel Geld Sie bereit sind zu verlieren. Die App zählt Ihre Ausgaben zusammen, damit Sie sehen, wie viel Sie bereits bezahlt haben.
 
 ## Wenn es nicht geklappt hat
 

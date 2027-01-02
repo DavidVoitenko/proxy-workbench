@@ -29,7 +29,7 @@ Servidores gratuitos são mantidos por desconhecidos: não digite senhas nem dad
 ## Se não funcionou
 
 - O feed continua igual. O feed Para você também se adapta ao que você assiste, curte e pesquisa, não só ao seu país.
-- O TikTok recusa carregar neste servidor. Pressione **Outro servidor** ou escolha outro país. Alguns endereços gratuitos compartilhados são bloqueados.
+- O TikTok não carrega neste servidor. Pressione **Outro servidor** ou escolha outro país. Alguns endereços gratuitos compartilhados são bloqueados.
 - Nada resolveu no aplicativo. Tente a versão web em uma nova aba anônima do navegador com a VPN conectada, ou confira no [Suporte do TikTok](https://support.tiktok.com/) as regras de região da conta.
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

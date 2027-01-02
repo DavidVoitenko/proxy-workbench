@@ -2,7 +2,7 @@
 layout: guide
 lang: uk
 title: "Власний сервер IKEv2 для пристроїв Apple"
-description: "Власний сервер IKEv2 для пристроїв Apple · iPhone, iPad, Mac, Apple TV · strongSwan, Debian / Ubuntu, SSH, UDP 500/4500"
+description: "Налаштуйте strongSwan IKEv2 на своєму сервері Linux і встановіть готовий VPN-профіль .mobileconfig без додаткових застосунків."
 entrance: open
 order: 14.95
 ---
@@ -11,54 +11,85 @@ order: 14.95
 
 [English](iphone-own-server.md)
 
-iPhone · iPad · Mac · Apple TV
+Ви хочете VPN на iPhone, iPad, Mac або Apple TV лише через вбудований розділ Apple **Параметри → VPN**, без установлення жодного застосунку з App Store. Одна команда налаштовує strongSwan IKEv2 із системних пакетів на вашому сервері Debian або Ubuntu і створює профіль `.mobileconfig`.
 
-## 1. Debian / Ubuntu · systemd · SSH · UDP 500/4500
+- **Що знадобиться:** недорогий сервер Linux (Debian або Ubuntu із systemd), доступ через SSH-ключ і відкриті в панелі хостингу порти UDP 500 та 4500. Якщо потрібен сертифікат Let's Encrypt, спрямуйте доменне ім’я на сервер і відкрийте порт TCP 80.
+- **Два варіанти сертифіката:** `--cert ca` створює ваш власний центр сертифікації на комп’ютері (його приватний ключ ніколи не покидає ваш комп’ютер) і працює зі звичайною IP-адресою або доменом. `--cert letsencrypt --domain vpn.example.org` отримує публічний сертифікат Let's Encrypt і налаштовує його автоматичне оновлення.
+- **Чесне обмеження:** IKEv2 не маскує трафік. У мережах, які блокують протоколи VPN (UDP 500/4500), він може зависати на підключенні або обриватися. Тоді скористайтеся сервером із маскуванням: дивіться [Ваш iPhone: один спосіб, який підійде](iphone.uk.md) і [Вбудований VPN на iPhone](iphone-built-in-vpn.uk.md).
 
-Звірте відбиток із панеллю хостингу. Замініть адресу, шлях до ключа SSH і відкритий ключ сервера. Перегляньте план, перш ніж підтвердити встановлення.
+## 1. Перевірте план і встановіть сервер
 
-```sh
-proxy-workbench unblock server host-key SERVER_IP
-```
-
-**1.** `preview`
+Спершу огляньте ключ хоста сервера й звірте його відбиток із даними в панелі хостингу:
 
 ```sh
-proxy-workbench unblock ikev2 preview --host SERVER_IP --identity ~/.ssh/id_ed25519 --host-key "ssh-ed25519 AAAA..."
+proxy-workbench unblock server host-key YOUR_SERVER_IP
 ```
 
-**2.** `install` · strongSwan
+Перегляньте всі заплановані зміни, не торкаючись сервера:
 
 ```sh
-proxy-workbench unblock ikev2 install --host SERVER_IP --identity ~/.ssh/id_ed25519 --host-key "ssh-ed25519 AAAA..." --output iphone.mobileconfig
+proxy-workbench unblock ikev2 preview \
+  --host YOUR_SERVER_IP --identity ~/.ssh/id_ed25519 \
+  --host-key "ssh-ed25519 AAAA..." --device iPhone --platform iphone
 ```
 
-## 2. iPhone / iPad · QR
+Установіть strongSwan і збережіть перший профіль `.mobileconfig` (команда запитає підтвердження перед змінами):
 
-Відскануйте код у тій самій мережі Wi-Fi. Нікому його не показуйте. Під’єднайтеся в налаштуваннях VPN. Щоб під’єднуватися лише вручну, додайте `--no-always` під час створення профілю.
+```sh
+proxy-workbench unblock ikev2 install \
+  --host YOUR_SERVER_IP --identity ~/.ssh/id_ed25519 \
+  --host-key "ssh-ed25519 AAAA..." --device iPhone --platform iphone \
+  --output iphone.mobileconfig
+```
+
+Для сертифіката Let's Encrypt додайте `--cert letsencrypt --domain vpn.example.org`.
+
+Кожен профіль спрямовує весь трафік через ваш VPN (`IncludeAllNetworks`, залишаючи доступними пристрої в домашній мережі) і автоматично вмикається за вимогою. Додайте `--except-wifi "Home"`, щоб не вмикати VPN у домашній мережі Wi-Fi, або `--no-always`, щоб підключатися лише вручну.
+
+## 2. Установіть профіль на пристроях Apple
+
+Щоб передати профіль у локальній мережі Wi-Fi через QR-код, виконайте:
 
 ```sh
 proxy-workbench unblock ikev2 profile iPhone --page
 ```
 
-Якщо ваш сервер IKEv2 видає файл `.mobileconfig`, відкрийте його в **Safari** (інші браузери лише зберігають файл), натисніть **Дозволити**, а протягом 8 хвилин відкрийте **Параметри → Профіль завантажено → Установити** ([Apple](https://support.apple.com/102400)).
+- **iPhone та iPad:** відкрийте посилання в **Safari** (інші браузери лише зберігають файл), натисніть **Дозволити**, а протягом 8 хвилин відкрийте **Параметри → Профіль завантажено → Установити**. Увімкніть VPN у розділі **Параметри → VPN**.
+- **Mac:** відкрийте файл `.mobileconfig`, потім перейдіть у **Системні параметри → Загальні → Керування пристроями** й установіть його. Увімкніть VPN у розділі **Системні параметри → Мережа → VPN**.
+- **Apple TV:** у tvOS немає браузера для прямого завантаження профілів. Установіть файл `.mobileconfig` через Apple Configurator або за адресою профілю MDM, потім увімкніть VPN у розділі **Параметри → Загальні → Мережа → VPN**.
 
-- Mac · `proxy-workbench unblock ikev2 add Mac --platform mac --output mac.mobileconfig` → System Settings → General → Device Management
-- Apple TV · `proxy-workbench unblock ikev2 add TV --platform appletv --output tv.mobileconfig` → Apple Configurator / MDM
+## 3. Додайте або відкличте пристрій
 
-## 3. VPN · iPhone
+Кожен пристрій отримує власний логін і пароль, тож втрата одного телефона не зачіпає інші:
+
+```sh
+proxy-workbench unblock ikev2 add iPad --platform ipad --output ipad.mobileconfig
+proxy-workbench unblock ikev2 devices
+proxy-workbench unblock ikev2 revoke iPad
+```
+
+Відкликання оновлює налаштування сервера й одразу розриває активну сесію лише цього пристрою.
+
+## 4. Перевірте роботу або повністю видаліть
+
+Переконайтеся, що strongSwan працює і слухає порти UDP 500 та 4500:
 
 ```sh
 proxy-workbench unblock ikev2 status
-proxy-workbench unblock ikev2 devices
 ```
 
-Щоб відкликати доступ iPhone, від’єднайте VPN, видаліть профіль і виконайте останню команду.
+Видаліть конфігурацію, правила брандмауера й NAT, відновіть параметри маршрутизації та приберіть лише ті пакети, які встановила ця команда:
 
 ```sh
-proxy-workbench unblock ikev2 revoke iPhone
+proxy-workbench unblock ikev2 remove
 ```
 
-[Вбудований VPN на iPhone: що він може і чого не може](iphone-built-in-vpn.uk.md) · [VPN на iPhone, який сам змінює сервери](iphone-auto-switch.uk.md)
+На кожному пристрої Apple відкрийте **Параметри → Загальні → VPN і керування пристроєм** і натисніть **Видалити профіль**.
+
+## Якщо не вийшло
+
+- **VPN зависає на підключенні.** Перевірте, чи відкрито порти UDP 500 і 4500 у панелі хостингу. Якщо мережа фільтрує IKEv2, перейдіть на протокол із маскуванням: дивіться [Ваш iPhone: один спосіб, який підійде](iphone.uk.md).
+- **Не вдається отримати сертифікат Let's Encrypt.** Переконайтеся, що домен вказує на IP-адресу сервера, а порт TCP 80 вільний і відкритий. Інакше використовуйте `--cert ca`.
+- **Завантажений профіль зник.** Установіть його в **Safari** і протягом 8 хвилин відкрийте **Параметри → Профіль завантажено**.
 
 Щось не працює? Запитайте ШІ або напишіть проєкту в [Telegram](https://t.me/david1799) чи на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

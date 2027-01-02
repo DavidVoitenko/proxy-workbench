@@ -37,10 +37,12 @@ Non puoi installare un’app VPN su Nintendo Switch o Switch 2, ma nelle imposta
 
 **Come verificare che funzioni:** accanto all’indirizzo della console, il computer mostra **Funziona tramite questo computer.** e il test della connessione riesce.
 
+Su Windows 11 24H2 o successivo puoi anche condividere direttamente la VPN tramite una rete Wi-Fi temporanea, senza impostare un proxy: avvia Proxy Workbench come amministratore, connettiti a un server con **Tutto il computer** e **Nascondi sempre il mio indirizzo**, premi **Condividi la VPN tramite Wi-Fi** sotto **TV e console**, collegati a quella rete dalla Switch o Switch 2 e imposta manualmente i DNS `1.1.1.1` e `1.0.0.1`. Così passa anche il traffico UDP (gioco online e chat vocale) e internet diretto resta bloccato se la VPN cade. Per interrompere, premi **Disattiva la condivisione Wi-Fi e ripristina le impostazioni**.
+
 ## Cosa passa e come tornare indietro
 
 - Nintendo eShop, aggiornamenti, download e video passano dalla VPN (solo TCP).
-- Il gioco online usa soprattutto UDP e aggira il proxy. Per giocare online serve un router con [un tuo server](i-have-a-key.it.md). Vedi [una TV, una console o un router](tv-console-router.it.md).
+- Il gioco online usa soprattutto UDP e aggira il proxy. Per giocare online serve un router con [un tuo server](i-have-a-key.it.md) oppure la rete Wi-Fi temporanea su Windows 11 24H2+ (descritta sopra). Vedi [una TV, una console o un router](tv-console-router.it.md).
 - Sul telefono Android, l’autorizzazione dura solo per questa sessione. Se la VPN o il Wi-Fi si interrompono, la condivisione si arresta automaticamente. Tocca **Disconnetti** accanto al dispositivo o **Interrompi** per terminarla.
 - Sul computer, l’accesso resta salvato sulla stessa rete domestica dopo il riavvio (fino a 8 dispositivi alla volta). Usa **Rimuovi** accanto al dispositivo o **Disattiva per tutti** per terminarlo.
 - Quando la condivisione si interrompe o il computer è spento, la console non ha internet. Reimposta Impostazioni proxy su Disattivato e seleziona Salva.

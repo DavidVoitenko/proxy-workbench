@@ -30,8 +30,8 @@ Große Streaming-Plattformen blockieren bekannte VPN- und Rechenzentrumsadressen
 
 ## Wenn es nicht geklappt hat
 
-- Der Dienst meldet, dass Sie ein VPN oder einen Proxy nutzen. Kostenlose öffentliche Server werden oft erkannt. Probieren Sie **Anderer Server**, nutzen Sie [Ihren eigenen Proxy](own-proxy.de.md) oder setzen Sie die Website nur auf **Alle außer**, wenn Sie Ihre IP-Adresse mit der Website und ihren Subdomains teilen möchten.
-- Das Video lädt weiter nach. [Testen Sie die Videoverbindung](../vpn/network-modes.md) am Computer über den aktuellen Server. Das misst Geschwindigkeit und Pausen, prüft aber keinen Zugriff auf einen bestimmten Film.
+- Der Dienst meldet, dass Sie ein VPN oder einen Proxy nutzen. Kostenlose öffentliche Server werden oft erkannt. Probieren Sie **Anderer Server** aus, nutzen Sie [Ihren eigenen Proxy](own-proxy.de.md) oder setzen Sie die Website nur auf **Alle außer**, wenn Sie einverstanden sind, Ihre IP-Adresse mit der Website und ihren Subdomains zu teilen.
+- Das Video lädt weiter nach. [Testen Sie die Videoverbindung](../vpn/network-modes.md) am Computer über den aktuellen Server. Das misst Geschwindigkeit und Pausen, prüft aber nicht den Zugriff auf einen bestimmten Film.
 - Sie schauen auf einem Fernseher oder einer Konsole. Lesen Sie [Fernseher, Konsole oder Router](tv-console-router.de.md).
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

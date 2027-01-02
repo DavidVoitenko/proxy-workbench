@@ -241,7 +241,7 @@ Bağlantı artıq aktivdir. Saytın səhifəsini yeniləyin.<br>[Sayt və ya mes
 
 1. **Bütün üsullar və ayarlar**, sonra **Təcrübəlilər üçün** və **Serverlərim** düymələrinə basın.
 2. **Hamısını yoxla** düyməsinə basın. İşləyən proxy-nin və ya serverin yanında, məsələn, **84 ms** görünür.
-3. Hamısında **İşləmir** yazılıb? Satıcıdan başqa proxy istəyin. Yaxud onları silin, **İnternet** bölməsinə qayıdın və **Qoşul** düyməsinə basın: tətbiq pulsuz serverlər axtarır.
+3. Hamısında **İşləmir** yazılıb? Satıcıdan başqa proxy istəyin. Yaxud onları silin, **İnternet** bölməsinə qayıdın və **Qoşul** düyməsinə basın: tətbiq pulsuz serverlər axtaracaq.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Yoxlamadan sonra serverlərin siyahısı, cavab vaxtları və İşləmir qeydi -->
 

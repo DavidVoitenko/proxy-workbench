@@ -42,7 +42,8 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken einen Knopf, und d
 
 ## Was Sie noch tun können
 
-- **Ein Land auswählen.** Drücken Sie **Land**. Anfangs ist **Das schnellste** ausgewählt. Während Sie verbunden sind, drücken Sie auf die Karte mit dem Ländernamen.
+- **Ein Land auswählen.** Klicken Sie auf **Land**. Anfangs ist **Das schnellste** ausgewählt. Während Sie verbunden sind, klicken Sie auf die Karte mit dem Ländernamen.
+- **Einfache Ansicht und nächste Schritte.** Der erste Bildschirm weist darauf hin, dass beide Bereiche im Menü bleiben und sich die Startseite unten im Fenster ändern lässt. **Einfache Ansicht** lässt nur einen großen Verbindungsknopf und Sicherheitshinweise übrig. Leere Bereiche und Fehlermeldungen zeigen einen klaren Knopf für den nächsten Schritt.
 - **Nichts tun, wenn ein Server ausfällt.** Die App wechselt selbst zum nächsten. Wenn keiner Ihrer Server oder Proxys antwortet, fragt sie Sie, bevor sie einen Server von jemand Fremdem nimmt. Bis Sie antworten, öffnen sich keine Websites.
 - **Das Fenster schließen.** Die Verbindung bleibt bestehen. Zum Trennen öffnen Sie Proxy Workbench erneut. Auf dem Mac geht das auch über das Menü neben der Uhr.
 - **Den Computer neu starten.** Aktivieren Sie unter **Alle Wege und Einstellungen → Wählen, welche Seiten über die Verbindung gehen** die Option **Beim Start des Computers verbinden**. Dann startet die App und verbindet sich erneut. Wenn **Ganzer Computer** eingeschaltet ist, drücken Sie selbst auf **Verbinden**: Das System fragt jedes Mal nach Ihrer Zustimmung.
@@ -67,7 +68,7 @@ curl -fsSL https://proxyworkbench.com/install.sh | sh
 irm https://proxyworkbench.com/install.ps1 | iex
 ```
 
-Das Skript wählt die neueste Version für Ihren Computer und prüft ihre SHA-256-Prüfsumme gegen GitHub. Den Herausgeber verifiziert dies nicht. Auf einem Mac schauen Sie in `~/Applications` nach und [lesen Sie den Hinweis zum ersten Start](../program/download-warnings.md). Linux erhält einen Menüeintrag und `~/.local/bin/proxy-workbench`. Windows startet den Installer für Ihr Konto.
+Das Skript wählt die neueste Version für Ihren Computer und prüft ihre SHA-256-Prüfsumme gegen GitHub. Der Herausgeber wird dadurch nicht geprüft. Auf einem Mac schauen Sie in `~/Applications` nach und [lesen Sie den Hinweis zum ersten Start](../program/download-warnings.md). Linux erhält einen Menüeintrag und `~/.local/bin/proxy-workbench`. Windows startet den Installer für Ihr Konto.
 
 - **Vorschau:** Ersetzen Sie `| sh` durch `| PW_DRY_RUN=1 sh`. In PowerShell führen Sie zuerst `$env:PW_DRY_RUN='1'` aus.
 - **Bestimmte Version wählen:** Genauso mit `PW_VERSION` statt `PW_DRY_RUN` und einer Versionsnummer wie `4.2.0` statt `1`.

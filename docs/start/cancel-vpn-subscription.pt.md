@@ -37,7 +37,7 @@ O reembolso não é garantido: depende da compra e do país.
 
 - **Apple:** entre em [reportaproblem.apple.com](https://reportaproblem.apple.com/), escolha **Solicitar reembolso**, informe o motivo, selecione o item e envie. A resposta costuma levar de 24 a 48 horas. Uma cobrança pendente ainda não pode ser reembolsada ([Apple](https://support.apple.com/en-us/118223)).
 - **Google Play, em até 48 horas após a compra:** você pode pedir reembolso ao Google. Em [play.google.com](https://play.google.com/), clique na foto do perfil, em **Pagamentos e assinaturas**, **Orçamento e histórico de pedidos** e depois em **Informar um problema** ao lado do pedido ([Google](https://support.google.com/googleplay/answer/15574897)). Depois desse prazo, escreva para quem fez o app ([regras](https://support.google.com/googleplay/answer/15574908)).
-- **Cobrança que você não reconhece:** pode ser informada ao Google em até 120 dias ([Google](https://support.google.com/googleplay/answer/2479637)).
+- **Cobrança que você não reconhece:** você pode informar ao Google em até 120 dias ([Google](https://support.google.com/googleplay/answer/2479637)).
 
 Reembolso e cancelamento são coisas diferentes: cancele a assinatura também.
 

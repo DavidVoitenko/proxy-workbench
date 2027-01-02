@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "Transmettre l’application sans internet"
-description: "Apportez l’application et vos serveurs à un proche : par Wi-Fi, avec des codes ou sur une clé USB."
+description: "Transmettez l’application et des serveurs sur une clé USB, par Bluetooth ou sur le même Wi-Fi. Vérifiez un fichier signé pour quatre systèmes."
 entrance: open
 order: 15
 ---
@@ -16,6 +16,61 @@ L’autre personne ne peut pas ouvrir la page de téléchargement. Donnez-lui l�
 > **Quelqu’un vous donne l’application ?** Acceptez-la uniquement d’une personne que vous connaissez. Un programme reçu d’un inconnu peut tout faire sur votre appareil.
 
 **Le bouton qu’il vous faut : Partager l’application**
+
+Pour préparer en un clic un kit de voyage avec un pays choisi, les installateurs, les profils iPhone et un mémo, consultez [Se préparer avant un voyage](before-a-trip.fr.md).
+
+## Un seul fichier pour quatre systèmes
+
+Un fichier `.pwpack` contient les installateurs pour Windows, Mac, Linux et Android ainsi qu’une liste de serveurs publics vérifiés par le projet. N’importe qui peut le copier par clé USB, par Bluetooth ou sur un réseau local. Vous pouvez le vérifier sans internet. Un VPN a quand même besoin d’une connexion internet qui fonctionne.
+
+Utilisez un ordinateur équipé d’une installation Python fiable de Proxy Workbench qui inclut `offline_pack`. Vous avez besoin de la clé **publique** de l’éditeur provenant d’une source fiable distincte, enregistrée sous le nom `publisher.pub`. Si votre copie intègre déjà la clé, omettez `--public-key-file publisher.pub`. N’utilisez jamais une clé ni un programme de vérification fournis avec un fichier inconnu.
+
+1. Copiez le fichier sur l’ordinateur. Ces commandes utilisent le nom `one.pwpack`. Vérifiez les signatures, la date d’expiration et les sommes SHA-256 avant de le transmettre.
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack verify one.pwpack --public-key-file publisher.pub
+   ```
+
+2. Vérifiez que la réponse affiche `"ok": true`. Le champ `bytes` indique la taille totale. Vérifiez les noms dans `files` pour choisir le bon processeur. Pour enregistrer les installateurs dans un nouveau dossier nommé `apps`, exécutez :
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack unpack one.pwpack --public-key-file publisher.pub --output apps
+   ```
+
+   Rien ne démarre automatiquement. [Ouvrez le fichier correspondant sans risque](../program/download-warnings.md#step-3-open-the-file). Pour Android, copiez l’APK correspondant sur le téléphone.
+
+3. Quand internet revient, vous pouvez tester les serveurs sur l’ordinateur de réception. Cela nécessite le composant réseau de Workbench.
+
+   **Les vérifications s’exécutent en dehors du VPN Workbench.** Les serveurs publics peuvent voir votre adresse. Seulement si vous acceptez, exécutez :
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack check-servers one.pwpack --public-key-file publisher.pub --allow-network
+   ```
+
+   Seuls les serveurs qui répondent ici peuvent rejoindre la réserve publique. La commande s’arrête si l’application utilise le profil ou si des règles de protection empêchent les vérifications. Laissez votre protection activée.
+
+Le fichier expire trois jours après la signature de la liste de serveurs par le projet. Si la vérification échoue, contrôlez l’heure de votre appareil et demandez un fichier plus récent. Utilisez le même profil Workbench à chaque fois afin qu’il garde en mémoire les versions et les listes plus récentes.
+
+### Si vous préparez le fichier ou si GitHub est indisponible
+
+L’éditeur place les installateurs d’une même version, son fichier `SHA256SUMS` et le fichier signé `fresh.txt` dans un même dossier. Dans l’arborescence du code source, exécutez `python packaging/offline_pack.py --help` pour voir les options. Indiquez le numéro de version et un SHA-256 de `SHA256SUMS` vérifié séparément. Omettez `--output` pour voir la taille exacte avant signature. Seul l’éditeur a besoin de signer. Tout le monde peut ensuite transmettre le même fichier.
+
+Les commandes facultatives `fetch-list` et `fetch-update` nécessitent `--allow-network` pour télécharger en dehors du VPN Workbench. Par exemple, pour récupérer une nouvelle liste signée dans le dossier courant, exécutez :
+
+```sh
+python -m proxy_workbench.delivery.offline_pack fetch-list --output fresh.txt --allow-network --allow-backup
+```
+
+Avec `--allow-backup`, la commande essaie d’abord GitHub, puis les adresses de secours configurées par le projet. Elle conserve un basculement réussi pendant une heure. Vous pouvez aussi indiquer votre propre adresse avec `--mirror https://…` (cela active automatiquement `--allow-backup`). Omettez l’option pour utiliser uniquement GitHub. Si aucune adresse de secours n’est configurée, seul GitHub est disponible. Une signature invalide arrête le téléchargement. Pour Windows et Mac, `python -m proxy_workbench.delivery.offline_pack fetch-update --help` affiche les options permettant d’enregistrer une mise à jour signée. Il vous faut le numéro de version et un SHA-256 de `updates.json` vérifié séparément.
+
+### Emplacements de secours sur ordinateur et Android
+
+Sans réglage particulier, l’application lit les listes de serveurs depuis GitHub et, s’il ne répond pas, depuis ses copies sur jsDelivr et d’autres sites. Par défaut, les mises à jour viennent uniquement de GitHub. Les emplacements de secours ajoutent proxyworkbench.com et votre propre adresse HTTPS.
+
+**Pour l’instant, les mises à jour sont uniquement sur GitHub.** Les adresses de secours du projet ne les contiennent pas encore : ce réglage ne permet donc pas d’obtenir une nouvelle version tant que GitHub est bloqué. Demandez le fichier à quelqu’un qui peut ouvrir GitHub, ou transmettez-le [par Wi-Fi](#vous-êtes-dans-la-même-pièce--par-wi-fi) ou [sur une clé USB](#vous-lapportez-sur-une-clé-usb). Ce réglage est utile lorsque vous avez votre propre espace où vous copiez les listes.
+
+- **Sur ordinateur :** ouvrez **Fonctionnement → Mises à jour → Emplacements de téléchargement de secours**, activez l’interrupteur et saisissez éventuellement votre propre adresse HTTPS. Nos listes provenant d’une autre adresse ne sont acceptées qu’avec notre signature. Une mise à jour n’est acceptée qu’avec la signature de l’éditeur et le bon SHA-256. Une installation ordinaire ne contient pas la clé de l’éditeur et n’accepte donc aucune mise à jour depuis les emplacements de secours. **Diagnostic** indique d’où proviennent la dernière liste et la dernière mise à jour (votre propre adresse n’est jamais inscrite dans un paquet de diagnostic).
+- **Sur Android :** ouvrez **Plus → Pour les utilisateurs avertis → Mise à jour → En savoir plus → Emplacements de téléchargement de secours**. L’application ne sollicite les emplacements du projet que si GitHub ne répond pas ou si GitHub annonce une nouvelle version sans fournir son fichier. Elle interroge votre propre adresse à chaque vérification. Un emplacement interrogé voit votre adresse IP. Un fichier n’est accepté qu’avec la signature de notre application. La source des dernières listes de serveurs et des mises à jour apparaît dans **Tout va bien ?** et dans son rapport texte (sans votre propre adresse).
 
 ## Vous êtes dans la même pièce : par Wi-Fi
 

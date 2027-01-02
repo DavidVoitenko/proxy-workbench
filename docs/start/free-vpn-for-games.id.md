@@ -17,13 +17,11 @@ Proxy Workbench dapat membantu membuka game atau server pertandingan yang diblok
 
 ## Cara menghubungkan game
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis dalam bahasa Inggris, dengan artinya dalam tanda kurung.
-
 1. Unduh dan buka Proxy Workbench di komputer atau **Workbench VPN** di Android dari [halaman unduhan](https://proxyworkbench.com/download.id.html).
-2. Tekan **Connect** (Hubungkan) di komputer atau **Hubungkan** di Android, lalu pastikan memakai server, bukan **On, without a server** (Aktif, tanpa server). Pilih negara atau aktifkan **Always hide my address** (Selalu sembunyikan alamat saya) jika perlu.
-3. Di komputer, aktifkan [**Entire computer** (Seluruh komputer)](whole-computer.id.md) agar peluncur game dan lalu lintas UDP melewati server. Di Windows dan Linux, Anda juga bisa memilih **Only these programs through the VPN** (Hanya program ini melalui VPN) ([selengkapnya](one-program.id.md)).
+2. Tekan **Hubungkan** di komputer maupun Android, lalu pastikan memakai server, bukan **Aktif, tanpa server**. Pilih negara atau aktifkan **Selalu sembunyikan alamat saya** jika perlu.
+3. Di komputer, aktifkan [**Seluruh komputer**](whole-computer.id.md) agar peluncur game dan lalu lintas UDP melewati server. Di Windows dan Linux, Anda juga bisa memilih **Hanya program ini melalui VPN** ([selengkapnya](one-program.id.md)).
 4. Di Android, ketuk **Untuk apa: semua → Permainan**, lalu buka **Lainnya → Permainan dan panggilan → Cari server permainan** untuk mencari server UDP dengan jeda lebih singkat ([panduan Android](phone-android.id.md)). Secara opsional, aktifkan **Hanya permainan yang menggunakan VPN**.
-5. Pilih negara terdekat di **Country** (Negara) atau **Negara**, jalankan game, dan hindari mengganti server selama pertandingan.
+5. Pilih negara terdekat di **Negara**, jalankan game, dan hindari mengganti server selama pertandingan.
 
 Panduan khusus game: [Roblox](roblox.id.md), [PUBG Mobile dan Free Fire](pubg-free-fire.id.md), dan [Minecraft](minecraft.id.md). Server gratis milik orang asing: jangan pernah memasukkan kata sandi atau data pembayaran melaluinya ([Seberapa amankah ini?](is-it-safe.id.md)).
 
@@ -42,8 +40,8 @@ Konsol tidak dapat menjalankan Proxy Workbench secara langsung. Bagikan VPN dari
 ## Jika tidak berhasil
 
 - **“Panggilan dan permainan mungkin tidak berfungsi di sini.”** Server itu tidak meneruskan UDP dengan stabil. Ketuk **Cari server permainan** (Android) atau pilih negara terdekat lainnya.
-- **Aplikasi menampilkan On, without a server (Aktif, tanpa server).** Pilih negara di **Country** (Negara) atau centang **Always hide my address** (Selalu sembunyikan alamat saya) agar cara tanpa server dilewati.
+- **Aplikasi menampilkan “Aktif, tanpa server”.** Pilih negara di **Negara** atau centang **Selalu sembunyikan alamat saya** agar cara tanpa server dilewati.
 - **Terputus saat pertandingan panjang.** Server publik gratis sering berubah; [server sendiri](own-server.id.md) lebih stabil untuk mode peringkat.
-- **Jeda tinggi pada game yang tidak diblokir.** Tekan **Disconnect** (Putuskan) atau **Putuskan**, lalu tutup unduhan di latar belakang.
+- **Jeda tinggi pada game yang tidak diblokir.** Tekan **Putuskan**, lalu tutup unduhan di latar belakang.
 
 Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -13,11 +13,9 @@ order: 14.05
 
 Un server gratuito può smettere di rispondere in qualsiasi momento. Con il nostro profilo l’app ha a disposizione fino a 48 server verificati. Li controlla e passa a uno che risponde. Il profilo si aggiorna da solo.
 
-## [QR · Telefono e altri dispositivi](phone-iphone.it.md)
+## Da un computer
 
-**Telefono e altri dispositivi → iPhone e Apple TV → VPN con cambio automatico del server**
-
-Installa l’app gratuita sing-box su iPhone o iPad. Scegli «Nuovo profilo» → «Scansiona codice QR». Salva il profilo e autorizza la connessione VPN. Sul Mac, crea un profilo di tipo «Remote» in sing-box e incolla il link nel profilo.
+Apri **Telefono e altri dispositivi → iPhone e Apple TV → VPN con cambio automatico del server**. Installa l’app gratuita sing-box su iPhone o iPad. La prima volta aprila e tocca **Install Network Extension**. Poi scegli **New Profile → Scan QR Code**. [Inquadra il codice su iPhone o iPad](phone-iphone.it.md), salva il profilo e, se vuoi, [trasferiscilo su Apple TV](apple-tv.it.md). Sul Mac, premi **Copia link** e incollalo in un profilo di tipo Remote. Dopo la configurazione puoi anche spegnere il computer.
 
 ## Come procedere
 
@@ -38,7 +36,7 @@ In sing-box 1.14 apri **Groups**. In Clash Mi apri i gruppi di proxy. Il profilo
 - **Paese**. L’opzione iniziale è **Più veloce**. Ogni bandiera indica almeno due server in quel paese. L’app sceglie quale usare. Ora i nomi dei paesi sono nella lingua del profilo. Se dopo un aggiornamento vedi **Più veloce** al posto del vecchio codice, scegli il paese per nome. I gruppi di siti possono tornare a **Come gli altri**.
 - **Siti**. Ci sono gruppi separati per YouTube, Instagram e Facebook, TikTok, X, Telegram, ChatGPT e altre IA, film e video, musica e giochi. Scegli un paese o torna a **Come gli altri**.
 - **Pubblicità e tracciamento**. L’opzione iniziale è **Mostra**. Scegli **Blocca** per impedire le connessioni agli indirizzi dell’elenco. Gli annunci inseriti nei video possono ancora comparire.
-- **Banche e negozi**. L’opzione iniziale è **Tramite VPN**. Se scegli **Diretto** qui o in un gruppo di siti, quei siti vedranno il tuo indirizzo IP. Gli elenchi comprendono solo i nomi di dominio noti. Gli altri indirizzi e le app che si collegano tramite indirizzo IP continuano a usare la VPN.
+- **Banche e negozi**. L’opzione iniziale è **Tramite VPN**. Se scegli **Diretto** qui o in un gruppo di siti, quei siti vedranno il tuo indirizzo IP. Gli elenchi comprendono solo i nomi di sito noti. Gli altri indirizzi e le app che si collegano tramite indirizzo IP continuano a usare la VPN.
 - **Doppia protezione**. All’inizio è disattivata. Apri **Mode** nella schermata principale di sing-box o il gruppo **Doppia protezione** in Clash Mi. Quando la attivi, le nuove connessioni passano per due server in paesi diversi. La scelta del paese e le eccezioni per l’accesso diretto vengono sospese. In sing-box si sospende anche il blocco della pubblicità. Se non è disponibile una coppia di server, i siti restano in attesa. Cerchiamo di capire se i due server abbiano lo stesso proprietario, ma non possiamo stabilire con certezza a chi appartenga ciascuno.
 
 Dopo aver cambiato modalità, chiudi le connessioni in corso e riapri il sito. Per ripristinare le impostazioni iniziali, disattiva la doppia protezione e scegli la prima voce di ogni gruppo. Per interrompere i controlli aggiuntivi e il download dell’elenco, torna al profilo standard.
@@ -62,13 +60,13 @@ In sing-box apri **Settings** → **On Demand Rules** e scegli **Always On**. L�
 - **La pagina non carica l’elenco.** In fondo alla pagina apri la sezione **Il pulsante non funziona?** e copia l’indirizzo del profilo nell’app.
 - **Nell’app restano i vecchi server.** Apri il profilo in sing-box e attiva **Auto Update**.
 
-Questi indirizzi valgono solo per il profilo standard con tutti i Paesi. Per un singolo Paese o per il profilo con controlli, fai prima la tua scelta e poi copia il link dalla pagina di configurazione.
+Questi indirizzi valgono solo per il profilo standard con tutti i paesi. Per un singolo paese o per il profilo con opzioni, fai prima la tua scelta e poi copia il link dalla pagina di configurazione.
 
 L’indirizzo del profilo per sing-box, Karing e Hiddify è `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, per Clash Mi è `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 Vedi anche [VPN su iPhone senza computer](iphone-without-computer.it.md) · [app gratuite per iPhone](iphone-apps.it.md).
 
-Disattiva la VPN in sing-box. Se si riconnette, disattiva la connessione su richiesta nelle impostazioni VPN.
+Per fermarla, disattiva la VPN in sing-box. Se si riconnette, disattiva **Connetti su richiesta** nelle impostazioni VPN.
 
 [Aggiungi Proxy Workbench alla schermata Home](iphone-home-screen.it.md) · [Senza app né App Store](iphone-built-in-vpn.it.md) · [Telegram](iphone-telegram.it.md)
 

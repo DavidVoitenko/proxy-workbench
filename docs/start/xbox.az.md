@@ -15,12 +15,12 @@ Xbox Series X|S və Xbox One şəbəkə menyusunda proxy ayarı yoxdur. Settings
 
 **Nə lazımdır:** Xbox Series X|S və ya Xbox One, həmçinin Proxy Workbench işləyən Windows kompüteri, yaxud öz serveriniz olan yönləndirici.
 
-**Lazım olan düymə: Entire computer (Bütün kompüter)**
+**Lazım olan düymə: Bütün kompüter**
 
 ## Windows kompüterində mobil giriş nöqtəsi
 
-1. Windows-da Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (Qoşul) düyməsinə basın.
-2. **All ways and settings** (Bütün üsullar və ayarlar) bölməsini açın və **Entire computer** (Bütün kompüter) seçimini yandırın. Windows icazə istəyəndə **Yes** basın və **All browsers and apps** (Bütün brauzerlər və tətbiqlər) yazısını gözləyin. Bax: [VPN-dən nəyin keçdiyini seçin](whole-computer.az.md).
+1. Windows-da Proxy Workbench-i açın və soldan **İnternet** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Qoşul** düyməsinə basın.
+2. **Bütün üsullar və ayarlar** bölməsini açın və **Bütün kompüter** seçimini yandırın. Windows icazə istəyəndə **Yes** basın və **Bütün brauzerlər və tətbiqlər** yazısını gözləyin. Bax: [VPN-dən nəyin keçdiyini seçin](whole-computer.az.md).
 3. Windows-da Settings → Network & internet → Mobile hotspot bölməsini açın. Paylaşılacaq internet bağlantısını seçin, Wi-Fi seçin, şəbəkə adını və parolu qeyd edin, sonra Mobile hotspot seçimini yandırın.
 4. Xbox-da Xbox düyməsinə basın, Profile & system → Settings → General → Network settings bölməsini açın və həmin Windows Wi-Fi şəbəkəsinə qoşulun.
 
@@ -30,13 +30,13 @@ Bəzi Windows versiyalarında Mobile hotspot VPN tuneli əvəzinə birbaşa fizi
 
 ## Windows kompüterindən Ethernet kabeli
 
-1. Xbox-u Windows kompüterinə Ethernet kabeli ilə qoşun. Proxy Workbench-də **Entire computer** (Bütün kompüter) seçimini aktiv saxlayın.
+1. Xbox-u Windows kompüterinə Ethernet kabeli ilə qoşun. Proxy Workbench-də **Bütün kompüter** seçimini aktiv saxlayın.
 2. Windows-da Win+R basın, `ncpa.cpl` yazın və Enter basın. Aktiv VPN şəbəkə adapterinin Properties bölməsini açın, Sharing tabına keçin, digər şəbəkə istifadəçilərinin bu kompüterin internet bağlantısı ilə qoşulmasına icazə verin və Xbox-un qoşulu olduğu Ethernet adapterini seçin.
 3. Xbox-da Profile & system → Settings → General → Network settings → Advanced settings bölməsini açın. IP settings və DNS settings seçimlərini Automatic olaraq saxlayın.
 
 ## Yönləndirici
 
-Bu, Xbox üçün ən etibarlı üsuldur və kompüter sönülü qala bilər. Sizə [öz serveriniz](i-have-a-key.az.md) lazımdır. Proxy Workbench-də **All ways and settings → Connect a phone, a TV, a console or a router** (Bütün üsullar və ayarlar → Telefon, televizor, konsol və ya yönləndirici qoş) → **Router** (Yönləndirici) bölməsini açın və WireGuard və ya OpenClash üçün fayl saxlayın. Bax: [televizor, konsol və ya yönləndirici](tv-console-router.az.md) və [yönləndirici quraşdırılması](../phone/other-devices.md#router).
+Bu, Xbox üçün ən etibarlı üsuldur və kompüter sönülü qala bilər. Sizə [öz serveriniz](i-have-a-key.az.md) lazımdır. Proxy Workbench-də **Bütün üsullar və ayarlar** → **Telefon, televizor, konsol və ya yönləndirici qoş** → **Yönləndirici** bölməsini açın və WireGuard və ya OpenClash üçün fayl saxlayın. Bax: [televizor, konsol və ya yönləndirici](tv-console-router.az.md) və [yönləndirici quraşdırılması](../phone/other-devices.md#router).
 
 Yönləndiriciyə Ethernet kabeli ilə qoşulmuş və Docker işləyən, həmişə açıq Linux kompüteriniz varsa, [bütün ev üçün VPN](home-gateway.az.md) üsulundan da istifadə edə bilərsiniz: yönləndiricini dəyişmədən Xbox-un IP, Gateway və DNS dəyərlərini həmin konteynerə yönəldin. UDP üzərindən onlayn oyun və səsli çat üçün öz serveriniz yenə də pulsuz serverdən yaxşıdır.
 

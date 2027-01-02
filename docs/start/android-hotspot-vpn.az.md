@@ -11,7 +11,7 @@ order: 2.2
 
 [English](android-hotspot-vpn.md)
 
-Standart Android qaynar nöqtə trafikini birbaşa mobil operatorunuza göndərir və istənilən VPN tətbiqindən yan keçir ([Android qaynar nöqtəsi](https://support.google.com/android/answer/9059108), [VpnService](https://developer.android.com/reference/android/net/VpnService)). Buna görə qaynar nöqtənizə qoşulan cihazlar adi ünvanınızı görür. Onları VPN-dən keçirmək üçün **Workbench VPN**-də **VPN-i paylaş** seçimini yandırın.
+Standart Android qaynar nöqtəsi trafikini birbaşa mobil operatorunuza göndərir və istənilən VPN tətbiqindən yan keçir ([Android qaynar nöqtəsi](https://support.google.com/android/answer/9059108), [VpnService](https://developer.android.com/reference/android/net/VpnService)). Buna görə qaynar nöqtənizə qoşulan cihazlar adi ünvanınızı görür. Onları VPN-dən keçirmək üçün **Workbench VPN**-də **VPN-i paylaş** seçimini yandırın.
 
 Qaynar nöqtəniz aktiv olanda **Workbench VPN** əsas ekranda bu sətri göstərir: **“İnternetinizi paylaşırsınız. Bu cihazlar VPN-dən yan keçir.”**
 

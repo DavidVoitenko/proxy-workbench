@@ -27,7 +27,7 @@ order: 34
 
 **Quando conviene un altro metodo:**
 
-Se non hai un computer Linux sempre acceso e collegato via cavo, questa guida non fa per te. Xbox, Apple TV e la maggior parte delle TV Samsung o LG non hanno un campo proxy, quindi con un gateway il loro traffico passa dalla VPN senza modificare il router. Senza un server Linux ci sono altre opzioni:
+Se non hai un computer Linux sempre acceso e collegato via cavo, il gateway Docker non fa per te. Puoi comunque avviare il [gateway web su Mac o Windows](#senza-linux-su-mac-o-windows) per i dispositivi scelti (HTTP e HTTPS con nome del sito visibile), oppure usare la [modalità solo DNS per una TV](#se-puoi-cambiare-solo-il-dns) se la TV permette di modificare solo il DNS. Restano valide anche altre opzioni:
 
 - [Xbox](xbox.it.md): hotspot mobile di Windows, cavo Ethernet da un computer Windows o un router.
 - [PlayStation](playstation.it.md) e [Nintendo Switch](nintendo-switch.it.md): proxy da un telefono Android o da un computer.
@@ -40,9 +40,26 @@ Avvii un solo container su quel computer Linux e sul dispositivo cambi solo **IP
 
 ### Se puoi cambiare solo il DNS
 
-Il DNS indica al dispositivo l’indirizzo di un sito. Il percorso lo decide il gateway. Anche se il DNS restituisce l’indirizzo del container, il nome del sito all’inizio della connessione (SNI) può essere nascosto. Un browser può richiedere più siti sulla stessa connessione verso un server condiviso. Il gateway non legge i nomi dentro le richieste cifrate e un’app con un proprio DNS può uscire direttamente.
+Su un computer Mac o Windows puoi avviare una semplice modalità solo DNS per una TV che permette di cambiare solo il DNS:
 
-Qui non esiste una modalità solo DNS. Se hai già cambiato il DNS, ripristina il valore precedente. Puoi [usare un router con un tuo server](home-router.it.md). Per app con campi proxy, nome utente e password, vedi [Home Assistant](home-assistant-vpn.it.md).
+```sh
+python -m proxy_workbench.vpn.home.desktop tv --host 192.168.1.10 --device 192.168.1.60 --port 19101 --site example.com --router-dns 192.168.1.1 --allow-direct
+```
+
+Come funziona:
+
+- Risponde solo ai dispositivi indicati con `--device`. Non è un resolver aperto e ogni richiesta ha limiti severi di dimensione e frequenza.
+- Per ogni sito indicato con `--site` (e i suoi sottodomini), il DNS risponde con l’indirizzo di questo computer e rifiuta IPv6 e le scorciatoie HTTPS/SVCB.
+- Le connessioni HTTPS con nome del sito visibile (SNI) vengono inviate senza modifiche attraverso la porta fissa del tuo server personale (`--port`). Quella porta deve puntare a un tuo server TLS, Reality o WireGuard con mascheramento dell’indirizzo spento e protezione singola attiva.
+- Gli altri siti e il relativo DNS passano direttamente da `--router-dns`. Devi aggiungere `--allow-direct` per confermarlo in modo esplicito.
+
+Limiti chiari:
+
+- È supportato solo HTTPS con nome del sito visibile. Encrypted ClientHello (ECH) e le app con un proprio DNS non vengono intercettati.
+- Se è attiva una protezione più forte (interruttore di emergenza, mascheramento dell’indirizzo, doppia protezione o Tor), il programma rifiuta di avviarsi.
+- Per tornare indietro, ferma il comando con `Ctrl+C` e rimetti il DNS della TV su **Automatico**.
+
+Nel container Docker su Linux non esiste ancora una modalità solo DNS. Puoi anche [usare un router con un tuo server](home-router.it.md). Per app con campi proxy, nome utente e password, vedi [Home Assistant](home-assistant-vpn.it.md).
 
 ### Se usi Starlink
 
@@ -63,7 +80,7 @@ Serve una porta Ethernet sul router o un adattatore compatibile. Collega il comp
 
    Il comando `ip route` su questo computer mostra questi numeri. Nella riga `default via 192.168.1.1 dev eth0` il router è dopo `via` e la scheda dopo `dev`. `PW_NET_CARD` deve essere l’interfaccia Ethernet cablata collegata al router, non il Wi-Fi. Per il container scegli un indirizzo che nessuno usa, meglio verso la fine della sottorete.
 
-   Hai una chiave o un abbonamento? Inseriscilo in `PW_VPN_KEY='...'` ed elimina `PW_VPN_STRANGERS`.
+   Hai una chiave o un abbonamento? Inserisci il valore in `PW_VPN_KEY='...'` ed elimina `PW_VPN_STRANGERS`.
 3. Avvia il container: `docker compose -f compose.gateway.yml up -d`.
 4. Attendi finché `docker compose -f compose.gateway.yml ps` mostra `healthy`.
 5. Stampa i numeri esatti e i passaggi per ogni dispositivo, insieme al paese e al ritardo del server in uso:
@@ -76,7 +93,7 @@ Serve una porta Ethernet sul router o un adattatore compatibile. Collega il comp
 
 ## Passaggi per una TV
 
-Le voci di menu cambiano leggermente secondo modello e anno. Inserisci i quattro numeri stampati dal comando `steps` (indirizzo IP del dispositivo, maschera di sottorete o lunghezza del prefisso, gateway e DNS). Sia **Gateway** sia **DNS** ricevono l’indirizzo del container.
+Le voci di menu cambiano leggermente a seconda del modello e dell’anno. Inserisci i quattro numeri stampati dal comando `steps` (indirizzo IP del dispositivo, maschera di sottorete o lunghezza del prefisso, gateway e DNS). Sia **Gateway** sia **DNS** ricevono l’indirizzo del container.
 
 - **Android TV / Google TV:** se la TV consente di installare file APK, installare [Workbench VPN direttamente sulla TV](android-tv.it.md) è più semplice e non richiede un computer Linux. Per usare invece il gateway di casa, apri **Impostazioni → Rete e Internet → la tua rete Wi-Fi o Ethernet → Impostazioni IP → Statico**. Inserisci IP del dispositivo, gateway, lunghezza prefisso (per esempio `24`) e DNS 1.
 - **Samsung (Tizen):** apri **Impostazioni → Generali (o Connessione) → Rete → Stato rete → Impostazioni IP**. Imposta **Impostazione IP** su **Immettere manualmente** (e **Impostazione DNS** su **Immettere manualmente** se è separata), poi compila Indirizzo IP, Maschera di sottorete, Gateway e Server DNS.
@@ -91,7 +108,7 @@ Le voci di menu cambiano leggermente secondo modello e anno. Inserisci i quattro
 - *Questo dispositivo non passa dalla VPN*, e cosa inserire.
 - *Nessun server funziona ora*, e se il dispositivo è bloccato o esce direttamente.
 
-La pagina mostra soltanto informazioni. Non c’è nulla da premere e si apre solo ai dispositivi autorizzati a usare il container.
+La pagina mostra soltanto informazioni. Non c’è nulla da premere ed è visibile solo sui dispositivi autorizzati a usare il container.
 
 Il segno di spunta verde “VPN funzionante” appare quando il browser raggiunge la pagina interna del gateway sia tramite indirizzo sia tramite nome e il gateway è connesso alla VPN. Questo controlla la configurazione del browser, ma non verifica tutte le app né IPv6. Per condividere il risultato, ritaglia lo screenshot solo sul riquadro con il segno di spunta e i tre passaggi, così l’indirizzo del dispositivo resta fuori.
 
@@ -159,11 +176,43 @@ Giochi e chiamate vocali richiedono UDP e molti server gratuiti non lo supportan
 Il container gestisce solo IPv4. Se il router assegna IPv6, i dispositivi mantengono indirizzo IPv6 e DNS IPv6 del router, quindi parte del traffico esce direttamente saltando la VPN, anche quando nessun server VPN funziona.
 
 - **Come accorgersene:** i dettagli di rete del dispositivo mostrano un indirizzo IPv6 o DNS IPv6 (indirizzi lunghi con i due punti `:`), un sito di verifica IP mostra il tuo indirizzo o paese reale invece di quello della VPN, oppure i siti si aprono anche se nessun server VPN risponde.
-- **Come risolvere:** disattiva prima IPv6 nelle impostazioni del router (quasi nessuna TV, console o telefono ha un interruttore IPv6 proprio). Su Windows puoi disattivare anche **Protocollo Internet versione 6 (TCP/IPv6)** nelle proprietà della scheda di rete.
+- **Come risolvere:** disattiva prima IPv6 nelle impostazioni del router (la maggior parte delle TV, console e telefoni non ha un’opzione propria per disattivare IPv6). Su Windows puoi disattivare anche **Protocollo Internet versione 6 (TCP/IPv6)** nelle proprietà della scheda di rete.
+
+## Senza Linux: su Mac o Windows
+
+Se non hai un computer Linux sempre acceso, puoi avviare un gateway web IPv4 in primo piano su un normale Mac o Windows per i dispositivi scelti:
+
+```sh
+python -m proxy_workbench.vpn.home.desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only
+```
+
+- `--host` è l’indirizzo di questo computer in una rete domestica privata (non un Wi-Fi pubblico né una scheda virtuale).
+- `--device` è l’indirizzo di ogni dispositivo autorizzato a usare il gateway (ripeti `--device` per aggiungerne altri, fino a 16).
+- `--port` è una porta fissa di un tuo server personale aperta in Proxy Workbench (un tuo server TLS, Reality o WireGuard, mai un server di sconosciuti).
+- `--ipv4-only` conferma che IPv6 è disattivato sul dispositivo.
+
+Cosa resta al sicuro:
+
+- Il programma non modifica rotte, regole del firewall, proxy di sistema o ARP su questo computer e non attiva l’inoltro dei pacchetti. La condivisione Internet deve restare spenta.
+- Quando lo fermi con `Ctrl+C`, o se il programma si chiude in modo anomalo, la rete del computer resta esattamente com’era prima.
+- Se la porta del server VPN si ferma, cambia o diventa irraggiungibile, il gateway si ferma e non invia direttamente il traffico web del dispositivo.
+
+Cosa serve e limiti chiari:
+
+- Le porte 53, 80 e 443 devono essere libere su `--host` (su macOS, aprire porte inferiori a 1024 richiede diritti di amministratore, ad esempio `sudo`).
+- Questa modalità gestisce solo HTTP e HTTPS IPv4 con nome del sito visibile (SNI). UDP, giochi online e SNI nascosto (ECH) non sono supportati.
+- Su ogni dispositivo scegli IPv4 **Manuale** (o **Statico**). Mantieni il suo indirizzo IP e la maschera di sottorete e imposta solo **Gateway** e **DNS** sull’indirizzo del computer (`--host`). Per riportare un dispositivo a internet normale, rimetti IP e DNS su **Automatico**.
+
+## Traffico notturno dei dispositivi di casa
+
+Puoi vedere quanti dati scarica ogni dispositivo di casa e verso quali destinazioni tra mezzanotte e le 06:00, con conteggio solo in memoria su questo computer. È spento per impostazione predefinita, conservato al massimo per 24 ore (o fino al giorno successivo), limitato a 512 righe, mai salvato su file e mai inviato all’esterno. Funziona solo nella modalità gateway per tutta la casa, non nella modalità solo DNS per la TV.
+
+- Su Mac o Windows, aggiungi `--night` al comando `gateway` sopra. I totali vengono stampati quando premi `Ctrl+C`.
+- Nel gateway Docker su Linux, avvia il comando del container con `python -m proxy_workbench.vpn.home.night --gateway` e leggi i totali attuali con `python -m proxy_workbench.vpn.home.night show`.
 
 ## Quando un server si ferma e come tornare indietro
 
-Il container deve restare acceso per tutto il tempo in cui i dispositivi lo usano. Nella modalità chiusa predefinita, il blocco è attivo fin dal primo istante di avvio del container (a parte il primo secondo o due di avvio): finché nessun server VPN risponde, il traffico **IPv4** di quei dispositivi si ferma invece di uscire direttamente. Con IPv6 spento sul router o sul dispositivo, non esce nulla direttamente.
+Il container deve restare acceso per tutto il tempo in cui i dispositivi lo usano. Nella modalità chiusa predefinita, il blocco è attivo appena il container si avvia (a parte i primi uno o due secondi): finché nessun server VPN risponde, il traffico **IPv4** di quei dispositivi si ferma invece di uscire direttamente. Con IPv6 spento sul router o sul dispositivo, non esce nulla direttamente.
 
 Per riportare un dispositivo a internet normale, rimetti IP e DNS su **Automatico** (su LG riattiva **Imposta automaticamente**).
 

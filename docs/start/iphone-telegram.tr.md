@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Telegram ile iPhone’da VPN kurulumu"
-description: "“Tüm ülkeler” seçili kalsın veya bir ülke seçin. sing-box’ta içe aktarmayı onaylayın. sing-box’ta yeni profili seçin, VPN’i açın ve “İzin Ver” düğmesine dokunun. Sitelerin hangi ülkeyi gördüğünü öğrenmek için bu sayfada “VPN’i kontrol et” düğmesine dokunun."
+description: "Bir bottan profil veya QR kodu alın, kurulum sayfasını Safari’de açın ya da tanıdığınız birinin paylaştığı sunucuyu ekleyin."
 entrance: open
 order: 14.8
 ---
@@ -13,37 +13,41 @@ order: 14.8
 
 [English](iphone-telegram.md)
 
-Proxy Workbench’in herkese açık listesini sunan güvenilir bir bota özel sohbette `/start` gönderin. Yalnızca Mini App varsa menüden açın veya doğrudan Safari’yi kullanın.
+[Mini App](https://t.me/ProxyWorkbenchBot?startapp) uygulamasını açın veya `/start` gönderip **iPhone**’a dokunun. `/iphone` komutu kartı doğrudan açar. Telegram açılmıyorsa Safari’de [iPhone sayfasını](https://proxyworkbench.com/iphone.tr.html) açın.
 
-[iPhone için ücretsiz VPN](https://proxyworkbench.com/iphone.tr.html) · [iPhone’da sunucuyu otomatik değiştiren VPN](iphone-auto-switch.tr.md) · [Telegram için çalışan ücretsiz proxy](free-telegram-proxy.tr.md)
+## Üç adımda ücretsiz VPN
 
-## iPhone’da VPN
+1. **1. Uygulamayı yükle** seçeneğine dokunun. App Store’dan ücretsiz **sing-box** uygulamasını yükleyin.
+2. Telegram’a dönüp **2. sing-box uygulamasına ekle** seçeneğine dokunun. Sayfa Telegram içinde kalırsa tarayıcı menüsünü açıp **Safari’de Aç** seçeneğini seçin. **sing-box uygulamasına ekle** düğmesine dokunun, Safari’nin uygulamayı açmasına izin verin ve içe aktarmayı onaylayın. sing-box’ta **Import**, ardından **Create** düğmesine dokunun.
+3. İlk seferde sing-box’ta **Install Network Extension**, ardından **İzin Ver** düğmesine dokunun ve iPhone parolanızı girin. Yeni profili seçin ve ▶︎ düğmesine dokunun. Uygulama sunucuları kendiliğinden değiştirir. VPN’i kapatmak için de aynı anahtarı kullanın.
 
-[Mini App · VPN kur](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+Mini App içinde tamamlanan adımları işaretlemek için adım numaralarına dokunun. Yeşil düğme sonraki adımı açar. VPN’i sing-box içinde açın.
 
-1. **1. Uygulamayı yükle** · [sing-box uygulamasını App Store’dan yükle](https://apps.apple.com/app/id6785326793)
-2. **Ülke seçin** (`/country`) → **sing-box uygulamasına ekle** → Safari.
-3. **Tüm ülkeler** seçili kalsın veya **Ülke seç** düğmesine dokunun. Önce **sing-box uygulamasına ekle**, ardından **Aç** düğmesine dokunun ve içe aktarmayı onaylayın. sing-box’ta **Import**, ardından **Create** düğmesine dokunun.
-4. İlk seferde sing-box’ta **Install Network Extension**, ardından **İzin Ver** düğmesine dokunun ve iPhone parolanızı girin. Yeni profili seçin ve ▶︎ düğmesine dokunun. Kurulum sayfasında **VPN’i kontrol et** düğmesine dokunun.
+**Belirli bir ülke mi lazım?** 2. adımdan önce **Ülke seçin** düğmesine dokunun veya `/country` gönderin. Son kontrolde en hızlı yanıt veren ülkeler en üstte görünür. Her ülkenin yanındaki sayı yanıt veren sunucu sayısını gösterir. Bir ülke adı veya kodu yazın. Ülkeyi seçip **sing-box uygulamasına ekle** düğmesine dokunun. Seçiminizi temizlemek için **Tüm ülkeler** seçeneğini belirleyin. Mini App’te bir ülkeyi bu cihazda favorilere eklemek için yıldıza dokunun; kaldırmak için tekrar dokunun.
 
-sing-box’ta VPN’i kapatın. Yeniden bağlanırsa VPN ayarlarında isteğe bağlı bağlantıyı kapatın.
+Bot, kaç sunucunun yanıt verdiğini ve en son ne zaman kontrol edildiklerini gösterir; kontrol zamanı UTC olarak verilir. [Profil](iphone-auto-switch.tr.md) bu sunucuların bir bölümünü içerir. Liste bir günden eskiyse yenileyin. Bir ülke listeden kaybolursa başka bir ülke seçin veya daha sonra tekrar deneyin.
 
-QR. Diğer telefonda VPN uygulamasıyla kodu tarayın. Bot, listedeki yanıt veren tüm sunucuları sayar. Profil bunların bir bölümünü içerir.
+**Başka bir telefon mu kuruyorsunuz?** iPhone kartında **QR** düğmesine dokunun. İkinci telefonda kodu Kamera uygulamasıyla tarayın ya da sing-box’ta **New Profile** → **Scan QR Code** yolunu izleyin. Açıklamadaki adresi uzak profil olarak da ekleyebilirsiniz. Dosya tüm ülkeler için `iphone.json`, tek bir ülke için `servers/CC.json` adını taşır.
 
-- Tüm ülkeler · `iphone.json`
-- Ülke seçin · `servers/CC.json`
-- Kontrol zamanı · Liste bir günden eski. “Listeyi güncelle” düğmesine dokunun, ardından sing-box’ta profilinizi yenileyin.
+**Bağlanamıyor musunuz?** **Çalışmıyor mu?** düğmesine dokunun veya `/help` gönderin ve adımları tek tek deneyin. [Kılavuza](it-does-not-work.tr.md) bakın veya [diğer iPhone uygulamalarını](iphone-without-computer.tr.md) deneyin.
 
-**Çalışmıyor mu?** Sunucu listesini yenileyin, başka bir ülke deneyin ve tekrar kontrol edin. [Çalışmıyor: şimdi ne yapmalı](it-does-not-work.tr.md) · [iPhone’da bilgisayarsız ücretsiz VPN](iphone-without-computer.tr.md)
+Adresleri karşılaştırmak için `/check` kullanın. Bağlanmadan önce ilk satıra dokunun, sing-box’ta VPN’i açın ve ikinci satırı kontrol edin. Yalnızca adresin değişmesi VPN’in açık olduğunu kanıtlamaz. `/proxy` komutu yalnızca Telegram için bir proxy sunar; Telegram içinde onaylayın. Kapatmak için Telegram’ın proxy ayarlarını açın.
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
+**Bir arkadaşına anlat** sohbet seçiciyi açar. Kartta yalnızca botun herkese açık bağlantısı bulunur; alıcıyı siz seçer ve göndermeden önce onaylarsınız. Diğer cihazlar için `/android` ve `/desktop` kullanın.
 
-## Telegram · `/start …` · `/stop`
+**Kanal nerede?** Haberler ve yeni sürümler [@ProxyWorkbench](https://t.me/ProxyWorkbench) Telegram kanalında paylaşılır. Bu bir bot değildir: bot kurulum yapar, kanal yalnızca haber yayımlar. Botun ilk ekranında (**Web sitesi** yanında) veya **Çalışıyor** düğmesine bastıktan sonra **Bir arkadaşına anlat** yanında **Kanaldan haberler** seçeneğine dokunun. Mini App’te **Yardım** bölümünü açıp **Bizi takip edin** kısmına bakın. `/links` komutu kanalı, [web sitesini](https://proxyworkbench.com/), GitHub, YouTube, TikTok ve Instagram’ı gösterir. Bir bağlantı yalnızca siz dokunduğunuzda açılır.
 
-Özel bota `/start`, bir boşluk ve tek kullanımlık davet kodunu gönderin. Telegram üzerinden gelen bağlantıda anahtar vardır. Bağlantıyı paylaşmayın. Bot, sahibinin bilgisayarı açıkken en fazla 8 saat çalışır. `/stop` yeni bağlantı almayı durdurur. Aldığınız anahtarı yalnızca sahibi iptal edebilir.
+## Tanıdığınız birinin sunucusunu kullanma
 
-[Proxy Workbench · Telegram (EN/RU)](../../packaging/community/telegram-bot.md)
+Özel bir botun sahibi size ayrı ve tek kullanımlık bir davet kodu verir. Özel sohbette `/start`, bir boşluk ve bu kodu yazın. Yanıttaki sunucu bağlantısını kopyalayın. Karing’de **Add Profile** ve **Import From Clipboard** seçeneklerini seçin ya da uygulamadan QR kodunu başka bir ekrandan tarayın. Bu bağlantı anahtarı içerir; gizli tutun ve bir web sitesine yapıştırmayın.
 
-Bu ücretsiz sunucuları tanımadığınız kişiler yönetir ve hangi siteleri açtığınızı görebilirler. Bu sunucular üzerinden parola girmeyin veya bankacılık işlemi yapmayın. Bu uygulamalar bizim denetimimizde değil. Bu sayfa Telegram’daki adınızı veya telefon numaranızı okumaz.
+Bot, sahibinin bilgisayarı açıkken en fazla sekiz saat çalışır. Erişimden vazgeçmek için `/stop` gönderin; bu yeni sunucu yanıtlarını durdurur. Önceden aldığınız bir anahtarı yalnızca sunucu sahibi iptal edebilir. Kendi botunuzu çalıştırmak için [sahip kurulum kılavuzuna](../../packaging/community/telegram-bot.md) bakın.
+
+## Gizlilik ve yardım
+
+- Ücretsiz sunucuları tanımadığınız kişiler yönetir ve açtığınız siteleri görebilirler. Bu sunucular üzerinden parola girmeyin ve bankacılık işlemi yapmayın.
+- Bu bot Telegram’ın sunucularında çalışır. Yanıt vermek için sohbet numaranızı ve dilinizi kullanır ve bir dakika boyunca istek sayacı tutar. **Çalışıyor** düğmesine dokunduğunuzda tekrar yıldız istememek için bunu sohbet menüsünde hatırlar. Bot sohbet kaydı tutmaz.
+- Mini App, Telegram Web App betiğini `telegram.org` üzerinden yükler ve sunucu listelerini IP adresinizi görebilen GitHub’dan okur. Cloudflare IP adresinizi yalnızca siz **Kontrol** düğmesine dokunduğunuzda görür. Sonuçlar yalnızca açık pencerenin belleğinde kalır. Bot telefon numaranızı, parolanızı veya giriş kodunuzu hiçbir zaman istemez.
+- Telegram açılmıyorsa [Safari](https://proxyworkbench.com/iphone.tr.html) veya [ücretsiz Telegram proxy kılavuzunu](free-telegram-proxy.tr.md) kullanın.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

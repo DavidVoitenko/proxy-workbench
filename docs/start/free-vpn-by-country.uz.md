@@ -13,7 +13,7 @@ order: 5.5
 
 Hozir qaysi mamlakatlarda ishlaydigan bepul VPN serverlari va proksilar borligini ko‘rish uchun jonli [serverlar sahifasini](https://proxyworkbench.com/servers.uz.html) oching. GitHub ochiq ro‘yxatlarni har 3 soatda qayta tekshiradi va faqat sahifani ochgan hamda haqiqiy mamlakatini tasdiqlagan manzillarni qoldiradi. Keyin shu mamlakatni ilovada bir marta bosib tanlang.
 
-**Kerakli tugma: Country (Mamlakat)**
+**Kerakli tugma: Mamlakat**
 
 ## Hozir qaysi mamlakatlarda server borligini ko‘ring
 
@@ -26,9 +26,7 @@ Bu sahifada har bir mamlakat bo‘yicha 100 tagacha eng tez VPN serveri saqlanad
 
 ## O‘sha mamlakatga ulaning
 
-Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
-- **Kompyuter:** Proxy Workbench’ni oching, **Internet**ni tanlang, **Country** (Mamlakat)ni bosing, mamlakat nomi yoki kodini yozing va **You are connected** (Ulandingiz) yozuvini kuting.
+- **Kompyuter:** Proxy Workbench’ni oching, **Internet**ni tanlang, **Mamlakat**ni bosing, mamlakat nomi yoki kodini yozing va **Ulandingiz** yozuvini kuting.
 - **Android:** **Workbench VPN**ni oching, **Mamlakatlar**ni bosing, mamlakatni tanlang va **Ulangan** yozuvini kuting.
 - **iPhone yoki iPad:** [serverlar sahifasida](https://proxyworkbench.com/servers.uz.html) mamlakat qatoridagi **Hiddify** yoki **Nusxalash** tugmasini bosing. Qadamlar: [Kompyutersiz iPhone’da bepul VPN](iphone-without-computer.uz.md).
 
@@ -37,8 +35,8 @@ Mamlakatlarni saralash, serverni yulduzcha bilan qadash va mamlakatni istisno qi
 ## Begona serverlar haqida ochiqchasiga
 
 - **Har bir bepul server begona odamlarga tegishli.** Ular sizning manzilingizni va ochgan saytlaringiz nomini ko‘radi. Ular orqali bankingizni ochmang, parol kiritmang va ish hujjatlari bilan ishlamang ([Bu qanchalik xavfsiz?](is-it-safe.uz.md)).
-- **Jonli ro‘yxat bu lahzalik ko‘rinish.** GitHub tekshiruvi 3 soatgacha oldin GitHub’dan qaysi serverlar javob berganini ko‘rsatadi, tarmog‘ingiz uchun kafolat bermaydi. Ilovamiz ulanishdan oldin serverlarni bevosita qurilmangizdan qayta tekshiradi.
-- **Har bir mamlakat ham doim mavjud emas.** Bepul serverlar paydo bo‘ladi va yo‘qoladi, ayrim kunlarda ba’zi mamlakatlarda server bo‘lmaydi. Ro‘yxatda hech narsa bo‘lmasa, **Search for more** (Yana qidirish, Android’da **Qidirishni davom ettirish**) tugmasini bosing yoki yaqinroq mamlakatni tanlang.
+- **Jonli ro‘yxat bu lahzalik ko‘rinish.** GitHub tekshiruvi ko‘pi bilan 3 soat oldin GitHub’dan qaysi serverlar javob berganini ko‘rsatadi, tarmog‘ingiz uchun kafolat bermaydi. Ilovamiz ulanishdan oldin serverlarni bevosita qurilmangizdan qayta tekshiradi.
+- **Har bir mamlakat ham doim mavjud emas.** Bepul serverlar paydo bo‘ladi va yo‘qoladi, ayrim kunlarda ba’zi mamlakatlarda server bo‘lmaydi. Ro‘yxatda hech narsa bo‘lmasa, **Yana qidirish** (Android’da **Qidirishni davom ettirish**) tugmasini bosing yoki yaqinroq mamlakatni tanlang.
 - **Har kuni bitta aniq mamlakat kerakmi?** O‘sha mamlakatdagi [o‘z proksingiz](own-proxy.uz.md) yoki [o‘z serveringiz](own-server.uz.md) bepul ro‘yxatlardan ancha barqarorroq.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoki [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

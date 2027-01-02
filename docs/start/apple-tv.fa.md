@@ -37,7 +37,7 @@ order: 20.8
 2. در Apple TV مسیر **Settings → Network** را باز کنید و اتصال **Wi-Fi** یا **Ethernet** خود را انتخاب کنید.
 3. **Configure IP** را باز کنید، **Manual** را انتخاب کنید و نشانی IP دستگاه، subnet mask و router (نشانی کانتینر) را که `steps` نشان داده وارد کنید.
 4. **Configure DNS** را باز کنید، **Manual** را انتخاب کنید و نشانی کانتینر را وارد کنید.
-5. در تنظیمات روتر، IPv6 را خاموش کنید تا ترافیک از دروازهٔ فقط IPv4 عبور نکند ([بررسی IPv6](home-gateway.fa.md#بررسی-ipv6)).
+5. در تنظیمات روتر، IPv6 را خاموش کنید تا ترافیک دروازهٔ فقط IPv4 را دور نزند ([بررسی IPv6](home-gateway.fa.md#بررسی-ipv6)).
 
 برای برگرداندن Apple TV به اینترنت عادی، **Configure IP** و **Configure DNS** را دوباره روی **Automatic** بگذارید.
 

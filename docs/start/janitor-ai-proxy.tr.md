@@ -20,7 +20,7 @@ Janitor AI'da (**API Settings → Proxy**), **Proxy** kelimesi bir HTTP veya SOC
 3. Sağlayıcının model listesinden tam **Model Name** (model kimliği) değerini tek bir karakter değiştirmeden kopyalayın.
 4. Bir Janitor AI sohbetinde menüyü açın → **API Settings → Proxy** bölümüne gidin, bir yapılandırma ekleyin ve şu alanları doldurun:
    - **Model Name**: 3. adımdaki tam model kimliği.
-   - **Proxy URL** (API URL): sağlayıcının sohbet tamamlama uç noktası (OpenRouter için: sonuna hiçbir şey eklemeden `https://openrouter.ai/api/v1/chat/completions`).
+   - **Proxy URL** (API URL): sağlayıcının sohbet tamamlama adresi (OpenRouter için: sonuna hiçbir şey eklemeden `https://openrouter.ai/api/v1/chat/completions`).
    - **API Key**: 2. adımdaki API anahtarınız.
 5. **Save Settings** düğmesine basın ve **tarayıcı sekmesini yenileyin** (`F5`). Yenilemezseniz Janitor AI yeni ayarları yok sayabilir.
 
@@ -28,7 +28,7 @@ Janitor AI'da (**API Settings → Proxy**), **Proxy** kelimesi bir HTTP veya SOC
 
 - **`401` veya `403` hatası.** API anahtarını fazladan boşluk olmadan yeniden yapıştırın ve sağlayıcı hesabınızda etkin olduğunu doğrulayın.
 - **`404` hatası veya model bulunamadı.** URL'nin `/chat/completions` ile bittiğinden (OpenRouter için) ve model kimliğinin sağlayıcının sayfasıyla birebir aynı olduğundan emin olun.
-- **`429` hatası (istek sınırı).** Ücretsiz model katmanlarında katı istek sınırları vardır; biraz bekleyin veya başka bir model kimliği seçin.
+- **`429` hatası (istek sınırı).** Ücretsiz modellerde istek sınırları sıkıdır; biraz bekleyin veya başka bir model kimliği seçin.
 - **Janitor AI sitesinin kendisi açılmıyor.** [ChatGPT ve diğer yapay zekâ hizmetleri](ai-services.tr.md) veya [Bir site ya da mesajlaşma uygulaması açılmıyor](site-does-not-open.tr.md) sayfalarına bakın. Ücretli API anahtarlarını güvenilmeyen ücretsiz proxy'ler üzerinden asla göndermeyin ([Ne kadar güvenli?](is-it-safe.tr.md)).
 
-Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

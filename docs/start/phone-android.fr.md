@@ -25,14 +25,14 @@ Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’ave
 
 <img src="../assets/screenshots/open/android-on.webp" alt="Workbench VPN sur un téléphone : connecté, avec le pays et la vitesse" width="260">
 
-**À savoir.** Les serveurs gratuits appartiennent à des inconnus. Leur propriétaire peut voir les sites que vous ouvrez. Vous pouvez y regarder des sites et des vidéos, mais évitez d’y saisir des mots de passe ou d’ouvrir votre banque. Quand l’application utilise une méthode sans serveur, votre fournisseur d’accès voit encore les sites que vous ouvrez.
+**À savoir.** Les serveurs gratuits appartiennent à des inconnus. Leur propriétaire peut voir les sites que vous ouvrez. Vous pouvez y consulter des sites et regarder des vidéos, mais évitez d’y saisir des mots de passe ou d’ouvrir votre banque. Quand l’application utilise une méthode sans serveur, votre fournisseur d’accès voit encore les sites que vous ouvrez.
 
 ## Ce que l’application peut aussi faire
 
 <p><img src="../assets/screenshots/open/android-countries.webp" alt="La page Pays : le plus rapide et la liste, des barres montrent à quelle vitesse chaque pays répond" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="La page Mon serveur ou proxy avec le bouton Vérifier et se connecter" width="260"></p>
 
 - **Choisir un autre pays.** Touchez **Pays** en bas, puis faites votre choix. Au départ, le réglage est **Le plus rapide**. [En savoir plus](choose-country.fr.md)
-- **Utilisation.** Touchez **Usage : tout** sous le pays sur la page principale, puis choisissez **Tout**, **Vidéo** (priorité aux serveurs les plus rapides), **Appels** (voix stable), **Jeux** (réponse la plus rapide) ou **IA** (les services de **Pour les services d’IA**). L’application compare plusieurs serveurs. Sur le réseau mobile, le test de vitesse pour la vidéo, limité à 1 Mo par serveur, attend que vous le lanciez. Votre choix est conservé quand l’application change de serveur. Si aucun serveur ne convient, elle se connecte comme d’habitude et vous l’indique.
+- **Pour quoi faire.** Touchez **Usage : tout** sous le pays sur la page principale, puis choisissez **Tout**, **Vidéo** (priorité aux serveurs les plus rapides), **Appels** (voix stable), **Jeux** (réponse la plus rapide) ou **IA** (les services de **Pour les services d’IA**). L’application compare plusieurs serveurs. Sur le réseau mobile, le test de vitesse pour la vidéo, limité à 1 Mo par serveur, attend que vous le lanciez. Votre choix est conservé quand l’application change de serveur. Si aucun serveur ne convient, elle se connecte comme d’habitude et vous l’indique.
 - **Ce serveur est-il correct ?** Touchez **Plus → Vitesse et adresse**, puis **Vérifier**. [Explication des mots](check-connection.fr.md)
 - **Ce qui s’ouvre avec ce serveur.** Touchez **Plus**, puis **Sites accessibles**. L’application teste YouTube, Telegram, Instagram, les services d’IA et d’autres sites. Touchez-en un qui ne s’est pas ouvert pour que l’application cherche un serveur qui l’ouvre.
 - **Protection.** Touchez **Plus**, puis **Protection**. Choisissez **Standard** (un serveur), **Cloisonnée** (un serveur avec Cloudflare WARP derrière lui : le propriétaire du serveur ne voit pas les sites que vous consultez et Cloudflare ne voit pas votre adresse) ou **Double** (deux serveurs dans deux pays). [En savoir plus](../vpn/double-protection.md)
@@ -61,6 +61,14 @@ Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’ave
 **Après l’installation.** Retirez l’autorisation accordée à l’étape 2 : dans les réglages du téléphone, cherchez « applications inconnues », choisissez votre navigateur et désactivez l’autorisation.
 
 **Ce que l’application peut faire.** Appareil photo : uniquement pour scanner un code, avec l’accord d’Android. Verrouillage du téléphone : uniquement lorsque vous activez le verrouillage de l’application. Installer des applications : uniquement ses propres mises à jour. Elle ne demande pas vos contacts, votre position, vos fichiers ni vos messages.
+
+Ouvrez **Plus → Téléphone → Réglages du téléphone**. Chaque option peut y être désactivée.
+
+- **Vue simple** ne laisse qu’un seul grand bouton. Touchez **Toutes les fonctions** pour revenir.
+- **Mémoriser un serveur par réseau** essaie d’abord le dernier serveur qui a fonctionné. Désactiver cette option efface les choix enregistrés.
+- Sous **Sur la route**, vérifiez la liste avant d’autoriser **Cartes et musique hors du VPN**. Ces applications voient votre adresse IP. Laissez l’interrupteur désactivé pour conserver vos règles habituelles. Une protection plus forte reste prioritaire.
+- **Économiser les données** reporte les mises à jour automatiques au retour du Wi-Fi. Touchez **Mettre à jour les listes maintenant** pour vérifier tout de suite.
+- Pour Tasker, autorisez d’abord l’accès VPN dans Android, puis activez **Autoriser Tasker à contrôler le VPN** et copiez le code avant de quitter l’écran. Désactivez l’option pour révoquer l’accès.
 
 ## Transférer sur un autre téléphone
 
@@ -97,7 +105,7 @@ Google a introduit la [vérification des développeurs Android](https://develope
 1. Si Android propose le parcours d’installation avancé pour les applications non vérifiées, effectuez la configuration unique dans les Options pour les développeurs (y compris son délai d’attente) et installez le fichier `.apk` depuis notre page de téléchargement. Vérifiez toujours le SHA-256 à cet endroit et ne désactivez jamais les avertissements contre les logiciels malveillants.
 2. Pour installer par câble USB depuis un ordinateur sans ce délai d’attente, suivez les étapes ci-dessous. Google continue d’autoriser l’installation USB via `adb` comme auparavant.
 
-Dans Proxy Workbench sur votre ordinateur, ouvrez **Toutes les méthodes et réglages → Téléphone et autres appareils → Téléphone Android**, puis appuyez sur **Installer sur le téléphone par câble**. La fiche surveille le téléphone et indique à quelle étape vous vous trouvez.
+Dans Proxy Workbench sur votre ordinateur, ouvrez **Toutes les méthodes et réglages → Connecter un téléphone, une télé, une console ou un routeur → Téléphone Android**, puis appuyez sur **Installer sur le téléphone par câble**. La fiche surveille le téléphone et indique à quelle étape vous vous trouvez.
 
 1. **Branchez le téléphone avec le câble.** Utilisez un câble USB de données, pas seulement de charge.
 2. **Activez le débogage USB.**
@@ -120,7 +128,7 @@ Le téléphone doit avoir Android 8 ou une version plus récente. Si la même ve
 - **Android Auto ne démarre pas, ou les chats RCS et les appels Wi-Fi n’arrivent pas.** Touchez **Plus**, puis **Applications utilisant le VPN**, et désactivez **Android Auto** ou **SMS, chats RCS et appels Wi-Fi** au-dessus de la liste. [En savoir plus](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
 - **PayPal, eBay ou une banque demande une vérification supplémentaire ou bloque le compte.** Ne vous y connectez pas via un serveur gratuit. Activez [**Banques, paiements et comptes vendeur**](../phone/phone-extras.md#banks-payments-and-seller-accounts), et ces sites passeront en dehors.
 - **Une application manque dans la liste.** Activez **Afficher les applis système** au-dessus ou saisissez son nom. [En savoir plus](../phone/phone-extras.md#an-app-is-not-in-the-list)
-- **Seuls quelques sites s’ouvrent, comme les banques.** Consultez [Les sites autorisés sont les seuls à s’ouvrir](allowed-sites-only.fr.md).
+- **Seuls quelques sites s’ouvrent, comme les banques.** Consultez [Seuls les sites autorisés s’ouvrent](allowed-sites-only.fr.md).
 
 ## Pour les utilisateurs avertis
 

@@ -97,7 +97,7 @@ Google ने [Android Developer Verification](https://developer.android.com/dev
 1. अगर Android बिना सत्यापित ऐप के लिए उन्नत इंस्टॉलेशन विकल्प देता है, तो Developer options में एक बार का सेटअप (उसकी इंतज़ार की अवधि समेत) पूरा करें और हमारे डाउनलोड पेज से `.apk` इंस्टॉल करें। वहाँ हमेशा SHA-256 जाँचें और मैलवेयर की चेतावनियाँ कभी बंद न करें।
 2. उस इंतज़ार के बिना कंप्यूटर से USB केबल के ज़रिए इंस्टॉल करने के लिए नीचे दिए चरण अपनाएँ। Google पहले की तरह `adb` से USB इंस्टॉलेशन की अनुमति देता है।
 
-अपने कंप्यूटर पर Proxy Workbench में **All ways and settings → Phone and other devices → Android phone** खोलें, फिर **Install on the phone by cable** दबाएँ। कार्ड फ़ोन को देखता है और बताता है कि आप किस चरण पर हैं।
+अपने कंप्यूटर पर Proxy Workbench में **सभी तरीके और सेटिंग्स → फ़ोन और अन्य डिवाइस → Android फ़ोन** खोलें, फिर **केबल से फ़ोन में इंस्टॉल करें** दबाएँ। कार्ड फ़ोन को देखता है और बताता है कि आप किस चरण पर हैं।
 
 1. **फ़ोन को केबल से जोड़ें।** ऐसा USB केबल इस्तेमाल करें जो डेटा ले जाए, सिर्फ़ चार्जिंग नहीं।
 2. **USB debugging चालू करें।**
@@ -105,9 +105,9 @@ Google ने [Android Developer Verification](https://developer.android.com/dev
    - **Samsung:** **सेटिंग्स → फ़ोन के बारे में → Software information** → **Build number** पर 7 बार टैप करें, फिर **Developer options → USB debugging** (अगर Samsung इंस्टॉल रोके, तो **सुरक्षा और गोपनीयता** में **Auto Blocker** बंद करें)।
    - **Xiaomi:** **सेटिंग्स → फ़ोन के बारे में** → **OS version** पर 7 बार टैप करें, फिर **Additional settings → Developer options** → **USB debugging** और **Install via USB** चालू करें।
 3. **फ़ोन पर इस कंप्यूटर को अनुमति दें।** स्क्रीन अनलॉक करें और जब फ़ोन USB debugging के बारे में पूछे, तो **अनुमति दें** पर टैप करें।
-4. **Install दबाएँ।** प्रोग्राम फ़ोन से उसके प्रोसेसर का प्रकार पूछता है, आपके बटन दबाने के बाद ही मेल खाने वाली रिलीज़ APK डाउनलोड करता है, और SHA-256 व प्रोजेक्ट के साइनिंग सर्टिफ़िकेट दोनों की जाँच करता है।
+4. **इंस्टॉल करें** दबाएँ। प्रोग्राम फ़ोन से उसके प्रोसेसर का प्रकार पूछता है, आपके बटन दबाने के बाद ही मेल खाने वाली रिलीज़ APK डाउनलोड करता है, और SHA-256 व प्रोजेक्ट के साइनिंग सर्टिफ़िकेट दोनों की जाँच करता है।
 
-अगर कंप्यूटर पर Android Platform Tools (`adb`) नहीं है, तो कार्ड Google का आधिकारिक लिंक ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)) दिखाता है। ZIP डाउनलोड करें, उसे अपने **Downloads** फ़ोल्डर में इस तरह अनपैक करें कि `platform-tools` उसके अंदर हो, और **Check again** दबाएँ (या `platform-tools` को सामान्य Android SDK फ़ोल्डर में रखें: Windows पर `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS पर `~/Library/Android/sdk/`, Linux पर `~/Android/Sdk/`)। प्रोग्राम `adb` को चुपचाप कभी डाउनलोड नहीं करता।
+अगर कंप्यूटर पर Android Platform Tools (`adb`) नहीं है, तो कार्ड Google का आधिकारिक लिंक ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)) दिखाता है। ZIP डाउनलोड करें, उसे अपने **Downloads** फ़ोल्डर में इस तरह अनपैक करें कि `platform-tools` उसके अंदर हो, और **फिर जाँचें** दबाएँ (या `platform-tools` को सामान्य Android SDK फ़ोल्डर में रखें: Windows पर `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS पर `~/Library/Android/sdk/`, Linux पर `~/Android/Sdk/`)। प्रोग्राम `adb` को चुपचाप कभी डाउनलोड नहीं करता।
 
 फ़ोन में Android 8 या नया वर्शन चाहिए। अगर वही या नया वर्शन पहले से इंस्टॉल है, तो कार्ड यह बता देता है। किसी और के हस्ताक्षर वाली कॉपी कभी अपने आप नहीं हटाई जाती। फ़ोन पर ऐप इंस्टॉल होकर खुल जाने के बाद **Developer options** में **USB debugging** फिर से बंद कर दें।
 
@@ -126,6 +126,6 @@ Google ने [Android Developer Verification](https://developer.android.com/dev
 
 - **पता अपने आप बदलें।** **और → जानकार लोगों के लिए → पता अपने आप बदलें** में हर 10, 30 या 60 मिनट चुनें। ऐप साथ में दूसरा सर्वर ढूँढता है और उसके काम करने पर ही उस पर जाता है।
 - **अपना सर्वर।** **और → मेरा सर्वर या प्रॉक्सी** वाला फ़ील्ड `vless://…` जैसे लिंक भी लेता है। [अपना सर्वर](i-have-a-key.hi.md)
-- **कंप्यूटर से अपने सर्वर जोड़ें।** कंप्यूटर पर **All ways and settings** (सभी तरीके और सेटिंग) दबाएँ, फिर **Connect a phone, a TV, a console or a router** (फ़ोन, टीवी, कंसोल या राउटर कनेक्ट करें)। **Android** चुनकर कोड पर कैमरा रखें। इससे ऐप फ़ोन पर आ जाएगा। **The app is installed** (ऐप इंस्टॉल हो गया) दबाएँ। अपने सर्वर वाला अगला कोड ऐप में स्कैन करें: **और → मेरा सर्वर या प्रॉक्सी → QR कोड स्कैन करें**।
+- **कंप्यूटर से अपने सर्वर जोड़ें।** कंप्यूटर पर **सभी तरीके और सेटिंग्स** दबाएँ, फिर **फ़ोन, टीवी, कंसोल या राउटर जोड़ें**। **Android फ़ोन** चुनकर कोड पर कैमरा रखें। इससे ऐप फ़ोन पर आ जाएगा। **ऐप इंस्टॉल हो गया है** दबाएँ। अपने सर्वर वाला अगला कोड ऐप में स्कैन करें: **और → मेरा सर्वर या प्रॉक्सी → QR कोड स्कैन करें**।
 
 कुछ काम नहीं कर रहा? किसी AI से पूछें या [Telegram](https://t.me/david1799) या [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) पर प्रोजेक्ट को लिखें।

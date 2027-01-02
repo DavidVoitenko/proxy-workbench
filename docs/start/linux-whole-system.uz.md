@@ -11,7 +11,7 @@ order: 36
 
 [English](linux-whole-system.md)
 
-Brauzer proksi sozlamalari terminal vositalari, fon xizmatlari va ko‘plab Linux ilovalarini to‘g‘ridan-to‘g‘ri qoldiradi. Tayyor buyruq va tekshiruv bilan butun Linux kompyuterini bitta manzil orqali yo‘naltirishingiz mumkin.
+Brauzer proksi sozlamalari terminal vositalari, fon xizmatlari va ko‘plab Linux ilovalarini proksidan tashqarida qoldiradi. Tayyor buyruq va tekshiruv bilan butun Linux kompyuterini bitta manzil orqali yo‘naltirishingiz mumkin.
 
 To‘liq himoya (`--device --kill-switch`) root sifatida ishlaydi va Linux yadrosi 5.12 yoki undan yangisini talab qiladi (avtomatik ishga tushish uchun esa `systemd`). Har bir foydalanuvchi alohida kalitlarni saqlaydi, shuning uchun har bir qadamda `sudo` ni qoldiring.
 
@@ -39,12 +39,12 @@ To‘liq himoya (`--device --kill-switch`) root sifatida ishlaydi va Linux yadro
    sudo systemctl enable --now proxy-workbench-vpn.service
    ```
 
-Oynali Linux ish stolida (desktop) buning o‘rniga **Internet → All ways and settings → Entire computer** (Barcha usullar va sozlamalar → Butun kompyuter) bandini yoqing (`polkit`/`pkexec` kerak bo‘ladi; [VPN orqali nimalar o‘tishini tanlash](whole-computer.uz.md) sahifasiga qarang).
+Oynali Linux ish stolida (desktop) buning o‘rniga **Internet → Barcha usullar va sozlamalar → Butun kompyuter** bandini yoqing (`polkit`/`pkexec` kerak bo‘ladi; [VPN orqali nimalar o‘tishini tanlash](whole-computer.uz.md) sahifasiga qarang).
 
 ## Ishlamasa
 
 - **Boshqa VPN (WireGuard, Tailscale) faol.** `--device` o‘sha tunnel saqlanib qolishi uchun rad etadi; avval uni o‘chiring yoki to‘g‘ridan-to‘g‘ri SSH orqali kiring.
-- **Root kalit yo‘q deyapti.** `add` buyrug‘ini `sudo` siz ishlatish kalitlarni oddiy foydalanuvchiga saqlagan; `sudo proxy-workbench unblock add` buyrug‘ini bajaring.
+- **Root kalit yo‘q deyapti.** `add` buyrug‘ini `sudo`siz ishlatish kalitlarni oddiy foydalanuvchiga saqlagan; `sudo proxy-workbench unblock add` buyrug‘ini bajaring.
 - **Kiruvchi xizmat porti ochiq qolishi kerak.** `--open-port PORT` qo‘shing (xostning o‘zidagi TCP; Docker konteynerlari kill switch orqali bloklangan holda qoladi).
 - **Batafsil ma’lumot.** [Ekransiz Linux server](../vpn/linux-server.md) sahifasiga qarang.
 

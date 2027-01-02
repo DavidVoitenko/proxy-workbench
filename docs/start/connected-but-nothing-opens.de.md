@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "Verbunden, aber nichts öffnet sich"
-description: "Fünf Gründe in der richtigen Prüfungsreihenfolge, wenn das VPN als eingeschaltet gilt und Seiten leer bleiben."
+description: "Fünf Gründe, die Sie der Reihe nach prüfen, wenn das VPN als eingeschaltet angezeigt wird und Seiten leer bleiben."
 entrance: both
 order: 1.5
 ---
@@ -24,15 +24,15 @@ Klicken Sie auf **Trennen** und öffnen Sie eine beliebige Website.
 
 ## 2. Datum und Uhrzeit
 
-Bei einer falschen Uhr antworten Websites und Server nicht. Die App weist darauf hin und zeigt **Datum und Uhrzeit öffnen**. Stellen Sie die Uhrzeit richtig ein und verbinden Sie sich erneut.
+Wenn Datum oder Uhrzeit falsch eingestellt sind, antworten Websites und Server nicht. Die App weist darauf hin und zeigt **Datum und Uhrzeit öffnen**. Stellen Sie die Uhrzeit richtig ein und verbinden Sie sich erneut.
 
 ## 3. Der Server
 
 Lesen Sie die große Zeile. Ein kostenloser Server kann beim Verbinden funktionieren und eine Minute später ausfallen.
 
 - **Schwache Verbindung:** Warten Sie eine Minute, die App wählt einen anderen Server aus.
-- **Sie sind verbunden:** Klicken Sie auf **Geschwindigkeit und Sauberkeit** und dann in einer schlechten Karte auf **Anderer Server**. [Was die Karten bedeuten](check-connection.de.md).
-- **Eingeschaltet, ohne Server:** Es liegt kein Server dazwischen, deshalb lässt sich nur ein Teil der Sperren umgehen. Klicken Sie auf **Über einen Server verbinden**.
+- **Sie sind verbunden:** Klicken Sie auf **Geschwindigkeit und Sauberkeit** und dann bei einer schlechten Karte auf **Anderer Server**. [Was die Karten bedeuten](check-connection.de.md).
+- **Eingeschaltet, ohne Server:** Es ist kein Server dazwischen, deshalb lässt sich nur ein Teil der Sperren umgehen. Klicken Sie auf **Über einen Server verbinden**.
 
 ## 4. Ein anderes VPN oder ein Filter
 

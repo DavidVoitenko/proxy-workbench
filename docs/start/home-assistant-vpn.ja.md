@@ -17,16 +17,15 @@ order: 34.2
 
 ## ローカルにインストールする
 
-1. Proxy Workbench をインストールしたパソコンで、書き込み可能なフォルダーに移動して次のコマンドを実行します。新しいフォルダー名を指定してください。
+1. Proxy Workbench をインストールしたパソコンで、書き込み可能なフォルダーに移動して次のコマンドを実行します（新しいフォルダー名を指定してください）。
 
    ```sh
    python -m proxy_workbench.vpn.home_assistant pw_home
    ```
 
-2. `.dockerignore` を含むフォルダー全体を、ローカルの Samba 共有などを使って Home Assistant の `/addons/pw_home` にコピーします。このフォルダーにはキーを置かないでください。
-3. <b>設定 → アプリ → アプリストア</b>（旧 <b>アドオン</b>）を開きます。メニューで更新を確認し、ローカルアプリの中から <b>Proxy Workbench Home</b> を見つけて<b>インストール</b>を選びます。ビルドには、お使いのバージョン用に公開されたイメージが必要です。[Supervisor の手順](https://developers.home-assistant.io/docs/apps/tutorial/)を参照してください。
-4. <b>設定</b>（Configuration）を開きます。`server` に、TLS または Reality を使った自分の VLESS リンクを 1 つ貼り付けます。`password` には、空白を含まない 12 から 255 文字の印字可能な ASCII 文字で、新しいランダムなパスワードを設定します。設定とバックアップには両方の秘密情報が含まれるため、アクセスを制限してください。
-5. 信頼できる自宅ネットワークでのみ、`7890/tcp` のホストポートが空いていれば `7890` に設定します。`enabled` を true にして保存し、<b>開始</b>を押します。アプリは手動で起動します。起動するたびに、VPN コンポーネントを新しい一時フォルダーにダウンロードします。
+   `.dockerignore` と `translations` を含むフォルダー全体を、Samba などを使って Home Assistant の `/local_apps/pw_home`（旧 `/addons/pw_home`）にコピーします。このフォルダーにはキーを置かないでください。
+2. <b>設定 → アプリ → アプリストア</b>（旧 <b>アドオン</b>）を開きます。メニューで更新を確認し、ローカルアプリの中から <b>Proxy Workbench Home</b> を見つけて<b>インストール</b>を選びます。ビルドには、お使いのバージョン用に公開されたイメージが必要です。[Supervisor の手順](https://developers.home-assistant.io/docs/apps/tutorial/)を参照してください。
+3. <b>設定</b>（Configuration）を開きます。`server` に、TLS または Reality を使った自分の VLESS リンクを 1 つ貼り付け、`password` には空白を含まない 12〜255 文字の印字可能な ASCII 文字（半角の英数字や記号）で新しいランダムなパスワードを設定します。設定とバックアップには両方の秘密情報が含まれるため、アクセスを制限してください。信頼できる自宅ネットワークでのみ、`7890/tcp` のホストポートが空いていれば `7890` に設定し、`enabled` を true にして保存し、<b>開始</b>を押します。アプリは手動で起動し、起動するたびに VPN コンポーネントを新しい一時フォルダーにダウンロードします。
 
 ## アプリを 1 つ接続して確認する
 
@@ -38,4 +37,4 @@ order: 34.2
 
 クライアントのプロキシ設定を元に戻します。アプリを停止し、`enabled` をオフにしてホストポートを空にし、保存します。使わなくなったら、秘密情報を削除するかアプリをアンインストールしてください。
 
-うまくいきませんでしたか？AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。
+うまくいかない場合は、AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

@@ -2,7 +2,7 @@
 layout: guide
 lang: az
 title: "Amazon Fire planşetində VPN"
-description: "Fire planşetinizdə Fire OS 7 və ya daha köhnə versiyanın işlədiyini yoxlayın, sonra Workbench VPN quraşdırın və ya Wi-Fi proxy istifadə edin."
+description: "Fire planşetinizdə Fire OS 7 və ya daha yeni versiyanın işlədiyini yoxlayın, sonra Workbench VPN quraşdırın və ya Wi-Fi proxy istifadə edin."
 entrance: open
 order: 3.7
 ---
@@ -21,7 +21,7 @@ Fire OS versiyasını görmək üçün **Settings → Device Options → System 
 - [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (Android 9 əsasında) də uyğundur.
 - Fire OS 6 (Android 7.1 əsasında) və ya daha köhnə: Workbench VPN Android 8 və ya daha yeni versiya tələb edir və quraşdırılmayacaq. [Telefondan](share-from-phone.az.md) və ya [kompüterdən](tv-console-router.az.md#old-phone) Wi-Fi proxy, yaxud [yönləndirici](home-router.az.md) istifadə edin.
 
-## Fire OS 7-də Android tətbiqini quraşdırın
+## Fire OS 7 və daha yeni versiyalarda Android tətbiqini quraşdırın
 
 1. Planşetdə Silk Browser-i açın, [yükləmə səhifəsinə](https://proxyworkbench.com/download.az.html#android) keçin və `ARM64` `.apk` faylını yükləyin. Quraşdırılmasa, `ARMv7` faylını sınayın.
 2. **Settings → Security & Privacy → Apps from Unknown Sources** (və ya Install unknown apps) bölməsini açın.

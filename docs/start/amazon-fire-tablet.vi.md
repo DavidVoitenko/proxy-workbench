@@ -11,7 +11,7 @@ order: 3.7
 
 [English](amazon-fire-tablet.md)
 
-Máy tính bảng Amazon Fire không có Google Play, và các bản Fire OS cũ quá cũ để chạy Workbench VPN (ứng dụng Android).
+Máy tính bảng Amazon Fire không có Google Play, và các bản Fire OS đời cũ quá cũ để chạy Workbench VPN (ứng dụng Android).
 
 ## Kiểm tra phiên bản Fire OS
 
@@ -36,7 +36,7 @@ Máy chủ miễn phí thuộc về người lạ, và họ có thể thấy b�
 
 - **“There was a problem parsing the package.”** Thường là do máy tính bảng chạy Fire OS 6 trở về trước (Android 7.1 trở về trước), hoặc tệp tải chưa xong. Hãy xóa tệp và kiểm tra phiên bản Fire OS trước.
 - Lỗi sai kiến trúc (wrong architecture). Hãy thử tệp `.apk` bản `ARMv7` trên cùng trang tải xuống.
-- Cảnh báo nhà phát triển không xác định. Điều này bình thường khi cài ngoài Amazon Appstore. Nếu cảnh báo nhắc đến phần mềm độc hại hoặc vi-rút, hãy dừng lại và không tắt bảo vệ bảo mật.
+- Cảnh báo nhà phát triển không xác định. Điều này bình thường khi cài ngoài Amazon Appstore. Nếu cảnh báo nhắc đến phần mềm độc hại hoặc vi-rút, hãy dừng lại và không tắt tính năng bảo vệ bảo mật.
 - Cần cách khác. Chia sẻ VPN qua proxy Wi-Fi từ [máy tính](tv-console-router.vi.md#old-phone) hoặc [điện thoại Android](share-from-phone.vi.md).
 
 Có gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

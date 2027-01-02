@@ -52,15 +52,15 @@ GitHub 上的检测程序通过每个 SOCKS5 或 MTProto 代理发送两次 Tele
 
 以下列表只检测网页访问情况。代理能否用于 Telegram，还需要在应用中试一下。
 
-- **通过实时列表** 打开 [servers.zh-CN.html](https://proxyworkbench.com/servers.zh-CN.html#links-proxies)，复制 `proxies/socks5.txt`。GitHub 每 3 小时检测并更新一次。如果打不开 GitHub，请使用“**镜像**”链接。将其中一个地址粘贴到 Telegram 的代理设置中。
-- **通过电脑应用** 选择“**检测 → 更多设置**”，在“**代理用途**”下选择“**Telegram 网页版**”，点击“**查找**”。点击“**复制**”可获取可用地址列表。也可以开启“**网关**”（`127.0.0.1:8899`），再点击“**在 Telegram Desktop 中打开**”。请参阅[查找免费代理](find-free-proxies.zh-CN.md)和[让程序只用一个地址](one-address.zh-CN.md)。
-- **通过 Android 手机** 在 **Workbench VPN** 中打开“**更多 → 免费代理 → 查找代理**”，按 **SOCKS5** 筛选，复制一个地址并粘贴到 Telegram 的代理设置中。
+- **通过实时列表：** 打开 [servers.zh-CN.html](https://proxyworkbench.com/servers.zh-CN.html#links-proxies)，复制 `proxies/socks5.txt`。GitHub 每 3 小时检测并更新一次。如果打不开 GitHub，请使用“**镜像**”链接。将其中一个地址粘贴到 Telegram 的代理设置中。
+- **通过电脑应用：** 选择“**检测 → 更多设置**”，在“**代理用途**”下选择“**Telegram 网页版**”，点击“**查找**”。点击“**复制**”可获取可用地址列表。也可以开启“**网关**”（`127.0.0.1:8899`），再点击“**在 Telegram Desktop 中打开**”。请参阅[查找免费代理](find-free-proxies.zh-CN.md)和[让程序只用一个地址](one-address.zh-CN.md)。
+- **通过 Android 手机：** 在 **Workbench VPN** 中打开“**更多 → 免费代理 → 查找代理**”，按 **SOCKS5** 筛选，复制一个地址并粘贴到 Telegram 的代理设置中。
 
 ## 使用免费 Telegram 代理前要知道的事
 
-- **语音和视频通话** “**Telegram 网页版**”只检测公开网页，不测试通话。大多数免费 SOCKS5 代理和本地网关无法转发 UDP 流量。要通话，请一键连接并开启[**整台电脑**](whole-computer.zh-CN.md)，或在 Android 的 **Workbench VPN** 中使用支持 UDP 的服务器。
-- **有效期短** 免费代理很快就会失效。请在使用前重新检测。
-- **安全性** 免费代理由陌生人运营。Proxy Workbench 绝不会索要您的 Telegram 登录验证码或密码（[Telegram 常见问题](https://telegram.org/faq)）。消息仍由 Telegram 照常加密。
-- **自己的代理** 如果您有自己的 SOCKS5 或 MTProto 列表，请参阅[迁移个人 SOCKS5 和 MTProto 设置](../gateway/telegram-profile.md)。
+- **语音和视频通话：** “**Telegram 网页版**”只检测公开网页，不测试通话。大多数免费 SOCKS5 代理和本地网关无法转发 UDP 流量。要通话，请一键连接并开启[**整台电脑**](whole-computer.zh-CN.md)，或在 Android 的 **Workbench VPN** 中使用支持 UDP 的服务器。
+- **有效期短：** 免费代理很快就会失效。请在使用前重新检测。
+- **安全性：** 免费代理由陌生人运营。Proxy Workbench 绝不会索要您的 Telegram 登录验证码或密码（[Telegram 常见问题](https://telegram.org/faq)）。消息仍由 Telegram 照常加密。
+- **自己的代理：** 如果您有自己的 SOCKS5 或 MTProto 列表，请参阅[迁移个人 SOCKS5 和 MTProto 设置](../gateway/telegram-profile.md)。
 
 遇到问题？请询问 AI，或通过 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 联系项目团队。

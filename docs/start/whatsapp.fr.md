@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "Messages et appels WhatsApp"
-description: "Réparez les appels WhatsApp via un VPN avec UDP, ou lancez le proxy officiel WhatsApp pour les messages."
+description: "Corrigez les problèmes d’appels WhatsApp via un VPN avec UDP, ou lancez le proxy officiel WhatsApp pour les messages."
 entrance: open
 order: 30
 ---
@@ -11,7 +11,7 @@ order: 30
 
 [English](whatsapp.md)
 
-Les messages WhatsApp ne partent pas, ou les appels audio et vidéo restent bloqués sur reconnexion et coupent.
+Les messages WhatsApp ne partent pas, ou les appels audio et vidéo restent en reconnexion et coupent.
 
 ## Appels et messages sur un téléphone Android
 
@@ -26,14 +26,21 @@ Les messages WhatsApp ne partent pas, ou les appels audio et vidéo restent bloq
 
 ## Proxy pour les messages sans VPN sur le téléphone
 
-1. Sur un ordinateur Linux avec Docker, utilisez `proxy-workbench whatsapp-proxy`. Vérifiez le plan (`plan`), contrôlez l’image, puis démarrez le proxy (`start`) et affichez les instructions (`guide`) ([Guide du proxy WhatsApp](../gateway/whatsapp-proxy.md)).
-2. Utilisez un réseau de confiance. Toute personne pouvant atteindre les ports ouverts peut utiliser le proxy. Sur votre téléphone, ouvrez Paramètres WhatsApp → Stockage et données → Proxy et saisissez l’adresse ([FAQ proxy WhatsApp](https://faq.whatsapp.com/520504143274092)).
+1. Sur votre serveur Linux avec Docker, remplacez l’exemple par son adresse IPv4 privée. Utilisez un réseau de confiance. Toute personne pouvant atteindre les ports TCP 443 et 587 peut utiliser le proxy.
+
+   ```sh
+   proxy-workbench chat-proxy whatsapp --host 192.168.40.2 --confirm
+   ```
+
+2. Lisez le plan et saisissez `yes` pour télécharger l’image officielle et la démarrer. Omettez `--confirm` pour un simple aperçu. Enregistrez la commande affichée avec `--stop`.
+3. Scannez le code QR sur un téléphone qui peut joindre le serveur. Ouvrir le lien peut envoyer l’adresse à WhatsApp. Pour une configuration manuelle, allez dans **Paramètres → Stockage et données → Proxy** ([aide WhatsApp](https://faq.whatsapp.com/520504143274092)).
+4. Pour terminer, désactivez le proxy sur le téléphone et lancez la commande enregistrée. Pour les fichiers de configuration privés et la commande `whatsapp-proxy` existante, consultez le [guide du serveur](../gateway/whatsapp-proxy.md).
 
 Le proxy intégré de WhatsApp transporte les textes et les médias, pas les appels audio ou vidéo. Les messages restent chiffrés de bout en bout par WhatsApp.
 
 ## Si ça n’a pas marché
 
-- Les appels ne cessent de se reconnecter. Certains serveurs gratuits bloquent ou perdent l’UDP. Cliquez sur **Un autre serveur** ou choisissez un pays plus proche. Pour des appels réguliers, [votre propre serveur](own-server.fr.md) est plus stable.
+- Les appels ne cessent de se reconnecter. Certains serveurs gratuits bloquent ou perdent l’UDP. Cliquez sur **Autre serveur** ou choisissez un pays plus proche. Pour des appels réguliers, [votre propre serveur](own-server.fr.md) est plus stable.
 - WhatsApp Web fonctionne, mais pas l’application de bureau. Vérifiez que **Tout l’ordinateur** est activé.
 - Les messages s’arrêtent après l’arrêt du proxy Docker. Désactivez le réglage proxy dans WhatsApp.
 

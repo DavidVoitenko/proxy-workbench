@@ -27,7 +27,7 @@ order: 34
 
 **Kiedy lepszy będzie inny sposób:**
 
-Jeśli nie masz stale włączonego komputera z Linuksem podłączonego kablem, ten poradnik nie będzie dla Ciebie. Xbox, Apple TV i większość telewizorów Samsung lub LG nie ma pola na proxy, więc przez bramę ich ruch idzie przez VPN bez zmian w routerze. Bez serwera Linux są inne sposoby:
+Jeśli nie masz stale włączonego komputera z Linuksem podłączonego kablem, brama Docker nie będzie dla Ciebie. Nadal możesz uruchomić [bramę sieciową na Macu lub Windows](#bez-linuksa-na-macu-lub-windows) dla wybranych urządzeń (HTTP i HTTPS z widoczną nazwą strony) albo użyć [trybu samego DNS dla telewizora](#jeśli-możesz-zmienić-tylko-dns), jeśli telewizor pozwala zmienić tylko DNS. Są też inne sposoby:
 
 - [Xbox](xbox.pl.md): mobilny hotspot w Windows, kabel Ethernet z komputera z Windows albo router.
 - [PlayStation](playstation.pl.md) i [Nintendo Switch](nintendo-switch.pl.md): proxy z telefonu z Androidem albo komputera.
@@ -40,9 +40,26 @@ Na tym komputerze z Linuksem uruchamiasz jeden kontener, a na urządzeniu zmieni
 
 ### Jeśli możesz zmienić tylko DNS
 
-DNS podaje urządzeniu adres strony. Trasę wybiera brama. Nawet jeśli DNS zwróci adres kontenera, nazwa strony na początku połączenia (SNI) może być ukryta. Przeglądarka może pobierać kilka stron przez jedno połączenie do wspólnego serwera. Brama nie potrafi odczytać nazw wewnątrz szyfrowanych żądań. Aplikacja z własnym DNS może łączyć się bezpośrednio.
+Na komputerze Mac lub Windows możesz uruchomić mały tryb samego DNS dla telewizora, który pozwala zmienić tylko DNS:
 
-Nie ma tutaj trybu samego DNS. Jeśli już zmieniłeś DNS, przywróć poprzednią wartość. Możesz [użyć routera z własnym serwerem](home-router.pl.md). Dla aplikacji z polami proxy, użytkownika i hasła zobacz [Home Assistant](home-assistant-vpn.pl.md).
+```sh
+python -m proxy_workbench.vpn.home.desktop tv --host 192.168.1.10 --device 192.168.1.60 --port 19101 --site example.com --router-dns 192.168.1.1 --allow-direct
+```
+
+Jak to działa:
+
+- Odpowiedzi dostają tylko urządzenia wskazane przez `--device`. To nie jest otwarty serwer DNS, a każde żądanie ma ścisłe limity rozmiaru i liczby zapytań.
+- Dla każdej strony wymienionej w `--site` (i jej poddomen) DNS odpowiada adresem tego komputera oraz odrzuca skróty IPv6 i HTTPS/SVCB.
+- Połączenia HTTPS z widoczną nazwą strony (SNI) są przekazywane bez zmian przez stały port Twojego osobistego serwera (`--port`). Ten port musi wskazywać na Twój własny serwer TLS, Reality lub WireGuard z wyłączonym ukrywaniem adresu i włączoną pojedynczą ochroną.
+- Pozostałe strony i ich zapytania DNS idą bezpośrednio przez `--router-dns`. Musisz podać `--allow-direct`, aby jawnie to potwierdzić.
+
+Uczciwe ograniczenia:
+
+- Obsługiwany jest tylko HTTPS z widoczną nazwą strony. Szyfrowane ClientHello (ECH) oraz aplikacje z własnym DNS nie są przechwytywane.
+- Jeśli włączona jest silniejsza ochrona (odcinanie internetu przy zerwaniu połączenia, ukrywanie adresu, podwójna ochrona lub Tor), program nie uruchomi się.
+- Aby wrócić do zwykłych ustawień, zatrzymaj polecenie klawiszami `Ctrl+C` i przestaw DNS telewizora z powrotem na **Automatycznie**.
+
+W kontenerze Docker na Linuksie nadal nie ma trybu samego DNS. Możesz też [użyć routera z własnym serwerem](home-router.pl.md). Dla aplikacji z polami proxy, użytkownika i hasła zobacz [Home Assistant](home-assistant-vpn.pl.md).
 
 ### Jeśli korzystasz ze Starlink
 
@@ -134,7 +151,7 @@ Urządzenie znajdujące się również w `PW_VPN_DEVICES` zostaje zablokowane: t
 PW_VPN_KIDS='192.168.1.60, 192.168.1.61'
 ```
 
-Dla tych urządzeń kontener blokuje strony dla dorosłych: około 48 000 nazw z publicznej [listy Stevena Blacka](https://github.com/StevenBlack/hosts) wraz ze wszystkim poniżej nich. Listę pobiera przez VPN i odnawia raz w tygodniu. Jeśli odnowienie się nie powiedzie, zostaje stara lista. Jeśli nie ma żadnej listy, jak przy pierwszym uruchomieniu, te urządzenia zostają **bez internetu**, dopóki lista się nie pobierze.
+Dla tych urządzeń kontener blokuje strony dla dorosłych: około 48 000 nazw z publicznej [listy Stevena Blacka](https://github.com/StevenBlack/hosts) wraz z ich poddomenami. Listę pobiera przez VPN i odnawia raz w tygodniu. Jeśli odnowienie się nie powiedzie, zostaje stara lista. Jeśli nie ma żadnej listy, jak przy pierwszym uruchomieniu, te urządzenia zostają **bez internetu**, dopóki lista się nie pobierze.
 
 **To pomoc, nie gwarancja.** Kontener zna tylko nazwy z listy, więc nowa strona przejdzie, tak samo jak obrazki w wyszukiwarce, komunikatorach i mediach społecznościowych. Dziecko może to obejść przez internet mobilny, inny VPN albo proxy na urządzeniu, inny adres lub bramę w ustawieniach sieci, włączone w routerze IPv6 albo przeglądarkę ukrywającą nazwy stron. Kontener nie może też włączyć filtra rodzinnego usługi DNS dla jednego urządzenia, bo używa jednego DNS dla wszystkich. Włącz też kontrolę rodzicielską na telefonie, konsoli lub telewizorze.
 
@@ -160,6 +177,38 @@ Kontener obsługuje wyłącznie IPv4. Jeśli router przydziela IPv6, urządzenia
 
 - **Jak to rozpoznać:** szczegóły sieci urządzenia pokazują adres IPv6 lub DNS IPv6 (długie adresy z dwukropkami `:`), strona sprawdzająca IP pokazuje Twój zwykły adres lub kraj zamiast kraju VPN albo strony nadal się otwierają, gdy żaden serwer VPN nie odpowiada.
 - **Jak to naprawić:** najpierw wyłącz IPv6 w ustawieniach routera (większość telewizorów, konsol i telefonów nie ma własnego przełącznika IPv6). W Windows możesz też wyłączyć **Protokół internetowy w wersji 6 (TCP/IPv6)** we właściwościach karty sieciowej.
+
+## Bez Linuksa: na Macu lub Windows
+
+Jeśli nie masz stale włączonego komputera z Linuksem, możesz uruchomić bramę sieciową IPv4 w oknie terminala na zwykłym Macu lub komputerze z Windows dla wybranych urządzeń:
+
+```sh
+python -m proxy_workbench.vpn.home.desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only
+```
+
+- `--host` to adres tego komputera w prywatnej sieci domowej (nie publiczne Wi-Fi ani karta wirtualna).
+- `--device` to adres każdego urządzenia, które może korzystać z bramy (powtórz `--device` dla kolejnych, maksymalnie 16).
+- `--port` to stały port osobistego serwera otwarty w Proxy Workbench (Twój własny serwer TLS, Reality lub WireGuard, nigdy cudzy serwer).
+- `--ipv4-only` potwierdza, że IPv6 na urządzeniu jest wyłączone.
+
+Co pozostaje bezpieczne:
+
+- Program nie zmienia tras, reguł zapory, systemowego proxy ani ARP na tym komputerze i nie włącza przekazywania pakietów. Udostępnianie internetu musi być wyłączone.
+- Gdy zatrzymasz go klawiszami `Ctrl+C` albo gdy program się zawiesi, sieć tego komputera zostaje dokładnie taka jak wcześniej.
+- Jeśli port serwera VPN przestanie działać, zmieni się albo stanie się niedostępny, brama zatrzyma się i nie wyśle ruchu internetowego urządzenia bezpośrednio.
+
+Czego potrzebujesz i uczciwe ograniczenia:
+
+- Porty 53, 80 i 443 muszą być wolne na `--host` (w macOS użycie portów poniżej 1024 wymaga uprawnień administratora, na przykład `sudo`).
+- Ten tryb obsługuje wyłącznie IPv4 HTTP i HTTPS z widoczną nazwą strony (SNI). UDP, gry online i ukryte SNI (ECH) nie są obsługiwane.
+- Na każdym urządzeniu wybierz **Ręcznie** (lub **Statyczny**) dla IPv4. Zostaw jego własny adres IP i maskę podsieci. Ustaw tylko **Bramę** i **DNS** na adres komputera (`--host`). Aby przywrócić urządzeniu zwykły internet, przestaw jego IP i DNS z powrotem na **Automatycznie**.
+
+## Ruch nocny urządzeń domowych
+
+Możesz sprawdzić, które urządzenie domowe ile danych pobiera między północą a 06:00 i dokąd. Dane są liczone wyłącznie w pamięci tego komputera. Ta opcja jest domyślnie wyłączona, pamięta dane najwyżej przez 24 godziny (lub do następnego dnia kalendarzowego), ma limit 512 wierszy, nigdy nie zapisuje niczego do pliku i nie wysyła nic na zewnątrz. Działa tylko w trybie bramy dla całego domu, nie w trybie samego DNS dla telewizora.
+
+- Na Macu lub Windows dodaj `--night` do powyższego polecenia `gateway`. Podsumowanie wyświetli się po naciśnięciu `Ctrl+C`.
+- W bramie Docker na Linuksie uruchom kontener poleceniem `python -m proxy_workbench.vpn.home.night --gateway`, a bieżące podsumowanie odczytaj poleceniem `python -m proxy_workbench.vpn.home.night show`.
 
 ## Gdy serwer przestanie działać i jak wrócić
 

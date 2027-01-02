@@ -15,7 +15,7 @@ Bazı ağlarda yalnızca onaylı listedeki siteler açılır. Bu listede bankala
 
 **Böyle bir ağdan çıkış yolu bulunacağını kimse garanti edemez; uygulama da edemez.** Sonuç operatöre ve bölgeye bağlıdır, bir gün içinde değişebilir.
 
-Birkaç site dışında her şey sizin için kapalıysa, kimse dışarı çıkamaz.
+Birkaç site dışında her şey sizin için kapalıysa kimse çıkış bulamaz.
 
 **İhtiyacınız olan düğme: Burada yalnızca izinli sitelerin açılıp açılmadığını denetle**
 
@@ -33,7 +33,7 @@ Birkaç site dışında her şey sizin için kapalıysa, kimse dışarı çıkam
 5. Ev Wi-Fi'si gibi başka bir ağa bağlanıp **Bağlan** düğmesine dokunun.
 6. Başka ağ yok mu? Buradayken **Bağlan** düğmesine dokunun. Uygulama önceden kaydettiği sunucuları dener.
 
-**Önceden hazırlanın.** Aynı sayfada yedekte kaç sunucu olduğu ve yedeğin ne zaman yenilendiği görünür. **Hazırla** düğmesi yedeği hemen toplar; bunu normal bir ağdayken yapın. Uygulama yedeği kendi kendine de yeniler: **Anladım, bağlan** seçeneğiyle ücretsiz sunuculara bir kez izin verin ve Wi-Fi'deyken uygulamayı ara sıra açın. Böyle bir ağın listeleri varsa, uygulama günde bir kez çalışan en fazla 100 sunuculuk yedeğini yeniler.
+**Önceden hazırlanın.** Aynı sayfada yedekte kaç sunucu olduğu ve yedeğin ne zaman yenilendiği görünür. **Hazırla** düğmesi yedeği hemen toplar; bunu normal bir ağdayken yapın. Uygulama yedeği kendi kendine de yeniler: **Anladım, bağlan** seçeneğiyle ücretsiz sunuculara bir kez izin verin ve Wi-Fi'deyken uygulamayı ara sıra açın. Böyle bir ağ için listeler varsa uygulama, günde bir kez en fazla 100 çalışan sunucudan oluşan yedeğini yeniler.
 
 ## Bilgisayarda
 
@@ -41,8 +41,8 @@ Birkaç site dışında her şey sizin için kapalıysa, kimse dışarı çıkam
 2. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. **Tüm yöntemler ve ayarlar**, ardından **Bir sitenin neden açılmadığını bulun** seçeneğine basın.
 4. **Burada yalnızca izinli sitelerin açılıp açılmadığını denetle** seçeneğine basıp yanıtı okuyun.
-   - **“Bu ağda izin verilen site listesi yok.”** [Tek düğmeyle bağlanın](connect.tr.md).
-   - **“Bu ağda yalnızca izin verilen listedeki siteler açılıyor.”** 5. adıma geçin.
+   - **“Bu ağda izinli site listesi yok.”** [Tek düğmeyle bağlanın](connect.tr.md).
+   - **“Bu ağda şu anda yalnızca izin verilen siteler açılıyor.”** 5. adıma geçin.
    - **Net yanıt yok.** Uygulama şimdilik üç ülkenin izin verilen sitelerini tanıyor. Başka yerlerde elle deneyin: bankanız açılıyor ama `wikipedia.org` ve `github.com` açılmıyorsa 5. adıma geçin.
 5. Ev Wi-Fi'si gibi başka bir ağa bağlanıp **Bağlan** düğmesine basın. Ev internetinde çoğu zaman böyle bir liste olmaz.
 6. Başka ağ yok mu? Buradayken **Bağlan** düğmesine basın. Uygulama önceden kaydettiği sunucuları dener.
@@ -63,12 +63,12 @@ Ağ açıkken bu sunuculardan hangilerinin ağ kapanınca çalışacağını kim
 
 ## Son yol: kendi giriş sunucunuz
 
-Biri yurt dışında, diğeri ülkenizde olmak üzere iki sunucu kiralarsınız. Bu ücretlidir; ağın izin vermediği her adres de size mal olur. Ülkenizdeki sunucunun barındırma şirketi, sunucuyu kimin kiraladığını bilir ve yetkililere bilgi vermek zorunda kalabilir. Kurallar ülkeye göre değişir; önce kendi ülkenizdekileri öğrenin. [Nasıl çalıştığını öğrenin](own-entry-server.tr.md)
+Biri yurt dışında, diğeri ülkenizde olmak üzere iki sunucu kiralarsınız. Bu ücretlidir; ağdan geçemeyen her adres için de ücret ödersiniz. Ülkenizdeki sunucunun barındırma şirketi, sunucuyu kimin kiraladığını bilir ve yetkililere bilgi vermek zorunda kalabilir. Kurallar ülkeye göre değişir; önce kendi ülkenizdekileri öğrenin. [Nasıl çalışır](own-entry-server.tr.md)
 
 ## İşe yaramadıysa
 
 - **Denetim net yanıt vermiyor.** Şimdilik çoğu ülkede bu normaldir: yukarıda anlatıldığı gibi elle deneyin. Olmazsa birkaç dakika bekleyip yeniden deneyin; kısıtlamalar gelip gidebilir.
-- **Dün çalışıyordu.** Liste değişmiş olabilir. Başka ağı yeniden deneyin.
+- **Dün çalışıyordu.** Liste değişmiş olabilir. Diğer ağı yeniden deneyin.
 - **Yalnızca aramanız veya mesaj yazmanız gerekiyor.** Normal telefon görüşmeleri ve SMS için internet gerekmez.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

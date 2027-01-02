@@ -23,9 +23,9 @@ Un file protetto da password trasferisce server, proxy, impostazioni ed elenchi 
 4. Apri lì la stessa pagina e premi **Apri un file dal vecchio computer**. Scegli il file e inserisci la password. Non hai ancora l’app? [Scaricala](https://proxyworkbench.com/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 5. Premi **Sì, trasferisci tutto**, poi **Connetti**. Elimina il file dalla chiavetta.
 
-**Cosa resta sul vecchio computer.** Risultati delle verifiche, accessi ai servizi di hosting, inviti per le persone vicine, Tor e il file con una chiave SSH. La pagina ti indica quali hai.
+**Cosa resta sul vecchio computer.** Risultati delle verifiche, chiavi di accesso ai servizi di hosting, inviti per le persone che conosci, Tor e il file della chiave SSH. La pagina ti indica quali hai.
 
-**Una cosa da sapere.** Il file apre i tuoi server. Non inviarlo mai insieme alla password.
+**Una cosa da sapere.** Il file dà accesso ai tuoi server. Non inviarlo mai insieme alla password.
 
 ## Se non ha funzionato
 

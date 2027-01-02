@@ -11,7 +11,7 @@ order: 11
 
 [English](free-proxies-vpn.md)
 
-Przycisk **Połącz** już próbuje darmowych proxy, gdy nie znajdzie nic lepszego. Skorzystaj z tej strony, jeśli chcesz używać właśnie ich, na przykład tylko do jednej strony.
+Przycisk **Połącz** i tak próbuje połączyć przez darmowe proxy, gdy nie znajdzie nic lepszego. Skorzystaj z tej strony, jeśli chcesz używać właśnie ich, na przykład tylko do jednej strony.
 
 **Potrzebny przycisk: Znajdź i połącz**
 
@@ -34,7 +34,7 @@ Przycisk **Połącz** już próbuje darmowych proxy, gdy nie znajdzie nic lepsze
 
 ## Co widzi właściciel proxy
 
-Te proxy prowadzą nieznajome osoby. Właściciel widzi Twój adres i strony, które otwierasz. Nie widzi treści, które czytasz i wpisujesz na stronie z adresem `https://`. Twój dostawca internetu nadal widzi, jakie strony otwierasz.
+Te proxy prowadzą nieznane osoby. Właściciel widzi Twój adres i strony, które otwierasz. Nie widzi treści, które czytasz i wpisujesz na stronie z adresem `https://`. Twój dostawca internetu nadal widzi, jakie strony otwierasz.
 
 **Nie używaj ich** do banku, poczty, pracy ani niczego, co wymaga hasła. W takich sytuacjach skorzystaj z [własnego proxy](own-proxy.pl.md).
 

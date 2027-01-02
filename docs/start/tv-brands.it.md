@@ -33,15 +33,15 @@ Apri le impostazioni della TV e cerca la pagina Informazioni, di solito sotto Si
 | Roku | [Roku OS](https://support.roku.com/en-us/article/connect-to-wifi) |
 | Apple TV | tvOS |
 
-La tabella mostra degli esempi, e le opzioni cambiano per paese e anno. Fidati di ciò che indica la tua TV.
+La tabella mostra degli esempi, e le opzioni cambiano in base a paese e anno. Fidati di ciò che indica la tua TV.
 
 ## 3. Scegli il metodo per il tuo sistema
 
 - **Google TV o Android TV:** con la versione 10 o successiva, [installa la nostra app sulla TV](android-tv.it.md).
 - **Fire OS 7 o successivo:** [installa la nostra app sulla Fire TV](fire-tv.it.md). Fire OS 6 e Vega OS non la supportano; [quella pagina](fire-tv.it.md#va-bene-per-la-mia-fire-tv) spiega cosa fare.
-- **Tizen o webOS:** non si può installare una nostra app. Vedi [Samsung e LG](tv-samsung-lg.it.md).
-- **Titan OS o VIDAA:** la nostra app è fatta per Android e non si installa lì. Usa un cavo HDMI da un computer, un [router con un tuo server](tv-console-router.it.md#per-chi-se-ne-intende-un-router) o il [gateway di casa](home-gateway.it.md) se la TV ti lascia inserire gateway e DNS a mano.
-- **Roku:** la nostra app non si installa e la [configurazione di rete](https://support.roku.com/en-us/article/connect-to-wifi) chiede solo tipo di connessione, rete Wi-Fi e password, quindi non c’è spazio per gateway o proxy. Usa un [router con un tuo server](tv-console-router.it.md#per-chi-se-ne-intende-un-router) o un [hotspot Windows](tv-samsung-lg.it.md#through-a-windows-computer).
+- **Tizen o webOS:** la nostra app non si può installare. Vedi [Samsung e LG](tv-samsung-lg.it.md).
+- **Titan OS o VIDAA:** la nostra app è fatta per Android e non si installa su questi sistemi. Usa un cavo HDMI da un computer, un [router con un tuo server](tv-console-router.it.md#per-chi-se-ne-intende-un-router) o il [gateway di casa](home-gateway.it.md) se la TV ti lascia inserire gateway e DNS a mano.
+- **Roku:** la nostra app non si installa e la [configurazione di rete](https://support.roku.com/en-us/article/connect-to-wifi) chiede solo tipo di connessione, rete Wi-Fi e password, quindi non c’è modo di inserire un gateway o un proxy. Usa un [router con un tuo server](tv-console-router.it.md#per-chi-se-ne-intende-un-router) o un [hotspot Windows](tv-samsung-lg.it.md#through-a-windows-computer).
 - **tvOS (Apple TV):** vedi [Apple TV tramite VPN](apple-tv.it.md).
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

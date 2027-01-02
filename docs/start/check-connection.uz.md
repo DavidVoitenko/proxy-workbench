@@ -13,15 +13,13 @@ order: 13
 
 Ulangansiz va server yaxshimi-yo‘qligini bilmoqchimisiz? Bitta tugma uchta savolga javob beradi: u tezmi, saytlarga uning manzili ma’qulmi va VPN’dan tashqariga biror narsa chiqib ketmayaptimi.
 
-**Kerakli tugma: Speed and cleanliness (Tezlik va tozalik)**
+**Kerakli tugma: Tezlik va tozalik**
 
 ## Kompyuterda
 
-Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
-1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (Ulanish) tugmasini bosing.
-2. **Speed and cleanliness** (Tezlik va tozalik) tugmasini bosing. Uchta karta ketma-ket to‘ladi, bunga odatda yarim daqiqa ketadi.
-3. Biror karta yomon chiqdimi? Undagi **Another server** (Boshqa server) tugmasini bosing. Ilova keyingi serverga o‘tib, qayta tekshiradi.
+1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download). **Ulanish** tugmasini bosing.
+2. **Tezlik va tozalik** tugmasini bosing. Uchta karta ketma-ket to‘ladi, bunga odatda yarim daqiqa ketadi.
+3. Biror karta yomon chiqdimi? Undagi **Boshqa server** tugmasini bosing. Ilova keyingi serverga o‘tib, qayta tekshiradi.
 
 <img src="../assets/screenshots/open/speed-check.webp" alt="Uchta karta: tezlik, toza manzil, sizib chiqishlar" width="440">
 

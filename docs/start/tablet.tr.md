@@ -19,7 +19,7 @@ Evet, tabletlerde çalışır. Android tablet (Android 8 veya daha yeni) ücrets
 
 Android 8 veya daha yeni bir sürüm gerekir, hesap gerekmez.
 
-1. Tablette [indirme sayfasını](https://proxyworkbench.com/download.tr.html#android) açın ve Android dosyasına (`.apk`) dokunun. Önce `ARM64` alın; tablet reddederse `ARMv7` (Chromebook veya emülatörde `x86-64`) kullanın.
+1. Tablette [indirme sayfasını](https://proxyworkbench.com/download.tr.html#android) açın ve Android dosyasına (`.apk`) dokunun. Önce `ARM64` sürümünü indirin; tablet reddederse `ARMv7` (Chromebook veya emülatörde `x86-64`) kullanın.
 2. İndirilen dosyayı açın. İstendiğinde tarayıcınızın uygulama yüklemesine izin verin, ardından **Yükle** seçeneğine dokunun.
 3. **Workbench VPN**’i açın, **Başla**, ardından **Bağlan** seçeneğine dokunun.
 4. Ücretsiz yabancı sunucuları dahil etmek için **Anladım, bağlan** seçeneğini, atlamak için **Yabancıların sunucuları olmadan** seçeneğini seçin.
@@ -41,8 +41,8 @@ iPad’i [bilgisayar üzerinden](phone-iphone.tr.md) veya [Android telefondan](a
 
 ## Bilmeniz gerekenler
 
-- Ücretsiz sunucular yabancılara aittir ve sahipleri hangi siteleri açtığınızı görür. Siteler ve videolar için uygundurlar; parolalar, bankacılık veya belgeler için uygun değildir. [Ne kadar güvenli?](is-it-safe.tr.md) sayfasına bakın.
+- Ücretsiz sunucular yabancılara aittir ve sahipleri hangi siteleri açtığınızı görür. Siteler ve videolar için uygundur; parolalar, bankacılık veya belgeler için uygun değildir. [Ne kadar güvenli?](is-it-safe.tr.md) sayfasına bakın.
 - Kendi sunucularınızı Android cihazlar arasında taşımak için **Daha fazla → Başka telefona aktar** yolunu kullanın (tabletlerde de çalışır).
-- Ücretsiz sunucular gelip gider. Her gün düzenli bir bağlantı için [kendi sunucunuzu](i-have-a-key.tr.md) veya [kendi proxynizi](own-proxy.tr.md) ekleyin.
+- Ücretsiz sunucular kalıcı değildir; zamanla kapanabilir. Her gün düzenli bir bağlantı için [kendi sunucunuzu](i-have-a-key.tr.md) veya [kendi proxy’nizi](own-proxy.tr.md) ekleyin.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

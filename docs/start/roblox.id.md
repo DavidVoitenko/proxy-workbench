@@ -15,12 +15,10 @@ Roblox tidak terbuka, gagal memuat permainan, atau terputus di jaringan Anda.
 
 ## Di komputer
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
-
 1. Buka Proxy Workbench, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Tekan **Connect** (Hubungkan), lalu tunggu sampai muncul **You are connected** (Terhubung).
-3. Buka **All ways and settings** (Semua cara dan setelan), lalu aktifkan **Entire computer** (Seluruh komputer) (Roblox adalah aplikasi terpisah, bukan hanya peramban; lihat [Pilih apa yang melewati VPN](whole-computer.id.md)).
-4. Jika Roblox memerlukan negara lain, tekan **Country** (Negara), lalu pilih salah satu ([Pilih negara](choose-country.id.md)).
+2. Tekan **Hubungkan**, lalu tunggu sampai muncul **Anda sudah terhubung**.
+3. Buka **Semua cara dan setelan**, lalu aktifkan **Seluruh komputer** (Roblox adalah aplikasi terpisah, bukan hanya peramban; lihat [Pilih apa yang melewati VPN](whole-computer.id.md)).
+4. Jika Roblox memerlukan negara lain, tekan **Negara**, lalu pilih salah satu ([Pilih negara](choose-country.id.md)).
 5. Jalankan Roblox, lalu coba masuk ke permainan.
 
 ## Di ponsel Android
@@ -35,8 +33,8 @@ Roblox mendeteksi lokasi akun Anda secara otomatis dari sinyal perangkat, termas
 
 ## Jika tidak berhasil
 
-- Jeda tinggi atau terputus. VPN jarang menurunkan ping; VPN membantu saat permainan diblokir. Tekan **Another server** (Server lain). Server gratis sering berganti, jadi [server Anda sendiri](own-server.id.md) atau [proxy Anda sendiri](own-proxy.id.md) lebih stabil.
-- Aplikasi menampilkan Aktif, tanpa server. Pilih negara di bawah **Country** (Negara), atau aktifkan **Always hide my address** (Selalu sembunyikan alamat saya) agar aplikasi melewati cara tanpa server.
-- Hanya peramban yang memakai VPN. Periksa apakah **Entire computer** (Seluruh komputer) sudah aktif dan Anda sudah mengonfirmasi permintaan izin sistem.
+- Lag tinggi atau terputus. VPN jarang menurunkan ping; VPN membantu saat permainan diblokir. Tekan **Server lain**. Server gratis sering berganti, jadi [server Anda sendiri](own-server.id.md) atau [proxy Anda sendiri](own-proxy.id.md) lebih stabil.
+- Aplikasi menampilkan **Aktif, tanpa server**. Pilih negara di bawah **Negara**, atau aktifkan **Selalu sembunyikan alamat saya** agar aplikasi melewati cara tanpa server.
+- Hanya peramban yang memakai VPN. Periksa apakah **Seluruh komputer** sudah aktif dan Anda sudah mengonfirmasi permintaan izin sistem.
 
 Ada yang tidak berfungsi? Tanyakan kepada kecerdasan buatan atau tulis ke proyek ini di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

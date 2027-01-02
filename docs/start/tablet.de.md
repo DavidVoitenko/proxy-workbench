@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "VPN für ein Tablet: Android und iPad"
-description: "Installieren Sie Workbench VPN auf einem Android-Tablet (Android 8 oder neuer) oder nutzen Sie auf einem iPad eine kostenlose App Store-App mit unserer offenen Liste."
+description: "Installieren Sie Workbench VPN auf einem Android-Tablet (Android 8 oder neuer) oder nutzen Sie auf einem iPad eine kostenlose App aus dem App Store mit unserer offenen Liste."
 entrance: open
 order: 3.5
 ---
@@ -11,7 +11,7 @@ order: 3.5
 
 [English](tablet.md)
 
-Ja, das funktioniert auf Tablets. Auf einem Android-Tablet (Android 8 oder neuer) läuft unsere kostenlose App **Workbench VPN** direkt. Ein iPad (iPadOS 15 oder neuer) verbindet sich über eine kostenlose App aus dem App Store mit unserer offenen Serverliste, oder über einen Computer oder ein Android-Handy.
+Ja, das funktioniert auf Tablets. Auf einem Android-Tablet (Android 8 oder neuer) läuft unsere kostenlose App **Workbench VPN** direkt. Ein iPad (iPadOS 15 oder neuer) verbindet sich über eine kostenlose App aus dem App Store mit unserer offenen Serverliste oder über einen Computer oder ein Android-Handy.
 
 **Diesen Knopf brauchen Sie: Verbinden**
 
@@ -24,9 +24,9 @@ Sie brauchen Android 8 oder neuer und kein Konto.
 3. Öffnen Sie **Workbench VPN**, tippen Sie auf **Los geht’s** und dann auf **Verbinden**.
 4. Wählen Sie **Verstanden, verbinden**, um kostenlose Server von Fremden einzuschließen, oder **Ohne Server anderer**, um sie zu überspringen.
 5. Bestätigen Sie die Android-Anfrage für die VPN-Berechtigung ([Google](https://support.google.com/android/answer/9089766)).
-6. Warten Sie auf **Verbunden** und schalten Sie dann die Berechtigung für unbekannte Apps für Ihren Browser in den Android-Einstellungen wieder aus.
+6. Warten Sie auf **Verbunden** und schalten Sie danach in den Android-Einstellungen die Berechtigung zum Installieren unbekannter Apps für Ihren Browser wieder aus.
 
-Bei Fehlern während der Android-Installation (einschließlich Samsungs **Automatische Blockierung**), USB-Installation und weiteren Optionen siehe [Gesperrte Websites auf einem Android-Handy öffnen](phone-android.de.md#does-not-install).
+Hinweise zu Fehlern bei der Android-Installation (einschließlich Samsungs **Automatische Blockierung**), zur USB-Installation und zu weiteren Optionen finden Sie unter [Gesperrte Websites auf einem Android-Handy öffnen](phone-android.de.md#does-not-install).
 
 ## Auf einem iPad
 
@@ -34,7 +34,7 @@ Unsere eigene App steht nicht im App Store. Installieren Sie stattdessen eine ko
 
 1. Installieren Sie **Hiddify Proxy & VPN** aus dem [App Store](https://apps.apple.com/app/id6596777532) (Entwickler Holistic Resilience, iPadOS 15.5 oder neuer). Fehlt sie in Ihrer Region, installieren Sie **Karing** aus dem [App Store](https://apps.apple.com/app/id6472431552) (Entwickler Supernova Nebula LLC, iPadOS 15.0 oder neuer).
 2. Öffnen Sie die [Serverseite](https://proxyworkbench.com/servers.de.html) auf dem iPad und scrollen Sie zu **Länder**.
-3. Tippen Sie in Hiddify in einer beliebigen Länderzeile außer Ihrem eigenen Land auf **Hiddify**, bestätigen Sie **Profil hinzufügen?** → **OK**, und tippen Sie auf **Zum Verbinden tippen**. In Karing tippen Sie auf **Link kopieren** und importieren den Link wie in der [Anleitung für iPhone und iPad](iphone-without-computer.de.md#wenn-hiddify-nicht-in-ihrem-app-store-ist) beschrieben.
+3. Für Hiddify tippen Sie in einer beliebigen Länderzeile außer Ihrem eigenen Land auf **Hiddify**, bestätigen **Profil hinzufügen?** → **OK** und tippen auf **Zum Verbinden tippen**. In Karing tippen Sie auf **Link kopieren** und importieren den Link wie in der [Anleitung für iPhone und iPad](iphone-without-computer.de.md#wenn-hiddify-nicht-in-ihrem-app-store-ist) beschrieben.
 4. Erlauben Sie die VPN-Konfiguration, wenn iPadOS fragt ([Apple](https://support.apple.com/en-gb/guide/platform-support/sup7e57396ba/web)), und warten Sie auf **Verbunden**.
 
 Sie können ein iPad auch [über einen Computer](phone-iphone.de.md) oder [über ein Android-Handy](android-hotspot-vpn.de.md) verbinden.

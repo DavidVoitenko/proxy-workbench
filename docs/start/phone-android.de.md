@@ -25,7 +25,7 @@ Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen w
 
 <img src="../assets/screenshots/open/android-on.webp" alt="Workbench VPN auf einem Handy: Verbunden, Land und Geschwindigkeit" width="260">
 
-**Gut zu wissen.** Kostenlose Server gehören anderen Menschen. Ihre Betreiber können sehen, welche Websites Sie öffnen. Für Websites und Videos sind sie in Ordnung. Passwörter und Bankgeschäfte sollten Sie darüber nicht aufrufen. Wenn die App einen Weg ohne Server nutzt, sieht Ihr Internetanbieter weiterhin, welche Websites Sie öffnen.
+**Gut zu wissen.** Kostenlose Server gehören anderen Menschen. Ihre Betreiber können sehen, welche Websites Sie öffnen. Für Websites und Videos sind sie in Ordnung. Passwörter eingeben oder Bankgeschäfte erledigen sollten Sie darüber nicht. Wenn die App einen Weg ohne Server nutzt, sieht Ihr Internetanbieter weiterhin, welche Websites Sie öffnen.
 
 ## Was die App noch kann
 
@@ -55,12 +55,20 @@ Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen w
 - **Ist alles in Ordnung?** Tippen Sie auf **Mehr → Hilfe → Ist alles in Ordnung?**, um Handy, Netz und App mit einem Tippen zu prüfen und einen Bericht ohne persönliche Daten zu kopieren. [Mehr dazu](it-does-not-work.de.md#ist-alles-in-ordnung)
 - **Neue Versionen bekommen.** Die App aktualisiert sich selbst. Manchmal bittet Android Sie um Bestätigung. Alles dazu finden Sie unter **Mehr → Für Fortgeschrittene → Aktualisierung** (und **Mehr → Aktualisierung**, wenn eine Aktualisierung bereitsteht).
 - **Kostenlose Proxys für eine andere App.** Tippen Sie auf **Mehr**, dann auf **Kostenlose Proxys**. [Mehr dazu](find-free-proxies.de.md#auf-einem-android-handy)
-- **Eine unauffällige App.** Unter **Mehr → Eine unauffällige App** können Sie ein neutrales Symbol und einen Namen auf dem Startbildschirm wählen (Rechner, Notizen, Wetter oder Uhr), eine Sperre mit der PIN, dem Muster, Fingerabdruck oder Gesicht Ihres Handys einschalten oder auf **Alles löschen** tippen, um gespeicherte Daten zu löschen und die App zu schließen. In den Android-Einstellungen bleibt der echte Name sichtbar, während einer Verbindung das VPN-Symbol in der Statusleiste und außerdem der Systemhinweis, den Android verlangt.
-- **Ihre Sprache.** Die App spricht 24 Sprachen und richtet sich nach der Sprache des Handys. Unter **Mehr → Sprache und Design** ändern Sie nur die App.
+- **Eine unauffällige App.** Unter **Mehr → Eine unauffällige App** können Sie ein neutrales Symbol und einen neutralen Namen für den Startbildschirm wählen (Rechner, Notizen, Wetter oder Uhr), eine Sperre mit PIN, Muster, Fingerabdruck oder Gesichtserkennung Ihres Handys einschalten oder auf **Alles löschen** tippen, um gespeicherte Daten zu löschen und die App zu schließen. In den Android-Einstellungen bleibt der echte Name sichtbar, während einer Verbindung das VPN-Symbol in der Statusleiste und außerdem der Systemhinweis, den Android verlangt.
+- **Ihre Sprache.** Die App spricht 24 Sprachen und richtet sich nach der Sprache des Handys. Unter **Mehr → Sprache und Design** ändern Sie Sprache und Design nur für diese App.
 
 **Nach der Installation.** Entziehen Sie die Berechtigung aus Schritt 2 wieder: Suchen Sie in den Einstellungen des Handys nach „Unbekannte Apps“, wählen Sie Ihren Browser aus und schalten Sie sie aus.
 
 **Was die App darf.** Kamera: nur zum Scannen eines Codes, Android fragt vorher. Telefonsperre: nur, wenn Sie die App-Sperre einschalten. Apps installieren: nur eigene Aktualisierungen. Die App fragt nicht nach Kontakten, Standort, Dateien oder Nachrichten.
+
+Öffnen Sie **Mehr → Telefon → Handy-Einstellungen**. Jede Option lässt sich hier ausschalten.
+
+- **Einfache Ansicht** zeigt nur eine große Schaltfläche. Tippen Sie auf **Alle Funktionen**, um zurückzukehren.
+- **Server für jedes Netz merken** testet zuerst den zuletzt funktionierenden Server. Beim Ausschalten werden die gespeicherten Zuordnungen gelöscht.
+- Prüfen Sie unter **Unterwegs** zuerst die Liste, bevor Sie **Karten und Musik am VPN vorbei** erlauben. Diese Apps sehen Ihre IP-Adresse. Lassen Sie den Schalter aus, um Ihre üblichen Regeln zu behalten. Stärkerer Schutz hat Vorrang.
+- **Mobile Daten sparen** verschiebt automatische Updates auf Wi-Fi. Tippen Sie auf **Serverlisten jetzt aktualisieren**, um sofort zu prüfen.
+- Für Tasker erlauben Sie zuerst den VPN-Zugriff in Android, schalten dann **Tasker darf das VPN steuern** ein und kopieren den Code, bevor Sie den Bildschirm verlassen. Zum Widerrufen des Zugriffs schalten Sie die Option wieder aus.
 
 ## Auf ein anderes Handy übertragen
 
@@ -70,7 +78,7 @@ Mit einem Schritt übertragen Sie Ihre eigenen Server samt Namen, das gewählte 
 2. Tippen Sie auf dem neuen Handy auf der ersten Seite auf **Diese App ist schon installiert** (oder öffnen Sie **Mehr → Auf ein anderes Handy übertragen → Auf dieses Handy übertragen**), scannen Sie dann den Code oder öffnen Sie die Datei und geben Sie die Passphrase ein.
 3. Lesen Sie, was übertragen wird, und wählen Sie **Alles auf diesem Handy ersetzen** oder **Zu den vorhandenen hinzufügen**. Nach der Übertragung wird keine Verbindung automatisch hergestellt.
 
-Senden Sie die Datei niemals zusammen mit ihrer Passphrase. Eine ältere App auf dem Handy lehnt neuere Übertragungscodes freundlich ab. Dieselbe `.pwopen`-Datei lässt sich auch im Computerprogramm öffnen. Dabei werden Ihre eigenen Server importiert, die Handy-Einstellungen ausgelassen und kein Fehler angezeigt.
+Senden Sie die Datei niemals zusammen mit ihrer Passphrase. Eine ältere App auf dem Handy lehnt neuere Übertragungscodes mit einem Hinweis ab. Dieselbe `.pwopen`-Datei lässt sich auch im Computerprogramm öffnen. Dabei werden Ihre eigenen Server importiert, die Handy-Einstellungen ausgelassen und kein Fehler angezeigt.
 
 <a id="does-not-install"></a>
 
@@ -97,7 +105,7 @@ Google hat die [Android Developer Verification](https://developer.android.com/de
 1. Wenn Android den erweiterten Installationsweg für nicht verifizierte Apps anbietet, schließen Sie die einmalige Einrichtung in den Entwickleroptionen ab (einschließlich der Wartezeit) und installieren Sie die `.apk` von unserer Downloadseite. Prüfen Sie dort immer SHA-256 und schalten Sie Schadsoftware-Warnungen niemals aus.
 2. Wenn Sie ohne diese Wartezeit per USB-Kabel von einem Computer installieren möchten, folgen Sie den Schritten unten. Google lässt die USB-Installation per `adb` weiterhin zu.
 
-Öffnen Sie in Proxy Workbench auf Ihrem Computer **Alle Wege und Einstellungen → Telefon und andere Geräte → Android-Telefon** und drücken Sie **Per Kabel aufs Handy installieren**. Die Karte beobachtet das Handy und zeigt, bei welchem Schritt Sie sind.
+Öffnen Sie in Proxy Workbench auf Ihrem Computer **Alle Wege und Einstellungen → Telefon, Fernseher, Konsole oder Router verbinden → Android-Handy** und drücken Sie **Per Kabel aufs Handy installieren**. Dieser Bereich beobachtet das Handy und zeigt, bei welchem Schritt Sie sind.
 
 1. **Handy per Kabel verbinden.** Nutzen Sie ein USB-Kabel für Daten, nicht nur zum Laden.
 2. **USB-Debugging einschalten.**
@@ -107,9 +115,9 @@ Google hat die [Android Developer Verification](https://developer.android.com/de
 3. **Diesen Computer am Handy erlauben.** Entsperren Sie das Handy und tippen Sie bei der Frage zu USB-Debugging auf „Zulassen“.
 4. **„Installieren“ drücken.** Das Programm fragt das Handy nach seinem Prozessortyp, lädt die passende Release-APK erst nach Ihrem Klick herunter und prüft sowohl SHA-256 als auch das Signaturzertifikat des Projekts.
 
-Wenn auf dem Computer keine Android Platform Tools (`adb`) installiert sind, zeigt die Karte den offiziellen Google-Link ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Laden Sie das ZIP herunter, entpacken Sie es in Ihrem Ordner **Downloads**, sodass `platform-tools` darin liegt, und drücken Sie **Neu prüfen** (oder legen Sie `platform-tools` im üblichen Android-SDK-Ordner ab: `%USERPROFILE%\AppData\Local\Android\Sdk\` unter Windows, `~/Library/Android/sdk/` unter macOS, `~/Android/Sdk/` unter Linux). Das Programm lädt `adb` niemals stillschweigend herunter.
+Wenn auf dem Computer keine Android Platform Tools (`adb`) installiert sind, zeigt dieser Bereich den offiziellen Google-Link ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Laden Sie das ZIP herunter, entpacken Sie es in Ihrem Ordner **Downloads**, sodass `platform-tools` darin liegt, und drücken Sie **Neu prüfen** (oder legen Sie `platform-tools` im üblichen Android-SDK-Ordner ab: `%USERPROFILE%\AppData\Local\Android\Sdk\` unter Windows, `~/Library/Android/sdk/` unter macOS, `~/Android/Sdk/` unter Linux). Das Programm lädt `adb` niemals stillschweigend herunter.
 
-Das Handy braucht Android 8 oder neuer. Wenn dieselbe oder eine neuere Version bereits installiert ist, teilt die Karte das mit. Eine von jemand anderem signierte Kopie wird niemals automatisch entfernt. Nachdem die App installiert ist und sich auf dem Handy öffnet, schalten Sie **USB-Debugging** in den **Entwickleroptionen** wieder aus.
+Das Handy braucht Android 8 oder neuer. Wenn dieselbe oder eine neuere Version bereits installiert ist, teilt dieser Bereich das mit. Eine von jemand anderem signierte Kopie wird niemals automatisch entfernt. Nachdem die App installiert ist und sich auf dem Handy öffnet, schalten Sie **USB-Debugging** in den **Entwickleroptionen** wieder aus.
 
 ## Wenn es nicht funktioniert
 
@@ -126,6 +134,6 @@ Das Handy braucht Android 8 oder neuer. Wenn dieselbe oder eine neuere Version b
 
 - **Adresse automatisch wechseln.** Wählen Sie unter **Mehr → Für Fortgeschrittene → Adresse automatisch wechseln** einen Abstand von 10, 30 oder 60 Minuten. Die App sucht während der Verbindung nach einem anderen Server und wechselt nur, wenn er funktioniert.
 - **Ihr eigener Server.** In das Feld unter **Mehr → Eigener Server oder Proxy** können Sie auch Serverlinks wie `vless://…` einfügen. [Ihr eigener Server](i-have-a-key.de.md)
-- **Server vom Computer übernehmen.** Drücken Sie am Computer **Alle Wege und Einstellungen** und dann **Telefon, Fernseher, Konsole oder Router verbinden**, wählen Sie **Android** und richten Sie die Kamera auf den Code. Damit wird die App übertragen. Drücken Sie **Die App ist installiert**. Scannen Sie den nächsten Code mit Ihren Servern in der App unter **Mehr → Eigener Server oder Proxy → QR-Code scannen**.
+- **Server vom Computer übernehmen.** Drücken Sie am Computer **Alle Wege und Einstellungen** und dann **Telefon, Fernseher, Konsole oder Router verbinden**, wählen Sie **Android-Handy** und richten Sie die Kamera auf den Code. Damit wird die App übertragen. Drücken Sie **Die App ist installiert**. Scannen Sie den nächsten Code mit Ihren Servern in der App unter **Mehr → Eigener Server oder Proxy → QR-Code scannen**.
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

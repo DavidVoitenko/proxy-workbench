@@ -15,7 +15,7 @@ Telefonunuzda çalışan bir VPN var ve bunu ikinci bir telefonla veya bilgisaya
 
 **VPN’i paylaş** (Android’de)
 
-## Android’den ikinci telefon
+## Android’den ikinci bir telefona
 
 1. İlk Android telefonda Workbench VPN’i bir sunucu üzerinden bağlayın. Sunucusuz mod paylaşım yapamaz.
 2. Telefonun erişim noktasını açın veya her iki telefonu aynı Wi-Fi ağına bağlayın (misafir Wi-Fi değil).
@@ -23,10 +23,12 @@ Telefonunuzda çalışan bir VPN var ve bunu ikinci bir telefonla veya bilgisaya
 4. İkinci telefonda QR kodu tarayın:
    - Workbench VPN kurulu Android: **Bunun üzerinden bağlan** düğmesine dokunun. Sunucu UDP desteklediğinde UDP üzerinden aramalar ve oyunlar dahil tüm uygulamalar ilk telefondan geçer.
    - iPhone: kurulum sayfasını açın, `/proxy.pac` adresini kopyalayın, ardından Ayarlar → Wi-Fi → i → Proxy’yi Yapılandır → Otomatik yolunu açıp URL alanına yapıştırın (veya **Adres** ve **Bağlantı noktası** değerlerini elle girin).
-   - Uygulamasız Android: bu Wi-Fi ağının ayarlarını açın, elle proxy seçin ve **Adres** ile **Bağlantı noktası** değerlerini girin.
-5. İkinci telefon proxy üzerinden bir site açtığında ilk Android telefonda **Evet** düğmesine dokunun.
+   - Uygulamasız Android: bu Wi-Fi ağının ayarlarını açın, manuel proxy seçin ve **Adres** ile **Bağlantı noktası** değerlerini girin.
+5. İkinci telefonda bir site açmayı deneyin. İlk Android telefonda **Evet** düğmesine dokunun ve ikinci telefonda sayfayı yenileyin.
 
-## Android’den USB kablosuyla veya proxy olarak bilgisayar
+Elle proxy ayarları veya `/proxy.pac` kullanırken proxy’yi yok sayan uygulamalar adresinizi gösterebilir. İşiniz bitince önceki proxy ayarlarını geri yükleyin.
+
+## Android’den USB veya Wi-Fi üzerinden bilgisayara
 
 Standart [Android erişim noktası ve USB internet paylaşımı](https://support.google.com/android/answer/9059108), VPN uygulamalarını atlar ([VpnService](https://developer.android.com/reference/android/net/VpnService)). Bunun yerine **VPN’i paylaş** kullanın:
 
@@ -49,7 +51,7 @@ iOS [Kişisel Erişim Noktası](https://support.apple.com/en-us/111785), mobil v
 ## İşe yaramadıysa
 
 - Android telefon izin sormuyor. **Paylaşımı aç** düğmesine dokunmadan önce USB internet paylaşımını veya erişim noktasını açın ve cihazları yalıtan misafir Wi-Fi ağlarından kaçının.
-- Durdurduktan sonra internet yok. İkinci telefonda veya bilgisayarda proxy’yi yeniden Kapalı yapın.
+- Durdurduktan sonra internet yok. İkinci telefonda veya bilgisayarda önceki proxy ayarlarını geri yükleyin.
 - Gizlilik notu. Yabancıların ücretsiz sunucuları üzerinden parola girmeyin veya banka hesabınızı açmayın ([Ne kadar güvenli?](is-it-safe.tr.md)).
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

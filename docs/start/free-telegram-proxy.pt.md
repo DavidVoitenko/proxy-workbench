@@ -19,7 +19,7 @@ order: 7.5
 
 O dono do proxy pode ver seu endereço IP e o horário da conexão. O Telegram criptografa as mensagens, por isso o dono do proxy não consegue ler o conteúdo. Nunca compartilhe seu código de login.
 
-Se este proxy MTProto promover um canal, você verá esse canal na lista de conversas. Não podemos verificar isso antes do login. Você pode trocar de proxy ou desativá-lo.
+Se um proxy MTProto promover um canal, você verá esse canal na lista de conversas. O verificador não consegue saber isso antes do login. Você pode trocar de proxy ou desativá-lo.
 
 ## Se as mensagens pararem de chegar
 

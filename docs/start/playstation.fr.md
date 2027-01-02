@@ -39,10 +39,12 @@ Vous ne pouvez pas installer d’application VPN sur une PlayStation, mais vous 
 
 **Comment vérifier que ça fonctionne :** l’ordinateur affiche **La connexion passe par cet ordinateur.** à côté de l’adresse de la console, et le test de la PlayStation réussit.
 
+Sous Windows 11 24H2 ou une version ultérieure, vous pouvez aussi partager le VPN lui-même via un réseau Wi-Fi temporaire sans réglage de proxy : lancez Proxy Workbench en tant qu’administrateur, connectez-vous via un serveur avec **Tout l’ordinateur** et **Toujours masquer mon adresse**, cliquez sur **Partager le VPN via le Wi-Fi** sous **Télé et console**, connectez la PlayStation à ce réseau et réglez le DNS manuellement sur `1.1.1.1` et `1.0.0.1`. Cette méthode transporte aussi le trafic UDP (jeux en ligne et chat vocal) et bloque l’accès direct à Internet si le VPN se coupe. Pour arrêter, cliquez sur **Désactiver le partage Wi-Fi et restaurer les réglages**.
+
 ## Ce qui passe par le VPN et comment rétablir la connexion
 
 - PlayStation Store, les applications vidéo et les téléchargements de jeux passent par le VPN (TCP uniquement).
-- Les jeux en ligne utilisent surtout UDP et contournent le proxy. Pour jouer en ligne, il vous faut [votre propre serveur](i-have-a-key.fr.md) sur un routeur, ou un [VPN pour toute la maison](home-gateway.fr.md) sur un ordinateur Linux relié par câble avec votre propre serveur (les serveurs gratuits conviennent pour la boutique, les vidéos et les téléchargements, pas pour jouer en ligne avec des amis). Voir [télé, console ou routeur](tv-console-router.fr.md).
+- Les jeux en ligne utilisent surtout UDP et contournent le proxy. Pour jouer en ligne, il vous faut [votre propre serveur](i-have-a-key.fr.md) sur un routeur, le réseau Wi-Fi temporaire sous Windows 11 24H2+ (décrit ci-dessus), ou un [VPN pour toute la maison](home-gateway.fr.md) sur un ordinateur Linux relié par câble avec votre propre serveur (les serveurs gratuits conviennent pour la boutique, les vidéos et les téléchargements, pas pour jouer en ligne avec des amis). Voir [télé, console ou routeur](tv-console-router.fr.md).
 - Sur le téléphone Android, l’autorisation ne dure que le temps de la session. Si le VPN ou le Wi-Fi se coupe, le partage s’arrête automatiquement. Appuyez sur **Déconnecter** à côté de l’appareil ou sur **Arrêter le partage** pour y mettre fin.
 - Sur l’ordinateur, l’accès reste enregistré sur le même réseau domestique après un redémarrage (jusqu’à 8 appareils à la fois). Appuyez sur **Retirer** à côté de l’appareil ou sur **Désactiver pour tous** pour y mettre fin.
 - Quand le partage s’arrête ou que l’ordinateur est éteint, la PlayStation n’a plus Internet. Ouvrez le même menu **Serveur proxy** et réglez-le sur **Ne pas utiliser**.

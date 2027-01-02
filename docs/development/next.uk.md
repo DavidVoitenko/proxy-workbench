@@ -9,7 +9,7 @@
 - Створити власний застосунок для iPhone та Apple TV.
 - Підписати інсталятори для Windows і Mac та перевірити, чи зберігаються налаштування після оновлення.
 - Опублікувати Workbench VPN у Google Play та F-Droid.
-- Перевірити онлайн-ігри й голосовий чат на консолі, коли телефон роздає інтернет через VPN.
+- Перевірити онлайн-ігри й голосовий чат на приставці, коли телефон роздає інтернет через VPN.
 - Організувати незалежну перевірку безпеки VPN і застосунку для Android та опублікувати результати.
 
-[Проголосувати за пріоритети](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Запропонувати ідею](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Інтерактивна карта російською](https://proxyworkbench.com/roadmap.html)
+[Проголосувати за пріоритети](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Запропонувати ідею](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Інтерактивна карта планів російською](https://proxyworkbench.com/roadmap.html)

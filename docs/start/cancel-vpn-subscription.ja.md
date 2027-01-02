@@ -35,7 +35,7 @@ order: 7
 
 返金は必ず認められるわけではなく、購入内容や国によって異なります。
 
-- <b>Apple：</b>[reportaproblem.apple.com](https://reportaproblem.apple.com/) にサインインし、<b>返金をリクエスト</b>を選んで理由と対象項目を入力し、送信します。通常 24〜48 時間以内に回答が届きます。処理待ちの請求はまだ返金できません（[Apple](https://support.apple.com/en-us/118223)）。
+- <b>Apple：</b>[reportaproblem.apple.com](https://reportaproblem.apple.com/) にサインインし、<b>返金をリクエスト</b>を選んで理由を入力して対象項目を選び、送信します。通常 24〜48 時間以内に回答が届きます。処理待ちの請求はまだ返金できません（[Apple](https://support.apple.com/en-us/118223)）。
 - <b>Google Play（購入から 48 時間以内）：</b>Google から返金を受けられる場合があります。[play.google.com](https://play.google.com/) でプロフィール画像、<b>お支払いと定期購入</b>、<b>予算と履歴</b>の順に開き、注文の横にある<b>問題を報告</b>を押します（[Google](https://support.google.com/googleplay/answer/15574897)）。48 時間を過ぎた場合はアプリの開発元に連絡してください（[ルール](https://support.google.com/googleplay/answer/15574908)）。
 - <b>身に覚えのない請求</b>は、120 日以内であれば Google に報告できます（[Google](https://support.google.com/googleplay/answer/2479637)）。
 
