@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import argparse
 import base64
-from collections import defaultdict
+from collections import Counter, defaultdict
 import datetime
 import html
 import importlib.util
@@ -348,6 +348,7 @@ def _source_table(summary: dict | None) -> list[str]:
         rows.append((-cells[2], source.id, source.homepage.removeprefix('https://github.com/'), source.homepage, *cells))
     if not rows:
         return []
+    several = Counter(title for _, _, title, *_ in rows)        # one author can have several lists
     return [
         '## Where the servers come from',
         '',
@@ -355,8 +356,8 @@ def _source_table(summary: dict | None) -> list[str]:
         '',
         '| List | Servers named | Asked | Answered |',
         '| --- | ---: | ---: | ---: |',
-        *(f'| [{title}]({home}) | {named or "did not arrive"} | {asked} | {answered} |'
-          for _, _, title, home, named, asked, answered in sorted(rows)),
+        *(f'| [{title}]({home}){f", {name}" if several[title] > 1 else ""} | {named or "did not arrive"} | {asked} | {answered} |'
+          for _, name, title, home, named, asked, answered in sorted(rows)),
         '',
     ]
 

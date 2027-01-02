@@ -241,6 +241,7 @@ class BadgesAndReadme(unittest.TestCase):
         summary = {
             'checked_at': '2027-01-02T12:00:00Z', 'published': 9, 'countries': {'DE': 9}, 'machines': {'DE': 4, 'XX': 7},
             'sources': {'f0rc3run': row(900, 890, 870), 'openproxylist': row(0, 0, 0), 'v2go': row(1600, 1500, 1400),
+                        'mahsa-mci': row(29, 27, 19), 'mahsa-mtn': row(28, 26, 18),
                         'nobody-knows-it': row(5, 5, 5), 'barabama': 'broken', 'ss-collector': row(1, 1, 2)},
         }
         md = fresh_readme.render_readme(summary, None)
@@ -249,6 +250,8 @@ class BadgesAndReadme(unittest.TestCase):
         self.assertEqual([line for line in table.splitlines() if line.startswith('| [')], [
             '| [Danialsamadi/v2go](https://github.com/Danialsamadi/v2go) | 1600 | 1500 | 1400 |',
             '| [F0rc3Run/F0rc3Run](https://github.com/F0rc3Run/F0rc3Run) | 900 | 890 | 870 |',
+            '| [mahsanet/MahsaFreeConfig](https://github.com/mahsanet/MahsaFreeConfig), mahsa-mci | 29 | 27 | 19 |',
+            '| [mahsanet/MahsaFreeConfig](https://github.com/mahsanet/MahsaFreeConfig), mahsa-mtn | 28 | 26 | 18 |',
             '| [roosterkid/openproxylist](https://github.com/roosterkid/openproxylist) | did not arrive | 0 | 0 |',
         ])
         self.assertNotIn('!', md)
