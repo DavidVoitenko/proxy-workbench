@@ -392,7 +392,7 @@ async def _read_limited(response: httpx.Response, limit: int) -> bytes:
     return bytes(body)
 
 
-def _recommendation(*, robots_allowed: bool, stopped_reason: str, apis, feeds, sitemaps) -> str:
+def _recommendation(*, robots_allowed: bool, stopped_reason: str, apis, feeds, sitemaps, redirected_to='') -> str:
     if not robots_allowed or stopped_reason == 'robots_disallowed':
         return tr('Сбор запрещён в robots.txt. Остановитесь или свяжитесь с владельцем сайта.',
                   'Fetching is disallowed by robots.txt. Stop or contact the site owner.')
@@ -405,6 +405,9 @@ def _recommendation(*, robots_allowed: bool, stopped_reason: str, apis, feeds, s
     if stopped_reason == 'verification_required':
         return tr('Сайт показал проверку человека. Остановитесь и не обходите её.',
                   'The site returned a human verification check. Stop and do not bypass it.')
+    if stopped_reason == 'redirected':
+        return tr(f'Страница отправляет на другой адрес{": " + redirected_to if redirected_to else ""}. Проверьте его отдельной командой.',
+                  f'The page sends on to another address{": " + redirected_to if redirected_to else ""}. Check that address with a command of its own.')
     choices = []
     if apis:
         choices.append('API')
@@ -458,7 +461,7 @@ async def inspect_site(
     requests_made = 0
     robots_allowed = True
     crawl_delay_s = 0.0
-    stopped_reason = ''
+    stopped_reason = redirected_to = ''
     robots_rules = None
 
     owns_client = client is None
@@ -499,6 +502,8 @@ async def inspect_site(
             except SourceFetchError as exc:
                 if exc.code == 'SOURCE_RATE_LIMITED':
                     stopped_reason = 'rate_limited'
+            except httpx.InvalidURL:
+                pass        # A redirect to something that is no web address, as good as no robots.txt.
             except (httpx.HTTPError, OSError):
                 stopped_reason = 'network_error'
 
@@ -512,7 +517,7 @@ async def inspect_site(
             if signer is not None:
                 req_headers.update(sign_request_headers(signer, 'GET', normalized))
             try:
-                async with active_policy.request(normalized):
+                async with active_policy.request(normalized, crawl_delay=crawl_delay_s):
                     requests_made += 1
                     async with http_client.stream('GET', normalized, headers=req_headers) as resp:
                         active_policy.observe_response(normalized, resp.status_code, resp.headers)
@@ -520,6 +525,9 @@ async def inspect_site(
                             stopped_reason = 'rate_limited'
                         elif resp.status_code in (401, 403):
                             stopped_reason = 'access_refused'
+                        elif 300 <= resp.status_code < 400 and resp.status_code != 304:
+                            stopped_reason = 'redirected'
+                            redirected_to = _normalize_url(resp.headers.get('location', ''), normalized) or ''
                         elif 200 <= resp.status_code < 300:
                             hints.extend(discover_from_headers(resp.headers, normalized))
                             raw = await _read_limited(resp, MAX_HTML_BYTES)
@@ -531,6 +539,8 @@ async def inspect_site(
             except SourceFetchError as exc:
                 if exc.code == 'SOURCE_RATE_LIMITED':
                     stopped_reason = 'rate_limited'
+            except httpx.InvalidURL:
+                stopped_reason = 'redirected'
             except (httpx.HTTPError, OSError):
                 stopped_reason = 'network_error'
 
@@ -548,7 +558,7 @@ async def inspect_site(
                 if signer is not None:
                     req_headers.update(sign_request_headers(signer, 'GET', probe_url))
                 try:
-                    async with active_policy.request(probe_url):
+                    async with active_policy.request(probe_url, crawl_delay=crawl_delay_s):
                         requests_made += 1
                         async with http_client.stream('GET', probe_url, headers=req_headers) as resp:
                             active_policy.observe_response(probe_url, resp.status_code, resp.headers)
@@ -556,7 +566,7 @@ async def inspect_site(
                                 stopped_reason = 'rate_limited'
                                 break
                             if resp.status_code in (401, 403):
-                                continue
+                                break       # A refusal ends the guessing. What the page offered stays.
                             if resp.status_code == 200:
                                 ctype = resp.headers.get('content-type', '')
                                 if _content_type_matches(ctype, expected_types):
@@ -569,7 +579,7 @@ async def inspect_site(
                     if exc.code == 'SOURCE_RATE_LIMITED':
                         stopped_reason = 'rate_limited'
                         break
-                except (httpx.HTTPError, OSError):
+                except (httpx.HTTPError, httpx.InvalidURL, OSError):
                     continue
     finally:
         if owns_client:
@@ -597,6 +607,7 @@ async def inspect_site(
             apis=apis,
             feeds=feeds,
             sitemaps=sitemaps,
+            redirected_to=redirected_to,
         ),
     )
 
