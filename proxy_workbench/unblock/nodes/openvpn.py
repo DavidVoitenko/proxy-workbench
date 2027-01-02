@@ -509,7 +509,11 @@ def _remotes(parts, seen):
 
 
 def _ciphers(o, seen, notes):
-    """What is offered to the server. OpenVPN since 2.5 offers the cipher of the file next to the modern ones."""
+    """What is offered to the server. OpenVPN since 2.5 offers the cipher of the file next to the modern ones.
+
+    The core announces the first one of the list and works with `cipher` while the server names none. SoftEther and old servers
+    name none and take what was announced, so both have to be the same. Newer ones choose by their own order.
+    """
     single = seen.get('cipher', '').upper()
     if single and single not in CIPHERS:
         if not _OLD_CIPHERS.fullmatch(single):
@@ -519,11 +523,11 @@ def _ciphers(o, seen, notes):
     offered = [item for item in seen.get('data-ciphers', AEAD) if item in CIPHERS]
     if not offered and not single:
         raise UnblockError('unsupported_cipher')
-    o['data-ciphers'] = [*dict.fromkeys((*offered, *([single] if single else ())))]
-    o['cipher'] = single or o['data-ciphers'][0]
     fallback = o.pop('data-ciphers-fallback', '').upper()
     if fallback in CIPHERS:
-        o['data-ciphers-fallback'] = fallback
+        o['data-ciphers-fallback'] = single = fallback
+    o['data-ciphers'] = [*dict.fromkeys((*([single] if single else ()), *offered))]
+    o['cipher'] = o['data-ciphers'][0]
 
 
 def build(file, name='', *, username='', password='', key_password='', source='personal'):

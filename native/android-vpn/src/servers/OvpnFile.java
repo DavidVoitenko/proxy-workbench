@@ -317,7 +317,10 @@ public final class OvpnFile {
         return new ArrayList<>(result.values());
     }
 
-    /** What is offered to the server. OpenVPN since 2.5 offers the cipher of the file next to the modern ones. */
+    /**
+     * What is offered to the server. OpenVPN since 2.5 offers the cipher of the file next to the modern ones. It stands first:
+     * the core announces the first one, and SoftEther and old servers, which name none, take what was announced.
+     */
     private static void ciphers(Map<String, Object> o, Map<String, String> seen, List<String> offered) {
         String single = seen.getOrDefault("cipher", "").toUpperCase(Locale.ROOT);
         if (!single.isEmpty() && !CIPHERS.contains(single)) {
@@ -325,14 +328,19 @@ public final class OvpnFile {
                 throw bad("ovpn_setting");
             single = "";
         }
-        Set<String> list = new LinkedHashSet<>(offered == null ? AEAD : offered);
-        list.retainAll(CIPHERS);
-        if (!single.isEmpty()) list.add(single);
-        if (list.isEmpty()) throw bad("ovpn_setting");
-        o.put("data-ciphers", new ArrayList<Object>(list));
-        o.put("cipher", single.isEmpty() ? list.iterator().next() : single);
+        Set<String> others = new LinkedHashSet<>(offered == null ? AEAD : offered);
+        others.retainAll(CIPHERS);
+        if (others.isEmpty() && single.isEmpty()) throw bad("ovpn_setting");
         String fallback = seen.getOrDefault("data-ciphers-fallback", "").toUpperCase(Locale.ROOT);
-        if (CIPHERS.contains(fallback)) o.put("data-ciphers-fallback", fallback);
+        if (CIPHERS.contains(fallback)) {
+            o.put("data-ciphers-fallback", fallback);
+            single = fallback;
+        }
+        Set<String> list = new LinkedHashSet<>();
+        if (!single.isEmpty()) list.add(single);
+        list.addAll(others);
+        o.put("data-ciphers", new ArrayList<Object>(list));
+        o.put("cipher", list.iterator().next());
     }
 
     // ---- Keys and certificates, in the spelling of the desktop ----

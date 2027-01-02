@@ -66,6 +66,7 @@ class Case(NamedTuple):
     dead_first: bool = False        # the first place of the file has no server
     forged: str = ''                # whose certificate the server shows
     word: str = WORD
+    topology: str = 'subnet'        # net30 gives out pairs of addresses, as every server did by itself until 2.7
 
 
 CASES = (
@@ -89,6 +90,7 @@ CASES = (
     Case('udp, compress stub-v2', server='allow-compression yes\ncompress stub-v2', client='compress stub-v2'),
     Case('udp, new keys every 12 seconds', rekey=True, server='reneg-sec 12'),
     Case('tcp, the first place is silent', proto='tcp', dead_first=True),
+    Case('udp, login, addresses in pairs', login=True, certificate=False, topology='net30'),
     Case('wrong password', login=True, certificate=False, word='other', works=False),
     Case('server of another authority', forged='other', works=False),
     Case('server with a certificate of a person', forged='person', works=False),
@@ -248,7 +250,7 @@ class Lab:
         """(the configuration of the server, the client file as somebody would get it)."""
         net, static = f'10.{60 + number}.0', (self.folder / 'static.key').read_text()
         shown = self.forged.get(case.forged, self.server)
-        server = ['mode server', 'tls-server', 'dev tun', 'topology subnet', f'server {net}.0 255.255.255.0',
+        server = ['mode server', 'tls-server', 'dev tun', f'topology {case.topology}', f'server {net}.0 255.255.255.0',
                   'local 127.0.0.1', f'port {port}', f'proto {"tcp-server" if case.proto == "tcp" else "udp"}', 'dh none',
                   'keepalive 5 60', 'verb 4', 'duplicate-cn', 'push "redirect-gateway def1"', f'push "dhcp-option DNS {net}.1"',
                   f'ca "{self.path("ca.pem", text_of(self.ca[0]))}"', f'cert "{self.path("server.pem", text_of(shown[0]))}"',

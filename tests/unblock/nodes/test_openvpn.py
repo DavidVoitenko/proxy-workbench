@@ -210,9 +210,11 @@ class Reading(unittest.TestCase):
         self.assertEqual(of().options['cipher'], 'AES-256-GCM')
         old = of('cipher BF-CBC')
         self.assertEqual((old.options['data-ciphers'], old.notes), ([*openvpn.AEAD], ('old_cipher',)))
-        self.assertEqual(of('cipher AES-128-CBC').options['data-ciphers'], [*openvpn.AEAD, 'AES-128-CBC'])
+        # A server that names no cipher takes the announced one, and that is the first.
+        self.assertEqual(of('cipher AES-128-CBC').options['data-ciphers'], ['AES-128-CBC', *openvpn.AEAD])
+        self.assertEqual(of('cipher AES-128-CBC').options['cipher'], 'AES-128-CBC')
         self.assertEqual(of('data-ciphers AES-128-GCM:?CHACHA20-POLY1305:X', 'data-ciphers-fallback AES-256-CBC').options[
-            'data-ciphers'], ['AES-128-GCM', 'CHACHA20-POLY1305'])
+            'data-ciphers'], ['AES-256-CBC', 'AES-128-GCM', 'CHACHA20-POLY1305'])
         for line in ('comp-lzo', 'comp-lzo no', 'comp-lzo adaptive', 'compress lzo'):       # All of them add the same byte.
             self.assertEqual(of(line).options['comp-lzo'], 'yes', line)
         self.assertNotIn('comp-lzo', of('compress stub-v2').options)
