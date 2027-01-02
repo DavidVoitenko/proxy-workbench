@@ -131,7 +131,7 @@ $T leave alice --confirm
 $T stop
 ```
 
-`leave --confirm` revokes all devices of that person on the server, removes their private invitation files, revokes linked `vpn-grants` and `team-access` keys, and prints `closed` and `failed` lists. Traffic leaves over IPv4 only so every person shares the same public address.
+`leave --confirm` revokes all devices of that person on the server, removes their private invitation files, revokes linked `vpn-grants` and `team-access` keys, and prints `closed` and `failed` lists. `left` names an invitation file that could not be deleted. Its link no longer works, so delete the file by hand. Traffic leaves over IPv4 only so every person shares the same public address.
 
 To run it as a `systemd` service, print the unit and inspect it before saving:
 
