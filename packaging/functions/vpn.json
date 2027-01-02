@@ -2210,6 +2210,18 @@
   "guide_ok": true
  },
  {
+  "id": "vpn-48-breaks",
+  "group": "Правила подключения",
+  "level": "simple",
+  "ru": "Вернуть связь после сбоя, сна или отключения света",
+  "en": "Get the connection back after a fault, a sleep or a power cut",
+  "what_ru": "Программа сама заменяет упавший компонент и замолчавший сервер, а после сбоя возвращает прежние настройки интернета.",
+  "what_en": "The app replaces a crashed component or a silent server by itself and puts the old internet settings back after a fault.",
+  "where": "Интернет → строка под кнопкой подключения",
+  "guide": "docs/vpn/when-it-breaks.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-ports",
   "group": "Правила подключения",
   "level": "expert",
