@@ -93,13 +93,13 @@ class FirstMinutes(unittest.TestCase):
                 expect(message).to_contain_text('It stays chosen' if hides else 'is chosen again')
                 self.assertEqual([call['device'] for call in self.saved() if call.get('device') is False], [] if hides else [False])
                 expect(message.get_by_role('button', name='Try again')).to_have_count(int(hides))
-                expect(message.get_by_role('button', name='Connect only the browser')).to_be_visible()      # Less is the person's own press.
+                expect(message.get_by_role('button', name='Connect the browser only')).to_be_visible()      # Less is the person's own press.
 
     def test_a_browser_that_goes_past_the_vpn_has_one_button(self):
         from playwright.sync_api import expect
         self.connected(sites='direct', system_proxy=False, system_proxy_wanted=False)
         self.show()
-        expect(self.page.locator('#ob-state')).to_have_text('Your browser goes past the VPN')
+        expect(self.page.locator('#ob-headline')).to_have_text('Your browser goes past the VPN')
         expect(self.page.locator('#ob-note')).not_to_contain_text('127.0.0.1')
         expect(self.page.locator('#ob-scope')).to_be_hidden()
         self.page.locator('#ob-past-fix').click()
@@ -115,7 +115,7 @@ class FirstMinutes(unittest.TestCase):
         self.stub.state['options']['system_proxy'] = False
         self.connected(sites='direct', system_proxy=False, system_proxy_wanted=False)
         self.show()
-        expect(self.page.locator('#ob-state')).to_have_text('Connected, but only for programs you set up yourself')
+        expect(self.page.locator('#ob-headline')).to_have_text('Connected, but only for programs you set up yourself')
         expect(self.page.locator('#ob-past-fix')).to_be_hidden()
 
     def test_a_network_with_a_sign_in_offers_no_other_way(self):
@@ -125,13 +125,13 @@ class FirstMinutes(unittest.TestCase):
         self.stub.state['session'].update(code='nothing_worked', reason='sign_in_first')
         self.stub.replies['countries'] = dict(ok=True, countries=[dict(country='FI', count=5, own=0, working=3, latency_ms=40)], usual=[], chosen='DE')
         self.show()
-        expect(self.page.locator('#ob-state')).to_have_text('Sign in to the Wi-Fi first')
+        expect(self.page.locator('#ob-headline')).to_have_text('Sign in to the Wi-Fi first')
         expect(self.page.locator('#ob-helps')).to_be_hidden()
         expect(self.page.locator('#ob-tile-country')).to_be_hidden()
         expect(self.page.locator('#ob-again')).to_have_text('Try again')
         self.stub.state['session'].update(reason=None)
         self.show()
-        expect(self.page.locator('#ob-state')).to_have_text('Not yet')
+        expect(self.page.locator('#ob-headline')).to_have_text('Not yet')
         expect(self.page.locator('#ob-helps')).to_be_visible()
 
     def test_the_tile_for_sites_opens_their_field(self):

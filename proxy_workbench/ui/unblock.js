@@ -5043,7 +5043,7 @@
     const looking = auto().running && !on;
     const title = loading ? 'download' : looking ? 'auto' : on ? bare ? 'bypass' : some ? 'limited' : appsOnly ? 'apps' : 'connected' : phase === 'blocked' && direct ? 'reconnecting' : phase;
     el('hero').dataset.phase = title === 'reconnecting' ? title : looking ? 'checking' : phase;
-    write(el('state'), label('phase.' + title));
+    write(el('state'), label(title === 'apps' && saved.system_proxy ? 'home.past' : 'phase.' + title));
     const offline = list(view?.events).findLast(event => ['offline', 'online', 'no_node', 'connected', 'switched'].includes(event.code))?.code === 'offline';
     const nowText = now === 'closed' ? label('now.closed') : direct ? label('now.direct') : now === 'direct' && address ? label('now.apps', {address}) : '';
     // Servers that answered and refused the key are not silent, and the network is fine.
