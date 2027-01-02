@@ -1107,6 +1107,77 @@ class WindowsRulesTests(unittest.TestCase):
                 if rename_error:
                     self.assertIn(rf'if not exist "C:\Program Files\proxy-workbench-helper\{helper.RECORD}" ren', line)
 
+    def test_windows_later_waits_when_rename_fails_and_skips_when_reinstalled(self):
+        """A transient lock on `ren` must sleep between retries instead of burning all 60 iterations immediately."""
+        import re
+        log = self.system({})
+        here = self.windows.Windows()
+        with mock.patch.object(self.windows.windows, '_parents', lambda: {}), \
+                mock.patch.object(self.windows.os, 'getpid', lambda: 7), \
+                mock.patch.object(self.windows.os, 'rename', side_effect=PermissionError('locked')) as rename:
+            here._later()
+        target = str(rename.call_args.args[1])
+        folder = r'C:\Program Files\proxy-workbench-helper'
+        record = rf'{folder}\{helper.RECORD}'
+        line = next(row for row in log if type(row) is str)
+        body = re.search(r'for /l %i in \(1,1,60\) do @\((.+)\)"$', line)
+        self.assertIsNotNone(body, line)
+        statements = [part.strip() for part in body.group(1).split('&')]
+
+        def run_loop(has_folder, has_record, fail_ren_times):
+            state = dict(folder=has_folder, record=has_record, target=False,
+                         fail_ren=fail_ren_times, renames=0, sleeps=0)
+
+            def exists(path):
+                norm = path.rstrip('\\')
+                if norm == folder:
+                    return state['folder']
+                if norm == record:
+                    return state['folder'] and state['record']
+                if norm == target:
+                    return state['target']
+                raise AssertionError(f'unexpected path in loop: {path}')
+
+            for _ in range(60):
+                for stmt in statements:
+                    rest = stmt
+                    ok = True
+                    while m := re.match(r'if (not )?exist "([^"]+)"\s+(.+)$', rest):
+                        neg, path, rest = m.groups()
+                        hit = exists(path)
+                        if (not hit) if neg else hit:
+                            continue
+                        ok = False
+                        break
+                    if not ok:
+                        continue
+                    if rest.startswith('ren '):
+                        state['renames'] += 1
+                        if state['fail_ren'] > 0:
+                            state['fail_ren'] -= 1
+                        else:
+                            state['folder'] = False
+                            state['target'] = True
+                    elif rest.startswith('rd /s /q '):
+                        state['target'] = False
+                    elif rest.startswith('ping -n 2 '):
+                        state['sleeps'] += 1
+                    else:
+                        raise AssertionError(f'unexpected statement: {rest}')
+            return state
+
+        retried = run_loop(has_folder=True, has_record=False, fail_ren_times=3)
+        self.assertFalse(retried['folder'])
+        self.assertFalse(retried['target'])
+        self.assertEqual(retried['renames'], 4)
+        self.assertGreaterEqual(retried['sleeps'], 3)
+
+        reinstalled = run_loop(has_folder=True, has_record=True, fail_ren_times=0)
+        self.assertTrue(reinstalled['folder'])
+        self.assertFalse(reinstalled['target'])
+        self.assertEqual(reinstalled['renames'], 0)
+        self.assertEqual(reinstalled['sleeps'], 0)
+
     def test_windows_remove_unlinks_record_before_delayed_delete(self):
         order, here = [], self.windows.Windows()
         here._own = True

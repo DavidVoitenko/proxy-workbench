@@ -494,7 +494,8 @@ class Windows(helper.Place):
             line = (f'ping -n 3 127.0.0.1 & for /l %i in (1,1,60) do @('
                     f'if exist "{folder}\\" if not exist "{folder}\\{helper.RECORD}" ren "{folder}" "{target.name}" & '
                     f'if exist "{target_str}\\" rd /s /q "{target_str}" & '
-                    f'if exist "{target_str}\\" ping -n 2 127.0.0.1)')
+                    f'if exist "{target_str}\\" ping -n 2 127.0.0.1 & '
+                    f'if not exist "{target_str}\\" if exist "{folder}\\" if not exist "{folder}\\{helper.RECORD}" ping -n 2 127.0.0.1)')
         system = windows.system() / 'System32'
         subprocess.Popen(f'"{system / "cmd.exe"}" /d /c "{line}"', executable=str(system / 'cmd.exe'), cwd=str(system),
                          env=windows._environment(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
