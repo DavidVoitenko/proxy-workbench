@@ -27,7 +27,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download --repo "$GITHUB_REPOSITORY" --pattern 'workbench-vpn-*-android-x86_64.apk' --dir apk
-      - run: native/android-vpn/tests/device/emulator.sh 'system-images;android-34;google_apis;x86_64' pixel swiftshader_indirect
+      - run: native/android-vpn/tests/device/emulator.sh 'system-images;android-36;google_apis;x86_64' pixel swangle_indirect
       - run: python3 -I -B packaging/native_checks/hotel_android.py apk/*.apk emulator-5554 pictures
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

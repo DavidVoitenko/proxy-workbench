@@ -26,7 +26,8 @@ APP, PORT = 'org.proxyworkbench.vpn', 8077
 CLOSED = (('-t', 'nat', '{}', 'OUTPUT', '-p', 'tcp', '--dport', '80', '-j', 'DNAT', '--to-destination', f'10.0.2.2:{PORT}'),
           ('{}', 'OUTPUT', '-p', 'tcp', '--dport', '443', '-j', 'REJECT'))
 DOOR = '198.51.100.7'               # Nobody has this address. A name would need a names service of the hotel too.
-TEXT = dict(en=('Harbor Hotel', 'Guest Wi-Fi', 'Room number', 'Sign in'), ru=('Отель «Гавань»', 'Wi-Fi для гостей', 'Номер комнаты', 'Войти'))
+#: The button has a name of its own: the heading of the app over the page is called "Sign in".
+TEXT = dict(en=('Harbor Hotel', 'Guest Wi-Fi', 'Room number', 'Go online'), ru=('Отель «Гавань»', 'Wi-Fi для гостей', 'Номер комнаты', 'Войти'))
 PAGE = '''<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{0}</title><style>
 body{{margin:0;padding:12vh 24px;font:18px/1.5 sans-serif;color:#1c2b33;background:#f3efe6}}h1{{margin:0;font-size:30px}}p{{margin:4px 0 28px;color:#5d6b73}}
 input,button{{box-sizing:border-box;width:100%;margin:8px 0 20px;padding:14px;border:1px solid #b9c2c7;border-radius:10px;font:inherit}}
@@ -147,6 +148,7 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     Hotel.device = device
     # The app keeps its pages out of pictures. This emulator is thrown away afterwards and holds nobody's keys.
+    # Android 14 does not know this setting yet, Android 16 does.
     device.shell('settings', 'put', 'secure', 'disable_secure_windows', '1')
     device.adb('install', '-r', apk)
     device.shell('pm', 'grant', APP, 'android.permission.POST_NOTIFICATIONS', check=False)
