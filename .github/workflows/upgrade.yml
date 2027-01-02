@@ -6,6 +6,7 @@ name: Update from old versions
 on:
   push:
     branches: [new48/upgrade, ci/upgrade]
+    paths: ['proxy_workbench/**', 'packaging/upgrade/desktop.py', 'packaging/upgrade/person.py', 'packaging/upgrade/machine.sh', 'packaging/upgrade/broken.py']
   workflow_dispatch:
     inputs:
       versions:
