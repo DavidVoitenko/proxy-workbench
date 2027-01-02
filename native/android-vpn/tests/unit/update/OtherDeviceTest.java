@@ -192,6 +192,28 @@ public final class OtherDeviceTest {
             web.pages.put(Updates.GITHUB_RAW.catalog(), spareNote(pair, VERSION, name, stranger, "", place, true));
             web.pages.put(rawUrl, stranger);
             expect(refused(folder, web, places).equals("unverified"), "Stranger APK on spare place");
+
+            // 6. Anti-replay: previously observed spare_made floor blocks older notes, and saved withdrawn blocks download.
+            web = new Web();
+            web.pages.put(Updates.GITHUB_RAW.catalog(), spareNote(pair, VERSION, name, good, "", place, true));
+            web.pages.put(rawUrl, good);
+            try {
+                OtherDevice.take(folder, VERSION, OtherDevice.Kind.BOX, own, places, web, web,
+                    Collections.emptySet(), 10L, null);
+                throw new AssertionError("Accepted replayed note below saved floor");
+            } catch (OpenNodes.Failure failure) {
+                expect(failure.code.equals("mirrors_failed"), "Replayed note: " + failure.code);
+            }
+            expect(!web.asked.contains(rawUrl), "Replayed APK must not be downloaded");
+            web.asked.clear();
+            try {
+                OtherDevice.take(folder, VERSION, OtherDevice.Kind.BOX, own, places, web, web,
+                    Collections.singleton(VERSION), 0L, null);
+                throw new AssertionError("Accepted previously withdrawn version");
+            } catch (OpenNodes.Failure failure) {
+                expect(failure.code.equals("mirrors_failed"), "Withdrawn version: " + failure.code);
+            }
+            expect(web.asked.isEmpty(), "Previously withdrawn version must not touch network");
         } finally {
             SpareNote.keys = savedKeys;
         }

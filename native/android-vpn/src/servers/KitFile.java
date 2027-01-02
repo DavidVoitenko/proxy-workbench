@@ -42,6 +42,8 @@ import org.proxyworkbench.vpn.update.SpareNote;
 public final class KitFile implements java.io.Closeable {
     private static final String PURPOSE = "proxy-workbench/offline-pack/v1\0", TRIP = "proxy-workbench/trip-kit/v1", TABLE = "TRIP-KIT.json", LIST = "fresh.txt";
     private static final int MAX_LINE = 64 << 10, MAX_TABLE = 256 << 10, MAX_LIST = 8 << 20, MAX_FILES = 40;
+    private static final long MAX_APP = 512L << 20;
+    private static final String FILE_NAME = "[A-Za-z0-9_][A-Za-z0-9._-]{0,118}[A-Za-z0-9]", SHA256 = "[0-9a-f]{64}";
     /** The file of the project has the installers of all systems, which is more than half a gigabyte. */
     public static final long MAX_KIT = 2L << 30;
     /** GitHub makes a new list every three hours. One of more than three days has hardly a server that still works. */
@@ -176,7 +178,7 @@ public final class KitFile implements java.io.Closeable {
         while (end < start.length && start[end] != '\n') end++;
         require(end + 65 <= start.length, "bundle_damaged");
         byte[] line = Arrays.copyOf(start, end + 1);
-        require(Signed.ours(SpareNote.keys, utf8(PURPOSE), line, Arrays.copyOfRange(start, end + 1, end + 65)), "kit_foreign");
+        require(SpareNote.configured() && Signed.ours(SpareNote.keys, utf8(PURPOSE), line, Arrays.copyOfRange(start, end + 1, end + 65)), "kit_foreign");
         Map<String, Object> document = Json.read(OpenLinks.text(Arrays.copyOf(line, end))), rows = Json.object(document.get("files"));
         found.version = Json.string(document, "version");
         require(VERSION.matcher(found.version).matches() && rows.size() <= MAX_FILES, "bundle_damaged");
@@ -184,7 +186,16 @@ public final class KitFile implements java.io.Closeable {
         long position = end + 65, size = Json.number(first, "size");
         require(size > 0 && size <= MAX_LIST, "bundle_damaged");
         long whole = position;
-        for (Object row : rows.values()) whole += Json.number(Json.object(row), "size");
+        for (Map.Entry<String, Object> entry : rows.entrySet()) {
+            String entryName = entry.getKey();
+            Map<String, Object> row = Json.object(entry.getValue());
+            long entrySize = Json.number(row, "size");
+            String entrySum = Json.string(row, "sha256");
+            require(entrySum.matches(SHA256), "bundle_damaged");
+            if (!entryName.equals(LIST)) require(entryName.matches(FILE_NAME), "bundle_damaged");
+            require(entrySize > 0 && entrySize <= (entryName.equals(LIST) ? MAX_LIST : MAX_APP) && whole <= MAX_KIT - entrySize, "bundle_damaged");
+            whole += entrySize;
+        }
         require(whole == source.size(), "bundle_damaged");
         byte[] raw = at(position, (int) size);
         require(hex(sha256().digest(raw)).equals(first.get("sha256")), "bundle_damaged");
