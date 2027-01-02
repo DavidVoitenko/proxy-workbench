@@ -135,8 +135,13 @@ class HomeDoorTests(unittest.TestCase):
             self.tools(visit=dict(shown, running=True, reached=True, silent=[], listed=True,
                                   ports=[dict(protocol='tcp', port=51234, here=51234, address='127.0.0.1:51234')]))
             return dict(ok=True)
+
+        def fresh(body):
+            """A copy that somebody has installed only for this invitation has no engine yet."""
+            self.stub.replies['visit.open'] = joined
+            return dict(ok=False, code='core_missing')
         self.stub.replies.update({'visit.read': lambda body: dict(ok=True, **shown) if CODE in body['code'] else dict(ok=False, code='invalid_invite'),
-                                  'visit.open': joined, 'visit.stop': lambda body: self.tools(visit=dict(shown, again=True)) or dict(ok=True)})
+                                  'visit.open': fresh, 'core.install': dict(ok=True), 'visit.stop': lambda body: self.tools(visit=dict(shown, again=True)) or dict(ok=True)})
         self.begin(390)
         self.page.locator('#ob-homepc-open').click()
         area = self.page.locator('#ob-homepc')
@@ -152,6 +157,7 @@ class HomeDoorTests(unittest.TestCase):
         self.shot('door-guest-1')
         review.locator('button.primary').click()
         expect(area.locator('#ob-door-visit-use')).to_contain_text('the world shows up in the list by itself')
+        self.assertEqual([name for name in self.stub.actions() if name in ('visit.open', 'core.install')], ['visit.open', 'core.install', 'visit.open'])
         expect(area.locator('#ob-door-visit-text')).to_have_value('')            # The key does not stay on the page.
         self.shot('door-guest-2')
         self.fits()

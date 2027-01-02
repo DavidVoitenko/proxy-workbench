@@ -42,6 +42,16 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
     if (!el(area + '-message').matches(':empty')) el(area + '-message').scrollIntoView({block: 'nearest'});
   });
 
+  /** A fresh copy of the app gets its engine first, as with the button Connect. Its progress is shown below the form. */
+  const ready = async start => {
+    try { return await start(); }
+    catch (error) {
+      if (error.code !== 'core_missing') throw error;
+      await task('core.install', {confirm: true});
+      return start();
+    }
+  };
+
   // The owner ---------------------------------------------------------------------
 
   function hideCode() {
@@ -89,7 +99,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
   const opened = async start => {
     verdict = null;
     drawVerdict();
-    try { return await start(); }
+    try { return await ready(start); }
     catch (error) {
       if (!closed.has(error.code)) throw error;
       verdict = await task('homeexit.check');
@@ -191,7 +201,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
       node('p', 'hint', text('joinSees')), actions(button('door.join', () => {
         const {typed} = found;
         run('door-visit', async () => {
-          await task('visit.open', {code: typed, agree: true});
+          await ready(() => task('visit.open', {code: typed, agree: true}));
           part('visit-text').value = '';
           forgetFound();
         });
@@ -210,7 +220,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
       part('visit-review').scrollIntoView({block: 'nearest'});
     });
   });
-  part('visit-again').addEventListener('click', () => run('door-visit', () => task('visit.open', {agree: true})));
+  part('visit-again').addEventListener('click', () => run('door-visit', () => ready(() => task('visit.open', {agree: true}))));
   part('visit-stop').addEventListener('click', () => run('door-visit', () => task('visit.stop')));
   part('visit-forget').addEventListener('click', () => run('door-visit', () => task('visit.stop', {forget: true})));
 

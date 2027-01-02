@@ -5,10 +5,11 @@ The commands and the window talk to the same service and hold the same lock, so 
 from __future__ import annotations
 
 from datetime import datetime
+import sys
 
 from proxy_workbench.base.i18n import tr
-from ..sharing import door
-from .shared import Client, agree, foreground, hold, secret
+from ..sharing import door, door_invite
+from .shared import Client, Failed, agree, foreground, hold, private_input
 
 
 def add_parsers(command, group):
@@ -63,8 +64,17 @@ def _door(state):
     return state['tools'].get('door', {}).get('running')
 
 
+def _pasted(path):
+    """The invitation alone or the whole message with it. In a terminal the line with the invitation is the last one needed."""
+    if path or not sys.stdin.isatty():
+        return private_input(path, '')
+    print(tr('Вставьте сообщение с приглашением и нажмите Enter:', 'Paste the message with the invitation and press Enter:'), file=sys.stderr, flush=True)
+    return next((line for line in sys.stdin if door_invite.PREFIX in line), '')
+
+
 def _join(args):
-    code = secret(args.file, tr('Вставьте приглашение:', 'Paste the invitation:'))
+    from .cli import _component
+    code = _pasted(args.file)
 
     def start(client):
         found = client.act('visit.read', code=code)
@@ -73,6 +83,7 @@ def _join(args):
                      f'It opens {_ports(found["ports"])} until {_moment(found["until"])}. Whoever has invited you sees your address.'),
                   flush=True)
         agree(args, tr('Открыть приглашение?', 'Open the invitation?'))
+        _component(client, args)
         return client.job('visit.open', code=code, agree=True)
 
     def text(reply):
@@ -84,13 +95,32 @@ def _join(args):
     return foreground(args, 'visit', start, text)
 
 
+#: The same codes mean something else in the other commands.
+_HERE = dict(
+    vpn_is_on=('Включён VPN для всего компьютера, поэтому войти на него не может никто. Отключите его или оставьте только для браузера.',
+               'A VPN for the whole computer is on, so nobody can get in. Turn it off or leave it only for the browser.'),
+    port_busy=('Нужный порт занят другой программой. Закройте её и повторите.', 'Another program holds the port that is needed. Close it and repeat.'))
+
+
 def handle(args):
+    try:
+        return _handle(args)
+    except Failed as exc:
+        if args.json or exc.code not in _HERE:
+            raise
+        print(tr(*_HERE[exc.code]), file=sys.stderr, flush=True)
+        return 1
+
+
+def _handle(args):
+    from .cli import _component
     if args.what == 'join':
         return _join(args)
     if args.what in ('open', 'again'):
         with Client(args, control=True) as client:
             _warn(client)
             agree(args, tr('Открыть доступ?', 'Open the access?'))
+            _component(client, args)
             if args.what == 'open':
                 made = client.act('door.open', kind=args.kind, port=args.port, protocol=args.protocol, name=args.name, hours=args.hours,
                                   forwarded=args.by_hand, host=args.host, agree=True)['invite']
