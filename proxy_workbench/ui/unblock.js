@@ -6912,7 +6912,7 @@
     notice, copy, openSection, moment, size});
   const homepc = createHomePcPage({el, label, node, button, picture, tools, task, work,
     notice, copy, saveFile, openSection, day});
-  setupSiteDoctor({el, node, openSection, label, state: () => view, nodes, task, act, errorKey, reasons: siteReasons, size, speed});
+  createSiteDoctor({el, node, openSection, label, state: () => view, nodes, task, act, size, speed});
   function renderTools() {
     family.render();
     homeExit.render();

@@ -1,8 +1,8 @@
 // What opens now, and what is wrong with one site. The service does the work (sites.check, sites.slow, sites.retry,
 // media.check and the pins). This page asks it, says its codes in words and offers the next step.
-function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act, errorKey, reasons, size, speed}) {
+function createSiteDoctor(kit) {
+  const {el, node, openSection, label, state, nodes, task, act, size, speed} = kit;
   const panel = el('site-doctor');
-  if (!panel) return;
   const part = id => el('sd-' + id);
   const say = (key, values) => uiLabel('siteDoctor.' + key, values);
   const list = value => Array.isArray(value) ? value : [];
@@ -26,6 +26,10 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
   const VIDEO = {capcut: 'CapCut', youtube: 'YouTube', netflix: 'Netflix', disney: 'Disney+', primevideo: 'Prime Video', twitch: 'Twitch', vimeo: 'Vimeo'};
   const hasVideo = host => /^(?:(?:www\.|m\.)?(?:capcut|youtube|netflix|disneyplus|primevideo|vimeo)\.com|(?:www\.)?twitch\.tv|capcut|youtube|netflix|disney|primevideo|twitch|vimeo)$/.test(host);
   const SERVERS = 50;             // A public list can have thousands.
+  // Words that the page has already: why a site does not open, and what has gone wrong with a request.
+  const REASONS = {site_refused: 'must.refused', site_rate_limited: 'must.refused', block_page: 'must.blocked', tls_intercepted: 'must.blocked', throttled: 'must.cut'};
+  const ERRORS = {busy: 'err.busy', cancelled: 'err.cancelled', not_running: 'err.notRunning', invalid_domain: 'err.badSite', too_many_sites: 'err.manySites',
+    node_unavailable: 'err.noneWork', no_working_node: 'err.noneWork', unknown_node: 'err.noneWork', public_nodes_need_consent: 'err.consent'};
 
   /** The name in what was typed or copied. The rest of an address can hold a password and goes nowhere. */
   const hostOf = text => String(text || '').trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split(/[/?#\s]/)[0]
@@ -80,7 +84,7 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
     if (error?.code === 'invalid_selection') return say('error.manual');
     if (error?.code === 'local_server') return say('error.local');
     if (error?.code === 'cancelled' && !byHand) return say('opens.moved');      // Nobody pressed "Cancel": the connection has changed.
-    return label(errorKey(error || {}));
+    return label(ERRORS[error?.code] || 'err.generic');
   }
   function note(area, text, tone = '') {
     notes[area] = text && {text, tone};
@@ -166,7 +170,7 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
 
   const kindOf = row => !row ? '' : row.ok === true ? 'opens' : row.code === 'site_captcha' ? 'human' : 'closed';
   const because = row => ({site_country: () => say('reason.country'), site_error: () => say('reason.broken')}[row?.code]
-    || (kindOf(row) === 'closed' && reasons[row.code] ? () => label(reasons[row.code]) : () => ''))();
+    || (kindOf(row) === 'closed' && REASONS[row.code] ? () => label(REASONS[row.code]) : () => ''))();
   function line(site, name, row, more = '') {
     const item = node('li', 'ob-sd-row'), text = node('span', 'ob-sd-name'), kind = kindOf(row);
     item.dataset.site = site;
@@ -435,4 +439,5 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
   document.addEventListener('pwb:language', render);
   globalThis.pwbSiteDoctor = render;
   render();
+  return {render, language: render};
 }
