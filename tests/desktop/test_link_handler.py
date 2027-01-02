@@ -4,6 +4,7 @@ import os
 from dataclasses import replace
 from pathlib import Path
 import plistlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,8 @@ from unittest.mock import patch
 
 from proxy_workbench import __main__ as launcher
 from proxy_workbench.desktop import commands, host as desktop, link_handler as links
+from proxy_workbench.proxies.jobs import runner as jobrunner
+from proxy_workbench.web import app as gui
 
 PYTHON = sys.executable
 LINK = 'vless://11111111-2222-4333-8444-555555555555@192.0.2.1:443?security=none#My server'
@@ -301,14 +304,26 @@ class OneLink(Place):
 
     def test_the_first_page_of_a_start_by_a_click_is_the_question(self):
         # The usual first page can be another one, such as the search for proxies, and nobody would be asked there.
-        for link, page in ((None, None), (LINK, 'http://127.0.0.1:5000/?ob=open-link#unblock')):
-            host = desktop.DesktopHost(self.layout, ['--no-tray'])
-            host._open_on_ready = True
-            if link:
-                links.WAITING.put(link, told=False)
-            with patch.object(host, 'open_interface') as opened:
-                host.adopt(SimpleNamespace(server_port=5000))
-            opened.assert_called_once_with(page)
+        args = ['--no-tray', '--no-api', '--no-gateway', '--data', str(self.layout.data)]
+        for more, tail in (([], '/'), ([links.FLAG, LINK], '/?ob=open-link#unblock')):
+            with patch.dict(os.environ, {desktop.CACHE_ENV: str(self.layout.cache), desktop.LOGS_ENV: str(self.layout.logs)}), \
+                    patch.object(desktop, 'network_fingerprint', return_value=[]), patch.object(desktop.DesktopHost, 'start_platform'), \
+                    patch.object(links, 'enabled', return_value=True), patch.object(jobrunner, 'runner_for'), \
+                    patch.object(gui.LocalHTTPServer, 'serve_forever', autospec=True), \
+                    patch.object(gui.webbrowser, 'open') as page, patch('sys.stdout'), patch('sys.stderr'):
+                self.assertIn(launcher.main([*args, *more]), (0, None))
+            page.assert_called_once()
+            self.assertRegex(page.call_args.args[0], r'^http://127\.0\.0\.1:[0-9]+' + re.escape(tail) + '$')
+
+    def test_a_link_that_comes_while_the_first_page_opens_gets_a_page_of_its_own(self):
+        host = self.host(url='')
+
+        def slow(_layout):                      # The system is asked who opens links, and meanwhile the program is up.
+            host.url = 'http://127.0.0.1:5000/'
+            return True
+        with patch.object(links, 'enabled', slow):
+            self.assertTrue(links.received(host, LINK, told=False)['ok'])
+        self.assertEqual(host.opened, ['http://127.0.0.1:5000/?ob=open-link#unblock'])
 
     def test_the_launcher_knows_the_same_word(self):
         self.assertEqual(launcher.OPEN_LINK, links.FLAG)

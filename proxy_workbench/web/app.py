@@ -1449,6 +1449,7 @@ def _serve_interface(server, args, stopping, update_checked, gateway_token):
     if callable(update_checked):
         update_checked()
     url = f'http://127.0.0.1:{server.server_port}/'
+    first = getattr(server, 'first_page', None) or url          # A start by a click on a server link, see `DesktopHost.adopt`.
     print(tr(f'{PRODUCT_NAME} {PRODUCT_VERSION}: {url}\nНе закрывайте это окно, пока работает приложение. Ctrl+C — закрыть.', f'{PRODUCT_NAME} {PRODUCT_VERSION}: {url}\nKeep this window open while you use the application. Ctrl+C closes it.'), flush=True)
     api_server = None
     early = getattr(server.app, 'start_deferred', False) is True
@@ -1457,7 +1458,7 @@ def _serve_interface(server, args, stopping, update_checked, gateway_token):
             # The browser needs a moment to come up. The rest of the application is loaded in that time.
             server.serve_early()
             if not args.no_browser:
-                webbrowser.open(url)
+                webbrowser.open(first)
             later.load_first_screen()
             server.gate.screen.set()
             server.app.finish_start()
@@ -1517,7 +1518,7 @@ def _serve_interface(server, args, stopping, update_checked, gateway_token):
                     print(tr('LAN-шлюз включён: QR содержит пароль; разрешите порт в брандмауэре.',
                              'LAN gateway enabled: the QR contains the password; allow the port in the firewall.'), flush=True)
         if not early and not args.no_browser and not stop_requested():
-            webbrowser.open(url)
+            webbrowser.open(first)
         if (not early or server.start_is_over()) and not stop_requested():
             server.serve_forever()
     except (KeyboardInterrupt, _RequestedStop):

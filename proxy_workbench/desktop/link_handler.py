@@ -130,6 +130,7 @@ def received(host, link, told=True):
     if host._quitting or told and not host.url:
         return dict(ok=False, error='closing' if host._quitting else 'starting')
     on = enabled(host.layout)
+    told = told or bool(host.url)               # That took a moment, and the first page may have opened without the link.
     if on:
         WAITING.put(link, told)
     if told and WAITING.tab():
