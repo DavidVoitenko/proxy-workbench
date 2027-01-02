@@ -222,23 +222,50 @@ def quiet(watch, since, least, most, done):
     return False
 
 
-def play(bench, case):
-    """One case from its beginning to an ordinary end. Returns the measured row with the faults in words."""
-    program, faults, row = bench.program, [], dict(case=case.name)
-    bench.settle(case.promise, case.act)
-    alive = not {'program'} & {*case.victims} or case.act == 'asleep'
-    with parts.Watch(bench.word, program, True) as watch:
-        time.sleep(1.2)
-        pressed = time.monotonic()
+class Moment:
+    """One case from its beginning to an ordinary end. `row` is what was measured, with the faults in words."""
+
+    def __init__(self, bench, case):
+        self.bench, self.case, self.program = bench, case, bench.program
+        self.faults, self.row = [], dict(case=case.name)
+        self.alive = 'program' not in case.victims or case.act == 'asleep'
+        self.silent = case.victims == ('servers',)
+        # Nobody is left who could give the proxy settings back.
+        self.lasting = not self.alive and 'watcher' in case.victims
+
+    def play(self):
+        case, bench = self.case, self.bench
+        bench.settle(case.promise, case.act)
+        with parts.Watch(bench.word, self.program, True) as self.watch:
+            time.sleep(1.2)
+            self.strike()
+            self.by_itself()
+            if self.silent or case.victims == ('server',):
+                self.servers_back()
+            if not self.alive:
+                self.next_start()
+            self.truth()
+            self.ordinary_end()
+        row = dict(self.row, faults=self.faults, **(dict(log=bench.told()) if self.faults else {}))
+        return {key: round(value, 2) if type(value) is float else value for key, value in row.items()
+                if value not in ([], None) or key == 'faults'}
+
+    def strike(self):
+        case, bench = self.case, self.bench
+        self.pressed = time.monotonic()
         if case.act not in STANDING:
             bench.press(case.act)
             time.sleep(case.after)
-        there = program.parts()
+        there = self.program.parts()
         if bench.browser and 'port core' in there:
             there['core'] = there.pop('port core')
         victims = [there[name] for name in case.victims if name in there]
-        row['missing'] = [name for name in case.victims if name not in there and not name.startswith(('server', 'network'))]
-        hit = time.monotonic()
+        missing = {name for name in case.victims if name not in there and not name.startswith(('server', 'network'))}
+        self.row['missing'] = sorted(missing)
+        # The card has ended without the person. Its return needs a question of the system, and until then a promise keeps
+        # the browser closed, as the guide about the connection says.
+        self.cut = case.promise and self.alive and bool({'administrator', 'second'} & {*case.victims} - missing)
+        self.hit = time.monotonic()
         if case.act == 'asleep':
             parts.freeze(victims)
             time.sleep(20)
@@ -249,98 +276,102 @@ def play(bench, case):
             parts.kill(*victims)
         for server in bench.servers[:{('server',): 1, ('servers',): 2}.get(case.victims, 0)]:
             server.stop()
-        over = time.monotonic() if case.act in ('asleep', 'unplugged') else hit
-        silent = case.victims == ('servers',)
-        # The card has ended without the person. Its return needs a question of the system, and until then a promise keeps
-        # the browser closed, as the guide about the connection says.
-        cut = case.promise and alive and bool({'administrator', 'second'} & {*case.victims} - {*row['missing']})
+        self.over = time.monotonic() if case.act in ('asleep', 'unplugged') else self.hit
 
-        # -- by itself
-        def settled(way):
-            if not alive:
-                return way != DARK
-            view = program.view()
-            return view is not None and parts.FITS.get(view['sites']) == way and (
-                way != DARK or ends_dark) and view['phase'] in ('connected', 'stopped', 'paused', *(
-                    ('reconnecting', 'blocked') if silent or cut else ()))
-        ends_dark = silent and case.promise or cut      # No server at all and the word that nothing goes past one.
-        calm = quiet(watch, over, 3, AGAIN, settled)
-        found = watch.since(hit)
-        row['back'] = parts.back_after(found, over)
-        lasting = not alive and 'watcher' in case.victims       # Nobody is left who could give the settings back.
-        if row['back'] is None and not ends_dark and not (lasting and watch.now() == DARK):
-            faults.append(f'no internet after {AGAIN:g} s')
-        elif row['back'] is not None and row['back'] > (SILENT if silent else BACK):
-            faults.append(f'no internet for {row["back"]:.1f} s')
-        if not calm and not (lasting and watch.now() == DARK):
-            faults.append(f'never settles: pages meet {watch.now()}, the window says {(program.view() or {}).get("sites")}')
-        until = watch.pages[-1][1] if alive else hit
+    def view(self):
+        return self.program.view() or {}
+
+    def refused(self):
+        """The attempt has failed, the window says why, and the next one is a press of the person: it asks for a password."""
+        view = self.view()
+        return self.case.act == 'connecting' and bool(view.get('code')) and view['phase'] in ('stopped', 'blocked')
+
+    def closed(self):
+        """Whether nothing may open now: without a server somebody was promised that nothing goes past one."""
+        return self.case.promise and self.alive and (self.silent or self.cut or self.refused())
+
+    def settled(self, way):
+        """Whether the window says what pages meet, and that is an end and not a step on the way."""
+        if not self.alive:
+            return way != DARK
+        view, closed = self.view(), self.closed()
+        return parts.FITS.get(view.get('sites')) == way and (way != DARK or closed) and view['phase'] in (
+            'connected', 'stopped', 'paused', *(('reconnecting', 'blocked') if self.silent or closed else ()))
+
+    def by_itself(self):
+        """Nobody does anything now."""
+        case, watch, row = self.case, self.watch, self.row
+        calm = quiet(watch, self.over, 3, AGAIN, self.settled)
+        row['back'], still = parts.back_after(watch.since(self.hit), self.over), self.lasting and watch.now() == DARK
+        if row['back'] is None and not self.closed() and not still:
+            self.faults.append(f'no internet after {AGAIN:g} s')
+        elif row['back'] is not None and row['back'] > (SILENT if self.silent else BACK):
+            self.faults.append(f'no internet for {row["back"]:.1f} s')
+        if not calm and not still:
+            self.faults.append(f'never settles: pages meet {watch.now()}, the window says {self.view().get("sites")}')
         if case.promise and case.act not in ('disconnecting', 'pausing'):
-            lost = parts.leaks(watch.pages, parts.promised([item for item in watch.claims if item[0] >= (
-                pressed if case.act == 'connecting' else 0)], until))
-            if cut and lost and lost[-1][0] - hit <= HOLE:
-                row['hole'], lost = lost[-1][0] - hit, []
-            row['leaks'] = len(lost)
-            if lost:
-                faults.append(f'{len(lost)} pages past the server within {lost[-1][0] - lost[0][0]:.1f} s, '
-                              f'{lost[0][0] - hit:+.1f} s from the hit')
-        row['story'] = parts.spans_of(watch.pages)
-        row['words'] = words(watch.claims)
-
+            self.promise(self.pressed if case.act == 'connecting' else 0, watch.pages[-1][1] if self.alive else self.hit)
+        row['story'], row['words'] = parts.spans_of(watch.pages), words(watch.claims)
         # Nobody has asked for an end, and a server works: then the connection has to be there, not only the internet.
-        stays = alive and not silent and not {'administrator', 'second'} & {*case.victims} and case.act not in (
+        stays = self.alive and not self.silent and not {'administrator', 'second'} & {*case.victims} and case.act not in (
             'disconnecting', 'pausing')
-        view = program.view() or {}
-        if stays and view.get('phase') != 'connected' and not (case.act == 'connecting' and view.get('code')):  # An honest "no".
-            faults.append(f'the connection is gone: {view.get("phase")} {view.get("code")}')
+        if stays and self.view().get('phase') != 'connected' and not self.refused():
+            self.faults.append(f'the connection is gone: {self.view().get("phase")} {self.view().get("code")}')
 
-        # -- the next start
-        if silent or case.victims == ('server',):
-            for server in bench.servers:
-                if server._child is None:
-                    server.start()
-            if silent:
-                since = time.monotonic()
-                if not quiet(watch, since, 1, 2 * AGAIN, lambda way: way == SERVER):
-                    faults.append('the servers are back, the connection is not')
-                row['servers_back'] = parts.back_after(watch.since(since), since)
-        if not alive:
+    def promise(self, since, until):
+        """Nothing goes past the server from the word of the window on. The end of the card leaves a moment, see `HOLE`."""
+        claims = [item for item in self.watch.claims if item[0] >= since]
+        lost = parts.leaks(self.watch.pages, parts.promised(claims, until))
+        if self.cut and lost and lost[-1][0] - self.hit <= HOLE:
+            self.row['hole'], lost = lost[-1][0] - self.hit, []
+        self.row['leaks'] = self.row.get('leaks', 0) + len(lost)
+        if lost:
+            self.faults.append(f'{len(lost)} pages past the server within {lost[-1][0] - lost[0][0]:.1f} s, '
+                               f'{lost[0][0] - self.hit:+.1f} s from the hit')
+
+    def servers_back(self):
+        for server in self.bench.servers:
+            if server._child is None:
+                server.start()
+        if self.silent:
             since = time.monotonic()
-            row['start'] = program.begin()
+            if not quiet(self.watch, since, 1, 2 * AGAIN, lambda way: way == SERVER):
+                self.faults.append('the servers are back, the connection is not')
+            self.row['servers_back'] = parts.back_after(self.watch.since(since), since)
 
-            def returned(way):
-                view = program.view()
-                return view is not None and way != DARK and parts.FITS.get(view['sites']) == way and view['phase'] in (
-                    'connected', 'stopped', 'paused')
-            if not quiet(watch, time.monotonic(), 2, 2 * AGAIN, returned):
-                faults.append(f'after the next start pages meet {watch.now()}, the window says {(program.view() or {}).get("sites")}')
-            row['again'] = parts.back_after(watch.since(since), since)
-            row['then'] = (program.view() or {}).get('phase')
-            if case.promise and case.act != 'disconnecting' and case.act != 'pausing':
-                lost = parts.leaks(watch.pages, parts.promised([item for item in watch.claims if item[0] >= since],
-                                                               watch.pages[-1][1]))
-                if lost:
-                    faults.append(f'{len(lost)} pages past the server after the next start')
+    def next_start(self):
+        """The person opens the application again. It comes back as he had left it, and says what is true."""
+        watch, row, since = self.watch, self.row, time.monotonic()
+        row['start'] = self.program.begin()
+
+        def returned(way):
+            view = self.view()
+            return way != DARK and parts.FITS.get(view.get('sites')) == way and view['phase'] in ('connected', 'stopped', 'paused')
+        calm = quiet(watch, time.monotonic(), 2, 2 * AGAIN, returned)
+        row['again'], row['then'] = parts.back_after(watch.since(since), since), self.view().get('phase')
+        if not calm:
+            self.faults.append(f'after the next start pages meet {watch.now()}, the window says {self.view().get("sites")}')
+        elif row['again'] - row['start'] > BACK:
+            self.faults.append(f'no internet for {row["again"]:.1f} s after the next start')
+        if self.case.promise and self.case.act not in ('disconnecting', 'pausing'):
+            self.promise(since, watch.pages[-1][1])
+
+    def truth(self):
         # Without any network there is no way to be right about. The window says that there is none.
-        row['untrue'], said, truth = parts.untrue([page for page in watch.pages if case.act != 'unplugged' or not (
-            hit - 1 < page[0] < over + 3)], watch.claims)
-        if row['untrue'] > BEHIND:
-            faults.append(f'for {row["untrue"]:.1f} s the window says {said} and pages meet {truth}')
+        pages = [page for page in self.watch.pages if self.case.act != 'unplugged' or not self.hit - 1 < page[0] < self.over + 3]
+        self.row['untrue'], said, truth = parts.untrue(pages, self.watch.claims)
+        if self.row['untrue'] > BEHIND:
+            self.faults.append(f'for {self.row["untrue"]:.1f} s the window says {said} and pages meet {truth}')
 
-        # -- the ordinary end
-        if (program.view() or {}).get('phase') != 'stopped':
+    def ordinary_end(self):
+        if self.view().get('phase') != 'stopped':
             since = time.monotonic()
-            bench.stop()
-            if not quiet(watch, since, 1.5, 20, lambda way: way == OPEN):
-                faults.append(f'after the ordinary end pages meet {watch.now()}')
-            row['end'] = parts.back_after(watch.since(since), since)
-        if left := bench.restored():
-            faults.append('left behind: ' + left)
-        if faults:
-            row['log'] = bench.told()
-    row['faults'] = faults
-    return {key: round(value, 2) if type(value) is float else value for key, value in row.items() if value not in ([], None)
-            or key == 'faults'}
+            self.bench.stop()
+            if not quiet(self.watch, since, 1.5, 20, lambda way: way == OPEN):
+                self.faults.append(f'after the ordinary end pages meet {self.watch.now()}')
+            self.row['end'] = parts.back_after(self.watch.since(since), since)
+        if left := self.bench.restored():
+            self.faults.append('left behind: ' + left)
 
 
 def words(claims):
@@ -365,7 +396,7 @@ def run(browser, only, archive=None):
                 if only and not re.search(only, case.name) or case.act == 'pausing' and not bench.pauses():
                     continue
                 try:
-                    rows.append(play(bench, case))
+                    rows.append(Moment(bench, case).play())
                 except CheckFailed as exc:
                     rows.append(dict(case=case.name, faults=[f'{exc.code} {exc.detail}'[:3000]], log=bench.told()))
                     bench._sweep()
