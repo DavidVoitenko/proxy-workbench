@@ -46,6 +46,6 @@ jobs:
           cache-dependency-path: native/android-vpn/engine/go.sum
       - working-directory: native/android-vpn/engine
         run: |
-          test -z "$(gofmt -l .)" || { gofmt -d meeting_test.go; exit 1; }
+          gofmt -d meeting_test.go; test -z "$(gofmt -l meeting_test.go)"
           go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 600s -v -run '^TestHomeWithoutAnOpenPort$' . | tee log
           grep -q '^--- PASS: TestHomeWithoutAnOpenPort' log

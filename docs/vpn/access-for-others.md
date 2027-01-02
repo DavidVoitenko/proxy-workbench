@@ -23,6 +23,19 @@ Sites see your IP address when a guest visits them. Your provider can see which 
 5. Press **Copy invitation** in one guest’s row. Right after you start sharing, the button below the list copies all the invitations together.
 6. Send that guest the invitation in a private message. Anyone who has it can use your connection.
 
+## Share without an open port
+
+Does the app say that your provider does not let others connect to this computer? Then your computer and your guest can find each other through a meeting point. It introduces both sides and neither carries nor sees the traffic.
+
+1. In **Share internet with someone close**, open **Without an open port: through a meeting point**.
+2. Press **Check this way**. Nothing opens yet.
+3. If this network can do it, press **See what will change** in the form above and go on as usual. To return to a port on the router, press **Back to a port on the router**.
+4. Send the new invitation. Your guest needs Proxy Workbench, Workbench VPN on Android or another app that knows Hysteria 2 with a meeting point (Realms).
+
+When your address changes, the invitations go on working. The meeting point learns the addresses of both sides. The public one promises nothing, UDP has to work, and some networks cannot meet. [All the details and a meeting point of your own](../start/home-exit.md#meeting).
+
+If you have chosen to hide your address, the app asks before it starts sharing: your guests and the sites they open will see it.
+
 ## Go online through a friend’s computer
 
 1. Open Proxy Workbench and choose **Internet** on the left.
@@ -75,6 +88,8 @@ Install the Tor Project’s `snowflake-proxy` program separately before you begi
 
 - **This does not look like a link or a proxy. Copy it once more, from the first letter to the last.** Ask your friend to use **Copy invitation** in your row and send you the whole text.
 - **Your provider does not let others connect to this computer. Try another provider or set up your own server.** Try sharing from a network that allows incoming connections.
+- **Many homes behind one address, or two routers at home?** Try to [share without an open port](#share-without-an-open-port).
+- **Your friend’s computer does not answer.** If the invitation goes through a meeting point, open **Family and friends → A home that does not answer** and press **Find out why**.
 - **The earlier invitation no longer works. Copy it again and send the new one.** Press **Copy invitation** beside the affected guest and send it privately.
 - **The program was not found or is not the right one. Check the full path to the file.** Use **Choose…** to select the installed `snowflake-proxy` file.
 - **Fill in both times or leave both empty.** For help around the clock, clear both time fields.
