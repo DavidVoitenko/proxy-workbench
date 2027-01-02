@@ -78,23 +78,46 @@
     btn.addEventListener('blur', () => setTimeout(back));
   }
 
-  // The state is a heading. Inside of a heading VoiceOver reads the text that a live region had before: "Not connected" at
-  // the moment of the connection. So a place of its own says the new state, and is empty again afterwards.
-  function setupStateAnnouncer() {
-    const state = $('ob-state');
-    const said = $('ob-state-said');
-    if (!state || !said) return;
-    let text = state.textContent.trim();
-    let later;
-    new MutationObserver(() => {
-      const now = state.textContent.trim();
-      if (now === text) return;
-      text = now;
-      if ($('ob-hero')?.dataset.phase === 'loading') return;
-      said.textContent = now;
-      clearTimeout(later);
-      later = setTimeout(() => { said.textContent = ''; }, 10000);
-    }).observe(state, { childList: true, characterData: true, subtree: true });
+  const seen = node => Boolean(node) && !node.closest('[hidden], [inert]') && (typeof node.checkVisibility !== 'function' || node.checkVisibility());
+
+  // The state and the note are said from places of their own, which are empty again afterwards. Two habits of VoiceOver
+  // make this necessary. Inside of a heading it reads the text that was there before: "Not connected" at the moment of
+  // the connection. And it drops a sentence when the focus moves at the same time, so this waits for the focus to rest.
+  function setupAnnouncer() {
+    const waiting = new Map();
+    let timer;
+    let arrived = 0;
+    const speak = () => {
+      for (const [source, { said, changed }] of waiting) {
+        // A control that got the focus after the change is described by the new text, and once is enough.
+        const described = (document.activeElement?.getAttribute('aria-describedby') || '').split(' ').includes(source.id);
+        if (!seen(source) || (described && arrived >= changed - 50)) continue;
+        said.textContent = source.textContent.trim();
+        clearTimeout(said.later);
+        said.later = setTimeout(() => { said.textContent = ''; }, 10000);
+      }
+      waiting.clear();
+    };
+    const soon = () => { clearTimeout(timer); timer = setTimeout(speak, 250); };
+    document.addEventListener('focusin', () => {
+      arrived = performance.now();
+      if (waiting.size) soon();
+    });
+    for (const name of ['ob-note', 'ob-state']) {
+      const source = $(name);
+      const said = $(name + '-said');
+      if (!source || !said) continue;
+      let text = source.textContent.trim();
+      new MutationObserver(() => {
+        const now = source.textContent.trim();
+        if (now === text) return;
+        text = now;
+        waiting.delete(source);
+        if (!now || $('ob-hero')?.dataset.phase === 'loading') return;
+        waiting.set(source, { said, changed: performance.now() });
+        soon();
+      }).observe(source, { childList: true, characterData: true, subtree: true });
+    }
   }
 
   // After a break the button with the focus is gone, and the next Tab would begin at the top of the page.
@@ -104,22 +127,16 @@
     const btn = $('ob-connect');
     if (!hero || !btn) return;
     $('ob-again')?.setAttribute('aria-describedby', 'ob-note');
-    // During trouble the button stays in its place, transparent and inert.
-    const seen = node => Boolean(node) && !node.closest('[hidden], [inert]') && (typeof node.checkVisibility !== 'function' || node.checkVisibility());
     let had = false;
     document.addEventListener('focusin', event => { had = event.target === btn; });
     btn.addEventListener('blur', () => { if (seen(btn)) had = false; });
     new MutationObserver(() => {
+      // During trouble the button stays in its place, transparent and inert.
       // The browser takes the focus from a hidden button only with the next picture, so it may still have it here.
       if (!had || seen(btn) || ![btn, document.body].includes(document.activeElement)) return;
       const next = ['ob-again', 'ob-open-anyway', 'ob-cancel'].map($).find(seen);
       if (!next) return;
       had = false;
-      const note = $('ob-note');
-      if (next.getAttribute('aria-describedby') === 'ob-note' && note?.getAttribute('aria-live') === 'polite') {
-        note.setAttribute('aria-live', 'off'); // the button says it now, and once is enough
-        setTimeout(() => note.setAttribute('aria-live', 'polite'), 1000);
-      }
       next.focus({ preventScroll: true });
     }).observe(hero, { attributes: true, attributeFilter: ['hidden', 'inert', 'data-phase', 'class'], subtree: true });
   }
@@ -162,7 +179,7 @@
   setupSkipLink();
   setupThemeToggleState();
   setupConnectButtonState();
-  setupStateAnnouncer();
+  setupAnnouncer();
   setupConnectFocusKeeper();
   setupDialogFocusReturn();
 })();
