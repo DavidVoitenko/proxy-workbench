@@ -57,6 +57,36 @@ in the ZIPs. If a build is explicitly unnotarized, the report records
 Windows checks the portable binaries and setup with the Windows SDK available.
 An unsigned build stays marked unsigned.
 
+## Install, start and remove a published release
+
+The jobs **Install, start and remove** of the same workflow show that the release really works through each package
+manager. They need nothing from the other jobs and run after every release. To try them for another version, choose
+**Run workflow** and name the tag.
+
+The descriptions come from the generator of this project and the checksums of the release. They stay on the machine of
+GitHub. Nothing goes to a catalogue, so nobody else can install from them.
+
+| Manager | What the job does |
+| --- | --- |
+| WinGet | `winget validate`, install from the local description, open the program, remove it |
+| Scoop | the pinned Scoop release in a folder of its own: schema, install, shortcut, command, removal. The same ZIP is opened as a program |
+| Homebrew on Apple and Intel | a cask in a tap of that machine: install, open the program, remove it |
+
+Each file is first confirmed as a product of the release workflow with [verify-release](signing.md#verify-the-build-origin).
+The program has to answer on its own page, to end when it is asked to, and to leave nothing behind.
+
+WinGet takes a description from a folder only after an administrator has allowed it with
+`winget settings --enable LocalManifestFiles`. The job does that on its own machine. On macOS an app without
+notarization opens only after the person has agreed, so the job takes the mark of a downloaded file off. It reports
+`asked_by_macos: true` then. Such a build still [never becomes a cask for others](#a-mac-build-that-is-not-signed-and-notarized-is-never-a-cask).
+
+```sh
+python packaging/package_managers_trial.py --tag v4.7.0 winget scoop
+python packaging/package_managers_trial.py --tag v4.7.0 homebrew
+```
+
+Both commands refuse to run anywhere but on a machine of GitHub.
+
 ## Check the catalog trees from Actions
 
 Extract the review into `review` and the **package-validated** artifact
