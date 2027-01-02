@@ -50,7 +50,7 @@ These requests accept only IDs already in `selected` or `disabled`.
 4. Copy `job_id` from the HTTP 202 response.
 5. Send `GET /v1/sources/{id}/refresh/{job_id}` with both IDs. Check `feed.last_error` and `diagnostics` for problems.
 
-The job finishes immediately without downloading a list. The status request echoes the job ID and reads the source’s latest saved state. It does not look up the job or track download progress. To fetch lists, [start a search](../start/find-free-proxies.md).
+The job finishes immediately without downloading a list. The status request checks that the job exists and reads the source’s latest saved state. It does not track download progress. To fetch lists, [start a search](../start/find-free-proxies.md).
 
 ## See which lists add working addresses
 
@@ -61,7 +61,7 @@ The job finishes immediately without downloading a list. The status request echo
 5. For two suppliers, send `POST /v1/sources/compare/suppliers` with `{"sources":["A","B"],"left":"A","right":"B"}`. Keep all three fields.
 6. Before comparing `left` and `right`, check `equal_terms`. If it is `false`, read `warnings` to see why.
 
-Comparisons use saved results. If your key is limited to collections, include an allowed `collection_id` in the request (for `cohorts`, inside each period).
+Comparisons use saved results. If your key is limited to collections, include an allowed `collection_id` in the request (for `cohorts`, once for all periods or inside each one).
 
 ## Compare the same lists over time
 
@@ -70,7 +70,7 @@ Comparisons use saved results. If your key is limited to collections, include an
 3. Send `POST /v1/sources/compare/cohorts` with `{"sources":["A","B"],"cohorts":[{"start":1735689600,"end":1735776000},{"start":1735776000,"end":1735862400}]}`.
 4. Compare the `rows` in each entry of `cohorts`. Read `warnings` before combining figures from different periods.
 
-Use 2 to 32 periods. Put any `collection_id`, `profile_id`, `profile_revision` and `min_success` inside each period. Keep them the same to see what changed over time.
+Use 2 to 32 periods. You can put `collection_id`, `profile_id`, `profile_revision` and `min_success` once beside `cohorts`: they count for every period. A value inside a period replaces the shared one.
 
 Never enter passwords or use online banking through a stranger’s proxy.
 
