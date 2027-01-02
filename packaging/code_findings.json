@@ -58,5 +58,6 @@
  {"language": "java", "rule": "java/polynomial-redos", "file": "native/android-vpn/src/update/Updates.java", "count": 1, "why": "The address is refused above 2048 characters, so this takes less than a hundredth of a second."},
  {"language": "java", "rule": "java/toctou-race-condition", "file": "native/android-vpn/src/TunnelService.java", "count": 8, "why": "Nothing runs between the two calls: every change of this object, also the answers of the core, is posted to the main thread of the app."},
  {"language": "java", "rule": "java/toctou-race-condition", "file": "native/android-vpn/src/usb/UsbProxy.java", "count": 1, "why": "Both calls stand inside of the same synchronized block."},
- {"language": "java", "rule": "java/unsafe-cert-trust", "file": "native/android-vpn/src/servers/FamilyFinds.java", "count": 2, "why": "The other device shows the SHA-256 of its certificate in the QR code. Exactly this certificate is accepted, before the password is sent."}
+ {"language": "java", "rule": "java/unsafe-cert-trust", "file": "native/android-vpn/src/servers/FamilyFinds.java", "count": 2, "why": "The other device shows the SHA-256 of its certificate in the QR code. Exactly this certificate is accepted, before the password is sent."},
+ {"language": "actions", "rule": "actions/cache-poisoning/poisonable-step", "file": ".github/workflows/openwrt.yml", "count": 3, "why": "The commit is the one of the run itself or a release tag of ours, the token can only read, and this workflow saves no cache."}
 ]

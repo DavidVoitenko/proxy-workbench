@@ -20,11 +20,18 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
         include:
           - {name: nvda, os: windows-2025, run: python -B packaging/native_checks/screen_reader_windows.py --out out}
           - {name: voiceover, os: macos-15, run: python -B packaging/native_checks/screen_reader_macos.py --out out}
+          - {name: spoken, os: ubuntu-24.04, chrome: true, run: python -B -m unittest -v tests.web.test_spoken_way tests.web.test_a11y_desktop tests.web.test_web_accessibility}
+          - {name: windows, os: windows-2025, run: python -B -m unittest -v tests.delivery.test_soak_resources tests.delivery.test_soak_day tests.fuzz.test_fuzz}
+          - {name: codeql-python, os: ubuntu-24.04, language: python}
+          - {name: codeql-java-kotlin, os: ubuntu-24.04, language: java-kotlin}
+          - {name: codeql-javascript-typescript, os: ubuntu-24.04, language: javascript-typescript}
+          - {name: codeql-go, os: ubuntu-24.04, language: go}
+          - {name: codeql-actions, os: ubuntu-24.04, language: actions}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
