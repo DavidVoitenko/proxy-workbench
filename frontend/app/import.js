@@ -169,11 +169,14 @@ async function loadImportIssues(offset = 0) {
     });
   } catch (error) {
     if (seq !== importState.issueSeq || plan !== importState.plan) return;
-    importState.expired = error.status === 409;
-    label.textContent = t(importState.expired ? 'fix.expired' : 'fix.failed');
+    importState.expired = previewOver(error);
+    label.textContent = importState.expired ? t('fix.expired') : error.code === 'busy' ? error.message : t('fix.failed');
     updateImportButtons();
   }
 }
+
+/** A busy data folder is a conflict too, but the preview is still good: the same press works a moment later. */
+const previewOver = error => error.status === 409 && error.code !== 'busy';
 
 function setupIssueBrowser() {
   if (!$('import-issues')) return;
@@ -433,7 +436,7 @@ async function runImportCommit() {
     importNote('');
     await loadCollections();
   } catch (error) {
-    if (error.status === 409) importState.expired = true;
+    if (previewOver(error)) importState.expired = true;
     importNote(importState.expired ? t('fix.expired') : error.message);
   } finally {
     importState.committing = false;

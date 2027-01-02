@@ -122,8 +122,8 @@
     try {
       const {views} = await api('/api/views');
       renderSavedViews(views);
-    } catch {
-      toast(t('views.fileUnavailable'), true);
+    } catch (error) {
+      toast(error.message || t('error.unexpected'), true);           // The file is in already, only the list did not come again.
     }
   }
 

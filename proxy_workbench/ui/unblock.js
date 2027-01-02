@@ -7357,12 +7357,12 @@
         cableView = reply;
         cableConfirm = reply.state === 'ready' && typeof reply.confirm === 'string' ? reply.confirm : '';
       } else {
-        cableView = {state: 'failed', code: reply?.code || 'adb_command_failed'};
+        cableView = {state: 'failed', code: reply?.code || 'tool_timeout'};
         cableConfirm = '';
       }
     } catch {
       if (!cableOpen || cableBusy) return;
-      cableView = {state: 'failed', code: 'adb_command_failed'};
+      cableView = {state: 'failed', code: 'tool_timeout'};
       cableConfirm = '';
     } finally {
       cableInflight = false;
