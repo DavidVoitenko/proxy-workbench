@@ -182,7 +182,7 @@ class Phone(Device):
     def big_button(self, name):
         """Opens the app and presses the big button with the keys, as somebody in front of a television does."""
         device = remote.Device(self.serial)
-        label, crash = (remote.plain(words("values-ru")[text]) for text in (name, "crash_title"))
+        label, crash, welcome = (remote.plain(words("values-ru")[text]) for text in (name, "crash_title", "face_start"))
         device.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
         time.sleep(5)
         seen = []
@@ -196,6 +196,8 @@ class Phone(Device):
                 device.key(remote.OK)
                 print(f"The big button was pressed: {label}", flush=True)
                 return
+            if now.startswith(welcome):             # the first page of a new app, which LifeSetup has passed without a key
+                device.key(remote.OK, pause=3)
             seen.append(now[:60])
         raise RuntimeError(f"No light on {label!r}: {seen}, on the page {[remote.words_of(node)[:40] for node in device.nodes() if remote.words_of(node)][:25]}")
 
