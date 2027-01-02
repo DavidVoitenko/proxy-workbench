@@ -9,6 +9,7 @@ import time
 
 from ..nodes.model import MAX_NODES, Node, UnblockError
 from ..nodes.store import _patiently
+from .afterwards import Afterwards
 from .jobs import blocking
 
 
@@ -74,6 +75,7 @@ class Reserve:
     def __init__(self, service):
         self._service, self.path, self._cache = service, service.folder / 'reserve.json', (None, ({}, ()))
         self._due, self._packed = 0.0, None
+        self._afterwards = Afterwards(service)
 
     def _read(self, sure=False):
         """The saved document and its rows as (node, approved). `sure` waits for a file that is held, before it is changed.
@@ -230,7 +232,10 @@ class Reserve:
                 with suppress(UnblockError, OSError):
                     await reliable.refresh(self._service.folder, self._service.fetch(strict=True), permitted)
                 seeds_due = False
-            await asyncio.sleep(60)
+            for _ in range(6):
+                await asyncio.sleep(10)
+                with suppress(UnblockError, OSError):
+                    await self._afterwards.tick()
             hidden = self._service.promise.hidden_wish()
             if hidden and self._service.connection.view()['phase'] != 'connected':
                 continue        # The sites with the lists would see the address that has to stay hidden.

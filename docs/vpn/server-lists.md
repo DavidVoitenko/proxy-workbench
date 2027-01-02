@@ -16,6 +16,14 @@ The numbers are compressed sizes on 29 December 2026. Lists marked `late` in the
 
 A list is only a list. The app opens your sites through a server first and connects after that.
 
+<a id="first-page"></a>
+
+### The first page comes before the lists
+
+On a computer the servers that are already there go first: those that worked here before, and the short signed list. They have the line to themselves for three seconds. When one of them opens your sites, the full lists are not read at that moment at all. When all of them are silent, the lists begin at once.
+
+About 20 seconds after connecting, the app reads the lists through the connection, at most twice a day. In them it finds spare servers for the time when the present one stops. It does not do that when you have chosen a country, and not on a line that counts as weak.
+
 ## A country in a title is a claim
 
 Titles of servers often name the wrong country. On 22 December 2026 we tried 445 servers for 24 countries from 16 lists that sort by country. 180 opened a page, and 114 of them came out in the country of their list.

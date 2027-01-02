@@ -26,6 +26,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Browser extension](docs/start/extension.md).** The source "Gateway" now connects: enter the password that the app shows. A mistake in the port or the proxy line no longer turns into another proxy, domains in any language are kept, and the window says when another extension holds the proxy.
 - **Telegram bot.** "Tell a friend" opens the choice of a chat at once. An old list has the button "Update list", and the bot answers a greeting or a complaint with help.
 - **Website.** When the source of the lists goes silent, the pages take a spare one, and the Hiddify buttons lead there too. The time of the check on the home page is now exact.
+- **[Первая страница открывается быстрее на медленной линии](docs/vpn/server-lists.ru.md#first-page).** Сначала пробуются серверы, которые уже есть, а списки загружаются после подключения. Серверы больше не отбирают линию друг у друга во время проверки. Сама проверка осталась прежней.
+- **[The first page opens sooner on a slow line](docs/vpn/server-lists.md#first-page).** The servers that are already there go first, and the lists are read after connecting. During the check the servers no longer take the line from each other. The check itself is the same as before.
 
 ## [4.7.0] — 2026-12-30
 

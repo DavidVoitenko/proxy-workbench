@@ -216,6 +216,7 @@ public final class OpenNodes {
         public final String name, key;
         public final Map<String, Object> options;
         private final boolean shared;
+        private Boolean closed; // null before the first question. Two threads at once would find the same answer
 
         private Node(String name, Map<String, Object> options, String key) {
             this(name, options, key, false);
@@ -379,6 +380,13 @@ public final class OpenNodes {
          * internet, or a list could point this phone at a device of the home network.
          */
         public boolean closed() {
+            // A search asks it a dozen times of every server, and the answer takes as long as reading the server from its link.
+            Boolean known = closed;
+            if (known == null) closed = known = judged();
+            return known;
+        }
+
+        private boolean judged() {
             // A Realm peer supplies UDP destinations after the list has been read. Checking the meeting URL alone
             // cannot keep its packets out of the home network. Only a personally added server may use it.
             if (kind().equals("hysteria2") && options.containsKey("realm-opts")) return false;

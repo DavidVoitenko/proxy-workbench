@@ -162,8 +162,21 @@ class FirstPress(ladder.Case):
               mock.patch.object(steps.Steps, '_first', side_effect=AssertionError('waited for a list')),
               mock.patch.object(seed, 'shortlist', return_value=reliable.Snapshot(stamp(), (working,)))):
             self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+            self.assertEqual(done, [], 'a list was asked for although the selection has a server')
+            self.assertEqual(self.view()['current']['name'], working.name)
+            self.ok('stop')
+            # Nobody at hand is quick enough: the lists begin beside the test, and its success ends them.
+            self.service.sites.clear()
+            slow, asked = sites.Sites.choose, []
+
+            def choose(*args, **options):
+                asked.append(True)
+                time.sleep(.5)
+                return slow(*args, **options)
+            with mock.patch.object(steps, 'LISTS_LATER', .05), mock.patch.object(sites.Sites, 'choose', choose):
+                self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+            self.assertTrue(asked)
         self.assertEqual(done, [True])
-        self.assertEqual(self.view()['current']['name'], working.name)
 
     def test_old_package_still_gets_a_small_first_probe_when_download_fails(self):
         self.packed = [node(i) for i in range(25)]
