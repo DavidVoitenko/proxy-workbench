@@ -6,8 +6,10 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** A link of TrustTunnel, `tt://?` and one packed row of fields, as `_trust_link` in proxy_workbench/unblock/nodes/links.py. */
 final class TrustLink {
@@ -63,28 +65,33 @@ final class TrustLink {
         }
         Map<Long, List<byte[]>> given = new TrustLink(OpenLinks.base64(body)).fields();
         byte[] version = last(given, VERSION);
-        if (version.length > 0 && (version.length > 1 || version[0] > 2)) throw bad("unsupported_version");
+        if (version.length > 0 && (version.length > 1 || (version[0] & 255) > 2)) throw bad("unsupported_version");
         for (int field : new int[]{HOST, ADDRESS, USER, PASSWORD})
             if (!given.containsKey((long) field)) throw bad(given.containsKey((long) SUBSCRIPTION) ? "unsupported_type" : "invalid_credentials");
         if (given.containsKey((long) PREFIX) || given.containsKey((long) SECRET)) throw bad("unsupported_field");
         byte[] protocol = last(given, PROTOCOL), hello = last(given, HELLO);
-        if (protocol.length > 1 || protocol.length == 1 && protocol[0] != 1 && protocol[0] != 2) throw bad("unsupported_type");
+        if (given.containsKey((long) PROTOCOL) && (protocol.length != 1 || protocol[0] != 1 && protocol[0] != 2))
+            throw bad("unsupported_type");
+        if (given.containsKey((long) HELLO) && (hello.length != 1 || (hello[0] & 255) >= HELLOS.length))
+            throw bad("invalid_link");
         boolean quic = protocol.length == 1 && protocol[0] == 2;
         String host = text(given, HOST), sni = text(given, SNI);
         Map<String, Object> o = OpenLinks.map("type", "trusttunnel", "username", text(given, USER), "password", text(given, PASSWORD),
             "sni", sni.isEmpty() ? host : sni, "health-check", true, "udp", true);
         if (((String) o.get("username")).indexOf(':') >= 0) throw bad("invalid_credentials");
         if (quic) o.put("quic", true);
-        else if (!HELLOS[hello.length == 0 ? 0 : hello[0]].equals("none")) o.put("client-fingerprint", HELLOS[hello.length == 0 ? 0 : hello[0]]);
+        else if (!HELLOS[hello.length == 0 ? 0 : hello[0] & 255].equals("none")) o.put("client-fingerprint", HELLOS[hello.length == 0 ? 0 : hello[0] & 255]);
         if (!sni.isEmpty() && !sni.equals(host)) o.put("name-cert-verify", host);
         if (Arrays.equals(last(given, UNCHECKED), new byte[]{1})) o.put("skip-cert-verify", true);
         else if (last(given, CERTIFICATE).length > 0) o.put("fingerprint", pin(last(given, CERTIFICATE)));
         List<OpenNodes.Node> result = new ArrayList<>();
-        for (byte[] address : given.get((long) ADDRESS)) {
-            String place = OpenLinks.text(address);
+        Set<String> places = new LinkedHashSet<>();
+        for (byte[] address : given.get((long) ADDRESS)) places.add(OpenLinks.text(address));
+        for (String place : places) {
             int colon = place.endsWith("]") ? -1 : place.lastIndexOf(':');
+            String port = colon < 0 ? "443" : place.substring(colon + 1);
             o.put("server", colon < 0 ? place : place.substring(0, colon));
-            o.put("port", colon < 0 ? "443" : place.substring(colon + 1));
+            o.put("port", port.isEmpty() ? "443" : port);
             result.add(OpenNodes.Node.build(o, !name.isEmpty() ? name : given.containsKey((long) NAME) ? text(given, NAME) : host));
             if (result.size() == 64) break;
         }
@@ -96,10 +103,15 @@ final class TrustLink {
         int start = 0;
         for (int next = 0; next < der.length; ) {
             start = next;
-            int first = der[next + 1] & 255, more = first > 127 ? first & 127 : 0, size = more == 0 ? first : 0;
+            if (next + 1 >= der.length || der[start] != 48) throw bad("invalid_pin");
+            int first = der[next + 1] & 255;
+            if (first == 0x80) throw bad("invalid_pin");
+            int more = first > 127 ? first & 127 : 0;
+            if (more > 3 || next + 2 + more > der.length) throw bad("invalid_pin");
+            int size = more == 0 ? first : 0;
             for (int i = 0; i < more; i++) size = size << 8 | der[next + 2 + i] & 255;
             next += 2 + more + size;
-            if (der[start] != 48 || more > 3 || next > der.length || next <= start) throw bad("invalid_pin");
+            if (next > der.length || next <= start) throw bad("invalid_pin");
         }
         try {
             StringBuilder text = new StringBuilder();
