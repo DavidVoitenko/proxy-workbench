@@ -144,11 +144,14 @@ def by_winget(tag, folder, work):
         require(pm.desktop.sha256_file(app / pm.GUI_EXE) == confirmed(tag, pm.GUI_EXE, folder)['sha256'], 'Another program was installed')
         opens(app / pm.GUI_EXE, work / 'home')
     finally:
+        # The source of the Microsoft Store wants a yes to its terms before any removal. Nobody can give that here, so this
+        # machine goes without that source, as WinGet itself proposes.
+        command('winget.exe', 'source', 'remove', '--name', 'msstore', '--disable-interactivity', check=False)
         said = command('winget.exe', 'uninstall', '--manifest', manifests, '--silent', '--disable-interactivity', check=False)
         by = 'winget uninstall'
         if winget_install.registration(product) is not None:
             print(said[-600:], flush=True)
-            by = 'its own uninstaller, because winget uninstall did not find it'
+            by = 'its own uninstaller, because winget uninstall did not do it'
             command(app / 'unins000.exe', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
     end = time.monotonic() + 60
     while app.exists() and time.monotonic() < end:
