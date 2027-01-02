@@ -368,8 +368,17 @@ def check_everything(data, rows, exit_, named, other, before, kill_switch):
         say('the core was killed while the device talks')
         noise.join()
         # The application looks every two seconds, and an adapter that is just leaving can still have the old number.
-        wait(lambda: found.state()['state'] == 'on' and ask(found, 'home.look')['open']
-             and whole.inside(named.find(SERVICE, 1.5) or '127.0.0.1'), 'never_opened_again', 40, .5)
+        def back():
+            if found.state()['state'] != 'on':
+                return False
+            try:
+                if not ask(found, 'home.look')['known']:
+                    open_home(found)
+            except CheckFailed:                 # Between two cores nobody can open it.
+                return False
+            return whole.inside(named.find(SERVICE, 1.5) or '127.0.0.1')
+
+        wait(back, 'never_opened_again', 40, .5)
         online(named, exit_, f'{note}, after a crash of the core')
 
         ask(found, 'home.close')

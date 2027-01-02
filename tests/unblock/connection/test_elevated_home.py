@@ -149,6 +149,19 @@ class MacTests(Case):
             self.refuses('kill_switch_unavailable', self.road.open, 'utun7')
         self.assertFalse((self.folder / home.JOURNAL).exists())
 
+    def test_a_part_that_is_gone_is_noticed(self):
+        self.road.open('utun7')
+        shown = {'-s info': 'Status: Enabled for 0 days', f'-a {home.Mac._ANCHOR} -s rules': self.road.rules('utun7')}
+        real = host._run
+        with mock.patch.object(host, '_run', lambda argv, text=None: (0, shown[key]) if (key := ' '.join(argv[1:])) in shown else real(argv, text)):
+            self.assertTrue(self.road.stands())
+            self.system.passing = '0'
+            self.assertFalse(self.road.stands())
+            self.system.passing = '1'
+            for key, text in (('-s info', 'Status: Disabled'), (f'-a {home.Mac._ANCHOR} -s rules', '')):
+                with mock.patch.dict(shown, {key: text}):
+                    self.assertFalse(self.road.stands())
+
     def test_a_new_card_gets_its_rule_at_the_next_look(self):
         self.assertFalse(self.road.places(INVENTORY))
         self.assertTrue(self.road.places({**INVENTORY, '172.20.0.9': Interface('en7', '172.20.0.0/24', (7,))}))
@@ -183,6 +196,8 @@ class WindowsTests(Case):
         system.shut, system.unshut, system.way = shut, unshut, way
         system.is_shut = lambda: self.shut
         system.forward = lambda index, on: note('forward', index, on)
+        system.forwards = lambda index: index not in self.still
+        self.still = ()
         self.enterContext(mock.patch.object(home, '_windows', lambda: system))
         self.road = home.Windows(self.folder, CARD, (TV,), INVENTORY)
 
@@ -197,6 +212,14 @@ class WindowsTests(Case):
         self.road.close()
         self.assertEqual(self.calls, [('way ends', 23), ('forward', 4, False), ('unshut',)])
 
+    def test_a_new_adapter_with_the_old_number_passes_nothing_on(self):
+        self.road.open(22)
+        self.assertTrue(self.road.stands())
+        self.still = (22,)
+        self.assertFalse(self.road.stands())
+        self.still, self.shut = (), False
+        self.assertFalse(self.road.stands())
+
     def test_a_killed_process_is_repaired_when_its_filter_still_stands(self):
         self.road.open(22)
         self.calls.clear()
@@ -210,7 +233,7 @@ class WindowsTests(Case):
 
 
 class Road:
-    link, adapter, closed, busy = None, 'utun7', False, False
+    link, adapter, closed, busy, whole = None, 'utun7', False, False, True
 
     def __init__(self, *_):
         self.steps, self.fails = [], False
@@ -223,6 +246,9 @@ class Road:
 
     def places(self, _):
         return False
+
+    def stands(self):
+        return self.whole
 
     def open(self, link):
         self.load(link)
@@ -268,6 +294,13 @@ class PartTests(Case):
         self.refuses('blocked_by_protection', self.part.open, self.message)
         self.assertEqual((self.road.steps, self.road.closed), ([], False))      # Somebody else's permission is not touched.
         self.assertEqual(self.part.look({}), dict(open=False, known=False))
+
+    def test_what_another_program_took_away_is_built_anew(self):
+        self.part.open(self.message)
+        self.assertEqual(self.part.look({}), dict(open=True, known=True))
+        self.road.whole = False
+        self.assertEqual(self.part.look({}), dict(open=False, known=False))
+        self.assertTrue(self.road.closed)
 
     def test_another_network_ends_it(self):
         self.part.open(self.message)

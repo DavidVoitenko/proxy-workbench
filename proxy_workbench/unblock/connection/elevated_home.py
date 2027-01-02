@@ -105,6 +105,12 @@ class Mac:
         before, self._places = self._places, places(inventory)
         return before != self._places
 
+    def stands(self):
+        """Whether another program has taken a part of it away meanwhile."""
+        rules = host._run([self._TOOL, '-a', self._ANCHOR, '-s', 'rules'])[1]
+        return (self.passing() and 'Status: Enabled' in host._run([self._TOOL, '-s', 'info'])[1]
+                and len(re.findall('^(?:pass|block) ', rules, re.M)) > len(self._places))
+
     @classmethod
     def _pass(cls, on):
         return host._run(['/usr/sbin/sysctl', '-w', f'{cls._KEY}={int(on)}'])[0] == 0
@@ -180,6 +186,11 @@ class Windows:
 
     def places(self, _inventory):
         """The closing filter names the card itself, so other cards change nothing here."""
+
+    def stands(self):
+        """A new adapter of the VPN can get the number of the one before, and it passes nothing on yet."""
+        system = _windows()
+        return system.is_shut() and system.forwards(self._index) and system.forwards(self.link)
 
     def load(self, link):
         """The old way ends before the new one begins. Between the two the closing filter holds alone."""
@@ -303,6 +314,9 @@ class Part(host.Part):
                 link, moved = self._link(), self._road.places(inventory)
                 if moved or link != self._road.link:
                     self._road.load(link)
+                elif link is not None and not self._road.stands():
+                    self._end()                 # The application asks for it again.
+                    return dict(open=False, known=False)
             except BaseException:
                 self._end()
                 raise
