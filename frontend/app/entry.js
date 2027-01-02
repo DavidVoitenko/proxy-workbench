@@ -82,10 +82,6 @@ const messages = {
 
 // @include result-actions.js
 
-// @include program-export.js
-
-// @include open-network.js
-
 // @include activity-and-thresholds.js
 
 // @include saved-views.js
@@ -107,6 +103,8 @@ const messages = {
 // @include guard.js
 // @include a11y.js
 // @include ux-audit.js
+// @include program-export.js
+// @include open-network.js
 
 // ---------------------------------------------------------------------------
 // The background layer

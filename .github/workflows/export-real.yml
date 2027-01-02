@@ -86,41 +86,7 @@ jobs:
 
       - name: Verify all programs and clients on loopback
         run: |
+          # Ubuntu 24.04 forbids the sandbox of a browser that did not come as a package. Only this machine allows it.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           python packaging/verify_export_real.py --forms --parity --binaries --playwright \
             --zeroomega --zeroomega-dir "$RUNNER_TEMP/zeroomega" --gateway-clients --require-all
-
-      - name: TEMPORARY real pages
-        if: always()
-        shell: bash
-        run: |
-          set +e
-          printf 'auth none\nproxy -p3199 -i127.0.0.1\n' > "$RUNNER_TEMP/direct.cfg"
-          3proxy "$RUNNER_TEMP/direct.cfg" & sleep 1
-          for s in whatsapp-home linkedin-home; do
-            python -m proxy_workbench test http://127.0.0.1:3199 --allow-private-endpoints --service $s --format json | cut -c1-900; echo "exit $?"; done  # new
-          cat > "$RUNNER_TEMP/dates.py" <<'E'
-          import sys; sys.path.insert(0, 'packaging')
-          import fresh_proxy_lists as f
-          for repo, sources in f.github_proxy_sources():
-              print(repo, f.commit_day(sources))
-          E
-          python "$RUNNER_TEMP/dates.py"
-          exit 0
-
-      - name: TEMPORARY which Xray reads the file
-        if: always()
-        shell: bash
-        run: |
-          set +e
-          python -c "
-          import sys; sys.path.insert(0, '.')
-          from proxy_workbench.proxies.export import programs
-          open('/tmp/x.json', 'w').write(programs.render_program('xray', ['http://127.0.0.1:1', 'socks5://127.0.0.1:2']).content)"
-          perl -v > /dev/null; gh api 'repos/XTLS/Xray-core/releases?per_page=60' -q '.[].tag_name' | tr '\n' ' '
-          for v in $(gh api 'repos/XTLS/Xray-core/releases?per_page=60' -q '.[].tag_name' | awk 'NR%3==1'); do
-            curl -sL -o /tmp/x.zip "https://github.com/XTLS/Xray-core/releases/download/$v/Xray-linux-64.zip" && unzip -qo /tmp/x.zip xray -d /tmp/xr
-            /tmp/xr/xray run -test -c /tmp/x.json > /tmp/x.log 2>&1; echo "$v exit $? $(tail -1 /tmp/x.log | cut -c1-160)"
-          done
-          exit 0
-        env:
-          GH_TOKEN: ${{ github.token }}

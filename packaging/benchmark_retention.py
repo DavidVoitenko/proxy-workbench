@@ -26,7 +26,7 @@ from proxy_workbench.proxies.history import (
 from proxy_workbench.proxies.jobs import store as jobs
 from proxy_workbench.proxies.checks import engine as proxytool
 from proxy_workbench.base import secrets
-from proxy_workbench.proxies.sources import catalog as source_catalog
+from proxy_workbench.proxies.sources import abandoned, catalog as source_catalog
 from tests.support.offline_guard import offline_network
 
 DAY = orphans.DAY
@@ -995,7 +995,8 @@ def _run_scenario(
             partition_flags += ('--include-superseded-checks',)
         original_bytes = 0
         superseded_total = 0
-        sidecars = {p.name: p.read_bytes() for p in work_dir.iterdir() if p.name != db.DB_FILENAME}
+        # The program itself keeps the days of the lists. Everything else beside the database is the person's own.
+        sidecars = {p.name: p.read_bytes() for p in work_dir.iterdir() if p.name not in (db.DB_FILENAME, abandoned.STATE_FILE)}
         sidecar_bytes = sum(map(len, sidecars.values()))
         # Baseline week 0 report
         w0_now = workload.week_ts(0) + 200

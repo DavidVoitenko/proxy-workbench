@@ -16,7 +16,7 @@ from proxy_workbench import __main__
 from proxy_workbench.base.storage import db
 from proxy_workbench.proxies.history import partition as history_partition, orphan_retention, orphans
 from proxy_workbench.proxies.checks import engine as proxytool
-from proxy_workbench.proxies.sources import catalog as source_catalog
+from proxy_workbench.proxies.sources import abandoned, catalog as source_catalog
 from tests.support.offline_guard import offline_network
 from tests.proxies.history.test_retention_year import bench
 
@@ -52,7 +52,8 @@ class RetentionAcceptance(unittest.TestCase):
         favorite = self.work.protected['marked_annotation']['proxy']
         self.work.marked_entries[favorite]['favorite'] = True
         (self.home / orphans.ANNOTATIONS).write_text(json.dumps(dict(entries=self.work.marked_entries)))
-        self.saved = {f: f.read_bytes() for f in self.home.glob('*.json')}
+        # The days of the lists are kept by the program itself and move with every collection.
+        self.saved = {f: f.read_bytes() for f in self.home.glob('*.json') if f.name != abandoned.STATE_FILE}
 
     def advance(self, weeks):
         for week in weeks:

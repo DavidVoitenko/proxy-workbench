@@ -14,6 +14,6 @@
       line.hidden = !text;
     }
   }
-  document.addEventListener('pwb:state', render);
-  document.addEventListener('pwb:language', render);
+  document.addEventListener?.('pwb:state', render);
+  document.addEventListener?.('pwb:language', render);
 })();

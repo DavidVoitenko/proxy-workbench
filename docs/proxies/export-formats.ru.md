@@ -29,7 +29,7 @@ order: 26
 | Squid | HTTP | Запустите `squid -N -f squid.conf` и укажите прокси `http://127.0.0.1:3128` |
 | nginx | HTTP, SOCKS4, SOCKS5 | Добавьте в `nginx.conf` вне блока `http` строку `include` с путём к файлу. Нужен модуль `stream`. Порты `127.0.0.1`: 3128 для HTTP, 1080 для SOCKS5, 1081 для SOCKS4 |
 | Glider | HTTP, SOCKS4, SOCKS5 | Запустите `glider -config glider.conf` и укажите прокси `http://127.0.0.1:3128` |
-| Xray | HTTP, SOCKS5 | Запустите `xray run -c xray.json` и укажите прокси `socks5://127.0.0.1:1080` |
+| Xray 25.10.15 и новее | HTTP, SOCKS5 | Запустите `xray run -c xray.json` и укажите прокси `socks5://127.0.0.1:1080` |
 | ProxyChains | HTTP, SOCKS4, SOCKS5 | `proxychains4 -f proxychains.conf curl https://example.com` |
 | Surge | HTTP, HTTPS, SOCKS5 | Откройте файл как профиль |
 | Quantumult X | HTTP, SOCKS5 | Перенесите разделы файла в свою настройку |

@@ -399,13 +399,14 @@ async def gateway_clients(home, required):
                            PROXY_WORKBENCH_GATEWAY_TOKEN='right-pw-test' if correct else 'wrong-pw-test',
                            PROXY_WORKBENCH_TEST_URL=f'{scheme}://{HOST}:{target.port}/gateway')
                 try:
-                    code, stdout, _ = await run_process(command, env=env, timeout=35)
+                    code, stdout, stderr = await run_process(command, env=env, timeout=35)
                 finally:
                     listener.close()
                     await gateway.shutdown(0)
                     await asyncio.wait_for(listener.wait_closed(), 3)
                 after = proxy.connections, target.requests, target.encrypted
-                label = f'{name}, {scheme}, {"right" if correct else "wrong"} password (exit {code}, {before} {after})'
+                label = f'{name}, {scheme}, {"right" if correct else "wrong"} password (exit {code}, {before} {after}): ' \
+                        + stderr[-800:].decode(errors='replace')
                 if not correct:
                     check(code != 0 and gateway.rejected and not gateway.accepted and before == after, label)
                 elif scheme == 'http':

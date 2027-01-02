@@ -87,10 +87,10 @@
     await downloadFile('program/' + item.key, button, item.filename);
     render();
   };
-  document.addEventListener('pwb:state', () => {
+  document.addEventListener?.('pwb:state', () => {
     if (ready()) load();
     if (select.value && shown !== generation()) look();
     else render();
   });
-  document.addEventListener('pwb:language', render);
+  document.addEventListener?.('pwb:language', render);
 })();
