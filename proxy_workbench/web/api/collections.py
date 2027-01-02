@@ -121,8 +121,7 @@ class CollectionOperationsMixin:
             rows = [dict(row) for row in _schema_rows(conn, 'collections')]
         finally:
             _close(conn)
-        items = self._guard_objects(rows, call, 'id', 'collections')
-        return {'items': items, 'stream_id': 'collections', 'next_seq': None}
+        return self._paged(call, self._guard_objects(rows, call, 'id', 'collections'), 'collections')
 
     def _op_collections_get(self, call):
         wanted = call.params.get('id')
@@ -342,6 +341,8 @@ class CollectionOperationsMixin:
     def _op_imports_commit(self, call):
         def action(workbench):
             collection = self._import_collection(call)
+            if call.expected_revision is not None:
+                self._check_collection_revision(call, self._collection_row(workbench.conn, collection))
             policy = self._import_policy(call)
             self._audit_import_policy(workbench, call, collection, policy)
             plan = workbench.import_preview(self._import_source(call, workbench), collection,

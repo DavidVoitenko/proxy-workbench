@@ -107,7 +107,11 @@ class ResultOperationsMixin:
         # Every row of this generation inside the key's scope: the per-row
         # collection check could not remove anything.
         in_scope = allowed is None or view.all_collections_allowed(allowed)
-        countries = geoip.parse_countries(str(query['country'])) if query.get('country') else ()
+        try:
+            countries = geoip.parse_countries(str(query['country'])) if query.get('country') else ()
+        except ValueError:
+            raise apiv1.field_error('country', tr('ожидаются двухбуквенные коды стран, например DE,NL',
+                                                  'two-letter country codes are expected, for example DE,NL')) from None
         # A legacy table can contain non-numeric or NaN sort keys. Keep
         # its original sort-before-filter order even for a single country.
         if views == {'fresh'} and (not countries or status.get('reader_state') == 'ok'):
@@ -436,6 +440,7 @@ class ResultOperationsMixin:
         try:
             if conn is None:
                 return {'items': [], 'stream_id': 'observations', 'next_seq': None}
+            limit, offset = int(call.query.get('limit') or 200), self._offset(call)
             if not endpoint:
                 conn.execute('BEGIN')
                 # A legacy publication can lack the ID. Resolve it on the
@@ -456,15 +461,16 @@ class ResultOperationsMixin:
                        + " AND ".join(clauses) + ") ") if clauses else ""
             rows = conn.execute(
                 'SELECT o.* FROM (SELECT rowid AS rid FROM observations '
-                f'WHERE endpoint_id=? {visible}ORDER BY finished_at DESC LIMIT 200) recent '
-                'CROSS JOIN observations o ON o.rowid=recent.rid', (endpoint, *args))
+                f'WHERE endpoint_id=? {visible}ORDER BY finished_at DESC LIMIT ? OFFSET ?) recent '
+                'CROSS JOIN observations o ON o.rowid=recent.rid', (endpoint, *args, limit + 1, offset))
             items = [dict(item) for item in rows]
         except sqlite3.Error:
             items = []
         finally:
             if conn is not None:
                 conn.close()
-        return {'items': items, 'stream_id': f'observations:{endpoint}', 'next_seq': None}
+        return {'items': items[:limit], 'stream_id': f'observations:{endpoint}',
+                'next_seq': offset + limit + 1 if len(items) > limit else None}
 
     def _matches(self, row, query):
         return bool(self._filter_rows([row], query))
@@ -563,6 +569,11 @@ class ResultOperationsMixin:
         """An explicit selection, read against its own scope and nothing else."""
         from .server import sort_rows
         wanted = [item for item in str(call.query.get('endpoint_ids') or '').split(',') if item]
+        if not wanted and call.query.get('selection_id'):
+            # No selection is stored under an id. An empty answer read like "nothing works any more".
+            raise apiv1.field_error('selection_id', tr('выборки по этому имени не хранятся',
+                                                       'no selection is stored under this name'),
+                                    action=tr('передайте адреса в endpoint_ids', 'send the addresses in endpoint_ids'))
         view, now = self.exports._timed_view()
         rows, status = view.fresh, view.status
         if not wanted:
