@@ -9,7 +9,8 @@ have no internet then, and their packets never take the ordinary way out. Whoeve
 gets nothing either.
 
 On macOS the filter is a PF anchor below Apple's own hook, and the second process of `elevated_host` puts everything back
-after a kill. Windows has no second process: the closing filter stays in the system until the next start of this one or of
+after a kill. The permission counts there for every card at once, so the filter closes each of them, and the VPN of somebody
+else with them. Windows has no second process: the closing filter stays in the system until the next start of this one or of
 the computer, and what opens a way ends with the process. The permission itself does not survive a restart of the computer.
 
 Nothing of a request is used as a word of a command: the addresses are parsed, and the adapters are found here.
@@ -69,28 +70,59 @@ def checked(own, devices, inventory):
     return card, tuple(found)
 
 
-def places(inventory):
-    """{card: what a packet that arrives there may name without being passed on}: its networks and every own address."""
-    own = [address + '/32' for address in sorted(inventory)]
+def places(inventory, tunnels=()):
+    """{card: what a packet that arrives there may name without being passed on}: its networks and every own address.
+
+    `tunnels` are (card, own address) of the cards without a network, as a VPN has them.
+    """
+    own = [address + '/32' for address in sorted({*inventory, *(address for _, address in tunnels)})]
     return {name: [*sorted({item.network for item in inventory.values() if item.name == name}), *own, *EVERYBODY]
-            for name in sorted({item.name for item in inventory.values()})}
+            for name in sorted({*(item.name for item in inventory.values()), *(name for name, _ in tunnels)})}
+
+
+def past(options):
+    """Whether a document of the core with these options leads other devices past every server: in a pause, when an ordinary
+    connection has lost its last server, and while only chosen programs go through the VPN.
+    """
+    return bool(getattr(options, 'paused', False)) or profile._only_apps(options)
 
 
 class Mac:
     """PF and `net.inet.ip.forwarding`."""
 
-    _TOOL, _ANCHOR, _KEY = '/sbin/pfctl', 'com.apple/proxy-workbench-home', 'net.inet.ip.forwarding'
+    #: PF reads the anchors below the hook by the alphabet, and the kill switch of `elevated_host.MacWall` lets everything
+    #: out that goes to a private address. So this name comes before `proxy-workbench-device`.
+    _TOOL, _ANCHOR, _KEY = '/sbin/pfctl', 'com.apple/proxy-workbench-at-home', 'net.inet.ip.forwarding'
 
     def __init__(self, folder, card, devices, inventory):
-        self._folder, self._card, self._devices, self._places = folder, card.name, devices, places(inventory)
-        self.link, self._token = None, None
+        self._folder, self._card, self._devices, self._places = folder, card.name, devices, self._everywhere(inventory)
+        self.link, self._token, self._before = None, None, []
 
     @staticmethod
-    def tunnel():
-        for _, name in socket.if_nameindex():
-            if name.startswith('utun') and host.TUN_ADDRESS.search(host._run(['/sbin/ifconfig', name])[1]):
-                return name
-        return None
+    def _tunnels():
+        """(card, own address) of everything that leads to one other end: our adapter and the VPN of somebody else."""
+        found, name = [], None
+        for line in host._run(['/sbin/ifconfig', '-a', 'inet'])[1].splitlines():
+            if head := re.match(r'(\w+): flags=\w+<(.*?)>', line):
+                name = head[1] if 'POINTOPOINT' in head[2].split(',') else None
+            elif name and (row := re.match(r'\s+inet (\d+(?:\.\d+){3}) ', line)):
+                found.append((name, row[1]))
+        return found
+
+    @classmethod
+    def _everywhere(cls, inventory):
+        return places(inventory, cls._tunnels())
+
+    @staticmethod
+    def _bridges():
+        """The cards of virtual machines and of the internet sharing of Apple."""
+        return sorted(name for _, name in socket.if_nameindex() if re.fullmatch(r'bridge1\d\d', name))
+
+    @classmethod
+    def tunnel(cls):
+        """The adapter of the core. With two that look like it nobody knows which is ours, and then there is none."""
+        found = {name for name, address in cls._tunnels() if name.startswith('utun') and address.startswith('198.18.')}
+        return found.pop() if len(found) == 1 else None
 
     @classmethod
     def passing(cls):
@@ -102,32 +134,41 @@ class Mac:
 
     def places(self, inventory):
         """Cards come and go. Whether the rules have to be written again."""
-        before, self._places = self._places, places(inventory)
+        before, self._places = self._places, self._everywhere(inventory)
         return before != self._places
 
     def stands(self):
         """Whether another program has taken a part of it away meanwhile."""
         rules = host._run([self._TOOL, '-a', self._ANCHOR, '-s', 'rules'])[1]
-        return (self.passing() and 'Status: Enabled' in host._run([self._TOOL, '-s', 'info'])[1]
-                and len(re.findall('^(?:pass|block) ', rules, re.M)) > len(self._places))
+        return (self.passing() and 'Status: Enabled' in host._run([self._TOOL, '-s', 'info'])[1] and self._read()
+                and len(re.findall('^(?:pass|block) ', rules, re.M)) >= len(self._rows(self.link)[1]))
+
+    @classmethod
+    def _read(cls):
+        """Without Apple's hook in the main rules nobody would read this anchor."""
+        return bool(re.search(r'^anchor "com\.apple/\*" all', host._run([cls._TOOL, '-s', 'rules'])[1], re.M))
 
     @classmethod
     def _pass(cls, on):
         return host._run(['/usr/sbin/sysctl', '-w', f'{cls._KEY}={int(on)}'])[0] == 0
 
-    def rules(self, link):
-        """No state is kept, so a closed way is closed for the calls and downloads of this moment too."""
-        devices = '{ ' + ', '.join(self._devices) + ' }'
-        names = {name: f'<here{number}>' for number, name in enumerate(self._places)}
-        if not all(_CARD.fullmatch(name) for name in names):
+    def _rows(self, link):
+        """(tables, rules). No state is kept, so a closed way is closed for the calls and downloads of this moment too."""
+        cards = [name for name in self._places if name != link]     # Into that one only the core writes: the answers.
+        if not all(_CARD.fullmatch(name) for name in cards):
             raise UnblockError('kill_switch_unavailable', 'name of a card')
-        rows = [f'table {names[name]} const {{ {", ".join(near)} }}' for name, near in self._places.items()]
+        names = {name: f'<here{number}>' for number, name in enumerate(cards)}
+        devices, rows = '{ ' + ', '.join(self._devices) + ' }', []
         if link:
             rows.append(f'pass in quick on {self._card} inet from {devices} to ! {names[self._card]} no state')
-        rows += [f'block drop in quick on {name} inet from any to ! {names[name]}' for name in self._places]
+        rows += [f'block drop in quick on {name} inet from any to ! {names[name]}' for name in cards]
         # Should the route into the adapter be gone, the packet stands before the ordinary card with its own sender.
         rows.append(f'block drop out quick on ! {link or "lo0"} inet from {devices} to any')
-        return '\n'.join([*rows, ''])
+        return [f'table {names[name]} const {{ {", ".join(self._places[name])} }}' for name in cards], rows
+
+    def rules(self, link):
+        tables, rows = self._rows(link)
+        return '\n'.join([*tables, *rows, ''])
 
     def load(self, link):
         if host._run([self._TOOL, '-a', self._ANCHOR, '-f', '-'], self.rules(link))[0]:
@@ -135,29 +176,29 @@ class Mac:
         self.link = link
 
     def open(self, link):
-        # Without Apple's hook in the main rules nobody would read this anchor.
-        if not re.search(r'^anchor "com\.apple/\*" all', host._run([self._TOOL, '-s', 'rules'])[1], re.M):
+        if not self._read():
             raise UnblockError('kill_switch_unavailable', 'pf without the hook')
-        session = host._run(['/usr/sbin/sysctl', '-n', 'kern.bootsessionuuid'])[1].strip()
-        _write(self._folder, system='darwin', session=session)
+        session, self._before = host._run(['/usr/sbin/sysctl', '-n', 'kern.bootsessionuuid'])[1].strip(), self._bridges()
+        _write(self._folder, system='darwin', session=session, bridges=self._before)
         self.load(None)
         token = re.search(r'Token : (\d{1,30})', host._run([self._TOOL, '-E'])[1])
         if token is None:
             raise UnblockError('kill_switch_unavailable', 'pf was not enabled')
         self._token = token[1]
-        _write(self._folder, system='darwin', session=session, token=self._token)
+        _write(self._folder, system='darwin', session=session, bridges=self._before, token=self._token)
         if not self._pass(True):
             raise UnblockError('device_failed', 'forwarding')
         self.load(link)
 
     def close(self):
-        self._back(self._token)
+        self._back(self._token, self._before)
         self.link = self._token = None
 
     @classmethod
-    def _back(cls, token):
-        # A virtual machine or the internet sharing of Apple may have begun after us and needs the same permission.
-        if not any(re.fullmatch(r'bridge1\d\d', name) for _, name in socket.if_nameindex()):
+    def _back(cls, token, before):
+        # A virtual machine or the internet sharing of Apple may have begun after us and needs the same permission. One that
+        # was there before had none.
+        if not set(cls._bridges()).difference(before):
             cls._pass(False)
         host._run([cls._TOOL, '-a', cls._ANCHOR, '-F', 'all'])
         if token:
@@ -165,9 +206,10 @@ class Mac:
 
     @classmethod
     def recover(cls, journal):
-        token = journal.get('token')
+        token, bridges = journal.get('token'), journal.get('bridges')
         if journal.get('session') == host._run(['/usr/sbin/sysctl', '-n', 'kern.bootsessionuuid'])[1].strip():
-            cls._back(token if type(token) is str and re.fullmatch(r'\d{1,30}', token) else None)
+            cls._back(token if type(token) is str and re.fullmatch(r'\d{1,30}', token) else None,
+                      [name for name in bridges if type(name) is str] if type(bridges) is list else [])
 
 
 class Windows:
