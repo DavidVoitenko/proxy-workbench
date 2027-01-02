@@ -156,13 +156,14 @@ class Counter:
             text = self._file.with_suffix('.txt')
             self._told += output('pktmon', 'etl2txt', str(self._file), '--out', str(text), '--verbose', '3', seconds=60)
             # It sees every card, the one of the VPN too. Only packets with the address of the real one have left.
-            rows = [row.lower() for row in text.read_text(encoding='utf-8', errors='replace').splitlines()] if text.exists() else []
+            raw = text.read_bytes() if text.exists() else b''
+            rows = raw.decode('utf-16' if raw[:2] == b'\xff\xfe' else 'utf-8', 'replace').lower().splitlines()
             require(rows, 'packets_were_not_read', self._told[-3000:])
             left = [row for row in rows if re.search(r'\b' + re.escape(self._address) + r'\.\d+ > ', row)]
             self.sites = sum('> 1.1.1.1.80:' in row for row in left)
             self.names = sum('.github.io' in row for row in left)
             if not left:
-                say('packets: ' + ' | '.join(rows[:12])[:1500] + self._told[-600:])
+                say(f'{len(rows)} lines of packets, none with {self._address}: ' + ' | '.join(row for row in rows if ' > ' in row)[:800])
             output('pktmon', 'filter', 'remove')
             return
         if sys.platform == 'darwin':
