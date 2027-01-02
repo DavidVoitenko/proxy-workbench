@@ -283,9 +283,10 @@
     can: () => Boolean(data?.own?.can_install) && ['windows-setup', 'macos-app', 'appimage'].includes(data.own.kind),
     async run(version) {
       await update({action: 'self-kit', version});
-      if (data?.own?.version !== version || !['ready', 'by_hand'].includes(data.own.phase)) return false;
+      const phase = data?.own?.version === version ? data.own.phase : '';
+      if (!['ready', 'by_hand'].includes(phase)) return '';
       await installNow();
-      return true;
+      return phase;                               // `by_hand`: the file is open now, and the person does the rest.
     }
   };
 

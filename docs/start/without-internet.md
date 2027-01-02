@@ -29,8 +29,8 @@ A `.pwpack` file carries installers for Windows, Mac, Linux and Android and a li
 2. Open Proxy Workbench and choose **Internet** on the left. Drop the file anywhere on that page. Or press **I have my own proxy**, expand **What else fits** and press **Open the file**. The search also finds it: **Find a tool → Open a file from a USB stick**.
 3. Look at the answer. **This file is from the developers** means that the signature is right and every byte was compared. Below it stand the version, the day on which the servers were collected, and the systems.
 4. Press what you need:
-   - **Update the program to VERSION** installs the newer version out of the file and opens it again. Your settings and servers stay. If the button is **Save the installer**, this copy cannot exchange itself: the file is saved and you open it.
-   - **Add servers** puts the public servers into your reserve. They belong to strangers, and the first connection asks you about that.
+   - **Update the program to VERSION** installs the newer version out of the file and opens it again. Your settings and servers stay. On a Mac it opens the new version, and you drag it to **Applications**. If the button is **Save the installer**, this copy cannot exchange itself: the file is saved and you open it.
+   - **Add the servers to the reserve** keeps up to 200 of the public servers for a day without lists. They belong to strangers, and the first connection asks you about that.
    - **Installers inside** saves the files for other devices. Nothing starts by itself. [Open the matching file safely](../program/download-warnings.md#step-3-open-the-file).
 
 **On Android**

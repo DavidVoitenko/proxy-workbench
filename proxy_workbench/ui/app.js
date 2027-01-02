@@ -10191,6 +10191,7 @@ const messages = {
     'workspace.unblock.receive.risk': "Some files are not confirmed as coming from the developers. Somebody may have changed them.",
     'workspace.unblock.receive.anyway': "Save them anyway",
     'workspace.unblock.receive.save': "Add the servers and save the files",
+    'workspace.unblock.openKit.byHand': "Version {version} is open. Quit this app and put the new one in its place. On a Mac, drag it to Applications.",
     'workspace.unblock.openKit.drop': "Or drop the file anywhere on this page. It is checked without internet, and nothing is started.",
     'workspace.unblock.openKit.folder': "The travel kit is a folder",
     'workspace.unblock.openKit.path': "Full path to the folder",
@@ -10213,14 +10214,14 @@ const messages = {
     'workspace.unblock.openKit.listOlder': "You have already opened a file with newer servers. The servers of this one are not added.",
     'workspace.unblock.openKit.update': "Update the program to {version}",
     'workspace.unblock.openKit.saveMine': "Save the installer of {version} for this computer",
-    'workspace.unblock.openKit.addServers': "Add servers: {count}",
+    'workspace.unblock.openKit.addServers': "Add the servers to the reserve",
     'workspace.unblock.openKit.others': "Installers inside",
     'workspace.unblock.openKit.thisComputer': "for this computer",
     'workspace.unblock.openKit.save': "Save the chosen files",
     'workspace.unblock.openKit.saved': "Saved. Open the file yourself to install it:",
     'workspace.unblock.openKit.savedHint': "The system may ask whether you trust the file, as with every download.",
     'workspace.unblock.openKit.updateFailed': "The update did not start, and nothing was changed. The installer is saved, you can open it yourself.",
-    'workspace.unblock.openKit.added': "Servers added: {count}.",
+    'workspace.unblock.openKit.added': "Added to your reserve: {count}. It keeps up to 200 servers.",
     'workspace.unblock.openKit.nothingNew': "These servers are here already.",
     'workspace.unblock.openKit.strangers': "They belong to strangers, who see which sites you open. The first connection asks you about that.",
     'workspace.unblock.openKit.connect': "To the connection",
@@ -22535,6 +22536,7 @@ const messages = {
     'workspace.unblock.receive.risk': "Не подтверждено, что некоторые файлы от разработчиков. Их могли изменить.",
     'workspace.unblock.receive.anyway': "Всё равно сохранить",
     'workspace.unblock.receive.save': "Добавить серверы и сохранить файлы",
+    'workspace.unblock.openKit.byHand': "Версия {version} открыта. Закройте эту программу и поставьте новую на её место. На Mac перетащите её в папку «Программы».",
     'workspace.unblock.openKit.drop': "Или перетащите файл в любое место этой страницы. Он проверяется без интернета, и ничего не запускается.",
     'workspace.unblock.openKit.folder': "Набор для поездки лежит папкой",
     'workspace.unblock.openKit.path': "Полный путь к папке",
@@ -22557,14 +22559,14 @@ const messages = {
     'workspace.unblock.openKit.listOlder': "Вы уже открывали файл с более новыми серверами. Серверы из этого не добавляются.",
     'workspace.unblock.openKit.update': "Обновить программу до {version}",
     'workspace.unblock.openKit.saveMine': "Сохранить установщик {version} для этого компьютера",
-    'workspace.unblock.openKit.addServers': "Добавить серверы: {count}",
+    'workspace.unblock.openKit.addServers': "Добавить серверы в запас",
     'workspace.unblock.openKit.others': "Установщики внутри",
     'workspace.unblock.openKit.thisComputer': "для этого компьютера",
     'workspace.unblock.openKit.save': "Сохранить выбранные файлы",
     'workspace.unblock.openKit.saved': "Сохранено. Чтобы установить, откройте файл сами:",
     'workspace.unblock.openKit.savedHint': "Система может спросить, доверяете ли вы файлу, как после любой загрузки.",
     'workspace.unblock.openKit.updateFailed': "Обновление не запустилось, ничего не изменилось. Установщик сохранён, его можно открыть самому.",
-    'workspace.unblock.openKit.added': "Добавлено серверов: {count}.",
+    'workspace.unblock.openKit.added': "Добавлено в запас: {count}. В нём помещается до 200 серверов.",
     'workspace.unblock.openKit.nothingNew': "Эти серверы здесь уже есть.",
     'workspace.unblock.openKit.strangers': "Их держат незнакомые люди, которые видят, какие сайты вы открываете. Перед первым подключением программа спросит вас об этом.",
     'workspace.unblock.openKit.connect': "К подключению",
@@ -32509,7 +32511,7 @@ function createOpenKit(kit) {
     }
     if (!found.list) {
       const add = button('', addServers, 'button ' + (actions.length ? 'light' : 'primary'));
-      add.textContent = own('addServers', {count: found.servers});
+      add.textContent = own('addServers');
       actions.push(add);
     }
     el('kit-actions').replaceChildren(...actions);
@@ -32570,8 +32572,9 @@ function createOpenKit(kit) {
   function update() {
     const {version} = found, name = here().name;
     return work(area, async () => {
-      const kept = await take({files: [name]});
-      if (!kept || await globalThis.pwbKitUpdate.run(version)) return;
+      const kept = await take({files: [name]}), outcome = kept && await globalThis.pwbKitUpdate.run(version);
+      if (!kept || outcome === 'ready') return;
+      if (outcome === 'by_hand') return notice(area, {key: 'openKit.byHand', values: {version}, tone: 'good'});
       saved(kept);                                // The file is there, so the person can open it.
       notice(area, {key: 'openKit.updateFailed', tone: 'bad'});
     });

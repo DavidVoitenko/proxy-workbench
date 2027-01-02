@@ -27,7 +27,7 @@ You are leaving on a trip where the download page or usual servers may be blocke
 
 ## Open the kit on another device
 
-- **On a computer with Proxy Workbench:** choose **Internet** and drop the ZIP file on the page. If the kit is a folder, press **I have my own proxy → What else fits → Open the file**, expand **The travel kit is a folder** and type its full path. The app compares every file, says how old the servers are and shows which installer fits this computer. Press **Add servers** or save the installers.
+- **On a computer with Proxy Workbench:** choose **Internet** and drop the ZIP file on the page. If the kit is a folder, press **I have my own proxy → What else fits → Open the file**, expand **The travel kit is a folder** and type its full path. The app compares every file, says how old the servers are and shows which installer fits this computer. Press **Add the servers to the reserve** or save the installers.
 - **On Android:** open **More → Help → I was given a file**, tap **Open the file** and choose the ZIP file.
 - **On a computer without the app:** open the memo `README-<lang>.html` and install the file for your system from `installers/`.
 

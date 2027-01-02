@@ -23,7 +23,7 @@ If the app starts together with the computer and an update is ready, it is insta
 
 ## Out of a file
 
-GitHub does not open at all? Somebody can bring the new version on a USB stick. Drop the `.pwpack` file on the page **Internet** and press **Update the program to VERSION**. The app checks the signature of the project and the whole file, and then installs it like every other update: with a copy of your data, and with the old version coming back if the new one does not start. No internet is needed. [One file for four systems](../start/without-internet.md#one-file-for-four-systems).
+GitHub does not open at all? Somebody can bring the new version on a USB stick. Drop the `.pwpack` file on the page **Internet** and press **Update the program to VERSION**. The app checks the signature of the project and the whole file, and then installs it like every other update: with a copy of your data, and with the old version coming back if the new one does not start. On a Mac you drag the new app to **Applications** yourself. No internet is needed. [One file for four systems](../start/without-internet.md#one-file-for-four-systems).
 
 ## Without a break
 

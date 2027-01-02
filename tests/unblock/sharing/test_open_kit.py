@@ -258,7 +258,7 @@ class OpenKit(Kits, unittest.TestCase):
             self.assertEqual(self.pack(version='99.0.0').read_bytes(), (FIXTURES / 'one.pwpack').read_bytes())
             report = self.look(FIXTURES / 'kit.zip')
         self.assertEqual((report['version'], report['made'], report['servers'], [row['system'] for row in report['files']]),
-                         ('99.0.0', NOW - 60, 3, ['android-arm64', 'windows-x64']))
+                         ('99.0.0', NOW - 60, 3, ['windows-x64', 'android-arm64']))
 
     # The program updates itself with it
 
@@ -359,7 +359,9 @@ class Service(Kits, service_base.Case):
         new = public_nodes._usable(SERVERS, False)[0]
         with patch.object(reserve, 'RESERVE_SIZE', 4):
             self.service.reserve.save(old, 1)
-            self.service.reserve.merge(new, 2, first=True)
+            self.assertEqual(self.service.reserve.merge(old, 2), 0)
+            self.assertEqual(self.service.reserve.merge(new, 2), 0)             # Full. Nobody is told that they were added.
+            self.assertEqual(self.service.reserve.merge(new, 2, first=True), 3)
             self.assertLessEqual({node.key for node in new}, {node.key for node in self.service.reserve.nodes()})
 
 

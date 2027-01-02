@@ -128,7 +128,7 @@ function createOpenKit(kit) {
     }
     if (!found.list) {
       const add = button('', addServers, 'button ' + (actions.length ? 'light' : 'primary'));
-      add.textContent = own('addServers', {count: found.servers});
+      add.textContent = own('addServers');
       actions.push(add);
     }
     el('kit-actions').replaceChildren(...actions);
@@ -189,8 +189,9 @@ function createOpenKit(kit) {
   function update() {
     const {version} = found, name = here().name;
     return work(area, async () => {
-      const kept = await take({files: [name]});
-      if (!kept || await globalThis.pwbKitUpdate.run(version)) return;
+      const kept = await take({files: [name]}), outcome = kept && await globalThis.pwbKitUpdate.run(version);
+      if (!kept || outcome === 'ready') return;
+      if (outcome === 'by_hand') return notice(area, {key: 'openKit.byHand', values: {version}, tone: 'good'});
       saved(kept);                                // The file is there, so the person can open it.
       notice(area, {key: 'openKit.updateFailed', tone: 'bad'});
     });

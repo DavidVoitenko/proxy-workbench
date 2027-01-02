@@ -131,11 +131,11 @@ class OpenKitWindow(Kits, service_base.Case):
         self.shot(f'old-{width}-{lang}')
 
     def test_the_file_of_the_project_in_a_wide_window(self):
-        self.flow(1440, 'en', dict(genuine='This file is from the developers', servers='Add servers', added='Servers added: 3', foreign='not from the developers',
+        self.flow(1440, 'en', dict(genuine='This file is from the developers', servers='Add the servers', added='Added to your reserve: 3', foreign='not from the developers',
                                    damaged='not complete', older='older than yours', expired='older than three days'))
 
     def test_the_file_of_the_project_in_a_narrow_window(self):
-        self.flow(390, 'ru', dict(genuine='Этот файл от разработчиков', servers='Добавить серверы', added='Добавлено серверов: 3', foreign='не от разработчиков',
+        self.flow(390, 'ru', dict(genuine='Этот файл от разработчиков', servers='Добавить серверы в запас', added='Добавлено в запас: 3', foreign='не от разработчиков',
                                   damaged='не полностью', older='старее вашей', expired='больше трёх дней'))
 
     def test_a_travel_kit_as_a_folder_and_a_dropped_file(self):
@@ -169,7 +169,7 @@ class OpenKitWindow(Kits, service_base.Case):
         from playwright.sync_api import expect
         page = self.start(1000, 'en')
         self.begin()
-        page.evaluate('''() => { window.asked = []; window.pwbKitUpdate = {can: () => true, run: async version => { window.asked.push(version); return window.asked.length > 1; }}; }''')
+        page.evaluate('''() => { window.asked = []; window.pwbKitUpdate = {can: () => true, run: async version => { window.asked.push(version); return ['', 'by_hand', 'ready'][window.asked.length - 1]; }}; }''')
         self.to_the_file()
         self.give(self.pack(stamp=self.now - 60))
         go = page.locator('#ob-kit-actions button', has_text='Update the program to')
@@ -178,8 +178,10 @@ class OpenKitWindow(Kits, service_base.Case):
         expect(page.locator('#ob-receive-message')).to_contain_text('The update did not start')
         expect(page.locator('#ob-kit-saved code')).to_contain_text('macos-arm64.dmg')
         go.click()
-        self.until('window.asked.length === 2')
-        self.assertEqual(page.evaluate('window.asked'), [NEWER, NEWER])
+        expect(page.locator('#ob-receive-message')).to_contain_text(f'Version {NEWER} is open')
+        go.click()
+        self.until('window.asked.length === 3')
+        self.assertEqual(page.evaluate('window.asked'), [NEWER] * 3)
 
 
 if __name__ == '__main__':

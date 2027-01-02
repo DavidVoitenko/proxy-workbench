@@ -19,6 +19,7 @@ Only for the machines of GitHub, which are deleted afterwards. Nothing is publis
 from __future__ import annotations
 
 import argparse
+import contextlib
 from contextlib import contextmanager
 import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -27,6 +28,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import ssl
 import subprocess
 import sys
@@ -182,7 +184,11 @@ def places(trial):
             pass
 
     # macOS gives a low port to everybody, but only on all addresses at once.
-    server = ThreadingHTTPServer(('' if sys.platform == 'darwin' else '127.0.0.1', 443), Place)
+    class Server(ThreadingHTTPServer):
+        def handle_error(self, *_):                 # Who asks for GitHub here does not like the certificate.
+            pass
+
+    server = Server(('' if sys.platform == 'darwin' else '127.0.0.1', 443), Place)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(trial / 'place.pem')
     server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
@@ -261,13 +267,43 @@ class Desk:
             require(time.monotonic() < end, 'too_slow', line)
             time.sleep(1)
 
-    def install(self, version):
+    def by_hand(self, version, trial):
+        """macOS takes a program without a signature of Apple from nobody but the person. So the file is opened, and the rest is a hand."""
+        from proxy_workbench.desktop.updates import self_update
+        name = self.status()['file']
+        file = Path(self.delivery.per_user_folders(Path.home(), os.environ)['cache']) / 'self-update' / name
+        start, size = packed(trial)[name]
+        with (trial / 'one.pwpack').open('rb') as one:
+            one.seek(start)
+            require(file.read_bytes() == one.read(size), 'another_file', name)
+        say(f'{name} is downloaded, checked and open. macOS leaves the last step to the person')
+        self.stop()
+        room, bundle = Path('/tmp/pwb-hand'), self.program.parents[2]
+        subprocess.run(['hdiutil', 'detach', '-force', '/Volumes/Proxy Workbench'], capture_output=True, timeout=60)
+        room.mkdir(exist_ok=True)
+        subprocess.run(['hdiutil', 'attach', '-nobrowse', '-readonly', '-mountpoint', str(room), str(file)], check=True, capture_output=True, timeout=120)
+        shutil.rmtree(bundle)
+        subprocess.run(['ditto', str(room / bundle.name), str(bundle)], check=True, timeout=120)
+        subprocess.run(['hdiutil', 'detach', '-force', str(room)], capture_output=True, timeout=60)
+        self.start()
+        found = wait(lambda: self_update.word(self.data), 'new_version_silent', 120, 1)
+        require(found[0] == version, 'another_version', str(found))
+        say(f'After the drag version {version} answers')
+
+    def install(self, version, trial):
         """The one press. The old program leaves, and the new one says its number on an address of its own."""
         from proxy_workbench.desktop.updates import self_update
         self.update(action='self-install')
-        say('The old program leaves')
-        found = wait(lambda: (row := self_update.word(self.data)) and row[0] == version and row, 'new_version_silent', 300, 1)
-        say(f'Version {found[0]} answers')
+
+        def news():
+            with contextlib.suppress(Exception):
+                if self.status()['phase'] == 'by_hand':
+                    return 'by_hand'
+            row = self_update.word(self.data)
+            return row and row[0] == version and row
+        if wait(news, 'new_version_silent', 300, 1) == 'by_hand':
+            return self.by_hand(version, trial)
+        say(f'The old program has left, and version {version} answers')
         said = subprocess.run([self.cli(), '--version'], capture_output=True, text=True, timeout=180, env=self.env).stdout
         require(version in said, 'another_version', said[:200])
         say(f'The file on the disk says: {said.strip()}')
@@ -286,7 +322,12 @@ class Desk:
         if os.name == 'nt':
             subprocess.run(['taskkill', '/F', '/T', '/IM', self.program.name], capture_output=True, timeout=60)
         else:
-            subprocess.run(['pkill', '-f', str(self.program)], capture_output=True, timeout=60)
+            # This check has the same path in its own command, so it is not ended by a name alone.
+            for line in subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, timeout=60).stdout.splitlines():
+                pid, _, command = line.strip().partition(' ')
+                if str(self.program) in command and 'spare_update' not in command:
+                    with contextlib.suppress(OSError):
+                        os.kill(int(pid), signal.SIGTERM)
         time.sleep(3)
 
 
@@ -311,10 +352,10 @@ def check_places(program, trial):
             say(f'{version} is offered by {row["source"]}')
             # One answer is cut on purpose. What has come stays, and the second press goes on from there.
             desk.update(action='self-install')
-            wait(lambda: (row := desk.status())['phase'] in ('ready', 'installing') or row['code'] == 'cut', 'no_download', 300, .2)
+            wait(lambda: (row := desk.status())['phase'] in ('ready', 'by_hand', 'installing') or row['code'] == 'cut', 'no_download', 300, .2)
             if desk.status()['code'] == 'cut':
                 say('The connection was cut once. The next try goes on')
-            desk.install(version)
+            desk.install(version, trial)
         finally:
             desk.stop()
             say('Asked: ' + ', '.join(sorted(set(asked))))
@@ -340,8 +381,8 @@ def check_file(program, trial):
         kept = desk.post('/api/unblock', dict(action='kit.take', path=path, files=[mine['name']]))
         require(kept.get('ok') and Path(kept['saved'][0]).stat().st_size == mine['size'], 'not_saved', str(kept))
         row = desk.update(action='self-kit', version=version)
-        require((row['phase'], row['version']) == ('ready', version), 'not_ready', str(row))
-        desk.install(version)
+        require((row['phase'], row['version']) == ('by_hand' if sys.platform == 'darwin' else 'ready', version), 'not_ready', str(row))
+        desk.install(version, trial)
     finally:
         desk.stop()
 
