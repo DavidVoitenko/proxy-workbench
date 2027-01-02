@@ -28,7 +28,7 @@
     <string name="health_item_crash">Letzter Absturz</string>
     <string name="health_msg_internet_ok">Internet ist verfügbar.</string>
     <string name="health_msg_internet_no_network">Es besteht gerade keine Netzverbindung.</string>
-    <string name="health_msg_internet_sign_in">Dieses WLAN verlangt zuerst eine Anmeldung auf seiner Webseite.</string>
+    <string name="health_msg_internet_sign_in">Dieses WLAN verlangt zuerst eine Anmeldung auf seiner Website.</string>
     <string name="health_msg_internet_other_vpn">Der Datenverkehr läuft über eine andere VPN-App.</string>
     <string name="health_msg_internet_no_internet">Ein Netz ist verbunden, aber das Internet antwortet nicht.</string>
     <string name="health_msg_internet_unconfirmed">Der Internetzugang in diesem Netz wurde noch nicht bestätigt.</string>

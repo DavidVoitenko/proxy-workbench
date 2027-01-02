@@ -271,7 +271,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Der Proxy lässt diesen Computer nicht zu. Tragen Sie Ihre Adresse im Konto beim Anbieter ein.
 - Laufzeit abgelaufen oder Datenvolumen aufgebraucht. Verlängern Sie beim Anbieter.
 - Zu viele Verbindungen auf einmal. Warten Sie oder schließen Sie andere Programme mit diesem Proxy.
-- Der Proxy öffnet nur Seiten ohne HTTPS. Für heutige Webseiten taugt er nicht.
+- Der Proxy öffnet nur Seiten ohne HTTPS. Für heutige Websites taugt er nicht.
 - Der Proxy verbietet diese Website.
 - Der Proxy antwortet, kommt aber selbst nicht ins Internet. Nehmen Sie einen anderen.
 - Der Proxy hat einen anderen Typ als angegeben. Löschen Sie ihn und fügen Sie die Zeile ohne http:// oder socks5:// ein.
@@ -790,7 +790,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - **Geheimnisspeicher ist gesperrt**<br>Entsperre den Speicher und versuche es erneut: Ohne Zugriff wird kein Passwort eingesetzt und die Adresse kann die Prüfung nicht bestehen.
 - **Keine Zugangsdaten angegeben**<br>Richte den Zugang für die Adresse ein: Ohne Anmeldenamen und Passwort kann ein Proxy mit Authentifizierung die Prüfung nicht bestehen.
 - **Datei oder Quelle nicht erkannt**<br>Prüfe das Format: TXT, CSV, JSON oder URI. Die fehlerhafte Zeile ist im Importbericht sichtbar.
-- **Pool ist leer**<br>Der Fehlbestand wird mit Anzahl und Grund angezeigt. Ein direkter Rückgriff ist unzulässig: Fülle aus Reserve und Quellen auf.
+- **Pool ist leer**<br>Es sind keine funktionierenden Proxys mehr übrig. Fügen Sie Quellen hinzu oder starten Sie eine Prüfung. Die App geht stattdessen nicht direkt ins Netz.
 
 <a id="window"></a>
 
@@ -836,10 +836,10 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Gesperrte Websites mit einer Taste öffnen](connect.de.md)
 
-- Einen Moment: Das VPN startet gerade.
+- Einen Moment: Die App sucht gerade oder startet das VPN.
 - Das hat nicht geklappt. Versuchen Sie es erneut.
 - Es gibt noch nichts mitzuteilen. Starten Sie zuerst eine Prüfung.
-- Verbindung nicht möglich.
+- Keine Verbindung. Versuchen Sie es erneut oder in einem anderen Netz.
 - Die Verbindung wurde getrennt.
 - Das VPN ist nicht gestartet. Versuchen Sie es erneut. Hilft das nicht, starten Sie das Handy neu.
 - Das VPN ist nicht gestartet.
@@ -853,7 +853,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Das Verbindungsmodul ist nicht gestartet oder hat nicht geantwortet.
 - Auf diesem Handy wurde ein kürzlicher Absturz aufgezeichnet.
 - Das VPN wurde beendet
-- Lokaler Port ließ sich nicht öffnen. Versuchen Sie es erneut.
+- Teilen ließ sich nicht starten. Versuchen Sie es erneut oder schließen Sie andere Apps, die das Internet teilen.
 - Das VPN ist noch nicht verbunden. Verbinden Sie es zuerst, um es zu teilen.
 - Das Bild konnte nicht erstellt werden. Geben Sie etwas Speicher auf dem Handy frei und versuchen Sie es erneut.
 - Prüfung fehlgeschlagen
@@ -882,7 +882,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Verbunden, aber nichts öffnet sich](connected-but-nothing-opens.de.md)
 
 - Kein Netz. Schalten Sie WLAN oder mobile Daten ein.
-- Das Netz ist da, aber das Internet antwortet nicht.
+- Das Netz ist da, aber das Internet antwortet nicht. Prüfen Sie Router oder Guthaben oder nehmen Sie ein anderes Netz.
 - Es gibt kein Netz, oder es hat während der Prüfung gewechselt. Versuchen Sie es erneut.
 - Kein Internet. Prüfen Sie WLAN, mobile Daten oder Guthaben und versuchen Sie es erneut.
 - Kein Netz
@@ -903,7 +903,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [WLAN im Hotel, Café oder am Flughafen](hotel-wifi.de.md)
 
 - Dieses Netzwerk möchte, dass Sie sich zuerst auf seiner eigenen Seite anmelden. Danach beginnt die Suche automatisch.
-- Dieses WLAN verlangt zuerst eine Anmeldung auf seiner Webseite.
+- Dieses WLAN verlangt zuerst eine Anmeldung auf seiner Website.
 - Dieses WLAN öffnet zuerst eine Anmeldeseite.
 - Jetzt: WLAN wartet auf Anmeldung
 - Android hat den Start des VPN im Hintergrund blockiert. Tippen Sie auf „Verbinden“, um es einzuschalten.
@@ -914,7 +914,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Gesperrte Websites mit einer Taste öffnen](connect.de.md)
 
-- Das Internet geht, aber dieses Netz sperrt alles, was wir versucht haben.
+- Das Internet geht, aber dieses Netz sperrt alles, was wir versucht haben. Am besten hilft ein anderes Netz.
 - Bis dahin laden keine Websites.
 - Es sind keine Server verfügbar und öffentliche Listen sind ausgeschaltet.
 - Die Serverlisten wurden noch nicht geladen.
@@ -927,11 +927,11 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Ein Land auswählen](choose-country.de.md)
 
-- Kein Server in diesem Land antwortet gerade.
-- No working server was found outside the countries you left out. Allow some of them again or add your own server.
-- The previous server does not answer any more. This connection stays.
-- Gerade antwortet kein Server.
-- Kein Server gefunden, mit dem die ausgewählten Dienste funktionieren
+- Kein Server in diesem Land antwortet gerade. Versuchen Sie es später oder wählen Sie unter „Weitere Wege“ „Schnellstes Land nehmen“.
+- Außerhalb der ausgeschlossenen Länder wurde kein funktionierender Server gefunden. Lassen Sie einige wieder zu oder fügen Sie einen eigenen hinzu.
+- Der vorige Server antwortet nicht mehr. Diese Verbindung bleibt.
+- Gerade antwortet kein Server. Versuchen Sie es etwas später oder aus einem anderen Netz erneut.
+- Kein Server passt zu allen gewählten Diensten. Tippen Sie unter „Weitere Wege“ auf „Beliebigen Server nutzen“ oder versuchen Sie es später.
 - Diese Website ließ sich über keinen der geprüften Server öffnen. Oft hilft ein eigener Proxy mit einer Adresse aus einem Heimnetz.
 - Über diesen Server würden Websites Ihre eigene Adresse sehen. „Meine Adresse immer verbergen“ ist aktiviert. Deshalb bleibt alles gesperrt.
 - Ein Server antwortet, aber es ist nicht sicher, ob er Ihre Adresse verbirgt. „Meine Adresse immer verbergen“ ist aktiviert. Deshalb bleibt alles gesperrt.
@@ -1020,30 +1020,30 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Eigenen Server verbinden](i-have-a-key.de.md)
 
-- Das sieht nicht nach einem Server-Link aus. Kopieren Sie ihn noch einmal vollständig.
+- Diese Angaben sind unlesbar oder ein Wert stimmt nicht. Prüfen Sie sie und fügen Sie sie erneut ein oder wählen Sie neu.
 - Die App unterstützt diese Art von Server nicht. Bitten Sie dort, woher Sie diesen Link haben, um einen anderen.
-- Zu viele Server auf einmal. Fügen Sie sie in Teilen hinzu oder löschen Sie einige.
-- Die Serverliste wurde nicht geladen. Die bisherigen Server sind noch da. Prüfen Sie die Adresse oder versuchen Sie ein anderes Netz.
-- Ihr Server antwortet nicht.
+- Das ist zu viel auf einmal. Entfernen Sie etwas oder fügen Sie es in Teilen hinzu.
+- Die Serverliste wurde nicht geladen. Ihre bisherigen Server sind noch da. Prüfen Sie die Adresse, versuchen Sie es später oder aus einem anderen Netz.
+- Ihr Server antwortet nicht. Prüfen Sie, ob er eingeschaltet ist, oder versuchen Sie ein anderes Netz.
 - Adressen konnten nicht verglichen werden. Das ist Ihr Server. Wenn dieser Server bei Ihnen zu Hause steht, können Websites Ihre Adresse sehen. Verbinden?
-- Die gespeicherten Server sind nicht lesbar.
-- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
-- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
-- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
-- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
-- Enter both the name and the password.
-- This file wants to start programs on your device. The app never does that, so it did not take the file.
-- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
+- Die gespeicherten Server sind nicht lesbar. Löschen Sie sie hier und beginnen Sie neu.
+- Diese OpenVPN-Datei ist unvollständig, beschädigt oder aus verschiedenen Dateien gemischt. Bitten Sie noch einmal darum.
+- Das Zertifikat in dieser OpenVPN-Datei ist nicht mehr gültig. Bitten Sie um eine neue Datei.
+- Teile dieses VPN liegen in anderen Dateien. Bitten Sie um eine einzelne .ovpn-Datei mit allem Inhalt oder öffnen Sie alle zusammen im Programm auf einem Computer.
+- Diese Datei ist mit einem weiteren Passwort geschützt. Öffnen Sie sie im Programm auf einem Computer und übertragen Sie den Server von dort aufs Handy.
+- Geben Sie Namen und Passwort ein.
+- Diese Datei möchte Programme auf Ihrem Gerät starten. Die App tut das nie und hat die Datei deshalb nicht übernommen.
+- Diese OpenVPN-Datei verlangt etwas, das die App nicht unterstützt. Bitten Sie um eine gewöhnliche Datei für OpenVPN Connect mit „dev tun“ und Zertifikaten.
 - Die gespeicherten Server sind nicht lesbar
 - Ihr Server antwortet nicht
 - Gespeicherte App-Daten lassen sich nicht lesen.
 - Der gespeicherte Pool ist nicht lesbar. Tippen Sie auf „Pool löschen“ und öffnen Sie die Datei erneut.
-- Die Datei wurde nicht angenommen. Prüfen Sie Format (.pwb oder .txt), Größe und doppelte Server.
+- Die Datei wurde nicht angenommen. Prüfen Sie, ob sie sich öffnen lässt, sowie Format (.pwb oder .txt), Größe und doppelte Server.
 - Das Speichern wurde nicht bestätigt. Prüfen Sie die Serverliste.
-- Falsche Phrase oder beschädigte Datei
+- Falsche Phrase oder beschädigte Datei. Prüfen Sie die Phrase oder wählen Sie eine andere Datei.
 - Die Auswahl ist veraltet. Prüfen Sie Server und Apps noch einmal.
 - Geben Sie eine öffentliche IPv4 ohne Port ein
-- Geben Sie 1–8 verschiedene Namen installierter Apps ein, durch Kommas getrennt. Dieses VPN und Apps mit gemeinsamer UID sind nicht wählbar
+- Geben Sie 1–8 verschiedene Namen installierter Apps ein, durch Kommas getrennt. Dieses VPN und Teile des Systems sind nicht wählbar.
 - Diese Server sind abgelaufen und werden nicht hinzugefügt.
 - Das ist die Adresse einer gewöhnlichen Seite, nicht eines Servers.
 - Nicht erkannt oder nicht unterstützt: ….
@@ -1056,7 +1056,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Über meinen eigenen Proxy verbinden](own-proxy.de.md)
 
 - Das ist SOCKS4, das funktioniert hier nicht. Fragen Sie den Anbieter nach SOCKS5 oder HTTP.
-- Setzen Sie die IPv6-Adresse in Klammern: \[2001:db8::1\]:1080.
+- Setzen Sie die Adresse mit Doppelpunkten in Klammern, zum Beispiel \[2001:db8::1\]:1080.
 - Antwortet gerade nicht
 - Die Listen ließen sich in diesem Netz nicht öffnen. Versuchen Sie es mit einem anderen.
 - Der Proxy konnte nicht starten
@@ -1077,7 +1077,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Beliebiges VPN ausschalten oder entfernen](turn-off-vpn.de.md)
 
 - Ein eingeschaltetes VPN stört dabei. Schalten Sie es aus und versuchen Sie es erneut.
-- Android erlaubt immer nur ein VPN. Wenn Ihr Arbeitgeber es eingeschaltet hat, kann nur er es ausschalten.
+- Android erlaubt immer nur ein VPN. Schalten Sie das andere in den Einstellungen aus. Wenn Ihr Arbeitgeber es eingeschaltet hat, kann nur er es ausschalten.
 - Ein anderes VPN ist eingeschaltet und blockiert diese App.
 - Der Datenverkehr läuft über eine andere VPN-App.
 - Ein anderes VPN verbirgt die Art dieses Netzes.
@@ -1093,8 +1093,8 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Festlegen, was durch das VPN läuft](whole-computer.de.md)
 
-- Android braucht Ihre Erlaubnis für die Verbindung.
-- This way needs your yes, and there is none now. Choose below.
+- Android braucht Ihre Erlaubnis für das VPN. Stimmen Sie in seinem Fenster zu.
+- Dieser Weg braucht Ihre Zustimmung, die gerade fehlt. Wählen Sie unten aus.
 - Android hat keine Erlaubnis für das VPN erhalten. Tippen Sie noch einmal auf die Schaltfläche und stimmen Sie im Fenster von Android zu.
 - Die VPN-Berechtigung wurde nicht erteilt.
 - Android kann das VPN zum Akkusparen beenden.
@@ -1102,12 +1102,12 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Beschränkungen für Hintergrunddaten können das VPN beenden.
 - Einige Benachrichtigungen sind ausgeschaltet. Sie könnten verpassen, wenn sich der VPN-Status ändert.
 - Diese App kann nicht ohne VPN bleiben: ….
-- This app cannot be chosen: it is the VPN itself or a part of the system.
+- Diese App lässt sich nicht auswählen: Sie ist das VPN selbst oder ein Teil des Systems.
 - Die App-Auswahl ist veraltet. Der Tunnel ist angehalten. Trennen Sie die Verbindung und wählen Sie die Apps erneut aus.
 - Prüfen Sie Apps, Pool und Erlaubnis. Der Datenverkehr läuft wie gewohnt.
 - Prüfen Sie die Erlaubnis und Ihre Server.
-- Tor is switched off in the settings. Turn it on there.
-- First accept the terms of Cloudflare on the page WARP.
+- Tor ist in den Einstellungen ausgeschaltet. Schalten Sie es dort ein.
+- Akzeptieren Sie zuerst die Bedingungen von Cloudflare auf der Seite WARP.
 - Prüfen Sie die Erlaubnis und den gespeicherten Pool.
 - Läuft über das VPN. Im Auto startet es dann vielleicht nicht.
 
@@ -1137,7 +1137,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Gerade funktionieren keine zwei Server zusammen. Über einen Server verbinden?
 - Es wurde gerade keine abgeschirmte Verbindung gefunden. Über einen Server verbinden?
 - Es wurde gerade keine abgeschirmte Verbindung gefunden. Sie haben festgelegt, dass Ihre Adresse immer verborgen bleibt. Daher wird keine schwächere Verbindung verwendet.
-- Die Registrierung über einen Server ist gerade nicht möglich. Versuchen Sie es später erneut.
+- Registrierung über einen Server fehlgeschlagen. Prüfen Sie, ob das VPN an ist und läuft, und versuchen Sie es später.
 - Akzeptieren Sie zuerst die Bedingungen von Cloudflare, um den abgeschirmten Schutz zu nutzen. Ihr Gerät wird über einen Server registriert, damit Cloudflare Ihre Adresse nicht sieht.
 - Nicht verfügbar, solange zwei Server hintereinander eingeschaltet sind.
 - Gerade funktionieren keine zwei Server zusammen. Sie haben gewählt, Ihre Adresse immer zu verbergen. Deshalb verwenden wir keine schwächere Verbindung.
@@ -1172,7 +1172,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Zum Teilen muss ein Server verbunden sein. Ohne Server ist das nicht möglich.
 - In dieser Sitzung sind noch keine Geräte zugelassen.
 - Keine App hier kann diesen Link öffnen. Scannen Sie den Code mit dem Handy oder tippen Sie die Adresse ein.
-- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
+- Android blockiert für diese App den Zugriff auf Geräte in Ihrem WLAN. Öffnen Sie die App-Einstellungen: „Berechtigungen“ → „Geräte in der Nähe“ → „Zulassen“. Das VPN funktioniert auch ohne.
 
 <a id="android-cable"></a>
 
@@ -1184,14 +1184,14 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Von den Entwicklern, aber für einen anderen Gerätetyp. Diese App passt hier nicht.
 - Von den Entwicklern, aber nicht neuer als Ihre.
 - Sie gibt sich als diese App aus, ist aber von jemand anderem signiert. Nicht installieren.
-- Die Datei stammt nicht von den Entwicklern dieser App. Sie wurde gelöscht.
+- Es lässt sich nicht nachweisen, dass diese Datei von den Entwicklern der App stammt, daher wurde sie gelöscht. Laden Sie sie später erneut herunter.
 - Die App ließ sich von keiner Quelle herunterladen. Verbinden Sie sich zuerst oder versuchen Sie es später.
 - Android hat das Installationsprogramm nicht geöffnet. Versuchen Sie es noch einmal oder installieren Sie die App aus der Datei.
 - Die Datei ist nicht mehr da. Laden Sie sie erneut herunter.
 - Die Adresse muss mit https:// beginnen und zu einem Ordner führen.
 - Eine neuere Version von den Entwicklern. Die Signatur stimmt.
 - Eine andere App. Von wem sie stammt, ist unbekannt.
-- The file needs … of free space on this device.
+- Für die Datei braucht dieses Gerät … freien Speicher.
 
 <a id="android-files"></a>
 
@@ -1203,11 +1203,10 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Das Passwort stimmt nicht. Prüfen Sie es und versuchen Sie es erneut.
 - Das wurde mit einer neueren Version erstellt. Aktualisieren Sie die App.
 - Das ist zu viel für Codes. Wählen Sie weniger Server oder senden Sie eine Datei.
-- Speichern nicht möglich. Prüfen Sie, ob das Handy freien Speicher hat.
+- Speichern nicht möglich. Prüfen Sie den Speicher des Handys und versuchen Sie es erneut.
 - Diese Datei gehört zu einem anderen Programm. Bitten Sie um einen gewöhnlichen Link.
 - Wählen Sie, was Sie teilen möchten: Server oder die App.
-- The picture was not saved. Check the free space and try again.
-- Speichern nicht möglich. Prüfen Sie den freien Speicher.
+- Das Bild wurde nicht gespeichert. Prüfen Sie den freien Speicher und versuchen Sie es erneut.
 - Fast kein Speicherplatz mehr frei (…).
 - Der freie Speicherplatz wird knapp (…).
 - Auf diesem Handy gibt es keine App zum Öffnen von Dateien.
@@ -1216,7 +1215,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Der Code wurde fehlerhaft gelesen. Zeigen Sie ihn noch einmal.
 - Die Kamera hat sich nicht geöffnet. Schließen Sie andere Apps, die sie verwenden, oder wählen Sie ein Bild mit dem Code.
 - Die Kamera ist nicht erlaubt. Erlauben Sie sie in den Android-Einstellungen oder wählen Sie ein Bild mit dem Code.
-- Im Bild wurde kein QR-Code gefunden. Wählen Sie ein schärferes Bild.
+- Aus dieser Datei konnte kein QR-Code gelesen werden. Wählen Sie ein scharfes Bild oder zeigen Sie den Code der Kamera.
 - Dieser Code gehört zu einer anderen Serie. Zeigen Sie die Codes derselben Serie.
 - Dieses Gerät hat keine Kamera. Öffnen Sie ein Bild des Codes oder eine Datei.
 - Keine App hier kann diesen Link öffnen. Kopieren Sie die Adresse und öffnen Sie sie woanders.

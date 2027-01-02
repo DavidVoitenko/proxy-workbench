@@ -47,7 +47,7 @@
     <string name="daily_ev_no_network">Il n’y avait pas de réseau</string>
     <string name="daily_ev_open">Les sites voient l’adresse du téléphone</string>
     <string name="daily_ev_hidden">L’adresse est de nouveau masquée</string>
-    <string name="daily_ev_paused">Pause</string>
+    <string name="daily_ev_paused">En pause</string>
     <string name="daily_ev_off">Désactivé</string>
     <string name="daily_ev_ended">Le VPN s’est arrêté seul</string>
     <string name="daily_why_hand">À votre demande</string>
@@ -69,12 +69,14 @@
     <string name="daily_use_erase_ask">Effacer le trafic de tous les jours ?</string>
     <string name="daily_use_limit">Votre limite</string>
     <string name="daily_use_own">Alerte de limite</string>
+    <string name="daily_use_own_hint">Une alerte à 80 et à 100 pour cent du mois. L’application ne coupe rien.</string>
     <string name="daily_use_state">Utilisé ce mois-ci : %1$s sur %2$s</string>
     <string name="daily_use_of">Limite : %1$s sur %2$s utilisés</string>
     <string name="daily_use_typed">Limite en gigaoctets, dès 0,1</string>
     <string name="daily_use_mobile_only">Données mobiles seulement</string>
     <string name="daily_use_everything">Compter aussi le Wi-Fi</string>
     <string name="daily_use_start">Jour de début du mois</string>
+    <string name="daily_use_near">80 pour cent de votre limite est atteinte</string>
     <string name="daily_use_full">Votre limite est atteinte</string>
     <string name="daily_use_goes_on">La connexion reste active.</string>
 </resources>

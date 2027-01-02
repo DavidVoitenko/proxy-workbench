@@ -193,7 +193,7 @@ Linux · `sha256sum 'FILE'`
 - [Hız ve temiz adres](https://proxyworkbench.com/start/check-connection.tr.html). Tek düğmeyle hızı, sitelerin adresi nasıl gördüğünü ve VPN dışına veri çıkıp çıkmadığını öğrenin.
 - [Şu an neler açılıyor](../vpn/site-fit.md)<sup>EN</sup>. Tek düğme popüler siteleri, yapay zekâ hizmetlerini ve kendi sitelerinizi kontrol eder. Açılmayan site için nedeni söyler ve başka sunucu arar.
 - [Ne için](../vpn/test-call.md)<sup>EN</sup>. Video, arama, oyun veya yapay zekâ: uygulama birkaç sunucuyu karşılaştırıp uygun olanı seçer. Deneme araması sesin ulaşıp ulaşmadığını gösterir.
-- [Pause](https://proxyworkbench.com/start/connect.tr.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
+- [Duraklat](https://proxyworkbench.com/start/connect.tr.html). 5, 15 veya 60 dakikalığına ya da bir saat sonra VPN’i kapatın. Windows, Mac ve Linux’ta saatin yanındaki simge de aynı işi yapar.
 - [Kendi proxy’niz](https://proxyworkbench.com/start/own-proxy.tr.html). Satıcının gönderdiği satırı yapıştırın ve **Denetleyin ve bağlanın** düğmesine basın.
 - [Kendi VPN dosyanız](https://proxyworkbench.com/start/i-have-a-key.tr.html). OpenVPN (.ovpn), WireGuard ve AmneziaWG (.conf): dosyayı seçin, sunucuyu kontrol edin ve bağlanın.
 - [Sunucu çalışmazsa](https://proxyworkbench.com/start/connect.tr.html), uygulama çalışan bir sonrakine geçer. Size ait sunucuların hiçbiri yanıt vermezse başka birinin sunucusunu kullanmadan önce sorar.

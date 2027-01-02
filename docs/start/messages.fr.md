@@ -790,7 +790,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - **Le coffre-fort des secrets est verrouillé**<br>Déverrouillez le coffre-fort et réessayez : sans accès, aucun mot de passe n’est renseigné et l’adresse ne peut pas réussir.
 - **Aucun identifiant fourni**<br>Configurez l’accès pour l’adresse : sans identifiant ni mot de passe, un proxy avec authentification ne peut pas réussir.
 - **Fichier ou source non reconnu**<br>Vérifiez le format : TXT, CSV, JSON ou URI. La ligne en échec apparaît dans le rapport d’importation.
-- **Le pool est vide**<br>Le manque est indiqué avec un nombre et une raison. Le repli direct est interdit : réapprovisionnez à partir de la réserve et des sources.
+- **Le pool est vide**<br>Il ne reste aucun proxy fonctionnel. Ajoutez des sources ou lancez une vérification. L’application ne se connecte pas directement à leur place.
 
 <a id="window"></a>
 
@@ -836,11 +836,11 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Ouvrir les sites bloqués en appuyant sur un bouton](connect.fr.md)
 
-- Un instant : le VPN démarre.
+- Un instant : l’application effectue une recherche ou démarre le VPN.
 - Cela n’a pas fonctionné. Réessayez.
 - Rien à dire pour l’instant. Lancez d’abord une vérification.
-- Connexion impossible.
-- La connexion a été coupée.
+- Connexion impossible. Réessayez ou passez sur un autre réseau.
+- La connexion a été coupée. Appuyez sur le bouton pour vous reconnecter.
 - Le VPN n’a pas démarré. Réessayez. Si cela n’aide pas, redémarrez le téléphone.
 - Le VPN n’a pas démarré.
 - La vérification a échoué.
@@ -853,7 +853,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Le moteur n’a pas démarré ou ne répond pas.
 - Un plantage récent a été enregistré sur ce téléphone.
 - Le VPN s’est arrêté
-- Impossible d’ouvrir un port local. Réessayez.
+- Le partage n’a pas pu démarrer. Réessayez ou fermez les autres applications qui partagent Internet.
 - Le VPN n’est pas encore connecté. Connectez-le pour le partager.
 - Impossible de créer l’image. Libérez un peu d’espace sur votre téléphone, puis réessayez.
 - Échec de la vérification
@@ -882,7 +882,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 [Connecté, mais rien ne s’ouvre](connected-but-nothing-opens.fr.md)
 
 - Pas de réseau. Activez le Wi-Fi ou les données mobiles.
-- Le réseau est là, mais internet ne répond pas.
+- Le réseau est là, mais internet ne répond pas. Vérifiez le routeur ou votre solde, ou essayez un autre réseau.
 - Il n’y a pas de réseau, ou il a changé pendant la vérification. Réessayez.
 - Pas d’internet. Vérifiez le Wi-Fi, les données mobiles ou votre crédit et réessayez.
 - Pas de réseau
@@ -914,7 +914,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Ouvrir les sites bloqués en appuyant sur un bouton](connect.fr.md)
 
-- Internet fonctionne, mais ce réseau bloque tout ce que nous avons essayé.
+- Internet fonctionne, mais ce réseau bloque tout ce que nous avons essayé. Passer sur un autre réseau aide le plus.
 - D’ici là, les sites ne s’ouvrent pas.
 - Aucun serveur n’est prêt et les listes publiques sont désactivées.
 - Les listes de serveurs n’ont pas encore été chargées.
@@ -927,11 +927,11 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Choisir un pays](choose-country.fr.md)
 
-- Aucun serveur de ce pays ne répond pour l’instant.
-- No working server was found outside the countries you left out. Allow some of them again or add your own server.
-- The previous server does not answer any more. This connection stays.
-- Aucun serveur ne répond pour l’instant.
-- Aucun serveur trouvé avec lequel les services choisis fonctionnent
+- Aucun serveur de ce pays ne répond pour l’instant. Réessayez plus tard ou choisissez « Prendre le pays le plus rapide » dans « Autres solutions ».
+- Aucun serveur fonctionnel trouvé hors des pays exclus. Autorisez-en certains de nouveau ou ajoutez votre serveur.
+- Le serveur précédent ne répond plus. Cette connexion reste active.
+- Aucun serveur ne répond pour l’instant. Réessayez un peu plus tard ou depuis un autre réseau.
+- Aucun serveur ne fonctionne avec tous les services choisis. Appuyez sur « Utiliser n’importe quel serveur » dans « Autres solutions » ou réessayez plus tard.
 - Aucun des serveurs essayés n’a permis d’ouvrir ce site. Un proxy personnel avec une adresse domestique aide souvent.
 - Avec ce serveur, les sites verraient votre propre adresse. « Toujours masquer mon adresse » est activé : tout reste donc bloqué.
 - Un serveur répond, mais on ne peut pas confirmer qu’il masque votre adresse. « Toujours masquer mon adresse » est activé : tout reste donc bloqué.
@@ -1019,30 +1019,30 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Connecter son serveur](i-have-a-key.fr.md)
 
-- Cela ne ressemble pas à un lien de serveur. Copiez-le encore une fois en entier.
-- L’application ne prend pas en charge ce type de serveur. Demandez un autre lien à la même personne.
-- Trop de serveurs à la fois. Ajoutez-les par parties ou supprimez-en.
-- La liste des serveurs n’a pas été chargée. Les anciens sont toujours là. Vérifiez l’adresse ou essayez un autre réseau.
-- Votre serveur ne répond pas.
+- Impossible de lire ces données ou une valeur est incorrecte. Vérifiez-les, puis collez ou choisissez de nouveau.
+- Ce lien utilise un type de serveur ou une option que l’application ne prend pas en charge. Demandez un autre lien là où vous l’avez obtenu.
+- C’est trop à la fois. Retirez le surplus ou ajoutez par parties.
+- La liste des serveurs n’a pas été chargée. Ce que vous aviez est toujours là. Vérifiez l’adresse, réessayez plus tard ou depuis un autre réseau.
+- Votre serveur ne répond pas. Vérifiez qu’il est allumé ou essayez un autre réseau.
 - Impossible de comparer les adresses. C’est votre serveur. Si ce serveur se trouve chez vous, les sites verront votre adresse. Se connecter ?
-- Les serveurs enregistrés sont illisibles.
-- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
-- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
-- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
-- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
-- Enter both the name and the password.
-- This file wants to start programs on your device. The app never does that, so it did not take the file.
-- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
+- Les serveurs enregistrés sont illisibles. Supprimez-les ici et recommencez.
+- Ce fichier OpenVPN est incomplet, abîmé ou composé de morceaux de fichiers différents. Demandez-le de nouveau.
+- Le certificat de ce fichier OpenVPN n’est plus valable. Demandez un nouveau fichier.
+- Des parties de ce VPN se trouvent dans d’autres fichiers. Demandez un seul fichier .ovpn contenant tout, ou ouvrez-les tous ensemble dans le programme sur ordinateur.
+- Ce fichier est protégé par un autre mot de passe. Ouvrez-le dans le programme sur ordinateur, puis transférez le serveur sur le téléphone.
+- Saisissez le nom et le mot de passe.
+- Ce fichier veut lancer des programmes sur votre appareil. L’application ne le fait jamais et a donc refusé le fichier.
+- Ce fichier OpenVPN demande une fonction que l’application ne gère pas. Demandez un fichier ordinaire pour OpenVPN Connect, avec « dev tun » et des certificats.
 - Les serveurs enregistrés sont illisibles
 - Votre serveur ne répond pas
 - Impossible de lire les données enregistrées de l’application.
 - Le groupe enregistré est illisible. Appuyez sur « Supprimer le groupe », puis ouvrez de nouveau le fichier.
-- Le fichier est refusé. Vérifiez le format (.pwb ou .txt), la taille et les serveurs en double.
+- Le fichier n’a pas été accepté. Vérifiez qu’il s’ouvre, son format (.pwb ou .txt), sa taille et les serveurs en double.
 - L’enregistrement n’est pas confirmé. Vérifiez la liste des serveurs.
-- Phrase incorrecte ou fichier abîmé
+- Phrase incorrecte ou fichier abîmé. Vérifiez la phrase ou choisissez un autre fichier.
 - Le choix n’est plus à jour. Vérifiez de nouveau le serveur et les applications.
 - Saisissez une IPv4 publique sans port
-- Saisissez de 1 à 8 noms différents d’applications installées, séparés par des virgules. Ce VPN et les applications à UID partagé sont exclus
+- Saisissez 1–8 noms différents d’applications installées, séparés par des virgules. Ce VPN et les parties du système ne peuvent pas être choisis.
 - Ces serveurs ont expiré et ne seront pas ajoutés.
 - C’est l’adresse d’une page ordinaire, pas d’un serveur.
 - Non reconnus ou non pris en charge : ….
@@ -1054,8 +1054,8 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Me connecter avec mon proxy](own-proxy.fr.md)
 
-- C’est du SOCKS4, qui ne fonctionne pas ici. Demandez au vendeur du SOCKS5 ou du HTTP.
-- Mettez l’adresse IPv6 entre crochets : \[2001:db8::1\]:1080.
+- Cet ancien type de proxy (SOCKS4) n’est pas pris en charge. Demandez au vendeur du SOCKS5 ou du HTTP.
+- Mettez l’adresse avec des deux-points entre crochets, comme \[2001:db8::1\]:1080.
 - Ne répond pas pour le moment
 - Les listes ne s’ouvrent pas sur ce réseau. Essayez-en un autre.
 - Le proxy n’a pas pu démarrer
@@ -1076,7 +1076,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 [Comment désactiver ou supprimer n’importe quel VPN](turn-off-vpn.fr.md)
 
 - Un VPN actif l’empêche. Coupez-le et réessayez.
-- Android n’autorise qu’un seul VPN à la fois. Si votre employeur l’a activé, lui seul peut le désactiver.
+- Android n’autorise qu’un seul VPN à la fois. Désactivez l’autre dans les réglages. Si votre employeur l’a activé, lui seul peut le désactiver.
 - Un autre VPN est activé et bloque cette application.
 - Le trafic passe par une autre application VPN.
 - Un autre VPN masque le type de ce réseau.
@@ -1092,8 +1092,8 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Choisir ce qui passe par le VPN](whole-computer.fr.md)
 
-- Android a besoin de votre autorisation pour se connecter.
-- This way needs your yes, and there is none now. Choose below.
+- Android a besoin de votre autorisation pour le VPN. Acceptez dans sa fenêtre.
+- Cette solution demande votre accord, qui n’est pas encore donné. Choisissez ci-dessous.
 - Android n’a pas reçu l’autorisation du VPN. Appuyez de nouveau sur le bouton et acceptez dans la fenêtre d’Android.
 - L’autorisation d’utiliser le VPN n’a pas été accordée.
 - Android peut arrêter le VPN pour économiser la batterie.
@@ -1101,12 +1101,12 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - La limite des données en arrière-plan peut arrêter le VPN.
 - Certaines notifications sont désactivées. Vous risquez de manquer un changement d’état du VPN.
 - Cette application ne peut pas rester hors du VPN : ….
-- This app cannot be chosen: it is the VPN itself or a part of the system.
+- Impossible de choisir cette application : c’est le VPN lui-même ou une partie du système.
 - Le choix des applications n’est plus à jour. Le tunnel est en pause. Déconnectez-vous et choisissez de nouveau.
 - Vérifiez les applications, le groupe et l’autorisation. Le trafic passe comme d’habitude.
 - Vérifiez l’autorisation et vos serveurs.
-- Tor is switched off in the settings. Turn it on there.
-- First accept the terms of Cloudflare on the page WARP.
+- Tor est désactivé. Activez-le dans les réglages.
+- Acceptez d’abord les conditions de Cloudflare sur la page WARP.
 - Vérifiez l’autorisation et le groupe enregistré.
 - Passe par le VPN. Il peut ne pas démarrer dans la voiture.
 
@@ -1136,7 +1136,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Aucune paire de serveurs ne fonctionne pour le moment. Se connecter via un seul serveur ?
 - Aucun trajet cloisonné trouvé pour le moment. Se connecter via un seul serveur ?
 - Aucun trajet cloisonné trouvé pour le moment. Vous avez choisi de toujours masquer votre adresse ; aucune option moins protectrice ne sera utilisée.
-- Impossible de s’inscrire via un serveur pour le moment. Réessayez plus tard.
+- Impossible de s’inscrire via un serveur. Vérifiez que le VPN est activé et fonctionne, puis réessayez plus tard.
 - Acceptez d’abord les conditions de Cloudflare pour utiliser la protection cloisonnée. Votre appareil sera enregistré via un serveur afin que Cloudflare ne voie pas votre adresse.
 - Indisponible lorsque deux serveurs consécutifs sont activés.
 - Indisponible quand deux serveurs consécutifs sont activés.
@@ -1172,7 +1172,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Il faut un serveur actif pour partager le VPN. Le mode direct ne le permet pas.
 - Aucun appareil autorisé pour cette session.
 - Aucune application ici ne peut ouvrir ce lien. Scannez le code avec votre téléphone ou saisissez l’adresse.
-- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
+- Android empêche l’application de voir les appareils de votre Wi-Fi. Ouvrez les réglages de l’application, puis « Autorisations » → « Appareils à proximité » → « Autoriser ». Le VPN fonctionne sans cela.
 
 <a id="android-cable"></a>
 
@@ -1184,14 +1184,14 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Cette application vient des développeurs, mais elle est destinée à un autre type d’appareil. Elle ne convient pas ici.
 - Des développeurs, mais pas plus récente que la vôtre.
 - Elle se fait passer pour cette application, mais quelqu’un d’autre l’a signée. Ne l’installez pas.
-- Le fichier ne vient pas des développeurs de cette application. Il a été supprimé.
+- Rien ne prouve que ce fichier vient des développeurs de l’application, il a donc été supprimé. Téléchargez-le de nouveau plus tard.
 - L’application n’a pu être téléchargée d’aucune source. Connectez-vous d’abord ou réessayez plus tard.
 - Android n’a pas ouvert le programme d’installation. Réessayez ou installez l’application depuis le fichier.
 - Le fichier n’est plus là. Récupérez-le de nouveau.
 - L’adresse doit commencer par https:// et mener à un dossier.
 - Une version plus récente des développeurs. La signature est correcte.
 - Une autre application. On ne sait pas qui l’a faite.
-- The file needs … of free space on this device.
+- Ce fichier a besoin de … d’espace libre sur cet appareil.
 
 <a id="android-files"></a>
 
@@ -1199,15 +1199,14 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Transmettre l’application sans internet](without-internet.fr.md)
 
-- Le fichier est abîmé ou a été modifié en route. Demandez qu’on vous le redonne.
+- Ce fichier ne convient pas : il est vide, abîmé, trop volumineux ou d’un autre type. Demandez qu’on vous le renvoie ou choisissez-en un autre.
 - Le mot de passe est incorrect. Vérifiez-le et réessayez.
 - Cela vient d’une version plus récente. Mettez l’application à jour.
 - C’est trop pour des codes. Choisissez moins de serveurs ou envoyez un fichier.
-- Enregistrement impossible. Vérifiez qu’il reste de la place sur le téléphone.
+- Enregistrement impossible. Vérifiez l’espace libre sur le téléphone et réessayez.
 - Ce fichier vient d’un autre programme. Demandez un lien ordinaire.
 - Choisissez quoi partager : des serveurs ou l’application.
-- The picture was not saved. Check the free space and try again.
-- Enregistrement impossible. Vérifiez l’espace libre.
+- L’image n’a pas été enregistrée. Vérifiez l’espace libre et réessayez.
 - Il reste très peu d’espace libre (…).
 - L’espace libre commence à manquer (…).
 - Ce téléphone n’a pas d’application pour ouvrir des fichiers.
@@ -1216,7 +1215,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Le code a été mal lu. Montrez-le encore une fois.
 - La caméra ne s’est pas ouverte. Fermez les autres applications qui l’utilisent ou choisissez une image du code.
 - La caméra n’est pas autorisée. Autorisez-la dans les réglages d’Android ou choisissez une image du code.
-- Aucun code QR trouvé sur l’image. Choisissez-en une plus nette.
+- Aucun code QR n’a pu être lu dans ce fichier. Choisissez une image nette ou montrez le code à la caméra.
 - Ce code vient d’une autre série. Montrez les codes d’une seule série.
 - Cet appareil n’a pas d’appareil photo. Ouvrez une image du code ou un fichier.
 - Aucune application ici ne peut ouvrir ce lien. Copiez l’adresse et ouvrez-la ailleurs.

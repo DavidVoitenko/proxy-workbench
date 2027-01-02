@@ -153,7 +153,7 @@ order: 1
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>الإنترنت يعمل، لكن هذه الشبكة تحجب كل ما جربناه.</summary>
+<summary>الإنترنت يعمل، لكن هذه الشبكة تحجب كل ما جرّبناه. غالبًا ما تساعدك شبكة أخرى.</summary>
 
 **أي شبكة؟**
 
@@ -167,7 +167,7 @@ order: 1
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>الشبكة تعمل، لكن لا يوجد رد من الإنترنت.</summary>
+<summary>الشبكة تعمل، لكن الإنترنت لا يستجيب. تحقق من الموجّه أو الرصيد، أو جرّب شبكة أخرى.</summary>
 
 لا يوجد إنترنت. تحقق من Wi-Fi أو بيانات الهاتف أو رصيدك، ثم حاول مجددًا.<br>[متصل، لكن لا شيء يفتح](connected-but-nothing-opens.ar.md)
 
@@ -176,7 +176,7 @@ order: 1
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>لا يستجيب أي خادم في هذا البلد الآن.</summary>
+<summary>لا يستجيب أي خادم في هذا البلد الآن. حاول لاحقًا، أو اضغط «اختر أسرع بلد» ضمن «طرق أخرى».</summary>
 
 اختر أسرع بلد<br>[اختر بلدًا](choose-country.ar.md)
 
@@ -194,7 +194,7 @@ order: 1
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>يحتاج Android إلى إذنك للاتصال.</summary>
+<summary>يحتاج Android إلى إذنك لتشغيل VPN. وافق من النافذة التي يعرضها.</summary>
 
 لم يحصل Android على إذنك لتشغيل VPN. اضغط الزر مجددًا ووافق في نافذة Android.<br>[ما الأذونات التي يحتاج إليها Workbench VPN على Android؟](android-permissions.ar.md)
 

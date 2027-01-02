@@ -742,7 +742,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - **Kredensial belum diisi**<br>Atur akses untuk alamat ini: tanpa login dan kata sandi, proxy berautentikasi tidak dapat lolos.
 - **Penyimpanan rahasia terkunci**<br>Buka kunci penyimpanan lalu coba lagi: tanpa akses, kata sandi tidak dimasukkan dan alamat tidak bisa lolos.
 - **Belum ada snapshot yang diterbitkan**<br>Jalankan pemeriksaan dan terbitkan daftar; aplikasi klien tidak berganti hasil secara diam-diam.
-- **Pool kosong**<br>Kekurangan ditampilkan dengan jumlah dan alasan. Peralihan langsung dilarang: isi ulang dari cadangan dan sumber.
+- **Pool kosong**<br>Tidak ada proxy yang berfungsi tersisa. Tambahkan sumber atau jalankan pemeriksaan. Aplikasi tidak keluar langsung sebagai gantinya.
 - **Snapshot sudah kedaluwarsa**<br>Terbitkan snapshot baru: snapshot kedaluwarsa tidak boleh disajikan sebagai terbaru, tetapi baris terbarunya tetap ada.
 - **Jam mundur**<br>Pengukuran sebelumnya tidak berlaku setelah jam mundur. Perbaiki jam lalu ukur ulang.
 - **Waktu baris berada di masa depan**<br>Periksa jam perangkat lalu ukur ulang; waktu yang mencurigakan tidak pernah dianggap baru.
@@ -837,11 +837,11 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Buka situs yang diblokir dengan satu tombol](connect.id.md)
 
-- Tunggu sebentar: VPN sedang dimulai.
+- Tunggu sebentar: aplikasi sedang mencari atau memulai VPN.
 - Tidak berhasil. Coba lagi.
 - Belum ada yang bisa dilaporkan. Jalankan pemeriksaan terlebih dahulu.
-- Tidak dapat terhubung.
-- Koneksi terputus.
+- Tidak dapat terhubung. Coba lagi atau dari jaringan lain.
+- Koneksi terputus. Ketuk tombol untuk menghubungkan lagi.
 - VPN tidak dapat dimulai. Coba lagi. Jika masih gagal, mulai ulang ponsel.
 - VPN tidak dimulai.
 - Pemeriksaan gagal.
@@ -854,7 +854,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Mesin aplikasi tidak berjalan atau tidak merespons.
 - Aplikasi sempat berhenti mendadak di ponsel ini.
 - VPN terputus
-- Port lokal tidak bisa dibuka. Coba lagi.
+- Berbagi tidak bisa dimulai. Coba lagi, atau tutup aplikasi lain yang berbagi internet.
 - VPN belum terhubung. Hubungkan dulu untuk membagikannya.
 - Gambar tidak dapat dibuat. Kosongkan sedikit ruang penyimpanan di ponsel, lalu coba lagi.
 - Pemeriksaan gagal
@@ -883,7 +883,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 [Terhubung, tetapi tidak ada yang terbuka](connected-but-nothing-opens.id.md)
 
 - Tidak ada jaringan. Aktifkan Wi-Fi atau data seluler.
-- Jaringan aktif, tetapi internet tidak merespons.
+- Jaringan aktif, tetapi internet tidak merespons. Periksa router atau pulsa Anda, atau pakai jaringan lain.
 - Tidak ada jaringan, atau jaringan berubah saat diperiksa. Coba lagi.
 - Tidak ada internet. Periksa Wi-Fi, data seluler, atau pulsa Anda, lalu coba lagi.
 - Tidak ada jaringan
@@ -893,7 +893,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Internet di jaringan ini belum dipastikan.
 - Tidak ada internet di jaringan ini.
 - Saat ini: tidak ada Wi-Fi
-- Alamat Wi-Fi lokal atau titik akses tidak ditemukan.
+- Ponsel tidak terhubung ke Wi-Fi dan titik aksesnya mati. Nyalakan salah satunya lalu coba lagi.
 - Tidak ada internet
 - Menunggu jaringan.
 
@@ -915,7 +915,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Buka situs yang diblokir dengan satu tombol](connect.id.md)
 
-- Internet berfungsi, tetapi jaringan ini memblokir semua yang kami coba.
+- Internet berfungsi, tetapi jaringan ini memblokir semua yang kami coba. Jaringan lain paling membantu.
 - Sampai saat itu, situs tidak dapat dibuka.
 - Belum ada server dan daftar umum tidak aktif.
 - Daftar server belum dimuat.
@@ -928,11 +928,11 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Pilih negara](choose-country.id.md)
 
-- Tidak ada server di negara ini yang merespons saat ini.
-- No working server was found outside the countries you left out. Allow some of them again or add your own server.
-- The previous server does not answer any more. This connection stays.
-- Tidak ada server yang merespons saat ini.
-- Tidak ditemukan server yang cocok untuk layanan pilihan Anda
+- Tidak ada server di negara ini yang merespons saat ini. Coba lagi nanti, atau ketuk “Pilih negara tercepat” di “Cara lain”.
+- Tidak ada server yang berfungsi di luar negara yang dikecualikan. Izinkan lagi sebagian atau tambahkan server sendiri.
+- Server sebelumnya tidak lagi merespons. Koneksi ini tetap aktif.
+- Tidak ada server yang merespons saat ini. Coba lagi nanti atau dari jaringan lain.
+- Tidak ada server yang cocok untuk semua layanan pilihan Anda. Ketuk “Gunakan server apa saja” di “Cara lain” atau coba lagi nanti.
 - Situs ini tidak terbuka melalui server mana pun yang dicoba. Proxy pribadi dengan alamat rumah sering membantu.
 - Dengan server ini, situs akan melihat alamat Anda sendiri. “Selalu sembunyikan alamat saya” aktif, jadi semua koneksi tetap diblokir.
 - Server merespons, tetapi belum dapat dipastikan bahwa server menyembunyikan alamat Anda. “Selalu sembunyikan alamat saya” aktif, jadi semua koneksi tetap diblokir.
@@ -1020,30 +1020,30 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Hubungkan server Anda sendiri](i-have-a-key.id.md)
 
-- Ini sepertinya bukan tautan server. Salin lagi dari huruf pertama sampai terakhir.
-- Aplikasi tidak mendukung jenis server ini. Minta tautan jenis lain dari sumbernya.
+- Data ini tidak terbaca atau ada nilai yang tidak valid. Periksa, lalu tempel atau pilih lagi.
+- Tautan ini memakai jenis server atau opsi yang tidak didukung aplikasi. Minta tautan lain dari tempat Anda mendapatkannya.
 - Terlalu banyak server sekaligus. Tambahkan secara bertahap atau hapus beberapa.
-- Daftar server gagal dimuat. Server sebelumnya masih tersedia. Periksa alamat atau coba jaringan lain.
-- Server Anda tidak merespons.
+- Daftar server gagal dimuat. Server sebelumnya masih tersedia. Periksa alamat, coba lagi nanti, atau gunakan jaringan lain.
+- Server Anda tidak merespons. Pastikan server aktif, atau coba jaringan lain.
 - Alamat tidak dapat dibandingkan. Ini server Anda. Jika server ini berada di rumah Anda, situs akan melihat alamat Anda. Hubungkan?
-- Server yang tersimpan tidak dapat dibaca.
-- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
-- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
-- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
-- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
-- Enter both the name and the password.
-- This file wants to start programs on your device. The app never does that, so it did not take the file.
-- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
+- Server yang tersimpan tidak dapat dibaca. Hapus di sini lalu mulai lagi.
+- File OpenVPN ini terpotong, rusak, atau gabungan bagian dari file berbeda. Minta file itu sekali lagi.
+- Sertifikat dalam file OpenVPN ini sudah tidak berlaku. Minta file baru.
+- Sebagian data VPN ini ada di file lain. Minta satu file .ovpn berisi semuanya, atau buka bersama di program komputer.
+- File ini terkunci dengan kata sandi lain. Buka di program komputer, lalu kirim server ke ponsel dari sana.
+- Masukkan nama dan kata sandi.
+- File ini mencoba menjalankan program di perangkat Anda. Aplikasi tidak melakukan itu, jadi file ditolak.
+- File OpenVPN ini meminta fitur yang tidak didukung aplikasi. Minta file biasa untuk OpenVPN Connect dengan “dev tun” dan sertifikat.
 - Server yang tersimpan tidak dapat dibaca
 - Server Anda tidak merespons
 - Data aplikasi yang tersimpan tidak dapat dibaca.
 - Daftar server yang tersimpan tidak dapat dibaca. Ketuk “Hapus daftar server”, lalu buka file lagi.
-- File tidak diterima. Periksa formatnya (.pwb atau .txt), ukurannya, dan apakah ada server berulang.
+- File tidak diterima. Pastikan file bisa dibuka, periksa formatnya (.pwb atau .txt), ukurannya, dan apakah ada server berulang.
 - Penyimpanan belum dikonfirmasi. Periksa daftar server.
-- Frasa salah atau file rusak
+- Frasa salah atau file rusak. Periksa frasanya atau pilih file lain.
 - Pilihan sudah kedaluwarsa. Periksa lagi server dan aplikasinya.
 - Masukkan IPv4 publik tanpa port
-- Masukkan 1–8 nama aplikasi terpasang yang berbeda, pisahkan dengan koma. VPN ini dan aplikasi dengan UID bersama tidak dapat dipilih
+- Masukkan 1–8 nama aplikasi terpasang yang berbeda, pisahkan dengan koma. VPN ini dan bagian sistem tidak dapat dipilih.
 - Server ini sudah kedaluwarsa dan tidak akan ditambahkan.
 - Ini alamat halaman biasa, bukan alamat server.
 - Tidak dikenali atau tidak didukung: ….
@@ -1055,8 +1055,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Hubungkan melalui proxy saya sendiri](own-proxy.id.md)
 
-- Ini SOCKS4 dan tidak berfungsi di sini. Minta SOCKS5 atau HTTP dari penjual.
-- Masukkan alamat IPv6 dalam tanda kurung siku: \[2001:db8::1\]:1080.
+- Jenis proxy lama ini (SOCKS4) tidak didukung. Minta SOCKS5 atau HTTP kepada penjual.
+- Letakkan alamat bertanda titik dua di dalam tanda kurung siku, misalnya \[2001:db8::1\]:1080.
 - Saat ini tidak merespons
 - Daftar tidak dapat dibuka di jaringan ini. Coba jaringan lain.
 - Proxy tidak dapat dimulai
@@ -1077,7 +1077,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 [Cara mematikan atau menghapus VPN apa pun](turn-off-vpn.id.md)
 
 - VPN sedang aktif dan mengganggu. Matikan VPN lalu coba lagi.
-- Android hanya mengizinkan satu VPN aktif sekaligus. Jika kantor Anda yang mengaktifkannya, hanya mereka yang bisa mematikannya.
+- Android hanya mengizinkan satu VPN aktif sekaligus. Matikan VPN lainnya di setelan. Jika kantor Anda yang mengaktifkannya, hanya mereka yang bisa mematikannya.
 - VPN lain aktif dan menghalangi aplikasi ini.
 - Lalu lintas internet melalui aplikasi VPN lain.
 - VPN lain menyembunyikan jenis jaringan ini.
@@ -1093,8 +1093,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Pilih apa yang melewati VPN](whole-computer.id.md)
 
-- Android memerlukan izin Anda untuk terhubung.
-- This way needs your yes, and there is none now. Choose below.
+- Android memerlukan izin Anda untuk VPN. Setujui di jendelanya.
+- Cara ini memerlukan persetujuan Anda, dan sekarang belum ada. Pilih di bawah.
 - Android tidak menerima izin VPN dari Anda. Ketuk tombol lagi dan setujui di jendela Android.
 - Izin VPN belum diberikan.
 - Android mungkin menghentikan VPN untuk menghemat baterai.
@@ -1102,12 +1102,12 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Batasan data latar belakang mungkin menghentikan VPN.
 - Sebagian notifikasi mati. Anda mungkin melewatkan perubahan status VPN.
 - Aplikasi ini tidak bisa dikecualikan dari VPN: ….
-- This app cannot be chosen: it is the VPN itself or a part of the system.
+- Aplikasi ini tidak bisa dipilih: ini adalah VPN itu sendiri atau bagian sistem.
 - Pilihan aplikasi sudah kedaluwarsa. Tunnel dijeda. Putuskan koneksi lalu pilih lagi.
 - Periksa aplikasi, daftar server, dan izin. Lalu lintas berjalan seperti biasa.
 - Periksa izin dan server Anda.
-- Tor is switched off in the settings. Turn it on there.
-- First accept the terms of Cloudflare on the page WARP.
+- Tor sedang mati di setelan. Aktifkan di sana.
+- Setujui ketentuan Cloudflare dulu di halaman WARP.
 - Periksa izin dan daftar server yang tersimpan.
 - Berjalan melalui VPN. Di mobil, aplikasi ini mungkin tidak bisa dimulai.
 
@@ -1137,7 +1137,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Saat ini tidak ada dua server yang bisa digunakan bersama. Hubungkan melalui satu server?
 - Jalur tertutup belum ditemukan. Hubungkan melalui satu server?
 - Jalur tertutup belum ditemukan. Anda memilih untuk selalu menyembunyikan alamat, jadi perlindungan yang lebih lemah tidak digunakan.
-- Pendaftaran melalui server belum dapat dilakukan. Coba lagi nanti.
+- Pendaftaran melalui server belum dapat dilakukan. Pastikan VPN aktif dan berfungsi, lalu coba lagi nanti.
 - Setujui ketentuan Cloudflare terlebih dahulu untuk menggunakan perlindungan tertutup. Perangkat Anda akan didaftarkan melalui server agar Cloudflare tidak melihat alamat Anda.
 - Tidak tersedia saat dua server berurutan sedang aktif.
 - Tidak tersedia saat dua server berurutan aktif.
@@ -1173,7 +1173,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Perlu server aktif untuk berbagi. Mode tanpa server tidak bisa berbagi.
 - Belum ada perangkat yang diizinkan dalam sesi ini.
 - Tidak ada aplikasi di sini yang bisa membuka tautan ini. Pindai kode dengan ponsel atau ketik alamatnya.
-- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
+- Android membatasi akses aplikasi ini ke perangkat di Wi-Fi Anda. Buka setelan aplikasi, lalu Izin → Perangkat di sekitar → Izinkan. VPN tetap berfungsi tanpanya.
 
 <a id="android-cable"></a>
 
@@ -1185,14 +1185,14 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Dari pengembang, tetapi untuk jenis perangkat lain. Tidak cocok untuk perangkat ini.
 - Dari pengembang, tetapi bukan versi yang lebih baru dari milik Anda.
 - Aplikasi ini menyamar sebagai aplikasi kami, tetapi ditandatangani pihak lain. Jangan instal.
-- File ini bukan dari pengembang aplikasi. File telah dihapus.
+- Tidak ada bukti bahwa file ini dari pengembang aplikasi, jadi file telah dihapus. Unduh lagi nanti.
 - Aplikasi tidak dapat diunduh dari mana pun. Hubungkan dulu atau coba lagi nanti.
 - Android tidak membuka pemasang. Coba lagi atau pasang aplikasi dari file.
 - File sudah tidak tersedia. Unduh lagi.
 - Alamat harus diawali https:// dan mengarah ke folder.
 - Versi lebih baru dari pengembang. Tanda tangannya cocok.
 - Aplikasi lain. Kami tidak tahu siapa pembuatnya.
-- The file needs … of free space on this device.
+- File ini memerlukan … ruang kosong di perangkat ini.
 
 <a id="android-files"></a>
 
@@ -1200,15 +1200,14 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Berikan aplikasi tanpa internet](without-internet.id.md)
 
-- File rusak atau berubah saat dikirim. Minta file itu lagi.
+- File ini tidak cocok: kosong, rusak, terlalu besar, atau berbeda jenis. Minta file itu lagi atau pilih yang lain.
 - Kata sandi tidak cocok. Periksa lalu coba lagi.
 - File ini dibuat dengan versi yang lebih baru. Perbarui aplikasi.
 - Data terlalu banyak untuk kode QR. Pilih lebih sedikit server atau kirim file.
-- Tidak dapat menyimpan. Pastikan ruang penyimpanan ponsel cukup.
+- Tidak dapat menyimpan. Periksa ruang kosong ponsel Anda lalu coba lagi.
 - File ini milik program lain. Minta tautan biasa.
 - Pilih yang ingin dibagikan: server atau aplikasi.
-- The picture was not saved. Check the free space and try again.
-- Tidak dapat menyimpan. Periksa ruang penyimpanan yang tersedia.
+- Gambar tidak tersimpan. Periksa ruang kosong lalu coba lagi.
 - Ruang kosong hampir habis (…).
 - Ruang kosong mulai sedikit (…).
 - Tidak ada aplikasi di ponsel ini yang dapat membuka file.
@@ -1217,7 +1216,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Kode gagal dibaca. Tampilkan sekali lagi.
 - Kamera tidak dapat dibuka. Tutup aplikasi lain yang menggunakannya atau pilih gambar berisi kode.
 - Akses kamera tidak diizinkan. Izinkan di setelan Android atau pilih gambar berisi kode.
-- Tidak ada kode QR di gambar. Pilih gambar yang lebih jelas.
+- Tidak ada kode QR yang terbaca dari file ini. Pilih gambar yang lebih tajam atau arahkan kamera ke kode.
 - Kode ini milik kumpulan lain. Tampilkan kode dari satu kumpulan yang sama.
 - Perangkat ini tidak memiliki kamera. Buka gambar kode atau file.
 - Tidak ada aplikasi di sini yang bisa membuka tautan ini. Salin alamatnya, lalu buka di tempat lain.

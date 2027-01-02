@@ -172,7 +172,7 @@
     <string name="ovpn_err_damaged">Tệp OpenVPN này bị cắt bớt, bị hỏng hoặc ghép từ nhiều tệp khác nhau. Hãy xin gửi lại tệp.</string>
     <string name="ovpn_err_expired">Chứng chỉ trong tệp OpenVPN này đã hết hạn. Hãy xin tệp mới.</string>
     <string name="ovpn_err_files">Một số phần của VPN này nằm ở tệp khác. Hãy xin một tệp .ovpn chứa đủ mọi thứ, hoặc mở tất cả cùng lúc trong chương trình trên máy tính.</string>
-    <string name="ovpn_err_locked">Tệp này còn được khóa bằng một mật khẩu khác. Hãy mở tệp trong chương trình trên máy tính rồi chuyển máy chủ sang điện thoại từ đó.</string>
+    <string name="ovpn_err_locked">Tệp này còn được bảo vệ bằng một mật khẩu khác. Hãy mở tệp trong chương trình trên máy tính rồi chuyển máy chủ sang điện thoại từ đó.</string>
     <string name="ovpn_err_login">Hãy nhập cả tên lẫn mật khẩu.</string>
     <string name="ovpn_err_script">Tệp này muốn chạy chương trình trên thiết bị của bạn. Ứng dụng không bao giờ làm vậy nên đã bỏ qua tệp.</string>
     <string name="ovpn_err_setting">Tệp OpenVPN này yêu cầu tính năng mà ứng dụng không hỗ trợ. Hãy xin tệp thông thường cho OpenVPN Connect có “dev tun” và chứng chỉ.</string>

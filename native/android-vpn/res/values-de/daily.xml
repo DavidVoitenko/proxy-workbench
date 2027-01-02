@@ -47,7 +47,7 @@
     <string name="daily_ev_no_network">Es gab kein Netz</string>
     <string name="daily_ev_open">Websites sehen die Adresse des Handys</string>
     <string name="daily_ev_hidden">Die Adresse ist wieder verborgen</string>
-    <string name="daily_ev_paused">Pause</string>
+    <string name="daily_ev_paused">Pausiert</string>
     <string name="daily_ev_off">Ausgeschaltet</string>
     <string name="daily_ev_ended">Das VPN wurde von selbst beendet</string>
     <string name="daily_why_hand">Auf Ihren Wunsch</string>

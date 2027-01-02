@@ -153,7 +153,7 @@ order: 1
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>互联网可用，但此网络阻止了我们尝试的所有方法。</summary>
+<summary>互联网可用，但此网络阻止了我们尝试的所有方式。换一个网络通常最有效。</summary>
 
 **哪种网络？**
 
@@ -167,7 +167,7 @@ order: 1
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>有网络，但互联网没有响应。</summary>
+<summary>有网络，但互联网没有响应。请检查路由器或余额，或换一个网络。</summary>
 
 没有网络。请检查 Wi-Fi、移动数据或余额，然后重试。<br>[已连接，但什么都打不开](connected-but-nothing-opens.zh-CN.md)
 
@@ -176,7 +176,7 @@ order: 1
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>该国家/地区目前没有服务器响应。</summary>
+<summary>该国家/地区目前没有服务器响应。请稍后重试，或在“其他方式”下选择“使用最快的国家/地区”。</summary>
 
 使用最快的国家/地区<br>[选择国家或地区](choose-country.zh-CN.md)
 
@@ -194,7 +194,7 @@ order: 1
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>Android 需要您的许可才能连接。</summary>
+<summary>Android 需要您的 VPN 许可。请在系统窗口中同意。</summary>
 
 没有获得 VPN 权限。请再次点击按钮，并在 Android 窗口中同意。<br>[Workbench VPN 在 Android 上需要哪些权限？](android-permissions.zh-CN.md)
 

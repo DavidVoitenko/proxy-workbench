@@ -1,21 +1,17 @@
 {%- assign gs_lang = lang | default: "en" -%}
+{%- assign gs_en = site.data.guides_search.en -%}
+{%- assign gs = site.data.guides_search[gs_lang] | default: gs_en -%}
 {%- assign gs_tree = "start/it-does-not-work.html#tree" -%}
 {%- unless gs_lang == "en" -%}{%- capture gs_tree -%}start/it-does-not-work.{{ gs_lang }}.html#tree{%- endcapture -%}{%- endunless -%}
 {%- assign gs_mail = site.data.contacts.mail | default: "contact@proxyworkbench.com" | strip -%}
-{%- if gs_lang == "ru" -%}
-  {%- assign gs_label = "Что случилось или что хотите сделать?" -%}
-  {%- assign gs_clear = "Очистить" -%}
-  {%- assign gs_empty = "Ничего не нашлось." -%}
-  {%- assign gs_ask = "Ответьте на три вопроса" -%}
-  {%- assign gs_write = "Написать нам" -%}
-{%- else -%}
-  {%- assign gs_label = "What happened or what do you want to do?" -%}
-  {%- assign gs_clear = "Clear" -%}
-  {%- assign gs_empty = "Nothing found." -%}
-  {%- assign gs_ask = "Answer three questions" -%}
-  {%- assign gs_write = "Write to us" -%}
-{%- endif -%}
-<div class="guides-search" id="guides-search" data-index="{{ '/assets/guides/' | append: gs_lang | append: '.json' | relative_url }}?v={{ version }}" data-lang="{{ gs_lang }}" data-base="{{ '/' | relative_url }}">
+{%- assign gs_label = gs.label | default: gs_en.label -%}
+{%- assign gs_clear = gs.clear | default: gs_en.clear -%}
+{%- assign gs_empty = gs.empty | default: gs_en.empty -%}
+{%- assign gs_ask = gs.tree | default: gs_en.tree -%}
+{%- assign gs_write = gs.write | default: gs_en.write -%}
+{%- assign gs_count = gs.count | default: gs_en.count -%}
+{%- assign gs_err = gs.loadError | default: gs_en.loadError -%}
+<div class="guides-search" id="guides-search" data-index="{{ '/assets/guides/' | append: gs_lang | append: '.json' | relative_url }}?v={{ version }}" data-lang="{{ gs_lang }}" data-base="{{ '/' | relative_url }}" data-count="{{ gs_count | escape }}" data-empty="{{ gs_empty | escape }}" data-error="{{ gs_err | escape }}">
   <label class="guides-search-label" for="guides-search-input">{{ gs_label }}</label>
   <div class="guides-search-bar">
     <input id="guides-search-input" class="guides-search-input" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="{{ gs_label }}" aria-controls="guides-search-list" aria-describedby="guides-search-status">

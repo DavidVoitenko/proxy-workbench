@@ -42,7 +42,7 @@ function searchGuides(p,rq,lim=8){
 // -- guides-search helpers end --
 const $=i=>document.getElementById(i),root=$('guides-search');if(!root)return;
 const inp=$('guides-search-input'),clr=$('guides-search-clear'),st=$('guides-search-status'),list=$('guides-search-list'),emp=$('guides-search-empty');
-const {lang='en',base='/',index=''}=root.dataset,ru=lang=='ru';
+const {lang='en',base='/',index='',count='',empty='',error=''}=root.dataset,ru=lang=='ru';
 let prep,ld,err;
 const load=()=>{
   if(prep)return Promise.resolve(prep);
@@ -55,9 +55,9 @@ const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x)n.t
 const hide=()=>{list.hidden=emp.hidden=1;list.replaceChildren();st.textContent=''};
 function draw(v){
   const q=v.trim();clr.hidden=!v.length;if(q.length<2)return hide();
-  if(!prep)return void(err&&(st.textContent=ru?'Не удалось загрузить поиск.':'Could not load search.'));
+  if(!prep)return void(err&&(st.textContent=error||(ru?'Не удалось загрузить поиск.':'Could not load search.')));
   const rs=searchGuides(prep,q,8);list.replaceChildren();
-  if(!rs.length)return list.hidden=1,emp.hidden=0,void(st.textContent=ru?'Ничего не нашлось':'Nothing found');
+  if(!rs.length)return list.hidden=1,emp.hidden=0,void(st.textContent=empty||(ru?'Ничего не нашлось.':'Nothing found.'));
   emp.hidden=1;
   for(const r of rs){
     const li=el('li',r.foreign?'is-en':''),a=el('a');
@@ -66,7 +66,7 @@ function draw(v){
     a.append(el('strong','',r.title));if(r.desc)a.append(el('span','gs-desc',r.desc));if(r.section)a.append(el('span','gs-sec','§ '+r.section.text));
     li.append(a);list.append(li);
   }
-  list.hidden=0;st.textContent=ru?'Найдено: '+rs.length:rs.length+(rs.length==1?' guide found':' guides found');
+  list.hidden=0;st.textContent=lang=='en'&&rs.length==1?'1 guide found':count.includes('{n}')?count.replace('{n}',rs.length):ru?'Найдено: '+rs.length:rs.length+(rs.length==1?' guide found':' guides found');
 }
 const reset=()=>{inp.value='';clr.hidden=1;hide();inp.focus()};
 inp.addEventListener('keydown',e=>{

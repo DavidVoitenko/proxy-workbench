@@ -791,7 +791,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - **Archivio segreti bloccato**<br>Sblocca l’archivio e riprova: senza accesso non viene inserita alcuna password e l’indirizzo non può superare il controllo.
 - **Credenziali non fornite**<br>Imposta le credenziali per l’indirizzo: senza nome utente e password un proxy con autenticazione non può superare il controllo.
 - **File o sorgente non riconosciuti**<br>Controlla il formato: TXT, CSV, JSON o URI. La riga che causa l’errore è visibile nel rapporto di importazione.
-- **Il pool è vuoto**<br>La quantità mancante è mostrata con un numero e una motivazione. Il ripiego diretto è vietato: rifornisci il pool dalle riserve e dalle sorgenti.
+- **Il pool è vuoto**<br>Non sono rimasti proxy funzionanti. Aggiungi origini o avvia una verifica. L’app non esce direttamente al loro posto.
 
 <a id="window"></a>
 
@@ -837,11 +837,11 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Apri i siti bloccati con un pulsante](connect.it.md)
 
-- Attendi un momento: la VPN si sta avviando.
+- Attendi un momento: l’app sta eseguendo una ricerca o avviando la VPN.
 - Non ha funzionato. Riprova.
 - Non c’è ancora nulla da raccontare. Prima avvia una verifica.
-- Connessione non riuscita.
-- La connessione è stata disattivata.
+- Connessione non riuscita. Riprova o usa un’altra rete.
+- La connessione è stata interrotta. Tocca il pulsante per connetterti di nuovo.
 - La VPN non si è avviata. Riprova. Se non basta, riavvia il telefono.
 - La VPN non si è avviata.
 - La verifica non è riuscita.
@@ -854,7 +854,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Il motore non si è avviato o non ha risposto.
 - Su questo telefono è stato registrato un arresto recente.
 - La VPN si è fermata
-- Impossibile aprire una porta locale. Riprova.
+- Impossibile avviare la condivisione. Riprova o chiudi le altre app che condividono internet.
 - La VPN non è ancora connessa. Connettiti prima di condividerla.
 - Non è stato possibile creare l’immagine. Libera un po’ di memoria sul telefono e riprova.
 - Verifica non riuscita
@@ -883,7 +883,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 [Connesso, ma non si apre nulla](connected-but-nothing-opens.it.md)
 
 - Nessuna rete. Attiva il Wi-Fi o i dati mobili.
-- La rete c’è, ma internet non risponde.
+- La rete c’è, ma internet non risponde. Controlla il router o il credito, oppure scegli un’altra rete.
 - Non c’è rete, oppure è cambiata durante la verifica. Riprova.
 - Nessuna connessione internet. Controlla il Wi-Fi, i dati mobili o il credito e riprova.
 - Nessuna rete
@@ -893,7 +893,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Internet non è ancora stato confermato su questa rete.
 - Su questa rete non c’è internet.
 - Ora: nessuna rete Wi-Fi
-- Nessun indirizzo Wi-Fi o hotspot locale trovato.
+- Il telefono non è connesso al Wi-Fi e l’hotspot è spento. Attivane uno e riprova.
 - Nessuna connessione
 - In attesa di una rete.
 
@@ -915,7 +915,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Apri i siti bloccati con un pulsante](connect.it.md)
 
-- Internet funziona, ma questa rete blocca tutto ciò che abbiamo provato.
+- Internet funziona, ma questa rete blocca tutto ciò che abbiamo provato. Di solito aiuta un’altra rete.
 - Fino ad allora i siti non si aprono.
 - Non ci sono server pronti e gli elenchi pubblici sono disattivati.
 - Gli elenchi dei server non sono ancora stati caricati.
@@ -929,10 +929,10 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 [Scegli un paese](choose-country.it.md)
 
 - Nessun server di questo paese risponde ora.
-- No working server was found outside the countries you left out. Allow some of them again or add your own server.
-- The previous server does not answer any more. This connection stays.
-- Nessun server risponde ora.
-- Nessun server trovato funziona con i servizi che hai scelto
+- Nessun server funzionante fuori dai paesi esclusi. Consentine di nuovo qualcuno o aggiungi il tuo server.
+- Il server precedente non risponde più. Questa connessione resta attiva.
+- Nessun server risponde ora. Riprova tra poco o da un’altra rete.
+- Nessun server funziona con tutti i servizi scelti. Tocca «Va bene qualsiasi server» in «Altri modi» o riprova più tardi.
 - Questo sito non si è aperto con nessuno dei server provati. Spesso aiuta un tuo proxy con un indirizzo di casa.
 - Con questo server, i siti vedrebbero il tuo indirizzo. «Nascondi sempre il mio indirizzo» è attivo, quindi tutto resta bloccato.
 - Il server risponde, ma non sappiamo se nasconde il tuo indirizzo. «Nascondi sempre il mio indirizzo» è attivo, quindi tutto resta bloccato.
@@ -1021,30 +1021,30 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Collega il tuo server](i-have-a-key.it.md)
 
-- Non sembra il link di un server. Copialo di nuovo per intero.
-- L’app non supporta questo tipo di server. Chiedi un altro link a chi te lo ha dato.
-- Troppi server insieme. Aggiungili a gruppi o eliminane alcuni.
-- L’elenco dei server non si è caricato. Quelli di prima ci sono ancora. Controlla l’indirizzo o prova un’altra rete.
-- Il tuo server non risponde.
+- Impossibile leggere questi dati o uno dei valori non è valido. Controllali e incolla o scegli di nuovo.
+- Questo link usa un tipo di server o un’opzione che l’app non supporta. Chiedi un altro link dove hai ottenuto questo.
+- È troppo tutto insieme. Togli qualcosa o aggiungi in più volte.
+- L’elenco dei server non si è caricato. Quelli di prima ci sono ancora. Controlla l’indirizzo, riprova più tardi o usa un’altra rete.
+- Il tuo server non risponde. Controlla che sia acceso o prova un’altra rete.
 - Non è stato possibile confrontare gli indirizzi. Questo è il tuo server. Se si trova a casa tua, i siti vedranno il tuo indirizzo. Connetti?
-- I server salvati non sono leggibili.
-- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
-- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
-- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
-- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
-- Enter both the name and the password.
-- This file wants to start programs on your device. The app never does that, so it did not take the file.
-- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
+- I server salvati non sono leggibili. Eliminali qui e ricomincia.
+- Questo file OpenVPN è incompleto, danneggiato o formato da parti di file diversi. Chiedilo di nuovo.
+- Il certificato in questo file OpenVPN non è più valido. Chiedi un nuovo file.
+- Parti di questa VPN si trovano in altri file. Chiedi un unico file .ovpn con tutto dentro, oppure apri tutti i file insieme nel programma su computer.
+- Questo file è protetto da un’altra password. Aprilo nel programma su computer e passa il server al telefono da lì.
+- Inserisci sia il nome che la password.
+- Questo file vuole avviare programmi sul tuo dispositivo. L’app non lo fa mai, quindi non ha accettato il file.
+- Questo file OpenVPN richiede qualcosa che l’app non sa fare. Chiedi un normale file per OpenVPN Connect, con «dev tun» e certificati.
 - I server salvati non sono leggibili
 - Il tuo server non risponde
 - Non è possibile leggere i dati salvati dell’app.
 - Il gruppo salvato non si legge. Tocca «Elimina il gruppo», poi apri di nuovo il file.
-- Il file non è stato accettato. Controlla il formato (.pwb o .txt), la dimensione e i server ripetuti.
+- Il file non è stato accettato. Controlla che si apra, il formato (.pwb o .txt), la dimensione e i server ripetuti.
 - Il salvataggio non è confermato. Controlla l’elenco dei server.
-- Frase errata o file danneggiato
+- Frase errata o file danneggiato. Controlla la frase o scegli un altro file.
 - La scelta non è aggiornata. Controlla di nuovo il server e le app.
 - Inserisci un IPv4 pubblico senza porta
-- Scrivi da 1 a 8 nomi diversi di app installate separati da virgole. Questa VPN e le app con UID condiviso non si possono scegliere
+- Inserisci 1–8 nomi diversi di app installate separati da virgole. Questa VPN e le parti del sistema non si possono scegliere.
 - Questi server sono scaduti e non verranno aggiunti.
 - È l’indirizzo di una pagina normale, non di un server.
 - Non riconosciuti o non supportati: ….
@@ -1056,8 +1056,8 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Connettiti tramite il tuo proxy](own-proxy.it.md)
 
-- È SOCKS4 e qui non funziona. Chiedi al venditore SOCKS5 o HTTP.
-- Metti l’indirizzo IPv6 tra parentesi quadre: \[2001:db8::1\]:1080.
+- Questo vecchio tipo di proxy (SOCKS4) non è supportato. Chiedi al venditore SOCKS5 o HTTP.
+- Metti l’indirizzo con i due punti tra parentesi quadre, ad esempio \[2001:db8::1\]:1080.
 - Al momento non risponde
 - Gli elenchi non si sono aperti su questa rete. Prova un’altra rete.
 - Non è stato possibile avviare il proxy
@@ -1078,7 +1078,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 [Come disattivare o rimuovere qualsiasi VPN](turn-off-vpn.it.md)
 
 - Una VPN attiva lo impedisce. Disattivala e riprova.
-- Android permette una sola VPN alla volta. Se l’ha attivata il tuo datore di lavoro, può disattivarla solo lui.
+- Android permette una sola VPN alla volta. Disattiva l’altra nelle impostazioni. Se l’ha attivata il tuo datore di lavoro, può disattivarla solo lui.
 - È attiva un’altra VPN e blocca questa app.
 - Il traffico passa da un’altra app VPN.
 - Un’altra VPN nasconde il tipo di questa rete.
@@ -1094,8 +1094,8 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Scegli cosa passa dalla VPN](whole-computer.it.md)
 
-- Android ha bisogno del tuo permesso per connettersi.
-- This way needs your yes, and there is none now. Choose below.
+- Android ha bisogno del tuo permesso per la VPN. Accetta nella sua finestra.
+- Per questo metodo serve il tuo consenso, ma al momento manca. Scegli qui sotto.
 - Android non ha ricevuto il permesso per la VPN. Tocca di nuovo il pulsante e accetta nella finestra di Android.
 - Il permesso per la VPN non è stato concesso.
 - Android potrebbe fermare la VPN per risparmiare batteria.
@@ -1103,12 +1103,12 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - I limiti ai dati in background potrebbero fermare la VPN.
 - Alcune notifiche sono disattivate. Potresti non accorgerti se lo stato della VPN cambia.
 - Questa app non può restare fuori dalla VPN: ….
-- This app cannot be chosen: it is the VPN itself or a part of the system.
+- Questa app non si può scegliere: è la VPN stessa o una parte del sistema.
 - La scelta delle app non è aggiornata. Il tunnel è in pausa. Disconnettiti e scegli di nuovo.
 - Controlla le app, il gruppo e il permesso. Il traffico va come al solito.
 - Controlla l’autorizzazione e i tuoi server.
-- Tor is switched off in the settings. Turn it on there.
-- First accept the terms of Cloudflare on the page WARP.
+- Tor è disattivato nelle impostazioni. Attivalo lì.
+- Accetta prima le condizioni di Cloudflare nella pagina WARP.
 - Controlla il permesso e il gruppo salvato.
 - Passa dalla VPN. In auto potrebbe non avviarsi.
 
@@ -1138,7 +1138,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Al momento non ci sono due server che funzionano insieme. Vuoi connetterti tramite un solo server?
 - Al momento non è stato trovato un percorso sigillato. Vuoi connetterti tramite un solo server?
 - Al momento non è stato trovato un percorso sigillato. Hai scelto di nascondere sempre il tuo indirizzo, quindi non verrà usato un metodo meno sicuro.
-- Al momento non è possibile registrarsi tramite un server. Riprova più tardi.
+- Impossibile registrarsi tramite un server. Controlla che la VPN sia attiva e funzioni, poi riprova più tardi.
 - Per usare la protezione sigillata, accetta prima le condizioni di Cloudflare. Il dispositivo verrà registrato tramite un server, così Cloudflare non vedrà il tuo indirizzo.
 - Non disponibile con due server attivi di seguito.
 - Al momento non ci sono due server disponibili. Hai scelto di nascondere sempre il tuo indirizzo, quindi non useremo un’opzione meno protetta.
@@ -1173,7 +1173,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Per condividerla serve un server attivo. Nella modalità senza server la condivisione non è disponibile.
 - Nessun dispositivo autorizzato in questa sessione.
 - Nessuna app qui può aprire questo link. Inquadra il codice con il telefono o scrivi l’indirizzo.
-- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
+- Android impedisce l’accesso ai dispositivi del tuo Wi-Fi. Apri le impostazioni dell’app, poi «Autorizzazioni» → «Dispositivi nelle vicinanze» → «Consenti». La VPN funziona lo stesso.
 
 <a id="android-cable"></a>
 
@@ -1185,14 +1185,14 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - È degli sviluppatori, ma per un altro tipo di dispositivo. Qui non è compatibile.
 - Degli sviluppatori, ma non più recente della tua.
 - Si spaccia per questa app, ma l’ha firmata qualcun altro. Non installarla.
-- Il file non è degli sviluppatori di questa app. È stato eliminato.
+- Nulla dimostra che questo file sia degli sviluppatori dell’app, quindi è stato eliminato. Scaricalo di nuovo più tardi.
 - Non è stato possibile scaricare l’app da nessuna parte. Prima connettiti o riprova più tardi.
 - Android non ha aperto la schermata di installazione. Riprova oppure installa l’app dal file.
 - Il file non c’è più. Scaricalo di nuovo.
 - L’indirizzo deve iniziare con https:// e portare a una cartella.
 - Una versione più recente degli sviluppatori. La firma è corretta.
 - Un’altra app. Non si sa chi l’ha fatta.
-- The file needs … of free space on this device.
+- Il file richiede … di spazio libero su questo dispositivo.
 
 <a id="android-files"></a>
 
@@ -1204,11 +1204,11 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - La password non è corretta. Controllala e riprova.
 - È stato fatto con una versione più recente. Aggiorna l’app.
 - È troppo per dei codici. Scegli meno server o invia un file.
-- Non è stato possibile salvare. Controlla che il telefono abbia spazio libero.
+- Impossibile salvare. Controlla lo spazio libero sul telefono e riprova.
 - Questo file è di un altro programma. Chiedi un link normale.
 - Scegli cosa condividere: server o app.
-- The picture was not saved. Check the free space and try again.
-- Salvataggio non riuscito. Controlla lo spazio libero.
+- L’immagine non è stata salvata. Controlla lo spazio libero e riprova.
+- Salvataggio non riuscito. Controlla lo spazio libero sul telefono e riprova.
 - È rimasto pochissimo spazio libero (…).
 - Lo spazio libero sta per esaurirsi (…).
 - Questo telefono non ha un’app per aprire i file.
@@ -1217,7 +1217,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Il codice è stato letto con un errore. Mostralo di nuovo.
 - La fotocamera non si è aperta. Chiudi le altre app che la usano o scegli un’immagine con il codice.
 - La fotocamera non è consentita. Consentila nelle impostazioni di Android o scegli un’immagine con il codice.
-- Nell’immagine non c’è un codice QR leggibile. Scegline una più nitida.
+- Impossibile leggere un codice QR da questo file. Scegli un’immagine nitida o inquadra il codice con la fotocamera.
 - Questo codice è di un’altra serie. Mostra i codici di una sola serie.
 - Questo dispositivo non ha una fotocamera. Apri un’immagine del codice o un file.
 - Nessuna app qui può aprire questo link. Copia l’indirizzo e aprilo altrove.

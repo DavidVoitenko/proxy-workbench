@@ -153,7 +153,7 @@ VPN-i söndürdünüz və saytlar açılmır? Bu kompüterin ayarlarını heç n
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>İnternet işləyir, amma bu şəbəkə yoxladığımız hər şeyi bloklayır.</summary>
+<summary>İnternet işləyir, amma bu şəbəkə yoxladığımız hər şeyi bloklayır. Ən çox başqa şəbəkə kömək edir.</summary>
 
 **Hansı şəbəkə?**
 
@@ -167,7 +167,7 @@ VPN-i söndürdünüz və saytlar açılmır? Bu kompüterin ayarlarını heç n
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>Şəbəkə var, amma internet cavab vermir.</summary>
+<summary>Şəbəkə var, amma internet cavab vermir. Yönləndiricini və ya balansı yoxlayın, ya da başqa şəbəkə seçin.</summary>
 
 İnternet yoxdur. Wi-Fi-ni, mobil interneti və ya balansınızı yoxlayıb yenidən cəhd edin.<br>[Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
 
@@ -176,7 +176,7 @@ VPN-i söndürdünüz və saytlar açılmır? Bu kompüterin ayarlarını heç n
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>Bu ölkədəki heç bir server hazırda cavab vermir.</summary>
+<summary>Bu ölkədəki heç bir server hazırda cavab vermir. Sonra cəhd edin və ya “Başqa yollar” bölməsində “Ən sürətli ölkəni seç” düyməsinə toxunun.</summary>
 
 Ən sürətli ölkəni seç<br>[Ölkə seçin](choose-country.az.md)
 

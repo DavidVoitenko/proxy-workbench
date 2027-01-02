@@ -791,7 +791,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - **El almacén de secretos está bloqueado**<br>Desbloquea el almacén y vuelve a intentarlo: sin acceso no se sustituye ninguna contraseña y la dirección no puede aprobarse.
 - **No se proporcionaron credenciales**<br>Configura el acceso para la dirección: sin usuario y contraseña no se puede aprobar un proxy que requiere autenticación.
 - **Archivo o fuente no reconocidos**<br>Comprueba el formato: TXT, CSV, JSON o URI. La línea que falla aparece en el informe de importación.
-- **El conjunto está vacío**<br>El déficit se muestra con una cifra y un motivo. No se permite la conexión directa: repón desde la reserva y las fuentes.
+- **El conjunto está vacío**<br>No quedan proxies que funcionen. Añada fuentes o ejecute una comprobación. La aplicación no sale directamente en su lugar.
 
 <a id="window"></a>
 
@@ -837,11 +837,11 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Abra sitios bloqueados con un botón](connect.es.md)
 
-- Espere un momento: la VPN se está iniciando.
+- Espere un momento: la aplicación está ocupada con una búsqueda o iniciando la VPN.
 - No ha funcionado. Inténtelo de nuevo.
 - Aún no hay nada que contar. Primero haga una comprobación.
-- No se pudo conectar.
-- La conexión se desactivó.
+- No se pudo conectar. Vuelva a intentarlo o pruebe desde otra red.
+- La conexión se ha cortado. Toque el botón para volver a conectarse.
 - La VPN no se inició. Vuelva a intentarlo. Si no ayuda, reinicie el teléfono.
 - La VPN no se inició.
 - La comprobación falló.
@@ -854,7 +854,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - El motor no se inició o no respondió.
 - Se ha registrado un fallo reciente en este teléfono.
 - La VPN se ha detenido
-- No se pudo abrir un puerto local. Vuelva a intentarlo.
+- No se pudo empezar a compartir. Vuelva a intentarlo o cierre otras aplicaciones que compartan internet.
 - La VPN aún no está conectada. Conéctese para compartirla.
 - No se pudo crear la imagen. Libere algo de memoria en el teléfono y vuelva a intentarlo.
 - Error de comprobación
@@ -883,7 +883,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 [Conectado, pero no se abre nada](connected-but-nothing-opens.es.md)
 
 - Sin red. Active el Wi-Fi o los datos móviles.
-- Hay red, pero internet no responde.
+- Hay red, pero internet no responde. Compruebe el router o el saldo, o pruebe otra red.
 - No hay red o cambió durante la comprobación. Inténtelo de nuevo.
 - No hay internet. Revise el Wi-Fi, los datos móviles o el saldo y vuelva a intentarlo.
 - Sin red
@@ -893,7 +893,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Aún no se ha confirmado el acceso a internet en esta red.
 - Esta red no tiene acceso a internet.
 - Ahora: sin Wi-Fi
-- No se encontró una dirección de Wi-Fi local ni de zona Wi-Fi.
+- El teléfono no está conectado a Wi-Fi y su zona Wi-Fi está desactivada. Active una de las dos y vuelva a intentarlo.
 - Sin internet
 - Esperando una red.
 
@@ -915,7 +915,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Abra sitios bloqueados con un botón](connect.es.md)
 
-- Internet funciona, pero esta red bloquea todo lo que probamos.
+- Internet funciona, pero esta red bloquea todo lo que probamos. Lo que más ayuda es cambiar de red.
 - Hasta entonces los sitios no se abren.
 - No hay servidores listos y las listas públicas están desactivadas.
 - Aún no se han cargado las listas de servidores.
@@ -928,11 +928,11 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Elija un país](choose-country.es.md)
 
-- Ningún servidor de este país responde ahora.
-- No working server was found outside the countries you left out. Allow some of them again or add your own server.
-- The previous server does not answer any more. This connection stays.
-- Ningún servidor responde ahora.
-- No se encontró ningún servidor con el que funcionen los servicios que eligió
+- Ningún servidor de este país responde ahora. Inténtelo más tarde o elija «Usar el país más rápido» en «Otras opciones».
+- No se encontró ningún servidor operativo fuera de los países excluidos. Permita algunos de nuevo o añada su propio servidor.
+- El servidor anterior ya no responde. Se mantiene esta conexión.
+- Ningún servidor responde ahora. Vuelva a intentarlo un poco más tarde o desde otra red.
+- Ningún servidor funciona con todos los servicios elegidos. Toque «Sirve cualquier servidor» en «Otras opciones» o inténtelo más tarde.
 - Este sitio no se abrió a través de ninguno de los servidores probados. Suele ayudar un proxy propio con una dirección doméstica.
 - Con este servidor, los sitios verían su propia dirección. Está activada la opción «Ocultar siempre mi dirección», así que todo permanece bloqueado.
 - El servidor responde, pero no se puede confirmar que oculte su dirección. Está activada la opción «Ocultar siempre mi dirección», así que todo permanece bloqueado.
@@ -1022,29 +1022,29 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 [Conecte su propio servidor](i-have-a-key.es.md)
 
 - Esto no parece un enlace de servidor. Cópielo de nuevo completo.
-- La aplicación no admite este tipo de servidor. Pida otro enlace a quien se lo dio.
-- Demasiados servidores a la vez. Añádalos por partes o elimine algunos.
-- La lista de servidores no se ha cargado. Los anteriores siguen aquí. Compruebe la dirección o pruebe otra red.
+- Este enlace usa un tipo de servidor o una opción que la aplicación no admite. Pida otro enlace donde obtuvo este.
+- Es demasiado de una sola vez. Quite algo o añádalo por partes.
+- La lista de servidores no se ha cargado. Lo que tenía sigue aquí. Compruebe la dirección, inténtelo más tarde o desde otra red.
 - Su servidor no responde.
 - No se pudieron comparar las direcciones. Este es su servidor. Si este servidor está en su casa, los sitios verán su dirección. ¿Conectar?
-- No se pueden leer los servidores guardados.
-- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
-- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
-- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
-- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
-- Enter both the name and the password.
-- This file wants to start programs on your device. The app never does that, so it did not take the file.
-- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
+- No se pueden leer los servidores guardados. Bórrelos aquí y empiece de nuevo.
+- Este archivo OpenVPN está cortado, dañado o compuesto por partes de distintos archivos. Pídalo otra vez.
+- El certificado de este archivo OpenVPN ya no es válido. Pida un archivo nuevo.
+- Partes de esta VPN están en otros archivos. Pida un único archivo .ovpn con todo dentro o ábralos todos juntos en el programa de un ordenador.
+- Este archivo está bloqueado con otra contraseña. Ábralo en el programa de un ordenador y pase el servidor al teléfono desde allí.
+- Escriba tanto el nombre como la contraseña.
+- Este archivo quiere ejecutar programas en su dispositivo. La aplicación nunca hace eso, así que no lo aceptó.
+- Este archivo OpenVPN pide algo que la aplicación no puede hacer. Pida un archivo normal para OpenVPN Connect, con «dev tun» y certificados.
 - No se pueden leer los servidores guardados
 - Su servidor no responde
 - No se pueden leer los datos guardados de la aplicación.
 - No se puede leer el grupo guardado. Toque «Eliminar el grupo» y abra el archivo de nuevo.
-- No se aceptó el archivo. Revise el formato (.pwb o .txt), el tamaño y los servidores repetidos.
+- No se aceptó el archivo. Compruebe que se abre, el formato (.pwb o .txt), el tamaño y los servidores repetidos.
 - No se confirmó el guardado. Revise la lista de servidores.
-- Frase incorrecta o archivo dañado
+- Frase incorrecta o archivo dañado. Compruebe la frase o elija otro archivo.
 - La selección está anticuada. Vuelva a revisar el servidor y las aplicaciones.
 - Escriba una IPv4 pública sin puerto
-- Escriba de 1 a 8 nombres distintos de aplicaciones instaladas separados por comas. No se puede elegir esta VPN ni aplicaciones con UID compartido
+- Escriba de 1 a 8 nombres distintos de aplicaciones instaladas separados por comas. No se pueden elegir esta VPN ni partes del sistema.
 - Estos servidores han caducado y no se añadirán.
 - Es la dirección de una página normal, no de un servidor.
 - No reconocidos o no compatibles: ….
@@ -1056,8 +1056,8 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Conéctese a través de su propio proxy](own-proxy.es.md)
 
-- Es SOCKS4 y aquí no funciona. Pida al vendedor SOCKS5 o HTTP.
-- Ponga la dirección IPv6 entre corchetes: \[2001:db8::1\]:1080.
+- Este tipo antiguo de proxy (SOCKS4) no es compatible. Pida al vendedor SOCKS5 o HTTP.
+- Ponga entre corchetes la dirección con dos puntos, como \[2001:db8::1\]:1080.
 - No responde ahora
 - No se pudieron abrir las listas con esta red. Pruebe otra.
 - No se pudo iniciar el proxy
@@ -1094,8 +1094,8 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Elija qué pasa por la VPN](whole-computer.es.md)
 
-- Android necesita su permiso para conectarse.
-- This way needs your yes, and there is none now. Choose below.
+- Android necesita su permiso para la VPN. Acepte en su ventana.
+- Esta opción necesita su consentimiento y ahora no lo tiene. Elija abajo.
 - Android no recibió su permiso para la VPN. Toque el botón otra vez y acepte en la ventana de Android.
 - No se concedió el permiso de VPN.
 - Android podría detener la VPN para ahorrar batería.
@@ -1103,12 +1103,12 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Los límites de datos en segundo plano podrían detener la VPN.
 - Algunas notificaciones están desactivadas. Podría perderse un cambio en el estado de la VPN.
 - Esta aplicación no puede quedar fuera de la VPN: ….
-- This app cannot be chosen: it is the VPN itself or a part of the system.
+- No se puede elegir esta aplicación: es la propia VPN o parte del sistema.
 - La selección de aplicaciones está anticuada. El túnel está en pausa. Desconéctese y vuelva a elegir.
 - Revise las aplicaciones, el grupo y el permiso. El tráfico va como siempre.
 - Compruebe el permiso y sus servidores.
-- Tor is switched off in the settings. Turn it on there.
-- First accept the terms of Cloudflare on the page WARP.
+- Tor está desactivado en los ajustes. Actívelo allí.
+- Acepte primero las condiciones de Cloudflare en la página WARP.
 - Revise el permiso y el grupo guardado.
 - Pasa por la VPN. Es posible que no arranque en el coche.
 
@@ -1138,7 +1138,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Ahora mismo no hay dos servidores que funcionen juntos. ¿Conectar a través de uno?
 - Ahora no se encontró una ruta sellada. ¿Conectarse a través de un servidor?
 - Ahora no se encontró una ruta sellada. Ha elegido ocultar siempre su dirección, así que no se usará una opción menos segura.
-- Ahora no se pudo completar el registro a través de un servidor. Vuelva a intentarlo más tarde.
+- No se pudo registrar a través de un servidor. Compruebe que la VPN esté activa y funcione, y vuelva a intentarlo más tarde.
 - Para usar la protección sellada, primero acepte las condiciones de Cloudflare. El dispositivo se registrará a través de un servidor para que Cloudflare no vea su dirección.
 - No disponible mientras haya dos servidores seguidos activados.
 - No disponible con dos servidores seguidos activados.
@@ -1174,7 +1174,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Para compartirla hace falta un servidor activo. No se puede en modo directo.
 - Aún no hay dispositivos permitidos en esta sesión.
 - Ninguna aplicación de aquí puede abrir este enlace. Escanee el código con el teléfono o escriba la dirección.
-- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
+- Android impide que esta aplicación acceda a dispositivos en su Wi-Fi. Abra los ajustes de la aplicación y luego «Permisos» → «Dispositivos cercanos» → «Permitir». La VPN funciona sin esto.
 
 <a id="android-cable"></a>
 
@@ -1186,14 +1186,14 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Es de los desarrolladores, pero para otro tipo de dispositivo. No sirve para este.
 - De los desarrolladores, pero no más nueva que la suya.
 - Se hace pasar por esta aplicación, pero la firmó otra persona. No la instale.
-- El archivo no es de los desarrolladores de esta aplicación. Se ha eliminado.
+- Nada confirma que este archivo sea de los desarrolladores de la aplicación, así que se ha eliminado. Descárguelo otra vez más tarde.
 - No se pudo descargar la aplicación de ningún lugar. Conéctese primero o pruebe más tarde.
 - Android no abrió el instalador. Vuelva a intentarlo o instale la aplicación desde el archivo.
 - El archivo ya no está. Descárguelo otra vez.
 - La dirección debe empezar por https:// y llevar a una carpeta.
 - Una versión más nueva de los desarrolladores. La firma es correcta.
 - Otra aplicación. No se sabe quién la hizo.
-- The file needs … of free space on this device.
+- El archivo necesita … de espacio libre en este dispositivo.
 
 <a id="android-files"></a>
 
@@ -1201,15 +1201,14 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Pase la aplicación sin internet](without-internet.es.md)
 
-- El archivo está dañado o se cambió por el camino. Pida que se lo envíen otra vez.
+- Este archivo no sirve: está vacío, dañado, es demasiado grande o es de otro tipo. Pida que se lo envíen otra vez o elija otro.
 - La contraseña no es correcta. Revísela y vuelva a intentarlo.
 - Se hizo con una versión más nueva. Actualice la aplicación.
 - Es demasiado para códigos. Elija menos servidores o envíe un archivo.
-- No se pudo guardar. Compruebe que el teléfono tenga espacio libre.
+- No se pudo guardar. Compruebe el espacio libre del teléfono y vuelva a intentarlo.
 - Este archivo es de otro programa. Pida un enlace normal.
 - Elija qué compartir: servidores o la aplicación.
-- The picture was not saved. Check the free space and try again.
-- No se pudo guardar. Revise el espacio libre.
+- No se guardó la imagen. Compruebe el espacio libre y vuelva a intentarlo.
 - Queda muy poco espacio libre (…).
 - Queda poco espacio libre (…).
 - Este teléfono no tiene una aplicación para abrir archivos.
@@ -1218,7 +1217,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - El código se leyó con un error. Muéstrelo otra vez.
 - La cámara no se abrió. Cierre otras aplicaciones que la usen o elija una imagen con el código.
 - La cámara no está permitida. Permítala en los ajustes de Android o elija una imagen con el código.
-- No se encontró un código QR en la imagen. Elija una más nítida.
+- No se pudo leer ningún código QR de este archivo. Elija una imagen nítida o muestre el código a la cámara.
 - Este código es de otro grupo. Muestre los códigos de un solo grupo.
 - Este dispositivo no tiene cámara. Abra una imagen del código o un archivo.
 - Ninguna aplicación de aquí puede abrir este enlace. Copie la dirección y ábrala en otro sitio.
