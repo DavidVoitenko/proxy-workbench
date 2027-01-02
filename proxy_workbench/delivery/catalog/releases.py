@@ -488,7 +488,8 @@ def _get(source, version, name, limit, deadline):
     except VpnError:
         raise
     except IncompleteRead:
-        raise VpnError('asset_mismatch') from None
+        # The line was cut in a chunked answer. Without a signed size, as for the catalog, it stays a mismatch.
+        raise VpnError('asset_mismatch' if name in (_CATALOG, _SIGNATURE) else 'download_failed') from None
     except (OSError, HTTPException, ValueError):
         raise VpnError('download_failed') from None
 

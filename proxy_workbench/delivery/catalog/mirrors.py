@@ -158,6 +158,10 @@ def response(source, resource, deadline, *, offset=0, if_range=None):
     try:
         with request as result:
             yield result
+    except (ssl.SSLEOFError, ssl.SSLSyscallError, ssl.SSLZeroReturnError):
+        # Somebody hung up in the middle of TLS. Nothing was wrong with a certificate: the next mirror is asked.
+        dist._remaining(deadline)
+        raise VpnError('download_failed') from None
     except ssl.SSLError:
         # Certificate failures on any mirror must not look like retryable socket errors.
         raise VpnError('download_refused') from None
