@@ -77,7 +77,7 @@ def look(browser, home, code, theme, width, height, scale=1):
     """The demo in a language of the website and a theme, without the line that says what it is."""
     page = browser.new_page(viewport={'width': width, 'height': height}, device_scale_factor=scale, color_scheme=theme,
                             locale='en-US', timezone_id='UTC', reduced_motion='reduce')
-    page.set_default_timeout(20000)
+    page.set_default_timeout(30000)
     try:
         page.clock.install(time=MOMENT)
         page.goto(f'{home}?lang={APP.get(code, code)}')

@@ -33,7 +33,7 @@ PHONE = DOCS / 'assets' / 'screenshots' / 'readme'
 MARK = (DOCS / '_includes' / 'mark.html').read_text(encoding='utf-8').replace('width="32" height="32"', 'width="100%" height="100%"')
 THEMES = ('light', 'dark')
 QUALITY = 76
-CARD, DISPLAY = (420, 640), (900, 600)
+CARD, DISPLAY = (420, 640), (1050, 700)
 
 # ---- the raw screens
 
@@ -258,6 +258,7 @@ def draw(code, folder):
     (OUT / code).mkdir(parents=True, exist_ok=True)
     with camera.chrome() as browser:
         page = browser.new_page(device_scale_factor=2, reduced_motion='reduce')
+        page.set_default_timeout(120000)        # Chrome waits for its turn on a busy computer, and the picture is large.
         for title, width, height, theme, parts in compose(code, folder):
             page.emulate_media(color_scheme=theme, reduced_motion='reduce')
             page.set_viewport_size({'width': width, 'height': height})

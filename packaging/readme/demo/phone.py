@@ -75,8 +75,7 @@ def language(folder, code):
     size += save(framed(screen('off'), 520), SCENES / code / 'screen-off.webp', 76)
     size += save(framed(screen('search-2'), 520), SCENES / code / 'screen-searching.webp', 76)
     for name, state in (('android-on', 'on'), ('android-countries', 'countries'), ('android-own-proxy', 'own-proxy')):
-        image = screen(state)
-        size += save(image.resize((720, round(image.height * 720 / image.width)), Image.LANCZOS), named(SHOTS / 'open', name, code), 74)
+        size += save(screen(state), named(SHOTS / 'open', name, code), 70)       # whole, the stores take them too
     frames = []
     for states, _ in FILM:
         first, _, second = states.partition(' ')
