@@ -35858,7 +35858,7 @@ function createOpenLink(kit) {
   el('wg-conf-preview').after(el('ovpn-job'), el('ovpn'));
   el('panel-body').append(el('open-link'), el('links'));
   const chooser = el('wg-conf-file'), card = el('wg-conf');
-  chooser.accept = '.conf,.ovpn,.crt,.cer,.pem,.key,.ca,.txt';
+  chooser.accept = '.conf,.ovpn,.crt,.cer,.pem,.key,.ca,.txt,.auth,.ta';
   chooser.multiple = true;
 
   // What is wrong with a file, in words. A code without a sentence here has one of the whole page.
@@ -36031,7 +36031,18 @@ function createOpenLink(kit) {
     drawLink();
   });
   const addLink = connect => work('open-link', async () => {
-    const reply = await act('link.add', {confirm: link?.confirm || ''});
+    let reply;
+    try {
+      reply = await act('link.add', {confirm: link?.confirm || ''});
+    } catch (error) {
+      if (['confirm_expired', 'confirm_required'].includes(error?.code)) {
+        link = null;
+        drawLink();
+        notice('open-link', {key: 'openLink.gone'});
+        return;
+      }
+      throw error;
+    }
     link = null;
     drawLink();
     await added('open-link', reply, connect);
