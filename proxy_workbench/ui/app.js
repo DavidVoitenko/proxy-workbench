@@ -37479,7 +37479,7 @@ function humanWhen(stamp) {
   const minute = 60000, hour = 3600000, day = 86400000;
   const [unit, length] = size >= day ? ['day', day] : size >= hour ? ['hour', hour] : ['minute', minute];
   const when = size < minute ? new Intl.RelativeTimeFormat(lang, {numeric: 'auto'}).format(0, 'second')
-    : new Intl.RelativeTimeFormat(lang, {style: 'short'}).format(Math.trunc(away / length), unit);
+    : new Intl.RelativeTimeFormat(lang, {style: 'short'}).format(Math.round(away / length), unit);
   return t('keys.usedAgo', {when});
 }
 

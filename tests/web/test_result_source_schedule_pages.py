@@ -56,7 +56,7 @@ assert.deepEqual(shown, ['results DE, NL']);
 const now = Date.now();
 Date.now = () => now;
 const at = (seconds, code = 'en') => { lang = code; return humanWhen(now / 1000 + seconds).replace('keys.usedAgo ', ''); };
-assert.deepEqual([at(5 * 3600 + 60), at(30 * 86400 + 60), at(-5 * 60), at(-2 * 86400), at(-3)],
+assert.deepEqual([at(5 * 3600 + 60), at(30 * 86400 - 60), at(-5 * 60), at(-2 * 86400), at(-3)],
   ['in 5 hr.', 'in 30 days', '5 min. ago', '2 days ago', 'now']);
 assert.deepEqual([at(5 * 3600 + 60, 'ru'), at(-5 * 60, 'ru'), humanWhen(0)], ['через 5 ч', '5 мин. назад', '']);
 """)
@@ -153,6 +153,13 @@ requests[0].resolve({name: 'Of slow'});
 requests[2].reject(new Error('Of late'));
 await Promise.all(both);
 assert.match($('catalog-detail').innerHTML, /Of quick/);
+""")
+
+    def test_a_source_that_rests_names_the_time_of_its_next_try(self):
+        text = (UI / 'source-catalog.js').read_text(encoding='utf-8')
+        self.run_page(ws.js_slice('function transportCell(runtime)', 'function safeCatalogUrl(', text), r"""
+const until = Math.round(Date.now() / 1000) + 7200;
+assert.ok(transportCell({last_attempt_at: 1, backoff_until: until}).includes('cat.backoff ' + new Date(until * 1000).toLocaleString('en')));
 """)
 
     def test_the_arrow_keys_reach_every_column_of_the_results(self):

@@ -192,7 +192,7 @@ function transportCell(runtime) {
       esc(fmt(runtime.last_good_records || 0))} · ${esc(humanWhen(runtime.last_good_at))}</span>`);
   }
   if (runtime.backoff_until && runtime.backoff_until > Date.now() / 1000) {
-    parts.push(`<span class="badge subtle">${esc(t('cat.backoff'))} ${esc(humanWhen(runtime.backoff_until))}</span>`);
+    parts.push(`<span class="badge subtle">${esc(t('cat.backoff'))} ${esc(new Date(runtime.backoff_until * 1000).toLocaleString(lang))}</span>`);
   }
   return parts.join(' ');
 }
