@@ -28,7 +28,7 @@ Keep the computer on and awake while you play. The list shows the name of your f
 
 1. Install Proxy Workbench and open **Internet → All ways and settings → Games → Invite a friend to Minecraft**.
 2. Press **I have an invitation**, paste the whole message, press **See what will change** and then **Open the invitation**.
-3. In Minecraft Java open **Multiplayer**: the world stands in the list as “Proxy Workbench”. If it is not there, add a server with the address that the app shows, for example `127.0.0.1:25565`.
+3. In Minecraft Java open **Multiplayer**: the world stands in the list as “Proxy Workbench”. If it is not there, add a server with the address that the app shows, for example `127.0.0.1:25565`. A Mac asks whether the app may find devices on the local network: without a yes the world does not get into the list by itself.
 4. In Minecraft Bedrock open **Servers** and add a server with the address `127.0.0.1` and the port that the app shows.
 
 Some older versions of Bedrock from the Microsoft Store may not connect to their own computer. Allow it once in a terminal opened as administrator:

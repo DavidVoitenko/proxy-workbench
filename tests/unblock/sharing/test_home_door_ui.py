@@ -160,6 +160,9 @@ class HomeDoorTests(unittest.TestCase):
         self.assertEqual([name for name in self.stub.actions() if name in ('visit.open', 'core.install')], ['visit.open', 'core.install', 'visit.open'])
         expect(area.locator('#ob-door-visit-text')).to_have_value('')            # The key does not stay on the page.
         self.shot('door-guest-2')
+        expect(area.locator('#ob-door-visit-use')).not_to_contain_text('announce the world')
+        self.stub.state['tools']['homepc']['visit']['listed'] = False          # The system has refused it.
+        expect(area.locator('#ob-door-visit-use')).to_contain_text('announce the world', timeout=15_000)
         self.fits()
         area.locator('#ob-door-visit-stop').click()
         expect(area.locator('#ob-door-visit-again')).to_be_visible()

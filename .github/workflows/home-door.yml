@@ -10,7 +10,7 @@ on:
       - packaging/native_checks/home_door_linux.py
       - proxy_workbench/unblock/sharing/door*.py
       - proxy_workbench/unblock/sharing/friend.py
-      - tests/unblock/sharing/test_home_door.py
+      - tests/unblock/sharing/test_home_door*.py
   workflow_dispatch:
 
 permissions:
@@ -36,6 +36,8 @@ jobs:
       matrix:
         include:
           - {name: Behind a router, os: ubuntu-24.04}
+          - {name: Both sides on Windows, os: windows-2025}
+          - {name: Both sides on macOS, os: macos-15}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -44,6 +46,14 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -m pip install --requirement requirements.txt
+      # macOS asks the person before an application may use the local network, and nobody is here to answer. Root is not asked.
+      - name: The world in the list of the game on macOS
+        if: runner.os == 'macOS'
+        run: |
+          set -eu
+          export PROXY_WORKBENCH_TEST_CORE_DATA="$RUNNER_TEMP/root-core"
+          sudo -E "$(command -v python)" -B -m proxy_workbench.vpn_distribution --data "$PROXY_WORKBENCH_TEST_CORE_DATA" --download
+          sudo -E "$(command -v python)" -B -m unittest -v tests.unblock.sharing.test_home_door.Live
       # A core in a folder of another user is refused, so root downloads its own.
       - name: A home, its router, the internet and a guest
         if: runner.os == 'Linux'
@@ -62,4 +72,4 @@ jobs:
         run: |
           set -eu
           python -m proxy_workbench.vpn_distribution --data "$PROXY_WORKBENCH_TEST_CORE_DATA" --download
-          python -m unittest -v tests.unblock.sharing.test_home_door
+          python -m unittest -v tests.unblock.sharing.test_home_door tests.unblock.sharing.test_home_door_terminal

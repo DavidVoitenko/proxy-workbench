@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 from contextlib import suppress
 import json
+import math
 import secrets
 import socket
 import threading
@@ -149,13 +150,19 @@ class Doorstep:
 
 
 def announce(address, port, title):
-    """One announcement for the game on this computer. TTL 0 keeps it inside."""
+    """One announcement for the game on this computer. TTL 0 keeps it inside.
+
+    False when the system refuses it. Since version 15 macOS asks the person whether an application may use the local
+    network, and until the yes every such packet ends with "No route to host".
+    """
     with suppress(OSError, VpnError), socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(address))
         sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 0)
         sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_LOOP, 1)
         sock.bind((address, 0))
         sock.sendto(format_minecraft_lan_motd(title, port), GAMES)
+        return True
+    return False
 
 
 def worlds(seconds=3.5, *, stopped=lambda: False):
@@ -232,8 +239,8 @@ class Visit:
         found = greet(self._hello)
         self.reached = found is not None
         if found is not None:
-            # By the clock of the home computer: the one here may be wrong.
-            self.until, self.silent = int(self._clock()) + found['left'], found['silent']
+            # By the clock of the home computer: the one here may be wrong. Rounded up, so that the home ends it and not we.
+            self.until, self.silent = math.ceil(self._clock() + found['left']), found['silent']
 
     def _watch(self):
         due = time.monotonic() + self._pause
@@ -278,8 +285,7 @@ class Visit:
                 return
             if self._step is None:
                 self._step = Doorstep(address, here)
-        self.world = f'{address}:{here}'
-        announce(address, here, TITLE)
+        self.world = f'{address}:{here}' if announce(address, here, TITLE) else None
 
     def close(self):
         self._ended.set()

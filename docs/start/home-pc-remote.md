@@ -19,7 +19,7 @@ Both computers need Proxy Workbench. The home computer stays on and awake. Nothi
 
 1. Open **Internet → All ways and settings → Home computer from another city**.
 2. Choose what to open, write whom the invitation is for and for how many hours, from 1 to 720.
-3. Press **Create invitation**. The app asks your router to open a port for it.
+3. Press **Create invitation**. The app asks your router to open a port for it. If Windows or macOS asks whether the app may accept connections, allow it.
 4. Press **Copy the message for the guest** and send it in a private message, or keep it for your own laptop. Whoever has this text can come in.
 
 The program itself has to be switched on first. For example, turn on Remote Desktop in Windows or Screen Sharing on a Mac, and give it a password.

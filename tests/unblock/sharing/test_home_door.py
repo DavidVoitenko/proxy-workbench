@@ -402,6 +402,11 @@ class Guest(Pretended):
             line.sendall(b'again')
             self.assertEqual(line.recv(10), b'again')
 
+    def test_the_guest_never_hangs_up_before_the_home(self):
+        home = self.admit(self.at_home, port=self.game.port, seconds=600)
+        self.now[0] += .7                                   # Rounded down twice, it was two seconds too early.
+        self.assertGreaterEqual(self.visit(home['code']).until, home['expires'])
+
     def test_a_clock_that_is_wrong_here_does_not_matter(self):
         code = self.admit(self.at_home, port=self.game.port, seconds=600)['code']
         visit = door_guest.Visit(self.data, code, core=lambda data: Wire(self.at_home), clock=lambda: NOW + 300)
@@ -447,6 +452,12 @@ class Guest(Pretended):
                 self.assertEqual(line.recv(10), b'')
         target.settimeout(.2)
         self.assertRaises(TimeoutError, target.accept)
+
+
+    def test_a_refused_announcement_is_told(self):
+        """macOS asks the person about the local network, and a no looks like a network without a way."""
+        with patch.object(door_guest.socket, 'socket', side_effect=OSError(65, 'No route to host')):
+            self.assertFalse(door_guest.announce(LOCAL, 25565, 'x'))
 
 
 class Actions(fixture.Case):
@@ -626,7 +637,7 @@ class Live(Case):
                 if len(kinds) < 2:
                     visit.close()
                     continue
-                if sys.platform != 'darwin' or os.environ.get('GITHUB_ACTIONS'):
+                if os.environ.get('GITHUB_ACTIONS'):        # Elsewhere the system may ask the person about the local network.
                     self.world(visit)
                 keep = visit
         with socket.create_connection((LOCAL, keep.view()['ports'][0]['here']), 10) as line:
@@ -674,6 +685,9 @@ class Live(Case):
 
     def world(self, visit):
         """The game of this computer hears about the world and gets in by the address that has announced it."""
+        if sys.platform == 'darwin' and os.getuid():            # Nobody can press Allow there. Root needs no permission.
+            time.sleep(3)
+            return self.assertFalse(visit.view()['listed'])
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:      # As Minecraft does it.
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.bind(('', door_guest.GAMES[1]))

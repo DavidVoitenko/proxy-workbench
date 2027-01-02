@@ -13,6 +13,7 @@ import asyncio
 from contextlib import suppress
 from contextvars import ContextVar
 import json
+import math
 from pathlib import Path
 import time
 
@@ -125,7 +126,7 @@ class DoorRelay(friend.Relay):
             raise ValueError from None
         self.met[account.id], account.seen = time.monotonic(), time.time()
         until, ports = self.doors.get(account.id, (0, ()))
-        body = json.dumps(dict(left=max(0, int(until - self.clock())), silent=sorted(
+        body = json.dumps(dict(left=max(0, math.ceil(until - self.clock())), silent=sorted(
             {number for protocol, number in ports if protocol == 'tcp' and number in self.silent}))).encode()
         writer.write(b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: %d\r\n\r\n'
                      % len(body) + (b'' if head.startswith(b'HEAD ') else body))

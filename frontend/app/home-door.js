@@ -237,12 +237,13 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
         : view.stopped_by_protection ? label('homepc.stoppedByProtection') : text('visitAgain', {what: kindName(view.kind), time: moment(view.until)}));
     }
     const rows = on ? view.ports || [] : [], first = rows[0];
-    const signature = lang + JSON.stringify([on, view.kind, rows, view.silent]);
+    const signature = lang + JSON.stringify([on, view.kind, rows, view.silent, view.listed]);
     if (signature !== used) {
       used = signature;
       part('visit-use').replaceChildren(...!first ? [] : [
         node('p', '', text('use.' + (view.kind in usual || view.kind === 'moonlight' ? view.kind : 'other'), {address: ltr(first.address), port: ltr(first.here)})),
         ...rows.length > 1 && view.kind !== 'moonlight' ? [node('p', 'hint', ltr(rows.map(row => row.protocol.toUpperCase() + ' ' + row.address).join(', ')))] : [],
+        ...view.kind === 'minecraft_java' && view.reached && !view.listed ? [node('p', 'hint', text('unlisted'))] : [],
         ...(view.silent || []).map(port => node('p', 'hint', text('silent', {port})))]);
     }
     if (on && found) forgetFound();

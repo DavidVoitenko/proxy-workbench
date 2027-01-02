@@ -225,7 +225,7 @@ const messages = {
     'alltools.move.words': "transfer new computer migrate copy",
     'alltools.homepc.title': "Home computer",
     'alltools.homepc.line': "Remote access to desktop, files or games with expiry",
-    'alltools.homepc.words': "remote desktop files moonlight steam link wireguard rdp vnc sftp smb",
+    'alltools.homepc.words': "remote desktop files moonlight steam link wireguard rdp vnc sftp smb invite friend minecraft port",
     'alltools.undo.title': "Remove everything from this computer",
     'alltools.undo.line': "Puts the settings of the computer back, then deletes data",
     'alltools.undo.words': "uninstall remove delete app reset clean",
@@ -9707,6 +9707,7 @@ const messages = {
     'workspace.unblock.door.unreached': "The other computer does not answer. It may be off or asleep, or its owner has closed the access. The app keeps trying.",
     'workspace.unblock.door.visitAgain': "Your last invitation: {what}, works until {time}.",
     'workspace.unblock.door.use.minecraft_java': "In Minecraft open Multiplayer: the world shows up in the list by itself. If it does not, add the server {address}.",
+    'workspace.unblock.door.unlisted': "The system does not let the app announce the world to the game. Add the server by its address. On a Mac you can allow the app to use the local network in the privacy settings of the system.",
     'workspace.unblock.door.use.minecraft_bedrock': "In Minecraft open Servers, add a server with the address 127.0.0.1 and the port {port}.",
     'workspace.unblock.door.use.desktop': "In the remote desktop program connect to {address}.",
     'workspace.unblock.door.use.screen': "In the screen sharing program (VNC) connect to {address}.",
@@ -12575,7 +12576,7 @@ const messages = {
     'alltools.move.words': "перенос новый компьютер переезд скопировать",
     'alltools.homepc.title': "Домашний компьютер",
     'alltools.homepc.line': "Доступ к рабочему столу, файлам или играм со сроком",
-    'alltools.homepc.words': "удалённый рабочий стол файлы moonlight steam link wireguard rdp vnc sftp smb",
+    'alltools.homepc.words': "удалённый рабочий стол файлы moonlight steam link wireguard rdp vnc sftp smb пригласить друга minecraft порт",
     'alltools.undo.title': "Убрать всё с этого компьютера",
     'alltools.undo.line': "Вернёт настройки компьютера, потом удалит данные",
     'alltools.undo.words': "удалить приложение деинсталляция стереть сбросить очистить",
@@ -22057,6 +22058,7 @@ const messages = {
     'workspace.unblock.door.unreached': "Другой компьютер не отвечает. Возможно, он выключен, спит или владелец закрыл доступ. Программа пробует дальше.",
     'workspace.unblock.door.visitAgain': "Ваше последнее приглашение: {what}, работает до {time}.",
     'workspace.unblock.door.use.minecraft_java': "В Minecraft откройте «Сетевую игру»: мир появится в списке сам. Если его нет, добавьте сервер {address}.",
+    'workspace.unblock.door.unlisted': "Система не даёт программе сообщить игре о мире. Добавьте сервер по адресу. На Mac можно разрешить программе локальную сеть в настройках конфиденциальности системы.",
     'workspace.unblock.door.use.minecraft_bedrock': "В Minecraft откройте «Серверы» и добавьте сервер с адресом 127.0.0.1 и портом {port}.",
     'workspace.unblock.door.use.desktop': "В программе удалённого рабочего стола подключитесь к {address}.",
     'workspace.unblock.door.use.screen': "В программе для показа экрана (VNC) подключитесь к {address}.",
@@ -29412,12 +29414,13 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
         : view.stopped_by_protection ? label('homepc.stoppedByProtection') : text('visitAgain', {what: kindName(view.kind), time: moment(view.until)}));
     }
     const rows = on ? view.ports || [] : [], first = rows[0];
-    const signature = lang + JSON.stringify([on, view.kind, rows, view.silent]);
+    const signature = lang + JSON.stringify([on, view.kind, rows, view.silent, view.listed]);
     if (signature !== used) {
       used = signature;
       part('visit-use').replaceChildren(...!first ? [] : [
         node('p', '', text('use.' + (view.kind in usual || view.kind === 'moonlight' ? view.kind : 'other'), {address: ltr(first.address), port: ltr(first.here)})),
         ...rows.length > 1 && view.kind !== 'moonlight' ? [node('p', 'hint', ltr(rows.map(row => row.protocol.toUpperCase() + ' ' + row.address).join(', ')))] : [],
+        ...view.kind === 'minecraft_java' && view.reached && !view.listed ? [node('p', 'hint', text('unlisted'))] : [],
         ...(view.silent || []).map(port => node('p', 'hint', text('silent', {port})))]);
     }
     if (on && found) forgetFound();
