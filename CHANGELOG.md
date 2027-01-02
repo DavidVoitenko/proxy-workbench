@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Всё ли в порядке?](docs/start/it-does-not-work.ru.md#health)** На компьютере одно нажатие проверяет интернет, часы, сеть, другой VPN, серверы, место на диске и версию и говорит, что исправить первым. Там же можно [войти в Wi-Fi отеля](docs/start/hotel-wifi.ru.md) в отдельном окне, проверить, уйдёт ли что-нибудь мимо VPN при обрыве связи, и увидеть программы, которые идут мимо него.
+- **[Is everything all right?](docs/start/it-does-not-work.md#health)** On a computer one press looks at the internet, the clock, the network, another VPN, the servers, free space and the version, and says what to repair first. From there you can also [sign in to hotel Wi-Fi](docs/start/hotel-wifi.md) in a separate window, check whether anything gets past the VPN when the connection breaks, and see the programs that go past it.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**

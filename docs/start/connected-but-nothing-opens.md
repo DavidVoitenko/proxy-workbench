@@ -44,7 +44,7 @@ Two VPNs get in each other's way. [Turn the other one off](turn-off-vpn.md). A w
 - One site does not open: press **All ways and settings**, then **Find out why a site does not open**. The site itself may refuse the address of the server.
 - The browser does not, other programs do: turn off the proxy or VPN extensions in the browser.
 
-On a computer, open **Internet → Is everything all right?** to check internet, clock, network, another VPN, lists, core, disk space and version with one press (plus **Check a break** and **Programs going past the VPN**). On an Android phone open **More → Help → Is everything all right**: it says what to repair first. Another message on the screen? Look for it in [It does not work](it-does-not-work.md).
+On a computer open **Internet → All ways and settings → Is everything all right?** and press **Check**: the app says what to repair first. On an Android phone open **More → Help → Is everything all right**: it says what to repair first. Another message on the screen? Look for it in [It does not work](it-does-not-work.md).
 
 Free servers belong to strangers. While you try one after another, open no bank and type no passwords through them.
 
