@@ -143,6 +143,12 @@ def listen(program, language, folder):
                                         f'--lang={language}', '--start-maximized', '--no-proxy-server', way.url])
             wait(lambda: front('Proxy Workbench'), 'browser_not_in_front', 60, .5)
             return screen_reader.go(reader, way, language)
+        except BaseException:
+            picture = ('Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[Windows.Forms.SystemInformation]::VirtualScreen;'
+                       '$p=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($p).CopyFromScreen($b.Location,'
+                       f"[Drawing.Point]::Empty,$b.Size); $p.Save('{folder / f'screen-{language}.png'}')")
+            subprocess.run(['powershell.exe', '-NoProfile', '-Command', picture], capture_output=True, timeout=60)
+            raise
         finally:
             shutil.copyfile(reader.log, folder / f'nvda-{language}.log')
             if browser:

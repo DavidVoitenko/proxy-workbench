@@ -23,9 +23,9 @@ jobs:
       max-parallel: 4
       matrix:
         include:
-          - {os: windows-2025, script: screen_reader_windows.py, heard: true}
-          - {os: macos-15, script: screen_reader_macos.py, heard: true}
-          - {os: ubuntu-24.04, script: unix_ssh.py, packages: openssh-server}
+          - {os: windows-2025, script: native_checks/screen_reader_windows.py, heard: true}
+          - {os: macos-15, script: native_checks/screen_reader_macos.py, heard: true}
+          - {os: macos-15, script: safari_pictures.py, heard: true}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -38,10 +38,25 @@ jobs:
         run: |
           sudo apt-get update --quiet
           sudo apt-get install --yes --no-install-recommends ${{ matrix.packages }}
-      - run: python -B packaging/native_checks/${{ matrix.script }} ${{ matrix.heard && '--out heard' || '' }}
+      - run: python -B packaging/${{ matrix.script }} ${{ matrix.heard && '--out heard' || '' }}
       - if: always() && matrix.heard
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: heard-${{ matrix.os }}
+          name: out-${{ strategy.job-index }}
           path: heard
           if-no-files-found: ignore
+  chrome:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --requirement requirements.txt playwright==1.66.0
+      - run: python -B -m unittest -v tests.web.test_spoken_way tests.web.test_a11y_desktop tests.web.test_web_accessibility
+        env:
+          PROXY_WORKBENCH_TEST_CHROME: '1'
+          SHOW: '1'

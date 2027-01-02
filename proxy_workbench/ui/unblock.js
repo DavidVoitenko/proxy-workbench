@@ -3381,7 +3381,6 @@
     el('next').before(el('core-note'));
     el('connection').append(el('find-steps'), el('main').querySelector('[data-ob-job]'));
     el('next').hidden = false;
-    el('connect').setAttribute('aria-describedby', 'ob-state ob-note');
     el('note').setAttribute('aria-live', 'polite');
     el('state').classList.add('ob-sr');
     el('headline').hidden = false;

@@ -91,16 +91,27 @@ def allow():
     return back
 
 
-def listen(language):
+def front():
+    script('tell application "Safari" to activate')
+    return script('tell application "System Events" to return name of first process whose frontmost is true') == 'Safari'
+
+
+def listen(language, out):
     from tests.support.spoken_way import Way
     with Way(language) as way:
         reader = VoiceOver()
         try:
+            # Safari is awake before the page, otherwise its first window takes the focus from it.
             subprocess.run(['/usr/bin/open', '-a', 'Safari', way.url], check=True, timeout=60)
-            wait(lambda: script('tell application "System Events" to return name of first process whose frontmost is true') == 'Safari',
-                 'browser_not_in_front', 60, 1)
+            wait(front, 'browser_not_in_front', 60, 1)
             time.sleep(4)
             return screen_reader.go(reader, way, language)
+        except BaseException:
+            subprocess.run(['/usr/sbin/screencapture', '-x', str(out / f'screen-{language}.png')], timeout=30)
+            with suppress(CheckFailed, subprocess.TimeoutExpired):
+                print('windows:', script('tell application "System Events" to return name of every process whose visible is true'), file=sys.stderr)
+            print('heard so far:', *reader.heard(), sep='\n  ', file=sys.stderr)
+            raise
         finally:
             with suppress(CheckFailed, subprocess.TimeoutExpired):
                 script('tell application "Safari" to quit')
@@ -110,9 +121,10 @@ def listen(language):
 
 def run(out):
     disposable(('darwin',))
+    out.mkdir(parents=True, exist_ok=True)
     back = allow()
     try:
-        records = [listen(language) for language in screen_reader.LANGUAGES]
+        records = [listen(language, out) for language in screen_reader.LANGUAGES]
     finally:
         back()
     wrong = screen_reader.report(records, out)
