@@ -18,6 +18,20 @@ class CurlConverterTest(unittest.TestCase):
             "curl -s -o /dev/null -m 10 -w '%{http_code} socks4://192.0.2.30:4145\\n' -x socks4://192.0.2.30:4145 https://example.com/",
         )
 
+    def test_https_proxy(self):
+        self.assertEqual(
+            convert(["https://192.0.2.10:8080"]),
+            "#!/bin/sh\n"
+            "curl -s -o /dev/null -m 10 -w '%{http_code} https://192.0.2.10:8080\\n' -x https://192.0.2.10:8080 https://example.com/",
+        )
+
+    def test_socks5h_proxy(self):
+        self.assertEqual(
+            convert(["socks5h://192.0.2.20:1080"]),
+            "#!/bin/sh\n"
+            "curl -s -o /dev/null -m 10 -w '%{http_code} socks5h://192.0.2.20:1080\\n' -x socks5h://192.0.2.20:1080 https://example.com/",
+        )
+
     def test_blank_line(self):
         self.assertEqual(
             convert(["", "http://192.0.2.10:8080", "  "]),
@@ -31,7 +45,9 @@ class CurlConverterTest(unittest.TestCase):
     def test_malformed_and_unsupported_lines_are_skipped(self):
         lines = [
             "socks5://[bad:1080",
-            "https://192.0.2.10:8080",
+            "ftp://192.0.2.10:8080",
+            "https://192.0.2.10:notaport",
+            "socks5h://192.0.2.20:99999",
             "http://192.0.2.10:notaport",
             "http://192.0.2.10:99999",
             "http://:8080",

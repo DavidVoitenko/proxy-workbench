@@ -4,6 +4,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- Keep HTTPS and SOCKS5H proxy URLs in the standalone curl converter.
 - Document the .NET 8+ C# local gateway client and its password authentication.
 - Document PHP cURL and Guzzle clients for the local gateway.
 
