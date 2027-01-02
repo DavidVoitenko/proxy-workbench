@@ -1,0 +1,7 @@
+# signed 1 servers/HK.reliable.txt 2027-01-02T20:56:47Z 50 f28556fa97dace65dd67d8de4488e16f Y5ObmZUNulsUoxVnSmQKeX+vU2TXc02GeBwPZWwwzsoFm3t7i6sc47ptR5RmozoBC0HoNVaUHDR4OhCtJi5FBg==
+#profile-update-interval: 6
+ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@138.199.62.226:19999#%F0%9F%87%AD%F0%9F%87%B0%20Hong%20Kong%20636%20ms%20%C2%B7%20126%20h
+vless://6fd67056-b936-4e7c-bf43-fc4b69c965d8@42.200.230.114:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=fastcdn.hoyoverse.com&fp=ios&pbk=9yekigKaUTSYpxtiZ0LFCP7Axfy9s-TCHhX4wY0lZGA&sid=f3d8f175622f37#%F0%9F%87%AD%F0%9F%87%B0%20Hong%20Kong%201228%20ms%20%C2%B7%2087%20h
+hysteria2://b0917015b656b3dd2286b5633af0c5c1@31.57.248.176:50160?sni=31.57.248.176&insecure=1#%F0%9F%87%AD%F0%9F%87%B0%20Hong%20Kong%20862%20ms%20%C2%B7%2090%20h
+ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@151.247.44.9:19999?udp=0#%F0%9F%87%AD%F0%9F%87%B0%20Hong%20Kong%20647%20ms%20%C2%B7%2072%20h
+hysteria2://H7mP2xY9kJ4nQ8wR5tF6vB3z@vpn-hk-004.fastervpn.world:443?sni=vpn-hk-004.fastervpn.world&insecure=1#%F0%9F%87%AD%F0%9F%87%B0%20Hong%20Kong%20907%20ms%20%C2%B7%2069%20h

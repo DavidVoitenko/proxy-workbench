@@ -1,0 +1,4 @@
+# signed 1 servers/TR.reliable.txt 2027-01-02T20:56:47Z 50 3e38ae496aa436158884c7cdf1d19550 JWtPYHB27Mva4F1QlsqxzcAzzGcWziu5l5McAN61ScRqbcx1fj1kejtPZYIdxOH6TBi8GIUzYTVhJU4oQUJXBw==
+#profile-update-interval: 6
+ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@168.222.66.18:19999#%F0%9F%87%B9%F0%9F%87%B7%20Turkey%20443%20ms%20%C2%B7%20147%20h
+vless://45e66283-51ea-4184-8104-bef27b73b989@38.17.64.132:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=6eceedt.tr2.safetunn.shop&fp=firefox&pbk=oRR27NrdJGzUePePlioVeOrSjROlwzTDIqORVGZm4jY&sid=35743ad235e9b7aa#%F0%9F%87%B9%F0%9F%87%B7%20Turkey%20615%20ms%20%C2%B7%2051%20h

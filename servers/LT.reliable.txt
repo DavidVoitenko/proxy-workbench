@@ -1,0 +1,3 @@
+# signed 1 servers/LT.reliable.txt 2027-01-02T20:56:47Z 50 49af67730c7599338a3a5d8c8cf4abf5 MuHiazykrb/dlZrQS4H7gdsk0nLHtlDz8wpSzZgUWIZhjXJXTQQ7f2GwWxBeMC3MpUlZFApmzOOU8csxWv8TDA==
+#profile-update-interval: 6
+ss://YWVzLTI1Ni1jZmI6VWtYUnNYdlI2YnVETUcyWQ@195.238.126.20:9001#%F0%9F%87%B1%F0%9F%87%B9%20Lithuania%20391%20ms%20%C2%B7%20117%20h

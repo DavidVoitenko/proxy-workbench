@@ -1,0 +1,6 @@
+# signed 1 servers/TW.txt 2027-01-02T20:45:22Z 50 044cbcf938b8e1033bc061e1bdd08630 yB4dT1Z/EAxICVn1iYRr5CiU4Z6Q1oN9AgVgsVskZcLuz6p3V6Fiji+mv5NkVG0bMp8FaDmXnhORt9LDCl/xCQ==
+#profile-update-interval: 6
+vless://e3c64d9b-ae65-4c95-b262-0821b77d0b69@35.236.181.93:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.apple.com&fp=chrome&pbk=uIIATCsIbBkFm2RPUL6ZS4dGnebgpuZT__F-ZFY2j3U&sid=af7c64#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20579%20ms%20%C2%B7%2090%20h%20%C2%B7%206.5%20Mbps
+hysteria2://H7mP2xY9kJ4nQ8wR5tF6vB3z@160.187.100.109:443?sni=160.187.100.109&insecure=1#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20591%20ms%20%C2%B7%20117%20h%20%C2%B7%204.1%20Mbps
+vless://1e95ba10-cae4-4ecc-b8c9-f170fb71e401@130.94.36.68:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.ubuntu.com&fp=chrome&pbk=G45q_rRSLtVkkIbM8Uvgrzd1P0-vctdMIXH_--H93hs&sid=5d8f27f6f68c50ed#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20710%20ms%20%C2%B7%20132%20h
+hysteria2://H7mP2xY9kJ4nQ8wR5tF6vB3z@vpn-tw-002.fastervpn.world:443?insecure=1&up=50&down=100#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20592%20ms%20%C2%B7%2012%20h%20%C2%B7%202.7%20Mbps

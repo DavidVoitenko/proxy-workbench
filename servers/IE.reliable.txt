@@ -1,0 +1,5 @@
+# signed 1 servers/IE.reliable.txt 2027-01-02T20:56:47Z 50 0462989c209cbbd5f369251686227f6d KX3bkmXMOurpI4kWnofxY5xVS36rkDTpYqhLTVVZOoNt3fwz6OtTe3PhyJODIhtZ0N9+zVQCOftif+pAi0prAQ==
+#profile-update-interval: 6
+ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@151.245.149.9:19999#%F0%9F%87%AE%F0%9F%87%AA%20Ireland%20289%20ms%20%C2%B7%20219%20h
+vless://c2b8afb8-4421-4dd6-acc4-4000d6a9378d@149.33.28.231:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.ubuntu.com&fp=firefox&pbk=eySQ9gQm-PivYVMlgvYkU46HSN4wBIGlbaEjh9RI9TU&sid=6a6680c01e3f601a#%F0%9F%87%AE%F0%9F%87%AA%20Ireland%20384%20ms%20%C2%B7%20156%20h
+vmess://eyJ2IjogIjIiLCAicHMiOiAi8J+HrvCfh6ogSXJlbGFuZCAzOTQgbXMgwrcgMjMxIGgiLCAiYWRkIjogIjE0OS4zNC4yNDMuMjQ0IiwgInBvcnQiOiAiMTI3MCIsICJpZCI6ICI1YzA0MGYxZC00NWRiLTQzYmQtOGQ0Ni1lNDk1MGU0MzM3MzUiLCAiYWlkIjogIjAiLCAic2N5IjogImF1dG8iLCAibmV0IjogInRjcCIsICJ0eXBlIjogIm5vbmUiLCAiaG9zdCI6ICIiLCAicGF0aCI6ICIiLCAidGxzIjogInRscyIsICJzbmkiOiAieG1maGxweS5jb20iLCAiYWxwbiI6ICIiLCAiZnAiOiAiY2hyb21lIiwgInBhY2tldEVuY29kaW5nIjogInh1ZHAifQ==

@@ -1,0 +1,206 @@
+{
+  "schema": 1,
+  "checked_at": "2027-01-02T20:40:27Z",
+  "lists": [
+    {
+      "repo": "monosans/proxy-list",
+      "listed": 1798,
+      "checked": 80,
+      "alive": 11,
+      "forged": 0,
+      "checked_at": "2027-01-02T06:49:17Z"
+    },
+    {
+      "repo": "Ciara-12/PROXY-free",
+      "listed": 854,
+      "checked": 80,
+      "alive": 10,
+      "forged": 0,
+      "checked_at": "2027-01-02T20:40:27Z"
+    },
+    {
+      "repo": "hproxy-com/free-proxy-list",
+      "listed": 4336,
+      "checked": 80,
+      "alive": 10,
+      "forged": 0,
+      "checked_at": "2027-01-02T20:40:27Z"
+    },
+    {
+      "repo": "ProxyScrape/free-proxy-list",
+      "listed": 2091,
+      "checked": 80,
+      "alive": 10,
+      "forged": 0,
+      "checked_at": "2027-01-02T20:40:27Z"
+    },
+    {
+      "repo": "MuhammadUsamaMX/Free-Proxy-Hunter",
+      "listed": 1799,
+      "checked": 80,
+      "alive": 9,
+      "forged": 0,
+      "checked_at": "2027-01-01T11:15:39Z"
+    },
+    {
+      "repo": "mauricegift/free-proxies",
+      "listed": 571,
+      "checked": 80,
+      "alive": 7,
+      "forged": 0,
+      "checked_at": "2027-01-01T07:45:05Z"
+    },
+    {
+      "repo": "Anonym0usWork1221/Free-Proxies",
+      "listed": 10000,
+      "checked": 80,
+      "alive": 6,
+      "forged": 0,
+      "checked_at": "2027-01-02T20:40:27Z"
+    },
+    {
+      "repo": "iplocate/free-proxy-list",
+      "listed": 5989,
+      "checked": 80,
+      "alive": 6,
+      "forged": 0,
+      "checked_at": "2027-01-01T01:25:54Z"
+    },
+    {
+      "repo": "mmpx12/proxy-list",
+      "listed": 530,
+      "checked": 80,
+      "alive": 5,
+      "forged": 0,
+      "checked_at": "2027-01-02T00:08:29Z"
+    },
+    {
+      "repo": "ObcbO/getproxy",
+      "listed": 5586,
+      "checked": 80,
+      "alive": 5,
+      "forged": 0,
+      "checked_at": "2027-01-02T20:40:27Z"
+    },
+    {
+      "repo": "ALIILAPRO/Proxy",
+      "listed": 865,
+      "checked": 80,
+      "alive": 4,
+      "forged": 0,
+      "checked_at": "2027-01-02T03:19:38Z"
+    },
+    {
+      "repo": "Dahono-com/free-proxy-list",
+      "listed": 3796,
+      "checked": 80,
+      "alive": 4,
+      "forged": 0,
+      "checked_at": "2027-01-01T11:15:39Z"
+    },
+    {
+      "repo": "dpangestuw/Free-Proxy",
+      "listed": 4797,
+      "checked": 80,
+      "alive": 4,
+      "forged": 0,
+      "checked_at": "2027-01-02T20:40:27Z"
+    },
+    {
+      "repo": "roosterkid/openproxylist",
+      "listed": 106,
+      "checked": 80,
+      "alive": 4,
+      "forged": 0,
+      "checked_at": "2027-01-02T06:49:17Z"
+    },
+    {
+      "repo": "sunny9577/proxy-scraper",
+      "listed": 1042,
+      "checked": 80,
+      "alive": 4,
+      "forged": 0,
+      "checked_at": "2027-01-02T17:06:59Z"
+    },
+    {
+      "repo": "TheSpeedX/PROXY-List",
+      "listed": 3455,
+      "checked": 80,
+      "alive": 4,
+      "forged": 0,
+      "checked_at": "2027-01-02T20:40:27Z"
+    },
+    {
+      "repo": "Vann-Dev/proxy-list",
+      "listed": 8850,
+      "checked": 80,
+      "alive": 4,
+      "forged": 0,
+      "checked_at": "2027-01-02T20:40:27Z"
+    },
+    {
+      "repo": "VMHeaven/VMHeaven.io-Free-Proxy-List",
+      "listed": 7373,
+      "checked": 80,
+      "alive": 4,
+      "forged": 0,
+      "checked_at": "2027-01-02T20:40:27Z"
+    },
+    {
+      "repo": "dinoz0rg/proxy-list",
+      "listed": 3055,
+      "checked": 80,
+      "alive": 3,
+      "forged": 0,
+      "checked_at": "2027-01-01T01:25:54Z"
+    },
+    {
+      "repo": "VPSLabCloud/VPSLab-Free-Proxy-List",
+      "listed": 990,
+      "checked": 80,
+      "alive": 2,
+      "forged": 0,
+      "checked_at": "2027-01-01T14:37:12Z"
+    },
+    {
+      "repo": "zevtyardt/proxy-list",
+      "listed": 10000,
+      "checked": 80,
+      "alive": 2,
+      "forged": 0,
+      "checked_at": "2027-01-02T20:40:27Z"
+    },
+    {
+      "repo": "elliottophellia/yakumo",
+      "listed": 1826,
+      "checked": 80,
+      "alive": 1,
+      "forged": 0,
+      "checked_at": "2027-01-01T07:45:05Z"
+    },
+    {
+      "repo": "proxifly/free-proxy-list",
+      "listed": 10000,
+      "checked": 80,
+      "alive": 1,
+      "forged": 1,
+      "checked_at": "2027-01-02T20:40:27Z"
+    },
+    {
+      "repo": "ErcinDedeoglu/proxies",
+      "listed": 10000,
+      "checked": 80,
+      "alive": 0,
+      "forged": 0,
+      "checked_at": "2027-01-02T20:40:27Z"
+    },
+    {
+      "repo": "TuanMinPay/live-proxy",
+      "listed": 10000,
+      "checked": 80,
+      "alive": 0,
+      "forged": 0,
+      "checked_at": "2027-01-02T20:40:27Z"
+    }
+  ]
+}

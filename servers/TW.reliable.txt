@@ -1,0 +1,4 @@
+# signed 1 servers/TW.reliable.txt 2027-01-02T20:56:47Z 50 af800b5ed0e5b076a0e755f9b196fe92 DyIq8ikC3lP7668ATsYSRJHBU5PhEURUK3EndcKcoxr7JUt5+qlR8NA500UOLn641vKHHs9HjthYwlMfLRhSDg==
+#profile-update-interval: 6
+vless://e3c64d9b-ae65-4c95-b262-0821b77d0b69@35.236.181.93:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.apple.com&fp=chrome&pbk=uIIATCsIbBkFm2RPUL6ZS4dGnebgpuZT__F-ZFY2j3U&sid=af7c64#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20750%20ms%20%C2%B7%2093%20h
+vless://1e95ba10-cae4-4ecc-b8c9-f170fb71e401@130.94.36.68:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.ubuntu.com&fp=chrome&pbk=G45q_rRSLtVkkIbM8Uvgrzd1P0-vctdMIXH_--H93hs&sid=5d8f27f6f68c50ed#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20914%20ms%20%C2%B7%20135%20h

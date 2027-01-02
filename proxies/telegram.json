@@ -1,0 +1,194 @@
+{
+  "schema": 1,
+  "checked_at": "2027-01-02T20:31:43Z",
+  "proxies": [
+    {
+      "kind": "mtproto",
+      "server": "66.63.162.192",
+      "port": 9443,
+      "secret": "7q9HZnD5FhUU4FGJnjkCl6p3d3cuY2xvdWRmbGFyZS5jb20",
+      "first_ms": 271,
+      "second_ms": 259,
+      "latency_ms": 271
+    },
+    {
+      "kind": "mtproto",
+      "server": "109.107.166.49",
+      "port": 443,
+      "secret": "a4bc6821c58eee9b48038b104950504a",
+      "first_ms": 282,
+      "second_ms": 292,
+      "latency_ms": 292
+    },
+    {
+      "kind": "mtproto",
+      "server": "45.43.92.149",
+      "port": 443,
+      "secret": "dd91e22862830fa52c8ccba7309574af6b",
+      "first_ms": 293,
+      "second_ms": 297,
+      "latency_ms": 297
+    },
+    {
+      "kind": "mtproto",
+      "server": "195.10.227.48",
+      "port": 443,
+      "secret": "5ec23bf5a3e0af6002eedf02a9577237",
+      "first_ms": 289,
+      "second_ms": 300,
+      "latency_ms": 300
+    },
+    {
+      "kind": "mtproto",
+      "server": "84.200.33.167",
+      "port": 8443,
+      "secret": "979b4f71cc4ac3897a145f3554a0d803",
+      "first_ms": 305,
+      "second_ms": 307,
+      "latency_ms": 307
+    },
+    {
+      "kind": "mtproto",
+      "server": "51.158.202.65",
+      "port": 443,
+      "secret": "083fe0c452e2407d835537872f097c54",
+      "first_ms": 308,
+      "second_ms": 278,
+      "latency_ms": 308
+    },
+    {
+      "kind": "mtproto",
+      "server": "2.31.115.149",
+      "port": 443,
+      "secret": "79e344818749bd7ac519130220c25d09",
+      "first_ms": 309,
+      "second_ms": 307,
+      "latency_ms": 309
+    },
+    {
+      "kind": "mtproto",
+      "server": "94.183.203.127",
+      "port": 443,
+      "secret": "8ab657a7dc20c566dec2da8c37fca122",
+      "first_ms": 311,
+      "second_ms": 304,
+      "latency_ms": 311
+    },
+    {
+      "kind": "mtproto",
+      "server": "2.28.74.20",
+      "port": 443,
+      "secret": "79e344818749bd7ac519130220c25d09",
+      "first_ms": 322,
+      "second_ms": 321,
+      "latency_ms": 322
+    },
+    {
+      "kind": "mtproto",
+      "server": "54.37.17.251",
+      "port": 443,
+      "secret": "ee11985e50ce5ca6ab48a4805eb490f1",
+      "first_ms": 323,
+      "second_ms": 302,
+      "latency_ms": 323
+    },
+    {
+      "kind": "mtproto",
+      "server": "64.226.89.190",
+      "port": 8443,
+      "secret": "7d2fae0d95baef4baf5ce6b747ed3954",
+      "first_ms": 324,
+      "second_ms": 326,
+      "latency_ms": 326
+    },
+    {
+      "kind": "mtproto",
+      "server": "146.103.109.134",
+      "port": 443,
+      "secret": "a4bc6821c58eee9b48038b104950504a",
+      "first_ms": 339,
+      "second_ms": 334,
+      "latency_ms": 339
+    },
+    {
+      "kind": "mtproto",
+      "server": "45.131.213.52",
+      "port": 500,
+      "secret": "3a6a4503ca7236177748fdf2ad70acad",
+      "first_ms": 399,
+      "second_ms": 324,
+      "latency_ms": 399
+    },
+    {
+      "kind": "mtproto",
+      "server": "37.114.37.93",
+      "port": 443,
+      "secret": "7hAL9yPJiayTz5akThCP6H5naXRodWIuY29t",
+      "first_ms": 437,
+      "second_ms": 434,
+      "latency_ms": 437
+    },
+    {
+      "kind": "mtproto",
+      "server": "85.93.6.151",
+      "port": 443,
+      "secret": "7rrtQ41U_lBVKQE0dA_ji0Z3d3cuZ2l0aHViLmNvbQ",
+      "first_ms": 446,
+      "second_ms": 448,
+      "latency_ms": 448
+    },
+    {
+      "kind": "mtproto",
+      "server": "95.179.255.101",
+      "port": 443,
+      "secret": "7npgR63zRed7D8t1ySSFIRp3d3cubW96aWxsYS5vcmc",
+      "first_ms": 453,
+      "second_ms": 444,
+      "latency_ms": 453
+    },
+    {
+      "kind": "mtproto",
+      "server": "194.110.210.199",
+      "port": 8080,
+      "secret": "7u7TOjMPPWpYHDPUEYbfyGZ3d3cuZ29vZ2xlLmNvbQ",
+      "first_ms": 452,
+      "second_ms": 461,
+      "latency_ms": 461
+    },
+    {
+      "kind": "mtproto",
+      "server": "185.117.3.93",
+      "port": 300,
+      "secret": "79e344818749bd7ac519130220c25d09",
+      "first_ms": 559,
+      "second_ms": 289,
+      "latency_ms": 559
+    },
+    {
+      "kind": "mtproto",
+      "server": "85.133.219.91",
+      "port": 8443,
+      "secret": "104462821249bd7ac519130220c25d09",
+      "first_ms": 567,
+      "second_ms": 285,
+      "latency_ms": 567
+    },
+    {
+      "kind": "mtproto",
+      "server": "85.133.219.140",
+      "port": 8443,
+      "secret": "104462821249bd7ac519130220c25d09",
+      "first_ms": 574,
+      "second_ms": 289,
+      "latency_ms": 574
+    }
+  ],
+  "sources": {
+    "socks5": "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt",
+    "mtproto": "https://raw.githubusercontent.com/0xRadikal/Free-Telegram-Proxy/main/top100.txt"
+  },
+  "licenses": {
+    "socks5": "MIT",
+    "mtproto": "MIT"
+  }
+}

@@ -1,0 +1,3 @@
+# signed 1 servers/AE.reliable.txt 2027-01-02T20:56:47Z 50 4d53892a3a0ed97d0a27f5fea23d7052 EhOLwtL85egsnuQmC2WpSr2amRcq2fZPock1AbSYwsHH1VkaOVl1x+jIeugQWp0pf+OtrHDCqqehfUFv291RAQ==
+#profile-update-interval: 6
+vless://495b36e0-5743-4223-bf64-c910c5d41a45@95.174.68.18:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.ubuntu.com&fp=firefox&pbk=xTLGeZ8bGEyKrtZayhufEZL3jnmmD6XQTkjL7A3TiGs&sid=c074ddac9d44e25d#%F0%9F%87%A6%F0%9F%87%AA%20United%20Arab%20Emirates%201028%20ms%20%C2%B7%20102%20h

@@ -1,0 +1,4 @@
+# signed 1 servers/RU.txt 2027-01-02T20:45:22Z 50 efe6336bfb65a2c9cfcf9a1ffd303277 CsTOMg6scweV9otjH91dk+L1D2ultT6yGc5erAILdSVFNA7lsi6goP/rFsO2EeCkAgnekmb/M7jRKl+lXPe7BQ==
+#profile-update-interval: 6
+vless://70dbe40d-1974-49ab-a293-cf6063298321@94.228.173.228:443?encryption=none&type=tcp&security=reality&sni=90ac46t.msk1.safetunn.shop&fp=chrome&pbk=Xvy11cxX-uOLKEGpc7l-UMGuyNDPqh7xfknjsurMs24&sid=ec25ece1e3a2ca63#%F0%9F%87%B7%F0%9F%87%BA%20Russia%20805%20ms%20%C2%B7%204.7%20Mbps
+vless://07f00e83-8964-4e58-8bb5-5ff9e806d00f@cdn-2912de.ru.tidalframe.net:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=cdn-a44af3.ru.tidalframe.net&fp=chrome&pbk=rIQJ5MdWOkkCOxgAYKL2tKkumuwD60TabnihGCtf_EM&sid=9a5cb570b57fb4e7&spx=%2F#%F0%9F%87%B7%F0%9F%87%BA%20Russia%20850%20ms

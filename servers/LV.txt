@@ -1,0 +1,20 @@
+# signed 1 servers/LV.txt 2027-01-02T20:45:22Z 50 d5da43c812bfb1b30a681f3a8546971c wY7Admz+GrEpCVCnefK0cMpIQwTwyq9Sq2RL8dJ9VkTg8RY/S4+eYrt/wPPxdw7VD0WR9Pg1f7ckW8SPLPNUAA==
+#profile-update-interval: 6
+ss://YWVzLTI1Ni1jZmI6SEFWQWRFM25YaHFBNW5IcA@185.135.86.175:9017#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20609%20ms%20%C2%B7%20126%20h%20%C2%B7%204.6%20Mbps
+ss://YWVzLTI1Ni1jZmI6VVRKQTU3eXBrMlhLUXBubQ@185.135.86.175:9033#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20610%20ms%20%C2%B7%20150%20h%20%C2%B7%204.6%20Mbps
+ss://YWVzLTI1Ni1jZmI6WWc0TWJkWEZROUhGRlZZNg@185.135.86.175:9034#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20612%20ms%20%C2%B7%2048%20h%20%C2%B7%204.6%20Mbps
+ss://YWVzLTI1Ni1jZmI6aGJ0dmdVejV1Tll5QjNSZg@185.135.86.175:9036#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20615%20ms%20%C2%B7%20102%20h%20%C2%B7%204.6%20Mbps
+ss://YWVzLTI1Ni1jZmI6bXdnUmc5aFJxM2I0UW53Yg@185.135.86.175:9068#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20620%20ms%20%C2%B7%2084%20h%20%C2%B7%204.7%20Mbps
+ss://YWVzLTI1Ni1jZmI6NDV4Z01nbTM4NnBqV2pUeA@185.135.86.175:9082#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20627%20ms%20%C2%B7%2054%20h%20%C2%B7%204.5%20Mbps
+trojan://YDMXZS3EHN7wJLMC_ZKF6URu9gBpNMbm@31.58.46.233:443?serviceName=reserve&type=grpc&security=tls&sni=lv.bloody-vpn.fun&alpn=h2&fp=chrome#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20712%20ms%20%C2%B7%2060%20h
+vless://351955cd-fcd8-437a-85fa-1e8f223aa662@46.28.64.160:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.ubuntu.com&fp=chrome&pbk=UdORWupnFMb9iXNe961xx4QrCuVwuEg9XCkLOE5eRSg&sid=532e18d89700dc9b#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20803%20ms%20%C2%B7%20162%20h
+vless://2ac8e704-85c5-4253-9a49-669fa5a102f7@lv.bloody-vpn.fun:443?encryption=none&type=ws&path=%2Fvpn&security=tls&sni=lv.bloody-vpn.fun&fp=chrome#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20864%20ms%20%C2%B7%20102%20h
+ss://YWVzLTI1Ni1jZmI6cnBnYk5uVTlyRERVNGFXWg@185.135.86.175:9094#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20610%20ms%20%C2%B7%2042%20h%20%C2%B7%204.7%20Mbps
+ss://YWVzLTI1Ni1jZmI6a1NQbXZ3ZEZ6R01NVzVwWQ@185.135.86.175:9007#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20625%20ms%20%C2%B7%2024%20h%20%C2%B7%204.5%20Mbps
+trojan://YDMXZS3EHN7wJLMC_ZKF6URu9gBpNMbm@lv.bloody-vpn.fun:443?serviceName=reserve&type=grpc&security=tls&sni=lv.bloody-vpn.fun&alpn=h2&fp=chrome#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20738%20ms%20%C2%B7%2045%20h
+vless://703403ba-a2e8-48b4-9bb2-1afaa39694a6@195.123.208.230:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.ubuntu.com&fp=chrome&pbk=AeXSoF7BJ5RmBfZ7VMvR1RbjFMDTR4cflSTTEiis5WM&sid=0487227ce0c90d69#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20803%20ms%20%C2%B7%2027%20h
+vless://37587a50-8615-454f-8024-a62519353c56@185.242.105.30:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=git.wetkiss.ru&fp=firefox&pbk=tmzm3LLGT2PtgDh-mUrJxVSaUKWOHsFLR66U1I8DDEM&sid=1cc933544e5a3344&spx=%2F#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20679%20ms%20%C2%B7%2021%20h%20%C2%B7%205.1%20Mbps
+hysteria2://54d2f622-fd71-4f5f-8813-832b68f4ca3b@104.165.205.42:8443?sni=speedtestmark.com#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20723%20ms%20%C2%B7%2012%20h
+vless://d59ebc9b-7dbb-4794-a033-c6688b986d70@195.123.213.218:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.cloudflare.com&fp=firefox&pbk=yPYdZ8v0Sq9aIWHXPQHzmYPLCCJEc4AHFC5FJrNzKSw&sid=3893b2c91ed5b2e3&spx=%2F#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20722%20ms%20%C2%B7%206%20h
+vless://c41d4411-a8d7-4ac4-83ed-4f0398f171ed@31.76.104.19:2083?encryption=none&type=ws&host=onecloudstream.com&path=%2Fvless-ws&security=tls&sni=onecloudstream.com&alpn=http%2F1.1&fp=chrome#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%20876%20ms%20%C2%B7%209%20h
+vless://cbc642b4-1b87-4eab-aa3b-79ac296483ff@144.31.174.188:17443?encryption=none&type=xhttp&path=%2F&mode=auto&security=reality&sni=www.samsung.com&fp=firefox&pbk=kDEc42JBZxig3BrLD3V1ofs3oJZk15-ANWN-rM0JW10&sid=f28145401b4f633a#%F0%9F%87%B1%F0%9F%87%BB%20Latvia%201138%20ms

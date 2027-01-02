@@ -1,0 +1,3 @@
+# signed 1 servers/AE.txt 2027-01-02T20:45:22Z 50 9f89dbc3c2204e6aedc10f68530e6b06 CJdRDQ16ChobiQy0RusCTOAqBxg+vGQ83CHQHUmTinamup3XZO/of+uYNCT5LmGvX70DyRs2HofQSw3OiWOVAA==
+#profile-update-interval: 6
+vless://495b36e0-5743-4223-bf64-c910c5d41a45@95.174.68.18:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.ubuntu.com&fp=firefox&pbk=xTLGeZ8bGEyKrtZayhufEZL3jnmmD6XQTkjL7A3TiGs&sid=c074ddac9d44e25d#%F0%9F%87%A6%F0%9F%87%AA%20United%20Arab%20Emirates%201217%20ms%20%C2%B7%2099%20h%20%C2%B7%203.9%20Mbps

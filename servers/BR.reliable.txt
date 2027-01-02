@@ -1,0 +1,4 @@
+# signed 1 servers/BR.reliable.txt 2027-01-02T20:56:47Z 50 bcc7cabda7716932c126c66534ef7ab6 gDAizuwGECRwbdj552Bc088cIMOfFom7I5qKC1LAyHmGW8/KafkN2WJ+Hx85IVq210kvN/eMQRFPKbccDmVcCg==
+#profile-update-interval: 6
+ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@151.244.213.54:19999#%F0%9F%87%A7%F0%9F%87%B7%20Brazil%20431%20ms%20%C2%B7%20213%20h
+vless://93cd0a98-d0f4-4d4b-87af-e026bdf3d131@151.243.137.69:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.ubuntu.com&fp=chrome&pbk=N4ym-y5_K6P6Uza5pW9G7EORhpWce4glDJ_T4uI72BI&sid=6e2db02bd362b772#%F0%9F%87%A7%F0%9F%87%B7%20Brazil%20595%20ms%20%C2%B7%20102%20h

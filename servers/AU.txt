@@ -1,0 +1,7 @@
+# signed 1 servers/AU.txt 2027-01-02T20:45:22Z 50 92bde50d6fcde9616e38aa994d8b3f04 Qa5bzI++PQhVXrrQrW4JLWccHMM+X+8bFYessJROwClZggjUbdEYHyNafDKFlaZiSadomU4RJA2nUjPUiqe9Ag==
+#profile-update-interval: 6
+ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@158.173.18.9:19999#%F0%9F%87%A6%F0%9F%87%BA%20Australia%20579%20ms%20%C2%B7%20228%20h%20%C2%B7%205.1%20Mbps
+ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@158.173.18.209:19999#%F0%9F%87%A6%F0%9F%87%BA%20Australia%20580%20ms%20%C2%B7%20156%20h%20%C2%B7%205.2%20Mbps
+vmess://eyJ2IjogIjIiLCAicHMiOiAi8J+HpvCfh7ogQXVzdHJhbGlhIDczMyBtcyDCtyAyMjggaCDCtyA2LjUgTWJwcyIsICJhZGQiOiAiMTU4LjE3My4xOC44IiwgInBvcnQiOiAiMTI3MCIsICJpZCI6ICI1YzA0MGYxZC00NWRiLTQzYmQtOGQ0Ni1lNDk1MGU0MzM3MzUiLCAiYWlkIjogIjAiLCAic2N5IjogImF1dG8iLCAibmV0IjogInRjcCIsICJ0eXBlIjogIm5vbmUiLCAiaG9zdCI6ICIiLCAicGF0aCI6ICIiLCAidGxzIjogInRscyIsICJzbmkiOiAieG1maGxweS5jb20iLCAiYWxwbiI6ICIiLCAiZnAiOiAiY2hyb21lIiwgInBhY2tldEVuY29kaW5nIjogInh1ZHAifQ==
+vless://3c778768-d511-4221-8be3-3eba45640e9e@51.161.204.242:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.cloudflare.com&fp=firefox&pbk=l0I4SmPtUDyjp1PAeSxBJ5qr9vubCOl9w3b-eDI4x24&sid=d432fe14bbdc17f6#%F0%9F%87%A6%F0%9F%87%BA%20Australia%20751%20ms%20%C2%B7%20168%20h
+trojan://e9e6f86b-d4fe-4f3a-9d4a-d2cf7e0febc1@152.175.12.244:55619?type=tcp&security=tls&sni=www.biliimg.com&fp=chrome&allowInsecure=1#%F0%9F%87%A6%F0%9F%87%BA%20Australia%202328%20ms

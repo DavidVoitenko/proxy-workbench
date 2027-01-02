@@ -1,0 +1,5 @@
+# signed 1 servers/KZ.txt 2027-01-02T20:45:22Z 50 4fff19e518c4857300a50eeb794a16a4 NdrY8WSfoY0QfRPElRDeyHqjNAILBk05FW8zx33ze7M6XuXk53erIgHKB4e89o99lLQLwZ3NlnTw4Uklf5WRAw==
+#profile-update-interval: 6
+vless://b7ee2aa5-f439-4de9-8cda-17bf5c01155d@5.180.52.135:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=tls&sni=kz1.yndx-game.com&alpn=h2%2Chttp%2F1.1&fp=firefox#%F0%9F%87%B0%F0%9F%87%BF%20Kazakhstan%201486%20ms%20%C2%B7%2015%20h%20%C2%B7%202.6%20Mbps
+vless://2424febb-43cb-488d-bdd1-401e923c8e48@3h-kazakhstan1.09vpn.com:8443?encryption=none&type=ws&path=%2Fvless%2F&security=tls&sni=3h-kazakhstan1.09vpn.com&fp=chrome#%F0%9F%87%B0%F0%9F%87%BF%20Kazakhstan%201830%20ms%20%C2%B7%202%20Mbps
+vless://07f00e83-8964-4e58-8bb5-5ff9e806d00f@cdn-c62e78.kz3.mediacrate.net:10443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=cdn-13e573.kz.frameharbor.net&fp=chrome&pbk=hp9ht_jsxocTnQEbChb1G3JoDF50x-xDT8UYr66D1TQ&spx=%2F#%F0%9F%87%B0%F0%9F%87%BF%20Kazakhstan%201336%20ms

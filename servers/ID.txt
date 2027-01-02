@@ -1,0 +1,5 @@
+# signed 1 servers/ID.txt 2027-01-02T20:45:22Z 50 0fe6f9f7121596e7836f7c6ca811a6cf Lab9jaPNgsXIVqpWaKerQ/wYUZVTNRjh0utGrOydhR5Xd7kX+Lf3hsycCi9CVfDF1TD2GwzvmJdMDqeN/Wt0Ag==
+#profile-update-interval: 6
+hysteria2://b652305a-0c63-4527-8cb3-0ea582076124@172.235.244.154:2443?sni=ja.freeguard.org#%F0%9F%87%AE%F0%9F%87%A9%20Indonesia%20758%20ms%20%C2%B7%20120%20h%20%C2%B7%2024%20Mbps
+vless://e48d1002-d135-414d-b707-dc374037c531@139.190.124.17:25544?encryption=none&headerType=http&type=tcp&path=%2F&security=reality&sni=www.google.com&fp=firefox&pbk=j4Bl0kO4A5kLGFR5LznPSvWQjjJZ47UEGIWOZfuwIlI&sid=19312731e63e2dce#%F0%9F%87%AE%F0%9F%87%A9%20Indonesia%20796%20ms%20%C2%B7%2039%20h%20%C2%B7%204.6%20Mbps
+vless://ca89d559-5459-4bce-8ace-dd46bc72c7e7@103.77.106.197:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.ubuntu.com&fp=chrome&pbk=mm8q031wZVhxgpgIGS7L59xgaTo6iaqWvUv6MbAx3RE&sid=d89f9c220834f97d#%F0%9F%87%AE%F0%9F%87%A9%20Indonesia%201017%20ms%20%C2%B7%201.5%20Mbps
