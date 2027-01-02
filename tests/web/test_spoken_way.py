@@ -27,9 +27,8 @@ SPEAK = """(() => {
   let focused = null, words = '', more = '';
   const look = () => {
     for (const region of document.querySelectorAll('[aria-live], [role=status], [role=alert]')) {
-      if (region.getAttribute('aria-live') === 'off') continue;
       const text = shown(region) ? clean(region.innerText) : '';
-      if (before.get(region) !== text && text) said.push(text);
+      if (before.get(region) !== text && text && region.getAttribute('aria-live') !== 'off') said.push(text);
       before.set(region, text);
     }
     if (focused && focused === document.activeElement) {

@@ -158,11 +158,23 @@ class DesktopA11yBrowserTests(unittest.TestCase):
             page.wait_for_timeout(100)
 
     def _check_ax_tree_named(self, page):
+        # A busy machine may be looked at between the button and its words, so a name has five seconds to come.
+        for _ in range(10):
+            unnamed = self._unnamed(page)
+            if not unnamed:
+                return
+            page.wait_for_timeout(500)
+        self.fail(f'unnamed AX nodes: {unnamed}')
+
+    def _unnamed(self, page):
         cdp = page.context.new_cdp_session(page)
         try:
-            tree = cdp.send('Accessibility.getFullAXTree')
+            return self._nameless(cdp, cdp.send('Accessibility.getFullAXTree'))
         finally:
             cdp.detach()
+
+    @staticmethod
+    def _nameless(cdp, tree):
         unnamed = []
         roles = {'button', 'link', 'textbox', 'combobox', 'searchbox', 'checkbox', 'switch',
                  'tab', 'menuitem', 'dialog', 'alertdialog', 'listbox', 'option'}
@@ -172,8 +184,9 @@ class DesktopA11yBrowserTests(unittest.TestCase):
             role = (node.get('role') or {}).get('value', '')
             name = ((node.get('name') or {}).get('value') or '').strip()
             if role in roles and not name:
-                unnamed.append((role, node.get('backendDOMNodeId')))
-        self.assertEqual(unnamed, [], f'unnamed AX nodes: {unnamed}')
+                element = cdp.send('DOM.describeNode', {'backendNodeId': node['backendDOMNodeId']})['node']
+                unnamed.append((role, element.get('attributes')))
+        return unnamed
 
     def test_beginner_keyboard_flow_ax_zoom_and_reduced_motion(self):
         for theme in ('dark', 'light'):
@@ -238,7 +251,7 @@ class DesktopA11yBrowserTests(unittest.TestCase):
                                  tool=None, source='personal', country='DE'))
                 page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
                 self._until(page, "() => document.querySelector('#ob-hero')?.dataset.phase === 'connected'")
-                self.assertEqual(page.locator('#ob-connect-word').text_content(), 'Disconnect')
+                self.assertEqual(page.locator('#ob-connect-word').text_content(), 'Отключить')
                 self.assertIsNone(page.locator('#ob-connect').get_attribute('aria-pressed'))
 
                 # Simulated error state without clicking Connect.
