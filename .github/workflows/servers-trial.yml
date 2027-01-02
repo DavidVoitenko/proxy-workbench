@@ -61,6 +61,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 200
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
@@ -77,6 +78,16 @@ jobs:
           gofmt -d seedtool.go honesttool.go honesttool_test.go
           go vet -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier . || true
           go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -run 'TestPlacedNodes|TestHonest|Seed|TestOnlyProxies|TestOpens' -v . 2>&1 | grep -E '^(=== RUN|---|FAIL|ok|panic|\s+\S+_test.go)' | grep -v '=== RUN'
+      # The package closednets changes the same robot and joins first.
+      - if: always()
+        shell: bash -o pipefail {0}
+        run: |
+          git config user.name trial; git config user.email trial@example.com
+          git fetch -q --depth 200 origin new48/closednets
+          git merge -q -X ours FETCH_HEAD 2>&1 | tail -5
+          sed -i 's/\(--honest-budget 90 --least 100\)$/\1 --networks "$RUNNER_TEMP\/networks.csv.gz"/' .github/workflows/fresh-servers.yml
+          grep -n 'packaging/fresh_servers.py' .github/workflows/fresh-servers.yml
+          python -m unittest $(ls tests/unblock/nodes/test_fresh*.py tests/unblock/nodes/test_keep_fresh.py tests/unblock/nodes/test_left_out.py tests/unblock/nodes/test_reliable.py tests/unblock/nodes/test_unblock_sources.py tests/unblock/sharing/test_iphone*.py | sed 's/\.py$//; s#/#.#g') 2>&1 | tail -60
   trial:
     runs-on: ubuntu-latest
     timeout-minutes: 75
