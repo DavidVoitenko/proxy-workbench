@@ -299,6 +299,7 @@ def one(version, new, place, work):
     say('so far: ' + json.dumps({key: value for key, value in report.items() if key != 'lost'}, ensure_ascii=False))
     with small_disk(place.data, megabytes(copy) + 24):
         filler = fill_up(place.data)
+        (place.work / 'program.log').write_bytes(b'')
         try:
             page = place.start()
             report['start_without_room'] = 'the page is there'
@@ -307,7 +308,7 @@ def one(version, new, place, work):
             lost += [f'without room: {line}' for line in person.lost(before, person.see(page)) if 'tell_lost' not in line]
             place.quit()
         except Lost as exc:
-            report['start_without_room'] = str(exc)[-400:]
+            report['start_without_room'] = str(exc)[-700:]
             place.kill()
         filler.unlink()
         now = dict(before, connection={key: value for key, value in before['connection'].items() if key != 'tell_lost'})

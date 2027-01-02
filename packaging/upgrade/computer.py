@@ -160,6 +160,8 @@ class Place:
                     page = person.Page(json.loads(raw)['port']).open()
                     page.state()
                     return page
+            code = self.process.poll() if self.process is not None else None
+            require(not code, f'the program ended with {code}:\n' + self.tail())
         return wait(ready, 'the page did not appear:\n' + self.tail(), seconds)
 
     def tail(self):
