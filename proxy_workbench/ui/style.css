@@ -27658,6 +27658,9 @@ html[data-theme="light"] #page-unblock .pw-health-mark { color: color-mix(in srg
 /* The menu's own `display: flex !important` kept a hidden entry in its place. */
 aside.sidebar nav button.nav[hidden] { display: none !important; }
 
+/* Keep controls scrolled into view clear of the sticky desktop header. */
+html { scroll-padding-top: 76px; }
+
 header {
   height: auto !important; min-height: 58px !important; max-height: none !important;
   padding-block: 7px !important; flex-wrap: wrap !important; overflow: visible !important;
