@@ -1,15 +1,10 @@
 name: Calls proof
 
-# Calls, video and games through five servers in a small internet of their own, on one disposable Linux machine, see
-# packaging/native_checks/calls_linux.py. Nothing leaves the machine and nothing is published.
+# Calls, video and games through servers in a small internet of their own, on one disposable Linux machine, see
+# packaging/native_checks/calls_linux.py. Native checks runs the same every night. By hand the core of the Android app and
+# two browsers take part as well. Nothing leaves the machine and nothing is published.
 on:
   workflow_dispatch:
-  push:
-    branches: [new48/calls]
-    paths:
-      - packaging/native_checks/calls_linux.py
-      - proxy_workbench/unblock/**
-      - .github/workflows/calls-proof.yml
 
 permissions:
   contents: read
@@ -24,15 +19,10 @@ env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
-  # The sockets, clocks and timers of the trial call differ most on these two.
-  tests:
-    name: The same on ${{ matrix.os }}
+  calls-linux:
+    name: Calls through servers of our own
     if: github.repository == 'DavidVoitenko/proxy-workbench'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Check out source
@@ -42,21 +32,36 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: '3.12'
+          python-version: '3.13'
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
       - name: Install pinned dependencies
-        run: python -m pip install --requirement requirements.txt
-      # The folders of this Windows machine are open to others, and the program puts no core there.
-      - name: Download the pinned core
-        if: runner.os != 'Windows'
-        shell: bash
-        run: python -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
-      - name: Test what the purposes, the trial call and the watch over downloads touch
-        shell: bash
-        env:
-          PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.os != 'Windows' && format('{0}/core', runner.temp) || '' }}
-        run: >-
-          python -m unittest
-          tests.unblock.service.test_test_call tests.unblock.service.test_purpose
-          tests.unblock.connection.test_faster_server tests.unblock.connection.test_unblock_runtime
-          tests.unblock.nodes.test_unblock_exit tests.unblock.service.test_unblock_truth
-          tests.unblock.service.test_unblock_loss tests.project.test_live_check
+        run: python -m pip install --requirement requirements.txt playwright==1.66.0
+      - name: Install the system packages of this check
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends iptables ethtool openssl
+      - name: Download the pinned core for root
+        run: sudo -E "$(command -v python)" -B -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
+      # The core of the phone has to choose the same servers, so it takes part as a program of its own.
+      - name: Build the core of the phone with one more test
+        run: |
+          python -B packaging/native_checks/calls_linux.py --phone-test > native/android-vpn/engine/calls_proof_test.go
+          cd native/android-vpn/engine
+          go test -c -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -o "$RUNNER_TEMP/phone.test" .
+      - name: Talk, watch and play through servers with known numbers
+        run: |
+          sudo -E env "PATH=$PATH" "$(command -v python)" -B packaging/native_checks/calls_linux.py \
+            --core "$RUNNER_TEMP/core" --go "$RUNNER_TEMP/phone.test" --chromium --out "$RUNNER_TEMP/calls.json"
+      - name: Keep the numbers
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: calls-proof
+          path: ${{ runner.temp }}/calls.json
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true
