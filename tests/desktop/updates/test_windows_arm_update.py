@@ -17,13 +17,14 @@ ARM, X64 = (f'proxy-workbench-{NEW}-windows-{arch}-setup.exe' for arch in ('arm6
 
 
 class Copies(unittest.TestCase):
-    def found(self, machine, *files):
+    def found(self, machine, *files, running='win-amd64'):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp).resolve()
             for name in (install.GUI, *files):
                 (folder / name).write_bytes(b'')
             with (patch.object(install, 'sys', SimpleNamespace(platform='win32', executable=str(folder / install.GUI))),
                   patch.object(install.desktop, 'frozen', return_value=True),
+                  patch.object(install.sysconfig, 'get_platform', return_value=running),
                   patch.object(distribution, '_windows_machine', return_value=machine)):
                 return install.detect()
 
@@ -34,6 +35,16 @@ class Copies(unittest.TestCase):
                 place = self.found(machine, 'unins000.exe')
                 self.assertEqual((place.kind, place.files(NEW)), ('windows-setup', setup))
                 place = self.found(machine)
+                self.assertEqual((place.kind, place.files(NEW)), (
+                    'windows-portable', [f'proxy-workbench-{NEW}-windows-{arch}-portable.zip' for arch in archive]))
+
+    def test_a_copy_on_a_stick_keeps_its_processor(self):
+        """It was updated on a laptop with ARM, and the next computer with an ordinary processor could not open it."""
+        mark = install.desktop.PORTABLE_MARKER_NAME
+        for machine, running, archive in (('arm64', 'win-amd64', ['x64']), ('amd64', 'win-amd64', ['x64']),
+                                          ('arm64', 'win-arm64', ['arm64', 'x64'])):
+            with self.subTest(machine=machine, running=running):
+                place = self.found(machine, mark, running=running)
                 self.assertEqual((place.kind, place.files(NEW)), (
                     'windows-portable', [f'proxy-workbench-{NEW}-windows-{arch}-portable.zip' for arch in archive]))
 

@@ -20,6 +20,7 @@ import sqlite3
 import stat
 import subprocess
 import sys
+import sysconfig
 import tempfile
 import time
 import zipfile
@@ -76,10 +77,13 @@ def _python():
 
 
 def _windows(kind, target, ending):
-    """On a computer with an ARM processor also the x64 copy moves to the programs that are made for it, as on a Mac."""
+    """On a computer with an ARM processor also the x64 copy moves to the programs that are made for it, as on a Mac.
+
+    One with the mark of a portable copy does not. It travels on a stick, and the next computer may have another processor.
+    """
     from proxy_workbench.vpn.distribution import _windows_machine
     x64 = f'windows-x64-{ending}'
-    if _windows_machine() == 'arm64':
+    if _windows_machine() == 'arm64' and (sysconfig.get_platform() == 'win-arm64' or not desktop.is_portable(target.parent)):
         return Installation(kind, target, f'windows-arm64-{ending}', x64)
     return Installation(kind, target, x64)
 

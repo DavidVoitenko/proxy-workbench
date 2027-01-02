@@ -84,7 +84,7 @@ The app looks for these names in the release and in its `SHA256SUMS`:
 
 - `proxy-workbench-VERSION-windows-x64-setup.exe`
 - `proxy-workbench-VERSION-windows-x64-portable.zip` with exactly `proxy-workbench-gui.exe`, `proxy-workbench-cli.exe`, `portable-README.txt` and the three `mihomo-` files of the [network component](../development/vpn-distribution.md#inside-the-desktop-downloads)
-- `proxy-workbench-VERSION-windows-arm64-setup.exe` and `proxy-workbench-VERSION-windows-arm64-portable.zip` with the same contents for ARM. On a computer with an ARM processor these come first, and the x64 file is taken only where a place has no other
+- `proxy-workbench-VERSION-windows-arm64-setup.exe` and `proxy-workbench-VERSION-windows-arm64-portable.zip` with the same contents for ARM. On a computer with an ARM processor these come first, and the x64 file is taken only where a place has no other. A [portable copy](portable.md) keeps the processor it was made for, so a USB drive still works in an ordinary computer
 - `proxy-workbench-VERSION-macos-arm64.dmg` and `proxy-workbench-VERSION-macos-x86_64.dmg`
 - `proxy-workbench-VERSION-linux-x86_64.AppImage` and `proxy-workbench-VERSION-linux-arm64.AppImage`
 
