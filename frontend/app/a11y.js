@@ -78,7 +78,8 @@
     const btn = $('ob-connect');
     if (!hero || !btn) return;
     $('ob-again')?.setAttribute('aria-describedby', 'ob-note');
-    const seen = node => Boolean(node) && (typeof node.checkVisibility === 'function' ? node.checkVisibility() : !node.closest('[hidden]'));
+    // During trouble the button stays in its place, transparent and inert.
+    const seen = node => Boolean(node) && !node.closest('[hidden], [inert]') && (typeof node.checkVisibility !== 'function' || node.checkVisibility());
     let had = false;
     document.addEventListener('focusin', event => { had = event.target === btn; });
     btn.addEventListener('blur', () => { if (seen(btn)) had = false; });
@@ -89,7 +90,7 @@
       if (!next) return;
       had = false;
       next.focus({ preventScroll: true });
-    }).observe(hero, { attributes: true, attributeFilter: ['hidden', 'data-phase', 'class'], subtree: true });
+    }).observe(hero, { attributes: true, attributeFilter: ['hidden', 'inert', 'data-phase', 'class'], subtree: true });
   }
 
   function setupDialogFocusReturn() {
