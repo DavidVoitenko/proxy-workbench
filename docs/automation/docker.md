@@ -19,7 +19,7 @@ A TV, a laptop or a console uses it as an HTTP or SOCKS5 proxy.
 
    | Variable | What to put there |
    | --- | --- |
-   | `PROXY_WORKBENCH_VPN_PASSWORD` | A password for your devices, 12 Latin characters or more. Needed. |
+   | `PROXY_WORKBENCH_VPN_PASSWORD` | A password for your devices: 12 to 255 Latin letters, digits and signs without spaces. Needed. |
    | `PW_VPN_KEY` | Your key, the lines of your proxies or the address of your subscription. |
    | `PW_BIND` | The address of this server in your home network, for example `192.168.1.10`. Without it only the server itself reaches the port. |
    | `PW_VPN_PORT` | Another port instead of 7890. |
@@ -37,6 +37,8 @@ A TV, a laptop or a console uses it as an HTTP or SOCKS5 proxy.
 - While no server of the VPN answers, the port is closed. Nothing goes out directly in its place.
 - It is a proxy for the devices and programs that you set up, not a VPN for the whole network by itself.
 - A reason why it does not connect: `docker compose -f compose.vpn.yml logs vpn`.
+- The log says that the container cannot write to its data folder? Then a folder of the server stands in the place of the
+  volume and belongs to another user. Give it to the container: `sudo chown -R 10001:10001 FOLDER`.
 - The component starts from a copy in `/tmp`. If your compose file is older and gives `/tmp` too little room (`size=64m`), the
   container keeps the copy in its volume instead. You do not have to change the file.
 - The keys stay in the volume. See them with `docker compose -f compose.vpn.yml exec vpn python -m proxy_workbench unblock list`
@@ -87,10 +89,10 @@ A second mode of the container (`PW_VPN_MODE=gateway`) gives it its own IPv4 add
 | `PW_VPN_KEY` | empty | Your own key or subscription address |
 | `PW_VPN_STRANGERS` | empty | `yes` consents to free servers of strangers |
 | `PW_VPN_WHEN_DOWN` | `closed` | `closed` (fail closed) or `direct` |
-| `PW_VPN_DEVICES` | empty | Optional private IPs/CIDRs allowed to use the gateway. When set, only devices in `PW_VPN_DEVICES` and in the other lists of devices are served; when empty, all private networks are allowed (never public addresses) |
-| `PW_VPN_DIRECT_DEVICES` | empty | Optional private IPs/CIDRs routed directly through the gateway. Setting it alone (with `PW_VPN_DEVICES` empty) does not lock out other devices in the home network |
-| `PW_VPN_DIRECT_WHEN_DOWN` | empty | Optional private IPs/CIDRs that go directly while no server works, for example the TV. All others stay closed, and so does a device that is in `PW_VPN_DEVICES` too. No effect with `PW_VPN_WHEN_DOWN=direct` |
-| `PW_VPN_KIDS` | empty | Optional private IPs/CIDRs for which sites for adults are refused. A help and not a guarantee, [the ways around it](../start/home-gateway.md#kids-mode) |
+| `PW_VPN_DEVICES` | empty | Optional private IPv4 addresses or CIDRs allowed to use the gateway. When set, only devices in `PW_VPN_DEVICES` and in the other lists of devices are served; when empty, all private networks are allowed (never public addresses) |
+| `PW_VPN_DIRECT_DEVICES` | empty | Optional private IPv4 addresses or CIDRs routed directly through the gateway. Setting it alone (with `PW_VPN_DEVICES` empty) does not lock out other devices in the home network |
+| `PW_VPN_DIRECT_WHEN_DOWN` | empty | Optional private IPv4 addresses or CIDRs that go directly while no server works, for example the TV. All others stay closed, and so does a device that is in `PW_VPN_DEVICES` too. No effect with `PW_VPN_WHEN_DOWN=direct` |
+| `PW_VPN_KIDS` | empty | Optional private IPv4 addresses or CIDRs for which sites for adults are refused. A help and not a guarantee, [the ways around it](../start/home-gateway.md#kids-mode) |
 | `PW_VPN_BLOCK_ADS` | empty | `yes` refuses ads and trackers for all devices |
 | `PW_VPN_UDP` | empty | `yes` prefers servers that pass UDP, the one with the lowest delay first |
 | `PW_VPN_HIDE_ADDRESS` | empty | `yes` routes banks, payments, seller accounts and state services through the server too when using strangers' servers |
