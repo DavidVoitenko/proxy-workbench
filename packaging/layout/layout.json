@@ -701,6 +701,11 @@
     "ru": "Один сайт: какой сервер его открывает и нужен ли ему VPN",
     "modules": {}
    },
+   "unblock/service/checkup": {
+    "en": "Is everything all right: a look at the computer and the network, a sign-in page, a break, programs past the VPN",
+    "ru": "Всё ли в порядке: компьютер и сеть, страница входа, обрыв связи, программы мимо VPN",
+    "modules": {}
+   },
    "unblock/connection": {
     "en": "The running core, the whole-computer mode, local ports",
     "ru": "Работающее ядро, режим всего компьютера, локальные порты",

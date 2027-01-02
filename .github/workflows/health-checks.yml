@@ -1,0 +1,90 @@
+name: Self-check, hotel and break
+
+# The two scripts make real faults on the machine: another clock, no way out, a full disk, a VPN that is killed. They refuse
+# to start outside a disposable machine of GitHub, bring everything back themselves and publish nothing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: health-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  faults:
+    name: Break, programs and faults / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --requirement requirements.txt
+      - name: The hotel with a real browser
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends xvfb openbox imagemagick iproute2
+          sudo -E "$(command -v python)" -B -m proxy_workbench.vpn.distribution --data "$RUNNER_TEMP/core" --download
+          xvfb-run --auto-servernum --server-args='-screen 0 1100x800x24' sh -c 'openbox & sleep 2; sudo -E "$(command -v python)" -B packaging/native_checks/hotel_linux.py --core "$RUNNER_TEMP/core" --pictures "$RUNNER_TEMP/pictures"'
+      - name: The tests of this part on this system
+        if: ${{ !cancelled() }}
+        run: python -B -m unittest tests.unblock.service.test_breaking tests.unblock.service.test_health tests.unblock.service.test_outside tests.unblock.service.test_sign_in
+      - name: The break, programs past the VPN and the faults
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then python -B packaging/native_checks/break_check.py
+          else sudo -E "$(command -v python)" -B packaging/native_checks/break_check.py; fi
+      - if: ${{ runner.os == 'Linux' && !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: window
+          path: ${{ runner.temp }}/pictures
+          retention-days: 3
+
+  pages:
+    name: The pages in Chrome
+    needs: faults
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: |
+          python -m pip install --only-binary=:all: --requirement requirements.txt playwright==1.66.0
+      - name: The self-check and the three pages behind it
+        timeout-minutes: 12
+        run: |
+          mkdir pages
+          PROXY_WORKBENCH_TEST_CHROME=1 PW_PICTURES=pages python -B -W ignore -m unittest -v tests.web.test_health_browser tests.web.test_help_tree_browser
+      - name: The neighbours on the same page
+        if: ${{ !cancelled() }}
+        run: PROXY_WORKBENCH_TEST_CHROME=1 python -B -W ignore -m unittest -v tests.unblock.servers.test_unblock_ui
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: pages
+          path: pages
+          retention-days: 3

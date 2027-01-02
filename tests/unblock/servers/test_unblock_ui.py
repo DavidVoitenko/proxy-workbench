@@ -2112,7 +2112,7 @@ class Desktop(unittest.TestCase):
         expect(self.page.locator('#ob-main-message')).to_be_hidden()
         expect(again).to_be_visible()
         cards = self.page.locator('#ob-helps > *:visible')
-        self.assertEqual(cards.locator('b').all_inner_texts(), ['Switch to another network', 'I have my own proxy'])
+        self.assertEqual(cards.locator('b').all_inner_texts(), ['Switch to another network', 'I have my own proxy', 'Is everything all right?'])
         expect(cards.first).to_contain_text('Turn on the hotspot of your phone')
         self.assertEqual(self.page.get_by_role('button', name='I have my own proxy').count(), 1)
         # The exact ways stay in the details.
@@ -2549,8 +2549,9 @@ class Desktop(unittest.TestCase):
         expect(how.locator('.ob-how-part')).to_have_count(5)
         for heading in ('Where the servers come from', 'Why more countries come', 'What a check is', 'What the numbers mean', 'Why a country can be empty'):
             expect(how).to_contain_text(heading)
-        # No horizontal overflow at 320 px
+        # No horizontal overflow at 320 px, as soon as the page has noticed its new width
         self.page.set_viewport_size(dict(width=320, height=700))
+        self.until("document.documentElement.dataset.shellLayout === 'narrow'")
         self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), 320)
 
     def test_places_light_animations_stop_when_reduced_or_hidden(self):

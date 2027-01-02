@@ -2557,6 +2557,70 @@
         </details>
       </details>
     </div>
+    <!-- "Is everything all right?" and three pages behind it. health.js puts them among the other panels of the Internet page. -->
+    <div hidden data-ob-part="health">
+      <button type="button" id="ob-health-tile" data-ob-open="health">
+        <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m8.4 11.8 2.6 2.6 4.8-5"/></svg></span>
+        <span data-i18n="workspace.unblock.health.title">Is everything all right?</span>
+      </button>
+      <button type="button" class="ob-glass ob-place" id="ob-help-health" data-ob-open="health">
+        <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m8.4 11.8 2.6 2.6 4.8-5"/></svg></span>
+        <span class="ob-place-text"><b data-i18n="workspace.unblock.health.title">Is everything all right?</b><small data-i18n="workspace.unblock.health.entrance">One press finds what to repair first</small></span>
+      </button>
+      <section class="card pw-health-way" id="help-health">
+        <div><h2 data-i18n="workspace.unblock.health.title">Is everything all right?</h2><p class="hint" data-i18n="workspace.unblock.health.lead">Looks at this computer and the network and names what to repair first.</p></div>
+        <button type="button" class="button primary" id="help-health-open" data-i18n="workspace.unblock.health.run">Check</button>
+      </section>
+      <details class="card ob-group" id="ob-health" data-ob-sheet hidden>
+        <summary><span><b data-i18n="workspace.unblock.health.title">Is everything all right?</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.health.lead">Looks at this computer and the network and names what to repair first.</p>
+        <button type="button" class="ob-go" id="ob-health-run" data-i18n="workspace.unblock.health.run">Check</button>
+        <p class="ob-soft" id="ob-health-busy" role="status" hidden></p>
+        <div class="pw-health-first" id="ob-health-first" role="status" hidden></div>
+        <ul class="pw-health-rows" id="ob-health-rows"></ul>
+        <div class="ob-review" id="ob-health-hidden" hidden>
+          <p data-i18n="workspace.unblock.health.hidden">You hide your address, so the network was not asked directly. If you allow it once, the sites of the check will see your address.</p>
+          <div class="ob-actions"><button type="button" class="button light" id="ob-health-agree" data-i18n="workspace.unblock.health.btn.consent">Ask the network once</button></div>
+        </div>
+        <details class="pw-health-report" id="ob-health-report" hidden>
+          <summary data-i18n="workspace.unblock.health.report">Report for a letter</summary>
+          <p class="hint" data-i18n="workspace.unblock.health.reportNote">There are no addresses, names of networks, sites, servers or programs in it.</p>
+          <pre id="ob-health-report-text" dir="ltr" tabindex="0"></pre>
+          <div class="ob-actions"><button type="button" class="button light" id="ob-health-copy" data-i18n="workspace.unblock.health.copy">Copy the report</button></div>
+        </details>
+
+        <details class="ob-fold" id="ob-wifi">
+          <summary><span data-i18n="workspace.unblock.health.wifi.title">Sign in to hotel or cafe Wi-Fi</span></summary>
+          <p class="ob-lead" data-i18n="workspace.unblock.health.wifi.lead">A separate window opens the sign-in page of this network and nothing else. It closes by itself after the sign-in, after ten minutes at the latest.</p>
+          <p class="ob-soft" data-i18n="workspace.unblock.health.wifi.sees">The network sees this computer, as with every sign-in to Wi-Fi. Your other programs stay as they are.</p>
+          <p class="pw-health-state" id="ob-wifi-state" role="status" hidden></p>
+          <div class="ob-review" id="ob-wifi-asked" hidden>
+            <p data-i18n="workspace.unblock.health.wifi.asked">The page also asks for other sites. If you cannot sign in without them, open them and reload the page.</p>
+            <div class="ob-actions" id="ob-wifi-sites"></div>
+          </div>
+          <button type="button" class="ob-go" id="ob-wifi-open" data-i18n="workspace.unblock.health.btn.open_sign_in">Open the sign-in page</button>
+          <button type="button" class="ob-quiet" id="ob-wifi-close" data-i18n="workspace.unblock.health.wifi.close" hidden>Close the window</button>
+        </details>
+
+        <details class="ob-fold" id="ob-break">
+          <summary><span data-i18n="workspace.unblock.health.break.title">Check what happens when the connection breaks</span></summary>
+          <p class="ob-lead" data-i18n="workspace.unblock.health.break.lead">For ten seconds no server can be reached. Meanwhile the app tries to get to the internet past the VPN and tells you whether that works.</p>
+          <p class="ob-risk" data-i18n="workspace.unblock.health.break.warn">Calls, games and downloads through the VPN break off. If something does get past it, Cloudflare and the name service of your network see your address.</p>
+          <div class="pw-health-state" id="ob-break-state" role="status" hidden></div>
+          <button type="button" class="ob-go" id="ob-break-run" data-i18n="workspace.unblock.health.break.run">Break the connection for 10 seconds</button>
+        </details>
+
+        <details class="ob-fold" id="ob-outside">
+          <summary><span data-i18n="workspace.unblock.health.past.title">Programs past the VPN</span></summary>
+          <p class="ob-lead" data-i18n="workspace.unblock.health.past.lead">Shows which of your programs have a connection past the VPN right now.</p>
+          <p class="ob-soft" data-i18n="workspace.unblock.health.past.note">Only names are shown, without sites, and nothing is saved. A program that is silent at the moment is not in the list.</p>
+          <div class="pw-health-state" id="ob-outside-state" role="status" hidden></div>
+          <ul class="pw-health-programs" id="ob-outside-list"></ul>
+          <button type="button" class="ob-quiet" id="ob-outside-whole" data-i18n="workspace.unblock.health.past.whole" hidden>Turn on “Whole computer (VPN)”</button>
+          <button type="button" class="ob-go" id="ob-outside-run" data-i18n="workspace.unblock.health.past.run">Look now</button>
+        </details>
+      </details>
+    </div>
 <template id="ob-apple-template">
   <span id="ob-apple-name"><b>iPhone</b> <span data-i18n="workspace.unblock.apple.andTV">and Apple TV</span></span>
   <section class="ob-step" id="ob-apple">
@@ -2706,8 +2770,6 @@
         </section>
       </details>
     </div>
-    <!-- Is everything all right: one button. The script of the same name puts it into its place on the page "Internet". -->
-    <div hidden data-ob-part="health"></div>
     <!-- What the VPN is for, and a test call. The script of the same name puts it into its place on the page "Internet". -->
     <div hidden data-ob-part="purpose"></div>
     <!-- A TV or a console goes online through this computer. The script of the same name puts it into its place on the page "Internet". -->

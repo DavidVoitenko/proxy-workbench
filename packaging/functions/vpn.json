@@ -5680,5 +5680,57 @@
   "where_en": "Internet → What opens",
   "guide": "docs/vpn/site-fit.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "vpn-health-check",
+  "group": "Диагностика VPN",
+  "level": "simple",
+  "ru": "Узнать, что исправить первым",
+  "en": "Learn what to repair first",
+  "what_ru": "Одно нажатие проверяет интернет, дату и время, сеть, другой VPN, серверы, подключение, свободное место и версию и даёт одну кнопку к тому, с чего начать. Отчёт для письма не содержит адресов и названий.",
+  "what_en": "One press looks at the internet, date and time, the network, another VPN, servers, the connection, free space and the version, and gives one button for what to begin with. The report for a letter has no addresses or names.",
+  "where": "Интернет → Все способы и настройки → Всё ли в порядке?",
+  "guide": "docs/start/it-does-not-work.ru.md",
+  "guide_ok": true,
+  "where_en": "Internet → All ways and settings → Is everything all right?"
+ },
+ {
+  "id": "vpn-hotel-sign-in",
+  "group": "Диагностика VPN",
+  "level": "simple",
+  "ru": "Войти в Wi-Fi отеля в отдельном окне",
+  "en": "Sign in to hotel Wi-Fi in a separate window",
+  "what_ru": "Отдельное окно Chrome, Chromium или Edge выпускает только страницу входа этой сети и адрес проверки. После входа оно закрывается само, и подключение продолжается; самое позднее через десять минут.",
+  "what_en": "A separate window of Chrome, Chromium or Edge lets out only the sign-in page of this network and the check address. After the sign-in it closes by itself and the connection goes on; after ten minutes at the latest.",
+  "where": "Интернет → Все способы и настройки → Всё ли в порядке? → Войти в Wi-Fi отеля или кафе",
+  "guide": "docs/start/hotel-wifi.ru.md",
+  "guide_ok": true,
+  "where_en": "Internet → All ways and settings → Is everything all right? → Sign in to hotel or cafe Wi-Fi"
+ },
+ {
+  "id": "vpn-break-check",
+  "group": "Диагностика VPN",
+  "level": "expert",
+  "ru": "Проверить, что уйдёт мимо VPN при обрыве связи",
+  "en": "Check what gets past the VPN when the connection breaks",
+  "what_ru": "После предупреждения на десять секунд закрывает путь к серверам и пробует выйти напрямую по IPv4, IPv6 и через DNS. Говорит, вышла ли хоть одна попытка и какая настройка это закрывает. Настройки и серверы не меняются.",
+  "what_en": "After a warning it closes the way to the servers for ten seconds and tries to get out directly over IPv4, IPv6 and DNS. It says whether an attempt got out and which setting closes that. Settings and servers stay as they are.",
+  "where": "Интернет → Все способы и настройки → Всё ли в порядке? → Проверить, что будет при обрыве связи",
+  "guide": "docs/start/it-does-not-work.ru.md",
+  "guide_ok": true,
+  "where_en": "Internet → All ways and settings → Is everything all right? → Check what happens when the connection breaks"
+ },
+ {
+  "id": "vpn-outside-apps",
+  "group": "Диагностика VPN",
+  "level": "simple",
+  "ru": "Увидеть программы, которые идут мимо VPN",
+  "en": "See the programs that go past the VPN",
+  "what_ru": "Один раз показывает названия программ вашей учётной записи, у которых сейчас есть соединение мимо VPN. Без сайтов, без пароля администратора, ничего не сохраняет.",
+  "what_en": "Shows once the names of programs of your account that have a connection past the VPN right now. No sites, no administrator password, and nothing is saved.",
+  "where": "Интернет → Все способы и настройки → Всё ли в порядке? → Программы мимо VPN",
+  "guide": "docs/start/it-does-not-work.ru.md",
+  "guide_ok": true,
+  "where_en": "Internet → All ways and settings → Is everything all right? → Programs past the VPN"
  }
 ]
