@@ -56,6 +56,7 @@
     <string name="daily_why_better">A better one was found</string>
     <string name="daily_why_away">The one before was in a country you left out</string>
     <string name="daily_why_unsafe">The one before showed a false certificate</string>
+    <string name="daily_why_back">The other one did not fit</string>
     <string name="daily_why_wifi">Wi-Fi</string>
     <string name="daily_why_mobile">Mobile data</string>
     <string name="daily_why_other">Cable or another network</string>

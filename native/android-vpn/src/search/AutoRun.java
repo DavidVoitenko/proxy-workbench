@@ -90,6 +90,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private Events.Why cause = Events.Why.SILENT; // why the next server is another one, for the list "What happened"
     private boolean barred;         // sites have seen a country behind a server of this search that the person has left out, see Away
     private boolean leaving;        // the connection has turned out to lead through such a country, and this search looks for another
+    private String carrier;         // the key of the server in use when this search began
+    private boolean choosing;       // the page with the countries is open, and the next switch may change everything
     private String awayAsked;       // the connection for which that was in vain, so nobody asks again and again
     private Previous former, last;  // the server in use when a change by hand began, and the one that the button returns to
     private Previous returning;     // that button was pressed: nothing but this server is tried
@@ -613,11 +615,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     /** The person has left the page with these countries, and the list is another one. */
     public static void awayChanged(MainActivity app) {
-        boolean runs = RUN.search.running() && !RUN.search.quiet();
-        if (runs) { // as before every other wish: the last one had no time to answer
-            RUN.adopt(app);
-            if (RUN.search.moving()) RUN.back();
-        }
+        RUN.choosing = false;
+        if (RUN.active()) RUN.adopt(app);
+        // A search beside a connection ends, and its connection is looked at with the new list. Only one without a connection begins anew.
+        boolean runs = RUN.search.running() && !RUN.search.quiet() && !RUN.search.giveUp();
         Set<String> all = AwayStore.of(app);
         String code = country(app);
         if (code != null && Away.left(all, code) == null) prefs(app).edit().remove("country").apply();
@@ -633,6 +634,12 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             changed(app);
         }
     }
+
+    /** The page with the countries is open. What is half chosen moves nobody, see awayChanged(). */
+    public static void choosing() { RUN.choosing = true; }
+
+    /** It was closed without a change. */
+    public static void chosen() { RUN.choosing = false; }
 
     /** "Try again" after a search in vain for a server outside of these countries. */
     public static void leaveAgain(MainActivity app) {
@@ -656,7 +663,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
      * for at once. The connection goes on until one has opened a page, and stays when there is none: then the page says so.
      */
     private void leaveAway() {
-        if (saved == null || search.running() || TunnelService.health.state != Health.State.CONNECTED || saved.state.tor() || TunnelService.starting()) return;
+        if (choosing || saved == null || search.running() || TunnelService.health.state != Health.State.CONNECTED || saved.state.tor() || TunnelService.starting()) return;
         Set<String> away = away();
         String place = away.isEmpty() ? null : placeNow();
         if (Away.seen(away, place) != Away.Seen.CLOSED || pinnedByHand(context, saved.state)) return;
@@ -884,6 +891,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             addBounded(bare, gamesOriginKey, MAX_TRACKED);
         }
         mute = doubt = barred = leaving = false;
+        carrier = TunnelService.openSession() && TunnelService.health.state == Health.State.CONNECTED ? TunnelService.lastKey() : null;
         cause = Events.Why.SILENT;
         former = returning = last = null;
         WAITS.clear();
@@ -1753,6 +1761,17 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         } catch (Exception changed) { /* the person has made another choice */ }
     }
 
+    /**
+     * The connection before a search was the free choice among several servers, and its server stands in a country that is left out
+     * since then. The same choice begins again without that server now, and the core would take any other one, or none. So the
+     * server itself is taken back, as one that a search has found and not one that the person has pinned.
+     */
+    private OpenNodes itself(OpenNodes before) {
+        if (carrier == null || before.mode != OpenNodes.Mode.AUTO || !AwayStore.refused(context, before).contains(carrier)) return before;
+        previousPick = brief(carrier);
+        return before.choose(OpenNodes.Mode.PICKED, carrier);
+    }
+
     @Override public Way back() {
         MainActivity app = activity();
         if (!ownsSession || !TunnelService.openSession() || origin == null || asking(app)
@@ -1765,6 +1784,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         mute = false; // the connection from before goes on. When it is lost too, the next round asks
         String asked = country(context);
         if (!saved.state.save().equals(origin.save())) {
+            origin = itself(origin);
             if (app == null ? !save(origin) : !app.save(origin)) return null;
             if (app != null) saved = app.store;
         }
@@ -1782,6 +1802,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             if (site == null) prefs(context).edit().putBoolean("services_rest", true).apply();
         }
         sought = false;
+        cause = Events.Why.BACK; // for the case that another one has carried the traffic for a moment
         if (returning != null) {
             missed = null; // the country was part of the way back, and nobody has asked for it
             if (Trouble.servers(search.given())) {

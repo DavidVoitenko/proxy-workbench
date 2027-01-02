@@ -42,7 +42,7 @@ public final class Events {
     public enum Why {
         NONE(null),
         HAND("daily_why_hand"), SILENT("daily_why_silent"), ROTATE("daily_why_rotate"), BETTER("daily_why_better"),
-        AWAY("daily_why_away"), UNSAFE("daily_why_unsafe"),
+        AWAY("daily_why_away"), UNSAFE("daily_why_unsafe"), BACK("daily_why_back"),
         WIFI("daily_why_wifi"), MOBILE("daily_why_mobile"), OTHER("daily_why_other");
 
         final String text;

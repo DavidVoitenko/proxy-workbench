@@ -37,6 +37,7 @@ public final class AwayScreen extends Screen {
     @Override public String title() { return t("daily_away_title"); }
 
     @Override public void build() {
+        AutoRun.choosing();
         p = new Parts(this);
         p.head(title(), false, true);
         p.lead(page, t("daily_away_lead"), false);
@@ -107,9 +108,14 @@ public final class AwayScreen extends Screen {
     @Override public void leave() {
         if (rows != null) rows.removeCallbacks(rest);
         super.leave();
-        if (!changed) return;
+        boolean told = changed;
         changed = false;
         // Not in the middle of the change to another page: a new search draws the pages again.
-        new Handler(Looper.getMainLooper()).post(() -> AutoRun.awayChanged(app));
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (told) AutoRun.awayChanged(app);
+            else AutoRun.chosen();
+        });
     }
+
+    @Override public void resumed() { AutoRun.choosing(); }
 }

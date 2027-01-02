@@ -63,6 +63,7 @@ Each address is contacted only after you press the matching button, except for u
 - **Free servers and proxies** are run by strangers. Their owners see which sites you open and can read or change pages without HTTPS.
 - **Sealed and Double protection** keep sites hidden from the first server (and your address hidden from the second server or Cloudflare WARP).
 - **Android app** stores recent crash notes locally for 14 days without sites, servers or addresses, and sends nothing to the project.
+- **What happened** in the Android app is a list without sites, addresses or names of servers and networks. It is written on the phone only if you turn on **Keep for 7 days**. **Traffic** keeps sums for 62 days. Nothing of it is sent.
 - **Live servers page** shows charts from our own checks on GitHub every three hours (`history.json`: up to 90 days, under 200 KB) and from voluntary public GitHub reports once at least five people stand behind a number. The app itself sends nothing about its users and counts nobody.
 - **Exit through your home while travelling.** After **Check my home network** the app asks the router and `stun.cloudflare.com` for the address of your home. While the exit is on, it repeats this question from time to time to notice a new address.
 - **Helping others get online.** The button **Open the Snowflake site** opens `snowflake.torproject.org` in the browser. The app itself never contacts this site.

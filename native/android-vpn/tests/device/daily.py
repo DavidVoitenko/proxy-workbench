@@ -162,8 +162,12 @@ class Phone(remote.Device):
 
     def sees(self, wanted, seconds=30, whole=False):
         """Until these words stand on the page, perhaps further down."""
-        end, turn = time.monotonic() + seconds, 0
+        end, turn, last = time.monotonic() + seconds, 0, ""
         while not (place := self.find(wanted, whole)):
+            head = " | ".join(dict.fromkeys(re.sub(r"\d+", "#", words) for node in self.nodes() if (words := remote.words_of(node))))[:150]
+            if seconds > 60 and head != last:          # a long wait says what it has seen on its way
+                print(f"   {time.strftime('%M:%S')} {head}", flush=True)
+                last = head
             if time.monotonic() > end:
                 there = [words for node in self.nodes() if (words := remote.words_of(node))]
                 sys.exit(f"The page does not say {wanted!r}. It says: {there[:60]}")
@@ -338,9 +342,14 @@ def day(phone, apk):
     require(phone.carrier("Germany") == "Germany", "Germany")
     print("1. Connected through Germany", flush=True)
 
-    # 2. Germany is left out, and so is the country in which sites see Quick. Poland is silent.
+    # 2. Germany is left out. Nobody knows where Quick stands, so it is tried, and it shows the address of the phone.
     quick.on()
-    leave_out(phone, ("DE", here), "DE", here)
+    leave_out(phone, ("DE",), "DE")
+    phone.home()
+    phone.sees(phone.text("trouble_avoided"), 120)
+    require(phone.carrier() == "Germany", "After a try in vain the same connection has to go on, and not the next best")
+    # And now the country of Quick too, while the last search may still have a word to say.
+    leave_out(phone, ("DE", here), here)
     phone.home()
     phone.sees(phone.text("trouble_avoided"), 120)
     phone.shot("nobody is left")
@@ -455,8 +464,13 @@ def day(phone, apk):
     require(lines and all(re.fullmatch(r"\d{13} [A-Z_]+ [A-Z]+( [A-Z]{2})?", line) for line in lines), "The file holds something else")
     # What this script has done, in its order. Quick shares the address of this machine with the phone, and the list says that too.
     told = [line.split(" ", 1)[1] for line in lines]
-    require(told == ["CONNECTED NONE DE", "CHANGED AWAY PL", f"CHANGED HAND {here}", "OPEN NONE", "CHANGED HAND PL", f"CHANGED HAND {here}", "CHANGED HAND PL",
-                     "NETWORK MOBILE", "NETWORK WIFI", "PAUSED NONE", told[-1]] and re.fullmatch(f"CONNECTED NONE (PL|{here})", told[-1]), "The list tells another day")
+    found = told.index("CHANGED AWAY PL") if "CHANGED AWAY PL" in told else 0
+    # Before Poland was there, Quick may have carried the phone for the seconds of a try, and then the list has to tell the way back too.
+    trial = told[1:found]
+    require(trial in ([], [f"CHANGED AWAY {here}", "CHANGED BACK DE"], [f"CHANGED AWAY {here}", "OPEN NONE", "CHANGED BACK DE"]), f"The list tells another try: {trial}")
+    shown = [] if "OPEN NONE" in trial else ["OPEN NONE"]
+    require(told[:1] + told[found:] == ["CONNECTED NONE DE", "CHANGED AWAY PL", f"CHANGED HAND {here}", *shown, "CHANGED HAND PL", f"CHANGED HAND {here}", "CHANGED HAND PL",
+                                        "NETWORK MOBILE", "NETWORK WIFI", "PAUSED NONE", told[-1]] and re.fullmatch(f"CONNECTED NONE (PL|{here})", told[-1]), "The list tells another day")
     phone.tap(phone.text("daily_erase"))
     phone.tap(phone.text("daily_erase"))
     phone.sees(phone.text("daily_ev_empty"))
@@ -512,6 +526,10 @@ def main():
             day(phone, options.apk)
         except (SystemExit, subprocess.SubprocessError, release_start.StartError):
             phone.shot("the end")
+            try:
+                print("--- What happened", *events(phone), sep="\n", flush=True)
+            except (SystemExit, subprocess.SubprocessError) as error:
+                print(error, flush=True)
             for place in places:
                 print(f"--- {place.name}", *(place.old + (place.log() if place._run is not None else "")).splitlines()[-12:], sep="\n", flush=True)
             raise
