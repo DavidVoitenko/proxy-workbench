@@ -5288,8 +5288,8 @@
   "en": "Share results over home Wi-Fi",
   "what_ru": "Два устройства, в том числе телефон и компьютер, передают друг другу серверы, которые сегодня работали. Обмен по коду идёт в домашней сети мимо VPN и только с вашего согласия.",
   "what_en": "Two devices, for example a phone and a computer, pass each other servers that worked today. The exchange by code stays in the home network, outside the VPN, and needs your consent.",
-  "where": "Интернет → Все способы и настройки → Близкие → Поделиться находками по домашнему Wi-Fi",
-  "where_en": "Internet → All ways and settings → Family and friends → Share finds on home Wi-Fi",
+  "where": "Интернет → Все способы и настройки → Близкие → Передать бесплатные серверы по домашнему Wi-Fi",
+  "where_en": "Internet → All ways and settings → Family and friends → Hand over free servers on home Wi-Fi",
   "guide": "docs/start/family.ru.md",
   "guide_ok": true
  },

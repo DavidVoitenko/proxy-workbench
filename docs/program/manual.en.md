@@ -235,7 +235,7 @@ If the [first launch after an update](../development/update-preflight.md#first-l
 
 Does a bank or a shop refuse VPN? Press **Pause** and choose 5, 15 or 60 minutes: sites see your address, and then the VPN [comes back by itself](../start/connect.md#pause). The [icon next to the clock](../start/connect.md#clock-icon) shows the VPN without an open page: it has the pause, the country and the previous server. On Windows and Linux the app offers it after you connect.
 
-In Internet, choose **Simple view** for one large button and safety messages. **Full view** brings the other controls back.
+In Internet, choose **Simple view** for one large button, safety messages and the link **All ways and settings**. **Full view** brings the other controls back.
 
 The app tries the ways in this order: your own servers, public servers if you allowed them, a way without a server, Cloudflare WARP if you accepted its terms, checked free proxies, the saved reserve and Tor. It connects only through one that opens your sites. When a way stops working, it moves to the next one.
 
@@ -250,13 +250,13 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 | Add a server from a picture | **Add a server → Read a server QR code**. In a supported browser, select, paste or drop an image, or allow camera access. [Adding a link](../start/i-have-a-key.md) |
 | Test streaming | Open **Speed and cleanliness** and choose Check video. Open Details to see the speed and longest pause [through your current server](../vpn/network-modes.md). |
 | Test a VPN you already use | Open **Speed and cleanliness**, choose Check any VPN and confirm the requests. [Understanding addresses, DNS and certificates](../vpn/trust-and-checks.md) |
-| Every program, not only the browser | **All ways and settings → Entire computer**, shown while you are connected through a server. [Guide](../start/whole-computer.md) |
+| Every program, not only the browser | **All ways and settings → Entire computer**, also before you connect. The first page says what goes through the VPN now. [Guide](../start/whole-computer.md) |
 | Only the browser, nothing installed | The browser extension with one button: single site or tab, quick site groups, SwitchyOmega rule import and a check of what sites can see. [Guide](../start/extension.md) |
 | Fix internet after another VPN | The **Fix internet after a VPN** card (or `diagnose vpn-error CODE` for Windows errors): inspection, reversible fixes, WSL 2 and Docker. [Guide](../start/fix-internet.md) |
 | Only some sites, or all except the bank | **All ways and settings → Choose which sites go through the connection** |
 | Only some programs through the VPN (Windows and Linux) | **All ways and settings → Choose which sites go through the connection → Programs → Only these programs through the VPN**. Needs **Whole computer, every program (VPN)** (`unblock up --device --only-app PATH`). [Guide](../start/whole-computer.md#only-some-programs) |
 | Sites in the browser wait when the VPN breaks | **All ways and settings → Choose which sites go through the connection**, then **Stay offline if the connection drops** and **Save**. Programs that ignore the VPN need **Entire computer** too |
-| Sites that must open | **All ways and settings → Set which sites must open → Which sites must open?** Up to eight. The app begins with the servers that have opened them lately |
+| Sites that must open | **All ways and settings → Set which sites must open**. Up to eight. The app begins with the servers that have opened them lately |
 | Your address always hidden | **All ways and settings → Choose which sites go through the connection**, then **Always hide my address** and **Save** |
 | The connection back after a restart | **All ways and settings → Choose which sites go through the connection**, then **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself |
 | The VPN by itself in a café or a hotel | **All ways and settings → Choose which sites go through the connection → Unfamiliar networks**. Mark your own networks there. [Guide](../vpn/internet-connection.md#turn-the-vpn-on-in-unfamiliar-networks) |

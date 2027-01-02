@@ -19,18 +19,19 @@ Press **Check NAT** while connected to a server. The app sends short STUN checks
 
 | Result | What it means |
 | --- | --- |
-| Cone NAT | UDP works and the port stays the same across both servers. Good for online games. |
-| Unclear NAT | UDP works, but only one server replied. Try again later if needed. |
-| Symmetric NAT | Both servers saw different ports. Peer-to-peer games often fail here. |
-| Blocked UDP | No UDP replies came back through the server. Online games will not work here. |
+| Suits online games and voice chat | UDP works and the port stays the same across both servers (cone NAT). |
+| Only one of the two check servers replied | UDP works, but the type of NAT is unclear. Try again later if needed. |
+| This server does not suit online games | The servers saw different ports (symmetric NAT). Peer-to-peer games often fail here. |
+| Game data does not get through this server | No UDP replies came back. |
+| The server suits games, but only the browser goes through the VPN | The game and the voice chat still go past it. Press **Turn on “Entire computer”**. |
 
 In game mode, servers with blocked UDP or symmetric NAT are not offered. After a check finds the current server unsuitable, **Pick a suitable server** appears so you can look for a better one (it checks up to 8 candidates and is not available with extra protection or a server chain).
 
 ## Compare ping before and after
 
-Press **Measure ping** to check median delay, jitter and packet loss through the current server. The app says **Better with this server**, **Worse with this server**, **About the same** or **Not enough data to compare**.
+Press **Measure ping** to check the usual delay (median), its jumps and lost data through the current server. The app says **Better with this server**, **Worse with this server**, **About the same** or **Not enough data to compare**. When it is worse, the button **Another server** stands beside it.
 
-- Without ticking **Allow a direct check before comparison (STUN servers will see my IP address)**, no direct traffic is sent. The app compares against the last saved baseline if one exists. If you are disconnected, you must tick this box to record a direct baseline.
+- Without ticking **Allow a short measurement without the VPN (the check servers will see my address)**, no direct traffic is sent. The app compares against the last saved baseline if one exists. If you are disconnected, you must tick this box to record a direct baseline.
 - With that box ticked, the app sends a short direct STUN burst first so the comparison is fresh. Those STUN servers see your IP address.
 - Direct checks are never sent while **Stay offline if the connection drops**, **Always hide my address** or extra protection is active, or while whole-computer mode captures traffic.
 
@@ -40,7 +41,7 @@ Turn on **Game mode** before you play (turning it on while already connected app
 
 If the server goes completely silent, protection stays on and traffic does not leak directly. The app shows three choices: **Switch server**, **Keep waiting** or **Disconnect**.
 
-Clear **Keep the current server steady and avoid unsuitable NAT** when you finish to return to normal server selection.
+Clear **Keep one server while it works, and skip servers that do not suit games** when you finish to return to normal server selection.
 
 ## Ready Minecraft rule
 

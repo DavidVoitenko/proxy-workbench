@@ -1,25 +1,29 @@
 Proxy Workbench
+Русский текст ниже.
 
-1. Check the DMG checksum before opening the app.
-2. Drag Proxy Workbench into Applications. Eject this disk and open the copy in Applications.
-3. If Apple cannot verify the app or its developer:
+How to open it on a Mac
+
+1. Drag Proxy Workbench into Applications. Eject this disk and open the copy in Applications.
+2. If Apple cannot verify the app or its developer:
    macOS 15 or later: click Done. Open System Settings > Privacy & Security, scroll down and click Open Anyway.
    macOS 11 to 14: click Cancel. In Applications hold Control, click the app, choose Open, then Open again.
-4. The app opens as a page in your browser. Closed the page? Click the app in the Dock.
+3. The app opens as a page in your browser. Closed the page? Click the icon next to the clock at the top of the screen, or the app in the Dock.
 
 Stop if macOS reports damage or malware. Leave Mac security on.
-https://proxyworkbench.com/download-warnings.html
+How to compare the checksum of the downloaded file: https://proxyworkbench.com/download-warnings.html
 
 Need help? Ask AI or contact the project at https://proxyworkbench.com/
 
-1. Сверьте контрольную сумму DMG перед запуском.
-2. Перетащите Proxy Workbench в «Программы». Извлеките диск и откройте копию из «Программ».
-3. Если Apple не удалось проверить программу или разработчика:
+
+Как открыть на Mac
+
+1. Перетащите Proxy Workbench в «Программы». Извлеките диск и откройте копию из «Программ».
+2. Если Apple не удалось проверить программу или разработчика:
    macOS 15 и новее: нажмите «Готово». Откройте «Системные настройки» → «Конфиденциальность и безопасность», прокрутите вниз и нажмите «Всё равно открыть».
    macOS с 11 по 14: нажмите «Отменить». В «Программах» нажмите на программу, удерживая Control, выберите «Открыть» и ещё раз «Открыть».
-4. Программа откроется как страница в браузере. Закрыли страницу? Нажмите на программу в Dock.
+3. Программа откроется как страница в браузере. Закрыли страницу? Нажмите на значок рядом с часами вверху экрана или на программу в Dock.
 
 Если macOS сообщает о повреждении или угрозе, остановитесь. Оставьте защиту Mac включённой.
-https://proxyworkbench.com/download-warnings.ru.html
+Как сверить контрольную сумму скачанного файла: https://proxyworkbench.com/download-warnings.ru.html
 
 Не получилось? Спросите ИИ или напишите проекту на https://proxyworkbench.com/

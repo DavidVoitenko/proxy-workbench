@@ -980,8 +980,11 @@ def tray_menu(status):
     platform = status['platform'] or {}
     vault = status['vault'] or {}
     notice = status.get('migration')
-    lines = [dict(label=status['headline'], enabled=False)]
-    lines += _open_internet(status.get('open_internet'), say)
+    internet = _open_internet(status.get('open_internet'), say)
+    # Who uses only the VPN and has never checked a proxy would read "start the check" as a check of the VPN.
+    only_vpn = bool(internet) and status['headline'] == say('idle') and not any(pool[name] for name in ('available', 'in_use', 'expired'))
+    lines = [] if only_vpn else [dict(label=status['headline'], enabled=False)]
+    lines += internet
     proxy = status.get('system_proxy') or {}
     phase = proxy.get('state')
     if phase == 'active':
@@ -1000,7 +1003,8 @@ def tray_menu(status):
         parts.append(say('used', count=pool['in_use']))
     if pool['expired']:
         parts.append(say('expired', count=pool['expired']))
-    lines.append(dict(label=' · '.join(parts), enabled=False))
+    if not only_vpn:
+        lines.append(dict(label=' · '.join(parts), enabled=False))
     extra = []
     if platform.get('last_wake'):
         extra.append(say('slept', seconds=f'{platform.get("slept_s") or 0:.0f}'))
@@ -1025,11 +1029,12 @@ def tray_menu(status):
             menu.append(dict(label=say('gatewayPause'), action='gateway-pause'))
         else:
             menu.append(dict(label=say('gatewayStart'), action='gateway-resume'))
-    menu += [dict(label=say('checkPause'), action='pause',
-                  enabled=bool(run.get('running')) and run.get('phase') != 'stopping'),
-             dict(label=say('checkStart'), action='resume',
-                  enabled=not run.get('running') and not run.get('error')),
-             dict(label=say('login'), action='autostart',
+    if not only_vpn:
+        menu += [dict(label=say('checkPause'), action='pause',
+                      enabled=bool(run.get('running')) and run.get('phase') != 'stopping'),
+                 dict(label=say('checkStart'), action='resume',
+                      enabled=not run.get('running') and not run.get('error'))]
+    menu += [dict(label=say('login'), action='autostart',
                   checked=bool(autostart.get('enabled')), enabled=bool(autostart.get('supported'))),
              dict(separator=True),
              dict(label=say('project'), action='project'),

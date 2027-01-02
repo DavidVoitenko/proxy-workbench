@@ -8,7 +8,7 @@ In versions newer than 4.0.0 the desktop app shows every country of the free lis
 
 ## What the rows mean
 
-- **Checked countries** (shown first in the default **Fastest first** order): a server there has already opened your sites, and the app has seen that it really is in this country. Beside it stand the speed and counts such as **working 3 · in the lists 119**.
+- **Checked countries** (shown first in the default **Fastest first** order): a server there has already opened your sites, and the app has seen that it really is in this country. Beside it stand the speed and counts such as **3 working of 119**.
 - **In the lists: 119**: so many servers name this country in their title. Whether they work is not known yet.
 - **We will look for a server there**: the last reading of the lists had no such country, or the lists have not been read yet.
 
