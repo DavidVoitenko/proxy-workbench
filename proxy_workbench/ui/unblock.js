@@ -6929,7 +6929,7 @@
     anchor.click();
   }
   async function telegram() {
-    const before = tools().telegram?.running === true;
+    const before = Boolean(telegramLink) || tools().telegram?.running === true;
     await telegramAddress();
     // After the page was loaded anew the proxy still runs, and the button says "Open".
     if (before && telegramLink) return openLink(telegramLink);
