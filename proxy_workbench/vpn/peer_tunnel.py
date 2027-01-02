@@ -532,7 +532,7 @@ class PortGate:
     async def _pump(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, moved: list[float]) -> None:
         """One direction. ``moved`` is shared: while a file goes one way, the other way is silent."""
         while True:
-            limit = asyncio.timeout(_TCP_IDLE)
+            limit = asyncio.timeout(max(0.0, _TCP_IDLE - (time.monotonic() - moved[0])))
             try:
                 async with limit:
                     data = await reader.read(_TCP_CHUNK)
