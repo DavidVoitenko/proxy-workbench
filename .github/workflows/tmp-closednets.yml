@@ -1,0 +1,51 @@
+name: Suites of closednets
+on:
+  push:
+    branches:
+      - new48/closednets
+    paths:
+      - .github/workflows/tmp-closednets.yml
+permissions:
+  contents: read
+concurrency:
+  group: tmp-closednets
+  cancel-in-progress: true
+jobs:
+  suites:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: "1"
+      PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - run: python -m pip install -q --requirement requirements.txt zxing-cpp==3.2.3 numpy==2.6.0
+      - name: Python
+        run: |
+          failed=
+          for name in unblock.nodes unblock.service unblock.sharing unblock.diagnosis network.test_closed_networks \
+            delivery.test_networks_page delivery.test_site project.test_package_files project.test_workflow_pins project.test_workflow_security; do
+            if test -d "tests/$(echo $name | tr . /)"; then set -- discover -t . -s "tests/$(echo $name | tr . /)"; else set -- "tests.$name"; fi
+            echo "== $name"
+            python -m unittest "$@" > "$RUNNER_TEMP/$name.log" 2>&1 || { failed=1; grep -A25 '^FAIL:\|^ERROR:' "$RUNNER_TEMP/$name.log" | head -150; }
+            tail -3 "$RUNNER_TEMP/$name.log"
+          done
+          test -z "$failed"
+      - name: Go, with the repair and then without it
+        if: always()
+        working-directory: native/android-vpn/engine
+        run: |
+          tags=$(sed -n 's/^ *tags=\([^ ]*\)$/\1/p' ../build.sh | head -1)
+          go vet -mod=readonly -tags "$tags" . && go test -count=1 -mod=readonly -tags "$tags" -timeout 1200s .
+          git checkout -q f5254a206 -- health.go
+          if go test -count=1 -mod=readonly -tags "$tags" -run '^TestTheWayOpensWithTheVerdict$' .; then echo '::error::the test passes without the repair'; exit 1; fi
