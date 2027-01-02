@@ -27,6 +27,39 @@ import person  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 STARTS = 120
 #: Not about the person, or about one run of the program only.
+#: Runs with the package of the old version: people who have an access through this computer, and what was sent to them. The
+#: page opens a port of the router for that, so here the program writes it without a router. With the present source the same
+#: words read it again. Arguments: the data folder, `write` or `read`, and the time of the old version.
+FRIENDS = r'''
+import json, sys, time
+from pathlib import Path
+data, what, at = Path(sys.argv[1]), sys.argv[2], float(sys.argv[3])
+from proxy_workbench.unblock.servers import server
+from proxy_workbench.unblock.sharing import friend
+found = {}
+for name, folder in (('friends', data), ('own devices at home', data / 'unblock' / 'home-exit')):
+    sharing = friend.Sharing(folder, clock=lambda: at)
+    if what == 'write':
+        sharing.settings = friend.Settings(title='Дом', guests=('Мама', 'Брат'), limits=friend.Limits(mb_per_day=700, days=None))
+        for guest in sharing.settings.guests:
+            sharing.add_guest(guest)
+        sharing.plan = server.create_plan('198.51.100.77', cover=sharing.settings.cover, users=list(sharing.guests), now=int(at))
+        sharing._apply()
+    found[name] = {row['name']: dict(links=sharing.invite(ident)['links'], megabytes=row['limits'].mb_per_day)
+                   for ident, row in sharing.guests.items()}
+try:
+    from proxy_workbench.vpn.peers import PeerStore
+except ImportError:
+    pass                            # The home computer and the game with a friend came with 4.5.0.
+else:
+    store = PeerStore(data, clock=lambda: at)
+    if what == 'write':
+        for preset in ('files', 'desktop'):
+            plan = store.preview(preset, label='Брат')
+            store.create_invite(plan['confirm'])
+    found['peers'] = sorted(json.dumps(row, sort_keys=True) for row in store.status()['peers'])
+print(json.dumps(found))
+'''
 LEFT_OUT = ('.lock', '.log', '.sock', '-wal', '-shm', '.jsonl', 'gui-address.json', 'gui-progress.json', 'gui-job.json')
 
 
@@ -66,6 +99,16 @@ def started(source, data, home):
                 process.wait(30)
 
 
+def friends(source, data, what, at):
+    """Write or read the accesses of other people with the package of this source."""
+    env = {key: value for key, value in os.environ.items() if not key.startswith(('PROXY_WORKBENCH_', 'PYTHON'))}
+    done = subprocess.run([sys.executable, '-P', '-c', FRIENDS, str(data), what, str(at)], capture_output=True, text=True, encoding='utf-8',
+                          timeout=90, env=dict(env, PYTHONPATH=str(source), PYTHONUTF8='1', PYTHONDONTWRITEBYTECODE='1'), cwd=data)
+    if done.returncode:
+        raise RuntimeError(done.stderr[-2000:])
+    return json.loads(done.stdout)
+
+
 def keep(version, source, out):
     with tempfile.TemporaryDirectory(prefix='pwb-folder-') as work:
         data, home = Path(work, 'data').resolve(), Path(work, 'home').resolve()
@@ -73,6 +116,8 @@ def keep(version, source, out):
             refused = person.fill(page, real=False)
             # A test must not look at the network of the computer on which it runs, and turn a VPN on there.
             page.act('save_options', strange_on=False, home_off=False, auto=False)
+        at = int(time.time())
+        others = friends(source, data, 'write', at)
         with started(source, data, home) as page:
             seen = person.see(page)
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -81,7 +126,7 @@ def keep(version, source, out):
                 name = file.relative_to(data).as_posix()
                 if file.is_file() and not file.is_symlink() and not name.endswith(LEFT_OUT) and not name.startswith(('cache/', 'logs/')):
                     archive.write(file, 'data/' + name)
-            archive.writestr('seen.json', json.dumps(dict(version=version, refused=sorted(refused), seen=seen), ensure_ascii=False, indent=1, sort_keys=True))
+            archive.writestr('seen.json', json.dumps(dict(version=version, at=at, refused=sorted(refused), friends=others, seen=seen), ensure_ascii=False, indent=1, sort_keys=True))
     print(f'{out}: {out.stat().st_size} bytes; not taken by {version}: {sorted(refused) or "nothing"}')
 
 

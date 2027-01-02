@@ -28,6 +28,8 @@ class OldData(unittest.TestCase):
             with folder.started(ROOT, work / 'data', work / 'home') as page:
                 seen = person.see(page)
             self.assertEqual(person.compare(known(kept['seen']), seen), [], f'This is lost after an update from {version}')
+            # A link that was sent to somebody must go on working, without a word from either side.
+            self.assertEqual(person.compare(kept['friends'], folder.friends(ROOT, work / 'data', 'read', kept['at'])), [])
 
     def test_nothing_is_lost_after_an_update_from_4_3(self):
         self.update('4.3.0')

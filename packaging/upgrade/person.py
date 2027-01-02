@@ -102,7 +102,15 @@ class Page:
         return self._send('GET', path)
 
     def post(self, path, **body):
-        return self._send('POST', path, body)
+        """A check or a timetable holds the folder for a moment. Then the person presses the button again."""
+        end = time.monotonic() + 20
+        while True:
+            try:
+                return self._send('POST', path, body)
+            except Refused as exc:
+                if exc.status != 409 or time.monotonic() > end:
+                    raise
+            time.sleep(1)
 
     def act(self, action, **fields):
         """One action of the connection. A job is followed to its end."""
