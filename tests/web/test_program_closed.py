@@ -70,11 +70,12 @@ class Browser(unittest.TestCase):
         self.addCleanup(self.stop)
         self.url = f'http://127.0.0.1:{self.port}/'
         playwright = self.enterContext(sync_playwright())
-        chrome = playwright.chromium.launch(channel='chrome', headless=True, args=[
+        name = os.environ.get('PROXY_WORKBENCH_TEST_BROWSER', 'chrome')
+        browser = getattr(playwright, name).launch(headless=True) if name != 'chrome' else playwright.chromium.launch(channel='chrome', headless=True, args=[
             '--disable-background-networking', '--disable-sync', '--disable-component-update',
             '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--no-proxy-server'])
-        self.addCleanup(chrome.close)
-        self.context = chrome.new_context(locale='en-US', viewport=dict(width=1280, height=900))
+        self.addCleanup(browser.close)
+        self.context = browser.new_context(locale='en-US', viewport=dict(width=1280, height=900))
         self.addCleanup(self.context.close)
         self.page = self.context.new_page()
         self.page.set_default_timeout(20000)

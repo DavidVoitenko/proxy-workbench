@@ -1,0 +1,71 @@
+name: First page proof
+
+# The page of a closed program, the settings that differ and the two lines after a connection, in real browsers of three
+# systems. The program is a real process that is ended and started again. Nothing leaves the machine, nothing is published.
+on:
+  workflow_dispatch:
+  push:
+    branches: [new48/missing]
+    paths:
+      - .github/workflows/first-page-proof.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: first-page-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  browsers:
+    name: ${{ matrix.browser }} on ${{ matrix.os }}
+    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {os: windows-latest, browser: chrome}
+          - {os: ubuntu-latest, browser: chrome}
+          - {os: ubuntu-latest, browser: firefox}
+          - {os: macos-15, browser: webkit}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --only-binary=:all: --requirement requirements.txt playwright==1.66.0
+      - name: Install the browser
+        if: matrix.browser != 'chrome'
+        run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: End the program and start it again under an open page
+        env:
+          PROXY_WORKBENCH_TEST_CHROME: "1"
+          PROXY_WORKBENCH_TEST_BROWSER: ${{ matrix.browser }}
+          NO_PROXY: "127.0.0.1,localhost"
+        run: python -m unittest -v tests.web.test_program_closed
+      - name: The settings that differ and the two lines
+        if: ${{ !cancelled() && matrix.browser == 'chrome' }}
+        env:
+          PROXY_WORKBENCH_TEST_CHROME: "1"
+          NO_PROXY: "127.0.0.1,localhost"
+        run: python -m unittest -v tests.unblock.servers.test_usual_ui tests.unblock.servers.test_session_end_ui tests.unblock.service.test_usual tests.unblock.service.test_ended tests.web.test_screens_together
+      - name: The whole page Internet
+        if: ${{ !cancelled() && matrix.browser == 'chrome' && matrix.os == 'ubuntu-latest' }}
+        env:
+          PROXY_WORKBENCH_TEST_CHROME: "1"
+          NO_PROXY: "127.0.0.1,localhost"
+        run: python -m unittest tests.unblock.servers.test_unblock_ui tests.web.test_first_run_and_help tests.web.test_quick_start_browser tests.web.test_self_update_page tests.web.test_state_stream_recovery tests.web.test_light_start tests.web.test_first_page
