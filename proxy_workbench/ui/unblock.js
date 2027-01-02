@@ -179,22 +179,24 @@
     admin: 'admin_required administrator_required root_required port_requires_admin',
     mirrors: 'mirrors_failed no_mirrors wrong_checksum unverified',
     offline: 'offline network_unavailable no_network',
-    badSite: 'invalid_host invalid_domain invalid_target', noSite: 'dns_not_found nxdomain', keyAddress: 'dns',
+    badSite: 'invalid_host invalid_domain invalid_target', noSite: 'dns_not_found nxdomain turn_dns_failed peer_dns_failed', keyAddress: 'dns',
     systemBusy: 'session_busy',
     disabled: 'disabled forbidden local_policy lan_enabled',
     chain: 'chain_too_short chain_repeats chain_unsupported chain_local_not_first chain_needs_udp',
     chainMissing: 'chain_unknown_node',
-    timeout: 'timeout connect_timeout connection_timeout deadline no_answer warp_unreachable warp_no_endpoint',
+    timeout: 'timeout connect_timeout connection_timeout deadline no_answer warp_unreachable warp_no_endpoint turn_unreachable turn_lost',
     refused: 'refused unreachable reset connect_refused connect_failed connection_refused connection_reset connection_closed connection_failed',
     tls: 'tls tls_failed', auth: 'auth auth_failed',
     program: 'program_not_found program_not_connected not_a_program not_a_snowflake_proxy binary_missing binary_not_executable ' +
       'invalid_binary invalid_path unsafe_binary unsupported_binary psiphon_program_missing',
     programChanged: 'program_changed binary_changed psiphon_program_changed',
-    programFailed: 'program_start_failed psiphon_start_failed psiphon_exited psiphon_timeout psiphon_not_running tunnel_start_failed tunnel_closed',
+    programFailed: 'program_start_failed psiphon_start_failed psiphon_exited psiphon_timeout psiphon_not_running tunnel_start_failed tunnel_closed tunnel_exited',
     psiphonConfig: 'psiphon_config_incomplete psiphon_config_invalid',
     tunnelData: 'invalid_public_key invalid_resolver domain_too_long subdomain_required', noDnsWay: 'no_dns_way resolver_unreachable resolver_certificate',
     tcpKey: 'tcp_node_required account_required invalid_upstream', udpKey: 'turn_needs_udp_node',
-    turnServer: 'turn_credentials_required invalid_turn_credentials invalid_turn_url turn_bad_response turn_family_unsupported relay_closed',
+    turnServer: 'turn_credentials_required invalid_turn_credentials invalid_turn_url turn_bad_response turn_family_unsupported relay_closed turn_auth_failed ' +
+      'turn_forbidden turn_peer_forbidden turn_bad_request turn_transport_unsupported turn_tls_failed turn_downgrade turn_algorithm_unsupported ' +
+      'turn_integrity turn_redirect turn_server_error turn_quota turn_capacity',
     link: 'rotation_link', linkHttp: 'rotation_link_http',
     modemReach: 'modem_unreachable modem_timeout modem_missing modem_tool_missing modem_address modem_name',
     modemLogin: 'modem_password modem_password_wrong modem_permission modem_locked',
@@ -3396,7 +3398,7 @@
     // Behind the one door for a proxy: a field, a button and the answer. Everything else is folded.
     el('own-answer').before(el('mine-proxy').querySelector('[data-ob-job]'));
     el('own-more').append(el('add-only'));
-    el('own-else').append(el('mine-list'), el('mine-proxy-message'));
+    el('own-else').append(el('mine-list'), el('mine-copy').parentElement, el('mine-proxy-message'));
     el('own-else').hidden = false;
     el('add-run').className = 'ob-go';
     el('add-only').className = 'ob-quiet';
@@ -3550,7 +3552,7 @@
       if (id === 'more-keys') {
         renderOwn();
         if (!focus) el('text').focus({preventScroll: true});
-        loadOwnProxies();
+        loadOwnProxies(true);
       }
       if (id === 'wg-conf') renderWgConf();
     } else {
@@ -4019,7 +4021,7 @@
     if (callsNone && callsNone !== ident) callsNone = '';
     // Without the whole computer games go past the server, so only its answer is told and what to do.
     const key = !on ? '' : looking ? 'calls.looking' : callsNone && found === 'blocked' ? 'calls.none' :
-      found === 'blocked' ? whole ? 'calls.blocked' : view?.capabilities?.device ? 'calls.blockedOff' : '' : whole ? ['pass', 'checking'].includes(found) ? 'calls.' + found : '' : found === 'pass' && view?.capabilities?.device ? 'calls.passOff' : '';
+      found === 'blocked' ? whole ? 'calls.blocked' : view?.capabilities?.device ? 'calls.blockedOff' : '' : whole ? found === 'pass' ? 'calls.pass' : '' : found === 'pass' && view?.capabilities?.device ? 'calls.passOff' : '';
     el('calls').hidden = !key;
     const loss = truth().calls_loss;
     const hasLoss = (key === 'calls.pass' || key === 'calls.passOff') && loss && Number.isFinite(loss.loss_pct);
@@ -5849,8 +5851,12 @@
       children.push(node('p', 'hint', label('wgConf.err.settings') + ' (' + skipped.length + ')'));
     }
     el('wg-conf-servers').replaceChildren(...children);
-    write(el('wg-conf-connect'), withSize('connect')());
+    // Under two servers or a sealed way the connection stays as it is, and the new server only joins the list.
+    write(el('wg-conf-connect'), confOnlyAdds() ? label('add') : withSize('connect')());
+    el('wg-conf-add-only').hidden = confOnlyAdds();
   }
+  const shieldWanted = () => [view?.options?.shield, view?.shield?.level].some(level => level && level !== 'one');
+  const confOnlyAdds = () => shieldWanted() && running();
   async function inspectWgFile(fileList) {
     notice('wg-conf');
     if (!fileList || !fileList.length) { clearWgConf(true); return report('wg-conf', fault('no_file')); }
@@ -5905,7 +5911,7 @@
       }
       clearWgConf(false);
       const ids = list(reply.ids);
-      const shieldOn = (view?.options?.shield && view.options.shield !== 'one') || (view?.shield?.level && view.shield.level !== 'one');
+      const shieldOn = shieldWanted();
       if (!shouldConnect) {
         notice('wg-conf', reply.added
           ? {key: 'added', values: {count: reply.added}, tone: 'good', buttons: running() ? [] : [[withSize('connect'), () => work('wg-conf', () => connectAddedWg(ids, shieldOn))]]}
@@ -5931,14 +5937,14 @@
     [view?.options?.shield, view?.shield?.level, view?.shield?.now].some(value => value && value !== 'one') ||
     ['chain', 'double', 'sealed', 'tor', 'without_server'].includes(session().way) ||
     session().current?.tool === 'tor' || appsMode() === 'only'});
-  function fillKeys(select, first, chosen) {
-    const signature = lang + JSON.stringify([first, nodes().map(item => [item.id, item.name, item.enabled])]);
+  function fillKeys(select, first, chosen, fits = () => true) {
+    const fitting = nodes().filter(fits), signature = lang + JSON.stringify([first, fitting.map(item => [item.id, item.name, item.enabled])]);
     if (select.dataset.signature === signature) return;
     if (document.activeElement === select) return;
     const value = chosen ?? select.value;
     select.dataset.signature = signature;
     select.replaceChildren(...first.map(([id, text]) => new Option(text, id)),
-      ...nodes().filter(item => item.enabled !== false).map(item => new Option(nameOf(item), item.id)));
+      ...fitting.filter(item => item.enabled !== false).map(item => new Option(nameOf(item), item.id)));
     select.value = value;
     if (select.selectedIndex < 0) select.selectedIndex = 0;
   }
@@ -6445,7 +6451,9 @@
     box.append(reason, list, actions, form, edges);
     return {box, reason, list, toggle, route, edges};
   }
-  const routable = item => item.security === 'tls' && ['ws', 'grpc', 'xhttp', 'httpupgrade', 'h2', 'http'].includes(item.transport);
+  // The same servers as in `ways/cdn.py`. For any other one the search could only refuse.
+  const routable = item => item.security === 'tls' && (item.transport === 'xhttp' ? item.kind === 'vless' :
+    ['ws', 'grpc', 'httpupgrade'].includes(item.transport) && ['vless', 'vmess', 'trojan'].includes(item.kind));
   function fillBody(row) {
     const {item, body} = row;
     const failed = item.last && !item.last.ok;
@@ -6654,6 +6662,9 @@
     }
     const low = result.confidence === 'low' || (typeof result.confidence === 'number' && result.confidence < 0.6);
     if (low && !['ok', 'unknown'].includes(code)) box.append(node('p', 'hint', label('why.unsure')));
+    const issue = result.certificate?.issue;
+    if (typeof issue === 'string' && Object.hasOwn(messages.en, 'workspace.netUi.vpnCheck.cert.' + issue)) box.append(node('div', 'ob-risk',
+      t('workspace.netUi.vpnCheck.cert') + ': ' + t('workspace.netUi.vpnCheck.cert.' + issue) + '. ' + String(result.certificate.advice || '').slice(0, 600)));
     const fixes = absent ? [] : fixesFor(result, host);
     // The large button already is the first way out.
     const rest = blockedHere ? fixes : fixes.slice(1);
@@ -6814,7 +6825,7 @@
   const proxyJob = action => jobs().findLast(job => job.state === 'running' && job.action === action);
   function connectProxies(search) {
     // The sites above are read by the service itself. This field is for one more, only for this search.
-    const text = el('proxies-site').value.trim(), site = siteName(text);
+    const text = search ? el('proxies-site').value.trim() : '', site = siteName(text);
     if (text && !site) {
       el('proxies-site').focus();
       return notice('proxies', {key: 'err.badSite', tone: 'bad'});
@@ -6848,18 +6859,20 @@
       if (rows.length) await copy(area, rows.join('\n'), 'proxy.copied');
       if (rows.length && source === 'found') notice(area, {key: 'proxy.copied', tone: 'good', also: ['safe.copied'], buttons: [['safe.title', () => goTo('safe')]]});
       if (reply.with_login > 0) notice(area, {key: rows.length ? 'proxy.copiedPart' : 'proxy.onlyLogins', values: {count: reply.with_login},
-        buttons: [['proxy.copyLogins', () => copyAddresses(source, area, true)]]});
+        buttons: source === 'own' ? [['proxy.copyLogins', () => copyAddresses(source, area, true)]] : []});
       else if (!rows.length) throw fault('no_free_proxies');
     });
   }
   let ownRows = null;
-  async function loadOwnProxies() {
-    // Only a service that knows found proxies also gives the rows of "My proxies".
-    if (ownRows || !tools().proxies) return;
-    ownRows = [];
+  async function loadOwnProxies(again = false) {
+    // Only a service that knows found proxies also gives the rows of "My proxies". They change on another page of the app.
+    if (ownRows && !again || !tools().proxies) return;
+    ownRows ??= [];
     ownRows = list((await act('proxies.own').catch(() => ({}))).rows);
+    const chosen = el('mine-rows').value;
     el('mine-list').hidden = !ownRows.length;
     el('mine-rows').replaceChildren(new Option(label('mine.all', {count: ownRows.length}), ''), ...ownRows.map(row => new Option(row.proxy, row.id)));
+    el('mine-rows').value = ownRows.some(row => String(row.id) === chosen) ? chosen : '';
   }
   function useOwnProxies() {
     const chosen = el('mine-rows').value, ids = (chosen ? [chosen] : ownRows.map(row => row.id)).map(String);
@@ -6879,10 +6892,13 @@
     el('proxies-run').disabled = !agreed || busy;
     write(el('proxies-run'), withSize('proxies.run')());
     write(el('mine-use'), withSize('mine.use')());
+    if (sheet === 'more-keys' && !ownRows) loadOwnProxies();        // The page was opened right here, before the first answer.
     el('proxies-reuse').hidden = !usable || busy;
     el('proxies-reuse').disabled = !agreed;
     write(el('proxies-reuse'), label('proxies.reuse', {count: usable}));
-    el('proxies-clear').hidden = el('proxies-copy').hidden = !usable || busy;
+    // The results of a check may still name proxies that are no longer kept here.
+    el('proxies-clear').hidden = busy || !nodes().some(item => item.group === 'found');
+    el('proxies-copy').hidden = busy || !nodes().some(item => item.source === 'public' && proxyKinds.has(item.kind));
     el('mine-copy').hidden = !nodes().some(item => item.source !== 'public' && proxyKinds.has(item.kind));
     write(el('proxies-sites'), mustOpen().length ? label('must.used', {sites: siteNames(mustOpen())}) : '');
     write(el('proxies-known'), usable && known.checked_at ? label('proxies.checked', {count: usable, time: moment(known.checked_at)}) : '');
@@ -6913,10 +6929,16 @@
     anchor.click();
   }
   async function telegram() {
-    if (telegramLink) return openLink(telegramLink);
+    const before = tools().telegram?.running === true;
+    await telegramAddress();
+    // After the page was loaded anew the proxy still runs, and the button says "Open".
+    if (before && telegramLink) return openLink(telegramLink);
+    notice('tg', {key: 'tg.on', tone: 'good', tool: true});
+  }
+  async function telegramAddress() {
+    if (telegramLink) return;
     const reply = await act('telegram.start');
     telegramLink = typeof reply.link === 'string' ? reply.link : '';
-    notice('tg', {key: 'tg.on', tone: 'good', tool: true});
   }
   async function copy(area, text, key = 'copied') {
     try {
@@ -6943,7 +6965,7 @@
     el('desync-copy').hidden = !address;
     el('desync-stop').hidden = !desync.running;
     write(el('tg-open'), label(tg.running ? 'tg.open' : 'tg.start'));
-    el('tg-copy').hidden = !tg.running || !telegramLink;
+    el('tg-copy').hidden = !tg.running;
     el('tg-stop').hidden = !tg.running;
     if (!tg.running && view && !working.has('tg')) telegramLink = '';
     toolNotice('tg', Boolean(tg.running), {key: 'tg.on', tone: 'good'});
@@ -6954,7 +6976,8 @@
     const percent = Math.min(100, Math.max(0, Number(tor.progress) || 0)), ready = tor.running && percent >= 100;
     el('tor-progress').hidden = !tor.running || ready;
     el('tor-progress').value = percent;
-    toolNotice('tor', Boolean(ready), {key: 'tor.on', tone: 'good'});
+    const torNode = nodes().find(item => item.name === 'Tor' && item.server === '127.0.0.1');
+    toolNotice('tor', Boolean(ready), {key: 'tor.on', tone: 'good', buttons: torNode ? [['connect', () => work('tor', () => useKey(torNode.id))]] : []});
     const warpState = view?.shield?.warp || {};
     const sealedLevel = (guard?.level() || view?.shield?.level || view?.options?.shield) === 'sealed';
     el('warp-sealed-hint').hidden = !(sealedLevel || options().hide_address === true);
@@ -7505,6 +7528,19 @@
   // The text above the form already says these. Anything else asks to read the details.
   const explained = new Set(['you_answer_for_guests', 'provider_terms', 'computer_must_stay_on', 'router_rule',
     'traffic_counts_twice', 'system_firewall_prompt', 'destinations_not_recorded']);
+  /** A form begins with what was chosen the last time, read once when it is first seen. What is being typed stays. */
+  const restored = new Set();
+  async function restoreForm(name, fill) {
+    if (restored.has(name)) return;
+    restored.add(name);
+    let typed = false;
+    el(name + '-form').addEventListener('input', () => { typed = true; }, {once: true});
+    const {settings} = await act((name === 'help' ? 'sharing' : name) + '.saved').catch(() => ({}));
+    if (settings && !typed) fill(settings);
+  }
+  function fillHelp({limit_mb: limit, days, guests}) {
+    for (const [name, value] of Object.entries({limit, days, guests})) if (Number(value) > 0) el('help-' + name).value = value;
+  }
   function previewHelp() {
     forgetHelp();
     return work('help', async () => {
@@ -7591,9 +7627,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     // `waiting_for_user` belongs to a change that only the system settings can finish: until the profile
     // is installed nothing is on, and until it is removed nothing is off.
     const installing = state === 'waiting_for_user' && dns.removing === false;
-    toggle.checked = ['on', 'changed', 'waiting_for_user', 'working'].includes(state) && !installing;
+    toggle.checked = ['on', 'partial', 'changed', 'waiting_for_user', 'working'].includes(state) && !installing;
     toggle.setAttribute('aria-busy', String(working.has('dns')));
-    el('dns-restore').hidden = !['changed', 'recovery'].includes(state) && !installing;
+    el('dns-restore').hidden = !['partial', 'changed', 'recovery'].includes(state) && !installing;
   }
   function closeDnsReview() {
     dnsConfirm = '';
@@ -7603,9 +7639,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     dns = await task('dns.status');
     // The profile stays in use until the person removes it, also after a restart of the application.
     const removing = dns.removing ?? after === 'off';
-    const key = {waiting_for_user: removing ? 'dns.removeInSettings' : 'dns.confirmInSettings', on: after === 'off' && 'dns.removeInSettings', changed: 'dns.changed',
+    const key = {waiting_for_user: removing ? 'dns.removeInSettings' : 'dns.confirmInSettings', on: after === 'off' && 'dns.removeInSettings', partial: 'dns.partial', changed: 'dns.changed',
       recovery: 'dns.recovery'}[dns.state] || (after && 'dns.' + after);
-    if (key) notice('dns', {key, tone: ['changed', 'recovery'].includes(dns.state) ? 'bad' : dns.state === 'waiting_for_user' || key === 'dns.removeInSettings' ? '' : 'good'});
+    if (key) notice('dns', {key, tone: ['partial', 'changed', 'recovery'].includes(dns.state) ? 'bad' : dns.state === 'waiting_for_user' || key === 'dns.removeInSettings' ? '' : 'good'});
     renderDns();
   }
   function switchDns() {
@@ -8151,9 +8187,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
         throw error;
       }
       el('receive-password').value = '';
-      const fileList = list(found.files), hasWarnings = list(found.warnings).length > 0;
+      const fileList = list(found.files);
       if (found.moving && !found.expired) return askMine(found.moving);
-      if (!fileList.length && !found.expired && !hasWarnings) {
+      if (!fileList.length && !found.expired) {
         const kept = await task('handoff.open', {upload, ...(password && {password}), keep: true});
         received = null;
         el('receive-result').hidden = true;
@@ -8223,7 +8259,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
 
   const changeStates = new Set(['changed', 'unchanged', 'unverified', 'wait', 'busy', 'refused', 'unreachable']);
   function tellChange(area, done) {
-    const state = changeStates.has(done.state) ? done.state : 'unverified';
+    const known = done.state === 'same_ip' ? 'unchanged' : done.state;      // A modem has its own word for it.
+    const state = changeStates.has(known) ? known : 'unverified';
     notice(area, {key: 'renew.' + state, values: () => ({address: quoted(done.new || '—'), time: span(Math.max(60, done.retry_after || 0))}),
       tone: state === 'changed' ? 'good' : ['refused', 'unreachable'].includes(state) ? 'bad' : '', rows: [['before', done.old], ['after', done.new]]});
   }
@@ -8364,9 +8401,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el('cloud-records').replaceChildren(...records.flatMap(row => {
       const name = [...el('cloud-provider').options].find(item => item.value === row.provider)?.text || row.provider;
       const finish = button('cloud.finish', () => work('cloud', async () => {
-        const {place} = cloudAccount();
-        try {
-          const results = list((await task('cloud.recover', {provider: row.provider, ...(cloudPlaces.has(row.provider) && place && {place})})).results);
+        try {       // The record knows its own place. The form above may name another provider.
+          const results = list((await task('cloud.recover', {provider: row.provider, ...(row.place && {place: row.place})})).results);
           if (results.length) tellCloud(results.at(-1));
         } finally { await loadCloud(); }
       })), close = button('cloud.close', () => work('cloud', async () => {
@@ -8467,6 +8503,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   function startTurn() {
     const password = el('turn-password');
     return work('turn', async () => {
+      if (!el('turn-node').value) throw fault('turn_needs_udp_node');
       startedNodes.turn = (await task('turn.start', {id: el('turn-node').value, url: el('turn-url').value.trim(),
         username: el('turn-username').value.trim(), password: password.value})).id;
       password.value = '';
@@ -8486,8 +8523,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
         work(name, () => useKey(startedNodes[name])) : openSection('keys')]]});
       write(el(name + '-now'), !on || ready[name] ? '' : errorKeys.has(code) ? label(errorKeys.get(code)) : label('phase.starting'));
     }
-    if (opened('tunnel')) fillKeys(el('tunnel-node'), [['', label('tunnel.noKey')]]);
-    if (opened('turn')) fillKeys(el('turn-node'), [], el('turn-node').value || session().current?.id || nodes()[0]?.id);
+    // Only what the service takes here: streams of TCP inside DNS, and datagrams of UDP through a call server.
+    if (opened('tunnel')) fillKeys(el('tunnel-node'), [['', label('tunnel.noKey')]], undefined, item => viaTcp(item) && !/kcp$/.test(item.transport));
+    if (opened('turn')) fillKeys(el('turn-node'), [], el('turn-node').value || session().current?.id, item => ['wireguard', 'hysteria2', 'tuic'].includes(item.kind));
   }
 
   // ---- A bridge for strangers ------------------------------------------------------
@@ -8500,6 +8538,12 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el('volunteer-review').hidden = true;
     el('volunteer-agree').checked = false;
     el('volunteer-run').disabled = true;
+  }
+  function fillBridge({capacity, hours, daily_mb: daily, on_battery: battery, on_metered: metered}) {
+    const [from = '', to = ''] = String(hours || '').split('-');
+    for (const [name, value] of Object.entries({capacity, daily: daily || '', from, to})) el('volunteer-' + name).value = value;
+    el('volunteer-battery').checked = battery === true;
+    el('volunteer-metered').checked = metered === true;
   }
   function previewBridge() {
     forgetBridge();
@@ -8694,8 +8738,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       const ok = await submitKeys(), proxies = freshProxies;
       if (ok !== true) return;
       // Proxies alone are worth a look first: then the reason is exact, and nothing is switched on in vain.
-      const checked = proxies && nodes().filter(item => item.source !== 'public').every(item => proxyKinds.has(item.kind));
-      if (checked && !await checkProxies(proxies, 'main')) return;
+      // With a server of another kind beside them the connection goes on, whatever the look has found.
+      const alone = nodes().filter(item => item.source !== 'public').every(item => proxyKinds.has(item.kind));
+      if (proxies && !await checkProxies(proxies, 'main') && alone) return;
       if (!shouldConnect || !enabledKeys().length) return;
       if (homeReady && sheet === 'more-keys') goTo('', false, true);
       // The pasted line is the newer choice. With a country from before, a stranger's server there would take its place.
@@ -8935,7 +8980,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('desync-copy', () => copy('desync', '127.0.0.1:' + tools().desync?.port));
   click('desync-stop', () => work('desync', () => act('desync.stop')));
   click('tg-open', () => work('tg', telegram));
-  click('tg-copy', () => copy('tg', telegramLink));
+  click('tg-copy', () => work('tg', async () => {
+    await telegramAddress();
+    await copy('tg', telegramLink);
+  }));
   click('tg-stop', () => work('tg', async () => {
     await act('telegram.stop');
     telegramLink = '';
@@ -8967,8 +9015,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     notice('warp', {key: 'seal.reregistered', tone: 'good', buttons: [connectButton()]});
   }));
   click('warp-run', () => work('warp', async () => {
-    await task('warp.register', {accept_terms: true});
-    notice('warp', {key: 'keyReady', tone: 'good', buttons: [connectButton()]});
+    // While the address is to stay hidden, the registration is kept for sealed protection and no server joins the list.
+    const {id} = await task('warp.register', {accept_terms: true});
+    notice('warp', id ? {key: 'keyReady', tone: 'good', buttons: [connectButton()]} : {key: 'warp.kept', tone: 'good'});
   }));
   el('public-agree').addEventListener('change', () => {
     const agreed = el('public-agree').checked;
@@ -9168,12 +9217,12 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     image.hidden = false;
   });
   // What a row needs is read when it is first seen, whichever of the two folds was opened last.
-  const loaders = {cloud: () => cloudSeen || loadCloud(), 'mine-proxy': loadOwnProxies, psiphon: async () => {
+  const loaders = {cloud: () => cloudSeen || loadCloud(), 'mine-proxy': () => loadOwnProxies(), psiphon: async () => {
       // The service looks for one program at a time.
       await findProgram('psiphon-program', 'psiphon');
       await findProgram('psiphon-config', 'psiphon_config');
     },
-    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, check: () => window.pwbCheck?.open(lineBridge), entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns), move: () => window.pwbLeave?.move(leaveBridge), vault: () => window.pwbVault?.open(leaveBridge), undo: () => window.pwbLeave?.undo(leaveBridge)};
+    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => { restoreForm('volunteer', fillBridge); return findProgram('volunteer-program', 'volunteer'); }, help: () => restoreForm('help', fillHelp), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, check: () => window.pwbCheck?.open(lineBridge), entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns), move: () => window.pwbLeave?.move(leaveBridge), vault: () => window.pwbVault?.open(leaveBridge), undo: () => window.pwbLeave?.undo(leaveBridge)};
   for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold, #ob-phone-other')) {
     row.addEventListener('toggle', () => {
       if (!opened('phone')) hideCode();

@@ -303,8 +303,8 @@ async def cloud_recover(service, job, provider, place):
 
 @action('cloud.unfinished')
 def cloud_unfinished(service):
-    """Interrupted changes. An address in them may still cost money."""
-    return dict(records=[dict(id=row['id'], provider=row['provider'], at=int(row['at'])) for row in
+    """Interrupted changes. An address in them may still cost money. `cloud.recover` needs the place of the record."""
+    return dict(records=[dict(id=row['id'], provider=row['provider'], place=row['place'] or None, at=int(row['at'])) for row in
                          _guard(service).unfinished()])
 
 
@@ -336,6 +336,16 @@ def sharing_preview(service, limit_mb, days, guests, title, names):
                 warnings=shown['warnings'], sees=shown['sees'], blocked=shown['blocked'], confirm=token)
 
 
+@action('sharing.saved')
+def sharing_saved(service):
+    """What the form of `sharing.preview` was filled with the last time. Nothing is opened or changed."""
+    friend = service.friend()
+    if friend.settings is None:
+        return dict(settings=None)
+    limits = friend.settings.limits
+    return dict(settings=dict(limit_mb=limits.mb_per_day, days=limits.days, guests=len(friend.guests) or len(friend.settings.guests)))
+
+
 def _invites(friend):
     rows = [friend.invite(ident) for ident in list(friend.guests)]
     if len(rows) == 1:
@@ -347,12 +357,14 @@ def _invites(friend):
 async def sharing_start(service, job, confirm):
     offer, limits, names = service.confirm.take('sharing', confirm)
     friend, revoked = service.friend(), []
+    earlier = friend.settings and friend.settings.limits
 
     def run():
         service.marks.set(sharing=True)
         try:
             friend.start(offer)
-            for ident, row in list(friend.guests.items()):
+            # Without a new limit in the form everybody keeps the own one and the own term.
+            for ident, row in list(friend.guests.items()) if limits != earlier else ():
                 if row['limits'] != limits:
                     friend.set_limits(ident, limits)
             while len(friend.guests) < len(names):

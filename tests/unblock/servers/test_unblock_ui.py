@@ -1088,7 +1088,7 @@ class Desktop(unittest.TestCase):
 
     def test_programs_run_only_after_their_sum_was_compared(self):
         from playwright.sync_api import expect
-        self.stub.state['nodes'] = [node(1, last=passed(20))]
+        self.stub.state['nodes'] = [node(1, last=passed(20)), node(2, kind='hysteria2', transport='udp', security='tls')]
         self.open()
         psiphon = self.section('psiphon')
         expect(psiphon.locator('#ob-psiphon-start')).to_be_disabled()
@@ -1134,8 +1134,8 @@ class Desktop(unittest.TestCase):
         turn.get_by_role('button', name='Turn on').click()
         # A relay without an allocation is not called a success.
         expect(turn.locator('#ob-turn-now')).to_contain_text('did not accept')
-        self.assertEqual({key: self.last('turn.start')[key] for key in ('url', 'username', 'password')},
-                         dict(url='turn:turn.test:3478', username='me', password='turn-pass'))
+        self.assertEqual({key: self.last('turn.start')[key] for key in ('id', 'url', 'username', 'password')},
+                         dict(id='n2', url='turn:turn.test:3478', username='me', password='turn-pass'))
         self.assertEqual(turn.locator('#ob-turn-password').input_value(), '')
         turn.locator('#ob-turn-stop').click()
         expect(turn.locator('#ob-turn-form')).to_be_visible()
