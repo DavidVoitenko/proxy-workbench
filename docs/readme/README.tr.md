@@ -444,7 +444,7 @@ Ya da `127.0.0.1:8899` adresini girin; uygulama arkasındaki proxy’leri deği�
 
 </details>
 
-[Her işlev, her satırda bir tane · 1458](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Her işlev, her satırda bir tane · 1467](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

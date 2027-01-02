@@ -454,7 +454,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[همهٔ قابلیت‌ها، هرکدام در یک سطر ·‏ 1458](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[همهٔ قابلیت‌ها، هرکدام در یک سطر ·‏ 1467](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

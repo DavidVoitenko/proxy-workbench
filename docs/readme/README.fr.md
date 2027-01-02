@@ -444,7 +444,7 @@ Ou saisissez une seule adresse, `127.0.0.1:8899` : l’application change les pr
 
 </details>
 
-[Toutes les fonctions, une ligne chacune · 1458](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Toutes les fonctions, une ligne chacune · 1467](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

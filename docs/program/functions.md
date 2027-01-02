@@ -1,5 +1,5 @@
 ---
-title: "All 1,458 functions"
+title: "All 1,467 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,458 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.7.0 includes 1,458 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.7.0 includes 1,467 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -423,6 +423,8 @@ Version 4.7.0 includes 1,458 functions. Everyday tasks come first, followed by a
 - [Save settings for the next check](../proxies/proxy-check-settings.md). Reuse the form settings on the next run.
 - [Set the required success rate](guide.md). Each service must meet the required fraction of successful attempts.
 - [Learn that the network answers for every address](../proxies/check-services.md). A Wi-Fi page, a VPN or an antivirus can answer instead of any address. The program notices it before a large check, does not trust the quick filter and says what may help. · `Scan → Find and check`
+- [Choose how many proxies to find on the simple Check page](manual.en.md). Pick 20, 50 or 100 addresses next to the country without opening More settings. Export status appears inside the filters dialog. · `Check → How many to find; Proxies → Save the file`
+- [Turn on the offered eco mode on a smaller computer](manual.en.md). On a smaller computer or on battery, the Check page offers in one line to lower parallel checks without switching automatically. · `Check → Turn on eco mode`
 
 **Search for proxies**
 
@@ -726,7 +728,7 @@ Version 4.7.0 includes 1,458 functions. Everyday tasks come first, followed by a
 **Giving and receiving**
 
 - [Accept an invitation from a relative](../phone/phone-networks.md). Shows the steps and accepts a link or QR code shared from Proxy Workbench on a computer.
-- [Undo an added server](../start/family.md). The servers added last, or the new address of a shared server, can be taken back within ten minutes. · `More → Help → Family and friends`
+- [Undo an added server](../start/family.md). The servers added last, or the new address of a shared server, can be taken back within ten minutes, even if the app was closed meanwhile. · `More → Help → Family and friends`
 - [Pass finds to a computer or another phone](../start/family.md). Up to eight public servers that worked today go to your other device with a one-use code over home Wi-Fi. · `More → Help → Family and friends → Share once`
 - [Open project pages for ideas and code](../phone/personal-vpn-android.md). Opens releases, source code, idea voting, translation fixes, and list submissions in your browser.
 - [Open a received servers and update file](../phone/personal-vpn-android.md). Unlocks a .pwopen file, verifies its update signature, and offers to add servers or update the app.
@@ -739,6 +741,7 @@ Version 4.7.0 includes 1,458 functions. Everyday tasks come first, followed by a
 - [Open a received .pwopen or .pwb file](../phone/phone-servers.md). Opens .pwopen or .pwb files offline, unlocks servers, checks signatures, and offers to add them or update.
 - [Open the project file or a travel kit on Android](../start/without-internet.md). Opens a .pwpack file and a ZIP kit from a computer without internet. Says whether the file is from the developers and how old the servers are, installs the newer app and adds the servers. · `More → Help → I was given a file → Open the file`
 - [Move servers, stars and settings to another phone](../start/phone-android.md). A code on the screen, a file or Wi-Fi without internet, under a one-time phrase. The new phone replaces everything or adds to it.
+- [Hand a TV or a TV box the right file from a phone](../start/android-tv.md). Fetches the right file of the same version once, checks its checksum and signature, and hands it over in your Wi-Fi even without internet on the TV. · `More → Share the app → GitHub does not open? → Which device is it for?`
 
 **Connection**
 
@@ -764,6 +767,7 @@ Version 4.7.0 includes 1,458 functions. Everyday tasks come first, followed by a
 - [Backup download places on Android](../start/without-internet.md). Optionally looks for server lists and new versions at your own address too. A file is accepted only with our signature. The backup addresses of the project have no updates yet. The source appears on Is everything all right. · `More → For experienced people → Update → More details → Backup download places`
 - [Use the app on Android 8 and 9](../phone/old-android.md). The app installs on old phones and TV boxes with Android 8.0, 8.1 and 9. That system does not tell whether the internet is closed without the VPN, so the app says so and opens the right page of the settings. · `More → Turn on automatically → Open the Android settings`
 - [Go back to the previous server](../start/phone-android.md). For two minutes after you have changed the server. Checks the previous one first, then switches. · `Main page or notification → Back to the previous server`
+- [Get sing-box first in the iPhone picker](../start/iphone.md). The site picker offers the auto-updating sing-box profile first, desktop folds older methods under Other ways using this computer, and the Telegram mini-app shows step progress and country latency. · `Site → Your iPhone; Phone and other devices → iPhone and Apple TV`
 
 **Rules for sites and apps**
 
@@ -843,6 +847,7 @@ Version 4.7.0 includes 1,458 functions. Everyday tasks come first, followed by a
 - [Send a translation fix, list, or bug](../phone/personal-vpn-android.md). Opens ready GitHub forms to fix a translation, suggest a server list, or report a problem.
 - [Open releases and source code on GitHub](../phone/personal-vpn-android.md). Opens new releases or source code in your browser without a GitHub account.
 - [Write to us from the app](../start/phone-android.md). The app makes a plain report without addresses and keys. You read all of it and send it yourself.
+- [Find the next step in three questions without internet](../start/it-does-not-work.md). Asks what you see and which network it is, and leads to one step with a button. It works with a TV remote too. · `More → Help → Help in three questions`
 - [See what happened to the VPN](../start/phone-android.md). Connections, changes of server with the reason, changes of network and pauses, without sites and addresses. Kept for up to 7 days only if you turn that on. · `More → What happened`
 
 **Messages and the quick button**
@@ -920,6 +925,7 @@ Version 4.7.0 includes 1,458 functions. Everyday tasks come first, followed by a
 
 - [Update the installed app automatically](auto-update.md). Checks GitHub daily, verifies the update, backs up data, and installs it with rollback on failure.
 - [Check version notices without automatic updates](version-notice.md). Without background mode, checks GitHub manually or daily, shows release notes, and lets you skip a version.
+- [See what is new inside the app](about-page.md). Shows the main changes of the version with a Show button for each place, a link to the full release notes, and Tell a friend. · `Line after an update → “what is new”; or About the project → What is new`
 - [Check for a staged update early](auto-update.md). Use Check now to get an available release before the 48-hour wait ends. If the program learns that a release has been withdrawn, it cancels installation. · `How it works → Updates → Check now`
 - [Keep the connection during an update](auto-update.md). On Mac and Linux the new version takes over the running connection, so downloads and open pages are not cut. It is off at first. · `How it works → Updates → Keep the connection during an update`
 - [Backup download places on desktop](../start/without-internet.md). Optionally looks for server lists at your own HTTPS address too when GitHub does not respond. Only lists with our signature are accepted. For now updates are only on GitHub. The source appears in Diagnostics. · `How it works → Updates → Backup download places`
@@ -1004,6 +1010,7 @@ Version 4.7.0 includes 1,458 functions. Everyday tasks come first, followed by a
 - [Remove the project link line everywhere](../development/project-sign.md). Removes the short project link line from phone pages, reports, and exported settings files.
 - [View app and third-party license terms](licences.md). Displays the app license terms, third-party libraries inside this exact copy, and opens the full texts.
 - [See who sees what](../start/is-it-safe.md). A living picture shows what the provider, the owner of the server and the site see in five cases.
+- [See what the program contacted](what-it-asks.md). Shows an in-memory live list of host names the program itself contacted since start, with the reason, count, and whether each went directly or via VPN. · `Internet → All ways and settings → What the program contacted`
 
 **A look from the phone**
 
@@ -1037,6 +1044,7 @@ Version 4.7.0 includes 1,458 functions. Everyday tasks come first, followed by a
 - [See what works by operator](manual.en.md). The networks page shows groups with at least five contributors in the last eight weeks. Groups with fewer than twenty are marked. The table may be empty. · `Website → /networks.html`
 - [Return to the page after closing the program](everyday-help.md). A tab or a bookmark says that the program is closed, tells how to open it and comes back by itself. · `An open tab or a bookmark while the program is closed`
 - [Read the essential guides without internet](../start/without-internet.md). Keeps 42 essential guides in 24 languages inside the app with search, large type, printing and offline links. · `How it works → Guides without internet → Open the guides (or /guide/)`
+- [Search guides in your own words on the site and in the bot](../start/iphone-telegram.md). The search field on the guides page searches all 24 languages in the browser and forgives one typing error and word endings. The Telegram bot answers plain-text messages with up to three guides or the help steps, and replies to private photos or voice messages that it only reads text for now. · `Website: Guides; Telegram bot: private chat`
 
 **Language, theme and updates**
 
@@ -1065,7 +1073,7 @@ Version 4.7.0 includes 1,458 functions. Everyday tasks come first, followed by a
 
 ### The gateway and the API
 
-[169 functions in this part](functions-expert.md#expert-gateway)
+[170 functions in this part](functions-expert.md#expert-gateway)
 
 <a id="expert-phone"></a>
 
