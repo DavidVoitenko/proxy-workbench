@@ -64,6 +64,7 @@ jobs:
           python packaging/native_checks/spare_update.py phone-make "$RUNNER_TEMP/app-4.7.1.apk" --fresh "$RUNNER_TEMP/fresh.txt" --trial "$RUNNER_TEMP/trial"
       - name: Start an emulator
         run: native/android-vpn/tests/device/emulator.sh 'system-images;android-35;google_apis;x86_64' pixel swiftshader_indirect
+      # The phone is in airplane mode for the first half. For the second one only the pretended place can be reached.
       - name: The file without internet, then the spare place
         timeout-minutes: 25
         run: |

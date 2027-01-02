@@ -549,8 +549,7 @@ class Phone:
                    '--grant-read-uri-permission', '-n', f'{APP}/{MAIN}')
 
     def install(self):
-        """Android asks by itself. Its words differ from version to version."""
-        self.find('Update', 'Install', seconds=60, name='android asks', tap=False)
+        """Android asks by itself, in words that differ from version to version. An app that updates itself is often not asked."""
         end = time.monotonic() + 120
         while self.version() != PHONE_NEW:
             require(time.monotonic() < end, 'not_installed', str([text for _, text in self.seen() if text]))
