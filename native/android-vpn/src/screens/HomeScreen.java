@@ -405,8 +405,12 @@ public final class HomeScreen extends Screen {
         } else if (traffic != null) rates();
     }
 
+    static boolean canSwitch(MainActivity app, boolean serverless) {
+        return !serverless && (TunnelService.health.pair || Model.others(app) || Model.ownServers(app) > 1);
+    }
+
     private boolean canSwitch() {
-        return !now.serverless && (TunnelService.health.pair || Model.others(app) || Model.ownServers(app) > 1);
+        return canSwitch(app, now.serverless);
     }
 
     private void country(String code,String name,Kind kind,String hint) {
@@ -583,13 +587,17 @@ public final class HomeScreen extends Screen {
         return row;
     }
 
-    private void switchServer() {
+    static void switchServer(MainActivity app) {
         if (TunnelService.health.pair) AutoRun.otherPair(app);
         else {
             String chosen = Model.country(app);
             if (chosen != null) Model.hunt(app, chosen, null, true);
             else AutoRun.hunt(app, null, null, true);
         }
+    }
+
+    private void switchServer() {
+        switchServer(app);
     }
 
     private void recentCountries(String currentCode) {

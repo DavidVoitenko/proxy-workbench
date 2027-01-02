@@ -55,7 +55,7 @@ public final class ExpertScreen extends Screen {
         });
         LinearLayout quic = p.bare(ways, null);
         p.tile(quic, "bolt", Parts.GREEN, p.large() ? 36 : Parts.TILE);
-        p.text(quic, "QUIC (UDP 443)", t("quic"));
+        p.text(quic, t("quic_title"), t("quic"));
         p.toggle(quic, app.state().quic, on -> app.save(app.state().rules(app.state().everything, on)));
 
         LinearLayout sites = group(p, "expert_sites");

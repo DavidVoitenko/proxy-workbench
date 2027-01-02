@@ -94,6 +94,8 @@ class BesideWiring(unittest.TestCase):
         self.assertIn('new GiveScreen(null)', screen)
         self.assertIn('app::networks', screen)
         self.assertIn('app.copy(', screen)
+        self.assertIn('Beside.pacUrl(', screen)
+        self.assertIn('t("beside_pac")', screen)
         self.assertIn('beside_honest_text', screen)
         self.assertIn('beside_honest_off', screen)
         self.assertNotIn('String saved() { return null; }', screen)
@@ -187,6 +189,10 @@ class BesideWiring(unittest.TestCase):
         self.assertIn('## С телефона Android', ru)
         self.assertIn('Share the VPN', en)
         self.assertIn('Раздать VPN', ru)
+        import json
+        words = json.loads((PHONE / 'engine/beside_words.json').read_text(encoding='utf-8'))
+        self.assertIn('Настройка прокси → Авто.', words['ru']['ios_step_3'])
+        self.assertNotIn('Автоматически', words['ru']['ios_step_3'])
 
     def test_beside_watches_hotspot_drop_and_share_screen_handles_pool_or_failed(self):
         service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')

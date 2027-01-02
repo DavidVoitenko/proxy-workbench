@@ -36,7 +36,7 @@ On Windows 11 24H2 or later, Proxy Workbench can start a temporary Wi-Fi network
 1. Close Proxy Workbench and run it as administrator.
 2. Choose **Internet** (on the first start, pick **Open blocked sites**), press **Connect** and connect through a server (not Tor).
 3. Open **All ways and settings** and turn on **Entire computer**. Wait for **All browsers and apps**.
-4. Open **All ways and settings → Choose which sites go through the connection**, keep **Everything** selected, turn on **Always hide my address**, turn off **Open sites without a server when that is enough** under **More settings** (if it was on), remove any app or site exceptions, and press **Save**.
+4. Open **All ways and settings → Choose which sites go through the connection**, keep **Everything** selected, turn on **Always hide my address**, remove any app or site exceptions, and press **Save**.
 5. Open **All ways and settings → Connect a phone, a TV, a console or a router → TV and console** and press **Share VPN over Wi-Fi**.
 6. On the TV, join the shown Wi-Fi network with the shown password before leaving that page (the network name and password disappear when you leave). Set manual DNS to `1.1.1.1` and `1.0.0.1` (if the TV requires manual IP settings to change DNS, copy the IP address, subnet mask and gateway it received automatically).
 7. When finished, press **Turn off Wi-Fi sharing and restore settings** and switch the TV back to automatic network settings.

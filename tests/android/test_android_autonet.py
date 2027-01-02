@@ -115,6 +115,7 @@ class AutoNetWiring(unittest.TestCase):
         self.assertNotIn('WifiManager', watch)
         self.assertNotIn('prepare(this)', watch)
         self.assertIn('VpnService.prepare(context)', watch)
+        self.assertIn('channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET)', watch)
 
     def test_screens_service_boot_main_store_and_build_wiring(self):
         auto = (PHONE / 'src/screens/settings/AutoScreen.java').read_text(encoding='utf-8')

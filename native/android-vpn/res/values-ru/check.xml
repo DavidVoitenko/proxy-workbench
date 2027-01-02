@@ -6,7 +6,6 @@
     <string name="check_start">Проверить</string>
     <string name="check_stop">Остановить</string>
     <string name="check_other">Другой сервер</string>
-    <string name="check_choose_country">Выбрать страну</string>
     <string name="check_other_was">Это был другой сервер</string>
     <string name="check_hint">Займёт около полуминуты и до %1$s МБ.</string>
     <string name="check_data">Проверка потратит до %1$s МБ мобильного трафика. Начать?</string>

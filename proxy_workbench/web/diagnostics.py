@@ -273,10 +273,56 @@ class DiagnosticsMixin:
                 version=PRODUCT_VERSION, schema_version=self.schema_version(),
                 scope=dataclass_as_dict(self.snapshot_scope(status)),
                 profile=status.get('profile'), max_age_seconds=status.get('max_age_seconds'),
+                limits=diag.DEFAULT_CONTROL_LIMITS,
+                control=self._diagnostic_control(status),
             ).to_dict(),
             download_sources=fallback_sources.diagnostic_snapshot(self.data),
             environment=diag.local_environment(),
         )
+
+    def _diagnostic_control(self, status):
+        """Read the latest saved control verdict for the active profile without probing."""
+        from proxy_workbench.base import diagnostics as diag
+        profile = status.get('profile')
+        if not profile:
+            return None
+        conn = self.read_connection()
+        if conn is None:
+            return None
+        try:
+            collection = status.get('collection_id')
+            params = [profile]
+            where = 'c.name=? AND j.profile_id=?'
+            if collection:
+                where += ' AND j.collection_id=?'
+                params.append(collection)
+            row = conn.execute(
+                f"""SELECT CAST(c.state_json AS BLOB) FROM checkpoint c
+                    JOIN job j ON j.id=c.job_id
+                    WHERE {where} AND length(CAST(c.state_json AS BLOB))<=1024
+                    ORDER BY c.at DESC LIMIT 1""",
+                ('direct_http_v1', *params),
+            ).fetchone()
+            if not row or not row[0]:
+                return None
+            payload = json.loads(row[0].decode('utf-8'))
+            facts = payload.get('facts') if isinstance(payload, dict) else None
+            if not isinstance(facts, dict):
+                return None
+            state = facts.get('state')
+            if state not in ('ok', 'device_network', 'target_outage'):
+                return None
+            probes = facts.get('probes')
+            checked = len(probes) if isinstance(probes, list) else 0
+            code = facts.get('code') if isinstance(facts.get('code'), str) else None
+            return diag.ControlVerdict(
+                state=state, checked=checked, limit=checked, code=code, reason=code or '',
+            )
+        except (sqlite3.Error, UnicodeDecodeError, ValueError, TypeError, KeyError):
+            return None
+        finally:
+            with suppress(sqlite3.Error):
+                conn.close()
 
     def schema_version(self):
         """`user_version` of the local database, or None when there is none."""

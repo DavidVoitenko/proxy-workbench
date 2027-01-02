@@ -327,7 +327,7 @@ Three cards fill one after another. It takes about half a minute and up to 25 MB
 | Leaks | Whether your real address, its IPv6 twin or the lookup of site names goes past the VPN, and whether Android sends everything into it |
 
 There is no score, only facts, under **More details**. **Looks like a VPN** is normal for a free server: ChatGPT and shops may ask
-you to prove that you are not a robot. When a card is bad, **Choose a country** opens the list of countries. The last result
+you to prove that you are not a robot. When a card is bad, **Another server** switches to another server at once (when only one server is available, the button is **Open countries**). The last result
 stays on the page with its time and without any address, and the list of your servers shows the measured speed. When you are
 connected without a server, the page measures the speed and says that sites see your own address, which goes to none of the services.
 
@@ -794,7 +794,7 @@ Hysteria2, TUIC и WireGuard здесь не проходят через дру�
 * **Скорость и чистота** (в **Ещё** или по нажатию на график скорости на главной) — одно нажатие, около полуминуты и до 25 МБ. Три карточки:
   скорость и на что её хватит; каким сайты видят адрес сервера, известен ли он как VPN и есть ли в чёрных списках; не идёт ли
   что-то мимо VPN. Оценок в баллах нет: если службы молчат или говорят разное, приложение так и пишет — **Не удалось узнать**.
-  «Похоже на VPN» для бесплатного сервера обычно. Если карточка плохая, нажмите **Другой сервер**. Утечку внутри браузера
+  «Похоже на VPN» для бесплатного сервера обычно. Если карточка плохая, нажмите **Другой сервер** (если доступен только один сервер, кнопка называется **Открыть страны**). Утечку внутри браузера
   (WebRTC) эта проверка не видит. Если вы подключены без сервера, приложение измерит скорость и скажет, что сайты видят ваш
   собственный адрес. Службам, которые оценивают адреса, оно его не передаёт.
 * **Поделиться результатом** — после хорошей проверки. Телефон сам рисует картинку: скорость, страна сервера, чистый ли адрес,

@@ -6,7 +6,6 @@
     <string name="check_start">Check</string>
     <string name="check_stop">Stop</string>
     <string name="check_other">Another server</string>
-    <string name="check_choose_country">Choose a country</string>
     <string name="check_other_was">That was another server</string>
     <string name="check_hint">Takes about half a minute and up to %1$s MB.</string>
     <string name="check_data">The check uses up to %1$s MB of your mobile data. Start?</string>

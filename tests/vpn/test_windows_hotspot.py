@@ -149,9 +149,13 @@ class Desktop(unittest.TestCase):
             self.assertIs(hotspot._protected(self.service), self.session)
 
     def test_no_split_connection_or_unproved_shield(self):
-        for changes in (dict(mode='blocked'), dict(direct_apps=['game.exe']), dict(platform='linux'), dict(tun=False)):
+        for changes in (dict(mode='blocked'), dict(direct_apps=['game.exe']), dict(platform='linux'), dict(tun=False),
+                        dict(desync_port=18080, fragment='record')):
             self.session._loaded = Options(**dict(dict(tun=True, platform='windows'), **changes))
             self.assertEqual(self.request('start')['status'], 'vpn')
+        # In all-traffic mode without fragment, desync_port does nothing and must not block sharing.
+        self.session._loaded = Options(tun=True, platform='windows', mode='all', desync_port=18080)
+        self.assertIs(hotspot._protected(self.service), self.session)
         self.session._loaded = Options(tun=True, platform='windows')
         self.service.shield.shown = lambda row: dict(row, phase='checking')
         self.assertEqual(self.request('start')['status'], 'vpn')

@@ -11459,7 +11459,7 @@ export default {
     'workspace.unblock.winhot.hidden': "Sharing is on. To see a new password, turn sharing off and on again.",
     'workspace.unblock.winhot.wait': "Waiting for Windows…",
     'workspace.unblock.winhot.admin': "Sharing needs administrator rights. Close Proxy Workbench and run it as administrator.",
-    'workspace.unblock.winhot.vpn': "Connect through a server, not through Tor. Turn on “Entire computer” and “Always hide my address”, choose “Everything” for the sites and remove the exceptions for programs. Turn off “Open sites without a server when that is enough”.",
+    'workspace.unblock.winhot.vpn': "Connect through a server, not through Tor. Turn on “Entire computer” and “Always hide my address”, choose “Everything” for the sites and remove the exceptions for programs.",
     'workspace.unblock.winhot.adapter': "Windows cannot share this VPN over Wi-Fi. Check that Wi-Fi is on and the adapter supports a mobile hotspot.",
     'workspace.unblock.winhot.busy': "Sharing or Wi-Fi Direct is already in use. Try again when it is off.",
     'workspace.unblock.winhot.unsupported': "Temporary Wi-Fi networks need Windows 11 24H2 or later.",

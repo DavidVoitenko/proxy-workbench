@@ -19,8 +19,8 @@
     <string name="seal_reregister">Register again through a server</string>
     <string name="seal_reregistered">New registration created through a server.</string>
     <string name="seal_reregister_fail">Could not register through a server. Check that the VPN is on and works, and try again later.</string>
-    <string name="seal_all_sites">With sealed protection all sites go through the VPN. To route only blocked sites, choose usual protection first.</string>
-    <string name="seal_only_sealed">Sealed protection only uses a server with Cloudflare behind it. Choose usual protection first.</string>
+    <string name="seal_all_sites">With sealed protection all sites go through the VPN. To route only blocked sites, choose Standard protection first.</string>
+    <string name="seal_only_sealed">Sealed protection only uses a server with Cloudflare behind it. Choose Standard protection first.</string>
     <string name="seal_games">Not available while sealed protection is turned on.</string>
     <string name="seal_no_pair">No sealed route was found right now. Connect through one server?</string>
     <string name="seal_no_pair_closed">No sealed route was found right now. You chose to always hide your address, so no weaker way is used.</string>

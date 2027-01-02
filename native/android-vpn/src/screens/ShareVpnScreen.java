@@ -113,11 +113,13 @@ public final class ShareVpnScreen extends Screen {
 
     private void showEndpoint(Parts p, Beside.Snapshot snap) {
         LinearLayout group = p.group(page);
-        copyRow(p, group, t("beside_address"), snap.host);
-        copyRow(p, group, t("beside_port"), String.valueOf(snap.port));
+        copyRow(p, group, t("beside_address"), snap.host, false);
+        copyRow(p, group, t("beside_port"), String.valueOf(snap.port), false);
+        String pac = Beside.pacUrl(snap);
+        if (!pac.isEmpty()) copyRow(p, group, t("beside_pac"), pac, true);
     }
 
-    private void copyRow(Parts p, LinearLayout group, String label, String value) {
+    private void copyRow(Parts p, LinearLayout group, String label, String value, boolean compact) {
         LinearLayout row = p.bare(group, () -> app.copy(value));
         LinearLayout text = new LinearLayout(app);
         text.setOrientation(LinearLayout.VERTICAL);
@@ -125,7 +127,8 @@ public final class ShareVpnScreen extends Screen {
         place.setMarginEnd(p.dp(10));
         row.addView(text, place);
         p.words(text, label, 15, 500, ui.muted());
-        TextView big = p.words(text, value, p.narrow() ? 22 : 26, 700, ui.text());
+        int size = compact ? (p.narrow() ? 15 : 17) : (p.narrow() ? 22 : 26);
+        TextView big = p.words(text, value, size, 700, ui.text());
         big.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         big.setTextDirection(View.TEXT_DIRECTION_LTR);
         big.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);

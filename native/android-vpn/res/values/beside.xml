@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">QR code for VPN setup</string>
     <string name="beside_address">Address</string>
     <string name="beside_port">Port</string>
+    <string name="beside_pac">Automatic setup (PAC)</string>
     <string name="beside_copy_hint">Tap to copy</string>
     <string name="beside_steps_title">On a device without a camera</string>
     <string name="beside_step_one">Open the network settings and connect to the same Wi-Fi or hotspot.</string>
