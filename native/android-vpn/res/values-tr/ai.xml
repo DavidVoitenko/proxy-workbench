@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="ai_title">Yapay zekâ hizmetleri için</string>
+    <string name="ai_title">Yapay zekâ servisleri için</string>
     <string name="ai_few">Yalnızca gerekenleri seçin: ne kadar çok olursa hepsi için tek sunucu bulmak o kadar zor.</string>
     <string name="ai_from">Adresinizden</string>
     <string name="ai_through">Bağlantı üzerinden</string>
