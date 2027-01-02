@@ -471,6 +471,14 @@ class Names(unittest.TestCase):
                             if option not in ours_ and not option.endswith('-')]
         none_of(self, bad, 'no such option, and an option of another program belongs to FOREIGN')
 
+    def test_all_standalone_converters_are_in_both_guides(self):
+        scripts = sorted(path.name for path in (ROOT / 'examples/converters').glob('*.py'))
+        for guide in ('export-formats.md', 'export-formats.ru.md'):
+            with self.subTest(guide=guide):
+                text = text_of(ROOT / 'docs/proxies' / guide)
+                names = re.findall(r'^python examples/converters/([\w_]+\.py) proxies\.txt$', text, re.M)
+                self.assertCountEqual(names, scripts)
+
     def test_files_and_tests_in_the_commands(self):
         bad = []
         for _, block, parts in page_blocks(ALL):
