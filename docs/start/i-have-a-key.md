@@ -43,7 +43,7 @@ On Android open the file in any app, or tap **More**, **My own server or proxy**
 
 ### What the program does not do with a .ovpn file
 
-- It never starts programs that the file names (`up`, `down`, `plugin`). Such a file is refused.
+- It never starts programs that the file names (`up`, `down`, `plugin`). Such a file is refused. Some VPN services put these lines only into the file for Linux: take the one for Windows or Android.
 - A whole virtual network (`dev tap`), one shared key without certificates, a way through another proxy and a one-time code at every sign-in do not work. The program says which of them it is.
 - It sends all traffic into this VPN, like any other server here. Does the file lead only into the closed network of your work? Then ordinary sites do not open through it, and the program says that the server does not answer. Keep the client of your work for that.
 - It checks who signed the certificate of the server, but not the name in it. If anybody can get a certificate of that authority, the server counts as not checked, and you see that.

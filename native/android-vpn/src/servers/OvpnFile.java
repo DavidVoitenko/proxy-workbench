@@ -70,6 +70,7 @@ public final class OvpnFile {
     private static final Pattern REMOTE = Pattern.compile("(?m)^[ \\t]*(?:--)?remote[ \\t]+[^\\s#;]"),
         CLIENT = Pattern.compile("(?m)^[ \\t]*(?:--)?(?:client|tls-client|dev|dev-type|proto|ca|cert|secret|auth-user-pass|nobind"
             + "|<(?:ca|cert|connection|secret|tls-auth|tls-crypt|tls-crypt-v2)>)(?=[ \\t]|$)"),
+        BLANK = Pattern.compile("(?i)<.*>|(?:your|my)[_-]?(?:server|vpn|public|external|wan)?[_-]?(?:ip|address|host|hostname|domain|server)(?:[_-]?\\d+)?"),
         OPENED = Pattern.compile("<([a-z0-9-]{1,40})>"), PROTO = Pattern.compile("(udp|tcp)[46]?(?:-client)?"),
         CERTIFICATE = Pattern.compile("-----BEGIN CERTIFICATE-----([A-Za-z0-9+/=\\s]+)-----END CERTIFICATE-----"),
         PRIVATE = Pattern.compile("-----BEGIN ((?:RSA |EC )?PRIVATE KEY)-----([A-Za-z0-9+/=\\s]+)-----END \\1-----"),
@@ -305,7 +306,7 @@ public final class OvpnFile {
             }
             for (Row row : part) {
                 if (!row.name.equals("remote")) continue;
-                if (row.values.isEmpty()) throw bad("ovpn_damaged");
+                if (row.values.isEmpty() || BLANK.matcher(row.first()).matches()) throw bad("ovpn_damaged");
                 String port = row.values.size() > 1 ? row.values.get(1) : own.getOrDefault("port", own.getOrDefault("rport", "1194"));
                 String[] place = {OpenNodes.host(row.first()), String.valueOf(OpenNodes.port(port)),
                     proto(row.values.size() > 2 ? row.values.get(2) : own.getOrDefault("proto", "udp"))};

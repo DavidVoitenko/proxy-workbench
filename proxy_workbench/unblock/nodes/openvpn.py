@@ -80,6 +80,8 @@ _PUBLIC = tuple(name.encode() for name in (
 _HEX = re.compile(r'-----BEGIN OpenVPN Static key V1-----(.*?)-----END OpenVPN Static key V1-----', re.S)
 _V2 = re.compile(r'-----BEGIN OpenVPN tls-crypt-v2 client key-----(.*?)-----END OpenVPN tls-crypt-v2 client key-----',
                  re.S)
+#: What a home server writes where its owner should have put the address.
+_BLANK = re.compile(r'<.*>|(?:your|my)[_-]?(?:server|vpn|public|external|wan)?[_-]?(?:ip|address|host|hostname|domain|server)(?:[_-]?\d+)?', re.I)
 _KEY = re.compile(r'-----BEGIN ((?:RSA |EC |DSA |ENCRYPTED )?PRIVATE KEY)-----.*?-----END \1-----', re.S)
 _FILE = re.compile(r'^[ \t]*(?:--)?remote[ \t]+[^\s#;]', re.M)
 _CLIENT = re.compile(r'^[ \t]*(?:--)?(?:client|tls-client|dev|dev-type|proto|ca|cert|secret|auth-user-pass|nobind|'
@@ -495,7 +497,7 @@ def _remotes(parts, seen):
                 raise UnblockError('ovpn_script' if name in SCRIPTS else _REFUSED.get(name, 'ovpn_setting'))
             if name != 'remote':
                 continue
-            if not values:
+            if not values or _BLANK.fullmatch(values[0]):
                 raise UnblockError('ovpn_no_remote')
             number = (values[1] if len(values) > 1 else common.get('port') or common.get('rport')
                       or seen.get('port') or seen.get('rport') or 1194)

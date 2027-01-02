@@ -82,7 +82,7 @@ def texts():
         login.replace(ca, public), head + block('ca', ca) + block('auth-user-pass', 'me\n  secret word '), head + block('ca', ca),
         full.replace(cert, other), full.replace(cert, old).replace(private, make.private(old_key)),
         full.replace(private, make.private(key, b'word')), full.replace(block('key', private), ''), full.replace('<ca>', '<ca'),
-        head + 'ca ca.crt\n', *(full + line + '\n' for line in (
+        head + 'ca ca.crt\n', login.replace('vpn.example.com', 'YOUR_SERVER_IP'), *(full + line + '\n' for line in (
             'up /bin/x', 'setenv opt up x', 'plugin x.so', 'dev tap', 'secret x', block('secret', make.STATIC), 'mode server', 'pkcs12 a.p12',
             'http-proxy 192.0.2.1 80', 'static-challenge "Code" 1', 'fragment 1300', 'compress lz4', 'auth none', 'cipher none', 'unheard-of 1',
             'setenv opt unheard-of 1', 'setenv opt fragment 1', 'verb "3', 'keepalive x y', 'verify-x509-name a name', "verb '3' # a word")))

@@ -174,6 +174,25 @@ class Reading(unittest.TestCase):
         self.refused('port 1194\nserver 10.8.0.0 255.255.255.0\nca ca.crt\n', 'ovpn_server_file')
         self.refused(FILE.replace('vpn.example.com', 'bad host$'), 'ovpn_setting', 'proto')
         self.refused(FILE.replace('vpn.example.com 1194', 'vpn.example.com 99999'), 'invalid_port')
+        for blank in ('YOUR_SERVER_IP', 'your-server', 'my-server-1', '<address>'):
+            self.refused(FILE.replace('vpn.example.com', blank), 'ovpn_no_remote')
+        self.assertEqual(openvpn.read(FILE.replace('vpn.example.com', 'myserver.example.org')).remotes[0].host, 'myserver.example.org')
+
+    def test_files_of_well_known_servers(self):
+        # Words of a home station, of OpenVPN Access Server and of a provider, without their addresses and keys.
+        synology = 'dev tun\ntls-client\n\nremote nas.example.org 1194\n\n# The "float" tells OpenVPN\n#float\npull\nproto udp\n' \
+                   'script-security 2\nreneg-sec 0\ncipher AES-256-CBC\ndata-ciphers "AES-256-CBC"\nauth SHA512\nauth-user-pass\n'
+        access = 'setenv FORWARD_COMPATIBLE 1\nclient\nserver-poll-timeout 4\nnobind\nremote a.example 1194 udp\nremote a.example 443 tcp\n' \
+                 'remote a.example 1194 udp\ndev tun\ndev-type tun\nremote-cert-tls server\ntls-version-min 1.2\nreneg-sec 604800\n' \
+                 'sndbuf 0\nrcvbuf 0\nauth-user-pass\ncomp-lzo no\nverb 3\nsetenv PUSH_PEER_INFO\nkey-direction 1\n' + block('tls-auth', STATIC)
+        provider = 'client\ndev tun\nproto udp\nremote 192.0.2.9 51820\nremote 192.0.2.9 80\nremote-random\nresolv-retry infinite\nnobind\n' \
+                   'cipher AES-256-GCM\nsetenv CLIENT_CERT 0\ntun-mtu 1500\nmssfix 0\npersist-key\npersist-tun\nreneg-sec 0\n' \
+                   'remote-cert-tls server\nauth-user-pass\n' + block('tls-crypt', STATIC)
+        for text, places, cipher in ((synology, 1, 'AES-256-CBC'), (access, 2, 'AES-256-GCM'), (provider, 2, 'AES-256-GCM')):
+            file = openvpn.read(text + block('ca', CA))
+            self.assertEqual((len(file.remotes), file.options['cipher'], file.login, file.inside), (places, cipher, True, False))
+            self.assertEqual(len(openvpn.build(file, username='a', password='b')), places)
+        self.refused(provider + block('ca', CA) + 'up /etc/openvpn/update-resolv-conf\n', 'ovpn_script')
 
     def test_damaged_and_finished_certificates(self):
         self.refused(FILE.replace(CA.split('\n')[3], 'AAAA'), 'ovpn_certificate')
