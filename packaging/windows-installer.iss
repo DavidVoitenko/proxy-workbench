@@ -82,13 +82,21 @@ UninstallDisplayIcon={app}\{#AppExeName}
 ChangesEnvironment=yes
 #endif
 
-[Languages]
-Name: "english"; MessagesFile: "compiler:Default.isl"
+; The language of Windows, for every start anew: nobody is asked, and a silent update stays silent. Without this a copy that
+; an older setup has installed would go on in English for ever.
+ShowLanguageDialog=no
+UsePreviousLanguage=no
+
+; packaging/windows_languages.py writes the list for a release. A check of the files alone needs English only.
+#ifndef LanguagesFile
+  #define LanguagesFile AddBackslash(SourcePath) + "windows-english.iss"
+#endif
+#include LanguagesFile
 
 #ifndef CiFilesOnly
 [Tasks]
-Name: "addtopath"; Description: "Add the command line tool to PATH"; GroupDescription: "Command line:"
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
+Name: "addtopath"; Description: "{cm:AddPath}"; GroupDescription: "{cm:PathGroup}"
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 #endif
 
 [Files]
@@ -114,6 +122,7 @@ Type: files; Name: "{app}\mihomo-windows-arm64-v*.zip"
 
 #ifndef CiFilesOnly
 [Icons]
+; These names are the same in every language: guides name them, and an update would leave the ones of another language behind.
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
 ; Windows has no menu bar item and the GUI executable has no console, so this
 ; is the way to stop the running application without the Task Manager.
@@ -135,9 +144,9 @@ Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; \
   ValueData: "{olddata};{app}"; Check: NeedsAddPath(ExpandConstant('{app}')); Tasks: addtopath; Flags: preservestringtype
 
 [Run]
-Filename: "{app}\{#AppExeName}"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent; Check: OrdinaryInstall
+Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent; Check: OrdinaryInstall
 ; Off unless the person ticks it. The browser opens as the person, never from a silent install or an update.
-Filename: "{#AppUrl}"; Description: "Open the page of the project on GitHub: free and open source"; Flags: shellexec nowait postinstall skipifsilent unchecked; Check: OrdinaryInstall
+Filename: "{#AppUrl}"; Description: "{cm:OpenProject}"; Flags: shellexec nowait postinstall skipifsilent unchecked; Check: OrdinaryInstall
 
 [UninstallRun]
 ; A running application holds its executable open and it could not be removed.
@@ -184,18 +193,17 @@ var
 begin
   Result := '';
   if ImageBusy(ExpandConstant('{app}\{#AppCliExeName}')) then begin
-    Result := 'Wait for the Proxy Workbench command to finish, then try again.';
+    Result := CustomMessage('WaitCommand');
     exit;
   end;
   Gui := ExpandConstant('{app}\{#AppExeName}');
   if not ImageBusy(Gui) then exit;
-  Result := 'Quit Proxy Workbench from the Start menu, then try again.';
+  Result := CustomMessage('QuitFirst');
   if not OrdinaryInstall then exit;
   if WizardSilent then begin
     if ExpandConstant('{param:PWBQUIT|0}') <> '1' then exit;
   end else
-    if MsgBox('Close Proxy Workbench to update it? This will stop the current connection.',
-              mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES then exit;
+    if MsgBox(CustomMessage('CloseToUpdate'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES then exit;
   // Use the installer payload. Never execute a file found in the chosen folder.
   Helper := ExpandConstant('{tmp}\{#AppCliExeName}');
   if not FileExists(Helper) then ExtractTemporaryFile('{#AppCliExeName}');
@@ -271,16 +279,25 @@ var
 begin
   Parameters := 'unblock undo --yes';
   if not UninstallSilent then
-    if MsgBox('Delete your servers, saved passwords, settings and results too?' + #13#10 + #13#10 +
-              'They cannot be brought back. Choose No to keep them for a later installation.',
+    if MsgBox(CustomMessage('DeleteData') + #13#10 + #13#10 + CustomMessage('DeleteHint'),
               mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
       Parameters := 'unblock undo --everything --yes';
   RunOwn('{#AppExeName}', '--quit --uninstall');
   if not RunOwn('{#AppCliExeName}', Parameters) then
     if not UninstallSilent then
-      MsgBox('Something could not be put back or deleted. Check in the settings of Windows: the proxy, the DNS servers' +
-             ' and the apps that start with Windows. Your data is in %LOCALAPPDATA%\proxy-workbench.',
-             mbInformation, MB_OK);
+      MsgBox(FmtMessage(CustomMessage('NotBack'), ['%LOCALAPPDATA%\proxy-workbench']), mbInformation, MB_OK);
+end;
+
+// The line that gives the proxy back at the next sign-in after a power cut. PutBack takes it out with the record of the
+// session. If the settings belong to another program by now, the record stays, but this program is gone and cannot run it.
+procedure ForgetReturn;
+var
+  Line: string;
+begin
+  if RegQueryStringValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\RunOnce',
+                         'ProxyWorkbenchReturnProxy', Line)
+     and (Pos(AnsiUppercase(ExpandConstant('{app}\')), AnsiUppercase(Line)) > 0) then
+    RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\RunOnce', 'ProxyWorkbenchReturnProxy');
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -289,6 +306,7 @@ var
 begin
   if CurUninstallStep <> usUninstall then exit;
   PutBack;
+  ForgetReturn;
   if not RegQueryStringValue(HKEY_CURRENT_USER, 'Software\Proxy Workbench', 'AddedPath', Added)
      or (CompareText(Added, ExpandConstant('{app}')) <> 0) then exit;
   if CurUninstallStep = usUninstall then

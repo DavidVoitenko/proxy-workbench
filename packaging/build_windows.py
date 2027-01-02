@@ -50,6 +50,7 @@ import pack_core
 from package_managers import CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, pe_info
 from windows_kit_format import PE_MACHINE_ARM64
 from release_manifest import ProvenanceError, build_manifest, write_manifest
+import windows_languages
 import windows_signing
 import signpath_windows
 from verify_delivery import (CheckError, child_environment, stop as stop_process,
@@ -231,9 +232,13 @@ def build_installer(root, dist, version, *, compiler=None, arm64=False):
     numeric = '.'.join(map(str, windows_signing.numeric_version(version)))
     arch = 'arm64' if arm64 else 'x64'
     flags = ['/DNativeArm64=1'] if arm64 else []
-    run([compiler, *flags, f'/DProductNumericVersion={numeric}', f'/DProductVersion={version}',
-         f'/DOutDir={dist}', f'/DSourceDir={dist}',
-         str(root / 'packaging' / 'windows-installer.iss')])
+    with tempfile.TemporaryDirectory() as temp:
+        # The command on the PATH can be a small stand-in of a package manager, far from the files of Inno Setup.
+        homes = [Path(compiler).resolve().parent, *(Path(hint).parent for hint in ISCC_HINTS)]
+        languages = windows_languages.write(temp, next((home for home in homes if (home / 'Languages').is_dir()), homes[0]))
+        run([compiler, *flags, f'/DProductNumericVersion={numeric}', f'/DProductVersion={version}',
+             f'/DOutDir={dist}', f'/DSourceDir={dist}', f'/DLanguagesFile={languages}',
+             str(root / 'packaging' / 'windows-installer.iss')])
     setup = Path(dist) / f'proxy-workbench-{version}-windows-{arch}-setup.exe'
     if not setup.is_file():
         raise BuildError(f'iscc reported success but {setup} is missing.')
