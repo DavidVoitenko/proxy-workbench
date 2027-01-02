@@ -52,8 +52,9 @@ function inDemoMode() {
 function guideSiteUrl(name, anchor = '', code = lang) {
   const siteCode = code === 'zh' ? 'zh-CN' : code;
   const suffix = !code || code === 'en' ? '' : '.' + siteCode;
+  const programSuffix = code === 'ru' ? '.ru' : '';
   const path = name.startsWith('program/')
-    ? '/' + name.slice('program/'.length) + suffix + '.html'
+    ? '/' + name.slice('program/'.length) + programSuffix + '.html'
     : '/start/' + name + suffix + '.html';
   return 'https://proxyworkbench.com' + path + (anchor || '');
 }
