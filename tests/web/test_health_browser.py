@@ -72,6 +72,12 @@ class HealthPage(unittest.TestCase):
         expect(first).to_contain_text('Begin with this: Servers')
         expect(self.page.locator('#ob-health-rows li')).to_have_count(8)
         self.assertEqual(self.sent('health.check'), [dict(action='health.check')])
+        # The state comes every two seconds. Whoever works with the keyboard stays where he is.
+        first.get_by_role('button').focus()
+        before = len(self.sent('state'))
+        while len(self.sent('state')) < before + 2:
+            self.page.wait_for_timeout(200)
+        self.assertEqual(self.page.evaluate('document.activeElement.textContent'), 'Download fresh lists')
         # The button does its work, waits for the end of it, and only then is everything looked at again.
         order, self.stub.steps = self.stub.calls, 2
         self.stub.replies['public.collect'] = lambda body: self.stub.job('public.collect', lambda: self.stub.replies.update({'health.check': answer(lists=('ok', 'fresh', ''))}))

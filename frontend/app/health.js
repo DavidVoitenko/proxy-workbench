@@ -251,15 +251,18 @@
 
   // ---- Together ------------------------------------------------------------------------
 
+  function drawDoor() {
+    const wants = view?.session?.reason === 'sign_in_first' && view.session.phase !== 'connected';
+    door.hidden = !wants;
+    $('ob-again')?.classList.toggle('ob-go', !wants);        // Trying again before the sign-in is in vain.
+    $('ob-again')?.classList.toggle('ob-quiet', wants);
+  }
   function draw() {
     drawCheck();
     drawSignIn();
     drawBreak();
     drawPast();
-    const wants = view?.session?.reason === 'sign_in_first' && view.session.phase !== 'connected';
-    door.hidden = !wants;
-    $('ob-again')?.classList.toggle('ob-go', !wants);        // Trying again before the sign-in is in vain.
-    $('ob-again')?.classList.toggle('ob-quiet', wants);
+    drawDoor();
   }
 
   // The panel and its tile stand beside the repair of the internet, before the page sorts its panels.
@@ -295,7 +298,7 @@
   globalThis.pwbHealthState = now => {
     const fresh = !view;
     view = now;
-    draw();
+    drawDoor();         // The rest does not depend on the state, and a button that is drawn anew loses the focus of the keyboard.
     // A window that was opened before this page was loaded.
     if (fresh) call('sign_in.status').then(reply => { if (reply?.ok && !wifi) { wifi = reply; draw(); watchSignIn(); } }, () => {});
   };
