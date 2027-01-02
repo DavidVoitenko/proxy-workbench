@@ -1,7 +1,7 @@
 // Two lines of the first page. After a connection: how long it was, through which country and how much came and went.
 // After a search that has found nothing: whether the servers themselves work. Both answers are on this computer already.
 function createSessionEnd(kit) {
-  const {el, act, task, countryName, size, span, part, session, auto, state} = kit;
+  const {el, act, countryName, size, span, part, session, auto, state} = kit;
   const label = (key, values) => kit.label('ended.' + key, values);
   if (!part('session-end')) return {render() {}};
   const card = el('ended'), robots = el('robots');
@@ -38,7 +38,8 @@ function createSessionEnd(kit) {
       const silent = draw(), now = [session().phase, auto().running, auto().code].join();
       if (now === asked) return;
       asked = now;
-      if (silent) task('lists.robots').then(reply => { lists = reply; draw(); }, () => {});
+      // Only a look: nothing has changed, so the state need not be read again.
+      if (silent) api('/api/unblock', {action: 'lists.robots'}).then(reply => { if (reply?.ok) { lists = reply; draw(); } }, () => {});
     },
     language: draw,
   };

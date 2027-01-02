@@ -12,7 +12,7 @@ from __future__ import annotations
 from contextlib import suppress
 import time
 
-from ..jobs import action, blocking, job
+from ..jobs import action
 
 #: Shorter than this nobody has used it, and the line would only be in the way.
 WORTH = 60
@@ -53,11 +53,11 @@ def forget(service):
     service.last_session = None
 
 
-@job('lists.robots', wait=True, key='lists.robots')
-async def robots(service, job):
+@action('lists.robots')
+def robots(service):
     """Reads the signed short list from the disk. Nothing is asked from the network."""
     from ...nodes import opens, reliable
-    snapshot = await blocking(reliable.current, service.folder)
+    snapshot = reliable.current(service.folder)
     at = opens.parse_utc(snapshot.stamp) if snapshot else None
     if at is None:
         return dict(at=None, count=0, recent=False)

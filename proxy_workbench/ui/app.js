@@ -32775,9 +32775,15 @@ function createUsual(kit) {
     if (action === 'save_options') return act(kit.running() ? 'start' : action, fields);
     return action === 'ads.block' ? task(action, fields) : act(action, fields);
   }
+  // Only a look: nothing has changed, so the state need not be read again.
+  async function look() {
+    const reply = await api('/api/unblock', {action: 'usual'});
+    if (reply?.ok !== true) throw kit.fault(reply?.code);
+    return list(reply.rows);
+  }
   async function read() {
     asked = true;
-    rows = list((await act('usual')).rows);
+    rows = await look();
     draw();
   }
   function change(chosen) {
@@ -32840,7 +32846,7 @@ function createUsual(kit) {
     render() {
       const trouble = !el('helps').hidden;
       if (!trouble && !sheet.open) asked = false;
-      else if (trouble && !asked) { asked = true; act('usual').then(reply => { rows = list(reply.rows); drawHelp(); }, () => {}); }
+      else if (trouble && !asked) { asked = true; look().then(found => { rows = found; drawHelp(); }, () => {}); }
     },
     language() { if (rows) draw(); },
   };
@@ -32848,7 +32854,7 @@ function createUsual(kit) {
 // Two lines of the first page. After a connection: how long it was, through which country and how much came and went.
 // After a search that has found nothing: whether the servers themselves work. Both answers are on this computer already.
 function createSessionEnd(kit) {
-  const {el, act, task, countryName, size, span, part, session, auto, state} = kit;
+  const {el, act, countryName, size, span, part, session, auto, state} = kit;
   const label = (key, values) => kit.label('ended.' + key, values);
   if (!part('session-end')) return {render() {}};
   const card = el('ended'), robots = el('robots');
@@ -32885,7 +32891,8 @@ function createSessionEnd(kit) {
       const silent = draw(), now = [session().phase, auto().running, auto().code].join();
       if (now === asked) return;
       asked = now;
-      if (silent) task('lists.robots').then(reply => { lists = reply; draw(); }, () => {});
+      // Only a look: nothing has changed, so the state need not be read again.
+      if (silent) api('/api/unblock', {action: 'lists.robots'}).then(reply => { if (reply?.ok) { lists = reply; draw(); } }, () => {});
     },
     language: draw,
   };

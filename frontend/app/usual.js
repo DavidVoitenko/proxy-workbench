@@ -23,9 +23,15 @@ function createUsual(kit) {
     if (action === 'save_options') return act(kit.running() ? 'start' : action, fields);
     return action === 'ads.block' ? task(action, fields) : act(action, fields);
   }
+  // Only a look: nothing has changed, so the state need not be read again.
+  async function look() {
+    const reply = await api('/api/unblock', {action: 'usual'});
+    if (reply?.ok !== true) throw kit.fault(reply?.code);
+    return list(reply.rows);
+  }
   async function read() {
     asked = true;
-    rows = list((await act('usual')).rows);
+    rows = await look();
     draw();
   }
   function change(chosen) {
@@ -88,7 +94,7 @@ function createUsual(kit) {
     render() {
       const trouble = !el('helps').hidden;
       if (!trouble && !sheet.open) asked = false;
-      else if (trouble && !asked) { asked = true; act('usual').then(reply => { rows = list(reply.rows); drawHelp(); }, () => {}); }
+      else if (trouble && !asked) { asked = true; look().then(found => { rows = found; drawHelp(); }, () => {}); }
     },
     language() { if (rows) draw(); },
   };
