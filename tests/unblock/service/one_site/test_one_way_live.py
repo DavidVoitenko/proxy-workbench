@@ -1,4 +1,4 @@
-"""One way for all names of a page, with the real service, the real core and real TLS pages.
+"""One way for all names of a page, and a server of its own for one site, with the real service, core and TLS pages.
 
 Everything stays on this computer. Who answers tells the way: the names lead to 127.0.0.1 here and to ::1 behind the
 server, and a different page stands at each. Needs PROXY_WORKBENCH_TEST_CORE_DATA and port 443, because only pages on
@@ -27,7 +27,7 @@ from proxy_workbench.unblock.connection import runtime
 from proxy_workbench.unblock.nodes import profile
 from proxy_workbench.unblock.servers import server
 from proxy_workbench.unblock.service import service, sites
-from proxy_workbench.unblock.service.one_site import first_way
+from proxy_workbench.unblock.service.one_site import fit
 from tests.unblock.nodes import test_unblock_profile as model
 from tests.unblock.service import test_unblock_service as base
 from tests.unblock.service.test_unblock_service import PASSWORD, link, until
@@ -46,7 +46,7 @@ def free_port():
 
 
 @unittest.skipUnless(base.LIVE, 'PROXY_WORKBENCH_TEST_CORE_DATA is not set')
-class OneWay(unittest.TestCase):
+class Live(unittest.TestCase):
     def setUp(self):
         from proxy_workbench.vpn.distribution import resolve_pinned
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))).resolve()
@@ -75,6 +75,7 @@ class OneWay(unittest.TestCase):
             def _context(self, kind):
                 return trust
         self.enterContext(mock.patch.object(sites.Sites, 'network', Through))
+        self.enterContext(mock.patch.object(fit._Through, '_context', Through._context))
         # The names of the test are nowhere in the world. Our own resolver sends whatever is asked directly to 127.0.0.1.
         names, build = model.Names(), profile.build
         self.addCleanup(names.close)
@@ -127,13 +128,16 @@ class OneWay(unittest.TestCase):
         self.addCleanup(found.shutdown)
         return found.server_address[1]
 
-    def far(self, check):
-        """The server of the person: one more core, in which every name leads to the other page."""
-        port, folder = free_port(), self.folder / 'far'
+    def far(self, name='Far', *closed):
+        """A server of the person: one more core, in which every name leads to the other page. It refuses those in `closed`."""
+        port, folder = free_port(), self.folder / name
         folder.mkdir()
         names = {**dict.fromkeys((*FOUR, FIFTH, OTHER), '::1'), 'check.example': '127.0.0.1'}
+        for site in closed:
+            names.pop(site)                     # Else the rule would see the address and not the name.
         (folder / 'config.json').write_text(json.dumps({
-            'mode': 'rule', 'log-level': 'silent', 'ipv6': True, 'rules': ['MATCH,DIRECT'], 'hosts': names,
+            'mode': 'rule', 'log-level': 'silent', 'ipv6': True, 'hosts': names,
+            'rules': [*(f'DOMAIN,{site},REJECT' for site in closed), 'MATCH,DIRECT'],
             'listeners': [{'name': 'in', 'type': 'shadowsocks', 'port': port, 'listen': '127.0.0.1',
                            'cipher': 'aes-128-gcm', 'password': PASSWORD, 'udp': False}]}))
         process = subprocess.Popen([self.binary, '-d', str(folder), '-f', str(folder / 'config.json')],
@@ -145,14 +149,15 @@ class OneWay(unittest.TestCase):
             with socket.socket() as probe:
                 return probe.connect_ex(('127.0.0.1', port)) == 0
         until(ready)
-        return link('Far', port, host='127.0.0.1')
+        return link(name, port, host='127.0.0.1')
 
     def open(self, name):
         """A page that stays open, like in a browser: (the connection, who answered)."""
         raw = socket.create_connection(('127.0.0.1', self.port), 10)
         self.addCleanup(raw.close)
         raw.sendall(f'CONNECT {name}:443 HTTP/1.1\r\nHost: {name}:443\r\n\r\n'.encode())
-        self.assertIn(b' 200 ', raw.recv(4096))
+        if b' 200 ' not in raw.recv(4096):
+            raise ConnectionError(name)
         page = self.trust.wrap_socket(raw, server_hostname=name)
         self.addCleanup(page.close)
         page.sendall(f'GET / HTTP/1.1\r\nHost: {name}\r\n\r\n'.encode())
@@ -175,7 +180,8 @@ class OneWay(unittest.TestCase):
                     break
         return found
 
-    def test_a_page_with_four_names_goes_one_way_and_comes_back_together(self):
+    def service(self, *keys, **options):
+        """The service of an empty folder with these keys, connected."""
         check = self.web('check', '127.0.0.1', socket.AF_INET)
         found = service.Service(
             self.data, extra=dict(test_url=f'http://check.example:{check}/generate_204'),
@@ -187,10 +193,18 @@ class OneWay(unittest.TestCase):
             reply = found.act({'action': action, **fields})
             self.assertTrue(reply['ok'], reply)
             return reply
-        act('add', text=self.far(check))
-        act('save_options', first_way=True)
+        for key in keys:
+            act('add', text=key)
+        if options:
+            act('save_options', **options)
         act('start', system_proxy=False)
         self.port = until(lambda: (view := act('state')['session'])['phase'] == 'connected' and view['port'], 60)
+        return found, act
+
+
+class OneWay(Live):
+    def test_a_page_with_four_names_goes_one_way_and_comes_back_together(self):
+        found, act = self.service(self.far(), first_way=True)
         session = found.connection.session
         until(lambda: session.options.first_login, 30)
 
@@ -225,6 +239,60 @@ class OneWay(unittest.TestCase):
         self.assertEqual(self.ways(*FOUR, FIFTH, OTHER), dict.fromkeys((*FOUR, FIFTH, OTHER), 'server'))
         for page, _ in [*open_pages, (page, who)]:
             page.close()
+        act('stop')
+        until(lambda: act('state')['session']['phase'] == 'stopped', 30)
+
+
+class Pinned(Live):
+    def test_another_server_for_a_site_and_a_pin_that_opens_at_once(self):
+        self.refused.clear()
+        found, act = self.service(self.far('First', 'shop.example'), strategy='fallback')
+        session, names = found.connection.session, {}
+
+        def job(action, **fields):
+            ident = act(action, **fields, **{'async': True})['job']
+            row = until(lambda: next(row for row in act('state')['jobs'] if row['id'] == ident and row['state'] != 'running'), 60)
+            self.assertEqual(row['state'], 'done', row)
+            return row['result']
+
+        def opens(site):
+            with suppress(OSError):
+                page, who = self.open(site)
+                page.close()
+                return who == 'server'
+            return False
+
+        def about():
+            pins = session.loaded
+            return dict(saved=found.pins.saved(), loaded=(pins.site_pins, pins.pin_exits), exits=session._site_exits, current=session._current,
+                        groups={name: group.members for name, group in session._groups.items()}, state=session._state,
+                        health={node.name: (row := session._health.get(node.key)) and (row.ok, row.code) for node in session._live},
+                        waiting=found.pins._waiting, chosen=session._chosen)
+        begun = time.monotonic()
+
+        def soon(ready, what):
+            try:
+                until(ready, 30)
+            except AssertionError:
+                self.fail(f'{what}: {about()}')
+            finally:
+                print(f'{time.monotonic() - begun:6.2f} {what}')
+        self.assertFalse(opens('shop.example'))
+        act('add', text=self.far('Second'))
+        names.update({row['name']: row['id'] for row in act('state')['nodes']})
+        moved = job('sites.retry', site='shop.example')
+        self.assertEqual((moved['changed'], moved['current']), (True, names['Second']))
+        soon(lambda: opens('shop.example'), 'the site opens through the second server')
+        # The pin closes only this site, because its server refuses it.
+        act('site.pin', site='shop.example', id=names['First'])
+        soon(lambda: not opens('shop.example'), 'the pinned server refuses the site')
+        soon(lambda: opens(OTHER), 'another site is not hit by the pin')
+        act('site.pin.answer', site='shop.example', choice='switch', id=names['Second'])
+        soon(lambda: opens('shop.example'), 'the site opens through the server to which it was changed')
+        act('site.unpin', site='shop.example')
+        soon(lambda: opens('shop.example'), 'without the pin')
+        act('site.pin', site=OTHER, id=names['First'])
+        soon(lambda: opens(OTHER), 'a pin to the server that is not in use opens too')
         act('stop')
         until(lambda: act('state')['session']['phase'] == 'stopped', 30)
 
