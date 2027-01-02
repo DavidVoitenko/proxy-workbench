@@ -1439,7 +1439,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
         parser.error(tr('--port должен быть от 0 до 65535', '--port must be between 0 and 65535'))
-    with _termination_request() as stopping:
+    from proxy_workbench.base import asked
+    with _termination_request() as stopping, asked.session(args.data):
         os.umask(0o077)
         update_checked = desktop_updates.allow_startup(args.data, interactive=not args.no_browser)
         if not update_checked:
