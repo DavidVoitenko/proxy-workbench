@@ -183,7 +183,7 @@ def read(text, nodes):
         second = None if second is None else _port(second)
         if type(pin) is not str or not re.fullmatch('[0-9a-f]{32}', pin):
             raise ValueError
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError, RecursionError):
         raise UnblockError('invalid_link') from None
     pairs = [(node, node.replace(server=address, port=number)) for node in members]
     if second is not None:

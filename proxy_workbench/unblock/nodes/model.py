@@ -162,7 +162,7 @@ class Node:
 
     @classmethod
     def build(cls, options, name='', source='personal'):
-        if type(options) is not dict or options.get('type') not in IMPORT_FIELDS:
+        if type(options) is not dict or type(options.get('type')) is not str or options['type'] not in IMPORT_FIELDS:
             raise UnblockError('unsupported_type')
         clean = {key: value for key, value in options.items() if value is not None}
         if clean.keys() - IMPORT_FIELDS[clean['type']]:

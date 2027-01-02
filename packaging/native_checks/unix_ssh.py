@@ -59,8 +59,10 @@ def start_server(machine, folder, user, public, host_private):
     private(home / 'sshd.log', '')              # The server writes as root and must not own it.
     if sys.platform == 'linux' and not Path(SEPARATION).exists():
         machine.change('separation', ['/bin/mkdir', '-m', '0755', SEPARATION], [['/bin/rmdir', SEPARATION]])
-    end = f'kill "$(cat {home}/sshd.pid)" && while [ -e {home}/sshd.pid ]; do sleep .1; done'
-    machine.change('server', [SSHD, '-f', f'{home}/sshd_config', '-E', f'{home}/sshd.log'], [['/bin/sh', '-c', end]])
+    end = ('pid=$(cat "$1/sshd.pid" 2>/dev/null) || exit 0; kill "$pid" 2>/dev/null || exit 0; '
+           'i=0; while [ -e "$1/sshd.pid" ] && [ "$i" -lt 50 ]; do sleep .1; i=$((i+1)); done; '
+           'if [ -e "$1/sshd.pid" ]; then kill -9 "$pid" 2>/dev/null || true; fi')
+    machine.change('server', [SSHD, '-f', f'{home}/sshd_config', '-E', f'{home}/sshd.log'], [['/bin/sh', '-c', end, '_', str(home)]])
     try:
         wait(lambda: _banner(NODE_IP, SSH_PORT), 'ssh_server_unavailable', 30)
     except CheckFailed as exc:
@@ -96,37 +98,42 @@ def run():
         for address in (NODE_IP, TARGET_IP):
             add_alias(machine, address)
         authority = Authority(folder, (SERVICE_NAME,))
+        previous_cert = os.environ.get('SSL_CERT_FILE')
         os.environ['SSL_CERT_FILE'] = str(authority.root)
-        host_private, host_public = key_pair()
-        identity, public = key_pair()
-        home = start_server(machine, folder, user, public, host_private)
-        key = private(folder / 'identity', identity)
-        pinned = private(folder / 'host.pub', host_public + '\n', 0o644)
-        other = private(folder / 'other.pub', key_pair()[1] + '\n', 0o644)
-        arguments = ['ssh-port', '--server', NODE_IP, '--ssh-port', str(SSH_PORT), '--user', user, '--identity', str(key),
-                     '--server-key', str(pinned), '--allow', f'{SERVICE_NAME}={TARGET_IP}:{SERVICE_PORT}']
-        command = [sys.executable, '-B', '-m', 'proxy_workbench']
+        try:
+            host_private, host_public = key_pair()
+            identity, public = key_pair()
+            home = start_server(machine, folder, user, public, host_private)
+            key = private(folder / 'identity', identity)
+            pinned = private(folder / 'host.pub', host_public + '\n', 0o644)
+            other = private(folder / 'other.pub', key_pair()[1] + '\n', 0o644)
+            arguments = ['ssh-port', '--server', NODE_IP, '--ssh-port', str(SSH_PORT), '--user', user, '--identity', str(key),
+                         '--server-key', str(pinned), '--allow', f'{SERVICE_NAME}={TARGET_IP}:{SERVICE_PORT}']
+            command = [sys.executable, '-B', '-m', 'proxy_workbench']
 
-        # A key that others can read is not used at all.
-        key.chmod(0o644)
-        require(Session(command, arguments).once() == (2, {'code': 'private_identity_required'}), 'shared_key_accepted')
-        key.chmod(0o600)
+            # A key that others can read is not used at all.
+            key.chmod(0o644)
+            require(Session(command, arguments).once() == (2, {'code': 'private_identity_required'}), 'shared_key_accepted')
+            key.chmod(0o600)
 
-        with Service(authority.server, (TARGET_IP, SERVICE_PORT)) as service:
-            started, path = time.monotonic(), secrets.token_hex(12)
-            try:
-                refuse_other_server(command, arguments, other)
-                report = exercise(command, arguments, str(authority.root),
-                                  dict(path=path, body=service.answer('/' + path)), processes=ssh_clients, one_client=True)
-            finally:
-                log = server_log(home)
-                print(log, file=sys.stderr)
-            # The service saw the built-in GET and ours, both after a login with the key.
-            require([row[1] for row in service.seen] == ['/', '/' + path], 'service_requests_wrong')
-        logins = log.count(f'Accepted publickey for {user} ')
-        require(logins == 2, 'server_login_not_recorded')
-        with suppress(KeyError):
-            del os.environ['SSL_CERT_FILE']
+            with Service(authority.server, (TARGET_IP, SERVICE_PORT)) as service:
+                started, path = time.monotonic(), secrets.token_hex(12)
+                try:
+                    refuse_other_server(command, arguments, other)
+                    report = exercise(command, arguments, str(authority.root),
+                                      dict(path=path, body=service.answer('/' + path)), processes=ssh_clients, one_client=True)
+                finally:
+                    log = server_log(home)
+                    print(log, file=sys.stderr)
+                # The service saw the built-in GET and ours, both after a login with the key.
+                require([row[1] for row in service.seen] == ['/', '/' + path], 'service_requests_wrong')
+            logins = log.count(f'Accepted publickey for {user} ')
+            require(logins == 2, 'server_login_not_recorded')
+        finally:
+            if previous_cert is None:
+                os.environ.pop('SSL_CERT_FILE', None)
+            else:
+                os.environ['SSL_CERT_FILE'] = previous_cert
     return dict(ok=True, platform=sys.platform, key_logins=logins, seconds=round(time.monotonic() - started),
                 shared_key='refused', other_server='refused', restored=True, **report)
 

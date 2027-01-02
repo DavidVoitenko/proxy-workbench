@@ -129,7 +129,7 @@ def _open_phone(key, sealed):
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     try:
         document = json.loads(AESGCM(key).decrypt(sealed[:12], sealed[12:], _SEAL))
-    except InvalidTag:
+    except (InvalidTag, ValueError, RecursionError):
         raise UnblockError('invalid_reply') from None
     rows = document.get('nodes') if type(document) is dict and document.get('pwbpool') == 2 else None
     if type(rows) is not list or not 1 <= len(rows) <= MAX_FINDS or any(type(row) is not dict for row in rows):

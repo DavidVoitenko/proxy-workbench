@@ -172,14 +172,14 @@ def windows_files(c, w):
     query = c.WinDLL('ntdll').NtQueryInformationProcess
     query.argtypes, query.restype = [w.HANDLE, c.c_int, c.c_void_p, w.ULONG, c.POINTER(w.ULONG)], c.c_ulong
     with open(os.devnull, 'rb') as known:
-        size, needed = 65536, w.ULONG()
-        while True:
+        size, needed, status = 65536, w.ULONG(), 0xC0000004
+        while size <= 1 << 24:
             raw = c.create_string_buffer(size)
             status = query(w.HANDLE(-1), 51, raw, size, c.byref(needed))      # ProcessHandleInformation
             if status != 0xC0000004:        # STATUS_INFO_LENGTH_MISMATCH
                 break
             size = max(2 * size, needed.value)
-        if status or size > 1 << 24:
+        if status:
             raise OSError(f'cannot read the open handles: {status:#x}')
         many = c.c_size_t.from_buffer(raw).value
         rows = (Entry * many).from_buffer(raw, 2 * c.sizeof(c.c_size_t))

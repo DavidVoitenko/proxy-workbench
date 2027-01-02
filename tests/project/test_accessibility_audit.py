@@ -41,3 +41,12 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(caught.exception.code, 2)
             run.assert_not_called()
             self.assertFalse(report.exists())
+
+    def test_russian_roadmap_links_accessibility_to_russian_guide(self):
+        import json
+        root = Path(__file__).resolve().parents[2]
+        roadmap = json.loads((root / 'docs/development/roadmap-data.js').read_text('utf-8').removeprefix('const roadmapItems = ').removesuffix(';\n'))
+        item = next(row for row in roadmap if row['id'] == 'core-2-7')
+        self.assertEqual(item['guide'], 'accessibility.ru.md')
+        functions = (root / 'docs/development/functions-data.js').read_text('utf-8')
+        self.assertIn('"accessibility.ru.md": "!program/accessibility.ru.md"', functions)

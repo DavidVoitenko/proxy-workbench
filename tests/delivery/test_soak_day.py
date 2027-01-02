@@ -115,6 +115,21 @@ class Report(unittest.TestCase):
                 self.assertGreater(len(json.loads(values)), 90)
                 self.assertGreaterEqual(float(high), max(json.loads(values)))
 
+    def test_empty_part_file_returns_failure_and_writes_report(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            whole = parts(minutes=2, of=2)
+            first = home / 'part-1.jsonl'
+            first.write_text('\n'.join(map(json.dumps, (whole[0]['head'], *whole[0]['rows'], whole[0]['tail']))), 'utf-8')
+            second = home / 'part-2.jsonl'
+            second.write_text('', 'utf-8')
+            with redirect_stdout(io.StringIO()):
+                code = day['main'](['report', str(first), str(second), '--out', str(home / 'report')])
+            self.assertEqual(code, 1)
+            page = (home / 'report/day.md').read_text('utf-8')
+            self.assertIn('## A day without slowing down', page)
+            self.assertIn('complete run', page)
+
     def test_the_workflow_is_a_whole_day_and_each_part_waits_for_the_one_before(self):
         start = (ROOT / '.github/workflows/soak.yml').read_text('utf-8')
         self.assertIn('uses: ./.github/workflows/soak-day.yml\n', start)

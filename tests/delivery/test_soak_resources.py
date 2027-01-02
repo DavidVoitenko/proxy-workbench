@@ -165,6 +165,53 @@ class DesktopWeek(unittest.TestCase):
         with patch.object(sys, 'platform', 'plan9'), self.assertRaises(OSError):
             soak['process_snapshot']()
 
+    def test_windows_files_bounds_handle_query_buffer_before_allocation(self):
+        import ctypes
+        allocated = []
+
+        class FakeC:
+            c_size_t = ctypes.c_size_t
+            c_int = int
+            c_void_p = object
+            c_ulong = int
+            Structure = ctypes.Structure
+
+            @staticmethod
+            def sizeof(_):
+                return 8
+
+            @staticmethod
+            def POINTER(t):
+                return t
+
+            @staticmethod
+            def byref(obj):
+                return obj
+
+            @staticmethod
+            def create_string_buffer(size):
+                allocated.append(size)
+                if size > 1 << 24:
+                    raise MemoryError(f'buffer too large: {size}')
+                return bytearray(size)
+
+            @staticmethod
+            def WinDLL(_):
+                def query(_handle, _info, _buf, _size, needed):
+                    needed.value = 1 << 26
+                    return 0xC0000004
+                return Mock(NtQueryInformationProcess=query)
+
+        class FakeW:
+            HANDLE = lambda v: v
+            DWORD = ctypes.c_uint32
+            ULONG = lambda: Mock(value=0)
+
+        fake_msvcrt = Mock(get_osfhandle=lambda fd: 1)
+        with patch.dict(sys.modules, {'msvcrt': fake_msvcrt}), self.assertRaises(OSError):
+            soak['windows_files'](FakeC, FakeW)
+        self.assertTrue(all(size <= 1 << 24 for size in allocated), allocated)
+
     def test_gate_checks_each_resource_and_teardown_independently(self):
         check = soak['week_growth']
         proc = dict(BASE, sockets=1, children=0)

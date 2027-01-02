@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+from contextlib import suppress
 import ctypes as c
 from ctypes import wintypes as w
 import hashlib
@@ -145,16 +146,21 @@ def listen(program, language, folder):
             time.sleep(3)
             return screen_reader.go(reader, way, language)
         except BaseException:
+            shot = str(folder / f'screen-{language}.png').replace("'", "''")
             picture = ('Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[Windows.Forms.SystemInformation]::VirtualScreen;'
                        '$p=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($p).CopyFromScreen($b.Location,'
-                       f"[Drawing.Point]::Empty,$b.Size); $p.Save('{folder / f'screen-{language}.png'}')")
+                       f"[Drawing.Point]::Empty,$b.Size); $p.Save('{shot}')")
             subprocess.run(['powershell.exe', '-NoProfile', '-Command', picture], capture_output=True, timeout=60)
             raise
         finally:
-            shutil.copyfile(reader.log, folder / f'nvda-{language}.log')
             if browser:
-                subprocess.run(['taskkill', '/F', '/T', '/PID', str(browser.pid)], capture_output=True, timeout=30)
-            reader.close()
+                with suppress(OSError, subprocess.SubprocessError):
+                    subprocess.run(['taskkill', '/F', '/T', '/PID', str(browser.pid)], capture_output=True, timeout=30)
+            with suppress(OSError, subprocess.SubprocessError):
+                reader.close()
+            if reader.log.is_file():
+                with suppress(OSError):
+                    shutil.copyfile(reader.log, folder / f'nvda-{language}.log')
 
 
 def run(out):

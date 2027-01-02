@@ -49428,6 +49428,7 @@ function setupDiagnosticsListeners() {
     const waiting = new Map();
     let timer;
     let later;
+    let again;
     let arrived = 0;
     const speak = () => {
       // A control that got the focus after the change is described by the new text, and once is enough.
@@ -49436,11 +49437,21 @@ function setupDiagnosticsListeners() {
         && !(described.includes(source.id) && arrived >= waiting.get(source) - 50)).map(source => source.textContent.trim());
       waiting.clear();
       if (!words.length) return;
-      said.textContent = words.map(text => /\p{P}$/u.test(text) ? text : text + '.').join(' ');
+      const next = words.map(text => /\p{P}$/u.test(text) ? text : text + '.').join(' ');
       clearTimeout(later);
+      clearTimeout(again);
+      if (said.textContent === next) {
+        said.textContent = '';
+        again = setTimeout(() => {
+          said.textContent = next;
+          later = setTimeout(() => { said.textContent = ''; }, 10000);
+        }, 50);
+        return;
+      }
+      said.textContent = next;
       later = setTimeout(() => { said.textContent = ''; }, 10000);
     };
-    const soon = () => { clearTimeout(timer); timer = setTimeout(speak, 700); };
+    const soon = () => { clearTimeout(timer); clearTimeout(again); timer = setTimeout(speak, 700); };
     document.addEventListener('focusin', () => {
       arrived = performance.now();
       if (waiting.size) soon();
