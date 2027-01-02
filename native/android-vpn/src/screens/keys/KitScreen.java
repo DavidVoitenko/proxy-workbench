@@ -134,6 +134,9 @@ public final class KitScreen extends Screen {
         checking = true;
     }
 
+    /** leave() has ended the check, so it begins once more. */
+    @Override public void resumed() { if (!opened && !checking) redraw(); }
+
     @Override public void leave() {
         checking = false;
         super.leave();
