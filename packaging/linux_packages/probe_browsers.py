@@ -5,15 +5,18 @@ browser opens one address. A small proxy of this script notes who has asked it.
 """
 from __future__ import annotations
 
+import contextlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 SCHEMA = 'org.gnome.system.proxy'
 HITS = []
@@ -57,14 +60,22 @@ def setting(place, port):
 def asks(name, program, env):
     HITS.clear()
     url = f'http://pwb-{name}.invalid/'
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         command = ([program, '--headless', '--no-remote', '--profile', folder, '--screenshot', folder + '/a.png', url] if 'firefox' in name else
                    [program, '--headless=new', '--no-sandbox', '--disable-gpu', '--user-data-dir=' + folder, '--dump-dom', url])
-        try:
-            subprocess.run(command, env=env, capture_output=True, timeout=40)
-        except subprocess.TimeoutExpired:
-            pass
-    return any(f'pwb-{name}.invalid' in hit for hit in HITS)
+        child = subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        end = time.monotonic() + 15
+        while child.poll() is None and time.monotonic() < end and not hit(name):
+            time.sleep(.1)
+        with contextlib.suppress(OSError):
+            os.killpg(child.pid, signal.SIGKILL)
+        child.wait()
+        time.sleep(.2)
+    return hit(name)
+
+
+def hit(name):
+    return any(f'pwb-{name}.invalid' in row for row in HITS)
 
 
 def main():
