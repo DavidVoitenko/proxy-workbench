@@ -6,6 +6,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 - **[Домашний интернет в поездке](docs/start/home-exit.ru.md#meeting) теперь и без открытого порта.** Провайдер не даёт дому своего адреса или дома два роутера подряд? Компьютер и телефон найдут друг друга через точку встречи, а дальше общаются напрямую. Сменился адрес дома, а код остаётся прежним. Так же можно [поделиться интернетом с близким](docs/vpn/access-for-others.ru.md#поделиться-без-открытого-порта). Точка встречи узнаёт адреса обеих сторон, но не видит трафик, и некоторые сети встретиться не могут: программа скажет об этом сразу. Если вы скрываете свой адрес, она спросит, прежде чем открыть выход.
 - **[Your home internet while travelling](docs/start/home-exit.md#meeting) now works without an open port too.** Does your provider give your home no address of its own, or are there two routers in a row? The computer and the phone find each other through a meeting point and then talk directly. When the address of your home changes, the code stays the same. You can [share your internet with someone close](docs/vpn/access-for-others.md#share-without-an-open-port) the same way. The meeting point learns the addresses of both sides but does not see the traffic, and some networks cannot meet: the app says so at once. If you hide your address, it asks before it opens the exit.
+- **[Установка на телефон по кабелю](docs/start/phone-android.ru.md#by-cable)** исправлена для Android 10 и новее: система отказывалась от нашей команды. То же касалось телевизоров.
+- **[Installing on a phone by cable](docs/start/phone-android.md#by-cable)** is fixed for Android 10 and newer: the system refused our command. Televisions were affected too.
 
 ## [4.7.0] — 2026-12-30
 
