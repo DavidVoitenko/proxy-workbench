@@ -344,10 +344,20 @@ async def pipe(reader, writer, idle, on_bytes=None, state=None, on_chunk=None, *
     A relay supplies shared state and handles failures in both directions.
     Standalone pipes close their own writer on failure.
     """
-    total = 0
+    total, wait, loop = 0, idle, asyncio.get_running_loop()
     try:
         while True:
-            data = await asyncio.wait_for(reader.read(65536), idle)
+            try:
+                data = await asyncio.wait_for(reader.read(65536), wait)
+            except asyncio.TimeoutError:
+                # The client of a long download is silent. Only a connection that is quiet both ways is idle.
+                wait = idle - (loop.time() - state['moved']) if state and 'moved' in state else 0
+                if wait <= 0:
+                    raise
+                continue
+            wait = idle
+            if state is not None:
+                state['moved'] = loop.time()
             if not data:
                 if state is not None:
                     state['eof'] = True
@@ -573,6 +583,14 @@ class GatewayRelayMixin:
         def sent_bytes(total):
             state['sent'] = True
 
+        async def answer():
+            # The answer comes after the body, and a large upload may take longer than the wait for one.
+            while True:
+                sent = exchange.bytes['bytes_up']
+                reply = await response_head(upstream_reader, self.response_timeout)
+                if reply[2] != 'timeout' or exchange.bytes['bytes_up'] == sent:
+                    return reply
+
         async def download_from(reader):
             if attempt is not None and not first:
                 reader = await attempt.opening(reader, client_reader, proxy, self.response_timeout, self.idle_timeout)
@@ -608,7 +626,7 @@ class GatewayRelayMixin:
                 # waits for 100 Continue before sending its first body byte.
                 transfers.append(asyncio.create_task(
                     _forward_body(client_reader, upstream_writer, self.idle_timeout, body_size, lease.credentials)))
-                status, head, reason = await response_head(upstream_reader, self.response_timeout)
+                status, head, reason = await answer()
                 while status is not None and 100 <= status < 200 and status != 101:
                     if cache_capture is not None:
                         cache_capture.abort()
@@ -618,7 +636,7 @@ class GatewayRelayMixin:
                     downstream.write(head)
                     await _drain_relay(client_writer, self.idle_timeout)
                     # Only the final response supplies the health verdict.
-                    status, head, reason = await response_head(upstream_reader, self.response_timeout)
+                    status, head, reason = await answer()
                 if reason == 'head' and status is None:
                     # Bytes arrived, but not an HTTP answer: whatever is at the
                     # other end of this proxy is not an HTTP proxy for us.

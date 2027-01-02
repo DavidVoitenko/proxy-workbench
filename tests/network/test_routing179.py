@@ -6,6 +6,7 @@ import socket
 import socketserver
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -60,6 +61,9 @@ class ClientRoutes(unittest.TestCase):
                 visits.append((marker, head))
                 self.wfile.write(b'HTTP/1.1 200 OK\r\n\r\n')
                 while data := self.connection.recv(4096):
+                    for _ in range(12 if data == b'slowly' else 0):
+                        self.wfile.write(marker)
+                        time.sleep(.1)
                     self.wfile.write(marker + data)
 
         server = socketserver.ThreadingTCPServer(('127.0.0.1', 0), Echo)
@@ -126,6 +130,17 @@ class ClientRoutes(unittest.TestCase):
         self.assertEqual(sock.recv(1), b'')
         self.closed()
         self.assertNotIn('router', self.server.client.get('/api/group-ports').json())
+
+    def test_a_long_download_outlasts_the_silence_of_its_client(self):
+        self.enterContext(patch.object(route_listener, '_IDLE', .5))
+        self.start()
+        sock = self.connect('second.example.test')
+        sock.sendall(b'slowly')
+        received = b''
+        while len(received) < 19 and (data := sock.recv(64)):
+            received += data
+        self.assertEqual(received, b'B' * 13 + b'slowly')
+        self.assertEqual(sock.recv(1), b'')         # Nobody sends any more, so it ends.
 
     def test_approval_scope_restart_and_manager_shutdown(self):
         for changes, error in [

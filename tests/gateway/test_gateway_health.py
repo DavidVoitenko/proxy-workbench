@@ -8,6 +8,7 @@ the defect is the mirror image: a request that already reached one upstream must
 never be written to another one, whatever its method.
 """
 import asyncio
+import contextlib
 import unittest
 from unittest import mock
 
@@ -132,6 +133,65 @@ class HealthTests(GatewayCase):
         self.assertEqual(pool.stats['closed_idle'], 0, 'a capped session is not an idle close')
         self.assertTrue(await self.wait_for(lambda: not pool.active), f'active={pool.active}')
         self.assertEqual(pool.snapshot()['capped'], 1, 'the cap is visible to the GUI and the API')
+        await shutdown(writer)
+
+    async def test_a_long_download_is_not_idle_because_its_client_is_silent(self):
+        # The client sends its request once and then only reads. That side of the
+        # tunnel stays quiet for longer than the idle time, the connection does not.
+        async def slow(reader, writer):
+            for _ in range(12 if await reader.read(4) else 0):
+                writer.write(b'part')
+                await writer.drain()
+                await asyncio.sleep(0.1)
+            await shutdown(writer)
+
+        target = await self.listen(slow)
+        up = await self.socks_upstream('socks5')
+        self.publish([up.url])
+        server, address = await self.start(idle_timeout=0.4)
+        granted, reader, writer = await self.socks_client(address, target_port=target)
+        self.assertTrue(granted)
+        writer.write(b'file')
+        self.assertEqual(await asyncio.wait_for(reader.read(-1), 20), b'part' * 12)
+        self.assertEqual(server.gateway.pool.stats['closed_idle'], 0)
+        await shutdown(writer)
+
+        # With both sides quiet the same time still ends the connection.
+        granted, reader, writer = await self.socks_client(address, target_port=target)
+        self.assertTrue(granted)
+        self.assertEqual(await asyncio.wait_for(reader.read(-1), 20), b'')
+        self.assertTrue(await self.wait_for(lambda: server.gateway.pool.stats['closed_idle'] == 1))
+        await shutdown(writer)
+
+    async def test_a_slow_upload_outlasts_the_wait_for_an_answer(self):
+        # The proxy answers after the whole body. While the body is on its way, the silence is no fault.
+        up = await self.http_upstream('relay')
+
+        async def swallow(reader, writer):
+            with contextlib.suppress(asyncio.IncompleteReadError):
+                await reader.readuntil(b'\r\n\r\n')
+                body = await reader.readexactly(10)
+                writer.write(b'HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n' + body)
+                await writer.drain()
+            await shutdown(writer)
+
+        up.port = await self.listen(swallow)
+        self.publish([up.url])
+        server, address = await self.start(response_timeout=0.3)
+        reader, writer = await self.http_client(
+            address, b'POST http://example.test/up HTTP/1.1\r\nHost: example.test\r\nContent-Length: 10\r\n\r\n')
+        for _ in range(10):
+            writer.write(b'x')
+            await writer.drain()
+            await asyncio.sleep(0.1)
+        self.assertIn(b'200 OK', await asyncio.wait_for(reader.read(-1), 20))
+        self.assertEqual(server.gateway.pool.report(up.url)['ok'], 1)
+        await shutdown(writer)
+
+        # A body that has stopped moving still gets the plain refusal.
+        reader, writer = await self.http_client(
+            address, b'POST http://example.test/up HTTP/1.1\r\nHost: example.test\r\nContent-Length: 10\r\n\r\nx')
+        self.assertIn(b'504 Gateway Timeout', await asyncio.wait_for(reader.read(-1), 20))
         await shutdown(writer)
 
     async def test_a_fractional_session_cap_is_not_truncated_into_no_cap(self):
