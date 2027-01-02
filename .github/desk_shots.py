@@ -31,7 +31,7 @@ with mock.patch.object(OwnerPanelsMixin, '_unblock_enabled', return_value=True),
             page.route('**/*', route); errors = []; page.on('pageerror', lambda e: errors.append(str(e)))
             def shot(label, ob=''):
                 if only and label not in only: return
-                page.goto(url + ob + '#unblock'); page.locator('#ob-connect').wait_for(state='attached'); page.wait_for_function("() => document.querySelector('#ob-hero')?.dataset.lens && !document.querySelector('#ob-home').hidden", timeout=60000); page.wait_for_timeout(3500); page.screenshot(path=str(out / f'{lang}-{theme}-{size}-{label}.png'), full_page=False)
+                page.goto('about:blank'); page.goto(url + ob + '#unblock'); page.locator('#ob-connect').wait_for(state='attached'); page.wait_for_function("() => document.querySelector('#ob-hero')?.dataset.lens && !document.querySelector('#ob-home').hidden", timeout=60000); page.wait_for_timeout(3500); page.screenshot(path=str(out / f'{lang}-{theme}-{size}-{label}.png'), full_page=False)
                 wide = page.evaluate('document.documentElement.scrollWidth - innerWidth')
                 if wide > 0: print('WIDE', lang, theme, size, label, wide)
             fresh(); stub.state['previous'] = dict(id='n2', own=True, name='Two', country='NL', left=90); shot('connected')
