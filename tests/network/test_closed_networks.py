@@ -14,12 +14,20 @@ LAB = Path(__file__).resolve().parents[2] / 'packaging/closed_networks'
 class ClosedNetworksTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with patch.object(sys, 'path', [str(LAB), *sys.path]):
-            import lab
-            import places
-            import report
-            import servers
-        cls.lab, cls.places, cls.servers, cls.report = lab, places, servers, report
+        names = ('lab', 'places', 'report', 'servers', 'press_phone')
+        saved = {name: sys.modules.pop(name) for name in names if name in sys.modules}
+        try:
+            with patch.object(sys, 'path', [str(LAB), *sys.path]):
+                import lab
+                import places
+                import press_phone
+                import report
+                import servers
+        finally:
+            for name in names:
+                sys.modules.pop(name, None)
+            sys.modules.update(saved)
+        cls.lab, cls.places, cls.servers, cls.report, cls.press_phone = lab, places, servers, report, press_phone
 
     def stand(self, folder):
         number = iter(range(1, 250))
@@ -156,9 +164,7 @@ class ClosedNetworksTests(unittest.TestCase):
         self.assertEqual(self.report.lost(found, found), [])
 
     def test_the_phone_gets_every_file_of_its_package(self):
-        with patch.object(sys, 'path', [str(LAB), *sys.path]):
-            import press_phone
-        files = press_phone.package_files()
+        files = self.press_phone.package_files()
         self.assertIn('unblock/public_sources.json', files)
         self.assertTrue(all((self.places.ROOT / 'proxy_workbench' / name).is_file() for name in files))
 
