@@ -232,11 +232,14 @@ class Cache:
         self.data = data
         self.stamp = None
         self.generation = 0
-        self.until = {}
+        self.until = {}     # address -> the end by the wall clock and by the monotonic one, which stops in sleep
         self.blocked = Snapshot()
 
+    def _holds(self, wall, now):
+        return any(wall < ends[0] and now < ends[1] for ends in self.until.values())
+
     def _install(self, salt, records, now, wall):
-        active = {key: now + left for key, pair in records.items()
+        active = {key: (pair[0] + _HOUR, now + left) for key, pair in records.items()
                   if (left := _remaining(pair, wall, now)) > 0}
         # A later online confirmation supersedes the manual reason. Older
         # writers may leave its original timestamp in a newer snapshot.
@@ -244,15 +247,15 @@ class Cache:
         for key in manual:
             del active[_manual_marker(key)]
         if self.blocked.salt == salt:
-            for key, deadline in self.until.items():
-                active[key] = max(deadline, active.get(key, 0))
-        elif any(deadline > now for deadline in self.until.values()):
+            for key, ends in self.until.items():
+                active[key] = tuple(map(max, ends, active.get(key, ends)))
+        elif self._holds(wall, now):
             raise ValueError
         self.until = active
-        self._snapshot(now, salt, manual)
+        self._snapshot(wall, now, salt, manual)
 
-    def _snapshot(self, now, salt, manual):
-        self.until = {key: deadline for key, deadline in self.until.items() if now < deadline}
+    def _snapshot(self, wall, now, salt, manual):
+        self.until = {key: ends for key, ends in self.until.items() if wall < ends[0] and now < ends[1]}
         keys = frozenset(self.until)
         snapshot = Snapshot(salt, keys, keys.intersection(manual)) if keys else Snapshot()
         if snapshot != self.blocked:
@@ -270,7 +273,7 @@ class Cache:
             wall, now = time.time(), clock()
             records = {key: pair for key, pair in previous.records.items() if _remaining(pair, wall, now) > 0}
             salt = previous.salt if records else secrets.token_bytes(16)
-            if (any(deadline > now for deadline in self.until.values())
+            if (self._holds(wall, now)
                     and (previous.generation < self.generation or salt != self.blocked.salt)):
                 raise ValueError
             for ip in ips:
@@ -304,10 +307,10 @@ class Cache:
                 if (scope, stamps) == self.stamp:
                     break
                 state, repair = _load(folder, scope, stamps)
-                now = clock()
-                if state.generation < self.generation and any(end > now for end in self.until.values()):
+                wall, now = time.time(), clock()
+                if state.generation < self.generation and self._holds(wall, now):
                     raise ValueError
-                self._install(state.salt, state.records, now, time.time())
+                self._install(state.salt, state.records, now, wall)
                 self.generation = state.generation
                 if repair and self.blocked and _UNSAFE not in stamps.values():
                     # A concurrent writer may have published since our read.
@@ -322,4 +325,4 @@ class Cache:
             # An interrupted read cannot revoke a known pause.
             pass
         if self.until:
-            self._snapshot(clock(), self.blocked.salt, self.blocked.manual_fingerprints)
+            self._snapshot(time.time(), clock(), self.blocked.salt, self.blocked.manual_fingerprints)
