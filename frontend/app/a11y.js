@@ -80,33 +80,35 @@
 
   const seen = node => Boolean(node) && !node.closest('[hidden], [inert]') && (typeof node.checkVisibility !== 'function' || node.checkVisibility());
 
-  // The state and the note are said from places of their own, which are empty again afterwards. Two habits of VoiceOver
-  // make this necessary. Inside of a heading it reads the text that was there before: "Not connected" at the moment of
-  // the connection. And it drops a sentence when the focus moves at the same time, so this waits for the focus to rest.
+  // The state and the note are said together from a place of their own, which is empty again afterwards. Three habits of
+  // VoiceOver make this necessary. Inside of a heading it reads the text that was there before: "Not connected" at the
+  // moment of the connection. Of two places that change together it reads one. And it drops a sentence when the focus
+  // moves at the same time, so this waits for the focus to rest.
   function setupAnnouncer() {
+    const said = $('ob-said');
+    const sources = ['ob-state', 'ob-note'].map($).filter(Boolean);
+    if (!said) return;
     const waiting = new Map();
     let timer;
+    let later;
     let arrived = 0;
     const speak = () => {
-      for (const [source, { said, changed }] of waiting) {
-        // A control that got the focus after the change is described by the new text, and once is enough.
-        const described = (document.activeElement?.getAttribute('aria-describedby') || '').split(' ').includes(source.id);
-        if (!seen(source) || (described && arrived >= changed - 50)) continue;
-        said.textContent = source.textContent.trim();
-        clearTimeout(said.later);
-        said.later = setTimeout(() => { said.textContent = ''; }, 10000);
-      }
+      // A control that got the focus after the change is described by the new text, and once is enough.
+      const described = (document.activeElement?.getAttribute('aria-describedby') || '').split(' ');
+      const words = sources.filter(source => waiting.has(source) && seen(source)
+        && !(described.includes(source.id) && arrived >= waiting.get(source) - 50)).map(source => source.textContent.trim());
       waiting.clear();
+      if (!words.length) return;
+      said.textContent = words.map(text => /\p{P}$/u.test(text) ? text : text + '.').join(' ');
+      clearTimeout(later);
+      later = setTimeout(() => { said.textContent = ''; }, 10000);
     };
     const soon = () => { clearTimeout(timer); timer = setTimeout(speak, 250); };
     document.addEventListener('focusin', () => {
       arrived = performance.now();
       if (waiting.size) soon();
     });
-    for (const name of ['ob-note', 'ob-state']) {
-      const source = $(name);
-      const said = $(name + '-said');
-      if (!source || !said) continue;
+    for (const source of sources) {
       let text = source.textContent.trim();
       new MutationObserver(() => {
         const now = source.textContent.trim();
@@ -114,7 +116,7 @@
         text = now;
         waiting.delete(source);
         if (!now || $('ob-hero')?.dataset.phase === 'loading') return;
-        waiting.set(source, { said, changed: performance.now() });
+        waiting.set(source, performance.now());
         soon();
       }).observe(source, { childList: true, characterData: true, subtree: true });
     }

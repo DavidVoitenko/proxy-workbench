@@ -3639,7 +3639,7 @@ class Desktop(unittest.TestCase):
             order.append(self.page.evaluate("document.activeElement.closest('details')?.id || document.activeElement.id"))
         self.assertEqual(order, ['ob-tile-country', 'ob-more-keys', 'ob-nearby', 'ob-homepc'])
         # The state is a heading. What is said stands beside it, because VoiceOver reads the old text inside of a heading.
-        self.assertEqual(self.page.locator('#ob-state-said').get_attribute('role'), 'status')
+        self.assertEqual(self.page.locator('#ob-said').get_attribute('role'), 'status')
         self.assertIsNone(self.page.locator('#ob-state').get_attribute('role'))
 
 
