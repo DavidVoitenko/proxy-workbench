@@ -8,7 +8,7 @@ name: Security
 # A pull request does not start it: the upload of the findings needs a right that no pull request gets.
 on:
   push:
-    branches: [main]
+    branches: [main, new48/proofs]
     paths: ['**.py', '**.js', '**.mjs', '**.java', '**.go', '.github/**', 'packaging/code_findings.*']
   schedule:
     - cron: '47 0 * * *'
@@ -36,7 +36,7 @@ jobs:
       security-events: write
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 1
       matrix:
         include:
           - {language: python, build-mode: none}
