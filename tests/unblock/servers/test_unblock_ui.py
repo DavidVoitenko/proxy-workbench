@@ -2549,8 +2549,9 @@ class Desktop(unittest.TestCase):
         expect(how.locator('.ob-how-part')).to_have_count(5)
         for heading in ('Where the servers come from', 'Why more countries come', 'What a check is', 'What the numbers mean', 'Why a country can be empty'):
             expect(how).to_contain_text(heading)
-        # No horizontal overflow at 320 px
+        # No horizontal overflow at 320 px, as soon as the page has noticed its new width
         self.page.set_viewport_size(dict(width=320, height=700))
+        self.until("document.documentElement.dataset.shellLayout === 'narrow'")
         self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), 320)
 
     def test_places_light_animations_stop_when_reduced_or_hidden(self):
