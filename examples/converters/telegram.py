@@ -6,8 +6,8 @@ from urllib.parse import unquote, urlencode, urlparse
 def convert(lines):
     """Convert SOCKS5 proxy lines into Telegram proxy links.
 
-    Telegram only accepts SOCKS5 (and MTProto) proxy links, so lines
-    with any other scheme, blank lines and lines without a host or
+    Both socks5 and socks5h input use the same Telegram SOCKS5 link
+    format. Other schemes, blank lines and lines without a host or
     port are skipped.
     """
     links = []
@@ -22,7 +22,7 @@ def convert(lines):
             port = parsed.port
         except ValueError:
             continue
-        if parsed.scheme != "socks5" or not parsed.hostname:
+        if parsed.scheme not in {"socks5", "socks5h"} or not parsed.hostname:
             continue
         if not port:
             continue

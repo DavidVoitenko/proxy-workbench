@@ -2,12 +2,13 @@ import sys
 from pathlib import Path
 from urllib.parse import urlparse
 
-SCHEMES = {"http", "socks5", "socks4"}
+SCHEMES = {"http", "https", "socks5", "socks5h", "socks4"}
 
 
 def convert(lines):
     """Convert proxy lines into a Markdown table.
 
+    HTTP, HTTPS, SOCKS4, SOCKS5 and SOCKS5H lines retain their type.
     Blank lines, lines with any other scheme and lines without a host
     or port are skipped. A login is left out, so a shared table does
     not reveal it.

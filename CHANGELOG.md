@@ -5,6 +5,7 @@ The format follows Keep a Changelog and semantic versioning.
 ## [Unreleased]
 
 - Document the .NET 8+ C# local gateway client and its password authentication.
+- Keep HTTPS and SOCKS5H proxies in Markdown tables and convert SOCKS5H input to the existing Telegram SOCKS5 link format.
 - Document PHP cURL and Guzzle clients for the local gateway.
 
 ## [4.7.0] — 2026-12-30
