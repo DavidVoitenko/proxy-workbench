@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.screens;
 
+import android.app.AppOpsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Process;
 import android.provider.Settings;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.ui.Parts;
@@ -21,9 +23,17 @@ public final class HomeNetwork {
 
     private HomeNetwork() { }
 
-    /** Whether the person has closed the home network to this app. */
+    /**
+     * Whether the person has closed the home network to this app. For an app that aims at an older Android the permission itself goes
+     * on to count as granted, and only the operation behind it is switched off. That is what the settings do after "Don't allow anyway".
+     */
     public static boolean closed(Context context) {
-        return Build.VERSION.SDK_INT >= SINCE && context.checkSelfPermission(PERMISSION) != PackageManager.PERMISSION_GRANTED;
+        if (Build.VERSION.SDK_INT < SINCE) return false;
+        if (context.checkSelfPermission(PERMISSION) != PackageManager.PERMISSION_GRANTED) return true;
+        String operation = AppOpsManager.permissionToOp(PERMISSION);
+        if (operation == null) return false;
+        int mode = context.getSystemService(AppOpsManager.class).unsafeCheckOpNoThrow(operation, Process.myUid(), context.getPackageName());
+        return mode == AppOpsManager.MODE_IGNORED || mode == AppOpsManager.MODE_ERRORED;
     }
 
     /** Below the head of such a page. Nothing where the network is open, and that is everywhere before Android 17. */

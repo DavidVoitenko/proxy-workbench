@@ -277,12 +277,12 @@ class Night(unittest.TestCase):
         self.assertEqual(night.judge([]), ["no sleep was measured"])
         for change, word in (({"back": 99.0}, "only after 99 s"), ({"restarted": True}, "started the app")):
             self.assertIn(word, night.judge([*calm[:5], self.row(6, **change), *calm[6:]])[0])
-        self.assertIn("wake-ups of threads: 99999", night.judge([self.row(n, wakeups=99999) for n in range(1, 7)])[0])
+        self.assertIn("wake-ups of threads: 999999", night.judge([self.row(n, wakeups=999999) for n in range(1, 7)])[0])
         # Each hour is below the limit, and the last ones cost much more than the first.
-        growing = [self.row(n, cpu_ms=1000 * n) for n in range(1, 25)]
+        growing = [self.row(n, cpu_ms=400 * n) for n in range(1, 25)]
         self.assertIn("processor, ms grow", night.judge(growing)[0])
         # One noisy hour is no trouble.
-        self.assertEqual(night.judge([*calm[:9], self.row(10, wakeups=99999), *calm[10:]]), [])
+        self.assertEqual(night.judge([*calm[:9], self.row(10, wakeups=999999), *calm[10:]]), [])
         page = night.table(calm[:2], "Android TV", ["something"])
         self.assertEqual(page.count("\n| "), 4)
         self.assertIn("- something", page)

@@ -25,8 +25,10 @@ import soak
 from leaktest import APP, require
 from life import Phone
 
-#: The most for one hour in the dark.
-LIMITS = {"wakeups": 20000, "cpu_ms": 60000, "alarms": 30, "packets": 2000, "bytes": 1 << 20}
+#: The most for one hour in the dark. Eight sleeps of four minutes on GitHub on 02.01.2027 gave for an hour: Android 10 about 26 000 wake-ups,
+#: 3 s of the processor, no alarm, 750 packets and 44 KB, Android TV about 78 000 wake-ups and 3 s. A real device stops its processor as well,
+#: and then no thread runs at all.
+LIMITS = {"wakeups": 240_000, "cpu_ms": 10_000, "alarms": 30, "packets": 3000, "bytes": 300_000}
 #: Seconds after the wake-up until a page opens.
 BACK = 40
 NAMES = {"wakeups": "wake-ups of threads", "cpu_ms": "processor, ms", "alarms": "alarms that wake", "packets": "packets sent", "bytes": "bytes sent"}

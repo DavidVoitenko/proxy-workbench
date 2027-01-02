@@ -48,7 +48,11 @@ class Picture(unittest.TestCase):
 class HomeNetwork(unittest.TestCase):
     def test_every_page_that_talks_to_the_same_wifi_says_when_android_17_closes_it(self):
         helper = read('screens/HomeNetwork')
-        self.assertIn('Build.VERSION.SDK_INT >= SINCE && context.checkSelfPermission(PERMISSION) != PackageManager.PERMISSION_GRANTED', helper)
+        # On Android 17 the permission of this app stays "granted" after the person has taken it away, and the operation behind it is ignored.
+        closed = helper[helper.index('static boolean closed('):helper.index('static void warn(')]
+        self.assertLess(closed.index('SDK_INT < SINCE'), closed.index('checkSelfPermission(PERMISSION)'))
+        self.assertIn('unsafeCheckOpNoThrow(operation', closed)
+        self.assertIn('AppOpsManager.MODE_IGNORED', closed)
         for page in ('keys/GiveScreen', 'keys/TypeScreen', 'keys/FamilyScreen', 'MoveScreen', 'ShareVpnScreen', 'SignInScreen'):
             self.assertIn('HomeNetwork.warn(p);', read('screens/' + page), page)
         # Whoever opens a page of its own for a neighbour has to be among them.

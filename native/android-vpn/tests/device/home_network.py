@@ -19,16 +19,37 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import remote
 from leaktest import APP, MAIN
+from help_walk import Person
 from life import Phone
 from remote import BACK, DOWN, OK, RIGHT, Device, require, shown
 
 PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
 
 
-def granted(device):
-    rows = re.findall(PERMISSION.replace(".", r"\.") + r": granted=(\w+)", device.shell(f"dumpsys package {APP} | grep -F {PERMISSION}", check=False))
-    print("Android says about the permission:", rows or "nothing", flush=True)
-    return "true" in rows
+def allowed(device):
+    """Android 17 leaves the permission of an app for older versions "granted" and ignores the operation behind it."""
+    rows = re.findall(r": (granted=\w+, flags=\[[^]]*\])", device.shell(f"dumpsys package {APP} | grep -F {PERMISSION}", check=False))
+    modes = re.findall(r"^ACCESS_LOCAL_NETWORK: (\w+)", device.shell(f"appops get {APP}", check=False), re.M)
+    print("Android says about the permission:", rows or "nothing", modes, flush=True)
+    return any("granted=true" in row and "REVOKED" not in row for row in rows) and "ignore" not in modes
+
+
+def forbid(device):
+    """In the settings of Android, as a person does it."""
+    person = Person(device.serial)
+    person.finger = True
+    device.shell("am", "start", "-a", "android.settings.APPLICATION_DETAILS_SETTINGS", "-d", f"package:{APP}")
+    time.sleep(5)
+    for name in ("Permissions", "Nearby devices", "Don"):
+        person.press(name)
+        time.sleep(2)
+    for node in device.nodes():
+        if "anyway" in remote.words_of(node):
+            left, top, right, bottom = remote.bounds(node)
+            device.shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+            time.sleep(2)
+            break
+    device.key(BACK, BACK, BACK, BACK)
 
 
 def warned(device, first):
@@ -57,6 +78,9 @@ def warned(device, first):
 def reaches(device, uid):
     """Whether Android lets a process of the app connect to the computer, which stands in the same network as the emulator."""
     got = []
+    # Android opens the network only to an app that stands in front.
+    device.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
+    time.sleep(2)
 
     def answer(server):
         try:
@@ -82,14 +106,14 @@ async def main(folder, serial):
     require(phone.api >= 37, "The permission came with Android 17")
     async with AsyncExitStack() as cleanup:
         await phone.install(folder, cleanup)
-        require(granted(device), "The app does not have the permission from the start")
+        require(allowed(device), "The app does not have the permission from the start")
         uid = await phone.package_uid(APP)
         require(not warned(device, True), "The page complains although the network is open")
         require(reaches(device, uid), "The app does not reach a device in the same network")
         print("With the permission the app reaches a device in the same network", flush=True)
 
-        device.shell("pm", "revoke", APP, PERMISSION)
-        require(not granted(device), "The permission cannot be taken away")
+        forbid(device)
+        require(not allowed(device), "The permission cannot be taken away")
         require(warned(device, False), "The page does not say what is missing")
         require(not reaches(device, uid), "Android lets the app through without the permission, so the page says something wrong")
         print("Without it Android keeps the app away from that device, and the page says what is missing", flush=True)
@@ -97,7 +121,7 @@ async def main(folder, serial):
         async with AsyncExitStack() as lab:
             await phone.lab(lab)
             await phone.first()
-        require(not granted(device), "The permission came back by itself")
+        require(not allowed(device), "The permission came back by itself")
         print("The VPN connects and carries a page without the permission", flush=True)
 
 
