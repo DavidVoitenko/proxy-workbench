@@ -240,10 +240,12 @@ class Phone(Device):
             # A stopped session has no saved on flag. Only Android can start it here.
             cleanup.push_async_callback(sh, "settings", "delete", *setting)
             await sh("settings", "put", *setting, APP)
+            await asyncio.sleep(6)          # Android 8 writes its settings down some seconds later, and a restart would lose this one
             await self.reboot("Android always-on after reboot")
             async with AsyncExitStack() as lab:
                 await self.lab(lab)
-                require(await sh("settings", "get", *setting) == APP, "Lost always-on setting")
+                kept = await sh("settings", "get", *setting)
+                require(kept == APP, f"Lost always-on setting: {kept}")
                 await self.report()
                 if not self.tv:
                     self.begin("start shortcut while already connected")
