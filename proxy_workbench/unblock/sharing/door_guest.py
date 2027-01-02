@@ -198,7 +198,8 @@ class Visit:
         self.invitation = door_invite.read(code, now=clock())
         self._data, self._make, self._clock, self._pause = data, core or friend._start_core, clock, pause
         self._lock, self._ended = threading.RLock(), threading.Event()
-        self.ports, self.reached, self.silent, self.world, self.until = {}, None, [], None, self.invitation.until
+        self.ports, self.reached, self.silent, self.until = {}, None, [], self.invitation.until
+        self.listed = None                      # Whether the game hears about the world. None: not tried yet.
         self._core = self._step = self._hello = None
         self._retry, self._failures = 0.0, 0
 
@@ -240,6 +241,7 @@ class Visit:
         self.reached = found is not None
         if found is not None:
             # By the clock of the home computer: the one here may be wrong. Rounded up, so that the home ends it and not we.
+            self._failures = 0
             self.until, self.silent = math.ceil(self._clock() + found['left']), found['silent']
 
     def _watch(self):
@@ -281,11 +283,12 @@ class Visit:
                 self._step.close()
                 self._step = None
             if address in (None, LOOPBACK) or not self.reached:
-                self.world = None
+                self.listed = None
                 return
             if self._step is None:
+                self.listed = False                 # Until the door for the game stands.
                 self._step = Doorstep(address, here)
-        self.world = f'{address}:{here}' if announce(address, here, TITLE) else None
+        self.listed = announce(address, here, TITLE)
 
     def close(self):
         self._ended.set()
@@ -299,7 +302,7 @@ class Visit:
     def view(self):
         """For the state of the service. The keys of the invitation stay here."""
         return dict(running=self.running, kind=self.invitation.kind, until=self.until, reached=self.reached,
-                    silent=list(self.silent), listed=self.world is not None,
+                    silent=list(self.silent), listed=self.listed,
                     ports=[dict(protocol=protocol, port=number, here=here, address=f'{LOOPBACK}:{here}')
                            for (protocol, number), here in self.ports.items()])
 

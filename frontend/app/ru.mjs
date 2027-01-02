@@ -9685,7 +9685,7 @@ export default {
     'workspace.unblock.door.reached': "Другой компьютер отвечает. Доступ открыт до {time}.",
     'workspace.unblock.door.unreached': "Другой компьютер не отвечает. Возможно, он выключен, спит или владелец закрыл доступ. Программа пробует дальше.",
     'workspace.unblock.door.visitAgain': "Ваше последнее приглашение: {what}, работает до {time}.",
-    'workspace.unblock.door.use.minecraft_java': "В Minecraft откройте «Сетевую игру»: мир появится в списке сам. Если его нет, добавьте сервер {address}.",
+    'workspace.unblock.door.use.minecraft_java': "В Minecraft откройте раздел «Сетевая игра»: мир появится в списке сам. Если его нет, добавьте сервер {address}.",
     'workspace.unblock.door.unlisted': "Система не даёт программе сообщить игре о мире. Добавьте сервер по адресу. На Mac можно разрешить программе локальную сеть в настройках конфиденциальности системы.",
     'workspace.unblock.door.use.minecraft_bedrock': "В Minecraft откройте «Серверы» и добавьте сервер с адресом 127.0.0.1 и портом {port}.",
     'workspace.unblock.door.use.desktop': "В программе удалённого рабочего стола подключитесь к {address}.",

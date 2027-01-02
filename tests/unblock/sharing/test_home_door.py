@@ -454,6 +454,14 @@ class Guest(Pretended):
         self.assertRaises(TimeoutError, target.accept)
 
 
+    def test_the_page_hears_nothing_about_the_list_before_it_was_tried(self):
+        visit = self.visit(self.admit(self.at_home, port=self.game.port)['code'])
+        self.assertIsNone(visit.view()['listed'])
+        with patch.object(portmap, 'local_address', lambda target: '192.0.2.9'), \
+                patch.object(door_guest, 'Doorstep', side_effect=UnblockError('port_busy')), suppress(UnblockError):
+            visit._world()
+        self.assertIs(visit.view()['listed'], False)
+
     def test_a_refused_announcement_is_told(self):
         """macOS asks the person about the local network, and a no looks like a network without a way."""
         with patch.object(door_guest.socket, 'socket', side_effect=OSError(65, 'No route to host')):
@@ -687,7 +695,7 @@ class Live(Case):
         """The game of this computer hears about the world and gets in by the address that has announced it."""
         if sys.platform == 'darwin' and os.getuid():            # Nobody can press Allow there. Root needs no permission.
             time.sleep(3)
-            return self.assertFalse(visit.view()['listed'])
+            return self.assertIs(visit.view()['listed'], False)
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:      # As Minecraft does it.
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.bind(('', door_guest.GAMES[1]))

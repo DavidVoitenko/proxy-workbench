@@ -243,7 +243,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
       part('visit-use').replaceChildren(...!first ? [] : [
         node('p', '', text('use.' + (view.kind in usual || view.kind === 'moonlight' ? view.kind : 'other'), {address: ltr(first.address), port: ltr(first.here)})),
         ...rows.length > 1 && view.kind !== 'moonlight' ? [node('p', 'hint', ltr(rows.map(row => row.protocol.toUpperCase() + ' ' + row.address).join(', ')))] : [],
-        ...view.kind === 'minecraft_java' && view.reached && !view.listed ? [node('p', 'hint', text('unlisted'))] : [],
+        ...view.listed === false ? [node('p', 'hint', text('unlisted'))] : [],
         ...(view.silent || []).map(port => node('p', 'hint', text('silent', {port})))]);
     }
     if (on && found) forgetFound();
