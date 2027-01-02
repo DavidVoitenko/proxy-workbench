@@ -365,40 +365,49 @@
 
   async function load() {
     const url = main.dataset.url || '/networks.json';
-    const response = await fetch(url, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(8000) });
-    if (!response.ok) throw Error();
-    let remaining = MAX_BYTES;
-    const limited = response.body.pipeThrough(new TransformStream({
-      transform(chunk, controller) {
-        remaining -= chunk.byteLength;
-        if (remaining < 0) throw Error();
-        controller.enqueue(chunk);
-      },
-    }));
-    const data = validateNetworks(await new Response(limited).json());
-    if (!data) throw Error();
-    allRows = data.rows;
-    if (!allRows.length) {
-      showEmpty(T.empty_status || 'No published rows yet.');
-      return;
-    }
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
+    try {
+      const options = { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' };
+      if (controller) options.signal = controller.signal;
+      const response = await fetch(url, options);
+      if (response.status !== 200 || !response.body) throw Error();
+      let remaining = MAX_BYTES;
+      const limited = response.body.pipeThrough(new TransformStream({
+        transform(chunk, streamController) {
+          remaining -= chunk.byteLength;
+          if (remaining < 0) throw Error();
+          streamController.enqueue(chunk);
+        },
+      }));
+      const data = validateNetworks(await new Response(limited).json());
+      if (!data) throw Error();
+      allRows = data.rows;
+      if (!allRows.length) {
+        showEmpty(T.empty_status || 'No published rows yet.');
+        return;
+      }
 
-    const countryCount = new Set(allRows.map(r => r.country)).size;
-    const operatorCount = new Set(allRows.filter(r => r.operator).map(r => r.operator)).size;
-    els.statCountries.textContent = fmtNum(countryCount);
-    els.statOperators.textContent = fmtNum(operatorCount);
-    els.statRows.textContent = fmtNum(allRows.length);
-    els.statUpdated.textContent = data.updated ? formatDate(data.updated) : '-';
-    els.totals.hidden = false;
-    els.empty.hidden = true;
-    els.wrap.hidden = false;
-    if (els.status) {
-      els.status.classList.remove('is-error');
-      els.status.textContent = data.updated ? `${T.updated || 'Updated'} ${formatDate(data.updated)}` : '';
+      const countryCount = new Set(allRows.map(r => r.country)).size;
+      const operatorCount = new Set(allRows.filter(r => r.operator).map(r => r.operator)).size;
+      els.statCountries.textContent = fmtNum(countryCount);
+      els.statOperators.textContent = fmtNum(operatorCount);
+      els.statRows.textContent = fmtNum(allRows.length);
+      els.statUpdated.textContent = data.updated ? formatDate(data.updated) : '-';
+      els.totals.hidden = false;
+      els.empty.hidden = true;
+      els.wrap.hidden = false;
+      if (els.status) {
+        els.status.classList.remove('is-error');
+        els.status.textContent = data.updated ? `${T.updated || 'Updated'} ${formatDate(data.updated)}` : '';
+      }
+      populateFilters();
+      wireFilters();
+      renderRows();
+    } finally {
+      if (timer !== null) clearTimeout(timer);
+      if (controller) controller.abort();
     }
-    populateFilters();
-    wireFilters();
-    renderRows();
   }
 
   load().catch(() => {

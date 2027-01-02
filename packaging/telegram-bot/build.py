@@ -76,7 +76,7 @@ def build():
     entries = ['  ' + lang + ': ' + json.dumps(ui, ensure_ascii=False) for lang, ui in dialogs()]
     return (source + MARK + 'const LIST_BASE = ' + json.dumps(base) + ';\n'
             + 'const APP_STORE = ' + json.dumps(store) + ';\n'
-            + 'const ACTIONS = ' + json.dumps(bot.ACTIONS) + ';\n'
+            + 'const ACTIONS = ' + json.dumps({**bot.ACTIONS, 'status': 'status'}) + ';\n'
             + f'const LIMIT = {bot.LIMIT}, MAX_PEOPLE = {bot.MAX_PEOPLE};\n'
             + 'const DIALOG = {\n' + ',\n'.join(entries) + '\n};\n\n' + grid)
 

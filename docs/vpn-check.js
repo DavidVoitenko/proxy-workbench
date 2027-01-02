@@ -723,9 +723,10 @@
         cache: 'no-store',
         credentials: 'omit',
         redirect: 'error',
+        referrerPolicy: 'no-referrer',
         signal: ctrl.signal,
       });
-      if (!response.ok) {
+      if (response.status !== 200) {
         const msg = String(deepText.dns_err_refused || 'HTTP {n}').replace('{n}', String(response.status));
         throw Object.assign(new Error(msg), { userMessage: msg });
       }
@@ -773,6 +774,7 @@
             cache: 'no-store',
             credentials: 'omit',
             redirect: 'error',
+            referrerPolicy: 'no-referrer',
             signal: ctrl.signal,
           }).catch(() => {})
         );
@@ -912,8 +914,11 @@
   const clearDeepAddresses = () => {
     deepState.resolvers = [];
     deepState.rtcIps = [];
+    deepState.dnsShown = deepState.rtcShown = false;
     dnsList.replaceChildren();
     deepRtcIp.textContent = '';
+    dnsToggle.setAttribute('aria-pressed', 'false');
+    deepRtcToggle.setAttribute('aria-pressed', 'false');
   };
 
   let deepCheck;
@@ -976,7 +981,8 @@
     } catch {
       if (!signal.aborted) setDeepStatus('error', deepText.status_failed);
     } finally {
-      deepCheck.abort();
+      deepCheck?.abort();
+      deepCheck = null;
       deepState.busy = false;
       deepBtn.disabled = false;
       deepBtn.textContent = deepText.btn_again;

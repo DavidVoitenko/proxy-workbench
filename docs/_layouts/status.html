@@ -1,0 +1,115 @@
+---
+layout: base
+---
+{%- include setup.html -%}
+{%- assign p = site.data.status[lang] | default: site.data.translations.status[lang] | default: site.data.status.en -%}
+{%- assign raw_base = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers" -%}
+{%- assign release_date = site.release.date -%}
+{%- unless release_date -%}
+  {%- if site.release.defender.version == version -%}
+    {%- assign release_date = site.release.defender.date -%}
+  {%- endif -%}
+{%- endunless -%}
+<main class="status-page site-wrap" data-lang="{{ lang }}">
+  <header class="opening">
+    <h1>{{ p.heading }}</h1>
+    <p class="lead">{{ p.lead }}</p>
+    <noscript>
+      <div class="plate st-noscript" role="note">
+        <p>{{ p.noscript }}</p>
+        <p class="actions">
+          {% include link.html path="servers" %}<a class="button" href="{{ url }}">{{ p.noscript_servers }}</a>
+          <a class="button quiet" href="{{ raw_base }}/fresh.json">{{ p.noscript_raw }}</a>
+          {% include link.html path="start/it-does-not-work" %}<a href="{{ url }}">{{ p.noscript_help }}</a>
+        </p>
+      </div>
+    </noscript>
+  </header>
+
+  <section class="plate st-verdict is-loading" id="st-verdict" aria-labelledby="st-sentence">
+    <div class="st-verdict-row">
+      <i class="st-lamp lamp" id="st-lamp" aria-hidden="true"></i>
+      <div class="st-verdict-body">
+        <p class="st-sentence" id="st-sentence" role="status" aria-live="polite">{{ p.loading }}</p>
+        <p class="small st-detail" id="st-detail" hidden></p>
+      </div>
+      <button type="button" class="station st-refresh" id="st-refresh">{{ p.refresh }}</button>
+    </div>
+  </section>
+
+  <dl class="st-numbers plate" id="st-numbers" hidden>
+    <div>
+      <dt>{{ p.stat_servers }}</dt>
+      <dd id="st-stat-servers">{{ p.stat_unavailable }}</dd>
+      <dd class="small st-sub" id="st-stat-asked" hidden></dd>
+    </div>
+    <div>
+      <dt>{{ p.stat_countries }}</dt>
+      <dd id="st-stat-countries">{{ p.stat_unavailable }}</dd>
+    </div>
+    <div>
+      <dt>{{ p.stat_proxies }}</dt>
+      <dd id="st-stat-proxies">{{ p.stat_unavailable }}</dd>
+    </div>
+    <div>
+      <dt>{{ p.stat_checked }}</dt>
+      <dd><time id="st-checked-time">{{ p.stat_unavailable }}</time></dd>
+    </div>
+  </dl>
+
+  <div class="caution st-honest" id="st-honest" role="note">
+    <p>{{ p.honest_note }}</p>
+  </div>
+
+  <section class="block card st-history" id="st-history-section" aria-labelledby="st-history-title">
+    <h2 id="st-history-title">{{ p.history_heading }}</h2>
+    <p class="small st-section-lead">{{ p.history_lead }}</p>
+    <div class="well st-bars-frame" id="st-bars-frame" hidden>
+      <ol class="st-bars" id="st-bars" aria-label="{{ p.history_aria }}"></ol>
+      <div class="st-axis" id="st-history-axis" aria-hidden="true">
+        <span id="st-axis-start"></span>
+        <span id="st-axis-end"></span>
+      </div>
+    </div>
+    <p class="small st-history-summary" id="st-history-summary" hidden></p>
+    <p class="small st-history-survival" id="st-history-survival" hidden></p>
+    <p class="small st-empty" id="st-history-empty" hidden>{{ p.history_empty }}</p>
+  </section>
+
+  <section class="block card st-opens" id="st-opens-section" aria-labelledby="st-opens-title">
+    <h2 id="st-opens-title">{{ p.opens_heading }}</h2>
+    <p class="small st-section-lead">{{ p.opens_lead }}</p>
+    <ul class="st-services" id="st-services" hidden></ul>
+    <p class="small st-empty" id="st-opens-empty" hidden>{{ p.opens_empty }}</p>
+    <p class="st-more-link">{% include link.html path="servers" %}<a href="{{ url }}#opens-section">{{ p.opens_link }}</a></p>
+  </section>
+
+  <section class="block plate st-version" id="st-version-section" aria-labelledby="st-version-title">
+    <h2 id="st-version-title">{{ p.version_heading }}</h2>
+    <dl class="st-version-facts">
+      <div><dt>{{ p.version_label }}</dt><dd><bdi dir="ltr">{{ version }}</bdi></dd></div>
+      {% if release_date %}<div><dt>{{ p.version_date_label }}</dt><dd><time datetime="{{ release_date }}">{{ release_date }}</time></dd></div>{% endif %}
+    </dl>
+    <p class="actions">
+      {% include link.html path="download" %}<a class="button" href="{{ url }}">{{ p.version_download }}</a>
+      <a class="button quiet" href="{{ repo }}/blob/main/CHANGELOG.md">{{ p.version_changelog }}</a>
+    </p>
+  </section>
+
+  <section class="block card st-trouble" id="st-trouble-section" aria-labelledby="st-trouble-title">
+    <h2 id="st-trouble-title">{{ p.trouble_heading }}</h2>
+    <p class="lead">{{ p.trouble_lead }}</p>
+    <ol class="numbers st-steps">
+      <li><h3>{{ p.step1_title }}</h3><p>{{ p.step1_text }}</p></li>
+      <li><h3>{{ p.step2_title }}</h3><p>{{ p.step2_text }}</p></li>
+      <li><h3>{{ p.step3_title }}</h3><p>{{ p.step3_text }}</p></li>
+    </ol>
+    <p class="actions">
+      {% include link.html path="start/it-does-not-work" %}<a class="button" href="{{ url }}#tree">{{ p.btn_tree }}</a>
+      {% include link.html path="servers" %}<a class="button quiet" href="{{ url }}">{{ p.btn_servers }}</a>
+      {% include link.html path="vpn-check" %}<a class="button quiet" href="{{ url }}">{{ p.btn_check }}</a>
+      <a class="button quiet" href="{{ site.telegram_bot_url }}">{{ p.btn_bot }}</a>
+    </p>
+  </section>
+</main>
+<script id="status-i18n" type="application/json">{{ p | jsonify | replace: "</", "<\/" }}</script>
