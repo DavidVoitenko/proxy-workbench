@@ -115,6 +115,30 @@ class ClosedNetworksTests(unittest.TestCase):
         self.assertEqual(report.gained(now, before), ['open: a server http · rare: was "cut" and is "yes"'])
         self.assertEqual(report.lost(before, report.last(Path('no such table'))), [])
 
+    def test_missing_runs_fail_strict_report(self):
+        import io
+        from contextlib import redirect_stderr, redirect_stdout
+        report = self.report
+        kinds = dict(app='kinds', profile='open', scenario='all', kinds={'tuic · rare': dict(answers=True, big=True)})
+        before = report.summary([self.pressed(app='phone'), self.pressed(app='computer-with-core'), kinds])
+        partial = report.summary([self.pressed(app='phone')])
+        self.assertEqual(report.missing(partial, before), [
+            'open: a server tuic · rare: missing from this run',
+            'open: computer, all: missing from this run'])
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            last_file = root / 'last.json'
+            last_file.write_text(json.dumps(dict(schema=1, date='2027-01-02', **before)), 'utf-8')
+            out_file = root / 'out.json'
+            out_file.write_text('{"keep": true}\n', 'utf-8')
+            (root / 'phone--open--all.json').write_text(json.dumps(self.pressed(app='phone')), 'utf-8')
+            stderr = io.StringIO()
+            with redirect_stdout(io.StringIO()), redirect_stderr(stderr), self.assertRaises(SystemExit) as caught:
+                report.main([str(root), '--last', str(last_file), '--write', str(out_file), '--strict'])
+            self.assertEqual(caught.exception.code, 1)
+            self.assertIn('missing from this run', stderr.getvalue())
+            self.assertEqual(out_file.read_text('utf-8'), '{"keep": true}\n')
+
     def test_the_two_days_say_how_soon_a_server_works(self):
         def row(name, *took):
             return dict(app='computer-with-core', profile='one-hosting', scenario=name, connected=took[-1] is not None,
@@ -161,6 +185,110 @@ class ClosedNetworksTests(unittest.TestCase):
         files = press_phone.package_files()
         self.assertIn('unblock/public_sources.json', files)
         self.assertTrue(all((self.places.ROOT / 'proxy_workbench' / name).is_file() for name in files))
+        extras = press_phone.extra_assets(Path('seat'), Path('built'))
+        names = {path.name for path in extras}
+        self.assertEqual(names, {'seed_servers.json', 'proxy_lists.json', 'direct_sites.json', 'contacts.json', 'help_tree.json'})
+        for name in ('contacts.json', 'help_tree.json'):
+            path = next(item for item in extras if item.name == name)
+            self.assertTrue(path.is_file(), path)
+
+    def test_lab_start_closes_log_handle(self):
+        opened = []
+        real_open = open
+
+        def tracked_open(file, *args, **kwargs):
+            handle = real_open(file, *args, **kwargs)
+            if str(file).endswith('test.log'):
+                opened.append(handle)
+            return handle
+
+        with tempfile.TemporaryDirectory() as folder:
+            stand = self.stand(Path(folder))
+            fake_proc = type('P', (), {'terminate': lambda self: None, 'wait': lambda self, timeout=None: 0, 'kill': lambda self: None})()
+            with patch('builtins.open', tracked_open), patch.object(self.lab.subprocess, 'Popen', return_value=fake_proc):
+                stand.start('demo', ['true'], 'test.log')
+        self.assertEqual(len(opened), 1)
+        self.assertTrue(opened[0].closed, 'Lab.start log handle must be closed in parent after Popen')
+
+    def test_press_kinds_closes_log_and_waits_for_core(self):
+        import io
+        from contextlib import redirect_stdout
+        with patch.object(sys, 'path', [str(LAB), *sys.path]):
+            import press_kinds
+        opened, calls = [], []
+        real_open = open
+
+        def tracked_open(file, *args, **kwargs):
+            handle = real_open(file, *args, **kwargs)
+            if str(file).endswith('core.log'):
+                opened.append(handle)
+            return handle
+
+        class FakeProc:
+            def terminate(self):
+                calls.append('terminate')
+
+            def wait(self, timeout=None):
+                calls.append(('wait', timeout))
+                return 0
+
+            def kill(self):
+                calls.append('kill')
+
+        with tempfile.TemporaryDirectory() as folder:
+            seat = Path(folder)
+            (seat / 'order.json').write_text(json.dumps({'sites': ['example.com']}), 'utf-8')
+            (seat / 'servers.json').write_text(json.dumps([{'label': 'vless · rare', 'options': {'type': 'vless'}}]), 'utf-8')
+            with patch('builtins.open', tracked_open), \
+                    patch.dict(sys.modules['os'].environ, {'LAB_CORE': 'core'}), \
+                    patch.object(sys, 'argv', ['press_kinds.py', str(seat)]), \
+                    patch.object(press_kinds.subprocess, 'Popen', return_value=FakeProc()), \
+                    patch.object(press_kinds.time, 'sleep'), \
+                    patch.object(press_kinds.measure, 'ask', return_value={'status': 204, 'whole': True, 'bytes': 1 << 20}), \
+                    redirect_stdout(io.StringIO()):
+                press_kinds.main()
+        self.assertEqual(len(opened), 1)
+        self.assertTrue(opened[0].closed, 'core.log handle must be closed after Popen')
+        self.assertEqual(calls[0], 'terminate')
+        self.assertTrue(any(isinstance(c, tuple) and c[0] == 'wait' for c in calls), f'core.wait() missing: {calls}')
+
+    def test_press_computer_program_closes_on_startup_failure(self):
+        with patch.object(sys, 'path', [str(LAB), *sys.path]):
+            import press_computer
+        opened, calls = [], []
+        real_open = open
+
+        def tracked_open(file, *args, **kwargs):
+            handle = real_open(file, *args, **kwargs)
+            if str(file).endswith('application.log'):
+                opened.append(handle)
+            return handle
+
+        class DeadProc:
+            def poll(self):
+                return 1
+
+            def send_signal(self, sig):
+                calls.append(('signal', sig))
+
+            def wait(self, timeout=None):
+                calls.append(('wait', timeout))
+                return 1
+
+            def kill(self):
+                calls.append('kill')
+
+        with tempfile.TemporaryDirectory() as folder:
+            seat = Path(folder)
+            data = seat / 'data'
+            data.mkdir()
+            with patch('builtins.open', tracked_open), \
+                    patch.object(press_computer.subprocess, 'Popen', return_value=DeadProc()), \
+                    self.assertRaises(SystemExit):
+                press_computer.Program(seat, data)
+        self.assertEqual(len(opened), 1)
+        self.assertTrue(opened[0].closed, 'application.log must be closed on startup failure')
+        self.assertTrue(any(isinstance(c, tuple) and c[0] == 'wait' for c in calls), f'process must be waited on failure: {calls}')
 
     def test_the_lists_have_their_hosts(self):
         names = self.places.names()

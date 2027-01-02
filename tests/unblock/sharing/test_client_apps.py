@@ -61,8 +61,22 @@ class Words(unittest.TestCase):
                          [['0.0.0.0/0', '::/0'], ['0.0.0.0/0', '::/0'], None, None])
         self.assertEqual([peer(some, version) for version in (None, '1.15.0')], [['10.0.0.0/8']] * 2)
         # Without the old word nothing would keep the other networks away from this server.
-        with self.assertRaisesRegex(UnblockError, 'unsupported_field'):
+        with self.assertRaises(UnblockError) as caught:
             peer(some, '1.17.0')
+        self.assertEqual((caught.exception.code, caught.exception.detail), ('nothing_supported', 'unsupported_field'))
+
+    def test_narrow_wireguard_is_skipped_in_a_mixed_profile_for_117(self):
+        vless_node = Node.build(dict(type='vless', server='a.example', port=443, uuid='11111111-2222-4333-8444-555555555555', tls=True, servername='a.example'), 'one')
+        narrow = wireguard('10.0.0.0/8')
+        rendered = profile_singbox.build([vless_node, narrow], profile.Options(), version='1.17.0')
+        self.assertNotIn('endpoints', rendered.config)
+        self.assertEqual([item['tag'] for item in rendered.config['outbounds'] if item['type'] == 'vless'], ['one'])
+        self.assertEqual([(item.name, item.kind, item.code) for item in rendered.skipped], [('wide', 'wireguard', 'unsupported_field')])
+        exported = share.export([vless_node, narrow], 'sing-box', version='1.17.0')
+        self.assertEqual([(item.code,) for item in exported.skipped], [('unsupported_field',)])
+        with self.assertRaises(UnblockError) as caught:
+            share.export([narrow], 'sing-box', version='1.17.0')
+        self.assertEqual((caught.exception.code, caught.exception.detail), ('nothing_supported', 'unsupported_field'))
 
     def test_wireguard_peer_without_allowed_ips_in_reworded(self):
         config = {'outbounds': [], 'route': {'rules': []}, 'endpoints': [{'peers': [{'public_key': 'k'}]}]}
@@ -173,6 +187,27 @@ class Table(unittest.TestCase):
         self.assertEqual(self.table.lost(worse, found, {('xray', 'linux')}),
                          ['xray on linux: picture opened a page with version 26.1.1 and does not now'])
 
+    def test_missing_platforms_fail_strict_and_keep_old_table(self):
+        import io
+        from contextlib import redirect_stderr, redirect_stdout
+        before = dict(schema=1, checked='2027-01-02', programs={
+            'xray': {'linux': dict(version='26.1.1', opens=['vless'], ways=['link'])},
+            'v2rayng': {'android': dict(version='2.3.15', opens=['vless'], ways=['link'])}})
+        self.assertEqual(self.table.missing(before, {('xray', 'linux')}),
+                         ['v2rayng on android: missing from this run'])
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'linux.json').write_text(json.dumps([self.row()]), 'utf-8')
+            table_path = APPS.parents[1] / 'proxy_workbench/unblock/sharing/app_proof_table.py'
+            original = table_path.read_text('utf-8')
+            stderr = io.StringIO()
+            with patch.object(self.table.app_proof, 'table', return_value=before), \
+                    redirect_stdout(io.StringIO()), redirect_stderr(stderr):
+                code = self.table.main([str(root), '--write', '--strict'])
+            self.assertEqual(code, 1)
+            self.assertIn('v2rayng on android: missing from this run', stderr.getvalue())
+            self.assertEqual(table_path.read_text('utf-8'), original)
+
     def test_the_window_hears_about_it(self):
         from proxy_workbench.unblock.sharing import app_proof
         table = dict(schema=1, checked='2027-01-02', programs={'hiddify': {'android': dict(version='6', opens=['vless'], ways=['link'])}})
@@ -262,6 +297,136 @@ class Table(unittest.TestCase):
                     patch('sys.argv', ['cores.py', '--system', 'windows', '--work', str(work), '--out', str(out)]):
                 self.assertEqual(self.cores.main(), 0)
         self.assertEqual(calls, [('kill', 'page'), ('wait', 'page'), ('kill', 'core'), ('wait', 'core')])
+
+    def test_iphone_opens_closes_server_socket_on_error_and_success(self):
+        iphone = load('iphone')
+        events = []
+
+        class FakeServer:
+            server_port = 12345
+
+            def __init__(self, *args, **kwargs):
+                events.append('init')
+                self.socket = None
+
+            def serve_forever(self):
+                events.append('serve')
+
+            def shutdown(self):
+                events.append('shutdown')
+
+            def server_close(self):
+                events.append('server_close')
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with patch.object(iphone, '_certificate', return_value=(root / 'c.pem', root / 'k.pem')), \
+                    patch.object(iphone.http.server, 'ThreadingHTTPServer', FakeServer), \
+                    patch.object(iphone.ssl.SSLContext, 'load_cert_chain', side_effect=RuntimeError('bad cert')), \
+                    self.assertRaises(RuntimeError):
+                iphone.opens(Path('sing-box'), '1.14.13', root)
+        self.assertEqual(events, ['init', 'server_close'])
+
+        events.clear()
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            fake_proc = type('P', (), {'kill': lambda self: None, 'wait': lambda self, timeout=None: 0})()
+            fake_done = subprocess.CompletedProcess([], 0, 'through the server', '')
+            with patch.object(iphone, '_certificate', return_value=(root / 'c.pem', root / 'k.pem')), \
+                    patch.object(iphone.http.server, 'ThreadingHTTPServer', FakeServer), \
+                    patch.object(iphone.ssl.SSLContext, 'load_cert_chain'), \
+                    patch.object(iphone.ssl.SSLContext, 'wrap_socket', side_effect=lambda s, **_: s), \
+                    patch.object(iphone.subprocess, 'Popen', return_value=fake_proc), \
+                    patch.object(iphone.subprocess, 'run', return_value=fake_done):
+                self.assertEqual(iphone.opens(Path('sing-box'), '1.14.13', root), '')
+        self.assertIn('shutdown', events)
+        self.assertEqual(events[-1], 'server_close')
+
+    def test_this_machine_cleans_up_started_processes_on_failure(self):
+        calls = []
+
+        def make_proc(name):
+            return type('P', (), {
+                'kill': lambda self: calls.append(('kill', name)),
+                'wait': lambda self, timeout=None: calls.append(('wait', name)) or 0,
+            })()
+
+        procs = iter([make_proc('page'), make_proc('core')])
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            with patch.object(self.cores.socket, 'getaddrinfo', return_value=[(0, 0, 0, '', ('203.0.113.7', 0))]), \
+                    patch.object(self.cores.subprocess, 'run'), \
+                    patch.object(self.cores.subprocess, 'Popen', side_effect=lambda *_, **__: next(procs)), \
+                    patch.object(self.cores.time, 'sleep'), \
+                    patch.object(self.cores, 'program', return_value=work / 'mihomo'), \
+                    patch.object(self.cores, 'Owner') as owner, \
+                    self.assertRaises(SystemExit):
+                owner.return_value.run.side_effect = SystemExit('add failed')
+                self.cores.this_machine(work)
+        self.assertEqual(calls, [('kill', 'page'), ('wait', 'page'), ('kill', 'core'), ('wait', 'core')])
+
+    def test_cores_main_cleans_up_when_key_check_fails(self):
+        calls = []
+
+        def make_proc(name):
+            return type('P', (), {
+                'kill': lambda self: calls.append(('kill', name)),
+                'wait': lambda self, timeout=None: calls.append(('wait', name)) or 0,
+            })()
+
+        with tempfile.TemporaryDirectory() as folder:
+            work, out = Path(folder) / 'w', Path(folder) / 'out.json'
+            owner = type('O', (), {'keys': lambda self: (_ for _ in ()).throw(RuntimeError('boom'))})()
+            with patch.object(self.cores, 'this_machine', return_value=(owner, (make_proc('page'), make_proc('core')))), \
+                    patch('sys.argv', ['cores.py', '--system', 'windows', '--work', str(work), '--out', str(out)]), \
+                    self.assertRaises(RuntimeError):
+                self.cores.main()
+        self.assertEqual(calls, [('kill', 'page'), ('wait', 'page'), ('kill', 'core'), ('wait', 'core')])
+
+    def test_phone_serve_and_attempt_cleanup_on_timeout(self):
+        phone = load('phone')
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            web_dir = root / 'web'
+            web_dir.mkdir()
+            served = phone.serve(web_dir)
+            self.assertIsInstance(served, tuple)
+            server, port = served
+            try:
+                self.assertIsInstance(port, int)
+                self.assertGreater(port, 0)
+            finally:
+                server.shutdown()
+                server.server_close()
+
+            commands = []
+
+            class FakePhone:
+                def __init__(self):
+                    self.answer = ''
+                    self.shots = root / 'shots'
+                    self.shots.mkdir()
+
+                def shell(self, *words, timeout=60):
+                    commands.append(('shell', *words))
+                    return ''
+
+                def adb(self, *words, timeout=60, raw=False):
+                    commands.append(('adb', *words))
+                    return ''
+
+                def opens(self):
+                    return False
+
+                def shot(self, name):
+                    pass
+
+            with patch.object(phone, 'install'), \
+                    patch.object(phone, 'walk', side_effect=subprocess.TimeoutExpired(['adb'], 1)), \
+                    self.assertRaises(subprocess.TimeoutExpired):
+                phone.attempt(FakePhone(), 'sing-box', {'kind': 'vless'}, {'deeplink': 'sing-box://x'}, 'link', root, 12345)
+            self.assertIn(('shell', 'am', 'force-stop', 'io.nekohasekai.sfa'), commands)
+            self.assertIn(('adb', 'uninstall', 'io.nekohasekai.sfa'), commands)
 
     def test_app_proof_handles_missing_target_and_invalid_date(self):
         from tests.support import web_support as web
