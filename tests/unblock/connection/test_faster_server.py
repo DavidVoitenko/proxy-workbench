@@ -92,6 +92,16 @@ class SuitingTests(base.SessionCase):
         session.select(ids['a'])                                # The person himself changes the server: as always.
         self.assertTrue(self.closed(other, 5))
 
+    def test_the_first_answer_opens_the_way_and_then_comes_who_suits(self):
+        """Without any server somebody is better than nobody. As soon as all have answered the suiting one takes over."""
+        self.health(a=1, b=300, c=60)
+        session, ids = self.connect('a', 'b', 'c')
+        session.prefer({ids['c']: 1, ids['b']: 2})
+        self.health()
+        self.wait(lambda: session.state()['state'] == 'no_node')
+        self.health(a=1, b=300)
+        self.wait(lambda: self.current(session) == 'b')
+
     def test_nobody_who_suits_is_left(self):
         self.health(a=1, b=40, c=60)
         session, ids = self.connect('a', 'b', 'c')
