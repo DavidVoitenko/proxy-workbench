@@ -1,7 +1,7 @@
 # The lasting helper of the whole-computer VPN
 
 The whole-computer mode needs administrator rights. By default the system asks the person at every connection, and nothing stays on
-the computer. After an explicit yes a small helper takes the place of that question. This page is for people who read or review the
+the computer. After an explicit yes a helper takes the place of that question. This page is for people who read or review the
 code. The [guide](../start/whole-computer.md#connect-without-a-question-each-time) is for everybody else.
 
 ## What is installed
@@ -25,7 +25,8 @@ the question of the system.
 ## What protects it
 
 - The copy, the unit and the folders above them belong to the administrator. If somebody else can write to one of them, nothing is
-  installed. The helper looks again at every start.
+  installed. On Windows this means: nobody else may delete, rename or give away what lies in the folder of installed programs. The
+  helper looks again at its own files at every start.
 - On Linux without the AppImage the helper uses the Python of the system, and only when every file of its library belongs to the
   administrator. On macOS and Windows it needs the packaged app.
 - The kernel names the account at the other end, and the helper compares it with the one that agreed. The application checks in turn
@@ -39,9 +40,14 @@ the question of the system.
 ## What it does not protect from
 
 The border is the account. Any program of the same person can turn this VPN on without a question, lead the computer through a server of
-its own or keep it offline while that program runs. It can also let up to eight devices of the home network send their packets into that
-VPN, and only while the VPN works, see `elevated_home.py`. It gets no other power: no file, no program and no other account. The window and the
-guide say this before the yes.
+its own or keep it offline while that program runs. That concerns the traffic of everybody on this computer, as with every VPN for the
+whole computer. It can also let up to eight devices of the home network send their packets into that VPN, only while the VPN works,
+see `elevated_home.py`. It gets no other power: it reads no file, starts no program and becomes no other account. The guide says this before
+the yes, and the window the part about the server.
+
+Nobody is asked when nobody has pressed anything. After a restart, in an unfamiliar network and in a search that goes on by itself the
+application opens no window of the system (`Promise.alone`). If the whole computer cannot be connected then, the browser alone is
+protected, as without the helper.
 
 ## How it is checked
 

@@ -5,6 +5,7 @@ for somebody who has used the whole-computer mode. Whoever does not take it is a
 """
 from __future__ import annotations
 
+from contextlib import suppress
 from functools import lru_cache
 import sys
 
@@ -15,8 +16,9 @@ from .tools import agreed
 
 #: Why a start of the whole computer with nobody in front of it has failed. Then the browser alone is protected, as without
 #: a helper.
-FAILED = frozenset('''binary_mismatch device_busy device_failed device_folder_unavailable device_lost device_unavailable helper_silent
-kill_switch_unavailable other_vpn tun_failed'''.split())
+FAILED = frozenset('''binary_mismatch controller_unavailable core_start_failed device_busy device_failed device_folder_unavailable
+device_lost device_unavailable helper_silent kill_switch_unavailable listener_unverified local_helper_needs_bypass other_vpn
+tun_failed'''.split())
 
 
 @lru_cache(1)
@@ -37,7 +39,25 @@ def view(service):
 def used(service, settings):
     """The whole computer has gone through the VPN once, so the person knows the question and may be offered an end to it."""
     if settings.get('device') and service.private.get('whole_used') is not True:
-        service.private.set(whole_used=True)
+        with suppress(UnblockError):            # A full disk must not keep anybody from connecting.
+            service.private.set(whole_used=True)
+
+
+def with_search(service, reply):
+    """The reply to `start` with the search that it has begun, if the settings need one. It does not name it itself."""
+    found = next((row['id'] for row in service.jobs.rows() if row['action'] == 'auto.start' and row['state'] == 'running'), None)
+    return dict(reply, job=found) if reply.get('ok') and 'job' not in reply and found else reply
+
+
+def card_failed(service, reply):
+    """Whether no server carries anything, and it was the card and not the servers. A search ends with "nothing worked" then,
+    or with the way without a server, because all others have failed. Only its steps tell why."""
+    connection = service.connection
+    codes = {reply.get('code'), connection.code, connection.reason}
+    if 'job' in reply:
+        codes |= {row['code'] for row in service.auto.steps if row['state'] == 'failed'}
+    return (connection.session is None or connection.holding or bool(connection.settings.get('without_server'))) and bool(
+        codes & FAILED)
 
 
 def comes_back(service):
@@ -70,4 +90,4 @@ async def stay_forget(service, job):
     return view(service)
 
 
-__all__ = ['comes_back', 'used', 'view']
+__all__ = ['card_failed', 'comes_back', 'used', 'view', 'with_search']

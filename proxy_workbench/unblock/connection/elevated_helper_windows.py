@@ -38,6 +38,11 @@ _TALK = 0x12019B
 #: even open the pipe.
 _DOOR = 'O:SYG:SYD:P(A;;GA;;;SY)(A;;{rights:#x};;;{owner})S:(ML;;NWNR;;;ME)'
 _CONTROL = 'D:P(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;LCRPRC;;;{owner})'
+#: The system, administrators and the installer of Windows. Nobody else may be able to replace a folder of installed programs.
+_TRUSTED = frozenset(('SY', 'BA', _SYSTEM, _ADMINISTRATORS, 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'))
+#: To delete or rename it or what is in it, and to change its rights or its owner.
+_REPLACE = 0x40 | 0x10000 | 0x40000 | 0x80000 | 0x10000000
+_REPLACE_WORDS = frozenset(('GA', 'FA', 'SD', 'WD', 'WO', 'DT'))
 _ABSENT, _DELETED, _RUNNING, _CONTROLLED = 1060, 1072, 1056, 1061
 _STOPPED, _STARTED, _STOPPING = 1, 4, 3
 _ENDS = (1, 5)                      # Stop and the end of Windows.
@@ -106,6 +111,22 @@ def _closed(path):
     return (not os.lstat(path).st_file_attributes & 0x400
             and windows._descriptor(path).replace('D:PAI', 'D:P') in (_FOLDER.replace('G:BA', ''),
                                                                       _FOLDER.replace('G:BA', '').replace('OICI', '')))
+
+
+def _guarded(text):
+    """Whether these rights of a folder, as Windows writes them, let nobody but administrators replace what lies in it.
+
+    Our own folder is closed, but whoever may delete the folders of the one above it could put another one in its place.
+    """
+    found = re.fullmatch(r'O:(S-[\d-]+|[A-Z]{2})D:[A-Z]*((?:\([AD](?:;[\w-]*){5}\))+)', text, re.A)
+    if not found or found[1] not in _TRUSTED:       # Also rights with a condition, which nobody here can judge.
+        return False
+    for kind, flags, rights, _, _, who in (row.split(';') for row in found[2][1:-1].split(')(')):
+        letters = {rights[place:place + 2] for place in range(0, len(rights), 2)}
+        dangerous = int(rights, 16) & _REPLACE if rights.startswith('0x') else letters & _REPLACE_WORDS
+        if kind == 'A' and 'IO' not in re.findall('..', flags) and who not in _TRUSTED and dangerous:
+            return False
+    return True
 
 
 class Windows(helper.Place):
@@ -190,7 +211,7 @@ class Windows(helper.Place):
 
     def _parent(self):
         parent = windows.program_files()
-        if os.lstat(parent).st_file_attributes & 0x400:
+        if os.lstat(parent).st_file_attributes & 0x400 or not _guarded(windows._descriptor(parent)):
             raise UnblockError('helper_folder_unavailable')
         return parent
 
@@ -295,7 +316,7 @@ class Windows(helper.Place):
                 raise
 
     def remove(self, keep=None):
-        if not self.idle():
+        if self.exists() and not self.idle():       # As on the other systems.
             raise UnblockError('device_busy')
         self.unregister()
         if self._own:

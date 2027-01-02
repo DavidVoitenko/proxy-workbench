@@ -57,7 +57,7 @@ class StayAllowedPage(unittest.TestCase):
         self.assertTrue(self.text('stay-open').startswith('Do not ask any more'))
         self.look()
         said = self.text('stay-how')
-        for word in ('small helper', 'only your account', 'any program that you have started', 'take the permission back'):
+        for word in ('a copy of itself', 'only your account', 'any program that you have started', 'take the permission back'):
             self.assertIn(word, said)
         self.assertEqual((self.buttons(), self.stub.actions().count('stay.allow')), (['Allow'], 0))
         self.job('stay.allow', READY)
@@ -90,8 +90,11 @@ class StayAllowedPage(unittest.TestCase):
         self.assertEqual({action for action in self.stub.actions() if action.startswith(('save', 'start', 'stop', 'auto'))}, set())
 
     def test_the_page_announces_no_window_that_will_not_come(self):
+        self.open(READY, truth=dict(partly=True))       # The card did not come after a restart. The switch asks nobody.
+        self.until("document.querySelector('#ob-device-sub').innerText.trim() === 'Calls in the browser and some programs still go past it'")
         for stay, options, said in (
                 (OFFER, {}, 'Turn on for every program. The system will ask for your password'), (READY, {}, 'Turn on for every program'),
+                (dict(READY, state='old'), {}, 'Turn on for every program. The system will ask for your password'),    # It is renewed then.
                 (READY, dict(hide_address=True), 'Calls in the browser and some programs still go past it')):
             self.open(stay, options=options)
             self.until(f"document.querySelector('#ob-device-sub').innerText.trim() === {said!r}")
@@ -100,7 +103,7 @@ class StayAllowedPage(unittest.TestCase):
         """Every state, Russian and English, wide and narrow: nothing is cut off and no key is shown."""
         cases = dict(offer=OFFER, ready=READY, old=dict(READY, state='old'), broken=dict(READY, state='broken', works=False),
                      other=dict(READY, state='other', works=False))
-        for lang, width, (name, stay) in itertools.product(('en', 'ru'), (1440, 390), cases.items()):
+        for lang, width, (name, stay) in itertools.product(('en', 'ru', 'ar'), (1440, 390), cases.items()):
             with self.subTest(name, lang=lang, width=width):
                 self.open(stay, 'page-' + name, lang, width, session=dict(device=name != 'offer'))
                 self.picture('tile-' + name, lang, width)

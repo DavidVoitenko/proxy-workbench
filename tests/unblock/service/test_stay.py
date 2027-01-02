@@ -8,7 +8,7 @@ from proxy_workbench.unblock.connection import elevated_helper as helper
 from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.service import stay, undo
 from tests.desktop import test_unblock_leave as leave
-from tests.unblock.service import test_unblock_auto as search, test_unblock_service as base
+from tests.unblock.service import test_unblock_auto as search, test_unblock_service as base, test_unblock_strange as cafe
 
 
 class Helper:
@@ -43,6 +43,11 @@ class Helper:
         self._change('forget', 'absent')
 
 
+def quiet(service):
+    """Whether a session of this moment may not open a window of the system. The sessions of the tests are no real ones."""
+    return base.service.Service.session(service, service.options()).quiet()
+
+
 class OfferTests(base.Case):
     def setUp(self):
         super().setUp()
@@ -63,6 +68,19 @@ class OfferTests(base.Case):
         self.phase('stopped')
         self.assertTrue(self.look()['offered'])
         self.assertEqual(self.helper.log, [])           # And nothing was installed or started for that.
+
+    def test_a_full_disk_keeps_nobody_from_connecting(self):
+        write = base.service.Private.set
+
+        def full(private, **values):
+            if 'whole_used' in values:
+                raise UnblockError('store_unwritable')
+            return write(private, **values)
+        with mock.patch.object(base.service.Private, 'set', full):
+            self.ok('add', text=base.link('One'))
+            self.ok('start', device=True)
+            self.phase('connected')
+        self.assertFalse(self.look()['offered'])
 
     def test_no_offer_where_it_cannot_work(self):
         self.service.private.set(whole_used=True)
@@ -101,6 +119,9 @@ class OfferTests(base.Case):
                  for code in re.findall(r"'(helper_[a-z_]+)'", (folder / f'{name}.py').read_text('utf-8'))}
         self.assertGreater(len(found), 9)
         self.assertEqual(found - jobs.CODES, set())
+        # The one of them that can end a connection: a search that goes on alone finds the helper gone. A press asks again.
+        page = (Path(jobs.__file__).parents[2] / 'ui/unblock.js').read_text('utf-8')
+        self.assertRegex(page, r"deviceLost: '[a-z_ ]*\bhelper_silent\b")
 
 
 class ReturnTests(base.ReturnTests):
@@ -152,6 +173,29 @@ class ReturnTests(base.ReturnTests):
         base.until(lambda: self.ok('state')['truth']['partly'])
 
 
+    def test_a_press_while_the_return_still_tries_is_asked_as_always(self):
+        """Also for whoever has never allowed anything: the attempts after a restart go on for some minutes."""
+        self.connect(device=True)
+        base.until(lambda: self.view()['device'])
+        self.helper.now, base.Session.alive, base.Session.answer = 'absent', set(), 'timeout'
+        self.assertTrue(self.again((0, 60)))
+        base.until(lambda: self.view()['code'] == 'no_working_node')
+        self.assertIsNotNone(self.service.returning)
+        self.assertTrue(quiet(self.service))
+        base.Session.alive = {'One'}
+        self.ok('start', device=True)
+        self.assertFalse(quiet(self.service))
+
+    def test_what_the_return_has_begun_opens_no_window_later_either(self):
+        """Its search goes on alone when a server appears, long after the last attempt. An updated program would ask then."""
+        self.connect(device=True)
+        base.until(lambda: self.view()['device'])
+        base.Session.alive, base.Session.answer = set(), 'timeout'
+        self.assertTrue(self.again((0,)))
+        base.until(lambda: self.view()['code'] == 'no_working_node' and self.service.returning is None)
+        self.assertTrue(quiet(self.service))
+
+
 for name in [name for name in dir(base.ReturnTests) if name.startswith('test_') and name not in vars(ReturnTests)]:
     setattr(ReturnTests, name, None)
 
@@ -173,6 +217,104 @@ class SearchTests(search.Case):
         self.assertEqual((row['state'], row['code'], tries), ('failed', 'helper_silent', [True]))
         self.assertEqual(self.steps()['own'], ('failed', 'helper_silent'))
         self.assertIn(row['code'], stay.FAILED)
+
+    def test_after_a_restart_a_card_that_fails_leaves_the_browser_protected(self):
+        self.after_a_restart(dict(action='auto.start'))
+
+    def test_also_when_the_note_names_a_plain_start_and_the_settings_need_a_search(self):
+        """The server of the person is gone. `start` begins a search of its own then, and its reply does not say so."""
+        self.opens.add('Public')
+        self.after_a_restart(dict(action='start', only=None), allow_public=True)
+
+    def after_a_restart(self, resume, **options):
+        """The last word of such a search is that no server works. Only its steps know that it was the card."""
+        helper, service, start, tries = Helper(self, 'ready'), self.service, base.Session.start, []
+        if not options:
+            self.ok('add', text=base.link('Mine'))
+            self.opens.add('Mine')
+        self.ok('save_options', device=True, system_proxy=True, auto=True, **options)
+        service.application, service.returns = base.SimpleNamespace(language=lambda: 'en'), (0, 60)
+        service.private.set(resume=resume, wanted=True)
+
+        def fail(session, nodes, options=None):
+            tries.append(getattr(options, 'tun', False))
+            if tries[-1]:
+                raise UnblockError('tun_failed')
+            return start(session, nodes, options)
+
+        with mock.patch.object(base.Session, 'start', fail):
+            service.loop.run(service._come_back(), 60)
+        self.phase('connected')
+        base.until(lambda: self.view()['system_proxy'])
+        self.assertEqual((self.view()['device'], helper.log), (False, ['look']))
+        self.assertEqual((tries[0], tries[-1], service.truth.partly), (True, False, True))
+
+
+class CardTests(base.unittest.TestCase):
+    def test_what_counts_as_a_trouble_of_the_card(self):
+        """The browser alone is tried only when that can help. Without a server it would not, and the next attempt may bring both."""
+        def asked(code=None, reason=None, reply=(), steps=(), session=None, holding=False, **settings):
+            return stay.card_failed(base.SimpleNamespace(
+                connection=base.SimpleNamespace(code=code, reason=reason, session=session, holding=holding, settings=settings),
+                auto=base.SimpleNamespace(steps=[dict(way=number, state='failed', code=item) for number, item in enumerate(steps)])), dict(reply))
+
+        self.assertTrue(asked('tun_failed'))
+        self.assertTrue(asked('tun_failed', session='closed', holding=True))
+        self.assertFalse(asked('tun_failed', session='it works'))
+        self.assertTrue(asked(reply=dict(ok=False, code='other_vpn')))
+        # Tor behind the whole computer, where the system does not tell which program has opened a connection.
+        self.assertTrue(asked('tor_failed', 'local_helper_needs_bypass'))
+        self.assertTrue(asked('nothing_worked', reply=dict(job='x'), steps=('no_working_node', 'kill_switch_unavailable')))
+        self.assertTrue(asked(reply=dict(job='x'), steps=('tun_failed',), session='the sites open as they are', without_server=True))
+        self.assertFalse(asked('nothing_worked', steps=('kill_switch_unavailable',)))       # Of an older search.
+        for code in ('nothing_worked', 'no_working_node', 'offline', 'no_pair', 'tor_failed', 'auth', None):
+            self.assertFalse(asked(code), code)
+
+
+class CafeTests(cafe.Case):
+    """The VPN that turns itself on in an unfamiliar network, with the permission."""
+
+    def setUp(self):
+        super().setUp()
+        self.helper = Helper(self, 'ready')
+        self.own(device=True)
+        self.on()
+
+    def test_the_whole_computer_is_protected_and_no_window_opens(self):
+        self.go(cafe.CAFE)
+        self.phase('connected')
+        cafe.until(lambda: self.told('noticeStrange') == 1)
+        self.assertTrue(self.view()['device'])
+        self.assertTrue(quiet(self.service))        # Also now, when the press itself is long over.
+        self.ok('start')
+        self.assertFalse(quiet(self.service))
+
+    def test_a_card_that_fails_leaves_the_browser_protected(self):
+        start = base.Session.start
+
+        def fail(session, nodes, options=None):
+            if getattr(options, 'tun', False):
+                raise UnblockError('tun_failed')
+            return start(session, nodes, options)
+
+        reload = base.Session.reload
+
+        def change(session, nodes, options, finish=False):
+            if options.tun:                     # Also where a session that lets nothing through is there already.
+                raise UnblockError('tun_failed')
+            return reload(session, nodes, options, finish)
+
+        with mock.patch.object(base.Session, 'start', fail), mock.patch.object(base.Session, 'reload', change):
+            for number, wish in enumerate(({}, dict(kill_switch=True)), 1):
+                self.ok('save_options', **wish)
+                self.go(cafe.CAFE)
+                self.phase('connected')
+                cafe.until(lambda: self.told('noticeStrangePartly') == number)
+                cafe.until(lambda: self.view()['system_proxy'])
+                self.assertEqual((self.view()['device'], self.told('noticeStrangeFailed')), (False, 0))
+                self.ok('stop')
+                self.phase('stopped')
+                self.go(cafe.HOME, 'mine')
 
 
 class UndoTests(leave.UndoCase):
