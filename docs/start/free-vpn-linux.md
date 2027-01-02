@@ -19,7 +19,7 @@ Proxy Workbench needs no account. On Ubuntu, Debian, Linux Mint, Kali, Zorin OS,
 
 ## Install it with a double click
 
-1. On the [download page](https://proxyworkbench.com/download.html) take the **.deb** file for Ubuntu, Debian, Linux Mint, Kali or Zorin OS, or the **.rpm** file for Fedora or openSUSE. Run `uname -m` to see your processor: `x86_64` needs the file with `amd64` or `x86_64` in its name, `aarch64` the one with `arm64` or `aarch64`.
+1. On the [download page](https://proxyworkbench.com/download.html) take the .deb file for Ubuntu, Debian, Linux Mint, Kali or Zorin OS, or the .rpm file for Fedora or openSUSE. Run `uname -m` to see your processor: `x86_64` needs the file with `amd64` or `x86_64` in its name, `aarch64` the one with `arm64` or `aarch64`.
 2. Double-click the file, press **Install** and enter your password. The system may say that the file does not come from its own catalogue. That is true, so [compare the checksum](../program/download-warnings.md) first.
 3. Open **Proxy Workbench** in the menu of programs.
 
@@ -33,7 +33,7 @@ sudo zypper install --allow-unsigned-rpm ./proxy-workbench-*.rpm
 
 The first line is for Debian and its relatives, the second for Fedora, the third for openSUSE. You need Ubuntu 22.04, Linux Mint 21, Debian 12, openSUSE Leap 16 or anything newer.
 
-**A new version:** the app downloads and checks the new file by itself. Press **Open the file** under **How it works → Updates**, install it over the old one, then quit the app and open it again. Your servers, lists and settings stay in your home folder. **Arch Linux** has no finished package. Put [`PKGBUILD`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/PKGBUILD) and [`proxy-workbench.install`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/proxy-workbench.install) into an empty folder and run `makepkg -si` there. We have put the program into no catalogue of Arch.
+**A new version:** the app downloads and checks the new file by itself. Press **Open the file** under **How it works → Updates**, install it over the old one, then quit the app and open it again. Your servers, lists and settings stay in your home folder. Arch Linux has no finished package. Put [`PKGBUILD`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/PKGBUILD) and [`proxy-workbench.install`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/proxy-workbench.install) into an empty folder and run `makepkg -si` there. We have put the program into no catalogue of Arch.
 
 The installed program and an AppImage keep their data apart. To take your servers along, use [Move to another computer](new-computer.md) in the app.
 
@@ -62,7 +62,7 @@ Prefer an installation? Try the [one-command installer](connect.md#one-command).
    | GNOME (also Ubuntu and Zorin OS), Cinnamon and MATE (Linux Mint), KDE Plasma, Pantheon, Unity, Budgie | yes | yes |
    | XFCE (also Kali and Xubuntu), LXQt and other small desktops | yes | no |
 
-   On a desktop from the last row the first page says so and offers two ways on: **Turn on “Entire computer”**, or **Open … through the VPN** for a separate window of that browser. We checked this with Firefox 161 and Chrome, Chromium and Edge 158.
+   On a desktop from the last row the first page says so and offers two ways on: **Turn on “Entire computer”**, or “Open … through the VPN” for a separate window of that browser. We checked this with Firefox 161 and Chrome, Chromium and Edge 158.
 3. **Disconnect** restores the previous settings.
 
 The app changes only the HTTP and HTTPS proxy of your desktop. Site exceptions stay in place. Programs that ignore these settings and DNS requests can still go directly. A proxy that you or your administrator have set before stays as it is, and the app says that it could not take over. Restart any app that still uses the old address. To leave the settings of the desktop alone, choose [Where the connection applies](whole-computer.md) in **All ways and settings**.
