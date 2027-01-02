@@ -2377,5 +2377,18 @@
   "where_en": "Open the downloaded file of the new version",
   "guide": "docs/program/old-versions.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "guides-search-and-bot-words",
+  "group": "Помощь",
+  "level": "simple",
+  "ru": "Поиск по инструкциям своими словами на сайте и в боте",
+  "en": "Search guides in your own words on the site and in the bot",
+  "what_ru": "Поле поиска на странице инструкций ищет по всем 24 языкам прямо в браузере, прощает одну опечатку и окончания. Бот в Telegram отвечает на обычные сообщения до трёх инструкций или шагами помощи, а на личное фото и голосовое пишет, что пока понимает только текст.",
+  "what_en": "The search field on the guides page searches all 24 languages in the browser and forgives one typing error and word endings. The Telegram bot answers plain-text messages with up to three guides or the help steps, and replies to private photos or voice messages that it only reads text for now.",
+  "where": "Сайт: Инструкции; Telegram-бот: личный чат",
+  "where_en": "Website: Guides; Telegram bot: private chat",
+  "guide": "docs/start/iphone-telegram.ru.md",
+  "guide_ok": true
  }
 ]
