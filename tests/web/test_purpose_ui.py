@@ -265,6 +265,17 @@ class PurposeUiTests(unittest.TestCase):
         self.assertEqual(self.sent('cancel'), [dict(job='old')])
         self.stub.steps = before
 
+    def test_faster_offer_stays_hidden_when_paused_or_stopped(self):
+        faster = dict(name='Helsinki Core', spare_kbps=14200, current_kbps=3100)
+        self.show(connected=True, faster=faster)
+        self.assertTrue(self.page.locator('#ob-faster-bar').is_visible())
+        self.show(connected=False, faster=faster)
+        self.assertFalse(self.page.locator('#ob-faster-bar').is_visible())
+        self.stub.state['session'].update(running=True, phase='paused', sites='direct')
+        self.again()
+        self.until("document.querySelector('#ob-hero').dataset.phase === 'paused'")
+        self.assertFalse(self.page.locator('#ob-faster-bar').is_visible())
+
     def test_the_apps_for_calls(self):
         def answer(ok, **more):
             return dict(ok=ok, changed=False, needs_device=False, suggested=None, apps=[

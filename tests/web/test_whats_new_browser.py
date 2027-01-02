@@ -126,6 +126,18 @@ class WhatsNewBrowserTests(unittest.TestCase):
         expect(line).to_be_hidden()
         expect(about_btn).not_to_have_attribute('data-wn-dot', 'true')
 
+    def test_update_line_keeps_what_is_new_visible_at_390px(self):
+        from playwright.sync_api import expect
+        self.page.set_viewport_size(dict(width=390, height=844))
+        self.remember(updated=True)
+        self.page.goto(self.url + '#scan')
+        line = self.page.locator('#gh-updated')
+        expect(line).to_be_visible()
+        btn = line.locator('.wn-updated-btn')
+        expect(btn).to_be_visible()
+        btn.click()
+        expect(self.page.locator('#wn-dialog')).to_be_visible()
+
     def test_new_installation_shows_nothing(self):
         from playwright.sync_api import expect
         self.page.goto(self.url + '#scan')
