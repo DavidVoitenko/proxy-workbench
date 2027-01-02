@@ -54,7 +54,8 @@ class Budgets:
                                     f'ожидалось целое >= 0, получено {value!r}',
                                     f'expected an integer >= 0, got {value!r}')
         if self.seconds is not None and (isinstance(self.seconds, bool)
-                                         or not isinstance(self.seconds, (int, float)) or self.seconds < 0):
+                                         or not isinstance(self.seconds, (int, float))
+                                         or not self.seconds >= 0):
             raise ScheduleError('E_VALIDATION_FIELD', 'budgets.seconds',
                                 f'ожидалось число >= 0, получено {self.seconds!r}',
                                 f'expected a number >= 0, got {self.seconds!r}')
