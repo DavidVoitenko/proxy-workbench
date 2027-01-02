@@ -40,4 +40,17 @@ If no usable proxy remains, the command exits with status 1.
   Restoring replaces the extension settings. Use **Import/Export → Make backup**
   first, then **Restore from file** and select a profile.
 
+### HAProxy TCP pool (development checkout)
+
+```sh
+python examples/converters/haproxy.py proxies.txt > haproxy.cfg
+haproxy -c -f haproxy.cfg
+```
+
+The converter keeps valid `http://` proxy URLs with an explicit port and no
+login, including bracketed IPv6. The listener is on `127.0.0.1:3128`; each parent
+gets a TCP reachability check (not an HTTP response or trust check). An empty
+or entirely invalid list creates a backend that rejects connections. Use only
+proxies you own or trust; HAProxy passes the client byte stream through as-is.
+
 All code examples and sample configurations in this folder are under the [MIT License](../COPYRIGHT.md). You may copy, change and use them freely.
