@@ -1,0 +1,99 @@
+name: Update from old versions
+
+# A person has used an old version for weeks and updates. The published files of the old versions are filled with every choice
+# that they have, the new one is put in their place, and everything that he would miss is compared.
+
+on:
+  push:
+    branches: [new48/upgrade, ci/upgrade]
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: Old versions, apart by spaces
+        default: 4.3.0 4.5.0 4.6.1 4.7.0
+  schedule:
+    - cron: '40 3 * * 6'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upgrade-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERSIONS: ${{ inputs.versions || '4.3.0 4.5.0 4.6.1 4.7.0' }}
+
+jobs:
+  computer:
+    name: ${{ matrix.system }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {system: Linux, os: ubuntu-22.04}
+          - {system: Windows, os: windows-2025}
+          - {system: macOS, os: macos-15}
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Prepare the tools
+        run: |
+          case "$RUNNER_OS" in
+            Linux)
+              sudo apt-get update --quiet
+              sudo apt-get install --yes --no-install-recommends binutils squashfs-tools libfuse2 gnome-keyring libsecret-tools dbus-x11 xvfb
+              python -m pip install --quiet --requirement requirements.txt pyinstaller==6.22.3;;
+            Windows)
+              if ! command -v iscc > /dev/null && [ ! -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ]; then
+                choco install innosetup --version=6.4.3 --yes --no-progress
+              fi
+              python -m pip install --quiet --requirement requirements.txt pyinstaller==6.22.3 pystray==0.19.5 Pillow==13.0.0;;
+            macOS)
+              python -m pip install --quiet --requirement requirements.txt pyinstaller==6.22.3;;
+          esac
+      - name: A build of the same sources from before
+        id: built
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: dist
+          key: upgrade-${{ runner.os }}-${{ hashFiles('proxy_workbench/**', 'packaging/*.py', 'packaging/*.spec', 'packaging/*.iss', 'packaging/upgrade/next_number.py', 'requirements.txt', 'native/vpn-helper/**', 'native/windows-tun/**') }}
+      - name: Build the new version
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          python packaging/upgrade/next_number.py
+          case "$RUNNER_OS" in
+            Linux) python packaging/build_appimage_release.py --dist dist;;
+            Windows) python packaging/build_windows.py --dist dist --installer;;
+            macOS) python packaging/build_macos.py --dist dist --arch arm64 --no-tray --no-sign;;
+          esac
+          git checkout -- proxy_workbench pyproject.toml
+          ls -l dist
+      - name: Every choice, the update, the way back and forward again
+        id: choices
+        run: packaging/upgrade/machine.sh choices
+      - name: The update in the middle of a connection
+        if: ${{ !cancelled() && steps.choices.outcome != 'skipped' }}
+        run: packaging/upgrade/machine.sh connection
+      - name: The old version updates itself from GitHub
+        if: ${{ !cancelled() && steps.choices.outcome != 'skipped' && runner.os != 'macOS' }}
+        run: packaging/upgrade/machine.sh own
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: upgrade-${{ runner.os }}
+          path: reports
+          if-no-files-found: ignore
+          retention-days: 14
