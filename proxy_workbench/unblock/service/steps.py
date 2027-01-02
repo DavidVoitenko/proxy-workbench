@@ -14,6 +14,7 @@ from ..nodes.model import UnblockError
 from . import afterwards
 from .connection import WITHOUT_SERVER, broken_promise
 from .jobs import blocking, report
+from .rules import allowed
 
 
 #: Seconds for the tests of one step. What the step needed to get ready ran before that, beside an earlier step.
@@ -31,6 +32,8 @@ COLD_LISTS = .15
 #: Seconds that the servers at hand have the line for themselves. The lists are a megabyte or more, and on a phone line
 #: they took the time of the very test that made them needless. When nobody at hand works they begin at once.
 LISTS_LATER = 3.0
+#: With fewer saved servers than this some of the fresh selection are asked beside them. A quick start leaves only one.
+LONELY = 3
 #: Public servers that are taken from the lists. With a choice of a country `Lists.portion` picks them.
 LISTED = 600
 #: For pairs: each server has one of two roles, and not every one can be the second.
@@ -237,6 +240,7 @@ class Steps:
             # Under limits the reserve has just tried them.
             ready = not lists.done() if self._arrived(lists) else not self.limits and await self._packed()
         if ready:
+            await self._company(lists)
             with suppress(UnblockError):
                 return await self._test('public', budget / 2, allow_public=True)
             with suppress(UnblockError):        # Those of yesterday are silent, and the lists are on their way.
@@ -256,6 +260,21 @@ class Steps:
         settings = self._settings
         return not (self.limits or self.shielded or self._anew or settings['country'] or settings.get('weak_link')
                     or settings.get('two_paths') or settings['strategy'] != 'auto' or self._service.private.get('selected'))
+
+    async def _company(self, lists):
+        """The one saved server may have died overnight, and nobody should wait for its silence to hear of others."""
+        if lists is None or self._arrived(lists) or not self._plain_search() or self._service.connection.session is not None:
+            return
+        from ..nodes import reliable
+        saved = self._usable(True, only='public')
+        if not 0 < len(saved) < LONELY:
+            return
+        if found := await blocking(reliable.current, self._service.folder):
+            known = {node.key for node in saved}
+            left = allowed(self._service, [node for node in found.nodes if node.key not in known], self._settings)
+            some = reliable.first(left, self.home, self._service.spread_seed())[:LONELY]
+            if some:
+                await blocking(self._service.store.save_public, some, replace=False)
 
     async def _selection(self, lists):
         """The robot's fresh selection, without the servers that this search has looked at already."""

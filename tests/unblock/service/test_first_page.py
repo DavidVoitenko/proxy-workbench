@@ -22,7 +22,7 @@ from proxy_workbench.unblock.connection import controller, runtime
 from proxy_workbench.unblock.diagnosis import diagnose
 from proxy_workbench.unblock.nodes import public_nodes, reliable, seed
 from proxy_workbench.unblock.service import (
-    auto, exit as service_exit, guard as service_guard, reserve, service, sites, truth as service_truth,
+    auto, guard as service_guard, service, sites, steps, truth as service_truth,
 )
 from tests.support import slow_phone
 from tests.unblock.nodes.test_reliable import node, stamp
@@ -113,6 +113,16 @@ class Case(unittest.TestCase):
         self.service.close()
         self.service = self.make()
 
+    def fresh(self):
+        """Another computer, where the program has never run."""
+        self.service.close()
+        for item in self.data.rglob('*'):
+            if item.is_file():
+                item.unlink()
+        for server in self.line.servers.values():
+            server.dead = server.born_dead
+        self.service = self.make()
+
     def act(self, action, **fields):
         reply = self.service.act({'action': action, **fields})
         self.assertTrue(reply['ok'], reply)
@@ -149,7 +159,7 @@ def tell(name, row):
         print(name, json.dumps(row, default=str, ensure_ascii=False), flush=True)
 
 
-class FirstPage(Case):
+class Scene(Case):
     """Two of five servers of the lists answer. The package has an older selection, of which every second one does."""
 
     def setUp(self):
@@ -169,19 +179,6 @@ class FirstPage(Case):
         ident = self.service.auto._memory().get('node')
         return next(item.server for item in (*self.lists, *self.packed) if item.key[:16] == ident)
 
-    def test_the_first_time(self):
-        for short in (True, False):
-            self.short = short
-            with self.subTest(short=short):
-                self.warm()
-                tell(f'the first time, a fresh selection in the package: {short}', self.press())
-                self.act('stop')
-                self.service.close()
-                for item in sorted(self.data.rglob('*'), reverse=True):
-                    if item.is_file():
-                        item.unlink()
-                self.service = self.make()
-
     def use(self):
         """Half a minute with the connection: the lists come, and with them the spare servers."""
         keeper = getattr(self.service.reserve, '_afterwards', None)
@@ -190,32 +187,44 @@ class FirstPage(Case):
                 self.assertTrue(self.service.loop.run(keeper.tick(), 60))
             until(lambda: len(self.service.connection.health()) > 1)
 
-    def test_the_next_day_after_a_short_visit(self):
+    def days(self, *, used, dead=False, **wish):
+        """The first day, and the press of the next morning."""
         self.warm()
         self.press()
+        if used:
+            self.use()
         self.act('stop')
-        self.line.servers[self.last()].dead = True
+        self.line.servers[self.last()].dead = dead
         self.again()
         self.warm()
-        tell('the next day, one server was saved and is dead', self.press())
+        return self.press(**wish)
 
+
+class FirstPage(Scene):
+    def test_the_server_of_yesterday_needs_no_list(self):
+        row = self.days(used=False)
+        tell('the next day, one server was saved', row)
+        self.assertNotIn('lists', row['kilobytes'], 'the lists took the line from the only server that was asked')
+        self.assertLessEqual(row['servers'], 1 + steps.LONELY)
+
+    @unittest.skipUnless(os.environ.get('FIRST_PAGE_TABLE'), 'only for the table')
+    def test_the_first_time(self):
+        for short in (True, False):
+            self.short = short
+            with self.subTest(short=short):
+                self.warm()
+                tell(f'the first time, a fresh selection in the package: {short}', self.press())
+                self.act('stop')
+                self.fresh()
+
+    @unittest.skipUnless(os.environ.get('FIRST_PAGE_TABLE'), 'only for the table')
     def test_the_next_days(self):
-        self.warm()
-        self.press()
-        self.use()
-        self.act('stop')
-        self.again()
-        self.warm()
-        tell('the next day', self.press())
-        self.act('stop')
-        self.line.servers[self.last()].dead = True
-        self.again()
-        self.warm()
-        tell('the next day, the last one is dead', self.press())
-        self.act('stop')
-        self.again()
-        self.warm()
-        tell('the next day, hidden', self.press(hide_address=True))
+        for name, wish in (('the next day', {}), ('the next day, the last one is dead', dict(dead=True)),
+                           ('the next day, hidden', dict(hide_address=True))):
+            tell(name, self.days(used=True, **wish))
+            self.act('stop')
+            self.fresh()
+        tell('the next day, one server was saved and is dead', self.days(used=False, dead=True))
 
 
 if __name__ == '__main__':

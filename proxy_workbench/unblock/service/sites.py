@@ -310,6 +310,7 @@ class _Scan(controller._Scan):
         self.hidden = hidden                # What `service_exit` says about (node, port, login), or None when nobody asks.
         self.hidden_async = hidden_async
         self.first = bool(first)
+        self.calm = False                   # Somebody uses the line meanwhile.
         self.began = self.greeted = None    # Called when the core is ready to ask, and when a server has greeted a site.
         self.phase_timer = phase_timer
         self.trial_options = None
@@ -331,7 +332,7 @@ class _Scan(controller._Scan):
         named = self._load(core, nodes, password)
         port = controller._free_port()
         core.listen(port)
-        turns = Turns(greeted=self.greeted) if self.first else None
+        turns = Turns(greeted=self.greeted) if self.first or self.calm else None
         if self.began is not None:
             self.began()
 
@@ -412,7 +413,7 @@ class Sites:
         self._country = ''                      # Where a node has to come out, or nowhere special.
         self._hidden = None                     # Asks where it comes out, when the address has to stay hidden.
         self._settings_for_scan = None
-        self._first_round = False
+        self._first_round = self._calm = False
         self._few = 0                           # So many servers are enough once no other one answers, see `controller`.
         self._behind = {}                       # node key -> whether `BEHIND` opened
         self._delays = {}                       # node key -> measured ms from the latest narrow scan
@@ -426,6 +427,7 @@ class Sites:
         self._heard = threading.Event()         # And has greeted a site, which comes before.
         self._asking = None                     # Since when they are asked. The start of a core is not their silence.
         self._due, self._task = 0.0, None
+        self._soon = False                      # Somebody has asked for the next look, so a change of the servers does not end that.
 
     @property
     def busy(self):
@@ -496,7 +498,7 @@ class Sites:
 
     def soon(self, seconds):
         """Look at the running connection after that time and not in five minutes."""
-        self._due = time.monotonic() + seconds
+        self._due, self._soon = time.monotonic() + seconds, True
 
     def _show(self, found):
         """Show the best candidate so far: the one that opened most of the sites."""
@@ -673,11 +675,13 @@ class Sites:
 
     # Before a start
 
-    def choose(self, nodes, settings, options, stopped, *, first=True, budget=None, want=WANT, silent=None):
+    def choose(self, nodes, settings, options, stopped, *, first=True, budget=None, want=WANT, silent=None,
+               calm=False):
         """The nodes through which every site opens. Blocks. Raises `sites_not_open` when there is none.
 
         `budget` is a time limit in seconds: what has passed by then is enough. `silent`: when no server at all has
-        greeted a site so many seconds after the question the look ends, because others wait for their turn.
+        greeted a site so many seconds after the question the look ends, because others wait for their turn. `calm`: the
+        person uses the line meanwhile, so the servers load their pages one after another.
         """
         from . import fast as service_fast
         sites = self.wanted(settings)
@@ -685,7 +689,7 @@ class Sites:
         self._sites = sites = main_sites(sites, reserved) if reserved else sites
         self._country = settings.get('country', '') if settings.get('ladder') else ''
         self._settings_for_scan = settings
-        self._first_round = bool(first)
+        self._first_round, self._calm = bool(first), calm
         self._hidden = self._service.exits.beside_the_sites(settings)
         # A first working server can carry traffic while the watch looks for backups.
         self._few = (2 if getattr(options, 'two_paths', False) else 1) if first and budget is not None else 0
@@ -899,7 +903,7 @@ class Sites:
                          on_site=site, network=self.network, country=country, hidden=self._hidden,
                          hidden_async=hidden_async, first=short, warm_core=self._service.warm,
                          phase_timer=phase_timer)
-            scan.greeted, scan.began = self._heard.set, self._asks
+            scan.greeted, scan.began, scan.calm = self._heard.set, self._asks, self._calm
             if getattr(options, 'trial', ()):
                 scan.trial_options = options
             scan.spoken, scan.few = spoken, self._few
@@ -1017,7 +1021,8 @@ class Sites:
         """Called once a second. Starts a look when its time has come."""
         connection = self._service.connection
         if not connection.steady() or not self.wanted(connection.settings):
-            self._due = 0.0
+            if not self._soon or connection.session is None:
+                self._due, self._soon = 0.0, False
             return
         period = WEAK_PERIOD if connection.settings.get('weak_link') else PERIOD
         if self._period != period:
@@ -1025,7 +1030,7 @@ class Sites:
         if not self._due:
             self._due = time.monotonic() + period       # The start has just looked.
         elif time.monotonic() >= self._due and (self._task is None or self._task.done()):
-            self._due = time.monotonic() + period
+            self._due, self._soon = time.monotonic() + period, False
             self._task = asyncio.ensure_future(self._round())
 
     async def _round(self):
@@ -1105,7 +1110,7 @@ class Sites:
         nodes, options = await blocking(connection.prepare, settings, connection.bypass_port())
         rows, generation = self._rows, connection.generation
         chosen = await blocking(self.choose, nodes, settings, options, lambda: generation != connection.generation,
-                                first=False, budget=GRACE)
+                                first=False, budget=GRACE, want=FEW, calm=True)
         with self._lock:
             self._rows = rows
         if generation == connection.generation and {node.key[:16] for node in chosen} - connection.health().keys():

@@ -66,6 +66,7 @@ class Server:
 
     def __init__(self, host, *, dead=False, far=0.0, shut=(), ip='203.0.113.77', country='NL'):
         self.host, self.dead, self.far, self.shut, self.ip, self.country = host, dead, far, shut, ip, country
+        self.born_dead = dead
 
 
 class _Controller:

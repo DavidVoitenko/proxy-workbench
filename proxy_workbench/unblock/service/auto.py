@@ -1029,7 +1029,8 @@ class Auto(Double, Steps, FarWays):
 
         def stopped():
             return generation != self._generation
-        if head and len(nodes) > len(head) and (len(head) >= 2 or not options.two_paths):
+        # A dozen greet at once, and the first of them to answer goes on, so a few need no order.
+        if head and len(nodes) > max(12, len(head)) and (len(head) >= 2 or not options.two_paths):
             with suppress(UnblockError):
                 known = await blocking(service.sites.choose, head, settings, options, stopped, first=first,
                                        budget=max(min(KNOWN, budget), budget / 3), want=2,
