@@ -78,7 +78,7 @@ class InternetPageInTheFrame(unittest.TestCase):
                     self.show(theme, connected)
                     shown = self.page.locator('#ob-hero, #ob-home').locator('button:visible, a:visible').evaluate_all("""items => items.map(item => {
                         const {left, top, right, bottom} = item.getBoundingClientRect(); return [item.id, left, top, right, bottom]; })""")
-                    names = [row[0] for row in shown]
+                    names = [row[0] for row in shown if row[0]]           # The five choices of "What for" are one row without names.
                     self.assertEqual(names[0], 'ob-connect')
                     self.assertIn('ob-place' if connected else 'ob-tile-country', names)        # The country, always at the same place.
                     self.assertEqual(names[-3:], ['ob-home-own', 'ob-home-conf', 'ob-home-ways'])

@@ -1365,7 +1365,7 @@ html[data-theme="light"] #page-unblock #ob-simple:hover { background: #dcedea; }
 #page-unblock.ob-ready .ob-hero { padding-top: 56px; }
 /* Connected, the page has the most rows, and the links under them still stand on a laptop screen of 900 points. */
 @media (min-width: 1000px) and (max-height: 940px) {
-  #page-unblock.ob-ready .ob-hero[data-lens="connected"] { padding-bottom: 24px; }
+  #page-unblock.ob-ready .ob-hero[data-lens="connected"] { padding-bottom: 12px; }
   #page-unblock.ob-ready .ob-hero[data-lens="connected"] .ob-hero-text { gap: 12px; }
   #page-unblock.ob-ready .ob-hero[data-lens="connected"] .ob-flow canvas { height: 20px; }
 }
