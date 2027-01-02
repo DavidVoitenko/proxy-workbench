@@ -9687,12 +9687,14 @@ const messages = {
     'workspace.unblock.homeexit.why.shared': "Your provider keeps many homes behind one address (CGNAT). A connection from outside cannot find yours.",
     'workspace.unblock.homeexit.why.private': "Your router stands behind one more router or the provider’s modem (double NAT), and the outer one lets nobody in.",
     'workspace.unblock.homeexit.why.none': "Your provider gives the router no IPv4 address of its own.",
+    'workspace.unblock.homeexit.why.behind': "Your router has no public address of its own. It stands behind one more router or behind the address of your provider.",
     'workspace.unblock.homeexit.why.translated': "Your provider replaces the address of your router on the way.",
     'workspace.unblock.homeexit.do.meet': "The easiest way is right below: through a meeting point you change nothing on the router or at your provider.",
     'workspace.unblock.homeexit.do.upnp': "Turn on UPnP or NAT-PMP on the settings page of the router and check again.",
     'workspace.unblock.homeexit.do.forward': "Or open port {port} (TCP and UDP) there for this computer, {computer}, and tick “I have opened the port on the router myself”.",
     'workspace.unblock.homeexit.do.compare': "Look at the internet address (WAN) on the same page. If it is not {address}, your provider has put the home behind its own address, and an open port will not help.",
     'workspace.unblock.homeexit.do.bridge': "Switch the outer device to bridge mode, or open the port on both devices.",
+    'workspace.unblock.homeexit.do.behind': "If there is a second router or modem in front of it at home, switch that one to bridge mode or open the port on both. If not, ask your provider for a public IPv4 address.",
     'workspace.unblock.homeexit.do.provider': "Ask your provider for a public IPv4 address of your own.",
     'workspace.unblock.homeexit.do.other': "What works without that: Tailscale, which gets through such networks by itself, or a server of your own. The guide below shows both.",
     'workspace.unblock.homeexit.myself': "I have opened the port on the router myself",
@@ -22039,12 +22041,14 @@ const messages = {
     'workspace.unblock.homeexit.why.shared': "Провайдер держит много домов за одним адресом (CGNAT). Соединение снаружи не найдёт именно ваш.",
     'workspace.unblock.homeexit.why.private': "Ваш роутер стоит за ещё одним роутером или модемом провайдера (двойной NAT), и внешний никого не пропускает.",
     'workspace.unblock.homeexit.why.none': "Провайдер не даёт роутеру собственного адреса IPv4.",
+    'workspace.unblock.homeexit.why.behind': "У вашего роутера нет своего публичного адреса. Он стоит за ещё одним роутером или за адресом провайдера.",
     'workspace.unblock.homeexit.why.translated': "Провайдер подменяет адрес вашего роутера по пути.",
     'workspace.unblock.homeexit.do.meet': "Проще всего способ ниже: через точку встречи не нужно ничего менять ни в роутере, ни у провайдера.",
     'workspace.unblock.homeexit.do.upnp': "Включите UPnP или NAT-PMP в настройках роутера и проверьте ещё раз.",
     'workspace.unblock.homeexit.do.forward': "Или откройте там порт {port} (TCP и UDP) для этого компьютера, {computer}, и отметьте «Порт на роутере открыт вручную».",
     'workspace.unblock.homeexit.do.compare': "Посмотрите там же адрес интернета (WAN). Если это не {address}, провайдер спрятал дом за своим адресом, и открытый порт не поможет.",
     'workspace.unblock.homeexit.do.bridge': "Переведите внешнее устройство в режим моста или откройте порт на обоих.",
+    'workspace.unblock.homeexit.do.behind': "Если перед ним дома стоит ещё один роутер или модем, переведите тот в режим моста или откройте порт на обоих. Если нет, попросите у провайдера публичный адрес IPv4.",
     'workspace.unblock.homeexit.do.provider': "Попросите у провайдера собственный публичный адрес IPv4.",
     'workspace.unblock.homeexit.do.other': "Что работает и без этого: Tailscale, он сам проходит через такие сети, или свой сервер. Оба пути описаны в инструкции ниже.",
     'workspace.unblock.homeexit.myself': "Порт на роутере открыт вручную",
@@ -29155,14 +29159,16 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     if (scroll) part('code').scrollIntoView({block: 'nearest'});
   }
 
+  /** A port can still be opened by hand there, on both of them. */
+  const twoRouters = why => why === 'private' || why === 'behind';
   /** What to do about the answer of the check, the most promising first. */
   function advice({state, why, port, computer, address}) {
     if (['ready', 'vpn', 'offline'].includes(state)) return [];
     if (state === 'by_hand') return [text('do.meet'), text('do.upnp'), port && computer && text('do.forward', {port, computer}), address && text('do.compare', {address}), text('do.other')].filter(Boolean);
-    if (why === 'private') return [text('do.meet'), text('do.bridge'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
+    if (twoRouters(why)) return [text('do.meet'), text(why === 'private' ? 'do.bridge' : 'do.behind'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
     return [text('do.meet'), text('do.provider'), text('do.other')];
   }
-  const byHand = () => !meeting.usable && (found?.state === 'by_hand' || found?.why === 'private' || Boolean(saved?.forwarded));
+  const byHand = () => !meeting.usable && (found?.state === 'by_hand' || twoRouters(found?.why) || Boolean(saved?.forwarded));
   /** The port comes first: this is offered when it cannot be opened, and it stays for a home that has gone this way before. */
   const offered = () => found ? ['by_hand', 'ipv6', 'no'].includes(found.state) : Boolean(saved?.meeting?.on);
   /** Whether the review is about the meeting point: the person has checked it, or has used it the last time. */
@@ -29171,7 +29177,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     const signature = lang + JSON.stringify([found, saved, meeting.usable]);
     if (signature === drawn) return;
     drawn = signature;
-    const box = part('verdict'), known = saved?.devices || [], usable = found && (['ready', 'by_hand', 'ipv6'].includes(found.state) || found.why === 'private');
+    const box = part('verdict'), known = saved?.devices || [], usable = found && (['ready', 'by_hand', 'ipv6'].includes(found.state) || twoRouters(found.why));
     box.hidden = !found;
     if (found) {
       const rows = node('ul');
@@ -29193,7 +29199,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     write(part('known'), known.length ? text('devices', {names: known.join(', ')}) : '');
     part('myself-box').hidden = !byHand();
     // Without this the switch would only fail: the router has just said that it does not open the port.
-    part('myself').required = !met() && (found?.state === 'by_hand' || found?.state === 'no' && found.why === 'private') && !found.ipv6;
+    part('myself').required = !met() && (found?.state === 'by_hand' || found?.state === 'no' && twoRouters(found.why)) && !found.ipv6;
   }
   const check = async () => {
     found = await task('homeexit.check');
@@ -29222,6 +29228,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
         shown.router.length && label('help.router', {ports: '\u2066' + shown.router.join(', ') + '\u2069'})].filter(Boolean).join(' '));
       part('review').hidden = false;
       part('start').focus({preventScroll: true});
+      part('review').scrollIntoView({block: 'nearest'});
     });
   });
   part('form').addEventListener('input', forgetReview);

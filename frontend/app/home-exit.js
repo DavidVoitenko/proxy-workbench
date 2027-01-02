@@ -36,14 +36,16 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     if (scroll) part('code').scrollIntoView({block: 'nearest'});
   }
 
+  /** A port can still be opened by hand there, on both of them. */
+  const twoRouters = why => why === 'private' || why === 'behind';
   /** What to do about the answer of the check, the most promising first. */
   function advice({state, why, port, computer, address}) {
     if (['ready', 'vpn', 'offline'].includes(state)) return [];
     if (state === 'by_hand') return [text('do.meet'), text('do.upnp'), port && computer && text('do.forward', {port, computer}), address && text('do.compare', {address}), text('do.other')].filter(Boolean);
-    if (why === 'private') return [text('do.meet'), text('do.bridge'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
+    if (twoRouters(why)) return [text('do.meet'), text(why === 'private' ? 'do.bridge' : 'do.behind'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
     return [text('do.meet'), text('do.provider'), text('do.other')];
   }
-  const byHand = () => !meeting.usable && (found?.state === 'by_hand' || found?.why === 'private' || Boolean(saved?.forwarded));
+  const byHand = () => !meeting.usable && (found?.state === 'by_hand' || twoRouters(found?.why) || Boolean(saved?.forwarded));
   /** The port comes first: this is offered when it cannot be opened, and it stays for a home that has gone this way before. */
   const offered = () => found ? ['by_hand', 'ipv6', 'no'].includes(found.state) : Boolean(saved?.meeting?.on);
   /** Whether the review is about the meeting point: the person has checked it, or has used it the last time. */
@@ -52,7 +54,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     const signature = lang + JSON.stringify([found, saved, meeting.usable]);
     if (signature === drawn) return;
     drawn = signature;
-    const box = part('verdict'), known = saved?.devices || [], usable = found && (['ready', 'by_hand', 'ipv6'].includes(found.state) || found.why === 'private');
+    const box = part('verdict'), known = saved?.devices || [], usable = found && (['ready', 'by_hand', 'ipv6'].includes(found.state) || twoRouters(found.why));
     box.hidden = !found;
     if (found) {
       const rows = node('ul');
@@ -74,7 +76,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     write(part('known'), known.length ? text('devices', {names: known.join(', ')}) : '');
     part('myself-box').hidden = !byHand();
     // Without this the switch would only fail: the router has just said that it does not open the port.
-    part('myself').required = !met() && (found?.state === 'by_hand' || found?.state === 'no' && found.why === 'private') && !found.ipv6;
+    part('myself').required = !met() && (found?.state === 'by_hand' || found?.state === 'no' && twoRouters(found.why)) && !found.ipv6;
   }
   const check = async () => {
     found = await task('homeexit.check');
@@ -103,6 +105,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
         shown.router.length && label('help.router', {ports: '\u2066' + shown.router.join(', ') + '\u2069'})].filter(Boolean).join(' '));
       part('review').hidden = false;
       part('start').focus({preventScroll: true});
+      part('review').scrollIntoView({block: 'nearest'});
     });
   });
   part('form').addEventListener('input', forgetReview);

@@ -88,6 +88,7 @@ class MeetingTests(unittest.TestCase):
         question = area.locator('#ob-homeexit-open')
         expect(question).to_be_visible()
         self.assertEqual(question.locator('li').count(), 3)
+        expect(area.locator('#ob-homeexit-leave')).to_be_in_viewport()      # The answer is not below the edge of the page.
         self.fits()
         self.shot(f'{language}-{size[0]}-3-question')
         area.locator('#ob-homeexit-leave').click()
@@ -124,8 +125,7 @@ class MeetingTests(unittest.TestCase):
         def back(body):
             way['next'] = None
             return dict(ok=True)
-        home = dict(self.stub.state['nodes'][0], id='a' * 16, name='Home', kind='hysteria2', source='personal', enabled=True)
-        self.stub.state['nodes'].append(home)
+        self.stub.state['nodes'].append(base.node(1, id='a' * 16, name='Home', kind='hysteria2', server='realm.hy2.io'))
         self.stub.replies.update({
             'sharing.preview': dict(ok=False, code='carrier_nat'), 'sharing.way': lambda body: dict(way), 'sharing.meeting': look,
             'sharing.router': back, 'family.homes': dict(ok=True, homes=['a' * 16]),

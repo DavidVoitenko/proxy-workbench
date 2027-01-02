@@ -54,10 +54,12 @@ class Look(Case):
         self.assertEqual((igd.rules, 'AddPortMapping' in igd.actions), ({}, False))
 
     def test_the_reason_is_named_when_nobody_gets_in(self):
-        for address, why in (('100.72.1.2', 'shared'), ('192.168.7.2', 'private'), ('0.0.0.0', 'none')):
+        for address, why in (('100.72.1.2', 'shared'), ('192.168.7.2', 'private'), ('0.0.0.0', 'behind')):
             with self.subTest(why):
                 self.assertEqual({key: self.look(igd=Igd(address=address))[key] for key in ('state', 'why')},
                                  dict(state='no', why=why))
+        self.assertEqual(self.look(Router('pmp', refuse=3))['why'], 'behind')
+        self.seen = None                                # Without an outside address of any kind it is the provider.
         self.assertEqual(self.look(Router('pmp', refuse=3))['why'], 'none')
         self.seen = OTHER                               # The router has a good address, and the provider changes it.
         found = self.look(Router('pmp'))
@@ -469,6 +471,12 @@ class Window(unittest.TestCase):
   await part('check').fire('click');
   assert.ok(said().includes('homeexit.why.private') && said().includes('homeexit.do.bridge') && said().includes('homeexit.do.forward:{"port":8443,"computer":"192.168.7.5"}'));
   assert.deepEqual([part('review').hidden, part('myself-box').hidden, part('myself').required, part('form').hidden], [true, false, true, false]);
+
+  // The router does not say what stands in front of it: both reasons, and the numbers for somebody with two routers.
+  answers['homeexit.check'] = {state: 'no', why: 'behind', ipv6: false, port: 8443, computer: '192.168.7.5', address: '9.9.9.7'};
+  await part('check').fire('click');
+  assert.ok(said().includes('homeexit.why.behind') && said().includes('homeexit.do.behind') && said().includes('homeexit.do.forward:{"port":8443,"computer":"192.168.7.5"}'));
+  assert.deepEqual([part('myself-box').hidden, part('myself').required, part('form').hidden], [false, true, false]);
 
   // Started: the code is on the page although the state is still an old one.
   answers['homeexit.preview'].confirm = 'second';

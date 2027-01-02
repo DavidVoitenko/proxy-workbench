@@ -46,6 +46,7 @@ Tick **Turn on by itself when the app starts** if you worry about a power cut. A
 | The router does not open ports by itself | UPnP and NAT-PMP are off in the router | Turn one of them on and check again. Or open the port by hand as described below |
 | Many homes behind one address (CGNAT) | The provider has not given you an IPv4 address of your own | Ask the provider for a public IPv4 address |
 | Double NAT | Your router stands behind a second router or the provider’s modem | Switch the outer device to bridge mode, or open the port on both |
+| The router has no public address of its own | It stands behind one more router or behind the address of your provider, and it does not say which | If there is a second router or modem at home, switch it to bridge mode or open the port on both. If not, ask the provider for a public IPv4 address |
 | Only networks with IPv6 | Your home cannot be reached over IPv4, but it can over IPv6 | Turn it on. Networks without IPv6, such as many hotels, will not connect |
 
 To open a port by hand, find “Port forwarding” on the page of your router. Enter the port number and the computer address that the app has named, with TCP and UDP. The number is the same outside and inside. Then tick “I have opened the port on the router myself” in the window. On the same router page, compare the internet address (WAN) with the one in the window. If they differ, the home is behind your provider’s address and an open port will not help.

@@ -348,8 +348,8 @@ def check(script, data, router):
         'subjectAltName=DNS:meet.example.org')
     try:
         for name, network, verdict in (
-                ('an ordinary router', {}, ('ready', None)), ('two routers', dict(double=True), ('no', 'private')),
-                ('one address for many homes', dict(carrier=''), ('no', 'shared')),
+                ('an ordinary router', {}, ('ready', None)), ('two routers', dict(double=True), ('no', 'behind')),
+                ('one address for many homes', dict(carrier=''), ('no', 'behind')),
                 ('only IPv6', dict(six=True), ('ipv6', 'none'))):
             with Stage(script, data, folder, router(HOME_ROUTER), **network) as stage:
                 expected = HOME6 if network.get('six') else OUTSIDE

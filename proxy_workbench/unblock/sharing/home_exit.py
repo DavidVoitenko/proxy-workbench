@@ -43,6 +43,8 @@ def verdict(found):
     if kind is None and not found['ipv6']:
         return 'offline', None
     why = 'translated' if kind == 'public' else kind or 'none'
+    if why == 'none' and seen:
+        why = 'behind'                      # Many routers do not name an address that is not public, and IPv4 works.
     return 'ipv6' if found['ipv6'] else 'no', why
 
 
