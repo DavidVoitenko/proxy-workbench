@@ -371,7 +371,10 @@ class Home:
         run('docker', 'create', *self.container_options(), '-v', f'{self.folder}:/test:ro', '--name', 'router', '--init',
             '--tmpfs', '/tmp:exec,mode=1777', self.image, '/test/boot')
         (self.folder / 'network').write_text(NETWORK % {'wan': 'wan0', 'lan': 'lan0', 'rooms': 'lan1'})
-        for source, target in (('network', '/etc/config/network'), ('system', '/etc/config/system'),
+        # A container has no board, and without this file the router gives no addresses to the devices at home.
+        (self.folder / 'board').write_text(json.dumps({'model': {'id': 'container', 'name': 'container'}, 'network': {
+            'lan': {'device': 'lan0', 'protocol': 'static'}, 'wan': {'device': 'wan0', 'protocol': 'dhcp'}}}))
+        for source, target in (('network', '/etc/config/network'), ('system', '/etc/config/system'), ('board', '/etc/board.json'),
                                ('root.crt', '/etc/ssl/certs/test-root.crt')):
             run('docker', 'cp', self.folder / source, f'router:{target}')
         run('docker', 'start', 'router')
@@ -1023,6 +1026,6 @@ def main():
 
 
 if __name__ == '__main__':
-    if os.geteuid() or not os.environ.get('GITHUB_ACTIONS'):
+    if sys.argv[1:2] != ['files'] and (os.geteuid() or not os.environ.get('GITHUB_ACTIONS')):
         sys.exit('This changes the network of the machine. It runs only on a throw-away machine of GitHub Actions, as root.')
     main()
