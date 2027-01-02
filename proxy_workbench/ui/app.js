@@ -9677,21 +9677,21 @@ const messages = {
     'workspace.unblock.door.for': "Who the invitation is for",
     'workspace.unblock.door.friend': "Friend",
     'workspace.unblock.door.portHint': "An empty port means the usual one. A Minecraft Java world that you open to the LAN gets another port: the app can find it.",
-    'workspace.unblock.door.sees': "Your router opens a port for the invitation, and the guest sees your home address. The program behind the port takes the guest for this very computer, so give it a password if it can have one. Leave the computer on and do not let it sleep.",
+    'workspace.unblock.door.sees': "Your router opens a port for the invitation, and the guest sees your home address. The app learns this address from the router and the server stun.cloudflare.com. The program behind the port takes the guest for this very computer, so give it a password if it can have one. Leave the computer on and do not let it sleep.",
     'workspace.unblock.door.find': "Find my Minecraft world",
     'workspace.unblock.door.found': "An open world is found, port {port}.",
-    'workspace.unblock.door.notFound': "No open world here. In the game press Esc, choose “Open to LAN” and search again.",
+    'workspace.unblock.door.notFound': "No open world was found. In the game press Esc and choose “Open to LAN”: it names the port in its chat. Search again or type that port yourself.",
     'workspace.unblock.door.ready': "The invitation for {name} works until {time}. Send it in a private message: whoever has this text can come in.",
     'workspace.unblock.door.copy': "Copy the message for the guest",
     'workspace.unblock.door.copyCode': "Copy only the invitation",
-    'workspace.unblock.door.message': "This invitation opens {what} on my computer for you. It works until {time}.",
+    'workspace.unblock.door.message': "This invitation is for my computer: {what}. It works until {time}.",
     'workspace.unblock.door.messageHow': "Install Proxy Workbench on your computer, open “{title}” there, then “{have}”, and paste this whole message.",
     'workspace.unblock.door.show': "Show the invitation",
     'workspace.unblock.door.confirmRemove': "Take the access away from {name}? Open connections end at once.",
     'workspace.unblock.door.open': "The access is open. Connected now: {names}.",
     'workspace.unblock.door.openEmpty': "The access is open. Nobody is connected yet.",
     'workspace.unblock.door.shut': "The access is closed.",
-    'workspace.unblock.door.was': "The access was open when the app closed. Earlier invitations still fit: open it again if you want.",
+    'workspace.unblock.door.was': "The access was open when the app closed. Open it again if you want. Earlier invitations still fit unless your home has got a new address.",
     'workspace.unblock.door.openAgain': "Open again",
     'workspace.unblock.door.closed': "The access is closed, and open connections have ended. The invitations wait until their time is over.",
     'workspace.unblock.door.over': "the time is over",
@@ -9702,7 +9702,7 @@ const messages = {
     'workspace.unblock.door.vpn': "A VPN for the whole computer is on, so nobody can get to this computer. Turn it off or leave it only for the browser.",
     'workspace.unblock.door.have': "I have an invitation",
     'workspace.unblock.door.paste': "Paste the message or the invitation",
-    'workspace.unblock.door.joinWhat': "It opens {what} of another computer here: {ports}, until {time}.",
+    'workspace.unblock.door.joinWhat': "This computer gets access to another one: {what}, until {time}.",
     'workspace.unblock.door.joinSees': "Whoever has invited you sees your address. Open it only if you know who sent it.",
     'workspace.unblock.door.join': "Open the invitation",
     'workspace.unblock.door.reached': "The other computer answers. The access is open until {time}.",
@@ -22030,21 +22030,21 @@ const messages = {
     'workspace.unblock.door.for': "Для кого приглашение",
     'workspace.unblock.door.friend': "Друг",
     'workspace.unblock.door.portHint': "Если порт пуст, берётся обычный. Мир Minecraft Java, открытый для сети, получает другой порт: программа может найти его сама.",
-    'workspace.unblock.door.sees': "Роутер откроет порт для приглашения, и гость увидит ваш домашний адрес. Программа за этим портом примет гостя за сам этот компьютер, поэтому поставьте в ней пароль, если он там бывает. Не выключайте компьютер и не давайте ему заснуть.",
+    'workspace.unblock.door.sees': "Роутер откроет порт для приглашения, и гость увидит ваш домашний адрес. Программа узнаёт этот адрес у роутера и у сервера stun.cloudflare.com. Служба за этим портом примет гостя за сам этот компьютер, поэтому поставьте в ней пароль, если он там бывает. Не выключайте компьютер и не давайте ему заснуть.",
     'workspace.unblock.door.find': "Найти мой мир Minecraft",
     'workspace.unblock.door.found': "Открытый мир найден, порт {port}.",
-    'workspace.unblock.door.notFound': "Открытого мира здесь нет. В игре нажмите Esc, выберите «Открыть для сети» и повторите поиск.",
+    'workspace.unblock.door.notFound': "Открытый мир не нашёлся. В игре нажмите Esc и выберите «Открыть для сети»: она назовёт порт в чате. Повторите поиск или впишите этот порт сами.",
     'workspace.unblock.door.ready': "Приглашение для {name} работает до {time}. Отправьте его личным сообщением: войти сможет каждый, у кого есть этот текст.",
     'workspace.unblock.door.copy': "Скопировать сообщение для гостя",
     'workspace.unblock.door.copyCode': "Скопировать только приглашение",
-    'workspace.unblock.door.message': "Это приглашение открывает для вас {what} на моём компьютере. Оно работает до {time}.",
+    'workspace.unblock.door.message': "Это приглашение к моему компьютеру: {what}. Оно работает до {time}.",
     'workspace.unblock.door.messageHow': "Установите Proxy Workbench на свой компьютер, откройте там «{title}», затем «{have}» и вставьте всё это сообщение.",
     'workspace.unblock.door.show': "Показать приглашение",
     'workspace.unblock.door.confirmRemove': "Забрать доступ у {name}? Открытые соединения сразу прервутся.",
     'workspace.unblock.door.open': "Доступ открыт. Сейчас подключены: {names}.",
     'workspace.unblock.door.openEmpty': "Доступ открыт. Пока никто не подключился.",
     'workspace.unblock.door.shut': "Доступ закрыт.",
-    'workspace.unblock.door.was': "Доступ был открыт, когда программа закрылась. Прежние приглашения ещё подходят: откройте его снова, если хотите.",
+    'workspace.unblock.door.was': "Доступ был открыт, когда программа закрылась. Откройте его снова, если хотите. Прежние приглашения подойдут, если адрес дома не сменился.",
     'workspace.unblock.door.openAgain': "Открыть снова",
     'workspace.unblock.door.closed': "Доступ закрыт, открытые соединения прерваны. Приглашения подождут, пока не выйдет их время.",
     'workspace.unblock.door.over': "время вышло",
@@ -22055,7 +22055,7 @@ const messages = {
     'workspace.unblock.door.vpn': "Включён VPN для всего компьютера, поэтому войти на этот компьютер не может никто. Отключите его или оставьте только для браузера.",
     'workspace.unblock.door.have': "У меня есть приглашение",
     'workspace.unblock.door.paste': "Вставьте сообщение или приглашение",
-    'workspace.unblock.door.joinWhat': "Здесь откроется {what} другого компьютера: {ports}, до {time}.",
+    'workspace.unblock.door.joinWhat': "Этот компьютер получит доступ к другому: {what}, до {time}.",
     'workspace.unblock.door.joinSees': "Тот, кто вас пригласил, увидит ваш адрес. Открывайте, только если знаете, от кого приглашение.",
     'workspace.unblock.door.join': "Открыть приглашение",
     'workspace.unblock.door.reached': "Другой компьютер отвечает. Доступ открыт до {time}.",
@@ -29191,6 +29191,8 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
   const moment = stamp => new Date(stamp * 1000).toLocaleString(lang, {dateStyle: 'short', timeStyle: 'short'});
   const ltr = value => '\u2066' + value + '\u2069', quoted = name => '\u2068' + name + '\u2069';
   const portList = rows => ltr((Array.isArray(rows) ? rows : []).map(row => row.protocol.toUpperCase() + ' ' + row.port).join(', '));
+  /** For the guest. "Custom port" would say nothing to him, or that the port is his own. */
+  const what = ({kind, ports}) => Object.hasOwn(brands, kind) || Object.hasOwn(names, kind) && kind !== 'other' ? kindName(kind) : portList(ports);
   const write = (item, value) => { if (item.textContent !== value) item.textContent = value; };
   const lines = (box, rows) => {
     const shown = rows.filter(Boolean);
@@ -29211,7 +29213,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
     port_busy: 'door.err.portTaken', invalid_port: 'homepc.err.port', invalid_ttl: 'homepc.err.ttl', invalid_name: 'homepc.err.label',
     guest_not_found: 'homepc.err.notFound', storage_failed: 'homepc.err.storage',
   };
-  let code = null, codeLang = '', listed = '', used = '', verdict = null, verdictLang = '', found = null, foundLang = '', wasOn = false, wasVisit = false;
+  let code = null, codeLang = '', listed = '', used = '', verdict = null, verdictLang = '', found = null, foundLang = '', wasOn = false, wasVisit = false, handKnown = false;
 
   const run = (area, action) => work(area, async () => {
     try { await action(); }
@@ -29242,8 +29244,9 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
     part('code').hidden = true;
   }
   /** What the friend needs, in the language of the one who invites. */
-  const message = made => [text('message', {what: kindName(made.kind), time: moment(made.expires)}),
-    text('messageHow', {title: label('homepc.title'), have: text('have')}), 'https://proxyworkbench.com/', made.code].join('\n\n');
+  const message = made => [text('message', {what: what(made), time: moment(made.expires)}),
+    text('messageHow', {title: [t('nav.unblock'), label('home.ways'), label('homepc.title')].join(document.documentElement.dir === 'rtl' ? ' ← ' : ' → '),
+      have: text('have')}), 'https://proxyworkbench.com/', made.code].join('\n\n');
   function showCode(made, scroll = true) {
     code = made;
     codeLang = lang;
@@ -29267,6 +29270,8 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
   const byHand = () => verdict?.state === 'by_hand' || verdict?.why === 'private' || home().by_hand === true;
   function drawVerdict() {
     part('hand-box').hidden = !byHand();
+    // The rule on the router stays, and asking for another port would spoil earlier invitations.
+    if (home().by_hand === true && !handKnown) part('hand').checked = handKnown = true;
     if (verdictLang === lang + JSON.stringify(verdict)) return;
     verdictLang = lang + JSON.stringify(verdict);
     const box = part('verdict');
@@ -29378,7 +29383,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
   }
   function showFound() {
     foundLang = lang;
-    part('visit-review').replaceChildren(node('p', '', text('joinWhat', {what: kindName(found.kind), ports: portList(found.ports), time: moment(found.until)})),
+    part('visit-review').replaceChildren(node('p', '', text('joinWhat', {what: [...new Set([what(found), portList(found.ports)])].join(', '), time: moment(found.until)})),
       node('p', 'hint', text('joinSees')), actions(button('door.join', () => {
         const {typed} = found;
         run('door-visit', async () => {
@@ -29415,7 +29420,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
     part('visit-again').hidden = part('visit-forget').hidden = on || view.again !== true;
     if (on || view.again) {
       write(part('visit-now'), on ? view.reached ? text('reached', {time: moment(view.until)}) : text('unreached')
-        : view.stopped_by_protection ? label('homepc.stoppedByProtection') : text('visitAgain', {what: kindName(view.kind), time: moment(view.until)}));
+        : view.stopped_by_protection ? label('homepc.stoppedByProtection') : text('visitAgain', {what: what(view), time: moment(view.until)}));
     }
     const rows = on ? view.ports || [] : [], first = rows[0];
     const signature = lang + JSON.stringify([on, view.kind, rows, view.silent, view.listed]);
@@ -29506,7 +29511,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
 
   let previewConfirm = '', previewToken = 0, lastPreviewAnswer = null, lastPreviewLang = '';
   let issuedTicket = '', clientWg = '', hostWg = '';
-  let cachedStatus = null, lastToolSig = '', listSignature = '';
+  let cachedStatus = null, lastToolSig = '', listSignature = '', unfolded = false;
 
   const statusOf = () => {
     const polled = tools().homepc;
@@ -29565,6 +29570,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
 
   const clear = () => {
     door.clear();
+    unfolded = false;
     cancelPreview();
     wipeSecrets();
     notice('homepc');
@@ -29827,6 +29833,8 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
     const working = Boolean(state.files ?? state.running);      // `running` is also true for an invitation.
     const hasActiveSection = livePeers.length > 0 || working;
     part('active').hidden = !hasActiveSection;
+    // An access that is open must not hide in the folded part. Whoever folds it again has seen it.
+    if (hasActiveSection && !unfolded) part('files').open = unfolded = true;
     if (!hasActiveSection || state.stopped_by_protection) clearHostProfile();
     // While access is open, the line above already says how many devices there are.
     const told = !showProtected && working && livePeers.length > 0;
@@ -31732,7 +31740,7 @@ function setupGameUi(refresh) {
   let mcMsg = null; // {tone, key}
   let mcLoadedServers = false;
 
-  let inviteBusy = false;
+  let inviteBusy = false, inviteUnfolded = false;
   let inviteMsg = null; // {tone, key}
   let createdInvite = null; // kept in memory only
   let factsSig = '';
@@ -32051,6 +32059,7 @@ function setupGameUi(refresh) {
     const agree = el('invite-agree'), blockedNote = el('invite-blocked');
     const blockedWrap = el('invite-blocked-wrap'), openGuard = el('invite-open-guard');
     const status = el('invite-status'), peersBox = el('invite-peers');
+    if (!inviteUnfolded && (peers.length || view?.running) && el('invite-files')) el('invite-files').open = inviteUnfolded = true;     // An open access is never hidden.
     const box = el('invite-box'), facts = el('invite-facts');
     const qrImg = el('invite-qr');
     const copyHost = el('invite-copy-host');

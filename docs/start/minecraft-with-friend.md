@@ -19,7 +19,7 @@ Both computers need Proxy Workbench and the same version of the game. For public
 
 1. Start the world. In Minecraft Java press Esc and then **Open to LAN**. If you run a server on your computer, just start it.
 2. Open **Internet → All ways and settings → Games → Invite a friend to Minecraft** and press **Invite a friend**.
-3. Choose **Minecraft Java** or **Minecraft Bedrock**. A Java world that is open to the LAN gets a new port each time: press **Find my Minecraft world** and the app fills it in. An empty port means the usual one, TCP `25565` for Java and UDP `19132` for Bedrock.
+3. Choose **Minecraft Java** or **Minecraft Bedrock**. A Java world that is open to the LAN gets a new port each time: press **Find my Minecraft world** and the app fills it in. If it finds nothing, type the port that the game names in its chat. An empty port means the usual one, TCP `25565` for Java and UDP `19132` for Bedrock.
 4. Write the name of your friend and the number of hours, press **Create invitation** and then **Copy the message for the guest**. Send it in a private message: whoever has this text can come in.
 
 Keep the computer on and awake while you play. The list shows the name of your friend as soon as the connection stands.
@@ -39,7 +39,7 @@ CheckNetIsolation LoopbackExempt -a -n=Microsoft.MinecraftUWP_8wekyb3d8bbwe
 
 ## After the game
 
-**Turn off access** disconnects everybody at once and closes the port on the router. If you do nothing, this happens at the hour you chose. **Open again** brings the same invitation back until its time is over. If the world has got a new port since then, make a new invitation.
+**Turn off access** disconnects everybody at once and closes the port on the router. If you do nothing, this happens at the hour you chose. **Open again** brings the same invitation back until its time is over. If the world has got a new port since then, make a new invitation. If the address of your home has changed, copy the old one and send it again.
 
 ## What others see
 

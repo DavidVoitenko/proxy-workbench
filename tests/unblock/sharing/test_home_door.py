@@ -198,6 +198,7 @@ class Home(Pretended):
         self.assertEqual((found.kind, found.ports, found.until), ('minecraft_java', (('tcp', 25565),), int(NOW) + 3600))
         self.assertEqual([node.kind for node in found.nodes], ['vless', 'hysteria2'])
         ident = made['guest']
+        self.assertEqual(made['ports'], [dict(protocol='tcp', port=25565)])
         self.assertEqual(self.cores[-1].documents[-1]['rules'], [
             f'AND,((IN-USER,{ident}),(NETWORK,TCP),(DOMAIN,door.invalid),(DST-PORT,80)),{ident}',
             f'AND,((IN-USER,{ident}),(NETWORK,TCP),(IP-CIDR,127.0.0.1/32,no-resolve),(DST-PORT,25565)),{ident}', 'MATCH,REJECT'])
@@ -234,9 +235,22 @@ class Home(Pretended):
         self.assertEqual((home.view()['running'], home.view()['waiting'], home.view()['again']), (False, True, True))
         home.again()
         self.assertEqual([row['name'] for row in home.view()['guests']], ['Anna'])       # The time of Boris is over.
+        self.assertFalse(home.view()['guests'][0]['outdated'])
         self.assertEqual(home.invite(home.view()['guests'][0]['id'])['code'], code)
         home.stop()
         self.assertEqual((home.view()['waiting'], home.view()['again']), (False, True))    # He has closed it himself.
+
+    def test_a_home_with_a_new_address_says_that_the_old_text_does_not_fit(self):
+        home = self.home()
+        ident, code = (made := self.admit(home))['guest'], made['code']
+        home.close()
+        home = self.home(FakePorts('9.9.9.10'))
+        home.again()
+        self.assertTrue(home.view()['guests'][0]['outdated'])
+        again = home.invite(ident)['code']                  # The same key, another address.
+        self.assertNotEqual(again, code)
+        self.assertEqual({node.server for node in door_invite.read(again, now=NOW).nodes}, {'9.9.9.10'})
+        self.assertFalse(home.view()['guests'][0]['outdated'])
 
     def test_two_processes_never_open_it_at_once(self):
         self.admit(self.home())

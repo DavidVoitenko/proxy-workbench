@@ -126,6 +126,48 @@ class HomeDoorTests(unittest.TestCase):
         expect(area.locator('#ob-door-message')).to_contain_text('Blocked by active protection')
         expect(area.locator('#ob-door-verdict')).to_be_hidden()
 
+    def test_an_access_by_wireguard_is_not_hidden_in_the_folded_part(self):
+        """Somebody who has opened it in an earlier version comes here to close it."""
+        from playwright.sync_api import expect
+        self.tools()
+        peer = dict(peer_id='pr_0123456789abcdef', label='Laptop', preset='desktop', state='active', ports=[dict(protocol='tcp', port=3389)],
+                    expires_at=NOW + 7200, connected=False, live_connections=0, last_seen=None)
+        self.stub.state['tools']['homepc'].update(enabled=True, files=True, running=True, peers=[peer],
+                                                  counts=dict(pending=0, active=1, revoked=0, expired=0, connected=0))
+        self.begin()
+        self.page.locator('#ob-homepc-open').click()
+        area = self.page.locator('#ob-homepc')
+        expect(area.locator('#ob-homepc-list')).to_contain_text('Laptop')
+        expect(area.locator('#ob-homepc-list')).to_be_visible()
+        area.locator('#ob-homepc-files > summary').click()
+        self.page.wait_for_timeout(2500)
+        expect(area.locator('#ob-homepc-list')).to_be_hidden()          # Folded by the person, it stays so.
+
+    def test_the_message_names_the_way_and_a_port_of_ones_own(self):
+        from playwright.sync_api import expect
+        row = guest(kind='other', ports=[dict(protocol='tcp', port=7777), dict(protocol='udp', port=7777)])
+        self.tools(dict(again=True, by_hand=True, guests=[row]))
+
+        def opened(body):
+            self.tools(dict(running=True, phase='running', by_hand=True, guests=[row]))
+            return dict(ok=True, invite=dict(guest='g1', name='Anna', kind='other', ports=row['ports'], expires=NOW + 7200, code=CODE))
+        self.stub.replies['door.open'] = opened
+        self.begin()
+        self.page.locator('#ob-homepc-open').click()
+        area = self.page.locator('#ob-homepc')
+        expect(area.locator('#ob-door-hand')).to_be_checked()           # The rule on the router is there since the last time.
+        area.locator('#ob-door-kind').select_option('other')
+        area.locator('#ob-door-port').fill('7777')
+        area.locator('#ob-door-form [type=submit]').click()
+        area.locator('#ob-door-code button.primary').click()
+        expect(area.locator('#ob-door-message')).not_to_be_empty()
+        copied = self.page.evaluate('window.fixtureCopy')
+        self.assertIn('for my computer: \u2066TCP 7777, UDP 7777\u2069.', copied)
+        self.assertNotIn('Custom port', copied)
+        self.assertIn('Internet → All ways and settings → Home computer from another city', copied)
+        self.assertTrue(copied.endswith(CODE))
+        self.assertIs(self.last('door.open')['forwarded'], True)
+
     def test_the_guest(self):
         from playwright.sync_api import expect
         self.tools()

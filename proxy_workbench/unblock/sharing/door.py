@@ -261,6 +261,7 @@ class HomeDoor(HomeExit):
         found = super().invite(ident)
         row = self.guests[ident]
         return dict(guest=ident, name=row['name'], expires=row['expires'], kind=row['kind'],
+                    ports=[dict(protocol=protocol, port=number) for protocol, number in row['ports']],
                     code=door_invite.write(row['kind'], row['ports'], row['expires'], found['links']))
 
     def check(self):

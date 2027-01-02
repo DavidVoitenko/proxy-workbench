@@ -45,7 +45,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
 
   let previewConfirm = '', previewToken = 0, lastPreviewAnswer = null, lastPreviewLang = '';
   let issuedTicket = '', clientWg = '', hostWg = '';
-  let cachedStatus = null, lastToolSig = '', listSignature = '';
+  let cachedStatus = null, lastToolSig = '', listSignature = '', unfolded = false;
 
   const statusOf = () => {
     const polled = tools().homepc;
@@ -104,6 +104,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
 
   const clear = () => {
     door.clear();
+    unfolded = false;
     cancelPreview();
     wipeSecrets();
     notice('homepc');
@@ -366,6 +367,8 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
     const working = Boolean(state.files ?? state.running);      // `running` is also true for an invitation.
     const hasActiveSection = livePeers.length > 0 || working;
     part('active').hidden = !hasActiveSection;
+    // An access that is open must not hide in the folded part. Whoever folds it again has seen it.
+    if (hasActiveSection && !unfolded) part('files').open = unfolded = true;
     if (!hasActiveSection || state.stopped_by_protection) clearHostProfile();
     // While access is open, the line above already says how many devices there are.
     const told = !showProtected && working && livePeers.length > 0;

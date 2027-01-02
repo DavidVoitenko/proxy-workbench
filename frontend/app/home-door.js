@@ -10,6 +10,8 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
   const moment = stamp => new Date(stamp * 1000).toLocaleString(lang, {dateStyle: 'short', timeStyle: 'short'});
   const ltr = value => '\u2066' + value + '\u2069', quoted = name => '\u2068' + name + '\u2069';
   const portList = rows => ltr((Array.isArray(rows) ? rows : []).map(row => row.protocol.toUpperCase() + ' ' + row.port).join(', '));
+  /** For the guest. "Custom port" would say nothing to him, or that the port is his own. */
+  const what = ({kind, ports}) => Object.hasOwn(brands, kind) || Object.hasOwn(names, kind) && kind !== 'other' ? kindName(kind) : portList(ports);
   const write = (item, value) => { if (item.textContent !== value) item.textContent = value; };
   const lines = (box, rows) => {
     const shown = rows.filter(Boolean);
@@ -30,7 +32,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
     port_busy: 'door.err.portTaken', invalid_port: 'homepc.err.port', invalid_ttl: 'homepc.err.ttl', invalid_name: 'homepc.err.label',
     guest_not_found: 'homepc.err.notFound', storage_failed: 'homepc.err.storage',
   };
-  let code = null, codeLang = '', listed = '', used = '', verdict = null, verdictLang = '', found = null, foundLang = '', wasOn = false, wasVisit = false;
+  let code = null, codeLang = '', listed = '', used = '', verdict = null, verdictLang = '', found = null, foundLang = '', wasOn = false, wasVisit = false, handKnown = false;
 
   const run = (area, action) => work(area, async () => {
     try { await action(); }
@@ -61,8 +63,9 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
     part('code').hidden = true;
   }
   /** What the friend needs, in the language of the one who invites. */
-  const message = made => [text('message', {what: kindName(made.kind), time: moment(made.expires)}),
-    text('messageHow', {title: label('homepc.title'), have: text('have')}), 'https://proxyworkbench.com/', made.code].join('\n\n');
+  const message = made => [text('message', {what: what(made), time: moment(made.expires)}),
+    text('messageHow', {title: [t('nav.unblock'), label('home.ways'), label('homepc.title')].join(document.documentElement.dir === 'rtl' ? ' ← ' : ' → '),
+      have: text('have')}), 'https://proxyworkbench.com/', made.code].join('\n\n');
   function showCode(made, scroll = true) {
     code = made;
     codeLang = lang;
@@ -86,6 +89,8 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
   const byHand = () => verdict?.state === 'by_hand' || verdict?.why === 'private' || home().by_hand === true;
   function drawVerdict() {
     part('hand-box').hidden = !byHand();
+    // The rule on the router stays, and asking for another port would spoil earlier invitations.
+    if (home().by_hand === true && !handKnown) part('hand').checked = handKnown = true;
     if (verdictLang === lang + JSON.stringify(verdict)) return;
     verdictLang = lang + JSON.stringify(verdict);
     const box = part('verdict');
@@ -197,7 +202,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
   }
   function showFound() {
     foundLang = lang;
-    part('visit-review').replaceChildren(node('p', '', text('joinWhat', {what: kindName(found.kind), ports: portList(found.ports), time: moment(found.until)})),
+    part('visit-review').replaceChildren(node('p', '', text('joinWhat', {what: [...new Set([what(found), portList(found.ports)])].join(', '), time: moment(found.until)})),
       node('p', 'hint', text('joinSees')), actions(button('door.join', () => {
         const {typed} = found;
         run('door-visit', async () => {
@@ -234,7 +239,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
     part('visit-again').hidden = part('visit-forget').hidden = on || view.again !== true;
     if (on || view.again) {
       write(part('visit-now'), on ? view.reached ? text('reached', {time: moment(view.until)}) : text('unreached')
-        : view.stopped_by_protection ? label('homepc.stoppedByProtection') : text('visitAgain', {what: kindName(view.kind), time: moment(view.until)}));
+        : view.stopped_by_protection ? label('homepc.stoppedByProtection') : text('visitAgain', {what: what(view), time: moment(view.until)}));
     }
     const rows = on ? view.ports || [] : [], first = rows[0];
     const signature = lang + JSON.stringify([on, view.kind, rows, view.silent, view.listed]);

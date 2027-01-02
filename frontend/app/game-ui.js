@@ -41,7 +41,7 @@ function setupGameUi(refresh) {
   let mcMsg = null; // {tone, key}
   let mcLoadedServers = false;
 
-  let inviteBusy = false;
+  let inviteBusy = false, inviteUnfolded = false;
   let inviteMsg = null; // {tone, key}
   let createdInvite = null; // kept in memory only
   let factsSig = '';
@@ -360,6 +360,7 @@ function setupGameUi(refresh) {
     const agree = el('invite-agree'), blockedNote = el('invite-blocked');
     const blockedWrap = el('invite-blocked-wrap'), openGuard = el('invite-open-guard');
     const status = el('invite-status'), peersBox = el('invite-peers');
+    if (!inviteUnfolded && (peers.length || view?.running) && el('invite-files')) el('invite-files').open = inviteUnfolded = true;     // An open access is never hidden.
     const box = el('invite-box'), facts = el('invite-facts');
     const qrImg = el('invite-qr');
     const copyHost = el('invite-copy-host');

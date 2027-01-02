@@ -44,12 +44,13 @@ If a number is taken on the other computer, the app chooses another one and show
 
 ## Who is connected, and how to close it
 
-The list at home shows every guest by name: connected now, when last here, or not connected yet. If the program at home is not started, both sides see that nothing answers at its port.
+The list at home shows every guest by name: connected now, when last here, or not connected yet. If the guest has tried to come in and the program at home is not started, both sides see that nothing answers at its port. For programs that use UDP, such as Minecraft Bedrock, the app cannot know this.
 
 - **Remove** takes the access away from one guest. Open connections end at once.
 - **Turn off access** ends all of them and closes the port on the router. The invitations wait until their time is over.
-- **Open again** brings them back with one press, also after a restart of the computer. The access never opens by itself.
+- **Open again** brings them back with one press, also after a restart of the computer. If your provider has changed the address of your home since then, a hint stands next to the guest: copy the invitation and send it again. The access never opens by itself.
 - At the hour you chose, open connections end too. This also holds after the computer has slept.
+- A connection in which nothing happens for 15 minutes ends, for example a forgotten SSH window. Just connect again.
 
 ## What others see
 
@@ -57,6 +58,7 @@ The list at home shows every guest by name: connected now, when last here, or no
 - The guest does not reach your other ports, your home network or the internet through your home.
 - The program behind the port takes the guest for this very computer. A program that lets its own computer in without a password will let the guest in too.
 - One invitation works from two addresses at a time at most.
+- The app learns the address of your home from the router and the server `stun.cloudflare.com`. Strangers at the open port get an answer from the cover site `www.samsung.com`, so the home computer contacts that site too.
 
 With Always hide my address, closing at a break, double protection or Tor the app refuses to open the access and closes an open one, on both sides. This way would show an address that you want to hide. A VPN for the whole computer at home also gets in the way: leave it only for the browser.
 
