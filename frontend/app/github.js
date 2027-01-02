@@ -412,8 +412,8 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       end.innerHTML = pwIcon('x', 16);
       end.setAttribute('aria-label', t('common.close'));
       end.onclick = told;
-      const news = projectLink(releasePage(PRODUCT_VERSION), '', projectWords('updatedNews'));
-      news.addEventListener('click', told);
+      const news = projectNode('button', 'gh-thanks wn-updated-btn', projectWords('updatedNews'));
+      news.onclick = () => { told(); whatsNew.open(); };
       // The next versions are told in the channel. It is not the bot and not the author: project-links.js holds all three apart.
       const channel = projectLink(PROJECT_LINKS.channel, '', uiLabel('links.channel'));
       channel.addEventListener('click', told);
@@ -433,6 +433,9 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
   askProject('status').then(reply => {
     if (!reply?.ok) return;
     due ||= reply.invite;
-    if (reply.updated) tell(Array.isArray(reply.here) ? reply.here : []);
+    if (reply.updated) {
+      document.dispatchEvent(new CustomEvent('pwb:updated'));
+      tell(Array.isArray(reply.here) ? reply.here : []);
+    }
   }).catch(() => {});
 })();

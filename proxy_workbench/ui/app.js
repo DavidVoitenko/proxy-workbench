@@ -5753,6 +5753,38 @@ const messages = {
     'workspace.github.pasteGithub': "Copied. Paste it into a new discussion on GitHub.",
     'workspace.github.copiedLater': "Copied. You can paste and send it whenever you have access.",
     'workspace.github.problemBlocked': "If Telegram and GitHub are blocked in this network, press Only copy and keep the text to send later.",
+    'whatsNew.title': "What is new in {version}",
+    'whatsNew.lead': "New features stay off until you turn them on. Press Show to open the place.",
+    'whatsNew.door': "What is new",
+    'whatsNew.doorText': "Main changes in this version, with a button to open each one.",
+    'whatsNew.show': "Show",
+    'whatsNew.allChanges': "Everything that changed",
+    'whatsNew.empty': "There are no items for this mode.",
+    'whatsNew.dot': "New in this version",
+    'whatsNew.pause.title': "Pause VPN and icon by the clock",
+    'whatsNew.pause.text': "Pause the VPN for 5, 15 or 60 minutes for a bank or shop, return to the previous server, or add the icon by the clock.",
+    'whatsNew.sites.title': "What opens and what is wrong with a site",
+    'whatsNew.sites.text': "Check whether YouTube, Telegram, Instagram, ChatGPT and your sites open, see who is to blame, and pick another server for one site.",
+    'whatsNew.health.title': "Is everything all right?",
+    'whatsNew.health.text': "One press checks the internet, clock, network, other VPNs, servers and free disk space, and names what to repair first.",
+    'whatsNew.calls.title': "Trial call and server by task",
+    'whatsNew.calls.text': "Choose video, calls, games or AI for server selection, and run a ten-second trial call to see whether voice gets through.",
+    'whatsNew.wifi.title': "Sign in to hotel or cafe Wi-Fi",
+    'whatsNew.wifi.text': "Open the network sign-in page in a separate window that closes by itself once you sign in.",
+    'whatsNew.keys.title': "OpenVPN files and server links by a click",
+    'whatsNew.keys.text': "Connect an .ovpn file from work or study, or turn on opening server links from a chat with one click.",
+    'whatsNew.spare.title': "Updates when GitHub is closed",
+    'whatsNew.spare.text': "Turn on spare update places verified by the project signature, or drop a .pwpack file from a USB stick.",
+    'whatsNew.usual.title': "What you have changed and a closed app",
+    'whatsNew.usual.text': "See every setting that differs from the usual ones and bring them back, while a closed app leaves a clear tab instead of a browser error.",
+    'whatsNew.helper.title': "Whole computer without a password each time",
+    'whatsNew.helper.text': "Allow the helper once so the VPN for all programs starts without a system password prompt, and revoke it in the same place.",
+    'whatsNew.home.title': "Home computer and Minecraft by invitation",
+    'whatsNew.home.text': "Open one port of your home computer or a Minecraft world by a single invitation that ends at the hour you choose.",
+    'whatsNew.phonetv.title': "TV or console through this computer",
+    'whatsNew.phonetv.text': "Enter three numbers on a TV or game console to send all of its traffic, including games and voice, through this computer’s VPN.",
+    'whatsNew.closednets.title': "Connections for closed networks",
+    'whatsNew.closednets.text': "Choose stronger ways to get online when ordinary VPN servers do not answer in your network.",
     'workspace.links.title': "Proxy Workbench online",
     'workspace.links.lead': "Downloads, guides, news and videos. Each link opens in the browser.",
     'workspace.links.site': "Website",
@@ -19003,6 +19035,38 @@ const messages = {
     'workspace.github.pasteGithub': "Скопировано. Вставьте текст в новое обсуждение на GitHub.",
     'workspace.github.copiedLater': "Скопировано. Можно вставить и отправить позже, когда появится доступ.",
     'workspace.github.problemBlocked': "Если Telegram и GitHub заблокированы в этой сети, нажмите «Только скопировать» и сохраните текст на потом.",
+    'whatsNew.title': "Что нового в {version}",
+    'whatsNew.lead': "Новые функции выключены, пока вы сами их не включите. Нажмите «Показать», чтобы открыть нужное место.",
+    'whatsNew.door': "Что нового",
+    'whatsNew.doorText': "Главные изменения этой версии, с кнопкой для каждого места.",
+    'whatsNew.show': "Показать",
+    'whatsNew.allChanges': "Всё, что изменилось",
+    'whatsNew.empty': "Для этого режима новых пунктов нет.",
+    'whatsNew.dot': "Новое в этой версии",
+    'whatsNew.pause.title': "Пауза VPN и значок у часов",
+    'whatsNew.pause.text': "Ставьте VPN на паузу на 5, 15 или 60 минут для банка или магазина, возвращайте прежний сервер и управляйте им из значка у часов.",
+    'whatsNew.sites.title': "Что открывается и что не так с сайтом",
+    'whatsNew.sites.text': "Проверяйте, открываются ли YouTube, Telegram, Instagram, ChatGPT и ваши сайты, узнавайте причину и подбирайте другой сервер для одного сайта.",
+    'whatsNew.health.title': "Всё ли в порядке?",
+    'whatsNew.health.text': "Одно нажатие проверяет интернет, часы, сеть, другой VPN, серверы и место на диске и называет, что исправить первым.",
+    'whatsNew.calls.title': "Пробный звонок и выбор «Для чего»",
+    'whatsNew.calls.text': "Выбирайте видео, звонки, игры или ИИ для подбора сервера и за десять секунд проверяйте пробным звонком, пройдёт ли голос.",
+    'whatsNew.wifi.title': "Вход в Wi-Fi отеля или кафе",
+    'whatsNew.wifi.text': "Открывает страницу входа в сеть в отдельном окне, которое закрывается само после входа.",
+    'whatsNew.keys.title': "Файлы OpenVPN и ссылки нажатием",
+    'whatsNew.keys.text': "Подключайте файл .ovpn от работы или учёбы и включайте открытие ссылок на серверы из чата одним нажатием.",
+    'whatsNew.spare.title': "Обновления, когда GitHub закрыт",
+    'whatsNew.spare.text': "Включайте запасные адреса обновлений с проверкой подписи проекта или перетаскивайте файл .pwpack с флешки.",
+    'whatsNew.usual.title': "Что вы меняли и закрытая программа",
+    'whatsNew.usual.text': "Смотрите все отличия от обычных настроек и возвращайте их обратно, а закрытая программа оставляет понятную вкладку вместо ошибки браузера.",
+    'whatsNew.helper.title': "Весь компьютер без пароля каждый раз",
+    'whatsNew.helper.text': "Разрешите помощник один раз, чтобы VPN для всех программ включался без запроса пароля системы, и отмените там же.",
+    'whatsNew.home.title': "Домашний компьютер и Minecraft по приглашению",
+    'whatsNew.home.text': "Открывайте один порт домашнего компьютера или мир Minecraft по одному приглашению, которое закрывается в выбранный час.",
+    'whatsNew.phonetv.title': "Телевизор или приставка через компьютер",
+    'whatsNew.phonetv.text': "Введите на телевизоре или приставке три числа, чтобы весь трафик, вместе с играми и голосом, шёл через VPN этого компьютера.",
+    'whatsNew.closednets.title': "Подключение в закрытых сетях",
+    'whatsNew.closednets.text': "Выбирайте усиленные способы подключения, когда обычные серверы VPN не отвечают в вашей сети.",
     'workspace.links.title': "Proxy Workbench в сети",
     'workspace.links.lead': "Загрузки, инструкции, новости и видео. Ссылки открываются в браузере.",
     'workspace.links.site': "Сайт",
@@ -51448,8 +51512,8 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       end.innerHTML = pwIcon('x', 16);
       end.setAttribute('aria-label', t('common.close'));
       end.onclick = told;
-      const news = projectLink(releasePage(PRODUCT_VERSION), '', projectWords('updatedNews'));
-      news.addEventListener('click', told);
+      const news = projectNode('button', 'gh-thanks wn-updated-btn', projectWords('updatedNews'));
+      news.onclick = () => { told(); whatsNew.open(); };
       // The next versions are told in the channel. It is not the bot and not the author: project-links.js holds all three apart.
       const channel = projectLink(PROJECT_LINKS.channel, '', uiLabel('links.channel'));
       channel.addEventListener('click', told);
@@ -51469,8 +51533,241 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
   askProject('status').then(reply => {
     if (!reply?.ok) return;
     due ||= reply.invite;
-    if (reply.updated) tell(Array.isArray(reply.here) ? reply.here : []);
+    if (reply.updated) {
+      document.dispatchEvent(new CustomEvent('pwb:updated'));
+      tell(Array.isArray(reply.here) ? reply.here : []);
+    }
   }).catch(() => {});
+})();
+// In-app "What is new" page: shows up to eight highlights from /whats-new.json with a "Show" button
+// that jumps straight to each place without turning anything on. Never opens by itself.
+const whatsNew = (() => {
+  const dialog = $('wn-dialog');
+  if (!dialog) return {open() {}, hasDot: () => false};
+  const STORE_KEY = 'proxy-workbench-whats-new-v1';
+  const PENDING = 'pending:' + PRODUCT_VERSION;
+  const SEEN = 'seen:' + PRODUCT_VERSION;
+  const MAX_ITEMS = 8;
+  const listEl = $('wn-list'), emptyEl = $('wn-empty'), titleEl = $('wn-title'), allEl = $('wn-all');
+  const TONES = new Set(['green', 'amber', 'blue', 'violet', 'rose']);
+  let catalog = null, loading = null, opener = null;
+
+  function readMark() {
+    try { return localStorage.getItem(STORE_KEY) || ''; } catch { return ''; }
+  }
+  function writeMark(value) {
+    try { localStorage.setItem(STORE_KEY, value); } catch { /* Storage may be blocked. */ }
+  }
+  function hasDot() {
+    return readMark() === PENDING;
+  }
+  function syncDot() {
+    const show = hasDot();
+    for (const id of ['sidebar-about', 'gh-whats-new', 'shell-row-about']) {
+      const node = $(id);
+      if (!node) continue;
+      node.classList.toggle('wn-has-dot', show);
+      if (show) node.dataset.wnDot = 'true';
+      else delete node.dataset.wnDot;
+    }
+  }
+  function markPending() {
+    if (readMark() !== SEEN) writeMark(PENDING);
+    syncDot();
+  }
+  function markSeen() {
+    writeMark(SEEN);
+    syncDot();
+  }
+
+  function validItem(item) {
+    return Boolean(item && typeof item === 'object' && typeof item.id === 'string' &&
+      item.open && typeof item.open === 'object' && typeof item.open.tab === 'string');
+  }
+  async function loadCatalog() {
+    if (catalog) return catalog;
+    if (loading) return loading;
+    loading = fetch('/whats-new.json', {cache: 'no-cache'})
+      .then(reply => reply.ok ? reply.json() : null)
+      .then(data => {
+        if (data && typeof data === 'object' && Array.isArray(data.items)) {
+          catalog = {
+            version: typeof data.version === 'string' && data.version ? data.version : PRODUCT_VERSION,
+            items: data.items.filter(validItem).slice(0, MAX_ITEMS),
+          };
+        } else {
+          catalog = {version: PRODUCT_VERSION, items: []};
+        }
+        return catalog;
+      })
+      .catch(() => {
+        loading = null;
+        return {version: PRODUCT_VERSION, items: []};
+      });
+    return loading;
+  }
+
+  function tabAvailable(tab) {
+    return Boolean(document.querySelector(`.nav[data-tab="${tab}"]:not([data-unavailable])`));
+  }
+  function canShow(item) {
+    if (!tabAvailable(item.open.tab)) return false;
+    if (typeof item.needs !== 'string' || !item.needs.trim()) return true;
+    const parts = item.needs.trim().split(/[\s,|]+/).filter(Boolean);
+    return parts.every(need => {
+      if (need === 'unblock') return tabAvailable('unblock');
+      if (need === 'spare') return Boolean($('self-fallback-box'));
+      if (typeof toolFacts === 'object' && toolFacts && need in toolFacts) return toolFacts[need] === true;
+      return false;
+    });
+  }
+
+  function focusAndScroll(target) {
+    if (!target) return;
+    if (!target.matches('summary, button, input, select, textarea, a[href], [tabindex]')) target.tabIndex = -1;
+    target.focus({preventScroll: true});
+    target.scrollIntoView({block: 'center', behavior: 'instant'});
+  }
+  function waitForFocus(focusId, until, panelOnly) {
+    const check = () => {
+      const target = $(focusId);
+      const panel = $('ob-panel');
+      if (target && (!panelOnly || (panel?.open && panel.contains(target))) && target.checkVisibility?.()) {
+        if (target.matches('details')) {
+          target.open = true;
+          focusAndScroll(target.querySelector(':scope > summary') || target);
+        } else {
+          focusAndScroll(target);
+        }
+        return;
+      }
+      if (performance.now() < until) setTimeout(check, 80);
+    };
+    check();
+  }
+  function openPlace(item) {
+    const tab = item.open.tab;
+    const place = typeof item.open.place === 'string' ? item.open.place : '';
+    const focusId = typeof item.open.focus === 'string' ? item.open.focus : '';
+    if (!tabAvailable(tab)) return;
+    opener = null;
+    dialog.close();
+    if (place.startsWith('ob=')) {
+      const section = $('ob-' + place.slice(3));
+      const target = section ? (section.querySelector(':scope > summary') || section) : $('page-' + tab);
+      if (target) {
+        document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab, target, borrow: true}, cancelable: true}));
+      }
+      if (currentTab !== tab) showTab(tab);
+      if (focusId) waitForFocus(focusId, performance.now() + 2500, tab === 'unblock');
+      return;
+    }
+    const target = (place && $(place)) || $('page-' + tab);
+    if (!target) return;
+    document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab, target, borrow: true}, cancelable: true}));
+    if (currentTab !== tab) showTab(tab);
+    if (typeof revealToolTarget === 'function') revealToolTarget(target);
+    if (focusId) {
+      waitForFocus(focusId, performance.now() + 2000, false);
+      document.addEventListener('pwb:self-update', () => waitForFocus(focusId, performance.now() + 300, false), {once: true});
+    } else {
+      focusAndScroll(target);
+    }
+  }
+
+  function render() {
+    const version = catalog?.version || PRODUCT_VERSION;
+    titleEl.textContent = t('whatsNew.title', {version});
+    if (allEl && typeof releasePage === 'function') allEl.href = releasePage(version);
+    const items = (catalog?.items || []).filter(canShow);
+    emptyEl.hidden = items.length > 0;
+    listEl.replaceChildren(...items.map(item => {
+      const row = document.createElement('li');
+      row.className = 'wn-card';
+      row.dataset.wnItem = item.id;
+      const iconBox = document.createElement('span');
+      const tone = TONES.has(item.tone) && item.tone !== 'green' ? ' gh-' + item.tone : '';
+      iconBox.className = 'gh-tile wn-icon' + tone;
+      iconBox.setAttribute('aria-hidden', 'true');
+      if (typeof pwIcon === 'function') iconBox.innerHTML = pwIcon(item.icon || 'sparkles', 24);
+      const body = document.createElement('div');
+      body.className = 'wn-body';
+      const title = t(`whatsNew.${item.id}.title`);
+      const heading = document.createElement('b');
+      heading.textContent = title;
+      const text = document.createElement('p');
+      text.textContent = t(`whatsNew.${item.id}.text`);
+      body.append(heading, text);
+      const show = document.createElement('button');
+      show.type = 'button';
+      show.className = 'gh-quiet wn-show';
+      show.textContent = t('whatsNew.show');
+      show.setAttribute('aria-label', t('whatsNew.show') + ': ' + title);
+      show.onclick = () => openPlace(item);
+      row.append(iconBox, body, show);
+      return row;
+    }));
+  }
+
+  async function open() {
+    const about = $('gh-about');
+    if (about?.open) about.close();
+    const sheet = $('shell-menu');
+    if (sheet?.open) sheet.close();
+    if (!dialog.open) {
+      const active = document.activeElement;
+      opener = active && active !== document.body && !dialog.contains(active) ? active : null;
+      dialog.showModal();
+    }
+    markSeen();
+    render();
+    titleEl.focus({preventScroll: true});
+    const loaded = await loadCatalog();
+    catalog = loaded;
+    if (dialog.open) render();
+    if (loaded.items.some(item => item.needs) && typeof askToolFacts === 'function') {
+      askToolFacts().then(() => { if (dialog.open) render(); }).catch(() => {});
+    }
+  }
+
+  $('wn-close').onclick = () => dialog.close();
+  $('wn-tell').onclick = () => {
+    opener = null;
+    dialog.close();
+    aboutProject.open('share');
+  };
+  $('gh-whats-new')?.addEventListener('click', () => open());
+  $('shell-gear')?.addEventListener('click', () => setTimeout(syncDot, 0));
+  dialog.addEventListener('click', event => {
+    const r = dialog.getBoundingClientRect();
+    if (event.target === dialog && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)) dialog.close();
+  });
+  dialog.addEventListener('keydown', event => {
+    if (event.key !== 'Tab') return;
+    const controls = [...dialog.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+      .filter(node => node.checkVisibility?.());
+    if (!controls.length) return;
+    const first = controls[0], last = controls.at(-1);
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === titleEl || !controls.includes(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+  dialog.addEventListener('close', () => {
+    const target = opener?.isConnected && opener.checkVisibility?.() ? opener : $('sidebar-about');
+    opener = null;
+    if (target?.isConnected && target.checkVisibility?.()) target.focus({preventScroll: true});
+  });
+  document.addEventListener('pwb:updated', markPending);
+  document.addEventListener('pwb:language', () => {
+    syncDot();
+    if (dialog.open) render();
+  });
+  syncDot();
+  return {open, hasDot};
 })();
 // Our addresses outside the program, in one place: the Help screen, the iPhone road and the news of a version
 // take them from here. The browser opens an address only when a person presses it. The program itself never
