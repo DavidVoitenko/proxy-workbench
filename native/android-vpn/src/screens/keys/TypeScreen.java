@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.security.SecureRandom;
 import java.util.List;
+import org.proxyworkbench.vpn.screens.HomeNetwork;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.servers.LocalPage;
 import org.proxyworkbench.vpn.ui.Parts;
@@ -30,6 +31,7 @@ public final class TypeScreen extends Screen {
     @Override public void build() {
         Parts p = new Parts(this);
         p.head(title(), false, true);
+        HomeNetwork.warn(p);
         if (server == null && !ended) serve();
         if (server != null) {
             p.code(page, server.url(), title(), server.url().replaceFirst("^http://", ""), false);
@@ -74,7 +76,10 @@ public final class TypeScreen extends Screen {
         redraw();
     }
 
-    @Override public void resumed() { if (alone && !LocalPage.places().isEmpty()) redraw(); }
+    @Override public void resumed() {
+        if (alone && !LocalPage.places().isEmpty()) redraw();
+        else HomeNetwork.resumed(this);
+    }
 
     @Override public boolean working() { return server != null || super.working(); }
 

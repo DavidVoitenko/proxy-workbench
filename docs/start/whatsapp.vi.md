@@ -21,9 +21,7 @@ Tin nhắn WhatsApp không gửi được, hoặc cuộc gọi thoại và video
 
 ## Cuộc gọi và tin nhắn trên máy tính
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
-1. Mở Proxy Workbench, chọn **Internet**, nhấn **Connect** (Kết nối) và bật **Entire computer** (Toàn bộ máy tính) ([Chọn những gì đi qua VPN](whole-computer.vi.md)).
+1. Mở Proxy Workbench, chọn **Internet**, nhấn **Kết nối** và bật **Toàn bộ máy tính** ([Chọn những gì đi qua VPN](whole-computer.vi.md)).
 2. Cuộc gọi WhatsApp cần các cổng UDP và TCP 3478, 3480 và 3484 ([Hỏi đáp gọi điện WhatsApp](https://faq.whatsapp.com/1318057905455179)). Proxy chỉ dành cho trình duyệt không chuyển được cuộc gọi.
 
 ## Proxy cho tin nhắn không cần VPN trên điện thoại
@@ -35,8 +33,8 @@ Proxy trò chuyện tích hợp của WhatsApp chỉ chuyển văn bản và t�
 
 ## Nếu không hoạt động
 
-- Cuộc gọi cứ kết nối lại. Một số máy chủ miễn phí chặn hoặc làm rớt UDP. Nhấn **Another server** (Máy chủ khác) hoặc chọn quốc gia gần hơn. Nếu gọi thường xuyên, [máy chủ của riêng bạn](own-server.vi.md) ổn định hơn.
-- WhatsApp Web hoạt động, còn ứng dụng máy tính thì không. Đảm bảo đã bật **Entire computer** (Toàn bộ máy tính).
+- Cuộc gọi cứ kết nối lại. Một số máy chủ miễn phí chặn hoặc làm rớt UDP. Nhấn **Máy chủ khác** hoặc chọn quốc gia gần hơn. Nếu gọi thường xuyên, [máy chủ của riêng bạn](own-server.vi.md) ổn định hơn.
+- WhatsApp Web hoạt động, còn ứng dụng máy tính thì không. Đảm bảo đã bật **Toàn bộ máy tính**.
 - Tin nhắn dừng sau khi tắt proxy Docker. Hãy tắt cài đặt proxy trong WhatsApp.
 
 Có gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

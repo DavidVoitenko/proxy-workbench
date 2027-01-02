@@ -9,7 +9,7 @@ description: "이 페이지는 이동했습니다. 이제 버튼 하나로 연�
 
 [English](no-key.md)
 
-이제 따로 준비할 것이 없어요. **Connect** (연결)를 누르면 앱이 연결 방법을 알아서 찾아요. [버튼 하나로 차단된 사이트 열기](connect.ko.md).
+이제 따로 준비할 것이 없어요. **연결**을 누르면 앱이 연결 방법을 알아서 찾아요. [버튼 하나로 차단된 사이트 열기](connect.ko.md).
 
 휴대전화에서: [Android](phone-android.ko.md) · [iPhone](phone-iphone.ko.md)
 

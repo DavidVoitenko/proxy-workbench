@@ -19,11 +19,11 @@ order: 7.5
 
 El propietario del proxy puede ver su dirección IP y cuándo se conecta. Telegram cifra sus mensajes, por lo que el propietario no puede leerlos. No comparta nunca su código de inicio de sesión.
 
-Si este proxy MTProto promociona un canal, lo verá en su lista de chats. No podemos comprobarlo antes de iniciar sesión. Puede cambiar de proxy o desactivarlo.
+Si un proxy MTProto promociona un canal, lo verá en su lista de chats. El comprobador no puede detectarlo antes de iniciar sesión. Puede cambiar de proxy o desactivarlo.
 
 ## Si dejan de llegar mensajes
 
-Elija una dirección de reserva guardada en los ajustes de proxy de Telegram. También puede volver a la página, pulsar **Siguiente**, abrir la nueva dirección y volver a confirmar. Si ninguno responde, actualice la página para ver si hay una lista más reciente o pruebe el puente local que se explica más abajo.
+Elija una dirección de reserva guardada en los ajustes de proxy de Telegram. También puede volver a la página, pulsar **Siguiente**, abrir la nueva dirección y volver a confirmar. Si ningún proxy responde, actualice la página para ver si hay una lista más reciente o pruebe el puente local que se explica más abajo.
 
 ## Cómo desactivar o eliminar un proxy
 
@@ -52,15 +52,15 @@ Consulte todos los pasos y cómo desactivar el puente en [Recupere el acceso a T
 
 Estas listas se basan en pruebas de acceso a páginas web. Aún hay que probar el proxy en Telegram.
 
-- **En la página de servidores**, abra [servers.es.html](https://proxyworkbench.com/servers.es.html#links-proxies) y copie `proxies/socks5.txt`. Las comprobaciones de GitHub actualizan el archivo cada 3 horas. Si GitHub no se abre, use el enlace **espejo**. Pegue una dirección en los ajustes de proxy de Telegram.
+- **En la página de servidores:** abra [servers.es.html](https://proxyworkbench.com/servers.es.html#links-proxies) y copie `proxies/socks5.txt`. Las comprobaciones de GitHub actualizan el archivo cada 3 horas. Si GitHub no se abre, use el enlace **espejo**. Pegue una dirección en los ajustes de proxy de Telegram.
 - **En la aplicación de ordenador:** elija **Prueba → Más ajustes**, seleccione **Página web de Telegram** en **¿Para qué necesitas el proxy?** y pulse **Buscar**. Pulse **Copiar** para obtener una lista de direcciones que funcionan, o active **Pasarela** (`127.0.0.1:8899`) y pulse **Abrir en Telegram Desktop**. Vea [Encuentre proxies gratis](find-free-proxies.es.md) y [Una sola dirección para mi programa](one-address.es.md).
 - **En un teléfono Android:** en **Workbench VPN**, abra **Más → Proxies gratis → Buscar proxies**, filtre por **SOCKS5**, copie una dirección y péguela en los ajustes de proxy de Telegram.
 
 ## Qué conviene saber sobre los proxies gratis para Telegram
 
 - **Llamadas de voz y vídeo:** la opción **Página web de Telegram** solo comprueba el acceso a la página pública. No comprueba las llamadas. La mayoría de los proxies SOCKS5 gratis y la pasarela local no admiten tráfico UDP. Para llamadas, conéctese con un botón y active [**Todo el ordenador**](whole-computer.es.md) (o use **Workbench VPN** en Android con un servidor que admita UDP).
-- **Vida corta:** los proxies gratis dejan de funcionar enseguida. Vuelva a comprobarlos justo antes de usarlos.
-- **Seguridad:** los proxies gratis están en manos de desconocidos. Proxy Workbench nunca le pide su código de acceso ni su contraseña de Telegram ([preguntas frecuentes de Telegram](https://telegram.org/faq)). Telegram cifra sus mensajes por sí mismo, como siempre.
+- **Vida corta:** los proxies gratis dejan de funcionar rápido. Vuelva a comprobarlos justo antes de usarlos.
+- **Seguridad:** los proxies gratis están en manos de desconocidos. Proxy Workbench nunca le pide su código de inicio de sesión ni su contraseña de Telegram ([preguntas frecuentes de Telegram](https://telegram.org/faq)). Telegram cifra sus mensajes por sí mismo, como siempre.
 - **Sus propios proxies:** si tiene su propia lista SOCKS5 o MTProto, vea [Transferir ajustes personales de SOCKS5 y MTProto](../gateway/telegram-profile.md).
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

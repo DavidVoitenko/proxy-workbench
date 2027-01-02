@@ -28,21 +28,8 @@
     });
   }
 
-  function setupThemeToggleState() {
-    const btn = $('theme-toggle');
-    if (!btn) return;
-    const sync = () => {
-      const isDark = document.documentElement.dataset.theme === 'dark';
-      btn.setAttribute('aria-pressed', String(isDark));
-    };
-    sync();
-    new MutationObserver(sync).observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
-    });
-  }
-
-  // The word of the button says what a press does. "Pressed" on top of it would turn "Disconnect" around.
+  // The names of these buttons say what a press does: "Disconnect", "Light theme". A pressed state on top of that says
+  // the opposite to a reader: "Disconnect, pressed". So they have no aria-pressed.
   // The state and the note are live: they are announced when they change. As a description of the button that has the
   // focus they would be read a second and a third time, so the new words come only while the focus is elsewhere. The old
   // ones go at once: "Connected" on a button that is read again after a break would be wrong, and nothing is silent.
@@ -80,6 +67,16 @@
       moment = setTimeout(back, 1500);
     }, true);
     btn.addEventListener('blur', () => setTimeout(back));
+  }
+
+  // Chrome spends the first Escape in a search field on its text and says nothing. In a window Escape closes the window.
+  function setupEscapeFromSearch() {
+    document.addEventListener('keydown', event => {
+      const field = event.target, dialog = field?.closest?.('dialog[open]');
+      if (event.key !== 'Escape' || event.isComposing || !dialog || !field.matches('input[type="search"]') || !field.value) return;
+      event.preventDefault();
+      if (dialog.dispatchEvent(new Event('cancel', {cancelable: true}))) dialog.close();
+    });
   }
 
   const seen = node => Boolean(node) && !node.closest('[hidden], [inert]') && (typeof node.checkVisibility !== 'function' || node.checkVisibility());
@@ -184,8 +181,8 @@
   }
 
   setupSkipLink();
-  setupThemeToggleState();
   setupConnectButtonState();
+  setupEscapeFromSearch();
   setupAnnouncer();
   setupConnectFocusKeeper();
   setupDialogFocusReturn();

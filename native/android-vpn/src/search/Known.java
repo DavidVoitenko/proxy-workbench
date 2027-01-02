@@ -214,7 +214,8 @@ public final class Known {
             if (row != null && row.star) stars.add(node);
             else rest.add(node);
         }
-        List<OpenNodes.Node> orderedRest = Queue.order(rest, worked::contains, sight, passes, seed(context));
+        long now = System.currentTimeMillis() / 1000;
+        List<OpenNodes.Node> orderedRest = Queue.order(rest, worked::contains, sight, passes, seed(context), Where.hosts(context, now), now);
         if (task != null && task.measured()) orderedRest = Task.order(orderedRest, task, sight);
         List<OpenNodes.Node> ordered = new ArrayList<>(stars);
         ordered.addAll(orderedRest);
@@ -976,11 +977,46 @@ public final class Known {
         private final OpenNodes tested;
         private final Set<Integer> told = new HashSet<>();
         private final Set<String> silent = new HashSet<>();
-        private boolean alive;
+        private final String network;   // in which this look began
+        private Map<Long, Hosting.Row> before; // what was known about the hosting companies of the servers at its beginning
+        private int counted = -1;
+        private OpenNodes.Report lastReport;
+        private boolean alive, whole;
 
         Shown(Context context, OpenNodes tested) {
             this.context = context;
             this.tested = tested;
+            network = Where.here(context);
+        }
+
+        /** For a check with whole(): it tells an answer from a page, so it says something about the hosting companies too. */
+        Shown whole() {
+            whole = true;
+            return this;
+        }
+
+        /** The whole look so far, counted again from its beginning: a server may answer first and stop halfway later. */
+        private void hosts(OpenNodes.Report report, boolean flush) {
+            if (!whole || !alive || network == null) return;
+            int size = report.delays.size() / 8 * 1000 + report.cuts.size(); // not after every single answer
+            if (!flush && size == counted) return;
+            counted = size;
+            List<Long> numbers = new ArrayList<>();
+            List<Hosting.Outcome> outcomes = new ArrayList<>();
+            boolean some = false;
+            for (Map.Entry<Integer, Integer> row : report.delays.entrySet()) {
+                if (row.getKey() < 0 || row.getKey() >= tested.nodes.size()) continue;
+                OpenNodes.Node node = tested.nodes.get(row.getKey());
+                if (!tested.strangers.contains(node.key)) continue;
+                numbers.add(Hosting.number(node.name));
+                some |= numbers.get(numbers.size() - 1) != 0;
+                outcomes.add(row.getValue() <= 0 ? Hosting.Outcome.SILENT
+                    : report.cuts.contains(row.getKey()) ? Hosting.Outcome.FROZEN : Hosting.Outcome.OPENED);
+            }
+            if (!some) return;
+            long now = System.currentTimeMillis() / 1000;
+            if (before == null) before = Where.hosts(context, network, now);
+            Where.hosts(context, network, Hosting.learn(before, numbers, outcomes, now));
         }
 
         void look(OpenNodes.Report report) {
@@ -1006,10 +1042,13 @@ public final class Known {
             }
             if (!foundNodes.isEmpty()) foundBatch(context, foundNodes, foundCountries, foundDelays);
             if (!batch.isEmpty()) seen(context, batch);
+            lastReport = report;
+            hosts(report, false);
         }
 
         /** Where nothing has answered, the network is to blame and not the servers. */
         void end() {
+            if (lastReport != null) hosts(lastReport, true);
             if (alive && !silent.isEmpty()) Known.silent(context, silent);
         }
     }

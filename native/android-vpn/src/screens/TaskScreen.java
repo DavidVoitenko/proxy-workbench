@@ -75,6 +75,12 @@ public final class TaskScreen extends Screen {
 
     private void choose(Task.Kind kind) {
         if (!app.readable()) return;
+        if (kind == Task.Kind.AI && ServiceDesk.ticked(app).isEmpty()) {
+            // Nobody needs all of them, and hardly any server opens all. First the question which ones.
+            TaskStore.set(app, kind);
+            app.open(new ServicesScreen());
+            return;
+        }
         playMark = follow = true;
         AutoRun.forTask(app, kind);
         if (app.top() == this) redrawHere();

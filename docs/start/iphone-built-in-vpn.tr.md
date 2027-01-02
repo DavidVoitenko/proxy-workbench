@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "iPhone'un yerleşik VPN'i: neler yapabilir, neler yapamaz"
-description: "iPhone Ayarlar bölümü neden kendi IKEv2 sunucunuzu destekler ama VLESS, WireGuard veya açık sunucu listelerini desteklemez."
+description: "Safari’de bir VPN Gate profili yükleyin, sunucuları elle değiştirin veya profili kaldırın. Kendi IKEv2 sunucunuzu ne zaman kullanacağınızı öğrenin."
 entrance: open
 order: 14.9
 ---
@@ -11,44 +11,44 @@ order: 14.9
 
 [English](iphone-built-in-vpn.md)
 
-App Store'dan hiçbir uygulama kurmadan, yalnızca Apple'ın yerleşik **Ayarlar → VPN** bölümünü veya bir `.mobileconfig` profilini kullanarak iPhone'unuzda VPN açmak istiyorsunuz.
+Uygulama kurabiliyorsanız önce [otomatik profili](iphone-auto-switch.tr.md) deneyin; bir sunucu çalışmayı bıraktığında kendiliğinden başka bir sunucuya geçer. [Kendi IKEv2 sunucunuzu](iphone-own-server.tr.md) da kullanabilirsiniz. Aşağıdaki VPN Gate seçeneği ne uygulama ne de geliştirici hesabı gerektirir.
 
-## VPN Gate
+## Kendi IKEv2 profilinizi QR koduyla aktarın
 
-Sunucuları tanımadığınız kişiler işletir. Site adreslerini görebilir ve kaydedebilirler. L2TP/IPsec eski bir şifreleme yöntemi ve herkesin bildiği ortak bir anahtar kullanır.
+1. iPhone ve bilgisayarı aynı ev ağına bağlayın. Proxy Workbench’te **Telefon ve diğer cihazlar → iPhone ve Apple TV → Yerleşik VPN** yolunu açın.
+2. Uygulamada zaten bir IKEv2 sunucusu kuruluysa cihazınızı seçin. Değilse en fazla 256 KB boyutunda mevcut XML `.mobileconfig` dosyanızı seçin. Profiller parola ve sertifika içerebilir; yalnızca kendi sunucunuzdan aldığınız bir dosyayı kullanın.
+3. **QR kodunu göster** düğmesine basın ve kodu kimseyle paylaşmayın. Beş dakika içinde kamerayla Safari’de açın. Tarayıcı sertifika uyarısı verirse adresi ve SHA-256 parmak izini bilgisayar ekranıyla karşılaştırın. Farklıysa veya kontrol edemiyorsanız iptal edin. Bağlantı ilk indirmeden sonra kapanır.
+4. İndirmeye izin verin, **Ayarlar → Profil İndirildi** bölümünü açıp sunucu adresini, sertifikaları ve isteğe bağlı bağlantı kurallarını kontrol edin. Profili sekiz dakika içinde yükleyin ve VPN’i açın. Artık bilgisayar kapalı olabilir.
 
-[Uygulama ve App Store olmadan](https://proxyworkbench.com/iphone.tr.html#builtin) · Son kontrolü göster
+Bağlantıyı geri çekmek için **İndirmeyi iptal et** düğmesine basın. Yüklü bir profili kaldırmak için **Ayarlar → Genel → VPN ve Aygıt Yönetimi** bölümünü açın, profili seçin ve **Profili Sil** düğmesine dokunun.
 
-Tarihi kontrol edin. Liste kendiliğinden güncellenmez. Profili Safari’de indirip açın ve İzin Ver’e dokunun. Ayarlar’da indirilen profili açın. Profil imzasızdır. Yüklemeden önce yalnızca VPN Gate bağlantıları içerdiğini, sertifika ve aygıt yönetimi olmadığını doğrulayın.
+## VPN Gate’e bağlanmadan önce
 
-Genel → VPN ve Aygıt Yönetimi → VPN bölümünde bir sunucu seçip VPN’i açın. Bağlantı koparsa veriler VPN dışında gidebilir. Başka bir sunucuyu elle seçin. Tüm kayıtları silmek için Proxy Workbench · VPN Gate’i açıp Profili Sil’e dokunun.
+[VPN Gate](https://www.vpngate.net/en/) sunucularını işleten gönüllüler tanımadığınız kişilerdir. Ziyaret ettiğiniz site adreslerini ve şifrelenmemiş trafiği görebilirler. VPN Gate [bağlantı kayıtlarını en az üç ay saklar](https://www.vpngate.net/en/about_abuse.aspx). L2TP/IPsec eski bir şifreleme yöntemi ve herkesin bildiği ortak bir anahtar kullanır. Bu bağlantı üzerinden parola veya bankacılık bilgisi göndermekten kaçının.
 
-[VPN Gate](https://www.vpngate.net/en/) üzerinden bir L2TP/IPsec sunucusu seçin ve sunucuyu işleten kişinin koşullarını okuyun. VPN listesine bir L2TP yapılandırması ekleyin. Sunucu adresini ve [giriş bilgilerini](https://www.vpngate.net/en/howto_l2tp.aspx) yazın. Tüm trafiğin VPN’den geçip geçmeyeceğini seçip kaydedin.
+Bu VPN’i açtığınızda profil, telefondan tüm trafiği seçili sunucu üzerinden göndermesini ister. Bağlantı koparsa trafik VPN dışından gidebilir. Telefon sunucuları değiştirmez ve bu listeyi kendiliğinden yenilemez.
 
-## IKEv2
+## Yükleyin ve bir sunucu seçin
 
-[Apple aygıtları için kendi IKEv2 sunucunuz](iphone-own-server.tr.md)
+1. **Safari**’de [Uygulama ve App Store olmadan](https://proxyworkbench.com/iphone.tr.html#builtin) bölümünü açın. Bölümü genişletip “Son kontrolü göster” seçeneğine dokunun. Tarihi ve ülkeleri kontrol edin. Profil kullanılamıyorsa aşağıdaki elle kurulum bölümüne bakın.
+2. “VPN profilini indir” seçeneğine dokunun. Safari `iphone-builtin.mobileconfig` dosyasını kaydederse İndirilenler’de açın. **İzin Ver** düğmesine dokunun. [8 dakika](https://support.apple.com/102400) içinde **Ayarlar → Profil İndirildi** bölümünü açın.
+3. Profil imzasızdır. “Proxy Workbench · VPN Gate” profilinin yalnızca VPN bağlantıları içerdiğini, sertifika veya aygıt yönetimi eklemediğini kontrol edin. **Yükle** düğmesine dokunun ve iPhone parolanızla onaylayın.
+4. **Ayarlar → Genel → VPN ve Aygıt Yönetimi → VPN** bölümünü açın. **VPN Gate 01** seçeneğini belirleyip VPN’i açın. Elle değiştirmek için VPN’i kapatın, başka bir kayıt seçin ve yeniden bağlanın. Harfler, kontrol sırasında görülen çıkış ülkesini gösterir.
 
-**Telefon ve diğer cihazlar → iPhone ve Apple TV → Yerleşik VPN**
-
-Kendi sunucunuz için yerleşik VPN’i öneririz. Kurulumdan sonra bu bilgisayara gerek kalmaz. Yalnızca kendi sunucunuzdan aldığınız bir profili kullanın. Yüklemeden önce adresi ve sertifikaları kontrol edin. XML biçiminde, en fazla 256 KB boyutunda bir IKEv2 profili seçin.
-
-**QR kodunu göster** · Ev ağında 5 dakika içinde tek indirme. Kodu kimseyle paylaşmayın. Koddaki bağlantıyı aynı ağda Safari ile açın. Uyarı çıkarsa adresi ve sertifika parmak izini karşılaştırın. İndirmeye izin verin. 8 dakika içinde Ayarlar → Profil İndirildi → Yükle yolunu izleyin.
-
-**İndirmeyi iptal et** · [sing-box](iphone-auto-switch.tr.md)
-
-- **Neler yapabilir:** elle veya `.mobileconfig` profiliyle eklenen **kendi IKEv2 sunucunuza** (örneğin strongSwan) bağlanabilir; modern şifreleme (AES-256-GCM ve SHA2-256 gibi), kullanıcı adı ve parola (EAP), sertifika veya paylaşılan gizli anahtar, MOBIKE ve isteğe bağlı bağlantı kurallarını destekler. iPhone şifrelenmiş DNS için de bir `.mobileconfig` profili kabul eder (`proxy-workbench unblock share --dns`), ancak DNS tek başına VPN değildir.
-- **Neler yapamaz:** Apple'ın yerleşik istemcisi `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` veya `WireGuard` desteklemez.
-
-1. Zaten kendi IKEv2 sunucunuz varsa **Ayarlar → Genel → VPN ve Aygıt Yönetimi → VPN → VPN Konfigürasyonu Ekle** bölümünü açın, **IKEv2** seçin, Sunucu, Uzak Kimlik, Yerel Kimlik ve giriş bilgilerinizi ya da sertifikanızı girin, sonra açın.
-2. IKEv2 sunucunuz size bir `.mobileconfig` dosyası veriyorsa onu **Safari** ile açın (diğer tarayıcılar dosyayı yalnızca kaydeder), **İzin Ver** seçeneğine dokunun ve 8 dakika içinde **Ayarlar → Profil İndirildi → Yükle** yolunu izleyin ([Apple](https://support.apple.com/102400)).
-3. Açık sunucu listemizi veya bir VLESS, Trojan, Shadowsocks ya da WireGuard anahtarını bilgisayarsız kullanmak için App Store'dan ücretsiz bir uygulama kurun: [iPhone'unuz: size uyan tek yol](iphone.tr.md) ve [iPhone için beş ücretsiz uygulama](iphone-apps.tr.md).
-4. Uygulama kuramıyorsanız ve aynı Wi-Fi ağında bir bilgisayarınız varsa tek satırlık Wi-Fi proxy veya şifrelenmiş DNS profilini kullanın: [Şifrelenmiş DNS ve Wi-Fi proxy](iphone-dns-proxy.tr.md).
+Bağlantıyı kesmek için VPN’i kapatın. Bu profilden gelen tüm kayıtları kaldırmak için **Ayarlar → Genel → VPN ve Aygıt Yönetimi** bölümüne gidin, “Proxy Workbench · VPN Gate” seçeneğini açın ve **Profili Sil** düğmesine dokunun.
 
 ## İşe yaramadıysa
 
-- **Yerleşik IKEv2 Bağlanıyor yazısında kalıyor veya kopuyor.** Ağınız IKEv2'yi (UDP 500/4500) engelliyor olabilir ya da sunucu yeni iOS sürümlerinin bıraktığı eski şifrelemeleri kullanıyordur. [Hiddify veya Karing](iphone.tr.md) içinde gizlenmiş bir protokole geçin.
-- **İndirilen `.mobileconfig` kayboldu.** 8 dakika içinde **Ayarlar → Profil İndirildi** bölümünden yükleyin. Eski profilleri **Ayarlar → Genel → VPN ve Aygıt Yönetimi** bölümünden kaldırın.
-- **iPhone'unuz için hangi seçeneğin uygun olduğundan emin değilsiniz.** [iPhone'unuz: size uyan tek yol](iphone.tr.md) sayfasındaki üç kısa soruyu yanıtlayın.
+- **Profil yok veya tarih eski.** Denetleyici, [VPN Gate listesini](https://www.vpngate.net/api/iphone/) kullanır ve yalnızca akademik kullanım için işaretlenmiş sunucuları atlar. Çıkış adresini, ülkeyi, web sitesi yanıtını ve hızı arada bir dakika bırakarak iki kez kontrol eder. Üçten az sunucu geçerse önceki profil kullanılabilir kalır. Bir sunucu daha sonra çevrimdışı olabilir. Telefonunuzdaki listeyi güncellemek için yeni profili indirip yükleyin.
+- **Tek bir bağlantıyı elle kurun.** [VPN Gate](https://www.vpngate.net/en/) sayfasında L2TP/IPsec olarak işaretlenmiş herkese açık bir sunucu bulun ve işletmecinin koşullarını kontrol edin. VPN listesinde “VPN Konfigürasyonu Ekle” seçeneğine dokunun, **L2TP** seçin ve sunucu adresini girin. [Herkese açık hesap, parola ve ortak gizli anahtar](https://www.vpngate.net/en/howto_l2tp.aspx) değerlerinin üçü de `vpn`’dir. Tüm trafiğin gönderilip gönderilmeyeceğini seçip kaydedin.
+- **Bağlantı yok.** Bazı ağlar L2TP/IPsec veya IKEv2 protokollerini engeller. Başka bir sunucu, [Wi-Fi proxy’si](iphone-dns-proxy.tr.md) veya bir [iPhone uygulaması](iphone.tr.md) deneyin. VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC ve WireGuard için uygulama gerekir. Şifreli DNS tek başına VPN sağlamaz.
+
+## iOS neleri destekler
+
+[Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web), L2TP, IPsec ve IKEv2 protokollerini listeler. iOS 17 ile 27 arasında [Apple profil şeması](https://github.com/apple/device-management/blob/release/mdm/profiles/com.apple.vpn.managed.yaml), elle yüklenen tek bir profilde birden fazla VPN kaydına (`com.apple.vpn.managed`) izin verir. Linux üzerinde yapılan bir kontrol, iPhone’unuzun mutlaka bağlanacağını garanti edemez.
+
+IPsec üzerinden L2TP için [Apple](https://support.apple.com/guide/deployment/depae3d361d0/web) bir MS-CHAPv2 parolası ve ortak gizli anahtar belgeler. Telefon şifrelemeyi sunucuyla kararlaştırır; L2TP profili şifreleme yöntemini doğrudan seçemez. Denetleyici SHA-1 ile AES-128 veya AES-256 kullanır. Apple, bu L2TP kurulumunda **İstek Üzerine Bağlan** özelliğini açıkça doğrulamaz; elle bağlanın.
+
+Otomatik bağlantılar için güvenilir bir sunucudan uyumlu bir IKEv2 profili kullanın. Elle kurulum için “VPN Konfigürasyonu Ekle” bölümünde **IKEv2** seçin ve sunucu adresini, uzak kimliği ve hesabı girin. Güncel sistemlerde AES ve SHA-2 kullanın. Apple, iOS 26 ile birlikte IKEv2 profil ayarlarından DES, 3DES ve SHA-1 seçeneklerini kaldırdı.
 
 Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

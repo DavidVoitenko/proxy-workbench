@@ -11,9 +11,9 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-Não temos um app próprio na App Store. Adicione nosso perfil ao app gratuito sing-box ou use a VPN do aparelho. Não nos responsabilizamos pelos servidores de terceiros.
+Não temos um app próprio na App Store. Instale o app gratuito sing-box e adicione nosso perfil, ou use a VPN integrada. Outras pessoas mantêm os servidores públicos. Não nos responsabilizamos por eles.
 
-[sing-box · Perfil com opções](iphone-auto-switch.pt.md) · [Sem aplicações nem App Store](iphone-built-in-vpn.pt.md) · [Adicionar o Proxy Workbench à Tela de Início](iphone-home-screen.pt.md)
+[sing-box · Perfil com opções](iphone-auto-switch.pt.md) · [Sem aplicativos nem App Store](iphone-built-in-vpn.pt.md) · [Adicionar o Proxy Workbench à Tela de Início](iphone-home-screen.pt.md)
 
 ## sing-box
 
@@ -21,9 +21,9 @@ Abra a [página da VPN para iPhone](https://proxyworkbench.com/iphone.pt.html) n
 
 1. Toque em **Instalar sing-box pela App Store**. Se já tiver o app, vá para o próximo passo.
 2. Mantenha **Todos os países** ou toque em **Escolher país**. Toque em **Adicionar ao sing-box**, depois em **Abrir** e confirme a importação. No sing-box, toque em **Import** e depois em **Create**.
-3. Na primeira vez, toque em **Install Network Extension** no sing-box, depois em **Permitir**, e digite o código do iPhone. Selecione o novo perfil e toque em ▶︎. Na página de configuração, toque em **Verificar VPN**.
+3. Na primeira vez, toque em **Install Network Extension** no sing-box, depois em **Permitir** e digite o código do iPhone. Selecione o novo perfil e toque em ▶︎. Na página de configuração, toque em **Verificar VPN**.
 
-Desative a VPN no sing-box. Se ela voltar a se conectar, desative a conexão sob demanda nos ajustes da VPN.
+Para parar, desative a VPN no sing-box. Se ela voltar a se conectar, desative a opção Conectar sob Demanda nos ajustes de VPN.
 
 [Seu iPhone: uma maneira que serve](iphone.pt.md) · [VPN para tablet: Android e iPad](tablet.pt.md)
 
@@ -46,7 +46,7 @@ Para desligar a VPN, toque no mesmo botão grande. Os servidores grátis não du
 A disponibilidade dos aplicativos depende do país da sua conta Apple. Se o Hiddify não estiver disponível, use o **Karing** (desenvolvedor Supernova Nebula LLC, grátis, iOS ou iPadOS 15.0 ou mais recente).
 
 1. Instale o [Karing](https://apps.apple.com/app/id6472431552) pela App Store. Depois abra a [página de servidores](https://proxyworkbench.com/servers.pt.html) e toque em **Copiar link** na linha do país desejado.
-2. Abra o Karing e toque em **Aceitar e Continuar** (Accept & Continue). Escolha o seu idioma e toque em **Seguinte** (Next) no canto superior direito. Em **País ou Região** (Country Or Region), escolha onde você está agora. Depois toque em **Seguinte** e em **Concluído** (Done) na última tela, sem mudar mais nada. O menu para adicionar uma lista abre sozinho.
+2. Abra o Karing e toque em **Aceitar e Continuar** (Accept & Continue). Escolha o seu idioma e toque em **Próximo** (Next) no canto superior direito. Em **País ou Região** (Country Or Region), escolha onde você está agora. Depois toque em **Próximo** e em **Concluído** (Done) na última tela, sem mudar mais nada. O menu para adicionar uma lista abre sozinho.
 3. Toque em **Importar da Área de Transferência** (Import From Clipboard) e permita colar se o iPhone perguntar.
 4. Na tela **Adicionar Link de Perfil** (Add Profile Link), o endereço já vem preenchido. Se **Observação** (Remark) estiver em branco, digite qualquer nome ali. Toque na marca de verificação no canto superior direito, espere aparecer **Adicionado com sucesso** (Added successfully) e toque em **Ok**.
 5. Toque na seta no canto superior esquerdo para voltar à tela inicial e depois no botão redondo com o escudo vermelho embaixo. O iPhone pergunta sobre uma configuração de VPN: toque em **Permitir** e digite o código do iPhone.
@@ -63,6 +63,6 @@ Para desligar a VPN, toque no mesmo escudo. O Karing atualiza a lista sozinho a 
 - **Nem o Hiddify nem o Karing estão na sua App Store.** A disponibilidade depende do país da sua conta Apple. Se você tiver acesso a um computador, tente as [três maneiras com um computador](phone-iphone.pt.md), incluindo uma sem nenhum aplicativo.
 - **O aplicativo pede dinheiro.** Tanto o Hiddify Proxy & VPN quanto o Karing são grátis. Confira o nome do desenvolvedor na App Store (Holistic Resilience para o Hiddify, Supernova Nebula LLC para o Karing): existem cópias parecidas.
 
-Veja também: [tabela de cinco apps grátis](iphone-apps.pt.md) · [guia para iPhone antigo](iphone-old.pt.md) · [ajuda após atualização do iOS](iphone-after-update.pt.md).
+Veja também: [perfil de VPN com troca automática](iphone-auto-switch.pt.md) · [tabela de cinco apps grátis](iphone-apps.pt.md) · [guia para iPhone antigo](iphone-old.pt.md) · [ajuda após atualização do iOS](iphone-after-update.pt.md).
 
 Algo não funciona? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

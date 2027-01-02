@@ -64,6 +64,7 @@ public final class Parts {
     private static final java.util.Set<String> SHOWN = new java.util.HashSet<>();
     private static int lastScreenId; // the page that has already come in
 
+    public final Screen screen;
     public final MainActivity app;
     final Ui ui;
     public final LinearLayout page;
@@ -79,6 +80,7 @@ public final class Parts {
 
     /** Not `whole`: a few parts on a page that keeps its own edges. */
     public Parts(Screen screen, boolean whole) {
+        this.screen = screen;
         app = screen.app;
         ui = screen.ui;
         page = screen.page;

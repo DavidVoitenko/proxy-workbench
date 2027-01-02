@@ -31,8 +31,8 @@ Samo otwarcie strony konfiguracji albo `/proxy.pac` nie wywołuje prośby o zgod
 
 ## Co przechodzi przez VPN
 
-- Przez ustawienie proxy (komputer, iPhone, iPad, telewizor, konsola): przeglądarki, filmy i pobierane pliki idą przez telefon (tylko TCP). Większość gier online po UDP i aplikacje ignorujące ustawienia proxy omijają go.
-- **Na innym telefonie z Androidem i Workbench VPN:** wszystkie aplikacje przechodzą przez pierwszy telefon, w tym rozmowy i gry po UDP, jeśli wybrany serwer obsługuje UDP.
+- Przez ustawienie proxy (komputer, iPhone, iPad, telewizor, konsola): przeglądarki, filmy i pobierane pliki idą przez telefon (tylko TCP). Większość gier online przez UDP i aplikacje ignorujące ustawienia proxy omijają VPN.
+- **Na innym telefonie z Androidem i Workbench VPN:** wszystkie aplikacje przechodzą przez pierwszy telefon, w tym rozmowy i gry przez UDP, jeśli wybrany serwer obsługuje UDP.
 - **Android TV lub przystawka TV:** lepiej zainstalować [Workbench VPN bezpośrednio na telewizorze](android-tv.pl.md).
 
 Więcej szczegółów i rozwiązywanie problemów: [Telewizor, konsola albo router: z telefonu z Androidem](tv-console-router.pl.md#z-telefonu-z-androidem).
@@ -42,7 +42,7 @@ Więcej szczegółów i rozwiązywanie problemów: [Telewizor, konsola albo rout
 1. Naciśnij **Rozłącz** przy wybranym urządzeniu albo **Wyłącz udostępnianie** na Androidzie, aby zatrzymać je dla wszystkich. Udostępnianie wyłączy się też samo, jeśli zerwie się VPN lub Wi-Fi.
 2. Na drugim urządzeniu ustaw ręczne lub automatyczne proxy z powrotem na **Wyłączone**, inaczej nie będzie miało internetu.
 
-Nie otwieraj banku i nie wpisuj haseł przez darmowe serwery nieznajomych ([Czy to bezpieczne?](is-it-safe.pl.md)).
+Nie otwieraj banku i nie wpisuj haseł przez darmowe serwery obcych osób ([Czy to bezpieczne?](is-it-safe.pl.md)).
 
 Drugi telefon, komputer przez kabel USB, użycie telefonu jako proxy albo trzy sposoby z iPhone’em opisuje poradnik [Udostępnij VPN z telefonu innemu telefonowi lub komputerowi](share-from-phone.pl.md).
 

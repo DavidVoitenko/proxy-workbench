@@ -11,7 +11,7 @@ order: 6
 
 [English](ai-services.md)
 
-Un servizio di IA può mostrare la sua pagina e poi rifiutare il tuo paese o il tuo indirizzo. L’app controlla ogni servizio secondo le sue regole: se leggi «non disponibile nel tuo paese», il servizio non è accessibile. L’app conosce ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney e Mistral.
+Un servizio di IA può mostrare la sua pagina e comunque rifiutare il tuo paese o il tuo indirizzo. L’app controlla ogni servizio secondo le sue regole, quindi una pagina con scritto «non disponibile nel tuo paese» non conta come aperta. L’app conosce ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney e Mistral.
 
 **Il pulsante che ti serve: Trova un modo e connetti**
 
@@ -36,18 +36,18 @@ Dopo che hai acconsentito ai server pubblici, l’app legge anche `opens.json` a
 
 - **Funziona.** Il servizio accetta questo indirizzo. L’app non accede al tuo account, quindi non può vedere eventuali limiti.
 - **Non disponibile nel paese di questo indirizzo.** Ti serve un server in un altro paese.
-- **Questo indirizzo non è accettato.** Il paese va bene, ma il servizio ha bloccato proprio questo indirizzo. Un altro potrebbe funzionare.
-- **Il servizio non funziona.** Aspetta e riprova.
-- **Non chiaro.** Apri il servizio nel browser e controlla.
+- **Rifiuta questo indirizzo.** Il paese va bene, ma il servizio ha bloccato proprio questo indirizzo. Un altro potrebbe funzionare.
+- **Il servizio stesso non funziona.** Aspetta e riprova.
+- **Non è chiaro.** Apri il servizio nel browser e controlla.
 
 **Da sapere.** Cambiare paese non modifica le condizioni del servizio, che può comunque limitare il tuo account. OpenAI e Anthropic pubblicano gli elenchi dei paesi supportati: [ChatGPT](https://help.openai.com/en/articles/7947663-chatgpt-supported-countries), [Claude](https://www.anthropic.com/legal/supported-regions).
 
 ## Se non ha funzionato
 
-- **«Nessuno dei modi disponibili nell’app ha aperto questi siti».** Scegli meno servizi e riprova. Il messaggio indica quali hanno rifiutato la connessione.
+- **«Questi siti non si sono aperti con nessun modo disponibile».** Scegli meno servizi e riprova. Il messaggio indica quali hanno rifiutato la connessione.
 - **L’app dice «funziona», ma il browser ti chiede se sei una persona.** Confermalo tu nel browser. L’app non lo fa mai al posto tuo.
 - **Funzionava, poi ha smesso.** Il servizio ha bloccato l’indirizzo. Premi di nuovo **Trova un modo e connetti**.
 - **Succede spesso.** Questi servizi bloccano molti indirizzi gratuiti. [Un tuo proxy](own-proxy.it.md) è più stabile e mantiene lo stesso indirizzo.
-- **Preferisci il terminale.** Con il pacchetto Python, `proxy-workbench unblock check` verifica da qui (e mostra gli stessi conteggi per paese e suggerimenti quando è salvato un `opens.json` recente), mentre `proxy-workbench unblock up --auto --for chatgpt --system-proxy` trova una soluzione e connette il browser. Per tutti i servizi, scrivi `ai`. Con l’installer per Windows, il comando è `proxy-workbench-cli`.
+- **Preferisci il terminale.** Con il pacchetto Python, `proxy-workbench unblock check` verifica da qui (e mostra gli stessi conteggi per paese e gli stessi suggerimenti quando è salvato un `opens.json` recente), mentre `proxy-workbench unblock up --auto --for chatgpt --system-proxy` trova una soluzione e connette il browser. Per tutti i servizi, scrivi `ai`. Con l’installer per Windows, il comando è `proxy-workbench-cli`.
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

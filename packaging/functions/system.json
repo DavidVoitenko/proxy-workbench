@@ -388,6 +388,19 @@
   "guide_ok": true
  },
  {
+  "id": "whats-new-dialog",
+  "group": "Обновления",
+  "level": "simple",
+  "ru": "Посмотреть, что нового, прямо в программе",
+  "en": "See what is new inside the app",
+  "what_ru": "Показывает главные изменения версии с кнопкой «Показать» для каждого места, ссылкой на полный список изменений и кнопкой «Рассказать другу».",
+  "what_en": "Shows the main changes of the version with a Show button for each place, a link to the full release notes, and Tell a friend.",
+  "where": "Строка после обновления → «что нового»; либо О проекте → Что нового",
+  "where_en": "Line after an update → “what is new”; or About the project → What is new",
+  "guide": "docs/program/about-page.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "check-downloads-offline-ui",
   "group": "Обновления",
   "level": "expert",
@@ -2119,6 +2132,19 @@
   "guide_ok": true
  },
  {
+  "id": "system-48-asked",
+  "group": "Приватность",
+  "level": "simple",
+  "ru": "Посмотреть, куда программа ходила сама",
+  "en": "See what the program contacted",
+  "what_ru": "Показывает в памяти живой список имён сайтов, к которым обращалась сама программа с запуска, с причиной, числом обращений и отметкой «напрямую» или «через VPN».",
+  "what_en": "Shows an in-memory live list of host names the program itself contacted since start, with the reason, count, and whether each went directly or via VPN.",
+  "where": "Интернет → Все способы и настройки → Куда программа ходила сама",
+  "where_en": "Internet → All ways and settings → What the program contacted",
+  "guide": "docs/program/what-it-asks.md",
+  "guide_ok": true
+ },
+ {
   "id": "system-45-rollout",
   "group": "Обновления",
   "level": "simple",
@@ -2353,6 +2379,19 @@
   "guide_ok": true
  },
  {
+  "id": "guides-inside",
+  "group": "Помощь",
+  "level": "simple",
+  "ru": "Читать главные инструкции без интернета",
+  "en": "Read the essential guides without internet",
+  "what_ru": "Хранит 42 главные инструкции на 24 языках внутри программы с поиском, крупным шрифтом, печатью и переходами без сети.",
+  "what_en": "Keeps 42 essential guides in 24 languages inside the app with search, large type, printing and offline links.",
+  "where": "Как это работает → Инструкции без интернета → Открыть инструкции (или /guide/)",
+  "where_en": "How it works → Guides without internet → Open the guides (or /guide/)",
+  "guide": "docs/start/without-internet.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "system-48-newer-copy",
   "group": "Обновления",
   "level": "simple",
@@ -2363,6 +2402,19 @@
   "where": "Откройте скачанный файл новой версии",
   "where_en": "Open the downloaded file of the new version",
   "guide": "docs/program/old-versions.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "guides-search-and-bot-words",
+  "group": "Помощь",
+  "level": "simple",
+  "ru": "Поиск по инструкциям своими словами на сайте и в боте",
+  "en": "Search guides in your own words on the site and in the bot",
+  "what_ru": "Поле поиска на странице инструкций ищет по всем 24 языкам прямо в браузере, прощает одну опечатку и окончания. Бот в Telegram отвечает на обычные сообщения до трёх инструкций или шагами помощи, а на личное фото и голосовое пишет, что пока понимает только текст.",
+  "what_en": "The search field on the guides page searches all 24 languages in the browser and forgives one typing error and word endings. The Telegram bot answers plain-text messages with up to three guides or the help steps, and replies to private photos or voice messages that it only reads text for now.",
+  "where": "Сайт: Инструкции; Telegram-бот: личный чат",
+  "where_en": "Website: Guides; Telegram bot: private chat",
+  "guide": "docs/start/iphone-telegram.ru.md",
   "guide_ok": true
  }
 ]

@@ -15,6 +15,12 @@ Masz połączenie i chcesz sprawdzić, czy serwer jest dobry? Jeden przycisk odp
 
 **Potrzebny przycisk: Szybkość i czystość**
 
+## Sprawdź połączenie w tej przeglądarce
+
+Otwórz stronę [Czy VPN działa?](https://proxyworkbench.com/vpn-check.pl.html). Przycisk **Sprawdź dokładniej** jest opcjonalny. Sprawdza on DNS przez bash.ws, WebRTC przez Cloudflare STUN oraz Twój widoczny adres przez Cloudflare. Te usługi widzą adres użyty podczas testu. Aby zakończyć, zamknij stronę. Wynik w przeglądarce nie potwierdza, jak łączy się inna aplikacja.
+
+Na komputerze oznaczenie **Na podstawie adresu wyjściowego** znaczy, że aplikacja sprawdziła adres widziany przez strony. **Z listy** oraz **Na podstawie nazwy lub adresu serwera** to tylko wskazówki. Zwróć uwagę na czas sprawdzenia. **Jeszcze niesprawdzony** oznacza brak pomiaru.
+
 ## Na komputerze
 
 1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download). Naciśnij **Połącz**.
@@ -31,7 +37,7 @@ Masz połączenie i chcesz sprawdzić, czy serwer jest dobry? Jeden przycisk odp
 
 ## Co oznaczają wyniki
 
-- **Prędkość.** Najlepsza wystarczy do filmów 4K, **Dobrze** do filmów HD, **Wolno** tylko do stron i wiadomości.
+- **Szybkość.** Najwyższa ocena wystarczy do filmów 4K, **Dobrze** do filmów HD, **Wolno** tylko do stron i wiadomości.
 - **Czysty adres.** Czy adres serwera jest na czarnych listach i czy strony rozpoznają VPN? Przy darmowym serwerze często tak: ChatGPT i sklepy mogą wtedy prosić o potwierdzenie, że nie jesteś robotem. Jest na czarnej liście? Wybierz inny serwer.
 - **Wycieki.** Czy strony mogą zobaczyć Twój adres z pominięciem VPN? **Wyciek**: połącz się ponownie. Nadal występuje? Wybierz inny serwer.
 - **Nie udało się sprawdzić, wynik niejasny, niesprawdzony.** To nie znaczy, że serwer jest wadliwy: usługa nie odpowiedziała albo dwie usługi podały różne wyniki. Spróbuj później.

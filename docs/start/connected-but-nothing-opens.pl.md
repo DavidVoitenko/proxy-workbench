@@ -28,7 +28,7 @@ Przy złym zegarze strony i serwery nie odpowiadają. Aplikacja o tym informuje 
 
 ## 3. Serwer
 
-Przeczytaj duży napis. Darmowy serwer potrafi działać w chwili połączenia i przestać minutę później.
+Przeczytaj duży napis. Darmowy serwer potrafi działać w chwili połączenia i przestać działać minutę później.
 
 - **Słabe połączenie:** poczekaj minutę, aplikacja wybiera inny serwer.
 - **Połączono:** naciśnij **Szybkość i czystość**, a potem **Inny serwer** na słabej karcie. [Co oznaczają karty](check-connection.pl.md).

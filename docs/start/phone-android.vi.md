@@ -97,7 +97,7 @@ Google đã triển khai [Android Developer Verification](https://developer.andr
 1. Nếu Android cung cấp quy trình cài đặt nâng cao cho ứng dụng chưa xác minh, hãy hoàn tất thiết lập một lần trong Tùy chọn nhà phát triển (bao gồm thời gian chờ) rồi cài tệp `.apk` từ trang tải xuống của chúng tôi. Luôn kiểm tra mã SHA-256 ở đó và không bao giờ tắt cảnh báo phần mềm độc hại.
 2. Để cài qua cáp USB từ máy tính mà không phải chờ, hãy làm theo các bước dưới đây. Google vẫn giữ nguyên khả năng cài đặt qua USB bằng `adb`.
 
-Trong Proxy Workbench trên máy tính, mở **All ways and settings → Phone and other devices → Android phone** (Tất cả cách và cài đặt → Điện thoại và thiết bị khác → Điện thoại Android), rồi nhấn **Install on the phone by cable** (Cài đặt trên điện thoại qua cáp). Thẻ sẽ theo dõi điện thoại và hiển thị bạn đang ở bước nào.
+Trong Proxy Workbench trên máy tính, mở **Tất cả cách và cài đặt → Điện thoại và thiết bị khác → Điện thoại Android**, rồi nhấn **Cài lên điện thoại qua cáp**. Thẻ sẽ theo dõi điện thoại và hiển thị bạn đang ở bước nào.
 
 1. **Kết nối điện thoại bằng cáp.** Dùng cáp USB có truyền dữ liệu, không phải cáp chỉ để sạc.
 2. **Bật gỡ lỗi USB.**
@@ -105,9 +105,9 @@ Trong Proxy Workbench trên máy tính, mở **All ways and settings → Phone a
    - **Samsung:** **Cài đặt → Giới thiệu về điện thoại → Thông tin phần mềm** → chạm **Số bản dựng** 7 lần, rồi **Tùy chọn nhà phát triển → Gỡ lỗi USB** (tắt **Auto Blocker** trong **Bảo mật và riêng tư** nếu Samsung chặn cài đặt).
    - **Xiaomi:** **Cài đặt → Giới thiệu về điện thoại** → chạm **Phiên bản HĐH** 7 lần, rồi **Cài đặt bổ sung → Tùy chọn nhà phát triển** → bật **Gỡ lỗi USB** và **Cài đặt qua USB**.
 3. **Cho phép máy tính này trên điện thoại.** Mở khóa màn hình và chạm **Cho phép** khi điện thoại hỏi về gỡ lỗi USB.
-4. **Nhấn Install (Cài đặt).** Chương trình hỏi điện thoại loại bộ xử lý, chỉ tải tệp APK phát hành tương ứng sau khi bạn nhấn nút, rồi kiểm tra cả mã SHA-256 lẫn chứng chỉ ký của dự án.
+4. **Nhấn Cài đặt.** Chương trình hỏi điện thoại loại bộ xử lý, chỉ tải tệp APK phát hành tương ứng sau khi bạn nhấn nút, rồi kiểm tra cả mã SHA-256 lẫn chứng chỉ ký của dự án.
 
-Nếu máy tính chưa có Android Platform Tools (`adb`), thẻ sẽ hiển thị liên kết chính thức của Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Tải tệp ZIP, giải nén vào thư mục **Downloads** (Tải xuống) sao cho thư mục `platform-tools` nằm bên trong đó, rồi nhấn **Check again** (Kiểm tra lại) (hoặc đặt `platform-tools` vào thư mục Android SDK tiêu chuẩn: `%USERPROFILE%\AppData\Local\Android\Sdk\` trên Windows, `~/Library/Android/sdk/` trên macOS, `~/Android/Sdk/` trên Linux). Chương trình không bao giờ tải ngầm `adb`.
+Nếu máy tính chưa có Android Platform Tools (`adb`), thẻ sẽ hiển thị liên kết chính thức của Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Tải tệp ZIP, giải nén vào thư mục **Downloads** (Tải xuống) sao cho thư mục `platform-tools` nằm bên trong đó, rồi nhấn **Kiểm tra lại** (hoặc đặt `platform-tools` vào thư mục Android SDK tiêu chuẩn: `%USERPROFILE%\AppData\Local\Android\Sdk\` trên Windows, `~/Library/Android/sdk/` trên macOS, `~/Android/Sdk/` trên Linux). Chương trình không bao giờ tải ngầm `adb`.
 
 Điện thoại cần chạy Android 8 trở lên. Nếu đã cài sẵn phiên bản tương đương hoặc mới hơn, thẻ sẽ thông báo. Bản cài do người khác ký không bao giờ bị gỡ tự động. Sau khi ứng dụng cài xong và mở được trên điện thoại, hãy tắt lại **Gỡ lỗi USB** trong **Tùy chọn nhà phát triển**.
 
@@ -126,6 +126,6 @@ Nếu máy tính chưa có Android Platform Tools (`adb`), thẻ sẽ hiển th�
 
 - **Tự đổi địa chỉ.** Trong **Thêm → Dành cho người có kinh nghiệm → Tự đổi địa chỉ**, chọn chu kỳ 10, 30 hoặc 60 phút. Ứng dụng tìm một máy chủ khác bên cạnh kết nối hiện tại và chỉ chuyển sang khi máy chủ đó hoạt động.
 - **Máy chủ của bạn.** Trường trong **Thêm → Proxy của tôi** cũng nhận liên kết, chẳng hạn `vless://…`. [Máy chủ của bạn](i-have-a-key.vi.md)
-- **Máy chủ của bạn từ máy tính.** Trên máy tính, chạm **All ways and settings** (Tất cả cách và cài đặt), sau đó chạm **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến), chọn **Android** rồi hướng camera vào mã để tải ứng dụng. Chạm **The app is installed** (Ứng dụng đã được cài đặt). Quét mã tiếp theo có chứa máy chủ của bạn ngay trong ứng dụng: **Thêm → Proxy của tôi → Quét mã QR**.
+- **Máy chủ của bạn từ máy tính.** Trên máy tính, nhấn **Tất cả cách và cài đặt**, sau đó nhấn **Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến**, chọn **Android** rồi hướng camera vào mã để tải ứng dụng. Nhấn **Đã cài ứng dụng**. Quét mã tiếp theo có chứa máy chủ của bạn ngay trong ứng dụng: **Thêm → Proxy của tôi → Quét mã QR**.
 
 Có điều gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

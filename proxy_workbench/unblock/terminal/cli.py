@@ -24,6 +24,7 @@ from proxy_workbench.base import project_sign
 from proxy_workbench.base.i18n import tr, utf8_output
 from ..nodes.model import UnblockError, port
 from ..connection import remote_access
+from ..service.jobs import ALIASES
 from ..servers import unit as server_unit
 from . import commands as service_commands, leave as service_leave, openvpn as service_openvpn, vault as service_vault
 from .shared import Client, Failed, Parser, agree, certificate, foreground, hold, latency, pause, private_input, say, secret
@@ -598,7 +599,7 @@ def _up(args):
                         print(say(TEXT, row['code']) + f' ({row.get("reason") or row["code"]})', flush=True)
                     elif row['code'] in ('entry_blocked', 'entry_down', 'exit_down', 'name_rejected', 'whitelist_off') \
                             and not client.json:
-                        print(say(STEPS, row['code']) + ' relay status', flush=True)
+                        print(say(STEPS, row['code']) + ' proxy-workbench unblock relay status', flush=True)
                     elif row['code'] == 'site_stopped_opening' and not client.json:
                         print(tr(f'{row["site"]} перестал открываться, пробую другой сервер.',
                                  f'{row["site"]} stopped opening, trying another server.'), flush=True)
@@ -786,7 +787,7 @@ def _status(args):
                             f'Received {session["down"]} bytes, sent {session["up"]} bytes'))
         lines += [f'{name}: {tool.get("port") or tr("работает", "running")}' for name, tool in state['tools'].items() if tool.get('running')]
         if state['recovery']:
-            lines.append(say(TEXT, 'system_proxy_failed'))
+            lines.append(say(TEXT, 'recovery_pending'))
         public = sum(row['source'] == 'public' for row in state['nodes'])
         lines.append(tr(f'Ключей: {len(state["nodes"]) - public}', f'Keys: {len(state["nodes"]) - public}')
                      + (tr(f', публичных серверов: {public}', f', public servers: {public}') if public else ''))
@@ -795,7 +796,7 @@ def _status(args):
 
 def _diagnose(args):
     if bool(args.host) == args.whitelist:
-        raise Failed('invalid_domain')
+        raise Failed('site_or_whitelist' if args.host else 'invalid_domain')
     with Client(args) as client:
         if args.whitelist:
             result = client.job('whitelist.check', country=args.country)
@@ -1212,8 +1213,9 @@ def main(argv=None):
         if args.json:
             print(json.dumps(dict(ok=False, code=exc.code, **({'reason': reason} if reason else {}))), flush=True)
         else:
-            detail = f' ({reason or exc.code})' if exc.code in TEXT else ''
-            print(say(TEXT, exc.code) + detail, file=sys.stderr, flush=True)
+            # The service folds several causes into one code. The exact one comes first, where it has words of its own.
+            code = reason if reason in TEXT and ALIASES.get(reason) == exc.code else exc.code
+            print(say(TEXT, code) + (f' ({reason or exc.code})' if code in TEXT else ''), file=sys.stderr, flush=True)
         return 1
     finally:
         for name, handler in previous.items():

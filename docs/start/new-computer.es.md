@@ -25,11 +25,11 @@ Un archivo con contraseña guarda sus servidores, proxies, ajustes y listas de s
 
 **Qué se queda atrás.** Los resultados de las comprobaciones, las claves de acceso a empresas de alojamiento, las invitaciones para personas cercanas, Tor y el archivo con la clave SSH. La página le indica cuáles tiene.
 
-**Un detalle importante.** El archivo abre sus servidores. No lo envíe nunca junto con su contraseña.
+**Un detalle importante.** El archivo da acceso a sus servidores. No lo envíe nunca junto con su contraseña.
 
 ## Si algo no funciona
 
-- **No aparece ese botón.** La aplicación del ordenador antiguo es vieja. [Deje que se actualice](../program/auto-update.md) y vuelva a buscarlo.
+- **No aparece ese botón.** La aplicación del ordenador antiguo es de una versión anterior. [Deje que se actualice](../program/auto-update.md) y vuelva a buscarlo.
 - **Ha perdido la contraseña.** Cree otro archivo en el ordenador antiguo. Tendrá una contraseña nueva.
 - **El ordenador antiguo ya no arranca.** ¿Puede acceder a su disco? Copie [la carpeta con los datos](../program/storage.md#move-to-another-computer).
 - **También quiere llevarse los resultados de las comprobaciones.** Copie la carpeta completa: [cómo hacerlo](../program/storage.md#move-to-another-computer).

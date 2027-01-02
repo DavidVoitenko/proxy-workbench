@@ -23,7 +23,7 @@ Uma VPN é um caminho criptografado do seu aparelho até outro computador, o ser
 | --- | --- | --- | --- |
 | Proxy | Normalmente não fica escondido | Escondido, no programa que usa o proxy | Vê seu endereço e os sites |
 | VPN | Escondido | Escondido | Vê seu endereço e os sites |
-| Tor | Escondido | Escondido | Nenhum único dono vê os dois |
+| Tor | Escondido | Escondido | Nenhum dono sozinho vê os dois |
 | DNS criptografado | Só as consultas: o provedor muitas vezes ainda descobre o site | Não fica escondido | O serviço de DNS vê seu endereço e os nomes que você pede |
 
 **Proxy.** É um intermediário para um único programa, como o navegador. A maioria dos proxies gratuitos não usa criptografia, então o provedor também vê os sites.

@@ -15,16 +15,16 @@ As reuniões do Zoom travam, cortam o áudio ou não conectam na sua rede.
 
 ## O que fazer
 
-1. O [guia de rede do Zoom](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548) recomenda evitar proxies web para áudio e vídeo em tempo real, porque proxies aumentam o atraso. Se você concordar em deixar o Zoom ver seu endereço IP, pode excluí-lo usando [Um programa pela VPN](one-program.pt.md).
-2. Se a sua rede bloquear o Zoom, abra o Proxy Workbench, escolha **Internet**, pressione **Conectar** e ative **Todo o computador** ([Escolher o que passa pela VPN](whole-computer.pt.md)) para que os fluxos UDP de mídia do Zoom (portas 3478, 3479 e de 8801 a 8810 segundo o [Suporte do Zoom](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548)) passem pela VPN.
+1. O [guia de rede do Zoom](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548) recomenda evitar proxies web para áudio e vídeo em tempo real, porque proxies aumentam o atraso. Se você concordar em deixar o Zoom ver seu endereço IP, pode deixá-lo fora da VPN usando [Um programa pela VPN](one-program.pt.md).
+2. Se a sua rede bloquear o Zoom, abra o Proxy Workbench, escolha **Internet**, pressione **Conectar** e ative **Todo o computador** ([Escolher o que passa pela VPN](whole-computer.pt.md)) para que o áudio e o vídeo do Zoom via UDP (portas 3478, 3479 e de 8801 a 8810, segundo o [Suporte do Zoom](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548)) passem pela VPN.
 3. Escolha um país próximo em **País** ([Escolher um país](choose-country.pt.md)).
 4. Pressione **Velocidade e reputação** antes da reunião para conferir a velocidade e a estabilidade ([Conferir velocidade e endereço](check-connection.pt.md)).
-5. Entre em uma chamada rápida de teste para conferir seu microfone e câmera.
+5. Entre em uma chamada rápida de teste para conferir seu microfone e sua câmera.
 
 ## Em um celular Android
 
 1. Abra o [Workbench VPN](phone-android.pt.md), toque em **Para quê: tudo** e escolha **Chamadas**.
-2. Toque em **Conectar** e depois confira o atraso UDP em **Mais** → **Jogos e chamadas** se o som estiver atrasado.
+2. Toque em **Conectar** e depois confira o atraso UDP em **Mais** → **Jogos e chamadas** se o som estiver com atraso.
 
 Servidores públicos gratuitos podem ficar lentos ou cair no meio da chamada. Para chamadas de trabalho ou reuniões longas, [seu próprio servidor](own-server.pt.md) é mais estável.
 

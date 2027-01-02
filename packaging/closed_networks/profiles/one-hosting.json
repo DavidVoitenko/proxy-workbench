@@ -1,0 +1,21 @@
+{
+  "id": "one-hosting",
+  "title": "The addresses of one hosting company are closed, and those of another stop after ten packets. Everything else is open.",
+  "settings": {
+    "hops_behind": 8,
+    "blocked_nets": [
+      "88.198.10.0/24"
+    ],
+    "cdn_nets": [
+      "159.69.10.0/24"
+    ],
+    "cdn_packets": 10
+  },
+  "sources": {
+    "blocked_nets": "Whole ranges of a hosting company are closed in some networks: https://github.com/net4people/bbs/issues/490 (2025-06-27 to 2026-10-25). Which range is an example.",
+    "cdn_packets": "The same reports speak of about 25 packets or 15 to 20 KB. Ten packets are the harder case."
+  },
+  "simplified": [
+    "A network has more rules at once. Here only the address decides, so that the memory of hosting companies can be measured alone."
+  ]
+}

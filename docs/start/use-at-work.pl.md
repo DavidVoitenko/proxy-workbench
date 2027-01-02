@@ -20,7 +20,7 @@ Tak. Licencje open source Proxy Workbench pozwalają na bezpłatne używanie w f
 - **Użytek wewnętrzny i komercyjny:** dozwolony bez opłat. Uruchamianie kopii wewnątrz jednej organizacji nie jest rozpowszechnianiem ([GNU GPL FAQ](https://www.gnu.org/licenses/gpl-faq.html#InternalDistribution)).
 - **Zmiany trzymane wewnątrz firmy:** nie musisz ich publikować, jeśli nikt spoza organizacji nie dostaje zmodyfikowanej kopii ani nie korzysta z niej przez sieć.
 - **Zmiany przekazywane na zewnątrz lub udostępniane przez sieć:** jeśli przekazujesz zmodyfikowaną kopię innym albo w ramach AGPL-3.0 udostępniasz zmienioną wersję użytkownikom zewnętrznym przez sieć, musisz udostępnić im zmieniony kod źródłowy na tej samej licencji ([AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html)).
-- **Nie ma gwarancji.** Więcej: [Licencje](../program/licences.md).
+- **Brak gwarancji.** Więcej: [Licencje](../program/licences.md).
 
 ## Komputer służbowy i dane firmy
 

@@ -17,7 +17,7 @@ Anda memerlukan [server sendiri](own-server.id.md) dan profil klien terpisah unt
 
 1. **Simpan cadangan di komputer Anda terlebih dahulu.** Catat DNS, rute, aturan perangkat, dan setelan VPN saat ini. Gunakan koneksi kabel ke router selama pengujian. Pakai nama profil baru.
 2. Di Linux atau macOS yang sudah terpasang Proxy Workbench, simpan profil pribadi Anda sebagai `input.conf` di folder lokal pribadi. Batasnya adalah 16 KiB. Gunakan file biasa dan jangan tulis kunci di baris perintah.
-3. Pilih satu nama dari kolom pertama di bawah. Misalnya, untuk Keenetic jalankan
+3. Pilih satu nama dari kolom pertama di bawah. Misalnya, untuk Keenetic jalankan:
 
    ```sh
    chmod 600 input.conf

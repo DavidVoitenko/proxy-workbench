@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "VPN em um tablet Amazon Fire"
-description: "Veja se o seu tablet Fire usa o Fire OS 7 ou uma versão anterior e instale o Workbench VPN ou use um proxy Wi-Fi."
+description: "Veja se o seu tablet Fire usa o Fire OS 7 ou mais recente e instale o Workbench VPN ou use um proxy Wi-Fi."
 entrance: open
 order: 3.7
 ---
@@ -34,7 +34,7 @@ Servidores gratuitos pertencem a desconhecidos, que podem ver quais sites você 
 
 ## Se não funcionou
 
-- **“There was a problem parsing the package.”** Na maioria das vezes, o tablet usa Fire OS 6 ou anterior (Android 7.1 ou anterior), ou o download ficou incompleto. Apague o arquivo e verifique primeiro a versão do Fire OS.
+- “There was a problem parsing the package.” Verifique primeiro a versão do Fire OS. Se você tem Fire OS 7 ou mais recente, tente baixar o arquivo de novo.
 - Erro de arquitetura errada. Tente o `.apk` `ARMv7` na mesma página de download.
 - Aviso de desenvolvedor desconhecido. Isso é normal fora da Amazon Appstore. Se o aviso falar em malware ou vírus, pare e não desative as verificações de segurança.
 - Precisa de outra opção. Compartilhe a VPN por proxy Wi-Fi a partir de um [computador](tv-console-router.pt.md) ou de um [celular Android](share-from-phone.pt.md).

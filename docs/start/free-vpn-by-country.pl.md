@@ -22,7 +22,7 @@ Otwórz aktualną [stronę serwerów](https://proxyworkbench.com/servers.pl.html
 3. Sprawdź kolumny Serwery VPN, Proxy i Najszybszy. Możesz też kliknąć filtr usługi u góry, aby zobaczyć, które kraje otworzyły tę usługę podczas ostatniego sprawdzenia.
 4. Użyj przycisków w wierszu, aby dodać kraj prosto do **Hiddify**, skopiować link do listy (**Kopiuj link**) albo pobrać link **lustro**, jeśli GitHub się nie otwiera.
 
-Dla każdego kraju publikowanych jest na tej stronie do 100 najszybszych serwerów VPN.
+Na tej stronie zostaje do 100 najszybszych serwerów VPN dla każdego kraju.
 
 ## Połącz się z wybranym krajem
 
@@ -35,8 +35,8 @@ Więcej wskazówek o sortowaniu krajów, przypinaniu serwera gwiazdką i wyklucz
 ## Szczerze o serwerach innych osób
 
 - **Każdy darmowy serwer należy do nieznajomych.** Widzą Twój adres i nazwy otwieranych stron. Nie otwieraj banku, nie wpisuj haseł i nie przesyłaj dokumentów służbowych przez te serwery ([Czy to bezpieczne?](is-it-safe.pl.md)).
-- **Aktualna lista to tylko zdjęcie chwili.** Sprawdzenie z GitHuba pokazuje, co odpowiedziało z GitHuba do 3 godzin temu, a nie daje obietnicy dla Twojej sieci. Nasza aplikacja sprawdza serwery ponownie bezpośrednio z Twojego urządzenia przed połączeniem.
+- **Aktualna lista pokazuje stan sprzed chwili.** Sprawdzenie na GitHubie pokazuje, co odpowiedziało stamtąd do 3 godzin temu, i nie gwarantuje, że zadziała w Twojej sieci. Nasza aplikacja sprawdza serwery ponownie bezpośrednio z Twojego urządzenia przed połączeniem.
 - **Nie każdy kraj jest zawsze dostępny.** Darmowe serwery pojawiają się i znikają, a w niektóre dni część krajów nie ma żadnego. Jeśli lista jest pusta, naciśnij **Szukaj dalej** (na Androidzie też **Szukaj dalej**) albo wybierz sąsiedni kraj.
 - **Potrzebujesz konkretnego kraju każdego dnia?** [Własne proxy](own-proxy.pl.md) albo [własny serwer](own-server.pl.md) w tym kraju będą dużo stabilniejsze niż darmowe listy.
 
-Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do nas na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

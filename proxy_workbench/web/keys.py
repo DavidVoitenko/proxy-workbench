@@ -4,9 +4,13 @@ from __future__ import annotations
 import json
 import math
 import sqlite3
+import threading
 
 from proxy_workbench.base.i18n import tr
 from .documents import loaded_errors
+
+
+_KEY_MANAGER_LOCK = threading.Lock()
 
 
 class KeyManagementMixin:
@@ -48,11 +52,13 @@ class KeyManagementMixin:
 
     def keys(self):
         if self._key_manager is None:
-            from .api import server as api
-            manager = api.key_manager(self.data)
-            if manager is None:
-                raise ValueError('Локальная база недоступна; ключи создать нельзя.')
-            self._key_manager = manager
+            with _KEY_MANAGER_LOCK:
+                if self._key_manager is None:
+                    from .api import server as api
+                    manager = api.key_manager(self.data)
+                    if manager is None:
+                        raise ValueError('Локальная база недоступна; ключи создать нельзя.')
+                    self._key_manager = manager
         return self._key_manager
 
     @staticmethod

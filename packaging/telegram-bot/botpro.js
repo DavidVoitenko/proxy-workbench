@@ -1,6 +1,6 @@
 import {api, cache, fetch, InputFile, kv} from 'sdk';
 import {APP_STORE, BOT, DIALOG, GITHUB, LINKS, LIST_BASE, countryName, flag, fuzzyMatches, handoff, matches,
-        page, proxyList, proxyUrl, ranked, shareUrl} from './dialog.js';
+        page, parseFresh, parseHistory, proxyList, proxyUrl, ranked, shareUrl} from './dialog.js';
 
 const link = (text, url) => ({text, url});
 const primary = b => ({...b, style: 'success'});
@@ -23,7 +23,7 @@ const ago = (u, age) => {
   return u.checked + ' ' + new Intl.RelativeTimeFormat(u.lang)
     .format(-(hours ? Math.floor(minutes / 60) : minutes), hours ? 'hour' : 'minute');
 };
-const commands = u => ({start: u.free, ...u.labels, fast: u.fast, tv: u.tv, check: u.check, share: u.share,
+const commands = u => ({start: u.free, ...u.labels, status: u.statusCmd, fast: u.fast, tv: u.tv, check: u.check, share: u.share,
                        links: u.links, language: languageLabel(u)});
 const commandList = u => Object.entries(commands(u)).map(([command, text]) =>
   ({command, description: direction(u, text)}));
@@ -50,7 +50,7 @@ const isPlace = (lang, text) => places().some(cc => matches(lang, cc, text) || f
 function decode(update) {
   const routes = {...ACTIONS, start: 'home', home: 'home', check: 'check', share: 'share',
                   success: 'success', devices: 'devices', fix: 'fix', links: 'links', fast: 'fast', tv: 'tv',
-                  language: 'language'};
+                  language: 'language', status: 'status'};
   let query = '', typed = false;
   if (!update.callback_query && typeof update.message?.text === 'string') {
     const raw = update.message.text;
@@ -64,7 +64,7 @@ function decode(update) {
     if (startLink) {
       const target = startLink[1];
       const allowed = ['home', 'iphone', 'android', 'desktop', 'country', 'proxy', 'help', 'share', 'check', 'devices', 'links',
-                       'fast', 'tv', 'language'];
+                       'fast', 'tv', 'language', 'status'];
       update = {message: {...update.message, text: '/' + (allowed.includes(target) ? target : 'home')}};
     } else if (countryCmd) {
       const arg = (countryCmd[1] || '').trim().replace(/^[!?.,;:\s]+|[!?.,;:\s]+$/g, '');
@@ -96,20 +96,61 @@ function decode(update) {
   return {...item, query, typed, hasPhoto: !!update.callback_query?.message?.photo?.length};
 }
 
-async function list(proxy = false) {
-  const path = proxy ? 'proxies/telegram.json' : 'fresh.json';
-  const parse = proxy ? proxyList : ranked;
+async function fetchJsonCached(path, parse, limit) {
   try {
     const saved = await cache.get(path).catch(() => null);
     if (saved) return parse(saved);
     const response = await fetch(LIST_BASE + path);
     if (response.status !== 200) return;
     const raw = await response.text();
-    if (typeof raw !== 'string' || raw.length > (proxy ? 32768 : 262144)) return;
+    if (typeof raw !== 'string' || raw.length > limit) return;
     const body = JSON.parse(raw), value = parse(body);
     if (value) await cache.set(path, body, {ttl: 60}).catch(() => {});
     return value;
   } catch { return; }
+}
+
+async function list(proxy = false) {
+  return fetchJsonCached(proxy ? 'proxies/telegram.json' : 'fresh.json', proxy ? proxyList : ranked, proxy ? 32768 : 262144);
+}
+
+function statusAgo(u, age) {
+  const minutes = Math.floor(Math.max(0, age) / 60000);
+  if (!minutes) return u.now || new Intl.RelativeTimeFormat(u.lang).format(0, 'second');
+  const [unit, scale] = minutes >= 1440 ? ['day', 1440] : minutes >= 60 ? ['hour', 60] : ['minute', 1];
+  return new Intl.RelativeTimeFormat(u.lang).format(-Math.floor(minutes / scale), unit);
+}
+
+function statusCard(u, data, hist) {
+  const pageUrl = u.lang === 'ru' ? 'https://proxyworkbench.com/status.ru.html' : 'https://proxyworkbench.com/status.html';
+  const median = hist?.median24 ?? null;
+  let sentence, detail = '', top = [];
+  if (!data) {
+    sentence = u.statusUnknown;
+    detail = u.statusOffline;
+  } else if (data.age > 43200000) {
+    sentence = u.statusUnknown;
+    detail = u.statusOld.replace('{when}', statusAgo(u, data.age));
+  } else {
+    const low = median !== null && data.total < median / 2;
+    const when = statusAgo(u, data.age);
+    if (data.age < 18000000 && data.total > 0 && !low) {
+      sentence = u.statusOk.replace('{n}', String(data.total)).replace('{when}', when);
+    } else {
+      sentence = u.statusWarn;
+      detail = String(data.total) + ' · ' + when;
+    }
+    top = [...(data.allCountries || data.countries)].slice(0, 5);
+  }
+  const lines = [sentence];
+  if (detail) lines.push(detail);
+  if (top.length) {
+    lines.push('', u.statusTop);
+    for (const [cc, n] of top) lines.push(regionLabel(u, cc) + ' · ' + n);
+  }
+  return {title: u.statusTitle, body: lines.join('\n'),
+    rows: [[button(u.trouble, 'help:0')], [link(u.statusPage, pageUrl)],
+           [button(u.refresh_again, 'status')]]};
 }
 
 const total = (u, data) => data.stale ? u.stale :
@@ -246,6 +287,13 @@ async function screen({ui: u, action, arg, query, typed, code: chosen}, base) {
       rows: [[primary(link(u.apply, proxyUrl(row)))],
         [data.rows.length > 1 ? button(u.next, 'proxy:' + ((i + 1) % data.rows.length)) : button(u.refresh, 'proxy'),
          guide('proxy')], [help, success]]};
+  }
+  if (action === 'status') {
+    const [data, hist] = await Promise.all([
+      fetchJsonCached('fresh.json', parseFresh, 262144),
+      fetchJsonCached('history.json', parseHistory, 524288),
+    ]);
+    return statusCard(u, data, hist);
   }
   const data = await list();
   if (action === 'fast') {

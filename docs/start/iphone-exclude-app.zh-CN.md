@@ -11,13 +11,13 @@ order: 14.4
 
 [English](iphone-exclude-app.md)
 
-iOS 通常不允许普通 VPN 应用按名称排除另一个应用。Apple 只向由组织通过 MDM 管理的设备开放单应用 VPN（Per-App VPN）规则（[Apple](https://support.apple.com/guide/deployment/depae3d361d0/web)）。这就是为什么 [Hiddify](https://apps.apple.com/app/id6596777532) 和 [Karing](https://apps.apple.com/app/id6472431552) 都没有像 Android 那样的应用排除列表。
+iOS 通常不允许普通 VPN 应用按名称排除另一个应用。Apple 只允许由企业或机构通过 MDM 管理的设备使用单应用 VPN（Per-App VPN）规则（[Apple](https://support.apple.com/guide/deployment/depae3d361d0/web)）。因此，[Hiddify](https://apps.apple.com/app/id6596777532) 和 [Karing](https://apps.apple.com/app/id6472431552) 都没有像 Android 那样的应用排除列表。
 
 ## 替代方法
 
 ### 1. 按网站名称（域名）设置规则
 
-如果某个服务拒绝 VPN，请将其域名（例如银行网站域名）添加到 [Karing](https://apps.apple.com/app/id6472431552) 或 [Streisand](https://apps.apple.com/app/id6450534064) 的直连路由规则中。发往该域名的请求会直接连接，其他流量仍走 VPN。
+如果某个服务拒绝通过 VPN 访问，请将其域名（例如银行网站域名）添加到 [Karing](https://apps.apple.com/app/id6472431552) 或 [Streisand](https://apps.apple.com/app/id6450534064) 的直连路由规则中。这样访问该域名时会直接连接，其他流量仍走 VPN。
 
 ### 2. 打开该应用时自动关闭 VPN
 
@@ -30,7 +30,7 @@ iOS 通常不允许普通 VPN 应用按名称排除另一个应用。Apple 只�
 
 ### 3. 应用内的地区规则
 
-设置时选择您目前所在的国家或地区：在 [Hiddify](https://apps.apple.com/app/id6596777532) 中是 **地区（Region）**，在 [Karing](https://apps.apple.com/app/id6472431552) 中是 **国家与地区（Country Or Region）**。这样会自动让许多本地网站直接连接，无需自己维护列表。
+设置时选择您目前所在的国家或地区：在 [Hiddify](https://apps.apple.com/app/id6596777532) 中是 **地区**（Region），在 [Karing](https://apps.apple.com/app/id6472431552) 中是 **国家与地区**（Country Or Region）。这样会自动让许多本地网站直接连接，无需自己维护列表。
 
 ### 4. 通过家里的电脑
 
@@ -40,6 +40,6 @@ iOS 通常不允许普通 VPN 应用按名称排除另一个应用。Apple 只�
 
 ## 请注意
 
-任何直接连接的网站或应用都会看到您的真实 IP 地址，您的网络服务商也能看到您打开了它。对于银行、密码和支付，直接连接通常比使用陌生人运行的免费服务器更安全。
+任何直接连接的网站或应用都会看到您的真实 IP 地址，您的网络服务商也能看到您在访问它。对于银行、密码和支付，直接连接通常比使用陌生人运营的免费服务器更安全。
 
-遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目团队。

@@ -214,7 +214,9 @@ public final class Safety {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         boolean quiet = DiscreetStore.disguised(context);
         if (quiet) { title = DiscreetStore.appLabel(context); text = Lang.t("discreet_note_check"); }
-        manager.createNotificationChannel(new NotificationChannel(FILE, Lang.t(quiet ? "discreet_channel" : "safe_title"), NotificationManager.IMPORTANCE_DEFAULT));
+        NotificationChannel channel = new NotificationChannel(FILE, Lang.t(quiet ? "discreet_channel" : "safe_title"), NotificationManager.IMPORTANCE_DEFAULT);
+        if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        manager.createNotificationChannel(channel);
         manager.notify(id, new Notification.Builder(context, FILE).setSmallIcon(TunnelService.icon(context)).setAutoCancel(true)
             .setVisibility(quiet ? Notification.VISIBILITY_SECRET : Notification.VISIBILITY_PRIVATE)
             .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))

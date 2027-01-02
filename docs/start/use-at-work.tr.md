@@ -17,7 +17,7 @@ Evet. Proxy Workbench’in açık kaynak lisansları, ticari ve kurum içi işle
 
 - **Bilgisayar programı, Python paketi ve konteyner:** [AGPL-3.0-only](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE).
 - **Android uygulaması:** [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE) (Mihomo motoru içine gömülüdür).
-- **Kurum içi ve ticari kullanım:** ücretsiz olarak izinlidir. Kopyaları tek bir kuruluş içinde çalıştırmak dağıtım sayılmaz ([GNU GPL FAQ](https://www.gnu.org/licenses/gpl-faq.html#InternalDistribution)).
+- **Kurum içi ve ticari kullanım:** ücretsiz kullanıma izin verilir. Kopyaları tek bir kuruluş içinde çalıştırmak dağıtım sayılmaz ([GNU GPL FAQ](https://www.gnu.org/licenses/gpl-faq.html#InternalDistribution)).
 - **Şirket içinde tutulan değişiklikler:** kuruluşunuz dışındaki kimse değiştirilmiş kopyayı almıyorsa veya ağ üzerinden ona erişmiyorsa bunları yayınlamak zorunda değilsiniz.
 - **Dışarıya veya ağ üzerinden paylaşılan değişiklikler:** değiştirilmiş bir kopyayı başkalarına verirseniz veya AGPL-3.0 kapsamında dış kullanıcıların değiştirilmiş bir sürümü ağ üzerinden kullanmasına izin verirseniz, değişen kaynak kodunu aynı lisans altında vermeniz gerekir ([AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html)).
 - **Garanti yoktur.** Daha fazlası: [Lisanslar](../program/licences.md).
@@ -25,8 +25,8 @@ Evet. Proxy Workbench’in açık kaynak lisansları, ticari ve kurum içi işle
 ## İş bilgisayarı ve şirket verileri
 
 1. **Önce BT yöneticinize sorun.** Şirket politikaları çoğu zaman uygulama yüklemeyi, proxy/DNS ayarlarını değiştirmeyi veya kurumsal güvenlik duvarını aşmayı kısıtlar.
-2. **İş verilerini asla yabancıların sunucuları üzerinden göndermeyin.** Ücretsiz herkese açık sunucular ve proxy’ler, site adlarını ve şifrelenmemiş trafiği gören bilinmeyen kişilere aittir ([Ne kadar güvenli?](is-it-safe.tr.md)). İş görevleri için yalnızca onaylı şirket proxy’lerini veya [kendi sunucunuzu](own-server.tr.md) kullanın.
-3. **Güvenlik incelemesi için.** Her hedef ana bilgisayar ve yerel dosya [Teknik gizlilik başvurusunda](../privacy-technical.md) belgelenmiştir. Otomatik güncelleme kontrolleri `PROXY_WORKBENCH_UPDATES=off` ile kapatılabilir.
+2. **İş verilerini asla yabancıların sunucuları üzerinden göndermeyin.** Ücretsiz herkese açık sunucular ve proxy’ler, site adlarını ve şifrelenmemiş trafiği gören bilinmeyen kişilere aittir ([Ne kadar güvenli?](is-it-safe.tr.md)). İş için yalnızca onaylı şirket proxy’lerini veya [kendi sunucunuzu](own-server.tr.md) kullanın.
+3. **Güvenlik incelemesi için.** Bağlanılan tüm adresler ve yerel dosyalar [Teknik gizlilik belgesinde](../privacy-technical.md) açıklanmıştır. Otomatik güncelleme kontrolleri `PROXY_WORKBENCH_UPDATES=off` ile kapatılabilir.
 4. **Lisansları uygulamanın içinde okuyun.** Bilgisayarda **Nasıl çalışır → Lisanslar** bölümünü açın. Android’de **Daha fazla → Yardım → Lisanslar** bölümünü açın.
 
 Yerel kuralları da kontrol edin: [Yaşadığınız yerde VPN yasal mı?](is-vpn-legal.tr.md).

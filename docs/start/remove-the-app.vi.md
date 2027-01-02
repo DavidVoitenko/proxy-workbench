@@ -13,23 +13,21 @@ order: 5
 
 Bạn không còn cần Proxy Workbench? Trước tiên hãy để ứng dụng trả lại cài đặt gốc cho máy tính, rồi mới xóa.
 
-**Nút cần nhấn: Remove everything from this computer (Gỡ mọi thứ khỏi máy tính này)**
+**Nút cần nhấn: Gỡ mọi thứ khỏi máy tính này**
 
 ## Trên máy tính
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
-1. Mở ứng dụng rồi chọn **Internet** ở bên trái. Nhấn **All ways and settings** (Tất cả cách và cài đặt), rồi nhấn **Remove everything from this computer** (Gỡ mọi thứ khỏi máy tính này).
-2. Nhấn **Put everything back** (Đưa mọi thứ về như cũ). Ứng dụng sẽ ngắt kết nối, trả lại cài đặt Internet, đóng quyền truy cập cho thiết bị khác và ngừng tự khởi động cùng máy tính. Ứng dụng sẽ kiểm tra từng mục đó.
-3. Chờ dòng **The computer is set up as before.** (Máy tính đã được thiết lập lại như trước.) Dòng nào chưa có dấu tích sẽ nói rõ còn việc gì cần làm.
-4. Bạn cũng không còn cần máy chủ, mật khẩu và kết quả của mình? Đánh dấu **I understand that nothing can be brought back** (Tôi hiểu rằng không thể khôi phục gì cả) rồi nhấn **Delete everything and close the app** (Xóa mọi thứ và đóng ứng dụng). Không thể khôi phục chúng sau đó.
+1. Mở ứng dụng rồi chọn **Internet** ở bên trái. Nhấn **Tất cả cách và cài đặt**, rồi nhấn **Gỡ mọi thứ khỏi máy tính này**.
+2. Nhấn **Đưa mọi thứ về như cũ**. Ứng dụng sẽ ngắt kết nối, trả lại cài đặt Internet, đóng quyền truy cập cho thiết bị khác và ngừng tự khởi động cùng máy tính. Ứng dụng sẽ kiểm tra từng mục đó.
+3. Chờ dòng **Máy tính đã được thiết lập lại như trước.** Dòng nào chưa có dấu tích sẽ nói rõ còn việc gì cần làm.
+4. Bạn cũng không còn cần máy chủ, mật khẩu và kết quả của mình? Đánh dấu **Tôi hiểu rằng không thể khôi phục gì cả** rồi nhấn **Xóa mọi thứ và đóng ứng dụng**. Không thể khôi phục chúng sau đó.
 5. Bạn đã bật Telegram ở đây? Trong Telegram, chọn **Settings → Advanced → Connection type** và **Disable proxy**.
 6. Thoát ứng dụng rồi xóa chương trình.
    - **Windows:** mở **Cài đặt → Ứng dụng → Ứng dụng đã cài đặt**, tìm **Proxy Workbench** rồi nhấn **Gỡ cài đặt**. Bạn dùng bản portable? Hãy xóa thư mục của nó.
    - **Mac:** trong **Ứng dụng**, kéo **Proxy Workbench** vào **Thùng rác**.
    - **Linux:** xóa tệp AppImage.
 
-Ứng dụng từng thiết lập máy chủ cho bạn? Trước bước 1, nhấn **Remove from the server** (Gỡ khỏi máy chủ) như [hướng dẫn tại đây](own-server.vi.md#nếu-không-hoạt-động). Sau đó ngừng thuê trên trang web hosting, nếu không bạn sẽ tiếp tục bị tính tiền.
+Ứng dụng từng thiết lập máy chủ cho bạn? Trước bước 1, nhấn **Gỡ khỏi máy chủ** như [hướng dẫn tại đây](own-server.vi.md#nếu-không-hoạt-động). Sau đó ngừng thuê trên trang web hosting, nếu không bạn sẽ tiếp tục bị tính tiền.
 
 ## Trên điện thoại
 

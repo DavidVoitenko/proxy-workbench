@@ -13,14 +13,14 @@ order: 33
 
 Dla zaawansowanych. U Ciebie strony otwierają się bez ograniczeń, ale ktoś bliski ma z tym problem. Ta osoba może korzystać z internetu przez Twój komputer, gdy jest włączony, działa aplikacja i udostępnianie jest aktywne. To nic nie kosztuje. Zadziała tylko wtedy, gdy Twój dostawca internetu pozwala innym łączyć się z komputerem. Aplikacja sprawdzi to podczas uruchamiania.
 
-> **Wszystko, co gość robi w internecie, będzie wyglądało tak, jakbyś to Ty robił.** Dostawca zobaczy, jakie strony odwiedza gość. Udostępniaj połączenie tylko zaufanym osobom i sprawdź, czy dostawca na to pozwala.
+> **Wszystko, co gość robi w internecie, będzie wyglądało tak, jakbyś robił to Ty.** Dostawca zobaczy, jakie strony odwiedza gość. Udostępniaj połączenie tylko zaufanym osobom i sprawdź, czy dostawca na to pozwala.
 
 **Potrzebny przycisk: Zacznij udostępniać**
 
 ## Co zrobić
 
 1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Dla zaawansowanych** i **Udostępnij swój internet**.
+2. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Udostępnij internet bliskiej osobie** w sekcji **Z innymi osobami**. Ten przycisk znajdziesz też w sekcji **Udostępnij aplikację**.
 3. Sprawdź trzy wartości: 2000 MB dziennie, 30 dni, jedna osoba. Możesz zostawić te ustawienia.
 4. Naciśnij **Zobacz, co się zmieni**. Aplikacja pokaże, które porty otworzy na tym komputerze.
 5. Zaznacz **Ufam tym osobom i rozumiem ryzyko**, a potem naciśnij **Zacznij udostępniać**.

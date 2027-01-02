@@ -19,7 +19,7 @@ order: 7.5
 
 O dono do proxy pode ver seu endereço IP e o horário da conexão. O Telegram criptografa as mensagens, por isso o dono do proxy não consegue ler o conteúdo. Nunca compartilhe seu código de login.
 
-Se este proxy MTProto promover um canal, você verá esse canal na lista de conversas. Não podemos verificar isso antes do login. Você pode trocar de proxy ou desativá-lo.
+Se um proxy MTProto promover um canal, você verá esse canal na lista de conversas. O verificador não consegue saber isso antes do login. Você pode trocar de proxy ou desativá-lo.
 
 ## Se as mensagens pararem de chegar
 
@@ -54,7 +54,7 @@ Essas listas se baseiam em testes de acesso a páginas da web. Você ainda preci
 
 - **Na página de servidores**, abra [servers.pt.html](https://proxyworkbench.com/servers.pt.html#links-proxies) e copie `proxies/socks5.txt`. As verificações no GitHub atualizam o arquivo a cada 3 horas. Se o GitHub não abrir, use o link **espelho**. Cole um endereço nas configurações de proxy do Telegram.
 - **No app de computador:** escolha **Teste → Mais configurações**, selecione **Página web do Telegram** em **Para que precisa do proxy?** e pressione **Procurar**. Pressione **Copiar** para obter a lista de endereços que funcionam, ou ative **Gateway** (`127.0.0.1:8899`) e pressione **Abrir no Telegram Desktop**. Veja [Encontre proxies gratuitos](find-free-proxies.pt.md) e [Um endereço para o meu programa](one-address.pt.md).
-- **No celular Android:** no **Workbench VPN**, abra **Mais → Proxies gratuitos → Encontrar proxies**, filtre por **SOCKS5**, copie um endereço e cole nas configurações de proxy do Telegram.
+- **No celular Android:** no **Workbench VPN**, abra **Mais → Proxies grátis → Encontrar proxies**, filtre por **SOCKS5**, copie um endereço e cole nas configurações de proxy do Telegram.
 
 ## O que você precisa saber sobre proxies grátis para o Telegram
 

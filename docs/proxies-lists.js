@@ -121,22 +121,29 @@
 
   async function readJsonLimited(url) {
     // AbortSignal.timeout is missing in Safari 15. A silent source would then keep the page from the next one.
-    const stop = new AbortController();
-    setTimeout(() => stop.abort(), 8000);
-    const response = await fetch(url, { cache: 'no-store', credentials: 'omit', signal: stop.signal });
-    if (!response.ok || !response.body) throw Error('bad_response');
-    let remaining = MAX_BYTES;
-    const limited = response.body.pipeThrough(new TransformStream({
-      transform(chunk, controller) {
-        remaining -= chunk.byteLength;
-        if (remaining < 0) {
-          controller.error(Error('too_large'));
-          return;
-        }
-        controller.enqueue(chunk);
-      },
-    }));
-    return new Response(limited).json();
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
+    try {
+      const options = { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' };
+      if (controller) options.signal = controller.signal;
+      const response = await fetch(url, options);
+      if (response.status !== 200 || !response.body) throw Error('bad_response');
+      let remaining = MAX_BYTES;
+      const limited = response.body.pipeThrough(new TransformStream({
+        transform(chunk, streamController) {
+          remaining -= chunk.byteLength;
+          if (remaining < 0) {
+            streamController.error(Error('too_large'));
+            return;
+          }
+          streamController.enqueue(chunk);
+        },
+      }));
+      return await new Response(limited).json();
+    } finally {
+      if (timer !== null) clearTimeout(timer);
+      if (controller) controller.abort();
+    }
   }
 
   async function fetchLists() {

@@ -11,7 +11,7 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-App Store’da kendi uygulamamız yok. Ücretsiz sing-box uygulamasına profilimizi ekleyin veya yerleşik VPN’i kullanın. Başkalarının sunucularından sorumlu değiliz.
+App Store’da kendi uygulamamız yok. Ücretsiz sing-box uygulamasını yükleyip profilimizi ekleyin veya yerleşik VPN’i kullanın. Herkese açık sunucuları başkaları işletir; onlardan biz sorumlu değiliz.
 
 [sing-box · Ek ayarlı profil](iphone-auto-switch.tr.md) · [Uygulama ve App Store olmadan](iphone-built-in-vpn.tr.md) · [Proxy Workbench’i Ana Ekran’a ekle](iphone-home-screen.tr.md)
 
@@ -23,7 +23,7 @@ Safari’de [iPhone için VPN sayfasını](https://proxyworkbench.com/iphone.tr.
 2. **Tüm ülkeler** seçili kalsın veya **Ülke seç** düğmesine dokunun. Önce **sing-box uygulamasına ekle**, ardından **Aç** düğmesine dokunun ve içe aktarmayı onaylayın. sing-box’ta **Import**, ardından **Create** düğmesine dokunun.
 3. İlk seferde sing-box’ta **Install Network Extension**, ardından **İzin Ver** düğmesine dokunun ve iPhone parolanızı girin. Yeni profili seçin ve ▶︎ düğmesine dokunun. Kurulum sayfasında **VPN’i kontrol et** düğmesine dokunun.
 
-sing-box’ta VPN’i kapatın. Yeniden bağlanırsa VPN ayarlarında isteğe bağlı bağlantıyı kapatın.
+Durdurmak için sing-box’ta VPN’i kapatın. Yeniden bağlanırsa VPN ayarlarında İsteğe Bağlı Bağlan seçeneğini kapatın.
 
 [iPhone’unuz: size uyan tek yol](iphone.tr.md) · [Tablet için VPN: Android ve iPad](tablet.tr.md)
 
@@ -63,6 +63,6 @@ VPN’i kapatmak için aynı kalkana dokunun. Karing listeyi 12 saatte bir kendi
 - **App Store’unuzda ne Hiddify ne de Karing var.** Bulunabilirlik Apple hesabınızın ülkesine bağlıdır. Bir bilgisayara erişiminiz varsa, hiç uygulama kullanmayan yöntem de dahil olmak üzere [bilgisayarla üç yöntemi](phone-iphone.tr.md) deneyin.
 - **Uygulama para istiyor.** Hem Hiddify Proxy & VPN hem de Karing ücretsizdir. App Store’daki geliştirici adını kontrol edin (Hiddify için Holistic Resilience, Karing için Supernova Nebula LLC); benzer görünümlü sahte uygulamalar var.
 
-Ayrıca bakın: [beş ücretsiz uygulama tablosu](iphone-apps.tr.md) · [eski iPhone rehberi](iphone-old.tr.md) · [iOS güncellemesinden sonra yardım](iphone-after-update.tr.md).
+Ayrıca bakın: [otomatik geçişli VPN profili](iphone-auto-switch.tr.md) · [beş ücretsiz uygulama tablosu](iphone-apps.tr.md) · [eski iPhone rehberi](iphone-old.tr.md) · [iOS güncellemesinden sonra yardım](iphone-after-update.tr.md).
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

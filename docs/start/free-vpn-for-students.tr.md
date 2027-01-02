@@ -21,9 +21,9 @@ Proxy Workbench ücretsizdir, açık kaynaklıdır ve hesap veya banka kartı is
 2. Dergi ve araştırma makaleleri için önce resmi erişimi deneyin: kütüphane proxy’niz, [eduroam](https://eduroam.org/), [OpenAthens](https://www.openathens.net/) veya [Unpaywall](https://unpaywall.org/) üzerinden yasal açık erişim kopyaları.
 3. Kendi kişisel cihazınızda Proxy Workbench’i [indirme sayfasından](https://proxyworkbench.com/download.tr.html) indirin (veya yalnızca tarayıcı gerekiyorsa [tarayıcı uzantısını](extension.tr.md) yükleyin).
 4. Bir üniversite VPN’i de çalıştırıyorsanız **Tüm bilgisayar** seçeneğini kapalı tutun ve kampüs portalları ile kütüphane alan adlarını **Şunlar dışında hepsi** altına ekleyin ([Üniversite VPN kılavuzu](university-vpn.tr.md)).
-5. Herkese açık kaynak sayfaları için **Bağlan** düğmesine basın; sınavlara, kampüs portallarına, e-postaya veya bankacılığa giriş yapmadan önce **Bağlantıyı kes** düğmesine basın.
+5. Herkese açık kaynak sayfaları için **Bağlan** düğmesine basın; sınavlara, kampüs portallarına, e-postaya veya banka hesabınıza giriş yapmadan önce **Bağlantıyı kes** düğmesine basın.
 
-Yabancıların ücretsiz sunucuları üzerinden asla parola, sınav girişi veya kişisel belge girmeyin ([Ne kadar güvenli?](is-it-safe.tr.md)). Hesaplar ve günlük ders çalışmaları için [kendi sunucunuz](own-server.tr.md) daha kararlı ve size özeldir.
+Yabancıların ücretsiz sunucuları üzerinden asla parola veya sınav giriş bilgisi girmeyin, kişisel belge göndermeyin ([Ne kadar güvenli?](is-it-safe.tr.md)). Hesaplar ve günlük ders çalışmaları için [kendi sunucunuz](own-server.tr.md) daha kararlı ve size özeldir.
 
 ## Üniversite VPN’i ile birlikte kullanabilir miyim?
 
@@ -40,7 +40,7 @@ Hayır. Ücretsiz sunucular IP adresinizi ve ziyaret ettiğiniz sitelerin adlar�
 ## İşe yaramadıysa
 
 - **Kampüs portalı bağlantıyı reddediyor.** Tüm üniversite alt alan adlarını **Şunlar dışında hepsi** bölümüne ekleyin, kaydedin ve sayfayı yeniden yükleyin.
-- **Yönetilen bir dizüstü bilgisayar kurulumu veya proxy ayarlarını engelliyor.** Cihaz politikalarını aşmaya çalışmak yerine kampüs BT birimine sorun.
+- **Yönetilen dizüstü bilgisayarda kurulum veya proxy ayarları engelleniyor.** Cihaz politikalarını aşmaya çalışmak yerine kampüs BT birimine sorun.
 - **Kampüs Wi-Fi’si oturum açmanızı istiyor.** Önce tarayıcıda normal bir sayfa açıp giriş yapın; uygulama ardından aramaya devam eder.
 - **Ağ yalnızca izin verilen siteleri açıyor.** [Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md) sayfasında nelerin hâlâ çalıştığına bakın.
 

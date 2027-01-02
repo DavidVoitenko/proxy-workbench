@@ -29,7 +29,7 @@ Les serveurs gratuits sont gérés par des inconnus : ne saisissez ni mots de pa
 ## Si ça n’a pas marché
 
 - Le fil reste identique. Le fil Pour toi s’adapte aussi à ce que vous regardez, aimez et recherchez, pas seulement à votre pays.
-- TikTok refuse de charger sur ce serveur. Cliquez sur **Un autre serveur** ou choisissez un autre pays. Certaines adresses gratuites partagées sont bloquées.
-- Rien n’aide dans l’application. Essayez la version web dans un nouvel onglet privé avec le VPN connecté, ou consultez l’[Aide TikTok](https://support.tiktok.com/) concernant le changement de région du compte.
+- TikTok refuse de se charger sur ce serveur. Cliquez sur **Un autre serveur** (ou touchez **Autre serveur** sur Android) ou choisissez un autre pays. Certaines adresses gratuites partagées sont bloquées.
+- Rien ne fonctionne dans l’application. Essayez la version web dans un nouvel onglet privé avec le VPN connecté, ou consultez l’[Aide TikTok](https://support.tiktok.com/) pour savoir si votre compte peut changer de région.
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

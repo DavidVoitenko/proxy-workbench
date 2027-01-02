@@ -116,7 +116,7 @@ class ReleaseInventory(unittest.TestCase):
                     if not name.endswith('.sha256'):
                         body = (b'!<arch>\n' if name.endswith('.deb') else b'\xed\xab\xee\xdb') + name.encode()
                         (source / name).write_bytes(body)
-                        (source / (name + '.sha256')).write_text(f'{sha(body)}  {name}\n')
+                        (source / (name + '.sha256')).write_bytes(f'{sha(body)}  {name}\n'.encode('ascii'))
 
             fill()
             self.assertEqual(len(appimage.take_packages(source, dist, '4.8.0')), 4)

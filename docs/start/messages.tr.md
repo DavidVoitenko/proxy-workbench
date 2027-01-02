@@ -1140,6 +1140,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Paylaşım için etkin bir sunucu gerekir. Sunucusuz modda paylaşılamaz.
 - Bu oturumda henüz izin verilen cihaz yok.
 - Burada bu bağlantıyı açabilecek uygulama yok. Kodu telefonla tarayın veya adresi yazın.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1158,6 +1159,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Adres https:// ile başlamalı ve bir klasöre götürmeli.
 - Geliştiricilerden daha yeni bir sürüm. İmza doğru.
 - Başka bir uygulama. Kimin yaptığı bilinmiyor.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1172,6 +1174,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Kaydedilemedi. Telefonda boş alan olup olmadığını kontrol edin.
 - Bu dosya başka bir programa ait. Normal bir bağlantı isteyin.
 - Ne paylaşacağınızı seçin: sunucular mı, uygulama mı?
+- The picture was not saved. Check the free space and try again.
 - Kaydedilemedi. Boş alanı kontrol edin.
 - Çok az boş alan kaldı (…).
 - Boş alan azalıyor (…).

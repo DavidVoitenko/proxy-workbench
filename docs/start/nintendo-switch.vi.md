@@ -30,21 +30,19 @@ Bạn không thể cài ứng dụng VPN lên Nintendo Switch hoặc Switch 2, n
 
 ## Từ máy tính
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
-1. Mở Proxy Workbench trên máy tính rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download). Nhấn **Connect** (Kết nối).
-2. Nhấn **All ways and settings** (Tất cả cách và cài đặt) → **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến), rồi chọn **TV and console** (TV và máy chơi game), **Console, or a TV with a proxy setting** (Máy chơi game, hoặc TV có cài đặt proxy) và **Show the address and the port** (Hiển thị địa chỉ và cổng). **Address** (Địa chỉ) và **Port** (Cổng) sẽ hiện trên trang đó (thường là cổng `8888`, `8080` hoặc `3128`). Trên Wi-Fi công cộng không có mật khẩu, ứng dụng sẽ hỏi trước vì người lạ cùng dùng mạng đó.
+1. Mở Proxy Workbench trên máy tính rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download). Nhấn **Kết nối**.
+2. Nhấn **Tất cả cách và cài đặt** → **Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến**, rồi chọn **TV và máy chơi game**, **Máy chơi game, hoặc TV có cài đặt proxy** và **Hiện địa chỉ và cổng**. **Địa chỉ** và **Cổng** sẽ hiện trên trang đó (thường là cổng `8888`, `8080` hoặc `3128`). Trên Wi-Fi công cộng không có mật khẩu, ứng dụng sẽ hỏi trước vì người lạ cùng dùng mạng đó.
 3. Nhập địa chỉ và cổng đó trên Switch hoặc Switch 2 tại mục Proxy Settings, giữ Auto-Authentication là Off, rồi chọn Save và **OK**.
-4. Chạy Test Connection trên máy chơi game. Nhấn **Yes, allow** (Cho phép) trên máy tính, sau đó chạy lại Test Connection.
+4. Chạy Test Connection trên máy chơi game. Nhấn **Có, cho phép** trên máy tính, sau đó chạy lại Test Connection.
 
-**Cách nhận biết đã hoạt động:** máy tính hiển thị **It works through this computer.** (Đang hoạt động qua máy tính này.) bên cạnh địa chỉ máy chơi game, và Test Connection thành công.
+**Cách nhận biết đã hoạt động:** máy tính hiển thị **Đang hoạt động qua máy tính này.** bên cạnh địa chỉ máy chơi game, và Test Connection thành công.
 
 ## Những gì đi qua VPN và cách tắt lại
 
 - Nintendo eShop, cập nhật, tải xuống và video đi qua VPN (chỉ TCP).
 - Chơi trực tuyến chủ yếu dùng UDP nên đi vòng qua proxy. Để chơi trực tuyến, bạn cần bộ định tuyến có [máy chủ riêng](i-have-a-key.vi.md). Xem [TV, máy chơi game hoặc bộ định tuyến](tv-console-router.vi.md).
 - Trên điện thoại Android, quyền cho phép chỉ có hiệu lực trong phiên này. Nếu VPN hoặc Wi-Fi bị ngắt, việc chia sẻ sẽ tự dừng. Chạm **Ngắt kết nối** cạnh thiết bị hoặc **Tắt chia sẻ** để kết thúc.
-- Trên máy tính, quyền truy cập được lưu lại trên cùng mạng tại nhà sau khi khởi động lại (tối đa 8 thiết bị cùng lúc). Dùng **Remove** (Xóa) cạnh thiết bị hoặc **Turn off for all** (Tắt cho tất cả) để kết thúc.
+- Trên máy tính, quyền truy cập được lưu lại trên cùng mạng tại nhà sau khi khởi động lại (tối đa 8 thiết bị cùng lúc). Dùng **Xóa** cạnh thiết bị hoặc **Tắt cho tất cả** để kết thúc.
 - Khi ngừng chia sẻ hoặc máy tính tắt, máy chơi game sẽ không có internet. Đặt Proxy Settings về lại Off rồi chọn Save.
 
 ## Nếu không hoạt động

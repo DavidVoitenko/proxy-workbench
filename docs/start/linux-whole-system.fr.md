@@ -11,13 +11,15 @@ order: 36
 
 [English](linux-whole-system.md)
 
-Les réglages de proxy du navigateur laissent les outils en ligne de commande, les services en arrière-plan et de nombreuses applications Linux se connecter directement. Vous pouvez acheminer toute la machine Linux par une seule adresse grâce à une commande prête à l’emploi et une vérification.
+Les réglages de proxy du navigateur laissent les outils en ligne de commande, les services en arrière-plan et de nombreuses applications Linux se connecter directement. Vous pouvez faire passer tout le trafic de votre machine Linux par une seule adresse grâce à une commande prête à l’emploi et une vérification.
 
-La protection complète (`--device --kill-switch`) tourne en root et nécessite le noyau Linux 5.12 ou plus récent (ainsi que `systemd` pour le démarrage automatique). Chaque utilisateur garde des clés séparées : conservez donc `sudo` à chaque étape.
+Sur un ordinateur de bureau Linux, lancez l’application avec votre compte utilisateur ordinaire. Sous **Internet → Toutes les méthodes et réglages**, choisissez [Tout l’ordinateur](whole-computer.fr.md). Le système demande votre autorisation via polkit uniquement pour la partie qui configure le réseau.
+
+Les commandes ci-dessous s’adressent à un serveur équipé d’une installation système de `proxy-workbench`. Ne lancez pas l’AppImage en tant que root. La protection complète (`--device --kill-switch`) nécessite le noyau Linux 5.12 ou plus récent, la prise en charge de nftables (`nf_tables`) et la commande `ip`. Vous n’avez pas besoin de modifier les règles iptables à la main. Le démarrage automatique nécessite `systemd`. Chaque utilisateur garde des clés séparées : utilisez donc le même compte à chaque étape.
 
 1. Installez le composant Mihomo pour root : `sudo proxy-workbench unblock install`.
 2. Enregistrez votre adresse (un proxy comme `socks5://user:pass@host:port`, `http://...`, ou un lien de serveur comme `vless://...`, `wireguard://...`) : `sudo proxy-workbench unblock add`, collez la ligne et appuyez sur Ctrl+D. Pour un simple proxy `host:port` sans préfixe, ajoutez `--kind socks5` ou `--kind http`.
-3. Commencez par un essai de cinq minutes pour que tout revienne automatiquement si vous perdez l’accès :
+3. Commencez par un essai de cinq minutes pour que tout revienne à la normale automatiquement si vous perdez l’accès :
 
    ```sh
    sudo proxy-workbench unblock up --device --own --kill-switch --try-minutes 5
@@ -38,8 +40,6 @@ La protection complète (`--device --kill-switch`) tourne en root et nécessite 
    sudo systemctl daemon-reload
    sudo systemctl enable --now proxy-workbench-vpn.service
    ```
-
-Sur un bureau Linux avec fenêtre, activez plutôt **Internet → Toutes les méthodes et réglages → Tout l’ordinateur** (nécessite `polkit`/`pkexec` ; voir [Choisir ce qui passe par le VPN](whole-computer.fr.md)).
 
 ## Si ça n’a pas marché
 

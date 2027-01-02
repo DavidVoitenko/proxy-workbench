@@ -15,7 +15,7 @@ Esta página é para quem escreve scripts ou monta automações. O seu script pe
 
 Primeiro [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique a sua própria lista](check-my-list.pt.md). Os proxies gratuitos são mantidos por desconhecidos, então não envie senhas nem dados pessoais por eles.
 
-**O botão que você procura: Copiar**
+**O botão de que você precisa: Copiar**
 
 ## O que fazer
 
@@ -33,7 +33,7 @@ Primeiro [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique a s
 ## Quando você precisar de mais
 
 - **Iniciar verificações e ler resultados em um programa.** Ative o **Modo avançado** no alto, abra **Chaves** e clique em **Emitir a primeira chave**. O segredo é mostrado uma única vez. Depois siga o [guia da API](../automation/api.md) (em inglês).
-- **Um agente de IA.** Um servidor MCP local informa a ele quantos proxies funcionam e como anda uma verificação. Ele só lê, até você permitir mais. [Guia do MCP](../automation/mcp-status.md) (em inglês)
+- **Um agente de IA.** Um servidor MCP local informa a ele quantos proxies funcionam e como anda uma verificação. Ele só lê até você permitir mais. [Guia do MCP](../automation/mcp-status.md) (em inglês)
 - **n8n.** No seu próprio servidor n8n, instale o node da comunidade `n8n-nodes-proxy-workbench`. [Guia do n8n](../automation/n8n.md) (em inglês)
 
 ## Se não deu certo
@@ -42,6 +42,6 @@ Primeiro [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique a s
 - **O navegador não abre o endereço.** O Proxy Workbench precisa estar aberto no mesmo computador. Compare a porta com a que aparece no aplicativo.
 - **A API responde 403.** A chave não tem a permissão necessária. Emita outra com essa permissão.
 - **Você usa Docker.** Dentro de um contêiner, `127.0.0.1` é o próprio contêiner. Veja o [guia do Docker](../automation/docker.md) (em inglês).
-- **Os nomes à esquerda são diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visualização simples descrita nesta página.
+- **Os nomes à esquerda são diferentes.** O **Modo avançado** está ativado. Clique nele no alto para voltar à visualização simples descrita nesta página.
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

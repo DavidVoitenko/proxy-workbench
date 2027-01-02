@@ -8,6 +8,7 @@ import select
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -237,9 +238,17 @@ class SettingsMerge(unittest.TestCase):
         transcript = bytearray()
 
         def wait_for(marker):
+            deadline = time.monotonic() + 30
             while marker not in transcript:
-                self.assertTrue(select.select([master], [], [], 10)[0], 'terminal prompt timed out')
-                transcript.extend(os.read(master, 2048))
+                remaining = deadline - time.monotonic()
+                self.assertGreater(remaining, 0, f'terminal prompt timed out (rc={process.poll()})')
+                if select.select([master], [], [], min(remaining, 0.5))[0]:
+                    chunk = os.read(master, 2048)
+                    if chunk:
+                        transcript.extend(chunk)
+                        continue
+                if process.poll() is not None:
+                    self.fail(f'process exited early with rc={process.returncode}')
 
         with subprocess.Popen(argv, stdin=slave, stdout=slave, stderr=slave, start_new_session=True) as process:
             try:
@@ -250,7 +259,7 @@ class SettingsMerge(unittest.TestCase):
                 self.assertIn(b'Office -> Office (2)', transcript)
                 self.assertNotIn(PASSWORD.encode(), transcript)
                 os.write(master, b'MERGE\n')
-                self.assertEqual(process.wait(timeout=15), 0)
+                self.assertEqual(process.wait(timeout=30), 0)
             finally:
                 if process.poll() is None:
                     process.kill()

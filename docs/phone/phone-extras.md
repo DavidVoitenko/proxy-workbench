@@ -116,7 +116,7 @@ Turn on **More → For experienced people → Block ads and trackers**. It works
 
 ## Do calls and games work through this server?
 
-Messages can arrive while calls do not connect. Calls and games need UDP, and not every server carries it. A few seconds after connecting, the app asks this server and says what it has found under **More → Speed and address**:
+Messages can arrive while calls do not connect. Calls and games need UDP, and not every server carries it. A few seconds after connecting, the app asks this server and says what it has found under **More → Speed and cleanliness**:
 
 | The page says | What it means |
 | --- | --- |

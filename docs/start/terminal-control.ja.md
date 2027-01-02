@@ -43,4 +43,4 @@ Python パッケージでは `proxy-workbench`、Windows インストーラー�
 - <b>クラッシュ後にネットワーク設定が変わったままになった。</b> `proxy-workbench unblock recover` を実行します。
 - <b>その他のオプション。</b> [Everything about the connection](../vpn/connection-control.md)（英語）と [A Linux server without a screen](../vpn/linux-server.md)（英語）を見てください。
 
-うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。
+うまくいかない場合は、AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

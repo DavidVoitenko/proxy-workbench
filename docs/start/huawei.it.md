@@ -11,7 +11,7 @@ order: 2.3
 
 [English](huawei.md)
 
-Vuoi usare Workbench VPN su un dispositivo Huawei, ma non è chiaro se il file `.apk` si installa o se serve un proxy da un computer.
+Vuoi usare Workbench VPN su un dispositivo Huawei, ma non è chiaro se il file `.apk` si può installare o se serve un proxy da un computer.
 
 ## Controlla la compatibilità con Android
 
@@ -38,6 +38,6 @@ I server gratuiti appartengono a sconosciuti che possono vedere quali siti visit
 
 - Il file non si apre o risulta incompatibile. Il dispositivo potrebbe usare HarmonyOS NEXT (5+) oppure EMUI 5 o precedente. Usa un proxy Wi-Fi da un [computer](tv-console-router.it.md) o da un [telefono Android](share-from-phone.it.md), oppure un [router con un tuo server](home-router.it.md).
 - Il sistema segnala malware o un virus. Fermati subito e non aggirare l’avviso; verifica lo SHA-256 del file sulla pagina di download.
-- La VPN si disconnette quando si spegne lo schermo. Controlla l’impostazione Avvio app nella batteria del passaggio 5.
+- La VPN si disconnette quando si spegne lo schermo. Controlla l’impostazione Avvio app nelle impostazioni della batteria (passaggio 5).
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

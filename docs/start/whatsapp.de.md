@@ -26,15 +26,22 @@ WhatsApp sendet keine Nachrichten, oder Sprach- und Videoanrufe bleiben beim ern
 
 ## Proxy für Nachrichten ohne Handy-VPN
 
-1. Nutzen Sie auf einem Linux-Computer mit Docker `proxy-workbench whatsapp-proxy`. Prüfen Sie den Plan (`plan`), kontrollieren Sie das Image, starten Sie den Proxy (`start`) und holen Sie sich die Anleitung (`guide`) ([WhatsApp-Proxy-Anleitung](../gateway/whatsapp-proxy.md)).
-2. Nutzen Sie ein vertrauenswürdiges Netz. Jeder, der die offenen Ports erreichen kann, kann den Proxy verwenden. Öffnen Sie auf dem Handy WhatsApp-Einstellungen → Speicher und Daten → Proxy und geben Sie die Adresse ein ([WhatsApp-Proxy-FAQ](https://faq.whatsapp.com/520504143274092)).
+1. Ersetzen Sie auf Ihrem Linux-Server mit Docker die Beispieladresse durch dessen private IPv4-Adresse. Nutzen Sie ein vertrauenswürdiges Netz. Jeder, der die TCP-Ports 443 und 587 erreichen kann, kann den Proxy verwenden.
+
+   ```sh
+   proxy-workbench chat-proxy whatsapp --host 192.168.40.2 --confirm
+   ```
+
+2. Lesen Sie den Plan und geben Sie `yes` ein, um das offizielle Image herunterzuladen und zu starten. Lassen Sie `--confirm` weg, wenn Sie nur eine Vorschau sehen möchten. Speichern Sie den ausgegebenen Befehl mit `--stop`.
+3. Scannen Sie den QR-Code auf einem Handy, das den Server erreichen kann. Beim Öffnen des Links kann die Adresse an WhatsApp übergeben werden. Für die manuelle Einrichtung öffnen Sie **Einstellungen → Speicher und Daten → Proxy** ([WhatsApp-Hilfe](https://faq.whatsapp.com/520504143274092)).
+4. Um den Proxy zu beenden, schalten Sie ihn auf dem Handy aus und führen Sie den gespeicherten Befehl aus. Für private Einrichtungsdateien und den bisherigen Befehl `whatsapp-proxy` siehe die [Server-Anleitung](../gateway/whatsapp-proxy.md).
 
 Der eingebaute Chat-Proxy von WhatsApp überträgt Text und Medien, aber keine Sprach- oder Videoanrufe. Nachrichten bleiben durch WhatsApp Ende-zu-Ende-verschlüsselt.
 
 ## Wenn es nicht geklappt hat
 
-- Anrufe verbinden sich ständig neu. Manche kostenlose Server blockieren oder verwerfen UDP. Klicken Sie auf **Anderer Server** oder wählen Sie ein näheres Land. Für regelmäßige Anrufe ist [ein eigener Server](own-server.de.md) stabiler.
+- Anrufe verbinden sich ständig neu. Manche kostenlose Server blockieren oder verwerfen UDP. Klicken Sie auf **Anderer Server** oder wählen Sie ein näher gelegenes Land. Für regelmäßige Anrufe ist [ein eigener Server](own-server.de.md) stabiler.
 - WhatsApp Web funktioniert, die Desktop-App nicht. Prüfen Sie, ob **Ganzer Computer** eingeschaltet ist.
-- Nach dem Stoppen des Docker-Proxys kommen keine Nachrichten mehr an. Schalten Sie die Proxy-Einstellung in WhatsApp aus.
+- Nach dem Stoppen des Docker-Proxys gehen keine Nachrichten mehr durch. Schalten Sie die Proxy-Einstellung in WhatsApp aus.
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

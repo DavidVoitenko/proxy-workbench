@@ -26,6 +26,7 @@ public final class ShareVpnScreen extends Screen {
     @Override public void build() {
         Parts p = new Parts(this);
         p.head(title(), false, true);
+        HomeNetwork.warn(p);
         p.lead(page, t("beside_lead"), false);
 
         // First offer the better option for Android TV / TV boxes: install this app directly.
@@ -198,7 +199,7 @@ public final class ShareVpnScreen extends Screen {
 
     @Override public void resumed() {
         TunnelService.checkBeside();
-        refresh();
+        if (!HomeNetwork.resumed(this)) refresh();
     }
 
     @Override public void turned() { redraw(); }

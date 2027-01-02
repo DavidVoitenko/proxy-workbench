@@ -1141,6 +1141,7 @@ order: 1.7
 - 共有には接続中のサーバーが必要です。サーバーなしでは共有できません。
 - このセッションで許可した端末はまだありません。
 - このリンクを開けるアプリがありません。スマートフォンでコードを読み取るか、アドレスを入力してください。
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1159,6 +1160,7 @@ order: 1.7
 - アドレスは https:// で始まり、フォルダーを指す必要があります。
 - 開発者による新しいバージョンです。署名は正しいものです。
 - 別のアプリです。作成者は不明です。
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1173,6 +1175,7 @@ order: 1.7
 - 保存できませんでした。スマホの空き容量を確認してください。
 - これは別のプログラムのファイルです。普通のリンクを頼んでください。
 - 共有するものを選んでください：サーバーかアプリ。
+- The picture was not saved. Check the free space and try again.
 - 保存できませんでした。空き容量を確認してください。
 - 空き容量がほとんどありません（…）。
 - 空き容量が少なくなっています（…）。

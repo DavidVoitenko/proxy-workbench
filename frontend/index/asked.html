@@ -1,0 +1,24 @@
+    <!-- Host names the program itself contacted since start. asked.js puts the tile and link into their places. -->
+    <div hidden data-ob-part="asked">
+      <button type="button" id="ob-asked-tile" data-ob-open="asked">
+        <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19"/></svg></span>
+        <span data-i18n="workspace.unblock.asked.title">What the program contacted</span>
+      </button>
+      <button type="button" class="pw-safe-go ob-asked-safe-link" id="ob-asked-from-safe" data-ob-open="asked" data-i18n="workspace.unblock.asked.title">What the program contacted</button>
+      <details class="card ob-group" id="ob-asked" data-ob-sheet hidden>
+        <summary><span><b data-i18n="workspace.unblock.asked.title">What the program contacted</b></span></summary>
+        <p class="ob-lead" id="ob-asked-lead" role="status" data-i18n="workspace.unblock.asked.reading">Reading the list…</p>
+        <div class="ob-asked-actions">
+          <button type="button" class="button light compact" id="ob-asked-refresh" data-i18n="workspace.unblock.asked.refresh">Refresh</button>
+          <button type="button" class="button light compact" id="ob-asked-copy" hidden data-i18n="workspace.unblock.asked.copy">Copy list</button>
+        </div>
+        <div id="ob-asked-groups"></div>
+        <p class="hint" id="ob-asked-more" hidden></p>
+        <div id="ob-asked-message" role="status"></div>
+        <div class="ob-asked-notes" id="ob-asked-notes">
+          <p class="hint" id="ob-asked-core-note"></p>
+          <p class="hint" id="ob-asked-ip-note" data-i18n="workspace.unblock.asked.ipNote">Proxies and servers that are tested only by their numeric IP address are not listed here.</p>
+          <p class="hint" id="ob-asked-search-note" hidden data-i18n="workspace.unblock.asked.searchExcluded">Proxy search is not included here; its sources are in the Sources section.</p>
+        </div>
+      </details>
+    </div>

@@ -13,7 +13,7 @@ order: 23
 
 Un server multiplayer di Minecraft rifiuta la connessione mentre una VPN o un proxy sono attivi.
 
-Molti server multiplayer bloccano indirizzi VPN e proxy noti per fermare bot ed elusione dei ban. Anche l’[assistenza di Minecraft](https://help.minecraft.net/hc/en-us) consiglia di controllare VPN, proxy, firewall, NAT e porte quando il multiplayer non funziona. Crea un’eccezione solo se accetti di mostrare il tuo indirizzo IP al server di gioco. Anche altri programmi che usano lo stesso eseguibile Java possono uscire fuori dalla VPN.
+Molti server multiplayer bloccano indirizzi VPN e proxy noti per fermare bot ed elusione dei ban. Anche l’[assistenza di Minecraft](https://help.minecraft.net/hc/en-us) consiglia di controllare VPN, proxy, firewall, NAT e porte quando il multiplayer non funziona. Crea un’eccezione solo se accetti di mostrare il tuo indirizzo IP al server di gioco. Anche altri programmi che usano lo stesso eseguibile Java possono passare fuori dalla VPN.
 
 ## Su un computer
 
@@ -26,8 +26,8 @@ Molti server multiplayer bloccano indirizzi VPN e proxy noti per fermare bot ed 
 ## Su un telefono Android
 
 1. Apri [Workbench VPN](phone-android.it.md) e tocca **Altro**, poi **App che usano la VPN**.
-2. Disattiva Minecraft così esce direttamente mentre le altre app restano sulla VPN.
-3. Chiudi e riapri Minecraft.
+2. Scegli **Tutte tranne quelle scelte** e disattiva Minecraft. Il server di gioco vedrà il tuo indirizzo. Se Android blocca le connessioni senza VPN, il gioco non avrà accesso a internet.
+3. Torna indietro, tocca **Riconnetti ora** se richiesto e riavvia Minecraft.
 
 Sul computer l’elenco delle eccezioni resta in pausa finché è attivo **Nascondi sempre il mio indirizzo**. Rispetta sempre le regole di ogni server su VPN e proxy.
 

@@ -25,19 +25,19 @@ order: 7
 1. 使用付款的账号登录 Google Play，打开您的订阅列表。
 2. 选择该 VPN，点按 **取消订阅**，并按提示完成操作（[Google](https://support.google.com/googleplay/answer/7018481)）。
 
-## 在网站上刷卡付款
+## 在网站上用银行卡付款
 
-1. 登录卖家网站上的账号并取消订阅。请使用收据上的网址，不要点击广告链接。
+1. 登录服务商网站上的账号并取消订阅。请使用收据上的网址，不要点击广告链接。
 2. 保存确认取消的邮件或截图。
-3. 找不到取消按钮，或取消后仍在扣费？请联系卖家客服，然后询问您的银行有哪些处理方式。
+3. 找不到取消按钮，或取消后仍在扣费？请联系服务商客服，然后询问您的银行有哪些处理方式。
 
 ## 申请退款
 
 不保证一定能退款，这取决于具体购买项目和所在国家/地区。
 
 - **Apple：** 登录 [reportaproblem.apple.com](https://reportaproblem.apple.com/)，选择 **请求退款**，填写原因，选择项目并提交。通常会在 24 至 48 小时内收到回复。仍处于待处理状态的扣款暂时无法退款（[Apple](https://support.apple.com/en-us/118223)）。
-- **Google Play，购买后 48 小时内：** 您或许可以从 Google 获得退款。在 [play.google.com](https://play.google.com/) 上点击您的头像，依次选择 **付款和订阅**、**预算和历史记录**，然后在对应订单旁点击 **报告问题**（[Google](https://support.google.com/googleplay/answer/15574897)）。超过 48 小时后，请联系应用开发者（[规则](https://support.google.com/googleplay/answer/15574908)）。
-- **非本人操作的扣款：** 您可以在 120 天内向 Google 举报（[Google](https://support.google.com/googleplay/answer/2479637)）。
+- **Google Play，购买后 48 小时内：** 您或许可以从 Google 获得退款。在 [play.google.com](https://play.google.com/) 上点击您的头像，依次选择 **付款和订阅**、**预算和订单历史记录**，然后在对应订单旁点击 **报告问题**（[Google](https://support.google.com/googleplay/answer/15574897)）。超过 48 小时后，请联系应用开发者（[规则](https://support.google.com/googleplay/answer/15574908)）。
+- **非本人操作的扣款：** 您可以在 120 天内向 Google 报告（[Google](https://support.google.com/googleplay/answer/2479637)）。
 
 退款和取消订阅是两件事：申请退款的同时也请取消订阅。
 

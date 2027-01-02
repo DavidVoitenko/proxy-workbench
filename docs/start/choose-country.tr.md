@@ -23,7 +23,7 @@ Bazı siteler yalnızca belirli ülkelerden gelen ziyaretçilere açılır. Bir 
 4. Ülkeyi seçin. Uygulama oradaki sunucuları kontrol eder; bu işlem bir dakikaya kadar sürebilir. O sırada mevcut bağlantınız kesilmez.
 5. **Bağlandınız** yazısını görünce siteyi açın.
 
-Bir ülkenin yanındaki ok, o ülkenin sayfasını açar: bulunan en fazla 50 sunucu, her birinin hızı ve son denetim zamanı görünür. Bir sunucuya basarak ona geçin, yıldızına basarak önce denenmesini sağlayın veya üzeri çizili daireye basarak bir daha kullanılmamasını seçin. **Daha fazla sunucu bul** mevcut bağlantınızı kesmez.
+Bir ülkenin yanındaki ok, o ülkenin sayfasını açar: bulunan en fazla 50 sunucu, her birinin hızı ve son denetim zamanı görünür. Bir sunucuya basarak ona geçin, yıldızına basarak önce denenmesini sağlayın veya üzeri çizili daireye basarak bir daha kullanılmamasını seçin. **Daha fazla sunucu bul** mevcut bağlantınızı kesmez. Ülkenin yanındaki proxy simgesi ve sayfasındaki **Bu ülkenin proxy’leri** seçeneği, o ülke seçili olarak **Proxy** bölümünü açar; liste boşsa uygulama arama başlatmayı önerir.
 
 <img src="../assets/screenshots/open/countries.tr.webp" alt="Ülkelerin ve her birinin hızının yer aldığı liste" width="440">
 
@@ -44,7 +44,7 @@ Bir ülkenin yanındaki ok, o ülkenin sayfasını açar: bulunan en fazla 50 su
 
 - **Listelerde.** Bu ülkede olduğunu söyleyen sunucu sayısı. Kaçının çalıştığı henüz bilinmiyor.
 - **Çalışan.** Bilgisayarınızda veya telefonunuzda siteleri açan sunucu sayısı.
-- **Çubuklar.** Sayı arttıkça ülke daha hızlı yanıt verir. Uygulama orada bir sunucuyu daha önce kullanmış ve sunucunun gerçekten bu ülkede olduğunu doğrulamış.
+- **Çubuklar.** Sayı arttıkça ülke daha hızlı yanıt verir. Oradaki bir sunucu daha önce çalıştı ve uygulama onun gerçekten bu ülkede olduğunu gördü.
 - **Orada sunucu arayacağız.** Bugünün listelerinde bu ülkede sunucu yok. Bilgisayarda buna basın, uygulama bir kez daha arar. Telefonda böyle ülkeler gösterilmez.
 - **Yıldız.** Telefonunuz ya da bilgisayarınız önce yıldızlı sunucuyu dener. Yıldızı siz koyarsınız.
 
@@ -58,6 +58,6 @@ Uygulamanın ülkeyi yeniden seçmesi için bilgisayarda **En hızlısı**, Andr
 
 - **Çalışan sunucu bulunamadı.** **Daha fazla ara**'ya, Android telefonda **Aramaya devam et**'e basın. Ya da yakınlardaki ve şu an çalışan ülkelerden birini seçin.
 - **Sunucu yavaş.** Aynı ülkedeki sıradaki sunucuya geçmek için **Başka sunucu**'ya basın.
-- **Her gün aynı ülkeden bağlanmanız gerekiyor.** Ücretsiz sunucular zaman zaman kapanır. O ülkedeki [kendi proxy'niz](own-proxy.tr.md) daha uzun süre çalışabilir.
+- **Her gün aynı ülkeden bağlanmanız gerekiyor.** Ücretsiz sunucular zaman zaman kapanır. O ülkedeki [kendi proxy'niz](own-proxy.tr.md) daha kararlı çalışır.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

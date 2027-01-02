@@ -13,13 +13,11 @@ order: 6.5
 
 Anda mematikan atau menghapus VPN, lalu situs berhenti terbuka. Program lain mungkin meninggalkan proxy atau alamat DNS. Untuk mematikan atau menghapus aplikasi VPN terlebih dahulu, lihat [Cara mematikan atau menghapus VPN apa pun](turn-off-vpn.id.md).
 
-**Kartu yang Anda perlukan: Fix internet after a VPN (Perbaiki internet setelah VPN)**
+**Kartu yang Anda perlukan: Perbaiki internet setelah VPN**
 
 ## 1. Periksa tanpa perubahan
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis dalam bahasa Inggris dengan artinya dalam tanda kurung.
-
-Buka kartu **Fix internet after a VPN** (Perbaiki internet setelah VPN), lalu tekan **Inspect** (Periksa). Pemeriksaan tetap di komputer Anda, tidak mengubah apa pun, dan tidak membuka situs mana pun.
+Buka kartu **Perbaiki internet setelah VPN**, lalu tekan **Periksa**. Pemeriksaan tetap berlangsung di komputer Anda, tidak mengubah apa pun, dan tidak membuka situs mana pun.
 
 Yang diperiksa:
 - Proxy sistem dan pemilihan proxy otomatis (PAC atau WPAD) di Windows, macOS, dan Linux.
@@ -37,8 +35,8 @@ Nama aplikasi di samping baris hanya petunjuk. Penyebab sebenarnya bisa berbeda.
 Setelah pemeriksaan, aplikasi menampilkan daftar periksa perubahan aman yang dapat dilakukan. Tidak ada yang dipilih secara otomatis.
 
 1. Baca daftarnya dan centang hanya langkah yang Anda inginkan.
-2. Tekan **Apply selected** (Terapkan yang dipilih). Sebelum setiap langkah, aplikasi menyimpan nilai sebelumnya di `~/.proxy-workbench/repair/undo.json`.
-3. Untuk mengembalikan setelan, tekan **Inspect** (Periksa), centang langkah yang tersimpan, lalu tekan **Undo** (Kembalikan).
+2. Tekan **Terapkan yang dipilih**. Sebelum setiap langkah, aplikasi menyimpan nilai sebelumnya di `~/.proxy-workbench/repair/undo.json`.
+3. Untuk mengembalikan setelan, tekan **Periksa**, centang langkah yang tersimpan, lalu tekan **Kembalikan**.
 
 Menjalankan pemeriksaan lagi tidak pernah merusak cadangan yang tersimpan. Jika alat lain mengubah setelan setelah cadangan dibuat, aplikasi membiarkan setelan dan cadangan tersebut apa adanya.
 
@@ -64,7 +62,7 @@ Kedua setelan ditawarkan terpisah dan hanya diterapkan jika Anda mencentangnya.
 
 ## 5. Kode galat VPN Windows
 
-Masukkan kode di kolom **Windows VPN error code** (Kode galat VPN Windows) pada kartu perbaikan, atau jalankan perintah luring ini:
+Masukkan kode di kolom **Kode galat VPN Windows** pada kartu perbaikan, atau jalankan perintah luring ini:
 
 ```sh
 proxy-workbench diagnose vpn-error 809
@@ -78,6 +76,6 @@ Kode yang didukung:
 - **789:** Negosiasi keamanan L2TP/IPsec gagal. Buka properti VPN → **Security** → **Advanced settings**. Pastikan metode autentikasi, sertifikat, atau kunci bersama sesuai dengan administrator Anda.
 - **806:** Server merespons tetapi terowongan gagal. Untuk PPTP, minta administrator memeriksa GRE (protokol 47). Di setelan VPN, pilih jenis lain jika penyedia mendukungnya.
 - **809:** Server VPN tidak merespons tepat waktu. Buka VPN → **Advanced options** → **Edit** dan periksa alamatnya. Untuk IPsec, minta administrator memeriksa port UDP 500 dan 4500.
-- **868:** DNS tidak dapat menemukan nama server. Buka VPN → **Advanced options** → **Edit** dan periksa namanya. Jika benar, tekan **Inspect** (Periksa) di kartu perbaikan dan periksa DNS.
+- **868:** DNS tidak dapat menemukan nama server. Buka VPN → **Advanced options** → **Edit** dan periksa namanya. Jika benar, tekan **Periksa** di kartu perbaikan dan periksa DNS.
 
 Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

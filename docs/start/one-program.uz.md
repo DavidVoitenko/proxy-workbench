@@ -15,19 +15,17 @@ O‘yin yoki bank dasturi VPN bilan ishlamayaptimi? Uni internetga to‘g‘rida
 
 ## Kompyuterda bitta dasturni VPN’siz ishlatish
 
-Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
 1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **All ways and settings** (Barcha usullar va sozlamalar), keyin **Choose which sites go through the connection** (Ulanish orqali qaysi saytlar o‘tishini tanlash) tugmasini bosing.
-3. **Programs without the VPN** (VPN’siz dasturlar) ostida **Choose a program** (Dastur tanlash)ni bosing va uning faylini tanlang. U darhol saqlanadi.
+2. **Barcha usullar va sozlamalar**, keyin **Qaysi saytlar ulanish orqali o‘tishini tanlash** tugmasini bosing.
+3. **VPN’siz dasturlar** ostida **Dastur tanlash**ni bosing va uning faylini tanlang. U darhol saqlanadi.
 4. Dastur boshqa dasturni, masalan launcher orqali o‘yinni ishga tushiradimi? Uni ham qo‘shing.
 
-Bu dasturlarda saytlar sizning haqiqiy manzilingizni ko‘radi. **Always hide my address** (Manzilimni doim yashirish) yoqilgan paytda bu ro‘yxat kutib turadi. macOS 27 o‘rnatilgan Mac’da bu tugma yo‘q: bu Mac dasturlarni bir-biridan ajratmaydi. Buning o‘rniga **Everything except** (Quyidagilardan tashqari hammasi)ni tanlab, saytlarni yozing.
+Bu dasturlarda saytlar sizning haqiqiy manzilingizni ko‘radi. **Manzilimni doim yashirish** yoqilgan paytda bu ro‘yxat kutib turadi. macOS 27 o‘rnatilgan Mac’da bu tugma yo‘q: bu Mac dasturlarni bir-biridan ajratmaydi. Buning o‘rniga **Barchasi, bundan tashqari**ni tanlab, saytlarni yozing.
 
 ## Kompyuterda faqat bitta dasturni VPN orqali ishlatish
 
-1. Xuddi shu joyda **Only programs that I set up myself** (Faqat o‘zim sozlagan dasturlar)ni tanlang va **Save** (Saqlash)ni bosing.
-2. **Connect** (Ulanish) tugmasini bosing va **Details** (Batafsil)ni oching. **Local address** (Mahalliy manzil)ni nusxalang.
+1. Xuddi shu joyda **Faqat o‘zim sozlagan dasturlar**ni tanlang va **Saqlash**ni bosing.
+2. **Ulanish** tugmasini bosing va **Batafsil**ni oching. **Lokal manzil**ni nusxalang.
 3. Dasturingiz sozlamalarida proksi bo‘limini toping va shu manzilni kiriting.
 
 Shunda brauzer va boshqa barcha dasturlar avvalgidek internetga chiqadi.
@@ -40,7 +38,7 @@ Shunda brauzer va boshqa barcha dasturlar avvalgidek internetga chiqadi.
 ## Ishlamasa
 
 - **Dastur hamon VPN orqali ishlamoqda.** Uni yoping va qayta oching. Linux’da dasturning o‘z faylini tanlang, u odatda `/usr/lib` yoki `/opt` ichida bo‘ladi. Snap, Flatpak va AppImage bu usulda ishlamaydi.
-- **Qatorda “not found” (topilmadi) deb yozilgan.** Yangilanish dasturni boshqa joyga ko‘chirgan. Qatorni olib tashlang va dasturni qayta tanlang.
-- **Dasturda proksi maydoni yo‘q.** Unda tashqarida qoladigan dasturlar ro‘yxati bilan [**Entire computer** (Butun kompyuter)](whole-computer.uz.md) usuli osonroq.
+- **Qatorda “topilmadi” deb yozilgan.** Yangilanish dasturni boshqa joyga ko‘chirgan. Qatorni olib tashlang va dasturni qayta tanlang.
+- **Dasturda proksi maydoni yo‘q.** Unda tashqarida qoladigan dasturlar ro‘yxati bilan [**Butun kompyuter**](whole-computer.uz.md) usuli osonroq.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoki [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)da yozing.

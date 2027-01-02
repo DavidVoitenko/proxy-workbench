@@ -17,13 +17,11 @@ Các nền tảng phát trực tuyến lớn chủ động chặn địa chỉ V
 
 ## Trên máy tính
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
 1. Mở Proxy Workbench rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Nhấn **Country** (Quốc gia) và chọn quốc gia bạn cần ([Chọn quốc gia](choose-country.vi.md)).
-3. Mở **All ways and settings** (Tất cả cách và cài đặt) → **Set which sites must open** (Đặt các trang web phải mở) → **Which sites must open?** (Những trang web nào phải mở?), nhập địa chỉ trang web (ví dụ `youtube.com`), nhấn **Save** (Lưu) rồi nhấn **Connect** (Kết nối).
-4. Nhấn **Speed and cleanliness** (Tốc độ và độ sạch) để kiểm tra tốc độ và xem địa chỉ máy chủ có bị đánh dấu là proxy hay không ([Kiểm tra tốc độ và địa chỉ](check-connection.vi.md)).
-5. Nếu bạn dùng ứng dụng xem video trên máy tính thay vì trình duyệt, hãy bật **Entire computer** (Toàn bộ máy tính) ([Chọn những gì đi qua VPN](whole-computer.vi.md)).
+2. Nhấn **Quốc gia** và chọn quốc gia bạn cần ([Chọn quốc gia](choose-country.vi.md)).
+3. Mở **Tất cả cách và cài đặt** → **Đặt trang web bắt buộc phải mở** → **Những trang web nào bắt buộc phải mở được?**, nhập địa chỉ trang web (ví dụ `youtube.com`), nhấn **Lưu** rồi nhấn **Kết nối**.
+4. Nhấn **Tốc độ và độ sạch** để kiểm tra tốc độ và xem địa chỉ máy chủ có bị đánh dấu là proxy hay không ([Kiểm tra tốc độ và địa chỉ](check-connection.vi.md)).
+5. Nếu bạn dùng ứng dụng xem video trên máy tính thay vì trình duyệt, hãy bật **Toàn bộ máy tính** ([Chọn những gì đi qua VPN](whole-computer.vi.md)).
 
 ## Trên điện thoại Android
 
@@ -32,8 +30,8 @@ Chương trình trên máy tính chưa có bằng tiếng Việt và hiển th�
 
 ## Nếu không hoạt động
 
-- Dịch vụ báo bạn đang dùng VPN hoặc proxy. Máy chủ công cộng miễn phí thường dễ bị nhận ra. Hãy thử **Another server** (Máy chủ khác), dùng [proxy riêng của bạn](own-proxy.vi.md), hoặc chỉ dùng **Everything except** (Tất cả ngoại trừ) nếu bạn đồng ý chia sẻ địa chỉ IP của mình với trang web đó và các tên miền phụ của nó.
-- Video cứ bị đứng để tải. Trên máy tính, hãy [kiểm tra kết nối video](../vpn/network-modes.md) qua máy chủ hiện tại. Cách này đo tốc độ và khoảng dừng, nhưng không kiểm tra được quyền xem một bộ phim cụ thể.
+- Dịch vụ báo bạn đang dùng VPN hoặc proxy. Máy chủ công cộng miễn phí thường dễ bị nhận ra. Hãy thử **Máy chủ khác**, dùng [proxy riêng của bạn](own-proxy.vi.md), hoặc chỉ dùng **Tất cả, trừ** nếu bạn đồng ý chia sẻ địa chỉ IP của mình với trang web đó và các tên miền phụ của nó.
+- Video cứ bị dừng để tải. Trên máy tính, hãy [kiểm tra kết nối video](../vpn/network-modes.md) qua máy chủ hiện tại. Cách này đo tốc độ và khoảng dừng, nhưng không kiểm tra được quyền xem một bộ phim cụ thể.
 - Xem trên TV hoặc máy chơi game. Xem [TV, máy chơi game hoặc bộ định tuyến](tv-console-router.vi.md).
 
 Có gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

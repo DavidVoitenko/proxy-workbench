@@ -27,7 +27,7 @@ Bəli. Proxy Workbench-in açıq mənbəli lisenziyaları şirkətdə, o cümlə
 1. **Əvvəlcə İT administratorunuzdan soruşun.** Şirkət qaydaları tez-tez tətbiq quraşdırmağı, proxy/DNS ayarlarını dəyişməyi və ya korporativ təhlükəsizlik divarından yan keçməyi qadağan edir.
 2. **İş məlumatlarını heç vaxt tanımadığınız şəxslərin serverlərindən göndərməyin.** Pulsuz ictimai serverlər və proxy-lər sayt adlarını və şifrələnməmiş trafiki görən naməlum şəxslərə məxsusdur ([Nə qədər təhlükəsizdir?](is-it-safe.az.md)). İş tapşırıqları üçün yalnız təsdiqlənmiş şirkət proxy-lərindən və ya [öz serverinizdən](own-server.az.md) istifadə edin.
 3. **Təhlükəsizlik yoxlaması üçün.** Bütün təyinat ünvanları və yerli fayllar [Texniki məxfilik məlumatında](../privacy-technical.md) sənədləşdirilib. Avtomatik yeniləmə yoxlamalarını `PROXY_WORKBENCH_UPDATES=off` ilə söndürmək olar.
-4. **Tətbiqin içində lisenziyaları oxuyun.** Kompüterdə **How it works → Licenses** (Necə işləyir → Lisenziyalar) bölməsini açın. Android-də **Daha çox → Kömək → Lisenziyalar** bölməsini açın.
+4. **Tətbiqin içində lisenziyaları oxuyun.** Kompüterdə **Necə işləyir → Lisenziyalar** bölməsini açın. Android-də **Daha çox → Kömək → Lisenziyalar** bölməsini açın.
 
 Yerli qaydaları da yoxlayın: [Yaşadığınız yerdə VPN qanunidir?](is-vpn-legal.az.md).
 

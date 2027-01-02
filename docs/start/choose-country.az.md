@@ -17,15 +17,13 @@ Bəzi saytlar yalnız müəyyən ölkələrdən gələn ziyarətçilər üçün 
 
 ## Kompüterdə
 
-Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
-
-1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **Country** (Ölkə) düyməsini basın. Artıq qoşulmusunuzsa, ölkənin adı olan karta basın.
+1. Proxy Workbench-i açın və soldan **İnternet** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. **Ölkə** düyməsini basın. Artıq qoşulmusunuzsa, ölkənin adı olan karta basın.
 3. Ölkənin adını öz dilinizdə və ya ingiliscə yazın. İki hərfli kodunu yazmaq da kifayətdir.
 4. Ölkəni seçin. Tətbiq oradakı serverləri yoxlayır, bu bir dəqiqəyədək çəkə bilər. Bu müddətdə hazırkı bağlantınız aktiv qalır.
-5. **You are connected** (Qoşuldunuz) yazısını görəndə saytı açın.
+5. **Qoşuldunuz** yazısını görəndə saytı açın.
 
-Ölkənin yanındakı ox həmin ölkənin səhifəsini açır: tapılmış 50-dək serverin hər birinin sürəti və son yoxlanma vaxtı göstərilir. Serverə keçmək üçün ona, əvvəl yoxlanması üçün ulduza, bir daha istifadə edilməməsi üçün üstündən xətt çəkilmiş dairəyə basın. **Find more servers here** (Burada daha çox server tap) bağlantınızı kəsmir.
+Ölkənin yanındakı ox həmin ölkənin səhifəsini açır: tapılmış 50-dək serverin hər birinin sürəti və son yoxlanma vaxtı göstərilir. Serverə keçmək üçün ona, əvvəl yoxlanması üçün ulduza, bir daha istifadə edilməməsi üçün üstündən xətt çəkilmiş dairəyə basın. **Burada daha çox server tap** bağlantınızı kəsmir.
 
 <img src="../assets/screenshots/open/countries.webp" alt="Ölkələrin və hər birinin sürətinin göstərildiyi siyahı" width="440">
 
@@ -47,19 +45,19 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 - **Siyahılarda.** Bu qədər serverin həmin ölkədə olduğu bildirilir. Onlardan neçəsinin işlədiyi hələ məlum deyil.
 - **İşləyir.** Bu qədər server kompüterinizdə və ya telefonunuzda saytları açıb.
 - **Zolaqlar.** Nə qədər çoxdursa, ölkə bir o qədər sürətli cavab verir. Oradakı server əvvəllər işləyib və tətbiq onun həqiqətən həmin ölkədə olduğunu müəyyən edib.
-- **We will look for a server there** (Orada server axtaracağıq). Bugünkü siyahılarda bu ölkədə server göstərilmir. Kompüterdə ölkəyə basın, tətbiq bir daha axtarsın. Telefonda belə ölkələr göstərilmir.
+- **Orada server axtaracağıq.** Bugünkü siyahılarda bu ölkədə server göstərilmir. Kompüterdə ölkəyə basın, tətbiq bir daha axtarsın. Telefonda belə ölkələr göstərilmir.
 - **Ulduz.** Telefon və ya kompüter əvvəlcə ulduz qoyduğunuz serveri yoxlayır. Ulduzu özünüz qoyursunuz.
 
-Məsələn, öz ölkənizdən heç vaxt qoşulmaq istəmirsiniz? Kompüterdə siyahının sonundakı **Don’t connect through…** (Bu ölkələrdən qoşulma…) düyməsinə basıb ölkəni işarələyin.
+Məsələn, öz ölkənizdən heç vaxt qoşulmaq istəmirsiniz? Kompüterdə siyahının sonundakı **Bu ölkələrdən qoşulma…** düyməsinə basıb ölkəni işarələyin.
 
-Tətbiqin ölkəni yenidən seçməsi üçün kompüterdə **The fastest one** (Ən sürətlisi), Android telefonda **Ən sürətli** seçin.
+Tətbiqin ölkəni yenidən seçməsi üçün kompüterdə **Ən sürətlisi**, Android telefonda **Ən sürətli** seçin.
 
-**Bilməli olduğunuz bir məqam.** Bu serverləri tanımadığınız şəxslər işlədir və hansı saytları açdığınızı görə bilirlər. Onlarla şifrə daxil etməyin və bank əməliyyatı aparmayın.
+**Bilməli olduğunuz bir məqam.** Bu serverləri tanımadığınız şəxslər işlədir və hansı saytları açdığınızı görə bilirlər. Onlarla parol daxil etməyin və bank əməliyyatı aparmayın.
 
 ## İşləmirsə
 
-- **İşləyən server tapılmadı.** Kompüterdə **Search for more** (Daha çox axtar), Android telefonda **Axtarışa davam et** düyməsinə basın. Yaxud indi işləyən yaxın ölkələrdən birini seçin.
-- **Server yavaşdır.** Eyni ölkədəki növbəti serverə keçmək üçün **Another server** (Başqa server) düyməsinə basın.
+- **İşləyən server tapılmadı.** Kompüterdə **Daha çox axtar**, Android telefonda **Axtarışa davam et** düyməsinə basın. Yaxud indi işləyən yaxın ölkələrdən birini seçin.
+- **Server yavaşdır.** Eyni ölkədəki növbəti serverə keçmək üçün **Başqa server** düyməsinə basın.
 - **Hər gün eyni ölkə lazımdır.** Pulsuz serverlər gəlib-gedir. Həmin ölkədəki [öz proxy serveriniz](own-proxy.az.md) daha sabit işləyər.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya [Telegram](https://t.me/david1799) ya da [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən layihəyə yazın.

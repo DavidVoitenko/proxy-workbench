@@ -3,7 +3,7 @@ Utilisez votre serveur ou autorisez l’application à tester les serveurs de li
 À la première connexion, Android vous demande l’autorisation de créer un VPN via VpnService. Vous choisissez les applications qui utilisent le VPN.
 
 - Se connecter avec votre propre proxy
-- Trouver des proxys gratuits et les vérifier sur vos sites
+- Trouver des proxys gratuits, par pays, et s’y connecter
 - Android TV, Google TV et Fire TV. La même application, avec la télécommande. L’ordinateur peut trouver le téléviseur sur votre Wi-Fi et lui envoyer l’application.
 
 Des tiers gèrent les serveurs et les proxys des listes publiques. Nous n’en sommes pas responsables. Leurs opérateurs peuvent voir les sites consultés et lire les données non chiffrées.

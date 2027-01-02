@@ -11,7 +11,7 @@ order: 10
 
 [English](own-proxy.md)
 
-Bir proxy satın aldınız ve bilgisayarınızın ya da telefonunuzun internete VPN gibi bunun üzerinden bağlanmasını istiyorsunuz. Hiçbir şeyi yeniden yazmanız gerekmez: uygulama tek satırı, tabloyu, “Login: … Password: …” yazan e-postayı ve Telegram bağlantısını anlayabilir.
+Bir proxy satın aldınız ve bilgisayarınızın ya da telefonunuzun internete VPN gibi bunun üzerinden bağlanmasını istiyorsunuz. Hiçbir şeyi yeniden yazmanız gerekmez: uygulama tek satırı, tabloyu, “Login: … Password: …” yazan e-postayı ve Telegram bağlantısını okur.
 
 **Size gereken düğme: Denetleyin ve bağlanın**
 

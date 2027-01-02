@@ -18,10 +18,14 @@ Elija la opción que más se parezca a su caso. Cada página tiene unos pocos pa
 ## 1. Quiero abrir sitios
 
 - **En este ordenador:** [pulse un botón](connect.es.md).
-- **Solo en el navegador, sin instalar nada:** [extensión para el navegador](extension.es.md).
 - **En un teléfono Android:** [el mismo botón en el teléfono](phone-android.es.md).
 - **En un iPhone:** [responda tres preguntas para elegir una opción](iphone.es.md) (todas las opciones: [con ordenador](phone-iphone.es.md) o [sin ordenador](iphone-without-computer.es.md)).
-- **He comprado un proxy:** [conéctese a través de su propio proxy](own-proxy.es.md).
+- **A través de un proxy que ha comprado:** [conéctese a través de su propio proxy](own-proxy.es.md).
+
+<details markdown="1">
+<summary>Más casos</summary>
+
+- **Solo en el navegador, sin instalar nada:** [extensión para el navegador](extension.es.md).
 - **ChatGPT y otros servicios de IA:** [busque una dirección que acepten](ai-services.es.md).
 - **Telegram:** [recupere los mensajes](telegram.es.md).
 - **En todos los programas o solo para algunos sitios:** [elija qué pasa por la VPN](whole-computer.es.md).
@@ -33,13 +37,21 @@ Elija la opción que más se parezca a su caso. Cada página tiene unos pocos pa
 - **¿Qué es una VPN?** [Proxy, VPN, Tor o DNS](vpn-proxy-tor-dns.es.md).
 - **Lista actualizada de servidores comprobados:** [servidores que funcionan ahora con un mapa](https://proxyworkbench.com/servers.es.html).
 
+</details>
+
 ## 2. Necesito proxies, no una VPN
 
 - **Gratis:** [busque proxies gratuitos que funcionen](find-free-proxies.es.md).
-- **Tengo una lista:** [compruebe mi lista](check-my-list.es.md).
+- **Tengo una lista:** [compruebe su lista](check-my-list.es.md).
 - **Para un programa:** [una dirección que cambia de proxy por sí sola](one-address.es.md).
+
+<details markdown="1">
+<summary>Más casos</summary>
+
 - **Para un script, un agente de IA o n8n:** [conéctelo](api-mcp-n8n.es.md).
 - **Como VPN gratuita:** [conéctese a través de proxies gratuitos](free-proxies-vpn.es.md).
+
+</details>
 
 ## 3. Quiero pasarle la aplicación a alguien
 
@@ -67,7 +79,7 @@ Elija la opción que más se parezca a su caso. Cada página tiene unos pocos pa
 No necesita nada de esto para empezar.
 
 - **Conectarse a un servidor propio con un enlace como `vless://…`:** [su propio servidor](i-have-a-key.es.md).
-- **Qué alquilar para tener una VPN propia segura:** [precios y vendedores](buy-own-vpn.es.md).
+- **Qué alquilar para tener una VPN propia segura:** [precios y proveedores](buy-own-vpn.es.md).
 - **Alquilar un servidor y dejar que la aplicación lo configure:** [un servidor nuevo](own-server.es.md).
 - **Permitir que alguien se conecte a internet a través de su ordenador:** [comparta su conexión a internet](help-relatives.es.md).
 - **Una red donde solo se abren sitios permitidos:** [su propio servidor de entrada](own-entry-server.es.md).

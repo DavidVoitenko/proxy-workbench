@@ -23,7 +23,7 @@ Proxy Workbench es gratuito, de código abierto y no pide cuenta ni tarjeta banc
 4. Si también usa una VPN universitaria, mantenga desactivado **Todo el ordenador** y añada los portales del campus y los dominios de la biblioteca en **Todos excepto** ([guía de VPN universitaria](university-vpn.es.md)).
 5. Pulse **Conectar** para páginas públicas de consulta y pulse **Desconectar** antes de iniciar sesión en exámenes, portales del campus, correo o banca.
 
-Nunca introduzca contraseñas, credenciales de exámenes ni documentos personales a través de servidores gratuitos de desconocidos ([¿Es seguro?](is-it-safe.es.md)). Para cuentas y trabajo académico diario, [su propio servidor](own-server.es.md) es más estable y privado.
+Nunca introduzca contraseñas ni datos de acceso a exámenes, ni envíe documentos personales a través de servidores gratuitos de desconocidos ([¿Es seguro?](is-it-safe.es.md)). Para cuentas y trabajo académico diario, [su propio servidor](own-server.es.md) es más estable y privado.
 
 ## ¿Puedo usarlo junto con una VPN universitaria?
 
@@ -31,7 +31,7 @@ Sí, en modo solo navegador. Deje desactivado **Todo el ordenador**, añada todo
 
 ## ¿Qué hago si un sitio de estudio está bloqueado en un ordenador de la universidad?
 
-No se salte los filtros en un equipo gestionado por el centro educativo o la universidad. Envíe la URL exacta y el nombre de la asignatura a soporte informático o a la biblioteca con la plantilla lista de [Un sitio está bloqueado en la red de un centro o universidad](school-or-university-block.es.md).
+No se salte los filtros en un equipo gestionado por el centro educativo o la universidad. Envíe la URL exacta y el nombre de la asignatura a soporte informático o a la biblioteca con la plantilla preparada de [Un sitio está bloqueado en la red de un centro o universidad](school-or-university-block.es.md).
 
 ## ¿Es seguro hacer exámenes o entrar en portales del campus con servidores gratuitos?
 
@@ -40,7 +40,7 @@ No. Los servidores gratuitos pertenecen a desconocidos que pueden ver su direcci
 ## Si no ha funcionado
 
 - **El portal del campus rechaza la conexión.** Añada todos los subdominios de la universidad a **Todos excepto**, guarde y recargue la página.
-- **Un portátil gestionado bloquea la instalación o los ajustes de proxy.** Pregunte al servicio informático del campus en lugar de anular las políticas del dispositivo.
+- **Un portátil gestionado bloquea la instalación o los ajustes de proxy.** Pregunte a soporte informático del campus en lugar de intentar saltarse las políticas del dispositivo.
 - **El Wi-Fi del campus pide iniciar sesión.** Abra primero cualquier página normal en el navegador e inicie sesión; la aplicación seguirá buscando después.
 - **La red solo permite sitios aprobados.** Compruebe qué sigue funcionando en [Solo se abren los sitios aprobados](allowed-sites-only.es.md).
 

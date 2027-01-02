@@ -55,7 +55,7 @@ Tekan tombol untuk berhenti, lalu tekan lagi.<br>[Buka situs yang diblokir denga
 **Jaringan apa?**
 
 - **Di rumah atau dengan internet seluler**<br>Aktifkan hotspot di ponsel Anda, pilih di daftar Wi‑Fi komputer ini, lalu coba lagi.<br>[Buka situs yang diblokir dengan satu tombol](connect.id.md)
-- **Di hotel, kafe, atau bandara**<br>Jaringan ini meminta login atau pembayaran terlebih dahulu. Buka situs apa saja di browser dan lakukan itu: pencarian berlanjut otomatis.<br>[Wi-Fi hotel, kafe, atau bandara](hotel-wifi.id.md)
+- **Di hotel, kafe, atau bandara**<br>Jaringan ini meminta login atau pembayaran dulu. Tekan “Buka halaman masuk”: setelah itu pencarian berlanjut otomatis.<br>[Wi-Fi hotel, kafe, atau bandara](hotel-wifi.id.md)
 - **Di kantor atau sekolah**<br>Di komputer kantor atau sekolah, tanyakan kepada administrator. Di perangkat Anda sendiri, beralihlah ke internet seluler.<br>[Situs diblokir di jaringan sekolah atau universitas](school-or-university-block.id.md)
 - **Hanya sedikit situs yang bisa dibuka di sini**<br>Saat ini hanya situs dari daftar yang diizinkan yang bisa dibuka di jaringan ini. Coba jaringan lain, misalnya Wi-Fi rumah, atau kunci khusus untuk pembatasan seperti ini.<br>[Hanya situs yang disetujui yang bisa dibuka](allowed-sites-only.id.md)
 
@@ -69,7 +69,7 @@ Tekan tombol untuk berhenti, lalu tekan lagi.<br>[Buka situs yang diblokir denga
 **Jaringan apa?**
 
 - **Di rumah atau dengan internet seluler**<br>Tidak ada internet. Periksa Wi-Fi atau kabel lalu coba lagi.<br>[Terhubung, tetapi tidak ada yang terbuka](connected-but-nothing-opens.id.md)
-- **Di hotel, kafe, atau bandara**<br>Jaringan ini meminta login atau pembayaran terlebih dahulu, dan internet ditutup untuk menyembunyikan alamat Anda. Tekan “Putuskan”, login ke jaringan, lalu hubungkan lagi.<br>[Wi-Fi hotel, kafe, atau bandara](hotel-wifi.id.md)
+- **Di hotel, kafe, atau bandara**<br>Jaringan ini meminta login atau pembayaran dulu, dan internet ditutup untuk menyembunyikan alamat Anda. Tekan “Buka halaman masuk”: hanya halaman itu yang terbuka, lalu aplikasi lanjut sendiri.<br>[Wi-Fi hotel, kafe, atau bandara](hotel-wifi.id.md)
 - **Di kantor atau sekolah**<br>Di komputer kantor atau sekolah, tanyakan kepada administrator. Di perangkat Anda sendiri, beralihlah ke internet seluler.<br>[Situs diblokir di jaringan sekolah atau universitas](school-or-university-block.id.md)
 
 </details>

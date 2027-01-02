@@ -3,7 +3,6 @@
 (() => {
   const box = $('help-tree');
   if (!box) return;
-  const site = 'https://proxyworkbench.com/start/';
   const siteCode = () => {
     const code = lang === 'zh' ? 'zh-CN' : lang;
     return HELP_TREE.words[code] ? code : 'en';
@@ -33,8 +32,7 @@
       row.append(button);
     }
     const link = make('a', 'help-card-link', own().guide);
-    const code = siteCode();
-    link.href = site + guide + (code === 'en' ? '' : '.' + code) + '.html' + anchor;
+    link.href = guideLink(guide, anchor);
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     row.append(link);

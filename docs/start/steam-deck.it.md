@@ -2,7 +2,7 @@
 layout: guide
 lang: it
 title: "Steam Deck: primo aggiornamento e VPN in Gaming Mode"
-description: "Aggiorna un nuovo Steam Deck su una rete con VPN e mantieni attiva una VPN WireGuard in Gaming Mode senza modificare SteamOS."
+description: "Aggiorna un nuovo Steam Deck su una rete con VPN e controlla se WireGuard resta connessa in Gaming Mode."
 entrance: open
 order: 19.5
 ---
@@ -24,7 +24,7 @@ Secondo la [guida di Valve](https://help.steampowered.com/en/faqs/view/69E3-14AF
 
 ## VPN in Gaming Mode
 
-Se aggiungi un profilo WireGuard in Desktop Mode, questo resta in NetworkManager senza modificare i file di sistema in sola lettura di SteamOS ([FAQ di Steam Deck Desktop](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
+In Desktop Mode puoi aggiungere un profilo WireGuard a NetworkManager senza modificare a mano i file di SteamOS ([FAQ di Steam Deck Desktop](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
 
 1. Premi STEAM → Accensione → Passa al desktop (il trackpad destro muove il mouse; STEAM + X apre la tastiera).
 2. Salva un file `.conf` di WireGuard per [il tuo server](i-have-a-key.it.md) e copialo sullo Steam Deck.
@@ -32,7 +32,7 @@ Se aggiungi un profilo WireGuard in Desktop Mode, questo resta in NetworkManager
 4. Fai clic su Connetti sulla nuova connessione VPN e controlla che un sito si apra nel browser.
 5. Fai doppio clic su Torna alla modalità di gioco sul desktop. Controlla che la VPN sia ancora attiva dopo il cambio di modalità. Non dare per scontato che resti attiva dopo la sospensione o il riavvio. Per disattivarla, torna in Desktop Mode e disconnettiti.
 
-Senza un tuo server, puoi impostare un proxy HTTP/HTTPS manuale nelle impostazioni di rete in Desktop Mode usando **Indirizzo** e **Porta** di [Condividi la VPN su Android](share-from-phone.it.md) o di un computer. Solo le app che usano il proxy inviano il traffico TCP attraverso di esso. I giochi online su UDP possono esporre il tuo indirizzo.
+Senza un tuo server, puoi impostare un proxy HTTP/HTTPS manuale nelle impostazioni di rete in Desktop Mode usando **Indirizzo** e **Porta** di [Condividi la VPN su Android](share-from-phone.it.md) o di un computer. Solo le app che usano il proxy fanno passare da lì il traffico TCP. I giochi online su UDP possono esporre il tuo indirizzo.
 
 ## Se non ha funzionato
 

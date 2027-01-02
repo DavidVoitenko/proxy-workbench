@@ -35,7 +35,7 @@ Listede yok mu? Makbuzda hangi Apple Hesabının yazdığını kontrol edin. Öd
 
 İade kesin değildir: satın alma işlemine ve ülkeye göre değişir.
 
-- **Apple:** [reportaproblem.apple.com](https://reportaproblem.apple.com/) adresinde oturum açın, **Para iadesi iste** seçeneğini seçin, nedeni belirtin, öğeyi seçip gönderin. Yanıt genellikle 24 ile 48 saat sürer. Hâlâ bekleyen bir tahsilat için şimdilik iade istenemez ([Apple](https://support.apple.com/en-us/118223)).
+- **Apple:** [reportaproblem.apple.com](https://reportaproblem.apple.com/) adresinde oturum açın, **Para iadesi iste** seçeneğini seçin, nedeni belirtin, öğeyi seçip gönderin. Yanıt genellikle 24 ila 48 saat sürer. Hâlâ bekleyen bir tahsilat için şimdilik iade istenemez ([Apple](https://support.apple.com/en-us/118223)).
 - **Google Play, satın almadan sonraki 48 saat içinde:** Google’dan iade alabilirsiniz. [play.google.com](https://play.google.com/) adresinde profil resminize, **Ödemeler ve abonelikler**, **Bütçe ve sipariş geçmişi**, ardından siparişin yanındaki **Sorun bildir** seçeneğine basın ([Google](https://support.google.com/googleplay/answer/15574897)). Bu süreden sonra uygulamanın yapımcısına yazın ([kurallar](https://support.google.com/googleplay/answer/15574908)).
 - **Sizin yapmadığınız bir ödeme** için 120 gün içinde Google’a bildirimde bulunabilirsiniz ([Google](https://support.google.com/googleplay/answer/2479637)).
 

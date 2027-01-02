@@ -49,13 +49,13 @@
     "message": "Nie znaleziono działającego proxy. Proxy jest wyłączone."
   },
   "err_list_unavailable": {
-    "message": "Nie można wczytać listy proxy z GitHub ani jego kopii. Proxy jest wyłączone."
+    "message": "Nie można wczytać listy proxy z GitHuba ani jego kopii. Proxy jest wyłączone."
   },
   "err_no_candidates": {
     "message": "Lista proxy jest pusta. Spróbuj ponownie później."
   },
   "err_no_country_candidates": {
-    "message": "Brak proxy dla tego kraju. Wybierz Najszybszy."
+    "message": "Brak proxy dla tego kraju. Wybierz „Najszybszy”."
   },
   "err_invalid_own_proxy": {
     "message": "Wpisz prawidłowy adres i port proxy."
@@ -115,7 +115,7 @@
     "message": "Pomijaj proxy"
   },
   "bypass_hint": {
-    "message": "Te strony i adresy lokalne otwierają się bezpośrednio bez ochrony proxy."
+    "message": "Te strony i adresy lokalne otwierają się bezpośrednio, bez ochrony proxy."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -230,7 +230,7 @@
     "message": "Tylko ta karta"
   },
   "direct_warning": {
-    "message": "Reszta ruchu idzie bezpośrednio. To proxy jej NIE chroni."
+    "message": "Pozostały ruch idzie bezpośrednio. To proxy go NIE chroni."
   },
   "group_video": {
     "message": "Wideo"
@@ -269,7 +269,7 @@
     "message": "Co widzą strony"
   },
   "check_note": {
-    "message": "ipify zobaczy IP tej strony. Żądanie może iść bezpośrednio. WebRTC sprawdza tylko adresy lokalne."
+    "message": "Usługa ipify zobaczy IP tego zapytania. Żądanie może iść bezpośrednio. WebRTC sprawdza tylko adresy lokalne."
   },
   "check_ip": {
     "message": "Sprawdź IP i WebRTC"

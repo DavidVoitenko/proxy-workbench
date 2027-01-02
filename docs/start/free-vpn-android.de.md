@@ -23,7 +23,7 @@ order: 63
 4. Bestätigen Sie die VPN-Abfrage von Android. Sobald **Verbunden** erscheint, öffnen Sie die gewünschte Website oder App.
 5. Öffnen Sie danach die Android-Einstellungen, suchen Sie nach „Unbekannte Apps“ und schalten Sie die Installationsberechtigung für Ihren Browser wieder aus.
 
-Vollständige Anleitung mit **Länder**, **Wofür** (Video, Anrufe, Spiele, KI), **Abgeschirmt** und **Double** sowie **VPN teilen**: [Android-Handy-Anleitung](phone-android.de.md). Kostenlose Server gehören Fremden: Vermeiden Sie darüber Bankgeschäfte und Passwörter ([Wie sicher ist das?](is-it-safe.de.md)).
+Vollständige Anleitung mit **Länder**, **Wofür** (Videos, Anrufe, Spiele, KI), **Abgeschirmt** und **Double** sowie **VPN teilen**: [Android-Handy-Anleitung](phone-android.de.md). Kostenlose Server gehören Fremden: Vermeiden Sie darüber Bankgeschäfte und Passwörter ([Wie sicher ist das?](is-it-safe.de.md)).
 
 ## Warum gibt es die App als APK und nicht bei Google Play?
 
@@ -31,7 +31,7 @@ Die App erscheint bei GitHub Releases als signierte APK mit SHA-256-Prüfsummen,
 
 ## Welche Android-Version und welche Berechtigungen braucht sie?
 
-Sie benötigt Android 8 oder neuer. Sie fragt nur nach der VPN-Berechtigung, nach der Kamera nur beim Scannen eines QR-Codes und nach der Erlaubnis für eigene Updates. Sie fragt niemals nach Kontakten, Standort, Dateien oder Nachrichten ([Berechtigungen erklärt](android-permissions.de.md)).
+Sie benötigt Android 8 oder neuer. Sie fragt nur nach der VPN-Berechtigung, nach der Kamera nur beim Scannen eines QR-Codes und nach der Erlaubnis, eigene Updates zu installieren. Sie fragt niemals nach Kontakten, Standort, Dateien oder Nachrichten ([Berechtigungen erklärt](android-permissions.de.md)).
 
 ## Wie lasse ich meine Banking-App außerhalb des VPNs?
 

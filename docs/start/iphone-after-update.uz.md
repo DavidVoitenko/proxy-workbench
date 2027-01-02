@@ -39,7 +39,7 @@ App Store’ni oching va [Hiddify](https://apps.apple.com/app/id6596777532), [Ka
 
 1. **Settings → General → VPN & Device Management → VPN** ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)) bo‘limini oching.
 2. Ilova yonidagi “i” belgisini bosing, **Delete VPN** tugmasini bosing va tasdiqlang.
-3. Ilovani qayta oching, ulanish tugmasini bosing, **Allow** tugmasini bosing va iPhone passcode kodini kiriting.
+3. Ilovani qayta oching, ulanish tugmasini bosing, **Allow** tugmasini bosing va iPhone kirish kodini kiriting.
 
 Agar IKEv2 profilidan foydalansangiz, iOS 26 dan boshlab Apple eski shifrlarni (DES, 3DES, SHA-1 va zaif kalit guruhlarini) qo‘llab-quvvatlashni to‘xtatganini unutmang. Sizga AES-256-GCM va SHA2-256 bilan zamonaviy profil kerak.
 

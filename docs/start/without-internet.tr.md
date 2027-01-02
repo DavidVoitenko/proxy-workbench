@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Uygulamayı internet olmadan paylaşın"
-description: "Uygulamayı ve sunucularınızı yakındaki birine Wi-Fi, kod veya USB bellekle verin."
+description: "Uygulamayı ve sunucuları USB bellek, Bluetooth veya aynı Wi-Fi üzerinden verin. Dört sistem için imzalı bir dosyayı doğrulayın."
 entrance: open
 order: 15
 ---
@@ -17,13 +17,68 @@ Diğer kişi indirme sayfasını açamıyor. Uygulamayı ve çalışan sunucular
 
 **İhtiyacınız olan düğme: Uygulamayı paylaşın**
 
+Seçtiğiniz ülke, kurulum dosyaları, iPhone profilleri ve kısa not içeren tek tıkla hazırlanan bir yolculuk paketi için [Yolculuğa çıkmadan önce hazırlanın](before-a-trip.tr.md) sayfasına bakın.
+
+## Dört sistem için tek dosya
+
+Bir `.pwpack` dosyası Windows, Mac, Linux ve Android kurulum dosyalarını ve proje tarafından kontrol edilen herkese açık sunucu listesini taşır. Herkes bu dosyayı USB, Bluetooth veya yerel ağ üzerinden kopyalayabilir. İnternet olmadan doğrulayabilirsiniz. VPN için yine de çalışan bir internet bağlantısı gerekir.
+
+`offline_pack` içeren güvenilir bir Proxy Workbench Python kurulumu olan bir bilgisayar kullanın. Ayrı ve güvenilir bir kaynaktan alınmış yayıncının **açık** anahtarına (`publisher.pub` olarak kaydedilmiş) ihtiyacınız vardır. Kopyanızda anahtar yerleşikse `--public-key-file publisher.pub` kısmını çıkarın. Bilinmeyen bir dosyayla birlikte verilen anahtarı veya kontrol programını asla kullanmayın.
+
+1. Dosyayı bilgisayara kopyalayın. Bu komutlarda dosya adı olarak `one.pwpack` kullanılır. Dosyayı başkasına vermeden önce imzaları, son kullanma tarihini ve SHA-256 sağlama toplamlarını kontrol edin.
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack verify one.pwpack --public-key-file publisher.pub
+   ```
+
+2. `"ok": true` çıktısına bakın. `bytes` alanı toplam boyutu gösterir. Doğru işlemci için `files` içindeki adları kontrol edin. Kurulum dosyalarını `apps` adlı yeni bir klasöre kaydetmek için şu komutu çalıştırın:
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack unpack one.pwpack --public-key-file publisher.pub --output apps
+   ```
+
+   Hiçbir şey kendiliğinden başlamaz. [Uygun dosyayı güvenle açın](../program/download-warnings.md#step-3-open-the-file). Android için uygun APK dosyasını telefona kopyalayın.
+
+3. İnternet geri geldiğinde sunucuları alıcı bilgisayarda test edebilirsiniz. Bunun için Workbench ağ bileşeni gerekir.
+
+   **Kontroller Workbench VPN'inin dışında çalışır.** Herkese açık sunucular adresinizi görebilir. Yalnızca kabul ediyorsanız şu komutu çalıştırın:
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack check-servers one.pwpack --public-key-file publisher.pub --allow-network
+   ```
+
+   Yalnızca burada yanıt veren sunucular herkese açık yedeğe eklenebilir. Uygulama bu profili kullanıyorsa veya koruma kuralları kontrolleri engelliyorsa komut durur. Korumanızı açık tutun.
+
+Dosya, proje sunucu listesini imzaladıktan üç gün sonra geçerliliğini yitirir. Kontrol başarısız olursa saatinizi kontrol edin ve güncel bir dosya isteyin. Daha yeni sürümleri ve listeleri hatırlaması için her seferinde aynı Workbench profilini kullanın.
+
+### Dosyayı siz hazırlıyorsanız veya GitHub açılmıyorsa
+
+Yayıncı, aynı sürümün kurulum dosyalarını, o sürümün `SHA256SUMS` dosyasını ve imzalı `fresh.txt` dosyasını tek bir klasöre koyar. Kaynak klasöründe seçenekleri görmek için `python packaging/offline_pack.py --help` komutunu çalıştırın. Sürüm numarasını ve ayrıca doğrulanmış `SHA256SUMS` SHA-256 değerini verin. İmzalamadan önce tam boyutu görmek için `--output` seçeneğini çıkarın. Yalnızca yayıncının imzalaması gerekir; herkes aynı dosyayı başkasına iletebilir.
+
+İsteğe bağlı `fetch-list` ve `fetch-update` komutları, Workbench VPN'inin dışından indirme yapmak için `--allow-network` gerektirir. Örneğin geçerli klasöre yeni bir imzalı liste almak için şu komutu çalıştırın:
+
+```sh
+python -m proxy_workbench.delivery.offline_pack fetch-list --output fresh.txt --allow-network --allow-backup
+```
+
+`--allow-backup` ile komut önce GitHub'ı, ardından proje tarafından ayarlanmış yedek adresleri dener. Başarılı geçişi bir saat boyunca korur. `--mirror https://…` ile kendi adresinizi de verebilirsiniz (bu, `--allow-backup` seçeneğini de etkinleştirir). Yalnızca GitHub için seçeneği çıkarın. Hiç yedek adres ayarlanmamışsa yalnızca GitHub kullanılabilir. Geçersiz bir imza indirmeyi durdurur. Windows ve Mac için `python -m proxy_workbench.delivery.offline_pack fetch-update --help`, imzalı güncelleme kaydetme seçeneklerini listeler. Sürüm numarasına ve ayrıca doğrulanmış `updates.json` SHA-256 değerine ihtiyacınız vardır.
+
+### Masaüstü ve Android'de yedek konumlar
+
+Hiçbir ayar yapılmadan uygulama sunucu listelerini GitHub'dan, yanıt vermiyorsa jsDelivr ve diğer sitelerdeki kopyalarından okur. Güncellemeler varsayılan olarak yalnızca GitHub'dan gelir. Yedek konumlar `proxyworkbench.com` adresini ve kendi HTTPS adresinizi ekler.
+
+**Şimdilik güncellemeler yalnızca GitHub'dadır.** Projenin yedek adreslerinde henüz güncelleme yoktur; bu yüzden GitHub kapalıyken bu anahtar yeni sürüm vermez. GitHub'ı açabilen birinden dosyayı isteyin ya da dosyayı [Wi-Fi ile](#aynı-odadasınız-wi-fi-ile) veya [USB bellekle](#usb-bellekle-götürün) aktarın. Bu ayar, listeleri kopyaladığınız kendi adresiniz olduğunda işe yarar.
+
+- **Masaüstünde:** **Nasıl çalışır → Güncellemeler → Yedek indirme konumları** yolunu açın, anahtarı açın ve isterseniz kendi HTTPS adresinizi girin. Başka bir adresten gelen listelerimiz yalnızca imzamız varsa kabul edilir. Güncelleme yalnızca yayıncının imzası ve doğru SHA-256 ile kabul edilir. Sıradan bir kurulumda yayıncı anahtarı yoktur; bu yüzden yedek konumlardan güncelleme almaz. **Tanılama**, son listenin ve güncellemenin nereden geldiğini gösterir (kendi adresiniz tanılama paketine asla yazılmaz).
+- **Android'de:** **Daha fazla → Deneyimli kullanıcılar için → Güncelleme → Ayrıntılar → Yedek indirme konumları** yolunu açın. Uygulama projenin konumlarına yalnızca GitHub yanıt vermediğinde veya GitHub yeni sürüm adı verip dosyasını vermediğinde başvurur. Kendi adresinize her kontrolde başvurur. Başvurduğu konum IP adresinizi görür. Bir dosya yalnızca uygulamamızın imzası varsa kabul edilir. Son sunucu listelerinin ve güncellemelerin kaynağı **Her şey yolunda mı** ekranında ve düz metin raporunda (kendi adresiniz olmadan) görünür.
+
 ## Aynı odadasınız: Wi-Fi ile
 
 1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Uygulamayı paylaşın** seçeneğine basın. **GitHub açılmıyor mu?** bölümünü açıp **İnternet olmadan ver** düğmesine basın.
+2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Uygulamayı paylaşın** seçeneğine basın. **GitHub açılmıyor mu?** bölümünü açıp **İnternetsiz paylaş** düğmesine basın.
 3. **Uygulamayı şunun için ekle** alanında diğer cihazın sistemini seçin.
-4. **Wi-Fi ile paylaş** düğmesine basın. Bir QR kodu ve sayı görürsünüz.
-5. Diğer kişi aynı Wi-Fi ağına bağlanıp QR kodu kamerayla tarar ve sayfayı açar. Tarayıcı sertifika uyarısı gösterebilir; bu normaldir, sayfa sizin bilgisayarınızdadır. Ardından sayıyı yazar.
+4. **Wi-Fi ile paylaş** düğmesine basın. Bir QR kodu ve bir numara görürsünüz.
+5. Diğer kişi aynı Wi-Fi ağına bağlanıp QR kodu kamerayla tarar ve sayfayı açar. Tarayıcı sertifika uyarısı gösterebilir; bu normaldir, sayfa sizin bilgisayarınızdadır. Ardından numarayı yazar.
 6. Uygulamayı o sayfadan indirip açar.
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Diğer cihaz için gösterilen kod ve numara" width="440">
@@ -33,11 +88,11 @@ Android telefondan işlem daha kısadır: **Daha fazla**, ardından **Uygulamay�
 ## USB bellekle götürün
 
 1. Diğer bilgisayar için uygulamayı [indirme sayfasından](https://proxyworkbench.com/download.tr.html) indirin. [Sağlama toplamını karşılaştırın](../program/download-warnings.md#step-2-compare-the-checksum) ve dosyayı belleğe kopyalayın.
-2. Proxy Workbench'i açın, **İnternet** bölümünü, ardından **Tüm yöntemler ve ayarlar** ve **Uygulamayı paylaşın** seçeneklerini seçin. **GitHub açılmıyor mu?** bölümünü açın, **İnternet olmadan ver** düğmesine basın ve **Hangi sunucular verilsin** bölümünden sunucuları seçin.
+2. Proxy Workbench'i açın, **İnternet** bölümünü, ardından **Tüm yöntemler ve ayarlar** ve **Uygulamayı paylaşın** seçeneklerini seçin. **GitHub açılmıyor mu?** bölümünü açın, **İnternetsiz paylaş** düğmesine basın ve **Hangi sunucular verilsin** bölümünden sunucuları seçin.
 3. **Dosya oluştur** düğmesine basın. Adı `.pwopen` ile biten bir dosya ve bir parola görürsünüz.
 4. Dosyayı belleğe kopyalayın. Parolayı kâğıda yazıp ayrı yerde saklayın.
 5. Diğer bilgisayarda iki dosyayı da bellekten kopyalayın ve [uygulamayı güvenle açın](../program/download-warnings.md#step-3-open-the-file).
-6. Oradaki uygulamada aynı yeri açın: **Uygulamayı paylaşın → GitHub açılmıyor mu? → İnternet olmadan ver**. **Bana bir dosya verildi** düğmesine basın, `.pwopen` ile biten dosyayı seçin ve parolayı yazın.
+6. Oradaki uygulamada aynı yeri açın: **Uygulamayı paylaşın → GitHub açılmıyor mu? → İnternetsiz paylaş**. **Bana bir dosya verildi** düğmesine basın, `.pwopen` ile biten dosyayı seçin ve parolayı yazın.
 7. **Dosyayı denetle**, ardından **Sunucuları ekle ve dosyaları kaydet** düğmesine basın. Sonra **Bağlan** düğmesine basın.
 
 <!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: Dosya kaydedildi ve uygulama parolasını gösteriyor -->
@@ -52,4 +107,4 @@ Android telefondan işlem daha kısadır: **Daha fazla**, ardından **Uygulamay�
 - **Tarayıcı sayfanın sertifikasıyla ilgili uyarı gösteriyor.** Bu normaldir; sayfa bilgisayarınızdadır. Numarayı karşılaştırın.
 - **Diğer kişinin iPhone'u var.** [iPhone'u bağlama](phone-iphone.tr.md) sayfasına bakın.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

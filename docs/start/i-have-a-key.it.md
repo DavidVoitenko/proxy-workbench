@@ -21,7 +21,7 @@ Un server ti dà un link che inizia con `vless://`, `vmess://`, `ss://`, `trojan
 
 1. Copia tutta la riga, dalla prima lettera all’ultima.
 2. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://proxyworkbench.com/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Premi **Ho un mio proxy** e incolla la riga. Il campo accetta anche i link di un server e l’app ti dice che cosa ha riconosciuto.
+3. Premi **Ho un proxy personale** e incolla la riga. Il campo accetta anche i link di un server e l’app ti dice che cosa ha riconosciuto.
 4. Premi **Verifica e connetti**.
 5. Quando vedi **Sei connesso**, apri il sito che prima non si apriva.
 
@@ -39,7 +39,7 @@ Un server ti dà un link che inizia con `vless://`, `vmess://`, `ss://`, `trojan
 ## Se non ha funzionato
 
 - **L’app non riconosce la riga.** Manca una parte. Copiala di nuovo.
-- **È un file o un’immagine con un codice quadrato.** Su un telefono Android, premi **Altro**, poi **Il mio server o proxy** e **Inquadra un codice QR**. Sul computer incolla il link come testo. Un file con estensione `.pwopen` si apre nello stesso punto: sul telefono tocca **Apri un file**; sul computer premi **Cos'altro posso usare?**, poi **Apri il file**.
+- **È un file o un’immagine con un codice quadrato.** Su un telefono Android, tocca **Altro**, poi **Il mio server o proxy** e **Inquadra un codice QR**. Sul computer apri **Leggi il codice QR del server**. Scegli una sola immagine PNG, JPEG o WebP fino a 8 MB e 16 megapixel oppure premi **Usa fotocamera**. **Ferma lettura** chiude la fotocamera. Controlla il link nel campo prima di continuare. Un file con estensione `.pwopen` si apre nello stesso punto: sul telefono tocca **Apri un file**; sul computer premi **Cos'altro posso usare?**, poi **Apri il file**.
 - **Nessun server ha risposto.** Il server è spento o bloccato sulla tua rete. Controllalo nel pannello dell’azienda di hosting oppure [configuralo di nuovo](own-server.it.md).
 - **Il server non ti lascia entrare.** Il link non è più aggiornato. Prendine uno nuovo dal server.
 - **Hai un proxy con nome utente e password.** Leggi [Il mio proxy](own-proxy.it.md).

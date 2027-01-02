@@ -31,6 +31,7 @@ public final class Trouble {
         BLOCKED,            // the internet works, this network closes every way that was tried
         OTHER_VPN,          // another VPN is on
         NOT_ALLOWED,        // Android did not get the permission, or gave no window for it
+        CONSENT,            // the way that was asked for needs a yes of the person, and there is none
         ENDED,              // Android or another VPN has ended the connection
         NO_SPACE,           // the choice could not be saved
         DAMAGED,            // what was saved cannot be read
@@ -84,6 +85,11 @@ public final class Trouble {
      */
     static List<Help> offered(List<Help> help, Reason reason, boolean tor, boolean warp) {
         boolean usual = reason == Reason.SERVERS_SILENT || reason == Reason.BLOCKED || reason == Reason.UNKNOWN;
+        if (reason == Reason.CONSENT && warp) { // the missing yes can be the one to its terms
+            List<Help> both = new java.util.ArrayList<>(help);
+            both.add(0, Help.WARP);
+            return both;
+        }
         if (!tor && !warp || !usual && reason != Reason.ONLY_APPROVED) return help;
         List<Help> all = new java.util.ArrayList<>(help);
         int at = 0;
@@ -112,7 +118,8 @@ public final class Trouble {
             case "no_pair": return Reason.NO_PAIR;
             case "vpn_is_on": return Reason.OTHER_VPN;
             case "refused": return Reason.NOT_ALLOWED;
-            case "stopped": case "consent_required": return Reason.ENDED;
+            case "stopped": return Reason.ENDED;
+            case "consent_required": return Reason.CONSENT;
             case "not_saved": return Reason.NO_SPACE;
             case "unreadable": return Reason.DAMAGED;
             default: return Reason.UNKNOWN;
@@ -120,12 +127,34 @@ public final class Trouble {
     }
 
     /** The big button of a failure. Trying again is of no use before the thing itself is put right. */
-    public static Help bright(Reason reason) { return reason == Reason.SIGN_IN ? Help.SIGN_IN : reason == Reason.CLOCK ? Help.DATE : reason == Reason.AVOIDED ? Help.COUNTRIES : Help.RETRY; }
+    public static Help bright(Reason reason, List<Help> help) {
+        switch (reason) {
+            case SIGN_IN: return Help.SIGN_IN;
+            case CLOCK: return Help.DATE;
+            case AVOIDED: return Help.COUNTRIES;
+            case NO_NETWORK: case NO_INTERNET: return Help.OTHER_NETWORK;
+            case OTHER_VPN: return Help.SETTINGS;
+            case DAMAGED: return Help.RESET;                    // it asks before it deletes
+            case CONSENT: return help.contains(Help.WARP) ? Help.WARP : help.contains(Help.ALLOW_OTHERS) ? Help.ALLOW_OTHERS : Help.RETRY;
+            case ONLY_APPROVED:
+            case NOT_ALLOWED: return help.isEmpty() ? Help.RETRY : help.get(0);    // without a window of Android only its settings help
+            default: return Help.RETRY;
+        }
+    }
+
+    /** What stands in sight below it. The sentence asks a question here, so its answers are not behind "Other ways". */
+    public static List<Help> answers(Reason reason, List<Help> help) {
+        List<Help> shown = new java.util.ArrayList<>();
+        for (Help one : help)
+            if (reason == Reason.UNPROVEN_OWN || reason == Reason.NO_PAIR && one == Help.ONE_SERVER
+                || one == Help.RETRY && bright(reason, help) != Help.RETRY) shown.add(one);
+        return shown;
+    }
 
     /** Whether a sign-in page of the network explains this end of a search. */
     static boolean portal(String code) {
         Reason reason = of(code);
-        return servers(code) && reason != Reason.OTHER_VPN && reason != Reason.NOT_ALLOWED && reason != Reason.ENDED && reason != Reason.NO_SPACE
+        return servers(code) && reason != Reason.OTHER_VPN && reason != Reason.NOT_ALLOWED && reason != Reason.ENDED && reason != Reason.CONSENT && reason != Reason.NO_SPACE
             && reason != Reason.DAMAGED || reason == Reason.NO_INTERNET || reason == Reason.SIGN_IN;
     }
 
@@ -173,6 +202,7 @@ public final class Trouble {
             case UNPROVEN_OWN: return Arrays.asList(Help.TRUST, Help.WAIT);
             case UNPROVEN: case VISIBLE: return others ? Arrays.asList(Help.RETRY, Help.OTHER_NETWORK) : Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY, Help.OTHER_NETWORK);
             case OTHER_VPN: return Arrays.asList(Help.SETTINGS, Help.RETRY);
+            case CONSENT: return others ? Collections.singletonList(Help.RETRY) : Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY);
             case NOT_ALLOWED: return locked ? Arrays.asList(Help.SETTINGS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.SETTINGS);
             case PAIR_KEPT: case PREVIOUS_SILENT: case ENDED: case NO_SPACE: return Collections.singletonList(Help.RETRY);
             case DAMAGED: return Collections.singletonList(Help.RESET);

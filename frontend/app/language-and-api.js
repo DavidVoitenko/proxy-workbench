@@ -219,9 +219,87 @@ const serverMessagesEn = {
   'некорректный порт': 'invalid port',
   'некорректный hostname': 'invalid hostname',
   'слишком длинный hostname': 'hostname is too long',
-  'Не удалось получить список источников с GitHub.': 'Could not get the source list from GitHub.'
+  'Не удалось получить список источников с GitHub.': 'Could not get the source list from GitHub.',
+  'В этой области нет строк.': 'There are no rows here. Loosen the filters.',
+  'В этой выборке нет строк для экспорта.': 'This selection has no rows to export. Loosen the filters.',
+  'Выбранные адреса не распознаны.': 'The selected addresses were not recognized. Select them again.',
+  'Для экспорта всей выборки сначала сохраните настройки.': 'Save the settings first, then export the whole selection.',
+  'Укажите тег.': 'Enter a tag.',
+  'Укажите изменения избранного, тегов или заметки.': 'Say what to change: favorites, tags or the note.',
+  'Файл пометок слишком велик для переноса.': 'The file with marks is too large to move.',
+  'Запись об отмене пометок повреждена.': 'The record for undoing the marks is damaged.',
+  'Запись об отмене повреждена.': 'The record for undoing this is damaged.',
+  'Не удалось прочитать файл пометок. Проверьте gui-annotations.json.': 'Could not read the marks. Check gui-annotations.json in the data folder.',
+  'Заметка должна быть строкой длиной до 2000 символов.': 'A note holds at most 2000 characters.',
+  'Теги должны быть непустыми строками до 40 символов без переносов.': 'A tag holds 1 to 40 characters in one line.',
+  'Не удалось прочитать историю. Проверьте gui-history.json.': 'Could not read the history. Check gui-history.json in the data folder.',
+  'Нет операции, которую можно отменить.': 'There is nothing to undo.',
+  'Эту операцию нельзя отменить автоматически.': 'This cannot be undone by itself.',
+  'Выберите две разные коллекции.': 'Choose two different collections.',
+  'Поиск по адресам ограничен 128 символами.': 'A search for addresses holds at most 128 characters.',
+  'Название коллекции: от 1 до 160 символов.': 'The name of a collection holds 1 to 160 characters.',
+  'Укажите адрес прокси.': 'Enter the address of a proxy.',
+  'Нужен адрес прокси в виде host:port или protocol://host:port.': 'Enter the proxy as host:port or protocol://host:port.',
+  'Вставьте список адресов или выберите файл.': 'Paste a list of addresses or choose a file.',
+  'Неизвестный формат импорта.': 'This format cannot be imported.',
+  'Выберите отклонённые строки или дубликаты и укажите причину строкой.': 'Choose the rejected lines or the duplicates.',
+  'Подтвердите точное количество удаляемых адресов.': 'Confirm the exact number of addresses to delete.',
+  'Не удалось прочитать историю импорта или отчёт повреждён.': 'Could not read the history of imports, or the report is damaged.',
+  'Фоновый слой на этой платформе недоступен.': 'This system has no background part of the app.',
+  'Имя файла пакета: латиница, цифры, «-», «_» или «.», оканчивается на .json.': 'The file name may hold Latin letters, digits, “-”, “_” and “.”, and it ends in .json.',
+  'Пустой диагностический пакет. Обновите предпросмотр.': 'The report is empty. Refresh the preview.',
+  'Пакет содержит секрет и не сохранён.': 'The report holds a password or key, so it was not saved.',
+  'Проверьте JSON в предпросмотре пакета.': 'Check the JSON in the preview of the report.',
+  'Задание не найдено.': 'This job does not exist any more. Refresh the list.',
+  'Для продолжения повторите исходную команду run в терминале.': 'This job was started in the terminal. Repeat its run command there.',
+  'Административного ключа ещё нет. Выпустите его на этой странице — управление ключами откроется сразу после этого.': 'There is no administrator key yet. Make one on this page, and the keys can be managed.',
+  'Срок действия должен быть числом дней.': 'Enter the lifetime as a number of days.',
+  'Срок действия: от 1 до 3650 дней.': 'The lifetime is 1 to 3650 days.',
+  'Укажите название ключа.': 'Enter a name for the key.',
+  'Укажите ключ.': 'Choose a key.',
+  'Локальная база недоступна; ключи создать нельзя.': 'The database is not available, so no keys can be made. Close other copies of the app and try again.',
+  'Окно ротации: от 0 до 86400 секунд.': 'The old key may work on for 0 to 86400 seconds.',
+  'Нечего менять: укажите название, описание или срок.': 'Nothing to change: enter a name, a description or a lifetime.',
+  'Ротирующий прокси отключён при запуске приложения (--no-gateway).': 'The rotating proxy is off: the app was started with --no-gateway.',
+  'Не удалось запустить наблюдение за сетью.': 'Could not start watching the network. Turn the rotating proxy on again.',
+  'Ротирующий прокси не запущен.': 'The rotating proxy is not running. Turn it on first.',
+  'Не удалось остановить ротирующий прокси.': 'Could not stop the rotating proxy. Close the app and open it again.',
+  'Ревизия профиля должна быть числом.': 'The revision of a profile is a number.',
+  'Проверьте режим сохранения истории.': 'Check how the history is kept.',
+  'Выберите, что чистить: измерения, результаты или оба.': 'Choose what to clean: measurements, results or both.',
+  'В этом режиме можно удалять только архивные измерения.': 'Only archived measurements can be deleted in this mode.',
+  'Сначала проверьте список архивных измерений.': 'Look at the list of archived measurements first.',
+  'Проверьте параметры очистки ещё раз.': 'Check the cleaning settings once more.',
+  'Проверьте параметры переноса.': 'Check the settings of the move.',
+  'Срок хранения должен быть конечным неотрицательным числом.': 'The time to keep is a number from zero up.',
+  'Срок хранения должен быть числом секунд.': 'Enter the time to keep as a number of seconds.',
+  'Выберите TXT, CSV или JSON.': 'Choose TXT, CSV or JSON.',
+  'Скачивание доступно на вкладке свежих результатов.': 'Downloads are on the tab with fresh results.',
+  'Укажите публичный IP-адрес и порт прокси без credentials.': 'Enter a public IP address and the port of the proxy, without a login.',
+  'Некорректный порог успешности.': 'The share of successful answers is a number from 0 to 100.',
+  'Детали прокси не найдены в текущем снимке.': 'This proxy is not in the current results any more. Refresh the table.',
+  'Не удалось прочитать результаты.': 'Could not read the results. Refresh the table.',
+  'Не удалось прочитать выбранные результаты.': 'Could not read the selected results. Refresh the table.',
+  'Укажите имя пула.': 'Enter a name for the pool.',
+  'Укажите пул.': 'Choose a pool.',
+  'Пул привязан к профилю проверки: сначала выполните проверку или укажите профиль.': 'This pool belongs to a check. Run a check first or choose its profile.',
+  'Укажите имя расписания.': 'Enter a name for the schedule.',
+  'Укажите набор сервисов.': 'Choose a set of services.',
+  'Идентификатор набора: строчные латинские буквы, цифры, точка и дефис.': 'The short name of a set holds small Latin letters, digits, dots and hyphens.',
+  'Название набора: от 1 до 120 символов.': 'The name of a set holds 1 to 120 characters.',
+  'Сначала примените набор: обновлять нечего.': 'Apply the set first: there is nothing to update.',
+  'Нет сохранённого набора для обновления.': 'There is no saved set to update.',
+  'Denylist не должен содержать логин или пароль.': 'The denylist must not hold a login or password.',
+  'Выберите набор источников.': 'Choose a set of sources.',
+  'Неизвестный набор источников.': 'This set of sources does not exist. Refresh the page.',
+  'Дайте представлению название.': 'Give the view a name.',
+  'Поиск по тексту заметки действует только в этом окне.': 'The search in notes works only in this window and cannot be saved.',
+  'Представление не найдено.': 'This view does not exist any more. Refresh the page.',
+  'Проверьте правила отбора по стране.': 'Check the rules for countries.',
+  'Некорректные условия выборки.': 'Check the filters and try again.'
 };
 // Only known codes and typed counters may contribute text to an error.
+// A code with a sentence of its own in workspace.failure.* does not stand here, or this wide one would hide it.
 // The original code stays available to dialogs that handle their own recovery.
 const serverErrorKeys = {
   clash_unsupported: 'error.clashUnsupported',
@@ -238,34 +316,29 @@ const serverErrorKeys = {
   E_CONFLICT_REVISION: 'toast.scopeChanged', E_CONFLICT_ACCESS_REVISION: 'measure.revisionMismatch',
   E_VALIDATION_FIELD: 'error.input', E_IMPORT_REVISION: 'fix.expired',
   E_IMPORT_SIZE: 'error.limit', E_IMPORT_NO_COLLECTION: 'pickedList.changed',
-  E_IMPORT_FORMAT: 'imp.mappingHint', E_IMPORT_ENCODING: 'error.input', E_IMPORT_EMPTY: 'imp.needFile',
-  E_STATE_SNAPSHOT_STALE: 'results.exportStale', E_TIME_TTL_EXPIRED: 'results.exportStale',
+  E_IMPORT_ENCODING: 'error.input', E_IMPORT_EMPTY: 'imp.needFile',
+  E_STATE_SNAPSHOT_STALE: 'results.exportStale',
   E_STATE_NO_SNAPSHOT: 'results.noneYet', E_STATE_NO_OBSERVATION: 'measure.unavailable',
   E_STATE_POOL_EMPTY: 'workspace.clients.ifThePoolIsEmptyRun',
   E_SECRET_VAULT_LOCKED: 'workspace.provider.unlockThePasswordStore',
   vault_locked: 'workspace.provider.unlockThePasswordStore', vault_unavailable: 'workspace.personal.passwordStoreUnavailable',
-  E_SECRET_NOT_PROVIDED: 'targetHealth.tip.proxy_auth',
   E_DATA_WRITE: 'error.storage', E_DATA_READ: 'error.storage', E_AUTH_FORBIDDEN: 'error.accessDenied',
   E_DATA_BACKUP_FAILED: 'error.storage', E_STATE_JOB_RUNNING: 'results.exportRunning',
   E_AUTH_MISSING: 'error.accessDenied', E_AUTH_INVALID: 'error.accessDenied',
   E_AUTH_EXPIRED: 'error.accessDenied', E_AUTH_REVOKED: 'error.accessDenied',
   E_AUTH_PERMISSION: 'error.accessDenied', E_AUTH_SCOPE: 'error.accessDenied',
-  E_AUTH_REQUIRED: 'error.accessDenied', E_AUTH_RATE_LIMITED: 'targetHealth.tip.rate_limit',
+  E_AUTH_REQUIRED: 'error.accessDenied',
   E_VALIDATION_SCHEMA: 'error.input', E_VALIDATION_UNKNOWN_FIELD: 'error.input',
   E_LIMIT_BODY: 'error.limit', E_LIMIT_QUEUE: 'error.limit', E_GATEWAY_SLOT_UNAVAILABLE: 'error.limit',
   E_GATEWAY_NO_UPSTREAM: 'workspace.clients.ifThePoolIsEmptyRun',
   E_STATE_NO_PROXIES: 'workspace.clients.ifThePoolIsEmptyRun',
-  E_LIMIT_BUDGET: 'error.limit', E_LIMIT_CONCURRENCY: 'error.limit', BUDGET_EXHAUSTED: 'error.limit',
-  LOCAL_NETWORK_UNAVAILABLE: 'error.connection', DEVICE_NETWORK_DOWN: 'error.connection',
-  TARGET_UNAVAILABLE: 'targetHealth.tip.http_5xx', TARGET_OUTAGE: 'targetHealth.tip.http_5xx',
-  NO_SOURCES: 'error.sourceRead', SOURCE_UNAVAILABLE: 'error.sourceRead',
-  SOURCE_URL_INVALID: 'error.sourceRead', SOURCE_PRIVATE_DESTINATION: 'error.sourceRead',
-  SOURCE_EMPTY: 'error.sourceRead', SOURCE_INVALID_JSON: 'error.sourceRead',
-  SOURCE_INVALID_UTF8: 'error.sourceRead', SOURCE_HTTP_ERROR: 'error.sourceRead',
-  SOURCE_TOO_LARGE: 'error.limit', SOURCE_LINE_TOO_LARGE: 'error.limit',
-  SOURCE_CANDIDATE_LIMIT: 'error.limit', SOURCE_RECORD_LIMIT: 'error.limit',
+  LOCAL_NETWORK_UNAVAILABLE: 'error.connection',
+  TARGET_UNAVAILABLE: 'targetHealth.tip.http_5xx',
+  SOURCE_URL_INVALID: 'error.sourceRead',
+  SOURCE_HTTP_ERROR: 'error.sourceRead',
+  SOURCE_RECORD_LIMIT: 'error.limit',
   SOURCE_PAGE_LIMIT: 'error.limit', SOURCE_TRUNCATED: 'error.limit',
-  SOURCE_RATE_LIMITED: 'targetHealth.tip.rate_limit', RATE_LIMITED: 'targetHealth.tip.rate_limit',
+  SOURCE_RATE_LIMITED: 'targetHealth.tip.rate_limit',
   NO_PROXIES: 'workspace.clients.ifThePoolIsEmptyRun',
 };
 
@@ -283,14 +356,22 @@ function failureDescription(code, action=false) {
     uiLabel(action ? 'helpErrors.report' : 'helpErrors.unknown');
 }
 
+// What an adapter of a list says is long and exact. For a person these are a few cases, and each has its next step.
+const sourceKeys = [
+  [/^SOURCE_ROBOTS_/, 'error.sourceRules'], [/^SOURCE_(?:QUARANTINED|BACKOFF)$/, 'error.sourcePause'], [/^SOURCE_REDIRECT_/, 'error.sourceMoved'],
+  [/^SOURCE_(?:\w+_BUDGET|\w+_LIMIT|\w+_DEPTH|STRING_TOO_LARGE)$/, 'error.limit'], [/^SOURCE_(?:DEADLINE|TIMEOUT)$/, 'error.sourceSlow'],
+  [/^SOURCE_(?:UNAVAILABLE|HTTP_ERROR|DNS_ERROR|TLS_ERROR|RATE_LIMITED|URL_INVALID|TRUNCATED|NEVER_FETCHED)$/, ''], [/^SOURCE_/, 'error.sourceFormat']
+];
+
 function serverCodeText(code) {
   if (typeof code !== 'string' || code.length > 64) return '';
+  if (code === 'E_SCOPE_DENYLIST') code = 'SCOPE_DENYLIST';
   if (Object.hasOwn(serverErrorKeys, code)) return t(serverErrorKeys[code]);
   const advice = (reason, tip = reason) => t('targetHealth.' + reason) + ' · ' + t('targetHealth.tip.' + tip);
   if (/^HTTP_[345]\d\d$/.test(code)) {
     if (code === 'HTTP_429') return advice('rate_limit');
     if (code === 'HTTP_407') return advice('proxy_auth');
-    const tip = code === 'HTTP_403' || code === 'HTTP_401' ? 'error.accessDenied'
+    const tip = code === 'HTTP_403' || code === 'HTTP_401' ? 'error.siteRefuses'
       : code[5] === '5' ? 'targetHealth.tip.http_5xx' : 'targetHealth.tip.status';
     return 'HTTP ' + code.slice(5) + ' · ' + t(tip);
   }
@@ -302,10 +383,10 @@ function serverCodeText(code) {
       return advice('dns');
     case 'TLS_ERROR': case 'TLS_CERT_INVALID': case 'SOURCE_TLS_ERROR':
       return advice('tls');
-    case 'TIMEOUT': case 'SOURCE_TIMEOUT': case 'TCP_TIMEOUT': case 'ReadTimeout': case 'ConnectTimeout':
+    case 'ReadTimeout': case 'ConnectTimeout':
     case 'TimeoutError': case 'E_GATEWAY_DEADLINE':
       return t('targetHealth.timeout') + ' · ' + t('error.connection');
-    case 'UNREACHABLE': case 'TCP_REFUSED': case 'TCP_RESET': case 'HANDSHAKE_ERROR': case 'ConnectError':
+    case 'UNREACHABLE': case 'ConnectError':
       return t('error.connection');
     case 'AUTH_FAILED': case 'E_SECRET_UPSTREAM_AUTH_FAILED': case 'E_SECRET_UPSTREAM_AUTH_REQUIRED':
       return t('diag.stage.auth') + ' · ' + t('targetHealth.tip.proxy_auth');
@@ -315,8 +396,8 @@ function serverCodeText(code) {
     case 'HASH_MISMATCH': case 'CONTENT_MISMATCH': case 'JSON_ASSERT': case 'CONTENT_TYPE':
       return advice('assertion');
     default: {
-      const known = failureText(code);
-      return known ? [known, failureText(code, 'action')].filter(Boolean).join(' · ') : '';
+      const known = failureText(code), source = sourceKeys.find(([shape]) => shape.test(code))?.[1];
+      return known ? [known, failureText(code, 'action')].filter(Boolean).join(' · ') : source ? t(source) : '';
     }
   }
 }
@@ -346,6 +427,29 @@ const legacyServerKeys = {
   'Некорректный адрес прокси.': 'workspace.personal.invalidAddress',
   'Не удалось прочитать локальный denylist; обновите список.': 'report.denylistError',
   'Не удалось получить список источников с GitHub.': 'error.sourceRead',
+  'Сначала выполните проверку: быстрый тест использует её targets.': 'results.noneYet',
+  'В активном профиле нет targets для быстрого теста.': 'error.needTarget',
+  'Не удалось прочитать локальный denylist.': 'report.denylistError',
+  'Область изменилась: обновите таблицу и повторите действие.': 'toast.scopeChanged',
+  'Обновите таблицу и выберите свежие результаты.': 'toast.scopeChanged',
+  'Обновите таблицу перед скачиванием.': 'toast.scopeChanged',
+  'Обновите таблицу перед экспортом выборки.': 'toast.scopeChanged',
+  'Локальная база ещё не создана. Сначала соберите адреса.': 'results.noneYet',
+  'Повторите предпросмотр.': 'fix.expired',
+  'Не удалось проверить резервную копию.': 'maint.backupVerificationFailed',
+  'Укажите новую папку данных.': 'maint.compareTarget',
+  'Коллекция не найдена. Проверьте выбранный список.': 'pickedList.changed',
+  stale_selection: 'toast.scopeChanged', geoip_changed: 'toast.scopeChanged',
+  'Проверка идёт и держит базу. Дождитесь окончания или остановите её.': 'results.exportRunning',
+  'Сохранённый результат повреждён.': 'measure.unavailable',
+  'Каталог источников недоступен.': 'error.sourceRead',
+  'Укажите источник.': 'error.sourceWhich',
+  'Укажите источники.': 'error.sourceWhich',
+  'Выберите хотя бы один источник для сравнения.': 'error.sourceWhich',
+  'Укажите адрес списка.': 'error.sourceWhich',
+  'Укажите источник или адрес списка.': 'error.sourceWhich',
+  'Такого источника нет в каталоге.': 'error.sourceWhich',
+  'Это не список прокси-адресов: формат источника не поддерживается сборщиком.': 'error.sourceFormat',
   'Система сообщает об отключении сети. Незавершённые проверки отложены.': 'error.connection',
   'The operating system reports the network is down. Unfinished checks were deferred.': 'error.connection',
   'Start at login is off.': 'desk.autostartStateOff',
@@ -375,8 +479,10 @@ function serverText(text, context = {}) {
   if (prefix) return prefix;
   if (Object.hasOwn(maintenanceErrorKeys, trimmed)) return t(maintenanceErrorKeys[trimmed]);
   if (Object.hasOwn(legacyServerKeys, trimmed)) return t(legacyServerKeys[trimmed]);
-  if (trimmed.startsWith('Не удалось создать резервную копию:')) {
-    return t('maint.backupCreateFailed', {error:t('error.storage')});
+  // What follows the colon can hold a path, so only its kind is told: somebody else holds the file, or it cannot be read.
+  if (/^Не удалось (?:создать резервную копию|удалить данные|посчитать объём очистки|прочитать папку data|прочитать источник|восстановить|перенести папку данных):/.test(trimmed)) {
+    const why = t(/\b(?:locked|busy)\b|занят/i.test(trimmed) ? 'results.exportRunning' : 'error.storage');
+    return trimmed.startsWith('Не удалось создать') ? t('maint.backupCreateFailed', {error:why}) : trimmed.startsWith('Не удалось восстановить') ? t('maint.compareFailed') : why;
   }
   if (/^(?:База данных занята другой операцией|Данные уже используются другим процессом)/.test(trimmed)) {
     return t('results.exportRunning');

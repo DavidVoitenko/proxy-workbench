@@ -66,7 +66,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Einen Moment bitte
 - Status wird abgefragt…
 - Verbindung wird aufgebaut…
-- Prüfung, ob Webseiten laden…
+- Prüfung, ob Websites laden…
 - Teil der App wird geladen…
 - Ein funktionierender Weg wird gesucht…
 - Verbindung unterbrochen. Neuer Versuch…
@@ -81,7 +81,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Das Netz hat sich geändert
 - Verbindung neu gestartet
 - Die App hat einen anderen Weg gesucht
-- Während wir suchen, öffnen sich Webseiten noch nicht
+- Während wir suchen, öffnen sich Websites noch nicht
 - Die abgeschirmte Verbindung wurde unterbrochen. Der Datenverkehr ist deshalb gesperrt. Die App sucht nach einem anderen ersten Server.
 - Noch funktioniert kein Server, und Ihre Adresse muss verborgen bleiben. Die Suche läuft automatisch weiter.
 - Verbindung verloren. Suche nach einem anderen Server.
@@ -159,17 +159,17 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 <a id="closed"></a>
 
-### Hier öffnen sich nur wenige Webseiten
+### Hier öffnen sich nur wenige Websites
 
 [Es öffnen sich nur erlaubte Websites](allowed-sites-only.de.md)
 
-- In diesem Netz öffnen sich nur zugelassene Webseiten. Deshalb wird eine IP-Adresse aus dem Land benötigt. Die folgenden Schritte führen Sie dorthin.
+- In diesem Netz öffnen sich nur zugelassene Websites. Deshalb wird eine IP-Adresse aus dem Land benötigt. Die folgenden Schritte führen Sie dorthin.
 - Für eingeschränkte Netze ist noch nichts gespeichert. Aktualisieren Sie den Vorrat, solange das normale Internet geht.
 - Solche Namensabfragen kommen durch dieses Netz nicht durch. Versuchen Sie ein anderes Netz oder einen anderen Weg.
 - In diesem Netz antwortet kein Dienst für verschlüsseltes DNS. Nutzen Sie einen Schlüssel oder ein anderes Netz.
 - In diesem Netz laden gerade nur erlaubte Webseiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Schlüssel für solche Beschränkungen.
 - In diesem Netz laden gerade nur erlaubte Webseiten. Gewöhnliche Schlüssel funktionieren vielleicht nicht. Versuchen Sie die Wege unten oder ein anderes Netz.
-- Es ließ sich nicht feststellen, ob hier nur erlaubte Webseiten laden. Prüfen Sie die Verbindung und versuchen Sie es erneut.
+- In diesem Netz laden gerade nur erlaubte Websites. Gewöhnliche Schlüssel funktionieren vielleicht nicht. Versuchen Sie die Wege unten oder ein anderes Netz.
 - Für eingeschränkte Netze ist noch nichts gespeichert.
 - Hier kommt fast nichts durch. Fragen Sie die Person, von der Sie den Schlüssel haben, nach einem „DNS-Tunnel“-Schlüssel. Er ist langsam, kann aber funktionieren.
 
@@ -177,11 +177,11 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 ### Eine Website öffnet sich nicht
 
-[Eine Webseite oder ein Messenger lässt sich nicht öffnen](site-does-not-open.de.md)
+[Eine Website oder ein Messenger lässt sich nicht öffnen](site-does-not-open.de.md)
 
 - Geben Sie eine Webadresse ein, zum Beispiel example.org.
 - Es gibt keine Website mit dieser Adresse. Wahrscheinlich ist sie falsch geschrieben: Prüfen Sie jeden Buchstaben.
-- Lassen Sie höchstens 8 Webseiten in der Liste.
+- Lassen Sie höchstens 8 Websites in der Liste.
 - Diese Website lehnt alle Server ab: …. Mit dem Netzwerk ist alles in Ordnung, das Problem liegt bei der Website selbst.
 - Die Website lässt sich von hier öffnen. Zeigt der Browser einen Fehler, laden Sie die Seite neu oder schalten Sie Erweiterungen aus.
 - Ohne VPN öffnet sich diese Website. Lädt sie im Browser nicht, liegt es am Server: Wählen Sie einen anderen.
@@ -353,7 +353,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Eingeschaltet, ohne Server
 - Webseiten öffnen sich, sehen aber Ihre eigene Adresse
 - Trennen: Websites sehen Ihre Adresse
-- Webseiten sehen jetzt Ihre echte Adresse
+- Websites sehen jetzt Ihre echte Adresse
 - Der Weg ohne Server wurde gestoppt: Sie haben gewählt, Ihre Adresse zu verbergen
 - Es konnte nicht festgestellt werden, ob Websites Ihre Adresse sehen
 - Diese Verbindung läuft ohne Server. Ihr Internetanbieter und die Websites sehen Ihre Adresse. Fortfahren?
@@ -480,11 +480,11 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 ### Ein eigener Eingangsserver für Netze mit erlaubten Webseiten
 
-[Ein eigener Eingangsserver für Netze mit erlaubten Webseiten](own-entry-server.de.md)
+[Ein eigener Eingangsserver für Netze mit erlaubten Websites](own-entry-server.de.md)
 
-- Zuerst prüfen wir, ob in diesem Netz wirklich nur erlaubte Webseiten laden.
+- Zuerst prüfen wir, ob in diesem Netz wirklich nur erlaubte Websites laden.
 - Dieses Netz achtet auf den Namen einer Website, nicht auf ihre Adresse. Ein gewöhnlicher Schlüssel mit erlaubtem Namen genügt, ein zweiter Server ist unnötig.
-- Andere Webseiten laden auch: Zurzeit gibt es keine Beschränkungen. Prüfen Sie erneut, wenn sie gelten.
+- Andere Websites laden auch: Zurzeit gibt es keine Beschränkungen. Prüfen Sie erneut, wenn sie gelten.
 - Die Antworten widersprechen sich. Vielleicht ist nur die Verbindung schlecht. Prüfen Sie erneut.
 - Sie brauchen einen Schlüssel für einen Server im Ausland. Der zweite Server leitet Ihre Daten dorthin weiter.
 - Der Server im Land wird auf Ihren Namen gemietet. Lesen Sie das, bevor Sie bezahlen.
@@ -841,7 +841,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Gesperrte Websites mit einer Taste öffnen](connect.de.md)
 
 - Schwache Verbindung, wird neu verbunden…
-- Prüfung, ob Webseiten laden…
+- Prüfung, ob Websites laden…
 - Die Verbindung wird gerade hergestellt.
 - Die Reserve wird gerade vorbereitet.
 - Kein Server antwortet, das Internet ist gesperrt
@@ -932,15 +932,15 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 <a id="android-closed"></a>
 
-### Hier öffnen sich nur wenige Webseiten
+### Hier öffnen sich nur wenige Websites
 
 [Es öffnen sich nur erlaubte Websites](allowed-sites-only.de.md)
 
 - In diesem Netz öffnen sich gerade nur erlaubte Seiten. Bei mobilen Daten kann es helfen, den Flugmodus einmal ein- und auszuschalten.
 - In diesem Netz öffnen sich gerade nur erlaubte Seiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause.
-- Es ließ sich nicht feststellen, ob hier nur erlaubte Webseiten laden. Prüfen Sie die Verbindung und versuchen Sie es erneut.
+- In diesem Netz laden gerade nur erlaubte Websites. Gewöhnliche Schlüssel funktionieren vielleicht nicht. Versuchen Sie die Wege unten oder ein anderes Netz.
 - In diesem Netz laden gerade nur erlaubte Webseiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Server für solche Beschränkungen.
-- In diesem Netz lassen sich nur erlaubte Webseiten öffnen.
+- Es ließ sich nicht feststellen, ob hier nur erlaubte Websites laden. Prüfen Sie die Verbindung und versuchen Sie es erneut.
 - In diesem Netz öffnen sich gerade nur erlaubte Seiten. Gewöhnliche Server funktionieren vielleicht nicht.
 - Für eingeschränkte Netze gibt es noch keine Reserve.
 - Es gibt noch keine Reserve. Bei doppeltem Schutz wird sie nicht automatisch gesammelt.
@@ -953,7 +953,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 ### Eine Website öffnet sich nicht
 
-[Eine Webseite oder ein Messenger lässt sich nicht öffnen](site-does-not-open.de.md)
+[Eine Website oder ein Messenger lässt sich nicht öffnen](site-does-not-open.de.md)
 
 - Geben Sie eine Webadresse ein, zum Beispiel example.org.
 - Von hier aus öffnet sich die Website. Zeigt der Browser einen Fehler, laden Sie die Seite neu oder versuchen Sie einen anderen Browser.
@@ -973,7 +973,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Am Netz liegt es nicht. Meist hilft ein anderes Land.
 - Der Website gefällt Ihre Adresse nicht. Nehmen Sie eine andere.
 - Ohne Server hat es nicht geklappt
-- Das Internet funktioniert, aber gesperrte Webseiten haben sich nicht geöffnet. Ein Server ist nötig.
+- Das Internet funktioniert, aber gesperrte Websites haben sich nicht geöffnet. Ein Server ist nötig.
 - Öffnet sich gerade nicht: …
 
 <a id="android-forged"></a>
@@ -1087,7 +1087,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 - Eingeschaltet, ohne Server
 - Gewöhnliche Webseiten öffnen sich direkt und sehen Ihre Adresse, gesperrte öffnen sich nicht.
-- Eingeschaltet, aber ohne Server. Daher sehen Webseiten Ihre Adresse.
+- Gewöhnliche Websites öffnen sich direkt und sehen Ihre Adresse, gesperrte bleiben zu.
 - Seiten sehen Ihre Adresse wieder
 - Gerade antwortet kein Server, deshalb öffnen sich Seiten ohne Server.
 - Der Server, der jetzt funktioniert, hat dieselbe Adresse wie dieses Handy.
@@ -1119,7 +1119,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 - Datum oder Uhrzeit auf diesem Handy stimmen nicht. Deshalb lassen sich Websites nicht öffnen.
 - Das Datum auf diesem Handy stimmt nicht
-- Datum oder Uhrzeit auf diesem Handy stimmen nicht. Deshalb lassen sich sichere Webseiten nicht öffnen.
+- Datum oder Uhrzeit auf diesem Handy stimmen nicht. Deshalb lassen sich sichere Websites nicht öffnen.
 - Das Datum der gespeicherten Listen liegt in der Zukunft.
 
 <a id="android-new-address"></a>
@@ -1140,6 +1140,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Zum Teilen muss ein Server verbunden sein. Ohne Server ist das nicht möglich.
 - In dieser Sitzung sind noch keine Geräte zugelassen.
 - Keine App hier kann diesen Link öffnen. Scannen Sie den Code mit dem Handy oder tippen Sie die Adresse ein.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1158,6 +1159,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Die Adresse muss mit https:// beginnen und zu einem Ordner führen.
 - Eine neuere Version von den Entwicklern. Die Signatur stimmt.
 - Eine andere App. Von wem sie stammt, ist unbekannt.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1172,6 +1174,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Speichern nicht möglich. Prüfen Sie, ob das Handy freien Speicher hat.
 - Diese Datei gehört zu einem anderen Programm. Bitten Sie um einen gewöhnlichen Link.
 - Wählen Sie, was Sie teilen möchten: Server oder die App.
+- The picture was not saved. Check the free space and try again.
 - Speichern nicht möglich. Prüfen Sie den freien Speicher.
 - Fast kein Speicherplatz mehr frei (…).
 - Der freie Speicherplatz wird knapp (…).

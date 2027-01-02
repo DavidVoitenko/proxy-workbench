@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "Conectado, mas nada abre"
-description: "Cinco motivos, na ordem para verificar, quando a VPN diz que está ativa e as páginas ficam em branco."
+description: "Cinco motivos, na ordem certa para verificar, quando a VPN diz que está ativa e as páginas ficam em branco."
 entrance: both
 order: 1.5
 ---
@@ -19,7 +19,7 @@ O app diz que está conectado, mas as páginas não carregam. Siga a lista e par
 
 Pressione **Desconectar** e abra qualquer site.
 
-- Nada abre agora também? Confira o Wi-Fi, o cabo ou a franquia do seu plano.
+- Nada abre agora também? Confira o Wi-Fi, o cabo ou o saldo ou a franquia do seu plano.
 - Em café, hotel ou estação, a rede pode pedir login ou pagamento primeiro. Faça isso no navegador e depois pressione **Conectar** de novo.
 
 ## 2. A data e a hora
@@ -36,7 +36,7 @@ Leia a linha principal. Um servidor gratuito pode funcionar ao conectar e parar 
 
 ## 4. Outra VPN ou um filtro
 
-Duas VPNs atrapalham uma à outra. [Desative a outra](turn-off-vpn.pt.md). Com VPN do trabalho é diferente: deixe-a ligada e não dispute com ela. Um antivírus com filtro web próprio também pode atrapalhar.
+Duas VPNs atrapalham uma à outra. [Desative a outra](turn-off-vpn.pt.md). Com VPN do trabalho é diferente: deixe-a ligada e não mexa nela. Um antivírus com filtro web próprio também pode atrapalhar.
 
 ## 5. Só um programa ou um site
 
@@ -44,8 +44,8 @@ Duas VPNs atrapalham uma à outra. [Desative a outra](turn-off-vpn.pt.md). Com V
 - Um site não abre: pressione **Todos os métodos e ajustes** e depois **Descobrir por que um site não abre**. O próprio site pode recusar o endereço do servidor.
 - O navegador não abre, mas outros programas abrem: desative extensões de proxy ou VPN no navegador.
 
-No celular Android, abra **Mais → Ajuda → Está tudo certo**: ele mostra o que consertar primeiro. Apareceu outra mensagem na tela? Procure em [Não funciona](it-does-not-work.pt.md).
+No celular Android, abra **Mais → Ajuda → Está tudo certo?**: ele mostra o que consertar primeiro. Apareceu outra mensagem na tela? Procure em [Não funciona](it-does-not-work.pt.md).
 
-Servidores gratuitos pertencem a desconhecidos. Enquanto testa um atrás do outro, não abra banco nem digite senhas por eles.
+Servidores gratuitos pertencem a desconhecidos. Enquanto testa um atrás do outro, não abra o banco nem digite senhas por eles.
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

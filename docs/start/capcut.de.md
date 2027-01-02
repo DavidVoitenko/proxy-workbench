@@ -16,7 +16,7 @@ CapCut zeigt einen Netzwerkfehler, meldet, dass die Region nicht verfügbar ist,
 ## Am Computer
 
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Seiten festlegen, die sich öffnen müssen** und auf **Welche Webseiten müssen sich öffnen?**. Geben Sie `capcut.com` ein und klicken Sie auf **Speichern**, um während der Suche zu prüfen, ob die Website antwortet. Diese Prüfung deckt Vorlagen und Uploads nicht ab.
+2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Seiten festlegen, die sich öffnen müssen** und auf **Welche Websites müssen sich öffnen?**. Geben Sie `capcut.com` ein und klicken Sie auf **Speichern**, um während der Suche zu prüfen, ob die Website antwortet. Diese Prüfung deckt Vorlagen und Uploads nicht ab.
 3. Klicken Sie auf **Land**, wählen Sie ein Land, in dem CapCut verfügbar ist, und klicken Sie auf **Verbinden**.
 4. Wenn Sie die CapCut-Desktop-App nutzen (nicht nur den Browser), schalten Sie **Ganzer Computer** ein ([Festlegen, was durch das VPN läuft](whole-computer.de.md)).
 5. Löschen Sie den Cache von CapCut oder die Cookies im Browser und starten Sie CapCut neu.

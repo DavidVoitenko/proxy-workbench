@@ -19,7 +19,7 @@ order: 7.5
 
 Właściciel proxy może zobaczyć Twój adres IP i godzinę połączenia. Telegram szyfruje wiadomości, więc właściciel nie może ich odczytać. Nie podawaj nikomu kodu logowania.
 
-Jeśli ten serwer proxy MTProto promuje kanał, zobaczysz go na liście czatów. Nie możemy tego sprawdzić przed zalogowaniem. Możesz zmienić proxy albo je wyłączyć.
+Jeśli proxy MTProto promuje jakiś kanał, zobaczysz go na liście czatów. Tester nie może tego sprawdzić przed zalogowaniem. Możesz zmienić proxy albo je wyłączyć.
 
 ## Gdy wiadomości przestaną przychodzić
 
@@ -60,7 +60,7 @@ Te listy powstają na podstawie testów stron internetowych. Proxy trzeba jeszcz
 
 - **Rozmowy głosowe i wideo:** opcja **Strona WWW Telegrama** sprawdza tylko dostęp do publicznej strony. Nie sprawdza, czy działają rozmowy. Większość darmowych proxy SOCKS5 i lokalna brama nie obsługują UDP. Do rozmów połącz się jednym przyciskiem i włącz [**Cały komputer**](whole-computer.pl.md) (albo użyj **Workbench VPN** na Androidzie z serwerem, który przepuszcza UDP).
 - **Krótki czas działania:** darmowe proxy szybko przestają działać. Sprawdzaj je tuż przed użyciem.
-- **Bezpieczeństwo:** darmowymi serwerami proxy zarządzają nieznajomi. Proxy Workbench nigdy nie prosi o kod logowania ani hasło do Telegrama ([FAQ Telegrama](https://telegram.org/faq)). Telegram nadal sam szyfruje wiadomości.
+- **Bezpieczeństwo:** darmowymi serwerami proxy zarządzają nieznane osoby. Proxy Workbench nigdy nie prosi o kod logowania ani hasło do Telegrama ([FAQ Telegrama](https://telegram.org/faq)). Telegram nadal sam szyfruje wiadomości.
 - **Własne proxy:** jeśli masz własną listę SOCKS5 albo MTProto, zobacz [Przenoszenie własnych ustawień SOCKS5 i MTProto](../gateway/telegram-profile.md).
 
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

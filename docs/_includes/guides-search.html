@@ -1,0 +1,33 @@
+{%- assign gs_lang = lang | default: "en" -%}
+{%- assign gs_tree = "start/it-does-not-work.html#tree" -%}
+{%- unless gs_lang == "en" -%}{%- capture gs_tree -%}start/it-does-not-work.{{ gs_lang }}.html#tree{%- endcapture -%}{%- endunless -%}
+{%- assign gs_mail = site.data.contacts.mail | default: "contact@proxyworkbench.com" | strip -%}
+{%- if gs_lang == "ru" -%}
+  {%- assign gs_label = "Что случилось или что хотите сделать?" -%}
+  {%- assign gs_clear = "Очистить" -%}
+  {%- assign gs_empty = "Ничего не нашлось." -%}
+  {%- assign gs_ask = "Ответьте на три вопроса" -%}
+  {%- assign gs_write = "Написать нам" -%}
+{%- else -%}
+  {%- assign gs_label = "What happened or what do you want to do?" -%}
+  {%- assign gs_clear = "Clear" -%}
+  {%- assign gs_empty = "Nothing found." -%}
+  {%- assign gs_ask = "Answer three questions" -%}
+  {%- assign gs_write = "Write to us" -%}
+{%- endif -%}
+<div class="guides-search" id="guides-search" data-index="{{ '/assets/guides/' | append: gs_lang | append: '.json' | relative_url }}?v={{ version }}" data-lang="{{ gs_lang }}" data-base="{{ '/' | relative_url }}">
+  <label class="guides-search-label" for="guides-search-input">{{ gs_label }}</label>
+  <div class="guides-search-bar">
+    <input id="guides-search-input" class="guides-search-input" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="{{ gs_label }}" aria-controls="guides-search-list" aria-describedby="guides-search-status">
+    <button type="button" class="guides-search-clear" id="guides-search-clear" aria-label="{{ gs_clear }}" hidden>×</button>
+  </div>
+  <p id="guides-search-status" class="guides-search-status" role="status" aria-live="polite"></p>
+  <ul id="guides-search-list" class="guides-search-list" hidden></ul>
+  <div id="guides-search-empty" class="guides-search-empty" hidden>
+    <p>{{ gs_empty }}</p>
+    <div class="guides-search-actions">
+      <a class="station" href="{{ gs_tree | relative_url }}">{{ gs_ask }}</a>
+      <a class="station" href="mailto:{{ gs_mail }}">{{ gs_write }}</a>
+    </div>
+  </div>
+</div>

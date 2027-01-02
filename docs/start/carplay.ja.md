@@ -22,6 +22,6 @@ order: 14.7
 
 ## それでも車が iPhone を見つけられないとき
 
-iPhone と車を再起動します。ペアリングし直す場合は、<b>設定 → 一般 → CarPlay</b>を開き、車を選んで<b>この車の登録を解除</b>をタップします。車の説明書に従って CarPlay を設定し直してください。VPN アプリがオンのままワイヤレス CarPlay につながらないときは、アプリが本来のアドレスを使うことに同意できる場合に限り、駐車中に [VPN をオフ](turn-off-vpn.ja.md)にして試します。CarPlay を確かめたら VPN をオンに戻してください。
+iPhone と車を再起動します。ペアリングし直す場合は、<b>設定 → 一般 → CarPlay</b>を開き、車を選んで<b>この車の登録を解除</b>をタップします。車の説明書に従って CarPlay を設定し直してください。VPN アプリがオンのままワイヤレス CarPlay につながらないときは、アプリから本来のアドレスが見えても問題ない場合のみ、駐車中に [VPN をオフ](turn-off-vpn.ja.md)にして試します。CarPlay の接続を確かめたら VPN をオンに戻してください。
 
 うまくいかない場合は、AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

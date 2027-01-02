@@ -21,8 +21,8 @@ order: 14.8
 
 [Mini App · VPN سیٹ کریں](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
 
-1. **1. ایپ انسٹال کریں** · [App Store سے sing-box انسٹال کریں](https://apps.apple.com/app/id6785326793)
-2. **ملک منتخب کریں** (`/country`) → **sing-box میں شامل کریں** → Safari.
+1. **ایپ انسٹال کریں** · [App Store سے sing-box انسٹال کریں](https://apps.apple.com/app/id6785326793)
+2. **ملک منتخب کریں** (`/country`) → **sing-box میں شامل کریں** → Safari۔
 3. **تمام ممالک** رہنے دیں یا **ملک منتخب کریں** پر ٹیپ کریں۔ **sing-box میں شامل کریں** اور پھر **Open** پر ٹیپ کر کے پروفائل شامل کرنے کی تصدیق کریں۔ sing-box میں **Import** اور پھر **Create** پر ٹیپ کریں۔
 4. پہلی بار sing-box میں **Install Network Extension** اور پھر **Allow** پر ٹیپ کریں اور اپنے iPhone کا passcode درج کریں۔ نیا پروفائل منتخب کریں اور ▶︎ پر ٹیپ کریں۔ سیٹ اپ کے صفحے پر **VPN چیک کریں** پر ٹیپ کریں۔
 

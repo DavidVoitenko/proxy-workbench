@@ -64,7 +64,7 @@ async def use(service, job, confirm, agree):
     agreed(agree)
     place, options, choice = service.confirm.take('stealth', confirm)
     if direct(service, job) != options or service.place() != place:
-        raise UnblockError('settings_changed')
+        raise UnblockError('stale_review')
     if service.private.get('selected') not in (None, choice[0]):
         raise UnblockError('invalid_selection')
     if choice[1] == 'records' and options['mode'] == 'blocked':
@@ -73,6 +73,6 @@ async def use(service, job, confirm, agree):
     settings = dict(options, once=True, stealth=choice, use_desync=choice[1] == 'records')
     await service.auto.leave()
     if direct(service, job) != options or service.place() != place:
-        raise UnblockError('settings_changed')
+        raise UnblockError('stale_review')
     service.connection.start(settings)
     return dict(applied=True)

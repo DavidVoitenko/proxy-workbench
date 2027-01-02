@@ -89,7 +89,7 @@ Menyu adları modeldən və ildən asılı olaraq bir qədər fərqlənir. `step
 
 - *Bu cihaz VPN-dən keçir*, ölkə və gecikmə ilə.
 - *Bu cihaz VPN-dən keçmir*, və nə daxil etməli olduğu.
-- *Hazırda heç bir server işləmir*, və cihazın bağlı olduğu və ya birbaşa getdiyi.
+- *Hazırda heç bir server işləmir*, və cihazın qapalı qaldığı və ya birbaşa getdiyi.
 
 Səhifə yalnız göstərir. Orada basılacaq heç nə yoxdur və yalnız konteynerdən istifadə edə bilən cihazlar üçün açılır.
 
@@ -124,9 +124,9 @@ Bütün ayarlar `.env` faylına yazılır. Cihaz ünvanı ilə göstərilir, bir
 PW_VPN_DIRECT_WHEN_DOWN='192.168.1.70'
 ```
 
-Server işləyərkən televizor hamı kimi VPN-dən keçir. Heç biri işləmədikdə birbaşa internetə çıxır, digər bütün cihazlar isə bağlı qalır. Keçid təxminən bir dəqiqə çəkir və server qayıdan kimi televizor yenidən onunla gedir. Birbaşa gedərkən saytlar əsl ünvanınızı görür və sizdə bloklananlar açılmır.
+Server işləyərkən televizor hamı kimi VPN-dən keçir. Heç biri işləmədikdə birbaşa internetə çıxır, digər bütün cihazlar isə qapalı qalır. Keçid təxminən bir dəqiqə çəkir və server qayıdan kimi televizor yenidən onunla gedir. Birbaşa gedərkən saytlar əsl ünvanınızı görür və sizdə bloklananlar açılmır.
 
-`PW_VPN_DEVICES` siyahısında da olan cihaz bağlı qalır: həmin siyahı "yalnız VPN ilə" deməkdir. Konteynerin özü söndürüldükdə ondan istifadə edən heç bir cihazda internet olmur.
+`PW_VPN_DEVICES` siyahısında da olan cihaz qapalı qalır: həmin siyahı "yalnız VPN ilə" deməkdir. Konteynerin özü söndürüldükdə ondan istifadə edən heç bir cihazda internet olmur.
 
 ### Uşaq rejimi
 
@@ -144,7 +144,7 @@ Bu cihazlar üçün konteyner böyüklər üçün saytları rədd edir: ictimai 
 PW_VPN_BLOCK_ADS='yes'
 ```
 
-Kompüterdəki proqramda **Block ads and trackers** (Reklamları və izləyiciləri blokla) açarı ilə eyni siyahıdan istifadə edərək konteyner bütün cihazlar üçün reklam və izləyici adlarını rədd edir. Bu, reklam bloklayıcısı quraşdırıla bilməyən televizorlarda kömək edir. YouTube-da olduğu kimi video ilə eyni ünvandan gələn reklamlar qalır. Bir tətbiq işləməyi dayandırarsa, sətri silin.
+Kompüterdəki proqramda **Reklam və izləyiciləri blokla** açarı ilə eyni siyahıdan istifadə edərək konteyner bütün cihazlar üçün reklam və izləyici adlarını rədd edir. Bu, reklam bloklayıcısı quraşdırıla bilməyən televizorlarda kömək edir. YouTube-da olduğu kimi video ilə eyni ünvandan gələn reklamlar qalır. Bir tətbiq işləməyi dayandırarsa, sətri silin.
 
 ### Oyunlar
 

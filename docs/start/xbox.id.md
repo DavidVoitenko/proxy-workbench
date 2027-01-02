@@ -15,14 +15,12 @@ Xbox Series X|S dan Xbox One tidak memiliki setelan proxy di menu jaringannya. D
 
 **Yang Anda perlukan:** Xbox Series X|S atau Xbox One, serta komputer Windows yang menjalankan Proxy Workbench atau router dengan server Anda sendiri.
 
-**Tombol yang Anda perlukan: Entire computer** (Seluruh komputer)
+**Tombol yang Anda perlukan: Seluruh komputer**
 
 ## Hotspot seluler di komputer Windows
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
-
-1. Buka Proxy Workbench di Windows, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download). Tekan **Connect** (Hubungkan).
-2. Buka **All ways and settings** (Semua cara dan setelan), lalu aktifkan **Entire computer** (Seluruh komputer). Tekan **Yes** (Ya) saat Windows meminta izin, dan tunggu hingga muncul **All browsers and apps** (Semua browser dan aplikasi). Lihat [pilih apa yang melewati VPN](whole-computer.id.md).
+1. Buka Proxy Workbench di Windows, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download). Tekan **Hubungkan**.
+2. Buka **Semua cara dan setelan**, lalu aktifkan **Seluruh komputer**. Tekan **Yes** (Ya) saat Windows meminta izin, dan tunggu hingga muncul **Semua browser dan aplikasi**. Lihat [pilih apa yang melewati VPN](whole-computer.id.md).
 3. Di Windows buka **Setelan → Jaringan & internet → Hotspot seluler** (Mobile hotspot). Pilih koneksi internet yang akan dibagikan, pilih Wi-Fi, catat nama jaringan dan kata sandinya, lalu aktifkan Hotspot seluler.
 4. Di Xbox tekan tombol Xbox, buka Profile & system → Settings → General → Network settings, lalu hubungkan ke jaringan Wi-Fi Windows tersebut.
 
@@ -32,19 +30,19 @@ Pada beberapa versi Windows, Hotspot seluler membagikan adaptor Wi-Fi atau Ether
 
 ## Kabel Ethernet dari komputer Windows
 
-1. Hubungkan Xbox ke komputer Windows dengan kabel Ethernet. Biarkan **Entire computer** (Seluruh komputer) tetap aktif di Proxy Workbench.
+1. Hubungkan Xbox ke komputer Windows dengan kabel Ethernet. Biarkan **Seluruh komputer** tetap aktif di Proxy Workbench.
 2. Di Windows tekan Win+R, ketik `ncpa.cpl`, lalu tekan Enter. Buka Properties dari adaptor jaringan VPN yang aktif, buka tab Sharing, izinkan pengguna jaringan lain terhubung melalui koneksi internet komputer ini, lalu pilih adaptor Ethernet yang terhubung ke Xbox.
 3. Di Xbox buka Profile & system → Settings → General → Network settings → Advanced settings. Biarkan IP settings dan DNS settings tetap pada Automatic.
 
 ## Router
 
-Ini adalah cara paling andal untuk Xbox, dan komputer boleh dimatikan. Anda memerlukan [server Anda sendiri](i-have-a-key.id.md). Di Proxy Workbench buka **All ways and settings → Connect a phone, a TV, a console or a router** (Semua cara dan setelan → Hubungkan ponsel, TV, konsol, atau router) → **Router**, lalu simpan file untuk WireGuard atau OpenClash. Lihat [TV, konsol, atau router](tv-console-router.id.md) dan [penyiapan router](../phone/other-devices.md#router).
+Ini adalah cara paling andal untuk Xbox, dan komputer boleh dimatikan. Anda memerlukan [server Anda sendiri](i-have-a-key.id.md). Di Proxy Workbench buka **Semua cara dan setelan → Hubungkan ponsel, TV, konsol, atau router → Router**, lalu simpan file untuk WireGuard atau OpenClash. Lihat [TV, konsol, atau router](tv-console-router.id.md) dan [penyiapan router](../phone/other-devices.md#router).
 
 Jika Anda memiliki komputer Linux yang selalu menyala dan terhubung ke router lewat kabel Ethernet dengan Docker, Anda juga dapat memakai [VPN untuk seluruh rumah](home-gateway.id.md): arahkan IP, Gateway, dan DNS Xbox ke kontainer itu tanpa mengubah router. Untuk permainan daring dan obrolan suara lewat UDP, server Anda sendiri tetap lebih baik daripada server gratis.
 
 ## Xbox Cloud Gaming
 
-Menurut [persyaratan Microsoft](https://support.xbox.com/en-US/help/games-apps/cloud-gaming/getting-started-cloud-gaming), cloud gaming memerlukan kecepatan unduh minimal 20 Mbps (hingga 18 Mbps untuk 1080p dan hingga 30 Mbps untuk 1440p), latensi rendah, dan paket hilang rendah melalui Ethernet atau Wi-Fi 5 GHz. Di komputer periksa [Kecepatan dan alamat](check-connection.id.md); di Android buka **Lainnya → Permainan dan panggilan** dan **Lainnya → Kecepatan dan alamat** ([Android](phone-android.id.md)). Server gratis jarang menjaga aliran tetap stabil; gunakan [server Anda sendiri](i-have-a-key.id.md).
+Menurut [persyaratan Microsoft](https://support.xbox.com/en-US/help/games-apps/cloud-gaming/getting-started-cloud-gaming), cloud gaming memerlukan kecepatan unduh minimal 20 Mbps (hingga 18 Mbps untuk 1080p dan hingga 30 Mbps untuk 1440p), latensi rendah, dan kehilangan paket rendah melalui Ethernet atau Wi-Fi 5 GHz. Di komputer periksa [Kecepatan dan alamat](check-connection.id.md); di Android buka **Lainnya → Permainan dan panggilan** dan **Lainnya → Kecepatan dan alamat** ([Android](phone-android.id.md)). Server gratis jarang menjaga aliran tetap stabil; gunakan [server Anda sendiri](i-have-a-key.id.md).
 
 ## Cara melihat apakah ini berhasil
 

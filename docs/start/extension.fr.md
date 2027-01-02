@@ -18,7 +18,7 @@ Cette extension est conçue pour un ordinateur où rien ne peut être installé.
 ## Télécharger l’archive
 
 - Pour Chrome, Edge, Brave et Opera : [proxy-workbench-extension-chrome.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-chrome.zip)
-- Pour Firefox 109 ou une version plus récente : [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
+- Pour Firefox 109 ou une version plus récente, y compris Firefox 115 ESR : [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
 
 Les boutiques des navigateurs n’ont pas encore l’extension, vous devez donc la charger manuellement. Vous n’avez besoin ni de Python ni d’un autre programme. Si le téléchargement ne démarre pas, récupérez les mêmes fichiers [sur GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension).
 
@@ -47,11 +47,15 @@ Les variantes de Chrome ont besoin de Manifest V3 et de l’autorisation de cont
 
 ## Installer dans Firefox
 
+La même archive fonctionne avec Firefox 115 ESR sur Windows 7, 8 et 8.1 ainsi que sur les anciens Mac. Firefox accorde l’accès à tous les sites dès l’installation pour que l’extension puisse acheminer les requêtes. Vous n’avez pas à autoriser chaque site séparément. Le proxy reste désactivé tant que vous ne cliquez pas sur **Se connecter**.
+
 1. Décompressez l’archive dans un dossier.
 2. Ouvrez `about:debugging#/runtime/this-firefox`.
 3. Cliquez sur **Charger un module complémentaire temporaire** et choisissez le fichier `manifest.json` de ce dossier.
 
 Firefox ne garde un module complémentaire chargé de cette façon que jusqu’à la fermeture du navigateur. Après chaque démarrage, chargez de nouveau `manifest.json`. Cela restera ainsi jusqu’à ce que l’extension soit dans la boutique.
+
+Pour mettre à jour l’extension, déconnectez-vous, remplacez les fichiers dans le même dossier puis cliquez sur **Actualiser** sur la carte de l’extension dans `about:debugging#/runtime/this-firefox`. Conservez le même profil de navigateur et laissez le module installé pour garder vos réglages et vos listes de sites.
 
 ## Utiliser l’extension
 
@@ -75,6 +79,23 @@ Firefox ne garde un module complémentaire chargé de cette façon que jusqu’�
 3. Vérifiez votre choix, cliquez sur **Se connecter** et rechargez la page. Cliquez de nouveau sur une sélection avant de vous connecter pour l’annuler. **Se déconnecter** rétablit les réglages précédents du navigateur. Fermer un onglet sélectionné déconnecte aussi le proxy.
 4. Pour une liste enregistrée, ouvrez **Paramètres → Sites indiqués uniquement**. Choisissez **Vidéo**, **IA**, **Réseaux sociaux** ou des services individuels. Ajoutez vos propres domaines, un par ligne, et cliquez sur **Enregistrer**. Les changements s’appliquent à la connexion suivante. Pour revenir au mode normal, sélectionnez **Tous les sites** et vérifiez les exceptions.
 
+## Choisir un pays pour un site ou un onglet
+
+Sous **Gratuits vérifiés**, cliquez sur **Actualiser la liste**. Le menu **Pays** affiche les codes à deux lettres à côté des noms. Le pays correspond à la dernière vérification de la liste ; la sortie a pu changer depuis.
+
+1. Ouvrez **Paramètres → Pays par site**. Saisissez un domaine, une espace et un code pays. Mettez une ligne par domaine, jusqu’à 20 domaines.
+2. Cliquez sur **Enregistrer**. Les règles s’appliquent à la connexion suivante. Elles incluent les sous-domaines. Un sous-domaine plus précis est prioritaire. **Contourner le proxy** est prioritaire sur les deux.
+3. Dans **Sites indiqués uniquement**, les domaines avec un pays passent aussi par le proxy. **Ce site uniquement** et **Cet onglet uniquement** utilisent le choix de pays principal. Pour supprimer une règle, effacez sa ligne et enregistrez.
+4. Chrome et Edge appliquent une règle de domaine à tous les onglets. Dans Firefox, connectez-vous en mode **Tous les sites**, ouvrez un onglet et cliquez sur l’icône de l’extension. Choisissez **Pays pour cet onglet** et rechargez la page. Vous pouvez utiliser des pays différents pour le même site dans deux onglets.
+
+Dans Firefox, le badge affiche le code du pays choisi pour l’onglet. Les requêtes de cet onglet utilisent son pays avant toute règle de site. Les exceptions continuent de s’appliquer. Les requêtes sans identifiant d’onglet suivent les règles générales. Choisissez **Utiliser les réglages du site et du navigateur** pour annuler ce choix. Fermer l’onglet ou vous déconnecter efface aussi ce choix. Vous pouvez configurer jusqu’à 20 onglets à la fois.
+
+Le navigateur reçoit jusqu’à quatre adresses dans le même pays pour un site ou un onglet. Si elles échouent, la page peut cesser de se charger. L’extension ne propose ni connexion directe ni autre pays pour cette règle. Si un nouveau choix d’onglet n’a aucune adresse disponible, l’extension signale le problème et garde le choix précédent.
+
+## Utiliser la passerelle de l’application de bureau
+
+Si la passerelle HTTP fonctionne déjà dans Proxy Workbench, choisissez **Passerelle locale**, vérifiez l’hôte et le port par rapport à l’application de bureau, puis cliquez sur **Se connecter** dans l’extension. L’extension ne cherche pas l’application et ne la lance pas. Changez la sortie dans les réglages de la passerelle. Cliquez sur **Se déconnecter** pour rétablir les réglages de votre navigateur.
+
 ## Transférer des règles depuis SwitchyOmega ou ZeroOmega
 
 1. Dans l’ancienne extension, choisissez « Import/Export -> Make backup ». Gardez ce fichier privé.
@@ -86,13 +107,13 @@ Firefox ne garde un module complémentaire chargé de cette façon que jusqu’�
 
 Sauvegardez d’abord Omega. Dans l’application de bureau, vérifiez l’adresse et le port de votre passerelle HTTP en cours d’exécution. Dans SwitchyOmega ou ZeroOmega, créez un profil « Proxy », saisissez HTTP, `127.0.0.1` et ce port, appliquez les changements et sélectionnez le profil. Une seule extension doit contrôler le proxy.
 
-Pour ZeroOmega, vous pouvez [télécharger un profil de passerelle](../gateway/omega-profile.md#download-from-desktop) sous « Passerelle -> Developer tools -> ZeroOmega ». Choisissez de conserver les paramètres existants, vérifiez les changements et chargez le nouveau fichier avec « Import/Export -> Restore from file ». La restauration remplace les paramètres. Pour revenir en arrière, restaurez la sauvegarde d’origine et sélectionnez le profil précédent.
+Pour ZeroOmega, vous pouvez [télécharger un profil de passerelle](../gateway/omega-profile.md#download-from-desktop) sous « Passerelle -> Outils de développement -> ZeroOmega ». Choisissez de conserver les paramètres existants, vérifiez les changements et chargez le nouveau fichier avec « Import/Export -> Restore from file ». La restauration remplace les paramètres. Pour revenir en arrière, restaurez la sauvegarde d’origine et sélectionnez le profil précédent.
 
 ## Mots de passe de proxy dans Chrome
 
 Sous **Mon proxy**, sélectionnez HTTP et saisissez l’hôte, le port, l’identifiant et le mot de passe. Cliquez sur **Autoriser l’authentification du proxy**. L’accès à tous les sites permet au navigateur de signaler les demandes d’identification du proxy pour n’importe quelle destination. L’extension répond uniquement à l’hôte et au port du proxy sélectionné, une fois par requête. Vérifiez vos informations en cas de refus. Chrome ne prend pas en charge cette méthode de connexion pour SOCKS5.
 
-Le profil du navigateur enregistre ces informations. Pour garder le mot de passe dans l’application de bureau, utilisez **Passerelle** avec un port local privé sans mot de passe. Gardez ce port fermé aux autres appareils.
+Le profil du navigateur enregistre ces informations. Pour garder le mot de passe dans l’application de bureau, utilisez **Passerelle locale** avec un port local privé sans mot de passe. Gardez ce port fermé aux autres appareils.
 
 ## Ce que voient les sites
 
@@ -100,13 +121,17 @@ Ouvrez **Ce que voient les sites** pour le fuseau horaire et les langues du navi
 
 La vérification WebRTC recherche des adresses locales sans serveur externe. Le navigateur peut afficher un nom en `.local` ou masquer les adresses. Un résultat vide ne garantit pas la protection. **Limiter WebRTC pendant la connexion** contrôle le réglage du navigateur pour tous les onglets. Décochez la case pour retirer la restriction de l’extension.
 
+Firefox propose aussi **Désactiver WebRTC pendant la connexion. Les appels peuvent être interrompus.** Ce réglage s’applique à tous les onglets, y compris les exceptions. Il est décoché au départ. Décochez-le ou déconnectez-vous pour rétablir le réglage précédent. Chrome et Edge permettent à l’extension de limiter le trafic WebRTC sur UDP.
+
+Si votre navigateur ne propose pas de réglage WebRTC, l’extension remplace cette case par une courte explication.
+
 ## À savoir
 
 - **Ce navigateur uniquement.** L’extension ne modifie pas tout l’ordinateur et n’est pas un VPN système. Les autres programmes accèdent directement à Internet.
 - **Serveurs d’inconnus.** Les proxys gratuits appartiennent à des inconnus. Leur propriétaire voit les sites que vous ouvrez. N’y saisissez pas de mots de passe et n’y ouvrez pas votre banque.
 - **HTTPS uniquement.** Seules les adresses `https://` et `wss://` passent par un proxy gratuit. Les pages `http://` sans chiffrement sur les sites sélectionnés sont bloquées.
 - **WebRTC.** Lorsque la case est cochée, l’extension règle `webRTCIPHandlingPolicy` sur `disable_non_proxied_udp` si le navigateur l’autorise. Si une règle du navigateur bloque ce réglage, WebRTC peut tout de même révéler votre adresse réelle.
-- **Pays affichés.** Le fichier `proxies.txt` n’indique pas le pays de chaque ligne. Si les métadonnées ne donnent que le nombre de proxys par pays, l’extension le précise.
+- **Pays affichés.** Les pays proviennent de `proxies/countries.json` ou d’indications propres à chaque adresse. Le nombre total de proxys par pays ne suffit pas à lui seul pour identifier un proxy dans le pays choisi.
 - **Stockage local.** Les réglages et les règles restent dans le navigateur. Les listes et les vérifications utilisent des services externes.
 
 ## Si ça n’a pas marché
@@ -114,7 +139,7 @@ La vérification WebRTC recherche des adresses locales sans serveur externe. Le 
 - **Le mode développeur ne peut pas être activé.** La personne qui gère cet ordinateur l’a interdit, et l’extension ne peut pas y être chargée.
 - **Aucun proxy fonctionnel trouvé.** L’extension a essayé jusqu’à 12 adresses, puis désactivé le proxy. Essayez un autre pays, cliquez sur **Actualiser la liste** ou réessayez plus tard.
 - **Impossible de charger la liste de proxys depuis GitHub ou ses miroirs.** Ce réseau bloque GitHub et ses miroirs. Utilisez **Mon proxy** ou **Passerelle locale**.
-- **Un proxy cesse de fonctionner en cours d’utilisation.** Avec les proxys gratuits, l’extension essaie le suivant et actualise le badge (`...` pendant la recherche, `ON` quand la connexion fonctionne, `X` en cas d’échec). Votre propre proxy et la passerelle locale ne basculent jamais sur le serveur d’un inconnu.
+- **Un proxy cesse de fonctionner en cours d’utilisation.** L’extension cherche un autre proxy gratuit de remplacement. Le badge affiche `...` pendant la recherche, `ON` quand la connexion fonctionne et `X` si la connexion initiale échoue. Si aucun remplacement ne fonctionne, `STOP` indique que le trafic du proxy principal est mis en pause. L’extension réessaie chaque minute. Les règles par pays et les exceptions continuent de s’appliquer. Cliquez sur **Se déconnecter** pour rétablir les réglages de votre navigateur. Votre propre proxy et la passerelle locale ne basculent jamais sur le serveur d’un inconnu.
 - **Votre banque ou un site local ne fonctionne pas.** Ajoutez son domaine à **Contourner le proxy**, puis cliquez sur **Enregistrer**.
 - **Votre proxy avec mot de passe ne fonctionne pas.** Vérifiez l’identifiant et le mot de passe, puis cliquez sur **Autoriser l’authentification du proxy**.
 - **Vous avez besoin d’un VPN pour tout l’ordinateur.** Utilisez l’application Proxy Workbench pour ordinateur : [Ouvrir les sites bloqués en appuyant sur un bouton](connect.fr.md).

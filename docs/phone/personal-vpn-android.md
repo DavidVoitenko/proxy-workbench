@@ -317,7 +317,7 @@ casting to a TV may stop working. The private pool never starts this way.
 
 ### Check speed, address and leaks
 
-While you are connected, tap **Speed and address** in **More**, or one of the two graphs on the main page, and then **Check**.
+While you are connected, tap **Speed and cleanliness** in **More**, or one of the two graphs on the main page, and then **Check**.
 Three cards fill one after another. It takes about half a minute and up to 25 MB, and on mobile data the app asks first.
 
 | Card | What it measures |
@@ -327,7 +327,7 @@ Three cards fill one after another. It takes about half a minute and up to 25 MB
 | Leaks | Whether your real address, its IPv6 twin or the lookup of site names goes past the VPN, and whether Android sends everything into it |
 
 There is no score, only facts, under **More details**. **Looks like a VPN** is normal for a free server: ChatGPT and shops may ask
-you to prove that you are not a robot. When a card is bad, **Another server** opens the list of countries. The last result
+you to prove that you are not a robot. When a card is bad, **Choose a country** opens the list of countries. The last result
 stays on the page with its time and without any address, and the list of your servers shows the measured speed. When you are
 connected without a server, the page measures the speed and says that sites see your own address, which goes to none of the services.
 
@@ -492,7 +492,11 @@ version for every system is, so that phone needs internet. **Send the link** han
 
 **GitHub does not open?** is the second way, for a phone without internet or where GitHub is closed:
 
-* **Send as a file** hands the installed APK to Bluetooth, Quick Share or a messenger.
+* **Which device is it for?** A phone holds only the package for itself. For a TV, a TV box, an old phone or a Chromebook choose
+  that kind and tap **Download the file** once. The app takes the package of its own version from the places of the updates,
+  compares it with the checksum list of the release, lets Android confirm the signature and keeps it until the next version.
+  A file that was changed or signed by somebody else is deleted. The page also says how much space the other device needs.
+* **Send as a file** hands this APK to Bluetooth, Quick Share or a messenger.
 * **Share over Wi-Fi** opens a page for a phone in your Wi-Fi or hotspot. It
   works for 15 minutes and only while you keep the app open.
 

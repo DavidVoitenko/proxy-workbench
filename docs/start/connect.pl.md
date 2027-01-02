@@ -11,7 +11,7 @@ order: 1
 
 [English](connect.md)
 
-To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka działającego sposobu. Nie potrzebujesz konta ani niczego konfigurować.
+To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka działającego sposobu. Nie potrzebujesz konta ani żadnych ustawień.
 
 **Potrzebny przycisk: Połącz**
 
@@ -31,8 +31,8 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 
 [Trzy pytania i jeden krok](it-does-not-work.pl.md#tree)
 
-- **„Jeszcze nie”.** Internet działa, ale ta sieć zablokowała wszystkie sposoby znalezione przez aplikację. Naciśnij **Spróbuj ponownie**.
-- **Nie pomogło.** Zostaw aplikację otwartą i połącz się z inną siecią Wi-Fi albo z hotspotem telefonu. W ciągu półtorej godziny aplikacja zauważy nową sieć i sama ponowi wyszukiwanie. Nic się nie dzieje? Naciśnij **Spróbuj ponownie**.
+- **„Jeszcze się nie udało”.** Internet działa, ale ta sieć zablokowała wszystkie sposoby znalezione przez aplikację. Naciśnij **Spróbuj ponownie**.
+- **Nie pomogło.** Zostaw aplikację otwartą i połącz się z inną siecią Wi-Fi albo z hotspotem telefonu. Przez półtorej godziny aplikacja będzie wykrywać nową sieć i sama ponawiać wyszukiwanie. Nic się nie dzieje? Naciśnij **Spróbuj ponownie**.
 - **„Ta sieć wymaga najpierw zalogowania lub opłaty”.** Otwórz dowolną stronę w przeglądarce i wykonaj te czynności. Wyszukiwanie będzie kontynuowane automatycznie.
 - **Nic nie pomaga.** Spróbuj ponownie później albo połącz się z inną siecią. Darmowe serwery pojawiają się i znikają. Jeśli masz kupione proxy, [połącz się przez nie](own-proxy.pl.md).
 - **Jedna strona nadal się nie otwiera.** Naciśnij **Wszystkie sposoby i ustawienia**, potem **Sprawdź, dlaczego strona się nie otwiera**, i [wpisz jej adres](site-does-not-open.pl.md).
@@ -43,6 +43,7 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 ## Co jeszcze możesz zrobić
 
 - **Wybrać kraj.** Naciśnij **Kraj**. Na początku wybrany jest **Najszybszy**. Gdy masz połączenie, naciśnij kartę z nazwą kraju.
+- **Prosty widok i kolejne kroki.** Pierwszy ekran przypomina, że obie części pozostają w menu, a stronę startową można zmienić na dole okna. **Prosty widok** zostawia jeden duży przycisk połączenia i komunikaty bezpieczeństwa. Puste ekrany i komunikaty o błędach pokazują jeden wyraźny przycisk z kolejnym krokiem.
 - **Nie robić nic, gdy serwer przestanie działać.** Aplikacja sama przejdzie do następnego. Jeśli nie odpowiada żaden z Twoich serwerów ani proxy, aplikacja najpierw zapyta, zanim użyje serwera obcej osoby. Dopóki nie odpowiesz, żadna strona się nie otworzy.
 - **Zamknąć stronę.** Połączenie pozostanie aktywne. Aby się rozłączyć, ponownie otwórz Proxy Workbench. Na Macu możesz to zrobić również z menu obok zegara.
 - **Uruchomić komputer ponownie.** Włącz **Łącz po uruchomieniu komputera** w sekcji **Wszystkie sposoby i ustawienia → Wybierz, które strony idą przez połączenie**. Aplikacja uruchomi się wtedy i połączy ponownie. Gdy włączony jest **Cały komputer**, naciśnij **Połącz** samodzielnie: system za każdym razem poprosi o zgodę.
@@ -67,7 +68,7 @@ curl -fsSL https://proxyworkbench.com/install.sh | sh
 irm https://proxyworkbench.com/install.ps1 | iex
 ```
 
-Skrypt wybiera najnowsze wydanie dla Twojego komputera i sprawdza jego sumę SHA-256 na GitHubie. Nie weryfikuje to wydawcy. Na Macu poszukaj aplikacji w `~/Applications` i [przeczytaj ostrzeżenie przy pierwszym uruchomieniu](../program/download-warnings.md). Na Linuksie dodaje wpis w menu i `~/.local/bin/proxy-workbench`. W Windows uruchamia instalator dla Twojego konta.
+Skrypt wybiera najnowsze wydanie dla Twojego komputera i sprawdza jego sumę SHA-256 na GitHubie. Nie weryfikuje to wydawcy. Na Macu poszukaj aplikacji w `~/Applications` i [przeczytaj ostrzeżenie przy pierwszym uruchomieniu](../program/download-warnings.md). Na Linuksie skrypt dodaje wpis w menu i `~/.local/bin/proxy-workbench`. W Windows uruchamia instalator dla Twojego konta.
 
 - **Podgląd:** zamień `| sh` na `| PW_DRY_RUN=1 sh`. W PowerShell najpierw uruchom `$env:PW_DRY_RUN='1'`.
 - **Wybór wersji:** w ten sam sposób użyj `PW_VERSION` zamiast `PW_DRY_RUN` oraz numeru, na przykład `4.2.0`, zamiast `1`.

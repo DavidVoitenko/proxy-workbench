@@ -81,6 +81,7 @@ public final class MoveScreen extends Screen {
     @Override public void build() {
         Parts p = new Parts(this);
         p.head(title(), false, true);
+        HomeNetwork.warn(p);
         switch (stage) {
             case MENU: menu(p); break;
             case OLD_LOADING: p.busy(page, t("move_preparing"), this::toMenu); break;
@@ -349,7 +350,7 @@ public final class MoveScreen extends Screen {
             @Override public void failed(String code) {
                 stage = Stage.LOCKED;
                 redraw();
-                app.say(Problem.text("failed".equals(code) ? "invalid_file" : code), Ui.BAD);
+                app.say(Problem.text("failed".equals(code) || code.startsWith("invalid_") ? "invalid_file" : code), Ui.BAD); // it is a file here, never a link
             }
         });
     }
@@ -410,8 +411,11 @@ public final class MoveScreen extends Screen {
         if (ended) {
             ended = false;
             redrawHere();
+        } else if (stage == Stage.OLD_ALONE && sealed != null && !LocalPage.places().isEmpty()) {
+            serve();
+        } else {
+            HomeNetwork.resumed(this);
         }
-        if (stage == Stage.OLD_ALONE && sealed != null && !LocalPage.places().isEmpty()) serve();
     }
 
     @Override public boolean back() {

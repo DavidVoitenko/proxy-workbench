@@ -411,6 +411,8 @@ class Ways(Case):
         offered = field_report.choices()
         self.assertEqual({row['id'] for row in offered['countries']}, set(field_report.COUNTRIES))
         self.assertEqual(sum(len(row['operators']) for row in offered['countries']), len(field_report.OPERATORS))
+        for row in offered['countries']:            # "Other" alone would say nothing about any network.
+            self.assertGreaterEqual(len(row['operators']), 2, row['id'])
         self.assertEqual(sum(len(row['regions']) for row in offered['countries']), len(field_report.REGIONS))
         for row in offered['countries']:
             self.assertIn(f"{row['id']}-other", [item['id'] for item in row['operators']])

@@ -25,11 +25,11 @@ order: 2.1
 | 前台服务及其 VPN 专用类型 | 离开应用后保持连接运行。 |
 | 通知 | 显示连接状态和 VPN 控制按钮。 |
 | 重启后启动 | 检查之前的 VPN 状态，重新连接或提醒您 VPN 已关闭。 |
-| 相机 | 在您要求时扫描二维码。您也可以改为粘贴链接。 |
+| 相机 | 在您主动操作时扫描二维码。您也可以改为粘贴链接。 |
 | 生物识别 | 如果您设置了应用锁，让系统验证您的身份。 |
 | 安装应用包及无需再次提示即可更新 | 向 Android 提供经校验的 Workbench VPN 自身更新。允许后，Android 可自动安装。 |
 
-为了让您选择应用，VPN 会向 Android 查询已安装的应用列表。应用名称只留在您的手机上。[AndroidManifest.xml](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/AndroidManifest.xml) 中的权限列表不包含麦克风、通讯录、短信、位置信息或所有文件访问权限。打开您选定的文件只会授予对该文件的访问权限。有关应用存储和联系的内容，请参阅[隐私](../privacy.md)。
+为了让您选择应用，VPN 会向 Android 查询已安装的应用列表。应用名称只留在您的手机上。[AndroidManifest.xml](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/AndroidManifest.xml) 中的权限列表不包含麦克风、通讯录、短信、位置信息或所有文件访问权限。打开您选定的文件只会授予对该文件的访问权限。有关应用保存的数据以及会连接的地址，请参阅[隐私](../privacy.md)。
 
 ## 如果提示看起来不熟悉
 

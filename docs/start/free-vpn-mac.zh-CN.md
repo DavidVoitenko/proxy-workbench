@@ -2,7 +2,7 @@
 layout: guide
 lang: zh-CN
 title: "免注册免费 Mac VPN（支持 Apple Silicon 与 Intel）"
-description: "在 macOS（Apple Silicon 与 Intel）上使用 Proxy Workbench，无需账号或广告，支持 Safari 和整台 Mac 模式。"
+description: "在 macOS（Apple Silicon 与 Intel）上使用 Proxy Workbench，无账号、无广告，支持 Safari 和整台 Mac 模式。"
 entrance: open
 order: 62
 ---
@@ -35,7 +35,7 @@ Mac 版本目前还没有付费的 Apple Developer 签名，因此即使是正�
 
 ## 能在 Mac 上只选单个应用走 VPN 吗？
 
-不能。macOS 不会可靠地告诉应用是哪个程序发起了连接，因此 Mac 上隐藏了按应用选择的列表。请改在 **选择哪些网站走连接** 下使用 **除以下网站外的全部** 或 **仅我列出的网站**（[详情](whole-computer.zh-CN.md#只让部分网站通过连接)）。
+不能。macOS 无法准确告诉应用是哪个程序发起了连接，因此 Mac 上隐藏了按应用选择的列表。请改在 **选择哪些网站走连接** 下使用 **除以下网站外的全部** 或 **仅我列出的网站**（[详情](whole-computer.zh-CN.md#只让部分网站通过连接)）。
 
 ## 如果还是不行
 
@@ -45,4 +45,4 @@ Mac 版本目前还没有付费的 Apple Developer 签名，因此即使是正�
 - **另一个 VPN 正在运行。** 请先断开其他 VPN，或查看[已连接，但什么都打不开](connected-but-nothing-opens.zh-CN.md)。
 - **程序崩溃后无法上网。** 重新打开 Proxy Workbench 以恢复代理设置，或按[使用 VPN 后修复网络](fix-internet.zh-CN.md)操作。
 
-没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

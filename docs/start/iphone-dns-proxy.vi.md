@@ -32,13 +32,13 @@ Hồ sơ `.mobileconfig` mã hóa các truy vấn DNS qua Cloudflare (`cloudflar
 
 ## Proxy một dòng trong Wi-Fi
 
-Cách này đưa Safari và hầu hết ứng dụng iPhone đi qua kết nối Proxy Workbench trên máy tính mà không cần cài ứng dụng nào trên iPhone ([Apple](https://support.apple.com/guide/iphone/iphd1cf4268/ios)). Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh, nên tên các nút được ghi bằng tiếng Anh kèm nghĩa trong ngoặc.
+Cách này đưa Safari và hầu hết ứng dụng iPhone đi qua kết nối Proxy Workbench trên máy tính mà không cần cài ứng dụng nào trên iPhone ([Apple](https://support.apple.com/guide/iphone/iphd1cf4268/ios)).
 
-1. Trên máy tính, mở **Internet**, nhấn **Connect** (Kết nối) và chờ thấy **You are connected** (Đã kết nối).
-2. Nhấn **All ways and settings** (Tất cả cách và cài đặt) → **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến) → **iPhone** → **Without apps, over this Wi-Fi** (Không cần ứng dụng, qua Wi-Fi này). (Terminal: `proxy-workbench unblock share --wifi`.)
-3. Quét mã QR trên iPhone rồi chạm **Sao chép địa chỉ** (Copy the address).
+1. Trên máy tính, mở **Internet**, nhấn **Kết nối** và chờ thấy **Bạn đã kết nối**.
+2. Nhấn **Tất cả cách và cài đặt** → **Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến** → **iPhone** → **Không cần ứng dụng, qua Wi-Fi này**. (Terminal: `proxy-workbench unblock share --wifi`.)
+3. Quét mã QR trên iPhone rồi chạm **Sao chép địa chỉ**.
 4. Mở **Cài đặt → Wi-Fi**, chạm vào chữ “i” bên cạnh mạng của bạn, mở **Định cấu hình proxy** ở dưới cùng, chọn **Tự động**, dán địa chỉ vào ô **URL** rồi chạm **Lưu**.
-5. Quay lại trang trên điện thoại rồi chạm **Kiểm tra** (Check).
+5. Quay lại trang trên điện thoại rồi chạm **Kiểm tra**.
 
 **Giới hạn:** cách này chỉ hoạt động khi máy tính đang bật trong cùng mạng Wi-Fi (chưa có proxy một dòng từ xa khi không có máy tính bên cạnh). Cuộc gọi, trò chơi, email và một số ứng dụng nhắn tin đi vòng qua máy tính. Khi dùng xong, hãy chuyển **Định cấu hình proxy** về **Tắt**, nếu không các trang web sẽ bị treo khi máy tính đã tắt. Xem thêm chi tiết: [Kết nối iPhone: ba cách](phone-iphone.vi.md#2-không-cần-ứng-dụng-qua-wi-fi-này).
 

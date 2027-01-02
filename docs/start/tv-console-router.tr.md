@@ -13,12 +13,12 @@ order: 16
 
 Bir oyun konsoluna ya da TV'ye her zaman VPN yüklenemez. Proxy, web trafiğini VPN üzerinden geçiren telefonunuzun veya bilgisayarınızın adresidir. Bilgisayarınız, Android telefonunuz veya yönlendiriciniz yardımcı olabilir. Cihazınızı bulun.
 
-| Cihaz | Gerekli olan | Bilgisayar açık kalmalı mı? |
+| Cihaz | Çözüm | Bilgisayar açık kalmalı mı? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.tr.md), [Nintendo Switch ve Switch 2](nintendo-switch.tr.md), proxy ayarı bulunan bir TV | Android telefondan veya bilgisayardan bir adres ve bağlantı noktası | Evet (veya telefon) |
 | [8’den eski bir Android telefon](#old-phone) | Bilgisayardan bir adres ve bağlantı noktası | Evet |
 | [Android TV, Google TV, TV kutuları, Fire TV](android-tv.tr.md) | Uygulamamız doğrudan TV'de | Hayır |
-| [Xbox (Series X, Series S, One)](xbox.tr.md) | Windows erişim noktası, Windows bilgisayardan Ethernet kablosu, yönlendirici veya [kablolu Linux ağ geçidi](home-gateway.tr.md) | Evet ya da yönlendirici / Linux |
+| [Xbox (Series X, Series S, One)](xbox.tr.md) | Windows 11 24H2+ üzerinde tek düğmeyle geçici Wi-Fi, Windows mobil etkin noktası veya Ethernet kablosu, yönlendirici ya da [kablolu Linux ağ geçidi](home-gateway.tr.md) | Evet ya da yönlendirici / Linux |
 | [Apple TV (tvOS)](apple-tv.tr.md) | Ücretsiz bir App Store uygulaması (tvOS 17+), [kablolu Linux ağ geçidi](home-gateway.tr.md), yönlendirici, AirPlay ile yansıtma veya HDMI | Hayır (uygulama/yönlendirici) / Linux |
 | [Android olmayan TV'ler (Samsung, LG)](tv-samsung-lg.tr.md) | HDMI kablosu, tüm ekranı yansıtma, yönlendirici veya [kablolu Linux ağ geçidi](home-gateway.tr.md) (proxy yalnızca nadir modellerde) | Evet ya da yönlendirici / Linux |
 | Evdeki tüm cihazlar | Yönlendirici ve kendi sunucunuz veya [kablolu Linux ağ geçidi](home-gateway.tr.md) | Hayır (yönlendirici) / Linux |
@@ -29,7 +29,7 @@ Cihaza göre kısa kılavuzlar: [PlayStation](playstation.tr.md) · [Nintendo Sw
 
 1. Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlan**'a basın.
 2. **Tüm yöntemler ve ayarlar → Telefon, TV, oyun konsolu veya yönlendirici bağlayın** seçeneğine, ardından **TV ve oyun konsolu** ve **Oyun konsolu veya proxy ayarı olan TV**'ye basın.
-3. **Adresi ve bağlantı noktasını gösterin**'e basın. Bu sayfada **Adres** ve **Bağlantı noktası** görünür (genellikle bağlantı noktası `8888`, `8080` veya `3128`). Parolasız bir ortak Wi-Fi ağındaysanız, bu ağı yabancılarla paylaştığınız için uygulama önce izin ister.
+3. **Adresi ve bağlantı noktasını gösterin**'e basın. Bu sayfada **Adres** ve **Bağlantı noktası** görünür (genellikle bağlantı noktası `8888`, `8080` veya `3128`). Parolasız bir ortak Wi-Fi ağındaysanız, bu ağı yabancılarla paylaştığınız için uygulama önce onay ister.
 4. Konsolda veya TV'de ağ ayarlarını açın, ev ağınızı seçin, proxy sunucusunu açıp bu adresle bağlantı noktasını girin. Kullanıcı adı ve parola alanlarını boş bırakın.
 5. Konsolda internet kontrolünü başlatın. İlk seferinde başarısız olabilir. Bilgisayar cihazın size ait olup olmadığını sorar: **Evet, izin verin**'e basın.
 6. Konsolda kontrolü bir kez daha başlatın.
@@ -58,24 +58,24 @@ Android TV, Google TV veya TV kutusunda Workbench VPN'i doğrudan TV'ye yükleyi
 3. TV'de, konsolda veya tablette ağ ayarlarını açın, aynı Wi-Fi ağına ya da erişim noktasına bağlanın, el ile proxy seçip bu adresi ve bağlantı noktasını girin. Kullanıcı adı ve parolayı boş bırakın.
 4. Cihaz bağlanınca telefon bunun size ait olup olmadığını sorar. **Evet**'e dokunun. Cihaz **İzin verilen cihazlar** altında görünür ve yalnızca bu oturum boyunca izinli kalır.
 
-Mağaza, video ve indirmeler telefon üzerinden geçer (yalnızca TCP). Çevrimiçi oyunlar ve cihaz proxy'sini yok sayan uygulamalar proxy'yi atlar. VPN veya Wi-Fi kesilince paylaşım otomatik durur. İstediğiniz zaman izin verilen bir cihazın yanındaki **Kes**'e veya **Paylaşımı kapat**'a dokunabilirsiniz. Ardından internetin yeniden çalışması için TV ya da konsoldaki proxy'yi kapatın.
+TV veya konsolda proxy ayarıyla mağaza, video ve indirmeler telefon üzerinden geçer (yalnızca TCP). Çevrimiçi oyunlar ve cihaz proxy'sini yok sayan uygulamalar proxy'yi atlar. VPN veya Wi-Fi kesilince paylaşım otomatik durur. İstediğiniz zaman izin verilen bir cihazın yanındaki **Bağlantıyı kes**'e veya **Paylaşımı kapat**'a dokunabilirsiniz. Ardından internetin yeniden çalışması için TV ya da konsoldaki proxy'yi kapatın.
 
 ## Herhangi bir cihazla QR kodu üzerinden VPN paylaşma
 
-1. Çalışan bir VPN bağlantısı sunucu üzerinden açık olan Android telefonda **VPN’i paylaş**'ı açıp paylaşımı başlatın. Telefon bir QR kodu ile yerel adresi ve bağlantı noktasını gösterir.
+1. Bir sunucu üzerinden çalışan VPN bağlantısının açık olduğu Android telefonda **VPN’i paylaş** bölümünü açıp paylaşımı başlatın. Telefon bir QR kodu ile yerel adresi ve bağlantı noktasını gösterir.
 2. Diğer cihazı aynı Wi-Fi ağına veya telefonun erişim noktasına bağlayın.
 3. Telefonda veya tablette kamerayı QR koda tutun. Bu cihaz için adımları ve adresle bağlantı noktasını kopyalayan düğmeleri içeren bir sayfa açılır. Bilgisayar, TV veya konsolda kamera yoktur: adresi ve bağlantı noktasını telefon ekranından yazın.
    - **iPhone ve iPad:** Sayfada gösterilen `/proxy.pac` adresini kullanarak **Ayarlar → Wi-Fi → i → Proxy’yi Yapılandır → Otomatik** adımlarını izleyin veya el ile proxy ayarlayın.
-   - **Başka bir Android telefon:** Gerekirse Workbench VPN'i doğrudan ilk telefondan indirin, ardından bu telefonu sunucu olarak ekleyip bağlanmak için **Bu telefon üzerinden bağlan**'a dokunun. İlk telefonun bağlı olduğu sunucu UDP'yi destekliyorsa aramalar ve çevrimiçi oyunlar da ilk telefon üzerinden çalışır. El ile Wi-Fi proxy ayarlarının adımları da gösterilir.
+   - **Başka bir Android telefon:** Gerekirse Workbench VPN'i doğrudan ilk telefondan indirin, ardından bu telefonu sunucu olarak ekleyip bağlanmak için **Bunun üzerinden bağlan**'a dokunun. İlk telefonun bağlı olduğu sunucu UDP'yi destekliyorsa aramalar ve çevrimiçi oyunlar da ilk telefon üzerinden çalışır. El ile Wi-Fi proxy ayarlarının adımları da gösterilir.
    - **Windows, macOS ve Linux:** Sistem proxy ayarlarında otomatik yapılandırma betiğinin (`/proxy.pac`) adresini kullanın veya el ile proxy ayarlayın.
    - **ChromeOS, TV ve oyun konsolu tarayıcıları:** Adresi ve bağlantı noktasını el ile girin; kullanıcı adıyla parolayı boş bırakın.
 4. Diğer cihaz proxy'yi gerçekten kullanınca ilk telefon cihazın size ait olup olmadığını sorar. Kurulum sayfasını veya `/proxy.pac`'i açmak bu soruyu tetiklemez. Bu oturum için bir kez **Evet**'e dokunun.
 
-`/proxy.pac` dosyası, doğrudan bağlantıya geri dönmeden genel siteleri telefon üzerinden gönderir ve yalnızca ev ağı adreslerini doğrudan bırakır. Tarayıcılar, video ve indirmeler telefon üzerinden geçerken çoğu çevrimiçi oyun ve bazı uygulamalar proxy'yi yok sayıp doğrudan bağlanır. Workbench VPN yüklü başka bir Android telefon ise UDP destekleyen bir sunucuya bağlıyken aramalar ve oyunlar dahil tüm uygulamaları ilk telefon üzerinden gönderir. Paylaşım bitince internetin yeniden çalışması için diğer cihazdaki proxy'yi kapatın.
+`/proxy.pac` dosyası, doğrudan bağlantıya düşmeden genel siteleri telefon üzerinden gönderir ve yalnızca ev ağı adreslerini doğrudan bırakır. Proxy üzerinden tarayıcılar, video ve indirmeler telefon üzerinden geçerken çoğu çevrimiçi oyun ve bazı uygulamalar proxy'yi yok sayıp doğrudan bağlanır. Workbench VPN yüklü başka bir Android telefon ise UDP destekleyen bir sunucuya bağlıyken aramalar ve oyunlar dahil tüm uygulamaları ilk telefon üzerinden gönderir. Paylaşım bitince internetin yeniden çalışması için diğer cihazdaki proxy'yi kapatın.
 
 ## Apple TV, Samsung, LG veya Xbox
 
-- **Xbox (Series X|S, One):** Proxy ayarı yoktur. **Tüm bilgisayar** açıkken Windows mobil erişim noktasını, Windows internet bağlantısı paylaşımıyla Ethernet kablosunu veya yönlendiriciyi kullanın. Ayrıntılar için [Xbox](xbox.tr.md) kılavuzuna bakın.
+- **Xbox (Series X|S, One):** Proxy ayarı yoktur. Windows 11 24H2+ üzerinde Proxy Workbench'teki **VPN’i Wi-Fi üzerinden paylaş** düğmesini (**TV ve oyun konsolu** altında, yönetici olarak çalıştırılır; konsolda elle DNS `1.1.1.1` / `1.0.0.1`), **Tüm bilgisayar** açıkken Windows mobil etkin noktasını, Windows internet bağlantısı paylaşımıyla Ethernet kablosunu veya yönlendiriciyi kullanın. Ayrıntılar için [Xbox](xbox.tr.md) kılavuzuna bakın.
 - **Apple TV (tvOS):** Tüketici modellerinin Wi-Fi ayarlarında el ile proxy menüsü yoktur (yalnızca MDM üzerinden yapılandırma profilleri kullanılabilir). Ücretsiz App Store uygulamaları (tvOS 17+), Linux ev ağ geçidi, AirPlay ile yansıtma, HDMI veya yönlendirici için [VPN üzerinden Apple TV](apple-tv.tr.md) sayfasına bakın.
 - **Samsung (Tizen) ve LG (webOS):** Tüketici modellerinde genellikle proxy menüsü yoktur (yalnızca IP ve DNS ayarları bulunur). Bilgisayarı HDMI kablosuyla bağlayıp tüm ekranı yansıtın.
 - Video oynatıcısındaki yayın veya AirPlay düğmesi işe yaramaz: TV videoyu VPN dışından, doğrudan kendisi yükler. Bunun yerine tüm ekranı yansıtın (bazı ücretli hizmetler yansıtmayı yasaklar).

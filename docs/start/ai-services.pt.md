@@ -35,16 +35,16 @@ Depois que você concordar em usar servidores públicos, o aplicativo também l�
 ## O que os resultados significam
 
 - **Funciona.** O serviço aceita este endereço. O aplicativo não entra na sua conta, então não consegue ver os limites dela.
-- **Indisponível no país deste endereço.** Você precisa de um servidor em outro país.
-- **Este endereço foi recusado.** O país é aceito, mas o serviço bloqueou este endereço específico. Outro pode funcionar.
+- **Não disponível no país deste endereço.** Você precisa de um servidor em outro país.
+- **Recusa este endereço.** O país é aceito, mas o serviço bloqueou este endereço específico. Outro pode funcionar.
 - **O próprio serviço está fora do ar.** Espere e tente de novo.
-- **Não foi possível saber.** Abra o serviço no navegador e confira.
+- **Não está claro.** Abra o serviço no navegador e confira.
 
 **É bom saber.** Usar outro país não muda os termos do serviço, que ainda pode limitar a sua conta. OpenAI e Anthropic publicam listas de países: [ChatGPT](https://help.openai.com/en/articles/7947663-chatgpt-supported-countries), [Claude](https://www.anthropic.com/legal/supported-regions).
 
 ## Se não funcionou
 
-- **“Nenhum recurso do aplicativo conseguiu abrir estes sites.”** Escolha menos serviços e tente de novo. A mensagem informa quais recusaram.
+- **“Estes sites não abriram por nenhum caminho disponível.”** Escolha menos serviços e tente de novo. A mensagem informa quais recusaram.
 - **O aplicativo diz “funciona”, mas o navegador pergunta se você é uma pessoa.** Confirme você mesmo no navegador. O aplicativo não faz isso por você.
 - **Funcionou e parou.** O serviço bloqueou o endereço. Pressione **Encontrar uma forma e conectar** de novo.
 - **Acontece com frequência.** Esses serviços bloqueiam muitos endereços gratuitos. [Seu próprio proxy](own-proxy.pt.md) costuma ser mais estável e mantém o mesmo endereço.

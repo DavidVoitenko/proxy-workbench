@@ -11,7 +11,7 @@ order: 9
 
 [English](one-program.md)
 
-Gra albo program banku nie działa przez VPN? Pozwól mu łączyć się bezpośrednio. Możesz też zrobić odwrotnie: skierować przez VPN tylko jeden program.
+Gra albo program bankowy nie działa przez VPN? Pozwól mu łączyć się bezpośrednio. Możesz też zrobić odwrotnie: skierować przez VPN tylko jeden program.
 
 ## Jeden program bez VPN na komputerze
 
@@ -20,7 +20,7 @@ Gra albo program banku nie działa przez VPN? Pozwól mu łączyć się bezpośr
 3. W sekcji **Programy bez VPN** naciśnij **Wybierz program** i wskaż jego plik. Zmiana zapisze się od razu.
 4. Program uruchamia inny program, na przykład grę z launchera? Dodaj również tamten.
 
-W tych programach strony zobaczą Twój własny adres. Lista nie działa, gdy włączono **Zawsze ukrywaj mój adres**. Na Macu z macOS 27 ten przycisk nie jest dostępny: system nie odróżnia programów. Wybierz **Wszystkie oprócz** i wpisz zamiast tego adresy stron.
+W tych programach strony zobaczą Twój własny adres. Lista jest wstrzymana, gdy włączono **Zawsze ukrywaj mój adres**. Na Macu z macOS 27 ten przycisk nie jest dostępny: system nie odróżnia programów. Wybierz **Wszystkie oprócz** i wpisz zamiast tego adresy stron.
 
 ## Tylko jeden program przez VPN na komputerze
 
@@ -38,7 +38,7 @@ Przeglądarka i wszystkie pozostałe programy będą łączyć się jak dotychcz
 ## Jeśli się nie udało
 
 - **Program nadal łączy się przez VPN.** Zamknij go i uruchom ponownie. W Linuksie wybierz sam program, zwykle w `/usr/lib` lub `/opt`. Snap, Flatpak i AppImage nie działają w ten sposób.
-- **Przy pozycji jest napis „nie znaleziono”.** Po aktualizacji program zmienił lokalizację. Usuń pozycję i wybierz program ponownie.
+- **Przy pozycji jest napis „nie znaleziono”.** Po aktualizacji plik programu znalazł się w innym miejscu. Usuń pozycję i wybierz program ponownie.
 - **Program nie ma pola proxy.** Łatwiej będzie wybrać [**Cały komputer**](whole-computer.pl.md) i wskazać listę programów, które mają działać poza VPN.
 
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

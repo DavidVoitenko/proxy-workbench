@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "Só abrem sites permitidos"
-description: "Descubra se a sua rede só deixa alguns sites passar e o que ainda dá para tentar."
+description: "Descubra se a sua rede só deixa alguns sites passarem e o que ainda dá para tentar."
 entrance: both
 order: 3
 ---
@@ -25,7 +25,7 @@ Nosso aplicativo [Workbench VPN](phone-android.pt.md) verifica a rede do própri
 
 1. Desligue o Wi-Fi e qualquer outra VPN: agora o celular usa a internet móvel.
 2. Abra o aplicativo e toque em **Mais**, depois em **Redes bloqueadas**.
-3. Toque em **Ver agora**.
+3. Toque em **Testar agora**.
 4. Leia a resposta. Ela também fica na página principal.
    - **“Rede comum.”** Toque em **Início** e **Conectar**: só isso basta.
    - **“Aqui, só sites autorizados abrem.”** Continue no passo 5.
@@ -41,15 +41,15 @@ Nosso aplicativo [Workbench VPN](phone-android.pt.md) verifica a rede do própri
 2. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://proxyworkbench.com/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Pressione **Todos os métodos e ajustes**, depois **Descobrir por que um site não abre**.
 4. Pressione **Verificar se aqui só abrem sites permitidos** e leia a resposta.
-   - **“Esta rede não tem uma lista de sites permitidos.”** [Um botão](connect.pt.md) basta.
-   - **“Nesta rede, agora só abrem sites de uma lista permitida.”** Continue no passo 5.
-   - **Sem uma resposta clara.** Por enquanto, o aplicativo conhece os sites aprovados de três países. Em outros lugares, faça um teste: se o banco abrir, mas `wikipedia.org` e `github.com` não, continue no passo 5.
+   - **“Esta rede não tem lista de permitidos.”** [Um botão](connect.pt.md) basta.
+   - **“Nesta rede, agora só abrem sites permitidos.”** Continue no passo 5.
+   - **Sem uma resposta clara.** Por enquanto, o aplicativo conhece os sites aprovados de três países. Em outros lugares, faça um teste manual: se o banco abrir, mas `wikipedia.org` e `github.com` não, continue no passo 5.
 5. Conecte-se a outra rede, por exemplo, ao Wi-Fi de casa, e pressione **Conectar**. Muitas vezes, a internet de casa não tem essa lista.
 6. Não tem outra rede? Pressione **Conectar** aqui mesmo. O aplicativo tenta os servidores que guardou antes.
 
 <img src="../assets/screenshots/open/allowed-check.webp" alt="Resposta à verificação da lista de sites permitidos" width="440">
 
-Um iPhone sem computador por perto? Se o banco abre no celular, mas `wikipedia.org` e `github.com` não, parece que a rede tem essa lista.
+Está com um iPhone e sem computador por perto? Se o banco abre no celular, mas `wikipedia.org` e `github.com` não, parece que a rede tem essa lista.
 
 ## Prepare-se enquanto a internet ainda está liberada
 
@@ -67,7 +67,7 @@ Você aluga dois servidores: um no exterior e outro dentro do país. Isso custa 
 
 ## Se não funcionou
 
-- **A verificação não dá uma resposta clara.** Por enquanto, isso é comum na maioria dos países: faça um teste como descrito acima. Caso contrário, espere alguns minutos e tente de novo; as restrições podem aparecer e sumir.
+- **A verificação não dá uma resposta clara.** Por enquanto, isso é comum na maioria dos países: faça um teste manual como descrito acima. Caso contrário, espere alguns minutos e tente de novo; as restrições podem aparecer e sumir.
 - **Funcionava ontem.** A lista muda. Tente outra rede mais uma vez.
 - **Você só precisa ligar ou mandar uma mensagem.** Ligações comuns e SMS não precisam de internet.
 

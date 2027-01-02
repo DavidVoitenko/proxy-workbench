@@ -13,13 +13,16 @@ order: 37
 
 Tiene un archivo `.conf` de WireGuard en Linux y quiere conectarse desde la ventana de Proxy Workbench en lugar de ejecutar `wg-quick` manualmente.
 
-Proxy Workbench ya admite dos formas de usar un archivo `.conf` en Linux: pegarlo en la ventana **Internet** (admite tanto WireGuard como AmneziaWG) o registrar un perfil temporal en NetworkManager.
+Proxy Workbench puede abrir un archivo `.conf` directamente desde la ventana con el botón **Tengo un archivo .conf** en la pestaña **Internet** (admite tanto WireGuard como AmneziaWG), pegando el texto o registrando un perfil temporal en NetworkManager.
 
-1. Abra Proxy Workbench en Linux y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Abra su archivo `.conf` en un editor de texto y copie todo el contenido (tanto `[Interface]` como `[Peer]`). Si prefiere leer el archivo una sola vez desde una terminal, ejecute `proxy-workbench unblock add --file tunnel.conf` y omita el paso 3.
-3. Pulse **Tengo mi propio proxy**, pegue el contenido en el campo y pulse **Compruebe y conecte**.
-4. Espere a que aparezca **Está conectado**. Para que las aplicaciones fuera del navegador también pasen por WireGuard, abra **Todas las opciones y ajustes** y active **Todo el ordenador** (consulte [Elija qué pasa por la VPN](whole-computer.es.md)).
-5. Pulse **Desconectar** cuando quiera volver a su internet normal.
+1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Pulse **Tengo un archivo .conf**, elija su archivo `.conf` o suéltelo en el recuadro.
+3. Revise el país (cuando se detecta sin conexión o por el nombre del archivo) y la dirección del servidor. El propietario de este servidor verá qué sitios abre. Las claves permanecen ocultas y nunca se escriben en el registro. Si el archivo tiene algún error, la aplicación lo explica con palabras sencillas.
+4. Pulse **Conectar** para guardar el servidor y conectarse mediante el proceso habitual, o **Solo añadir** para guardarlo en su lista y usarlo más tarde.
+5. Espere a que aparezca **Está conectado**. Para que las aplicaciones fuera del navegador también pasen por WireGuard, abra **Todas las opciones y ajustes** y active **Todo el ordenador** (consulte [Elija qué pasa por la VPN](whole-computer.es.md)).
+6. Pulse **Desconectar** cuando quiera volver a su internet normal.
+
+Si prefiere pegar el texto a mano, abra **Tengo mi propio proxy**, pegue el contenido del archivo (tanto `[Interface]` como `[Peer]`) y pulse **Comprobar y conectar**. Desde una terminal también puede leer el archivo una sola vez con `proxy-workbench unblock add --file tunnel.conf`.
 
 ## Modo nativo de NetworkManager (sin pegar claves)
 

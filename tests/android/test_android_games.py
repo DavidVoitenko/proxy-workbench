@@ -35,7 +35,7 @@ class GamesTexts(unittest.TestCase):
 
     def test_both_files_have_identical_games_keys_and_clean_values(self):
         self.assertEqual(set(self.en), set(self.ru))
-        self.assertEqual(len(self.en), 25)
+        self.assertEqual(len(self.en), 26)
         for lang, table in (('en', self.en), ('ru', self.ru)):
             for name, text in table.items():
                 with self.subTest(lang=lang, name=name):

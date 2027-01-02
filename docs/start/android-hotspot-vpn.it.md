@@ -13,13 +13,13 @@ order: 2.2
 
 Android invia il traffico dell’hotspot direttamente al tuo operatore mobile e salta qualsiasi app VPN ([hotspot Android](https://support.google.com/android/answer/9059108), [VpnService](https://developer.android.com/reference/android/net/VpnService)). Ecco perché i dispositivi collegati al tuo hotspot vedono il tuo solito indirizzo. Per farli passare dalla VPN, attiva **Condividi la VPN** in **Workbench VPN**.
 
-Quando l’hotspot è attivo, **Workbench VPN** mostra questa riga nella schermata principale: **“Stai condividendo la connessione. Quei dispositivi passano fuori dalla VPN.”**
+Quando l’hotspot è attivo, **Workbench VPN** mostra questa riga nella schermata principale: **«Stai condividendo la connessione. Quei dispositivi passano fuori dalla VPN.»**
 
 **Il pulsante che ti serve: Condividi la VPN** (su Android)
 
 ## Come condividere la VPN su Android
 
-1. Connetti **Workbench VPN** tramite un server. La modalità senza server non può condividere.
+1. Connetti **Workbench VPN** tramite un server. La modalità senza server non permette di condividerla.
 2. Attiva l’hotspot del telefono oppure collega entrambi i dispositivi alla stessa rete Wi-Fi.
 3. Nella schermata principale tocca **Condividi la VPN con una TV** (oppure apri **Altro → Condividi la VPN**) e tocca **Condividi**. Compaiono un codice QR, **Indirizzo** e **Porta** (di solito la porta `8899`).
 4. Collega l’altro dispositivo allo stesso hotspot o Wi-Fi e configuralo:

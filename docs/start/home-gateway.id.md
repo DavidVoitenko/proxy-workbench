@@ -42,11 +42,11 @@ Anda menjalankan satu kontainer di komputer Linux itu dan hanya mengubah **IP**,
 
 DNS memberi tahu perangkat alamat sebuah situs. Gateway menentukan jalurnya. Sekalipun DNS mengembalikan alamat kontainer, nama situs di awal koneksi (SNI) bisa tersembunyi. Browser dapat meminta beberapa situs lewat satu koneksi ke server bersama. Gateway tidak bisa membaca nama di dalam permintaan terenkripsi. Aplikasi dengan DNS sendiri bisa saja terhubung langsung.
 
-Di sini tidak ada mode khusus DNS saja. Jika Anda sudah mengubah DNS, kembalikan ke nilai sebelumnya. Anda dapat [menggunakan router dengan server sendiri](home-router.id.md). Untuk aplikasi dengan kolom proxy, pengguna, dan kata sandi, lihat [Home Assistant](home-assistant-vpn.id.md).
+Di sini tidak ada mode khusus DNS. Jika Anda sudah mengubah DNS, kembalikan ke nilai sebelumnya. Anda dapat [menggunakan router dengan server sendiri](home-router.id.md). Untuk aplikasi dengan kolom proxy, pengguna, dan kata sandi, lihat [Home Assistant](home-assistant-vpn.id.md).
 
 ### Jika Anda memakai Starlink
 
-Anda memerlukan port Ethernet di router atau adaptor yang kompatibel. Hubungkan komputer dengan kabel. TV harus dapat menjangkaunya di jaringan rumah yang sama. Jaringan tamu yang terisolasi bisa mencegah TV membuka halaman pemeriksaan. Gunakan alamat jaringan Anda sendiri seperti ditunjukkan di bawah. Biarkan router dalam mode normal. Tidak perlu mengaktifkan Bypass atau membuka port ke internet.
+Anda memerlukan port Ethernet di router atau adaptor yang kompatibel. Hubungkan komputer dengan kabel. TV harus dapat menjangkaunya di jaringan rumah yang sama. Jaringan tamu yang terisolasi bisa mencegah TV membuka halaman pemeriksaan. Gunakan alamat jaringan Anda sendiri seperti yang ditunjukkan di bawah. Biarkan router dalam mode normal. Tidak perlu mengaktifkan Bypass atau membuka port ke internet.
 
 ## Penyiapan
 
@@ -91,9 +91,9 @@ Label menu sedikit berbeda tergantung model dan tahun. Masukkan keempat angka ya
 - *Perangkat ini tidak melalui VPN*, dan apa yang harus dimasukkan.
 - *Saat ini tidak ada server yang berfungsi*, dan apakah perangkat diblokir atau berjalan langsung.
 
-Halaman ini hanya menampilkan status. Tidak ada yang perlu ditekan, dan hanya terbuka untuk perangkat yang boleh memakai kontainer.
+Halaman ini hanya menampilkan status; tidak ada yang perlu ditekan, dan hanya terbuka bagi perangkat yang diizinkan memakai kontainer.
 
-Tanda centang hijau “VPN berfungsi” muncul ketika browser berhasil menjangkau halaman internal gateway baik melalui alamat maupun nama dan gateway terhubung ke VPN. Ini memeriksa penyiapan browser. Ini tidak dapat memverifikasi setiap aplikasi atau IPv6. Untuk membagikan hasilnya, potong tangkapan layar hanya pada kotak bertanda centang dan tiga langkah tersebut. Alamat perangkat tetap berada di luarnya.
+Tanda centang hijau “VPN berfungsi” muncul ketika browser berhasil menjangkau halaman internal gateway baik melalui alamat maupun nama dan gateway terhubung ke VPN. Ini hanya memeriksa penyiapan browser, dan tidak dapat memverifikasi setiap aplikasi atau IPv6. Untuk membagikan hasilnya, potong tangkapan layar hanya pada kotak bertanda centang dan tiga langkah tersebut. Alamat perangkat tetap berada di luarnya.
 
 **Untuk konsol tanpa browser**, tanyakan kepada kontainer jalur mana yang dipakai setiap perangkat dalam sepuluh menit terakhir:
 
@@ -144,7 +144,7 @@ Untuk perangkat ini, kontainer menolak situs dewasa: sekitar 48.000 nama dari [d
 PW_VPN_BLOCK_ADS='yes'
 ```
 
-Untuk semua perangkat, kontainer menolak nama iklan dan pelacak, memakai daftar yang sama seperti sakelar **Block ads and trackers** (Blokir iklan dan pelacak) di aplikasi desktop. Ini membantu di TV, yang tidak bisa dipasangi pemblokir iklan. Iklan yang datang dari alamat yang sama dengan video, seperti di YouTube, tetap tampil. Jika ada aplikasi yang berhenti bekerja, hapus baris ini.
+Untuk semua perangkat, kontainer menolak nama iklan dan pelacak, memakai daftar yang sama seperti sakelar **Blokir iklan dan pelacak** di aplikasi desktop. Ini membantu di TV, yang tidak bisa dipasangi pemblokir iklan. Iklan yang datang dari alamat yang sama dengan video, seperti di YouTube, tetap tampil. Jika ada aplikasi yang berhenti bekerja, hapus baris ini.
 
 ### Permainan
 
@@ -163,7 +163,7 @@ Kontainer hanya menangani IPv4. Jika router Anda membagikan IPv6, perangkat teta
 
 ## Saat server berhenti dan cara kembali ke semula
 
-Kontainer harus terus berjalan selama perangkat menggunakannya. Dalam mode tertutup bawaan, pemblokiran aktif sejak momen pertama kontainer mulai (kecuali satu atau dua detik singkat saat kontainer mulai): selama tidak ada server VPN yang merespons, lalu lintas **IPv4** dari perangkat tersebut berhenti alih-alih keluar langsung. Jika IPv6 dimatikan di router atau perangkat, tidak ada yang keluar langsung.
+Kontainer harus terus berjalan selama perangkat menggunakannya. Dalam mode tertutup bawaan, pemblokiran aktif sejak awal kontainer berjalan (kecuali satu atau dua detik pertama saat mulai): selama tidak ada server VPN yang merespons, lalu lintas **IPv4** dari perangkat tersebut berhenti alih-alih keluar langsung. Jika IPv6 dimatikan di router atau perangkat, tidak ada yang keluar langsung.
 
 Untuk mengembalikan perangkat ke internet normal, ubah kembali setelan IP dan DNS-nya ke **Otomatis** (di LG: aktifkan kembali **Atur Secara Otomatis**).
 

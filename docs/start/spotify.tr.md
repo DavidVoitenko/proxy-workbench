@@ -17,10 +17,10 @@ Spotify ağınızda açılmıyor ya da yalnızca Spotify masaüstü uygulamasın
 
 1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Bağlantıdan geçecek siteleri seçin** seçeneğine basın.
-3. **Yalnızca kendim ayarladığım programlar** seçeneğini seçip **Kaydet** düğmesine basın (diğer uygulamaların da ihtiyacı varsa normal VPN modunu açık bırakın; bkz. [VPN üzerinden tek program](one-program.tr.md)).
-4. Gerekirse bir **Ülke** seçin. **Bağlan** düğmesine basın. Diğer uygulamalar normal bağlantısını korur ve adresinizi gösterebilir.
+3. Diğer uygulamaların normal bağlantınızı kullanmasını ve adresinizi göstermesini kabul ediyorsanız **Yalnızca kendim ayarladığım programlar** seçeneğini seçip **Kaydet** düğmesine basın. Diğer uygulamaların da VPN'e ihtiyacı varsa normal modu koruyun (bkz. [VPN üzerinden tek program](one-program.tr.md)).
+4. Gerekirse bir **Ülke** seçin. **Bağlan** düğmesine basın.
 5. **Ayrıntılar** bölümünü açıp **Yerel adres** bilgisini (`127.0.0.1` ve bağlantı noktası numarası) kopyalayın.
-6. Spotify masaüstü uygulamasında profil menünüzü → Ayarlar bölümünü açın, Proxy ayarları kısmına kaydırın, HTTP veya SOCKS5 seçin, `127.0.0.1` ile o bağlantı noktasını girin ve Spotify'ı yeniden başlatın.
+6. Spotify masaüstü uygulamasında profil menüsü → Ayarlar bölümünü açın, Proxy ayarları bölümüne inin, HTTP veya SOCKS5 seçin, `127.0.0.1` ile o bağlantı noktasını girin ve Spotify'ı yeniden başlatın.
 
 ## Android telefonda
 

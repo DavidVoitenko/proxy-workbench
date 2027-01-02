@@ -60,7 +60,7 @@ for (const [locale, pack] of Object.entries(languages)) {
   assert.equal((await failure({code:'DNS_ERROR',error:raw})).message,
     pack['targetHealth.dns'] + ' · ' + pack['targetHealth.tip.dns']);
   assert.equal((await failure({code:'session_required',error:raw},403)).message,pack['error.session']);
-  assert.equal((await failure({error:{code:'HTTP_403',message:raw}})).message,'HTTP 403 · ' + pack['error.accessDenied']);
+  assert.equal((await failure({error:{code:'HTTP_403',message:raw}})).message,'HTTP 403 · ' + (pack['error.siteRefuses'] || messages.en['error.siteRefuses']));
   assert.equal((await failure({code:'HTTP_407',error:raw})).message,
     pack['targetHealth.proxy_auth'] + ' · ' + pack['targetHealth.tip.proxy_auth']);
   assert.equal((await failure({code:'marks_changed',error:raw},409)).message,pack['batchMarks.conflict']);
@@ -72,6 +72,29 @@ for (const [locale, pack] of Object.entries(languages)) {
   assert.equal((await failure({error:'Настройки изменились. Повторите предпросмотр.'})).message,pack['settings.importPreviewStale']);
   assert.equal((await failure({error:'Не удалось создать резервную копию: ' + raw})).message,
     t('maint.backupCreateFailed',{error:pack['error.storage']}));
+}
+""")
+
+    def test_each_cause_of_a_source_has_its_own_sentence_and_none_is_called_unexpected(self):
+        self.run_js(r"""
+for (const locale of ['en', 'ru']) {
+  lang = locale;
+  const pack = messages[lang], own = code => pack['workspace.failure.' + code + '.title'] + ' · ' + pack['workspace.failure.' + code + '.action'];
+  // A wide sentence about "the address and the format" hid these: the source was off, private, empty or simply large.
+  for (const code of ['NO_SOURCES', 'SOURCE_UNAVAILABLE', 'SOURCE_PRIVATE_DESTINATION', 'SOURCE_EMPTY', 'SOURCE_INVALID_UTF8', 'SOURCE_TOO_LARGE',
+                      'E_IMPORT_FORMAT', 'DEVICE_NETWORK_DOWN', 'TIMEOUT', 'TCP_REFUSED', 'HANDSHAKE_ERROR', 'E_LIMIT_BUDGET'])
+    assert.equal(serverCodeText(code), own(code), code);
+  // The quick test of a row answers with the code of the denylist, which had no words at all.
+  assert.equal(serverText('E_SCOPE_DENYLIST', {api: true, code: 'E_SCOPE_DENYLIST'}), own('SCOPE_DENYLIST'));
+  for (const [code, key] of Object.entries({SOURCE_ROBOTS_DISALLOWED: 'sourceRules', SOURCE_QUARANTINED: 'sourcePause', SOURCE_BACKOFF: 'sourcePause',
+    SOURCE_REDIRECT_HOST: 'sourceMoved', SOURCE_DEADLINE: 'sourceSlow', SOURCE_TIMEOUT: 'sourceSlow', SOURCE_BYTE_BUDGET: 'limit', SOURCE_HTML_NODE_LIMIT: 'limit',
+    SOURCE_CSV_INVALID: 'sourceFormat', SOURCE_HEADER_MISMATCH: 'sourceFormat', SOURCE_PAGINATION_EMPTY: 'sourceFormat', SOURCE_ADAPTER_ERROR: 'sourceFormat'})) {
+    assert.equal(serverCodeText(code), pack['error.' + key], code);
+    assert.notEqual(serverText('', {api: true, code}), pack['error.unexpected']);
+  }
+  for (const text of ['Сначала выполните проверку: быстрый тест использует её targets.', 'Не удалось прочитать локальный denylist.', 'Укажите адрес списка.',
+                      'Такого источника нет в каталоге.', 'Это не список прокси-адресов: формат источника не поддерживается сборщиком.'])
+    assert.notEqual(serverText(text, {api: true}), pack['error.unexpected'], text);
 }
 """)
 

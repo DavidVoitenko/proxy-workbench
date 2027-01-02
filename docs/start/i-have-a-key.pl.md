@@ -2,7 +2,7 @@
 layout: guide
 lang: pl
 title: "Podłącz własny serwer"
-description: "Wklej link do własnego serwera, VLESS, Shadowsocks, Trojan i innych usług, a potem się połącz."
+description: "Wklej link do własnego serwera, VLESS, Shadowsocks, Trojan i innych, a potem się połącz."
 entrance: expert
 order: 30
 ---
@@ -27,19 +27,19 @@ Serwer daje Ci link zaczynający się od `vless://`, `vmess://`, `ss://`, `troja
 
 <img src="../assets/screenshots/open/own-server-added.webp" alt="Pole z wklejonym linkiem i przyciskiem Sprawdź i połącz" width="440">
 
-**Warto wiedzieć.** Firma hostingowa widzi, dokąd kierowany jest ruch przez Twój serwer. Link otwiera dostęp do serwera, więc zachowaj go dla siebie.
+**Warto wiedzieć.** Firma hostingowa widzi, dokąd trafia ruch z Twojego serwera. Link otwiera dostęp do serwera, więc zachowaj go dla siebie.
 
 ## Kilka serwerów
 
 - Możesz wkleić dowolną liczbę linków. Aplikacja wybierze najszybszy i przejdzie do następnego, gdy któryś przestanie działać.
 - Własne serwery są zawsze używane przed darmowymi.
 - Link `https://` pokazuje też, ile transferu zostało i kiedy się skończy, jeśli serwer udostępnia te informacje.
-- Chcesz przenieść je do telefonu? Zobacz instrukcje dla [Androida](phone-android.pl.md) i [iPhone’a](phone-iphone.pl.md).
+- Chcesz przenieść je na telefon? Zobacz instrukcje dla [Androida](phone-android.pl.md) i [iPhone’a](phone-iphone.pl.md).
 
 ## Jeśli się nie udało
 
 - **Aplikacja nie rozpoznaje linku.** Brakuje jego części. Skopiuj go ponownie.
-- **Masz plik albo obraz z kodem QR.** Na telefonie z Androidem naciśnij **Więcej**, potem **Mój własny serwer lub proxy** i **Zeskanuj kod QR**. Na komputerze wklej link jako tekst. Plik z końcówką `.pwopen` otworzysz w tym samym miejscu. Na telefonie naciśnij **Otwórz plik**, a na komputerze **Co jeszcze pasuje**, potem **Otwórz plik**.
+- **Masz plik albo obraz z kodem QR.** Na telefonie z Androidem naciśnij **Więcej**, potem **Mój własny serwer lub proxy** i **Zeskanuj kod QR**. Na komputerze otwórz **Odczytaj kod QR serwera**. Wybierz jeden obraz PNG, JPEG lub WebP do 8 MB i 16 megapikseli albo naciśnij **Użyj kamery**. **Zatrzymaj** zamyka kamerę. Przed kontynuowaniem sprawdź link w polu. Plik z końcówką `.pwopen` otworzysz w tym samym miejscu: na telefonie naciśnij **Otwórz plik**, a na komputerze **Co jeszcze pasuje**, potem **Otwórz plik**.
 - **Żaden serwer nie odpowiada.** Serwer jest wyłączony albo zablokowany w tej sieci. Sprawdź go w panelu firmy hostingowej albo [skonfiguruj ponownie](own-server.pl.md).
 - **Serwer odrzuca połączenie.** Link jest nieaktualny. Pobierz nowy z serwera.
 - **Masz proxy z loginem i hasłem.** Zobacz [własne proxy](own-proxy.pl.md).

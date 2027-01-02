@@ -62,6 +62,14 @@ Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap 
 
 **Uygulamanın yapabilecekleri.** Kamera: yalnızca kod taramak için, Android önce sorar. Telefon kilidi: yalnızca uygulama kilidini açtığınızda. Uygulama yükleme: yalnızca kendi güncellemeleri için. Kişilere, konuma, dosyalara veya mesajlara erişim istemez.
 
+**Daha fazla → Telefon → Telefon ayarları** bölümünü açın. Burada her seçeneği kapatabilirsiniz.
+
+- **Basit görünüm** tek büyük düğme bırakır. Geri dönmek için **Tüm özellikler** seçeneğine dokunun.
+- **Her ağ için sunucu hatırla** önce son çalışan sunucuyu dener. Kapatmak kaydedilen seçimleri siler.
+- **Yolda** altında **Haritalar ve müzik VPN dışında** seçeneğine izin vermeden önce listeyi denetleyin. Bu uygulamalar IP adresinizi görür. Alışılmış kurallarınızı korumak için anahtarı kapalı bırakın. Daha güçlü koruma önceliklidir.
+- **Mobil veri tasarrufu** otomatik güncellemeleri Wi-Fi'ye kadar erteler. Hemen denetlemek için **Sunucu listelerini şimdi güncelle** düğmesine dokunun.
+- Tasker için önce Android'de VPN erişimini onaylayın, ardından **Tasker’ın VPN’i yönetmesine izin ver** seçeneğini açın ve ekrandan ayrılmadan önce kodu kopyalayın. Erişimi iptal etmek için seçeneği kapatın.
+
 ## Başka telefona aktarın
 
 Tek adımda kendi sunucularınız ve adları, seçtiğiniz ülke ve koruma düzeyi, yıldızlı ve gizli sunucular, uygulama ve site kuralları, otomatik sunucu değiştirme ayarı, dil ve tema aktarılır. Herkese açık listeler, denetim sonuçları, günlükler ve cihaz kayıtları (Cloudflare dahil) eski telefonda kalır.
@@ -81,7 +89,7 @@ Telefonun ne yazdığına bakın.
 - **“Paketin ayrıştırılmasında bir sorun oluştu”.** Çoğu zaman telefon çok eskidir. **Ayarlar**’ı, ardından **Telefon hakkında** bölümünü açın: Android 8 veya sonrası gerekir. Daha eski sürümde uygulama çalışmaz ama telefon [bilgisayar üzerinden](tv-console-router.tr.md) bağlanabilir. Android sürümü uygunsa indirme yarım kalmıştır: dosyayı silin ve yeniden indirin.
 - **“Telefonunuzla uyumlu olmadığından uygulama yüklenemedi”.** Bu yanlış dosyadır. [İndirme sayfasındaki](https://proxyworkbench.com/download.tr.html#android) büyük düğmeye dokunun: bu dosya neredeyse tüm telefonlara uyar. Bu da yüklenmiyorsa ve telefon eskiyse ya da bir TV kutusuysa düğmenin altındaki diğer dosyaları açıp `ARMv7` alın. Chromebook veya emülatör için `x86-64` gerekir.
 - **“Paket, mevcut bir paketle çakıştığından uygulama yüklenemedi”.** Telefonda başka bir yerden yüklenmiş Workbench VPN zaten var. Onu kaldırın ve sayfamızdaki dosyayı yükleyin.
-- **Samsung telefon yüklemeye veya güncellemeye izin vermiyor.** Auto Blocker koruması engelliyor. **Ayarlar**’ı, ardından **Güvenlik ve gizlilik** bölümünü, ardından **Auto Blocker**’ı açın. Kapatın, uygulamayı yükleyin ve yeniden açın.
+- **Samsung telefon yüklemeye veya güncellemeye izin vermiyor.** **Otomatik Engelleyici** (Auto Blocker) koruması engelliyor. **Ayarlar**’ı, ardından **Güvenlik ve gizlilik** bölümünü, ardından **Otomatik Engelleyici**’yi açın. Kapatın, uygulamayı yükleyin ve yeniden açın.
 - **Telefon bu kaynaktan uygulama yüklenemeyeceğini söylüyor.** O mesajda **Ayarlar**’a dokunun ve tarayıcıya yükleme izni verin. Sonrasında izni geri alın.
 - **Telefon sizi bekletiyor veya mağaza dışından gelen bir uygulamayı engelliyor.** Bilgisayardaki Proxy Workbench’ten USB üzerinden [telefona kabloyla yükleyebilirsiniz](#by-cable).
 - **Yer yetersiz.** En az 200 MB boşaltın.
@@ -97,7 +105,7 @@ Google, [Android Developer Verification](https://developer.android.com/developer
 1. Android doğrulanmamış uygulamalar için gelişmiş yükleme akışını sunuyorsa Geliştirici seçenekleri’ndeki tek seferlik kurulumu (bekleme süresi dahil) tamamlayın ve indirme sayfamızdaki `.apk` dosyasını yükleyin. Oradaki SHA-256 değerini her zaman denetleyin ve kötü amaçlı yazılım uyarılarını kapatmayın.
 2. Bu bekleme süresi olmadan bir bilgisayardan USB kablosuyla yüklemek için aşağıdaki adımları izleyin. Google, `adb` ile USB yüklemesini eskisi gibi açık tutuyor.
 
-Bilgisayarınızdaki Proxy Workbench’te **Tüm yöntemler ve ayarlar → Telefon ve diğer cihazlar → Android telefon** yolunu açın, ardından **Telefona kabloyla yükle** düğmesine basın. Kart telefonu izler ve hangi adımda olduğunuzu gösterir.
+Bilgisayarınızdaki Proxy Workbench’te **Tüm yöntemler ve ayarlar → Telefon, TV, oyun konsolu veya yönlendirici bağlayın → Android telefon** yolunu açın, ardından **Telefona kabloyla yükle** düğmesine basın. Kart telefonu izler ve hangi adımda olduğunuzu gösterir.
 
 1. **Telefonu kabloyla bağlayın.** Yalnızca şarj eden değil, veri taşıyan bir USB kablosu kullanın.
 2. **USB hata ayıklamayı açın.**

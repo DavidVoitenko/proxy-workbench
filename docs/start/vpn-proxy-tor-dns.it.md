@@ -26,7 +26,7 @@ Una VPN è un percorso cifrato dal tuo dispositivo a un altro computer, il serve
 | Tor | Nascosto | Nascosto | Nessun singolo gestore vede entrambi |
 | DNS cifrato | Solo le richieste di indirizzo: spesso il provider può comunque capire il sito | Non nascosto | Il servizio DNS vede il tuo indirizzo e i nomi che cerchi |
 
-**Proxy.** È un intermediario per un solo programma, per esempio un browser. Quasi tutti i proxy gratuiti non usano cifratura, quindi anche il tuo provider vede i siti.
+**Proxy.** È un intermediario per un solo programma, per esempio un browser. La maggior parte dei proxy gratuiti non usa cifratura, quindi anche il tuo provider vede i siti.
 
 **VPN.** Fa passare il browser, o tutto il computer, da un server. Le chiamate nel browser e alcuni programmi possono aggirarla se non proteggi [tutto il computer](whole-computer.it.md).
 
@@ -34,6 +34,6 @@ Una VPN è un percorso cifrato dal tuo dispositivo a un altro computer, il serve
 
 **DNS cifrato.** Nasconde solo la domanda “qual è l’indirizzo di questo sito” e impedisce che venga sostituita. Aiuta contro i blocchi semplici, ma non è una VPN.
 
-Con qualsiasi metodo, il sito ti riconosce appena accedi al tuo account. Con `https://` chi gestisce un server vede il nome del sito, non ciò che leggi o scrivi. I server gratuiti appartengono a sconosciuti: niente banca e niente password. Altro: [È sicuro?](is-it-safe.it.md)
+Con qualsiasi metodo, il sito ti riconosce appena accedi al tuo account. Con `https://` chi gestisce un server vede il nome del sito, non ciò che leggi o scrivi. I server gratuiti appartengono a sconosciuti: niente banca né password attraverso quei server. Per saperne di più: [È sicuro?](is-it-safe.it.md)
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

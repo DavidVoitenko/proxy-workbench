@@ -11,7 +11,7 @@ order: 4.1
 
 [English](who-we-are.md)
 
-İnsanlar Proxy Workbench'i boş zamanlarında sürdürüyor. Gönüllüler düzeltmelere ve çevirilere katkıda bulunuyor. Kod herkese açıktır. Masaüstü uygulaması, tarayıcı uzantısı ve Android uygulaması için bkz. [Licences](../program/licences.md).
+Proxy Workbench, boş zamanlarında vakit ayıran kişiler tarafından sürdürülüyor. Gönüllüler düzeltmelere ve çevirilere katkıda bulunuyor. Kod herkese açıktır. Masaüstü uygulaması, tarayıcı uzantısı ve Android uygulaması için bkz. [Lisanslar](../program/licences.md).
 
 ## Nasıl ücretsiz kalıyor
 
