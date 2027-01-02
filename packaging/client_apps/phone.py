@@ -65,7 +65,8 @@ class Phone:
         """Another program of the phone asks for the page, as a browser would."""
         self.answer = 'no answer from the phone'
         with suppress(subprocess.TimeoutExpired):
-            ask = rf"printf 'GET / HTTP/1.0\r\nHost: {PAGE}\r\n\r\n' | nc -w 5 {PAGE} {PORT}"
+            # There is no curl in this phone, and nc would hang up together with its input, before the answer.
+            ask = rf"(printf 'GET / HTTP/1.0\r\nHost: {PAGE}\r\n\r\n'; sleep 2) | nc -w 5 {PAGE} {PORT}"
             self.answer = self.adb('shell', ask, timeout=20)
         return WORDS in self.answer
 
@@ -124,23 +125,20 @@ def walk(phone, name, way, seconds=120):
 
 def copy(phone, text):
     """The key lies in the clipboard, as after a message from somebody close. It is typed into the search of Android and cut there."""
-    phone.shell('am', 'start', '-W', '-a', 'android.settings.APP_SEARCH_SETTINGS')
-    time.sleep(4)
     for size in (20, 8, 3):             # The search looks at every letter, and a slow machine loses some of them.
+        phone.shell('am', 'start', '-W', '-S', '-a', 'android.settings.APP_SEARCH_SETTINGS')
+        time.sleep(4)
         for at in range(0, len(text), size):
             phone.shell('input', 'text', text[at:at + size].replace(' ', '%s'))
         time.sleep(3)
-        whole = any(text in words for words, _ in phone.see())
-        phone.shell('input', 'keycombination', '113', '29')         # Ctrl+A
-        time.sleep(1)
-        if whole:
+        if any(words == text for words, _ in phone.see()):
             break
-        phone.shell('input', 'keyevent', 'KEYCODE_DEL')
     else:
         phone.shot('not-typed')
         raise SystemExit('the key could not be typed into the phone')
-    phone.shell('input', 'keycombination', '113', '31')             # Ctrl+C
-    time.sleep(1)
+    for keys in (('113', '29'), ('113', '31')):     # Ctrl+A, Ctrl+C
+        phone.shell('input', 'keycombination', *keys)
+        time.sleep(1)
     phone.shell('input', 'keyevent', 'KEYCODE_HOME')
 
 
