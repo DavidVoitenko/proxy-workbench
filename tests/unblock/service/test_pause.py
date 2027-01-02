@@ -32,6 +32,7 @@ class Desk(Case):
         found = super().make(**options)
         found.application, found.returns = SimpleNamespace(language=lambda: 'en'), (0, .1)
         found.language = lambda: 'en'
+        found.network = lambda: 'home'          # A return waits for a network, and a test run may have none.
         found.pause._wall = lambda: self.now
         return found
 
