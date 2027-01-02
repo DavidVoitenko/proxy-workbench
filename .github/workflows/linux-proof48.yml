@@ -32,7 +32,7 @@ jobs:
       - name: Install the package like a double click does
         run: |
           python3 packaging/linux_packages/build.py --appimage dist/*.AppImage --arch x86_64 --format deb --out packages
-          pkcon install-local --allow-untrusted -y packages/*.deb
+          sudo pkcon install-local --allow-untrusted -y packages/*.deb
           proxy-workbench --version
           ls -l /usr/share/applications/proxy-workbench.desktop
       - name: Real browsers on eight desktops

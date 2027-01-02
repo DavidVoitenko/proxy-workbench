@@ -176,7 +176,7 @@ jobs:
             gsettings-desktop-schemas libglib2.0-bin packagekit packagekit-tools
           python3 packaging/linux_packages/build.py --appimage dist/*.AppImage --arch x86_64 --format deb --out packages
           # GNOME Software and Discover hand the file to this service.
-          pkcon install-local --allow-untrusted -y packages/*.deb
+          sudo pkcon install-local --allow-untrusted -y packages/*.deb
       - name: Connect real browsers on eight desktops, kill the program and cut the power
         run: |
           sudo loginctl enable-linger "$USER"

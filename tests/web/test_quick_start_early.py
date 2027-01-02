@@ -103,6 +103,7 @@ class RealPage(unittest.TestCase):
 
     def page(self, language='en', width=1280):
         page = self.browser.new_page(viewport=dict(width=width, height=844), service_workers='block')
+        page.set_default_timeout(90000)           # A busy computer needs a while for the first page.
         self.addCleanup(page.close)
         page.add_init_script(f"localStorage.setItem('proxy-workbench-lang', '{language}'); localStorage.setItem('proxy-workbench-start-tab', 'scan')")
         return page

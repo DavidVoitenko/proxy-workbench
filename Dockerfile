@@ -27,7 +27,8 @@ COPY proxytool.py examples/service.example.json ./
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
 # The base image comes without the compiled files of Python, and nothing may be written at run time. Without them every
 # start compiles again. They name the content of their source and no time, so a mounted or newer source still counts.
-RUN PYTHONHASHSEED=1 python -m compileall -q --invalidation-mode checked-hash \
+# pip has compiled its packages already.
+RUN PYTHONHASHSEED=1 python -m compileall -q --invalidation-mode checked-hash -x site-packages \
         /app "$(python -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')" \
     && groupadd --gid 10001 workbench \
     && useradd --create-home --uid 10001 --gid 10001 --shell /usr/sbin/nologin workbench \
