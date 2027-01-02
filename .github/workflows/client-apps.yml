@@ -10,7 +10,6 @@ on:
   push:
     branches:
       - ci/client-apps
-      - new48/closednets
       - 'release/**'
     paths:
       - .github/workflows/client-apps.yml
