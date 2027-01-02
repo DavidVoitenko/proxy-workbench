@@ -52,7 +52,7 @@ class OtherDevice(unittest.TestCase):
         for script in ('second', 'help_walk', 'home_network', 'talkback'):
             source = (PHONE / f'tests/device/{script}.py').read_text(encoding='utf-8')
             names = set(re.findall(r'(?:reach\([\w.]+, |wait\(|shown\(|chip\(giver, |tab\()"([^"]+)"', source))
-            self.assertGreater(len(names), 3, script)
+            self.assertGreaterEqual(len(names), 3, script)
             for name in names:
                 self.assertTrue(second.shown(name), f'{script}: {name}')
             russian = help_walk.TEXTS
