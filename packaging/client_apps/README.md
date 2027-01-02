@@ -15,9 +15,9 @@ On Linux and for the phone the server is another machine: a container with syste
 command `proxy-workbench unblock server install` puts the server there, as a person does it. Windows has no second machine,
 so the same configuration runs beside the programs.
 
-The page stands at 192.31.196.80, in the sink of the internet for stray questions (AS112). It has to look like a place in the
-internet, because v2rayNG sends addresses of documentation past the VPN. The machines of the check drop this network, so without
-the tunnel the page is nowhere, and the checks look at that too. After every success the same key with a wrong part has to open nothing. The
+The page stands at 11.11.11.80. It has to look like a place in the internet, because v2rayNG sends addresses of documentation
+and every other special network past the VPN by its own rules. Only the own server has this address, and the machines of the check
+drop its whole network, so nobody else is asked. Without the tunnel the page is nowhere, and the checks look at that too. After every success the same key with a wrong part has to open nothing. The
 picture is read by ZXing, a reader that many applications on phones have too, and its text has to be the very same link.
 
 `pins.json` has the versions with their SHA-256. To take new ones, change the version, the address and the sum together and

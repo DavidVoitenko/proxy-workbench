@@ -21,10 +21,10 @@ docker run -d --name own-server --privileged --cgroupns=host -v /sys/fs/cgroup:/
 docker cp -q "$folder/ssh.pub" own-server:/root/.ssh/authorized_keys
 docker cp -q "$here/page.py" own-server:/opt/page.py
 docker exec own-server sh -c 'chown root:root /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys'
-docker exec own-server ip address add 192.31.196.80/32 dev lo
-docker exec -d own-server python3 /opt/page.py 192.31.196.80 8088 /var/log/page.jsonl
+docker exec own-server ip address add 11.11.11.80/32 dev lo
+docker exec -d own-server python3 /opt/page.py 11.11.11.80 8088 /var/log/page.jsonl
 # Without the tunnel the page is nowhere, also by mistake.
-sudo ip route replace blackhole 192.31.196.0/24
+sudo ip route replace blackhole 11.11.11.0/24
 docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' own-server > "$folder/address"
 for _ in $(seq 60); do
   if timeout 3 bash -c "</dev/tcp/$(cat "$folder/address")/22" 2>/dev/null; then exit 0; fi

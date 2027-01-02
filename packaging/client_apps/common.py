@@ -20,9 +20,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 PINS = json.loads((HERE / 'pins.json').read_text('utf-8'))
-#: An address of the sink for stray questions, AS112 (RFC 7535). Applications must take it for a place in the internet:
-#: addresses of documentation go past the VPN in v2rayNG. The machines of the check drop it, so nobody there is asked.
-PAGE = '192.31.196.80'
+#: It has to look like a place in the internet: v2rayNG sends addresses of documentation and every other special network past
+#: the VPN by its own rules. This one is in a network that is not open to the public, and the machines of the check drop it,
+#: so nobody there is asked. Only the own server has it, on its loopback interface.
+PAGE = '11.11.11.80'
 PORT = 8088                             # Windows keeps port 80 for itself.
 WORDS = 'through the server'
 
