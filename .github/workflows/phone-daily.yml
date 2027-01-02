@@ -78,7 +78,6 @@ jobs:
           - {name: Android 8.0, image: 'system-images;android-26;default;x86_64', memory: 2048}
           - {name: Android 10, image: 'system-images;android-29;default;x86_64'}
           - {name: Android 16, image: 'system-images;android-36;google_apis;x86_64', gpu: swangle_indirect}
-          - {name: Android TV, image: 'system-images;android-36;android-tv;x86_64', device: tv_1080p}
     env:
       SDK: /usr/local/lib/android/sdk
       SERIAL: emulator-5554

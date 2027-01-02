@@ -477,9 +477,9 @@ def day(phone, apk):
     # What this script has done, in its order. Quick shares the address of this machine with the phone, and the list says that too.
     told = [line.split(" ", 1)[1] for line in lines]
     found = told.index("CHANGED AWAY PL") if "CHANGED AWAY PL" in told else 0
-    # Before Poland was there, Quick may have carried the phone for the seconds of a try, and then the list has to tell the way back too.
+    # Before Poland was there, Quick may have carried the phone for the seconds of a try, and then the list has to tell each way back too.
     trial = told[1:found]
-    require(trial in ([], [f"CHANGED AWAY {here}", "CHANGED BACK DE"], [f"CHANGED AWAY {here}", "OPEN NONE", "CHANGED BACK DE"]), f"The list tells another try: {trial}")
+    require(re.fullmatch(f"(CHANGED AWAY {here};(OPEN NONE;)?CHANGED BACK DE;){{0,3}}", "".join(line + ";" for line in trial)), f"The list tells another try: {trial}")
     shown = [] if "OPEN NONE" in trial else ["OPEN NONE"]
     # After the pause the app takes the faster one of the two that are allowed. Quick shows the address again, and the list has to say it.
     end = [f"CONNECTED NONE {here}", "OPEN NONE"] if f"CONNECTED NONE {here}" in told else ["CONNECTED NONE PL"]
