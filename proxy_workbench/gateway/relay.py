@@ -352,12 +352,14 @@ async def pipe(reader, writer, idle, on_bytes=None, state=None, on_chunk=None, *
     total, wait, loop = 0, idle, asyncio.get_running_loop()
     try:
         while True:
+            limit = asyncio.timeout(wait)
             try:
-                data = await asyncio.wait_for(reader.read(65536), wait)
+                async with limit:
+                    data = await reader.read(65536)
             except asyncio.TimeoutError:
                 # The client of a long download is silent. Only a connection that is quiet both ways is idle.
                 wait = idle - (loop.time() - state['moved']) if state and 'moved' in state else 0
-                if wait <= 0:
+                if wait <= 0 or not limit.expired():    # Or the system has given the connection up.
                     raise
                 continue
             wait = idle

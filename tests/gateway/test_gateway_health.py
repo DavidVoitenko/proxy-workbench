@@ -9,6 +9,7 @@ never be written to another one, whatever its method.
 """
 import asyncio
 import contextlib
+import errno
 import socket
 import unittest
 from unittest import mock
@@ -163,6 +164,16 @@ class HealthTests(GatewayCase):
         self.assertEqual(await asyncio.wait_for(reader.read(-1), 20), b'')
         self.assertTrue(await self.wait_for(lambda: server.gateway.pool.stats['closed_idle'] == 1))
         await shutdown(writer)
+
+    async def test_a_connection_that_the_system_gives_up_ends_at_once(self):
+        # A lost network ends a socket with the same class of error as a wait that is over.
+        loop = asyncio.get_running_loop()
+        reader = asyncio.StreamReader()
+        reader.set_exception(TimeoutError(errno.ETIMEDOUT, 'Operation timed out'))
+        begun = loop.time()
+        with self.assertRaises(ConnectionError):
+            await gateway.pipe(reader, mock.Mock(), 3, state={'moved': begun})
+        self.assertLess(loop.time() - begun, 2)
 
     async def test_a_slow_upload_outlasts_the_wait_for_an_answer(self):
         # The proxy answers after the whole body. While the body is on its way, the silence is no fault.
