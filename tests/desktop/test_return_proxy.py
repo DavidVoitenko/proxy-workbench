@@ -238,9 +238,12 @@ class Removal(unittest.TestCase):
         self.assertIn(('proxy', 'return_proxy'), removal.OUTSIDE)
 
     def test_the_file_of_a_linux_desktop_goes_too(self):
+        from proxy_workbench import network
         called = []
+        own = SimpleNamespace(forget=lambda: called.append(True))
         with patch.object(return_proxy, 'sys', SimpleNamespace(platform='linux')), \
-                patch.object(runtime, 'disarm_linux_recovery', lambda: called.append(True), create=True):
+                patch.dict(sys.modules, {'proxy_workbench.network.linux_next_login': own}), \
+                patch.object(network, 'linux_next_login', own, create=True):
             self.assertEqual(return_proxy.left_over(), [])
         self.assertEqual(called, [True])
 
