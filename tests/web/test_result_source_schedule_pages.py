@@ -189,6 +189,18 @@ await bulkAction('export', {scope: 'selected', proxies: ['http://198.51.100.1:80
 assert.deepEqual(sent, ['mine']);
 """)
 
+    def test_telegram_after_the_quick_start_unfolds_its_button(self):
+        text = (UI / 'quick-start.js').read_text(encoding='utf-8')
+        self.run_page(r"""
+const pressed = {}, shown = [], showTab = tab => shown.push(tab), downloadFile = () => shown.push('file'), job = {telegram: true};
+$('quick-connect').addEventListener = (kind, call) => { pressed[kind] = call; };
+const fold = {open: false, parentElement: {closest: () => null}}, document = {querySelector: () => null};
+Object.assign($('gw-tg-link'), {hasAttribute: () => true, closest: () => fold, focus: () => shown.push('focus ' + fold.open), scrollIntoView() {}});
+""", ws.js_slice("  $('quick-connect').addEventListener('click'", "  document.addEventListener('pwb:language', translate);", text), r"""
+pressed.click();
+assert.deepEqual(shown, ['gateway', 'focus true']);
+""")
+
 
 if __name__ == '__main__':
     unittest.main()
