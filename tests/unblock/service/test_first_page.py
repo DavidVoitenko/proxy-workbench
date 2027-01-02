@@ -106,6 +106,13 @@ class Case(unittest.TestCase):
         found.core = lambda: dict(installed=True, version='v1', download_bytes=5)
         found.warm._custom = True               # No component lies on the disk here.
         found.guard.known = ()
+        found.network, build = lambda: 'home', found.session    # A test run may have no network, and then nothing connects.
+
+        def session(settings):
+            made = build(settings)
+            made._route = lambda: ('192.0.2.7',)
+            return made
+        found.session = session
         return found
 
     def again(self):

@@ -199,7 +199,7 @@ class NetworkUi(unittest.TestCase):
         # Errors: not_running and shield_on
         for code, expected in (
             ('not_running', 'Connect first to check video'),
-            ('shield_on', 'without app exceptions'),
+            ('shield_on', 'without exceptions for programs or sites'),
         ):
             self.stub.replies['check.video'] = dict(ok=False, code=code)
             self.page.locator('#ob-video-run').click()
