@@ -14,7 +14,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 
 from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.cli.parser import parser as cli_parser
-from proxy_workbench.delivery.release_provenance import asset_names
+from proxy_workbench.delivery.release_provenance import asset_names, linux_packages
 from proxy_workbench.workspace.yaml import loads_own_texts, loads_yaml
 from tests.delivery.test_findable import image_size
 from tests.support import web_support as web
@@ -302,9 +302,9 @@ class SiteSources(unittest.TestCase):
         for command in ("(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash", "shasum -a 256 'FILE'",
                         "sha256sum 'FILE'"):
             self.assertIn(command, page)
-        # The files for Windows on ARM are shown for 4.8.0 and later only.
-        arm = r'(?s)\{%- if windows_arm %\}(?:(?!endif).)*?\{%- endif %\}'
-        self.assertEqual(len(re.findall(arm, page)), 2)
+        # The files for Windows on ARM and the packages for Linux are shown for 4.8.0 and later only.
+        arm = r'(?s)\{%- if since_48 %\}(?:(?!endif).)*?\{%- endif %\}'
+        self.assertEqual(len(re.findall(arm, page)), 3)
         for version, shown in (('4.7.0', re.sub(arm, '', page)), ('4.8.0', page), (PRODUCT_VERSION, re.sub(arm, '', page))):
             published = asset_names(f'v{version}') | {'SHA256SUMS'}
             names = re.findall(r'\{\{ files \}\}([^"]+)"', shown)
@@ -314,6 +314,9 @@ class SiteSources(unittest.TestCase):
                     self.assertIn(name.replace('{{ version }}', version), published)
         for kind in ('setup.exe', 'portable.zip'):
             self.assertEqual(page.count('{{ files }}proxy-workbench-{{ version }}-windows-arm64-' + kind), 1)
+        for arch in ('x86_64', 'arm64'):
+            for name in linux_packages('VERSION', arch):
+                self.assertEqual(page.count('{{ files }}' + name.replace('VERSION', '{{ version }}')), 1)
         self.assertIn("windows: ['arm', 'windows-x64', 'windows-arm']", page)
 
     def test_checksums_belong_to_the_published_files(self):
@@ -329,7 +332,8 @@ class SiteSources(unittest.TestCase):
             self.skipTest(f'the checksums of {PRODUCT_VERSION} are not in docs/_config.yml yet')
         self.assertLessEqual(names, asset_names(f'v{PRODUCT_VERSION}'))
         linked = {name.replace('{{ version }}', PRODUCT_VERSION) for name in re.findall(r'\{\{ files \}\}([^"]+)"', page)}
-        linked = {name for name in linked if '-windows-arm64-' not in name or name in asset_names(f'v{PRODUCT_VERSION}')}
+        if tuple(map(int, PRODUCT_VERSION.split('.')[:2])) < (4, 8):
+            linked = {name for name in linked if not re.search(r'-windows-arm64-|\.deb$|\.rpm$', name)}
         self.assertLessEqual({name for name in linked if not name.endswith(('.sha256', 'SHA256SUMS'))}, names)
 
     def test_an_old_phone_hears_at_once_that_the_app_does_not_fit(self):

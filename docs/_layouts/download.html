@@ -6,11 +6,11 @@ layout: base
 {%- capture stamp -%}-{{ version }}-{%- endcapture -%}
 {%- assign sums = false -%}
 {%- if site.release.checksums[0] contains stamp -%}{%- assign sums = true -%}{%- endif -%}
-{%- comment -%}Since 4.8.0 a release has files of its own for Windows on ARM.{%- endcomment -%}
+{%- comment -%}Since 4.8.0 a release has files of its own for Windows on ARM, and packages for Debian, Ubuntu, Fedora and openSUSE.{%- endcomment -%}
 {%- assign numbers = version | split: "." -%}
 {%- assign number = numbers[0] | times: 1000 | plus: numbers[1] -%}
-{%- assign windows_arm = false -%}
-{%- if number >= 4008 -%}{%- assign windows_arm = true -%}{%- endif -%}
+{%- assign since_48 = false -%}
+{%- if number >= 4008 -%}{%- assign since_48 = true -%}{%- endif -%}
 {%- assign heading_clean = p.heading | replace: " {version}", "" | replace: "{version}", "" | strip -%}
 <main class="get-page">
   <section class="opening" data-cable-home>
@@ -43,18 +43,18 @@ layout: base
             <div>
               <p>{% include text.html s=p.windows.text %}</p>
               <p class="actions"><a class="button" id="windows-x64" href="{{ files }}proxy-workbench-{{ version }}-windows-x64-setup.exe">{{ p.windows.installer }} <small dir="ltr">.exe</small></a>
-                {%- if windows_arm %}
+                {%- if since_48 %}
                 <a class="button quiet" id="windows-arm" href="{{ files }}proxy-workbench-{{ version }}-windows-arm64-setup.exe">{{ p.windows.arm_installer | default: "Installer for ARM" }} <small dir="ltr">.exe</small></a>
                 {%- endif %}
                 {%- assign portable_label = p.windows.portable | remove: " ZIP" | remove: " zip" -%}
                 <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-windows-x64-portable.zip">{{ portable_label }} <small dir="ltr">.zip</small></a>
-                {%- if windows_arm %}
+                {%- if since_48 %}
                 <a href="{{ files }}proxy-workbench-{{ version }}-windows-arm64-portable.zip">{{ p.windows.arm_portable | default: "Portable for ARM" }} <bdi>.zip</bdi></a>
                 {%- endif %}
                 {%- comment -%}For a computer where nothing may be installed. The name stands in every language on the front page already.{%- endcomment %}
                 {% include link.html path="start/extension" %}<a class="button quiet" href="{{ url }}">{{ front.names[lang]["vpn.extension"][0] | default: "Browser extension" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
               <p class="small">{{ p.windows.portable_text }}</p>
-              <p class="small">{% if windows_arm %}{% assign arm_text = p.windows.arm_text | default: "A laptop with an ARM processor, such as Snapdragon? Take the file for ARM. Not sure? Open **Settings → System → About → System type**. The usual file works on Windows 11 for ARM too." %}{% include text.html s=arm_text %}{% else %}{{ p.windows.arm }}{% endif %}</p>
+              <p class="small">{% if since_48 %}{% assign arm_text = p.windows.arm_text | default: "A laptop with an ARM processor, such as Snapdragon? Take the file for ARM. Not sure? Open **Settings → System → About → System type**. The usual file works on Windows 11 for ARM too." %}{% include text.html s=arm_text %}{% else %}{{ p.windows.arm }}{% endif %}</p>
             </div>
           </section>
           <section id="mac">
@@ -75,6 +75,13 @@ layout: base
               <p class="actions"><a class="button" href="{{ files }}proxy-workbench-{{ version }}-linux-x86_64.AppImage">{{ p.linux.appimage }}</a>
                 <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-linux-arm64.AppImage">{{ p.linux.appimage_arm }}</a>
                 {% include link.html path="start/extension" %}<a class="button quiet" href="{{ url }}">{{ front.names[lang]["vpn.extension"][0] | default: "Browser extension" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
+              {%- if since_48 %}
+              <p>{{ p.linux.packages_text | default: "On Debian, Ubuntu, Mint and Kali take the .deb file, on Fedora and openSUSE the .rpm file. Open it with a double click: the app gets its place in the menu and can be removed like any other." }}</p>
+              <p class="actions"><a class="button quiet" href="{{ files }}proxy-workbench_{{ version }}_amd64.deb">.deb <small dir="ltr">x86-64</small></a>
+                <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-1.x86_64.rpm">.rpm <small dir="ltr">x86-64</small></a>
+                <a href="{{ files }}proxy-workbench_{{ version }}_arm64.deb"><bdi>.deb ARM64</bdi></a>
+                <a href="{{ files }}proxy-workbench-{{ version }}-1.aarch64.rpm"><bdi>.rpm ARM64</bdi></a></p>
+              {%- endif %}
               <p>{% include text.html s=p.linux.wheel_text %}</p>
               <p class="actions"><a class="button quiet" href="{{ files }}proxy_workbench-{{ version }}-py3-none-any.whl">{{ p.linux.wheel }} <small dir="ltr">.whl</small></a>
                 {% include link.html path=p.linux.setup_path %}<a href="{{ url }}#{{ p.linux.setup_anchor }}">{{ p.linux.setup }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>

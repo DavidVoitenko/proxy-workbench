@@ -345,6 +345,7 @@ download:
     appimage: "AppImage for x86_64"
     appimage_arm: "AppImage for ARM64"
     wheel: "Python package"
+    packages_text: "On Debian, Ubuntu, Mint and Kali take the .deb file, on Fedora and openSUSE the .rpm file. Open it with a double click: the app gets its place in the menu and can be removed like any other."
     wheel_text: "The package needs Python 3.11 or newer. Install it in a virtual environment, then run `proxy-workbench`."
     setup: "Commands for the installation"
     setup_path: manual

@@ -797,6 +797,12 @@ downloads:
         name: "proxy-workbench-{version}-linux-x86_64.AppImage"
       - label: AppImage ARM64
         name: "proxy-workbench-{version}-linux-arm64.AppImage"
+      - label: .deb
+        name: "proxy-workbench_{version}_amd64.deb"
+        since: "4.8.0"
+      - label: .rpm
+        name: "proxy-workbench-{version}-1.x86_64.rpm"
+        since: "4.8.0"
   - system: system.python
     files:
       - label: Python wheel
