@@ -251,7 +251,7 @@ class Pinned(Live):
 
         def job(action, **fields):
             ident = act(action, **fields, **{'async': True})['job']
-            row = until(lambda: next(row for row in act('state')['jobs'] if row['id'] == ident and row['state'] != 'running'), 60)
+            row = until(lambda: next((row for row in act('state')['jobs'] if row['id'] == ident and row['state'] != 'running'), None), 60)
             self.assertEqual(row['state'], 'done', row)
             return row['result']
 
