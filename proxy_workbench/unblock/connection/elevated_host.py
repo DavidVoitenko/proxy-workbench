@@ -1083,4 +1083,6 @@ def run(argv):
         code = elevated_helper.main(argv) if argv[:1] and argv[0] in elevated_helper.WORDS else main(argv)
     except BaseException:                       # No text: it could quote a node, and nobody would read it.
         code = 5
-    os._exit(code)
+    # Nobody reads the number of the lasting helper. systemd would list a failed one until the next restart, also when
+    # the helper itself has been taken away meanwhile.
+    os._exit(0 if argv[:1] == ['helper'] else code)

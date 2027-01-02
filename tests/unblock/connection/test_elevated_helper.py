@@ -493,6 +493,15 @@ class FileTests(unittest.TestCase):
         session.prepare.assert_not_called()
         self.assertEqual(helper.main(['check']), 0)
 
+    def test_systemd_hears_of_no_failure(self):
+        """It would list the process as failed, also after the helper is gone. After a question the number tells the reason."""
+        self.assertEqual(helper.START, 'helper')
+        for words, code in ((['helper', 'x'], 0), (['helper'], 0), (['stay'], 2), (['1'], 2)):
+            with mock.patch.object(host.os, '_exit') as leave, mock.patch.object(helper, 'place', side_effect=RuntimeError) \
+                    if words == ['helper'] else mock.patch.object(host, '_host'):
+                host.run(words)
+            leave.assert_called_once_with(code)
+
     @unittest.skipUnless(POSIX, 'the Python of a Linux system')
     def test_a_virtual_environment_has_the_library_of_its_python(self):
         """pipx installs the program in one, and its folder belongs to the person."""
