@@ -44594,7 +44594,7 @@ function setupDiagnosticsListeners() {
   // The state and the note are said together from a place of their own, which is empty again afterwards. Three habits of
   // VoiceOver make this necessary. Inside of a heading it reads the text that was there before: "Not connected" at the
   // moment of the connection. Of two places that change together it reads one. And it drops a sentence when the focus
-  // moves at the same time, so this waits for the focus to rest.
+  // moves at the same time, so this waits until the page and the focus have come to rest.
   function setupAnnouncer() {
     const said = $('ob-said');
     const sources = ['ob-state', 'ob-note'].map($).filter(Boolean);
@@ -44614,7 +44614,7 @@ function setupDiagnosticsListeners() {
       clearTimeout(later);
       later = setTimeout(() => { said.textContent = ''; }, 10000);
     };
-    const soon = () => { clearTimeout(timer); timer = setTimeout(speak, 250); };
+    const soon = () => { clearTimeout(timer); timer = setTimeout(speak, 700); };
     document.addEventListener('focusin', () => {
       arrived = performance.now();
       if (waiting.size) soon();

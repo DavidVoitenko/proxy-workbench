@@ -30,6 +30,9 @@ is missing or in the way.
 
 ## What the readers have found
 
+- At the moment of the connection VoiceOver said **Not connected**: inside of
+  a heading it reads the words that stood there before. The state now has a
+  place of its own for the readers, and the map of ideas on the site too.
 - **Connected** was read three times in a row. Now it is read once.
 - The button **Disconnect** was also called pressed, as if the connection
   were already off. Now only its word is read.
