@@ -11,6 +11,7 @@ import logging
 import math
 import re
 import secrets
+import socket
 import time
 import zlib
 
@@ -41,6 +42,10 @@ class ProxyRejected(UpstreamError):
 
 class TargetRefused(UpstreamError):
     """The proxy reported connection refused for the requested destination."""
+
+
+class TargetUnresolved(socket.gaierror):
+    """This computer has no address for the requested name. That says nothing about the proxy."""
 
 
 class DestinationDenied(UpstreamError):

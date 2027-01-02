@@ -136,6 +136,19 @@ class TransportTests(GatewayCase):
         self.assertEqual(up.targets[-1]['host'], '127.0.0.1')
         await shutdown(writer)
 
+    async def test_an_ipv6_address_does_not_rest_a_socks4_proxy(self):
+        # A browser that looks names up itself sends ready IPv6 addresses. SOCKS4 has no place for them.
+        up = await self.socks_upstream('socks4')
+        self.publish([up.url])
+        server, address = await self.start(max_failures=1, cooldown=300)
+        granted, _reader, writer = await self.socks_client(address, target_host='2001:db8::1')
+        self.assertFalse(granted)
+        await shutdown(writer)
+        self.assertEqual(server.gateway.pool.available(), [up.url])
+        granted, _reader, writer = await self.socks_client(address, target_host='127.0.0.1')
+        self.assertTrue(granted)
+        await shutdown(writer)
+
     async def test_socks4a_carries_the_name(self):
         up = await self.socks_upstream('socks4a')
         self.publish([up.url])

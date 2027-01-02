@@ -9,6 +9,7 @@ never be written to another one, whatever its method.
 """
 import asyncio
 import contextlib
+import socket
 import unittest
 from unittest import mock
 
@@ -193,6 +194,36 @@ class HealthTests(GatewayCase):
             address, b'POST http://example.test/up HTTP/1.1\r\nHost: example.test\r\nContent-Length: 10\r\n\r\nx')
         self.assertIn(b'504 Gateway Timeout', await asyncio.wait_for(reader.read(-1), 20))
         await shutdown(writer)
+
+    async def test_a_name_that_does_not_exist_rests_no_proxy(self):
+        # socks5 and socks4 ask for the address on this computer. A typo in it says nothing about them.
+        ups = [await self.socks_upstream('socks5'), await self.socks_upstream('socks4')]
+        self.publish([up.url for up in ups])
+        server, address = await self.start(max_failures=2, cooldown=300)
+        pool = server.gateway.pool
+        unknown = mock.AsyncMock(side_effect=socket.gaierror(socket.EAI_NONAME, 'unknown'))
+        with mock.patch.object(asyncio.get_running_loop(), 'getaddrinfo', unknown):
+            for _ in range(3):
+                granted, _reader, writer = await self.socks_client(address, target_host='no-such-name.invalid')
+                self.assertFalse(granted)
+                await shutdown(writer)
+        self.assertEqual([pool.report(up.url)['failed'] for up in ups], [0, 0])
+        self.assertEqual(sorted(pool.available()), sorted(up.url for up in ups))
+
+    async def test_a_proxy_that_works_again_stops_resting(self):
+        # After a break of the network every proxy rests. The one that carries
+        # traffic again must not wait behind the dead ones for five minutes.
+        pool = gateway.Pool(self.home)
+        dead, alive = 'http://11.0.0.1:80', 'http://11.0.0.2:80'
+        self.publish([dead, alive])
+        pool.refresh()
+        for proxy in (dead, alive):
+            for _ in range(2):
+                pool.outcome(proxy, 'handshake_failed')
+        self.assertEqual(pool.available(), [])
+        pool.outcome(alive, 'response')
+        self.assertEqual(pool.available(), [alive])
+        self.assertEqual(pool.pick(), alive)
 
     async def test_a_fractional_session_cap_is_not_truncated_into_no_cap(self):
         # Rounded to whole seconds, every sub-second cap became zero, and zero
