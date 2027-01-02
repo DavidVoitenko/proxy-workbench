@@ -90,7 +90,7 @@ APPIMAGE_EXTRACT_AND_RUN=1 ./Workbench.AppImage
 ## Обновление и удаление
 
 - **Установленный пакет:** установите новый файл поверх. Чтобы удалить программу, откройте каталог программ своей системы или выполните `sudo apt remove proxy-workbench`, `sudo dnf remove proxy-workbench`, `sudo zypper remove proxy-workbench` или `sudo pacman -R proxy-workbench`. Программа закроется, вернёт настройки прокси и перестанет запускаться при входе. Ваши серверы и списки останутся в `~/.local/share/proxy-workbench`. Чтобы удалить и их, сначала выберите [Убрать всё с этого компьютера](remove-the-app.ru.md).
-- **AppImage и pipx:** перед обновлением отключитесь и закройте программу. Сохраните AppImage вместе с папкой `.profile`. Для обновления в отдельную папку есть [команды с проверкой обеих копий](../program/portable.md#manage-a-linux-appimage-without-a-python-installation). Для обычной установки pipx выполните `pipx upgrade proxy-workbench`.
+- **AppImage и pipx:** перед обновлением отключитесь и закройте программу. Сохраните AppImage вместе с папкой `.profile`. Положите новый файл рядом с прежним и откройте: [данные перейдут сами](../program/old-versions.ru.md#linux-и-переносимый-комплект). Для обычной установки pipx выполните `pipx upgrade proxy-workbench`.
 - Перед удалением AppImage или установки pipx [верните настройки компьютера](remove-the-app.ru.md). Затем удалите AppImage или выполните `pipx uninstall proxy-workbench`. Если устанавливали программу одной командой, выполните `curl -fsSL https://proxyworkbench.com/install.sh | sh -s -- --uninstall`. Данные можно сохранить отдельно.
 
 ## Если не получилось

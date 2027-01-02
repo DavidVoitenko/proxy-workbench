@@ -90,7 +90,7 @@ If you want the icon, install with `pipx install --system-site-packages 'proxy-w
 ## Update or uninstall
 
 - **Installed package:** install the newer file over it. To uninstall, use the program catalogue of your system or run `sudo apt remove proxy-workbench`, `sudo dnf remove proxy-workbench`, `sudo zypper remove proxy-workbench` or `sudo pacman -R proxy-workbench`. The app then quits, gives the proxy settings back and no longer starts at login. Your servers and lists stay in `~/.local/share/proxy-workbench`. To delete them too, first use [Remove everything from this computer](remove-the-app.md).
-- **AppImage and pipx:** before updating, disconnect and quit the app. Back up the AppImage and its `.profile` folder together. To update in a separate folder, use the [commands that check both copies](../program/portable.md#manage-a-linux-appimage-without-a-python-installation). For a standard pipx installation, run `pipx upgrade proxy-workbench`.
+- **AppImage and pipx:** before updating, disconnect and quit the app. Back up the AppImage and its `.profile` folder together. Put the new file beside the old one and open it: [your data come along](../program/old-versions.md#linux-and-the-portable-kit). For a standard pipx installation, run `pipx upgrade proxy-workbench`.
 - Before you delete an AppImage or a pipx installation, [restore your computer settings](remove-the-app.md). Then delete the AppImage or run `pipx uninstall proxy-workbench`. If you used the one-command installer, run `curl -fsSL https://proxyworkbench.com/install.sh | sh -s -- --uninstall`. You can keep the data separately.
 
 ## If it did not work
