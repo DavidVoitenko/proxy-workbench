@@ -491,7 +491,8 @@ class Linux(Unix):
             raise UnblockError('helper_not_registered', f'systemctl {status}')
 
     def unregister(self):
-        self._systemctl('disable', '--now', f'{NAME}.socket')
+        self._systemctl('stop', f'{NAME}.socket')       # It may still listen when its file has disappeared.
+        self._systemctl('disable', f'{NAME}.socket')
         for path in (*self.places, self.units / 'sockets.target.wants' / f'{NAME}.socket', self.socket):
             path.unlink(missing_ok=True)
         self._systemctl('daemon-reload')
