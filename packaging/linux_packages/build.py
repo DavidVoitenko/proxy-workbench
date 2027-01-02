@@ -52,10 +52,11 @@ def functions():
     return SCRIPT.read_text(encoding='utf-8').partition('\npost_install()')[0] + '\n'
 
 
-def content(appdir):
+def content(appdir, kind):
     """Every file of the package by its path: the bytes and the mode, or the target of a link."""
     program = appdir / COMMAND
-    files = {f'{HOME}/{INSTALLED}': (b'This copy belongs to a package of the system.\n', 0o644)}
+    # The program reads the first word, see `desktop.updates.self_install`. Then it offers the next version of this kind.
+    files = {f'{HOME}/{INSTALLED}': (f'{kind} package. The files in this folder belong to the package manager.\n'.encode(), 0o644)}
     for path in sorted(program.parent.iterdir()):
         files[f'{HOME}/usr/bin/{path.name}'] = path.read_bytes(), 0o755 if os.access(path, os.X_OK) else 0o644
     for path in sorted((appdir / 'usr/share/licenses/proxy-workbench').iterdir()):
@@ -99,7 +100,7 @@ def _tar(rows):
 
 def build_deb(appdir, out, version, arch):
     """https://man7.org/linux/man-pages/man5/deb.5.html: an `ar` archive with two tar files."""
-    rows = content(appdir)
+    rows = content(appdir, 'deb')
     plain = {name: data for name, (data, mode) in rows.items() if mode is not None}
     control = {
         'control': f'''Package: proxy-workbench
@@ -176,7 +177,7 @@ def build_rpm(appdir, out, version, arch):
     if not shutil.which('rpmbuild'):
         raise RuntimeError('rpmbuild is required for the .rpm.')
     with tempfile.TemporaryDirectory(prefix='pwb-rpm-') as work:
-        payload, rows = Path(work).resolve() / 'payload', content(appdir)
+        payload, rows = Path(work).resolve() / 'payload', content(appdir, 'rpm')
         for name, (data, mode) in rows.items():
             path = payload / name
             path.parent.mkdir(parents=True, exist_ok=True)

@@ -82,6 +82,10 @@ printf '%s\n%s' "$(printf %s "$body" | sha256sum | cut -d' ' -f1)" "$body" > "$r
 chmod 700 $home/.proxy-workbench $home/.proxy-workbench/system-proxy "$folder"
 chmod 600 "$record" "$folder/kioslaverc"
 chown -R person: $home
+# The lasting permission for the whole computer, as the program leaves it behind.
+mkdir -p /opt/proxy-workbench-helper/bin /etc/systemd/system
+touch /opt/proxy-workbench-helper/bin/proxy-workbench /etc/systemd/system/proxy-workbench-helper.socket \
+    /etc/systemd/system/proxy-workbench-helper@.service
 remove
 cat "$folder/kioslaverc"
 grep -q '^ProxyType=0$' "$folder/kioslaverc"

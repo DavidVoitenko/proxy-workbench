@@ -13,7 +13,7 @@ failed=
 for system; do
     echo "::group::$system"
     docker image inspect "$system" >/dev/null 2>&1 || docker pull --quiet "$system"
-    docker run --rm --init --mount "type=bind,src=$source,dst=/source,readonly" --env VERSION="$version" "$system" sh -euc '
+    docker run --rm --init --mount "type=bind,src=$source,dst=/source,readonly" --env WANTED="$version" "$system" sh -euc '
         . /etc/os-release
         # A bare image can lack what every installed system has.
         if command -v apt-get >/dev/null; then apt-get update -qq
@@ -43,7 +43,7 @@ for system; do
             esac >/tmp/install.log 2>&1 || { tail -20 /tmp/install.log; exit 1; }
             start > /tmp/out 2> /tmp/err || { cat /tmp/err; exit 1; }
         fi
-        grep -q "^Proxy Workbench $VERSION\$" /tmp/out
+        grep -q "^Proxy Workbench $WANTED\$" /tmp/out || { cat /tmp/out; exit 1; }
         test -x /home/person/proxy-workbench/.venv/bin/python
         echo "ROW | $PRETTY_NAME | $(uname -m) | $(/home/person/proxy-workbench/.venv/bin/python -V) | sudo $said |"' \
         || failed="$failed $system"

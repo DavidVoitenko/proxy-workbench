@@ -692,7 +692,8 @@ def open_file(path):
         elif sys.platform == 'darwin':
             subprocess.run(['/usr/bin/open', str(path)], stdin=subprocess.DEVNULL, check=False, timeout=30)
         else:
-            subprocess.Popen(['xdg-open', str(path.parent)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            what = path if path.suffix in ('.deb', '.rpm') else path.parent      # The installer of the system opens these.
+            subprocess.Popen(['xdg-open', str(what)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, env=install.clean_environment(), start_new_session=True)
 
 

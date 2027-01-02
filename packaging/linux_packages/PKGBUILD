@@ -39,5 +39,7 @@ prepare() {
 
 package() {
     bsdtar -xOf "$(_deb)" data.tar.gz | bsdtar -xpf - -C "$pkgdir"
+    # So that the program does not offer the next .deb.
+    echo 'arch package. Built at home from PKGBUILD.' > "$pkgdir/opt/proxy-workbench/usr/share/proxy-workbench/installed-package"
     install -Dm644 "$pkgdir/usr/share/doc/proxy-workbench/copyright" "$pkgdir/usr/share/licenses/proxy-workbench/LICENSE"
 }

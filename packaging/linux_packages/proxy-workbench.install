@@ -22,7 +22,7 @@ _pwb_as() {
 # Before the files go: end the program, give the proxy settings of the desktop back and take the start at login out. Only
 # for people who have one of these. Their keys, lists and settings stay in their own folders.
 _pwb_leave() {
-    command -v runuser >/dev/null 2>&1 && [ -x /usr/bin/proxy-workbench ] || return 0
+    command -v runuser >/dev/null 2>&1 && [ -x /usr/bin/proxy-workbench ] || { _pwb_helper; return 0; }
     _pwb_running=' '
     for _pwb_process in /proc/[0-9]*; do
         case "$(readlink "$_pwb_process/exe" 2>/dev/null)" in
@@ -43,7 +43,22 @@ _pwb_leave() {
             _pwb_as "$_pwb_name" "$_pwb_number" "$_pwb_folder" --autostart off
         fi
     done < /etc/passwd
+    _pwb_helper
     return 0
+}
+
+# The lasting permission for the whole computer is a part of this program with the rights of the administrator, see
+# `unblock/connection/elevated_helper.py`. Nobody may keep it after the program has gone.
+_pwb_helper() {
+    _pwb_unit=/etc/systemd/system/proxy-workbench-helper
+    [ -e "$_pwb_unit.socket" ] || [ -d /opt/proxy-workbench-helper ] || return 0
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl --no-ask-password disable --now proxy-workbench-helper.socket >/dev/null 2>&1 || true
+    fi
+    rm -rf "$_pwb_unit.socket" "$_pwb_unit@.service" /opt/proxy-workbench-helper
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl --no-ask-password daemon-reload >/dev/null 2>&1 || true
+    fi
 }
 
 post_install() {

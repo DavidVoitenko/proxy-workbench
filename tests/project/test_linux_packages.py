@@ -11,6 +11,7 @@ import sys
 import tarfile
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -125,11 +126,12 @@ class Leave(Folder):
         tools.mkdir()
         log.touch()
         for name, body in {'runuser': f'echo "$@" >> {log}', 'timeout': 'shift; exec "$@"', 'stat': 'echo 1001',
-                           'proxy-workbench': ':'}.items():
+                           'proxy-workbench': ':', 'systemctl': f'echo "$@" >> {self.base}/units'}.items():
             (tools / name).write_text(f'#!/bin/sh\n{body}\n')
             (tools / name).chmod(0o755)
         text = packages.functions().replace('/etc/passwd', str(self.base / 'passwd')).replace('/proc/', f'{proc}/')
         text = text.replace('[ -x /usr/bin/proxy-workbench ]', f'[ -x {tools}/proxy-workbench ]')
+        text = text.replace('/etc/systemd', f'{self.base}/systemd').replace('/opt/proxy-workbench-helper', f'{self.base}/helper')
         done = subprocess.run([shell, '-euc', text + '_pwb_leave\necho done'], capture_output=True, text=True, timeout=30,
                               env={'PATH': f'{tools}:/usr/bin:/bin'})
         self.assertEqual((done.returncode, done.stdout, done.stderr), (0, 'done\n', ''))
@@ -153,6 +155,17 @@ class Leave(Folder):
         self.assertIn(f'env -i PATH=/usr/bin:/bin HOME={people[2][2]} USER=proxy XDG_RUNTIME_DIR=/run/user/1002 '
                       'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1002/bus', said[1][0])
 
+    def test_the_rights_of_the_administrator_go_with_the_program(self):
+        units = self.base / 'systemd/system'
+        units.mkdir(parents=True)
+        (self.base / 'helper/bin').mkdir(parents=True)
+        for name in ('proxy-workbench-helper.socket', 'proxy-workbench-helper@.service', 'other.service'):
+            (units / name).touch()
+        self.leave('sh', [])
+        self.assertEqual(([path.name for path in units.iterdir()], (self.base / 'helper').exists()), (['other.service'], False))
+        self.assertEqual((self.base / 'units').read_text().splitlines(),
+                         ['--no-ask-password disable --now proxy-workbench-helper.socket', '--no-ask-password daemon-reload'])
+
     @unittest.skipUnless(shutil.which('dash'), 'dash is the shell of Debian')
     def test_the_shell_of_debian(self):
         self.assertEqual(self.leave('dash', [('other', 1004, self.home('other'))]), [])
@@ -160,7 +173,7 @@ class Leave(Folder):
 
 class Recipes(unittest.TestCase):
     def test_rpm(self):
-        names = sorted(packages.content(app(Path(self.enterContext(tempfile.TemporaryDirectory())) / 'app')))
+        names = sorted(packages.content(app(Path(self.enterContext(tempfile.TemporaryDirectory())) / 'app'), 'rpm'))
         text = packages.spec('4.8.0', 'arm64', Path('/payload'), names)
         self.assertIn('if [ "$1" = 0 ]; then _pwb_leave; fi', text)
         self.assertNotIn(' %u ', text)          # A word with a percent sign is a macro there.
@@ -235,6 +248,30 @@ class Installed(Folder):
             layout = host.resolve_layout(frozen_=True, platform='linux', home=self.base, executable=self.program)
             self.assertFalse(layout.portable)
             self.assertEqual(autostart.autostart_command(platform='linux', layout=layout)[:2], (str(self.program), '--background'))
+
+    def test_it_offers_the_next_package_of_its_own_kind(self):
+        """Nobody but the package manager may write there, so the checked file waits for the person."""
+        from proxy_workbench.desktop import host
+        from proxy_workbench.desktop.updates import self_install
+        marker = self.folder / launcher.INSTALLED
+        self.assertEqual(launcher.INSTALLED, self_install.PACKAGE)
+        linux = SimpleNamespace(platform='linux', executable=str(self.program), prefix='/usr')
+        with patch.object(self_install, 'sys', linux), patch.object(host, 'frozen', return_value=True):
+            for kind, machine, name in (('deb', 'x86_64', 'proxy-workbench_9.9.9_amd64.deb'), ('deb', 'aarch64', 'proxy-workbench_9.9.9_arm64.deb'),
+                                        ('rpm', 'x86_64', 'proxy-workbench-9.9.9-1.x86_64.rpm'), ('rpm', 'aarch64', 'proxy-workbench-9.9.9-1.aarch64.rpm')):
+                marker.write_bytes(packages.content(app(self.base / f'{kind}-{machine}'), kind)[f'{packages.HOME}/{launcher.INSTALLED}'][0])
+                with patch.object(os, 'uname', return_value=SimpleNamespace(machine=machine)):
+                    place = self_install.detect()
+                self.assertEqual((place.kind, place.target, place.file('9.9.9')), (kind, self.program, name))
+            marker.write_text('arch package')
+            self.assertEqual(self_install.detect(), self_install.Installation('other'))
+
+    def test_the_checked_file_opens_in_the_installer_of_the_system(self):
+        from proxy_workbench.desktop.updates import self_update
+        with patch.object(self_update, 'sys', SimpleNamespace(platform='linux')), patch.object(self_update.subprocess, 'Popen') as opened:
+            for name, shown in (('a_1_amd64.deb', 'a_1_amd64.deb'), ('a-1-1.x86_64.rpm', 'a-1-1.x86_64.rpm'), ('a.AppImage', '')):
+                self_update.open_file(self.base / name)
+                self.assertEqual(opened.call_args.args[0], ['xdg-open', str(self.base / shown)])
 
     def test_the_way_back_after_a_power_cut(self):
         from proxy_workbench.network import linux_next_login

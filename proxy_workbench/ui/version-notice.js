@@ -460,7 +460,7 @@
     }
     actions.append(...channel());
     settings.replaceChildren(node('h3', own('title') + ' · ' + state.current), label,
-      node('p', own(state.can_install && phase !== 'by_hand' ? 'hint' : 'newsHint'), 'hint'));
+      node('p', own(state.can_install && phase !== 'by_hand' && !['deb', 'rpm'].includes(state.kind) ? 'hint' : 'newsHint'), 'hint'));
     // Only where the system lets a running core pass from one program to the other.
     if (state.can_install && state.handover_supported) {
       const keep = node('input');

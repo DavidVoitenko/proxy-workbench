@@ -36,6 +36,7 @@ Bundled destinations come from [source-catalog.json](../proxy_workbench/source-c
 - Personal proxies: `personal.sqlite3` (addresses and metadata; passwords go to the OS vault) or the optional encrypted `personal.pwv`.
 - Gateway password: `gateway-password.json` (readable only by your account; excluded from exports).
 - One-time star prompt counter: `project-sign.json` (deleted after the single prompt; never sent).
+- One file for the next login on Linux, only while the system proxy is on: `~/.config/autostart/proxy-workbench-restore-proxy.desktop`, with the paths of the app and its data folder. It gives your previous proxy back after a power cut and goes when you disconnect ([details](start/free-vpn-linux.md#power-cut)).
 - Cleanup: `clear-data --yes` removes the main database, runtime reports and exports while keeping settings, denylist, personal entries, annotations, backups and browser storage.
 
 For every optional file, cache, HAR review, local listener, and diagnostic artifact, see the [Technical privacy reference](privacy-technical.md).
