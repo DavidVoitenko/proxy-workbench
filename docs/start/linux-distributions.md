@@ -26,7 +26,7 @@ If no fitting Python is there, `./run.sh` names the one command for your system.
 | Debian | 13 (trixie), x86_64 | 3.13 | `sudo apt install python3-venv` |
 | Debian | 12 (bookworm), x86_64 | 3.11 | `sudo apt install python3-venv` |
 | Linux Mint | 22.2, x86_64 | 3.12 | `sudo apt install python3-venv` |
-| Zorin OS | 18, x86_64 | 3.12 | `sudo apt install python3-venv` |
+| Zorin OS | 18.2, x86_64 | 3.12 | `sudo apt install python3-venv` |
 | Kali | Rolling, x86_64 | 3.14 | `sudo apt install python3-venv` |
 | Fedora | 44, x86_64 | 3.14 | `sudo dnf install python3` |
 | AlmaLinux | 9, x86_64 | 3.12 | `sudo dnf install python3.12` |
