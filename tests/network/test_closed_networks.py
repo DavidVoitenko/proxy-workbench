@@ -178,6 +178,13 @@ class ClosedNetworksTests(unittest.TestCase):
             for method in re.findall(r'^    public [^(;=]*?(\w+)\(', theirs, re.MULTILINE):
                 self.assertRegex(ours, rf'public [^(;=]*\b{method}\(', path)
 
+    def test_strict_workflow_pipes_enable_pipefail(self):
+        for name in ('closed-networks.yml', 'client-apps.yml'):
+            text = (LAB.parents[1] / '.github/workflows' / name).read_text('utf-8')
+            for block in re.split(r'\n\s+- ', text):
+                if '--strict' in block and '| tee' in block:
+                    self.assertRegex(block, r'set\s+-[a-z]*o\s+pipefail|set\s+-[euo]*o\s+pipefail', name)
+
 
 if __name__ == '__main__':
     unittest.main()

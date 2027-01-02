@@ -634,7 +634,7 @@ def _dns(options, open_tag, hidden):
 
 def version_of(agent):
     """The version of sing-box in the User-Agent of an application, or None. SFI, SFA, SFM and Karing name it there."""
-    found = re.search(r'\bsing-box[ /](\d{1,3}\.\d{1,3}(?:\.\d{1,3})?)', agent if type(agent) is str else '')
+    found = re.search(r'\bsing-box[ /](\d{1,3}\.\d{1,3}(?:\.\d{1,3})?)', agent if type(agent) is str else '', re.IGNORECASE)
     return found and found[1]
 
 
@@ -646,7 +646,8 @@ _EVERYTHING = {'0.0.0.0/0', '::/0'}
 
 def _reworded(config, version):
     """The same profile in the words of this version."""
-    release = tuple(map(int, version.split('.')[:2])) if version else (0, 0)
+    match = re.match(r'^v?(\d+)\.(\d+)', version) if isinstance(version, str) else None
+    release = (int(match[1]), int(match[2])) if match else (0, 0)
     if release < _NEW_WORDS:
         return config
     places = [item['tls'] for item in config['outbounds'] if 'tls' in item] + config['route']['rules']
@@ -660,7 +661,10 @@ def _reworded(config, version):
     for endpoint in config.get('endpoints', ()):
         for peer in endpoint.get('peers', ()):
             # The first server is used for every address now, and only a route rule could narrow it.
-            if _EVERYTHING <= set(peer['allowed_ips']):
+            allowed = peer.get('allowed_ips')
+            if allowed is None:
+                continue
+            if _EVERYTHING <= set(allowed):
                 del peer['allowed_ips']
             elif release >= _OLD_GONE:
                 raise UnblockError('unsupported_field', 'allowed-ips')

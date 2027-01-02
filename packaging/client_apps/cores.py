@@ -147,11 +147,11 @@ def this_machine(work):
     page = subprocess.Popen([sys.executable, str(Path(__file__).with_name('page.py')), PAGE, str(PORT), str(work / 'page.jsonl')])
     plan = server.create_plan(address, cover='www.bing.com')
     home = work / 'server'
-    home.mkdir()
+    home.mkdir(exist_ok=True)
     (home / 'config.yaml').write_bytes(server._config(plan))
     core = program('mihomo', 'windows', work)
-    log = open(work / 'server.log', 'wb')
-    running = subprocess.Popen([str(core), '-d', str(home), '-f', str(home / 'config.yaml')], stdout=log, stderr=subprocess.STDOUT)
+    with open(work / 'server.log', 'wb') as log:
+        running = subprocess.Popen([str(core), '-d', str(home), '-f', str(home / 'config.yaml')], stdout=log, stderr=subprocess.STDOUT)
     time.sleep(4)
     owner = Owner(work / 'owner')
     owner.run('add', given='\n'.join(to_link(node) for node in server.client_nodes(plan)))
@@ -226,6 +226,10 @@ def main():
     finally:
         for process in running or ():
             process.kill()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                pass
     args.out.write_text(json.dumps(found, indent=1, ensure_ascii=False), 'utf-8')
     unread, all_of_them = pictures()
     print(f'\nPictures of {all_of_them} new keys: ZXing reads {all_of_them - unread}.')

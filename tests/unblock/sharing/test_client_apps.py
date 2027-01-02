@@ -40,9 +40,10 @@ class Words(unittest.TestCase):
         for version in (None, '1.12.25', '1.14.12'):
             self.assertEqual(self.fragment('tcp', version), [{'tls_fragment': True}])
             self.assertEqual(self.fragment('record', version), [{'tls_record_fragment': True}])
-        for version in ('1.15.0-beta.7', '1.15.3', '1.17.0', '2.0.0'):
+        for version in ('1.15-beta.1', '1.15.0-beta.7', '1.15.3', '1.17.0', '2.0.0'):
             self.assertEqual(self.fragment('tcp', version), [{'tls_fragment': 'segment'}])
             self.assertEqual(self.fragment('record', version), [{'tls_fragment': 'record'}])
+        self.assertEqual(self.fragment('tcp', 'unknown'), [{'tls_fragment': True}])
 
     def test_the_same_inside_a_server(self):
         node = Node.build(dict(type='trojan', server='a.example', port=443, password='x'), 'one')
@@ -63,8 +64,13 @@ class Words(unittest.TestCase):
         with self.assertRaisesRegex(UnblockError, 'unsupported_field'):
             peer(some, '1.17.0')
 
+    def test_wireguard_peer_without_allowed_ips_in_reworded(self):
+        config = {'outbounds': [], 'route': {'rules': []}, 'endpoints': [{'peers': [{'public_key': 'k'}]}]}
+        self.assertEqual(profile_singbox._reworded(config, '1.15.0')['endpoints'][0]['peers'][0], {'public_key': 'k'})
+
     def test_the_version_is_in_the_request(self):
         for agent, version in ((SFI, '1.15.0'), ('SFA/1.14.12 (662; sing-box 1.14.12; language ru)', '1.14.12'),
+                               ('Sing-box/1.15.0', '1.15.0'),
                                ('Karing/1.2.29 sing-box/1.12.8', '1.12.8'), ('Mozilla/5.0', None), ('', None), (None, None)):
             self.assertEqual(profile_singbox.version_of(agent), version)
 
@@ -120,10 +126,19 @@ class Daily(unittest.TestCase):
             self.assertEqual(answer(1, ''), 'ended with 1')
 
     def test_the_profiles_with_groups_are_for_newer_versions(self):
+        from pathlib import PureWindowsPath
         self.assertFalse(self.job.reads('servers/iphone.ru.json', '1.12.25'))
         self.assertFalse(self.job.reads('servers/iphone.json', '1.12.25'))
+        self.assertFalse(self.job.reads('servers\\iphone.json', '1.12.25'))
         self.assertTrue(self.job.reads('servers/iphone.zh-CN.json', '1.15.0-beta.7'))
         self.assertTrue(self.job.reads('servers/DE.json', '1.12.25') and self.job.reads('iphone.json', '1.12.25'))
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'servers').mkdir()
+            (root / 'servers/iphone.json').write_text('{"outbounds": []}', 'utf-8')
+            real_rel = Path.relative_to
+            with patch.object(Path, 'relative_to', lambda self, other: PureWindowsPath(str(real_rel(self, other)).replace('/', '\\'))):
+                self.assertEqual(list(self.job.published(root)), ['servers/iphone.json'])
 
     def test_every_kind_of_server_is_in_its_profile(self):
         for version in (None, '1.12.25', '1.15.0-beta.7', '1.17.0'):
@@ -197,6 +212,85 @@ class Table(unittest.TestCase):
                 url, digest = pin[system]
                 self.assertRegex(digest, '^[0-9a-f]{64}$')
                 self.assertTrue(url.startswith('https://github.com/') and pin['version'] in url, name)
+
+    def test_this_machine_closes_log_and_allows_existing_server_dir(self):
+        opened = []
+        real_open = open
+
+        def tracked_open(file, *args, **kwargs):
+            handle = real_open(file, *args, **kwargs)
+            if str(file).endswith('server.log'):
+                opened.append(handle)
+            return handle
+
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            (work / 'server').mkdir()
+            fake_proc = type('P', (), {'kill': lambda self: None, 'wait': lambda self, timeout=None: 0})()
+            with patch('builtins.open', tracked_open), \
+                    patch.object(self.cores.socket, 'getaddrinfo', return_value=[(0, 0, 0, '', ('203.0.113.7', 0))]), \
+                    patch.object(self.cores.subprocess, 'run'), \
+                    patch.object(self.cores.subprocess, 'Popen', return_value=fake_proc), \
+                    patch.object(self.cores.time, 'sleep'), \
+                    patch.object(self.cores, 'program', return_value=work / 'mihomo'), \
+                    patch.object(self.cores, 'Owner') as owner:
+                owner.return_value.run.return_value = {}
+                self.cores.this_machine(work)
+        self.assertEqual(len(opened), 1)
+        self.assertTrue(opened[0].closed, 'server.log handle must be closed after Popen')
+
+    def test_main_waits_for_killed_processes(self):
+        calls = []
+
+        class Proc:
+            def __init__(self, name):
+                self.name = name
+
+            def kill(self):
+                calls.append(('kill', self.name))
+
+            def wait(self, timeout=None):
+                calls.append(('wait', self.name))
+                return 0
+
+        with tempfile.TemporaryDirectory() as folder:
+            work, out = Path(folder) / 'w', Path(folder) / 'out.json'
+            owner = type('O', (), {'keys': lambda self: []})()
+            with patch.object(self.cores, 'this_machine', return_value=(owner, (Proc('page'), Proc('core')))), \
+                    patch.object(self.cores, 'look', return_value=[]), \
+                    patch.object(self.cores, 'pictures', return_value=(0, 0)), \
+                    patch('sys.argv', ['cores.py', '--system', 'windows', '--work', str(work), '--out', str(out)]):
+                self.assertEqual(self.cores.main(), 0)
+        self.assertEqual(calls, [('kill', 'page'), ('wait', 'page'), ('kill', 'core'), ('wait', 'core')])
+
+    def test_app_proof_handles_missing_target_and_invalid_date(self):
+        from tests.support import web_support as web
+        script = (APPS.parents[1] / 'frontend/app/app-proof.js').read_text('utf-8')
+        web.node_ok(f"""
+const assert = require('node:assert/strict');
+const lang = 'en';
+const els = {{}};
+const makeEl = (id = '') => ({{
+  id, hidden: false, textContent: '', className: '',
+  before(node) {{ els[node.id] = node; }},
+}});
+const document = {{
+  getElementById: id => els[id] || null,
+  createElement: () => makeEl(),
+  addEventListener() {{}},
+}};
+const uiLabel = (key, args) => key + ':' + JSON.stringify(args);
+""" + script + """
+appProof(null, { name: 'v2rayNG', proof: { version: '2.0', opens: ['vless'], checked: '2027-01-02' } });
+const anchor = makeEl('phone-store');
+appProof(anchor, { name: 'v2rayNG', proof: { version: '2.0', opens: ['vless'], checked: 'not-a-date' } });
+assert.equal(document.getElementById('ob-phone-proof').hidden, true);
+assert.equal(document.getElementById('ob-phone-proof').textContent, '');
+appProof(anchor, { name: 'v2rayNG', proof: { version: '', opens: ['vless'], checked: '2027-01-02' } });
+assert.equal(document.getElementById('ob-phone-proof').hidden, true);
+appProof(anchor, { name: 'v2rayNG', proof: { version: '2.3.15', opens: ['vless'], checked: '2027-01-02' } });
+assert.equal(document.getElementById('ob-phone-proof').hidden, false);
+""")
 
 
 if __name__ == '__main__':

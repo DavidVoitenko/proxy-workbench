@@ -136,7 +136,9 @@ jobs:
           path: results
       - name: Put the table together and compare it with the last one
         shell: bash
-        run: python3 packaging/closed_networks/report.py results --write closed_networks.json --strict | tee table.md | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          python3 packaging/closed_networks/report.py results --write closed_networks.json --strict | tee table.md | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:

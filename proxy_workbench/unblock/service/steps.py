@@ -34,6 +34,8 @@ COLD_LISTS = .15
 LISTS_LATER = 3.0
 #: With fewer saved servers than this some of the fresh selection are asked beside them. A quick start leaves only one.
 LONELY = 3
+#: Errors from one packed wave that only mean those servers did not open a site.
+_PACKED_MISS = ('sites_not_open', 'no_nodes', 'address_visible', 'address_unknown', 'whitelist_only')
 #: Public servers that are taken from the lists. With a choice of a country `Lists.portion` picks them.
 LISTED = 600
 #: For pairs: each server has one of two roles, and not every one can be the second.
@@ -263,8 +265,11 @@ class Steps:
             if exc.code not in ('sites_not_open', 'no_nodes'):
                 raise
             failure, over = exc, time.monotonic() - begun < budget / 2      # Each of them had its turn.
-        with suppress(UnblockError):
+        try:
             return await self._package(budget / 2)
+        except UnblockError as exc:
+            if exc.code not in _PACKED_MISS:
+                raise
         if over:
             raise failure
         return await self._test('public', budget / 2, allow_public=True, nameless=True)
@@ -284,8 +289,11 @@ class Steps:
             while left and time.monotonic() < end:
                 wave = reliable.first(left, self.home, self._service.spread_seed())
                 left = [node for node in left if node not in wave]
-                with suppress(UnblockError):
+                try:
                     return await self._starters(wave)
+                except UnblockError as exc:
+                    if exc.code not in _PACKED_MISS:
+                        raise
         raise UnblockError('sites_not_open')
 
     def _budget(self, way):

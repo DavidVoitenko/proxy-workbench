@@ -143,7 +143,13 @@ def built(version):
 def published(folder):
     """{name: text} of every sing-box profile in a copy of the branch."""
     paths = [folder / 'iphone.json', *sorted((folder / 'servers').glob('*.json'))]
-    return {str(path.relative_to(folder)): path.read_text('utf-8') for path in paths if path.is_file() and '"outbounds"' in path.read_text('utf-8')}
+    found = {}
+    for path in paths:
+        if path.is_file():
+            text = path.read_text('utf-8')
+            if '"outbounds"' in text:
+                found[path.relative_to(folder).as_posix()] = text
+    return found
 
 
 # --- A page through a server on this computer -----------------------------------
@@ -222,7 +228,7 @@ def opens(program, version, folder):
 
 def reads(name, version):
     """Whether this profile is meant for this version at all."""
-    return not GROUPS.fullmatch(name) or release(version)[:2] >= GROUPS_NEED
+    return not GROUPS.fullmatch(name.replace('\\', '/')) or release(version)[:2] >= GROUPS_NEED
 
 
 def look(program, version, sets, folder):

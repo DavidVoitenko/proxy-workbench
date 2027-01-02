@@ -442,6 +442,24 @@ class FirstPress(Case):
         self.assertEqual(len(asked), len(set(asked)), 'nobody is asked twice')
         self.assertEqual(len(asked), 30)
 
+    def test_cancelling_during_package_stops_immediately(self):
+        from proxy_workbench.unblock.nodes.model import UnblockError
+        self.packed = [stranger(f'Packed {number}', number, f'9.9.{number}.9') for number in range(1, 31)]
+        original = self.service.sites.choose
+        packed_waves = 0
+
+        def choose(nodes, *args, **kwargs):
+            nonlocal packed_waves
+            if any(node.name.startswith('Packed') for node in nodes):
+                packed_waves += 1
+                raise UnblockError('cancelled')
+            return original(nodes, *args, **kwargs)
+
+        with mock.patch.object(self.service.sites, 'choose', side_effect=choose):
+            self.assertNotEqual(self.start(allow_public=True).get('result'), dict(way='public'))
+        self.assertEqual(packed_waves, 1, 'must not try more packed waves after cancellation')
+        self.assertEqual(self.steps()['public'], ('failed', 'cancelled'))
+
     def test_lists_that_come_after_their_turn_get_another_one(self):
         self.slow = 1.0
         self.opens.add('Public')
