@@ -457,7 +457,7 @@
         </div>
         <div class="ob-home-links">
           <button type="button" class="ob-link" id="ob-home-own" data-ob-open="more-keys" data-i18n="workspace.unblock.own.link">I have my own proxy</button>
-          <button type="button" class="ob-link" id="ob-home-conf" data-ob-open="wg-conf" data-i18n="workspace.unblock.wgConf.link">I have a .conf file</button>
+          <button type="button" class="ob-link" id="ob-home-conf" data-ob-open="wg-conf" data-i18n="workspace.unblock.wgConf.link">I have a .conf or .ovpn file</button>
           <a class="ob-link" id="ob-home-ways" href="?ob=ways#unblock" data-ob-open="ways" data-i18n="workspace.unblock.home.ways">All ways and settings</a>
         </div>
       </div>
@@ -2020,12 +2020,12 @@
       </details>
 
       <details class="card ob-group" id="ob-wg-conf" hidden>
-        <summary><span><b data-i18n="workspace.unblock.wgConf.title">WireGuard file (.conf)</b></span></summary>
-        <p class="ob-lead" data-i18n="workspace.unblock.wgConf.hint">Choose a WireGuard or AmneziaWG .conf file or drop it here. Keys stay hidden and are not written to the log.</p>
+        <summary><span><b data-i18n="workspace.unblock.wgConf.title">VPN file: WireGuard (.conf) or OpenVPN (.ovpn)</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.wgConf.hint">Choose a WireGuard, AmneziaWG (.conf) or OpenVPN (.ovpn) file or drop it here. The owner of this server will see which sites you open. Keys stay hidden and are not written to the log.</p>
         <div class="ob-review ob-wg-drop" id="ob-wg-conf-drop">
-          <p class="hint" id="ob-wg-conf-drop-text" data-i18n="workspace.unblock.wgConf.drop">Drop a .conf file here or choose one on this computer</p>
+          <p class="hint" id="ob-wg-conf-drop-text" data-i18n="workspace.unblock.wgConf.drop">Drop a .conf or .ovpn file here or choose one on this computer</p>
           <div class="ob-actions">
-            <button type="button" class="button light ob-wg-pick" id="ob-wg-conf-pick" data-i18n="workspace.unblock.wgConf.choose">Choose .conf file</button>
+            <button type="button" class="button light ob-wg-pick" id="ob-wg-conf-pick" data-i18n="workspace.unblock.wgConf.choose">Choose a VPN file</button>
           </div>
         </div>
         <input type="file" id="ob-wg-conf-file" class="ob-sr" accept=".conf" tabindex="-1" aria-labelledby="ob-wg-conf-pick">

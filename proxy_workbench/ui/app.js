@@ -29909,7 +29909,7 @@ function setupServerQr(el, isSubscription) {
   function accept(codes) {
     const raw = codes.length === 1 && codes[0]?.rawValue;
     const link = typeof raw === 'string' && raw.length <= 16384 ? raw.trim() : '';
-    const server = /^(?:vless|vmess|trojan|ssr?|snell|(?:hysteria2|hy2)(?:\+realm(?:\+http)?)?|hysteria|tuic|wireguard|wg|anytls|mierus?|socks5?h?|https?|ssh):\/\/.+$/i;
+    const server = /^(?:vless|vmess|trojan|ssr?|snell|(?:hysteria2|hy2)(?:\+realm(?:\+http)?)?|hysteria|tuic|wireguard|wg|anytls|mierus?|tt|socks5?h?|https?|ssh):\/\/.+$/i;
     if (!link || /[\s\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(link) ||
         !(isSubscription(link) || server.test(link))) return finish('invalid');
     close();

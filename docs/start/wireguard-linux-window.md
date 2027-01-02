@@ -13,10 +13,10 @@ order: 37
 
 You have a WireGuard `.conf` file on Linux and want to connect from the Proxy Workbench window instead of running `wg-quick` by hand.
 
-Proxy Workbench can open a `.conf` file straight from the window using the **I have a .conf file** button on the **Internet** tab (supports both WireGuard and AmneziaWG), by pasting text, or by registering a temporary profile in NetworkManager.
+Proxy Workbench can open a `.conf` file straight from the window using the **I have a .conf or .ovpn file** button on the **Internet** tab (supports both WireGuard and AmneziaWG), by pasting text, or by registering a temporary profile in NetworkManager.
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Press **I have a .conf file**, then choose your `.conf` file or drop it onto the box.
+2. Press **I have a .conf or .ovpn file**, then choose your `.conf` file or drop it onto the box.
 3. Review the country (when detected offline or from the file name) and the server address. The owner of this server will see which sites you open. Keys stay hidden and are never written to the log. If the file has an error, the app explains it in plain words.
 4. Press **Connect** to save the server and connect through the regular connection flow, or **Add only** to keep it in your list for later.
 5. Wait for **You are connected**. To send apps outside the browser through WireGuard too, open **All ways and settings** and turn on **Entire computer** (see [Choose what goes through the VPN](whole-computer.md)).

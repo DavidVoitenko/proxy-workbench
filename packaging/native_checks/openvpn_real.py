@@ -275,7 +275,8 @@ class Lab:
             server.append(f'tls-crypt-v2 "{(self.folder / "v2.server").as_posix()}"')
             client.append(f'<tls-crypt-v2>\n{(self.folder / "v2.client").read_text()}</tls-crypt-v2>')
         if sys.platform == 'win32':
-            server.append('windows-driver tap-windows6' if ' 2.6' in self.version else '')
+            # The adapter asks its own little DHCP server otherwise, and then goes without an address now and then.
+            server += ['ip-win32 netsh', *(['windows-driver tap-windows6'] if ' 2.6' in self.version else [])]
         return '\n'.join(filter(None, server)) + '\n', '\n'.join(filter(None, client)) + '\n'
 
     @contextmanager

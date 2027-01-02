@@ -8659,7 +8659,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (!raw) { badge.hidden = true; write(badge, ''); return; }
     const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     let kind = '';
-    if (lines.some(l => /^(vless|vmess|trojan|ss|ssr|hysteria2?|tuic|wireguard|snell|ssh|mieru):\/\//i.test(l))) kind = 'paste.key';
+    if (lines.some(l => /^(vless|vmess|trojan|ss|ssr|hysteria2?|tuic|wireguard|snell|ssh|mieru|anytls|tt|vpn):\/\//i.test(l))) kind = 'paste.key';
     else if (lines.some(isSubscription)) kind = 'paste.sub';
     else if (lines.some(l => /:\d{2,5}\b/.test(l))) kind = 'paste.proxy';
     badge.hidden = !kind;

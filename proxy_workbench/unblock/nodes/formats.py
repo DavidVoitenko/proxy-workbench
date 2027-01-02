@@ -940,9 +940,9 @@ def _read_containers(value, found):
                 _read_conf(config['config'], found)
             elif 'outbounds' in config:
                 _read_json(config, found)
-            elif openvpn.looks(str(config.get('config'))):
+            elif openvpn.looks(str(config.get('config'))) and not {'cloak', 'shadowsocks'} & container.keys():
                 _read_openvpn(config['config'], found)
-            else:                           # IKEv2 has no place in the core. OpenVPN over Cloak needs a program of its own.
+            else:                           # IKEv2 has no place in the core. OpenVPN inside Cloak needs a program of its own.
                 found.skip(None, 'unsupported_type')
             for index in range(before, len(found.nodes)):
                 node, title = found.nodes[index], _name(value.get('description'), str(container.get('container'))[8:])

@@ -222,11 +222,12 @@ class Reading(unittest.TestCase):
     def test_amnezia_and_strangers(self):
         body = {'description': 'Home', 'containers': [
             {'container': 'amnezia-openvpn', 'openvpn': {'last_config': json.dumps({'config': FILE})}},
+            {'container': 'amnezia-openvpn-cloak', 'openvpn': {'last_config': json.dumps({'config': FILE})}, 'cloak': {}},
             {'container': 'amnezia-ipsec', 'ikev2': {'last_config': json.dumps({'cert': 'x'})}}]}
         key = 'vpn://' + base64.urlsafe_b64encode(json.dumps(body).encode()).decode().rstrip('=')
         found = formats.parse(key)
         self.assertEqual([(node.name, node.kind) for node in found.nodes], [('Home openvpn', 'openvpn')])
-        self.assertEqual([skip.code for skip in found.skipped], ['unsupported_type'])
+        self.assertEqual([skip.code for skip in found.skipped], ['unsupported_type'] * 2)
         with self.assertRaises(UnblockError):
             formats.parse(FILE, source='public')
 
