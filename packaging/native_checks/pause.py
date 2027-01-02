@@ -191,7 +191,7 @@ def check_browser(desk, server, exit_, root, real):
     desk.phase('connected', 90)
     desk.act('save_options', kill_switch=False)
     if real:
-        from proxy_workbench.unblock.service import pause
+        from proxy_workbench.unblock.service.controls import pause
         skew, desk.skew = desk.skew, 0.0
         began = time.monotonic()
         desk.rest(5)

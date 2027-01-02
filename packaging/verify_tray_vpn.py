@@ -63,6 +63,7 @@ class WindowsMenu:
                 ('GetMenuState', [wt.HMENU, wt.UINT, wt.UINT], wt.UINT), ('GetWindowThreadProcessId', [wt.HWND, ct.POINTER(wt.DWORD)], wt.DWORD), ('GetClassNameW', [wt.HWND, wt.LPWSTR, ct.c_int], ct.c_int),
                 ('IsWindowVisible', [wt.HWND], wt.BOOL), ('GetDlgItem', [wt.HWND, ct.c_int], wt.HWND),
                 ('GetWindowTextW', [wt.HWND, wt.LPWSTR, ct.c_int], ct.c_int), ('SetCursorPos', [ct.c_int, ct.c_int], wt.BOOL),
+                ('GetForegroundWindow', [], wt.HWND), ('keybd_event', [ct.c_ubyte, ct.c_ubyte, wt.DWORD, ct.c_size_t], None),
                 ('mouse_event', [wt.DWORD, wt.DWORD, wt.DWORD, wt.DWORD, ct.c_size_t], None)):
             function = getattr(u32, name)
             function.argtypes, function.restype = args, answer
@@ -98,6 +99,12 @@ class WindowsMenu:
 
     def open(self):
         require(not self.popups(), 'a menu is open already')
+        front = ct.create_unicode_buffer(256)
+        self.u32.GetClassNameW(self.u32.GetForegroundWindow(), front, 256)
+        if front.value == 'Windows.UI.Core.CoreWindow':     # The Start menu of a fresh Windows lies over the menus of other programs.
+            for up in (0, 2):
+                self.u32.keybd_event(0x1B, 0, up, 0)
+            time.sleep(1)
         self.u32.SetCursorPos(700, 700)
         # What the shell sends for a right click on the icon. There are two windows of this class, and only that of the icon listens.
         for hwnd in self.windows('SystemTrayIcon'):

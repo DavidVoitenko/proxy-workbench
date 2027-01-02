@@ -16,7 +16,8 @@ from proxy_workbench.unblock.connection import controller
 from proxy_workbench.unblock.nodes import profile
 from proxy_workbench.unblock.nodes.links import parse_link
 from proxy_workbench.unblock.nodes.model import CLOSED, UnblockError
-from proxy_workbench.unblock.service import countries as service_countries, pause as service_pause, previous as service_previous
+from proxy_workbench.unblock.service import countries as service_countries
+from proxy_workbench.unblock.service.controls import pause as service_pause, previous as service_previous
 from tests.unblock.service.test_unblock_service import Case, Session, link, until
 
 
@@ -183,6 +184,8 @@ class PauseTests(Desk):
         asked = []
         for part in ('truth', 'auto', 'exits', 'guard', 'sites', 'pins', 'first_way', 'proxies', 'many'):
             self.enterContext(mock.patch.object(type(getattr(self.service, part)), 'tick', lambda *_, part=part: asked.append(part)))
+        time.sleep(.3)                          # A round that began before the pause may still be at its end.
+        asked.clear()
         time.sleep(.2)
         self.assertTrue(self.paused())
         self.assertEqual(asked, [])

@@ -10,7 +10,7 @@ import re
 import threading
 import time
 
-from .jobs import action
+from ..jobs import action
 
 
 SHOWN, KEPT = 3, 4                  # As on the phone: the present one is left out, so one more is kept.
@@ -69,11 +69,11 @@ class Visited:
         return self._working
 
     def _count(self):
-        from .countries import _rows
+        from ..countries import _rows
         try:
             self._working = tuple(row['country'] for row in _rows(self._service) if row['working'] or row['own'])[:MOST]
         except Exception as exc:                # The menu goes on with what it had.
-            from .jobs import report
+            from ..jobs import report
             report(exc, 'countries.menu')
         finally:
             self._reading = None

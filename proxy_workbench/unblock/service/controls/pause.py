@@ -18,8 +18,8 @@ from contextlib import suppress
 import threading
 import time
 
-from ..nodes.model import UnblockError
-from .jobs import action, blocking
+from ...nodes.model import UnblockError
+from ..jobs import action, blocking
 
 
 MINUTES = 5, 15, 60
@@ -161,7 +161,7 @@ class Pause:
 
     async def over(self):
         """After a start of the application: wait for the end of a pause that was on. False when nothing is to come back."""
-        from . import wake as service_wake
+        from .. import wake as service_wake
         service = self._service
         if self.kind == 'off' and self._record['until'] <= self._wall():
             self._keep({})                      # The hour has ended while the application was closed.
@@ -180,7 +180,7 @@ class Pause:
         return not (self._left or service._closed or service.promise.disconnected)
 
     async def _off(self, told=True):
-        from .actions import _stopped
+        from ..actions import _stopped
         await _stopped(self._service)
         self._service.event('turned_off')
         if told:
@@ -206,7 +206,7 @@ class Pause:
     def _look(self):
         self._service.connection.look()
         self._service.wake()                    # Somebody has to see the end, also without a session.
-        from . import wake as service_wake
+        from .. import wake as service_wake
         service_wake.nudge(self._service)
 
     def _watch_return(self):
@@ -230,7 +230,7 @@ class Pause:
         service = self._service
         if service.application is None or service.notices.watched():
             return                              # The open page says it.
-        from .truth import _notice
+        from ..truth import _notice
         service.loop.submit(blocking(_notice, kind, service.language()))
 
     # For the page and the menu

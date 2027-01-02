@@ -40,9 +40,9 @@ from .exit import Exits
 from .jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of, failure, report
 from .many import Many
 from .notices import Notices
-from .pause import Pause
-from .previous import Previous
-from .visited import Visited
+from .controls.pause import Pause
+from .controls.previous import Previous
+from .controls.visited import Visited
 from .strange import Strange
 from . import rules as service_rules
 from .truth import Truth

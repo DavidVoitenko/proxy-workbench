@@ -62,7 +62,7 @@ def imitate(data):
     found.close()
     skew = float(os.environ.get('PWB_PAUSE_SKEW', 0))
     if skew:                                    # A restart some time later, without waiting for it.
-        from proxy_workbench.unblock.service import pause
+        from proxy_workbench.unblock.service.controls import pause
         init = pause.Pause.__init__
         mock.patch.object(pause.Pause, '__init__', lambda self, owner: init(self, owner, wall=lambda: time.time() + skew)).start()
 
