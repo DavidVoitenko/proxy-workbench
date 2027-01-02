@@ -228,7 +228,8 @@ def missing(before, after):
     lost = []
     for name, value in before.items():
         if PASSING.search(name) or name.startswith('sealed/'):
-            if name.startswith('sealed/') and name not in after:
+            # `core-...` holds the last words of a running core for a report, and every start deletes it, see state/Crash.java.
+            if name.startswith('sealed/') and not name.startswith('sealed/core-') and name not in after:
                 lost.append(f'{name}: gone')
             continue
         if after.get(name) != value:
