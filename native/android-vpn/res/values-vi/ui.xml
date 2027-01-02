@@ -3,9 +3,9 @@
 <resources>
     <string name="ui_step_server">Đang tìm máy chủ</string>
     <string name="ui_step_site">Đang mở trang web</string>
-    <string name="ui_step_ready">Xong</string>
+    <string name="ui_step_ready">Sẵn sàng</string>
     <string name="ui_today">Hôm nay</string>
-    <string name="ui_traffic_quiet">Không hoạt động</string>
+    <string name="ui_traffic_quiet">Đang chờ</string>
     <string name="ui_traffic_idle">Tốc độ hiện khi tải trang</string>
     <string name="ui_size_gb">%1$s GB</string>
     <string name="ui_other_ways">Cách khác</string>

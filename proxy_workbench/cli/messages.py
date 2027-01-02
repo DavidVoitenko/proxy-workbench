@@ -56,8 +56,8 @@ def numeric_options(p, args, limits):
     positive = ['attempts', 'workers', 'max_bytes', 'timeout', 'connect_timeout',
                 'source_timeout', 'prefilter_timeout', 'max_per_host', 'judge_concurrency',
                 'collect_max_items', 'collect_max_requests', 'collect_max_bytes']
-    nonnegative = ['top', 'rate', 'max_latency', 'want', 'prefilter', 'min_host_interval', 'watch']
-    if args.command in ('collect', 'run'):
+    nonnegative = ['top', 'rate', 'max_latency', 'want', 'prefilter', 'min_host_interval', 'watch', 'deadline']
+    if args.command in ('collect', 'run', 'scan', 'test'):
         nonnegative.extend(('max_requests', 'run_max_bytes'))
     for field in positive + nonnegative:
         value = getattr(args, field)

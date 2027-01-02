@@ -3,7 +3,7 @@
 <resources>
     <string name="opens_title">Açılanlar</string>
     <string name="opens_hint">YouTube, Telegram, ChatGPT ve diğerleri</string>
-    <string name="opens_lead">Uygulama siteleri doğrudan açar. Oturum açma, aramalar ve videolar farklı çalışabilir.</string>
+    <string name="opens_lead">Uygulama yalnızca sitelerin kendisini açar. Oturum açma, aramalar ve videolar farklı çalışabilir.</string>
     <string name="opens_tip">Bir şey açılmıyor mu? Dokunun; uygulama onu açan bir sunucu arar.</string>
     <string name="opens_start">Açılanları denetle</string>
     <string name="opens_find">%1$s sitesini açan bir sunucu aransın mı? Bulunana kadar mevcut bağlantı sürer.</string>

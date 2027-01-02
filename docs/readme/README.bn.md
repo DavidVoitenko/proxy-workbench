@@ -32,9 +32,7 @@
 
 </td></tr></table>
 
-<b>৪.৭ সংস্করণে নতুন কী আছে</b><br>[ভ্রমণে নিজের বাড়ি হয়ে ইন্টারনেট](https://proxyworkbench.com/start/home-exit.bn.html) · [ভ্রমণের আগের কিট](https://proxyworkbench.com/start/before-a-trip.bn.html) · [পরিবারের সঙ্গে সার্ভার শেয়ার করুন](https://proxyworkbench.com/start/family.bn.html)
-
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.bn.html)</b> App Store থেকে বিনামূল্যে sing-box অ্যাপটি ইনস্টল করুন। Safari-তে আমাদের পেজ খুলে আমাদের প্রোফাইল যোগ করুন। তারপর sing-box-এ VPN চালু করুন।<br><b>[ফোনের নিজস্ব VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.bn.html)</b> Safari থেকে VPN Gate-এর স্বাক্ষরবিহীন প্রোফাইলটি ডাউনলোড করুন। সেটিংসে যাচাই করে ইনস্টল করুন। সার্ভার নিজে বেছে নিন ও বদলান।<br>[টেলিগ্রাম বটে সেটআপ করুন](https://t.me/ProxyWorkbenchBot)<br>App Store-এ আমাদের নিজস্ব অ্যাপ নেই। অন্যদের সার্ভারের জন্য আমরা দায়ী নই।
+<b>৪.৮ সংস্করণে নতুন কী আছে</b><br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.bn.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.bn.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.bn.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.bn.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.bn.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.bn.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.bn.html) · [All changes](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -98,7 +96,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>আমাদের যাচাই করবেন যেভাবে</b></summary>
 
 - GitHub এই কোড থেকে ফাইল তৈরি করে এবং তার প্রমাণে সই করে: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`।
-- Windows, macOS ও Linux-এ 21 000-এর বেশি স্বয়ংক্রিয় পরীক্ষা চলে। [পরীক্ষার ফল দেখুন](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS ও Linux-এ 22 000-এর বেশি স্বয়ংক্রিয় পরীক্ষা চলে। [পরীক্ষার ফল দেখুন](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - নিরাপত্তার সমস্যা পেয়েছেন? প্রকাশ্য সমস্যায় না লিখে [গোপনে জানান](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)।
 
 এর মধ্যে আছে [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo), VPN চালানোর মুক্ত উৎসের প্রোগ্রাম। pip দিয়ে বা Docker-এ ইনস্টল করলে প্রথম সংযোগের সময় এটি ডাউনলোড হয়, প্রায় ২৫ MB।
@@ -138,6 +136,8 @@ Linux · `sha256sum 'FILE'`
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Linux</b><br><sub>বৈশিষ্ট্য থেকে ফাইল চালানোর অনুমতি দিয়ে খুলুন</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11+ আছে এমন যেকোনো সিস্টেম | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [সেটআপ](https://proxyworkbench.com/manual.en.html#install) |
 
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.bn.html)</b> App Store থেকে বিনামূল্যে sing-box অ্যাপটি ইনস্টল করুন। Safari-তে আমাদের পেজ খুলে আমাদের প্রোফাইল যোগ করুন। তারপর sing-box-এ VPN চালু করুন।<br><b>[ফোনের নিজস্ব VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.bn.html)</b> Safari থেকে VPN Gate-এর স্বাক্ষরবিহীন প্রোফাইলটি ডাউনলোড করুন। সেটিংসে যাচাই করে ইনস্টল করুন। সার্ভার নিজে বেছে নিন ও বদলান।<br>[টেলিগ্রাম বটে সেটআপ করুন](https://t.me/ProxyWorkbenchBot)<br>App Store-এ আমাদের নিজস্ব অ্যাপ নেই। অন্যদের সার্ভারের জন্য আমরা দায়ী নই।
+
 [সব ডাউনলোড](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS) · [সোর্স কোড](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; কাজে লেগেছে? [প্রকল্পের পাতায়](https://github.com/DavidVoitenko/proxy-workbench) একটি তারা দিলে অ্যাপটি খুঁজে পাওয়া সহজ হয়। কে তারা দিয়েছেন, সবাই তা দেখতে পারেন।<br>কেউ কি অ্যাপটি চাইছে? ফাইলটি নয়, এই পাতার লিংক পাঠান। [সেখানে GitHub না খুললে](https://proxyworkbench.com/start/without-internet.bn.html)
@@ -148,10 +148,10 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>যা যা করতে পারে</h2>
 
-<a href="https://proxyworkbench.com/features.bn.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="গতি, ব্লকলিস্ট এবং আপনার আসল ঠিকানা দেখা যাচ্ছে কি না পরীক্ষা করুন, বিনামূল্যের তালিকা থেকে যেকোনো দেশ বেছে নিন, AI পরিষেবাগুলো গ্রহণ করে এমন ঠিকানা খুঁজুন" width="100%"></picture></a><br><sub>উদাহরণ তথ্য।</sub>
+<a href="https://proxyworkbench.com/features.bn.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="See which popular sites open right now, বিনামূল্যের তালিকা থেকে যেকোনো দেশ বেছে নিন, গতি, ব্লকলিস্ট এবং আপনার আসল ঠিকানা দেখা যাচ্ছে কি না পরীক্ষা করুন" width="100%"></picture></a><br><sub>উদাহরণ তথ্য।</sub>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>প্রধান সুবিধা</b>&nbsp;·&nbsp;22</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>প্রধান সুবিধা</b>&nbsp;·&nbsp;26</summary>
 
 | কাজ | <sub>কম্পিউটার</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
@@ -159,18 +159,22 @@ Linux · `sha256sum 'FILE'`
 | বিনামূল্যের তালিকা থেকে যেকোনো দেশ বেছে নিন | ✓ | ✓ |
 | গতি, ব্লকলিস্ট এবং আপনার আসল ঠিকানা দেখা যাচ্ছে কি না পরীক্ষা করুন | ✓ | ✓ |
 | নিজের প্রক্সি দিয়ে সংযোগ করুন | ✓ | ✓ |
+| Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
 | AI পরিষেবাগুলো গ্রহণ করে এমন ঠিকানা খুঁজুন | ✓ | ✓ |
 | দেশ অনুযায়ী বিনামূল্যের প্রক্সি খুঁজে, একটি দিয়ে সংযোগ করুন | ✓ | ✓ |
+| See which popular sites open right now | ✓ | ✓ |
 | কেন কোনো সাইট খুলছে না, জানুন | ✓ | ✓ |
 | ব্যাংক ও অন্য অ্যাপগুলোকে VPN-এর বাইরে রাখুন | ✓ | ✓ |
 | শুধু আপনার বলা সাইটগুলো খোলে এমন সার্ভার দিয়ে সংযোগ করুন | ✓ | ✓ |
 | পরপর দুটি সার্ভার: আপনার পরিচয় ও সাইট দুটোই কেউ জানতে পারে না | ✓ | ✓ |
 | সাইটের ছদ্মবেশ নেয় এমন অচেনা সার্ভার সংযোগ বিচ্ছিন্ন করুন | ✓ | ✓ |
 | বিজ্ঞাপন ও ট্র্যাকার আটকান | ✓ | ✓ |
+| Take a server that suits video, calls or games | ✓ | ✓ |
 | কল ও গেম চলে কি না, জেনে নিন | ✓ | ✓ |
 | যে নেটওয়ার্কে অল্প কয়েকটি সাইট খোলে, তার জন্য চালু সার্ভার জমিয়ে রাখুন | ✓ | ✓ |
 | ইন্টারনেট ছাড়াই অ্যাপটি অন্যকে দিন | ✓ | ✓ |
 | আবার চালু হলে স্বয়ংক্রিয়ভাবে সংযোগ করুন | ✓ | ✓ |
+| Pause the VPN, it comes back by itself | ✓ | ✓ |
 | গেম কনসোল বা টিভি সংযোগ করুন | ✓ | ✓ |
 | Android TV, Google TV ও Fire TV-তে আমাদের অ্যাপ | – | ✓ |
 | VPN সার্ভার ছাড়াই Telegram ফিরিয়ে আনুন | ✓ | – |
@@ -181,13 +185,17 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>কম্পিউটারে VPN</b>&nbsp;·&nbsp;23</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>কম্পিউটারে VPN</b>&nbsp;·&nbsp;27</summary>
 
 - [একটি বোতাম](https://proxyworkbench.com/start/connect.bn.html)। অ্যাপ নিজেই উপায় খোঁজে: সার্ভার ছাড়া, বিনামূল্যের সার্ভার দিয়ে, অথবা যাচাই করা বিনামূল্যের প্রক্সি দিয়ে।
 - [দেশ](https://proxyworkbench.com/start/choose-country.bn.html)। সবচেয়ে দ্রুতটি বা বিনামূল্যের তালিকা থেকে যেকোনো দেশ বেছে নিন। অ্যাপ সেখানে সার্ভার খুঁজে দেখে, সাইটগুলো সত্যিই সেই দেশ দেখছে কি না।
 - [দেশ বাদ দিন](../vpn/internet-connection.md)<sup>EN</sup>। যেসব দেশে থাকতে চান না, সেগুলো বেছে নিন — যেমন আপনার নিজের দেশ।
 - [গতি ও ঠিকানার পরিচ্ছন্নতা](https://proxyworkbench.com/start/check-connection.bn.html)। একটি বোতামেই গতি, সাইটগুলো ঠিকানাটি কীভাবে দেখছে এবং VPN এড়িয়ে কিছু যাচ্ছে কি না দেখা যায়।
+- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
+- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
+- [Pause](https://proxyworkbench.com/start/connect.bn.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
 - [নিজের প্রক্সি](https://proxyworkbench.com/start/own-proxy.bn.html)। বিক্রেতার দেওয়া লাইনটি বসিয়ে <b>পরীক্ষা করে সংযোগ করুন</b> চাপুন।
+- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.bn.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
 - [সার্ভার সাড়া দেওয়া বন্ধ করলে](https://proxyworkbench.com/start/connect.bn.html), অ্যাপ পরের কাজ করা সার্ভারে চলে যায়। আপনার নিজের সার্ভারগুলোর কোনোটিই সাড়া না দিলে, অন্য কারও সার্ভার ব্যবহারের আগে অ্যাপ আপনাকে জিজ্ঞেস করে।
 - [পুরো কম্পিউটার, নাকি শুধু ব্রাউজার](https://proxyworkbench.com/start/whole-computer.bn.html)। একটি সুইচ চালু করলে সব অ্যাপ VPN ব্যবহার করে। এটি বন্ধ থাকলে ব্রাউজার ও বেশিরভাগ অ্যাপ VPN ব্যবহার করে।
 - [কনসোল, টিভি ও রাউটার](https://proxyworkbench.com/start/tv-console-router.bn.html)। ফোন বা কম্পিউটার থেকে PlayStation ও Switch-এ VPN শেয়ার করুন; Xbox-এ Windows হটস্পট বা কেবল ব্যবহার করুন; Apple TV, Samsung ও LG-তে রাউটার, স্ক্রিন মিররিং বা HDMI।
@@ -224,7 +232,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;29</summary>
 
 - [ফোনেও সেই একই বোতাম](https://proxyworkbench.com/start/phone-android.bn.html)। আমাদের নিজস্ব অ্যাপ, কম্পিউটার বা অ্যাকাউন্ট ছাড়াই, 24টি ভাষায়।
 - [কেবল দিয়ে ইনস্টল](https://proxyworkbench.com/start/phone-android.bn.html)। কম্পিউটারের অ্যাপ ঠিক ফাইলটি বেছে নেয়, যাচাই করে এবং USB দিয়ে ফোনে ইনস্টল করে।
@@ -239,6 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [দ্বৈত সুরক্ষা](../vpn/double-protection.md)<sup>EN</sup>। দুই দেশে দুটি সার্ভার: প্রথমটি আপনাকে চেনে, সাইটগুলোকে নয়; দ্বিতীয়টি সাইটগুলো চেনে, আপনাকে নয়।
 - [অচেনা সার্ভার থেকে সুরক্ষা](../vpn/strangers-servers.md)<sup>EN</sup>। সংযুক্ত থাকা অবস্থায় অ্যাপ পরিচিত সাইটগুলোর সার্টিফিকেট বারবার পরীক্ষা করে। সার্ভার সেগুলোর ছদ্মবেশ নিলে সংযোগ বিচ্ছিন্ন করে।
 - [সাইট খুলছে না?](https://proxyworkbench.com/start/site-does-not-open.bn.html) ফোন নিজেই কারণ খুঁজে বের করে।
+- [Share a closed site](https://proxyworkbench.com/start/phone-android.bn.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
 - [সব ঠিক আছে তো](https://proxyworkbench.com/start/it-does-not-work.bn.html)। একবার চাপলেই ফোন, নেটওয়ার্ক ও অ্যাপ পরীক্ষা করে, আগে কী ঠিক করতে হবে দেখায় এবং ব্যক্তিগত তথ্য ছাড়া প্রতিবেদন কপি করে।
 - [বন্ধ নেটওয়ার্ক](https://proxyworkbench.com/start/allowed-sites-only.bn.html)। শুধু অনুমোদিত সাইট খুলছে কি না বুঝতে পারে এবং সেই সময়ের জন্য সর্বোচ্চ ১০০টি সার্ভার জমিয়ে রাখে।
 - [যে সাইটগুলো অবশ্যই খুলতে হবে](../phone/phone-extras.md)<sup>EN</sup>। সর্বোচ্চ চারটি সাইটের নাম দিন। অ্যাপ শুধু সেগুলো সব খোলে এমন সার্ভার নেবে।
@@ -435,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[প্রতিটি সুবিধা, আলাদা এক লাইনে · 1401](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[প্রতিটি সুবিধা, আলাদা এক লাইনে · 1449](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

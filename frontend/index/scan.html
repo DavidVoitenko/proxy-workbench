@@ -31,7 +31,7 @@
             <label><span data-i18n="geo.countries">Countries</span>
               <input id="quick-countries" type="text" maxlength="1000" placeholder="DE, NL" autocomplete="off">
             </label>
-            <label><span data-i18n="want.label">Stop after</span>
+            <label><span data-i18n="want.label">Stop after finding</span>
               <input id="quick-count" type="number" min="1" max="1000" value="20" required>
             </label>
           </div>
@@ -122,12 +122,12 @@
               </h2>
               <div class="targets-header-actions">
                 <span class="badge condition-badge" data-i18n="targets.badge">Condition: all services</span>
-                <select id="target-preset" data-i18n-aria-label="presets.choose" class="preset-select" aria-label="Add popular service">
-                  <option value="" data-i18n="presets.choose">Add popular service…</option>
+                <select id="target-preset" data-i18n-aria-label="presets.choose" class="preset-select" aria-label="Choose a service…">
+                  <option value="" data-i18n="presets.choose">Choose a service…</option>
                 </select>
                 <button type="button" class="button primary chip add-target-btn" id="add-target">
                   <span class="btn-plus">＋</span>
-                  <span data-i18n="targets.add">Add URL</span>
+                  <span data-i18n="targets.add">Add service</span>
                 </button>
               </div>
             </div>
@@ -143,7 +143,7 @@
           <section class="card catalog-card service-catalog-card" id="service-catalog">
             <div class="card-title">
               <div class="geo-title-wrap">
-                <span class="code-editor-badge" data-i18n="badge.services">SERVICES</span>
+                <span class="code-editor-badge" data-i18n="badge.services">Services</span>
                 <h2 data-i18n="svc.title">Service catalog</h2>
               </div>
               <div class="catalog-head-meta">
@@ -161,9 +161,9 @@
               </div>
 
               <div class="catalog-filters">
-                <input id="svc-q" type="search" class="catalog-search" data-i18n-placeholder="svc.search" data-i18n-aria-label="svc.search" aria-label="Search" placeholder="Name, id or host" autocomplete="off">
-                <select id="svc-category" data-i18n-aria-label="svc.filterCategory" aria-label="filterCategory"><option value="" data-i18n="svc.filterCategory">Category</option></select>
-                <select id="svc-capability" data-i18n-aria-label="svc.filterCapability" aria-label="filterCapability"><option value="" data-i18n="svc.filterCapability">What it proves</option></select>
+                <input id="svc-q" type="search" class="catalog-search" data-i18n-placeholder="svc.search" data-i18n-aria-label="svc.search" aria-label="Name, id or host" placeholder="Name, id or host" autocomplete="off">
+                <select id="svc-category" data-i18n-aria-label="svc.filterCategory" aria-label="Category"><option value="" data-i18n="svc.filterCategory">Category</option></select>
+                <select id="svc-capability" data-i18n-aria-label="svc.filterCapability" aria-label="What it proves"><option value="" data-i18n="svc.filterCapability">What it proves</option></select>
               </div>
 
               <div class="svc-selection" id="svc-selection">
@@ -213,7 +213,7 @@
             <div class="compact-block-title">
               <h2>
                 <span class="block-step-badge">2</span>
-                <span data-i18n="check.title">Parameters &amp; Filters</span>
+                <span data-i18n="check.title">How to check</span>
               </h2>
               <div class="presets-segmented-wrapper">
                 <div class="segmented-control" role="group" aria-label="Presets">
@@ -236,7 +236,7 @@
               </label>
 
               <label>
-                <span data-i18n="check.timeout">Request timeout</span>
+                <span data-i18n="check.timeout">Timeout, seconds</span>
                 <div class="input-unit-wrap">
                   <input type="number" id="timeout" min="0.1" max="300" step="0.1" value="8">
                   <span class="unit-badge" data-i18n="unit.sec">sec</span>
@@ -244,7 +244,7 @@
               </label>
 
               <label>
-                <span data-i18n="check.connectTimeout">Connect timeout</span>
+                <span data-i18n="check.connectTimeout">Connect timeout, seconds</span>
                 <div class="input-unit-wrap">
                   <input id="connect_timeout" type="number" min="0.1" max="60" step="0.1" value="4">
                   <span class="unit-badge" data-i18n="unit.sec">sec</span>
@@ -252,7 +252,7 @@
               </label>
 
               <label>
-                <span data-i18n="check.workers">Threads (Workers)</span>
+                <span data-i18n="check.workers">Parallel checks</span>
                 <div class="input-unit-wrap">
                   <input id="workers" type="number" min="1" max="1000" value="128">
                   <span class="unit-badge" data-i18n="unit.threads">threads</span>
@@ -276,29 +276,29 @@
                 <span data-i18n="check.threshold">Success threshold</span>
                 <div class="select-unit-wrap">
                   <select id="min_success">
-                    <option value="0.6666666666666666" data-i18n="threshold.twoThirds">At least ⅔ of attempts</option>
-                    <option value="1" data-i18n="threshold.all">All attempts (strict)</option>
+                    <option value="0.6666666666666666" data-i18n="threshold.twoThirds">At least 2/3 of attempts</option>
+                    <option value="1" data-i18n="threshold.all">All attempts (100% strict)</option>
                     <option value="0" data-i18n="threshold.one">At least 1 per service</option>
                   </select>
                 </div>
               </label>
 
               <label>
-                <span data-i18n="output.ranking">Ranking order</span>
+                <span data-i18n="output.ranking">Ranking</span>
                 <div class="select-unit-wrap">
                   <select id="sort">
-                    <option value="recommended" data-i18n="sort.recommended">Recommended</option>
-                    <option value="quality" data-i18n="sort.quality">Quality: stability + speed</option>
-                    <option value="speed" data-i18n="sort.speed">Speed: fastest first</option>
+                    <option value="recommended" data-i18n="sort.recommended">Recommended: quality, survival, rare lists, trusted sources</option>
+                    <option value="quality" data-i18n="sort.quality">Quality (speed + response)</option>
+                    <option value="speed" data-i18n="sort.speed">Speed (fastest ping)</option>
                     <option value="stability" data-i18n="sort.stability">Stability: lowest jitter first</option>
-                    <option value="uptime" data-i18n="sort.uptime">Uptime: passed most re-checks</option>
-                    <option value="bandwidth" data-i18n="sort.bandwidth">Bandwidth: most Mbit/s</option>
+                    <option value="uptime" data-i18n="sort.uptime">Uptime (most verified)</option>
+                    <option value="bandwidth" data-i18n="sort.bandwidth">Bandwidth: most Mbit/s first</option>
                   </select>
                 </div>
               </label>
 
               <label>
-                <span data-i18n="anon.min">Min anonymity</span>
+                <span data-i18n="anon.min">Minimum anonymity</span>
                 <div class="select-unit-wrap">
                   <select id="min_anonymity">
                     <option value="any" data-i18n="anon.any">Any level</option>
@@ -317,7 +317,7 @@
                   <input id="countries" class="country-native-input" type="hidden" spellcheck="false" autocomplete="off" placeholder="DE, NL, US">
                   <div class="country-input-box scan-country-input" id="countries-box">
                     <div class="country-chips-list" id="countries-chips"></div>
-                    <input type="text" class="country-typeahead-input" id="countries-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="countries-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="DE, NL, US or select…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
+                    <input type="text" class="country-typeahead-input" id="countries-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="countries-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="DE, NL, US or select from list…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
                     <div class="country-input-actions">
                       <button type="button" class="country-clear-btn hidden" id="countries-clear-btn" data-i18n-aria-label="geo.clearAll" title="Clear all" aria-label="Clear all" data-i18n-title="geo.clearAll"><svg class="pw-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                       <button type="button" class="country-toggle-btn" id="countries-toggle-btn" aria-controls="countries-dropdown" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria-label="geo.openDropdown" title="Open country list" aria-label="Open country list" data-i18n-title="geo.openDropdown">
@@ -331,7 +331,7 @@
                     <div class="country-dropdown-header">
                       <div class="country-search-field">
                         <span class="country-search-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-                        <input type="search" class="country-search-input" id="countries-search" aria-label="Search country by name or ISO code" data-i18n-aria-label="geo.searchPlaceholder" placeholder="Search country by name or ISO code…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.searchPlaceholder">
+                        <input type="search" class="country-search-input" id="countries-search" aria-label="Search country by name or ISO code…" data-i18n-aria-label="geo.searchPlaceholder" placeholder="Search country by name or ISO code…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.searchPlaceholder">
                         <button type="button" class="country-search-clear hidden" id="countries-search-clear" aria-label="Clear" data-i18n-aria-label="chip.clear"><svg class="pw-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                       </div>
                       <div class="country-dropdown-stats">
@@ -351,7 +351,7 @@
                     </div>
                     <div class="country-list-scroll" id="countries-list-scroll"></div>
                     <div class="country-dropdown-footer">
-                      <button type="button" class="button light country-done-btn" id="countries-done-btn" data-i18n="common.close">Done</button>
+                      <button type="button" class="button light country-done-btn" id="countries-done-btn" data-i18n="common.close">Close</button>
                     </div>
                   </div>
                 </div>
@@ -363,35 +363,35 @@
               <summary class="advanced-accordion-summary scan-advanced-summary">
                 <div class="summary-title-wrap">
                   <span class="summary-badge-icon"><svg class="pw-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></span>
-                  <span class="summary-heading" data-i18n="check.advanced">Advanced network, limits &amp; speeds</span>
+                  <span class="summary-heading" data-i18n="check.advanced">Performance and response size</span>
                 </div>
                 <span class="accordion-arrow" aria-hidden="true"></span>
               </summary>
               <div class="accordion-content scan-advanced-fields">
                 <div class="clean-field-grid scan-clean-grid">
                   <label>
-                    <span data-i18n="check.prefilter">Quick pre-check conns</span>
+                    <span data-i18n="check.prefilter">Quick pre-check, connections</span>
                     <div class="input-unit-wrap">
                       <input id="prefilter" type="number" min="0" max="5000" value="512">
                       <span class="unit-badge" data-i18n="unit.conns">conns</span>
                     </div>
                   </label>
                   <label>
-                    <span data-i18n="check.rate">Rate limit (req/sec)</span>
+                    <span data-i18n="check.rate">Requests / second</span>
                     <div class="input-unit-wrap">
                       <input id="rate" type="number" min="0" max="10000" value="100">
                       <span class="unit-badge">req/s</span>
                     </div>
                   </label>
                   <label>
-                    <span data-i18n="check.maxBytes">Max response bytes</span>
+                    <span data-i18n="check.maxBytes">Maximum response bytes</span>
                     <div class="input-unit-wrap">
                       <input id="max_bytes" type="number" min="1" max="100000000" value="1048576">
                       <span class="unit-badge" data-i18n="unit.bytes">bytes</span>
                     </div>
                   </label>
                   <label>
-                    <span data-i18n="results.top">Save limit (Top)</span>
+                    <span data-i18n="results.top">How many to export</span>
                     <div class="input-unit-wrap">
                       <input type="number" id="top" min="0" value="0">
                       <span class="unit-badge">0=all</span>
@@ -414,11 +414,11 @@
                 </div>
                 <div class="scan-timeouts">
                   <label>
-                    <span data-i18n="anon.judge">Anonymity judge URL</span>
+                    <span data-i18n="anon.judge">Anonymity judge URL (optional)</span>
                     <input id="judge-url" type="url" spellcheck="false" placeholder="https://api.ipify.org?format=json">
                   </label>
                   <label>
-                    <span data-i18n="speed.url">Speed test URL (Mbit/s)</span>
+                    <span data-i18n="speed.url">Speed test file (optional)</span>
                     <input id="speedtest-url" type="url" spellcheck="false" aria-describedby="speedtest-budget" placeholder="https://speed.cloudflare.com/__down?bytes=5000000">
                   </label>
                   <label>
@@ -438,7 +438,7 @@
                       <span class="toggle-switch-slider"></span>
                     </div>
                     <div class="toggle-switch-text">
-                      <span class="check-headline" data-i18n="check.failFast">Stop early when proxy cannot pass</span>
+                      <span class="check-headline" data-i18n="check.failFast">Stop early when a proxy can no longer pass</span>
                     </div>
                   </label>
                   <label class="toggle-switch-card fast-fail-banner scan-fast-fail">
@@ -451,7 +451,7 @@
                     </div>
                   </label>
                   <div class="hstack-8">
-                    <span id="request-profile-label" class="scan-field-caption" data-i18n="identity.profile">Profile:</span>
+                    <span id="request-profile-label" class="scan-field-caption" data-i18n="identity.profile">Request profile</span>
                     <select id="request-profile" aria-labelledby="request-profile-label" class="scan-profile-picker">
                       <option value="workbench" data-i18n="profile.workbench">Workbench profile</option>
                       <option value="standard" data-i18n="profile.standard">Standard</option>
@@ -470,11 +470,11 @@
             <div class="compact-block-title">
               <h2>
                 <span class="block-step-badge">3</span>
-                <span data-i18n="identity.title">Cleanliness &amp; Rotation</span>
+                <span data-i18n="identity.title">Fingerprint and cleanliness</span>
               </h2>
               <div class="watch-keep-fresh-wrap">
                 <label class="watch-keep-fresh-label">
-                  <span data-i18n="watch.label">Keep-Fresh:</span>
+                  <span data-i18n="watch.label">Keep fresh: re-check every</span>
                   <div class="input-unit-wrap watch-unit-wrap">
                     <input id="watch" type="number" min="0" max="1440" step="5" value="0">
                     <span class="unit-badge" data-i18n="unit.min">min</span>
@@ -497,13 +497,13 @@
                   <textarea id="dnsbl-zones" aria-label="DNSBL zones" data-i18n-aria-label="identity.zones" class="mono-textarea" rows="2" spellcheck="false" placeholder="zen.spamhaus.org&#10;bl.spamcop.net"></textarea>
                   <div class="clean-sub-controls">
                     <label class="dnsbl-timeout-label">
-                      <span data-i18n="identity.dnsblTimeout">Timeout:</span>
+                      <span data-i18n="identity.dnsblTimeout">DNSBL timeout, seconds</span>
                       <input id="reputation-timeout" type="number" min="0.1" max="30" step="0.1" value="2.5">
                       <span class="sub-unit">s</span>
                     </label>
                     <label class="check-label strict-check-label" for="strict-clean">
                       <input type="checkbox" id="strict-clean">
-                      <span data-i18n="identity.strict">Strict clean</span>
+                      <span data-i18n="identity.strict">Strict mode</span>
                     </label>
                   </div>
                 </div>
@@ -534,10 +534,11 @@
             <div class="monitor-title">
               <div class="monitor-heading-left">
                 <span class="radar-dot" aria-hidden="true"></span>
-                <span class="eyebrow" data-i18n="monitor.eyebrow">MISSION CONTROL</span>
+                <span class="eyebrow" data-i18n="monitor.eyebrow">CURRENT CHECK</span>
               </div>
               <span id="phase" role="status" class="phase" data-phase="ready">Ready to start</span>
             </div>
+            <p class="hint text-muted-warn" id="open-network-scan" role="status" dir="auto" hidden></p>
 
             <!-- Radial Speedometer Gauge -->
             <div class="radial-gauge-container">
@@ -548,7 +549,7 @@
                 </svg>
                 <div class="gauge-center-content">
                   <span class="gauge-percent" id="gauge-percent">0.0%</span>
-                  <span class="gauge-caption" id="gauge-caption" data-i18n="monitor.gaugeTitle">PROGRESS</span>
+                  <span class="gauge-caption" id="gauge-caption" data-i18n="monitor.gaugeTitle">OVERALL PROGRESS</span>
                 </div>
               </div>
             </div>
@@ -573,7 +574,7 @@
 
             <!-- Secondary Actions Row -->
             <div class="button-row secondary-btn-row">
-              <button class="button light ghost-btn" id="resume" title="Check the remaining database addresses with current settings" data-i18n="monitor.resume" data-i18n-title="monitor.resumeTitle">Continue</button>
+              <button class="button light ghost-btn" id="resume" title="Check the remaining database addresses with the current settings" data-i18n="monitor.resume" data-i18n-title="monitor.resumeTitle">Continue</button>
               <button class="button danger mission-btn-stop" id="stop" disabled data-i18n="monitor.stop">Stop</button>
             </div>
 
@@ -581,14 +582,14 @@
               <div class="metric-card">
                 <div class="metric-header">
                   <span class="metric-icon" aria-hidden="true"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 5 13h6l-1 8.5 8-10.5h-6z"/></svg></span>
-                  <small data-i18n="monitor.speed">Speed</small>
+                  <small data-i18n="monitor.speed">Proxies / sec</small>
                 </div>
                 <strong id="speed" class="metric-value">—</strong>
               </div>
               <div class="metric-card">
                 <div class="metric-header">
                   <span class="metric-icon" aria-hidden="true"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
-                  <small data-i18n="monitor.eta">Remaining</small>
+                  <small data-i18n="monitor.eta">Time remaining (approx.)</small>
                 </div>
                 <strong id="eta" class="metric-value">—</strong>
               </div>
@@ -619,11 +620,11 @@
 
             <!-- Balanced 2-Button Recheck Row (Never Blows Out) -->
             <div class="recheck-actions-row">
-              <button type="button" class="button text recheck-btn" id="recheck-passing" data-i18n-title="monitor.recheckPassingTitle" title="Recheck only matching proxies">
+              <button type="button" class="button text recheck-btn" id="recheck-passing" data-i18n-title="monitor.recheckPassingTitle" title="Re-check only matching proxies that passed thresholds">
                 <span class="recheck-btn-icon"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 5 13h6l-1 8.5 8-10.5h-6z"/></svg></span>
                 <span data-i18n="monitor.recheckPassingShort">Matching</span>
               </button>
-              <button type="button" class="button text recheck-btn" id="recheck" data-i18n-title="monitor.recheckTitle" title="Recheck all database addresses">
+              <button type="button" class="button text recheck-btn" id="recheck" data-i18n-title="monitor.recheckTitle" title="Re-check all database addresses with current settings">
                 <span class="recheck-btn-icon">↺</span>
                 <span data-i18n="monitor.recheckShort">Database</span>
               </button>
@@ -637,11 +638,11 @@
                 <span class="ticker-live-dot"></span>
                 <strong data-i18n="monitor.liveStream">Live Inspection Stream</strong>
               </div>
-              <span class="ticker-idle-badge" id="ticker-status-badge" data-i18n="badge.ready">READY</span>
+              <span class="ticker-idle-badge" id="ticker-status-badge" data-i18n="badge.ready">Ready</span>
             </div>
             <span class="live-feed-source" id="live-feed-source"></span>
             <div class="live-ticker-stream" id="live-ticker-list">
-              <div class="ticker-empty" data-i18n="monitor.liveStreamIdle">Checked proxies appear here in real time.</div>
+              <div class="ticker-empty" data-i18n="monitor.liveStreamIdle">Checked proxies appear here in real time with ping and status.</div>
             </div>
           </section>
         </div>
@@ -657,7 +658,7 @@
               <span class="mac-dot mac-dot-minimize" title="Minimize"></span>
               <span class="mac-dot mac-dot-zoom" title="Zoom"></span>
             </div>
-            <div class="mac-terminal-title" data-i18n="log.terminalTitle">mission-control — log</div>
+            <div class="mac-terminal-title" data-i18n="log.terminalTitle">Terminal Output — Log</div>
             <div class="mac-terminal-height-toggle" role="group" aria-label="Terminal height">
               <button type="button" class="term-height-btn" data-height="120" title="Compact (120px)">120</button>
               <button type="button" class="term-height-btn active" data-height="240" title="Normal (240px)">240</button>

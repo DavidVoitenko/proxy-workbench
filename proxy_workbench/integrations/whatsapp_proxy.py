@@ -71,7 +71,8 @@ def _docker(*args):
             result = subprocess.run([binary, '--host', 'unix:///var/run/docker.sock',
                                      '--config', empty, *args], cwd=empty,
                                     env={'HOME': empty, 'PATH': '/usr/bin:/bin:/usr/local/bin'},
-                                    timeout=30, stdin=subprocess.DEVNULL, capture_output=True)
+                                    # A download depends on the line, every other answer is local.
+                                    timeout=1800 if args[:2] == ('image', 'pull') else 30, stdin=subprocess.DEVNULL, capture_output=True)
     except subprocess.TimeoutExpired:
         raise Error('outcome_unknown') from None
     except OSError:

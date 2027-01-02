@@ -101,6 +101,8 @@ def _scan(conn, saved, now):
         revision, order, issue = None, [], str(exc)
     retry = issue in (None, 'queue_pending', 'provider_rate', 'account_unavailable')
     due = now + saved['minutes'] * 60 if retry else None
+    # A clock set back behind the approval would refuse every later review as a clock conflict.
+    now = max(now, saved['approved_at'])
     conn.execute("""UPDATE provider_replacement_schedule SET checked_at=?, next_at=?,
                     revision=?, proposals=? WHERE slot=1""",
                  (now, due, revision, json.dumps(order)))

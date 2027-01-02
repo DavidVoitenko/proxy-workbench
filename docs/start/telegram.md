@@ -23,7 +23,7 @@ For a checked SOCKS5 address, see [free proxies for Telegram](free-telegram-prox
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **All ways and settings**, then **Free ways: without a server, Telegram** and **Telegram**.
-3. Press **Turn on for Telegram**. When the button changes to **Open in Telegram**, press it again.
+3. Press **Turn on for Telegram**. If **Always hide my address** is on, confirm the warning about going out without the server. When the button changes to **Open in Telegram**, press it again.
 4. Telegram shows a small window about a proxy server with the address `127.0.0.1`. That is your own computer. Press **Connect Proxy**.
 5. In a few seconds your chats start to update.
 

@@ -19,9 +19,9 @@ These tools are already covered in separate guides:
 - changedetection.io, Crawl4AI and Firecrawl: [change-monitor.md](change-monitor.md)
 - n8n: [n8n.md](n8n.md), [n8n-rotating-proxy.md](n8n-rotating-proxy.md), [n8n-proxy-workflow.md](n8n-proxy-workflow.md)
 
-Below are ready settings for five more open-source tools. Every example keeps TLS verification on, reads `PROXY_WORKBENCH_GATEWAY_PORT` (default `8899`) and optional `PROXY_WORKBENCH_GATEWAY_TOKEN` from the environment, and stops on `403` or `429`.
+Below are ready settings for five more open-source tools. Every example keeps TLS verification on and reads `PROXY_WORKBENCH_GATEWAY_PORT` (default `8899`) and optional `PROXY_WORKBENCH_GATEWAY_TOKEN` from the environment. Examples 1, 3 and 5 explicitly stop on `403` or `429`; examples 2 and 4 do not add explicit `403`/`429` handling.
 
-First check that the gateway is running and has proxies: `http://127.0.0.1:8899/status`.
+First check that a passwordless gateway is running and has proxies: `http://127.0.0.1:8899/status`. A password-protected gateway returns `407` without the `Proxy-Authorization` header (`workbench` and `PROXY_WORKBENCH_GATEWAY_TOKEN`).
 
 ## 1. BeautifulSoup4 + urllib3 (Python)
 
@@ -58,7 +58,7 @@ finally:
 
 Install: `pip install trafilatura`.
 
-Trafilatura uses standard `HTTP_PROXY` and `HTTPS_PROXY` environment variables. Do not retry on refusals and limit the download timeout.
+Trafilatura uses standard `HTTP_PROXY` and `HTTPS_PROXY` environment variables. Keep certificate verification enabled (`no_ssl=False`) and set limits for timeout, redirects and pause between requests.
 
 ```python
 import os

@@ -6,10 +6,10 @@ By default, the gateway, management API and web interface accept connections onl
 
 ## Connect a device
 
-1. Open **Rotating Gateway → Connection path**. If the gateway is stopped, start it.
+1. Connect the phone and this computer to the same trusted local network. Open Proxy Workbench, choose **Gateway** in the left menu and turn on the switch beside **Off** if the gateway is off. Open **More settings** and find **Connection path** under **Connect an app**. (In the advanced view, open **Rotating Gateway → Connection path** and press **Start rotating proxy** if it is stopped.)
 2. Click **Allow LAN access**. If several addresses are available, choose the adapter and subnet you want. Check the address and port in the confirmation window. If you cancel, the gateway stays local.
 3. Allow access only on a trusted network. Switching closes all current connections. The gateway starts listening on the selected IPv4 address. Clients on this computer also need the new address and password.
-4. Use the QR code or connection details shown to set up your phone. Each time you enable LAN access in the app, it generates a new password. Both the QR code and the link you can copy contain the password. Do not publish them.
+4. For Telegram on your phone, scan the QR code shown under **Connect an app**. For other apps, enter the address, port, login (`workbench`) and password shown at the top of the page (press **Show password** or **Copy** beside **Password** to read or copy it). Each time you enable LAN access in the app, it generates a new password. Both the QR code and the link copied with **Copy** beside the address (**Copy address** in the advanced view) contain the password. Do not publish them.
 
 Any device that can reach the selected address through the firewall may see the port. This can include devices on other subnets. Binding the gateway to an address does not by itself restrict which clients can connect. The app does not open firewall ports or configure the router.
 
@@ -17,7 +17,7 @@ A password is required for HTTP, SOCKS5, gateway status information and metrics.
 
 ## Turn off LAN access
 
-While LAN access is on, **LAN** appears next to the gateway section and in the app menu. Click **Turn off LAN access**. Current connections close and the gateway returns to its local address. If the port is in use, the app lets you try again or choose a free local port.
+While LAN access is on, **LAN** appears next to the gateway section in the left menu, and **LAN access is on** appears in the desktop tray menu (the menu bar on macOS) when the tray icon is running. Under **Connection path**, click **Turn off LAN access**. Current connections close, and the gateway returns to its local address and local password. If the port is in use, the app lets you press **Retry** or **Choose an available port**.
 
 Each confirmation is valid once, for one minute, and only for the selected address, current gateway, port and set of network interfaces. A new confirmation window replaces the previous one. You must allow access again after a restart, when the operating system reports that the computer has woken up or when the app detects a network change. If the gateway fails to start locally, recovery opens only a local port.
 
@@ -25,7 +25,7 @@ Each confirmation is valid once, for one minute, and only for the selected addre
 
 When the gateway restarts after a network change, it closes the adapter list if it is open, even if the local port stays the same. If the network changes while you are confirming access, the app rejects the old selection. Click **Allow LAN access** and check the list again.
 
-If access was already on, wait for the local address to appear and click **Allow again**. Check the adapter, subnet and new address. After confirming, update the settings on the phone using the new QR code.
+If access was already on, wait for the local address to appear and click **Allow again**. Check the adapter, subnet and new address. After confirming, update the settings on the phone using the new QR code or new connection details.
 
 ## Detection limits
 

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="quick_pause">Tanaffus</string>
+    <string name="quick_pause">Pauza</string>
     <string name="quick_pause_hint">VPN’ni qabul qilmaydigan bank yoki do‘kon uchun</string>
     <string name="quick_pause_5">5 daqiqa</string>
     <string name="quick_pause_15">15 daqiqa</string>
     <string name="quick_pause_60">1 soat</string>
-    <string name="quick_paused_until">%1$s gacha to‘xtatildi</string>
+    <string name="quick_paused_until">%1$s gacha pauzada</string>
     <string name="quick_resume_now">Hozir yoqish</string>
-    <string name="quick_pause_hide_ask">Tanaffus paytida saytlar telefoningiz manzilini ko‘radi. VPN to‘xtatilsinmi?</string>
+    <string name="quick_pause_hide_ask">Pauza paytida saytlar telefoningiz manzilini ko‘radi. VPN pauzaga qo‘yilsinmi?</string>
     <string name="quick_off_hour">Bir soatdan keyin o‘chirish</string>
     <string name="quick_off_at">%1$s da o‘chadi</string>
     <string name="quick_off_cancel">Avtomatik o‘chirishni bekor qilish</string>

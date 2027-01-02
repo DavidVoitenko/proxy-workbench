@@ -661,7 +661,7 @@ class AdbProtocolTests(unittest.IsolatedAsyncioTestCase):
         name = cable_install.apk_name(branding.PRODUCT_VERSION, 'arm64-v8a')
         for sdk, words in (('27', f'cmd package install --user 0 -S {len(apk)}'),
                            ('28', f'cmd package install -R --user 0 -S {len(apk)}'),
-                           ('29', f'cmd package install -R --user 0 -S {len(apk)} -')):
+                           ('36', f'cmd package install -R --user 0 -S {len(apk)}')):
             with self.subTest(sdk=sdk):
                 tv = _FakeTvServer(props={'ro.build.version.sdk': sdk})
                 await tv.start()

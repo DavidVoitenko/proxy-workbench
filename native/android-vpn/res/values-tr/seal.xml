@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">WARP kaydınız daha önce doğrudan oluşturulduğu için Cloudflare bunu adresinizle birlikte gördü. Kaydı silip sunucu üzerinden yeniden oluşturun.</string>
     <string name="seal_reregister">Sunucu üzerinden yeniden kaydol</string>
     <string name="seal_reregistered">Yeni kayıt sunucu üzerinden oluşturuldu.</string>
-    <string name="seal_reregister_fail">Şu anda sunucu üzerinden kaydolunamadı. Daha sonra yeniden deneyin.</string>
+    <string name="seal_reregister_fail">Şu anda sunucu üzerinden kayıt oluşturulamadı. Daha sonra yeniden deneyin.</string>
     <string name="seal_all_sites">Mühürlü korumada tüm siteler VPN üzerinden açılır. Yalnızca engellenen siteleri yönlendirmek için önce Standart korumayı seçin.</string>
     <string name="seal_only_sealed">Mühürlü koruma yalnızca arkasında Cloudflare olan bir sunucuyla çalışır. Önce Standart korumayı seçin.</string>
     <string name="seal_games">Mühürlü koruma açıkken kullanılamaz.</string>

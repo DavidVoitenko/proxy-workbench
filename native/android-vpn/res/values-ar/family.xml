@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">العائلة والأصدقاء</string>
-    <string name="family_share">مشاركة الخوادم المكتشفة على شبكة Wi-Fi المنزلية</string>
+    <string name="family_share">نقل الخوادم المجانية عبر Wi-Fi المنزلية</string>
     <string name="family_local">استخدم شبكة Wi-Fi المنزلية الخاصة بك فقط. اسمح بالخوادم العامة على كلا الجهازين. يجري النقل مباشرةً عبر Wi-Fi خارج VPN ولا تُرسَل بيانات خوادمك الخاصة.</string>
     <string name="family_how">أتِح لمدة 5 دقائق قائمة تضمّ حتى 8 خوادم عامة اجتازت الفحص خلال آخر 24 ساعة. أعطِ رمز الاستخدام الواحد لجهازك الآخر فقط.</string>
     <string name="family_offer">مشاركة لمرة واحدة</string>

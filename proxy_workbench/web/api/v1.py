@@ -850,7 +850,7 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
         if header:
             cleaned = header.removeprefix('W/').strip('"')
             tail = re.sub(r'^[A-Za-z]+-', '', cleaned)
-            if not tail.isdigit():
+            if not re.fullmatch(r'[0-9]{1,18}', tail):
                 raise field_error('If-Match', tr('ожидается номер ревизии', 'a revision number'),
                                   action=tr('перечитайте объект и повторите',
                                             'read the object and retry'))

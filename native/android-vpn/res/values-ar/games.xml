@@ -22,8 +22,8 @@
     <string name="games_apps_all_again">عادت كل التطبيقات لاستخدام VPN.</string>
     <string name="games_no_installed">لم يُعثر على ألعاب في هذا الهاتف. يمكنك اختيار أي تطبيق أدناه.</string>
     <string name="games_all_apps">كل التطبيقات</string>
-    <string name="games_honest_section">معلومة مفيدة</string>
-    <string name="games_honest_ping">نادراً ما يخفض VPN زمن الاستجابة. يفيد عندما تُحجب لعبة أو خوادمها.</string>
-    <string name="games_honest_own">تتغير الخوادم المجانية كثيرًا. الخادم الخاص أوثق للعب الطويل.</string>
-    <string name="games_own_hint">أوثق للعب الطويل</string>
+    <string name="games_honest_section">معلومات مهمة</string>
+    <string name="games_honest_ping">نادرًا ما يخفض VPN زمن الاستجابة. يفيد عندما تُحجب لعبة أو خوادمها.</string>
+    <string name="games_honest_own">تتغير الخوادم المجانية كثيرًا. الخادم الخاص أكثر استقرارًا للعب الطويل.</string>
+    <string name="games_own_hint">أكثر استقرارًا للعب الطويل</string>
 </resources>

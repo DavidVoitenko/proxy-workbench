@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="links_title">Sahifalarimiz</string>
-    <string name="links_site">Veb-sayt</string>
+    <string name="links_site">Sayt</string>
     <string name="links_site_hint">Yuklab olish va qo‘llanmalar</string>
     <string name="links_bot">Bot orqali sozlash</string>
     <string name="links_bot_hint">Telegram bot: VPN bosqichma-bosqich, Telegram uchun proksi</string>

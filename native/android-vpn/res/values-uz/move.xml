@@ -8,7 +8,7 @@
     <string name="move_new">Bu telefonga olish</string>
     <string name="move_new_hint">Kodni skanerlang yoki faylni oching</string>
     <string name="move_old_lead">Ko‘chirishga tayyor:</string>
-    <string name="move_stays">Umumiy ro‘yxatlar, tekshiruv natijalari, jurnallar va qurilma ro‘yxatlari shu telefonda qoladi.</string>
+    <string name="move_stays">Ommaviy ro‘yxatlar, tekshiruv natijalari, jurnallar va qurilmaning ro‘yxatdan o‘tishlari shu telefonda qoladi.</string>
     <string name="move_way_qr">Ekrandagi kod</string>
     <string name="move_way_qr_hint">Ikki telefon yonma-yon bo‘lsa</string>
     <string name="move_way_file">Fayl</string>
@@ -33,11 +33,11 @@
     <string name="move_preview_title">Nimalar ko‘chadi</string>
     <string name="move_replace">Bu telefondagi hammasini almashtirish</string>
     <string name="move_replace_ask">Bu telefondagi o‘z serverlaringiz, tanlangan serverlar va sozlamalar almashtiriladi.</string>
-    <string name="move_add">Bor narsalarga qo‘shish</string>
+    <string name="move_add">Mavjudlariga qo‘shish</string>
     <string name="move_no_autoconnect">Ko‘chirishdan keyin hech narsa o‘z-o‘zidan ulanmaydi.</string>
     <string name="move_applying">Sozlamalar qo‘llanmoqda…</string>
-    <string name="move_done">Sozlamalar ko‘chirildi. Hech narsa o‘z-o‘zidan ulanmagan.</string>
-    <string name="move_warp_note">Yopiq Himoya uchun avval bu telefonda Cloudflare shartlariga rozilik berish kerak. Himoya bitta serverga sozlandi.</string>
+    <string name="move_done">Sozlamalar ko‘chirildi. Hech narsa o‘z-o‘zidan ulanmadi.</string>
+    <string name="move_warp_note">Yopiq himoya uchun avval bu telefonda Cloudflare shartlariga rozilik berish kerak. Himoya bitta serverga sozlandi.</string>
     <string name="move_count_servers">o‘z serverlari: %1$s</string>
     <string name="move_count_stars">tanlanganlari: %1$s</string>
     <string name="move_count_bans">yashirilganlari: %1$s</string>

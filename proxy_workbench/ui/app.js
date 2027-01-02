@@ -55,6 +55,9 @@ const messages = {
     'alltools.site.title': "A site does not open",
     'alltools.site.line': "Find out why and how to open it",
     'alltools.site.words': "check website blocked unavailable error not working youtube instagram",
+    'alltools.opens.title': "What opens now",
+    'alltools.opens.line': "YouTube, Telegram, Instagram, ChatGPT and your sites",
+    'alltools.opens.words': "sites slow who is to blame server captcha human pin another server video netflix capcut",
     'alltools.bought.title': "Proxies you bought",
     'alltools.bought.line': "Whether they work as the seller promised",
     'alltools.bought.words': "purchase bought paid refund provider",
@@ -67,13 +70,13 @@ const messages = {
     'alltools.computer.then': "This computer is already connected.",
     'alltools.phone.title': "Connect a phone",
     'alltools.phone.line': "Android and iPhone, by a code on the screen",
-    'alltools.phone.words': "smartphone iphone android tablet qr cable usb",
+    'alltools.phone.words': "smartphone iphone android tablet qr cable usb family mom child",
     'alltools.ownvpn.title': "A safe VPN of your own",
     'alltools.ownvpn.line': "What to buy, where, and three steps after it",
     'alltools.ownvpn.words': "buy rent hosting vps vds server price seller personal private paid",
     'alltools.devices.title': "TV and console",
     'alltools.devices.line': "Through this computer, or with our app on the TV",
-    'alltools.devices.words': "television smart tv router playstation xbox switch tablet another computer laptop wi-fi local network",
+    'alltools.devices.words': "television smart tv samsung lg apple tv router playstation xbox switch tablet home wi-fi wifi local network",
     'alltools.program.title': "Only one program",
     'alltools.program.line': "The rest of the internet stays as it was",
     'alltools.program.words': "app separately game torrent",
@@ -100,7 +103,7 @@ const messages = {
     'alltools.share.words': "friend family help invitation",
     'alltools.handoff.title': "Pass on the app",
     'alltools.handoff.line': "As a file, by Wi-Fi or by codes, even offline",
-    'alltools.handoff.words': "download install for somebody usb stick",
+    'alltools.handoff.words': "download install for somebody usb stick laptop another second computer windows mac linux",
     'alltools.country.title': "A server in a country",
     'alltools.country.line': "Choose a country, the app picks a server",
     'alltools.country.words': "region location vpn",
@@ -120,8 +123,8 @@ const messages = {
     'alltools.telegram.line': "Brings the chats back without a server",
     'alltools.telegram.words': "messenger mtproto",
     'alltools.games.title': "For games",
-    'alltools.games.line': "Every program goes through the connection at once",
-    'alltools.games.words': "game steam online whole computer tun",
+    'alltools.games.line': "A steady server, ping, NAT and Minecraft",
+    'alltools.games.words': "game play steam online minecraft nat ping delay latency lag roblox fortnite discord voice chat",
     'alltools.lists.title': "Where proxies come from",
     'alltools.lists.line': "Turn on other lists or add your own",
     'alltools.lists.words': "sources catalogue list link",
@@ -174,13 +177,13 @@ const messages = {
     'alltools.autostart.words': "autostart startup login",
     'alltools.updates.title': "Updates",
     'alltools.updates.line': "A new version of the app without extra steps",
-    'alltools.updates.words': "version update",
+    'alltools.updates.words': "version update mirror spare place",
     'alltools.own.title': "My own server",
     'alltools.own.line': "The app sets it up over SSH by itself",
     'alltools.own.words': "vps vds ssh install vless reality",
     'alltools.chain.title': "Double protection",
     'alltools.chain.line': "The first server knows you but not the sites, the second one the other way round",
-    'alltools.chain.words': "chain cascade bridge double vpn",
+    'alltools.chain.words': "chain cascade bridge double vpn sealed protection cloudflare",
     'alltools.tor.title': "Tor",
     'alltools.tor.line': "Private and free, but slow",
     'alltools.tor.words': "onion bridges obfs4 snowflake",
@@ -225,10 +228,10 @@ const messages = {
     'alltools.move.words': "transfer new computer migrate copy",
     'alltools.homepc.title': "Home computer",
     'alltools.homepc.line': "Remote access to desktop, files or games with expiry",
-    'alltools.homepc.words': "remote desktop files moonlight steam link wireguard rdp vnc sftp smb",
+    'alltools.homepc.words': "remote desktop files moonlight steam link wireguard rdp vnc sftp smb invite friend minecraft port",
     'alltools.undo.title': "Remove everything from this computer",
     'alltools.undo.line': "Puts the settings of the computer back, then deletes data",
-    'alltools.undo.words': "uninstall remove delete app reset clean",
+    'alltools.undo.words': "uninstall remove delete app program reset clean get rid of",
     'alltools.vault.title': "Lock keys with the system",
     'alltools.vault.line': "Encrypts saved servers and passwords using the system key store",
     'alltools.vault.words': "lock vault keychain dpapi secret service encrypt password",
@@ -1062,6 +1065,24 @@ const messages = {
     'error.app': 'Application error',
     'error.timeout': 'The request took too long; the operation may still finish in the background.',
     'error.network': 'The server is unreachable. Is the application still running?',
+    'programClosed.title': "Proxy Workbench is closed",
+    'programClosed.lead': "This tab works while the program is running. Open the program, and the tab comes back by itself.",
+    'programClosed.where.windows': "Press Start and type Proxy Workbench. Open the portable version from its folder.",
+    'programClosed.where.mac': "Press ⌘ and the space bar, type Proxy Workbench and press Return.",
+    'programClosed.where.linux': "Find Proxy Workbench in the menu of apps, or open the file you downloaded.",
+    'programClosed.wait': "Waiting for the program…",
+    'programClosed.look': "Check now",
+    'programClosed.sites': "Other sites do not open either?",
+    'programClosed.sites.again': "Open Proxy Workbench once more. At the start it puts the earlier internet settings back.",
+    'programClosed.sites.windows': "The program is gone from the computer? Open Settings → Network & internet → Proxy. Beside “Use a proxy server”, press “Set up” and turn it off.",
+    'programClosed.sites.mac': "The program is gone from the computer? Open System Settings → Network, your connection, Details → Proxies, and turn off what is on.",
+    'programClosed.sites.linux': "The program is gone from the computer? Open the network settings of your desktop and turn the proxy off.",
+    'programClosed.forget': "I have removed the program, do not show this again",
+    'programClosed.forgotten': "Done. You can close this tab and delete the bookmark.",
+    'programClosed.back': "The program runs again",
+    'programClosed.back.text': "There is text of yours on this page. Copy it if you need it, then reload the page.",
+    'programClosed.back.reload': "Reload the page",
+    'programClosed.back.copy': "Copy the text first",
     'error.langPack': 'This language pack failed to load.',
     'error.maxTargets': 'Maximum 20 services.',
     'error.needTarget': 'At least one service is required.',
@@ -1848,6 +1869,7 @@ const messages = {
     'mobile.android3': 'Tap Connect to route traffic through the proxy pool',
     'toast.banned': 'Added {count} proxies to local denylist.',
     'toast.tested': 'Proxy test completed.',
+    'toast.damagedFiles': 'These files were damaged, so the app has started new ones: {names}. The old ones are kept next to them in the data folder.',
     'region.top': '⭐ Top 5',
     'region.eu': '🇪🇺 Europe',
     'region.na': '🇺🇸 N. America',
@@ -2201,7 +2223,7 @@ const messages = {
     'cat.scopeShared': 'shared',
     'pool.minimum': 'Minimum',
     'imp.proxy': 'Address',
-    'error.fileTooLarge': 'The file is larger than 32 MB.',
+    'error.fileTooLarge': 'The file is larger than 20 MB.',
     'gateway.restarted': 'The rotating proxy was restarted with it.',
     // Pools, schedules, jobs: what is in service and what is not.
     'pool.unit.endpoint': 'addresses',
@@ -5637,6 +5659,7 @@ const messages = {
     'workspace.alerts.lowRate': "Below minimum. {n} of {checked} matched ({rate}%), minimum {min}%.",
     'workspace.alerts.recoveredRate': "Minimum reached again. {n} of {checked} matched ({rate}%), minimum {min}%.",
     'workspace.github.about': "About the project",
+    'workspace.github.mailShortened': "shortened; the full report is copied",
     'workspace.github.what': "A free VPN with one button and free proxies in one app.",
     'workspace.github.who': "Made by {owner} together with people on GitHub. Open source, AGPL-3.0 licence.",
     'workspace.github.version': "Version {version}",
@@ -8477,7 +8500,7 @@ const messages = {
     'workspace.helpErrors.disconnected': "The browser lost contact with the desktop app.",
     'workspace.helpErrors.reconnect': "Open the running desktop app. Check the job status before repeating an action.",
     'workspace.helpErrors.unknown': "The operation could not finish.",
-    'workspace.helpErrors.report': "Review the selected settings. If the problem persists, open Help and prepare a private-data-free issue report.",
+    'workspace.helpErrors.report': "Review the selected settings. If the problem persists, open “How it works” and prepare a problem report without private data.",
     'workspace.helpErrors.service': "The service temporarily refused the request.",
     'workspace.helpErrors.privateStore': "The selected password store is unavailable.",
     'workspace.helpErrors.unlock': "Unlock the selected password store and confirm that the original account is still there.",
@@ -9211,7 +9234,7 @@ const messages = {
     'workspace.unblock.programs.emptyHome': "Add at least one program for “Only these programs through the VPN”.",
     'workspace.unblock.programs.needDevice': "Needs “Whole computer, every program (VPN)”: a system proxy cannot tell programs apart.",
     'workspace.unblock.programs.needDeviceUnavailable': "Needs “Whole computer, every program (VPN)”, which is not available on this computer.",
-    'workspace.unblock.programs.turnDevice': "Turn on “Whole computer (VPN)”",
+    'workspace.unblock.programs.turnDevice': "Turn on “Whole computer, every program (VPN)”",
     'workspace.unblock.programs.hint': "They go online directly, and sites see your address.",
     'workspace.unblock.programs.add': "Choose a program",
     'workspace.unblock.programs.remove': "Remove",
@@ -9225,7 +9248,7 @@ const messages = {
     'workspace.unblock.programs.wrong': "This program cannot be added. Choose another file.",
     'workspace.unblock.programs.tooMany': "There is room for 50 programs. Remove one first.",
     'workspace.unblock.siteCountry.title': "Open a site from a country",
-    'workspace.unblock.siteCountry.hint': "Choose a country for a site. If it is empty, the site opens as before. Up to 20 sites and 4 countries.",
+    'workspace.unblock.siteCountry.hint': "Choose a country for a site. Without a rule the site opens as before. Up to 20 sites and 4 countries.",
     'workspace.unblock.siteCountry.siteLabel': "Site address",
     'workspace.unblock.siteCountry.countryLabel': "Country",
     'workspace.unblock.siteCountry.chooseCountry': "Choose a country",
@@ -9237,6 +9260,7 @@ const messages = {
     'workspace.unblock.siteCountry.missing': "No working server ({country}). The site is closed.",
     'workspace.unblock.siteCountry.find': "Find server",
     'workspace.unblock.siteCountry.finding': "Looking for a working server ({country})…",
+    'workspace.unblock.siteCountry.findClosed': "The search waits while “Entire computer” or “Stay offline if the connection drops” is on. Turn that off, find a server and turn it on again.",
     'workspace.unblock.siteCountry.found': "Found a working server ({country}).",
     'workspace.unblock.siteCountry.notFound': "No working server found ({country}). Add a key or remove this rule.",
     'workspace.unblock.siteCountry.needPublic': "No personal server ({country}). Add a key, allow public servers, or remove this rule.",
@@ -9244,7 +9268,7 @@ const messages = {
     'workspace.unblock.siteCountry.waitHide': "The rules wait: “Always hide my address” is on.",
     'workspace.unblock.siteCountry.waitShield': "The rules wait: sealed or double protection is on.",
     'workspace.unblock.siteCountry.waitTor': "The rules wait: Tor is active.",
-    'workspace.unblock.siteCountry.waitChain': "The rules wait: double protection is on.",
+    'workspace.unblock.siteCountry.waitChain': "The rules wait: “Double protection with two servers you choose” is on.",
     'workspace.unblock.siteCountry.waitPinned': "The rules wait: a server is pinned.",
     'workspace.unblock.siteCountry.waitApps': "The rules wait: “Only these programs” mode is on.",
     'workspace.unblock.siteCountry.waitWithout': "The rules wait: connected without a server.",
@@ -9348,6 +9372,79 @@ const messages = {
     'workspace.unblock.nearby.blocker.router_unknown': "This router could not be identified, so temporary home rules are not offered here.",
     'workspace.unblock.nearby.blocker.firewall': "The system firewall or local network permission blocked the request.",
     'workspace.unblock.nearby.blocker.lan_isolation': "Local routes are already open. Guest Wi-Fi, client isolation, a different Wi-Fi band/subnet, or system local network permission may still hide devices.",
+    'workspace.unblock.ended.title': "{time} on the VPN",
+    'workspace.unblock.ended.share': "Tell a friend",
+    'workspace.unblock.ended.close': "Hide",
+    'workspace.unblock.ended.robots': "The servers themselves work: {count} or more answered our robot {ago}. So this network is probably in the way.",
+    'workspace.unblock.ended.old': "The fresh list of servers could not be downloaded here. Connect to another network for a minute, and the program will take a new one.",
+    'workspace.unblock.usual.title': "What you have changed",
+    'workspace.unblock.usual.lead': "Only what differs from the usual settings of the Internet tab.",
+    'workspace.unblock.usual.none': "Everything is as usual. You have changed nothing here.",
+    'workspace.unblock.usual.reading': "Reading the settings…",
+    'workspace.unblock.usual.count': "Settings that differ: {count}",
+    'workspace.unblock.usual.back': "Back to usual",
+    'workspace.unblock.usual.show': "Show",
+    'workspace.unblock.usual.all': "Back to the usual settings",
+    'workspace.unblock.usual.done': "Done. The usual settings are back.",
+    'workspace.unblock.usual.undo': "Undo",
+    'workspace.unblock.usual.stays': "Your servers, keys and permissions stay as they are.",
+    'workspace.unblock.usual.copy': "Copy the list for help",
+    'workspace.unblock.usual.promises': "Protection",
+    'workspace.unblock.usual.promisesHint': "It is switched off only where it was switched on.",
+    'workspace.unblock.usual.row.country': "Country: {country}",
+    'workspace.unblock.usual.was.country': "Usually: the fastest one",
+    'workspace.unblock.usual.row.server': "One server is chosen",
+    'workspace.unblock.usual.was.server': "Usually: the program chooses by itself",
+    'workspace.unblock.usual.row.strategy': "Choice of a server: {way}",
+    'workspace.unblock.usual.was.strategy': "Usually: the fastest one",
+    'workspace.unblock.usual.row.mode.blocked': "Only the sites of your list go through the VPN: {count}",
+    'workspace.unblock.usual.row.mode.except': "The sites of your list go past the VPN: {count}",
+    'workspace.unblock.usual.was.mode': "Usually: all sites go through it",
+    'workspace.unblock.usual.row.device': "The VPN works for the whole computer",
+    'workspace.unblock.usual.was.device': "Usually: for the browser and most programs",
+    'workspace.unblock.usual.care.device': "Without it some programs go past the VPN, and sites see your address.",
+    'workspace.unblock.usual.row.by_hand': "The VPN works only in programs where you have entered its address",
+    'workspace.unblock.usual.was.by_hand': "Usually: the browser uses it by itself",
+    'workspace.unblock.usual.row.must_open': "The server has to open your sites: {count}",
+    'workspace.unblock.usual.was.must_open': "Usually: any working server will do",
+    'workspace.unblock.usual.row.avoid': "The program avoids countries: {countries}",
+    'workspace.unblock.usual.was.avoid': "Usually: any country will do",
+    'workspace.unblock.usual.care.avoid': "Without it a server can be found there too.",
+    'workspace.unblock.usual.row.site_countries': "Some sites have a country of their own: {count}",
+    'workspace.unblock.usual.was.site_countries': "Usually: one country for all",
+    'workspace.unblock.usual.row.programs.direct': "The programs of your list go past the VPN: {count}",
+    'workspace.unblock.usual.row.programs.only': "Only the programs of your list go through the VPN: {count}",
+    'workspace.unblock.usual.was.programs': "Usually: there is no such list. It will be emptied.",
+    'workspace.unblock.usual.row.desync': "Sites open without a server where that is enough",
+    'workspace.unblock.usual.was.desync': "Usually: through a server",
+    'workspace.unblock.usual.row.first_way': "The direct way and the VPN are compared for new sites",
+    'workspace.unblock.usual.was.first_way': "Usually: nothing is compared",
+    'workspace.unblock.usual.row.game': "“Game” mode is on",
+    'workspace.unblock.usual.was.game': "Usually: off",
+    'workspace.unblock.usual.row.weak': "“Weak connection” is on",
+    'workspace.unblock.usual.was.weak': "Usually: off",
+    'workspace.unblock.usual.row.strict': "“Strict network” is on",
+    'workspace.unblock.usual.was.strict': "Usually: off",
+    'workspace.unblock.usual.row.two_paths': "“Two paths” is on",
+    'workspace.unblock.usual.was.two_paths': "Usually: off",
+    'workspace.unblock.usual.row.strange': "In networks of others the VPN comes on by itself",
+    'workspace.unblock.usual.was.strange': "Usually: you switch it on",
+    'workspace.unblock.usual.care.strange': "Without it, think of the VPN yourself in every cafe and hotel.",
+    'workspace.unblock.usual.row.home_off': "In your own network the VPN goes off",
+    'workspace.unblock.usual.was.home_off': "Usually: it stays on",
+    'workspace.unblock.usual.row.silent': "You are not told when the VPN is lost",
+    'workspace.unblock.usual.was.silent': "Usually: a message appears on the screen",
+    'workspace.unblock.usual.row.ads': "Ads and trackers are blocked",
+    'workspace.unblock.usual.was.ads': "Usually: they are not",
+    'workspace.unblock.usual.row.minecraft': "Minecraft goes past the VPN",
+    'workspace.unblock.usual.was.minecraft': "Usually: through the VPN",
+    'workspace.unblock.usual.row.hide': "Your address is always hidden",
+    'workspace.unblock.usual.row.shield.sealed': "The sealed protection is on",
+    'workspace.unblock.usual.row.shield.two': "The double protection is on",
+    'workspace.unblock.usual.row.shield.tor': "The protection through Tor is on",
+    'workspace.unblock.usual.row.chain': "The double protection uses two servers of your choice",
+    'workspace.unblock.usual.row.kill': "Without the VPN the internet is closed",
+    'workspace.unblock.usual.row.checked': "Only servers whose identity is proved",
     'workspace.unblock.repair.title': "Fix internet after a VPN",
     'workspace.unblock.repair.lead': "Turned off a VPN and lost access? Inspect settings on this computer without changing anything or opening sites. App names are clues, the cause may be different.",
     'workspace.unblock.repair.code': "Windows VPN error code",
@@ -9464,12 +9561,13 @@ const messages = {
     'workspace.unblock.tor.any': "Any",
     'workspace.unblock.tor.bridges': "Tor is blocked here too",
     'workspace.unblock.tor.bridgesLabel': "Bridges, one per line. The @GetBridgesBot bot in Telegram gives them out",
-    'workspace.unblock.tor.on': "Tor is on. Press “Connect” above to use it.",
+    'workspace.unblock.tor.on': "Tor is on. To use it, press “Connect”.",
     'workspace.unblock.warp.title': "Free Cloudflare WARP key",
     'workspace.unblock.warp.hint': "Cloudflare issues a key for this computer. Networks that block VPNs often block it too.",
     'workspace.unblock.warp.agree': "I accept the Cloudflare terms",
     'workspace.unblock.warp.get': "Get a key",
     'workspace.unblock.warp.terms': "Read the terms",
+    'workspace.unblock.warp.kept': "The registration is saved. While your address stays hidden, only sealed protection uses it, so no server is added to the list.",
     'workspace.unblock.pub.title': "Public servers",
     'workspace.unblock.pub.risk': "Strangers run these servers. The owner sees which sites you open and can read unprotected pages. Do not enter passwords or open your bank through them.",
     'workspace.unblock.pub.agree': "I understand the risk and will not enter passwords",
@@ -9516,7 +9614,7 @@ const messages = {
     'workspace.unblock.buy.two': "2. Paste its address",
     'workspace.unblock.buy.user': "Usually root. Some sellers use ubuntu, debian or admin: their letter about the server says it.",
     'workspace.unblock.buy.three': "3. Set it up and connect",
-    'workspace.unblock.buy.then': "First you see everything that will change on the server. After “Set up the server” press “Connect”. Then show the code to your phone.",
+    'workspace.unblock.buy.then': "Press “Set up” below: first you see everything that will change on the server. Then press “Set up the server” and “Connect”, and show the code to your phone.",
     'workspace.unblock.buy.run': "Set up",
     'workspace.unblock.buy.needKey': "Create a key in step 1 first and put it on the server. Without it the app cannot get in.",
     'workspace.unblock.buy.compare': "Compare: free, own, ready paid VPN",
@@ -9567,7 +9665,7 @@ const messages = {
     'workspace.unblock.family.confirmLimits': "Change the limits for “{name}” and restart the term?",
     'workspace.unblock.family.changedLimits': "Limits changed. The guest keeps the same key.",
     'workspace.unblock.family.until': "Access until {date}.",
-    'workspace.unblock.family.lan': "Share finds on home Wi-Fi",
+    'workspace.unblock.family.lan': "Hand over free servers on home Wi-Fi",
     'workspace.unblock.family.local': "Only on your own Wi-Fi. Both devices must allow public servers. This transfer goes directly over Wi-Fi outside the VPN. No personal servers are sent.",
     'workspace.unblock.family.how': "Open access for 5 minutes to up to 8 public servers that passed a check in the last day. Give the one-use code only to your other device.",
     'workspace.unblock.family.offer': "Share once",
@@ -9589,7 +9687,7 @@ const messages = {
     'workspace.unblock.family.copyReport': "Copy report",
     'workspace.unblock.family.cancel': "Cancel",
     'workspace.unblock.homepc.title': "Home computer from another city",
-    'workspace.unblock.homepc.hint': "Closed by default. Choose what to open and set an expiry time. Only your second device gets access over WireGuard.",
+    'workspace.unblock.homepc.hint': "Open one port of this computer for one person: a game, the screen or files. Everything else stays closed, and the access ends by itself at the hour you choose.",
     'workspace.unblock.homepc.statusClosed': "Access is closed.",
     'workspace.unblock.homepc.statusOpen': "Open · active: {active}, connected now: {connected}, waiting: {pending}.",
     'workspace.unblock.homepc.devicesSummary': "Devices with access: {count} · connected now: {connected}.",
@@ -9674,6 +9772,54 @@ const messages = {
     'workspace.unblock.family.changed': "The list changed. Check My servers.",
     'workspace.unblock.family.expired': "Access is paused. Check the guest’s expiry and usage.",
     'workspace.unblock.family.badLink': "Use the complete link from Family and friends, up to 2048 characters, for a supported encrypted server.",
+    'workspace.unblock.door.for': "Who the invitation is for",
+    'workspace.unblock.door.friend': "Friend",
+    'workspace.unblock.door.portHint': "An empty port means the usual one. A Minecraft Java world that you open to the LAN gets another port: the app can find it.",
+    'workspace.unblock.door.sees': "Your router opens a port for the invitation, and the guest sees your home address. The app learns this address from the router and the server stun.cloudflare.com. The program behind the port takes the guest for this very computer, so give it a password if it can have one. Leave the computer on and do not let it sleep.",
+    'workspace.unblock.door.find': "Find my Minecraft world",
+    'workspace.unblock.door.found': "An open world is found, port {port}.",
+    'workspace.unblock.door.notFound': "No open world was found. In the game press Esc and choose “Open to LAN”: it names the port in its chat. Search again or type that port yourself.",
+    'workspace.unblock.door.ready': "The invitation for {name} works until {time}. Send it in a private message: whoever has this text can come in.",
+    'workspace.unblock.door.copy': "Copy the message for the guest",
+    'workspace.unblock.door.copyCode': "Copy only the invitation",
+    'workspace.unblock.door.message': "This invitation is for my computer: {what}. It works until {time}.",
+    'workspace.unblock.door.messageHow': "Install Proxy Workbench on your computer, open “{title}” there, then “{have}”, and paste this whole message.",
+    'workspace.unblock.door.show': "Show the invitation",
+    'workspace.unblock.door.confirmRemove': "Take the access away from {name}? Open connections end at once.",
+    'workspace.unblock.door.open': "The access is open. Connected now: {names}.",
+    'workspace.unblock.door.openEmpty': "The access is open. Nobody is connected yet.",
+    'workspace.unblock.door.shut': "The access is closed.",
+    'workspace.unblock.door.was': "The access was open when the app closed. Open it again if you want. Earlier invitations still fit unless your home has got a new address.",
+    'workspace.unblock.door.openAgain': "Open again",
+    'workspace.unblock.door.closed': "The access is closed, and open connections have ended. The invitations wait until their time is over.",
+    'workspace.unblock.door.over': "the time is over",
+    'workspace.unblock.door.here': "connected now",
+    'workspace.unblock.door.never': "not connected yet",
+    'workspace.unblock.door.seen': "last here {time}",
+    'workspace.unblock.door.silent': "Nothing answers at port {port}. Start the game or the program on the home computer.",
+    'workspace.unblock.door.vpn': "A VPN for the whole computer is on, so nobody can get to this computer. Turn it off or leave it only for the browser.",
+    'workspace.unblock.door.have': "I have an invitation",
+    'workspace.unblock.door.paste': "Paste the message or the invitation",
+    'workspace.unblock.door.joinWhat': "This computer gets access to another one: {what}, until {time}.",
+    'workspace.unblock.door.joinSees': "Whoever has invited you sees your address. Open it only if you know who sent it.",
+    'workspace.unblock.door.join': "Open the invitation",
+    'workspace.unblock.door.reached': "The other computer answers. The access is open until {time}.",
+    'workspace.unblock.door.unreached': "The other computer does not answer. It may be off or asleep, or its owner has closed the access. The app keeps trying.",
+    'workspace.unblock.door.visitAgain': "Your last invitation: {what}, works until {time}.",
+    'workspace.unblock.door.use.minecraft_java': "In Minecraft open Multiplayer: the world shows up in the list by itself. If it does not, add the server {address}.",
+    'workspace.unblock.door.unlisted': "The system does not let the app announce the world to the game. Add the server by its address. On a Mac you can allow the app to use the local network in the privacy settings of the system.",
+    'workspace.unblock.door.use.minecraft_bedrock': "In Minecraft open Servers, add a server with the address 127.0.0.1 and the port {port}.",
+    'workspace.unblock.door.use.desktop': "In the remote desktop program connect to {address}.",
+    'workspace.unblock.door.use.screen': "In the screen sharing program (VNC) connect to {address}.",
+    'workspace.unblock.door.use.files': "In the program for files (SFTP) or SSH enter the server 127.0.0.1 and the port {port}.",
+    'workspace.unblock.door.use.folders': "On macOS and Linux open smb://{address}. The Explorer of Windows does not accept another port: open the files by SFTP there.",
+    'workspace.unblock.door.use.moonlight': "In Moonlight add the computer 127.0.0.1.",
+    'workspace.unblock.door.use.other': "Connect your program to {address}.",
+    'workspace.unblock.door.err.bad': "This is not a whole invitation. Copy the complete text that begins with PWDOOR1-.",
+    'workspace.unblock.door.err.over': "The time of this invitation is over. Ask for a new one.",
+    'workspace.unblock.door.err.portTaken': "Another program holds the port that is needed here. Close it and try again.",
+    'workspace.unblock.door.files': "Another way: WireGuard files",
+    'workspace.unblock.door.filesHint': "For people who use WireGuard already. The app only makes the files and does not see who is connected. WireGuard opens every service of this computer to that device, not only the chosen ports.",
     'workspace.unblock.homeexit.title': "Exit through your home while travelling",
     'workspace.unblock.homeexit.hint': "Away from home, your phone or laptop goes online through this computer, and sites see your home address. Leave the computer on and do not let it sleep.",
     'workspace.unblock.homeexit.check': "Check my home network",
@@ -9687,11 +9833,14 @@ const messages = {
     'workspace.unblock.homeexit.why.shared': "Your provider keeps many homes behind one address (CGNAT). A connection from outside cannot find yours.",
     'workspace.unblock.homeexit.why.private': "Your router stands behind one more router or the provider’s modem (double NAT), and the outer one lets nobody in.",
     'workspace.unblock.homeexit.why.none': "Your provider gives the router no IPv4 address of its own.",
+    'workspace.unblock.homeexit.why.behind': "Your router has no public address of its own. It stands behind one more router or behind the address of your provider.",
     'workspace.unblock.homeexit.why.translated': "Your provider replaces the address of your router on the way.",
+    'workspace.unblock.homeexit.do.meet': "The easiest way is right below: through a meeting point you change nothing on the router or at your provider.",
     'workspace.unblock.homeexit.do.upnp': "Turn on UPnP or NAT-PMP on the settings page of the router and check again.",
     'workspace.unblock.homeexit.do.forward': "Or open port {port} (TCP and UDP) there for this computer, {computer}, and tick “I have opened the port on the router myself”.",
     'workspace.unblock.homeexit.do.compare': "Look at the internet address (WAN) on the same page. If it is not {address}, your provider has put the home behind its own address, and an open port will not help.",
     'workspace.unblock.homeexit.do.bridge': "Switch the outer device to bridge mode, or open the port on both devices.",
+    'workspace.unblock.homeexit.do.behind': "If there is a second router or modem in front of it at home, switch that one to bridge mode or open the port on both. If not, ask your provider for a public IPv4 address.",
     'workspace.unblock.homeexit.do.provider': "Ask your provider for a public IPv4 address of your own.",
     'workspace.unblock.homeexit.do.other': "What works without that: Tailscale, which gets through such networks by itself, or a server of your own. The guide below shows both.",
     'workspace.unblock.homeexit.myself': "I have opened the port on the router myself",
@@ -9714,6 +9863,57 @@ const messages = {
     'workspace.unblock.homeexit.codeHow': "On the phone, scan the code in Workbench VPN or another VPN app that knows VLESS. For a laptop, copy the invitation and add it in Proxy Workbench as your own key. Whoever has the code can use your home internet, so show it to nobody.",
     'workspace.unblock.homeexit.place': "Home",
     'workspace.unblock.homeexit.guide': "How it works, step by step",
+    'workspace.unblock.homeexit.meetingOn': "The home waits for its devices at the meeting point {host}. No port is open on the router.",
+    'workspace.unblock.homeexit.meetingSilent': "The meeting point {host} does not answer now. Devices that are connected go on, new ones have to wait.",
+    'workspace.unblock.homeexit.notMet': "If the phone does not connect over mobile internet, that network and your home probably cannot meet. Try one more network before you leave.",
+    'workspace.unblock.homeexit.meetingPorts': "No port opens on the router. This computer waits on {ports}.",
+    'workspace.unblock.homeexit.codeMet': "On the phone, scan the code in Workbench VPN. For a laptop, copy the invitation and add it in Proxy Workbench as your own key. Another VPN app fits only if it knows Hysteria 2 with a meeting point (Realms). Whoever has the code can use your home internet, so show it to nobody.",
+    'workspace.unblock.homeexit.removeMet': "It can still learn the address of your home from the meeting point, but it does not get in. To end that too, remove all devices and add the others again.",
+    'workspace.unblock.homeexit.removeLast': "It is the last one, so the home also gets a new name at the meeting point.",
+    'workspace.unblock.homeexit.openAsk': "You have chosen to hide your address. While this exit is open, the address of your home is visible to:",
+    'workspace.unblock.homeexit.openDevices': "your devices and anyone who has one of their codes",
+    'workspace.unblock.homeexit.openSites': "the sites that these devices open",
+    'workspace.unblock.homeexit.openMeeting': "the meeting point {host} and the servers stun.cloudflare.com and stun.nextcloud.com",
+    'workspace.unblock.homeexit.openStun': "the server stun.cloudflare.com, which tells the app this address",
+    'workspace.unblock.homeexit.openRest': "Everything else on this computer stays protected as before. Your answer is remembered for this exit until you turn it off.",
+    'workspace.unblock.homeexit.openAnyway': "Open anyway",
+    'workspace.unblock.homeexit.leaveClosed': "Leave closed",
+    'workspace.unblock.homeexit.leaveOpen': "Leave it open",
+    'workspace.unblock.homeexit.openLater': "You have chosen to hide your address, but this exit is open: your devices and the sites they open see the address of your home.",
+    'workspace.unblock.homeexit.openCloses': "Without an answer it will stay closed after the next restart.",
+    'workspace.unblock.homeexit.openWaits': "The exit has not opened after the restart, because you have chosen to hide your address. If you open it, your devices and the sites they open will see the address of your home.",
+    'workspace.unblock.homeexit.openKnown': "Your address is hidden, but not in this exit. You have allowed that.",
+    'workspace.unblock.help.addressOpen': "You have chosen to hide your address. Your guests and the sites they open will see it.",
+    'workspace.unblock.ev.doorOpen': "You chose to hide your address, but others still go online through this computer and show it",
+    'workspace.unblock.meeting.title': "Without an open port: through a meeting point",
+    'workspace.unblock.meeting.how': "A meeting point introduces this computer and the other device to each other. After that they talk directly, and it neither carries nor sees your traffic.",
+    'workspace.unblock.meeting.sees': "It learns the addresses of both sides and when they connect. The servers stun.cloudflare.com and stun.nextcloud.com, which tell a network its own address, learn them too.",
+    'workspace.unblock.meeting.public': "The public one, realm.hy2.io, belongs to the authors of Hysteria. It is free and promises nothing, so it may stop at any time. It accepts two homes at most from one address, and a provider can keep many homes behind one.",
+    'workspace.unblock.meeting.needs': "Both networks have to let UDP through. A network that uses a new port for every connection, as some mobile providers do, usually cannot be met.",
+    'workspace.unblock.meeting.own': "I have a meeting point of my own",
+    'workspace.unblock.meeting.address': "Its address",
+    'workspace.unblock.meeting.token': "Its key",
+    'workspace.unblock.meeting.ownHint': "For example, meet.example.org:8443. Only over HTTPS. If you leave the key empty, the saved one is used. The key goes into every code, so do not use one that opens anything else.",
+    'workspace.unblock.meeting.check': "Check this way",
+    'workspace.unblock.meeting.checkHint': "The app asks these servers and opens nothing yet.",
+    'workspace.unblock.meeting.next': "The next step is the form above: press “See what will change”. Guests will come through {host}.",
+    'workspace.unblock.meeting.router': "Back to a port on the router",
+    'workspace.unblock.meeting.s.ready': "This network can do it. You need no open port, and when the address of your home changes, the codes stay good.",
+    'workspace.unblock.meeting.s.ipv6': "This network can do it, but only together with networks that have IPv6. You need no open port, and when the address of your home changes, the codes stay good.",
+    'workspace.unblock.err.meetingRandom': "This network uses a new port for every connection, so the home and the device cannot find each other. Try it from another network. Tailscale or a server of your own works here too.",
+    'workspace.unblock.err.meetingUdp': "This network does not let UDP through, and without it the two sides cannot meet. Try another network.",
+    'workspace.unblock.err.meetingSilent': "The meeting point does not answer. Try again later or enter one of your own.",
+    'workspace.unblock.err.meetingDenied': "The meeting point does not accept this key. Check the key.",
+    'workspace.unblock.err.meetingFull': "The meeting point takes no more homes from your address. This happens when the provider keeps many homes behind one. Try later or enter a meeting point of your own.",
+    'workspace.unblock.err.meetingTaken': "The name of this home is taken at the meeting point, for example by a second copy of this app. Turn it on once more: the home gets a new name, and every device needs a new code.",
+    'workspace.unblock.err.invalidMeeting': "This does not look like the address of a meeting point. It should be like meet.example.org:8443.",
+    'workspace.unblock.err.homeAway': "The home is not at the meeting point. The computer there is off, asleep or without internet, or the exit is turned off. If everything is on there, try again in two minutes: after a change of its address the home needs a moment. If that does not help, ask for a new code.",
+    'workspace.unblock.family.homes': "A home that does not answer",
+    'workspace.unblock.family.homesHint': "For homes that you reach through a meeting point. The app asks the servers named in the code, so they learn the address of this network.",
+    'workspace.unblock.family.homesWhich': "Which home",
+    'workspace.unblock.family.why': "Find out why",
+    'workspace.unblock.family.whyReady': "The home is at the meeting point, and this network can reach it. Connect again.",
+    'workspace.unblock.family.whySame': "The home is at the meeting point, but it has the same internet address as this network, as if you were at home. Many routers let no such connection through. Try another network, for example mobile internet with Wi-Fi turned off.",
     'workspace.unblock.family.moveHint': "If the address of the shared server changes, one message is enough for everyone. It holds no keys, and only current guests can open it, so you can send it to a shared chat.",
     'workspace.unblock.family.moveMake': "Make a message with the new address",
     'workspace.unblock.family.moveCount': "Guests who can use this message: {guests}. Need a new invitation: {left}.",
@@ -9730,7 +9930,7 @@ const messages = {
     'workspace.unblock.family.onPhoneHint': "Scan the code with the camera. For 15 minutes one device on this Wi-Fi can see the guests, their traffic and limits, and change them. The browser will warn about the certificate of this computer. That is expected.",
     'workspace.unblock.help.title': "Help someone close: share your internet",
     'workspace.unblock.help.hint': "For those who live where sites open freely. Your relative goes online through this computer while it is on.",
-    'workspace.unblock.help.risk': "Everything your guests do online will look as if you did it. Share only with people you trust. Check that your provider allows it. The app opens a port on your router.",
+    'workspace.unblock.help.risk': "Everything your guests do online will look as if you did it. Share only with people you trust. Check that your provider allows it. The app opens a port on your router, unless the guests come through a meeting point.",
     'workspace.unblock.help.limit': "Traffic per day, MB",
     'workspace.unblock.help.days': "For how many days",
     'workspace.unblock.help.guests': "Number of people",
@@ -9776,7 +9976,7 @@ const messages = {
     'workspace.unblock.err.cover': "This cover site is not suitable. Choose another large site.",
     'workspace.unblock.err.tor': "Tor did not start. Install Tor Browser and try again.",
     'workspace.unblock.err.bridges': "These bridges do not work. Get new ones and paste them in full.",
-    'workspace.unblock.err.system': "The computer settings did not change. Set the address yourself or try again.",
+    'workspace.unblock.err.system': "The settings of the computer did not change. Try again: the system may ask for your password.",
     'workspace.unblock.err.port': "The port on this computer is taken. Close the program that uses it and try again.",
     'workspace.unblock.err.storage': "Could not save. Check free space and access to the app folder.",
     'workspace.unblock.err.offline': "There is no internet. Check Wi-Fi or the cable and try again.",
@@ -9793,9 +9993,9 @@ const messages = {
     'workspace.unblock.err.cancelled': "Cancelled.",
     'workspace.simpleView.simple': "Simple view",
     'workspace.simpleView.full': "Full view",
-    'workspace.serverPlace.exit': "From the exit address",
-    'workspace.serverPlace.list': "From the list",
-    'workspace.serverPlace.name': "From the name or server address",
+    'workspace.serverPlace.exit': "Country checked",
+    'workspace.serverPlace.list': "Country by the list",
+    'workspace.serverPlace.name': "Country by the name or address",
     'workspace.serverPlace.unknown': "Country unknown",
     'workspace.serverPlace.test': "Checked {time}",
     'workspace.serverPlace.noTime': "Not checked yet",
@@ -9845,7 +10045,7 @@ const messages = {
     'workspace.netUi.video.slow': "Data flows steadily, but speed is low. Try lower video quality or another server.",
     'workspace.netUi.video.stalls': "Video may freeze or stop on this server. Try another server.",
     'workspace.netUi.video.notRunning': "Connect first to check video through the server.",
-    'workspace.netUi.video.shieldOn': "Video check needs all sites going through one server without app exceptions.",
+    'workspace.netUi.video.shieldOn': "The video check works when every site goes through one server: without exceptions for programs or sites and without a server of its own for a site.",
     'workspace.netUi.video.busy': "Another check is running right now. Wait for it to finish or cancel it.",
     'workspace.netUi.video.failed': "Could not finish the video check. Try again.",
     'workspace.netUi.video.speed': "Speed",
@@ -9916,7 +10116,7 @@ const messages = {
     'workspace.networkChoice.hide': "Hide keys",
     'workspace.firstWay.title': "The better way for each new site",
     'workspace.firstWay.on': "Compare the direct way and the VPN",
-    'workspace.firstWay.onHint': "When you first open a site, the app asks for its front page both ways and remembers the better one for 6 hours. What you send goes out once.",
+    'workspace.firstWay.onHint': "When you first open a site, the app asks for its front page by both ways and remembers the better one for 6 hours. What you type into the site is never sent twice.",
     'workspace.firstWay.risk': "A site that opens directly sees your address, and your provider sees its name.",
     'workspace.firstWay.blocked': "Also compare sites that are often blocked",
     'workspace.firstWay.blockedHint': "Your provider will see their names. Without this tick they stay in the VPN.",
@@ -9936,6 +10136,7 @@ const messages = {
     'workspace.firstWay.keep': "Do not compare",
     'workspace.firstWay.kept': "Not compared. Follows your usual rules.",
     'workspace.firstWay.again': "Compare again",
+    'workspace.firstWay.together': "All addresses of one site go one way. When one of them is worse off on the new way, the whole site stays on the usual one.",
     'workspace.firstWay.failed': "Could not save. Try again.",
     'workspace.netUi.modes.title': "Network modes",
     'workspace.netUi.modes.weakTitle': "Weak connection",
@@ -9944,7 +10145,7 @@ const messages = {
     'workspace.netUi.modes.strictHint': "Looks only for servers on web ports 443 and 80 without falling back to a direct path.",
     'workspace.netUi.modes.twoTitle': "Two paths",
     'workspace.netUi.modes.twoHint': "Compares two servers in parallel and keeps the faster one for each required site.",
-    'workspace.netUi.modes.protectedNote': "Current protection rules (Always hide my address, double protection, chain or Tor) take priority over these modes.",
+    'workspace.netUi.modes.protectedNote': "“Always hide my address”, double protection, a chain and Tor take priority over these modes. “Two paths” also waits while you have chosen a country, a server or countries to avoid.",
     'workspace.netUi.modes.nextConnect': "Changes take effect on the next connection.",
     'workspace.netUi.modes.activeNow': "Active now: {modes}.",
     'workspace.netUi.suggest.weakTitle': "Connection looks slow. Turn on Weak connection?",
@@ -10043,6 +10244,7 @@ const messages = {
     'workspace.unblock.dns.confirmInSettings': "Open System Settings, find the new profile and install it.",
     'workspace.unblock.dns.removeInSettings': "To finish, remove the profile in System Settings.",
     'workspace.unblock.dns.changed': "Another program changed these settings later.",
+    'workspace.unblock.dns.partial': "On, but not for every connection of this computer: a new one has appeared since then. Put the previous settings back and turn it on again.",
     'workspace.unblock.dns.recovery': "The previous settings were not put back.",
     'workspace.unblock.dns.on': "On. The provider no longer sees which addresses you look up.",
     'workspace.unblock.dns.off': "Off. The previous settings are back.",
@@ -10191,6 +10393,48 @@ const messages = {
     'workspace.unblock.receive.risk': "Some files are not confirmed as coming from the developers. Somebody may have changed them.",
     'workspace.unblock.receive.anyway': "Save them anyway",
     'workspace.unblock.receive.save': "Add the servers and save the files",
+    'workspace.unblock.openKit.byHand': "Version {version} is open. Quit this app and put the new one in its place. On a Mac, drag it to Applications.",
+    'workspace.unblock.openKit.drop': "Or drop the file anywhere on this page. It is checked without internet, and nothing is started.",
+    'workspace.unblock.openKit.folder': "The travel kit is a folder",
+    'workspace.unblock.openKit.path': "Full path to the folder",
+    'workspace.unblock.openKit.check': "Check the folder",
+    'workspace.unblock.openKit.pathNeeded': "A browser does not give this page the place of a folder. Type or paste its full path.",
+    'workspace.unblock.openKit.checking': "Checking every byte of the file…",
+    'workspace.unblock.openKit.genuine': "This file is from the developers",
+    'workspace.unblock.openKit.whole': "The travel kit is complete",
+    'workspace.unblock.openKit.locked': "If the kit also has your own servers, type its password above and check it again.",
+    'workspace.unblock.openKit.fact.version': "Version",
+    'workspace.unblock.openKit.fact.made': "Servers collected",
+    'workspace.unblock.openKit.fact.servers': "Servers",
+    'workspace.unblock.openKit.fact.systems': "Systems",
+    'workspace.unblock.openKit.newer': "{version}, newer than here",
+    'workspace.unblock.openKit.same': "{version}, the same as here",
+    'workspace.unblock.openKit.older': "{version}, older than here",
+    'workspace.unblock.openKit.freshServers': "{count}, fresh until {time}",
+    'workspace.unblock.openKit.oldServers': "{count}, too old",
+    'workspace.unblock.openKit.noSystems': "no installers inside",
+    'workspace.unblock.openKit.listExpired': "The servers in this file are older than three days. Most of them no longer work, so they are not added.",
+    'workspace.unblock.openKit.listOlder': "You have already opened a file with newer servers. The servers of this one are not added.",
+    'workspace.unblock.openKit.update': "Update the program to {version}",
+    'workspace.unblock.openKit.saveMine': "Save the installer of {version} for this computer",
+    'workspace.unblock.openKit.addServers': "Add the servers to the reserve",
+    'workspace.unblock.openKit.others': "Installers inside",
+    'workspace.unblock.openKit.thisComputer': "for this computer",
+    'workspace.unblock.openKit.save': "Save the chosen files",
+    'workspace.unblock.openKit.saved': "Saved. Open the file yourself to install it:",
+    'workspace.unblock.openKit.savedHint': "The system may ask whether you trust the file, as with every download.",
+    'workspace.unblock.openKit.updateFailed': "The update did not start, and nothing was changed. The installer is saved, you can open it yourself.",
+    'workspace.unblock.openKit.added': "Added to your reserve: {count}. It keeps up to 200 servers.",
+    'workspace.unblock.openKit.nothingNew': "Your reserve already has these servers or newer ones.",
+    'workspace.unblock.openKit.strangers': "They belong to strangers, who see which sites you open. The first connection asks you about that.",
+    'workspace.unblock.openKit.connect': "To the connection",
+    'workspace.unblock.openKit.err.foreign': "This file is not from the developers, or somebody has changed it. Nothing was taken from it.",
+    'workspace.unblock.openKit.err.damaged': "The file was damaged on the way or is not complete. Copy it from the USB stick again.",
+    'workspace.unblock.openKit.err.unknown': "This is not a file of Proxy Workbench, or a newer version of the program made it.",
+    'workspace.unblock.openKit.err.older': "The program inside is older than yours or than one you have already opened here. Old versions are not installed.",
+    'workspace.unblock.openKit.err.withdrawn': "The developers have taken this version back. Do not install it.",
+    'workspace.unblock.openKit.err.unreadable': "The file or folder cannot be read. Check the path and the USB stick.",
+    'workspace.unblock.openKit.err.storage': "The program cannot write into its folder. Nothing was changed.",
     'workspace.unblock.report.title': "Tell what works with my operator",
     'workspace.unblock.report.hint': "A short text without addresses, names or keys. It helps others choose a way that works. Nothing is sent by itself: read the text first, then decide.",
     'workspace.unblock.report.country': "Country",
@@ -10248,7 +10492,7 @@ const messages = {
     'workspace.unblock.region.ir-3': "Northwest",
     'workspace.unblock.region.ir-4': "West",
     'workspace.unblock.region.ir-5': "East and southeast",
-    'workspace.unblock.receive.file': "The file you were given (.pwopen)",
+    'workspace.unblock.receive.file': "The file you were given: .pwopen, .pwpack or .zip",
     'workspace.unblock.uploading': "Reading the file: {done} of {total}",
     'workspace.unblock.reveal': "Show in folder",
     'workspace.unblock.coreFile.run': "Take it from a file",
@@ -10551,8 +10795,8 @@ const messages = {
     'workspace.unblock.reach.apps': "Only programs that I set up myself",
     'workspace.unblock.reach.appsHint': "The app shows the address to enter in them.",
     'workspace.unblock.reach.use': "Use for the browser and most programs",
-    'workspace.unblock.reach.onSystem': "Works for the browser and most programs",
-    'workspace.unblock.reach.onDevice': "Works for every program on this computer (VPN)",
+    'workspace.unblock.reach.onSystem': "The browser and most programs go through the VPN. Games and calls may go past it.",
+    'workspace.unblock.reach.onDevice': "The whole computer goes through the VPN",
     'workspace.unblock.reach.refused': "The permission was not given, so nothing changed. “Browser and most programs” is chosen again: it needs no password.",
     'workspace.unblock.mine.title': "I have a proxy of my own",
     'workspace.unblock.mine.hint': "Paste one or several, one per line, just as you got them: address:port:login:password, login:password@address:port or address:port.",
@@ -10636,7 +10880,7 @@ const messages = {
     'shell.gatewayIsOff': "Off",
     'shell.moreDetails': "More details",
     'workspace.unblock.ev.pastStopped': "The way past the server was stopped: you chose to hide your address",
-    'workspace.unblock.home.signInClosed': "This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Disconnect”, sign in, then connect again.",
+    'workspace.unblock.home.signInClosed': "This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Open the sign-in page”: only that page opens, and then the app goes on by itself.",
     'workspace.unblock.bare.change': "Change the setting",
     'workspace.unblock.bare.device': "“Entire computer” works only through a server.",
     'workspace.unblock.bare.kill': "You chose to stay offline without a working server, so sites do not open without one.",
@@ -10773,6 +11017,8 @@ const messages = {
     'workspace.unblock.move.left.access_keys': "Access keys to cloud providers",
     'workspace.unblock.move.left.home_exit': "Codes of your own devices for the exit through your home: they lead to this computer",
     'workspace.unblock.move.left.guests': "Invitations for people close to you: they lead to this computer",
+    'workspace.unblock.move.left.home_door': "Invitations to a port of this computer",
+    'workspace.unblock.move.left.home_devices': "Devices with WireGuard files for this computer",
     'workspace.unblock.move.left.programs': "Tor and other additional programs",
     'workspace.unblock.move.left.ssh_key': "The SSH key file of your server: copy it yourself",
     'workspace.unblock.move.left.locked': "“My proxies”: unlock them with their password and make the file again",
@@ -10880,7 +11126,7 @@ const messages = {
     'workspace.unblock.home.deviceTitle': "Entire computer",
     'workspace.unblock.home.deviceOn': "All browsers and apps",
     'workspace.unblock.home.deviceOff': "Turn on for every program. The system will ask for your password",
-    'workspace.unblock.home.tryAnother': "Try another server",
+    'workspace.unblock.home.tryAnother': "Another server",
     'workspace.unblock.home.privateHint': "No strangers’ servers",
     'workspace.unblock.speed.fast': "fast ({ms})",
     'workspace.unblock.speed.normal': "normal ({ms})",
@@ -11054,7 +11300,7 @@ const messages = {
     'workspace.unblock.apple.auto': "Auto-switching VPN",
     'workspace.unblock.apple.own': "Built-in VPN",
     'workspace.unblock.apple.server': "Your IKEv2 server",
-    'workspace.unblock.apple.home': "Home Wi-Fi",
+    'workspace.unblock.apple.home': "Home Wi‑Fi",
     'workspace.unblock.apple.proxy': "Via this computer",
     'workspace.unblock.apple.recommended': "No server of your own? Try sing-box",
     'workspace.unblock.apple.scan': "Install the free sing-box app on iPhone or iPad. In the app, choose New Profile → Scan QR Code. Save the profile and allow VPN.",
@@ -11105,7 +11351,7 @@ const messages = {
     'workspace.unblock.winhot.hidden': "Sharing is on. To see a new password, turn sharing off and on again.",
     'workspace.unblock.winhot.wait': "Waiting for Windows…",
     'workspace.unblock.winhot.admin': "Sharing needs administrator rights. Close Proxy Workbench and run it as administrator.",
-    'workspace.unblock.winhot.vpn': "Connect through a server. Select Entire computer and Always hide my address. Turn off exceptions for apps.",
+    'workspace.unblock.winhot.vpn': "Connect through a server, not through Tor. Turn on “Entire computer” and “Always hide my address”, choose “Everything” for the sites and remove the exceptions for programs. Turn off “Open sites without a server when that is enough”.",
     'workspace.unblock.winhot.adapter': "Windows cannot share this VPN over Wi-Fi. Check that Wi-Fi is on and the adapter supports a mobile hotspot.",
     'workspace.unblock.winhot.busy': "Sharing or Wi-Fi Direct is already in use. Try again when it is off.",
     'workspace.unblock.winhot.unsupported': "Temporary Wi-Fi networks need Windows 11 24H2 or later.",
@@ -11117,7 +11363,7 @@ const messages = {
     'workspace.unblock.devices.tv2Hint': "PlayStation, Nintendo Switch. While this computer is on",
     'workspace.unblock.devices.tv1': "Android TV or Google TV",
     'workspace.unblock.devices.tv1Hint': "Install our app on it. The computer is not needed then",
-    'workspace.unblock.devices.tv3': "Another TV or an Xbox",
+    'workspace.unblock.devices.tv3': "Samsung, LG, another TV or Xbox",
     'workspace.unblock.devices.tv3Hint': "They have no proxy setting. Show the screen of the computer on them",
     'workspace.unblock.devices.start': "Show the address and the port",
     'workspace.unblock.devices.address': "Address",
@@ -11126,7 +11372,8 @@ const messages = {
     'workspace.unblock.devices.t2': "Enter this address and port. If it asks for a name and a password, leave them empty.",
     'workspace.unblock.devices.t3': "Start the internet check there and look here: a question will appear.",
     'workspace.unblock.devices.goes': "The store, video and downloads go through the computer. Online play usually goes past it: for that choose “Any TV or console through this computer”.",
-    'workspace.unblock.devices.offLater': "When the computer is off, the console has no internet. Then turn the proxy off in its settings.",
+    'workspace.unblock.devices.sitesOnly': "Only sites and Telegram pass now. For everything else connect through a server and choose “Everything” for the sites.",
+    'workspace.unblock.devices.offLater': "When the computer is off, the console or TV has no internet. Then turn the proxy off in its settings.",
     'workspace.unblock.devices.viaRouter': "Connect everything through the router",
     'workspace.unblock.devices.a1': "Download the app to this computer and put it on a USB stick. The TV needs Android 8 or newer.",
     'workspace.unblock.devices.a2': "Plug the stick into the TV, open the file and allow the installation.",
@@ -11243,8 +11490,8 @@ const messages = {
     'workspace.unblock.step.warp': "Trying WARP",
     'workspace.unblock.step.percent': "{percent}%",
     'workspace.unblock.more.ask': "There are two more ways",
-    'workspace.unblock.more.tor': "If everything faster is closed here, the app connects through the Tor network. Volunteers run it. It is slower, and your network can notice it. For this the app downloads {size} more.",
-    'workspace.unblock.more.torHere': "If everything faster is closed here, the app connects through the Tor network. Volunteers run it. It is slower, and your network can notice it.",
+    'workspace.unblock.more.tor': "If ordinary servers do not answer, the app tries a spare way, the Tor network. It is slower, your network can notice it, and the app downloads {size} for it.",
+    'workspace.unblock.more.torHere': "If ordinary servers do not answer, the app tries a spare way, the Tor network. It is slower, and your network can notice it.",
     'workspace.unblock.more.warp': "Also try WARP from Cloudflare. I accept its terms.",
     'workspace.unblock.more.yes': "Try them",
     'workspace.unblock.more.help': "Try Tor and WARP",
@@ -11258,7 +11505,7 @@ const messages = {
     'workspace.unblock.warp.autoHint': "With this tick you accept the terms of Cloudflare. The company sees your real address.",
     'workspace.unblock.job.tor': "Downloading Tor…",
     'workspace.unblock.home.troubleWhy': "There is internet, but this network has closed every server that was found.",
-    'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.",
+    'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Press “Open the sign-in page”: after that the search goes on by itself.",
     'workspace.unblock.home.namesOnly': "The network answers, but lets no site through. Perhaps only approved sites open here. Join another network, and the search starts by itself.",
     'workspace.unblock.home.freeServer': "Free server",
     'workspace.unblock.home.countryUnchecked': "Country not checked yet",
@@ -11304,8 +11551,8 @@ const messages = {
     'workspace.unblock.ev.networkStrange': "Unfamiliar network. The VPN did not turn itself on",
     'workspace.unblock.err.noCalls': "None of the working servers supports games and calls right now. Try another country or add your own server.",
     'workspace.unblock.err.otherVpnOn': "Another VPN is already on. If it is from your work, leave it on and connect only the browser. Otherwise turn it off and try again.",
-    'workspace.unblock.home.workVpnFree': "Another VPN is on. If it is from your work, name the work sites: now they go through a stranger’s server.",
-    'workspace.unblock.home.workVpn': "Another VPN is on. If it is from your work, name the work sites: now they go through the server.",
+    'workspace.unblock.home.workVpnFree': "Another VPN is on. If it is from your work, name the work sites: now they go through a stranger’s server. If not, turn the other VPN off.",
+    'workspace.unblock.home.workVpn': "Another VPN is on. If it is from your work, name the work sites: now they go through the server. If not, turn the other VPN off.",
     'workspace.unblock.home.workSites': "Name the work sites",
     'workspace.unblock.home.clockOpen': "Open date and time",
     'workspace.unblock.home.clock': "The date or the time on this computer is wrong: it shows {now}. That is why sites and servers do not answer. Correct it and try again.",
@@ -11438,7 +11685,7 @@ const messages = {
     'workspace.unblock.shield.route': "Double protection: {entry} → {exit}",
     'workspace.unblock.seal.title': "Sealed",
     'seal.new': "New",
-    'seal.discover': "Sealed protection: hide sites from the server",
+    'seal.discover': "So that the owner does not see your sites: sealed protection",
     'seal.checkHint': "Hide which sites you open from this server: turn on Sealed protection",
     'workspace.unblock.seal.text': "A free server and the network of Cloudflare behind it. The owner of the server does not see which sites you open, and Cloudflare does not see your address.",
     'workspace.unblock.seal.kind': "Sealed",
@@ -11463,7 +11710,7 @@ const messages = {
     'workspace.unblock.seal.none': "No sealed protection yet: a working UDP server and Cloudflare path were not found. Try again, or choose one server.",
     'workspace.unblock.seal.noneKept': "No sealed protection yet: a working UDP server and Cloudflare path were not found. Try again.",
     'workspace.unblock.seal.closed': "The sealed path stopped, so traffic is closed. The app is looking for another first server.",
-    'workspace.unblock.seal.closedWhole': "The sealed path stopped, so traffic is closed. To search again, press Disconnect, then Connect. In between sites see your address.",
+    'workspace.unblock.seal.closedWhole': "The sealed path stopped, so the connection is closed. To search again press “Disconnect: sites will see your address”, then Connect. Close private pages first: in between sites see your address.",
     'workspace.unblock.seal.limits': "Cloudflare is one company and sees the sites you open, without your address. Some sites refuse WARP addresses or ask more checks. Your provider still sees that you use a VPN. It is slower than one server.",
     'workspace.unblock.seal.way.label': "Way to the server",
     'workspace.unblock.seal.way.checked': "The way to the server is encrypted and its identity is checked",
@@ -11502,7 +11749,7 @@ const messages = {
     'workspace.unblock.shield.noneKept': "No double protection yet: two servers that work together were not found. Try again.",
     'workspace.unblock.shield.noTor': "Tor does not work here now, and nothing else was switched on instead.",
     'workspace.unblock.shield.closed': "No pair of servers works now, so the connection is closed. The app looks for a new pair.",
-    'workspace.unblock.shield.closedWhole': "No pair of servers works now, so the connection is closed. A new pair needs a fresh start: press Disconnect, then Connect. Sites see your address in between.",
+    'workspace.unblock.shield.closedWhole': "No pair of servers works now, so the connection is closed. To look for a new pair press “Disconnect: sites will see your address”, then Connect. Close private pages first: in between sites see your address.",
     'workspace.unblock.shield.consent': "Double protection needs two servers. You have not allowed free servers of other people, and there are no two of your own yet.",
     'workspace.unblock.shield.now.chain': "Through your own chain of servers. The app has not checked it as a pair",
     'workspace.unblock.shield.proving': "Checking this pair of servers…",
@@ -11574,7 +11821,7 @@ const messages = {
     'workspace.unblock.places.step.noneNamed': "none worked",
     'workspace.unblock.places.updating': "The lists are being updated, more countries will come. Now: {count}",
     'workspace.unblock.places.updated': "Lists updated at {time} · countries: {count}",
-    'workspace.unblock.places.counts': "working {checked} · in the lists {listed}",
+    'workspace.unblock.places.counts': "{checked} working of {listed}",
     'workspace.unblock.places.listed': "In the lists: {count}",
     'workspace.unblock.places.order.label': "Order of countries",
     'workspace.unblock.places.order.speed': "Fastest first",
@@ -11730,16 +11977,16 @@ const messages = {
     'workspace.unblock.own.check': "Check and connect",
     'workspace.unblock.own.else': "What else fits",
     'workspace.unblock.own.elseText': "VLESS, Trojan and Shadowsocks links, and subscription links. Paste them into the same field.",
-    'workspace.unblock.wgConf.link': "I have a .conf file",
-    'workspace.unblock.wgConf.title': "WireGuard file (.conf)",
-    'workspace.unblock.wgConf.hint': "Choose a WireGuard or AmneziaWG .conf file or drop it here. The owner of this server will see which sites you open. Keys stay hidden and are not written to the log.",
-    'workspace.unblock.wgConf.drop': "Drop a .conf file here or choose one on this computer",
-    'workspace.unblock.wgConf.choose': "Choose .conf file",
+    'workspace.unblock.wgConf.link': "I have a .conf or .ovpn file",
+    'workspace.unblock.wgConf.title': "VPN file: WireGuard (.conf) or OpenVPN (.ovpn)",
+    'workspace.unblock.wgConf.hint': "Choose a WireGuard, AmneziaWG (.conf) or OpenVPN (.ovpn) file or drop it here. The owner of this server will see which sites you open. Keys stay hidden and are not written to the log.",
+    'workspace.unblock.wgConf.drop': "Drop a .conf or .ovpn file here or choose one on this computer",
+    'workspace.unblock.wgConf.choose': "Choose a VPN file",
     'workspace.unblock.wgConf.otherFile': "Choose another file",
     'workspace.unblock.wgConf.countryUnknown': "Not detected offline",
     'workspace.unblock.wgConf.alreadyAdded': "This server is already in your list.",
     'workspace.unblock.wgConf.serverCount': "Servers in file: {count}",
-    'workspace.unblock.wgConf.err.ext': "Choose a file whose name ends in .conf.",
+    'workspace.unblock.wgConf.err.ext': "Choose a file whose name ends in .conf or .ovpn.",
     'workspace.unblock.wgConf.err.empty': "The selected file is empty.",
     'workspace.unblock.wgConf.err.large': "The file is too large for a WireGuard configuration (limit 256 KB).",
     'workspace.unblock.wgConf.err.manyFiles': "Choose or drop only one .conf file at a time.",
@@ -11752,6 +11999,60 @@ const messages = {
     'workspace.unblock.wgConf.err.address': "The Address or AllowedIPs field contains an invalid address.",
     'workspace.unblock.wgConf.err.endpoint': "The Endpoint field in [Peer] is missing or has an invalid server address or port.",
     'workspace.unblock.wgConf.err.settings': "Some WireGuard settings in this file could not be read. Check DNS, MTU and extra parameters.",
+    'workspace.unblock.ovpn.ask': "This VPN asks for a name and a password. They come from whoever gave you the file, such as work, a university or a VPN service. The app keeps them together with the server.",
+    'workspace.unblock.ovpn.askKey': "The key in this file is locked. Enter its password once: the app keeps the opened key with the server.",
+    'workspace.unblock.ovpn.user': "Name for this VPN",
+    'workspace.unblock.ovpn.password': "Password for this VPN",
+    'workspace.unblock.ovpn.keyPassword': "Password of the key in the file",
+    'workspace.unblock.ovpn.note.name_not_checked': "The app checks who signed the certificate of the server, but not the name in it.",
+    'workspace.unblock.ovpn.note.old_cipher': "The file names an outdated cipher. The app offers the server modern ones instead.",
+    'workspace.unblock.ovpn.note.many_servers': "There are many addresses in this file. The app took the first 32.",
+    'workspace.unblock.ovpn.note.inside': "This file may lead only into a closed network, for example of work. Then ordinary sites do not open through it, and the app will say that the server does not answer.",
+    'workspace.unblock.ovpn.err.one': "Choose one .ovpn file at a time. Its .crt and .key files may be chosen together with it.",
+    'workspace.unblock.ovpn.err.large': "These files are too large for a VPN (limit 256 KB together).",
+    'workspace.unblock.ovpn.err.script': "This file wants to start programs on your computer. The app never does that, so it did not take the file. Ask for a file without “up”, “down” and “plugin” lines.",
+    'workspace.unblock.ovpn.err.tap': "This file is for a whole virtual network (tap). The app carries internet traffic only (tun). Ask for a file with “dev tun”.",
+    'workspace.unblock.ovpn.err.staticKey': "This file uses one shared key without certificates. New versions of OpenVPN do not accept that either, because old traffic can be read if the key leaks. Ask for a file with certificates.",
+    'workspace.unblock.ovpn.err.serverFile': "This is the file of a server, not of a client. Ask its owner for a client file.",
+    'workspace.unblock.ovpn.err.keyElsewhere': "The key for this VPN lies on a card, a token or in the system, and the app cannot take it from there. Use the OpenVPN app for this file.",
+    'workspace.unblock.ovpn.err.throughProxy': "This file goes to the server through another proxy. The app does not do that for OpenVPN. Ask for a file without “http-proxy” and “socks-proxy”.",
+    'workspace.unblock.ovpn.err.code': "This VPN asks for a one-time code at every sign-in. The app cannot ask for it yet. Use the OpenVPN app for this file.",
+    'workspace.unblock.ovpn.err.setting': "The app cannot do what the line “{name}” in this file asks for, and without it the server would not understand us. Ask for a file without this line.",
+    'workspace.unblock.ovpn.err.settings': "There are lines in this file that the app does not know. Ask for an ordinary file for OpenVPN Connect.",
+    'workspace.unblock.ovpn.err.files': "Parts of this VPN lie in other files (.crt, .key, .pem). Choose all of them at once together with the .ovpn file.",
+    'workspace.unblock.ovpn.err.certificate': "A certificate in this file is damaged. Ask for the file once more.",
+    'workspace.unblock.ovpn.err.expired': "The certificate in this file was valid until {date}. Ask for a new file.",
+    'workspace.unblock.ovpn.err.key': "The key in this file is damaged or belongs to another certificate. Ask for the file once more.",
+    'workspace.unblock.ovpn.err.keyPassword': "This password does not open the key in the file. Check it and try again.",
+    'workspace.unblock.ovpn.err.login': "Enter both the name and the password for this VPN.",
+    'workspace.unblock.ovpn.err.noServer': "The address of the server is missing in this file or is wrong.",
+    'workspace.unblock.ovpn.err.notFile': "This does not look like a file of OpenVPN.",
+    'workspace.unblock.ovpn.err.damaged': "This file is cut off or damaged. Ask for it once more.",
+    'workspace.unblock.ovpn.err.tlsKey': "The shared key in this file (tls-auth or tls-crypt) is damaged. Ask for the file once more.",
+    'workspace.unblock.ovpn.err.cipher': "This server wants a cipher that the app does not have. Ask its owner to allow AES-256-GCM.",
+    'workspace.unblock.openLink.title': "Add a server from a link?",
+    'workspace.unblock.openLink.hint': "You opened a link with a server. Nothing is added until you choose. The owner of the server will see which sites you open, so take links only from people you trust.",
+    'workspace.unblock.openLink.connect': "Add and connect",
+    'workspace.unblock.openLink.no': "Do not add",
+    'workspace.unblock.openLink.gone': "There is no link here any more. Open it once more in the chat or on the site.",
+    'workspace.unblock.openLink.subscription': "This link leads to a list of servers. Copy it and paste it into the field for your own servers.",
+    'workspace.unblock.openLink.more': "And {count} more.",
+    'workspace.unblock.openLink.unverified': "The traffic is encrypted, but the app cannot check that this is the right server.",
+    'workspace.unblock.openLink.plain': "The way to this server is not encrypted. Your provider and everybody on the way can read which sites you open.",
+    'workspace.unblock.links.title': "Open server links in this app",
+    'workspace.unblock.links.hint': "A server often comes as a link in a chat or on a site. With this switch on, one click opens it here. The app shows the server and asks before it adds anything.",
+    'workspace.unblock.links.switch': "Open links by a click",
+    'workspace.unblock.links.on': "On",
+    'workspace.unblock.links.off': "Off",
+    'workspace.unblock.links.moved': "Off: the app lies in another place now. Turn it on again.",
+    'workspace.unblock.links.portable': "This is a portable copy. It writes nothing into the system, so links open only in the installed app.",
+    'workspace.unblock.links.bundle': "This works in the installed app for macOS.",
+    'workspace.unblock.links.system': "This system does not let the app open links.",
+    'workspace.unblock.links.failed': "The system did not let the app change this. Nothing was changed.",
+    'workspace.unblock.links.other': "These links already open in another app and stay with it: {kinds}.",
+    'workspace.unblock.links.kinds': "Opens here: {kinds}",
+    'workspace.unblock.links.leaves': "The entry is made only for your account of this computer. Turn the switch off and it is gone.",
+    'workspace.unblock.err.ovpnFile': "This is a file of OpenVPN. Save the text as a file with the ending .ovpn and choose it on the page Internet, “I have a .conf or .ovpn file”. There the app asks for the password or says what is wrong.",
     'workspace.unblock.ways.w.own': "Set up my own server",
     'workspace.unblock.ways.w.invite': "Internet from somebody close",
     'workspace.unblock.ways.w.help': "Share my internet",
@@ -11761,7 +12062,7 @@ const messages = {
     'workspace.unblock.firstrun.openConnect': "Go to Connect",
     'workspace.unblock.firstrun.clearSearch': "Show all countries",
     'workspace.unblock.firstrun.allowFree': "Connect for free",
-    'workspace.unblock.firstrun.familyEmpty': "No server to share yet. Share your own internet or add a server first.",
+    'workspace.unblock.firstrun.familyEmpty': "You have no server of your own to give. Free servers can be handed over on home Wi-Fi, see below. Or share your own internet.",
     'workspace.unblock.firstrun.ipNeedConnect': "Connect on the main page first, then you can take another address.",
     'workspace.unblock.firstrun.openGateway': "Open Gateway",
     'workspace.unblock.home.strangersOff': "You have not allowed free servers, and without them the sites did not open here.",
@@ -11918,13 +12219,18 @@ const messages = {
     'workspace.unblock.check.next': "Another server",
     'workspace.unblock.check.connect': "Connect",
     'workspace.unblock.check.whole': "Turn on “Entire computer”",
+    'workspace.unblock.desktopWay.none': "The proxy settings of this desktop did not take effect, so browsers go past the VPN.",
+    'workspace.unblock.desktopWay.this': "On this desktop the VPN works by itself only in {names}.",
+    'workspace.unblock.desktopWay.other': "{browser} goes past the VPN on this desktop.",
+    'workspace.unblock.desktopWay.window': "Open {browser} through the VPN",
+    'workspace.unblock.desktopWay.windowHint': "A separate window without your tabs and bookmarks. After you disconnect, sites do not open in it.",
     'workspace.unblock.check.again': "Check again",
     'workspace.unblock.check.moved': "The connection has changed since then. Check again.",
     'workspace.unblock.check.nextFailed': "The app could not move to another server. Try again.",
-    'workspace.unblock.check.real': "You are not connected, and you asked to always hide your address. This check would show your real address to the services below. Connect first, or press the button if that is all right.",
+    'workspace.unblock.check.real': "You are not connected, and your settings keep your address hidden. This check would show your real address to the services below. Connect first, or press the button if that is all right.",
     'workspace.unblock.check.cost': "One check loads up to 25 MB.",
     'workspace.unblock.check.who': "Who is asked",
-    'workspace.unblock.check.whoText': "Speed: Cloudflare. Address and lists: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de and the Tor Project. Names of sites: bash.ws. They see the address that is checked. They do not learn which sites you open.",
+    'workspace.unblock.check.whoText': "Speed: Cloudflare. Address and lists: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de and the Tor Project. Address in the browser: Cloudflare (STUN). Names of sites: bash.ws. They see the address that is checked. They do not learn which sites you open.",
     'shell.checkRun': "Check speed and cleanliness",
     'shell.checking': "Checking…",
     'shell.checkCost': "Up to 1 MB for each",
@@ -11985,7 +12291,7 @@ const messages = {
     'tray.noticeHome': "You are in your own network. The VPN has turned itself off.",
     'a11y.skipToMain': "Skip to main content",
     'workspace.gameUi.title': "Games",
-    'workspace.gameUi.lead': "Check UDP and NAT, compare ping before and after, and keep one server steady while you play.",
+    'workspace.gameUi.lead': "Check whether games and voice chat get through, compare the delay before and after, and keep one server while you play.",
     'workspace.gameUi.cancel': "Cancel",
     'workspace.gameUi.running': "Checking…",
     'workspace.gameUi.cancelled': "Cancelled.",
@@ -11993,7 +12299,7 @@ const messages = {
     'workspace.gameUi.no': "No",
     'workspace.gameUi.ms': "{value} ms",
     'workspace.gameUi.mode.title': "Game mode",
-    'workspace.gameUi.mode.toggle': "Keep the current server steady and avoid unsuitable NAT",
+    'workspace.gameUi.mode.toggle': "Keep one server while it works, and skip servers that do not suit games",
     'workspace.gameUi.mode.hint': "Off by default. If the server goes completely silent, protection stays closed and you choose what to do next.",
     'workspace.gameUi.mode.active': "Game mode is active for this connection.",
     'workspace.gameUi.mode.saved': "Game mode is enabled for the next connection.",
@@ -12004,21 +12310,21 @@ const messages = {
     'workspace.gameUi.silent.wait': "Keep waiting",
     'workspace.gameUi.silent.stop': "Disconnect",
     'workspace.gameUi.nat.title': "NAT and UDP check",
-    'workspace.gameUi.nat.hint': "Asks two STUN servers through the connected server (up to 5 seconds). Your address stays hidden behind the server.",
+    'workspace.gameUi.nat.hint': "Sends two short questions through the server (up to 5 seconds). Those who answer see the address of the server, not yours.",
     'workspace.gameUi.nat.run': "Check NAT",
     'workspace.gameUi.nat.other': "Pick a suitable server",
-    'workspace.gameUi.nat.cone': "Suitable for online games (cone NAT, UDP works).",
-    'workspace.gameUi.nat.unknown': "UDP works, but only one STUN server replied. NAT type is unclear.",
-    'workspace.gameUi.nat.symmetric': "Symmetric NAT detected. This server is not recommended for online games.",
-    'workspace.gameUi.nat.blocked': "UDP does not pass through this server. Online games will not work here.",
-    'workspace.gameUi.nat.udp': "UDP passes",
+    'workspace.gameUi.nat.cone': "Suits online games and voice chat.",
+    'workspace.gameUi.nat.unknown': "Game data gets through, but only one of the two check servers replied. Whether that is enough for online games is unclear.",
+    'workspace.gameUi.nat.symmetric': "This server does not suit online games: other players cannot reach you directly.",
+    'workspace.gameUi.nat.blocked': "Game data does not get through this server. Online games will not work here.",
+    'workspace.gameUi.nat.udp': "Game data gets through (UDP)",
     'workspace.gameUi.nat.replies': "Servers replied",
     'workspace.gameUi.nat.elapsed': "Check time",
     'workspace.gameUi.nat.failed': "Could not check NAT right now.",
     'workspace.gameUi.ping.title': "Ping before and after",
-    'workspace.gameUi.ping.hint': "Measures median delay, jitter and packet loss through the server. Without consent, only a previous baseline is used.",
-    'workspace.gameUi.ping.agree': "Allow a direct check before comparison (STUN servers will see my IP address)",
-    'workspace.gameUi.ping.hiddenNote': "Direct checks are disabled while Always hide my address or extra protection is turned on.",
+    'workspace.gameUi.ping.hint': "Compares the usual delay, its jumps and lost data without the VPN and through the server. Without your consent the last measurement is taken.",
+    'workspace.gameUi.ping.agree': "Allow a short measurement without the VPN (the check servers will see my address)",
+    'workspace.gameUi.ping.hiddenNote': "Direct checks are off while “Always hide my address”, “Stay offline if the connection drops” or extra protection is on.",
     'workspace.gameUi.ping.run': "Measure ping",
     'workspace.gameUi.ping.better': "Better with this server",
     'workspace.gameUi.ping.worse': "Worse with this server",
@@ -12034,7 +12340,7 @@ const messages = {
     'workspace.gameUi.ping.sourceNone': "no baseline",
     'workspace.gameUi.ping.none': "none",
     'workspace.gameUi.ping.noReply': "no reply",
-    'workspace.gameUi.ping.metrics': "{delay} median, {spread} jitter, {loss} loss",
+    'workspace.gameUi.ping.metrics': "usually {delay}, jumps {spread}, lost {loss}",
     'workspace.gameUi.ping.failed': "Could not measure ping right now.",
     'workspace.gameUi.mc.title': "Minecraft direct rule",
     'workspace.gameUi.mc.hint': "Routes Minecraft and its launcher directly while everything else stays on VPN. Protection rules always take priority.",
@@ -12059,6 +12365,8 @@ const messages = {
     'workspace.gameUi.err.tooManyDomains': "You can add up to 20 server domains.",
     'workspace.gameUi.err.busy': "Another check is already running. Wait a moment.",
     'workspace.gameUi.invite.title': "Invite a friend to Minecraft",
+    'workspace.gameUi.invite.lead': "Your friend gets one message, and the world shows up in the game by itself. Both computers need Proxy Workbench.",
+    'workspace.gameUi.invite.friend': "Invite a friend",
     'workspace.gameUi.invite.hint': "Creates a one-port invitation for Minecraft Java or Bedrock. WireGuard itself does not limit ports. Before connecting, allow only the chosen ports in the firewall of this computer.",
     'workspace.gameUi.invite.preset': "Game edition",
     'workspace.gameUi.invite.java': "Minecraft Java (TCP 25565)",
@@ -12323,6 +12631,9 @@ const messages = {
     'alltools.tripkit.title': "Travel kit",
     'alltools.tripkit.line': "Fresh servers, installers, iPhone profile and memo",
     'alltools.tripkit.words': "trip travel kit offline pack usb zip country",
+    'alltools.openfile.title': "Open a file from a USB stick",
+    'alltools.openfile.line': "A new version and fresh servers without internet",
+    'alltools.openfile.words': "usb stick flash drive offline file pwpack pwopen zip travel kit update without github",
     'workspace.unblock.tripkit.title': "Travel kit before a trip",
     'workspace.unblock.tripkit.hint': "Choose a country to pack fresh signed servers, optional installers, iPhone profiles and a short memo into a folder or ZIP. Size is shown before downloading.",
     'workspace.unblock.tripkit.country': "Destination country",
@@ -12413,6 +12724,540 @@ const messages = {
     'workspace.unblock.homegw.issue.failed': "The system has refused the settings, and everything is as before. Try again, and if it repeats, write to us.",
     'workspace.unblock.printer.title': "Printer at home",
     'workspace.unblock.printer.closed': "Local access is closed, so this computer does not reach it. Press to open it",
+    'workspace.unblock.phase.paused': "Paused",
+    'workspace.unblock.pause.title': "Pause",
+    'workspace.unblock.pause.how': "For a bank or a shop that refuses VPN. Sites open directly and see your own address. Then the VPN comes back by itself.",
+    'workspace.unblock.pause.m5': "5 minutes",
+    'workspace.unblock.pause.m15': "15 minutes",
+    'workspace.unblock.pause.m60': "1 hour",
+    'workspace.unblock.pause.ask': "You have asked for protection. During the pause sites will see the address of this computer. Pause the VPN?",
+    'workspace.unblock.pause.yes': "Pause",
+    'workspace.unblock.pause.until': "Paused until {time}",
+    'workspace.unblock.pause.note': "Sites open directly and see your address. The VPN comes back by itself at {time}.",
+    'workspace.unblock.pause.now': "Turn on now",
+    'workspace.unblock.pause.off60': "Turn off in an hour",
+    'workspace.unblock.pause.offAt': "Turns off at {time}",
+    'workspace.unblock.pause.offCancel': "Cancel auto turn off",
+    'workspace.unblock.pause.shared': "Other devices are online through this connection, so it cannot be paused.",
+    'workspace.unblock.pause.wifi': "Phones and TVs that get the VPN from this computer do without it during the pause.",
+    'workspace.unblock.ev.paused': "VPN paused",
+    'workspace.unblock.ev.pauseOver': "The pause is over",
+    'workspace.unblock.ev.turnedOff': "Turned off after an hour, as you asked",
+    'workspace.unblock.previous.title': "Return to the previous server",
+    'workspace.unblock.previous.done': "You are back on the previous server.",
+    'workspace.unblock.previous.gone': "The previous server does not answer or does not fit. The connection stays as it was.",
+    'workspace.unblock.recent.title': "Last countries",
+    'workspace.unblock.recent.clear': "Clear the last countries",
+    'workspace.unblock.trayOffer.text': "An icon next to the clock shows whether the VPN is on. There you can pause it or turn it off without this page.",
+    'workspace.unblock.trayOffer.yes': "Show the icon",
+    'workspace.unblock.trayOffer.done': "The icon is next to the clock. You can close this page, the connection stays.",
+    'workspace.unblock.trayOffer.none': "The icon did not appear. The VPN works without it, and it is turned off on this page.",
+    'tray.pause': "Pause",
+    'tray.pause5': "5 minutes",
+    'tray.pause15': "15 minutes",
+    'tray.pause60': "1 hour",
+    'tray.pausedUntil': "Paused until {time}. Sites can see your address.",
+    'tray.tipPaused': "Paused until {time}",
+    'tray.resume': "Turn on now",
+    'tray.offHour': "Turn off in an hour",
+    'tray.offAt': "Turns off at {time}",
+    'tray.offCancel': "Cancel auto turn off",
+    'tray.previous': "Return to the previous server",
+    'tray.country': "Country",
+    'tray.countryFastest': "The fastest one",
+    'tray.countryAll': "All countries…",
+    'tray.countryForget': "Clear the last countries",
+    'tray.noticePauseOver': "The pause is over. The VPN is on again.",
+    'tray.noticePauseFailed': "The pause is over, but the VPN did not come back. Open the app.",
+    'tray.noticePreviousGone': "The previous server does not answer or does not fit. The connection stays as it was.",
+    'tray.noticeTurnedOff': "The VPN has turned itself off, as you asked.",
+    'alltools.whole.title': "Entire computer",
+    'alltools.whole.line': "Every program goes through the connection at once",
+    'alltools.whole.words': "all programs tun system-wide device",
+    'alltools.pause.title': "Pause the VPN",
+    'alltools.pause.line': "For a bank or a shop. It comes back by itself",
+    'alltools.pause.words': "pause minutes timer stop for a while turn off in an hour bank shop",
+    'alltools.tray.title': "Icon next to the clock",
+    'alltools.tray.line': "Shows the VPN and turns it off without this page",
+    'alltools.tray.words': "tray system tray taskbar indicator menu icon",
+    'alltools.spare.title': "Backup download places",
+    'alltools.spare.line': "If GitHub does not open, the app takes new versions there",
+    'alltools.spare.words': "mirror mirrors spare place github blocked download update jsdelivr",
+    'workspace.siteDoctor.title': "What opens and what is wrong with a site",
+    'workspace.siteDoctor.subtitle': "Which sites open now, who is to blame, and another server for one site",
+    'workspace.siteDoctor.entry.hint': "YouTube, Telegram, Instagram, ChatGPT and others",
+    'workspace.siteDoctor.entry.help': "Check what opens now",
+    'workspace.siteDoctor.opens.title': "What opens",
+    'workspace.siteDoctor.opens.run': "Check now",
+    'workspace.siteDoctor.opens.again': "Check again",
+    'workspace.siteDoctor.opens.checking': "Checking…",
+    'workspace.siteDoctor.opens.progress': "Checked sites: {done} of {total}",
+    'workspace.siteDoctor.opens.done': "{count} of {total} open. Checked at {time}.",
+    'workspace.siteDoctor.opens.moved': "The server changed during the check. Check again.",
+    'workspace.siteDoctor.opens.through': "The check goes through the server {server}.",
+    'workspace.siteDoctor.opens.direct': "No server is connected. The check goes directly, and the sites see your usual address.",
+    'workspace.siteDoctor.opens.rules': "Each site is checked on the way that it takes now: through the server or directly.",
+    'workspace.siteDoctor.opens.without': "The connection works without a server, so the sites see your usual address.",
+    'workspace.siteDoctor.opens.past': "The programs of this computer go past the connection now, so the browser can get other answers.",
+    'workspace.siteDoctor.opens.note': "“Find another server” looks for one that opens this site and the sites that you need. Until it is found, everything goes on through the present server.",
+    'workspace.siteDoctor.opens.connect': "Connect first: closed sites may open through a server.",
+    'workspace.siteDoctor.opens.yours': "your site",
+    'workspace.siteDoctor.opens.other': "Find another server",
+    'workspace.siteDoctor.opens.finding': "Looking…",
+    'workspace.siteDoctor.answer.opens': "Opens",
+    'workspace.siteDoctor.answer.closed': "Does not open",
+    'workspace.siteDoctor.answer.human': "Wants to see that you are a human",
+    'workspace.siteDoctor.reason.country': "closed for this country",
+    'workspace.siteDoctor.reason.broken': "an error of the site itself",
+    'workspace.siteDoctor.why.title': "What is wrong with this site?",
+    'workspace.siteDoctor.why.hint': "One short question to the site and one to a reference address, both through the server. At most half a megabyte.",
+    'workspace.siteDoctor.why.connect': "This check goes only through a server, so connect first. Without a connection another check finds the reason:",
+    'workspace.siteDoctor.why.run': "Check",
+    'workspace.siteDoctor.why.checking': "Checking…",
+    'workspace.siteDoctor.why.ready': "Ready sites",
+    'workspace.siteDoctor.why.videos': "Video services",
+    'workspace.siteDoctor.cause.site.title': "It is the site",
+    'workspace.siteDoctor.cause.site.refused': "{site} does not accept the address of this server. Another server usually helps.",
+    'workspace.siteDoctor.cause.site.silent': "{site} does not answer through this server, although the reference address has opened. Try another server.",
+    'workspace.siteDoctor.cause.site.slow': "{site} answers slowly, although the reference address was fast. Another server may help.",
+    'workspace.siteDoctor.cause.site.broken': "{site} answers with the error {status}. That is a fault of the site itself, and another server will hardly help. Come back later.",
+    'workspace.siteDoctor.cause.site.check': "{site} has answered, but it showed a robot check instead of the page or broke off. Try another server.",
+    'workspace.siteDoctor.cause.server.title': "It is the server",
+    'workspace.siteDoctor.cause.server.text': "The reference address is slow or silent through this server, and another server was fast a short time ago. Try another server.",
+    'workspace.siteDoctor.cause.network.title': "It is your internet",
+    'workspace.siteDoctor.cause.network.text': "Several servers are slow at the same time. Check your Wi-Fi or cable, or try another network.",
+    'workspace.siteDoctor.cause.ok.title': "The site and the server answer quickly",
+    'workspace.siteDoctor.cause.ok.text': "{site} is fine now. If its page does not open, reload it in the browser.",
+    'workspace.siteDoctor.cause.unknown.title': "The reason is not clear",
+    'workspace.siteDoctor.cause.unknown.text': "The check gave no clear answer. Repeat it in a minute or try another server.",
+    'workspace.siteDoctor.cause.own.title': "This site has a server of its own",
+    'workspace.siteDoctor.cause.own.opens': "{site} answers through the server or the country that you have chosen for it. It cannot be compared with the reference address, which takes the general way.",
+    'workspace.siteDoctor.cause.own.closed': "{site} does not open through the server or the country that you have chosen for it. Choose another one or remove the choice.",
+    'workspace.siteDoctor.fact.site': "Site:",
+    'workspace.siteDoctor.fact.reference': "Reference address:",
+    'workspace.siteDoctor.fact.status': "Code of the answer:",
+    'workspace.siteDoctor.fact.traffic': "Traffic:",
+    'workspace.siteDoctor.fact.silent': "no answer",
+    'workspace.siteDoctor.step.retry': "Another server for this site",
+    'workspace.siteDoctor.step.media': "Check video",
+    'workspace.siteDoctor.step.pin': "Pin",
+    'workspace.siteDoctor.retry.running': "Looking for a server that opens {site}. Until then everything goes on through the present one.",
+    'workspace.siteDoctor.retry.changed': "Now {server} is connected, and {site} opens through it. Check the other sites again. To keep this site on that server, pin it.",
+    'workspace.siteDoctor.retry.already': "{site} opens through this server.",
+    'workspace.siteDoctor.retry.none': "No server was found that opens {site}. The present one stays.",
+    'workspace.siteDoctor.media.note': "Only the page was opened, without signing in. No video was played.",
+    'workspace.siteDoctor.media.templates': "templates",
+    'workspace.siteDoctor.pin.label': "One server for {site}",
+    'workspace.siteDoctor.pin.current': "Present server: {server}",
+    'workspace.siteDoctor.pin.hint': "The site then opens only through this server. When it disappears, the site is closed and the app asks you what to do.",
+    'workspace.siteDoctor.pin.saved': "{site} now opens only through the chosen server.",
+    'workspace.siteDoctor.pin.kept': "The pin for {site} is saved, but it does not work now.",
+    'workspace.siteDoctor.pin.title': "Pinned sites",
+    'workspace.siteDoctor.pin.remove': "Remove",
+    'workspace.siteDoctor.pin.pausedShield': "The pins do not work now: stronger protection, a chain or Tor is on. Protection comes first.",
+    'workspace.siteDoctor.pin.pausedManual': "The pins do not work now: you have chosen one server for everything.",
+    'workspace.siteDoctor.pin.pausedWithout': "The pins do not work now: the connection goes without a server.",
+    'workspace.siteDoctor.pin.state.active': "Works",
+    'workspace.siteDoctor.pin.state.saved': "Saved",
+    'workspace.siteDoctor.pin.state.waiting': "Waits for the server",
+    'workspace.siteDoctor.pin.state.paused': "Paused",
+    'workspace.siteDoctor.gone.title': "A pinned server has gone",
+    'workspace.siteDoctor.gone.text': "The server {server} has gone or failed its check. {site} is closed until you decide.",
+    'workspace.siteDoctor.gone.wait': "Wait",
+    'workspace.siteDoctor.gone.waiting': "Waiting for the server. The site is closed meanwhile.",
+    'workspace.siteDoctor.gone.pick': "Another server",
+    'workspace.siteDoctor.gone.switch': "Change the server",
+    'workspace.siteDoctor.gone.switchTo': "Change to {server}",
+    'workspace.siteDoctor.gone.unpin': "Remove the pin",
+    'workspace.siteDoctor.gone.other': "Choose another one",
+    'workspace.siteDoctor.error.allSites': "This works when all sites go through the server. Now a part of the sites or programs goes past it.",
+    'workspace.siteDoctor.error.rules': "The chosen protection does not allow another server for one site.",
+    'workspace.siteDoctor.error.ruled': "You have already chosen a server or a country for {site}. Take that back first.",
+    'workspace.siteDoctor.error.manual': "You have chosen the server yourself. To let the app look for another one, switch the automatic choice on again.",
+    'workspace.siteDoctor.error.local': "This server is really a program on your computer. Only a real server can be pinned to a site.",
+    'programExport.label': "For another program",
+    'programExport.choose': "Choose a program…",
+    'programExport.download': "Save the file",
+    'programExport.counts': "{included} of {total} proxies are in the file.",
+    'programExport.empty': "None of your proxies fits {program}, so there is no file to save.",
+    'programExport.left': "Left out: {reasons}.",
+    'programExport.skipProtocol': "kinds the program does not take, {kinds}",
+    'programExport.skipLogin': "with a password, {count}",
+    'programExport.skipName': "with a name instead of an IP address, {count}",
+    'programExport.skipInvalid': "with a damaged address, {count}",
+    'programExport.skipDuplicate': "repeated, {count}",
+    'programExport.skipLimit': "over the limit of this file, {count}",
+    'programExport.listens': "Start {program} with this file, then enter {address} as the proxy where you need it.",
+    'programExport.zeroomega': "Restoring this copy replaces the profiles you have in ZeroOmega, so save them first.",
+    'programExport.formOnly': "The form of this file is checked, {program} itself was not started for the check.",
+    'cat.unchangedDays': "Has not changed for {days} days",
+    'cat.abandonedSummary': "Lists in use that have not changed for {days} days or more: {count}.",
+    'cat.showAbandoned': "Show them",
+    'cat.disableAbandoned': "Switch off the ones that stopped",
+    'cat.state.abandoned': "Not changed for a long time",
+    'toast.cat.abandonedDisabled': "Switched off: {count}. Each one can be switched on again in its row.",
+    'openNetwork.warning': "This network answers even for addresses that do not exist ({opened} of {tested} test connections opened). The quick check beforehand cannot be trusted here and is off this time, so the check takes longer.",
+    'openNetwork.advice': "What may help: sign in on the page of the Wi-Fi network, switch off a VPN or an antivirus that stands between the program and the network, or use another network.",
+    'scanPresets.disabled': "Disabled service: {name}",
+    'scanPresets.enabled': "Enabled service: {name}",
+    'proxyCompare.compare': "Compare",
+    'proxyCompare.title': "Compare proxies",
+    'proxyCompare.range': "Select 2–5 proxies to compare.",
+    'proxyCompare.baseline': "Reference proxy",
+    'proxyCompare.none': "No reference",
+    'proxyCompare.differences': "Differences only",
+    'proxyCompare.direction': "Differences are each value minus the reference. Rates use percentage points (pp).",
+    'proxyCompare.equal': "No differences in the saved measurements.",
+    'proxyCompare.points': "pp",
+    'proxyCompare.passed': "Passed",
+    'proxyCompare.total': "Total",
+    'proxyCompare.loading': "Reading saved results…",
+    'proxyCompare.failed': "Could not load all saved results. Refresh the table and try again.",
+    'proxyCompare.changed': "The selection or measurements changed. Refresh the table and select the proxies again.",
+    'proxyCompare.scope': "These results do not share a verified profile, collection, network and access configuration.",
+    'proxyCompare.hint': "Saved results only. Bold marks the highest success rate or lowest time in each row. A dash means no data.",
+    'proxyCompare.latest': "Last check",
+    'proxyCompare.requests': "Successful requests",
+    'proxyCompare.weakest': "Lowest service success rate",
+    'proxyCompare.history': "Successful checks · all",
+    'proxyCompare.median': "Recent median latency on success",
+    'proxyCompare.services': "Services · successful requests and median latency on success",
+    'proxyCompare.stopped': "Stopped early",
+    'proxyCompare.best': "Best measured value",
+    'sourceCompare.title': "Compare sources",
+    'sourceCompare.statusEmpty': "No measurements",
+    'sourceCompare.statusMeasured': "Measured sources: {measured} of {total}",
+    'sourceCompare.statusNone': "No measurements in this window",
+    'sourceCompare.statusFailed': "Refused",
+    'sourceCompare.hint': "Compares what is already measured: pass rate, overlap, unique contribution and cost per usable address. The network is not touched. Two sources with the same addresses are one publisher counted twice.",
+    'sourceCompare.sourcesLabel': "Source IDs",
+    'sourceCompare.minLabel': "Acceptance threshold",
+    'sourceCompare.windowsLabel': "Survival windows",
+    'sourceCompare.run': "Compare",
+    'sourceCompare.col.source': "Source",
+    'sourceCompare.col.state': "State",
+    'sourceCompare.col.offered': "Offered",
+    'sourceCompare.col.measured': "Measured",
+    'sourceCompare.col.passed': "Passed",
+    'sourceCompare.col.unknown': "Unknown",
+    'sourceCompare.col.admitted': "Usable",
+    'sourceCompare.col.rate': "Rate",
+    'sourceCompare.col.ci': "Confidence interval",
+    'sourceCompare.col.unique': "Unique addresses",
+    'sourceCompare.col.family': "Family",
+    'sourceCompare.emptyPrompt': "Enter sources and press Compare.",
+    'sourceCompare.smallSample': "small sample",
+    'sourceCompare.usableCount': "{count} usable",
+    'sourceCompare.nothingToCompare': "Nothing to compare.",
+    'sourceCompare.notesHeading': "What to know before reading the numbers",
+    'sourceCompare.overlapHeading': "Set overlap",
+    'sourceCompare.colShared': "Shared",
+    'sourceCompare.colOnlyA': "Only in A",
+    'sourceCompare.colOnlyB': "Only in B",
+    'sourceCompare.colVerdict': "Verdict",
+    'sourceCompare.overlapIdentical': "identical sets — the second adds no unique addresses",
+    'sourceCompare.overlapPartial': "partial overlap",
+    'sourceCompare.overlapEmpty': "No shared addresses in this comparison.",
+    'sourceCompare.familiesHeading': "Families and unique contribution",
+    'sourceCompare.colMembers': "Members",
+    'sourceCompare.colEndpoints': "Addresses",
+    'sourceCompare.colOwn': "Unique",
+    'sourceCompare.colIdentical': "Identical sets",
+    'sourceCompare.yes': "yes",
+    'sourceCompare.no': "no",
+    'sourceCompare.familiesEmpty': "No source shares its address set with another.",
+    'sourceCompare.costHeading': "Cost per usable address",
+    'sourceCompare.colSeconds': "Seconds",
+    'sourceCompare.colBytes': "Bytes",
+    'sourceCompare.colAttempts': "Attempts",
+    'sourceCompare.colNoCostReason': "Why there is no cost",
+    'sourceCompare.survivalHeading': "Survival by window",
+    'sourceCompare.colWindow': "Window",
+    'sourceCompare.colStart': "Start",
+    'sourceCompare.colEnd': "End",
+    'sourceCompare.colEntered': "Entered",
+    'sourceCompare.colAlive': "Survived",
+    'sourceCompare.colDead': "Died",
+    'sourceCompare.colCensored': "Not checked",
+    'sourceCompare.biasesHeading': "Biases that skew the numbers",
+    'sourceCompare.suppliersHeading': "Two suppliers on equal terms",
+    'sourceCompare.equalTerms': "Equal terms",
+    'sourceCompare.status.measured': "measured",
+    'sourceCompare.status.no_data': "read, not measured",
+    'sourceCompare.status.not_collected': "not read yet",
+    'sourceCompare.warnNothingRead': "None of these lists has been read yet, so there is nothing to compare. Update the list of addresses first.",
+    'sourceCompare.warnNothingMeasured': "No address of these lists has been checked yet. The pass rate is unknown, it is not zero.",
+    'sourceCompare.noteNotRead': "not read yet, the program has no address from it",
+    'sourceCompare.noteNotMeasured': "there are addresses, but none of them has been checked",
+    'sourceCompare.noteUnknown': "checks without an answer, {count}. They do not count in the pass rate",
+    'sourceCompare.noCost': "no usable address",
+    'sourceCompare.unequalTerms': "The two lists were not measured alike, or too few of their addresses were. The difference says little about the suppliers.",
+    'sourceCompare.bias.find_n': "The check stopped after the wanted number of proxies, so only the beginning of the list was measured.",
+    'sourceCompare.bias.filters': "The check ran with filters. The rate belongs to the filtered part, not to the whole list.",
+    'sourceCompare.bias.geography': "The lists cover different countries, so their rates are hard to compare.",
+    'sourceCompare.bias.order': "These lists share addresses. Who is credited with a shared address depends on the order, so look at the unique ones.",
+    'sourceCompare.bias.sample_size': "Few addresses of these lists were checked. It is too early to speak of a difference.",
+    'sourceCompare.bias.publisher_geography': "Some countries come from the list itself, they were not measured here.",
+    'sourceCompare.bias.shared_cost': "These lists give the same addresses. This is one publisher counted twice.",
+    'sourceCompare.bias.unknown_measurements': "Some checks ended without an answer. They are neither failures nor successes.",
+    'sourceCompare.bias.scope': "The lists were not read under the same conditions.",
+    'sourceCompare.needSource': "Enter at least one source.",
+    'sourceCompare.loading': "Comparing…",
+    'sourceCompare.failed': "Comparison failed: {error}",
+    // The installer of Windows, see packaging/windows_languages.py
+    'setup.path': "Add the command line tool to PATH",
+    'setup.pathGroup': "Command line:",
+    'setup.project': "Open the page of the project on GitHub: free and open source",
+    'setup.waitCommand': "Wait for the Proxy Workbench command to finish, then try again.",
+    'setup.quitFirst': "Quit Proxy Workbench from the Start menu, then try again.",
+    'setup.closeToUpdate': "Close Proxy Workbench to update it? This will stop the current connection.",
+    'setup.deleteData': "Delete your servers, saved passwords, settings and results too?",
+    'setup.deleteHint': "They cannot be brought back. Choose No to keep them for a later installation.",
+    'setup.notBack': "Something could not be put back or deleted. Check in the settings of Windows: the proxy, the DNS servers and the apps that start with Windows. Your data is in {folder}.",
+    'workspace.unblock.health.title': "Is everything all right?",
+    'workspace.unblock.health.entrance': "One press finds what to repair first",
+    'workspace.unblock.health.lead': "Looks at this computer and the network and names what to repair first.",
+    'workspace.unblock.health.run': "Check",
+    'workspace.unblock.health.again': "Check again",
+    'workspace.unblock.health.running': "This takes a few seconds…",
+    'workspace.unblock.health.first': "Begin with this: {item}",
+    'workspace.unblock.health.fine': "Everything is all right",
+    'workspace.unblock.health.fineNote': "Nothing has to be repaired.",
+    'workspace.unblock.health.hidden': "You hide your address, so the network was not asked directly. If you allow it once, the sites of the check will see your address.",
+    'workspace.unblock.health.report': "Report for a letter",
+    'workspace.unblock.health.reportNote': "There are no addresses, names of networks, sites, servers or programs in it.",
+    'workspace.unblock.health.copy': "Copy the report",
+    'workspace.unblock.health.copied': "Report copied",
+    'workspace.unblock.health.select': "It could not be copied. The text is selected: copy it yourself.",
+    'workspace.unblock.health.level.ok': "All right",
+    'workspace.unblock.health.level.attention': "Worth a look",
+    'workspace.unblock.health.level.problem': "Repair this",
+    'workspace.unblock.health.item.internet': "Internet",
+    'workspace.unblock.health.item.clock': "Date and time",
+    'workspace.unblock.health.item.network': "Network",
+    'workspace.unblock.health.item.other_vpn': "Another VPN",
+    'workspace.unblock.health.item.lists': "Servers",
+    'workspace.unblock.health.item.core': "Connection",
+    'workspace.unblock.health.item.disk_space': "Free space",
+    'workspace.unblock.health.item.version': "Version",
+    'workspace.unblock.health.msg.internet.ok': "The internet answers.",
+    'workspace.unblock.health.msg.internet.connected': "You are connected, and the internet answers.",
+    'workspace.unblock.health.msg.internet.no_network': "This computer is in no network. Connect to Wi-Fi or plug in the cable, then check again.",
+    'workspace.unblock.health.msg.internet.no_internet': "The network is there, but nothing in it answers. Restart the router or try another network.",
+    'workspace.unblock.health.msg.internet.sign_in': "This network first wants you to sign in on its page.",
+    'workspace.unblock.health.msg.internet.approved_only': "Only approved sites open in this network.",
+    'workspace.unblock.health.msg.internet.skipped_hidden': "Not asked, so that nobody sees your address.",
+    'workspace.unblock.health.msg.internet.unasked': "Cannot be asked now: all programs go through another VPN or through ours.",
+    'workspace.unblock.health.msg.clock.ok': "The date and the time are right.",
+    'workspace.unblock.health.msg.clock.connected': "You are connected, so the clock does not get in the way.",
+    'workspace.unblock.health.msg.clock.wrong': "The date or the time of this computer is wrong. Because of that sites and servers refuse it.",
+    'workspace.unblock.health.msg.clock.skipped_hidden': "Not compared, so that nobody sees your address.",
+    'workspace.unblock.health.msg.clock.unverified': "There was nobody to compare the clock with. Look at it yourself.",
+    'workspace.unblock.health.msg.network.ordinary': "An ordinary network.",
+    'workspace.unblock.health.msg.network.no_network': "No Wi-Fi and no cable.",
+    'workspace.unblock.health.msg.network.sign_in': "It waits for your sign-in.",
+    'workspace.unblock.health.msg.network.approved_only': "Only approved sites open here. For such a network there is a page of its own.",
+    'workspace.unblock.health.msg.network.recovery_proxy': "Proxy settings of an earlier connection are still in this computer. Until they are returned, sites may not open.",
+    'workspace.unblock.health.msg.network.recovery_dns': "DNS settings of an earlier connection are still in this computer. Until they are returned, sites may not open.",
+    'workspace.unblock.health.msg.network.skipped_hidden': "Not asked, so that nobody sees your address.",
+    'workspace.unblock.health.msg.network.unknown': "What kind of network this is could not be found out.",
+    'workspace.unblock.health.msg.other_vpn.ok': "No other VPN and no other proxy are on.",
+    'workspace.unblock.health.msg.other_vpn.proxy_unread': "No other VPN is on. The proxy settings of this system could not be read.",
+    'workspace.unblock.health.msg.other_vpn.active': "Another VPN is on. Two at once break each other: switch that one off.",
+    'workspace.unblock.health.msg.other_vpn.other_proxy': "Another program has set a proxy in this computer.",
+    'workspace.unblock.health.msg.other_vpn.unknown': "Whether another VPN is on could not be found out.",
+    'workspace.unblock.health.msg.lists.fresh': "The lists of free servers are fresh.",
+    'workspace.unblock.health.msg.lists.stale': "The lists of free servers are more than three days old. Most of those servers are gone.",
+    'workspace.unblock.health.msg.lists.not_loaded': "The lists of free servers have not been downloaded yet.",
+    'workspace.unblock.health.msg.lists.age_unknown': "How old the lists of free servers are is not known.",
+    'workspace.unblock.health.msg.lists.future_date': "The lists of servers carry a date in the future, so the clock may be wrong.",
+    'workspace.unblock.health.msg.lists.own_only': "You use your own servers.",
+    'workspace.unblock.health.msg.lists.none': "There are no servers yet. Press “Connect”: the app looks for one itself.",
+    'workspace.unblock.health.msg.lists.store_unreadable': "The file with the saved servers cannot be read.",
+    'workspace.unblock.health.msg.core.running': "The connection works.",
+    'workspace.unblock.health.msg.core.ready': "Everything is ready to connect.",
+    'workspace.unblock.health.msg.core.busy': "The app is connecting right now.",
+    'workspace.unblock.health.msg.core.silent': "The server has stopped answering. The app goes on trying. If that lasts, take another server.",
+    'workspace.unblock.health.msg.core.missing': "The part of the app that connects has not been downloaded yet. It comes with the first connection.",
+    'workspace.unblock.health.msg.core.invalid': "The part of the app that connects is damaged. Press “Connect”: it is downloaded again.",
+    'workspace.unblock.health.msg.core.blocked': "No server answers, and the internet is closed, as you have chosen.",
+    'workspace.unblock.health.msg.core.stopped': "The last connection did not work out or has ended by itself.",
+    'workspace.unblock.health.msg.core.forged': "This server has shown a forged certificate. Change the server.",
+    'workspace.unblock.health.msg.core.plain': "Pages without encryption are not stopped at the moment.",
+    'workspace.unblock.health.msg.disk_space.ok': "There is enough free space.",
+    'workspace.unblock.health.msg.disk_space.low': "Only {free} MB are free. An update may not fit.",
+    'workspace.unblock.health.msg.disk_space.critical': "Only {free} MB are free. The app cannot save anything.",
+    'workspace.unblock.health.msg.disk_space.unwritable': "The app may not write into its own folder.",
+    'workspace.unblock.health.msg.disk_space.unknown': "How much space is free could not be found out.",
+    'workspace.unblock.health.msg.version.ok': "You have version {version}. No newer one is known.",
+    'workspace.unblock.health.msg.version.unwatched': "You have version {version}. The app does not look for new ones: that is switched off.",
+    'workspace.unblock.health.msg.version.available': "Version {version} is out.",
+    'workspace.unblock.health.btn.again': "Check again",
+    'workspace.unblock.health.btn.check_network_consent': "Ask the network once",
+    'workspace.unblock.health.btn.consent': "Ask the network once",
+    'workspace.unblock.health.btn.open_sign_in': "Open the sign-in page",
+    'workspace.unblock.health.btn.open_clock': "Open date and time",
+    'workspace.unblock.health.btn.open_repair': "See what is set up",
+    'workspace.unblock.health.btn.open_closed_net': "Open the page for such networks",
+    'workspace.unblock.health.btn.open_keys': "Open my servers",
+    'workspace.unblock.health.btn.open_guard': "Open “Protection”",
+    'workspace.unblock.health.btn.open_storage': "How to free space",
+    'workspace.unblock.health.btn.open_updates': "Open updates",
+    'workspace.unblock.health.btn.start_connection': "To the “Connect” button",
+    'workspace.unblock.health.btn.refresh_lists': "Download fresh lists",
+    'workspace.unblock.health.btn.recover_settings': "Return the settings",
+    'workspace.unblock.health.err.other': "That did not work. Try again.",
+    'workspace.unblock.health.err.busy': "The app is busy with something else. Try again in a minute.",
+    'workspace.unblock.health.err.not_running': "Connect through a server first.",
+    'workspace.unblock.health.err.interrupted': "The connection has changed meanwhile, so there is no answer. Try again.",
+    'workspace.unblock.health.err.program_not_found': "This system does not let the app open that page. Open the settings of the computer yourself.",
+    'workspace.unblock.health.err.system_proxy_failed': "The settings could not be returned by themselves. Open the main page: there you can decide about them.",
+    'workspace.unblock.health.wifi.title': "Sign in to hotel or cafe Wi-Fi",
+    'workspace.unblock.health.wifi.lead': "A separate window opens the sign-in page of this network and nothing else. It closes by itself after the sign-in, after ten minutes at the latest.",
+    'workspace.unblock.health.wifi.sees': "The network sees this computer, as with every sign-in to Wi-Fi. Your other programs stay as they are.",
+    'workspace.unblock.health.wifi.confirm': "The sign-in page opens past the VPN. The network and the check site see the address of this computer, and nobody else does. Open it?",
+    'workspace.unblock.health.wifi.asked': "The page also asks for other sites. If you cannot sign in without them, open them and reload the page.",
+    'workspace.unblock.health.wifi.close': "Close the window",
+    'workspace.unblock.health.wifi.opening': "Looking for the sign-in page…",
+    'workspace.unblock.health.wifi.running': "The window is open. Sign in there: up to {minutes} min left.",
+    'workspace.unblock.health.wifi.own': "There is no Chrome, Chromium or Edge here, so the page has opened in your usual browser. Sign in there.",
+    'workspace.unblock.health.wifi.signed_in': "You are signed in, the window is closed. The app goes on connecting.",
+    'workspace.unblock.health.wifi.signed_in_only': "You are signed in, the window is closed. Now you can connect.",
+    'workspace.unblock.health.wifi.open': "This network lets you out already. There is nothing to sign in to.",
+    'workspace.unblock.health.wifi.no_answer': "The network does not answer. Are you connected to its Wi-Fi?",
+    'workspace.unblock.health.wifi.no_browser': "A separate window needs Chrome, Chromium or Edge, and none is here. Press “Disconnect” on the main page, sign in with your browser and connect again.",
+    'workspace.unblock.health.wifi.whole': "The whole computer goes through the VPN now, and so would this window. Press “Disconnect” on the main page, sign in and connect again.",
+    'workspace.unblock.health.wifi.closed': "You have closed the window before the network let you out.",
+    'workspace.unblock.health.wifi.stopped': "The window is closed.",
+    'workspace.unblock.health.wifi.timeout': "Ten minutes are over, the window is closed. Open it once more if you need it.",
+    'workspace.unblock.health.break.title': "Check what happens when the connection breaks",
+    'workspace.unblock.health.break.lead': "For ten seconds no server can be reached. Meanwhile the app tries to get to the internet past the VPN and tells you whether that works.",
+    'workspace.unblock.health.break.warn': "Calls, games and downloads through the VPN break off. If something does get past it, Cloudflare and the name service of your network see your address.",
+    'workspace.unblock.health.break.run': "Break the connection for 10 seconds",
+    'workspace.unblock.health.break.going': "The connection is broken off. Back in {seconds} s.",
+    'workspace.unblock.health.break.back': "Giving the connection back…",
+    'workspace.unblock.health.break.told.closed': "No attempt got past the VPN",
+    'workspace.unblock.health.break.told.later': "In ten seconds no attempt got past the VPN. In a longer break the internet may open without it",
+    'workspace.unblock.health.break.told.leaked': "Some of it goes past the VPN",
+    'workspace.unblock.health.break.told.chosen': "You have chosen to send only some sites or programs through the VPN. All others always go directly, so there was nothing to check",
+    'workspace.unblock.health.break.way.ipv4': "Sites over IPv4",
+    'workspace.unblock.health.break.way.ipv6': "Sites over IPv6",
+    'workspace.unblock.health.break.way.dns': "Names of sites (DNS)",
+    'workspace.unblock.health.break.state.closed': "closed",
+    'workspace.unblock.health.break.state.leaked': "goes past the VPN",
+    'workspace.unblock.health.break.state.unavailable': "this network has none",
+    'workspace.unblock.health.break.fix.device': "Turn on “Whole computer (VPN)”",
+    'workspace.unblock.health.break.fix.kill_switch': "Turn on “Stay offline if the connection drops”",
+    'workspace.unblock.health.break.browserClosed': "The browser and programs that use the proxy of this computer stay closed in a break.",
+    'workspace.unblock.health.break.browserOpen': "In a break the browser goes to sites without the VPN.",
+    'workspace.unblock.health.break.noFix': "We know no setting that closes this. Write to us, please.",
+    'workspace.unblock.health.break.notBack': "The connection is not back yet. The app goes on trying by itself.",
+    'workspace.unblock.health.past.title': "Programs past the VPN",
+    'workspace.unblock.health.past.lead': "Shows which of your programs have a connection past the VPN right now.",
+    'workspace.unblock.health.past.note': "Only names are shown, without sites, and nothing is saved. A program that is silent at the moment is not in the list.",
+    'workspace.unblock.health.past.run': "Look now",
+    'workspace.unblock.health.past.looking': "Looking…",
+    'workspace.unblock.health.past.none': "Right now no program goes past the VPN.",
+    'workspace.unblock.health.past.some': "These programs do not use the proxy of this computer, so sites see your address:",
+    'workspace.unblock.health.past.someWhole': "These programs go past the VPN although “Whole computer” is on:",
+    'workspace.unblock.health.past.off': "The VPN is off, so all programs go directly. Connect first.",
+    'workspace.unblock.health.past.whole': "Turn on “Whole computer (VPN)”",
+    'workspace.unblock.health.past.add': "Let it go through the VPN",
+    'workspace.unblock.health.past.remove': "Do not send past the VPN any more",
+    'purpose.label': "What for",
+    'purpose.everything': "Everything",
+    'purpose.video': "Video",
+    'purpose.calls': "Calls",
+    'purpose.games': "Games",
+    'purpose.ai': "AI",
+    'purpose.busy.everything': "One moment",
+    'purpose.busy.video': "Comparing the servers: one short download through each, up to 1 MB, from Cloudflare",
+    'purpose.busy.calls': "Comparing the servers: ten short questions through each, to Cloudflare and Google",
+    'purpose.busy.games': "Comparing the servers: ten short questions through each, to Cloudflare and Google",
+    'purpose.busy.ai': "Looking which AI services open through each server",
+    'purpose.later': "The app will pick a server after you connect.",
+    'purpose.fits.video': "This server suits: {mbps} Mbit/s.",
+    'purpose.fits.talk': "This server suits: {ms} ms delay, nothing lost.",
+    'purpose.fits.lossy': "This server suits: {ms} ms delay, {loss}% lost.",
+    'purpose.fits.ai': "AI services that open through this server: {opened} of {asked}.",
+    'purpose.note.fallback': "No server suits. The connection stays as it was.",
+    'purpose.note.another': "The server that suited stopped answering. This one may be worse for it.",
+    'purpose.note.held': "You or your protection have fixed the server, so the app keeps it.",
+    'purpose.note.metered': "This network counts traffic, so the speed for video is not measured.",
+    'purpose.note.listed': "This works when everything goes through the VPN, not only sites from a list.",
+    'purpose.note.talking': "You are in a call or a game, so the server does not change now.",
+    'purpose.cancel': "Cancel",
+    'purpose.cancelled': "Stopped.",
+    'purpose.again': "Another check is running. Try again in a moment.",
+    'purpose.failed': "It did not work. Try again.",
+    'purpose.details': "Details",
+    'purpose.faster.offer': "There is a faster server: {name}, {mbps} Mbit/s instead of {now}. A download in progress ends on the old one.",
+    'purpose.faster.switch': "Switch",
+    'purpose.faster.dismiss': "Hide",
+    'purpose.faster.gone': "The faster server does not work any more.",
+    'purpose.faster.title': "When a download is slow",
+    'purpose.faster.hint': "If a download stays slow for 20 seconds, the app compares your server with three spare ones, up to 0.5 MB through each, and offers a faster one. Not during calls and games.",
+    'purpose.faster.auto': "Switch without asking",
+    'purpose.trial.title': "Trial call",
+    'purpose.trial.hint': "For ten seconds the app sends as much as a voice takes through your server, between two channels of its own, and counts what arrives. This takes up to 1 MB.",
+    'purpose.trial.run': "Try a call",
+    'purpose.trial.running': "The trial call is running",
+    'purpose.trial.other': "Another server",
+    'purpose.trial.moving': "Looking for another server",
+    'purpose.trial.moved': "Another server is in use now. Try a call again.",
+    'purpose.trial.noOther': "There is no other server for calls.",
+    'purpose.trial.clean': "Voice passes cleanly",
+    'purpose.trial.rough': "Voice with gaps",
+    'purpose.trial.broken': "Voice cannot pass",
+    'purpose.trial.closed': "This server lets nobody in from outside, so there was only a short check with 20 questions.",
+    'purpose.trial.silent': "This server does not let the data of calls through (UDP).",
+    'purpose.trial.honest': "This is about the way for the voice. The app has not tried a real call with your account.",
+    'purpose.trial.notRunning': "Connect first.",
+    'purpose.trial.listed': "A trial call works when everything goes through the VPN, not only sites from a list.",
+    'purpose.trial.loss': "Lost",
+    'purpose.trial.delay': "Delay, one way",
+    'purpose.trial.jitter': "Unevenness",
+    'purpose.trial.traffic': "Traffic used",
+    'purpose.trial.far': "The other end",
+    'purpose.trial.far.other': "behind another server",
+    'purpose.trial.far.same': "behind the same server",
+    'purpose.trial.far.short': "a public server",
+    'purpose.apps.title': "Apps for calls",
+    'purpose.apps.hint': "Looks whether the addresses of these apps answer through your server and whether the data of calls gets through. No account is needed, and nobody is called.",
+    'purpose.apps.all': "All",
+    'purpose.apps.run': "Check",
+    'purpose.apps.busy': "Checking the apps",
+    'purpose.apps.ok': "The apps answer, and the data of calls gets through.",
+    'purpose.apps.bad': "Something does not get through this server.",
+    'purpose.apps.moved': "A suitable server is in use now.",
+    'purpose.apps.answers': "answers, {ms}",
+    'purpose.apps.noCalls': "the data of calls does not get through",
+    'purpose.apps.silent': "no answer",
+    'purpose.apps.switchTo': "Switch to {name}",
+    'purpose.apps.notRunning': "Connect first.",
+    'purpose.apps.device': "Separate programs go through the VPN only when it is on for the whole computer.",
+    'workspace.unblock.home.past': "Your browser goes past the VPN",
+    'workspace.unblock.home.pastHint': "The server works, but the settings of the computer lead past it. Press the button: the system may ask for your password.",
+    'workspace.unblock.siteCountry.words': "site from a country home country different countries bank",
+    'workspace.unblock.why.okPast': "Without the VPN this site opens. If it does not load in your browser, the server is in the way: take another one.",
+    'workspace.unblock.own.notYet': "The app has not set this server up yet. Press “See what will change” first.",
+    'workspace.unblock.family.sub': "Give or accept a link",
+    'workspace.unblock.homeexit.have': "Already away? Paste the invitation from home",
+    'workspace.unblock.reach.refusedKept': "Permission was not given, so “Entire computer” did not turn on. It stays chosen, so that no program goes past the protection.",
+    'workspace.unblock.auto.hideWords': "hide address always ip leak never show stay hidden",
+    'workspace.unblock.devices.laptop': "Another computer or laptop? Hand over the app and servers",
+    'workspace.unblock.devices.openPage': "Open this page here",
+    'workspace.unblock.home.signInTitle': "Sign in to the Wi-Fi first",
+    'workspace.unblock.networks.words': "hotel cafe airport wi-fi wifi public network turn on by itself",
+    'workspace.unblock.shield.askText': "Strangers run these servers. The first sees your address, the second sees the sites, and neither knows both. Do not enter passwords or open your bank.",
+    'workspace.unblock.seal.askText': "A stranger runs this server, but does not see which sites you open: Cloudflare stands behind it, and it does not see your address.",
+    'workspace.unblock.help.nothing': "Take another server. If nothing opens then either, press Disconnect and check the internet itself, the date and time, and whether another VPN is on.",
+    'workspace.unblock.help.words': "help support not working problem error message what to do guide",
+    'workspace.unblock.countries.noneListed': "The free lists have no server in this country now. A server, key or proxy of your own works there.",
+    'workspace.unblock.check.failedServer': "No answer through this server. Try once more or take another server.",
+    'workspace.gameUi.nat.pastServer': "The server suits games, but now games and voice chat can go past it. Turn on “Entire computer”, and they will go through it too.",
+    'workspace.gameUi.ping.saved': "The delay without the VPN is saved. Connect and measure once more.",
+    'workspace.gameUi.ping.deviceEmpty': "With “Entire computer” on, the delay without the VPN cannot be measured, and there is no earlier measurement. Take it while disconnected.",
   },
   ru: {
     // The page with all tools
@@ -12450,6 +13295,9 @@ const messages = {
     'alltools.site.title': "Сайт не открывается",
     'alltools.site.line': "Узнайте причину и способ его открыть",
     'alltools.site.words': "проверить сайт заблокирован недоступен ошибка не работает youtube ютуб instagram инстаграм",
+    'alltools.opens.title': "Что открывается сейчас",
+    'alltools.opens.line': "YouTube, Telegram, Instagram, ChatGPT и ваши сайты",
+    'alltools.opens.words': "сайты тормозит кто виноват сервер капча робот закрепить другой сервер видео netflix capcut",
     'alltools.bought.title': "Купленные прокси",
     'alltools.bought.line': "Работают ли они так, как обещал продавец",
     'alltools.bought.words': "проверить покупку купил купила платные возврат провайдер",
@@ -12462,13 +13310,13 @@ const messages = {
     'alltools.computer.then': "Компьютер уже подключён.",
     'alltools.phone.title': "Подключить телефон",
     'alltools.phone.line': "Android и iPhone, по коду с экрана",
-    'alltools.phone.words': "смартфон айфон андроид планшет qr кабель usb",
+    'alltools.phone.words': "смартфон айфон андроид планшет qr кабель usb семья близкие мама ребёнок",
     'alltools.ownvpn.title': "Свой безопасный VPN",
     'alltools.ownvpn.line': "Что купить, где и три шага после этого",
     'alltools.ownvpn.words': "купить арендовать хостинг vps vds сервер цена продавец личный платный",
     'alltools.devices.title': "Телевизор и приставка",
     'alltools.devices.line': "Через этот компьютер или нашим приложением на телевизоре",
-    'alltools.devices.words': "тв смарт smart tv роутер playstation xbox switch планшет другой компьютер ноутбук wi-fi локальная сеть",
+    'alltools.devices.words': "тв смарт smart tv samsung lg apple tv роутер playstation xbox switch планшет дом wi-fi вайфай локальная сеть",
     'alltools.program.title': "Только одна программа",
     'alltools.program.line': "Остальной интернет останется как был",
     'alltools.program.words': "приложение отдельно игра торрент",
@@ -12495,7 +13343,7 @@ const messages = {
     'alltools.share.words': "друг родные семья помочь приглашение",
     'alltools.handoff.title': "Передать приложение",
     'alltools.handoff.line': "Файлом, по Wi-Fi или кодами, даже без интернета",
-    'alltools.handoff.words': "скачать установить другому флешка",
+    'alltools.handoff.words': "скачать установить другому флешка ноутбук другой второй компьютер windows mac linux",
     'alltools.country.title': "Сервер в нужной стране",
     'alltools.country.line': "Выберите страну, приложение подберёт сервер",
     'alltools.country.words': "страна регион локация vpn",
@@ -12515,8 +13363,8 @@ const messages = {
     'alltools.telegram.line': "Вернёт переписку без сервера",
     'alltools.telegram.words': "телеграм мессенджер mtproto",
     'alltools.games.title': "Для игр",
-    'alltools.games.line': "Через подключение пойдут все программы сразу",
-    'alltools.games.words': "игра игры играть steam весь компьютер tun",
+    'alltools.games.line': "Один сервер на всю игру, пинг, NAT и Minecraft",
+    'alltools.games.words': "игра игры играть steam minecraft майнкрафт nat пинг задержка лаги roblox fortnite discord дискорд голос голосовой чат",
     'alltools.lists.title': "Откуда берутся прокси",
     'alltools.lists.line': "Включите другие списки или добавьте свой",
     'alltools.lists.words': "источники каталог адрес списка ссылка",
@@ -12569,13 +13417,13 @@ const messages = {
     'alltools.autostart.words': "автозапуск автозагрузка старт",
     'alltools.updates.title': "Обновления",
     'alltools.updates.line': "Новая версия приложения без лишних действий",
-    'alltools.updates.words': "версия обновить",
+    'alltools.updates.words': "версия обновить обновление зеркало запасное место",
     'alltools.own.title': "Свой сервер",
     'alltools.own.line': "Приложение настроит его по SSH само",
     'alltools.own.words': "vps vds ssh установить vless reality",
     'alltools.chain.title': "Двойная защита",
     'alltools.chain.line': "Первый сервер знает вас, но не сайты, второй наоборот",
-    'alltools.chain.words': "цепочка каскад мост двойной vpn",
+    'alltools.chain.words': "цепочка каскад мост двойной vpn закрытая защита cloudflare",
     'alltools.tor.title': "Tor",
     'alltools.tor.line': "Приватно и бесплатно, но медленно",
     'alltools.tor.words': "тор луковый мосты obfs4 snowflake",
@@ -12620,10 +13468,10 @@ const messages = {
     'alltools.move.words': "перенос новый компьютер переезд скопировать",
     'alltools.homepc.title': "Домашний компьютер",
     'alltools.homepc.line': "Доступ к рабочему столу, файлам или играм со сроком",
-    'alltools.homepc.words': "удалённый рабочий стол файлы moonlight steam link wireguard rdp vnc sftp smb",
+    'alltools.homepc.words': "удалённый рабочий стол файлы moonlight steam link wireguard rdp vnc sftp smb пригласить друга minecraft порт",
     'alltools.undo.title': "Убрать всё с этого компьютера",
     'alltools.undo.line': "Вернёт настройки компьютера, потом удалит данные",
-    'alltools.undo.words': "удалить приложение деинсталляция стереть сбросить очистить",
+    'alltools.undo.words': "удалить приложение программу деинсталляция стереть сбросить очистить",
     'alltools.vault.title': "Замок для ключей",
     'alltools.vault.line': "Запирает серверы и пароли в хранилище ключей системы",
     'alltools.vault.words': "замок связка ключей keychain dpapi секреты шифрование пароль",
@@ -13457,6 +14305,24 @@ const messages = {
     'error.app': 'Ошибка приложения',
     'error.timeout': 'Запрос длился слишком долго; операция может ещё завершиться в фоне.',
     'error.network': 'Сервер недоступен. Приложение ещё запущено?',
+    'programClosed.title': "Proxy Workbench закрыт",
+    'programClosed.lead': "Вкладка работает, пока запущена программа. Откройте программу, и вкладка вернётся сама.",
+    'programClosed.where.windows': "Нажмите «Пуск» и введите Proxy Workbench. Переносимую версию откройте из её папки.",
+    'programClosed.where.mac': "Нажмите ⌘ и пробел, введите Proxy Workbench и нажмите Return.",
+    'programClosed.where.linux': "Найдите Proxy Workbench в меню приложений или откройте файл, который вы скачали.",
+    'programClosed.wait': "Ждём программу…",
+    'programClosed.look': "Проверить сейчас",
+    'programClosed.sites': "Другие сайты тоже не открываются?",
+    'programClosed.sites.again': "Откройте Proxy Workbench ещё раз. При запуске он вернёт прежние настройки интернета.",
+    'programClosed.sites.windows': "Программы на компьютере уже нет? Откройте Параметры → Сеть и Интернет → Прокси-сервер. Рядом со строкой «Использовать прокси-сервер» нажмите «Настройка» и выключите переключатель.",
+    'programClosed.sites.mac': "Программы на компьютере уже нет? Откройте Системные настройки → Сеть, ваше подключение, Подробнее → Прокси и выключите всё, что включено.",
+    'programClosed.sites.linux': "Программы на компьютере уже нет? Откройте настройки сети и выключите прокси.",
+    'programClosed.forget': "Я удалил программу, больше не показывать",
+    'programClosed.forgotten': "Готово. Закройте вкладку, закладку можно удалить.",
+    'programClosed.back': "Программа снова работает",
+    'programClosed.back.text': "На странице остался ваш текст. Скопируйте его, если он нужен, и обновите страницу.",
+    'programClosed.back.reload': "Обновить страницу",
+    'programClosed.back.copy': "Сначала скопировать текст",
     'error.langPack': 'Не удалось загрузить этот языковой пакет.',
     'error.maxTargets': 'Максимум 20 сервисов.',
     'error.needTarget': 'Нужен хотя бы один сервис.',
@@ -14243,6 +15109,7 @@ const messages = {
     'mobile.android3': 'Нажмите «Подключить» для маршрутизации трафика',
     'toast.banned': 'Добавлено {count} прокси в локальный черный список.',
     'toast.tested': 'Проверка прокси завершена.',
+    'toast.damagedFiles': 'Эти файлы были повреждены, и программа начала новые: {names}. Прежние лежат рядом, в папке данных.',
     'region.top': '⭐ Топ-5',
     'region.eu': '🇪🇺 Европа',
     'region.na': '🇺🇸 Сев. Америка',
@@ -14434,7 +15301,7 @@ const messages = {
     'gwb.lead': 'Привязка фиксирует пул и профиль, которые предлагает ротирующий прокси. Зафиксированное поколение означает «вот этот снимок», поэтому новая публикация не перебросит уже подключённого клиента.',
     'gwb.pool': 'Пул',
     'gwb.profile': 'Профиль проверки',
-    'gwb.revision': 'Ревозия профиля',
+    'gwb.revision': 'Ревизия профиля',
     'gwb.generation': 'Опубликованное поколение',
     'gwb.apply': 'Применить и перезапустить шлюз',
     'gwb.applied': 'Привязка сохранена{restarted}.',
@@ -14596,7 +15463,7 @@ const messages = {
     'cat.scopeShared': 'общий',
     'pool.minimum': 'Минимум',
     'imp.proxy': 'Адрес',
-    'error.fileTooLarge': 'Файл больше 32 МБ.',
+    'error.fileTooLarge': 'Файл больше 20 МБ.',
     'gateway.restarted': 'Ротирующий прокси перезапущен с новой привязкой.',
     // Pools, schedules, jobs: what is in service and what is not.
     'pool.unit.endpoint': 'адресов',
@@ -18032,6 +18899,7 @@ const messages = {
     'workspace.alerts.lowRate': "Доля ниже порога. Подходят {n} из {checked} ({rate}%) при минимуме {min}%.",
     'workspace.alerts.recoveredRate': "Порог снова достигнут. Подходят {n} из {checked} ({rate}%) при минимуме {min}%.",
     'workspace.github.about': "О проекте",
+    'workspace.github.mailShortened': "сокращено; полный отчёт скопирован",
     'workspace.github.what': "Бесплатный VPN одной кнопкой и бесплатные прокси в одной программе.",
     'workspace.github.who': "Делает {owner} вместе с людьми с GitHub. Код открыт, лицензия AGPL-3.0.",
     'workspace.github.version': "Версия {version}",
@@ -20872,7 +21740,7 @@ const messages = {
     'workspace.helpErrors.disconnected': "Браузер потерял связь с приложением.",
     'workspace.helpErrors.reconnect': "Откройте запущенное приложение. Перед повтором действия проверьте состояние задания.",
     'workspace.helpErrors.unknown': "Не удалось завершить операцию.",
-    'workspace.helpErrors.report': "Проверьте выбранные настройки. Если проблема повторяется, откройте «Справка» и подготовьте отчёт без личных данных.",
+    'workspace.helpErrors.report': "Проверьте выбранные настройки. Если проблема повторяется, откройте «Как это работает» и подготовьте отчёт без личных данных.",
     'workspace.helpErrors.service': "Сервис временно отклонил запрос.",
     'workspace.helpErrors.privateStore': "Выбранное хранилище паролей недоступно.",
     'workspace.helpErrors.unlock': "Разблокируйте хранилище и убедитесь, что исходная запись на месте.",
@@ -21606,7 +22474,7 @@ const messages = {
     'workspace.unblock.programs.emptyHome': "Добавьте хотя бы одну программу для режима «Только эти программы через VPN».",
     'workspace.unblock.programs.needDevice': "Нужен режим «Весь компьютер, все программы (VPN)»: системный прокси не различает программы.",
     'workspace.unblock.programs.needDeviceUnavailable': "Нужен режим «Весь компьютер, все программы (VPN)», но на этом компьютере он недоступен.",
-    'workspace.unblock.programs.turnDevice': "Включить «Весь компьютер (VPN)»",
+    'workspace.unblock.programs.turnDevice': "Включить «Весь компьютер, все программы (VPN)»",
     'workspace.unblock.programs.hint': "Они выходят в интернет напрямую, и сайты видят ваш адрес.",
     'workspace.unblock.programs.add': "Выбрать программу",
     'workspace.unblock.programs.remove': "Убрать",
@@ -21620,7 +22488,7 @@ const messages = {
     'workspace.unblock.programs.wrong': "Эту программу добавить нельзя. Выберите другой файл.",
     'workspace.unblock.programs.tooMany': "Можно указать не больше 50 программ. Сначала уберите лишнюю.",
     'workspace.unblock.siteCountry.title': "Открывать сайт из страны",
-    'workspace.unblock.siteCountry.hint': "Выберите страну для сайта. Если поле пустое, сайт открывается как раньше. До 20 сайтов и 4 стран.",
+    'workspace.unblock.siteCountry.hint': "Выберите страну для сайта. Без правила сайт открывается как раньше. До 20 сайтов и 4 стран.",
     'workspace.unblock.siteCountry.siteLabel': "Адрес сайта",
     'workspace.unblock.siteCountry.countryLabel': "Страна",
     'workspace.unblock.siteCountry.chooseCountry': "Выберите страну",
@@ -21632,6 +22500,7 @@ const messages = {
     'workspace.unblock.siteCountry.missing': "Нет рабочего сервера ({country}). Сайт закрыт.",
     'workspace.unblock.siteCountry.find': "Найти сервер",
     'workspace.unblock.siteCountry.finding': "Ищем рабочий сервер ({country})…",
+    'workspace.unblock.siteCountry.findClosed': "Поиск ждёт, пока включено «Весь компьютер» или «Не выходить в интернет, если связь пропала». Выключите, найдите сервер и включите снова.",
     'workspace.unblock.siteCountry.found': "Найден рабочий сервер ({country}).",
     'workspace.unblock.siteCountry.notFound': "Рабочий сервер не найден ({country}). Добавьте ключ или снимите правило.",
     'workspace.unblock.siteCountry.needPublic': "Своего сервера нет ({country}). Добавьте ключ, разрешите общие серверы или снимите правило.",
@@ -21639,7 +22508,7 @@ const messages = {
     'workspace.unblock.siteCountry.waitHide': "Правила ждут: включено «Всегда скрывать мой адрес».",
     'workspace.unblock.siteCountry.waitShield': "Правила ждут: включена закрытая или двойная защита.",
     'workspace.unblock.siteCountry.waitTor': "Правила ждут: используется Tor.",
-    'workspace.unblock.siteCountry.waitChain': "Правила ждут: включена двойная защита.",
+    'workspace.unblock.siteCountry.waitChain': "Правила ждут: включена «Двойная защита из двух серверов на выбор».",
     'workspace.unblock.siteCountry.waitPinned': "Правила ждут: выбран конкретный сервер.",
     'workspace.unblock.siteCountry.waitApps': "Правила ждут: включён режим «Только эти программы».",
     'workspace.unblock.siteCountry.waitWithout': "Правила ждут: подключение без сервера.",
@@ -21743,6 +22612,79 @@ const messages = {
     'workspace.unblock.nearby.blocker.router_unknown': "Не удалось определить роутер этой сети, поэтому временные домашние правила здесь не предлагаются.",
     'workspace.unblock.nearby.blocker.firewall': "Брандмауэр или разрешение системы на доступ к местной сети заблокировали запрос.",
     'workspace.unblock.nearby.blocker.lan_isolation': "Местные маршруты уже открыты. Устройства могут скрывать гостевой Wi-Fi, разделение клиентов на роутере, другая подсеть или запрет системы на доступ к местной сети.",
+    'workspace.unblock.ended.title': "{time} в сети через VPN",
+    'workspace.unblock.ended.share': "Рассказать другу",
+    'workspace.unblock.ended.close': "Скрыть",
+    'workspace.unblock.ended.robots': "Сами серверы работают: {ago} нашему роботу ответили не меньше {count}. Похоже, мешает эта сеть.",
+    'workspace.unblock.ended.old': "Свежий список серверов здесь не скачался. Подключитесь на минуту к другой сети, и программа возьмёт новый.",
+    'workspace.unblock.usual.title': "Что вы меняли",
+    'workspace.unblock.usual.lead': "Только то, что отличается от обычных настроек вкладки «Интернет».",
+    'workspace.unblock.usual.none': "Всё как обычно. Здесь вы ничего не меняли.",
+    'workspace.unblock.usual.reading': "Читаем настройки…",
+    'workspace.unblock.usual.count': "Отличается настроек: {count}",
+    'workspace.unblock.usual.back': "Вернуть обычное",
+    'workspace.unblock.usual.show': "Показать",
+    'workspace.unblock.usual.all': "Вернуть обычные настройки",
+    'workspace.unblock.usual.done': "Готово. Обычные настройки вернулись.",
+    'workspace.unblock.usual.undo': "Отменить",
+    'workspace.unblock.usual.stays': "Ваши серверы, ключи и разрешения останутся.",
+    'workspace.unblock.usual.copy': "Скопировать список для помощи",
+    'workspace.unblock.usual.promises': "Защита",
+    'workspace.unblock.usual.promisesHint': "Её выключают только там, где включили.",
+    'workspace.unblock.usual.row.country': "Страна: {country}",
+    'workspace.unblock.usual.was.country': "Обычно: самая быстрая",
+    'workspace.unblock.usual.row.server': "Выбран один сервер",
+    'workspace.unblock.usual.was.server': "Обычно: программа выбирает сама",
+    'workspace.unblock.usual.row.strategy': "Выбор сервера: {way}",
+    'workspace.unblock.usual.was.strategy': "Обычно: самый быстрый",
+    'workspace.unblock.usual.row.mode.blocked': "Через VPN идут только сайты из вашего списка: {count}",
+    'workspace.unblock.usual.row.mode.except': "Мимо VPN идут сайты из вашего списка: {count}",
+    'workspace.unblock.usual.was.mode': "Обычно: через VPN идут все сайты",
+    'workspace.unblock.usual.row.device': "VPN работает для всего компьютера",
+    'workspace.unblock.usual.was.device': "Обычно: для браузера и большинства программ",
+    'workspace.unblock.usual.care.device': "Без этого часть программ пойдёт мимо VPN, и сайты увидят ваш адрес.",
+    'workspace.unblock.usual.row.by_hand': "VPN работает только в программах, где вы сами указали адрес",
+    'workspace.unblock.usual.was.by_hand': "Обычно: браузер подключается сам",
+    'workspace.unblock.usual.row.must_open': "Сервер подбирается под ваши сайты: {count}",
+    'workspace.unblock.usual.was.must_open': "Обычно: подойдёт любой рабочий сервер",
+    'workspace.unblock.usual.row.avoid': "Программа обходит страны: {countries}",
+    'workspace.unblock.usual.was.avoid': "Обычно: подойдёт любая страна",
+    'workspace.unblock.usual.care.avoid': "Без этого сервер может найтись и там.",
+    'workspace.unblock.usual.row.site_countries': "У части сайтов своя страна: {count}",
+    'workspace.unblock.usual.was.site_countries': "Обычно: одна страна для всех",
+    'workspace.unblock.usual.row.programs.direct': "Мимо VPN идут программы из вашего списка: {count}",
+    'workspace.unblock.usual.row.programs.only': "Через VPN идут только программы из вашего списка: {count}",
+    'workspace.unblock.usual.was.programs': "Обычно: такого списка нет. Он очистится.",
+    'workspace.unblock.usual.row.desync': "Сайты открываются без сервера, когда этого хватает",
+    'workspace.unblock.usual.was.desync': "Обычно: через сервер",
+    'workspace.unblock.usual.row.first_way': "Для новых сайтов сравниваются прямой путь и VPN",
+    'workspace.unblock.usual.was.first_way': "Обычно: без сравнения",
+    'workspace.unblock.usual.row.game': "Включён режим «Игра»",
+    'workspace.unblock.usual.was.game': "Обычно: выключен",
+    'workspace.unblock.usual.row.weak': "Включена «Слабая связь»",
+    'workspace.unblock.usual.was.weak': "Обычно: выключена",
+    'workspace.unblock.usual.row.strict': "Включена «Строгая сеть»",
+    'workspace.unblock.usual.was.strict': "Обычно: выключена",
+    'workspace.unblock.usual.row.two_paths': "Включены «Два пути»",
+    'workspace.unblock.usual.was.two_paths': "Обычно: выключены",
+    'workspace.unblock.usual.row.strange': "В чужих сетях VPN включается сам",
+    'workspace.unblock.usual.was.strange': "Обычно: вы включаете его сами",
+    'workspace.unblock.usual.care.strange': "Без этого в каждом кафе и отеле придётся помнить о VPN самому.",
+    'workspace.unblock.usual.row.home_off': "В вашей сети VPN выключается",
+    'workspace.unblock.usual.was.home_off': "Обычно: остаётся включённым",
+    'workspace.unblock.usual.row.silent': "О пропавшем VPN программа не сообщает",
+    'workspace.unblock.usual.was.silent': "Обычно: на экране появляется сообщение",
+    'workspace.unblock.usual.row.ads': "Реклама и слежка блокируются",
+    'workspace.unblock.usual.was.ads': "Обычно: нет",
+    'workspace.unblock.usual.row.minecraft': "Minecraft идёт мимо VPN",
+    'workspace.unblock.usual.was.minecraft': "Обычно: через VPN",
+    'workspace.unblock.usual.row.hide': "Ваш адрес всегда скрыт",
+    'workspace.unblock.usual.row.shield.sealed': "Включена закрытая защита",
+    'workspace.unblock.usual.row.shield.two': "Включена двойная защита",
+    'workspace.unblock.usual.row.shield.tor': "Включена защита через Tor",
+    'workspace.unblock.usual.row.chain': "Двойная защита идёт через два выбранных вами сервера",
+    'workspace.unblock.usual.row.kill': "Без VPN интернет закрыт",
+    'workspace.unblock.usual.row.checked': "Только серверы с проверенной подлинностью",
     'workspace.unblock.repair.title': "Вернуть интернет после VPN",
     'workspace.unblock.repair.lead': "Выключили VPN, а сайты не открываются? Осмотр проверит настройки этого компьютера. Он ничего не меняет и не открывает сайты. Названия программ дают подсказку, причина может быть другой.",
     'workspace.unblock.repair.code': "Код ошибки VPN в Windows",
@@ -21859,12 +22801,13 @@ const messages = {
     'workspace.unblock.tor.any': "Любая",
     'workspace.unblock.tor.bridges': "Tor здесь тоже заблокирован",
     'workspace.unblock.tor.bridgesLabel': "Мосты, по одному в строке. Их выдаёт бот @GetBridgesBot в Telegram",
-    'workspace.unblock.tor.on': "Tor включён. Чтобы им пользоваться, нажмите «Подключить» вверху.",
+    'workspace.unblock.tor.on': "Tor включён. Чтобы им пользоваться, нажмите «Подключить».",
     'workspace.unblock.warp.title': "Бесплатный ключ Cloudflare WARP",
     'workspace.unblock.warp.hint': "Cloudflare выдаёт ключ для этого компьютера. Там, где блокируют VPN, его часто блокируют тоже.",
     'workspace.unblock.warp.agree': "Я принимаю условия Cloudflare",
     'workspace.unblock.warp.get': "Получить ключ",
     'workspace.unblock.warp.terms': "Прочитать условия",
+    'workspace.unblock.warp.kept': "Регистрация сохранена. Пока ваш адрес скрыт, ею пользуется только закрытая защита, поэтому сервера в списке не будет.",
     'workspace.unblock.pub.title': "Публичные серверы",
     'workspace.unblock.pub.risk': "Эти серверы держат незнакомые люди. Владелец видит, какие сайты вы открываете, и может читать незащищённые страницы. Не вводите через них пароли и не открывайте банк.",
     'workspace.unblock.pub.agree': "Я понимаю риск и не буду вводить пароли",
@@ -21911,7 +22854,7 @@ const messages = {
     'workspace.unblock.buy.two': "2. Вставьте его адрес",
     'workspace.unblock.buy.user': "Обычно root. У некоторых продавцов ubuntu, debian или admin: это написано в письме о сервере.",
     'workspace.unblock.buy.three': "3. Настройте и подключитесь",
-    'workspace.unblock.buy.then': "Сначала вы увидите всё, что изменится на сервере. После «Настроить сервер» нажмите «Подключить». Потом покажите код телефону.",
+    'workspace.unblock.buy.then': "Нажмите ниже «Настроить»: сначала вы увидите всё, что изменится на сервере. Потом нажмите «Настроить сервер» и «Подключить», а телефону покажите код.",
     'workspace.unblock.buy.run': "Настроить",
     'workspace.unblock.buy.needKey': "Сначала создайте ключ в шаге 1 и добавьте его на сервер. Без него приложение туда не войдёт.",
     'workspace.unblock.buy.compare': "Сравнить: бесплатный, свой, готовый платный",
@@ -21962,7 +22905,7 @@ const messages = {
     'workspace.unblock.family.confirmLimits': "Изменить лимиты для «{name}» и начать срок заново?",
     'workspace.unblock.family.changedLimits': "Лимиты изменены. Прежний ключ остаётся у гостя.",
     'workspace.unblock.family.until': "Доступ до {date}.",
-    'workspace.unblock.family.lan': "Поделиться находками по домашнему Wi-Fi",
+    'workspace.unblock.family.lan': "Передать бесплатные серверы по домашнему Wi-Fi",
     'workspace.unblock.family.local': "Только в своей сети. На обоих устройствах нужно разрешить общедоступные серверы. Передача идёт напрямую по Wi-Fi в обход VPN. Личные серверы остаются у вас.",
     'workspace.unblock.family.how': "На 5 минут откроется доступ к списку из 8 или менее общедоступных серверов, прошедших проверку за последние сутки. Передайте одноразовый код только на своё второе устройство.",
     'workspace.unblock.family.offer': "Поделиться один раз",
@@ -21984,7 +22927,7 @@ const messages = {
     'workspace.unblock.family.copyReport': "Копировать отчёт",
     'workspace.unblock.family.cancel': "Отказаться",
     'workspace.unblock.homepc.title': "Домашний компьютер из другого города",
-    'workspace.unblock.homepc.hint': "По умолчанию закрыто. Выберите, что открыть, и задайте срок действия. Доступ получит только ваше второе устройство через WireGuard.",
+    'workspace.unblock.homepc.hint': "Откройте один порт этого компьютера одному человеку: для игры, экрана или файлов. Всё остальное останется закрытым, а в выбранный час доступ закроется сам.",
     'workspace.unblock.homepc.statusClosed': "Доступ закрыт.",
     'workspace.unblock.homepc.statusOpen': "Открыто · активно: {active}, подключено сейчас: {connected}, ждёт активации: {pending}.",
     'workspace.unblock.homepc.devicesSummary': "Устройств с доступом: {count} · подключено сейчас: {connected}.",
@@ -22069,6 +23012,54 @@ const messages = {
     'workspace.unblock.family.changed': "Список изменился. Проверьте раздел «Мои серверы».",
     'workspace.unblock.family.expired': "Доступ приостановлен. Проверьте срок и расход гостя.",
     'workspace.unblock.family.badLink': "Нужна целая ссылка из раздела «Близкие» до 2048 знаков на поддерживаемый сервер с шифрованием.",
+    'workspace.unblock.door.for': "Для кого приглашение",
+    'workspace.unblock.door.friend': "Друг",
+    'workspace.unblock.door.portHint': "Если порт пуст, берётся обычный. Мир Minecraft Java, открытый для сети, получает другой порт: программа может найти его сама.",
+    'workspace.unblock.door.sees': "Роутер откроет порт для приглашения, и гость увидит ваш домашний адрес. Программа узнаёт этот адрес у роутера и у сервера stun.cloudflare.com. Служба за этим портом примет гостя за сам этот компьютер, поэтому поставьте в ней пароль, если он там бывает. Не выключайте компьютер и не давайте ему заснуть.",
+    'workspace.unblock.door.find': "Найти мой мир Minecraft",
+    'workspace.unblock.door.found': "Открытый мир найден, порт {port}.",
+    'workspace.unblock.door.notFound': "Открытый мир не нашёлся. В игре нажмите Esc и выберите «Открыть для сети»: она назовёт порт в чате. Повторите поиск или впишите этот порт сами.",
+    'workspace.unblock.door.ready': "Приглашение для {name} работает до {time}. Отправьте его личным сообщением: войти сможет каждый, у кого есть этот текст.",
+    'workspace.unblock.door.copy': "Скопировать сообщение для гостя",
+    'workspace.unblock.door.copyCode': "Скопировать только приглашение",
+    'workspace.unblock.door.message': "Это приглашение к моему компьютеру: {what}. Оно работает до {time}.",
+    'workspace.unblock.door.messageHow': "Установите Proxy Workbench на свой компьютер, откройте там «{title}», затем «{have}» и вставьте всё это сообщение.",
+    'workspace.unblock.door.show': "Показать приглашение",
+    'workspace.unblock.door.confirmRemove': "Забрать доступ у {name}? Открытые соединения сразу прервутся.",
+    'workspace.unblock.door.open': "Доступ открыт. Сейчас подключены: {names}.",
+    'workspace.unblock.door.openEmpty': "Доступ открыт. Пока никто не подключился.",
+    'workspace.unblock.door.shut': "Доступ закрыт.",
+    'workspace.unblock.door.was': "Доступ был открыт, когда программа закрылась. Откройте его снова, если хотите. Прежние приглашения подойдут, если адрес дома не сменился.",
+    'workspace.unblock.door.openAgain': "Открыть снова",
+    'workspace.unblock.door.closed': "Доступ закрыт, открытые соединения прерваны. Приглашения подождут, пока не выйдет их время.",
+    'workspace.unblock.door.over': "время вышло",
+    'workspace.unblock.door.here': "сейчас на связи",
+    'workspace.unblock.door.never': "пока не на связи",
+    'workspace.unblock.door.seen': "последний раз на связи {time}",
+    'workspace.unblock.door.silent': "На порту {port} никто не отвечает. Запустите игру или программу на домашнем компьютере.",
+    'workspace.unblock.door.vpn': "Включён VPN для всего компьютера, поэтому войти на этот компьютер не может никто. Отключите его или оставьте только для браузера.",
+    'workspace.unblock.door.have': "У меня есть приглашение",
+    'workspace.unblock.door.paste': "Вставьте сообщение или приглашение",
+    'workspace.unblock.door.joinWhat': "Этот компьютер получит доступ к другому: {what}, до {time}.",
+    'workspace.unblock.door.joinSees': "Тот, кто вас пригласил, увидит ваш адрес. Открывайте, только если знаете, от кого приглашение.",
+    'workspace.unblock.door.join': "Открыть приглашение",
+    'workspace.unblock.door.reached': "Другой компьютер отвечает. Доступ открыт до {time}.",
+    'workspace.unblock.door.unreached': "Другой компьютер не отвечает. Возможно, он выключен, спит или владелец закрыл доступ. Программа пробует дальше.",
+    'workspace.unblock.door.visitAgain': "Ваше последнее приглашение: {what}, работает до {time}.",
+    'workspace.unblock.door.use.minecraft_java': "В Minecraft откройте раздел «Сетевая игра»: мир появится в списке сам. Если его нет, добавьте сервер {address}.",
+    'workspace.unblock.door.unlisted': "Система не даёт программе сообщить игре о мире. Добавьте сервер по адресу. На Mac можно разрешить программе локальную сеть в настройках конфиденциальности системы.",
+    'workspace.unblock.door.use.minecraft_bedrock': "В Minecraft откройте «Серверы» и добавьте сервер с адресом 127.0.0.1 и портом {port}.",
+    'workspace.unblock.door.use.desktop': "В программе удалённого рабочего стола подключитесь к {address}.",
+    'workspace.unblock.door.use.screen': "В программе для показа экрана (VNC) подключитесь к {address}.",
+    'workspace.unblock.door.use.files': "В программе для файлов (SFTP) или SSH укажите сервер 127.0.0.1 и порт {port}.",
+    'workspace.unblock.door.use.folders': "В macOS и Linux откройте smb://{address}. Проводник Windows не принимает другой порт: там откройте файлы по SFTP.",
+    'workspace.unblock.door.use.moonlight': "В Moonlight добавьте компьютер 127.0.0.1.",
+    'workspace.unblock.door.use.other': "Подключите свою программу к {address}.",
+    'workspace.unblock.door.err.bad': "Это не целое приглашение. Скопируйте полностью текст, который начинается с PWDOOR1-.",
+    'workspace.unblock.door.err.over': "Время этого приглашения вышло. Попросите новое.",
+    'workspace.unblock.door.err.portTaken': "Нужный порт занят другой программой. Закройте её и попробуйте снова.",
+    'workspace.unblock.door.files': "Другой способ: файлы WireGuard",
+    'workspace.unblock.door.filesHint': "Для тех, кто уже пользуется WireGuard. Программа только готовит файлы и не видит, кто подключён. WireGuard открывает этому устройству все службы компьютера, а не только выбранные порты.",
     'workspace.unblock.homeexit.title': "Выход через свой дом в поездке",
     'workspace.unblock.homeexit.hint': "В поездке телефон или ноутбук выходит в интернет через этот компьютер, и сайты видят ваш домашний адрес. Оставьте компьютер включённым и не давайте ему уснуть.",
     'workspace.unblock.homeexit.check': "Проверить домашнюю сеть",
@@ -22082,11 +23073,14 @@ const messages = {
     'workspace.unblock.homeexit.why.shared': "Провайдер держит много домов за одним адресом (CGNAT). Соединение снаружи не найдёт именно ваш.",
     'workspace.unblock.homeexit.why.private': "Ваш роутер стоит за ещё одним роутером или модемом провайдера (двойной NAT), и внешний никого не пропускает.",
     'workspace.unblock.homeexit.why.none': "Провайдер не даёт роутеру собственного адреса IPv4.",
+    'workspace.unblock.homeexit.why.behind': "У вашего роутера нет своего публичного адреса. Он стоит за ещё одним роутером или за адресом провайдера.",
     'workspace.unblock.homeexit.why.translated': "Провайдер подменяет адрес вашего роутера по пути.",
+    'workspace.unblock.homeexit.do.meet': "Проще всего способ ниже: через точку встречи не нужно ничего менять ни в роутере, ни у провайдера.",
     'workspace.unblock.homeexit.do.upnp': "Включите UPnP или NAT-PMP в настройках роутера и проверьте ещё раз.",
     'workspace.unblock.homeexit.do.forward': "Или откройте там порт {port} (TCP и UDP) для этого компьютера, {computer}, и отметьте «Порт на роутере открыт вручную».",
     'workspace.unblock.homeexit.do.compare': "Посмотрите там же адрес интернета (WAN). Если это не {address}, провайдер спрятал дом за своим адресом, и открытый порт не поможет.",
     'workspace.unblock.homeexit.do.bridge': "Переведите внешнее устройство в режим моста или откройте порт на обоих.",
+    'workspace.unblock.homeexit.do.behind': "Если перед ним дома стоит ещё один роутер или модем, переведите тот в режим моста или откройте порт на обоих. Если нет, попросите у провайдера публичный адрес IPv4.",
     'workspace.unblock.homeexit.do.provider': "Попросите у провайдера собственный публичный адрес IPv4.",
     'workspace.unblock.homeexit.do.other': "Что работает и без этого: Tailscale, он сам проходит через такие сети, или свой сервер. Оба пути описаны в инструкции ниже.",
     'workspace.unblock.homeexit.myself': "Порт на роутере открыт вручную",
@@ -22109,6 +23103,57 @@ const messages = {
     'workspace.unblock.homeexit.codeHow': "На телефоне отсканируйте код в Workbench VPN или другом VPN-приложении с поддержкой VLESS. Для ноутбука скопируйте приглашение и добавьте его в Proxy Workbench как свой ключ. С этим кодом любой сможет пользоваться вашим домашним интернетом, поэтому никому его не показывайте.",
     'workspace.unblock.homeexit.place': "Дом",
     'workspace.unblock.homeexit.guide': "Как это работает, по шагам",
+    'workspace.unblock.homeexit.meetingOn': "Дом ждёт свои устройства у точки встречи {host}. Порт на роутере не открыт.",
+    'workspace.unblock.homeexit.meetingSilent': "Точка встречи {host} сейчас не отвечает. Подключённые устройства работают дальше, новым придётся подождать.",
+    'workspace.unblock.homeexit.notMet': "Если телефон не подключится через мобильный интернет, скорее всего, эта сеть и ваш дом встретиться не могут. Проверьте до отъезда ещё одну сеть.",
+    'workspace.unblock.homeexit.meetingPorts': "На роутере порт не открывается. Этот компьютер ждёт на {ports}.",
+    'workspace.unblock.homeexit.codeMet': "На телефоне отсканируйте код в Workbench VPN. Для ноутбука скопируйте приглашение и добавьте его в Proxy Workbench как свой ключ. Другое VPN-приложение подойдёт, только если оно умеет Hysteria 2 с точкой встречи (Realms). С этим кодом любой сможет пользоваться вашим домашним интернетом, поэтому никому его не показывайте.",
+    'workspace.unblock.homeexit.removeMet': "Оно ещё сможет узнать у точки встречи адрес вашего дома, но войти не сможет. Чтобы закрыть и это, уберите все устройства и добавьте нужные заново.",
+    'workspace.unblock.homeexit.removeLast': "Это последнее устройство, поэтому дом получит у точки встречи новое имя.",
+    'workspace.unblock.homeexit.openAsk': "Вы выбрали скрывать свой адрес. Пока этот выход открыт, адрес вашего дома видят:",
+    'workspace.unblock.homeexit.openDevices': "ваши устройства и каждый, у кого есть их код",
+    'workspace.unblock.homeexit.openSites': "сайты, которые открывают эти устройства",
+    'workspace.unblock.homeexit.openMeeting': "точка встречи {host} и серверы stun.cloudflare.com и stun.nextcloud.com",
+    'workspace.unblock.homeexit.openStun': "сервер stun.cloudflare.com, который сообщает программе этот адрес",
+    'workspace.unblock.homeexit.openRest': "Всё остальное на этом компьютере защищено, как раньше. Ответ запомнится для этого выхода, пока вы его не выключите.",
+    'workspace.unblock.homeexit.openAnyway': "Всё равно открыть",
+    'workspace.unblock.homeexit.leaveClosed': "Оставить закрытым",
+    'workspace.unblock.homeexit.leaveOpen': "Оставить открытым",
+    'workspace.unblock.homeexit.openLater': "Вы выбрали скрывать свой адрес, но этот выход открыт: ваши устройства и сайты, которые они открывают, видят адрес вашего дома.",
+    'workspace.unblock.homeexit.openCloses': "Без ответа после следующего перезапуска он останется закрытым.",
+    'workspace.unblock.homeexit.openWaits': "После перезапуска выход не открылся: вы выбрали скрывать свой адрес. Если открыть его, ваши устройства и сайты, которые они открывают, увидят адрес вашего дома.",
+    'workspace.unblock.homeexit.openKnown': "Ваш адрес скрыт, но не в этом выходе. Вы это разрешили.",
+    'workspace.unblock.help.addressOpen': "Вы выбрали скрывать свой адрес. Ваши гости и сайты, которые они открывают, его увидят.",
+    'workspace.unblock.ev.doorOpen': "Вы выбрали скрывать адрес, но через этот компьютер ещё выходят в интернет другие устройства и показывают его",
+    'workspace.unblock.meeting.title': "Без открытого порта: через точку встречи",
+    'workspace.unblock.meeting.how': "Точка встречи знакомит этот компьютер с другим устройством. Дальше они общаются напрямую: ваш трафик через неё не идёт, и она его не видит.",
+    'workspace.unblock.meeting.sees': "Она узнаёт адреса обеих сторон и время подключения. Адреса узнают и серверы stun.cloudflare.com и stun.nextcloud.com, которые сообщают сети её собственный адрес.",
+    'workspace.unblock.meeting.public': "Общая точка realm.hy2.io принадлежит авторам Hysteria. Она бесплатная и ничего не обещает, поэтому может перестать работать в любой день. С одного адреса она принимает не больше двух домов, а провайдер может держать за одним адресом много домов.",
+    'workspace.unblock.meeting.needs': "Обе сети должны пропускать UDP. Сеть, которая берёт новый порт для каждого соединения, как у некоторых мобильных операторов, обычно встретиться не может.",
+    'workspace.unblock.meeting.own': "У меня есть своя точка встречи",
+    'workspace.unblock.meeting.address': "Её адрес",
+    'workspace.unblock.meeting.token': "Её ключ",
+    'workspace.unblock.meeting.ownHint': "Например, meet.example.org:8443. Только по HTTPS. Если оставить ключ пустым, возьмётся сохранённый. Ключ попадёт в каждый код, поэтому не берите тот, который открывает что-то ещё.",
+    'workspace.unblock.meeting.check': "Проверить этот путь",
+    'workspace.unblock.meeting.checkHint': "Программа спросит эти серверы и пока ничего не откроет.",
+    'workspace.unblock.meeting.next': "Дальше форма выше: нажмите «Посмотреть, что изменится». Гости будут входить через {host}.",
+    'workspace.unblock.meeting.router': "Вернуться к порту на роутере",
+    'workspace.unblock.meeting.s.ready': "Эта сеть подходит. Открытый порт не нужен, а если адрес дома сменится, коды продолжат работать.",
+    'workspace.unblock.meeting.s.ipv6': "Эта сеть подходит, но только вместе с сетями, где есть IPv6. Открытый порт не нужен, а если адрес дома сменится, коды продолжат работать.",
+    'workspace.unblock.err.meetingRandom': "Эта сеть берёт новый порт для каждого соединения, поэтому дом и устройство не найдут друг друга. Попробуйте из другой сети. Здесь также работают Tailscale или свой сервер.",
+    'workspace.unblock.err.meetingUdp': "Эта сеть не пропускает UDP, а без него стороны не встретятся. Попробуйте другую сеть.",
+    'workspace.unblock.err.meetingSilent': "Точка встречи не отвечает. Попробуйте позже или укажите свою.",
+    'workspace.unblock.err.meetingDenied': "Точка встречи не принимает этот ключ. Проверьте его.",
+    'workspace.unblock.err.meetingFull': "Точка встречи больше не принимает дома с вашего адреса. Так бывает, когда провайдер держит за одним адресом много домов. Попробуйте позже или укажите свою точку встречи.",
+    'workspace.unblock.err.meetingTaken': "Имя этого дома у точки встречи занято, например второй копией программы. Включите ещё раз: дом получит новое имя, и каждому устройству понадобится новый код.",
+    'workspace.unblock.err.invalidMeeting': "Это не похоже на адрес точки встречи. Он выглядит так: meet.example.org:8443.",
+    'workspace.unblock.err.homeAway': "Дома нет у точки встречи. Компьютер там выключен, спит или остался без интернета, либо выход выключен. Если там всё включено, повторите через пару минут: после смены адреса дому нужно время. Если не поможет, нужен новый код.",
+    'workspace.unblock.family.homes': "Дом, который не отвечает",
+    'workspace.unblock.family.homesHint': "Для домов, до которых вы добираетесь через точку встречи. Программа спросит серверы из кода, и они узнают адрес этой сети.",
+    'workspace.unblock.family.homesWhich': "Какой дом",
+    'workspace.unblock.family.why': "Узнать причину",
+    'workspace.unblock.family.whyReady': "Дом ждёт у точки встречи, и из этой сети до него можно добраться. Подключитесь ещё раз.",
+    'workspace.unblock.family.whySame': "Дом ждёт у точки встречи, но у него тот же адрес в интернете, что и у этой сети, как будто вы дома. Многие роутеры такое соединение не пропускают. Попробуйте из другой сети, например через мобильный интернет с выключенным Wi-Fi.",
     'workspace.unblock.family.moveHint': "Если адрес общего сервера сменился, хватит одного сообщения для всех. В нём нет ключей, и открыть его смогут только нынешние гости. Его можно отправить в общий чат.",
     'workspace.unblock.family.moveMake': "Создать сообщение с новым адресом",
     'workspace.unblock.family.moveCount': "Гостей, которым подойдёт это сообщение: {guests}. Новое приглашение нужно: {left}.",
@@ -22125,7 +23170,7 @@ const messages = {
     'workspace.unblock.family.onPhoneHint': "Наведите камеру на код. Одно устройство в этой сети Wi-Fi в течение 15 минут увидит гостей, их трафик и лимиты и сможет их изменить. Браузер предупредит о сертификате этого компьютера. Так и должно быть.",
     'workspace.unblock.help.title': "Помочь близкому: поделиться своим интернетом",
     'workspace.unblock.help.hint': "Для тех, у кого сайты открываются свободно. Близкий человек выходит в интернет через этот компьютер, пока он включён.",
-    'workspace.unblock.help.risk': "Всё, что гости делают в интернете, будет выглядеть так, будто это делаете вы. Делитесь только с теми, кому доверяете. Проверьте, что это разрешает провайдер. Приложение откроет порт на роутере.",
+    'workspace.unblock.help.risk': "Всё, что гости делают в интернете, будет выглядеть так, будто это делаете вы. Делитесь только с теми, кому доверяете. Проверьте, что это разрешает провайдер. Приложение откроет порт на роутере, если гости входят не через точку встречи.",
     'workspace.unblock.help.limit': "Трафик в сутки, МБ",
     'workspace.unblock.help.days': "На сколько дней",
     'workspace.unblock.help.guests': "Сколько человек",
@@ -22171,7 +23216,7 @@ const messages = {
     'workspace.unblock.err.cover': "Этот сайт для маскировки не подходит. Выберите другой крупный сайт.",
     'workspace.unblock.err.tor': "Tor не запустился. Установите Tor Browser и повторите.",
     'workspace.unblock.err.bridges': "Эти мосты не работают. Получите новые и вставьте их целиком.",
-    'workspace.unblock.err.system': "Настройки компьютера не изменились. Укажите адрес вручную или повторите.",
+    'workspace.unblock.err.system': "Настройки компьютера не изменились. Повторите: система может спросить пароль.",
     'workspace.unblock.err.port': "Порт на этом компьютере занят. Закройте программу, которая его использует, и повторите.",
     'workspace.unblock.err.storage': "Не удалось сохранить. Проверьте свободное место и доступ к папке приложения.",
     'workspace.unblock.err.offline': "Интернета нет. Проверьте Wi-Fi или кабель и повторите.",
@@ -22188,9 +23233,9 @@ const messages = {
     'workspace.unblock.err.cancelled': "Отменено.",
     'workspace.simpleView.simple': "Простой вид",
     'workspace.simpleView.full': "Полный вид",
-    'workspace.serverPlace.exit': "По адресу выхода",
-    'workspace.serverPlace.list': "По списку",
-    'workspace.serverPlace.name': "По имени или адресу сервера",
+    'workspace.serverPlace.exit': "Страна проверена",
+    'workspace.serverPlace.list': "Страна по списку",
+    'workspace.serverPlace.name': "Страна по имени или адресу",
     'workspace.serverPlace.unknown': "Страна неизвестна",
     'workspace.serverPlace.test': "Проверен {time}",
     'workspace.serverPlace.noTime': "Ещё не проверялся",
@@ -22240,7 +23285,7 @@ const messages = {
     'workspace.netUi.video.slow': "Данные идут ровно, но скорость низкая. Попробуйте снизить качество видео или выбрать другой сервер.",
     'workspace.netUi.video.stalls': "Видео может зависать или обрываться на этом сервере. Попробуйте другой сервер.",
     'workspace.netUi.video.notRunning': "Сначала подключитесь, чтобы проверить видео через сервер.",
-    'workspace.netUi.video.shieldOn': "Проверка видео работает, когда все сайты идут через один сервер без исключений для программ.",
+    'workspace.netUi.video.shieldOn': "Проверка видео работает, когда все сайты идут через один сервер: без исключений для программ и сайтов и без отдельных серверов для сайтов.",
     'workspace.netUi.video.busy': "Сейчас идёт другая проверка. Дождитесь окончания или отмените её.",
     'workspace.netUi.video.failed': "Не удалось завершить проверку видео. Попробуйте снова.",
     'workspace.netUi.video.speed': "Скорость",
@@ -22311,7 +23356,7 @@ const messages = {
     'workspace.networkChoice.hide': "Скрыть ключи",
     'workspace.firstWay.title': "Лучший путь для каждого нового сайта",
     'workspace.firstWay.on': "Сравнивать прямой путь и VPN",
-    'workspace.firstWay.onHint': "Когда вы впервые открываете сайт, программа запрашивает его главную страницу двумя путями и помнит лучший 6 часов. То, что отправляете вы, уходит один раз.",
+    'workspace.firstWay.onHint': "Когда вы впервые открываете сайт, программа запрашивает его главную страницу двумя путями и помнит лучший 6 часов. То, что вы вводите на сайте, дважды не отправляется.",
     'workspace.firstWay.risk': "Сайт, который открывается напрямую, видит ваш адрес, а провайдер видит имя сайта.",
     'workspace.firstWay.blocked': "Сравнивать и сайты, которые часто блокируют",
     'workspace.firstWay.blockedHint': "Провайдер увидит их имена. Без этой галочки они остаются в VPN.",
@@ -22331,6 +23376,7 @@ const messages = {
     'workspace.firstWay.keep': "Не сравнивать",
     'workspace.firstWay.kept': "Не сравнивается. Идёт по вашим обычным правилам.",
     'workspace.firstWay.again': "Сравнивать снова",
+    'workspace.firstWay.together': "Все адреса одного сайта идут одним путём. Если хотя бы одному из них новый путь не подходит, весь сайт остаётся на обычном.",
     'workspace.firstWay.failed': "Не удалось сохранить. Попробуйте ещё раз.",
     'workspace.netUi.modes.title': "Режимы сети",
     'workspace.netUi.modes.weakTitle': "Слабая связь",
@@ -22339,7 +23385,7 @@ const messages = {
     'workspace.netUi.modes.strictHint': "Ищет серверы только на веб-портах 443 и 80 без перехода на прямой путь.",
     'workspace.netUi.modes.twoTitle': "Два пути",
     'workspace.netUi.modes.twoHint': "Сравнивает два сервера параллельно и закрепляет более быстрый для каждого нужного сайта.",
-    'workspace.netUi.modes.protectedNote': "Текущая защита («Всегда скрывать мой адрес», двойная защита, цепочка или Tor) главнее этих режимов.",
+    'workspace.netUi.modes.protectedNote': "«Всегда скрывать мой адрес», двойная защита, цепочка и Tor главнее этих режимов. «Два пути» ждут и тогда, когда вы выбрали страну, сервер или страны, которых надо избегать.",
     'workspace.netUi.modes.nextConnect': "Изменения сработают при следующем подключении.",
     'workspace.netUi.modes.activeNow': "Сейчас включено: {modes}.",
     'workspace.netUi.suggest.weakTitle': "Связь кажется медленной. Включить режим «Слабая связь»?",
@@ -22438,6 +23484,7 @@ const messages = {
     'workspace.unblock.dns.confirmInSettings': "Откройте Системные настройки, найдите новый профиль и установите его.",
     'workspace.unblock.dns.removeInSettings': "Чтобы закончить, удалите профиль в Системных настройках.",
     'workspace.unblock.dns.changed': "Позже эти настройки изменила другая программа.",
+    'workspace.unblock.dns.partial': "Включён, но не для всех подключений компьютера: с тех пор появилось новое. Верните прежние настройки и включите заново.",
     'workspace.unblock.dns.recovery': "Прежние настройки не вернулись.",
     'workspace.unblock.dns.on': "Включено. Провайдер больше не видит, какие адреса вы ищете.",
     'workspace.unblock.dns.off': "Выключено. Прежние настройки вернулись.",
@@ -22586,6 +23633,48 @@ const messages = {
     'workspace.unblock.receive.risk': "Не подтверждено, что некоторые файлы от разработчиков. Их могли изменить.",
     'workspace.unblock.receive.anyway': "Всё равно сохранить",
     'workspace.unblock.receive.save': "Добавить серверы и сохранить файлы",
+    'workspace.unblock.openKit.byHand': "Версия {version} открыта. Закройте эту программу и поставьте новую на её место. На Mac перетащите её в папку «Программы».",
+    'workspace.unblock.openKit.drop': "Или перетащите файл в любое место этой страницы. Он проверяется без интернета, и ничего не запускается.",
+    'workspace.unblock.openKit.folder': "Набор для поездки лежит папкой",
+    'workspace.unblock.openKit.path': "Полный путь к папке",
+    'workspace.unblock.openKit.check': "Проверить папку",
+    'workspace.unblock.openKit.pathNeeded': "Браузер не сообщает странице, где лежит папка. Впишите или вставьте полный путь к ней.",
+    'workspace.unblock.openKit.checking': "Проверяем весь файл…",
+    'workspace.unblock.openKit.genuine': "Этот файл от разработчиков",
+    'workspace.unblock.openKit.whole': "Набор для поездки не повреждён",
+    'workspace.unblock.openKit.locked': "Если в наборе есть и ваши серверы, впишите выше его пароль и проверьте набор ещё раз.",
+    'workspace.unblock.openKit.fact.version': "Версия",
+    'workspace.unblock.openKit.fact.made': "Серверы собраны",
+    'workspace.unblock.openKit.fact.servers': "Серверы",
+    'workspace.unblock.openKit.fact.systems': "Системы",
+    'workspace.unblock.openKit.newer': "{version}, новее, чем здесь",
+    'workspace.unblock.openKit.same': "{version}, такая же, как здесь",
+    'workspace.unblock.openKit.older': "{version}, старее, чем здесь",
+    'workspace.unblock.openKit.freshServers': "{count}, свежие до {time}",
+    'workspace.unblock.openKit.oldServers': "{count}, слишком старые",
+    'workspace.unblock.openKit.noSystems': "установщиков внутри нет",
+    'workspace.unblock.openKit.listExpired': "Серверам в этом файле больше трёх дней. Большинство уже не работает, поэтому они не добавляются.",
+    'workspace.unblock.openKit.listOlder': "Вы уже открывали файл с более новыми серверами. Серверы из этого не добавляются.",
+    'workspace.unblock.openKit.update': "Обновить программу до {version}",
+    'workspace.unblock.openKit.saveMine': "Сохранить установщик {version} для этого компьютера",
+    'workspace.unblock.openKit.addServers': "Добавить серверы в запас",
+    'workspace.unblock.openKit.others': "Установщики внутри",
+    'workspace.unblock.openKit.thisComputer': "для этого компьютера",
+    'workspace.unblock.openKit.save': "Сохранить выбранные файлы",
+    'workspace.unblock.openKit.saved': "Сохранено. Чтобы установить, откройте файл сами:",
+    'workspace.unblock.openKit.savedHint': "Система может спросить, доверяете ли вы файлу, как после любой загрузки.",
+    'workspace.unblock.openKit.updateFailed': "Обновление не запустилось, ничего не изменилось. Установщик сохранён, его можно открыть самому.",
+    'workspace.unblock.openKit.added': "Добавлено в запас: {count}. В нём помещается до 200 серверов.",
+    'workspace.unblock.openKit.nothingNew': "В запасе уже есть эти серверы или более свежие.",
+    'workspace.unblock.openKit.strangers': "Их держат незнакомые люди, которые видят, какие сайты вы открываете. Перед первым подключением программа спросит вас об этом.",
+    'workspace.unblock.openKit.connect': "К подключению",
+    'workspace.unblock.openKit.err.foreign': "Этот файл не от разработчиков, или его кто-то изменил. Из него ничего не взято.",
+    'workspace.unblock.openKit.err.damaged': "Файл повредился по дороге или скопирован не полностью. Скопируйте его с флешки ещё раз.",
+    'workspace.unblock.openKit.err.unknown': "Это не файл Proxy Workbench, или его сделала более новая версия программы.",
+    'workspace.unblock.openKit.err.older': "Программа внутри старее вашей или той, которую вы уже открывали здесь. Старые версии не устанавливаются.",
+    'workspace.unblock.openKit.err.withdrawn': "Разработчики отозвали эту версию. Не устанавливайте её.",
+    'workspace.unblock.openKit.err.unreadable': "Файл или папка не читается. Проверьте путь и флешку.",
+    'workspace.unblock.openKit.err.storage': "Программа не может записать в свою папку. Ничего не изменилось.",
     'workspace.unblock.report.title': "Рассказать, что работает у моего оператора",
     'workspace.unblock.report.hint': "Короткий текст без адресов, имён и ключей. Он поможет другим выбрать рабочий способ. Сам по себе он никуда не отправляется: сначала прочитайте, потом решайте.",
     'workspace.unblock.report.country': "Страна",
@@ -22643,7 +23732,7 @@ const messages = {
     'workspace.unblock.region.ir-3': "Северо-запад",
     'workspace.unblock.region.ir-4': "Запад",
     'workspace.unblock.region.ir-5': "Восток и юго-восток",
-    'workspace.unblock.receive.file': "Файл, который вам передали (.pwopen)",
+    'workspace.unblock.receive.file': "Файл, который вам передали: .pwopen, .pwpack или .zip",
     'workspace.unblock.uploading': "Читаем файл: {done} из {total}",
     'workspace.unblock.reveal': "Показать в папке",
     'workspace.unblock.coreFile.run': "Взять из файла",
@@ -22946,8 +24035,8 @@ const messages = {
     'workspace.unblock.reach.apps': "Только программы, которые я настрою сам",
     'workspace.unblock.reach.appsHint': "Приложение покажет адрес, который нужно в них указать.",
     'workspace.unblock.reach.use': "Включить для браузера и большинства программ",
-    'workspace.unblock.reach.onSystem': "Работает для браузера и большинства программ",
-    'workspace.unblock.reach.onDevice': "Работает для всех программ на этом компьютере (VPN)",
+    'workspace.unblock.reach.onSystem': "Через VPN идут браузер и большинство программ. Игры и звонки могут идти мимо.",
+    'workspace.unblock.reach.onDevice': "Через VPN идёт весь компьютер",
     'workspace.unblock.reach.refused': "Разрешение не дано, поэтому ничего не изменилось. Снова выбрано «Браузер и большинство программ»: пароль для этого не нужен.",
     'workspace.unblock.mine.title': "У меня есть свой прокси",
     'workspace.unblock.mine.hint': "Вставьте один или несколько, по одному в строке, как вам их дали: адрес:порт:логин:пароль, логин:пароль@адрес:порт или адрес:порт.",
@@ -22960,7 +24049,7 @@ const messages = {
     'workspace.unblock.mine.kind': "Какого вида эти прокси ({count})? Это написано на странице продавца.",
     'workspace.unblock.mine.list': "Или возьмите из «Моих прокси»",
     'workspace.unblock.mine.all': "Все ({count})",
-    'workspace.unblock.mine.use': "Проверить и подключиться",
+    'workspace.unblock.mine.use': "Проверить и подключить",
     'workspace.unblock.err.proxySilent': "Этот прокси не отвечает. Проверьте адрес и порт или спросите продавца.",
     'workspace.unblock.err.ownProxies': "«Мои прокси» сейчас нельзя прочитать. Откройте там хранилище паролей и повторите.",
     'workspace.unblock.ev.siteStopped': "Сайт перестал открываться",
@@ -23031,7 +24120,7 @@ const messages = {
     'shell.gatewayIsOff': "Выключен",
     'shell.moreDetails': "Подробнее",
     'workspace.unblock.ev.pastStopped': "Обход без сервера остановлен: вы выбрали скрывать адрес",
-    'workspace.unblock.home.signInClosed': "Эта сеть сначала просит войти или оплатить доступ, а интернет закрыт, чтобы скрыть ваш адрес. Нажмите «Отключить», войдите в сеть и подключитесь снова.",
+    'workspace.unblock.home.signInClosed': "Эта сеть сначала просит войти или оплатить доступ, а интернет закрыт, чтобы скрыть ваш адрес. Нажмите «Открыть страницу входа»: откроется только она, а дальше программа продолжит сама.",
     'workspace.unblock.bare.change': "Изменить настройку",
     'workspace.unblock.bare.device': "«Весь компьютер» работает только через сервер.",
     'workspace.unblock.bare.kill': "Вы выбрали не выходить в интернет без рабочего сервера, поэтому без него сайты не откроются.",
@@ -23168,6 +24257,8 @@ const messages = {
     'workspace.unblock.move.left.access_keys': "Ключи доступа к облачным хостерам",
     'workspace.unblock.move.left.home_exit': "Коды своих устройств для выхода через дом: они ведут на этот компьютер",
     'workspace.unblock.move.left.guests': "Приглашения для близких: они ведут на этот компьютер",
+    'workspace.unblock.move.left.home_door': "Приглашения к порту этого компьютера",
+    'workspace.unblock.move.left.home_devices': "Устройства с файлами WireGuard для этого компьютера",
     'workspace.unblock.move.left.programs': "Tor и другие дополнительные программы",
     'workspace.unblock.move.left.ssh_key': "Файл SSH-ключа вашего сервера: скопируйте его сами",
     'workspace.unblock.move.left.locked': "«Мои прокси»: откройте их паролем и сделайте файл ещё раз",
@@ -23449,10 +24540,10 @@ const messages = {
     'workspace.unblock.apple.auto': "VPN с автосменой сервера",
     'workspace.unblock.apple.own': "Встроенный VPN",
     'workspace.unblock.apple.server': "Ваш сервер IKEv2",
-    'workspace.unblock.apple.home': "Домашний Wi-Fi",
+    'workspace.unblock.apple.home': "Домашний Wi‑Fi",
     'workspace.unblock.apple.proxy': "Через этот компьютер",
     'workspace.unblock.apple.recommended': "Без своего сервера рекомендуем sing-box",
-    'workspace.unblock.apple.scan': "На iPhone или iPad установите бесплатный sing-box. В приложении откройте «Новый профиль» → «Сканировать QR-код». Сохраните профиль и разрешите VPN.",
+    'workspace.unblock.apple.scan': "На iPhone или iPad установите бесплатный sing-box. В приложении откройте «Новая конфигурация» → «Сканировать QR-код». Сохраните её и разрешите VPN.",
     'workspace.unblock.apple.public': "Работает без компьютера. Список обновляется сам. Владельцы открытых серверов могут видеть, какие сайты вы посещаете.",
     'workspace.unblock.apple.tv': "Apple TV с tvOS 17 или новее может взять этот профиль с iPhone или iPad.",
     'workspace.unblock.apple.mac': "На Mac скопируйте ссылку в новый профиль sing-box типа Remote.",
@@ -23500,7 +24591,7 @@ const messages = {
     'workspace.unblock.winhot.hidden': "Раздача включена. Чтобы увидеть новый пароль, выключите раздачу и включите снова.",
     'workspace.unblock.winhot.wait': "Ждём ответа Windows…",
     'workspace.unblock.winhot.admin': "Для раздачи нужны права администратора. Закройте Proxy Workbench и запустите от имени администратора.",
-    'workspace.unblock.winhot.vpn': "Подключитесь через сервер. Включите «Весь компьютер» и «Всегда скрывать мой адрес». Уберите исключения для программ.",
+    'workspace.unblock.winhot.vpn': "Подключитесь через сервер, не через Tor. Включите «Весь компьютер» и «Всегда скрывать мой адрес», для сайтов выберите «Все» и уберите исключения для программ. Выключите «Открывать сайты без сервера, когда этого достаточно».",
     'workspace.unblock.winhot.adapter': "Windows не может раздать этот VPN по Wi-Fi. Проверьте, включён ли Wi-Fi и поддерживает ли адаптер мобильную точку доступа.",
     'workspace.unblock.winhot.busy': "Раздача или Wi-Fi Direct уже заняты. Повторите попытку, когда они освободятся.",
     'workspace.unblock.winhot.unsupported': "Для временной сети Wi-Fi нужна Windows 11 24H2 или новее.",
@@ -23512,7 +24603,7 @@ const messages = {
     'workspace.unblock.devices.tv2Hint': "PlayStation, Nintendo Switch. Пока этот компьютер включён",
     'workspace.unblock.devices.tv1': "Телевизор с Android TV или Google TV",
     'workspace.unblock.devices.tv1Hint': "Поставьте на него наше приложение. Компьютер потом не нужен",
-    'workspace.unblock.devices.tv3': "Другой телевизор или Xbox",
+    'workspace.unblock.devices.tv3': "Samsung, LG, другой телевизор или Xbox",
     'workspace.unblock.devices.tv3Hint': "В них нельзя указать прокси. Покажите на них экран компьютера",
     'workspace.unblock.devices.start': "Показать адрес и порт",
     'workspace.unblock.devices.address': "Адрес",
@@ -23521,7 +24612,8 @@ const messages = {
     'workspace.unblock.devices.t2': "Введите этот адрес и порт. Если спросят имя и пароль, оставьте их пустыми.",
     'workspace.unblock.devices.t3': "Запустите там проверку интернета и посмотрите сюда: появится вопрос.",
     'workspace.unblock.devices.goes': "Магазин, видео и загрузки пойдут через компьютер. Сама игра по сети обычно идёт мимо него: для неё выберите «Любой телевизор или приставка через этот компьютер».",
-    'workspace.unblock.devices.offLater': "Когда компьютер выключен, у приставки не будет интернета. Тогда выключите прокси в её настройках.",
+    'workspace.unblock.devices.sitesOnly': "Сейчас проходят только сайты и Telegram. Для остального подключитесь через сервер и для сайтов выберите «Все».",
+    'workspace.unblock.devices.offLater': "Когда компьютер выключен, у приставки или телевизора не будет интернета. Тогда выключите прокси в их настройках.",
     'workspace.unblock.devices.viaRouter': "Подключить всё через роутер",
     'workspace.unblock.devices.a1': "Скачайте приложение на этот компьютер и перенесите на флешку. На телевизоре нужен Android 8 или новее.",
     'workspace.unblock.devices.a2': "Вставьте флешку в телевизор, откройте файл и разрешите установку.",
@@ -23638,8 +24730,8 @@ const messages = {
     'workspace.unblock.step.warp': "Пробуем WARP",
     'workspace.unblock.step.percent': "{percent}%",
     'workspace.unblock.more.ask': "Есть ещё два способа",
-    'workspace.unblock.more.tor': "Если всё быстрое здесь закрыто, приложение подключится через сеть Tor. Её держат добровольцы. Она медленнее, и ваша сеть может её заметить. Для этого приложение скачает ещё {size}.",
-    'workspace.unblock.more.torHere': "Если всё быстрое здесь закрыто, приложение подключится через сеть Tor. Её держат добровольцы. Она медленнее, и ваша сеть может её заметить.",
+    'workspace.unblock.more.tor': "Если обычные серверы не ответят, приложение попробует запасной путь, сеть Tor. Она медленнее, ваша сеть может её заметить, и для неё скачается {size}.",
+    'workspace.unblock.more.torHere': "Если обычные серверы не ответят, приложение попробует запасной путь, сеть Tor. Она медленнее, и ваша сеть может её заметить.",
     'workspace.unblock.more.warp': "Попробовать ещё WARP компании Cloudflare. Я принимаю её условия.",
     'workspace.unblock.more.yes': "Попробовать",
     'workspace.unblock.more.help': "Попробовать Tor и WARP",
@@ -23653,7 +24745,7 @@ const messages = {
     'workspace.unblock.warp.autoHint': "Этой галочкой вы принимаете условия Cloudflare. Компания видит ваш настоящий адрес.",
     'workspace.unblock.job.tor': "Скачиваем Tor…",
     'workspace.unblock.home.troubleWhy': "Интернет есть, но сеть закрыла все найденные серверы.",
-    'workspace.unblock.home.signIn': "Эта сеть сначала просит войти или оплатить доступ. Откройте любой сайт в браузере и сделайте это: поиск продолжится сам.",
+    'workspace.unblock.home.signIn': "Эта сеть сначала просит войти или оплатить доступ. Нажмите «Открыть страницу входа»: после входа поиск продолжится сам.",
     'workspace.unblock.home.namesOnly': "Сеть отвечает, но не пропускает ни один сайт. Возможно, здесь открываются только разрешённые. Подключитесь к другой сети, и поиск начнётся сам.",
     'workspace.unblock.home.freeServer': "Бесплатный сервер",
     'workspace.unblock.home.countryUnchecked': "Страна пока не проверена",
@@ -23699,8 +24791,8 @@ const messages = {
     'workspace.unblock.ev.networkStrange': "Незнакомая сеть. VPN сам не включился",
     'workspace.unblock.err.noCalls': "Ни один из рабочих серверов сейчас не пропускает игры и звонки. Выберите другую страну или добавьте свой сервер.",
     'workspace.unblock.err.otherVpnOn': "На компьютере уже включён другой VPN. Если он рабочий, оставьте его и подключите только браузер. Если нет, выключите его и повторите.",
-    'workspace.unblock.home.workVpnFree': "Включён ещё один VPN. Если он рабочий, укажите рабочие сайты: сейчас они идут через чужой сервер.",
-    'workspace.unblock.home.workVpn': "Включён ещё один VPN. Если он рабочий, укажите рабочие сайты: сейчас они идут через сервер.",
+    'workspace.unblock.home.workVpnFree': "Включён ещё один VPN. Если он рабочий, укажите рабочие сайты: сейчас они идут через чужой сервер. Если нет, выключите его.",
+    'workspace.unblock.home.workVpn': "Включён ещё один VPN. Если он рабочий, укажите рабочие сайты: сейчас они идут через сервер. Если нет, выключите его.",
     'workspace.unblock.home.workSites': "Указать рабочие сайты",
     'workspace.unblock.home.clockOpen': "Открыть дату и время",
     'workspace.unblock.home.clock': "Дата или время на компьютере неверны: сейчас на нём {now}. Поэтому сайты и серверы не отвечают. Исправьте и попробуйте ещё раз.",
@@ -23833,7 +24925,7 @@ const messages = {
     'workspace.unblock.shield.route': "Двойная защита: {entry} → {exit}",
     'workspace.unblock.seal.title': "Закрытая",
     'seal.new': "Новое",
-    'seal.discover': "Закрытая защита: скрыть сайты от сервера",
+    'seal.discover': "Чтобы владелец не видел ваши сайты: закрытая защита",
     'seal.checkHint': "Скрыть открываемые сайты от этого сервера: включите закрытую защиту",
     'workspace.unblock.seal.text': "Бесплатный сервер и за ним сеть Cloudflare. Владелец сервера не видит, какие сайты вы открываете, а Cloudflare не видит ваш адрес.",
     'workspace.unblock.seal.kind': "Закрытая",
@@ -23858,7 +24950,7 @@ const messages = {
     'workspace.unblock.seal.none': "Пока закрытой защиты нет: не нашёлся рабочий сервер с UDP и выходом через Cloudflare. Попробуйте ещё раз или выберите один сервер.",
     'workspace.unblock.seal.noneKept': "Пока закрытой защиты нет: не нашёлся рабочий сервер с UDP и выходом через Cloudflare. Попробуйте ещё раз.",
     'workspace.unblock.seal.closed': "Закрытый путь прервался, поэтому трафик остановлен. Приложение ищет другой первый сервер.",
-    'workspace.unblock.seal.closedWhole': "Закрытый путь прервался, поэтому трафик остановлен. Чтобы искать снова, нажмите «Отключить», потом «Подключить». В промежутке сайты видят ваш адрес.",
+    'workspace.unblock.seal.closedWhole': "Закрытый путь прервался, поэтому связь закрыта. Чтобы искать снова, нажмите «Отключить: сайты увидят ваш адрес», потом «Подключить». Сначала закройте важные страницы: в промежутке сайты видят ваш адрес.",
     'workspace.unblock.seal.limits': "Cloudflare это одна компания, и она видит открываемые сайты, но без вашего адреса. Некоторые сайты не пускают адреса WARP или чаще просят проверки. Провайдер всё равно видит, что используется VPN. Работает медленнее, чем через один сервер.",
     'workspace.unblock.seal.way.label': "Путь до сервера",
     'workspace.unblock.seal.way.checked': "Путь до сервера зашифрован, и его подлинность проверяется",
@@ -23897,7 +24989,7 @@ const messages = {
     'workspace.unblock.shield.noneKept': "Пока двойной защиты нет: не нашлись два сервера, которые работают вместе. Попробуйте ещё раз.",
     'workspace.unblock.shield.noTor': "Tor здесь сейчас не работает, и ничего другого вместо него не включено.",
     'workspace.unblock.shield.closed': "Ни одна пара серверов сейчас не работает, поэтому связь закрыта. Приложение ищет новую пару.",
-    'workspace.unblock.shield.closedWhole': "Ни одна пара серверов сейчас не работает, поэтому связь закрыта. Новую пару можно найти только заново: нажмите «Отключить», потом «Подключить». В промежутке сайты видят ваш адрес.",
+    'workspace.unblock.shield.closedWhole': "Ни одна пара серверов сейчас не работает, поэтому связь закрыта. Чтобы найти новую пару, нажмите «Отключить: сайты увидят ваш адрес», потом «Подключить». Сначала закройте важные страницы: в промежутке сайты видят ваш адрес.",
     'workspace.unblock.shield.consent': "Для двойной защиты нужны два сервера. Бесплатные серверы других людей вы не разрешили, а двух своих пока нет.",
     'workspace.unblock.shield.now.chain': "Через вашу цепочку серверов. Как пару приложение её не проверяло",
     'workspace.unblock.shield.proving': "Проверяем эту пару серверов…",
@@ -23969,7 +25061,7 @@ const messages = {
     'workspace.unblock.places.step.noneNamed': "не сработали",
     'workspace.unblock.places.updating': "Списки обновляются, стран станет больше. Сейчас: {count}",
     'workspace.unblock.places.updated': "Списки обновлены: {time} · стран: {count}",
-    'workspace.unblock.places.counts': "рабочих {checked} · в списках {listed}",
+    'workspace.unblock.places.counts': "рабочих {checked} из {listed}",
     'workspace.unblock.places.listed': "В списках: {count}",
     'workspace.unblock.places.order.label': "Порядок стран",
     'workspace.unblock.places.order.speed': "Быстрые",
@@ -24125,16 +25217,16 @@ const messages = {
     'workspace.unblock.own.check': "Проверить и подключить",
     'workspace.unblock.own.else': "Что ещё подойдёт",
     'workspace.unblock.own.elseText': "Ссылки VLESS, Trojan и Shadowsocks, а также ссылки на подписку. Вставьте их в то же поле.",
-    'workspace.unblock.wgConf.link': "Есть файл .conf",
-    'workspace.unblock.wgConf.title': "Файл WireGuard (.conf)",
-    'workspace.unblock.wgConf.hint': "Выберите файл WireGuard или AmneziaWG (.conf) или перетащите его сюда. Владелец этого сервера увидит, какие сайты вы открываете. Ключи скрыты и не попадают в журнал.",
-    'workspace.unblock.wgConf.drop': "Перетащите файл .conf сюда или выберите его на компьютере",
-    'workspace.unblock.wgConf.choose': "Выбрать файл .conf",
+    'workspace.unblock.wgConf.link': "Есть файл .conf или .ovpn",
+    'workspace.unblock.wgConf.title': "Файл VPN: WireGuard (.conf) или OpenVPN (.ovpn)",
+    'workspace.unblock.wgConf.hint': "Выберите файл WireGuard, AmneziaWG (.conf) или OpenVPN (.ovpn) либо перетащите его сюда. Владелец этого сервера увидит, какие сайты вы открываете. Ключи скрыты и не попадают в журнал.",
+    'workspace.unblock.wgConf.drop': "Перетащите файл .conf или .ovpn сюда или выберите его на компьютере",
+    'workspace.unblock.wgConf.choose': "Выбрать файл VPN",
     'workspace.unblock.wgConf.otherFile': "Выбрать другой файл",
     'workspace.unblock.wgConf.countryUnknown': "Не определена без сети",
     'workspace.unblock.wgConf.alreadyAdded': "Этот сервер уже есть в списке.",
     'workspace.unblock.wgConf.serverCount': "Серверов в файле: {count}",
-    'workspace.unblock.wgConf.err.ext': "Выберите файл с расширением .conf.",
+    'workspace.unblock.wgConf.err.ext': "Выберите файл с расширением .conf или .ovpn.",
     'workspace.unblock.wgConf.err.empty': "Выбранный файл пуст.",
     'workspace.unblock.wgConf.err.large': "Файл слишком большой для настроек WireGuard (не больше 256 КБ).",
     'workspace.unblock.wgConf.err.manyFiles': "Выберите или перетащите только один файл .conf.",
@@ -24147,6 +25239,60 @@ const messages = {
     'workspace.unblock.wgConf.err.address': "В поле Address или AllowedIPs указан неверный адрес.",
     'workspace.unblock.wgConf.err.endpoint': "В секции [Peer] нет поля Endpoint или в нём указан неверный адрес сервера или порт.",
     'workspace.unblock.wgConf.err.settings': "Не удалось прочитать часть параметров WireGuard. Проверьте DNS, MTU и дополнительные поля.",
+    'workspace.unblock.ovpn.ask': "Этот VPN просит имя и пароль. Их даёт тот, кто прислал файл: работа, университет или VPN-сервис. Программа хранит их вместе с сервером.",
+    'workspace.unblock.ovpn.askKey': "Ключ в этом файле закрыт паролем. Введите его один раз: программа сохранит открытый ключ вместе с сервером.",
+    'workspace.unblock.ovpn.user': "Имя для этого VPN",
+    'workspace.unblock.ovpn.password': "Пароль для этого VPN",
+    'workspace.unblock.ovpn.keyPassword': "Пароль от ключа в файле",
+    'workspace.unblock.ovpn.note.name_not_checked': "Программа проверяет, кто подписал сертификат сервера, но не имя в нём.",
+    'workspace.unblock.ovpn.note.old_cipher': "В файле указан устаревший шифр. Программа предложит серверу современные.",
+    'workspace.unblock.ovpn.note.many_servers': "В файле очень много адресов. Программа взяла первые 32.",
+    'workspace.unblock.ovpn.note.inside': "Возможно, файл ведёт только в закрытую сеть, например рабочую. Тогда обычные сайты через него не откроются, и программа скажет, что сервер не отвечает.",
+    'workspace.unblock.ovpn.err.one': "Выберите один файл .ovpn. Вместе с ним можно выбрать его файлы .crt и .key.",
+    'workspace.unblock.ovpn.err.large': "Эти файлы слишком большие для VPN (вместе не больше 256 КБ).",
+    'workspace.unblock.ovpn.err.script': "Этот файл хочет запускать программы на вашем компьютере. Программа так не делает и файл не взяла. Попросите файл без строк «up», «down» и «plugin».",
+    'workspace.unblock.ovpn.err.tap': "Этот файл для целой виртуальной сети (tap). Программа умеет только обычный интернет (tun). Попросите файл с «dev tun».",
+    'workspace.unblock.ovpn.err.staticKey': "Этот файл работает на одном общем ключе без сертификатов. Новые версии OpenVPN его тоже не принимают: если ключ утечёт, прочитают и старые соединения. Попросите файл с сертификатами.",
+    'workspace.unblock.ovpn.err.serverFile': "Это файл сервера, а не клиента. Попросите у владельца файл для клиента.",
+    'workspace.unblock.ovpn.err.keyElsewhere': "Ключ для этого VPN лежит на карте, токене или в самой системе, и программа не может его взять. Для этого файла подойдёт приложение OpenVPN.",
+    'workspace.unblock.ovpn.err.throughProxy': "Этот файл идёт к серверу через другой прокси. Для OpenVPN программа так не умеет. Попросите файл без «http-proxy» и «socks-proxy».",
+    'workspace.unblock.ovpn.err.code': "Этот VPN при каждом входе просит одноразовый код. Спрашивать его программа пока не умеет. Для этого файла подойдёт приложение OpenVPN.",
+    'workspace.unblock.ovpn.err.setting': "Программа не умеет то, что просит строка «{name}» в этом файле, а без неё сервер нас не поймёт. Попросите файл без этой строки.",
+    'workspace.unblock.ovpn.err.settings': "В этом файле есть строки, которых программа не знает. Попросите обычный файл для OpenVPN Connect.",
+    'workspace.unblock.ovpn.err.files': "Части этого VPN лежат в других файлах (.crt, .key, .pem). Выберите их все сразу вместе с файлом .ovpn.",
+    'workspace.unblock.ovpn.err.certificate': "Сертификат в этом файле повреждён. Попросите файл ещё раз.",
+    'workspace.unblock.ovpn.err.expired': "Сертификат в этом файле действовал до {date}. Попросите новый файл.",
+    'workspace.unblock.ovpn.err.key': "Ключ в этом файле повреждён или от другого сертификата. Попросите файл ещё раз.",
+    'workspace.unblock.ovpn.err.keyPassword': "Этот пароль не подходит к ключу в файле. Проверьте его и попробуйте ещё раз.",
+    'workspace.unblock.ovpn.err.login': "Введите и имя, и пароль для этого VPN.",
+    'workspace.unblock.ovpn.err.noServer': "В этом файле нет адреса сервера или он неверный.",
+    'workspace.unblock.ovpn.err.notFile': "Это не похоже на файл OpenVPN.",
+    'workspace.unblock.ovpn.err.damaged': "Файл обрезан или повреждён. Попросите его ещё раз.",
+    'workspace.unblock.ovpn.err.tlsKey': "Общий ключ в этом файле (tls-auth или tls-crypt) повреждён. Попросите файл ещё раз.",
+    'workspace.unblock.ovpn.err.cipher': "Этот сервер просит шифр, которого в программе нет. Попросите владельца разрешить AES-256-GCM.",
+    'workspace.unblock.openLink.title': "Добавить сервер из ссылки?",
+    'workspace.unblock.openLink.hint': "Вы открыли ссылку с сервером. Пока вы не выбрали, ничего не добавлено. Владелец сервера увидит, какие сайты вы открываете, поэтому берите ссылки только у тех, кому доверяете.",
+    'workspace.unblock.openLink.connect': "Добавить и подключить",
+    'workspace.unblock.openLink.no': "Не добавлять",
+    'workspace.unblock.openLink.gone': "Ссылки здесь уже нет. Откройте её ещё раз в чате или на сайте.",
+    'workspace.unblock.openLink.subscription': "Эта ссылка ведёт к списку серверов. Скопируйте её и вставьте в поле для своих серверов.",
+    'workspace.unblock.openLink.more': "И ещё {count}.",
+    'workspace.unblock.openLink.unverified': "Трафик шифруется, но проверить, что это именно тот сервер, программа не может.",
+    'workspace.unblock.openLink.plain': "Путь до этого сервера не шифруется. Провайдер и все по дороге увидят, какие сайты вы открываете.",
+    'workspace.unblock.links.title': "Открывать ссылки на серверы в этой программе",
+    'workspace.unblock.links.hint': "Сервер часто присылают ссылкой в чате или публикуют на сайте. С этим переключателем она откроется здесь одним нажатием. Программа покажет сервер и спросит, прежде чем что-то добавить.",
+    'workspace.unblock.links.switch': "Открывать ссылки нажатием",
+    'workspace.unblock.links.on': "Включено",
+    'workspace.unblock.links.off': "Выключено",
+    'workspace.unblock.links.moved': "Выключено: программа теперь лежит в другом месте. Включите ещё раз.",
+    'workspace.unblock.links.portable': "Это переносимая копия. Она ничего не записывает в систему, поэтому ссылки открывает только установленная программа.",
+    'workspace.unblock.links.bundle': "Это работает в установленной программе для macOS.",
+    'workspace.unblock.links.system': "Эта система не даёт программе открывать ссылки.",
+    'workspace.unblock.links.failed': "Система не дала программе это изменить. Всё осталось как было.",
+    'workspace.unblock.links.other': "Эти ссылки уже открываются в другой программе и останутся у неё: {kinds}.",
+    'workspace.unblock.links.kinds': "Откроются здесь: {kinds}",
+    'workspace.unblock.links.leaves': "Запись делается только для вашей учётной записи на этом компьютере. Выключите переключатель, и её не станет.",
+    'workspace.unblock.err.ovpnFile': "Это файл OpenVPN. Сохраните текст в файл с расширением .ovpn и выберите его на странице «Интернет», кнопка «Есть файл .conf или .ovpn». Там программа спросит пароль или скажет, что не так.",
     'workspace.unblock.ways.w.own': "Поднять свой сервер",
     'workspace.unblock.ways.w.invite': "Интернет от близкого",
     'workspace.unblock.ways.w.help': "Поделиться своим интернетом",
@@ -24156,7 +25302,7 @@ const messages = {
     'workspace.unblock.firstrun.openConnect': "Перейти к подключению",
     'workspace.unblock.firstrun.clearSearch': "Показать все страны",
     'workspace.unblock.firstrun.allowFree': "Подключить бесплатно",
-    'workspace.unblock.firstrun.familyEmpty': "Пока нет сервера для передачи. Сначала поделитесь своим интернетом или добавьте сервер.",
+    'workspace.unblock.firstrun.familyEmpty': "Своего сервера для передачи пока нет. Бесплатные серверы можно передать по домашнему Wi-Fi, это ниже. Или поделитесь своим интернетом.",
     'workspace.unblock.firstrun.ipNeedConnect': "Сначала подключитесь на главной странице, потом можно взять другой адрес.",
     'workspace.unblock.firstrun.openGateway': "Открыть шлюз",
     'workspace.unblock.home.strangersOff': "Бесплатные серверы вы не разрешили, а без них сайты здесь не открылись.",
@@ -24313,13 +25459,18 @@ const messages = {
     'workspace.unblock.check.next': "Другой сервер",
     'workspace.unblock.check.connect': "Подключиться",
     'workspace.unblock.check.whole': "Включить «Весь компьютер»",
+    'workspace.unblock.desktopWay.none': "Настройки прокси этого рабочего стола не сработали, поэтому браузеры идут мимо VPN.",
+    'workspace.unblock.desktopWay.this': "На этом рабочем столе VPN сам работает только в {names}.",
+    'workspace.unblock.desktopWay.other': "{browser} на этом рабочем столе идёт мимо VPN.",
+    'workspace.unblock.desktopWay.window': "Открыть {browser} через VPN",
+    'workspace.unblock.desktopWay.windowHint': "Отдельное окно без ваших вкладок и закладок. После отключения сайты в нём не откроются.",
     'workspace.unblock.check.again': "Проверить ещё раз",
     'workspace.unblock.check.moved': "С тех пор подключение изменилось. Проверьте ещё раз.",
     'workspace.unblock.check.nextFailed': "Перейти на другой сервер не получилось. Попробуйте ещё раз.",
-    'workspace.unblock.check.real': "Вы не подключены, а в настройках включено «Всегда скрывать мой адрес». Эта проверка покажет ваш настоящий адрес сервисам, которые названы ниже. Сначала подключитесь или нажмите кнопку, если вас это устраивает.",
+    'workspace.unblock.check.real': "Вы не подключены, а в настройках выбрано скрывать ваш адрес. Эта проверка покажет ваш настоящий адрес сервисам, которые названы ниже. Сначала подключитесь или нажмите кнопку, если вас это устраивает.",
     'workspace.unblock.check.cost': "Одна проверка загружает до 25 МБ.",
     'workspace.unblock.check.who': "Кого мы спрашиваем",
-    'workspace.unblock.check.whoText': "Скорость: Cloudflare. Адрес и списки: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de и Tor Project. Имена сайтов: bash.ws. Они видят адрес, который проверяется. Какие сайты вы открываете, они не узнают.",
+    'workspace.unblock.check.whoText': "Скорость: Cloudflare. Адрес и списки: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de и Tor Project. Адрес в браузере: Cloudflare (STUN). Имена сайтов: bash.ws. Они видят адрес, который проверяется. Какие сайты вы открываете, они не узнают.",
     'shell.checkRun': "Проверить скорость и чистоту",
     'shell.checking': "Проверяем…",
     'shell.checkCost': "До 1 МБ на каждый",
@@ -24380,7 +25531,7 @@ const messages = {
     'tray.noticeHome': "Вы в своей сети. VPN выключился сам.",
     'a11y.skipToMain': "Перейти к основному содержимому",
     'workspace.gameUi.title': "Игры",
-    'workspace.gameUi.lead': "Проверьте UDP и NAT, сравните пинг до и после и удерживайте один сервер во время игры.",
+    'workspace.gameUi.lead': "Проверьте, пройдут ли игра и голосовой чат, сравните задержку до и после и не меняйте сервер во время игры.",
     'workspace.gameUi.cancel': "Отмена",
     'workspace.gameUi.running': "Проверяем…",
     'workspace.gameUi.cancelled': "Отменено.",
@@ -24388,7 +25539,7 @@ const messages = {
     'workspace.gameUi.no': "Нет",
     'workspace.gameUi.ms': "{value} мс",
     'workspace.gameUi.mode.title': "Режим «Игра»",
-    'workspace.gameUi.mode.toggle': "Не менять сервер без нужды и не предлагать неподходящий NAT",
+    'workspace.gameUi.mode.toggle': "Не менять сервер, пока он работает, и не предлагать те, что не подходят для игр",
     'workspace.gameUi.mode.hint': "Сначала выключен. Если сервер замолчал совсем, защита остаётся включённой, а вы выбираете действие.",
     'workspace.gameUi.mode.active': "Режим «Игра» действует для текущего подключения.",
     'workspace.gameUi.mode.saved': "Режим «Игра» включится при следующем подключении.",
@@ -24399,21 +25550,21 @@ const messages = {
     'workspace.gameUi.silent.wait': "Подождать",
     'workspace.gameUi.silent.stop': "Отключиться",
     'workspace.gameUi.nat.title': "Проверка NAT и UDP",
-    'workspace.gameUi.nat.hint': "Спрашивает два STUN-сервера через текущее подключение (до 5 секунд). Ваш адрес скрыт за сервером.",
+    'workspace.gameUi.nat.hint': "Отправляет два коротких вопроса через сервер (до 5 секунд). Отвечающие видят адрес сервера, а не ваш.",
     'workspace.gameUi.nat.run': "Проверить NAT",
     'workspace.gameUi.nat.other': "Выбрать подходящий сервер",
-    'workspace.gameUi.nat.cone': "Подходит для сетевых игр (конусный NAT, UDP проходит).",
-    'workspace.gameUi.nat.unknown': "UDP проходит, но ответил только один STUN-сервер. Тип NAT неясен.",
-    'workspace.gameUi.nat.symmetric': "Обнаружен симметричный NAT. Этот сервер не подходит для сетевых игр.",
-    'workspace.gameUi.nat.blocked': "UDP через этот сервер не проходит. Сетевые игры здесь не заработают.",
-    'workspace.gameUi.nat.udp': "UDP проходит",
+    'workspace.gameUi.nat.cone': "Подходит для игр по сети и голосового чата.",
+    'workspace.gameUi.nat.unknown': "Данные игр проходят, но из двух проверочных серверов ответил только один. Хватит ли этого для игр по сети, неясно.",
+    'workspace.gameUi.nat.symmetric': "Для игр по сети этот сервер не подходит: другие игроки не смогут подключиться к вам напрямую.",
+    'workspace.gameUi.nat.blocked': "Данные игр через этот сервер не проходят. Игры по сети здесь не заработают.",
+    'workspace.gameUi.nat.udp': "Данные игр проходят (UDP)",
     'workspace.gameUi.nat.replies': "Ответило серверов",
     'workspace.gameUi.nat.elapsed': "Время проверки",
     'workspace.gameUi.nat.failed': "Не удалось проверить NAT.",
     'workspace.gameUi.ping.title': "Пинг до и после",
-    'workspace.gameUi.ping.hint': "Измеряет медиану задержки, разброс и потери через сервер. Без согласия используется только прошлый замер.",
-    'workspace.gameUi.ping.agree': "Разрешить прямой замер до сравнения (STUN-серверы увидят мой адрес)",
-    'workspace.gameUi.ping.hiddenNote': "Прямой замер недоступен, пока включено «Всегда скрывать мой адрес» или двойная защита.",
+    'workspace.gameUi.ping.hint': "Сравнивает обычную задержку, её скачки и потери без VPN и через сервер. Без вашего согласия берётся прошлый замер.",
+    'workspace.gameUi.ping.agree': "Разрешить короткий замер без VPN (проверочные серверы увидят мой адрес)",
+    'workspace.gameUi.ping.hiddenNote': "Прямой замер недоступен, пока включено «Всегда скрывать мой адрес», «Не выходить в интернет, если связь пропала» или усиленная защита.",
     'workspace.gameUi.ping.run': "Измерить пинг",
     'workspace.gameUi.ping.better': "Стало лучше",
     'workspace.gameUi.ping.worse': "Стало хуже",
@@ -24429,7 +25580,7 @@ const messages = {
     'workspace.gameUi.ping.sourceNone': "нет замера",
     'workspace.gameUi.ping.none': "нет",
     'workspace.gameUi.ping.noReply': "нет ответа",
-    'workspace.gameUi.ping.metrics': "{delay} медиана, {spread} разброс, {loss} потерь",
+    'workspace.gameUi.ping.metrics': "обычно {delay}, скачки {spread}, потери {loss}",
     'workspace.gameUi.ping.failed': "Не удалось измерить пинг.",
     'workspace.gameUi.mc.title': "Готовое правило Minecraft",
     'workspace.gameUi.mc.hint': "Пускает Minecraft и лаунчер напрямую, остальное идёт через VPN. Защита всегда главнее.",
@@ -24454,6 +25605,8 @@ const messages = {
     'workspace.gameUi.err.tooManyDomains': "Можно добавить до 20 доменов серверов.",
     'workspace.gameUi.err.busy': "Другая проверка уже идёт. Подождите немного.",
     'workspace.gameUi.invite.title': "Пригласить друга в Minecraft",
+    'workspace.gameUi.invite.lead': "Друг получит одно сообщение, и мир сам появится у него в игре. Proxy Workbench нужен на обоих компьютерах.",
+    'workspace.gameUi.invite.friend': "Пригласить друга",
     'workspace.gameUi.invite.hint': "Создаёт приглашение на один порт для Minecraft Java или Bedrock. Сам WireGuard порты не ограничивает. До подключения разрешите в сетевом экране этого компьютера только выбранные порты.",
     'workspace.gameUi.invite.preset': "Издание игры",
     'workspace.gameUi.invite.java': "Minecraft Java (TCP 25565)",
@@ -24718,6 +25871,9 @@ const messages = {
     'alltools.tripkit.title': "Набор перед поездкой",
     'alltools.tripkit.line': "Серверы, установщики, профиль для iPhone и памятка",
     'alltools.tripkit.words': "поездка набор офлайн архив zip папка страна",
+    'alltools.openfile.title': "Открыть файл с флешки",
+    'alltools.openfile.line': "Новая версия и свежие серверы без интернета",
+    'alltools.openfile.words': "флешка файл офлайн pwpack pwopen zip набор обновление без github без интернета",
     'workspace.unblock.tripkit.title': "Набор перед поездкой",
     'workspace.unblock.tripkit.hint': "Выберите страну, чтобы собрать в папку или архив свежие подписанные серверы, нужные установщики, профили для iPhone и памятку. Размер виден до скачивания.",
     'workspace.unblock.tripkit.country': "Страна поездки",
@@ -24808,6 +25964,540 @@ const messages = {
     'workspace.unblock.homegw.issue.failed': "Система не приняла настройки, всё осталось как было. Попробуйте ещё раз, а если повторится, напишите нам.",
     'workspace.unblock.printer.title': "Принтер дома",
     'workspace.unblock.printer.closed': "Местный доступ закрыт, поэтому компьютер до него не достаёт. Нажмите, чтобы открыть",
+    'workspace.unblock.phase.paused': "Пауза",
+    'workspace.unblock.pause.title': "Пауза",
+    'workspace.unblock.pause.how': "Для банка или магазина, который не принимает VPN. Сайты открываются напрямую и видят ваш адрес. Потом VPN включится сам.",
+    'workspace.unblock.pause.m5': "5 минут",
+    'workspace.unblock.pause.m15': "15 минут",
+    'workspace.unblock.pause.m60': "1 час",
+    'workspace.unblock.pause.ask': "Вы включили защиту. Во время паузы сайты будут видеть адрес этого компьютера. Поставить VPN на паузу?",
+    'workspace.unblock.pause.yes': "Поставить на паузу",
+    'workspace.unblock.pause.until': "Пауза до {time}",
+    'workspace.unblock.pause.note': "Сайты открываются напрямую и видят ваш адрес. VPN включится сам в {time}.",
+    'workspace.unblock.pause.now': "Включить сейчас",
+    'workspace.unblock.pause.off60': "Отключить через час",
+    'workspace.unblock.pause.offAt': "Отключится в {time}",
+    'workspace.unblock.pause.offCancel': "Отменить отключение",
+    'workspace.unblock.pause.shared': "Через это подключение выходят в интернет другие устройства, поэтому поставить его на паузу нельзя.",
+    'workspace.unblock.pause.wifi': "Телефоны и телевизоры, которым этот компьютер раздаёт VPN, на время паузы останутся без него.",
+    'workspace.unblock.ev.paused': "VPN на паузе",
+    'workspace.unblock.ev.pauseOver': "Пауза закончилась",
+    'workspace.unblock.ev.turnedOff': "Отключено через час, как вы просили",
+    'workspace.unblock.previous.title': "Вернуть прежний сервер",
+    'workspace.unblock.previous.done': "Вы снова на прежнем сервере.",
+    'workspace.unblock.previous.gone': "Прежний сервер не отвечает или не подходит. Подключение осталось как было.",
+    'workspace.unblock.recent.title': "Последние страны",
+    'workspace.unblock.recent.clear': "Стереть последние страны",
+    'workspace.unblock.trayOffer.text': "Значок у часов показывает, включён ли VPN. Там его можно поставить на паузу или выключить без этой страницы.",
+    'workspace.unblock.trayOffer.yes': "Показать значок",
+    'workspace.unblock.trayOffer.done': "Значок появился у часов. Страницу можно закрыть, подключение останется.",
+    'workspace.unblock.trayOffer.none': "Значок не появился. VPN работает и без него, выключить его можно на этой странице.",
+    'tray.pause': "Пауза",
+    'tray.pause5': "5 минут",
+    'tray.pause15': "15 минут",
+    'tray.pause60': "1 час",
+    'tray.pausedUntil': "Пауза до {time}. Сайты видят ваш адрес.",
+    'tray.tipPaused': "Пауза до {time}",
+    'tray.resume': "Включить сейчас",
+    'tray.offHour': "Отключить через час",
+    'tray.offAt': "Отключится в {time}",
+    'tray.offCancel': "Отменить отключение",
+    'tray.previous': "Вернуть прежний сервер",
+    'tray.country': "Страна",
+    'tray.countryFastest': "Самая быстрая",
+    'tray.countryAll': "Все страны…",
+    'tray.countryForget': "Стереть последние страны",
+    'tray.noticePauseOver': "Пауза закончилась. VPN снова включён.",
+    'tray.noticePauseFailed': "Пауза закончилась, а VPN не включился. Откройте приложение.",
+    'tray.noticePreviousGone': "Прежний сервер не отвечает или не подходит. Подключение осталось как было.",
+    'tray.noticeTurnedOff': "VPN отключился, как вы просили.",
+    'alltools.whole.title': "Весь компьютер",
+    'alltools.whole.line': "Через подключение пойдут все программы сразу",
+    'alltools.whole.words': "все программы tun система устройство целиком",
+    'alltools.pause.title': "Поставить VPN на паузу",
+    'alltools.pause.line': "Для банка или магазина. Потом включится сам",
+    'alltools.pause.words': "пауза приостановить минуты таймер на время отключить через час банк магазин",
+    'alltools.tray.title': "Значок у часов",
+    'alltools.tray.line': "Показывает VPN и выключает его без этой страницы",
+    'alltools.tray.words': "трей иконка панель задач область уведомлений меню индикатор",
+    'alltools.spare.title': "Запасные места для скачивания",
+    'alltools.spare.line': "Если GitHub не открывается, новая версия придёт оттуда",
+    'alltools.spare.words': "зеркало зеркала запасное место github не открывается скачать обновление jsdelivr",
+    'workspace.siteDoctor.title': "Что открывается и что не так с сайтом",
+    'workspace.siteDoctor.subtitle': "Какие сайты открываются сейчас, кто виноват и другой сервер для одного сайта",
+    'workspace.siteDoctor.entry.hint': "YouTube, Telegram, Instagram, ChatGPT и другие",
+    'workspace.siteDoctor.entry.help': "Проверить, что открывается сейчас",
+    'workspace.siteDoctor.opens.title': "Что открывается",
+    'workspace.siteDoctor.opens.run': "Проверить сейчас",
+    'workspace.siteDoctor.opens.again': "Проверить снова",
+    'workspace.siteDoctor.opens.checking': "Проверяем…",
+    'workspace.siteDoctor.opens.progress': "Проверено сайтов: {done} из {total}",
+    'workspace.siteDoctor.opens.done': "Открывается {count} из {total}. Проверено в {time}.",
+    'workspace.siteDoctor.opens.moved': "Во время проверки сменился сервер. Проверьте ещё раз.",
+    'workspace.siteDoctor.opens.through': "Проверка идёт через сервер {server}.",
+    'workspace.siteDoctor.opens.direct': "Сервер не подключён. Проверка пойдёт напрямую, и сайты увидят ваш обычный адрес.",
+    'workspace.siteDoctor.opens.rules': "Каждый сайт проверяется тем путём, которым он идёт сейчас: через сервер или напрямую.",
+    'workspace.siteDoctor.opens.without': "Подключение работает без сервера, поэтому сайты видят ваш обычный адрес.",
+    'workspace.siteDoctor.opens.past': "Программы этого компьютера сейчас идут мимо подключения, поэтому в браузере ответы могут быть другими.",
+    'workspace.siteDoctor.opens.note': "«Найти другой сервер» ищет такой, через который откроются и этот сайт, и нужные вам сайты. Пока его нет, всё работает через прежний.",
+    'workspace.siteDoctor.opens.connect': "Сначала подключитесь: через сервер закрытые сайты могут открыться.",
+    'workspace.siteDoctor.opens.yours': "ваш сайт",
+    'workspace.siteDoctor.opens.other': "Найти другой сервер",
+    'workspace.siteDoctor.opens.finding': "Ищем…",
+    'workspace.siteDoctor.answer.opens': "Открывается",
+    'workspace.siteDoctor.answer.closed': "Не открывается",
+    'workspace.siteDoctor.answer.human': "Просит подтвердить, что вы человек",
+    'workspace.siteDoctor.reason.country': "закрыт для этой страны",
+    'workspace.siteDoctor.reason.broken': "ошибка на самом сайте",
+    'workspace.siteDoctor.why.title': "Что не так с этим сайтом?",
+    'workspace.siteDoctor.why.hint': "Один короткий запрос к сайту и один к контрольному адресу, оба через сервер. Не больше половины мегабайта.",
+    'workspace.siteDoctor.why.connect': "Эта проверка идёт только через сервер, поэтому сначала подключитесь. Без подключения причину найдёт другая проверка:",
+    'workspace.siteDoctor.why.run': "Проверить",
+    'workspace.siteDoctor.why.checking': "Проверяем…",
+    'workspace.siteDoctor.why.ready': "Готовые сайты",
+    'workspace.siteDoctor.why.videos': "Видеосервисы",
+    'workspace.siteDoctor.cause.site.title': "Дело в сайте",
+    'workspace.siteDoctor.cause.site.refused': "{site} не принимает адрес этого сервера. Обычно помогает другой сервер.",
+    'workspace.siteDoctor.cause.site.silent': "{site} не отвечает через этот сервер, хотя контрольный адрес открылся. Попробуйте другой сервер.",
+    'workspace.siteDoctor.cause.site.slow': "{site} отвечает медленно, хотя контрольный адрес ответил быстро. Может помочь другой сервер.",
+    'workspace.siteDoctor.cause.site.broken': "{site} отвечает ошибкой {status}. Это неполадка самого сайта, другой сервер вряд ли поможет. Зайдите позже.",
+    'workspace.siteDoctor.cause.site.check': "{site} ответил, но вместо страницы показал проверку на робота или оборвал загрузку. Попробуйте другой сервер.",
+    'workspace.siteDoctor.cause.server.title': "Дело в сервере",
+    'workspace.siteDoctor.cause.server.text': "Контрольный адрес через этот сервер отвечает медленно или молчит, а другой сервер недавно отвечал быстро. Попробуйте другой сервер.",
+    'workspace.siteDoctor.cause.network.title': "Дело в вашем интернете",
+    'workspace.siteDoctor.cause.network.text': "Медленно отвечают сразу несколько серверов. Проверьте Wi-Fi или кабель либо попробуйте другую сеть.",
+    'workspace.siteDoctor.cause.ok.title': "Сайт и сервер отвечают быстро",
+    'workspace.siteDoctor.cause.ok.text': "{site} сейчас в порядке. Если страница не открывается, обновите её в браузере.",
+    'workspace.siteDoctor.cause.unknown.title': "Причина не ясна",
+    'workspace.siteDoctor.cause.unknown.text': "Проверка не дала ясного ответа. Повторите через минуту или попробуйте другой сервер.",
+    'workspace.siteDoctor.cause.own.title': "У этого сайта свой сервер",
+    'workspace.siteDoctor.cause.own.opens': "{site} отвечает через сервер или страну, которые вы для него выбрали. Сравнить его с контрольным адресом нельзя: тот идёт общим путём.",
+    'workspace.siteDoctor.cause.own.closed': "{site} не открывается через сервер или страну, которые вы для него выбрали. Выберите другой сервер или снимите этот выбор.",
+    'workspace.siteDoctor.fact.site': "Сайт:",
+    'workspace.siteDoctor.fact.reference': "Контрольный адрес:",
+    'workspace.siteDoctor.fact.status': "Код ответа:",
+    'workspace.siteDoctor.fact.traffic': "Трафик:",
+    'workspace.siteDoctor.fact.silent': "нет ответа",
+    'workspace.siteDoctor.step.retry': "Другой сервер для этого сайта",
+    'workspace.siteDoctor.step.media': "Проверить видео",
+    'workspace.siteDoctor.step.pin': "Закрепить",
+    'workspace.siteDoctor.retry.running': "Ищем сервер, через который откроется {site}. Пока всё работает через прежний.",
+    'workspace.siteDoctor.retry.changed': "Теперь подключён {server}, и через него {site} открывается. Остальные сайты проверьте ещё раз. Чтобы этот сайт всегда шёл через него, закрепите сервер.",
+    'workspace.siteDoctor.retry.already': "{site} открывается через этот сервер.",
+    'workspace.siteDoctor.retry.none': "Сервер, через который откроется {site}, не нашёлся. Остался прежний.",
+    'workspace.siteDoctor.media.note': "Открыта только страница, без входа в аккаунт. Само видео не запускалось.",
+    'workspace.siteDoctor.media.templates': "шаблоны",
+    'workspace.siteDoctor.pin.label': "Один сервер для {site}",
+    'workspace.siteDoctor.pin.current': "Текущий сервер: {server}",
+    'workspace.siteDoctor.pin.hint': "Сайт будет открываться только через этот сервер. Если он пропадёт, сайт закроется, и программа спросит, что делать.",
+    'workspace.siteDoctor.pin.saved': "Теперь {site} открывается только через выбранный сервер.",
+    'workspace.siteDoctor.pin.kept': "Закрепление для {site} сохранено, но сейчас не действует.",
+    'workspace.siteDoctor.pin.title': "Закреплённые сайты",
+    'workspace.siteDoctor.pin.remove': "Убрать",
+    'workspace.siteDoctor.pin.pausedShield': "Закрепления сейчас не действуют: включена усиленная защита, цепочка или Tor. Защита важнее.",
+    'workspace.siteDoctor.pin.pausedManual': "Закрепления сейчас не действуют: вы выбрали один сервер для всего.",
+    'workspace.siteDoctor.pin.pausedWithout': "Закрепления сейчас не действуют: подключение идёт без сервера.",
+    'workspace.siteDoctor.pin.state.active': "Действует",
+    'workspace.siteDoctor.pin.state.saved': "Сохранено",
+    'workspace.siteDoctor.pin.state.waiting': "Ждёт сервер",
+    'workspace.siteDoctor.pin.state.paused': "На паузе",
+    'workspace.siteDoctor.gone.title': "Закреплённый сервер пропал",
+    'workspace.siteDoctor.gone.text': "Сервер {server} пропал или не прошёл проверку. Сайт {site} закрыт, пока вы не решите, что делать.",
+    'workspace.siteDoctor.gone.wait': "Подождать",
+    'workspace.siteDoctor.gone.waiting': "Ждём, когда сервер вернётся. Сайт пока закрыт.",
+    'workspace.siteDoctor.gone.pick': "Другой сервер",
+    'workspace.siteDoctor.gone.switch': "Сменить сервер",
+    'workspace.siteDoctor.gone.switchTo': "Сменить на {server}",
+    'workspace.siteDoctor.gone.unpin': "Снять закрепление",
+    'workspace.siteDoctor.gone.other': "Выбрать другой",
+    'workspace.siteDoctor.error.allSites': "Это работает, когда через сервер идут все сайты. Сейчас часть сайтов или программ идёт мимо него.",
+    'workspace.siteDoctor.error.rules': "Выбранная защита не разрешает другой сервер для одного сайта.",
+    'workspace.siteDoctor.error.ruled': "Для {site} вы уже выбрали сервер или страну. Сначала уберите этот выбор.",
+    'workspace.siteDoctor.error.manual': "Вы сами выбрали сервер. Чтобы программа искала другой, верните автоматический выбор.",
+    'workspace.siteDoctor.error.local': "Этот сервер на самом деле программа на вашем компьютере. За сайтом можно закрепить только настоящий сервер.",
+    'programExport.label': "Для другой программы",
+    'programExport.choose': "Выберите программу…",
+    'programExport.download': "Сохранить файл",
+    'programExport.counts': "В файл вошло {included} из {total} прокси.",
+    'programExport.empty': "Ни один из найденных прокси не подходит для {program}, поэтому сохранять нечего.",
+    'programExport.left': "Не вошли: {reasons}.",
+    'programExport.skipProtocol': "виды, которые программа не принимает, {kinds}",
+    'programExport.skipLogin': "с паролем, {count}",
+    'programExport.skipName': "с именем вместо IP-адреса, {count}",
+    'programExport.skipInvalid': "с повреждённым адресом, {count}",
+    'programExport.skipDuplicate': "повторы, {count}",
+    'programExport.skipLimit': "сверх предела этого файла, {count}",
+    'programExport.listens': "Запустите {program} с этим файлом и укажите {address} как прокси там, где он нужен.",
+    'programExport.zeroomega': "Восстановление этой копии заменит профили, которые уже есть в ZeroOmega, поэтому сначала сохраните их.",
+    'programExport.formOnly': "У этого файла проверена форма, сама программа {program} для проверки не запускалась.",
+    'cat.unchangedDays': "Не менялся {days} дн.",
+    'cat.abandonedSummary': "Включённых списков, которые не менялись {days} дней и дольше: {count}.",
+    'cat.showAbandoned': "Показать их",
+    'cat.disableAbandoned': "Выключить остановившиеся",
+    'cat.state.abandoned': "Давно не менялись",
+    'toast.cat.abandonedDisabled': "Выключено: {count}. Каждый можно снова включить в его строке.",
+    'openNetwork.warning': "Эта сеть отвечает даже за несуществующие адреса (открылось {opened} из {tested} пробных подключений). Быстрой предпроверке здесь верить нельзя, в этот раз она выключена, поэтому проверка идёт дольше.",
+    'openNetwork.advice': "Что может помочь: войти на странице этой сети Wi-Fi, выключить VPN или антивирус, который встаёт между программой и сетью, или сменить сеть.",
+    'scanPresets.disabled': "Отключён сервис: {name}",
+    'scanPresets.enabled': "Включён сервис: {name}",
+    'proxyCompare.compare': "Сравнить",
+    'proxyCompare.title': "Сравнение прокси",
+    'proxyCompare.range': "Выберите от 2 до 5 прокси для сравнения.",
+    'proxyCompare.baseline': "Опорный прокси",
+    'proxyCompare.none': "Без опорного прокси",
+    'proxyCompare.differences': "Только различия",
+    'proxyCompare.direction': "Из каждого значения вычитается опорное. Разница долей указана в процентных пунктах (п. п.).",
+    'proxyCompare.equal': "В сохранённых измерениях нет различий.",
+    'proxyCompare.points': "п. п.",
+    'proxyCompare.passed': "Успешных",
+    'proxyCompare.total': "Всего",
+    'proxyCompare.loading': "Читаем сохранённые результаты…",
+    'proxyCompare.failed': "Не удалось загрузить все результаты. Обновите таблицу и повторите попытку.",
+    'proxyCompare.changed': "Выбор или измерения изменились. Обновите таблицу и выберите прокси заново.",
+    'proxyCompare.scope': "Не удалось подтвердить, что профиль, коллекция, сеть и параметры доступа совпадают.",
+    'proxyCompare.hint': "Только сохранённые результаты. Жирным выделены наибольшая доля успехов или наименьшее время в строке. Прочерк означает, что данных нет.",
+    'proxyCompare.latest': "Последняя проверка",
+    'proxyCompare.requests': "Успешные запросы",
+    'proxyCompare.weakest': "Худшая доля успехов по сервисам",
+    'proxyCompare.history': "Успешные проверки за всё время",
+    'proxyCompare.median': "Медиана задержки при успехе за последние проверки",
+    'proxyCompare.services': "Сервисы · успешные запросы и медиана задержки при успехе",
+    'proxyCompare.stopped': "Остановлено досрочно",
+    'proxyCompare.best': "Лучшее измеренное значение",
+    'sourceCompare.title': "Сравнение источников",
+    'sourceCompare.statusEmpty': "Нет измерений",
+    'sourceCompare.statusMeasured': "Измерено источников: {measured} из {total}",
+    'sourceCompare.statusNone': "Измерений в окне нет",
+    'sourceCompare.statusFailed': "Отказ",
+    'sourceCompare.hint': "Сравнение идёт по тому, что уже измерено: доля прошедших, пересечение наборов, уникальный вклад и цена одного пригодного адреса. Сеть при этом не трогается. Два источника с одинаковым набором адресов — это один издатель, посчитанный дважды.",
+    'sourceCompare.sourcesLabel': "Идентификаторы источников",
+    'sourceCompare.minLabel': "Порог приёмки",
+    'sourceCompare.windowsLabel': "Окон для выживания",
+    'sourceCompare.run': "Сравнить",
+    'sourceCompare.col.source': "Источник",
+    'sourceCompare.col.state': "Состояние",
+    'sourceCompare.col.offered': "Отдал",
+    'sourceCompare.col.measured': "Измерено",
+    'sourceCompare.col.passed': "Прошло",
+    'sourceCompare.col.unknown': "Неизвестно",
+    'sourceCompare.col.admitted': "Пригодно",
+    'sourceCompare.col.rate': "Доля",
+    'sourceCompare.col.ci': "Доверительный интервал",
+    'sourceCompare.col.unique': "Своих адресов",
+    'sourceCompare.col.family': "Семейство",
+    'sourceCompare.emptyPrompt': "Укажите источники и нажмите «Сравнить».",
+    'sourceCompare.smallSample': "выборка мала",
+    'sourceCompare.usableCount': "{count} пригодных",
+    'sourceCompare.nothingToCompare': "Сравнивать нечего.",
+    'sourceCompare.notesHeading': "Что нужно знать до чтения числа",
+    'sourceCompare.overlapHeading': "Пересечение наборов",
+    'sourceCompare.colShared': "Общих",
+    'sourceCompare.colOnlyA': "Только в A",
+    'sourceCompare.colOnlyB': "Только в B",
+    'sourceCompare.colVerdict': "Вердикт",
+    'sourceCompare.overlapIdentical': "одинаковые наборы — уникальный вклад второго равен нулю",
+    'sourceCompare.overlapPartial': "частичное совпадение",
+    'sourceCompare.overlapEmpty': "Общих адресов в этом сравнении нет.",
+    'sourceCompare.familiesHeading': "Семейства и уникальный вклад",
+    'sourceCompare.colMembers': "Участники",
+    'sourceCompare.colEndpoints': "Адресов",
+    'sourceCompare.colOwn': "Своих",
+    'sourceCompare.colIdentical': "Наборы идентичны",
+    'sourceCompare.yes': "да",
+    'sourceCompare.no': "нет",
+    'sourceCompare.familiesEmpty': "Ни один источник не делит набор адресов с другим.",
+    'sourceCompare.costHeading': "Цена одного пригодного адреса",
+    'sourceCompare.colSeconds': "Секунд",
+    'sourceCompare.colBytes': "Байт",
+    'sourceCompare.colAttempts': "Попыток",
+    'sourceCompare.colNoCostReason': "Почему нет цены",
+    'sourceCompare.survivalHeading': "Выживание по окнам",
+    'sourceCompare.colWindow': "Окно",
+    'sourceCompare.colStart': "Начало",
+    'sourceCompare.colEnd': "Конец",
+    'sourceCompare.colEntered': "Вошло",
+    'sourceCompare.colAlive': "Выжило",
+    'sourceCompare.colDead': "Умерло",
+    'sourceCompare.colCensored': "Не проверено",
+    'sourceCompare.biasesHeading': "Смещения, из-за которых число не вся правда",
+    'sourceCompare.suppliersHeading': "Два поставщика на одинаковых условиях",
+    'sourceCompare.equalTerms': "Одинаковые условия",
+    'sourceCompare.status.measured': "измерен",
+    'sourceCompare.status.no_data': "прочитан, не измерен",
+    'sourceCompare.status.not_collected': "ещё не читался",
+    'sourceCompare.warnNothingRead': "Ни один из этих списков ещё не читался, сравнивать нечего. Сначала обновите базу адресов.",
+    'sourceCompare.warnNothingMeasured': "Ни один адрес этих списков ещё не проверялся. Доля прошедших неизвестна, это не ноль.",
+    'sourceCompare.noteNotRead': "ещё не читался, адресов из него нет",
+    'sourceCompare.noteNotMeasured': "адреса есть, но ни один не проверялся",
+    'sourceCompare.noteUnknown': "проверок без ответа, {count}. В долю прошедших они не входят",
+    'sourceCompare.noCost': "нет пригодных адресов",
+    'sourceCompare.unequalTerms': "Два списка измерены по-разному, или проверено слишком мало их адресов. Разница мало говорит о поставщиках.",
+    'sourceCompare.bias.find_n': "Проверка остановилась на нужном числе прокси, поэтому измерено только начало списка.",
+    'sourceCompare.bias.filters': "Проверка шла с фильтрами. Доля относится к отобранной части, а не ко всему списку.",
+    'sourceCompare.bias.geography': "Списки охватывают разные страны, поэтому их доли трудно сравнивать.",
+    'sourceCompare.bias.order': "У этих списков есть общие адреса. Кому засчитан общий адрес, зависит от порядка, поэтому смотрите на свои адреса списка.",
+    'sourceCompare.bias.sample_size': "У этих списков проверено мало адресов. Говорить о разнице рано.",
+    'sourceCompare.bias.publisher_geography': "Часть стран взята из самого списка, здесь они не измерялись.",
+    'sourceCompare.bias.shared_cost': "Эти списки отдают одинаковые адреса. Это один издатель, посчитанный дважды.",
+    'sourceCompare.bias.unknown_measurements': "Часть проверок закончилась без ответа. Это не провалы и не успехи.",
+    'sourceCompare.bias.scope': "Списки читались в разных условиях.",
+    'sourceCompare.needSource': "Укажите хотя бы один источник.",
+    'sourceCompare.loading': "Считаю…",
+    'sourceCompare.failed': "Сравнение не выполнено: {error}",
+    // The installer of Windows, see packaging/windows_languages.py
+    'setup.path': "Добавить команду для терминала в PATH",
+    'setup.pathGroup': "Командная строка:",
+    'setup.project': "Открыть страницу проекта на GitHub: бесплатно, с открытым кодом",
+    'setup.waitCommand': "Дождитесь, пока команда Proxy Workbench закончит работу, и попробуйте ещё раз.",
+    'setup.quitFirst': "Закройте Proxy Workbench через меню «Пуск» и попробуйте ещё раз.",
+    'setup.closeToUpdate': "Закрыть Proxy Workbench, чтобы обновить программу? Текущее соединение прервётся.",
+    'setup.deleteData': "Удалить и ваши серверы, сохранённые пароли, настройки и результаты?",
+    'setup.deleteHint': "Вернуть их будет нельзя. Выберите «Нет», если они пригодятся после новой установки.",
+    'setup.notBack': "Что-то не удалось вернуть или удалить. Проверьте в параметрах Windows прокси, адреса DNS и программы, которые запускаются вместе с Windows. Ваши данные лежат в {folder}.",
+    'workspace.unblock.health.title': "Всё ли в порядке?",
+    'workspace.unblock.health.entrance': "Одно нажатие покажет, что исправить первым",
+    'workspace.unblock.health.lead': "Смотрит на компьютер и сеть и говорит, что исправить первым.",
+    'workspace.unblock.health.run': "Проверить",
+    'workspace.unblock.health.again': "Проверить ещё раз",
+    'workspace.unblock.health.running': "Это займёт несколько секунд…",
+    'workspace.unblock.health.first': "Начните с этого: {item}",
+    'workspace.unblock.health.fine': "Всё в порядке",
+    'workspace.unblock.health.fineNote': "Исправлять ничего не нужно.",
+    'workspace.unblock.health.hidden': "Вы скрываете свой адрес, поэтому сеть напрямую не спрашивали. Если разрешить это один раз, сайты проверки увидят ваш адрес.",
+    'workspace.unblock.health.report': "Отчёт для письма",
+    'workspace.unblock.health.reportNote': "В нём нет адресов и названий сетей, сайтов, серверов и программ.",
+    'workspace.unblock.health.copy': "Скопировать отчёт",
+    'workspace.unblock.health.copied': "Отчёт скопирован",
+    'workspace.unblock.health.select': "Скопировать не вышло. Текст выделен: скопируйте его сами.",
+    'workspace.unblock.health.level.ok': "В порядке",
+    'workspace.unblock.health.level.attention': "Обратите внимание",
+    'workspace.unblock.health.level.problem': "Нужно исправить",
+    'workspace.unblock.health.item.internet': "Интернет",
+    'workspace.unblock.health.item.clock': "Дата и время",
+    'workspace.unblock.health.item.network': "Сеть",
+    'workspace.unblock.health.item.other_vpn': "Другой VPN",
+    'workspace.unblock.health.item.lists': "Серверы",
+    'workspace.unblock.health.item.core': "Подключение",
+    'workspace.unblock.health.item.disk_space': "Свободное место",
+    'workspace.unblock.health.item.version': "Версия",
+    'workspace.unblock.health.msg.internet.ok': "Интернет отвечает.",
+    'workspace.unblock.health.msg.internet.connected': "Вы подключены, интернет отвечает.",
+    'workspace.unblock.health.msg.internet.no_network': "Компьютер не подключён ни к какой сети. Подключитесь к Wi-Fi или вставьте кабель и проверьте ещё раз.",
+    'workspace.unblock.health.msg.internet.no_internet': "Сеть есть, но в ней ничего не отвечает. Перезагрузите роутер или попробуйте другую сеть.",
+    'workspace.unblock.health.msg.internet.sign_in': "Эта сеть сначала просит войти на своей странице.",
+    'workspace.unblock.health.msg.internet.approved_only': "В этой сети открываются только разрешённые сайты.",
+    'workspace.unblock.health.msg.internet.skipped_hidden': "Не спрашивали, чтобы никто не увидел ваш адрес.",
+    'workspace.unblock.health.msg.internet.unasked': "Сейчас не проверить: все программы идут через другой VPN или через наш.",
+    'workspace.unblock.health.msg.clock.ok': "Дата и время верны.",
+    'workspace.unblock.health.msg.clock.connected': "Вы подключены, значит часы не мешают.",
+    'workspace.unblock.health.msg.clock.wrong': "Дата или время на компьютере неверны. Из-за этого сайты и серверы отказывают в соединении.",
+    'workspace.unblock.health.msg.clock.skipped_hidden': "Не сверяли, чтобы никто не увидел ваш адрес.",
+    'workspace.unblock.health.msg.clock.unverified': "Сверить часы было не с кем. Взгляните на них сами.",
+    'workspace.unblock.health.msg.network.ordinary': "Обычная сеть.",
+    'workspace.unblock.health.msg.network.no_network': "Нет ни Wi-Fi, ни кабеля.",
+    'workspace.unblock.health.msg.network.sign_in': "Она ждёт вашего входа.",
+    'workspace.unblock.health.msg.network.approved_only': "Здесь открываются только разрешённые сайты. Для такой сети есть отдельная страница.",
+    'workspace.unblock.health.msg.network.recovery_proxy': "В компьютере остались настройки прокси от прошлого подключения. Пока их не вернуть, сайты могут не открываться.",
+    'workspace.unblock.health.msg.network.recovery_dns': "В компьютере остались настройки DNS от прошлого подключения. Пока их не вернуть, сайты могут не открываться.",
+    'workspace.unblock.health.msg.network.skipped_hidden': "Не спрашивали, чтобы никто не увидел ваш адрес.",
+    'workspace.unblock.health.msg.network.unknown': "Что это за сеть, узнать не удалось.",
+    'workspace.unblock.health.msg.other_vpn.ok': "Другой VPN и другой прокси не включены.",
+    'workspace.unblock.health.msg.other_vpn.proxy_unread': "Другой VPN не включён. Настройки прокси этой системы прочитать не удалось.",
+    'workspace.unblock.health.msg.other_vpn.active': "Включён другой VPN. Вдвоём они мешают друг другу: выключите его.",
+    'workspace.unblock.health.msg.other_vpn.other_proxy': "Другая программа включила в компьютере свой прокси.",
+    'workspace.unblock.health.msg.other_vpn.unknown': "Включён ли другой VPN, узнать не удалось.",
+    'workspace.unblock.health.msg.lists.fresh': "Списки бесплатных серверов свежие.",
+    'workspace.unblock.health.msg.lists.stale': "Спискам бесплатных серверов больше трёх дней. Большинства этих серверов уже нет.",
+    'workspace.unblock.health.msg.lists.not_loaded': "Списки бесплатных серверов ещё не загружены.",
+    'workspace.unblock.health.msg.lists.age_unknown': "Сколько дней спискам бесплатных серверов, неизвестно.",
+    'workspace.unblock.health.msg.lists.future_date': "На списках серверов стоит дата из будущего. Возможно, часы неверны.",
+    'workspace.unblock.health.msg.lists.own_only': "Вы пользуетесь своими серверами.",
+    'workspace.unblock.health.msg.lists.none': "Серверов пока нет. Нажмите «Подключить»: программа найдёт их сама.",
+    'workspace.unblock.health.msg.lists.store_unreadable': "Файл с сохранёнными серверами не читается.",
+    'workspace.unblock.health.msg.core.running': "Подключение работает.",
+    'workspace.unblock.health.msg.core.ready': "Всё готово к подключению.",
+    'workspace.unblock.health.msg.core.busy': "Программа сейчас подключается.",
+    'workspace.unblock.health.msg.core.silent': "Сервер перестал отвечать. Программа пробует снова. Если это надолго, возьмите другой сервер.",
+    'workspace.unblock.health.msg.core.missing': "Часть программы, которая подключается, ещё не скачана. Она загрузится при первом подключении.",
+    'workspace.unblock.health.msg.core.invalid': "Часть программы, которая подключается, повреждена. Нажмите «Подключить»: она скачается заново.",
+    'workspace.unblock.health.msg.core.blocked': "Ни один сервер не отвечает, и интернет закрыт, как вы и выбрали.",
+    'workspace.unblock.health.msg.core.stopped': "Последнее подключение не удалось или оборвалось само.",
+    'workspace.unblock.health.msg.core.forged': "Этот сервер показал поддельный сертификат. Смените сервер.",
+    'workspace.unblock.health.msg.core.plain': "Страницы без шифрования сейчас не останавливаются.",
+    'workspace.unblock.health.msg.disk_space.ok': "Свободного места хватает.",
+    'workspace.unblock.health.msg.disk_space.low': "Свободно только {free} МБ. Обновление может не поместиться.",
+    'workspace.unblock.health.msg.disk_space.critical': "Свободно только {free} МБ. Программа не может ничего сохранить.",
+    'workspace.unblock.health.msg.disk_space.unwritable': "Программе запрещено писать в собственную папку.",
+    'workspace.unblock.health.msg.disk_space.unknown': "Сколько места свободно, узнать не удалось.",
+    'workspace.unblock.health.msg.version.ok': "У вас версия {version}. Более новая пока не известна.",
+    'workspace.unblock.health.msg.version.unwatched': "У вас версия {version}. Новые программа не ищет: это выключено.",
+    'workspace.unblock.health.msg.version.available': "Вышла версия {version}.",
+    'workspace.unblock.health.btn.again': "Проверить ещё раз",
+    'workspace.unblock.health.btn.check_network_consent': "Один раз спросить сеть",
+    'workspace.unblock.health.btn.consent': "Один раз спросить сеть",
+    'workspace.unblock.health.btn.open_sign_in': "Открыть страницу входа",
+    'workspace.unblock.health.btn.open_clock': "Открыть дату и время",
+    'workspace.unblock.health.btn.open_repair': "Посмотреть настройки",
+    'workspace.unblock.health.btn.open_closed_net': "Открыть страницу для таких сетей",
+    'workspace.unblock.health.btn.open_keys': "Открыть мои серверы",
+    'workspace.unblock.health.btn.open_guard': "Открыть «Защиту»",
+    'workspace.unblock.health.btn.open_storage': "Как освободить место",
+    'workspace.unblock.health.btn.open_updates': "Открыть обновления",
+    'workspace.unblock.health.btn.start_connection': "К кнопке «Подключить»",
+    'workspace.unblock.health.btn.refresh_lists': "Загрузить свежие списки",
+    'workspace.unblock.health.btn.recover_settings': "Вернуть настройки",
+    'workspace.unblock.health.err.other': "Не получилось. Попробуйте ещё раз.",
+    'workspace.unblock.health.err.busy': "Программа занята другим делом. Попробуйте через минуту.",
+    'workspace.unblock.health.err.not_running': "Сначала подключитесь через сервер.",
+    'workspace.unblock.health.err.interrupted': "За это время подключение изменилось, поэтому ответа нет. Попробуйте ещё раз.",
+    'workspace.unblock.health.err.program_not_found': "Система не даёт открыть эту страницу. Откройте настройки компьютера сами.",
+    'workspace.unblock.health.err.system_proxy_failed': "Настройки не вернулись сами. Откройте главную страницу: там можно решить, что с ними делать.",
+    'workspace.unblock.health.wifi.title': "Войти в Wi-Fi отеля или кафе",
+    'workspace.unblock.health.wifi.lead': "Отдельное окно открывает страницу входа этой сети и больше ничего. После входа оно закроется само, самое позднее через десять минут.",
+    'workspace.unblock.health.wifi.sees': "Сеть видит этот компьютер, как при любом входе в Wi-Fi. Для остальных программ ничего не меняется.",
+    'workspace.unblock.health.wifi.confirm': "Страница входа откроется мимо VPN. Адрес этого компьютера увидят сеть и сайт проверки, больше никто. Открыть?",
+    'workspace.unblock.health.wifi.asked': "Странице нужны ещё сайты. Если без них не войти, откройте их и обновите страницу.",
+    'workspace.unblock.health.wifi.close': "Закрыть окно",
+    'workspace.unblock.health.wifi.opening': "Ищем страницу входа…",
+    'workspace.unblock.health.wifi.running': "Окно открыто. Войдите в нём: осталось до {minutes} мин.",
+    'workspace.unblock.health.wifi.own': "Здесь нет Chrome, Chromium или Edge, поэтому страница открылась в вашем обычном браузере. Войдите в нём.",
+    'workspace.unblock.health.wifi.signed_in': "Вы вошли, окно закрыто. Программа продолжает подключение.",
+    'workspace.unblock.health.wifi.signed_in_only': "Вы вошли, окно закрыто. Теперь можно подключаться.",
+    'workspace.unblock.health.wifi.open': "Эта сеть уже пускает в интернет. Входить никуда не нужно.",
+    'workspace.unblock.health.wifi.no_answer': "Сеть не отвечает. Вы подключились к её Wi-Fi?",
+    'workspace.unblock.health.wifi.no_browser': "Для отдельного окна нужен Chrome, Chromium или Edge, а их здесь нет. Нажмите «Отключить» на главной странице, войдите через свой браузер и подключитесь снова.",
+    'workspace.unblock.health.wifi.whole': "Сейчас через VPN идёт весь компьютер, и это окно тоже пошло бы через него. Нажмите «Отключить» на главной странице, войдите и подключитесь снова.",
+    'workspace.unblock.health.wifi.closed': "Вы закрыли окно раньше, чем сеть вас пустила.",
+    'workspace.unblock.health.wifi.stopped': "Окно закрыто.",
+    'workspace.unblock.health.wifi.timeout': "Прошло десять минут, окно закрыто. Если нужно, откройте его ещё раз.",
+    'workspace.unblock.health.break.title': "Проверить, что будет при обрыве связи",
+    'workspace.unblock.health.break.lead': "На десять секунд серверы станут недоступны. Программа в это время попробует выйти в интернет мимо VPN и скажет, получилось ли.",
+    'workspace.unblock.health.break.warn': "Звонки, игры и загрузки через VPN прервутся. Если что-то всё же уйдёт мимо него, ваш адрес увидят Cloudflare и служба имён вашей сети.",
+    'workspace.unblock.health.break.run': "Прервать связь на 10 секунд",
+    'workspace.unblock.health.break.going': "Связь прервана. Вернётся через {seconds} с.",
+    'workspace.unblock.health.break.back': "Возвращаем связь…",
+    'workspace.unblock.health.break.told.closed': "Ни одна попытка не вышла мимо VPN",
+    'workspace.unblock.health.break.told.later': "За десять секунд ни одна попытка не вышла мимо VPN. При долгом обрыве интернет может открыться без VPN",
+    'workspace.unblock.health.break.told.leaked': "Часть идёт мимо VPN",
+    'workspace.unblock.health.break.told.chosen': "Вы выбрали пускать через VPN только часть сайтов или программ. Остальные всегда идут напрямую, поэтому проверять было нечего",
+    'workspace.unblock.health.break.way.ipv4': "Сайты по IPv4",
+    'workspace.unblock.health.break.way.ipv6': "Сайты по IPv6",
+    'workspace.unblock.health.break.way.dns': "Имена сайтов (DNS)",
+    'workspace.unblock.health.break.state.closed': "закрыто",
+    'workspace.unblock.health.break.state.leaked': "идёт мимо VPN",
+    'workspace.unblock.health.break.state.unavailable': "в этой сети его нет",
+    'workspace.unblock.health.break.fix.device': "Включить «Весь компьютер (VPN)»",
+    'workspace.unblock.health.break.fix.kill_switch': "Включить «Не выходить в интернет, если связь пропала»",
+    'workspace.unblock.health.break.browserClosed': "Браузер и программы, которые пользуются прокси компьютера, при обрыве остаются закрыты.",
+    'workspace.unblock.health.break.browserOpen': "При обрыве браузер пойдёт на сайты без VPN.",
+    'workspace.unblock.health.break.noFix': "Настройки, которая это закрывает, мы не знаем. Напишите нам, пожалуйста.",
+    'workspace.unblock.health.break.notBack': "Связь ещё не вернулась. Программа продолжает сама.",
+    'workspace.unblock.health.past.title': "Программы мимо VPN",
+    'workspace.unblock.health.past.lead': "Показывает, у каких ваших программ сейчас есть соединение мимо VPN.",
+    'workspace.unblock.health.past.note': "Видны только названия, без сайтов, и ничего не сохраняется. Программы, которая сейчас молчит, в списке не будет.",
+    'workspace.unblock.health.past.run': "Посмотреть сейчас",
+    'workspace.unblock.health.past.looking': "Смотрим…",
+    'workspace.unblock.health.past.none': "Сейчас ни одна программа не идёт мимо VPN.",
+    'workspace.unblock.health.past.some': "Эти программы не пользуются прокси компьютера, поэтому сайты видят ваш адрес:",
+    'workspace.unblock.health.past.someWhole': "Эти программы идут мимо VPN, хотя включён «Весь компьютер»:",
+    'workspace.unblock.health.past.off': "VPN выключен, поэтому напрямую идут все программы. Сначала подключитесь.",
+    'workspace.unblock.health.past.whole': "Включить «Весь компьютер (VPN)»",
+    'workspace.unblock.health.past.add': "Пускать через VPN",
+    'workspace.unblock.health.past.remove': "Больше не пускать мимо VPN",
+    'purpose.label': "Для чего",
+    'purpose.everything': "Всё",
+    'purpose.video': "Видео",
+    'purpose.calls': "Звонки",
+    'purpose.games': "Игры",
+    'purpose.ai': "ИИ",
+    'purpose.busy.everything': "Секунду",
+    'purpose.busy.video': "Сравниваем серверы: короткая загрузка через каждый, до 1 МБ, с Cloudflare",
+    'purpose.busy.calls': "Сравниваем серверы: десять коротких вопросов через каждый к Cloudflare и Google",
+    'purpose.busy.games': "Сравниваем серверы: десять коротких вопросов через каждый к Cloudflare и Google",
+    'purpose.busy.ai': "Смотрим, какие сервисы ИИ открываются через каждый сервер",
+    'purpose.later': "Сервер подберётся, когда вы подключитесь.",
+    'purpose.fits.video': "Сервер подходит: {mbps} Мбит/с.",
+    'purpose.fits.talk': "Сервер подходит: задержка {ms} мс, потерь нет.",
+    'purpose.fits.lossy': "Сервер подходит: задержка {ms} мс, потери {loss}%.",
+    'purpose.fits.ai': "Через этот сервер открываются сервисы ИИ: {opened} из {asked}.",
+    'purpose.note.fallback': "Подходящего сервера нет. Подключение осталось прежним.",
+    'purpose.note.another': "Подходивший сервер перестал отвечать. Этот может подходить хуже.",
+    'purpose.note.held': "Сервер закреплён вами или защитой, поэтому программа его не меняет.",
+    'purpose.note.metered': "В этой сети считают трафик, поэтому скорость для видео не измеряется.",
+    'purpose.note.listed': "Выбор работает, когда через VPN идёт всё, а не только сайты из списка.",
+    'purpose.note.talking': "Идёт разговор или игра, поэтому сервер сейчас не меняется.",
+    'purpose.cancel': "Отмена",
+    'purpose.cancelled': "Остановлено.",
+    'purpose.again': "Идёт другая проверка. Попробуйте чуть позже.",
+    'purpose.failed': "Не получилось. Попробуйте ещё раз.",
+    'purpose.details': "Подробности",
+    'purpose.faster.offer': "Есть сервер быстрее: {name}, {mbps} Мбит/с вместо {now}. Начатая загрузка закончится на прежнем.",
+    'purpose.faster.switch': "Перейти",
+    'purpose.faster.dismiss': "Скрыть",
+    'purpose.faster.gone': "Более быстрый сервер уже не отвечает.",
+    'purpose.faster.title': "Если загрузка идёт медленно",
+    'purpose.faster.hint': "Если загрузка 20 секунд идёт медленно, программа сравнит ваш сервер с тремя запасными, до 0,5 МБ через каждый, и предложит более быстрый. Во время разговора и игры этого не бывает.",
+    'purpose.faster.auto': "Переходить без вопроса",
+    'purpose.trial.title': "Пробный звонок",
+    'purpose.trial.hint': "Десять секунд программа передаёт через ваш сервер столько данных, сколько занимает голос, между двумя своими каналами и считает, что дошло. Расход до 1 МБ.",
+    'purpose.trial.run': "Проверить звонок",
+    'purpose.trial.running': "Идёт пробный звонок",
+    'purpose.trial.other': "Другой сервер",
+    'purpose.trial.moving': "Ищем другой сервер",
+    'purpose.trial.moved': "Теперь работает другой сервер. Проверьте звонок ещё раз.",
+    'purpose.trial.noOther': "Другого сервера для звонков нет.",
+    'purpose.trial.clean': "Голос пройдёт чисто",
+    'purpose.trial.rough': "Голос с перебоями",
+    'purpose.trial.broken': "Голос не пройдёт",
+    'purpose.trial.closed': "Этот сервер никого не пускает снаружи, поэтому была только короткая проверка из 20 вопросов.",
+    'purpose.trial.silent': "Этот сервер не пропускает данные звонков (UDP).",
+    'purpose.trial.honest': "Это проверка пути для голоса. Настоящий звонок с вашим аккаунтом программа не пробовала.",
+    'purpose.trial.notRunning': "Сначала подключитесь.",
+    'purpose.trial.listed': "Пробный звонок работает, когда через VPN идёт всё, а не только сайты из списка.",
+    'purpose.trial.loss': "Потеряно",
+    'purpose.trial.delay': "Задержка в одну сторону",
+    'purpose.trial.jitter': "Неровность",
+    'purpose.trial.traffic': "Потрачено трафика",
+    'purpose.trial.far': "Второй конец",
+    'purpose.trial.far.other': "за другим сервером",
+    'purpose.trial.far.same': "за тем же сервером",
+    'purpose.trial.far.short': "общедоступный сервер",
+    'purpose.apps.title': "Приложения для звонков",
+    'purpose.apps.hint': "Смотрит, отвечают ли через ваш сервер адреса этих приложений и проходят ли данные звонков. Аккаунт не нужен, и никому звонить программа не будет.",
+    'purpose.apps.all': "Все",
+    'purpose.apps.run': "Проверить",
+    'purpose.apps.busy': "Проверяем приложения",
+    'purpose.apps.ok': "Приложения отвечают, данные звонков проходят.",
+    'purpose.apps.bad': "Через этот сервер проходит не всё.",
+    'purpose.apps.moved': "Теперь работает подходящий сервер.",
+    'purpose.apps.answers': "отвечает, {ms}",
+    'purpose.apps.noCalls': "данные звонков не проходят",
+    'purpose.apps.silent': "нет ответа",
+    'purpose.apps.switchTo': "Перейти на {name}",
+    'purpose.apps.notRunning': "Сначала подключитесь.",
+    'purpose.apps.device': "Отдельные программы идут через VPN, только когда он включён для всего компьютера.",
+    'workspace.unblock.home.past': "Браузер идёт мимо VPN",
+    'workspace.unblock.home.pastHint': "Сервер работает, но настройки компьютера ведут мимо него. Нажмите кнопку: система может спросить пароль.",
+    'workspace.unblock.siteCountry.words': "сайт из страны своя страна разные страны банк",
+    'workspace.unblock.why.okPast': "Без VPN этот сайт открывается. Если в браузере он не грузится, мешает сервер: возьмите другой.",
+    'workspace.unblock.own.notYet': "Программа ещё не настраивала этот сервер. Сначала нажмите «Посмотреть, что изменится».",
+    'workspace.unblock.family.sub': "Дать или принять ссылку",
+    'workspace.unblock.homeexit.have': "Уже в поездке? Вставьте приглашение из дома",
+    'workspace.unblock.reach.refusedKept': "Разрешение не дано, поэтому «Весь компьютер» не включился. Он остаётся выбранным, чтобы программы не пошли мимо защиты.",
+    'workspace.unblock.auto.hideWords': "скрыть спрятать адрес всегда айпи ip утечка не показывать",
+    'workspace.unblock.devices.laptop': "Другой компьютер или ноутбук? Передайте программу и серверы",
+    'workspace.unblock.devices.openPage': "Открыть эту страницу здесь",
+    'workspace.unblock.home.signInTitle': "Сначала войдите в Wi-Fi",
+    'workspace.unblock.networks.words': "отель гостиница кафе аэропорт wi-fi вайфай общая сеть включать само",
+    'workspace.unblock.shield.askText': "Эти серверы держат незнакомые люди. Первый видит ваш адрес, второй видит сайты, и никто не знает всего сразу. Не вводите пароли и не открывайте банк.",
+    'workspace.unblock.seal.askText': "Этот сервер держит незнакомый человек, но какие сайты вы открываете, он не видит: за ним стоит Cloudflare, а ему не виден ваш адрес.",
+    'workspace.unblock.help.nothing': "Возьмите другой сервер. Если и с ним ничего не открывается, нажмите «Отключить» и проверьте сам интернет, дату и время и не включён ли второй VPN.",
+    'workspace.unblock.help.words': "помощь справка поддержка не работает проблема ошибка сообщение что делать инструкция",
+    'workspace.unblock.countries.noneListed': "В бесплатных списках сейчас нет серверов этой страны. Там поможет свой сервер, ключ или прокси.",
+    'workspace.unblock.check.failedServer': "Через этот сервер ответа нет. Попробуйте ещё раз или возьмите другой сервер.",
+    'workspace.gameUi.nat.pastServer': "Сервер подходит для игр, но сейчас игра и голосовой чат могут идти мимо него. Включите «Весь компьютер», и они пойдут через сервер.",
+    'workspace.gameUi.ping.saved': "Задержка без VPN сохранена. Подключитесь и измерьте ещё раз.",
+    'workspace.gameUi.ping.deviceEmpty': "Пока включён «Весь компьютер», задержку без VPN не измерить, а прошлого замера нет. Сделайте его до подключения.",
   }
 };
 
@@ -25191,6 +26881,7 @@ function serverText(text, context = {}) {
     return t('results.exportRunning');
   }
   if (/^(?:Источник:|Source:|Не удалось скачать базу|Could not download the)/.test(trimmed)) return t('error.sourceRead');
+  if (trimmed.startsWith('no measurement exists for ')) return t('sourceCompare.warnNothingMeasured');
   if (Object.hasOwn(serverMessagesEn, trimmed)) {
     if (lang === 'en') return serverMessagesEn[trimmed];
     if (lang === 'ru') return trimmed;
@@ -25390,8 +27081,14 @@ const guiFetch = (() => {
   const marker = {'X-Workbench-Request': 'gui'};
   let session;
 
+  // No answer at all, neither a refusal nor a limit of time: perhaps the program is closed.
+  const ask = (path, options) => fetch(path, options).catch(error => {
+    if (error instanceof TypeError && typeof programClosed === 'object') programClosed.suspect();
+    throw error;
+  });
+
   async function openSession() {
-    const response = await fetch('/api/session', {
+    const response = await ask('/api/session', {
       ...local, method: 'POST', headers: marker, signal: AbortSignal.timeout(10000)
     });
     const data = response.ok && await response.json();
@@ -25408,7 +27105,7 @@ const guiFetch = (() => {
     // The menu of the computer speaks the language of the page.
     const language = globalThis.document?.documentElement?.lang;
     const headers = {...options.headers, ...marker, 'X-Workbench-Session': pass, ...(language && {'X-Workbench-Language': language})};
-    return fetch(path, {...options, ...local, headers});
+    return ask(path, {...options, ...local, headers});
   };
 })();
 
@@ -25536,6 +27233,30 @@ function applyLangDirection(code) {
   document.documentElement.lang = code;
   document.documentElement.dir = isRtlLang(code) ? 'rtl' : 'ltr';
 }
+// Written by packaging/region_names.mjs, do not edit. Chrome and Edge know no country in these languages and would show its name
+// in the language of the browser. The names come from the Unicode CLDR, version 49.0.
+(() => {
+  const NAMES = {
+    az: 'ACAskenson adası|ADAndorra|AEBirləşmiş Ərəb Əmirlikləri|AFƏfqanıstan|AGAntiqua və Barbuda|AIAngilya|ALAlbaniya|AMErmənistan|AOAnqola|AQAntarktika|ARArgentina|ASAmerika Samoası|ATAvstriya|AUAvstraliya|AWAruba|AXAland adaları|AZAzərbaycan|BABosniya və Herseqovina|BBBarbados|BDBanqladeş|BEBelçika|BFBurkina Faso|BGBolqarıstan|BHBəhreyn|BIBurundi|BJBenin|BLSent-Bartelemi|BMBermud adaları|BNBruney|BOBoliviya|BQKarib Niderlandı|BRBraziliya|BSBaham adaları|BTButan|BVBuve adası|BWBotsvana|BYBelarus|BZBeliz|CAKanada|CCKokos (Kilinq) adaları|CDKonqo - Kinşasa|CFMərkəzi Afrika Respublikası|CGKonqo - Brazzavil|CHİsveçrə|CIKotd’ivuar|CKKuk adaları|CLÇili|CMKamerun|CNÇin|COKolumbiya|CPKlipperton adası|CQsark (ingilis dili) dialekti|CRKosta Rika|CUKuba|CVKabo-Verde|CWKurasao|CXMilad adası|CYKipr|CZÇexiya|DEAlmaniya|DGDieqo Qarsiya|DJCibuti|DKDanimarka|DMDominika|DODominikan Respublikası|DYBenin|DZƏlcəzair|EASeuta və Melilya|ECEkvador|EEEstoniya|EGMisir|EHQərbi Saxara|EREritreya|ESİspaniya|ETEfiopiya|FIFinlandiya|FJFici|FKFolklend adaları|FMMikroneziya|FOFarer adaları|FRFransa|GAQabon|GBBirləşmiş Krallıq|GDQrenada|GEGürcüstan|GFFransa Qvianası|GGGernsi|GHQana|GICəbəllütariq|GLQrenlandiya|GMQambiya|GNQvineya|GPQvadelupa|GQEkvatorial Qvineya|GRYunanıstan|GSCənubi Corciya və Cənubi Sendviç adaları|GTQvatemala|GUQuam|GWQvineya-Bisau|GYQayana|HKHonq Konq Xüsusi İnzibati Rayonu Çin|HMHerd və Makdonald adaları|HNHonduras|HRXorvatiya|HTHaiti|HUMacarıstan|HVBurkina Faso|ICKanar adaları|IDİndoneziya|IEİrlandiya|ILİsrail|IMMen adası|INHindistan|IOBritaniyanın Hind Okeanı Ərazisi|IQİraq|IRİran|ISİslandiya|ITİtaliya|JECersi|JMYamayka|JOİordaniya|JPYaponiya|KEKeniya|KGQırğızıstan|KHKamboca|KIKiribati|KMKomor adaları|KNSent-Kits və Nevis|KPŞimali Koreya|KRCənubi Koreya|KWKüveyt|KYKayman adaları|KZQazaxıstan|LALaos|LBLivan|LCSent-Lusiya|LILixtenşteyn|LKŞri-Lanka|LRLiberiya|LSLesoto|LTLitva|LULüksemburq|LVLatviya|LYLiviya|MAMərakeş|MCMonako|MDMoldova|MEMonteneqro|MFSent Martin|MGMadaqaskar|MHMarşal adaları|MKŞimali Makedoniya|MLMali|MMMyanma|MNMonqolustan|MOMakao XİR Çin|MPŞimali Marian adaları|MQMartinik|MRMavritaniya|MSMonserat|MTMalta|MUMavriki|MVMaldiv adaları|MWMalavi|MXMeksika|MYMalayziya|MZMozambik|NANamibiya|NCYeni Kaledoniya|NENiger|NFNorfolk adası|NGNigeriya|NHVanuatu|NINikaraqua|NLNiderland|NONorveç|NPNepal|NRNauru|NUNiue|NZYeni Zelandiya|OMOman|PAPanama|PEPeru|PFFransa Polineziyası|PGPapua-Yeni Qvineya|PHFilippin|PKPakistan|PLPolşa|PMMüqəddəs Pyer və Mikelon|PNPitkern adaları|PRPuerto Riko|PSFələstin Əraziləri|PTPortuqaliya|PWPalau|PYParaqvay|QAQətər|REReyunyon|RHZimbabve|RORumıniya|RSSerbiya|RURusiya|RWRuanda|SASəudiyyə Ərəbistanı|SBSolomon adaları|SCSeyşel adaları|SDSudan|SEİsveç|SGSinqapur|SHMüqəddəs Yelena|SISloveniya|SJSvalbard və Yan-Mayen|SKSlovakiya|SLSyerra-Leone|SMSan-Marino|SNSeneqal|SOSomali|SRSurinam|SSCənubi Sudan|STSan-Tome və Prinsipi|SVSalvador|SXSint-Marten|SYSuriya|SZEsvatini|TATristan da Kunya|TCTörks və Kaykos adaları|TDÇad|TFFransanın Cənub Əraziləri|TGToqo|THTailand|TJTacikistan|TKTokelau|TLŞərqi Timor|TMTürkmənistan|TNTunis|TOTonqa|TRTürkiyə|TTTrinidad və Tobaqo|TVTuvalu|TWTayvan|TZTanzaniya|UAUkrayna|UGUqanda|UMABŞ-a bağlı kiçik adacıqlar|USAmerika Birləşmiş Ştatları|UYUruqvay|UZÖzbəkistan|VAVatikan|VCSent-Vinsent və Qrenadinlər|VDVyetnam|VEVenesuela|VGBritaniyanın Virgin adaları|VIABŞ Virgin adaları|VNVyetnam|VUVanuatu|WFUollis və Futuna|WSSamoa|XKKosovo|YEYəmən|YTMayot|ZACənub Afrika|ZMZambiya|ZWZimbabve',
+    kk: 'ACӘскенжін аралы|ADАндорра|AEБіріккен Араб Әмірліктері|AFАуғанстан|AGАнтигуа және Барбуда|AIАнгилья|ALАлбания|AMАрмения|AOАнгола|AQАнтарктида|ARАргентина|ASАмерикалық Самоа|ATАустрия|AUАустралия|AWАруба|AXАланд аралдары|AZӘзірбайжан|BAБосния және Герцеговина|BBБарбадос|BDБангладеш|BEБельгия|BFБуркина-Фасо|BGБолгария|BHБахрейн|BIБурунди|BJБенин|BLСен-Бартелеми|BMБермуд аралдары|BNБруней|BOБоливия|BQБонэйр, Синт-Эстатиус және Саба|BRБразилия|BSБагам аралдары|BTБутан|BVБуве аралы|BWБотсвана|BYБеларусь|BZБелиз|CAКанада|CCКокос (Килинг) аралдары|CDКонго|CFОрталық Африка Республикасы|CGКонго-Браззавиль Республикасы|CHШвейцария|CIКот-д’Ивуар|CKКук аралдары|CLЧили|CMКамерун|CNҚытай|COКолумбия|CPКлиппертон аралы|CQСарк|CRКоста-Рика|CUКуба|CVКабо-Верде|CWКюрасао|CXРождество аралы|CYКипр|CZЧехия|DEГермания|DGДиего-Гарсия|DJДжибути|DKДания|DMДоминика|DOДоминикан Республикасы|DYБенин|DZАлжир|EAСеута және Мелилья|ECЭквадор|EEЭстония|EGМысыр|EHБатыс Сахара|ERЭритрея|ESИспания|ETЭфиопия|FIФинляндия|FJФиджи|FKФолкленд аралдары|FMМикронезия|FOФарер аралдары|FRФранция|GAГабон|GBҰлыбритания|GDГренада|GEГрузия|GFФранцуз Гвианасы|GGГернси|GHГана|GIГибралтар|GLГренландия|GMГамбия|GNГвинея|GPГваделупа|GQЭкваторлық Гвинея|GRГрекия|GSОңтүстік Георгия және Оңтүстік Сандвич аралдары|GTГватемала|GUГуам|GWГвинея-Бисау|GYГайана|HKСянган АӘА|HMХерд аралы және Макдональд аралдары|HNГондурас|HRХорватия|HTГаити|HUВенгрия|HVБуркина-Фасо|ICКанар аралдары|IDИндонезия|IEИрландия|ILИзраиль|IMМэн аралы|INҮндістан|IOҮнді мұхитындағы Британ аймағы|IQИрак|IRИран|ISИсландия|ITИталия|JEДжерси|JMЯмайка|JOИордания|JPЖапония|KEКения|KGҚырғызстан|KHКамбоджа|KIКирибати|KMКомор аралдары|KNСент-Китс және Невис|KPСолтүстік Корея|KRОңтүстік Корея|KWКувейт|KYКайман аралдары|KZҚазақстан|LAЛаос|LBЛиван|LCСент-Люсия|LIЛихтенштейн|LKШри-Ланка|LRЛиберия|LSЛесото|LTЛитва|LUЛюксембург|LVЛатвия|LYЛивия|MAМарокко|MCМонако|MDМолдова|MEЧерногория|MFСен-Мартен|MGМадагаскар|MHМаршалл аралдары|MKСолтүстік Македония|MLМали|MMМьянма (Бирма)|MNМоңғолия|MOМакао АӘА|MPСолтүстік Мариана аралдары|MQМартиника|MRМавритания|MSМонтсеррат|MTМальта|MUМаврикий|MVМальдив аралдары|MWМалави|MXМексика|MYМалайзия|MZМозамбик|NAНамибия|NCЖаңа Каледония|NEНигер|NFНорфолк аралы|NGНигерия|NHВануату|NIНикарагуа|NLНидерланд|NOНорвегия|NPНепал|NRНауру|NUНиуэ|NZЖаңа Зеландия|OMОман|PAПанама|PEПеру|PFФранцуз Полинезиясы|PGПапуа — Жаңа Гвинея|PHФилиппин аралдары|PKПәкістан|PLПольша|PMСен-Пьер және Микелон|PNПиткэрн аралдары|PRПуэрто-Рико|PSПалестина аймақтары|PTПортугалия|PWПалау|PYПарагвай|QAКатар|REРеюньон|RHЗимбабве|ROРумыния|RSСербия|RUРесей|RWРуанда|SAСауд Арабиясы|SBСоломон аралдары|SCСейшель аралдары|SDСудан|SEШвеция|SGСингапур|SHӘулие Елена аралы|SIСловения|SJШпицберген және Ян-Майен|SKСловакия|SLСьерра-Леоне|SMСан-Марино|SNСенегал|SOСомали|SRСуринам|SSОңтүстік Судан|STСан-Томе және Принсипи|SVСальвадор|SXСинт-Мартен|SYСирия|SZЭсватини|TAТристан-да-Кунья|TCТеркс және Кайкос аралдары|TDЧад|TFФранцияның оңтүстік аймақтары|TGТого|THТаиланд|TJТәжікстан|TKТокелау|TLТимор-Лесте|TMТүрікменстан|TNТунис|TOТонга|TRТүркия|TTТринидад және Тобаго|TVТувалу|TWТайвань|TZТанзания|UAУкраина|UGУганда|UMАҚШ-тың сыртқы кіші аралдары|USАмерика Құрама Штаттары|UYУругвай|UZӨзбекстан|VAВатикан|VCСент-Винсент және Гренадин аралдары|VDВьетнам|VEВенесуэла|VGБритандық Виргин аралдары|VIАҚШ-тың Виргин аралдары|VNВьетнам|VUВануату|WFУоллис және Футуна|WSСамоа|XKКосово|YEЙемен|YTМайотта|ZAОңтүстік Африка|ZMЗамбия|ZWЗимбабве',
+    my: 'ACအဆန်းရှင်းကျွန်း|ADအန်ဒိုရာ|AEယူအေအီး|AFအာဖဂန်နစ္စတန်|AGအန်တီဂွါနှင့် ဘာဘူဒါ|AIအန်ဂီလာ|ALအယ်လ်ဘေးနီးယား|AMအာမေးနီးယား|AOအန်ဂိုလာ|AQအန္တာတိက|ARအာဂျင်တီးနား|ASအမေရိကန် ဆမိုးအား|ATဩစတြီးယား|AUဩစတြေးလျ|AWအာရူးဗား|AXအာလန်ကျွန်း|AZအဇာဘိုင်ဂျန်|BAဘော့စနီးယားနှင့် ဟာဇီဂိုဗီနား|BBဘာဘေးဒိုးစ်|BDဘင်္ဂလားဒေ့ရှ်|BEဘယ်လ်ဂျီယမ်|BFဘာကီးနား ဖားဆို|BGဘူလ်ဂေးရီးယား|BHဘာရိန်း|BIဘူရွန်ဒီ|BJဘီနင်|BLစိန့်ဘာသယ်လ်မီ|BMဘာမြူဒါ|BNဘရူနိုင်း|BOဘိုလီးဗီးယား|BQကာရစ်ဘီယံ နယ်သာလန်|BRဘရာဇီး|BSဘဟားမား|BTဘူတန်|BVဘူဗက်ကျွန်း|BWဘော့ဆွာနာ|BYဘီလာရုစ်|BZဘလိဇ်|CAကနေဒါ|CCကိုကိုးကျွန်း|CDကွန်ဂို|CFဗဟို အာဖရိက ပြည်ထောင်စု|CGကွန်ဂို-ဘရာဇာဗီးလ်|CHဆွစ်ဇာလန်|CIကို့တ် ဒီဗွာ|CKကွတ် ကျွန်းစု|CLချီလီ|CMကင်မရွန်း|CNတရုတ်|COကိုလံဘီယာ|CPကလစ်ပါတန်ကျွန်း|CQဆာ့က်|CRကို့စ်တာရီကာ|CUကျူးဘား|CVကိတ်ဗာဒီ|CWကျူရေးကိုးစ်|CXခရစ်စမတ် ကျွန်း|CYဆိုက်ပရပ်စ်|CZချက်ကီယား|DEဂျာမနီ|DGဒီအဲဂိုဂါစီရာ|DJဂျီဘူတီ|DKဒိန်းမတ်|DMဒိုမီနီကာ|DOဒိုမီနီကန်|DYဘီနင်|DZအယ်လ်ဂျီးရီးယား|EAဆယ်ဥတာနှင့်မယ်လီလ်လာ|ECအီကွေဒေါ|EEအက်စတိုးနီးယား|EGအီဂျစ်|EHအနောက် ဆာဟာရ|ERအီရီထရီးယား|ESစပိန်|ETအီသီယိုးပီးယား|FIဖင်လန်|FJဖီဂျီ|FKဖော့ကလန် ကျွန်းစု|FMမိုင်ခရိုနီရှား|FOဖာရိုး ကျွန်းစုများ|FRပြင်သစ်|GAဂါဘွန်|GBယူနိုက်တက်ကင်းဒမ်း|GDဂရီနေဒါ|GEဂျော်ဂျီယာ|GFပြင်သစ် ဂီယာနာ|GGဂွန်းဇီ|GHဂါနာ|GIဂျီဘရော်လ်တာ|GLဂရင်းလန်း|GMဂမ်ဘီရာ|GNဂီနီ|GPဂွါဒီလု|GQအီကွေတာ ဂီနီ|GRဂရိ|GSတောင် ဂျော်ဂျီယာနှင့် တောင် ဆင်းဒဝစ်ဂျ် ကျွန်းစုများ|GTဂွါတီမာလာ|GUဂူအမ်|GWဂီနီ-ဘီစော|GYဂိုင်ယာနာ|HKဟောင်ကောင် (တရုတ်ပြည်)|HMဟတ်ကျွန်းနှင့်မက်ဒေါနယ်ကျွန်းစု|HNဟွန်ဒူးရပ်စ်|HRခရိုအေးရှား|HTဟေတီ|HUဟန်ဂေရီ|HVဘာကီးနား ဖားဆို|ICကနေရီ ကျွန်းစု|IDအင်ဒိုနီးရှား|IEအိုင်ယာလန်|ILအစ္စရေး|IMမန်ကျွန်း|INအိန္ဒိယ|IOဗြိတိသျှပိုင် အိန္ဒိယသမုဒ္ဒရာကျွန်းများ|IQအီရတ်|IRအီရန်|ISအိုက်စလန်|ITအီတလီ|JEဂျာစီ|JMဂျမေကာ|JOဂျော်ဒန်|JPဂျပန်|KEကင်ညာ|KGကာဂျစ္စတန်|KHကမ္ဘောဒီးယား|KIခီရီဘာတီ|KMကိုမိုရိုစ်|KNစိန့်ကစ်နှင့်နီဗီစ်|KPမြောက်ကိုရီးယား|KRတောင်ကိုရီးယား|KWကူဝိတ်|KYကေမန် ကျွန်းစု|KZကာဇက်စတန်|LAလာအို|LBလက်ဘနွန်|LCစိန့်လူစီယာ|LIလစ်တန်စတိန်း|LKသီရိလင်္ကာ|LRလိုက်ဘေးရီးယား|LSလီဆိုသို|LTလစ်သူဝေးနီးယား|LUလူဇင်ဘတ်|LVလတ်ဗီးယား|LYလစ်ဗျား|MAမော်ရိုကို|MCမိုနာကို|MDမောလ်ဒိုဗာ|MEမွန်တီနိဂရိုး|MFစိန့်မာတင်|MGမဒါဂတ်စကား|MHမာရှယ် ကျွန်းစု|MKမြောက် မက်ဆီဒိုးနီးယား|MLမာလီ|MMမြန်မာ|MNမွန်ဂိုးလီးယား|MOမကာအို (တရုတ်ပြည်)|MPမြောက်ပိုင်းမာရီအာနာကျွန်းစု|MQမာတီနိခ်|MRမော်ရီတေးနီးယား|MSမောင့်စဲရက်|MTမောလ်တာ|MUမောရစ်ရှ|MVမော်လ်ဒိုက်|MWမာလာဝီ|MXမက္ကဆီကို|MYမလေးရှား|MZမိုဇမ်ဘစ်|NAနမီးဘီးယား|NCနယူး ကယ်လီဒိုနီးယား|NEနိုင်ဂျာ|NFနောဖုတ်ကျွန်း|NGနိုင်ဂျီးရီးယား|NHဗနွားတူ|NIနီကာရာဂွါ|NLနယ်သာလန်|NOနော်ဝေ|NPနီပေါ|NRနော်ရူး|NUနီဥူအေ|NZနယူးဇီလန်|OMအိုမန်|PAပနားမား|PEပီရူး|PFပြင်သစ် ပေါ်လီနီးရှား|PGပါပူအာ နယူးဂီနီ|PHဖိလစ်ပိုင်|PKပါကစ္စတန်|PLပိုလန်|PMစိန့်ပီအဲရ်နှင့် မီကွီလွန်|PNပစ်တ်ကိန်းကျွန်းစု|PRပေါ်တိုရီကို|PSပါလက်စတိုင်း ပိုင်နက်|PTပေါ်တူဂီ|PWပလာအို|PYပါရာဂွေး|QAကာတာ|REရီယူနီယန်|RHဇင်ဘာဘွေ|ROရိုမေးနီးယား|RSဆားဘီးယား|RUရုရှား|RWရဝန်ဒါ|SAဆော်ဒီအာရေးဘီးယား|SBဆော်လမွန်ကျွန်းစု|SCဆေးရှဲ|SDဆူဒန်|SEဆွီဒင်|SGစင်္ကာပူ|SHစိန့်ဟယ်လယ်နာ|SIဆလိုဗေးနီးယား|SJစဗိုလ်ဘတ်နှင့်ဂျန်မေရန်|SKဆလိုဗက်ကီးယား|SLဆီယာရာ လီယွန်း|SMဆန်မာရီနို|SNဆီနီဂေါ|SOဆိုမာလီယာ|SRဆူရာနမ်|SSတောင် ဆူဒန်|STဆောင်တူမေးနှင့် ပရင်စီပီ|SVအယ်လ်ဆာဗေးဒိုး|SXစင့်မာတင်|SYဆီးရီးယား|SZဆွာဇီလန်|TAထရစ္စတန် ဒါ ကွန်ဟာ|TCတခ်စ်နှင့်ကာအီကိုစ်ကျွန်းစု|TDချဒ်|TFပြင်သစ် တောင်ပိုင်း ပိုင်နက်များ|TGတိုဂို|THထိုင်း|TJတာဂျီကစ္စတန်|TKတိုကလောင်|TLအရှေ့တီမော|TMတာ့ခ်မင်နစ္စတန်|TNတူနီးရှား|TOတွန်ဂါ|TRတူရကီ|TTထရီနီဒတ်နှင့် တိုဘက်ဂို|TVတူဗားလူ|TWထိုင်ဝမ်|TZတန်ဇန်းနီးယား|UAယူကရိန်း|UGယူဂန်းဒါး|UMယူနိုက်တက်စတိတ် ကျွန်းနိုင်ငံများ|USအမေရိကန် ပြည်ထောင်စု|UYဥရုဂွေး|UZဥဇဘက်ကစ္စတန်|VAဗာတီကန်စီးတီး|VCစိန့်ဗင်းဆင့်နှင့် ဂရိနေဒိုင်|VDဗီယက်နမ်|VEဗင်နီဇွဲလား|VGဗြိတိသျှ ဗာဂျင်း ကျွန်းစု|VIယူအက်စ် ဗာဂျင်း ကျွန်းစု|VNဗီယက်နမ်|VUဗနွားတူ|WFဝေါလစ်နှင့် ဖူကျူးနား|WSဆမိုးအား|XKကိုဆိုဗို|YEယီမင်|YTမေယော့|ZAတောင်အာဖရိက|ZMဇမ်ဘီယာ|ZWဇင်ဘာဘွေ',
+    uz: 'ACMe’roj oroli|ADAndorra|AEBirlashgan Arab Amirliklari|AFAfgʻoniston|AGAntigua va Barbuda|AIAngilya|ALAlbaniya|AMArmaniston|AOAngola|AQAntarktida|ARArgentina|ASAmerika Samoasi|ATAvstriya|AUAvstraliya|AWAruba|AXAland orollari|AZOzarbayjon|BABosniya va Gertsegovina|BBBarbados|BDBangladesh|BEBelgiya|BFBurkina-Faso|BGBolgariya|BHBahrayn|BIBurundi|BJBenin|BLSen-Bartelemi|BMBermuda orollari|BNBruney|BOBoliviya|BQBoneyr, Sint-Estatius va Saba|BRBraziliya|BSBagama orollari|BTButan|BVBuve oroli|BWBotsvana|BYBelarus|BZBeliz|CAKanada|CCKokos (Kiling) orollari|CDKongo – Kinshasa|CFMarkaziy Afrika Respublikasi|CGKongo – Brazzavil|CHShveytsariya|CIKot-d’Ivuar|CKKuk orollari|CLChili|CMKamerun|CNXitoy|COKolumbiya|CPKlipperton oroli|CQSark|CRKosta-Rika|CUKuba|CVKabo-Verde|CWKyurasao|CXRojdestvo oroli|CYKipr|CZChexiya|DEGermaniya|DGDiyego-Garsiya|DJJibuti|DKDaniya|DMDominika|DODominikan Respublikasi|DYBenin|DZJazoir|EASeuta va Melilya|ECEkvador|EEEstoniya|EGMisr|EHG‘arbiy Sahroi Kabir|EREritreya|ESIspaniya|ETEfiopiya|FIFinlandiya|FJFiji|FKFolklend orollari|FMMikroneziya|FOFarer orollari|FRFransiya|GAGabon|GBBuyuk Britaniya|GDGrenada|GEGruziya|GFFransuz Gvianasi|GGGernsi|GHGana|GIGibraltar|GLGrenlandiya|GMGambiya|GNGvineya|GPGvadelupe|GQEkvatorial Gvineya|GRGretsiya|GSJanubiy Georgiya va Janubiy Sendvich orollari|GTGvatemala|GUGuam|GWGvineya-Bisau|GYGayana|HKGonkong (Xitoy MMH)|HMXerd va Makdonald orollari|HNGonduras|HRXorvatiya|HTGaiti|HUVengriya|HVBurkina-Faso|ICKanar orollari|IDIndoneziya|IEIrlandiya|ILIsroil|IMMen oroli|INHindiston|IOBritaniyaning Hind okeanidagi hududi|IQIroq|IREron|ISIslandiya|ITItaliya|JEJersi|JMYamayka|JOIordaniya|JPYaponiya|KEKeniya|KGQirgʻiziston|KHKambodja|KIKiribati|KMKomor orollari|KNSent-Kits va Nevis|KPShimoliy Koreya|KRJanubiy Koreya|KWQuvayt|KYKayman orollari|KZQozogʻiston|LALaos|LBLivan|LCSent-Lyusiya|LILixtenshteyn|LKShri-Lanka|LRLiberiya|LSLesoto|LTLitva|LULyuksemburg|LVLatviya|LYLiviya|MAMarokash|MCMonako|MDMoldova|MEChernogoriya|MFSent-Martin|MGMadagaskar|MHMarshall orollari|MKShimoliy Makedoniya|MLMali|MMMyanma (Birma)|MNMongoliya|MOMakao (Xitoy MMH)|MPShimoliy Mariana orollari|MQMartinika|MRMavritaniya|MSMontserrat|MTMalta|MUMavrikiy|MVMaldiv orollari|MWMalavi|MXMeksika|MYMalayziya|MZMozambik|NANamibiya|NCYangi Kaledoniya|NENiger|NFNorfolk oroli|NGNigeriya|NHVanuatu|NINikaragua|NLNiderlandiya|NONorvegiya|NPNepal|NRNauru|NUNiue|NZYangi Zelandiya|OMUmmon|PAPanama|PEPeru|PFFransuz Polineziyasi|PGPapua – Yangi Gvineya|PHFilippin|PKPokiston|PLPolsha|PMSen-Pyer va Mikelon|PNPitkern orollari|PRPuerto-Riko|PSFalastin hududlari|PTPortugaliya|PWPalau|PYParagvay|QAQatar|REReyunion|RHZimbabve|RORuminiya|RSSerbiya|RURossiya|RWRuanda|SASaudiya Arabistoni|SBSolomon orollari|SCSeyshel orollari|SDSudan|SEShvetsiya|SGSingapur|SHMuqaddas Yelena oroli|SISloveniya|SJShpitsbergen va Yan-Mayen|SKSlovakiya|SLSyerra-Leone|SMSan-Marino|SNSenegal|SOSomali|SRSurinam|SSJanubiy Sudan|STSan-Tome va Prinsipi|SVSalvador|SXSint-Marten|SYSuriya|SZSvazilend|TATristan-da-Kunya|TCTurks va Kaykos orollari|TDChad|TFFransuz Janubiy hududlari|TGTogo|THTailand|TJTojikiston|TKTokelau|TLTimor-Leste|TMTurkmaniston|TNTunis|TOTonga|TRTurkiya|TTTrinidad va Tobago|TVTuvalu|TWTayvan|TZTanzaniya|UAUkraina|UGUganda|UMAQSH yondosh orollari|USAmerika Qo‘shma Shtatlari|UYUrugvay|UZOʻzbekiston|VAVatikan|VCSent-Vinsent va Grenadin|VDVyetnam|VEVenesuela|VGBritaniya Virgin orollari|VIAQSH Virgin orollari|VNVyetnam|VUVanuatu|WFUollis va Futuna|WSSamoa|XKKosovo|YEYaman|YTMayotta|ZAJanubiy Afrika Respublikasi|ZMZambiya|ZWZimbabve'
+  };
+  const tables = new Map(), Known = Intl.DisplayNames;
+  const table = language => {
+    if (!tables.has(language)) tables.set(language, new Map(NAMES[language].split('|').map(row => [row.slice(0, 2), row.slice(2)])));
+    return tables.get(language);
+  };
+  Intl.DisplayNames = class extends Known {
+    #own;
+    constructor(locales, options) {
+      super(locales, options);
+      const language = String([].concat(locales)[0] || '').toLowerCase().split('-')[0];
+      if (options?.type === 'region' && Object.hasOwn(NAMES, language)) this.#own = table(language);
+    }
+    of(code) { return this.#own?.get(String(code).toUpperCase()) ?? super.of(code); }
+  };
+})();
 
 /* Proxy Workbench — Micro-Interaction Kit (classic script build) */
 const PWKit = (() => {
@@ -25853,6 +27574,7 @@ function createRollingNumber(el, opts = {}) {
   const format = opts.format || ((v) => String(v));
   const duration = opts.duration || DUR.base;
   el.classList.add('pw-num');
+  el.dir = 'ltr'; // every digit has a box of its own, and on an Arabic page the boxes would stand the other way round: 02 for 20
 
   let value = opts.initial ?? 0;
   let renderedStr = '';
@@ -28483,7 +30205,7 @@ function getCountryFlag(code) {
     while (value.startsWith('www.') || value.startsWith('m.') || value.startsWith('web.')) {
       value = value.startsWith('m.') ? value.slice(2) : value.slice(4);
     }
-    return value.replace(/:\d+$/, '').trim();
+    return value.replace(/:\d+$/, '').replace(/\.+$/, '').trim();
   }
 
   function id(value) {
@@ -28762,12 +30484,72 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
   const refuse = () => { open('guard'); notice('guard', {key: 'err.shieldOn', tone: 'bad'}); };
   return {home, render, load, level, refuse, another, paired: () => Boolean(pair())};
 }
+// The way in without an open port: the offer of a meeting point, one for the way home and one for sharing.
+// Nothing is asked of any server before the person has pressed the button of this box.
+function createMeetingBox({box, action, label, node, button, write, task, run, ready, titled = true}) {
+  const text = (key, values) => label('meeting.' + key, values);
+  const say = (tag, cls, key) => {
+    const item = node(tag, cls, text(key));
+    item.dataset.i18n = 'workspace.unblock.meeting.' + key;     // The page translates it again with everything else.
+    return item;
+  };
+  const field = (key, type) => {
+    const line = node('label'), input = node('input');
+    Object.assign(input, {type, dir: 'ltr', maxLength: 256, spellcheck: false, autocomplete: 'off'});
+    input.setAttribute('autocapitalize', 'off');
+    line.append(say('span', '', key), input);
+    return [line, input];
+  };
+  const [placeLine, place] = field('address', 'text'), [keyLine, key] = field('token', 'password');
+  const facts = node('ul'), own = node('details'), fieldLines = node('div', 'ob-lines'), said = node('p'), actions = node('div', 'ob-actions');
+  facts.append(...['sees', 'public', 'needs'].map(name => say('li', '', name)));
+  own.dataset.toolExclude = '';
+  fieldLines.append(placeLine, keyLine, say('p', 'hint', 'ownHint'));
+  own.append(say('summary', '', 'own'), fieldLines);
+  said.setAttribute('role', 'status');
+  const check = button('meeting.check', () => run(async () => {
+    found = null;
+    draw();
+    found = await task(action, fields());
+    draw();
+    if (found.state === 'ready') await ready?.(found);
+  }), 'button primary');
+  check.dataset.i18n = 'workspace.unblock.meeting.check';
+  actions.append(check);
+  if (titled) box.append(say('strong', '', 'title'));       // A part that folds has it in its first line already.
+  box.append(say('p', 'hint', 'how'), facts, own, actions, say('p', 'hint', 'checkHint'), said);
+  let found = null;
+
+  const fields = () => ({address: place.value.trim(), token: key.value.trim()});
+  const words = state => state === 'ready' ? text(found.only_ipv6 ? 's.ipv6' : 's.ready') :
+    label('err.' + state.replace(/_(.)/g, (_, letter) => letter.toUpperCase()));
+  function draw() {
+    write(said, found ? words(found.state) : '');
+    said.hidden = !found;
+  }
+  // Another meeting point is another question.
+  for (const input of [place, key]) input.addEventListener('input', () => { found = null; draw(); });
+  draw();
+  return {
+    draw, fields,
+    get usable() { return found?.state === 'ready'; },
+    forget() { found = null; key.value = ''; draw(); },
+    /** The own meeting point of the last time. Its token stays with the service, an empty field means the same one. */
+    fill(saved) {
+      if (saved?.own && !place.value) {
+        place.value = saved.own;
+        own.open = true;
+      }
+    }
+  };
+}
 // Links, pairing codes and confirmations live only in this window.
 function createFamilyPage({el, label, node, button, picture, nameOf, named, nodes, tools, task, work,
                            notice, copy, saveFile, openSection, day}) {
   const part = id => el('family-' + id), panel = el('family'), source = part('source');
   el('ways').querySelector('[data-ob-open="phone"]').after(part('open'));
   el('help').before(panel);
+  el('help-review').after(el('help-met'), el('help-meeting'));     // The review stays right below the button that opens it.
   const text = (key, values) => label('family.' + key, values);
   const clear = box => { box.replaceChildren(); box.hidden = true; };
   const show = (box, ...items) => { box.replaceChildren(...items); box.hidden = false; };
@@ -28929,6 +30711,63 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
       if (made.limits) showLimits(made);
     });
   });
+  // Sharing without an open port. The form above stays the same, only its next review is about the meeting point.
+  const meeting = createMeetingBox({box: el('help-meeting-box'), action: 'sharing.meeting', label, node, button,
+    write: (item, value) => { if (item.textContent !== value) item.textContent = value; }, task, run: fn => work('help', fn), ready: showWay, titled: false});
+  async function showWay() {
+    const way = await task('sharing.way');
+    meeting.fill(way);
+    el('help-form').dispatchEvent(new Event('input'));      // A review of the other way is out of date.
+    el('help-meeting-next').textContent = way.next ? label('meeting.next', {host: way.next.host}) : '';
+    el('help-meeting-back').hidden = !way.next;
+  }
+  el('help-meeting').addEventListener('toggle', () => {
+    if (el('help-meeting').open) work('help', showWay);
+    else meeting.forget();
+  });
+  el('help-meeting-back').addEventListener('click', () => work('help', async () => {
+    await task('sharing.router');
+    meeting.forget();
+    await showWay();
+  }));
+  function renderWay() {
+    const {running, meeting: point, hidden} = tools().sharing || {};
+    const lines = !running ? [] : [point && label('homeexit.' + (point.silent ? 'meetingSilent' : 'meetingOn'), {host: point.host}),
+      hidden && label('help.addressOpen')].filter(Boolean);
+    el('help-meeting').hidden = Boolean(running);
+    el('help-met').hidden = !lines.length;
+    if (el('help-met').textContent !== lines.join(' ')) el('help-met').textContent = lines.join(' ');
+    part('move').hidden = Boolean(point);       // The address is not in such a link, so there is nothing to tell.
+    part('move-hint').hidden = Boolean(point);
+  }
+
+  // The other side: a home that is saved here and does not answer.
+  let homes = [], homesDrawn = '';
+  const readHomes = () => task('family.homes').then(found => { homes = found.homes || []; renderHomes(); }, () => {});
+  function renderHomes() {
+    const rows = nodes().filter(row => homes.includes(row.id)).map(row => [row.id, nameOf(row)]);
+    part('homes').hidden = !rows.length;
+    const signature = JSON.stringify([lang, rows]), select = part('home'), current = select.value;
+    if (signature === homesDrawn) return;
+    homesDrawn = signature;
+    select.replaceChildren(...rows.map(([id, name]) => new Option(name, id)));
+    if (rows.some(row => row[0] === current)) select.value = current;
+    clear(part('because'));
+  }
+  part('home').addEventListener('change', () => clear(part('because')));
+  submit('why', () => {
+    const id = part('home').value;
+    clear(part('because'));
+    if (!id) return;
+    run(async () => {
+      const {state} = await task('family.why', {id});
+      if (!panel.open || part('home').value !== id) return;
+      part('because').textContent = ['ready', 'same_address'].includes(state) ? text(state === 'ready' ? 'whyReady' : 'whySame') :
+        label('err.' + state.replace(/_(.)/g, (_, letter) => letter.toUpperCase()));
+      part('because').hidden = false;
+    });
+  });
+
   submit('limits', () => {
     const selected = guest();
     if (!selected || !window.confirm(text('confirmLimits', {name: named(selected.name)}))) return;
@@ -29033,8 +30872,12 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     closeMembers();
   });
   panel.addEventListener('toggle', () => {
-    if (panel.open) return render();
+    if (panel.open) {
+      render();
+      return readHomes();
+    }
     closeLan();
+    clear(part('because'));
     closeMembers();
     forget();
     cancel();
@@ -29043,6 +30886,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     notice('family');
   });
   function render() {
+    renderWay();
     if (!panel.open) return;
     const guests = tools().sharing?.list || [];
     const items = [...guests.map(row => ['guest:' + row.id, named(row.name)]),
@@ -29060,6 +30904,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     }
     part('make').disabled = !source.value;
     if (part('send-empty')) part('send-empty').hidden = items.length > 0;
+    renderHomes();
     part('outdated').hidden = !guest()?.outdated;
     if (guest()?.outdated && !part('output').hidden) forget();
     part('guests').hidden = !guests.length;
@@ -29091,7 +30936,10 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
   const click = (id, run) => part(id).addEventListener('click', run);
   // The switch itself found out what the check would have said, so the check explains it.
   const closed = new Set(['carrier_nat', 'port_map_failed', 'no_public_address']);
-  let found = null, saved = null, confirm = '', code = null, codeLang = '', codeFresh = false, drawn = '', listed = '', noted = '', wasOn = false;
+  const meeting = createMeetingBox({box: part('meeting'), action: 'homeexit.meeting', label, node, button, write, task,
+    run: run => work('homeexit', run), ready: () => { forgetReview(); drawVerdict(); }});
+  let found = null, saved = null, confirm = '', code = null, codeLang = '', codeFresh = false, drawn = '', listed = '', noted = '', wasOn = false,
+    asked = false, questioned = '';
 
   function forgetReview() {
     confirm = '';
@@ -29109,7 +30957,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     codeLang = lang;
     codeFresh = fresh;
     part('code').replaceChildren(...[node('strong', '', made.name), made.qr_svg && picture(made.qr_svg, label('family.qr')),
-      node('p', 'hint', text('codeHow'))].filter(Boolean));
+      node('p', 'hint', text(/^hysteria2\+realm:/.test(made.link || '') ? 'codeMet' : 'codeHow'))].filter(Boolean));
     const actions = node('div', 'ob-actions');
     actions.append(button('help.copy', () => copy('homeexit', made.invite)), button('phone.hide', hideCode));
     part('code').append(actions);
@@ -29117,19 +30965,25 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     if (scroll) part('code').scrollIntoView({block: 'nearest'});
   }
 
+  /** A port can still be opened by hand there, on both of them. */
+  const twoRouters = why => why === 'private' || why === 'behind';
   /** What to do about the answer of the check, the most promising first. */
   function advice({state, why, port, computer, address}) {
     if (['ready', 'vpn', 'offline'].includes(state)) return [];
-    if (state === 'by_hand') return [text('do.upnp'), port && computer && text('do.forward', {port, computer}), address && text('do.compare', {address}), text('do.other')].filter(Boolean);
-    if (why === 'private') return [text('do.bridge'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
-    return [text('do.provider'), text('do.other')];
+    if (state === 'by_hand') return [text('do.meet'), text('do.upnp'), port && computer && text('do.forward', {port, computer}), address && text('do.compare', {address}), text('do.other')].filter(Boolean);
+    if (twoRouters(why)) return [text('do.meet'), text(why === 'private' ? 'do.bridge' : 'do.behind'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
+    return [text('do.meet'), text('do.provider'), text('do.other')];
   }
-  const byHand = () => found?.state === 'by_hand' || found?.why === 'private' || Boolean(saved?.forwarded);
+  const byHand = () => !meeting.usable && (found?.state === 'by_hand' || twoRouters(found?.why) || Boolean(saved?.forwarded));
+  /** The port comes first: this is offered when it cannot be opened, and it stays for a home that has gone this way before. */
+  const offered = () => found ? ['by_hand', 'ipv6', 'no'].includes(found.state) : Boolean(saved?.meeting?.on);
+  /** Whether the review is about the meeting point: the person has checked it, or has used it the last time. */
+  const met = () => offered() && (meeting.usable || !found && Boolean(saved?.meeting?.on));
   function drawVerdict() {
-    const signature = lang + JSON.stringify([found, saved]);
+    const signature = lang + JSON.stringify([found, saved, meeting.usable]);
     if (signature === drawn) return;
     drawn = signature;
-    const box = part('verdict'), known = saved?.devices || [], usable = found && (['ready', 'by_hand', 'ipv6'].includes(found.state) || found.why === 'private');
+    const box = part('verdict'), known = saved?.devices || [], usable = found && (['ready', 'by_hand', 'ipv6'].includes(found.state) || twoRouters(found.why));
     box.hidden = !found;
     if (found) {
       const rows = node('ul');
@@ -29141,14 +30995,19 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
         box.append(actions);
       }
     }
-    part('form').hidden = found ? !usable : !known.length;
+    part('meeting').hidden = !offered();
+    meeting.draw();
+    part('form').hidden = found ? !usable && !met() : !known.length;
+    part('host-box').hidden = met();
     part('name-box').hidden = known.length > 0;
     part('name').required = !known.length;
     part('known').hidden = !known.length;
-    write(part('known'), known.length ? text('devices', {names: known.join(', ')}) : '');
+    // A code is for one of the two ways. After a change of the way every device needs the other one.
+    write(part('known'), !known.length ? '' : met() === Boolean(saved?.meeting?.on) ? text('devices', {names: known.join(', ')}) :
+      known.join(', ') + ': ' + label('help.outdated'));
     part('myself-box').hidden = !byHand();
     // Without this the switch would only fail: the router has just said that it does not open the port.
-    part('myself').required = (found?.state === 'by_hand' || found?.state === 'no' && found.why === 'private') && !found.ipv6;
+    part('myself').required = !met() && (found?.state === 'by_hand' || found?.state === 'no' && twoRouters(found.why)) && !found.ipv6;
   }
   const check = async () => {
     found = await task('homeexit.check');
@@ -29157,37 +31016,76 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
 
   click('check', () => {
     forgetReview();
+    meeting.forget();
     return work('homeexit', check);
   });
   submit('form', () => {
     forgetReview();
     return work('homeexit', async () => {
       const shown = await task('homeexit.preview', {name: part('name').value.trim() || label('devices.aPhone'), title: text('place'),
-        forwarded: byHand() && part('myself').checked, autostart: part('auto').checked, host: part('host').value.trim()});
+        forwarded: byHand() && part('myself').checked, autostart: part('auto').checked, host: met() ? '' : part('host').value.trim(),
+        ...(met() && {meeting: true, ...meeting.fields()})});
       confirm = shown.confirm;
-      write(part('ports'), [shown.computer.length && label('help.computer', {ports: '\u2066' + shown.computer.join(', ') + '\u2069'}),
+      asked = Boolean(shown.open);
+      drawOpen(part('open'), shown.meeting || '');
+      part('open').hidden = !asked;
+      part('start').dataset.i18n = 'workspace.unblock.' + (asked ? 'homeexit.openAnyway' : 'turnOn');
+      write(part('start'), asked ? text('openAnyway') : label('turnOn'));
+      part('leave').hidden = !asked;
+      write(part('ports'), shown.meeting ? text('meetingPorts', {ports: '\u2066' + shown.computer.join(', ') + '\u2069'}) : [shown.computer.length && label('help.computer', {ports: '\u2066' + shown.computer.join(', ') + '\u2069'}),
         shown.router.length && label('help.router', {ports: '\u2066' + shown.router.join(', ') + '\u2069'})].filter(Boolean).join(' '));
       part('review').hidden = false;
       part('start').focus({preventScroll: true});
+      part('review').scrollIntoView({block: 'nearest'});
     });
   });
   part('form').addEventListener('input', forgetReview);
+  click('leave', forgetReview);
+  /** Who will see the address of the home, for somebody who has chosen to hide it. */
+  function drawOpen(box, host) {
+    const rows = node('ul');
+    rows.append(...[text('openDevices'), text('openSites'), host ? text('openMeeting', {host}) : text('openStun')].map(line => node('li', '', line)));
+    box.replaceChildren(node('p', '', text('openAsk')), rows, node('p', '', text('openRest')));
+  }
+  /** The same choice after the fact: the wish came later, or the computer has started again. */
+  function drawQuestion(home) {
+    const waits = !home.running && home.waiting && saved?.asks, kind = home.running && home.asks ? 'openLater' : waits ? 'openWaits' : '';
+    const words = [kind, kind === 'openLater' && home.closes && 'openCloses'].filter(Boolean);
+    if (questioned === lang + words) return;
+    questioned = lang + words;
+    part('question').hidden = !kind;
+    if (!kind) return part('question').replaceChildren();
+    const actions = node('div', 'ob-actions');
+    actions.append(button(waits ? 'homeexit.openAnyway' : 'homeexit.leaveOpen', () => work('homeexit', async () => {
+      await task('homeexit.answer', {open: true});
+      await remember();
+    })), button(waits ? 'homeexit.leaveClosed' : 'turnOff', turnOff));
+    part('question').replaceChildren(node('p', '', words.map(key => text(key)).join(' ')), actions);
+  }
   click('start', () => work('homeexit', async () => {
     const offer = confirm;
     forgetReview();
     try {
-      const reply = await task('homeexit.start', {confirm: offer});
+      const reply = await task('homeexit.start', {confirm: offer, ...(asked && {agree: true})});
       if (reply.code) showCode(reply.code);
     } catch (error) {
-      if (closed.has(error.code)) await check();
+      if (closed.has(error.code)) {
+        await check();
+        // Some routers promise a port and only then turn out to have no public address. The check alone would say "ready" again.
+        if (found.state === 'ready') {
+          found = {...found, ...(error.code === 'carrier_nat' ? {state: 'no', why: 'behind'} : {state: 'by_hand', why: null})};
+          drawVerdict();
+        }
+      }
       throw error;
     }
   }));
-  click('stop', () => work('homeexit', async () => {
+  const turnOff = () => work('homeexit', async () => {
     hideCode();
     await task('homeexit.stop');
     await remember();
-  }));
+  });
+  click('stop', turnOff);
   submit('add', () => work('homeexit', async () => {
     const name = part('more').value.trim();
     if (!name) return;
@@ -29201,7 +31099,9 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     part('auto').checked = saved.autostart;
     part('myself').checked = saved.forwarded;
     part('host').value = saved.host || '';
+    meeting.fill(saved.meeting);
     drawVerdict();
+    render();
   }
   panel.addEventListener('toggle', () => {
     if (panel.open) {
@@ -29212,6 +31112,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     hideCode();
     forgetReview();
     found = null;
+    meeting.forget();
     drawVerdict();
     notice('homeexit');
   });
@@ -29224,7 +31125,8 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       const line = node('li', 'ob-guest'), name = node('strong', 'ob-name', device.name);
       const show = button('phone.show', () => work('homeexit', async () => showCode(await task('homeexit.code', {device: device.id}))), 'button light compact');
       const remove = button('devices.remove', () => {
-        if (!window.confirm(text('confirmRemove', {name: device.name}))) return;
+        const last = [text('confirmRemove', {name: device.name}), tools().homeexit?.meeting && text(devices.length > 1 ? 'removeMet' : 'removeLast')];
+        if (!window.confirm(last.filter(Boolean).join(' '))) return;
         return work('homeexit', async () => {
           await task('homeexit.remove', {device: device.id});
           if (code?.device === device.id) hideCode();
@@ -29245,8 +31147,11 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     part('setup').hidden = on || home.waiting === true;
     part('live').hidden = !part('setup').hidden;
     part('add').hidden = !on;
-    write(part('now'), on ? home.phase === 'running' ? text('on', {count: home.online || 0}) : text('restoring') : home.waiting ? text('waiting') : '');
-    const notes = !on ? [] : [home.vpn && text('vpnOn'), home.only_ipv6 && text('s.ipv6'), text(home.away ? 'away' : 'notAway')].filter(Boolean);
+    write(part('now'), on ? home.phase === 'running' ? text('on', {count: home.online || 0}) : text('restoring') : home.waiting && !saved?.asks ? text('waiting') : '');
+    const point = home.meeting, notes = !on ? [] : [home.vpn && text('vpnOn'),
+      point && text(point.silent ? 'meetingSilent' : 'meetingOn', {host: point.host}), home.only_ipv6 && text('s.ipv6'),
+      text(home.away ? 'away' : 'notAway'), point && !home.away && text('notMet'), home.hidden && !home.asks && text('openKnown')].filter(Boolean);
+    drawQuestion(home);
     if (noted !== notes.join('\n')) {
       noted = notes.join('\n');
       part('notes').replaceChildren(...notes.map(line => node('p', 'hint', line)));
@@ -29263,7 +31168,292 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
   }
   return {render};
 }
-// Remote home computer access: closed by default, explicit expiry required, secrets stay only in memory.
+// One port of this computer for one person, and the way in with such an invitation. The text of an invitation is a key:
+// it lives only in this window and never in the shared state.
+function createHomeDoor({el, label, node, button, tools, task, work, notice, copy, openSection}) {
+  const part = id => el('door-' + id), panel = el('homepc');
+  const text = (key, values) => label('door.' + key, values);
+  const names = {desktop: 'homepc.s.desktop', screen: 'homepc.s.vnc', files: 'homepc.s.files', folders: 'homepc.s.smb', other: 'homepc.s.custom'};
+  const brands = {minecraft_java: 'Minecraft Java', minecraft_bedrock: 'Minecraft Bedrock', moonlight: 'Moonlight'};
+  const kindName = kind => brands[kind] || label(names[kind] || names.other);
+  const usual = {minecraft_java: 25565, minecraft_bedrock: 19132, desktop: 3389, screen: 5900, files: 22, folders: 445};
+  const moment = stamp => new Date(stamp * 1000).toLocaleString(lang, {dateStyle: 'short', timeStyle: 'short'});
+  const ltr = value => '\u2066' + value + '\u2069', quoted = name => '\u2068' + name + '\u2069';
+  const portList = rows => ltr((Array.isArray(rows) ? rows : []).map(row => row.protocol.toUpperCase() + ' ' + row.port).join(', '));
+  /** For the guest. "Custom port" would say nothing to him, or that the port is his own. */
+  const what = ({kind, ports}) => Object.hasOwn(brands, kind) || Object.hasOwn(names, kind) && kind !== 'other' ? kindName(kind) : portList(ports);
+  const write = (item, value) => { if (item.textContent !== value) item.textContent = value; };
+  const lines = (box, rows) => {
+    const shown = rows.filter(Boolean);
+    if (box.dataset.shown === shown.join('\n')) return;
+    box.dataset.shown = shown.join('\n');
+    box.replaceChildren(...shown.map(row => node('p', 'hint', row)));
+  };
+  const actions = (...items) => {
+    const row = node('div', 'ob-actions');
+    row.append(...items.filter(Boolean));
+    return row;
+  };
+  const home = () => tools().homepc?.door || {}, visit = () => tools().homepc?.visit || {};
+  // The router has refused. The check of the home network says why and what helps.
+  const closed = new Set(['carrier_nat', 'port_map_failed', 'no_public_address']);
+  const errors = {
+    blocked_by_protection: 'homepc.err.protected', vpn_is_on: 'door.vpn', invalid_invite: 'door.err.bad', invite_expired: 'door.err.over',
+    port_busy: 'door.err.portTaken', invalid_port: 'homepc.err.port', invalid_ttl: 'homepc.err.ttl', invalid_name: 'homepc.err.label',
+    guest_not_found: 'homepc.err.notFound', storage_failed: 'homepc.err.storage',
+  };
+  let code = null, codeLang = '', listed = '', used = '', verdict = null, verdictLang = '', found = null, foundLang = '', wasOn = false, wasVisit = false, handKnown = false;
+
+  const run = (area, action) => work(area, async () => {
+    try { await action(); }
+    catch (error) {
+      if (!Object.hasOwn(errors, error.code)) throw error;
+      notice(area, {key: errors[error.code], tone: 'bad',
+        buttons: error.code === 'blocked_by_protection' ? [['shield.title', () => openSection('guard')]] : []});
+    }
+    if (!el(area + '-message').matches(':empty')) el(area + '-message').scrollIntoView({block: 'nearest'});
+  });
+
+  /** A fresh copy of the app gets its engine first, as with the button Connect. Its progress is shown below the form. */
+  const ready = async start => {
+    try { return await start(); }
+    catch (error) {
+      if (error.code !== 'core_missing') throw error;
+      await task('core.install', {confirm: true});
+      return start();
+    }
+  };
+
+  // The owner ---------------------------------------------------------------------
+
+  function hideCode() {
+    code = null;
+    codeLang = '';
+    part('code').replaceChildren();
+    part('code').hidden = true;
+  }
+  /** What the friend needs, in the language of the one who invites. */
+  const message = made => [text('message', {what: what(made), time: moment(made.expires)}),
+    text('messageHow', {title: [t('nav.unblock'), label('home.ways'), label('homepc.title')].join(document.documentElement.dir === 'rtl' ? ' ← ' : ' → '),
+      have: text('have')}), 'https://proxyworkbench.com/', made.code].join('\n\n');
+  function showCode(made, scroll = true) {
+    code = made;
+    codeLang = lang;
+    const shown = node('code', '', made.code);
+    shown.dir = 'ltr';
+    shown.translate = false;
+    part('code').replaceChildren(node('p', '', text('ready', {name: quoted(made.name), time: moment(made.expires)})), shown,
+      actions(button('door.copy', () => copy('door', message(made)), 'button primary'), button('door.copyCode', () => copy('door', made.code)),
+        button('phone.hide', hideCode)));
+    part('code').hidden = false;
+    if (scroll) part('code').scrollIntoView({block: 'nearest'});
+  }
+
+  function advice({state, why, port, computer, address}) {
+    if (['ready', 'vpn', 'offline'].includes(state)) return [];
+    const help = (key, values) => label('homeexit.do.' + key, values), forward = port && computer && help('forward', {port, computer});
+    if (state === 'by_hand') return [help('upnp'), forward, address && help('compare', {address}), help('other')];
+    if (why === 'private') return [help('bridge'), forward, help('other')];
+    return [help('provider'), help('other')];
+  }
+  const byHand = () => verdict?.state === 'by_hand' || verdict?.why === 'private' || home().by_hand === true;
+  function drawVerdict() {
+    part('hand-box').hidden = !byHand();
+    // The rule on the router stays, and asking for another port would spoil earlier invitations.
+    if (home().by_hand === true && !handKnown) part('hand').checked = handKnown = true;
+    if (verdictLang === lang + JSON.stringify(verdict)) return;
+    verdictLang = lang + JSON.stringify(verdict);
+    const box = part('verdict');
+    box.hidden = !verdict;
+    if (!verdict) return box.replaceChildren();
+    const rows = node('ul');
+    rows.append(...[verdict.why && label('homeexit.why.' + verdict.why), ...advice(verdict)].filter(Boolean).map(row => node('li', '', row)));
+    box.replaceChildren(node('strong', '', label('homeexit.s.' + verdict.state)), rows);
+  }
+
+  const opened = async start => {
+    verdict = null;
+    drawVerdict();
+    try { return await ready(start); }
+    catch (error) {
+      if (!closed.has(error.code)) throw error;
+      verdict = await task('homeexit.check');
+      drawVerdict();
+      part('verdict').scrollIntoView({block: 'nearest'});
+      if (['ready', 'offline'].includes(verdict.state)) throw error;
+      return null;
+    }
+  };
+
+  function syncKind() {
+    const kind = part('kind').value, fixed = kind === 'moonlight', other = kind === 'other';
+    part('port-box').hidden = fixed;
+    part('protocol-box').hidden = !other;
+    part('port').required = other;
+    part('port').placeholder = usual[kind] || '';
+    part('find').hidden = kind !== 'minecraft_java';
+    part('port-hint').hidden = !kind.startsWith('minecraft');
+  }
+  part('kind').addEventListener('change', () => {
+    part('port').value = '';
+    syncKind();
+    notice('door');
+  });
+  for (const item of panel.querySelectorAll('[data-door-hours]')) item.addEventListener('click', () => { part('hours').value = item.dataset.doorHours; });
+  part('find').addEventListener('click', () => run('door', async () => {
+    const reply = await task('door.find'), port = reply.ports?.[0];
+    if (port) part('port').value = port;
+    notice('door', port ? {key: 'door.found', values: {port}, tone: 'good'} : {key: 'door.notFound'});
+  }));
+  part('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const kind = part('kind').value, port = kind === 'moonlight' ? null : Number(part('port').value) || null;
+    const wish = {kind, ...(port && {port}), ...(kind === 'other' && {protocol: part('protocol').value}),
+      name: part('name').value.trim() || text('friend'), hours: Number(part('hours').value), forwarded: byHand() && part('hand').checked, agree: true};
+    run('door', async () => {
+      const reply = await opened(() => task('door.open', wish));
+      if (reply?.invite && panel.open) showCode(reply.invite);
+    });
+  });
+  part('again').addEventListener('click', () => run('door', () => opened(() => task('door.again', {agree: true}))));
+  part('stop').addEventListener('click', () => run('door', async () => {
+    hideCode();
+    await task('door.stop');
+    notice('door', {key: 'door.closed', tone: 'good'});
+  }));
+
+  function guestRow(row, on) {
+    const item = node('li', 'ob-guest'), name = node('strong', 'ob-name', row.name);
+    const show = !row.over && on && button('door.show', () => run('door', async () => showCode((await task('door.code', {guest: row.id})).invite)), 'button light compact');
+    const remove = button('devices.remove', () => {
+      if (!window.confirm(text('confirmRemove', {name: quoted(row.name)}))) return;
+      return run('door', async () => {
+        await task('door.remove', {guest: row.id});
+        if (code?.guest === row.id) hideCode();
+      });
+    }, 'button light compact');
+    for (const key of [show, remove].filter(Boolean)) key.setAttribute('aria-label', key.textContent + ' · ' + row.name);
+    const state = row.over ? text('over') : row.connected ? text('here') : row.seen ? text('seen', {time: moment(row.seen)}) : text('never');
+    const keys = node('span', 'ob-actions');
+    keys.append(...[show, remove].filter(Boolean));
+    item.append(name, node('span', 'hint', [state, kindName(row.kind), portList(row.ports), label('homepc.until', {date: moment(row.expires)})].join(' · ')), keys);
+    if (row.outdated && !row.over) item.append(node('p', 'hint', label('help.outdated')));
+    for (const port of row.silent || []) item.append(node('p', 'hint', text('silent', {port})));
+    return item;
+  }
+  function renderHome() {
+    const view = home(), on = view.running === true, guests = Array.isArray(view.guests) ? view.guests : [];
+    part('live').hidden = !on && !guests.length;
+    part('stop').hidden = !on;
+    part('again').hidden = on || view.again !== true;
+    const good = guests.filter(row => !row.over), here = good.filter(row => row.connected).map(row => quoted(row.name));
+    write(part('now'), on ? view.phase !== 'running' ? label('homeexit.restoring') : here.length ? text('open', {names: here.join(', ')}) : text('openEmpty')
+      : view.stopped_by_protection ? label('homepc.stoppedByProtection') : view.waiting ? text('was') : text('shut'));
+    lines(part('notes'), [on && view.vpn && text('vpn'), on && view.only_ipv6 && label('homeexit.s.ipv6'), view.storage_error && label('homepc.err.storage')]);
+    const signature = lang + on + JSON.stringify(guests);
+    if (signature !== listed) {
+      listed = signature;
+      part('list').replaceChildren(...guests.map(row => guestRow(row, on)));
+    }
+    if (code && codeLang !== lang) showCode(code, false);
+    // What no longer opens anything must not be sent.
+    if (code && wasOn && !on) hideCode();
+    wasOn = on;
+    drawVerdict();
+    syncKind();
+  }
+
+  // The guest -----------------------------------------------------------------------
+
+  function forgetFound() {
+    found = null;
+    part('visit-review').replaceChildren();
+    part('visit-review').hidden = true;
+  }
+  function showFound() {
+    foundLang = lang;
+    part('visit-review').replaceChildren(node('p', '', text('joinWhat', {what: [...new Set([what(found), portList(found.ports)])].join(', '), time: moment(found.until)})),
+      node('p', 'hint', text('joinSees')), actions(button('door.join', () => {
+        const {typed} = found;
+        run('door-visit', async () => {
+          await ready(() => task('visit.open', {code: typed, agree: true}));
+          part('visit-text').value = '';
+          forgetFound();
+        });
+      }, 'button primary'), button('homepc.cancel', forgetFound)));
+    part('visit-review').hidden = false;
+  }
+  part('visit-text').addEventListener('input', forgetFound);
+  part('visit-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const typed = part('visit-text').value.trim();
+    forgetFound();
+    notice('door-visit');
+    if (typed) run('door-visit', async () => {
+      found = {...await task('visit.read', {code: typed}), typed};
+      showFound();
+      part('visit-review').scrollIntoView({block: 'nearest'});
+    });
+  });
+  part('visit-again').addEventListener('click', () => run('door-visit', () => ready(() => task('visit.open', {agree: true}))));
+  part('visit-stop').addEventListener('click', () => run('door-visit', () => task('visit.stop')));
+  part('visit-forget').addEventListener('click', () => run('door-visit', () => task('visit.stop', {forget: true})));
+
+  function renderVisit() {
+    const view = visit(), on = view.running === true;
+    if (on && !wasVisit) part('visit').open = true;         // Whoever is a guest now looks for this part.
+    wasVisit = on;
+    part('visit-live').hidden = !on && view.again !== true;
+    part('visit-form').hidden = on;
+    part('visit-stop').hidden = !on;
+    part('visit-again').hidden = part('visit-forget').hidden = on || view.again !== true;
+    if (on || view.again) {
+      write(part('visit-now'), on ? view.reached ? text('reached', {time: moment(view.until)}) : text('unreached')
+        : view.stopped_by_protection ? label('homepc.stoppedByProtection') : text('visitAgain', {what: what(view), time: moment(view.until)}));
+    }
+    const rows = on ? view.ports || [] : [], first = rows[0];
+    const signature = lang + JSON.stringify([on, view.kind, rows, view.silent, view.listed]);
+    if (signature !== used) {
+      used = signature;
+      part('visit-use').replaceChildren(...!first ? [] : [
+        node('p', '', text('use.' + (view.kind in usual || view.kind === 'moonlight' ? view.kind : 'other'), {address: ltr(first.address), port: ltr(first.here)})),
+        ...rows.length > 1 && view.kind !== 'moonlight' ? [node('p', 'hint', ltr(rows.map(row => row.protocol.toUpperCase() + ' ' + row.address).join(', ')))] : [],
+        ...view.listed === false ? [node('p', 'hint', text('unlisted'))] : [],
+        ...(view.silent || []).map(port => node('p', 'hint', text('silent', {port})))]);
+    }
+    if (on && found) forgetFound();
+    if (found && foundLang !== lang) showFound();
+  }
+
+  /** From the page of the games: the right choice is made already. */
+  document.addEventListener('pwb:door', event => {
+    const {kind, join} = event.detail || {};
+    if (kind) {
+      part('kind').value = kind;
+      syncKind();
+    }
+    part('visit').open = Boolean(join);
+    setTimeout(() => part(join ? 'visit-text' : 'name').focus(), 0);
+  });
+
+  function clear() {
+    hideCode();
+    forgetFound();
+    part('visit-text').value = '';
+    wasVisit = false;
+    verdict = null;
+    drawVerdict();
+    notice('door');
+    notice('door-visit');
+  }
+  function render() {
+    renderHome();
+    renderVisit();
+    part('guide').href = 'https://proxyworkbench.com/start/home-pc-remote' + (lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang) + '.html';
+  }
+  return {render, clear};
+}
+// Home computer: one port by invitation (`home-door.js`) and, as another way, WireGuard files. Secrets stay only in memory.
 function createHomePcPage({el, label, node, button, picture, tools, task, work, notice, copy, saveFile, openSection, day}) {
   const part = id => el('homepc-' + id), panel = el('homepc');
   const nearby = el('ways')?.querySelector('[data-ob-open="nearby"]');
@@ -29273,6 +31463,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
   else el('help').before(panel);
 
   const text = (key, values) => label('homepc.' + key, values);
+  const door = createHomeDoor({el, label, node, button, tools, task, work, notice, copy, openSection});
   const clearBox = box => { box.replaceChildren(); box.hidden = true; };
   const hide = box => { box.hidden = true; };
   const line = (...items) => {
@@ -29309,7 +31500,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
 
   let previewConfirm = '', previewToken = 0, lastPreviewAnswer = null, lastPreviewLang = '';
   let issuedTicket = '', clientWg = '', hostWg = '';
-  let cachedStatus = null, lastToolSig = '', listSignature = '';
+  let cachedStatus = null, lastToolSig = '', listSignature = '', unfolded = false;
 
   const statusOf = () => {
     const polled = tools().homepc;
@@ -29367,6 +31558,8 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
   };
 
   const clear = () => {
+    door.clear();
+    unfolded = false;
     cancelPreview();
     wipeSecrets();
     notice('homepc');
@@ -29597,6 +31790,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
 
   function render() {
     if (!panel.open) return;
+    door.render();
     const state = statusOf();
     const livePeers = Array.isArray(state.peers)
       ? state.peers.filter(item => item.state === 'pending' || item.state === 'active')
@@ -29620,16 +31814,19 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
     part('status').hidden = showProtected;
     part('status').textContent = showProtected
       ? ''
-      : state.running && livePeers.length
+      : (state.files ?? state.running) && livePeers.length
         ? text('statusOpen', {active: counts.active || 0, connected: counts.connected || 0, pending: counts.pending || 0})
         : text('statusClosed');
     part('label').placeholder = text('labelDefault');
 
-    const hasActiveSection = livePeers.length > 0 || Boolean(state.running);
+    const working = Boolean(state.files ?? state.running);      // `running` is also true for an invitation.
+    const hasActiveSection = livePeers.length > 0 || working;
     part('active').hidden = !hasActiveSection;
+    // An access that is open must not hide in the folded part. Whoever folds it again has seen it.
+    if (hasActiveSection && !unfolded) part('files').open = unfolded = true;
     if (!hasActiveSection || state.stopped_by_protection) clearHostProfile();
     // While access is open, the line above already says how many devices there are.
-    const told = !showProtected && state.running && livePeers.length > 0;
+    const told = !showProtected && working && livePeers.length > 0;
     part('summary').hidden = told || !livePeers.length;
     part('summary').textContent = livePeers.length && !told
       ? text('devicesSummary', {count: livePeers.length, connected: counts.connected || 0})
@@ -29646,6 +31843,38 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
   }
 
   return {render, clear};
+}
+// A Linux desktop whose proxy settings only some browsers follow. This page knows which browser it is open in.
+function createDesktopWay({el, label, node, button, write, act, work, view, session, quoted, connected}) {
+  const agent = navigator.userAgent, own = /Firefox\//.test(agent) ? 'firefox' : /Chrom(e|ium)\//.test(agent) ? 'chrome' : '';
+  const names = {firefox: 'Firefox', chrome: 'Chrome, Chromium, Edge'};
+  const way = () => connected() && session().device !== true && view()?.desktop_way || null;
+  const card = node('div', 'ob-review ob-glass'), text = node('p'), actions = node('div', 'ob-actions'), hint = node('p', 'hint');
+  card.id = 'ob-desktop-way';
+  card.hidden = true;
+  card.setAttribute('role', 'status');
+  const whole = button('check.whole', () => el('device-switch').click());
+  const apart = button('', () => work('main', () => act('desktop.window')));
+  actions.append(whole, apart);
+  card.append(text, actions, hint);
+  el('shield').after(card);
+
+  /** Whether the browser of this page goes past the connection. Nobody else can see that. */
+  const past = () => session().sites !== 'closed' && Boolean(own && way()?.[own] === false);
+  function render() {
+    const found = way(), direct = session().sites === 'direct', follows = found && !direct ? Object.keys(names).filter(name => found[name]) : [];
+    // Without the other browser on this computer nobody goes past, and there is nothing to say.
+    card.hidden = !found || session().sites === 'closed' || !past() && !direct && !found.window;
+    if (card.hidden) return;
+    write(text, !follows.length ? label('desktopWay.none') : label(past() ? 'desktopWay.this' : 'desktopWay.other',
+      {browser: quoted(found.window), names: quoted(follows.map(name => names[name]).join(', '))}));
+    write(whole, label('check.whole'));
+    whole.hidden = view()?.capabilities?.device !== true;
+    apart.hidden = hint.hidden = !found.window;
+    write(apart, found.window ? label('desktopWay.window', {browser: quoted(found.window)}) : '');
+    write(hint, label('desktopWay.windowHint'));
+  }
+  return {past, render};
 }
 
 // The first launch asks once what the person came for. The answer chooses the page
@@ -29989,7 +32218,7 @@ function setupServerQr(el, isSubscription) {
   function accept(codes) {
     const raw = codes.length === 1 && codes[0]?.rawValue;
     const link = typeof raw === 'string' && raw.length <= 16384 ? raw.trim() : '';
-    const server = /^(?:vless|vmess|trojan|ssr?|snell|(?:hysteria2|hy2)(?:\+realm(?:\+http)?)?|hysteria|tuic|wireguard|wg|anytls|mierus?|socks5?h?|https?|ssh):\/\/.+$/i;
+    const server = /^(?:vless|vmess|trojan|ssr?|snell|(?:hysteria2|hy2)(?:\+realm(?:\+http)?)?|hysteria|tuic|wireguard|wg|anytls|mierus?|tt|socks5?h?|https?|ssh):\/\/.+$/i;
     if (!link || /[\s\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(link) ||
         !(isSubscription(link) || server.test(link))) return finish('invalid');
     close();
@@ -30337,6 +32566,9 @@ function setupFirstWay(refresh) {
   const ticks = {first_way: el('on'), first_way_blocked: el('blocked')};
   const waits = {country: 'waitCountry', protected: 'waitProtected', without_server: 'waitWithout', others: 'waitOthers',
     programs: 'waitPrograms', weak: 'waitWeak'};
+  const together = document.createElement('p');
+  together.className = 'hint';
+  el('list').before(together);
   let shown = null, asked = {}, busy = false, failed = false;
   const write = (node, text) => {
     if (node.textContent !== text) node.textContent = text;
@@ -30402,6 +32634,8 @@ function setupFirstWay(refresh) {
     if (list.dataset.signature === signature) return;
     list.dataset.signature = signature;
     list.hidden = !items.length && !kept.length;
+    together.hidden = !items.length;
+    write(together, label('together'));
     list.replaceChildren(
       ...items.map(item => row(item.site, label(item.way === 'direct' ? 'goesDirect' : 'goesVpn',
         {direct: time(item.direct), vpn: time(item.vpn)}), 'keep', true)),
@@ -31510,7 +33744,7 @@ function setupGameUi(refresh) {
   const isTabVisible = () => currentTab === 'unblock';
 
   let gameView = null;
-  let lastSession = null;
+  let lastSession = null, canDevice = false;
   let lastOptions = null;
   let lastJobs = [];
 
@@ -31532,7 +33766,7 @@ function setupGameUi(refresh) {
   let mcMsg = null; // {tone, key}
   let mcLoadedServers = false;
 
-  let inviteBusy = false;
+  let inviteBusy = false, inviteUnfolded = false;
   let inviteMsg = null; // {tone, key}
   let createdInvite = null; // kept in memory only
   let factsSig = '';
@@ -31580,15 +33814,17 @@ function setupGameUi(refresh) {
 
   function protectedOn() {
     const opts = lastOptions || {};
-    return Boolean(opts.hide_address === true || (opts.shield && opts.shield !== 'one'));
+    // The same three wishes as `closed_wish` of the service, which refuses a look past the server.
+    return Boolean(opts.hide_address === true || opts.kill_switch === true || (opts.shield && opts.shield !== 'one'));
   }
 
   function formatMetrics(stats) {
     if (!stats || typeof stats !== 'object') return label('ping.none');
     if (!stats.ok) return label('ping.noReply');
-    const delay = Number.isFinite(Number(stats.delay_ms)) ? `${fmtInt(stats.delay_ms)} ms` : label('ping.none');
-    const spread = Number.isFinite(Number(stats.spread_ms)) ? `${fmtInt(stats.spread_ms)} ms` : label('ping.none');
-    const loss = Number.isFinite(Number(stats.loss_pct)) ? `${fmtInt(stats.loss_pct)}%` : label('ping.none');
+    // `Number(null)` is 0: what nobody has measured must not become a number.
+    const ms = value => Number.isFinite(value) ? label('ms', {value: fmtInt(value)}) : label('ping.none');
+    const delay = ms(stats.delay_ms), spread = ms(stats.spread_ms);
+    const loss = Number.isFinite(stats.loss_pct) ? `${fmtInt(stats.loss_pct)}%` : label('ping.none');
     return label('ping.metrics', {delay, spread, loss});
   }
 
@@ -31640,7 +33876,8 @@ function setupGameUi(refresh) {
     cancel.hidden = !busy;
     if (pick) pick.disabled = busy || switching;
 
-    const current = natResult || gameView?.nat || null;
+    const whole = el('nat-whole'), current = natResult || gameView?.nat || null;
+    if (whole) whole.hidden = true;
     if (busy) {
       verdict.dataset.tone = '';
       write(verdict, label('running'));
@@ -31673,8 +33910,12 @@ function setupGameUi(refresh) {
       blocked: ['bad', 'nat.blocked'],
     };
     const [tone, textKey] = keyMap[kind] || ['warn', 'nat.unknown'];
-    verdict.dataset.tone = tone;
-    write(verdict, label(textKey));
+    // A server that suits games is no help while the games themselves go past it.
+    const past = current.suitable !== false && lastSession?.phase === 'connected' && lastSession.device !== true;
+    // The words about the server are those of the check. One press helps only where this system can do it.
+    const press = past && canDevice, both = press && kind === 'cone' && lastSession.sites !== 'direct';
+    verdict.dataset.tone = past ? 'warn' : tone;
+    write(verdict, both ? label('nat.pastServer') : [label(textKey), past && lastSession.sites !== 'direct' && uiLabel('unblock.reach.onSystem')].filter(Boolean).join(' '));
     const rows = [
       [label('nat.udp'), label(current.udp ? 'yes' : 'no'), current.udp ? 'good' : 'bad'],
       [label('nat.replies'), fmtInt(current.servers_replied || 0)],
@@ -31685,6 +33926,7 @@ function setupGameUi(refresh) {
     addFactsRows(facts, rows);
     facts.hidden = false;
     if (pick) pick.hidden = current.suitable !== false;
+    if (whole) whole.hidden = !press;
   }
 
   function renderPing() {
@@ -31695,6 +33937,7 @@ function setupGameUi(refresh) {
     run.disabled = busy;
     cancel.hidden = !busy;
     const hidden = protectedOn();
+    if (el('ping-other')) el('ping-other').hidden = true;
     if (agree) {
       if (hidden) agree.checked = false;
       agree.disabled = hidden || busy;
@@ -31737,8 +33980,11 @@ function setupGameUi(refresh) {
       worse: 'ping.worse',
       unknown: 'ping.unknown',
     };
-    verdict.dataset.tone = toneMap[res.verdict] || '';
-    write(verdict, label(keyMap[res.verdict] || 'ping.unknown'));
+    // The first half of the comparison is a result of its own, and not too little data.
+    const first = res.before_source === 'live' && !res.after && !res.server && res.before?.ok === true;
+    verdict.dataset.tone = first ? 'good' : toneMap[res.verdict] || '';
+    write(verdict, label(first ? 'ping.saved' : keyMap[res.verdict] || 'ping.unknown'));
+    if (el('ping-other')) el('ping-other').hidden = res.verdict !== 'worse';
     const sourceKey = res.before_source === 'live'
       ? 'ping.sourceLive'
       : res.before_source === 'previous'
@@ -31748,14 +33994,13 @@ function setupGameUi(refresh) {
       [label('ping.before'), `${formatMetrics(res.before)} (${label(sourceKey)})`],
     ];
     if (res.direct_note === 'device') {
-      rows.push([label('ping.note'), label('ping.deviceNote')]);
+      rows.push([label('ping.note'), label(res.before_source === 'none' ? 'ping.deviceEmpty' : 'ping.deviceNote')]);
     }
     if (res.after) {
       rows.push([label('ping.after'), formatMetrics(res.after)]);
     }
-    if (Number.isFinite(Number(res.delta_ms))) {
-      const sign = Number(res.delta_ms) > 0 ? '+' : '';
-      rows.push([label('ping.delta'), `${sign}${fmtInt(res.delta_ms)} ms`]);
+    if (Number.isFinite(res.delta_ms)) {
+      rows.push([label('ping.delta'), label('ms', {value: (res.delta_ms > 0 ? '+' : '') + fmtInt(res.delta_ms)})]);
     }
     addFactsRows(facts, rows);
     facts.hidden = false;
@@ -31804,7 +34049,7 @@ function setupGameUi(refresh) {
   function parseServers() {
     const box = el('mc-servers');
     if (!box) return [];
-    return box.value.split(/[\s,;]+/).map(item => item.trim()).filter(Boolean).slice(0, 20);
+    return box.value.split(/[\s,;]+/).map(item => item.trim()).filter(Boolean);        // More than the limit is refused with words, not cut in silence.
   }
 
   function syncInvitePortPlaceholder() {
@@ -31851,6 +34096,7 @@ function setupGameUi(refresh) {
     const agree = el('invite-agree'), blockedNote = el('invite-blocked');
     const blockedWrap = el('invite-blocked-wrap'), openGuard = el('invite-open-guard');
     const status = el('invite-status'), peersBox = el('invite-peers');
+    if (!inviteUnfolded && (peers.length || view?.running) && el('invite-files')) el('invite-files').open = inviteUnfolded = true;     // An open access is never hidden.
     const box = el('invite-box'), facts = el('invite-facts');
     const qrImg = el('invite-qr');
     const copyHost = el('invite-copy-host');
@@ -32315,6 +34561,7 @@ function setupGameUi(refresh) {
   function applyState(reply) {
     gameView = reply.game || null;
     lastSession = reply.session || null;
+    canDevice = reply.capabilities?.device === true;
     lastOptions = reply.options || null;
     lastJobs = list(reply.jobs);
     for (const job of lastJobs) handleJob(job);
@@ -32326,6 +34573,30 @@ function setupGameUi(refresh) {
     schedulePoll();
   }
 
+  // One port by invitation comes first. The WireGuard files stay for those who use them, folded below.
+  (function invitesByDoor() {
+    const card = el('invite-card'), title = $('ob-game-invite-title');
+    if (!card || !title || !$('ob-homepc')) return;
+    const said = (node, key) => {
+      node.dataset.i18n = key;
+      node.textContent = t(key);
+      return node;
+    };
+    const files = make('details'), actions = make('div', 'ob-actions');
+    files.id = 'ob-game-invite-files';
+    files.append(said(make('summary'), 'workspace.unblock.door.files'), ...[...card.childNodes].filter(node => node !== title));
+    for (const [id, cls, key, detail] of [['friend', 'button primary', 'workspace.gameUi.invite.friend', {kind: 'minecraft_java'}],
+      ['join', 'button light', 'workspace.unblock.door.have', {join: true}]]) {
+      const open = said(make('button', cls + ' ob-net-btn'), key);
+      open.type = 'button';
+      open.id = 'ob-game-invite-' + id;
+      open.dataset.obOpen = 'homepc';
+      open.addEventListener('click', () => document.dispatchEvent(new CustomEvent('pwb:door', {detail})));
+      actions.append(open);
+    }
+    card.append(said(make('p', 'hint'), 'workspace.gameUi.invite.lead'), actions, files);
+  })();
+
   el('mode')?.addEventListener('change', toggleGameMode);
   el('nat-run')?.addEventListener('click', runNat);
   el('nat-cancel')?.addEventListener('click', () => {
@@ -32333,6 +34604,7 @@ function setupGameUi(refresh) {
     else if (natBusy) natCancelPending = true;
   });
   el('server-pick')?.addEventListener('click', switchGameServer);
+  el('nat-whole')?.addEventListener('click', () => $('ob-device-switch')?.click());
   el('ping-run')?.addEventListener('click', runPing);
   el('ping-cancel')?.addEventListener('click', () => {
     if (pingJob) api('/api/unblock', {action: 'cancel', job: pingJob}).catch(() => {});
@@ -32382,6 +34654,254 @@ function setupGameUi(refresh) {
   window.addEventListener('pagehide', clearPoll);
   return {applyState};
 }
+// "What for" under the country, the line about a faster server, the trial call and the apps for calls.
+// Everything is drawn from the state of the service. Here is kept only what was pressed and has no answer yet.
+(() => {
+  const PURPOSES = ['everything', 'video', 'calls', 'games', 'ai'];
+  const APPS = ['all', 'telegram', 'whatsapp', 'discord', 'zoom'];
+  const FAILED = {
+    'calls.trial': {not_running: 'trial.notRunning', invalid_mode: 'trial.listed', cancelled: 'cancelled', busy: 'again'},
+    'calls.server': {not_running: 'trial.notRunning', no_calls_server: 'trial.noOther', shield_on: 'trial.noOther', cancelled: 'cancelled', busy: 'again'},
+    'calls.check': {not_running: 'apps.notRunning', cancelled: 'cancelled', busy: 'again'},
+    'purpose.apply': {cancelled: '', busy: 'again'},
+    'faster.switch': {no_working_node: 'faster.gone', busy: 'again'},
+  };
+  const at = id => $('ob-' + id);
+  const label = (key, values) => t('purpose.' + key, values);
+  const number = (value, digits = 0) => new Intl.NumberFormat(lang, {maximumFractionDigits: digits}).format(value);
+  const milliseconds = value => t('workspace.netUi.video.ms', {value: number(value)});
+  const megabytes = bytes => new Intl.NumberFormat(lang, {style: 'unit', unit: 'megabyte', maximumFractionDigits: 1}).format(bytes / 1e6);
+  const whole = text => text.replace(/(\d) (?=\S+\/)/g, '$1\u00a0').replace(/\/(?=\S)/g, '\u2060/\u2060');     // "10 Mbit/s" stays in one line.
+  const speed = kbps => number(kbps / 1000, kbps < 10000 ? 1 : 0);
+  const write = (node, text) => {
+    if (node.textContent !== text) node.textContent = text;
+    node.hidden = !text;
+  };
+
+  let view = null, refresh = null, timer = null, app = 'all', server = '';
+  const jobs = {};        // Action -> the job that this page has started, until its answer was drawn.
+  const answers = {};     // Action -> {code} or {result} of the last one.
+
+  const state = () => view?.truth || {};
+  const live = () => view?.session?.phase === 'connected';
+  const running = action => jobs[action] === true || (view?.jobs || []).some(job => job.action === action && job.state === 'running');
+
+  async function press(action, fields = {}) {
+    if (running(action)) return;
+    jobs[action] = true;
+    delete answers[action];
+    draw();
+    let reply = null;
+    try { reply = await api('/api/unblock', {action, ...fields}, {timeoutMs: 20000}); } catch { /* No answer is an answer too. */ }
+    delete jobs[action];
+    if (reply?.ok && reply.job) jobs[action] = String(reply.job);
+    else if (!reply?.ok) answers[action] = {code: reply?.code || 'unavailable'};
+    await refresh?.();
+    draw();
+    follow();
+  }
+
+  // A job that runs is looked at twice a second, while the page is open.
+  function follow() {
+    clearTimeout(timer);
+    if (!Object.keys(jobs).length || (typeof currentTab !== 'undefined' && currentTab !== 'unblock')) return;
+    timer = setTimeout(async () => {
+      await refresh?.();
+      follow();
+    }, 500);
+  }
+
+  function collect() {
+    for (const [action, ident] of Object.entries(jobs)) {
+      if (ident === true) continue;
+      const job = (view?.jobs || []).find(row => row.id === ident);
+      if (job?.state === 'running') continue;
+      delete jobs[action];        // Also when the service has forgotten it, or nobody could press anything again.
+      answers[action] = job?.state === 'done' ? {result: job.result} : {code: job?.code || 'unavailable'};
+    }
+  }
+
+  const failure = action => {
+    const code = answers[action]?.code;
+    return code ? FAILED[action][code] ?? 'failed' : '';
+  };
+
+  function choose(group, name, value, busy) {
+    for (const button of group.querySelectorAll('[role="radio"]')) {
+      const on = button.dataset[name] === value;
+      button.setAttribute('aria-checked', String(on));
+      button.tabIndex = on ? 0 : -1;
+      button.disabled = busy;
+    }
+  }
+
+  // As in every group of radio buttons: one stop of the Tab key, and the arrows go on from there.
+  function arrows(group, name, chosen) {
+    group.addEventListener('click', event => {
+      const button = event.target.closest('[role="radio"]');
+      if (button) chosen(button.dataset[name]);
+    });
+    group.addEventListener('keydown', event => {
+      const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[event.key];
+      const buttons = [...group.querySelectorAll('[role="radio"]')], here = buttons.indexOf(document.activeElement);
+      if (!step || here < 0) return;
+      event.preventDefault();
+      const back = getComputedStyle(group).direction === 'rtl' && event.key.startsWith('Arrow') && /Left|Right/.test(event.key) ? -1 : 1;
+      buttons[(here + step * back + buttons.length) % buttons.length].focus();
+    });
+  }
+
+  function purposeNote(row) {
+    if (running('purpose.apply') || row.busy) return label('busy.' + row.purpose);
+    if (failure('purpose.apply') || failure('purpose.set')) return label(failure('purpose.apply') || failure('purpose.set'));
+    if (row.purpose === 'everything') return '';
+    if (!live()) return label('later');
+    const found = row.numbers || {};
+    if (row.matched === true) {
+      if (row.purpose === 'video') return whole(label('fits.video', {mbps: speed(found.kbps || 0)}));
+      if (row.purpose === 'ai') return label('fits.ai', {opened: number(found.opened || 0), asked: number(found.asked || 0)});
+      return label(found.loss_pct > 0 ? 'fits.lossy' : 'fits.talk', {ms: number(found.udp_ms || 0), loss: number(found.loss_pct || 0)});
+    }
+    return ['fallback', 'another', 'held', 'metered', 'listed', 'talking'].includes(row.note) ? label('note.' + row.note) : '';
+  }
+
+  function drawPurpose() {
+    const row = state().purpose || {purpose: 'everything'};
+    choose(at('purpose-group'), 'purpose', PURPOSES.includes(row.purpose) ? row.purpose : 'everything', running('purpose.apply'));
+    write(at('purpose-note'), purposeNote(row));
+    at('purpose-note').dataset.tone = row.matched === true && !running('purpose.apply') ? 'good' : '';
+    at('faster-auto').checked = row.faster_auto === true;
+  }
+
+  function drawFaster() {
+    const offer = state().faster, busy = running('faster.switch'), failed = failure('faster.switch');
+    at('faster-bar').hidden = !offer && !failed;
+    at('faster-switch').hidden = !offer;
+    at('faster-switch').disabled = busy;
+    if (offer) write(at('faster-text'), whole(label('faster.offer', {name: offer.name, mbps: speed(offer.spare_kbps), now: speed(offer.current_kbps)})));
+    else if (failed) write(at('faster-text'), label(failed));
+  }
+
+  function facts(target, rows) {
+    target.replaceChildren(...rows.filter(Boolean).flatMap(([name, value]) => {
+      const term = document.createElement('dt'), told = document.createElement('dd'), inner = document.createElement('bdi');
+      term.textContent = name;
+      inner.textContent = value;
+      told.append(inner);
+      return [term, told];
+    }));
+  }
+
+  function drawTrial() {
+    const busy = running('calls.trial'), moving = running('calls.server');
+    const found = busy || moving || answers['calls.trial']?.code ? null : state().test_call;
+    const failed = failure('calls.trial') || failure('calls.server'), moved = answers['calls.server']?.result && !found;
+    at('trial-call-run').disabled = busy || moving;
+    at('trial-call-cancel').hidden = !busy;
+    at('trial-call-progress').hidden = !busy;
+    if (busy) {
+      const job = (view?.jobs || []).find(row => row.action === 'calls.trial' && row.state === 'running');
+      at('trial-call-bar').max = job?.total || 100;
+      at('trial-call-bar').value = Math.min(job?.done || 0, job?.total || 100);
+    }
+    const verdict = at('trial-call-verdict'), word = ['clean', 'rough', 'broken'].includes(found?.verdict) ? found.verdict : '';
+    verdict.dataset.tone = failed ? 'warn' : {clean: 'good', rough: 'warn', broken: 'bad'}[word] || '';
+    write(verdict, busy ? label('trial.running') : moving ? label('trial.moving') : failed ? label(failed)
+      : word ? label('trial.' + word) : moved ? label('trial.moved') : '');
+    const silent = found && found.mode === 'short' && !found.closed;
+    write(at('trial-call-note'), found ? [found.closed && label('trial.closed'), silent && label('trial.silent'), label('trial.honest')].filter(Boolean).join(' ') : '');
+    at('trial-call-other').hidden = !found?.offer_other;
+    at('trial-call-details').hidden = !found || silent;
+    facts(at('trial-call-facts'), found && !silent ? [
+      [label('trial.loss'), number(found.loss_pct, 1) + '%'],
+      [label('trial.delay'), milliseconds(found.delay_ms)],
+      found.jitter_ms === null ? null : [label('trial.jitter'), milliseconds(found.jitter_ms)],
+      [label('trial.far'), label('trial.far.' + ({two_servers: 'other', one_server: 'same'}[found.mode] || 'short'))],
+      found.bytes_total ? [label('trial.traffic'), megabytes(found.bytes_total)] : null,
+    ] : []);
+  }
+
+  function drawApps() {
+    const busy = running('calls.check'), found = busy ? null : answers['calls.check']?.result, failed = failure('calls.check');
+    choose(at('call-apps-pick'), 'app', app, busy);
+    at('call-apps-run').disabled = busy;
+    at('call-apps-cancel').hidden = !busy;
+    const verdict = at('call-apps-status');
+    verdict.dataset.tone = failed ? 'warn' : found ? (found.ok ? 'good' : 'warn') : '';
+    write(verdict, busy ? label('apps.busy') : failed ? label(failed) : found ? label(found.changed ? 'apps.moved' : found.ok ? 'apps.ok' : 'apps.bad') : '');
+    at('call-apps-device').hidden = !found?.needs_device;
+    const list = at('call-apps-list'), rows = found?.changed ? [] : found?.apps || [];
+    list.hidden = !rows.length;
+    list.replaceChildren(...rows.map(row => {
+      const item = document.createElement('li'), name = document.createElement('b'), told = document.createElement('small');
+      item.dataset.state = row.ok ? 'ok' : 'bad';
+      name.textContent = row.name;
+      told.textContent = row.ok ? label('apps.answers', {ms: milliseconds(row.udp_ms)}) : label(row.code === 'udp_blocked' ? 'apps.noCalls' : 'apps.silent');
+      item.append(name, told);
+      return item;
+    }));
+    const other = at('call-apps-switch');
+    other.hidden = !found?.suggested || found.changed;
+    if (found?.suggested) other.textContent = label('apps.switchTo', {name: found.suggested.name});
+  }
+
+  function draw() {
+    if (!at('purpose-bar')) return;
+    drawPurpose();
+    drawFaster();
+    drawTrial();
+    drawApps();
+  }
+
+  // The main page belongs to others, so the two lines look for their place under the country by themselves.
+  function place() {
+    const column = at('hero')?.querySelector('.ob-hero-text'), bar = at('purpose-bar'), line = at('faster-bar');
+    if (!column || !$('page-unblock').classList.contains('ob-ready')) return;
+    const above = [at('place'), at('tile-country')].find(node => node?.parentNode === column && !node.hidden);
+    if (!above) return bar.parentNode === column || column.append(bar, line);
+    if (bar.previousElementSibling !== above || line.previousElementSibling !== bar) above.after(bar, line);
+  }
+
+  let begun = false;
+  function begin() {
+    if (begun || !at('purpose-bar') || !at('net-checks')) return begun;
+    at('net-checks').append(at('trial-call-card'), at('call-apps-card'), at('faster-auto-card'));
+    arrows(at('purpose-group'), 'purpose', value => press('purpose.apply', {purpose: value}));
+    arrows(at('call-apps-pick'), 'app', value => { if (APPS.includes(value)) { app = value; drawApps(); } });
+    at('faster-switch').addEventListener('click', () => press('faster.switch'));
+    at('faster-dismiss').addEventListener('click', () => { delete answers['faster.switch']; press('faster.dismiss'); });
+    at('faster-auto').addEventListener('change', event => press('faster.auto', {enabled: event.target.checked}));
+    at('trial-call-run').addEventListener('click', () => { delete answers['calls.server']; press('calls.trial'); });
+    at('trial-call-other').addEventListener('click', () => { delete answers['calls.trial']; press('calls.server'); });
+    at('call-apps-run').addEventListener('click', () => press('calls.check', {app}));
+    at('call-apps-switch').addEventListener('click', () => press('calls.check', {app, switch: true}));
+    for (const [button, action] of [['trial-call-cancel', 'calls.trial'], ['call-apps-cancel', 'calls.check']]) {
+      at(button).addEventListener('click', () => {
+        const job = (view?.jobs || []).find(row => row.action === action && row.state === 'running');
+        if (job) api('/api/unblock', {action: 'cancel', job: job.id}).catch(() => {});
+      });
+    }
+    document.addEventListener('pwb:language', draw);
+    return begun = true;
+  }
+
+  window.applyPurposeState = (next, again) => {
+    view = next;
+    refresh = again || refresh;
+    if (!begin()) return;
+    place();
+    queueMicrotask(place);          // The page shows or hides the country after this call.
+    const now = view?.session?.current?.id || '';
+    if (now !== server) {           // What was found belongs to the server that was in use.
+      if (server && !jobs['calls.check'] && !answers['calls.check']?.result?.changed) delete answers['calls.check'];
+      delete answers['calls.trial'];
+      delete answers['purpose.apply'];
+      server = now;
+    }
+    collect();
+    draw();
+  };
+})();
 // Opening the sheet only reads the saved choice. Discovery always needs a separate press.
 (() => {
   const panel = $('ob-nearby');
@@ -32501,17 +35021,766 @@ function createStayAllowed(kit) {
     if (!kit.busy('stay')) notice('stay');
   }};
 }
-// What opens now and what is wrong with one site. `kit` is described in `unblock.js`, where the cards are made.
+// What opens now, and what is wrong with one site. The service does the work (sites.check, sites.slow, sites.retry,
+// media.check and the pins). This page asks it, says its codes in words and offers the next step.
 function createSiteDoctor(kit) {
-  return {render() {}};
+  const {el, node, openSection, label, state, nodes, task, act, size, speed} = kit;
+  const panel = el('site-doctor');
+  const part = id => el('sd-' + id);
+  const say = (key, values) => uiLabel('siteDoctor.' + key, values);
+  const list = value => Array.isArray(value) ? value : [];
+  const write = (target, text) => { if (target.textContent !== text) target.textContent = text; };
+  const session = () => state()?.session || {};
+  const options = () => state()?.options || {};
+  // A name of a stranger must not turn our sentence around.
+  const quoted = name => '\u2068' + String(name ?? '').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 120) + '\u2069';
+  const press = (key, run, cls = 'button light compact') => {
+    const item = node('button', cls, typeof key === 'function' ? key() : say(key));
+    item.type = 'button';
+    item.addEventListener('click', run);
+    return item;
+  };
+
+  // The same as on Android, see USUAL in ServiceDesk.java. The service itself takes 8 sites at once and any AI services.
+  const USUAL = [['youtube.com', 'YouTube'], ['instagram.com', 'Instagram'], ['tiktok.com', 'TikTok'], ['facebook.com', 'Facebook'],
+    ['x.com', 'X'], ['web.telegram.org', 'Telegram'], ['web.whatsapp.com', 'WhatsApp'], ['discord.com', 'Discord']];
+  const AI = [['chatgpt.com', 'ChatGPT'], ['claude.ai', 'Claude'], ['gemini.google.com', 'Gemini'], ['copilot.microsoft.com', 'Copilot']];
+  const TOGETHER = 8;
+  const VIDEO = {capcut: 'CapCut', youtube: 'YouTube', netflix: 'Netflix', disney: 'Disney+', primevideo: 'Prime Video', twitch: 'Twitch', vimeo: 'Vimeo'};
+  const hasVideo = host => /^(?:(?:www\.|m\.)?(?:capcut|youtube|netflix|disneyplus|primevideo|vimeo)\.com|(?:www\.)?twitch\.tv|capcut|youtube|netflix|disney|primevideo|twitch|vimeo)$/.test(host);
+  const SERVERS = 50;             // A public list can have thousands.
+  // Words that the page has already: why a site does not open, and what has gone wrong with a request.
+  const REASONS = {site_refused: 'must.refused', site_rate_limited: 'must.refused', block_page: 'must.blocked', tls_intercepted: 'must.blocked', throttled: 'must.cut'};
+  const ERRORS = {busy: 'err.busy', cancelled: 'err.cancelled', not_running: 'err.notRunning', invalid_domain: 'err.badSite', too_many_sites: 'err.manySites',
+    node_unavailable: 'err.noneWork', no_working_node: 'err.noneWork', unknown_node: 'err.noneWork', public_nodes_need_consent: 'err.consent'};
+
+  /** The name in what was typed or copied. The rest of an address can hold a password and goes nowhere. */
+  const hostOf = text => String(text || '').trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split(/[/?#\s]/)[0]
+    .replace(/^.*@/, '').replace(/:\d{1,5}$/, '').replace(/\.+$/, '').toLowerCase();
+
+  // ---- What is known ----------------------------------------------------------------
+
+  let busy = '', about = '', stopped = false;       // What runs now, and for which site.
+  let opens = null, slow = null, media = null;      // The last answers, each with the connection to which it belongs.
+  const notes = {opens: null, why: null, pins: null};           // A function for the text, so that another language can repeat it.
+  const chosen = new Map();                         // The server picked for a site whose pinned one has gone.
+
+  const connected = () => session().phase === 'connected';
+  const place = () => JSON.stringify(session().running ? [session().current?.id || '', session().mode, session().way, session().since] : []);
+  const way = () => !session().running ? 'direct' : session().way === 'without_server' ? 'without' : session().mode === 'all' ? 'through' : 'rules';
+  /** Why no other server can be looked for, in the order in which a person can change it. */
+  const hinder = () => !connected() ? 'opens.connect' : ['without', 'rules'].includes(way()) ? 'error.allSites' :
+    session().selected || session().strategy === 'manual' ? 'error.manual' :
+      ['double', 'sealed', 'chain'].includes(session().way) || session().current?.tool ? 'error.rules' : '';
+
+  function entries() {
+    const seen = new Set(), found = [];
+    const add = (site, name, more = {}) => {
+      const key = site.toLowerCase().replace(/^www\./, '');
+      if (seen.has(key)) return;
+      seen.add(key);
+      found.push({site, name, ...more});
+    };
+    for (const [site, name] of USUAL) add(site, name);
+    for (const [site, name] of AI) add(site, name, {ai: true});
+    for (const site of list(options().must_open)) if (typeof site === 'string') add(site, site, {own: true});
+    return found;
+  }
+  /** Own servers, and then those of others that answered last, the quickest first. A program on this computer is none. */
+  function servers(without) {
+    const rank = item => item.last?.ok === true ? Number(item.last.latency_ms) || 0 : 1e6;
+    const mine = item => item.source !== 'public';
+    return list(nodes()).filter(item => typeof item?.id === 'string' && item.enabled !== false && item.id !== without && !/^(127\.|localhost|::1)/.test(item.server || '') && (mine(item) || item.last?.ok === true))
+      .sort((a, b) => mine(b) - mine(a) || rank(a) - rank(b)).slice(0, SERVERS).map(item => [item.id, quoted(item.name || item.id)]);
+  }
+  const nameOf = id => id ? quoted((session().current?.id === id ? session().current : list(nodes()).find(item => item?.id === id))?.name || id) : '';
+
+  /** Whether the person has given this site a server or a country of its own. */
+  const ruled = site => Boolean(site) && [...list(state()?.pins?.items).map(item => item.site), ...Object.keys(options().site_countries || {})]
+    .some(name => site === name || site.endsWith('.' + name));
+
+  function reason(error, site, byHand) {
+    if (error?.code === 'shield_on') {
+      if (ruled(site)) return say('error.ruled', {site});
+      return say(['without', 'rules'].includes(way()) ? 'error.allSites' : 'error.rules');
+    }
+    if (error?.code === 'invalid_selection') return say('error.manual');
+    if (error?.code === 'local_server') return say('error.local');
+    if (error?.code === 'cancelled' && !byHand) return say('opens.moved');      // Nobody pressed "Cancel": the connection has changed.
+    return label(ERRORS[error?.code] || 'err.generic');
+  }
+  function note(area, text, tone = '') {
+    notes[area] = text && {text, tone};
+  }
+
+  // ---- Work: one thing at a time ----------------------------------------------------
+
+  async function run(kind, area, site, work) {
+    if (busy) return;
+    busy = kind;
+    about = site;
+    stopped = false;
+    note(area, null);
+    render();
+    try {
+      await work();
+    } catch (error) {
+      const byHand = stopped;
+      note(area, () => reason(error, site, byHand), error?.code === 'cancelled' ? 'warn' : 'bad');
+    } finally {
+      busy = about = '';
+      render();
+    }
+  }
+  function stop() {
+    stopped = true;
+    for (const job of list(state()?.jobs)) {
+      if (job.state === 'running' && ['sites.check', 'sites.retry', 'sites.slow', 'media.check'].includes(job.action)) act('cancel', {job: job.id}).catch(() => {});
+    }
+  }
+  const look = () => run('opens', 'opens', '', async () => {
+    const wanted = entries(), others = wanted.filter(item => !item.ai).map(item => item.site);
+    const here = place(), rows = new Map();
+    let agree = false;
+    opens = null;
+    for (let at = 0; at < others.length && !stopped; at += TOGETHER) {
+      const reply = await task('sites.check', {
+        sites: [...others.slice(at, at + TOGETHER), ...(at ? [] : wanted.filter(item => item.ai).map(item => item.site))], ...(agree && {agree})});
+      agree = agree || reply.agreed === true;       // The person is asked once and not for each part.
+      if (place() !== here) return note('opens', () => say('opens.moved'), 'warn');
+      for (const row of list(reply.checks)) rows.set(row.site, row);
+      opens = {rows, place: here, at: Date.now()};
+    }
+    if (stopped) note('opens', () => label('err.cancelled'));
+  });
+  const retry = (site, area) => run('retry', area, site, async () => {
+    const reply = await task('sites.retry', {site});
+    if (reply.changed) {
+      // What the other server opens is not known yet. This site was asked through it.
+      opens = {rows: new Map([[site, {site, ok: true, code: null}]]), place: place(), at: Date.now()};
+      slow = null;
+      note(area, () => say('retry.changed', {site, server: nameOf(reply.current)}), 'good');
+    } else if (reply.before === null) {
+      opens?.rows.set(site, {site, ok: true, code: null});
+      note(area, () => say('retry.already', {site}), 'good');
+    } else note(area, () => say('retry.none', {site}), 'warn');
+  });
+  function why(text) {
+    const site = hostOf(text);
+    part('host').value = site;
+    if (!site) return part('host').focus();
+    return run('slow', 'why', site, async () => {
+      slow = media = null;
+      const reply = await task('sites.slow', {site});
+      slow = {...reply, site, place: place()};
+    });
+  }
+  const watch = targets => run('media', 'why', '', async () => {
+    slow = media = null;
+    media = {...await task('media.check', {targets}), place: place()};
+  });
+  const pin = (site, id) => run('pin', 'why', site, async () => {
+    const {paused} = await act('site.pin', {site, ...(id && {id})});
+    note('why', () => say(paused ? 'pin.kept' : 'pin.saved', {site}), paused ? 'warn' : 'good');
+  });
+  const unpin = site => run('pin', 'pins', site, () => act('site.unpin', {site}));
+  async function answer(site, choice, id) {
+    await run('pin', 'pins', site, () => act('site.pin.answer', {site, choice, ...(id && {id})}));
+    if (notes.pins && !panel.getClientRects().length) openSection('site-doctor');        // The reason stands there.
+  }
+
+  // ---- What the page shows ----------------------------------------------------------
+
+  const kindOf = row => !row ? '' : row.ok === true ? 'opens' : row.code === 'site_captcha' ? 'human' : 'closed';
+  const because = row => ({site_country: () => say('reason.country'), site_error: () => say('reason.broken')}[row?.code]
+    || (kindOf(row) === 'closed' && REASONS[row.code] ? () => label(REASONS[row.code]) : () => ''))();
+  function line(site, name, row, more = '') {
+    const item = node('li', 'ob-sd-row'), text = node('span', 'ob-sd-name'), kind = kindOf(row);
+    item.dataset.site = site;
+    item.dataset.state = kind;
+    const title = node('b', '', name), small = [more, because(row)].filter(Boolean).join(' · ');
+    title.dir = 'auto';
+    text.append(title);
+    if (small) text.append(node('small', '', small));
+    item.append(globalThis.pwbServiceSign.node(site, name, 'sm'), text);
+    if (kind) {
+      const badge = node('span', 'ob-sd-badge', say('answer.' + kind));
+      badge.dataset.state = kind;
+      item.append(badge);
+    }
+    return item;
+  }
+  /** Lists are built again only when something in them has changed: a button must not vanish under the finger. */
+  function fill(target, signature, rows) {
+    const mark = JSON.stringify([lang, busy, about, ...signature]);
+    if (target.dataset.signature === mark) return;
+    target.dataset.signature = mark;
+    target.replaceChildren(...rows());
+  }
+  function pick(target, choices, first) {
+    const mark = JSON.stringify([lang, choices, first]);
+    if (target.dataset.signature === mark) return;
+    target.dataset.signature = mark;
+    const before = target.value;
+    target.replaceChildren(...(first ? [new Option(first, '')] : []), ...choices.map(([id, name]) => new Option(name, id)));
+    if ([...target.options].some(item => item.value === before)) target.value = before;
+  }
+  function renderNote(area) {
+    const box = part(area + '-note'), {text, tone} = notes[area] || {};
+    write(box, text ? text() : '');
+    box.hidden = !text;
+    box.dataset.tone = tone || '';
+  }
+
+  function renderOpens() {
+    const rows = entries(), found = opens?.rows || new Map(), job = list(state()?.jobs).find(item => item.action === 'sites.check' && item.state === 'running');
+    // The check uses our connection. A browser that goes past it can get other answers.
+    write(part('opens-way'), [say('opens.' + way(), {server: nameOf(session().current?.id)}), connected() && session().sites === 'direct' && say('opens.past')]
+      .filter(Boolean).join(' '));
+    part('opens-run').disabled = Boolean(busy);
+    write(part('opens-run'), say(busy === 'opens' ? 'opens.checking' : opens ? 'opens.again' : 'opens.run'));
+    part('opens-stop').hidden = !['opens', 'retry'].includes(busy);
+    const done = rows.filter(item => found.get(item.site)?.ok === true).length, asked = rows.filter(item => found.has(item.site)).length;
+    const text = busy === 'opens' ? job?.total ? say('opens.progress', {done: job.done, total: job.total}) : '' :
+      busy === 'retry' ? say('retry.running', {site: about}) :
+        asked > 1 ? say('opens.done', {count: done, total: asked, time: new Date(opens.at).toLocaleTimeString(lang, {timeStyle: 'short'})}) : '';
+    write(part('opens-state'), text);
+    part('opens-state').hidden = !text;
+    const shut = rows.some(item => found.get(item.site)?.ok === false), why = hinder();
+    write(part('opens-hint'), shut ? say(why || 'opens.note') : '');
+    part('opens-hint').hidden = !shut;
+    fill(part('opens-list'), [why, rows, [...found.values()]], () => {
+      // Those that do not open come first: they are the reason to look here.
+      const order = ['closed', 'human'];
+      return [...rows].sort((a, b) => order.includes(kindOf(found.get(b.site))) - order.includes(kindOf(found.get(a.site)))).map(({site, name, own}) => {
+        const row = found.get(site), item = line(site, name, row, own ? say('opens.yours') : '');
+        if (own) item.dataset.own = '';
+        if (order.includes(kindOf(row)) && !why) {
+          const fix = press(busy === 'retry' && about === site ? 'opens.finding' : 'opens.other', () => retry(site, 'opens'));
+          fix.disabled = Boolean(busy);
+          fix.setAttribute('aria-label', say('opens.other') + ': ' + name);
+          item.append(fix);
+        }
+        return item;
+      });
+    });
+  }
+
+  /** The sentence for the answer of `sites.slow`, and whether another server can help. */
+  function verdict({code, status, site_ms: spent, reference_ms: control, site}) {
+    // The reference address takes the general way then, so the two cannot be compared, however often it is repeated.
+    if (code === 'unknown' && ruled(site)) return [say('cause.own.title'), say('cause.own.' + (status && status < 400 ? 'opens' : 'closed'), {site}), false];
+    if (code !== 'site') {
+      const known = ['server', 'network', 'ok'].includes(code) ? code : 'unknown';
+      return [say(`cause.${known}.title`), say(`cause.${known}.text`, {site}), ['server', 'unknown'].includes(known)];
+    }
+    const kind = !status ? 'silent' : status >= 500 ? 'broken' : [401, 403, 407, 429, 451].includes(status) ? 'refused' :
+      spent > Math.max(750, 2 * control) ? 'slow' : 'check';
+    return [say('cause.site.title'), say('cause.site.' + kind, {site, status}), kind !== 'broken'];
+  }
+  function renderWhy() {
+    const ready = connected() && way() === 'through', site = hostOf(part('host').value);
+    part('ask').hidden = !ready;
+    part('offline').hidden = ready;
+    write(part('offline-text'), say(connected() ? 'error.allSites' : 'why.connect'));
+    write(part('offline-other'), label('home.site'));
+    for (const item of panel.querySelectorAll('#ob-sd-ask button:not(#ob-sd-why-stop)')) item.disabled = Boolean(busy);
+    write(part('why-run'), say(busy === 'slow' ? 'why.checking' : 'why.run'));
+    part('why-stop').hidden = !['slow', 'media', 'retry'].includes(busy);
+    fill(part('chips'), [], () => [...[['youtube.com', 'YouTube'], ['web.telegram.org', 'Telegram'], ['instagram.com', 'Instagram'], ['chatgpt.com', 'ChatGPT']]
+      .map(([host, name]) => [host, name, () => why(host)]), ['capcut.com', 'CapCut', () => { part('host').value = 'capcut.com'; watch(['capcut']); }],
+    ['', say('why.videos'), () => { part('host').value = ''; watch(['video']); }]].map(([host, name, go]) => {
+      const chip = press(() => '', go);
+      if (host) chip.append(globalThis.pwbServiceSign.node(host, name, 'sm'));
+      chip.append(node('span', '', name));
+      chip.disabled = Boolean(busy);
+      return chip;
+    }));
+
+    part('answer').hidden = !slow;
+    const [title, text, other] = slow ? verdict(slow) : ['', '', false];
+    write(part('answer-title'), title);
+    write(part('answer-text'), text);
+    const facts = slow ? [['fact.site', slow.status ? speed(slow.site_ms) : say('fact.silent')], ['fact.reference', speed(slow.reference_ms)],
+      ...(slow.status ? [['fact.status', slow.status]] : []), ['fact.traffic', size(slow.bytes)]] : [];
+    fill(part('facts'), [facts], () => facts.map(([key, value]) => {
+      const item = node('span', '', say(key) + ' ');
+      item.append(node('b', '', String(value)));
+      return item;
+    }));
+
+    part('steps').hidden = !site;
+    part('retry').className = 'button ob-net-btn ' + (slow && other ? 'primary' : 'light');
+    write(part('retry'), say(busy === 'retry' ? 'opens.finding' : 'step.retry'));
+    part('media').hidden = !hasVideo(site);
+    if (site) pick(part('server'), servers(session().current?.id), say('pin.current', {server: nameOf(session().current?.id)}));
+    write(part('pin-label'), say('pin.label', {site: quoted(site)}));
+
+    part('videos').hidden = !media;
+    fill(part('videos-list'), [media], () => list(media?.checks).map(row =>
+      line(row.site, VIDEO[row.service] || row.site, row, row.service === 'capcut' ? say('media.templates') : '')));
+  }
+
+  function question(row) {
+    const item = node('li', 'ob-sd-gone'), buttons = node('div', 'ob-actions');
+    item.dataset.site = row.site;
+    item.append(node('p', '', say('gone.text', {site: quoted(row.site), server: quoted(row.name || row.server)})));
+    const add = (key, choice, id, cls) => {
+      const one = press(key, () => answer(row.site, choice, typeof id === 'function' ? id() : id), cls);
+      one.disabled = Boolean(busy);
+      buttons.append(one);
+      return one;
+    };
+    if (row.waiting) buttons.append(node('p', 'hint', say('gone.waiting')));
+    else add('gone.wait', 'wait');
+    return {item, buttons, add};
+  }
+  function renderPins() {
+    const {items, waiting, paused} = state()?.pins || {}, rows = list(items), gone = list(waiting), now = session().current;
+    part('pins').hidden = !rows.length;
+    write(part('pins-paused'), paused ? say(paused === 'manual' ? 'pin.pausedManual' : paused === 'without_server' ? 'pin.pausedWithout' : 'pin.pausedShield') : '');
+    part('pins-paused').hidden = !paused;
+    fill(part('pins-list'), [rows], () => rows.map(row => {
+      const item = line(row.site, row.site, null, quoted(row.name || row.server));
+      const badge = node('span', 'ob-sd-badge', say('pin.state.' + (['active', 'waiting', 'paused'].includes(row.state) ? row.state : 'saved')));
+      badge.dataset.state = {active: 'opens', waiting: 'human'}[row.state] || '';
+      const remove = press('pin.remove', () => unpin(row.site));
+      remove.disabled = Boolean(busy);
+      remove.setAttribute('aria-label', say('pin.remove') + ': ' + row.site);
+      item.append(badge, remove);
+      return item;
+    }));
+    const others = gone.map(row => servers(row.server));
+    part('gone').hidden = !gone.length;
+    fill(part('gone-list'), [gone.map(row => [row.site, row.server, row.name, row.waiting]), others], () => gone.map((row, at) => {
+      const {item, buttons, add} = question(row);
+      if (others[at].length) {
+        const select = node('select');
+        select.setAttribute('aria-label', say('gone.pick'));
+        select.append(...others[at].map(([id, name]) => new Option(name, id)));
+        const wish = chosen.get(row.site) || now?.id;
+        if (others[at].some(([id]) => id === wish)) select.value = wish;
+        select.addEventListener('change', () => chosen.set(row.site, select.value));
+        buttons.prepend(select, add('gone.switch', 'switch', () => select.value, 'button primary compact'));
+      }
+      add('gone.unpin', 'unpin');
+      item.append(buttons);
+      return item;
+    }));
+
+    // On the main screen the question stays until it has an answer. "Wait" is one.
+    const open = gone.filter(row => !row.waiting);
+    heroGone.hidden = !open.length;
+    fill(heroGone, [open.map(row => [row.site, row.server, row.name]), now?.id, now?.name], () => !open.length ? [] : [node('strong', '', say('gone.title')), (() => {
+      const box = node('ul', 'ob-sd-list');
+      box.append(...open.slice(0, 3).map(row => {
+        const {item, buttons, add} = question(row);
+        // Only the present server is known to work at this moment, and its name stands on the button.
+        if (connected() && now?.id && now.id !== row.server) add(() => say('gone.switchTo', {server: quoted(now.name)}), 'switch', now.id, 'button primary compact');
+        add('gone.unpin', 'unpin');
+        buttons.append(press('gone.other', () => openSection('site-doctor')));
+        item.append(buttons);
+        return item;
+      }));
+      return box;
+    })()]);
+  }
+
+  // ---- Where a person finds it ------------------------------------------------------
+
+  el('why')?.after(panel);        // It becomes a sheet of its own together with its neighbour.
+  const entry = (id, key, more) => {
+    const item = press(key, null, 'button light ob-net-btn');
+    item.id = 'ob-sd-' + id;
+    item.dataset.obOpen = 'site-doctor';
+    Object.assign(item, more);
+    return item;
+  };
+  const hero = entry('hero', () => '', {className: 'ob-check-open ob-sd-hero', hidden: true}), heroText = node('span', 'ob-check-text');
+  heroText.append(node('span'), node('small'));
+  hero.append(part('ways').querySelector('svg').cloneNode(true), heroText);
+  el('check-open')?.after(hero);
+  const heroGone = node('div', 'ob-risk ob-sd-hero-gone');
+  heroGone.id = 'ob-sd-hero-gone';
+  heroGone.setAttribute('role', 'alert');
+  heroGone.hidden = true;
+  el('hero')?.querySelector('.ob-hero-text')?.append(heroGone);
+  el('ways')?.querySelector('[data-ob-open="why"]')?.before(part('ways'));
+  const beside = entry('beside', 'title');
+  el('net-checks')?.before(beside);
+  /** "Connected, but nothing opens" is built by another part of the page, at the first look and in each language anew. */
+  function besideHelp() {
+    const row = $('help-tree')?.querySelector('details[data-help="nothing"] .button-row');
+    if (!row) return;
+    let item = row.querySelector('.ob-sd-help');
+    if (!item) {
+      item = press('entry.help', () => {
+        showTab('unblock');
+        openSection('site-doctor');
+      }, 'button light ob-sd-help');
+      row.prepend(item);
+    }
+    write(item, say('entry.help'));
+  }
+  if ($('help-tree')) new MutationObserver(besideHelp).observe($('help-tree'), {childList: true, subtree: true});
+
+  function render() {
+    write(heroText.firstChild, say('opens.title'));
+    write(heroText.lastChild, say('entry.hint'));
+    hero.hidden = !connected();
+    write(beside, say('title'));
+    besideHelp();
+    // What was found out belongs to one connection. Through another server the answers are others.
+    if (!busy) {
+      const here = place();
+      if (opens && opens.place !== here) { opens = null; if (notes.opens?.tone !== 'warn') note('opens', null); }
+      if (slow && slow.place !== here) slow = null;
+      if (media && media.place !== here) media = null;
+    }
+    renderOpens();
+    renderWhy();
+    renderPins();
+    for (const area of Object.keys(notes)) renderNote(area);
+  }
+
+  part('opens-run').addEventListener('click', look);
+  part('opens-stop').addEventListener('click', stop);
+  part('why-stop').addEventListener('click', stop);
+  part('why-form').addEventListener('submit', event => {
+    event.preventDefault();
+    why(part('host').value);
+  });
+  part('host').addEventListener('input', () => {
+    slow = media = null;
+    note('why', null);
+    render();
+  });
+  part('offline-other').addEventListener('click', () => openSection('why', 'host'));
+  part('retry').addEventListener('click', () => retry(hostOf(part('host').value), 'why'));
+  part('media').addEventListener('click', () => watch([hostOf(part('host').value)]));
+  part('pin').addEventListener('click', () => pin(hostOf(part('host').value), part('server').value));
+  document.addEventListener('pwb:language', render);
+  render();
+  return {render, language: render};
 }
-// Is everything all right: one button. `kit` is described in `unblock.js`, where the cards are made.
+// "Is everything all right?": one press looks at the computer and the network and names what to repair first. Behind it
+// stand the sign-in to the Wi-Fi of a hotel, a break of the connection that is tried out, and the programs past the VPN.
+// Nothing here begins without a press. `kit` is described in unblock.js, where the cards are made.
 function createHealthPage(kit) {
-  return {render() {}};
-}
-// What the VPN is for, and a test call. `kit` is described in `unblock.js`, where the cards are made.
-function createPurposePage(kit) {
-  return {render() {}};
+  const panel = $('ob-health');
+  if (!panel) return null;
+  const label = (key, values) => uiLabel('unblock.health.' + key, values);
+  const FAULTS = ['not_running', 'busy', 'interrupted', 'program_not_found', 'system_proxy_failed'];       // The rest has one text.
+  let view = null, report = null, wifi = null, broken = null, past = null;      // The state and the last four answers.
+  let busy = '', failed = '', left = 0, looking = 0;
+
+  function make(tag, cls = '', text = '') {
+    const item = document.createElement(tag);
+    if (cls) item.className = cls;
+    if (text) item.textContent = text;
+    return item;
+  }
+  function press(text, cls, run) {
+    const button = make('button', cls, text);
+    button.type = 'button';
+    button.disabled = Boolean(busy);
+    button.addEventListener('click', run);
+    return button;
+  }
+  const pause = time => new Promise(done => setTimeout(done, time));
+  const call = (action, fields = {}) => api('/api/unblock', {action, ...fields}, {timeoutMs: 60000});
+
+  /** An action and, when it becomes a job, its end. */
+  async function act(action, fields) {
+    const reply = await call(action, fields);
+    if (reply?.ok !== true || !reply.job) return reply;
+    for (let turn = 0; turn < 300; turn += 1) {
+      await pause(1000);
+      const row = (await call('state'))?.jobs?.find(item => item.id === reply.job);
+      if (!row || row.state !== 'running') return {...row?.result, ok: row?.state === 'done', code: row?.code};
+    }
+    return {ok: false, code: 'timeout'};
+  }
+
+  /** One thing at a time. The answer, or null when there was none: then the place says so. */
+  async function work(name, action, fields) {
+    if (busy) return null;
+    busy = name;
+    failed = '';
+    draw();
+    let reply = null;
+    try { reply = await act(action, fields); } catch { /* No answer of the application. */ }
+    busy = '';
+    if (reply?.ok !== true) failed = name + ':' + (reply?.code || '');
+    draw();
+    return reply?.ok === true ? reply : null;
+  }
+  /** What to say about a failure at this place, or nothing. */
+  function fault(name) {
+    if (!failed.startsWith(name + ':')) return '';
+    const code = failed.slice(name.length + 1);
+    return label('err.' + (FAULTS.includes(code) ? code : 'other'));
+  }
+
+  // ---- Where things stand ---------------------------------------------------------
+
+  /** The page of the connection opens its panels itself. Elsewhere it has to come first. */
+  function go(id) {
+    const target = $(id);
+    if (!target) return;
+    document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab: 'unblock', target: target.querySelector(':scope > summary') || target}, cancelable: true}));
+    if (currentTab !== 'unblock') showTab('unblock');
+  }
+  function goHome() {
+    kit.goTo('', false);
+    $('ob-connect').focus();
+  }
+  const whole = () => $('ob-reach-open')?.click();       // The choice "Whole computer" says itself what it asks for.
+  function elsewhere(tab, id) {
+    showTab(tab);
+    requestAnimationFrame(() => $(id)?.scrollIntoView({block: 'start'}));
+  }
+  const ways = {
+    again: () => check(),
+    check_network_consent: () => check(true),
+    open_sign_in: () => { go('ob-wifi'); return signIn(); },
+    open_clock: () => work('first', 'clock.open'),
+    open_repair: () => go('ob-repair'),
+    open_closed_net: () => go('ob-entry'),
+    open_keys: () => go('ob-more-keys'),
+    open_guard: () => go('ob-guard'),
+    open_storage: () => elsewhere('help', 'help-storage'),
+    open_updates: () => elsewhere('help', 'version-settings'),
+    start_connection: goHome,
+    refresh_lists: async () => { if (await work('first', 'public.collect', {consent: true})) await check(); },
+    recover_settings: async () => { if (await work('first', 'recover')) await check(); },
+  };
+
+  // ---- The eight rows -------------------------------------------------------------
+
+  async function check(agree = false) {
+    const reply = await work('check', 'health.check', agree ? {agree: true} : {});
+    if (!reply) return;
+    report = reply;
+    draw();
+    $('ob-health-first').scrollIntoView({block: 'nearest'});
+  }
+  function drawCheck() {
+    const run = $('ob-health-run'), first = $('ob-health-first'), going = busy === 'check';
+    run.disabled = Boolean(busy);
+    run.textContent = label(report ? 'again' : 'run');
+    run.className = report ? 'ob-quiet' : 'ob-go';
+    $('ob-health-busy').hidden = !going && !fault('check');
+    $('ob-health-busy').textContent = going ? label('running') : fault('check');
+    first.hidden = !report || going;
+    $('ob-health-hidden').hidden = !report?.hidden || going;
+    $('ob-health-agree').disabled = Boolean(busy);
+    $('ob-health-report').hidden = !report || going;
+    $('ob-health-rows').hidden = going;
+    if (!report) return;
+    const text = row => label(`msg.${row.item}.${row.code}`, row.extra), worst = report.first;
+    first.dataset.level = report.level;
+    first.replaceChildren(make('b', '', worst ? label('first', {item: label('item.' + worst.item)}) : label('fine')),
+      make('p', '', worst ? text(worst) : label('fineNote')));
+    if (worst?.action) first.append(press(label('btn.' + worst.action), 'ob-go', ways[worst.action]));
+    if (busy === 'first' || fault('first')) first.append(make('p', 'hint', busy === 'first' ? label('running') : fault('first')));
+    $('ob-health-rows').replaceChildren(...report.rows.map(row => {
+      const item = make('li'), words = make('div');
+      item.dataset.level = row.level;
+      words.append(make('b', '', label('item.' + row.item)), make('span', 'pw-health-mark', label('level.' + row.level)), make('p', '', text(row)));
+      item.append(make('i'), words);
+      return item;
+    }));
+    $('ob-health-report-text').textContent = report.report;
+  }
+
+  // ---- The sign-in page of a network ------------------------------------------------
+
+  async function signIn() {
+    if (busy || wifi?.active) return;
+    let reply = await work('wifi', 'sign_in.start');
+    // The address is to stay hidden. The network sees this computer anyway, but that is for the person to say.
+    if (failed === 'wifi:shows_address') {
+      failed = '';
+      draw();
+      if (!window.confirm(label('wifi.confirm'))) return;
+      reply = await work('wifi', 'sign_in.start', {agree: true});
+    }
+    if (!reply) return;
+    wifi = reply;
+    draw();
+    watchSignIn();
+  }
+  async function watchSignIn() {
+    const turn = looking += 1;
+    while (wifi?.active && turn === looking) {
+      await pause(1500);
+      const reply = await call('sign_in.status').catch(() => null);
+      if (turn !== looking) return;
+      if (reply?.ok !== true) continue;
+      wifi = reply;
+      draw();
+    }
+    if (turn === looking && wifi?.state === 'signed_in' && wifi.goes_on) follow();
+  }
+  /** The search goes on without a press, but the page behind asks for news by itself only while it knows of work. */
+  async function follow() {
+    for (let turn = 0; turn < 45 && !view?.auto?.running && !view?.session?.running; turn += 1) {
+      kit.refresh();
+      await pause(2000);
+    }
+  }
+  async function signInAnswer(action, fields) {
+    const reply = await call(action, fields).catch(() => null);
+    if (reply?.ok === true) wifi = reply;
+    draw();
+  }
+  function drawSignIn() {
+    const on = Boolean(wifi?.active), state = $('ob-wifi-state');
+    const text = busy === 'wifi' ? label('wifi.opening') : fault('wifi') || (!wifi || wifi.state === 'idle' ? ''
+      : on ? label(wifi.own ? 'wifi.own' : 'wifi.running', {minutes: Math.max(1, Math.ceil(wifi.left / 60))})
+      : label('wifi.' + (wifi.state === 'signed_in' && !wifi.goes_on ? 'signed_in_only' : wifi.state)));
+    state.hidden = !text;
+    state.textContent = text;
+    state.dataset.level = wifi?.state === 'signed_in' || wifi?.state === 'open' ? 'ok' : on || busy === 'wifi' ? '' : 'attention';
+    $('ob-wifi-open').hidden = on;
+    $('ob-wifi-open').disabled = Boolean(busy);
+    $('ob-wifi-close').hidden = !on;
+    $('ob-wifi-asked').hidden = !wifi?.asked?.length;
+    $('ob-wifi-sites').replaceChildren(...(wifi?.asked || []).map(host =>
+      press(host, 'button light compact', () => signInAnswer('sign_in.allow', {host}))));
+  }
+
+  // ---- A break --------------------------------------------------------------------
+
+  async function breakIt() {
+    const end = Date.now() + 10000, clock = setInterval(() => {
+      left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      draw();
+    }, 500);
+    left = 10;
+    const reply = await work('break', 'check.break', {confirm: true});
+    clearInterval(clock);
+    if (reply) broken = reply;
+    draw();
+  }
+  function drawBreak() {
+    const box = $('ob-break-state'), going = busy === 'break', wrong = fault('break');
+    $('ob-break-run').disabled = Boolean(busy);
+    box.hidden = !going && !wrong && !broken;
+    if (going) box.replaceChildren(make('p', '', left ? label('break.going', {seconds: left}) : label('break.back')));
+    else if (wrong) box.replaceChildren(make('p', '', wrong));
+    else if (broken) {
+      const rows = make('ul', 'pw-health-ways');
+      for (const [name, state] of Object.entries(broken.channels)) {
+        const row = make('li', '', `${label('break.way.' + name)}: ${label('break.state.' + state)}`);
+        row.dataset.level = {leaked: 'problem', closed: 'ok'}[state] || '';
+        rows.append(row);
+      }
+      box.replaceChildren(make('b', '', label('break.told.' + broken.status)), ...(rows.children.length ? [rows] : []),
+        ...(typeof broken.browser === 'boolean' ? [make('p', '', label(broken.browser ? 'break.browserClosed' : 'break.browserOpen'))] : []),
+        ...broken.fixes.map(name => press(label('break.fix.' + name), 'ob-quiet', name === 'device' ? whole : () => go('ob-kill'))),
+        ...(broken.status === 'leaked' && !broken.fixes.length ? [make('p', '', label('break.noFix'))] : []),
+        ...(broken.restored ? [] : [make('p', 'hint', label('break.notBack'))]));
+    }
+    box.dataset.level = going || wrong ? '' : {leaked: 'problem', later: 'attention', chosen: 'attention', closed: 'ok'}[broken?.status] || '';
+  }
+
+  // ---- Programs past the VPN ----------------------------------------------------------
+
+  async function look() {
+    const reply = await work('past', 'outside.check');
+    if (reply) past = reply;
+    draw();
+  }
+  async function change(row) {
+    // The list as it is now: an older one would take back what the person has added meanwhile.
+    const listed = (await call('state').catch(() => null))?.options?.direct_apps;
+    if (!listed) return;
+    const apps = row.rule === 'add' ? [...listed, row.path] : listed.filter(path => path !== row.path);
+    if (await work('past', 'save_options', {direct_apps: apps})) await look();
+  }
+  function drawPast() {
+    const box = $('ob-outside-state'), rows = past?.programs || [], wrong = fault('past');
+    const text = busy === 'past' ? label('past.looking') : wrong || (!past ? '' : !past.on ? label('past.off')
+      : rows.length ? label(past.device ? 'past.someWhole' : 'past.some') : label('past.none'));
+    box.hidden = !text;
+    box.textContent = text;
+    box.dataset.level = busy === 'past' || wrong || !past?.on ? '' : rows.length ? 'attention' : 'ok';
+    $('ob-outside-run').disabled = Boolean(busy);
+    $('ob-outside-whole').hidden = !rows.length || past.device || !past.can_device;
+    $('ob-outside-list').replaceChildren(...rows.map(row => {
+      const item = make('li');
+      item.append(make('b', '', row.name));
+      if (row.rule) item.append(press(label('past.' + row.rule), 'button light compact', () => change(row)));
+      return item;
+    }));
+  }
+
+  // ---- Together ------------------------------------------------------------------------
+
+  function drawDoor() {
+    const wants = view?.session?.reason === 'sign_in_first' && view.session.phase !== 'connected';
+    door.hidden = !wants;
+    $('ob-again')?.classList.toggle('ob-go', !wants);        // Trying again before the sign-in is in vain.
+    $('ob-again')?.classList.toggle('ob-quiet', wants);
+  }
+  function draw() {
+    drawCheck();
+    drawSignIn();
+    drawBreak();
+    drawPast();
+    drawDoor();
+  }
+
+  // The panel and its tile stand beside the repair of the internet, before the page sorts its panels.
+  $('ob-repair')?.before(panel);
+  document.querySelector('#ob-ways [data-ob-open="why"]')?.before($('ob-health-tile'));
+  $('ob-helps')?.append($('ob-help-health'));
+  const door = press('', 'ob-go', ways.open_sign_in);
+  door.id = 'ob-wifi-door';
+  door.dataset.i18n = 'workspace.unblock.health.btn.open_sign_in';
+  door.textContent = label('btn.open_sign_in');
+  $('ob-again')?.before(door);
+  // Without a service on this computer there is nothing to look at.
+  if (document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])')) $('help-tree')?.before($('help-health'));
+  $('help-health-open').addEventListener('click', () => { go('ob-health'); check(); });
+
+  $('ob-health-run').addEventListener('click', () => check());
+  $('ob-health-agree').addEventListener('click', () => check(true));
+  $('ob-health-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(report.report);
+      toast(label('copied'));
+    } catch {
+      getSelection().selectAllChildren($('ob-health-report-text'));
+      toast(label('select'), true);
+    }
+  });
+  $('ob-wifi-open').addEventListener('click', signIn);
+  $('ob-wifi-close').addEventListener('click', () => signInAnswer('sign_in.stop'));
+  $('ob-break-run').addEventListener('click', breakIt);
+  $('ob-outside-run').addEventListener('click', look);
+  $('ob-outside-whole').addEventListener('click', whole);
+
+  // A window that was opened before this page was loaded. Nobody is asked before the person comes here.
+  $('ob-wifi').addEventListener('toggle', async () => {
+    if (!$('ob-wifi').open || wifi || busy) return;
+    const reply = await call('sign_in.status').catch(() => null);
+    if (reply?.ok !== true || wifi) return;
+    wifi = reply;
+    draw();
+    watchSignIn();
+  });
+  draw();
+  return {
+    /** After every state. The rest does not depend on it, and a button that is drawn anew loses the focus of the keyboard. */
+    render() {
+      view = kit.state();
+      drawDoor();
+    },
+    language: draw,
+  };
 }
 // One tile on the page "Internet": this computer prints on something at home, and the local access was closed once and
 // forgotten. `home-gateway.js` makes it with the `kit` of `unblock.js`. A press leads to the card that opens the access again.
@@ -32731,13 +36000,760 @@ function createHomeGateway(kit) {
     issues = [];
   }};
 }
-// A kit from a USB stick: is it real, fresh and for these systems. `kit` is described in `unblock.js`, where the cards are made.
+// A file from a USB stick: is it real, fresh and for these systems. `kit` is described in `unblock.js`, where the cards are made.
+// "I was given a file" takes three kinds of files. A .pwopen file of a friend stays with the form that is there. The file of the
+// project (.pwpack) and the travel kit come here: first what is inside, then the program and the servers.
 function createOpenKit(kit) {
-  return {render() {}};
+  const {el, label, node, button, notice, fault, task, act, work, send, size, moment, list, copy} = kit;
+  const area = 'receive', own = (name, values) => label('openKit.' + name, values);
+  const input = el('receive-file'), zone = el('receive'), form = el('receive-form');
+  const kinds = new WeakMap();                    // A chosen file -> 'pack', 'trip' or 'open', by its first bytes.
+  const names = {'windows-x64': 'Windows', 'windows-arm64': 'Windows (ARM)', 'macos-arm64': 'Mac (Apple M)', 'macos-x86_64': 'Mac (Intel)',
+    'linux-x86_64': 'Linux (x86_64)', 'linux-arm64': 'Linux (ARM64)', 'android-arm64': 'Android', 'android-armv7': 'Android (ARMv7)', 'android-x86_64': 'Android (x86_64)'};
+  let given = null, found = null;                 // {upload} or {path} of the checked file, with its password, and the answer about it.
+
+  zone.append(...kit.part('open-kit').childNodes);
+
+  // ---- Which file is it ---------------------------------------------------------
+  const byName = file => /\.pwpack$/i.test(file.name) ? 'pack' : /\.zip$/i.test(file.name) ? 'trip' : 'open';
+  async function kindOf(file) {
+    try {
+      const bytes = new Uint8Array(await file.slice(0, 64).arrayBuffer()), text = String.fromCharCode(...bytes);
+      // A .pwopen file is a ZIP as well. Its first entry is always the manifest.
+      const kind = text.startsWith('{"expires":') ? 'pack' : !text.startsWith('PK\x03\x04') ? byName(file) : text.slice(30, 43) === 'manifest.json' ? 'open' : 'trip';
+      kinds.set(file, kind);
+    } catch { kinds.set(file, byName(file)); }
+    return kinds.get(file);
+  }
+  const kindNow = file => kinds.get(file) || byName(file);
+  input.addEventListener('change', () => {
+    forget();
+    if (input.files[0]) kindOf(input.files[0]);
+  });
+  // Before the form sees it. What is not ours here goes on to the form.
+  zone.addEventListener('submit', event => {
+    const file = input.files[0];
+    if (event.target !== form || !file || kindNow(file) === 'open') return;
+    event.preventDefault();
+    event.stopPropagation();
+    check({file});
+  }, true);
+
+  // ---- A file that was dropped ------------------------------------------------------
+  const page = zone.closest('.page') || document.body;
+  const carries = event => [...event.dataTransfer?.types || []].includes('Files');
+  const over = on => zone.classList.toggle('ob-kit-over', on);
+  for (const kind of ['dragenter', 'dragover']) page.addEventListener(kind, event => { if (carries(event)) { event.preventDefault(); over(true); } });
+  page.addEventListener('dragleave', event => { if (!page.contains(event.relatedTarget)) over(false); });
+  page.addEventListener('drop', async event => {
+    over(false);
+    if (event.defaultPrevented) return;           // A field of its own has taken the file.
+    const entry = event.dataTransfer?.items?.[0]?.webkitGetAsEntry?.(), files = event.dataTransfer?.files;
+    if (!files?.length || entry?.isDirectory && !zone.contains(event.target)) return;
+    if (!entry?.isDirectory && !/\.(?:pwpack|pwopen|zip)$/i.test(files[0].name) && !zone.contains(event.target)) return;
+    event.preventDefault();
+    kit.openSection('receive', 'receive-file');
+    if (entry?.isDirectory) {                     // A page gets no path of it, and a folder cannot be sent like a file.
+      el('kit-folder').open = true;
+      el('kit-path').focus({preventScroll: true});
+      return notice(area, {key: 'openKit.pathNeeded'});
+    }
+    input.files = files;
+    forget();
+    await kindOf(files[0]);
+    form.requestSubmit();
+  });
+  el('kit-folder-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const path = el('kit-path').value.trim().replace(/^(['"])(.*)\1$/, '$2');
+    if (path) check({path});
+    else el('kit-path').focus();
+  });
+
+  // The answer stands above the form, and the buttons are far below it. On a phone nobody saw that anything had happened.
+  const turn = run => work(area, run).then(() => {
+    const said = el('receive-message');
+    if (said.hasChildNodes()) said.scrollIntoView({block: 'nearest', behavior: 'instant'});
+  });
+
+  // ---- What is inside ---------------------------------------------------------------
+  const refusals = {invalid_pack_signature: 'foreign', incomplete_pack: 'damaged', invalid_kit: 'unknown', unsupported_version: 'unknown', untrusted_version: 'older',
+    withdrawn: 'withdrawn', file_unreadable: 'unreadable', storage_failed: 'storage'};
+  function refused(error) {
+    const key = refusals[error?.code];
+    if (!key) throw error;
+    forget();
+    notice(area, {key: 'openKit.err.' + key, tone: 'bad'});
+  }
+  function forget() {
+    if (given?.upload) act('upload.cancel', {upload: given.upload}).catch(() => {});
+    given = found = null;
+    el('kit-result').hidden = true;
+    el('kit-saved').replaceChildren();
+  }
+  function check({file, path}) {
+    return turn(async () => {
+      forget();
+      el('receive-result').hidden = true;
+      // A travel kit can have servers of its owner behind a password. The file of the project has none.
+      const secret = path || kindNow(file) === 'trip' ? el('receive-password').value : '';
+      const source = {...(path ? {path} : {upload: await send(file, area)}), ...(secret && {password: secret})};
+      given = source;
+      notice(area, {key: 'openKit.checking'});
+      let report;
+      try { report = await task('kit.look', given); } catch (error) { return refused(error); }
+      if (given !== source) return;               // Another file was chosen meanwhile.
+      if (secret) el('receive-password').value = '';
+      // This computer first, then the systems in the order in which people have them.
+      const order = item => item.here ? -1 : ['windows', 'macos', 'linux', 'android'].findIndex(name => item.system.startsWith(name));
+      found = {...report, files: [...list(report.files)].sort((a, b) => order(a) - order(b))};
+      notice(area);
+      show();
+      el('kit-title').focus({preventScroll: true});
+      el('kit-result').scrollIntoView({block: 'nearest', behavior: 'instant'});
+    });
+  }
+
+  const here = () => list(found.files).find(item => item.here);
+  const genuine = () => list(found.files).every(item => item.genuine);
+  function facts() {
+    const systems = list(found.files).map(item => names[item.system] || item.name);
+    const rows = [['version', own(found.relation, {version: found.version})], ['made', moment(found.made)],
+      ['servers', found.list === 'expired' ? own('oldServers', {count: found.servers}) : own('freshServers', {count: found.servers, time: moment(found.expires)})],
+      ['systems', systems.join(', ') || own('noSystems')]];
+    return rows.flatMap(([name, value]) => [node('dt', '', own('fact.' + name)), node('dd', '', value)]);
+  }
+  function show() {
+    const pack = found.kind === 'pack', mine = here(), apps = !found.apps, warnings = [];
+    el('kit-title').textContent = own(pack ? 'genuine' : 'whole');
+    el('kit-facts').replaceChildren(...facts());
+    if (found.apps) warnings.push(own('err.' + found.apps));
+    if (found.list) warnings.push(own(found.list === 'expired' ? 'listExpired' : 'listOlder'));
+    if (apps && !genuine()) warnings.push(label('receive.risk'));
+    el('kit-warnings').replaceChildren(...warnings.map(text => node('div', 'ob-risk', text)));
+    el('kit-locked').hidden = pack || Boolean(found.list || given?.password);
+
+    const actions = [];
+    if (apps && mine && found.relation === 'newer' && mine.genuine) {
+      const updates = pack && globalThis.pwbKitUpdate?.can();
+      const go = button('', updates ? update : () => save([mine.name]), 'button primary');
+      go.textContent = own(updates ? 'update' : 'saveMine', {version: found.version});
+      actions.push(go);
+    }
+    if (!found.list) {
+      const add = button('', addServers, 'button ' + (actions.length ? 'light' : 'primary'));
+      add.textContent = own('addServers');
+      actions.push(add);
+    }
+    el('kit-actions').replaceChildren(...actions);
+
+    const rows = list(found.files).map(item => {
+      const line = node('label', 'check-label'), box = node('input');
+      box.type = 'checkbox';
+      box.autocomplete = 'off';
+      box.value = item.name;
+      box.addEventListener('change', allow);
+      // One signature covers the whole file of the project. In a kit each installer has to prove itself.
+      line.append(box, node('span', '', [names[item.system] || item.name, size(item.size), item.here ? own('thisComputer') : '',
+        pack ? '' : label(item.genuine ? 'receive.genuine' : 'receive.unknown')].filter(Boolean).join(' · ')));
+      return line;
+    });
+    el('kit-files').replaceChildren(...rows);
+    el('kit-others').hidden = !apps || !rows.length;
+    el('kit-anyway').checked = false;
+    el('kit-result').hidden = false;
+    allow();
+  }
+  const chosen = () => [...el('kit-files').querySelectorAll('input:checked')].map(box => box.value);
+  const unproved = files => files.some(name => !list(found?.files).find(item => item.name === name)?.genuine);
+  function allow() {
+    const files = chosen(), odd = unproved(files);
+    el('kit-anyway-row').hidden = !odd;
+    el('kit-save').disabled = !files.length || odd && !el('kit-anyway').checked;
+  }
+  el('kit-anyway').addEventListener('change', allow);
+  el('kit-save').addEventListener('click', () => save(chosen()));
+
+  // ---- What the person takes -----------------------------------------------------------
+  async function take(fields) {
+    try {
+      // The service forgets a file after a while. The browser still has it.
+      try { return await task('kit.take', {...given, ...fields}); } catch (error) {
+        if (error?.code !== 'upload_missing' || !input.files[0]) throw error;
+        given = {...given, upload: await send(input.files[0], area)};
+        return await task('kit.take', {...given, ...fields});
+      }
+    } catch (error) { refused(error); return null; }
+  }
+  function save(files) {
+    return turn(async () => {
+      const kept = await take({files, ...(unproved(files) && {allow_unverified: el('kit-anyway').checked})});
+      if (kept) saved(kept);
+    });
+  }
+  function saved(kept) {
+    el('kit-saved').replaceChildren(node('p', '', own('saved')), ...list(kept.saved).map(path => {
+      const box = node('div', 'ob-copy'), text = node('code', '', path);
+      text.dir = 'ltr';
+      box.append(text, button('copy', () => copy(area, path), 'button light compact'),
+        button('reveal', () => work(area, () => act('handoff.reveal', {path}).catch(error => { throw fault('file_manager_failed', error.code); })), 'button light compact'));
+      return box;
+    }), node('p', 'hint', own('savedHint')));
+  }
+  function update() {
+    const {version} = found, name = here().name;
+    return turn(async () => {
+      const kept = await take({files: [name]}), outcome = kept && await globalThis.pwbKitUpdate.run(version);
+      if (!kept || outcome === 'ready') return;
+      if (outcome === 'by_hand') return notice(area, {key: 'openKit.byHand', values: {version}, tone: 'good'});
+      saved(kept);                                // The file is there, so the person can open it.
+      notice(area, {key: 'openKit.updateFailed', tone: 'bad'});
+    });
+  }
+  function addServers() {
+    return turn(async () => {
+      const kept = await take({servers: true});
+      if (!kept) return;
+      const buttons = [['openKit.connect', () => { kit.goTo('', false, true); el('connect').focus({preventScroll: true}); }]];
+      // Out of a kit with a password: the servers of its owner are keys like all others.
+      if (kept.added) return notice(area, {key: 'keysReady', values: {count: kept.added}, tone: 'good', buttons, also: kept.reserve ? ['openKit.added', {count: kept.reserve}] : null});
+      // They belong to strangers, so the first connection asks as always.
+      notice(area, {key: kept.reserve ? 'openKit.added' : 'openKit.nothingNew', values: {count: kept.reserve}, tone: 'good', also: ['openKit.strangers'], buttons});
+    });
+  }
+
+  return {render() {}, language() { if (found) show(); }, leave: forget};
+}
+// A file of OpenVPN, a server link that was clicked, and the switch that makes this app open such links.
+// `kit` is described in `unblock.js`, where the cards are made.
+function createOpenLink(kit) {
+  const {el, label, node, write, notice, report, act, look, work, list, running, place} = kit;
+  const LIMIT = 256 * 1024, MOST = 5;
+  let file = null, turn = 0, link = null, seen = 0, asked = false, links = null;
+  el('ways').querySelector('[data-ob-open="buy"]').after(el('links-open'));
+  el('wg-conf-preview').after(el('ovpn'));
+  el('panel-body').append(el('open-link'), el('links'));
+  const chooser = el('wg-conf-file'), card = el('wg-conf');
+  chooser.accept = '.conf,.ovpn,.crt,.cer,.pem,.key,.ca,.txt';
+  chooser.multiple = true;
+
+  // What is wrong with a file, in words. A code without a sentence here has one of the whole page.
+  const FAULTS = {
+    ovpn_script: 'script', ovpn_tap: 'tap', ovpn_static_key: 'staticKey', ovpn_server_file: 'serverFile', ovpn_key_elsewhere: 'keyElsewhere',
+    ovpn_through_proxy: 'throughProxy', ovpn_code: 'code', ovpn_setting: 'setting', ovpn_files: 'files', ovpn_beside: 'files',
+    ovpn_certificate: 'certificate', ovpn_certificate_expired: 'expired', ovpn_key: 'key', ovpn_key_password: 'keyPassword', ovpn_login: 'login',
+    ovpn_no_remote: 'noServer', ovpn_not_file: 'notFile', ovpn_damaged: 'damaged', ovpn_tls_key: 'tlsKey', unsupported_cipher: 'cipher',
+    invalid_server: 'noServer', invalid_port: 'noServer', file_too_large: 'large', empty_file: 'damaged',
+  };
+  const tell = error => {
+    let name = FAULTS[error?.code];
+    if (!name) return report('wg-conf', error);
+    const detail = String(error.reason || '');
+    if (name === 'setting' && !/^[a-z][a-z0-9-]{1,40}$/.test(detail)) name = 'settings';
+    const day = /^\d{4}-\d\d-\d\d$/.test(detail) ? new Date(detail + 'T12:00').toLocaleDateString(lang) : '—';
+    notice('wg-conf', {key: 'ovpn.err.' + name, tone: 'bad', values: () => ({name: detail, date: day})});
+  };
+
+  function server(item) {
+    const box = node('div', 'ob-wg-server'), facts = node('dl', 'ob-facts');
+    const code = /^[A-Z]{2}$/.test(item.country || '') ? item.country : '';
+    if (item.name && item.name !== item.address) {
+      const head = node('div', 'ob-wg-server-head'), title = node('strong', '', item.name);
+      title.dir = 'auto';
+      head.append(title);
+      box.append(head);
+    }
+    const where = node('span', 'ob-wg-country'), flag = node('span', 'ob-flag'), address = node('span', 'ob-wg-addr', String(item.address || ''));
+    kit.putFlag(flag, code);
+    flag.classList.toggle('ob-globe', !code);
+    where.append(flag, node('span', '', code ? kit.countryName(code) : label('wgConf.countryUnknown')));
+    address.dir = 'ltr';
+    for (const [key, value] of [['home.country', where], ['d.server', address], ['d.kind', node('span', '', String(item.method || ''))]]) {
+      const cell = node('dd');
+      cell.append(value);
+      facts.append(node('dt', '', label(key)), cell);
+    }
+    box.append(facts);
+    if (['unverified', 'plain'].includes(item.way)) box.append(node('p', 'ob-risk', label('openLink.' + item.way)));
+    if (item.duplicate) box.append(node('p', 'hint', label('wgConf.alreadyAdded')));
+    return box;
+  }
+  function servers(items, count) {
+    const rest = count - Math.min(items.length, MOST);
+    return [...items.slice(0, MOST).map(server), ...(rest > 0 ? [node('p', 'hint', label('openLink.more', {count: rest}))] : [])];
+  }
+
+  // ---- A file ----------------------------------------------------------------
+  function drawFile() {
+    el('ovpn').hidden = !file;
+    if (!file) {
+      el('ovpn-servers').replaceChildren();
+      for (const id of ['ovpn-user', 'ovpn-password', 'ovpn-key']) el(id).value = '';
+      return;
+    }
+    el('wg-conf-drop').hidden = true;
+    el('ovpn-servers').replaceChildren(...servers(list(file.servers), list(file.servers).length));
+    const notes = [...list(file.notes).filter(name => ['name_not_checked', 'old_cipher', 'many_servers'].includes(name)), ...(file.inside ? ['inside'] : [])];
+    el('ovpn-notes').hidden = !notes.length;
+    el('ovpn-notes').replaceChildren(...notes.map(name => node('li', '', label('ovpn.note.' + name))));
+    for (const id of ['ovpn-user-box', 'ovpn-password-box']) el(id).hidden = !file.login;
+    el('ovpn-key-box').hidden = !file.key_password;
+    el('ovpn-ask').hidden = !file.login && !file.key_password;
+    write(el('ovpn-ask'), label(file.login ? 'ovpn.ask' : 'ovpn.askKey'));
+    write(el('ovpn-connect'), kit.withSize('connect')());
+  }
+  function forgetFile() {
+    turn += 1;
+    if (file?.confirm) act('openvpn.cancel', {confirm: file.confirm}).catch(() => {});
+    if (file) el('wg-conf-drop').hidden = false;
+    file = null;
+    drawFile();
+  }
+  async function readFiles(chosen) {
+    kit.clearConf();
+    forgetFile();
+    notice('wg-conf');
+    const mine = turn, main = chosen.filter(item => /\.ovpn$/i.test(item.name));
+    if (main.length > 1) return notice('wg-conf', {key: 'ovpn.err.one', tone: 'bad'});
+    if (chosen.reduce((sum, item) => sum + item.size, 0) > LIMIT) return notice('wg-conf', {key: 'ovpn.err.large', tone: 'bad'});
+    return work('wg-conf', async () => {
+      try {
+        const files = {};
+        for (const item of chosen) if (item !== main[0]) files[item.name] = await item.text();
+        const reply = await act('openvpn.preview', {text: await main[0].text(), name: main[0].name, files});
+        if (mine !== turn || place() !== 'wg-conf') return void act('openvpn.cancel', {confirm: reply.confirm}).catch(() => {});
+        file = reply;
+        drawFile();
+        if (file.login || file.key_password) el(file.login ? 'ovpn-user' : 'ovpn-key').focus();
+      } catch (error) { tell(error); }
+    });
+  }
+  /** Files with an .ovpn among them come here before the card of WireGuard sees them. */
+  function mine(event, chosen) {
+    if (!chosen.some(item => /\.ovpn$/i.test(item.name || ''))) {
+      if (chosen.length) forgetFile();
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    for (const id of ['wg-conf-drop', 'wg-conf-preview']) el(id).classList.remove('ob-wg-drop-over');
+    chooser.value = '';
+    readFiles(chosen);
+  }
+  card.addEventListener('change', event => { if (event.target === chooser) mine(event, [...chooser.files]); }, true);
+  card.addEventListener('drop', event => mine(event, [...event.dataTransfer?.files || []]), true);
+  card.addEventListener('toggle', () => { if (!card.open) forgetFile(); });
+  el('ovpn').addEventListener('dragover', event => event.preventDefault());
+  function saveFile(connect) {
+    if (!file?.confirm) return;
+    if (file.login && (!el('ovpn-user').value.trim() || !el('ovpn-password').value)) return tell({code: 'ovpn_login'});
+    if (file.key_password && !el('ovpn-key').value) return tell({code: 'ovpn_key_password'});
+    return work('wg-conf', async () => {
+      try {
+        const reply = await act('openvpn.add', {confirm: file.confirm, username: file.login ? el('ovpn-user').value : '',
+          password: file.login ? el('ovpn-password').value : '', key_password: file.key_password ? el('ovpn-key').value : ''});
+        if (reply.again) {
+          file.confirm = reply.confirm;
+          return tell({code: reply.again});
+        }
+        file = null;
+        el('wg-conf-drop').hidden = false;
+        drawFile();
+        await added('wg-conf', reply, connect);
+      } catch (error) {
+        if (['confirm_expired', 'confirm_required'].includes(error?.code)) forgetFile();
+        tell(error);
+      }
+    });
+  }
+  el('ovpn').addEventListener('submit', event => { event.preventDefault(); saveFile(true); });
+  el('ovpn-add').addEventListener('click', () => saveFile(false));
+  el('ovpn-other').addEventListener('click', () => { forgetFile(); notice('wg-conf'); chooser.click(); });
+
+  /** What is said after a server was added, and the connection when it was asked for. */
+  async function added(area, reply, connect) {
+    const {options = {}, shield = {}} = kit.state() || {}, ids = list(reply.ids);
+    const shieldOn = Boolean((options.shield && options.shield !== 'one') || (shield.level && shield.level !== 'one'));
+    if (connect && !(shieldOn && running())) return kit.connectAdded(ids, shieldOn);
+    notice(area, {...(reply.added ? {key: 'added', values: {count: reply.added}, tone: 'good'} : {key: 'addedDuplicate'}),
+      buttons: running() ? [] : [[kit.withSize('connect'), () => work(area, () => kit.connectAdded(ids, shieldOn))]]});
+  }
+
+  // ---- A link ----------------------------------------------------------------
+  function drawLink() {
+    el('open-link-box').hidden = !link;
+    el('open-link-servers').replaceChildren(...(link ? servers(list(link.servers), link.count) : []));
+  }
+  const ask = () => work('open-link', async () => {
+    asked = true;
+    link = null;
+    drawLink();
+    try { link = await act('link.preview'); } catch (error) {
+      const known = {link_gone: 'openLink.gone', subscription_link: 'openLink.subscription'}[error?.code];
+      if (!known) return report('open-link', error);
+      notice('open-link', {key: known, buttons: known === 'openLink.subscription' ? [['own.link', kit.openAdd]] : []});
+    }
+    drawLink();
+  });
+  const addLink = connect => work('open-link', async () => {
+    const reply = await act('link.add', {confirm: link?.confirm || ''});
+    link = null;
+    drawLink();
+    await added('open-link', reply, connect);
+  });
+  el('open-link-connect').addEventListener('click', () => addLink(true));
+  el('open-link-add').addEventListener('click', () => addLink(false));
+  el('open-link-no').addEventListener('click', () => {
+    act('link.cancel', {confirm: link?.confirm || ''}).catch(() => {});
+    link = null;
+    drawLink();
+    kit.goTo('', false, true);
+  });
+  el('open-link').addEventListener('toggle', () => {
+    if (el('open-link').open) return;
+    if (link) act('link.cancel', {confirm: link.confirm}).catch(() => {});
+    link = null;
+    asked = false;
+    notice('open-link');
+    drawLink();
+  });
+  /** A page that waits behind another one leaves the link to the page that the person sees. */
+  function lookForLink() {
+    const waiting = kit.tools().links?.waiting, here = place() === 'open-link';
+    if (document.visibilityState !== 'visible' || kit.busy('open-link')) return;
+    if (waiting && waiting.id !== seen && (here || waiting.open)) {
+      seen = waiting.id;
+      if (!here) kit.goTo('open-link', false);
+      ask();
+    } else if (here && !waiting && !asked && !link && kit.state()) ask();
+  }
+
+  // ---- The switch ------------------------------------------------------------
+  function drawLinks() {
+    const on = links?.on === true, others = list(links?.other);
+    el('links-switch').disabled = !links?.supported || kit.busy('links');
+    el('links-switch').setAttribute('aria-checked', String(on));
+    const reason = {portable: 'portable', bundle: 'bundle'}[links?.reason] || 'system';
+    write(el('links-state'), !links ? '' : label('links.' + (!links.supported ? reason : on ? 'on' : links.stale ? 'moved' : 'off')));
+    el('links-other').hidden = !others.length || !links?.supported;
+    write(el('links-other'), others.length ? label('links.other', {kinds: others.join(', ')}) : '');
+    const kinds = list(links?.schemes).filter(name => !others.includes(name));
+    el('links-kinds').hidden = !kinds.length;
+    write(el('links-kinds'), kinds.length ? label('links.kinds', {kinds: kinds.map(name => name + '://').join(' ')}) : '');
+  }
+  el('links').addEventListener('toggle', () => {
+    if (!el('links').open) return notice('links');
+    look('links', async () => { links = await act('links.status'); drawLinks(); });
+  });
+  el('links-switch').addEventListener('click', () => work('links', async () => {
+    try { links = await act('links.turn', {on: links?.on !== true}); } catch (error) {
+      if (error?.code !== 'links_not_changed') throw error;
+      notice('links', {key: 'links.failed', tone: 'bad'});
+    }
+  }).then(drawLinks));
+
+  return {
+    render() {
+      if (file) el('wg-conf-drop').hidden = true;         // The card of WireGuard shows it again with every state.
+      lookForLink();
+      if (place() === 'links') drawLinks();
+    },
+    language() { drawFile(); drawLink(); drawLinks(); },
+  };
 }
 // Pause, the server from before and the icon next to the clock. `kit` is described in `unblock.js`, where the cards are made.
 function createDeskControls(kit) {
-  return {render() {}};
+  const {el, label, write, act, task, work, notice, state, session, clockTime} = kit;
+  const click = (id, run) => el(id).addEventListener('click', run);
+  const slot = kit.slot('desk');
+  // On the first screen, among its other rows. The page of the pause goes to the other pages.
+  slot.before(el('silent'));
+  el('pills').prepend(el('previous'), el('pause-open'));
+  el('panel-body').append(el('pause'));
+  el('tip').after(el('tray-offer'));
+
+  // ---- The pause ----------------------------------------------------------------
+  const lengths = [...el('pause-times').querySelectorAll('[data-minutes]')];
+  let asked = 0;                                  // The length that waits for the answer of a person who wants to stay hidden.
+  function choose(minutes, agree = false) {
+    if (state()?.pause?.asks && !agree) {
+      asked = minutes;
+      render();
+      return el('pause-no').focus({preventScroll: true});      // Enter pressed once more must not open the address.
+    }
+    asked = 0;
+    return work('pause', async () => {
+      await act('pause.start', {minutes, ...(agree && {agree})});
+      kit.goTo('', false, true);
+    });
+  }
+  for (const item of lengths) item.addEventListener('click', () => choose(Number(item.dataset.minutes)));
+  click('pause-yes', () => choose(asked, true));
+  click('pause-no', () => {
+    const minutes = asked;
+    asked = 0;
+    render();
+    lengths.find(item => Number(item.dataset.minutes) === minutes)?.focus({preventScroll: true});
+  });
+  click('pause-off', () => work('pause', () => act(state()?.pause?.kind === 'off' ? 'pause.cancel' : 'pause.later')));
+  // The menu next to the clock cannot ask a question, so it opens the page with it. Any page on the internet can open this
+  // address too, so it never starts a pause by itself.
+  let wanted = Number(/^pause-(5|15|60)$/.exec(new URL(location.href).searchParams.get('ob') || '')?.[1]) || 0;
+
+  function renderPause() {
+    const pause = state()?.pause || {}, resting = kit.paused(), off = pause.kind === 'off';
+    el('pause-open').hidden = !(pause.can && session().phase === 'connected');
+    write(el('pause-soon'), off ? label('pause.offAt', {time: clockTime(pause.until)}) : '');
+    if (!pause.can || !pause.asks) asked = 0;
+    el('pause-ask').hidden = !asked;
+    el('pause-times').hidden = Boolean(asked) || !pause.can;
+    for (const item of lengths) item.disabled = !pause.can || kit.busy('pause');
+    // The tools lead here without a connection too. A reason stands there instead of buttons that do nothing.
+    const why = pause.can ? kit.tools().wifi?.running === true && 'pause.wifi' : pause.shared ? 'pause.shared' : session().phase !== 'connected' && 'ip.off';
+    el('pause-why').hidden = !why;
+    write(el('pause-why'), why ? label(why) : '');
+    el('pause-off').hidden = Boolean(asked) || resting || !pause.can;
+    write(el('pause-off'), label(off ? 'pause.offCancel' : 'pause.off60'));
+    el('pause-off-at').hidden = !off;
+    write(el('pause-off-at'), off ? label('pause.offAt', {time: clockTime(pause.until)}) : '');
+    if (wanted && state()) {
+      const minutes = wanted;
+      wanted = 0;
+      if (pause.can && !resting) {
+        kit.openSection('pause');
+        if (pause.asks) choose(minutes);
+      }
+    }
+  }
+
+  // ---- The server from before ----------------------------------------------------
+  click('previous', () => work('main', async () => {
+    try {
+      await task('countries.back');
+      notice('main', {key: 'previous.done', tone: 'good'});
+    } catch (error) {
+      if (!['node_unavailable', 'no_other_server'].includes(error?.code)) throw error;
+      notice('main', {key: 'previous.gone'});
+    }
+  }));
+  function renderPrevious() {
+    const found = state()?.previous;
+    el('previous').hidden = !found || session().phase !== 'connected';
+    write(el('previous-name'), !found ? '' : found.own && found.name ? kit.quoted(found.name) : /^[A-Z]{2}$/.test(found.country || '') ? kit.countryName(found.country) : '');
+  }
+
+  // ---- A silent server in the game mode: nothing goes on by itself, so the reason stands on the first page ----------
+  const answer = choice => work('main', () => act('game.answer', {choice}));
+  click('silent-switch', () => answer('switch'));
+  click('silent-wait', () => answer('wait'));
+  click('silent-stop', () => work('main', () => act('stop')));
+  function renderSilent() {
+    const silent = !kit.paused() && state()?.game?.silent;      // Its card says that the protection is still on. In a pause it is not.
+    el('silent').hidden = !silent;
+    write(el('silent-text'), silent ? uiLabel('gameUi.silent.' + (silent.waiting ? 'waiting' : 'text'), {name: kit.quoted(silent.name || uiLabel('gameUi.silent.unknownServer'))}) : '');
+    el('silent-wait').hidden = silent?.waiting === true;
+  }
+
+  // ---- The icon next to the clock ------------------------------------------------
+  // Nothing appears there without a press, neither for a new person nor after an update.
+  const CLOSED = 'proxy-workbench-tray-offer';
+  let tray = null, reading = false, pressed = false, timer;
+  const closed = () => { try { return localStorage.getItem(CLOSED) === 'no'; } catch { return false; } };
+  async function look(payload = {action: 'status'}) {
+    if (reading) return;
+    reading = true;
+    try {
+      const reply = await api('/api/tray-settings', payload, {timeoutMs: 15000});
+      tray = reply?.ok ? reply : {...tray, status: reply?.code === 'desktop_required' ? 'desktop_required' : 'failed'};
+    } catch { tray = {...tray, status: 'failed'}; } finally { reading = false; }
+    clearTimeout(timer);
+    // The icon comes up on a thread of its own, and a panel may take some seconds to accept it.
+    if (tray.status === 'starting') timer = setTimeout(look, 1000);
+    renderTray();
+  }
+  click('tray-offer-yes', () => {
+    if (!tray) return;
+    pressed = true;
+    tray = {...tray, status: 'starting'};
+    renderTray();
+    // The choices about the start with the computer stay as they are.
+    look({action: 'save', enabled: true, autostart: tray.autostart === true, gateway: tray.gateway === true, confirmed: true});
+  });
+  click('tray-offer-close', () => {
+    try { localStorage.setItem(CLOSED, 'no'); } catch { /* Then it is asked again after a restart. */ }
+    pressed = false;
+    renderTray();
+    el('connect').focus({preventScroll: true});
+  });
+  const troubles = {display: 'display', packages: 'packages', backend: 'backend', icon: 'icon', disabled: 'disabled', explorer: 'failed', failed: 'failed', desktop_required: 'desktopRequired'};
+  function renderTray() {
+    const on = session().phase === 'connected';
+    if (on && tray === null && !reading) look();
+    const status = tray?.status, wantedOne = pressed || tray?.enabled === true;
+    const trouble = wantedOne && troubles[status];
+    const offered = tray?.supported === true && !tray.enabled && status === 'off';
+    const show = on && !closed() && (offered || pressed || Boolean(trouble));
+    el('tray-offer').hidden = !show;
+    if (!show) return;
+    el('tray-offer-yes').hidden = !offered || pressed;
+    write(el('tray-offer-text'), trouble ? label('trayOffer.none') + ' ' + uiLabel('trayPrefs.' + trouble) :
+      status === 'starting' ? uiLabel('trayPrefs.starting') : status === 'running' ? label('trayOffer.done') : label('trayOffer.text'));
+  }
+
+  function render() {
+    renderPause();
+    renderPrevious();
+    renderSilent();
+    renderTray();
+  }
+  return {render, icon: {shown: () => tray?.status === 'running'}};
+}
+// What differs from the usual settings of the page "Internet", and the way back, one by one or together.
+// The service (unblock/service/controls/usual.py) names the rows and the ordinary requests that take a choice back or bring it again.
+function createUsual(kit) {
+  const {el, node, button, act, task, work, notice, copy, list, countryName, part} = kit;
+  const label = (key, values) => kit.label('usual.' + key, values);
+  const own = part('usual');
+  if (!own) return {render() {}};
+  const sheet = el('usual');
+  let rows = null, asked = false, undo = [];
+  document.querySelector('.ob-tiles [data-ob-open="repair"]')?.after(el('usual-tile'));
+  el('helps').append(el('help-usual'));
+  el('panel-body').append(sheet);
+
+  const countries = codes => list(codes).slice(0, 6).map(countryName).join(', ') + (list(codes).length > 6 ? '…' : '');
+  const variant = row => ({mode: row.value, programs: row.value, shield: row.value}[row.name]);
+  function name(row) {
+    const key = 'row.' + row.name + (variant(row) ? '.' + variant(row) : '');
+    return label(key, {count: row.count ?? 0, country: row.name === 'country' ? countryName(row.value) : '', countries: countries(row.countries),
+      way: row.name === 'strategy' ? kit.label('strategy.' + row.value) : ''});
+  }
+  /** Connected, a new setting needs a new start, and the page knows how. Otherwise it is only saved. */
+  function request({action, ...fields}) {
+    if (action === 'save_options') return act(kit.running() ? 'start' : action, fields);
+    return action === 'ads.block' ? task(action, fields) : act(action, fields);
+  }
+  // Only a look: nothing has changed, so the state need not be read again.
+  async function look() {
+    const reply = await api('/api/unblock', {action: 'usual'});
+    if (reply?.ok !== true) throw kit.fault(reply?.code);
+    return list(reply.rows);
+  }
+  async function read() {
+    asked = true;
+    rows = await look();
+    draw();
+  }
+  function change(chosen) {
+    return work('usual', async () => {
+      notice('usual', null);
+      for (const row of chosen) await request(row.back);
+      undo = chosen;
+      await read();
+      notice('usual', {key: 'usual.done', tone: 'good', buttons: [['usual.undo', again]]});
+    });
+  }
+  function again() {
+    return work('usual', async () => {
+      for (const row of undo) await request(row.now);
+      undo = [];
+      notice('usual', null);
+      await read();
+    });
+  }
+
+  function line(row) {
+    const item = node('li'), words = node('div'), actions = node('div', 'ob-usual-acts');
+    words.append(node('b', '', name(row)), node('small', '', row.promise ? '' : label('was.' + row.name)));
+    if (row.alone) words.append(node('small', 'ob-usual-care', label('care.' + row.name)));
+    if (row.back) actions.append(button('usual.back', () => change([row]), 'button light compact'));
+    const show = button('usual.show', null, 'ob-quiet ob-usual-show');
+    show.dataset.obOpen = row.open;
+    actions.append(show);
+    for (const press of actions.children) press.setAttribute('aria-label', press.textContent + ': ' + name(row));
+    item.append(words, actions);
+    return item;
+  }
+  const together = () => list(rows).filter(row => row.back && !row.alone);
+  function draw() {
+    const all = list(rows), kept = all.filter(row => row.promise), free = all.filter(row => !row.promise);
+    el('usual-lead').textContent = label(all.length ? 'lead' : rows ? 'none' : 'reading');
+    el('usual-list').replaceChildren(...free.map(line));
+    el('usual-promises').replaceChildren(...kept.map(line));
+    el('usual-kept').hidden = !kept.length;
+    el('usual-all').hidden = together().length < 2;
+    el('usual-copy').hidden = el('usual-stays').hidden = !all.length;
+    drawHelp();
+  }
+  function drawHelp() {
+    const count = list(rows).length;
+    el('help-usual').hidden = !count;
+    el('help-usual-count').textContent = count ? label('count', {count}) : '';
+  }
+
+  el('usual-all').onclick = () => change(together());
+  el('usual-copy').onclick = () => copy('usual', list(rows).map(row => '– ' + name(row)).join('\n'));
+  sheet.addEventListener('toggle', () => {
+    if (!sheet.open) return;
+    notice('usual', null);
+    undo = [];
+    work('usual', read);
+  });
+  return {
+    // "Not yet" is the moment when a forgotten setting matters. It is looked up once for every time these words appear.
+    render() {
+      const trouble = !el('helps').hidden;
+      if (!trouble && !sheet.open) asked = false;
+      else if (trouble && !asked) { asked = true; look().then(found => { rows = found; drawHelp(); }, () => {}); }
+    },
+    language() { if (rows) draw(); },
+  };
+}
+// Two lines of the first page. After a connection: how long it was, through which country and how much came and went.
+// After a search that has found nothing: whether the servers themselves work. Both answers are on this computer already.
+function createSessionEnd(kit) {
+  const {el, act, countryName, size, span, part, session, auto, state} = kit;
+  const label = (key, values) => kit.label('ended.' + key, values);
+  if (!part('session-end')) return {render() {}};
+  const card = el('ended'), robots = el('robots');
+  const HOUR = 3600;                            // As in service/controls/ended.py: after that it is no news any more.
+  let lists = null, asked = '', old = null, closed = 0;
+  const last = () => state()?.ended?.at === closed ? null : state()?.ended;
+  el('tile-country').after(card);
+  el('helps').before(robots);
+
+  const ago = stamp => {
+    const minutes = Math.max(1, Math.round((Date.now() / 1000 - stamp) / 60)), words = new Intl.RelativeTimeFormat(lang, {numeric: 'always'});
+    return minutes < 60 ? words.format(-minutes, 'minute') : words.format(-Math.round(minutes / 60), 'hour');
+  };
+  function draw() {
+    const quiet = session().phase === 'stopped' && !auto().running && el('helps').hidden;
+    const ended = last();
+    card.hidden = !(quiet && ended && Date.now() / 1000 - ended.at < HOUR);
+    clearTimeout(old);                          // Nobody asks the program while nothing happens, so the page ends the line itself.
+    if (!card.hidden) {
+      old = setTimeout(draw, (ended.at + HOUR) * 1000 - Date.now() + 1000);
+      el('ended-title').textContent = label('title', {time: span(ended.seconds)});
+      el('ended-more').textContent = [ended.country && countryName(ended.country), ended.bytes >= 1e6 && size(ended.bytes)].filter(Boolean).join(' · ');
+    }
+    // Another network, a wrong clock or a list of the person's own explain it better, and each has its own words.
+    const silent = !el('helps').hidden && auto().code === 'nothing_worked' && auto().network !== 'limited' && !session().reason && kit.options().allow_public === true;
+    robots.hidden = !(silent && lists);
+    if (!robots.hidden) robots.textContent = lists.recent ? label('robots', {count: lists.count, ago: ago(lists.at)}) : label('old');
+    return silent;
+  }
+  el('ended-close').onclick = () => { closed = last()?.at ?? 0; draw(); act('session.forget').catch(() => {}); el('connect').focus(); };
+  return {
+    render() {
+      // One question at every end of a search, and none while the page only repeats itself.
+      const silent = draw(), now = [session().phase, auto().running, auto().code].join();
+      if (now === asked) return;
+      asked = now;
+      // Only a look: nothing has changed, so the state need not be read again.
+      if (silent) api('/api/unblock', {action: 'lists.robots'}).then(reply => { if (reply?.ok) { lists = reply; draw(); } }, () => {});
+    },
+    language: draw,
+  };
 }
 
 // "How safe is it?": who sees what with every kind of server, what protects the person, what nobody can promise, and
@@ -32967,7 +36983,8 @@ function toolSearchScore(entry, terms) {
   const words = labels.split(/[^\p{L}\p{N}]+/u);
   const near = terms.every(term => words.includes(term)) ? .6 : terms.every(term => words.some(word => word.startsWith(term))) ? .3 : 0;
   if (terms.every(term => heading.includes(term))) return 3 + near;
-  return (entry.overview ? 2 : 1) + near;
+  // Letters in the middle of another word are no reason to put a whole page first.
+  return (entry.overview && near ? 2 : 1) + near;
 }
 
 function findToolDestinations() {
@@ -32990,8 +37007,12 @@ function findToolDestinations() {
       if (hidden && !hidden.hasAttribute('data-mode-hidden')) continue;
       const key = target.dataset.i18n || target.dataset.i18nAriaLabel || target.querySelector('[data-i18n]')?.dataset.i18n;
       if (!key) continue;
-      // The tile of the same name already leads here.
-      if (entries.some(entry => entry.name && entry.target === target && entry.title === t(key))) continue;
+      // A tile leads here already. The place does not stand in the results once more under its other name, and both names find it.
+      const same = entries.filter(entry => entry.name && entry.target === target);
+      if (same.length) {
+        for (const entry of same) entry.aliases.push(t(key));
+        continue;
+      }
       const aliases = (target.dataset.toolAliases || '').split(/\s+/).filter(Boolean).map(key => t(key));
       entries.push({tab, page, title: t(key), target, aliases, overview: target.matches('h1')});
     }
@@ -33083,6 +37104,12 @@ function setupToolFinder() {
     renderMatches();
     dialog.showModal();
     query.focus();
+    // Some tools are there only where the system can do it. The first answer comes while the person is typing.
+    if (!toolFactsAsked && document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])')) askToolFacts().then(() => {
+      if (!dialog.open) return;
+      entries = findToolDestinations();
+      if (!results.contains(document.activeElement)) renderMatches();
+    });
   }
 
   opener.onclick = () => open(opener);
@@ -33529,6 +37556,7 @@ const TOOL_TILES = {
     one: ['checkCircle', 'green', '#ob-text'],
     list: ['table', 'green', '#proxies'],
     site: ['search', 'amber', '#ob-host'],
+    opens: ['globe', 'green', '#ob-site-doctor > summary'],
     pageCountries: ['globe', 'blue', '#page-address', 'proxies'],
     check: ['bolt', 'green', '#ob-check > summary | #speedtest-url'],
     bought: ['scale', 'rose', '#provider-comparison [data-tool="purchase"]'],
@@ -33536,6 +37564,8 @@ const TOOL_TILES = {
   },
   connect: {
     computer: ['play', 'green', '#ob-connect', 'state'],
+    whole: ['cpu', 'green', '#ob-reach-device input', 'device'],
+    pause: ['clock', 'amber', '#ob-pause > summary'],
     phone: ['phone', 'blue', '#ob-phone > summary'],
     ownvpn: ['shield', 'green', '#ob-buy > summary'],
     devices: ['wifi', 'violet', '#ob-phone-os-tv'],
@@ -33548,6 +37578,7 @@ const TOOL_TILES = {
     volunteer: ['users', 'amber', '#ob-volunteer > summary'],
     handoff: ['send', 'green', '#ob-handoff > summary'],
     tripkit: ['box', 'blue', '#ob-tripkit > summary'],
+    openfile: ['file', 'green', '#ob-receive-file'],
   },
   find: {
     country: ['globe', 'green', '#ob-countries > summary'],
@@ -33556,7 +37587,7 @@ const TOOL_TILES = {
     forsite: ['link', 'violet', '#quick-url'],
     ai: ['sparkles', 'violet', '#ob-ai > summary'],
     telegram: ['chat', 'blue', '#ob-telegram > summary'],
-    games: ['radio', 'rose', '#ob-reach-device input', 'device'],
+    games: ['radio', 'rose', '#ob-game > summary', 'game'],
     lists: ['layers', 'green', '#shell-source-groups .pw-switch | #catalog-q'],
   },
   safe: {
@@ -33567,6 +37598,8 @@ const TOOL_TILES = {
   },
   here: {
     autostart: ['play', 'violet', '#desk-autostart', 'autostart'],
+    tray: ['bell', 'blue', '#desk-tray-enabled', 'tray'],
+    spare: ['download', 'blue', '#self-fallback-box > summary'],
     updates: ['download', 'green', '#version-settings input | #version-settings button | #version-settings'],
     move: ['copy', 'green', '#ob-move > summary'],
     homepc: ['link', 'blue', '#ob-homepc > summary'],
@@ -33608,7 +37641,7 @@ const TOOL_TILES = {
 };
 const TOOL_EXPERT = ['scripts', 'net'];      // These need knowledge, so they stand together inside a border.
 // What only the service knows. Until it has answered these tiles are not shown.
-const toolFacts = {device: false, autostart: false, ads: false};
+const toolFacts = {device: false, autostart: false, ads: false, tray: false, game: false};
 let toolVisit = null;     // The place a tile has opened, for the way back.
 let toolsShown = '';      // The tiles that are on the page now.
 let toolLeft = null;      // Where the page with all tools stood when it was left.
@@ -33904,23 +37937,27 @@ function drawTryMore() {
 
 async function readToolFacts() {
   const before = JSON.stringify(toolFacts);
-  const [open, desktop] = await Promise.all([
+  const [open, desktop, tray] = await Promise.all([
     document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])') ? api('/api/unblock', {action: 'state'}).catch(() => null) : null,
-    api('/api/desktop', undefined, {timeoutMs: 8000}).catch(() => null)]);
+    api('/api/desktop', undefined, {timeoutMs: 8000}).catch(() => null),
+    api('/api/tray-settings', {action: 'status'}, {timeoutMs: 8000}).catch(() => null)]);
   toolFacts.device = open?.capabilities?.device === true && 'device' in (open.options || {});
   toolFacts.autostart = desktop?.autostart?.supported === true;
   toolFacts.ads = Boolean(open?.saved?.rules);
+  toolFacts.game = Boolean(open?.game);
+  toolFacts.tray = tray?.supported === true;      // On macOS the item in the menu bar is always there.
   if (JSON.stringify(toolFacts) !== before && currentTab === 'tools') drawTools();
 }
 
-let toolFactsAsked = false;
+let toolFactsAsked = null;
+/** Asked once: by the page with all tools or by the finder, whichever is opened first. */
+function askToolFacts() {
+  return toolFactsAsked ??= readToolFacts();
+}
 document.addEventListener('pwb:tab', () => {
   if (toolVisit && currentTab !== toolVisit.tab) leaveTool();
   if (currentTab !== 'tools') return;
-  if (!toolFactsAsked) {
-    toolFactsAsked = true;
-    readToolFacts();
-  }
+  askToolFacts();
   drawTools();
   const from = toolLeft;
   toolLeft = null;
@@ -33979,12 +38016,12 @@ const HELP_TREE = {
 {"id": "computer", "name": "~phone.computer", "see": [
   {"id": "off", "say": "~phase.stopped", "step": {"do": "@press", "guide": "connect", "tool": "computer"}},
   {"id": "search", "say": "@long", "said": "~home.search", "step": {"do": "@restart", "guide": "connect", "tool": "computer"}},
-  {"id": "not-yet", "say": "~home.trouble", "net": {"home": {"do": "~help.networkHow", "guide": "connect", "tool": "computer"}, "cafe": {"do": "~home.signIn", "guide": "hotel-wifi"}, "work": {"do": "@workdo", "guide": "school-or-university-block"}, "few": {"do": "~why.whitelistYes", "guide": "allowed-sites-only", "tool": "site"}}},
+  {"id": "not-yet", "say": "~home.trouble", "net": {"home": {"do": "~help.networkHow", "guide": "connect", "tool": "computer"}, "cafe": {"do": "~home.signIn", "guide": "hotel-wifi", "tool": "computer"}, "work": {"do": "@workdo", "guide": "school-or-university-block"}, "few": {"do": "~why.whitelistYes", "guide": "allowed-sites-only", "tool": "site"}}},
   {"id": "offline", "say": "~home.offline", "net": {"home": {"do": "~err.offline", "guide": "connected-but-nothing-opens"}, "cafe": {"do": "~home.signInClosed", "guide": "hotel-wifi", "tool": "computer"}, "work": {"do": "@workdo", "guide": "school-or-university-block"}}},
   {"id": "weak", "say": "~home.pillWeak", "step": {"do": "~note.reconnecting", "guide": "check-connection", "tool": "check"}},
   {"id": "bare", "say": "~phase.bypass", "step": {"do": "~auto.hide", "guide": "connected-but-nothing-opens", "tool": "computer"}},
   {"id": "site", "say": "~home.site", "step": {"do": "~why.already", "guide": "site-does-not-open", "tool": "site"}},
-  {"id": "nothing", "say": "#connected-but-nothing-opens", "step": {"do": "~err.keyFailed", "guide": "connected-but-nothing-opens", "tool": "country"}},
+  {"id": "nothing", "say": "#connected-but-nothing-opens", "step": {"do": "~help.nothing", "guide": "connected-but-nothing-opens", "tool": "country"}},
   {"id": "proxy", "say": "~err.ownSilent", "step": {"do": "~err.proxySilent", "guide": "own-proxy", "tool": "one"}},
   {"id": "after-vpn", "say": "~repair.title", "step": {"do": "~repair.lead", "guide": "fix-internet", "at": "#ob-repair > summary"}},
   {"id": "start", "say": "start", "site": true}
@@ -34003,38 +38040,40 @@ const HELP_TREE = {
 ],
 "nets": {"home": "@home", "cafe": "@cafe", "work": "@work", "few": "~help.list"},
 "messages": [
-{"id": "again", "name": "~home.again", "guide": "connect", "tool": "computer", "keys": "~err.generic ~err.busy ~err.expired ~err.lost ~err.reload ~err.cancelled ~err.slow ~err.system ~err.disabled ~phase.error ~note.unknown ~copyFailed ~guard.failed ~home.retry error.session error.app error.timeout error.network error.unexpected error.connection error.retryAfter error.accessDenied error.langPack tray.internetFailed ~check.failedHint ~check.busy ~check.nextFailed"},
-{"id": "wait", "name": "~home.search", "guide": "connect", "keys": "~home.search ~home.moment ~phase.loading ~phase.starting ~phase.checking ~phase.download ~phase.auto ~phase.reconnecting ~home.pillWeak ~note.reconnecting ~note.lost ~note.waitBare ~ev.failed ~ev.switched ~ev.network ~ev.restarted ~ev.searching ~now.closed ~seal.closed ~home.sealedWhy tray.noticeLost tray.noticeClosed"},
+{"id": "again", "name": "~home.again", "guide": "connect", "tool": "computer", "keys": "~err.generic ~err.busy ~err.expired ~err.lost ~err.reload ~err.cancelled ~err.slow ~err.system ~err.disabled ~phase.error ~note.unknown ~copyFailed ~guard.failed ~home.retry error.session error.app error.timeout error.network error.unexpected error.connection error.retryAfter error.accessDenied error.langPack tray.internetFailed tray.noticePauseFailed ~check.failedHint ~check.busy ~check.nextFailed ~ads.failed"},
+{"id": "wait", "name": "~home.search", "guide": "connect", "keys": "~home.search ~home.moment ~phase.loading ~phase.starting ~phase.checking ~phase.download ~phase.auto ~phase.reconnecting ~phase.paused ~ev.paused ~home.pillWeak ~note.reconnecting ~note.lost ~note.waitBare ~ev.failed ~ev.switched ~ev.network ~ev.restarted ~ev.searching ~now.closed ~seal.closed ~home.sealedWhy tray.noticeLost tray.noticeClosed"},
 {"id": "offline", "name": "~home.offline", "guide": "connected-but-nothing-opens", "keys": "~home.offline ~err.offline ~why.offline ~note.offline ~ev.offline ~entry.c.offline ~report.nothing_worked"},
-{"id": "sign-in", "name": "#hotel-wifi", "guide": "hotel-wifi", "tool": "computer", "keys": "~home.signIn ~home.signInClosed ~ev.networkStrange tray.noticeStrangeAsk tray.noticeStrangeFailed"},
+{"id": "sign-in", "name": "#hotel-wifi", "guide": "hotel-wifi", "tool": "computer", "keys": "~home.signInTitle ~home.signIn ~home.signInClosed ~ev.networkStrange tray.noticeStrangeAsk tray.noticeStrangeFailed"},
 {"id": "not-yet", "name": "~home.trouble", "guide": "connect", "tool": "computer", "keys": "~home.trouble ~err.nothingWorked ~err.sitesNotOpen ~home.strangersOff ~phase.blocked ~note.blocked ~now.apps"},
-{"id": "server", "name": "alltools.country.title", "guide": "choose-country", "tool": "country", "keys": "~err.noneWork ~err.keyFailed ~err.timeout ~err.refused ~err.tls ~err.noCalls ~err.serverForged ~err.addressVisible ~err.addressUnknown ~err.avoided ~err.noProxies ~err.consent ~home.troubleCountry ~home.troubleAvoided ~pub.none ~ev.siteStopped ~ev.fewProxies ~ev.serverForged ~chain.unavailable ~calls.blocked ~calls.unknown"},
+{"id": "server", "name": "alltools.country.title", "guide": "choose-country", "tool": "country", "keys": "tray.noticePreviousGone ~err.noneWork ~err.keyFailed ~err.timeout ~err.refused ~err.tls ~err.noCalls ~err.serverForged ~err.addressVisible ~err.addressUnknown ~check.failedServer ~err.avoided ~err.noProxies ~err.consent ~home.troubleCountry ~home.troubleAvoided ~pub.none ~ev.siteStopped ~ev.fewProxies ~ev.serverForged ~chain.unavailable ~calls.blocked ~calls.unknown"},
 {"id": "closed", "name": "~entry.title", "guide": "allowed-sites-only", "tool": "site", "keys": "~err.entryNeeded ~err.noReserve ~err.noDnsWay ~err.noResolver ~why.whitelistYes ~why.whitelist_only ~why.whitelistUnclear ~reserve.none ~a.dns_tunnel"},
-{"id": "site", "name": "alltools.site.title", "guide": "site-does-not-open", "tool": "site", "keys": "~err.badSite ~err.noSite ~err.manySites ~err.siteRefusesAll ~why.ok ~why.dns_poisoned ~why.ip_blocked ~why.sni_blocked ~why.throttled ~why.block_page ~why.quic_blocked ~why.site_refused ~why.site_rate_limited ~why.unknown ~why.already ~why.here ~why.redirect ~why.unsure ~routes.needSite ~desync.none ~a.wait_retry_after ~a.change_exit_ip ~a.noKeyAddress ~must.recheck"},
+{"id": "site", "name": "alltools.site.title", "guide": "site-does-not-open", "tool": "site", "keys": "~err.badSite ~err.noSite ~err.manySites ~err.siteRefusesAll ~why.ok ~why.okPast ~why.dns_poisoned ~why.ip_blocked ~why.sni_blocked ~why.throttled ~why.block_page ~why.quic_blocked ~why.site_refused ~why.site_rate_limited ~why.unknown ~why.already ~why.here ~why.redirect ~why.unsure ~routes.needSite ~desync.none ~a.wait_retry_after ~a.change_exit_ip ~a.noKeyAddress ~must.recheck"},
 {"id": "forged", "name": "#certificate-error", "guide": "certificate-error", "keys": "~err.intercepted ~why.tls_intercepted ~ev.ownForges ~guard.page.title workspace.failure.TLS_CERT_FORGED.title"},
-{"id": "key", "name": "~keys.title", "guide": "i-have-a-key", "tool": "one", "keys": "~err.badKey ~err.badKind ~err.tooMany ~err.subscription ~err.insecure ~err.noKeys ~err.auth ~err.keyAddress ~err.invalidNode ~err.exitPlain ~err.secondAddress ~err.otherApp ~err.udpKey ~err.tcpKey ~err.ownSilent ~err.keysPlain ~err.sameServer ~keys.failed ~ev.ownSilent ~ev.recovered ~ev.helper ~home.sealedOwn ~guard.ask.title ~guard.ask.sites ~phone.skipped ~receive.expired"},
-{"id": "proxy", "name": "~mine.title", "guide": "own-proxy", "tool": "one", "keys": "~err.proxySilent ~err.proxyClosed ~err.proxyLoginNeeded ~err.proxyLoginWrong ~err.proxyAddress ~err.proxyPaidOut ~err.proxyBusy ~err.proxyNoHttps ~err.proxyForbids ~err.proxyNoWay ~err.proxyOtherKind ~err.proxyCertificate ~err.socks4 ~err.brackets ~err.unclearProxy ~err.ownProxies ~err.ownPlain ~proxy.none"},
+{"id": "key", "name": "~keys.title", "guide": "i-have-a-key", "tool": "one", "keys": "~err.badKey ~err.badKind ~err.ovpnFile ~err.tooMany ~err.subscription ~err.insecure ~err.noKeys ~err.auth ~err.keyAddress ~err.invalidNode ~err.exitPlain ~err.secondAddress ~err.otherApp ~err.udpKey ~err.tcpKey ~err.ownSilent ~err.keysPlain ~err.sameServer ~keys.failed ~ev.ownSilent ~ev.recovered ~ev.helper ~home.sealedOwn ~guard.ask.title ~guard.ask.sites ~phone.skipped ~receive.expired ~vault.s.locked ~vault.s.keyLost"},
+{"id": "proxy", "name": "~mine.title", "guide": "own-proxy", "tool": "one", "keys": "~err.proxySilent ~err.proxyClosed ~err.proxyLoginNeeded ~err.proxyLoginWrong ~err.proxyAddress ~err.proxyPaidOut ~err.proxyBusy ~err.proxyNoHttps ~err.proxyForbids ~err.proxyNoWay ~err.proxyOtherKind ~err.proxyCertificate ~err.socks4 ~err.brackets ~err.unclearProxy ~err.ownProxies ~err.ownPlain ~proxy.none ~err.browserMissing"},
 {"id": "telegram", "name": "alltools.telegram.title", "guide": "telegram", "tool": "telegram", "keys": "~err.telegramProxy"},
 {"id": "other-vpn", "name": "#turn-off-vpn", "guide": "turn-off-vpn", "tool": "computer", "keys": "~err.otherVpn ~err.otherVpnOn ~err.vpnOn ~err.systemBusy ~err.pac ~torrents.otherVpn tray.systemProxyRecovery tray.systemProxyError"},
-{"id": "whole", "name": "~reach.title", "guide": "whole-computer", "keys": "~err.admin ~err.wayIn ~err.localHelper ~err.deviceLost ~err.deviceTimeout ~err.deviceBusy ~err.devicePkexec ~err.deviceUnavailable ~err.notRunning ~reach.refused ~bare.device ~bare.kill ~bare.hide ~programs.needOne ~programs.needDevice ~programs.needDeviceUnavailable ~programs.system ~programs.wrong ~programs.tooMany ~programs.starter ~torrents.refused ~torrents.need ~ev.deviceLost ~ev.onlyBrowser ~ev.wayIn ~phase.apps ~phase.limited ~check.leaks.wholeHint ~check.leaks.pastHint tray.noticePartly tray.noticeStrangePartly"},
+{"id": "whole", "name": "~reach.title", "guide": "whole-computer", "keys": "~err.admin ~err.wayIn ~err.localHelper ~err.deviceLost ~err.deviceTimeout ~err.deviceBusy ~err.devicePkexec ~err.deviceUnavailable ~err.notRunning ~reach.refused ~bare.device ~bare.kill ~bare.hide ~programs.needOne ~programs.needDevice ~programs.needDeviceUnavailable ~programs.system ~programs.wrong ~programs.tooMany ~programs.starter ~torrents.refused ~torrents.need ~ev.deviceLost ~ev.onlyBrowser ~ev.wayIn ~phase.apps ~phase.limited ~check.leaks.wholeHint ~check.leaks.pastHint ~nearby.protected ~nearby.offline ~nearby.blocked ~nearby.error tray.noticePartly tray.noticeStrangePartly"},
 {"id": "address", "name": "alltools.check.title", "guide": "check-connection", "tool": "check", "keys": "~phase.bypass ~auto.ownAddress ~home.openAnyway ~ev.addressOpen ~ev.pastStopped ~home.addressUnknown ~err.showsAddress tray.noticeOpen tray.noticeSeen"},
 {"id": "two", "name": "~shield.title", "guide": "is-it-safe", "tool": "chain", "keys": "~err.chain ~err.chainMissing ~err.sameCountry ~err.shieldOn ~err.noPair ~shield.none ~shield.noneKept ~shield.noTor ~shield.closedWhole ~shield.consent ~seal.none ~seal.noneKept ~seal.consent ~seal.closedWhole"},
 {"id": "clock", "name": "~home.clockOpen", "guide": "connected-but-nothing-opens", "keys": "~home.clock"},
 {"id": "after-vpn", "name": "~repair.title", "guide": "fix-internet", "at": "#ob-repair > summary", "keys": "~repair.retry ~repair.managed ~repair.protected ~repair.storage ~repair.unknown ~repair.conflict ~repair.state.missing ~repair.state.routeMissing ~repair.state.dnsMissing ~repair.state.local ~repair.state.writer ~repair.state.suspect ~repair.state.custom ~repair.628 ~repair.691 ~repair.720 ~repair.789 ~repair.806 ~repair.809 ~repair.868"},
-{"id": "dns", "name": "alltools.dns.title", "guide": "vpn-proxy-tor-dns", "tool": "dns", "keys": "~err.dnsSystem ~err.dnsOn ~ads.failed"},
+{"id": "leave", "name": "~undo.title", "guide": "remove-the-app", "at": "#ob-undo > summary", "keys": "~undo.f.port_map_failed ~undo.f.session_busy ~undo.f.other"},
+{"id": "dns", "name": "alltools.dns.title", "guide": "vpn-proxy-tor-dns", "tool": "dns", "keys": "~err.dnsSystem ~err.dnsOn"},
 {"id": "tor", "name": "~ways.g.more", "guide": "connect", "tool": "tor", "keys": "~err.tor ~err.bridges ~err.terms ~err.warp ~err.psiphonConfig ~err.program ~err.programChanged ~err.programFailed ~err.tunnelData ~err.turnServer ~tor.bridges"},
-{"id": "own", "name": "alltools.own.title", "guide": "own-server", "tool": "own", "keys": "~err.ssh ~err.cover ~err.sudo ~err.python ~err.serverSystem ~err.serverCpu ~err.serverDownload ~err.serverStart ~err.notSame ~err.wrongStep ~err.badAddress ~own.refused ~own.portBusy ~own.shut ~buy.needKey ~vault.s.locked ~vault.s.keyLost"},
+{"id": "own", "name": "alltools.own.title", "guide": "own-server", "tool": "own", "keys": "~err.ssh ~err.cover ~err.sudo ~err.python ~err.serverSystem ~err.serverCpu ~err.serverDownload ~err.serverStart ~err.notSame ~err.wrongStep ~err.badAddress ~own.refused ~own.portBusy ~own.shut ~buy.needKey ~own.notYet"},
 {"id": "entry", "name": "#own-entry-server", "guide": "own-entry-server", "at": "#ob-entry > summary", "keys": "~entry.c.network_not_checked ~entry.c.entry_not_needed ~entry.c.whitelist_off ~entry.c.network_unclear ~entry.c.exit_needed ~entry.c.owner_identified ~entry.c.choose_hosting ~entry.c.address_not_checked ~entry.c.whitelist_off_now ~entry.c.server_silent ~entry.c.greeting_lost ~entry.c.address_silent ~entry.c.entry_blocked ~entry.c.compare_fingerprint ~entry.c.review_needed ~entry.c.review_changes ~entry.c.chain_not_checked ~entry.c.check_from_limited_network ~entry.c.entry_passes ~entry.c.chain_works ~entry.c.entry_down ~entry.c.name_rejected ~entry.c.waiting_for_phone ~entry.c.address_unsure ~entry.c.exit_down ~entry.w.clock_skew ~entry.w.firewall_failed ~entry.w.exit_not_verified"},
 {"id": "new-address", "name": "alltools.changeip.title", "guide": "own-server", "tool": "changeip", "keys": "~err.link ~err.linkHttp ~err.modemReach ~err.modemLogin ~err.modemKind ~err.modemLost ~err.modemOnly ~err.cloudToken ~err.keychain ~err.cloudServer ~err.cloudAddress ~err.cloudLimit ~err.cloudBusy ~err.cloudFailed ~renew.unchanged ~renew.unverified ~renew.refused ~renew.unreachable"},
 {"id": "share", "name": "alltools.share.title", "guide": "help-relatives", "tool": "share", "keys": "~err.carrierNat ~err.port ~help.outdated ~help.full"},
+{"id": "homeexit", "name": "alltools.homeexit.title", "guide": "home-exit", "tool": "homeexit", "keys": "~err.meetingRandom ~err.meetingUdp ~err.meetingSilent ~err.meetingDenied ~err.meetingFull ~err.meetingTaken ~err.invalidMeeting ~err.homeAway ~ev.doorOpen ~help.addressOpen"},
 {"id": "devices", "name": "alltools.devices.title", "guide": "tv-console-router", "tool": "devices", "keys": "~err.manyDevices ~err.deviceGone ~err.wifiNone ~devices.noServer ~devices.noWireguard ~devices.masked ~devices.w.over ~tvinstall.refused ~tvinstall.unsafe ~tvinstall.unknown ~apple.failed ~apple.shield ~apple.ended ~apple.cancelFailed ~winhot.admin ~winhot.adapter ~winhot.busy ~winhot.failed"},
 {"id": "cable", "name": "~cable.title", "guide": "phone-android", "tool": "phone", "keys": "~cable.err.incompatible_update ~cable.err.insufficient_storage ~cable.err.downgrade_refused ~cable.err.device_policy_refused ~cable.err.installation_cancelled ~cable.err.android_verification_failed ~cable.err.invalid_apk ~cable.err.android_install_refused ~cable.err.installation_unconfirmed ~cable.err.device_changed ~cable.err.device_offline ~cable.err.primary_user_required ~cable.err.unsupported_abi ~cable.err.unsupported_adb ~cable.err.adb_server_version_mismatch ~cable.err.adb_server_required ~cable.err.adb_command_failed ~cable.err.android_tools_changed ~cable.err.package_state_unavailable ~cable.err.retained_package_or_state_changed ~cable.err.signer_mismatch ~cable.err.apk_signature_failed ~cable.err.altered ~cable.err.unverified ~cable.err.mirrors_failed ~cable.err.tool_timeout ~cable.err.confirm_expired ~cable.err.cancelled ~cable.err.fallback ~cable.state.no_adb ~cable.state.android_too_old"},
-{"id": "files", "name": "~receive.title", "guide": "without-internet", "tool": "handoff", "keys": "~tripkit.err.invalidCountry ~tripkit.err.noServers ~err.component ~err.mirrors ~err.badFile ~err.noFile ~err.upload ~err.notInFile ~err.wrongPassword ~err.needPassword ~err.nothingToShare ~err.bigCodes ~err.diskFull ~err.storage ~err.folder ~err.noDialog ~err.browserMissing ~undo.f.port_map_failed ~undo.f.session_busy ~undo.f.other error.fileNotReady error.fileTooLarge error.storage error.logHidden"},
-{"id": "helpers", "name": "#help-others-connect", "guide": "help-others-connect", "keys": "~err.badAnswer ~err.notTask ~err.taskExpired ~err.nothingToReport ~family.badCode ~family.protected ~family.issue.sites ~family.issue.other ~nearby.protected ~nearby.offline ~nearby.blocked ~nearby.error"},
+{"id": "files", "name": "~receive.title", "guide": "without-internet", "tool": "handoff", "keys": "~tripkit.err.invalidCountry ~tripkit.err.noServers ~err.component ~err.mirrors ~err.badFile ~err.noFile ~err.upload ~err.notInFile ~err.wrongPassword ~err.needPassword ~err.nothingToShare ~err.bigCodes ~err.diskFull ~err.storage ~err.folder ~err.noDialog error.fileNotReady error.fileTooLarge error.storage error.logHidden"},
+{"id": "helpers", "name": "#help-others-connect", "guide": "help-others-connect", "keys": "~err.badAnswer ~err.notTask ~err.taskExpired ~err.nothingToReport ~family.badCode ~family.protected ~family.issue.sites ~family.issue.other"},
 {"id": "fields", "name": "shell.settings", "guide": "check-my-list", "keys": "~err.hours ~err.limits error.input error.limit error.maxTargets error.needTarget error.statusFormat error.statusRange error.headersJson error.urlRequired error.sourceRead error.clashUnsupported"}
 ],
 "pairs": [["workspace.helpErrors.expired", "error.session"], ["workspace.helpErrors.busy", "workspace.helpErrors.wait"], ["workspace.helpErrors.changed", "workspace.helpErrors.reselect"], ["workspace.helpErrors.storage", "error.storage"], ["workspace.helpErrors.privateStore", "workspace.helpErrors.unlock"], ["workspace.helpErrors.limit", "workspace.helpErrors.smaller"], ["workspace.helpErrors.credentials", "workspace.helpErrors.permission"], ["workspace.helpErrors.invalid", "error.input"], ["workspace.helpErrors.disconnected", "workspace.helpErrors.reconnect"], ["workspace.helpErrors.invalidReply", "workspace.helpErrors.reconnect"], ["workspace.helpErrors.plan", "plan.incomplete"], ["workspace.helpErrors.unknown", "workspace.helpErrors.report"], ["workspace.helpErrors.service", "workspace.helpErrors.delay"]],
-"fine": "~phase.stopped ~phase.connected ~why.whitelistNo ~why.title ~why.host ~why.check ~why.whitelist ~why.other ~why.again ~why.open ~why.willOpen ~ev.connected ~ev.stopped ~ev.other ~ev.restored ~ev.networkOn ~ev.networkOff ~entry.c.address_passed ~entry.c.address_answers ~entry.c.ready tray.noticeBack tray.noticeStrange tray.noticeHome",
+"fine": "~phase.stopped ~phase.connected ~why.whitelistNo ~why.title ~why.host ~why.check ~why.whitelist ~why.other ~why.again ~why.open ~why.willOpen ~ev.connected ~ev.stopped ~ev.other ~ev.restored ~ev.networkOn ~ev.networkOff ~ev.pauseOver ~ev.turnedOff ~entry.c.address_passed ~entry.c.address_answers ~entry.c.ready tray.noticeBack tray.noticeStrange tray.noticeHome tray.noticePauseOver tray.noticeTurnedOff",
 "words": {
 "en": {"title": "Three questions, one step", "device": "Which device?", "see": "What do you see?", "net": "Which network?", "home": "At home or on mobile internet", "cafe": "In a hotel, café or airport", "work": "At work or school", "workdo": "On a work or school computer, ask the administrator. On your own device, switch to mobile internet.", "all": "Every message of the app", "find": "Find the words that you see. Next to them is what to do.", "guide": "Open the guide", "#connected-but-nothing-opens": "Connected, but nothing opens", "#hotel-wifi": "Hotel, café or airport Wi-Fi", "#certificate-error": "Certificate error: tampering or a normal network?", "#turn-off-vpn": "How to turn off or remove any VPN", "#own-entry-server": "Your own entry server for a network with approved sites", "#help-others-connect": "Help others reach the internet", "press": "Press the large round button.", "long": "{said} for more than three minutes", "restart": "Press the button to stop, then press it again."},
 "ru": {"title": "Три вопроса и один шаг", "device": "Какое устройство?", "see": "Что вы видите?", "net": "Какая сеть?", "home": "Дома или через мобильный интернет", "cafe": "В гостинице, кафе или аэропорту", "work": "На работе или в школе", "workdo": "На рабочем или школьном компьютере спросите администратора. На своём устройстве перейдите на мобильный интернет.", "all": "Все сообщения программы", "find": "Найдите слова, которые видите. Рядом написано, что делать.", "guide": "Открыть инструкцию", "#connected-but-nothing-opens": "Подключено, а ничего не открывается", "#hotel-wifi": "Wi-Fi в отеле, кафе или аэропорту", "#certificate-error": "Ошибка сертификата: подмена или обычная сеть?", "#turn-off-vpn": "Как выключить или удалить любой VPN", "#own-entry-server": "Свой сервер входа для сети с разрешёнными сайтами", "#help-others-connect": "Помочь другим выйти в сеть", "press": "Нажмите большую круглую кнопку.", "long": "{said} дольше трёх минут", "restart": "Нажмите кнопку, чтобы остановить, и нажмите ещё раз."},
@@ -34487,6 +38526,7 @@ function updateIdentity() {
 }
 
 function fill(value, saved = true) {
+  const chosen = savedSettingsForm === null && currentTab === 'results' && $('result-country')?.value;
   settings = value;
   const reputation = {...(value.reputation || {local_enabled:true, dnsbl_enabled:false, dnsbl_zones:[], timeout:2.5, strict:false})};
   for (const key of numeric) {
@@ -34534,6 +38574,7 @@ function fill(value, saved = true) {
   if (resultCountryComboboxInstance) resultCountryComboboxInstance.syncFromInput();
   if (typeof updateCodeEditors === 'function') updateCodeEditors();
   if (saved) savedSettingsForm = settingsFormSnapshot();
+  if (chosen) openProxiesForCountry(chosen);      // Pressed on a slow computer before the first answer came.
 }
 
 function syncResultControls() {
@@ -34676,6 +38717,7 @@ async function start(action, selection=null) {
       value.protocol = $('result-protocol') ? $('result-protocol').value : 'all';
       value.max_latency = Number($('result-max-latency') ? $('result-max-latency').value : 0) || 0;
       value.countries = $('result-country') ? $('result-country').value : '';
+      if ($('result-collection')?.value) value.collection = $('result-collection').value;     // The list on the screen.
       if (value.countries) Object.assign(request, resultState.countryRules);
       request.q = $('result-search') ? $('result-search').value.trim() : '';
       request.quick = activeQuickFilter();
@@ -34731,7 +38773,7 @@ function duration(seconds) {
   if (seconds == null) return '—';
   if (seconds < 60) return t('duration.lessThanMinute');
   if (seconds < 3600) return t('duration.minutes', {count:Math.ceil(seconds / 60)});
-  return t('duration.hours', {count:(seconds / 3600).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', {minimumFractionDigits:1, maximumFractionDigits:1})});
+  return t('duration.hours', {count:(seconds / 3600).toLocaleString(lang, {minimumFractionDigits:1, maximumFractionDigits:1})});
 }
 
 function anonymityCounts(report) {
@@ -34943,7 +38985,7 @@ function snapshotTime(value) {
   if (!Number.isFinite(timestamp) && typeof value === 'string') timestamp = Date.parse(value) / 1000;
   if (!Number.isFinite(timestamp)) return '—';
   const milliseconds = timestamp > 1e12 ? timestamp : timestamp * 1000;
-  return new Date(milliseconds).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US');
+  return new Date(milliseconds).toLocaleString(lang);
 }
 
 // ---------------------------------------------------------------------------
@@ -35188,8 +39230,9 @@ function renderState(value) {
     const gatewayPort = separator > 0 ? rawAddress.slice(separator + 1) : '';
     if (gatewayHost.startsWith('[') && gatewayHost.endsWith(']')) gatewayHost = gatewayHost.slice(1, -1);
     let tgUrl = `tg://socks?server=${encodeURIComponent(gatewayHost)}&port=${encodeURIComponent(gatewayPort)}`;
-    if (value.gateway.mobile_ready && value.gateway.username) {
-      tgUrl += `&username=${encodeURIComponent(value.gateway.username)}&password=${encodeURIComponent(value.gateway.password || '')}`;
+    // Telegram knows these two names. The port asks for the password on this computer too.
+    if (value.gateway.username) {
+      tgUrl += `&user=${encodeURIComponent(value.gateway.username)}&pass=${encodeURIComponent(value.gateway.password || '')}`;
     }
     if ($('telegram-gateway')) $('telegram-gateway').href = tgUrl;
     const gatewayStats = $('gateway-stats');
@@ -35424,15 +39467,41 @@ let stateTag = null;
 let stateRevision = 0;
 let lastHiddenPoll = 0;
 
+// The start has put a file aside that nobody could read. Without a word the person only sees that his settings are gone.
+let damagedTold = false;
+function tellDamagedFiles(names) {
+  if (damagedTold || !names?.length) return;
+  damagedTold = true;
+  toast(t('toast.damagedFiles', {names: names.join(', ')}), true);
+}
+
 function receiveState(value, etag) {
   stateRevision++;
   stateTag = etag || null;
   try {
+    tellDamagedFiles(value.damaged_files);
     renderState(value);
   } catch (error) {
     // A broken panel must not be reported as the whole app being offline.
     console.error(error);
   }
+}
+
+// The program was started again, most often by its own update. A page from before has no right to ask it any more, and its
+// texts belong to the version before. It opens itself anew, unless somebody is in the middle of something here.
+const WRITING_MS = 600000, AGAIN_MS = 60000;
+let typedAt = -Infinity;
+function noticeTyping(event) {
+  if (event.isTrusted && event.target.matches?.('textarea, [contenteditable], input:not([type=checkbox], [type=radio], [type=range])')) typedAt = Date.now();
+}
+
+function openAnew() {
+  if (Date.now() - typedAt < WRITING_MS || document.querySelector('dialog[open]')) return;
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('pw-opened-anew')) < AGAIN_MS) return; // Something else is wrong. The words stay.
+    sessionStorage.setItem('pw-opened-anew', String(Date.now()));
+  } catch { return; }
+  location.reload();
 }
 
 // Explicit refresh after an action and fallback for browsers without streams.
@@ -35450,6 +39519,7 @@ async function poll() {
   } catch (error) {
     if (revision !== stateRevision) return;
     stateTag = null;
+    if (error?.code === 'session_required') openAnew();
     collectPollFailed(error);
     const gwBadge = document.querySelector('.gateway-status-badge');
     const gwPulse = document.querySelector('.status-pulse-large');
@@ -35566,6 +39636,7 @@ function startStateUpdates() {
     update();
   }
 
+  document.addEventListener('input', noticeTyping, true);
   document.addEventListener('visibilitychange', start);
   window.addEventListener('pagehide', stop);
   window.addEventListener('pageshow', event => { if (event.persisted) start(); });
@@ -36409,9 +40480,9 @@ function renderCountryDistribution(data) {
     const headers = columns.map(key => `<th scope="col">${esc(t(key))}</th>`).join('');
     const lines = sorted().map(row => {
       const code = row.country;
-      const name = code ? `${label(code)} · ${title(code)}` : title(code);
+      const name = code ? `${label(code)} · ${esc(title(code))}` : esc(title(code));      // With the picture of the flag.
       const button = code ? `<button type="button" class="button text chip" data-region="${esc(code)}"
-        aria-label="${esc(t('regions.show', {country:name}))}">${esc(name)}</button>` : esc(name);
+        aria-label="${esc(t('regions.show', {country: `${code} · ${title(code)}`}))}">${name}</button>` : name;
       const cells = regionBuckets.map(key => `<td>${fmt(row[key])}</td>`).join('');
       return `<tr><th scope="row">${button}</th><td>${fmt(row.total)}</td><td>${share(row.total)}</td>${cells}</tr>`;
     }).join('');
@@ -37938,12 +42009,13 @@ function humanWhen(stamp) {
   if (!stamp) return '';
   const at = Number(stamp) * 1000;
   if (!isFinite(at) || at <= 0) return '';
-  const diff = Math.max(0, Date.now() - at);
+  // Ahead too: the next run of a schedule, the last day of a key.
+  const away = at - Date.now(), size = Math.abs(away);
   const minute = 60000, hour = 3600000, day = 86400000;
-  if (diff < minute) return t('keys.usedAgo', {when: '< 1 min'});
-  if (diff < hour) return t('keys.usedAgo', {when: Math.floor(diff / minute) + ' min'});
-  if (diff < day) return t('keys.usedAgo', {when: Math.floor(diff / hour) + ' h'});
-  return t('keys.usedAgo', {when: Math.floor(diff / day) + ' d'});
+  const [unit, length] = size >= day ? ['day', day] : size >= hour ? ['hour', hour] : ['minute', minute];
+  const when = size < minute ? new Intl.RelativeTimeFormat(lang, {numeric: 'auto'}).format(0, 'second')
+    : new Intl.RelativeTimeFormat(lang, {style: 'short'}).format(Math.round(away / length), unit);
+  return t('keys.usedAgo', {when});
 }
 
 if ($('clear-data')) $('clear-data').onclick = clearLocalData;
@@ -38114,9 +42186,7 @@ function syncScanToResults(sourceId) {
     if (sourceId === 'countries' || !sourceId) {
       if ($('countries') && $('result-country')) {
         $('result-country').value = $('countries').value;
-        if (typeof countriesComboboxInstance !== 'undefined' && countriesComboboxInstance) {
-          countriesComboboxInstance.syncFromInput();
-        }
+        resultCountryComboboxInstance?.syncFromInput();
       }
     }
     if (sourceId === 'top' || !sourceId) {
@@ -38247,6 +42317,7 @@ function updateLineCounts() {
       if (mod10 >= 2 && mod10 <= 4) return `${c} строки`;
       return `${c} строк`;
     }
+    if (lang !== 'en') return `${c} ${t('sources.lines')}`;
     return c === 1 ? '1 line' : `${c} lines`;
   };
   const dZones = $('dnsbl-zones');
@@ -39362,22 +43433,31 @@ if ($('reset-sources')) {
   };
 }
 
+async function loadListFile(file) {
+  if (!file) return;
+  if (file.size > 20_000_000) { toast(t('error.fileTooLarge'), true); return; }
+  let text;
+  try {
+    text = await file.text();
+  } catch (error) {       // Deleted or changed after it was chosen, or on a disk that is gone.
+    toast(error.message, true);
+    return;
+  }
+  if ($('proxies')) $('proxies').value = text;
+  updateCodeEditors();
+  const lineCount = text.split('\n').filter(l => l.trim()).length;
+  toast(t('toast.listLoaded') + ` (${fmt(lineCount)})`);
+  const zone = document.querySelector('.file-drop');
+  if (zone) {
+    zone.classList.add('file-loaded');
+    setTimeout(() => zone.classList.remove('file-loaded'), 1200);
+  }
+}
+
 if ($('import-file')) {
   $('import-file').onchange = async event => {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
-    if (file.size > 20_000_000) { toast(t('error.fileTooLarge'), true); return; }
-    const text = await file.text();
-    if ($('proxies')) $('proxies').value = text;
-    updateCodeEditors();
-    const lineCount = text.split('\n').filter(l => l.trim()).length;
-    toast(t('toast.listLoaded') + ` (${fmt(lineCount)})`);
-    const dropZone = document.querySelector('.file-drop');
-    if (dropZone) {
-      dropZone.classList.add('file-loaded');
-      setTimeout(() => dropZone.classList.remove('file-loaded'), 1200);
-    }
-    event.target.value = '';
+    await loadListFile(event.target.files?.[0]);
+    event.target.value = '';        // So that the same file can be chosen again, also after a refusal.
   };
 }
 
@@ -39414,16 +43494,7 @@ if (dropZone) {
     e.stopPropagation();
     dragCounter = 0;
     dropZone.classList.remove('drag-over');
-    const file = e.dataTransfer && e.dataTransfer.files[0];
-    if (!file) return;
-    if (file.size > 20_000_000) { toast(t('error.fileTooLarge'), true); return; }
-    const text = await file.text();
-    $('proxies').value = text;
-    updateCodeEditors();
-    const lineCount = text.split('\n').filter(l => l.trim()).length;
-    toast(t('toast.listLoaded') + ` (${fmt(lineCount)})`);
-    dropZone.classList.add('file-loaded');
-    setTimeout(() => dropZone.classList.remove('file-loaded'), 1200);
+    await loadListFile(e.dataTransfer?.files[0]);
   });
 }
 
@@ -39460,12 +43531,12 @@ async function saveAsFallback(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
-async function downloadFile(name, node) {
+async function downloadFile(name, node, filename = name) {
   // The activation is consumed here, synchronously, before the first await.
   let picker = null;
   if (window.showSaveFilePicker) {
     try {
-      picker = window.showSaveFilePicker({suggestedName: name});
+      picker = window.showSaveFilePicker({suggestedName: filename});
     } catch (error) {
       if (isPickerCancel(error)) return;
       picker = null;
@@ -39509,7 +43580,7 @@ async function downloadFile(name, node) {
         }
       }
     }
-    await saveAsFallback(await response.blob(), name);
+    await saveAsFallback(await response.blob(), filename);
   } catch (error) {
     if (isPickerCancel(error)) return;
     toast(error.message, true);
@@ -39921,6 +43992,7 @@ async function bulkAction(op, extra={}) {
       toast(t('error.app'), true);
       return;
     }
+    if (op === 'export' && query.collection) body.settings.collection = query.collection;       // The list on the screen.
   }
   if (scope === 'selected' && !body.proxies?.length) {
     toast(t('results.scope') + ': ' + t('scope.selected'), true);
@@ -41943,6 +46015,7 @@ let catalogData = null;
 let catalogLimit = CATALOG_PAGE;
 let catalogDetailId = null;
 let catalogTimer = null;
+let catalogRevision = 0;
 
 // The sets of the application have a name in every language. A set of the person keeps its own.
 function catalogSetName(set) {
@@ -41998,6 +46071,7 @@ function catalogRowHtml(row) {
       <span class="badge status-badge ${stateClass}" title="${esc(accessNote || '')}">${esc(stateLabel)}</span>
       <div>${supportBadge(row)}</div>
       <div class="text-muted">${esc(t('cat.age'))}: ${esc(age === null || age === undefined ? t('cat.ageNone') : relativeAge(age))}</div>
+      ${Number.isInteger(row.unchanged_days) && row.unchanged_days > 0 ? `<div class="${row.abandoned ? 'text-muted-warn' : 'text-muted'}">${esc(t('cat.unchangedDays', {days: fmt(row.unchanged_days)}))}</div>` : ''}
       ${!row.collectable ? `<div class="text-muted-warn">${esc(unreadable || closed)}</div>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-data">${runtimeCell(runtime)}<div class="text-muted">${transportCell(runtime)}</div></div>
@@ -42016,6 +46090,35 @@ function catalogRowHtml(row) {
   </div>`;
 }
 
+function renderAbandonedSummary(view) {
+  const filters = document.querySelector('#catalog .catalog-filters');
+  if (!filters || !filters.parentElement) return;
+  let bar = $('catalog-abandoned-bar');
+  const summary = view && view.abandoned_summary;
+  const ids = Array.isArray(summary?.ids) ? summary.ids : [];
+  if (!ids.length) {
+    if (bar) bar.hidden = true;
+    return;
+  }
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'catalog-abandoned-bar';
+    bar.className = 'button-row';
+    filters.before(bar);
+  }
+  bar.hidden = false;
+  bar.innerHTML = `<span class="hint" role="status" dir="auto">${esc(t('cat.abandonedSummary', {
+    count: fmt(ids.length), days: fmt(summary.threshold_days || 30)
+  }))}</span>` +
+    `<button type="button" class="button light chip" id="catalog-show-abandoned">${esc(t('cat.showAbandoned'))}</button>` +
+    `<button type="button" class="button light chip" id="catalog-disable-abandoned">${esc(t('cat.disableAbandoned'))}</button>`;
+  $('catalog-show-abandoned').onclick = () => {
+    $('catalog-state').value = 'abandoned';
+    $('catalog-state').dispatchEvent(new Event('change'));
+  };
+  $('catalog-disable-abandoned').onclick = () => catalogAction('/api/sources/toggle', {ids, disabled: true}, null, 'toast.cat.abandonedDisabled');
+}
+
 function renderCatalog(view) {
   catalogData = view;
   const rev = $('catalog-revision');
@@ -42023,6 +46126,7 @@ function renderCatalog(view) {
   renderCatalogFacets(view);
   renderCatalogSets(view);
   renderCatalogGroups(view);
+  renderAbandonedSummary(view);
   const rows = view.sources || [];
   const list = $('catalog-list');
   if (list) {
@@ -42059,11 +46163,15 @@ function bindCatalogRows() {
 }
 
 async function reloadCatalog() {
+  clearTimeout(catalogTimer);
+  const revision = ++catalogRevision;
   try {
     const list = $('catalog-list');
     if (!list) return;
-    renderCatalog(await api('/api/source-catalog?' + catalogQuery()));
+    const view = await api('/api/source-catalog?' + catalogQuery());
+    if (revision === catalogRevision) renderCatalog(view);      // Else the filters have changed meanwhile.
   } catch (error) {
+    if (revision !== catalogRevision) return;
     const list = $('catalog-list');
     if (list) list.innerHTML = `<p class="hint">${esc(error.message)}</p>`;
   }
@@ -42086,7 +46194,7 @@ async function catalogAction(path, body, message, toastKey) {
       updateSourceCount();
       updateCodeEditors();
     }
-    if (toastKey) toast(t(toastKey, {count: fmt((value && (value.members || [1]).length) || 1)}));
+    if (toastKey) toast(t(toastKey, {count: fmt((value && (value.members || value.ids || [1]).length) || 1)}));
     else if (message) toast(message(value));
     await reloadCatalog();
   } catch (error) {
@@ -42128,6 +46236,10 @@ function setupCatalogListeners() {
   if (addSubmit) {
     addSubmit.onclick = submitNewSource;
   }
+
+  document.addEventListener?.('pwb:language', () => {
+    if (catalogData) renderCatalog(catalogData);
+  });
 }
 
 // Collections: the scope of a check and of the results view.
@@ -42491,7 +46603,7 @@ async function loadCollectionMembers(collectionId, at = collectionsState.offset,
     const input = $('collection-input');
     const {detailId, drafts} = collectionsState;
     if (input && detailId && input.value) drafts.set(detailId, input.value);
-    if (input && detailId) input.value = drafts.get(collectionId) || '';
+    if (input && detailId !== null) input.value = drafts.get(collectionId) || '';
     drafts.delete(collectionId);
     if (search) search.value = '';
     if (overlap) overlap.value = 'all';
@@ -44291,14 +48403,12 @@ function setupGatewayBindingListeners() {
         restarted: result.restarted ? ' — ' + t('gateway.restarted') : '',
         rows: applied ? ' — ' + t('gwb.rows', {count: fmt(applied.rows)}) : ''
       }) + (result.empty ? ' — ' + t('gwb.empty') : ''));
-      const note = $('gwb-note');
-      if (note) {
-        note.textContent = result.empty
-          ? t('gwb.emptyNote')
-          : applied ? t('gwb.appliedNote', {rows: fmt(applied.rows)}) : t('gwb.applied');
-      }
       await poll();
       await loadGatewayOptions();
+      const note = $('gwb-note');       // After the options: they write their own line there.
+      if (note && applied) {
+        note.textContent = result.empty ? t('gwb.emptyNote') : t('gwb.appliedNote', {rows: fmt(applied.rows)});
+      }
     } catch (error) {
       toast(error.message, true);
     } finally {
@@ -44796,7 +48906,11 @@ function setupDiagnosticsListeners() {
       item.dataset.kind = 'no';
       item.append(mark('no'), make('b', '', label('direct')));
       list.append(item);
-      card.append(list);
+      const fix = make('button', 'ob-go', uiLabel('unblock.reach.use'));
+      fix.type = 'button';
+      fix.dataset.obOpen = '';              // The sheet closes: what the system answers stands on the first page.
+      fix.addEventListener('click', () => document.getElementById('ob-whole')?.click());
+      card.append(list, fix);
       return card;
     }
     for (const name of Object.keys(answers)) {
@@ -45156,6 +49270,271 @@ function setupDiagnosticsListeners() {
   setupBootstrapNoticeTranslation();
   setupCountryEmptyNotice();
 })();
+// The found proxies as a ready file for another program. The server chooses what fits and says why the rest does not,
+// this block only shows its answer. Commands that run after an export are set outside the window on purpose (#17).
+(() => {
+  const select = $('program-export-select');
+  const button = $('program-export-download');
+  const note = $('program-export-note');
+  if (!select || !button || !note) return;
+  let programs = [];
+  let report = null;       // The answer for the chosen program and for this generation of the results.
+  let problem = '';
+  let shown = '';
+  let asked = 0;
+  let loading = false;
+
+  const generation = () => String(state?.export?.generation || state?.export?.published_at || '');
+
+  function ready() {
+    const now = state?.export;
+    if (!now?.published || now.state === 'error' || (state.running && state.progress?.phase === 'exporting')) return false;
+    return !now.stale || (now.empty_export === true && Number(now.exported) === 0);
+  }
+
+  function words() {
+    if (!select.value) return '';
+    if (problem) return problem;
+    if (!report) return t('activity.loading');
+    const program = report.title;
+    const kinds = Object.entries(report.skipped_by_protocol || {}).sort()
+      .map(([kind, count]) => `${kind.toUpperCase()} × ${fmt(count)}`).join(', ');
+    const left = [['unsupported_protocol', 'programExport.skipProtocol'], ['needs_login', 'programExport.skipLogin'],
+      ['host_name', 'programExport.skipName'], ['invalid_address', 'programExport.skipInvalid'],
+      ['duplicate', 'programExport.skipDuplicate'], ['limit', 'programExport.skipLimit']]
+      .filter(([reason]) => report.skipped_reasons?.[reason])
+      .map(([reason, key]) => t(key, {count: fmt(report.skipped_reasons[reason]), kinds}));
+    const lines = [report.included ? t('programExport.counts', {included: fmt(report.included), total: fmt(report.total)})
+      : t('programExport.empty', {program})];
+    if (left.length) lines.push(t('programExport.left', {reasons: left.join('; ')}));
+    if (report.included) {
+      if (report.listen?.length) lines.push(t('programExport.listens', {program, address: report.listen.join(', ')}));
+      if (report.format === 'zeroomega') lines.push(t('programExport.zeroomega'));
+      if (report.verification === 'form_only') lines.push(t('programExport.formOnly', {program}));
+    }
+    return lines.join(' ');
+  }
+
+  function render() {
+    select.disabled = !ready();
+    button.disabled = !ready() || !report?.included || Boolean(button.dataset.downloadBusy);
+    note.textContent = words();
+    note.hidden = !note.textContent;
+  }
+
+  async function look() {
+    const key = select.value;
+    const request = ++asked;
+    report = null;
+    problem = '';
+    shown = generation();
+    render();
+    if (!key || !ready()) return;
+    try {
+      const answer = await api('/api/export-program?format=' + encodeURIComponent(key));
+      if (request === asked) report = answer;
+    } catch (error) {
+      if (request === asked) problem = error.message || t('error.fileNotReady');
+    }
+    if (request === asked) render();
+  }
+
+  async function load() {
+    if (loading || programs.length) return;
+    loading = true;
+    try {
+      programs = (await api('/api/export-program')).formats || [];
+      for (const item of programs) select.append(new Option(item.title, item.key));
+    } catch {
+      // The next state of the program asks again.
+    } finally {
+      loading = false;
+    }
+  }
+
+  select.onchange = look;
+  button.onclick = async () => {
+    const item = programs.find(one => one.key === select.value);
+    if (!item || button.disabled) return;
+    await downloadFile('program/' + item.key, button, item.filename);
+    render();
+  };
+  document.addEventListener?.('pwb:state', () => {
+    if (ready()) load();
+    if (select.value && shown !== generation()) look();
+    else render();
+  });
+  document.addEventListener?.('pwb:language', render);
+})();
+// A network that answers for every address (#33): a page of a Wi-Fi network, a VPN program or an antivirus in the way.
+// The check leaves its quick filter out by itself. These lines say why it takes longer and what may help.
+(() => {
+  function render() {
+    const during = state?.progress?.open_network;
+    const before = state?.export?.open_network;
+    for (const [id, info] of [['open-network-scan', during], ['open-network-results', during?.detected ? during : before]]) {
+      const line = $(id);
+      if (!line) continue;
+      const text = info?.detected ? t('openNetwork.warning', {opened: fmt(info.opened || 0), tested: fmt(info.tested || 0)}) +
+        ' ' + t('openNetwork.advice') : '';
+      // The same words again would make a screen reader repeat them with every state.
+      if (line.textContent !== text) line.textContent = text;
+      line.hidden = !text;
+    }
+  }
+  document.addEventListener?.('pwb:state', render);
+  document.addEventListener?.('pwb:language', render);
+})();
+// ---------------------------------------------------------------------------
+// The program is closed
+// ---------------------------------------------------------------------------
+// The page lives only while the program runs. When nobody answers any more, it says so, waits and comes back by itself.
+// A small worker shows the same picture to a bookmark or a restored tab, where a browser would only say that
+// 127.0.0.1 refused to connect. The worker keeps three files: this picture, its style and its script. Nothing of the person.
+const programClosed = (() => {
+  const own = location.protocol === 'http:' && location.hostname === '127.0.0.1' && location.pathname === '/';
+  const platform = String(navigator.userAgentData?.platform || navigator.platform || '');
+  const system = /win/i.test(platform) ? 'windows' : /mac/i.test(platform) ? 'mac' : 'linux';
+  const say = key => t('programClosed.' + key);
+  const typed = new Set();
+  let screen = null, looking = false, quiet = !own, title = '', wake = null;
+
+  const make = (tag, kind, text) => {
+    const node = document.createElement(tag);
+    if (kind) node.className = kind;
+    if (text) node.textContent = text;
+    return node;
+  };
+  const press = (kind, text, run) => {
+    const button = make('button', kind, text);
+    button.type = 'button';
+    if (run) button.onclick = run;
+    return button;
+  };
+
+  function card(bookmark) {
+    const box = make('div', 'gone-card'), head = make('h1', '', say('title')), state = make('p', 'gone-wait');
+    const more = make('details'), sign = make('span', 'gone-sign');
+    sign.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v8"/><path d="M6.8 6.6a7.5 7.5 0 1 0 10.4 0"/></svg>';
+    head.tabIndex = -1;
+    state.setAttribute('role', 'status');
+    state.append(make('i'), make('span', '', say('wait')));
+    more.append(make('summary', '', say('sites')), make('p', '', say('sites.again')), make('p', '', say('sites.' + system)));
+    box.append(sign, head, make('p', 'gone-lead', say('lead')), make('p', 'gone-where', say('where.' + system)), state,
+      press('gone-look', say('look'), () => wake?.()), more);
+    if (bookmark) {
+      const bye = press('gone-forget', say('forget'));
+      bye.dataset.done = say('forgotten');
+      box.append(bye);
+    }
+    return box;
+  }
+
+  // Our program, an older or a newer start of it. Another program on this port is not meant.
+  async function answers() {
+    try {
+      const reply = await fetch('/bootstrap.js', {cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4000)});
+      return String(reply.headers.get('Server')).startsWith('ProxyWorkbench/');
+    } catch { return false; }
+  }
+  const rest = time => new Promise(resolve => { wake = resolve; setTimeout(resolve, time); });
+
+  // One request without an answer can be a closed lid or a busy second. Only three of them mean that nobody is there.
+  async function suspect() {
+    if (quiet || looking || screen) return;
+    looking = true;
+    try {
+      for (const pause of [400, 1200]) {
+        await new Promise(resolve => setTimeout(resolve, pause));
+        if (await answers()) return;
+      }
+      if (!quiet) show();
+    } finally { looking = false; }
+  }
+
+  function show() {
+    screen = make('dialog', 'gone');
+    screen.append(card(false));
+    screen.oncancel = event => event.preventDefault();
+    screen.setAttribute('aria-label', say('title'));
+    document.body.append(screen);
+    screen.showModal();
+    screen.querySelector('h1').focus();
+    title = document.title;
+    document.title = say('title');
+    waiting(screen);
+  }
+  async function waiting(mine) {
+    for (let turn = 0; screen === mine; turn++) {
+      await rest(turn < 60 ? 1500 : 5000);
+      if (screen === mine && await answers()) return back();
+    }
+  }
+  function hide() {
+    screen?.remove();
+    screen = null;
+    if (title) document.title = title;
+  }
+  async function back() {
+    // The same run was only slow: the page goes on where it was. A new run does not know this page any more.
+    const same = await guiFetch('/api/defaults').then(reply => reply.ok, () => false);
+    if (same) return hide();
+    const draft = [...typed].some(field => field.isConnected && field.value?.trim());
+    if (!draft) return location.reload();
+    const box = screen.querySelector('.gone-card'), head = make('h1', '', say('back'));
+    head.tabIndex = -1;
+    box.replaceChildren(head, make('p', 'gone-lead', say('back.text')), press('gone-look', say('back.reload'), () => location.reload()),
+      press('gone-forget', say('back.copy'), hide));
+    head.focus();
+  }
+
+  // ---- For a bookmark -----------------------------------------------------------
+
+  // The rules of the page itself, so that there is one style and not two.
+  function style() {
+    const found = [], walk = rules => {
+      for (const rule of rules) if (/\.gone\b|@keyframes gone-/.test(rule.cssText)) rule instanceof CSSLayerBlockRule ? walk(rule.cssRules) : found.push(rule.cssText);
+    };
+    for (const sheet of document.styleSheets) try { walk(sheet.cssRules); } catch { /* Not a sheet of ours. */ }
+    return found.join('\n');
+  }
+  function picture() {
+    const page = document.implementation.createHTMLDocument(say('title')), root = page.documentElement, from = document.documentElement;
+    root.lang = from.lang;
+    root.dir = from.dir || 'ltr';
+    root.dataset.theme = from.dataset.theme || 'dark';
+    page.head.insertAdjacentHTML('beforeend', '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+      + '<link rel="stylesheet" href="/program-closed.css"><script src="/program-closed-page.js" defer></' + 'script>');
+    page.body.className = 'gone';
+    page.body.append(page.importNode(card(true), true));
+    return '<!doctype html>' + root.outerHTML;
+  }
+  async function keep() {
+    if (quiet || screen || !navigator.serviceWorker) return;
+    try {
+      await navigator.serviceWorker.register('/program-closed-worker.js', {updateViaCache: 'none'});
+      (await navigator.serviceWorker.ready).active.postMessage({page: picture(), style: style()});
+    } catch { /* A private window has no workers. The open page still says that the program is closed. */ }
+  }
+  async function forget() {
+    quiet = true;
+    try {
+      for (const one of await navigator.serviceWorker.getRegistrations()) await one.unregister();
+      await caches.delete('program-closed');
+    } catch { /* There was nothing. */ }
+  }
+
+  if (own) {
+    let timer;
+    const later = time => { clearTimeout(timer); timer = setTimeout(keep, time); };
+    document.addEventListener('input', event => { if (event.isTrusted && event.target.matches?.('textarea, input:not([type]), input[type=text], input[type=url]')) typed.add(event.target); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake?.(); });
+    document.addEventListener('pwb:language', () => later(1500));
+    new MutationObserver(() => later(1500)).observe(document.documentElement, {attributeFilter: ['data-theme']});
+    addEventListener('load', () => later(3000));
+  }
+  return {suspect, forget, expected: () => { quiet = true; }};
+})();
 
 // ---------------------------------------------------------------------------
 // The background layer
@@ -45214,7 +49593,7 @@ const TOOL_GROUPS = {
   ],
   sources: [
     ['tools.src.lists', ['source-lists', 'import-card', 'collections']],
-    ['tools.src.own', ['renewal-alerts', 'personal-proxies', 'personal-providers', 'renewal-panel', 'provider-comparison', 'provider-trial',
+    ['tools.src.own', ['renewal-alerts', 'personal-proxies', 'personal-providers', 'vpn-session-enable', 'renewal-panel', 'provider-comparison', 'provider-trial',
       'purchase-claim', 'scrapoxy-import', 'ipv6-prefix']],
     ['tools.src.catalog', ['catalog', 'source-report', 'source-compare-card']],
     ['tools.src.more', ['profile-gallery', 'geo-card', 'asset-review', 'personal-ca-panel', 'blocklist-panel']],
@@ -45249,8 +49628,11 @@ function groupTools() {
           group.append(heading);
         }
         const before = $(`tools-${name}-${index - 1}`);
-        if (before) before.after(group);
-        else (page.querySelector(':scope > .results-compact-toolbar, :scope > .page-heading, :scope > .help-hero-banner') || page.firstElementChild).after(group);
+        const head = page.querySelector(':scope > .results-compact-toolbar, :scope > .page-heading, :scope > .help-hero-banner') || page.firstElementChild;
+        // The three questions stand above the banner of the help page, as they do in its source.
+        if (before && before.nextElementSibling !== head) before.after(group);
+        else if (nodes[0].compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING) head.before(group);
+        else head.after(group);
       }
       for (const node of nodes) if (!group.contains(node)) group.append(node);
     });
@@ -45541,6 +49923,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     move($('phase'), $('shell-phase'));
     move($('stop'), $('shell-submit'));
     move($('quick-status'), $('shell-feedback'));
+    move($('open-network-scan'), $('shell-network'));
     move($('quick-output'), $('shell-feedback'));
     move($('pic-found'), $('shell-feedback'));
     move($('quick-form'), options);
@@ -45569,6 +49952,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     for (const file of ['proxies.txt', 'ranked.csv', 'ranked.json']) {
       move(document.querySelector('.results-tb-downloads [data-download="' + file + '"]'), $('shell-downloads'));
     }
+    move($('program-export'), $('shell-programs'));
     move($('result-pagination'), $('shell-pages'));
     move($('row-recheck-queue'), $('shell-pages'));
     move($('result-read-warning'), $('shell-pages'));
@@ -46148,7 +50532,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const otherFiltered = Boolean(query.collection) || Object.keys(resultFilterDefaults).some(
         key => key !== 'min_success' && key !== 'country' && (query[key] ?? '') !== resultFilterDefaults[key]
       );
-      const countryEmpty = Boolean(countryCode) && !otherFiltered && resultState.view === 'fresh' && !(data?.counts?.all > 0);
+      const countryEmpty = Boolean(countryCode) && !otherFiltered && resultState.view === 'fresh' && !(data?.counts?.fresh > 0);
       const countryLabel = countryEmpty ? (countryText(countryCode) || countryCode) : '';
       const fallbackDesc = filtered ? (errText || t('shell.emptyDesc')) : t('shell.emptyDesc');
       if (globalThis.PWKit?.createStateCard) {
@@ -46540,7 +50924,7 @@ function problemLink(area, ...codes) {
 }
 const MAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const MAILTO_MAX = 1800;
-const MAILTO_SHORTENED = '[shortened; full report is copied]';
+const mailtoShortened = () => '[' + projectWords('mailShortened') + ']';
 let problemMail = '', problemSubject = '';
 
 function validMail(value) {
@@ -46576,9 +50960,9 @@ function buildMailto(address, subject, userNote, report) {
   const full = note && tech ? note + '\n\n' + tech : (note || tech);
   if (encodeMailto(full).length <= budget) return prefix + encodeMailto(full);
   const notePrefix = note ? note + '\n\n' : '';
-  const lineMarker = '\n... ' + MAILTO_SHORTENED;
+  const lineMarker = '\n... ' + mailtoShortened();
   let body;
-  if (encodeMailto(notePrefix + MAILTO_SHORTENED).length <= budget) {
+  if (encodeMailto(notePrefix + mailtoShortened()).length <= budget) {
     const markerBudget = budget - encodeMailto(notePrefix + lineMarker).length;
     if (tech && markerBudget > 0) {
       let kept = '';
@@ -46588,14 +50972,14 @@ function buildMailto(address, subject, userNote, report) {
         kept = next;
       }
       if (!kept) kept = fitMailtoChars(tech, markerBudget);
-      body = kept ? notePrefix + kept + lineMarker : notePrefix + MAILTO_SHORTENED;
+      body = kept ? notePrefix + kept + lineMarker : notePrefix + mailtoShortened();
     } else {
-      body = notePrefix + MAILTO_SHORTENED;
+      body = notePrefix + mailtoShortened();
     }
   } else {
-    const tail = '\n\n' + MAILTO_SHORTENED;
+    const tail = '\n\n' + mailtoShortened();
     const keptNote = fitMailtoChars(note, Math.max(0, budget - encodeMailto(tail).length));
-    body = keptNote ? keptNote + tail : MAILTO_SHORTENED;
+    body = keptNote ? keptNote + tail : mailtoShortened();
   }
   return prefix + encodeMailto(body);
 }
@@ -46886,6 +51270,7 @@ document.addEventListener('pwb:language', () => {
   try {
     const initialSettings = await api('/api/settings');
     if (savedSettingsForm === null) fill(initialSettings);
+    document.dispatchEvent(new Event('pwb:settings'));
   } catch (error) {
     toast(error.message, true);
   }

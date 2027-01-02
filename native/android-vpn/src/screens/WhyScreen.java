@@ -13,6 +13,7 @@ import android.text.TextWatcher;
 import android.view.inputmethod.EditorInfo;
 import android.widget.LinearLayout;
 import java.util.List;
+import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.PassingStore;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.Look;
@@ -25,6 +26,7 @@ import org.proxyworkbench.vpn.session.Health;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
 import org.proxyworkbench.vpn.state.Offer;
+import org.proxyworkbench.vpn.state.Passing;
 import org.proxyworkbench.vpn.state.Problem;
 import org.proxyworkbench.vpn.state.ServiceFace;
 import org.proxyworkbench.vpn.state.Trouble;
@@ -50,6 +52,15 @@ public final class WhyScreen extends Screen {
     private SiteCheck site;
     private SiteCheck.Allowed allowed;
     private String served, answer; // the site that was asked through the server in use, and the code of its answer
+    private boolean asks;          // the person has asked about `typed` already, on the page of a shared address
+
+    public WhyScreen() { }
+
+    /** The question about this site, asked as soon as the page is open. */
+    WhyScreen(String host) {
+        typed = host;
+        asks = true;
+    }
 
     /** On, off or not known. An answer older than half an hour says nothing about the network of now. */
     static Boolean active() { return network == null || SystemClock.elapsedRealtime() - asked > 30 * 60_000L ? null : network.active; }
@@ -77,6 +88,10 @@ public final class WhyScreen extends Screen {
         });
         if (!problem.isEmpty()) field.edit.setError(problem);
         problem = "";
+        if (asks) {
+            asks = false;
+            page.post(this::check);
+        }
         if (busy != null) {
             p.busy(page, busy, () -> {
                 leave();
@@ -348,6 +363,25 @@ public final class WhyScreen extends Screen {
     }
 
     private void visit(String host) { app.launch(new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + host + "/")), -1, "error_generic"); }
+
+    /** Whether the bank, payment or seller account behind this name goes past every server of a stranger, as the person has allowed. */
+    static boolean spared(MainActivity app, String host) {
+        OpenNodes state = app.state();
+        return !Passing.covers(state.sites, host) && Passing.covers(PassingStore.sites(app, state), host);
+    }
+
+    /** Looks for a server through which this site opens. With "Only blocked ones" the site joins them, or it would not use that server. */
+    static void seek(MainActivity app, String host) {
+        if (!app.readable()) return;
+        OpenNodes state = app.state();
+        if (state.past(host) || !state.everything && !OpenNodes.literal(host) && !Passing.covers(state.sites, host)) {
+            try { if (!app.save(state.details(String.join("\n", state.sites) + "\n" + host.replaceFirst("^www\\.", ""), state.outside))) return; }
+            catch (OpenNodes.Failure invalid) { return; }
+        }
+        app.home("", Ui.IDLE);
+        if (Model.asked(app)) Model.seekSite(app, host);
+        else app.open(new FirstScreen(host));
+    }
 
     private boolean covered(OpenNodes state, String host) {
         if (state.past(host) || PassingStore.past(app, state, host)) return false;

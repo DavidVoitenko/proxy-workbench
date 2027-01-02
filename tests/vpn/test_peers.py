@@ -1,7 +1,9 @@
 """Tests for single-purpose WireGuard peer invitations, NAT assessment, and loopback port gate."""
 from __future__ import annotations
 
-from contextlib import redirect_stderr, redirect_stdout
+import asyncio
+from contextlib import redirect_stderr, redirect_stdout, suppress
+import errno
 import io
 import ipaddress
 import json
@@ -12,7 +14,9 @@ import socket
 import struct
 import tempfile
 import threading
+import time
 import unittest
+from unittest import mock
 
 from proxy_workbench import __main__ as main_entry
 from proxy_workbench.unblock.servers.portmap import Mapping, Opened
@@ -405,6 +409,44 @@ class LoopbackGateTests(PeerCase):
         self.assertFalse(session.running)
         self.assertIsNone(session.state()['tcp_port'])
 
+    def test_a_long_transfer_one_way_is_not_cut_for_silence_on_the_other_side(self):
+        srv = socket.create_server(('127.0.0.1', 0))
+        self.addCleanup(srv.close)
+        port = srv.getsockname()[1]
+
+        def serve():
+            conn, _ = srv.accept()
+            with conn, suppress(OSError):
+                for _ in range(20):         # A file from the home computer: the visitor only listens.
+                    conn.sendall(b'x')
+                    time.sleep(0.1)
+
+        threading.Thread(target=serve, daemon=True).start()
+        store = self.store()
+        claimed = store.claim(self.issue(store, 'minecraft_java', port=port, ttl_seconds=600)[2])
+        session = peer_tunnel.PeerSession(store)
+        gate = session.start()['tcp_port']
+        self.addCleanup(session.stop)
+        with mock.patch.object(peer_tunnel, '_TCP_IDLE', 1.0), peer_tunnel.PeerClientBridge(
+                '127.0.0.1', gate, claimed.peer_id, claimed.gate_token, port, protocol='tcp') as bridge, \
+                socket.create_connection(('127.0.0.1', bridge.local_port), timeout=10.0) as sock:
+            seen = b''
+            while chunk := sock.recv(64):
+                seen += chunk
+        self.assertEqual(seen, b'x' * 20)
+
+    def test_a_connection_that_the_system_has_given_up_ends_at_once(self):
+        async def given_up():
+            reader = asyncio.StreamReader()
+            reader.set_exception(TimeoutError(errno.ETIMEDOUT, 'x'))
+            began = time.monotonic()
+            with self.assertRaises(TimeoutError):
+                await peer_tunnel.PortGate._pump(reader, None, [began])
+            return time.monotonic() - began
+
+        with mock.patch.object(peer_tunnel, '_TCP_IDLE', 3.0):
+            self.assertLess(asyncio.run(given_up()), 2)
+
     def test_udp_allowed_port_and_revoke(self):
         allowed_port = self._start_udp_echo()
         forbidden_port = self._start_udp_echo()
@@ -511,6 +553,44 @@ class LoopbackGateTests(PeerCase):
 
 
 class CliTests(PeerCase):
+    def test_the_window_and_the_terminal_lose_nothing_of_each_other(self):
+        """Both write one file at the same moment. Without a common lock a device that was removed would come back."""
+        first = self.store()
+        idents = [self.issue(first, port=3389)[1].peer_id for _ in range(12)]
+        start, failures = threading.Barrier(2), []
+
+        def remove(store, mine):
+            start.wait()
+            for ident in mine:
+                try:
+                    store.revoke(ident)
+                except Exception as exc:
+                    failures.append(exc)
+        others = [threading.Thread(target=remove, args=(self.store(), idents[part::2])) for part in range(2)]
+        for thread in others:
+            thread.start()
+        for thread in others:
+            thread.join(30)
+        self.assertEqual(failures, [])
+        self.assertEqual({row['state'] for row in self.store().status()['peers']}, {'revoked'})
+
+    def test_a_look_brings_nothing_back(self):
+        """A term runs out while the window only looks. What it knows is older than what the terminal has written."""
+        window = self.store()
+        removed = self.issue(window, port=3389, ttl_seconds=86400)[1].peer_id
+        token = window._peers[self.issue(window, port=22, ttl_seconds=3600)[1].peer_id]
+        window.claim(self.issue(window, port=80, ttl_seconds=3600)[2])
+        terminal = self.store()
+        terminal.revoke(removed)
+        later = self.issue(terminal, port=5900, ttl_seconds=86400, invite_ttl_seconds=86400)[1].peer_id
+        self.clock.advance(3700)
+        for look in (window.status, window.active_wg_config, lambda: window.authorize_gate(token.peer_id, token.gate_token, 'tcp', 22)):
+            look()
+            states = {row['peer_id']: row['state'] for row in self.store().status()['peers']}
+            self.assertEqual((states[removed], states[later]), ('revoked', 'pending'))
+        window.sweep()
+        self.assertEqual({row['state'] for row in json.loads(window.path.read_text('utf-8'))['peers']}, {'revoked', 'expired', 'pending'})
+
     def _run_cli(self, *args, stdin_text=''):
         out, err = io.StringIO(), io.StringIO()
         old_stdin = os.sys.stdin

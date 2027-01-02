@@ -8,13 +8,13 @@
     <string name="move_new">Bu telefona gətir</string>
     <string name="move_new_hint">Kodu skan edin və ya faylı açın</string>
     <string name="move_old_lead">Köçürüləcək:</string>
-    <string name="move_stays">Ümumi siyahılar, yoxlama nəticələri, qeydlər və cihaz qeydiyyatları bu telefonda qalacaq.</string>
+    <string name="move_stays">Ümumi siyahılar, yoxlama nəticələri, jurnallar və cihaz qeydiyyatları bu telefonda qalacaq.</string>
     <string name="move_way_qr">Ekrandakı kod</string>
     <string name="move_way_qr_hint">İki telefon yan-yana olduqda</string>
     <string name="move_way_file">Fayl</string>
     <string name="move_way_file_hint">Birdəfəlik ifadə ilə kilidlənir</string>
     <string name="move_way_wifi">Wi-Fi ilə, internet olmadan</string>
-    <string name="move_way_wifi_hint">Yeni telefonda bunu yanınızda açın</string>
+    <string name="move_way_wifi_hint">Bu telefonun yanındakı yeni telefonda açın</string>
     <string name="move_preparing">Ayarlar hazırlanır…</string>
     <string name="move_sealing">Ayarlar ifadə ilə qorunur…</string>
     <string name="move_phrase">Birdəfəlik ifadə</string>
@@ -22,8 +22,8 @@
     <string name="move_send_file">Faylı göndər</string>
     <string name="move_prev_code">Əvvəlki kod</string>
     <string name="move_next_code">Növbəti kod</string>
-    <string name="move_code_place">%1$s/%2$s kod</string>
-    <string name="move_codes_hint">Yeni telefonda Bu tətbiq məndə var seçin, sonra Kodu skan et düyməsinə toxunun.</string>
+    <string name="move_code_place">Kod %1$s / %2$s</string>
+    <string name="move_codes_hint">Yeni telefonda “Bu tətbiq məndə var” seçin, sonra “Kodu skan et” düyməsinə toxunun.</string>
     <string name="move_qr_too_big">Ekrandakı kodlar üçün məlumat çoxdur. Fayl göndərin və ya Wi-Fi istifadə edin.</string>
     <string name="move_new_lead">Köhnə telefondakı kodu skan edin və ya saxlanmış faylı açın.</string>
     <string name="move_scan_code">Kodu skan et</string>
@@ -37,8 +37,8 @@
     <string name="move_no_autoconnect">Köçürmədən sonra heç nə öz-özünə qoşulmur.</string>
     <string name="move_applying">Ayarlar tətbiq edilir…</string>
     <string name="move_done">Ayarlar köçürüldü. Heç nə öz-özünə qoşulmadı.</string>
-    <string name="move_warp_note">Qapalı qorunma üçün əvvəlcə bu telefonda Cloudflare şərtlərini qəbul edin. Bir server seçildi.</string>
-    <string name="move_count_servers">öz serverlər: %1$s</string>
+    <string name="move_warp_note">Qapalı qoruma üçün əvvəlcə bu telefonda Cloudflare şərtlərini qəbul edin. Bir server seçildi.</string>
+    <string name="move_count_servers">öz serverləriniz: %1$s</string>
     <string name="move_count_stars">ulduzlananlar: %1$s</string>
     <string name="move_count_bans">gizlədilənlər: %1$s</string>
     <string name="move_part_settings">ayarlar</string>

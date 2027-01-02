@@ -455,21 +455,37 @@ async def detect_own_ips(config):
     which then made every endpoint look "elite" for want of a comparison, or
     "unknown" because the judge could not be verified.  The judge host's own
     addresses are still subtracted, so its server address never becomes ours.
+
+    One request shows one address. A computer with IPv4 and IPv6 has two, and a
+    proxy that passed on the other one used to count as anonymous or elite.
     """
     from .engine import TLS, asyncio, merge_headers
 
     url = config['anonymity']['judge_url']
     headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE))
-    async with httpx.AsyncClient(trust_env=False, verify=TLS, timeout=config['timeout'],
-                                 follow_redirects=False) as client:
-        body = await anonymity.fetch_judge(client, url, headers)
-    own = anonymity.extract_public_ips(body.decode('utf-8', errors='replace'), global_only=False)
+
+    async def ask(timeout, **bound):
+        transport = httpx.AsyncHTTPTransport(verify=TLS, trust_env=False, **bound)
+        async with httpx.AsyncClient(transport=transport, trust_env=False, timeout=timeout,
+                                     follow_redirects=False) as client:
+            body = await anonymity.fetch_judge(client, url, headers)
+        return anonymity.extract_public_ips(body.decode('utf-8', errors='replace'), global_only=False)
+
+    own = await ask(config['timeout'])
     # Judges such as azenv also print their own server address; never treat it as ours.
     try:
         infos = await asyncio.get_running_loop().getaddrinfo(urlsplit(url).hostname, None)
-        own -= {ipaddress.ip_address(info[4][0].split('%')[0]).compressed for info in infos}
+        servers = {ipaddress.ip_address(info[4][0].split('%')[0]) for info in infos}
     except (OSError, ValueError):
-        pass
+        servers = set()
+    names = {address.compressed for address in servers}
+    own -= names
+    seen = {ipaddress.ip_address(address).version for address in own}
+    for version, local in ((4, '0.0.0.0'), (6, '::')):
+        if seen and version not in seen and {address.version for address in servers} == {4, 6}:
+            # No answer only means that this network has no such address.
+            with contextlib.suppress(httpx.HTTPError, httpx.InvalidURL, TimeoutError, OSError, ValueError):
+                own |= await ask(min(3, config['timeout']), local_address=local) - names
     if not own:
         raise ValueError('judge URL не показал IP этого устройства')
     return own

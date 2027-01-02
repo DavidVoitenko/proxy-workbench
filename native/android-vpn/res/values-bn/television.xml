@@ -3,8 +3,8 @@
 <resources>
     <string name="tv_phone">ফোনে টাইপ করুন</string>
     <string name="tv_phone_hint">রিমোট দিয়ে অক্ষর বাছতে হবে না</string>
-    <string name="tv_phone_wifi">ফোনটি এই টিভির সঙ্গে একই Wi-Fi-এ সংযোগ করুন</string>
-    <string name="tv_phone_paste">পেজে আপনার সার্ভার পেস্ট করে পাঠান</string>
+    <string name="tv_phone_wifi">ফোনটি এই টিভির একই Wi-Fi-এ সংযুক্ত করুন</string>
+    <string name="tv_phone_paste">পাতায় আপনার সার্ভার পেস্ট করে পাঠান</string>
     <string name="tv_phone_safe">লেখাটি এনক্রিপশন ছাড়াই Wi-Fi দিয়ে যায়। শুধু নিজের বাড়ির নেটওয়ার্কে এটি করুন।</string>
     <string name="tv_phone_send">টিভিতে পাঠান</string>
     <string name="tv_phone_sent">পাঠানো হয়েছে। টিভি দেখুন।</string>

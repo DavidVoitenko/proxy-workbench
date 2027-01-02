@@ -62,8 +62,8 @@ def serve(data, proxy, *, saved=False):
     store = Store(data)
     pair, public = _active(store.folder, proxy)
     nodes = [_node(store, ident) for ident in pair.split(':')]
-    # A second instance of a WireGuard peer would take replies from the main connection.
-    if any(node.kind == 'wireguard' or pins.names(node) for node in nodes) or len(pins.look(nodes)) != 2:
+    # A second instance of a WireGuard peer or of an OpenVPN account would take replies from the main connection.
+    if any(node.kind in profile.TUNNELS or pins.names(node) for node in nodes) or len(pins.look(nodes)) != 2:
         raise UnblockError('chain_unsupported')
     options = profile.Options(pairs=(pair,), allow_public=public)
     number = local_ports.free_port()

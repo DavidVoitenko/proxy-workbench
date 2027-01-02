@@ -34,10 +34,12 @@ Each service row also shows its own request count, response limit and weight. Th
 - **Telegram: website homepage.** Expects HTTP 200 and `Telegram` from `https://telegram.org/`. Does not check the Telegram app, MTProto, message delivery or calls.
 - **Discord: public gateway API.** Expects HTTP 200 and `gateway.discord.gg` from `https://discord.com/api/v10/gateway`. Does not open a WebSocket connection or check voice and video.
 - **Signal: homepage.** Expects HTTP 200 from `https://signal.org/`. Does not check page text, the Signal protocol, messages or calls.
+- **WhatsApp: homepage.** Expects HTTP 200 and the word `WhatsApp` on `https://www.whatsapp.com/`. An opened page does not prove voice or video calls, messages or the WhatsApp app.
 - **Instagram: homepage.** Expects HTTP 200 and `Instagram` from `https://www.instagram.com/`. Checks only that the public page answers, not sign-in or feeds.
 - **Reddit: homepage.** Expects HTTP 200 from `https://www.reddit.com/`. Does not check page text, feeds or the Reddit API.
 - **X: homepage.** Expects HTTP 200 from `https://x.com/`. Does not check page text, timelines or the X API.
 - **TikTok: homepage.** Expects HTTP 200 from `https://www.tiktok.com/`. Does not check page text, video playback or regional limits.
+- **LinkedIn: homepage.** Expects HTTP 200 and the word `LinkedIn` on `https://www.linkedin.com/`. An opened page does not prove signing in, messaging or voice and video calls.
 - **GitHub: homepage.** Expects HTTP 200 and `GitHub` from `https://github.com/`. Does not check `api.github.com`, `git` over HTTPS or SSH.
 - **OpenAI: /v1/models error contract without a key.** Expects HTTP 401 and `invalid_request_error` from `https://api.openai.com/v1/models` without a key. Confirms the API answers, not that a key or model works.
 - **Microsoft identity platform: OIDC discovery.** Expects HTTP 200 and `authorization_endpoint` from `https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration`. Does not check sign-in, tokens or Microsoft Graph.
@@ -83,6 +85,14 @@ You can save up to 64 custom sets. Saving under an existing **Set id** overwrite
 5. For a built-in set with changes, press **Apply the update**. For your own saved set, tick its services again and save it under the same **Set id** to refresh its definitions, because **Apply the update** only updates sets from the built-in catalog.
 
 - **Delete.** Shown only on your own saved sets. Removes the set from **Sets** right away without asking again. Built-in sets stay unchanged.
+
+## A network that answers for every address
+
+The sign-in page of a Wi-Fi network, a VPN that has taken over the whole computer or an antivirus can answer instead of any address. Then the quick check beforehand finds every proxy alive and is of no use.
+
+Before a check of 20 addresses or more the program tries to connect to three addresses where nobody can be. If at least two of them open, the quick check is off this time, every address is checked in full, and the pages **Scan** and **Results** explain why. One of three things helps: signing in on the Wi-Fi page, switching off a VPN or an antivirus that stands between the program and the network, or another network. On an ordinary network you notice nothing.
+
+On the command line the same line goes to the error stream. With `--prefilter 0` there is no quick check and no such test.
 
 ## If it did not work
 

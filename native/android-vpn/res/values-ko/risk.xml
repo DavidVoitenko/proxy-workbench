@@ -18,7 +18,7 @@
     <string name="risk_own">내 서버</string>
     <string name="risk_own_sees">호스팅 업체는 서버 트래픽이 어디로 가는지 볼 수 있고, 보통 누가 비용을 내는지도 알아요. 모르는 사람은 볼 수 없어요.</string>
     <string name="risk_own_good">계정, 이메일, 일상적인 용도. 은행에서 서버 주소를 차단할 수도 있어요.</string>
-    <string name="risk_own_never">모르는 사람과 공유하기: 그들이 하는 일은 내가 한 것처럼 보여요.</string>
+    <string name="risk_own_never">모르는 사람과 공유하기: 다른 사람이 한 일이 내가 한 것처럼 보여요.</string>
     <string name="risk_none">서버 없이</string>
     <string name="risk_none_sees">평소처럼 인터넷 제공업체가 볼 수 있어요.</string>
     <string name="risk_none_good">은행을 포함해 평소 인터넷에서 하는 모든 일</string>
@@ -28,7 +28,7 @@
     <string name="risk_never">이런 용도에는 적합하지 않아요</string>
     <string name="risk_protects">무엇이 보호해 주나요?</string>
     <string name="risk_lock">사이트 암호화: https://</string>
-    <string name="risk_lock_text">암호화하면 서버 운영자는 사이트 이름은 볼 수 있지만, 내가 읽거나 입력하는 내용은 볼 수 없어요. 브라우저에 ‘안전하지 않음’으로 표시된 페이지는 읽거나 바꿀 수 있어요. 브라우저가 인증서를 경고하면 페이지를 닫으세요.</string>
+    <string name="risk_lock_text">암호화하면 서버 운영자는 사이트 이름은 볼 수 있지만, 내가 읽거나 입력하는 내용은 볼 수 없어요. 브라우저에 ‘안전하지 않음’으로 표시된 페이지는 서버 운영자가 읽거나 바꿀 수 있어요. 브라우저가 인증서 경고를 띄우면 페이지를 닫으세요.</string>
     <string name="risk_forged">인증서 확인</string>
     <string name="risk_forged_text">연결하기 전에 앱이 서버를 통해 실제 사이트를 열고 인증서를 확인해요. 모르는 사람의 서버를 사용하는 동안에는 5~10분마다 잘 알려진 사이트 6곳을 다시 확인하고, 위조 인증서를 보여 주는 서버에서 연결을 끊어요.</string>
     <string name="risk_limits">앱으로 할 수 없는 일</string>
@@ -42,11 +42,11 @@
     <string name="risk_after_1">연결을 끊으세요. 나머지는 평소 인터넷으로 하세요. 그곳에서 사이트가 열리지 않으면 내 서버나 신뢰하는 VPN을 사용하세요.</string>
     <string name="risk_after_2">해당 사이트와 같은 비밀번호를 쓰는 모든 곳에서 비밀번호를 바꾸세요.</string>
     <string name="risk_after_3">비밀번호와 코드로 로그인하는 2단계 인증을 켜세요.</string>
-    <string name="risk_after_4">계정 설정에서 다른 모든 기기의 로그아웃을 선택하세요.</string>
+    <string name="risk_after_4">계정 설정에서 다른 모든 기기에서 로그아웃하세요.</string>
     <string name="risk_after_5">카드 정보를 입력했나요? 카드에 적힌 번호로 은행에 전화하세요.</string>
     <string name="risk_after_note">사이트 주소가 맞고 브라우저에 ‘안전하지 않음’ 표시도 경고도 없었다면, 비밀번호를 아무도 보지 못했을 가능성이 커요. 그래도 비밀번호를 바꾸는 게 좋아요.</string>
     <string name="risk_rules">내가 지켜야 할 점</string>
-    <string name="risk_rules_law">VPN과 프록시에 관한 법은 나라마다 달라요. 해당 지역의 법을 확인하세요. 앱을 어떻게 사용할지는 내가 책임져요.</string>
+    <string name="risk_rules_law">VPN과 프록시에 관한 법은 나라마다 달라요. 내가 사는 곳의 법을 확인하세요. 앱 사용에 대한 책임은 직접 져야 해요.</string>
     <string name="risk_rules_fair">다른 사람의 서버로 공격, 스팸, 침입, 대량 다운로드를 하지 마세요. 다른 사람들도 함께 사용해요.</string>
     <string name="risk_rules_licence">앱은 무료이며 라이선스에 따라 보증을 제공하지 않아요. 이 페이지는 법률 자문이 아니에요.</string>
     <string name="risk_terms">이용 약관</string>

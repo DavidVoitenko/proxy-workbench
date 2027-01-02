@@ -37,6 +37,7 @@ Native clients, optional dependencies and system services have separate installa
 - [Защищённый DNS](vpn/protected-dns.ru.md) · [Protected DNS](vpn/protected-dns.md)
 - [Если связь слабая или серверы не отвечают](vpn/network-modes.ru.md) · [When the connection is slow or servers do not respond](vpn/network-modes.md)
 - [Игры без сюрпризов](vpn/game-mode.ru.md) · [Games without surprises](vpn/game-mode.md)
+- [Для чего вам VPN, пробный звонок и сервер быстрее](vpn/test-call.ru.md) · [What you use the VPN for, a trial call and a faster server](vpn/test-call.md)
 - [Как держать нужный сайт открытым](vpn/site-fit.ru.md) · [Keep the site you need open](vpn/site-fit.md)
 
 ### Свои серверы и доступ · Your servers and access
@@ -67,6 +68,7 @@ Native clients, optional dependencies and system services have separate installa
 - [Подготовка перед поездкой](start/before-a-trip.ru.md) · [Prepare before a trip](start/before-a-trip.md)
 - [Настройки подключения к интернету](vpn/internet-connection.ru.md) · [Settings of the Internet connection](vpn/internet-connection.md)
 - [Автоматические обновления](program/auto-update.ru.md) · [Automatic updates](program/auto-update.md)
+- [Обновиться с прошлой версии и вернуться назад](program/old-versions.ru.md) · [Update from an older version, and go back](program/old-versions.md)
 
 ### Прокси и данные · Proxies and data
 
@@ -275,6 +277,8 @@ Native clients, optional dependencies and system services have separate installa
 | Work with trusted devices | [Return on unfamiliar Wi-Fi](gateway/trusted-networks.md#return-on-unfamiliar-wi-fi-on-linux) · [USB modem supervision](phone/usb-modems.md) · [Telegram from files](gateway/telegram-profile.md#telegram-from-files) |
 | Prepare packages locally | [Intel Mac](development/macos-intel.md) · [Partial package catalogs](development/package-managers.md#prepare-a-private-catalog-from-a-partial-release) |
 | Build a published file yourself and compare it · Собрать файл выпуска самому и сравнить | [Guide](development/repeat-build.md) · [Инструкция](development/repeat-build.ru.md) |
+| Fill the spare places for new versions · Заполнить запасные места для новых версий | [Guide](development/spare-places.md) · [Инструкция](development/spare-places.ru.md) |
+| Take every picture of the website and the guides again · Снять все картинки сайта и инструкций заново | [Guide](development/pictures.md) · [Инструкция](development/pictures.ru.md) |
 | Verify the 22 files in 3.3.0 | [Release checksums and build attestations](development/signing.md#release-330) |
 | Verify the 12 files in 3.2.0 | [Release checksums](development/signing.md#release-320) |
 | Resume without losing an update | [Acknowledge Python results](automation/watch-jobs.md#acknowledge-processed-updates-in-python) · [Recover a completed node report](proxies/personal-nodes.md#resume-a-named-cli-check) |
@@ -411,7 +415,7 @@ Native clients, optional dependencies and system services have separate installa
 | Resume interrupted work | [Signed bundle download](development/asset-catalog.md#resume-an-interrupted-pair-download) · [Proxmox recovery](gateway/proxmox.md#если-обновление-прервалось) · [LXC rollback](gateway/proxmox.md#откат-работающей-службы-одной-командой) |
 | Connect a client to an approved port | [Playwright export in Chrome](automation/mcp-status.md#test-the-playwright-mcp-export-in-local-chrome) · [ProxyBroker local lists](automation/proxybroker.md#select-from-several-local-provider-lists) |
 | Investigate failed checks | [Whole-job diagnosis](vpn/target-health.md#read-the-overall-diagnosis) · [Compare two authorized groups](proxies/owner-fetch.md#compare-two-approved-groups) · [Prepare paused watches](automation/change-monitor.md#prepare-paused-watches) |
-| Recover after an interruption | [System proxy](gateway/system-proxy.md#if-the-session-was-interrupted) · [Previous Windows app](development/update-preflight.md#recover-the-previous-windows-app-after-an-interrupted-installation) |
+| Recover after an interruption | [VPN after a crash, a sleep or a power cut](vpn/when-it-breaks.md) · [Русский](vpn/when-it-breaks.ru.md) · [System proxy](gateway/system-proxy.md#if-the-session-was-interrupted) · [Previous Windows app](development/update-preflight.md#recover-the-previous-windows-app-after-an-interrupted-installation) |
 | Import a private device profile | [Android invitation file](phone/device-invite.md#mihomo) · [Mihomo provider cache and revocation](vpn/vpn-subscription.md#schedule-exit-updates-in-mihomo) |
 | Maintain a shared configuration | [Approved gallery revision](proxies/profile-gallery.md#local-sync) · [Local Git reports](automation/export-events.md#publish-reports-to-a-local-git-reader) · [Mihomo refresh](vpn/vpn-subscription.md#schedule-exit-updates-in-mihomo) · [Local client and server](phone/device-bundle.md#test-a-local-server-and-client-together) |
 | Understand what the Internet page says | [Address, games and calls, a closed internet, another VPN, the clock](vpn/connection-truth.md) · [Русский](vpn/connection-truth.ru.md) |
@@ -508,6 +512,7 @@ Native clients, optional dependencies and system services have separate installa
 - [Результаты и экспорт через API](automation/api-results.ru.md) · [Results and export over the API](automation/api-results.md)
 - [Автозапуск, значок и сообщения](program/start-and-background.ru.md) · [Start by itself, tray icon, messages](program/start-and-background.md)
 - [Вид, язык и удобство чтения](program/look-and-reading.ru.md) · [Look, language, reading aids](program/look-and-reading.md)
+- [Подсказки на странице «Интернет»](program/everyday-help.ru.md) · [Small help on the page Internet](program/everyday-help.md)
 - [Если сломались данные или кончилось место](program/when-something-breaks.ru.md) · [When data or the disk fail](program/when-something-breaks.md)
 - [Комплекты без интернета и безопасность страницы](program/kits-and-safety.ru.md) · [Kits without internet and the safety of the page](program/kits-and-safety.md)
 - [Свои серверы на телефоне](phone/phone-servers.ru.md) · [Your servers on the phone](phone/phone-servers.md)

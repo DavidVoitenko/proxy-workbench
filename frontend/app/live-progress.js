@@ -240,8 +240,9 @@ function renderState(value) {
     const gatewayPort = separator > 0 ? rawAddress.slice(separator + 1) : '';
     if (gatewayHost.startsWith('[') && gatewayHost.endsWith(']')) gatewayHost = gatewayHost.slice(1, -1);
     let tgUrl = `tg://socks?server=${encodeURIComponent(gatewayHost)}&port=${encodeURIComponent(gatewayPort)}`;
-    if (value.gateway.mobile_ready && value.gateway.username) {
-      tgUrl += `&username=${encodeURIComponent(value.gateway.username)}&password=${encodeURIComponent(value.gateway.password || '')}`;
+    // Telegram knows these two names. The port asks for the password on this computer too.
+    if (value.gateway.username) {
+      tgUrl += `&user=${encodeURIComponent(value.gateway.username)}&pass=${encodeURIComponent(value.gateway.password || '')}`;
     }
     if ($('telegram-gateway')) $('telegram-gateway').href = tgUrl;
     const gatewayStats = $('gateway-stats');
@@ -476,15 +477,41 @@ let stateTag = null;
 let stateRevision = 0;
 let lastHiddenPoll = 0;
 
+// The start has put a file aside that nobody could read. Without a word the person only sees that his settings are gone.
+let damagedTold = false;
+function tellDamagedFiles(names) {
+  if (damagedTold || !names?.length) return;
+  damagedTold = true;
+  toast(t('toast.damagedFiles', {names: names.join(', ')}), true);
+}
+
 function receiveState(value, etag) {
   stateRevision++;
   stateTag = etag || null;
   try {
+    tellDamagedFiles(value.damaged_files);
     renderState(value);
   } catch (error) {
     // A broken panel must not be reported as the whole app being offline.
     console.error(error);
   }
+}
+
+// The program was started again, most often by its own update. A page from before has no right to ask it any more, and its
+// texts belong to the version before. It opens itself anew, unless somebody is in the middle of something here.
+const WRITING_MS = 600000, AGAIN_MS = 60000;
+let typedAt = -Infinity;
+function noticeTyping(event) {
+  if (event.isTrusted && event.target.matches?.('textarea, [contenteditable], input:not([type=checkbox], [type=radio], [type=range])')) typedAt = Date.now();
+}
+
+function openAnew() {
+  if (Date.now() - typedAt < WRITING_MS || document.querySelector('dialog[open]')) return;
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('pw-opened-anew')) < AGAIN_MS) return; // Something else is wrong. The words stay.
+    sessionStorage.setItem('pw-opened-anew', String(Date.now()));
+  } catch { return; }
+  location.reload();
 }
 
 // Explicit refresh after an action and fallback for browsers without streams.
@@ -502,6 +529,7 @@ async function poll() {
   } catch (error) {
     if (revision !== stateRevision) return;
     stateTag = null;
+    if (error?.code === 'session_required') openAnew();
     collectPollFailed(error);
     const gwBadge = document.querySelector('.gateway-status-badge');
     const gwPulse = document.querySelector('.status-pulse-large');
@@ -618,6 +646,7 @@ function startStateUpdates() {
     update();
   }
 
+  document.addEventListener('input', noticeTyping, true);
   document.addEventListener('visibilitychange', start);
   window.addEventListener('pagehide', stop);
   window.addEventListener('pageshow', event => { if (event.persisted) start(); });

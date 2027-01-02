@@ -31,20 +31,29 @@ def native():
         from .system_proxy_windows import Operations
         return sp.Windows, Operations()
     if sys.platform.startswith('linux'):
-        desktops = os.environ.get('XDG_CURRENT_DESKTOP', '').split(':')
-        if ('KDE' in desktops and 'GNOME' not in desktops
-                and (os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY') == '1'
-                     or (default_dir() / 'system-proxy-recovery.json').exists())):
-            from .system_proxy_kde import KDE, Operations
-            return KDE, Operations()
+        names = os.environ.get('XDG_CURRENT_DESKTOP', '').split(':')
+        if 'KDE' in names and 'GNOME' not in names:
+            from .system_proxy_kde import operations
+            return operations()
         from .system_proxy_gnome import DesktopGNOME, desktop_operations
         return DesktopGNOME, desktop_operations()
     return None, None
 
 
+def all_browsers():
+    """Whether every usual browser follows the proxy settings of this Linux desktop.
+
+    Firefox follows them everywhere. Chrome, Chromium, Edge and their relatives do it only on a desktop that they know by
+    its name, and not on XFCE, LXQt or a bare window manager. `packaging/linux_packages/check_desktops.py` asks real ones.
+    """
+    names = os.environ.get('XDG_CURRENT_DESKTOP', '').split(':')
+    return (not {'GNOME', 'KDE', 'X-Cinnamon', 'Pantheon', 'Unity', 'COSMIC'}.isdisjoint(names)
+            or os.environ.get('DESKTOP_SESSION') == 'mate')
+
+
 def configured(app):
     default = '1' if sys.platform in ('darwin', 'win32') else '0'
-    if sys.platform == 'linux' and 'GNOME' in os.environ.get('XDG_CURRENT_DESKTOP', '').split(':'):
+    if sys.platform == 'linux' and all_browsers():
         default = '1'
     enabled = os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY', default) == '1'
     directory = default_dir()

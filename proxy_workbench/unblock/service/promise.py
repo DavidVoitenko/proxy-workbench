@@ -78,6 +78,11 @@ class Promise:
             self._wanted = bool(self._service.private.get('wanted'))
         return not self._wanted
 
+    @property
+    def paused(self):
+        """For some minutes the person wants no VPN, and he has agreed to what that shows. See `service.pause`."""
+        return self._service.pause.active
+
     def _note(self, wanted):
         if self.disconnected == wanted:
             self._wanted = wanted
@@ -90,11 +95,13 @@ class Promise:
         self._before, self.alone = not self.disconnected, _ITSELF.get()
         self._once = {name: changes[name] for name in WISHES if changes.get(name)} if once else {}
         self._service.connection._refused = False       # What he refused before belonged to the press before.
+        self._service.pause.pressed()
         self._note(True)
         self._service.wake()                    # Whatever becomes of this press, the rule is asked once a second from here on.
 
     def disconnect(self):
         self._once = {}
+        self._service.pause.disconnected()
         self._note(False)
 
     def take_back(self):
@@ -123,9 +130,12 @@ class Promise:
                 if (tool := service.tools.get(name)) is not None and not getattr(tool, 'agreed', False):
                     service.event('past_stopped', name)
                     service.loop.submit(service.drop(name))
-        if 'homepc' in service.tools:
+        if {'homepc', 'door', 'visit'} & set(service.tools):
             from ..sharing import homepc as service_homepc
             service_homepc.enforce_protection(service)
+        service.pause.wished()
+        from ..sharing import meeting_actions
+        meeting_actions.protected(service)      # An open way home stays, but its owner is told.
         connection = service.connection
         connection.look()
         if connection.session is not None or connection.starting or not self.disconnected:
@@ -139,11 +149,15 @@ class Promise:
         """Any of the three wishes, also while nothing is connected. Repairs of the network wait for the person then."""
         return not may_be_open(self.options(), DIRECT, False)
 
+    def unsaved(self):
+        """Whether this one connection was asked for a wish that no file knows. After a power cut nobody could read it."""
+        return any(value != WISHES[name] for name, value in self._once.items())
+
     # The questions
 
     def back(self):
         """Whether the direct way may be given back, or stay open. The protection can wait for an answer of the person."""
-        return (self.disconnected
+        return (self.disconnected or self.paused
                 or not self._service.guard.holds
                 and not self._service.game.holds
                 and may_be_open(self.options(), DIRECT, False))

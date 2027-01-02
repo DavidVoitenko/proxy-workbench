@@ -3,7 +3,7 @@
 <resources>
     <string name="autonet_title">Ativar em Wi-Fi desconhecido</string>
     <string name="autonet_row_hint">Conecta sozinho fora das redes de casa</string>
-    <string name="autonet_lead">Em qualquer Wi-Fi que você não marcou como rede de casa, a VPN se conecta sozinha com o último país, proteção e sites escolhidos.</string>
+    <string name="autonet_lead">Em qualquer Wi-Fi que você não marcou como rede de casa, a VPN se conecta sozinha com a última escolha de país, proteção e sites.</string>
     <string name="autonet_on">Ligado</string>
     <string name="autonet_off">Desligado</string>
     <string name="autonet_wifi_hint">Ativa em redes Wi-Fi não marcadas como rede de casa</string>
@@ -13,7 +13,7 @@
     <string name="autonet_now_strange">Agora: rede desconhecida</string>
     <string name="autonet_now_home">Agora: rede de casa</string>
     <string name="autonet_now_mobile">Agora: rede móvel</string>
-    <string name="autonet_now_portal">Agora: Wi-Fi aguardando autenticação</string>
+    <string name="autonet_now_portal">Agora: Wi-Fi aguardando acesso</string>
     <string name="autonet_now_vpn">Agora: outra VPN está ativa</string>
     <string name="autonet_now_other">Agora: rede cabeada ou outra rede</string>
     <string name="autonet_now_none">Agora: sem Wi-Fi</string>
@@ -27,8 +27,8 @@
     <string name="autonet_homes_section">Redes de casa lembradas</string>
     <string name="autonet_homes_empty">Nenhuma rede de casa salva ainda.</string>
     <string name="autonet_home_item">Rede de casa %1$s</string>
-    <string name="autonet_home_added">Salva %1$s</string>
-    <string name="autonet_home_added_now">Salva %1$s · agora</string>
+    <string name="autonet_home_added">Salva em %1$s</string>
+    <string name="autonet_home_added_now">Salva em %1$s · agora</string>
     <string name="autonet_forget_item">Esquecer %1$s</string>
     <string name="autonet_bg_section">Com o aplicativo fechado</string>
     <string name="autonet_always_on_active">A VPN sempre ativa está ligada no Android, então o Android mantém a VPN ligada em todas as redes.</string>

@@ -6,7 +6,7 @@
     <string name="links_site_hint">डाउनलोड और निर्देश</string>
     <string name="links_bot">बॉट से सेट अप करें</string>
     <string name="links_bot_hint">टेलीग्राम बॉट: VPN चरण-दर-चरण, टेलीग्राम के लिए प्रॉक्सी</string>
-    <string name="links_channel">चैनल में खबरें</string>
+    <string name="links_channel">चैनल पर खबरें</string>
     <string name="links_channel_hint">टेलीग्राम चैनल: नए वर्शन और खबरें</string>
     <string name="links_youtube">YouTube</string>
     <string name="links_tiktok">TikTok</string>

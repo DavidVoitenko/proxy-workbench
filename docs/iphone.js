@@ -347,7 +347,7 @@
       store: '6744321968',
       format: 'clash',
       noteKey: 'app_clashmi_note',
-      link: url => `clashmi://install-config?url=${once(once(url))}&name=${once(PROFILE_NAME)}`,
+      link: (url, name = PROFILE_NAME) => `clashmi://install-config?url=${once(once(url))}&name=${once(name)}`,
     },
     happ: {
       name: 'Happ',
@@ -460,7 +460,7 @@
   };
 
   const validCountry = code => typeof code === 'string' && COUNTRY_RE.test(code) ? code : 'ALL';
-  const validApp = id => (id && Object.hasOwn(APPS, id)) ? id : 'karing';
+  const validApp = id => (id && Object.hasOwn(APPS, id)) ? id : 'sing-box';
 
   const listUrl = (base, country) => {
     const cleanBase = base.endsWith('/') ? base : `${base}/`;
@@ -795,6 +795,7 @@
   appButtons.forEach((btn, index) => {
     btn.addEventListener('click', () => {
       state.app = validApp(btn.dataset.app);
+      state.unavailable = false;
       render();
     });
     btn.addEventListener('keydown', event => {
@@ -808,6 +809,7 @@
       event.preventDefault();
       const target = appButtons[(index + step + appButtons.length) % appButtons.length];
       state.app = validApp(target.dataset.app);
+      state.unavailable = false;
       render();
       target.focus();
     });
@@ -828,6 +830,7 @@
       verification = attempt;
       const data = await fetchFresh(base, attempt).catch(() => null);
       if (verification !== attempt) return;
+      if (!data && mirrorBox) mirrorBox.hidden = false;
       verification = null;
       state.checking = false;
       state.smartFormats = base === state.base ? data?.iphoneProfiles?.smart || [] : [];
@@ -837,8 +840,10 @@
       }
       if (data && base === state.base) {
         const stale = Date.now() - data.checkedAt.getTime() > STALE_HOURS * 36e5;
+        $('check-stale').hidden = !stale;
         if (stale) {
           statusEl.hidden = loadBtn.hidden = false;
+          statusEl.classList.remove('is-live', 'is-error');
           statusEl.classList.add('is-warn');
           statusEl.textContent = T.status_stale;
           loadBtn.textContent = T.update_list;
@@ -1052,6 +1057,8 @@
       state.profiles = null;
       state.hasProfiles = true;
       state.smartFormats = [];
+      // Nobody has looked at the other source yet, so it must not be called incomplete.
+      if (state.step === 'full') state.smart = false;
       statusEl.hidden = true;
       statusEl.classList.remove('is-live', 'is-warn', 'is-error');
       $('check-stale').hidden = true;

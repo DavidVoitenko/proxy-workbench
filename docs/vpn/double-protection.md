@@ -13,7 +13,7 @@ With one server its owner knows two things at once: your address and the sites t
 
 ## Switch it on
 
-1. On the computer open **Internet**, press **All ways and settings** and choose **Protection: usual, sealed or double**. On an Android phone tap **More**, then **Protection**.
+1. On the computer open Proxy Workbench, choose **Internet** on the left, press **All ways and settings** and choose **Protection: usual, sealed or double**. On an Android phone open the app and tap **More**, then **Protection**.
 2. Choose **Double**. The choice stays until you change it.
 3. Press **Connect**. If you are connected already, the application finds the pair first and then changes over.
 
@@ -35,7 +35,7 @@ Either way the free server knows your address and sees how much data goes, but n
 - **Usual** (on the phone **Standard**). One server. Sites see the server and not you. Its owner sees the addresses of the sites.
 - **Sealed** (on the computer and on the phone). A free server (or your own) and the network of Cloudflare behind it: `your device -> server -> Cloudflare WARP -> site`. The owner of the server sees only an encrypted stream to Cloudflare, no sites, no names, and cannot change a page. Cloudflare sees the sites and the address of the server, not your address. Sites see a Cloudflare address.
 - **Double.** Two servers in two countries. Slower, because every page makes a detour.
-- **Through Tor.** Three servers of volunteers. The slowest way. This choice is on the computer, and the app downloads Tor itself. [Tor and WARP](tor-and-warp.md)
+- **Through Tor.** Three servers of volunteers. The slowest way. This choice is on the computer. If Tor is not installed yet, the option stays unavailable until you press **How to get Tor** next to it and let the app download Tor. [Tor and WARP](tor-and-warp.md)
 
 ## Sealed protection
 
@@ -48,10 +48,10 @@ Either way the free server knows your address and sees how much data goes, but n
 
 ### How to switch it on
 
-1. On the computer open **Internet**, press **All ways and settings** and choose **Protection: usual, sealed or double**. On an Android phone tap **More**, then **Protection**.
+1. On the computer open Proxy Workbench, choose **Internet** on the left, press **All ways and settings** and choose **Protection: usual, sealed or double**. On an Android phone open the app and tap **More**, then **Protection**.
 2. Choose **Sealed**. The choices stand together, with a drawing of the route.
-3. If you have not accepted the terms of Cloudflare WARP yet, the phone opens the page with them, and the computer shows the button **Open Cloudflare terms**. Terms are never ticked automatically.
-4. Press **Connect**. The app verifies the route before saying that you are connected.
+3. If you have not accepted the terms of Cloudflare WARP yet, choosing **Sealed** opens the page with them on both the phone and the computer. If you return to the Protection page on the computer without accepting, it also shows the button **Open Cloudflare terms**. Terms are never ticked automatically.
+4. Press **Connect**. If you are connected already, choosing **Sealed** starts searching for a sealed route automatically, as with **Double**. The app verifies the route before saying that you are connected.
 
 ### How Sealed works
 
@@ -60,16 +60,16 @@ Either way the free server knows your address and sees how much data goes, but n
 - **DNS inside the inner tunnel.** Site names are resolved only inside Cloudflare WARP, never directly or by the first server.
 - **Proof before connected.** Before claiming connected, the app opens a page through both hops and checks that the trace reports `warp=on` (or `plus`) and an exit address that is neither yours nor that of the first server. The country shown on the main page is the exit country that sites see.
 - **No silent fallback.** If the sealed route breaks, traffic stops as with **Double**, another first server is searched beside it, and only you may choose one server for this time through the existing question.
-- **What works with it on the phone.** Always hide address, pause, rotation, own server as the first server, country choice for the first server, TV sharing, reserve routes, forged-site and address checks, and the self check work with Sealed. Games and **only blocked sites** say in one sentence why they are not available while Sealed is on. On the computer the address does not change by the clock with Sealed.
+- **What works with it on the phone.** Always hide address, pause, rotation, own server as the first server, country choice for the first server, TV sharing, reserve routes, address checks, and the self check work with Sealed. Forged-site checks do not run in Sealed mode because the first server does not see your sites, and **What is protected now** notes that. Games and **only blocked sites** explain why they are not available while Sealed is on. On the computer the address does not change by the clock with Sealed.
 - **Limits.** Slower than one server because traffic goes through both. Cloudflare is one company that sees the sites you open. Some sites refuse WARP addresses or ask more questions. Your provider still sees that a VPN is used. If you sign in to an account, the site knows you.
 
 ## Server identity verification
 
-On **What is protected now** and on the connection check page, the app shows one row describing the encryption up to the server: either encrypted and its identity is checked (Reality, checked TLS, WireGuard, or Shadowsocks with a modern cipher), or encrypted, but the identity of the server is not checked.
+On **What is protected now** (and in connection **Details** on the computer, or on the connection check page on the phone), the app shows one row describing the encryption up to the server: encrypted and its identity is checked (Reality, checked TLS, WireGuard, or Shadowsocks with a modern cipher: on the computer, only for your own Shadowsocks servers), encrypted but the identity of the server is not checked, or (on the computer) not encrypted at all, such as a plain HTTP or SOCKS5 proxy.
 
 In automatic choice, checked servers are preferred even when an unchecked server answers up to 300 ms faster. When connected through an unchecked server and a checked one is found beside it, the app switches to the checked server.
 
-There is a switch **Only with a checked identity** (off by default, hint: fewer servers). On the computer it is on the same page as the levels, under **What else protects you**. On the phone it is under **More → For experienced people → What is protected now**. When turned on, the app refuses unchecked servers.
+There is a switch **Only with a checked identity** (off by default). On the phone its hint says fewer servers; on the computer it explains that servers whose identity cannot be checked are skipped and fewer servers may be available. On the computer it is on the same page as the levels, under **What else protects you**. On the phone it is under **More → For experienced people → What is protected now**. When turned on, the app refuses unchecked servers.
 
 ## How the pair is chosen
 
@@ -77,16 +77,16 @@ There is a switch **Only with a checked identity** (off by default, hint: fewer 
 - The first one is a quick server in another country. You can choose its country as well.
 - The two never share an address, a network, a server name, an account or the channel that published them. Two big delivery companies, Cloudflare and Fastly, are recognised as well. Other hosting companies count only if the [provider database](../program/guide.md) is on this computer.
 - The second server must prove itself with a key or a checked certificate, so that the first one cannot open what passes through it. The passwords of public servers are published, so a password alone is not enough.
-- Your own server is always one of the two. By default it is the first one: it knows your address, and a stranger sees the sites. In **Choose the servers** you can make it the last one, so that sites see your server. A bought proxy without encryption can only be the first one, because otherwise the first server would see the sites. Two servers of your own in two countries are tried before all others. They are a pair only if nothing shows one owner: two servers of one provider or with one account do not count as two.
+- Your own server is always one of the two. On the computer, the default tries it first and falls back to placing it last if needed; in **Choose the servers** you can pin it first or last. On the phone it is last by default. A bought proxy without encryption can only be the first one, because otherwise the first server would see the sites. Two servers of your own in two countries are tried before all others. They are a pair only if nothing shows one owner: two servers of one provider or with one account do not count as two.
 - A server that has carried your connection alone knows your address together with your sites. For 30 days neither it nor another server with the same signs becomes the second one. A server that was only asked in a test has seen your address, but no site. The application takes such a second server only when hardly any others are left, and then the page says so.
 - If the core would have to ask a DNS server for the name of a public second server, that server is not taken.
-- **Another pair** takes a pair that is ready, or looks for a new one.
+- **Another pair** (or **Another first server** when **Sealed** is on) takes a pair that is ready, or looks for a new one.
 
 ## What is checked
 
 Before the application says that you are connected, it opens the sites you need through both servers and asks which address and country sites see. It also reads the list of connections of the network component: a connection to the second server has to go through the first one. Until then the page claims nothing, and no program gets into the pair: those that follow the system proxy wait from the press on. With **Entire computer** it also asks without any proxy settings, and that question has to come out at the second server as well. While it looks for pairs, it asks possible second servers only through a first one, so none of them sees your address during a search. Everybody who was asked directly counts as a possible first server only, and nobody with the same signs becomes a second one, not even when he did not answer or did not fit. While a pair is in use, **Check** and the daily refresh of the reserve leave its second server out, and it is not handed to a phone either: at home the phone has the same address as the computer.
 
-Up to four pairs are kept. When a server stops answering, the next pair takes over, and the application proves it in use in the same way. A pair that fails leaves at once and the next one is asked. When none works, the connection stays closed and the application looks for a new pair. With the system proxy it also stays closed when the very first search finds none, for example after a restart, and when you change from one server to two: the old server does not go on until a pair is found. It never goes over to one server by itself. **Connect through one server** appears as a question, and only if you have not chosen to always hide your address.
+Up to four pairs are kept on the computer (one active and up to three in reserve), and up to three on the phone. When a server stops answering, the next pair takes over, and the application proves it in use in the same way. A pair that fails leaves at once and the next one is asked. When none works, the connection stays closed and the application looks for a new pair. With the system proxy it also stays closed when the very first search finds none, for example after a restart, and when you change from one server to two: the old server does not go on until a pair is found. It never goes over to one server by itself. **Connect through one server** appears as a question, and only if you have not chosen **Always hide my address**.
 
 While the connection is closed, sites do not open at all. **Disconnect** ends that, and sites see your address again. With **Entire computer** the kill switch lets nothing but the running network component out, so the application cannot look for a new pair from inside the closed connection. It says so and does not try: disconnect and connect again. While a pair still works, it looks for spare ones there too.
 
@@ -128,12 +128,12 @@ This option is off by default and does not change the usual Double protection co
 
 The command prints the full order of hops without the login, password or label. The password is never placed in command arguments or logs. The system proxy and routes are not changed.
 
-Only TCP traffic passes through this port. UDP, unencrypted HTTP ports and direct exceptions stay closed. If any of the three hops stops answering, the saved proxy changes, or the Double protection pair or level changes, the port closes without falling back to one server or a direct connection.
+Only TCP traffic passes through this port. UDP, unencrypted HTTP ports and direct exceptions stay closed. The third hop is checked before the port opens. If the saved proxy, the pair or the level of protection changes, or the connection ends, the port closes. If the bought proxy stops answering, sites stop opening through this port until it answers again. Nothing falls back to one server or a direct connection.
 
-Pairs that use WireGuard or public servers with a domain name are not supported on this extra port yet.
+This extra port does not run while **Entire computer** is turned on, and a plain HTTP or SOCKS5 proxy is refused while **Only with a checked identity** is on. Pairs that use WireGuard or public servers with a domain name are not supported on this extra port yet.
 
 ## From the command line
 
-The commands of the terminal follow the saved level: `up` finds a pair when **Double** is chosen. A command that would use one server is refused with an explanation.
+The commands of the terminal follow the saved level: `up` finds a pair when **Double** is chosen. If you have no saved servers yet, run `proxy-workbench unblock up --auto`. A command that would use one server is refused with an explanation.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -188,6 +188,8 @@ class OnTheScreen(unittest.TestCase):
         expect(alone.locator('a[data-project-link="bot"]')).to_have_text('Without this computer: set up via the bot')
         expect(alone.locator('a[data-project-link="iphone"]')).to_have_attribute('href', TABLE['iphone'])
         code = alone.locator('[data-project-qr] img')
+        expect(code).to_be_hidden()                 # One code at a time: the one of the profile stands above.
+        alone.locator('summary').click()
         expect(code).to_be_visible()
         self.assertTrue(code.evaluate('image => image.complete && image.naturalWidth > 0'))
         self.page.locator('#ob-ios-free').click()

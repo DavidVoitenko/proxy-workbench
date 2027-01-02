@@ -55,7 +55,7 @@ order: 1
 **哪种网络？**
 
 - **在家或使用移动网络**<br>打开手机热点，在电脑的 Wi‑Fi 列表中选择它，然后重试。<br>[点一个按钮，打开被屏蔽的网站](connect.zh-CN.md)
-- **在酒店、咖啡馆或机场**<br>此网络要求先登录或付费。请在浏览器中打开任意网站并完成操作，搜索会自动继续。<br>[酒店、咖啡馆或机场 Wi-Fi](hotel-wifi.zh-CN.md)
+- **在酒店、咖啡馆或机场**<br>此网络要求先登录或付费。请点击“打开登录页面”，完成后搜索会自动继续。<br>[酒店、咖啡馆或机场 Wi-Fi](hotel-wifi.zh-CN.md)
 - **在公司或学校**<br>如果是公司或学校的电脑，请询问管理员。如果是您自己的设备，请切换到移动网络。<br>[网站在学校或大学网络中被屏蔽](school-or-university-block.zh-CN.md)
 - **这里只能打开少数网站**<br>此网络目前只能打开获准的网站。请换一个网络，例如家里的 Wi-Fi，或使用适合这类限制的密钥。<br>[只能打开获准的网站](allowed-sites-only.zh-CN.md)
 
@@ -69,7 +69,7 @@ order: 1
 **哪种网络？**
 
 - **在家或使用移动网络**<br>没有网络。请检查 Wi-Fi 或网线后重试。<br>[已连接，但什么都打不开](connected-but-nothing-opens.zh-CN.md)
-- **在酒店、咖啡馆或机场**<br>该网络要求先登录或付费。为隐藏您的地址，互联网连接已被阻止。请点击“断开连接”，登录后再重新连接。<br>[酒店、咖啡馆或机场 Wi-Fi](hotel-wifi.zh-CN.md)
+- **在酒店、咖啡馆或机场**<br>该网络要求先登录或付费，为隐藏您的地址，互联网已断开。请点击“打开登录页面”：仅会打开该页面，完成后应用会自动继续。<br>[酒店、咖啡馆或机场 Wi-Fi](hotel-wifi.zh-CN.md)
 - **在公司或学校**<br>如果是公司或学校的电脑，请询问管理员。如果是您自己的设备，请切换到移动网络。<br>[网站在学校或大学网络中被屏蔽](school-or-university-block.zh-CN.md)
 
 </details>
@@ -106,7 +106,7 @@ order: 1
 <details markdown="1">
 <summary>已连接，但什么都打不开</summary>
 
-服务器目前不可用。请稍后检查或换一个。<br>[已连接，但什么都打不开](connected-but-nothing-opens.zh-CN.md)
+请换一台服务器。如果还是什么都打不开，请点击“断开连接”，检查网络本身是否正常、日期和时间是否正确，以及是否开启了另一个 VPN。<br>[已连接，但什么都打不开](connected-but-nothing-opens.zh-CN.md)
 
 </details>
 
@@ -196,7 +196,7 @@ order: 1
 <details markdown="1">
 <summary>Android 需要您的许可才能连接。</summary>
 
-没有获得 VPN 权限。请再次点按按钮，并在 Android 窗口中同意。<br>[Workbench VPN 在 Android 上需要哪些权限？](android-permissions.zh-CN.md)
+没有获得 VPN 权限。请再次点击按钮，并在 Android 窗口中同意。<br>[Workbench VPN 在 Android 上需要哪些权限？](android-permissions.zh-CN.md)
 
 </details>
 

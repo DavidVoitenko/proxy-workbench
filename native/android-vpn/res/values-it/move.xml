@@ -34,9 +34,9 @@
     <string name="move_replace">Sostituisci tutto su questo telefono</string>
     <string name="move_replace_ask">I server personali, i server preferiti e le impostazioni attuali di questo telefono verranno sostituiti.</string>
     <string name="move_add">Aggiungi a ciò che c’è</string>
-    <string name="move_no_autoconnect">Dopo il trasferimento non si connette nulla da solo.</string>
+    <string name="move_no_autoconnect">Dopo il trasferimento nulla si connette automaticamente.</string>
     <string name="move_applying">Applicazione delle impostazioni…</string>
-    <string name="move_done">Impostazioni trasferite. Non si è connesso nulla da solo.</string>
+    <string name="move_done">Impostazioni trasferite. Nulla si è connesso automaticamente.</string>
     <string name="move_warp_note">Per la protezione sigillata, accetta prima le condizioni di Cloudflare su questo telefono. È stato impostato un solo server.</string>
     <string name="move_count_servers">server personali: %1$s</string>
     <string name="move_count_stars">preferiti: %1$s</string>

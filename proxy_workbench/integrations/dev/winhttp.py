@@ -59,7 +59,7 @@ def format_scope():
     for layer, affects, limits in SCOPE_ROWS:
         lines.append(f'- {tr(*layer)}')
         lines.append(f'  {tr("Действует на:", "Affects:")} {tr(*affects)}')
-        lines.append(f'  {tr("Не затрагивает:", "Scope:")} {tr(*limits)}')
+        lines.append(f'  {tr("Границы:", "Scope:")} {tr(*limits)}')
     return '\n'.join(lines) + '\n'
 
 

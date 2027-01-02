@@ -12,6 +12,7 @@ from unittest.mock import patch
 import httpx
 
 from proxy_workbench import __main__
+from proxy_workbench.base import i18n
 from proxy_workbench.base.storage import db
 from proxy_workbench.proxies.checks import engine as p
 from proxy_workbench.proxies.sources import desk as sd
@@ -181,9 +182,10 @@ class SourceEfficiency(unittest.TestCase):
         args = ['source', 'compare', 'fixture-list', '--profile-id', 'fixture', '--collection', 'Selected',
                 '--sample-floor', '1', '--survival', '--data', str(self.home),
                 '--since', str(NOW-5000), '--until', str(NOW)]
-        for extra in (['--json'], []):
+        for extra, lang in ((['--json'], 'en'), ([], 'en'), ([], 'ru')):
             output = io.StringIO()
-            with patch.object(sd.time, 'time', return_value=NOW), redirect_stdout(output), redirect_stderr(output):
+            with patch.object(sd.time, 'time', return_value=NOW), patch.object(i18n, 'LANG', lang), \
+                    redirect_stdout(output), redirect_stderr(output):
                 code = __main__.main(args + extra)
             text = output.getvalue()
             self.assertEqual(code, 0, text)
@@ -193,5 +195,5 @@ class SourceEfficiency(unittest.TestCase):
                 self.assertEqual(result['efficiency'][0]['per_second'], .5)
                 self.assertEqual([s['rate'] for s in result['survival_minutes']], [1, None, None])
             else:
-                self.assertIn('0.5/с', text)
-                self.assertIn('нет оценки', text)
+                for words in {'en': ('0.5/s', 'no estimate'), 'ru': ('0.5/с', 'нет оценки')}[lang]:
+                    self.assertIn(words, text)

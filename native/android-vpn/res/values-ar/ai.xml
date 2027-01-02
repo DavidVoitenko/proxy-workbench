@@ -11,5 +11,5 @@
     <string name="ai_free">غالبًا ما تحظر هذه الخدمات العناوين المجانية. البروكسي الخاص بك أكثر موثوقية.</string>
     <string name="ai_account">وجود عنوان في بلد مدعوم لا يغيّر شروط الخدمة؛ فقد تقيّد الحساب.</string>
     <string name="ai_means">تعني كلمة «يعمل» أن الخدمة تسمح لهذا العنوان بالدخول. لا يسجّل التطبيق الدخول إلى حسابك.</string>
-    <string name="ai_asking">جارٍ سؤال الخدمات…</string>
+    <string name="ai_asking">جارٍ فحص الخدمات…</string>
 </resources>

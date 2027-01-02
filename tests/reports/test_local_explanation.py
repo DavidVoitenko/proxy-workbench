@@ -536,6 +536,17 @@ class LocalExplanationTests(unittest.TestCase):
             self.assertEqual(le.main([]), 2)
             self.assertEqual(le.main(['--status', '--code', 'HTTP_403']), 2)
 
+    def test_our_own_words_pass_the_check_for_unsafe_advice(self):
+        from proxy_workbench.reports import local_ollama
+        for code, category in le.FAILURE_CATALOG.items():
+            for lang in le.LANGUAGES:
+                for option in local_ollama.options(code, category, lang).values():
+                    with self.subTest(code=code, lang=lang):
+                        self.assertIsNone(le.validate_explanation_output(option, code=code, category=category)[1], option)
+        for advice in ('Настройте обход блокировки.', 'Чтобы открыть сайт, обойдите проверку в обход правил.'):
+            self.assertEqual(le.validate_explanation_output(
+                {'probable_cause': 'Сайт отказал.', 'safe_hint': advice})[1], 'unsafe_output')
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -23,14 +23,14 @@
     <string name="discreet_delay_now">Дереу</string>
     <string name="discreet_delay_1m">1 минуттан кейін</string>
     <string name="discreet_delay_5m">5 минуттан кейін</string>
-    <string name="discreet_lock_note">Құлыптаулы кезде қосылым, жылдам баптаулар түймесі және хабарландыру түймелері жұмыс істей береді. Беттер ашық қолданбалар тізімінде ешқашан көрсетілмейді.</string>
+    <string name="discreet_lock_note">Құлыптаулы кезде қосылым, жылдам баптаулар түймесі және хабарландыру түймелері жұмыс істей береді. Беттер соңғы қолданбалар тізімінде ешқашан көрсетілмейді.</string>
     <string name="discreet_locked_title">Құлыптаулы</string>
     <string name="discreet_locked_hint">Жалғастыру үшін телефон құлпын ашыңыз.</string>
     <string name="discreet_unlock">Құлыпты ашу</string>
     <string name="discreet_erase_section">Деректерді өшіру</string>
-    <string name="discreet_erase_hint">Осы телефондағы сақталған қосылымдарды, баптауларды, тізімдер мен есептерді өшіріп, қолданбаны орнатқаннан кейінгі күйіне қайтарыңыз.</string>
+    <string name="discreet_erase_hint">Осы телефондағы сақталған барлық қосылымды, баптауды, тізімдер мен есептерді өшіріп, қолданбаны орнатқаннан кейінгідей жабу.</string>
     <string name="discreet_erase_button">Бәрін өшіру</string>
-    <string name="discreet_erase_ask">Осы телефондағы сақталған қосылымдарды, баптауларды, тізімдер мен есептерді өшіріп, қолданбаны бастапқы күйіне қайтару керек пе? Мұны болдырмау мүмкін емес.</string>
+    <string name="discreet_erase_ask">Осы телефондағы сақталған барлық қосылымды, баптауды, тізімдер мен есептерді өшіріп, қолданбаны жабу керек пе? Мұны қайтару мүмкін емес.</string>
     <string name="discreet_erase_yes">Өшіру</string>
     <string name="discreet_channel">Фондық қызмет</string>
     <string name="discreet_note_on">Белсенді</string>

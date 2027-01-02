@@ -471,5 +471,51 @@ source = {...fresh, countries: {}, median_ms: {}, iphone_profiles: {sing_box: 20
 assert((await send('/country', 'ru')).caption.includes(DIALOG.ru.no_countries));
 source = fresh;
 
+// An old list names the button that stands below it, on every card that says so.
+const again = m => buttons(m).filter(b => plain(b.text) === DIALOG.ru.refresh_again).map(b => b.callback_data);
+for (const [stamp, expected] of [[fresh.checked_at, []], ['2020-01-01T00:00:00Z', null]]) {
+  sdk.cache.clear();
+  source = {...fresh, checked_at: stamp};
+  for (const action of ['iphone', 'country', 'country:1', 'country:DE', 'qr', 'qr:DE']) {
+    const m = await send(action, 'ru');
+    assert.equal(m.caption.includes(DIALOG.ru.stale), !expected, action);
+    same(again(m), expected || [action]);
+  }
+}
+source = {...fresh, countries: {...fresh.countries}, median_ms: {DE: true, NL: '1e309', FR: 1e50, GB: 15.9, JP: 51}};
+delete source.countries.IT;
+sdk.cache.clear();
+same(buttons(await send('fast')).filter(b => /^country:/.test(b.callback_data)).map(b => b.callback_data), ['country:JP']);
+// The flag of Italy is not the letters inside of "United Kingdom".
+for (const text of ['>🇮🇹', '/country 🇮🇹', '/country ' + 'x'.repeat(60)]) {
+  const m = await send(text);
+  assert(m.caption.includes(DIALOG.en.missing) && !buttons(m).some(b => /^country:/.test(b.callback_data)), text);
+}
+// A greeting or a complaint is not a country that left the list, even without a list.
+for (const text of ['Привет', 'не работает', 'iPhone', 'спасибо!']) {
+  const m = await send('>' + text, 'ru');
+  assert(m.caption.includes(DIALOG.ru.intro) && buttons(m).some(b => b.callback_data === 'help'), text);
+}
+assert((await send('>Зимбабве', 'ru')).caption.includes(DIALOG.ru.missing));
+source = 'offline';
+sdk.cache.clear();
+assert((await send('>привет', 'ru')).caption.includes(DIALOG.ru.intro));
+assert((await send('>Германия', 'ru')).caption.includes(DIALOG.ru.unavailable));
+source = fresh;
+sdk.cache.clear();
+// One tap from every card to the choice of a friend.
+for (const action of ['iphone', 'country:DE', 'android', 'desktop']) {
+  assert(buttons(await send(action)).some(b => b.text === DIALOG.en.share && b.url?.startsWith('https://t.me/share/url?')), action);
+}
+// An address of the app that cannot be read for a moment does not take the button out of the menu.
+{
+  const id = ++counter, get = sdk.kv.get;
+  await send('language:DE', 'ru', id);
+  sdk.kv.get = async () => { throw Error(); };
+  await send('/start', 'ru', id);
+  sdk.kv.get = get;
+  assert.equal(menus.get(id).web_app.url, rootUrl + '?lang=de');
+}
+
 assert(slowest < 3000);
 console.log('24 locales, SDK handlers, QR, errors, profile, sharing OK. Slowest mocked call:', Math.ceil(slowest), 'ms');

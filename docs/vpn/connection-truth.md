@@ -8,7 +8,7 @@ The page says only what the app has measured. If nobody could find something out
 
 | On the page | What it means |
 | --- | --- |
-| **Sites see Germany, not you** or **Your address is hidden** | The app asked an outside service directly and through the server. The two addresses differ. |
+| **Sites see [country], not you** or **Your address is hidden** | The app asked an outside service directly and through the server. The two addresses differ. |
 | **Sites in the browser do not see your address** | The same, but **Entire computer** is off. Calls in the browser and programs that do not follow the system setting go past the server. |
 | **Checking whether sites see your address…** | The answer takes up to 40 seconds. |
 | **Could not find out whether sites see your address** | The service did not answer, or the server is Cloudflare WARP, where its answer proves nothing. |
@@ -26,8 +26,7 @@ The tick counts at once, also for a connection that is running. Sites that are o
 close, because they see your address. While the tick is set, nothing opens without a server. The same is true for **Double**
 and **Through Tor**: a single server does not go on while the app looks for a pair.
 
-- Only you open the internet again: with **Disconnect**, or by unticking the box. A fault, a cancelled search, a restart
-  and settings taken from a file do not.
+- Only you open the internet again: with **Disconnect**, or by unticking the box. A fault, a cancelled search and a restart do not. Importing settings from your own backup file replaces saved checkboxes, including **Always hide my address**.
 - In another network the app first asks what sites see behind your server. For a second or two nothing opens.
 - The mode **Everything except** waits: your exceptions go through the server as well. They stay in your list.
 - **Why does this site not open?** and similar checks go past the server. The app asks you first each time. A local proxy
@@ -52,20 +51,19 @@ press **Disconnect**, also after a restart. Sites may see your address then, bec
 
 ## Games and calls
 
-Games and calls use another kind of traffic (UDP). After connecting, the app sends a small question through the server.
+Games and calls use another kind of traffic (UDP). After connecting, the app sends a small question through the server. Open **All ways and settings → Speed and cleanliness** to see the result.
 
-- **They work**: an answer came back.
-- **They do not get through** or **This server would not let them through**: the server cannot carry them, or three
-  services stayed silent twice.
-  **Another server** tries the other working servers and stays with the first that lets games and calls through.
-- **Could not find out**: the question could not be asked.
+- **Games and calls: they work**: an answer came back and **Entire computer** is on.
+- **Games and calls: they work once you turn on “Entire computer”**: an answer came back, but **Entire computer** is off.
+- **Games and calls: they do not get through** or **Games and calls: this server would not let them through**: the server cannot carry them, or three services stayed silent twice.
+  **Another server** (shown when you have more than one server and are not using **I choose it myself**) tries the other working servers and stays with the first that lets games and calls through. If none passes, the line changes to **Games and calls: none of the working servers lets them through**.
 
 Without **Entire computer** a game goes past the server, so it may work although the server would not let it through. The app does not change to a better
 server by itself while a call or a game is running through the present one. A dead server is replaced at once.
 
 ## Torrents
 
-Open **All ways and settings → For torrents: hide my address from the others**. It needs a server or a VPN link of your
+Open **All ways and settings → For torrents: hide my address from the others** (shown where **Entire computer** is supported) and press **Connect for torrents**. It needs a server or a VPN link of your
 own, because the owner of a free server would answer for your download. The app connects the entire computer. If the
 system does not allow that, the app does not connect for torrents at all. If the server stops answering, the internet closes.
 

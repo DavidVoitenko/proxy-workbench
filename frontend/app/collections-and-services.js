@@ -122,7 +122,7 @@ async function loadCollectionMembers(collectionId, at = collectionsState.offset,
     const input = $('collection-input');
     const {detailId, drafts} = collectionsState;
     if (input && detailId && input.value) drafts.set(detailId, input.value);
-    if (input && detailId) input.value = drafts.get(collectionId) || '';
+    if (input && detailId !== null) input.value = drafts.get(collectionId) || '';
     drafts.delete(collectionId);
     if (search) search.value = '';
     if (overlap) overlap.value = 'all';

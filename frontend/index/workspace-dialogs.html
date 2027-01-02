@@ -23,7 +23,7 @@
       <strong id="view-pair-overlap"></strong>
       <div id="view-pair-counts" class="imp-counters"></div>
       <div id="view-pair-table"></div>
-      <p class="hint" data-i18n="viewPair.note">Latency uses recorded measurements only. The CSV omits names, filters and addresses.</p>
+      <p class="hint" data-i18n="viewPair.note">Latency uses only rows with a recorded value. P95 is the time at or below which 95% of those measurements fall. CSV omits names, filters and addresses.</p>
     </div>
     <details id="view-pair-settings">
       <summary data-i18n="viewPair.settings">Differences in filters and columns</summary>
@@ -123,8 +123,8 @@
       </label>
       <label><span data-i18n="restoreList.scope">Copy to a private list</span>
         <select id="restore-list-scope">
-          <option value="missing" data-i18n="restoreList.onlyMissing">Only those still missing from the original</option>
-          <option value="all" data-i18n="restoreList.all">All available addresses removed in this import</option>
+          <option value="missing" data-i18n="restoreList.onlyMissing">Still missing from the original</option>
+          <option value="all" data-i18n="restoreList.all">All available removals</option>
         </select>
       </label>
     </div>
@@ -188,7 +188,7 @@
       <button type="button" class="button light" id="activity-close" data-i18n="common.close">Close</button>
     </div>
     <div id="activity-browse">
-      <p class="hint" data-i18n="activity.hint">The last 50 actions are kept locally. Times are local. Search by action, date or count.</p>
+      <p class="hint" data-i18n="activity.hint">The last 50 actions are kept locally. Search by action, local date or count.</p>
       <div class="field-grid" id="activity-controls">
         <label><span data-i18n="activity.search">Search history</span>
           <input type="search" id="activity-search" autocomplete="off" maxlength="100">
@@ -200,7 +200,7 @@
             <option value="tag" data-i18n="marksFile.tags">Tags</option>
             <option value="note" data-i18n="results.note">Note</option>
             <option value="edit" data-i18n="activity.edit">Card edits</option>
-            <option value="import" data-i18n="activity.import">Imports</option>
+            <option value="import" data-i18n="activity.import">Mark import</option>
             <option value="exclusion" data-i18n="activity.exclusion">Exclusions</option>
             <option value="job" data-i18n="activity.job">Jobs</option>
           </select>
@@ -208,8 +208,8 @@
         <label><span data-i18n="activity.state">Status</span>
           <select id="activity-state">
             <option value="" data-i18n="activity.any">All</option>
-            <option value="review" data-i18n="activity.review">Reviewable</option>
-            <option value="undone" data-i18n="activity.undone">Undone</option>
+            <option value="review" data-i18n="activity.review">Undo available for review</option>
+            <option value="undone" data-i18n="activity.undone">Already undone</option>
             <option value="record" data-i18n="activity.record">Record only</option>
           </select>
         </label>
@@ -251,7 +251,7 @@
     <div class="dialog-heading">
       <h2 id="marks-title" data-i18n="marksFile.preview">Review mark import</h2>
     </div>
-    <p class="hint" data-i18n="marksFile.merge">Favorites and tags are added. Existing marks are kept. No checks are started.</p>
+    <p class="hint" data-i18n="marksFile.merge">Favorites and tags will be added to your lists. Nothing is deleted. This does not start a check.</p>
     <fieldset id="marks-fields">
       <legend data-i18n="marksFile.fields">Fields to restore</legend>
       <label class="check-label"><input type="checkbox" id="marks-favorite" checked><span data-i18n="personal.favorite">Favorites</span></label>
@@ -335,7 +335,7 @@
           <small id="edit-length" class="hint"></small>
         </fieldset>
         <div id="edit-conflict" hidden>
-          <p data-i18n="edit.conflict">These marks changed in another window. Review the saved version before continuing.</p>
+          <p data-i18n="edit.conflict">The saved version has changed. Check the latest marks below.</p>
           <div id="edit-latest"></div>
           <div class="button-row">
             <button type="button" class="button light chip" id="edit-keep" data-i18n="edit.keep">Keep my edits</button>

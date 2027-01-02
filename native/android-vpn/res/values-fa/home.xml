@@ -15,9 +15,9 @@
     <string name="face_home_connecting">در حال پیدا کردن سرور</string>
     <string name="face_progress">%1$s از %2$s</string>
     <string name="face_way_title">سرورهای رایگان</string>
-    <string name="face_way_fast">متوجه شدم، وصل شوید</string>
-    <string name="face_download">دریافت</string>
-    <string name="face_upload">ارسال</string>
+    <string name="face_way_fast">متوجه شدم، اتصال</string>
+    <string name="face_download">دانلود</string>
+    <string name="face_upload">آپلود</string>
     <string name="face_exit">از نگاه سایت‌ها، شما در %1$s هستید.</string>
     <string name="face_home_weak">اتصال ضعیف است؛ در حال اتصال دوباره</string>
     <string name="face_home_stopped">هنوز اتصال برقرار نشد</string>
@@ -46,8 +46,8 @@
     <string name="face_silent">سرورها بررسی شدند: %1$s. فعلاً هیچ‌کدام کار نمی‌کند.</string>
     <string name="face_near">اخیراً پاسخ داده</string>
     <string name="face_server">سرور %1$s</string>
-    <string name="face_star">اول این را امتحان کنید</string>
-    <string name="face_unstar">دیگر اول این را امتحان نکنید</string>
+    <string name="face_star">اول این سرور امتحان شود</string>
+    <string name="face_unstar">دیگر اول امتحان نشود</string>
     <string name="face_updating">فهرست‌ها در حال به‌روزرسانی‌اند و کشورهای بیشتری اضافه می‌شوند. فعلاً: %1$s</string>
     <string name="face_updated">فهرست‌ها در %1$s به‌روز شدند · کشورها: %2$s</string>
     <string name="face_counts">فعال: %1$s · در فهرست‌ها: %2$s</string>
@@ -61,10 +61,10 @@
     <string name="face_region_oceania">استرالیا و اقیانوسیه</string>
     <string name="face_region_africa">آفریقا</string>
     <string name="face_widened">فعلاً هیچ سروری با نام این کشور کار نمی‌کند.</string>
-    <string name="face_checking_rest">در حال پرس‌وجو از سرورهای بی‌نام کشور: %1$s از %2$s</string>
+    <string name="face_checking_rest">در حال بررسی سرورهای بدون نام کشور: %1$s از %2$s</string>
     <string name="face_found_opening">سروری پیدا شد. در حال باز کردن سایت از راه آن</string>
     <string name="face_found">سرورهای پیدا‌شده: %1$s</string>
-    <string name="face_more">سرورهای بیشتری اینجا پیدا کنید</string>
+    <string name="face_more">پیدا کردن سرورهای بیشتر اینجا</string>
     <string name="face_more_busy">در حال جست‌وجوی بیشتر: %1$s از %2$s. اتصال شما برقرار می‌ماند.</string>
     <string name="face_now">همین حالا بررسی شد</string>
     <string name="face_ago_minutes">%1$s دقیقه پیش بررسی شد</string>

@@ -36,7 +36,7 @@
     <string name="apps_reconnect">Збережено. Щоб це запрацювало, відключіться й підключіться знову.</string>
     <string name="apps_refused">Цей застосунок не можна лишити без VPN: %1$s.</string>
     <string name="apps_search">Знайти застосунок</string>
-    <string name="auto_lead">VPN вмикатиметься сам, навіть після перезапуску.</string>
+    <string name="auto_lead">Якщо VPN потрібен у всіх мережах, в Android можна ввімкнути «Постійна VPN».</string>
     <string name="auto_open">Відкрити налаштування Android</string>
     <string name="auto_step_gear">Натисніть на шестерню поруч із Workbench VPN</string>
     <string name="auto_step_switch">Увімкніть «Постійна VPN»</string>
@@ -71,7 +71,7 @@
     <string name="entry_expired">Термін завдання, схоже, закінчився. Запитайте, чи воно ще потрібне.</string>
     <string name="entry_hint">Вставте посилання, яке вам надіслали. Телефон перевірить свою мережу й підготує відповідь.</string>
     <string name="entry_network">Цей телефон звернеться з вашої мережі до кількох відомих сайтів. Продовжити?</string>
-    <string name="entry_show">Цей код можна зняти камерою</string>
+    <string name="entry_show">Цей код можна відсканувати камерою</string>
     <string name="entry_target">Цей телефон звернеться з вашої мережі до %1$s і кількох відомих сайтів. Продовжити?</string>
     <string name="entry_title">Мене попросили перевірити</string>
     <string name="entry_vpn">Увімкнено VPN, перевірка була б хибною. Вимкніть його й повторіть.</string>
@@ -80,7 +80,7 @@
     <string name="error_codes">Для кодів це забагато. Виберіть менше серверів або надішліть файл.</string>
     <string name="error_file">Файл пошкоджено або змінено дорогою. Попросіть передати його ще раз.</string>
     <string name="error_generic">Не вийшло. Повторіть.</string>
-    <string name="error_key">Це не схоже на посилання сервера. Скопіюйте його ще раз, від першої літери до останньої.</string>
+    <string name="error_key">Це не схоже на посилання на сервер. Скопіюйте його ще раз, від першої літери до останньої.</string>
     <string name="error_key_kind">Застосунок не підтримує такий вид сервера. Попросіть інше посилання в того, хто його дав.</string>
     <string name="error_mirrors">Застосунок не вдалося завантажити нізвідки. Спочатку підключіться або повторіть пізніше.</string>
     <string name="error_newer">Це зроблено в новішій версії. Оновіть застосунок.</string>
@@ -105,7 +105,7 @@
     <string name="give_app_share">Надіслати застосунок</string>
     <string name="give_closed">Сторінку закрито.</string>
     <string name="give_codes">Показати коди серверів</string>
-    <string name="give_codes_hint">На іншому телефоні відкрийте «Ще» → «Власний проксі» та натисніть кнопку сканування</string>
+    <string name="give_codes_hint">На іншому телефоні відкрийте «Ще» → «Власний сервер або проксі» та натисніть кнопку сканування</string>
     <string name="give_hotspot">Налаштування мережі</string>
     <string name="give_keys_hint">Цей сервер залишиться в людини, доки ви не зміните пароль на самому сервері.</string>
     <string name="give_no_network">Увімкніть Wi-Fi або точку доступу, щоб інший телефон міг підключитися до цього.</string>
@@ -136,7 +136,7 @@
     <string name="health_stopped_more">Підключіться знову.</string>
     <string name="health_stranger">Сервер незнайомця: не вводьте паролі й дані карток</string>
     <string name="health_unclear">З’єднання не підтверджено</string>
-    <string name="home_no_keys">Натисніть, і застосунок сам знайде дієвий спосіб</string>
+    <string name="home_no_keys">Натисніть, і застосунок сам знайде спосіб підключитися</string>
     <string name="interrupted">Роботу зупинено, бо ви вийшли із застосунку. Запустіть її знову.</string>
     <string name="invite_paste">Вставити запрошення</string>
     <string name="key_chosen">Сервер вибрано. Натисніть «Підключити».</string>
@@ -217,7 +217,7 @@
     <string name="trouble_no_network">Немає мережі. Увімкніть Wi-Fi або мобільний інтернет.</string>
     <string name="trouble_no_internet">Мережа є, але інтернет не відповідає.</string>
     <string name="trouble_sign_in">Ця мережа спершу просить увійти на своїй сторінці. Після цього пошук почнеться сам.</string>
-    <string name="trouble_only_approved">У цій мережі зараз відкриваються лише дозволені сайти.</string>
+    <string name="trouble_only_approved">У цій мережі зараз відкриваються лише дозволені сайти. У мобільній мережі іноді допомагає один раз увімкнути й вимкнути режим польоту.</string>
     <string name="trouble_country_silent">Жоден сервер цієї країни зараз не відповідає.</string>
     <string name="trouble_servers_silent">Жоден сервер зараз не відповідає.</string>
     <string name="trouble_blocked">Інтернет працює, але ця мережа блокує все, що ми спробували.</string>
@@ -228,12 +228,12 @@
     <string name="trouble_damaged">Збережені сервери не читаються.</string>
     <string name="trouble_unknown">Не вдалося підключитися.</string>
     <string name="help_retry">Спробувати ще раз</string>
-    <string name="help_sign_in">Увійдіть у мережу</string>
+    <string name="help_sign_in">Увійти в мережу</string>
     <string name="help_other_network">Вибрати іншу мережу</string>
     <string name="help_fastest">Узяти найшвидшу країну</string>
-    <string name="help_ask_friend">Попросити близького поділитися</string>
-    <string name="help_own_server">Власний проксі</string>
-    <string name="help_allow_others">Використати загальні сервери</string>
+    <string name="help_ask_friend">Попросити близьку людину поділитися</string>
+    <string name="help_own_server">Власний сервер або проксі</string>
+    <string name="help_allow_others">Використовувати публічні сервери</string>
     <string name="help_settings">Відкрити налаштування VPN</string>
     <string name="help_reset">Видалити й почати заново</string>
     <string name="step_network">Перевіряємо мережу</string>
@@ -266,7 +266,7 @@
     <string name="note_blocked_dns">Трафік заблоковано до перевірки DNS.</string>
     <string name="note_blocked_manual">Трафік заблоковано до ручного підключення.</string>
     <string name="note_blocked_retry">Трафік заблоковано, повтор через 15 хв.</string>
-    <string name="note_check_apps">Перевірте застосунки, пул і дозвіл. Трафік іде як звичайно.</string>
+    <string name="note_check_apps">Перевірте застосунки, пул і дозвіл. Трафік іде як зазвичай.</string>
     <string name="note_check_failed">Помилка перевірки.</string>
     <string name="note_check_keys">Перевірте дозвіл і свої сервери.</string>
     <string name="note_check_pool">Перевірте дозвіл і збережений пул.</string>
@@ -298,7 +298,7 @@
     <string name="password_open">Відкрити</string>
     <string name="password_title">Потрібен пароль</string>
     <string name="pool_active">Активний сервер: №%1$s</string>
-    <string name="pool_apps_inside">Решта трафіку йде як звичайно. Під VPN лише ці застосунки</string>
+    <string name="pool_apps_inside">Решта трафіку йде як зазвичай. Під VPN лише ці застосунки</string>
     <string name="pool_apps_outside">Без VPN</string>
     <string name="pool_backup">Якщо перевірка DNS не пройде, автоматично переходити до інших серверів цього пулу по черзі</string>
     <string name="pool_cancel_switch">Скасувати перехід</string>
@@ -366,7 +366,7 @@
     <string name="pool_phrase_length">Потрібно від 16 до 128 символів</string>
     <string name="pool_phrase_wrong">Неправильна фраза або файл пошкоджено</string>
     <string name="pool_protected">Захищений пул</string>
-    <string name="pool_proven">DNS підтверджено без VPN у цьому сеансі. Під час підключення його перевірять через тунель.</string>
+    <string name="pool_proven">DNS підтверджено без VPN у цьому сеансі. Підключення перевірить його через тунель.</string>
     <string name="pool_queued">У черзі</string>
     <string name="pool_reading">Читаємо файл…</string>
     <string name="pool_reconnect">Перепідключити й перевірити</string>
@@ -381,7 +381,7 @@
     <string name="pool_servers">Сервери пулу</string>
     <string name="pool_split">Лише вибрані застосунки на цей сеанс</string>
     <string name="pool_split_connect">Підключити вибрані</string>
-    <string name="pool_split_note">Через VPN підуть лише ці застосунки. Решта трафіку йде як звичайно, без захисту й блокування. Підтвердження діє 5 хвилин.</string>
+    <string name="pool_split_note">Через VPN підуть лише ці застосунки. Решта трафіку йде як зазвичай, без захисту й блокування. Підтвердження діє 5 хвилин.</string>
     <string name="pool_split_title">VPN на один сеанс</string>
     <string name="pool_state_changed">Стан VPN змінився. Перевірте вибраний сервер</string>
     <string name="pool_switch">Перемкнути сервер</string>
@@ -391,7 +391,7 @@
     <string name="pool_switch_title">Перевірка сервера без відключення VPN</string>
     <string name="pool_switch_to">Вибрано №%1$s</string>
     <string name="pool_title">Пул своїх серверів</string>
-    <string name="pool_traffic">Типово через VPN ідуть IPv4 та IPv6 усіх інших застосунків. Після відключення трафік іде як звичайно.</string>
+    <string name="pool_traffic">Типово через VPN ідуть IPv4 та IPv6 усіх інших застосунків. Після відключення трафік іде як зазвичай.</string>
     <string name="pool_unlock">Розшифрувати</string>
     <string name="pool_unlocked">Захищений файл розшифровано.</string>
     <string name="pool_unreadable">Збережений пул не читається. Натисніть «Видалити пул», потім відкрийте файл знову.</string>
@@ -435,7 +435,7 @@
     <string name="region_tr_southeast">Південно-Східна Анатолія</string>
     <string name="report_choose">Виберіть…</string>
     <string name="report_country">Країна</string>
-    <string name="report_exact">Ось усе, що може піти з телефону, до останньої літери:</string>
+    <string name="report_exact">Ось усе, що може бути надіслано з телефону, до останньої літери:</string>
     <string name="report_github">GitHub — відкритий сайт. Він отримає текст одразу, щойно відкриється сторінка. Усі побачать його поруч з іменем вашого облікового запису, а копії залишаться й після видалення.</string>
     <string name="report_hint">Короткий текст без адрес та імен допоможе іншим. Без вас він нікуди не надішлеться.</string>
     <string name="report_home">Домашній</string>
@@ -472,14 +472,14 @@
     <string name="saved">Збережено.</string>
     <string name="scan_again">Код прочитано з помилкою. Покажіть його ще раз.</string>
     <string name="scan_allow">Дозволити камеру</string>
-    <string name="scan_broken">Камера не відкрилася. Закрийте інші застосунки з камерою або виберіть картинку з кодом.</string>
+    <string name="scan_broken">Камера не відкрилася. Закрийте інші застосунки з камерою або виберіть зображення з кодом.</string>
     <string name="scan_hint">Наведіть камеру на QR-код.</string>
     <string name="scan_left">Залишилося показати: %1$s.</string>
-    <string name="scan_nothing">На картинці не знайшовся QR-код. Виберіть чіткішу.</string>
+    <string name="scan_nothing">На зображенні не знайшлося QR-коду. Виберіть чіткіше.</string>
     <string name="scan_other">Цей код з іншого набору. Показуйте коди одного набору.</string>
     <string name="scan_permission">Камера працює лише на цій сторінці. Знімки не зберігаються.</string>
-    <string name="scan_picture">Вибрати картинку з кодом</string>
-    <string name="scan_refused">Камеру заборонено. Дозвольте її в налаштуваннях Android або виберіть картинку з кодом.</string>
+    <string name="scan_picture">Вибрати зображення з кодом</string>
+    <string name="scan_refused">Камеру заборонено. Дозвольте її в налаштуваннях Android або виберіть зображення з кодом.</string>
     <string name="scan_series">Прочитано кодів: %1$s з %2$s.</string>
     <string name="scan_settings">Відкрити налаштування</string>
     <string name="scan_view">Зображення з камери</string>
@@ -538,7 +538,7 @@
     <string name="usb_cost">Оператор може врахувати більше трафіку й стягнути плату. Проксі зупиниться, якщо згорнути застосунок або втратити мережу.</string>
     <string name="usb_domain">Домен без https://</string>
     <string name="usb_expired">Час вийшов</string>
-    <string name="usb_forward">Для ручного перенаправлення замість SERIAL укажіть серійний номер USB</string>
+    <string name="usb_forward">Для ручного переспрямування замість SERIAL укажіть серійний номер USB</string>
     <string name="usb_forward_remove">Після зупинки приберіть порт на комп’ютері</string>
     <string name="usb_hidden">пароль приховано</string>
     <string name="usb_hint">Для свого HTTPS-сервісу, коли VPN вимкнено</string>
@@ -554,7 +554,7 @@
     <string name="usb_password">Пароль на сеанс</string>
     <string name="usb_phone_port">Порт телефону для перевірки на комп’ютері</string>
     <string name="usb_proxy">HTTP-проксі на комп’ютері. PORT видасть ADB</string>
-    <string name="usb_reminder">Приберіть ручне перенаправлення ADB на комп’ютері. Коли мобільна мережа повернеться, підтвердьте новий сеанс. Пароль зміниться.</string>
+    <string name="usb_reminder">Приберіть ручне переспрямування ADB на комп’ютері. Коли мобільна мережа повернеться, підтвердьте новий сеанс. Пароль зміниться.</string>
     <string name="usb_review">Перевірка призначення</string>
     <string name="usb_stop">Зупинити</string>
     <string name="usb_stopped">Проксі зупинено</string>
@@ -574,18 +574,18 @@
     <string name="why_block_page">Замість сайту провайдер показує сторінку про блокування.</string>
     <string name="why_check">Дізнатися</string>
     <string name="why_checking">Перевіряємо %1$s, це до півтори хвилини</string>
-    <string name="why_dns_poisoned">Мережа підсовує хибну адресу цього сайту.</string>
+    <string name="why_dns_poisoned">Мережа видає хибну адресу цього сайту.</string>
     <string name="why_host">Адреса сайту</string>
     <string name="why_ip_blocked">Мережа блокує адресу цього сайту. Його можна відкрити через сервер за кордоном.</string>
     <string name="why_likely">Найімовірніше, це так, але з одного телефону цього не довести.</string>
     <string name="why_offline">Інтернету немає. Перевірте Wi-Fi, мобільний зв’язок або баланс і повторіть.</string>
     <string name="why_ok">Звідси сайт відкривається. Якщо браузер показує помилку, оновіть сторінку або спробуйте інший браузер.</string>
     <string name="why_other">Інші способи</string>
-    <string name="why_quic_blocked">Сайт відкривається, але мережа блокує швидке з’єднання QUIC. Відео й дзвінки можуть починатися довше.</string>
+    <string name="why_quic_blocked">Сайт відкривається, але мережа блокує швидке з’єднання QUIC. Відео й дзвінки можуть запускатися повільніше.</string>
     <string name="why_redirect">Сайт веде на %1$s, тому результат стосується цієї адреси.</string>
     <string name="why_site_rate_limited">Мережа ні до чого: сайт отримав забагато запитів із цієї адреси. Зачекайте або змініть IP-адресу.</string>
     <string name="why_site_refused">Мережа ні до чого: сам сайт не приймає вашу адресу. Змініть IP-адресу.</string>
-    <string name="why_sni_blocked">Мережа впізнає цей сайт за іменем і обриває з’єднання.</string>
+    <string name="why_sni_blocked">Мережа впізнає цей сайт за назвою і обриває з’єднання.</string>
     <string name="why_throttled">Сайт починає завантажуватися, але мережа обриває завантаження.</string>
     <string name="why_through">Відкрити через підключення</string>
     <string name="why_tls_intercepted">Хтось у цій мережі перехоплює захищені з’єднання замість сайту. Не вводьте тут паролі. Підключіться через сервер або змініть мережу.</string>
@@ -619,7 +619,7 @@
     <string name="speed_normal">нормально</string>
     <string name="speed_slow">повільно</string>
     <string name="proxies_title">Безкоштовні проксі</string>
-    <string name="proxies_lead">Знаходить проксі, які працюють зараз у браузері чи іншому застосунку.</string>
+    <string name="proxies_lead">Знаходить проксі, які працюють прямо зараз — для браузера чи іншого застосунку.</string>
     <string name="proxies_risk">Цими проксі керують незнайомі люди. Ніколи не вводьте через них паролі.</string>
     <string name="proxies_ask">Цими проксі керують незнайомі люди: вони бачать, які сайти ви відкриваєте, і можуть читати незахищені сторінки. Застосунок прочитає відкриті списки й перевірить адреси в них.</string>
     <string name="proxies_seen">Списки й самі проксі бачать вашу адресу.</string>
@@ -640,7 +640,7 @@
     <string name="proxies_connect">Підключитися через нього</string>
     <string name="proxies_copy">Скопіювати адресу</string>
     <string name="proxies_link">Скопіювати як посилання</string>
-    <string name="proxies_all">Скопіювати все</string>
+    <string name="proxies_all">Скопіювати всі</string>
     <string name="proxies_exit">Сайти бачать адресу %1$s.</string>
     <string name="proxies_none">Цього разу жоден проксі не відповів. Спробуйте ще раз трохи пізніше.</string>
     <string name="proxies_end">Усі адреси зі списків перевірено. Нові з’являться пізніше.</string>
@@ -665,8 +665,8 @@
     <string name="home_tor">Через Tor, %1$s</string>
     <string name="home_tor_offer">Спробувати також Tor?</string>
     <string name="warp_hint">Безкоштовний сервіс Cloudflare з маскуванням</string>
-    <string name="warp_ask">Безкоштовний сервіс Cloudflare. Додаток зареєструє там цей телефон без імені та адреси електронної пошти, замаскує підключення й знайде адресу, через яку відкриваються сайти.</string>
-    <string name="warp_ask_more">Cloudflare бачить вашу адресу й те, які сайти ви відкриваєте, і може повідомити вашу адресу сайтам, які обслуговує. Тому WARP не замінює сервер, який вас приховує. Автори цього додатка не мають стосунку до цієї компанії.</string>
+    <string name="warp_ask">Безкоштовний сервіс Cloudflare. Застосунок зареєструє там цей телефон без імені та адреси електронної пошти, замаскує підключення й знайде адресу, через яку відкриваються сайти.</string>
+    <string name="warp_ask_more">Cloudflare бачить вашу адресу й те, які сайти ви відкриваєте, і може повідомити вашу адресу сайтам, які обслуговує. Тому WARP не замінює сервер, який вас приховує. Автори цього застосунку не мають стосунку до цієї компанії.</string>
     <string name="warp_terms">Прочитати умови Cloudflare</string>
     <string name="warp_yes">Приймаю умови, підключити</string>
     <string name="warp_on">Ви прийняли умови. Якщо сервери не відповідають, під час пошуку буде перевірено WARP.</string>
@@ -686,7 +686,7 @@
     <string name="safe_now_off">Підключіться. Тут з’явиться інформація про те, що перевірено в цьому підключенні.</string>
     <string name="safe_now_none">Зараз немає робочого підключення, тому нічого не перевірено.</string>
     <string name="safe_at">Перевірено о %1$s</string>
-    <string name="safe_address">Перевірочний сайт побачив через VPN іншу IP-адресу</string>
+    <string name="safe_address">Тестовий сайт побачив через VPN іншу IP-адресу</string>
     <string name="safe_address_some">Через сервер проходять лише заблоковані сайти. Перевірка показала іншу IP-адресу</string>
     <string name="safe_address_bad">Сайти бачать вашу адресу</string>
     <string name="safe_address_wait">Ще не перевірено, яку адресу бачать сайти</string>
@@ -706,11 +706,11 @@
     <string name="safe_plain_stopped">Зупинено: %1$s.</string>
     <string name="safe_plain_raised">Натомість відкрито із шифруванням: %1$s.</string>
     <string name="safe_plain_ask">Поки ви не відключитеся, власники серверів, на які перемикатиметься VPN, зможуть читати й змінювати незашифровані сторінки, пошту та файли. Дозволити це?</string>
-    <string name="safe_plain_open_now">Відкривати, доки я не відключуся</string>
+    <string name="safe_plain_open_now">Відкрити до відключення</string>
     <string name="safe_page_text">Власник цього сервера міг би прочитати й змінити цю сторінку. Щоб відкрити її попри це, перейдіть у Workbench VPN на сторінку «Що захищено зараз».</string>
     <string name="safe_watch">Відключатися від сервера, який підмінює сайти</string>
     <string name="safe_watch_hint">Поки ви користуєтеся підключенням, застосунок кожні 5–10 хвилин перевіряє, чи справжні шість відомих сайтів.</string>
-    <string name="safe_watch_gone">Адреси, якими більше не користуються: %1$s.</string>
+    <string name="safe_watch_gone">Адрес, які більше не використовуються: %1$s.</string>
     <string name="safe_left">Сервер підмінював сайти</string>
     <string name="safe_left_more">Ми відключилися від нього. Сервери за цією адресою більше не використовуватимуться.</string>
     <string name="safe_left_doubt">Сервер показував несправжні сайти</string>
@@ -723,9 +723,9 @@
     <string name="safe_own_only">Без серверів інших людей</string>
     <string name="safe_closing">Якщо Android закриє застосунок</string>
     <string name="safe_unlocked">Сайти відкриватимуться без захисту</string>
-    <string name="safe_unlocked_hint">Увімкніть в Android «Блокувати підключення без VPN». Тоді застосунки, які ви залишили поза VPN, не матимуть доступу до інтернету.</string>
+    <string name="safe_unlocked_hint">Увімкніть в Android «Блокувати з’єднання без VPN». Тоді застосунки, які ви залишили поза VPN, не матимуть доступу до інтернету.</string>
     <string name="safe_locked">Сайти залишаться заблокованими</string>
-    <string name="safe_locked_hint">Android сам блокує підключення без VPN.</string>
+    <string name="safe_locked_hint">Android сам блокує з’єднання без VPN.</string>
     <string name="safe_limits">Чого це не приховує</string>
     <string name="safe_limits_hint">Власник сервера може бачити, які сайти й коли ви відвідуєте. Застосунок перевіряє лише кілька сайтів. Якщо браузер попереджає про сертифікат, зупиніться. Коли ви входите в обліковий запис, сайт упізнає вас. На деяких загальнодоступних серверах перевірку сертифікатів вимкнено, тому хтось у мережі міг би їх підмінити. Сервери, які ви додаєте самі й не позначаєте як загальнодоступні, вважаються вашими. Ці засоби захисту на них не діють.</string>
     <string name="safe_address_some_more">Інші сайти відкриваються напряму й можуть бачити вашу адресу.</string>
@@ -735,7 +735,7 @@
     <string name="safe_home_stopped">Сторінку без шифрування зупинено</string>
     <string name="safe_home_unclear">Не вдалося перевірити сайти</string>
     <string name="safe_unlocked_perhaps">Сайти можуть відкриватися без захисту</string>
-    <string name="guard_one">Стандартний</string>
+    <string name="guard_one">Звичайний</string>
     <string name="guard_one_hint">Один сервер. Сайти бачать сервер, а не вас. Власник сервера бачить адреси сайтів, які ви відкриваєте.</string>
     <string name="guard_two">Подвійний</string>
     <string name="guard_two_hint">Два сервери у двох країнах. Перший знає про вас, але не про сайти. Другий — навпаки. Працює повільніше.</string>
@@ -766,7 +766,7 @@
     <string name="guard_finding">Шукаємо два сервери</string>
     <string name="trouble_pair_kept">Іншої пари не знайшлося. Ви й далі користуєтеся попередньою парою.</string>
     <string name="guard_two_own_limits">Коли під час пошуку перевіряється ваш власний сервер, телефон також напряму звертається до Cloudflare (1.1.1.1 або www.iana.org), щоб порівняти адреси. Cloudflare може пов’язати вашу адресу з адресами серверів.</string>
-    <string name="guard_all_sites">Подвійний захист спрямовує через VPN усі сайти. Щоб використовувати його лише для заблокованих сайтів, спершу виберіть стандартний захист.</string>
+    <string name="guard_all_sites">Подвійний захист спрямовує через VPN усі сайти. Щоб використовувати його лише для заблокованих сайтів, спершу виберіть звичайний захист.</string>
     <string name="guard_route_unknown">Підключено два сервери. Не підтверджено, що діє подвійний захист.</string>
-    <string name="guard_only_two">Подвійний захист працює лише з двома серверами. Щоб підключитися так, спершу виберіть стандартний захист.</string>
+    <string name="guard_only_two">Подвійний захист працює лише з двома серверами. Щоб підключитися так, спершу виберіть звичайний захист.</string>
 </resources>

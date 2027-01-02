@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.AwayStore;
 import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.search.Finds;
 import org.proxyworkbench.vpn.search.Known;
@@ -45,6 +46,10 @@ final class CountryScreen extends Screen {
 
     /** A tap on a country: its page opens, and the search there begins at once unless the connection leads there already. */
     static void open(MainActivity app, String code) {
+        if (AwayStore.closed(app, code)) {
+            AwayStore.ask(app, code, () -> open(app, code));
+            return;
+        }
         if (!Model.asked(app)) {
             Model.hunt(app, code, null, false);
             return;

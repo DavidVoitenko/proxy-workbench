@@ -32,12 +32,12 @@
     <string name="closed_progress_lists">सर्वर सूचियाँ लोड हो रही हैं…</string>
     <string name="closed_progress_starting">सर्वर जाँच रहे हैं…</string>
     <string name="closed_progress_testing">सर्वर जाँच रहे हैं: %1$s/%2$s</string>
-    <string name="closed_two_servers">दो सर्वर लगातार चालू हों, तो यह उपलब्ध नहीं है।</string>
+    <string name="closed_two_servers">लगातार दो सर्वर चालू हों, तो यह उपलब्ध नहीं है।</string>
     <string name="closed_prepare_empty">इस नेटवर्क पर सर्वर सूचियाँ लोड नहीं हो सकीं। सामान्य नेटवर्क पर कोशिश करें।</string>
     <string name="closed_prepare_none">अभी जाँचे गए किसी भी सर्वर से जवाब नहीं मिला। बाद में या किसी दूसरे नेटवर्क पर कोशिश करें।</string>
     <string name="closed_help_section">और क्या मदद कर सकता है</string>
     <string name="closed_help_entry">बंद नेटवर्कों के लिए अपना सर्वर</string>
     <string name="closed_help_entry_hint">अपने नेटवर्क में निजी सर्वर ढूँढें</string>
-    <string name="closed_help_give">इंटरनेट के बिना ऐप दें</string>
+    <string name="closed_help_give">इंटरनेट के बिना ऐप साझा करें</string>
     <string name="closed_help_give_hint">फ़ाइल के रूप में भेजें या Wi-Fi से साझा करें</string>
 </resources>

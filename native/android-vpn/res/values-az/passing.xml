@@ -19,8 +19,8 @@
     <string name="past_offer">VPN aktiv olanda bunlar tez-tez işləmir</string>
     <string name="past_offer_more">Bunlar VPN-dən kənara buraxılsın? Bu xidmətlər adi ünvanınızı görəcək. Sonra “Daha çox” bölməsində dəyişə bilərsiniz.</string>
     <string name="apps_system">Sistem tətbiqlərini göstər</string>
-    <string name="apps_system_hint">Telefonun öz ikonu olmayan hissələri</string>
-    <string name="apps_none_more">İş profilindəki və ya ikinci sahədəki tətbiqlərin öz VPN ayarı var, ona görə bu siyahıda deyil.</string>
+    <string name="apps_system_hint">Telefonun öz nişanı olmayan hissələri</string>
+    <string name="apps_none_more">İş profilindəki və ya ikinci sahədəki tətbiqlərin öz VPN ayarı var, ona görə bu siyahıda yoxdur.</string>
     <string name="home_share">VPN-i televizorla paylaş</string>
     <string name="home_share_on">VPN paylaşılır</string>
 </resources>

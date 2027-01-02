@@ -304,6 +304,27 @@ class PublicationMixin:
                                                 if isinstance(scope.get('max_latency'), (int, float)) else None),
                                 allow_missing_identity=True)
 
+    def program_export(self, fmt, snapshot=None):
+        """Render only admitted rows from one pinned publication, in ranking order."""
+        from proxy_workbench.proxies.export import programs
+
+        if programs.resolve_program(fmt) is None:
+            return None, (404, dict(error='Неизвестный формат экспорта.'))
+        if snapshot is None:
+            snapshot = self.snapshot()
+        pub = self._summarize_publication(snapshot, time.time())
+        status = pub.status
+        if not status.get('published') or snapshot.status.get('published') is False:
+            return None, (409, dict(error='Нет опубликованного снимка экспорта.'))
+        if status.get('state') == 'error' or status.get('published_state') == 'error':
+            return None, (409, dict(error='Снимок экспорта завершился ошибкой.'))
+        empty = status.get('exported') == 0 or (not snapshot.rows and status.get('empty_export'))
+        if (status.get('stale') or snapshot.status.get('stale')) and not empty:
+            return None, (410, dict(error='Снимок экспорта устарел; выполните перепроверку.'))
+        rows = () if empty else (row for row in snapshot.rows
+                                 if isinstance(row, dict) and row.get('proxy') in pub.admitted)
+        return programs.render_program(fmt, rows), None
+
     def export_downloads(self, status=None):
         """Advertise files only for a coherent, non-stale published snapshot."""
         status = self.export_status() if status is None else status

@@ -22,9 +22,9 @@ MAX_PORTS = 64                              # Nodes of one Mieru link.
 SCHEMES = ('vless', 'vmess', 'trojan', 'ss', 'ssr', 'hysteria2', 'hy2', 'hysteria2+realm', 'hy2+realm',
            'hysteria2+realm+http', 'hy2+realm+http', 'hysteria', 'tuic', 'wireguard', 'wg', 'anytls', 'mierus',
            'mieru', 'socks5h', 'socks5', 'socks', 'https', 'http', 'ssh', 'awg', 'amneziawg',
-           'naive', 'naive+https', 'naive+quic')
+           'naive', 'naive+https', 'naive+quic', 'tt')
 _KINDS = {'hy2': 'hysteria2', 'wg': 'wireguard', 'https': 'http', 'socks': 'socks5', 'socks5h': 'socks5',
-          'awg': 'wireguard', 'amneziawg': 'wireguard', 'naive+https': 'naive', 'naive+quic': 'naive'}
+          'awg': 'wireguard', 'amneziawg': 'wireguard', 'naive+https': 'naive', 'naive+quic': 'naive', 'tt': 'trusttunnel'}
 _PORTS = {'ssh': 22, 'hysteria2': 443, 'tuic': 443, 'anytls': 443, 'wireguard': 51820, 'naive': 443}
 _XRAY = ('vless', 'vmess', 'trojan')
 _UTLS = (*_XRAY, 'anytls')
@@ -376,6 +376,100 @@ def _mieru_config(raw, name):
     return result
 
 
+#: Numbers of a TrustTunnel link: https://github.com/TrustTunnel/TrustTunnel/blob/master/DEEP_LINK.md
+_TRUST = {'version': 0, 'hostname': 1, 'address': 2, 'sni': 3, 'username': 5, 'password': 6, 'unchecked': 7,
+          'certificate': 8, 'protocol': 9, 'prefix': 11, 'name': 12, 'subscription': 14, 'secret': 15, 'hello': 16}
+#: How the hello of the client looks, by number. An empty name is a client that does not pose as a browser.
+_HELLOS = ('chrome', 'chrome', 'safari', 'firefox', 'android', 'none', 'none')
+
+
+def _trust_fields(raw):
+    """Values by number. Sizes are written as in QUIC, and an unknown number is passed over."""
+    result, at = {}, 0
+
+    def number():
+        nonlocal at
+        size = 1 << (raw[at] >> 6)
+        if at + size > len(raw):
+            raise ValueError
+        value, at = int.from_bytes(raw[at:at + size], 'big') & ((1 << 8 * size - 2) - 1), at + size
+        return value
+    while at < len(raw):
+        tag, size = number(), number()
+        if at + size > len(raw):
+            raise ValueError
+        result.setdefault(tag, []).append(raw[at:at + size])
+        at += size
+    return result
+
+
+def _trust_pin(der):
+    """Certificates one after another. A single one is pinned itself, of a chain the one that signs the others."""
+    rows, at = [], 0
+    while at < len(der):
+        extra = der[at + 1] & 127 if der[at + 1] > 127 else 0
+        size = 2 + extra + (int.from_bytes(der[at + 2:at + 2 + extra], 'big') if extra else der[at + 1])
+        if der[at] != 48 or at + size > len(der):
+            raise ValueError
+        rows.append(der[at:at + size])
+        at += size
+    return hashlib.sha256(rows[-1]).hexdigest()
+
+
+def _trust_link(text, name):
+    """`tt://?` and one packed row of fields. A server with several addresses gives a node for each."""
+    given = _trust_fields(decode(text))
+
+    def last(field, default=''):
+        return given[_TRUST[field]][-1].decode() if _TRUST[field] in given else default
+    if given.get(0) and int.from_bytes(given[0][-1], 'big') > 2:
+        raise UnblockError('unsupported_version')
+    if not all(_TRUST[field] in given for field in ('hostname', 'address', 'username', 'password')):
+        raise UnblockError('subscription_link' if _TRUST['subscription'] in given else 'invalid_credentials')
+    if _TRUST['prefix'] in given or _TRUST['secret'] in given:      # The server lets in only a hello marked with these.
+        raise UnblockError('unsupported_field', 'client-random')
+    protocol = given.get(_TRUST['protocol'], [b'\1'])[-1]
+    if protocol not in (b'\1', b'\2'):
+        raise UnblockError('unsupported_protocol')
+    host, sni = last('hostname'), last('sni')
+    o = {'type': 'trusttunnel', 'username': last('username'), 'password': last('password'), 'sni': sni or host,
+         'quic': protocol == b'\2', 'health-check': True,
+         'client-fingerprint': _HELLOS[given.get(_TRUST['hello'], [b'\0'])[-1][0]]}
+    if sni and sni != host:                 # The certificate still carries the real name.
+        o['name-cert-verify'] = host
+    if given.get(_TRUST['unchecked'], [b'\0'])[-1] == b'\1':
+        o['skip-cert-verify'] = True
+    elif given.get(_TRUST['certificate'], [b''])[-1]:
+        o['fingerprint'] = _trust_pin(given[_TRUST['certificate']][-1])
+    result = []
+    for item in dict.fromkeys(given[_TRUST['address']]):
+        server, number = endpoint(item.decode(), 443)
+        result.append(make({**o, 'server': server, 'port': number}, name or last('name') or host))
+        if len(result) == MAX_PORTS:
+            break
+    return result
+
+
+def _export_trust(node):
+    """The reverse of `_trust_link`. A pin has no place in the link, there the whole certificate stands."""
+    o = node.options
+    host = o.get('name-cert-verify') or o.get('sni') or node.server
+    server = f'[{node.server}]' if ':' in node.server else node.server
+    rows = [('version', b'\1'), ('hostname', host), ('address', f'{server}:{node.port}'),
+            ('sni', o['sni'] if o.get('sni') not in (None, host) else ''), ('username', o['username']),
+            ('password', o['password']), ('unchecked', b'\1' if o.get('skip-cert-verify') else b''),
+            ('protocol', b'\2' if o.get('quic') else b'\1'), ('name', node.name)]
+    if o.get('client-fingerprint', 'chrome') != 'chrome' or 'client-fingerprint' not in o and not o.get('quic'):
+        rows.append(('hello', bytes([{'safari': 2, 'firefox': 3, 'android': 4}.get(o.get('client-fingerprint'), 6)])))
+    result = b''
+    for field, value in rows:
+        value = value.encode() if type(value) is str else value
+        if value:
+            size = len(value).to_bytes(1, 'big') if len(value) < 64 else (len(value) | 1 << 14).to_bytes(2, 'big')
+            result += bytes([_TRUST[field]]) + size + value
+    return 'tt://?' + base64.urlsafe_b64encode(result).decode().rstrip('=')
+
+
 def _account(o, q, user):
     """The part before `@`. Passwords may hold a colon, so only the first one splits."""
     kind, plain = o['type'], unquote(user, errors='strict')
@@ -462,6 +556,8 @@ def _parse(text):
         modern.reality_flag(pairs)     # A duplicate parameter must not hide a required signature.
     if kind == 'ssr':
         return _ssr_link(body, name)
+    if kind == 'trusttunnel':
+        return _trust_link(query or body, name)
     if kind == 'mieru':
         return _mieru_config(decode(body), name)
     if kind == 'mierus':
@@ -675,6 +771,8 @@ def _export_ssr(node, q):
 
 def _export(node):
     o, kind, q = node.options, node.kind, {}
+    if kind == 'trusttunnel':
+        return _export_trust(node)
     if kind == 'vless':
         q['encryption'] = o.get('encryption', 'none')
         if 'flow' in o:
@@ -726,6 +824,10 @@ def _export(node):
 def _shared(options):
     """Options a link can state. Client-side tuning is not a part of the account."""
     o = {key: value for key, value in options.items() if key != 'smux'}
+    if o['type'] == 'trusttunnel':
+        o = {key: value for key, value in o.items() if key not in (
+            'max-connections', 'min-streams', 'max-streams', 'congestion-controller', 'cwnd', 'bbr-profile')}
+        o.update({'health-check': True, 'sni': o.get('sni') or o['server']})
     if 'grpc-opts' in o:
         o['grpc-opts'] = {'grpc-service-name': o['grpc-opts'].get('grpc-service-name')}
     if 'mkcp-opts' in o:

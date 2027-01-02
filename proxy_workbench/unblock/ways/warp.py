@@ -200,13 +200,17 @@ def account_paths(folder):
 
 
 def load_accounts(folder):
-    """Existing valid `(path, Account)` pairs in slot order."""
+    """Existing valid `(path, Account)` pairs in slot order. Raises while the password store is closed."""
     found = []
     for path in account_paths(folder):
-        with suppress(UnblockError):
+        try:
             account = load(path)
-            if account is not None:
-                found.append((path, account))
+        except UnblockError as exc:
+            if exc.code in ('vault_locked', 'vault_key_lost'):
+                raise                           # It exists. Nobody may register another one in its place.
+            continue
+        if account is not None:
+            found.append((path, account))
     return found
 
 

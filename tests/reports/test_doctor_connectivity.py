@@ -234,3 +234,8 @@ raise SystemExit(status)
         self.assertEqual((item['ok'], item['code'], item['params']['status']), (False, 'INTERNET_RESPONSE', 302))
         self.assertEqual(received, [REQUEST, REQUEST])
         self.assertFalse(self.keylog.exists())
+
+    def test_the_two_english_sentences_of_the_advice_stay_apart(self):
+        with patch('proxy_workbench.base.i18n.LANG', 'en'):
+            _, _, action = probe.advice('INTERNET_DNS')
+        self.assertIn('. One service', action)

@@ -93,6 +93,10 @@ MAX_LOOKBACK_DAYS = 400
 IN_MEMORY_RUN_HISTORY = 50
 #: Bound on how many times the planner may jump from a closed window to the next one.
 MAX_WINDOW_JUMPS = 64
+#: How many occurrences since the last run are looked at one by one: a week of every minute.
+MAX_OPEN_OCCURRENCES = 10_080
+#: A clock set back by less than this is an ordinary correction: no slot runs twice because of it.
+CLOCK_CORRECTION_S = 3600.0
 
 KIND_INTERVAL = 'interval'
 KIND_SLOTS = 'slots'
@@ -125,6 +129,10 @@ def read_system_signal(platform: str = sys.platform, sysfs: Path = Path('/sys/cl
 
 
 # ----------------------------------------------------------------- spec/store
+
+
+def _number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 @dataclass(frozen=True)
@@ -183,7 +191,8 @@ class ScheduleSpec:
         if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 1:
             raise ScheduleError('E_VALIDATION_FIELD', 'revision', 'ожидалось целое >= 1', 'expected an integer >= 1')
         if self.kind == KIND_INTERVAL:
-            if self.interval_minutes is None or self.interval_minutes <= 0 or self.interval_minutes > 1440:
+            # NaN passes both comparisons, and SQLite then keeps it as NULL.
+            if not _number(self.interval_minutes) or not 0 < self.interval_minutes <= 1440:
                 raise ScheduleError('E_VALIDATION_FIELD', 'interval_minutes',
                                     'ожидалось 0 < интервал <= 1440 минут',
                                     'expected 0 < interval <= 1440 minutes')
@@ -193,7 +202,7 @@ class ScheduleSpec:
                                 'kind=slots needs at least one slot')
         if not isinstance(self.max_catch_up, int) or self.max_catch_up < 1:
             raise ScheduleError('E_VALIDATION_FIELD', 'max_catch_up', 'ожидалось целое >= 1', 'expected an integer >= 1')
-        if self.wake_gap_s < 0 or self.catch_up_grace_s < 0:
+        if not all(_number(value) and value >= 0 for value in (self.wake_gap_s, self.catch_up_grace_s)):
             raise ScheduleError('E_VALIDATION_FIELD', 'wake_gap_s', 'ожидалось >= 0', 'expected >= 0')
         if self.dst_policy not in DST_POLICIES:
             raise ScheduleError('E_VALIDATION_FIELD', 'dst_policy',
@@ -915,6 +924,20 @@ class Scheduler:
         moments.sort()
         return moments[-keep:], len(moments), skipped, truncated
 
+    def _open_occurrences(self, spec: ScheduleSpec, tz: ZoneInfo, state: ScheduleState, now: float) -> int:
+        """Occurrences since the last run in the hours the owner left open.
+
+        ``missed`` raises an alert. A night that the owner closed is no miss.
+        """
+        base = state.last_run_at if state.last_run_at is not None else state.activated_at
+        if spec.kind == KIND_SLOTS:
+            moments, *_ = self._slot_candidates(spec, tz, base, now, sys.maxsize)
+        else:
+            moments, *_ = self._interval_candidates(spec, tz, base, now, MAX_OPEN_OCCURRENCES)
+        times = (datetime.fromtimestamp(item, tz) for item in moments)
+        return sum(in_windows(spec.windows, item, tz) and quiet_until(spec.quiet_hours, item, tz) is None
+                   for item in times)
+
     def _next_inside(self, spec: ScheduleSpec, tz: ZoneInfo, state: ScheduleState, after: float,
                      now: float) -> Optional[float]:
         """First planned instant after `after` that falls inside the windows. None if there is none."""
@@ -922,8 +945,17 @@ class Scheduler:
         if base is None:
             return None
         if spec.kind == KIND_SLOTS:
-            moment, _ = next_slots(tz, spec.slots, datetime.fromtimestamp(after, tz), spec.dst_policy)
-            return moment.timestamp() if moment else None
+            cursor = datetime.fromtimestamp(after, UTC)
+            for _ in range(MAX_WINDOW_JUMPS):
+                moment, _ = next_slots(tz, spec.slots, cursor, spec.dst_policy)
+                if moment is None or in_windows(spec.windows, moment, tz):
+                    return moment.timestamp() if moment else None
+                opened = windows_next_open(spec.windows, moment, tz)
+                if opened is None:
+                    return None
+                # A slot exactly at the opening counts; `next_slots` looks strictly after.
+                cursor = max(moment, opened.astimezone(UTC) - timedelta(microseconds=1))
+            return None
         step = spec.interval_s or 0.0
         if step <= 0:
             return None
@@ -980,6 +1012,14 @@ class Scheduler:
         if state.activated_at is None:
             state.activated_at = now
             self.store.save_state(spec.id, state)
+        # The clock of the computer was ahead and has been set right. An anchor in
+        # the future would keep the schedule silent until that day comes.
+        ahead = [name for name in ('last_run_at', 'activated_at')
+                 if (getattr(state, name) or 0) > now + CLOCK_CORRECTION_S]
+        if ahead:
+            for name in ahead:
+                setattr(state, name, now)
+            self.store.save_state(spec.id, state)
 
         if not spec.enabled:
             return Decision(spec.id, 'skip', REASON_DISABLED, now, next_run_at=state.next_run_at), []
@@ -993,7 +1033,10 @@ class Scheduler:
                 state.resume_at = None
                 self.store.save_state(spec.id, state)
         # A pause that expired on its own (quiet hours, budget reset) is lifted here.
-        if state.paused and state.resume_at is not None and now >= state.resume_at:
+        # Quiet hours also end when they were taken away or the clock was set back.
+        quiet_over = (state.pause_reason == REASON_PAUSED_QUIET
+                      and quiet_until(spec.quiet_hours, datetime.fromtimestamp(now, tz), tz) is None)
+        if state.paused and (quiet_over or state.resume_at is not None and now >= state.resume_at):
             state.paused = False
             state.pause_reason = None
             state.resume_at = None
@@ -1053,6 +1096,8 @@ class Scheduler:
         reason, moments, coalesced, missed = self._decide_dispatch(spec, plan, woke)
         if not moments:
             return Decision(spec.id, 'skip', reason, now, next_run_at=plan.next_at, missed=missed), []
+        if missed and (spec.windows or spec.quiet_hours):
+            missed = min(missed, max(0, self._open_occurrences(spec, tz, state, now) - len(moments)))
 
         # A merged run is requested for the instant we decided to run it, not for the
         # occurrence it stands in for; `missed` says how many were folded into it.

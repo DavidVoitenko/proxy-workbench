@@ -15,9 +15,9 @@
     <string name="check_unknown">Impossibile stabilirlo</string>
     <string name="check_when">Verificato: %1$s</string>
     <string name="check_unit">Mbit/s</string>
-    <string name="check_download">Scaricamento</string>
-    <string name="check_upload">Caricamento</string>
-    <string name="check_up">Caricamento %1$s</string>
+    <string name="check_download">Download</string>
+    <string name="check_upload">Upload</string>
+    <string name="check_up">Upload %1$s</string>
     <string name="check_delay">Ritardo %1$s</string>
     <string name="check_speed">Velocità</string>
     <string name="check_speed_fast">Veloce</string>
@@ -29,8 +29,8 @@
     <string name="check_speed_weak">Molto lenta</string>
     <string name="check_speed_weak_more">Anche i siti si apriranno lentamente.</string>
     <string name="check_speed_unknown_more">I file di prova non si sono aperti. Riprova tra poco.</string>
-    <string name="check_clean">Affidabilità dell’indirizzo</string>
-    <string name="check_clean_clean">Affidabile</string>
+    <string name="check_clean">Indirizzo pulito</string>
+    <string name="check_clean_clean">Pulito</string>
     <string name="check_clean_clean_more">Sembra un normale indirizzo. I siti dovrebbero accettarlo senza problemi.</string>
     <string name="check_clean_quiet">Nessuna segnalazione</string>
     <string name="check_clean_quiet_more">Non è nelle liste nere e nessuno lo identifica come VPN.</string>

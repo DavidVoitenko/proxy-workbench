@@ -190,6 +190,22 @@ class DeveloperTools(unittest.TestCase):
         self.cli('off')
         self.assertEqual(npm.read_bytes(), b'color=true\nhttps-proxy=http://x:2\n')
 
+    def test_the_shared_file_of_one_program_is_not_taken_for_all(self):
+        self.cli('on', 'curl', '--yes')
+        self.assertIn('Run tools off env', self.cli('on', 'env', '--yes', code=1))
+        self.cli('off', 'env')
+        self.cli('on', 'env', '--yes')
+        self.assertIn('already set', self.cli('on', 'env', '--yes'))
+
+    def test_an_older_file_does_not_hide_a_folder_chosen_by_a_variable(self):
+        older = {'cargo': self.home / '.cargo/config', 'pip': self.home / 'Library/Application Support/pip/pip.conf'}
+        for name, variable in (('cargo', 'CARGO_HOME'), ('pip', 'PIP_CONFIG_FILE')):
+            older[name].parent.mkdir(parents=True)
+            older[name].write_text('')
+            with self.subTest(name=name), patch.dict(os.environ, {variable: str(self.home / 'other')}):
+                self.cli('on', name, '--yes', code=1)
+                self.assertEqual(older[name].read_text(), '')
+
     def test_edited_shell_file_is_left(self):
         self.cli('on', 'env', '--yes')
         self.files['sh'].write_bytes(b'mine\n')

@@ -457,6 +457,10 @@
     el('auth-perm-note').textContent = t('own_auth_granted');
     el('gw-host-label').textContent = t('own_host');
     el('gw-port-label').textContent = t('own_port');
+    el('gw-user-label').textContent = t('own_user');
+    el('gw-pass-label').textContent = t('own_pass');
+    el('gw-auth-btn').textContent = t('own_auth_perm');
+    el('gw-auth-note').textContent = t('own_auth_granted');
     el('gateway-hint').textContent = t('gateway_hint');
 
     el('only-tab').textContent = t('only_tab');
@@ -589,6 +593,8 @@
 
     el('gw-host').value = draftSettings.gateway.host || '127.0.0.1';
     el('gw-port').value = String(draftSettings.gateway.port || 8899);
+    el('gw-user').value = draftSettings.gateway.username || '';
+    el('gw-pass').value = draftSettings.gateway.password || '';
 
     document.querySelectorAll('#mode-group .seg-btn').forEach((btn) => {
       btn.setAttribute('aria-checked', btn.dataset.mode === draftSettings.mode ? 'true' : 'false');
@@ -611,7 +617,8 @@
       el('site-countries').focus();
       return null;
     }
-    if (el('error-banner').textContent === t('extplus_invalid')) el('error-banner').hidden = true;
+    if ([t('extplus_invalid'), errorMessage('invalid_own_proxy'), errorMessage('invalid_gateway')]
+      .includes(el('error-banner').textContent)) el('error-banner').hidden = true;
     draftSettings.siteCountries = rules;
     const pasted = el('own-paste').value.trim();
     if (pasted) {
@@ -637,15 +644,32 @@
       scheme: draftSettings.gateway.scheme,
       host: el('gw-host').value.trim() || '127.0.0.1',
       port: L.validPort(el('gw-port').value) || 8899,
+      username: el('gw-user').value.trim(),
+      password: el('gw-pass').value,
     };
     draftSettings.customSites = L.parseDomainList(el('custom-sites').value);
     draftSettings.bypass = L.parseDomainList(el('bypass-sites').value);
     return draftSettings;
   }
 
+  // An unreadable line or port must not quietly become the old proxy or port 8080.
+  function collectForUse() {
+    const draft = collectDraftFromInputs();
+    if (!draft || draft.source === 'free') return draft;
+    const own = draft.source === 'own';
+    const port = el(own ? 'own-port' : 'gw-port');
+    const unread = own && el('own-paste').value.trim();
+    if (!unread && (L.validPort(port.value) || (!own && !port.value))) return draft;
+    el('error-banner').textContent = errorMessage(own ? 'invalid_own_proxy' : 'invalid_gateway');
+    el('error-banner').hidden = false;
+    (unread ? el('own-paste') : port).focus();
+    return null;
+  }
+
   function errorMessage(code) {
     if (code === 'host_permission') return t('extplus_hosts');
     if (code === 'invalid_countries') return t('extplus_invalid');
+    if (code === 'proxy_control') return t('extplus_control');
     const key = code ? `err_${code}` : 'status_failed';
     if (Object.prototype.hasOwnProperty.call(catalog, key) || Object.prototype.hasOwnProperty.call(FALLBACK_EN, key)) {
       return t(key);
@@ -803,7 +827,7 @@
   }
 
   async function doConnect() {
-    if (!collectDraftFromInputs()) return;
+    if (!collectForUse()) return;
     if (draftSettings.source === 'free' && !draftSettings.consentAccepted) {
       openConsentModal();
       return;
@@ -958,7 +982,7 @@
     });
 
     el('save-btn').addEventListener('click', async () => {
-      if (!collectDraftFromInputs()) return;
+      if (!collectForUse()) return;
       const res = await send({ action: 'saveSettings', settings: draftSettings });
       if (!res || res.ok === false) {
         el('error-banner').hidden = false;
@@ -975,14 +999,16 @@
       setTimeout(() => { badge.hidden = true; }, 1600);
     });
 
-    el('auth-perm-btn').addEventListener('click', async () => {
-      // Permission requests must run within the click's user gesture.
-      const permissions = ['webRequest', firefox ? 'webRequestBlocking' : 'webRequestAuthProvider'];
-      const request = firefox ? { permissions } : { permissions, origins: ['<all_urls>'] };
-      const granted = await ext.permissions.request(request).catch(() => false);
-      el('auth-perm-note').textContent = t(granted ? 'own_auth_granted' : 'err_auth_required');
-      el('auth-perm-note').hidden = false;
-    });
+    for (const [button, note] of [['auth-perm-btn', 'auth-perm-note'], ['gw-auth-btn', 'gw-auth-note']]) {
+      el(button).addEventListener('click', async () => {
+        // Permission requests must run within the click's user gesture.
+        const permissions = ['webRequest', firefox ? 'webRequestBlocking' : 'webRequestAuthProvider'];
+        const request = firefox ? { permissions } : { permissions, origins: ['<all_urls>'] };
+        const granted = await ext.permissions.request(request).catch(() => false);
+        el(note).textContent = t(granted ? 'own_auth_granted' : 'err_auth_required');
+        el(note).hidden = false;
+      });
+    }
 
     el('lang-btn').addEventListener('click', () => {
       if (isLangMenuOpen()) {

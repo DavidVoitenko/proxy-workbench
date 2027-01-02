@@ -7,9 +7,9 @@
     <string name="ai_through">Przez połączenie</string>
     <string name="ai_seek">Znajdź serwer i połącz się</string>
     <string name="ai_move">Znajdź dla nich serwer</string>
-    <string name="ai_ready">Wszystko, co wybierzesz, działa</string>
-    <string name="ai_free">Te usługi często blokują darmowe adresy. Własne proxy jest bardziej niezawodne.</string>
+    <string name="ai_ready">Wszystkie wybrane działają</string>
+    <string name="ai_free">Te usługi często blokują darmowe adresy. Własne proxy jest pewniejsze.</string>
     <string name="ai_account">Adres z obsługiwanego kraju nie zmienia warunków usługi. Może ona ograniczyć konto.</string>
-    <string name="ai_means">„Działa” znaczy, że usługa wpuszcza pod tym adresem. Aplikacja nie loguje się na Twoje konto.</string>
-    <string name="ai_asking">Pytamy usługi…</string>
+    <string name="ai_means">„Działa” oznacza, że usługa wpuszcza z tego adresu. Aplikacja nie loguje się na Twoje konto.</string>
+    <string name="ai_asking">Sprawdzamy usługi…</string>
 </resources>

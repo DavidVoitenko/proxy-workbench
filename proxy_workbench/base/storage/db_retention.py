@@ -8,13 +8,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 from pathlib import Path
-import shutil
 import sqlite3
 
 from .db_connection import (
     DB_FILENAME, DbError, E_MIGRATION_FAILED, E_PATH_CONFLICT, RetentionError, _database_file,
     _ident, _sql_literal, _table_exists, columns, read_header, tables,
 )
+from ..held import remove_tree
 
 
 @dataclass(frozen=True)
@@ -639,7 +639,7 @@ def cleanup(data_path, *, apply=False, keep_lock=False):
         path = data / name
         try:
             if name.endswith("/"):
-                shutil.rmtree(path)
+                remove_tree(path)
             else:
                 path.unlink()
             removed.append(name)

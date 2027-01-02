@@ -25,12 +25,12 @@ If it does not fit, use an HDMI cable from a computer or a [router with your own
 
 ## Install our Android app
 
-1. Open Settings → My Fire TV → About, select the device name and press the middle button 7 times. Developer Options appear.
+1. Open Settings → My Fire TV (or Device & Software) → About, select the device name and press the middle button 7 times. Press Back: Developer Options appear.
 2. In the Amazon Appstore install an app that downloads files by address, such as Downloader.
 3. In Developer Options [allow apps from unknown sources](https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device.html) (or Install unknown apps) for that app.
-4. In it, open the [download page](https://proxyworkbench.com/download.html) and take the file `android-armv7.apk` ([which file](../phone/personal-vpn-android.md#which-file-to-take)). If the Fire TV refuses it, take `android-arm64.apk`.
-5. Install it, open **Workbench VPN**, and switch the permission from step 3 off again.
-6. Press **Connect**, choose **Got it, connect** (also servers of strangers) or **Without strangers’ servers**, and agree to the VPN request.
+4. In it, open the [download page](https://proxyworkbench.com/download.html) and take the file ending in `android-armv7.apk` ([which file](../phone/personal-vpn-android.md#which-file-to-take)). If the Fire TV refuses it, take the one ending in `android-arm64.apk`.
+5. Install it, switch the permission from step 3 off again, and open **Workbench VPN**.
+6. On the first launch press **Get started**. Then press **Connect**, choose **Got it, connect** (also servers of strangers) or **Without strangers’ servers**, and agree to the VPN request.
 
 Do not enter passwords or open banking through servers of strangers.
 
@@ -38,7 +38,7 @@ Do not enter passwords or open banking through servers of strangers.
 
 - The arrows move the bright outline, the middle button presses, Back returns to the previous page.
 - Press down below the last row to reach **Home**, **Countries** and **More**.
-- A TV has no camera: a QR code of your own server cannot be scanned there.
+- A TV has no camera, so it cannot scan a QR code. To add your own server without typing with the remote, open **More → My own server or proxy → Type on a phone** and send it from a phone on the same home Wi-Fi.
 - If the app says that Android showed no permission window, the VPN cannot start. Turn off another VPN set as permanent; if that does not help, use the cable or the router.
 
 ## Remove the app

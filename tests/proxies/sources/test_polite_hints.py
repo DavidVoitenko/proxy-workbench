@@ -198,6 +198,47 @@ class PoliteHintsTests(unittest.TestCase):
         self.assertEqual(report_429.stopped_reason, 'rate_limited')
         self.assertEqual(calls_429, ['/robots.txt', '/'])
 
+    def inspect(self, pages, *, url=ORIGIN + '/', policy=None):
+        calls = []
+
+        def handler(request):
+            calls.append(request.url.path)
+            return pages.get(request.url.path) or httpx.Response(404)
+
+        async def run():
+            async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+                return await polite_hints.inspect_site(url, policy=policy or self._policy(), client=client)
+
+        return asyncio.run(run()), calls
+
+    def test_crawl_delay_is_kept_and_not_only_shown(self):
+        clock = _FakeClock()
+        report, calls = self.inspect({
+            '/robots.txt': httpx.Response(200, text='User-agent: *\nCrawl-delay: 4\nSitemap: /sitemap.xml\n'),
+            '/': httpx.Response(200, text='<html></html>', headers={'Content-Type': 'text/html'}),
+        }, policy=self._policy(clock))
+        self.assertEqual(report.crawl_delay_s, 4.0)
+        self.assertGreater(len(calls), 3)
+        self.assertEqual(clock.slept, [4.0] * (len(calls) - 1))
+
+    def test_a_refused_guess_ends_the_guessing(self):
+        report, calls = self.inspect({
+            '/': httpx.Response(200, text='<link rel="alternate" type="application/rss+xml" href="/news.rss">',
+                                headers={'Content-Type': 'text/html'}),
+            '/sitemap.xml': httpx.Response(403)})
+        self.assertEqual(calls, ['/robots.txt', '/', '/sitemap.xml'])
+        # What the page itself offered stays in the report.
+        self.assertEqual([item.url for item in report.feeds], [f'{ORIGIN}/news.rss'])
+        self.assertEqual(report.stopped_reason, '')
+
+    def test_a_page_that_sends_on_names_the_address_to_check(self):
+        report, calls = self.inspect({'/': httpx.Response(301, headers={'Location': 'https://www.example.test/start'})})
+        self.assertEqual((report.stopped_reason, calls), ('redirected', ['/robots.txt', '/']))
+        self.assertIn('https://www.example.test/start', report.recommendation)
+        report, _ = self.inspect({'/': httpx.Response(302, headers={'Location': 'javascript:alert(1)'})})
+        self.assertEqual(report.stopped_reason, 'redirected')
+        self.assertNotIn('javascript', report.recommendation)
+
     def test_signer_origin_mismatch_fails_closed(self):
         with self.assertRaises(web_bot_auth.AuthError) as ctx:
             asyncio.run(polite_hints.inspect_site('https://other.example.test/', policy=self._policy(), signer=self.signer))

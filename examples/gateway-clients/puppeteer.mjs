@@ -5,10 +5,14 @@ if (gateway.protocol !== 'http:' || gateway.username || gateway.password) {
   throw new Error('Use an HTTP gateway address without credentials.');
 }
 const token = process.env.PROXY_WORKBENCH_GATEWAY_TOKEN || '';
+const target = new URL(process.env.PROXY_WORKBENCH_TEST_URL || 'https://example.com/');
+if (!['http:', 'https:'].includes(target.protocol)) {
+  throw new Error('Expected an HTTP or HTTPS test URL');
+}
 
 const browser = await puppeteer.launch({
   headless: true,
-  args: [`--proxy-server=${gateway.origin}`],
+  args: [`--proxy-server=${gateway.origin}`, '--proxy-bypass-list=<-loopback>'],
 });
 
 try {
@@ -26,14 +30,15 @@ try {
       return session.send('Fetch.continueWithAuth', {
         requestId,
         authChallengeResponse: allowed
-          ? { response: 'ProvideCredentials', username: 'user', password: token }
+          ? { response: 'ProvideCredentials', username: 'workbench', password: token }
           : { response: 'CancelAuth' },
       }).catch(() => {});
     });
     await session.send('Fetch.enable', { handleAuthRequests: true });
   }
-  const response = await page.goto('https://example.com/', { timeout: 15000 });
+  const response = await page.goto(target.href, { timeout: 15000 });
   console.log(`HTTP ${response ? response.status() : 'none'}`);
+  if (!response || response.status() >= 400) process.exitCode = 1;
 } finally {
   await browser.close();
 }

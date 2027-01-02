@@ -1,4 +1,7 @@
 """The website gives a phone small copies of its pictures, and what is under the first screen waits for the reader."""
+from contextlib import redirect_stdout
+import io
+import json
 from pathlib import Path
 import re
 from runpy import run_path
@@ -7,6 +10,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / 'docs'
 TOOL = run_path(str(ROOT / 'packaging/site/pictures.py'))
+#: The command that takes every picture again.
+CAMERA = run_path(str(ROOT / 'packaging/take_pictures.py'))
 
 
 def webp_size(path):
@@ -41,19 +46,34 @@ class SitePictures(unittest.TestCase):
             self.assertIn('include small.html', (DOCS / '_includes' / name).read_text(encoding='utf-8'), name)
 
     def test_the_guides_know_the_size_of_every_screenshot_they_show(self):
-        # Without the right size the text jumps when the picture arrives. The list is in _includes/img-dims.html.
-        rules = re.findall(r'if (img_src contains .+?) -%\}\s*\{%- assign img_w = (\d+) -%\}\{%- assign img_h = (\d+) -%\}',
-                           (DOCS / '_includes/img-dims.html').read_text(encoding='utf-8'))
-        self.assertGreater(len(rules), 15)
+        # Without the right size the text jumps when the picture arrives. take_pictures.py writes the list.
+        self.assertIn('site.data.shots[img_name]', (DOCS / '_includes/img-dims.html').read_text(encoding='utf-8'))
+        sizes = json.loads((DOCS / '_data/shots.json').read_text(encoding='utf-8'))
         shown = set()
         for path in DOCS.rglob('*.md'):
-            shown.update(re.findall(r'assets/(screenshots/open/[\w.-]+\.webp)', path.read_text(encoding='utf-8')))
+            shown.update(re.findall(r'(?:!\[[^\]]*\]\(|src=")[^)"\s]*assets/screenshots/open/([\w.-]+\.webp)', path.read_text(encoding='utf-8')))
         self.assertGreater(len(shown), 20)
         for name in sorted(shown):
             with self.subTest(picture=name):
-                size = next(((int(width), int(height)) for names, width, height in rules
-                             if any(part in name for part in re.findall(r'"([^"]+)"', names))), None)
-                self.assertEqual(size, webp_size(DOCS / 'assets' / name))
+                self.assertEqual(tuple(sizes[name]), webp_size(DOCS / 'assets/screenshots/open' / name))
+
+    def test_every_picture_is_here_in_all_languages_and_on_the_page_of_its_language(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            status = CAMERA['main'](['--check'])
+        self.assertEqual(status, 0, 'run python packaging/take_pictures.py --start\n' + out.getvalue()[:2000])
+
+    def test_the_command_takes_all_languages_and_writes_their_own_links(self):
+        codes = {path.stem for path in (DOCS / '_data/site').glob('*.yml')}
+        wanted = CAMERA['wanted']()
+        self.assertEqual(set(wanted.values()), codes)
+        per_language = {code: sum(own == code for own in wanted.values()) for code in codes}
+        self.assertEqual(len(set(per_language.values())), 1, per_language)
+        page = 'See ![Connected](../assets/screenshots/open/connected.webp), <img src="assets/screenshots/open/connected.de.webp" width="9">, [EN](assets/screenshots/open/connected.webp)'
+        self.assertEqual(CAMERA['in_own_language'](page, 'ja'), page.replace('(../assets/screenshots/open/connected.webp', '(../assets/screenshots/open/connected.ja.webp')
+                         .replace('connected.de.webp', 'connected.ja.webp'))
+        # A picture that does not exist is never named.
+        self.assertEqual(CAMERA['in_own_language']('![x](screenshots/open/nothing.webp)', 'ja'), '![x](screenshots/open/nothing.webp)')
 
     def test_each_language_has_the_small_phone(self):
         codes = [path.stem for path in (DOCS / '_data/site').glob('*.yml')]

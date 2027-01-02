@@ -47,6 +47,7 @@ class BuildExtensionTests(unittest.TestCase):
                 with zipfile.ZipFile(p1) as zf:
                     names = zf.namelist()
                     self.assertEqual(names, sorted(names))
+                    self.assertIn('GNU AFFERO GENERAL PUBLIC LICENSE', zf.read('LICENSE.txt').decode('utf-8'))
                     for info in zf.infolist():
                         self.assertEqual(info.date_time, builder.ZIP_TIME)
                     manifest = json.loads(zf.read('manifest.json').decode('utf-8'))

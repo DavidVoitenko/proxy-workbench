@@ -12,6 +12,7 @@ from contextlib import ExitStack, suppress
 from dataclasses import dataclass, replace
 import ipaddress
 import secrets
+import socket
 import sys
 import threading
 import time
@@ -23,7 +24,7 @@ from .controller import (LOOPBACK, TEST_URL, UNVERIFIED_PENALTY_MS, Barrier, Clo
 from . import device_dns, pins
 from ..nodes import dns_guard
 from ..nodes.model import UnblockError, port as _port, unique
-from ..nodes.profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, captured, proven, sealed as _sealed, site_rules
+from ..nodes.profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, TUNNELS, captured, proven, sealed as _sealed, site_rules
 from .runtime_guests import Guests
 from .runtime_apart import SPARE, SPARE_PLAIN, Apart
 from .runtime_spare import Spare
@@ -77,6 +78,12 @@ def _device(data, cancelled):
     return elevated.Device(data, cancelled=cancelled)
 
 
+def _served(port):
+    with socket.socket() as probe:
+        probe.settimeout(.5)
+        return probe.connect_ex((LOOPBACK, port)) == 0
+
+
 def _past_the_adapter(on):
     """The local bypass leaves the adapter aside while there is one, or its own connections would return to it."""
     from ..ways import desync_strategy
@@ -100,12 +107,27 @@ class Ruled:
     Without a rule a session is a tool of its own, and then `kill_switch` alone decides.
     """
 
-    kill_switch, rule = False, None
+    kill_switch, rule, forsaken = False, None, False
+
+    @property
+    def paused(self):
+        """Whether the person has asked for some minutes without the VPN. The servers stay, see `service.pause`."""
+        return getattr(self.rule, 'paused', False) is True
 
     @property
     def closes(self):
         """Whether nothing may go past the port while no server works."""
-        return self.kill_switch or self.rule is not None and not self.rule.back()
+        return not self.paused and (self.kill_switch or self.rule is not None and not self.rule.back())
+
+    @property
+    def unsaved(self):
+        """Whether it closes by a wish that is saved nowhere, see `SystemProxy.choices`."""
+        return self.kill_switch or self.rule is not None and self.rule.unsaved()
+
+    @property
+    def unsaved(self):
+        """Whether it closes by a wish that is saved nowhere, see `SystemProxy.choices`."""
+        return self.kill_switch or self.rule is not None and self.rule.unsaved()
 
     def permitted(self, node, options):
         """Whether this server may carry the traffic. While a pair is being proved nobody but the question gets in."""
@@ -113,13 +135,19 @@ class Ruled:
             getattr(options, 'pairs', ())))
 
     def strict(self, options, nodes=None):
-        """The options without anything that goes past the servers, while the address is to stay hidden."""
+        """The options without anything that goes past the servers, while the address is to stay hidden. In a pause it is
+        the other way round, and also without any server when nobody has asked for a closed internet.
+        """
+        if (self.paused or self.forsaken) and hasattr(options, 'paused') and not (options.gateway or options.lan):
+            return replace(options, paused=True, proving='', dns_guard=False)
         if self.rule is None or self.rule.past():
             return options
         if getattr(options, 'two_paths', False):
             options = replace(options, two_paths=False, site_paths=())
         if getattr(options, 'first_login', '') or getattr(options, 'first_direct', ()) or getattr(options, 'first_vpn', ()):
             options = replace(options, first_login='', first_direct=(), first_vpn=())
+        if getattr(options, 'sign_in_login', ''):
+            options = replace(options, sign_in_login='')
         if getattr(options, 'site_countries', None) or getattr(options, 'country_exits', ()):
             options = replace(options, site_countries={}, country_exits=())
         if getattr(options, 'site_pins', None):
@@ -250,7 +278,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             try:
                 options = self._accept(options)
                 self._state, self._started = 'starting', time.time()
-                self._barrier = self._hold()
+                self._barrier = self._hold(options)
                 self._stack = ExitStack()
                 if self._shuts(nodes, options):
                     self._wall(options)
@@ -273,7 +301,19 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             self._thread = threading.Thread(target=self._watch, name='unblock-session', daemon=True)
             self._thread.start()
         self._first.wait()
-        return self.state()
+        return self._answer()
+
+    def _answer(self):
+        """The state for whoever has waited for the first server.
+
+        Our own card is a new network for Windows, and its message can come in the same moment as that server. The names are
+        asked for anew then, and until they are the session is starting. "No server works" would be wrong, and it ended
+        connections that worked.
+        """
+        end = time.monotonic() + 2 * self.timing.timeout
+        while (found := self.state())['state'] == 'starting' and not self._stop.is_set() and time.monotonic() < end:
+            self._stop.wait(.05)
+        return found
 
     def handover_eligibility(self, *, platform=None):
         """Report whether this live session can be handed over to an updated process."""
@@ -283,6 +323,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             if (self._thread is None or self._stop.is_set() or self._core is None
                     or not self._core.alive() or self._walled):
                 return dict(supported=False, code='not_running', reason='')
+            if self.paused or getattr(self._loaded, 'paused', False):
+                # The next process would take this document for the usual one, and its sites would go on directly after the pause.
+                return dict(supported=False, code='paused', reason='')
             elevated = self._device is not None or bool(getattr(self._options, 'tun', False))
             local_helper = (getattr(self._options, 'desync_port', None) is not None
                             or any(is_local(node.server) for node in self._live))
@@ -465,7 +508,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             self._sweep_now = True
             self._kick.set()
         self._first.wait()
-        return self.state()
+        return self._answer()
 
     def adjust(self, **changes):
         """Change options of the running configuration. Its nodes, the choice and open connections stay."""
@@ -516,7 +559,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             if self._state == 'on' and self._core is not None and self._core.alive():
                 if node:
                     self._route_to(node.name)
-                elif getattr(self._options, 'two_paths', False) or not all(
+                elif getattr(self._options, 'two_paths', False) or self._places or not all(
                         self.permitted(other, self._options) for other in self._named.values()):
                     # The core can pick any group member before the supervisor's next check.
                     self._choose([row for other in self._live if (row := self._health.get(other.key))],
@@ -629,6 +672,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             return dict(
                 state=state,
                 code=self._code, host=LOOPBACK, port=self.port,
+                # The question to the server in use is unanswered, and nothing else comes back either.
+                silent=state == 'on' and self._failed > 0 and time.monotonic() - self._heard > self.timing.hush,
+                direct=bool(getattr(self._loaded, 'paused', False)),    # The card is there, and everybody goes past the servers.
                 password=self._password is not None, kill_switch=self.kill_switch,
                 selected=chosen.key[:16] if chosen else 'auto',
                 two_paths=bool(state == 'on' and getattr(self._loaded, 'two_paths', False) and not chosen
@@ -661,6 +707,17 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             self._system = SystemProxy(self, manager)
         return self._system
 
+    @property
+    def forsaken(self):
+        """Whether the card of the whole computer has no server left and nobody has asked for a closed internet.
+
+        A browser gets its old settings back then. A card cannot go: its return would need another question of the system.
+        So it stays, and everything goes directly through it until a server answers.
+        """
+        options = self._options
+        return (self._state == 'no_node' and self._code == 'no_working_node' and self._captured() and not (
+            self.closes or getattr(options, 'dns_guard', False) or site_rules(options) or self.waits()))
+
     def serving(self):
         """Whether a system proxy may keep pointing at the port."""
         if self._stop.is_set() or self._state == 'off':
@@ -668,6 +725,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         loaded = self._loaded
         # Returning the system settings would bypass even the country rules that explicitly refuse a site.
         return (self.closes or getattr(self._options, 'dns_guard', False)
+                or getattr(loaded, 'paused', False) and self._core is not None     # Whoever asks our port goes directly.
                 or self._state == 'on' or self._state == 'restarting' and self._crashes <= 1
                 or bool(site_rules(loaded))
                 or bool(self.waits()))
@@ -792,18 +850,26 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             device.__enter__()
         finally:
             self._asking = False
+        device.told = self._kick.set            # Its end is seen now and not at the next look, a second later.
         self._event('device_allowed')
         if sys.platform == 'win32':
             from . import elevated
             self._metered = elevated.metered()      # Asked before the adapter hides it.
         return device
 
-    def _hold(self):
+    def _hold(self, options=None):
+        """The port for this session. None is a port that this process cannot have and the next core can.
+
+        macOS keeps a port that a core of the administrator has used for half a minute, for him alone. The next core of a
+        card is his again, and the programs that know the port find it where it was.
+        """
         try:
             barrier = Barrier(self.port)
         except UnblockError:
             if not self.port:
                 raise
+            if self._make_device is not None and getattr(options, 'tun', False) and not _served(self.port):
+                return None
             barrier = Barrier()
             self._event('port_changed', port=barrier.port)
         self.port = barrier.port
@@ -877,9 +943,11 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
     def _wall(self, options):
         """Hold the port without any core. It cannot fail with a component that is gone, and nothing gets past it."""
         device, self._device = self._device, None
-        self._drop_core()
-        if device is not None:
-            device.close()
+        try:
+            self._drop_core(moves=device is not None)
+        finally:                            # Or his process would go on and keep the whole computer closed.
+            if device is not None:
+                device.close()
         with self._lock:
             self._walled, self._current, self._epoch = True, None, self._epoch + 1
             self._pool = self._live = (CLOSED,)
@@ -1048,7 +1116,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             known = self._current if self._current in members and self._still(self._current, options) else None
             if known or self.closes:
                 core.controller.select(OPEN, known or REJECT)
-            self._barrier.close()
+            if self._barrier is not None:
+                self._barrier.close()
             try:
                 core.listen(self.port)
             except UnblockError:
@@ -1088,7 +1157,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         before = self._options
         with self._lock:
             self._epoch += 1
-        self._drop_core()
+        self._drop_core(moves=self._device is not None)
         old, self._device = self._device, device
         try:
             self._launch(pool, live, options)
@@ -1103,7 +1172,17 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         if old is not None:
             old.close()
 
-    def _drop_core(self):
+    def part_port(self):
+        """Before the card goes and the browser is sent to our port: on a Mac that has to be another one from the start, see
+        `_hold`. Nobody answers there but us, and nothing gets through until the next core is ready.
+        """
+        with self._op:
+            if sys.platform == 'darwin' and self._device is not None and self._core is not None:
+                self._barrier = Barrier()
+                self.port = self._barrier.port
+                self._event('port_changed', port=self.port)
+
+    def _drop_core(self, moves=False):
         if self._closer is not None:
             self._closer.set()
         core, self._core = self._core, None
@@ -1114,6 +1193,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                 base, last, self._traffic = self._base, self._traffic, Traffic()
                 self._base = Traffic(0, 0, base.up_total + last.up_total, base.down_total + last.down_total)
         self._keep_port()
+        if self._barrier is None and moves:
+            self._barrier = self._hold()
         if self._barrier is None:
             raise UnblockError('port_unavailable')
 
@@ -1128,6 +1209,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
 
     def _turn(self, pool, live, options, finish):
         core, before_mode = self._core, getattr(self._loaded, 'mode', None)
+        before_pause = getattr(self._loaded, 'paused', False)
         before_sites = site_rules(self._loaded)
         before_first = {*getattr(self._loaded, 'first_direct', ()), *getattr(self._loaded, 'first_vpn', ())}
         old_groups = self._groups
@@ -1161,6 +1243,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         except UnblockError:
             self._return(core)
             raise
+        if before_pause != getattr(self._loaded, 'paused', False):
+            core.controller.close_all()     # Every open page begins anew, at the start of a pause and at its end.
         if past - {*getattr(options, 'direct_apps', ())}:
             core.controller.close_rule('direct-apps')   # Or a program would go on past the connection for hours.
         if tunnelled - {*getattr(options, 'apps', ())}:
@@ -1216,7 +1300,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             self._leaving = []
             core.controller.close_connections(OPEN, keep=keep)
         elif left := core.controller.others(OPEN, keep):
-            self._leaving.append((time.monotonic() + self.timing.finish, core, left))
+            self._leaving.append((time.monotonic() + (self._unhurried or self.timing.finish), core, left))
 
     def _see_off(self, core):
         now, waiting = time.monotonic(), []
@@ -1376,10 +1460,13 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                 if core is self._core and not self._stop.is_set():
                     self._wall(options)
             return True
-        if self.strict(options) != self._loaded or self._captured() and self.closes != self._locked:
+        def differs():
+            return self.strict(self._options) != self._loaded or self._captured() and self.closes != self._locked
+        if differs():
             with self._op:                      # Also for the process of the administrator, which holds a lock of its own.
-                if core is self._core and not self._stop.is_set():
-                    self._apply(self._pool, self._live, options)
+                # In the middle of a change the two differ for a moment. Its old options must not come back after it.
+                if core is self._core and not self._stop.is_set() and differs():
+                    self._apply(self._pool, self._live, self._options)
             self._sweep_now = True
             return True
         if self._state == 'on' and self._named:
@@ -1573,7 +1660,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                 return
             self._keep_port()               # Windows can refuse it while connections of the old core are closing.
             try:
-                if self._barrier is None:
+                # On macOS a port that a core of the administrator has left is his for half a minute, and the next core of the
+                # card is his as well. Waiting here would leave the whole computer without internet for that time.
+                if self._barrier is None and self._device is None:
                     raise UnblockError('port_unavailable')
                 self._launch(self._pool, live if epoch == self._epoch else self._live, self._options)
             except UnblockError as exc:
@@ -1604,7 +1693,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
     def _sealed_keys(self, named=None):
         """Whether tests of `named` must stay strictly one at a time for WireGuard key safety."""
         rows = list((self._named if named is None else named).values())
-        wg_keys = [_wg_key(node) for node in rows if node.kind == 'wireguard']
+        wg_keys = [_wg_key(node) for node in rows if node.kind in TUNNELS]
         if getattr(self._options, 'pairs', ()) and wg_keys:
             return True
         non_empty = [key for key in wg_keys if key]
@@ -1730,6 +1819,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                 # url-test may change its decision after a later answer. Keep the first one while it still works.
                 target = self._current if self._current in working else next(
                     row.node.name for row in rows if row.ok and row.node.name in working)
+            elif not chosen and not locked and (suits := self._suits(working)):
+                target = suits                  # It fits what the person does, see `runtime_faster`.
             elif (not chosen and not locked and self._ordered() and keep == self._current and keep in working
                     and not self._may_auto(keep)):
                 # Adding spares must not undo a failover. _look_home checks preferred servers separately.
@@ -1757,6 +1848,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             if self._state != 'on':
                 self._enter('on')
                 self._event('node_found', self._node(self._current))
+                if getattr(self._loaded, 'paused', False):
+                    self._kick.set()            # Everybody goes directly still, and the next step ends that.
             self._first.set()
 
     def _restore_paths(self, core, config, options):

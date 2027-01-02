@@ -19,7 +19,7 @@ function setupGameUi(refresh) {
   const isTabVisible = () => currentTab === 'unblock';
 
   let gameView = null;
-  let lastSession = null;
+  let lastSession = null, canDevice = false;
   let lastOptions = null;
   let lastJobs = [];
 
@@ -41,7 +41,7 @@ function setupGameUi(refresh) {
   let mcMsg = null; // {tone, key}
   let mcLoadedServers = false;
 
-  let inviteBusy = false;
+  let inviteBusy = false, inviteUnfolded = false;
   let inviteMsg = null; // {tone, key}
   let createdInvite = null; // kept in memory only
   let factsSig = '';
@@ -89,15 +89,17 @@ function setupGameUi(refresh) {
 
   function protectedOn() {
     const opts = lastOptions || {};
-    return Boolean(opts.hide_address === true || (opts.shield && opts.shield !== 'one'));
+    // The same three wishes as `closed_wish` of the service, which refuses a look past the server.
+    return Boolean(opts.hide_address === true || opts.kill_switch === true || (opts.shield && opts.shield !== 'one'));
   }
 
   function formatMetrics(stats) {
     if (!stats || typeof stats !== 'object') return label('ping.none');
     if (!stats.ok) return label('ping.noReply');
-    const delay = Number.isFinite(Number(stats.delay_ms)) ? `${fmtInt(stats.delay_ms)} ms` : label('ping.none');
-    const spread = Number.isFinite(Number(stats.spread_ms)) ? `${fmtInt(stats.spread_ms)} ms` : label('ping.none');
-    const loss = Number.isFinite(Number(stats.loss_pct)) ? `${fmtInt(stats.loss_pct)}%` : label('ping.none');
+    // `Number(null)` is 0: what nobody has measured must not become a number.
+    const ms = value => Number.isFinite(value) ? label('ms', {value: fmtInt(value)}) : label('ping.none');
+    const delay = ms(stats.delay_ms), spread = ms(stats.spread_ms);
+    const loss = Number.isFinite(stats.loss_pct) ? `${fmtInt(stats.loss_pct)}%` : label('ping.none');
     return label('ping.metrics', {delay, spread, loss});
   }
 
@@ -149,7 +151,8 @@ function setupGameUi(refresh) {
     cancel.hidden = !busy;
     if (pick) pick.disabled = busy || switching;
 
-    const current = natResult || gameView?.nat || null;
+    const whole = el('nat-whole'), current = natResult || gameView?.nat || null;
+    if (whole) whole.hidden = true;
     if (busy) {
       verdict.dataset.tone = '';
       write(verdict, label('running'));
@@ -182,8 +185,12 @@ function setupGameUi(refresh) {
       blocked: ['bad', 'nat.blocked'],
     };
     const [tone, textKey] = keyMap[kind] || ['warn', 'nat.unknown'];
-    verdict.dataset.tone = tone;
-    write(verdict, label(textKey));
+    // A server that suits games is no help while the games themselves go past it.
+    const past = current.suitable !== false && lastSession?.phase === 'connected' && lastSession.device !== true;
+    // The words about the server are those of the check. One press helps only where this system can do it.
+    const press = past && canDevice, both = press && kind === 'cone' && lastSession.sites !== 'direct';
+    verdict.dataset.tone = past ? 'warn' : tone;
+    write(verdict, both ? label('nat.pastServer') : [label(textKey), past && lastSession.sites !== 'direct' && uiLabel('unblock.reach.onSystem')].filter(Boolean).join(' '));
     const rows = [
       [label('nat.udp'), label(current.udp ? 'yes' : 'no'), current.udp ? 'good' : 'bad'],
       [label('nat.replies'), fmtInt(current.servers_replied || 0)],
@@ -194,6 +201,7 @@ function setupGameUi(refresh) {
     addFactsRows(facts, rows);
     facts.hidden = false;
     if (pick) pick.hidden = current.suitable !== false;
+    if (whole) whole.hidden = !press;
   }
 
   function renderPing() {
@@ -204,6 +212,7 @@ function setupGameUi(refresh) {
     run.disabled = busy;
     cancel.hidden = !busy;
     const hidden = protectedOn();
+    if (el('ping-other')) el('ping-other').hidden = true;
     if (agree) {
       if (hidden) agree.checked = false;
       agree.disabled = hidden || busy;
@@ -246,8 +255,11 @@ function setupGameUi(refresh) {
       worse: 'ping.worse',
       unknown: 'ping.unknown',
     };
-    verdict.dataset.tone = toneMap[res.verdict] || '';
-    write(verdict, label(keyMap[res.verdict] || 'ping.unknown'));
+    // The first half of the comparison is a result of its own, and not too little data.
+    const first = res.before_source === 'live' && !res.after && !res.server && res.before?.ok === true;
+    verdict.dataset.tone = first ? 'good' : toneMap[res.verdict] || '';
+    write(verdict, label(first ? 'ping.saved' : keyMap[res.verdict] || 'ping.unknown'));
+    if (el('ping-other')) el('ping-other').hidden = res.verdict !== 'worse';
     const sourceKey = res.before_source === 'live'
       ? 'ping.sourceLive'
       : res.before_source === 'previous'
@@ -257,14 +269,13 @@ function setupGameUi(refresh) {
       [label('ping.before'), `${formatMetrics(res.before)} (${label(sourceKey)})`],
     ];
     if (res.direct_note === 'device') {
-      rows.push([label('ping.note'), label('ping.deviceNote')]);
+      rows.push([label('ping.note'), label(res.before_source === 'none' ? 'ping.deviceEmpty' : 'ping.deviceNote')]);
     }
     if (res.after) {
       rows.push([label('ping.after'), formatMetrics(res.after)]);
     }
-    if (Number.isFinite(Number(res.delta_ms))) {
-      const sign = Number(res.delta_ms) > 0 ? '+' : '';
-      rows.push([label('ping.delta'), `${sign}${fmtInt(res.delta_ms)} ms`]);
+    if (Number.isFinite(res.delta_ms)) {
+      rows.push([label('ping.delta'), label('ms', {value: (res.delta_ms > 0 ? '+' : '') + fmtInt(res.delta_ms)})]);
     }
     addFactsRows(facts, rows);
     facts.hidden = false;
@@ -313,7 +324,7 @@ function setupGameUi(refresh) {
   function parseServers() {
     const box = el('mc-servers');
     if (!box) return [];
-    return box.value.split(/[\s,;]+/).map(item => item.trim()).filter(Boolean).slice(0, 20);
+    return box.value.split(/[\s,;]+/).map(item => item.trim()).filter(Boolean);        // More than the limit is refused with words, not cut in silence.
   }
 
   function syncInvitePortPlaceholder() {
@@ -360,6 +371,7 @@ function setupGameUi(refresh) {
     const agree = el('invite-agree'), blockedNote = el('invite-blocked');
     const blockedWrap = el('invite-blocked-wrap'), openGuard = el('invite-open-guard');
     const status = el('invite-status'), peersBox = el('invite-peers');
+    if (!inviteUnfolded && (peers.length || view?.running) && el('invite-files')) el('invite-files').open = inviteUnfolded = true;     // An open access is never hidden.
     const box = el('invite-box'), facts = el('invite-facts');
     const qrImg = el('invite-qr');
     const copyHost = el('invite-copy-host');
@@ -824,6 +836,7 @@ function setupGameUi(refresh) {
   function applyState(reply) {
     gameView = reply.game || null;
     lastSession = reply.session || null;
+    canDevice = reply.capabilities?.device === true;
     lastOptions = reply.options || null;
     lastJobs = list(reply.jobs);
     for (const job of lastJobs) handleJob(job);
@@ -835,6 +848,30 @@ function setupGameUi(refresh) {
     schedulePoll();
   }
 
+  // One port by invitation comes first. The WireGuard files stay for those who use them, folded below.
+  (function invitesByDoor() {
+    const card = el('invite-card'), title = $('ob-game-invite-title');
+    if (!card || !title || !$('ob-homepc')) return;
+    const said = (node, key) => {
+      node.dataset.i18n = key;
+      node.textContent = t(key);
+      return node;
+    };
+    const files = make('details'), actions = make('div', 'ob-actions');
+    files.id = 'ob-game-invite-files';
+    files.append(said(make('summary'), 'workspace.unblock.door.files'), ...[...card.childNodes].filter(node => node !== title));
+    for (const [id, cls, key, detail] of [['friend', 'button primary', 'workspace.gameUi.invite.friend', {kind: 'minecraft_java'}],
+      ['join', 'button light', 'workspace.unblock.door.have', {join: true}]]) {
+      const open = said(make('button', cls + ' ob-net-btn'), key);
+      open.type = 'button';
+      open.id = 'ob-game-invite-' + id;
+      open.dataset.obOpen = 'homepc';
+      open.addEventListener('click', () => document.dispatchEvent(new CustomEvent('pwb:door', {detail})));
+      actions.append(open);
+    }
+    card.append(said(make('p', 'hint'), 'workspace.gameUi.invite.lead'), actions, files);
+  })();
+
   el('mode')?.addEventListener('change', toggleGameMode);
   el('nat-run')?.addEventListener('click', runNat);
   el('nat-cancel')?.addEventListener('click', () => {
@@ -842,6 +879,7 @@ function setupGameUi(refresh) {
     else if (natBusy) natCancelPending = true;
   });
   el('server-pick')?.addEventListener('click', switchGameServer);
+  el('nat-whole')?.addEventListener('click', () => $('ob-device-switch')?.click());
   el('ping-run')?.addEventListener('click', runPing);
   el('ping-cancel')?.addEventListener('click', () => {
     if (pingJob) api('/api/unblock', {action: 'cancel', job: pingJob}).catch(() => {});

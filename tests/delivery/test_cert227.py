@@ -30,8 +30,10 @@ class DirectoryProofTests(unittest.TestCase):
     def populate(self, *platforms):
         names = {origin.INDEX}
         for name in self.ci.assets:
-            if (('linux' in platforms and ('.tar.gz' in name or '.whl' in name or '.AppImage' in name))
-                    or ('windows-x64' in platforms and ('windows-x64' in name or '.exe' in name))
+            if (('linux' in platforms and ('.tar.gz' in name or '.whl' in name or '.AppImage' in name
+                                             or '.deb' in name or '.rpm' in name))
+                    or ('windows-x64' in platforms and ('windows-x64' in name or name.startswith(('proxy-workbench-gui.', 'proxy-workbench-cli.'))))
+                    or ('windows-arm64' in platforms and 'windows-arm64' in name)
                     or any(p in name for p in platforms if p.startswith('android-'))
                     or any(p in name for p in platforms if p.startswith('macos-'))):
                 names.add(name)
@@ -62,9 +64,9 @@ class DirectoryProofTests(unittest.TestCase):
 
     def test_each_platform_and_mixed_sets_share_one_proof_and_index(self):
         apk = f'workbench-vpn-{signing.TAG[1:]}-android-arm64.apk'
-        for batch, count in [(('windows-x64',), 13), (('macos-arm64',), 5), (('macos-x86_64',), 5),
-                             (('linux',), 9), (('android-arm64',), 3), (('android-armv7',), 3), (('android-x86_64',), 3), (('linux', 'android-arm64'), 11),
-                             (('windows-x64', 'linux', 'macos-arm64'), 25)]:
+        for batch, count in [(('windows-x64',), 13), (('windows-arm64',), 5), (('macos-arm64',), 5), (('macos-x86_64',), 5),
+                             (('linux',), 17), (('android-arm64',), 3), (('android-armv7',), 3), (('android-x86_64',), 3), (('linux', 'android-arm64'), 19),
+                             (('windows-x64', 'linux', 'macos-arm64'), 33)]:
             with self.subTest(batch=batch):
                 names = self.populate(*batch)
                 self.assertEqual(len(names), count)
@@ -81,7 +83,7 @@ class DirectoryProofTests(unittest.TestCase):
     def test_default_still_requires_all_files_and_reports_all_differences(self):
         self.folder = self.ci.folder
         verified = self.check(success=True)['verified_files']
-        self.assertEqual(len(verified), 35)
+        self.assertEqual(len(verified), 47)
         apk = f'workbench-vpn-{signing.TAG[1:]}-android-arm64.apk'
         self.assertTrue({apk, apk + '.sha256'} <= set(verified))
         origin.gh.reset_mock()

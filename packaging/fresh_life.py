@@ -9,9 +9,12 @@ Rule on each run:
 - First missed check: count is halved (`count // 2`), `misses` becomes 1.
   If the halved count is 0, the server is removed.
 - Second missed check in a row: the server is removed.
+
+A fourth number is there only while no open list names the server: since when. See fresh_known.py.
 """
 from __future__ import annotations
 
+import bisect
 from dataclasses import dataclass
 import json
 import os
@@ -34,6 +37,7 @@ class LifeEntry:
     checks: int
     since: int
     misses: int = 0
+    gone: int = 0           # no open list names it since then
 
 
 def server_key(node) -> str:
@@ -71,18 +75,16 @@ def load_life(path: Path | None, *, now_ts: int | None = None) -> dict[str, Life
     for key, val in raw_entries.items():
         if not isinstance(key, str) or not _KEY_RE.fullmatch(key):
             continue
-        if not isinstance(val, list) or len(val) != 3:
+        if not isinstance(val, list) or len(val) not in (3, 4) or not all(map(_is_strict_int, val)):
             continue
-        checks, since, misses = val
-        if not (_is_strict_int(checks) and _is_strict_int(since) and _is_strict_int(misses)):
-            continue
+        checks, since, misses, gone = (*val, 0)[:4]
         if not (1 <= checks <= MAX_CHECKS):
             continue
         if not (0 <= since <= max_since):
             continue
-        if misses not in (0, 1):
+        if misses not in (0, 1) or not 0 <= gone <= max_since:
             continue
-        entries[key] = LifeEntry(checks=checks, since=since, misses=misses)
+        entries[key] = LifeEntry(checks=checks, since=since, misses=misses, gone=gone)
     return entries
 
 
@@ -121,38 +123,38 @@ def _trim_entries(
         entries.items(),
         key=lambda item: (-item[1].misses, item[1].checks, -item[1].since, item[0]),
     )
-    kept = dict(ranked[max(0, len(ranked) - max_entries):])
-    while kept and len(format_life(kept, updated_at).encode('utf-8')) > max_bytes:
-        drop_key = min(
-            kept,
-            key=lambda k: (-kept[k].misses, kept[k].checks, -kept[k].since, k),
-        )
-        del kept[drop_key]
-    return dict(sorted(kept.items()))
+    # The whole file was written anew for every row too many, and that took minutes of each run.
+    ranked = ranked[max(0, len(ranked) - max_entries):]
+    first = bisect.bisect_left(range(len(ranked)), True, key=lambda at: len(
+        format_life(dict(ranked[at:]), updated_at).encode('utf-8')) <= max_bytes)
+    return dict(sorted(ranked[first:]))
 
 
 def update_life(
     prev: dict[str, LifeEntry],
-    published_keys: set[str],
+    passed_keys: set[str],
     now_ts: int,
     *,
+    unlisted=frozenset(),
     max_entries: int = MAX_ENTRIES,
     max_bytes: int = MAX_BYTES,
 ) -> dict[str, LifeEntry]:
-    """Advance life state by one run and enforce entry and byte bounds."""
+    """Advance life state by one run and enforce entry and byte bounds. `unlisted`: no open list names these now."""
     ts = int(now_ts)
     updated: dict[str, LifeEntry] = {}
-    for key in published_keys:
+    for key in passed_keys:
         if not isinstance(key, str) or not _KEY_RE.fullmatch(key):
             continue
         old = prev.get(key)
+        gone = (old.gone if old else 0) or ts if key in unlisted else 0
         if old is None:
-            updated[key] = LifeEntry(checks=1, since=ts, misses=0)
+            updated[key] = LifeEntry(checks=1, since=ts, misses=0, gone=gone)
         else:
             updated[key] = LifeEntry(
                 checks=min(MAX_CHECKS, old.checks + 1),
                 since=min(old.since, ts),
                 misses=0,
+                gone=gone,
             )
     for key, old in prev.items():
         if key in updated or not _KEY_RE.fullmatch(key):
@@ -160,7 +162,7 @@ def update_life(
         if old.misses == 0:
             halved = old.checks // 2
             if halved >= 1:
-                updated[key] = LifeEntry(checks=halved, since=old.since, misses=1)
+                updated[key] = LifeEntry(checks=halved, since=old.since, misses=1, gone=old.gone)
     return _trim_entries(updated, max_entries=max_entries, max_bytes=max_bytes)
 
 
@@ -170,7 +172,7 @@ def format_life(entries: dict[str, LifeEntry], updated_at: str = '') -> str:
         'schema': SCHEMA,
         'updated_at': updated_at,
         'entries': {
-            key: [entry.checks, entry.since, entry.misses]
+            key: [entry.checks, entry.since, entry.misses, *([entry.gone] if entry.gone else [])]
             for key, entry in sorted(entries.items())
         },
     }

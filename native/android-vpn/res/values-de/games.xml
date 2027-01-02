@@ -17,13 +17,13 @@
     <string name="games_none_better">Kein besserer Server gefunden</string>
     <string name="games_two_servers">Nicht verfügbar, solange zwei Server hintereinander eingeschaltet sind.</string>
     <string name="games_apps_section">Nur das Spiel nutzt das VPN</string>
-    <string name="games_apps_changed">App-Auswahl geändert: Nur markierte Anwendungen nutzen jetzt das VPN.</string>
+    <string name="games_apps_changed">App-Auswahl geändert: Nur markierte Apps nutzen jetzt das VPN.</string>
     <string name="games_apps_restored">Vorherige App-Auswahl wiederhergestellt.</string>
     <string name="games_apps_all_again">Alle Apps nutzen wieder das VPN.</string>
-    <string name="games_no_installed">Auf diesem Handy wurden keine Spiele gefunden. Sie können unten eine beliebige Anwendung auswählen.</string>
-    <string name="games_all_apps">Alle Anwendungen</string>
+    <string name="games_no_installed">Auf diesem Handy wurden keine Spiele gefunden. Sie können unten eine beliebige App auswählen.</string>
+    <string name="games_all_apps">Alle Apps</string>
     <string name="games_honest_section">Gut zu wissen</string>
     <string name="games_honest_ping">Ein VPN senkt den Ping selten. Es hilft, wenn ein Spiel oder dessen Server gesperrt sind.</string>
-    <string name="games_honest_own">Kostenlose Server wechseln oft. Für längere Spiele ist ein eigener Server zuverlässiger.</string>
-    <string name="games_own_hint">Zuverlässiger bei langen Spielen</string>
+    <string name="games_honest_own">Kostenlose Server wechseln oft. Für langes Spielen ist ein eigener Server zuverlässiger.</string>
+    <string name="games_own_hint">Zuverlässiger bei langem Spielen</string>
 </resources>

@@ -426,7 +426,9 @@ class WorkflowAndCatalogIntegration(unittest.TestCase):
 
         collect = WORKFLOW.split('\n  collect:\n', 1)[1].split('\n  sign:\n', 1)[0]
         budgets = [int(x) for x in re.findall(r'packaging/\w+\.py [^\n]*--budget (\d+)', collect)]
-        self.assertEqual(budgets, [90, 660, 240, 540, 240])
+        self.assertEqual(budgets, [90, 540, 240, 840, 240])
+        budgets += [int(x) for x in re.findall(r' --honest-budget (\d+)', collect)]
+        self.assertEqual(len(budgets), 6)
         lists = fresh_servers._load_sibling('fresh_proxy_lists', 'fresh_proxy_lists.py')
         # The downloads before a check have a limit of their own, on top of --budget.
         downloads = sum(inspect.signature(what).parameters['timeout'].default for what in (
@@ -441,11 +443,12 @@ class WorkflowAndCatalogIntegration(unittest.TestCase):
                          ['due', 'collect', 'sign', 'publish', 'next'])
         self.assertEqual(len(timeouts), 4)
         self.assertTrue(all(t > 0 for t in timeouts))
-        self.assertLessEqual(sum(timeouts), 46)
+        self.assertLessEqual(sum(timeouts), 51)
         self.assertIn('packaging/fresh_servers.py', WORKFLOW)
         self.assertIn('packaging/fresh_proxies.py', WORKFLOW)
-        self.assertLess(WORKFLOW.index('packaging/fresh_servers.py'), WORKFLOW.index('packaging/fresh_proxies.py'))
-        self.assertIn('--budget 660', WORKFLOW)
+        # The servers are checked last, so that their list is young when it is published.
+        self.assertLess(WORKFLOW.index('packaging/fresh_proxies.py'), WORKFLOW.index('packaging/fresh_servers.py'))
+        self.assertIn('--budget 840', WORKFLOW)
         self.assertIn('--budget 540', WORKFLOW)
         self.assertIn('proxies.txt', WORKFLOW)
         self.assertIn('proxies.json', WORKFLOW)

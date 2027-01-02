@@ -5,7 +5,7 @@
     <string name="card_safe_vpn">Toute personne qui voit l’image saura que vous utilisez un VPN. Montrez-la uniquement là où vous pouvez le faire sans risque.</string>
     <string name="card_safe_proxies">Toute personne qui voit l’image saura que vous utilisez des proxys. Montrez-la uniquement là où vous pouvez le faire sans risque.</string>
     <string name="card_square">Carré</string>
-    <string name="card_wide">Large</string>
+    <string name="card_wide">Paysage</string>
     <string name="card_country">Afficher le pays du serveur</string>
     <string name="card_save">Enregistrer dans la galerie</string>
     <string name="card_saved">Enregistrée dans le dossier « Workbench VPN » de la galerie.</string>
@@ -25,5 +25,5 @@
     <string name="card_what">VPN et proxys gratuits</string>
     <string name="card_open">Code source ouvert sur GitHub</string>
     <string name="card_mine">Mon VPN en ce moment : %1$s</string>
-    <string name="card_about">Proxy Workbench : VPN et proxys gratuits avec le code source ouvert</string>
+    <string name="card_about">Proxy Workbench : VPN et proxys gratuits à code source ouvert</string>
 </resources>

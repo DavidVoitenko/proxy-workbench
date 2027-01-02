@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="rotate_title">Adresi otomatik değiştir</string>
-    <string name="rotate_lead">Bağlıyken uygulama, bağlantının yakınında başka bir sunucu arar ve yalnızca çalıştığında ona geçer.</string>
+    <string name="rotate_lead">Bağlıyken uygulama arka planda başka bir sunucu arar ve yalnızca çalıştığından emin olunca ona geçer.</string>
     <string name="rotate_off">Kapalı</string>
     <string name="rotate_every">%1$s dakikada bir</string>
     <string name="rotate_next">Yeni adres %1$s dk sonra</string>

@@ -44,11 +44,11 @@
     <string name="move_part_settings">تنظیمات</string>
     <string name="move_part_defaults">تنظیمات پیش‌فرض</string>
     <string name="move_detail_country">کشور: %1$s</string>
-    <string name="move_detail_protection">حفاظت: %1$s</string>
+    <string name="move_detail_protection">محافظت: %1$s</string>
     <string name="move_detail_apps">قواعد برنامه‌ها: %1$s</string>
     <string name="move_detail_sites">قواعد سایت‌ها: %1$s</string>
     <string name="move_detail_rotate">تغییر آدرس: %1$s</string>
     <string name="move_detail_language">زبان: %1$s</string>
-    <string name="move_detail_theme">نما: %1$s</string>
+    <string name="move_detail_theme">پوسته: %1$s</string>
     <string name="move_wifi_note">فایل با عبارت قفل می‌ماند. این گوشی فایل نصب برنامه را هم به اشتراک می‌گذارد.</string>
 </resources>

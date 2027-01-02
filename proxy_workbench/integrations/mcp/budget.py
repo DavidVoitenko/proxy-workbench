@@ -1,5 +1,5 @@
 """One rolling request window and a finite body allowance per monitor or local agent."""
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, suppress
 import json
 import math
 import os
@@ -40,9 +40,11 @@ def _connect(path):
 
 def initialize(path, per_minute=None, max_bytes=None):
     rate, size = _limits(per_minute, max_bytes)
+    created = False
     try:
         path = _path(path)
         os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        created = True
         with closing(_connect(path)) as db, db:
             db.execute('BEGIN IMMEDIATE')
             db.execute('CREATE TABLE mcp_budget_v1 (id INTEGER PRIMARY KEY CHECK(id=1), '
@@ -50,6 +52,9 @@ def initialize(path, per_minute=None, max_bytes=None):
                        'remaining INTEGER NOT NULL, requests TEXT NOT NULL)')
             db.execute('INSERT INTO mcp_budget_v1 VALUES (1,?,?,?,?)', (rate, size, size, '[]'))
     except (OSError, sqlite3.Error, ValueError):
+        if created:
+            with suppress(OSError):
+                path.unlink()
         raise ValueError('budget creation requires a new absolute file in a private local directory') from None
 
 

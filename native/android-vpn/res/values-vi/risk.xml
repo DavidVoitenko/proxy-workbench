@@ -12,12 +12,12 @@
     <string name="risk_proxy_sees">Chủ proxy là người lạ và cũng thấy địa chỉ của bạn. Nhà mạng của bạn cũng thấy các trang bạn mở: kết nối đến proxy thường không được mã hóa.</string>
     <string name="risk_proxy_good">Trang công khai và xem trang web hiển thị thế nào ở quốc gia khác</string>
     <string name="risk_paid">Proxy hoặc VPN trả phí</string>
-    <string name="risk_paid_sees">Bên bán cũng thấy địa chỉ của bạn và thường biết ai đã thanh toán. Nếu proxy không mã hóa, nhà mạng của bạn cũng thấy các trang bạn mở.</string>
-    <string name="risk_paid_good">Những việc bạn sẵn sàng tin tưởng bên bán</string>
-    <string name="risk_paid_never">Ngân hàng và tài liệu, trừ khi bạn chắc chắn về bên bán</string>
+    <string name="risk_paid_sees">Người bán; họ cũng thấy địa chỉ của bạn và thường biết ai đã trả tiền. Nếu proxy không mã hóa, nhà mạng của bạn cũng thấy.</string>
+    <string name="risk_paid_good">Những gì bạn sẵn sàng tin tưởng giao cho người bán</string>
+    <string name="risk_paid_never">Ngân hàng và tài liệu, trừ khi bạn chắc chắn về người bán</string>
     <string name="risk_own">Máy chủ của bạn</string>
-    <string name="risk_own_sees">Công ty lưu trữ thấy máy chủ gửi lưu lượng truy cập đến đâu và thường biết ai thanh toán. Không có người lạ.</string>
-    <string name="risk_own_good">Tài khoản, thư điện tử và việc thường ngày. Ngân hàng có thể từ chối địa chỉ máy chủ.</string>
+    <string name="risk_own_sees">Nhà cung cấp hosting thấy lưu lượng máy chủ đi đâu và thường biết ai trả tiền. Không có người lạ.</string>
+    <string name="risk_own_good">Tài khoản, email và việc hằng ngày. Ngân hàng có thể từ chối địa chỉ của máy chủ.</string>
     <string name="risk_own_never">Chia sẻ với người lạ: mọi việc họ làm sẽ trông như do bạn làm</string>
     <string name="risk_none">Không dùng máy chủ</string>
     <string name="risk_none_sees">Nhà mạng của bạn, như thường lệ.</string>
@@ -45,7 +45,7 @@
     <string name="risk_after_4">Trong phần cài đặt tài khoản, đăng xuất khỏi tất cả thiết bị khác.</string>
     <string name="risk_after_5">Nếu là thẻ ngân hàng, hãy gọi ngân hàng theo số in trên thẻ.</string>
     <string name="risk_after_note">Nếu địa chỉ trang web chính xác, trình duyệt không đánh dấu “Không an toàn” và cũng không cảnh báo, thì nhiều khả năng không ai thấy mật khẩu. Dù vậy, bạn vẫn nên đổi mật khẩu.</string>
-    <string name="risk_rules">Việc bạn cần tự chịu trách nhiệm</string>
+    <string name="risk_rules">Trách nhiệm của bạn</string>
     <string name="risk_rules_law">Luật về VPN và proxy khác nhau giữa các quốc gia. Hãy tìm hiểu luật ở nơi bạn sống: bạn chịu trách nhiệm về cách dùng ứng dụng.</string>
     <string name="risk_rules_fair">Không tấn công, gửi thư rác, xâm nhập trái phép hoặc tải lượng lớn qua máy chủ của người khác. Cũng có người khác dùng các máy chủ đó.</string>
     <string name="risk_rules_licence">Ứng dụng miễn phí và không có bảo đảm, như ghi trong giấy phép. Trang này không phải tư vấn pháp lý.</string>

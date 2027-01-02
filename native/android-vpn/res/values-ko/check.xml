@@ -29,8 +29,8 @@
     <string name="check_speed_weak">매우 느림</string>
     <string name="check_speed_weak_more">웹사이트도 느리게 열려요.</string>
     <string name="check_speed_unknown_more">테스트 파일이 열리지 않았어요. 잠시 후 다시 확인하세요.</string>
-    <string name="check_clean">주소 신뢰도</string>
-    <string name="check_clean_clean">양호</string>
+    <string name="check_clean">깨끗한 주소</string>
+    <string name="check_clean_clean">깨끗함</string>
     <string name="check_clean_clean_more">일반적인 주소로 보여요. 사이트에서 추가 확인 없이 접속을 허용할 가능성이 높아요.</string>
     <string name="check_clean_quiet">문제 없음</string>
     <string name="check_clean_quiet_more">차단 목록에 없고, VPN 주소로도 분류되지 않았어요.</string>
@@ -46,7 +46,7 @@
     <string name="check_leaks_apart">제외한 앱을 빼고 모든 트래픽이 VPN을 거쳐요: %1$s.</string>
     <string name="check_leaks_part">일부 사이트만 숨겨져 있어요</string>
     <string name="check_leaks_part_more">‘VPN을 사용할 사이트’에서 이렇게 설정했어요. 다른 사이트에는 내 주소가 보여요.</string>
-    <string name="check_leaks_open">정보가 노출돼요</string>
+    <string name="check_leaks_open">노출 있음</string>
     <string name="check_leaks_open_more">일부 트래픽이 VPN을 거치지 않아요. 다시 연결하세요.</string>
     <string name="check_leaks_unknown_more">모든 항목에 답이 오지 않았어요. 나중에 다시 확인하세요.</string>
     <string name="check_leaks_own">주소가 숨겨지지 않았어요</string>
@@ -54,7 +54,7 @@
     <string name="check_line">%1$s: %2$s</string>
     <string name="check_country">국가</string>
     <string name="check_country_two">%1$s이지만 한 서비스에서는 %2$s(으)로 표시돼요</string>
-    <string name="check_provider">통신사</string>
+    <string name="check_provider">인터넷 제공업체</string>
     <string name="check_place">주소 유형</string>
     <string name="check_place_home">가정용</string>
     <string name="check_place_mobile">모바일</string>
@@ -76,8 +76,8 @@
     <string name="check_apart">VPN을 거치지 않는 앱</string>
     <string name="check_state_hidden">숨김</string>
     <string name="check_state_closed">차단됨, 외부로 나가지 않음</string>
-    <string name="check_state_visible">표시됨</string>
-    <string name="check_asked">속도는 Cloudflare 또는 CacheFly에 문의했고, 서버 주소는 proxycheck.io, IPQuery, Tor Project와 차단 목록 세 곳에 문의했어요. 어떤 정보도 저희에게 전송되지 않아요.</string>
+    <string name="check_state_visible">보임</string>
+    <string name="check_asked">속도는 Cloudflare나 CacheFly에서 확인했고, 서버 주소는 proxycheck.io, IPQuery, Tor Project와 차단 목록 세 곳에서 확인했어요. 어떤 정보도 저희에게 전송되지 않아요.</string>
     <string name="check_title">속도와 주소</string>
     <string name="check_clean_listed">차단 목록에 있어요</string>
 </resources>

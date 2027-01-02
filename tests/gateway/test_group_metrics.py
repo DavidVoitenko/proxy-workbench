@@ -1,5 +1,6 @@
 """Per-group local time series and the Grafana dashboard, on synthetic data only."""
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
+import errno
 import io
 import json
 import os
@@ -353,6 +354,20 @@ class GroupMetricsTests(unittest.TestCase):
                 patch('subprocess.Popen', side_effect=AssertionError('process started')):
             self.cli('--write', str(self.out))
             gm.sample(self.home)
+
+    def test_a_full_disk_leaves_no_empty_key_behind(self):
+        path, fdopen = self.home / 'pseudonym.key', os.fdopen
+
+        @contextmanager
+        def full(handle, mode):
+            with fdopen(handle, mode):
+                raise OSError(errno.ENOSPC, 'disk full')
+            yield
+
+        with patch.object(gm.os, 'fdopen', full), self.assertRaises(OSError):
+            gm.load_key(path)
+        self.assertFalse(path.exists())
+        self.assertEqual(gm.load_key(path), path.read_bytes())
 
 
 if __name__ == '__main__':

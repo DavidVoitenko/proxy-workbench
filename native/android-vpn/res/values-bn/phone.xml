@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="phone_options">ফোনের সেটিংস</string>
-    <string name="phone_simple">সহজ দৃশ্য</string>
+    <string name="phone_simple">সহজ ভিউ</string>
     <string name="phone_simple_hint">একটি বড় বোতাম। ফিরে আসতে “সব সুবিধা” চাপুন।</string>
     <string name="phone_full">সব সুবিধা</string>
     <string name="phone_network">প্রতিটি নেটওয়ার্কের সার্ভার মনে রাখুন</string>
@@ -15,7 +15,7 @@
     <string name="phone_outside">এখন VPN-এর বাইরে\n%1$s</string>
     <string name="phone_data">মোবাইল ডেটা</string>
     <string name="phone_save">মোবাইল ডেটা বাঁচান</string>
-    <string name="phone_save_hint">VPN-এ বিজ্ঞাপন ও নজরদারি বন্ধ করুন। সার্ভারের তালিকা ও অ্যাপের স্বয়ংক্রিয় আপডেট Wi-Fi-এর জন্য অপেক্ষা করে। নিচে থেকে যেকোনোটি এখনই শুরু করতে পারেন।</string>
+    <string name="phone_save_hint">VPN-এ বিজ্ঞাপন ও ট্র্যাকার আটকান। সার্ভারের তালিকা ও অ্যাপের স্বয়ংক্রিয় আপডেট Wi-Fi-এর জন্য অপেক্ষা করে। নিচে থেকে যেকোনোটি এখনই শুরু করতে পারেন।</string>
     <string name="phone_ads">ডেটা বাঁচানো চালু থাকলে ফিল্টার চালু থাকে। পরে কী হবে তা এই সুইচ ঠিক করে।</string>
     <string name="phone_lists">এখনই সার্ভারের তালিকা আপডেট করুন</string>
     <string name="phone_lists_done">সার্ভারের তালিকা পরীক্ষা হয়েছে।</string>

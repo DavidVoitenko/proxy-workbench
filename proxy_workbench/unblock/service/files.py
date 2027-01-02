@@ -27,7 +27,8 @@ from .tools import Tool, agreed, local_path, stopper, through
 
 PHONE = 'workbench-vpn'                         # the Android application of this project
 #: What `OpenNodes.java` accepts. A proxy does not encrypt, so the phone takes `_PROXY_KINDS` only from the person.
-_PHONE_KINDS = ('anytls', 'http', 'hysteria2', 'socks5', 'ss', 'trojan', 'tuic', 'vless', 'vmess', 'wireguard')
+_PHONE_KINDS = ('anytls', 'http', 'hysteria2', 'openvpn', 'shadowquic', 'socks5', 'ss', 'sudoku', 'trojan', 'trusttunnel', 'tuic',
+                'vless', 'vmess', 'wireguard')
 _PROXY_KINDS = ('http', 'socks5')
 _CODES_RESERVE = 15                             # more would be a series of codes that nobody scans to the end
 
@@ -435,6 +436,7 @@ class Uploads:
     """
 
     PART, IDLE, RESERVE = 4 << 20, 900, 256 << 20      # bytes, seconds without a part, bytes that stay free
+    LIMIT = 2 << 30                                     # a file with the installers of all systems, see `open_kit`
 
     def __init__(self, folder, clock=time.monotonic):
         self.folder, self._clock, self._lock = Path(folder) / 'uploads', clock, threading.Lock()
@@ -443,8 +445,7 @@ class Uploads:
         self._seen = 0.0
 
     def begin(self, size):
-        from ..sharing.handoff import MAX_BUNDLE
-        if not 0 < size <= MAX_BUNDLE:
+        if not 0 < size <= self.LIMIT:
             raise UnblockError('file_too_large' if size > 0 else 'empty_file')
         with self._lock:
             self._drop()
@@ -739,13 +740,14 @@ async def handoff_create(service, job, ids, files, components, days, reserve):
     return dict(path=str(path), size=size, nodes=len(nodes), skipped=skipped)
 
 
-async def _receive(service, nodes):
+async def _receive(service, nodes, *, made=None):
     """Add the keys somebody gave. The same file or codes may come twice, and then nothing is new.
 
-    Servers of strangers go to the reserve and stay strangers' servers: they are used only after a consent.
+    Servers of strangers go to the reserve and stay strangers' servers: they are used only after a consent. `made`: the time
+    of the list of the project that they come from, so they go before older ones and are not called newer than they are.
     """
     strangers = [node for node in nodes if node.source == 'public']
-    reserve = await blocking(service.reserve.merge, strangers, time.time()) if strangers else 0
+    reserve = await blocking(service.reserve.merge, strangers, made or time.time(), first=made is not None) if strangers else 0
     nodes = [node for node in nodes if node.source != 'public']
     if not nodes:
         return dict(added=0, duplicates=0, reserve=reserve)

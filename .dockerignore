@@ -141,6 +141,9 @@ proxy_workbench/unblock/servers/**
 !proxy_workbench/unblock/service/
 proxy_workbench/unblock/service/**
 !proxy_workbench/unblock/service/*.py
+!proxy_workbench/unblock/service/controls/
+proxy_workbench/unblock/service/controls/**
+!proxy_workbench/unblock/service/controls/*.py
 !proxy_workbench/unblock/service/one_site/
 proxy_workbench/unblock/service/one_site/**
 !proxy_workbench/unblock/service/one_site/*.py
@@ -206,6 +209,9 @@ proxy_workbench/data/**
 !proxy_workbench/data/service_sets.json
 !proxy_workbench/data/dns-regions.json
 !proxy_workbench/data/exit-regions.json
+!proxy_workbench/tray/
+proxy_workbench/tray/**
+!proxy_workbench/tray/countries.json
 !proxy_workbench/unblock/public_sources.json
 !proxy_workbench/unblock/seed_servers.json
 !proxy_workbench/unblock/whitelist_data.json

@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">Rodzina i znajomi</string>
-    <string name="family_share">Udostępnij znalezione serwery przez domową sieć Wi-Fi</string>
+    <string name="family_share">Przekaż darmowe serwery przez domowe Wi-Fi</string>
     <string name="family_local">Tylko we własnej sieci Wi-Fi. Na obu urządzeniach trzeba zezwolić na korzystanie z serwerów publicznych. Dane są przesyłane bezpośrednio przez Wi-Fi, poza VPN. Prywatne serwery nie są udostępniane.</string>
     <string name="family_how">Na 5 minut udostępnisz do 8 publicznych serwerów, które przeszły test w ciągu ostatnich 24 godzin. Kod jednorazowy wpisz tylko na swoim drugim urządzeniu.</string>
     <string name="family_offer">Udostępnij raz</string>

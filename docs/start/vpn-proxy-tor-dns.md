@@ -22,7 +22,7 @@ A VPN is an encrypted path from your device to another computer, the server. Sit
 | Way | From the provider: which sites you open | From the site: your address | From the owner of the server |
 | --- | --- | --- | --- |
 | Proxy | Usually not hidden | Hidden, in the program that uses it | Sees your address and the sites |
-| VPN | Hidden | Hidden | Sees your address and the sites |
+| VPN | Hidden | Hidden | Sees your address and the sites (with one server; with double protection no single server sees both) |
 | Tor | Hidden | Hidden | No single owner sees both |
 | Encrypted DNS | Only the lookups: the provider can often still tell the site | Not hidden | The DNS service sees your address and the names you ask for |
 

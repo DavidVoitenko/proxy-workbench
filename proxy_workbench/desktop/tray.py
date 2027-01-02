@@ -17,7 +17,7 @@ import time
 from proxy_workbench.base import i18n
 from .control import _parse_control_address
 from proxy_workbench.base.i18n import tr
-from .tray_texts import words
+from .tray_texts import country_name, words
 
 TRAY_HELPER_NAME = 'proxy-workbench-tray'
 TRAY_READY_TIMEOUT_S = 25.0
@@ -275,6 +275,7 @@ func signOfTheApp(_ state: String = "") -> NSImage {
     private var rendered = ""
     private var drawn = ""
     private var answers = 0
+    private var shownItems = Data()
 
     init(channel: Channel, token: String) {
         self.channel = channel
@@ -474,9 +475,7 @@ func signOfTheApp(_ state: String = "") -> NSImage {
         }
     }
 
-    private func rebuild(_ items: [NSDictionary]) {
-        let menu = statusItem.menu ?? NSMenu()
-        menu.removeAllItems()
+    private func fill(_ menu: NSMenu, _ items: [NSDictionary]) {
         for item in items {
             if (item["separator"] as? Bool) == true {
                 menu.addItem(.separator())
@@ -491,8 +490,24 @@ func signOfTheApp(_ state: String = "") -> NSImage {
                 entry.representedObject = action
                 if action == "quit" { entry.keyEquivalent = "q" }
             }
+            if let below = item["items"] as? [NSDictionary] {
+                let sub = NSMenu()
+                sub.autoenablesItems = false
+                fill(sub, below)
+                entry.submenu = sub
+            }
             menu.addItem(entry)
         }
+    }
+
+    private func rebuild(_ items: [NSDictionary]) {
+        let menu = statusItem.menu ?? NSMenu()
+        // An open menu is asked for its state every two seconds. Unchanged, it keeps the submenu that is open in it.
+        let wanted = (try? JSONSerialization.data(withJSONObject: items, options: [.sortedKeys])) ?? Data()
+        if wanted == shownItems && menu.numberOfItems > 0 { return }
+        shownItems = wanted
+        menu.removeAllItems()
+        fill(menu, items)
         // Logged only when it changes: this is how the application can see that
         // the menu really was built, without a screenshot of the menu bar.
         let signature = "\(menu.numberOfItems):\(menu.items.first?.title ?? "")"
@@ -893,23 +908,61 @@ def _open_internet(state, say):
         return []
     if state['phase'] == 'stopped':
         why = [dict(label=say('internetFailed'), enabled=False)] if state['failed'] else []
-        return [*why, dict(label=say('internetConnect'), action='open-internet-start', enabled=True)]
+        return [*why, dict(label=say('internetConnect'), action='open-internet-start', enabled=True), *_places(state, say)]
     if state['stopping']:
         return [dict(label=say('internetStopping'), enabled=False)]
+    off = dict(label=say('internetDisconnect'), action='open-internet-stop', enabled=True)
+    pause = state.get('pause') or {}
+    if state['phase'] == 'paused':
+        return [dict(label=say('pausedUntil', time=clock(pause.get('until'))), enabled=False),
+                dict(label=say('resume'), action='open-internet-resume', enabled=True), off]
     now = dict(connected='internetOn', starting='internetStarting', checking='internetSearching').get(state['phase'], 'internetLost')
     label, more = say(now), []
     if state.get('moving'):
         label = say('internetMoving')
     elif state.get('server'):                   # The way without a server has no country.
-        from proxy_workbench.proxies.checks.geography.geo import country
         code = state.get('country')
-        place = country(code)
-        name = (place.name_ru if say.language == 'ru' else place.name_en) if place else code
-        label = say('internetOnIn', country=name) if name else say('internetOnUnknown')
+        label = say('internetOnIn', country=country_name(code, say.language)) if code else say('internetOnUnknown')
+        if state.get('previous'):
+            more = [dict(label=say('previous'), action='open-internet-back', enabled=True)]
         if state.get('other'):
-            more = [dict(label=say('internetOther'), action='open-internet-other', enabled=True)]
-    return [dict(label=label, enabled=False), *more,
-            dict(label=say('internetDisconnect'), action='open-internet-stop', enabled=True)]
+            more.append(dict(label=say('internetOther'), action='open-internet-other', enabled=True))
+    lines = [dict(label=label, enabled=False)]
+    if pause.get('kind') == 'off':
+        lines.append(dict(label=say('offAt', time=clock(pause['until'])), enabled=False))
+    if state['phase'] == 'connected' and pause.get('can'):
+        later = dict(label=say('offCancel'), action='open-internet-later-off') if pause.get('kind') == 'off' else dict(
+            label=say('offHour'), action='open-internet-later')
+        more.append(dict(label=say('pause'), items=[
+            *(dict(label=say(f'pause{minutes}'), action=f'open-internet-pause:{minutes}') for minutes in (5, 15, 60)),
+            dict(separator=True), later]))
+    return [*lines, *more, *_places(state, say), off]
+
+
+def clock(stamp):
+    """The time of day on this computer."""
+    return time.strftime('%H:%M', time.localtime(stamp)) if stamp else ''
+
+
+def _places(state, say):
+    """The menu of countries: the fastest one, the last three and those with a server that answers."""
+    places = state.get('places')
+    if not places:
+        return []
+    chosen = places['chosen']
+
+    def rows(codes, by_name=False):
+        named = [(country_name(code, say.language), code) for code in codes]
+        named = sorted(named, key=lambda row: row[0].casefold()) if by_name else named
+        return [dict(label=name, action='open-internet-country:' + code, checked=code == chosen) for name, code in named]
+    recent, others = rows(places['recent']), rows(places['others'], by_name=True)     # Every test changes who is the fastest.
+    items = [dict(label=say('countryFastest'), action='open-internet-country:', checked=not chosen)]
+    for group in (recent, others):
+        items += [dict(separator=True), *group] if group else []
+    items += [dict(separator=True), dict(label=say('countryAll'), action='open-internet-countries')]
+    if recent:
+        items.append(dict(label=say('countryForget'), action='open-internet-forget'))
+    return [dict(label=say('country'), items=items)]
 
 
 def connection_state(state):
@@ -927,8 +980,12 @@ def tray_menu(status):
     platform = status['platform'] or {}
     vault = status['vault'] or {}
     notice = status.get('migration')
-    lines = [dict(label=status['headline'], enabled=False)]
-    lines += _open_internet(status.get('open_internet'), say)
+    internet = _open_internet(status.get('open_internet'), say)
+    # Who uses only the VPN and has never checked a proxy would read "start the check" as a check of the VPN.
+    only_vpn = bool(internet) and not run.get('job') and status['headline'] == say('idle') and not any(
+        pool[name] for name in ('available', 'in_use', 'expired'))
+    lines = [] if only_vpn else [dict(label=status['headline'], enabled=False)]
+    lines += internet
     proxy = status.get('system_proxy') or {}
     phase = proxy.get('state')
     if phase == 'active':
@@ -947,7 +1004,8 @@ def tray_menu(status):
         parts.append(say('used', count=pool['in_use']))
     if pool['expired']:
         parts.append(say('expired', count=pool['expired']))
-    lines.append(dict(label=' · '.join(parts), enabled=False))
+    if not only_vpn:
+        lines.append(dict(label=' · '.join(parts), enabled=False))
     extra = []
     if platform.get('last_wake'):
         extra.append(say('slept', seconds=f'{platform.get("slept_s") or 0:.0f}'))
@@ -972,11 +1030,12 @@ def tray_menu(status):
             menu.append(dict(label=say('gatewayPause'), action='gateway-pause'))
         else:
             menu.append(dict(label=say('gatewayStart'), action='gateway-resume'))
-    menu += [dict(label=say('checkPause'), action='pause',
-                  enabled=bool(run.get('running')) and run.get('phase') != 'stopping'),
-             dict(label=say('checkStart'), action='resume',
-                  enabled=not run.get('running') and not run.get('error')),
-             dict(label=say('login'), action='autostart',
+    if not only_vpn:
+        menu += [dict(label=say('checkPause'), action='pause',
+                      enabled=bool(run.get('running')) and run.get('phase') != 'stopping'),
+                 dict(label=say('checkStart'), action='resume',
+                      enabled=not run.get('running') and not run.get('error'))]
+    menu += [dict(label=say('login'), action='autostart',
                   checked=bool(autostart.get('enabled')), enabled=bool(autostart.get('supported'))),
              dict(separator=True),
              dict(label=say('project'), action='project'),

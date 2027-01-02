@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="tv_phone">Escribir en el móvil</string>
+    <string name="tv_phone">Escribir en el teléfono</string>
     <string name="tv_phone_hint">Sin elegir letras con el mando</string>
-    <string name="tv_phone_wifi">Conecte el móvil a la misma red Wi-Fi que este televisor</string>
+    <string name="tv_phone_wifi">Conecte el teléfono a la misma red Wi-Fi que este televisor</string>
     <string name="tv_phone_paste">Pegue su servidor en la página y envíelo</string>
     <string name="tv_phone_safe">El texto pasa por la red Wi-Fi sin cifrar. Hágalo solo en su red doméstica.</string>
     <string name="tv_phone_send">Enviar al televisor</string>

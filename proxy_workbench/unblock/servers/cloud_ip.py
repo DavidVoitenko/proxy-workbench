@@ -99,13 +99,15 @@ def save_secret(provider, secret, keychain=None):
 
 
 def forget_secret(provider, keychain=None):
+    """True when it was there. A locked keychain is an error: the access would stay in it without a word."""
+    _known(provider)
     keychain = _keychain() if keychain is None else keychain
     try:
-        keychain.delete_password(SERVICE, _known(provider))
-    except UnblockError:
-        raise
+        if keychain.get_password(SERVICE, provider) is None:
+            return False
+        keychain.delete_password(SERVICE, provider)
     except Exception:
-        return False
+        raise UnblockError('keychain_unavailable') from None
     return True
 
 

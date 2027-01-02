@@ -2,7 +2,7 @@
 
 [Русский](licences.ru.md) · [Parts of other authors](../../THIRD_PARTY_NOTICES.md)
 
-**The program is under the AGPL-3.0-only license. The Android app as a whole is under the GPL-3.0, because the engine Mihomo is built into it. Versions up to 4.0.0 stay under MIT ([COPYRIGHT.md](../../COPYRIGHT.md)). `integrations/n8n`, `integrations/home-assistant`, `examples/` and integration recipes in `integrations/` stay under MIT.**
+**The program and the [browser extension](../start/extension.md) are under the AGPL-3.0-only license. The Android app as a whole is under the GPL-3.0, because the engine Mihomo is built into it. Versions up to and including 4.0.0 stay under MIT ([COPYRIGHT.md](../../COPYRIGHT.md)). `integrations/n8n`, `integrations/home-assistant`, `examples/` and integration recipes in `integrations/` stay under MIT.**
 
 This page explains what that means in practice. It is not legal advice. Who answers for what when you use the app: [Terms of use](../terms.md).
 
@@ -25,7 +25,7 @@ The names and signs of services in the app, such as YouTube or ChatGPT, belong t
 
 ## Where to read the licenses
 
-- **Computer:** **How it works → Licenses**. The page lists the parts of others in your very copy, and **All texts on one page** opens the full texts. The address `/licences.txt` of the running app has them too.
+- **Computer:** **How it works** (in **Advanced mode**) → **Licenses → Show licenses**. You can also open **Licenses** from **About the project**. The dialog lists the parts of others in your very copy, and **All texts on one page** opens the full texts. The address `/licences.txt` of the running app has them too.
 - **Android:** **More → Help → Licenses**. A tap on a part shows its text.
 - **Linux AppImage:** also in the folder `usr/share/licenses/proxy-workbench` inside the image.
 - **Python package, container, source folder:** the libraries lie beside the program, and each keeps its license in its `*.dist-info` folder. The container is made on the official Python image with Debian, whose programs keep theirs in `/usr/share/doc`.
@@ -38,15 +38,16 @@ The list of a package is written while it is built, from the files that are real
 | --- | --- | --- |
 | Python and its libraries | Programs for Windows and macOS, AppImage | PSF-2.0, MIT, BSD, Apache-2.0, MPL-2.0 (certificates of `certifi`) |
 | OpenSSL, SQLite, zlib and other small libraries | The same | Apache-2.0, public domain, zlib and similar |
-| pystray, the icon beside the clock | Windows | LGPL-3.0 |
-| Start program of PyInstaller | The same as Python | GPL-2.0 with an exception that allows any use |
+| pystray, the icon beside the clock | Windows | LGPL-3.0-or-later |
+| Start program of PyInstaller | The same as Python | GPL-2.0-or-later with an exception that allows any use |
 | Installer of Inno Setup | `setup.exe` | Inno Setup License |
-| Runtime of the AppImage with libfuse | AppImage | MIT, LGPL-2.1 |
+| Runtime of the AppImage with libfuse, squashfuse, musl, Zstandard and zlib | AppImage | MIT, LGPL-2.1-or-later, BSD-2-Clause, BSD-3-Clause, Zlib |
 | **Mihomo 1.19.36** | Beside the program in the downloads for Windows, macOS and Linux, as a separate program | GPL-3.0 |
 | **Mihomo 1.19.36** and its Go libraries | Inside the engine of the Android app | GPL-3.0, others that go together with it |
+| **tor 0.4.9.18** and pluggable transports (`obfs4`, `WebTunnel`, `meek`, `Snowflake`) | Inside the Android `arm64-v8a` app (unless built with `WITHOUT_TOR=1`), with OpenSSL, Libevent, zlib and zstd | BSD-3-Clause, GPL-3.0-only |
 | Servers for the first start and approved networks, from open lists | All packages | MIT and BSD-3-Clause, in the Android app also GPL-3.0. Each list is named with its address |
 | Networks of hosting companies, from [IPtoASN](https://iptoasn.com) | All packages | Public domain (PDDL 1.0) |
-| Languages and clock zones of countries | Programs for a computer, Python package, container | Unicode License, public domain |
+| Names, languages and clock zones of countries | Programs for a computer, Python package, container | Unicode License, public domain |
 
 **Not inside:** the content of all other open lists of proxies and servers. The catalogue holds only their addresses, the app downloads them itself, and their content belongs to their authors. The databases of countries and providers come from [DB-IP](https://db-ip.com) under CC BY 4.0, and only when you download them.
 
@@ -56,14 +57,14 @@ The pictures were made with an image generator for this project. As far as they 
 
 It is free of charge and needs no request.
 
-**Android app.** Its code is in the folder [native/android-vpn](../../native/android-vpn) of the tag of your version, for example [v4.0.0](https://github.com/DavidVoitenko/proxy-workbench/tree/v4.0.0/native/android-vpn). The build also takes lists and one script from other folders of the same tag, so get all of it. The release has the same source as `proxy-workbench-v4.0.0.tar.gz` with a checksum. On macOS or Linux x86-64, with Go 1.27.5, JDK 21, Python 3 and curl:
+**Android app.** Its code is in the folder [native/android-vpn](../../native/android-vpn) of the tag of your version, for example [v4.7.0](https://github.com/DavidVoitenko/proxy-workbench/tree/v4.7.0/native/android-vpn). The build also takes lists and one script from other folders of the same tag, so get all of it. The release has the same source as `proxy-workbench-v4.7.0.tar.gz` with a checksum. On macOS or Linux x86-64, with Go 1.27.5, JDK 21, Python 3 and curl:
 
 ```sh
-git clone --branch v4.0.0 https://github.com/DavidVoitenko/proxy-workbench.git
+git clone --branch v4.7.0 https://github.com/DavidVoitenko/proxy-workbench.git
 OUT_DIR="$(mktemp -d)" proxy-workbench/native/android-vpn/build.sh
 ```
 
-`engine/go.mod` names the version of every library and `engine/go.sum` its checksum. The result is an APK without a signature. Android installs it only after you have signed it with a key of your own, for example with `apksigner` from the Android SDK. The published app has another key, so it must be removed first, and its keys and settings go with it: write down what you need. For a trial, `build.sh --test-only` makes a signed test app that `adb install -t` puts beside the published one. [More about the build](../../native/android-vpn/README.md#build-and-test).
+`engine/go.mod` names the version of every library and `engine/go.sum` its checksum. By default, `build.sh` builds only `arm64-v8a` (`workbench-vpn-arm64-unsigned.apk`); building `armeabi-v7a` or `x86_64` requires setting `ABIS` and `NDK` (or `ANDROID_NDK_HOME`). The result is an APK without a signature. Android installs it only after you have signed it with a key of your own, for example with `apksigner` from the Android SDK. The published app has another key, so it must be removed first, and its keys and settings go with it: write down what you need. For a trial, `build.sh --test-only` makes a signed test app (`workbench-vpn-arm64-test.apk`) that `adb install -t` puts beside the published one. [More about the build](../../native/android-vpn/README.md#build-and-test).
 
 **Mihomo.** The tag is [v1.19.36](https://github.com/MetaCubeX/mihomo/tree/v1.19.36), commit `d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0`. GitHub shows the MIT License on the front page of that project, because its main branch holds another small program. The network component of this tag is under the [GPL-3.0](https://github.com/MetaCubeX/mihomo/blob/v1.19.36/LICENSE).
 

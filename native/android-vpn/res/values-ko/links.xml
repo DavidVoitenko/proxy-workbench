@@ -5,9 +5,9 @@
     <string name="links_site">웹사이트</string>
     <string name="links_site_hint">다운로드와 안내</string>
     <string name="links_bot">봇으로 설정</string>
-    <string name="links_bot_hint">텔레그램 봇: VPN을 단계별로 설정, 텔레그램용 프록시</string>
+    <string name="links_bot_hint">Telegram 봇: 단계별 VPN 설정과 Telegram용 프록시</string>
     <string name="links_channel">채널 소식</string>
-    <string name="links_channel_hint">텔레그램 채널: 새 버전과 소식</string>
+    <string name="links_channel_hint">Telegram 채널: 새 버전과 소식</string>
     <string name="links_youtube">YouTube</string>
     <string name="links_tiktok">TikTok</string>
     <string name="links_instagram">Instagram</string>
@@ -18,7 +18,7 @@
     <string name="links_iphone">iPhone용</string>
     <string name="links_iphone_page">iPhone용 페이지</string>
     <string name="links_iphone_page_hint">컴퓨터 없이 설정</string>
-    <string name="links_closed">이 링크를 열 수 있는 앱이 없습니다. 주소를 복사해 다른 곳에서 여세요.</string>
-    <string name="links_closed_tv">이 링크를 열 수 있는 앱이 없습니다. 휴대폰으로 코드를 스캔하거나 주소를 입력하세요.</string>
+    <string name="links_closed">이 링크를 열 수 있는 앱이 없어요. 주소를 복사해 다른 곳에서 여세요.</string>
+    <string name="links_closed_tv">이 링크를 열 수 있는 앱이 없어요. 휴대전화로 코드를 스캔하거나 주소를 입력하세요.</string>
     <string name="links_copy">눌러서 주소 복사</string>
 </resources>

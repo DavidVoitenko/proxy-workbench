@@ -17,6 +17,19 @@ privileged account, the switch is unavailable. No administrator access
 is requested. Only applications following GNOME HTTP and HTTPS settings
 can use this route.
 
+### Other desktops
+
+The same settings exist on nearly every Linux desktop, because GTK brings them along. Firefox
+follows them everywhere. Chrome, Chromium and Edge follow them where `XDG_CURRENT_DESKTOP` has one
+of the names `GNOME`, `X-Cinnamon`, `Pantheon`, `Unity` or `COSMIC`, and on MATE. On KDE they read
+`~/.config/kioslaverc` instead, so the app sets both places there and keeps both in one record.
+Since 4.8.0 KDE needs no variable. `PROXY_WORKBENCH_SYSTEM_PROXY=0` still leaves it alone.
+`packaging/linux_packages/check_desktops.py` asks real browsers under each of these names.
+
+On XFCE, LXQt and bare window managers only Firefox follows. The page **Internet** says which
+browsers go past. The page **Gateway** speaks of the whole computer, so it offers the switch only
+where every browser follows.
+
 ### What changes
 
 After approval, `DesktopOperations` reads GSettings through Gio. It verifies
@@ -55,6 +68,12 @@ uncertain result can leave recovery pending. Check GNOME settings in the
 original account. Once the original values or the unchanged session route
 are present, confirm recovery in the app. A manual retry works even with
 `PROXY_WORKBENCH_SYSTEM_PROXY=0`.
+
+A power cut ends the app and its recovery process together. As long as the record of a session
+exists, `~/.config/autostart/proxy-workbench-restore-proxy.desktop` runs the same guarded restoration
+once at the next login of this account and then goes. It carries no address and no password. With
+**Always hide my address**, a stronger protection or **Stay offline if the connection drops** it changes
+nothing, and the settings wait for the app.
 
 ### Diagnostic interface
 

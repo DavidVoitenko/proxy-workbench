@@ -363,6 +363,7 @@ class Commands(unittest.TestCase):
                 self.assertCountEqual(result['closed']['devices'], ['pc', 'phone'])
                 self.assertFalse(pc_invite.exists())
                 self.assertTrue(phone_invite.is_symlink())
+                self.assertEqual(result['left'], ['team/kit.phone.txt'])
                 self.assertEqual(victim.read_text(encoding='utf-8'), 'keep')
             finally:
                 if worker.is_alive():

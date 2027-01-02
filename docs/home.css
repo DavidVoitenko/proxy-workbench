@@ -269,6 +269,10 @@ html:not(.js) .walk-steps .is-now button { background: var(--key); box-shadow: i
 .makers .is-all svg { width: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 [dir=rtl] .makers .is-all svg { transform: scaleX(-1); }
 .makers ul b { font: 700 1.0625rem/1.3 var(--pw-mono); }
+/* The same keys carry what is new. Their names are words and no commands. */
+.makers.is-news, .makers.is-news ul { margin-top: 0; }
+.makers.is-news b { color: var(--pw-ink); font-family: inherit; font-size: 1.1875rem; font-weight: 740; letter-spacing: -.022em; text-wrap: balance; }
+.makers.is-news span { line-height: 1.46; }
 .terminal { margin-top: 1.35rem; overflow: hidden; border-radius: 22px; background: var(--bezel); box-shadow: 0 0 0 1px #000, 0 1px 0 2px var(--edge), 0 22px 36px -20px var(--shade); color: #cfe2db; }
 .terminal-head { display: flex; align-items: center; gap: .9rem; padding: .8rem 1.3rem; border-bottom: 1px solid rgb(255 255 255 / .1); }
 .terminal-head h3 { flex: 1; color: #f0faf6; font-size: 1.0625rem; }

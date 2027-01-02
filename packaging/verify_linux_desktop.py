@@ -1,4 +1,4 @@
-"""Verify the installed desktop's switch and independent crash watcher in the CI container only."""
+"""Verify the installed desktop's switch, its crash watcher and the way back at the next login in the CI container only."""
 import hashlib
 import os
 from pathlib import Path
@@ -9,13 +9,14 @@ import sys
 import threading
 import time
 
-from proxy_workbench.network import system_proxy as sp, system_proxy_runtime as runtime, system_proxy_watch
+from proxy_workbench.network import linux_next_login, system_proxy as sp, system_proxy_runtime as runtime, system_proxy_watch
 
 
 PORT = 18899
 HOME = Path('/nonexistent')
 KDE_FILE = HOME / '.config/kioslaverc'
 IMAGE = HOME / 'Workbench.AppImage'
+ENTRY = HOME / '.config/autostart' / linux_next_login.NAME
 
 
 def read(*command):
@@ -49,6 +50,8 @@ def session(crash):
 
     def active():
         check_route(True)
+        if not ENTRY.is_file():
+            raise RuntimeError('No way back at the next login')
         if crash:
             os._exit(47)       # Only the separate watcher can return the settings now.
         stop.set()
@@ -78,9 +81,35 @@ def image_recovery():
             child.stdin.close()
             if child.wait(timeout=45) or switch.journal.exists():
                 raise RuntimeError('AppImage did not restore settings on EOF')
+            if ENTRY.exists():
+                raise RuntimeError('AppImage left its entry for the next login')
         finally:
             if child.poll() is None:
                 child.kill()
+    check_route(False)
+
+
+def power_cut(image=False):
+    """Nobody is there to give the settings back. The desktop then starts the entry, here with the same GLib as GNOME does."""
+    portable = HOME / 'Workbench.AppImage.profile/data'
+    directory = portable / 'home/.proxy-workbench/system-proxy' if image else runtime.default_dir()
+    switch = sp.Switch(directory, *runtime.native())
+    with switch._guard():
+        state = switch.operations.read()
+        switch._save(switch._record(state, PORT))
+        if not switch.operations.compare_exchange(state, switch.adapter.target(PORT)):
+            raise RuntimeError('Fixture route did not start')
+    check_route(True)
+    if image:
+        # The entry of this test names the copy that runs it. That of an AppImage has this line.
+        line = f'Exec=env APPIMAGE_EXTRACT_AND_RUN=1 {IMAGE} {linux_next_login.ARGUMENT} --data {portable}'
+        ENTRY.write_text('\n'.join(line if row.startswith('Exec=') else row for row in ENTRY.read_text().split('\n')))
+    subprocess.run(['gio', 'launch', ENTRY], check=True, timeout=60)
+    deadline = time.monotonic() + 60
+    while switch.journal.exists() or ENTRY.exists():
+        if time.monotonic() > deadline:
+            raise RuntimeError('The entry of the next login did not give the settings back')
+        time.sleep(.1)
     check_route(False)
 
 
@@ -97,8 +126,8 @@ def main():
     original = b'[Proxy Settings]\nProxyType=0\nNoProxyFor=internal.invalid\n'
     with KDE_FILE.open('xb') as stream:
         stream.write(original)
-    for desktop, backend in (('KDE', 'file'), ('GNOME', 'bindings'), ('GNOME', 'commands')):
-        os.environ.update(XDG_CURRENT_DESKTOP=desktop, PROXY_WORKBENCH_SYSTEM_PROXY='1')
+    for desktop, backend in (('KDE', 'file'), ('GNOME', 'bindings'), ('GNOME', 'commands'), ('X-Cinnamon', 'commands')):
+        os.environ.update(XDG_CURRENT_DESKTOP=desktop)
         if desktop == 'KDE':
             os.environ.update(KDE_FULL_SESSION='true', KDE_SESSION_VERSION='5')
         check_route(False)
@@ -107,7 +136,7 @@ def main():
             if done.returncode != (47 if action == 'crash' else 0):
                 raise RuntimeError(f'{desktop} {backend} failed on {action}')
             deadline = time.monotonic() + 30
-            while (runtime.default_dir() / 'system-proxy-recovery.json').exists():
+            while (runtime.default_dir() / 'system-proxy-recovery.json').exists() or ENTRY.exists():
                 if time.monotonic() > deadline:
                     raise RuntimeError('Watcher did not finish restoration')
                 time.sleep(.1)
@@ -115,11 +144,13 @@ def main():
             if KDE_FILE.read_bytes() != original:
                 raise RuntimeError('KDE original settings changed')
             print(desktop, backend, action, 'verified', flush=True)
+        power_cut()
         if backend != 'commands':
             image_recovery()
+            power_cut(image=True)
             if KDE_FILE.read_bytes() != original:
                 raise RuntimeError('AppImage changed the original settings')
-            print(desktop, 'AppImage watcher verified', flush=True)
+            print(desktop, 'AppImage watcher and next login verified', flush=True)
         os.environ.pop('KDE_FULL_SESSION', None)
         os.environ.pop('KDE_SESSION_VERSION', None)
 

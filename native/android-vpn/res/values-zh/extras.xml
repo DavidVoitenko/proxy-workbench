@@ -5,9 +5,9 @@
     <string name="tile_search">正在查找服务器…</string>
     <string name="tile_failed">连接失败</string>
     <string name="tile_add">添加快捷设置按钮</string>
-    <string name="tile_hint">轻点即可开关 VPN，无需打开应用。</string>
+    <string name="tile_hint">点击即可开关 VPN，无需打开应用。</string>
     <string name="tile_added">按钮已添加到快捷设置。</string>
-    <string name="tile_step_open">打开快捷设置，然后点按铅笔图标</string>
+    <string name="tile_step_open">打开快捷设置，然后点击铅笔图标</string>
     <string name="tile_step_drag">将 Workbench VPN 拖到上方</string>
     <string name="routes_direct">不使用 VPN，直接连接</string>
     <string name="routes_direct_hint">适用于不允许境外访客访问的网站，例如您的银行网站。它们会看到您的地址。</string>
@@ -16,7 +16,7 @@
     <string name="address_hidden_but">除您选择的网站外，其他网站看不到您的地址</string>
     <string name="site_past">不使用 VPN 打开</string>
     <string name="site_past_added">%1$s 现在会在不使用 VPN 的情况下打开，并能看到您的地址。请重新加载该网站页面。</string>
-    <string name="ads_title">拦截广告和跟踪器</string>
+    <string name="ads_title">屏蔽广告和跟踪器</string>
     <string name="ads_hint">VPN 开启时生效。视频中的广告可能仍会显示。</string>
     <string name="ads_on">VPN 开启时生效。网站显示异常？请关闭此功能并重新加载。</string>
     <string name="calls_good">适合通话和游戏 · 响应时间 %1$s 毫秒</string>

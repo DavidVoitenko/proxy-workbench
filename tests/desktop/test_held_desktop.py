@@ -251,6 +251,16 @@ class PreferencesAndControlHeldTests(HeldBase):
                 self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['language'], 'de')
 
 
+    def test_choices_reach_the_disk_before_they_get_their_name(self):
+        # After a power cut an empty file would switch updates on again for somebody who had switched them off.
+        for write, folder in ((profile._write_json, self.layout.data), (db.write_json, self.root / 'backups')):
+            steps, sync, replace = [], os.fsync, os.replace
+            with patch.object(os, 'fsync', lambda fd: (steps.append(('sync', os.fstat(fd).st_size > 0)), sync(fd))), \
+                    patch.object(os, 'replace', lambda a, b: (steps.append('name'), replace(a, b))), \
+                    patch.object(Path, 'replace', lambda a, b: (steps.append('name'), replace(a, b))):
+                write(folder / 'choice.json', {'auto': False})
+            self.assertEqual(steps, [('sync', True), 'name'])
+
     def test_write_json_retries_replace_and_unlink(self):
         path = self.layout.data / 'doc.json'
         flaky, calls = _flaky(path, os.replace, fail_times=1)

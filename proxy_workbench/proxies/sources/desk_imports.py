@@ -141,8 +141,12 @@ def _declared_meta(raw, label, supports_https):
 
 
 def _credentials_present(raw):
-    return any(isinstance(raw.get(key), str) and raw[key].strip()
-               for key in ('username', 'password', 'user', 'pass'))
+    # Without quotes a login of digits alone is a number in YAML.
+    return any(raw.get(key) is not None and str(raw[key]).strip() for key in ('username', 'password', 'user', 'pass'))
+
+
+def _address(scheme, server, port):
+    return f'{scheme}://[{server}]:{port}' if server.count(':') > 1 and '[' not in server else f'{scheme}://{server}:{port}'
 
 
 def _finish(outcome, endpoints, rejected, ignored, counters, limits):
@@ -228,13 +232,15 @@ def import_clash(document, *, normalize=None, limits=None):
         supports_https = bool(item.get('tls')) and scheme == 'http'
         if supports_https:
             scheme = 'https'
-        canonical, reason = _normalize_endpoint(f'{scheme}://{server}:{port}', normalize, label, counters)
+        canonical, reason = _normalize_endpoint(_address(scheme, server, port), normalize, label, counters)
         if reason is not None:
             rejected.append(reason)
             continue
         endpoints.append(ImportedEndpoint(endpoint=canonical,
                                           declared=_declared_meta(item, label, supports_https),
                                           label=label))
+    if len(entries) > limits.max_entries:
+        rejected.append(('E_LIMIT_BODY', f'{limits.max_entries} / {len(entries)}'))
     return _finish('ok', endpoints, rejected, ignored, counters, limits)
 
 
@@ -306,13 +312,15 @@ def import_singbox(document, *, normalize=None, limits=None):
             tls = item.get('tls')
             supports_https = isinstance(tls, Mapping) and bool(tls.get('enabled'))
             scheme = 'https' if supports_https else 'http'
-        canonical, reason = _normalize_endpoint(f'{scheme}://{server}:{port}', normalize, label, counters)
+        canonical, reason = _normalize_endpoint(_address(scheme, server, port), normalize, label, counters)
         if reason is not None:
             rejected.append(reason)
             continue
         endpoints.append(ImportedEndpoint(endpoint=canonical,
                                           declared=_declared_meta(item, label, supports_https),
                                           label=label))
+    if len(outbounds) > limits.max_entries:
+        rejected.append(('E_LIMIT_BODY', f'{limits.max_entries} / {len(outbounds)}'))
     return _finish('ok', endpoints, rejected, ignored, counters, limits)
 
 

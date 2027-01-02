@@ -4,11 +4,11 @@
     <string name="card_share">Compartilhar resultado</string>
     <string name="card_safe_vpn">Quem vir a imagem vai saber que você usa VPN. Mostre-a só onde isso for seguro para você.</string>
     <string name="card_safe_proxies">Quem vir a imagem vai saber que você usa proxies. Mostre-a só onde isso for seguro para você.</string>
-    <string name="card_square">Quadrado</string>
-    <string name="card_wide">Horizontal</string>
+    <string name="card_square">Quadrada</string>
+    <string name="card_wide">Retangular</string>
     <string name="card_country">Mostrar o país do servidor</string>
     <string name="card_save">Salvar na galeria</string>
-    <string name="card_saved">Salvo na galeria, na pasta “Workbench VPN”.</string>
+    <string name="card_saved">Salva na galeria, na pasta “Workbench VPN”.</string>
     <string name="card_copy">Copiar imagem</string>
     <string name="card_copy_text">Copiar texto</string>
     <string name="card_words">Texto para a mensagem</string>

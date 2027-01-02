@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">خانواده و دوستان</string>
-    <string name="family_share">اشتراک‌گذاری سرورهای پیداشده از طریق Wi-Fi خانگی</string>
+    <string name="family_share">ارسال سرورهای رایگان از طریق Wi-Fi خانگی</string>
     <string name="family_local">فقط در Wi-Fi خودتان استفاده کنید. استفاده از سرورهای عمومی باید در هر دو دستگاه مجاز باشد. انتقال مستقیم از طریق Wi-Fi و خارج از VPN انجام می‌شود. سرورهای شخصی فرستاده نمی‌شوند.</string>
     <string name="family_how">دسترسی به حداکثر ۸ سرور عمومی تأییدشده در ۲۴ ساعت گذشته را برای ۵ دقیقه باز کنید. کد یک‌بارمصرف را فقط در دستگاه دیگر خود وارد کنید.</string>
     <string name="family_offer">اشتراک‌گذاری برای یک بار</string>

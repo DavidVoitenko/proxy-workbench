@@ -784,7 +784,7 @@ class Desktop(unittest.TestCase):
         from playwright.sync_api import expect
         self.open()
         rows = self.page.locator('#page-unblock > details:not([hidden])')
-        expect(rows).to_have_count(8)                           # Protection waits until the service says that it knows the levels.
+        expect(rows).to_have_count(7)                           # The others wait until the service says that it knows them.
         self.assertEqual(rows.evaluate_all('rows => rows.filter(row => row.open).length'), 0)
         self.page.locator('#ob-no-key').click()
         ways = self.page.locator('#ob-free > details')
@@ -1088,7 +1088,7 @@ class Desktop(unittest.TestCase):
 
     def test_programs_run_only_after_their_sum_was_compared(self):
         from playwright.sync_api import expect
-        self.stub.state['nodes'] = [node(1, last=passed(20))]
+        self.stub.state['nodes'] = [node(1, last=passed(20)), node(2, kind='hysteria2', transport='udp', security='tls')]
         self.open()
         psiphon = self.section('psiphon')
         expect(psiphon.locator('#ob-psiphon-start')).to_be_disabled()
@@ -1134,8 +1134,8 @@ class Desktop(unittest.TestCase):
         turn.get_by_role('button', name='Turn on').click()
         # A relay without an allocation is not called a success.
         expect(turn.locator('#ob-turn-now')).to_contain_text('did not accept')
-        self.assertEqual({key: self.last('turn.start')[key] for key in ('url', 'username', 'password')},
-                         dict(url='turn:turn.test:3478', username='me', password='turn-pass'))
+        self.assertEqual({key: self.last('turn.start')[key] for key in ('id', 'url', 'username', 'password')},
+                         dict(id='n2', url='turn:turn.test:3478', username='me', password='turn-pass'))
         self.assertEqual(turn.locator('#ob-turn-password').input_value(), '')
         turn.locator('#ob-turn-stop').click()
         expect(turn.locator('#ob-turn-form')).to_be_visible()
@@ -1501,7 +1501,7 @@ class Desktop(unittest.TestCase):
         expect(note).not_to_contain_text('Free VIP')
         session.update(way='key', current=dict(id='t', name='DNS tunnel', latency_ms=20, source='personal', tool='tunnel'), sites='direct', system_proxy=False,
                        system_proxy_holder='gateway')
-        expect(state).to_have_text('Connected, but only for programs you set up yourself')
+        expect(state).to_have_text('Your browser goes past the VPN')
         expect(note).to_contain_text('Another part of this app')
         session.update(way=None, phase='reconnecting', current=None, sites='closed', code='auth', system_proxy=True, system_proxy_holder=None)
         expect(note).to_contain_text('The server did not accept the login')
@@ -1771,11 +1771,11 @@ class Desktop(unittest.TestCase):
         self.assertEqual((self.last('save_options')['device'], self.last('save_options')['system_proxy']), (False, True))
         self.stub.replies['start'] = lambda body: plain(body) or dict(ok=True)
         message.get_by_role('button', name='Connect').click()
-        expect(self.page.locator('#ob-note')).to_contain_text('Works for the browser and most programs')
+        expect(self.page.locator('#ob-note')).to_contain_text('The browser and most programs go through the VPN')
         self.page.get_by_role('button', name='Where the connection applies').click()
         expect(routes.locator('input[name=ob-reach][value=device]')).to_be_focused()
         self.stub.state['session'].update(device=True)
-        expect(self.page.locator('#ob-note')).to_contain_text('Works for every program on this computer')
+        expect(self.page.locator('#ob-note')).to_contain_text('The whole computer goes through the VPN')
 
     def test_an_own_proxy_is_added_from_the_choice_without_a_key(self):
         from playwright.sync_api import expect
@@ -2112,7 +2112,7 @@ class Desktop(unittest.TestCase):
         expect(self.page.locator('#ob-main-message')).to_be_hidden()
         expect(again).to_be_visible()
         cards = self.page.locator('#ob-helps > *:visible')
-        self.assertEqual(cards.locator('b').all_inner_texts(), ['Switch to another network', 'I have my own proxy'])
+        self.assertEqual(cards.locator('b').all_inner_texts(), ['Switch to another network', 'I have my own proxy', 'Is everything all right?'])
         expect(cards.first).to_contain_text('Turn on the hotspot of your phone')
         self.assertEqual(self.page.get_by_role('button', name='I have my own proxy').count(), 1)
         # The exact ways stay in the details.
@@ -2339,7 +2339,7 @@ class Desktop(unittest.TestCase):
         area = self.page.locator('#ob-countries')
         expect(area.locator('#ob-country-fastest')).to_have_attribute('aria-pressed', 'true')
         expect(area.locator('.ob-line')).to_contain_text(['Office', 'Netherlands', 'Japan', 'France', 'United Kingdom'])
-        expect(area.locator('.ob-line').nth(1)).to_contain_text('fast · working 3 · in the lists 5')
+        expect(area.locator('.ob-line').nth(1)).to_contain_text('fast · 3 working of 5')
         # The others by name, with what the lists say and nothing that nobody has measured.
         expect(area.locator('.ob-line').nth(3)).to_contain_text('We will look for a server there')
         expect(area.locator('.ob-line').nth(4)).to_contain_text('In the lists: 9')
@@ -2549,8 +2549,9 @@ class Desktop(unittest.TestCase):
         expect(how.locator('.ob-how-part')).to_have_count(5)
         for heading in ('Where the servers come from', 'Why more countries come', 'What a check is', 'What the numbers mean', 'Why a country can be empty'):
             expect(how).to_contain_text(heading)
-        # No horizontal overflow at 320 px
+        # No horizontal overflow at 320 px, as soon as the page has noticed its new width
         self.page.set_viewport_size(dict(width=320, height=700))
+        self.until("document.documentElement.dataset.shellLayout === 'narrow'")
         self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), 320)
 
     def test_places_light_animations_stop_when_reduced_or_hidden(self):
@@ -2596,7 +2597,7 @@ class Desktop(unittest.TestCase):
                 self.page.wait_for_timeout(500)
                 self.assertLessEqual(self.page.locator('#ob-home-ways').evaluate('item => item.getBoundingClientRect().bottom'), 900)
                 shown = self.page.evaluate("""() => [...document.querySelectorAll('#ob-hero button, #ob-home button, #ob-home a')].filter(item => item.checkVisibility()).map(item => item.id || item.dataset.obOpen)""")
-                self.assertEqual(shown, ['ob-connect', 'ob-place', 'ob-check-open', 'ob-home-own', 'ob-home-conf', 'ob-home-ways'])
+                self.assertEqual(shown, ['ob-connect', 'ob-place', 'ob-scope-whole', 'ob-check-open', 'ob-sd-hero', 'ob-home-own', 'ob-home-conf', 'ob-home-ways'])
 
     def test_another_server_and_a_star(self):
         from playwright.sync_api import expect
@@ -2605,9 +2606,9 @@ class Desktop(unittest.TestCase):
         self.stub.replies['countries.other'] = dict(ok=True, id='n2', country='NL', latency_ms=204)
         self.stub.replies['countries.star'] = dict(ok=True)
         self.abroad()
-        expect(self.page.locator('#ob-hero').get_by_role('button', name='Try another server')).to_have_count(0)      # One level deeper, with the country.
+        expect(self.page.locator('#ob-hero').get_by_role('button', name='Another server')).to_have_count(0)      # One level deeper, with the country.
         self.page.locator('#ob-place').click()
-        self.page.locator('#ob-countries').get_by_role('button', name='Try another server').click()
+        self.page.locator('#ob-countries').get_by_role('button', name='Another server').click()
         expect(self.page.locator('#ob-main-message')).to_contain_text('Now you use another server.')
         self.assertNotIn('auto.start', self.stub.actions())
         self.page.locator('#ob-place').click()
@@ -2620,7 +2621,7 @@ class Desktop(unittest.TestCase):
         # When no checked one is left, the search begins by itself and leaves the present one on.
         self.stub.replies['countries.other'] = dict(ok=False, code='no_other_server')
         self.stub.replies['auto.start'] = dict(ok=False, code='nothing_worked', reason='no_server_there')
-        self.page.locator('#ob-countries').get_by_role('button', name='Try another server').click()
+        self.page.locator('#ob-countries').get_by_role('button', name='Another server').click()
         expect(self.page.locator('#ob-main-message')).to_contain_text('No other working server was found now.')
 
     def test_the_lists_are_read_when_the_countries_are_opened(self):
@@ -2825,8 +2826,8 @@ class Desktop(unittest.TestCase):
         self.assertNotRegex(ways.inner_text(), words)
         expect(ways.locator('.ob-promo')).to_contain_text('Share the app')
         group.locator('summary').click()
-        self.assertEqual(group.locator('button').evaluate_all('rows => rows.map(row => row.dataset.obOpen)'), ['keys', 'own', 'invite', 'help', 'homeexit', 'tor', 'warp', 'last', 'more'])
-        for name, title in (('own', 'My own server'), ('invite', 'An invitation from someone close'), ('tor', 'Tor'), ('last', 'When nothing else gets through')):
+        self.assertEqual(group.locator('button').evaluate_all('rows => rows.map(row => row.dataset.obOpen)'), ['keys', 'ports', 'watch', 'own', 'invite', 'help', 'homeexit', 'tor', 'warp', 'last', 'more'])
+        for name, title in (('ports', 'Separate address for a browser profile'), ('own', 'My own server'), ('invite', 'An invitation from someone close'), ('tor', 'Tor'), ('last', 'When nothing else gets through')):
             group.locator(f'[data-ob-open={name}]').click()
             expect(self.page.locator('#ob-panel-title')).to_contain_text(title)
             if name == 'invite':        # The way for the other person, in the words that stand on the buttons now.
@@ -3201,7 +3202,7 @@ class Desktop(unittest.TestCase):
         expect(headline).to_have_text('You are connected')
         # Once the system has refused, nobody wants it any more, and the page says so.
         session.update(system_proxy=False, sites='direct', system_proxy_wanted=False)
-        expect(headline).to_contain_text('only for programs you set up yourself')
+        expect(headline).to_have_text('Your browser goes past the VPN')
 
     def test_connected_says_country_speed_and_traffic(self):
         from playwright.sync_api import expect
@@ -3637,7 +3638,7 @@ class Desktop(unittest.TestCase):
         for _ in range(4):
             self.page.keyboard.press('Tab')
             order.append(self.page.evaluate("document.activeElement.closest('details')?.id || document.activeElement.id"))
-        self.assertEqual(order, ['ob-tile-country', 'ob-more-keys', 'ob-nearby', 'ob-homepc'])
+        self.assertEqual(order, ['ob-tile-country', 'ob-more-keys', 'ob-homepc', 'ob-why'])     # "Nearby" waits for the service.
         self.assertEqual(self.page.locator('#ob-state').get_attribute('role'), 'status')
 
 

@@ -1,5 +1,6 @@
 """A list of this project from a mirror counts only with our signature, also when the network has cut it."""
 import asyncio
+import base64
 from pathlib import Path
 import sys
 import tempfile
@@ -99,6 +100,27 @@ class SignedList(unittest.TestCase):
             result = asyncio.run(public_nodes.collect(fetch, consent=True, sources=(source,)))
         self.assertEqual(len(result.nodes), 120)
         self.assertNotIn('forged.example', {node.options['server'] for node in result.nodes})
+
+    def test_the_last_server_of_a_proved_list_is_not_lost(self):
+        # The list of a country with one server, from a mirror that forgot us. Its part is whole lines already.
+        body = b'trojan://word@only-one.example:443\n'
+        old = signed_list.head('servers/IS.txt', body, '2026-01-01T00:00:00Z', SECRET.sign) + body
+        source = public_nodes.fresh_country('IS')
+
+        async def fetch(url):
+            if url == source.url:
+                raise public_nodes.UnblockError('source_timeout')
+            return old
+
+        with mock.patch.object(signed_list.proved, '__defaults__', ((PUBLIC,),)):
+            result = asyncio.run(public_nodes.collect(fetch, consent=True, sources=(source,)))
+        self.assertEqual([node.server for node in result.nodes], ['only-one.example'])
+        self.assertEqual([report.code for report in result.reports], ['source_cut'])
+        for raw, whole in ((b'a://b\nc://d\n', b'a://b\nc://d'), (b'a://b\nc://', b'a://b'), (b'a://', b''), (b' \n', b''),
+                           (base64.b64encode(b'a://b\nc://d\n') + b'\n', b'a://b\nc://d'),
+                           (base64.b64encode(b'a://b\nc://d\n')[:-5], b'a://b')):
+            with self.subTest(raw=raw):
+                self.assertEqual(public_nodes._whole(raw), whole)
 
 
 if __name__ == '__main__':

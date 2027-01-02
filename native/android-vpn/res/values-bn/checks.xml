@@ -16,18 +16,18 @@
     <string name="trouble_clock">ফোনের তারিখ বা সময় ভুল, তাই সাইট খুলছে না।</string>
     <string name="help_date">তারিখের সেটিংস খুলুন</string>
     <string name="health_clock">ফোনের তারিখ ভুল</string>
-    <string name="auto_step_block">সব সময় ঠিকানা লুকাতে “VPN ছাড়া সংযোগ বন্ধ করুন” এটিও চালু করুন</string>
+    <string name="auto_step_block">VPN আবার সংযুক্ত হওয়ার সময় ট্রাফিক আটকাতে “VPN ছাড়া সংযোগ বন্ধ করুন” চালু করুন</string>
     <string name="auto_block_hint">VPN-এর বাইরে রাখা অ্যাপগুলোর তখন ইন্টারনেট থাকবে না। সব বন্ধ করতে একই জায়গায় যান।</string>
     <string name="auto_is_on">“সব সময় চালু VPN” চালু আছে</string>
     <string name="auto_is_locked">“সব সময় চালু VPN” চালু আছে, VPN এড়িয়ে কিছুই যায় না</string>
-    <string name="auto_silent">বিজ্ঞপ্তি বন্ধ</string>
-    <string name="auto_silent_hint">VPN বন্ধ হলে আপনি জানতে পারবেন না</string>
+    <string name="auto_silent">কিছু বিজ্ঞপ্তি বন্ধ আছে</string>
+    <string name="auto_silent_hint">VPN-এর অবস্থা বদলালে আপনি জানতে নাও পারেন</string>
     <string name="auto_battery">VPN কি নিজে থেকে বন্ধ হয়ে যায়?</string>
-    <string name="auto_battery_hint">এই অ্যাপকে ব্যাটারির সীমা ছাড়া চলতে দিন</string>
+    <string name="auto_battery_hint">মেনুর নাম ফোনভেদে আলাদা হতে পারে। ব্যাকগ্রাউন্ডে চলার অনুমতি দিলে ব্যাটারি বেশি খরচ হতে পারে। একই মেনু থেকে প্রতিটি পরিবর্তন আগের অবস্থায় ফেরানো যাবে।</string>
     <string name="routes_lock">অ্যাপ বন্ধ থাকলেও</string>
     <string name="routes_lock_hint">শুধু Android-ই তা করতে পারে</string>
     <string name="review_over">একটি তালিকায় %1$sটি পর্যন্ত সার্ভার রাখা যায়। যোগ হয়নি: %2$s।</string>
-    <string name="review_add_alive">যেগুলো কাজ করে সেগুলো যোগ করুন: %1$s</string>
+    <string name="review_add_alive">সচলগুলো যোগ করুন: %1$s</string>
     <string name="review_add_all">সব যোগ করুন: %1$s</string>
     <string name="home_unproven">দেশ নিশ্চিত নয়</string>
 </resources>

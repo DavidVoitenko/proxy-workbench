@@ -90,6 +90,13 @@ class DesktopTreeCLI(unittest.TestCase):
         self.tls.assert_called_once()
         self.assertEqual(self.tls.call_args.kwargs['server_hostname'], _HOST)
 
+    def test_a_line_cut_during_the_handshake_asks_the_next_mirror(self):
+        fx = self.fx
+        self.tls.side_effect = [ssl.SSLEOFError('EOF occurred'), _peer(200, fx.catalog), _peer(200, fx.assets[fx.name])]
+        result = fx.cli('--fetch-version', fx.version, '--cache', fx.cache, '--publisher-key', fx.public,
+                        '--confirm-sha256', fixtures.digest(fx.catalog), '--mirror', _TREE, '--mirror', 'gcs:test-second')
+        self.assertEqual(result['code'], 'update_fetched')
+
     def test_no_failover_on_refusal_bad_signature_size_or_bytes(self):
         fx = self.fx
         raw = fx.assets[fx.name]

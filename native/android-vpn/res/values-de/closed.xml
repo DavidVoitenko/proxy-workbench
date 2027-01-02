@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="closed_title">Gesperrte Netze</string>
+    <string name="closed_title">Eingeschränkte Netze</string>
     <string name="closed_lead">In manchen Netzen lassen sich zeitweise nur erlaubte Seiten öffnen. Dann kann nichts heruntergeladen werden. Die Server müssen also vorher auf dem Handy sein.</string>
     <string name="closed_net_ordinary">Gewöhnliches Netz</string>
     <string name="closed_net_approved">Hier öffnen sich nur erlaubte Seiten</string>
@@ -36,8 +36,8 @@
     <string name="closed_prepare_empty">Die Serverlisten ließen sich in diesem Netz nicht laden. Versuchen Sie es in einem gewöhnlichen Netz.</string>
     <string name="closed_prepare_none">Keiner der geprüften Server antwortet gerade. Versuchen Sie es später oder in einem anderen Netz.</string>
     <string name="closed_help_section">Was noch hilft</string>
-    <string name="closed_help_entry">Eigener Server für gesperrte Netze</string>
-    <string name="closed_help_entry_hint">Netz auf einen persönlichen Server prüfen</string>
+    <string name="closed_help_entry">Eigener Server für eingeschränkte Netze</string>
+    <string name="closed_help_entry_hint">Netz für einen eigenen Server prüfen</string>
     <string name="closed_help_give">App ohne Internet weitergeben</string>
     <string name="closed_help_give_hint">Als Datei senden oder über WLAN teilen</string>
 </resources>

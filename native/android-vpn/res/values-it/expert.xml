@@ -10,7 +10,7 @@
     <string name="expert_exchange">Condivisione e gruppo</string>
     <string name="expert_checks">Verifiche e aggiornamenti</string>
     <string name="hint_routes">Tutti o solo quelli bloccati, con le tue eccezioni</string>
-    <string name="hint_must">Funziona solo con un server che li apre</string>
+    <string name="hint_must">Usa solo un server che li apre</string>
     <string name="hint_servers">Scegline uno, verificalo o eliminalo</string>
     <string name="hint_friend">Una persona vicina condivide la sua connessione con te</string>
     <string name="hint_report">Aiuta altre persone sulla stessa rete</string>

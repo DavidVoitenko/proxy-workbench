@@ -215,6 +215,18 @@ assert.equal(state.label,'Сканирование');
 assert.equal(timers.size,0);
 """)
 
+    def test_a_file_that_was_put_aside_is_told_once(self):
+        self.js("""
+const told = [];
+globalThis.t = (key, values) => key + ' ' + values.names;
+globalThis.toast = (text, error) => told.push([text, error]);
+receiveState({checked:1});
+receiveState({checked:2, damaged_files:['gui-settings.json','proxies.sqlite3']});
+receiveState({checked:3, damaged_files:['gui-settings.json','proxies.sqlite3']});
+assert.deepEqual(told, [['toast.damagedFiles gui-settings.json, proxies.sqlite3', true]]);
+assert.deepEqual(painted, [1,2,3]);
+""")
+
     def test_disconnect_polls_then_reconnects_and_hidden_tabs_unsubscribe(self):
         self.js("""
 let attempts = 0, last;
@@ -227,6 +239,7 @@ guiFetch = async (path,{signal}) => {
   }}), {headers:{'Content-Type':'text/event-stream'}});
 };
 startStateUpdates();
+assert.equal(listeners.input,noticeTyping);
 await tick();
 assert.deepEqual(requests,['/api/state']);
 assert.equal(timers.size,1);
@@ -243,6 +256,36 @@ listeners.pagehide(); await tick();
 assert.ok(last.aborted);
 assert.equal(timers.size,0);
 assert.deepEqual(requests,['/api/state']);
+""")
+
+    def test_a_page_from_before_a_restart_opens_itself_anew_once(self):
+        self.js("""
+const kept = new Map();
+let reloads = 0, now = 1e12, dialog = null;
+Date.now = () => now;
+globalThis.sessionStorage = {getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value)};
+globalThis.location = {reload() { reloads++; }};
+globalThis.collectPollFailed = () => {};
+document.querySelector = path => path === 'dialog[open]' ? dialog : null;
+const fails = code => { api = async () => { throw Object.assign(new Error(code), {code}); }; };
+fails(undefined); await poll();                         // It is still being replaced.
+assert.equal(reloads, 0);
+fails('session_required');
+dialog = {}; await poll();                              // Somebody reads a question or a QR code.
+assert.equal(reloads, 0);
+dialog = null;
+const typed = (matches, isTrusted = true) => noticeTyping({isTrusted, target: {matches: () => matches}});
+typed(true); now += 599000; await poll();               // Somebody is writing.
+assert.equal(reloads, 0);
+now += 2000; typed(false); typed(true, false); await poll();
+assert.equal(reloads, 1);
+now += 30000; await poll();                             // A reload did not help: no endless circle.
+assert.equal(reloads, 1);
+now += 31000; await poll();
+assert.equal(reloads, 2);
+globalThis.sessionStorage = {getItem() { throw new Error('no storage'); }};
+now += 61000; await poll();
+assert.equal(reloads, 2);
 """)
 
     def test_without_stream_support_fallback_backs_off_while_idle(self):

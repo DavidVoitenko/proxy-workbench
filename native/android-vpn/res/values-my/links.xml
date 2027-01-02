@@ -2,12 +2,12 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="links_title">ကျွန်ုပ်တို့၏ စာမျက်နှာများ</string>
-    <string name="links_site">ဝက်ဘ်ဆိုက်</string>
+    <string name="links_site">ဝဘ်ဆိုက်</string>
     <string name="links_site_hint">ဒေါင်းလုဒ်နှင့် လမ်းညွှန်များ</string>
     <string name="links_bot">ဘော့တ်ဖြင့် စနစ်ထည့်ရန်</string>
-    <string name="links_bot_hint">Telegram ဘော့တ်- VPN ကို အဆင့်ဆင့် စီစဉ်ပေးပြီး Telegram အတွက် ပရောက်စီ ပေးသည်</string>
+    <string name="links_bot_hint">Telegram ဘော့တ်: VPN ကို အဆင့်ဆင့် စီစဉ်ပေးပြီး Telegram အတွက် ပရောက်စီ ပေးသည်</string>
     <string name="links_channel">ချန်နယ်ရှိ သတင်းများ</string>
-    <string name="links_channel_hint">Telegram ချန်နယ်- ဗားရှင်းအသစ်နှင့် သတင်းများ</string>
+    <string name="links_channel_hint">Telegram ချန်နယ်: ဗားရှင်းအသစ်နှင့် သတင်းများ</string>
     <string name="links_youtube">YouTube</string>
     <string name="links_tiktok">TikTok</string>
     <string name="links_instagram">Instagram</string>
@@ -20,5 +20,5 @@
     <string name="links_iphone_page_hint">ကွန်ပျူတာမလိုဘဲ စနစ်ထည့်ခြင်း</string>
     <string name="links_closed">ဤလင့်ခ်ကို ဖွင့်နိုင်သော အက်ပ် ဤနေရာတွင် မရှိပါ။ လိပ်စာကို ကူးပြီး အခြားနေရာတွင် ဖွင့်ပါ။</string>
     <string name="links_closed_tv">ဤလင့်ခ်ကို ဖွင့်နိုင်သော အက်ပ် ဤနေရာတွင် မရှိပါ။ ကုဒ်ကို ဖုန်းဖြင့် စကင်န်ဖတ်ပါ သို့မဟုတ် လိပ်စာကို ရိုက်ထည့်ပါ။</string>
-    <string name="links_copy">လိပ်စာကူးရန် နှိပ်ပါ</string>
+    <string name="links_copy">လိပ်စာကူးယူရန် နှိပ်ပါ</string>
 </resources>

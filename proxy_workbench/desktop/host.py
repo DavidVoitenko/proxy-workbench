@@ -59,6 +59,7 @@ from .tray import (
     stop_process as stop_process,
     tray_helper_source_digest as tray_helper_source_digest,
     tray_helper_target as tray_helper_target,
+    clock,
     connection_state,
     tray_menu,
 )
@@ -352,6 +353,10 @@ def forbidden_file(path):
 # the host: one process, one instance, one lifecycle
 # --------------------------------------------------------------------------
 
+#: What the menu may ask of the page "Internet". `pause` and `country` name their value after a colon.
+INTERNET_ACTIONS = frozenset(('start', 'stop', 'other', 'back', 'pause', 'resume', 'later', 'later-off', 'country', 'countries', 'forget'))
+
+
 def _proxy_allows_gateway(proxy):
     # Manager reports recovery while a journal remains, including after a
     # failed restore. A gateway error alone can outlive a *completed* session.
@@ -463,8 +468,12 @@ class DesktopHost:
         rival that would fight over the same database.
 
         Returns -1 when the first one has closed meanwhile and this launch took
-        its place: a person quits and opens the application again at once.
+        its place: a person quits and opens the application again at once, or
+        opens a newer version while the old one is still running.
         """
+        from .updates import newer_copy
+        if newer_copy.take_over(self):
+            return -1
         deadline, closing = time.monotonic() + START_WAIT_S, False
         while True:
             running = self.running_instance()
@@ -844,6 +853,8 @@ class DesktopHost:
         result['connection'] = connection_state(result.get('open_internet'))
         if result['connection']:
             result['tip'] = say({'on': 'tipOn', 'off': 'tipOff', 'lost': 'tipLost'}[result['connection']])
+        if (opened := result.get('open_internet') or {}).get('phase') == 'paused':
+            result['tip'] = say('tipPaused', time=clock((opened.get('pause') or {}).get('until')))
         if self.platform == 'darwin':
             opened = result.get('open_internet') or {}
             result['menu_busy'] = bool(run['running'] or opened.get('phase') not in (None, 'stopped')
@@ -887,6 +898,9 @@ class DesktopHost:
             if request.get('open_browser', True):
                 self.open_interface()
             return dict(self.status(), bye=False)
+        if action == 'open-link':
+            from . import link_handler              # Not with every start: most people never turn that on.
+            return link_handler.received(self, request.get('link'), told=bool(self.url) or request.get('first') is not True)
         if action == 'version':
             if self.url and self.app is not None:
                 self.open_interface(self.url + '?notice=version#help')
@@ -929,7 +943,7 @@ class DesktopHost:
                              'Could not turn off the system proxy. Open the interface.'), enabled=False))
                 return reply
             return self.status()
-        if action in ('open-internet-start', 'open-internet-stop', 'open-internet-other'):
+        if action.startswith('open-internet-'):
             return self.open_internet_action(action)
         if action == 'autostart':
             with self.tray_lock:
@@ -943,20 +957,52 @@ class DesktopHost:
             return dict(self.status(), **outcome)
         if action == 'quit':
             self.quit(str(request.get('reason') or 'menu'))
-            return dict(self.status(), bye=True)
+            return dict(ok=True, url=self.url, bye=True)    # At once. The whole status would wait for what ends now.
         if action == 'state':
             return self.status()
         return dict(ok=False, error=f'unknown action: {action}')
 
     def open_internet_action(self, action):
-        """Connect or stop from the menu. The page opens when a click is not enough and it knows the reason."""
-        opened, on = getattr(self.app, '_unblock', None), action == 'open-internet-start'
+        """Connect, stop, pause or change the server from the menu. The page opens when a click is not enough: it knows the
+        reason, and it can ask.
+        """
+        name, _, value = action.removeprefix('open-internet-').partition(':')
+        opened = getattr(self.app, '_unblock', None)
         state = opened.brief() if opened is not None and not self._quitting else None
-        # Otherwise the menu was out of date.
-        if state is not None and (state.get('other') and not state.get('moving') if action == 'open-internet-other'
-                                  else on == (state['phase'] == 'stopped')):
-            if not (opened.other() if action == 'open-internet-other' else opened.switch(on))['ok'] and self.url:
-                self.open_interface(self.url + '#unblock')
+        run, page = None, ''
+        if state is None:
+            return self.status() if name in INTERNET_ACTIONS else dict(ok=False, error=f'unknown action: {action}')
+        pause = state.get('pause') or {}
+        # Whatever does not fit the state came from a menu that was out of date.
+        if name in ('start', 'stop'):
+            on = name == 'start'
+            run = (lambda: opened.switch(on)) if on == (state['phase'] == 'stopped') else None
+        elif name == 'other':
+            run = opened.other if state.get('other') and not state.get('moving') else None
+        elif name == 'back':
+            run = opened.back if state.get('previous') and not state.get('moving') else None
+        elif name == 'pause' and value in ('5', '15', '60'):
+            run, page = (lambda: opened.rest(int(value))) if pause.get('can') else None, f'?ob=pause-{value}'
+        elif name == 'resume':
+            run = (lambda: opened.rest(0)) if pause.get('kind') == 'pause' else None
+        elif name == 'later':
+            run = (lambda: opened.rest(60, later=True)) if pause.get('can') and not pause.get('kind') else None
+        elif name == 'later-off':
+            run = (lambda: opened.rest(0, later=True)) if pause.get('kind') == 'off' else None
+        elif name == 'country' and (value == '' or re.fullmatch('[A-Z]{2}', value)):
+            run, page = (lambda: opened.go(value)) if state.get('places') else None, '?ob=countries'
+        elif name == 'countries':
+            self.open_interface(self.url + '?ob=countries#unblock' if self.url else None)
+        elif name == 'forget':
+            run = (lambda: opened.service.act(dict(action='countries.forget'))) if (state.get('places') or {}).get('recent') else None
+        elif name not in INTERNET_ACTIONS:
+            return dict(ok=False, error=f'unknown action: {action}')
+        if run is None:
+            return self.status()
+        if name == 'back':                      # The question to that server may take longer than a menu waits.
+            threading.Thread(target=run, name='desktop-previous-server', daemon=True).start()
+        elif not run()['ok'] and self.url:
+            self.open_interface(self.url + page + '#unblock')
         return self.status()
 
     def reopened(self):
@@ -1139,6 +1185,8 @@ class DesktopHost:
         if self.platform == sys.platform == 'darwin' and frozen() and macos_bundle():
             from .macos_events import listen
             listen(dict(reopen=self.reopened, quit=self.quit_by_system))
+            from .link_handler import renew
+            renew(self.layout)
         if self.tray_requested:
             address = self.control.address if self.control else ''
             if self.platform in ('linux', 'win32'):

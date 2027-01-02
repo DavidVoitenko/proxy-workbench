@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="closed_title">محدود نیٹ ورک</string>
-    <string name="closed_lead">کچھ نیٹ ورکوں میں اور کچھ وقتوں پر صرف منظور شدہ ویب سائٹس کھلتی ہیں۔ تب کچھ ڈاؤن لوڈ نہیں ہو سکتا، اس لیے سرور پہلے سے فون میں ہونے چاہییں۔</string>
+    <string name="closed_lead">کچھ نیٹ ورکس میں اور بعض اوقات صرف منظور شدہ ویب سائٹس کھلتی ہیں۔ تب کچھ ڈاؤن لوڈ نہیں ہو سکتا، اس لیے سرور پہلے سے فون میں ہونے چاہییں۔</string>
     <string name="closed_net_ordinary">عام نیٹ ورک</string>
     <string name="closed_net_approved">یہاں صرف منظور شدہ ویب سائٹس کھلتی ہیں</string>
     <string name="closed_net_offline">انٹرنیٹ نہیں ہے</string>
@@ -27,17 +27,17 @@
     <string name="closed_updated_yesterday">کل %1$s پر اپ ڈیٹ ہوا</string>
     <string name="closed_updated_on">%1$s کو اپ ڈیٹ ہوا</string>
     <string name="closed_reserve_honest">متبادل سرور سے کنیکٹ ہونے کا امکان بڑھتا ہے، مگر ضمانت نہیں ملتی۔</string>
-    <string name="closed_mobile_data">موبائل ڈیٹا پر اس میں 1 ایم بی سے کم خرچ ہوتا ہے۔</string>
+    <string name="closed_mobile_data">موبائل ڈیٹا پر اس میں 1 MB سے کم خرچ ہوتا ہے۔</string>
     <string name="closed_get_ready">تیار کریں</string>
     <string name="closed_progress_lists">سروروں کی فہرستیں لوڈ ہو رہی ہیں…</string>
     <string name="closed_progress_starting">سرور جانچے جا رہے ہیں…</string>
-    <string name="closed_progress_testing">سرور جانچے جا رہے ہیں: %1$s از %2$s</string>
+    <string name="closed_progress_testing">سرور جانچے جا رہے ہیں: %2$s میں سے %1$s</string>
     <string name="closed_two_servers">لگاتار دو سرور چالو ہوں تو دستیاب نہیں۔</string>
     <string name="closed_prepare_empty">اس نیٹ ورک میں سروروں کی فہرستیں لوڈ نہیں ہو سکیں۔ عام نیٹ ورک پر کوشش کریں۔</string>
     <string name="closed_prepare_none">ابھی جانچے گئے سروروں میں سے کسی نے جواب نہیں دیا۔ بعد میں یا دوسرے نیٹ ورک پر کوشش کریں۔</string>
     <string name="closed_help_section">اور کیا مددگار ہے</string>
     <string name="closed_help_entry">محدود نیٹ ورک کے لیے اپنا سرور</string>
-    <string name="closed_help_entry_hint">اپنے نیٹ ورک میں اپنا سرور تلاش کریں</string>
+    <string name="closed_help_entry_hint">ذاتی سرور کے لیے اپنا نیٹ ورک جانچیں</string>
     <string name="closed_help_give">انٹرنیٹ کے بغیر ایپ دیں</string>
     <string name="closed_help_give_hint">فائل کے طور پر بھیجیں یا Wi-Fi سے شیئر کریں</string>
 </resources>

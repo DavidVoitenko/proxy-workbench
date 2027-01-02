@@ -11,7 +11,7 @@
     <string name="tile_step_drag">Workbench VPN ကို အပေါ်သို့ ဆွဲတင်ပါ</string>
     <string name="routes_direct">VPN မသုံးဘဲ တိုက်ရိုက်</string>
     <string name="routes_direct_hint">သင့်ဘဏ်ကဲ့သို့ နိုင်ငံခြားမှလာသူများကို လက်မခံသော ဝဘ်ဆိုက်များအတွက် ဖြစ်သည်။ ၎င်းတို့က သင့်လိပ်စာကို မြင်မည်။</string>
-    <string name="routes_direct_waits">“ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ရန်” ကို ဖွင့်ထားသဖြင့် ဤစာရင်းကို စောင့်နေသည်။</string>
+    <string name="routes_direct_waits">“ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ရန်” ကို ဖွင့်ထားသဖြင့် ဤစာရင်းသည် စောင့်နေရသည်။</string>
     <string name="exit_but">သင်ရွေးထားသော ဝဘ်ဆိုက်များမှလွဲ၍ အခြားဝဘ်ဆိုက်များက သင့်အစား %1$s ကို မြင်မည်</string>
     <string name="address_hidden_but">သင်ရွေးထားသော ဝဘ်ဆိုက်များမှလွဲ၍ သင့်လိပ်စာကို ဖျောက်ထားသည်</string>
     <string name="site_past">VPN မသုံးဘဲ ဖွင့်ရန်</string>
@@ -19,8 +19,8 @@
     <string name="ads_title">ကြော်ငြာနှင့် ခြေရာခံမှုကို ပိတ်ရန်</string>
     <string name="ads_hint">VPN ဖွင့်ထားချိန်တွင် အလုပ်လုပ်သည်။ ဗီဒီယိုထဲက ကြော်ငြာများတော့ ကျန်နိုင်သည်။</string>
     <string name="ads_on">VPN ဖွင့်ထားချိန်တွင် အလုပ်လုပ်သည်။ ဝဘ်ဆိုက် ပျက်နေသလို ဖြစ်ပါသလား။ ၎င်းကို ပိတ်ပြီး စာမျက်နှာကို ပြန်ဖွင့်ပါ။</string>
-    <string name="calls_good">ဖုန်းခေါ်ဆိုမှုနှင့် ဂိမ်းအတွက် ကောင်းသည် · တုံ့ပြန်ချိန် %1$s မီလီစက္ကန့်</string>
-    <string name="calls_slow">ဖုန်းခေါ်ဆိုမှု နောက်ကျနိုင်သည် · တုံ့ပြန်ချိန် %1$s မီလီစက္ကန့်</string>
+    <string name="calls_good">ဖုန်းခေါ်ဆိုမှုနှင့် ဂိမ်းအတွက် ကောင်းသည် · တုံ့ပြန်ချိန် %1$s ms</string>
+    <string name="calls_slow">ဖုန်းခေါ်ဆိုမှု နောက်ကျနိုင်သည် · တုံ့ပြန်ချိန် %1$s ms</string>
     <string name="calls_none">ဤနေရာတွင် ဖုန်းခေါ်ဆိုမှုနှင့် ဂိမ်းများ အလုပ်မလုပ်နိုင်ပါ</string>
     <string name="calls_vain">စစ်ဆေးထားသော ဆာဗာများထဲတွင် သင့်တော်သည့်ဆာဗာ မရှိပါ။</string>
     <string name="calls_find">ဖုန်းခေါ်ဆိုရန် ဆာဗာရှာရန်</string>

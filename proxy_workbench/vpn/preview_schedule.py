@@ -198,7 +198,10 @@ def _create(schedule, body):
         # Never turn Create into a resume with an unseen queue or restriction.
         if storage == 'file':
             for _, key, raw in personal_schedule.saved._rows(schedule.desk):
-                prior = personal_schedule.saved._read(key, raw)
+                try:
+                    prior = personal_schedule.saved._read(key, raw)
+                except personal_schedule.PersonalError:
+                    continue        # An unreadable record of another plan, as in `saved.attach`.
                 if prior['profile_id'] == profile['id'] and set(prior['ids']) == set(ids):
                     raise VpnError('plan_exists')
         request = dict(request, ids=ids)

@@ -26,6 +26,8 @@ from proxy_workbench.base import branding  # noqa: E402
 
 DEFAULT_SOURCE_DIR = ROOT / 'extensions' / 'browser'
 DEFAULT_OUT_DIR = ROOT / 'dist' / 'extension'
+#: The licence asks that its text goes along with every copy. A plain name opens with a click on every system.
+LICENCE_MEMBER, LICENCE_FILE = 'LICENSE.txt', ROOT / 'LICENSE'
 TARGETS = ('chrome', 'firefox')
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)
 FILE_MODE = 0o100644
@@ -298,7 +300,9 @@ def collect_target_payloads(
         payloads.append((member_name, data))
     if manifest_bytes is not None:
         _validate_manifest_locales(manifest_bytes, target, en_doc)
-    return payloads
+    _ensure_regular_file(LICENCE_FILE, ROOT)
+    payloads.append((LICENCE_MEMBER, LICENCE_FILE.read_bytes().replace(b'\r\n', b'\n')))
+    return sorted(payloads)
 
 
 def build_zip_bytes(payloads: list[tuple[str, bytes]]) -> bytes:

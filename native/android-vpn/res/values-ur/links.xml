@@ -5,9 +5,9 @@
     <string name="links_site">ویب سائٹ</string>
     <string name="links_site_hint">ڈاؤن لوڈ اور ہدایات</string>
     <string name="links_bot">بوٹ سے سیٹ اپ کریں</string>
-    <string name="links_bot_hint">ٹیلی گرام بوٹ: VPN قدم بہ قدم اور ٹیلی گرام کے لیے پراکسی</string>
+    <string name="links_bot_hint">Telegram بوٹ: VPN قدم بہ قدم اور Telegram کے لیے پراکسی</string>
     <string name="links_channel">چینل میں خبریں</string>
-    <string name="links_channel_hint">ٹیلی گرام چینل: نئے ورژن اور خبریں</string>
+    <string name="links_channel_hint">Telegram چینل: نئے ورژن اور خبریں</string>
     <string name="links_youtube">YouTube</string>
     <string name="links_tiktok">TikTok</string>
     <string name="links_instagram">Instagram</string>

@@ -5,7 +5,7 @@
     <string name="tv_phone_hint">ရီမုတ်ဖြင့် စာလုံးရွေးရန် မလိုပါ</string>
     <string name="tv_phone_wifi">ဖုန်းကို ဤတီဗီနှင့် တူညီသော Wi-Fi သို့ ချိတ်ဆက်ပါ</string>
     <string name="tv_phone_paste">စာမျက်နှာတွင် သင့်ဆာဗာကို ကူးထည့်ပြီး ပို့ပါ</string>
-    <string name="tv_phone_safe">စာသားသည် Wi-Fi မှတစ်ဆင့် ကုဒ်ဝှက်မထားဘဲ သွားသည်။ အိမ်ကွန်ရက်တွင်သာ ပြုလုပ်ပါ။</string>
+    <string name="tv_phone_safe">စာသားသည် Wi-Fi မှတစ်ဆင့် စာဝှက်မထားဘဲ သွားသည်။ အိမ်ကွန်ရက်တွင်သာ ပြုလုပ်ပါ။</string>
     <string name="tv_phone_send">တီဗီသို့ ပို့ရန်</string>
     <string name="tv_phone_sent">ပို့ပြီးပါပြီ။ တီဗီကို ကြည့်ပါ။</string>
 </resources>

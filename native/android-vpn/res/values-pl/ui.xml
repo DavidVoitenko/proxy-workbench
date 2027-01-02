@@ -6,7 +6,7 @@
     <string name="ui_step_ready">Gotowe</string>
     <string name="ui_today">Dziś</string>
     <string name="ui_traffic_quiet">Cicho</string>
-    <string name="ui_traffic_idle">Prędkość przy wczytywaniu stron</string>
+    <string name="ui_traffic_idle">Prędkość pojawi się przy wczytywaniu</string>
     <string name="ui_size_gb">%1$s GB</string>
     <string name="ui_other_ways">Inne sposoby</string>
     <string name="ui_other_ways_hide">Ukryj inne sposoby</string>

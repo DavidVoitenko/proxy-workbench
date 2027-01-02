@@ -5,11 +5,11 @@
     <string name="phone_simple_hint">Бір үлкен түйме. Қайту үшін «Барлық мүмкіндік» түймесін басыңыз.</string>
     <string name="phone_full">Барлық мүмкіндік</string>
     <string name="phone_network">Әр желі үшін серверді есте сақтау</string>
-    <string name="phone_network_hint">Алдымен соңғы жұмыс істеген серверді көреміз. Телефон 24 желіні 30 күн сақтайды. Серверлерді ұмыту үшін өшіріңіз.</string>
+    <string name="phone_network_hint">Алдымен соңғы жұмыс істеген серверді байқап көреміз. Телефон 24 желіге дейін 30 күн сақтайды. Серверлерді ұмыту үшін өшіріңіз.</string>
     <string name="phone_road">Жолда</string>
     <string name="phone_road_hint">Бұл қолданбалар VPN-нен тыс шығып, кейін орнатсаңыз да мекенжайыңызды көре алады. Қалған баптауларыңыз сақталады.\n%1$s</string>
     <string name="phone_road_direct">Карталар мен музыка VPN-нен тыс</string>
-    <string name="phone_road_guard">Тек барлық сайтқа арналған VPN-мен. VPN таңдалған қолданбаларға ғана қосылса, мекенжайыңыз әрдайым жасырылса, екі сервер не Tor қолданылса, я Android басқа қосылымдарды бұғаттаса, режим кідіреді.</string>
+    <string name="phone_road_guard">Тек барлық сайтқа арналған VPN-мен. VPN таңдалған қолданбаларға ғана қосылса, мекенжайыңыз әрдайым жасырылса, екі сервер не Tor қолданылса немесе Android басқа қосылымдарды бұғаттаса, режим кідіреді.</string>
     <string name="phone_road_none">Қазір бұл баптау ерекшелік қоспайды.</string>
     <string name="phone_road_next">Келесі қосылғанда VPN-нен тыс шығатындар\n%1$s</string>
     <string name="phone_outside">Қазір VPN-нен тыс тұрғандар\n%1$s</string>

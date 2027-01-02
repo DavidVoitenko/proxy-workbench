@@ -86,9 +86,10 @@ class ScheduleRuntime:
                 # after a newer slot has already replaced it; eco mode never
                 # replays a backlog either.
                 if woke or eco or not spec.catch_up:
+                    # Runs dated after now come from a computer clock that was ahead.
                     newer = connection.execute(
-                        'SELECT id FROM schedule_run WHERE schedule_id=? AND started_at>? LIMIT 1',
-                        (schedule_id, started_at)).fetchone()
+                        'SELECT id FROM schedule_run WHERE schedule_id=? AND started_at>? AND started_at<=? LIMIT 1',
+                        (schedule_id, started_at, report.at)).fetchone()
                     if newer:
                         connection.execute("UPDATE schedule_run SET state='skipped', finished_at=?, reason=? "
                                            "WHERE id=? AND state='requested'",

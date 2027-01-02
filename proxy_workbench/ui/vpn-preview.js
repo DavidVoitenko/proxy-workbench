@@ -896,7 +896,7 @@
     function valid(name) {
       if (name.length > 253 || !name.includes('.') || !name.split('.').every(part => label.test(part)) ||
           /\.(?:[0-9]+|0x[\da-f]+)$/.test(name)) return false;
-      if (!byCountry || !name.includes('xn--')) return true;
+      if (!name.includes('xn--')) return true;
       // An IDNA dot triggers the browser's IDNA validation even for an
       // all-ASCII paste. Some URL parsers otherwise keep malformed A-labels.
       try { return new URL('http://' + name + '\u3002').hostname === name + '.'; } catch { return false; }

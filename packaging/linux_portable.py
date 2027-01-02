@@ -13,6 +13,8 @@ import tempfile
 BUNDLED = False
 GNOME_FLAVOR = False
 MANIFEST = 'portable-sha256.json'
+#: In the folder of a .deb, .rpm or Arch package. Its data belong into the home of the person and not beside the program.
+INSTALLED = 'usr/share/proxy-workbench/installed-package'
 
 
 def verify_bundle(root, expected=None):
@@ -148,9 +150,12 @@ def portable_environment(root):
         XDG_CONFIG_HOME=str(home / '.config'), XDG_CACHE_HOME=str(cache),
         XDG_DATA_HOME=str(home / '.local/share'), XDG_STATE_HOME=str(home / '.local/state'),
         PYTHON_KEYRING_BACKEND='keyring.backends.null.Keyring',
-        PYTHONNOUSERSITE='1', PYTHONSAFEPATH='1', PYTHONDONTWRITEBYTECODE='1',
+        PYTHONNOUSERSITE='1', PYTHONSAFEPATH='1',
         PYTHONPATH=os.pathsep.join(filter(None, (str(root), env.get('PYTHONPATH')))),
     )
+    # Without its compiled files each start would read a few megabytes of source
+    # again. They lie with the cache, because the bundle itself may not change.
+    env['PYTHONPYCACHEPREFIX'] = str(private_folder(cache / 'python'))
     return env
 
 
@@ -351,6 +356,34 @@ def _gnome_config(base, watcher):
     return None
 
 
+def _restore_system_proxy(argv, appdir, base, installed):
+    """Give the settings of the desktop back after a power cut. Opens no profile and starts no window."""
+    from proxy_workbench.desktop.updates import portable_profile
+    from proxy_workbench.network import linux_next_login
+
+    if installed:
+        return linux_next_login.main(argv)
+    if os.environ.get('APPIMAGE'):
+        base = profile_base(Path(os.environ['APPDIR']) / 'usr/share/proxy-workbench')
+    if base.resolve().is_relative_to(appdir):
+        raise ValueError('The portable profile must be outside the AppDir.')
+    for folder in (base, base / 'data', base / 'data/home'):
+        if folder.is_symlink():
+            raise ValueError('Unsafe portable profile directory.')
+        if folder.exists():
+            info = folder.lstat()
+            if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
+                raise ValueError('Unsafe portable profile directory.')
+    home = base / 'data/home'
+    config = _gnome_config(base, False) if GNOME_FLAVOR else None
+    # The record was written with the folders of the profile, so it is read with them. The folders of the login stay known.
+    portable_profile.login.update({name: os.environ.get(name) for name in ('HOME', 'XDG_CONFIG_HOME')})
+    os.environ.update(HOME=str(home), XDG_CONFIG_HOME=str(home / '.config'))
+    if GNOME_FLAVOR and (not config or config[0].get_user_config_dir() != config[1]):
+        os.environ['GSETTINGS_BACKEND'] = 'memory'
+    return linux_next_login.main(argv)
+
+
 def frozen_main(argv):
     """Run the self-contained Linux image and every worker through one guard."""
     import sqlite3
@@ -366,9 +399,18 @@ def frozen_main(argv):
             return launch_guard(argv)
         if os.geteuid() == 0:
             raise ValueError('Run Proxy Workbench as your normal user.')
+        installed = (appdir / INSTALLED).is_file()
+        if installed:
+            # A login item and the recovery after a crash start this very file, without the command in /usr/bin. A terminal
+            # that is an AppImage hands its own name on to everything it starts.
+            os.environ['APPDIR'] = str(appdir)
+            for name in ('APPIMAGE', 'ARGV0', 'OWD'):
+                os.environ.pop(name, None)
         if (not os.environ.get('APPDIR') or Path(os.environ['APPDIR']).resolve() != appdir
                 or Path(sys.executable).resolve() != appdir / 'usr/bin/proxy-workbench'):
             raise ValueError('Start the AppImage or its extracted AppRun.')
+        if argv[:1] == ['--restore-system-proxy']:
+            return _restore_system_proxy(argv, appdir, base, installed)
         if argv[:1] == ['appimage']:
             # A stopped profile can be absent, damaged or in a recovery
             # directory. Opening it here would invalidate the saved receipt.
@@ -384,21 +426,22 @@ def frozen_main(argv):
             # It must not open another portable profile inside the mounted image.
             from proxy_workbench.__main__ import main as launch_guard
             return launch_guard(argv)
-        # A manually extracted AppRun has no APPIMAGE. Put its profile beside
-        # the extracted tree, even if the unpacked program itself is writable.
-        if os.environ.get('APPIMAGE'):
-            base = profile_base(Path(os.environ['APPDIR']) / 'usr/share/proxy-workbench')
-        if base.resolve().is_relative_to(appdir):
-            raise ValueError('The portable profile must be outside the AppDir.')
-        if '--portable' in argv:
-            raise ValueError('This AppImage is already portable.')
-        result = portable_profile.transfer(base, argv, linux=True)
-        if result is not None:
-            return result
+        if not installed:
+            # A manually extracted AppRun has no APPIMAGE. Put its profile beside
+            # the extracted tree, even if the unpacked program itself is writable.
+            if os.environ.get('APPIMAGE'):
+                base = profile_base(Path(os.environ['APPDIR']) / 'usr/share/proxy-workbench')
+            if base.resolve().is_relative_to(appdir):
+                raise ValueError('The portable profile must be outside the AppDir.')
+            if '--portable' in argv:
+                raise ValueError('This AppImage is already portable.')
+            result = portable_profile.transfer(base, argv, linux=True)
+            if result is not None:
+                return result
         browser = DesktopBrowser()
         proxy_choice = os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY')
         plasma = 'KDE' in os.environ.get('XDG_CURRENT_DESKTOP', '').split(':')
-        if GNOME_FLAVOR:
+        if GNOME_FLAVOR and not installed:
             config = _gnome_config(base, argv == ['--system-proxy-watch'])
         private_echo = argv[:1] == ['--udp-echo-stdin']
         if private_echo:
@@ -407,7 +450,7 @@ def frozen_main(argv):
                     (argv[:2] == ['proxybroker', 'serve'] and '--confirm-udp' in argv
                      and '--confirm-owner' in argv and '--udp-target' in argv)):
                 raise ValueError('Use --udp-echo-stdin before gui or confirmed proxybroker serve.')
-        if portable_profile.prepare(base, argv, linux=True):
+        if not installed and portable_profile.prepare(base, argv, linux=True):
             return 0
         # prepare clears inherited settings, including the desktop's explicit choice.
         if proxy_choice == '0' or (plasma and proxy_choice == '1'):
@@ -417,7 +460,7 @@ def frozen_main(argv):
             # argv, the portable profile, the GUI and worker environments.
             from proxy_workbench.vpn import udp as vpn_udp
             vpn_udp.configure_private_pipe(sys.stdin)
-        if GNOME_FLAVOR:
+        if GNOME_FLAVOR and not installed:
             if not config or config[0].get_user_config_dir() != config[1]:
                 # Never let the adapter read from a portable shadow database
                 # while the session's dconf service writes to the login one.

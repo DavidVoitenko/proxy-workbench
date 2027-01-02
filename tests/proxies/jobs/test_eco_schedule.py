@@ -215,6 +215,18 @@ class EcoRuntimeTests(unittest.TestCase):
         self.assertEqual(self.runtime.tick()['submitted'], [])
         self.assertEqual(len(self.rows()[0]), 1)
 
+    def test_runs_from_a_clock_that_was_ahead_do_not_cancel_the_next_ones(self):
+        self.seed()
+        connection, _ = db.open_db(self.runtime.db_path)
+        try:
+            later = time.time() + 365 * 24 * 3600
+            s.SqliteScheduleStore(connection).append_run(
+                's1', s.RunRequest('s1', 'from-next-year', 'due', later, later), run_state='done')
+        finally:
+            connection.close()
+        report = self.runtime.tick()
+        self.assertEqual((report['submitted'], report['skipped']), (['job-1'], []))
+
     def test_headless_runtime_without_eco_keeps_its_behaviour(self):
         self.seed(catch_up=True, max_catch_up=5)
         self.signal = BATTERY

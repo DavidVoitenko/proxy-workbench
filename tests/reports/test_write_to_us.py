@@ -270,6 +270,7 @@ class DesktopMarkupTests(unittest.TestCase):
             "const assert = require('node:assert/strict');\n"
             "const PROJECT_CONTACTS = {mail: 'fallback@proxyworkbench.com', telegram: 'https://t.me/david1799', "
             "github_discussions: 'https://github.com/DavidVoitenko/proxy-workbench/discussions'};\n"
+            "const projectWords = key => ({mailShortened: 'сокращено'})[key];\n"
             + snippet + r"""
 assert.equal(validContacts(null).mail, 'fallback@proxyworkbench.com');
 assert.equal(validContacts({mail: ''}).mail, '');
@@ -290,13 +291,13 @@ const truncated = buildMailto('help@proxyworkbench.com', 'Proxy Workbench 4.1.1,
 assert.ok(truncated.length <= MAILTO_MAX, `length=${truncated.length}`);
 const decodedTrunc = decodeURIComponent(truncated.split('&body=')[1]);
 assert.ok(decodedTrunc.startsWith('Сайт не открылся\r\n\r\nLine 0:'));
-assert.ok(decodedTrunc.includes(MAILTO_SHORTENED));
+assert.ok(decodedTrunc.endsWith('\r\n... [сокращено]'));
 
 const hugeNote = 'Привет日本語😀 '.repeat(200);
 const hugeLink = buildMailto('help@proxyworkbench.com', 'Proxy Workbench 4.1.1, Windows', hugeNote, 'Report');
 assert.ok(hugeLink.length <= MAILTO_MAX, `huge length=${hugeLink.length}`);
 const decodedHuge = decodeURIComponent(hugeLink.split('&body=')[1]);
-assert.ok(decodedHuge.includes(MAILTO_SHORTENED));
+assert.ok(decodedHuge.endsWith('[сокращено]'));
 assert.ok(!/[\uD800-\uDFFF]/.test(decodedHuge.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '')));
 """
         )

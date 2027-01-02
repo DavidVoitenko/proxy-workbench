@@ -8,7 +8,7 @@ Find out whether your network opens only approved sites. You can save public ser
 1. Open Proxy Workbench and choose **Internet** on the left.
 2. Open **All ways and settings**.
 3. Choose **Find out why a site does not open**.
-4. In **A site does not open?**, press **Check whether only allowed sites open here**. Leave the site address blank.
+4. In **Why does this site not open?**, press **Check whether only allowed sites open here**. Leave the site address blank.
 5. Read the result. The app compares several sites. If other sites open too, you may have trouble with just one site.
 
 ## Save servers while the internet still works
@@ -28,9 +28,9 @@ With your permission to use public servers, the running app tries to refresh the
 1. On the network with limits, open **All ways and settings** → **Find out why a site does not open** → **Only a few sites open here**.
 2. Turn off all VPNs.
 3. Under **Check the network**, press **Check from this computer**. If the app says an ordinary key with an approved site name is enough, stop here.
-4. Under **A server abroad**, paste the key for your own server abroad. The connection to it must be encrypted.
+4. Under **A server abroad**, paste the key for your own server abroad (or pick an existing personal key from the list). The connection to it must be encrypted.
 5. Press **Continue**.
-6. If you accept the risk, tick **I understand that the provider knows who I am**. Traffic through the entry server can be traced back to you.
+6. On **Whose name is on the server**, if you accept the risk, tick **I understand that the provider knows who I am**. Traffic through the entry server can be traced back to you.
 7. Press **Continue** to see providers.
 
 **Prepare in advance** lets you start while the network is open. You still need the network with limits to check the entry address.
@@ -51,10 +51,10 @@ With your permission to use public servers, the running app tries to refresh the
 
 1. In **Only a few sites open here**, go to the check for the network, the address or both servers.
 2. Choose **Check from a phone** or **Ask someone who is there**.
-3. Press **Copy link**. Share the link privately with someone on that network. You can also scan the QR code in Workbench VPN on Android.
-4. On Android, turn off Wi-Fi if you want to check mobile data. Leave all VPNs off.
+3. Press **Copy link**. Share the link privately with someone on that network. In Workbench VPN on Android, open **More → Help → Somebody asked me to check** and tap **Scan a QR code** or **Paste the link**.
+4. On Android, turn off Wi-Fi if you want to check mobile data (to check Wi-Fi instead, tap **Check this network anyway**). Leave all VPNs off.
 5. After checking the destination, tap **Check**.
-6. Tap **Copy the answer** to take the result back to the computer.
+6. Tap **Share** or **Copy the answer** to take the result back to the computer.
 7. Paste it into **Answer from the device** and press **Accept the answer**.
 
 The answer works once, within 30 minutes of creating the task. A new task replaces the old one. At the last step the phone checks the entry only. The computer checks the full path.

@@ -97,8 +97,8 @@
       // The line speaks about the device that was let in last. The list below names each of them.
       const mine = list(devices).filter(item => item.by === 'hand'), last = mine.at(-1);
       el('tv-silent').hidden = !on || mine.length > 0 || list(wifi().asking).length > 0;
-      write(el('tv-state'), paused ? label(pause()) : !on ? '' :
-        !last ? label('devices.tvWait') : label(last.state === 'working' ? 'devices.tvWorks' : 'devices.tvAgain'));
+      write(el('tv-state'), paused ? label(pause()) : !on ? '' : [label(!last ? 'devices.tvWait' : last.state === 'working' ? 'devices.tvWorks' : 'devices.tvAgain'),
+        wifi().sites_only && label('devices.sitesOnly')].filter(Boolean).join(' '));
     }
 
     // ---- One installation on a TV ------------------------------------------------
@@ -234,7 +234,7 @@
       const box = node('div', 'ob-step ob-asks'), row = node('div', 'ob-actions');
       const yes = () => work(async () => { await act('share.allow', {address: item.address}); await refresh(); });
       const no = () => work(async () => { await act('share.forget', {address: item.address}); await refresh(); });
-      box.append(node('p', '', label('devices.asks', {address: quoted(item.address)}) + ' ' + label(host.road() === 'tv' ? 'devices.isTv' : 'devices.isYours')));
+      box.append(node('p', '', label('devices.asks', {address: quoted(item.address)}) + ' ' + label(host.road() === 'tv' && !/^(Windows|Mac|iPhone|iPad)$/.test(item.says || '') ? 'devices.isTv' : 'devices.isYours')));
       if (item.says) box.append(node('small', 'hint', label('devices.says', {name: says(item)})));
       row.append(button('devices.yes', yes, 'button primary'), button('devices.no', no));
       box.append(row);
@@ -261,8 +261,10 @@
     function renderList() {
       const {running, asking, devices, refused} = wifi(), road = host.road();
       const known = running ? list(devices) : [], asks = open() ? list(asking) : [], denied = open() ? list(refused) : [];
-      const here = !road || road === 'tv' && tvWay === 'address' || road === 'ios' && host.iosWay() === 'wifi';
-      el('home-list').hidden = !running || !here || !road && !known.length;
+      // A profile "Home Wi-Fi" has its own card, and its phone stands in this list as well.
+      const own = road === 'ios' && !host.iosWay();
+      const here = !road || own || road === 'tv' && tvWay === 'address' || road === 'ios' && host.iosWay() === 'wifi';
+      el('home-list').hidden = !running || !here || (!road || own) && !known.length;
       // The rows are built again only after a change, so that a poll never takes a button from under the finger.
       const mark = JSON.stringify([asks, known, denied, road, lang]);
       if (mark === listed) return;

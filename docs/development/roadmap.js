@@ -187,12 +187,12 @@ function draw() {
   const group = list.filter(x => !current.topic || x.topic === current.topic);
   const count = key => group.filter(x => stateOf(x) === key).length;
   byId('scope').textContent = (step && 'Версия ' + step.version) || topics[current.topic] || sources[current.list]?.[0] || 'Всё вместе';
-  byId('fraction').textContent = 'Готово ' + count('done') + ', впереди ' + (count('now') + count('next')) + (count('later') ? ', отложено ' + count('later') : '');
+  byId('fraction').textContent = 'Готово ' + count('done') + (count('now') + count('next') ? ', впереди ' + (count('now') + count('next')) : '') + (count('later') ? ', отложено ' + count('later') : '');
   byId('stripe').replaceChildren();
   byId('statuses').replaceChildren();
   for (const key of Object.keys(states)) {
     const total = count(key);
-    if (key === 'next' && !total && current.state !== key) continue;     // With one version ahead nothing stands behind it.
+    if (key !== 'done' && !total && current.state !== key) continue;     // A state without a single topic is no button.
     const b = button('', () => select('state',key), current.state === key);
     b.className = 'is-' + key;
     b.dataset.filter = 'state-' + key;

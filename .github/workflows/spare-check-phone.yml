@@ -1,0 +1,81 @@
+name: Spare places on a phone, a check
+
+# The Android app opens the file without internet, and then updates itself from a spare place while GitHub is closed. Two
+# versions are built here with a key and a certificate that live for this run, and nothing is published. The computers have the same
+# check in spare-check.yml, and the steps are in packaging/native_checks/spare_update.py.
+on:
+  workflow_dispatch:
+  push:
+    branches: [new48/spare]
+    paths: [.github/workflows/spare-check-phone.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spare-check-phone-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+
+jobs:
+  phone:
+    name: Update with GitHub closed / Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SERIAL: emulator-5554
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: python -m pip install --requirement requirements.txt
+      - name: Build two versions of the app with the key of this run
+        run: |
+          set -eu
+          export OUT_DIR="$RUNNER_TEMP/android" ABIS='arm64-v8a x86_64'
+          git fetch --quiet --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/servers
+          git show FETCH_HEAD:fresh.txt > "$RUNNER_TEMP/fresh.txt"
+          python packaging/native_checks/spare_update.py phone-before --trial "$RUNNER_TEMP/trial"
+          password=$(openssl rand -hex 20)
+          keytool -genkeypair -alias trial -keystore "$RUNNER_TEMP/trial.p12" -storetype PKCS12 -storepass "$password" \
+            -dname CN=Trial -validity 2 -keyalg RSA -keysize 3072
+          signer=$(ls -d /usr/local/lib/android/sdk/build-tools/*/apksigner | sort -V | tail -1)
+          for version in 4.6.9 4.7.1; do
+            native/android-vpn/build.sh --prepare-release "v$version"
+            "$signer" sign --ks "$RUNNER_TEMP/trial.p12" --ks-pass "pass:$password" --out "$RUNNER_TEMP/app-$version.apk" \
+              "$(cat "$OUT_DIR/release-build-path")/release-input-x86_64.apk"
+          done
+          python packaging/native_checks/spare_update.py phone-make "$RUNNER_TEMP/app-4.7.1.apk" --fresh "$RUNNER_TEMP/fresh.txt" --trial "$RUNNER_TEMP/trial"
+      - name: Start an emulator
+        run: native/android-vpn/tests/device/emulator.sh 'system-images;android-35;google_apis;x86_64' pixel swiftshader_indirect
+      # The phone is in airplane mode during the first half. For the second one only the pretended place can be reached.
+      - name: The file without internet, then the spare place
+        timeout-minutes: 25
+        run: |
+          sudo chmod a+rw /etc/hosts
+          sudo sysctl --quiet net.ipv4.ip_unprivileged_port_start=443
+          python packaging/native_checks/spare_update.py phone-network
+          python packaging/native_checks/spare_update.py phone "$RUNNER_TEMP/app-4.6.9.apk" --serial "$SERIAL" --trial "$RUNNER_TEMP/trial" --shots "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: shots
+          path: ${{ runner.temp }}/shots
+          retention-days: 3
+          if-no-files-found: ignore

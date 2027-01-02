@@ -66,7 +66,8 @@ def _load_or_create_plan(service, host, domain, cert_mode, device, platform):
         with suppress(UnblockError):
             known = ikev2.load_plan(service.folder / name)
             if (known.address, known.domain, known.cert_mode) == (host, clean_domain, cert_mode):
-                return known
+                days = ikev2.days_left(known)
+                return known if days is None or days > ikev2.RENEW_DAYS else ikev2.renew_certificate(known)
     return ikev2.create_plan(
         host,
         domain=clean_domain,
@@ -125,11 +126,11 @@ async def ikev2_install_job(service, job, confirm):
 
 @job('ikev2.status', key='ikev2')
 async def ikev2_status(service, job):
-    from . import ikev2_install
+    from . import ikev2, ikev2_install
 
     access, plan = await blocking(_saved, service)
     result = await ikev2_install.status(access, plan)
-    return dict(result, plan=plan.public())
+    return dict(result, plan=plan.public(), certificate_days=ikev2.days_left(plan))
 
 
 @action('ikev2.devices')

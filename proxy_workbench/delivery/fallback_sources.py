@@ -25,8 +25,10 @@ MAX_MIRROR_LEN = 512
 # Built-in project mirror origins only — no new third-party services.
 PROXYWORKBENCH_ORIGIN = 'https://proxyworkbench.com'
 PROXYWORKBENCH_GH = 'https://proxyworkbench.com/gh'
-GITHUB_RAW_UPDATES = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/updates'
-JSDELIVR_UPDATES = 'https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/updates'
+# The branch with the signed note about the newest version, see spare_note. The note says who has the files as well:
+# jsDelivr takes no file above 20 MB and does not want to be a store of files, so it has the note alone.
+GITHUB_RAW_UPDATES = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/spare'
+JSDELIVR_UPDATES = 'https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@spare'
 PROXYWORKBENCH_UPDATES = 'https://proxyworkbench.com/gh/proxy-workbench/desktop'
 
 _SOURCE_KINDS = frozenset({'github', 'github_raw', 'jsdelivr', 'proxyworkbench', 'custom', 'mirror'})
@@ -190,7 +192,7 @@ def _read_state(data: Path | None, *, strict_io: bool = False) -> dict:
     if data is None:
         return _empty_state()
     try:
-        path = local_files.local_path(Path(data) / SETTINGS_FILE)
+        path = local_files.local_path(Path(data)) / SETTINGS_FILE     # The folder may be a disk of its own.
         def _load_text():
             info = path.lstat()
             if not paths.regular_file(info) or info.st_size > MAX_BYTES:

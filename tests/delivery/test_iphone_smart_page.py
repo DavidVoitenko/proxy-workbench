@@ -63,12 +63,12 @@ class SmartPage(unittest.TestCase):
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const present = {json: {countries: ['DE']}, yaml: {countries: ['ES']}};
-function page(lang, browser, query = '', telegram = false, manifest = present) {
+function page(lang, browser, query = '', telegram = false, manifest = present, age = 0) {
   function element(dataset = {}) {
-    return {dataset, classList: {add(){}, toggle(){}, contains(){return false;}}, style:{setProperty(){}},
+    return {dataset, classList: {add(){}, remove(){}, toggle(){}, contains(){return false;}}, style:{setProperty(){}},
       addEventListener(event, fn) { this[event] = fn; },
       removeEventListener(event) { delete this[event] }, removeAttribute(key) { delete this[key] },
-      setAttribute(key, value) { this[key] = value; }, getAttribute(key) { return this[key]; }};
+      setAttribute(key, value) { this[key] = value; }, getAttribute(key) { return this[key]; }, replaceChildren(){}};
   }
   const main = element({lang});
   const apps = ['sing-box','clash-mi','karing','hiddify','happ'].map(app => element({app}));
@@ -85,11 +85,11 @@ function page(lang, browser, query = '', telegram = false, manifest = present) {
     assert.equal(opts.credentials, 'omit');
     assert.equal(opts.cache, 'no-store');
     if (manifest === 'failure') throw Error('offline');
-    return Response.json({published:48, checked_at:new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
+    return Response.json({published:48, checked_at:new Date(Date.now() - age).toISOString().replace(/\.\d+Z$/, 'Z'),
       iphone_profiles:{sing_box:48, clash:48, countries:['DE','ES'],smart:manifest}});
   };
   vm.runInNewContext(script, {document, location, window, history:{}, URL, URLSearchParams, navigator:{language:browser},
-    fetch, Response, AbortController, setTimeout, clearTimeout, TextDecoder});
+    fetch, Response, AbortController, setTimeout, clearTimeout, TextDecoder, Option: class {}});
   const toggle = flag => { ids['ip-smart'].checked = flag; return ids['ip-smart'].change(); };
   return {ids, apps, toggle, requests, address: () => ids['ip-address'].textContent};
 }
@@ -154,5 +154,39 @@ const handoff = new URL(tg.ids['ip-add'].href);
 assert.equal(handoff.searchParams.get('groups'),'ja');
 assert.equal(page('en','en',handoff.search).address(),tg.address());
 assert.equal(page('en','en','?step=open&groups=../trick').address(),root+'iphone.json');
+// An app that the page does not know is the app of the page, not another one.
+assert.equal(page('en','en','?app=unknown').ids['ip-start'].textContent, words.singbox_start);
+// Clash Mi keeps the name of the grouped profile too, so it does not replace the ordinary one.
+const named = page('en','en');
+await named.toggle(true);
+named.apps[1].click();
+assert.equal(new URL(named.ids['ip-add'].href).searchParams.get('name'), 'Proxy Workbench · Groups');
+named.ids['ip-smart'].checked = false;
+await named.ids['ip-smart'].change();
+assert.equal(new URL(named.ids['ip-add'].href).searchParams.get('name'), 'Workbench');
+// What one app does not have is not said about the next one.
+const single = page('en','en','',false,{json:{countries:['DE']}});
+await single.toggle(true);
+single.apps[1].click();
+assert.equal(single.ids['ip-smart-result'].textContent, words.smart_missing);
+single.apps[0].click();
+assert.equal(single.ids['ip-smart-result'].hidden, true);
+// GitHub did not answer: the other source is offered, and it is not called incomplete before anybody asks it.
+const silent = page('en','en','',false,'failure');
+silent.ids['ip-mirror-box'].hidden = true;
+await silent.toggle(true);
+assert.equal(silent.ids['ip-mirror-box'].hidden, false);
+const other = page('en','en');
+await other.toggle(true);
+other.ids['ip-mirror'].checked = true;
+other.ids['ip-mirror'].change();
+assert.equal(other.ids['ip-smart-result'].hidden, true);
+// The warning about an old list stands at the check as well.
+for (const [age, hidden] of [[0, true], [25 * 36e5, false]]) {
+  const view = page('en','en','',false,present,age);
+  view.ids['check-stale'] = {hidden: !hidden};
+  await view.toggle(true);
+  assert.equal(view.ids['check-stale'].hidden, hidden);
+}
 })().catch(err => { console.error(err); process.exitCode = 1; });
 """)

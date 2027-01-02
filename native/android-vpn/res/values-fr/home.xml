@@ -7,7 +7,7 @@
     <string name="face_free">Gratuit. Sans inscription ni réglages.</string>
     <string name="face_tap">Un seul geste</string>
     <string name="face_auto">Choix automatique du serveur</string>
-    <string name="face_switch">Change automatiquement de serveur si l’un tombe</string>
+    <string name="face_switch">Change automatiquement de serveur si l’un ne répond plus</string>
     <string name="face_start">Commencer</string>
     <string name="face_off">VPN désactivé</string>
     <string name="face_fastest">Le plus rapide</string>
@@ -18,7 +18,7 @@
     <string name="face_way_fast">Compris, se connecter</string>
     <string name="face_download">Réception</string>
     <string name="face_upload">Envoi</string>
-    <string name="face_exit">Pour les sites, vous êtes en %1$s</string>
+    <string name="face_exit">Pour les sites, vous êtes ici : %1$s</string>
     <string name="face_home_weak">Signal faible, reconnexion</string>
     <string name="face_home_stopped">Échec de la connexion</string>
     <string name="face_home_own">Mes serveurs</string>
@@ -33,7 +33,7 @@
     <string name="face_try">Dans les listes : %1$s</string>
     <string name="face_unchecked">Pas encore vérifiés</string>
     <string name="face_untested">Pas encore vérifié</string>
-    <string name="face_unchecked_hint">Touchez un pays pour que l’application y cherche un serveur qui fonctionne.</string>
+    <string name="face_unchecked_hint">Appuyez sur un pays pour que l’application y cherche un serveur qui fonctionne.</string>
     <string name="face_none_there">%1$s : aucun serveur pour le moment</string>
     <string name="face_reading">Lecture des listes de serveurs</string>
     <string name="face_checking">Vérification des serveurs de ce pays : %1$s sur %2$s</string>
@@ -44,13 +44,13 @@
     <string name="face_seek">Trouver un serveur</string>
     <string name="face_seek_more">Continuer la recherche</string>
     <string name="face_silent">Serveurs vérifiés : %1$s. Aucun ne fonctionne pour le moment.</string>
-    <string name="face_near">A répondu récemment</string>
+    <string name="face_near">Ont répondu récemment</string>
     <string name="face_server">Serveur %1$s</string>
     <string name="face_star">Essayer celui-ci en premier</string>
     <string name="face_unstar">Ne plus essayer en premier</string>
     <string name="face_updating">Mise à jour des listes, d’autres pays arriveront. Actuellement : %1$s</string>
     <string name="face_updated">Listes mises à jour à %1$s · pays : %2$s</string>
-    <string name="face_counts">En service %1$s · dans les listes %2$s</string>
+    <string name="face_counts">fonctionnels %1$s · dans les listes %2$s</string>
     <string name="face_order_speed">Plus rapides</string>
     <string name="face_order_name">Par nom</string>
     <string name="face_order_many">Plus de serveurs</string>

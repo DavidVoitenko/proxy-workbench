@@ -77,7 +77,7 @@
     <string name="face_about">%1$s 정보</string>
     <string name="face_use">이 서버로 연결</string>
     <string name="face_ban">다시 사용 안 함</string>
-    <string name="face_ban_ask">이 서버는 더 이상 확인하지 않아요. 국가 페이지 맨 아래에서 다시 허용할 수 있어요.</string>
+    <string name="face_ban_ask">이 서버는 더 이상 시도하지 않아요. ‘국가’ 페이지 맨 아래에서 다시 허용할 수 있어요.</string>
     <string name="face_pardon">제외한 서버 다시 허용: %1$s</string>
     <string name="face_how_title">작동 방식</string>
     <string name="face_how_from">서버는 어디서 오나요</string>

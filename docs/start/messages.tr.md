@@ -33,7 +33,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Uygulama yeniden başlatıldı, bu sayfa ise önceki açılıştan kaldı. Sayfayı yenileyin.
 - İptal edildi.
 - Uygulamanın bir parçası çok yavaş başladı. Bilgisayar meşgul olabilir. Biraz bekleyip yeniden deneyin.
-- Bilgisayar ayarları değişmedi. Adresi kendiniz girin veya yeniden deneyin.
+- Bilgisayar ayarları değişmedi. Yeniden deneyin: sistem parolanızı sorabilir.
 - Uygulamanın bu modunda kullanılamaz. Uygulamayı bu bilgisayarda her zamanki gibi başlatın.
 - Durum öğrenilemedi
 - Uygulama yanıt vermiyor, bağlantının çalışıp çalışmadığı bilinmiyor
@@ -50,9 +50,11 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Erişim reddedildi. İzinlerinizi ve istenen adresi kontrol edin.
 - Bu dil paketi yüklenemedi.
 - Bağlanılamadı. Nedeni uygulamada gösteriliyor.
+- Duraklatma bitti ama VPN yeniden açılmadı. Uygulamayı açın.
 - Kontrol hizmeti yanıt vermedi. Tekrar deneyin.
 - Başka bir kontrol hâlâ sürüyor. Biraz sonra tekrar deneyin.
 - Uygulama başka bir sunucuya geçemedi. Tekrar deneyin.
+- Liste yüklenemedi. Bağlanıp yeniden deneyin.
 
 <a id="wait"></a>
 
@@ -68,6 +70,8 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Uygulamanın bir parçası indiriliyor…
 - Çalışan bir yol aranıyor…
 - Bağlantı koptu. Yeniden bağlanıyor…
+- Duraklatıldı
+- VPN duraklatıldı
 - Zayıf bağlantı
 - Bir şey yapmanız gerekmez: uygulama başka bir sunucu seçiyor
 - Şu anda hiçbir sunucu yanıt vermiyor. Uygulama denemeye devam ediyor
@@ -103,8 +107,9 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Otel, kafe veya havalimanı Wi-Fi ağı](hotel-wifi.tr.md)
 
-- Bu ağ önce oturum açmanızı veya ödeme yapmanızı istiyor. Tarayıcıda herhangi bir siteyi açıp gerekeni yapın; arama kendiliğinden devam eder.
-- Bu ağ önce oturum açmanızı veya ödeme yapmanızı istiyor. Adresinizi gizlemek için internet bağlantısı kapatıldı. “Bağlantıyı kes”e basın, oturum açın, ardından yeniden bağlanın.
+- Önce Wi-Fi’de oturum açın
+- Bu ağ önce oturum açmanızı veya ödeme yapmanızı istiyor. “Oturum açma sayfasını aç”a basın: ardından arama kendiliğinden devam eder.
+- Bu ağ önce oturum açmanızı veya ödeme yapmanızı istiyor; adresinizi gizlemek için internet kapalı. “Oturum açma sayfasını aç”a basın: yalnızca o sayfa açılır, ardından uygulama kendiliğinden devam eder.
 - Yabancı ağ. VPN kendiliğinden açılmadı
 - Yabancı ağ. Uygulamayı açıp VPN’i açın.
 - Yabancı ağ ve VPN kendiliğinden açılmadı. Uygulamayı açın.
@@ -129,6 +134,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Ülke seçin](choose-country.tr.md)
 
+- Önceki sunucu yanıt vermiyor veya uygun değil. Bağlantı olduğu gibi kaldı.
 - Hiçbir sunucu yanıt vermedi. Başka bir ülke deneyin veya ağı değiştirin.
 - Sunucu şu anda çalışmıyor. Daha sonra denetleyin veya başkasını seçin.
 - Sunucu yanıt vermiyor. Bu ağ onu engelliyor olabilir. Başkasını seçin.
@@ -138,6 +144,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Sunucu sahte siteler sunduğu için bağlantıyı kapattık. Başka bir sunucu seçin veya “Bağlantıyı kes”e basın.
 - Bu sunucuda siteler adresinizi görebilirdi, kullanılmadı. Başka sunucu veya ülke deneyin.
 - Sitelerin hangi adresi gördüğü denetlenemedi, bu yüzden bağlantı kurulmadı. Yeniden deneyin veya “Hangi siteler bağlantı üzerinden geçsin” bölümünden izin verin.
+- Bu sunucudan yanıt gelmedi. Bir kez daha deneyin veya başka bir sunucu seçin.
 - Kalan ülkelerde sunucu yok. Ülke çıkarın veya sunucu ekleyin.
 - Şu anda çalışan ücretsiz proxy bulunamadı. Daha sonra deneyin veya başka bir yol seçin: davet, Tor veya kendi anahtarınız.
 - Yalnızca herkese açık sunucular kaldı. Önce riski okuyup kabul edin.
@@ -178,6 +185,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Listede en çok 8 site bırakın.
 - Bu site tüm sunucuları reddediyor: …. Ağ çalışıyor; sorun sitenin kendisinde.
 - Site buradan açılıyor. Tarayıcı hata gösteriyorsa sayfayı yenileyin veya eklentileri kapatın.
+- Bu site VPN olmadan açılıyor. Tarayıcınızda yüklenmiyorsa sorun sunucudadır: başka bir sunucu seçin.
 - Ağ bu site için sahte bir adres veriyor. Aşağıdaki yollar yardımcı olur.
 - Ağ bu sitenin adresini engelliyor. Yurt dışındaki bir sunucu üzerinden açılabilir.
 - Ağ bu siteyi adından tanıyıp bağlantıyı kesiyor. Aşağıdaki yollar yardımcı olur.
@@ -218,6 +226,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 - Bu bir bağlantıya veya proxy’ye benzemiyor. İlk harften son harfe kadar yeniden kopyalayın.
 - Uygulama bu tür sunucuyu desteklemiyor. Veren kişiden başkasını isteyin.
+- Bu bir OpenVPN dosyası. Metni .ovpn uzantılı bir dosya olarak kaydedip “İnternet” sayfasındaki “.conf veya .ovpn dosyam var” düğmesinden seçin. Uygulama orada parolayı sorar veya sorunun ne olduğunu söyler.
 - Aynı anda çok fazla anahtar. Parça parça ekleyin veya gereksizleri silin.
 - Abonelik yüklenmedi. Önceki anahtarlarınız duruyor. Adresi denetleyin veya başka bir ağdan deneyin.
 - Abonelik adresi https:// ile başlamalı. Denetleyip yeniden yapıştırın.
@@ -242,6 +251,8 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - İhtiyacınız olan bir site sunucunuz üzerinden açılmıyor
 - Bu uygulamanın desteklemediği sunucu: …
 - Anahtarların süresi dolmuş, eklenmeyecek.
+- Anahtar deposu kilitli. … deposunun kilidini açıp tekrar deneyin. Sunucularınız silinmedi.
+- … içinde anahtar bulunamadı. Bir yedeği geri yükleyin veya şifreli dosyaları ayırın.
 
 <a id="proxy"></a>
 
@@ -267,6 +278,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - “Proxy’lerim” şu anda okunamıyor. Oradaki parola deposunun kilidini açıp yeniden deneyin.
 - Proxy’niz kendi şifrelemesine sahip değil, bu yüzden yalnızca ilk sunucu olabilir. Aksi hâlde ilk sunucu siteleri görür.
 - Proxy çalışmıyor, bu yüzden hiçbir şey açılmadı.
+- Bu bilgisayarda Chrome, Chromium veya Edge bulunamadı. Adresi kendi tarayıcınıza kopyalayın.
 
 <a id="telegram"></a>
 
@@ -326,6 +338,10 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Bağlı, ama yalnızca seçilen siteler için
 - “Tüm bilgisayar”ı açın; böylece hiçbir trafik bağlantının dışından geçmez.
 - Tarayıcı şu anda bağlantıyı kullanmıyor, bu yüzden siteler adresinizi görüyor. “Tüm bilgisayar” tüm programları korur.
+- Koruma ayarlarınız yerel erişime izin vermiyor. Hiçbir şey değişmedi.
+- VPN’in yeniden bağlanmasını bekleyip tekrar deneyin.
+- İstek gönderilemedi. Yerel ağ erişim iznini ve güvenlik duvarı kurallarını kontrol edin.
+- Sonuç doğrulanamadı. Bu paneli yeniden açıp tekrar kontrol edin.
 - Yalnızca tarayıcı korunuyor. Tüm programları korumak için uygulamayı açıp “Tüm bilgisayar”ı etkinleştirin.
 - Yabancı ağ. VPN kendiliğinden açıldı, ancak yalnızca tarayıcı için. Tüm programlar için uygulamayı açın.
 
@@ -359,12 +375,12 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Henüz çift koruma yok: birlikte çalışan iki sunucu bulunamadı. Yeniden deneyin veya tek sunucu kullanın.
 - Henüz çift koruma yok: birlikte çalışan iki sunucu bulunamadı. Yeniden deneyin.
 - Tor şu anda çalışmıyor ve yerine başka bir seçenek açılmadı.
-- Şu anda çalışan bir sunucu çifti yok, bu yüzden bağlantı kapalı. Yeni bir çift bulmak için yeniden başlatın: “Bağlantıyı kes”e, ardından “Bağlan”a basın. O arada siteler adresinizi görür.
+- Şu anda çalışan bir sunucu çifti yok, bu yüzden bağlantı kapalı. Yeni bir çift aramak için “Bağlantıyı kes: siteler adresinizi görecek”e, ardından “Bağlan”a basın. Önce önemli sayfaları kapatın: o arada siteler adresinizi görür.
 - Çift koruma için iki sunucu gerekir. Başkalarının ücretsiz sunucularına izin vermediniz ve henüz size ait iki sunucunuz yok.
 - Henüz mühürlü koruma yok: çalışan bir UDP sunucusu ve Cloudflare bağlantısı bulunamadı. Yeniden deneyin veya bir sunucu seçin.
 - Henüz mühürlü koruma yok: çalışan bir UDP sunucusu ve Cloudflare bağlantısı bulunamadı. Yeniden deneyin.
 - Mühürlü koruma için Cloudflare'dan önce UDP destekli bir sunucu gerekir. Ücretsiz sunuculara izin verin veya kendi sunucunuzu ekleyin.
-- Mühürlü bağlantı kesildiği için trafik durduruldu. Yeniden aramak için “Bağlantıyı kes”e, ardından “Bağlan”a basın. Bu arada siteler adresinizi görür.
+- Mühürlü yol kesildiği için bağlantı kapalı. Yeniden aramak için “Bağlantıyı kes: siteler adresinizi görecek”e, ardından “Bağlan”a basın. Önce önemli sayfaları kapatın: o arada siteler adresinizi görür.
 
 <a id="clock"></a>
 
@@ -401,6 +417,16 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - VPN sunucusu zamanında yanıt vermedi. VPN → Gelişmiş seçenekler → Düzenle bölümünü açın ve adresi kontrol edin. IPsec için yöneticiden UDP 500 ve 4500 bağlantı noktalarını kontrol etmesini isteyin.
 - DNS sunucu adını çözümleyemedi. VPN → Gelişmiş seçenekler → Düzenle bölümünü açın ve adı kontrol edin. Ad doğruysa onarım kartında İncele düğmesine basıp DNS’i kontrol edin.
 
+<a id="leave"></a>
+
+### Bu bilgisayardaki her şeyi kaldır
+
+[Uygulamayı kaldırın](remove-the-app.tr.md)
+
+- Yönlendirici onaylamadı. Ev ağınızdayken yeniden deneyin.
+- Uygulamanın başka bir kopyası ayarları kullanıyor. Kapatıp yeniden deneyin.
+- İşlem başarısız. Yeniden deneyin.
+
 <a id="dns"></a>
 
 ### Korumalı DNS
@@ -409,7 +435,6 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 - Bilgisayarın DNS ayarları değişmedi. Yeniden deneyin.
 - Şifreli DNS zaten açık veya önceki değişiklik bitmedi.
-- Liste yüklenemedi. Bağlanıp yeniden deneyin.
 
 <a id="tor"></a>
 
@@ -450,8 +475,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Sunucuda başka bir program, genellikle web sunucusu, VPN'in ihtiyaç duyduğu bir bağlantı noktasını kullanıyor. Barındırma panelinden sunucuya standart Ubuntu veya Debian'ı yeniden yükleyin (sunucudaki her şey silinir), sonra tekrar kurun.
 - Sunucu kuruldu ancak buradan yanıt vermiyor. Barındırma panelindeki güvenlik duvarında şu bağlantı noktalarını açın, ardından “Bağlan”a basın: ….
 - Önce 1. adımda bir anahtar oluşturup sunucuya ekleyin. Anahtar olmadan uygulama sunucuya erişemez.
-- Anahtar deposu kilitli. … deposunun kilidini açıp tekrar deneyin. Sunucularınız silinmedi.
-- … içinde anahtar bulunamadı. Bir yedeği geri yükleyin veya şifreli dosyaları ayırın.
+- Uygulama bu sunucuyu henüz ayarlamadı. Önce “Neyin değişeceğini gör” düğmesine basın.
 
 <a id="entry"></a>
 
@@ -523,6 +547,23 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Bu bilgisayardaki bağlantı noktası dolu. Onu kullanan programı kapatıp yeniden deneyin.
 - Önceki davet artık çalışmıyor. Yeniden kopyalayıp yenisini gönderin.
 - Daha az kişi için onay verdiniz. Daha fazlasını davet etmek için paylaşımı durdurup değişikliklere yeniden bakın: şu anda bağlı olanların bağlantısı bir süre kesilir.
+
+<a id="homeexit"></a>
+
+### Kendi evimden çıkış
+
+[Seyahatte ev internetini kullanın](home-exit.tr.md)
+
+- Bu ağ her bağlantıda yeni port kullanıyor; bu yüzden ev ve cihaz birbirini bulamıyor. Başka bir ağdan deneyin. Tailscale veya kendi sunucunuz burada da çalışır.
+- Bu ağ UDP geçirmiyor; onsuz iki taraf buluşamaz. Başka bir ağ deneyin.
+- Buluşma noktası yanıt vermiyor. Daha sonra yeniden deneyin veya kendinizinkini girin.
+- Buluşma noktası bu anahtarı kabul etmiyor. Anahtarı kontrol edin.
+- Buluşma noktası adresinizden daha fazla ev kabul etmiyor. Sağlayıcı tek adresin arkasında çok sayıda ev tuttuğunda böyle olur. Daha sonra deneyin veya kendi buluşma noktanızı girin.
+- Bu evin adı buluşma noktasında dolu; örneğin uygulamanın ikinci bir kopyası tarafından kullanılıyor olabilir. Yeniden açın: ev yeni bir ad alır ve her cihaza yeni kod gerekir.
+- Bu bir buluşma noktası adresine benzemiyor. Şöyle olmalı: meet.example.org:8443.
+- Ev buluşma noktasında değil. Oradaki bilgisayar kapalı, uykuda ya da internetsiz olabilir veya çıkış kapalıdır. Orada her şey açıksa iki dakika sonra yeniden deneyin: adres değişince evin biraz zamana ihtiyacı olur. İşe yaramazsa yeni kod isteyin.
+- Adresinizi gizlemeyi seçtiniz ama başkaları hâlâ bu bilgisayardan internete çıkıp onu gösteriyor
+- Adresinizi gizlemeyi seçtiniz. Konuklarınız ve açtıkları siteler adresinizi görecektir.
 
 <a id="devices"></a>
 
@@ -609,12 +650,8 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Kaydedilemedi. Boş alanı ve uygulama klasörüne erişimi denetleyin.
 - Klasör açılmadı. Yolu kopyalayıp dosyayı kendiniz bulun.
 - Burada dosya penceresi açılamıyor. Tam yolu alana yazın.
-- Bu bilgisayarda Chrome, Chromium veya Edge bulunamadı. Adresi kendi tarayıcınıza kopyalayın.
-- Yönlendirici onaylamadı. Ev ağınızdayken yeniden deneyin.
-- Uygulamanın başka bir kopyası ayarları kullanıyor. Kapatıp yeniden deneyin.
-- İşlem başarısız. Yeniden deneyin.
 - Dosya henüz hazır değil.
-- Dosya başına en fazla 20 MB.
+- Dosya 20 MB’den büyük.
 - Yerel verilere erişilemiyor. Klasör izinlerini ve boş alanı kontrol edin.
 - Tanınmayan günlük kaydı özel verileri korumak için gizlendi.
 
@@ -632,10 +669,6 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Geçerli koruma ayarlarınız bu aktarıma izin vermiyor.
 - Siteler açılmadı.
 - Sorunun nedeni VPN durumundan anlaşılamıyor.
-- Koruma ayarlarınız yerel erişime izin vermiyor. Hiçbir şey değişmedi.
-- VPN’in yeniden bağlanmasını bekleyip tekrar deneyin.
-- İstek gönderilemedi. Yerel ağ erişim iznini ve güvenlik duvarı kurallarını kontrol edin.
-- Sonuç doğrulanamadı. Bu paneli yeniden açıp tekrar kontrol edin.
 
 <a id="fields"></a>
 
@@ -749,7 +782,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - **Tarayıcı masaüstü uygulamasıyla bağlantıyı kaybetti.**<br>Çalışan masaüstü uygulamasını açın. İşlemi tekrarlamadan önce iş durumunu kontrol edin.
 - **Yerel uygulama okunamayan bir yanıt döndürdü.**<br>Çalışan masaüstü uygulamasını açın. İşlemi tekrarlamadan önce iş durumunu kontrol edin.
 - **Bir denetim profilinde geçersiz bir ayar var.**<br>Planı incelemeden önce bu ayarı düzeltin.
-- **İşlem tamamlanamadı.**<br>Seçilen ayarları gözden geçirin. Sorun sürerse Yardım'ı açıp özel veriler içermeyen bir sorun raporu hazırlayın.
+- **İşlem tamamlanamadı.**<br>Seçilen ayarları gözden geçirin. Sorun sürerse “Nasıl çalışır”ı açıp kişisel veri içermeyen bir sorun raporu hazırlayın.
 - **Hizmet isteği geçici olarak reddetti.**<br>Yeniden denemeden önce … zamanına kadar bekleyin.
 
 <a id="start"></a>
@@ -868,6 +901,8 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 [Ülke seçin](choose-country.tr.md)
 
 - Bu ülkedeki hiçbir sunucu şu an yanıt vermiyor.
+- No working server was found outside the countries you left out. Allow some of them again or add your own server.
+- The previous server does not answer any more. This connection stays.
 - Şu an hiçbir sunucu yanıt vermiyor.
 - Seçtiğiniz hizmetlerin çalıştığı bir sunucu bulunamadı
 - Bu site denenen hiçbir sunucuyla açılmadı. Ev adresli kendi proxy’niz çoğu zaman işe yarar.
@@ -901,7 +936,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md)
 
-- Bu ağda şu an yalnızca izin verilen siteler açılıyor.
+- Bu ağda şu an yalnızca izin verilen siteler açılıyor. Mobil veride uçak modunu bir kez açıp kapatmak işe yarayabilir.
 - Bu ağda şu an yalnızca izin verilen siteler açılıyor. Evdeki Wi-Fi gibi başka bir ağ deneyin.
 - Burada yalnızca izinli sitelerin açılıp açılmadığı öğrenilemedi. Bağlantıyı denetleyip yeniden deneyin.
 - Bu ağda şu anda yalnızca izin verilen siteler açılıyor. Evdeki Wi-Fi gibi başka bir ağı veya bu kısıtlamalara uygun bir sunucuyu deneyin.
@@ -909,7 +944,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Bu ağda şu an yalnızca izin verilen siteler açılıyor. Sıradan sunucular çalışmayabilir.
 - Kısıtlı ağlar için henüz yedek yok.
 - Henüz yedek yok. Çift koruma, yedekleri otomatik olarak toplamıyor.
-- Yedek … tarihli, ancak bir haftadan eski.
+- Yedekte … var, ancak bir haftadan eski.
 - Bu ağda sunucu listeleri yüklenemedi. Normal bir ağda deneyin.
 - Henüz yedek yok
 - Burada köprü satırı yok.
@@ -936,7 +971,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Site … adresine yönlendiriyor, sonuç bu adresle ilgilidir.
 - Nedeni anlaşılamadı
 - Sorun ağda değil. Genellikle başka bir ülke işe yarar.
-- Site, geldiğiniz adresi beğenmiyor. Başka bir adres kullanın.
+- Site geldiğiniz adresi kabul etmiyor. Başka bir adres kullanın.
 - Sunucusuz olmadı
 - İnternet çalışıyor ama engellenen siteler açılmadı. Bir sunucu gerekiyor.
 - Şu anda açılmıyor: …
@@ -964,6 +999,13 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Sunucunuz yanıt vermiyor.
 - Adresler karşılaştırılamadı. Bu sizin sunucunuz. Bu sunucu evinizdeyse siteler adresinizi görür. Bağlanmak ister misiniz?
 - Kayıtlı sunucular okunamıyor.
+- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
+- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
+- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
+- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
+- Enter both the name and the password.
+- This file wants to start programs on your device. The app never does that, so it did not take the file.
+- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
 - Kayıtlı sunucular okunamıyor
 - Sunucunuz yanıt vermiyor
 - Kaydedilen uygulama verileri okunamıyor.
@@ -1029,7 +1071,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Android pil tasarrufu için VPN’i durdurabilir.
 - Pil tasarrufu açık ve VPN’i duraklatabilir.
 - Arka plan verisi kısıtlamaları VPN’i durdurabilir.
-- Bildirimler kapalı; VPN durursa haberiniz olmayabilir.
+- Bazı bildirimler kapalı. VPN durumundaki değişiklikleri kaçırabilirsiniz.
 - Bu uygulama VPN dışında kalamaz: ….
 - Uygulama seçimi güncel değil. Tünel duraklatıldı. Bağlantıyı kesip yeniden seçin.
 - Uygulamaları, havuzu ve izni denetleyin. Trafik her zamanki gibi akıyor.
@@ -1063,7 +1105,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Şu an birlikte çalışan iki sunucu yok. Tek sunucu üzerinden bağlanılsın mı?
 - Şu anda mühürlü yol bulunamadı. Tek sunucu üzerinden bağlanılsın mı?
 - Şu anda mühürlü yol bulunamadı. Adresinizi her zaman gizlemeyi seçtiniz, bu yüzden daha düşük korumalı bir yol kullanılmayacak.
-- Şu anda sunucu üzerinden kaydolunamadı. Daha sonra yeniden deneyin.
+- Şu anda sunucu üzerinden kayıt oluşturulamadı. Daha sonra yeniden deneyin.
 - Mühürlü korumayı kullanmak için önce Cloudflare koşullarını kabul edin. Cloudflare adresinizi görmesin diye cihazınız bir sunucu üzerinden kaydedilir.
 - Arka arkaya iki sunucu açıkken kullanılamaz.
 - Şu an birlikte çalışan iki sunucu yok. Adresinizi her zaman gizlemeyi seçtiniz, bu yüzden daha zayıf bir yol kullanmıyoruz.
@@ -1124,10 +1166,10 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 [Uygulamayı internet olmadan paylaşın](without-internet.tr.md)
 
 - Dosya bozuk veya yolda değiştirilmiş. Yeniden isteyin.
-- Parola uymuyor. Denetleyip yeniden deneyin.
+- Parola yanlış. Kontrol edip yeniden deneyin.
 - Bu, daha yeni bir sürümle yapılmış. Uygulamayı güncelleyin.
 - Bu, kodlar için çok fazla. Daha az sunucu seçin veya dosya gönderin.
-- Kaydedilemedi. Telefonda boş yer olduğunu denetleyin.
+- Kaydedilemedi. Telefonda boş alan olup olmadığını kontrol edin.
 - Bu dosya başka bir programa ait. Normal bir bağlantı isteyin.
 - Ne paylaşacağınızı seçin: sunucular mı, uygulama mı?
 - Kaydedilemedi. Boş alanı kontrol edin.

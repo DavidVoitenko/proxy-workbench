@@ -3,7 +3,7 @@
 <resources>
     <string name="kind_free">Bepul, boshqaniki</string>
     <string name="kind_own">Sizniki</string>
-    <string name="kind_two">Ikki server</string>
+    <string name="kind_two">Ikki karra</string>
     <string name="look_title">Til va mavzu</string>
     <string name="expert_ways">Ulanish usullari</string>
     <string name="expert_sites">Saytlar va reklamalar</string>
@@ -11,7 +11,7 @@
     <string name="expert_checks">Tekshiruvlar va yangilanishlar</string>
     <string name="hint_routes">Hammasi yoki faqat bloklanganlari va istisnolaringiz</string>
     <string name="hint_must">Faqat ularni ochadigan server ishlatiladi</string>
-    <string name="hint_servers">Bittasini tanlang, tekshiring yoki o‘chiring</string>
+    <string name="hint_servers">Tanlash, tekshirish yoki o‘chirish</string>
     <string name="hint_friend">Yaqin insoningiz internetini siz bilan ulashadi</string>
     <string name="hint_report">Shu tarmoqdagi boshqa odamlarga yordam beradi</string>
     <string name="hint_update">Yangi versiyalar avtomatik yoki qo‘lda</string>

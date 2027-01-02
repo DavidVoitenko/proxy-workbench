@@ -145,7 +145,7 @@ class LinuxDesktop(unittest.TestCase):
                 self.assertEqual(sp.main(['--dry-run', '--platform', platform, '--port', str(PORT)]), 0)
             self.assertEqual(json.loads(out.getvalue().splitlines()[-1]), TARGET)
         self.bindings.assert_not_called()
-        for key, value in (('XDG_CURRENT_DESKTOP', 'KDE'), ('GSETTINGS_BACKEND', 'memory'),
+        for key, value in (('XDG_CURRENT_DESKTOP', ''), ('GSETTINGS_BACKEND', 'memory'),
                            ('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/999/bus'),
                            ('DCONF_PROFILE', 'foreign'), ('GSETTINGS_SCHEMA_DIR', '/tmp')):
             with patch.dict(os.environ, {key: value}):

@@ -39,7 +39,7 @@ def _cmd_backup(workbench, args, action):
                        f'backup: {manifest.path} (sha256 {manifest.sha256[:16]}…)'))
     if action in ('list', ''):
         rows = workbench.backup_list()
-        return emit(args, rows, '\n'.join(f"{row['name']} {row['size']} байт" for row in rows)
+        return emit(args, rows, '\n'.join(f"{row['name']} {row['size']} " + tr('байт', 'bytes') for row in rows)
                     or tr('Резервных копий нет.', 'no backups yet'))
     if action == 'verify':
         found = store.list_backups(backup_dir)
@@ -54,7 +54,12 @@ def _cmd_backup(workbench, args, action):
         return emit(args, {'checked': len(checked), 'ok': True},
                     tr(f'Проверено копий: {len(checked)}', f'backups checked: {len(checked)}'))
     if action in ('preview', 'restore', 'rollback'):
-        return _cmd_backup_restore(workbench, args, action)
+        try:
+            return _cmd_backup_restore(workbench, args, action)
+        except (OSError, ValueError):
+            raise WorkbenchError(tr('Копию не удалось прочитать или записать. Проверьте папку и выберите копию из backup list.',
+                                    'the backup could not be read or written. Check the folder and choose a copy from backup list.'),
+                                 'E_DATA_BACKUP_FAILED') from None
     if action in ('retention', 'cleanup'):
         return _cmd_backup_cleanup(workbench, args, action)
     if action == 'rebind':
@@ -77,7 +82,7 @@ def _backup_target(args, workbench):
 
 def _cmd_backup_restore(workbench, args, action):
     from proxy_workbench.base.storage import db as store
-    from proxy_workbench.proxies.checks.engine import WorkbenchError, _backup_target, emit, tr
+    from proxy_workbench.proxies.checks.engine import Path, WorkbenchError, _backup_target, emit, tr
 
     target = _backup_target(args, workbench)
     if action == 'rollback':
@@ -92,6 +97,11 @@ def _cmd_backup_restore(workbench, args, action):
                 raise WorkbenchError(tr('Нет резервной копии для отката.',
                                         'no backup to roll back to.'), 'E_STATE_NOT_FOUND')
             wanted = found[0]
+        elif not Path(wanted).exists():         # A name from `backup list`.
+            wanted = workbench.backup_dir / wanted
+            if not wanted.is_file():
+                raise WorkbenchError(tr('Нет такой резервной копии. Имена показывает backup list.',
+                                        'there is no such backup. backup list shows the names.'), 'E_STATE_NOT_FOUND')
         report = store.rollback(wanted, target, apply=bool(args.apply))
     elif action == 'restore':
         report = store.restore(workbench.data, target, apply=bool(args.apply),
@@ -104,14 +114,18 @@ def _cmd_backup_restore(workbench, args, action):
     if not args.apply:
         return emit(args, report.preview.to_dict(),
                     tr('Предпросмотр отката; добавьте --apply, чтобы выполнить.',
-                       'rollback preview; add --apply to run it.'))
+                       'rollback preview; add --apply to run it.') if action == 'rollback' else
+                    tr('Предпросмотр восстановления; добавьте --apply, чтобы выполнить.',
+                       'restore preview; add --apply to run it.'))
     if report.preview.conflicts and not report.verified:
         raise WorkbenchError(
             tr('В папке назначения есть файлы с теми же именами: '
                + ', '.join(report.preview.conflicts),
                'the target folder already holds files with these names: '
                + ', '.join(report.preview.conflicts)), 'E_PATH_CONFLICT')
-    return emit(args, report.to_dict(), report.note or tr('Восстановлено.', 'restored.'))
+    return emit(args, report.to_dict(), tr(
+        f'Копия восстановлена в {target}. Прежняя база не изменилась. Чтобы открыть восстановленную, добавьте --data с этой папкой.',
+        f'The copy is restored in {target}. The earlier database has not changed. To open the restored one, add --data with this folder.'))
 
 
 def _retention_policy(args):
@@ -162,10 +176,18 @@ def _cmd_backup_cleanup(workbench, args, action):
 def _cmd_backup_rebind(workbench, args):
     """Re-point the vault after a restore into a new data path."""
     from proxy_workbench.base.storage import db as store
-    from proxy_workbench.proxies.checks.engine import Path, emit, json, tr
+    from proxy_workbench.proxies.checks.engine import Path, WorkbenchError, emit, json, tr
 
-    mapping = json.loads(Path(args.mapping).read_text(encoding='utf-8')) \
-        if getattr(args, 'mapping', None) else {}
+    try:
+        mapping = json.loads(Path(args.mapping).read_text(encoding='utf-8')) \
+            if getattr(args, 'mapping', None) else {}
+        if not isinstance(mapping, dict):
+            raise ValueError
+    except (OSError, ValueError, RecursionError):
+        raise WorkbenchError(
+            tr('Файл --mapping не прочитан. Нужен JSON вида {"старая ссылка": "новая ссылка"}.',
+               'the --mapping file could not be read. It needs JSON like {"old reference": "new reference"}.'),
+            'E_VALIDATION_FIELD') from None
     report = store.rebind_secrets(workbench.data, mapping, dry_run=not args.apply)
     body = report.to_dict() if hasattr(report, 'to_dict') else {'report': str(report)}
     if not args.apply:
@@ -303,7 +325,7 @@ def _last_good(workbench, args, action):
     import errno
     import sqlite3
     from proxy_workbench.base.storage import backup_recovery as recovery, db
-    from proxy_workbench.base.storage.backup_guard import contains_credential
+    from proxy_workbench.base.storage.backup_guard import path_contains_credential
     from proxy_workbench.proxies.checks.engine import Path, WorkbenchError, emit, tr
 
     confirm = args.confirm_restore
@@ -326,7 +348,7 @@ def _last_good(workbench, args, action):
             if (requested.is_symlink() or target.exists() or target.is_relative_to(data)
                     or data.exists() and any(path.samefile(data) for path in (parent, *parent.parents))
                     or not str(target).isprintable() or not str(data).isprintable()
-                    or contains_credential(str(target)) or contains_credential(str(data))):
+                    or path_contains_credential(target) or path_contains_credential(data)):
                 raise WorkbenchError(tr('Укажите новую папку вне рабочего каталога.',
                                         'Choose a new folder outside the working data directory.'),
                                      'E_PATH_CONFLICT')

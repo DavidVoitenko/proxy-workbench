@@ -19,12 +19,13 @@ While a computer with Windows or macOS is on, the TV can go online through its V
 
 ## Through the home gateway
 
-**What you need:** a Linux computer that is always on and connected to the router by cable. [Set up the gateway](home-gateway.md) first; it shows the four numbers for the TV.
+**What you need:** a Linux computer that is always on and connected to the router by cable. [Set up the gateway](home-gateway.md) first; it shows the four numbers for the TV. Menu names depend on the model and language.
 
-1. Samsung: open Settings → General (or Connection) → Network → Network Status → IP Settings. Set IP setting and DNS setting to Enter manually.
-2. LG with webOS 6 or newer: open All Settings → General → Network, choose the wired or Wi-Fi connection, then Edit (for Wi-Fi: Advanced Wi-Fi Settings). Turn off Set Automatically. On older models start from All Settings → Network or Connection.
-3. Type the IP address, subnet mask, gateway and DNS from the gateway and connect.
-4. To go back, set everything to automatic again.
+1. On your TV, open manual network settings:
+   - Samsung: Settings → General (or Connection) → Network → Network Status → IP Settings. Set IP setting and DNS setting to Enter manually.
+   - LG with webOS 6 or newer: All Settings → General → Network, choose the wired or Wi-Fi connection, then Edit (for Wi-Fi: Advanced Wi-Fi Settings). Turn off Set Automatically. On older models start from All Settings → Network or Connection.
+2. Type the IP address, subnet mask, gateway and DNS from the gateway and connect.
+3. To go back, set everything to automatic again.
 
 Also [check IPv6](home-gateway.md#check-ipv6) in the router, or part of the traffic goes past the VPN.
 
@@ -34,11 +35,23 @@ Also [check IPv6](home-gateway.md#check-ipv6) in the router, or part of the traf
 
 The TV joins the computer's own Wi-Fi.
 
-1. In Proxy Workbench choose **Internet**, press **Connect**, open **All ways and settings** and turn on **Entire computer**. Press **Yes** when Windows asks.
+On Windows 11 24H2 or later, Proxy Workbench can start a temporary Wi-Fi network with the VPN in one button:
+
+1. Close Proxy Workbench and run it as administrator.
+2. Choose **Internet** (on the first start, pick **Open blocked sites**), press **Connect** and connect through a server (not Tor).
+3. Open **All ways and settings** and turn on **Entire computer**. Wait for **All browsers and apps**.
+4. Open **All ways and settings → Choose which sites go through the connection**, keep **Everything** selected, turn on **Always hide my address**, turn off **Open sites without a server when that is enough** under **More settings** (if it was on), remove any app or site exceptions, and press **Save**.
+5. Open **All ways and settings → Connect a phone, a TV, a console or a router → TV and console** and press **Share VPN over Wi-Fi**.
+6. On the TV, join the shown Wi-Fi network with the shown password before leaving that page (the network name and password disappear when you leave). Set manual DNS to `1.1.1.1` and `1.0.0.1` (if the TV requires manual IP settings to change DNS, copy the IP address, subnet mask and gateway it received automatically).
+7. When finished, press **Turn off Wi-Fi sharing and restore settings** and switch the TV back to automatic network settings.
+
+On older Windows versions, you can try the built-in mobile hotspot manually:
+
+1. In Proxy Workbench choose **Internet**, press **Connect**, open **All ways and settings** and turn on **Entire computer**. Press **Yes** when Windows asks and wait for **All browsers and apps**.
 2. In Windows open Settings → Network & internet → Mobile hotspot and turn it on.
 3. On the TV connect to that Wi-Fi network.
 
-Some Windows versions share the ordinary connection past the VPN. If the TV still shows your usual country, use the gateway or a [cable from the computer](xbox.md#ethernet-cable-from-a-windows-computer).
+Some Windows versions share the ordinary connection past the VPN. If the TV still shows your usual country, use **Share VPN over Wi-Fi** on Windows 11 24H2+, the gateway, or a [cable from the computer](xbox.md#ethernet-cable-from-a-windows-computer).
 
 ## Show the screen of a computer or phone
 

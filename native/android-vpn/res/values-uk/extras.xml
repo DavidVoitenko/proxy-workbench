@@ -5,14 +5,14 @@
     <string name="tile_search">Шукаємо сервер…</string>
     <string name="tile_failed">Не вдалося підключитися</string>
     <string name="tile_add">Додати кнопку в шторку</string>
-    <string name="tile_hint">Одне натискання вмикає та вимикає VPN, не відкриваючи додаток.</string>
+    <string name="tile_hint">Одне натискання вмикає та вимикає VPN, не відкриваючи застосунок.</string>
     <string name="tile_added">Кнопка вже в шторці.</string>
     <string name="tile_step_open">Відкрийте шторку й натисніть олівець</string>
     <string name="tile_step_drag">Перетягніть Workbench VPN угору</string>
     <string name="routes_direct">Напряму, без VPN</string>
     <string name="routes_direct_hint">Для сайтів, які не пускають з-за кордону, наприклад вашого банку. Вони бачитимуть вашу адресу.</string>
     <string name="routes_direct_waits">Цей список чекає: увімкнено «Завжди приховувати мою адресу».</string>
-    <string name="exit_but">Сайти бачать %1$s замість вас, крім вибраних вами</string>
+    <string name="exit_but">Усі сайти, крім вибраних вами, бачать %1$s замість вас</string>
     <string name="address_hidden_but">Вашу адресу приховано від усіх сайтів, крім вибраних вами</string>
     <string name="site_past">Відкривати без VPN</string>
     <string name="site_past_added">%1$s тепер відкривається без VPN і бачить вашу адресу. Перезавантажте сторінку сайту.</string>

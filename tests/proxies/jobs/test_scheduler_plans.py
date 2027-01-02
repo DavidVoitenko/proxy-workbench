@@ -505,5 +505,121 @@ class RunRequestTests(SchedulerCase):
         self.assertEqual(payload['scheduled_for'], run.scheduled_for)
 
 
+class ClockAndEditTests(SchedulerCase):
+    """A corrected computer clock and an edited schedule must not silence it."""
+
+    def test_a_clock_set_back_does_not_silence_an_interval(self):
+        self.build()
+        self.add(interval_minutes=30)
+        ahead = T0 + 365 * 24 * HOUR
+        self.tick(ahead)
+        self.assertEqual(len(self.tick(ahead + 30 * MINUTE).run_requests), 1)
+        # The computer learns the right time: a year earlier.
+        report = self.tick(T0)
+        self.assertEqual(report.run_requests, ())
+        self.assertEqual(report.decisions[0].next_run_at, T0 + 30 * MINUTE)
+        self.assertEqual(len(self.tick(T0 + 30 * MINUTE).run_requests), 1)
+
+    def test_a_clock_set_back_does_not_silence_a_schedule_that_never_ran(self):
+        self.build()
+        self.add(kind=sch.KIND_SLOTS, slots=(sch.Slot.parse('12:00'),))
+        self.tick(T0 + 365 * 24 * HOUR)
+        self.tick(T0)
+        self.assertEqual(len(self.tick(at(2026, 5, 29, 12, 0)).run_requests), 1)
+
+    def test_a_small_correction_repeats_nothing(self):
+        self.build()
+        self.add(kind=sch.KIND_SLOTS, slots=(sch.Slot.parse('12:00'),))
+        self.tick(T0)
+        noon = at(2026, 5, 29, 12, 0)
+        self.assertEqual(len(self.tick(noon).run_requests), 1)
+        self.assertEqual(self.tick(noon - 2).run_requests, ())
+        self.assertEqual(self.tick(noon + 1).run_requests, ())
+
+    def test_quiet_hours_that_were_taken_away_no_longer_hold_the_schedule(self):
+        self.build()
+        night = at(2026, 9, 28, 23, 0)
+        self.add(interval_minutes=30, quiet_hours=(sch.Window.parse('22:00-08:00'),))
+        self.assertEqual(self.reasons(self.tick(night)), [sch.REASON_PAUSED_QUIET])
+        self.add(interval_minutes=30)
+        self.assertEqual(self.reasons(self.tick(night + MINUTE)), [sch.REASON_NOT_DUE])
+        self.assertIsNotNone(self.scheduler.run_now('scan'))
+
+    def test_quiet_hours_end_by_the_corrected_clock(self):
+        self.build()
+        self.add(interval_minutes=30, quiet_hours=(sch.Window.parse('22:00-08:00'),))
+        self.tick(at(2027, 9, 28, 23, 0))
+        self.assertEqual(self.reasons(self.tick(at(2026, 9, 28, 12, 0))), [sch.REASON_NOT_DUE])
+
+
+class ClosedHoursTests(SchedulerCase):
+    """`missed` raises an alert, so hours that a person closed must not count as missed."""
+
+    def first_run_of_the_morning(self, **hours):
+        self.build()
+        self.add(interval_minutes=30, **hours)
+        self.tick(at(2026, 9, 28, 17, 0))
+        self.assertEqual(len(self.tick(at(2026, 9, 28, 17, 30)).run_requests), 1)
+        run, = self.tick(at(2026, 9, 29, 8, 0)).run_requests
+        return run
+
+    def test_a_night_outside_the_window_is_not_missed(self):
+        run = self.first_run_of_the_morning(windows=(sch.Window.parse('08:00-18:00'),))
+        self.assertEqual(run.missed, 0)
+        # Hours in which it could have run still count.
+        self.assertEqual(self.tick(at(2026, 9, 29, 10, 0)).run_requests[0].missed, 3)
+
+    def test_quiet_hours_are_not_missed(self):
+        run = self.first_run_of_the_morning(quiet_hours=(sch.Window.parse('18:00-08:00'),))
+        self.assertEqual(run.missed, 0)
+
+    def test_slots_outside_the_window_are_not_missed(self):
+        self.build()
+        self.add(kind=sch.KIND_SLOTS, slots=tuple(sch.Slot(hour * 60) for hour in range(24)),
+                 windows=(sch.Window.parse('08:00-18:00'),))
+        self.tick(at(2026, 9, 28, 16, 30))
+        self.assertEqual(len(self.tick(at(2026, 9, 28, 17, 0)).run_requests), 1)
+        self.assertEqual(self.tick(at(2026, 9, 29, 10, 0)).run_requests[0].missed, 2)
+
+
+class BrokenNumberTests(SchedulerCase):
+    def test_a_number_that_is_none_is_refused(self):
+        # SQLite keeps NaN as NULL: such a schedule could never be read again, and the others with it.
+        for bad in (dict(interval_minutes=float('nan')), dict(interval_minutes='30'),
+                    dict(interval_minutes=30, wake_gap_s=float('nan')),
+                    dict(interval_minutes=30, catch_up_grace_s=float('nan'))):
+            with self.subTest(bad=bad), self.assertRaises(sch.ScheduleError) as caught:
+                sch.ScheduleSpec(id='bad', **bad)
+            self.assertEqual(caught.exception.code, 'E_VALIDATION_FIELD')
+        with self.assertRaises(sch.ScheduleError):
+            sch.Budgets(seconds=float('nan'))
+
+
+class SlotWindowTests(SchedulerCase):
+    def test_the_next_slot_shown_lies_inside_the_window(self):
+        self.build()
+        self.add(kind=sch.KIND_SLOTS, slots=(sch.Slot.parse('09:00'),),
+                 windows=(sch.Window.parse('08:00-18:00', weekdays=['mon', 'tue', 'wed', 'thu', 'fri']),))
+        friday = self.tick(at(2026, 10, 2, 10, 0))
+        self.assertEqual(friday.decisions[0].next_run_at, at(2026, 10, 5, 9, 0))
+
+    def test_many_slots_before_the_window_opens_do_not_hide_the_first_one_inside(self):
+        self.build()
+        spec = self.add(kind=sch.KIND_SLOTS, slots=tuple(sch.Slot(minute) for minute in range(0, 1440, 10)),
+                        windows=(sch.Window.parse('08:00-18:00', weekdays=['mon']),))
+        tuesday = at(2026, 10, 6, 10, 0)
+        self.tick(tuesday)
+        self.assertEqual(self.scheduler.plan(spec, self.scheduler.state('scan'), tuesday).next_at,
+                         at(2026, 10, 12, 8, 0))
+
+    def test_a_slot_outside_every_window_is_named(self):
+        self.build()
+        self.add(kind=sch.KIND_SLOTS, slots=(sch.Slot.parse('20:00'),),
+                 windows=(sch.Window.parse('08:00-18:00'),))
+        report = self.tick(at(2026, 10, 2, 10, 0))
+        self.assertEqual(self.reasons(report), [sch.REASON_NO_SLOT])
+        self.assertIsNone(report.decisions[0].next_run_at)
+
+
 if __name__ == '__main__':
     unittest.main()

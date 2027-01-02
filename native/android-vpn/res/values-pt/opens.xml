@@ -7,5 +7,5 @@
     <string name="opens_tip">Algum site não abre? Toque nele para o app procurar um servidor que consiga abri-lo.</string>
     <string name="opens_start">Verificar o que abre</string>
     <string name="opens_find">Procurar um servidor que abra %1$s? A conexão atual continua até encontrar um.</string>
-    <string name="opens_find_yes">Sim</string>
+    <string name="opens_find_yes">Procurar</string>
 </resources>

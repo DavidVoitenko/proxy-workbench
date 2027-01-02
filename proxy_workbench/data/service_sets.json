@@ -949,6 +949,71 @@
       "user_owned": false
     },
     {
+      "id": "whatsapp-home",
+      "version": 1,
+      "maintainer": "Proxy Workbench contributors",
+      "title_ru": "WhatsApp: главная страница",
+      "title_en": "WhatsApp: homepage",
+      "aliases": [
+        "whatsapp",
+        "ватсап",
+        "wa",
+        "whats app"
+      ],
+      "categories": [
+        "messengers"
+      ],
+      "capability": "homepage",
+      "origin": "researched",
+      "definition_checked_on": "2027-01-02",
+      "live_checked_on": "2027-01-02",
+      "verification": "documented",
+      "definition_source": {
+        "kind": "site_contract",
+        "ref": "контракт главной страницы: GET / отвечает 200 и называет WhatsApp; звонки, сообщения и WebSocket не проверяются"
+      },
+      "contract_source": "https://www.whatsapp.com/",
+      "probes": [
+        {
+          "id": "p1",
+          "url": "https://www.whatsapp.com/",
+          "method": "GET",
+          "statuses": [
+            200
+          ],
+          "contains": "WhatsApp",
+          "sha256": null,
+          "headers": {}
+        }
+      ],
+      "pass_condition_ru": "HTTP 200 и слово WhatsApp на главной странице.",
+      "pass_condition_en": "HTTP 200 and the word WhatsApp on the homepage.",
+      "not_proved_ru": [
+        "Открытая страница не доказывает работу голосовых и видеозвонков.",
+        "Доставка сообщений, вход в аккаунт и передача данных по UDP не проверяются."
+      ],
+      "not_proved_en": [
+        "An opened page does not prove voice or video calls.",
+        "Message delivery, account login and UDP traffic are not checked."
+      ],
+      "limitations_ru": [
+        "Проверяется только начало страницы: страница с кодом 200, которая называет WhatsApp, пройдёт проверку."
+      ],
+      "limitations_en": [
+        "Only the beginning of the page is checked: a page with status 200 that names WhatsApp will pass."
+      ],
+      "cost": {
+        "requests_per_pass": 1,
+        "max_bytes": 65536,
+        "budget_weight": 0.4,
+        "rate_limit_ru": "Один запрос на адрес за проход.",
+        "rate_limit_en": "One request per endpoint per pass."
+      },
+      "deprecated": false,
+      "deprecated_reason_ru": null,
+      "user_owned": false
+    },
+    {
       "id": "instagram-home",
       "version": 1,
       "maintainer": "Proxy Workbench contributors",
@@ -1200,6 +1265,72 @@
       "limitations_en": [
         "No content assertion: a placeholder or challenge response answering 200 counts as a pass.",
         "The video category here only says the service hosts video; no media stream is measured."
+      ],
+      "cost": {
+        "requests_per_pass": 1,
+        "max_bytes": 65536,
+        "budget_weight": 0.4,
+        "rate_limit_ru": "Один запрос на адрес за проход.",
+        "rate_limit_en": "One request per endpoint per pass."
+      },
+      "deprecated": false,
+      "deprecated_reason_ru": null,
+      "user_owned": false
+    },
+    {
+      "id": "linkedin-home",
+      "version": 1,
+      "maintainer": "Proxy Workbench contributors",
+      "title_ru": "LinkedIn: главная страница",
+      "title_en": "LinkedIn: homepage",
+      "aliases": [
+        "linkedin",
+        "линкедин",
+        "li"
+      ],
+      "categories": [
+        "social"
+      ],
+      "capability": "homepage",
+      "origin": "researched",
+      "definition_checked_on": "2027-01-02",
+      "live_checked_on": "2027-01-02",
+      "verification": "documented",
+      "definition_source": {
+        "kind": "site_contract",
+        "ref": "контракт главной страницы: GET / отвечает 200 и называет LinkedIn; вход, лента, сообщения и звонки не проверяются"
+      },
+      "contract_source": "https://www.linkedin.com/",
+      "probes": [
+        {
+          "id": "p1",
+          "url": "https://www.linkedin.com/",
+          "method": "GET",
+          "statuses": [
+            200
+          ],
+          "contains": "LinkedIn",
+          "sha256": null,
+          "headers": {}
+        }
+      ],
+      "pass_condition_ru": "HTTP 200 и слово LinkedIn на главной странице.",
+      "pass_condition_en": "HTTP 200 and the word LinkedIn on the homepage.",
+      "not_proved_ru": [
+        "Открытая страница не доказывает вход в аккаунт, сообщения и звонки.",
+        "Лента, поиск работы и приложение LinkedIn не проверяются."
+      ],
+      "not_proved_en": [
+        "An opened page does not prove signing in, messages or calls.",
+        "The feed, job search and the LinkedIn app are not checked."
+      ],
+      "limitations_ru": [
+        "Защита от ботов может показать страницу проверки с кодом 200, которая тоже называет LinkedIn.",
+        "Часть прокси LinkedIn встречает другим кодом, и проверка их не пропустит."
+      ],
+      "limitations_en": [
+        "Bot protection may show a page of its own with status 200 that names LinkedIn too.",
+        "LinkedIn answers some proxies with another status, and they do not pass."
       ],
       "cost": {
         "requests_per_pass": 1,
@@ -2396,14 +2527,15 @@
       "maintainer": "Proxy Workbench contributors",
       "title_ru": "Мессенджеры: веб-доступ",
       "title_en": "Messengers: web reachability",
-      "description_ru": "Главная страница Telegram обязательна, публичный discovery-эндпоинт Discord и главная страница Signal — дополнительные. Звонки, голос, видео, MTProto и любой UDP не измеряются: это отдельный класс проверок, которого в каталоге нет.",
-      "description_en": "The Telegram homepage is required; the public Discord discovery endpoint and the Signal homepage are optional. Calls, voice, video, MTProto and any UDP are not measured: that is a separate probe class this catalog does not have.",
+      "description_ru": "Главная страница Telegram обязательна. Дополнительно проверяются публичный discovery-эндпоинт Discord и главные страницы Signal и WhatsApp. Открытая страница не доказывает работу голосовых и видеозвонков. MTProto и UDP не проверяются.",
+      "description_en": "The Telegram homepage is required. The public Discord discovery endpoint and the Signal and WhatsApp homepages are optional. An opened page does not prove voice or video calls. MTProto and UDP are not checked.",
       "required": [
         "telegram-home"
       ],
       "optional": [
         "discord-gateway",
-        "signal-home"
+        "signal-home",
+        "whatsapp-home"
       ],
       "combination": "any",
       "min_passes": 0,
@@ -2433,15 +2565,16 @@
       "maintainer": "Proxy Workbench contributors",
       "title_ru": "Соцсети: главные страницы",
       "title_en": "Social networks: homepages",
-      "description_ru": "Главная страница Instagram обязательна; Reddit, X и TikTok — дополнительные. Вход в аккаунт, лента, Reels и Stories не проверяются: главная страница отдаётся и без авторизации.",
-      "description_en": "The Instagram homepage is required; Reddit, X and TikTok are optional. Signing in, feeds, Reels and Stories are not checked: homepages are served without authorization.",
+      "description_ru": "Главная страница Instagram обязательна. Главные страницы Reddit, X, TikTok и LinkedIn — дополнительные. Открытая страница не доказывает вход в аккаунт и работу звонков. Лента, Reels и Stories не проверяются.",
+      "description_en": "The Instagram homepage is required. The Reddit, X, TikTok and LinkedIn homepages are optional. An opened page does not prove signing in or making calls. Feeds, Reels and Stories are not checked.",
       "required": [
         "instagram-home"
       ],
       "optional": [
         "reddit-home",
         "x-home",
-        "tiktok-home"
+        "tiktok-home",
+        "linkedin-home"
       ],
       "combination": "at_least",
       "min_passes": 1,

@@ -5330,7 +5330,7 @@
     "/v1/sources/{id}/refresh": {
       "post": {
         "operationId": "sources.refresh",
-        "summary": "schedule a refresh job",
+        "summary": "record the refresh decision as a finished job; /v1/checks/collect downloads the lists",
         "tags": [
           "sources"
         ],
@@ -5470,7 +5470,7 @@
     "/v1/sources/{id}/refresh/{job_id}": {
       "get": {
         "operationId": "sources.refresh_status",
-        "summary": "state of a refresh job",
+        "summary": "saved state of the source behind a refresh job",
         "tags": [
           "sources"
         ],
@@ -12451,6 +12451,15 @@
               "type": "object",
               "additionalProperties": false,
               "properties": {
+                "cursor": {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
                 "sort": {
                   "type": "string",
                   "enum": [
@@ -12501,6 +12510,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "not modified, see ETag"
           },
           "400": {
             "description": "documented error with a stable E_* code",
@@ -13007,15 +13019,12 @@
                     "properties": {
                       "max_age_seconds": {
                         "type": "integer",
-                        "minimum": 0,
+                        "minimum": 1,
                         "maximum": 2592000
                       },
                       "countries": {
                         "type": "array",
                         "maxItems": 64
-                      },
-                      "exclude_hosting": {
-                        "type": "boolean"
                       },
                       "cooldown_s": {
                         "type": "integer",
@@ -13025,11 +13034,19 @@
                       "quota": {
                         "type": "object",
                         "properties": {
-                          "max_cost": {
-                            "type": "number",
-                            "minimum": 0
+                          "exit_ip": {
+                            "type": "integer",
+                            "minimum": 1
                           },
-                          "max_requests": {
+                          "country": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "asn": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "protocol": {
                             "type": "integer",
                             "minimum": 1
                           }
@@ -13284,20 +13301,38 @@
                     "properties": {
                       "max_age_seconds": {
                         "type": "integer",
-                        "minimum": 0,
+                        "minimum": 1,
                         "maximum": 2592000
                       },
                       "countries": {
                         "type": "array",
                         "maxItems": 64
                       },
-                      "exclude_hosting": {
-                        "type": "boolean"
-                      },
                       "cooldown_s": {
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 86400
+                      },
+                      "quota": {
+                        "type": "object",
+                        "properties": {
+                          "exit_ip": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "country": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "asn": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "protocol": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        }
                       }
                     }
                   },
@@ -15959,7 +15994,24 @@
                       "csv",
                       "pac",
                       "clash",
-                      "singbox"
+                      "singbox",
+                      "3proxy",
+                      "squid",
+                      "nginx",
+                      "glider",
+                      "xray",
+                      "proxychains",
+                      "surge",
+                      "quantumult",
+                      "playwright",
+                      "prometheus",
+                      "zeroomega",
+                      "curl",
+                      "telegram",
+                      "markdown",
+                      "threeproxy",
+                      "nginx_stream",
+                      "prometheus_sd"
                     ],
                     "maxLength": 4096
                   },

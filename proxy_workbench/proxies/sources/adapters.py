@@ -160,7 +160,10 @@ def _protocol(value, *, https_is_http=True, default=None):
 def _has_credentials(value):
     if not isinstance(value, str):
         return False
-    return "@" in value and "://" in value and bool(urlsplit(value).username)
+    try:
+        return "@" in value and "://" in value and "@" in urlsplit(value).netloc
+    except ValueError:          # A broken address is refused as such, further on.
+        return False
 
 
 def _address(record, *, host_fields=("host", "ip", "address"), port_fields=("port",), address_fields=("proxy", "url", "endpoint", "address")):
@@ -917,9 +920,13 @@ def _line(body, profile, page_context, limits):
             addresses = re.findall(r"(?:(?:https?|socks[45]h?)://)?(\d{1,3}(?:\.\d{1,3}){3})(?::|\s+)(\d{2,5})(?!\d)", flat, re.I)
             if not addresses:
                 continue
-            for host, port in addresses:
+            room = limits["max_records"] - len(records)
+            for host, port in addresses[:room]:
                 records.append({"value": f"{host}:{port}", "values": [f"http://{host}:{port}"],
                                 "protocol_origin": "profile", "declared": {}})
+            if len(addresses) > room:
+                truncated = True
+                break
             continue
         if _has_credentials(value):
             rejects["credentials_present"] = rejects.get("credentials_present", 0) + 1
