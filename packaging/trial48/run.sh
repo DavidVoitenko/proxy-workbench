@@ -1,6 +1,6 @@
 set -eu
 T="$RUNNER_TEMP/trial"; mkdir -p "$T"
-read -r MODE RUN < packaging/trial48/run.txt
+read -r MODE RUN _ < packaging/trial48/run.txt
 if [ "$MODE" = later ]; then
   # The two lists of an earlier trial, asked again.
   gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name trial --dir "$RUNNER_TEMP/then"
