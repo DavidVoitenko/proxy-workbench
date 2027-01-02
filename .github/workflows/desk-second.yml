@@ -1,0 +1,116 @@
+name: Second look at the desk
+# Only on this branch. It is taken away before the branch is joined.
+on:
+  push:
+    branches: [new48/desk]
+    paths: ['.github/workflows/desk-second.yml']
+permissions:
+  contents: read
+concurrency:
+  group: desk-second
+  cancel-in-progress: true
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+jobs:
+  page:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PROXY_WORKBENCH_TEST_CHROME: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: |
+          python -m pip install --only-binary=:all: --requirement requirements.txt playwright==1.66.0
+          python -m playwright install chromium
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core
+      - run: |
+          mkdir logs
+          xargs -P 3 -I{} sh -c 'python -m unittest {} > logs/{}.log 2>&1 || true' <<'LIST'
+          tests.unblock.servers.test_desk_controls_ui
+          tests.web.test_all_tools
+          tests.web.test_web_accessibility
+          LIST
+          for log in logs/*; do echo "RESULT $(basename "$log") $(grep '^Ran ' "$log") $(grep '^OK\|^FAILED' "$log")"; done
+          grep -h '^FAIL:\|^ERROR:' logs/* | sort | uniq -c || true
+      - run: PYTHONPATH=. python .github/desk_shots.py pictures ru:dark:wide,ru:light:wide,ru:dark:narrow,ru:light:narrow,ar:dark:wide,ar:light:narrow
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: page
+          path: |
+            logs
+            pictures
+  pause:
+    name: Pause / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15, root: true}
+          - {os: ubuntu-24.04, root: true}
+          - {os: windows-2025}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --requirement requirements.txt
+      - name: Pause a real connection
+        timeout-minutes: 22
+        run: ${{ matrix.root && 'sudo -E "$(command -v python)"' || 'python' }} -B packaging/native_checks/pause.py
+  tray:
+    needs: [page, pause]
+    if: always()
+    name: Tray / ${{ matrix.panel }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2025, panel: windows}
+          - {os: ubuntu-24.04, panel: x11}
+          - {os: ubuntu-24.04, panel: wayland}
+          - {os: macos-15, panel: macos}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        if: runner.os != 'Linux'
+        with:
+          python-version: "3.13"
+      - if: runner.os == 'Windows'
+        run: |
+          python -m pip install --requirement requirements.txt pystray==0.19.5 Pillow==13.0.0
+          python -B packaging/verify_tray_vpn.py --pictures pictures
+      - if: runner.os == 'macOS'
+        run: |
+          python -m pip install --requirement requirements.txt
+          python -B packaging/verify_tray_vpn.py --pictures pictures --panel macos
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-venv python3-gi gir1.2-gtk-3.0 \
+            fonts-noto-core fonts-droid-fallback fonts-dejavu-core dbus xvfb trayer xdotool ${{ matrix.panel == 'wayland' && 'gir1.2-ayatanaappindicator3-0.1 sway waybar grim' || '' }}
+          python3 -m venv --system-site-packages "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --requirement requirements.txt pystray==0.19.5 Pillow==13.0.0
+          env -u DISPLAY -u WAYLAND_DISPLAY dbus-run-session -- "$RUNNER_TEMP/venv/bin/python" -B packaging/verify_tray_vpn.py --pictures pictures --panel ${{ matrix.panel }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: tray-${{ matrix.panel }}
+          path: pictures
+          if-no-files-found: ignore
