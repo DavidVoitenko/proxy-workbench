@@ -291,6 +291,16 @@ class ChoiceTests(base.Case):
         self.assertEqual((result['note'], self.name(), session.visits, session.places), ('held', 'A', [], []))
         self.assertEqual(self.page()['note'], 'held')
 
+    def test_why_this_one_does_not_fit(self):
+        session = self.connect()
+        self.job('purpose.apply', purpose='calls')
+        session.suits = None
+        session.now = next(node for node in session.nodes if node.name == 'A')      # C has died, and B did not fit either.
+        self.assertEqual((self.page()['matched'], self.page()['note']), (False, 'another'))
+        ident = next(row['id'] for row in self.ok('state')['nodes'] if row['name'] == 'A')
+        self.ok('select', id=ident)
+        self.assertEqual((self.page()['matched'], self.page()['note']), (None, 'held'), 'nobody has died, the person has chosen')
+
     def test_an_order_of_the_person_stays(self):
         session = self.connect(strategy='fallback')
         self.assertEqual(self.job('purpose.apply', purpose='calls')['result']['note'], 'held')

@@ -464,7 +464,8 @@ def view(service, chosen):
         row.update(note=chosen.found['note'], numbers=chosen.found['metrics'].get(here),
                    matched=None if chosen.found['matched'] is None else here in chosen.found['ranks'])
         if row['matched'] is False and row['note'] is None:
-            row['note'] = 'another'                 # The one that fitted does not work any more.
+            # Either the one that fitted does not work any more, or the person has taken another one himself.
+            row.update(dict(note='another') if may_choose(service) else dict(note='held', matched=None))
     return row
 
 
