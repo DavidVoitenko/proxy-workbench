@@ -207,7 +207,9 @@
       const cacheKey = PwbConstants.STORAGE_KEYS.LIST_CACHE;
       if (!forceRefresh && !ov) {
         const cached = countries.readCache(await adapter.storageGet(cacheKey));
-        if (cached && Date.now() - cached.fetchedAt < PwbConstants.LIST_CACHE_MS &&
+        // A clock that was set back makes the list look newer than now. Then it only serves a paused route.
+        const age = cached ? Date.now() - cached.fetchedAt : -1;
+        if (age >= 0 && age < PwbConstants.LIST_CACHE_MS &&
             (!needCountries || cached.entries.some((row) => row.country))) return cached;
       }
 
@@ -220,7 +222,8 @@
           (text) => countries.readCatalog(JSON.parse(text)), signal).catch(() => null);
         if (catalog) {
           const payload = { ...catalog, fetchedAt: Date.now() };
-          await adapter.storageSet(cacheKey, payload);
+          // The list is used even when there is no room to keep it.
+          await adapter.storageSet(cacheKey, payload).catch(() => {});
           return payload;
         }
       }
@@ -248,7 +251,7 @@
         fetchedAt: Date.now(),
       };
       if (!ov) {
-        await adapter.storageSet(cacheKey, payload);
+        await adapter.storageSet(cacheKey, payload).catch(() => {});
       }
       return payload;
     }
@@ -283,8 +286,13 @@
       return machine.disconnect();
     }
 
+    function stopHealthCheck() {
+      healthCheck?.abort();
+      healthCheck = null;
+    }
+
     function persistState(nextState) {
-      if (nextState.status !== 'connected') healthCheck?.abort();
+      if (nextState.status !== 'connected') stopHealthCheck();
       adapter.storageSet(PwbConstants.STORAGE_KEYS.STATE, nextState).catch(() => {});
     }
 
@@ -306,7 +314,7 @@
         await adapter.applyProxy({ ...cfg, testUrl });
       }),
       clearProxy: () => {
-        healthCheck?.abort();
+        stopHealthCheck();
         return changeProxy(() => adapter.clearProxy());
       },
       setWebRtcProtected: (enable, disable = false) => changeRtc(async () => {
@@ -360,7 +368,11 @@
           if (cachedList && cachedList.metadata && Array.isArray(cachedList.entries)) {
             machine.setMetadata(cachedList.metadata, cachedList.entries.length);
           }
-        })();
+        })().catch((error) => {
+          // The next message tries again.
+          initPromise = null;
+          throw error;
+        });
       }
       return initPromise;
     }
@@ -525,7 +537,7 @@
             ok = false;
           } finally {
             clearTimeout(timer);
-            healthCheck = null;
+            if (healthCheck === controller) healthCheck = null;
           }
           if (!ok && machine.isConnected() && machine.getState().currentProxy === checkedProxy) {
             await machine.handleProxyFailure();

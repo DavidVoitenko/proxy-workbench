@@ -611,7 +611,8 @@
       el('site-countries').focus();
       return null;
     }
-    if (el('error-banner').textContent === t('extplus_invalid')) el('error-banner').hidden = true;
+    if ([t('extplus_invalid'), errorMessage('invalid_own_proxy'), errorMessage('invalid_gateway')]
+      .includes(el('error-banner').textContent)) el('error-banner').hidden = true;
     draftSettings.siteCountries = rules;
     const pasted = el('own-paste').value.trim();
     if (pasted) {
@@ -643,9 +644,24 @@
     return draftSettings;
   }
 
+  // An unreadable line or port must not quietly become the old proxy or port 8080.
+  function collectForUse() {
+    const draft = collectDraftFromInputs();
+    if (!draft || draft.source === 'free') return draft;
+    const own = draft.source === 'own';
+    const port = el(own ? 'own-port' : 'gw-port');
+    const unread = own && el('own-paste').value.trim();
+    if (!unread && (L.validPort(port.value) || (!own && !port.value))) return draft;
+    el('error-banner').textContent = errorMessage(own ? 'invalid_own_proxy' : 'invalid_gateway');
+    el('error-banner').hidden = false;
+    (unread ? el('own-paste') : port).focus();
+    return null;
+  }
+
   function errorMessage(code) {
     if (code === 'host_permission') return t('extplus_hosts');
     if (code === 'invalid_countries') return t('extplus_invalid');
+    if (code === 'proxy_control') return t('extplus_control');
     const key = code ? `err_${code}` : 'status_failed';
     if (Object.prototype.hasOwnProperty.call(catalog, key) || Object.prototype.hasOwnProperty.call(FALLBACK_EN, key)) {
       return t(key);
@@ -803,7 +819,7 @@
   }
 
   async function doConnect() {
-    if (!collectDraftFromInputs()) return;
+    if (!collectForUse()) return;
     if (draftSettings.source === 'free' && !draftSettings.consentAccepted) {
       openConsentModal();
       return;
@@ -958,7 +974,7 @@
     });
 
     el('save-btn').addEventListener('click', async () => {
-      if (!collectDraftFromInputs()) return;
+      if (!collectForUse()) return;
       const res = await send({ action: 'saveSettings', settings: draftSettings });
       if (!res || res.ok === false) {
         el('error-banner').hidden = false;

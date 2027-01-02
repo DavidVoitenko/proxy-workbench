@@ -36,6 +36,14 @@
     return clean;
   }
 
+  function sameHost(a, b) {
+    const [left, right] = [a, b].map((host) => {
+      const clean = stripBrackets(host);
+      return PwbList.normalizeProxyHost(clean) || clean;
+    });
+    return left === right;
+  }
+
   function expandIPv6(raw) {
     let h = String(raw || '').trim().toLowerCase();
     if (!h || !h.includes(':')) return null;
@@ -433,6 +441,7 @@
   return {
     BLOCK_DIRECTIVE,
     stripBrackets,
+    sameHost,
     isLocalOrPrivateIPv6,
     isLocalOrPrivateHost,
     hostMatchesDomain,

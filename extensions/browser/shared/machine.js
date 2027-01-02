@@ -239,7 +239,7 @@
         } catch (error) {
           if (myGen !== generation) return getState();
           if (isFailover) return holdRoute('proxy_stopped');
-          const code = ['auth_required', 'host_permission'].includes(error.message) ? error.message : 'proxy_stopped';
+          const code = ['auth_required', 'host_permission'].includes(error.message) ? error.message : 'proxy_control';
           return turnOff(code, '', 'failed');
         }
         if (result.aborted || myGen !== generation) return getState();

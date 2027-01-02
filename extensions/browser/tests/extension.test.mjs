@@ -2092,3 +2092,261 @@ test('a damaged stored country chain cannot insert a private address or change t
     assert.deepEqual(countries.restoreRoutes(rules, saved), [{ ...rules[0], proxies: [] }]);
   }
 });
+
+function plainAdapter(changes = {}) {
+  return {
+    applyProxy: async () => {}, clearProxy: async () => {}, isControllingProxy: async () => false,
+    setWebRtcProtected: async (on) => on, setBadge: () => {}, storageSet: async () => {},
+    storageGet: async () => null, ...changes,
+  };
+}
+
+test('an unreadable storage at the start of Firefox stops no page unless a route was open', async () => {
+  for (const wasOpen of [false, true]) {
+    let broken = true;
+    const session = wasOpen ? { pwb_ext_route_v1: [] } : {};
+    const onRequest = event();
+    const browser = {
+      runtime: { onMessage: event() }, proxy: { onRequest }, browserAction: {},
+      tabs: { onRemoved: event(), query: async () => [] },
+      storage: {
+        local: {
+          get: async () => { if (broken) throw new Error('An unexpected error occurred'); return {}; },
+          set: async () => {},
+        },
+        session: {
+          get: async () => session, set: async (patch) => { Object.assign(session, patch); },
+          remove: async (key) => { delete session[key]; },
+        },
+      },
+    };
+    const ctx = extensionContext(['firefox/adapter.js', 'shared/runtime.js'], {
+      browser, fetch: async () => ({ status: 204 }),
+    });
+    const runtime = ctx.PwbRuntime.start(ctx.PwbFirefoxAdapter.createAdapter());
+    const page = await onRequest.handler({ tabId: 1, url: 'https://page.example/' });
+    if (wasOpen) assert.equal(page[0].port, 1);
+    else assert.equal(page, undefined);
+    await assert.rejects(runtime.handleMessage({ action: 'getState' }), /unexpected/);
+    broken = false;
+    assert.equal((await runtime.handleMessage({ action: 'getState' })).state.status, 'off');
+    assert.equal(onRequest.handler, null);
+  }
+});
+
+test('a clock that was set back keeps the list for a paused route, but a new connection reads it again', async () => {
+  const valid = { ...countries.readCatalog(countryDoc), fetchedAt: Date.now() + 3600_000 };
+  const local = {
+    script: 'paused',
+    [C.STORAGE_KEYS.SETTINGS]: { ...freeSettings, country: 'NL' },
+    [C.STORAGE_KEYS.LIST_CACHE]: valid,
+    [C.STORAGE_KEYS.STATE]: {
+      status: 'blocked', source: 'free', isStranger: true, currentProxy: null, errorCode: 'no_working_proxy',
+      route: { source: 'free', country: 'NL', mode: 'all', presets: [], customSites: [], bypass: [], siteCountries: [] },
+    },
+  };
+  const { runtime } = chromeWorker(local, {});
+  const back = await runtime.handleMessage({ action: 'checkHealth' });
+  assert.equal(back.state.status, 'connected');
+  assert.equal(back.state.currentProxy.country, 'NL');
+
+  let mirrors = 0;
+  const ctx = extensionContext(['shared/runtime.js'], {
+    fetch: async (url) => {
+      if (url === C.DEFAULT_TEST_URL) return { status: 204 };
+      mirrors += 1;
+      return { ok: true, text: async () => JSON.stringify(countryDoc) };
+    },
+  });
+  const fresh = ctx.PwbRuntime.start(plainAdapter({
+    storageGet: async (key) => (key === C.STORAGE_KEYS.LIST_CACHE ? valid : null),
+  }));
+  await fresh.handleMessage({ action: 'connect', settings: { ...freeSettings, country: 'NL' } });
+  assert.equal(mirrors, 1);
+});
+
+test('no room for the list cache stops neither a connection nor a new list', async () => {
+  const ctx = extensionContext(['shared/runtime.js'], {
+    fetch: async (url) => {
+      if (url === C.DEFAULT_TEST_URL) return { status: 204 };
+      if (url === C.COUNTRY_URLS[0]) return { ok: true, text: async () => JSON.stringify(countryDoc) };
+      if (url === C.PROXY_LIST_URLS[0]) return { ok: true, text: async () => '8.8.8.8:8080' };
+      return { ok: false, status: 404 };
+    },
+  });
+  const runtime = ctx.PwbRuntime.start(plainAdapter({
+    storageSet: async (key) => { if (key === C.STORAGE_KEYS.LIST_CACHE) throw new Error('QuotaExceededError'); },
+  }));
+  const live = await runtime.handleMessage({ action: 'connect', settings: freeSettings });
+  assert.equal(live.state.status, 'connected');
+  assert.equal((await runtime.handleMessage({ action: 'refreshList' })).ok, true);
+});
+
+test('a hanging check of the old connection neither hides nor stops the check of the new one', async () => {
+  let answer = async () => ({ status: 204 });
+  const ctx = extensionContext(['shared/runtime.js'], { fetch: (_url, options) => answer(options) });
+  const runtime = ctx.PwbRuntime.start(plainAdapter());
+  const connect = () => runtime.handleMessage({ action: 'connect', settings: ownSettings });
+  await connect();
+  const started = Promise.withResolvers();
+  const late = Promise.withResolvers();
+  answer = () => { started.resolve(); return late.promise; };
+  const first = runtime.handleMessage({ action: 'checkHealth' });
+  await started.promise;
+  await runtime.handleMessage({ action: 'disconnect' });
+  answer = async () => ({ status: 204 });
+  await connect();
+  answer = async () => ({ status: 503 });
+  const second = await runtime.handleMessage({ action: 'checkHealth' });
+  assert.equal(second.state.status, 'failed');
+  late.resolve({ status: 503 });
+  await first;
+});
+
+test('a proxy that hangs until the time is up counts as stopped', async () => {
+  let hang = false;
+  let answer = { status: 204 };
+  const ctx = extensionContext(['shared/runtime.js'], {
+    setTimeout: (fn) => setTimeout(fn, 5),
+    fetch: (_url, { signal }) => {
+      if (!hang) return Promise.resolve(answer);
+      const stopped = new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))));
+      // The second look of the machine gets an answer at once.
+      hang = false;
+      answer = { status: 503 };
+      return stopped;
+    },
+  });
+  const runtime = ctx.PwbRuntime.start(plainAdapter());
+  await runtime.handleMessage({ action: 'connect', settings: ownSettings });
+  hang = true;
+  const after = await runtime.handleMessage({ action: 'checkHealth' });
+  assert.equal(after.state.status, 'failed');
+  assert.equal(after.state.errorCode, 'proxy_stopped');
+});
+
+test('a browser that refuses the route names the other extension, not a dead proxy', async () => {
+  const machine = M.createMachine({
+    applyProxy: async () => { throw new Error('proxy_stopped'); }, clearProxy: async () => {},
+    setWebRtcProtected: async () => false, probe: async () => true,
+  });
+  assert.equal((await machine.connect(ownSettings)).errorCode, 'proxy_control');
+});
+
+test('IPv6 proxies are checked and recognized in every spelling when the login is asked for', async () => {
+  for (const host of [':::', '1::2::3', '12345::1', '8.8.8.8:8080']) {
+    assert.equal(L.parseOwnProxyInput({ scheme: 'http', host, port: 8080 }), null);
+  }
+  assert.equal(L.parseOwnProxyInput({ scheme: 'http', host: '2001:0DB8:0::1', port: 8080 }).host, '2001:db8::1');
+  const proxy = { kind: 'http', host: '2001:0db8:0::1', port: 8080, username: 'user', password: 'secret' };
+  const challenger = { host: '2001:db8::1', port: 8080 };
+
+  const worker = chromeWorker({
+    script: 'on', [C.STORAGE_KEYS.SETTINGS]: ownSettings,
+    [C.STORAGE_KEYS.STATE]: { status: 'connected', source: 'own', isStranger: false, currentProxy: proxy },
+  }, {});
+  assert.equal((await worker.challenge('chrome-v6', { challenger })).authCredentials?.username, 'user');
+
+  const onAuthRequired = event();
+  const browser = {
+    runtime: { onMessage: event() }, proxy: { onRequest: event() }, browserAction: {},
+    webRequest: { onAuthRequired, onCompleted: event(), onErrorOccurred: event() },
+    storage: { local: {} },
+  };
+  const adapter = extensionContext(['firefox/adapter.js'], { browser }).PwbFirefoxAdapter.createAdapter();
+  await adapter.applyProxy({ proxy, isStranger: false, mode: 'all' });
+  const ask = (requestId) => onAuthRequired.handler({ isProxy: true, requestId, challenger });
+  for (let i = 0; i <= 512; i++) assert.equal(ask('open-' + i).authCredentials?.username, 'user');
+  assert.equal(ask('open-512').cancel, true);
+});
+
+test('domains in other letters are kept in the form the browser asks for', () => {
+  assert.deepEqual(L.parseDomainList('https://Bücher.example/path, 例え.test:443\n*.приклад.example'),
+    ['xn--bcher-kva.example', 'xn--r8jz45g.test', 'xn--80aikifvh.example']);
+  assert.deepEqual(L.parseDomainList('ü@b.example ｌocalhost'), []);
+  const script = P.buildPacScript({ proxy: L.parseProxyLine('8.8.8.8:80'), isStranger: true, mode: 'sites',
+    sites: L.parseDomainList('bücher.example'), bypass: [] });
+  assert.equal(evalPac(script, 'https://xn--bcher-kva.example/', 'xn--bcher-kva.example'), 'PROXY 8.8.8.8:80');
+});
+
+test('the popup does not replace an unreadable port or line with another proxy', async () => {
+  const html = fs.readFileSync(path.join(EXT_ROOT, 'shared/popup.html'), 'utf8');
+  const nodes = new Map();
+  function element(id) {
+    return {
+      id, hidden: true, value: '', dataset: {}, style: {}, handlers: {},
+      appendChild() {}, focus() { node.focused = id; }, addEventListener(name, fn) { this.handlers[name] = fn; },
+      setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; },
+      click() { return this.handlers.click?.(); },
+    };
+  }
+  const node = (id) => nodes.get(id);
+  for (const [, id] of html.matchAll(/ id="([^"]+)"/g)) nodes.set(id, element(id));
+  const messages = JSON.parse(fs.readFileSync(path.join(EXT_ROOT, '_locales/en/messages.json'), 'utf8'));
+  let settings = { ...C.cloneDefaultSettings(), source: 'own',
+    ownProxy: { scheme: 'http', host: 'old.example', port: 3128, username: '', password: '' } };
+  let state = { status: 'off' };
+  let sent = [];
+  const open = async () => {
+    const ready = Promise.withResolvers();
+    const ctx = extensionContext(['shared/rules.js', 'shared/visibility.js'], {
+      document: {
+        documentElement: element(), getElementById: node, createElement: () => element(),
+        querySelectorAll: () => [], addEventListener() {},
+      },
+      browser: {
+        tabs: { query: async () => [] },
+        runtime: {
+          getURL: (url) => url,
+          sendMessage: async (msg) => {
+            if (msg.action !== 'getState') sent.push(msg);
+            return { state, settings: structuredClone(msg.settings || settings) };
+          },
+        },
+      },
+      navigator: { languages: ['en'], language: 'en' },
+      fetch: async () => ({ ok: true, json: async () => messages }),
+      addEventListener: (name) => { if (name === 'pagehide') ready.resolve(); },
+      setTimeout: (fn) => { fn(); },
+    });
+    ctx.window = ctx;
+    vm.runInContext(fs.readFileSync(path.join(EXT_ROOT, 'shared/popup.js'), 'utf8'), ctx);
+    await ready.promise;
+    return ctx;
+  };
+  const refused = async (button, field, text) => {
+    sent = [];
+    await node(button).click();
+    assert.deepEqual(sent, []);
+    assert.equal(node('error-banner').textContent, messages[text].message);
+    assert.equal(node('error-banner').hidden, false);
+    assert.equal(node.focused, field);
+  };
+  await open();
+  assert.equal(node('own-port').value, '3128');
+  node('own-port').value = '99999';
+  await refused('connect-btn', 'own-port', 'err_invalid_own_proxy');
+  await refused('save-btn', 'own-port', 'err_invalid_own_proxy');
+  node('own-port').value = '3128';
+  node('own-paste').value = 'socks4://new.example:1080';
+  await refused('connect-btn', 'own-paste', 'err_invalid_own_proxy');
+  node('own-paste').value = 'socks5://new.example:1080';
+  await node('save-btn').click();
+  assert.equal(sent[0].settings.ownProxy.host, 'new.example');
+  assert.equal(sent[0].settings.ownProxy.port, 1080);
+  assert.equal(node('error-banner').hidden, true);
+
+  settings = { ...settings, source: 'gateway' };
+  await open();
+  node('gw-port').value = '0';
+  await refused('connect-btn', 'gw-port', 'err_invalid_gateway');
+  // An empty field stays the default that stands beside it.
+  node('gw-port').value = node('gw-host').value = '';
+  sent = [];
+  await node('save-btn').click();
+  assert.equal(sent[0].settings.gateway.host + ':' + sent[0].settings.gateway.port, '127.0.0.1:8899');
+
+  state = { status: 'failed', errorCode: 'proxy_control' };
+  const words = (await open()).PwbCountryText.en;
+  assert.equal(node('error-banner').textContent, words.extplus_control);
+});
