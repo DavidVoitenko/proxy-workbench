@@ -9,7 +9,7 @@ from contextlib import suppress
 from functools import lru_cache
 import sys
 
-from ..connection import elevated_helper
+from ..connection import elevated, elevated_helper
 from ..nodes.model import UnblockError
 from .jobs import action, blocking, job
 from .tools import agreed
@@ -61,8 +61,12 @@ def card_failed(service, reply):
 
 
 def comes_back(service):
-    """Whether the whole computer can be connected with nobody in front of it. The helper is started once to be sure."""
-    if service.extra.get('gateway'):
+    """Whether the whole computer can be connected with nobody in front of it. The helper is started once to be sure.
+
+    Tor runs on this computer. Where the system does not say which program has opened a connection, its own ones would come
+    back into the card, see `Connection._fits`. Such a search would be in vain for as long as it goes on.
+    """
+    if service.extra.get('gateway') or service.options()['shield'] == 'tor' and not elevated.sees_programs():
         return False
     found = elevated_helper.state()
     return found['works'] and elevated_helper.answers()

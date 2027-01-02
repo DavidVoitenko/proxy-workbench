@@ -251,6 +251,13 @@ class SearchTests(search.Case):
 
 
 class CardTests(base.unittest.TestCase):
+    def test_tor_keeps_to_the_browser_where_programs_cannot_be_told_apart(self):
+        for sees, level, wanted in ((True, 'tor', True), (False, 'tor', False), (False, 'one', True), (False, 'two', True)):
+            with mock.patch.object(stay.elevated, 'sees_programs', lambda: sees), \
+                    mock.patch.object(helper, 'state', lambda: dict(state='ready', works=True)), mock.patch.object(helper, 'answers', lambda: True):
+                service = base.SimpleNamespace(extra={}, options=lambda: dict(shield=level))
+                self.assertEqual(stay.comes_back(service), wanted, (sees, level))
+
     def test_what_counts_as_a_trouble_of_the_card(self):
         """The browser alone is tried only when that can help. Without a server it would not, and the next attempt may bring both."""
         def asked(code=None, reason=None, reply=(), steps=(), session=None, holding=False, **settings):
