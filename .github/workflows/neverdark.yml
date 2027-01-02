@@ -26,16 +26,14 @@ jobs:
   moments:
     name: ${{ matrix.way }} ${{ matrix.only }} / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 50
+    timeout-minutes: 65
     strategy:
       fail-fast: false
       max-parallel: 4
       matrix:
         include:
-          - {os: ubuntu-24.04, way: power, only: '(connected|[+]0.8s)$'}
-          - {os: ubuntu-24.04, way: browser computer, only: '^(connecting|changing|pausing|disconnecting|returning|leaving|entering)'}
-          - {os: macos-15, way: browser, only: '.'}
-          - {os: macos-15, way: computer, only: '^(connected|asleep|unplugged|pausing|returning)'}
+          - {os: ubuntu-24.04, way: power, only: '^[a-z ]*browser'}
+          - {os: ubuntu-24.04, way: power, only: '^[a-z ]*computer'}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:

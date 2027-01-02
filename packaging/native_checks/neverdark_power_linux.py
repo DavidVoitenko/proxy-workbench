@@ -106,9 +106,11 @@ def agent(data, world):
             say(**{self.kind: [row[1] - row[0], *row[2:]]})
 
     def machine():
+        # NetworkManager gives a card another number each time it comes back.
         return dict(proxy=parts.system_proxy(), saved=base.output('gsettings', 'list-recursively', 'org.gnome.system.proxy'),
                     links=sorted(os.listdir('/sys/class/net')), rules=base.output('ip', 'rule'),
-                    routes=base.output('ip', 'route'), names=base.output('resolvectl', 'dns'))
+                    routes=sorted(re.sub(r' metric \d+', '', base.output('ip', 'route')).split('\n')),
+                    names=base.output('resolvectl', 'dns'))
 
     with parts.Watch(world['word'], program, True, public=world['public']) as watch:
         watch.pages, watch.claims = Tell('page'), Tell('claim')
@@ -185,6 +187,15 @@ class Virtual:
                 raise CheckFailed('virtual_computer_refused', str(row))
             if 'return' in row:
                 return row['return']
+
+    def sleep(self):
+        """Suspend to memory, as when the lid is closed. A card that is still coming back from the last time refuses at first."""
+        for _ in range(4):
+            with suppress(subprocess.SubprocessError):      # It falls asleep before it can answer.
+                self.run('sudo systemctl suspend --no-block', 10, False)
+            with suppress(CheckFailed):
+                return wait(lambda: self.tell('query-status')['status'] == 'suspended', 'awake', 12)
+        raise CheckFailed('did_not_fall_asleep', self.run('journalctl -b --no-pager | grep -iE "suspend|sleep|PM:" | tail -40', 20, False))
 
     def link(self, name, up):
         self.tell('set_link', name=f'card-{name}', up=up)
@@ -425,6 +436,8 @@ def play(bench, case):
     if case.act != 'connected':
         bench.press(case)
         time.sleep(case.after)
+    if case.what == 'power' and case.act == 'connected':
+        virtual.run('sync', 20)                 # The worst case: everything that the connection has changed is on the disk.
     hit = time.monotonic()
     if case.what == 'power':
         virtual.tell('system_reset')
@@ -449,9 +462,7 @@ def play(bench, case):
         row['story'] = story + ' | ' + parts.spans_of(inside.pages)
     else:
         if case.what == 'sleep':
-            with suppress(subprocess.SubprocessError):      # It falls asleep before it can answer.
-                virtual.run('sudo systemctl suspend --no-block', 10, False)
-            wait(lambda: virtual.tell('query-status')['status'] == 'suspended', 'did_not_fall_asleep', 20)
+            virtual.sleep()
             time.sleep(25)
             if case.how == 'other':
                 virtual.link('net0', False)
