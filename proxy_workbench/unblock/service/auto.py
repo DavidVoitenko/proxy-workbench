@@ -1060,7 +1060,7 @@ class Auto(Double, Steps, FarWays):
             self._service.shield.proved = None
             # No program gets into two servers before they are proved in use.
             settings['proving'] = f'proof-{secrets.token_hex(12)}'
-        if self._last is None or self._last.stopped():
+        if self._last is not None and self._last.stopped():
             raise asyncio.CancelledError
         starting = connection.begin(settings)
         core_started = time.monotonic()

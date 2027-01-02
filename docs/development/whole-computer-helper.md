@@ -34,19 +34,15 @@ the question of the system.
 - The kernel names the account at the other end, and the helper compares it with the one that agreed. The application checks in turn
   that the administrator answers, before it says anything.
 - The core arrives as bytes and runs only with the size and the SHA-256 from the helper's own `vpn-cores.json`.
-- A session takes the one place first and then looks whether the permission is still there. Taking it away holds the same place. So a
-  program that has connected before gets nothing afterwards.
-- On Windows, cleanup ends only processes known by an open handle and their full executable path inside the helper's own folder
-  (never by name). Delayed deletion checks that `helper.json` is gone so a reinstall is never wiped.
-- Time limits hold for half a message too, both sides share one LAN password rule (`profile.lan_password`), and a small request cannot
-  grow into a huge configuration (`profile._fits` plus `profile.encode`).
-- When the application ends, falls silent for two minutes or is killed, the tunnel stops and routes, DNS and filters come back. On
-  macOS and Linux a second process does this even when the helper itself is killed. On Windows the kernel does it.
-- `GENERATION` in `elevated_helper.py` goes up with every repaired fault of this part. An older helper is not used any more, not
-  even by a start with nobody in front of the computer; it is retired automatically when the repaired app starts (or by the next
-  elevated question for another account). A helper from a higher generation reports `newer` and is neither used nor replaced.
-- A helper reports `ready` only after it has answered the running process; otherwise the page shows `unsure` or `silent` and never
-  claims it is ready.
+- A session takes the one place first and then looks whether the permission is still there (`install` ID included). Taking it away holds the same place and verifies the expected record under the lock, so a stale connection cannot open a session or remove a newly reinstalled helper of the same version.
+- Staging folders created during installation are locked (`_hold_staging` / `_staging_locked`) and counted as non-absent/busy so concurrent removal refuses with `device_busy` / `helper_left` until installation finishes.
+- On Windows, cleanup ends only processes known by an open handle and their full executable path inside the helper's own folder (never by name). Delayed deletion moves the folder under a unique `.proxy-workbench-helper-gone-<hex>` name and removes only that target so a reinstall is never wiped.
+- Time limits hold for half a message too, both sides share one LAN password rule (`profile.lan_password`), a small request cannot grow into a huge configuration (`profile._fits` counts UTF-8 bytes plus `profile.encode`), and on Linux the final document including `iproute2` indices and `routing-mark` is serialized before any firewall change.
+- Under an isolated `-I -S -B` interpreter without `cryptography`, OpenVPN certificate and key validation falls back to strict PEM/DER block checks (`openvpn._pem_blocks`).
+- When the application ends, falls silent for two minutes or is killed, the tunnel stops and routes, DNS and filters come back. On macOS and Linux a second process does this even when the helper itself is killed. On Windows the kernel does it.
+- `GENERATION` (currently `3`) in `elevated_helper.py` goes up with every repaired fault of this part. Legacy three-field records (revisions before `generation`) are read strictly as generation `0` for safe retirement only and can never open a session. An older helper is not used any more, not even by a start with nobody in front of the computer; it is retired automatically when the repaired app starts (retrying every `RETIRE_RETRY` seconds if a session is busy) or by the next elevated question for another account. A retired helper only offers explicit re-installation in the UI and never triggers automatic re-installation on a normal connect (`stay_renew` is offer-only). A helper from a higher generation reports `newer` and is neither used nor replaced.
+- A helper reports `ready` only after it has answered the running process and matched `contract()`; otherwise the page shows `unsure` (and keeps polling until answered) or `silent`, and never claims it is ready. `old` has its own heading (`stay.oldTitle`).
+- A single switch `ALLOWED` in `proxy_workbench/unblock/service/stay.py` disables the entire feature (card, offer, actions, `Device._helped()`, CLI `stay` install, `stay_renew`) when set to `False`, while still letting already-installed helpers be removed.
 - Data deletion (`undo.erase`, `removal.Farewell.erase`, CLI `unblock undo --everything`) and the Windows uninstaller
   (`InitializeUninstall`) refuse to finish while this account's helper cannot be removed, and print the manual removal commands.
 - After an update of the program the system asks once more, and the new helper replaces the old one only after it has started in a

@@ -636,6 +636,24 @@ class GenerationTests(HelperCase):
                 helper.session()
         self.assertEqual(helper.state()['state'], 'silent')
 
+    def test_intermediate_generation_two_build_is_retired_and_retries_after_busy(self):
+        """An intermediate build with 4-field generation='2' (same format as ae3c75150) is rejected and retired once idle."""
+        self.allow()
+        raw = json.dumps(dict(owner=str(os.getuid()), version='4.8.0', contract=helper.contract(), generation='2')).encode()
+        (self.here.folder / helper.RECORD).write_bytes(raw)
+        helper._heard[:] = None, None, 0.0
+        self.assertEqual(helper.state(), dict(state='old', works=False))
+        self.assertTrue(helper.outdated())
+        self.assertTrue(helper.outdated_mine())
+        device = self.device()
+        device.quiet = True
+        self.fails('helper_silent', device.__enter__)
+        with self.here.reserved():
+            self.assertFalse(helper.retire())
+            self.assertTrue(helper.outdated_mine())
+        self.assertTrue(helper.retire())
+        self.nothing()
+
     def test_an_older_program_does_not_replace_a_newer_one(self):
         self.allow()
         self.record(generation=str(helper.GENERATION + 1), contract='0' * 64, version='9.0.0')
