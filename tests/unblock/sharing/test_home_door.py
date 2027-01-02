@@ -108,9 +108,19 @@ class Relay(Case):
             self.packet(sock, (LOCAL, int.from_bytes(reply[8:], 'big')), LOCAL, self.game.udp_port)
             self.assertRaises(TimeoutError, sock.recv, 100)
 
+    def test_an_open_line_ends_at_the_named_moment_without_the_watch(self):
+        """The watch may be waiting for a slow router. Nobody calls it here."""
+        sock, _ = self.ask(LOCAL, self.game.port)
+        sock.sendall(b'hello')
+        self.assertEqual(sock.recv(10), b'hello')
+        self.now[0] += 61
+        with suppress(ConnectionError):
+            self.assertEqual(sock.recv(10), b'')
+
     def test_the_greeting_tells_the_time_and_a_game_that_is_not_started(self):
-        silent = self.game.port
-        self.game.tcp.close()
+        with socket.create_server((LOCAL, 0)) as probe:
+            silent = probe.getsockname()[1]
+        self.add('g1', ('tcp', silent))
         for wanted in ([], [silent]):
             sock, _ = self.ask(*door.HELLO)
             sock.sendall(b'GET / HTTP/1.1\r\nHost: door.invalid\r\n\r\n')
@@ -519,9 +529,14 @@ class Actions(fixture.Case):
         self.assertEqual((self.service.marks.get('door'), self.shown()['guests'], self.service.tools), (None, [], {}))
 
     def test_a_vpn_of_the_whole_computer_is_in_the_way(self):
-        with patch.object(self.service.connection, 'view', lambda: dict(device=True, phase='connected')):
+        whole = patch.object(self.service.connection, 'view', lambda: dict(device=True, phase='connected'))
+        with whole:
             self.assertEqual(self.open()['code'], 'vpn_is_on')
         self.assertEqual(self.ports.log, [])
+        self.open()
+        self.assertFalse(door_actions.door_view(self.service)['vpn'])
+        with whole:                                                 # Turned on later: the page says why nobody gets in.
+            self.assertTrue(door_actions.door_view(self.service)['vpn'])
 
     def test_removing_everything_closes_it_and_a_crash_leaves_no_port(self):
         self.open()

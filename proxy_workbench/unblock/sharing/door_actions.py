@@ -19,7 +19,7 @@ from . import door, door_guest, door_invite
 #: Saved for "Open again" of the guest. It holds a personal key, like the rest of `service.json`.
 _SAVED = 'visit'
 _MAKING = threading.Lock()
-_NOTHING = dict(running=False, phase='stopped', waiting=False, by_hand=False, only_ipv6=False, guests=[], connected=0, again=False)
+_NOTHING = dict(running=False, phase='stopped', waiting=False, by_hand=False, only_ipv6=False, vpn=False, guests=[], connected=0, again=False)
 
 
 def _door(service):
@@ -52,7 +52,9 @@ def door_view(service):
     if getattr(service, '_home_door', None) is None and not door.kept(service.data):
         return dict(_NOTHING, stopped_by_protection=False)
     try:
-        return dict(_door(service).view(), stopped_by_protection=bool(getattr(service, '_door_stopped', False)))
+        shown = _door(service).view()
+        return dict(shown, vpn=shown['vpn'] or shown['running'] and _own_vpn(service),
+                    stopped_by_protection=bool(getattr(service, '_door_stopped', False)))
     except UnblockError:
         return dict(_NOTHING, stopped_by_protection=False, storage_error=True)
 

@@ -2,8 +2,8 @@
 
 The server is the one that serves the friends (`friend`): a personal key, the pinned core and a port on the router.
 Kept in a folder of its own, like `home_exit`. Two things are turned around here: the guest gets no internet and no
-home network, and what he may reach is exactly the chosen port on 127.0.0.1. `DoorRelay` asks for every connection and
-for every packet, and the rules of the core say the same once more.
+home network, and what he may reach is exactly the chosen port on 127.0.0.1. `DoorRelay` judges every connection and
+every destination of a packet, and the rules of the core say the same once more.
 
 A door never opens by itself. After a restart its owner opens it again with one press, and the invitations still fit.
 """
@@ -69,6 +69,19 @@ class DoorRelay(friend.Relay):
     def __init__(self, clock=time.time):
         super().__init__(permit=lambda *_: False)
         self.clock, self.doors, self.met, self.silent = clock, {}, {}, set()
+
+    def start(self):
+        super().start()
+        asyncio.run_coroutine_threadsafe(self._until(), self._loop)     # `close` ends it with everything else.
+
+    async def _until(self):
+        """End the open lines at the named moment. The watch of `friend` may be waiting for the router just then."""
+        while True:
+            await asyncio.sleep(.5)
+            for ident, account in tuple(self.accounts.items()):
+                if account.tasks and not self._open(ident):
+                    for task in tuple(account.tasks):
+                        task.cancel()
 
     def _open(self, ident, protocol=None, number=None):
         """Asked by the clock on the wall: after a sleep the time may have run out before the watch wakes up."""
@@ -281,7 +294,8 @@ class HomeDoor(HomeExit):
                 silent=sorted({n for p, n in row['ports'] if p == 'tcp' and relay is not None and n in relay.silent})))
         return dict(
             running=running, phase=found['phase'], waiting=self.wanted, by_hand=bool(self.settings and self.settings.forwarded),
-            only_ipv6=bool(rule and ':' in rule.address), guests=guests, connected=sum(row['connected'] for row in guests),
+            only_ipv6=bool(rule and ':' in rule.address), vpn=bool(running and rule and friend.portmap.tunnelled(
+                rule.handle.get('local') or (rule.address if ':' not in rule.address else None))), guests=guests, connected=sum(row['connected'] for row in guests),
             again=not running and any(not row['over'] for row in guests))
 
 

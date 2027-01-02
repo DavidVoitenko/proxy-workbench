@@ -30,7 +30,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
     port_busy: 'door.err.portTaken', invalid_port: 'homepc.err.port', invalid_ttl: 'homepc.err.ttl', invalid_name: 'homepc.err.label',
     guest_not_found: 'homepc.err.notFound', storage_failed: 'homepc.err.storage',
   };
-  let code = null, codeLang = '', listed = '', used = '', verdict = null, verdictLang = '', found = null, foundLang = '', wasOn = false;
+  let code = null, codeLang = '', listed = '', used = '', verdict = null, verdictLang = '', found = null, foundLang = '', wasOn = false, wasVisit = false;
 
   const run = (area, action) => work(area, async () => {
     try { await action(); }
@@ -164,7 +164,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
     const good = guests.filter(row => !row.over), here = good.filter(row => row.connected).map(row => quoted(row.name));
     write(part('now'), on ? view.phase !== 'running' ? label('homeexit.restoring') : here.length ? text('open', {names: here.join(', ')}) : text('openEmpty')
       : view.stopped_by_protection ? label('homepc.stoppedByProtection') : view.waiting ? text('was') : text('shut'));
-    lines(part('notes'), [on && view.only_ipv6 && label('homeexit.s.ipv6'), view.storage_error && label('homepc.err.storage')]);
+    lines(part('notes'), [on && view.vpn && text('vpn'), on && view.only_ipv6 && label('homeexit.s.ipv6'), view.storage_error && label('homepc.err.storage')]);
     const signature = lang + on + JSON.stringify(guests);
     if (signature !== listed) {
       listed = signature;
@@ -216,6 +216,8 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
 
   function renderVisit() {
     const view = visit(), on = view.running === true;
+    if (on && !wasVisit) part('visit').open = true;         // Whoever is a guest now looks for this part.
+    wasVisit = on;
     part('visit-live').hidden = !on && view.again !== true;
     part('visit-form').hidden = on;
     part('visit-stop').hidden = !on;
@@ -252,6 +254,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
     hideCode();
     forgetFound();
     part('visit-text').value = '';
+    wasVisit = false;
     verdict = null;
     drawVerdict();
     notice('door');
