@@ -1,6 +1,7 @@
 """The application updates itself: a local imitation of a release, and every way it can go wrong."""
 from __future__ import annotations
 
+from contextlib import closing
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -334,7 +335,8 @@ finish([], None)
             conn.execute(f'PRAGMA user_version = {db.SCHEMA_VERSION + 1}')
         for _ in range(self_update.STARTS):
             self.assertIsNone(self.updater(current=NEW).before_start(quiet=False))
-        back = self.updater(current=NEW).before_start(quiet=False)
+        with patch.object(db, 'SCHEMA_VERSION', db.SCHEMA_VERSION + 1):     # It reads what it has converted, the old one does not.
+            back = self.updater(current=NEW).before_start(quiet=False)
         self.assertIsNotNone(back)
         self.assertEqual(self.version(), OLD)
         self.assertEqual(desktop.data_schema_version(self.data), db.SCHEMA_VERSION)
@@ -343,6 +345,23 @@ finish([], None)
         again = self.updater()
         again.look()
         self.assertEqual((again.status()['phase'], again.wanted()), ('ready', False))
+
+    def test_a_full_disk_on_the_way_back_loses_no_data(self):
+        live = self.data / db.DB_FILENAME
+        backup = install.copy_data(self.data, OLD)
+        with closing(sqlite3.connect(live)) as conn:
+            conn.execute(f'PRAGMA user_version = {db.SCHEMA_VERSION + 1}')
+        before = live.read_bytes()
+
+        def full(source, target):
+            Path(target).write_bytes(b'half')
+            raise OSError(28, 'full')
+
+        with patch.object(install.shutil, 'copyfile', side_effect=full) as copied:
+            install.give_data_back(self.data, backup)
+        copied.assert_called_once()
+        self.assertEqual(live.read_bytes(), before)
+        self.assertEqual([path.name for path in self.data.glob(f'{db.DB_FILENAME}*')], [db.DB_FILENAME])
 
     def refused(self, code, **changes):
         updater = self.updater(**changes)
@@ -445,6 +464,13 @@ finish([], None)
         names = {item.reason for item in db.list_backups(self.data / 'backups')}
         self.assertEqual(names, {'before-update-9.0.2', 'before-update-9.0.3'})
         self.assertFalse((self.data / 'backups' / 'settings-before-update-9.0.1').exists())
+
+    def test_the_settings_stay_when_one_version_tries_again_and_again(self):
+        with patch.object(time, 'time', side_effect=iter(range(1_800_000_000, 1_800_001_000, 10)).__next__):
+            for _ in range(3):
+                install.copy_data(self.data, OLD)
+        self.assertEqual(len(db.list_backups(self.data / 'backups')), 2)
+        self.assertTrue((self.data / 'backups' / f'settings-before-update-{OLD}' / 'gui-settings.json').is_file())
 
     def test_the_limit_of_the_api_and_other_addresses(self):
         self.github.limited = True

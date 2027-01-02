@@ -6,7 +6,7 @@ settings of the computer take no part.
 """
 from __future__ import annotations
 
-from contextlib import closing, contextmanager, suppress
+from contextlib import contextmanager, suppress
 import ctypes
 from dataclasses import dataclass
 import os
@@ -514,26 +514,45 @@ def copy_data(data, version):
 def _keep_two(folder):
     from proxy_workbench.base.storage import db
     with suppress(OSError, ValueError):
-        rows = [item for item in db.list_backups(folder, local_only=True) if item.reason.startswith('before-update-')]
-        for item in sorted(rows, key=lambda row: row.created_at)[:-2]:
+        rows = sorted((item for item in db.list_backups(folder, local_only=True) if item.reason.startswith('before-update-')),
+                      key=lambda row: row.created_at)
+        kept = {item.reason for item in rows[-2:]}
+        for item in rows[:-2]:
             Path(item.path).unlink(missing_ok=True)
             db.manifest_path(item.path).unlink(missing_ok=True)
-            shutil.rmtree(folder / f'settings-{item.reason}', ignore_errors=True)
+            if item.reason not in kept:         # A second try of the same version has written its settings there.
+                shutil.rmtree(folder / f'settings-{item.reason}', ignore_errors=True)
 
 
 def give_data_back(data, backup):
-    """The old version cannot read a database that the new one has converted. The converted one is kept aside."""
+    """The old version cannot read a database that the new one has converted. The converted one is kept aside.
+
+    The old version does this after a press, and the new one itself after an update in silence. So the copy says what the
+    old version reads, and not the program that runs here.
+    """
     from proxy_workbench.base.storage import db
     data = Path(data)
     live = data / db.DB_FILENAME
-    with suppress(OSError, sqlite3.Error, desktop.UpdateError, db.DbError):
-        if not backup or not live.is_file() or (desktop.data_schema_version(data) or 0) <= db.SCHEMA_VERSION:
+    with suppress(OSError, ValueError, KeyError, TypeError, sqlite3.Error, desktop.UpdateError, db.DbError):
+        if not backup or not live.is_file():
             return
-        if not db.verify_backup(backup):
+        saved = db.as_manifest(backup)
+        if (desktop.data_schema_version(data) or 0) <= saved.schema_version or not db.verify_backup(saved):
             return
-        for suffix in ('', '-wal', '-shm'):
-            if (part := live.with_name(live.name + suffix)).exists():
-                patiently(lambda: os.replace(part, part.with_name(part.name + '.newer')))
-        with closing(sqlite3.connect(Path(backup).absolute().as_uri() + '?mode=ro', uri=True)) as source, closing(
-                sqlite3.connect(live)) as target:
-            source.backup(target)
+        fresh, moved = live.with_name(live.name + '.back'), []
+        try:                                    # A full disk shows here, before anything has moved.
+            shutil.copyfile(saved.path, fresh)
+            fresh.chmod(0o600)
+            for suffix in ('', '-wal', '-shm'):
+                part = live.with_name(live.name + suffix)
+                if part.exists():
+                    aside = part.with_name(part.name + '.newer')
+                    patiently(lambda: os.replace(part, aside))
+                    moved.append((aside, part))
+            patiently(lambda: os.replace(fresh, live))
+        except OSError:
+            for aside, part in reversed(moved):
+                patiently(lambda: os.replace(aside, part))
+            raise
+        finally:
+            fresh.unlink(missing_ok=True)
