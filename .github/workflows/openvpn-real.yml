@@ -14,8 +14,6 @@ on:
       - native/android-vpn/src/screens/keys/OvpnScreen.java
       - native/android-vpn/engine/policy.go
   workflow_dispatch:
-  push:
-    branches: [new48/keys]
 
 permissions:
   contents: read
