@@ -69,6 +69,24 @@ class UpdatePage(unittest.TestCase):
         expect(self.page.locator('#version-settings h3')).to_contain_text('4.0.1')
         self.assertEqual(self.page.evaluate('told'), [], 'once is enough')
 
+    def test_a_version_out_of_a_file_without_internet_is_installed_like_every_other(self):
+        """open-kit.js has saved and checked the file. Here it is taken, and then the same press and the same wait follow."""
+        from playwright.sync_api import expect
+        self.phases = ['current', 'ready', 'installing', 'gone']
+        self.page.goto('https://page.test/')
+        expect(self.page.locator('#self-update-status')).to_be_visible()
+        self.assertTrue(self.page.evaluate('pwbKitUpdate.can()'))
+        self.assertEqual(self.page.evaluate("pwbKitUpdate.run('4.0.1')"), 'ready')
+        expect(self.page.locator('#version-details')).to_contain_text('selfUpdate.restarting 4.0.1', timeout=8000)
+        self.assertEqual([item for item in self.asked if item], [dict(action='self-kit', version='4.0.1'), dict(action='self-install')])
+
+    def test_a_file_that_was_not_taken_installs_nothing(self):
+        self.phases = ['current']
+        self.page.goto('https://page.test/')
+        self.page.wait_for_selector('#self-update-status')
+        self.assertEqual(self.page.evaluate("pwbKitUpdate.run('4.0.2')"), '')
+        self.assertNotIn(dict(action='self-install'), self.asked)
+
     def test_the_connection_is_kept_only_after_a_choice(self):
         from playwright.sync_api import expect
         self.phases = ['current']

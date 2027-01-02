@@ -458,7 +458,7 @@ def phone_before(trial):
     # The tests of the source have a workflow of their own, and the texts of other languages come when everything is joined.
     build = app / 'build.sh'
     text = build.read_text(encoding='utf-8')
-    text, tests = re.subn(r'(?m)^  go test .*$', '  : # go test', text)
+    text, tests = re.subn(r'(?m)^  go test ', '  : go test ', text)
     text, words = re.subn(r' state\.TextsTest ', ' ', text)
     require(tests == words == 1, 'source_changed', str(build))
     build.write_text(text, encoding='utf-8')
