@@ -13,6 +13,7 @@ with patch.object(sys, 'path', [str(ROOT / 'packaging'), *sys.path]):
     import build_asset_wheel
     import build_windows
     import locale_coverage
+    import verify_setup_languages
     import windows_languages as languages
 
 from proxy_workbench.desktop import return_proxy
@@ -115,6 +116,17 @@ class List(unittest.TestCase):
         with patch.object(languages, 'LANGUAGES', languages.LANGUAGES[:1]):
             made = languages.script(None, languages.sentences(CATALOGS))
         self.assertEqual(plain.split('\n', 1)[1], made.split('\n', 1)[1])
+
+
+class RealSetup(unittest.TestCase):
+    def test_the_check_reads_files_of_old_and_new_versions(self):
+        text = '[LangOptions]\r\nLanguageCodePage=1251\r\n[Messages]\r\nButtonNext=&Далее >\r\n'
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp, 'Russian.isl')
+            for raw in (text.encode('cp1251'), text.encode(), text.encode('utf-8-sig')):
+                path.write_bytes(raw)
+                self.assertEqual(verify_setup_languages.official(path)['ButtonNext'], '&Далее >')
+        self.assertEqual(verify_setup_languages.official(languages.OWN / 'fa.isl')['ButtonNext'], '&بعدی')
 
 
 class Script(unittest.TestCase):

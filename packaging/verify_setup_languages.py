@@ -34,11 +34,10 @@ _TEXT, _LENGTH, _CLICK = 0x0D, 0x0E, 0xF5          # WM_GETTEXT, WM_GETTEXTLENGT
 def official(path):
     """The messages of a file of Inno Setup. Older ones are in the code page that they name."""
     raw = path.read_bytes()
-    page = re.search(rb'^LanguageCodePage=(\d+)', raw, re.M)
-    if raw.startswith(b'\xef\xbb\xbf') or not page or page[1] == b'0':
+    try:
         text = raw.decode('utf-8-sig')
-    else:
-        text = raw.decode('cp' + page[1].decode())
+    except UnicodeDecodeError:
+        text = raw.decode('cp' + re.search(rb'^LanguageCodePage=(\d+)', raw, re.M)[1].decode())
     return dict(re.findall(r'^(\w+)=(.*?)\r?$', text, re.M))
 
 

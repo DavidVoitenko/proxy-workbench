@@ -67,8 +67,11 @@ jobs:
       - name: Whole computer through the VPN on ARM
         if: ${{ !cancelled() && matrix.arch == 'arm64' }}
         timeout-minutes: 30
-        # PowerShell, which looks at the routes here, needs half a minute for each answer on these machines.
-        run: python -B -c "import sys; sys.path.insert(0, 'packaging/native_checks'); import device_vpn; device_vpn.LIMIT = 1500; sys.exit(device_vpn.main([]))"
+        # PowerShell, which looks at the routes here, needs half a minute for each answer on these machines. So every wait is longer.
+        run: >-
+          python -B -c "import sys; sys.path.insert(0, 'packaging/native_checks'); import device_vpn as check; wait = check.wait;
+          check.LIMIT = 1500; check.wait = lambda probe, code, seconds=20, pause=.1: wait(probe, code, seconds * 4, pause);
+          sys.exit(check.main([]))"
       - name: Look at the files with Microsoft Defender
         if: ${{ !cancelled() }}
         run: python packaging/scan_defender.py dist "$env:RUNNER_TEMP/zip" --result defender.json
