@@ -392,11 +392,19 @@ def check_guests(person):
     session, by_login, by_line = person.session, {}, {}
     nodes = [node for node in session._live]
 
+    def visit(ask, lines=None):
+        """The program itself may look at a server at the same moment. Then the visit is repeated, as everywhere."""
+        for _ in range(5):
+            if session.beside([(node,) for node in nodes], ask, lines):
+                return
+            time.sleep(3)
+        raise AssertionError('the visits were ended')
+
     def ask(rows):
         for way, port, user, password in rows:
             by_login[way[0].name] = who(port, (user, password))
         return True
-    require(session.beside([(node,) for node in nodes], ask), 'the visit was ended')
+    visit(ask)
     from proxy_workbench.unblock.service.test_call import own_line
     lines = {node.key: own_line() for node in nodes}
 
@@ -404,7 +412,7 @@ def check_guests(person):
         for way, port, user, password in rows:
             by_line[way[0].name] = who(port, (user, password), lines[way[0].key])
         return True
-    require(session.beside([(node,) for node in nodes], ask_by_line, lines), 'the visit was ended')
+    visit(ask_by_line, lines)
     return dict(current=person.server(), by_login=by_login, by_line=by_line)
 
 
