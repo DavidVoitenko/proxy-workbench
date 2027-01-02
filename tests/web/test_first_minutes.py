@@ -29,7 +29,8 @@ class FirstMinutes(unittest.TestCase):
                                                system_proxy_wanted=True, current=dict(self.stub.state['nodes'][0], latency_ms=94)), **session)
 
     def show(self, name='', lang='en', tab='unblock'):
-        self.page.add_init_script(f"localStorage.setItem('proxy-workbench-lang', '{lang}'); localStorage.setItem('proxy-workbench-advanced-v1', 'no')")
+        self.page.add_init_script(f"if (location.protocol !== 'about:') {{ localStorage.setItem('proxy-workbench-lang', '{lang}'); "
+                                  "localStorage.setItem('proxy-workbench-advanced-v1', 'no'); }")
         self.page.goto('about:blank')
         self.page.goto(self.url + (f'?ob={name}#{tab}' if name else f'#{tab}'))
         if tab == 'unblock':
@@ -256,7 +257,7 @@ class FirstMinutes(unittest.TestCase):
         self.stub.state['networks'] = dict(known=[], current=None)
         self.stub.state['options'].update(strange_on=False, home_off=False, site_countries={})
         wanted = dict(
-            en={'entire computer': 'Entire computer', 'hotel': 'Unfamiliar networks', 'laptop': 'Hand over the app', 'family': 'Connect a phone',
+            en={'entire computer': 'Entire computer', 'hotel': 'Unfamiliar networks', 'laptop': 'Pass on the app', 'family': 'Connect a phone',
                 'voice chat': 'For games', 'always hide': 'Always hide my address', 'samsung': 'TV and console', 'not working': 'How it works'},
             ru={'весь компьютер': 'Весь компьютер', 'гостиница': 'Чужие сети', 'ноутбук': 'Передать приложение', 'семья': 'Подключить телефон',
                 'голосовой чат': 'Для игр', 'голос': 'Для игр', 'всегда скрывать': 'Всегда скрывать мой адрес', 'закрытая защита': 'Двойная защита',
@@ -280,17 +281,17 @@ class FirstMinutes(unittest.TestCase):
 
 class TrayOfTheVpn(unittest.TestCase):
     def test_who_uses_only_the_vpn_reads_nothing_about_the_check_of_proxies(self):
-        from proxy_workbench import desktop
+        from proxy_workbench.desktop import tray
         internet = dict(phase='stopped', ready=True, failed=False, stopping=False)
 
         def labels(available=0, running=False, internet=internet):
             run = dict(running=running, phase='scanning' if running else 'idle', progress={}, error=None)
             status = dict(language='en', run=run, url='http://127.0.0.1/', available_version=None, platform={}, vault=dict(state='ready'), migration=None,
-                          headline='Checking' if running else '12 ready' if available else desktop.tray.words('en')('idle'),
+                          headline='Checking' if running else '12 ready' if available else tray.words('en')('idle'),
                           pool=dict(available=available, total=available, in_use=0, expired=0), gateway=dict(lan=False), open_internet=internet,
                           autostart=dict(supported=True, enabled=False))
-            return [item.get('label', '') for item in desktop.tray_menu(status)]
-        say = desktop.tray.words('en')
+            return [item.get('label', '') for item in tray.tray_menu(status)]
+        say = tray.words('en')
         check = {say('checkStart'), say('checkPause'), say('pool', count=0), say('idle')}
         self.assertEqual(check & set(labels()), set())
         self.assertIn(say('internetConnect'), labels())
