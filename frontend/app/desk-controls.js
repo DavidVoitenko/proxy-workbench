@@ -4,7 +4,8 @@ function createDeskControls(kit) {
   const click = (id, run) => el(id).addEventListener('click', run);
   const slot = kit.slot('desk');
   // On the first screen, among its other rows. The page of the pause goes to the other pages.
-  slot.before(el('silent'), el('previous'), el('pause-open'));
+  slot.before(el('silent'));
+  el('pills').prepend(el('previous'), el('pause-open'));
   el('panel-body').append(el('pause'));
   el('tip').after(el('tray-offer'));
 
@@ -15,7 +16,7 @@ function createDeskControls(kit) {
     if (state()?.pause?.asks && !agree) {
       asked = minutes;
       render();
-      return el('pause-yes').focus({preventScroll: true});
+      return el('pause-no').focus({preventScroll: true});      // Enter pressed once more must not open the address.
     }
     asked = 0;
     return work('pause', async () => {
@@ -32,7 +33,8 @@ function createDeskControls(kit) {
     lengths.find(item => Number(item.dataset.minutes) === minutes)?.focus({preventScroll: true});
   });
   click('pause-off', () => work('pause', () => act(state()?.pause?.kind === 'off' ? 'pause.cancel' : 'pause.later')));
-  // The menu next to the clock cannot ask a question, so it opens the page with it.
+  // The menu next to the clock cannot ask a question, so it opens the page with it. Any page on the internet can open this
+  // address too, so it never starts a pause by itself.
   let wanted = Number(/^pause-(5|15|60)$/.exec(new URL(location.href).searchParams.get('ob') || '')?.[1]) || 0;
 
   function renderPause() {
@@ -44,7 +46,7 @@ function createDeskControls(kit) {
     el('pause-times').hidden = Boolean(asked);
     for (const item of lengths) item.disabled = !pause.can || kit.busy('pause');
     el('pause-off').hidden = Boolean(asked) || resting || !pause.can;
-    write(el('pause-off').firstElementChild, label(off ? 'pause.offCancel' : 'pause.off60'));
+    write(el('pause-off'), label(off ? 'pause.offCancel' : 'pause.off60'));
     el('pause-off-at').hidden = !off;
     write(el('pause-off-at'), off ? label('pause.offAt', {time: clockTime(pause.until)}) : '');
     if (wanted && state()) {
@@ -52,7 +54,7 @@ function createDeskControls(kit) {
       wanted = 0;
       if (pause.can && !resting) {
         kit.openSection('pause');
-        choose(minutes);
+        if (pause.asks) choose(minutes);
       }
     }
   }

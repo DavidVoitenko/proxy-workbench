@@ -4047,6 +4047,8 @@
     // Without an answer of the application itself nothing here can help. Its message has the button that asks it again.
     const gone = failed && news?.state === true;
     const resting = phase === 'paused' && !failed;
+    // In the game mode nobody takes the place of a silent server. Its card has the reason and the three ways on.
+    const silent = Boolean(view?.game?.silent) && !on && !failed;
     const problem = !resting && (failed || offline || phase === 'blocked' || view?.recovery || view?.dns_recovery || bad);
     const searching = !failed && !reconnecting && !offline && (busy || view?.restoring === true && !view.recovery || ['starting', 'checking'].includes(phase) || (auto().running && !on));
     lensMode = searching ? 'searching' : reconnecting ? 'reconnecting' : problem ? 'trouble' : on ? 'connected' : 'off';
@@ -4061,7 +4063,7 @@
     el('scene-aurora').dataset.on = on ? 'yes' : '';
     show('picture', 'trouble', pictured);
     el('connect').inert = pictured;
-    const headline = resting ? label('pause.until', pauseEnd()) : offline && !on ? label('home.offline') : globalThis.pwbGuardAsks?.(view) ? globalThis.pwbGuardAsks(view) : reconnecting ? label('home.reconnecting') :
+    const headline = resting ? label('pause.until', pauseEnd()) : silent ? label('home.sealed') : offline && !on ? label('home.offline') : globalThis.pwbGuardAsks?.(view) ? globalThis.pwbGuardAsks(view) : reconnecting ? label('home.reconnecting') :
       searching ? label('home.moment') :
       on ? label(title === 'connected' ? 'home.on' : 'phase.' + title) : problem ? label(sealed() ? 'home.sealed' : 'home.trouble') : label('home.hello');
     stateText.set(headline);
@@ -4081,6 +4083,7 @@
     // The address has to stay hidden, and the settings of the computer are not ours: that is the news now.
     const exposed = truth().sealed === true && phase === 'blocked' && session().sites === 'direct' && Boolean(nowText);
     if (resting) text = label('pause.note', pauseEnd());
+    else if (silent) text = '';
     else if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
     else if (problem && !searching && shield.note && !networkWants()) text = shield.note;
@@ -4105,7 +4108,7 @@
     ring = renderSteps(searching);
     const unrestored = Boolean(view?.recovery || view?.dns_recovery);
     // Another network does not help against a server that forges sites.
-    el('helps').hidden = !pictured || gone || offline || unrestored || session().code === 'server_forged' || networkWants() === 'home.clock';
+    el('helps').hidden = !pictured || gone || silent || offline || unrestored || session().code === 'server_forged' || networkWants() === 'home.clock';
     el('home-own').hidden = gone || !el('helps').hidden;       // The same words are a card above.
     el('home-conf').hidden = gone;
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
@@ -4183,10 +4186,10 @@
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     el('connect').disabled = !running() && !busy && appsMissing();
-    el('again').hidden = !pictured || gone || shield.stuck;      // From inside a closed connection of the whole computer nothing can be found.
+    el('again').hidden = !pictured || gone || silent || shield.stuck;      // From inside a closed connection of the whole computer nothing can be found.
     const clock = pictured && networkWants() === 'home.clock';
     el('again').dataset.clock = clock ? 'yes' : '';
-    el('open-anyway').hidden = !resting && (!pictured || !running() || unrestored);
+    el('open-anyway').hidden = silent || !resting && (!pictured || !running() || unrestored);
     write(el('open-anyway'), label(session().sites === 'closed' ? 'home.openAnyway' : 'disconnect'));
     write(el('again'), clock ? label('home.clockOpen') : unrestored ? label('recoverRun') : guard?.level() === 'sealed' && auto().code === 'terms_required' ? label('seal.openWarp') : strangersOff() ? label('home.allowFree') : label(looked?.more && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;

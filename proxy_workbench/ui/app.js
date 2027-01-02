@@ -120,8 +120,8 @@ const messages = {
     'alltools.telegram.line': "Brings the chats back without a server",
     'alltools.telegram.words': "messenger mtproto",
     'alltools.games.title': "For games",
-    'alltools.games.line': "Every program goes through the connection at once",
-    'alltools.games.words': "game steam online whole computer tun",
+    'alltools.games.line': "A steady server, ping, NAT and Minecraft",
+    'alltools.games.words': "game play steam online minecraft nat ping lag roblox fortnite",
     'alltools.lists.title': "Where proxies come from",
     'alltools.lists.line': "Turn on other lists or add your own",
     'alltools.lists.words': "sources catalogue list link",
@@ -174,7 +174,7 @@ const messages = {
     'alltools.autostart.words': "autostart startup login",
     'alltools.updates.title': "Updates",
     'alltools.updates.line': "A new version of the app without extra steps",
-    'alltools.updates.words': "version update",
+    'alltools.updates.words': "version update mirror spare place",
     'alltools.own.title': "My own server",
     'alltools.own.line': "The app sets it up over SSH by itself",
     'alltools.own.words': "vps vds ssh install vless reality",
@@ -12364,6 +12364,18 @@ const messages = {
     'tray.noticePauseFailed': "The pause is over, but the VPN did not come back. Open the app.",
     'tray.noticePreviousGone': "The previous server does not answer or does not fit. The connection stays as it was.",
     'tray.noticeTurnedOff': "The VPN has turned itself off, as you asked.",
+    'alltools.whole.title': "Entire computer",
+    'alltools.whole.line': "Every program goes through the connection at once",
+    'alltools.whole.words': "all programs tun system-wide device",
+    'alltools.pause.title': "Pause the VPN",
+    'alltools.pause.line': "For a bank or a shop. It comes back by itself",
+    'alltools.pause.words': "pause minutes timer stop for a while turn off in an hour bank shop",
+    'alltools.tray.title': "Icon next to the clock",
+    'alltools.tray.line': "Shows the VPN and turns it off without this page",
+    'alltools.tray.words': "tray system tray taskbar indicator menu icon",
+    'alltools.spare.title': "Backup download places",
+    'alltools.spare.line': "If GitHub does not open, the app takes new versions there",
+    'alltools.spare.words': "mirror mirrors spare place github blocked download update jsdelivr",
   },
   ru: {
     // The page with all tools
@@ -12466,8 +12478,8 @@ const messages = {
     'alltools.telegram.line': "Вернёт переписку без сервера",
     'alltools.telegram.words': "телеграм мессенджер mtproto",
     'alltools.games.title': "Для игр",
-    'alltools.games.line': "Через подключение пойдут все программы сразу",
-    'alltools.games.words': "игра игры играть steam весь компьютер tun",
+    'alltools.games.line': "Один сервер на всю игру, пинг, NAT и Minecraft",
+    'alltools.games.words': "игра игры играть steam minecraft майнкрафт nat пинг лаги roblox fortnite",
     'alltools.lists.title': "Откуда берутся прокси",
     'alltools.lists.line': "Включите другие списки или добавьте свой",
     'alltools.lists.words': "источники каталог адрес списка ссылка",
@@ -12520,7 +12532,7 @@ const messages = {
     'alltools.autostart.words': "автозапуск автозагрузка старт",
     'alltools.updates.title': "Обновления",
     'alltools.updates.line': "Новая версия приложения без лишних действий",
-    'alltools.updates.words': "версия обновить",
+    'alltools.updates.words': "версия обновить обновление зеркало запасное место",
     'alltools.own.title': "Свой сервер",
     'alltools.own.line': "Приложение настроит его по SSH само",
     'alltools.own.words': "vps vds ssh установить vless reality",
@@ -24710,6 +24722,18 @@ const messages = {
     'tray.noticePauseFailed': "Пауза закончилась, а VPN не включился. Откройте приложение.",
     'tray.noticePreviousGone': "Прежний сервер не отвечает или не подходит. Подключение осталось как было.",
     'tray.noticeTurnedOff': "VPN отключился, как вы просили.",
+    'alltools.whole.title': "Весь компьютер",
+    'alltools.whole.line': "Через подключение пойдут все программы сразу",
+    'alltools.whole.words': "все программы tun система устройство целиком",
+    'alltools.pause.title': "Поставить VPN на паузу",
+    'alltools.pause.line': "Для банка или магазина. Потом включится сам",
+    'alltools.pause.words': "пауза приостановить минуты таймер на время отключить через час банк магазин",
+    'alltools.tray.title': "Значок у часов",
+    'alltools.tray.line': "Показывает VPN и выключает его без этой страницы",
+    'alltools.tray.words': "трей иконка панель задач область уведомлений меню индикатор",
+    'alltools.spare.title': "Запасные места для скачивания",
+    'alltools.spare.line': "Если GitHub не открывается, новая версия придёт оттуда",
+    'alltools.spare.words': "зеркало зеркала запасное место github не открывается скачать обновление jsdelivr",
   }
 };
 
@@ -32393,7 +32417,8 @@ function createDeskControls(kit) {
   const click = (id, run) => el(id).addEventListener('click', run);
   const slot = kit.slot('desk');
   // On the first screen, among its other rows. The page of the pause goes to the other pages.
-  slot.before(el('silent'), el('previous'), el('pause-open'));
+  slot.before(el('silent'));
+  el('pills').prepend(el('previous'), el('pause-open'));
   el('panel-body').append(el('pause'));
   el('tip').after(el('tray-offer'));
 
@@ -32404,7 +32429,7 @@ function createDeskControls(kit) {
     if (state()?.pause?.asks && !agree) {
       asked = minutes;
       render();
-      return el('pause-yes').focus({preventScroll: true});
+      return el('pause-no').focus({preventScroll: true});      // Enter pressed once more must not open the address.
     }
     asked = 0;
     return work('pause', async () => {
@@ -32421,7 +32446,8 @@ function createDeskControls(kit) {
     lengths.find(item => Number(item.dataset.minutes) === minutes)?.focus({preventScroll: true});
   });
   click('pause-off', () => work('pause', () => act(state()?.pause?.kind === 'off' ? 'pause.cancel' : 'pause.later')));
-  // The menu next to the clock cannot ask a question, so it opens the page with it.
+  // The menu next to the clock cannot ask a question, so it opens the page with it. Any page on the internet can open this
+  // address too, so it never starts a pause by itself.
   let wanted = Number(/^pause-(5|15|60)$/.exec(new URL(location.href).searchParams.get('ob') || '')?.[1]) || 0;
 
   function renderPause() {
@@ -32433,7 +32459,7 @@ function createDeskControls(kit) {
     el('pause-times').hidden = Boolean(asked);
     for (const item of lengths) item.disabled = !pause.can || kit.busy('pause');
     el('pause-off').hidden = Boolean(asked) || resting || !pause.can;
-    write(el('pause-off').firstElementChild, label(off ? 'pause.offCancel' : 'pause.off60'));
+    write(el('pause-off'), label(off ? 'pause.offCancel' : 'pause.off60'));
     el('pause-off-at').hidden = !off;
     write(el('pause-off-at'), off ? label('pause.offAt', {time: clockTime(pause.until)}) : '');
     if (wanted && state()) {
@@ -32441,7 +32467,7 @@ function createDeskControls(kit) {
       wanted = 0;
       if (pause.can && !resting) {
         kit.openSection('pause');
-        choose(minutes);
+        if (pause.asks) choose(minutes);
       }
     }
   }
@@ -32779,8 +32805,12 @@ function findToolDestinations() {
       if (hidden && !hidden.hasAttribute('data-mode-hidden')) continue;
       const key = target.dataset.i18n || target.dataset.i18nAriaLabel || target.querySelector('[data-i18n]')?.dataset.i18n;
       if (!key) continue;
-      // The tile of the same name already leads here.
-      if (entries.some(entry => entry.name && entry.target === target && entry.title === t(key))) continue;
+      // A tile leads here already. The place does not stand in the results once more under its other name, and both names find it.
+      const same = entries.filter(entry => entry.name && entry.target === target);
+      if (same.length) {
+        for (const entry of same) entry.aliases.push(t(key));
+        continue;
+      }
       const aliases = (target.dataset.toolAliases || '').split(/\s+/).filter(Boolean).map(key => t(key));
       entries.push({tab, page, title: t(key), target, aliases, overview: target.matches('h1')});
     }
@@ -33325,6 +33355,8 @@ const TOOL_TILES = {
   },
   connect: {
     computer: ['play', 'green', '#ob-connect', 'state'],
+    whole: ['cpu', 'green', '#ob-reach-device input', 'device'],
+    pause: ['clock', 'amber', '#ob-pause > summary'],
     phone: ['phone', 'blue', '#ob-phone > summary'],
     ownvpn: ['shield', 'green', '#ob-buy > summary'],
     devices: ['wifi', 'violet', '#ob-phone-os-tv'],
@@ -33345,7 +33377,7 @@ const TOOL_TILES = {
     forsite: ['link', 'violet', '#quick-url'],
     ai: ['sparkles', 'violet', '#ob-ai > summary'],
     telegram: ['chat', 'blue', '#ob-telegram > summary'],
-    games: ['radio', 'rose', '#ob-reach-device input', 'device'],
+    games: ['radio', 'rose', '#ob-game > summary', 'game'],
     lists: ['layers', 'green', '#shell-source-groups .pw-switch | #catalog-q'],
   },
   safe: {
@@ -33356,6 +33388,8 @@ const TOOL_TILES = {
   },
   here: {
     autostart: ['play', 'violet', '#desk-autostart', 'autostart'],
+    tray: ['bell', 'blue', '#desk-tray-enabled', 'tray'],
+    spare: ['download', 'blue', '#self-fallback-box > summary'],
     updates: ['download', 'green', '#version-settings input | #version-settings button | #version-settings'],
     move: ['copy', 'green', '#ob-move > summary'],
     homepc: ['link', 'blue', '#ob-homepc > summary'],
@@ -33397,7 +33431,7 @@ const TOOL_TILES = {
 };
 const TOOL_EXPERT = ['scripts', 'net'];      // These need knowledge, so they stand together inside a border.
 // What only the service knows. Until it has answered these tiles are not shown.
-const toolFacts = {device: false, autostart: false, ads: false};
+const toolFacts = {device: false, autostart: false, ads: false, tray: false, game: false};
 let toolVisit = null;     // The place a tile has opened, for the way back.
 let toolsShown = '';      // The tiles that are on the page now.
 let toolLeft = null;      // Where the page with all tools stood when it was left.
@@ -33693,12 +33727,15 @@ function drawTryMore() {
 
 async function readToolFacts() {
   const before = JSON.stringify(toolFacts);
-  const [open, desktop] = await Promise.all([
+  const [open, desktop, tray] = await Promise.all([
     document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])') ? api('/api/unblock', {action: 'state'}).catch(() => null) : null,
-    api('/api/desktop', undefined, {timeoutMs: 8000}).catch(() => null)]);
+    api('/api/desktop', undefined, {timeoutMs: 8000}).catch(() => null),
+    api('/api/tray-settings', {action: 'status'}, {timeoutMs: 8000}).catch(() => null)]);
   toolFacts.device = open?.capabilities?.device === true && 'device' in (open.options || {});
   toolFacts.autostart = desktop?.autostart?.supported === true;
   toolFacts.ads = Boolean(open?.saved?.rules);
+  toolFacts.game = Boolean(open?.game);
+  toolFacts.tray = tray?.supported === true;      // On macOS the item in the menu bar is always there.
   if (JSON.stringify(toolFacts) !== before && currentTab === 'tools') drawTools();
 }
 

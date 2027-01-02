@@ -1,7 +1,7 @@
     <!-- Pause, the server from before and the icon next to the clock. The script of the same name puts it into its place on the page "Internet". -->
     <div hidden data-ob-part="desk-controls">
       <div class="ob-review" id="ob-silent" role="alert" hidden>
-        <p id="ob-silent-text"></p>
+        <p class="ob-lead" id="ob-silent-text"></p>
         <div class="ob-actions">
           <button type="button" class="button primary" id="ob-silent-switch" data-i18n="workspace.gameUi.silent.switch">Switch server</button>
           <button type="button" class="button light" id="ob-silent-wait" data-i18n="workspace.gameUi.silent.wait">Keep waiting</button>
@@ -19,14 +19,14 @@
           <button type="button" class="ob-quiet" data-minutes="60" data-i18n="workspace.unblock.pause.m60">1 hour</button>
         </div>
         <div class="ob-review" id="ob-pause-ask" role="alert" hidden>
-          <p data-i18n="workspace.unblock.pause.ask">You have asked for protection. During the pause sites will see the address of this computer. Pause the VPN?</p>
+          <p class="ob-lead" data-i18n="workspace.unblock.pause.ask">You have asked for protection. During the pause sites will see the address of this computer. Pause the VPN?</p>
           <div class="ob-actions">
             <button type="button" class="button primary" id="ob-pause-yes" data-i18n="workspace.unblock.pause.yes">Pause</button>
             <button type="button" class="button light" id="ob-pause-no" data-i18n="common.cancel">Cancel</button>
           </div>
         </div>
         <p class="hint" id="ob-pause-off-at" hidden></p>
-        <button type="button" class="ob-row" id="ob-pause-off"><span></span></button>
+        <button type="button" class="ob-quiet" id="ob-pause-off"></button>
         <div id="ob-pause-message" role="status"></div>
       </details>
       <div class="ob-tip" id="ob-tray-offer" role="status" hidden>
