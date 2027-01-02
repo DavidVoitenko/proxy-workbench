@@ -1,18 +1,18 @@
-"""Ten-second trial voice call between two own UDP channels.
+"""A trial call: ten seconds of something as large as voice, both ways at once, between two channels of our own.
 
-Measures packet loss, round-trip delay, RFC 3550 jitter, and unevenness (spread)
-with a voice-sized stream (160 B every 20 ms, ~64 kbps one-way, hard 512 KB cap).
-No repeated load is sent to foreign STUN servers: at most one Binding Request per
-channel per echo server is used to discover the reflexive address.
+Both channels begin and end in this process, so one clock tells how long each packet was on the way, and nobody else has
+to take part. The second one goes through another server when there is one: then the first server has to let in somebody
+from outside, as in a call with a friend. The servers of others are asked once or twice for the address of each channel
+and never get the stream.
 
-When inbound UDP is blocked, reports that honestly and falls back to the short
-20-packet STUN check (`service.loss.probe_loss`). Never claims a real call with
-an account was tried.
+What was measured is the way of the voice. Whether an app lets this account call is another question, and the window
+says that nobody has tried it.
 """
 from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
+import ipaddress
 import os
 import socket
 import struct
@@ -25,580 +25,385 @@ from . import loss as service_loss
 from .jobs import blocking, job
 
 
-DEFAULT_DURATION = 10.0
-MIN_DURATION = 0.5
-MAX_DURATION = 15.0
-PACKET_INTERVAL = 0.02          # 20 ms (50 packets/s, Opus-like framing)
-VOICE_PAYLOAD_BYTES = 160       # ~64 kbps one-way voice stream (~160 KB both ways in 10 s)
-MAX_TRAFFIC_BYTES = 512 * 1024  # Hard cap across both channels combined
-HANDSHAKE_TIMEOUT = 1.5
-TAIL_WAIT = 0.5
+SECONDS, AGAIN = 10.0, 5.0      # The stream, and the shorter one that tells whose fault a bad result is.
+EVERY = 0.02                    # Seconds between two packets, as in every usual call.
+VOICE = 160                     # Bytes of one packet: 64 kbit/s, the most that a voice takes.
+EXTRA = 60                      # IP, UDP and the cipher of the server take about so many bytes of the line on top.
+MOST = 1_000_000                # Bytes of the line in one trial, sent and received.
+MEETING = 3.0                   # Seconds until both channels hear each other. A slow server has to open its own line first.
+LATE = 1.0                      # Seconds after which a packet is of no use for a talk.
+ASKING = 2.5                    # Seconds for the address of one channel.
 
-MAGIC = b'PWVC'
-KIND_HELLO = 0
-KIND_DATA = 1
-KIND_ECHO = 2
-_HEADER = struct.Struct('!4s8sIBQ')  # magic, token, seq, kind, sent_us (25 bytes)
+#: One way, in milliseconds and percent. 150 ms: ITU-T G.114. One percent and 30 ms: the usual demands on a line for calls.
+CLEAN = dict(loss=1.0, delay=150, jitter=30)
+#: Above this nobody understands the other one any more.
+LOST, SLOW = 20.0, 1000
 
-DISCOVERY_ECHOES = (
-    ('stun.cloudflare.com', 3478),
-    ('stun.l.google.com', 19302),
-)
+_HEAD = struct.Struct('!4s8sBIQ')       # mark, trial, kind and side, number, microseconds of this process
+_MARK, _HELLO, _DATA = b'PWVC', 0, 2    # The side, 0 or 1, is added to the kind.
 
 
-def _pack(token, seq, kind, sent_us, payload_size=VOICE_PAYLOAD_BYTES):
-    head = _HEADER.pack(MAGIC, token, seq & 0xFFFFFFFF, kind, sent_us & 0xFFFFFFFFFFFFFFFF)
-    size = max(len(head), int(payload_size))
-    return head + (b'\0' * (size - len(head)))
-
-
-def _unpack(data):
-    if len(data) < _HEADER.size:
-        return None
-    magic, token, seq, kind, sent_us = _HEADER.unpack_from(data, 0)
-    if magic != MAGIC:
-        return None
-    return token, seq, kind, sent_us
-
-
-def classify_trial(ok, loss_pct, delay_ms, jitter_ms, spread_ms=None):
-    """Return one of three words: 'clean', 'rough', or 'broken'."""
-    if not ok or loss_pct is None or delay_ms is None:
+def word(loss, delay, jitter):
+    """`clean`, `rough` or `broken`."""
+    if loss is None or delay is None or loss > LOST or delay > SLOW:
         return 'broken'
-    if loss_pct > 5.0 or delay_ms > 350 or (jitter_ms is not None and jitter_ms > 80):
-        return 'broken'
-    if (loss_pct <= 1.0 and delay_ms <= 200
-            and (jitter_ms is None or jitter_ms <= 30)
-            and (spread_ms is None or spread_ms <= 60)):
-        return 'clean'
-    return 'rough'
+    clean = loss <= CLEAN['loss'] and delay <= CLEAN['delay'] and (jitter is None or jitter <= CLEAN['jitter'])
+    return 'clean' if clean else 'rough'
 
 
-def _percentile(ordered, pct):
-    if not ordered:
-        return 0.0
-    if len(ordered) == 1:
-        return float(ordered[0])
-    idx = (len(ordered) - 1) * (pct / 100.0)
-    lo = int(idx)
-    hi = min(len(ordered) - 1, lo + 1)
-    frac = idx - lo
-    return ordered[lo] * (1.0 - frac) + ordered[hi] * frac
-
-
-def _send_to(sock, relay, addr, payload):
-    from .truth import _udp_frame
-    if relay is None:
-        sock.sendto(payload, addr)
-    else:
-        sock.sendto(_udp_frame(addr[0], addr[1], payload), relay)
-
-
-def _recv_from(sock, relay):
-    from .truth import _payload
-    raw, sender = sock.recvfrom(2048)
-    if relay is None:
-        return raw, sender, len(raw)
+def own_line():
+    """A socket for datagrams to the local port. For a server beside the connection its number has to be known before."""
+    line = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        return _payload(raw), None, len(raw)
-    except ValueError:
-        return b'', None, len(raw)
+        line.bind(('127.0.0.1', 0))
+    except BaseException:
+        line.close()
+        raise
+    return line
 
 
-def discover_reflexive(sock, relay, echoes=DISCOVERY_ECHOES, *, timeout=HANDSHAKE_TIMEOUT):
-    """Send at most one STUN Binding Request per echo server; stop on first reflexive address."""
-    deadline = time.monotonic() + float(timeout)
-    pending = {}
-    for host, port in echoes:
-        left = deadline - time.monotonic()
-        if left <= 0:
-            break
-        tx = os.urandom(12)
-        pending[tx] = (host, port)
-        req = stun.encode(stun.BINDING, stun.REQUEST, transaction=tx)
+def _opened(packet):
+    """(who has sent it, what is inside) of a datagram from the local port."""
+    if len(packet) < 10 or packet[:3] != b'\0\0\0' or packet[3] not in (1, 4):
+        raise ValueError
+    size = 4 if packet[3] == 1 else 16
+    port, = struct.unpack('!H', packet[4 + size:6 + size])
+    return (str(ipaddress.ip_address(packet[4:4 + size])), port), packet[6 + size:]
+
+
+class Channel:
+    """One end: a socket, the relay of the local port that it uses, and where the other end is."""
+
+    def __init__(self, line, relay=None, stream=None):
+        self.line, self.relay, self.stream = line, relay, stream
+        self.address = self.peer = None         # As others see this end, and where its packets go.
+
+    def send(self, payload, to=None):
+        from .truth import _udp_frame
+        to = to or self.peer
+        with suppress(OSError):                 # A full buffer loses the packet, as on any line.
+            if self.relay is None:
+                self.line.sendto(payload, to)
+            else:
+                self.line.sendto(_udp_frame(*to, payload), self.relay)
+            return len(payload)
+        return 0
+
+    def receive(self, limit):
+        """(from whom, payload), or None when nothing comes in time. Foreign and broken packets count as nothing."""
+        self.line.settimeout(max(.001, limit))
         try:
-            _send_to(sock, relay, (host, port), req)
-        except OSError:
-            continue
-        wait_until = min(deadline, time.monotonic() + max(0.25, left / max(1, len(echoes))))
-        while True:
-            rem = wait_until - time.monotonic()
-            if rem <= 0:
-                break
-            sock.settimeout(rem)
-            try:
-                data, _, _ = _recv_from(sock, relay)
-            except (TimeoutError, BlockingIOError):
-                break
-            except ConnectionResetError:
-                continue
-            except OSError:
-                return None
-            if not data:
-                continue
-            with suppress(stun.StunError, ValueError, struct.error):
-                msg = stun.decode(data)
-                if msg.transaction in pending and (msg.method, msg.kind) == (stun.BINDING, stun.SUCCESS):
-                    addr = stun.mapped_address(msg)
-                    if addr is not None:
-                        return addr
-    return None
+            packet, sender = self.line.recvfrom(4096)
+            return (sender[:2], packet) if self.relay is None else _opened(packet)
+        except (TimeoutError, BlockingIOError, ConnectionResetError, ValueError, struct.error):
+            return None                         # Windows tells a refused packet to whoever listens next.
 
-
-def _summarize_rtts(sent, samples_ms, jitter_ms, *, bytes_total, duration_s, inbound_blocked=False):
-    got = len(samples_ms)
-    if sent <= 0:
-        return dict(
-            ok=False, inbound_blocked=inbound_blocked,
-            sent=0, got=0, loss_pct=100.0, delay_ms=None, jitter_ms=None, spread_ms=None,
-            bytes_total=int(bytes_total), duration_s=round(duration_s, 2),
-            verdict='broken',
-        )
-    if got == 0:
-        return dict(
-            ok=False, inbound_blocked=inbound_blocked,
-            sent=sent, got=0, loss_pct=100.0, delay_ms=None, jitter_ms=None, spread_ms=None,
-            bytes_total=int(bytes_total), duration_s=round(duration_s, 2),
-            verdict='broken',
-        )
-    ordered = sorted(samples_ms)
-    loss_pct = round(max(0.0, min(100.0, ((sent - got) * 100.0) / sent)), 1)
-    delay_ms = round(_percentile(ordered, 50), 1)
-    spread_ms = round(max(0.0, _percentile(ordered, 95) - _percentile(ordered, 5)), 1)
-    jit = round(max(0.0, jitter_ms), 1)
-    verdict = classify_trial(True, loss_pct, delay_ms, jit, spread_ms)
-    return dict(
-        ok=True, inbound_blocked=False,
-        sent=sent, got=got, loss_pct=loss_pct, delay_ms=delay_ms,
-        jitter_ms=jit, spread_ms=spread_ms,
-        bytes_total=int(bytes_total), duration_s=round(duration_s, 2),
-        verdict=verdict,
-    )
-
-
-def run_voice_stream(
-    chan_a,
-    chan_b,
-    *,
-    duration=DEFAULT_DURATION,
-    interval=PACKET_INTERVAL,
-    payload_size=VOICE_PAYLOAD_BYTES,
-    max_bytes=MAX_TRAFFIC_BYTES,
-    handshake_timeout=HANDSHAKE_TIMEOUT,
-    tail=TAIL_WAIT,
-    on_progress=None,
-    stop_event=None,
-):
-    """Run a bidirectional voice-sized UDP stream between two own channels.
-
-    Each channel is `(sock, relay, peer_addr)`. For direct loopback sockets in unit tests,
-    `relay` is `None` and `peer_addr` is the other socket's address.
-    """
-    sock_a, relay_a, peer_for_a = chan_a
-    sock_b, relay_b, peer_for_b = chan_b
-    token = os.urandom(8)
-    bytes_total = 0
-    bytes_lock = threading.Lock()
-    handshake_ok = threading.Event()
-    b_done = threading.Event()
-    hello_seen_a = threading.Event()
-    hello_seen_b = threading.Event()
-    samples_ms = []
-    seen_seqs = set()
-    jitter = 0.0
-    prev_transit = None
-    sent = 0
-    cancelled = stop_event or threading.Event()
-
-    def add_bytes(count):
-        nonlocal bytes_total
-        with bytes_lock:
-            before = bytes_total
-            if before + count > max_bytes:
-                bytes_total = max_bytes
-                return max_bytes + 1
-            bytes_total = before + count
-            return bytes_total
-
-    def reserve_bytes(count):
-        nonlocal bytes_total
-        with bytes_lock:
-            if bytes_total + count > max_bytes:
-                return False
-            bytes_total += count
-            return True
-
-    def echo_worker():
-        while not b_done.is_set() and not cancelled.is_set():
-            sock_b.settimeout(0.1)
-            try:
-                data, _, raw_len = _recv_from(sock_b, relay_b)
-            except (TimeoutError, BlockingIOError):
-                continue
-            except ConnectionResetError:
-                continue
-            except OSError:
-                break
-            if not data:
-                continue
-            if add_bytes(raw_len) > max_bytes:
-                break
-            parsed = _unpack(data)
-            if parsed is None or parsed[0] != token:
-                continue
-            _, seq, kind, sent_us = parsed
-            if kind == KIND_HELLO:
-                hello_seen_b.set()
-                reply = _pack(token, seq, KIND_HELLO, sent_us, payload_size=32)
-                if not reserve_bytes(len(reply)):
-                    break
+    def close(self):
+        for sock in (self.line, self.stream):
+            if sock is not None:
                 with suppress(OSError):
-                    _send_to(sock_b, relay_b, peer_for_b, reply)
-            elif kind == KIND_DATA:
-                reply = _pack(token, seq, KIND_ECHO, sent_us, payload_size=payload_size)
-                if not reserve_bytes(len(reply)):
-                    break
-                with suppress(OSError):
-                    _send_to(sock_b, relay_b, peer_for_b, reply)
-
-    def drain_a(timeout_s):
-        nonlocal jitter, prev_transit
-        end = time.monotonic() + max(0.0, timeout_s)
-        while not cancelled.is_set():
-            with bytes_lock:
-                if bytes_total >= max_bytes:
-                    break
-            rem = end - time.monotonic()
-            if rem <= 0:
-                break
-            sock_a.settimeout(rem)
-            try:
-                data, _, raw_len = _recv_from(sock_a, relay_a)
-            except (TimeoutError, BlockingIOError):
-                break
-            except ConnectionResetError:
-                continue
-            except OSError:
-                break
-            if not data:
-                continue
-            if add_bytes(raw_len) > max_bytes:
-                break
-            parsed = _unpack(data)
-            if parsed is None or parsed[0] != token:
-                continue
-            _, seq, kind, sent_us = parsed
-            if kind == KIND_HELLO:
-                hello_seen_a.set()
-                handshake_ok.set()
-                continue
-            if kind == KIND_ECHO and seq not in seen_seqs:
-                seen_seqs.add(seq)
-                now_us = time.monotonic_ns() // 1000
-                rtt_ms = max(0.1, (now_us - sent_us) / 1000.0)
-                samples_ms.append(rtt_ms)
-                # RFC 3550 inter-arrival jitter estimator on RTT transit deltas.
-                if prev_transit is not None:
-                    diff = abs(rtt_ms - prev_transit)
-                    jitter += (diff - jitter) / 16.0
-                prev_transit = rtt_ms
-
-    worker = threading.Thread(target=echo_worker, name='test-call-echo', daemon=True)
-    worker.start()
-    started = time.monotonic()
-    try:
-        # Phase 1: bounded handshake to detect whether inbound UDP passes through both ways.
-        hs_end = started + float(handshake_timeout)
-        hs_seq = 0
-        while not cancelled.is_set() and time.monotonic() < hs_end and not (hello_seen_a.is_set() and hello_seen_b.is_set()):
-            if not hello_seen_b.is_set():
-                hello_a = _pack(token, hs_seq, KIND_HELLO, time.monotonic_ns() // 1000, payload_size=32)
-                if not reserve_bytes(len(hello_a)):
-                    break
-                with suppress(OSError):
-                    _send_to(sock_a, relay_a, peer_for_a, hello_a)
-            if not hello_seen_a.is_set():
-                hello_b = _pack(token, hs_seq, KIND_HELLO, time.monotonic_ns() // 1000, payload_size=32)
-                if not reserve_bytes(len(hello_b)):
-                    break
-                with suppress(OSError):
-                    _send_to(sock_b, relay_b, peer_for_b, hello_b)
-            hs_seq += 1
-            drain_a(min(0.25, max(0.05, hs_end - time.monotonic())))
-        if cancelled.is_set():
-            return dict(
-                ok=False, cancelled=True, inbound_blocked=False,
-                sent=0, got=0, loss_pct=100.0, delay_ms=None, jitter_ms=None, spread_ms=None,
-                bytes_total=int(bytes_total), duration_s=round(time.monotonic() - started, 2),
-                verdict='broken',
-            )
-        if not (hello_seen_a.is_set() and hello_seen_b.is_set()):
-            return _summarize_rtts(
-                0, [], 0.0,
-                bytes_total=bytes_total,
-                duration_s=time.monotonic() - started,
-                inbound_blocked=True,
-            )
-
-        # Phase 2: voice-sized stream.
-        stream_start = time.monotonic()
-        stream_end = stream_start + float(duration)
-        next_send = stream_start
-        while not cancelled.is_set():
-            now = time.monotonic()
-            if now >= stream_end:
-                break
-            with bytes_lock:
-                if bytes_total + payload_size > max_bytes:
-                    break
-            if now >= next_send:
-                pkt = _pack(token, sent, KIND_DATA, time.monotonic_ns() // 1000, payload_size=payload_size)
-                if not reserve_bytes(len(pkt)):
-                    break
-                try:
-                    _send_to(sock_a, relay_a, peer_for_a, pkt)
-                except OSError:
-                    break
-                sent += 1
-                next_send += interval
-                if on_progress is not None and (sent % 10 == 0 or now >= stream_end):
-                    elapsed = max(0.0, time.monotonic() - stream_start)
-                    on_progress(min(int(elapsed * 100), int(duration * 100)), int(duration * 100))
-            remaining = stream_end - time.monotonic()
-            if remaining <= 0:
-                break
-            wait_s = max(0.0, min(interval, max(0.0, next_send - time.monotonic()), remaining))
-            if wait_s > 0:
-                drain_a(wait_s)
-
-        # Phase 3: short tail drain for in-flight echoes.
-        if not cancelled.is_set() and tail > 0:
-            drain_a(tail)
-        return _summarize_rtts(
-            sent,
-            samples_ms,
-            jitter,
-            bytes_total=bytes_total,
-            duration_s=time.monotonic() - stream_start,
-            inbound_blocked=False,
-        )
-    finally:
-        b_done.set()
-        worker.join(timeout=1.0)
+                    sock.close()
 
 
-def _open_socks_udp(port, login=None, timeout=2.0):
+def _open_socks_udp(port, login=None, line=None, timeout=3.0):
+    """(the connection that holds the relay, the socket, the relay) of the local port."""
     from .truth import _relay
     stream = socket.create_connection(('127.0.0.1', port), timeout=timeout)
     try:
         relay = _relay(stream, login=login)
-        family = socket.AF_INET6 if ':' in relay[0] else socket.AF_INET
-        udp = socket.socket(family, socket.SOCK_DGRAM)
-        return stream, udp, relay
+        if line is None:
+            line = socket.socket(socket.AF_INET6 if ':' in relay[0] else socket.AF_INET, socket.SOCK_DGRAM)
+        return stream, line, relay
     except BaseException:
         stream.close()
         raise
 
 
-def _fallback_short_check(port, echoes=None, *, login=None):
-    use_echoes = DISCOVERY_ECHOES if echoes is None else echoes
-    began = time.monotonic()
-    stats = service_loss.probe_loss(port, echoes=use_echoes, login=login, drop_outlier=True)
-    elapsed = round(max(0.0, time.monotonic() - began), 2)
-    if not isinstance(stats, dict) or not stats.get('ok'):
+def open_channel(port, login=None, line=None):
+    stream, line, relay = _open_socks_udp(port, login, line)
+    return Channel(line, relay, stream)
+
+
+def discover_reflexive(line, relay, echoes=None, *, timeout=ASKING):
+    """The address that others see for this socket, or None. Each operator gets one question and, when nobody answers, one more."""
+    from .truth import ECHOES
+    channel, asked = Channel(line, relay), set()
+    end, echoes = time.monotonic() + timeout, list(echoes or ECHOES[:2])
+    for turn in range(2):
+        for place, echo in enumerate(echoes):
+            ident = os.urandom(12)
+            asked.add(ident)
+            channel.send(stun.encode(stun.BINDING, stun.REQUEST, transaction=ident), echo)
+            last = turn and place == len(echoes) - 1
+            pause = end if last else min(end, time.monotonic() + timeout / (2 * len(echoes)))
+            while (left := pause - time.monotonic()) > 0:
+                found = channel.receive(left)
+                with suppress(stun.StunError, ValueError, struct.error, TypeError):
+                    told = stun.decode(found[1])
+                    if told.transaction in asked and (told.method, told.kind) == (stun.BINDING, stun.SUCCESS):
+                        if address := stun.mapped_address(told):
+                            return address
+    return None
+
+
+def _middle(ordered, part):
+    """The value below which `part` of the ordered ones are."""
+    place = (len(ordered) - 1) * part
+    low = int(place)
+    high = min(low + 1, len(ordered) - 1)
+    return ordered[low] + (ordered[high] - ordered[low]) * (place - low)
+
+
+class Direction:
+    """What came of the packets of one side."""
+
+    def __init__(self):
+        self.sent, self.came, self.jitter, self._last, self._lock = 0, {}, 0.0, None, threading.Lock()
+
+    def note(self, number, late):
+        with self._lock:
+            if number in self.came or late > LATE * 1000:
+                return
+            self.came[number] = late
+            if self._last is not None:              # RFC 3550, the unevenness as a phone counts it.
+                self.jitter += (abs(late - self._last) - self.jitter) / 16
+            self._last = late
+
+    def facts(self):
+        ordered = sorted(self.came.values())
         return dict(
-            ok=False, verdict='broken', mode='fallback_short',
-            inbound_blocked=True, fallback_used=True,
-            loss_pct=100.0 if isinstance(stats, dict) else None,
-            delay_ms=None, jitter_ms=None, spread_ms=None,
-            sent=int((stats or {}).get('sent') or 0), got=int((stats or {}).get('got') or 0),
-            bytes_total=0, duration_s=elapsed,
-        )
-    loss_pct = float(stats.get('loss_pct') or 0.0)
-    delay_ms = float(stats.get('delay_ms') or 0.0)
-    spread_ms = float(stats.get('spread_ms') or 0.0)
-    verdict = classify_trial(True, loss_pct, delay_ms, None, spread_ms)
-    return dict(
-        ok=True, verdict=verdict, mode='fallback_short',
-        inbound_blocked=True, fallback_used=True,
-        loss_pct=loss_pct, delay_ms=delay_ms, jitter_ms=None, spread_ms=spread_ms,
-        sent=int(stats.get('sent') or 0), got=int(stats.get('got') or 0),
-        bytes_total=int(stats.get('sent') or 0) * 64, duration_s=elapsed,
-    )
+            sent=self.sent, got=len(ordered), loss_pct=round(100 * (self.sent - len(ordered)) / self.sent, 1) if self.sent else None,
+            delay_ms=round(_middle(ordered, .5), 1) if ordered else None, jitter_ms=round(self.jitter, 1) if ordered else None,
+            spread_ms=round(_middle(ordered, .95) - _middle(ordered, .05), 1) if ordered else None)
 
 
-def run_trial_call(
-    port_a,
-    *,
-    login_a=None,
-    port_b=None,
-    login_b=None,
-    echoes=DISCOVERY_ECHOES,
-    duration=DEFAULT_DURATION,
-    interval=PACKET_INTERVAL,
-    payload_size=VOICE_PAYLOAD_BYTES,
-    max_bytes=MAX_TRAFFIC_BYTES,
-    handshake_timeout=HANDSHAKE_TIMEOUT,
-    tail=TAIL_WAIT,
-    on_progress=None,
-    stop_event=None,
-    can_offer_other=False,
-):
-    """Run a trial call through one or two SOCKS5 UDP ports, with honest fallback."""
-    two_servers = port_b is not None and (port_b != port_a or login_b != login_a)
-    mode = 'two_servers' if two_servers else 'one_server'
-    stream_a = udp_a = stream_b = udp_b = None
-    try:
-        stream_a, udp_a, relay_a = _open_socks_udp(port_a, login=login_a)
-        stream_b, udp_b, relay_b = _open_socks_udp(port_b if two_servers else port_a, login=login_b if two_servers else login_a)
-        addr_a = discover_reflexive(udp_a, relay_a, echoes=echoes, timeout=handshake_timeout)
-        if stop_event is not None and stop_event.is_set():
-            return dict(ok=False, cancelled=True, verdict='broken', mode=mode, fallback_used=False,
-                        inbound_blocked=False, offer_other=False, real_call_tried=False, honest_note='no_real_call')
-        addr_b = discover_reflexive(udp_b, relay_b, echoes=echoes, timeout=handshake_timeout) if addr_a is not None else None
-        if stop_event is not None and stop_event.is_set():
-            return dict(ok=False, cancelled=True, verdict='broken', mode=mode, fallback_used=False,
-                        inbound_blocked=False, offer_other=False, real_call_tried=False, honest_note='no_real_call')
-        if addr_a is None or addr_b is None:
-            result = _fallback_short_check(port_a, echoes=echoes, login=login_a)
-        else:
-            raw = run_voice_stream(
-                (udp_a, relay_a, addr_b),
-                (udp_b, relay_b, addr_a),
-                duration=duration,
-                interval=interval,
-                payload_size=payload_size,
-                max_bytes=max_bytes,
-                handshake_timeout=handshake_timeout,
-                tail=tail,
-                on_progress=on_progress,
-                stop_event=stop_event,
-            )
-            if raw.get('cancelled'):
-                return dict(raw, mode=mode, fallback_used=False, offer_other=False,
-                            real_call_tried=False, honest_note='no_real_call')
-            if raw.get('inbound_blocked'):
-                result = _fallback_short_check(port_a, echoes=echoes, login=login_a)
-                result['bytes_total'] = int(result.get('bytes_total') or 0) + int(raw.get('bytes_total') or 0)
+class Talk:
+    """Two channels that talk with each other, until `stop` is set or so many bytes have passed."""
+
+    def __init__(self, one, other, *, stop=None, most=MOST):
+        self.ends, self.stop, self.most = (one, other), stop or threading.Event(), most
+        self.bytes, self._trial, self._over = 0, os.urandom(8), threading.Event()
+        self._lock, self._heard = threading.Lock(), (threading.Event(), threading.Event())
+        self.ways = Direction(), Direction()        # What the first one has said, and what the second one has.
+
+    def _count(self, size):
+        with self._lock:
+            self.bytes += size + EXTRA if size else 0
+
+    def _pack(self, kind, side, number, size):
+        head = _HEAD.pack(_MARK, self._trial, kind + side, number, time.perf_counter_ns() // 1000)
+        return head + bytes(max(0, size - len(head)))
+
+    def _say(self, side, payload):
+        self._count(self.ends[side].send(payload))
+
+    def _listen(self, side):
+        """What this end hears comes from the other one."""
+        end = self.ends[side]
+        while not self._over.is_set():
+            try:
+                found = end.receive(.2)
+            except OSError:                         # Closed meanwhile.
+                return
+            if found is None or len(found[1]) < _HEAD.size:
+                continue
+            mark, trial, kind, number, at = _HEAD.unpack_from(found[1])
+            if mark != _MARK or trial != self._trial or kind % 2 == side:
+                continue
+            self._count(len(found[1]))
+            if kind < _DATA:
+                # Some servers show every receiver another address. Then the packet itself tells where the answer goes.
+                end.peer = found[0]
+                self._heard[side].set()
             else:
-                result = dict(raw, mode=mode, fallback_used=False)
+                self.ways[kind % 2].note(number, max(0.0, (time.perf_counter_ns() // 1000 - at) / 1000))
+
+    def run(self, seconds, *, meeting=MEETING, progress=None):
+        """Whether both have heard each other. What came of it is in `ways`."""
+        for end, other in zip(self.ends, reversed(self.ends)):
+            end.peer = other.address
+        threads = [threading.Thread(target=self._listen, args=(side,), name='unblock-trial', daemon=True) for side in (0, 1)]
+        for thread in threads:
+            thread.start()
+        try:
+            until, number = time.monotonic() + meeting, 0
+            while not all(heard.is_set() for heard in self._heard):
+                if time.monotonic() > until or self.stop.wait(.1 if number else 0):
+                    return False
+                for side in (0, 1):
+                    self._say(side, self._pack(_HELLO, side, number, _HEAD.size))
+                number += 1
+            began = time.perf_counter()
+            for number in range(int(seconds / EVERY)):
+                # A packet that is late goes out at once, so the whole does not get longer.
+                if (pause := began + number * EVERY - time.perf_counter()) > 0:
+                    time.sleep(pause)
+                if self.stop.is_set() or self.bytes + 4 * (VOICE + EXTRA) > self.most:
+                    break
+                for side in (0, 1):
+                    self.ways[side].sent += 1
+                    self._say(side, self._pack(_DATA, side, number, VOICE))
+                if progress is not None and number % 10 == 0:
+                    progress(time.perf_counter() - began)
+            self._last_ones(time.monotonic() + LATE)
+            return True
+        finally:
+            self._over.set()
+            for thread in threads:
+                thread.join(1)
+
+    def _last_ones(self, until):
+        while time.monotonic() < until and not self.stop.wait(.05) and any(
+                len(way.came) < way.sent for way in self.ways):
+            pass
+
+
+def _told(talk, mode):
+    """The worse one of both directions decides: a talk needs both."""
+    rows = [way.facts() for way in talk.ways]
+
+    def worst(name):
+        values = [row[name] for row in rows if row[name] is not None]
+        return max(values) if values else None
+    silent = not all(row['got'] for row in rows)
+    found = {name: worst(name) for name in ('loss_pct', 'delay_ms', 'jitter_ms', 'spread_ms')}
+    return dict(found, mode=mode, ways=rows, sent=sum(row['sent'] for row in rows), got=sum(row['got'] for row in rows),
+                verdict='broken' if silent else word(found['loss_pct'], found['delay_ms'], found['jitter_ms']))
+
+
+def short_check(port, login=None, echoes=None):
+    """Twenty questions to a public server, when nobody gets in from outside. The answers say less than a stream."""
+    stats = service_loss.probe_loss(port, echoes=echoes or service_loss.ECHOES, login=login)
+    if stats is None:
+        raise UnblockError('connection_failed')         # Not even the local port has taken the question.
+    found = dict(mode='short', loss_pct=stats['loss_pct'], delay_ms=None, jitter_ms=None, spread_ms=None,
+                 sent=stats['sent'], got=stats['got'], verdict='broken')
+    if stats['ok']:
+        found['delay_ms'], found['spread_ms'] = round(stats['delay_ms'] / 2, 1), stats['spread_ms']     # There and back.
+        found['verdict'] = word(stats['loss_pct'], found['delay_ms'], None)
+    return found
+
+
+def trial(port, login=None, *, guest=None, echoes=None, seconds=SECONDS, again=AGAIN, stop=None, progress=None, meeting=MEETING):
+    """The whole trial. `guest` is (port, login, line) of a second server, or None. Blocks.
+
+    `closed` in the answer: packets come back from whom they were sent to, but nobody gets in from outside.
+    """
+    stop, total, spent = stop or threading.Event(), seconds, 0
+    began = time.monotonic()
+
+    def address(channel):
+        if channel.address is None and not stop.is_set():
+            channel.address = discover_reflexive(channel.line, channel.relay, echoes)
+        return channel.address
+
+    def talk(other, seconds):
+        nonlocal spent
+        found = Talk(mine, other, stop=stop, most=MOST - spent)
+        # The second, shorter stream leaves the bar where it is: at its end.
+        met = found.run(seconds, meeting=meeting, progress=progress and (
+            lambda done: progress(min(done, total) if seconds == total else total, total)))
+        spent += found.bytes
+        return found if met and not stop.is_set() else None
+
+    def result(found, **more):
+        return dict(found, closed=False, bytes_total=spent, seconds=round(time.monotonic() - began, 1), **more)
+
+    channels = []
+    try:
+        mine = open_channel(port, login)
+        channels.append(mine)
+        known, best = address(mine) is not None, None
+        if known and guest is not None:
+            with suppress(OSError):                     # The second server says nothing about the first one.
+                channels.append(theirs := open_channel(*guest))
+                if address(theirs) and (met := talk(theirs, seconds)):
+                    best = _told(met, 'two_servers')
+                    if best['verdict'] == 'clean':
+                        return result(best)
+        if known and not stop.is_set():
+            # Without a second server, or to know whose fault it is: a bad second one must not be held against this one.
+            channels.append(second := open_channel(port, login))
+            if address(second) and (met := talk(second, seconds if best is None else again)):
+                alone = _told(met, 'one_server')
+                if best is None or _order(alone) < _order(best):
+                    best = alone
+        if best is not None:
+            return result(best)
+        if stop.is_set():
+            raise UnblockError('cancelled')
+        found = result(short_check(port, login, echoes))
+        found['closed'] = found['got'] > 0
+        return found
     except OSError:
-        if stop_event is not None and stop_event.is_set():
-            return dict(ok=False, cancelled=True, verdict='broken', mode=mode, fallback_used=False,
-                        inbound_blocked=False, offer_other=False, real_call_tried=False, honest_note='no_real_call')
-        result = _fallback_short_check(port_a, echoes=echoes, login=login_a)
+        raise UnblockError('connection_failed') from None
     finally:
-        for sock in (udp_a, stream_a, udp_b, stream_b):
-            if sock is not None:
-                with suppress(OSError):
-                    sock.close()
-
-    verdict = result.get('verdict', 'broken')
-    result['offer_other'] = bool(can_offer_other and verdict in ('rough', 'broken'))
-    result['real_call_tried'] = False
-    result['honest_note'] = 'no_real_call'
-    return result
+        for channel in channels:
+            channel.close()
 
 
-@job('calls.trial', key='calls', duration=(float, DEFAULT_DURATION), two_servers=(bool, True))
-async def calls_trial(service, job, duration, two_servers):
-    """Run the 10-second trial voice call through the current server (and a spare when possible)."""
-    from ..nodes.profile import carries_udp, proven
+def _order(found):
+    return ('clean', 'rough', 'broken').index(found['verdict']), found['loss_pct'] if found['loss_pct'] is not None else 100
+
+
+async def _second(service, session, current):
+    """The best other server for the far end: one that works, carries datagrams and is allowed to carry anything."""
+    from . import purpose as service_purpose
+    if not service_purpose.may_choose(service):
+        return None
+    here = service.find(current)
+    nodes = [node for node in service_purpose.working(service, session) if node.key[:16] != current and node.server != here.server]
+    nodes = [node for node in nodes if service_purpose.talks(service, node)]
+    found = await service_purpose.permitted(service, nodes[:4])
+    return found[0] if found else None
+
+
+@job('calls.trial', key='calls', two_servers=(bool, True))
+async def calls_trial(service, job, two_servers):
+    """Ten seconds of voice through the server in use. `offer_other`: another one could be tried."""
+    from . import purpose as service_purpose
     connection, truth = service.connection, service.truth
     session = connection.session
-    if (session is None or connection.settings.get('chain') or connection.settings.get('without_server')
-            or connection.settings.get('mode') == 'blocked'):
+    state = session.state() if session is not None else {}
+    if not state.get('current') or connection.settings.get('without_server'):
         raise UnblockError('not_running')
-    state = session.state()
-    current = state.get('current')
-    if not current:
-        raise UnblockError('not_running')
-    dur = max(MIN_DURATION, min(MAX_DURATION, float(duration)))
-    from . import purpose as service_purpose
-    can_switch = (
-        not connection.settings.get('pairs')
-        and not service_purpose._shield_active(service)
-        and not service.private.get('selected')
-        and connection.settings.get('strategy') != 'manual'
-    )
-    login_a = session.credentials() if hasattr(session, 'credentials') else None
-    second_node = None
-    working = [row for row in state.get('nodes', ()) if row.get('code') is None and row['id'] != current['id']]
-    can_offer_other = bool(can_switch and len(working) >= 1)
-    if two_servers and can_switch and working:
-        checked_only = bool(service.options().get('checked_only'))
-        candidate_nodes = []
-        for row in sorted(working, key=lambda item: item.get('delay') or 9999):
-            with suppress(UnblockError):
-                node = service.find(row['id'])
-                if not carries_udp(node):
-                    continue
-                if checked_only and not proven(node):
-                    continue
-                if (hasattr(session, 'permitted') and hasattr(session, '_options')
-                        and not session.permitted(node, session._options)):
-                    continue
-                candidate_nodes.append(node)
-        if candidate_nodes:
-            permitted_nodes = await blocking(service_purpose._filter_exits, service, candidate_nodes)
-            if permitted_nodes:
-                second_node = permitted_nodes[0]
+    if not truth._asks(connection.settings):
+        raise UnblockError('invalid_mode')          # Only listed sites go through the server, so this would go past it.
+    current, network, stop = state['current']['id'], service.network(), threading.Event()
+    login, other = session.credentials(), await _second(service, session, current) if two_servers else None
 
-    stop_event = threading.Event()
-    job.progress(0, int(dur * 100))
+    def progress(done, total):
+        job.progress(int(done * 10), int(total * 10))
 
-    async def monitor_stop():
-        while not stop_event.is_set():
-            if job.stopped():
-                stop_event.set()
-                break
-            await asyncio.sleep(0.1)
+    def beside(line):
+        def ask(rows):
+            guest = next(((port, (user, password), line) for way, port, user, password in rows if way[0].key == other.key), None)
+            return trial(session.port, login, guest=guest, stop=stop, progress=progress)
+        return session.beside([(other,)], ask, {other.key: line})
 
-    watcher = asyncio.ensure_future(monitor_stop())
+    async def watch():
+        while not job.stopped():
+            await asyncio.sleep(.1)
+        stop.set()
+    job.progress(0, int(SECONDS * 10))
+    watcher, line = asyncio.ensure_future(watch()), None
     try:
-        if second_node is not None and hasattr(session, 'beside'):
-            def ask_guest(rows):
-                if not rows:
-                    return run_trial_call(
-                        session.port,
-                        login_a=login_a,
-                        duration=dur,
-                        on_progress=job.progress,
-                        stop_event=stop_event,
-                        can_offer_other=can_offer_other,
-                    )
-                _, port_b, user_b, pass_b = rows[0]
-                return run_trial_call(
-                    session.port,
-                    login_a=login_a,
-                    port_b=port_b,
-                    login_b=(user_b, pass_b),
-                    duration=dur,
-                    on_progress=job.progress,
-                    stop_event=stop_event,
-                    can_offer_other=can_offer_other,
-                )
-            result = await blocking(session.beside, [(second_node,)], ask_guest)
-            if result is None:
-                raise UnblockError('cancelled')
-        else:
-            result = await blocking(
-                run_trial_call,
-                session.port,
-                login_a=login_a,
-                duration=dur,
-                on_progress=job.progress,
-                stop_event=stop_event,
-                can_offer_other=can_offer_other,
-            )
+        found = None
+        if other is not None:
+            line = own_line()
+            found = await blocking(beside, line)        # None: the connection was changed meanwhile.
+        if found is None and not stop.is_set():
+            found = await blocking(trial, session.port, login, stop=stop, progress=progress)
     finally:
-        stop_event.set()
+        stop.set()
         watcher.cancel()
-        with suppress(asyncio.CancelledError):
-            await watcher
-
-    if result.get('cancelled') or job.stopped():
-        raise UnblockError('cancelled')
-    truth.record_trial((current['id'], service.network()), result)
-    job.progress(int(dur * 100), int(dur * 100))
-    return result
+        if line is not None:
+            line.close()
+    now = session.state()['current'] if connection.session is session else None
+    if found is None or job.stopped() or not now or now['id'] != current:
+        raise UnblockError('cancelled')                 # It belongs to a server that is not in use any more.
+    offer = found['verdict'] != 'clean' and service_purpose.may_choose(service) and any(
+        node.key[:16] != current and service_purpose.talks(service, node) for node in service_purpose.working(service, session))
+    found.update(offer_other=offer, real_call_tried=False)
+    truth.record_trial((current, network), found)
+    return found

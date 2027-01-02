@@ -1,387 +1,501 @@
 #!/usr/bin/env python3
-"""Proof script for package `calls` (v4.8.0) on a disposable Linux GitHub runner.
+"""Calls, video and games through five real servers, on a disposable Linux machine.
 
-Creates isolated Linux network namespaces (`ip netns`) with `tc` (`tbf`/`netem`)
-impairments and `nft` UDP drop rules representing four fake servers:
-  - srv_a: fast TCP (20 Mbit/s), UDP blocked
-  - srv_b: slow TCP (1 Mbit/s), clean UDP (15 ms one-way, 0% loss)
-  - srv_c: medium TCP (8 Mbit/s), lossy UDP (20 ms one-way, 12% loss)
-  - srv_d: fast TCP (15 Mbit/s), clean UDP (12 ms one-way, 0% loss)
+A small internet of network namespaces: one with the sites and the STUN servers, one for each VPN server, one for the
+person and one for a friend. Each VPN server is the pinned core, and its cable has a speed, a delay and a loss that are
+set here. So the numbers of the program can be compared with the truth, and it is the whole program that runs: the
+service, the session, the core and the datagrams through it. Nothing leaves the machine.
 
-Spawns lightweight HTTP + STUN/UDP echo servers inside each namespace and proves:
-  1. Measured video kbps, UDP delay, spread and loss match the configured `tc` rules.
-  2. Python `service.purpose` selects `video -> srv_a`, `calls -> srv_d`, `games -> srv_d`
-     from those real measurements, and Android Go engine tests (`task.go`/`loss.go`) pass.
-  3. Two headless Chromium instances with fake microphones establish a WebRTC audio
-     call and exchange audio RTP packets (`RTCPeerConnection.getStats()`).
-  4. Passive slow-download watcher: a server throttled to 1 Mbit/s triggers the faster-server
-     offer once without breaking the download; when the client link itself is throttled to
-     1 Mbit/s (all servers measured ~1 Mbit/s), no offer appears.
+    sudo GITHUB_ACTIONS=true python3 packaging/native_checks/calls_linux.py --core DATA --out report.json
 
-Refuses to run outside `GITHUB_ACTIONS=true` and cleans up every namespace and server on exit.
+Needs root, iproute2, nftables and openssl. With `--go TEST_BINARY` the core of the Android app chooses among the same
+servers. With `--chromium` a browser talks through the VPN with a browser at the friend. DATA is a folder where
+`python -m proxy_workbench.vpn_distribution` installed the core. The check refuses to run outside GitHub Actions.
 """
 from __future__ import annotations
 
+import argparse
+import base64
+from collections import defaultdict
+from contextlib import suppress
+import http.server
 import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import socket
+import socketserver
+import ssl
 import struct
 import subprocess
 import sys
+import tempfile
 import threading
 import time
-from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from proxy_workbench.unblock.connection import runtime_spare  # noqa: E402
-from proxy_workbench.unblock.service import purpose as service_purpose  # noqa: E402
-from proxy_workbench.unblock.service import test_call as service_test_call  # noqa: E402
-from proxy_workbench.unblock.ways import stun  # noqa: E402
+LIMIT = 1500
+NET, ME, FRIEND = 'pwbcnet', 'pwbcme', 'pwbcfriend'
+SITE, MINE, THEIRS = '9.9.9.1', '9.9.9.100', '9.9.9.50'
+#: The resolvers that the core asks. All names lead to `SITE`.
+RESOLVERS = '1.1.1.1', '8.8.8.8', '9.9.9.9'
+PORT, SECRET = 8388, 'only-for-this-check'
+#: kbit/s, one way in ms, loss of datagrams in one direction in percent, whether datagrams pass at all, whether
+#: somebody from outside may begin. `near` answers first, so everybody gets it who wants nothing special.
+SERVERS = dict(
+    near=dict(ip='9.9.9.11', rate=1000, delay=4, loss=0, udp=False, opened=True),
+    wide=dict(ip='9.9.9.12', rate=30000, delay=12, loss=5, udp=True, opened=True),
+    calm=dict(ip='9.9.9.13', rate=8000, delay=8, loss=0, udp=True, opened=True),
+    far=dict(ip='9.9.9.14', rate=8000, delay=45, loss=0, udp=True, opened=True),
+    shut=dict(ip='9.9.9.15', rate=8000, delay=20, loss=0, udp=True, opened=False))
+EXPECTED = dict(video='wide', calls='calm', games='calm')
 
-NS_PREFIX = 'pwbcall_'
-HTTP_PORT = 18080
-STUN_PORT = 13478
-SERVERS = {
-    'srv_a': dict(ip='10.91.1.2', client_ip='10.91.1.1', rate='20mbit', delay='15ms', loss='0%', udp_blocked=True),
-    'srv_b': dict(ip='10.91.2.2', client_ip='10.91.2.1', rate='1mbit', delay='15ms', loss='0%', udp_blocked=False),
-    'srv_c': dict(ip='10.91.3.2', client_ip='10.91.3.1', rate='8mbit', delay='20ms', loss='12%', udp_blocked=False),
-    'srv_d': dict(ip='10.91.4.2', client_ip='10.91.4.1', rate='15mbit', delay='12ms', loss='0%', udp_blocked=False),
-}
 
-_FAKE_SERVER_CODE = r'''
-import http.server, socket, struct, sys, threading
+def run(*command, check=True, **options):
+    result = subprocess.run(command, capture_output=True, text=True, timeout=120, **options)
+    if check and result.returncode:
+        raise RuntimeError(f'{" ".join(command)[:200]} failed: {result.stdout[-1500:]}{result.stderr[-1500:]}')
+    return result.stdout
 
-bind_ip, http_port, stun_port = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-MAGIC = b'\x21\x12\xa4\x42'
 
-class Handler(http.server.BaseHTTPRequestHandler):
-    def log_message(self, *_):
-        return
-    def do_GET(self):
-        size = 512 * 1024
-        if 'bytes=' in self.path:
+def role(space, *args, **options):
+    return subprocess.Popen(['ip', 'netns', 'exec', space, sys.executable, str(Path(__file__).resolve()), *args], **options)
+
+
+def say(text):
+    print(f'{time.strftime("%H:%M:%S")} {text}', file=sys.stderr, flush=True)
+
+
+def require(found, text, *more):
+    if not found:
+        raise AssertionError(f'{text}: {more}')
+
+
+# ---------------------------------------------------------------- the small internet
+
+def spaces():
+    return NET, ME, FRIEND, *(f'pwbc{name}' for name in SERVERS)
+
+
+def shape(space, peer, rate, delay):
+    """The same in both directions of one cable. A queue of half a second, as in a usual router."""
+    limit = str(max(40, int(rate * 1000 / 8 / 1500 * .5)))
+    for where, card in ((space, 'eth0'), (NET, peer)):
+        run('ip', 'netns', 'exec', where, 'tc', 'qdisc', 'replace', 'dev', card, 'root', 'netem',
+            'delay', f'{delay}ms', 'rate', f'{rate}kbit', 'limit', limit)
+
+
+def network():
+    for space in spaces():
+        run('ip', 'netns', 'add', space)
+        run('ip', '-n', space, 'link', 'set', 'lo', 'up')
+        folder = Path('/etc/netns', space)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / 'resolv.conf').write_text(f'nameserver {SITE}\n')
+    run('ip', '-n', NET, 'link', 'add', 'br0', 'type', 'bridge')
+    run('ip', '-n', NET, 'link', 'set', 'br0', 'up')
+    run('ip', '-n', NET, 'address', 'add', SITE + '/24', 'dev', 'br0')
+    for address in RESOLVERS:
+        run('ip', '-n', NET, 'address', 'add', address + '/32', 'dev', 'br0')
+    for space, address in ((ME, MINE), (FRIEND, THEIRS), *((f'pwbc{name}', row['ip']) for name, row in SERVERS.items())):
+        peer = 'v-' + space[4:]
+        run('ip', '-n', NET, 'link', 'add', peer, 'type', 'veth', 'peer', 'name', 'eth0', 'netns', space)
+        run('ip', '-n', NET, 'link', 'set', peer, 'master', 'br0', 'up')
+        run('ip', '-n', space, 'link', 'set', 'eth0', 'up')
+        run('ip', '-n', space, 'address', 'add', address + '/24', 'dev', 'eth0')
+        run('ip', '-n', space, 'route', 'add', 'default', 'via', SITE)
+    for name, row in SERVERS.items():
+        space = f'pwbc{name}'
+        shape(space, 'v-' + space[4:], row['rate'], row['delay'])
+        rules = []
+        if not row['udp']:
+            rules += ['add rule inet t in iifname "eth0" meta l4proto udp drop', 'add rule inet t out oifname "eth0" meta l4proto udp drop']
+        if row['loss']:
+            # Only what travels between the person and this server, so the loss of one direction is the number above.
+            rules += [f'add rule inet t in udp dport {PORT} numgen random mod 1000 < {row["loss"] * 10} drop',
+                      f'add rule inet t out udp sport {PORT} numgen random mod 1000 < {row["loss"] * 10} drop']
+        if not row['opened']:
+            # As behind a strict firewall: whoever was not asked first gets nothing in, also from this machine itself.
+            rules += [f'add rule inet t in meta l4proto udp udp dport != {PORT} ct state new drop']
+        script = ['add table inet t', 'add chain inet t in { type filter hook input priority 0; }',
+                  'add chain inet t out { type filter hook output priority 0; }', *rules]
+        run('ip', 'netns', 'exec', space, 'nft', '-f', '-', input='\n'.join(script) + '\n')
+
+
+def names():
+    """Every name that the program may ask in this check."""
+    from proxy_workbench.proxies.checks import ai_services
+    from proxy_workbench.unblock.diagnosis.blocked_sites import SITES, SPARE
+    from proxy_workbench.unblock.service.one_site.fit_more import CALL_APPS
+    found = {*SITES, *SPARE, 'speed.cloudflare.com', 'cachefly.cachefly.net', 'www.cloudflare.com', 'www.gstatic.com',
+             *(host for spec in CALL_APPS for host, *_ in spec.signal_targets)}
+    for site in ai_services.expand('ai'):
+        found.update(ai_services.hosts(site))
+    return sorted(name for name in found if not name[-1].isdigit())
+
+
+def certificates(folder):
+    """An authority that this machine trusts for the time of the check, and one certificate for all names."""
+    authority, key = folder / 'ca.pem', folder / 'key.pem'
+    run('openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=pwb calls check',
+        '-keyout', str(folder / 'ca.key'), '-out', str(authority), '-addext', 'basicConstraints=critical,CA:TRUE')
+    run('openssl', 'req', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=site', '-keyout', str(key), '-out', str(folder / 'site.csr'))
+    known = [*(f'DNS:{name}' for name in names()), *(f'IP:{address}' for address in (SITE, *RESOLVERS))]
+    (folder / 'more').write_text('subjectAltName=' + ','.join(known) + '\nbasicConstraints=CA:FALSE\n')
+    run('openssl', 'x509', '-req', '-in', str(folder / 'site.csr'), '-CA', str(authority), '-CAkey', str(folder / 'ca.key'),
+        '-CAcreateserial', '-days', '2', '-extfile', str(folder / 'more'), '-out', str(folder / 'site.pem'))
+    shutil.copy(authority, '/usr/local/share/ca-certificates/pwb-calls-check.crt')
+    run('update-ca-certificates')
+
+
+def answer_name(question):
+    """Every name of the small internet is at the same address. Nothing has an IPv6 address."""
+    end = 12
+    while question[end]:
+        end += question[end] + 1
+    asked = question[12:end + 5]
+    kind, = struct.unpack('!H', question[end + 1:end + 3])
+    found = b'\xc0\x0c\0\1\0\1\0\0\0\x3c\0\4' + socket.inet_aton(SITE) if kind == 1 else b''
+    return question[:2] + b'\x81\x80\0\1' + struct.pack('!H', bool(found)) + b'\0\0\0\0' + asked + found
+
+
+def site(folder, log):
+    """The sites, the resolvers and the STUN servers of this internet. Each question is noted with who has asked."""
+    lock, notes = threading.Lock(), open(log, 'a', buffering=1)
+
+    def note(**row):
+        with lock:
+            notes.write(json.dumps(dict(at=round(time.time(), 2), **row)) + '\n')
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        protocol_version = 'HTTP/1.1'
+
+        def log_message(self, *_):
+            pass
+
+        def told(self, status, kind, body, **more):
+            self.send_response(status)
+            for name, value in {'Content-Type': kind, 'Content-Length': str(len(body)), **more}.items():
+                self.send_header(name, value)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def stream(self, size, kbps=None, status=200):
+            self.send_response(status)
+            self.send_header('Content-Type', 'application/octet-stream')
+            self.send_header('Content-Length', str(size))
+            self.end_headers()
+            sent, began = 0, time.monotonic()
             try:
-                size = max(1, min(1_000_000, int(self.path.split('bytes=', 1)[1].split('&', 1)[0])))
-            except ValueError:
-                pass
-        self.send_response(200)
-        self.send_header('Content-Type', 'application/octet-stream')
-        self.send_header('Content-Length', str(size))
-        self.end_headers()
-        chunk = b'x' * 32768
-        left = size
-        while left > 0:
-            take = min(len(chunk), left)
-            try:
-                self.wfile.write(chunk[:take])
-            except BrokenPipeError:
-                break
-            left -= take
+                while sent < size:
+                    part = min(4096 if kbps else 32768, size - sent)
+                    self.wfile.write(b'x' * part)
+                    sent += part
+                    if kbps and (ahead := sent * 8 / kbps / 1000 - (time.monotonic() - began)) > 0:
+                        time.sleep(ahead)
+            except OSError:
+                self.close_connection = True
+            note(kind='load', ip=self.client_address[0], path=self.path[:40], sent=sent, whole=sent == size)
 
-def stun_loop():
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.bind((bind_ip, stun_port))
-    while True:
-        data, client = sock.recvfrom(2048)
-        if len(data) >= 20 and data[0:2] == b'\x00\x01' and data[4:8] == MAGIC:
-            tx = data[8:20]
-            ip_bytes = socket.inet_aton(client[0])
-            xport = client[1] ^ 0x2112
-            xip = bytes(a ^ b for a, b in zip(ip_bytes, MAGIC))
-            attr = struct.pack('!HHBBH', 0x0020, 8, 0, 1, xport) + xip
-            reply = struct.pack('!HH', 0x0101, len(attr)) + MAGIC + tx + attr
-            sock.sendto(reply, client)
+        def do_GET(self):
+            path, _, query = self.path.partition('?')
+            values = dict(part.partition('=')[::2] for part in query.split('&'))
+            if path == '/generate_204':
+                return self.told(204, 'text/plain', b'')
+            if path == '/cdn-cgi/trace':
+                return self.told(200, 'text/plain', f'ip={self.client_address[0]}\nloc=DE\nwarp=off\n'.encode())
+            if path == '/dns-query':
+                text = values.get('dns', '')
+                return self.told(200, 'application/dns-message', answer_name(base64.urlsafe_b64decode(text + '=' * (-len(text) % 4))))
+            if path == '/__down':
+                return self.stream(int(values['bytes']))
+            if path == '/50mb.test':
+                first, _, last = self.headers.get('Range', 'bytes=0-49999999').partition('=')[2].partition('-')
+                return self.stream(int(last) - int(first) + 1, status=206)
+            if path == '/file':                     # What a person downloads, `kbps` when the site itself is slow.
+                return self.stream(int(values['bytes']), int(values['kbps']) if 'kbps' in values else None)
+            return self.told(200, 'text/html', b'<!doctype html><title>A site</title><p>Hello')
 
-threading.Thread(target=stun_loop, daemon=True).start()
-http.server.ThreadingHTTPServer((bind_ip, http_port), Handler).serve_forever()
-'''
+        def do_HEAD(self):
+            self.send_response(200)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
 
+        def do_POST(self):
+            body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
+            if self.path.startswith('/dns-query'):
+                return self.told(200, 'application/dns-message', answer_name(body))
+            self.told(404, 'text/plain', b'')
 
-def _run(*cmd, check=True):
-    return subprocess.run(cmd, check=check, capture_output=True, text=True)
+    class Server(http.server.ThreadingHTTPServer):
+        daemon_threads, request_queue_size = True, 128
 
+        def handle_error(self, *_):
+            pass
 
-def _cleanup(procs=None):
-    for proc in procs or ():
-        if proc.poll() is None:
-            proc.terminate()
-            try:
-                proc.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-    for idx, name in enumerate(SERVERS, start=1):
-        _run('ip', 'netns', 'del', f'{NS_PREFIX}{name}', check=False)
-        _run('ip', 'link', 'del', f'pwbh{idx}', check=False)
+    class Secure(Server):
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 
+        def get_request(self):
+            sock, address = super().get_request()
+            return self.context.wrap_socket(sock, server_side=True, do_handshake_on_connect=False), address
 
-def _setup_namespaces():
-    for idx, (name, cfg) in enumerate(SERVERS.items(), start=1):
-        ns = f'{NS_PREFIX}{name}'
-        host_if = f'pwbh{idx}'
-        ns_if = f'pwbn{idx}'
-        _run('ip', 'netns', 'add', ns)
-        _run('ip', 'link', 'add', host_if, 'type', 'veth', 'peer', 'name', ns_if)
-        _run('ip', 'link', 'set', ns_if, 'netns', ns)
-        _run('ip', 'addr', 'add', f"{cfg['client_ip']}/24", 'dev', host_if)
-        _run('ip', 'link', 'set', host_if, 'up')
-        _run('ip', 'netns', 'exec', ns, 'ip', 'link', 'set', 'lo', 'up')
-        _run('ip', 'netns', 'exec', ns, 'ip', 'addr', 'add', f"{cfg['ip']}/24", 'dev', ns_if)
-        _run('ip', 'netns', 'exec', ns, 'ip', 'link', 'set', ns_if, 'up')
-        _run(
-            'ip', 'netns', 'exec', ns,
-            'tc', 'qdisc', 'add', 'dev', ns_if, 'root', 'handle', '1:',
-            'netem', 'delay', cfg['delay'], 'loss', cfg['loss'],
-        )
-        _run(
-            'ip', 'netns', 'exec', ns,
-            'tc', 'qdisc', 'add', 'dev', ns_if, 'parent', '1:', 'handle', '10:',
-            'tbf', 'rate', cfg['rate'], 'burst', '128kbit', 'latency', '400ms',
-        )
-        if cfg['udp_blocked']:
-            _run('ip', 'netns', 'exec', ns, 'nft', 'add', 'table', 'inet', 'pwbdrop')
-            _run(
-                'ip', 'netns', 'exec', ns, 'nft', 'add', 'chain', 'inet', 'pwbdrop', 'input',
-                '{ type filter hook input priority 0; policy accept; }',
-            )
-            _run('ip', 'netns', 'exec', ns, 'nft', 'add', 'rule', 'inet', 'pwbdrop', 'input', 'udp', 'drop')
+    def stun(address, port):
+        from proxy_workbench.unblock.ways import stun as words
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as line:
+            line.bind((address, port))
+            while True:
+                data, client = line.recvfrom(2048)
+                with suppress(Exception):
+                    asked = words.decode(data)
+                    if (asked.method, asked.kind) == (words.BINDING, words.REQUEST):
+                        note(kind='stun', ip=client[0], port=client[1])
+                        line.sendto(words.encode(words.BINDING, words.SUCCESS, [
+                            (words.ATTR_MAPPED_ADDRESS, words.encode_address(*client, asked.transaction))],
+                            transaction=asked.transaction), client)
 
+    class Names(socketserver.BaseRequestHandler):
+        def handle(self):
+            data, line = self.request
+            line.sendto(answer_name(data), self.client_address)
 
-def _spawn_servers():
-    procs = []
-    for name, cfg in SERVERS.items():
-        ns = f'{NS_PREFIX}{name}'
-        proc = subprocess.Popen(
-            ['ip', 'netns', 'exec', ns, sys.executable, '-c', _FAKE_SERVER_CODE, cfg['ip'], str(HTTP_PORT), str(STUN_PORT)],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        procs.append(proc)
-    time.sleep(0.5)
-    return procs
+    Secure.context.load_cert_chain(Path(folder) / 'site.pem', Path(folder) / 'key.pem')
+    workers = [Server(('0.0.0.0', 80), Handler).serve_forever, Secure(('0.0.0.0', 443), Handler).serve_forever]
+    socketserver.ThreadingUDPServer.allow_reuse_address = True
+    workers += [socketserver.ThreadingUDPServer((address, 53), Names).serve_forever for address in (SITE, *RESOLVERS)]
+    for number in (3478, 19302):
+        workers.append(lambda number=number: stun(SITE, number))
+    for work in workers:
+        threading.Thread(target=work, daemon=True).start()
+    print('ready', flush=True)
+    signal.pause()
 
 
-def _measure_udp_direct(ip, port, *, probes=25, timeout=0.25):
-    samples = []
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-        sock.settimeout(timeout)
-        for _ in range(probes):
-            tx = os.urandom(12)
-            req = stun.encode(stun.BINDING, stun.REQUEST, transaction=tx)
-            t0 = time.monotonic()
-            sock.sendto(req, (ip, port))
-            try:
-                data, _ = sock.recvfrom(2048)
-                msg = stun.decode(data)
-                if msg.transaction == tx and (msg.method, msg.kind) == (stun.BINDING, stun.SUCCESS):
-                    samples.append(max(1, int(round((time.monotonic() - t0) * 1000))))
-            except (TimeoutError, OSError, stun.StunError):
-                pass
-            time.sleep(0.02)
-    if not samples:
-        return dict(udp_ms=0, spread_ms=-1, loss_pct=100)
-    ordered = sorted(samples)
-    got = len(ordered)
-    loss_pct = min(100, max(0, ((probes - got) * 100 + probes // 2) // probes))
-    return dict(
-        udp_ms=ordered[got // 2],
-        spread_ms=max(0, ordered[-1] - ordered[0]),
-        loss_pct=loss_pct,
-    )
+def server_config():
+    """The pinned core as a VPN server. It sends what it gets to the small internet."""
+    return json.dumps({
+        'mode': 'rule', 'allow-lan': True, 'ipv6': False, 'log-level': 'warning', 'find-process-mode': 'off',
+        'geo-auto-update': False, 'tun': {'enable': False}, 'profile': {'store-selected': False},
+        'dns': {'enable': True, 'ipv6': False, 'nameserver': [SITE], 'default-nameserver': [SITE]},
+        'listeners': [dict(name='ss', type='shadowsocks', listen='0.0.0.0', port=PORT, cipher='aes-256-gcm', password=SECRET, udp=True)],
+        'rules': ['MATCH,DIRECT']}).encode()
 
 
-def _measure_namespaces():
-    metrics = {}
-    for name, cfg in SERVERS.items():
-        url = f"http://{cfg['ip']}:{HTTP_PORT}/__down?bytes={{bytes}}"
-        kbps = service_purpose.measure_video(
-            None,
-            sources=((url, False),),
-            limit_bytes=512 * 1024,
-            timeout=5.0,
-            allow_loopback_http=True,
-        )
-        udp = _measure_udp_direct(cfg['ip'], STUN_PORT, probes=25)
-        metrics[name] = dict(kbps=kbps, **udp)
-    assert metrics['srv_a']['loss_pct'] == 100, metrics['srv_a']
-    assert metrics['srv_b']['kbps'] < 2500, metrics['srv_b']
-    assert metrics['srv_a']['kbps'] > 5000, metrics['srv_a']
-    assert metrics['srv_d']['udp_ms'] > 0 and metrics['srv_d']['loss_pct'] <= 5, metrics['srv_d']
-    assert metrics['srv_c']['loss_pct'] >= 1, metrics['srv_c']
-    return metrics
+def links():
+    account = base64.urlsafe_b64encode(f'aes-256-gcm:{SECRET}'.encode()).decode().rstrip('=')
+    return {name: f'ss://{account}@{row["ip"]}:{PORT}#{name}' for name, row in SERVERS.items()}
 
 
-def _check_parity(metrics):
-    candidates = ['srv_a', 'srv_b', 'srv_c', 'srv_d']
-    expected = {'video': 'srv_a', 'calls': 'srv_d', 'games': 'srv_d'}
-    picked = {}
-    for target, exp in expected.items():
-        ordered, matched = service_purpose.rank_candidates(target, candidates, metrics)
-        assert matched and ordered[0] == exp, f'{target}: got {ordered[0]} expected {exp} metrics={metrics}'
-        picked[target] = ordered[0]
-    go_dir = ROOT / 'native' / 'android-vpn' / 'engine'
-    go_bin = shutil.which('go')
-    go_ok = False
-    if go_bin and go_dir.is_dir():
-        res = subprocess.run(
-            [go_bin, 'test', '-v', '-run', 'TestTask|TestPilotKeepsTask|TestChosenPairsForTask|TestLoss', '.'],
-            cwd=go_dir,
-            capture_output=True,
-            text=True,
-            timeout=180,
-            check=False,
-        )
-        assert res.returncode == 0, res.stdout + res.stderr
-        go_ok = True
-    return {'python_picked': picked, 'go_parity_tests_passed': go_ok}
+class Notes:
+    """What the sites have seen since `mark`."""
+
+    def __init__(self, path):
+        self.path, self.names = Path(path), {row['ip']: name for name, row in SERVERS.items()} | {MINE: 'me', THEIRS: 'friend'}
+        self.mark()
+
+    def mark(self):
+        self.at = self.path.stat().st_size if self.path.exists() else 0
+
+    def rows(self, kind):
+        with open(self.path) as stream:
+            stream.seek(self.at)
+            return [row for row in map(json.loads, stream.read().splitlines()) if row['kind'] == kind]
+
+    def loads(self, path='/__down'):
+        found = defaultdict(int)
+        for row in self.rows('load'):
+            if row['path'].startswith(path):
+                found[self.names.get(row['ip'], row['ip'])] += row['sent']
+        return dict(found)
+
+    def asked(self):
+        found = defaultdict(int)
+        for row in self.rows('stun'):
+            found[self.names.get(row['ip'], row['ip'])] += 1
+        return dict(found)
 
 
-def _check_faster_offer(metrics):
-    class Harness(runtime_spare.Spare):
-        def __init__(self, measured_map):
-            self._lock = threading.RLock()
-            self._core = SimpleNamespace(controller=SimpleNamespace(datagrams=lambda: {}))
-            self._state = 'on'
-            self._epoch = 1
-            self._reloads = 0
-            self._current = 'srv_b'
-            self._options = SimpleNamespace(strategy='auto', game_mode=False, chain=(), pairs=(), proving='')
-            self._metered = False
-            self._chosen = None
-            self._measured_map = measured_map
-            cur = SimpleNamespace(key='b' * 64, name='srv_b', source='personal', server='10.91.2.2', kind='vless', security='tls', options={})
-            spare = SimpleNamespace(key='d' * 64, name='srv_d', source='personal', server='10.91.4.2', kind='vless', security='tls', options={})
-            self._nodes = {'srv_b': cur, 'srv_d': spare}
-            self._spares = [spare]
-            self._forget_doubts()
+# ---------------------------------------------------------------- the computer of the person
 
-        def _node(self, name):
-            return self._nodes.get(name)
+class Person:
+    """The program as the window uses it: requests to the service, and nothing else unless a check says so."""
 
-        def _sealed_keys(self):
-            return set()
+    def __init__(self, folder, core, log, names=tuple(SERVERS)):
+        from proxy_workbench.unblock.service import service
+        self.home = Path(tempfile.mkdtemp(dir=folder))
+        shutil.copytree(Path(core), self.home, dirs_exist_ok=True, symlinks=True)
+        self.service, self.notes = service.Service(self.home), Notes(log)
+        self.act('add', text='\n'.join(links()[name] for name in names))
 
-        def _manual(self):
-            return False
+    def act(self, action, **fields):
+        reply = self.service.act({'action': action, **fields})
+        require(reply.get('ok'), f'{action} was refused', reply)
+        return reply
 
-        def _others(self, name):
-            return {n.name: n for n in self._spares}
+    def view(self):
+        return self.act('state')
 
-        def permitted(self, node, options):
-            return True
+    def wait(self, what, seconds, text):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if found := what():
+                return found
+            time.sleep(.2)
+        view = self.view()
+        raise AssertionError(f'{text}: {json.dumps(dict(session=view["session"], events=view.get("events", [])[-8:]))[:3000]}')
 
-        def _udp_busy(self, core):
-            return False
+    def connect(self, **wishes):
+        self.act('start', mode='all', system_proxy=False, hide_address=False, **wishes)
+        self.wait(lambda: self.view()['session']['phase'] == 'connected', 60, 'not connected')
+        return self.server()
 
-        def _measure_faster_spares(self, spares):
-            return {n.key: self._measured_map.get(n.name, 0) for n in spares}
+    def server(self):
+        return (self.view()['session']['current'] or {}).get('name')
 
-    # Case 1: srv_b throttled to 1 Mbit/s while spare srv_d is fast -> offer appears once.
-    fast_case = Harness({'srv_d': metrics['srv_d']['kbps']})
-    fast_case._check_faster_spares(fast_case._core, fast_case._reloads, fast_case._node('srv_b'), metrics['srv_b']['kbps'])
-    offer = fast_case.faster_offer()
-    assert offer is not None and offer['id'] == 'd' * 16, f'expected faster offer, got {offer}'
-    fast_case._check_faster_spares(fast_case._core, fast_case._reloads, fast_case._node('srv_b'), metrics['srv_b']['kbps'])
-    assert fast_case.faster_offer() is not None
+    def job(self, action, seconds=90, **fields):
+        ident = self.act(action, **fields)['job']
 
-    # Case 2: client link itself throttled to 1 Mbit/s -> spare also measures ~1 Mbit/s -> NO offer.
-    slow_client = Harness({'srv_d': metrics['srv_b']['kbps']})
-    slow_client._check_faster_spares(slow_client._core, slow_client._reloads, slow_client._node('srv_b'), metrics['srv_b']['kbps'])
-    assert slow_client.faster_offer() is None, 'unexpected offer on slow client link'
-    return {'throttled_server_offered': True, 'slow_client_no_offer': True}
+        def over():
+            row = next((row for row in self.view()['jobs'] if row['id'] == ident), None)
+            return row if row and row['state'] != 'running' else None
+        return self.wait(over, seconds, f'{action} does not end')
+
+    def close(self):
+        self.service.close()
+
+    @property
+    def session(self):
+        return self.service.connection.session
+
+    @property
+    def port(self):
+        return self.session.port
 
 
-def _check_webrtc_chromium():
+def who(port, login=None, line=None):
+    """Behind which server the STUN server sees this datagram, by the address that it tells."""
+    from proxy_workbench.unblock.service import test_call
     try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        return {'skipped': True, 'reason': 'playwright_missing'}
+        stream, line, relay = test_call._open_socks_udp(port, login=login, line=line)
+    except OSError as exc:
+        return f'refused: {exc}'
+    with stream, line:
+        found = test_call.discover_reflexive(line, relay)
+    return {row['ip']: name for name, row in SERVERS.items()}.get(found[0], found[0]) if found else None
 
-    html = '''<!doctype html><html><body><script>
-    window.runLoopback = async () => {
-      const stream = await navigator.mediaDevices.getUserMedia({audio: true, video: false});
-      const pc1 = new RTCPeerConnection();
-      const pc2 = new RTCPeerConnection();
-      stream.getTracks().forEach(t => pc1.addTrack(t, stream));
-      pc1.onicecandidate = e => e.candidate && pc2.addIceCandidate(e.candidate);
-      pc2.onicecandidate = e => e.candidate && pc1.addIceCandidate(e.candidate);
-      const offer = await pc1.createOffer();
-      await pc1.setLocalDescription(offer);
-      await pc2.setRemoteDescription(offer);
-      const answer = await pc2.createAnswer();
-      await pc2.setLocalDescription(answer);
-      await pc1.setRemoteDescription(answer);
-      await new Promise(r => setTimeout(r, 2500));
-      const stats1 = await pc1.getStats();
-      const stats2 = await pc2.getStats();
-      let packetsSent = 0, bytesSent = 0, packetsReceived = 0, bytesReceived = 0;
-      stats1.forEach(s => {
-        if (s.type === 'outbound-rtp' && s.kind === 'audio') {
-          packetsSent += s.packetsSent || 0;
-          bytesSent += s.bytesSent || 0;
-        }
-      });
-      stats2.forEach(s => {
-        if (s.type === 'inbound-rtp' && s.kind === 'audio') {
-          packetsReceived += s.packetsReceived || 0;
-          bytesReceived += s.bytesReceived || 0;
-        }
-      });
-      stream.getTracks().forEach(t => t.stop());
-      pc1.close(); pc2.close();
-      return {packetsSent, bytesSent, packetsReceived, bytesReceived};
-    };
-    </script></body></html>'''
-    with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=True,
-            args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
-        )
-        try:
-            page = browser.new_page()
-            page.set_content(html)
-            result = page.evaluate('window.runLoopback()')
-            assert (result['packetsSent'] > 0 and result['bytesSent'] > 0
-                    and result['packetsReceived'] > 0 and result['bytesReceived'] > 0), result
-            return result
-        finally:
-            browser.close()
 
+def check_guests(person):
+    """Whether a datagram beside the connection leaves through the server that it is meant for."""
+    session, by_login, by_line = person.session, {}, {}
+    nodes = [node for node in session._live]
+
+    def ask(rows):
+        for way, port, user, password in rows:
+            by_login[way[0].name] = who(port, (user, password))
+        return True
+    require(session.beside([(node,) for node in nodes], ask), 'the visit was ended')
+    from proxy_workbench.unblock.service.test_call import own_line
+    lines = {node.key: own_line() for node in nodes}
+
+    def ask_by_line(rows):
+        for way, port, user, password in rows:
+            by_line[way[0].name] = who(port, (user, password), lines[way[0].key])
+        return True
+    require(session.beside([(node,) for node in nodes], ask_by_line, lines), 'the visit was ended')
+    return dict(current=person.server(), by_login=by_login, by_line=by_line)
+
+
+def client(folder, core, log, out, part):
+    """One part of the check, inside of the namespace of the person."""
+    signal.signal(signal.SIGALRM, lambda *_: (_ for _ in ()).throw(TimeoutError('the part takes too long')))
+    signal.alarm(600)
+    result = PARTS[part](folder, core, log)
+    Path(out).write_text(json.dumps(result))
+
+
+def part_guests(folder, core, log):
+    person = Person(folder, core, log)
+    try:
+        person.connect()
+        found = check_guests(person)
+        say(json.dumps(found))
+        return found
+    finally:
+        person.close()
+
+
+PARTS = dict(guests=part_guests)
+
+
+# ---------------------------------------------------------------- the whole
 
 def main():
+    roles = {'--site': site, '--client': client}
+    if sys.argv[1:] and sys.argv[1] in roles:
+        return roles[sys.argv[1]](*sys.argv[2:])
+    parser = argparse.ArgumentParser(description=__doc__.partition('\n')[0])
+    parser.add_argument('--core', type=Path, required=True)
+    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--go', type=Path, help='the test binary of native/android-vpn/engine')
+    parser.add_argument('--chromium', action='store_true')
+    parser.add_argument('--only', action='append', choices=sorted(PARTS))
+    options = parser.parse_args()
     if os.environ.get('GITHUB_ACTIONS') != 'true':
-        print('Refusing to run outside GITHUB_ACTIONS=true', file=sys.stderr)
-        return 2
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('calls_proof.json')
-    started = time.monotonic()
-    procs = []
-    _cleanup()
+        raise SystemExit('This check changes the network. It runs only on a disposable GitHub Actions machine.')
+    if not sys.platform.startswith('linux') or os.geteuid():
+        raise SystemExit('Run it as root on Linux.')
+    from proxy_workbench.vpn import distribution
+    binary = distribution.resolve(options.core.resolve())
+    children, report, failed = [], {}, {}
+    folder = Path(tempfile.mkdtemp(prefix='pwb-calls-'))
     try:
-        _setup_namespaces()
-        procs = _spawn_servers()
-        metrics = _measure_namespaces()
-        parity = _check_parity(metrics)
-        faster = _check_faster_offer(metrics)
-        webrtc = _check_webrtc_chromium()
-        report = {
-            'ok': True,
-            'duration_s': round(time.monotonic() - started, 2),
-            'namespaces': list(SERVERS),
-            'measured': metrics,
-            'parity': parity,
-            'faster_server': faster,
-            'webrtc_chromium': webrtc,
-            'trial_call_verdict_clean': service_test_call.classify_trial(True, 0.0, 25.0, 3.0, 6.0),
-        }
-        out.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
-        print(json.dumps(report, indent=2))
-        return 0
+        certificates(folder)
+        network()
+        log = folder / 'site.log'
+        internet = role(NET, '--site', str(folder), str(log), stdout=subprocess.PIPE, text=True)
+        children.append(internet)
+        require(internet.stdout.readline() == 'ready\n', 'the sites did not start')
+        for name in SERVERS:
+            home = folder / f'server-{name}'
+            home.mkdir()
+            child = subprocess.Popen(['ip', 'netns', 'exec', f'pwbc{name}', str(binary), '-d', str(home), '-f', '-'],
+                                     stdin=subprocess.PIPE, stdout=open(home / 'log', 'w'), stderr=subprocess.STDOUT)
+            child.stdin.write(server_config())
+            child.stdin.close()
+            children.append(child)
+        for name in SERVERS:
+            for _ in range(100):
+                if f':{PORT} ' in run('ip', 'netns', 'exec', f'pwbc{name}', 'ss', '-ltnH'):
+                    break
+                time.sleep(.1)
+            else:
+                raise AssertionError(f'{name} did not start: ' + (folder / f'server-{name}' / 'log').read_text()[-800:])
+        for part in options.only or PARTS:
+            say(f'--- {part}')
+            out, began = folder / f'{part}.json', time.monotonic()
+            code = role(ME, '--client', str(folder), str(options.core.resolve()), str(log), str(out), part).wait(LIMIT)
+            if code or not out.exists():
+                failed[part] = code
+            else:
+                report[part] = json.loads(out.read_text())
+            say(f'--- {part}: {"failed" if part in failed else "passed"} in {time.monotonic() - began:.0f} s')
     finally:
-        _cleanup(procs)
+        for child in children:
+            child.kill()
+        for space in spaces():
+            for number in run('ip', 'netns', 'pids', space, check=False).split():
+                with suppress(OSError):
+                    os.kill(int(number), signal.SIGKILL)
+            run('ip', 'netns', 'del', space, check=False)
+            shutil.rmtree(Path('/etc/netns', space), ignore_errors=True)
+        options.out.write_text(json.dumps(dict(passed=sorted(report), failed=sorted(failed), found=report), indent=1) + '\n')
+    print(json.dumps(report, indent=1))
+    if failed:
+        raise SystemExit(f'failed: {", ".join(failed)}')
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    main()

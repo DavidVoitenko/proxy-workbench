@@ -887,8 +887,15 @@ def guests(nodes, options, *, taken=()):
                 proxy.setdefault('udp', True)
             rows.append(proxy)
             via = name
-        rules.append(f'IN-USER,{login},{via}')
+        rules += [f'IN-USER,{login},{via}', *_line(login, via)]
     return rows, rules
+
+
+def _line(login, via):
+    """The core does not know the login of a datagram, only the port it came from. So that port is a part of the login."""
+    port = re.search(r'-u(\d{1,5})$', login)
+    same = port and f'AND,((NETWORK,UDP),(SRC-IP-CIDR,{LOOPBACK}/32),(SRC-PORT,{port[1]}))'
+    return [f'{same},{via}', f'{same},REJECT'] if port else []
 
 
 def _hosts(nodes, options):

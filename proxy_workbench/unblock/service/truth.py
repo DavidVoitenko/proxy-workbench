@@ -22,7 +22,7 @@ import time
 
 from ..ways import stun
 from ..nodes.model import UnblockError
-from . import loss as service_loss
+from . import loss as service_loss, purpose as service_purpose, test_call as service_test_call  # noqa: F401  (its job)
 from .jobs import action, blocking, job
 
 
@@ -61,21 +61,15 @@ def _exactly(stream, size):
 
 
 def _relay(stream, login=None):
-    """Ask the local port for a relay of datagrams by RFC 1928 and return its address."""
-    if login is None:
-        stream.sendall(b'\5\1\0')
-        if _exactly(stream, 2) != b'\5\0':
-            raise OSError('login')
-    else:
-        user, password = login
-        raw_user, raw_pass = str(user).encode('utf-8'), str(password).encode('utf-8')
-        if len(raw_user) > 255 or len(raw_pass) > 255:
-            raise OSError('login')
-        stream.sendall(b'\5\1\2')
-        if _exactly(stream, 2) != b'\5\2':
-            raise OSError('login')
-        stream.sendall(b'\1' + bytes([len(raw_user)]) + raw_user + bytes([len(raw_pass)]) + raw_pass)
-        if _exactly(stream, 2)[1] != 0:
+    """Ask the local port for a relay of datagrams by RFC 1928 and return its address. `login` is RFC 1929."""
+    stream.sendall(b'\5\2\0\2' if login else b'\5\1\0')
+    version, method = _exactly(stream, 2)
+    if version != 5 or method not in ((0, 2) if login else (0,)):
+        raise OSError('login')
+    if method:                          # A port without a password asks for none, also when one is offered.
+        user, password = (item.encode() for item in login)
+        stream.sendall(b'\1' + bytes([len(user)]) + user + bytes([len(password)]) + password)
+        if _exactly(stream, 2)[1]:
             raise OSError('login')
     stream.sendall(b'\5\3\0\1' + bytes(6))
     _, code, _, kind = _exactly(stream, 4)
@@ -88,16 +82,15 @@ def _relay(stream, login=None):
 
 
 def _udp_frame(host, port, payload):
-    """Wrap `payload` in a SOCKS5 UDP header (ATYP=1 IPv4, ATYP=4 IPv6, or ATYP=3 domain)."""
+    """A datagram for the local port: where it goes, by address or by name, and what is inside."""
     try:
-        addr = ipaddress.ip_address(host)
+        address = ipaddress.ip_address(host)
     except ValueError:
-        name = str(host).encode('ascii')
-        if len(name) > 255:
-            raise ValueError('domain_too_long') from None
-        return b'\0\0\0\3' + bytes([len(name)]) + name + struct.pack('!H', port) + payload
-    atyp = b'\1' if addr.version == 4 else b'\4'
-    return b'\0\0\0' + atyp + addr.packed + struct.pack('!H', port) + payload
+        name = host.encode('ascii')
+        where = b'\3' + bytes([len(name)]) + name
+    else:
+        where = (b'\1' if address.version == 4 else b'\4') + address.packed
+    return b'\0\0\0' + where + struct.pack('!H', port) + payload
 
 
 def _payload(packet):
@@ -218,85 +211,8 @@ class Truth:
         self._service = service
         self.calls, self.calls_loss, self.other_vpn, self.partly = None, None, False, False
         self._seen, self._since, self._task, self._rounds, self._tries = None, 0.0, None, [], [0.0]
-        self._passes, self._loss, self._trials, self._looked, self._quiet_since = {}, {}, {}, 0.0, None
-        self._purpose_ranks, self._purpose_note, self._purpose_matched = {}, None, None
-        self._purpose_for, self._purpose_at, self._purpose_session = None, None, None
-        self._faster_busy = False
-
-    def set_purpose_note(self, purpose_name, *, matched=None, note=None, ranks=None):
-        self._purpose_for = purpose_name
-        self._purpose_matched = matched
-        self._purpose_note = note
-        self._purpose_at = int(time.time())
-        session = getattr(getattr(self._service, 'connection', None), 'session', None)
-        if session is not None:
-            self._purpose_session = session
-        if ranks is not None:
-            self._purpose_ranks = dict(ranks)
-            if session is not None and hasattr(session, '_purpose_ranks'):
-                session._purpose_ranks = dict(ranks)
-
-    def clear_purpose_note(self, purpose_name=None):
-        self._purpose_for = purpose_name
-        self._purpose_matched = None
-        self._purpose_note = None
-        self._purpose_at = None
-        self._purpose_ranks = {}
-        session = getattr(getattr(self._service, 'connection', None), 'session', None)
-        if session is not None and hasattr(session, '_purpose_ranks'):
-            session._purpose_ranks = {}
-
-    def record_trial(self, seen, result):
-        if type(result) is not dict:
-            return
-        self._trials[seen] = dict(result)
-        while len(self._trials) > 50:
-            del self._trials[next(iter(self._trials))]
-
-    def _trial_view(self):
-        if self._seen is None:
-            return None
-        found = self._trials.get(self._seen)
-        return dict(found) if found is not None else None
-
-    def _faster_view(self):
-        from . import purpose as service_purpose
-        connection = getattr(self._service, 'connection', None)
-        session = getattr(connection, 'session', None) if connection is not None else None
-        if session is None or not hasattr(session, 'faster_offer'):
-            return None
-        settings = getattr(connection, 'settings', {}) or {}
-        if settings.get('chain') or settings.get('pairs') or settings.get('without_server') or settings.get('game_mode'):
-            return None
-        if service_purpose._shield_active(self._service):
-            return None
-        private = getattr(self._service, 'private', None)
-        if private is not None and private.get('selected'):
-            return None
-        if settings.get('strategy') == 'manual':
-            return None
-        offer = session.faster_offer()
-        return dict(offer) if offer is not None else None
-
-    def _purpose_view(self):
-        private = getattr(self._service, 'private', None)
-        purpose_name = private.get('purpose', 'everything') if private is not None else 'everything'
-        if purpose_name not in ('everything', 'video', 'calls', 'games', 'ai'):
-            purpose_name = 'everything'
-        faster_auto = bool(private.get('faster_auto', False)) if private is not None else False
-        connection = getattr(self._service, 'connection', None)
-        session = getattr(connection, 'session', None) if connection is not None else None
-        state = session.state() if (session is not None and callable(getattr(session, 'state', None))) else {}
-        metered = state.get('metered') is True
-        same = self._purpose_for == purpose_name
-        return dict(
-            purpose=purpose_name,
-            matched=self._purpose_matched if same else None,
-            note=self._purpose_note if same else None,
-            metered_skipped=bool(same and self._purpose_note == 'metered_skipped' or (purpose_name == 'video' and metered)),
-            faster_auto=faster_auto,
-            measured_at=self._purpose_at if same else None,
-        )
+        self._passes, self._loss, self._looked, self._quiet_since = {}, {}, 0.0, None
+        self.chosen, self._trials = service_purpose.Chosen(), {}        # See `purpose` and `test_call`.
 
     def view(self):
         connection = self._service.connection
@@ -308,9 +224,8 @@ class Truth:
             calls={True: 'pass', False: 'blocked'}.get(self.calls, 'unknown' if not self._rounds else None)
             if asks else None,
             calls_loss=self._loss_view() if asks else None,
-            test_call=self._trial_view() if asks else None,
-            purpose=self._purpose_view(),
-            faster=self._faster_view(),
+            test_call=self._trials.get(self._seen) if asks else None,
+            purpose=service_purpose.view(self._service), faster=service_purpose.faster_view(self._service),
             address=None if not live or hidden else 'checking' if age < PATIENCE else 'unknown',
             other_vpn=live and self.other_vpn,
             partly=live and self.partly and self._service.options()['device'],
@@ -359,28 +274,9 @@ class Truth:
             self._tries = [now + pause for pause in (0, 5, 20)]
         if connection.settings['device']:
             self.partly = False
+        self.chosen.tick(self._service)
         if connection.starting or connection.door or self._task is not None and not self._task.done():
             return
-        from . import purpose as service_purpose
-        session = connection.session
-        current_purpose = service_purpose.current(self._service)
-        if session is not None:
-            if (self._purpose_ranks and self._purpose_for == current_purpose
-                    and getattr(session, '_purpose_ranks', None) == {}):
-                session._purpose_ranks = dict(self._purpose_ranks)
-            if (current_purpose in ('video', 'calls', 'games')
-                    and self._purpose_session is not session
-                    and not self._service.auto.active
-                    and self._asks(connection.settings)):
-                self._purpose_session = session
-                self._task = asyncio.ensure_future(service_purpose.apply_after_connect(self._service, current_purpose))
-                return
-        private = getattr(self._service, 'private', None)
-        if private is not None and private.get('faster_auto', False) is True and not self._faster_busy:
-            offer = self._faster_view()
-            if offer is not None:
-                self._task = asyncio.ensure_future(self._auto_switch_faster(offer))
-                return
         ident = seen[0]
         if now - self._looked > _OTHER and not connection.captured():
             self._looked = now
@@ -391,20 +287,6 @@ class Truth:
                 self._task = asyncio.ensure_future(self._address(ident))
         elif self._rounds and now >= self._rounds[0]:
             self._task = asyncio.ensure_future(self._datagrams(seen))
-
-    async def _auto_switch_faster(self, offer):
-        """Opt-in automatic switch when the person explicitly enabled faster_auto."""
-        from . import purpose as service_purpose
-        self._faster_busy = True
-        try:
-            settings = getattr(getattr(self._service, 'connection', None), 'settings', None) or {}
-            if settings.get('game_mode') or await self.talking():
-                return
-            await service_purpose.switch_to_faster(self._service, offer)
-        except Exception:
-            pass
-        finally:
-            self._faster_busy = False
 
     async def _look_around(self):
         with suppress(Exception):               # A question about the comfort of the person must break nothing.
@@ -456,6 +338,11 @@ class Truth:
         self._loss[seen] = stats, time.monotonic() + _KNOWN
         while len(self._loss) > 200:
             del self._loss[next(iter(self._loss))]
+
+    def record_trial(self, seen, found):
+        self._trials[seen] = found
+        while len(self._trials) > 50:
+            del self._trials[next(iter(self._trials))]
 
     def _loss_view(self):
         if type(self.calls_loss) is not dict or not self.calls_loss.get('ok'):
@@ -675,8 +562,3 @@ async def conflicts(service, job):
     code = 'other_vpn' if name else 'other_proxy' if proxy else 'unknown' if name == '' or proxy is None else None
     return dict(code=code, name=name if name and name != 'VPN' else None, proxy=proxy,
                 next={'other_vpn': 'vpn_settings', 'other_proxy': 'proxy_settings', 'unknown': 'retry'}.get(code))
-
-
-# Register purpose selection, trial call and faster-server actions without touching actions.py.
-from . import purpose as _service_purpose  # noqa: E402,F401
-from . import test_call as _service_test_call  # noqa: E402,F401

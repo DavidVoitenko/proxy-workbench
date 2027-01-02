@@ -1,18 +1,16 @@
-"""Purpose-aware server selection mirroring native/android-vpn/engine/task.go.
+"""What the VPN is for: everything, video, calls, games or AI. The server that suits it carries the traffic.
 
-Supported purposes:
-- 'everything' (default): zero extra probes, identical to existing behaviour.
-- 'video': bounded download speed check (<= 1 MB per candidate, skipped on metered networks).
-- 'calls': UDP delay, spread and packet loss (spread weight 2).
-- 'games': UDP delay, spread and packet loss (spread weight 1, tighter delay/spread caps).
-- 'ai': uses the existing AI service selection and steady-address rule, falling back cleanly.
+Without a choice nothing here asks anybody. With one the servers of the connection, which all work already, are compared
+beside it: the speed of a short download for video, the answers of a STUN server for calls and games, the services
+themselves for AI. The limits and the order are those of `native/android-vpn/engine/task.go`, so the phone and the computer
+choose alike. When nobody fits the connection stays as it is, and the page says so.
 
-Protections (hide_address, country, avoid_countries, checked_only, shield) always win.
+A choice never weakens a protection: only servers that may carry the traffic anyway are compared, and where the person
+has fixed the server, two of them or an order, nothing is changed.
 """
 from __future__ import annotations
 
 import asyncio
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 import time
 from urllib.parse import quote
@@ -25,8 +23,7 @@ from .jobs import action, blocking, job
 PURPOSES = ('everything', 'video', 'calls', 'games', 'ai')
 DEFAULT = 'everything'
 
-# Exact constants from native/android-vpn/engine/task.go and loss.go.
-TASK_BUDGET = 6.0
+# The numbers of native/android-vpn/engine/task.go and loss.go.
 TASK_CANDIDATES = 5
 TASK_VIDEO_BYTES = 1_000_000
 TASK_VIDEO_MIN_BYTES = 64 << 10
@@ -51,6 +48,12 @@ UNVERIFIED_VIDEO_NUM = 85
 UNVERIFIED_VIDEO_DEN = 100
 UNVERIFIED_UDP_PENALTY = 120
 
+#: Seconds for all downloads together. One after the other: at the same time they would share the line of the person.
+VIDEO_BUDGET = 12.0
+AI_TIMEOUT = 8.0
+#: Seconds until the servers are compared again when the one in use does not fit: for small questions, and for downloads.
+AGAIN, AGAIN_VIDEO = 15 * 60.0, 2 * 3600.0
+
 SPEED_SOURCES = (
     ('https://speed.cloudflare.com/__down?bytes={bytes}', False),
     ('https://cachefly.cachefly.net/50mb.test', True),
@@ -72,12 +75,9 @@ def clean(value):
 
 
 def current(service):
-    """Saved purpose for `service`, defaulting safely to 'everything'."""
-    private = getattr(service, 'private', None)
-    if private is None:
-        return DEFAULT
-    raw = private.get('purpose', DEFAULT)
-    return raw if type(raw) is str and raw in PURPOSES else DEFAULT
+    """What the person has chosen."""
+    saved = service.private.get('purpose', DEFAULT)
+    return saved if saved in PURPOSES else DEFAULT
 
 
 def loss_penalty(loss_pct):
@@ -177,495 +177,347 @@ def ranks_from(purpose, ordered, metrics):
 
 
 def measure_video(proxy_url, *, sources=SPEED_SOURCES, limit_bytes=TASK_VIDEO_BYTES,
-                  min_bytes=TASK_VIDEO_MIN_BYTES, timeout=TASK_VIDEO_WAIT, verify=None,
-                  allow_loopback_http=False):
-    """Bounded download through `proxy_url`, returning kbps or 0.
-
-    Hard-capped at `TASK_VIDEO_BYTES` (1 MB) per call.
-    """
+                  min_bytes=TASK_VIDEO_MIN_BYTES, timeout=TASK_VIDEO_WAIT, verify=None):
+    """kbit/s of one download of at most `limit_bytes` through `proxy_url`, or 0. Blocks."""
     import httpx
-    if limit_bytes <= 0 or timeout <= 0:
+    from proxy_workbench.base import tls
+    limit, end = min(int(limit_bytes), TASK_VIDEO_BYTES), time.monotonic() + timeout
+    if limit <= 0 or timeout <= 0:
         return 0
-    limit = min(int(limit_bytes), TASK_VIDEO_BYTES)
-    if verify is None:
-        from proxy_workbench.base import tls
-        verify = tls.default_context()
-    deadline = time.monotonic() + float(timeout)
-    client_kwargs = dict(
-        verify=verify,
-        trust_env=False,
-        timeout=httpx.Timeout(float(timeout), connect=min(float(timeout), 3.0)),
-        follow_redirects=False,
-    )
-    if proxy_url:
-        client_kwargs['proxy'] = proxy_url
-    try:
-        with httpx.Client(**client_kwargs) as client:
-            for template, is_range in sources:
-                left = deadline - time.monotonic()
-                if left <= 0:
-                    return 0
-                url = template if is_range else template.format(bytes=limit)
-                if not allow_loopback_http and url.startswith('http://'):
-                    continue
-                headers = {'User-Agent': 'WorkbenchVPN'}
-                if is_range:
-                    headers['Range'] = f'bytes=0-{max(limit, 1) - 1}'
-                try:
-                    with client.stream('GET', url, headers=headers, timeout=left) as reply:
-                        if reply.status_code not in (200, 206):
-                            continue
-                        began = time.monotonic()
-                        got = 0
-                        read_err = None
-                        try:
-                            for chunk in reply.iter_bytes(chunk_size=32 << 10):
-                                if not chunk:
-                                    continue
-                                take = min(len(chunk), limit - got)
-                                got += take
-                                if got >= limit or time.monotonic() >= deadline:
-                                    break
-                        except Exception as exc:
-                            read_err = exc
-                        took = time.monotonic() - began
-                        if got < min_bytes:
-                            return 0
-                        if got < limit and read_err is not None and took < 0.5:
-                            return 0
-                        return kilobits(got, took)
-                except (httpx.HTTPError, OSError, ValueError):
-                    continue
-    except (httpx.HTTPError, OSError, ValueError):
-        return 0
+    with suppress(httpx.HTTPError, OSError, ValueError), httpx.Client(
+            verify=verify or tls.default_context(), trust_env=False, proxy=proxy_url, follow_redirects=False) as client:
+        for template, in_parts in sources:
+            if (left := end - time.monotonic()) <= 0:
+                return 0
+            headers = {'User-Agent': 'WorkbenchVPN', **({'Range': f'bytes=0-{limit - 1}'} if in_parts else {})}
+            try:
+                with client.stream('GET', template if in_parts else template.format(bytes=limit), headers=headers,
+                                   timeout=httpx.Timeout(left)) as reply:
+                    if reply.status_code not in (200, 206):
+                        continue
+                    return _rate(reply, limit, min_bytes, end)
+            except (httpx.HTTPError, OSError, ValueError):
+                continue
     return 0
 
 
-def measure_udp(port, *, login=None, echoes=None, probes=TASK_UDP_PROBES,
-                window=TASK_UDP_WINDOW, interval=TASK_UDP_STEP, tail=TASK_UDP_TAIL):
-    """Run bounded STUN UDP loss/delay probe matching Android measureTaskUDPLoss."""
-    use_echoes = service_loss.ECHOES if echoes is None else echoes
-    stats = service_loss.probe_loss(
-        port,
-        echoes=use_echoes,
-        probes=probes,
-        window=window,
-        interval=interval,
-        tail=tail,
-        login=login,
-        drop_outlier=True,
-    )
-    if not isinstance(stats, dict) or not stats.get('ok'):
-        return dict(udp_ms=0, spread_ms=-1, loss_pct=100 if isinstance(stats, dict) else -1)
-    return dict(
-        udp_ms=int(stats.get('delay_ms') or 0),
-        spread_ms=int(stats['spread_ms']) if stats.get('spread_ms') is not None else -1,
-        loss_pct=int(stats['loss_pct']) if stats.get('loss_pct') is not None else -1,
-    )
-
-
-def _proxy_url(port, user, password):
-    return f'http://{quote(str(user), safe="")}:{quote(str(password), safe="")}@127.0.0.1:{int(port)}'
-
-
-def _shield_active(service):
-    if service.options().get('shield', 'one') != 'one':
-        return True
-    promise = getattr(service, 'promise', None)
-    if promise is not None and callable(getattr(promise, 'options', None)):
-        if promise.options().get('shield', 'one') != 'one':
-            return True
-    settings = getattr(getattr(service, 'connection', None), 'settings', None) or {}
-    if settings.get('shield', 'one') != 'one':
-        return True
-    return False
-
-
-def _can_switch_purpose(service):
-    connection = service.connection
-    settings = connection.settings or {}
-    if connection.session is None or settings.get('chain') or settings.get('without_server'):
-        return False
-    if settings.get('pairs') or settings.get('game_mode'):
-        return False
-    if _shield_active(service):
-        return False
-    if service.private.get('selected') or settings.get('strategy') == 'manual':
-        return False
-    return True
-
-
-def _filter_exits(service, nodes):
-    """Keep only nodes passing exit/country/avoided protections when exit proof is required."""
-    connection = service.connection
-    settings = connection.settings or {}
-    exits = getattr(service, 'exits', None)
-    if exits is None or not callable(getattr(exits, 'needed', None)) or not exits.needed(settings):
-        return list(nodes)
-    if not hasattr(connection, '_proven'):
-        return list(nodes)
-    from .rules import avoided
-    options = connection.options(settings, connection.bypass_port(), nodes)
+def _rate(reply, limit, least, end):
+    got, began, broken = 0, time.monotonic(), False
     try:
-        proven_nodes = list(connection._proven(nodes, options, cached_address=True))
-    except UnblockError:
+        for chunk in reply.iter_raw(chunk_size=32 << 10):
+            got = min(limit, got + len(chunk))
+            if got >= limit or time.monotonic() >= end:
+                break
+    except Exception:                       # The time is over, or the server has gone. What has come counts.
+        broken = True
+    took = time.monotonic() - began
+    if got < least or broken and got < limit and took < .5:
+        return 0
+    return kilobits(got, took)
+
+
+def measure_udp(port, *, login=None, line=None, echoes=None):
+    """Delay, spread and loss of ten questions to STUN servers, as the phone asks them. Blocks."""
+    stats = service_loss.probe_loss(
+        port, echoes=echoes or service_loss.ECHOES, probes=TASK_UDP_PROBES, window=TASK_UDP_WINDOW, interval=TASK_UDP_STEP,
+        tail=TASK_UDP_TAIL, login=login, line=line, warm=TASK_UDP_WINDOW, drop_outlier=True)
+    if stats is None:
+        return dict(udp_ms=0, spread_ms=-1, loss_pct=-1)
+    return dict(udp_ms=stats['delay_ms'] or 0, spread_ms=stats['spread_ms'], loss_pct=stats['loss_pct'])
+
+
+def proxy_url(port, user, password):
+    return f'http://{quote(user, safe="")}:{quote(password, safe="")}@127.0.0.1:{int(port)}'
+
+
+# -- who may be compared ---------------------------------------------------------
+
+def may_choose(service):
+    """Whether the server is ours to choose. Not when the person has fixed one, an order, two servers or Tor."""
+    connection = service.connection
+    settings = connection.settings
+    return not (connection.session is None or settings.get('chain') or settings.get('pairs') or settings.get('without_server')
+                or settings.get('game_mode') or settings.get('strategy') == 'manual' or service._chosen_order(settings)
+                or settings.get('shield', 'one') != 'one' or service.options()['shield'] != 'one'
+                or service.promise.options()['shield'] != 'one' or service.private.get('selected'))
+
+
+def working(service, session):
+    """The servers of the session that answer, the one in use first and then the quickest. A stranger only helps out where
+    the person has servers of his own."""
+    from ..nodes.profile import proven
+    state = session.state()
+    here = (state['current'] or {}).get('id')
+    found = []
+    for row in sorted((row for row in state['nodes'] if row['code'] is None), key=lambda row: (
+            row['id'] != here, row['delay'] or 9999)):
+        with suppress(UnblockError):
+            node = service.find(row['id'])
+            if proven(node) or not service.options().get('checked_only'):
+                found.append(node)
+    own = [node for node in found if node.source == 'personal']
+    return own if own and service.connection.settings.get('strategy') == 'fallback' else found
+
+
+def talks(service, node):
+    """Whether datagrams can pass through this server, as far as anybody knows."""
+    from ..nodes.profile import carries_udp
+    return carries_udp(node) and service.truth._known((node.key[:16], service.network())) is not False
+
+
+async def permitted(service, nodes):
+    """Those that may carry the traffic under the promises and the countries of this connection."""
+    from .rules import avoided
+    connection, exits = service.connection, service.exits
+    session, settings = connection.session, connection.settings
+    if session is None:
         return []
-    check_country = bool(settings.get('country') or service.options().get('avoid_countries')
-                         or settings.get('avoid_countries'))
-    if not check_country:
-        return proven_nodes
-    kept = []
-    for node in proven_nodes:
-        seen = exits.lately(node)
-        place = getattr(seen, 'country', None)
+    nodes = [node for node in nodes if session.permitted(node, session.options)]
+    if nodes and exits.needed(settings):
+        try:
+            options = connection.options(settings, connection.bypass_port(), nodes)
+            nodes = list(await connection._proven(nodes, options, cached_address=True))
+        except UnblockError:
+            return []
+    found = []
+    for node in nodes:
+        place = getattr(exits.lately(node), 'country', None)
         if settings.get('country') and place != settings['country'] and (place is not None or node.source == 'public'):
             continue
-        if avoided(service, node.key[:16], place, settings):
-            continue
-        kept.append(node)
-    return kept
+        if not avoided(service, node.key[:16], place, settings):
+            found.append(node)
+    return found
 
 
-def evaluate_session(service, purpose_name, *, budget=TASK_BUDGET, video_sources=None,
-                     udp_echoes=None, verify=None, allow_loopback_http=False):
-    """Measure up to TASK_CANDIDATES nodes on the running session without disturbing traffic."""
-    from ..nodes.profile import carries_udp, proven
+# -- the comparison --------------------------------------------------------------
 
-    purpose_name = clean(purpose_name)
-    if purpose_name in ('everything', 'ai'):
-        return dict(purpose=purpose_name, matched=True, note=None, best_id=None, ordered=[], ranks={}, metrics={})
+def _compare(session, name, nodes):
+    """{id: numbers} of the servers, asked beside the connection. None when it was changed meanwhile. Blocks."""
+    from concurrent.futures import ThreadPoolExecutor
+    from .test_call import own_line
+    if name == 'video':
+        def ask(rows):
+            end, found = time.monotonic() + VIDEO_BUDGET, {}
+            for way, port, user, password in rows:
+                left = end - time.monotonic()
+                found[way[0].key[:16]] = dict(kbps=measure_video(
+                    proxy_url(port, user, password), timeout=min(TASK_VIDEO_WAIT, left)) if left > 1 else 0)
+            return found
+        return session.beside([(node,) for node in nodes], ask)
+    lines = {node.key: own_line() for node in nodes}
 
-    connection = service.connection
-    session = connection.session
-    if session is None:
-        return dict(purpose=purpose_name, matched=False, note='not_running', best_id=None, ordered=[], ranks={}, metrics={})
-
-    state = session.state()
-    if purpose_name == 'video' and state.get('metered') is True:
-        return dict(purpose='video', matched=True, note='metered_skipped', best_id=None, ordered=[], ranks={}, metrics={})
-
-    if not _can_switch_purpose(service):
-        return dict(purpose=purpose_name, matched=True, note='held', best_id=None, ordered=[], ranks={}, metrics={})
-
-    checked_only = bool(service.options().get('checked_only'))
-    working = sorted(
-        (row for row in state.get('nodes', ()) if row.get('code') is None),
-        key=lambda row: row.get('delay') or 9999,
-    )
-    candidates = []
-    node_by_id = {}
-    for row in working:
-        ident = row['id']
-        with suppress(UnblockError):
-            node = service.find(ident)
-            if checked_only and not proven(node):
-                continue
-            if purpose_name in ('calls', 'games') and not carries_udp(node):
-                continue
-            candidates.append(ident)
-            node_by_id[ident] = node
-
-    if not candidates:
-        return dict(purpose=purpose_name, matched=False, note='fallback', best_id=None, ordered=[], ranks={}, metrics={})
-
-    sample_nodes = _filter_exits(service, [node_by_id[ident] for ident in candidates[:TASK_CANDIDATES * 4]])[:TASK_CANDIDATES]
-    if not sample_nodes:
-        return dict(purpose=purpose_name, matched=False, note='fallback', best_id=None, ordered=candidates, ranks={}, metrics={})
-    candidates = [node.key[:16] for node in sample_nodes] + [
-        ident for ident in candidates if ident not in {node.key[:16] for node in sample_nodes}
-    ]
-    sources = SPEED_SOURCES if video_sources is None else video_sources
-    deadline = time.monotonic() + float(budget)
-    metrics = {}
+    def one(row):
+        way, port, user, password = row
+        return way[0].key[:16], measure_udp(port, login=(user, password), line=lines[way[0].key])
 
     def ask_all(rows):
         if not rows:
             return {}
-        found = {}
-
-        def probe_one(item):
-            way, port, user, password = item
-            node = way[0]
-            ident = node.key[:16]
-            left = deadline - time.monotonic()
-            if left <= 0:
-                return ident, None
-            if purpose_name == 'video':
-                rate = measure_video(
-                    _proxy_url(port, user, password),
-                    sources=sources,
-                    limit_bytes=TASK_VIDEO_BYTES,
-                    timeout=min(TASK_VIDEO_WAIT, left),
-                    verify=verify,
-                    allow_loopback_http=allow_loopback_http,
-                )
-                return ident, dict(kbps=rate, udp_ms=0, spread_ms=-1, loss_pct=-1)
-            udp = measure_udp(
-                port,
-                login=(user, password),
-                echoes=udp_echoes,
-                window=min(TASK_UDP_WINDOW, max(0.3, left)),
-            )
-            return ident, dict(kbps=0, **udp)
-
-        with ThreadPoolExecutor(max_workers=len(rows)) as pool:
-            for ident, data in pool.map(probe_one, rows):
-                if data is not None:
-                    found[ident] = data
-        return found
-
-    if hasattr(session, 'beside'):
-        res = session.beside([(node,) for node in sample_nodes], ask_all)
-        if isinstance(res, dict):
-            metrics = res
-    else:
-        return dict(purpose=purpose_name, matched=False, note='fallback', best_id=None, ordered=candidates, ranks={}, metrics={})
-
-    ordered, matched = rank_candidates(
-        purpose_name,
-        candidates,
-        metrics,
-        unverified_fn=lambda ident: not proven(node_by_id[ident]),
-    )
-    ranks = ranks_from(purpose_name, ordered, metrics) if matched else {}
-    best_id = ordered[0] if (matched and ordered) else None
-    note = None if matched else 'fallback'
-    return dict(
-        purpose=purpose_name,
-        matched=matched,
-        note=note,
-        best_id=best_id,
-        ordered=ordered,
-        ranks=ranks,
-        metrics=metrics,
-    )
-
-
-async def _switch_checked(service, target_id, *, expected_current=None):
-    """Switch to `target_id` while enforcing existing address/country/shield protections.
-
-    Prefers switching in-place via `session._route_to` so spare servers stay in the pool
-    and `service.private['selected']` is never permanently pinned.
-    """
-    connection, auto = service.connection, service.auto
-    session = connection.session
-    if session is None or not _can_switch_purpose(service):
-        return False
-    state = session.state()
-    before_id = (state.get('current') or {}).get('id')
-    if expected_current is not None and before_id != expected_current:
-        return False
-    if before_id == target_id:
-        return True
+        with ThreadPoolExecutor(len(rows)) as pool:
+            return dict(pool.map(one, rows))
     try:
-        node = service.find(target_id)
-    except UnblockError:
-        return False
-    settings = connection.settings or {}
-    if not await blocking(_filter_exits, service, [node]):
-        return False
-    # Preferred path on a live runtime.Session: switch active route without pinning or dropping spares.
-    if (all(hasattr(session, attr) for attr in ('_op', '_route_to', '_live', '_members', 'permitted'))
-            and hasattr(session, '_options') and hasattr(session, '_core')):
-        def route_live():
-            with session._op:
-                if (connection.session is not session or not _can_switch_purpose(service)
-                        or getattr(session, '_state', None) != 'on' or session._core is None
-                        or getattr(session._options, 'game_mode', False)):
-                    return False
-                live_node = next((item for item in session._live if item.key == node.key), None)
-                if live_node is None or live_node.name not in session._members():
-                    return None
-                if not session.permitted(live_node, session._options):
-                    return False
-                session._route_to(live_node.name)
-                return True
-
-        routed = await blocking(route_live)
-        if routed is not None:
-            return bool(routed)
-    if settings.get('hide_address') or settings.get('country') or service.options().get('avoid_countries'):
-        if hasattr(connection, 'swap'):
-            def unchanged(restoring=False):
-                if connection.session is not session or (not restoring and not _can_switch_purpose(service)):
-                    raise UnblockError('cancelled')
-            try:
-                await connection.swap([node], dict(settings), unchanged)
-                return True
-            except UnblockError:
-                return False
-    was_selected = service.private.get('selected')
-    with suppress(UnblockError):
-        await blocking(connection.select, target_id)
-        while connection.starting or connection._turn.locked():
-            await asyncio.sleep(0.05)
-        if settings.get('hide_address'):
-            hidden = await auto._measure()
-            if auto._refused(hidden):
-                if before_id:
-                    await blocking(connection.select, before_id)
-                service.private.set(selected=was_selected)
-                return False
-        service.private.set(selected=was_selected)
-        return True
-    return False
+        return session.beside([(node,) for node in nodes], ask_all, lines)
+    finally:
+        for line in lines.values():
+            line.close()
 
 
-async def switch_to_faster(service, offer):
-    """Switch to a previously offered faster server if still valid and permitted."""
-    if not isinstance(offer, dict) or not offer.get('id'):
-        return False
+async def _opens(service, session, nodes):
+    """{id: how many AI services open} beside the connection, and how many were asked. None when it was changed meanwhile."""
+    from proxy_workbench.proxies.checks import ai_services
+    from . import sites as service_sites
+    wanted = [site for site in service.sites.wanted(service.connection.settings) if ai_services.service(site)]
+    wanted = wanted or ai_services.expand(ai_services.ALL)
+
+    def ask(rows):
+        async def one(way, port, user, password):
+            found = await service_sites.visits(service.sites.network(port, login=(user, password)), wanted, AI_TIMEOUT)
+            return way[0].key[:16], dict(opened=sum(code is None for code in found.values()), asked=len(wanted))
+
+        async def everybody():
+            return dict(await asyncio.gather(*(one(*row) for row in rows)))
+        return asyncio.run(everybody())
+    return await blocking(session.beside, [(node,) for node in nodes], ask)
+
+
+async def evaluate(service, name):
+    """Which servers of the connection suit `name`: dict(matched, note, ranks, metrics, best). Changes nothing."""
+    from ..nodes.profile import proven
+    nothing = dict(matched=None, note=None, ranks={}, metrics={}, best=None)
     session = service.connection.session
-    if session is None or not _can_switch_purpose(service):
-        return False
-    current_offer = session.faster_offer() if hasattr(session, 'faster_offer') else None
-    if current_offer is None or current_offer.get('id') != offer.get('id'):
-        return False
-    ok = await _switch_checked(service, offer['id'], expected_current=offer.get('for_id'))
-    if hasattr(session, 'clear_faster'):
-        session.clear_faster()
-    return ok
+    if name == DEFAULT or session is None:
+        return nothing
+    if not may_choose(service):
+        return dict(nothing, note='held')
+    if not service.truth._asks(service.connection.settings):
+        return dict(nothing, note='listed')         # Only listed sites go through the server, so a question would go past it.
+    if name == 'video' and session.state().get('metered') is True:
+        return dict(nothing, note='metered')
+    nodes = working(service, session)
+    if name in ('calls', 'games'):
+        nodes = [node for node in nodes if talks(service, node)]
+    nodes = (await permitted(service, nodes[:4 * TASK_CANDIDATES]))[:TASK_CANDIDATES]
+    if not nodes:
+        return dict(nothing, matched=False, note='fallback')
+    metrics = await _opens(service, session, nodes) if name == 'ai' else await blocking(_compare, session, name, nodes)
+    if metrics is None:
+        return dict(nothing, note='changed')
+    known, idents = {node.key[:16]: node for node in nodes}, [node.key[:16] for node in nodes]
+    if name == 'ai':
+        ordered = sorted((ident for ident in idents if metrics.get(ident, {}).get('opened')),
+                         key=lambda ident: -metrics[ident]['opened'])
+        matched, ranks = bool(ordered), {ident: place for place, ident in enumerate(ordered, 1)}
+    else:
+        ordered, matched = rank_candidates(name, idents, metrics, lambda ident: not proven(known[ident]))
+        ranks = ranks_from(name, ordered, metrics) if matched else {}
+    return dict(matched=matched, note=None if matched else 'fallback', ranks=ranks, metrics=metrics,
+                best=ordered[0] if matched else None)
 
 
-async def apply_after_connect(service, purpose_name=None):
-    """Evaluate and apply purpose right after a connection opens. Safe no-op for 'everything'."""
-    name = clean(purpose_name if purpose_name is not None else current(service))
-    if name in ('everything', 'ai'):
-        return None
-    if not _can_switch_purpose(service):
-        return None
-    result = await blocking(evaluate_session, service, name)
-    service.truth.set_purpose_note(
-        name,
-        matched=result['matched'],
-        note=result['note'],
-        ranks=result['ranks'],
-    )
-    if result['matched'] and result['best_id']:
-        current_id = (service.connection.session.state().get('current') or {}).get('id') if service.connection.session else None
-        if current_id and result['best_id'] != current_id:
-            switched = await _switch_checked(service, result['best_id'], expected_current=current_id)
-            result['switched'] = switched
-    return result
+class Chosen:
+    """What is known about the choice of the person for the running connection. The page shows it, see `view`."""
+
+    def __init__(self):
+        self.forget()
+        self.task = None
+
+    def forget(self):
+        self.name = self.session = self.found = None
+        self.at, self.busy = float('-inf'), False
+
+    def old(self, name, session):
+        return self.name != name or self.session is not session
+
+    def tick(self, service):
+        """Once a second while a server works, from `Truth.tick`. One thing at a time, and never two at once."""
+        if (self.task is None or self.task.done()) and (work := due(service)) is not None:
+            async def quiet():
+                with suppress(UnblockError):        # Nobody has pressed anything, so nobody waits for an answer.
+                    await work
+            self.task = asyncio.ensure_future(quiet())
+
+    def due(self, service, session, name):
+        """Whether the servers have to be compared: once for each connection, and later only when the one in use does not fit."""
+        if name == DEFAULT or self.busy or service.auto.active or not service.connection.steady() or session.state()['current'] is None:
+            return False
+        if self.old(name, session) or self.found is None:
+            return True
+        waited = time.monotonic() - self.at
+        if self.found['note'] == 'changed':
+            return waited > 5
+        fits = ((session.state()['current'] or {}).get('id')) in self.found['ranks']
+        return not fits and waited > (AGAIN_VIDEO if name == 'video' else AGAIN)
+
+
+async def apply(service, name, *, pressed=False):
+    """Compare the servers for `name` and let the best one carry the traffic. Nobody who talks or plays is cut off."""
+    chosen, session = service.truth.chosen, service.connection.session
+    chosen.name, chosen.session, chosen.busy, chosen.at = name, session, True, time.monotonic()
+    try:
+        found = await evaluate(service, name)
+        if service.connection.session is not session or current(service) != name:
+            return None                             # The person has done something else meanwhile.
+        moved = False
+        if found['best'] and not pressed and await service.truth.talking():
+            found = dict(found, note='talking')
+        elif session is not None:
+            before = (session.state()['current'] or {}).get('id')
+            if found['note'] not in ('held', 'changed') and may_choose(service):
+                await blocking(session.prefer, found['ranks'])
+            moved = (session.state()['current'] or {}).get('id') != before
+        chosen.found, chosen.at = found, time.monotonic()
+        return dict(found, moved=moved)
+    finally:
+        chosen.busy = False
 
 
 def view(service):
-    return service.truth._purpose_view()
-
-
-@action('purpose.get')
-def purpose_get(service):
-    return view(service)
+    """For the page: the choice, whether the server in use fits it, and its numbers."""
+    chosen, session, name = service.truth.chosen, service.connection.session, current(service)
+    row = dict(purpose=name, busy=False, matched=None, note=None, numbers=None, faster_auto=service.private.get('faster_auto') is True)
+    if session is None or name == DEFAULT or chosen.old(name, session):
+        return row
+    row['busy'] = chosen.busy
+    if chosen.found is not None:
+        here = (session.state()['current'] or {}).get('id')
+        row.update(note=chosen.found['note'], numbers=chosen.found['metrics'].get(here),
+                   matched=None if chosen.found['matched'] is None else here in chosen.found['ranks'])
+        if row['matched'] is False and row['note'] is None:
+            row['note'] = 'another'                 # The one that fitted does not work any more.
+    return row
 
 
 @action('purpose.set', purpose=str)
 def purpose_set(service, purpose):
+    """Save the choice. Without a connection that is all, and the next one follows it."""
     value = clean(purpose)
-    service.private.set(purpose=value)
-    service.truth.clear_purpose_note(value)
-    return view(service)
+    service.private.set(purpose=None if value == DEFAULT else value)
+    service.truth.chosen.forget()
+    if value == DEFAULT and (session := service.connection.session) is not None:
+        session.prefer({})                          # The automatic choice goes on from here, and nothing is cut off.
+    return dict(purpose=view(service))
 
 
 @job('purpose.apply', key='purpose', purpose=(str, None))
 async def purpose_apply(service, job, purpose):
-    value = clean(purpose if purpose is not None else current(service))
-    service.private.set(purpose=value)
-    service.truth.clear_purpose_note(value)
-    if value == 'everything':
-        return view(service)
-    if service.connection.session is None:
-        return view(service)
-    if value == 'ai':
-        if not _can_switch_purpose(service):
-            service.truth.set_purpose_note('ai', matched=True, note='held', ranks={})
-            return {**view(service), 'matched': True}
-        from ..nodes.profile import proven
-        from proxy_workbench.proxies.checks import ai_services
-        from . import sites as service_sites
-        session = service.connection.session
-        settings = service.connection.settings or {}
-        ai_hosts = list(ai_services.expand(ai_services.ALL))
-        ok = False
-        if settings.get('mode') != 'blocked':
-            port = session.port
-            creds = session.credentials() if hasattr(session, 'credentials') else None
-            found = await service_sites.visits(service.sites.network(port, login=creds), ai_hosts, 6.0)
-            ok = bool(found) and not any(found.values())
-            if ok:
-                service.truth.set_purpose_note('ai', matched=True, note=None, ranks={})
-                return {**view(service), 'matched': True, 'switched': False}
-        switched = False
-        best_id = None
-        if hasattr(session, 'beside'):
-            state = session.state()
-            current_id = (state.get('current') or {}).get('id')
-            checked_only = bool(service.options().get('checked_only'))
-            working = sorted(
-                (row for row in state.get('nodes', ()) if row.get('code') is None and row.get('id') != current_id),
-                key=lambda row: row.get('delay') or 9999,
-            )
-            others = []
-            for row in working:
-                with suppress(UnblockError):
-                    node = service.find(row['id'])
-                    if checked_only and not proven(node):
-                        continue
-                    others.append(node)
-            sample_nodes = await blocking(_filter_exits, service, others) if others else []
-            sample_nodes = sample_nodes[:TASK_CANDIDATES]
-            if sample_nodes:
-                def ask_ai(rows):
-                    if not rows:
-                        return []
-                    async def check_all():
-                        async def check_one(item):
-                            way, g_port, g_user, g_pass = item
-                            node = way[0]
-                            net = service.sites.network(g_port, login=(g_user, g_pass))
-                            res = await service_sites.visits(net, ai_hosts, 6.0)
-                            return node.key[:16], bool(res) and not any(res.values())
-                        return await asyncio.gather(*(check_one(item) for item in rows))
-                    return asyncio.run(check_all())
-                answers = await blocking(session.beside, [(node,) for node in sample_nodes], ask_ai)
-                for ident, passed in (answers or ()):
-                    if passed:
-                        best_id = ident
-                        break
-                if best_id and current_id:
-                    switched = await _switch_checked(service, best_id, expected_current=current_id)
-                    ok = switched
-        service.truth.set_purpose_note('ai', matched=ok, note=None if ok else 'fallback', ranks={})
-        return {**view(service), 'matched': ok, 'best_id': best_id, 'switched': switched}
-    result = await blocking(evaluate_session, service, value)
-    service.truth.set_purpose_note(value, matched=result['matched'], note=result['note'], ranks=result['ranks'])
-    switched = False
-    if result['matched'] and result['best_id']:
-        current_id = (service.connection.session.state().get('current') or {}).get('id') if service.connection.session else None
-        if current_id and result['best_id'] != current_id:
-            switched = await _switch_checked(service, result['best_id'], expected_current=current_id)
-    return {**view(service), 'matched': result['matched'], 'best_id': result['best_id'], 'switched': switched}
+    """Save the choice and look for a server that fits it among those of the connection, at once."""
+    name = clean(purpose if purpose is not None else current(service))
+    purpose_set(service, name)
+    if name == DEFAULT or service.connection.session is None:
+        return dict(purpose=name, matched=None, moved=False)
+    found = await apply(service, name, pressed=True)
+    if found is None:
+        raise UnblockError('cancelled')
+    return dict(purpose=name, **{key: found[key] for key in ('matched', 'note', 'moved', 'best', 'metrics')})
+
+
+# -- a faster server ---------------------------------------------------------------
+
+def faster_view(service):
+    """The one line of the page, or None. See `runtime_faster`."""
+    ask = getattr(service.connection.session, 'faster_offer', None)
+    offer = ask() if ask is not None and may_choose(service) else None
+    return offer and {name: offer[name] for name in ('id', 'name', 'current_kbps', 'spare_kbps')}
+
+
+async def take_faster(service, *, pressed):
+    """Whether the offered server carries the traffic now."""
+    session, offer = service.connection.session, faster_view(service)
+    if offer is None or not pressed and await service.truth.talking():
+        return False
+    allowed = await permitted(service, [service.find(offer['id'])])
+    if not allowed or service.connection.session is not session or faster_view(service) != offer:
+        session.dismiss_faster()
+        return False
+    return (await blocking(session.take_faster, offer['id'])) is True
 
 
 @job('faster.switch', key='faster')
 async def faster_switch(service, job):
-    offer = service.truth._faster_view()
-    if offer is None:
-        raise UnblockError('not_running')
-    ok = await switch_to_faster(service, offer)
-    if not ok:
+    if not await take_faster(service, pressed=True):
         raise UnblockError('no_working_node')
-    return dict(switched=True, id=offer['id'], name=offer['name'])
+    return dict(switched=True)
 
 
 @action('faster.dismiss')
 def faster_dismiss(service):
-    session = service.connection.session
-    if session is not None and hasattr(session, 'dismiss_faster'):
+    if (session := service.connection.session) is not None:
         session.dismiss_faster()
-    return dict(ok=True)
 
 
 @action('faster.auto', enabled=bool)
 def faster_auto(service, enabled):
-    service.private.set(faster_auto=bool(enabled))
-    return view(service)
+    """Take a faster server without a question from now on. Off until the person turns it on."""
+    service.private.set(faster_auto=enabled or None)
+
+
+def due(service):
+    """The work of this second as a coroutine, or None. `Truth.tick` runs one at a time."""
+    session, name = service.connection.session, current(service)
+    if session is None:
+        return None
+    if service.truth.chosen.due(service, session, name):
+        return apply(service, name)
+    if service.private.get('faster_auto') is True and faster_view(service) is not None:
+        return take_faster(service, pressed=False)
+    return None

@@ -293,23 +293,15 @@ class CountryMemory:
         return {hour: len(rows) for hour, rows in by_hour.items()}
 
 
-def rank_nodes(service, nodes, *, only, last, before, hours, country_ranks, stars, seed, purpose_ranks=None):
-    """Order candidate nodes by stars, last, opened, purpose, server hour, country hour, and spread hash.
+def rank_nodes(service, nodes, *, only, last, before, hours, country_ranks, stars, seed):
+    """Order candidate nodes by stars, last, opened, server hour, country hour, and spread hash.
 
     Never removes any server and keeps stars, `last`, and `opened` ahead of hour memory.
-    When `purpose_ranks` is None or empty ('everything'), ordering is completely unchanged.
     """
     from ..nodes import spread
     from . import countries as service_countries
 
     use_country = bool(COUNTRY_HOUR_ORDER and country_ranks and only != 'reserve')
-    use_purpose = bool(purpose_ranks)
-
-    def purpose_rank(node):
-        if not use_purpose:
-            return 0
-        rank = purpose_ranks.get(node.key[:16], 0)
-        return rank if rank > 0 else len(purpose_ranks) + 1
 
     def country_rank(node):
         if not use_country:
@@ -322,7 +314,6 @@ def rank_nodes(service, nodes, *, only, last, before, hours, country_ranks, star
             node.key[:16] not in stars,
             node.key[:16] != last,
             before.get(node.key[:16], len(before)),
-            purpose_rank(node),
             hours.get(node.key[:16], 0),
             country_rank(node),
             spread.hash_key(seed, node.key),
@@ -331,7 +322,6 @@ def rank_nodes(service, nodes, *, only, last, before, hours, country_ranks, star
         node.key[:16] not in stars,
         node.key[:16] != last,
         before.get(node.key[:16], len(before)),
-        purpose_rank(node),
         0 if only == 'reserve' else hours.get(node.key[:16], 0),
         country_rank(node),
     ))

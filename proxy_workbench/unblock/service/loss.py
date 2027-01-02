@@ -5,7 +5,7 @@ so name resolution happens behind the proxy.
 """
 from __future__ import annotations
 
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 import os
 import socket
 import struct
@@ -173,13 +173,37 @@ def summarize_loss(sent, samples):
                 level=classify(loss_pct))
 
 
+def _greet(line, relay, ops, limit, payload_fn):
+    """Whether anybody answers, asked up to three times. A server over TCP opens its own line first, and everything sent
+    before the end of that would look late. These answers are not counted, as in `engine/loss.go` of the Android app.
+    Returns (answered, sent)."""
+    asked, sent = set(), 0
+    for _ in range(3):
+        for _, (host, number) in ops:
+            ident = os.urandom(12)
+            asked.add(ident)
+            line.sendto(_frame(host, number, ident), relay)
+            sent += 1
+        end = time.monotonic() + limit / 3
+        while (left := end - time.monotonic()) > 0:
+            line.settimeout(left)
+            with suppress(TimeoutError, BlockingIOError, ConnectionResetError, ValueError, IndexError, struct.error):
+                found = stun.decode(payload_fn(line.recvfrom(2048)[0]))
+                if found.transaction in asked and (found.method, found.kind) == (stun.BINDING, stun.SUCCESS):
+                    return True, sent
+    return False, sent
+
+
 def probe_loss(port, echoes=ECHOES, *, probes=PROBES, window=WINDOW, interval=INTERVAL, tail=TAIL,
-               max_bytes=MAX_BYTES, login=None, drop_outlier=False):
+               max_bytes=MAX_BYTES, login=None, line=None, warm=0.0, drop_outlier=False):
     """Send a bounded burst of STUN Binding Requests through the local SOCKS5 port.
 
     Returns None when the local port itself cannot relay UDP; otherwise returns a dict with
     ok, delay_ms, spread_ms, loss_pct, sent, got, level. When `drop_outlier=True`, summarizes
     samples with `summarize_loss()` to match Android `engine/loss.go`.
+
+    `line` is a socket of the caller, for a server beside the connection: the core knows its datagrams by their port,
+    see `runtime_guests`. It stays open. `warm` are seconds for the greeting before the questions that count.
     """
     from .truth import _payload, _relay
 
@@ -187,13 +211,18 @@ def probe_loss(port, echoes=ECHOES, *, probes=PROBES, window=WINDOW, interval=IN
     if not ops or probes <= 0:
         return None
     summarize = summarize_loss if drop_outlier else _summarize
-    deadline = time.monotonic() + window
+    given = line
     try:
         conn_timeout = max(0.2, min(window, 1.5))
         with socket.create_connection(('127.0.0.1', port), timeout=conn_timeout) as stream:
             relay = _relay(stream, login=login)
             family = socket.AF_INET6 if ':' in relay[0] else socket.AF_INET
-            with socket.socket(family, socket.SOCK_DGRAM) as line:
+            with nullcontext(given) if given is not None else socket.socket(family, socket.SOCK_DGRAM) as line:
+                if warm:
+                    answered, tries = _greet(line, relay, ops, warm, _payload)
+                    if not answered:
+                        return summarize(tries, [])
+                deadline = time.monotonic() + window
                 pending = {}
                 samples = [[] for _ in ops]
                 op_sent = [0] * len(ops)
@@ -206,6 +235,8 @@ def probe_loss(port, echoes=ECHOES, *, probes=PROBES, window=WINDOW, interval=IN
                 if len(ops) == 2 and len(working) == 1:
                     only = working[0]
                     remaining = probes - op_sent[only]
+                    if warm:                    # A short window ends with the first half. The other half needs one of its own.
+                        deadline = time.monotonic() + window
                     if not closed and remaining > 0 and time.monotonic() < deadline and read_bytes < max_bytes:
                         # Discard pending entries from the silent operator before topping up the working one.
                         pending = {tx: info for tx, info in pending.items() if info[1] == only}

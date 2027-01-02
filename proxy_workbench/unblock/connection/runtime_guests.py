@@ -28,8 +28,11 @@ class Guests:
         """Whether the running core takes the traffic of the whole computer."""
         return self._captured()
 
-    def beside(self, ways, ask):
+    def beside(self, ways, ask, lines=None):
         """What `ask(rows)` finds, `rows` being (way, port, login, password) of those that the core has taken. Blocks.
+
+        The login leads connections only. Who asks by datagrams brings `lines`: for the key of a server the socket, bound to
+        127.0.0.1, that the datagrams to it leave from. Any other socket goes the ordinary way, whatever login it has used.
 
         `ways` are tuples of nodes, entry first. The connection keeps its server meanwhile, or stays closed. Whoever
         changes it during the question ends the visit: the next document knows no guests, and a login that it does not
@@ -47,7 +50,8 @@ class Guests:
         rows = [node.outbound(f'{number}-{place}') for number, way in enumerate(ways) for place, node in enumerate(way)]
         bad = {rows[index]['name'].partition('-')[0] for index in refused(
             self._cores, rows, builder.encode, cancelled=self._stop.is_set)}
-        guests = [(f'guest-{secrets.token_hex(12)}', way) for number, way in enumerate(ways) if str(number) not in bad]
+        guests = [(f'guest-{secrets.token_hex(12)}' + _line(lines, way), way)
+                  for number, way in enumerate(ways) if str(number) not in bad]
         with self._op:
             self._running()
             if not guests or self._core is not core:
@@ -105,3 +109,8 @@ class Guests:
             core.controller.select(OPEN, current or REJECT)
         if current and self._state == 'on':
             self._route_exits()
+
+
+def _line(lines, way):
+    line = (lines or {}).get(way[-1].key) if way else None
+    return f'-u{line.getsockname()[1]}' if line is not None else ''

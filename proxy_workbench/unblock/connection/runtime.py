@@ -1727,6 +1727,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                 # url-test may change its decision after a later answer. Keep the first one while it still works.
                 target = self._current if self._current in working else next(
                     row.node.name for row in rows if row.ok and row.node.name in working)
+            elif not chosen and not locked and (suits := self._suits(working)):
+                target = suits                  # It fits what the person does, see `runtime_faster`.
             elif (not chosen and not locked and self._ordered() and keep == self._current and keep in working
                     and not self._may_auto(keep)):
                 # Adding spares must not undo a failover. _look_home checks preferred servers separately.
