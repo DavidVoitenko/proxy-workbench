@@ -1775,7 +1775,8 @@ textarea:focus {
 }
 
 select {
-  padding: 0 28px 0 12px;
+  padding: 0;
+  padding-inline: 12px 28px;
   border: 1px solid var(--line);
   background-color: var(--bg-input);
   color: var(--ink);
@@ -25638,7 +25639,7 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
   .ob-fields.two > label:has(> :is(#ob-tunnel-node, #ob-modem-kind, #ob-turn-url, #ob-turn-node)), .ob-path:has(#ob-tunnel-program) { grid-column: 1 / -1; }          /* Their words do not fit into a half. */
   /* A caption of two lines takes its neighbour with it, so both fields of a row stand on one line: caption, field, two notes, button. */
   @supports (grid-template-rows: subgrid) {
-    #ob-panel .ob-fields.two { row-gap: 0; margin-bottom: -12px; }
+    #ob-panel .ob-fields.two { row-gap: 0; }
     #ob-panel .ob-fields.two > :is(label, .ob-path) { display: grid; grid-template-rows: subgrid; grid-row: span 5; gap: 0; margin-bottom: 12px; }
     #ob-panel .ob-fields.two > .ob-path > label { display: grid; grid-template-rows: subgrid; grid-row: span 4; gap: 0; }
     #ob-panel .ob-fields.two label > span:first-child { align-self: end; margin-bottom: 6px; }
@@ -26656,6 +26657,8 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   #ob-panel #ob-own-else > summary { padding-block: 11px; }
   #ob-panel :is(.check-label, #ob-handoff-apps label, #ob-tripkit-apps label) { display: flex; align-items: center; min-height: 44px; }
   #page-unblock input[type="file"]::file-selector-button { min-height: 44px; }
+  #page-unblock :is(.ob-scope .ob-link, #ob-tray-offer-yes) { display: inline-flex; align-items: center; min-height: 44px; }
+  #page-unblock .ob-shield { min-height: 44px; }
 }
 @media (max-width: 480px) {
   #ob-panel .ob-fields:is(.two,.three) { grid-template-columns: minmax(0, 1fr); }
@@ -32077,7 +32080,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .page:not(#page-unblock) .catalog-row .button:not(.nav, .copy-code-btn, td .button) { min-height: 40px !important; padding: 7px 14px !important; border-radius: 12px !important; font-size: 14px !important; }
   /* The names of the columns stand above them on a wide window. On a narrow one a source is a column itself. */
   .page:not(#page-unblock) .catalog-head { display: none !important; }
-  @media (width >= 900px) {
+  @media (width >= 1100px) {
     .page:not(#page-unblock) .catalog-head:not(#_) { display: grid !important; grid-template-columns: minmax(0, 2fr) minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, 1.5fr) minmax(0, .7fr) !important; gap: 14px 18px !important; padding: 0 10px 10px 2px !important; border-bottom: 1px solid var(--shell-edge) !important; font: 600 14px/1.35 var(--font) !important; letter-spacing: normal !important; text-transform: none !important; color: var(--shell-sub) !important; }
     .page:not(#page-unblock) .catalog-head > :nth-child(6) { display: none !important; }
   }
@@ -32134,6 +32137,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   #page-help :is(.pipeline-sub, .faq-subtitle) { font: 400 15px/1.5 var(--font) !important; color: var(--ink-secondary) !important; }
   #page-help .pipeline-header { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 4px !important; }
   #page-help .pipeline-steps { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)) !important; gap: 14px !important; }
+  @media (768px <= width < 1100px) { #page-help .pipeline-steps { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
   #page-help .pipeline-step-item { display: grid !important; gap: 8px !important; height: auto !important; padding: 18px !important; border: 1px solid var(--shell-edge) !important; border-radius: 18px !important; background: color-mix(in srgb, var(--bg-surface) 50%, transparent) !important; }
   #page-help .pipeline-step-item :is(strong, b) { font: 650 16px/1.35 var(--font) !important; }
   #page-help .pipeline-step-item > span:not(.pipeline-arrow), #page-help .pipeline-step-item small { font: 400 14.5px/1.45 var(--font) !important; color: var(--ink-secondary) !important; }
@@ -32174,6 +32178,10 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   [data-shell-layout="simple"] #page-scan .workspace-grid { grid-template-columns: minmax(0, 1fr) !important; }
   @media (width < 1080px) { #page-scan .workspace-grid { grid-template-columns: minmax(0, 1fr) !important; } #page-scan .monitor-column { order: -1; } }
 
+  @media (width < 1100px) {
+    .page:not(#page-unblock) #catalog-list .catalog-row { grid-template-columns: minmax(0, 1fr) !important; }
+    .page:not(#page-unblock) .catalog-cell-choice { margin-inline-start: 0 !important; flex: 1 1 100% !important; }
+  }
   @media (width < 768px) {
     #page-scan .scenarios-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
     #page-scan .scenario-card { padding: 14px !important; gap: 10px !important; }
@@ -32182,27 +32190,28 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     #page-scan .targets-header-actions > * { flex: 1 1 100%; width: 100% !important; }
     #page-scan .segmented-control { width: 100%; }
     #page-scan .segmented-btn:not(#_) { flex: 1 1 auto; padding-inline: 10px !important; }
-    .page:not(#page-unblock) #catalog-list .catalog-row { grid-template-columns: minmax(0, 1fr) !important; }
-    .page:not(#page-unblock) .catalog-cell-choice { margin-inline-start: 0 !important; flex: 1 1 100% !important; }
   }
 
   /* What is hidden stays hidden, whatever a rule above says about its shape. */
   .page:not(#page-unblock) :is([hidden], .hidden):not(#_#_#_) { display: none !important; }
   /* The simple view takes the filters into its own sheet. An empty panel would stay behind. */
   .page:not(#page-unblock) .tool-panel:not(#_#_#_, :has(label, .tool-chips, .results-tb-downloads)) { display: none !important; }
+  :is(#backup-status, #merge-status, #picked-collection-status, #restore-list-status):not(:empty),
+  #redirect-review > div > p.hint { margin-top: 10px !important; }
   /* ---------- Windows over the page: the buttons, fields and titles of the pages ---------- */
-  dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) :is(.dialog-heading, .card-title) h2 { font: 700 19px/1.3 var(--font) !important; letter-spacing: -.014em !important; }
+  dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) :is(.dialog-heading, .card-title) h2 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font: 700 19px/1.3 var(--font) !important; letter-spacing: -.014em !important; }
   dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) .button:not(td .button) {
     width: auto; min-height: 40px !important; height: auto !important; max-height: none !important; padding: 8px 16px !important; border-radius: 12px !important;
     font: 600 14.5px/1.25 var(--font) !important; letter-spacing: normal !important; text-transform: none !important; white-space: normal !important;
   }
   dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) .button-row { flex-wrap: wrap !important; }
-  dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) :is(.dialog-heading, .card-title) > .button { flex: none; }
+  dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) :is(.dialog-heading, .card-title) > .button { flex: none; white-space: nowrap !important; }
   @media (width >= 768px) { dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) .button-row > .button { flex: 0 1 auto !important; } }
   dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) .button.primary { background: var(--shell-fill) !important; color: var(--shell-fill-ink) !important; border-color: transparent !important; }
   @media (width < 768px) {
+    dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) :is(.dialog-heading, .card-title) > .button { min-width: 44px !important; }
     dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) :is(.button:not(td .button), select, input:not([type="checkbox"], [type="radio"]), summary) { min-height: 44px !important; }
-    dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) label:has(> :is([type="checkbox"], [type="radio"])) { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+    dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) label:has(> :is([type="checkbox"], [type="radio"])) { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 44px; }
   }
   /* A link to the page about safety is read, not searched for: the same size on every page and width. */
   .pw-safe-link { min-height: 44px !important; font-size: 15px !important; }
@@ -32224,7 +32233,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 .gh-dialog::backdrop { background: rgb(2 10 18 / 62%); backdrop-filter: blur(6px); }
 @keyframes gh-in { from { opacity: 0; transform: translateY(14px); } }
 .gh-dialog p { margin: 0 0 14px; max-width: 68ch; }
-.gh-dialog a:not(.gh-door, .gh-main) { color: var(--shell-accent, var(--pw-accent)); text-underline-offset: .22em; }
+.gh-dialog a:not(.gh-door, .gh-main, .gh-quiet) { color: var(--shell-accent, var(--pw-accent)); text-underline-offset: .22em; }
 .gh-dialog [hidden] { display: none !important; }
 
 .gh-bar { position: sticky; z-index: 3; top: 0; display: flex; align-items: center; gap: 10px; margin: 0 calc(-1 * var(--gh-pad)) 20px; padding: 14px var(--gh-pad); border-bottom: 1px solid var(--shell-edge); background: var(--bg-card); }
@@ -32776,6 +32785,9 @@ dialog.gone:not([open]) { display: none; }
   top: -6rem;
   inset-inline-start: 1rem;
   z-index: 10050;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0.65rem 1rem;
   border-radius: 10px;
   background: #065f46;
@@ -32804,9 +32816,9 @@ dialog[open] :focus-visible {
 }
 
 /* A title gets the focus only to be read aloud. Nobody can press it, so it has no frame. */
-dialog[open] :is(h1, h2, h3)[tabindex="-1"]:focus-visible {
-  outline: none;
-  box-shadow: none;
+:is(h1, h2, h3)[tabindex="-1"]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 @media (forced-colors: active) {
@@ -33022,7 +33034,12 @@ dialog[open] :is(h1, h2, h3)[tabindex="-1"]:focus-visible {
     #catalog-list a.catalog-terms {
       display: inline-flex !important;
       align-items: center !important;
-      min-height: 42px !important;
+      min-height: 44px !important;
+    }
+    :root:lang(my) .page:not(#page-unblock) select:not(#_, #shell-country-select, #shell-count-select) {
+      font-size: 12px !important;
+      padding-inline: 10px 28px !important;
+      background-position: right 6px center !important;
     }
   }
 
@@ -33030,27 +33047,64 @@ dialog[open] :is(h1, h2, h3)[tabindex="-1"]:focus-visible {
   @media (max-width: 480px) {
     #shell-scan #quick-url {
       font-size: 14px !important;
-      padding: 0 12px 0 42px !important;
+      padding-block: 0 !important;
+      padding-inline: 42px 12px !important;
     }
-    html[dir="rtl"] #shell-scan #quick-url { padding: 0 42px 0 12px !important; }
     #shell-site svg {
       inset-inline-start: 14px !important;
       width: 18px !important;
       height: 18px !important;
     }
+    #shell-country-row {
+      grid-template-columns: minmax(0, 1fr) 96px !important;
+      gap: 8px !important;
+    }
+    #shell-country select {
+      padding-inline: 44px 30px !important;
+    }
+    #shell-country svg {
+      inset-inline-start: 14px !important;
+      width: 18px !important;
+      height: 18px !important;
+    }
+    #shell-country::after {
+      inset-inline-end: 14px !important;
+    }
+    #shell-count select {
+      padding-inline: 18px 34px !important;
+    }
+    :root:lang(my) #shell-scan #quick-url {
+      font-size: 12px !important;
+      padding-inline: 38px 10px !important;
+    }
+    :root:lang(my) #shell-country select {
+      font-size: 13px !important;
+      padding-inline: 38px 26px !important;
+    }
+    :root:lang(my) #shell-country svg {
+      inset-inline-start: 12px !important;
+      width: 18px !important;
+      height: 18px !important;
+    }
+    :root:lang(my) #shell-country::after {
+      inset-inline-end: 12px !important;
+    }
     #page-tools #tools-query {
       font-size: 15px !important;
-      padding: 0 38px 0 42px !important;
+      padding-block: 0 !important;
+      padding-inline: 42px 38px !important;
     }
     #page-tools .tools-search svg {
-      left: 14px !important;
+      left: auto !important;
+      inset-inline-start: 14px !important;
       width: 18px !important;
       height: 18px !important;
     }
     #shell-gateway-switch-card .shell-art-server {
       width: 72px !important;
       height: 63px !important;
-      margin: -4px 0 -4px -6px !important;
+      margin-block: -4px !important;
+      margin-inline: -6px 0 !important;
     }
     #shell-gateway-state {
       font-size: clamp(17px, 4.7vw, 22px) !important;
@@ -33058,7 +33112,7 @@ dialog[open] :is(h1, h2, h3)[tabindex="-1"]:focus-visible {
       hyphens: auto;
     }
     #shell-gateway-switch-row {
-      margin-left: 4px !important;
+      margin-inline-start: 4px !important;
     }
   }
 }

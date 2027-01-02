@@ -14,7 +14,7 @@
 .gh-dialog::backdrop { background: rgb(2 10 18 / 62%); backdrop-filter: blur(6px); }
 @keyframes gh-in { from { opacity: 0; transform: translateY(14px); } }
 .gh-dialog p { margin: 0 0 14px; max-width: 68ch; }
-.gh-dialog a:not(.gh-door, .gh-main) { color: var(--shell-accent, var(--pw-accent)); text-underline-offset: .22em; }
+.gh-dialog a:not(.gh-door, .gh-main, .gh-quiet) { color: var(--shell-accent, var(--pw-accent)); text-underline-offset: .22em; }
 .gh-dialog [hidden] { display: none !important; }
 
 .gh-bar { position: sticky; z-index: 3; top: 0; display: flex; align-items: center; gap: 10px; margin: 0 calc(-1 * var(--gh-pad)) 20px; padding: 14px var(--gh-pad); border-bottom: 1px solid var(--shell-edge); background: var(--bg-card); }

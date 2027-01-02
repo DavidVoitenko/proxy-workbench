@@ -245,7 +245,7 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
   .ob-fields.two > label:has(> :is(#ob-tunnel-node, #ob-modem-kind, #ob-turn-url, #ob-turn-node)), .ob-path:has(#ob-tunnel-program) { grid-column: 1 / -1; }          /* Their words do not fit into a half. */
   /* A caption of two lines takes its neighbour with it, so both fields of a row stand on one line: caption, field, two notes, button. */
   @supports (grid-template-rows: subgrid) {
-    #ob-panel .ob-fields.two { row-gap: 0; margin-bottom: -12px; }
+    #ob-panel .ob-fields.two { row-gap: 0; }
     #ob-panel .ob-fields.two > :is(label, .ob-path) { display: grid; grid-template-rows: subgrid; grid-row: span 5; gap: 0; margin-bottom: 12px; }
     #ob-panel .ob-fields.two > .ob-path > label { display: grid; grid-template-rows: subgrid; grid-row: span 4; gap: 0; }
     #ob-panel .ob-fields.two label > span:first-child { align-self: end; margin-bottom: 6px; }
@@ -1263,6 +1263,8 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   #ob-panel #ob-own-else > summary { padding-block: 11px; }
   #ob-panel :is(.check-label, #ob-handoff-apps label, #ob-tripkit-apps label) { display: flex; align-items: center; min-height: 44px; }
   #page-unblock input[type="file"]::file-selector-button { min-height: 44px; }
+  #page-unblock :is(.ob-scope .ob-link, #ob-tray-offer-yes) { display: inline-flex; align-items: center; min-height: 44px; }
+  #page-unblock .ob-shield { min-height: 44px; }
 }
 @media (max-width: 480px) {
   #ob-panel .ob-fields:is(.two,.three) { grid-template-columns: minmax(0, 1fr); }
