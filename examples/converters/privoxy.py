@@ -48,7 +48,7 @@ def _forward_rule(line):
                 if address.is_unspecified:
                     return None
             elif len(host) > 253 or not all(
-                _LABEL.fullmatch(label) for label in host.rstrip(".").split(".")
+                _LABEL.fullmatch(label) for label in host.removesuffix(".").split(".")
             ):
                 return None
             endpoint = f"{host}:{port}"
@@ -60,10 +60,11 @@ def _forward_rule(line):
             password = unquote(parsed.password or "", errors="strict")
             # Whitespace, control characters, comments and ambiguous login
             # separators must not become extra configuration syntax.
-            if not _LOGIN.fullmatch(user) or not _LOGIN.fullmatch(password):
+            if (not _LOGIN.fullmatch(user) or not _LOGIN.fullmatch(password)
+                    or len(user) > 255 or len(password) > 255):
                 return None
             endpoint = f"{user}:{password}@{endpoint}"
-    except (ValueError, UnicodeError):
+    except ValueError:
         return None
 
     if scheme == "http":
