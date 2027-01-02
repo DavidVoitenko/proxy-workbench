@@ -90,7 +90,7 @@ def tor_start(service, country, bridges, path, approve):
     async def begin():
         nonlocal task
         await service.hold('tor', tool)
-        if 'homepc' in service.tools:
+        if {'homepc', 'door', 'visit'} & set(service.tools):
             from ..sharing import homepc as service_homepc
             await blocking(service_homepc.enforce_protection, service)
         task = asyncio.ensure_future(run())

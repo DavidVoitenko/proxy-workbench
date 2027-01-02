@@ -112,7 +112,7 @@ class Promise:
                 if (tool := service.tools.get(name)) is not None and not getattr(tool, 'agreed', False):
                     service.event('past_stopped', name)
                     service.loop.submit(service.drop(name))
-        if 'homepc' in service.tools:
+        if {'homepc', 'door', 'visit'} & set(service.tools):
             from ..sharing import homepc as service_homepc
             service_homepc.enforce_protection(service)
         service.pause.wished()

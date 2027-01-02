@@ -245,7 +245,7 @@ class Service:
         return self.marks.path.exists() and self._left_marks()
 
     def _left_marks(self):
-        return any(self.marks.get(name) for name in ('system_proxy', 'sharing', 'homeexit'))
+        return any(self.marks.get(name) for name in ('system_proxy', 'sharing', 'homeexit', 'door'))
 
     def home_exit_wanted(self):
         from ..sharing.home_exit import wanted
@@ -341,6 +341,10 @@ class Service:
                 await blocking(home.recover)
                 if not home.left_open:
                     self.marks.forget('homeexit')
+        with suppress(UnblockError):
+            if self.marks.get('door'):
+                from ..sharing.door_actions import recover
+                await blocking(recover, self)
 
     async def give_back(self, *, confirmed=False, keep=False, quiet=False):
         """Return the system settings of an interrupted connection, or give up the claim to them.

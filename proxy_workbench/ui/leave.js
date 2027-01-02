@@ -27,7 +27,7 @@
       showLeft(found);
     });
   }
-  const leftNames = new Set(['results', 'access_keys', 'guests', 'home_exit', 'programs', 'ssh_key']);
+  const leftNames = new Set(['results', 'access_keys', 'guests', 'home_door', 'home_devices', 'home_exit', 'programs', 'ssh_key']);
   function showLeft(found) {
     lines(el('move-stays'), [found.proxies_locked && text('move.left.locked'),
       ...list(found.left).filter(name => leftNames.has(name)).map(name => text('move.left.' + name))]);

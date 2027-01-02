@@ -41,7 +41,7 @@ function setupGameUi(refresh) {
   let mcMsg = null; // {tone, key}
   let mcLoadedServers = false;
 
-  let inviteBusy = false;
+  let inviteBusy = false, inviteUnfolded = false;
   let inviteMsg = null; // {tone, key}
   let createdInvite = null; // kept in memory only
   let factsSig = '';
@@ -360,6 +360,7 @@ function setupGameUi(refresh) {
     const agree = el('invite-agree'), blockedNote = el('invite-blocked');
     const blockedWrap = el('invite-blocked-wrap'), openGuard = el('invite-open-guard');
     const status = el('invite-status'), peersBox = el('invite-peers');
+    if (!inviteUnfolded && (peers.length || view?.running) && el('invite-files')) el('invite-files').open = inviteUnfolded = true;     // An open access is never hidden.
     const box = el('invite-box'), facts = el('invite-facts');
     const qrImg = el('invite-qr');
     const copyHost = el('invite-copy-host');
@@ -834,6 +835,30 @@ function setupGameUi(refresh) {
     renderInvite();
     schedulePoll();
   }
+
+  // One port by invitation comes first. The WireGuard files stay for those who use them, folded below.
+  (function invitesByDoor() {
+    const card = el('invite-card'), title = $('ob-game-invite-title');
+    if (!card || !title || !$('ob-homepc')) return;
+    const said = (node, key) => {
+      node.dataset.i18n = key;
+      node.textContent = t(key);
+      return node;
+    };
+    const files = make('details'), actions = make('div', 'ob-actions');
+    files.id = 'ob-game-invite-files';
+    files.append(said(make('summary'), 'workspace.unblock.door.files'), ...[...card.childNodes].filter(node => node !== title));
+    for (const [id, cls, key, detail] of [['friend', 'button primary', 'workspace.gameUi.invite.friend', {kind: 'minecraft_java'}],
+      ['join', 'button light', 'workspace.unblock.door.have', {join: true}]]) {
+      const open = said(make('button', cls + ' ob-net-btn'), key);
+      open.type = 'button';
+      open.id = 'ob-game-invite-' + id;
+      open.dataset.obOpen = 'homepc';
+      open.addEventListener('click', () => document.dispatchEvent(new CustomEvent('pwb:door', {detail})));
+      actions.append(open);
+    }
+    card.append(said(make('p', 'hint'), 'workspace.gameUi.invite.lead'), actions, files);
+  })();
 
   el('mode')?.addEventListener('change', toggleGameMode);
   el('nat-run')?.addEventListener('click', runNat);

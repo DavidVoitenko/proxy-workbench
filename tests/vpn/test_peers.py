@@ -511,6 +511,44 @@ class LoopbackGateTests(PeerCase):
 
 
 class CliTests(PeerCase):
+    def test_the_window_and_the_terminal_lose_nothing_of_each_other(self):
+        """Both write one file at the same moment. Without a common lock a device that was removed would come back."""
+        first = self.store()
+        idents = [self.issue(first, port=3389)[1].peer_id for _ in range(12)]
+        start, failures = threading.Barrier(2), []
+
+        def remove(store, mine):
+            start.wait()
+            for ident in mine:
+                try:
+                    store.revoke(ident)
+                except Exception as exc:
+                    failures.append(exc)
+        others = [threading.Thread(target=remove, args=(self.store(), idents[part::2])) for part in range(2)]
+        for thread in others:
+            thread.start()
+        for thread in others:
+            thread.join(30)
+        self.assertEqual(failures, [])
+        self.assertEqual({row['state'] for row in self.store().status()['peers']}, {'revoked'})
+
+    def test_a_look_brings_nothing_back(self):
+        """A term runs out while the window only looks. What it knows is older than what the terminal has written."""
+        window = self.store()
+        removed = self.issue(window, port=3389, ttl_seconds=86400)[1].peer_id
+        token = window._peers[self.issue(window, port=22, ttl_seconds=3600)[1].peer_id]
+        window.claim(self.issue(window, port=80, ttl_seconds=3600)[2])
+        terminal = self.store()
+        terminal.revoke(removed)
+        later = self.issue(terminal, port=5900, ttl_seconds=86400, invite_ttl_seconds=86400)[1].peer_id
+        self.clock.advance(3700)
+        for look in (window.status, window.active_wg_config, lambda: window.authorize_gate(token.peer_id, token.gate_token, 'tcp', 22)):
+            look()
+            states = {row['peer_id']: row['state'] for row in self.store().status()['peers']}
+            self.assertEqual((states[removed], states[later]), ('revoked', 'pending'))
+        window.sweep()
+        self.assertEqual({row['state'] for row in json.loads(window.path.read_text('utf-8'))['peers']}, {'revoked', 'expired', 'pending'})
+
     def _run_cli(self, *args, stdin_text=''):
         out, err = io.StringIO(), io.StringIO()
         old_stdin = os.sys.stdin
