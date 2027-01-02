@@ -61,7 +61,8 @@ def start(log, *argv, **more):
 
 
 def own_system(name, work):
-    """A system bus and an Avahi of this end. `ip netns exec` has given it a view of the mounts of its own."""
+    """A system bus, an Avahi and a name of this end. `ip netns exec` has given it a view of the mounts of its own."""
+    run('hostname', f'{name}.local')
     run('mount', '-t', 'tmpfs', 'tmpfs', '/run')
     for place in ('/run/dbus', '/run/avahi-daemon', '/run/cups', '/run/lock'):
         os.makedirs(place, exist_ok=True)
@@ -168,7 +169,7 @@ def home(work):
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(work / 'cast.pem')
     Cast(tls, notes).start()
-    start(log, 'ippeveprinter', '-vv', '-d', spool, '-k', '-p', PRINTER, '-n', 'pwbhome.local', '-f', 'application/pdf,text/plain,image/urf,image/pwg-raster',
+    start(log, 'ippeveprinter', '-vv', '-d', spool, '-k', '-p', PRINTER, '-f', 'application/pdf,text/plain,image/urf,image/pwg-raster',
           'PWB Printer')
     subprocess.Popen(['shairport-sync', '-vv', '-a', 'PWB Speaker', '-p', str(RAOP), '-o', 'stdout'], stdin=subprocess.DEVNULL,
                      stdout=sound.open('ab'), stderr=log)
@@ -181,6 +182,8 @@ def home(work):
         time.sleep(.2)
         notes['sheets'] = sorted(item.name for item in spool.rglob('*') if item.is_file() and item.stat().st_size)
         notes['sound'] = sound.stat().st_size
+        if not answers(PRINTER):
+            notes['doors'] = run('ss', '-ltnp', check=False)
         place = work / 'notes.new'
         place.write_text(json.dumps(notes))
         place.replace(work / 'notes.json')
@@ -402,7 +405,7 @@ def computer(work):
 
 
 def _tail(work):
-    return ''.join(f'\n--- {name}\n' + (Path(work) / name).read_text('utf-8', 'replace')[-2500:]
+    return json.dumps(Errands(work).notes(), indent=1) + ''.join(f'\n--- {name}\n' + (Path(work) / name).read_text('utf-8', 'replace')[-2500:]
                    for name in ('home.log', 'pwbhome.avahi.log', 'pwbcomputer.avahi.log', 'cups.log', 'cast.log') if (Path(work) / name).exists())
 
 
@@ -454,9 +457,9 @@ def all_of_it():
         vpn_distribution.install(work / 'data', download=True)
         with cable():
             me = (sys.executable, '-B', str(Path(__file__).resolve()))
-            there = subprocess.Popen(['ip', 'netns', 'exec', THERE, *me, '--home', str(work)], stdin=subprocess.DEVNULL)
+            there = subprocess.Popen(['ip', 'netns', 'exec', THERE, 'unshare', '--uts', *me, '--home', str(work)], stdin=subprocess.DEVNULL)
             try:
-                done = subprocess.run(['ip', 'netns', 'exec', HERE, *me, '--computer', str(work)], stdin=subprocess.DEVNULL,
+                done = subprocess.run(['ip', 'netns', 'exec', HERE, 'unshare', '--uts', *me, '--computer', str(work)], stdin=subprocess.DEVNULL,
                                       stdout=subprocess.PIPE, timeout=1500)
             finally:
                 there.kill()
