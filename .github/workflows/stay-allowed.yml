@@ -41,6 +41,8 @@ jobs:
         include:
           - {program: Installed with pipx, os: ubuntu-24.04}
           - {program: AppImage, os: ubuntu-24.04}
+          - {program: Application, os: macos-15}
+          - {program: Application, os: macos-26}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

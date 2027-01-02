@@ -249,7 +249,7 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 | Test streaming | Open **Speed and cleanliness** and choose Check video. Open Details to see the speed and longest pause [through your current server](../vpn/network-modes.md). |
 | Test a VPN you already use | Open **Speed and cleanliness**, choose Check any VPN and confirm the requests. [Understanding addresses, DNS and certificates](../vpn/trust-and-checks.md) |
 | Every program, not only the browser | **All ways and settings → Entire computer**, shown while you are connected through a server. [Guide](../start/whole-computer.md) |
-| The VPN for every program without a password each time | After the first use: **All ways and settings → Do not ask any more → Allow once and for all**. Back: **Ask me every time again**. [Guide](../start/whole-computer.md#connect-without-a-question-each-time) |
+| The VPN for every program without a password each time | After the first use: **All ways and settings → Do not ask any more → Allow**. Back: **No more questions → Ask me every time again**. [Guide](../start/whole-computer.md#connect-without-a-question-each-time) |
 | Only the browser, nothing installed | The browser extension with one button: single site or tab, quick site groups, SwitchyOmega rule import and a check of what sites can see. [Guide](../start/extension.md) |
 | Fix internet after another VPN | The **Fix internet after a VPN** card (or `diagnose vpn-error CODE` for Windows errors): inspection, reversible fixes, WSL 2 and Docker. [Guide](../start/fix-internet.md) |
 | Only some sites, or all except the bank | **All ways and settings → Choose which sites go through the connection** |

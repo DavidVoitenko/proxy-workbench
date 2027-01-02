@@ -31,7 +31,7 @@ While the switch is on, the app uses only ways through a server. Turn it off, an
 
 After you have used **Entire computer** once, the same page offers **Do not ask any more**. Then the VPN for all programs turns on by itself, also after a restart of the computer.
 
-1. Press **All ways and settings**. Under **Do not ask any more** press **Allow once and for all**.
+1. Press **All ways and settings**, then **Do not ask any more**.
 2. Read what will change and press **Allow**.
 3. Answer in the window of the system one last time. Wait for **Done. You will not be asked any more.**
 4. The VPN should also connect when you turn the computer on? Press **Choose which sites go through the connection**, tick **Connect when the computer starts** and press **Save**.
@@ -42,7 +42,7 @@ What you agree to:
 - The helper serves only your account of this computer. It starts only the network component whose checksum the app knows. If the app closes or crashes, the helper gives the internet settings back.
 - Any program that you have started can then also turn this VPN on without a question, or lead the computer through its own server. Your sites would then open through somebody else's server. If that worries you, keep the question.
 
-To take the permission back, press **Ask me every time again** in the same place. After an update of the app the system asks once more, because the helper is updated too. [Removing the app](remove-the-app.md) the right way also removes the helper.
+To take the permission back, open the same place, now called **No more questions**, and press **Ask me every time again**. After an update of the app the system asks once more, because the helper is updated too. [Removing the app](remove-the-app.md) the right way also removes the helper.
 
 You do not see the offer? It appears after the first use of **Entire computer**. On a Mac and on Windows it needs the downloaded app, and on Linux a system with systemd. On a computer with several accounts only one of them can have this permission.
 
@@ -88,7 +88,7 @@ So that sites do not see your real address when the VPN breaks off, open **All w
 ## If it did not work
 
 - **You closed the window of the system.** Turn the switch on again and agree.
-- **You allowed the helper, but the system still asks.** On a Mac open **System Settings → General → Login Items** and let Proxy Workbench run in the background. If that does not help, press **Allow again** in the card of the helper.
+- **You allowed the helper, but the system still asks.** On a Mac open **System Settings → General → Login Items** and let Proxy Workbench run in the background. If that does not help, open **No more questions** and press **Ask me every time again**, then allow it anew.
 - **You use a computer of your company or school.** It may not let you. Leave the switch off: the browser works without it.
 - **Another VPN is on.** Turn the other one off first.
 - **Linux does not show the switch.** The desktop needs `pkexec`. Install the package `polkit` (on some systems `pkexec`) and start the app again.

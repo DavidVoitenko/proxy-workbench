@@ -386,7 +386,7 @@ class FileTests(unittest.TestCase):
             self.assertTrue(helper.closed('/opt/a/b'))
             for path in ('/opt/a/b', '/opt/a', '/opt', '/'):
                 for uid, gid, mode, expected in ((501, 0, 0o755, False), (0, 0, 0o757, False), (0, 80, 0o775, False),
-                                                 (0, 0, 0o775, True), (0, 0, 0o1777, False), (0, 80, 0o755, True)):
+                                                 (0, 0, 0o775, False), (0, 0, 0o1777, False), (0, 80, 0o755, True)):
                     rows = {path: SimpleNamespace(st_uid=uid, st_gid=gid, st_mode=stat.S_IFDIR | mode)}
                     self.assertEqual(helper.closed('/opt/a/b'), expected, (path, uid, gid, oct(mode)))
 
@@ -433,12 +433,27 @@ class FileTests(unittest.TestCase):
         self.assertEqual(helper.main(['check']), 0)
 
     @unittest.skipUnless(POSIX, 'the Python of a Linux system')
+    def test_a_virtual_environment_has_the_library_of_its_python(self):
+        """pipx installs the program in one, and its folder belongs to the person."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            place = os.path.realpath(folder)
+            subprocess.run([sys.executable, '-m', 'venv', '--without-pip', place + '/app'], check=True, timeout=60)
+            code = ('import json, sys\nsys.path.insert(0, sys.argv[1])\n'
+                    'from proxy_workbench.unblock.connection import elevated_helper\n'
+                    'print(json.dumps([sys.prefix, sorted(elevated_helper._library())]))')
+            done = subprocess.run([place + '/app/bin/python', '-B', '-c', code, str(here.ROOT)], capture_output=True, check=True, timeout=60)
+        prefix, library = json.loads(done.stdout)
+        self.assertEqual(os.path.realpath(prefix), place + '/app')
+        self.assertEqual([item for item in library if item.startswith(place)], [])
+
+    @unittest.skipUnless(POSIX, 'the Python of a Linux system')
     def test_a_python_that_somebody_else_can_change_is_refused(self):
         import tempfile
         with mock.patch.object(helper, 'closed', lambda path, root=0: False):
             self.assertIsNone(helper._system_python())
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(helper, 'closed', lambda path, root=0: True), \
-                mock.patch('sysconfig.get_path', lambda name: folder), \
+                mock.patch.object(helper, '_library', lambda: {folder}), \
                 mock.patch.object(helper.sys, 'executable', '/usr/bin/python3'), mock.patch.object(helper.os.path, 'realpath', str):
             Path(folder, 'json.py').touch()     # A file of this account inside a closed library.
             self.assertIsNone(helper._system_python() if os.getuid() else None)

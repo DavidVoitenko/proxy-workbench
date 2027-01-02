@@ -290,7 +290,7 @@ def check_door(person):
         probe = ('import socket, sys\ns = socket.socket(socket.AF_UNIX)\ns.settimeout(30)\n'
                  'try: s.connect(sys.argv[1])\nexcept PermissionError: sys.exit(7)\n'
                  f's.sendall(bytes(3) + bytes([32]) + {json.dumps(dict(helper=word, do="look"), separators=(",", ":")).encode()!r})\n'
-                 'sys.exit(8 if s.recv(64) else 9)')
+                 'try: sys.exit(8 if s.recv(64) else 9)\nexcept ConnectionResetError: sys.exit(9)')
         require(len(json.dumps(dict(helper=word, do='look'), separators=(',', ':'))) < 256, 'wrong_probe')
         size = len(json.dumps(dict(helper=word, do='look'), separators=(',', ':')))
         probe = probe.replace('bytes([32])', f'bytes([{size}])')

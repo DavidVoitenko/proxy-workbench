@@ -80,12 +80,14 @@ def _read_record(raw):
 
 
 def closed(path, root=0):
-    """Whether only the administrator can change this file or folder, its name and everything above it."""
+    """Whether only the administrator can change this file or folder, its name and everything above it.
+
+    The bits of the group count for every group: on Linux an access list for one more account shows there and nowhere else.
+    """
     path = Path(os.path.realpath(path))
     for place in (path, *path.parents):
         info = os.lstat(place)
-        others = 0o002 if info.st_gid == 0 else 0o022
-        if info.st_uid not in (0, root) or info.st_mode & others or stat.S_ISLNK(info.st_mode):
+        if info.st_uid not in (0, root) or info.st_mode & 0o022 or stat.S_ISLNK(info.st_mode):
             return False
     return True
 
@@ -142,18 +144,25 @@ def _write(path, data, mode=0o644):
     os.replace(fresh, path)
 
 
+def _library():
+    """The folders with the library of Python. In a virtual environment, as of pipx, the usual answer would be a folder of
+    the person that holds no library at all."""
+    import sysconfig
+    own = dict(base=sys.base_prefix, platbase=sys.base_exec_prefix)
+    return {os.path.realpath(sysconfig.get_path(name, vars=own)) for name in ('stdlib', 'platstdlib')}
+
+
 def _system_python():
     """The Python of a Linux system, when nobody but the administrator can change it or one file of its library.
 
     pyenv, Homebrew, conda and the ready Pythons of build machines belong to the person: with one of them any program of
     this account could write itself into the administrator's part.
     """
-    import sysconfig
     program = os.path.realpath(sys.executable)
     try:
         if not re.fullmatch(r'/[\w./+-]{1,200}', program, re.A) or not closed(program):
             return None
-        for folder in {os.path.realpath(sysconfig.get_path(name)) for name in ('stdlib', 'platstdlib')}:
+        for folder in _library():
             if not closed(folder):
                 return None
             for here, folders, names in os.walk(folder):
@@ -294,7 +303,8 @@ class Unix(Place):
         """The folder around ours. Nothing is put below a place that somebody else can change."""
         parent = self.folder.parent
         with suppress(FileExistsError):
-            os.mkdir(parent, 0o755)
+            os.mkdir(parent)
+            os.chmod(parent, 0o755)                 # This process makes everything for itself alone.
         if not parent.is_dir() or not closed(parent, self.root):
             raise UnblockError('helper_folder_unavailable')
         return parent
@@ -302,6 +312,12 @@ class Unix(Place):
     @staticmethod
     def _closed_folder(path):
         os.mkdir(path, 0o700)
+
+    @staticmethod
+    def _folder(path):
+        """Everybody may look what runs here with rights. Only the administrator may change it."""
+        os.mkdir(path)
+        os.chmod(path, 0o755)
 
     def _variables(self, folder):
         return dict(PATH=host.PATH, LC_ALL='C', TMPDIR=str(folder / TEMP))
@@ -442,15 +458,15 @@ class Linux(Unix):
 
     def fill(self, fresh):
         if getattr(sys, 'frozen', False):
-            os.mkdir(fresh / 'bin', 0o755)
+            self._folder(fresh / 'bin')
             _copy_file(os.path.realpath(sys.executable), fresh / 'bin' / 'proxy-workbench', 0o755)
             return [str(self.folder / 'bin' / 'proxy-workbench'), '--wireguard-guard', 'device']
         python = _system_python()
         if python is None:
             raise UnblockError('helper_needs_app')
         package = Path(__file__).resolve().parents[2]
-        os.mkdir(fresh / 'lib', 0o755)
-        os.mkdir(fresh / 'lib' / package.name, 0o755)
+        self._folder(fresh / 'lib')
+        self._folder(fresh / 'lib' / package.name)
         for item in sorted(package.iterdir()):
             if item.name not in _NOT_COPIED:
                 _copy(item, fresh / 'lib' / package.name / item.name)
@@ -470,7 +486,8 @@ class Linux(Unix):
                 'SocketMode=0600', 'Accept=yes', 'MaxConnections=4', 'RemoveOnStop=yes', '', '[Install]',
                 'WantedBy=sockets.target', '')
         # Only the first process is ended by systemd: it brings the network back, and its second process does the same after a kill.
-        work = ('[Unit]', about, 'CollectMode=inactive-or-failed', '', '[Service]', f'ExecStart={" ".join((*words, START))}',
+        # Without a slice of its own, which systemd would keep after the helper is gone.
+        work = ('[Unit]', about, 'CollectMode=inactive-or-failed', '', '[Service]', 'Slice=system.slice', f'ExecStart={" ".join((*words, START))}',
                 'StandardInput=socket', 'StandardOutput=null', 'StandardError=null', 'KillMode=process',
                 'TimeoutStopSec=30', 'LimitCORE=0', 'UMask=0077', 'WorkingDirectory=/',
                 'Environment=' + ' '.join(f'{name}={value}' for name, value in self._variables(self.folder).items()),
