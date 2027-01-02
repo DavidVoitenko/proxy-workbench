@@ -49,9 +49,9 @@ class Readers(unittest.TestCase):
     def test_damaged_input_never_breaks_a_reader(self):
         for target in TARGETS:
             with self.subTest(reader=target.name):
-                found, tried = engine.fuzz(target, SECONDS, seed=1)
+                found, tried = engine.fuzz(target, SECONDS, seed=1, least=40)
                 self.assertEqual([str(item) for item in found], [])
-                self.assertGreater(tried, 20)
+                self.assertGreaterEqual(tried, 40)
 
     def test_a_damaged_archive_of_a_kit_has_a_reason_and_an_old_packing_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:

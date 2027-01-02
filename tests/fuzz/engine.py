@@ -245,8 +245,8 @@ def shorten(target, finding, seconds=3):
     return finding
 
 
-def fuzz(target, seconds, seed=0, most=5):
-    """Findings with different places, and how many inputs were tried."""
+def fuzz(target, seconds, seed=0, most=5, least=0):
+    """Findings with different places, and how many inputs were tried: at least so many, however busy the machine is."""
     rng, found, tried = random.Random(f'{seed} {target.name}'), {}, 0
     watch = Watch(target.name)
     watch.start()
@@ -261,7 +261,7 @@ def fuzz(target, seconds, seed=0, most=5):
             for data in target.seeds:
                 look(data)
             corpus, end = list(target.seeds), time.monotonic() + seconds
-            while time.monotonic() < end and len(found) < most:
+            while (time.monotonic() < end or tried < least) and len(found) < most:
                 # New examples are tried more often than old ones.
                 data = change(rng, corpus[-1 - int(len(corpus) * rng.random() ** 2)], corpus, target.words)
                 if len(data) > LARGEST:
