@@ -70,7 +70,7 @@ class Exit(socketserver.ThreadingTCPServer):
         super().__init__(('127.0.0.1', 0), _Talk)
         self.port, self.tls, self.root = self.server_address[1], authority.server, authority.root_pem
         self.password = None if everybody else secrets.token_hex(12)
-        self.pages, self.packets = [], []
+        self.pages, self.packets, self.others = [], [], []          # Other programs of this machine talk as well.
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
     @staticmethod
@@ -130,7 +130,7 @@ class Exit(socketserver.ThreadingTCPServer):
             asked += part
         if b' /generate_204 ' in asked:
             return sock.sendall(b'HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n')
-        self.pages.append((host, port))
+        (self.pages if host in (SERVICE, TARGET) else self.others).append((host, port))
         sock.sendall(b'HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n' + ANSWER)
         if port == 443:
             sock.unwrap()
@@ -147,7 +147,8 @@ class Exit(socketserver.ThreadingTCPServer):
                 with suppress(ConnectionError):
                     data, sender = carrier.recvfrom(65535)
                     host, port, body = self._place(data[3:])
-                    self.packets.append((host, port))
+                    if host in (SERVICE, TARGET):
+                        self.packets.append((host, port))
                     carrier.sendto(data[:len(data) - len(body)] + b'back:' + body, sender)
 
 
@@ -157,7 +158,7 @@ class Watcher:
     """The packets of our device on the real card. `seen` ends the recording and returns their number."""
 
     def __init__(self):
-        self._tool, self._file = None, Path(tempfile.gettempdir()) / f'{LABEL}.etl'
+        self._tool, self._file, self.note = None, Path(tempfile.gettempdir()) / f'{LABEL}.etl', ''
 
     def __enter__(self):
         if sys.platform == 'darwin':
@@ -187,10 +188,11 @@ class Watcher:
             self._tool.wait(10)
             self._tool.stdout.close()
         else:
-            self._command('stop')
+            said = self._command('stop')
             found = self._file.with_suffix('.txt')
-            self._command('etl2txt', str(self._file), '--out', str(found))
+            said += self._command('etl2txt', str(self._file), '--out', str(found))
             text = found.read_text('utf-8', 'replace') if found.exists() else ''
+            self.note = f'{said}\n{_real_hardware()}\n{text[:6000]}'
             # Our own adapter is a card as well. Only what the real one sends has its Ethernet address in front.
             mac = _real_hardware()
             rows = [row for row in text.splitlines() if mac in row.upper() and (
@@ -327,7 +329,7 @@ def check_watcher(named):
             named.shout(TARGET, 4433, LABEL.encode() + b' control')
             time.sleep(.2)
         rows = watcher.seen()
-    require(rows, 'watcher_is_blind')
+    require(rows, 'watcher_is_blind', watcher.note)
     say(f'without the protection {len(rows)} packets leave past the VPN, and the watcher sees them')
 
 
@@ -356,8 +358,7 @@ def check_everything(data, rows, exit_, named, other, before, kill_switch):
         online(named, exit_, note)
         offline(other, exit_, f'{note}, a device that nobody has named', 2)
         whole.reaches_outside()
-        computer = [exit_.pages[-1]]
-        require(computer == [(whole.PUBLIC[0], 80)], 'computer_past_the_vpn', str(computer))
+        require((whole.PUBLIC[0], 80) in exit_.others, 'computer_past_the_vpn', str(exit_.others))
         say('the computer itself is still behind the VPN')
 
         noise = threading.Thread(target=noisy, args=(named, 8), daemon=True)

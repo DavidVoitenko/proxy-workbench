@@ -23,7 +23,7 @@ _FORWARD = system._guid('a82acc24-4ee1-4ee1-b465-fd1d25cb10a4')          # FWPM_
 _FROM, _CAME, _LEAVES = map(system._guid, (
     'ae96897e-2e94-4bc9-b313-b27ee80e574d',                              # FWPM_CONDITION_IP_SOURCE_ADDRESS
     '2311334d-c92d-45bf-9496-edf447820e2d',                              # FWPM_CONDITION_SOURCE_INTERFACE_INDEX
-    '055edd9d-acd2-4361-8dab-f9525d97662f'))                             # FWPM_CONDITION_DESTINATION_INTERFACE_INDEX
+    '35cf6522-4139-45ee-a0d5-67b80949d879'))                             # FWPM_CONDITION_DESTINATION_INTERFACE_INDEX
 _SUBLAYER, _SHUT = map(system._guid, ('5c0dfd37-9a1f-4f0b-8f0a-6d2f2b8c7a11', '5c0dfd37-9a1f-4f0b-8f0a-6d2f2b8c7a12'))
 _ABSENT = (0x80320003, 0x80320007)                                       # FWP_E_FILTER_NOT_FOUND, FWP_E_SUBLAYER_NOT_FOUND
 _NAME = 'Proxy Workbench home gateway'
