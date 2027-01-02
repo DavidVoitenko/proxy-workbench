@@ -545,9 +545,8 @@ class GroupNetworkLab:
         if self._manager._closed:
             return 'manager_closed'
         try:
-            if group_ports._config_stamp(self._manager.path) != binding.config_stamp:
-                return 'config_changed'
-        except OSError:
+            self._manager._check_config()
+        except group_ports.GroupPortError:
             return 'config_changed'
         current = self._manager.get_listener_binding(binding.group_id)
         if current is None:
@@ -700,7 +699,6 @@ class GroupNetworkLab:
 
         binding = self._manager.get_listener_binding(group_id)
         owns_group = keep_owned_group and binding is not None
-        started_here = False
         if binding is None:
             if not start_group:
                 raise GroupNetworkLabError('group_not_running', 'Target group port is not running')
@@ -709,19 +707,18 @@ class GroupNetworkLab:
             except group_ports.GroupPortError as exc:
                 raise GroupNetworkLabError(exc.code, exc.code) from None
             owns_group = True
-            started_here = True
             binding = self._manager.get_listener_binding(group_id)
 
         if binding is None or binding.host != HOST or binding.port != group['port']:
-            if started_here:
+            if owns_group:
                 self._safe_stop_group(group_id)
             raise GroupNetworkLabError('port_mismatch', 'Live listener binding did not match configured port')
         if expected_port is not None and binding.port != expected_port:
-            if started_here:
+            if owns_group:
                 self._safe_stop_group(group_id)
             raise GroupNetworkLabError('port_mismatch', 'Live listener port did not match expected port')
         if expected_binding is not None and binding.route_binding != expected_binding:
-            if started_here:
+            if owns_group:
                 self._safe_stop_group(group_id)
             raise GroupNetworkLabError('binding_mismatch', 'Live route binding changed')
 
@@ -739,7 +736,7 @@ class GroupNetworkLab:
                 udp_echo=self._udp_echo,
             )
         except Exception:
-            if started_here:
+            if owns_group:
                 self._safe_stop_group(group_id)
             raise
 

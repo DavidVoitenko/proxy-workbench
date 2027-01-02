@@ -623,6 +623,7 @@ class Pool:
                 record['ok'] += 1
                 record['at'] = time.monotonic()
                 self.failures.pop(proxy, None)
+                self.resting.pop(proxy, None)   # It carries traffic again, so it need not wait behind dead ones.
             elif kind in HEALTH_TARGET:
                 # The upstream answered: the target refused.  Not the proxy's fault.
                 usage['target_failed'] += 1

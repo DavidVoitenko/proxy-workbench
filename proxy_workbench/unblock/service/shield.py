@@ -660,7 +660,11 @@ class Shield:
                 stamps.append((path, None, None))
         stamp = tuple(stamps)
         if self._warp_cache[0] != stamp:
-            self._warp_cache = stamp, tuple(account for _, account in warp.load_accounts(self._service.folder))
+            try:
+                accounts = warp.load_accounts(self._service.folder)
+            except UnblockError:
+                return ()                       # The password store is closed. The next look may find it open.
+            self._warp_cache = stamp, tuple(account for _, account in accounts)
         return self._warp_cache[1]
 
     def _warp_account(self):

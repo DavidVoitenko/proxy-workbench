@@ -1,14 +1,16 @@
 """Desktop LAN consent with OS fixtures and real loopback-only sockets."""
 import asyncio
+import ctypes as ct
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import os
 from pathlib import Path
+import socket
 import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import httpx
 
@@ -24,6 +26,7 @@ WIRED = ('10.1.0.3', 'Ethernet', 16, (1, 'fixture-wired'))
 WIFI = ('192.168.11.7', 'Wi-Fi', 24, (2, 'fixture-wireless'))
 MOVED = ('192.168.11.8', *WIFI[1:])
 PROVIDER = '_windows' if sys.platform == 'win32' else '_posix'
+POSIX = gateway_lan._posix      # The fixture replaces it.
 ROUTE = '/api/gateway/lan'
 
 
@@ -64,6 +67,39 @@ class LanAcceptance(unittest.TestCase):
                 with self.subTest(name=name, first=pair[0][1]):
                     self.rows.return_value = [WIRED, *pair]
                     self.assertEqual([item['address'] for item in self.preview()], [WIRED[0]])
+
+    def test_an_adapter_with_an_unknown_prefix_hides_only_itself(self):
+        self.rows.return_value = [('10.9.0.2', 'Tunnel', 255, (4, 'fixture-tunnel')), WIRED]
+        self.assertEqual([item['address'] for item in self.preview()], [WIRED[0]])
+
+    @unittest.skipIf(sys.platform == 'win32', 'getifaddrs')
+    def test_an_adapter_that_just_went_away_hides_only_itself(self):
+        class Node(ct.Structure):
+            pass
+
+        Node._fields_ = [('next', ct.POINTER(Node)), ('name', ct.c_char_p), ('flags', ct.c_uint),
+                         ('addr', ct.c_void_p), ('mask', ct.c_void_p)]
+        kept, rows = [], None
+        for name, host in ((b'eth1', '192.168.11.7'), (b'eth0', '10.1.0.3')):
+            family = bytes((16, socket.AF_INET)) if sys.platform == 'darwin' else socket.AF_INET.to_bytes(2, sys.byteorder)
+            pair = [ct.create_string_buffer(family + bytes(2) + socket.inet_aton(text)) for text in (host, '255.255.255.0')]
+            rows = ct.pointer(Node(rows, name, 0x41, *(ct.addressof(item) for item in pair)))
+            kept += [*pair, rows]
+
+        def list_adapters(head):
+            ct.cast(head, ct.POINTER(ct.POINTER(Node)))[0] = rows
+            return 0
+
+        def index(name):
+            if name == 'eth0':
+                raise OSError('no such device')
+            return 2
+
+        libc = SimpleNamespace(getifaddrs=Mock(side_effect=list_adapters), freeifaddrs=Mock())
+        with patch.object(gateway_lan.ct, 'CDLL', return_value=libc), \
+                patch.object(gateway_lan, '_mac_routes', return_value=()), \
+                patch.object(gateway_lan.socket, 'if_nametoindex', index):
+            self.assertEqual([row[0] for row in POSIX()], ['192.168.11.7'])
 
     def test_changed_selection_or_scope_cannot_replace_the_local_listener(self):
         local = self.app.gateway

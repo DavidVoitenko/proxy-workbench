@@ -404,6 +404,8 @@ async def tunnel_start(service, job, program, sha256, **wanted):
     from ..ways import dns_tunnel
     path, wanted, last = _saved(service, 'tunnel', program), given(wanted), service.private.get('tunnel', {})
     if wanted.get('domain') in (None, last.get('domain')):
+        if 'kind' in wanted:                    # An ordinary SOCKS server behind the tunnel has no number.
+            last = {name: value for name, value in last.items() if name != 'id'}
         wanted = {**last, **wanted}
     if not {'domain', 'public_key', 'resolver', 'transport'} <= wanted.keys():
         raise UnblockError('invalid_request')

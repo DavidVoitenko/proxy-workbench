@@ -514,6 +514,13 @@ class JobTests(unittest.TestCase):
         self.assertEqual(missing, {}, 'add these codes to CODES in service_jobs.py')
         self.assertLessEqual(set(service_jobs.ALIASES.values()), service_jobs.CODES)
 
+    def test_reasons_that_a_helper_hands_on_reach_the_page(self):
+        # They are no argument of an error in the source, so the test above does not see them.
+        from proxy_workbench.unblock.ways import dns_tunnel
+        for code in ('turn_dns_failed', 'turn_integrity', 'peer_dns_failed', 'tunnel_exited',
+                     *dns_tunnel._REASONS, *dns_tunnel._FATAL):
+            self.assertEqual(service_jobs.code_of(UnblockError(code)), (code, None))
+
     def test_calls_fit_the_signatures_of_the_modules(self):
         """The modules change on their own. This finds a renamed function or argument without running it."""
         checked = set()

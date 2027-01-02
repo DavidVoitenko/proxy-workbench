@@ -6,6 +6,7 @@ Change markers are kept in process, never copied to the UI or saved.
 import ctypes as ct
 from dataclasses import dataclass, field
 import ipaddress
+import os
 from pathlib import Path
 import socket
 import sys
@@ -47,8 +48,11 @@ def interfaces():
     try:
         rows = _windows() if sys.platform == 'win32' else _posix()
         for host, name, prefix, marker in rows:
-            network = str(ipaddress.IPv4Interface(f'{host}/{prefix}').network)
-            if not name or not name.isprintable() or len(name) > 128:
+            try:
+                network = str(ipaddress.IPv4Interface(f'{host}/{prefix}').network)
+            except ValueError:
+                network = None      # Windows gives an unknown prefix as 255.
+            if network is None or not name or not name.isprintable() or len(name) > 128:
                 # An adapter without a usable label still owns this address.
                 found[host] = None
                 continue
@@ -122,10 +126,13 @@ def _posix():
             family = raw[1] if mac else int.from_bytes(raw[:2], sys.byteorder)
             if family != socket.AF_INET:
                 continue
-            name = row.name.decode()
+            name = os.fsdecode(row.name)
             host = socket.inet_ntoa(raw[4:])
             mask = socket.inet_ntoa(ct.string_at(row.mask + 4, 4))
-            marker = (socket.if_nametoindex(name), path)
+            try:
+                marker = (socket.if_nametoindex(name), path)
+            except OSError:
+                continue    # This adapter went away at this moment. The others are still there.
             if sys.platform == 'linux' and '/' not in name:
                 try:
                     changes = (Path('/sys/class/net') / name / 'carrier_changes').read_text('ascii')

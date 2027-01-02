@@ -1059,16 +1059,10 @@ class _Controller:
             if code is not None:
                 self.reasons[code] += 1
                 continue
-            if self.served() >= self.spec.desired:
-                if self.standby() >= self.spec.reserve:
-                    self.reasons[REASON_AT_CAPACITY] += 1
-                    continue
-                state = MEMBER_RESERVE
-            elif self.occupancy() >= self.policy.member_cap(self.spec.desired, self.spec.reserve):
+            state = self._placement()
+            if state is None or self.occupancy() >= self.policy.member_cap(self.spec.desired, self.spec.reserve):
                 self.reasons[REASON_AT_CAPACITY] += 1
                 continue
-            else:
-                state = MEMBER_ACTIVE
             if not self.work.take('admissions'):
                 self.reasons[REASON_BUDGET] += 1
                 return
@@ -1277,6 +1271,8 @@ def refill(store: PoolStore, pool_id: str, source: Callable[..., Sequence[Candid
     verdicts = controller.measure()
     # Phase 3: the verdicts, the admissions and the status, in one transaction.
     with transaction(store.conn):
+        # Somebody else may have moved or added members during the measurements.
+        controller.members = {member.endpoint_id: member for member in store.members(pool_id)}
         controller.apply_measurements(verdicts)
         controller.admit(candidates)
         status = controller.status()
