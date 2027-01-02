@@ -54,11 +54,14 @@ class Person(Device):
             return self.arrow(text)
         width, height = self.size()
         for _ in range(12):
+            nodes = self.nodes()
+            # The tabs lie above the end of a page, and a finger would hit them.
+            tabs = [bounds(node)[1] for node in self.there(shown("Countries")[0], nodes) if bounds(node)[1] > height * 3 // 4]
+            end = min(tabs, default=height) - height // 60
             # A button has the same words as the headline above it on some pages.
-            for node in sorted(self.there(text), key=lambda one: one.get("clickable") != "true"):
+            for node in sorted(self.there(text, nodes), key=lambda one: one.get("clickable") != "true"):
                 left, top, right, bottom = bounds(node)
-                # Not below the tabs, which lie above the end of a page.
-                if right > left and height // 12 < (top + bottom) // 2 < height * 5 // 6:
+                if right > left and height // 12 < (top + bottom) // 2 < end:
                     self.shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
                     time.sleep(1.5)
                     return None
