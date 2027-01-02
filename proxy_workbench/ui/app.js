@@ -44885,7 +44885,7 @@ function setupDiagnosticsListeners() {
     way.remove();
     $('ob-connect').focus();
   }
-  const whole = () => $('ob-reach-open').click();       // The choice "Whole computer" says itself what it asks for.
+  const whole = () => $('ob-reach-open')?.click();       // The choice "Whole computer" says itself what it asks for.
   function elsewhere(tab, id) {
     showTab(tab);
     requestAnimationFrame(() => $(id)?.scrollIntoView({block: 'start'}));
@@ -45068,19 +45068,19 @@ function setupDiagnosticsListeners() {
     drawPast();
     const wants = view?.session?.reason === 'sign_in_first' && view.session.phase !== 'connected';
     door.hidden = !wants;
-    $('ob-again').classList.toggle('ob-go', !wants);         // Trying again before the sign-in is in vain.
-    $('ob-again').classList.toggle('ob-quiet', wants);
+    $('ob-again')?.classList.toggle('ob-go', !wants);        // Trying again before the sign-in is in vain.
+    $('ob-again')?.classList.toggle('ob-quiet', wants);
   }
 
   // The panel and its tile stand beside the repair of the internet, before the page sorts its panels.
-  $('ob-repair').before(panel);
+  $('ob-repair')?.before(panel);
   document.querySelector('#ob-ways [data-ob-open="why"]')?.before($('ob-health-tile'));
-  $('ob-helps').prepend($('ob-help-health'));
+  $('ob-helps')?.prepend($('ob-help-health'));
   const door = press('', 'ob-go', ways.open_sign_in);
   door.id = 'ob-wifi-door';
   door.dataset.i18n = 'workspace.unblock.health.btn.open_sign_in';
   door.textContent = label('btn.open_sign_in');
-  $('ob-again').before(door);
+  $('ob-again')?.before(door);
   // Without a service on this computer there is nothing to look at.
   if (document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])')) $('help-tree')?.before($('help-health'));
   $('help-health-open').addEventListener('click', () => { go('ob-health'); check(); });
