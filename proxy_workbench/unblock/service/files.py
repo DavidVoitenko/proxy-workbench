@@ -739,14 +739,14 @@ async def handoff_create(service, job, ids, files, components, days, reserve):
     return dict(path=str(path), size=size, nodes=len(nodes), skipped=skipped)
 
 
-async def _receive(service, nodes, *, fresh=False):
+async def _receive(service, nodes, *, made=None):
     """Add the keys somebody gave. The same file or codes may come twice, and then nothing is new.
 
-    Servers of strangers go to the reserve and stay strangers' servers: they are used only after a consent. `fresh`: they
-    come from a dated list of the project, so they go before those that are here.
+    Servers of strangers go to the reserve and stay strangers' servers: they are used only after a consent. `made`: the time
+    of the list of the project that they come from, so they go before older ones and are not called newer than they are.
     """
     strangers = [node for node in nodes if node.source == 'public']
-    reserve = await blocking(service.reserve.merge, strangers, time.time(), first=fresh) if strangers else 0
+    reserve = await blocking(service.reserve.merge, strangers, made or time.time(), first=made is not None) if strangers else 0
     nodes = [node for node in nodes if node.source != 'public']
     if not nodes:
         return dict(added=0, duplicates=0, reserve=reserve)

@@ -45,5 +45,5 @@ async def kit_take(service, job, path, upload, password, files, servers, allow_u
     report, saved, nodes = await blocking(
         open_kit.take, source, service.data, _folder(service, 'received'), names=files, servers=servers, password=password,
         allow_unverified=allow_unverified, tell=_telling(job, source))
-    kept = await _receive(service, nodes, fresh=True) if nodes else dict(added=0, duplicates=0, reserve=0)
+    kept = await _receive(service, nodes, made=report['made']) if nodes else dict(added=0, duplicates=0, reserve=0)
     return dict(kept, version=report['version'], saved=saved)

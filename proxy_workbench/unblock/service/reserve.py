@@ -150,9 +150,11 @@ class Reserve:
     def merge(self, nodes, at, *, first=False):
         """Take servers from a hand-off file. What is here already stays. Returns the number of new ones that were kept.
 
-        With `first` they are newer than what is here. A full reserve then keeps them and lets old ones go.
+        With `first` they come from a list of the time `at`. Is that later than the reserve, a full one keeps them and lets old
+        ones go. Servers that were tested here after that list stay.
         """
         body, rows = self._read(sure=True)
+        first = first and at > (body.get('checked_at') or 0)
         mine = [node for node, _ in rows]
         known = {node.key for node in mine}
         fresh = [node for node in nodes if node.source == 'public' and node.key not in known]

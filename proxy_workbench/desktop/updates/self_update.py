@@ -308,10 +308,15 @@ class SelfUpdate:
             self._clear()
             self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
             file = self.folder / name
-            shutil.copyfile(received / name, file)
-            if release.file_digest(file) != digest:
-                file.unlink(missing_ok=True)
-                raise Problem('wrong_checksum')
+            try:
+                shutil.copyfile(received / name, file)
+                if release.file_digest(file) != digest:
+                    raise Problem('wrong_checksum')
+            except (Problem, OSError):          # Half of a copy would only fill the disk.
+                with suppress(OSError):
+                    file.unlink(missing_ok=True)
+                raise
+            self._for_all(version)
             self._save(version=version, notes='', code='')
             self._keep(version, name, digest, file)
         except (UnblockError, Problem, OSError) as exc:
@@ -321,6 +326,9 @@ class SelfUpdate:
             raise ValueError('nothing to install') from None
         finally:
             self._step('')
+
+    def _for_all(self, version):
+        """The signature of the project says that this version is out for everybody. See `rollout`, which keeps another word."""
 
     def _usable(self, ready):
         return bool(ready) and (self.folder / ready['file']).is_file()

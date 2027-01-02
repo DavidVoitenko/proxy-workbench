@@ -37,7 +37,7 @@ _DAMAGED = frozenset(('incomplete_pack', 'file_mismatch', 'invalid_pack_size', '
 _STORAGE = frozenset(('unsafe_permissions', 'unsafe_storage', 'storage_error', 'invalid_history', 'changed_history', 'destination_unavailable',
                       'destination_exists', 'changed_file'))
 _SAID = frozenset(('password_required', 'wrong_password', 'unsupported_version', 'disk_full', 'file_unreadable', 'cancelled',
-                   'file_changed', 'file_unwritable', 'unverified', 'withdrawn', 'untrusted_version', 'storage_failed'))
+                   'file_changed', 'file_unwritable', 'unverified', 'withdrawn', 'untrusted_version', 'storage_failed', 'clock_wrong'))
 
 
 def _code(code):

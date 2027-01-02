@@ -165,6 +165,35 @@ class OpenKitWindow(Kits, service_base.Case):
         page.evaluate(DROP, ['#ob-receive', 'file.bin', raw])
         expect(page.locator('#ob-kit-title')).to_have_text('This file is from the developers')
 
+    def test_the_own_servers_of_a_kit_need_its_password_and_a_kit_may_have_any_name(self):
+        from playwright.sync_api import expect
+        from tests.unblock.service.test_unblock_auto import stranger
+        mine = stranger('Mine', 444)
+        with ThreadPoolExecutor(1) as other:
+            secret = other.submit(self.trip, 'for the sea.zip', stamp=self.now - 60, own=[type(mine)(mine.name, mine.options, 'personal')]).result()['password']
+        page = self.start(1000, 'en')
+        self.begin()
+        raw = base64.b64encode((self.home / 'for the sea.zip').read_bytes()).decode()
+        page.evaluate(DROP, ['#ob-connect', 'for the sea.zip', raw])
+        expect(page.locator('#ob-kit-title')).to_have_text('The travel kit is complete')
+        expect(page.locator('#ob-kit-locked')).to_be_visible()
+        self.shot('locked-1000-en')
+        page.locator('#ob-receive-password').fill(secret + 'x')
+        page.locator('#ob-receive-form button[type=submit]').click()
+        expect(page.locator('#ob-receive-message')).to_contain_text('password')
+        expect(page.locator('#ob-kit-result')).to_be_hidden()
+        page.locator('#ob-receive-password').fill(secret)
+        page.locator('#ob-receive-form button[type=submit]').click()
+        expect(page.locator('#ob-kit-facts')).to_contain_text('4, fresh')
+        expect(page.locator('#ob-kit-locked')).to_be_hidden()
+        self.assertEqual(page.locator('#ob-receive-password').input_value(), '')
+        page.locator('#ob-kit-actions button', has_text='Add the servers').click()
+        expect(page.locator('#ob-receive-message')).to_contain_text('Servers added: 1')
+        expect(page.locator('#ob-receive-message')).to_contain_text('Added to your reserve: 3')
+        self.assertEqual([node.source for node in self.service.store.nodes()], ['personal'])
+        page.locator('#ob-kit-actions button', has_text='Add the servers').click()
+        expect(page.locator('#ob-receive-message')).to_contain_text('already has these servers or newer ones')
+
     def test_the_program_updates_itself_out_of_the_file(self):
         from playwright.sync_api import expect
         page = self.start(1000, 'en')

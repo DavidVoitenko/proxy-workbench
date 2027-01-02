@@ -48,7 +48,8 @@ public final class KitScreen extends Screen {
             if (!checking) check();
             return;
         }
-        boolean fresh = kit.fresh(System.currentTimeMillis() / 1000);
+        long now = System.currentTimeMillis() / 1000;
+        boolean fresh = kit.fresh(now);
         p.headline(page, t(kit.ours ? "kit_genuine" : "kit_whole"), 22);
         LinearLayout card = p.group(page), row = p.bare(card, null);
         p.tile(row, "server", fresh ? Parts.GREEN : Parts.AMBER, p.large() ? 36 : Parts.TILE);
@@ -66,7 +67,7 @@ public final class KitScreen extends Screen {
             p.tile(row, "file", Parts.BLUE, p.large() ? 36 : Parts.TILE);
             p.text(row, others, t("kit_computers"));
         }
-        if (!fresh) p.hint(page, "clock", t("kit_servers_old"), Parts.AMBER);
+        if (!fresh) p.hint(page, "clock", t(kit.ahead(now) ? "kit_clock" : "kit_servers_old"), Parts.AMBER);
         boolean install = newer && installer != null && !Delivery.STORE;
         if (install) p.main(page, t("update_install", kit.version), () -> UpdateScreen.install(app, installer));
         if (!fresh || keys == null) return;

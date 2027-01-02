@@ -274,7 +274,7 @@
     if (phase !== 'by_hand') {
       try { restarting = {before: await instance(), version, until: Date.now() + 900000}; } catch { return; }
     }
-    update({action: 'self-install'});
+    return update({action: 'self-install'});      // True when this program is leaving now.
   }
 
   // A new version out of a file without internet, see open-kit.js. The service has saved and checked it, here it is installed
@@ -285,8 +285,9 @@
       await update({action: 'self-kit', version});
       const phase = data?.own?.version === version ? data.own.phase : '';
       if (!['ready', 'by_hand'].includes(phase)) return '';
-      await installNow();
-      return phase;                               // `by_hand`: the file is open now, and the person does the rest.
+      const leaving = await installNow();
+      // `by_hand`: the file is open now, and the person does the rest. Otherwise nothing may look as if it went on.
+      return phase === 'by_hand' ? data?.own?.phase === phase ? phase : '' : leaving ? phase : '';
     }
   };
 
@@ -311,6 +312,7 @@
       setTimeout(look, 1000);
     };
     look();
+    return true;
   }
 
   function showSettings() {
@@ -562,7 +564,8 @@
       render();
     }
     try {
-      const result = await api(path, payload);
+      // It copies and checks a file of a hundred megabytes, and an old disk needs longer than a question may take.
+      const result = await api(path, payload, payload?.action === 'self-kit' ? {timeoutMs: 600000} : undefined);
       if (ticket !== sequence) return;
       if (result.available && (!/^\d+\.\d+\.\d+$/.test(result.version) ||
           result.url !== 'https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v' + result.version)) {

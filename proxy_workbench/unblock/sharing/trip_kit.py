@@ -100,6 +100,9 @@ _ESTIMATED_IPHONE_BYTES = 96 << 10
 _ESTIMATED_MEMO_BYTES = 24 << 10
 
 _STORED_SUFFIXES = ('.exe', '.dmg', '.appimage', '.apk', '.pwopen')
+#: What Finder and Explorer leave in a folder that somebody has only looked at. On a USB stick macOS also keeps a `._name`
+#: beside every installer. Nothing of it is ever read.
+_LITTER = frozenset(('.DS_Store', 'Thumbs.db', 'desktop.ini'))
 
 
 def _load_memos() -> dict:
@@ -216,7 +219,7 @@ def _verify_signed_list(path_name: str, raw: bytes, *, now: int | None = None,
         raise UnblockError('invalid_list_signature')
     current = int(time.time()) if now is None else int(now)
     if stamp is None or stamp > current:
-        raise UnblockError('expired_or_incomplete_list')
+        raise UnblockError('clock_wrong' if allow_expired and stamp is not None else 'expired_or_incomplete_list')
     if not allow_expired and not signed_list.whole(data, sure, current):
         raise UnblockError('expired_or_incomplete_list')
     if allow_expired:
@@ -1000,6 +1003,8 @@ def _read_folder_files(folder: Path) -> dict[str, bytes]:
             info = full.lstat()
             if not stat.S_ISREG(info.st_mode):
                 raise UnblockError('unsafe_path')
+            if name in _LITTER or name.startswith('._'):
+                continue
             rel = full.relative_to(folder).as_posix()
             lowered = rel.casefold()
             if lowered in seen_lower:

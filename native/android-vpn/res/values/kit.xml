@@ -5,6 +5,7 @@
     <string name="kit_whole">The travel kit is complete</string>
     <string name="kit_servers">%1$s, collected %2$s</string>
     <string name="kit_servers_old">The servers in this file are older than three days. Most of them no longer work, so they are not added.</string>
+    <string name="kit_clock">The date on this phone is earlier than the day when these servers were collected. Set the clock and open the file again.</string>
     <string name="kit_withdrawn">The developers have taken this version back. Do not install it.</string>
     <string name="kit_computers">Installers for computers. Open this file there in the same program.</string>
     <string name="kit_foreign">This file is not from the developers, or somebody has changed it. Nothing was taken from it.</string>

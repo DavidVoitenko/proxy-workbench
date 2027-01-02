@@ -8,7 +8,7 @@ function createOpenKit(kit) {
   const kinds = new WeakMap();                    // A chosen file -> 'pack', 'trip' or 'open', by its first bytes.
   const names = {'windows-x64': 'Windows', 'windows-arm64': 'Windows (ARM)', 'macos-arm64': 'Mac (Apple M)', 'macos-x86_64': 'Mac (Intel)',
     'linux-x86_64': 'Linux (x86_64)', 'linux-arm64': 'Linux (ARM64)', 'android-arm64': 'Android', 'android-armv7': 'Android (ARMv7)', 'android-x86_64': 'Android (x86_64)'};
-  let given = null, found = null;                 // {upload} or {path} of the checked file, and the answer about it.
+  let given = null, found = null;                 // {upload} or {path} of the checked file, with its password, and the answer about it.
 
   zone.append(...kit.part('open-kit').childNodes);
 
@@ -23,6 +23,7 @@ function createOpenKit(kit) {
     } catch { kinds.set(file, byName(file)); }
     return kinds.get(file);
   }
+  const kindNow = file => kinds.get(file) || byName(file);
   input.addEventListener('change', () => {
     forget();
     if (input.files[0]) kindOf(input.files[0]);
@@ -30,7 +31,7 @@ function createOpenKit(kit) {
   // Before the form sees it. What is not ours here goes on to the form.
   zone.addEventListener('submit', event => {
     const file = input.files[0];
-    if (event.target !== form || !file || (kinds.get(file) || byName(file)) === 'open') return;
+    if (event.target !== form || !file || kindNow(file) === 'open') return;
     event.preventDefault();
     event.stopPropagation();
     check({file});
@@ -44,9 +45,10 @@ function createOpenKit(kit) {
   page.addEventListener('dragleave', event => { if (!page.contains(event.relatedTarget)) over(false); });
   page.addEventListener('drop', async event => {
     over(false);
+    if (event.defaultPrevented) return;           // A field of its own has taken the file.
     const entry = event.dataTransfer?.items?.[0]?.webkitGetAsEntry?.(), files = event.dataTransfer?.files;
     if (!files?.length || entry?.isDirectory && !zone.contains(event.target)) return;
-    if (!entry?.isDirectory && !/\.(?:pwpack|pwopen)$|^trip-kit-.*\.zip$/i.test(files[0].name) && !zone.contains(event.target)) return;
+    if (!entry?.isDirectory && !/\.(?:pwpack|pwopen|zip)$/i.test(files[0].name) && !zone.contains(event.target)) return;
     event.preventDefault();
     kit.openSection('receive', 'receive-file');
     if (entry?.isDirectory) {                     // A page gets no path of it, and a folder cannot be sent like a file.
@@ -85,12 +87,15 @@ function createOpenKit(kit) {
     return work(area, async () => {
       forget();
       el('receive-result').hidden = true;
-      const source = path ? {path} : {upload: await send(file, area)};
+      // A travel kit can have servers of its owner behind a password. The file of the project has none.
+      const secret = path || kindNow(file) === 'trip' ? el('receive-password').value : '';
+      const source = {...(path ? {path} : {upload: await send(file, area)}), ...(secret && {password: secret})};
       given = source;
       notice(area, {key: 'openKit.checking'});
       let report;
       try { report = await task('kit.look', given); } catch (error) { return refused(error); }
       if (given !== source) return;               // Another file was chosen meanwhile.
+      if (secret) el('receive-password').value = '';
       // This computer first, then the systems in the order in which people have them.
       const order = item => item.here ? -1 : ['windows', 'macos', 'linux', 'android'].findIndex(name => item.system.startsWith(name));
       found = {...report, files: [...list(report.files)].sort((a, b) => order(a) - order(b))};
@@ -118,6 +123,7 @@ function createOpenKit(kit) {
     if (found.list) warnings.push(own(found.list === 'expired' ? 'listExpired' : 'listOlder'));
     if (apps && !genuine()) warnings.push(label('receive.risk'));
     el('kit-warnings').replaceChildren(...warnings.map(text => node('div', 'ob-risk', text)));
+    el('kit-locked').hidden = pack || Boolean(found.list || given?.password);
 
     const actions = [];
     if (apps && mine && found.relation === 'newer' && mine.genuine) {
@@ -166,7 +172,7 @@ function createOpenKit(kit) {
       // The service forgets a file after a while. The browser still has it.
       try { return await task('kit.take', {...given, ...fields}); } catch (error) {
         if (error?.code !== 'upload_missing' || !input.files[0]) throw error;
-        given = {upload: await send(input.files[0], area)};
+        given = {...given, upload: await send(input.files[0], area)};
         return await task('kit.take', {...given, ...fields});
       }
     } catch (error) { refused(error); return null; }
@@ -200,9 +206,11 @@ function createOpenKit(kit) {
     return work(area, async () => {
       const kept = await take({servers: true});
       if (!kept) return;
+      const buttons = [['openKit.connect', () => { kit.goTo('', false, true); el('connect').focus({preventScroll: true}); }]];
+      // Out of a kit with a password: the servers of its owner are keys like all others.
+      if (kept.added) return notice(area, {key: 'keysReady', values: {count: kept.added}, tone: 'good', buttons, also: kept.reserve ? ['openKit.added', {count: kept.reserve}] : null});
       // They belong to strangers, so the first connection asks as always.
-      notice(area, {key: kept.reserve || kept.added ? 'openKit.added' : 'openKit.nothingNew', values: {count: (kept.reserve || 0) + (kept.added || 0)}, tone: 'good',
-        also: ['openKit.strangers'], buttons: [['openKit.connect', () => { kit.goTo('', false, true); el('connect').focus({preventScroll: true}); }]]});
+      notice(area, {key: kept.reserve ? 'openKit.added' : 'openKit.nothingNew', values: {count: kept.reserve}, tone: 'good', also: ['openKit.strangers'], buttons});
     });
   }
 

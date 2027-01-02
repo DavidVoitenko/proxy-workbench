@@ -372,6 +372,18 @@ class FirstPress(Case):
         self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
         self.assertEqual(self.view()['current']['name'], 'Packed')
 
+    def test_the_servers_of_a_file_from_a_stick_are_tried_where_github_is_closed(self):
+        """Other sites open here, so this is no network with an approved list, and the reserve had no turn."""
+        self.opens.add('Stick')
+        for saved in ([], [stranger('Yesterday', 2)]):
+            with self.subTest(saved=len(saved)):
+                self.lists, self.packed = [], [stranger('Packed', 1)]
+                self.service.store.save_public(saved)
+                self.service.reserve.merge([stranger('Stick', 3)], time.time(), first=True)
+                self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
+                self.assertEqual(self.view()['current']['name'], 'Stick')
+                self.ok('stop')
+
     def test_they_wait_for_the_consent(self):
         self.lists, self.packed = [], [stranger('Packed', 1)]
         self.opens.add('Packed')

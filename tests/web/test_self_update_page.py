@@ -9,7 +9,8 @@ PAGE = """<!doctype html><title>Page</title><span id=version-notice hidden></spa
   let currentTab = 'help';
   const showTab = () => {}, t = key => key, uiLabel = (key, values) => key + ' ' + Object.values(values || {}).join(' ');
   const told = [], toast = (text, error) => told.push([text.trim(), error]);
-  const api = async (path, body) => (await fetch('/ask', {method: 'POST', body: JSON.stringify(body || {})})).json();
+  const patience = {};
+  const api = async (path, body, options) => { if (options) patience[body.action] = options.timeoutMs; return (await fetch('/ask', {method: 'POST', body: JSON.stringify(body || {})})).json(); };
 </script><script src="/version-notice.js"></script>"""
 
 
@@ -79,6 +80,27 @@ class UpdatePage(unittest.TestCase):
         self.assertEqual(self.page.evaluate("pwbKitUpdate.run('4.0.1')"), 'ready')
         expect(self.page.locator('#version-details')).to_contain_text('selfUpdate.restarting 4.0.1', timeout=8000)
         self.assertEqual([item for item in self.asked if item], [dict(action='self-kit', version='4.0.1'), dict(action='self-install')])
+
+    def test_a_program_that_does_not_leave_is_not_called_updated(self):
+        """It has said no to the press, or the file did not open. The page of the file then offers the file itself."""
+        for phases in (['current', 'ready', 'ready'], ['current', 'by_hand', 'available']):
+            with self.subTest(phases):
+                self.phases = list(phases)
+                self.page.goto('https://page.test/')
+                self.page.wait_for_selector('#self-update-status')
+                self.assertEqual(self.page.evaluate("pwbKitUpdate.run('4.0.1')"), '')
+                self.assertIn(dict(action='self-install'), self.asked)
+        self.phases = ['current', 'by_hand', 'by_hand']
+        self.page.goto('https://page.test/')
+        self.page.wait_for_selector('#self-update-status')
+        self.assertEqual(self.page.evaluate("pwbKitUpdate.run('4.0.1')"), 'by_hand')
+
+    def test_an_old_disk_has_time_to_copy_the_file(self):
+        self.phases = ['current', 'ready', 'ready']
+        self.page.goto('https://page.test/')
+        self.page.wait_for_selector('#self-update-status')
+        self.page.evaluate("pwbKitUpdate.run('4.0.1')")
+        self.assertEqual(self.page.evaluate('patience'), {'self-kit': 600000})
 
     def test_a_file_that_was_not_taken_installs_nothing(self):
         self.phases = ['current']

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import errno
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -64,7 +65,7 @@ class Kits:
         path.write_bytes(line + (key or self.key).sign(purpose + line) + servers + b''.join(apps[item] for item in sorted(apps)))
         return path
 
-    def trip(self, name='kit.zip', *, stamp=NOW - 60, note=None, output='zip', clock=None):
+    def trip(self, name='kit.zip', *, stamp=NOW - 60, note=None, output='zip', clock=None, own=()):
         name_exe = f'proxy-workbench-{PRODUCT_VERSION}-windows-x64-setup.exe'
         pages = {f'servers/{COUNTRY}.txt': self.fresh(stamp, f'servers/{COUNTRY}.txt'), '/fresh.txt': self.fresh(stamp), name_exe: pe(),
                  '/SHA256SUMS': origin.checksum_bytes({name_exe: sha(pe())}), **({fallback_sources.GITHUB_RAW_UPDATES + '/updates.json': note} if note else {})}
@@ -73,7 +74,7 @@ class Kits:
             return next((raw for end, raw in pages.items() if url.endswith(end)), None)
         with patch.dict(handoff._listed, clear=True):
             return asyncio.run(trip_kit.build(COUNTRY, self.home / name, platforms=('windows-x64',), output_format=output, fetch=fetch,
-                                              sources=handoff.mirrors(PRODUCT_VERSION), clock=clock or (lambda: stamp + 60)))
+                                              sources=handoff.mirrors(PRODUCT_VERSION), clock=clock or (lambda: stamp + 60), own_nodes=own))
 
     def note(self, files=None):
         rows = files or self.apps(PRODUCT_VERSION)
@@ -190,6 +191,15 @@ class OpenKit(Kits, unittest.TestCase):
         self.assertEqual(self.look(path)['apps'], 'withdrawn')
         self.refused('withdrawn', self.take, path, f'proxy-workbench-{NEWER}-macos-arm64.dmg')
 
+    def test_a_computer_with_a_clock_that_is_behind_says_so(self):
+        """An old laptop without internet often is. Its owner heard that a genuine file was none of ours."""
+        self.trip()
+        past = NOW - 400 * DAY
+        with patch.object(pack, '_now', return_value=past):
+            self.refused('clock_wrong', self.look, self.pack(), now=past)
+            self.refused('clock_wrong', self.look, self.home / 'kit.zip', now=past)
+        self.refused('invalid_pack_signature', self.look, self.pack('them.pwpack', key=Ed25519PrivateKey.generate()), now=past)
+
     def test_a_full_disk_says_so(self):
         with patch.object(open_kit.shutil, 'disk_usage', return_value=SimpleNamespace(free=1000)):
             self.refused('disk_full', self.take, self.pack(), f'proxy-workbench-{NEWER}-macos-arm64.dmg')
@@ -208,6 +218,25 @@ class OpenKit(Kits, unittest.TestCase):
                 self.assertEqual(self.take(self.home / name, exe, allow_unverified=True)[1], [str(self.out / exe)])
                 self.assertEqual(len(self.take(self.home / name, servers=True)[2]), 3)
                 (self.out / exe).unlink()
+
+    def test_what_a_file_manager_leaves_in_a_folder_is_not_a_changed_kit(self):
+        self.trip('kit', output='folder')
+        exe = f'installers/proxy-workbench-{PRODUCT_VERSION}-windows-x64-setup.exe'
+        for name in ('.DS_Store', 'installers/.DS_Store', exe.replace('/', '/._'), '._TRIP-KIT.json', 'servers/Thumbs.db', 'desktop.ini'):
+            (self.home / 'kit' / name).write_bytes(b'x')
+        self.assertEqual(self.look(self.home / 'kit')['kind'], 'trip')
+        (self.home / 'kit/installers/evil.exe').write_bytes(b'x')
+        self.refused('incomplete_pack', self.look, self.home / 'kit')
+
+    def test_the_own_servers_of_a_kit_come_with_its_password(self):
+        from tests.unblock.service.test_unblock_auto import stranger
+        mine = stranger('Mine', 444)
+        made = self.trip(own=[type(mine)(mine.name, mine.options, 'personal')])
+        path, secret = self.home / 'kit.zip', made['password']
+        self.assertEqual({node.source for node in self.take(path, servers=True)[2]}, {'public'})
+        self.assertEqual(self.look(path, password=secret)['servers'], 4)
+        self.assertEqual([node.source for node in self.take(path, servers=True, password=secret)[2]].count('personal'), 1)
+        self.refused('wrong_password', self.look, path, password=secret + 'x')
 
     def test_the_signed_note_inside_proves_the_installers_of_a_kit(self):
         exe = f'proxy-workbench-{PRODUCT_VERSION}-windows-x64-setup.exe'
@@ -285,6 +314,29 @@ class OpenKit(Kits, unittest.TestCase):
         updater.action({'action': 'self-install'})
         self.assertEqual(left, [1])
 
+    def test_a_program_that_knows_the_rollout_needs_no_github_for_the_file(self):
+        """The finished program is this class. After an earlier word of GitHub about the version it asked there once more."""
+        rollout._remember(self.data, restricted=NEWER)
+        name = f'proxy-workbench-{NEWER}-macos-arm64.dmg'
+        with patch.object(self_update, 'SelfUpdate', rollout._packaged(self_update)):
+            updater, left = self.updater()
+        self.take(self.pack(), name)
+        updater.action({'action': 'self-kit', 'version': NEWER})
+        updater.action({'action': 'self-install'})
+        self.assertEqual((left, updater.status()['phase'], updater.status()['code']), ([1], 'installing', ''))
+
+    def test_half_of_a_copy_does_not_stay(self):
+        updater, _ = self.updater()
+        name = f'proxy-workbench-{NEWER}-macos-arm64.dmg'
+        self.take(self.pack(), name)
+
+        def full(source, target):
+            Path(target).write_bytes(b'half')
+            raise OSError(errno.ENOSPC, 'full')
+        with patch.object(self_update.shutil, 'copyfile', full):
+            self.assertRaises(ValueError, updater.action, {'action': 'self-kit', 'version': NEWER})
+        self.assertEqual((updater.status()['code'], (updater.folder / name).exists()), ('no_space', False))
+
     def test_the_program_believes_only_the_signature(self):
         updater, _ = self.updater()
         name = f'proxy-workbench-{NEWER}-macos-arm64.dmg'
@@ -328,13 +380,15 @@ class Service(Kits, service_base.Case):
         return ident
 
     def test_look_then_servers_then_installers_with_one_upload(self):
-        ident = self.upload(self.pack(stamp=int(time.time()) - 60))
+        stamp = int(time.time()) - 60
+        ident = self.upload(self.pack(stamp=stamp))
         report = self.act('kit.look', upload=ident)
         self.assertTrue(report['ok'], report)
         self.assertEqual((report['version'], report['servers'], report['list']), (NEWER, 3, ''))
         kept = self.act('kit.take', upload=ident, servers=True)
         self.assertEqual((kept['ok'], kept['reserve'], kept['saved']), (True, 3, []))
         self.assertEqual(len(self.service.reserve.nodes()), 3)
+        self.assertEqual(self.service.reserve.view()['checked_at'], stamp)      # The robots have tested them, and not today here.
         self.assertFalse(self.service.store.nodes())            # Strangers stay strangers, nothing is switched on.
         name = f'workbench-vpn-{NEWER}-android-arm64.apk'
         saved = self.act('kit.take', upload=ident, files=[name])['saved']
@@ -363,6 +417,10 @@ class Service(Kits, service_base.Case):
             self.assertEqual(self.service.reserve.merge(new, 2), 0)             # Full. Nobody is told that they were added.
             self.assertEqual(self.service.reserve.merge(new, 2, first=True), 3)
             self.assertLessEqual({node.key for node in new}, {node.key for node in self.service.reserve.nodes()})
+            # The reserve was tested here after the list of the file was made. Nobody untested takes the place of those.
+            self.service.reserve.save(old, 10)
+            self.assertEqual(self.service.reserve.merge(new, 9, first=True), 0)
+            self.assertEqual({node.key for node in old}, {node.key for node in self.service.reserve.nodes()})
 
 
 if __name__ == '__main__':

@@ -283,6 +283,23 @@ class Places(Signed):
         self.serve_notes(self.good, self.good)
         self.assertEqual(self.look(self.app())['version'], '')
 
+    def test_a_first_group_that_was_seen_earlier_does_not_hold_up_a_signed_version(self):
+        """GitHub has answered once, in a rollout or only by a redirect, and now it is closed. The note is signed after the rollout."""
+        self.serve_notes(self.good)
+        self.serve_pieces()
+        rollout._remember(self.data, restricted=NEW)
+        target, left = self.home / 'program.AppImage', []
+        target.write_bytes(b'old')
+        app = rollout._packaged(self_update)(self.data, self.home / 'cache', current=OLD, leave=lambda: left.append(1) or True,
+                                             place=install.Installation('appimage', target, 'linux-x86_64.AppImage'))
+        for name, value in vars(self.source()).items():
+            if name not in ('data', 'current', 'port'):
+                setattr(app.source, name, value)
+        self.assertEqual(self.look(app)['phase'], 'ready')
+        self.assertTrue(app.wanted(), 'the end of the program installs it as well')
+        app.action({'action': 'self-install'})
+        self.assertEqual((left, app.status()['phase'], app.status()['code']), ([1], 'installing', ''))
+
     def test_an_own_place_with_whole_files_works_as_before(self):
         own = _MirrorServer()
         self.addCleanup(own.close)

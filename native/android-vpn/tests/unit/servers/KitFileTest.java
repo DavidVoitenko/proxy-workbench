@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -62,6 +63,7 @@ public final class KitFileTest {
         OpenNodes.Import keys = OpenNodes.parse(PublicLists.some(kit.servers)).ofStrangers();
         same(keys.nodes.size() + " " + keys.strangers.size(), "3 3");
         same(kit.fresh(MADE + 100) + " " + kit.fresh(MADE + KitFile.FRESH) + " " + kit.fresh(MADE - 1), "true false false");
+        same(kit.ahead(MADE - 1) + " " + kit.ahead(MADE) + " " + kit.ahead(MADE + KitFile.FRESH), "true false false");
     }
 
     private static void pack() throws Exception {
@@ -86,6 +88,38 @@ public final class KitFileTest {
         }
         for (int size : new int[]{1, 30, line, line + 30, raw.length - 1}) refuse("bundle_damaged", java.util.Arrays.copyOf(raw, size));
         refuse("bundle_damaged", java.util.Arrays.copyOf(raw, raw.length + 1));
+    }
+
+    /** A file that lets others in between going to a place and reading there, as a slow stick does. */
+    private static SeekableByteChannel slow(SeekableByteChannel file) {
+        return new SeekableByteChannel() {
+            @Override public int read(java.nio.ByteBuffer target) throws java.io.IOException {
+                try { Thread.sleep(1); } catch (InterruptedException ignored) { }
+                return file.read(target);
+            }
+            @Override public int write(java.nio.ByteBuffer source) { throw new UnsupportedOperationException(); }
+            @Override public long position() throws java.io.IOException { return file.position(); }
+            @Override public SeekableByteChannel position(long at) throws java.io.IOException { file.position(at); return this; }
+            @Override public long size() throws java.io.IOException { return file.size(); }
+            @Override public SeekableByteChannel truncate(long size) { throw new UnsupportedOperationException(); }
+            @Override public boolean isOpen() { return file.isOpen(); }
+            @Override public void close() throws java.io.IOException { file.close(); }
+        };
+    }
+
+    /** Whoever leaves the app during the check and comes back has two of them for a moment, over the same open file. */
+    private static void twice(String name) throws Exception {
+        try (KitFile kit = new KitFile(slow(open(PLACE.resolve(name))))) {
+            List<Throwable> broken = Collections.synchronizedList(new ArrayList<>());
+            List<Thread> both = new ArrayList<>();
+            for (int i = 0; i < 2; i++) both.add(new Thread(() -> {
+                try { for (int n = 0; n < 10; n++) for (KitFile.Item item : kit.files) kit.copy(item, new ByteArrayOutputStream()); }
+                catch (Throwable wrong) { broken.add(wrong); }
+            }));
+            for (Thread one : both) one.start();
+            for (Thread one : both) one.join();
+            if (!broken.isEmpty()) throw new AssertionError(name + ": " + broken.get(0));
+        }
     }
 
     private interface Change { byte[] of(String name, byte[] raw) throws Exception; }
@@ -140,6 +174,8 @@ public final class KitFileTest {
             kinds();
             pack();
             trip();
+            twice("one.pwpack");
+            twice("kit.zip");
         } finally {
             for (File file : work.toFile().listFiles()) file.delete();
             work.toFile().delete();

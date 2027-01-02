@@ -261,8 +261,8 @@ public final class KitFile implements java.io.Closeable {
 
     // ---- Out of both ----
 
-    /** Copies an installer and compares it. The caller deletes the copy after a failure. */
-    public void copy(Item item, OutputStream target) throws IOException {
+    /** Copies an installer and compares it. The caller deletes the copy after a failure. One at a time: the file has one position. */
+    public synchronized void copy(Item item, OutputStream target) throws IOException {
         MessageDigest hash = sha256();
         if (ours) {
             for (long done = 0; done < item.size; ) {
@@ -288,6 +288,9 @@ public final class KitFile implements java.io.Closeable {
     }
 
     public boolean fresh(long unixTime) { return unixTime >= made && unixTime - made < FRESH; }
+
+    /** Whether the lists are of a day that this clock has not seen yet. Then the clock is wrong, and nobody knows their age. */
+    public boolean ahead(long unixTime) { return unixTime < made; }
 
     /** How many lines of the lists are servers. Two lists may have the same one. */
     public int count() {

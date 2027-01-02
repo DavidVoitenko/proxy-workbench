@@ -103,6 +103,7 @@ def _fresh(raw, *, stale=False):
     signature = first.rsplit(b' ', 1)[1]
     _require(base64.b64encode(base64.b64decode(signature)) == signature, 'invalid_list_signature')
     now = _now()
+    _require(not stale or stamp is None or stamp <= now, 'clock_wrong')
     _require(stamp is not None and stamp <= now and signed_list.whole(raw, sure, int(stamp) if stale else now),
              'expired_or_incomplete_list')
     nodes = unique(public_nodes._usable(sure, allow_plain=False)[0])

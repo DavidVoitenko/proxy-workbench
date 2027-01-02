@@ -10200,10 +10200,11 @@ const messages = {
     'workspace.unblock.openKit.checking': "Checking every byte of the file…",
     'workspace.unblock.openKit.genuine': "This file is from the developers",
     'workspace.unblock.openKit.whole': "The travel kit is complete",
+    'workspace.unblock.openKit.locked': "If the kit also has your own servers, type its password above and check it again.",
     'workspace.unblock.openKit.fact.version': "Version",
     'workspace.unblock.openKit.fact.made': "Servers collected",
     'workspace.unblock.openKit.fact.servers': "Servers",
-    'workspace.unblock.openKit.fact.systems': "For",
+    'workspace.unblock.openKit.fact.systems': "Systems",
     'workspace.unblock.openKit.newer': "{version}, newer than here",
     'workspace.unblock.openKit.same': "{version}, the same as here",
     'workspace.unblock.openKit.older': "{version}, older than here",
@@ -10222,7 +10223,7 @@ const messages = {
     'workspace.unblock.openKit.savedHint': "The system may ask whether you trust the file, as with every download.",
     'workspace.unblock.openKit.updateFailed': "The update did not start, and nothing was changed. The installer is saved, you can open it yourself.",
     'workspace.unblock.openKit.added': "Added to your reserve: {count}. It keeps up to 200 servers.",
-    'workspace.unblock.openKit.nothingNew': "These servers are here already.",
+    'workspace.unblock.openKit.nothingNew': "Your reserve already has these servers or newer ones.",
     'workspace.unblock.openKit.strangers': "They belong to strangers, who see which sites you open. The first connection asks you about that.",
     'workspace.unblock.openKit.connect': "To the connection",
     'workspace.unblock.openKit.err.foreign': "This file is not from the developers, or somebody has changed it. Nothing was taken from it.",
@@ -22544,11 +22545,12 @@ const messages = {
     'workspace.unblock.openKit.pathNeeded': "Браузер не сообщает странице, где лежит папка. Впишите или вставьте полный путь к ней.",
     'workspace.unblock.openKit.checking': "Проверяем весь файл…",
     'workspace.unblock.openKit.genuine': "Этот файл от разработчиков",
-    'workspace.unblock.openKit.whole': "Набор для поездки целый",
+    'workspace.unblock.openKit.whole': "Набор для поездки не повреждён",
+    'workspace.unblock.openKit.locked': "Если в наборе есть и ваши серверы, впишите выше его пароль и проверьте набор ещё раз.",
     'workspace.unblock.openKit.fact.version': "Версия",
     'workspace.unblock.openKit.fact.made': "Серверы собраны",
     'workspace.unblock.openKit.fact.servers': "Серверы",
-    'workspace.unblock.openKit.fact.systems': "Для чего",
+    'workspace.unblock.openKit.fact.systems': "Системы",
     'workspace.unblock.openKit.newer': "{version}, новее, чем здесь",
     'workspace.unblock.openKit.same': "{version}, такая же, как здесь",
     'workspace.unblock.openKit.older': "{version}, старее, чем здесь",
@@ -22567,7 +22569,7 @@ const messages = {
     'workspace.unblock.openKit.savedHint': "Система может спросить, доверяете ли вы файлу, как после любой загрузки.",
     'workspace.unblock.openKit.updateFailed': "Обновление не запустилось, ничего не изменилось. Установщик сохранён, его можно открыть самому.",
     'workspace.unblock.openKit.added': "Добавлено в запас: {count}. В нём помещается до 200 серверов.",
-    'workspace.unblock.openKit.nothingNew': "Эти серверы здесь уже есть.",
+    'workspace.unblock.openKit.nothingNew': "В запасе уже есть эти серверы или более свежие.",
     'workspace.unblock.openKit.strangers': "Их держат незнакомые люди, которые видят, какие сайты вы открываете. Перед первым подключением программа спросит вас об этом.",
     'workspace.unblock.openKit.connect': "К подключению",
     'workspace.unblock.openKit.err.foreign': "Этот файл не от разработчиков, или его кто-то изменил. Из него ничего не взято.",
@@ -32391,7 +32393,7 @@ function createOpenKit(kit) {
   const kinds = new WeakMap();                    // A chosen file -> 'pack', 'trip' or 'open', by its first bytes.
   const names = {'windows-x64': 'Windows', 'windows-arm64': 'Windows (ARM)', 'macos-arm64': 'Mac (Apple M)', 'macos-x86_64': 'Mac (Intel)',
     'linux-x86_64': 'Linux (x86_64)', 'linux-arm64': 'Linux (ARM64)', 'android-arm64': 'Android', 'android-armv7': 'Android (ARMv7)', 'android-x86_64': 'Android (x86_64)'};
-  let given = null, found = null;                 // {upload} or {path} of the checked file, and the answer about it.
+  let given = null, found = null;                 // {upload} or {path} of the checked file, with its password, and the answer about it.
 
   zone.append(...kit.part('open-kit').childNodes);
 
@@ -32406,6 +32408,7 @@ function createOpenKit(kit) {
     } catch { kinds.set(file, byName(file)); }
     return kinds.get(file);
   }
+  const kindNow = file => kinds.get(file) || byName(file);
   input.addEventListener('change', () => {
     forget();
     if (input.files[0]) kindOf(input.files[0]);
@@ -32413,7 +32416,7 @@ function createOpenKit(kit) {
   // Before the form sees it. What is not ours here goes on to the form.
   zone.addEventListener('submit', event => {
     const file = input.files[0];
-    if (event.target !== form || !file || (kinds.get(file) || byName(file)) === 'open') return;
+    if (event.target !== form || !file || kindNow(file) === 'open') return;
     event.preventDefault();
     event.stopPropagation();
     check({file});
@@ -32427,9 +32430,10 @@ function createOpenKit(kit) {
   page.addEventListener('dragleave', event => { if (!page.contains(event.relatedTarget)) over(false); });
   page.addEventListener('drop', async event => {
     over(false);
+    if (event.defaultPrevented) return;           // A field of its own has taken the file.
     const entry = event.dataTransfer?.items?.[0]?.webkitGetAsEntry?.(), files = event.dataTransfer?.files;
     if (!files?.length || entry?.isDirectory && !zone.contains(event.target)) return;
-    if (!entry?.isDirectory && !/\.(?:pwpack|pwopen)$|^trip-kit-.*\.zip$/i.test(files[0].name) && !zone.contains(event.target)) return;
+    if (!entry?.isDirectory && !/\.(?:pwpack|pwopen|zip)$/i.test(files[0].name) && !zone.contains(event.target)) return;
     event.preventDefault();
     kit.openSection('receive', 'receive-file');
     if (entry?.isDirectory) {                     // A page gets no path of it, and a folder cannot be sent like a file.
@@ -32468,12 +32472,15 @@ function createOpenKit(kit) {
     return work(area, async () => {
       forget();
       el('receive-result').hidden = true;
-      const source = path ? {path} : {upload: await send(file, area)};
+      // A travel kit can have servers of its owner behind a password. The file of the project has none.
+      const secret = path || kindNow(file) === 'trip' ? el('receive-password').value : '';
+      const source = {...(path ? {path} : {upload: await send(file, area)}), ...(secret && {password: secret})};
       given = source;
       notice(area, {key: 'openKit.checking'});
       let report;
       try { report = await task('kit.look', given); } catch (error) { return refused(error); }
       if (given !== source) return;               // Another file was chosen meanwhile.
+      if (secret) el('receive-password').value = '';
       // This computer first, then the systems in the order in which people have them.
       const order = item => item.here ? -1 : ['windows', 'macos', 'linux', 'android'].findIndex(name => item.system.startsWith(name));
       found = {...report, files: [...list(report.files)].sort((a, b) => order(a) - order(b))};
@@ -32501,6 +32508,7 @@ function createOpenKit(kit) {
     if (found.list) warnings.push(own(found.list === 'expired' ? 'listExpired' : 'listOlder'));
     if (apps && !genuine()) warnings.push(label('receive.risk'));
     el('kit-warnings').replaceChildren(...warnings.map(text => node('div', 'ob-risk', text)));
+    el('kit-locked').hidden = pack || Boolean(found.list || given?.password);
 
     const actions = [];
     if (apps && mine && found.relation === 'newer' && mine.genuine) {
@@ -32549,7 +32557,7 @@ function createOpenKit(kit) {
       // The service forgets a file after a while. The browser still has it.
       try { return await task('kit.take', {...given, ...fields}); } catch (error) {
         if (error?.code !== 'upload_missing' || !input.files[0]) throw error;
-        given = {upload: await send(input.files[0], area)};
+        given = {...given, upload: await send(input.files[0], area)};
         return await task('kit.take', {...given, ...fields});
       }
     } catch (error) { refused(error); return null; }
@@ -32583,9 +32591,11 @@ function createOpenKit(kit) {
     return work(area, async () => {
       const kept = await take({servers: true});
       if (!kept) return;
+      const buttons = [['openKit.connect', () => { kit.goTo('', false, true); el('connect').focus({preventScroll: true}); }]];
+      // Out of a kit with a password: the servers of its owner are keys like all others.
+      if (kept.added) return notice(area, {key: 'keysReady', values: {count: kept.added}, tone: 'good', buttons, also: kept.reserve ? ['openKit.added', {count: kept.reserve}] : null});
       // They belong to strangers, so the first connection asks as always.
-      notice(area, {key: kept.reserve || kept.added ? 'openKit.added' : 'openKit.nothingNew', values: {count: (kept.reserve || 0) + (kept.added || 0)}, tone: 'good',
-        also: ['openKit.strangers'], buttons: [['openKit.connect', () => { kit.goTo('', false, true); el('connect').focus({preventScroll: true}); }]]});
+      notice(area, {key: kept.reserve ? 'openKit.added' : 'openKit.nothingNew', values: {count: kept.reserve}, tone: 'good', also: ['openKit.strangers'], buttons});
     });
   }
 
