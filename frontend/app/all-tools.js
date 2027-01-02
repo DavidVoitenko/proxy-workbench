@@ -145,6 +145,9 @@ function namesCountry(term) {
 function matchTools(entries, text) {
   const terms = toolSearchText(text).match(/[\p{L}\p{N}]+/gu) || [];
   if (!terms.length) return {exact: true, entries: []};
+  const whole = terms.join(' ');
+  const exactTitle = entries.filter(entry => toolSearchText(entry.title) === whole);
+  if (exactTitle.length) return {exact: true, entries: exactTitle};
   if (terms.some(namesCountry)) {
     const there = entries.filter(entry => ['country', 'bycountry'].includes(entry.name));
     if (there.length) return {exact: true, entries: /прокс|prox/.test(terms.join(' ')) ? there.reverse() : there};

@@ -94,9 +94,64 @@ function findToolDestinations() {
         aliases: [], overview: true, target, guide: true});
     }
   }
-  // Not a page of its own: it opens over any of them, see github.js.
+  // Not a page of its own: it opens over any of them, see github.js and whats-new.js.
   entries.push({title: uiLabel('github.about'), page: 'GitHub', overview: true, open: () => aboutProject.open(),
     aliases: ['github.star', 'github.tell', 'github.ideas', 'github.words', 'github.lists', 'github.news', 'issue.title'].map(key => uiLabel(key))});
+  if (typeof whatsNew !== 'undefined' && $('wn-dialog')) {
+    entries.push({title: t('whatsNew.door'), page: uiLabel('github.about'), overview: true, open: () => whatsNew.open(),
+      aliases: [t('whatsNew.doorText'), t('whatsNew.allChanges')]});
+  }
+  const openControl = (control, narrow) => {
+    const pick = narrow && $(narrow)?.checkVisibility?.() ? $(narrow) : $(control);
+    if (!pick) return;
+    pick.focus({preventScroll: true});
+    pick.click();
+  };
+  if ($('lang-toggle')) {
+    entries.push({title: t('shell.langLabel'), page: t('shell.settings'), overview: true,
+      open: () => openControl('lang-toggle', 'shell-gear'),
+      aliases: [t('lang.currentName')]});
+  }
+  if ($('theme-toggle')) {
+    entries.push({title: t('shell.themeLabel'), page: t('shell.settings'), overview: true,
+      open: () => openControl('theme-toggle', 'shell-gear'),
+      aliases: [t('shell.themeDark'), t('shell.themeLight')]});
+  }
+  const unblockAvailable = Boolean(document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])'));
+  if (unblockAvailable) {
+    const unblockPage = t('shell.unblock');
+    const openSheet = (sheetId, focusId = '') => {
+      const section = $(sheetId);
+      const target = section ? (section.querySelector(':scope > summary') || section) : $('page-unblock');
+      document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab: 'unblock', target, borrow: true}, cancelable: true}));
+      if (currentTab !== 'unblock') showTab('unblock');
+      if (focusId) setTimeout(() => {
+        const box = $(focusId);
+        if (!box) return;
+        if (!box.matches('summary, button, input, select, textarea, a[href], [tabindex]')) box.tabIndex = -1;
+        box.focus({preventScroll: true});
+        box.scrollIntoView({block: 'center', behavior: 'instant'});
+      }, 250);
+    };
+    if ($('ob-asked')) {
+      entries.push({title: t('workspace.unblock.asked.title'), page: unblockPage, overview: true,
+        open: () => openSheet('ob-asked'),
+        aliases: [t('workspace.unblock.asked.lead'), t('workspace.unblock.asked.reason.lists'),
+          t('workspace.unblock.asked.reason.updates'), t('workspace.unblock.asked.reason.check'),
+          t('workspace.unblock.asked.reason.address'), t('workspace.unblock.asked.reason.names'),
+          t('workspace.unblock.asked.reason.calls')]});
+    }
+    if ($('ob-usual')) {
+      entries.push({title: t('workspace.unblock.usual.title'), page: unblockPage, overview: true,
+        open: () => openSheet('ob-usual'),
+        aliases: [t('workspace.unblock.usual.lead'), t('workspace.unblock.usual.all')]});
+    }
+    if ($('ob-trial-call-card') && $('ob-check')) {
+      entries.push({title: t('purpose.trial.title'), page: unblockPage, overview: true,
+        open: () => openSheet('ob-check', 'ob-trial-call-card'),
+        aliases: [t('purpose.calls'), t('purpose.apps.title'), t('purpose.trial.hint'), 'Telegram', 'WhatsApp', 'Discord', 'Zoom']});
+    }
+  }
   for (const nav of document.querySelectorAll('.nav[data-tab]:not([data-unavailable])')) {
     const tab = nav.dataset.tab;
     const page = nav.querySelector('[data-i18n]')?.textContent || t('nav.' + tab);
