@@ -168,7 +168,7 @@ class HealthPage(unittest.TestCase):
                 (dict(ok=True, status='closed', fixes=[], channels=dict(ipv4='closed', ipv6='unavailable', dns='closed'), restored=True), 'Nothing went out'),
                 (dict(ok=True, status='later', fixes=['kill_switch'], channels=dict(ipv4='closed', ipv6='closed', dns='closed'), restored=True), 'In a longer break'),
                 (dict(ok=True, status='chosen', fixes=[], channels={}, restored=True), 'only some sites or programs'),
-                (dict(ok=True, status='leaked', fixes=['device'], channels=dict(ipv4='leaked', ipv6='unavailable', dns='leaked'), restored=False), 'past the VPN')):
+                (dict(ok=True, status='leaked', fixes=['device'], browser=True, channels=dict(ipv4='leaked', ipv6='unavailable', dns='leaked'), restored=False), 'stay closed in a break')):
             self.stub.replies['check.break'] = reply
             self.page.locator('#ob-break-run').click()
             expect(self.page.locator('#ob-break-state')).to_contain_text(words)

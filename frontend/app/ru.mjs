@@ -12431,6 +12431,8 @@ export default {
     'workspace.unblock.health.break.state.unavailable': "в этой сети его нет",
     'workspace.unblock.health.break.fix.device': "Вести через VPN весь компьютер",
     'workspace.unblock.health.break.fix.kill_switch': "Включить «Не выходить в интернет, если связь пропала»",
+    'workspace.unblock.health.break.browserClosed': "Браузер и программы, которые пользуются прокси компьютера, при обрыве остаются закрыты.",
+    'workspace.unblock.health.break.browserOpen': "При обрыве браузер пойдёт на сайты без VPN.",
     'workspace.unblock.health.break.noFix': "Настройки, которая это закрывает, мы не знаем. Напишите нам, пожалуйста.",
     'workspace.unblock.health.break.notBack': "Связь ещё не вернулась. Программа продолжает сама.",
     'workspace.unblock.health.past.title': "Программы мимо VPN",

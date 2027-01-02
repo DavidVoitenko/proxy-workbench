@@ -210,6 +210,7 @@
         rows.append(row);
       }
       box.replaceChildren(make('b', '', label('break.told.' + broken.status)), ...(rows.children.length ? [rows] : []),
+        ...(typeof broken.browser === 'boolean' ? [make('p', '', label(broken.browser ? 'break.browserClosed' : 'break.browserOpen'))] : []),
         ...broken.fixes.map(name => press(label('break.fix.' + name), 'ob-quiet', name === 'device' ? whole : () => go('ob-kill'))),
         ...(broken.status === 'leaked' && !broken.fixes.length ? [make('p', '', label('break.noFix'))] : []),
         ...(broken.restored ? [] : [make('p', 'hint', label('break.notBack'))]));

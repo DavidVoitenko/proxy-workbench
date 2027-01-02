@@ -12431,6 +12431,8 @@ export default {
     'workspace.unblock.health.break.state.unavailable': "this network has none",
     'workspace.unblock.health.break.fix.device': "Lead the whole computer through the VPN",
     'workspace.unblock.health.break.fix.kill_switch': "Turn on “Stay offline if the connection drops”",
+    'workspace.unblock.health.break.browserClosed': "The browser and programs that use the proxy of this computer stay closed in a break.",
+    'workspace.unblock.health.break.browserOpen': "In a break the browser goes to sites without the VPN.",
     'workspace.unblock.health.break.noFix': "We know no setting that closes this. Write to us, please.",
     'workspace.unblock.health.break.notBack': "The connection is not back yet. The app goes on trying by itself.",
     'workspace.unblock.health.past.title': "Programs past the VPN",

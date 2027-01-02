@@ -162,13 +162,13 @@ class RunTests(SessionCase):
         self.port = self.found.start([node('a')], Options(mode='all'))['port']
         self.wait(lambda: self.current(self.found) == 'a')
         self.device, self.saved, self.told = False, {}, dict(ipv4='closed', ipv6='unavailable', dns='closed')
-        self.way = []
+        self.way, self.led = [], False
 
     def run_it(self, **more):
         async def go():
             connection = SimpleNamespace(
                 session=self.found, stopping=False, _turn=asyncio.Lock(), captured=lambda: self.device,
-                view=lambda: dict(phase='connected', way='key'))
+                view=lambda: dict(phase='connected', way='key', system_proxy=self.led))
             self.connection = connection
             found = SimpleNamespace(connection=connection, private=SimpleNamespace(get=lambda name, default: self.saved))
             asks = {name: lambda name=name: self.answer(name) for name in breaking.CHANNELS}
@@ -198,11 +198,16 @@ class RunTests(SessionCase):
     def test_a_leak_names_what_closes_it(self):
         self.told.update(ipv4='leaked', dns='leaked')
         result = self.run_it()
-        self.assertEqual((result['status'], result['fixes']), ('leaked', ['device']))
+        self.assertEqual((result['status'], result['fixes'], result['browser']), ('leaked', ['device', 'kill_switch'], None))
         self.assertEqual(result['channels'], dict(ipv4='leaked', ipv6='unavailable', dns='leaked'))
+        self.led = True
+        self.assertIs(self.run_it()['browser'], False, 'the system gives its settings back when no server answers')
+        self.found.kill_switch = True
+        result = self.run_it()
+        self.assertEqual((result['browser'], result['fixes']), (True, ['device']))
         self.saved = dict(kill_switch=False)    # The person has switched it off, so the whole computer does not bring it.
         self.assertEqual(self.run_it()['fixes'], ['device', 'kill_switch'])
-        self.device = True
+        self.device, self.found.kill_switch = True, False
         self.assertEqual(self.run_it()['fixes'], ['kill_switch'])
 
     def test_one_leak_in_any_round_is_enough(self):

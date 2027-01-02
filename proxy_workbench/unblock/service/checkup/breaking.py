@@ -221,10 +221,17 @@ def _worse(before, now):
     return max(before, now, key=('unavailable', 'closed', 'leaked').index)
 
 
+def _keeps_browsers(session):
+    """Whether the system goes on leading browsers to our port without a server: what `Session.serving` says then."""
+    from ...nodes.profile import site_rules
+    return bool(session.closes or getattr(session.options, 'dns_guard', False) or site_rules(session.loaded) or session.waits())
+
+
 def advice(leaked, *, device, stays, chosen_open):
-    """The settings that close what is open, in the order in which they help."""
+    """The settings that close what is open, in the order in which they help. The first one brings the second one along,
+    unless the person has switched that off himself."""
     if leaked and not device:
-        return ['device', *(['kill_switch'] if chosen_open else [])]
+        return ['device', *(['kill_switch'] if chosen_open or not stays else [])]
     return [] if stays else ['kill_switch']
 
 
@@ -237,7 +244,7 @@ async def run(service, *, seconds=SECONDS, pause=ROUND, asks=None, progress=None
         raise UnblockError('not_running')
     loaded = session.loaded
     if getattr(loaded, 'mode', 'all') == 'blocked' or getattr(loaded, 'apps', ()):
-        return dict(status='chosen', channels={}, fixes=[], seconds=0, restored=True)
+        return dict(status='chosen', channels={}, browser=None, fixes=[], seconds=0, restored=True)
     if connection._turn.locked():
         raise UnblockError('busy')
     device, found, rounds, whole = connection.captured(), dict.fromkeys(CHANNELS, 'unavailable'), 0, True
@@ -246,6 +253,7 @@ async def run(service, *, seconds=SECONDS, pause=ROUND, asks=None, progress=None
             raise UnblockError('not_running')
         # While a break lasts long the service looks for another way. Only these wishes keep everything closed meanwhile.
         stays = bool(session.closes)
+        browser = _keeps_browsers(session) if view['system_proxy'] and not device else None
         hole, began = Hole(session, seconds + 10), time.monotonic()
         try:
             await blocking(hole.start)
@@ -272,7 +280,7 @@ async def run(service, *, seconds=SECONDS, pause=ROUND, asks=None, progress=None
         raise UnblockError('interrupted')
     restored = await _returned(service, session)
     saved = service.private.get('options', {})
-    return dict(status='leaked' if leaked else 'closed' if stays else 'later', channels=found, device=device,
+    return dict(status='leaked' if leaked else 'closed' if stays else 'later', channels=found, device=device, browser=browser,
                 fixes=advice(leaked, device=device, stays=stays, chosen_open=saved.get('kill_switch') is False),
                 seconds=round(lasted), rounds=rounds, restored=restored)
 

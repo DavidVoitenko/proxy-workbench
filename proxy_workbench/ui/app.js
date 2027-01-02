@@ -12452,6 +12452,8 @@ const messages = {
     'workspace.unblock.health.break.state.unavailable': "this network has none",
     'workspace.unblock.health.break.fix.device': "Lead the whole computer through the VPN",
     'workspace.unblock.health.break.fix.kill_switch': "Turn on “Stay offline if the connection drops”",
+    'workspace.unblock.health.break.browserClosed': "The browser and programs that use the proxy of this computer stay closed in a break.",
+    'workspace.unblock.health.break.browserOpen': "In a break the browser goes to sites without the VPN.",
     'workspace.unblock.health.break.noFix': "We know no setting that closes this. Write to us, please.",
     'workspace.unblock.health.break.notBack': "The connection is not back yet. The app goes on trying by itself.",
     'workspace.unblock.health.past.title': "Programs past the VPN",
@@ -24900,6 +24902,8 @@ const messages = {
     'workspace.unblock.health.break.state.unavailable': "в этой сети его нет",
     'workspace.unblock.health.break.fix.device': "Вести через VPN весь компьютер",
     'workspace.unblock.health.break.fix.kill_switch': "Включить «Не выходить в интернет, если связь пропала»",
+    'workspace.unblock.health.break.browserClosed': "Браузер и программы, которые пользуются прокси компьютера, при обрыве остаются закрыты.",
+    'workspace.unblock.health.break.browserOpen': "При обрыве браузер пойдёт на сайты без VPN.",
     'workspace.unblock.health.break.noFix': "Настройки, которая это закрывает, мы не знаем. Напишите нам, пожалуйста.",
     'workspace.unblock.health.break.notBack': "Связь ещё не вернулась. Программа продолжает сама.",
     'workspace.unblock.health.past.title': "Программы мимо VPN",
@@ -45016,6 +45020,7 @@ function setupDiagnosticsListeners() {
         rows.append(row);
       }
       box.replaceChildren(make('b', '', label('break.told.' + broken.status)), ...(rows.children.length ? [rows] : []),
+        ...(typeof broken.browser === 'boolean' ? [make('p', '', label(broken.browser ? 'break.browserClosed' : 'break.browserOpen'))] : []),
         ...broken.fixes.map(name => press(label('break.fix.' + name), 'ob-quiet', name === 'device' ? whole : () => go('ob-kill'))),
         ...(broken.status === 'leaked' && !broken.fixes.length ? [make('p', '', label('break.noFix'))] : []),
         ...(broken.restored ? [] : [make('p', 'hint', label('break.notBack'))]));
