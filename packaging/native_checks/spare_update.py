@@ -240,6 +240,15 @@ class Desk:
         self.base = f'http://127.0.0.1:{port}'
         self.client = httpx.Client(headers=self.delivery.browser_headers(self.base, page), trust_env=False, timeout=180)
 
+    def after_a_word_of_github(self, version):
+        """GitHub has named this version on an earlier day, in a rollout or by a redirect alone, and was closed afterwards."""
+        from proxy_workbench.delivery import rollout
+        self.start()
+        self.stop()
+        rollout._remember(self.data, restricted=version)
+        require(rollout._saved(self.data)[0] == version, 'not_remembered')
+        self.start()
+
     def post(self, path, body):
         answer = self.client.post(self.base + path, json=body)
         require(answer.status_code == 200, 'refused', f'{path} {body}: {answer.status_code} {answer.text[:300]}')
@@ -335,8 +344,8 @@ def check_places(program, trial):
     close_github()
     with places(trial) as (asked, cut):
         desk = Desk(program)
-        desk.start()
         try:
+            desk.after_a_word_of_github(version)
             row = desk.status()
             require(row['can_install'] and row['current'] == OLDER and not row['fallback_enabled'], 'wrong_program', str(row))
             time.sleep(25)                              # The first question comes 20 seconds after a start.
@@ -365,8 +374,8 @@ def check_file(program, trial):
     version = json.loads((trial / 'trial.json').read_text(encoding='utf-8'))['version']
     close_github()
     desk = Desk(program)
-    desk.start()
     try:
+        desk.after_a_word_of_github(version)
         path = str((trial / 'one.pwpack').resolve())
         found = desk.post('/api/unblock', dict(action='kit.look', path=path))
         require(found.get('ok'), 'refused_file', str(found))
