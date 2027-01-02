@@ -503,4 +503,3 @@ class Windows(helper.Place):
             if token.value:
                 windows._dll('kernel32').CloseHandle(token)
         return found and windows._sid(c.c_void_p.from_buffer(data)) == owner
-
