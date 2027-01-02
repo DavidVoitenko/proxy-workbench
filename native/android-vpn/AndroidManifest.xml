@@ -75,7 +75,7 @@
                 <data android:scheme="tuic"/>
                 <data android:scheme="anytls"/>
             </intent-filter>
-            <!-- .pwopen and .pwb files. Most apps give such a file no type of its own, and many give no name. -->
+            <!-- .pwopen, .pwpack and .pwb files. Most apps give such a file no type of its own, and many give no name. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -87,6 +87,8 @@
                 <data android:scheme="content" android:host="*" android:mimeType="*/*"/>
                 <data android:pathPattern=".*\\.pwopen"/>
                 <data android:pathPattern=".*\\..*\\.pwopen"/>
+                <data android:pathPattern=".*\\.pwpack"/>
+                <data android:pathPattern=".*\\..*\\.pwpack"/>
                 <data android:pathPattern=".*\\.pwb"/>
                 <data android:pathPattern=".*\\..*\\.pwb"/>
             </intent-filter>

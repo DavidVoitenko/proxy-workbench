@@ -172,6 +172,9 @@ public final class AutoUpdate {
     /** Versions that a signed note of the project has taken back. A place that has stayed behind must not bring them again. */
     private static Set<String> withdrawn(Context context) { return memory(context).getStringSet("withdrawn", Collections.emptySet()); }
 
+    /** Whether a signed note has taken this version back. A file from a USB stick may still have it. */
+    public static boolean gone(Context context, String version) { return withdrawn(context).contains(version); }
+
     /** A newer version that somebody has named, or null. */
     public static String known(Context context) {
         if (Delivery.STORE) return null;

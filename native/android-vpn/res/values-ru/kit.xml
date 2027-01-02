@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">Этот файл от разработчиков</string>
+    <string name="kit_whole">Набор для поездки целый</string>
+    <string name="kit_servers">%1$s, собраны %2$s</string>
+    <string name="kit_servers_old">Серверам в этом файле больше трёх дней. Большинство уже не работает, поэтому они не добавляются.</string>
+    <string name="kit_withdrawn">Разработчики отозвали эту версию. Не устанавливайте её.</string>
+    <string name="kit_computers">Установщики для компьютеров. Откройте этот файл там в той же программе.</string>
+    <string name="kit_foreign">Этот файл не от разработчиков, или его кто-то изменил. Из него ничего не взято.</string>
+</resources>

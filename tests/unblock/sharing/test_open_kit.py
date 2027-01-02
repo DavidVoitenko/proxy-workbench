@@ -30,6 +30,8 @@ from tests.unblock.service import test_unblock_service as service_base
 
 NOW = 1_800_000_000
 DAY = 86400
+FIXTURES = Path(__file__).resolve().parents[2] / 'fixtures/spare'
+PHONE_KEY = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))      # of no use anywhere else
 COUNTRY = 'DE'
 SERVERS = ''.join(f'trojan://pw{n}@s{n}.example.org:443?sni=s{n}.example.org#{COUNTRY}%20{n}\n' for n in range(3)).encode()
 
@@ -246,6 +248,17 @@ class OpenKit(Kits, unittest.TestCase):
             self.trip()
         self.key = mine
         self.refused('invalid_pack_signature', self.look, self.home / 'kit.zip')
+
+    # The same files on the phone
+
+    def test_the_phone_reads_the_same_files(self):
+        """native/android-vpn/tests/unit/servers/KitFileTest.java opens these two with the same key."""
+        self.key = PHONE_KEY
+        with patch.object(signed_list, 'KEYS', (self.key.public_key().public_bytes_raw().hex(),)):
+            self.assertEqual(self.pack(version='99.0.0').read_bytes(), (FIXTURES / 'one.pwpack').read_bytes())
+            report = self.look(FIXTURES / 'kit.zip')
+        self.assertEqual((report['version'], report['made'], report['servers'], [row['system'] for row in report['files']]),
+                         ('99.0.0', NOW - 60, 3, ['android-arm64', 'windows-x64']))
 
     # The program updates itself with it
 
