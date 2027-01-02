@@ -2,14 +2,17 @@
 
     python packaging/native_checks/screen_reader_macos.py --out FOLDER
 
-VoiceOver tells a script its last phrase only after the switch "Allow VoiceOver to be controlled with AppleScript". The
-check turns it on, and puts it and the settings of Safari back. The keys are real ones and go through macOS.
+VoiceOver tells a script its last phrase only after the switch "Allow VoiceOver to be controlled with AppleScript", and
+macOS asks a person whether the program of the job may talk to VoiceOver. Nobody is there to answer. The image of GitHub
+already lets it talk to System Events, so the check copies that permission. Afterwards it takes back both. The keys are
+real ones and go through macOS.
 """
 from __future__ import annotations
 
 import argparse
-from contextlib import suppress
+from contextlib import closing, suppress
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -25,6 +28,7 @@ ALLOWED = '/private/var/db/Accessibility/.VoiceOverAppleScriptEnabled'
 STARTER = '/System/Library/CoreServices/VoiceOver.app/Contents/MacOS/VoiceOverStarter'
 SWITCH = ('com.apple.VoiceOver4/default', 'SCREnableAppleScript')
 SPLASH = ('com.apple.VoiceOverTraining', 'doNotShowSplashScreen')
+PERMISSIONS = Path.home() / 'Library/Application Support/com.apple.TCC/TCC.db'
 # Option with Tab reaches every element in Safari, as the settings of Safari say.
 KEYS = {'tab': 'key code 48 using {option down}', 'enter': 'key code 36'}
 
@@ -75,6 +79,23 @@ class VoiceOver:
         subprocess.run(['/usr/bin/pkill', '-f', 'VoiceOver.app/Contents/MacOS/VoiceOver'], timeout=15)
 
 
+def permit():
+    """Who may talk to System Events may also talk to VoiceOver, until `forbid`."""
+    with closing(sqlite3.connect(PERMISSIONS, timeout=20)) as base, base:
+        base.row_factory = sqlite3.Row
+        given = base.execute("SELECT * FROM access WHERE service='kTCCServiceAppleEvents' "
+                             "AND indirect_object_identifier='com.apple.systemevents' AND auth_value=2").fetchall()
+        require(given, 'no_permission_to_copy')
+        for row in given:
+            new = dict(row) | dict(indirect_object_identifier='com.apple.VoiceOver', indirect_object_code_identity=None)
+            base.execute(f'INSERT OR REPLACE INTO access ({",".join(new)}) VALUES ({",".join("?" * len(new))})', list(new.values()))
+
+
+def forbid():
+    with closing(sqlite3.connect(PERMISSIONS, timeout=20)) as base, base:
+        base.execute("DELETE FROM access WHERE service='kTCCServiceAppleEvents' AND indirect_object_identifier='com.apple.VoiceOver'")
+
+
 def allow():
     """Turn the switch on, and return how to put it back."""
     had = Path(ALLOWED).exists()
@@ -82,8 +103,10 @@ def allow():
     subprocess.run(['sudo', '-n', '/bin/sh', '-c', f'printf a > {ALLOWED}'], check=True, timeout=30)
     for row in (SWITCH, SPLASH):
         subprocess.run(['defaults', 'write', *row, '-bool', 'true'], check=True, timeout=30)
+    permit()
 
     def back():
+        forbid()
         if not had:
             subprocess.run(['sudo', '-n', '/bin/rm', '-f', ALLOWED], timeout=30)
         for row, value in before.items():
@@ -92,7 +115,7 @@ def allow():
 
 
 def front():
-    script('tell application "Safari" to activate')
+    script('tell application "System Events" to set frontmost of process "Safari" to true')
     return script('tell application "System Events" to return name of first process whose frontmost is true') == 'Safari'
 
 
@@ -103,6 +126,8 @@ def listen(language, out):
         try:
             # Safari is awake before the page, otherwise its first window takes the focus from it.
             subprocess.run(['/usr/bin/open', '-a', 'Safari', way.url], check=True, timeout=60)
+            wait(lambda: subprocess.run(['/usr/bin/pgrep', '-x', 'Safari'], capture_output=True).returncode == 0, 'browser_missing', 60, 1)
+            time.sleep(4)
             wait(front, 'browser_not_in_front', 60, 1)
             time.sleep(4)
             return screen_reader.go(reader, way, language)
@@ -113,8 +138,7 @@ def listen(language, out):
             print('heard so far:', *reader.heard(1), sep='\n  ', file=sys.stderr)
             raise
         finally:
-            with suppress(CheckFailed, subprocess.TimeoutExpired):
-                script('tell application "Safari" to quit')
+            subprocess.run(['/usr/bin/pkill', '-x', 'Safari'], timeout=15)
             reader.close()
             time.sleep(2)
 

@@ -53,8 +53,9 @@ def picture(process, path):
 
 
 def close(*applications):
+    """Not with a script: macOS would ask a person whether this job may talk to the application."""
     for name in applications:
-        script(f'tell application "{name}" to quit', check=False)
+        subprocess.run(['/usr/bin/pkill', '-x', name], timeout=15)
     time.sleep(2)
 
 
@@ -68,7 +69,7 @@ def safari(language, path):
     close('Safari')
     subprocess.run(['/usr/bin/open', '-a', 'Safari', 'about:blank'], check=True, timeout=30)
     wait(lambda: frame('Safari'), 'no_window', 60, 1)
-    script('tell application "Safari" to activate')
+    script('tell application "System Events" to set frontmost of process "Safari" to true')
     script('tell application "System Events" to keystroke "," using command down')
     time.sleep(2)
     script(f'tell application "System Events" to tell process "Safari" to click button "{ADVANCED[language]}" of toolbar 1 of window 1')
