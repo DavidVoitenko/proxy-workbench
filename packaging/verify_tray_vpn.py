@@ -7,7 +7,8 @@
 
 On a disposable machine only. The icon, the menu, the clicks, the desktop host and the service of the VPN are real. The server
 behind it is imitated by `tests/support/desk_app.py`, so nothing is connected. On Windows and X11 the pointer or the keyboard
-chooses an entry of the open menu. A Windows session without an input device gets the messages that they would cause. On Wayland the panel draws the menu and the entry is pressed over its DBusMenu interface.
+chooses an entry of the open menu. A Windows session without an input device gets the messages that they would cause. On Wayland
+the entry is pressed over the DBusMenu interface of the panel, and the only picture shows the icon.
 """
 from __future__ import annotations
 
@@ -244,14 +245,8 @@ class DbusMenu:
                 rows = row[2]
             return row[0]
         number = wait(f'{path} is not in the menu', find)
-        if picture:
-            for command in ('cursor set 20 20', 'cursor press button3', 'cursor release button3'):
-                subprocess.run(['swaymsg', 'seat', 'seat0', *command.split()], check=False, timeout=10)
-            time.sleep(1)
-            subprocess.run(['grim', str(self.pictures / f'{picture}.png')], check=True, timeout=10)
-            for command in ('cursor set 700 500', 'cursor press button1', 'cursor release button1'):
-                subprocess.run(['swaymsg', 'seat', 'seat0', *command.split()], check=False, timeout=10)
-            time.sleep(.5)
+        if picture and not any(self.pictures.glob('*.png')):        # Without an input device no menu opens here. This is the icon.
+            subprocess.run(['grim', str(self.pictures / 'wayland-icon.png')], check=True, timeout=10)
         self.call(self.name, self.menu, 'com.canonical.dbusmenu', 'Event', '(isvu)', number, 'clicked', self.GLib.Variant('i', 0), 0)
 
 
@@ -491,8 +486,6 @@ def main():
                 with process('sway', '-c', str(home / 'sway')):
                     display = wait('no Wayland display', lambda: next((p for p in home.glob('wayland-*') if p.is_socket()), None))
                     os.environ['WAYLAND_DISPLAY'] = display.name
-                    socket = wait('no socket of Sway', lambda: next(iter(home.glob('sway-ipc.*')), None))
-                    os.environ['SWAYSOCK'] = str(socket)
                     with process('waybar', '-c', str(home / 'waybar')):
                         run(pictures, lambda app: DbusMenu(pictures), 'wayland')
     print('pictures', sorted(re.sub(r'\.png$', '', item.name) for item in pictures.glob('*.png')))

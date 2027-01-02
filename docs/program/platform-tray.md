@@ -264,7 +264,7 @@ the menu is imitated by `tests/support/desk_app.py`, so nothing is connected.
 | `python packaging/verify_tray_vpn.py --pictures FOLDER` | Windows with Explorer | the pointer |
 | `... --panel macos` | the menu bar of macOS | System Events, as a screen reader does |
 | `... --panel x11` | Xvfb, trayer, GTK 3 | the pointer opens the menu, the keyboard chooses |
-| `... --panel wayland` | Sway, Waybar, AppIndicator | DBusMenu, the menu itself is not on the pictures |
+| `... --panel wayland` | Sway, Waybar, AppIndicator | DBusMenu. The picture shows the icon, not the menu |
 
 What sites see before, during and after a pause is measured with the real core and a loopback server by
 `python packaging/native_checks/pause.py`, in the browser and for the entire computer, on Windows, macOS and Linux.
