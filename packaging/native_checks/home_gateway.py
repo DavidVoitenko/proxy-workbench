@@ -66,8 +66,8 @@ class Exit(socketserver.ThreadingTCPServer):
 
     daemon_threads = allow_reuse_address = True
 
-    def __init__(self, authority, everybody=False):
-        super().__init__(('127.0.0.1', 0), _Talk)
+    def __init__(self, authority, everybody=False, address='127.0.0.1'):
+        super().__init__((address, 0), _Talk)
         self.port, self.tls, self.root = self.server_address[1], authority.server, authority.root_pem
         self.password = None if everybody else secrets.token_hex(12)
         self.pages, self.packets, self.others = [], [], []          # Other programs of this machine talk as well.
@@ -138,8 +138,9 @@ class Exit(socketserver.ThreadingTCPServer):
 
     def _carry(self, sock):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as carrier:
-            carrier.bind(('127.0.0.1', 0))
-            sock.sendall(b'\5\0\0\1' + socket.inet_aton('127.0.0.1') + struct.pack('!H', carrier.getsockname()[1]))
+            here = self.server_address[0]
+            carrier.bind((here, 0))
+            sock.sendall(b'\5\0\0\1' + socket.inet_aton(here) + struct.pack('!H', carrier.getsockname()[1]))
             while True:
                 ready = select.select([carrier, sock], [], [], 30)[0]
                 if sock in ready or not ready:
@@ -485,7 +486,7 @@ class Card:
         stack.enter_context(mock.patch.object(manager.handoff_page, 'network_state', lambda *_: dict(kind='unknown', reasons=[])))
         self.service = Service(data)
         stack.callback(self.service.close)
-        self.ask('add', text=f'socks5://tester:{exit_.password}@127.0.0.1:{exit_.port}#own')
+        self.ask('add', text=f'socks5://tester:{exit_.password}@{exit_.server_address[0]}:{exit_.port}#own')
 
     def ask(self, action, **fields):
         reply = self.service.act(dict(fields, action=action))
@@ -512,8 +513,11 @@ class Card:
         self.until(lambda seen: seen['captured'] and self.service.connection.steady(), 'service_not_connected')
 
 
-def check_card(data, exit_, named, other, before):
+def check_card(data, authority, named, other, before):
+    # A server on 127.0.0.1 would be a helper program for the service, so this one has the address of the real card.
+    exit_ = Exit(authority, address=whole.source(TARGET))
     with Watcher() as watcher, ExitStack() as stack:
+        stack.callback(exit_.shutdown)
         card = Card(stack, data, exit_)
         wish = dict(devices=[second.NAMED], mode='everything')
         require(card.ask('home_gateway.start', **wish)['issues'] == [dict(code='vpn_needed')], 'started_without_a_vpn')
@@ -656,7 +660,7 @@ def run():
         check_everything(data, rows, exit_, named, other, before, True)
         check_killed(data, rows, exit_, named, before, 'application')
         check_killed(data, rows, exit_, named, before, 'administrator')
-        check_card(data, exit_, named, other, before)
+        check_card(data, authority, named, other, before)
         check_pages(authority, neighbours, before)
     return dict(ok=True, platform=elevated.PLATFORM, version=version, second_device=type(cable).__name__, restored=True)
 

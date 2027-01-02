@@ -68,6 +68,8 @@ def own_system(name, work):
     address = HOME if name == 'pwbhome' else COMPUTER
     Path('/run/hosts').write_text(f'127.0.0.1 localhost\n{address} {name} {name}.local\n::1 {name} {name}.local\n')      # Programs ask for their own name.
     run('mount', '--bind', '/run/hosts', '/etc/hosts')
+    Path('/run/systemd/resolve').mkdir(parents=True)        # /etc/resolv.conf is a link to this place.
+    Path('/run/systemd/resolve/stub-resolv.conf').write_text('nameserver 192.168.188.1\n')
     run('dbus-daemon', '--system', '--fork')
     conf = Path(f'/run/{name}.conf')
     conf.write_text(f'[server]\nhost-name={name}\nuse-ipv6=no\nallow-interfaces=cable0\n[publish]\npublish-workstation=no\n[rlimits]\n')
@@ -352,6 +354,12 @@ def printers(work):
     return run('lpstat', '-v')
 
 
+def answers(port):
+    with suppress(OSError), socket.create_connection((HOME, port), 1):
+        return True
+    return False
+
+
 def computer(work):
     """The first namespace: all errands in every mode of the whole-computer VPN."""
     from proxy_workbench.unblock.connection import home_printer
@@ -360,7 +368,7 @@ def computer(work):
     own_system('pwbcomputer', work)
     work, table, problems = Path(work), {}, []
     errands = Errands(work)
-    wait(lambda: errands.notes(), 'home_not_ready', 30)
+    wait(lambda: errands.notes() and all(map(answers, (PRINTER, RAOP, CAMERA, LAMP, CAST))), 'home_not_ready', 60, .5)
     with ExitStack() as stack:
         data = work / 'data'
         say(printers(work))
