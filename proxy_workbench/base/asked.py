@@ -764,12 +764,8 @@ def _write_search_file(data, entries, more):
     temp_path = None
     try:
         fd, temp_path = tempfile.mkstemp(dir=target_dir, prefix='.' + SEARCH_FILE + '.')
-        try:
-            stream = os.fdopen(fd, 'wb')
-        except BaseException:
-            with suppress(OSError):
-                os.close(fd)
-            raise
+        stream = os.fdopen(fd, 'wb')
+        fd = None      # the stream closes it: a second close could hit a file of another thread
         with stream:
             if hasattr(os, 'fchmod'):
                 with suppress(OSError, NotImplementedError):
