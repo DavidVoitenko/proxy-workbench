@@ -1732,6 +1732,7 @@ public final class TunnelService extends VpnService {
             }
             facts.cause = AutoRun.cause();
             EventsStore.step(TunnelService.this, facts);
+            if (server) AutoRun.told();
         }
 
         boolean update(OpenNodes next) {
