@@ -5,6 +5,9 @@
   top: -6rem;
   inset-inline-start: 1rem;
   z-index: 10050;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0.65rem 1rem;
   border-radius: 10px;
   background: #065f46;
@@ -33,9 +36,9 @@ dialog[open] :focus-visible {
 }
 
 /* A title gets the focus only to be read aloud. Nobody can press it, so it has no frame. */
-dialog[open] :is(h1, h2, h3)[tabindex="-1"]:focus-visible {
-  outline: none;
-  box-shadow: none;
+:is(h1, h2, h3)[tabindex="-1"]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 @media (forced-colors: active) {
