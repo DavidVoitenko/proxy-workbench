@@ -169,6 +169,22 @@ class FallbackSettingsAndValidation(unittest.TestCase):
         self.assertEqual(fallback_sources.load_settings(self.home),
                          {'enabled': True, 'custom_mirror': 'https://files.example.org/pwb'})
 
+    def test_a_folder_that_is_a_disk_of_its_own_keeps_the_choice(self):
+        """Windows shows a disk that is mounted in a folder as a link. The switch went on there and was off after the next start."""
+        with tempfile.TemporaryDirectory() as tmp:
+            disk, data = Path(tmp).resolve() / 'disk', Path(tmp).resolve() / 'data'
+            disk.mkdir()
+            try:
+                data.symlink_to(disk, target_is_directory=True)
+            except OSError:
+                self.skipTest('links need a right here')
+            fallback_sources.save_settings(data, enabled=True)
+            self.assertTrue(fallback_sources.load_settings(data)['enabled'])
+            (disk / 'elsewhere.json').write_bytes((disk / fallback_sources.SETTINGS_FILE).read_bytes())
+            (disk / fallback_sources.SETTINGS_FILE).unlink()
+            (disk / fallback_sources.SETTINGS_FILE).symlink_to(disk / 'elsewhere.json')
+            self.assertFalse(fallback_sources.load_settings(data)['enabled'])       # The file itself is no link.
+
     def test_diagnostic_snapshot_never_leaks_custom_mirror_url(self):
         secret_url = 'https://private-mirror.example.org/hidden-team-path'
         fallback_sources.save_settings(self.home, enabled=True, custom_mirror=secret_url)
