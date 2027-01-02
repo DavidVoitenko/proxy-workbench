@@ -16,6 +16,7 @@ size through mobile data and through Wi-Fi. Only for an emulator, which is throw
 import argparse
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import os
 from pathlib import Path
 import re
 import shlex
@@ -102,7 +103,35 @@ class Place:
         return sum(name + ":" in line for line in (self.old + (self.log() if self._run is not None else "")).splitlines())
 
 
+def eyes(folder):
+    """Eyes.java as a program for Android, made with the tools that the machines of GitHub have anyway."""
+    sdk = Path(os.environ.get("ANDROID_HOME") or os.environ["SDK"])
+    newest = lambda place, name: max(sdk.glob(f"{place}/*/{name}"), key=lambda path: [int(part) for part in re.findall(r"\d+", path.parent.name)] or [0])
+    jar = newest("platforms", "android.jar")
+    subprocess.run(["javac", "--release", "8", "-Xlint:-options", "-cp", jar, "-d", folder, HERE / "Eyes.java"], check=True)
+    subprocess.run([newest("build-tools", "d8"), "--min-api", "26", "--lib", jar, "--output", Path(folder, "eyes.jar"), Path(folder, "Eyes.class")], check=True)
+    return Path(folder, "eyes.jar")
+
+
 class Phone(remote.Device):
+    def nodes(self):
+        """What a screen reader finds now. The clock on the main page never lets "uiautomator dump" come to its end."""
+        said = ""
+        for attempt in range(8):
+            try:
+                said = self.adb("shell", "CLASSPATH=/data/local/tmp/eyes.jar app_process /system/bin Eyes 2>&1", check=False, timeout=30)
+                text = said[said.index("<hierarchy>"):said.rindex("</hierarchy>") + 12]
+                nodes = [node for node in ET.fromstring(text).iter("node")]
+                if nodes:
+                    for node in nodes:
+                        for name in ("text", "content-desc"):
+                            node.set(name, remote.plain(node.get(name) or ""))
+                    return nodes
+            except (ValueError, ET.ParseError, subprocess.TimeoutExpired):
+                pass
+            time.sleep(1)
+        sys.exit(f"The window cannot be read: {said[-600:]!r}")
+
     def __init__(self, serial, shots, port, places):
         super().__init__(serial, shots)
         self.port, self.places = port, places
@@ -443,6 +472,7 @@ def main():
         phone.adb("root", check=False)          # only to read the files of the app
         phone.adb("wait-for-device")
         time.sleep(3)
+        phone.adb("push", str(eyes(data)), "/data/local/tmp/eyes.jar")
         try:
             day(phone, options.apk)
         except (SystemExit, subprocess.SubprocessError, release_start.StartError):
