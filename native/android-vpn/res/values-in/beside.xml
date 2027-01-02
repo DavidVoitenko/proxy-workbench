@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">Kode QR untuk menyiapkan VPN</string>
     <string name="beside_address">Alamat</string>
     <string name="beside_port">Port</string>
+    <string name="beside_pac">Setelan otomatis (PAC)</string>
     <string name="beside_copy_hint">Ketuk untuk menyalin</string>
     <string name="beside_steps_title">Di perangkat tanpa kamera</string>
     <string name="beside_step_one">Buka setelan jaringan, lalu hubungkan ke Wi-Fi atau titik akses yang sama.</string>
@@ -39,6 +40,6 @@
     <string name="beside_short_on">Aktif · %1$s</string>
     <string name="beside_short_ask">Perangkat baru</string>
     <string name="beside_err_no_server">Hubungkan melalui server dulu.</string>
-    <string name="beside_err_no_wifi">Alamat Wi-Fi lokal atau titik akses tidak ditemukan.</string>
-    <string name="beside_err_port">Port lokal tidak bisa dibuka. Coba lagi.</string>
+    <string name="beside_err_no_wifi">Ponsel tidak terhubung ke Wi-Fi dan titik aksesnya mati. Nyalakan salah satunya lalu coba lagi.</string>
+    <string name="beside_err_port">Berbagi tidak bisa dimulai. Coba lagi, atau tutup aplikasi lain yang berbagi internet.</string>
 </resources>

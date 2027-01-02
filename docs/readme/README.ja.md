@@ -32,7 +32,7 @@
 
 </td></tr></table>
 
-<b>4.8の新機能</b><br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.ja.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.ja.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.ja.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.ja.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.ja.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.ja.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.ja.html) · [All changes](../../CHANGELOG.md)
+<b>4.8の新機能</b><br>[今開けるサイト](../vpn/site-fit.md)<sup>EN</sup> · [一時停止と時計横のアイコン](https://proxyworkbench.com/start/connect.ja.html) · [パソコン全体への許可は一度だけ](https://proxyworkbench.com/start/whole-computer.ja.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [スマホで開かないサイト](https://proxyworkbench.com/start/phone-android.ja.html) · [パソコン経由でテレビやゲーム機を接続](https://proxyworkbench.com/start/home-gateway.ja.html) · [招待ひとつで友だちとゲーム](https://proxyworkbench.com/start/minecraft-with-friend.ja.html) · [手持ちの VPN ファイルを使う](https://proxyworkbench.com/start/i-have-a-key.ja.html) · [USB メモリから新しいバージョンへ](https://proxyworkbench.com/start/without-internet.ja.html) · [すべての変更](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -46,7 +46,7 @@
 2. <b>接続</b>を押します（スマホでは先に<b>始める</b>をタップ）。無料サーバーの利用に同意し、VPN の接続許可を確認してください。
 3. <b>接続しました</b>と表示されるまで待ち、開きたいサイトを開きます。
 
-<b>[接続方法を順番に見る](https://proxyworkbench.com/start/connect.ja.html)</b><br><sub>Android スマホでも同じボタン Android 版バージョン 4.1.1 の実際の録画（検索部分は短縮）.</sub>
+<b>[接続方法を順番に見る](https://proxyworkbench.com/start/connect.ja.html)</b><br><sub>Android スマホでも同じボタン 実際のアプリ画面（サンプルデータ）.</sub>
 
 <a id="free-proxies"></a>
 
@@ -148,7 +148,7 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>できること</h2>
 
-<a href="https://proxyworkbench.com/features.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ja/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ja/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ja/more-dark.webp"><img src="../assets/readme/ja/more-light.webp" alt="See which popular sites open right now, 無料リストにある好きな国を選ぶ, 速度、ブロックリスト、本当のアドレスが見えるかを確認" width="100%"></picture></a><br><sub>サンプルデータ</sub>
+<a href="https://proxyworkbench.com/features.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ja/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ja/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ja/more-dark.webp"><img src="../assets/readme/ja/more-light.webp" alt="今開ける人気サイトを確認する, 無料リストにある好きな国を選ぶ, 速度、ブロックリスト、本当のアドレスが見えるかを確認" width="100%"></picture></a><br><sub>サンプルデータ</sub>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>主な機能</b>&nbsp;·&nbsp;26</summary>
@@ -159,22 +159,22 @@ Linux · `sha256sum 'FILE'`
 | 無料リストにある好きな国を選ぶ | ✓ | ✓ |
 | 速度、ブロックリスト、本当のアドレスが見えるかを確認 | ✓ | ✓ |
 | 自分のプロキシ経由で接続する | ✓ | ✓ |
-| Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
+| OpenVPN や WireGuard のファイルで接続する | ✓ | ✓ |
 | AI サービスが受け付けるアドレスを探す | ✓ | ✓ |
 | 国別に無料プロキシを探し、接続 | ✓ | ✓ |
-| See which popular sites open right now | ✓ | ✓ |
+| 今開ける人気サイトを確認する | ✓ | ✓ |
 | サイトが開かない理由を調べる | ✓ | ✓ |
 | 銀行やほかのプログラムを VPN の対象外にする | ✓ | ✓ |
 | 指定サイトを開けるサーバーだけで接続 | ✓ | ✓ |
 | サーバーを 2 つ経由し、あなたと閲覧先の両方を知る人をなくす | ✓ | ✓ |
 | サイトを偽装する見知らぬ人のサーバーを除外 | ✓ | ✓ |
 | 広告と追跡をブロック | ✓ | ✓ |
-| Take a server that suits video, calls or games | ✓ | ✓ |
+| 動画・通話・ゲームに合うサーバーを選ぶ | ✓ | ✓ |
 | 通話やゲームがつながるか確認 | ✓ | ✓ |
 | 開けるサイトが少ないネットワーク向けに、使えるサーバーを予備として確保 | ✓ | ✓ |
 | インターネットなしでアプリを渡す | ✓ | ✓ |
 | 再起動後にもう一度接続する | ✓ | ✓ |
-| Pause the VPN, it comes back by itself | ✓ | ✓ |
+| VPN を一時停止する（自動で再開） | ✓ | ✓ |
 | ゲーム機やテレビを接続 | ✓ | ✓ |
 | Android TV、Google TV、Fire TV でアプリを使う | – | ✓ |
 | VPN サーバーなしで Telegram を使えるようにする | ✓ | – |
@@ -191,11 +191,11 @@ Linux · `sha256sum 'FILE'`
 - [国](https://proxyworkbench.com/start/choose-country.ja.html)。 最速の国、または無料リストにある好きな国を選びます。アプリがサーバーを探し、サイトからその国に見えるか確認します。
 - [国を除外](../vpn/internet-connection.md)<sup>EN</sup>。 経由したくない国（たとえば自分の国）を指定できます。
 - [速度と安全なアドレス](https://proxyworkbench.com/start/check-connection.ja.html)。 ボタンひとつで速度、サイトから見えるアドレス、VPN を通らない通信を確認します。
-- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
-- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
+- [今開けるサイト](../vpn/site-fit.md)<sup>EN</sup>。 ボタンひとつで人気サイト、AI サービス、ご自身のサイトを確認します。開かないサイトは原因を表示し、別のサーバーを探します。
+- [用途で選ぶ](../vpn/test-call.md)<sup>EN</sup>。 動画、通話、ゲーム、AI に合わせて、いくつかのサーバーを比べて合うものを選びます。テスト通話で声が届くかも確認できます。
 - [Pause](https://proxyworkbench.com/start/connect.ja.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
 - [自分のプロキシ](https://proxyworkbench.com/start/own-proxy.ja.html)。 販売元から届いた情報を貼り付け、<b>確認して接続</b>を押します。
-- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.ja.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
+- [手持ちの VPN ファイル](https://proxyworkbench.com/start/i-have-a-key.ja.html)。 OpenVPN (.ovpn)、WireGuard、AmneziaWG (.conf)：ファイルを選んでサーバーを確認し、接続できます。
 - [サーバーが使えなくなったら](https://proxyworkbench.com/start/connect.ja.html)、 次に使えるサーバーへ切り替えます。自分のサーバーがどれも応答しない場合は、ほかの人のサーバーを使う前に確認します。
 - [パソコン全体かブラウザーか](https://proxyworkbench.com/start/whole-computer.ja.html)。 スイッチを入れるとすべてのプログラムが VPN を使います。オフならブラウザーと大半のプログラムが対象です。
 - [ゲーム機、テレビ、ルーター](https://proxyworkbench.com/start/tv-console-router.ja.html)。 スマホやパソコンから PlayStation と Switch に VPN を共有できます。Xbox は Windows のモバイルホットスポットやケーブル、Apple TV・Samsung・LG はルーター、画面ミラーリング、HDMI を使います。
@@ -210,7 +210,7 @@ Linux · `sha256sum 'FILE'`
 - [二重保護](../vpn/double-protection.md)<sup>EN</sup>。 2 か国のサーバーを順に経由します。途中の人にはあなたと閲覧先の両方はわかりません。速度は遅くなります。
 - [接続が切れたら通信を止める](https://proxyworkbench.com/start/whole-computer.ja.html)。 初期設定ではオフです。ブラウザーのサイトは VPN 経由になるまで待ちます。すべてのプログラムで有効にするには、<b>パソコン全体</b>もオンにしてください。
 - [接続が切れたときに通知](../vpn/internet-connection.md)<sup>EN</sup>。 ページを閉じている間も知らせます。
-- [再起動後に再接続](https://proxyworkbench.com/start/connect.ja.html)するには、<b>パソコン起動時に自動接続</b>にチェックを入れます。<b>パソコン全体</b>がオンの場合は、毎回システムの許可が必要なため、<b>接続</b>を押してください。
+- [再起動後に再接続](https://proxyworkbench.com/start/connect.ja.html)するには、<b>パソコン起動時に自動接続</b>にチェックを入れます。<b>パソコン全体</b>がオンのときは、一度だけ許可するか、毎回自分で<b>接続</b>を押してください。
 - [Telegram](https://proxyworkbench.com/start/telegram.ja.html)。 サーバーや別サービスのアカウントなしで、メッセージがまた届くようになります。
 - [サイトが開かない理由](https://proxyworkbench.com/start/site-does-not-open.ja.html)。 アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。
 - [ブラウザー拡張機能](https://proxyworkbench.com/start/extension.ja.html)。 アプリをインストールせずに、Chrome、Edge、Brave、Opera、Firefox でボタンひとつで使えます。アーカイブはサイトにあります（Firefox では再起動のたびに読み込み直す必要があります）。
@@ -247,7 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [二重保護](../vpn/double-protection.md)<sup>EN</sup>。 2 か国のサーバーを経由します。最初はあなたを知り、閲覧先は知りません。次はその逆です。
 - [他人のサーバーからの保護](../vpn/strangers-servers.md)<sup>EN</sup>。 接続中も有名サイトの証明書を確認し続け、偽装するサーバーを除外します。
 - [サイトが開かないとき](https://proxyworkbench.com/start/site-does-not-open.ja.html) は、スマホが理由を調べます。
-- [Share a closed site](https://proxyworkbench.com/start/phone-android.ja.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
+- [開かないサイトを共有する](https://proxyworkbench.com/start/phone-android.ja.html)。 ブラウザーで「共有」をタップし、Workbench VPN を選ぶと、原因を調べるか、そのサイトを開けるサーバーを探します。
 - [問題がないか確認](https://proxyworkbench.com/start/it-does-not-work.ja.html)。 1回タップするだけでスマホ、ネットワーク、アプリを確認し、最初に直すところを表示します。個人情報を含まないレポートもコピーできます。
 - [制限のあるネットワーク](https://proxyworkbench.com/start/allowed-sites-only.ja.html)。 許可されたサイトだけが開く状態を検知し、その日に使えるサーバーを最大100台まで予備として保存します。
 - [必ず開くサイト](../phone/phone-extras.md)<sup>EN</sup>。 最大 4 つ指定すると、すべて開けるサーバーだけを使います。

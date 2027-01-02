@@ -136,6 +136,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 - Önceki sunucu yanıt vermiyor veya uygun değil. Bağlantı olduğu gibi kaldı.
 - Hiçbir sunucu yanıt vermedi. Başka bir ülke deneyin veya ağı değiştirin.
+- Bu ülkede şu anda çalışan sunucu yok. Başka bir ülke seçin.
 - Sunucu şu anda çalışmıyor. Daha sonra denetleyin veya başkasını seçin.
 - Sunucu yanıt vermiyor. Bu ağ onu engelliyor olabilir. Başkasını seçin.
 - Sunucu bağlantıyı reddetti. Büyük olasılıkla kapalı. Başkasını seçin.
@@ -225,9 +226,13 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 [Kendi sunucunuzu bağlayın](i-have-a-key.tr.md)
 
 - Bu bir bağlantıya veya proxy’ye benzemiyor. İlk harften son harfe kadar yeniden kopyalayın.
+- Alan boş. Bağlantıyı ilk harften son harfe kadar eksiksiz yapıştırın.
 - Uygulama bu tür sunucuyu desteklemiyor. Veren kişiden başkasını isteyin.
 - Bu bir OpenVPN dosyası. Metni .ovpn uzantılı bir dosya olarak kaydedip “İnternet” sayfasındaki “.conf veya .ovpn dosyam var” düğmesinden seçin. Uygulama orada parolayı sorar veya sorunun ne olduğunu söyler.
 - Aynı anda çok fazla anahtar. Parça parça ekleyin veya gereksizleri silin.
+- Bu SSH anahtarının kendi parolası var ve uygulama bunu giremiyor. Parolasız bir anahtar isteyin.
+- Sunucularınız kilitli ve sistem anahtarı vermedi. Bilgisayarın parola deposunun kilidini açıp yeniden deneyin. Hiçbir şey silinmedi.
+- Sistemde artık sunucularınızın kilit anahtarı yok. Kilit sayfasını açın: bir yedek yardımcı olur ya da onlarsız baştan başlayabilirsiniz.
 - Abonelik yüklenmedi. Önceki anahtarlarınız duruyor. Adresi denetleyin veya başka bir ağdan deneyin.
 - Abonelik adresi https:// ile başlamalı. Denetleyip yeniden yapıştırın.
 - Önce bir sunucu ekleyin veya sunucusuz bir yol seçin.
@@ -396,6 +401,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [VPN sonrası interneti düzelt](fix-internet.tr.md)
 
+- Önceki bağlantıdan kalan internet ayarları henüz geri yüklenmedi. Önce onları geri yükleyin, sonra yeniden bağlanın.
 - Denetim veya değişiklik tamamlanamadı. Tamamlanan adımları geri almak için yeniden inceleyin.
 - Kuruluş ayarları veya DNS kuralları var. Yöneticinize danışın. Yalnızca inceleme yapılabilir.
 - Bir koruma, bağlantı veya kurtarma işlemi etkin. Uygulamanın VPN, proxy ve DNS denetimlerini kontrol edin. Yalnızca inceleme yapılabilir.
@@ -425,6 +431,8 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 - Yönlendirici onaylamadı. Ev ağınızdayken yeniden deneyin.
 - Uygulamanın başka bir kopyası ayarları kullanıyor. Kapatıp yeniden deneyin.
+- Önceki internet ayarları henüz geri yüklenmedi. Yeniden deneyin: sistem parola isteyebilir.
+- Uygulama terminalden çalıştırılıyor, bu yüzden oradan kaldırılır: proxy-workbench unblock undo --everything
 - İşlem başarısız. Yeniden deneyin.
 
 <a id="dns"></a>
@@ -443,6 +451,9 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 [Engelli siteleri tek düğmeyle açın](connect.tr.md)
 
 - Tor başlamadı. Tor Browser’ı kurup yeniden deneyin.
+- Tor burada veya uygulamanın başka bir kopyasında zaten çalışıyor. Orada kapatıp yeniden deneyin.
+- Tor şu anda bağlı değil. Açın ve bağlanana kadar bekleyin.
+- Uygulamanın bu bölümü bilgisayarınız için mevcut değil. Başka bir yöntem seçin.
 - Bu köprüler çalışmıyor. Yenilerini alıp eksiksiz yapıştırın.
 - Önce hizmetin koşullarını kabul edin.
 - Cloudflare anahtar vermeyi reddetti. Daha sonra deneyin veya önce başka bir anahtarla bağlanın.
@@ -461,6 +472,8 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 [Kendi sunucunuzu kurun](own-server.tr.md)
 
 - Sunucuyla çalışılamadı. Adresi, kullanıcıyı, anahtar dosyasını ve parmak izini denetleyin.
+- Sunucu yanıt vermiyor. Adresini ve barındırma şirketinin panelinde açık olduğunu kontrol edin.
+- Bu bilgisayarda ssh programı yok. Windows’ta isteğe bağlı özelliklerden “OpenSSH İstemcisi”ni ekleyin, Linux’ta openssh-client paketini kurun. Sonra yeniden deneyin.
 - Bu paravan site uygun değil. Başka büyük bir site seçin.
 - Bu kullanıcı sunucuyu parolasız kuramaz. root olarak girin veya ona parolasız sudo izni verin.
 - Sunucuda Python 3 yok. Orada “apt install python3” ile kurup yeniden deneyin.
@@ -544,6 +557,8 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 [İnternetinizi yakınınızla paylaşın](help-relatives.tr.md)
 
 - Sağlayıcınız bu bilgisayara dışarıdan bağlanılmasına izin vermiyor. Başka bir sağlayıcı deneyin veya kendi sunucunuzu kurun.
+- Yönlendirici bu bilgisayara dışarıdan erişim açmadı. Ayarlarından UPnP’yi açın veya kendi sunucunuzu kurun.
+- Bu sunucu yalnızca bilgisayarınızda çalışır (örneğin Tor veya bir tünel). Başkalarının işine yaramaz. Başka bir sunucu seçin.
 - Bu bilgisayardaki bağlantı noktası dolu. Onu kullanan programı kapatıp yeniden deneyin.
 - Önceki davet artık çalışmıyor. Yeniden kopyalayıp yenisini gönderin.
 - Daha az kişi için onay verdiniz. Daha fazlasını davet etmek için paylaşımı durdurup değişikliklere yeniden bakın: şu anda bağlı olanların bağlantısı bir süre kesilir.
@@ -637,6 +652,11 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Geçerli iki harfli bir ülke kodu seçin.
 - Güncel imzalı sunucu listesi yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin.
 - Uygulamanın bir parçası inmedi veya başlamıyor. İnterneti denetleyip yeniden deneyin.
+- Uygulamanın bir parçası indirilemedi. İnen kısım korundu; yeniden denediğinizde kaldığı yerden devam eder.
+- Uygulamanın başka bir kopyası şu anda sunucu listesini değiştiriyor. Kapatın veya biraz bekleyip yeniden deneyin.
+- Bu adda bir öğe zaten var. Başka bir klasör veya ad seçin.
+- Bu dosya uygulamanın daha yeni bir sürümüyle oluşturulmuş. Uygulamayı güncelleyip yeniden deneyin.
+- Artık burada değil: daha önce silinmiş veya taşınmış.
 - Uygulama hiçbir yerden indirilemedi. Önce bağlanın veya daha sonra deneyin.
 - Dosya bozuk veya yolda değiştirilmiş. Yeniden isteyin.
 - Önce bir dosya seçin.
@@ -687,6 +707,14 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Hizmet başlıkları geçerli bir JSON olmalıdır.
 - Her hizmet için bir URL girin.
 - Kaynak okunamadı. Liste adresini ve biçimini kontrol edin.
+- Katalogdan bir kaynak seçin veya bir liste adresi girin.
+- Liste seçilen biçimde değil veya site biçimi değiştirmiş. Kaynağın biçimini kontrol edin ya da başka bir kaynak seçin.
+- Bu kaynağın adresi başka bir yere yönleniyor. Tarayıcıda açın ve listenin son adresini girin.
+- Bu kaynak birkaç kez yanıt vermedi ve dinlenmeye alındı. Uygulama daha sonra kendiliğinden yeniden dener.
+- Bu kaynağın sitesi programların listeyi okumasına izin vermiyor. Başka bir kaynak seçin.
+- Kaynak zamanında yanıt vermedi. Daha sonra yeniden deneyin veya başka bir kaynak seçin.
+- Site bu adresi kabul etmiyor veya oturum açmanızı istiyor.
+- Liste bu pencere için çok uzun. Sonuçlar sayfasında dosya olarak kaydedin.
 - Clash yalnızca HTTP ve SOCKS5 protokollerini destekler. Bulunan proxy’lerin hiçbiri bu türde değil. HTTP veya SOCKS5 protokolünü seçip yeniden arayın.
 
 <a id="checks"></a>
@@ -705,7 +733,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - **Proxy el sıkışması başarısız oldu**<br>Şema adresle eşleşmiyor. http/socks ayarını kontrol edin ve diğer şemayı deneyin.
 - **TLS hatası**<br>Sistem saatini ve sertifika zincirini kontrol edin; güvenilir kapsam için özel bir CA kullanılabilir.
 - **TLS sertifikası doğrulanamadı**<br>Sunucu adını sertifikayla karşılaştırın; cihaz saatini, geçerlilik tarihlerini ve güven zincirini denetleyin. TLS doğrulamasını etkin tutun.
-- **Web sitelerini taklit ediyor: sahte sertifika gösteriyor**<br>Bu proxy'yi önemli siteler için kullanmayın: TLS sertifikalarını değiştiriyor. Kişisel veya kurumsal bir proxy için şirket filtresi olup olmadığını kontrol edin.
+- **Web sitelerini taklit ediyor: sahte sertifika gösteriyor**<br>Bu proxy'yi hassas siteler için kullanmayın: TLS sertifikalarını değiştiriyor. Kişisel veya kurumsal bir proxy için şirket filtresi olup olmadığını kontrol edin.
 - **Hedef yönlendirme yanıtı verdi**<br>Hedef URL'sini kontrol edin: başka bir yere veya CAPTCHA sayfasına yönlendiriyor.
 - **Hedef isteği reddetti**<br>Beklenen durumu ve hedef başlıklarını kontrol edin: farklı bir yanıt kodu gerekebilir.
 - **Hedef sunucu hatası döndürdü**<br>Bu bir hedef hatasıdır, adres hatası değil. Daha sonra yeniden deneyin veya hedefi değiştirin.
@@ -719,20 +747,20 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - **İtibar denetimi karar veremedi**<br>DNSBL kullanılamıyordu veya hata verdi. Sonuç bilinmiyor; adres kötü olarak işaretlenmedi.
 - **DNSBL bölgesi yapılandırılmamış**<br>Profilden DNSBL bölgelerini yapılandırın veya katı itibar modunu kapatın.
 - **Proxy kimlik bilgilerini reddetti**<br>Erişim kullanıcı adını ve parolasını kontrol edip yenileyin: eski bir denetim sonucu geçerli sayılmaz.
-- **Gizli bilgi deposu kilitli**<br>Uygulamadaki depoyu açıp yeniden deneyin: erişim olmadan parola yerleştirilemez.
+- **Gizli bilgi deposu kilitli**<br>Uygulamada deponun kilidini açıp yeniden deneyin: erişim olmadan parola kullanılamaz.
 - **İstek hız sınırı nedeniyle reddedildi**<br>Belirtilen süre kadar bekleyip hızı düşürün; kaynak ve hedef için ayrı bütçeler uygulanır.
 - **Bütçe tükendi**<br>İstek, bayt veya süre bütçesini artırın ya da işin boyutunu küçültün.
 - **Adres denetim kapsamının dışında**<br>Filtreleri (ülke, protokol, barındırma) gevşetin veya adresi doğru koleksiyona ekleyin.
 - **Adres yerel engelleme listesinde**<br>İstisna artık gerekmiyorsa adresi engelleme listesinden çıkarın; engel yoklamalardan önce uygulanır.
 - **Adres bir DNSBL'de listeleniyor**<br>Bu bir adres durumudur, denetim hatası değildir. Liste kaydının kalkmasını bekleyin veya katı modu gevşetin.
-- **Tüm denetimler geçti, ancak dışa aktarıma hiçbir şey ulaşmadı**<br>Dışa aktarma filtrelerini (ülke, gecikme, sorgu, barındırma) gevşetin veya bu seçim için engeli kaldırın.
+- **Tüm adresler denetimi geçti, ancak dışa aktarıma hiçbir şey ulaşmadı**<br>Dışa aktarma filtrelerini (ülke, gecikme, sorgu, barındırma) gevşetin veya bu seçim için engeli kaldırın.
 - **Dışa aktarmada hiç adres yok**<br>Aşama sayaçlarını kontrol edin: adreslerin kaybolduğu aşama aşağıda belirtilir.
 - **Denetim kapsamına giren adres yok**<br>Filtreleri kaldırın veya aday ekleyin: şu anda koleksiyondaki hiçbir adres eşleşmiyor.
 - **Kaynaklar aday üretmedi**<br>Bir kaynak ekleyin veya etkinleştirip yeniden toplayın; o zamana kadar aday listesi boş kalır.
 - **Kaynaklar indirilemedi**<br>Ağı ve kaynak URL'sini kontrol edin; son başarılı kaynak verisi korunur.
 - **Kaynak adres içermeyen yanıt verdi**<br>Yanıt biçimi değişti veya liste kaldırıldı. Kaynak bağdaştırıcısını güncelleyin.
 - **Satır adres biçiminde görünmüyor**<br>Kaynak biçimini kontrol edin; bu tür satırlar atılır ve hiçbir zaman denetlenmez.
-- **Kaynak boyut sınırını aştı**<br>Kaynak bayt bütçesini artırın veya sayfalı getirmeyi etkinleştirin.
+- **Kaynak boyut sınırını aştı**<br>Kaynak bayt bütçesini artırın veya sayfa sayfa indirmeyi etkinleştirin.
 - **Kaynak izin verilenden fazla aday üretti**<br>Aday sınırını artırın veya daha küçük bir kaynak seçin; geri kalanlar denetlenmez.
 - **Kaynak satırı boyut sınırını aştı**<br>Kaynak beklenmedik ölçüde uzun satırlar döndürüyor. Satır başına bayt sınırı koyun veya başka kaynak kullanın.
 - **Kaynak özel bir adrese veya meta veri adresine işaret ediyor**<br>Herkese açık toplama dahili adreslere erişmez. Böyle bir kaynağı kaldırın veya güvenilir modu açıkça etkinleştirin.
@@ -743,13 +771,13 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - **Sonucun süresi doldu**<br>Yeniden denetim yapın veya profil revizyonunda max-age değerini kabul edilebilir ölçüde artırın.
 - **Ölçüm zamanı bilinmiyor**<br>Ölçüm zamanı olmayan bir satır hiçbir şeyi kanıtlamaz. Yeniden ölçün.
 - **Ölçüm zamanı gelecekte**<br>Cihaz saatini kontrol edin. Şüpheli bir zaman satırın ömrünü uzatmaz.
-- **Cihaz saati geriye alındı**<br>Zaman geriye gittiği için eski ölçüm geçersizdir. Saati düzelttikten sonra yeniden ölçün.
+- **Cihaz saati geriye alındı**<br>Saat geriye alındığı için eski ölçüm geçersizdir. Saati düzelttikten sonra yeniden ölçün.
 - **İş hata ile sona erdi**<br>İş günlüğünü açıp yeniden çalıştırın; toplanan veriler kaybolmaz.
 - **Program sürümü bilinmiyor**<br>Sürümü elle kaydedin (proxy-workbench --version) ve rapora ekleyin.
 - **Veritabanı şema sürümü bilinmiyor**<br>Veritabanının aynı program sürümüyle açıldığını ve başka araçlarla düzenlenmediğini kontrol edin.
 - **Denetim kapsamı sabitlenmemiş**<br>Koleksiyonu, profili ve revizyonu sabitleyin: bunlar olmadan sonuç açıklanamaz veya yinelenemez.
 - **Ölçümü yeniden üretmek için profil yok**<br>Profil yapılandırmasını sağlayın; aksi halde hedef, zaman aşımları ve doğrulamalar bilinmez.
-- **Satırda örnek yok**<br>Ölçümü dürüstçe yeniden üretmek için örnek listesi (her deneme için durum ve kod) gerekir.
+- **Satırda örnek yok**<br>Ölçümü doğru biçimde yeniden üretmek için örnek listesi (her deneme için durum ve kod) gerekir.
 - **Anahtar veya istemci istek hızını aştı**<br>Retry-After süresince bekleyin ve API'ye istek hızını düşürün.
 - **İş bütçesi tükendi**<br>İstek, bayt veya süre bütçesini artırın. Sıfır bütçe, politikayı atlamadan çalışmayı durdurur.
 - **Eşzamanlılık sınırına ulaşıldı**<br>Paralel denetim sayısını azaltın veya makine kaldırabiliyorsa sınırı artırın.
@@ -757,13 +785,13 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - **Satır zamanı bilinmiyor**<br>Ölçüm zamanı olmayan bir satır hiçbir şeyi kanıtlamaz ve yeniden ölçülmelidir.
 - **Satır zamanı gelecekte**<br>Cihaz saatini kontrol edip yeniden ölçün; şüpheli bir zaman asla güncel sayılmaz.
 - **Saat geriye alındı**<br>Saat geri alındıktan sonra önceki ölçüm geçersizdir. Saati düzeltip yeniden ölçün.
-- **Satırın ömrü kaydedilmemiş**<br>Ömrü kaydedilmemiş yeni bir satır tutarsızdır: yeniden ölçün. Eski bir satır için son tarih bir kez geriye dönük doldurulur.
+- **Satırın ömrü kaydedilmemiş**<br>Ömrü kaydedilmemiş yeni bir satır tutarsızdır: yeniden ölçün. Eski bir satıra bitiş zamanı bir kez geriye dönük eklenir.
 - **Anlık görüntü güncel değil**<br>Yeni bir anlık görüntü yayımlayın: süresi dolan bir görüntü güncelmiş gibi sunulmamalı, güncel satırları ise korunmalıdır.
 - **Yayımlanmış anlık görüntü yok**<br>Bir denetim çalıştırıp küme yayımlayın; tüketiciler çıktıyı sessizce değiştirmez.
-- **Gizli bilgi deposu kilitli**<br>Depoyu açıp yeniden deneyin: erişim olmadan parola yerleştirilemez ve adres denetimi geçemez.
+- **Gizli bilgi deposu kilitli**<br>Deponun kilidini açıp yeniden deneyin: erişim olmadan parola kullanılamaz ve adres denetimi geçemez.
 - **Kimlik bilgileri sağlanmadı**<br>Adres için erişim bilgilerini ayarlayın: kullanıcı adı ve parola olmadan kimlik doğrulamalı proxy denetimi geçemez.
 - **Dosya veya kaynak tanınmadı**<br>Biçimi kontrol edin: TXT, CSV, JSON veya URI. Hatalı satır içe aktarma raporunda görünür.
-- **Havuz boş**<br>Eksik miktar bir sayı ve gerekçeyle gösterilir. Doğrudan yedek kullanılamaz: rezerv ve kaynaklardan yeniden doldurun.
+- **Havuz boş**<br>Eksik miktar bir sayı ve gerekçeyle gösterilir. Doğrudan bağlantıya geçilemez: rezerv ve kaynaklardan yeniden doldurun.
 
 <a id="window"></a>
 
@@ -771,7 +799,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Çalışmıyor: şimdi ne yapmalı](it-does-not-work.tr.md)
 
-- **Geçerli oturum artık geçerli değil.**<br>Yeniden bağlanmak için bu sayfayı yenileyin.
+- **Mevcut oturum artık geçerli değil.**<br>Yeniden bağlanmak için bu sayfayı yenileyin.
 - **Başka bir işlem hâlâ bu verileri kullanıyor.**<br>İşlemin bitmesini bekleyin. Yeniden denemeden önce listeyi yenileyin.
 - **Seçim değişti veya onay süresi doldu.**<br>Listeyi yenileyin, girdileri yeniden seçin ve yeni önizlemeyi gözden geçirin.
 - **İşlem yerel verileri okuyamadı veya kaydedemedi.**<br>Yerel verilere erişilemiyor. Klasör izinlerini ve boş alanı kontrol edin.
@@ -783,7 +811,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - **Yerel uygulama okunamayan bir yanıt döndürdü.**<br>Çalışan masaüstü uygulamasını açın. İşlemi tekrarlamadan önce iş durumunu kontrol edin.
 - **Bir denetim profilinde geçersiz bir ayar var.**<br>Planı incelemeden önce bu ayarı düzeltin.
 - **İşlem tamamlanamadı.**<br>Seçilen ayarları gözden geçirin. Sorun sürerse “Nasıl çalışır”ı açıp kişisel veri içermeyen bir sorun raporu hazırlayın.
-- **Hizmet isteği geçici olarak reddetti.**<br>Yeniden denemeden önce … zamanına kadar bekleyin.
+- **Hizmet isteği geçici olarak reddetti.**<br>Yeniden denemeden önce … sonrasını bekleyin.
 
 <a id="start"></a>
 
@@ -1066,6 +1094,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 [VPN'den nelerin geçeceğini seçin](whole-computer.tr.md)
 
 - Android, bağlanmak için izninizi bekliyor.
+- This way needs your yes, and there is none now. Choose below.
 - Android VPN iznini almadı. Düğmeye yeniden dokunup Android penceresinde izin verin.
 - VPN izni verilmedi.
 - Android pil tasarrufu için VPN’i durdurabilir.
@@ -1073,9 +1102,12 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Arka plan verisi kısıtlamaları VPN’i durdurabilir.
 - Bazı bildirimler kapalı. VPN durumundaki değişiklikleri kaçırabilirsiniz.
 - Bu uygulama VPN dışında kalamaz: ….
+- This app cannot be chosen: it is the VPN itself or a part of the system.
 - Uygulama seçimi güncel değil. Tünel duraklatıldı. Bağlantıyı kesip yeniden seçin.
 - Uygulamaları, havuzu ve izni denetleyin. Trafik her zamanki gibi akıyor.
 - İzni ve sunucularınızı kontrol edin.
+- Tor is switched off in the settings. Turn it on there.
+- First accept the terms of Cloudflare on the page WARP.
 - İzni ve kayıtlı havuzu denetleyin.
 - VPN üzerinden gider. Arabada başlamayabilir.
 

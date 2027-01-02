@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">Hansı cihaz üçündür?</string>
+    <string name="give_phone">Telefon və ya planşet</string>
+    <string name="give_box">Televizor, TV qutusu və ya köhnə telefon</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">Bu cihazda yalnız öz növü üçün fayl var. Digər fayl təxminən %1$s yer tutur. Bir dəfə yüklənir və növbəti versiyaya qədər burada qalır.</string>
+    <string name="give_other_get">Faylı yüklə</string>
+    <string name="give_other_offline">İndi internet yoxdur. Yalnız bu cihazda olan faylı ötürə bilərsiniz: “%1$s”.</string>
+    <string name="give_other_full">Fayl üçün bu cihazda %1$s boş yer lazımdır.</string>
+    <string name="give_space">Digər cihazda təxminən %1$s boş yer lazımdır.</string>
+    <string name="page_app_other">Bu faylı yalnız Android birincinin uyğun gəlmədiyini və ya oxunmadığını yazanda götürün.</string>
+    <string name="page_app_space">Təxminən %1$s boş yer lazımdır.</string>
+    <string name="help_tree">Üç sualla kömək</string>
+    <string name="help_tree_hint">İnternetsiz işləyir</string>
+    <string name="help_tree_guide">Təlimat yalnız internetlə açılır.</string>
+    <string name="home_network_closed">Android bu tətbiqə Wi-Fi şəbəkənizdəki cihazlara girişi bağlayıb. Tətbiq ayarlarını açın, sonra “İcazələr” → “Yaxınlıqdakı cihazlar” → “İcazə ver” seçin. VPN bu olmadan da işləyir.</string>
+</resources>

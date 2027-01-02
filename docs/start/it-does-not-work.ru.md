@@ -153,7 +153,7 @@ order: 1
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>Интернет работает, но эта сеть блокирует всё, что мы попробовали.</summary>
+<summary>Интернет работает, но эта сеть блокирует всё, что мы попробовали. Лучше всего поможет другая сеть.</summary>
 
 **Какая сеть?**
 
@@ -167,7 +167,7 @@ order: 1
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>Сеть есть, но интернет не отвечает.</summary>
+<summary>Сеть есть, но интернет не отвечает. Проверьте роутер или баланс либо выберите другую сеть.</summary>
 
 Интернета нет. Проверьте Wi-Fi, мобильную связь или баланс и повторите.<br>[Подключено, а ничего не открывается](connected-but-nothing-opens.ru.md)
 
@@ -176,7 +176,7 @@ order: 1
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>Ни один сервер этой страны сейчас не отвечает.</summary>
+<summary>Ни один сервер этой страны сейчас не отвечает. Повторите позже или выберите «Взять самую быструю страну» в «Других способах».</summary>
 
 Взять самую быструю страну<br>[Выбрать страну](choose-country.ru.md)
 
@@ -194,7 +194,7 @@ order: 1
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>Android ждёт вашего разрешения на подключение.</summary>
+<summary>Android ждёт вашего разрешения на VPN. Согласитесь в его окне.</summary>
 
 Android не получил разрешения на VPN. Нажмите кнопку ещё раз и согласитесь в окне Android.<br>[Какие разрешения просит Workbench VPN на Android](android-permissions.ru.md)
 

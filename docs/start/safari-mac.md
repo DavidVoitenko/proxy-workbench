@@ -32,7 +32,7 @@ Do not enter passwords or open banking through strangers’ free servers ([How s
 ## If it did not work
 
 - **Safari ignores the proxy or shows your old country.** Check [iCloud Private Relay](https://support.apple.com/en-us/102602) in **System Settings → Apple Account → iCloud → Private Relay** and pause it while using Proxy Workbench, or turn on [**Entire computer**](whole-computer.md).
-- **You want to check what macOS applied.** In Safari open **Safari → Settings → Advanced** and press **Change Settings** in the row **Proxies** ([Apple](https://support.apple.com/guide/mac-help/mchlp2591/mac)). The page from step 2 opens.
+- **You want to check what macOS applied.** In Safari open **Safari → Settings → Advanced** and press “Change Settings” in the row **Proxies** ([Apple](https://support.apple.com/guide/mac-help/mchlp2591/mac)). The page from step 2 opens.
 
   <img src="../assets/screenshots/open/safari-settings.webp" alt="The last rows of the tab Advanced in the settings of Safari, with the button Change Settings in the row Proxies" width="440">
 

@@ -17,6 +17,13 @@ order: 15
 
 **필요한 버튼: 앱 공유**
 
+
+## `.pwpack` 파일과 백업 업데이트 위치
+
+4.8.0 다음 업데이트부터 프로젝트는 서명된 시작 부분(`one/head`)과 서버 목록(`one/fresh.txt`)을 `spare` 브랜치에 공개합니다. GitHub에 접속할 수 있는 사람은 누구나 `python -m proxy_workbench.delivery.offline_pack make --output proxy-workbench.pwpack --allow-network` 명령으로 전체 `.pwpack` 파일을 만들 수 있습니다(컴퓨터의 **인터넷** 또는 Android의 **더보기 → 도움말 → 파일을 받았어요**에서 엽니다).
+
+**백업 다운로드 위치**를 켜면 GitHub가 응답하지 않을 때 프로젝트의 별도 업데이트 서명으로 검증된 새 버전을 `raw.githubusercontent.com`, `cdn.jsdelivr.net`, 사용자 HTTPS 주소에서 찾습니다. 이전 버전이나 철회된 버전은 거부됩니다.
+
 ## 같은 공간에 있을 때: Wi-Fi로 전달
 
 1. Proxy Workbench를 열고 왼쪽에서 **인터넷**을 선택하세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).

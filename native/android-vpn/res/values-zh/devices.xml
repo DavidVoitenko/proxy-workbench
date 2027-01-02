@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">要装在哪种设备上？</string>
+    <string name="give_phone">手机或平板</string>
+    <string name="give_box">电视、电视盒子或旧手机</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">本设备只有适用于同类设备的安装包。另一种约 %1$s，只需下载一次，会一直保留到下一版本。</string>
+    <string name="give_other_get">下载文件</string>
+    <string name="give_other_offline">当前没有网络，只能传输本机已有的文件：“%1$s”。</string>
+    <string name="give_other_full">本设备需要 %1$s 的可用存储空间才能保存此文件。</string>
+    <string name="give_space">另一台设备需要约 %1$s 的可用存储空间。</string>
+    <string name="page_app_other">仅当 Android 提示第一个文件不兼容或无法读取时，再下载此文件。</string>
+    <string name="page_app_space">需要约 %1$s 的可用存储空间。</string>
+    <string name="help_tree">三个问题获取帮助</string>
+    <string name="help_tree_hint">无需联网即可使用</string>
+    <string name="help_tree_guide">使用说明需要联网才能打开。</string>
+    <string name="home_network_closed">Android 阻止了此应用访问您 Wi-Fi 中的设备。请打开应用设置，进入“权限” → “附近的设备” → “允许”。不开启也不影响 VPN 使用。</string>
+</resources>

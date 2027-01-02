@@ -26,4 +26,5 @@
     <string name="games_honest_ping">VPN سے پنگ کم ہی گھٹتا ہے۔ یہ تب مدد کرتا ہے جب گیم یا اس کے سرور بند ہوں۔</string>
     <string name="games_honest_own">مفت سرور اکثر بدلتے ہیں۔ دیر تک کھیلنے کے لیے اپنا سرور زیادہ مستحکم ہوتا ہے۔</string>
     <string name="games_own_hint">دیر تک کھیلنے کے لیے زیادہ مستحکم</string>
+    <string name="games_shows_address">باقی تمام ایپس براہ راست انٹرنیٹ پر جائیں گی، اور ویب سائٹس آپ کا اصل پتہ دیکھیں گی۔ VPN صرف گیم کے لیے رکھیں؟</string>
 </resources>

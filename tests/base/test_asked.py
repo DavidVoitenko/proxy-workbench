@@ -24,7 +24,7 @@ import urllib.request
 import httpx
 
 from proxy_workbench.base import asked
-from proxy_workbench.unblock.service import asked_page
+from proxy_workbench.unblock.service.checkup import asked_page
 from tests.project import test_privacy_docs as privacy_docs
 
 ROOT = Path(__file__).resolve().parents[2]

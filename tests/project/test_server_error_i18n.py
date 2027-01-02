@@ -17,6 +17,7 @@ class ServerErrorLanguageTests(unittest.TestCase):
         cls.script = ('const assert = require("node:assert/strict"); const window = {__PW_LANGS: {}, __PW_LANGS_PACKED: {}}; let lang = "en";\n'
                       + ws.js_slice('const messages = {', '// Built-in languages live', source) + decoder + packs
                       + ws.js_slice('function t(key, values={})', 'function applyI18n(', source)
+                      + ws.js_slice('function abortAfter(', '// The browser supplies Origin', source)
                       + ws.js_slice('async function requestApi(', '/* Proxy Workbench — Micro-Interaction Kit', source))
 
     def run_js(self, checks):

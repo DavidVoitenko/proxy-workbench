@@ -17,6 +17,13 @@ Orang lain tidak dapat membuka halaman unduhan. Berikan aplikasi dan server yang
 
 **Tombol yang Anda perlukan: Bagikan aplikasi**
 
+
+## File `.pwpack` dan lokasi cadangan pembaruan
+
+Mulai pembaruan berikutnya setelah 4.8.0, proyek memublikasikan bagian awal bertanda tangan (`one/head`) dan daftar server (`one/fresh.txt`) di cabang `spare`. Siapa pun yang dapat membuka GitHub bisa menyusun file `.pwpack` lengkap dengan `python -m proxy_workbench.delivery.offline_pack make --output proxy-workbench.pwpack --allow-network` (buka di komputer lewat **Internet** atau di Android lewat **Lainnya → Bantuan → Saya diberi file**).
+
+Saat **Lokasi unduhan cadangan** aktif dan GitHub tidak merespons, aplikasi mencari pembaruan bertanda tangan proyek terpisah di `raw.githubusercontent.com`, `cdn.jsdelivr.net`, dan alamat HTTPS Anda sendiri. Versi lama atau yang ditarik selalu ditolak.
+
 ## Anda berada di satu ruangan: melalui Wi-Fi
 
 1. Buka Proxy Workbench, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">Per quale dispositivo?</string>
+    <string name="give_phone">Telefono o tablet</string>
+    <string name="give_box">TV, TV box o vecchio telefono</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">Questo dispositivo ha solo il file per il suo tipo. L’altro pesa circa %1$s, si scarica una volta e resta qui fino alla prossima versione.</string>
+    <string name="give_other_get">Scarica il file</string>
+    <string name="give_other_offline">Ora non c’è internet. Puoi passare solo il file già presente: «%1$s».</string>
+    <string name="give_other_full">Il file richiede %1$s di spazio libero su questo dispositivo.</string>
+    <string name="give_space">Sull’altro dispositivo servono circa %1$s di spazio libero.</string>
+    <string name="page_app_other">Usa questo file solo se Android dice che il primo non è adatto o non è leggibile.</string>
+    <string name="page_app_space">Servono circa %1$s di spazio libero.</string>
+    <string name="help_tree">Aiuto in tre domande</string>
+    <string name="help_tree_hint">Funziona senza internet</string>
+    <string name="help_tree_guide">La guida si apre solo con internet.</string>
+    <string name="home_network_closed">Android impedisce l’accesso ai dispositivi del tuo Wi-Fi. Apri le impostazioni dell’app, poi «Autorizzazioni» → «Dispositivi nelle vicinanze» → «Consenti». La VPN funziona lo stesso.</string>
+</resources>

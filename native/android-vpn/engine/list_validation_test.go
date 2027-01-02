@@ -51,6 +51,38 @@ func TestListRedirect(t *testing.T) {
 	}
 }
 
+func TestSpareRedirectHardening(t *testing.T) {
+	for _, orig := range []string{
+		"https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@spare/updates.json",
+		"https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/spare/updates.json",
+	} {
+		check := (&fetchTask{URL: orig, Follow: true}).client(nil).CheckRedirect
+		start, _ := http.NewRequest("GET", orig, nil)
+		cross, _ := http.NewRequest("GET", "https://evil.example/updates.json", nil)
+		if check(cross, []*http.Request{start}) == nil {
+			t.Errorf("cross-host redirect from %s was allowed", orig)
+		}
+		same, _ := http.NewRequest("GET", orig+"?v=2", nil)
+		if err := check(same, []*http.Request{start}); err != nil {
+			t.Errorf("same-host redirect from %s was blocked: %v", orig, err)
+		}
+	}
+	const custom = "https://mirror.example/updates.json"
+	check := (&fetchTask{URL: custom, Follow: true}).client(nil).CheckRedirect
+	start, _ := http.NewRequest("GET", custom, nil)
+	for _, target := range []string{
+		"https://127.0.0.1/updates.json",
+		"https://10.0.0.1/updates.json",
+		"https://[::1]/updates.json",
+		"https://[::ffff:127.0.0.1]/updates.json",
+	} {
+		next, _ := http.NewRequest("GET", target, nil)
+		if check(next, []*http.Request{start}) == nil {
+			t.Errorf("private/loopback redirect to %s was allowed", target)
+		}
+	}
+}
+
 func TestListAtByteLimitKeepsNoValidator(t *testing.T) {
 	_, server := host(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("ETag", `"v1"`)

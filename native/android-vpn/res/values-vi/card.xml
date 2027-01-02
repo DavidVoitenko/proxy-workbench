@@ -26,4 +26,6 @@
     <string name="card_open">Mã nguồn mở trên GitHub</string>
     <string name="card_mine">VPN của tôi hiện tại: %1$s</string>
     <string name="card_about">Proxy Workbench: VPN và proxy miễn phí, mã nguồn mở</string>
+    <string name="card_not_saved">Không lưu được ảnh. Hãy kiểm tra dung lượng trống rồi thử lại.</string>
+    <string name="card_wait">Ảnh chưa sẵn sàng.</string>
 </resources>

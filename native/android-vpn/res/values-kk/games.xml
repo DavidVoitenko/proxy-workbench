@@ -26,4 +26,5 @@
     <string name="games_honest_ping">VPN жауап кідірісін сирек азайтады. Ойын не оның серверлері бұғатталғанда көмектеседі.</string>
     <string name="games_honest_own">Тегін серверлер жиі ауысады. Ұзақ ойнауға өз серверіңіз тұрақтырақ.</string>
     <string name="games_own_hint">Ұзақ ойнауға тұрақтырақ</string>
+    <string name="games_shows_address">Қалған қолданбалар интернетке тікелей шығып, сайттар нақты мекенжайыңызды көреді. VPN-ді тек ойынға қалдырасыз ба?</string>
 </resources>

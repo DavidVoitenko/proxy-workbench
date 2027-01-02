@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">WARP тіркеуіңіз бұрын тікелей жасалғандықтан, Cloudflare оны мекенжайыңызбен бірге көрді. Тіркеуді өшіріп, сервер арқылы қайта тіркеліңіз.</string>
     <string name="seal_reregister">Сервер арқылы қайта тіркелу</string>
     <string name="seal_reregistered">Сервер арқылы жаңа тіркеу жасалды.</string>
-    <string name="seal_reregister_fail">Қазір сервер арқылы тіркелу мүмкін болмады. Кейінірек қайталап көріңіз.</string>
+    <string name="seal_reregister_fail">Сервер арқылы тіркелу мүмкін болмады. VPN қосулы әрі жұмыс істеп тұрғанын тексеріп, кейінірек қайталап көріңіз.</string>
     <string name="seal_all_sites">Жабық қорғаныста барлық сайт VPN арқылы өтеді. Тек бұғатталған сайттарды бағыттау үшін алдымен қалыпты қорғанысты таңдаңыз.</string>
     <string name="seal_only_sealed">Жабық қорғаныс тек артында Cloudflare бар серверді қолданады. Алдымен қалыпты қорғанысты таңдаңыз.</string>
     <string name="seal_games">Жабық қорғаныс қосулы кезде қолжетімсіз.</string>

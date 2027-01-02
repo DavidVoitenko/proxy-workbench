@@ -6,6 +6,6 @@
     <string name="service_country">इस पते के देश में उपलब्ध नहीं है</string>
     <string name="service_refused">यह पता स्वीकार नहीं करता</string>
     <string name="service_silent">जवाब नहीं देता</string>
-    <string name="trouble_services_silent">आपकी चुनी हुई सेवाओं के साथ काम करने वाला कोई सर्वर नहीं मिला</string>
+    <string name="trouble_services_silent">चुनी हुई सभी सेवाओं के साथ काम करने वाला कोई सर्वर नहीं मिला। “दूसरे तरीके” में “कोई भी सर्वर चलेगा” दबाएँ या बाद में कोशिश करें।</string>
     <string name="help_any_server">कोई भी सर्वर चलेगा</string>
 </resources>

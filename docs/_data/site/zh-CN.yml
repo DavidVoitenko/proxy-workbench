@@ -106,7 +106,7 @@ open:
   ways:
     heading: "按您的情况选择"
     tv_title: "电视、游戏机或路由器"
-    tv_text: "在 Android TV、Google TV 和 Fire TV 上，可以直接安装应用并用遥控器操作。PlayStation 和 Switch 可以共享手机或电脑的 VPN；Xbox 可通过 Windows 热点或网线连接；Apple TV、三星和 LG 可通过路由器、投屏或 HDMI 线连接。"
+    tv_text: "在 Android TV、Google TV 和 Fire TV 上，可以直接安装应用并用遥控器操作。PlayStation 和 Switch 可以共享手机或电脑的 VPN；Xbox 可通过 Windows 热点或网线连接；运行 tvOS 17 的 Apple TV 可搭配免费的 sing-box 和 iPhone 或 iPad 开启 VPN；Samsung 和 LG 可通过路由器、投屏或 HDMI 线连接。"
     tv_cta_android: "Android TV 指南"
     tv_cta_other: "电视、游戏机或路由器"
     items:
@@ -340,7 +340,7 @@ download:
     appimage_arm: "AppImage（ARM64）"
     wheel: "Python 包"
     packages_text: "在 Debian、Ubuntu、Mint 和 Kali 上选择 .deb 文件，在 Fedora 和 openSUSE 上选择 .rpm 文件。双击打开后，应用会出现在菜单中，并可像其他应用一样卸载。"
-    wheel_text: "这个包需要 Python 3.11 或更高版本。请把它安装到虚拟环境中，然后运行 `proxy-workbench`。"
+    wheel_text: ".whl 安装包需要 Python 3.11 或更高版本。请把它安装到虚拟环境中，然后运行 `proxy-workbench`。"
     setup: "安装命令"
     setup_path: manual
     setup_anchor: install

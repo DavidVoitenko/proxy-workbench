@@ -26,4 +26,6 @@
     <string name="card_open">Kode sumber terbuka di GitHub</string>
     <string name="card_mine">VPN saya saat ini: %1$s</string>
     <string name="card_about">Proxy Workbench: VPN dan proxy gratis dengan kode sumber terbuka</string>
+    <string name="card_not_saved">Gambar tidak tersimpan. Periksa ruang kosong lalu coba lagi.</string>
+    <string name="card_wait">Gambar belum siap.</string>
 </resources>

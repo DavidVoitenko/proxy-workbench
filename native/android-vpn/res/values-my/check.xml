@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_title">အမြန်နှုန်းနှင့် လိပ်စာ</string>
+    <string name="check_title">အမြန်နှုန်းနှင့် သန့်ရှင်းမှု</string>
     <string name="check_first">အရင်ချိတ်ဆက်ပါ။ ထို့နောက် တစ်ချက်နှိပ်ရုံဖြင့် အမြန်နှုန်း၊ ဝဘ်ဆိုက်များက သင့်လိပ်စာကို မည်သို့မြင်သည်၊ VPN ကို ကျော်သွားခြင်း ရှိမရှိ ပြပါမည်။</string>
     <string name="check_start">စစ်ဆေးရန်</string>
     <string name="check_stop">ရပ်ရန်</string>

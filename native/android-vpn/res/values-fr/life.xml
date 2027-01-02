@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>Dans les infos de Workbench VPN, ouvrez « Batterie » et choisissez « Non restreinte ».</item>
+        <item>Dans Paramètres, ouvrez « Batterie » → « Limites d’utilisation en arrière-plan ». Retirez Workbench VPN des applications en veille et en veille profonde. Si disponible, ajoutez-le à « Applications jamais mises en veille ».</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>Dans les infos de Workbench VPN, ouvrez Économiseur de batterie et choisissez Aucune restriction.</item>
+        <item>Dans Paramètres, ouvrez Applications → Autorisations → Démarrage automatique en arrière-plan et autorisez Workbench VPN. Sur certains téléphones, il est dans les autorisations de l’appli ou Sécurité → Démarrage automatique.</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>Dans Paramètres, ouvrez « Batterie » → « Lancement d’application ». Trouvez Workbench VPN et désactivez la gestion automatique uniquement pour lui.</item>
+        <item>Dans « Gérer manuellement », autorisez le lancement automatique, le lancement secondaire et l’exécution en arrière-plan.</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>Dans les infos de Workbench VPN, ouvrez « Utilisation de la batterie » et autorisez l’activité en arrière-plan.</item>
+        <item>Si « Lancement automatique » apparaît dans les infos ou sous « Applications », autorisez-le pour Workbench VPN.</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>Dans les Paramètres, ouvrez Batterie → Gestion de la consommation en arrière-plan. Choisissez Workbench VPN et autorisez l’utilisation en arrière-plan.</item>
+        <item>Dans les Paramètres, cherchez Démarrage automatique et autorisez Workbench VPN. Sur les anciens modèles, ouvrez iManager → Gestionnaire d’applications.</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>Dans les infos de Workbench VPN, ouvrez « Utilisation de la batterie » et autorisez l’activité en arrière-plan.</item>
+        <item>Sur d’anciennes versions, ouvrez « Batterie » → « Optimisation de la batterie » → « Toutes les applications ». Choisissez Workbench VPN, puis « Ne pas optimiser ».</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>Dans les infos de Workbench VPN, ouvrez « Batterie » et autorisez l’utilisation en arrière-plan. Si l’option existe, choisissez « Non restreinte ».</item>
+        <item>Sur un ancien téléphone, ouvrez les réglages de batterie ci-dessous : « Toutes les applications » → Workbench VPN → « Ne pas optimiser ».</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>La notification indique l’état du VPN. Fermer la fenêtre laisse en général le VPN actif.</item>
+        <item>Si Android arrête ou met à jour l’application, elle tente de rétablir la connexion précédente. Après un redémarrage, déverrouillez d’abord le téléphone. Un groupe privé demande votre accord à chaque fois.</item>
+        <item>Le téléphone peut tout de même arrêter l’application. Après « Forcer l’arrêt », rouvrez-la. Pendant la reprise, le trafic peut passer hors VPN si « Bloquer les connexions sans VPN » est désactivé.</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>Ajouter un raccourci Démarrer</item>
+        <item>Lance la connexion enregistrée. Un second appui ouvre l’application. Pour retirer le raccourci, appuyez longuement dessus.</item>
+        <item>Cet écran d’accueil ne permet pas d’ajouter le raccourci. Essayez le widget.</item>
+    </string-array>
+</resources>

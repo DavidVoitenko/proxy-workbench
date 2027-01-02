@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">Bu fayl tərtibatçılardandır</string>
+    <string name="kit_whole">Səfər dəsti zədələnməyib</string>
+    <string name="kit_servers">%1$s, toplanıb: %2$s</string>
+    <string name="kit_servers_old">Bu fayldakı serverlər üç gündən köhnədir. Çoxu artıq işləmir, ona görə əlavə olunmur.</string>
+    <string name="kit_clock">Telefondakı tarix bu serverlərin toplandığı gündən əvvəldir. Saatı düzəldin və faylı yenidən açın.</string>
+    <string name="kit_withdrawn">Tərtibatçılar bu versiyanı geri çağırıb. Onu quraşdırmayın.</string>
+    <string name="kit_computers">Kompüterlər üçün quraşdırıcılar. Bu faylı orada həmin proqramda açın.</string>
+    <string name="kit_foreign">Bu fayl tərtibatçılardan deyil və ya kimsə onu dəyişdirib. Ondan heç nə götürülməyib.</string>
+</resources>

@@ -105,7 +105,7 @@ open:
   ways:
     heading: "برای نیاز شما"
     tv_title: "تلویزیون، کنسول یا روتر"
-    tv_text: "در Android TV، Google TV و Fire TV برنامه مستقیم روی تلویزیون نصب می‌شود و با کنترل کار می‌کند. برای PlayStation و Switch می‌توانید VPN را از گوشی یا رایانه به اشتراک بگذارید؛ برای Xbox به نقطهٔ اتصال Windows یا کابل نیاز است؛ برای Apple TV، Samsung و LG از روتر، بازتاب صفحه یا کابل HDMI استفاده کنید."
+    tv_text: "در Android TV، Google TV و Fire TV برنامه مستقیم روی تلویزیون نصب می‌شود و با کنترل کار می‌کند. برای PlayStation و Switch می‌توانید VPN را از گوشی یا رایانه به اشتراک بگذارید؛ برای Xbox به نقطهٔ اتصال Windows یا کابل نیاز است؛ در Apple TV با tvOS 17، VPN را با sing-box رایگان و iPhone یا iPad روشن کنید؛ برای Samsung و LG از روتر، بازتاب صفحه یا کابل HDMI استفاده کنید."
     tv_cta_android: "راهنمای Android TV"
     tv_cta_other: "تلویزیون، کنسول یا روتر"
     items:
@@ -339,7 +339,7 @@ download:
     appimage_arm: "AppImage برای ARM64"
     wheel: "بستهٔ Python"
     packages_text: "در Debian، Ubuntu، Mint و Kali فایل .deb و در Fedora و openSUSE فایل .rpm را بردارید. با دو بار کلیک بازش کنید: برنامه در منو قرار می‌گیرد و مثل هر برنامهٔ دیگری قابل حذف است."
-    wheel_text: "این بسته به Python 3.11 یا جدیدتر نیاز دارد. در محیط مجازی نصبش کنید و سپس `proxy-workbench` را اجرا کنید."
+    wheel_text: "بستهٔ .whl به Python 3.11 یا جدیدتر نیاز دارد. در محیط مجازی نصبش کنید و سپس `proxy-workbench` را اجرا کنید."
     setup: "فرمان‌های نصب"
     setup_path: manual
     setup_anchor: install

@@ -26,4 +26,5 @@
     <string name="games_honest_ping">A VPN raramente reduz o ping. Ela ajuda quando o jogo ou os servidores dele estão bloqueados.</string>
     <string name="games_honest_own">Os servidores grátis mudam com frequência. Para jogar por mais tempo, um servidor próprio é mais estável.</string>
     <string name="games_own_hint">Mais estável para jogar por mais tempo</string>
+    <string name="games_shows_address">Todos os outros apps vão acessar a internet direto, e os sites vão ver seu endereço real. Usar a VPN só para o jogo?</string>
 </resources>

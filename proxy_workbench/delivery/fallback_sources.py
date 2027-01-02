@@ -29,7 +29,6 @@ PROXYWORKBENCH_GH = 'https://proxyworkbench.com/gh'
 # jsDelivr takes no file above 20 MB and does not want to be a store of files, so it has the note alone.
 GITHUB_RAW_UPDATES = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/spare'
 JSDELIVR_UPDATES = 'https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@spare'
-PROXYWORKBENCH_UPDATES = 'https://proxyworkbench.com/gh/proxy-workbench/desktop'
 
 _SOURCE_KINDS = frozenset({'github', 'github_raw', 'jsdelivr', 'proxyworkbench', 'custom', 'mirror'})
 _VERIFIED_CODES = frozenset({'tls', 'ed25519', 'sha256', 'ed25519+sha256'})
@@ -282,7 +281,6 @@ def update_fallback_origins(data: Path | None, *, include_custom: bool = True) -
     origins = [
         ('github_raw', GITHUB_RAW_UPDATES),
         ('jsdelivr', JSDELIVR_UPDATES),
-        ('proxyworkbench', PROXYWORKBENCH_UPDATES),
     ]
     if include_custom and settings['custom_mirror']:
         origins.append(('custom', settings['custom_mirror']))

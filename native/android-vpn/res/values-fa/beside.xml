@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">کد QR برای راه‌اندازی VPN</string>
     <string name="beside_address">آدرس</string>
     <string name="beside_port">درگاه</string>
+    <string name="beside_pac">تنظیم خودکار (PAC)</string>
     <string name="beside_copy_hint">برای کپی بزنید</string>
     <string name="beside_steps_title">در دستگاهی بدون دوربین</string>
     <string name="beside_step_one">تنظیمات شبکه را باز کنید و به همان Wi-Fi یا نقطهٔ اتصال وصل شوید.</string>
@@ -39,6 +40,6 @@
     <string name="beside_short_on">روشن · %1$s</string>
     <string name="beside_short_ask">دستگاه جدید</string>
     <string name="beside_err_no_server">اول از راه سرور وصل شوید.</string>
-    <string name="beside_err_no_wifi">آدرس محلی Wi-Fi یا نقطهٔ اتصال پیدا نشد.</string>
-    <string name="beside_err_port">درگاه محلی باز نشد. دوباره تلاش کنید.</string>
+    <string name="beside_err_no_wifi">گوشی به Wi-Fi وصل نیست و نقطهٔ اتصال آن خاموش است. یکی از آن‌ها را روشن کنید و دوباره تلاش کنید.</string>
+    <string name="beside_err_port">اشتراک‌گذاری شروع نشد. دوباره تلاش کنید یا برنامه‌های دیگری را که اینترنت را به اشتراک می‌گذارند ببندید.</string>
 </resources>

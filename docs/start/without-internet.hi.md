@@ -17,6 +17,13 @@ order: 15
 
 **आपको यह बटन चाहिए: ऐप शेयर करें**
 
+
+## `.pwpack` फ़ाइल और बैकअप अपडेट स्थान
+
+4.8.0 के अगले अपडेट से प्रोजेक्ट हस्ताक्षरित शुरुआती भाग (`one/head`) और सर्वर सूची (`one/fresh.txt`) को `spare` ब्रांच में प्रकाशित करता है। GitHub खोल सकने वाला कोई भी व्यक्ति `python -m proxy_workbench.delivery.offline_pack make --output proxy-workbench.pwpack --allow-network` कमांड से पूरी `.pwpack` फ़ाइल बना सकता है (कंप्यूटर पर **इंटरनेट** और Android पर **अधिक → सहायता → मुझे एक फ़ाइल मिली है** से खोलें)।
+
+**बैकअप डाउनलोड स्थान** चालू होने पर और GitHub बंद होने पर ऐप प्रोजेक्ट के अलग अपडेट हस्ताक्षर के साथ `raw.githubusercontent.com`, `cdn.jsdelivr.net` और आपके HTTPS पते से अपडेट खोजता है। पुराने या वापस लिए गए संस्करण स्वीकार नहीं किए जाते।
+
 ## आप एक ही कमरे में हैं: Wi-Fi पर
 
 1. Proxy Workbench खोलें और बाईं ओर **इंटरनेट** चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://proxyworkbench.com/download.hi.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।

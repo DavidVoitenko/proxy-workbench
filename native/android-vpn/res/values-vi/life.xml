@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>Trong thông tin ứng dụng Workbench VPN, mở Pin và chọn Không hạn chế.</item>
+        <item>Trong Cài đặt, mở Pin → Giới hạn sử dụng dưới nền. Gỡ Workbench VPN khỏi Ứng dụng nghỉ và Ứng dụng nghỉ sâu. Nếu có, hãy thêm vào Ứng dụng không bao giờ nghỉ.</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>Trong thông tin ứng dụng Workbench VPN, mở Tiết kiệm pin và chọn Không hạn chế.</item>
+        <item>Trong Cài đặt, mở Ứng dụng → Quyền → Tự khởi chạy dưới nền và cho phép Workbench VPN. Trên một số máy, tìm trong quyền của ứng dụng hoặc Bảo mật → Tự khởi chạy.</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>Trong Cài đặt, mở “Pin” → “Khởi chạy ứng dụng”. Tìm Workbench VPN và tắt quản lý tự động cho ứng dụng này.</item>
+        <item>Trong mục “Quản lý thủ công”, cho phép tự động khởi chạy, khởi chạy phụ và chạy trong nền.</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>Trong thông tin ứng dụng Workbench VPN, mở “Mức sử dụng pin” và cho phép hoạt động nền.</item>
+        <item>Nếu thấy mục “Tự khởi chạy” trong thông tin ứng dụng hoặc trong “Ứng dụng”, hãy bật cho Workbench VPN.</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>Trong Cài đặt, mở Pin → Quản lý tiêu thụ năng lượng dưới nền. Chọn Workbench VPN và cho phép chạy dưới nền.</item>
+        <item>Tìm Tự khởi chạy trong Cài đặt và cho phép Workbench VPN. Trên điện thoại cũ, mở iManager → Quản lý ứng dụng.</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>Trong thông tin ứng dụng Workbench VPN, mở “Mức sử dụng pin” và cho phép hoạt động nền.</item>
+        <item>Trên phiên bản cũ hơn, mở “Pin” → “Tối ưu hóa pin” → “Tất cả ứng dụng”. Chọn Workbench VPN rồi nhấn “Không tối ưu hóa”.</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>Trong thông tin ứng dụng Workbench VPN, mở “Pin” và cho phép chạy nền. Nếu có, hãy chọn “Không hạn chế”.</item>
+        <item>Trên điện thoại cũ hơn, mở “Cài đặt pin” bên dưới. Chọn “Tất cả ứng dụng” → Workbench VPN → “Không tối ưu hóa”.</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>Thông báo cho biết trạng thái VPN. Đóng cửa sổ ứng dụng thường không làm VPN tắt.</item>
+        <item>Nếu Android dừng hoặc cập nhật ứng dụng, ứng dụng sẽ thử khôi phục kết nối trước đó. Sau khi khởi động lại, hãy mở khóa điện thoại trước. Nhóm máy chủ riêng luôn cần bạn xác nhận mỗi lần.</item>
+        <item>Một số điện thoại vẫn có thể dừng ứng dụng. Sau khi “Buộc dừng”, hãy mở lại ứng dụng. Khi đang khôi phục, lưu lượng có thể đi ngoài VPN nếu bạn chưa bật “Chặn kết nối không có VPN”.</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>Thêm lối tắt Bắt đầu</item>
+        <item>Bật kết nối đã lưu. Chạm lần hai để mở ứng dụng. Để xóa lối tắt, hãy nhấn giữ vào nó.</item>
+        <item>Màn hình chính này không thêm được lối tắt. Hãy thử tiện ích.</item>
+    </string-array>
+</resources>

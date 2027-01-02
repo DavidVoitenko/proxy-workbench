@@ -11,7 +11,7 @@
     <string name="discreet_limits_short">Android ayarlarında əsl adı yenə də göstərir, bağlantı qurulanda isə VPN nişanı görünür.</string>
     <string name="discreet_limits_note">Android bəzi şeyləri dəyişməz saxlayır: Android ayarlarındakı əsl ad, qoşulma zamanı vəziyyət sətrində VPN nişanı və sistemin tələb etdiyi bildiriş.</string>
     <string name="discreet_tile_widget_note">Başqa nişanla bildiriş neytral görünür və kilid ekranında gizlənir. Sürətli ayarlar düyməsi və əsas ekran düyməsi də neytral qalır, istəsəniz onları ekrandan silə bilərsiniz.</string>
-    <string name="discreet_switch_failed">Əsas ekran nişanını indi dəyişmək mümkün olmadı.</string>
+    <string name="discreet_switch_failed">Əsas ekran nişanını dəyişmək olmadı. Bir dəqiqədən sonra yenidən cəhd edin.</string>
     <string name="discreet_lock_section">Tətbiq kilidi</string>
     <string name="discreet_lock_title">Açmaq üçün telefon kilidini soruş</string>
     <string name="discreet_lock_hint">Barmaq izi, üz, PIN və ya naxış</string>

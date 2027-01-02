@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>Workbench VPNのアプリ情報で「バッテリー」を開き、「制限なし」を選んでください。</item>
+        <item>「設定」→「バッテリー」→「バックグラウンドでの使用制限」を開きます。「スリープ状態にするアプリ」と「ディープスリープ状態にするアプリ」から Workbench VPN を外してください。項目があれば「スリープ状態にしないアプリ」に追加します。</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>Workbench VPN のアプリ情報で「バッテリーセーバー」を開き、「制限なし」を選んでください。</item>
+        <item>「設定」→「アプリ」→「権限」→「バックグラウンドでの自動起動」を開き、Workbench VPN を許可してください。機種によってはアプリ自体の権限、または「セキュリティ」→「自動起動」にあります。</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>設定で「電池」→「アプリ起動」を開き、Workbench VPNの「自動で管理」をオフにしてください。</item>
+        <item>「手動で管理」で、自動起動、他のアプリによる起動、バックグラウンドで実行を許可してください。</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>Workbench VPNのアプリ情報で「バッテリー使用量」を開き、バックグラウンドでの動作を許可してください。</item>
+        <item>アプリ情報や「アプリ」の中に「自動起動」がある場合は、Workbench VPNを許可してください。</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>「設定」→「バッテリー」→「バックグラウンドでの電力消費管理」を開きます。Workbench VPN を選び、バックグラウンドでの使用を許可してください。</item>
+        <item>「設定」で「自動起動」を検索し、Workbench VPN を許可してください。古いスマホでは iManager →「アプリ管理」を探してください。</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>Workbench VPNのアプリ情報で「バッテリー使用量」を開き、バックグラウンドでの動作を許可してください。</item>
+        <item>古いバージョンでは「バッテリー」→「バッテリーの最適化」→「すべてのアプリ」を開き、Workbench VPNで「最適化しない」を選んでください。</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>Workbench VPNのアプリ情報で「バッテリー」を開き、バックグラウンドでの使用を許可してください。「制限なし」があれば選んでください。</item>
+        <item>古いスマホでは下の「バッテリー設定」を開き、「すべてのアプリ」→「Workbench VPN」→「最適化しない」を選んでください。</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>通知にVPNの状態が表示されます。アプリの画面を閉じても、通常はVPNが動いたままです。</item>
+        <item>Androidがアプリを停止・更新したときは、前の接続を戻そうとします。再起動のあとは、まずスマホのロックを解除してください。プライベートプールは毎回あなたの許可が必要です。</item>
+        <item>それでもアプリを止めてしまうスマホがあります。「強制停止」をしたあとは、もう一度開いてください。「VPN 以外の接続をブロック」をオンにしていないと、復旧中にVPNを通らない通信が出ることがあります。</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>「開始」ショートカットを追加</item>
+        <item>保存した接続を開始します。もう一度タップするとアプリが開きます。削除するにはショートカットを長押ししてください。</item>
+        <item>このホーム画面ではショートカットを追加できません。ウィジェットをお試しください。</item>
+    </string-array>
+</resources>

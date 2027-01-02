@@ -11,7 +11,7 @@
     <string name="discreet_limits_short">Android की सेटिंग्स में असली नाम फिर भी दिखता है, और कनेक्ट रहने पर VPN का निशान भी।</string>
     <string name="discreet_limits_note">Android कुछ चीज़ें नहीं बदलता: Android की सेटिंग्स में असली नाम, कनेक्ट रहने पर स्थिति पट्टी में VPN का निशान और सिस्टम का ज़रूरी संदेश।</string>
     <string name="discreet_tile_widget_note">दूसरा आइकन रखने पर सूचना सामान्य दिखती है और लॉक स्क्रीन पर छिपी रहती है। क्विक सेटिंग्स और मुख्य स्क्रीन के बटन भी सामान्य दिखते हैं; चाहें तो इन्हें स्क्रीन से हटा दें।</string>
-    <string name="discreet_switch_failed">अभी मुख्य स्क्रीन का आइकन नहीं बदला जा सका।</string>
+    <string name="discreet_switch_failed">मुख्य स्क्रीन का आइकन नहीं बदला जा सका। एक मिनट बाद फिर कोशिश करें।</string>
     <string name="discreet_lock_section">ऐप लॉक</string>
     <string name="discreet_lock_title">ऐप खोलने से पहले फ़ोन का लॉक माँगें</string>
     <string name="discreet_lock_hint">फ़िंगरप्रिंट, चेहरा, PIN या पैटर्न इस्तेमाल करें</string>

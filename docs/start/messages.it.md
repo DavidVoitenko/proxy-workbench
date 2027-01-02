@@ -136,6 +136,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 - Il server precedente non risponde o non va bene. La connessione resta com’era.
 - Nessun server ha risposto. Prova un altro paese o cambia rete.
+- Ora non funziona nessun server in questo paese. Scegli un altro paese.
 - Il server ora non funziona. Controllalo più tardi o usane un altro.
 - Il server non risponde. Forse questa rete lo blocca. Scegline un altro.
 - Il server ha rifiutato la connessione. Probabilmente è spento. Scegline un altro.
@@ -225,9 +226,13 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 [Collega il tuo server](i-have-a-key.it.md)
 
 - Non sembra un link né un proxy. Copialo di nuovo, dalla prima all’ultima lettera.
+- Il campo è vuoto. Incolla qui tutto il link, dalla prima lettera all’ultima.
 - L’app non supporta questo tipo di server. Chiedine un altro a chi te l’ha dato.
 - Questo è un file OpenVPN. Salva il testo in un file .ovpn e sceglilo nella pagina «Internet», pulsante «Ho un file .conf o .ovpn». Lì l’app ti chiederà la password o ti dirà cosa non va.
 - Troppe chiavi insieme. Aggiungile a gruppi o elimina quelle superflue.
+- Questa chiave SSH ha una sua password e l’app non può inserirla. Chiedi una chiave senza password.
+- I tuoi server sono bloccati e il sistema non ha fornito la chiave. Sblocca il portachiavi del computer e riprova. Non è stato eliminato nulla.
+- Nel sistema non c’è più la chiave di sblocco dei tuoi server. Apri la pagina della crittografia: puoi usare un backup o ricominciare senza di loro.
 - L’abbonamento non si è caricato. Le chiavi precedenti sono conservate. Controlla l’indirizzo o prova da un’altra rete.
 - L’indirizzo dell’abbonamento deve iniziare con https://. Controllalo e incollalo di nuovo.
 - Prima aggiungi un server o scegli un modo senza server.
@@ -396,6 +401,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Risolvi internet dopo una VPN](fix-internet.it.md)
 
+- Le impostazioni internet dell’ultima connessione non sono ancora tornate com’erano. Ripristinale prima, poi riconnettiti.
 - Controllo o modifica non completati. Esamina di nuovo per annullare i passaggi già eseguiti.
 - Sono presenti impostazioni aziendali o regole DNS. Chiedi al tuo amministratore. Solo controllo.
 - Protezione, connessione o ripristino attivi. Controlla i comandi VPN, proxy e DNS nell’app. Solo controllo.
@@ -425,6 +431,8 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 - Il router non ha confermato. Riprova dalla rete domestica.
 - Un'altra copia dell'app sta usando le impostazioni. Chiudila e riprova.
+- Le impostazioni internet precedenti non sono ancora ripristinate. Riprova: il sistema potrebbe chiedere la password.
+- L’app è stata avviata dal terminale, quindi si rimuove anche da lì: proxy-workbench unblock undo --everything
 - Non ha funzionato. Riprova.
 
 <a id="dns"></a>
@@ -443,6 +451,9 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 [Apri i siti bloccati con un pulsante](connect.it.md)
 
 - Tor non si è avviato. Installa Tor Browser e riprova.
+- Tor è già in esecuzione, qui o in un’altra copia dell’app. Disattivalo lì e riprova.
+- Tor ora non è connesso. Attivalo e attendi che si connetta.
+- Questa parte dell’app non esiste per il tuo computer. Scegli un altro metodo.
 - Questi bridge non funzionano. Procurane altri e incollali per intero.
 - Prima accetta le condizioni del servizio.
 - Cloudflare ha rifiutato di dare una chiave. Riprova più tardi o connettiti prima con un’altra chiave.
@@ -461,6 +472,8 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 [Configura un tuo server](own-server.it.md)
 
 - Impossibile lavorare con il server. Controlla indirizzo, utente, file della chiave e impronta.
+- Il server non risponde. Controlla l’indirizzo e verifica che sia acceso nel pannello dell’hosting.
+- Su questo computer manca il programma ssh. Su Windows aggiungi «Client OpenSSH» nelle funzionalità facoltative, su Linux installa openssh-client. Poi riprova.
 - Questo sito di copertura non va bene. Scegli un altro grande sito.
 - Questo utente non può configurare il server senza password. Entra come root o consentigli sudo senza password.
 - Sul server manca Python 3. Installalo lì con «apt install python3» e riprova.
@@ -544,6 +557,8 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 [Condividi la tua connessione con una persona vicina](help-relatives.it.md)
 
 - Il tuo provider non permette di collegarsi a questo computer dall’esterno. Prova un altro provider o configura un tuo server.
+- Il router non ha aperto l’accesso a questo computer. Attiva UPnP nelle sue impostazioni o configura un tuo server.
+- Questo server funziona solo sul tuo computer, come Tor o un tunnel. Agli altri non serve. Scegline un altro.
 - La porta su questo computer è occupata. Chiudi il programma che la usa e riprova.
 - L’invito precedente non funziona più. Copialo di nuovo e invia quello nuovo.
 - Hai accettato meno persone. Per invitarne altre, smetti di condividere e rivedi le modifiche: chi è connesso ora perderà la connessione per un po’.
@@ -637,6 +652,11 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Scegli un codice paese valido di due lettere.
 - Impossibile caricare una lista firmata di server recenti. Controlla la connessione e riprova.
 - Una parte dell’app non è stata scaricata o non si avvia. Controlla internet e riprova.
+- Una parte dell’app non si è scaricata. Quello che è già arrivato resta salvato: riprova per continuare.
+- Un’altra copia dell’app sta modificando l’elenco dei server. Chiudila o attendi un attimo, poi riprova.
+- Esiste già qualcosa con questo nome. Scegli un’altra cartella o un altro nome.
+- Questo file è stato creato da una versione più recente dell’app. Aggiornala e riprova.
+- Non c’è più: è stato eliminato o spostato in precedenza.
 - Non è stato possibile scaricare l’app da nessuna parte. Prima connettiti o riprova più tardi.
 - Il file è danneggiato o modificato durante l’invio. Chiedilo di nuovo.
 - Prima scegli un file.
@@ -687,6 +707,14 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Le intestazioni del servizio devono essere JSON valido.
 - Inserisci un URL per ogni servizio.
 - Impossibile leggere l'origine. Controlla l'indirizzo e il formato dell'elenco.
+- Scegli una fonte dal catalogo o inserisci l’indirizzo di un elenco.
+- L’elenco non è nel formato scelto o il sito l’ha cambiato. Controlla il formato della fonte o scegline un’altra.
+- L’indirizzo di questa fonte porta altrove. Aprilo nel browser e inserisci l’indirizzo finale dell’elenco.
+- Questa fonte non ha risposto più volte ed è in pausa. L’app riproverà da sola più tardi.
+- Il sito di questa fonte non permette ai programmi di leggere l’elenco. Scegli un’altra fonte.
+- La fonte non ha risposto in tempo. Riprova più tardi o scegline un’altra.
+- Il sito non accetta questo indirizzo o chiede di accedere.
+- L’elenco è troppo lungo per questa finestra. Salvalo come file nella pagina dei risultati.
 - Clash supporta solo HTTP e SOCKS5, ma tra i proxy trovati non ce n’è nessuno di questi tipi. Scegli HTTP o SOCKS5 e ripeti la ricerca.
 
 <a id="checks"></a>
@@ -701,26 +729,26 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - **Nessuna risposta durante la connessione**<br>Aumenta il timeout di connessione o riduci il gruppo di indirizzi; la porta potrebbe essere filtrata.
 - **Connessione rifiutata**<br>Su quella porta non è in ascolto nulla. Controlla la porta sorgente o rimanda l’indirizzo a un controllo successivo.
 - **Connessione reimpostata**<br>L’indirizzo reimposta la connessione subito dopo averla accettata. Riprova più tardi o escludilo.
-- **Il destinatario non ha risposto in tempo**<br>Aumenta il timeout o prova un altro destinatario: quello attuale potrebbe essere lento o irraggiungibile.
+- **La destinazione non ha risposto in tempo**<br>Aumenta il timeout o prova un’altra destinazione: quella attuale potrebbe essere lenta o irraggiungibile.
 - **Handshake del proxy non riuscito**<br>Lo schema non corrisponde all’indirizzo. Controlla http/socks e prova l’altro schema.
 - **Errore TLS**<br>Controlla l’orologio di sistema e la catena dei certificati; è disponibile una CA personalizzata per un ambito attendibile.
 - **Il certificato TLS non è stato convalidato**<br>Confronta il nome del server con il certificato e controlla l’orologio del dispositivo, le date di validità e la catena di fiducia. Mantieni attiva la verifica TLS.
 - **Falsifica i siti web: mostra un certificato falso**<br>Non usare questo proxy per siti sensibili: sostituisce i certificati TLS. Per un proxy personale o aziendale, verifica se è attivo un filtro aziendale.
-- **Il destinatario ha risposto con un reindirizzamento**<br>Controlla l’URL del destinatario: reindirizza altrove o a una pagina CAPTCHA.
-- **Il destinatario ha rifiutato la richiesta**<br>Controlla lo stato previsto e le intestazioni del destinatario: potrebbe essere richiesto un altro codice di risposta.
-- **Il destinatario ha restituito un errore del server**<br>È un errore del destinatario, non dell’indirizzo. Riprova più tardi o cambia destinatario.
-- **La risposta supera il limite**<br>Aumenta max\_bytes per questo destinatario o riduci la quantità scaricata.
+- **La destinazione ha risposto con un reindirizzamento**<br>Controlla l’URL di destinazione: reindirizza altrove o a una pagina CAPTCHA.
+- **La destinazione ha rifiutato la richiesta**<br>Controlla lo stato previsto e le intestazioni di destinazione: potrebbe essere richiesto un altro codice di risposta.
+- **La destinazione ha restituito un errore del server**<br>È un errore della destinazione, non dell’indirizzo. Riprova più tardi o cambia destinazione.
+- **La risposta supera il limite**<br>Aumenta max\_bytes per questa destinazione o riduci la quantità scaricata.
 - **La risposta è stata troncata**<br>La connessione si interrompe durante il trasferimento, come accade con indirizzi instabili.
-- **La risposta è inferiore alla dimensione minima**<br>Confronta la dimensione minima con una risposta normale del destinatario.
-- **Tipo di contenuto inatteso**<br>Controlla il Content-Type previsto. Il destinatario potrebbe aver restituito una pagina di errore.
+- **La risposta è inferiore alla dimensione minima**<br>Confronta la dimensione minima con una risposta normale della destinazione.
+- **Tipo di contenuto inatteso**<br>Controlla il Content-Type previsto. La destinazione potrebbe aver restituito una pagina di errore.
 - **Controllo JSON non riuscito**<br>Controlla il formato JSON e le regole per i campi obbligatori.
-- **Il testo della risposta non corrisponde alla regola**<br>Il destinatario ha fornito contenuti diversi. Aggiorna l’asserzione o scegli un altro destinatario.
+- **Il testo della risposta non corrisponde alla regola**<br>La destinazione ha fornito contenuti diversi. Aggiorna l’asserzione o scegli un’altra destinazione.
 - **L’hash della risposta non corrisponde**<br>Il contenuto è cambiato o è stato sostituito. Aggiorna l’hash previsto se è intenzionale.
 - **Il controllo di reputazione non ha dato un verdetto**<br>DNSBL non disponibile o in errore. Il verdetto resta sconosciuto; l’indirizzo non viene contrassegnato come non valido.
 - **Nessuna zona DNSBL configurata**<br>Configura le zone DNSBL nel profilo o disattiva la modalità rigorosa di reputazione.
 - **Il proxy ha rifiutato le credenziali**<br>Controlla il nome utente e la password di accesso e aggiornali: il risultato di un controllo precedente non viene mantenuto.
 - **Archivio segreti bloccato**<br>Sblocca l’archivio nell’app e riprova: senza accesso non viene inserita alcuna password.
-- **Richiesta rifiutata per limite di frequenza**<br>Attendi il tempo indicato e riduci la frequenza; sorgente e destinatario hanno limiti separati.
+- **Richiesta rifiutata per limite di frequenza**<br>Attendi il tempo indicato e riduci la frequenza; sorgente e destinazione hanno limiti separati.
 - **Budget esaurito**<br>Aumenta il budget di richieste, byte o tempo, oppure riduci le dimensioni del lavoro.
 - **L’indirizzo è fuori dall’ambito di controllo**<br>Allenta i filtri (paese, protocollo, hosting) o aggiungi l’indirizzo alla raccolta corretta.
 - **L’indirizzo è nella lista di esclusione locale**<br>Rimuovi l’indirizzo dalla lista di esclusione se l’eccezione non serve più; l’esclusione viene applicata prima dei test.
@@ -739,16 +767,16 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - **La sorgente non è in UTF-8**<br>Riconverti la sorgente o usa l’adattatore di testo che individua indirizzi in qualsiasi codifica.
 - **Questo dispositivo non ha accesso alla rete**<br>Riconnetti la rete e riprova. Nessun indirizzo viene giudicato non valido: la rete era fuori servizio qui, non lì.
 - **Questo dispositivo non riesce a risolvere i nomi**<br>Controlla le impostazioni DNS e la VPN: senza risoluzione dei nomi non è possibile misurare nulla.
-- **Il destinatario è inattivo per tutti gli indirizzi**<br>Cambia destinatario o riprova più tardi. Non è un errore dell’indirizzo e non deve ridurne la reputazione.
+- **La destinazione è inattiva per tutti gli indirizzi**<br>Cambia destinazione o riprova più tardi. Non è un errore dell’indirizzo e non deve ridurne la reputazione.
 - **Risultato scaduto**<br>Esegui un nuovo controllo o aumenta max-age nella revisione del profilo, se accettabile.
 - **L’ora della misurazione è sconosciuta**<br>Una riga senza l’ora della misurazione non dimostra nulla. Esegui di nuovo la misurazione.
 - **L’ora della misurazione è nel futuro**<br>Controlla l’orologio del dispositivo. Un orario sospetto non prolunga la validità della riga.
-- **L’orologio del dispositivo è tornato indietro**<br>L’ora è retrocessa, quindi la vecchia misurazione non è valida. Ripeti la misurazione dopo aver corretto l’orologio.
+- **L’orologio del dispositivo è tornato indietro**<br>L’ora è tornata indietro, quindi la vecchia misurazione non è valida. Ripeti la misurazione dopo aver corretto l’orologio.
 - **Il processo è terminato con un errore**<br>Apri il registro del processo e avvialo di nuovo; i dati raccolti non sono persi.
 - **La versione del programma è sconosciuta**<br>Annota la versione manualmente (proxy-workbench --version) e allegala al rapporto.
 - **La versione dello schema del database è sconosciuta**<br>Controlla che il database sia aperto dalla stessa versione del programma e non sia modificato da altri strumenti.
 - **L’ambito di controllo non è fissato**<br>Fissa la raccolta, il profilo e la revisione: senza questi elementi non è possibile spiegare o ripetere un risultato.
-- **Nessun profilo per riprodurre la misurazione**<br>Fornisci la configurazione del profilo, altrimenti destinatario, timeout e asserzioni sono sconosciuti.
+- **Nessun profilo per riprodurre la misurazione**<br>Fornisci la configurazione del profilo, altrimenti destinazione, timeout e asserzioni sono sconosciuti.
 - **La riga non contiene campioni**<br>Per riprodurre correttamente una misurazione serve un elenco di campioni (stato e codice per ogni tentativo).
 - **La chiave o il client ha superato la frequenza di richieste consentita**<br>Attendi Retry-After e riduci la frequenza delle richieste all’API.
 - **Il budget del processo è esaurito**<br>Aumenta il budget di richieste, byte o tempo. Un budget pari a zero interrompe l’esecuzione senza aggirare le regole.
@@ -756,14 +784,14 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - **La validità della riga è scaduta**<br>Le righe scadute attendono un nuovo controllo; aumenta max-age o avvia un nuovo controllo.
 - **L’ora della riga è sconosciuta**<br>Una riga senza un orario misurato non dimostra nulla e deve essere misurata di nuovo.
 - **L’ora della riga è nel futuro**<br>Controlla l’orologio del dispositivo e ripeti la misurazione; un orario sospetto non viene mai considerato recente.
-- **L’orologio è tornato indietro**<br>Una misurazione precedente non è valida dopo il ritorno indietro dell’orologio. Correggi l’orologio e misura di nuovo.
+- **L’orologio è tornato indietro**<br>Una misurazione precedente non è valida dopo che l’orologio è tornato indietro. Correggi l’orologio e misura di nuovo.
 - **La riga non registra alcuna durata di validità**<br>Una nuova riga senza durata di validità registrata è incoerente: ripeti la misurazione. Per una riga legacy viene inserita una scadenza retroattiva.
-- **L’istantanea non è aggiornata**<br>Pubblica una nuova istantanea: una scaduta non deve essere fornita come attuale, mentre le sue righe ancora valide restano.
+- **L’istantanea non è aggiornata**<br>Pubblica una nuova istantanea: un’istantanea scaduta non deve essere fornita come attuale, mentre le sue righe ancora valide restano.
 - **Nessuna istantanea pubblicata**<br>Esegui un controllo e pubblica un insieme; i consumatori non cambiano output senza avviso.
 - **Archivio segreti bloccato**<br>Sblocca l’archivio e riprova: senza accesso non viene inserita alcuna password e l’indirizzo non può superare il controllo.
 - **Credenziali non fornite**<br>Imposta le credenziali per l’indirizzo: senza nome utente e password un proxy con autenticazione non può superare il controllo.
 - **File o sorgente non riconosciuti**<br>Controlla il formato: TXT, CSV, JSON o URI. La riga che causa l’errore è visibile nel rapporto di importazione.
-- **Il pool è vuoto**<br>La quantità mancante è mostrata con un numero e una motivazione. È vietato ripiegare direttamente: rifornisci il pool dalle riserve e dalle sorgenti.
+- **Il pool è vuoto**<br>La quantità mancante è mostrata con un numero e una motivazione. Il ripiego diretto è vietato: rifornisci il pool dalle riserve e dalle sorgenti.
 
 <a id="window"></a>
 
@@ -1067,6 +1095,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 [Scegli cosa passa dalla VPN](whole-computer.it.md)
 
 - Android ha bisogno del tuo permesso per connettersi.
+- This way needs your yes, and there is none now. Choose below.
 - Android non ha ricevuto il permesso per la VPN. Tocca di nuovo il pulsante e accetta nella finestra di Android.
 - Il permesso per la VPN non è stato concesso.
 - Android potrebbe fermare la VPN per risparmiare batteria.
@@ -1074,9 +1103,12 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - I limiti ai dati in background potrebbero fermare la VPN.
 - Alcune notifiche sono disattivate. Potresti non accorgerti se lo stato della VPN cambia.
 - Questa app non può restare fuori dalla VPN: ….
+- This app cannot be chosen: it is the VPN itself or a part of the system.
 - La scelta delle app non è aggiornata. Il tunnel è in pausa. Disconnettiti e scegli di nuovo.
 - Controlla le app, il gruppo e il permesso. Il traffico va come al solito.
 - Controlla l’autorizzazione e i tuoi server.
+- Tor is switched off in the settings. Turn it on there.
+- First accept the terms of Cloudflare on the page WARP.
 - Controlla il permesso e il gruppo salvato.
 - Passa dalla VPN. In auto potrebbe non avviarsi.
 

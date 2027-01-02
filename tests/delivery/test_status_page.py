@@ -447,7 +447,7 @@ console.log('worker status ok');
         script = r"""
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createContext, SourceTextModule, SyntheticModule} from 'node:vm';
+import {createContext, runInContext, SourceTextModule, SyntheticModule} from 'node:vm';
 
 const root = new URL('./packaging/telegram-bot/serverless/tgcloud/', 'file://' + process.cwd() + '/');
 const context = createContext(typeof Uint8Array.fromBase64 === 'function' ? {} : {atob, btoa});
@@ -455,6 +455,7 @@ const BASE = Date.parse('2027-01-02T15:00:00Z');
 const iso = ts => new Date(ts).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const origNow = Date.now;
 Date.now = () => BASE;
+runInContext(`Date.now = () => ${BASE};`, context);
 
 let files = {}, fetches = 0, calls = [], uid = 0;
 const store = () => {

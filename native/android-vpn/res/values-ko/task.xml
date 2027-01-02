@@ -9,9 +9,9 @@
     <string name="task_video">동영상</string>
     <string name="task_video_hint">다운로드 속도와 안정성을 우선하는 서버</string>
     <string name="task_calls">통화</string>
-    <string name="task_calls_hint">UDP 통과, 낮고 일정한 지연</string>
+    <string name="task_calls_hint">지연이 낮고 일정해 끊김 없는 통화</string>
     <string name="task_games">게임</string>
-    <string name="task_games_hint">가장 낮은 지연과 서버를 통한 UDP</string>
+    <string name="task_games_hint">온라인 게임을 위한 가장 빠른 응답</string>
     <string name="task_ai">AI</string>
     <string name="task_ai_hint">선택한 AI 서비스에서 허용하는 서버</string>
     <string name="task_for_video">동영상용</string>

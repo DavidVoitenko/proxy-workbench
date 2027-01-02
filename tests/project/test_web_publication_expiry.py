@@ -1,9 +1,17 @@
 """Render publication expiry from synthetic state. No browser, polling or network."""
 
+import json
+from runpy import run_path
 import shutil
 import unittest
 
 from tests.support import web_support as ws
+
+
+def expiry_catalog():
+    catalogs = run_path(str(ws.APP_JS.parents[2] / 'packaging' / 'locale_coverage.py'))['catalogs']()
+    return {code: {key: value for key, value in catalogs[code][0].items() if key.startswith('expiry.')}
+            for code in ('en', 'ru', 'uk', 'pl')}
 
 
 HARNESS = r"""
@@ -46,7 +54,10 @@ const empty = {...report, state:'empty', available:0, freshness:{
 class PublicationExpiryTests(unittest.TestCase):
     def run_js(self, checks):
         source = ws.js_slice('function renderPublicationExpiry(', 'function renderBreakdown(')
-        ws.node_ok(HARNESS + source + '\n' + checks)
+        words = ('const expiryWords = ' + json.dumps(expiry_catalog(), ensure_ascii=False) + ';\n'
+                 'const t = (key, values={}) => String((expiryWords[lang] && expiryWords[lang][key]) || expiryWords.en[key] || key)'
+                 '.replace(/\\{(\\w+)\\}/g, (m, name) => name in values ? values[name] : m);\n')
+        ws.node_ok(HARNESS + words + source + '\n' + checks)
 
     def test_scope_forecast_and_local_dates_across_midnight(self):
         self.run_js("""
@@ -78,6 +89,9 @@ class PublicationExpiryTests(unittest.TestCase):
             renderPublicationExpiry({...report,freshness:{...freshness,after_60m:1}});
             assert.match(read('.expiry-forecast'), /Через 60 хв — 1/);
             lang = 'pl';
+            renderPublicationExpiry(report);
+            assert.match(read('summary'), /Aktualne pomiary.*8 z 10/);
+            lang = 'xx';
             renderPublicationExpiry(report);
             assert.match(read('summary'), /Current measurements.*8 of 10/);
             assert.equal(el('summary'), summary);

@@ -1,6 +1,6 @@
 """The server that suits what the person does, and a faster one when a download stays slow.
 
-`prefer` is told by `service.purpose` which servers fit, the best first. One of them carries the traffic while it works,
+`prefer` is told by `service.quality.purpose` which servers fit, the best first. One of them carries the traffic while it works,
 and when it dies the next one of them is asked first.
 
 `_watch_download` looks only at the traffic that passes anyway. When it has been slow for long, a thread of its own
@@ -149,7 +149,7 @@ class Faster:
 
     def _samples(self, nodes):
         """{key: kbit/s} of a short download through each of them, one after the other, or None."""
-        from ..service.purpose import measure_video, proxy_url
+        from ..service.quality.purpose import measure_video, proxy_url
 
         def ask(rows):
             found = {}

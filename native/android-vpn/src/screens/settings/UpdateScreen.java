@@ -24,6 +24,7 @@ import org.proxyworkbench.vpn.state.Problem;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
 import org.proxyworkbench.vpn.update.AutoUpdate;
+import org.proxyworkbench.vpn.update.SpareNote;
 import org.proxyworkbench.vpn.update.Updates;
 
 /** AutoUpdate does all of this by itself. The page shows what it knows and does the same at once. */
@@ -81,7 +82,8 @@ public final class UpdateScreen extends Screen {
         LinearLayout more = p.details(page, false);
         LinearLayout fbRow = p.tall(p.bare(more, null));
         p.tile(fbRow, "globe", Parts.AZURE, p.large() ? 36 : Parts.TILE);
-        p.text(fbRow, t("update_fallback"), t("update_fallback_hint"));
+        p.text(fbRow, t("update_fallback"), SpareNote.configured() ? t("update_fallback_hint")
+            : Lang.join(t("update_fallback_github_only"), t("update_fallback_hint")));
         p.toggle(fbRow, AutoUpdate.fallbackOn(app), on -> {
             if (mirror[0] != null && !remember(mirror[0].text())) return false;
             AutoUpdate.fallbackOn(app, on);

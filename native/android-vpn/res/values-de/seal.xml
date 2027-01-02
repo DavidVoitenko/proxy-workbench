@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">Ihre WARP-Registrierung wurde zuvor direkt erstellt. Cloudflare hat sie deshalb zusammen mit Ihrer Adresse gesehen. Löschen Sie sie und registrieren Sie sich erneut über einen Server.</string>
     <string name="seal_reregister">Über einen Server neu registrieren</string>
     <string name="seal_reregistered">Neue Registrierung über einen Server erstellt.</string>
-    <string name="seal_reregister_fail">Die Registrierung über einen Server ist gerade nicht möglich. Versuchen Sie es später erneut.</string>
+    <string name="seal_reregister_fail">Registrierung über einen Server fehlgeschlagen. Prüfen Sie, ob das VPN an ist und läuft, und versuchen Sie es später.</string>
     <string name="seal_all_sites">Beim abgeschirmten Schutz laufen alle Websites über das VPN. Wenn nur gesperrte Websites darüber laufen sollen, wählen Sie zuerst Standard.</string>
     <string name="seal_only_sealed">Der abgeschirmte Schutz nutzt nur einen Server mit Cloudflare dahinter. Wählen Sie zuerst Standard.</string>
     <string name="seal_games">Nicht verfügbar, solange der abgeschirmte Schutz eingeschaltet ist.</string>

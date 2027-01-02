@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>Workbench VPN की ऐप जानकारी में बैटरी खोलें और अप्रतिबंधित चुनें।</item>
+        <item>सेटिंग्स में बैटरी → बैकग्राउंड उपयोग सीमाएँ खोलें। Workbench VPN को स्लीपिंग और डीप स्लीपिंग ऐप्स से हटाएँ। अगर उपलब्ध हो, तो इसे नेवर स्लीपिंग ऐप्स में जोड़ें।</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>Workbench VPN की ऐप जानकारी में बैटरी सेवर खोलें और कोई पाबंदी नहीं चुनें।</item>
+        <item>सेटिंग्स में ऐप्स → अनुमतियाँ → बैकग्राउंड ऑटोस्टार्ट खोलें और Workbench VPN को अनुमति दें। कुछ फ़ोन में ऐप की अनुमतियों में या सुरक्षा → ऑटोस्टार्ट में देखें।</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>सेटिंग्स में बैटरी → ऐप लॉन्च खोलें। Workbench VPN ढूँढें और सिर्फ़ इसके लिए ऑटोमैटिक मैनेजमेंट बंद कर दें।</item>
+        <item>मैन्युअल रूप से मैनेज करें में ऑटो-लॉन्च, सेकेंडरी लॉन्च और बैकग्राउंड में चलने की अनुमति दें।</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>Workbench VPN की ऐप जानकारी में बैटरी उपयोग खोलें और बैकग्राउंड में चलने की अनुमति दें।</item>
+        <item>अगर ऐप जानकारी या ऐप्स में ऑटो लॉन्च दिखे, तो Workbench VPN के लिए इसे अनुमति दें।</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>सेटिंग्स में बैटरी → बैकग्राउंड पावर खपत प्रबंधन खोलें। Workbench VPN चुनें और बैकग्राउंड में चलने की अनुमति दें।</item>
+        <item>सेटिंग्स में ऑटोस्टार्ट खोजें और Workbench VPN को अनुमति दें। पुराने फ़ोन में iManager → ऐप मैनेजर देखें।</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>Workbench VPN की ऐप जानकारी में बैटरी उपयोग खोलें और बैकग्राउंड में चलने की अनुमति दें।</item>
+        <item>पुराने वर्शन में बैटरी → बैटरी ऑप्टिमाइज़ेशन → सभी ऐप खोलें। Workbench VPN चुनें और ऑप्टिमाइज़ न करें दबाएँ।</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>Workbench VPN की ऐप जानकारी में बैटरी खोलें और बैकग्राउंड में इस्तेमाल की अनुमति दें। विकल्प दिखे, तो अप्रतिबंधित चुनें।</item>
+        <item>पुराने फ़ोन पर नीचे बैटरी सेटिंग्स खोलें। सभी ऐप → Workbench VPN → ऑप्टिमाइज़ न करें चुनें।</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>सूचना में VPN की स्थिति दिखती है। ऐप की विंडो बंद करने पर VPN आम तौर पर चलता रहता है।</item>
+        <item>अगर Android ऐप को रोक दे या अपडेट करे, तो यह पिछला कनेक्शन वापस लाने की कोशिश करता है। फ़ोन फिर चालू करने के बाद पहले उसे अनलॉक करें। निजी पूल के लिए हर बार आपकी अनुमति चाहिए।</item>
+        <item>कुछ फ़ोन फिर भी ऐप को रोक सकते हैं। ज़बरदस्ती बंद करने के बाद इसे दोबारा खोलें। जब तक VPN वापस चालू हो रहा हो, ट्रैफ़िक VPN के बाहर जा सकता है, अगर “VPN के बिना कनेक्शन ब्लॉक करें” बंद हो।</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>“शुरू करें” शॉर्टकट जोड़ें</item>
+        <item>सेव किया हुआ कनेक्शन चालू करता है। दूसरी बार टैप करने पर ऐप खुलता है। शॉर्टकट हटाने के लिए उसे दबाकर रखें।</item>
+        <item>इस होम स्क्रीन पर शॉर्टकट नहीं जोड़ा जा सकता। विजेट आज़माएँ।</item>
+    </string-array>
+</resources>

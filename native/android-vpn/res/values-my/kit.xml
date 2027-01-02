@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">ဤဖိုင်သည် ဖန်တီးသူများထံမှ ဖြစ်သည်</string>
+    <string name="kit_whole">ခရီးသွားအထုပ် မပျက်စီးပါ</string>
+    <string name="kit_servers">%1$s၊ စုဆောင်းချိန် %2$s</string>
+    <string name="kit_servers_old">ဤဖိုင်ရှိ ဆာဗာများသည် သုံးရက်ထက် ကြာပြီဖြစ်သည်။ အများစု အလုပ်မလုပ်တော့သဖြင့် ထပ်မထည့်ပါ။</string>
+    <string name="kit_clock">ဤဖုန်း၏ ရက်စွဲသည် ဆာဗာများကို စုဆောင်းခဲ့သည့်နေ့ထက် စောနေသည်။ နာရီကို ပြင်ပြီး ဖိုင်ကို ပြန်ဖွင့်ပါ။</string>
+    <string name="kit_withdrawn">ဖန်တီးသူများက ဤဗားရှင်းကို ပြန်ရုပ်သိမ်းထားသည်။ မထည့်သွင်းပါနှင့်။</string>
+    <string name="kit_computers">ကွန်ပျူတာများအတွက် တပ်ဆင်ဖိုင်များ။ ထိုစက်တွင် တူညီသော ပရိုဂရမ်ဖြင့် ဤဖိုင်ကို ဖွင့်ပါ။</string>
+    <string name="kit_foreign">ဤဖိုင်သည် ဖန်တီးသူများထံမှ မဟုတ်ပါ သို့မဟုတ် တစ်စုံတစ်ယောက် ပြင်ထားသည်။ ယင်းမှ ဘာမှ မယူပါ။</string>
+</resources>

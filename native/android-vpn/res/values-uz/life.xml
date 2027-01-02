@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>Workbench VPN ilova ma’lumotlarida Batareya bo‘limini oching va Cheklanmagan bandini tanlang.</item>
+        <item>Sozlamalarda “Batareya” → “Fon rejimida foydalanish chegaralari”ni oching. Workbench VPN’ni “Uxlayotgan” va “Chuqur uxlayotgan ilovalar”dan olib tashlang. Bor bo‘lsa, “Hech qachon uxlamaydigan ilovalar”ga qo‘shing.</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>Workbench VPN ilova ma’lumotlarida “Batareyani tejash”ni ochib, “Cheklovlarsiz”ni tanlang.</item>
+        <item>Sozlamalarda “Ilovalar” → “Ruxsatlar” → “Fonda avtoishga tushirish”ni oching va Workbench VPN’ga ruxsat bering. Ayrim telefonlarda u ilova ruxsatlarida yoki “Xavfsizlik” → “Avtoishga tushirish”da bo‘ladi.</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>Sozlamalarda Batareya → Ilovalarni ishga tushirish bo‘limini oching. Workbench VPN’ni toping va faqat shu ilova uchun avtomatik boshqaruvni o‘chiring.</item>
+        <item>Qo‘lda boshqarish bo‘limida avtomatik ishga tushirish, qo‘shimcha ishga tushirish va fonda ishlashga ruxsat bering.</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>Workbench VPN ilova ma’lumotlarida Batareya sarfini oching va fonda ishlashga ruxsat bering.</item>
+        <item>Ilova ma’lumotlarida yoki Ilovalar bo‘limida Avtomatik ishga tushirish bo‘lsa, Workbench VPN uchun unga ruxsat bering.</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>Sozlamalarda “Batareya” → “Fonda quvvat sarfini boshqarish”ni oching. Workbench VPN’ni tanlab, fonda ishlashga ruxsat bering.</item>
+        <item>Sozlamalardan “Avtoishga tushirish”ni toping va Workbench VPN’ga ruxsat bering. Eskiroq telefonlarda iManager → “Ilovalar boshqaruvi”ga qarang.</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>Workbench VPN ilova ma’lumotlarida Batareya sarfini oching va fonda ishlashga ruxsat bering.</item>
+        <item>Eski versiyalarda Batareya → Batareyani optimallashtirish → Barcha ilovalar bo‘limini oching. Workbench VPN’ni tanlab, Optimallashtirmaslik bandini bosing.</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>Workbench VPN ilova ma’lumotlarida Batareya bo‘limini oching va fonda ishlashga ruxsat bering. Bor bo‘lsa, Cheklanmagan bandini tanlang.</item>
+        <item>Eski telefonlarda quyidagi Batareya sozlamalari bo‘limini oching. Barcha ilovalar → Workbench VPN → Optimallashtirmaslik.</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>Bildirishnoma VPN holatini ko‘rsatadi. Ilova oynasini yopsangiz ham, VPN odatda ishlashda davom etadi.</item>
+        <item>Android ilovani to‘xtatsa yoki yangilasa, ilova avvalgi ulanishni tiklashga urinadi. Qayta yoqqandan keyin avval telefoningiz qulfini oching. Shaxsiy serverlar to‘plami uchun har safar tasdiqingiz kerak.</item>
+        <item>Ayrim telefonlar baribir ilovani to‘xtatishi mumkin. Majburan to‘xtatishdan keyin uni yana oching. “VPNsiz ulanishlarni bloklash” o‘chiq bo‘lsa, tiklanish paytida trafik VPN’dan tashqariga chiqishi mumkin.</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>Boshlash yorlig‘ini qo‘shish</item>
+        <item>Saqlangan ulanishni yoqadi. Qayta bosilsa, ilova ochiladi. Yorliqni olib tashlash uchun uni bosib turing.</item>
+        <item>Bu bosh ekranga yorliq qo‘shib bo‘lmaydi. Vidjetni sinab ko‘ring.</item>
+    </string-array>
+</resources>

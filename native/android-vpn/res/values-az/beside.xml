@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">VPN quraşdırmaq üçün QR kodu</string>
     <string name="beside_address">Ünvan</string>
     <string name="beside_port">Port</string>
+    <string name="beside_pac">Avtomatik ayarlama (PAC)</string>
     <string name="beside_copy_hint">Kopyalamaq üçün toxunun</string>
     <string name="beside_steps_title">Kamerasız cihazda</string>
     <string name="beside_step_one">Şəbəkə ayarlarını açın və eyni Wi-Fi-yə və ya giriş nöqtəsinə qoşulun.</string>
@@ -40,5 +41,5 @@
     <string name="beside_short_ask">Yeni cihaz</string>
     <string name="beside_err_no_server">Əvvəlcə serverə qoşulun.</string>
     <string name="beside_err_no_wifi">Wi-Fi və ya giriş nöqtəsi üçün yerli ünvan tapılmadı.</string>
-    <string name="beside_err_port">Yerli port açıla bilmədi. Yenidən cəhd edin.</string>
+    <string name="beside_err_port">Paylaşım başladıla bilmədi. Yenidən cəhd edin və ya interneti paylaşan digər tətbiqləri bağlayın.</string>
 </resources>

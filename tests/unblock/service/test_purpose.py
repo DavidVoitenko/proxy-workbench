@@ -12,7 +12,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.unblock.nodes.model import UnblockError
-from proxy_workbench.unblock.service import loss as service_loss, purpose as service_purpose
+from proxy_workbench.unblock.service.quality import loss as service_loss, purpose as service_purpose
 from tests.unblock.service import test_unblock_service as base
 from tests.unblock.service.datagram_port import ECHOES, Port, Server
 from tests.unblock.service.test_unblock_service import link, until
@@ -160,7 +160,7 @@ class MeasureTests(unittest.TestCase):
         self.assertEqual(service_purpose.measure_video(None, sources=((self.site(20_000), True),)), 0, 'a few bytes say nothing')
 
     def test_datagrams_of_a_candidate_go_through_the_candidate(self):
-        from proxy_workbench.unblock.service.test_call import own_line
+        from proxy_workbench.unblock.service.quality.test_call import own_line
         port, other = Port(self), Server(lose=0)
         line = own_line()
         self.addCleanup(line.close)

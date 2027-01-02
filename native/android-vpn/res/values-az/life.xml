@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>Workbench VPN tətbiq məlumatlarında “Batareya” bölməsini açın və “Məhdudiyyətsiz” seçin.</item>
+        <item>Ayarlarda “Batareya” → “Arxa plan istifadə məhdudiyyətləri” bölməsini açın. Workbench VPN-i yuxu və dərin yuxu rejimindəki tətbiqlər siyahısından çıxarın. Varsa, “Heç vaxt yuxuya getməyən tətbiqlər” siyahısına əlavə edin.</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>Workbench VPN tətbiq məlumatlarında “Batareyaya qənaət” bölməsini açın və “Məhdudiyyət yoxdur” seçin.</item>
+        <item>Ayarlarda “Tətbiqlər” → “İcazələr” → “Arxa fonda avtomatik başlatma” bölməsini açın və Workbench VPN-ə icazə verin. Bəzi telefonlarda tətbiqin öz icazələrinə və ya “Təhlükəsizlik” → “Avtomatik başlatma” bölməsinə baxın.</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>Ayarlarda “Batareya” → “Tətbiqin işə salınması” bölməsini açın. Workbench VPN-i tapın və yalnız onun üçün avtomatik idarəetməni söndürün.</item>
+        <item>“Əl ilə idarəetmə” bölməsində avtobaşlatmaya, ikinci dərəcəli işə salmaya və arxa planda işləməyə icazə verin.</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>Workbench VPN tətbiq məlumatlarında “Batareya istifadəsi”ni açın və arxa plan fəaliyyətinə icazə verin.</item>
+        <item>Tətbiq məlumatlarında və ya “Tətbiqlər” bölməsində “Avtobaşlatma” varsa, Workbench VPN üçün icazə verin.</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>Ayarlarda “Batareya” → “Arxa fonda enerji sərfiyyatının idarə edilməsi” bölməsini açın. Workbench VPN-i seçin və arxa fonda işləməyə icazə verin.</item>
+        <item>Ayarlarda “Avtomatik başlatma” axtarın və Workbench VPN-ə icazə verin. Köhnə telefonlarda iManager → “Tətbiq meneceri” bölməsinə baxın.</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>Workbench VPN tətbiq məlumatlarında “Batareya istifadəsi”ni açın və arxa plan fəaliyyətinə icazə verin.</item>
+        <item>Köhnə versiyalarda “Batareya” → “Batareya optimallaşdırması” → “Bütün tətbiqlər” bölməsini açın. Workbench VPN-i tapıb “Optimallaşdırmayın” seçin.</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>Workbench VPN tətbiq məlumatlarında “Batareya” bölməsini açın və arxa planda işləməyə icazə verin. Varsa, “Məhdudiyyətsiz” seçin.</item>
+        <item>Köhnə telefonlarda aşağıdan “Batareya ayarları”nı açın. “Bütün tətbiqlər” → Workbench VPN → “Optimallaşdırmayın” seçin.</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>Bildiriş VPN-in vəziyyətini göstərir. Tətbiq pəncərəsini bağladıqda VPN adətən işləməyə davam edir.</item>
+        <item>Android tətbiqi dayandırsa və ya yeniləsə, əvvəlki bağlantını bərpa etməyə çalışır. Yenidən başladıqdan sonra əvvəlcə telefonun kilidini açın. Şəxsi hovuz üçün hər dəfə təsdiqiniz lazımdır.</item>
+        <item>Bəzi telefonlar yenə də tətbiqi dayandıra bilər. Məcburi dayandırmadan sonra onu yenidən açın. “VPN-siz bağlantıları blokla” sönülüdürsə, bərpa zamanı trafik VPN-dən yan keçə bilər.</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>“Başlat” qısayolu əlavə et</item>
+        <item>Saxlanmış bağlantını başladır. İkinci toxunuş tətbiqi açır. Qısayolu silmək üçün üzərinə basıb saxlayın.</item>
+        <item>Bu əsas ekrana qısayol əlavə etmək olmur. Vidceti sınayın.</item>
+    </string-array>
+</resources>

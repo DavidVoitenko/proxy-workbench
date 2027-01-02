@@ -83,7 +83,7 @@ Run `python3 -m proxy_workbench.unblock.servers.strong remove SERVER` to remove 
 
 ## If it did not work
 
-- **“Could not work with the server.”** Check the address. Some companies use another name instead of `root`, for example `ubuntu`: type it in **User**.
+- **“Could not sign in to the server.”** Check the address. Some companies use another name instead of `root`, for example `ubuntu`: type it in **User**.
 - **You only got a password.** Open the console of the server on the hosting site and log in. Run this command with your line instead of `LINE`: `umask 077; mkdir -p ~/.ssh; printf '\n%s\n' 'LINE' >> ~/.ssh/authorized_keys`
 - **The hosting site shows no fingerprint.** In the same console, run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
 - **“This cover site is not suitable.”** Type another large site.

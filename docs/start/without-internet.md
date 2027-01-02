@@ -23,7 +23,7 @@ To assemble a one-click travel kit with a chosen country, installers, iPhone pro
 
 A `.pwpack` file carries installers for Windows, Mac, Linux and Android and a list of public servers checked by the project. The signature of the project covers all of it. Anyone can copy it by USB, Bluetooth or over a local network, and checking it needs no internet. A VPN still needs a working internet connection.
 
-**For now the project does not publish such a file.** Until it does, take [a travel kit](before-a-trip.md) along: you make it yourself, and it opens in the same place.
+Starting with the next update after 4.8.0, the project publishes its signed beginning (`one/head`) and server list (`one/fresh.txt`) on the `spare` branch. Anyone who can open GitHub can assemble the complete `.pwpack` file with `python -m proxy_workbench.delivery.offline_pack make --output proxy-workbench.pwpack --allow-network`, or take [a travel kit](before-a-trip.md) along: you make it yourself, and it opens in the same place.
 
 ### Open it on a computer
 
@@ -65,11 +65,9 @@ With `--allow-backup`, the command tries GitHub first, then any backup addresses
 
 ### Backup places on desktop and Android
 
-Without any setting the app reads server lists from GitHub and, if it does not respond, from its copies on jsDelivr and other sites. Updates come only from GitHub by default. Backup places add proxyworkbench.com and your own HTTPS address.
+Without any setting the app reads server lists from GitHub and, if it does not respond, from its copies on jsDelivr and other sites. Updates come only from GitHub by default. Backup places add `raw.githubusercontent.com`, `cdn.jsdelivr.net` and your own HTTPS address for updates, and `proxyworkbench.com` and your own address for server lists.
 
-**For now updates are only on GitHub.** The backup addresses of the project do not have them yet, so the switch gives no new version while GitHub is closed. Ask somebody who can open GitHub for the file, or pass it on [over Wi-Fi](#you-are-in-one-room-over-wi-fi) or [on a USB stick](#you-carry-it-on-a-usb-stick). The setting is useful when you have a place of your own to which you copy the lists.
-
-When the project fills these places, they will have a short note with its signature. It names the newest version, the checksum of every file and the versions that were taken back. The app believes only this note, never the place itself, and it never offers an older version.
+Starting from the next update after 4.8.0, when GitHub is silent, the app looks for a new version in those backup places too. Each place carries only a short note signed with the project's dedicated update key (separate from the server-list key). It names the newest version, the checksum of every file and piece, and the versions that were taken back. The app believes only this note, never the place itself, and it never offers an older or withdrawn version. If backup places are also blocked in your network, ask somebody who can open GitHub for the file, or pass it on [over Wi-Fi](#you-are-in-one-room-over-wi-fi) or [on a USB stick](#you-carry-it-on-a-usb-stick).
 
 - **On desktop:** open **How it works → Updates → Backup download places**, turn on the switch and optionally enter your own HTTPS address. Our lists from another address are accepted only with our signature. An update is accepted only with the signature of the project and the right SHA-256. A large file comes in pieces, each of them is checked, and a cut download goes on with the next piece. **Diagnostics** shows where the latest list and update came from (your own address is never written into a diagnostic package).
 - **On Android:** open **More → For experienced people → Update → More details → Backup download places**. The app turns to the places of the project only when GitHub does not answer, or when GitHub names a new version and does not give its file. It asks your own address at every check. A place that it asks sees your IP address. A place of the project is believed only with the signed note, and a file only with the signature of our app. The source of the latest server lists and updates appears on **Is everything all right** and in its plain-text report (without your own address).
@@ -107,7 +105,7 @@ The essential guides are built right into the program. Open **How it works → G
 
 - Search by title and heading in your language.
 - Links from the help tree and other built-in guides stay inside the program; links to pages outside it carry a small arrow and open on the website.
-- Press **Print** to print a guide or save it as PDF. Pictures are not stored inside the app and stay on the website.
+- Press “Print” to print a guide or save it as PDF. Pictures are not stored inside the app and stay on the website.
 - If a guide is not yet translated into your language, the program shows the English text with a short notice at the top.
 
 ## If it did not work

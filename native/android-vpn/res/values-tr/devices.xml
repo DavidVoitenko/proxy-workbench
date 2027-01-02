@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">Hangi cihaz için?</string>
+    <string name="give_phone">Telefon veya tablet</string>
+    <string name="give_box">TV, TV kutusu veya eski telefon</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">Bu cihazda yalnızca kendi türüne uygun dosya bulunur. Diğer dosya yaklaşık %1$s boyutundadır. Bir kez indirilir ve sonraki sürüme kadar burada kalır.</string>
+    <string name="give_other_get">Dosyayı indir</string>
+    <string name="give_other_offline">Şu an internet yok. Yalnızca cihazda hazır bulunan dosyayı paylaşabilirsiniz: “%1$s”.</string>
+    <string name="give_other_full">Bu dosya için cihazda %1$s boş alan gerekiyor.</string>
+    <string name="give_space">Diğer cihazda yaklaşık %1$s boş alan gerekiyor.</string>
+    <string name="page_app_other">Bu dosyayı yalnızca Android ilkinin uygun olmadığını veya okunamadığını söylerse alın.</string>
+    <string name="page_app_space">Yaklaşık %1$s boş alan gerekiyor.</string>
+    <string name="help_tree">Üç soruda yardım</string>
+    <string name="help_tree_hint">İnternetsiz çalışır</string>
+    <string name="help_tree_guide">Kılavuz yalnızca internet varken açılır.</string>
+    <string name="home_network_closed">Android bu uygulamanın Wi-Fi ağınızdaki cihazlara erişmesini engelliyor. Uygulama ayarlarını açıp İzinler → Yakındaki cihazlar → İzin ver yolunu izleyin. VPN bu izin olmadan da çalışır.</string>
+</resources>

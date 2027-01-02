@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">Código QR para configurar a VPN</string>
     <string name="beside_address">Endereço</string>
     <string name="beside_port">Porta</string>
+    <string name="beside_pac">Configuração automática (PAC)</string>
     <string name="beside_copy_hint">Toque para copiar</string>
     <string name="beside_steps_title">Em um aparelho sem câmera</string>
     <string name="beside_step_one">Abra as configurações de rede e conecte-se à mesma rede Wi-Fi ou ao ponto de acesso.</string>
@@ -39,6 +40,6 @@
     <string name="beside_short_on">Lig. · %1$s</string>
     <string name="beside_short_ask">Novo aparelho</string>
     <string name="beside_err_no_server">Conecte-se por um servidor primeiro.</string>
-    <string name="beside_err_no_wifi">Nenhum endereço de Wi-Fi local ou ponto de acesso encontrado.</string>
-    <string name="beside_err_port">Não foi possível abrir uma porta local. Tente de novo.</string>
+    <string name="beside_err_no_wifi">O celular não está no Wi-Fi e o ponto de acesso está desligado. Ligue um dos dois e tente de novo.</string>
+    <string name="beside_err_port">Não foi possível iniciar o compartilhamento. Tente de novo ou feche outros apps que compartilham a internet.</string>
 </resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">どの端末用ですか？</string>
+    <string name="give_phone">スマホまたはタブレット</string>
+    <string name="give_box">テレビ・TVボックス・古いスマホ</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">この端末には、同じ種類用のファイルしかありません。別の種類用は約 %1$s です。一度ダウンロードすると、次のバージョンまで残ります。</string>
+    <string name="give_other_get">ファイルをダウンロード</string>
+    <string name="give_other_offline">今はインターネットに接続していません。ここにあるファイル「%1$s」だけ渡せます。</string>
+    <string name="give_other_full">この端末に %1$s の空き容量が必要です。</string>
+    <string name="give_space">相手の端末に約 %1$s の空き容量が必要です。</string>
+    <string name="page_app_other">最初のファイルが合わない、または読み込めないとAndroidに表示されたときだけ、このファイルを使ってください。</string>
+    <string name="page_app_space">約 %1$s の空き容量が必要です。</string>
+    <string name="help_tree">3つの質問で解決</string>
+    <string name="help_tree_hint">インターネットなしで動作</string>
+    <string name="help_tree_guide">ガイドを開くにはインターネットが必要です。</string>
+    <string name="home_network_closed">このアプリが同じWi-Fi内の端末にアクセスできないよう、Androidが制限しています。アプリの設定を開き、「権限」→「付近のデバイス」→「許可」を選んでください。なくてもVPNは使えます。</string>
+</resources>

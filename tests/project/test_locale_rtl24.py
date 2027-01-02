@@ -100,7 +100,11 @@ const document = {
 const isReducedMotion = () => true, clamp = x => x;
 const getComputedStyle = () => ({borderRadius: '4px', getPropertyValue: () => ''});
 class HTMLElement {
-  constructor(lens) { this.classList = {contains: name => lens && name === 'pw-lens'}; }
+  constructor(lens, heading = false) {
+    this.heading = heading;
+    this.classList = {contains: name => lens && name === 'pw-lens'};
+  }
+  closest(selector) { return this.heading && selector === '#page-unblock > .page-heading' ? this : null; }
   getBoundingClientRect() { return {left: window.innerWidth - 100, top: 5, width: 80, height: 40}; }
 }
 createFocusRing(document, {alwaysShow: true});
@@ -110,6 +114,10 @@ window.innerWidth = 390;
 events.resize();
 assert.ok(edge > 0 && edge < 390);
 events.focusin({target: new HTMLElement(true)});
+assert.equal(edge, null);
+events.focusin({target: new HTMLElement(false)});
+assert.ok(edge > 0 && edge < 390);
+events.focusin({target: new HTMLElement(false, true)});
 assert.equal(edge, null);
 """)
         self.assertIn('.pw-lens:focus-visible::after', (UI / 'style.css').read_text(encoding='utf-8'))

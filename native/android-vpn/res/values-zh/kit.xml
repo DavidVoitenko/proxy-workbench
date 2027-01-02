@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">此文件来自开发者</string>
+    <string name="kit_whole">出行离线包完整无损</string>
+    <string name="kit_servers">%1$s，收集于 %2$s</string>
+    <string name="kit_servers_old">此文件中的服务器已超过三天，大多数已无法使用，因此未予添加。</string>
+    <string name="kit_clock">这部手机的日期早于这些服务器的收集日期。请校准时间后重新打开文件。</string>
+    <string name="kit_withdrawn">开发者已撤回此版本，请勿安装。</string>
+    <string name="kit_computers">电脑版安装包。请在电脑上用同一程序打开此文件。</string>
+    <string name="kit_foreign">此文件并非来自开发者，或已被他人修改。未从中读取任何内容。</string>
+</resources>

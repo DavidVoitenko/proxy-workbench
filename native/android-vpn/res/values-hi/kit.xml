@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">यह फ़ाइल डेवलपर की है</string>
+    <string name="kit_whole">यात्रा किट सही-सलामत है</string>
+    <string name="kit_servers">%1$s, इकट्ठा किए गए %2$s</string>
+    <string name="kit_servers_old">इस फ़ाइल के सर्वर तीन दिन से पुराने हैं। ज़्यादातर अब काम नहीं करते, इसलिए जोड़े नहीं जा रहे।</string>
+    <string name="kit_clock">इस फ़ोन की तारीख इन सर्वरों के इकट्ठा किए जाने के दिन से पहले की है। घड़ी ठीक करें और फ़ाइल फिर खोलें।</string>
+    <string name="kit_withdrawn">डेवलपर ने यह वर्शन वापस ले लिया है। इसे इंस्टॉल न करें।</string>
+    <string name="kit_computers">कंप्यूटर के लिए इंस्टॉलर। यह फ़ाइल वहाँ उसी प्रोग्राम में खोलें।</string>
+    <string name="kit_foreign">यह फ़ाइल डेवलपर की नहीं है, या किसी ने इसे बदल दिया है। इससे कुछ नहीं लिया गया।</string>
+</resources>

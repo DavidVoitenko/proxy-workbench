@@ -9,9 +9,9 @@
     <string name="task_video">ویڈیو</string>
     <string name="task_video_hint">پہلے تیز رفتار اور مستحکم سرور</string>
     <string name="task_calls">کالز</string>
-    <string name="task_calls_hint">UDP چلتا ہو، کم اور ہموار تاخیر</string>
+    <string name="task_calls_hint">کم اور ہموار تاخیر کے ساتھ صاف کالز</string>
     <string name="task_games">گیمز</string>
-    <string name="task_games_hint">سب سے کم تاخیر اور سرور کے ذریعے UDP</string>
+    <string name="task_games_hint">آن لائن گیمز کے لیے تیز ترین جواب</string>
     <string name="task_ai">مصنوعی ذہانت</string>
     <string name="task_ai_hint">آپ کی منتخب مصنوعی ذہانت کی سروسز کے لیے قابل قبول سرور</string>
     <string name="task_for_video">ویڈیو کے لیے</string>

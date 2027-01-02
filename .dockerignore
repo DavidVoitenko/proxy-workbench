@@ -147,9 +147,15 @@ proxy_workbench/unblock/service/checkup/**
 !proxy_workbench/unblock/service/controls/
 proxy_workbench/unblock/service/controls/**
 !proxy_workbench/unblock/service/controls/*.py
+!proxy_workbench/unblock/service/incoming/
+proxy_workbench/unblock/service/incoming/**
+!proxy_workbench/unblock/service/incoming/*.py
 !proxy_workbench/unblock/service/one_site/
 proxy_workbench/unblock/service/one_site/**
 !proxy_workbench/unblock/service/one_site/*.py
+!proxy_workbench/unblock/service/quality/
+proxy_workbench/unblock/service/quality/**
+!proxy_workbench/unblock/service/quality/*.py
 !proxy_workbench/unblock/sharing/
 proxy_workbench/unblock/sharing/**
 !proxy_workbench/unblock/sharing/*.py

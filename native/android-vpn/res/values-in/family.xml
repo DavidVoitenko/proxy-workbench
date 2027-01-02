@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">Keluarga dan teman</string>
-    <string name="family_share">Bagikan server yang ditemukan lewat Wi-Fi rumah</string>
+    <string name="family_share">Bagikan server gratis lewat Wi-Fi rumah</string>
     <string name="family_local">Gunakan hanya di Wi-Fi Anda sendiri. Kedua perangkat harus mengizinkan server publik. Data dikirim langsung lewat Wi-Fi di luar VPN. Server pribadi tidak ikut dikirim.</string>
     <string name="family_how">Bagikan daftar berisi hingga 8 server publik yang lolos pemeriksaan dalam 24 jam terakhir. Akses berlaku 5 menit. Masukkan kode sekali pakai hanya di perangkat Anda yang lain.</string>
     <string name="family_offer">Bagikan sekali</string>

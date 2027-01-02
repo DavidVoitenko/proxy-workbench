@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">WARP qeydiyyatınız əvvəllər birbaşa yaradılıb, buna görə Cloudflare onu ünvanınızla birlikdə görüb. Onu silin və server vasitəsilə yenidən qeydiyyatdan keçin.</string>
     <string name="seal_reregister">Server vasitəsilə yenidən qeydiyyatdan keç</string>
     <string name="seal_reregistered">Server vasitəsilə yeni qeydiyyat yaradıldı.</string>
-    <string name="seal_reregister_fail">Hazırda server vasitəsilə qeydiyyatdan keçmək mümkün olmadı. Sonra yenidən cəhd edin.</string>
+    <string name="seal_reregister_fail">Server vasitəsilə qeydiyyatdan keçmək olmadı. VPN-in aktiv olduğunu və işlədiyini yoxlayın, sonra yenidən cəhd edin.</string>
     <string name="seal_all_sites">Qapalı qorumada bütün saytlar VPN-dən keçir. Yalnız bloklanmış saytları yönləndirmək üçün əvvəl Standart qorumanı seçin.</string>
     <string name="seal_only_sealed">Qapalı qoruma yalnız arxasında Cloudflare olan serverdən istifadə edir. Əvvəl Standart qorumanı seçin.</string>
     <string name="seal_games">Qapalı qoruma aktiv olduqda əlçatan deyil.</string>

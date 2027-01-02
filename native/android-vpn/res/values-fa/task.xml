@@ -9,9 +9,9 @@
     <string name="task_video">ویدیو</string>
     <string name="task_video_hint">اولویت با سرعت بارگیری بیشتر و سرورهای پایدارتر</string>
     <string name="task_calls">تماس‌ها</string>
-    <string name="task_calls_hint">UDP برقرار است، تأخیر کم و یکنواخت</string>
+    <string name="task_calls_hint">تماس‌های شفاف با تأخیر کم و یکنواخت</string>
     <string name="task_games">بازی‌ها</string>
-    <string name="task_games_hint">کمترین تأخیر و UDP از راه سرور</string>
+    <string name="task_games_hint">سریع‌ترین پاسخ برای بازی‌های آنلاین</string>
     <string name="task_ai">هوش مصنوعی</string>
     <string name="task_ai_hint">سروری که سرویس‌های هوش مصنوعی انتخابی شما می‌پذیرند</string>
     <string name="task_for_video">برای ویدیو</string>

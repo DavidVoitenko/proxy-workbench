@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">কোন ডিভাইসের জন্য?</string>
+    <string name="give_phone">ফোন বা ট্যাবলেট</string>
+    <string name="give_box">টিভি, টিভি বক্স বা পুরোনো ফোন</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">এই ডিভাইসে শুধু নিজের ধরনের ফাইল আছে। অন্যটির আকার প্রায় %1$s। এটি একবার ডাউনলোড হয়ে পরের সংস্করণ পর্যন্ত এখানে থাকবে।</string>
+    <string name="give_other_get">ফাইল ডাউনলোড করুন</string>
+    <string name="give_other_offline">এখন ইন্টারনেট নেই। শুধু এখানে থাকা ফাইলটিই দিতে পারবেন: “%1$s”।</string>
+    <string name="give_other_full">এই ডিভাইসে ফাইলটির জন্য %1$s খালি জায়গা দরকার।</string>
+    <string name="give_space">অন্য ডিভাইসে প্রায় %1$s খালি জায়গা দরকার।</string>
+    <string name="page_app_other">Android যদি জানায় প্রথম ফাইলটি মানানসই নয় বা পড়া যাচ্ছে না, শুধু তখনই এটি নিন।</string>
+    <string name="page_app_space">প্রায় %1$s খালি জায়গা দরকার।</string>
+    <string name="help_tree">তিন প্রশ্নে সাহায্য</string>
+    <string name="help_tree_hint">ইন্টারনেট ছাড়াই কাজ করে</string>
+    <string name="help_tree_guide">নির্দেশিকাটি শুধু ইন্টারনেট থাকলে খোলে।</string>
+    <string name="home_network_closed">Android আপনার Wi-Fi-এর ডিভাইসগুলো থেকে এই অ্যাপকে দূরে রাখছে। অ্যাপের সেটিংস খুলুন, তারপর “অনুমতি” → “কাছাকাছি ডিভাইস” → “অনুমতি দিন” বাছুন। এটি ছাড়াও VPN কাজ করে।</string>
+</resources>

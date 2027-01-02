@@ -105,7 +105,7 @@ open:
   ways:
     heading: "상황에 맞는 방법"
     tv_title: "TV, 게임기, 공유기"
-    tv_text: "Android TV, Google TV, Fire TV에는 앱을 바로 설치해 리모컨으로 조작해요. PlayStation과 Switch는 휴대전화나 컴퓨터에서 VPN을 공유해 쓰고, Xbox는 Windows 핫스팟이나 케이블로 연결해요. Apple TV, Samsung, LG TV는 공유기, 화면 미러링, HDMI 케이블을 이용하세요."
+    tv_text: "Android TV, Google TV, Fire TV에는 앱을 바로 설치해 리모컨으로 조작해요. PlayStation과 Switch는 휴대전화나 컴퓨터에서 VPN을 공유해 쓰고, Xbox는 Windows 핫스팟이나 케이블로 연결해요. tvOS 17이 설치된 Apple TV는 무료 sing-box와 iPhone이나 iPad로 VPN을 켜세요. Samsung, LG TV는 공유기, 화면 미러링, HDMI 케이블을 이용하세요."
     tv_cta_android: "Android TV 안내"
     tv_cta_other: "TV·게임기·공유기"
     items:
@@ -339,7 +339,7 @@ download:
     appimage_arm: "ARM64용 AppImage"
     wheel: "Python 패키지"
     packages_text: "Debian, Ubuntu, Mint, Kali에서는 .deb 파일을, Fedora와 openSUSE에서는 .rpm 파일을 받으세요. 두 번 클릭해서 열면 메뉴에 추가되며 다른 앱처럼 삭제할 수 있습니다."
-    wheel_text: "패키지에는 Python 3.11 이상이 필요해요. 가상 환경에 설치한 다음 `proxy-workbench`를 실행하세요."
+    wheel_text: ".whl 패키지에는 Python 3.11 이상이 필요해요. 가상 환경에 설치한 다음 `proxy-workbench`를 실행하세요."
     setup: "설치 명령"
     setup_path: manual
     setup_anchor: install

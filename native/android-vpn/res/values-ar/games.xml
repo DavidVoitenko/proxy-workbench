@@ -26,4 +26,5 @@
     <string name="games_honest_ping">نادرًا ما يخفض VPN زمن الاستجابة. يفيد عندما تُحجب لعبة أو خوادمها.</string>
     <string name="games_honest_own">تتغير الخوادم المجانية كثيرًا. الخادم الخاص أكثر استقرارًا للعب الطويل.</string>
     <string name="games_own_hint">أكثر استقرارًا للعب الطويل</string>
+    <string name="games_shows_address">ستتصل جميع التطبيقات الأخرى بالإنترنت مباشرةً، وسترى المواقع عنوانك الحقيقي. هل تريد إبقاء VPN للعبة فقط؟</string>
 </resources>

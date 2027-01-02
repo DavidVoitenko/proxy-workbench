@@ -282,7 +282,7 @@ async def _check_calls_on(node, port, login, specs, timeout=3.0, line=None):
 
 def _beside_calls(session, nodes, specs, required_sites, stopped):
     """Test call UDP/STUN + signaling + required sites on guest candidates without touching traffic."""
-    from ..test_call import own_line
+    from ..quality.test_call import own_line
     lines = {node.key: own_line() for node in nodes}
 
     async def check(rows):

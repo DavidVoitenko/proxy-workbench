@@ -242,7 +242,7 @@ Endpoint = 203.0.113.22:51822
                 self._assert_no_secrets(reply, PRIV_KEY, PUB_KEY, PSK_KEY, PRIV_KEY_2, PUB_KEY_2)
 
     def test_unexpected_error_does_not_log_keys(self):
-        with mock.patch('proxy_workbench.unblock.service.wireguard_conf._parse_conf',
+        with mock.patch('proxy_workbench.unblock.service.incoming.wireguard_conf._parse_conf',
                         side_effect=RuntimeError(WG_CONF)), \
                 self.assertLogs('proxy_workbench.unblock', 'WARNING') as logs:
             _, reply = self.send({'action': 'wireguard.preview', 'text': WG_CONF, 'name': 'boom.conf'})

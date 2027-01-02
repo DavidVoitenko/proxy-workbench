@@ -7270,7 +7270,9 @@
       "post": {
         "operationId": "checks.plan",
         "summary": "preview a private search using local measurements",
-        "tags": ["checks"],
+        "tags": [
+          "checks"
+        ],
         "parameters": [],
         "responses": {
           "200": {
@@ -7280,11 +7282,97 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "plan_id", "as_of", "expires_at", "members", "excluded", "selected",
-                    "evidence", "already_satisfied", "missing", "needs_measurement",
-                    "minimum_new_passes", "candidate_shortfall", "budget"
+                    "plan_id",
+                    "as_of",
+                    "expires_at",
+                    "members",
+                    "excluded",
+                    "selected",
+                    "evidence",
+                    "already_satisfied",
+                    "missing",
+                    "needs_measurement",
+                    "minimum_new_passes",
+                    "candidate_shortfall",
+                    "budget"
                   ],
                   "properties": {
+                    "plan_id": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{48}$"
+                    },
+                    "as_of": {
+                      "type": "number"
+                    },
+                    "expires_at": {
+                      "type": "number"
+                    },
+                    "members": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "excluded": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "selected": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "evidence": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "already_satisfied": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "missing": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "needs_measurement": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "minimum_new_passes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "candidate_shortfall": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "budget": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    },
+                    "advance_from": {
+                      "type": "string",
+                      "pattern": "^job-[0-9a-f]{16}$"
+                    },
+                    "carried": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "queue_want": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "budget_remaining": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    },
                     "region": {
                       "type": "object",
                       "required": [
@@ -7298,57 +7386,95 @@
                         "warning"
                       ],
                       "properties": {
-                        "country": {"type": "string", "pattern": "^[A-Z]{2}$"},
-                        "revision": {"type": "integer"},
-                        "publisher_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-                        "release_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-                        "expires_at": {"type": "integer"},
+                        "country": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{2}$"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "publisher_sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "release_sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "expires_at": {
+                          "type": "integer"
+                        },
                         "options": {
                           "type": "object",
-                          "required": ["workers", "rate", "timeout", "max_bytes", "request_profile"],
+                          "required": [
+                            "workers",
+                            "rate",
+                            "timeout",
+                            "max_bytes",
+                            "request_profile"
+                          ],
                           "properties": {
-                            "workers": {"type": "integer"},
-                            "rate": {"type": "integer"},
-                            "timeout": {"type": "number"},
-                            "max_bytes": {"type": "integer"},
-                            "request_profile": {"type": "string"}
+                            "workers": {
+                              "type": "integer"
+                            },
+                            "rate": {
+                              "type": "integer"
+                            },
+                            "timeout": {
+                              "type": "number"
+                            },
+                            "max_bytes": {
+                              "type": "integer"
+                            },
+                            "request_profile": {
+                              "type": "string"
+                            }
                           }
                         },
                         "effective": {
                           "type": "object",
-                          "required": ["workers", "rate", "timeout", "max_bytes", "request_profile"],
+                          "required": [
+                            "workers",
+                            "rate",
+                            "timeout",
+                            "max_bytes",
+                            "request_profile"
+                          ],
                           "properties": {
-                            "workers": {"type": "integer"},
-                            "rate": {"type": "integer"},
-                            "timeout": {"type": "number"},
-                            "max_bytes": {"type": "integer"},
-                            "request_profile": {"type": "string"}
+                            "workers": {
+                              "type": "integer"
+                            },
+                            "rate": {
+                              "type": "integer"
+                            },
+                            "timeout": {
+                              "type": "number"
+                            },
+                            "max_bytes": {
+                              "type": "integer"
+                            },
+                            "request_profile": {
+                              "type": "string"
+                            }
                           }
                         },
                         "warning": {
                           "type": "object",
-                          "required": ["en", "ru"],
-                          "properties": {"en": {"type": "string"}, "ru": {"type": "string"}}
+                          "required": [
+                            "en",
+                            "ru"
+                          ],
+                          "properties": {
+                            "en": {
+                              "type": "string"
+                            },
+                            "ru": {
+                              "type": "string"
+                            }
+                          }
                         }
                       }
-                    },
-                    "plan_id": {"type": "string", "pattern": "^[a-f0-9]{48}$"},
-                    "as_of": {"type": "number"},
-                    "expires_at": {"type": "number"},
-                    "members": {"type": "integer", "minimum": 0},
-                    "excluded": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
-                    "selected": {"type": "integer", "minimum": 0},
-                    "evidence": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
-                    "already_satisfied": {"type": "integer", "minimum": 0},
-                    "missing": {"type": "integer", "minimum": 0},
-                    "needs_measurement": {"type": "integer", "minimum": 0},
-                    "minimum_new_passes": {"type": "integer", "minimum": 0},
-                    "candidate_shortfall": {"type": "integer", "minimum": 0},
-                    "advance_from": {"type": "string", "pattern": "^job-[0-9a-f]{16}$"},
-                    "queue_want": {"type": "integer", "minimum": 0},
-                    "carried": {"type": "integer", "minimum": 0},
-                    "budget_remaining": {"type": "object", "additionalProperties": {"type": "number"}},
-                    "budget": {"type": "object", "additionalProperties": {"type": "number"}}
+                    }
                   }
                 }
               }
@@ -7356,38 +7482,90 @@
           },
           "400": {
             "description": "documented error with a stable E_* code",
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
             "description": "documented error with a stable E_* code",
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "403": {
             "description": "documented error with a stable E_* code",
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "404": {
             "description": "documented error with a stable E_* code",
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "409": {
             "description": "documented error with a stable E_* code",
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "413": {
             "description": "documented error with a stable E_* code",
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
             "description": "documented error with a stable E_* code",
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "503": {
             "description": "documented error with a stable E_* code",
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
-        "security": [{"bearerKey": []}],
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -7399,43 +7577,142 @@
                   "region": {
                     "type": "object",
                     "properties": {
-                      "country": {"type": "string", "description": "required", "maxLength": 2, "pattern": "^[A-Za-z]{2}$"},
-                      "revision": {"type": "integer", "description": "required", "minimum": 1, "maximum": 9007199254740991}
+                      "country": {
+                        "type": "string",
+                        "description": "required",
+                        "maxLength": 2,
+                        "pattern": "^[A-Za-z]{2}$"
+                      },
+                      "revision": {
+                        "type": "integer",
+                        "description": "required",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      }
                     },
                     "additionalProperties": false,
-                    "required": ["country", "revision"],
+                    "required": [
+                      "country",
+                      "revision"
+                    ],
                     "description": "Installed check limits only. Independent of the countries filter."
                   },
-                  "advance_from": {"type": "string", "maxLength": 20, "pattern": "^job-[0-9a-f]{16}$", "description": "Last completed private queue. Repeat the original plan options. Requires jobs.read, a new preview and confirmation. Shares the original budget."},
-                  "private_find": {"type": "boolean", "enum": [true]},
-                  "no_sources": {"type": "boolean", "enum": [true]},
-                  "collection_id": {"type": "string", "maxLength": 128},
-                  "profile_id": {"type": "string", "maxLength": 128},
-                  "profile_revision": {"type": "integer", "minimum": 1, "maximum": 2147483647},
-                  "want": {"type": "integer", "minimum": 1, "maximum": 1000},
-                  "countries": {"type": "string", "maxLength": 512},
-                  "protocol": {"type": "string", "enum": ["all", "http", "https", "socks4", "socks5"], "maxLength": 4096},
-                  "workers": {"type": "integer", "minimum": 1, "maximum": 64},
-                  "rate": {"type": "integer", "minimum": 1, "maximum": 100},
-                  "max_seconds": {"type": "integer", "minimum": 1, "maximum": 86400},
+                  "advance_from": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "pattern": "^job-[0-9a-f]{16}$",
+                    "description": "Last completed private queue. Repeat the original plan options. Requires jobs.read, a new preview and confirmation. Shares the original budget."
+                  },
+                  "private_find": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "no_sources": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "collection_id": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "profile_id": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "profile_revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "want": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000
+                  },
+                  "countries": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "http",
+                      "https",
+                      "socks4",
+                      "socks5"
+                    ],
+                    "maxLength": 4096
+                  },
+                  "workers": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 64
+                  },
+                  "rate": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "max_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400
+                  },
                   "budget": {
                     "type": "object",
                     "properties": {
-                      "max_items": {"type": "integer", "minimum": 1, "maximum": 5000},
-                      "max_requests": {"type": "integer", "minimum": 1, "maximum": 1000000},
-                      "max_bytes": {"type": "integer", "minimum": 1, "maximum": 1073741824},
-                      "max_seconds": {"type": "integer", "minimum": 1, "maximum": 86400}
+                      "max_items": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5000
+                      },
+                      "max_requests": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000
+                      },
+                      "max_bytes": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1073741824
+                      },
+                      "max_seconds": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 86400
+                      }
                     },
                     "additionalProperties": false
                   }
                 },
-                "required": ["private_find", "no_sources", "collection_id", "profile_id", "profile_revision", "want"],
+                "required": [
+                  "private_find",
+                  "no_sources",
+                  "collection_id",
+                  "profile_id",
+                  "profile_revision",
+                  "want"
+                ],
                 "dependentSchemas": {
                   "region": {
                     "properties": {
-                      "want": {"maximum": 500},
+                      "want": {
+                        "maximum": 500
+                      },
                       "advance_from": false,
-                      "budget": {"properties": {"max_items": {"maximum": 500, "default": 500}}}
+                      "budget": {
+                        "properties": {
+                          "max_items": {
+                            "maximum": 500,
+                            "default": 500
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -7475,22 +7752,58 @@
                   "properties": {
                     "region": {
                       "type": "object",
-                      "required": ["country", "revision", "publisher_sha256", "release_sha256", "expires_at", "options"],
+                      "required": [
+                        "country",
+                        "revision",
+                        "publisher_sha256",
+                        "release_sha256",
+                        "expires_at",
+                        "options"
+                      ],
                       "properties": {
-                        "country": {"type": "string", "pattern": "^[A-Z]{2}$"},
-                        "revision": {"type": "integer"},
-                        "publisher_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-                        "release_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-                        "expires_at": {"type": "integer"},
+                        "country": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{2}$"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "publisher_sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "release_sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "expires_at": {
+                          "type": "integer"
+                        },
                         "options": {
                           "type": "object",
-                          "required": ["workers", "rate", "timeout", "max_bytes", "request_profile"],
+                          "required": [
+                            "workers",
+                            "rate",
+                            "timeout",
+                            "max_bytes",
+                            "request_profile"
+                          ],
                           "properties": {
-                            "workers": {"type": "integer"},
-                            "rate": {"type": "integer"},
-                            "timeout": {"type": "number"},
-                            "max_bytes": {"type": "integer"},
-                            "request_profile": {"type": "string"}
+                            "workers": {
+                              "type": "integer"
+                            },
+                            "rate": {
+                              "type": "integer"
+                            },
+                            "timeout": {
+                              "type": "number"
+                            },
+                            "max_bytes": {
+                              "type": "integer"
+                            },
+                            "request_profile": {
+                              "type": "string"
+                            }
                           }
                         }
                       }
@@ -7584,17 +7897,6 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
-                  "region": {
-                    "type": "object",
-                    "properties": {
-                      "country": {"type": "string", "description": "required", "maxLength": 2, "pattern": "^[A-Za-z]{2}$"},
-                      "revision": {"type": "integer", "description": "required", "minimum": 1, "maximum": 9007199254740991}
-                    },
-                    "additionalProperties": false,
-                    "required": ["country", "revision"],
-                    "description": "Installed check limits only. Independent of the countries filter."
-                  },
-                  "confirm_region": {"type": "boolean", "const": true},
                   "collection_id": {
                     "type": "string",
                     "maxLength": 128
@@ -7701,6 +8003,33 @@
                   "reuse_fresh": {
                     "type": "boolean"
                   },
+                  "region": {
+                    "type": "object",
+                    "properties": {
+                      "country": {
+                        "type": "string",
+                        "description": "required",
+                        "maxLength": 2,
+                        "pattern": "^[A-Za-z]{2}$"
+                      },
+                      "revision": {
+                        "type": "integer",
+                        "description": "required",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "country",
+                      "revision"
+                    ],
+                    "description": "Installed check limits only. Independent of the countries filter."
+                  },
+                  "confirm_region": {
+                    "type": "boolean",
+                    "const": true
+                  },
                   "local_input_ids": {
                     "type": "array",
                     "maxItems": 128,
@@ -7715,13 +8044,18 @@
                   "require_robots": {
                     "type": "boolean"
                   },
-                  "advance_from": {"type": "string", "maxLength": 20, "pattern": "^job-[0-9a-f]{16}$", "description": "Last completed private queue. Repeat the original plan options. Requires jobs.read, a new preview and confirmation. Shares the original budget."},
                   "private_find": {
                     "type": "boolean"
                   },
                   "plan_id": {
                     "type": "string",
                     "maxLength": 48
+                  },
+                  "advance_from": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "pattern": "^job-[0-9a-f]{16}$",
+                    "description": "Last completed private queue. Repeat the original plan options. Requires jobs.read, a new preview and confirmation. Shares the original budget."
                   },
                   "confirm_plan": {
                     "type": "boolean"
@@ -7760,13 +8094,30 @@
                 "dependentSchemas": {
                   "region": {
                     "properties": {
-                      "want": {"maximum": 500},
+                      "want": {
+                        "maximum": 500
+                      },
                       "advance_from": false,
-                      "budget": {"properties": {"max_items": {"maximum": 500, "default": 500}}},
-                      "private_find": {"const": true},
-                      "no_sources": {"const": true},
-                      "confirm_plan": {"const": true},
-                      "plan_id": {"pattern": "^[a-f0-9]{48}$"},
+                      "budget": {
+                        "properties": {
+                          "max_items": {
+                            "maximum": 500,
+                            "default": 500
+                          }
+                        }
+                      },
+                      "private_find": {
+                        "const": true
+                      },
+                      "no_sources": {
+                        "const": true
+                      },
+                      "confirm_plan": {
+                        "const": true
+                      },
+                      "plan_id": {
+                        "pattern": "^[a-f0-9]{48}$"
+                      },
                       "require_robots": false,
                       "local_input_ids": false
                     },
@@ -7783,7 +8134,11 @@
                     ]
                   }
                 },
-                "dependentRequired": {"confirm_region": ["region"]}
+                "dependentRequired": {
+                  "confirm_region": [
+                    "region"
+                  ]
+                }
               }
             }
           }
@@ -12223,6 +12578,21 @@
                   "minimum": 1,
                   "maximum": 100
                 },
+                "country": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "protocol": {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "http",
+                    "https",
+                    "socks4",
+                    "socks5"
+                  ],
+                  "maxLength": 4096
+                },
                 "collection_id": {
                   "type": "string",
                   "maxLength": 128
@@ -12350,6 +12720,21 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 1000
+                },
+                "country": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "protocol": {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "http",
+                    "https",
+                    "socks4",
+                    "socks5"
+                  ],
+                  "maxLength": 4096
                 },
                 "collection_id": {
                   "type": "string",

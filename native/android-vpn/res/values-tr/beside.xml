@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">VPN kurulumu için QR kodu</string>
     <string name="beside_address">Adres</string>
     <string name="beside_port">Bağlantı noktası</string>
+    <string name="beside_pac">Otomatik kurulum (PAC)</string>
     <string name="beside_copy_hint">Kopyalamak için dokunun</string>
     <string name="beside_steps_title">Kamerasız bir cihazda</string>
     <string name="beside_step_one">Ağ ayarlarını açıp aynı Wi-Fi ağına veya erişim noktasına bağlanın.</string>
@@ -39,6 +40,6 @@
     <string name="beside_short_on">Açık · %1$s</string>
     <string name="beside_short_ask">Yeni cihaz</string>
     <string name="beside_err_no_server">Önce sunucuya bağlanın.</string>
-    <string name="beside_err_no_wifi">Yerel Wi-Fi veya erişim noktası adresi bulunamadı.</string>
-    <string name="beside_err_port">Yerel bağlantı noktası açılamadı. Yeniden deneyin.</string>
+    <string name="beside_err_no_wifi">Telefon Wi-Fi’ye bağlı değil ve erişim noktası kapalı. Birini açıp yeniden deneyin.</string>
+    <string name="beside_err_port">Paylaşım başlatılamadı. Yeniden deneyin veya internet paylaşan diğer uygulamaları kapatın.</string>
 </resources>

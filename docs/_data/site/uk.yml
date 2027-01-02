@@ -106,7 +106,7 @@ open:
   ways:
     heading: "Для вашого випадку"
     tv_title: "Телевізор, приставка або роутер"
-    tv_text: "На Android TV, Google TV і Fire TV застосунок встановлюється просто на телевізор і керується пультом. На PlayStation і Switch VPN можна роздати з телефона чи комп’ютера; для Xbox потрібна точка доступу Windows або кабель; для Apple TV, Samsung і LG — роутер, дублювання екрана або кабель HDMI."
+    tv_text: "На Android TV, Google TV і Fire TV застосунок встановлюється просто на телевізор і керується пультом. На PlayStation і Switch VPN можна роздати з телефона чи комп’ютера; для Xbox потрібна точка доступу Windows або кабель; на Apple TV з tvOS 17 VPN вмикається через безкоштовний sing-box з iPhone або iPad; для Samsung і LG підійде роутер, дублювання екрана або кабель HDMI."
     tv_cta_android: "Інструкція: Android TV"
     tv_cta_other: "ТБ, приставка й роутер"
     items:
@@ -340,7 +340,7 @@ download:
     appimage_arm: "AppImage для ARM64"
     wheel: "Пакет Python"
     packages_text: "Для Debian, Ubuntu, Mint і Kali візьміть файл .deb, для Fedora й openSUSE файл .rpm. Відкрийте його подвійним клацанням: застосунок з’явиться в меню, і видалити його можна як будь-який інший."
-    wheel_text: "Пакету потрібен Python 3.11 або новіший. Встановіть його у віртуальне середовище, а потім запустіть `proxy-workbench`."
+    wheel_text: "Пакету .whl потрібен Python 3.11 або новіший. Встановіть його у віртуальне середовище, а потім запустіть `proxy-workbench`."
     setup: "Команди для встановлення"
     setup_path: manual
     setup_anchor: install

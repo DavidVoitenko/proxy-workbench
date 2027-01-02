@@ -26,4 +26,6 @@
     <string name="card_open">Quelloffen auf GitHub</string>
     <string name="card_mine">Mein VPN gerade: %1$s</string>
     <string name="card_about">Proxy Workbench: kostenloses VPN und Proxys, quelloffen</string>
+    <string name="card_not_saved">Das Bild wurde nicht gespeichert. Prüfen Sie den freien Speicher und versuchen Sie es erneut.</string>
+    <string name="card_wait">Das Bild ist noch nicht fertig.</string>
 </resources>

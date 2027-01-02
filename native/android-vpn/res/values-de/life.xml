@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>Öffnen Sie in der App-Info von Workbench VPN „Akku“ und wählen Sie „Nicht eingeschränkt“.</item>
+        <item>Öffnen Sie in den Einstellungen „Akku“ → „Grenzen der Hintergrundnutzung“. Entfernen Sie Workbench VPN aus „Apps im Standby“ und „Apps im tiefen Standby“ und fügen Sie es, falls vorhanden, zu „Nie im Standby befindliche Apps“ hinzu.</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>Öffnen Sie in den App-Infos von Workbench VPN „Energiesparmodus“ und wählen Sie „Keine Beschränkungen“.</item>
+        <item>Öffnen Sie in den Einstellungen Apps → Berechtigungen → Autostart im Hintergrund und erlauben Sie Workbench VPN. Bei manchen Handys finden Sie dies in den App-Berechtigungen oder unter Sicherheit → Autostart.</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>Öffnen Sie in den Einstellungen „Akku“ → „App-Start“. Suchen Sie Workbench VPN und schalten Sie die automatische Verwaltung nur für diese App aus.</item>
+        <item>Erlauben Sie unter „Manuell verwalten“ die Punkte „Auto-Start“, „Sekundärer Start“ und „Im Hintergrund ausführen“.</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>Öffnen Sie in der App-Info von Workbench VPN „Akkunutzung“ und erlauben Sie die Hintergrundaktivität.</item>
+        <item>Falls in der App-Info oder unter „Apps“ der Punkt „Autostart“ erscheint, erlauben Sie ihn für Workbench VPN.</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>Öffnen Sie in den Einstellungen Akku → Verwaltung des Hintergrundstromverbrauchs. Wählen Sie Workbench VPN und erlauben Sie die Hintergrundnutzung.</item>
+        <item>Suchen Sie in den Einstellungen „Autostart“ und erlauben Sie Workbench VPN. Auf älteren Handys: iManager → App-Manager.</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>Öffnen Sie in der App-Info von Workbench VPN „Akkunutzung“ und erlauben Sie die Hintergrundaktivität.</item>
+        <item>Öffnen Sie in älteren Versionen „Akku“ → „Akku-Optimierung“ → „Alle Apps“. Wählen Sie Workbench VPN und tippen Sie auf „Nicht optimieren“.</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>Öffnen Sie in der App-Info von Workbench VPN „Akku“ und erlauben Sie die Hintergrundnutzung. Wählen Sie, falls verfügbar, „Uneingeschränkt“.</item>
+        <item>Öffnen Sie auf älteren Handys unten „Akku-Einstellungen“. Wählen Sie „Alle Apps“ → Workbench VPN → „Nicht optimieren“.</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>Die Benachrichtigung zeigt den VPN-Status. Wenn Sie das App-Fenster schließen, läuft das VPN meist weiter.</item>
+        <item>Stoppt oder aktualisiert Android die App, stellt sie möglichst die vorige Verbindung wieder her. Entsperren Sie nach einem Neustart zuerst das Handy. Ein privater Pool braucht jedes Mal Ihre Bestätigung.</item>
+        <item>Manche Handys stoppen die App trotzdem. Öffnen Sie sie nach „Beenden erzwingen“ erneut. Bei der Wiederherstellung kann Datenverkehr am VPN vorbeigehen, wenn „Verbindungen ohne VPN blockieren“ aus ist.</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>Start-Verknüpfung hinzufügen</item>
+        <item>Startet die gespeicherte Verbindung. Ein zweites Tippen öffnet die App. Zum Entfernen gedrückt halten.</item>
+        <item>Dieser Startbildschirm lässt keine Verknüpfung zu. Versuchen Sie das Widget.</item>
+    </string-array>
+</resources>

@@ -249,7 +249,7 @@ class OfferTests(unittest.TestCase):
         def measured(url, limit_bytes, timeout):
             self.assertLessEqual((limit_bytes, timeout), (512_000, 3))
             return int(url.partition('guest:')[2].partition('@')[0])
-        self.enterContext(mock.patch('proxy_workbench.unblock.service.purpose.measure_video', measured))
+        self.enterContext(mock.patch('proxy_workbench.unblock.service.quality.purpose.measure_video', measured))
 
     def test_a_slow_server(self):
         session = Session(dict(slow=400, other=9000, best=20000, forbidden=90000))

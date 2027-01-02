@@ -18,7 +18,7 @@ class BusyFolder(unittest.TestCase):
         self.addCleanup(fixture.close)
         with exclusive_lock(home / 'workbench.lock'):
             reply = fixture.client.post('/api/collections', json=dict(name='Mine'))
-        self.assertEqual((reply.status_code, reply.json()), (409, dict(error='Данные уже используются другим процессом.')))
+        self.assertEqual((reply.status_code, reply.json()), (409, dict(code='busy', error='Данные уже используются другим процессом.')))
         self.assertEqual(fixture.client.post('/api/collections', json=dict(name='Mine')).status_code, 200)
 
 

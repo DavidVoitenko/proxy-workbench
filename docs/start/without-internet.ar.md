@@ -17,6 +17,13 @@ order: 15
 
 **الزر الذي تحتاج إليه: مشاركة التطبيق**
 
+
+## ملف `.pwpack` والأماكن الاحتياطية للتحديث
+
+بدءًا من التحديث التالي بعد 4.8.0، ينشر المشروع بداية الملف الموقّع (`one/head`) وقائمة الخوادم (`one/fresh.txt`) في فرع `spare`. يمكن لأي شخص يفتح GitHub تجميع ملف `.pwpack` الكامل بالأمر `python -m proxy_workbench.delivery.offline_pack make --output proxy-workbench.pwpack --allow-network` (ويُفتح على الكمبيوتر من **الإنترنت** وعلى Android من **المزيد ← مساعدة ← تلقّيت ملفًا**).
+
+عند تفعيل **الأماكن الاحتياطية للتنزيل**، يبحث التطبيق عند تعذّر GitHub عن تحديثات موقّعة بمفتاح المشروع المنفصل في `raw.githubusercontent.com` و`cdn.jsdelivr.net` وعنوان HTTPS الخاص بك. تُفحص كل نسخة بالتوقيع وSHA-256، وتُرفض الإصدارات القديمة أو المسحوبة.
+
 ## أنتما في غرفة واحدة: عبر Wi-Fi
 
 1. افتح Proxy Workbench واختر **الإنترنت** على اليسار. هل التطبيق غير مثبت بعد؟ [نزّله](https://proxyworkbench.com/download.ar.html) و[افتحه بأمان](../program/download-warnings.md#if-your-system-warns-about-a-download).

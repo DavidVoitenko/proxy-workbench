@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">VPN ترتیب دینے کے لیے QR کوڈ</string>
     <string name="beside_address">پتہ</string>
     <string name="beside_port">پورٹ</string>
+    <string name="beside_pac">خودکار سیٹ اپ (PAC)</string>
     <string name="beside_copy_hint">کاپی کرنے کے لیے ٹیپ کریں</string>
     <string name="beside_steps_title">بغیر کیمرے والے آلے پر</string>
     <string name="beside_step_one">نیٹ ورک کی ترتیبات کھولیں اور اسی Wi-Fi یا ہاٹ اسپاٹ سے کنیکٹ کریں۔</string>
@@ -39,6 +40,6 @@
     <string name="beside_short_on">چالو · %1$s</string>
     <string name="beside_short_ask">نیا آلہ</string>
     <string name="beside_err_no_server">پہلے سرور کے ذریعے کنیکٹ کریں۔</string>
-    <string name="beside_err_no_wifi">Wi-Fi یا ہاٹ اسپاٹ کا مقامی پتہ نہیں ملا۔</string>
-    <string name="beside_err_port">مقامی پورٹ نہیں کھل سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="beside_err_no_wifi">فون Wi-Fi سے کنیکٹ نہیں ہے اور ہاٹ اسپاٹ بھی بند ہے۔ ان میں سے کوئی ایک آن کریں اور دوبارہ کوشش کریں۔</string>
+    <string name="beside_err_port">شیئرنگ شروع نہیں ہو سکی۔ دوبارہ کوشش کریں، یا انٹرنیٹ شیئر کرنے والی دوسری ایپس بند کریں۔</string>
 </resources>

@@ -10,7 +10,7 @@
 
 GitHub stays the first place. `decide` reads its newest release and the note that is published now. `cut` keeps every piece
 far below the 100 MiB that a branch of GitHub takes. `confirm` compares the plan with the attested SHA256SUMS of the release.
-Only `sign` needs the key, reads it from LIST_SIGNING_KEY and neither prints nor writes it. Nothing here uploads a file.
+Only `sign` needs the key, reads it from SPARE_SIGNING_KEY and neither prints nor writes it. Nothing here uploads a file.
 
 A version that was taken back stays in the note for good, so a place that is behind cannot bring it back.
 """
@@ -35,7 +35,7 @@ from proxy_workbench.desktop import host as desktop  # noqa: E402
 ENDINGS = ('-setup.exe', '-portable.zip', '.dmg', '.AppImage', '.apk')
 FRESH, HEAD = 'one/fresh.txt', 'one/head'
 SUMS = origin.INDEX
-KEY = 'LIST_SIGNING_KEY'
+KEY = 'SPARE_SIGNING_KEY'
 README = """# Spare places
 
 If GitHub does not open, Proxy Workbench reads `updates.json` from this branch. A person has to switch that on.
@@ -200,7 +200,14 @@ def sign(decision, plan, commit, old, fresh, out, *, now, signer):
         files = plan['files'] if action == 'publish' else {}
         _need(action != 'publish' or plan['version'] == version and re.fullmatch('[0-9a-f]{40}', commit or ''),
               'The files of this version were not stored')
-        raw = spare_note.write(version=version, made=now, withdrawn=decision['withdrawn'], files=files,
+        made = now
+        if old:
+            try:
+                prev = spare_note.read(old)
+                made = max(made, prev.made + 1)
+            except spare_note.Refused:
+                pass
+        raw = spare_note.write(version=version, made=made, withdrawn=decision['withdrawn'], files=files,
                                places=dict(github_raw=commit) if files else {}, sign=signer)
         # What the programs will do with it. A key that they do not know would show here and not at a person.
         note = spare_note.read(raw)
@@ -247,13 +254,19 @@ def read(commit, base=None):
     base = base or fallback_sources.GITHUB_RAW_UPDATES
     with httpx.Client(trust_env=False, timeout=60, headers={'Accept-Encoding': 'identity'}) as client:
         def get(url, limit):
+            status = 0
             for wait in (0, 5, 20, 60):
                 time.sleep(wait)
-                answer = client.get(url)
-                if answer.status_code == 200:
-                    _need(len(answer.content) <= limit, 'An answer is too large')
-                    return answer.content
-            raise Stop(f'No answer: {answer.status_code}')
+                with client.stream('GET', url) as answer:
+                    status = answer.status_code
+                    if status == 200:
+                        _need(answer.headers.get('content-encoding', 'identity').lower() == 'identity', 'Unexpected encoding')
+                        raw = bytearray()
+                        for chunk in answer.iter_raw():
+                            _need(len(raw) + len(chunk) <= limit, 'An answer is too large')
+                            raw.extend(chunk)
+                        return bytes(raw)
+            raise Stop(f'No answer: {status}')
         note = spare_note.read(get(spare_note.folder('github_raw', base, commit) + '/' + spare_note.NAME, spare_note.MAX_NOTE))
         for item in note.files.values():
             digest = hashlib.sha256()

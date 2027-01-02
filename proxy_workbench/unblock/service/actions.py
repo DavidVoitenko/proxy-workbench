@@ -18,15 +18,20 @@ import threading
 
 # noqa: F401  (they register more)
 from . import (
-    asked_page as service_asked_page,
-    auto as service_auto, check as service_check, countries as service_countries, desktop_way as service_desktop_way, devices as service_devices,
+    auto as service_auto, check as service_check, countries as service_countries, devices as service_devices,
     files as service_files,
     game as service_game,
-    guard as service_guard, kit as service_kit, many as service_many, moving as service_moving,
+    guard as service_guard, many as service_many, moving as service_moving,
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, stay as service_stay, strange as service_strange, truth as service_truth,
-    undo as service_undo, repair as service_repair, wireguard_conf as service_wireguard_conf,
-    open_link as service_open_link, openvpn_file as service_openvpn_file,
+    undo as service_undo,
+)
+from .checkup import (  # noqa: F401
+    asked_page as service_asked_page, desktop_way as service_desktop_way, repair as service_repair,
+)
+from .incoming import (  # noqa: F401
+    kit as service_kit, open_link as service_open_link, openvpn_file as service_openvpn_file,
+    wireguard_conf as service_wireguard_conf,
 )
 from ..nodes import vault_actions as service_vault
 from ..nodes.model import MAX_NAME, UnblockError

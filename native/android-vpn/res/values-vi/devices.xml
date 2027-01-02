@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">Dành cho thiết bị nào?</string>
+    <string name="give_phone">Điện thoại, máy tính bảng</string>
+    <string name="give_box">TV, đầu thu TV hoặc điện thoại cũ</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">Thiết bị này chỉ lưu tệp cho cùng loại thiết bị. Tệp kia khoảng %1$s, chỉ tải một lần và giữ lại đến phiên bản tiếp theo.</string>
+    <string name="give_other_get">Tải tệp xuống</string>
+    <string name="give_other_offline">Hiện không có Internet. Bạn chỉ có thể chuyển tệp đã có sẵn trên máy: “%1$s”.</string>
+    <string name="give_other_full">Tệp này cần %1$s dung lượng trống trên thiết bị.</string>
+    <string name="give_space">Thiết bị kia cần khoảng %1$s dung lượng trống.</string>
+    <string name="page_app_other">Chỉ chọn tệp này nếu Android báo tệp đầu tiên không tương thích hoặc không đọc được.</string>
+    <string name="page_app_space">Cần khoảng %1$s dung lượng trống.</string>
+    <string name="help_tree">Trợ giúp qua ba câu hỏi</string>
+    <string name="help_tree_hint">Hoạt động không cần Internet</string>
+    <string name="help_tree_guide">Hướng dẫn chỉ mở được khi có Internet.</string>
+    <string name="home_network_closed">Android đang ngăn ứng dụng kết nối với các thiết bị trong mạng Wi-Fi của bạn. Mở cài đặt ứng dụng, rồi chọn “Quyền” → “Thiết bị ở gần” → “Cho phép”. VPN vẫn hoạt động khi không bật quyền này.</string>
+</resources>

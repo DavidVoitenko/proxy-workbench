@@ -32,7 +32,7 @@
 
 </td></tr></table>
 
-<b>4.8 में नया क्या है</b><br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.hi.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.hi.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.hi.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.hi.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.hi.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.hi.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.hi.html) · [All changes](../../CHANGELOG.md)
+<b>4.8 में नया क्या है</b><br>[अभी क्या खुलता है](../vpn/site-fit.md)<sup>EN</sup> · [पॉज़ और घड़ी के पास आइकन](https://proxyworkbench.com/start/connect.hi.html) · [पूरा कंप्यूटर, एक बार अनुमति](https://proxyworkbench.com/start/whole-computer.hi.html) · [वीडियो, कॉल या गेम के लिए](../vpn/test-call.md)<sup>EN</sup> · [फ़ोन पर कोई साइट बंद है](https://proxyworkbench.com/start/phone-android.hi.html) · [इस कंप्यूटर से टीवी या कंसोल](https://proxyworkbench.com/start/home-gateway.hi.html) · [एक आमंत्रण से दोस्त के साथ गेम](https://proxyworkbench.com/start/minecraft-with-friend.hi.html) · [आपकी पहले से मौजूद VPN फ़ाइल](https://proxyworkbench.com/start/i-have-a-key.hi.html) · [USB ड्राइव से नया वर्शन](https://proxyworkbench.com/start/without-internet.hi.html) · [सभी बदलाव](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -46,7 +46,7 @@
 2. <b>कनेक्ट करें</b> दबाएँ (फ़ोन पर पहले <b>शुरू करें</b> टैप करें), मुफ़्त सर्वरों की मंज़ूरी दें और VPN की अनुमति दें।
 3. <b>कनेक्ट है</b> दिखने तक इंतज़ार करें (कंप्यूटर पर <b>आप कनेक्ट हैं</b>), फिर अपनी साइट खोलें।
 
-<b>[कनेक्ट करने का तरीका, चरण-दर-चरण](https://proxyworkbench.com/start/connect.hi.html)</b><br><sub>Android फ़ोन पर वही बटन। Android पर वर्शन 4.1.1 की असली रिकॉर्डिंग, खोज छोटी की गई है.</sub>
+<b>[कनेक्ट करने का तरीका, चरण-दर-चरण](https://proxyworkbench.com/start/connect.hi.html)</b><br><sub>Android फ़ोन पर वही बटन। उदाहरण डेटा के साथ असली ऐप.</sub>
 
 <a id="free-proxies"></a>
 
@@ -148,7 +148,7 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>यह सब कर सकता है</h2>
 
-<a href="https://proxyworkbench.com/features.hi.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="See which popular sites open right now, मुफ़्त सूचियों में से कोई भी देश चुनें, रफ़्तार, ब्लॉकलिस्ट और यह जाँचें कि आपका असली पता दिखता है या नहीं" width="100%"></picture></a><br><sub>उदाहरण डेटा।</sub>
+<a href="https://proxyworkbench.com/features.hi.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="देखें कि अभी कौन-सी लोकप्रिय साइटें खुलती हैं, मुफ़्त सूचियों में से कोई भी देश चुनें, रफ़्तार, ब्लॉकलिस्ट और यह जाँचें कि आपका असली पता दिखता है या नहीं" width="100%"></picture></a><br><sub>उदाहरण डेटा।</sub>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>मुख्य सुविधाएँ</b>&nbsp;·&nbsp;26</summary>
@@ -159,22 +159,22 @@ Linux · `sha256sum 'FILE'`
 | मुफ़्त सूचियों में से कोई भी देश चुनें | ✓ | ✓ |
 | रफ़्तार, ब्लॉकलिस्ट और यह जाँचें कि आपका असली पता दिखता है या नहीं | ✓ | ✓ |
 | अपने प्रॉक्सी से कनेक्ट करें | ✓ | ✓ |
-| Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
+| OpenVPN या WireGuard फ़ाइल से कनेक्ट करें | ✓ | ✓ |
 | ऐसा पता ढूँढें जिसे AI सेवाएँ स्वीकार करें | ✓ | ✓ |
 | देश के हिसाब से मुफ़्त प्रॉक्सी खोजें और किसी एक से कनेक्ट करें | ✓ | ✓ |
-| See which popular sites open right now | ✓ | ✓ |
+| देखें कि अभी कौन-सी लोकप्रिय साइटें खुलती हैं | ✓ | ✓ |
 | जानें कि साइट क्यों नहीं खुल रही | ✓ | ✓ |
 | बैंक और दूसरे ऐप को VPN से बाहर रखें | ✓ | ✓ |
 | सिर्फ़ उस सर्वर से कनेक्ट करें जो आपकी बताई साइटें खोलता हो | ✓ | ✓ |
 | एक के बाद एक दो सर्वर: किसी को आपके और आपकी साइटों, दोनों के बारे में पता नहीं चलता | ✓ | ✓ |
 | साइटों की नक़ल करने वाले अनजान सर्वर को हटाएँ | ✓ | ✓ |
 | विज्ञापन और ट्रैकर ब्लॉक करें | ✓ | ✓ |
-| Take a server that suits video, calls or games | ✓ | ✓ |
+| वीडियो, कॉल या गेम के लिए सही सर्वर चुनें | ✓ | ✓ |
 | जानें कि कॉल और गेम चल पाते हैं या नहीं | ✓ | ✓ |
 | उन नेटवर्क के लिए काम करने वाले सर्वर बचाकर रखें जहाँ कुछ ही साइटें खुलती हैं | ✓ | ✓ |
 | इंटरनेट के बिना ऐप आगे दें | ✓ | ✓ |
 | रीस्टार्ट के बाद फिर कनेक्ट करें | ✓ | ✓ |
-| Pause the VPN, it comes back by itself | ✓ | ✓ |
+| VPN पॉज़ करें, यह अपने आप वापस चालू होगा | ✓ | ✓ |
 | गेम कंसोल या TV कनेक्ट करें | ✓ | ✓ |
 | Android TV, Google TV और Fire TV पर हमारा ऐप | – | ✓ |
 | VPN सर्वर के बिना Telegram फिर चलाएँ | ✓ | – |
@@ -191,11 +191,11 @@ Linux · `sha256sum 'FILE'`
 - [देश](https://proxyworkbench.com/start/choose-country.hi.html)। सबसे तेज़ देश चुनें या मुफ़्त सूचियों में से कोई भी देश चुनें। ऐप वहाँ सर्वर ढूँढेगा और जाँचेगा कि साइटों को सचमुच वही देश दिखता है।
 - [देश हटाएँ](../vpn/internet-connection.md)<sup>EN</sup>। वे देश चुनें जहाँ आप नहीं दिखना चाहते, जैसे अपना देश।
 - [रफ़्तार और साफ़ पता](https://proxyworkbench.com/start/check-connection.hi.html)। एक बटन से रफ़्तार, साइटों को दिखने वाला पता और VPN से बाहर जा रही चीज़ें जाँचें।
-- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
-- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
-- [Pause](https://proxyworkbench.com/start/connect.hi.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
+- [अभी क्या खुलता है](../vpn/site-fit.md)<sup>EN</sup>। एक बटन लोकप्रिय साइटों, AI सेवाओं और आपकी साइटों को जाँचता है। बंद साइट की वजह बताता है और दूसरा सर्वर ढूँढता है।
+- [किस काम के लिए](../vpn/test-call.md)<sup>EN</sup>। वीडियो, कॉल, गेम या AI: ऐप कई सर्वरों की तुलना करके सही सर्वर चुनता है। जाँच कॉल बताती है कि आवाज़ पहुँचती है या नहीं।
+- [पॉज़](https://proxyworkbench.com/start/connect.hi.html)। 5, 15 या 60 मिनट के लिए, या एक घंटे बाद VPN बंद करें। Windows, Mac और Linux पर घड़ी के पास का आइकन भी यही करता है।
 - [अपना प्रॉक्सी](https://proxyworkbench.com/start/own-proxy.hi.html)। विक्रेता की दी हुई लाइन पेस्ट करें और <b>जाँचें और कनेक्ट करें</b> दबाएँ।
-- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.hi.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
+- [आपकी VPN फ़ाइल](https://proxyworkbench.com/start/i-have-a-key.hi.html)। OpenVPN (.ovpn), WireGuard और AmneziaWG (.conf): फ़ाइल चुनें, सर्वर जाँचें और कनेक्ट करें।
 - [जब कोई सर्वर जवाब देना बंद कर दे](https://proxyworkbench.com/start/connect.hi.html), ऐप अगले काम करने वाले सर्वर पर चला जाता है। अगर आपके अपने सर्वर हैं और उनमें से कोई भी जवाब नहीं देता, तो किसी और का सर्वर इस्तेमाल करने से पहले ऐप आपसे पूछता है।
 - [पूरा कंप्यूटर या ब्राउज़र](https://proxyworkbench.com/start/whole-computer.hi.html)। एक स्विच से सभी ऐप VPN से जुड़ जाते हैं। इसे बंद रखने पर VPN ब्राउज़र और ज़्यादातर ऐप के लिए काम करता है।
 - [कंसोल, टीवी और राउटर](https://proxyworkbench.com/start/tv-console-router.hi.html)। फ़ोन या कंप्यूटर से PlayStation और Switch पर शेयर करें; Xbox के लिए Windows हॉटस्पॉट या केबल; Apple TV, Samsung और LG के लिए राउटर, स्क्रीन मिररिंग या HDMI।
@@ -210,7 +210,7 @@ Linux · `sha256sum 'FILE'`
 - [दोहरी सुरक्षा](../vpn/double-protection.md)<sup>EN</sup>। दो देशों के दो सर्वर एक के बाद एक: रास्ते में किसी को आपके और आपकी साइटों, दोनों के बारे में पता नहीं चलता। रफ़्तार कम हो जाती है।
 - [कनेक्शन टूटने पर ऑफ़लाइन रहें](https://proxyworkbench.com/start/whole-computer.hi.html)। शुरू में बंद रहता है। फिर ब्राउज़र की साइटें VPN का इंतज़ार करती हैं, उसके बिना नहीं खुलतीं। सभी प्रोग्रामों के लिए <b>पूरा कंप्यूटर</b> भी चालू करें।
 - [कनेक्शन टूटने पर सूचना](../vpn/internet-connection.md)<sup>EN</sup>, पेज बंद होने पर भी।
-- [रीस्टार्ट के बाद फिर कनेक्ट करें](https://proxyworkbench.com/start/connect.hi.html) के लिए <b>कंप्यूटर चालू होने पर कनेक्ट करें</b> चुनें। <b>पूरा कंप्यूटर</b> चालू हो, तो खुद <b>कनेक्ट करें</b> दबाएँ: सिस्टम हर बार अनुमति माँगता है।
+- [रीस्टार्ट के बाद फिर कनेक्ट करें](https://proxyworkbench.com/start/connect.hi.html) के लिए <b>कंप्यूटर चालू होने पर कनेक्ट करें</b> चुनें। <b>पूरा कंप्यूटर</b> चालू हो, तो एक बार अनुमति दें, या हर बार खुद <b>कनेक्ट करें</b> दबाएँ।
 - [Telegram](https://proxyworkbench.com/start/telegram.hi.html)। सर्वर और कहीं नया खाता बनाए बिना संदेश फिर आने लगते हैं।
 - [साइट क्यों नहीं खुल रही](https://proxyworkbench.com/start/site-does-not-open.hi.html)। पता लिखें और आसान शब्दों में वजह और मदद करने वाला बटन पाएँ।
 - [ब्राउज़र एक्सटेंशन](https://proxyworkbench.com/start/extension.hi.html)। बिना ऐप इंस्टॉल किए Chrome, Edge, Brave, Opera या Firefox के लिए एक बटन। आर्काइव वेबसाइट पर है (Firefox में हर रीस्टार्ट के बाद फिर लोड करना होगा)।
@@ -247,7 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [दोहरी सुरक्षा](../vpn/double-protection.md)<sup>EN</sup>। दो देशों में दो सर्वर: पहले को आपके बारे में पता होता है, साइटों के बारे में नहीं; दूसरे को इसका उलटा।
 - [अनजान सर्वरों से सुरक्षा](../vpn/strangers-servers.md)<sup>EN</sup>। कनेक्ट रहने पर ऐप जानी-मानी साइटों के सर्टिफ़िकेट बार-बार जाँचता है और उनकी नक़ल करने वाले सर्वर को हटा देता है।
 - [साइट नहीं खुल रही?](https://proxyworkbench.com/start/site-does-not-open.hi.html) फ़ोन खुद वजह ढूँढ लेता है।
-- [Share a closed site](https://proxyworkbench.com/start/phone-android.hi.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
+- [बंद साइट शेयर करें](https://proxyworkbench.com/start/phone-android.hi.html)। ब्राउज़र में “शेयर करें” टैप करें और Workbench VPN चुनें: ऐप वजह पता करेगा या इसे खोलने वाला सर्वर ढूँढेगा।
 - [सब ठीक है?](https://proxyworkbench.com/start/it-does-not-work.hi.html) एक टैप से फ़ोन, नेटवर्क और ऐप की जाँच करें। पता चलेगा कि पहले क्या ठीक करना है, और निजी जानकारी के बिना रिपोर्ट कॉपी हो जाएगी।
 - [बंद नेटवर्क](https://proxyworkbench.com/start/allowed-sites-only.hi.html)। जब सिर्फ़ मंज़ूर की हुई साइटें खुलती हैं, तो यह पहचानकर उस दिन के लिए 100 तक सर्वर बचाकर रखता है।
 - [ज़रूरी साइटें](../phone/phone-extras.md)<sup>EN</sup>। चार तक साइटें बताएँ। ऐप सिर्फ़ उसी सर्वर से कनेक्ट होगा जो सभी को खोलता हो।

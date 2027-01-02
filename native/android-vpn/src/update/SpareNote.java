@@ -20,10 +20,27 @@ import org.proxyworkbench.vpn.state.Json;
  * packaging/spare_places.py, the rule is in proxy_workbench/delivery/spare_note.py.
  */
 public final class SpareNote {
+    /** Whoever signs a new version has the first. The second lies apart, for the day when the first is lost. */
+    public static final String[] KEYS = {
+        "UNSET_SPARE_KEY_PRIMARY",
+        "UNSET_SPARE_KEY_BACKUP"
+    };
+    /** A test on the JVM puts its own here. */
+    public static volatile String[] keys = KEYS;
+
     static final String FORMAT = "proxy-workbench/spare/v1";
     private static final byte[] WORDS = (FORMAT + "\0").getBytes(StandardCharsets.UTF_8);
-    private static final int MAX_WITHDRAWN = 32;
-    private static final String SHA256 = "[0-9a-f]{64}", COMMIT = "(?:[0-9a-f]{40})?";
+    private static final int MAX_WITHDRAWN = 32, MAX_FILES = 40, MAX_PIECES = 99;
+    private static final long MAX_MADE = 1L << 40, MAX_FILE = 512L << 20, MAX_PIECE = 48L << 20;
+    private static final String SHA256 = "[0-9a-f]{64}", COMMIT = "(?:[0-9a-f]{40})?",
+        FILE_NAME = "[A-Za-z0-9_][A-Za-z0-9._-]{0,118}[A-Za-z0-9]";
+
+    public static boolean configured() {
+        String[] current = keys;
+        if (current == null || current.length == 0) return false;
+        for (String key : current) if (!Signed.isHexKey(key)) return false;
+        return true;
+    }
 
     static final class File {
         final long size;
@@ -37,6 +54,7 @@ public final class SpareNote {
     }
 
     public final String version;        // empty when the note only takes versions back
+    public final long made;
     public final Set<String> withdrawn;
     final Map<String, String> places;   // who has the files: the kind of a mirror and the commit, or an empty text
     private final Map<String, File> files = new LinkedHashMap<>();
@@ -55,25 +73,49 @@ public final class SpareNote {
         byte[] signature;
         try { signature = Base64.getDecoder().decode(Json.string(envelope, "signature")); }
         catch (IllegalArgumentException broken) { throw new OpenNodes.Failure("invalid_json"); }
-        if (!Signed.ours(WORDS, text.getBytes(StandardCharsets.UTF_8), signature)) throw new OpenNodes.Failure("unverified");
+        if (signature.length != 64 || !Signed.ours(keys, WORDS, text.getBytes(StandardCharsets.UTF_8), signature)) {
+            throw new OpenNodes.Failure("unverified");
+        }
         Map<String, Object> document = Json.read(text), rows = Json.object(document.get("files")), kinds = Json.object(document.get("places"));
         version = Json.string(document, "version");
+        made = Json.number(document, "made");
         List<String> gone = Json.strings(document, "withdrawn");
-        require((version.isEmpty() || Updates.code(version) >= 0) && version.isEmpty() == rows.isEmpty()
+        require(made > 0 && made <= MAX_MADE && (version.isEmpty() || Updates.code(version) >= 0)
+            && version.isEmpty() == rows.isEmpty() && rows.size() <= MAX_FILES
             && gone.size() <= MAX_WITHDRAWN && !gone.contains(version));
+        for (String item : gone) require(Updates.code(item) >= 0);
         withdrawn = Collections.unmodifiableSet(new LinkedHashSet<>(gone));
         Map<String, String> found = new LinkedHashMap<>();
         for (Map.Entry<String, Object> place : kinds.entrySet()) {
             require(place.getValue() instanceof String && ((String) place.getValue()).matches(COMMIT));
-            found.put(place.getKey(), (String) place.getValue());
+            if (place.getKey().equals("github_raw") || place.getKey().equals("jsdelivr")) {
+                found.put(place.getKey(), (String) place.getValue());
+            }
         }
         places = Collections.unmodifiableMap(found);
         for (Map.Entry<String, Object> entry : rows.entrySet()) {
+            String name = entry.getKey();
             Map<String, Object> row = Json.object(entry.getValue());
             String digest = Json.string(row, "sha256");
             long size = Json.number(row, "size");
-            require(entry.getKey().contains(version) && digest.matches(SHA256) && size > 0);
-            files.put(entry.getKey(), new File(size, digest, Json.list(row, "pieces").size() == 1));
+            List<?> pieces = Json.list(row, "pieces");
+            require(name.matches(FILE_NAME) && name.contains(version) && digest.matches(SHA256)
+                && size > 0 && size <= MAX_FILE && !pieces.isEmpty() && pieces.size() <= MAX_PIECES);
+            long total = 0;
+            String firstDigest = null;
+            for (Object item : pieces) {
+                require(item instanceof List<?>);
+                List<?> pair = (List<?>) item;
+                require(pair.size() == 2 && pair.get(0) instanceof Long && pair.get(1) instanceof String);
+                long length = (Long) pair.get(0);
+                String partDigest = (String) pair.get(1);
+                require(length > 0 && length <= MAX_PIECE && partDigest.matches(SHA256));
+                if (firstDigest == null) firstDigest = partDigest;
+                total += length;
+                require(total <= size);
+            }
+            require(total == size && (pieces.size() > 1 || digest.equals(firstDigest)));
+            files.put(name, new File(size, digest, pieces.size() == 1));
         }
     }
 

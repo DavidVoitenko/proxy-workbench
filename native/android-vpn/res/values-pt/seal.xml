@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">Seu registro do WARP foi criado diretamente antes, então a Cloudflare o viu junto com seu endereço. Exclua-o e faça o registro de novo por um servidor.</string>
     <string name="seal_reregister">Registrar de novo por um servidor</string>
     <string name="seal_reregistered">Novo registro criado por um servidor.</string>
-    <string name="seal_reregister_fail">Não foi possível fazer o registro por um servidor agora. Tente de novo mais tarde.</string>
+    <string name="seal_reregister_fail">Não foi possível fazer o registro por um servidor. Verifique se a VPN está ligada e funcionando e tente de novo mais tarde.</string>
     <string name="seal_all_sites">Com a proteção selada, todos os sites passam pela VPN. Para encaminhar só os sites bloqueados, escolha primeiro a proteção Padrão.</string>
     <string name="seal_only_sealed">A proteção selada só usa um servidor com a Cloudflare por trás. Escolha primeiro a proteção Padrão.</string>
     <string name="seal_games">Indisponível enquanto a proteção selada estiver ativada.</string>

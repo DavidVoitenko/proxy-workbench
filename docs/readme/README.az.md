@@ -32,7 +32,7 @@
 
 </td></tr></table>
 
-**4.8 versiyasında yeniliklər**<br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.az.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.az.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.az.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.az.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.az.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.az.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.az.html) · [All changes](../../CHANGELOG.md)
+**4.8 versiyasında yeniliklər**<br>[İndi nələr açılır](../vpn/site-fit.md)<sup>EN</sup> · [Fasilə və saatın yanındakı nişan](https://proxyworkbench.com/start/connect.az.html) · [Bütün kompüter, bir dəfə icazə ilə](https://proxyworkbench.com/start/whole-computer.az.html) · [Video, zəng və ya oyun üçün](../vpn/test-call.md)<sup>EN</sup> · [Telefonda açılmayan sayt](https://proxyworkbench.com/start/phone-android.az.html) · [Bu kompüterlə televizor və ya konsol](https://proxyworkbench.com/start/home-gateway.az.html) · [Bir dəvətlə dostla oyun](https://proxyworkbench.com/start/minecraft-with-friend.az.html) · [Əlinizdə olan VPN faylı](https://proxyworkbench.com/start/i-have-a-key.az.html) · [USB yaddaşdan yeni versiya](https://proxyworkbench.com/start/without-internet.az.html) · [Bütün dəyişikliklər](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -46,7 +46,7 @@
 2. **Qoşul** düyməsinə basın (telefonda əvvəlcə **Başla**), pulsuz serverlərə razılıq verin və VPN-ə icazə verin.
 3. **Qoşulub** (kompüterdə **Qoşuldunuz**) yazısını gözləyin, sonra lazım olan saytı açın.
 
-**[Addım-addım qoşulma qaydası](https://proxyworkbench.com/start/connect.az.html)**<br><sub>Android telefonda eyni düymə. Android-də 4.1.1 versiyasının həqiqi qeydi, axtarış qısaldılıb.</sub>
+**[Addım-addım qoşulma qaydası](https://proxyworkbench.com/start/connect.az.html)**<br><sub>Android telefonda eyni düymə. Həqiqi tətbiq, nümunə məlumatları ilə.</sub>
 
 <a id="free-proxies"></a>
 
@@ -148,7 +148,7 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>Bacardıqları</h2>
 
-<a href="https://proxyworkbench.com/features.az.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="See which popular sites open right now, Pulsuz siyahılardan istənilən ölkəni seçin, Sürəti, blok siyahılarını və həqiqi ünvanınızın görünüb-görünmədiyini yoxlayın" width="100%"></picture></a><br><sub>Nümunə məlumatları.</sub>
+<a href="https://proxyworkbench.com/features.az.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="İndi hansı məşhur saytların açıldığını görün, Pulsuz siyahılardan istənilən ölkəni seçin, Sürəti, blok siyahılarını və həqiqi ünvanınızın görünüb-görünmədiyini yoxlayın" width="100%"></picture></a><br><sub>Nümunə məlumatları.</sub>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Əsas imkanlar</b>&nbsp;·&nbsp;26</summary>
@@ -159,22 +159,22 @@ Linux · `sha256sum 'FILE'`
 | Pulsuz siya­hı­lar­dan istə­ni­lən ölkəni seçin | ✓ | ✓ |
 | Sürəti, blok siya­hı­la­rını və həqiqi ünva­nı­nı­zın görünüb-görün­mə­di­yini yoxlayın | ✓ | ✓ |
 | Öz proxy-nizlə qoşulun | ✓ | ✓ |
-| Connect with an OpenVPN or Wire­Guard file | ✓ | ✓ |
+| OpenVPN və ya Wire­Guard faylı ilə qoşulun | ✓ | ✓ |
 | AI xid­mət­lə­ri­nin qəbul etdiyi ünvan tapın | ✓ | ✓ |
 | Ölkələr üzrə pulsuz proxy-lər tapın və biri ilə qoşulun | ✓ | ✓ |
-| See which popular sites open right now | ✓ | ✓ |
+| İndi hansı məşhur sayt­la­rın açıl­dı­ğını görün | ✓ | ✓ |
 | Bir saytın niyə açıl­ma­dı­ğını öyrənin | ✓ | ✓ |
 | Bankı və başqa tət­biq­ləri VPN-dən kənarda saxlayın | ✓ | ✓ |
 | Yalnız adını çək­di­yi­niz saytları açan serverlə qoşulun | ✓ | ✓ |
 | Ardıcıl iki server: heç kim həm sizi, həm də sayt­la­rı­nızı tanımır | ✓ | ✓ |
 | Saytları sax­ta­laş­dı­ran tanı­ma­dı­ğı­nız şəxsin ser­ve­rini ayırın | ✓ | ✓ |
 | Rek­lam­ları və izlə­yi­ci­ləri blok­la­yın | ✓ | ✓ |
-| Take a server that suits video, calls or games | ✓ | ✓ |
+| Video, zəng və ya oyun üçün uyğun server seçin | ✓ | ✓ |
 | Zəng­lə­rin və oyun­la­rın işləyib-işlə­mə­di­yini öyrənin | ✓ | ✓ |
 | Az sayda saytın açıldığı şəbə­kə­lər üçün işlək ser­ver­ləri ehti­yatda saxlayın | ✓ | ✓ |
 | Tətbiqi internet olmadan baş­qa­sına verin | ✓ | ✓ |
 | Yenidən baş­la­dıq­dan sonra yenidən qoşulun | ✓ | ✓ |
-| Pause the VPN, it comes back by itself | ✓ | ✓ |
+| VPN-ə fasilə verin, özü geri qayı­da­caq | ✓ | ✓ |
 | Konsol və ya tele­vi­zor qoşun | ✓ | ✓ |
 | Android TV, Google TV və Fire TV-də tət­bi­qi­miz | – | ✓ |
 | VPN serveri olmadan Telegram-ı yenidən açın | ✓ | – |
@@ -191,11 +191,11 @@ Linux · `sha256sum 'FILE'`
 - [Ölkə](https://proxyworkbench.com/start/choose-country.az.html). Ən sürətli ölkəni və ya pulsuz siyahılardan istənilən ölkəni seçin: tətbiq orada server axtarır və saytların həqiqətən həmin ölkəni gördüyünü yoxlayır.
 - [Ölkələri çıxarın](../vpn/internet-connection.md)<sup>EN</sup>. Görünmək istəmədiyiniz ölkələri göstərin, məsələn, öz ölkənizi.
 - [Sürət və ünvanın təmizliyi](https://proxyworkbench.com/start/check-connection.az.html). Bir düymə sürəti, saytların ünvanı necə gördüyünü və nəyinsə VPN-dən yan keçib-keçmədiyini göstərir.
-- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
-- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
-- [Pause](https://proxyworkbench.com/start/connect.az.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
+- [İndi nələr açılır](../vpn/site-fit.md)<sup>EN</sup>. Bir düymə məşhur saytları, AI xidmətlərini və öz saytlarınızı yoxlayır. Açılmayan sayt üçün səbəbi deyir və başqa server axtarır.
+- [Nə üçün](../vpn/test-call.md)<sup>EN</sup>. Video, zəng, oyun və ya AI: tətbiq bir neçə serveri müqayisə edib uyğununu seçir. Sınaq zəngi səsin çatıb-çatmadığını göstərir.
+- [Fasilə](https://proxyworkbench.com/start/connect.az.html). 5, 15 və ya 60 dəqiqəlik, yaxud VPN-i bir saatdan sonra söndürmə. Windows, Mac və Linux-da saatın yanındakı nişan da eynisini edir.
 - [Öz proxy-niz](https://proxyworkbench.com/start/own-proxy.az.html). Satıcıdan aldığınız sətri yapışdırın və **Yoxla və qoşul** düyməsinə basın.
-- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.az.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
+- [Öz VPN faylınız](https://proxyworkbench.com/start/i-have-a-key.az.html). OpenVPN (.ovpn), WireGuard və AmneziaWG (.conf): faylı seçin, serveri yoxlayın və qoşulun.
 - [Server cavab verməyəndə](https://proxyworkbench.com/start/connect.az.html), tətbiq işləyən növbəti serverə keçir. Öz serverlərinizin heç biri cavab verməsə, yad serverdən istifadə etməzdən əvvəl soruşur.
 - [Bütün kompüter və ya brauzer](https://proxyworkbench.com/start/whole-computer.az.html). Bir açar bütün tətbiqləri VPN-ə qoşur. Bu seçim sönülü olanda VPN brauzer və əksər tətbiqlər üçün işləyir.
 - [Konsol, televizor və ya router](https://proxyworkbench.com/start/tv-console-router.az.html). Telefon/kompüter VPN-i PlayStation və Switch-ə paylaşır; Xbox üçün Windows hotspotu və ya kabel; Apple TV, Samsung, LG üçün router, ekran paylaşımı və ya HDMI.
@@ -210,7 +210,7 @@ Linux · `sha256sum 'FILE'`
 - [İkiqat qorunma](../vpn/double-protection.md)<sup>EN</sup>. İki ölkədə ardıcıl iki server: yoldakı heç kim həm sizi, həm də saytlarınızı tanımır. Daha yavaşdır.
 - [Bağlantı kəsilsə, internetsiz qal](https://proxyworkbench.com/start/whole-computer.az.html). Əvvəlcə sönülüdür. Onda brauzerdəki saytlar VPN-dən yan keçib açılmaq əvəzinə VPN-i gözləyir. Bütün tətbiqlər üçün **Bütün kompüter** seçimini də yandırın.
 - [Bağlantı kəsiləndə bildiriş](../vpn/internet-connection.md)<sup>EN</sup>, səhifə bağlı olanda da.
-- [Kompüter yenidən başlayanda qoşulur](https://proxyworkbench.com/start/connect.az.html), əgər **Kompüter yananda qoşul** seçimini işarələmisinizsə. **Bütün kompüter** aktivdirsə, **Qoşul** düyməsinə özünüz basın: sistem hər dəfə icazə istəyir.
+- [Kompüter yenidən başlayanda qoşulur](https://proxyworkbench.com/start/connect.az.html), əgər **Kompüter yananda qoşul** seçimini işarələmisinizsə. **Bütün kompüter** aktivdirsə, bir dəfə icazə verin və ya hər dəfə **Qoşul** düyməsinə özünüz basın.
 - [Telegram](https://proxyworkbench.com/start/telegram.az.html). Mesajlar serversiz və heç bir hesaba girmədən gəlir.
 - [Sayt niyə açılmır](https://proxyworkbench.com/start/site-does-not-open.az.html). Ünvanı yazın, səbəbi sadə dildə və kömək edə biləcək düyməni görün.
 - [Brauzer əlavəsi](https://proxyworkbench.com/start/extension.az.html). Proqram quraşdırmaq mümkün olmayanda Chrome, Edge, Brave, Opera və ya Firefox üçün bir düymə. Arxiv saytdadır (Firefox-da hər yenidən başlatmadan sonra yenidən yükləmək lazımdır).
@@ -247,7 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [İkiqat qorunma](../vpn/double-protection.md)<sup>EN</sup>. İki ölkədə iki server: birincisi sizi tanıyır, saytları yox; ikincisi isə əksinə.
 - [Tanımadığınız şəxslərin serverlərindən qorunma](../vpn/strangers-servers.md)<sup>EN</sup>. Qoşulu olduğunuz müddətdə tətbiq tanınmış saytların sertifikatlarını yoxlayır və onları saxtalaşdıran serveri ayırır.
 - [Sayt açılmır?](https://proxyworkbench.com/start/site-does-not-open.az.html) Telefon səbəbi özü tapır.
-- [Share a closed site](https://proxyworkbench.com/start/phone-android.az.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
+- [Bağlı saytı paylaşın](https://proxyworkbench.com/start/phone-android.az.html). Brauzerdə “Paylaş” düyməsinə toxunub Workbench VPN-i seçin: tətbiq səbəbi öyrənir və ya onu açan server axtarır.
 - [Hər şey qaydasındadır?](https://proxyworkbench.com/start/it-does-not-work.az.html) Bir toxunuşla telefon, şəbəkə və tətbiqi yoxlayır, əvvəlcə nəyi düzəltməli olduğunuzu göstərir və məxfi hesabatı köçürür.
 - [Qapalı şəbəkələr](https://proxyworkbench.com/start/allowed-sites-only.az.html). Yalnız icazə verilən saytların açıldığını müəyyən edir və həmin gün üçün 100-dək server ehtiyatda saxlayır.
 - [Açılmalı saytlar](../phone/phone-extras.md)<sup>EN</sup>. Dördə qədər sayt göstərin, tətbiq isə yalnız hamısını açan server seçəcək.

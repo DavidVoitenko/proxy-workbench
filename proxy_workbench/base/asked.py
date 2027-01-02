@@ -757,11 +757,7 @@ def _write_search_file(data, entries, more):
     """Atomically write ``<data>/asked-search.json`` with private permissions (0600)."""
     target_dir = Path(data)
     target = target_dir / SEARCH_FILE
-    if target.is_symlink():
-        return False
-    try:
-        target_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-    except OSError:
+    if target_dir.is_symlink() or not target_dir.is_dir() or target.is_symlink():
         return False
     payload = json.dumps({'entries': entries, 'more': int(more)}, sort_keys=True, separators=(',', ':')).encode('utf-8')
     temp_path = None

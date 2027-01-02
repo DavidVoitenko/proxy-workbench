@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_title">Жылдамдық пен мекенжай</string>
+    <string name="check_title">Жылдамдық пен тазалық</string>
     <string name="check_first">Алдымен қосылыңыз. Сосын бір түрту жылдамдықты, сайттар мекенжайыңызды қалай көретінін және VPN-нен тыс бірдеңе өтіп жатпағанын көрсетеді.</string>
     <string name="check_start">Тексеру</string>
     <string name="check_stop">Тоқтату</string>

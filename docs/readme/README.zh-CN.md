@@ -32,7 +32,7 @@
 
 </td></tr></table>
 
-<b>4.8 版新功能</b><br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.zh-CN.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.zh-CN.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.zh-CN.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.zh-CN.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.zh-CN.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.zh-CN.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.zh-CN.html) · [All changes](../../CHANGELOG.md)
+<b>4.8 版新功能</b><br>[现在能打开什么](../vpn/site-fit.md)<sup>EN</sup> · [暂停与时钟旁的图标](https://proxyworkbench.com/start/connect.zh-CN.html) · [整台电脑，只需授权一次](https://proxyworkbench.com/start/whole-computer.zh-CN.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [手机上打不开的网站](https://proxyworkbench.com/start/phone-android.zh-CN.html) · [电视和游戏机经由这台电脑上网](https://proxyworkbench.com/start/home-gateway.zh-CN.html) · [发一条邀请就能和朋友联机](https://proxyworkbench.com/start/minecraft-with-friend.zh-CN.html) · [直接用已有的 VPN 文件](https://proxyworkbench.com/start/i-have-a-key.zh-CN.html) · [用 U 盘更新版本](https://proxyworkbench.com/start/without-internet.zh-CN.html) · [全部更新](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -46,7 +46,7 @@
 2. 点击<b>连接</b>（在手机上先点<b>开始</b>），同意使用免费服务器并允许建立 VPN 连接。
 3. 等到显示<b>已连接</b>（在电脑上显示<b>您已连接</b>），再打开您要访问的网站。
 
-<b>[连接步骤说明](https://proxyworkbench.com/start/connect.zh-CN.html)</b><br><sub>Android 手机上也是按一下按钮。 Android 4.1.1 真实录屏，搜索过程已缩短.</sub>
+<b>[连接步骤说明](https://proxyworkbench.com/start/connect.zh-CN.html)</b><br><sub>Android 手机上也是按一下按钮。 真实应用画面，使用示例数据.</sub>
 
 <a id="free-proxies"></a>
 
@@ -148,7 +148,7 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>功能一览</h2>
 
-<a href="https://proxyworkbench.com/features.zh-CN.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/zh-CN/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/more-dark.webp"><img src="../assets/readme/zh-CN/more-light.webp" alt="See which popular sites open right now, 从免费列表中选择任意国家/地区, 检查速度、黑名单，以及您的真实地址是否会显示" width="100%"></picture></a><br><sub>示例数据。</sub>
+<a href="https://proxyworkbench.com/features.zh-CN.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/zh-CN/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/more-dark.webp"><img src="../assets/readme/zh-CN/more-light.webp" alt="查看现在能打开哪些常用网站, 从免费列表中选择任意国家/地区, 检查速度、黑名单，以及您的真实地址是否会显示" width="100%"></picture></a><br><sub>示例数据。</sub>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>主要功能</b>&nbsp;·&nbsp;26</summary>
@@ -159,22 +159,22 @@ Linux · `sha256sum 'FILE'`
 | 从免费列表中选择任意国家/地区 | ✓ | ✓ |
 | 检查速度、黑名单，以及您的真实地址是否会显示 | ✓ | ✓ |
 | 通过自己的代理连接 | ✓ | ✓ |
-| Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
+| 使用 OpenVPN 或 WireGuard 文件连接 | ✓ | ✓ |
 | 寻找 AI 服务接受的地址 | ✓ | ✓ |
 | 按国家/地区查找免费代理，并通过其中一个连接 | ✓ | ✓ |
-| See which popular sites open right now | ✓ | ✓ |
+| 查看现在能打开哪些常用网站 | ✓ | ✓ |
 | 查明网站为什么打不开 | ✓ | ✓ |
 | 让网银和其他程序不经过 VPN | ✓ | ✓ |
 | 只通过能打开您指定网站的服务器连接 | ✓ | ✓ |
 | 依次经过两台服务器：没有人能同时知道您是谁以及您访问哪些网站 | ✓ | ✓ |
 | 排除伪造网站的陌生人服务器 | ✓ | ✓ |
 | 屏蔽广告和跟踪器 | ✓ | ✓ |
-| Take a server that suits video, calls or games | ✓ | ✓ |
+| 挑选适合视频、通话或游戏的服务器 | ✓ | ✓ |
 | 检查通话和游戏能否正常连接 | ✓ | ✓ |
 | 为只能打开少数网站的网络预留可用服务器 | ✓ | ✓ |
 | 不用互联网也能把应用传给别人 | ✓ | ✓ |
 | 重启后重新连接 | ✓ | ✓ |
-| Pause the VPN, it comes back by itself | ✓ | ✓ |
+| 暂停 VPN，到期自动恢复 | ✓ | ✓ |
 | 连接游戏机或电视 | ✓ | ✓ |
 | 在 Android TV、Google TV 和 Fire TV 上使用我们的应用 | – | ✓ |
 | 不用 VPN 服务器也能恢复 Telegram | ✓ | – |
@@ -191,11 +191,11 @@ Linux · `sha256sum 'FILE'`
 - [国家/地区](https://proxyworkbench.com/start/choose-country.zh-CN.html)。 选择速度最快的国家/地区，或从免费列表中任选一个。应用会寻找该地区的服务器，并检查网站看到的是否确实是该地区。
 - [排除国家/地区](../vpn/internet-connection.md)<sup>EN</sup>。 排除不希望经由其上网的国家/地区，例如您自己所在的地区。
 - [速度和地址是否干净](https://proxyworkbench.com/start/check-connection.zh-CN.html)。按一下按钮即可查看速度、网站看到的地址，以及是否有流量绕过 VPN。
-- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
-- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
-- [Pause](https://proxyworkbench.com/start/connect.zh-CN.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
+- [现在能打开什么](../vpn/site-fit.md)<sup>EN</sup>。 一键检测常用网站、AI 服务和您自己的网站。遇到打不开的网站，会说明原因并寻找其他服务器。
+- [按用途选服务器](../vpn/test-call.md)<sup>EN</sup>。 视频、通话、游戏或 AI：应用会比较几台服务器并挑选最合适的。试音通话能检验声音是否通畅。
+- [暂停](https://proxyworkbench.com/start/connect.zh-CN.html)。 可暂停 5、15 或 60 分钟，或在一小时后自动关闭 VPN。Windows、Mac 和 Linux 时钟旁的图标也能这样操作。
 - [自己的代理](https://proxyworkbench.com/start/own-proxy.zh-CN.html)。 粘贴卖家发来的那一行，再点击 <b>检查并连接</b>。
-- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.zh-CN.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
+- [使用自己的 VPN 文件](https://proxyworkbench.com/start/i-have-a-key.zh-CN.html)。 OpenVPN (.ovpn)、WireGuard 和 AmneziaWG (.conf)：选择文件，检测服务器并连接。
 - [服务器失效时](https://proxyworkbench.com/start/connect.zh-CN.html)，应用会切换到下一个可用服务器。如果您自己的服务器都没有响应，应用会先征求同意，再使用陌生人的服务器。
 - [整台电脑或浏览器](https://proxyworkbench.com/start/whole-computer.zh-CN.html)。 一键覆盖全部程序；关闭时 VPN 用于浏览器和多数程序。
 - [游戏机、电视和路由器](https://proxyworkbench.com/start/tv-console-router.zh-CN.html)。 手机或电脑可以给 PlayStation 和 Switch 共享 VPN；Xbox 通过 Windows 热点或网线连接；Apple TV、Samsung 和 LG 通过路由器、投屏或 HDMI 连接。
@@ -210,7 +210,7 @@ Linux · `sha256sum 'FILE'`
 - [双重保护](../vpn/double-protection.md)<sup>EN</sup>。 依次经过两个国家/地区的服务器：中途没有任何人能同时知道您是谁以及您访问哪些网站。速度会慢一些。
 - [连接中断时不上网](https://proxyworkbench.com/start/whole-computer.zh-CN.html)。 默认关闭。开启后，浏览器中的网站会等待 VPN 恢复，不会绕过 VPN 打开。要让所有程序都如此，请同时开启 <b>整台电脑</b>。
 - [连接断开时通知您](../vpn/internet-connection.md)<sup>EN</sup>，即使页面已关闭也会通知。
-- [重启后自动连接](https://proxyworkbench.com/start/connect.zh-CN.html)：勾选 <b>电脑启动时自动连接</b>。如果开启了 <b>整台电脑</b>，请自行点击 <b>连接</b>；系统每次都会要求您授权。
+- [重启后自动连接](https://proxyworkbench.com/start/connect.zh-CN.html)：只要勾选 <b>电脑启动时自动连接</b>，重启后会自动恢复。如果开启了 <b>整台电脑</b>，只需授权一次，或者每次自行点击 <b>连接</b>。
 - [Telegram](https://proxyworkbench.com/start/telegram.zh-CN.html)。 不用服务器，也不用注册其他账号，就能恢复消息连接。
 - [网站为什么打不开](https://proxyworkbench.com/start/site-does-not-open.zh-CN.html)。 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。
 - [浏览器扩展](https://proxyworkbench.com/start/extension.zh-CN.html)。 无需安装应用，可在 Chrome、Edge、Brave、Opera 或 Firefox 中一键使用。压缩包在网站上下载（Firefox 每次重启后需重新加载）。
@@ -247,7 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [双重保护](../vpn/double-protection.md)<sup>EN</sup>。 依次经过两个国家/地区的服务器：第一台知道您是谁，但不知道您访问哪些网站；第二台则相反。
 - [防范陌生人服务器](../vpn/strangers-servers.md)<sup>EN</sup>。 连接期间，应用会继续检查知名网站的证书，并断开伪造证书的服务器。
 - [网站打不开？](https://proxyworkbench.com/start/site-does-not-open.zh-CN.html) 手机会自动查找原因。
-- [Share a closed site](https://proxyworkbench.com/start/phone-android.zh-CN.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
+- [分享打不开的网站](https://proxyworkbench.com/start/phone-android.zh-CN.html)。 在浏览器中点击“分享”并选择 Workbench VPN：应用会排查原因，或寻找能打开该网站的服务器。
 - [一切正常吗](https://proxyworkbench.com/start/it-does-not-work.zh-CN.html)。 点按一次即可检查手机、网络和应用，告诉您先处理什么问题，并复制一份不含个人信息的报告。
 - [受限网络](https://proxyworkbench.com/start/allowed-sites-only.zh-CN.html)。 检测到网络只能打开获准的网站时，会保留当天可用的备用服务器，最多 100 台。
 - [必须能打开的网站](../phone/phone-extras.md)<sup>EN</sup>。 最多填写四个，应用只会选择能打开所有这些网站的服务器。

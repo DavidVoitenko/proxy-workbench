@@ -78,6 +78,6 @@
     <string name="check_state_closed">bloccato, non esce nulla</string>
     <string name="check_state_visible">visibile</string>
     <string name="check_asked">Per la velocità, l’app ha chiesto a Cloudflare o CacheFly; per l’indirizzo del server, a proxycheck.io, IPQuery, Tor Project e tre liste nere. Non ci viene inviato nulla.</string>
-    <string name="check_title">Velocità e indirizzo</string>
+    <string name="check_title">Velocità e pulizia</string>
     <string name="check_clean_listed">In una lista nera</string>
 </resources>

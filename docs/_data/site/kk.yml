@@ -105,7 +105,7 @@ open:
   ways:
     heading: "Жағдайыңызға қарай"
     tv_title: "Теледидар, консоль не роутер"
-    tv_text: "Android TV, Google TV мен Fire TV-де қолданба тікелей теледидарға орнатылып, пультпен басқарылады. PlayStation мен Switch-ке VPN-ді телефоннан не компьютерден таратыңыз; Xbox-қа Windows кіру нүктесі не кабель керек; Apple TV, Samsung және LG үшін роутер, экранды шығару не HDMI қолданыңыз."
+    tv_text: "Android TV, Google TV мен Fire TV-де қолданба тікелей теледидарға орнатылып, пультпен басқарылады. PlayStation мен Switch-ке VPN-ді телефоннан не компьютерден таратыңыз; Xbox-қа Windows кіру нүктесі не кабель керек; tvOS 17 бар Apple TV-де VPN-ді тегін sing-box пен iPhone не iPad арқылы қосыңыз; Samsung және LG үшін роутер, экранды шығару не HDMI қолданыңыз."
     tv_cta_android: "Android TV нұсқаулығы"
     tv_cta_other: "ТВ, консоль, роутер"
     items:
@@ -339,7 +339,7 @@ download:
     appimage_arm: "ARM64 үшін AppImage"
     wheel: "Python пакеті"
     packages_text: "Debian, Ubuntu, Mint және Kali үшін .deb файлын, ал Fedora мен openSUSE үшін .rpm файлын алыңыз. Екі рет шертіп ашыңыз: қолданба мәзірде пайда болады және кез келген басқа қолданба сияқты жойылады."
-    wheel_text: "Пакетке Python 3.11 не жаңасы қажет. Виртуалды ортаға орнатып, `proxy-workbench` пәрменін орындаңыз."
+    wheel_text: ".whl пакетіне Python 3.11 не одан жаңасы қажет. Оны виртуалды ортаға орнатып, `proxy-workbench` пәрменін орындаңыз."
     setup: "Орнату пәрмендері"
     setup_path: manual
     setup_anchor: install

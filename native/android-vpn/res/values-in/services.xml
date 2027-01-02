@@ -6,6 +6,6 @@
     <string name="service_country">tidak tersedia di negara alamat ini</string>
     <string name="service_refused">menolak alamat ini</string>
     <string name="service_silent">tidak merespons</string>
-    <string name="trouble_services_silent">Tidak ditemukan server yang cocok untuk layanan pilihan Anda</string>
+    <string name="trouble_services_silent">Tidak ada server yang cocok untuk semua layanan pilihan Anda. Ketuk “Gunakan server apa saja” di “Cara lain” atau coba lagi nanti.</string>
     <string name="help_any_server">Gunakan server apa saja</string>
 </resources>

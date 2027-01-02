@@ -9,7 +9,8 @@ from unittest import mock
 from proxy_workbench.gateway import launch_browser
 from proxy_workbench.network import system_proxy_gnome as gnome
 from proxy_workbench.unblock.nodes.model import UnblockError
-from proxy_workbench.unblock.service import desktop_way, ports
+from proxy_workbench.unblock.service import ports
+from proxy_workbench.unblock.service.checkup import desktop_way
 from tests.support import web_support
 from tests.support.offline_guard import offline_network
 from tests.unblock.servers.test_unblock_ui import Stub, node, passed

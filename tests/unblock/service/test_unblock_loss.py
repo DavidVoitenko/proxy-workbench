@@ -10,7 +10,7 @@ import time
 from types import SimpleNamespace
 import unittest
 
-from proxy_workbench.unblock.service import loss as service_loss
+from proxy_workbench.unblock.service.quality import loss as service_loss
 from proxy_workbench.unblock.service import truth as service_truth
 from proxy_workbench.unblock.ways import stun
 

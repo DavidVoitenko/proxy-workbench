@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">آپ کی WARP رجسٹریشن پہلے براہ راست ہوئی تھی، اس لیے Cloudflare نے اسے آپ کے پتے کے ساتھ دیکھا۔ اسے حذف کرکے سرور کے ذریعے دوبارہ رجسٹر کریں۔</string>
     <string name="seal_reregister">سرور کے ذریعے دوبارہ رجسٹر کریں</string>
     <string name="seal_reregistered">سرور کے ذریعے نئی رجسٹریشن ہو گئی۔</string>
-    <string name="seal_reregister_fail">ابھی سرور کے ذریعے رجسٹریشن نہیں ہو سکی۔ کچھ دیر بعد دوبارہ کوشش کریں۔</string>
+    <string name="seal_reregister_fail">سرور کے ذریعے رجسٹریشن نہیں ہو سکی۔ دیکھیں کہ VPN چالو ہے اور کام کر رہا ہے، پھر بعد میں دوبارہ کوشش کریں۔</string>
     <string name="seal_all_sites">مہر بند حفاظت میں تمام ویب سائٹس VPN سے گزرتی ہیں۔ صرف بلاک ویب سائٹس کا راستہ سرور سے گزارنے کے لیے پہلے معمول کی حفاظت چنیں۔</string>
     <string name="seal_only_sealed">مہر بند حفاظت صرف ایسے سرور سے چلتی ہے جس کے پیچھے Cloudflare ہو۔ پہلے معمول کی حفاظت چنیں۔</string>
     <string name="seal_games">مہر بند حفاظت چالو ہونے پر دستیاب نہیں۔</string>

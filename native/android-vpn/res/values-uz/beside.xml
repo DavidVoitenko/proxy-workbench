@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">VPNni sozlash uchun QR-kod</string>
     <string name="beside_address">Manzil</string>
     <string name="beside_port">Port</string>
+    <string name="beside_pac">Avtomatik sozlash (PAC)</string>
     <string name="beside_copy_hint">Nusxalash uchun bosing</string>
     <string name="beside_steps_title">Kamerasiz qurilmada</string>
     <string name="beside_step_one">Tarmoq sozlamalarini oching va o‘sha Wi-Fi yoki ulanish nuqtasiga ulaning.</string>
@@ -39,6 +40,6 @@
     <string name="beside_short_on">Yoqilgan · %1$s</string>
     <string name="beside_short_ask">Yangi qurilma</string>
     <string name="beside_err_no_server">Avval server orqali ulaning.</string>
-    <string name="beside_err_no_wifi">Wi-Fi yoki ulanish nuqtasining mahalliy manzili topilmadi.</string>
-    <string name="beside_err_port">Mahalliy port ochilmadi. Qayta urinib ko‘ring.</string>
+    <string name="beside_err_no_wifi">Telefon Wi-Fi’ga ulanmagan va ulanish nuqtasi o‘chiq. Bittasini yoqing va qayta urinib ko‘ring.</string>
+    <string name="beside_err_port">Ulashishni yoqib bo‘lmadi. Qayta urinib ko‘ring yoki internet ulashadigan boshqa ilovalarni yoping.</string>
 </resources>

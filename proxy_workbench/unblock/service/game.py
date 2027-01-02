@@ -20,7 +20,7 @@ import time
 from ..nodes.model import UnblockError
 from ..nodes.profile import carries_udp
 from ..ways import stun
-from . import loss as service_loss
+from .quality import loss as service_loss
 from .jobs import action, blocking, job
 
 

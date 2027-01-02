@@ -13,7 +13,7 @@ const nodes = {}, $ = id => nodes[id] ??= {
   querySelectorAll(){return [];},focus(){this.focused=true;},
   addEventListener(name,fn){this[name+'Handler']=fn;}
 };
-const t=(key,params={})=>key+' '+Object.values(params).join(' '), fmt=String, esc=String, lang='en';
+const t=(key,params={})=>key+' '+Object.values(params).join(' '), fmt=String, esc=String, lang='en', wordsNow=()=>lang;
 const requests=[],answers=[],notifications=[];
 let reloads=0;
 const toast=msg=>notifications.push(msg);

@@ -103,22 +103,27 @@ public final class OtherDevice {
         File target = file(folder, version, kind), part = new File(folder, target.getName() + ".part");
         boolean strange = false;
         List<SpareNote> notes = null;
+        long floor = 0L;
         for (Updates.Mirror mirror : mirrors) {
             boolean kept = false;
             try {
                 SpareNote note = null;
                 SpareNote.File noteFile = null;
                 if (Updates.spare(mirror)) {
+                    if (!SpareNote.configured()) continue;
                     if (notes == null) {
                         notes = new ArrayList<>();
                         for (Updates.Mirror other : mirrors) {
                             SpareNote word = Updates.spareNote(other, source);
-                            if (word != null) notes.add(word);
+                            if (word != null) {
+                                notes.add(word);
+                                if (word.made > floor) floor = word.made;
+                            }
                         }
                     }
                     for (SpareNote each : notes) {
                         if (each.withdrawn.contains(version)) throw new OpenNodes.Failure("mirrors_failed");
-                        SpareNote.File candidate = each.version.equals(version) && each.places.containsKey(mirror.kind)
+                        SpareNote.File candidate = each.made >= floor && each.version.equals(version) && Updates.hasCommit(each, mirror)
                             ? each.file(target.getName()) : null;
                         if (candidate != null) {
                             note = each;
@@ -135,6 +140,7 @@ public final class OtherDevice {
                     source.download(address, limit, file);
                     file.getFD().sync();
                 }
+                if (noteFile != null && part.length() != noteFile.size) continue;
                 if (sum != null && !java.security.MessageDigest.isEqual(sum.getBytes(StandardCharsets.US_ASCII),
                     Updates.sha256(part).getBytes(StandardCharsets.US_ASCII))) continue;
                 Updates.Apk apk = inspector.inspect(part);

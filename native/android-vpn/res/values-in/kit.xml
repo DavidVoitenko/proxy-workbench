@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">File ini dari pengembang</string>
+    <string name="kit_whole">Paket perjalanan utuh</string>
+    <string name="kit_servers">%1$s, dikumpulkan %2$s</string>
+    <string name="kit_servers_old">Server di file ini sudah lebih dari tiga hari. Sebagian besar tidak lagi berfungsi, jadi tidak ditambahkan.</string>
+    <string name="kit_clock">Tanggal di ponsel ini lebih awal dari hari server dikumpulkan. Atur jam ponsel lalu buka file lagi.</string>
+    <string name="kit_withdrawn">Pengembang telah menarik versi ini. Jangan instal.</string>
+    <string name="kit_computers">Pemasang untuk komputer. Buka file ini di komputer dengan program yang sama.</string>
+    <string name="kit_foreign">File ini bukan dari pengembang, atau sudah diubah orang lain. Tidak ada data yang diambil darinya.</string>
+</resources>

@@ -77,13 +77,21 @@ public final class SpareNoteTest {
     }
 
     private static String text(String version, String file, String withdrawn, String places) throws Exception {
+        return text(version, 1L, file, withdrawn, places);
+    }
+
+    private static String text(String version, long made, String file, String withdrawn, String places) throws Exception {
         String files = version.isEmpty() ? "" : "\"" + Updates.fileName(version) + "\":{\"size\":" + utf8(file).length + ",\"sha256\":\"" + sha(file)
             + "\",\"pieces\":[[" + utf8(file).length + ",\"" + sha(file) + "\"]]}";
-        return "{\"version\":\"" + version + "\",\"made\":1,\"later\":{},\"withdrawn\":[" + withdrawn + "],\"places\":{" + places + "},\"files\":{" + files + "}}";
+        return "{\"version\":\"" + version + "\",\"made\":" + made + ",\"later\":{},\"withdrawn\":[" + withdrawn + "],\"places\":{" + places + "},\"files\":{" + files + "}}";
     }
 
     private static String note(String version, String file, String withdrawn, String places) throws Exception {
-        String text = text(version, file, withdrawn, places);
+        return note(version, 1L, file, withdrawn, places);
+    }
+
+    private static String note(String version, long made, String file, String withdrawn, String places) throws Exception {
+        String text = text(version, made, file, withdrawn, places);
         return envelope(text, sign(pair, utf8(PURPOSE + text)));
     }
 
@@ -158,8 +166,37 @@ public final class SpareNoteTest {
         expect(Signed.ours(new byte[0], utf8(message), signature), "The keys of this app are those that sign the lists");
         refuse("unverified", () -> SpareNote.read(utf8(envelope(message, signature))));
         String go = new String(Files.readAllBytes(Paths.get("engine/signed.go")), StandardCharsets.UTF_8),
-            python = new String(Files.readAllBytes(Paths.get("../../proxy_workbench/unblock/nodes/signed_list.py")), StandardCharsets.UTF_8);
-        for (String key : Signed.keys) expect(go.contains(key) && python.contains(key), "One pair of keys everywhere");
+            python = new String(Files.readAllBytes(Paths.get("../../proxy_workbench/unblock/nodes/signed_list.py")), StandardCharsets.UTF_8),
+            sparePy = new String(Files.readAllBytes(Paths.get("../../proxy_workbench/delivery/spare_note.py")), StandardCharsets.UTF_8);
+        for (String key : Signed.keys) expect(go.contains(key) && python.contains(key), "One pair of server-list keys everywhere");
+        for (String key : SpareNote.KEYS) expect(sparePy.contains(key), "Spare update keys match Python and Java");
+    }
+
+    /** LIST_SIGNING_KEY never passes for a spare note, and SPARE_SIGNING_KEY never passes for a server list. */
+    private static void separateKeys() throws Exception {
+        KeyPair listPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        KeyPair sparePair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        String[] savedList = Signed.keys, savedSpare = SpareNote.keys;
+        Signed.keys = new String[]{hex(raw(listPair))};
+        SpareNote.keys = new String[]{hex(raw(sparePair))};
+        try {
+            String body = text("3.4.0", 10L, "x", "", "\"github_raw\":\"" + COMMIT + "\"");
+            // Spare note signed with list key is refused.
+            refuse("unverified", () -> SpareNote.read(utf8(envelope(body, sign(listPair, utf8(PURPOSE + body))))));
+            // Spare note signed with spare key is accepted.
+            same(SpareNote.read(utf8(envelope(body, sign(sparePair, utf8(PURPOSE + body))))).version, "3.4.0");
+            // Server list signed with spare key is refused.
+            byte[] listMsg = utf8("# signed 1 fresh.txt 2026-12-24T03:00:00Z 50 " + "0".repeat(32));
+            expect(!Signed.ours(new byte[0], listMsg, sign(sparePair, listMsg)), "Spare key must not sign server lists");
+            expect(Signed.ours(new byte[0], listMsg, sign(listPair, listMsg)), "List key signs server lists");
+            // Placeholders cleanly report unconfigured and reject every note.
+            SpareNote.keys = new String[]{"UNSET_SPARE_KEY_PRIMARY", "UNSET_SPARE_KEY_BACKUP"};
+            expect(!SpareNote.configured(), "Placeholders are not configured");
+            refuse("unverified", () -> SpareNote.read(utf8(envelope(body, sign(sparePair, utf8(PURPOSE + body))))));
+        } finally {
+            Signed.keys = savedList;
+            SpareNote.keys = savedSpare;
+        }
     }
 
     private static void notes() throws Exception {
@@ -174,13 +211,21 @@ public final class SpareNoteTest {
         for (String bad : new String[]{"{}", "{\"version\":\"3.4.0\"}", good.replace("spare/v1", "spare/v2")}) refuse("invalid_json", () -> SpareNote.read(utf8(bad)));
         for (String[] bad : new String[][]{{"3.4", "", raw}, {"3.4.0", "\"3.4.0\"", raw}, {"3.4.0", "", "\"github_raw\":\"main\""}, {"3.4.0", "7", raw}})
             refuse("invalid_json", () -> SpareNote.read(utf8(note(bad[0], "x", bad[1], bad[2]))));
+        // Path traversal filename, zero made, oversized file, and empty pieces are refused.
+        refuse("invalid_json", () -> SpareNote.read(utf8(note("3.4.0", 0L, "x", "", raw))));
+        String traversal = "{\"version\":\"3.4.0\",\"made\":1,\"withdrawn\":[],\"places\":{},\"files\":{\"../3.4.0.apk\":{\"size\":1,\"sha256\":\"" + sha("x") + "\",\"pieces\":[[1,\"" + sha("x") + "\"]]}}}";
+        refuse("invalid_json", () -> SpareNote.read(utf8(envelope(traversal, sign(pair, utf8(PURPOSE + traversal))))));
+        String huge = "{\"version\":\"3.4.0\",\"made\":1,\"withdrawn\":[],\"places\":{},\"files\":{\"" + Updates.fileName("3.4.0") + "\":{\"size\":" + ((512L << 20) + 1) + ",\"sha256\":\"" + sha("x") + "\",\"pieces\":[[" + ((512L << 20) + 1) + ",\"" + sha("x") + "\"]]}}}";
+        refuse("invalid_json", () -> SpareNote.read(utf8(envelope(huge, sign(pair, utf8(PURPOSE + huge))))));
+        String badPieces = "{\"version\":\"3.4.0\",\"made\":1,\"withdrawn\":[],\"places\":{},\"files\":{\"" + Updates.fileName("3.4.0") + "\":{\"size\":1,\"sha256\":\"" + sha("x") + "\",\"pieces\":[]}}}";
+        refuse("invalid_json", () -> SpareNote.read(utf8(envelope(badPieces, sign(pair, utf8(PURPOSE + badPieces))))));
         same(SpareNote.read(utf8(note("", "", "\"3.4.0\"", ""))).file(), null);
     }
 
     private static void places() throws Exception {
         String raw = "\"github_raw\":\"" + COMMIT + "\"", ours = APP + " 3.4.0 ours";
         Updates.Apk installed = apk("3.3.3", "ours");
-        List<Updates.Mirror> all = Arrays.asList(Updates.GITHUB, Updates.GITHUB_RAW, Updates.JSDELIVR, Updates.PROXYWORKBENCH);
+        List<Updates.Mirror> all = Arrays.asList(Updates.GITHUB, Updates.GITHUB_RAW, Updates.JSDELIVR);
         String file = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/" + COMMIT + "/v3.4.0/" + Updates.fileName("3.4.0");
         File target = Files.createTempDirectory("spare").resolve("new.apk").toFile();
 
@@ -213,16 +258,25 @@ public final class SpareNoteTest {
         }
 
         // A place that is behind does not hide the newest version, and an older one is never offered.
-        web.pages.put(Updates.GITHUB_RAW.catalog(), note("3.3.2", ours, "", raw));
+        web.pages.put(Updates.GITHUB_RAW.catalog(), note("3.3.2", 1L, ours, "", raw));
         same(Updates.check(installed.code, all, web).version, null);
-        web.pages.put(Updates.JSDELIVR.catalog(), note("3.4.0", ours, "", raw));
+        web.pages.put(Updates.JSDELIVR.catalog(), note("3.4.0", 2L, ours, "", raw));
         same(Updates.check(installed.code, all, web).version, "3.4.0");
 
+        // Replay of an older signed note (made=10) is ignored when a newer note (made=20) or saved floor exists.
+        web.pages.put(Updates.GITHUB_RAW.catalog(), note("3.4.0", 10L, ours, "", raw));
+        web.pages.put(Updates.JSDELIVR.catalog(), note("", 20L, "", "", ""));
+        Updates.Found replayed = Updates.check(installed.code, all, web);
+        same(replayed.version + " " + replayed.spareMade, "null 20");
+        web.pages.remove(Updates.JSDELIVR.catalog());
+        same(Updates.check(installed.code, all, web, Collections.emptySet(), 20L).version, null);
+
         // Taken back: one place knows it, the other one still offers it. Later both are behind again.
-        web.pages.put(Updates.GITHUB_RAW.catalog(), note("", "", "\"3.4.0\"", ""));
+        web.pages.put(Updates.GITHUB_RAW.catalog(), note("", 21L, "", "\"3.4.0\"", ""));
+        web.pages.put(Updates.JSDELIVR.catalog(), note("3.4.0", 20L, ours, "", raw));
         Updates.Found gone = Updates.check(installed.code, all, web);
         same(gone.version + " " + gone.withdrawn, "null [3.4.0]");
-        web.pages.put(Updates.GITHUB_RAW.catalog(), note("3.4.0", ours, "", raw));
+        web.pages.put(Updates.GITHUB_RAW.catalog(), note("3.4.0", 20L, ours, "", raw));
         same(Updates.check(installed.code, all, web, gone.withdrawn).version, null);
 
         // While GitHub answers, nobody else sees this phone. A file that GitHub does not give then comes from the spare place.
@@ -258,9 +312,15 @@ public final class SpareNoteTest {
         pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
         signature();
         listIsNoProgram();
-        Signed.keys = new String[]{hex(raw(pair))};
-        notes();
-        places();
+        separateKeys();
+        String[] savedSpare = SpareNote.keys;
+        SpareNote.keys = new String[]{hex(raw(pair))};
+        try {
+            notes();
+            places();
+        } finally {
+            SpareNote.keys = savedSpare;
+        }
         System.out.println("Spare places OK");
     }
 }

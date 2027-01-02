@@ -26,4 +26,5 @@
     <string name="games_honest_ping">VPN hiếm khi giảm ping. VPN hữu ích khi trò chơi hoặc máy chủ của trò chơi bị chặn.</string>
     <string name="games_honest_own">Máy chủ miễn phí thường thay đổi. Dùng máy chủ riêng sẽ ổn định hơn khi chơi lâu.</string>
     <string name="games_own_hint">Ổn định hơn khi chơi lâu</string>
+    <string name="games_shows_address">Mọi ứng dụng khác sẽ kết nối trực tiếp và trang web sẽ thấy địa chỉ thật của bạn. Chỉ dùng VPN cho trò chơi?</string>
 </resources>

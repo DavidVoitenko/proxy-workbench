@@ -6,7 +6,7 @@ import sys
 
 from proxy_workbench.base.i18n import tr
 from ..nodes import openvpn
-from ..service import openvpn_file
+from ..service.incoming import openvpn_file
 from .shared import Client, Failed, secret
 
 NOTES = {

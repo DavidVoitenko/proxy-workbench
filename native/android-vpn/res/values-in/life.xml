@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>Di info aplikasi Workbench VPN, buka Baterai lalu pilih Tanpa batasan.</item>
+        <item>Di Setelan, buka Baterai → Batas penggunaan latar belakang. Hapus Workbench VPN dari Aplikasi tidur dan Aplikasi tidur nyenyak. Jika tersedia, tambahkan ke Aplikasi tidak pernah tidur.</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>Di info aplikasi Workbench VPN, buka Penghemat baterai lalu pilih Tidak ada batasan.</item>
+        <item>Di Setelan, buka Aplikasi → Izin → Mulai otomatis di latar belakang dan izinkan Workbench VPN. Di beberapa ponsel, lihat izin aplikasi atau Keamanan → Mulai otomatis.</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>Di Setelan, buka Baterai → Peluncuran aplikasi. Cari Workbench VPN lalu matikan pengelolaan otomatis untuk aplikasi ini.</item>
+        <item>Di Kelola secara manual, izinkan peluncuran otomatis, peluncuran sekunder, dan jalankan di latar belakang.</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>Di info aplikasi Workbench VPN, buka Penggunaan baterai lalu izinkan aktivitas latar belakang.</item>
+        <item>Jika ada Mulai otomatis di info aplikasi atau di bagian Aplikasi, izinkan untuk Workbench VPN.</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>Di Setelan, buka Baterai → Pengelolaan konsumsi daya latar belakang. Pilih Workbench VPN dan izinkan berjalan di latar belakang.</item>
+        <item>Cari Mulai otomatis di Setelan dan izinkan Workbench VPN. Di ponsel lama, lihat di iManager → Pengelola aplikasi.</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>Di info aplikasi Workbench VPN, buka Penggunaan baterai lalu izinkan aktivitas latar belakang.</item>
+        <item>Di versi lama, buka Baterai → Pengoptimalan baterai → Semua aplikasi. Pilih Workbench VPN lalu pilih Jangan optimalkan.</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>Di info aplikasi Workbench VPN, buka Baterai dan izinkan penggunaan latar belakang. Jika ada, pilih Tanpa batasan.</item>
+        <item>Di ponsel lama, buka Setelan baterai di bawah. Pilih Semua aplikasi → Workbench VPN → Jangan optimalkan.</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>Notifikasi menunjukkan status VPN. Menutup jendela aplikasi biasanya membiarkan VPN tetap berjalan.</item>
+        <item>Jika dihentikan atau diperbarui Android, aplikasi mencoba memulihkan koneksi sebelumnya. Setelah mulai ulang, buka kunci ponsel dulu. Daftar server pribadi memerlukan persetujuan Anda setiap kali.</item>
+        <item>Beberapa ponsel tetap dapat menghentikan aplikasi. Setelah Paksa berhenti, buka lagi aplikasi. Saat pemulihan, lalu lintas bisa berjalan di luar VPN kecuali “Blokir koneksi tanpa VPN” diaktifkan.</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>Tambahkan pintasan Mulai</item>
+        <item>Menjalankan koneksi yang tersimpan. Ketuk lagi untuk membuka aplikasi. Untuk menghapus pintasan, tekan dan tahan.</item>
+        <item>Layar utama ini tidak bisa menambahkan pintasan. Coba widget.</item>
+    </string-array>
+</resources>

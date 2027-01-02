@@ -6,6 +6,6 @@
     <string name="service_country">не працює в країні цієї адреси</string>
     <string name="service_refused">не приймає цю адресу</string>
     <string name="service_silent">не відповідає</string>
-    <string name="trouble_services_silent">Не знайшлося сервера, з яким працюють вибрані сервіси</string>
+    <string name="trouble_services_silent">Не знайшлося сервера, з яким працюють вибрані сервіси. Натисніть «Підійде будь-який сервер» у розділі «Інші способи» або спробуйте пізніше.</string>
     <string name="help_any_server">Підійде будь-який сервер</string>
 </resources>

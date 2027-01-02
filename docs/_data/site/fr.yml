@@ -108,7 +108,7 @@ open:
   ways:
     heading: "Selon votre besoin"
     tv_title: "Télévision, console ou routeur"
-    tv_text: "Sur Android TV, Google TV et Fire TV, l’application s’installe directement sur la télévision et se pilote avec la télécommande. Sur PlayStation et Switch, partagez le VPN depuis un téléphone ou un ordinateur ; pour Xbox, passez par un point d’accès Windows ou un câble ; pour Apple TV, Samsung et LG, utilisez un routeur, la recopie d’écran ou un câble HDMI."
+    tv_text: "Sur Android TV, Google TV et Fire TV, l’application s’installe directement sur la télévision et se pilote avec la télécommande. Sur PlayStation et Switch, partagez le VPN depuis un téléphone ou un ordinateur ; pour Xbox, passez par un point d’accès Windows ou un câble ; sur Apple TV avec tvOS 17, activez le VPN avec l’application gratuite sing-box et un iPhone ou iPad ; pour Samsung et LG, utilisez un routeur, la recopie d’écran ou un câble HDMI."
     tv_cta_android: "Guide Android TV"
     tv_cta_other: "TV, console ou routeur"
     items:
@@ -342,7 +342,7 @@ download:
     appimage_arm: "AppImage pour ARM64"
     wheel: "Paquet Python"
     packages_text: "Sous Debian, Ubuntu, Mint et Kali, prenez le fichier .deb ; sous Fedora et openSUSE, le fichier .rpm. Ouvrez-le d’un double-clic : l’application s’ajoute au menu et se supprime comme n’importe quelle autre."
-    wheel_text: "Le paquet a besoin de Python 3.11 ou plus récent. Installez-le dans un environnement virtuel, puis lancez `proxy-workbench`."
+    wheel_text: "Le paquet .whl a besoin de Python 3.11 ou plus récent. Installez-le dans un environnement virtuel, puis lancez `proxy-workbench`."
     setup: "Commandes d’installation"
     setup_path: manual
     setup_anchor: install

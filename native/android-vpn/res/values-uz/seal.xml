@@ -18,8 +18,8 @@
     <string name="seal_direct_reg">WARP ro‘yxatdan o‘tishingiz avval bevosita yaratilgan, shuning uchun Cloudflare uni manzilingiz bilan birga ko‘rgan. Uni o‘chirib, server orqali qayta ro‘yxatdan o‘ting.</string>
     <string name="seal_reregister">Server orqali qayta ro‘yxatdan o‘tish</string>
     <string name="seal_reregistered">Server orqali qayta ro‘yxatdan o‘tildi.</string>
-    <string name="seal_reregister_fail">Hozir server orqali ro‘yxatdan o‘tib bo‘lmadi. Keyinroq urinib ko‘ring.</string>
-    <string name="seal_all_sites">Yopiq himoyada barcha saytlar VPN orqali ochiladi. Faqat bloklangan saytlarni yo‘naltirish uchun avval Oddiy himoyani tanlang.</string>
+    <string name="seal_reregister_fail">Server orqali ro‘yxatdan o‘tib bo‘lmadi. VPN yoqilgani va ishlayotganini tekshirib, keyinroq urinib ko‘ring.</string>
+    <string name="seal_all_sites">Yopiq himoyada barcha saytlar VPN orqali o‘tadi. Faqat bloklangan saytlarni yo‘naltirish uchun avval Oddiy himoyani tanlang.</string>
     <string name="seal_only_sealed">Yopiq himoya faqat ortida Cloudflare bo‘lgan server orqali ishlaydi. Avval Oddiy himoyani tanlang.</string>
     <string name="seal_games">Yopiq himoya yoqilganida ishlamaydi.</string>
     <string name="seal_no_pair">Hozir yopiq yo‘l topilmadi. Bitta server orqali ulanasizmi?</string>
