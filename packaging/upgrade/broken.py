@@ -281,7 +281,14 @@ def one(version, new, place, work):
     place.clean()
     place.data.mkdir(parents=True, exist_ok=True)
     again(place, old, files, copy)
-    place.put(new)
+    if SYSTEM == 'linux':
+        # As after its own update: the new program under the name of the old file, so it has its data.
+        place.program.unlink()
+        shutil.copyfile(new, place.program)
+        place.program.chmod(0o755)
+    else:
+        place.put(new)
+    say('so far: ' + json.dumps({key: value for key, value in report.items() if key != 'lost'}, ensure_ascii=False))
     with small_disk(place.data, megabytes(copy) + 24):
         filler = fill_up(place.data)
         try:
