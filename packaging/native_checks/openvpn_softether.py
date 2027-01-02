@@ -27,9 +27,9 @@ from proxy_workbench.unblock.nodes import openvpn, profile
 USER, WORD, HUB = 'person', 'Word-7.x', 'LAB'
 
 
-def tell(*command, hub=False, check=True):
+def tell(*command, hub=False, check=True, folder=None):
     done = subprocess.run(['vpncmd', 'localhost:5555', '/SERVER', *([f'/ADMINHUB:{HUB}'] if hub else []), '/CMD', *command],
-                          capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+                          capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL, cwd=folder)
     if check and done.returncode:
         raise SystemExit(f'{command[0]}: {done.stdout[-800:]}{done.stderr[-300:]}')
     return done.stdout
@@ -37,7 +37,7 @@ def tell(*command, hub=False, check=True):
 
 def client_file(folder):
     path = folder / 'made.zip'
-    tell('OpenVpnMakeConfig', str(path))
+    tell('OpenVpnMakeConfig', path.name, folder=folder)     # A name that begins with a slash would be an option.
     with zipfile.ZipFile(path) as archive:
         name, = [item for item in archive.namelist() if item.endswith('.ovpn') and 'l3' in item.lower()]
         return archive.read(name).decode('utf-8-sig')
