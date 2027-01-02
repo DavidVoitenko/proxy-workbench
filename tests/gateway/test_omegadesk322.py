@@ -192,7 +192,7 @@ class MergeDesktop(unittest.TestCase):
         page.route('**/api/developer-export', alter_response, times=1)
         page.once('dialog', lambda d: d.accept())
         download.click()
-        expect(area.locator('#developer-export-status')).to_contain_text('Could not prepare')
+        expect(area.locator('#developer-export-status')).to_contain_text('The settings could not be prepared.')
         self.assertEqual(downloads, [])
         tools.select_option('curl')
         expect(file).to_have_value('')

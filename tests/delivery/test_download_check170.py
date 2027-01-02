@@ -182,7 +182,7 @@ for (const [file, code] of [
         self.assertNotIn(content, [body for _, body in sent])
         page.route('**/checksums-v3.2.0.txt', lambda route: route.fulfill(body='0' * 64 + '  fake\n'))
         panel.locator('select').select_option('3.2.0')
-        expect(status).to_contain_text('No files checked')
+        expect(status).to_contain_text('The files could not be checked.')
         expect(files).to_be_disabled()
         expect(panel.locator('li')).to_have_count(0)
         panel.get_by_role('button', name='Close').click()
