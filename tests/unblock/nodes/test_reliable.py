@@ -104,9 +104,11 @@ class Publication(unittest.TestCase):
         with (mock.patch.object(packed, '_collect', mock.AsyncMock(return_value=found)),
               mock.patch.object(public_nodes, 'fetcher', return_value=fetch),
               mock.patch.object(packed, '_alive', lambda nodes, seconds: [n for n in nodes if n != dead]),
-              contextlib.redirect_stdout(io.StringIO())):
+              contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO())):
             self.assertEqual(packed.main(['--check-alive', '--out', str(seed.PATH)]), 0)
-        fetch.assert_awaited_once_with(public_nodes.FRESH.url.removesuffix('fresh.txt') + reliable.NAME)
+        # The ages of the servers and the signed short list. Here the first one is broken, and the release goes on.
+        self.assertEqual([call.args[0] for call in fetch.await_args_list],
+                         [public_nodes.FRESH.url.removesuffix('fresh.txt') + name for name in ('life.json', reliable.NAME)])
         self.assertEqual(len(seed.nodes()), packed.SERVERS)
         self.assertNotIn(dead, seed.nodes())
         self.assertNotIn(unknown, seed.nodes())

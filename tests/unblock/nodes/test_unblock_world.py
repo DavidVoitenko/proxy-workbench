@@ -695,6 +695,15 @@ class Packed(unittest.TestCase):
         self.assertEqual(body['nodes'][0]['name'], 'DE · 5.10.1.7')         # No advertisement gets in.
         self.assertEqual({item['id'] for item in body['lists']}, set(found))
 
+    def test_servers_that_have_worked_for_days_come_before_those_on_a_better_port(self):
+        nodes = [Node.build({'type': 'trojan', 'server': f'5.1.{n}.7', 'port': 8443 if n > 20 else 443, 'password': 'x'}, 'x', 'public')
+                 for n in range(25)]
+        seen = {node.key[:16]: days for node, days in zip(nodes[21:], (1, 7, 7, 3))}
+        with mock.patch.dict(self.script.SEEN, seen):
+            self.assertEqual([node.server for node in self.script.choose(nodes, 5)],
+                             ['5.1.22.7', '5.1.23.7', '5.1.24.7', '5.1.21.7', '5.1.0.7'])
+        self.assertEqual(self.script.choose(nodes, 1)[0].port, 443)
+
     def test_too_few_servers_leave_the_old_file(self):
         out = mock.Mock(spec=Path)
         with mock.patch.object(self.script, '_collect', mock.AsyncMock(return_value={})), \
