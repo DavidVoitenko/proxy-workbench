@@ -1,556 +1,299 @@
-// One-button self-check, hotel Wi-Fi sign-in, simulated break check and programs going past the VPN.
-// Mounts its own section without touching unblock.js or unblock.html.
+// "Is everything all right?": one press looks at the computer and the network and names what to repair first. Behind it
+// stand the sign-in to the Wi-Fi of a hotel, a break of the connection that is tried out, and the programs past the VPN.
+// Nothing here begins without a press. unblock.js hands every new state over through guard.js.
 (() => {
   const panel = $('ob-health');
   if (!panel) return;
   const label = (key, values) => uiLabel('unblock.health.' + key, values);
-  const el = id => $('ob-health-' + id);
-
-  let lastView = null;
-  let lastReport = null;
-  let lastSignIn = null;
-  let lastBreak = null;
-  let lastOutside = null;
-  let busy = '';
-  let signInBtn = null;
-  let signInTimer = null;
+  const FAULTS = ['not_running', 'busy', 'interrupted', 'program_not_found', 'system_proxy_failed'];       // The rest has one text.
+  let view = null, report = null, wifi = null, broken = null, past = null;      // The state and the last four answers.
+  let busy = '', failed = '', left = 0, looking = 0;
 
   function make(tag, cls = '', text = '') {
-    const node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text) node.textContent = text;
-    return node;
+    const item = document.createElement(tag);
+    if (cls) item.className = cls;
+    if (text) item.textContent = text;
+    return item;
+  }
+  function press(text, cls, run) {
+    const button = make('button', cls, text);
+    button.type = 'button';
+    button.disabled = Boolean(busy);
+    button.addEventListener('click', run);
+    return button;
+  }
+  const pause = time => new Promise(done => setTimeout(done, time));
+  const call = (action, fields = {}) => api('/api/unblock', {action, ...fields}, {timeoutMs: 60000});
+
+  /** An action and, when it becomes a job, its end. */
+  async function act(action, fields) {
+    const reply = await call(action, fields);
+    if (reply?.ok !== true || !reply.job) return reply;
+    for (let turn = 0; turn < 300; turn += 1) {
+      await pause(1000);
+      const row = (await call('state'))?.jobs?.find(item => item.id === reply.job);
+      if (!row || row.state !== 'running') return {...row?.result, ok: row?.state === 'done', code: row?.code};
+    }
+    return {ok: false, code: 'timeout'};
   }
 
-  function mountPanel() {
-    const anchor = $('ob-home') || $('ob-main');
-    if (anchor && anchor.parentElement && panel.parentElement !== anchor.parentElement) {
-      anchor.after(panel);
-    }
-    panel.hidden = false;
+  /** One thing at a time. The answer, or null when there was none: then the place says so. */
+  async function work(name, action, fields) {
+    if (busy) return null;
+    busy = name;
+    failed = '';
+    draw();
+    let reply = null;
+    try { reply = await act(action, fields); } catch { /* No answer of the application. */ }
+    busy = '';
+    if (reply?.ok !== true) failed = name + ':' + (reply?.code || '');
+    draw();
+    return reply?.ok === true ? reply : null;
+  }
+  /** What to say about a failure at this place, or nothing. */
+  function fault(name) {
+    if (!failed.startsWith(name + ':')) return '';
+    const code = failed.slice(name.length + 1);
+    return label('err.' + (FAULTS.includes(code) ? code : 'other'));
   }
 
-  function mountEntrances() {
-    // Entrance 1: from "Not yet" trouble buttons (#ob-helps)
-    const helps = $('ob-helps');
-    if (helps && !$('ob-health-from-helps')) {
-      const btn = make('button', 'ob-glass ob-place');
-      btn.type = 'button';
-      btn.id = 'ob-health-from-helps';
-      const chip = make('span', 'ob-chip ob-green');
-      chip.setAttribute('aria-hidden', 'true');
-      chip.textContent = '✓';
-      const textWrap = make('span', 'ob-place-text');
-      const title = make('b', '', label('title'));
-      const sub = make('small', '', label('entranceSub'));
-      textWrap.append(title, sub);
-      btn.append(chip, textWrap);
-      btn.addEventListener('click', () => openHealthPanel());
-      helps.append(btn);
-    }
+  // ---- Where things stand ---------------------------------------------------------
 
-    // Entrance 2: from "How it works" help page (#page-help)
-    const helpTree = $('help-tree');
-    if (helpTree && !$('ob-health-from-help')) {
-      const card = make('section', 'card pw-health-entrance-card');
-      card.id = 'ob-health-from-help';
-      const body = make('div');
-      const heading = make('h2', '', label('title'));
-      const lead = make('p', 'hint', label('lead'));
-      body.append(heading, lead);
-      const btn = make('button', 'button light', label('run'));
-      btn.type = 'button';
-      btn.addEventListener('click', () => openHealthPanel(true));
-      card.append(body, btn);
-      helpTree.before(card);
-    }
-
-    // Sign-in button inside the main trouble card when reason === 'sign_in_first'
-    const again = $('ob-again');
-    if (again && !$('ob-signin-hero-btn')) {
-      signInBtn = make('button', 'ob-go pw-health-signin-hero', label('signin.open'));
-      signInBtn.type = 'button';
-      signInBtn.id = 'ob-signin-hero-btn';
-      signInBtn.hidden = true;
-      signInBtn.addEventListener('click', () => runSignInStart(true));
-      again.after(signInBtn);
-    }
-  }
-
-  function refreshEntranceLabels() {
-    const helpsBtn = $('ob-health-from-helps');
-    if (helpsBtn) {
-      const b = helpsBtn.querySelector('b');
-      const s = helpsBtn.querySelector('small');
-      if (b) b.textContent = label('title');
-      if (s) s.textContent = label('entranceSub');
-    }
-    const helpCard = $('ob-health-from-help');
-    if (helpCard) {
-      const h = helpCard.querySelector('h2');
-      const p = helpCard.querySelector('p');
-      const b = helpCard.querySelector('button');
-      if (h) h.textContent = label('title');
-      if (p) p.textContent = label('lead');
-      if (b) b.textContent = label('run');
-    }
-    if (signInBtn) signInBtn.textContent = label('signin.open');
-  }
-
-  function openHealthPanel(switchTab = false) {
-    mountPanel();
-    if (switchTab && typeof showTab === 'function') {
-      showTab('unblock');
-    }
-    panel.open = true;
-    panel.scrollIntoView({block: 'start'});
-    el('run')?.focus({preventScroll: true});
-  }
-
-  async function call(action, fields = {}) {
-    return api('/api/unblock', {action, ...fields}, {timeoutMs: 60000});
-  }
-
-  function isHiddenAddress() {
-    const opts = lastView?.options || {};
-    return Boolean(
-      opts.hide_address
-      || (opts.shield && opts.shield !== 'one')
-      || lastView?.truth?.sealed === true
-      || lastView?.session?.sites === 'closed'
-    );
-  }
-
-  function updateConsentVisibility() {
-    const wrap = el('consent-wrap');
-    if (!wrap) return;
-    wrap.hidden = !(isHiddenAddress() || lastReport?.direct_skipped);
-  }
-
-  function renderReport() {
-    const firstBox = el('first');
-    const firstBtn = el('first-btn');
-    const rowsBox = el('rows');
-    const copyBtn = el('copy');
-    const reportBox = el('report-box');
-    const reportText = el('report-text');
-    if (!rowsBox) return;
-
-    if (!lastReport) {
-      if (firstBox) firstBox.hidden = true;
-      if (copyBtn) copyBtn.hidden = true;
-      if (reportBox) reportBox.hidden = true;
-      rowsBox.replaceChildren();
-      return;
-    }
-
-    rowsBox.replaceChildren(...(lastReport.rows || []).map(row => {
-      const item = make('li', 'pw-health-row');
-      item.dataset.level = row.level;
-      item.dataset.item = row.item;
-      const dot = make('span', 'pw-health-dot');
-      dot.setAttribute('aria-hidden', 'true');
-      const body = make('div', 'pw-health-row-body');
-      const head = make('div', 'pw-health-row-head');
-      head.append(
-        make('b', '', label('item.' + row.item)),
-        make('span', 'pw-health-badge', label('level.' + row.level))
-      );
-      body.append(head, make('p', '', label('msg.' + row.item + '.' + row.code, row.extra || {})));
-      item.append(dot, body);
-      return item;
-    }));
-
-    const first = lastReport.first_issue;
-    if (firstBox) {
-      firstBox.hidden = false;
-      el('summary').textContent = first
-        ? label('summary.first', {item: label('item.' + first.item), text: label('msg.' + first.item + '.' + first.code, first.extra || {})})
-        : label('summary.ok');
-      const action = lastReport.first_action;
-      if (action && action.action && action.action !== 'none') {
-        firstBtn.hidden = false;
-        firstBtn.textContent = label('btn.' + action.action);
-        firstBtn.onclick = () => performHealthAction(action.action);
-      } else {
-        firstBtn.hidden = true;
-        firstBtn.onclick = null;
-      }
-    }
-
-    if (copyBtn) copyBtn.hidden = false;
-    if (reportBox) reportBox.hidden = false;
-    if (reportText) reportText.textContent = lastReport.plain_text || '';
-    updateConsentVisibility();
-  }
-
-  function openUnblockTarget(id) {
-    if (typeof showTab === 'function') {
-      showTab('unblock');
-    }
+  /** The page of the connection opens its panels itself. Elsewhere it has to come first. */
+  function go(id) {
     const target = $(id);
-    if (!target) return false;
-    document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab: 'unblock', target}}));
-    return true;
+    if (!target) return;
+    document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab: 'unblock', target: target.querySelector(':scope > summary') || target}, cancelable: true}));
+    if (currentTab !== 'unblock') showTab('unblock');
   }
-
-  function openHelpSection(id) {
-    if (typeof showTab === 'function') {
-      showTab('help');
-    }
-    const target = $(id);
-    if (!target) return false;
-    queueMicrotask(() => {
-      target.scrollIntoView({behavior: 'smooth', block: 'start'});
-    });
-    return true;
+  function goHome() {
+    const way = press('', '', null);
+    way.dataset.obOpen = 'home';                // No panel has this name, so the page shows its beginning.
+    $('page-unblock').append(way);
+    way.disabled = false;
+    way.click();
+    way.remove();
+    $('ob-connect').focus();
   }
-
-  async function performHealthAction(action) {
-    if (action === 'open_sign_in') return runSignInStart(true);
-    if (action === 'open_clock') {
-      const reply = await call('clock.open');
-      if (!reply?.ok) toast?.(label('failed'), true);
-      return reply;
-    }
-    if (action === 'check_network_consent') {
-      const agree = el('agree');
-      if (agree) agree.checked = true;
-      return runHealthCheck(true);
-    }
-    if (action === 'open_networks' || action === 'open_vpn_settings' || action === 'open_repair') {
-      openUnblockTarget('ob-repair');
-      return;
-    }
-    if (action === 'open_closed_net') {
-      openUnblockTarget('ob-entry');
-      return;
-    }
-    if (action === 'open_keys') {
-      if (!openUnblockTarget('ob-keys')) openUnblockTarget('ob-more-keys');
-      return;
-    }
-    if (action === 'refresh_lists') {
-      if (lastView?.options?.allow_public) {
-        const reply = await call('public.collect', {consent: true});
-        if (!reply?.ok) {
-          toast?.(label('failed'), true);
-          return reply;
-        }
-        return runHealthCheck(false);
-      }
-      openUnblockTarget('ob-free');
-      return;
-    }
-    if (action === 'recover_settings') {
-      await call('check.break_recover').catch(() => null);
-      const reply = await call('recover');
-      if (!reply?.ok) {
-        toast?.(label('failed'), true);
-        return reply;
-      }
-      return runHealthCheck(false);
-    }
-    if (action === 'start_connection' || action === 'install_core') {
-      $('ob-connect')?.scrollIntoView({behavior: 'smooth', block: 'center'});
-      $('ob-connect')?.focus({preventScroll: true});
-      return;
-    }
-    if (action === 'open_guard') {
-      openUnblockTarget('ob-guard');
-      return;
-    }
-    if (action === 'open_storage') {
-      openHelpSection('help-storage');
-      return;
-    }
-    if (action === 'open_updates') {
-      openHelpSection('version-settings');
-      return;
-    }
+  function elsewhere(tab, id) {
+    showTab(tab);
+    requestAnimationFrame(() => $(id)?.scrollIntoView({block: 'start'}));
   }
-
-  async function runHealthCheck(forceAgree = false) {
-    if (busy) return;
-    busy = 'health';
-    el('run').disabled = true;
-    try {
-      const agree = forceAgree || Boolean(el('agree')?.checked);
-      const reply = await call('health.check', {agree});
-      if (reply?.ok) {
-        lastReport = reply;
-        renderReport();
-      } else {
-        toast?.(label('failed'), true);
-      }
-    } catch {
-      toast?.(label('failed'), true);
-    } finally {
-      busy = '';
-      el('run').disabled = false;
-    }
-  }
-
-  function stopSignInPoll() {
-    if (signInTimer !== null) {
-      clearInterval(signInTimer);
-      signInTimer = null;
-    }
-  }
-
-  function startSignInPoll() {
-    stopSignInPoll();
-    signInTimer = setInterval(async () => {
-      try {
-        const reply = await call('sign_in.status');
-        if (reply?.ok) {
-          lastSignIn = reply;
-          renderSignIn();
-          if (!reply.active) stopSignInPoll();
-        } else {
-          stopSignInPoll();
-        }
-      } catch {
-        stopSignInPoll();
-      }
-    }, 2000);
-  }
-
-  function renderSignIn() {
-    const status = $('ob-signin-status');
-    const startBtn = $('ob-signin-start');
-    const stopBtn = $('ob-signin-stop');
-    if (!status) return;
-    if (!lastSignIn || lastSignIn.state === 'idle') {
-      status.textContent = '';
-      if (startBtn) startBtn.hidden = false;
-      if (stopBtn) stopBtn.hidden = true;
-      return;
-    }
-    const mins = Math.max(0, Math.ceil((lastSignIn.remaining_seconds || 0) / 60));
-    if (lastSignIn.active) {
-      status.textContent = lastSignIn.browser_found
-        ? label('signin.running', {minutes: mins})
-        : label('signin.noBrowser', {port: lastSignIn.port || ''});
-      if (startBtn) startBtn.hidden = true;
-      if (stopBtn) stopBtn.hidden = false;
-    } else {
-      status.textContent = label('signin.state.' + lastSignIn.state);
-      if (startBtn) startBtn.hidden = false;
-      if (stopBtn) stopBtn.hidden = true;
-    }
-  }
-
-  async function runSignInStart(revealPanel = false) {
-    if (busy) return;
-    const agree = !isHiddenAddress() || window.confirm(label('signin.confirmHidden'));
-    if (!agree) return;
-    busy = 'signin';
-    try {
-      const reply = await call('sign_in.start', {agree});
-      if (reply?.ok) {
-        lastSignIn = reply;
-        renderSignIn();
-        if (revealPanel) {
-          mountPanel();
-          panel.open = true;
-          $('ob-signin-box')?.scrollIntoView({behavior: 'smooth', block: 'center'});
-        }
-        if (reply.active) startSignInPoll();
-        else stopSignInPoll();
-      } else {
-        toast?.(label('failed'), true);
-      }
-    } catch {
-      toast?.(label('failed'), true);
-    } finally {
-      busy = '';
-    }
-  }
-
-  async function runSignInStop() {
-    stopSignInPoll();
-    try {
-      const reply = await call('sign_in.stop');
-      if (reply?.ok) {
-        lastSignIn = reply;
-        renderSignIn();
-      } else {
-        toast?.(label('failed'), true);
-      }
-    } catch {
-      toast?.(label('failed'), true);
-    }
-  }
-
-  function renderBreak() {
-    const box = $('ob-break-result');
-    if (!box) return;
-    if (!lastBreak) {
-      box.hidden = true;
-      box.replaceChildren();
-      return;
-    }
-    box.hidden = false;
-    const verdict = make('b', '', label('break.verdict.' + lastBreak.status));
-    const details = make('p', 'hint', ['ipv4', 'ipv6', 'dns'].map(ch =>
-      label('break.channel', {name: ch.toUpperCase(), state: label('break.chState.' + (lastBreak.channels?.[ch] || 'unavailable'))})
-    ).join(' · '));
-    const nodes = [verdict, details];
-    if (lastBreak.fixes?.length) {
-      const fixText = lastBreak.fixes.map(item => label('break.fix.' + item)).join(', ');
-      nodes.push(make('p', '', label('break.fixes', {settings: fixText})));
-    }
-    box.replaceChildren(...nodes);
-  }
-
-  async function runBreakCheck() {
-    if (busy || !$('ob-break-confirm')?.checked) return;
-    busy = 'break';
-    const runBtn = $('ob-break-run');
-    if (runBtn) runBtn.disabled = true;
-    try {
-      const reply = await call('check.break', {confirm: true});
-      if (reply?.ok) {
-        lastBreak = reply;
-        renderBreak();
-      } else if (reply?.code === 'not_running') {
-        toast?.(label('break.needConnection'), true);
-      } else {
-        toast?.(label('failed'), true);
-      }
-    } catch {
-      toast?.(label('failed'), true);
-    } finally {
-      busy = '';
-      if (runBtn) runBtn.disabled = !$('ob-break-confirm')?.checked;
-    }
-  }
-
-  function renderOutside() {
-    const status = $('ob-outside-status');
-    const list = $('ob-outside-list');
-    const whole = $('ob-outside-whole');
-    if (!status || !list) return;
-    if (!lastOutside) {
-      status.textContent = '';
-      list.replaceChildren();
-      if (whole) whole.hidden = true;
-      return;
-    }
-    if (lastOutside.limited) {
-      status.textContent = label('outside.limited');
-      list.replaceChildren();
-      if (whole) whole.hidden = true;
-      return;
-    }
-    const items = lastOutside.programs || [];
-    const appsMode = lastOutside.apps_mode || lastView?.options?.apps_mode || 'direct';
-    status.textContent = items.length ? label('outside.found', {count: items.length}) : label('outside.none');
-    if (whole) whole.hidden = !items.length || lastOutside.device || !lastOutside.can_device;
-    list.replaceChildren(...items.map(prog => {
-      const row = make('li', 'pw-health-outside-item');
-      row.append(make('b', '', prog.name));
-      if (prog.can_rule && lastOutside.can_rules && prog.path) {
-        let btnLabel = '';
-        let onClick = null;
-        if (prog.in_direct_rules) {
-          btnLabel = label('outside.removeRule');
-          onClick = () => runOutsideRule(prog);
-        } else if (appsMode === 'only') {
-          btnLabel = label('outside.addRule');
-          onClick = () => runOutsideRule(prog);
-        } else {
-          btnLabel = label('outside.openRules');
-          onClick = () => openUnblockTarget('ob-routes');
-        }
-        const btn = make('button', 'button light compact', btnLabel);
-        btn.type = 'button';
-        btn.addEventListener('click', onClick);
-        row.append(btn);
-      }
-      return row;
-    }));
-  }
-
-  async function runOutsideCheck() {
-    if (busy) return;
-    busy = 'outside';
-    try {
-      const reply = await call('outside.check');
-      if (reply?.ok) {
-        lastOutside = reply;
-        renderOutside();
-      } else {
-        toast?.(label('failed'), true);
-      }
-    } catch {
-      toast?.(label('failed'), true);
-    } finally {
-      busy = '';
-    }
-  }
-
-  async function runOutsideRule(prog) {
-    const current = [...(lastView?.options?.direct_apps || [])];
-    const next = prog.in_direct_rules
-      ? current.filter(item => item !== prog.path)
-      : [...new Set([...current, prog.path])];
-    const reply = await call('save_options', {direct_apps: next});
-    if (!reply?.ok) {
-      toast?.(label('failed'), true);
-      return;
-    }
-    if (lastView?.options) lastView.options.direct_apps = next;
-    await runOutsideCheck();
-  }
-
-  function wire() {
-    el('run')?.addEventListener('click', () => runHealthCheck(false));
-    el('copy')?.addEventListener('click', async () => {
-      if (!lastReport?.plain_text) return;
-      try {
-        await navigator.clipboard.writeText(lastReport.plain_text);
-        toast?.(label('copied'));
-      } catch {
-        toast?.(label('failed'), true);
-      }
-    });
-    $('ob-signin-start')?.addEventListener('click', () => runSignInStart(false));
-    $('ob-signin-stop')?.addEventListener('click', runSignInStop);
-    $('ob-break-confirm')?.addEventListener('change', event => {
-      const runBtn = $('ob-break-run');
-      if (runBtn) runBtn.disabled = !event.target.checked || busy === 'break';
-    });
-    $('ob-break-run')?.addEventListener('click', runBreakCheck);
-    $('ob-outside-run')?.addEventListener('click', runOutsideCheck);
-    $('ob-outside-whole')?.addEventListener('click', async () => {
-      const reply = await call('start', {device: true});
-      if (!reply?.ok) toast?.(label('failed'), true);
-    });
-  }
-
-  globalThis.pwbOpenHealth = openHealthPanel;
-  globalThis.pwbHealthState = view => {
-    lastView = view;
-    mountPanel();
-    mountEntrances();
-    updateConsentVisibility();
-    if (signInBtn) {
-      const needsSignIn = view?.session?.reason === 'sign_in_first' && view?.session?.phase !== 'connected';
-      signInBtn.hidden = !needsSignIn;
-    }
+  const ways = {
+    again: () => check(),
+    check_network_consent: () => check(true),
+    open_sign_in: () => { go('ob-wifi'); return signIn(); },
+    open_clock: () => work('first', 'clock.open'),
+    open_repair: () => go('ob-repair'),
+    open_closed_net: () => go('ob-entry'),
+    open_keys: () => go('ob-more-keys'),
+    open_guard: () => go('ob-guard'),
+    open_storage: () => elsewhere('help', 'help-storage'),
+    open_updates: () => elsewhere('help', 'version-settings'),
+    start_connection: goHome,
+    refresh_lists: async () => { if (await work('first', 'public.collect', {consent: true})) await check(); },
+    recover_settings: async () => { if (await work('first', 'recover')) await check(); },
   };
 
-  document.addEventListener('pwb:language', () => {
-    refreshEntranceLabels();
-    renderReport();
-    renderSignIn();
-    renderBreak();
-    renderOutside();
-  });
+  // ---- The eight rows -------------------------------------------------------------
 
-  mountPanel();
-  mountEntrances();
-  wire();
+  async function check(agree = false) {
+    const reply = await work('check', 'health.check', agree ? {agree: true} : {});
+    if (!reply) return;
+    report = reply;
+    draw();
+    $('ob-health-first').scrollIntoView({block: 'nearest'});
+  }
+  function drawCheck() {
+    const run = $('ob-health-run'), first = $('ob-health-first'), going = busy === 'check';
+    run.disabled = Boolean(busy);
+    run.textContent = label(report ? 'again' : 'run');
+    run.className = report ? 'ob-quiet' : 'ob-go';
+    $('ob-health-busy').hidden = !going && !fault('check');
+    $('ob-health-busy').textContent = going ? label('running') : fault('check');
+    first.hidden = !report || going;
+    $('ob-health-hidden').hidden = !report?.hidden || going;
+    $('ob-health-agree').disabled = Boolean(busy);
+    $('ob-health-report').hidden = !report || going;
+    $('ob-health-rows').hidden = going;
+    if (!report) return;
+    const text = row => label(`msg.${row.item}.${row.code}`, row.extra), worst = report.first;
+    first.dataset.level = report.level;
+    first.replaceChildren(make('b', '', worst ? label('first', {item: label('item.' + worst.item)}) : label('fine')),
+      make('p', '', worst ? text(worst) : label('fineNote')));
+    if (worst?.action) first.append(press(label('btn.' + worst.action), 'ob-go', ways[worst.action]));
+    if (busy === 'first' || fault('first')) first.append(make('p', 'hint', busy === 'first' ? label('running') : fault('first')));
+    $('ob-health-rows').replaceChildren(...report.rows.map(row => {
+      const item = make('li'), words = make('div');
+      item.dataset.level = row.level;
+      words.append(make('b', '', label('item.' + row.item)), make('span', 'pw-health-mark', label('level.' + row.level)), make('p', '', text(row)));
+      item.append(make('i'), words);
+      return item;
+    }));
+    $('ob-health-report-text').textContent = report.report;
+  }
+
+  // ---- The sign-in page of a network ------------------------------------------------
+
+  async function signIn() {
+    if (busy || wifi?.active) return;
+    let reply = await work('wifi', 'sign_in.start');
+    // The address is to stay hidden. The network sees this computer anyway, but that is for the person to say.
+    if (failed === 'wifi:shows_address') {
+      failed = '';
+      draw();
+      if (!window.confirm(label('wifi.confirm'))) return;
+      reply = await work('wifi', 'sign_in.start', {agree: true});
+    }
+    if (!reply) return;
+    wifi = reply;
+    draw();
+    watchSignIn();
+  }
+  async function watchSignIn() {
+    const turn = looking += 1;
+    while (wifi?.active && turn === looking) {
+      await pause(1500);
+      const reply = await call('sign_in.status').catch(() => null);
+      if (turn !== looking) return;
+      if (reply?.ok !== true) continue;
+      wifi = reply;
+      draw();
+    }
+  }
+  async function signInAnswer(action, fields) {
+    const reply = await call(action, fields).catch(() => null);
+    if (reply?.ok === true) wifi = reply;
+    draw();
+  }
+  function drawSignIn() {
+    const on = Boolean(wifi?.active), state = $('ob-wifi-state');
+    const text = busy === 'wifi' ? label('wifi.opening') : fault('wifi') || (!wifi || wifi.state === 'idle' ? ''
+      : on ? label(wifi.own ? 'wifi.own' : 'wifi.running', {minutes: Math.max(1, Math.ceil(wifi.left / 60))})
+      : label('wifi.' + (wifi.state === 'signed_in' && !wifi.goes_on ? 'signed_in_only' : wifi.state)));
+    state.hidden = !text;
+    state.textContent = text;
+    state.dataset.level = wifi?.state === 'signed_in' || wifi?.state === 'open' ? 'ok' : on || busy === 'wifi' ? '' : 'attention';
+    $('ob-wifi-open').hidden = on;
+    $('ob-wifi-open').disabled = Boolean(busy);
+    $('ob-wifi-close').hidden = !on;
+    $('ob-wifi-asked').hidden = !wifi?.asked?.length;
+    $('ob-wifi-sites').replaceChildren(...(wifi?.asked || []).map(host =>
+      press(host, 'button light compact', () => signInAnswer('sign_in.allow', {host}))));
+  }
+
+  // ---- A break --------------------------------------------------------------------
+
+  async function breakIt() {
+    const end = Date.now() + 10000, clock = setInterval(() => {
+      left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      draw();
+    }, 500);
+    left = 10;
+    const reply = await work('break', 'check.break', {confirm: true});
+    clearInterval(clock);
+    if (reply) broken = reply;
+    draw();
+  }
+  function drawBreak() {
+    const box = $('ob-break-state'), going = busy === 'break', wrong = fault('break');
+    $('ob-break-run').disabled = Boolean(busy);
+    box.hidden = !going && !wrong && !broken;
+    if (going) box.replaceChildren(make('p', '', left ? label('break.going', {seconds: left}) : label('break.back')));
+    else if (wrong) box.replaceChildren(make('p', '', wrong));
+    else if (broken) {
+      const rows = make('ul', 'pw-health-ways');
+      for (const [name, state] of Object.entries(broken.channels)) {
+        const row = make('li', '', `${label('break.way.' + name)}: ${label('break.state.' + state)}`);
+        row.dataset.level = state === 'leaked' ? 'problem' : 'ok';
+        rows.append(row);
+      }
+      box.replaceChildren(make('b', '', label('break.told.' + broken.status)), ...(rows.children.length ? [rows] : []),
+        ...broken.fixes.map(name => press(label('break.fix.' + name), 'ob-quiet', () => go(name === 'device' ? 'ob-reach-device' : 'ob-guard'))),
+        ...(broken.status === 'leaked' && !broken.fixes.length ? [make('p', '', label('break.noFix'))] : []),
+        ...(broken.restored ? [] : [make('p', 'hint', label('break.notBack'))]));
+    }
+    box.dataset.level = going || wrong ? '' : {leaked: 'problem', later: 'attention', chosen: 'attention', closed: 'ok'}[broken?.status] || '';
+  }
+
+  // ---- Programs past the VPN ----------------------------------------------------------
+
+  async function look() {
+    const reply = await work('past', 'outside.check');
+    if (reply) past = reply;
+    draw();
+  }
+  async function change(row) {
+    const listed = view?.options?.direct_apps || [];
+    const apps = row.rule === 'add' ? [...listed, row.path] : listed.filter(path => path !== row.path);
+    if (await work('past', 'save_options', {direct_apps: apps})) await look();
+  }
+  function drawPast() {
+    const box = $('ob-outside-state'), rows = past?.programs || [], wrong = fault('past');
+    const text = busy === 'past' ? label('past.looking') : wrong || (!past ? '' : !past.on ? label('past.off')
+      : rows.length ? label(past.device ? 'past.someWhole' : 'past.some') : label('past.none'));
+    box.hidden = !text;
+    box.textContent = text;
+    box.dataset.level = busy === 'past' || wrong || !past?.on ? '' : rows.length ? 'attention' : 'ok';
+    $('ob-outside-run').disabled = Boolean(busy);
+    $('ob-outside-whole').hidden = !rows.length || past.device || !past.can_device;
+    $('ob-outside-list').replaceChildren(...rows.map(row => {
+      const item = make('li');
+      item.append(make('b', '', row.name));
+      if (row.rule) item.append(press(label('past.' + row.rule), 'button light compact', () => change(row)));
+      return item;
+    }));
+  }
+
+  // ---- Together ------------------------------------------------------------------------
+
+  function draw() {
+    drawCheck();
+    drawSignIn();
+    drawBreak();
+    drawPast();
+    const wants = view?.session?.reason === 'sign_in_first' && view.session.phase !== 'connected';
+    door.hidden = !wants;
+    $('ob-again').classList.toggle('pw-health-second', wants);
+  }
+
+  // The panel and its tile stand beside the repair of the internet, before the page sorts its panels.
+  $('ob-repair').before(panel);
+  document.querySelector('#ob-ways [data-ob-open="why"]')?.before($('ob-health-tile'));
+  $('ob-helps').prepend($('ob-help-health'));
+  const door = press('', 'ob-go', ways.open_sign_in);
+  door.id = 'ob-wifi-door';
+  door.dataset.i18n = 'workspace.unblock.health.btn.open_sign_in';
+  door.textContent = label('btn.open_sign_in');
+  $('ob-again').before(door);
+  // Without a service on this computer there is nothing to look at.
+  if (document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])')) $('help-tree')?.before($('help-health'));
+  $('help-health-open').addEventListener('click', () => { go('ob-health'); check(); });
+
+  $('ob-health-run').addEventListener('click', () => check());
+  $('ob-health-agree').addEventListener('click', () => check(true));
+  $('ob-health-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(report.report);
+      toast(label('copied'));
+    } catch {
+      getSelection().selectAllChildren($('ob-health-report-text'));
+      toast(label('select'), true);
+    }
+  });
+  $('ob-wifi-open').addEventListener('click', signIn);
+  $('ob-wifi-close').addEventListener('click', () => signInAnswer('sign_in.stop'));
+  $('ob-break-run').addEventListener('click', breakIt);
+  $('ob-outside-run').addEventListener('click', look);
+  $('ob-outside-whole').addEventListener('click', () => go('ob-reach-device'));
+
+  globalThis.pwbHealthState = now => {
+    const fresh = !view;
+    view = now;
+    draw();
+    // A window that was opened before this page was loaded.
+    if (fresh) call('sign_in.status').then(reply => { if (reply?.ok && !wifi) { wifi = reply; draw(); watchSignIn(); } }, () => {});
+  };
+  document.addEventListener('pwb:language', draw);
+  draw();
 })();

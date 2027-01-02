@@ -573,7 +573,5 @@ def guard_look(service):
     service.guard._due, service.guard._fresh = 0.0, True
 
 
-# Register health package actions without editing shared actions.py.
-from . import health as _service_health  # noqa: E402, F401
-from . import sign_in as _service_sign_in  # noqa: E402, F401
-from . import outside as _service_outside  # noqa: E402, F401
+# The pages of "Is everything all right?" bring their own actions.
+from . import breaking, health, outside, sign_in      # noqa: E402, F401

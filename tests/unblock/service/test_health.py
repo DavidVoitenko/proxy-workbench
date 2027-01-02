@@ -1,295 +1,220 @@
-"""Tests for the one-button self-check (service/health.py)."""
+"""One press names what to repair first, asks the network only when it may, and its report gives nobody away."""
 from __future__ import annotations
 
-import asyncio
 from pathlib import Path
+import re
 import tempfile
+from types import SimpleNamespace
+import time
 import unittest
-from unittest.mock import patch
+from unittest import mock
 
-from proxy_workbench.unblock.service import health
-from proxy_workbench.unblock.service.service import Service
+from proxy_workbench.unblock.diagnosis import diagnose
+from proxy_workbench.unblock.service import health, service, truth
+from proxy_workbench.unblock.service.health import Facts
+from tests.unblock.service.test_unblock_service import link
 
-
-NOW = 1798588800.0  # 2026-12-30 UTC
-
-
-def _healthy(**overrides):
-    base = dict(
-        now_s=NOW,
-        app_version='4.8.0',
-        os_name='linux',
-        has_network=True,
-        portal=False,
-        direct_probed=True,
-        direct_has_answer=True,
-        direct_skipped_for_privacy=False,
-        whitelist_active=False,
-        recovery_pending=False,
-        dns_recovery_pending=False,
-        clock_wrong=False,
-        clock_verified=True,
-        other_vpn=False,
-        foreign_proxy=False,
-        conflicts_unknown=False,
-        store_readable=True,
-        allow_public=True,
-        own_servers=0,
-        lists_count=25,
-        lists_updated_s=NOW - 3600,
-        lists_source='github',
-        core_installed=True,
-        core_error='',
-        session_phase='connected',
-        session_code='',
-        last_failed=False,
-        guard_forged_seen=False,
-        guard_plain_failed=False,
-        free_bytes=512 << 20,
-        data_writable=True,
-        update_ready='',
-        update_known='',
-        auto_update_on=True,
-        update_source='github',
-    )
-    base.update(overrides)
-    return health.HealthInput(**base)
+ROOT = Path(__file__).parents[3]
+NOW = 1798588800.0
 
 
-class EvaluateTests(unittest.TestCase):
-    def test_all_ok(self):
-        report = health.evaluate(_healthy())
-        self.assertEqual([row.item for row in report.rows], list(health.ITEMS))
-        self.assertEqual(report.overall, 'ok')
-        self.assertIsNone(report.first_issue)
-        self.assertIsNone(report.first_action)
-        self.assertTrue(all(row.level == 'ok' for row in report.rows))
-        self.assertIn('summary = ok', report.plain_text)
-
-    def test_no_network_is_first_problem(self):
-        report = health.evaluate(_healthy(has_network=False))
-        self.assertEqual(report.overall, 'problem')
-        self.assertEqual(report.first_issue.item, 'internet')
-        self.assertEqual(report.first_issue.code, 'no_network')
-        self.assertEqual(report.first_action, {'action': 'open_networks', 'item': 'internet', 'code': 'no_network'})
-
-    def test_captive_portal_offers_sign_in_button(self):
-        report = health.evaluate(_healthy(portal=True))
-        self.assertEqual(report.overall, 'problem')
-        self.assertEqual(report.first_issue.item, 'internet')
-        self.assertEqual(report.first_issue.code, 'sign_in')
-        self.assertEqual(report.first_action['action'], 'open_sign_in')
-
-    def test_wrong_clock_by_timestamp_and_remote(self):
-        r1 = health.evaluate(_healthy(now_s=1000.0))
-        self.assertEqual(r1.first_issue.item, 'clock')
-        self.assertEqual(r1.first_action['action'], 'open_clock')
-
-        r2 = health.evaluate(_healthy(clock_wrong=True, clock_verified=False))
-        self.assertEqual(r2.first_issue.item, 'clock')
-        self.assertEqual(r2.first_issue.code, 'wrong')
-        self.assertEqual(r2.first_action['action'], 'open_clock')
-
-    def test_other_vpn_and_foreign_proxy(self):
-        r_vpn = health.evaluate(_healthy(other_vpn=True))
-        self.assertEqual(r_vpn.overall, 'problem')
-        self.assertEqual(r_vpn.first_issue.item, 'other_vpn')
-        self.assertEqual(r_vpn.first_action['action'], 'open_vpn_settings')
-
-        r_proxy = health.evaluate(_healthy(foreign_proxy=True))
-        self.assertEqual(r_proxy.overall, 'attention')
-        self.assertEqual(r_proxy.first_issue.item, 'other_vpn')
-        self.assertEqual(r_proxy.first_issue.code, 'other_proxy')
-        self.assertEqual(r_proxy.first_action['action'], 'open_repair')
-
-    def test_stale_and_missing_lists(self):
-        r_stale = health.evaluate(_healthy(lists_updated_s=NOW - 5 * 86400))
-        self.assertEqual(r_stale.overall, 'attention')
-        self.assertEqual(r_stale.first_issue.item, 'lists')
-        self.assertEqual(r_stale.first_issue.code, 'stale')
-        self.assertEqual(r_stale.first_action['action'], 'refresh_lists')
-
-        r_empty = health.evaluate(_healthy(lists_count=0))
-        self.assertEqual(r_empty.first_issue.item, 'lists')
-        self.assertEqual(r_empty.first_issue.code, 'not_loaded')
-
-        r_own = health.evaluate(_healthy(allow_public=False, own_servers=2, lists_count=0))
-        lists_row = next(row for row in r_own.rows if row.item == 'lists')
-        self.assertEqual(lists_row.level, 'ok')
-        self.assertEqual(lists_row.code, 'own_only')
-
-    def test_core_missing_and_stopped(self):
-        r_miss = health.evaluate(_healthy(core_installed=False))
-        self.assertEqual(r_miss.overall, 'problem')
-        self.assertEqual(r_miss.first_issue.item, 'core')
-        self.assertEqual(r_miss.first_action['action'], 'install_core')
-
-        r_stop = health.evaluate(_healthy(session_phase='stopped', last_failed=True))
-        self.assertEqual(r_stop.overall, 'problem')
-        self.assertEqual(r_stop.first_issue.item, 'core')
-        self.assertEqual(r_stop.first_issue.code, 'stopped')
-        self.assertEqual(r_stop.first_action['action'], 'start_connection')
-
-    def test_disk_space_critical_low_and_unwritable(self):
-        r_crit = health.evaluate(_healthy(free_bytes=5 << 20))
-        self.assertEqual(r_crit.overall, 'problem')
-        self.assertEqual(r_crit.first_issue.item, 'disk_space')
-        self.assertEqual(r_crit.first_action['action'], 'open_storage')
-
-        r_low = health.evaluate(_healthy(free_bytes=50 << 20))
-        self.assertEqual(r_low.overall, 'attention')
-        self.assertEqual(r_low.first_issue.item, 'disk_space')
-        self.assertEqual(r_low.first_issue.code, 'low')
-
-        r_ro = health.evaluate(_healthy(data_writable=False))
-        self.assertEqual(r_ro.overall, 'problem')
-        self.assertEqual(r_ro.first_issue.code, 'unwritable')
-
-    def test_version_update_available(self):
-        report = health.evaluate(_healthy(update_known='4.9.0'))
-        self.assertEqual(report.overall, 'attention')
-        self.assertEqual(report.first_issue.item, 'version')
-        self.assertEqual(report.first_action['action'], 'open_updates')
-
-    def test_plain_text_strips_private_values(self):
-        bad = _healthy(
-            app_version='192.168.1.1-home-wifi',
-            os_name='MacBook-Pro-SSID',
-            lists_source='https://secret.example.org/list.txt',
-            update_source='/Users/alice/private',
-            update_known='http://10.0.0.2/evil',
-        )
-        report = health.evaluate(bad)
-        for forbidden in ('192.168.1.1', 'home-wifi', 'SSID', 'secret.example.org', 'alice', '10.0.0.2', 'evil'):
-            self.assertNotIn(forbidden, report.plain_text)
-        self.assertTrue(report.plain_text.startswith(health.REPORT_HEADER))
-
-    def test_problem_wins_over_earlier_attention(self):
-        report = health.evaluate(_healthy(foreign_proxy=True, core_installed=False))
-        self.assertEqual(report.overall, 'problem')
-        self.assertEqual(report.first_issue.item, 'core')
-        self.assertEqual(report.first_action['action'], 'install_core')
-
-    def test_connected_with_hide_address_marks_network_ok(self):
-        report = health.evaluate(_healthy(
-            session_phase='connected',
-            direct_probed=False,
-            direct_has_answer=False,
-            direct_skipped_for_privacy=False,
-        ))
-        net_row = next(row for row in report.rows if row.item == 'network')
-        self.assertEqual(net_row.level, 'ok')
-        self.assertEqual(net_row.code, 'ordinary')
+def facts(**more):
+    """A computer where everything is all right and nothing is connected."""
+    return Facts(**dict(dict(now=NOW, asked=True, answered=True, clock=True, own=1, free=30, updated=NOW - 3600, space=90 << 30), **more))
 
 
-class CollectAndActionTests(unittest.TestCase):
+class JudgeTests(unittest.TestCase):
+    def first(self, **more):
+        found = health.evaluate(facts(**more))
+        return found['first'] and tuple(found['first'][name] for name in ('item', 'level', 'code', 'action'))
+
+    def test_a_computer_without_a_fault_has_no_first_button(self):
+        for more in ({}, dict(connected=True, phase='connected', asked=False, answered=False, clock=None),
+                     dict(watched=False), dict(other_proxy=None), dict(public=False, free=0, updated=0)):
+            found = health.evaluate(facts(**more))
+            self.assertEqual((found['level'], found['first']), ('ok', None), more)
+            self.assertEqual([row['item'] for row in found['rows']], [*health.ITEMS])
+
+    def test_each_fault_names_its_repair(self):
+        for more, wanted in (
+                (dict(has_network=False, asked=False, answered=False), ('internet', 'problem', 'no_network', 'again')),
+                (dict(answered=False, clock=None), ('internet', 'problem', 'no_internet', 'open_repair')),
+                (dict(portal=True), ('internet', 'problem', 'sign_in', 'open_sign_in')),
+                (dict(answered=False, limited=True), ('internet', 'attention', 'approved_only', 'open_closed_net')),
+                (dict(clock=False), ('clock', 'problem', 'wrong', 'open_clock')),
+                (dict(now=1e9, clock=None), ('clock', 'problem', 'wrong', 'open_clock')),
+                (dict(left='proxy'), ('network', 'problem', 'recovery_proxy', 'recover_settings')),
+                (dict(left='dns'), ('network', 'problem', 'recovery_dns', 'recover_settings')),
+                (dict(other_vpn=True), ('other_vpn', 'problem', 'active', 'open_repair')),
+                (dict(other_proxy=True), ('other_vpn', 'attention', 'other_proxy', 'open_repair')),
+                (dict(updated=NOW - 4 * 86400), ('lists', 'attention', 'stale', 'refresh_lists')),
+                (dict(updated=NOW + 9 * 86400), ('lists', 'attention', 'future_date', 'open_clock')),
+                (dict(free=0), ('lists', 'attention', 'not_loaded', 'refresh_lists')),
+                (dict(public=False, own=0), ('lists', 'attention', 'none', 'start_connection')),
+                (dict(readable=False), ('lists', 'problem', 'store_unreadable', 'open_keys')),
+                (dict(core=False), ('core', 'problem', 'missing', 'start_connection')),
+                (dict(core=False, core_fault='changed_file'), ('core', 'problem', 'invalid', 'start_connection')),
+                (dict(phase='blocked'), ('core', 'problem', 'blocked', 'start_connection')),
+                (dict(failed=True), ('core', 'problem', 'stopped', 'start_connection')),
+                (dict(connected=True, forged=True), ('core', 'attention', 'forged', 'open_guard')),
+                (dict(space=5 << 20), ('disk_space', 'problem', 'critical', 'open_storage')),
+                (dict(space=60 << 20), ('disk_space', 'attention', 'low', 'open_storage')),
+                (dict(writable=False), ('disk_space', 'problem', 'unwritable', 'open_storage')),
+                (dict(writable=False, space=0), ('disk_space', 'problem', 'critical', 'open_storage')),
+                (dict(newer='9.0.0'), ('version', 'attention', 'available', 'open_updates'))):
+            with self.subTest(wanted=wanted):
+                self.assertEqual(self.first(**more), wanted)
+
+    def test_a_problem_comes_before_an_earlier_remark(self):
+        self.assertEqual(self.first(other_proxy=True, space=0)[0], 'disk_space')
+
+    def test_a_connection_that_works_settles_what_was_seen_before(self):
+        found = health.evaluate(facts(connected=True, portal=True, asked=False, clock=None))
+        self.assertEqual(found['level'], 'ok', found['first'])
+
+    def test_every_answer_has_its_words_and_every_button_its_place(self):
+        values = dict(has_network=[False], connected=[True], phase=['blocked', 'checking'], card=[True], asked=[False], answered=[False],
+                      portal=[True], clock=[None, False], hidden=[True], limited=[True], left=['proxy', 'dns'], other_vpn=[None, True],
+                      other_proxy=[None, True], readable=[False], public=[False], own=[0], free=[0], updated=[0, 1.0, NOW * 2],
+                      core=[False], core_fault=['x'], failed=[True], forged=[True], plain=[True], space=[None, 0, 60 << 20],
+                      writable=[False], newer=['9.0.0'], watched=[False])
+        single = [{name: value} for name, rows in values.items() for value in rows]
+        told = {(row['item'], row['code'], row['action']) for one in single for two in single for three in single[:12]
+                for row in health.evaluate(facts(**one, **{key: value for key, value in {**two, **three}.items() if key not in one}))['rows']}
+        page = (ROOT / 'frontend/app/health.js').read_text(encoding='utf-8')
+        places = set(re.findall(r'(?m)^    ([a-z_]+): ', page.split('const ways = {')[1].split('\n  };')[0]))
+        for name in ('en', 'ru'):
+            keys = set(re.findall(r"(?m)^ *'workspace\.unblock\.health\.([^']+)'", (ROOT / f'frontend/app/{name}.mjs').read_text(encoding='utf-8')))
+            self.assertEqual({f'msg.{item}.{code}' for item, code, _ in told}, {key for key in keys if key.startswith('msg.')}, name)
+            actions = {action for *_, action in told if action}
+            self.assertEqual({'btn.' + action for action in actions} | {'btn.consent'}, {key for key in keys if key.startswith('btn.')}, name)
+            self.assertEqual(actions, places)
+
+
+class ReportTests(unittest.TestCase):
+    def test_it_is_made_of_fixed_words(self):
+        found = health.evaluate(facts(source='https://secret.example/list', version='4.8.0', newer='http://10.0.0.2/evil',
+                                      core_fault='/Users/somebody/core', core=False), system='darwin')['report']
+        self.assertEqual(found.splitlines()[:4], ['Workbench self-check 1', 'version = 4.8.0', 'os = macos', 'week = 2026-W53'])
+        for line in found.splitlines()[4:]:
+            self.assertRegex(line, r'^(?:[a-z_]+) = (?:ok|attention|problem) \([a-z_]+\)$')
+        self.assertIn('lists_source = github', health.evaluate(facts(source='github'))['report'])
+        self.assertIn('version = unknown', health.evaluate(facts(version='home-wifi'))['report'])
+
+
+class CollectTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.service = Service(Path(self.tmp.name))
-        self.service.open()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.found = service.Service(Path(folder.name)).open()
+        self.addCleanup(self.found.close)
+        self.asked, self.portal, self.names, self.time = [], False, True, 2.0
 
-    def tearDown(self):
-        self.service.close()
-        self.tmp.cleanup()
+        async def answer(name, value):
+            self.asked.append(name)
+            return value() if callable(value) else value
+        for place, name, value in ((diagnose, 'portal', lambda: self.portal), (diagnose, 'names_answer', lambda: self.names),
+                                   (truth, '_time', lambda: self.time)):
+            self.enterContext(mock.patch.object(place, name, lambda *_, name=name, value=value, **__: answer(name, value)))
+        self.vpn, self.proxy = None, False
+        self.enterContext(mock.patch('proxy_workbench.unblock.connection.elevated.tunnel_name', lambda: self.vpn))
+        self.enterContext(mock.patch.object(truth, '_foreign_proxy', lambda manager: self.proxy))
+        self.enterContext(mock.patch.object(self.found, 'network', lambda: 'home'))
+        self.enterContext(mock.patch.object(self.found, 'core', lambda: dict(installed=True)))
 
-    def test_hidden_address_skips_direct_probe_without_consent(self):
-        self.service.save_options({'hide_address': True})
-        called = []
+    def act(self, action='health.check', **fields):
+        return self.found.act(dict(action=action, **fields))
 
-        async def fake_probe():
-            called.append(True)
-            return dict(portal=False, answered=True, clock_wrong=False, clock_verified=True)
+    def row(self, item, **fields):
+        return next(row['code'] for row in self.act(**fields)['rows'] if row['item'] == item)
 
-        with patch.object(self.service, 'network', return_value='net-1'), \
-             patch('proxy_workbench.unblock.service.health._local_conflicts', return_value=(False, False, False)):
-            r_no = asyncio.run(health.collect(self.service, agree=False, direct_probe=fake_probe, now_s=NOW))
-            self.assertTrue(r_no.direct_skipped)
-            self.assertEqual(called, [])
-            internet_row = next(row for row in r_no.rows if row.item == 'internet')
-            self.assertEqual(internet_row.code, 'skipped_hidden')
+    def test_nothing_is_asked_without_a_press(self):
+        self.act('state')
+        self.assertEqual(self.asked, [])
+        self.assertEqual(self.act()['ok'], True)
+        self.assertIn('portal', self.asked)
 
-            r_yes = asyncio.run(health.collect(self.service, agree=True, direct_probe=fake_probe, now_s=NOW))
-            self.assertFalse(r_yes.direct_skipped)
-            self.assertEqual(called, [True])
+    def test_a_hidden_address_is_not_shown_without_a_yes(self):
+        for wish in (dict(hide_address=True), dict(hide_address=False, kill_switch=True)):
+            self.act('save_options', **wish)
+            reply = self.act()
+            self.assertEqual((self.asked, reply['hidden'], reply['first']['action']), ([], True, 'check_network_consent'))
+        reply = self.act(agree=True)
+        self.assertTrue(self.asked)
+        self.assertEqual((reply['hidden'], reply['rows'][0]['code']), (False, 'ok'))
 
-    def test_action_is_registered_and_runs(self):
-        async def fake_probe(_service):
-            return dict(portal=False, answered=True, clock_wrong=False, clock_verified=True)
+    def test_while_connected_nobody_is_asked(self):
+        connection = self.found.connection
+        view = dict(connection.view(), phase='connected')
+        with mock.patch.object(connection, 'view', lambda: view):
+            self.assertEqual(self.row('internet', agree=True), 'connected')
+        self.assertEqual(self.asked, [])
 
-        with patch.object(self.service, 'network', return_value='net-1'), \
-             patch('proxy_workbench.unblock.service.health._local_conflicts', return_value=(False, False, False)), \
-             patch('proxy_workbench.unblock.service.health._default_direct_probe', side_effect=fake_probe):
-            reply = self.service.act({'action': 'health.check', 'agree': False})
-        self.assertTrue(reply['ok'], reply)
-        self.assertIn(reply['overall'], health.LEVELS)
-        self.assertEqual(len(reply['rows']), 8)
-        self.assertIn(health.REPORT_HEADER, reply['plain_text'])
+    def test_behind_the_card_or_another_vpn_the_network_cannot_be_asked(self):
+        with mock.patch.object(self.found.connection, 'captured', lambda: True):
+            self.assertEqual(self.row('internet'), 'unasked')
+            self.assertEqual(self.row('other_vpn'), 'ok', 'our own card is no other VPN')
+        self.vpn = 'WireGuard'
+        reply = self.act()
+        self.assertEqual((reply['first']['item'], reply['first']['code'], self.asked), ('other_vpn', 'active', []))
+        self.assertNotIn('WireGuard', reply['report'])
 
-    def test_fallback_sources_diagnostic_snapshot_is_read(self):
-        fake_snap = {
-            'enabled': True,
-            'custom_mirror_set': False,
-            'lists': {'source': 'jsdelivr', 'at': int(NOW) - 600},
-            'updates': {'source': 'github', 'version': '9.9.0'},
-        }
-        with patch('proxy_workbench.delivery.fallback_sources.diagnostic_snapshot', return_value=fake_snap):
-            _, _, _, updated_s, lists_source = health._lists_state(self.service)
-            _, update_known, _, update_source = health._version_state(self.service)
-        self.assertEqual(lists_source, 'jsdelivr')
-        self.assertEqual(updated_s, float(int(NOW) - 600))
-        self.assertEqual(update_known, '9.9.0')
-        self.assertEqual(update_source, 'github')
+    def test_what_the_network_answers(self):
+        self.portal = True
+        self.assertEqual(self.act()['first']['action'], 'open_sign_in')
+        self.portal, self.names, self.time = False, False, None
+        self.assertEqual(self.act()['first']['code'], 'no_internet')
+        self.names, self.time = True, 90000.0
+        self.assertEqual(self.act()['first']['code'], 'wrong')
+        self.time = 'dates'
+        self.assertEqual(self.act()['first']['code'], 'wrong')
+        self.time = None
+        self.assertEqual(self.row('clock'), 'unverified')
 
-    def test_older_cached_version_does_not_alert(self):
-        fake_snap = {
-            'enabled': True,
-            'custom_mirror_set': False,
-            'lists': None,
-            'updates': {'source': 'github', 'version': '1.0.0'},
-        }
-        fake_notice = dict(schema=1, enabled=True, checked_at=int(NOW), version='1.0.0', notes='', skipped_version='')
-        with patch('proxy_workbench.desktop.updates.version_notice._load', return_value=fake_notice), \
-             patch('proxy_workbench.delivery.fallback_sources.diagnostic_snapshot', return_value=fake_snap):
-            _, update_known, _, _ = health._version_state(self.service)
-        self.assertEqual(update_known, '')
+    def test_a_clock_that_was_set_meanwhile_is_right_again(self):
+        connection = self.found.connection
+        view = dict(connection.view(), reason='clock_wrong')
+        with mock.patch.object(connection, 'view', lambda: view):
+            self.assertEqual(self.row('clock'), 'ok')
+            self.act('save_options', hide_address=True)
+            self.assertEqual(self.row('clock'), 'wrong')
 
-    def test_own_whole_computer_vpn_not_flagged_as_other_vpn(self):
-        with patch.object(self.service.connection, 'captured', return_value=True), \
-             patch('proxy_workbench.unblock.connection.elevated.tunnel_name', return_value='VPN'), \
-             patch('proxy_workbench.unblock.service.truth._foreign_proxy', return_value=False):
-            self.service.truth.other_vpn = False
-            other_vpn, foreign_proxy, unknown = health._local_conflicts(self.service)
-        self.assertFalse(other_vpn)
-        self.assertFalse(foreign_proxy)
-        self.assertFalse(unknown)
+    def test_servers_and_the_age_of_the_lists(self):
+        self.assertEqual(self.row('lists'), 'none')
+        self.found.act(dict(action='add', text=link('Mine')))
+        self.assertEqual(self.row('lists'), 'own_only')
+        self.act('save_options', allow_public=True)
+        self.assertEqual(self.row('lists'), 'not_loaded')
+        entries = [(SimpleNamespace(node=SimpleNamespace(source='public')), None)]
+        for age, code in ((60, 'fresh'), (4 * 86400, 'stale'), (None, 'age_unknown')):
+            lists = age and dict(at=int(time.time() - age), source='github')
+            with mock.patch.object(self.found, 'entries', lambda: entries), mock.patch(
+                    'proxy_workbench.delivery.fallback_sources.diagnostic_snapshot', lambda _: dict(lists=lists, updates=None)):
+                self.assertEqual(self.row('lists'), code)
 
-    def test_default_direct_probe_does_not_verify_unreachable_clock(self):
-        async def none_time(_host, _timeout):
-            return None
+    def test_only_a_newer_version_counts(self):
+        saved = dict(enabled=True, version='1.0.0', skipped_version='')
+        with mock.patch('proxy_workbench.desktop.updates.version_notice._load', lambda _: saved):
+            self.assertEqual(self.row('version'), 'ok')
+            saved['version'] = '99.0.0'
+            self.assertEqual(self.row('version'), 'available')
+            saved['skipped_version'] = '99.0.0'
+            self.assertEqual(self.row('version'), 'ok')
+        self.assertEqual(self.row('version'), 'unwatched')
 
-        with patch('proxy_workbench.unblock.diagnosis.diagnose.portal', return_value=False), \
-             patch('proxy_workbench.unblock.diagnosis.diagnose.names_answer', return_value=True), \
-             patch('proxy_workbench.unblock.service.truth._time', side_effect=none_time):
-            result = asyncio.run(health._default_direct_probe(self.service))
-        self.assertFalse(result['clock_wrong'])
-        self.assertFalse(result['clock_verified'])
+    def test_a_disk_without_space(self):
+        usage = SimpleNamespace(free=3 << 20)
+        with mock.patch.object(health.shutil, 'disk_usage', lambda _: usage):
+            self.assertEqual(self.act()['first']['code'], 'critical')
+        with mock.patch.object(health.tempfile, 'TemporaryFile', side_effect=OSError):
+            self.assertEqual(self.act()['first']['code'], 'unwritable')
 
-    def test_break_marker_and_corrupted_core_surface_in_collect(self):
-        from proxy_workbench.unblock.service import check as service_check
-
-        async def fake_probe():
-            return dict(portal=False, answered=True, clock_wrong=False, clock_verified=True)
-
-        service_check._write_break_marker(self.service, dict(at=1, was_connected=True, selected=None))
-        with patch.object(self.service, 'network', return_value='net-1'), \
-             patch.object(self.service, 'core', return_value=dict(installed=False)), \
-             patch('proxy_workbench.vpn.distribution.status', return_value=dict(ok=False, code='changed_file')), \
-             patch('proxy_workbench.unblock.service.health._local_conflicts', return_value=(False, False, False)):
-            report = asyncio.run(health.collect(self.service, agree=False, direct_probe=fake_probe, now_s=NOW))
-        net_row = next(row for row in report.rows if row.item == 'network')
-        core_row = next(row for row in report.rows if row.item == 'core')
-        self.assertEqual(net_row.code, 'recovery_pending')
-        self.assertEqual(core_row.code, 'invalid')
+    def test_settings_of_an_earlier_run(self):
+        self.found.marks.set(system_proxy=8899)
+        self.assertEqual(self.act()['first']['code'], 'recovery_proxy')
+        self.found.marks.forget('system_proxy')
+        self.found.dns_recovery = True
+        self.assertEqual(self.act()['first']['code'], 'recovery_dns')
 
 
 if __name__ == '__main__':

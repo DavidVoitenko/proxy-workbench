@@ -1,153 +1,155 @@
-"""Tests for read-once detection of programs going past the VPN (service/outside.py)."""
+"""Programs that go past the VPN are named, and nothing else about them is told."""
 from __future__ import annotations
 
 import os
 from pathlib import Path
+import socket
+import subprocess
+import sys
 import tempfile
+import threading
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest import mock
 
-from proxy_workbench.unblock.service import outside
-from proxy_workbench.unblock.service.service import Service
+from proxy_workbench.unblock.service import outside, service
+from proxy_workbench.unblock.service.outside import Open
 
-
-class ClassifierTests(unittest.TestCase):
-    def test_two_programs_one_vpn_one_direct_names_only_second(self):
-        samples = [
-            # Program A goes through the local VPN proxy port (127.0.0.1:10808)
-            outside.ConnectionSample(100, 'BrowserVPN', '/usr/bin/browser-vpn', '127.0.0.1', 51000, '127.0.0.1', 10808),
-            # Program B goes directly to a public IP
-            outside.ConnectionSample(200, 'DirectApp', '/usr/bin/direct-app', '192.0.2.5', 52000, '93.184.216.34', 443),
-            # Own process (must be excluded)
-            outside.ConnectionSample(os.getpid(), 'python', '/usr/bin/python', '192.0.2.5', 53000, '1.1.1.1', 443),
-            # Private LAN / fake-IP / loopback (must be excluded)
-            outside.ConnectionSample(300, 'LanApp', '/usr/bin/lan-app', '192.168.1.10', 54000, '192.168.1.1', 80),
-            outside.ConnectionSample(301, 'FakeIpApp', '/usr/bin/fake-app', '198.18.0.1', 54001, '198.18.0.99', 443),
-        ]
-        rows = outside.classify_outside(
-            samples,
-            own_pids={os.getpid()},
-            proxy_port=10808,
-            device=False,
-        )
-        self.assertEqual([r['name'] for r in rows], ['DirectApp'])
-        # Privacy: no remote IP or port anywhere in returned dict
-        blob = repr(rows)
-        self.assertNotIn('93.184.216.34', blob)
-        self.assertNotIn('443', blob)
-        self.assertEqual(set(rows[0].keys()), {'name', 'path', 'can_rule', 'in_direct_rules'})
-
-    def test_whole_computer_skips_tun_sockets_and_respects_rules(self):
-        samples = [
-            outside.ConnectionSample(101, 'TunApp', '/usr/bin/tun-app', '198.18.0.1', 40000, '8.8.8.8', 443),
-            outside.ConnectionSample(102, 'BypassApp', '/usr/bin/bypass-app', '192.168.1.20', 40001, '8.8.8.8', 443),
-        ]
-        rows = outside.classify_outside(
-            samples,
-            own_pids=set(),
-            proxy_port=None,
-            device=True,
-            tun_ips=frozenset({'198.18.0.1'}),
-            apps_mode='direct',
-            direct_apps=('/usr/bin/bypass-app',),
-        )
-        self.assertEqual([r['name'] for r in rows], ['BypassApp'])
-        self.assertTrue(rows[0]['in_direct_rules'])
+CHAT, MAIL = '/opt/chat/chat', '/opt/mail/mail'
+SITE = '93.184.216.34'
 
 
-class ParserTests(unittest.TestCase):
-    def test_parse_proc_net_ipv4(self):
-        text = (
-            '  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n'
-            '   0: 0100007F:2A38 0100007F:C350 01 00000000:00000000 00:00000000 00000000  1000        0 12345 1\n'
-            '   1: 0A0000C0:C351 22D8B85D:01BB 01 00000000:00000000 00:00000000 00000000  1000        0 67890 1\n'
-            '   2: 00000000:0050 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 11111 1\n'
-        )
-        rows = outside.parse_proc_net(text, ipv6=False, proto='tcp')
-        self.assertEqual(len(rows), 2)
-        self.assertEqual(rows[0][0], 12345)
-        self.assertEqual(rows[0][1], '127.0.0.1')
-        self.assertEqual(rows[1][0], 67890)
-        self.assertEqual(rows[1][3], '93.184.216.34')
-        self.assertEqual(rows[1][4], 443)
-
-    def test_parse_lsof(self):
-        sample = (
-            'p4242\n'
-            'ccurl\n'
-            'n192.168.1.5:55000->93.184.216.34:443\n'
-            'n127.0.0.1:55001->127.0.0.1:10808\n'
-        )
-        rows = outside.parse_lsof(sample, path_lookup=lambda pid: '/usr/bin/curl')
-        self.assertEqual(len(rows), 2)
-        self.assertEqual(rows[0].pid, 4242)
-        self.assertEqual(rows[0].name, 'curl')
-        self.assertEqual(rows[0].path, '/usr/bin/curl')
-        self.assertEqual(rows[0].remote_ip, '93.184.216.34')
-        self.assertEqual(rows[1].remote_port, 10808)
-
-    def test_parse_lsof_unescapes_and_normalizes_macos_app_bundle(self):
-        sample = (
-            'p777\n'
-            'cGoogle\\x20Chrome\n'
-            'n192.168.1.5:55000->93.184.216.34:443\n'
-        )
-        rows = outside.parse_lsof(
-            sample,
-            path_lookup=lambda pid: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-        )
-        self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0].name, 'Google Chrome')
-        self.assertEqual(rows[0].path, '/Applications/Google Chrome.app')
-        classified = outside.classify_outside(rows, own_pids=set(), proxy_port=10808, device=False)
-        self.assertEqual(classified[0]['name'], 'Google Chrome')
-        self.assertEqual(classified[0]['path'], '/Applications/Google Chrome.app')
+def names(rows, **more):
+    return [row['name'] for row in outside.past(rows, **more)]
 
 
-class OutsideActionTests(unittest.TestCase):
+class PastTests(unittest.TestCase):
+    def test_only_the_program_past_the_port_is_named(self):
+        rows = [Open(1, MAIL, '127.0.0.1', '127.0.0.1', 8899), Open(2, CHAT, '192.168.1.7', SITE, 443)]
+        found = outside.past(rows, port=8899)
+        self.assertEqual(found, [dict(name='chat', path=CHAT, rule=None)])
+
+    def test_neighbours_and_other_programs_of_this_computer_are_no_internet(self):
+        rows = [Open(1, CHAT, '127.0.0.1', '127.0.0.1', 5432), Open(1, CHAT, '192.168.1.7', '192.168.1.20', 631),
+                Open(1, CHAT, 'fe80::1%en0', 'fe80::2%en0', 5353), Open(1, CHAT, '::1', '::1', 80)]
+        self.assertEqual(names(rows, port=8899), [])
+
+    def test_behind_the_card_everything_goes_to_the_server(self):
+        rows = [Open(1, CHAT, '198.18.0.1', SITE, 443), Open(1, CHAT, 'fdfe:dcba:9876::1', '2606:4700::1', 443),
+                Open(2, MAIL, '::ffff:198.18.0.1', '::ffff:198.18.0.77', 443)]
+        self.assertEqual(names(rows, device=True), [])
+        self.assertEqual(names([Open(3, CHAT, '192.168.1.7', SITE, 443)], device=True), ['chat'], 'it has chosen the real card')
+
+    def test_the_rules_of_the_person_work_behind_the_card(self):
+        rows = [Open(1, CHAT, '198.18.0.1', SITE, 443), Open(2, MAIL, '198.18.0.1', SITE, 443)]
+        self.assertEqual(outside.past(rows, device=True, direct=(CHAT,)), [dict(name='chat', path=CHAT, rule='remove')])
+        self.assertEqual(outside.past(rows, device=True, only=(CHAT,)), [dict(name='mail', path=MAIL, rule='add')])
+
+    def test_a_program_is_named_once_and_by_its_usual_name(self):
+        rows = [Open(1, '/Applications/Google Chrome.app/Contents/Frameworks/Helper.app/Contents/MacOS/Helper', '10.0.0.2', SITE, 443),
+                Open(2, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '10.0.0.2', SITE, 80),
+                Open(3, r'C:\Program Files\Chat\Chat.exe', '10.0.0.2', SITE, 443),
+                Open(4, '/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/'
+                        'Contents/MacOS/com.apple.WebKit.Networking', '10.0.0.2', SITE, 443), Open(5, '', '10.0.0.2', SITE, 443)]
+        found = outside.past(rows)
+        self.assertEqual([row['name'] for row in found], ['Chat', 'Google Chrome', 'Safari (WebKit)'])
+        self.assertEqual(found[1]['path'], '/Applications/Google Chrome.app', 'the rule of the person names the bundle')
+
+
+class SystemTests(unittest.TestCase):
+    def test_linux(self):
+        with tempfile.TemporaryDirectory() as folder:
+            proc = Path(folder)
+            (proc / 'net').mkdir()
+            head = '  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n'
+            tail = ' 00000000:00000000 00:00000000 00000000  1000        0 '
+            (proc / 'net/tcp').write_text(head + '   0: 0701A8C0:C351 22D8B85D:01BB 01' + tail + '111 1\n'
+                                          '   1: 00000000:0050 00000000:0000 0A' + tail + '222 1\n'
+                                          '   2: 0701A8C0:C352 22D8B85D:01BB 06' + tail + '333 1\n')
+            (proc / 'net/udp6').write_text(head + '   0: 000080FE00000000FF005450B6AD1DFE:C351 00470626000000000000000011110000:01BB 01'
+                                           + tail + '444 1\n')
+            (proc / '77/fd').mkdir(parents=True)
+            (proc / '77/exe').symlink_to(CHAT + ' (deleted)')
+            for number, inode in enumerate((111, 222, 333, 444)):
+                (proc / f'77/fd/{number}').symlink_to(f'socket:[{inode}]')
+            self.assertEqual(sorted(outside._linux(proc, os.getuid()), key=lambda row: ':' in row.there), [
+                Open(77, CHAT, '192.168.1.7', SITE, 443), Open(77, CHAT, 'fe80::5054:ff:fe1d:adb6', '2606:4700::1111', 443)])
+            self.assertEqual([*outside._linux(proc, os.getuid() + 1)], [], 'the programs of somebody else')
+
+    def test_macos(self):
+        text = 'p41\nf12\nn192.168.1.5:55000->93.184.216.34:443\nn*:5353\nf13\nn[2001:db8::5]:55001->[2606:4700::1111]:443\n' \
+               'p42\nf3\nn127.0.0.1:55002->127.0.0.1:8899\n'
+        self.assertEqual([*outside._mac_rows(text, {41: CHAT, 42: MAIL}.get)], [
+            Open(41, CHAT, '192.168.1.5', SITE, 443), Open(41, CHAT, '2001:db8::5', '2606:4700::1111', 443),
+            Open(42, MAIL, '127.0.0.1', '127.0.0.1', 8899)])
+
+    def test_this_very_system_tells_about_a_program_of_this_account(self):
+        """Another program opens a connection, and the reader of this system finds it with its file and both ends."""
+        with socket.create_server(('127.0.0.1', 0)) as waiting:
+            port = waiting.getsockname()[1]
+            child = subprocess.Popen([sys.executable, '-I', '-S', '-c', 'import socket,sys;'
+                                      f's=socket.create_connection(("127.0.0.1",{port}));print(1,flush=True);sys.stdin.read()'],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            try:
+                child.stdout.readline()
+                found = [row for row in outside.read() if row.port == port]
+            finally:
+                child.communicate()
+        self.assertEqual([(row.pid, row.here, row.there) for row in found], [(child.pid, '127.0.0.1', '127.0.0.1')])
+        self.assertTrue(os.path.isabs(found[0].path) and found[0].path.lower().find('python') > 0, 'no file of the program')
+
+
+class ActionTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.service = Service(Path(self.tmp.name))
-        self.service.open()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.found = service.Service(Path(folder.name)).open()
+        self.addCleanup(self.found.close)
 
-    def tearDown(self):
-        self.service.close()
-        self.tmp.cleanup()
+    def ask(self, rows, **view):
+        connection = self.found.connection
+        core = SimpleNamespace(pid=900)
+        connection.session = SimpleNamespace(loaded=SimpleNamespace(apps=(), direct_apps=()), _core=core)
+        self.addCleanup(setattr, connection, 'session', None)
+        with mock.patch.object(connection, 'view', lambda: dict(dict(phase='connected', port=8899), **view)), \
+                mock.patch.object(connection, 'captured', lambda: False), mock.patch.object(outside, 'read', lambda: rows):
+            return self.found.act(dict(action='outside.check'))
 
-    def test_action_stores_nothing_and_returns_names_only(self):
-        before = set(os.listdir(self.service.folder))
-        fake_samples = [
-            outside.ConnectionSample(500, 'ChatApp', '/Applications/ChatApp.app', '192.0.2.5', 50000, '93.184.216.34', 443),
-        ]
-        with patch('proxy_workbench.unblock.service.outside.read_account_connections', return_value=(fake_samples, False, '')):
-            reply = self.service.act({'action': 'outside.check'})
-        self.assertTrue(reply['ok'], reply)
-        self.assertEqual(reply['count'], 1)
-        self.assertEqual(reply['apps_mode'], 'direct')
-        self.assertEqual(reply['programs'][0]['name'], 'ChatApp')
-        self.assertNotIn('93.184.216.34', repr(reply))
-        after = set(os.listdir(self.service.folder))
-        self.assertEqual(before, after)
+    def test_the_answer_goes_to_whoever_asks_and_nowhere_else(self):
+        before = {path: path.read_bytes() for path in self.found.folder.rglob('*') if path.is_file()}
+        reply = self.ask([Open(2, CHAT, '192.168.1.7', SITE, 443)])
+        self.assertEqual((reply['ok'], reply['on'], [row['name'] for row in reply['programs']]), (True, True, ['chat']))
+        self.assertNotIn(SITE, repr(reply))
+        state = repr(self.found.act(dict(action='state'))['jobs'])
+        self.assertIn('outside.check', state)
+        self.assertNotIn('chat', state, 'the list of finished jobs keeps what was seen')
+        self.assertEqual({path: path.read_bytes() for path in self.found.folder.rglob('*') if path.is_file()}, before)
 
-    def test_own_pids_includes_core_and_tool_pids(self):
-        from types import SimpleNamespace
+    def test_this_application_and_its_helpers_are_left_out(self):
+        helper = self.found.data / 'vpn-core' / 'tool'
+        reply = self.ask([Open(os.getpid(), CHAT, '192.168.1.7', SITE, 443), Open(900, MAIL, '192.168.1.7', SITE, 443),
+                          Open(5, str(helper), '192.168.1.7', SITE, 443)])
+        self.assertEqual(reply['programs'], [])
 
-        async def noop_close():
-            pass
+    def test_without_a_connection_nothing_is_read(self):
+        with mock.patch.object(outside, 'read') as read:
+            reply = self.found.act(dict(action='outside.check'))
+        self.assertEqual((reply['on'], reply['programs']), (False, []))
+        read.assert_not_called()
 
-        self.service.connection.session = SimpleNamespace(_core=SimpleNamespace(process=SimpleNamespace(pid=43210)))
-        self.service.tools['helper'] = SimpleNamespace(_process=SimpleNamespace(pid=54321), node=None, close=noop_close)
-        pids = outside._own_pids(self.service)
-        self.assertIn(os.getpid(), pids)
-        self.assertIn(43210, pids)
-        self.assertIn(54321, pids)
-
-    def test_macos_restricted_reports_honestly(self):
-        with patch('proxy_workbench.unblock.connection.elevated.sees_programs', return_value=False):
-            samples, limited, reason = outside._read_macos()
-        self.assertEqual(samples, [])
-        self.assertTrue(limited)
-        self.assertEqual(reason, 'macos_restricted')
+    def test_a_system_that_does_not_answer_is_no_empty_list(self):
+        def silent():
+            raise OSError
+        with mock.patch.object(outside, '_linux', silent), mock.patch.object(outside, '_mac', silent), \
+                mock.patch.object(outside, '_windows', silent):
+            read = outside.read
+            self.assertRaises(OSError, read)
+        connection = self.found.connection
+        connection.session = SimpleNamespace(loaded=None, _core=None)
+        self.addCleanup(setattr, connection, 'session', None)
+        with mock.patch.object(connection, 'view', lambda: dict(phase='connected', port=1)), \
+                mock.patch.object(connection, 'captured', lambda: False), mock.patch.object(outside, 'read', silent):
+            self.assertEqual(self.found.act(dict(action='outside.check'))['code'], 'check_failed')
 
 
 if __name__ == '__main__':

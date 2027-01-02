@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -119,60 +120,60 @@ def run(executable, env):
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-_PROXY_ENV_KEYS = frozenset({'http_proxy', 'https_proxy', 'all_proxy', 'no_proxy'})
+#: The window for the sign-in page of a network asks nobody by itself, and nothing in it finds a way past the given port.
+_ALONE = (
+    '--proxy-bypass-list=<-loopback>', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', '--disable-quic',
+    '--webrtc-ip-handling-policy=disable_non_proxied_udp', '--force-webrtc-ip-handling-policy',
+    '--dns-prefetch-disable', '--no-pings', '--no-first-run', '--no-default-browser-check', '--disable-default-apps',
+    '--disable-background-networking', '--disable-component-update', '--disable-domain-reliability',
+    '--disable-client-side-phishing-detection', '--disable-sync', '--disable-extensions', '--disable-breakpad',
+    # The page of a network comes without encryption. A warning before it would only stop the person.
+    '--disable-features=HttpsUpgrades,HttpsFirstModeIncognito,HttpsFirstBalancedMode,HttpsFirstBalancedModeAutoEnable,'
+    'HttpsFirstModeV2,OptimizationHints,MediaRouter,DialMediaRouteProvider,Translate',
+    # It keeps no passwords, so neither the keychain of macOS nor that of a Linux desktop is asked for anything.
+    '--password-store=basic', '--use-mock-keychain')
+_SIGN_IN = 'workbench-signin-'
 
 
-def launch_isolated(executable, proxy_url, start_url):
-    """Start a disposable browser profile pointed strictly at ``proxy_url`` and return ``(proc, tempdir)``."""
-    profile = tempfile.TemporaryDirectory(prefix='workbench-signin-')
-    command = [
-        executable,
-        '--proxy-server=' + proxy_url,
-        '--proxy-bypass-list=<-loopback>',
-        '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1',
-        '--disable-quic',
-        '--dns-prefetch-disable',
-        '--user-data-dir=' + profile.name,
-        '--no-first-run',
-        '--no-default-browser-check',
-        '--disable-background-networking',
-        '--disable-sync',
-        '--disable-extensions',
-        '--incognito',
-        start_url,
-    ]
-    env = {key: value for key, value in os.environ.items() if key.lower() not in _PROXY_ENV_KEYS}
+def launch_isolated(executable, proxy_url, start_url, *more):
+    """One window with a folder of its own whose only way out is `proxy_url`. Returns what `close_isolated` takes."""
+    _sweep()
+    profile = tempfile.TemporaryDirectory(prefix=_SIGN_IN, ignore_cleanup_errors=True)
+    command = [executable, '--proxy-server=' + proxy_url, '--user-data-dir=' + profile.name, *_ALONE, *more,
+               '--app=' + start_url]
+    env = {key: value for key, value in os.environ.items()
+           if key.lower() not in ('http_proxy', 'https_proxy', 'all_proxy', 'no_proxy')}
     try:
-        proc = subprocess.Popen(
-            command,
-            env=env,
-            shell=False,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        return subprocess.Popen(command, env=env, shell=False, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL), profile
     except OSError:
         profile.cleanup()
         raise
-    return proc, profile
 
 
-def close_isolated(proc, profile, timeout=3.0):
-    """Terminate the disposable browser process and delete its temporary profile."""
-    if proc is not None and proc.poll() is None:
+def close_isolated(process, profile, patience=5.0):
+    """End the window and delete its folder. Its helpers may hold some files for a moment longer."""
+    if process.poll() is None:
+        process.terminate()
         try:
-            proc.terminate()
-            proc.wait(timeout=timeout)
+            process.wait(patience)
         except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait(timeout=timeout)
+            process.kill()
+            process.wait(patience)
+    end = time.monotonic() + patience
+    while True:
+        shutil.rmtree(profile.name, ignore_errors=True)
+        if not os.path.exists(profile.name) or time.monotonic() > end:
+            break
+        time.sleep(.1)
+    profile.cleanup()
+
+
+def _sweep():
+    """Folders of windows that nobody could close: the computer was switched off meanwhile."""
+    for path in Path(tempfile.gettempdir()).glob(_SIGN_IN + '*'):
+        try:
+            if time.time() - path.stat().st_mtime > 86400:
+                shutil.rmtree(path, ignore_errors=True)
         except OSError:
             pass
-    if profile is not None:
-        for attempt in range(4):
-            try:
-                profile.cleanup()
-                break
-            except OSError:
-                if attempt < 3:
-                    time.sleep(0.1)
