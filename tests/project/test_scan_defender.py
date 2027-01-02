@@ -39,9 +39,11 @@ class Imitation(check.Defender):
         found = []
         for file in files:
             raw = file.read_bytes()
+            if 'large' in self.blind and len(raw) > 1 << 19:
+                continue
             while raw[:2] == b'PK' and 'zip' not in self.blind:
                 with check.zipfile.ZipFile(io.BytesIO(raw)) as archive:
-                    raw = archive.read(archive.namelist()[0])
+                    raw = archive.read(archive.namelist()[-1])
             found += [word.decode() for word in self.words if word in raw and word.decode() not in self.blind]
         return found
 
@@ -57,7 +59,7 @@ class Case(unittest.TestCase):
 
     def scan(self, defender, **options):
         out = io.StringIO()
-        with patch.object(check, 'Defender', return_value=defender), patch.object(check, 'seven_zip', return_value=None), \
+        with patch.object(check, 'LARGE', 1 << 20), patch.object(check, 'Defender', return_value=defender), patch.object(check, 'seven_zip', return_value=None), \
                 patch.dict(check.os.environ, {'GITHUB_STEP_SUMMARY': ''}), redirect_stdout(out):
             result = check.scan([self.files], self.report, now=NOW, **options)
         return result, out.getvalue()
@@ -82,7 +84,7 @@ class Scan(Case):
             check.read(self.report)             # Such a report is never good for the page or for the list.
 
     def test_a_scanner_that_sees_nothing_is_no_answer(self):
-        for blind in (('EICAR',), ('zip',)):
+        for blind in (('EICAR',), ('zip',), ('large',)):
             with self.subTest(blind=blind), self.assertRaisesRegex(check.ScanError, 'does not work on this machine'):
                 self.scan(Imitation(blind=blind))
         with self.assertRaisesRegex(check.ScanError, 'does not work'):        # It complains about everything.

@@ -119,7 +119,7 @@ def check_wizard(setup, language, messages, words, folder, pictures):
     """Three pages: the folder, the tasks and the summary. Returns what the person reads on the last one."""
     def press(form, label):
         for window, text in page(form):
-            if text == label:
+            if text == label.removesuffix(' >'):       # Newer versions of Inno Setup leave out the arrows of old files.
                 send(window, _CLICK)
                 return True
         return False
@@ -133,7 +133,7 @@ def check_wizard(setup, language, messages, words, folder, pictures):
             photograph(form, pictures / f'{language}-{number + 1}.png')
             require(messages['ButtonCancel'] in found, f'cancel_missing_{language}', repr(found))
             if heading != 'WizardReady':
-                require(press(form, messages['ButtonNext']), f'next_missing_{language}', repr(found))
+                require(press(form, messages['ButtonNext']), f'next_missing_{language}', f'{messages["ButtonNext"]!r} is not in {found!r}')
         summary = next((text for text in found if str(folder) in text), '')
     for expected in (messages['ReadyMemoDir'], messages['ReadyMemoTasks'], words['AddPath'], words['PathGroup']):
         require(expected.rstrip(':：').strip() in summary, f'not_translated_{language}', f'{expected!r} is not in {summary!r}')

@@ -32,6 +32,7 @@ FORMAT = 'proxy-workbench-defender-v1'
 TEST_TEXT = ('X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-', 'ANTIVIRUS-TEST-FILE!$H+H*')
 #: Older data is no answer about a release of today.
 FRESH = timedelta(days=2)
+LARGE = 140 << 20
 PACKAGES = ('.AppImage', '.dmg', '.deb', '.rpm')
 SECONDS = 900
 
@@ -107,18 +108,30 @@ def packed(content, name='test.com'):
     return memory.getvalue()
 
 
+def large(path, content):
+    """A ZIP as large as our own ones, with the content at its very end. Some scanners leave such files out."""
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_STORED) as archive:
+        with archive.open('noise.bin', 'w', force_zip64=True) as output:
+            for _ in range(LARGE >> 20):
+                output.write(os.urandom(1 << 20))
+        archive.writestr('test.com', content)
+
+
 def prove(defender, folder):
-    """The test text has to be found in all three ways, and an ordinary file must stay without a finding."""
+    """The test text has to be found in all four ways, and an ordinary file must stay without a finding."""
     test = ''.join(TEST_TEXT).encode('ascii')
     for name, content, expected in (('ordinary.txt', b'Nothing to see here.\r\n', False), ('test.com', test, True),
                                     ('test.zip', packed(test), True),
-                                    ('test-inside.zip', packed(packed(test), 'test.zip'), True)):
+                                    ('test-inside.zip', packed(packed(test), 'test.zip'), True), ('test-large.zip', None, True)):
         path = Path(folder) / name
-        path.write_bytes(content)
+        if content is None:
+            large(path, test)
+        else:
+            path.write_bytes(content)
         found = defender.finds(path)
         path.unlink(missing_ok=True)
         require(bool(found) is expected, f'Microsoft Defender does not work on this machine: {name} gave {found}')
-    print('Microsoft Defender finds the test text, also in a ZIP inside of a ZIP', flush=True)
+    print(f'Microsoft Defender finds the test text, also in a ZIP inside of a ZIP and at the end of {LARGE >> 20} MB', flush=True)
 
 
 def seven_zip():

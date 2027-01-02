@@ -21,7 +21,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import threading
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -146,17 +146,18 @@ def closed(port):
 
 def by_windows(program, system, before):
     """The same through the part of Windows that works on these keys at a sign-in. Its behaviour is only reported."""
-    process = subprocess.Popen([windows_tool('runonce.exe'), '/Explorer'], env=program.env, cwd=windows_tool(''))
-    done = threading.Event()
-    try:
-        for _ in range(60):
-            if stored() is None and system.saved() == before:
-                return True
-            done.wait(1)
-        return False
-    finally:
-        if process.poll() is None:
-            process.kill()
+    for option in ('/AlternateShellStartup', '/Explorer'):
+        process = subprocess.Popen([windows_tool('runonce.exe'), option], env=program.env, cwd=windows_tool(''))
+        try:
+            end = time.monotonic() + 45
+            while time.monotonic() < end:
+                if stored() is None and system.saved() == before:
+                    return option
+                time.sleep(1)
+        finally:
+            if process.poll() is None:
+                process.kill()
+    return 'did not start the line here'
 
 
 def check(folder):
