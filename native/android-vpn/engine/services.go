@@ -404,6 +404,7 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 	cut, news := map[int]bool{}, make(chan struct{})
 	begun, passed, asked, over := map[int]bool{}, []int{}, 0, false
 	doTask := r.Task != "" && !(r.Task == "video" && r.TaskMetered)
+	compares := r.Calls || doTask // then the first good server is not enough, and nobody waits for his turn
 	var taskOnce sync.Once
 	var taskCtx context.Context
 	var taskCancel context.CancelFunc
@@ -517,13 +518,17 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 					}
 					continue
 				}
-				turn.begin(row.delay)
+				if !compares {
+					turn.begin(row.delay)
+				}
 				dial := via(C.ProxyAdapter(proxies[at]))
 				work, halfway := !r.Hide || r.harmless(at, seen(dial), mine()), false
 				if work {
 					work, halfway = r.weighed(consult(dial))
 				}
-				turn.end()
+				if !compares {
+					turn.end()
+				}
 				measureNow := false
 				if work && doTask {
 					mu.Lock()
