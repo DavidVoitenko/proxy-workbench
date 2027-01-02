@@ -24,7 +24,7 @@ ENOUGH, TIMES = 2500, 2.0           # kbit/s that the other one has to reach, an
 PAUSE, LONGEST = 1800.0, 12 * 3600.0    # Seconds until the next comparison. The pause doubles while nothing better is found.
 AFTER_TALK = 60.0                   # Seconds until the next look when somebody talked or played.
 KEEP = 900.0                        # Seconds for which an offer is worth a press.
-UNHURRIED = 3600.0                  # Seconds for what is open on a server that works: a download that is half done.
+UNHURRIED = 86400.0                 # Seconds for what is open on a server that works: a download that is half done.
 
 
 class Faster:
