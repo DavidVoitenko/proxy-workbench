@@ -329,7 +329,7 @@ def tied(text):
 def front(common, texts, version=PRODUCT_VERSION):
     """Everything the website takes from the README, as one JSON file for all languages."""
     english = texts['en']
-    keys = [key for key in english if key.partition('.')[0] not in README_ONLY]
+    keys = [key for key in english if key.partition('.')[0] not in README_ONLY and key != 'release.all']
     pages = {}
     for code, own in texts.items():
         link, t = reader(code, own, english, common, version)
