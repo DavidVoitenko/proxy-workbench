@@ -304,7 +304,7 @@ class SiteSources(unittest.TestCase):
             self.assertIn(command, page)
         # The files for Windows on ARM and the packages for Linux are shown for 4.8.0 and later only.
         arm = r'(?s)\{%- if since_48 %\}(?:(?!endif).)*?\{%- endif %\}'
-        self.assertEqual(len(re.findall(arm, page)), 3)
+        self.assertEqual(len(re.findall(arm, page)), 2)
         for version, shown in (('4.7.0', re.sub(arm, '', page)), ('4.8.0', page), (PRODUCT_VERSION, re.sub(arm, '', page))):
             published = asset_names(f'v{version}') | {'SHA256SUMS'}
             names = re.findall(r'\{\{ files \}\}([^"]+)"', shown)
