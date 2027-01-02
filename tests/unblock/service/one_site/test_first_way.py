@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from dataclasses import replace
 import json
 import socket
 import threading
@@ -152,19 +153,25 @@ class Better(TestCase):
         self.assertEqual([first_way.family(name) for name in ('example.org', 'a.b.example.org', 'www.shop.co.uk', 'a.example.de')],
                          ['example.org', 'example.org', 'shop.co.uk', 'example.de'])
 
-    def test_hosting_suffixes_are_kept_apart(self):
-        self.assertEqual(
-            [first_way.family(name) for name in (
-                'alice.github.io', 'sub.alice.github.io', 'bob.github.io',
-                'a.pages.dev', 'b.pages.dev', 'sub.a.pages.dev',
-                'bucket1.s3.amazonaws.com', 'bucket2.s3.amazonaws.com', 'dir.bucket1.s3.amazonaws.com',
-            )],
-            [
-                'alice.github.io', 'alice.github.io', 'bob.github.io',
-                'a.pages.dev', 'b.pages.dev', 'a.pages.dev',
-                'bucket1.s3.amazonaws.com', 'bucket2.s3.amazonaws.com', 'bucket1.s3.amazonaws.com',
-            ],
-        )
+    def test_names_of_different_owners_are_kept_apart(self):
+        for together in (('vk.ru', 'www.vk.ru', 'm.vk.ru'), ('olx.ua', 'www.olx.ua'), ('alice.github.io', 'sub.alice.github.io'),
+                         ('a.pages.dev', 'sub.a.pages.dev'), ('shop.com.ua', 'www.shop.com.ua'), ('web.t.me', 't.me')):
+            with self.subTest(together=together):
+                self.assertEqual(len({first_way.family(name) for name in together}), 1)
+        for apart in (('alice.github.io', 'bob.github.io'), ('a.pages.dev', 'b.pages.dev'), ('a.co.uk', 'b.co.uk'),
+                      ('one.s3.eu-west-1.amazonaws.com', 'two.s3.eu-west-1.amazonaws.com'), ('a.kh.ua', 'b.kh.ua'),
+                      ('a.fra1.digitaloceanspaces.com', 'b.fra1.digitaloceanspaces.com'), ('a.com.br', 'b.com.br'),
+                      ('one.storage.googleapis.com', 'two.storage.googleapis.com'), ('a.up.railway.app', 'b.up.railway.app')):
+            with self.subTest(apart=apart):
+                self.assertEqual(len({first_way.family(name) for name in apart}), len(apart))
+
+    def test_a_name_loses_only_when_the_usual_way_serves_it_better(self):
+        for usual, direct, vpn, loses in (
+                ('vpn', None, None, False), ('vpn', 'site_refused', None, True), ('vpn', 'site_refused', 'site_refused', False),
+                ('vpn', 'site_unreachable', 'site_refused', True), ('vpn', 'site_unreachable', 'site_unreachable', False),
+                ('vpn', None, 'site_refused', False), ('direct', None, 'site_captcha', True), ('direct', 'block_page', None, False)):
+            with self.subTest(usual=usual, direct=direct, vpn=vpn):
+                self.assertEqual(first_way.worse(usual, (direct, 1), (vpn, 1)), loses)
 
 
 class Service(Case):
@@ -428,25 +435,35 @@ class Service(Case):
         self.assertEqual(self.ok('state')['first_way']['items'], [])
         self.assertFalse(self.act('first_way.keep', site='not a site')['ok'])
 
-    def test_four_names_of_one_site_go_one_way_and_roll_back_together(self):
+    def test_a_single_name_that_loses_takes_the_whole_site_back(self):
         session = self.switch_on()
-        four = ('shop.example', 'www.shop.example', 'api.shop.example', 'cdn.shop.example')
-        # Only the first name is noticeably slower on VPN; the siblings follow the family decision.
-        self.slow('shop.example', way='vpn', seconds=.5)
+        four = ('api.shop.example', 'cdn.shop.example', 'shop.example', 'www.shop.example')
+        self.slow('shop.example')                               # One name is clearly better off. The others follow it.
+        self.pages = dict.fromkeys(four, True)
+        until(lambda: session.options.first_direct == four)
+        self.assertEqual({self.way(name)['way'] for name in four}, {'direct'})
+        self.answers['pay.shop.example', 'direct'] = REFUSED    # This one opens only through the server.
+        self.pages['pay.shop.example'] = True
+        until(lambda: self.way('pay.shop.example') and not session.options.first_direct)
+        self.assertEqual({self.way(name)['way'] for name in (*four, 'pay.shop.example')}, {'vpn'})
+        # It has left the list of the person's own accord: nothing holds the others back any more.
+        self.pages.pop('pay.shop.example')
+        self.ok('first_way.keep', site='pay.shop.example')
+        until(lambda: session.options.first_direct == four)
+
+    def test_a_block_beside_it_keeps_the_whole_site_in_the_vpn(self):
+        session = self.switch_on()
+        self.slow('shop.example')
         self.pages = {'shop.example': True}
         until(lambda: session.options.first_direct == ('shop.example',))
-        self.pages = dict.fromkeys(four, True)
-        until(lambda: set(session.options.first_direct) == set(four))
-        self.assertEqual(sorted(session.options.first_direct), sorted(four))
-        for name in four:
-            self.assertEqual(self.way(name)['way'], 'direct')
-        # A fifth name of the same family fails on the direct way -> entire family rolls back to VPN.
-        self.answers['pay.shop.example', 'direct'] = REFUSED
-        self.pages = {'pay.shop.example': True}
-        until(lambda: self.way('pay.shop.example'))
-        until(lambda: session.options.first_direct == ())
-        for name in (*four, 'pay.shop.example'):
-            self.assertEqual(self.way(name)['way'], 'vpn')
+        for way in ('direct', 'vpn'):
+            self.answers['dead.shop.example', way] = SILENT
+        self.pages['dead.shop.example'] = True
+        until(lambda: self.way('dead.shop.example') and not session.options.first_direct)
+        self.pages['new.shop.example'] = True                   # It would not be asked, so it could not follow the others.
+        time.sleep(.1)
+        self.assertNotIn(('new.shop.example', 'direct'), self.asked)
+        self.assertEqual(self.way('shop.example')['way'], 'vpn')
 
     def test_hosting_suffixes_stay_separate_on_failure(self):
         session = self.switch_on()
@@ -475,39 +492,64 @@ class Service(Case):
         for name in ('news.example', 'img.news.example', 'api.news.example', 'static.news.example'):
             self.assertEqual(self.way(name)['way'], 'direct')
 
-    def test_doubt_rollback_keeps_family_and_member_expiry_synchronized(self):
+    def test_a_name_that_answers_nobody_decides_nothing(self):
+        """Names for pictures and data often refuse their front page whoever asks. That is no reason for either way."""
         session = self.switch_on()
-        self.slow('shop.example', way='vpn', seconds=.5)
-        self.pages = {'shop.example': True}
-        until(lambda: session.options.first_direct == ('shop.example',))
-        self.answers['api.shop.example', 'direct'] = REFUSED
-        self.answers['api.shop.example', 'vpn'] = REFUSED
-        self.pages = {'api.shop.example': True}
+        self.slow('shop.example')
+        for way in ('direct', 'vpn'):
+            self.answers['cdn.shop.example', way] = REFUSED
+        self.pages = {'cdn.shop.example': True}
+        until(lambda: self.way('cdn.shop.example'))
+        self.assertEqual(self.way('cdn.shop.example')['way'], 'vpn')
+        self.pages = {'cdn.shop.example': True, 'shop.example': True}
+        until(lambda: session.options.first_direct == ('cdn.shop.example', 'shop.example'))
+        self.answers['api.shop.example', 'direct'] = self.answers['api.shop.example', 'vpn'] = REFUSED
+        self.pages['api.shop.example'] = True
         until(lambda: self.way('api.shop.example'))
-        until(lambda: session.options.first_direct == ())
-        fw = self.service.first_way
-        with fw._lock:
-            fam_end = fw._families['shop.example'][1]
-            self.assertEqual(fw._rows['shop.example'].end, fam_end)
-            self.assertEqual(fw._rows['api.shop.example'].end, fam_end)
+        until(lambda: session.options.first_direct == ('api.shop.example', 'cdn.shop.example', 'shop.example'))
 
-    def test_renew_moving_family_to_non_usual_drops_stale_usual_siblings(self):
+    def test_every_name_is_asked_itself_and_shows_its_own_answers(self):
         session = self.switch_on()
         self.pages = {'shop.example': True}
-        until(lambda: self.way('shop.example') and self.way('shop.example')['way'] == 'vpn')
-        self.pages = {'shop.example': True, 'www.shop.example': True}
-        until(lambda: self.way('www.shop.example') and self.way('www.shop.example')['way'] == 'vpn')
-        # Now shop.example renews and finds direct is clearly faster; www.shop.example must not stay stuck on vpn.
-        self.slow('shop.example', way='vpn', seconds=.5)
-        fw = self.service.first_way
-        with fw._lock:
-            row = fw._rows['shop.example']
-            fw._rows['shop.example'] = first_way.Found(
-                row.site, row.way, row.direct, row.vpn, row.server, row.at, row.began - first_way.RENEW - 1, row.end,
-            )
-        self.pages = {'shop.example': True}
-        until(lambda: session.options.first_direct == ('shop.example',))
-        self.assertIsNone(self.way('www.shop.example'))
+        until(lambda: self.way('shop.example'))
+        self.answers['video.shop.example', 'vpn'] = REFUSED     # Only this name does not let the server in.
+        self.pages = {'shop.example': True, 'video.shop.example': True}
+        until(lambda: session.options.first_direct == ('shop.example', 'video.shop.example'))
+        self.assertIn(('video.shop.example', 'direct'), self.asked)
+        self.assertEqual(self.way('video.shop.example')['vpn']['code'], 'site_refused')
+        self.assertTrue(self.way('shop.example')['vpn']['ok'])
+
+    def test_a_site_does_not_swing_when_its_names_disagree(self):
+        session = self.switch_on()
+        self.answers['a.shop.example', 'vpn'] = self.answers['b.shop.example', 'direct'] = REFUSED
+        changes, change = [], session.change
+        session.change = lambda **options: changes.append(options.get('first_direct')) or change(**options)
+        self.pages = {'a.shop.example': True, 'b.shop.example': True}
+        until(lambda: self.way('a.shop.example') and self.way('b.shop.example'))
+        first, age = self.service.first_way, first_way.RENEW + 1
+        for _ in range(2):                      # Both are asked again after a while, and the answers are the same.
+            count = len(self.asked)
+            with first._lock:
+                first._rows = {name: replace(row, began=row.began - age) for name, row in first._rows.items()}
+            until(lambda: len(self.asked) >= count + 4 and not first._running and not first._waiting)
+        time.sleep(.1)
+        self.assertEqual([self.way(f'{name}.shop.example')['way'] for name in 'ab'], ['vpn', 'vpn'])
+        self.assertEqual((session.options.first_direct, [names for names in changes if names]), ((), []))
+
+    def test_the_names_of_an_open_page_move_together(self):
+        session = self.switch_on()
+        four = ('api.shop.example', 'cdn.shop.example', 'shop.example', 'www.shop.example')
+        self.slow(*four, seconds=.2)
+        seen, change = [], session.change
+        session.change = lambda **options: seen.append(options.get('first_direct')) or change(**options)
+        self.pages = dict.fromkeys(four, True)
+        until(lambda: session.options.first_direct == four)
+        self.assertEqual([names for names in seen if names], [four])
+        # One more name of the same site does not take the others back while it is being asked.
+        self.slow('new.shop.example', seconds=.2)
+        self.pages['new.shop.example'] = True
+        until(lambda: session.options.first_direct == tuple(sorted((*four, 'new.shop.example'))))
+        self.assertEqual([names for names in seen if names], [four, tuple(sorted((*four, 'new.shop.example')))])
 
     def test_an_answer_that_comes_after_a_change_does_not_count(self):
         self.switch_on()
