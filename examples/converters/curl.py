@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlparse
 
-SCHEMES = {"http", "socks5", "socks4"}
+SCHEMES = {"http", "https", "socks4", "socks5", "socks5h"}
 
 
 def _valid_proxy(proxy):
