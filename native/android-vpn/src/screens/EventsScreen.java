@@ -59,7 +59,7 @@ public final class EventsScreen extends Screen {
         LinearLayout line = p.bare(group, null);
         p.tile(line, icon(row.what), tint(row.what), p.large() ? 36 : Parts.TILE);
         String time = DateUtils.formatDateTime(app, row.at, DateUtils.FORMAT_SHOW_TIME), more = row.more();
-        p.text(line, row.title(), more.isEmpty() ? time : time + " \u00B7 " + more);
+        p.text(line, row.title(), more.isEmpty() ? time : (ui.rtl() ? "\u200F" : "") + time + " \u00B7 " + more); // "AM" would turn the line around
         line.setContentDescription(Lang.join(time + ".", row.title() + ".", more));
         line.setFocusable(true); // the arrows of a remote control move through the list, and a screen reader reads one line at a time
     }

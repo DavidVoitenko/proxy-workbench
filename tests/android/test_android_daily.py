@@ -35,6 +35,11 @@ class Words(unittest.TestCase):
                     self.assertNotRegex(text, r'(?i)\bkeys?\b|не проверено|not tested|!|  ')
                     self.assertEqual(sorted(re.findall(r'%\d\$s', text)), sorted(re.findall(r'%\d\$s', english[name])))
 
+    def test_latin_letters_at_the_beginning_turn_no_line_around(self):
+        # Lang.t() takes care of a whole text. These two are put together afterwards, and stood from left to right in Arabic.
+        self.assertIn('ui.rtl() ? "\\n\\u200F" : "\\n"', read('screens/TrafficScreen.java'))
+        self.assertIn('(ui.rtl() ? "\\u200F" : "") + time', read('screens/EventsScreen.java'))
+
     def test_each_text_is_shown_somewhere(self):
         code = '\n'.join(path.read_text(encoding='utf-8') for path in SRC.rglob('*.java'))
         for name in texts('values'):

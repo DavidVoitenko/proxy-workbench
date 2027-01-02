@@ -59,7 +59,7 @@ public final class TrafficScreen extends Screen {
         LinearLayout row = p.bare(group, null);
         Usage.Sum sum = measured.even();
         String parts = t("daily_use_parts", UsageStore.text(sum.mobile), UsageStore.text(sum.other)), all = UsageStore.text(sum.all());
-        p.text(row, name, parts.replace(" \u00B7 ", "\n")); // the dot would hang at the end of a line
+        p.text(row, name, parts.replace(" \u00B7 ", ui.rtl() ? "\n\u200F" : "\n")); // the dot would hang at the end of a line, and "Wi-Fi" turns no line around
         TextView value = p.words(row, all, p.narrow() ? 17 : 19, 700, ui.text());
         value.setFontFeatureSettings("tnum");
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-2, -2);

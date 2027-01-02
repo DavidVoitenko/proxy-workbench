@@ -366,6 +366,7 @@ def day(phone, apk):
         require(time.monotonic() < end, "No notice says that the connection leads through a country that is left out")
         time.sleep(3)
     phone.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
+    phone.home()
     phone.sees(phone.text("trouble_avoided"), 120)
     require(phone.text("daily_away_kept") not in phone.notices(), "The page says it now, and the notice is still there")
     phone.shot("nobody is left")
