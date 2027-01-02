@@ -17,9 +17,12 @@ def child():
     import threading
     from proxy_workbench.desktop import macos_events as e
     mode = MODE.read_text().strip().split()
-    say('start', *mode)
-    if 'claim' in mode:
+    say('start', *mode, 'asked' if 'PROBE_ASKED' in os.environ else '', os.environ.get('XPC_SERVICE_NAME'), 'parent', os.getppid())
+    if 'claim' in mode and 'PROBE_ASKED' not in os.environ:
         say('launched_with', e.launched_with(3))
+        if 'exec' in mode:
+            stub = str(APP / 'Contents' / 'MacOS' / 'probe')
+            os.execve(stub, [stub], dict(os.environ, PROBE_ASKED='1'))
     services, system = e._libraries()
     port = services.AEGetRegisteredMachPort()
     for name in ('reopen', 'quit', 'link', 'open'):
@@ -71,7 +74,7 @@ def parent():
     subprocess.run(['codesign', '--force', '--sign', '-', str(APP)], check=True)
     subprocess.run([LS, '-f', str(APP)], check=True)
     time.sleep(3)
-    for mode in ('plain app', 'plain cold', 'claim cold', 'claim move cold', 'claim move app', 'claim move direct', 'plain direct', 'claim pump cold'):
+    for mode in ('claim exec cold', 'claim exec app', 'claim exec direct', 'plain app'):
         MODE.write_text(mode)
         LOG.open('a').write(f'== {mode}\n')
         if 'cold' in mode:
@@ -88,6 +91,15 @@ def parent():
         subprocess.run(['open', str(APP)], check=False)
         time.sleep(8)
         unresponsive()
+        LOG.open('a').write('-- a third link, then quit\n')
+        subprocess.run(['open', 'pwbprobe://third'], check=False)
+        time.sleep(3)
+        try:
+            done = subprocess.run(['osascript', '-e', 'tell application id "org.example.probe" to quit'], timeout=12, capture_output=True, text=True)
+            LOG.open('a').write(f'osascript {done.returncode} {done.stderr.strip()[:150]}\n')
+        except subprocess.TimeoutExpired:
+            LOG.open('a').write('osascript waits\n')
+        time.sleep(2)
         subprocess.run(['pkill', '-f', 'mac_link_probe.py child']); time.sleep(3)
     print(LOG.read_text())
 
