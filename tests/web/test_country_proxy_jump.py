@@ -112,6 +112,7 @@ class CountryProxyJumpTests(unittest.TestCase):
         self.force_empty_results = False
         self.force_counts_all = None
         self.only_old = False
+        self.held = None                # A list keeps the answer with the settings back.
         self.stub = ub_base.Stub()
         self.stub.state['capabilities'] = dict(device=True)
         self.stub.state['options'] = dict(
@@ -174,6 +175,8 @@ class CountryProxyJumpTests(unittest.TestCase):
         parsed = urlparse(url)
         if parsed.path == '/api/unblock':
             return route.fulfill(json=self.stub.handle(request.post_data_json))
+        if parsed.path == '/api/settings' and self.held is not None:
+            return self.held.append(route)
         if parsed.path == '/api/results':
             qs = parse_qs(parsed.query)
             country = (qs.get('country') or [''])[0].strip().upper()
@@ -349,6 +352,21 @@ class CountryProxyJumpTests(unittest.TestCase):
         page.locator('.ob-country-proxies[data-country-proxies="JP"]').click()
         offer = page.locator('#shell-list .shell-state-slot')
         self.expect(offer.get_by_role('button', name='Start search (Japan)')).to_be_visible()
+
+    def test_settings_that_come_late_leave_the_chosen_country(self):
+        page = self._new_desktop_page(advanced=False)
+        self.held = []
+        self._open_countries(page)
+        page.locator('.ob-country-proxies[data-country-proxies="NL"]').click()
+        self.expect(page.locator('#page-results.active')).to_be_visible()
+        self.assertTrue(self.held)
+        held, self.held = self.held, None
+        for route in held:
+            route.continue_()
+        page.wait_for_function('() => savedSettingsForm !== null')
+        self.assertEqual(page.locator('#result-country').input_value(), 'NL')
+        self.expect(page.locator('#result-country-chips .country-chip')).to_have_count(1)
+        self.expect(page.locator('#shell-list')).to_contain_text('198.51.100.10:8080')
 
     def test_broken_snapshot_does_not_offer_country_search(self):
         page = self._new_desktop_page(advanced=False)

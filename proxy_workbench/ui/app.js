@@ -34021,6 +34021,7 @@ function updateIdentity() {
 }
 
 function fill(value, saved = true) {
+  const chosen = savedSettingsForm === null && currentTab === 'results' && $('result-country')?.value;
   settings = value;
   const reputation = {...(value.reputation || {local_enabled:true, dnsbl_enabled:false, dnsbl_zones:[], timeout:2.5, strict:false})};
   for (const key of numeric) {
@@ -34068,6 +34069,7 @@ function fill(value, saved = true) {
   if (resultCountryComboboxInstance) resultCountryComboboxInstance.syncFromInput();
   if (typeof updateCodeEditors === 'function') updateCodeEditors();
   if (saved) savedSettingsForm = settingsFormSnapshot();
+  if (chosen) openProxiesForCountry(chosen);      // Pressed on a slow computer before the first answer came.
 }
 
 function syncResultControls() {
