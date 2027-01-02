@@ -369,6 +369,53 @@ conn:close()
 
 Save it as `gateway.lua` and run `lua5.4 gateway.lua`. Expected output: `HTTP/1.1 200 …`, then the status line of the site (`200`) and the start of the page, which includes `Example Domain`.
 
+## Kotlin
+
+Uses only the JDK 11+ standard library (`java.net.Authenticator`, `java.net.InetSocketAddress`, `java.net.PasswordAuthentication`, `java.net.ProxySelector`, `java.net.URI`, `java.net.http.HttpClient`, `java.net.http.HttpRequest`, `java.time.Duration`). Save as `GatewayClient.kt`, compile with `kotlinc GatewayClient.kt -include-runtime -d GatewayClient.jar`, and run with `java -jar GatewayClient.jar`.
+
+```kotlin
+import java.net.Authenticator
+import java.net.InetSocketAddress
+import java.net.PasswordAuthentication
+import java.net.ProxySelector
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Duration
+
+fun main() {
+    val port = (System.getenv("PROXY_WORKBENCH_GATEWAY_PORT") ?: "8899").toInt()
+    val token = System.getenv("PROXY_WORKBENCH_GATEWAY_TOKEN")
+
+    val clientBuilder = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(15))
+        .proxy(ProxySelector.of(InetSocketAddress("127.0.0.1", port)))
+
+    if (!token.isNullOrEmpty()) {
+        clientBuilder.authenticator(object : Authenticator() {
+            override fun getPasswordAuthentication(): PasswordAuthentication? {
+                if (requestorType != RequestorType.PROXY) return null
+                return PasswordAuthentication("workbench", token.toCharArray())
+            }
+        })
+    }
+
+    val request = HttpRequest.newBuilder()
+        .uri(URI.create("https://example.org/"))
+        .timeout(Duration.ofSeconds(15))
+        .GET()
+        .build()
+
+    val response = clientBuilder.build().send(request, HttpResponse.BodyHandlers.discarding())
+    println(response.statusCode())
+}
+```
+
+Expected output: `200`.
+
+Note: On some JDK builds, Basic proxy authentication for HTTPS `CONNECT` tunnels can be disabled by default; if you hit `407` with a valid token, pass `-Djdk.http.auth.tunneling.disabledSchemes=""` to `java`.
+
 ## C#
 
 Requires **.NET 8 or newer** and no third-party packages. Create a console
