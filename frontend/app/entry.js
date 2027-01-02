@@ -52,6 +52,13 @@ const messages = {
 // @include network-choices.js
 // @include game-ui.js
 // @include nearby.js
+// @include stay-allowed.js
+// @include site-doctor.js
+// @include health.js
+// @include purpose.js
+// @include home-gateway.js
+// @include open-kit.js
+// @include desk-controls.js
 
 // @include safe.js
 
@@ -101,7 +108,6 @@ const messages = {
 // @include api-keys.js
 // @include diagnostics.js
 // @include guard.js
-// @include health.js
 // @include a11y.js
 // @include ux-audit.js
 

@@ -1,9 +1,9 @@
 // "Is everything all right?": one press looks at the computer and the network and names what to repair first. Behind it
 // stand the sign-in to the Wi-Fi of a hotel, a break of the connection that is tried out, and the programs past the VPN.
-// Nothing here begins without a press. unblock.js hands every new state over through guard.js.
-(() => {
+// Nothing here begins without a press. `kit` is described in unblock.js, where the cards are made.
+function createHealthPage(kit) {
   const panel = $('ob-health');
-  if (!panel) return;
+  if (!panel) return null;
   const label = (key, values) => uiLabel('unblock.health.' + key, values);
   const FAULTS = ['not_running', 'busy', 'interrupted', 'program_not_found', 'system_proxy_failed'];       // The rest has one text.
   let view = null, report = null, wifi = null, broken = null, past = null;      // The state and the last four answers.
@@ -67,12 +67,7 @@
     if (currentTab !== 'unblock') showTab('unblock');
   }
   function goHome() {
-    const way = press('', '', null);
-    way.dataset.obOpen = 'home';                // No panel has this name, so the page shows its beginning.
-    $('page-unblock').append(way);
-    way.disabled = false;
-    way.click();
-    way.remove();
+    kit.goTo('', false);
     $('ob-connect').focus();
   }
   const whole = () => $('ob-reach-open')?.click();       // The choice "Whole computer" says itself what it asks for.
@@ -163,10 +158,10 @@
     }
     if (turn === looking && wifi?.state === 'signed_in' && wifi.goes_on) follow();
   }
-  /** The search goes on without a press, but the page behind asks for news only while it knows of work or on a return to it. */
+  /** The search goes on without a press, but the page behind asks for news by itself only while it knows of work. */
   async function follow() {
     for (let turn = 0; turn < 45 && !view?.auto?.running && !view?.session?.running; turn += 1) {
-      document.dispatchEvent(new Event('visibilitychange'));
+      kit.refresh();
       await pause(2000);
     }
   }
@@ -303,11 +298,6 @@
   $('ob-outside-run').addEventListener('click', look);
   $('ob-outside-whole').addEventListener('click', whole);
 
-  globalThis.pwbHealthState = now => {
-    view = now;
-    if ('auto' in view) panel.hidden = false;           // An older service does not know this page.
-    drawDoor();         // The rest does not depend on the state, and a button that is drawn anew loses the focus of the keyboard.
-  };
   // A window that was opened before this page was loaded. Nobody is asked before the person comes here.
   $('ob-wifi').addEventListener('toggle', async () => {
     if (!$('ob-wifi').open || wifi || busy) return;
@@ -317,6 +307,13 @@
     draw();
     watchSignIn();
   });
-  document.addEventListener('pwb:language', draw);
   draw();
-})();
+  return {
+    /** After every state. The rest does not depend on it, and a button that is drawn anew loses the focus of the keyboard. */
+    render() {
+      view = kit.state();
+      drawDoor();
+    },
+    language: draw,
+  };
+}

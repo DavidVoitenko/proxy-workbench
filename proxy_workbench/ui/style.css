@@ -26994,6 +26994,8 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
 #page-unblock .ob-wg-server .hint { margin: 0; }
 #page-unblock .ob-wg-actions { flex-direction: column; align-items: stretch; gap: 8px; }
 #page-unblock .ob-wg-actions > button { width: 100%; }
+/* A place for a card of another file, see `kit` in unblock.js. An empty one takes no room. */
+#page-unblock .ob-slot { display: contents; }
 #ob-road-ios.ob-picked > :is(#ob-apple, #ob-apple-manual) { display: none; }
 #ob-apple-name { min-width: 0; font-size: 18px; font-weight: 640; line-height: 1.25; }
 #ob-apple { align-items: stretch; min-width: 0; overflow-wrap: anywhere; }
@@ -27011,6 +27013,52 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
   #ob-apple .ob-choice-card { align-items: center; min-height: 48px; padding: 8px 12px; }
   #ob-apple .ob-choice-copy { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
 }
+/* The one-time permission for the whole computer */
+/* What opens now and what is wrong with one site */
+/* "Is everything all right?" and the three pages behind it. The colour of a level never stands alone: its word is beside it. */
+:is(.pw-health-first, .pw-health-state, .pw-health-rows li, .pw-health-ways li) { --level: var(--ink-secondary); }
+:is(.pw-health-first, .pw-health-state, .pw-health-rows li, .pw-health-ways li)[data-level="ok"] { --level: var(--pw-accent); }
+:is(.pw-health-first, .pw-health-state, .pw-health-rows li, .pw-health-ways li)[data-level="attention"] { --level: var(--pw-amber); }
+:is(.pw-health-first, .pw-health-state, .pw-health-rows li, .pw-health-ways li)[data-level="problem"] { --level: var(--rose); }
+#page-unblock :is(#ob-health, #ob-wifi, #ob-break, #ob-outside) > :is(.ob-go, .ob-quiet) { width: 100%; }
+#page-unblock :is(#ob-health-hidden > p, #ob-wifi-asked > p, #ob-break > .ob-risk) { font-size: 16px; line-height: 1.45; }
+.pw-health-first, .pw-health-state {
+  display: grid; gap: 12px; min-width: 0; margin: 0; padding: 18px 20px; border: 1px solid color-mix(in srgb, var(--level) 45%, var(--pw-border));
+  border-radius: 22px; background: color-mix(in srgb, var(--level) 8%, transparent); color: var(--ink); overflow-wrap: anywhere;
+}
+:is(.pw-health-first, .pw-health-state, .pw-health-rows, .pw-health-report)[hidden] { display: none; }
+#page-unblock :is(.pw-health-first, .pw-health-state) { font-size: 17px; line-height: 1.45; }
+#page-unblock :is(.pw-health-first, .pw-health-state) > b { font-size: 19px; font-weight: 640; line-height: 1.3; }
+#page-unblock :is(.pw-health-first, .pw-health-state) p { margin: 0; font-size: 17px; line-height: 1.45; }
+#page-unblock .pw-health-first > .ob-go { min-height: 56px; font-size: 18px; }
+#page-unblock :is(.pw-health-rows, .pw-health-ways, .pw-health-programs) { display: grid; gap: 0; margin: 0 !important; padding: 0 !important; list-style: none; }
+.pw-health-rows li { display: grid; grid-template-columns: 12px 1fr; gap: 14px; padding: 14px 4px; border-top: 1px solid var(--pw-border); }
+.pw-health-rows li:first-child { border-top: 0; }
+.pw-health-rows i, .pw-health-ways li::before { width: 12px; height: 12px; margin-top: 7px; border-radius: 50%; background: var(--level); }
+.pw-health-rows div { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; align-items: baseline; min-width: 0; }
+#page-unblock .pw-health-rows b { font-size: 17px; font-weight: 620; color: var(--ink); }
+.pw-health-mark { font-size: 15px; font-weight: 560; color: var(--level); white-space: nowrap; }
+html[data-theme="light"] #page-unblock .pw-health-mark { color: color-mix(in srgb, var(--level) 78%, #000); }
+#page-unblock .pw-health-rows p { grid-column: 1 / -1; margin: 0; font-size: 16px; line-height: 1.45; color: var(--ink-secondary); }
+#page-unblock .pw-health-report pre {
+  margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--pw-border); border-radius: 16px; background: none; color: var(--ink-secondary);
+  font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left;
+}
+.pw-health-ways li { display: grid; grid-template-columns: 12px 1fr; gap: 12px; padding: 4px 0; }
+.pw-health-ways li::before { content: ""; }
+.pw-health-programs li { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; min-height: 52px; padding: 8px 4px; border-top: 1px solid var(--pw-border); }
+.pw-health-programs li:first-child { border-top: 0; }
+#page-unblock .pw-health-programs b { min-width: 0; font-size: 17px; font-weight: 560; overflow-wrap: anywhere; color: var(--ink); }
+#ob-wifi-sites button { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+#page-unblock #ob-wifi-door { width: 100%; max-width: 480px; }
+@media (max-width: 767px) { #page-unblock #ob-wifi-door { max-width: none; margin-bottom: 12px; justify-self: stretch; } }
+.pw-health-way { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; }
+.pw-health-way > div { flex: 1 1 280px; min-width: 0; }
+.pw-health-way :is(h2, p) { margin-bottom: 4px; }
+/* What the VPN is for, and a test call */
+/* A TV or a console goes online through this computer */
+/* A kit from a USB stick: is it real, fresh and for these systems */
+/* Pause, the server from before and the icon next to the clock */
 
 /* ==========================================================================
    Protection: the level, the pair of servers and the way through them
@@ -30978,46 +31026,6 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 #page-unblock .pw-guard-ask .ob-go { min-height: 54px; padding: 12px 22px; font-size: 18px; }
 #page-unblock .pw-guard-ask .ob-second { color: var(--ob-white); background: none; border: 1px solid rgb(180 230 214 / 40%); box-shadow: none; }
 #page-unblock .pw-guard-ask .ob-second:hover { border-color: #34d399; }
-/* "Is everything all right?" and the three pages behind it. The colour of a level never stands alone: its word is beside it. */
-:is(.pw-health-first, .pw-health-state, .pw-health-rows li, .pw-health-ways li) { --level: var(--ink-secondary); }
-:is(.pw-health-first, .pw-health-state, .pw-health-rows li, .pw-health-ways li)[data-level="ok"] { --level: var(--pw-accent); }
-:is(.pw-health-first, .pw-health-state, .pw-health-rows li, .pw-health-ways li)[data-level="attention"] { --level: var(--pw-amber); }
-:is(.pw-health-first, .pw-health-state, .pw-health-rows li, .pw-health-ways li)[data-level="problem"] { --level: var(--rose); }
-#page-unblock :is(#ob-health, #ob-wifi, #ob-break, #ob-outside) > :is(.ob-go, .ob-quiet) { width: 100%; }
-#page-unblock :is(#ob-health-hidden > p, #ob-wifi-asked > p, #ob-break > .ob-risk) { font-size: 16px; line-height: 1.45; }
-.pw-health-first, .pw-health-state {
-  display: grid; gap: 12px; min-width: 0; margin: 0; padding: 18px 20px; border: 1px solid color-mix(in srgb, var(--level) 45%, var(--pw-border));
-  border-radius: 22px; background: color-mix(in srgb, var(--level) 8%, transparent); color: var(--ink); overflow-wrap: anywhere;
-}
-:is(.pw-health-first, .pw-health-state, .pw-health-rows, .pw-health-report)[hidden] { display: none; }
-#page-unblock :is(.pw-health-first, .pw-health-state) { font-size: 17px; line-height: 1.45; }
-#page-unblock :is(.pw-health-first, .pw-health-state) > b { font-size: 19px; font-weight: 640; line-height: 1.3; }
-#page-unblock :is(.pw-health-first, .pw-health-state) p { margin: 0; font-size: 17px; line-height: 1.45; }
-#page-unblock .pw-health-first > .ob-go { min-height: 56px; font-size: 18px; }
-#page-unblock :is(.pw-health-rows, .pw-health-ways, .pw-health-programs) { display: grid; gap: 0; margin: 0 !important; padding: 0 !important; list-style: none; }
-.pw-health-rows li { display: grid; grid-template-columns: 12px 1fr; gap: 14px; padding: 14px 4px; border-top: 1px solid var(--pw-border); }
-.pw-health-rows li:first-child { border-top: 0; }
-.pw-health-rows i, .pw-health-ways li::before { width: 12px; height: 12px; margin-top: 7px; border-radius: 50%; background: var(--level); }
-.pw-health-rows div { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; align-items: baseline; min-width: 0; }
-#page-unblock .pw-health-rows b { font-size: 17px; font-weight: 620; color: var(--ink); }
-.pw-health-mark { font-size: 15px; font-weight: 560; color: var(--level); white-space: nowrap; }
-html[data-theme="light"] #page-unblock .pw-health-mark { color: color-mix(in srgb, var(--level) 78%, #000); }
-#page-unblock .pw-health-rows p { grid-column: 1 / -1; margin: 0; font-size: 16px; line-height: 1.45; color: var(--ink-secondary); }
-#page-unblock .pw-health-report pre {
-  margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--pw-border); border-radius: 16px; background: none; color: var(--ink-secondary);
-  font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left;
-}
-.pw-health-ways li { display: grid; grid-template-columns: 12px 1fr; gap: 12px; padding: 4px 0; }
-.pw-health-ways li::before { content: ""; }
-.pw-health-programs li { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; min-height: 52px; padding: 8px 4px; border-top: 1px solid var(--pw-border); }
-.pw-health-programs li:first-child { border-top: 0; }
-#page-unblock .pw-health-programs b { min-width: 0; font-size: 17px; font-weight: 560; overflow-wrap: anywhere; color: var(--ink); }
-#ob-wifi-sites button { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
-#page-unblock #ob-wifi-door { width: 100%; max-width: 480px; }
-@media (max-width: 767px) { #page-unblock #ob-wifi-door { max-width: none; margin-bottom: 12px; justify-self: stretch; } }
-.pw-health-way { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; }
-.pw-health-way > div { flex: 1 1 280px; min-width: 0; }
-.pw-health-way :is(h2, p) { margin-bottom: 4px; }
 
 /* ==========================================================================
    Speed, cleanliness and leaks: the panel of the page Internet and the signs
