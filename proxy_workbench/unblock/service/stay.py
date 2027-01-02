@@ -8,6 +8,8 @@ from __future__ import annotations
 from contextlib import suppress
 from functools import lru_cache
 import sys
+import threading
+import time
 
 from ..connection import elevated, elevated_helper
 from ..nodes.model import UnblockError
@@ -21,17 +23,46 @@ device_lost device_unavailable helper_silent kill_switch_unavailable listener_un
 tun_failed'''.split())
 
 
+#: Seconds between two attempts to speak to a helper that the page shows and that has not answered.
+AGAIN = 60.0
+_asking, _asked = threading.Lock(), [float('-inf')]
+
+
+def _away(service):
+    """Whether nobody here could allow a helper: a command of the terminal, or the container of the home gateway."""
+    return bool(service.extra.get('gateway')) or service.application is None
+
+
 @lru_cache(1)
 def _problem():
     """Why it cannot be offered on this computer. The answer does not change while the application runs."""
     return elevated_helper.problem()
 
 
+def _speak():
+    """Find out beside the page whether the helper answers. Until then nobody calls it ready."""
+    if time.monotonic() - _asked[0] < AGAIN or not _asking.acquire(blocking=False):
+        return
+
+    def ask():
+        try:
+            elevated_helper.answers()
+        finally:
+            _asked[0] = time.monotonic()
+            _asking.release()
+    threading.Thread(target=ask, name='unblock-helper-look', daemon=True).start()
+
+
 def view(service):
-    """What the page shows. Asks nobody and starts nothing."""
-    if service.extra.get('gateway') or service.application is None:
+    """What the page shows. Asks nobody, and installs nothing."""
+    if _away(service):
         return dict(state='absent', works=False, used=False, offered=False, problem='helper_not_needed', system=sys.platform)
     found, problem, known = elevated_helper.state(), _problem(), service.private.get('whole_used') is True
+    if found['state'] == 'absent' and renews(service):
+        found = dict(state='old', works=False)
+    elif found['state'] in ('unsure', 'silent'):
+        _speak()
+        found = dict(state=found['state'], works=False)
     return dict(found, used=known, offered=known and found['state'] == 'absent' and problem is None, problem=problem,
                 system=sys.platform)
 
@@ -41,6 +72,27 @@ def used(service, settings):
     if settings.get('device') and service.private.get('whole_used') is not True:
         with suppress(UnblockError):            # A full disk must not keep anybody from connecting.
             service.private.set(whole_used=True)
+    if renews(service) and elevated_helper.state()['state'] == 'ready':
+        forgotten(service)
+
+
+def renews(service):
+    """Whether the helper that the person has allowed was sent away because of a fault. One question brings it back."""
+    return service.private.get('stay_renew') is True
+
+
+def forgotten(service):
+    """The permission is there again, or the person does not want it any more."""
+    service.private.forget('stay_renew')
+
+
+async def retire(service):
+    """At the start of the application: a helper with a fault that this version knows about goes at once, without a question.
+    Waiting for the next connection would leave it to every other program of this account until then."""
+    if not _away(service) and await blocking(elevated_helper.outdated):
+        with suppress(UnblockError):
+            await blocking(lambda: service.private.set(stay_renew=True))
+        await blocking(elevated_helper.retire)
 
 
 def with_search(service, reply):
@@ -84,6 +136,7 @@ async def stay_allow(service, job, agree):
     if elevated_helper.state()['state'] == 'other':
         raise UnblockError('helper_other')
     await blocking(elevated_helper.allow, job.stopped)
+    forgotten(service)
     return view(service)
 
 
@@ -91,7 +144,8 @@ async def stay_allow(service, job, agree):
 async def stay_forget(service, job):
     """Take the permission away. Afterwards every connection of the whole computer asks as before."""
     await blocking(elevated_helper.forget, job.stopped)
+    forgotten(service)
     return view(service)
 
 
-__all__ = ['card_failed', 'comes_back', 'used', 'view', 'with_search']
+__all__ = ['card_failed', 'comes_back', 'forgotten', 'renews', 'retire', 'used', 'view', 'with_search']

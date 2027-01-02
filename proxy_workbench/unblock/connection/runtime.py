@@ -203,6 +203,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         self.waits = lambda: False
         #: Whether nobody sits in front of the computer, so no window of the system may open.
         self.quiet = lambda: False
+        #: Whether this question also brings the lasting helper back, see `elevated.Device.renew`.
+        self.renew = lambda: False
         self._reset()
 
     def _reset(self):
@@ -788,7 +790,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         self._event('device_asked')
         try:
             device = self._make_device(self.data, lambda: self._stop.is_set() or self._declined.is_set())
-            device.quiet = self.quiet()
+            device.quiet, device.renew = self.quiet(), self.renew()
             device.__enter__()
         finally:
             self._asking = False

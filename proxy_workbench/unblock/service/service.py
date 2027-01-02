@@ -205,6 +205,7 @@ class Service:
         self.hours.clean()
         self.country_hours.clean()
         if self._want_control:
+            self.loop.submit(service_stay.retire(self))
             self.loop.submit(self.opened.keep())
             from .devices import come_back
             self.loop.submit(come_back(self))
@@ -248,7 +249,7 @@ class Service:
     def waiting(self):
         """Whether the start of the application has something to finish or a consent to follow."""
         return (self.left_behind() or (self.folder / 'volunteer.json').exists() or self.home_exit_wanted() or self.reserve_wanted()
-                or self._left_connected() or self.many.wanted() or self.strange.wanted())
+                or self._left_connected() or self.many.wanted() or self.strange.wanted() or service_stay.elevated_helper.outdated())
 
     def _listen(self):
         from proxy_workbench.desktop import host as desktop
@@ -893,6 +894,7 @@ class Service:
                           device=False if self.extra.get('gateway') else None, warm=self.warm)
         session.waits, session.prefers = lambda: self.auto.waits, self._prefers
         session.quiet = lambda: self.promise.alone                                       # No window for an empty chair.
+        session.renew = lambda: service_stay.renews(self)
         if self.home is not None:
             session.gate, session.seen = self.home.gate, self.home.arrived
         return session

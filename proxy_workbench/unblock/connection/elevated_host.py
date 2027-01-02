@@ -64,6 +64,24 @@ TUN_ADDRESS = re.compile(r'\binet 198\.18\.')
 #: Modules beside this one that bring more requests, each with a class `Part`. One name per module, see `Part`.
 PARTS = ()
 
+#: The refusals that belong to the work. Everything else that ends a session is a fault of this process or of the computer.
+_REFUSALS = frozenset(('not_allowed', 'device_busy', 'binary_mismatch', 'administrator_required'))
+
+
+def report(where):
+    """Write a fault of this process down. Only the lasting helper does, see `elevated_helper.Place.complain`: after a question
+    the application is told, and nothing stays on the computer."""
+
+
+@contextmanager
+def noted():
+    """Go on after a fault, but not in silence."""
+    try:
+        yield
+    except Exception as exc:
+        report(_place_of(exc))
+
+
 _PINS = Path(__file__).resolve().parents[2] / 'vpn-cores.json'
 _SECTIONS = frozenset((
     'mixed-port allow-lan bind-address lan-allowed-ips authentication skip-auth-prefixes mode log-level '
@@ -617,7 +635,7 @@ class Posix:
         reader, writer = os.pipe()
         self._watcher = os.fork()
         if not self._watcher:
-            with suppress(BaseException):
+            with suppress(BaseException), noted():
                 os.close(writer)
                 channel.forget()
                 self._stand_by(reader)
@@ -778,7 +796,7 @@ def _parts():
 
 def recover_parts(folder):
     for part in _parts():
-        with suppress(Exception):               # One of them must not keep the others from their work.
+        with noted():                           # One of them must not keep the others from their work.
             part.recover(folder)
 
 
@@ -803,7 +821,7 @@ class Server:
 
     def _each(self, name):
         for part in self._more:
-            with suppress(Exception):
+            with noted():
                 getattr(part, name)()
 
     def receive_core(self):
@@ -909,6 +927,7 @@ class Server:
             reply.update(error=exc.code, detail=exc.detail if type(exc.detail) in (int, str) else None)
         except Exception as exc:
             reply.update(error='device_failed', detail=_place_of(exc))
+            report(reply['detail'])
         finally:
             self._waiting.release()
         self._say(reply)
@@ -1034,7 +1053,11 @@ def main(argv, host=None):
     """One session for the application that has asked, after a question of the system."""
     host = host or _host()
     met = meet(argv, host)
-    return met if type(met) is int else converse(host, met)
+    if type(met) is int:
+        return met
+    from . import elevated_helper
+    elevated_helper.clear_away()            # Somebody has given these rights just now. A helper with a known fault goes first.
+    return converse(host, met)
 
 
 def converse(host, channel, allowed=lambda: True):
@@ -1059,18 +1082,22 @@ def converse(host, channel, allowed=lambda: True):
         server.run()
     except UnblockError as exc:
         code = 4
+        if exc.code not in _REFUSALS:
+            report(exc.code)
         with suppress(EOFError):
             channel.send(dict(fatal=exc.code))
     except Exception as exc:
         code = 4
+        if not isinstance(exc, (EOFError, TimeoutError)):       # Else the application has gone or says nothing.
+            report(_place_of(exc))
         with suppress(EOFError):
             channel.send(dict(fatal='device_failed', detail=_place_of(exc)))
     finally:
         # The application waits for the end of the channel, so everything is back before that.
         if server is not None:
-            with suppress(Exception):
+            with noted():
                 server.close()
-        with suppress(Exception):
+        with noted():
             host.close()
         channel.end()
     return code

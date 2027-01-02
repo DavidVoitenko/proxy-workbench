@@ -38,18 +38,21 @@ from ..nodes.model import UnblockError
 
 
 NAME, LABEL = 'proxy-workbench-helper', 'org.proxyworkbench.helper'
-RECORD, TEMP = 'helper.json', 'temp'
+RECORD, TEMP, LOG = 'helper.json', 'temp', 'helper.log'
 #: The first words of `--wireguard-guard device`. The first is said by the system, the others after a question of it.
 START, STAY, LEAVE, CHECK = 'helper', 'stay', 'leave', 'check'
 WORDS = (START, STAY, LEAVE, CHECK)
-#: One more whenever a fault in the part with administrator's rights is repaired. An older helper is then never used again, not
-#: even by a start with nobody in front of the computer.
-GENERATION = 1
+#: One more whenever a fault in the part with administrator's rights is repaired. A helper of an earlier one is never used again,
+#: not even by a start with nobody in front of the computer. It is sent away when the repaired program starts, see `retire`,
+#: and by the first question that somebody allows, see `clear_away`.
+GENERATION = 2
+#: With it every conversation with the helper begins. It never changes, so that a later program can always send this one away.
+GREETING = '1'
 #: What the account may ask for.
 SESSION, LOOK = 'session', 'look'
 #: Seconds for the first words, for a program that starts, and for copying it.
 HELLO, WAKE, COPY = 10.0, 45.0, 180.0
-_MOST_FILES, _MOST_BYTES = 50_000, 2 << 30
+_MOST_FILES, _MOST_BYTES, _LONGEST_LOG = 50_000, 2 << 30, 1 << 16
 #: This program without its page and what a copy of it from a checkout or from pipx does not need.
 _PACKAGE = Path(__file__).resolve().parents[2]
 _NOT_COPIED = frozenset(('ui', 'core', '__pycache__'))
@@ -67,20 +70,27 @@ def contract():
     return hashlib.sha256(json.dumps(agreed).encode()).hexdigest()
 
 
+_FACTS = ('owner', 'version', 'contract', 'generation')
+
+
 def _record(owner):
-    return json.dumps(dict(owner=owner, version=PRODUCT_VERSION, contract=contract())).encode()
+    return json.dumps(dict(owner=owner, version=PRODUCT_VERSION, contract=contract(), generation=str(GENERATION))).encode()
 
 
 def _read_record(raw):
-    """The three facts, or None for anything unexpected."""
+    """The four facts, or None for anything unexpected.
+
+    Any later program reads them here to learn whom it has in front of it: a helper that says the same as `contract` may be
+    used, one of an earlier generation has to go, and one of a later one is left alone. A later helper may tell more than that.
+    """
     try:
         found = json.loads(raw)
     except (ValueError, RecursionError):
         return None
-    if type(found) is not dict or found.keys() != {'owner', 'version', 'contract'} or not all(
-            type(value) is str and len(value) <= 200 for value in found.values()):
+    if type(found) is not dict or len(found) > 20 or not all(type(value) is str and len(value) <= 200 for value in found.values()):
         return None
-    return found
+    found = {name: found.get(name) for name in _FACTS}
+    return found if None not in found.values() and re.fullmatch('[0-9]{1,6}', found['generation'], re.A) else None
 
 
 def closed(path, root=0):
@@ -321,10 +331,14 @@ class Place:
     """The steps that are the same on every system: a new copy is made and tried beside the old one."""
 
     folder, stopping, asker = None, False, None
+    #: What an administrator types to take it away without this program.
+    commands = ()
 
     def install(self, owner):
         """Only when the new one starts does the old one go, and a failure leaves nothing half done."""
-        self.asker = owner
+        self.asker, before = owner, self.record()
+        if before is not None and int(before['generation']) > GENERATION:
+            raise UnblockError('helper_newer')      # It knows about faults that this program still has.
         if self.exists() and not self.idle():
             raise UnblockError('device_busy')       # Its own session runs from the files that would be replaced.
         parent = self._parent()
@@ -378,6 +392,18 @@ class Place:
             raise UnblockError('helper_does_not_start', type(exc).__name__) from None
         if done.returncode:
             raise UnblockError('helper_does_not_start', f'exit {done.returncode}')
+
+    def complain(self, where):
+        """One line about a fault of the helper itself: the time, the version and the place in the program, or a code. Nobody
+        reads the exit code of this process. Nothing of a request is in it, and everybody may read the file."""
+        with suppress(OSError):
+            if self.sound():                        # Nothing is written into a folder that somebody else can change.
+                descriptor = os.open(self.folder / LOG, os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, 'O_NOFOLLOW', 0), 0o644)
+                with os.fdopen(descriptor, 'ab') as stream:
+                    if stream.tell() > _LONGEST_LOG:
+                        stream.truncate(0)
+                    stream.write(f'{time.strftime("%Y-%m-%d %H:%M:%S")} {PRODUCT_VERSION} {where}\n'.encode())
+                os.chmod(self.folder / LOG, 0o644)
 
     def _sweep_temp(self):
         """A packed program unpacks itself here. What a killed one has left is taken away by the next."""
@@ -560,6 +586,7 @@ class Mac(Unix):
     plist = Path('/Library/LaunchDaemons') / f'{LABEL}.plist'
     socket = Path('/private/var/run') / f'{LABEL}.sock'
     places = (plist,)
+    commands = f'sudo launchctl bootout system/{LABEL}', f'sudo rm -rf {plist} {folder}'
     _TOOL = '/bin/launchctl'
 
     def problem(self):
@@ -620,6 +647,7 @@ class Linux(Unix):
     units = Path('/etc/systemd/system')
     socket = Path('/run') / f'{NAME}.sock'
     places = (units / f'{NAME}.socket', units / f'{NAME}@.service')
+    commands = f'sudo systemctl disable --now {NAME}.socket', f'sudo rm -rf {places[0]} {places[1]} {folder}'
     _TOOLS = ('/usr/bin', '/bin', '/usr/sbin', '/sbin')
 
     @classmethod
@@ -703,11 +731,26 @@ def place():
 
 # -- what the application asks ---------------------------------------------
 
+#: What the helper on this computer has answered to this process: its record, whether it has answered, and when that was.
+_heard = [None, None, 0.0]
+
+
+def _note(answered):
+    _heard[:] = place().record(), answered, time.monotonic()
+
+
+def asked_ago():
+    """Seconds since somebody has last tried to speak to it."""
+    return time.monotonic() - _heard[2]
+
+
 def state():
     """What this computer has, without a question and without starting anything.
 
-    `absent`; `ready`; `old`, of another version, and `works` tells whether it understands this one; `other`, allowed by
-    another account; `broken`, when parts of it are missing.
+    `absent`; `ready`, and it has answered this process; `unsure`, everything is in its place, but nobody has spoken to it yet;
+    `silent`, it did not answer; `old`, of another version, and `works` tells whether it understands this one; `newer`, of a
+    program that knows more about its faults than this one; `other`, allowed by another account; `broken`, when parts of it are
+    missing.
     """
     here = place()
     if not here.exists():
@@ -719,8 +762,19 @@ def state():
         return dict(state='other', works=False)
     if not here.registered():
         return dict(state='broken', works=False)
-    works = found['contract'] == contract()
-    return dict(state='ready' if works and found['version'] == PRODUCT_VERSION else 'old', works=works)
+    if int(found['generation']) > GENERATION:
+        return dict(state='newer', works=False)
+    works = found['contract'] == contract() and int(found['generation']) == GENERATION
+    if not works or found['version'] != PRODUCT_VERSION:
+        return dict(state='old', works=works)
+    answered = _heard[1] if _heard[0] == found else None
+    return dict(state='unsure' if answered is None else 'ready' if answered else 'silent', works=works)
+
+
+def outdated(here=None):
+    """Whether a helper of an earlier generation lies here, one with a fault that this program knows about."""
+    found = (here or place()).record()
+    return found is not None and int(found['generation']) < GENERATION
 
 
 def problem():
@@ -735,7 +789,7 @@ def call(word, seconds=WAKE):
     """Start the helper by speaking to it. Returns the channel after the first word, before the first answer."""
     channel = place().knock(seconds)
     try:
-        channel.send(dict(helper=host.PROTOCOL, do=word))
+        channel.send(dict(helper=GREETING, do=word))
     except EOFError:
         channel.close()
         raise UnblockError('helper_silent', 'greeting') from None
@@ -755,18 +809,36 @@ def heard(channel, word, seconds, silent='helper_silent'):
     return answer
 
 
+@contextmanager
+def spoken(word, answer, seconds):
+    """One conversation with the helper: its channel and its first answer. Whether it has answered is remembered for `state`."""
+    try:
+        channel = call(word, seconds)
+        try:
+            first = heard(channel, answer, seconds)
+        except BaseException:
+            channel.close()
+            raise
+    except UnblockError as exc:
+        if exc.code == 'helper_silent':             # Any other word is an answer.
+            _note(False)
+        raise
+    _note(True)
+    yield channel, first
+
+
+def session():
+    """The channel of a session that the helper has opened."""
+    with spoken(SESSION, 'open', WAKE) as (channel, _):
+        return channel
+
+
 def answers(seconds=WAKE):
     """Whether the helper really starts and answers this account."""
-    try:
-        channel = call(LOOK, seconds)
-    except UnblockError:
-        return False
-    try:
-        return heard(channel, 'open', seconds).get('contract') == contract()
-    except UnblockError:
-        return False
-    finally:
+    with suppress(UnblockError), spoken(LOOK, 'open', seconds) as (channel, first):
         channel.close()
+        return first.get('contract') == contract()
+    return False
 
 
 def allow(cancelled=lambda: False, ask=None):
@@ -774,34 +846,64 @@ def allow(cancelled=lambda: False, ask=None):
     from . import elevated
     if code := problem():
         raise UnblockError(code)
+    if state()['state'] == 'newer':
+        raise UnblockError('helper_newer')
     elevated.errand(STAY, cancelled, ask)
     if not answers():
         raise UnblockError('helper_silent')
 
 
+def _leaves():
+    """Ask the helper to take itself away. The account that has agreed needs no question for that: it only gives rights back.
+    Returns whether it has gone."""
+    try:
+        with spoken(LEAVE, 'done', COPY) as (channel, _):
+            channel.close()
+    except UnblockError as exc:
+        if exc.code == 'device_busy':
+            raise
+    end = time.monotonic() + 20                     # On macOS and Windows the last step ends the process that answers.
+    while time.monotonic() < end:
+        if state()['state'] == 'absent':
+            return True
+        time.sleep(.2)
+    return False
+
+
 def forget(cancelled=lambda: False, ask=None):
-    """Take it away. The account that has agreed needs no question for that: it only gives rights back."""
+    """Take it away, with a question only when it does not go by itself."""
     from . import elevated
-    if (found := state())['state'] == 'absent':
+    if (found := state()['state']) == 'absent' or found not in ('other', 'broken') and _leaves():
         return
-    if found['state'] in ('ready', 'old'):
-        try:
-            channel = call(LEAVE)
-            try:
-                heard(channel, 'done', COPY)
-            finally:
-                channel.close()
-        except UnblockError as exc:
-            if exc.code == 'device_busy':
-                raise
-        end = time.monotonic() + 20                 # On macOS and Windows the last step ends the process that answers.
-        while time.monotonic() < end:
-            if state()['state'] == 'absent':
-                return
-            time.sleep(.2)
     elevated.errand(LEAVE, cancelled, ask)
     if state()['state'] != 'absent':
         raise UnblockError('helper_left')
+
+
+def retire():
+    """Send a helper with a known fault away as soon as the repaired program runs, without a question and without waiting for
+    the next connection. Returns whether it has gone. That of another account goes with the next question, see `clear_away`.
+    """
+    here = place()
+    found = here.record()
+    if not outdated(here) or found['owner'] != here.user():
+        return False
+    with suppress(UnblockError):
+        return _leaves()
+    return False
+
+
+def clear_away(here=None):
+    """The same with the rights that somebody has just given to a session, for the helper of any account."""
+    here = here or place()
+    with suppress(Exception):                       # The session is what the person has asked for.
+        if outdated(here):
+            here.remove()
+
+
+def by_hand():
+    """The commands that take it away without this program, for an administrator. The guide has the same ones."""
+    return list(place().commands)
 
 
 # -- the administrator's process -------------------------------------------
@@ -841,7 +943,7 @@ def _talk(session, here):
         channel = here.arrived(session, found['owner'])
         with host.limited(channel, HELLO):
             first = channel.receive(HELLO)
-        if (type(first) is not dict or first.keys() != {'helper', 'do'} or first['helper'] != host.PROTOCOL
+        if (type(first) is not dict or first.keys() != {'helper', 'do'} or first['helper'] != GREETING
                 or first['do'] not in (SESSION, LOOK, LEAVE) or not here.same(channel, found['owner'])):
             return 3
     except (EOFError, TimeoutError, ValueError, RecursionError):
@@ -880,4 +982,9 @@ def main(argv, session=None, here=None):
             from . import elevated_linux, nearby     # noqa: F401
         host._parts()
         return 0
-    return here.serve(lambda opened: _talk(session or opened, here))
+    host.report = here.complain
+    try:
+        return here.serve(lambda opened: _talk(session or opened, here))
+    except Exception as exc:
+        here.complain(host._place_of(exc))
+        raise

@@ -49,6 +49,8 @@ class Place(helper.Unix):
     def listening(self):
         return self.unit.exists()
     def session_folder(self):
+        if (home / 'fault').exists():
+            raise ZeroDivisionError('a text that could quote a node')
         return home / 'administrator' / host.FOLDER
     def problem(self):
         return None
@@ -81,7 +83,9 @@ def script(tail):
     return head.replace('host._PINS = ', PLACE + '\nhost._PINS = ') + tail + rest
 
 
-SERVE = script('code = helper.main(sys.argv[1:], Host())\n')
+def serve(generation):
+    """The installed copy: a program of the generation that its record names, whatever the application is by now."""
+    return script(f'helper.GENERATION = {int(generation)}\ncode = helper.main(sys.argv[1:], Host())\n')
 
 
 @unittest.skipUnless(POSIX, 'launchd and systemd')
@@ -103,7 +107,8 @@ class HelperCase(here.DeviceCase):
 
     def command(self, *rest):
         self.words = rest
-        text = script('code = helper.main(sys.argv[1:], Host()) if sys.argv[1] in helper.WORDS else host.main(sys.argv[1:], Host())\n')
+        text = script(f'helper.GENERATION = {helper.GENERATION}\n'
+                      'code = helper.main(sys.argv[1:], Host()) if sys.argv[1] in helper.WORDS else host.main(sys.argv[1:], Host())\n')
         return [sys.executable, '-c', text, str(here.ROOT), str(self.folder), *rest]
 
     def system(self):
@@ -124,8 +129,9 @@ class HelperCase(here.DeviceCase):
             with sock:
                 if not (self.folder / 'system' / 'unit').exists():
                     continue
+                record = self.here.record() or dict(generation=helper.GENERATION)
                 self.started.append(subprocess.Popen(
-                    [sys.executable, '-c', SERVE, str(here.ROOT), str(self.folder), 'helper'], stdin=sock,
+                    [sys.executable, '-c', serve(record['generation']), str(here.ROOT), str(self.folder), 'helper'], stdin=sock,
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
 
     def ask(self, command, how):
@@ -294,7 +300,7 @@ class DoorTests(HelperCase):
         self.allow()
         early = self.here.knock()
         self.addCleanup(early.close)
-        self.wait(lambda: len(self.started) == 2)
+        self.wait(lambda: len(self.started) == 2 and (self.folder / 'process').exists() and self.number('process') == self.started[1].pid)
         helper.forget(ask=self.ask)
         early.send(dict(helper=host.PROTOCOL, do='session'))
         self.assertEqual(early.receive(60), dict(fatal='not_allowed'))
@@ -311,6 +317,29 @@ class DoorTests(HelperCase):
             self.fails('device_busy', device.__enter__)
         self.assertTrue(self.here.idle())
         self.assertFalse(self.place.exists())       # And nothing of the lock stays.
+
+    def test_a_fault_of_the_helper_itself_is_written_down_and_a_refusal_is_not(self):
+        self.allow()
+        log = self.here.folder / helper.LOG
+        self.assertEqual(self.speak(dict(helper=host.PROTOCOL, do='wrong'))[0], 3)
+        with self.here.reserved():
+            self.assertEqual(self.speak(dict(helper=host.PROTOCOL, do='session')), (4, [dict(fatal='device_busy')]))
+        self.assertFalse(log.exists())
+        (self.folder / 'fault').touch()
+        code, heard = self.speak(dict(helper=host.PROTOCOL, do='leave'))
+        self.assertEqual((heard, code > 0), ([], True))
+        line = log.read_text()
+        self.assertRegex(line, r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+ ZeroDivisionError \S+:\d+\n$')
+        self.assertEqual(stat.S_IMODE(log.stat().st_mode), 0o644)
+        (self.folder / 'fault').unlink()
+        self.assertEqual(self.speak(dict(helper=host.PROTOCOL, do='look'))[0], 0)       # And its folder is still a sound one.
+        log.write_text('x' * 70000)
+        self.here.complain('tun_failed')
+        self.assertRegex(log.read_text(), r'^\d{4}\S+ \S+ \S+ tun_failed\n$')
+        self.here.folder.chmod(0o777)               # Somebody else could put a link there.
+        self.here.complain('again')
+        self.here.folder.chmod(0o755)
+        self.assertNotIn('again', log.read_text())
 
     def test_another_account_is_refused_by_its_number(self):
         self.allow()
@@ -329,6 +358,24 @@ class DoorTests(HelperCase):
             self.assertEqual(self.speak(dict(helper=host.PROTOCOL, do='session')), (3, []), path)
             path.chmod(before)
         self.assertEqual(self.speak(dict(helper=host.PROTOCOL, do='look'))[0], 0)
+
+    def test_it_is_called_ready_only_after_it_has_answered(self):
+        self.allow()
+        self.assertEqual(helper.state(), dict(state='ready', works=True))
+        helper._heard[:] = None, None, 0.0          # Another start of the application: everything is in its place, and nobody knows more.
+        self.assertEqual(helper.state(), dict(state='unsure', works=True))
+        self.door.close()
+        self.wait(lambda: SessionTests._dead(self))
+        self.assertFalse(helper.answers())
+        self.assertEqual(helper.state(), dict(state='silent', works=True))
+        device = self.device()                      # The question stays, and the helper is called ready by nobody.
+        device.__enter__()
+        device.close()
+        self.assertEqual((helper.state()['state'], self.questions), ('silent', 2))
+        (self.folder / 'door').unlink()
+        self.system()
+        self.assertTrue(helper.answers())
+        self.assertEqual(helper.state()['state'], 'ready')
 
     def test_nobody_else_can_play_the_helper(self):
         self.allow()
@@ -420,7 +467,8 @@ class ComingAndGoingTests(HelperCase):
     def test_the_record_holds_no_secret(self):
         self.allow()
         found = json.loads((self.here.folder / helper.RECORD).read_text())
-        self.assertEqual(found, dict(owner=str(os.getuid()), version=helper.PRODUCT_VERSION, contract=helper.contract()))
+        self.assertEqual(found, dict(owner=str(os.getuid()), version=helper.PRODUCT_VERSION, contract=helper.contract(),
+                                     generation=str(helper.GENERATION)))
         owner, words = json.loads((self.folder / 'registered').read_text())
         self.assertEqual((owner, words), (str(os.getuid()), [str(self.here.folder / 'program')]))
 
@@ -429,6 +477,74 @@ class ComingAndGoingTests(HelperCase):
         self.assertEqual((self.words[0], len(self.words)), ('stay', 5))
         texts = {elevated._reason(words) for words in (['device', '1', '/x', '501', 'a'], ['device', 'stay', '1'], ['device', 'leave', '1'])}
         self.assertEqual(len(texts), 3)
+
+
+class GenerationTests(HelperCase):
+    """A helper with a fault that a later program knows about. Two programs: that one installs it, this one comes later."""
+
+    def older(self):
+        """What a program of the generation before has installed. It serves the account as it always did."""
+        generation = helper.GENERATION
+        with mock.patch.object(helper, 'GENERATION', generation - 1):
+            self.allow()
+            self.assertEqual(helper.state(), dict(state='ready', works=True))
+        self.assertEqual(json.loads((self.here.folder / helper.RECORD).read_text())['generation'], str(generation - 1))
+
+    def test_nothing_of_it_is_used_any_more(self):
+        self.older()
+        self.assertEqual((helper.state(), helper.outdated()), (dict(state='old', works=False), True))
+        self.assertFalse(helper.answers())
+        device = self.device()
+        device.quiet = True
+        self.fails('helper_silent', device.__enter__)
+        self.assertEqual(self.questions, 1)
+        self.assertFalse(self.place.exists())
+
+    def test_the_repaired_program_sends_it_away_at_once_and_without_a_question(self):
+        self.older()
+        self.assertTrue(helper.retire())
+        self.assertEqual(self.questions, 1)
+        self.nothing()
+        self.assertFalse(helper.retire())
+        device = self.device()                      # One question brings the permission back, as after every update.
+        device.renew = True
+        device.__enter__()
+        device.close()
+        self.assertEqual((self.questions, helper.state()['state'], helper.outdated()), (2, 'ready', False))
+        self.assertFalse(helper.retire())           # Of the same generation.
+        self.assertEqual(helper.state()['state'], 'ready')
+
+    def test_a_session_after_a_question_takes_away_that_of_any_account(self):
+        self.older()
+        self.record(owner=str(os.getuid() + 1))
+        self.assertEqual(helper.state(), dict(state='other', works=False))
+        self.assertFalse(helper.retire())
+        device = self.device()
+        device.__enter__()
+        self.nothing()
+        device.close()
+        self.allow()                                # One without a known fault stays, whoever has allowed it.
+        self.record(owner=str(os.getuid() + 1))
+        device = self.device()
+        device.__enter__()
+        device.close()
+        self.assertEqual(helper.state()['state'], 'other')
+
+    def test_an_older_program_does_not_replace_a_newer_one(self):
+        self.allow()
+        self.record(generation=str(helper.GENERATION + 1), contract='0' * 64, version='9.0.0')
+        self.assertEqual(helper.state(), dict(state='newer', works=False))
+        asked = self.questions
+        self.fails('helper_newer', self.allow)
+        self.fails('helper_newer', self.here.install, str(os.getuid()))
+        self.assertEqual(self.questions, asked)
+        device = self.device()                      # The question of this session installs nothing.
+        device.__enter__()
+        device.close()
+        self.assertEqual((helper.state()['state'], self.questions), ('newer', asked + 1))
+        helper.forget(ask=self.ask)                 # The way back: first the permission goes, then it can be given anew.
+        self.nothing()
+        self.assertEqual(self.questions, asked + 1)
 
 
 class FileTests(unittest.TestCase):
@@ -479,12 +595,15 @@ class FileTests(unittest.TestCase):
             with self.assertRaises(UnblockError):
                 helper._copy(source, Path(folder, 'copy-pipe'), asker=os.getuid())
 
-    def test_a_record_is_three_short_texts(self):
-        good = dict(owner='501', version='4.8.0', contract='a')
+    def test_a_record_is_four_short_texts(self):
+        good = dict(owner='501', version='4.8.0', contract='a', generation='2')
         self.assertEqual(helper._read_record(json.dumps(good).encode()), good)
-        for wrong in (b'', b'[]', b'{}', b'[' * 100000, json.dumps(dict(good, more='1')).encode(),
-                      json.dumps(dict(good, owner=501)).encode(), json.dumps(dict(good, version='1' * 300)).encode()):
-            self.assertIsNone(helper._read_record(wrong))
+        self.assertEqual(helper._read_record(json.dumps(dict(good, more='1')).encode()), good)      # A later program may say more.
+        for wrong in (b'', b'[]', b'{}', b'[' * 100000, json.dumps(dict(good, more=1)).encode(), json.dumps({**good, **dict.fromkeys(map(str, range(30)), '')}).encode(),
+                      json.dumps(dict(good, owner=501)).encode(), json.dumps(dict(good, version='1' * 300)).encode(),
+                      json.dumps(dict(good, generation='-1')).encode(), json.dumps(dict(good, generation='')).encode(),
+                      json.dumps(dict(owner='501', version='4.8.0', contract='a')).encode()):
+            self.assertIsNone(helper._read_record(wrong), wrong[:200])
 
     def test_wrong_words_end_at_once(self):
         session = mock.Mock()

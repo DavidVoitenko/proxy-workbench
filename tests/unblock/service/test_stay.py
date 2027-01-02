@@ -18,8 +18,9 @@ class Helper:
         self.now, self.works, self.alive, self.log, self.refuse = state, True, True, [], None
         case.addCleanup(stay._problem.cache_clear)
         stay._problem.cache_clear()
+        self.old = False
         for name, value in dict(state=self.state, problem=lambda: self.why, answers=self.answers, allow=self.allow,
-                                forget=self.forget).items():
+                                forget=self.forget, outdated=lambda: self.old, retire=self.retire).items():
             case.enterContext(mock.patch.object(helper, name, value))
         self.why = None
 
@@ -41,6 +42,10 @@ class Helper:
 
     def forget(self, cancelled=None, ask=None):
         self._change('forget', 'absent')
+
+    def retire(self):
+        self.old = False
+        self._change('retire', 'absent')
 
 
 def quiet(service):
@@ -93,6 +98,35 @@ class OfferTests(base.Case):
             self.assertEqual((self.look()['offered'], self.look()['state']), (False, state))
         self.service.extra['gateway'] = True            # The container of the home gateway has no person and no window.
         self.assertEqual(self.look()['state'], 'absent')
+
+    def test_a_helper_with_a_known_fault_goes_when_the_repaired_program_starts(self):
+        """And the person sees what he sees after every update: the next connection asks once."""
+        self.helper.now, self.helper.works, self.helper.old = 'old', False, True
+        self.service.private.set(whole_used=True)
+        self.assertTrue(self.service.waiting())
+        self.service.loop.run(stay.retire(self.service), 20)
+        self.assertEqual((self.helper.log, self.helper.now), (['retire'], 'absent'))
+        found = self.look()
+        self.assertEqual((found['state'], found['works'], found['offered']), ('old', False, False))
+        session = base.service.Service.session(self.service, self.service.options())
+        self.assertTrue(session.renew())
+        self.helper.now = 'ready'                       # The next connection has brought it back.
+        stay.used(self.service, dict(device=True))
+        self.assertEqual((session.renew(), self.look()['state']), (False, 'ready'))
+        self.service.private.set(stay_renew=True)
+        self.job('stay.forget')                         # Who does not want it any more is not asked about it either.
+        self.assertFalse(stay.renews(self.service))
+
+    def test_a_helper_that_does_not_answer_is_called_ready_by_nobody(self):
+        asked = []
+        for state in ('unsure', 'silent'):
+            self.helper.now, self.helper.works = state, True
+            with mock.patch.object(stay, '_asked', [float('-inf')]), mock.patch.object(helper, 'answers', lambda: asked.append(state)):
+                for _ in range(3):
+                    found = self.look()
+                    self.assertEqual((found['state'], found['works'], found['offered']), (state, False, False))
+                base.until(lambda: stay._asked[0] > 0)
+            self.assertEqual(asked.count(state), 1)     # Once in a minute, however often the page looks.
 
     def test_nothing_happens_without_a_yes(self):
         row = self.job('stay.allow')
@@ -353,6 +387,11 @@ class UndoTests(leave.UndoCase):
         row = self.ok('undo.step', step='helper')
         self.assertEqual((row['state'], row['was'], row['code'], self.helper.log), ('done', True, None, ['forget']))
         self.assertEqual(self.names(), list(undo.STEPS))
+
+    def test_who_puts_everything_back_is_not_asked_to_renew_it(self):
+        self.service.private.set(stay_renew=True)
+        self.assertEqual(self.ok('undo.step', step='connection')['state'], 'done')
+        self.assertFalse(stay.renews(self.service))
 
     def test_no_tick_while_it_is_still_there(self):
         self.helper.now, self.helper.refuse = 'broken', 'device_refused'

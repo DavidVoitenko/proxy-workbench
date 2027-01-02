@@ -224,7 +224,10 @@ _DO = dict(connection=_connection, sharing=_sharing, dns=_dns, login=_login_step
 
 async def perform_step(service, step):
     """Do one step and look again. Returns `done`, `waiting` or `failed`, and `was`: whether there was anything to do."""
+    from .stay import forgotten
     error, was = None, True
+    if step == STEPS[0]:
+        forgotten(service)                      # Nothing may bring a helper back that was sent away because of a fault.
     try:
         was = (await blocking(_NOW[step], service))[0] != 'off'
         if was:

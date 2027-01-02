@@ -130,6 +130,8 @@ def _guarded(text):
 
 
 class Windows(helper.Place):
+    commands = f'sc.exe delete {SERVICE}', f'Remove-Item -Recurse -Force "$env:ProgramFiles\\{helper.NAME}"'
+
     def __init__(self):
         self._own, self._handle = False, None
 
@@ -179,7 +181,8 @@ class Windows(helper.Place):
             if handle not in (None, windows._BAD):
                 break
             error = c.get_last_error()
-            busy = busy or time.monotonic() if error == 231 else 0          # ERROR_PIPE_BUSY: it talks to somebody.
+            # ERROR_PIPE_BUSY, or a service that works without a free pipe: it talks to somebody.
+            busy = busy or time.monotonic() if error == 231 or error == 2 and self._works() else 0
             if busy and time.monotonic() - busy > host.Posix.patience:
                 raise UnblockError('device_busy')
             if error not in (2, 231) or time.monotonic() > end:
@@ -196,6 +199,14 @@ class Windows(helper.Place):
             kernel.CloseHandle(handle)
             raise
         return windows._pipe(handle, host.MAX_ANSWER)
+
+    @staticmethod
+    def _works():
+        """Whether the service runs at this moment."""
+        status = _Status()
+        with suppress(OSError), _service(4) as service:
+            return bool(_api().QueryServiceStatus(service, c.byref(status))) and status.state == _STARTED
+        return False
 
     @staticmethod
     def _wake():
@@ -379,8 +390,9 @@ class Windows(helper.Place):
             self._tell(_STARTED)
             try:
                 code[0] = talk(session)
-            except BaseException:                       # No text: it could quote a node, and nobody would read it.
+            except BaseException as exc:                # Only the place: a text could quote a node.
                 code[0] = 5
+                self.complain(host._place_of(exc))
             finally:
                 self._tell(_STOPPED, code[0])
 
