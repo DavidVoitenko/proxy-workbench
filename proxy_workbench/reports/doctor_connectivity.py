@@ -134,7 +134,7 @@ def advice(code):
         return None
     detail, action = entry
     action += tr(' По одному сервису нельзя судить о доступности всего интернета.',
-                 'One service cannot establish whether the whole internet is reachable.')
+                 ' One service cannot establish whether the whole internet is reachable.')
     return code, detail, action
 
 

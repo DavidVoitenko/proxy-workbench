@@ -355,7 +355,9 @@ def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_s
             endpoint_url=final_url or url, estimated_bytes=nbytes, metadata=metadata)
     # A successful refill can stop halfway through a list. Leave both its
     # health history and the validators of its last full answer untouched.
-    if error not in COLLECT_BUDGET_ERRORS and not (partial and error is None):
+    # Nor can a computer without a network tell anything about the list.
+    if (error not in COLLECT_BUDGET_ERRORS and error != 'DEVICE_NETWORK_DOWN'
+            and not (partial and error is None)):
         record_source_state(db, plan, url, now=ended, etag=etag, last_modified=last_modified,
                             final_url=final_url, success=delivered, error=error, previous=previous,
                             generation=generation, not_modified=not_modified, retry_after=retry_after,

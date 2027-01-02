@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from proxy_workbench.base import diagnostics
+from proxy_workbench.base import diagnostics, local_network
 from ..export import formats
 from proxy_workbench.network import pace
 from . import socks4
@@ -420,8 +420,17 @@ class Transport:
 NETWORK_DOWN_ERRNOS = frozenset((errno.ENETDOWN, 10050))  # includes Winsock WSAENETDOWN
 
 
+#: No route to one address. On a switched-off Wi-Fi this is the answer for every address.
+NETWORK_UNREACHABLE_ERRNOS = frozenset((errno.ENETUNREACH, 10051))  # includes Winsock WSAENETUNREACH
+
+
 def _network_down(exc):
-    return exc.errno in NETWORK_DOWN_ERRNOS or getattr(exc, 'winerror', None) == 10050
+    if exc.errno in NETWORK_DOWN_ERRNOS or getattr(exc, 'winerror', None) == 10050:
+        return True
+    # An IPv6 proxy on a network with IPv4 only is unreachable too. Ask whether
+    # this computer has any way out. Nothing is sent for that.
+    return ((exc.errno in NETWORK_UNREACHABLE_ERRNOS or getattr(exc, 'winerror', None) == 10051)
+            and not local_network.route_addresses())
 
 
 # Winsock may supply the socket code in either errno or winerror. Some

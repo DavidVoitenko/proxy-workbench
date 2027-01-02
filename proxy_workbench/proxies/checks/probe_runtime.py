@@ -31,9 +31,9 @@ def _target_pause_message(state):
         message += tr(f' Повторите не раньше чем через {delay} с.',
                       f' Wait at least {delay} seconds before retrying.')
     if status == 429:
-        message += tr(' Снизьте частоту запросов через --rate.', 'Reduce the request rate with --rate.')
+        message += tr(' Снизьте частоту запросов через --rate.', ' Reduce the request rate with --rate.')
     elif status >= 500:
-        message += tr(' Проверьте доступность сервиса перед повтором.', 'Check service availability before retrying.')
+        message += tr(' Проверьте доступность сервиса перед повтором.', ' Check service availability before retrying.')
     return message
 
 

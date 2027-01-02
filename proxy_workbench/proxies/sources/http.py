@@ -169,18 +169,23 @@ async def _source_stream(client, url, allow_private=False, headers=None):
     request_headers = dict(headers or {})
     if not any(key.lower() == 'accept-encoding' for key in request_headers):
         request_headers['Accept-Encoding'] = 'gzip, deflate'
-    if address is None:
-        async with client.stream('GET', url, headers=request_headers) as response:
-            yield response
-        return
-    transport = PinnedSourceTransport(address, hostname)
-    pinned_client = httpx.AsyncClient(transport=transport, trust_env=False, verify=TLS,
-                                      follow_redirects=False, timeout=15)
     try:
-        async with pinned_client.stream('GET', url, headers=request_headers) as response:
-            yield response
-    finally:
-        await pinned_client.aclose()
+        if address is None:
+            async with client.stream('GET', url, headers=request_headers) as response:
+                yield response
+            return
+        transport = PinnedSourceTransport(address, hostname)
+        pinned_client = httpx.AsyncClient(transport=transport, trust_env=False, verify=TLS,
+                                          follow_redirects=False, timeout=15)
+        try:
+            async with pinned_client.stream('GET', url, headers=request_headers) as response:
+                yield response
+        finally:
+            await pinned_client.aclose()
+    except httpx.InvalidURL:
+        # httpx parses the Location of a redirect even when it does not follow
+        # it, and this error is not an HTTPError: it ended the whole collection.
+        raise SourceFetchError('SOURCE_REDIRECT_INVALID') from None
 
 
 def _source_limit(value, name, *, minimum=1, maximum=None):
