@@ -126,6 +126,7 @@ def page(giver):
 
     flight(giver, True)
     giver.key(BACK, pause=2)
+    giver.reach(DOWN, "GitHub does not open?")
     giver.key(OK, pause=3)
     giver.reach(DOWN, "A phone or tablet")
     chip(giver, "A phone or tablet")

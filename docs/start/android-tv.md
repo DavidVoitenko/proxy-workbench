@@ -68,7 +68,7 @@ Most home Samsung (Tizen) and LG (webOS) TVs have no proxy setting in their netw
 
 ## If it did not work
 
-- **The APK does not install.** Try `android-armv7.apk` and check that the device runs Android 8 or newer. Check the free space too: the page on which the phone hands over the app says how much the TV needs, usually 100 to 150 MB.
+- **The APK does not install.** Try `android-armv7.apk` and check that the device runs Android 8 or newer. Check the free space too: the page on which the phone hands over the app says how much the TV needs, about 100 MB.
 - **The box does not show the Android VPN permission prompt.** Some TV boxes remove that dialog, and the app reports it. Use an HDMI cable or a router instead.
 - **Samsung, LG or Apple TV has no proxy menu.** That is normal on consumer Tizen, webOS and tvOS models. Use a router, whole-screen mirroring or an HDMI cable.
 - **The TV lost internet after sharing stopped.** Turn off the manual proxy in the TV network settings.
