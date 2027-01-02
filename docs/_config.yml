@@ -29,10 +29,10 @@ release:
   # What Microsoft Defender said about the files of a release. `python packaging/scan_defender.py --page defender.json` writes it
   # from the result of the release run. The page shows it only while it belongs to the version above.
   defender:
-    version: ""
-    date: ""
-    signatures: ""
-    files: 0
+    version: "4.7.0"
+    date: "2027-01-02"
+    signatures: "1.469.80.0"
+    files: 37
   # Lines of the SHA256SUMS file of the release, for the check on the download page.
   # Copy them after publishing. While they belong to another version, the page
   # links to SHA256SUMS instead of showing them.
