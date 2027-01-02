@@ -14,6 +14,7 @@ A fourth number is there only while no open list names the server: since when. S
 """
 from __future__ import annotations
 
+import bisect
 from dataclasses import dataclass
 import json
 import os
@@ -122,14 +123,11 @@ def _trim_entries(
         entries.items(),
         key=lambda item: (-item[1].misses, item[1].checks, -item[1].since, item[0]),
     )
-    kept = dict(ranked[max(0, len(ranked) - max_entries):])
-    while kept and len(format_life(kept, updated_at).encode('utf-8')) > max_bytes:
-        drop_key = min(
-            kept,
-            key=lambda k: (-kept[k].misses, kept[k].checks, -kept[k].since, k),
-        )
-        del kept[drop_key]
-    return dict(sorted(kept.items()))
+    # The whole file was written anew for every row too many, and that took minutes of each run.
+    ranked = ranked[max(0, len(ranked) - max_entries):]
+    first = bisect.bisect_left(range(len(ranked)), True, key=lambda at: len(
+        format_life(dict(ranked[at:]), updated_at).encode('utf-8')) <= max_bytes)
+    return dict(sorted(ranked[first:]))
 
 
 def update_life(
