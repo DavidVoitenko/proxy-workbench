@@ -12409,6 +12409,9 @@ const messages = {
     'workspace.unblock.homegw.issue.server_gone': "Your server has stopped answering or was changed, so the connection has ended. Nothing has left past it.",
     'workspace.unblock.homegw.issue.system': "This system cannot do that here.",
     'workspace.unblock.homegw.issue.failed': "The system has refused the settings, and everything is as before. Try again, and if it repeats, write to us.",
+    'workspace.unblock.printer.title': "Printer at home",
+    'workspace.unblock.printer.closed': "Local access is closed, so this computer does not reach it. Press to open it",
+    'workspace.unblock.printer.search': "May not be found while the VPN is on for the whole computer. Press to check",
   },
   ru: {
     // The page with all tools
@@ -24800,6 +24803,9 @@ const messages = {
     'workspace.unblock.homegw.issue.server_gone': "Ваш сервер перестал работать или его изменили, поэтому подключение закончилось. Мимо него ничего не ушло.",
     'workspace.unblock.homegw.issue.system': "На этой системе так не получится.",
     'workspace.unblock.homegw.issue.failed': "Система не приняла настройки, всё осталось как было. Попробуйте ещё раз, а если повторится, напишите нам.",
+    'workspace.unblock.printer.title': "Принтер дома",
+    'workspace.unblock.printer.closed': "Местный доступ закрыт, поэтому компьютер до него не достаёт. Нажмите, чтобы открыть",
+    'workspace.unblock.printer.search': "Может не находиться, пока VPN включён для всего компьютера. Нажмите, чтобы проверить",
   }
 };
 
@@ -32505,6 +32511,42 @@ function createHealthPage(kit) {
 function createPurposePage(kit) {
   return {render() {}};
 }
+// One tile on the page "Internet": this computer prints on something at home, and our own rules keep the two apart.
+// `home-gateway.js` makes it with the `kit` of `unblock.js`. It appears only then, and a press leads to the card that helps.
+function createHomePrinter(kit) {
+  const {el, label, write, act, session, opened} = kit;
+  let why = '', asked = '', looking = false, visited = false;
+  el('tile-asking').after(el('home-printer'));
+
+  async function look(mark) {
+    looking = true;
+    try {
+      why = (await act('nearby.status')).printer || '';
+      asked = mark;
+    } catch { why = ''; } finally { looking = false; }
+    render();
+  }
+  function render() {
+    const now = session(), whole = now.device === true && now.phase === 'connected';
+    if (opened('nearby')) visited = true;
+    else if (visited) {                         // The rules may be others after that card.
+      visited = false;
+      asked = '';
+    }
+    const mark = whole ? String(now.since) : '';
+    if (!whole) {
+      why = '';
+      asked = '';
+    } else if (asked !== mark && !looking) look(mark);
+    el('home-printer').hidden = !why;
+    if (why) write(el('home-printer-text'), label('printer.' + why));
+  }
+  el('home-printer').addEventListener('click', () => {
+    // The card only reads when it opens. This press is the one that it waits for, and it says so before.
+    if (why === 'search') setTimeout(() => el('nearby-check').click());
+  });
+  return {render, language: render};
+}
 // A TV or a console goes online through this computer. `kit` is described in `unblock.js`, where the cards are made.
 {
   // Both parts belong among the ways for a television, and `home-devices.js` looks for them there.
@@ -32515,7 +32557,7 @@ function createPurposePage(kit) {
   }
 }
 function createHomeGateway(kit) {
-  const {el, label, node, write, act, task, work, tools, list} = kit;
+  const {el, label, node, write, act, task, work, tools, list} = kit, printer = createHomePrinter(kit);
   const modes = [...document.querySelectorAll('[name="ob-homegw-mode"]')], picked = new Set();
   const WAITS = ['vpn_needed', 'protected', 'home_closed', 'stranger_server', 'other_network', 'forwarding_on'];
   let now = null, found = [], issues = [], searched = false, chosen = false, after = false, drawn = '', asked = false;
@@ -32614,6 +32656,7 @@ function createHomeGateway(kit) {
   }
 
   function render() {
+    printer.render();
     const live = tools().home_gateway;
     if (live) now = {...now, ...live};
     else if (now?.on) {                         // It has ended without this page. The next look tells why.

@@ -12388,4 +12388,7 @@ export default {
     'workspace.unblock.homegw.issue.server_gone': "Your server has stopped answering or was changed, so the connection has ended. Nothing has left past it.",
     'workspace.unblock.homegw.issue.system': "This system cannot do that here.",
     'workspace.unblock.homegw.issue.failed': "The system has refused the settings, and everything is as before. Try again, and if it repeats, write to us.",
+    'workspace.unblock.printer.title': "Printer at home",
+    'workspace.unblock.printer.closed': "Local access is closed, so this computer does not reach it. Press to open it",
+    'workspace.unblock.printer.search': "May not be found while the VPN is on for the whole computer. Press to check",
   };

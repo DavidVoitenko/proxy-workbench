@@ -6,7 +6,7 @@ import struct
 import unittest
 from unittest import mock
 
-from proxy_workbench.unblock.connection import elevated, elevated_host, elevated_linux, elevated_windows, nearby
+from proxy_workbench.unblock.connection import elevated, elevated_host, elevated_linux, elevated_windows, home_printer, nearby
 from proxy_workbench.unblock.nodes import profile
 from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.servers import portmap
@@ -268,6 +268,7 @@ class Actions(base.Case):
         super().setUp()
         self.link = self.enterContext(mock.patch.object(nearby, '_link', return_value=LINK))
         self.search = self.enterContext(mock.patch.object(nearby, 'discover', return_value=dict(reason='quiet')))
+        self.printers = self.enterContext(mock.patch.object(home_printer, 'ways', return_value=frozenset()))
 
     def connect(self, *names, **options):
         view = super().connect(*names, **options)
@@ -315,6 +316,29 @@ class Actions(base.Case):
         self.assertEqual(session.loaded, before)
         self.assertFalse(session.held)
         self.assertEqual(self.sessions, [session])
+
+    def test_a_printer_is_named_only_while_our_rules_keep_it_away(self):
+        def said():
+            return self.ok('nearby.status')['printer']
+
+        self.printers.return_value = frozenset({'name'})
+        self.assertEqual(said(), '')
+        self.connect(device=True)
+        self.assertEqual(said(), 'search')
+        self.printers.return_value = frozenset({'address'})     # Reached by its number in the usual mode.
+        self.assertEqual(said(), '')
+        self.printers.return_value = frozenset({'name'})
+        self.change('home', confirm=self.check()['confirm'])
+        self.assertEqual(said(), '')
+        self.change('closed')
+        self.assertEqual(said(), 'closed')
+        self.printers.return_value = frozenset({'address'})
+        self.assertEqual(said(), 'closed')
+        self.printers.return_value = frozenset()
+        self.assertEqual(said(), '')
+        self.printers.return_value = frozenset({'name', 'address'})
+        with mock.patch.object(nearby, '_protected', return_value=True):        # Nobody is led out of a protection.
+            self.assertEqual(said(), '')
 
     def test_closed_even_after_restart_no_discovery_no_silent_open(self):
         self.service.private.set(options={'unknown_old_setting': True, 'kill_switch': False})

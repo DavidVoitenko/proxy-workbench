@@ -12388,4 +12388,7 @@ export default {
     'workspace.unblock.homegw.issue.server_gone': "Ваш сервер перестал работать или его изменили, поэтому подключение закончилось. Мимо него ничего не ушло.",
     'workspace.unblock.homegw.issue.system': "На этой системе так не получится.",
     'workspace.unblock.homegw.issue.failed': "Система не приняла настройки, всё осталось как было. Попробуйте ещё раз, а если повторится, напишите нам.",
+    'workspace.unblock.printer.title': "Принтер дома",
+    'workspace.unblock.printer.closed': "Местный доступ закрыт, поэтому компьютер до него не достаёт. Нажмите, чтобы открыть",
+    'workspace.unblock.printer.search': "Может не находиться, пока VPN включён для всего компьютера. Нажмите, чтобы проверить",
   };

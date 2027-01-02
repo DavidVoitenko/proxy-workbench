@@ -63,7 +63,7 @@ def winhot(service, operation):
 @action('nearby.status')
 def nearby_status(service):
     from ..connection import nearby
-    return dict(mode=nearby.mode(service))
+    return dict(mode=nearby.mode(service), printer=nearby.printer(service))
 
 
 @job('nearby.check', key='nearby', wait=True, agree=bool)

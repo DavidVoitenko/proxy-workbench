@@ -255,6 +255,22 @@ def _protected(service, settings=None):
             or service.options().get('strict_network'))
 
 
+def printer(service):
+    """Why our own rules keep a printer of this computer away now: `closed`, `search` or an empty text. Blocks for a moment.
+
+    An address in the settings of the printer is reached in the usual mode too. A name has to be asked for in the network.
+    """
+    from . import home_printer
+    connection = service.connection
+    if (service.extra.get('gateway') or not connection.captured() or not connection._card or not connection.steady()
+            or connection.holding or _protected(service)):
+        return ''                               # Who has chosen more protection is not led out of it.
+    current = mode(service)
+    if current == 'closed':
+        return 'closed' if home_printer.ways() else ''
+    return 'search' if current == 'normal' and home_printer.NAME in home_printer.ways() else ''
+
+
 def option_updates(service, settings):
     """Extra profile options for `Connection.options`; empty when in normal mode."""
     if not settings.get('device') or service.extra.get('gateway'):

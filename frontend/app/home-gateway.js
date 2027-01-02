@@ -8,7 +8,7 @@
   }
 }
 function createHomeGateway(kit) {
-  const {el, label, node, write, act, task, work, tools, list} = kit;
+  const {el, label, node, write, act, task, work, tools, list} = kit, printer = createHomePrinter(kit);
   const modes = [...document.querySelectorAll('[name="ob-homegw-mode"]')], picked = new Set();
   const WAITS = ['vpn_needed', 'protected', 'home_closed', 'stranger_server', 'other_network', 'forwarding_on'];
   let now = null, found = [], issues = [], searched = false, chosen = false, after = false, drawn = '', asked = false;
@@ -107,6 +107,7 @@ function createHomeGateway(kit) {
   }
 
   function render() {
+    printer.render();
     const live = tools().home_gateway;
     if (live) now = {...now, ...live};
     else if (now?.on) {                         // It has ended without this page. The next look tells why.
