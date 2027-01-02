@@ -17,6 +17,13 @@ order: 15
 
 **آپ کو یہ بٹن چاہیے: ایپ شیئر کریں**
 
+
+## `.pwpack` فائل اور بیک اپ اپڈیٹ کے مقامات
+
+4.8.0 کے بعد اگلی اپڈیٹ سے پروجیکٹ دستخط شدہ ابتدائی حصہ (`one/head`) اور سرورز کی فہرست (`one/fresh.txt`) `spare` برانچ میں شائع کرتا ہے۔ جس کسی کے پاس GitHub کھلتا ہے وہ `python -m proxy_workbench.delivery.offline_pack make --output proxy-workbench.pwpack --allow-network` کمانڈ سے مکمل `.pwpack` فائل تیار کر سکتا ہے (کمپیوٹر پر **انٹرنیٹ** اور Android پر **مزید ← مدد ← مجھے ایک فائل ملی ہے** سے کھولیں)۔
+
+**بیک اپ ڈاؤن لوڈ مقامات** فعال ہونے پر اور GitHub کے جواب نہ دینے پر ایپ پروجیکٹ کے الگ اپڈیٹ دستخط کے ساتھ `raw.githubusercontent.com`، `cdn.jsdelivr.net` اور آپ کے HTTPS پتے پر نئی اپڈیٹ تلاش کرتی ہے۔ پرانے یا واپس لیے گئے ورژن قبول نہیں کیے جاتے۔
+
 ## ایک ہی کمرے میں ہیں: Wi-Fi کے ذریعے
 
 1. Proxy Workbench کھولیں اور بائیں طرف **انٹرنیٹ** منتخب کریں۔ ایپ ابھی نہیں ہے؟ [ڈاؤن لوڈ کریں](https://proxyworkbench.com/download.ur.html) اور [محفوظ طریقے سے کھولیں](../program/download-warnings.md#if-your-system-warns-about-a-download)۔

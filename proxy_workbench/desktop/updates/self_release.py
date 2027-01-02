@@ -156,6 +156,10 @@ class Release:
         if spare_note.ours(text):
             note = self._read_note(text)
             self._notes[kind, base] = note
+            if note.made < rollout.spare_made(self.data):
+                if version is not None:
+                    raise Problem('not_ready')
+                return self.current, {}, base
             if version is not None and note.version != version:
                 raise Problem('not_ready')
             if not note.version or rollout.stopped(self.data, note.version):
@@ -181,6 +185,8 @@ class Release:
 
     def _read_note(self, text):
         """A note that counts. What it takes back is remembered at once, whatever else it says."""
+        if not spare_note.configured():
+            raise Problem('offline')
         try:
             note = spare_note.read(text)
         except spare_note.Refused as exc:
@@ -203,15 +209,19 @@ class Release:
                         self._notes[key] = self._read_note(text)
                 except (Problem, httpx.HTTPError, OSError, UnicodeError):
                     pass
+        floor = max(rollout.spare_made(self.data), max((note.made for note in self._notes.values()), default=0))
+        if floor > 0:
+            rollout.observe_spare_made(self.data, floor)
         found, pieces = [], ()
         for note in self._notes.values():
             file = note.files.get(name)
-            if note.version != version or file is None or file.sha256 != digest or rollout.stopped(self.data, version):
+            if (note.made < floor or note.version != version or file is None or file.sha256 != digest
+                    or rollout.stopped(self.data, version)):
                 continue
             pieces = file.pieces
             for kind, base_url in self._fallback_origins:
                 ref = '' if kind == 'custom' else note.places.get(kind)
-                if ref is not None:
+                if kind == 'custom' or (ref and len(ref) == 40):
                     folder = spare_note.folder(kind, base_url, ref)
                     row = kind, urlsplit(folder).netloc, tuple(f'{folder}/{piece.path}' for piece in pieces)
                     if row not in found:
@@ -222,10 +232,16 @@ class Release:
         """Put the pieces together in `spare` and return the place of the last one. What is there already and right stays."""
         import httpx
         total, have, done, last = sum(piece.size for piece in pieces), 0, 0, places[0]
-        if _cached(spare) is None:
-            os.close(os.open(spare, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        previous = _cached(spare)
+        flags = os.O_RDWR | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+        if previous is None:
+            flags |= os.O_CREAT | os.O_EXCL
         part = spare.with_name(spare.name + '.part')
-        with spare.open('r+b') as output:
+        with os.fdopen(os.open(spare, flags, 0o600), 'r+b') as output:
+            opened = os.fstat(output.fileno())
+            if (not paths.regular_file(opened) or opened.st_nlink != 1
+                    or (previous is not None and (not os.path.samestat(previous, opened) or previous.st_size != opened.st_size))):
+                raise Problem('not_writable')
             while done < len(pieces) and _is(output.read(pieces[done].size), pieces[done]):
                 have, done = have + pieces[done].size, done + 1
             output.seek(have)
@@ -238,9 +254,19 @@ class Release:
                     part.unlink(missing_ok=True)
                     try:
                         self._receive(urls[number], part, proxy, active,
-                                      lambda share: progress((have + share * piece.size) / total), mirror_host=host)
+                                      lambda share: progress((have + share * piece.size) / total),
+                                      mirror_host=host, max_bytes=piece.size)
                         active()
-                        raw = part.read_bytes()
+                        part_info = _cached(part)
+                        if part_info is None or part_info.st_size != piece.size:
+                            wrong = True
+                            continue
+                        pflags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+                        with os.fdopen(os.open(part, pflags), 'rb') as pin:
+                            pstat = os.fstat(pin.fileno())
+                            if not paths.regular_file(pstat) or pstat.st_nlink != 1 or not os.path.samestat(part_info, pstat):
+                                raise Problem('not_writable')
+                            raw = pin.read(piece.size + 1)
                         if _is(raw, piece):
                             output.write(raw)
                             output.flush()
@@ -353,9 +379,14 @@ class Release:
         if not answers:
             raise Problem('not_signed' if saw_bad else 'offline')
         gone = {version for note in self._notes.values() for version in note.withdrawn}
+        floor = max(rollout.spare_made(self.data), max((note.made for note in self._notes.values()), default=0))
+        if floor > 0:
+            rollout.observe_spare_made(self.data, floor)
         best = None
         for answer in answers:
-            if answer[0] in gone or rollout.stopped(self.data, answer[0]):
+            note = self._notes.get((answer[2], answer[4].rstrip('/')))
+            if (answer[0] in gone or rollout.stopped(self.data, answer[0])
+                    or (note is not None and note.made < floor)):
                 answer = (self.current, {}, *answer[2:])
             if best is None or desktop.compare_versions(answer[0], best[0]) > 0:
                 best = answer
@@ -572,7 +603,8 @@ class Release:
                 for url in (f'{base}/v{version}/{name}', f'{base}/{name}'):
                     spare.unlink(missing_ok=True)
                     try:
-                        self._receive(url, spare, proxy, active, progress, mirror_host=parsed.netloc)
+                        self._receive(url, spare, proxy, active, progress,
+                                      mirror_host=parsed.netloc, max_bytes=spare_note.MAX_FILE)
                         active()
                         if file_digest(spare) != digest:
                             spare.unlink(missing_ok=True)
@@ -607,7 +639,7 @@ class Release:
                 raise Problem('no_space') from None
             raise Problem('not_writable') from None
 
-    def _receive(self, url, part, proxy, active, progress, *, mirror_host=None):
+    def _receive(self, url, part, proxy, active, progress, *, mirror_host=None, max_bytes=MAX_FILE):
         previous = _cached(part)
         have = previous.st_size if previous else 0
         deadline = time.monotonic() + LONGEST
@@ -622,15 +654,18 @@ class Release:
                     raise Problem('not_ready')
                 if response.status_code not in (200, 206):
                     raise Problem('offline')
+                if response.headers.get('content-encoding', 'identity').lower() != 'identity':
+                    raise Problem('bad_release')
                 if response.status_code == 200:
                     have = 0
                 elif not response.headers.get('content-range', '').startswith(f'bytes {have}-'):
                     raise Problem('bad_release')
                 length = response.headers.get('content-length', '')
                 total = have + int(length) if length.isdecimal() else 0
-                if total > MAX_FILE:
+                if total > max_bytes or have > max_bytes:
                     raise Problem('bad_release')
-                if shutil.disk_usage(part.parent).free < 3 * total - have + RESERVE:
+                needed = 3 * total - have + RESERVE if total else max_bytes + RESERVE
+                if shutil.disk_usage(part.parent).free < needed:
                     raise Problem('no_space')
                 # Check the open file before truncating a previous partial download.
                 flags = os.O_WRONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
@@ -646,7 +681,9 @@ class Release:
                     for chunk in response.iter_raw():      # Each piece at once: a cut keeps what has come.
                         active()
                         have += len(chunk)
-                        if have > MAX_FILE or time.monotonic() > deadline:
+                        if have > max_bytes:
+                            raise Problem('bad_release')
+                        if time.monotonic() > deadline:
                             raise Problem('cut')
                         output.write(chunk)
                         if total:

@@ -4,40 +4,55 @@
 
 Where GitHub is closed, a person can let the app ask other places about a new version. This page is for whoever fills these places. For people it is described in [Pass the app on without internet](../start/without-internet.md#backup-places-on-desktop-and-android).
 
-**The workflow is switched off.** [`spare-places.yml`](../../.github/workflows/spare-places.yml) does nothing until the repository variable `SPARE_PLACES` is `on`. That is a decision of the owner of the project, because of the key.
+**The workflow is switched off until enabled.** [`spare-places.yml`](../../.github/workflows/spare-places.yml) does nothing until the repository variable `SPARE_PLACES` is `on` and the dedicated signing key is configured.
 
-## What the owner agrees to
+## Separate signing key
 
-The note about a new version and the beginning of the `.pwpack` file are signed with `LIST_SIGNING_KEY`. Robots already sign the lists of servers with it, and every installed app knows its public half. So no new key is needed.
+The note about a new version (`updates.json`) and the beginning of the `.pwpack` file (`one/head`) are signed with a **dedicated Ed25519 key** stored in the GitHub Actions secret `SPARE_SIGNING_KEY`, completely separate from `LIST_SIGNING_KEY` (which signs server lists).
 
-The other side: whoever stole this key could until now only make a false list of servers. With the spare places he could also offer a false program to people who have switched them on, for as long as GitHub does not answer them. On Android the certificate of the app still stops that. On a computer nothing else would.
+Two public halves (active and backup) are hardcoded in both clients:
 
-What limits it:
+- Python / desktop: `KEYS` in `proxy_workbench/delivery/spare_note.py`
+- Android: `KEYS` in `native/android-vpn/src/update/SpareNote.java`
 
-- The text of each signature begins with its own purpose. A list never passes for a program, and the other way round.
-- One step of one job sees the key. That job may not write into the repository, and the jobs that write never see the key.
-- That job does not trust the others. It asks GitHub for the newest release itself and compares every checksum with the attested files.
-- The places are asked only after a yes, and only while GitHub is silent.
+Key separation guarantees:
 
-A separate key would be safer. Its public half would have to be in the apps first, so it would work from the version after that.
+- A signature made with `LIST_SIGNING_KEY` is never accepted for an update note or `.pwpack` head.
+- A signature made with `SPARE_SIGNING_KEY` is never accepted for a server list.
+- Each signature begins with its own purpose string.
+- One step of the `sign` job sees `SPARE_SIGNING_KEY`. That job has `contents: read` and no `GH_TOKEN`, and the jobs that write (`store`, `publish`) never see the key.
+- The `sign` job asks GitHub for the newest release itself and compares every checksum with the attested files.
+- Spare places are asked only after a yes, and only while GitHub is silent.
+- Monotonic `made` timestamps and withdrawal lists stop replayed older notes and keep withdrawn versions hidden even when another mirror lags behind.
 
-## Switch it on
+Until the real public halves are embedded, the source keeps clear placeholders (`UNSET_SPARE_KEY_PRIMARY`, `UNSET_SPARE_KEY_BACKUP`). Unconfigured builds honestly tell the user that updates are only on GitHub for now, and [`.github/workflows/release.yml`](../../.github/workflows/release.yml) refuses to release while placeholders remain (`python packaging/spare_key.py --check`).
 
-1. Set the variable: **Settings → Secrets and variables → Actions → Variables**, name `SPARE_PLACES`, value `on`.
-2. Start **Spare places** by hand once, or wait for the next run. It runs after every release and every six hours.
-3. Look at the last job, `read`. It takes the note and every file from outside, without any right, as an app does.
-4. Remove the paragraph that begins with “For now updates are only on GitHub” from the guides about [backup places](../start/without-internet.md#backup-places-on-desktop-and-android) and [updates](../program/auto-update.md#what-happens), in all languages. In the same guide say where to get the `.pwpack` file, in the place of “For now the project does not publish such a file”.
+## Generate the key and switch it on
 
-Remove the variable to switch it off. The apps then find the last note until the branch `spare` is deleted.
+1. Run the coordinator command once (with a backup path **outside** the repository):
+
+   ```sh
+   python packaging/spare_key.py --backup-key /path/outside/repo/spare-backup.key
+   ```
+
+   This generates two Ed25519 key pairs in memory, pipes the active private seed directly to `gh secret set SPARE_SIGNING_KEY` via stdin, writes the backup private seed (`0600`) to `--backup-key`, and embeds both public halves in `spare_note.py` and `SpareNote.java`. Private material is never printed, logged, placed in command arguments or written into the repository.
+
+2. Commit the updated public halves and cut release 4.8.0 (the release job verifies `python packaging/spare_key.py --check`).
+3. Set the repository variable: **Settings → Secrets and variables → Actions → Variables**, name `SPARE_PLACES`, value `on`.
+4. Start **Spare places** by hand once, or wait for the next run. It runs after every release and every six hours.
+5. Check the last job, `read`. It fetches the note and every file from outside, without permissions, as an app does.
+
+Remove the variable `SPARE_PLACES` to switch it off. Apps keep seeing the last note until the branch `spare` is deleted.
 
 ## What is stored where
 
 | Place | What it has |
 | --- | --- |
-| Branch `spare` on GitHub | One commit: the signed `updates.json`, `SHA256SUMS`, the beginning of the `.pwpack` file and the list of servers that belongs to it |
-| `refs/spare/files` | The files of the newest release, those for computers in pieces of 16 MiB. A name outside of the branches, so nobody gets them with a clone |
+| Branch `spare` on GitHub | One commit: the signed `updates.json`, `SHA256SUMS`, the beginning of the `.pwpack` file (`one/head`) and the server list (`one/fresh.txt`) that belongs to it |
+| `refs/spare/files` | The files of the newest release, those for computers in pieces of 16 MiB. A name outside of branches, so nobody gets them with a clone |
 | jsDelivr | Only the note, out of the branch. It takes no file above 20 MB and does not want to be a store of files |
-| proxyworkbench.com | Nothing yet. The apps ask it, and it has no such page |
+
+`proxyworkbench.com` is intentionally **not** in the list of update spare places: GitHub Pages builds directly from `main:docs/`, and `spare-places.yml` must not write to `main` or request Pages publishing permissions. `proxyworkbench.com` continues to serve server lists and diagnostics only.
 
 GitHub refuses a file of more than 100 MiB in a commit, so the installers of 73 to 131 MB are cut. The phone gets its file whole.
 

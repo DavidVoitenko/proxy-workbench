@@ -35,7 +35,7 @@ from proxy_workbench.unblock.servers.portmap import save_private
 from proxy_workbench.unblock.sharing import handoff
 from proxy_workbench.vpn import distribution as dist
 from proxy_workbench.vpn.exits import VpnError
-from . import fallback_sources, offline_delivery, offline_kit as kit, release_provenance as origin
+from . import fallback_sources, offline_delivery, offline_kit as kit, release_provenance as origin, spare_note
 from . import update_preflight as check, update_preflight_mirrors as updates
 from .pipx_update import _DIGEST, _json, _require, _sha
 
@@ -61,13 +61,13 @@ def _publisher(path):
 
 
 def _keys(path):
-    """Who may have signed a file: the key a person names, that of a provisioned build, or the keys of the lists.
+    """Who may have signed a file: the key a person names, that of a provisioned build, or the spare update keys.
 
     The signed text begins with DOMAIN. So a list of servers or a note of the spare places never passes for this file.
     """
     if path is not None or check._BUILTIN_PUBLISHER is not None:
         return (_publisher(path),)
-    return tuple(map(bytes.fromhex, signed_list.KEYS))
+    return tuple(bytes.fromhex(key) for key in spare_note.KEYS if type(key) is str and spare_note._HEX64.fullmatch(key))
 
 
 def _signature(keys, line, signature):

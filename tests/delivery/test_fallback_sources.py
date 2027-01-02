@@ -115,7 +115,7 @@ class FallbackSettingsAndValidation(unittest.TestCase):
             'https://files.example.org/pwb',
         ))
         origins = fallback_sources.update_fallback_origins(self.home)
-        self.assertEqual([k for k, _ in origins], ['github_raw', 'jsdelivr', 'proxyworkbench', 'custom'])
+        self.assertEqual([k for k, _ in origins], ['github_raw', 'jsdelivr', 'custom'])
 
     def test_tampered_disk_mirror_and_private_hosts_never_leak(self):
         # Tampered local/non-HTTPS custom_mirror on disk is ignored on load.

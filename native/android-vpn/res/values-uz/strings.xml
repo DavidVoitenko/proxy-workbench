@@ -558,7 +558,8 @@
     <string name="update_loading_start">Ilova yuklab olinmoqda…</string>
     <string name="update_mirror">Loyiha sayti yopiq bo‘lsa, boshqa yuklab olish manzili</string>
     <string name="update_fallback">Zaxira yuklab olish manzillari</string>
-    <string name="update_fallback_hint">GitHub javob bermasa, GitHub raw, jsDelivr, proxyworkbench.com va manzilingizni sinab ko‘radi. VPN bo‘lmasa, bu saytlar IP manzilingizni ko‘radi; imzolar va nazorat summalari hamma joyda tekshiriladi.</string>
+    <string name="update_fallback_hint">GitHub javob bermasa, GitHub raw, jsDelivr va manzilingizni sinab ko‘radi. VPN bo‘lmasa, bu saytlar IP manzilingizni ko‘radi; imzolar va nazorat summalari hamma joyda tekshiriladi.</string>
+    <string name="update_fallback_github_only">Hozircha yangilanishlar faqat GitHub’da mavjud.</string>
     <string name="update_new_ready">Yangi versiya tayyor</string>
     <string name="update_no_installer">Android o‘rnatgichni ochmadi. Qayta urinib ko‘ring yoki ilovani fayldan o‘rnating.</string>
     <string name="update_none">Sizdagi versiyadan yangisi yo‘q.</string>

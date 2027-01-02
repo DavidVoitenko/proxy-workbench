@@ -558,7 +558,8 @@
     <string name="update_loading_start">ایپ ڈاؤن لوڈ ہو رہی ہے…</string>
     <string name="update_mirror">اگر پروجیکٹ کی ویب سائٹ بند ہو تو ڈاؤن لوڈ کا دوسرا پتہ</string>
     <string name="update_fallback">متبادل ڈاؤن لوڈ مقامات</string>
-    <string name="update_fallback_hint">اگر GitHub جواب نہ دے تو GitHub raw، jsDelivr، proxyworkbench.com اور آپ کا پتہ آزماتا ہے۔ VPN کے بغیر یہ ویب سائٹس آپ کا IP دیکھ سکتی ہیں؛ دستخط اور چیکسم ہر جگہ جانچے جاتے ہیں۔</string>
+    <string name="update_fallback_hint">اگر GitHub جواب نہ دے تو GitHub raw، jsDelivr اور آپ کا پتہ آزماتا ہے۔ VPN کے بغیر یہ ویب سائٹس آپ کا IP دیکھ سکتی ہیں؛ دستخط اور چیکسم ہر جگہ جانچے جاتے ہیں۔</string>
+    <string name="update_fallback_github_only">فی الحال اپڈیٹس صرف GitHub پر دستیاب ہیں۔</string>
     <string name="update_new_ready">نیا ورژن تیار ہے</string>
     <string name="update_no_installer">Android نے انسٹالر نہیں کھولا۔ دوبارہ کوشش کریں یا فائل سے ایپ انسٹال کریں۔</string>
     <string name="update_none">آپ کے ورژن سے نیا کچھ نہیں ہے۔</string>

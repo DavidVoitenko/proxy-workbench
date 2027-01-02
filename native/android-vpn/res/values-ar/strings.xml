@@ -522,7 +522,8 @@
     <string name="update_loading_start">جارٍ تنزيل التطبيق…</string>
     <string name="update_mirror">عنوان تنزيل آخر إذا تعذّر فتح موقع المشروع</string>
     <string name="update_fallback">أماكن تنزيل احتياطية</string>
-    <string name="update_fallback_hint">يجرّب التطبيق GitHub raw وjsDelivr وproxyworkbench.com وعنوانك إذا لم يستجب GitHub. ترى هذه المواقع عنوان IP الخاص بك دون VPN؛ وتُفحص التوقيعات وقيم التحقق في كل مكان.</string>
+    <string name="update_fallback_hint">يجرّب التطبيق GitHub raw وjsDelivr وعنوانك إذا لم يستجب GitHub. ترى هذه المواقع عنوان IP الخاص بك دون VPN؛ وتُفحص التوقيعات وقيم التحقق في كل مكان.</string>
+    <string name="update_fallback_github_only">في الوقت الحالي، التحديثات متاحة على GitHub فقط.</string>
     <string name="update_new_ready">الإصدار الجديد جاهز</string>
     <string name="update_no_installer">لم يفتح Android أداة التثبيت. حاول مجددًا أو ثبّت التطبيق من الملف.</string>
     <string name="update_none">لا يوجد إصدار أحدث من إصدارك.</string>

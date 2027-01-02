@@ -492,6 +492,7 @@
 "open":"health",
 "keys":[
 "trouble_not_allowed",
+"trouble_consent",
 "vpn_refused",
 "health_msg_perm_refused",
 "health_msg_battery_optimized",
@@ -499,9 +500,12 @@
 "health_msg_battery_data_saver",
 "health_msg_notif_off",
 "apps_refused",
+"apps_cannot",
 "note_apps_stale",
 "note_check_apps",
 "note_check_keys",
+"note_tor_off",
+"note_warp_terms",
 "note_check_pool",
 "past_car_off"
 ]
@@ -900,11 +904,11 @@
 "~auto.hide":"Über einen Server verbinden",
 "~cable.title":"Per Kabel aufs Handy installieren",
 "~devices.android":"Android-Handy",
-"~entry.title":"Hier öffnen sich nur wenige Webseiten",
+"~entry.title":"Hier öffnen sich nur wenige Websites",
 "~err.offline":"Kein Internet. Prüfen Sie WLAN oder Kabel und versuchen Sie es erneut.",
 "~err.ownSilent":"Ihr Server antwortet nicht.",
 "~err.proxySilent":"Dieser Proxy antwortet nicht. Prüfen Sie Adresse und Port oder fragen Sie den Anbieter.",
-"~help.list":"Hier öffnen sich nur wenige Webseiten",
+"~help.list":"Hier öffnen sich nur wenige Websites",
 "~help.networkHow":"Schalten Sie den Hotspot des Handys ein, wählen Sie ihn in der WLAN-Liste des Computers und versuchen Sie es erneut.",
 "~help.nothing":"Wählen Sie einen anderen Server. Öffnet sich auch dann nichts, drücken Sie „Trennen“ und prüfen Sie das Internet, Datum und Uhrzeit und ob ein weiteres VPN läuft.",
 "~home.again":"Erneut versuchen",
@@ -928,7 +932,7 @@
 "~repair.title":"Internet nach einem VPN reparieren",
 "~shield.title":"Schutz",
 "~why.already":"Die Verbindung läuft schon. Laden Sie die Seite neu.",
-"~why.whitelistYes":"In diesem Netz laden gerade nur erlaubte Webseiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Schlüssel für solche Beschränkungen."
+"~why.whitelistYes":"In diesem Netz laden gerade nur erlaubte Websites. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Schlüssel für solche Beschränkungen."
 },
 "fr":{
 "#certificate-error":"Erreur de certificat : interception ou réseau normal ?",
@@ -2035,7 +2039,7 @@
 "~home.search":"ဆာဗာ ရှာနေသည်",
 "~home.signIn":"ဤကွန်ရက်က အရင်ဝင်ရန် သို့မဟုတ် ငွေပေးချေရန် တောင်းဆိုနေသည်။ “ဝင်ရန် စာမျက်နှာ ဖွင့်ရန်” ကို နှိပ်ပါ: ထို့နောက် ရှာဖွေမှု အလိုအလျောက် ဆက်လုပ်မည်။",
 "~home.signInClosed":"ဤကွန်ရက်က အရင်ဝင်ရန် သို့မဟုတ် ငွေပေးချေရန် တောင်းဆိုနေပြီး သင့်လိပ်စာကို ဖျောက်ရန် အင်တာနက်ကို ပိတ်ထားသည်။ “ဝင်ရန် စာမျက်နှာ ဖွင့်ရန်” ကို နှိပ်ပါ: ထိုစာမျက်နှာသာ ပွင့်ပြီး အက်ပ်က အလိုအလျောက် ဆက်လုပ်မည်။",
-"~home.site":"ဝဘ်ဆိုက် မဖွင့်ဘူးလား။",
+"~home.site":"ဝဘ်ဆိုက် မပွင့်ဘူးလား။",
 "~home.trouble":"မရသေးပါ",
 "~keys.title":"ကျွန်ုပ်၏ ဆာဗာများ",
 "~mine.title":"ကျွန်ုပ်တွင် ကိုယ်ပိုင်ပရောက်စီရှိသည်",

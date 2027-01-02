@@ -522,7 +522,8 @@
     <string name="update_loading_start">앱 다운로드 중…</string>
     <string name="update_mirror">프로젝트 사이트가 열리지 않을 때 사용할 다른 다운로드 주소</string>
     <string name="update_fallback">대체 다운로드 위치</string>
-    <string name="update_fallback_hint">GitHub가 응답하지 않으면 GitHub raw, jsDelivr, proxyworkbench.com과 내 주소를 차례로 시도해요. VPN이 없으면 이 사이트들에서 내 IP를 볼 수 있어요. 서명과 체크섬은 어디서 받든 확인해요.</string>
+    <string name="update_fallback_hint">GitHub가 응답하지 않으면 GitHub raw, jsDelivr와 내 주소를 차례로 시도해요. VPN이 없으면 이 사이트들에서 내 IP를 볼 수 있어요. 서명과 체크섬은 어디서 받든 확인해요.</string>
+    <string name="update_fallback_github_only">현재 업데이트는 GitHub에서만 제공됩니다.</string>
     <string name="update_new_ready">새 버전을 설치할 수 있어요</string>
     <string name="update_no_installer">Android에서 설치 프로그램을 열지 못했어요. 다시 시도하거나 파일에서 앱을 설치하세요.</string>
     <string name="update_none">현재 버전보다 새 버전이 없어요.</string>

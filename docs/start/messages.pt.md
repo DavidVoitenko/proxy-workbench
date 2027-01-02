@@ -135,6 +135,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 
 - O servidor anterior não responde ou não serve mais. A conexão ficou como estava.
 - Nenhum servidor respondeu. Tente outro país ou mude de rede.
+- Nenhum servidor deste país funciona agora. Escolha outro país.
 - O servidor não funciona agora. Verifique mais tarde ou use outro.
 - O servidor não responde. Talvez esta rede o bloqueie. Escolha outro.
 - O servidor recusou a conexão. Deve estar desligado. Escolha outro.
@@ -224,9 +225,13 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 [Conecte seu servidor](i-have-a-key.pt.md)
 
 - Isto não parece um link nem um proxy. Copie de novo, da primeira à última letra.
+- O campo está vazio. Cole o link inteiro ali, da primeira à última letra.
 - O aplicativo não aceita este tipo de servidor. Peça outro a quem o deu.
 - Este é um arquivo OpenVPN. Salve o texto com a extensão .ovpn e escolha-o na página Internet, em “Tenho um arquivo .conf ou .ovpn”. Lá o app pede a senha ou diz o que está errado.
 - Chaves demais de uma vez. Adicione em partes ou exclua as que não precisa.
+- Esta chave SSH tem senha própria e o app não consegue digitá-la. Peça uma chave sem senha.
+- Seus servidores estão bloqueados no cofre e o sistema não liberou a chave. Desbloqueie o gerenciador de senhas do computador e tente de novo. Nada foi apagado.
+- O sistema não tem mais a chave do cofre dos seus servidores. Abra a página do cofre: uma cópia de segurança ajuda, ou dá para recomeçar sem eles.
 - A assinatura não carregou. As chaves anteriores foram mantidas. Verifique o endereço ou tente em outra rede.
 - O endereço da assinatura precisa começar com https://. Verifique e cole de novo.
 - Primeiro adicione um servidor ou escolha uma forma sem ele.
@@ -395,6 +400,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 
 [Recuperar a internet após uma VPN](fix-internet.pt.md)
 
+- As configurações de internet da última conexão ainda não voltaram. Restaure-as primeiro e depois conecte de novo.
 - Não foi possível concluir a verificação ou a mudança. Verifique de novo para desfazer os passos concluídos.
 - Há ajustes da organização ou regras de DNS. Fale com o administrador. Apenas verificação.
 - Há proteção, conexão ou recuperação ativa. Confira os controles de VPN, proxy e DNS do próprio app. Apenas verificação.
@@ -424,6 +430,8 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 
 - O roteador não confirmou. Tente de novo na sua rede doméstica.
 - Outra cópia do app está usando as configurações. Feche-a e tente de novo.
+- As configurações anteriores de internet ainda não voltaram. Tente de novo: o sistema pode pedir a senha.
+- O app foi aberto pelo terminal, então também é removido por lá: proxy-workbench unblock undo --everything
 - Não funcionou. Tente de novo.
 
 <a id="dns"></a>
@@ -442,6 +450,9 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 [Abra sites bloqueados com um botão](connect.pt.md)
 
 - O Tor não iniciou. Instale o Tor Browser e tente de novo.
+- O Tor já está rodando aqui ou em outra cópia do app. Desligue-o lá e tente de novo.
+- O Tor não está conectado agora. Ligue-o e espere até conectar.
+- Esta parte do app não existe para o seu computador. Escolha outro jeito.
 - Estas pontes não funcionam. Consiga outras e cole por inteiro.
 - Primeiro aceite os termos do serviço.
 - A Cloudflare recusou dar uma chave. Tente mais tarde ou conecte-se primeiro com outra chave.
@@ -460,6 +471,8 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 [Configure seu próprio servidor](own-server.pt.md)
 
 - Não foi possível trabalhar com o servidor. Verifique o endereço, o usuário, o arquivo da chave e a impressão digital.
+- O servidor não responde. Confira o endereço e se ele está ligado no painel da hospedagem.
+- Este computador não tem o programa ssh. No Windows, adicione “Cliente OpenSSH” nos recursos opcionais; no Linux, instale openssh-client. Depois tente de novo.
 - Este site não serve como disfarce. Escolha outro site grande.
 - Este usuário não pode configurar o servidor sem senha. Entre como root ou permita a ele o sudo sem senha.
 - O servidor não tem Python 3. Instale-o lá com “apt install python3” e tente de novo.
@@ -543,6 +556,8 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 [Compartilhe sua internet com alguém próximo](help-relatives.pt.md)
 
 - Seu provedor não deixa que se conectem a este computador de fora. Tente outro provedor ou configure seu próprio servidor.
+- O roteador não abriu entrada para este computador. Ative o UPnP nas configurações dele ou configure seu próprio servidor.
+- Este servidor funciona só no seu computador, como o Tor ou um túnel. Não serve para outras pessoas. Escolha outro.
 - A porta está ocupada neste computador. Feche o programa que a usa e tente de novo.
 - O convite anterior não funciona mais. Copie de novo e envie o novo.
 - Você concordou com menos pessoas. Para convidar mais, pare de compartilhar e veja as mudanças de novo: quem está conectado ficará sem conexão por um tempo.
@@ -636,6 +651,11 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - Escolha um código de país válido com duas letras.
 - Não foi possível carregar uma lista assinada de servidores recentes. Verifique sua conexão e tente novamente.
 - Uma parte do app não foi baixada ou não inicia. Verifique a internet e tente de novo.
+- Uma parte do app não baixou. O que já chegou ficou salvo: tente de novo para continuar de onde parou.
+- Outra cópia do app está mudando a lista de servidores agora. Feche-a ou espere um pouco e tente de novo.
+- Já existe algo com esse nome ali. Escolha outra pasta ou outro nome.
+- Este arquivo foi feito por uma versão mais nova do app. Atualize o app e tente de novo.
+- Isso não está mais aqui: foi apagado ou movido antes.
 - Não foi possível baixar o aplicativo de nenhum lugar. Conecte-se primeiro ou tente mais tarde.
 - O arquivo está danificado ou foi mudado no caminho. Peça que enviem de novo.
 - Escolha um arquivo primeiro.
@@ -686,6 +706,14 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - Os cabeçalhos do serviço devem ser um JSON válido.
 - Informe uma URL para cada serviço.
 - Não foi possível ler a origem. Confira o endereço e o formato da lista.
+- Escolha uma fonte no catálogo ou digite o endereço de uma lista.
+- A lista não está no formato escolhido ou mudou no site. Confira o formato da fonte ou escolha outra.
+- O endereço desta fonte leva a outro lugar. Abra-o no navegador e digite o endereço final da lista.
+- Esta fonte falhou várias vezes e está em pausa. O app vai tentar de novo sozinho mais tarde.
+- O site desta fonte não permite que programas leiam a lista. Escolha outra fonte.
+- A fonte não respondeu a tempo. Tente mais tarde ou escolha outra.
+- O site não deixa este endereço entrar ou pede para fazer login.
+- A lista é grande demais para esta janela. Salve-a como arquivo na página de resultados.
 - O Clash só aceita HTTP e SOCKS5, mas nenhum dos proxies encontrados usa esses tipos. Escolha HTTP ou SOCKS5 e faça a busca novamente.
 
 <a id="checks"></a>
@@ -694,74 +722,74 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 
 [Verifique sua própria lista de proxies](check-my-list.pt.md)
 
-- **O nome não foi resolvido para um endereço**<br>Verifique o DNS e o formato do nome: sem um registo A/AAAA, o endereço não é medido.
-- **O DNS não respondeu a tempo**<br>Tente mais tarde ou mude o resolvedor: demasiados nomes em paralelo sobrecarregam o DNS.
-- **O endereço não aceita ligações**<br>Verifique se a porta está aberta e se o fornecedor ou a rede não bloqueia o endereço.
-- **Sem resposta durante a ligação**<br>Aumente o tempo limite de ligação ou reduza o lote de endereços; a porta pode estar filtrada.
-- **Ligação recusada**<br>Não há nada a escutar nessa porta. Verifique a porta de origem ou deixe o endereço para uma ronda posterior.
-- **Ligação reiniciada**<br>O endereço reinicia a ligação logo após a aceitação. Tente mais tarde ou exclua-o.
+- **O nome não foi resolvido para um endereço**<br>Verifique o DNS e o formato do nome: sem um registro A/AAAA, o endereço não é medido.
+- **O DNS não respondeu a tempo**<br>Tente depois ou troque o resolvedor: nomes demais em paralelo sobrecarregam o DNS.
+- **O endereço não aceita conexões**<br>Verifique se a porta está aberta e se o provedor ou a rede não bloqueia o endereço.
+- **Sem resposta durante a conexão**<br>Aumente o tempo limite de conexão ou reduza o lote de endereços; a porta pode estar filtrada.
+- **Conexão recusada**<br>Nada escuta nessa porta. Verifique a porta de origem ou deixe o endereço para uma próxima rodada.
+- **Conexão reiniciada**<br>O endereço reinicia a conexão logo após aceitar. Tente mais tarde ou exclua-o.
 - **O destino não respondeu a tempo**<br>Aumente o tempo limite ou experimente outro destino: o atual pode estar lento ou inacessível.
 - **Falha na negociação do proxy**<br>O esquema não corresponde ao endereço. Verifique http/socks e experimente o outro esquema.
-- **Erro TLS**<br>Verifique o relógio do sistema e a cadeia de certificados; está disponível uma CA personalizada para um âmbito de confiança.
+- **Erro TLS**<br>Verifique o relógio do sistema e a cadeia de certificados; há uma CA personalizada para uso confiável.
 - **O certificado TLS não foi validado**<br>Compare o nome do servidor com o certificado e verifique o relógio do dispositivo, as datas de validade e a cadeia de confiança. Mantenha a verificação TLS ativada.
 - **Falsifica sites: mostra um certificado falso**<br>Não use este proxy para sites sensíveis: ele substitui certificados TLS. Em um proxy pessoal ou corporativo, verifique se há um filtro da empresa.
-- **O destino respondeu com um redirecionamento**<br>Verifique o URL de destino: redireciona para outro local ou para uma página de CAPTCHA.
+- **O destino respondeu com um redirecionamento**<br>Verifique a URL de destino: ela redireciona para outro local ou uma página de CAPTCHA.
 - **O destino rejeitou o pedido**<br>Verifique o estado esperado e os cabeçalhos do destino: pode ser necessário outro código de resposta.
 - **O destino devolveu um erro de servidor**<br>É uma falha do destino, não do endereço. Tente mais tarde ou mude o destino.
-- **Resposta superior ao limite**<br>Aumente max\_bytes para este destino ou reduza a quantidade transferida.
-- **Resposta recebida apenas parcialmente**<br>A ligação interrompe-se durante a transferência, algo comum em endereços instáveis.
+- **Resposta superior ao limite**<br>Aumente max\_bytes para este destino ou reduza o volume baixado.
+- **Resposta recebida apenas parcialmente**<br>A conexão é interrompida durante a transferência, o que ocorre em endereços instáveis.
 - **Resposta inferior ao tamanho mínimo**<br>Compare o tamanho mínimo com uma resposta normal do destino.
 - **Tipo de conteúdo inesperado**<br>Verifique o Content-Type esperado. O destino pode ter devolvido uma página de erro.
 - **Falha na verificação de JSON**<br>Verifique o formato JSON e as regras dos campos obrigatórios.
 - **O texto da resposta não correspondeu à regra**<br>O destino apresentou conteúdo diferente. Atualize a asserção ou escolha outro destino.
 - **O hash da resposta não correspondeu**<br>O conteúdo foi alterado ou substituído. Atualize o hash esperado, se for intencional.
-- **A verificação de reputação não deu um veredito**<br>O DNSBL estava indisponível ou deu erro. O veredito permanece desconhecido; o endereço não é marcado como mau.
+- **A verificação de reputação não deu um veredito**<br>O DNSBL estava indisponível ou deu erro. O veredito segue desconhecido; o endereço não é marcado como ruim.
 - **Não há zonas DNSBL configuradas**<br>Configure zonas DNSBL no perfil ou desative o modo de reputação estrito.
-- **O proxy rejeitou as credenciais**<br>Verifique o nome de utilizador e a palavra-passe de acesso e altere-os: o resultado de uma verificação anterior não é reutilizado.
-- **O cofre de segredos está bloqueado**<br>Desbloqueie o cofre na aplicação e tente novamente: sem acesso, nenhuma palavra-passe é substituída.
-- **Pedido recusado devido a um limite de frequência**<br>Aguarde o tempo indicado e reduza a frequência; as origens e os destinos têm limites separados.
-- **Orçamento esgotado**<br>Aumente o limite de pedidos, bytes ou tempo, ou reduza a dimensão da tarefa.
-- **O endereço está fora do âmbito da verificação**<br>Alargue os filtros (país, protocolo, alojamento) ou adicione o endereço à coleção adequada.
-- **O endereço está na lista de bloqueio local**<br>Remova o endereço da lista de bloqueio se a exceção já não for necessária; o bloqueio é aplicado antes das sondagens.
+- **O proxy rejeitou as credenciais**<br>Verifique o login e a senha de acesso e troque-os: o resultado antigo não é reutilizado.
+- **O cofre de segredos está bloqueado**<br>Desbloqueie o cofre no app e tente novamente: sem acesso, nenhuma senha é substituída.
+- **Solicitação recusada por limite de taxa**<br>Aguarde o tempo indicado e reduza a frequência; as origens e os destinos têm limites separados.
+- **Orçamento esgotado**<br>Aumente o limite de solicitações, bytes ou tempo, ou reduza o tamanho da tarefa.
+- **O endereço está fora do escopo da verificação**<br>Amplie os filtros (país, protocolo, hospedagem) ou adicione o endereço à coleção certa.
+- **O endereço está na lista de bloqueio local**<br>Remova o endereço da lista de bloqueio se a exceção não for mais necessária; o bloqueio vale antes dos testes.
 - **O endereço consta de uma DNSBL**<br>Este é um estado do endereço, não uma falha de verificação. Aguarde que a listagem seja removida ou alivie o modo estrito.
-- **A verificação passou em tudo, mas nada chegou à exportação**<br>Alargue os filtros de exportação (país, latência, consulta, alojamento) ou remova o bloqueio desta seleção.
+- **A verificação passou em tudo, mas nada chegou à exportação**<br>Amplie os filtros de exportação (país, latência, consulta, hospedagem) ou remova o bloqueio desta seleção.
 - **A exportação não contém endereços**<br>Verifique os contadores do funil: a etapa em que os endereços se perderam é indicada abaixo.
-- **Nenhum endereço está dentro do âmbito da verificação**<br>Remova filtros ou adicione candidatos: neste momento, nenhum endereço da coleção corresponde aos critérios.
-- **As origens não produziram candidatos**<br>Adicione ou ative uma origem e recolha novamente; a lista de candidatos permanecerá vazia até lá.
-- **Não foi possível descarregar as origens**<br>Verifique a rede e o URL da origem; os últimos dados válidos da origem são mantidos.
+- **Nenhum endereço está no escopo da verificação**<br>Remova filtros ou adicione candidatos: neste momento, nenhum endereço da coleção corresponde aos critérios.
+- **As origens não produziram candidatos**<br>Adicione ou ative uma origem e colete novamente; a lista de candidatos fica vazia até lá.
+- **Não foi possível baixar as origens**<br>Verifique a rede e a URL da origem; os últimos dados válidos são mantidos.
 - **A origem respondeu sem endereços**<br>O formato da resposta mudou ou a lista foi retirada. Atualize o adaptador da origem.
 - **A linha não parece ser um endereço**<br>Verifique o formato da origem; estas linhas são descartadas e nunca são verificadas.
-- **Origem superior ao limite**<br>Aumente o limite de bytes da origem ou ative a recolha paginada.
+- **Origem superior ao limite**<br>Aumente o limite de bytes da origem ou ative a coleta paginada.
 - **A origem produziu mais candidatos do que o permitido**<br>Aumente o limite de candidatos ou escolha uma origem menor; os restantes não serão verificados.
 - **Linha da origem superior ao limite**<br>A origem devolve linhas inesperadamente longas. Limite os bytes por linha ou use outra origem.
-- **A origem aponta para um endereço privado ou de metadados**<br>A recolha pública não acede a endereços internos. Remova essa origem ou ative explicitamente o modo de confiança.
+- **A origem aponta para um endereço privado ou de metadados**<br>A coleta pública não acessa endereços internos. Remova essa origem ou ative explicitamente o modo de confiança.
 - **A origem não está em UTF-8**<br>Converta a codificação da origem ou use o adaptador de texto que encontra endereços em qualquer codificação.
-- **Este dispositivo não tem rede**<br>Volte a ligar-se à rede e tente novamente. Nenhum endereço é considerado mau: a rede estava indisponível aqui, não no endereço.
-- **Este dispositivo não consegue resolver nomes**<br>Verifique as definições de DNS e a VPN: sem resolução de nomes, nada pode ser medido.
+- **Este dispositivo não tem rede**<br>Reconecte-se à rede e tente novamente. Nenhum endereço é considerado ruim: a rede caiu aqui, não lá.
+- **Este dispositivo não consegue resolver nomes**<br>Verifique as configurações de DNS e a VPN: sem resolução de nomes, nada pode ser medido.
 - **O destino está indisponível para todos os endereços**<br>Mude o destino ou tente mais tarde. Isto não é um erro do endereço e não deve baixar a reputação dos endereços.
 - **Resultado expirado**<br>Execute uma nova verificação ou aumente max-age na revisão do perfil, se for aceitável.
 - **A hora da medição é desconhecida**<br>Uma linha sem hora de medição não comprova nada. Meça-a novamente.
 - **A hora da medição está no futuro**<br>Verifique o relógio do dispositivo. Uma hora suspeita não prolonga a validade da linha.
 - **O relógio do dispositivo recuou**<br>A hora recuou, por isso a medição antiga é inválida. Volte a medir depois de corrigir o relógio.
-- **A tarefa terminou com um erro**<br>Abra o registo da tarefa e execute-a novamente; os dados recolhidos não se perdem.
-- **A versão do programa é desconhecida**<br>Registe a versão manualmente (proxy-workbench --version) e anexe-a ao relatório.
+- **A tarefa terminou com um erro**<br>Abra o registro da tarefa e execute-a novamente; os dados coletados não se perdem.
+- **A versão do programa é desconhecida**<br>Registre a versão manualmente (proxy-workbench --version) e anexe-a ao relatório.
 - **A versão do esquema da base de dados é desconhecida**<br>Verifique se a base de dados está aberta na mesma versão do programa e não foi editada por outras ferramentas.
-- **O âmbito da verificação não está fixado**<br>Fixe a coleção, o perfil e a revisão: sem eles, não é possível explicar nem repetir um resultado.
+- **O escopo da verificação não está fixado**<br>Fixe a coleção, o perfil e a revisão: sem eles, não é possível explicar nem repetir um resultado.
 - **Não há perfil para reproduzir a medição**<br>Forneça a configuração do perfil; caso contrário, o destino, os tempos limite e as asserções são desconhecidos.
 - **A linha não contém amostras**<br>É necessária uma lista de amostras (estado e código por tentativa) para reproduzir uma medição com rigor.
-- **A chave ou o cliente excedeu a frequência de pedidos**<br>Aguarde Retry-After e reduza a frequência de pedidos à API.
-- **O orçamento da tarefa esgotou-se**<br>Aumente o limite de pedidos, bytes ou tempo. Um orçamento zero interrompe a execução sem contornar as regras.
+- **A chave ou o cliente excedeu a taxa de solicitações**<br>Aguarde Retry-After e reduza a taxa de solicitações à API.
+- **O orçamento da tarefa esgotou-se**<br>Aumente o limite de solicitações, bytes ou tempo. Orçamento zero para a execução sem burlar regras.
 - **O limite de simultaneidade foi atingido**<br>Reduza o número de verificações paralelas ou aumente o limite se a máquina suportar.
 - **A validade da linha expirou**<br>As linhas expiradas aguardam nova verificação; aumente max-age ou execute uma nova verificação.
-- **A hora da linha é desconhecida**<br>Uma linha sem hora medida não comprova nada e tem de ser medida novamente.
+- **A hora da linha é desconhecida**<br>Uma linha sem hora medida não comprova nada e precisa ser medida novamente.
 - **A hora da linha está no futuro**<br>Verifique o relógio do dispositivo e volte a medir; uma hora suspeita nunca é considerada recente.
 - **O relógio recuou**<br>Uma medição anterior é inválida após o recuo do relógio. Corrija o relógio e volte a medir.
-- **A linha não regista qualquer validade**<br>Uma nova linha sem validade registada é inconsistente: volte a medi-la. Uma linha antiga recebe um prazo retroativo.
+- **A linha não registra nenhuma validade**<br>Uma nova linha sem validade registrada é inconsistente: meça-a novamente. Uma linha antiga recebe prazo retroativo.
 - **O instantâneo está desatualizado**<br>Publique um novo instantâneo: um instantâneo expirado não deve ser apresentado como atual, mas as linhas recentes são mantidas.
 - **Não há nenhum instantâneo publicado**<br>Execute uma verificação e publique um conjunto; os consumidores não mudam de saída silenciosamente.
-- **O cofre de segredos está bloqueado**<br>Desbloqueie o cofre e tente novamente: sem acesso, nenhuma palavra-passe é substituída e o endereço não pode passar.
-- **Não foram fornecidas credenciais**<br>Defina o acesso ao endereço: sem nome de utilizador e palavra-passe, um proxy com autenticação não pode passar.
-- **Ficheiro ou origem não reconhecidos**<br>Verifique o formato: TXT, CSV, JSON ou URI. A linha com erro é indicada no relatório de importação.
+- **O cofre de segredos está bloqueado**<br>Desbloqueie o cofre e tente novamente: sem acesso, nenhuma senha é substituída e o endereço não passa.
+- **Não foram fornecidas credenciais**<br>Defina o acesso ao endereço: sem login e senha, um proxy com autenticação não pode passar.
+- **Arquivo ou origem não reconhecidos**<br>Verifique o formato: TXT, CSV, JSON ou URI. A linha com erro é indicada no relatório de importação.
 - **O conjunto está vazio**<br>A falta é indicada com um número e um motivo. Não é permitido recorrer diretamente a uma alternativa: reponha o conjunto a partir da reserva e das origens.
 
 <a id="window"></a>
@@ -770,17 +798,17 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 
 [Não funciona: e agora?](it-does-not-work.pt.md)
 
-- **A sessão atual já não é válida.**<br>Recarregue esta página para reconectar.
-- **Outra operação ainda está a utilizar estes dados.**<br>Aguarde que essa operação termine. Atualize a lista antes de tentar novamente.
-- **A seleção mudou ou a confirmação expirou.**<br>Atualize a lista, selecione novamente as entradas e reveja a nova pré-visualização.
-- **A operação não conseguiu ler ou guardar dados locais.**<br>Não é possível acessar os dados locais. Confira as permissões da pasta e o espaço livre.
-- **O cofre de palavras-passe selecionado está indisponível.**<br>Desbloqueie o cofre de palavras-passe selecionado e confirme que a conta original ainda está lá.
-- **O pedido ou a seleção excedeu um limite.**<br>Reduza a seleção ou o tamanho do ficheiro e reveja os limites do pedido.
-- **A conta ou a chave não permite esta ação.**<br>Reveja as permissões da coleção selecionada. Evite enviar o mesmo pedido repetidamente.
-- **A aplicação não conseguiu aceitar a entrada.**<br>Confira os dados inseridos e tente novamente.
-- **O navegador perdeu a ligação à aplicação de ambiente de trabalho.**<br>Abra a aplicação de ambiente de trabalho em execução. Verifique o estado da tarefa antes de repetir uma ação.
-- **A aplicação local devolveu uma resposta ilegível.**<br>Abra a aplicação de ambiente de trabalho em execução. Verifique o estado da tarefa antes de repetir uma ação.
-- **Um perfil de verificação tem uma definição inválida.**<br>Corrija esta configuração antes de revisar o plano.
+- **A sessão atual não é mais válida.**<br>Recarregue esta página para reconectar.
+- **Outra operação ainda está usando estes dados.**<br>Aguarde que essa operação termine. Atualize a lista antes de tentar novamente.
+- **A seleção mudou ou a confirmação expirou.**<br>Atualize a lista, selecione novamente as entradas e revise a nova prévia.
+- **A operação não conseguiu ler ou salvar dados locais.**<br>Não é possível acessar os dados locais. Confira as permissões da pasta e o espaço livre.
+- **O cofre de senhas selecionado está indisponível.**<br>Desbloqueie o cofre de senhas selecionado e confirme que a conta original ainda está lá.
+- **O pedido ou a seleção excedeu um limite.**<br>Reduza a seleção ou o tamanho do arquivo e revise os limites do pedido.
+- **A conta ou a chave não permite esta ação.**<br>Revise as permissões da coleção selecionada. Evite enviar o mesmo pedido várias vezes.
+- **O aplicativo não conseguiu aceitar a entrada.**<br>Confira os dados inseridos e tente novamente.
+- **O navegador perdeu a conexão com o app desktop.**<br>Abra o app desktop em execução. Verifique o estado da tarefa antes de repetir uma ação.
+- **O app local retornou uma resposta ilegível.**<br>Abra o app desktop em execução. Verifique o estado da tarefa antes de repetir uma ação.
+- **Um perfil de verificação tem uma configuração inválida.**<br>Corrija esta configuração antes de revisar o plano.
 - **Não foi possível concluir a operação.**<br>Revise as configurações selecionadas. Se o problema continuar, abra “Como funciona” e prepare um relatório sem dados pessoais.
 - **O serviço recusou temporariamente o pedido.**<br>Aguarde até … antes de tentar novamente.
 
@@ -1065,6 +1093,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 [Escolher o que passa pela VPN](whole-computer.pt.md)
 
 - O Android precisa da sua permissão para conectar.
+- This way needs your yes, and there is none now. Choose below.
 - O Android não recebeu a permissão para a VPN. Toque no botão de novo e aceite na janela do Android.
 - A permissão para usar a VPN não foi concedida.
 - O Android pode parar a VPN para economizar bateria.
@@ -1072,9 +1101,12 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - Os limites de dados em segundo plano podem parar a VPN.
 - Algumas notificações estão desativadas. Você pode perder mudanças no estado da VPN.
 - Este aplicativo não pode ficar fora da VPN: ….
+- This app cannot be chosen: it is the VPN itself or a part of the system.
 - A escolha de aplicativos está desatualizada. O túnel está em pausa. Desconecte e escolha de novo.
 - Verifique os aplicativos, o grupo e a permissão. O tráfego segue como sempre.
 - Confira a permissão e os seus servidores.
+- Tor is switched off in the settings. Turn it on there.
+- First accept the terms of Cloudflare on the page WARP.
 - Verifique a permissão e o grupo salvo.
 - Passa pela VPN. No carro, talvez não inicie.
 

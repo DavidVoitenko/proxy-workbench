@@ -522,7 +522,8 @@
     <string name="update_loading_start">Завантажуємо застосунок…</string>
     <string name="update_mirror">Інша адреса завантаження, якщо сайт проєкту закритий</string>
     <string name="update_fallback">Резервні джерела завантаження</string>
-    <string name="update_fallback_hint">Якщо GitHub не відповідає, перевіряє GitHub raw, jsDelivr, proxyworkbench.com і вашу адресу. Без VPN ці сайти бачать вашу IP-адресу; підписи та контрольні суми перевіряються всюди.</string>
+    <string name="update_fallback_hint">Якщо GitHub не відповідає, перевіряє GitHub raw, jsDelivr і вашу адресу. Без VPN ці сайти бачать вашу IP-адресу; підписи та контрольні суми перевіряються всюди.</string>
+    <string name="update_fallback_github_only">Поки що оновлення доступні лише на GitHub.</string>
     <string name="update_new_ready">Нова версія готова</string>
     <string name="update_no_installer">Android не відкрив установник. Спробуйте ще раз або встановіть застосунок із файлу.</string>
     <string name="update_none">Новішої за вашу версії немає.</string>

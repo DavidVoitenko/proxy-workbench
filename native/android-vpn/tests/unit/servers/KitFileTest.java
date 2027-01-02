@@ -17,11 +17,14 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 import org.proxyworkbench.vpn.search.PublicLists;
+import org.proxyworkbench.vpn.update.SpareNote;
 
 /** The file of the project and a travel kit that the computer has made, and the same ones after somebody has changed them. */
 public final class KitFileTest {
     private static final Path PLACE = Paths.get("../../tests/fixtures/spare");
-    private static final String KEY = "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8", APK = "workbench-vpn-99.0.0-android-arm64.apk";
+    private static final String LIST_KEY = "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+        SPARE_KEY = "29acbae141bccaf0b22e1a94d34d0bc7361e526d0bfe12c89794bc9322966dd7",
+        APK = "workbench-vpn-99.0.0-android-arm64.apk";
     private static final long MADE = 1_800_000_000L - 60;
     private static Path work;
 
@@ -70,10 +73,15 @@ public final class KitFileTest {
         Path good = PLACE.resolve("one.pwpack");
         byte[] raw = Files.readAllBytes(good);
         try (KitFile kit = new KitFile(open(good))) { both(kit, true, 6); }
-        String[] keys = Signed.keys;
-        Signed.keys = Signed.KEYS;
-        refuse("kit_foreign", raw);         // signed by somebody else
-        Signed.keys = keys;
+        String[] savedList = Signed.keys, savedSpare = SpareNote.keys;
+        SpareNote.keys = SpareNote.KEYS;
+        refuse("kit_foreign", raw);         // unconfigured placeholder spare keys
+        SpareNote.keys = new String[]{LIST_KEY};
+        refuse("kit_foreign", raw);         // signed with spare key, not list key
+        SpareNote.keys = savedSpare;
+        Signed.keys = new String[]{SPARE_KEY};
+        refuse("kit_foreign", raw);         // inner server list must use list key, not spare key
+        Signed.keys = savedList;
         int line = 0;
         while (raw[line] != '\n') line++;
         for (int at : new int[]{20, line - 3, line + 1, line + 64}) {
@@ -169,7 +177,8 @@ public final class KitFileTest {
 
     public static void main(String[] args) throws Exception {
         work = Files.createTempDirectory("kit");
-        Signed.keys = new String[]{KEY};
+        Signed.keys = new String[]{LIST_KEY};
+        SpareNote.keys = new String[]{SPARE_KEY};
         try {
             kinds();
             pack();

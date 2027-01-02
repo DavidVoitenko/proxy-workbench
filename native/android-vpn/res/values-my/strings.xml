@@ -558,7 +558,8 @@
     <string name="update_loading_start">အက်ပ်ကို ဒေါင်းလုဒ်လုပ်နေသည်…</string>
     <string name="update_mirror">ပရောဂျက်ဝဘ်ဆိုက် မရပါက အသုံးပြုရန် အခြားဒေါင်းလုဒ်လိပ်စာ</string>
     <string name="update_fallback">အရန်ဒေါင်းလုဒ်နေရာများ</string>
-    <string name="update_fallback_hint">GitHub က တုံ့ပြန်မှုမရှိလျှင် GitHub raw၊ jsDelivr၊ proxyworkbench.com နှင့် သင့်လိပ်စာကို စမ်းသပ်သည်။ VPN မရှိလျှင် ထိုဝဘ်ဆိုက်များက သင့် IP ကို မြင်နိုင်သည်။ လက်မှတ်များနှင့် စစ်ဆေးတန်ဖိုးများကို နေရာတိုင်းတွင် စစ်ဆေးသည်။</string>
+    <string name="update_fallback_hint">GitHub က တုံ့ပြန်မှုမရှိလျှင် GitHub raw၊ jsDelivr နှင့် သင့်လိပ်စာကို စမ်းသပ်သည်။ VPN မရှိလျှင် ထိုဝဘ်ဆိုက်များက သင့် IP ကို မြင်နိုင်သည်။ လက်မှတ်များနှင့် စစ်ဆေးမှုတန်ဖိုးများကို နေရာတိုင်းတွင် စစ်ဆေးသည်။</string>
+    <string name="update_fallback_github_only">လက်ရှိတွင် အပ်ဒိတ်များကို GitHub တွင်သာ ရနိုင်သည်။</string>
     <string name="update_new_ready">ဗားရှင်းအသစ် အသင့်ဖြစ်ပြီ</string>
     <string name="update_no_installer">Android က ထည့်သွင်းကိရိယာကို မဖွင့်ပါ။ ထပ်စမ်းပါ၊ သို့မဟုတ် ဖိုင်မှ အက်ပ်ကို ထည့်သွင်းပါ။</string>
     <string name="update_none">သင့်ဗားရှင်းထက် ပိုသစ်သောဗားရှင်း မရှိပါ။</string>

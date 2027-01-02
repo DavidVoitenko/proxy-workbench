@@ -33,12 +33,15 @@ class SpareWorkflow(unittest.TestCase):
                 self.assertRegex(job['if'], r"needs\.\w+\.(?:result == 'success'|outputs\.action == 'publish')", name)
 
     def test_the_key_is_seen_by_one_step(self):
-        self.assertEqual(re.findall(r'secrets\.\w+', TEXT), ['secrets.LIST_SIGNING_KEY'])
-        steps = [step for step in self.jobs['sign']['steps'] if 'LIST_SIGNING_KEY' in str(step.get('env'))]
+        self.assertEqual(re.findall(r'secrets\.\w+', TEXT), ['secrets.SPARE_SIGNING_KEY'])
+        self.assertNotIn('LIST_SIGNING_KEY', TEXT)
+        steps = [step for step in self.jobs['sign']['steps'] if 'SPARE_SIGNING_KEY' in str(step.get('env'))]
         self.assertEqual(len(steps), 1)
         self.assertNotIn('GH_TOKEN', steps[0]['env'])
         self.assertIn('python -I packaging/spare_places.py sign', steps[0]['run'])
         self.assertNotIn('secrets.', str(self.jobs['sign'].get('env')))
+        fresh_step = next(step for step in self.jobs['sign']['steps'] if step.get('name') == 'Take the present list of servers')
+        self.assertEqual(fresh_step.get('if'), "steps.decide.outputs.action != 'withdraw'")
 
     def test_who_may_write_has_no_code_of_others_and_who_signs_may_not_write(self):
         writers = {name for name, job in self.jobs.items() if (job.get('permissions') or {}).get('contents') == 'write'}

@@ -87,11 +87,22 @@ public final class Signed {
         return MessageDigest.isEqual(expected, Arrays.copyOf(signature, 32));
     }
 
-    /** Whether one of the keys of the project has signed `message` after these words. */
-    public static boolean ours(byte[] words, byte[] message, byte[] signature) {
+    /** Whether text is a 64-character lowercase hexadecimal Ed25519 public key (and not a placeholder). */
+    public static boolean isHexKey(String text) {
+        return text != null && text.matches("[0-9a-f]{64}");
+    }
+
+    /** Whether one of `publicKeys` has signed `message` after these words. Placeholders never match. */
+    public static boolean ours(String[] publicKeys, byte[] words, byte[] message, byte[] signature) {
+        if (publicKeys == null) return false;
         byte[] whole = Arrays.copyOf(words, words.length + message.length);
         System.arraycopy(message, 0, whole, words.length, message.length);
-        for (String key : keys) if (verify(hex(key), whole, signature)) return true;
+        for (String key : publicKeys) if (isHexKey(key) && verify(hex(key), whole, signature)) return true;
         return false;
+    }
+
+    /** Whether one of the server-list keys of the project has signed `message` after these words. */
+    public static boolean ours(byte[] words, byte[] message, byte[] signature) {
+        return ours(keys, words, message, signature);
     }
 }

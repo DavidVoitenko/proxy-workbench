@@ -522,7 +522,8 @@
     <string name="update_loading_start">Uygulama indiriliyor…</string>
     <string name="update_mirror">Proje sitesi kapalıysa başka bir indirme adresi</string>
     <string name="update_fallback">Yedek indirme konumları</string>
-    <string name="update_fallback_hint">GitHub yanıt vermezse GitHub raw, jsDelivr, proxyworkbench.com ve adresinizi dener. VPN olmadan bu siteler IP adresinizi görür; imzalar ve sağlama toplamları her yerde doğrulanır.</string>
+    <string name="update_fallback_hint">GitHub yanıt vermezse GitHub raw, jsDelivr ve adresinizi dener. VPN olmadan bu siteler IP adresinizi görür; imzalar ve sağlama toplamları her yerde doğrulanır.</string>
+    <string name="update_fallback_github_only">Şimdilik güncellemeler yalnızca GitHub’dadır.</string>
     <string name="update_new_ready">Yeni sürüm hazır</string>
     <string name="update_no_installer">Android kurucuyu açmadı. Yeniden deneyin veya uygulamayı dosyadan kurun.</string>
     <string name="update_none">Sürümünüzden yenisi yok.</string>

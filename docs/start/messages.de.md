@@ -121,7 +121,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 - Noch nicht geklappt
 - Internet ist da, aber dieses Netz sperrt alle gefundenen Server.
-- Diese Webseiten öffnet keiner der verfügbaren Wege: …. Versuchen Sie es auf anderem Weg oder finden Sie heraus, was sie sperrt.
+- Diese Websites öffnet keiner der verfügbaren Wege: …. Versuchen Sie es auf anderem Weg oder finden Sie heraus, was sie sperrt.
 - Sie haben kostenlose Server nicht zugelassen. Ohne sie ließen sich die Websites hier nicht öffnen.
 - Internet ist angehalten
 - Kein Schlüssel antwortet, und ohne Schutz soll nichts ins Internet gehen. Warten Sie oder klicken Sie auf „Trennen“
@@ -135,6 +135,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 - Der vorige Server antwortet nicht oder passt nicht. Die Verbindung bleibt wie zuvor.
 - Kein Server hat geantwortet. Versuchen Sie ein anderes Land oder wechseln Sie das Netz.
+- In diesem Land funktioniert gerade kein Server. Wählen Sie ein anderes Land.
 - Der Server funktioniert gerade nicht. Prüfen Sie ihn später oder nehmen Sie einen anderen.
 - Der Server antwortet nicht. Vielleicht sperrt ihn dieses Netz. Wählen Sie einen anderen.
 - Der Server hat die Verbindung abgelehnt. Er ist wohl aus. Wählen Sie einen anderen.
@@ -167,9 +168,9 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Für eingeschränkte Netze ist noch nichts gespeichert. Aktualisieren Sie den Vorrat, solange das normale Internet geht.
 - Solche Namensabfragen kommen durch dieses Netz nicht durch. Versuchen Sie ein anderes Netz oder einen anderen Weg.
 - In diesem Netz antwortet kein Dienst für verschlüsseltes DNS. Nutzen Sie einen Schlüssel oder ein anderes Netz.
-- In diesem Netz laden gerade nur erlaubte Webseiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Schlüssel für solche Beschränkungen.
-- In diesem Netz laden gerade nur erlaubte Webseiten. Gewöhnliche Schlüssel funktionieren vielleicht nicht. Versuchen Sie die Wege unten oder ein anderes Netz.
+- In diesem Netz laden gerade nur erlaubte Websites. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Schlüssel für solche Beschränkungen.
 - In diesem Netz laden gerade nur erlaubte Websites. Gewöhnliche Schlüssel funktionieren vielleicht nicht. Versuchen Sie die Wege unten oder ein anderes Netz.
+- Es ließ sich nicht feststellen, ob hier nur erlaubte Websites laden. Prüfen Sie die Verbindung und versuchen Sie es erneut.
 - Für eingeschränkte Netze ist noch nichts gespeichert.
 - Hier kommt fast nichts durch. Fragen Sie die Person, von der Sie den Schlüssel haben, nach einem „DNS-Tunnel“-Schlüssel. Er ist langsam, kann aber funktionieren.
 
@@ -195,7 +196,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Am Netz liegt es nicht: Die Website hat zu viele Anfragen von dieser Adresse erhalten. Warten Sie oder wechseln Sie die IP-Adresse.
 - Der genaue Grund ist unklar. Versuchen Sie es erneut oder öffnen Sie die Website über einen Server.
 - Die Verbindung läuft schon. Laden Sie die Seite neu.
-- Ihr Netz sperrt diese Webseite
+- Ihr Netz sperrt diese Website
 - Die Website führt zu …, daher gilt das Ergebnis für diese Adresse.
 - Das ist eine Vermutung: Einige Prüfungen blieben ohne Antwort.
 - Tragen Sie mindestens eine Website ein.
@@ -224,9 +225,13 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Eigenen Server verbinden](i-have-a-key.de.md)
 
 - Das sieht nicht nach einem Link oder Proxy aus. Kopieren Sie ihn noch einmal, vom ersten bis zum letzten Zeichen.
+- Das Feld ist leer. Fügen Sie den ganzen Link ein, vom ersten bis zum letzten Zeichen.
 - Die App unterstützt diese Art von Server nicht. Bitten Sie dort, wo Sie ihn bekommen haben, um einen anderen.
 - Das ist eine OpenVPN-Datei. Speichern Sie den Text als Datei mit der Endung .ovpn und wählen Sie sie auf der Seite „Internet“ unter „Ich habe eine .conf- oder .ovpn-Datei“. Dort fragt die App nach dem Passwort oder sagt, was nicht stimmt.
 - Zu viele Schlüssel auf einmal. Fügen Sie sie in Teilen hinzu oder löschen Sie überflüssige.
+- Dieser SSH-Schlüssel hat ein eigenes Passwort, das die App nicht eingeben kann. Bitten Sie um einen Schlüssel ohne Passwort.
+- Ihre Server sind gesperrt, und das System hat den Schlüssel nicht freigegeben. Entsperren Sie den Passwortspeicher des Computers und versuchen Sie es erneut. Es wurde nichts gelöscht.
+- Im System fehlt der Schlüssel für Ihre gesperrten Server. Öffnen Sie „Schlüssel vom Betriebssystem schützen lassen“: Eine Sicherung hilft weiter – oder ein Neuanfang ohne sie.
 - Das Abo wurde nicht geladen. Die bisherigen Schlüssel bleiben erhalten. Prüfen Sie die Adresse oder versuchen Sie ein anderes Netz.
 - Die Abo-Adresse muss mit https:// beginnen. Prüfen Sie sie und fügen Sie sie erneut ein.
 - Fügen Sie einen Link ein, scannen Sie einen QR-Code oder wählen Sie einen Weg ohne Server.
@@ -267,7 +272,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Laufzeit abgelaufen oder Datenvolumen aufgebraucht. Verlängern Sie beim Anbieter.
 - Zu viele Verbindungen auf einmal. Warten Sie oder schließen Sie andere Programme mit diesem Proxy.
 - Der Proxy öffnet nur Seiten ohne HTTPS. Für heutige Webseiten taugt er nicht.
-- Der Proxy verbietet diese Webseite.
+- Der Proxy verbietet diese Website.
 - Der Proxy antwortet, kommt aber selbst nicht ins Internet. Nehmen Sie einen anderen.
 - Der Proxy hat einen anderen Typ als angegeben. Löschen Sie ihn und fügen Sie die Zeile ohne http:// oder socks5:// ein.
 - Das Zertifikat des Proxys selbst stimmt nicht. Fragen Sie den Anbieter nach einer Adresse ohne Verschlüsselung.
@@ -334,7 +339,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Nach dem Neustart ist nur der Browser geschützt
 - Dieser Port bleibt für Ihren Zugang offen. Seine Antworten laufen am VPN vorbei.
 - Verbunden, aber nur für Programme, die Sie selbst einstellen
-- Verbunden, aber nur für die gewählten Webseiten
+- Verbunden, aber nur für die gewählten Websites
 - Aktivieren Sie „Ganzer Computer“. Dann läuft nichts an der Verbindung vorbei.
 - Der Browser nutzt die Verbindung gerade nicht, deshalb sehen Websites Ihre IP-Adresse. „Ganzer Computer“ schützt alle Programme.
 - Ihre Schutzeinstellungen verhindern den lokalen Zugriff. Es wurde nichts geändert.
@@ -351,7 +356,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Geschwindigkeit und Adresse prüfen](check-connection.de.md)
 
 - Eingeschaltet, ohne Server
-- Webseiten öffnen sich, sehen aber Ihre eigene Adresse
+- Websites öffnen sich, sehen aber Ihre eigene Adresse
 - Trennen: Websites sehen Ihre Adresse
 - Websites sehen jetzt Ihre echte Adresse
 - Der Weg ohne Server wurde gestoppt: Sie haben gewählt, Ihre Adresse zu verbergen
@@ -395,6 +400,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Internet nach einem VPN reparieren](fix-internet.de.md)
 
+- Die Interneteinstellungen der letzten Verbindung sind noch nicht wiederhergestellt. Stellen Sie sie erst wieder her und verbinden Sie dann erneut.
 - Prüfung oder Änderung konnte nicht abgeschlossen werden. Untersuchen Sie erneut, um erledigte Schritte rückgängig zu machen.
 - Es sind Organisationseinstellungen oder DNS-Regeln vorhanden. Fragen Sie Ihren Administrator. Hier ist nur die Untersuchung verfügbar.
 - Ein Schutz, eine Verbindung oder eine Wiederherstellung ist aktiv. Prüfen Sie VPN, Proxy und DNS in der App selbst. Hier ist nur die Untersuchung verfügbar.
@@ -424,6 +430,8 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 - Der Router hat es nicht bestätigt. Versuchen Sie es erneut in Ihrem Heimnetzwerk.
 - Eine andere Kopie der App verwendet die Einstellungen. Schließen Sie sie und versuchen Sie es erneut.
+- Die vorigen Interneteinstellungen sind noch nicht wiederhergestellt. Versuchen Sie es erneut: Das System fragt vielleicht nach dem Passwort.
+- Die App läuft im Terminal und wird auch dort entfernt: proxy-workbench unblock undo --everything
 - Das hat nicht geklappt. Versuchen Sie es erneut.
 
 <a id="dns"></a>
@@ -442,6 +450,9 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Gesperrte Websites mit einer Taste öffnen](connect.de.md)
 
 - Tor ist nicht gestartet. Installieren Sie den Tor Browser und versuchen Sie es erneut.
+- Tor läuft bereits – hier oder in einer anderen Kopie der App. Schalten Sie es dort aus und versuchen Sie es erneut.
+- Tor ist gerade nicht verbunden. Schalten Sie es ein und warten Sie, bis die Verbindung steht.
+- Diesen Teil der App gibt es für Ihren Computer nicht. Wählen Sie einen anderen Weg.
 - Diese Brücken funktionieren nicht. Holen Sie neue Brücken und fügen Sie sie vollständig ein.
 - Akzeptieren Sie zuerst die Bedingungen des Dienstes.
 - Cloudflare hat keinen Schlüssel ausgegeben. Versuchen Sie es später oder verbinden Sie sich zuerst mit einem anderen Schlüssel.
@@ -460,6 +471,8 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Einen eigenen Server einrichten](own-server.de.md)
 
 - Der Zugriff auf den Server ist gescheitert. Prüfen Sie Adresse, Benutzer, Schlüsseldatei und Fingerabdruck.
+- Der Server antwortet nicht. Prüfen Sie seine Adresse und ob er im Panel des Hosting-Anbieters eingeschaltet ist.
+- Auf diesem Computer fehlt ssh. Fügen Sie unter Windows in den optionalen Features „OpenSSH-Client“ hinzu, unter Linux installieren Sie openssh-client. Versuchen Sie es dann erneut.
 - Diese Website eignet sich nicht zur Tarnung. Wählen Sie eine andere große Website.
 - Dieser Benutzer darf den Server nicht ohne Passwort einrichten. Melden Sie sich als root an oder erlauben Sie ihm, sudo ohne Passwort zu verwenden.
 - Auf dem Server fehlt Python 3. Installieren Sie es dort mit „apt install python3“ und versuchen Sie es erneut.
@@ -478,7 +491,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 <a id="entry"></a>
 
-### Ein eigener Eingangsserver für Netze mit erlaubten Webseiten
+### Ein eigener Eingangsserver für Netze mit erlaubten Websites
 
 [Ein eigener Eingangsserver für Netze mit erlaubten Websites](own-entry-server.de.md)
 
@@ -490,7 +503,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Der Server im Land wird auf Ihren Namen gemietet. Lesen Sie das, bevor Sie bezahlen.
 - Mieten Sie den günstigsten Server und tragen Sie hier seine Adresse ein.
 - Eine Adresse aus der Liste muss nicht funktionieren. Prüfen Sie sie aus dem beschränkten Netz.
-- Der Server antwortet, aber zurzeit gibt es keine Beschränkungen. Prüfen Sie erneut, wenn nur erlaubte Webseiten laden.
+- Der Server antwortet, aber zurzeit gibt es keine Beschränkungen. Prüfen Sie erneut, wenn nur erlaubte Websites laden.
 - Der Server antwortet auch ohne Beschränkungen nicht. Prüfen Sie, ob er läuft und Port 443 offen ist.
 - Die Verbindung baut sich auf und bricht ab. Diese Adresse passt nicht.
 - Dieses Netz lässt die Adresse nicht durch. Nehmen Sie eine andere.
@@ -543,6 +556,8 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Teilen Sie Ihr Internet mit jemandem aus Ihrem Umfeld](help-relatives.de.md)
 
 - Ihr Anbieter lässt keine Verbindungen von außen zu diesem Computer zu. Versuchen Sie einen anderen Anbieter oder richten Sie einen eigenen Server ein.
+- Der Router hat keinen Zugang zu diesem Computer geöffnet. Schalten Sie dort UPnP ein oder richten Sie einen eigenen Server ein.
+- Dieser Server läuft nur auf Ihrem Computer, wie Tor oder ein Tunnel. Anderen nützt er nichts. Wählen Sie einen anderen.
 - Der Port auf diesem Computer ist belegt. Schließen Sie das Programm, das ihn nutzt, und versuchen Sie es erneut.
 - Die frühere Einladung gilt nicht mehr. Kopieren Sie sie neu und senden Sie die neue.
 - Sie haben weniger Personen zugestimmt. Für mehr beenden Sie das Teilen und prüfen Sie die Änderungen erneut: Wer jetzt verbunden ist, verliert kurz die Verbindung.
@@ -636,6 +651,11 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Wählen Sie einen gültigen Ländercode aus zwei Buchstaben.
 - Eine aktuelle signierte Serverliste konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.
 - Ein Teil der App wurde nicht geladen oder startet nicht. Prüfen Sie das Internet und versuchen Sie es noch einmal.
+- Ein Teil der App wurde nicht heruntergeladen. Was schon da ist, bleibt erhalten: Versuchen Sie es erneut, dann geht es dort weiter.
+- Eine andere Kopie der App ändert gerade die Serverliste. Schließen Sie sie oder warten Sie kurz und versuchen Sie es erneut.
+- Diesen Namen gibt es dort schon. Wählen Sie einen anderen Ordner oder einen anderen Namen.
+- Diese Datei stammt von einer neueren App-Version. Aktualisieren Sie die App und versuchen Sie es erneut.
+- Das ist nicht mehr da: Es wurde zuvor gelöscht oder verschoben.
 - Die App ließ sich von keiner Quelle herunterladen. Verbinden Sie sich zuerst oder versuchen Sie es später.
 - Die Datei ist beschädigt oder wurde unterwegs verändert. Lassen Sie sie sich erneut senden.
 - Wählen Sie zuerst eine Datei.
@@ -686,6 +706,14 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Dienst-Header müssen gültiges JSON sein.
 - Geben Sie für jeden Dienst eine URL ein.
 - Die Quelle konnte nicht gelesen werden. Prüfen Sie die Listenadresse und das Format.
+- Wählen Sie eine Quelle aus dem Katalog oder geben Sie eine Listenadresse ein.
+- Die Liste hat nicht das gewählte Format oder die Website hat es geändert. Prüfen Sie das Format der Quelle oder wählen Sie eine andere.
+- Die Adresse dieser Quelle führt woandershin. Öffnen Sie sie im Browser und tragen Sie die endgültige Listenadresse ein.
+- Diese Quelle ist mehrfach ausgefallen und pausiert kurz. Die App versucht es später von selbst wieder.
+- Die Website dieser Quelle erlaubt Programmen nicht, die Liste zu lesen. Wählen Sie eine andere Quelle.
+- Die Quelle hat nicht rechtzeitig geantwortet. Versuchen Sie es später erneut oder wählen Sie eine andere.
+- Die Website lässt diese Adresse nicht durch oder bittet um Anmeldung.
+- Die Liste ist für dieses Fenster zu lang. Speichern Sie sie als Datei auf der Ergebnisseite.
 - Clash unterstützt nur HTTP und SOCKS5. Keiner der gefundenen Proxys nutzt eines dieser Protokolle. Wählen Sie HTTP oder SOCKS5 und suchen Sie erneut.
 
 <a id="checks"></a>
@@ -725,7 +753,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - **Adresse steht auf der lokalen Sperrliste**<br>Entferne die Adresse aus der Sperrliste, wenn die Ausnahme nicht mehr nötig ist; die Sperre greift vor den Prüfungen.
 - **Adresse ist in einer DNSBL gelistet**<br>Das ist ein Adressstatus, kein Prüfungsfehler. Warte, bis der Eintrag aufgehoben wird, oder lockere den strikten Modus.
 - **Alle Prüfungen bestanden, aber nichts wurde exportiert**<br>Lockere die Exportfilter (Land, Latenz, Abfrage, Hosting) oder hebe die Sperre für diese Auswahl auf.
-- **Der Export enthält keine Adresse**<br>Prüfe die Trichterzähler: Unten wird die Stufe genannt, auf der Adressen verloren gingen.
+- **Der Export enthält keine Adresse**<br>Prüfe die Stufenzähler: Unten wird die Stufe genannt, auf der Adressen verloren gingen.
 - **Keine Adresse liegt im Prüfbereich**<br>Entferne Filter oder füge Kandidaten hinzu: Derzeit passt keine Adresse in der Sammlung.
 - **Quellen lieferten keine Kandidaten**<br>Füge eine Quelle hinzu oder aktiviere eine und starte die Erfassung erneut; bis dahin bleibt die Kandidatenliste leer.
 - **Quellen konnten nicht heruntergeladen werden**<br>Prüfe das Netzwerk und die Quell-URL; die zuletzt gültigen Quelldaten bleiben erhalten.
@@ -887,7 +915,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Gesperrte Websites mit einer Taste öffnen](connect.de.md)
 
 - Das Internet geht, aber dieses Netz sperrt alles, was wir versucht haben.
-- Bis dahin laden keine Webseiten.
+- Bis dahin laden keine Websites.
 - Es sind keine Server verfügbar und öffentliche Listen sind ausgeschaltet.
 - Die Serverlisten wurden noch nicht geladen.
 - Die eingebaute Quellenliste lässt sich nicht lesen.
@@ -938,9 +966,9 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 - In diesem Netz öffnen sich gerade nur erlaubte Seiten. Bei mobilen Daten kann es helfen, den Flugmodus einmal ein- und auszuschalten.
 - In diesem Netz öffnen sich gerade nur erlaubte Seiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause.
-- In diesem Netz laden gerade nur erlaubte Websites. Gewöhnliche Schlüssel funktionieren vielleicht nicht. Versuchen Sie die Wege unten oder ein anderes Netz.
-- In diesem Netz laden gerade nur erlaubte Webseiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Server für solche Beschränkungen.
 - Es ließ sich nicht feststellen, ob hier nur erlaubte Websites laden. Prüfen Sie die Verbindung und versuchen Sie es erneut.
+- In diesem Netz laden gerade nur erlaubte Websites. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Server für solche Beschränkungen.
+- In diesem Netz lassen sich nur erlaubte Websites öffnen.
 - In diesem Netz öffnen sich gerade nur erlaubte Seiten. Gewöhnliche Server funktionieren vielleicht nicht.
 - Für eingeschränkte Netze gibt es noch keine Reserve.
 - Es gibt noch keine Reserve. Bei doppeltem Schutz wird sie nicht automatisch gesammelt.
@@ -1066,6 +1094,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Festlegen, was durch das VPN läuft](whole-computer.de.md)
 
 - Android braucht Ihre Erlaubnis für die Verbindung.
+- This way needs your yes, and there is none now. Choose below.
 - Android hat keine Erlaubnis für das VPN erhalten. Tippen Sie noch einmal auf die Schaltfläche und stimmen Sie im Fenster von Android zu.
 - Die VPN-Berechtigung wurde nicht erteilt.
 - Android kann das VPN zum Akkusparen beenden.
@@ -1073,9 +1102,12 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Beschränkungen für Hintergrunddaten können das VPN beenden.
 - Einige Benachrichtigungen sind ausgeschaltet. Sie könnten verpassen, wenn sich der VPN-Status ändert.
 - Diese App kann nicht ohne VPN bleiben: ….
+- This app cannot be chosen: it is the VPN itself or a part of the system.
 - Die App-Auswahl ist veraltet. Der Tunnel ist angehalten. Trennen Sie die Verbindung und wählen Sie die Apps erneut aus.
 - Prüfen Sie Apps, Pool und Erlaubnis. Der Datenverkehr läuft wie gewohnt.
 - Prüfen Sie die Erlaubnis und Ihre Server.
+- Tor is switched off in the settings. Turn it on there.
+- First accept the terms of Cloudflare on the page WARP.
 - Prüfen Sie die Erlaubnis und den gespeicherten Pool.
 - Läuft über das VPN. Im Auto startet es dann vielleicht nicht.
 
@@ -1086,8 +1118,8 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Geschwindigkeit und Adresse prüfen](check-connection.de.md)
 
 - Eingeschaltet, ohne Server
-- Gewöhnliche Webseiten öffnen sich direkt und sehen Ihre Adresse, gesperrte öffnen sich nicht.
-- Gewöhnliche Websites öffnen sich direkt und sehen Ihre Adresse, gesperrte bleiben zu.
+- Gewöhnliche Websites öffnen sich direkt und sehen Ihre Adresse, gesperrte öffnen sich nicht.
+- Eingeschaltet, aber ohne Server. Daher sehen Websites Ihre Adresse.
 - Seiten sehen Ihre Adresse wieder
 - Gerade antwortet kein Server, deshalb öffnen sich Seiten ohne Server.
 - Der Server, der jetzt funktioniert, hat dieselbe Adresse wie dieses Handy.

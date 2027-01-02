@@ -558,7 +558,8 @@
     <string name="update_loading_start">Tətbiq yüklənir…</string>
     <string name="update_mirror">Layihənin saytı açılmasa, başqa yükləmə ünvanı</string>
     <string name="update_fallback">Ehtiyat yükləmə yerləri</string>
-    <string name="update_fallback_hint">GitHub cavab verməsə, GitHub raw, jsDelivr, proxyworkbench.com və daxil etdiyiniz ünvanı yoxlayır. VPN olmadan bu saytlar IP ünvanınızı görə bilər; imzalar və yoxlama cəmləri hər yerdə yoxlanılır.</string>
+    <string name="update_fallback_hint">GitHub cavab verməsə, GitHub raw, jsDelivr və daxil etdiyiniz ünvanı yoxlayır. VPN olmadan bu saytlar IP ünvanınızı görə bilər; imzalar və yoxlama cəmləri hər yerdə yoxlanılır.</string>
+    <string name="update_fallback_github_only">Hələlik yeniləmələr yalnız GitHub-dadır.</string>
     <string name="update_new_ready">Yeni versiya hazırdır</string>
     <string name="update_no_installer">Android quraşdırıcını açmadı. Yenidən cəhd edin və ya tətbiqi fayldan quraşdırın.</string>
     <string name="update_none">Sizdəki versiyadan yenisi yoxdur.</string>

@@ -135,6 +135,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 - Le serveur précédent ne répond pas ou ne convient pas. La connexion reste inchangée.
 - Aucun serveur n’a répondu. Essayez un autre pays ou changez de réseau.
+- Aucun serveur de ce pays ne fonctionne actuellement. Choisissez un autre pays.
 - Le serveur ne fonctionne pas pour l’instant. Vérifiez plus tard ou prenez-en un autre.
 - Le serveur ne répond pas. Ce réseau le bloque peut-être. Choisissez-en un autre.
 - Le serveur a refusé la connexion. Il est sans doute éteint. Choisissez-en un autre.
@@ -224,9 +225,13 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 [Connecter son serveur](i-have-a-key.fr.md)
 
 - Cela ne ressemble ni à un lien ni à un proxy. Recopiez-le, de la première à la dernière lettre.
+- Le champ est vide. Collez-y le lien en entier, de la première à la dernière lettre.
 - L’application ne prend pas en charge ce type de serveur. Demandez-en un autre à la personne qui vous l’a donné.
 - C’est un fichier OpenVPN. Enregistrez le texte dans un fichier finissant par .ovpn, puis choisissez-le sur la page Internet, bouton « J’ai un fichier .conf ou .ovpn ». L’application y demandera le mot de passe ou dira ce qui ne va pas.
 - Trop de clés à la fois. Ajoutez-les par parties ou supprimez celles en trop.
+- Cette clé SSH a son propre mot de passe, et l’application ne peut pas le saisir. Demandez une clé sans mot de passe.
+- Vos serveurs sont verrouillés et le système n’a pas donné la clé. Déverrouillez le trousseau du système et réessayez. Rien n’a été supprimé.
+- Le système n’a plus la clé qui protège vos serveurs. Ouvrez la page du trousseau : une sauvegarde peut vous aider, ou repartez de zéro sans eux.
 - L’abonnement ne s’est pas chargé. Vos clés précédentes sont conservées. Vérifiez l’adresse ou essayez depuis un autre réseau.
 - L’adresse de l’abonnement doit commencer par https://. Vérifiez-la et collez-la de nouveau.
 - Ajoutez d’abord un serveur ou choisissez une solution sans serveur.
@@ -395,6 +400,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Rétablir Internet après un VPN](fix-internet.fr.md)
 
+- Les réglages internet de la dernière connexion ne sont pas encore rétablis. Rétablissez-les d’abord, puis reconnectez-vous.
 - La vérification ou la modification n’a pas pu se terminer. Examinez à nouveau pour annuler les étapes déjà effectuées.
 - Des réglages d’organisation ou des règles DNS sont présents. Demandez à votre administrateur. Examen uniquement.
 - Une protection, une connexion ou une récupération est active. Vérifiez les commandes VPN, proxy et DNS de l’application. Examen uniquement.
@@ -424,6 +430,8 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 - Le routeur n’a pas confirmé l’opération. Réessayez depuis votre réseau domestique.
 - Une autre copie de l’application utilise les réglages. Fermez-la et réessayez.
+- Les anciens réglages internet ne sont pas encore rétablis. Réessayez : le système peut vous demander le mot de passe.
+- L’application tourne depuis le terminal ; supprimez-la donc par la commande : proxy-workbench unblock undo --everything
 - Échec. Réessayez.
 
 <a id="dns"></a>
@@ -442,6 +450,9 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 [Ouvrir les sites bloqués en appuyant sur un bouton](connect.fr.md)
 
 - Tor n’a pas démarré. Installez Tor Browser et réessayez.
+- Tor tourne déjà, ici ou dans une autre copie de l’application. Désactivez-le d’abord, puis réessayez.
+- Tor n’est pas connecté pour l’instant. Activez-le et attendez qu’il se connecte.
+- Cette partie de l’application n’existe pas pour votre ordinateur. Choisissez une autre méthode.
 - Ces ponts ne fonctionnent pas. Demandez-en d’autres et collez-les en entier.
 - Acceptez d’abord les conditions du service.
 - Cloudflare a refusé de donner une clé. Réessayez plus tard ou connectez-vous d’abord avec une autre clé.
@@ -460,6 +471,8 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 [Configurer votre propre serveur](own-server.fr.md)
 
 - Impossible de travailler avec le serveur. Vérifiez l’adresse, l’utilisateur, le fichier de clé et l’empreinte.
+- Le serveur ne répond pas. Vérifiez son adresse et assurez-vous qu’il est allumé dans le panneau de votre hébergeur.
+- Cet ordinateur n’a pas le programme ssh. Sous Windows, ajoutez « Client OpenSSH » dans les fonctionnalités facultatives ; sous Linux, installez openssh-client. Réessayez ensuite.
 - Ce site de couverture ne convient pas. Choisissez un autre grand site.
 - Cet utilisateur ne peut pas configurer le serveur sans mot de passe. Connectez-vous en tant que root ou autorisez l’utilisation de sudo sans mot de passe pour ce compte.
 - Python 3 manque sur le serveur. Installez-le avec « apt install python3 » et réessayez.
@@ -543,6 +556,8 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 [Partager votre internet avec un proche](help-relatives.fr.md)
 
 - Votre fournisseur ne permet pas de se connecter à cet ordinateur de l’extérieur. Essayez un autre fournisseur ou configurez votre propre serveur.
+- Le routeur n’a pas ouvert l’accès à cet ordinateur. Activez UPnP dans ses réglages ou configurez votre propre serveur.
+- Ce serveur ne fonctionne que sur votre ordinateur, comme Tor ou un tunnel. Il ne servira pas aux autres. Choisissez-en un autre.
 - Le port est occupé sur cet ordinateur. Fermez le programme qui l’utilise et réessayez.
 - L’ancienne invitation ne fonctionne plus. Copiez-la de nouveau et envoyez la nouvelle.
 - Vous avez accepté moins de personnes. Pour en inviter plus, arrêtez le partage et revoyez les changements : ceux qui sont connectés seront coupés un moment.
@@ -636,6 +651,11 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Choisissez un code pays valide à deux lettres.
 - Impossible de charger une liste signée de serveurs récents. Vérifiez votre connexion et réessayez.
 - Un élément de l’application n’a pas été téléchargé ou ne démarre pas. Vérifiez internet et réessayez.
+- Un élément de l’application n’a pas fini de se télécharger. Ce qui est déjà arrivé est conservé : réessayez pour reprendre le téléchargement.
+- Une autre copie de l’application modifie la liste des serveurs en ce moment. Fermez-la ou patientez un instant, puis réessayez.
+- Un élément porte déjà ce nom ici. Choisissez un autre dossier ou un autre nom.
+- Ce fichier a été créé par une version plus récente de l’application. Mettez-la à jour et réessayez.
+- Cet élément n’est plus là : il a déjà été supprimé ou déplacé.
 - L’application n’a pu être téléchargée d’aucune source. Connectez-vous d’abord ou réessayez plus tard.
 - Le fichier est abîmé ou a été modifié en route. Demandez qu’on vous le redonne.
 - Choisissez d’abord un fichier.
@@ -686,6 +706,14 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Les en-têtes du service doivent être un JSON valide.
 - Saisissez une URL pour chaque service.
 - Impossible de lire la source. Vérifiez l’adresse et le format de la liste.
+- Choisissez une source dans le catalogue ou saisissez l’adresse d’une liste.
+- La liste n’a pas le format choisi ou le site l’a modifié. Vérifiez le format de la source ou choisissez-en une autre.
+- L’adresse de cette source redirige ailleurs. Ouvrez-la dans un navigateur et saisissez l’adresse finale de la liste.
+- Cette source a échoué plusieurs fois et est en pause. L’application réessaiera toute seule plus tard.
+- Le site de cette source n’autorise pas les programmes à lire la liste. Choisissez une autre source.
+- La source n’a pas répondu à temps. Réessayez plus tard ou choisissez-en une autre.
+- Le site n’accepte pas cette adresse ou vous demande de vous connecter.
+- La liste est trop longue pour cette fenêtre. Enregistrez-la dans un fichier sur la page des résultats.
 - Clash ne prend en charge que HTTP et SOCKS5, et aucun des proxys trouvés n’utilise l’un de ces protocoles. Choisissez HTTP ou SOCKS5, puis relancez la recherche.
 
 <a id="checks"></a>
@@ -715,7 +743,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - **Échec de la vérification JSON**<br>Vérifiez le format JSON et les règles concernant les champs obligatoires.
 - **Le texte de la réponse ne correspond pas à la règle**<br>La cible a servi un contenu différent. Mettez à jour l’assertion ou choisissez une autre cible.
 - **Le hachage de la réponse ne correspond pas**<br>Le contenu a changé ou a été remplacé. Actualisez le hachage attendu si c’est voulu.
-- **L’écran de réputation n’a rendu aucun verdict**<br>Le DNSBL était indisponible ou a renvoyé une erreur. Le verdict reste inconnu ; l’adresse n’est pas déclarée mauvaise.
+- **Le filtrage de réputation n’a rendu aucun verdict**<br>Le DNSBL était indisponible ou a renvoyé une erreur. Le verdict reste inconnu ; l’adresse n’est pas déclarée mauvaise.
 - **Aucune zone DNSBL configurée**<br>Configurez des zones DNSBL dans le profil ou désactivez le mode de réputation strict.
 - **Le proxy a rejeté les identifiants**<br>Vérifiez l’identifiant et le mot de passe d’accès, puis changez-les : un ancien résultat de vérification n’est pas conservé.
 - **Le coffre-fort des secrets est verrouillé**<br>Déverrouillez le coffre-fort dans l’application et réessayez : sans accès, aucun mot de passe ne sera renseigné.
@@ -723,10 +751,10 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - **Budget épuisé**<br>Augmentez le budget de requêtes, d’octets ou de temps, ou réduisez la taille de la tâche.
 - **L’adresse est hors du périmètre de vérification**<br>Assouplissez les filtres (pays, protocole, hébergement) ou ajoutez l’adresse à la collection appropriée.
 - **L’adresse figure sur la liste locale de refus**<br>Retirez l’adresse de la liste de refus si l’exception n’est plus nécessaire ; le refus s’applique avant les sondes.
-- **L’adresse figure dans un DNSBL**<br>Il s’agit de l’état de l’adresse, pas d’un échec de vérification. Attendez la levée de l’inscription ou assouplissez le mode strict.
+- **L’adresse figure dans un DNSBL**<br>Il s’agit de l’état de l’adresse, pas d’un échec de vérification. Attendez le retrait de la liste ou assouplissez le mode strict.
 - **Toutes les vérifications ont réussi, mais rien n’a été exporté**<br>Assouplissez les filtres d’exportation (pays, latence, requête, hébergement) ou retirez le refus pour cette sélection.
 - **L’exportation ne contient aucune adresse**<br>Consultez les compteurs du parcours : l’étape à laquelle les adresses ont été perdues est indiquée ci-dessous.
-- **Aucune adresse ne se trouve dans le périmètre de vérification**<br>Supprimez des filtres ou ajoutez des candidates : actuellement, aucune adresse de la collection ne correspond.
+- **Aucune adresse ne se trouve dans le périmètre de vérification**<br>Supprimez des filtres ou ajoutez des candidats : actuellement, aucune adresse de la collection ne correspond.
 - **Les sources n’ont fourni aucun candidat**<br>Ajoutez ou activez une source, puis relancez la collecte ; la liste de candidats restera vide jusque-là.
 - **Impossible de télécharger les sources**<br>Vérifiez le réseau et l’URL de la source ; les dernières données valides sont conservées.
 - **La source a répondu sans adresse**<br>Le format de réponse a changé ou la liste a été retirée. Mettez à jour l’adaptateur de source.
@@ -738,7 +766,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - **La source n’est pas en UTF-8**<br>Réencodez la source ou utilisez l’adaptateur de texte qui détecte les adresses dans n’importe quel encodage.
 - **Cet appareil n’a pas de réseau**<br>Reconnectez le réseau et réessayez. Aucune adresse n’est déclarée mauvaise : c’est le réseau ici qui était hors service, pas l’adresse distante.
 - **Cet appareil ne peut pas résoudre les noms**<br>Vérifiez les paramètres DNS et le VPN : sans résolution de noms, rien ne peut être mesuré.
-- **La cible est hors service pour toutes les adresses**<br>Changez de cible ou réessayez plus tard. Ce n’est pas une erreur d’adresse et cela ne doit pas dégrader leur réputation.
+- **La cible est hors service pour toutes les adresses**<br>Changez de cible ou réessayez plus tard. Ce n’est pas une erreur d’adresse et cela ne doit pas dégrader sa réputation.
 - **Résultat expiré**<br>Relancez la vérification ou augmentez max-age dans la révision du profil si cela est acceptable.
 - **L’heure de mesure est inconnue**<br>Une ligne sans heure de mesure ne prouve rien. Mesurez-la à nouveau.
 - **L’heure de mesure est dans le futur**<br>Vérifiez l’horloge de l’appareil. Une heure suspecte ne prolonge pas la durée de vie de la ligne.
@@ -762,7 +790,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - **Le coffre-fort des secrets est verrouillé**<br>Déverrouillez le coffre-fort et réessayez : sans accès, aucun mot de passe n’est renseigné et l’adresse ne peut pas réussir.
 - **Aucun identifiant fourni**<br>Configurez l’accès pour l’adresse : sans identifiant ni mot de passe, un proxy avec authentification ne peut pas réussir.
 - **Fichier ou source non reconnu**<br>Vérifiez le format : TXT, CSV, JSON ou URI. La ligne en échec apparaît dans le rapport d’importation.
-- **Le pool est vide**<br>Le manque est indiqué avec un nombre et une raison. Le recours direct est interdit : réapprovisionnez à partir de la réserve et des sources.
+- **Le pool est vide**<br>Le manque est indiqué avec un nombre et une raison. Le repli direct est interdit : réapprovisionnez à partir de la réserve et des sources.
 
 <a id="window"></a>
 
@@ -1065,6 +1093,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 [Choisir ce qui passe par le VPN](whole-computer.fr.md)
 
 - Android a besoin de votre autorisation pour se connecter.
+- This way needs your yes, and there is none now. Choose below.
 - Android n’a pas reçu l’autorisation du VPN. Appuyez de nouveau sur le bouton et acceptez dans la fenêtre d’Android.
 - L’autorisation d’utiliser le VPN n’a pas été accordée.
 - Android peut arrêter le VPN pour économiser la batterie.
@@ -1072,9 +1101,12 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - La limite des données en arrière-plan peut arrêter le VPN.
 - Certaines notifications sont désactivées. Vous risquez de manquer un changement d’état du VPN.
 - Cette application ne peut pas rester hors du VPN : ….
+- This app cannot be chosen: it is the VPN itself or a part of the system.
 - Le choix des applications n’est plus à jour. Le tunnel est en pause. Déconnectez-vous et choisissez de nouveau.
 - Vérifiez les applications, le groupe et l’autorisation. Le trafic passe comme d’habitude.
 - Vérifiez l’autorisation et vos serveurs.
+- Tor is switched off in the settings. Turn it on there.
+- First accept the terms of Cloudflare on the page WARP.
 - Vérifiez l’autorisation et le groupe enregistré.
 - Passe par le VPN. Il peut ne pas démarrer dans la voiture.
 

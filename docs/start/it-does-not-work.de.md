@@ -97,7 +97,7 @@ Sie müssen nichts tun: Die App wählt einen anderen Server<br>[Geschwindigkeit 
 <details markdown="1">
 <summary>Eine Seite öffnet sich nicht?</summary>
 
-Die Verbindung läuft schon. Laden Sie die Seite neu.<br>[Eine Webseite oder ein Messenger lässt sich nicht öffnen](site-does-not-open.de.md)
+Die Verbindung läuft schon. Laden Sie die Seite neu.<br>[Eine Website oder ein Messenger lässt sich nicht öffnen](site-does-not-open.de.md)
 
 </details>
 
@@ -205,7 +205,7 @@ Android hat keine Erlaubnis für das VPN erhalten. Tippen Sie noch einmal auf di
 <details markdown="1">
 <summary>Eine Seite öffnet sich nicht?</summary>
 
-Die Verbindung läuft schon. Laden Sie die Seite neu.<br>[Eine Webseite oder ein Messenger lässt sich nicht öffnen](site-does-not-open.de.md)
+Die Verbindung läuft schon. Laden Sie die Seite neu.<br>[Eine Website oder ein Messenger lässt sich nicht öffnen](site-does-not-open.de.md)
 
 </details>
 

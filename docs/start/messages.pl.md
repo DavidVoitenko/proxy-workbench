@@ -135,6 +135,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 - Poprzedni serwer nie odpowiada lub nie pasuje. Połączenie zostało bez zmian.
 - Żaden serwer nie odpowiedział. Spróbuj innego kraju lub zmień sieć.
+- W tym kraju nie działa teraz żaden serwer. Wybierz inny kraj.
 - Serwer teraz nie działa. Sprawdź później lub wybierz inny.
 - Serwer nie odpowiada. Być może blokuje go ta sieć. Wybierz inny.
 - Serwer odrzucił połączenie. Pewnie jest wyłączony. Wybierz inny.
@@ -224,9 +225,13 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 [Podłącz własny serwer](i-have-a-key.pl.md)
 
 - To nie wygląda na link ani proxy. Skopiuj jeszcze raz, od pierwszej do ostatniej litery.
+- Pole jest puste. Wklej tam cały link, od pierwszej do ostatniej litery.
 - Aplikacja nie obsługuje takiego serwera. Poproś osobę, która go udostępniła, o inny serwer.
 - To jest plik OpenVPN. Zapisz tekst jako plik z rozszerzeniem .ovpn i wybierz go na stronie Internet, przycisk „Mam plik .conf lub .ovpn”. Tam aplikacja poprosi o hasło lub wskaże, co jest nie tak.
 - Za dużo kluczy naraz. Dodaj je partiami lub usuń zbędne.
+- Ten klucz SSH ma własne hasło, a aplikacja nie może go wpisać. Poproś o klucz bez hasła.
+- Twoje serwery są zablokowane, a system nie wydał klucza. Odblokuj magazyn haseł komputera i spróbuj ponownie. Nic nie zostało usunięte.
+- System nie ma już klucza do magazynu Twoich serwerów. Otwórz stronę „Chroń klucze w magazynie systemowym”: pomoże kopia zapasowa albo start od nowa bez nich.
 - Subskrypcja się nie wczytała. Poprzednie klucze zostały zachowane. Sprawdź adres lub spróbuj z innej sieci.
 - Adres subskrypcji musi zaczynać się od https://. Sprawdź go i wklej ponownie.
 - Najpierw dodaj serwer lub wybierz sposób bez niego.
@@ -395,6 +400,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Napraw internet po VPN](fix-internet.pl.md)
 
+- Poprzednie ustawienia internetu jeszcze nie wróciły. Najpierw je przywróć, a potem połącz się ponownie.
 - Nie udało się dokończyć sprawdzania albo zmiany. Sprawdź ponownie, aby cofnąć wykonane kroki.
 - Wykryto ustawienia organizacji lub reguły DNS. Zapytaj administratora. Dostępne jest tylko sprawdzanie.
 - Aktywna jest ochrona, połączenie albo przywracanie. Sprawdź stan VPN, proxy i DNS w samej aplikacji. Dostępne jest tylko sprawdzanie.
@@ -424,6 +430,8 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 - Router tego nie potwierdził. Spróbuj ponownie w sieci domowej.
 - Inna kopia aplikacji korzysta z ustawień. Zamknij ją i spróbuj ponownie.
+- Poprzednie ustawienia internetu jeszcze nie wróciły. Spróbuj ponownie: system może poprosić o hasło.
+- Aplikacja działa w terminalu, więc tam też ją usuń: proxy-workbench unblock undo --everything
 - Nie udało się. Spróbuj ponownie.
 
 <a id="dns"></a>
@@ -442,6 +450,9 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 [Otwórz zablokowane strony jednym przyciskiem](connect.pl.md)
 
 - Tor się nie uruchomił. Zainstaluj Tor Browser i spróbuj ponownie.
+- Tor już działa — tutaj albo w innej kopii aplikacji. Wyłącz go tam i spróbuj ponownie.
+- Tor nie jest teraz połączony. Włącz go i poczekaj, aż się połączy.
+- Tej części aplikacji nie ma dla Twojego komputera. Wybierz inny sposób.
 - Te mostki nie działają. Zdobądź nowe i wklej je w całości.
 - Najpierw zaakceptuj warunki usługi.
 - Cloudflare odmówił wydania klucza. Spróbuj później lub najpierw połącz się innym kluczem.
@@ -460,6 +471,8 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 [Skonfiguruj własny serwer](own-server.pl.md)
 
 - Nie udało się połączyć z serwerem. Sprawdź adres, użytkownika, plik klucza i odcisk.
+- Serwer nie odpowiada. Sprawdź jego adres i upewnij się w panelu hostingu, że jest włączony.
+- Na tym komputerze brakuje programu ssh. W Windows dodaj „Klient OpenSSH” w funkcjach opcjonalnych, a w systemie Linux zainstaluj openssh-client. Potem spróbuj ponownie.
 - Ta strona maskująca się nie nadaje. Wybierz inną dużą stronę.
 - Ten użytkownik nie może skonfigurować serwera bez podawania hasła. Zaloguj się jako root albo zezwól temu użytkownikowi na używanie sudo bez hasła.
 - Na serwerze nie ma Pythona 3. Zainstaluj go tam poleceniem „apt install python3” i spróbuj ponownie.
@@ -543,6 +556,8 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 [Udostępnij internet komuś bliskiemu](help-relatives.pl.md)
 
 - Twój dostawca nie pozwala łączyć się z tym komputerem z zewnątrz. Spróbuj innego dostawcy lub skonfiguruj własny serwer.
+- Router nie otworzył dostępu do tego komputera. Włącz UPnP w jego ustawieniach albo skonfiguruj własny serwer.
+- Ten serwer działa tylko na Twoim komputerze, na przykład Tor albo tunel. Innym się nie przyda. Wybierz inny.
 - Port na tym komputerze jest zajęty. Zamknij program, który go używa, i spróbuj ponownie.
 - Poprzednie zaproszenie już nie działa. Skopiuj i wyślij nowe.
 - Zgoda dotyczyła mniejszej liczby osób. Aby zaprosić więcej, przestań udostępniać i ponownie przejrzyj zmiany: osoby połączone teraz na chwilę stracą połączenie.
@@ -636,6 +651,11 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Wybierz poprawny dwuliterowy kod kraju.
 - Nie udało się pobrać świeżej podpisanej listy serwerów. Sprawdź połączenie i spróbuj ponownie.
 - Część aplikacji nie pobrała się lub się nie uruchamia. Sprawdź internet i spróbuj ponownie.
+- Część aplikacji nie pobrała się do końca. To, co już przyszło, zostało zapisane: spróbuj ponownie, a pobieranie ruszy od tego miejsca.
+- Listę serwerów zmienia teraz inna kopia aplikacji. Zamknij ją albo chwilę poczekaj i spróbuj ponownie.
+- Istnieje już element o takiej nazwie. Wybierz inny folder albo inną nazwę.
+- Ten plik utworzyła nowsza wersja aplikacji. Zaktualizuj ją i spróbuj ponownie.
+- Tego już tu nie ma: zostało wcześniej usunięte lub przeniesione.
 - Nie udało się pobrać aplikacji z żadnego źródła. Najpierw się połącz lub spróbuj później.
 - Plik jest uszkodzony lub zmieniono go po drodze. Poproś o niego ponownie.
 - Najpierw wybierz plik.
@@ -686,6 +706,14 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Nagłówki usługi muszą być poprawnym JSON.
 - Podaj URL dla każdej usługi.
 - Nie udało się odczytać źródła. Sprawdź adres i format listy.
+- Wybierz źródło z katalogu albo wpisz adres listy.
+- Lista nie ma wybranego formatu albo strona go zmieniła. Sprawdź format źródła lub wybierz inne.
+- Adres tego źródła prowadzi w inne miejsce. Otwórz go w przeglądarce i wpisz końcowy adres listy.
+- To źródło kilka razy nie odpowiedziało i chwilę odpoczywa. Aplikacja spróbuje ponownie później.
+- Strona tego źródła nie pozwala programom pobierać listy. Wybierz inne źródło.
+- Źródło nie odpowiedziało na czas. Spróbuj ponownie później lub wybierz inne.
+- Strona nie wpuszcza tego adresu albo prosi o zalogowanie.
+- Lista jest za długa dla tego okna. Zapisz ją jako plik na stronie z wynikami.
 - Clash obsługuje tylko HTTP i SOCKS5, a żaden ze znalezionych serwerów proxy nie korzysta z tych protokołów. Wybierz HTTP lub SOCKS5 i wyszukaj ponownie.
 
 <a id="checks"></a>
@@ -694,7 +722,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Sprawdź własną listę proxy](check-my-list.pl.md)
 
-- **Nie udało się rozpoznać nazwy na adres**<br>Sprawdź DNS i format nazwy: bez rekordu A/AAAA adres nie jest mierzony.
+- **Nie udało się zamienić nazwy na adres**<br>Sprawdź DNS i format nazwy: bez rekordu A/AAAA adres nie jest mierzony.
 - **Serwer DNS nie odpowiedział na czas**<br>Spróbuj później lub zmień resolver: zbyt wiele równoległych zapytań przeciąża DNS.
 - **Adres nie przyjmuje połączeń**<br>Sprawdź, czy port jest otwarty i czy dostawca lub sieć nie blokuje adresu.
 - **Brak odpowiedzi podczas łączenia**<br>Zwiększ limit czasu połączenia lub zmniejsz partię adresów; port może być filtrowany.
@@ -713,7 +741,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - **Odpowiedź mniejsza niż minimalny rozmiar**<br>Porównaj minimalny rozmiar ze zwykłą odpowiedzią celu.
 - **Nieoczekiwany typ zawartości**<br>Sprawdź oczekiwany Content-Type. Cel mógł zwrócić stronę błędu.
 - **Sprawdzenie JSON nie powiodło się**<br>Sprawdź format JSON i reguły dotyczące wymaganych pól.
-- **Tekst odpowiedzi nie pasuje do reguły**<br>Cel udostępnił inną zawartość. Zaktualizuj asercję lub wybierz inny cel.
+- **Tekst odpowiedzi nie pasuje do reguły**<br>Cel zwrócił inną zawartość. Zaktualizuj regułę lub wybierz inny cel.
 - **Skrót odpowiedzi jest niezgodny**<br>Zawartość zmieniła się lub została podmieniona. Zaktualizuj oczekiwany skrót, jeśli to zamierzone.
 - **Brak werdyktu z kontroli reputacji**<br>DNSBL był niedostępny lub zwrócił błąd. Werdykt pozostaje nieznany; adres nie jest oznaczany jako zły.
 - **Nie skonfigurowano stref DNSBL**<br>Skonfiguruj strefy DNSBL w profilu lub wyłącz ścisły tryb reputacji.
@@ -725,7 +753,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - **Adres znajduje się na lokalnej liście blokowanych**<br>Usuń adres z listy blokowanych, jeśli wyjątek nie jest już potrzebny; blokada działa przed sondami.
 - **Adres znajduje się na liście DNSBL**<br>To stan adresu, a nie błąd kontroli. Poczekaj na usunięcie wpisu lub złagodź ścisły tryb.
 - **Wszystko przeszło kontrolę, ale nic nie trafiło do eksportu**<br>Złagodź filtry eksportu (kraj, opóźnienie, zapytanie, hosting) lub usuń blokadę dla tego wyboru.
-- **Eksport nie zawiera żadnego adresu**<br>Sprawdź liczniki lejka: poniżej wskazano etap, na którym odpadły adresy.
+- **Eksport nie zawiera żadnego adresu**<br>Sprawdź liczniki etapów: poniżej wskazano etap, na którym odpadły adresy.
 - **Żaden adres nie mieści się w zakresie kontroli**<br>Usuń filtry lub dodaj kandydatów: obecnie żaden adres w kolekcji nie pasuje.
 - **Źródła nie dostarczyły kandydatów**<br>Dodaj lub włącz źródło i ponów pobieranie; lista kandydatów pozostanie pusta do tego czasu.
 - **Nie udało się pobrać źródeł**<br>Sprawdź sieć i URL źródła; ostatnie poprawne dane źródła są zachowane.
@@ -747,8 +775,8 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - **Nieznana wersja programu**<br>Zapisz wersję ręcznie (proxy-workbench --version) i dołącz ją do raportu.
 - **Nieznana wersja schematu bazy danych**<br>Sprawdź, czy bazę otwarto w tej samej wersji programu i czy nie edytują jej inne narzędzia.
 - **Zakres kontroli nie jest przypięty**<br>Przypnij kolekcję, profil i rewizję: bez nich nie da się objaśnić ani powtórzyć wyniku.
-- **Brak profilu do odtworzenia pomiaru**<br>Przekaż konfigurację profilu; w przeciwnym razie cel, limity czasu i asercje są nieznane.
-- **Wiersz nie zawiera próbek**<br>Do uczciwego odtworzenia pomiaru wymagana jest lista próbek (status i kod dla każdej próby).
+- **Brak profilu do odtworzenia pomiaru**<br>Przekaż konfigurację profilu; w przeciwnym razie cel, limity czasu i warunki są nieznane.
+- **Wiersz nie zawiera próbek**<br>Do rzetelnego odtworzenia pomiaru wymagana jest lista próbek (status i kod dla każdej próby).
 - **Klucz lub klient przekroczył limit szybkości żądań**<br>Odczekaj czas Retry-After i zmniejsz tempo żądań do API.
 - **Wyczerpano budżet zadania**<br>Zwiększ limit żądań, bajtów lub czasu. Zerowy budżet zatrzymuje przebieg bez omijania zasad.
 - **Osiągnięto limit współbieżności**<br>Zmniejsz liczbę równoległych kontroli lub zwiększ limit, jeśli maszyna sobie z tym poradzi.
@@ -1065,6 +1093,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 [Wybierz, co przechodzi przez VPN](whole-computer.pl.md)
 
 - Android potrzebuje Twojej zgody na połączenie.
+- This way needs your yes, and there is none now. Choose below.
 - Android nie dostał zgody na VPN. Dotknij przycisku jeszcze raz i zgódź się w oknie Androida.
 - Nie udzielono zgody na VPN.
 - Android może zatrzymać VPN, aby oszczędzać baterię.
@@ -1072,9 +1101,12 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Ograniczenia danych w tle mogą zatrzymać VPN.
 - Część powiadomień jest wyłączona. Możesz przegapić zmianę stanu VPN.
 - Tej aplikacji nie można zostawić bez VPN: ….
+- This app cannot be chosen: it is the VPN itself or a part of the system.
 - Wybór aplikacji jest nieaktualny. Tunel jest wstrzymany. Rozłącz się i wybierz ponownie.
 - Sprawdź aplikacje, pulę i zgodę. Ruch idzie jak zwykle.
 - Sprawdź zgodę i swoje serwery.
+- Tor is switched off in the settings. Turn it on there.
+- First accept the terms of Cloudflare on the page WARP.
 - Sprawdź zgodę i zapisaną pulę.
 - Działa przez VPN. W samochodzie może się nie uruchomić.
 
