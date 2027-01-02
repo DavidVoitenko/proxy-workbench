@@ -545,7 +545,7 @@ def stranger():
 def on_windows(program, archive):
     """The administrator of the machine: gives the account its "Yes" and looks at what it cannot see."""
     import windows_login as login
-    administrator = Administrator([str(program)])
+    administrator = Administrator([str(program), '--wireguard-guard', 'device'])
     with split_tun.Machine() as machine:
         account = login.create_account(machine)
         folder = login.stage(machine, account)

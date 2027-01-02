@@ -36,6 +36,7 @@ Bundled destinations come from [source-catalog.json](../proxy_workbench/source-c
 - Personal proxies: `personal.sqlite3` (addresses and metadata; passwords go to the OS vault) or the optional encrypted `personal.pwv`.
 - Gateway password: `gateway-password.json` (readable only by your account; excluded from exports).
 - One-time star prompt counter: `project-sign.json` (deleted after the single prompt; never sent).
+- Helper for the whole computer, only if you allowed it: a copy of the app in a folder of the administrator, and a note with the number of your account, the version and a checksum. No servers, sites or keys. **Ask me every time again** or **Remove everything from this computer** [takes it away](start/whole-computer.md).
 - Cleanup: `clear-data --yes` removes the main database, runtime reports and exports while keeping settings, denylist, personal entries, annotations, backups and browser storage.
 
 For every optional file, cache, HAR review, local listener, and diagnostic artifact, see the [Technical privacy reference](privacy-technical.md).
