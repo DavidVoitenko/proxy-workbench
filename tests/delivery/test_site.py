@@ -101,7 +101,7 @@ class SiteSources(unittest.TestCase):
                 self.assertEqual(shape(core), english)
                 for trail, text in texts(core):
                     self.assertTrue(isinstance(text, str) and text.strip(), trail)
-                    self.assertLessEqual(set(re.findall(r'\{\w+\}', text)), {'{version}', '{sources}', '{n}', '{file}', '{system}'}, trail)
+                    self.assertLessEqual(set(re.findall(r'\{\w+\}', text)), {'{version}', '{sources}', '{n}', '{file}', '{system}', '{date}'}, trail)
                 if 'opens' in data:
                     self.assertEqual(shape(data['opens']), opens_shape)
                     for trail, text in texts(data['opens']):

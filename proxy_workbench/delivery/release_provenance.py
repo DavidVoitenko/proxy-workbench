@@ -66,12 +66,15 @@ LINUX_ARCHES = ('x86_64', 'arm64')
 # Programs of its own for Windows on Arm. Before 4.8.0 such a computer ran the x64 ones.
 WINDOWS_ARM = 'windows-arm64'
 WINDOWS_ARM_MIN_VERSION = (4, 8, 0)
+# The same Linux program as a package for Debian, Ubuntu, Mint and Kali and one for Fedora and openSUSE.
+LINUX_PACKAGES_MIN_VERSION = (4, 8, 0)
 BASE_PLATFORMS = ('windows-x64', 'macos-arm64', 'macos-x86_64', 'linux')
 PLATFORMS = (*BASE_PLATFORMS, ANDROID_PLATFORM, *ANDROID_MORE, WINDOWS_ARM)
 # A future package may have any plain file name, never a path or an option.
 _NEW_ASSET = re.compile(r'[A-Za-z0-9_][A-Za-z0-9._-]{0,199}')
-# Since 4.6.0 a person attaches the package for routers after SHA256SUMS is finished, with a checksum of its own.
-_BY_HAND = re.compile(r'luci-app-proxy-workbench_([0-9.]{5,29})-r[0-9]{1,9}_all\.ipk(?:\.sha256)?')
+# Since 4.6.0 a person attaches the package for routers after SHA256SUMS is finished, with a checksum of its own. The one
+# for OpenWrt 25 has another ending and no word about the processor.
+_BY_HAND = re.compile(r'luci-app-proxy-workbench(?:_([0-9.]{5,29})-r[0-9]{1,9}_all\.ipk|-([0-9.]{5,29})-r[0-9]{1,9}\.apk)(?:\.sha256)?')
 
 
 def _numbers(tag):
@@ -106,6 +109,11 @@ def includes_windows_arm(tag):
     return _stable_since(tag, WINDOWS_ARM_MIN_VERSION)
 
 
+def includes_linux_packages(tag):
+    """Stable releases with a .deb and an .rpm for each processor."""
+    return _stable_since(tag, LINUX_PACKAGES_MIN_VERSION)
+
+
 def _newer_than_installed(tag):
     try:
         return _numbers(tag)[0] > _numbers('v' + PRODUCT_VERSION)[0]
@@ -119,7 +127,7 @@ def _by_hand(tag, name, uploader):
     The index does not name it, so it takes no part in the comparison. It is never selected, fetched or vouched for.
     """
     match = isinstance(name, str) and _BY_HAND.fullmatch(name)
-    return bool(match and 'v' + match[1] == tag
+    return bool(match and 'v' + (match[1] or match[2]) == tag
                 and not (isinstance(uploader, dict) and uploader.get('login') == 'github-actions[bot]'))
 
 
@@ -137,6 +145,12 @@ def appimage_name(version, arch):
     return f'proxy-workbench-{version}-linux-{arch}.AppImage'
 
 
+def linux_packages(version, arch):
+    """The names that these systems expect, made by packaging/linux_packages/build.py."""
+    debian, fedora = {'x86_64': ('amd64', 'x86_64'), 'arm64': ('arm64', 'aarch64')}[arch]
+    return f'proxy-workbench_{version}_{debian}.deb', f'proxy-workbench-{version}-1.{fedora}.rpm'
+
+
 def asset_names(tag, platforms=PLATFORMS):
     """Only these build outputs can be selected. Never use remote names as paths."""
     if not TAG.fullmatch(tag):
@@ -148,6 +162,8 @@ def asset_names(tag, platforms=PLATFORMS):
         names.update((f'proxy-workbench-{tag}.tar.gz', f'proxy_workbench-{version}-py3-none-any.whl'))
         if includes_portable(tag):
             names.update(appimage_name(version, arch) for arch in LINUX_ARCHES)
+        if includes_linux_packages(tag):
+            names.update(name for arch in LINUX_ARCHES for name in linux_packages(version, arch))
     if 'windows-x64' in platforms:
         names.update(('proxy-workbench-gui.exe', 'proxy-workbench-cli.exe',
                       f'{windows}-portable.zip', f'{windows}-setup.exe', f'{windows}.manifest.json'))

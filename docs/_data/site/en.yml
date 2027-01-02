@@ -386,6 +386,7 @@ download:
       differs: "Do not open this file. Its checksum is not among the files of {version}. Delete it and download it again. If it differs again, ask us on GitHub."
       failed: "The page could not read this file. Check it by hand, as described below."
       proof: "A match shows that nobody changed the file on the way to you. It does not verify the publisher."
+      defender: "Microsoft Defender looked at all {n} files of this version on {date} and found nothing. One scanner can miss something, so compare the checksum too."
     hand:
       title: "Check it by hand"
       steps:
