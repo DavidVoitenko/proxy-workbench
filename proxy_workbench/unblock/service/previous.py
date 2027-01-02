@@ -1,9 +1,9 @@
 """The server before the last change by hand, for two minutes: the new one may open less, or be slower.
 
-Only a change that the person has made himself can be taken back: another server, or another country. When the application changes the server, the one before
-it did not work, and nobody is asked to go back to that. The offer ends with every such change, with the connection and
-with the two minutes. Before anything moves the server is asked again, and the protection that is wanted now has the last
-word about it: a server that has died or shows the address stays where it is.
+Only a change that the person has made himself can be taken back: another server, or another country. When the application
+changes the server, the one before it did not work, and nobody is asked to go back to that. The offer ends with every such
+change, with the connection and with the two minutes. Before anything moves the server is asked again, and the protection
+that is wanted now has the last word about it: a server that has died or shows the address stays where it is.
 """
 from __future__ import annotations
 
