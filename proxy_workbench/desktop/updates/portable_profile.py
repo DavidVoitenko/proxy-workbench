@@ -146,6 +146,8 @@ def prepare(base, argv, *, linux=False):
     else:
         adopt = False
         _validate_args(argv, data)
+        from . import older_profile
+        older_profile.bring(base, argv, linux=linux)
     home, tmp = data / 'home', data / 'tmp'
     folders = (base, data, cache, logs, home, tmp) if linux else (data, cache, logs)
     # Check ancestors first. A refusal here must not probe or create siblings.
@@ -226,6 +228,12 @@ def transfer(base, argv, *, linux=False):
 def failure(exc, base, *, linux=False):
     # OS exceptions may include private database filenames. Show only the
     # selected profile root and a fixed action, never arguments or file data.
+    from proxy_workbench.base.startup_help import disk_full
+    if type(exc) is not ValueError and disk_full(exc):
+        return _display_failure(tr(
+            'Программа не открылась: на диске закончилось место. Ваши данные целы. Освободите место и откройте программу снова.',
+            'The program did not open: the disk is full. Your data are whole. Free some space and open the program again.')
+            + f'\n{base}', linux=linux)
     detail = str(exc) if type(exc) is ValueError else tr(
         'Не удалось подготовить профиль.', 'Could not prepare the profile.')
     action = (tr('Перенесите AppImage и папку .profile в свою папку на доступном для записи '
@@ -301,6 +309,8 @@ def prepare_windows(argv):
     global _archive_confirmed
     if argv[:2] == ['--wireguard-guard', 'device']:
         return None     # The part for the administrator, see `unblock.elevated`. It must not write into this profile.
+    if argv[:1] == ['--return-proxy']:
+        return None     # Windows starts this line at a sign-in, see `desktop.return_proxy`. No window, and nothing to prepare.
     root = desktop.portable_root()
     if (not _archive_confirmed and not argv and sys.stderr is None
             and 'PWB_STARTED_BY_UPDATE' not in os.environ and _opened_in_archive(root)):

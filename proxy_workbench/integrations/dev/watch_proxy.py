@@ -18,7 +18,7 @@ MAX_HEAD_BYTES = 16384
 MAX_CONNECTIONS = 64
 MAX_HOSTS = 512
 HEADER_TIMEOUT = 15.0
-IDLE_TIMEOUT = 60.0
+IDLE_TIMEOUT = 900.0    # An AI program can wait many minutes for the first word of an answer.
 OTHER_HOST = '<other>'
 _SAFE_HOST = re.compile(r'^[a-z0-9.\-:\[\]]{1,253}$')
 
@@ -305,7 +305,14 @@ class WatchProxy:
                 return
             try:
                 initial = self._read_head(client)
-            except (OSError, ValueError):
+            except OSError:
+                return
+            except ValueError:
+                try:
+                    client.sendall(b'HTTP/1.1 431 Request Header Fields Too Large\r\n'
+                                   b'Content-Length: 0\r\nConnection: close\r\n\r\n')
+                except OSError:
+                    pass
                 return
             if not initial or self._stop.is_set():
                 return

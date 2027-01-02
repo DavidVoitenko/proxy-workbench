@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.zip.CRC32;
 import org.proxyworkbench.vpn.qr.QrSeries;
+import org.proxyworkbench.vpn.search.Away;
 import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.search.Finds;
 import org.proxyworkbench.vpn.search.Must;
@@ -41,8 +42,11 @@ import org.proxyworkbench.vpn.session.VpnRequest;
  * No Android imports.
  */
 public final class PhoneMove {
-    /** Two for a snapshot with answers about what goes past the VPN. The app before them reads the first one and refuses a newer one with words. */
-    public static final int VERSION = 2;
+    /**
+     * Two for a snapshot with answers about what goes past the VPN, three for one with countries that are left out. The app before
+     * them reads the ones it knows and refuses a newer one with words.
+     */
+    public static final int VERSION = 3;
     public static final String PART = Handoff.PHONE_MOVE;
     public static final String FILE_NAME = "workbench-phone.pwopen";
     public static final int MAX_QR_CODES = 28;
@@ -71,7 +75,7 @@ public final class PhoneMove {
         "everything", "hide", "quic", "ads", "sites", "direct",
         "apps_only", "apps_outside", "apps_inside",
         "services", "must", "rotate", "recent_hidden", "tor", "tor_bridges",
-        "language", "theme", "passing"));
+        "language", "theme", "passing", "away"));
 
     private static List<String> validOrders() {
         List<String> list = new ArrayList<>();
@@ -135,6 +139,8 @@ public final class PhoneMove {
         public final String theme;
         /** What the person has said about Android Auto, calls, and banks. Without an answer the line is not here. */
         public final Map<Passing.Who, Passing.Answer> passing;
+        /** Countries that the person has left out, see Away. The chosen one is never among them. */
+        public final List<String> away;
 
         /** Without answers about what goes past the VPN. */
         public Snapshot(
@@ -149,6 +155,29 @@ public final class PhoneMove {
                 shieldLevel, shieldFirst, shieldOwnLater, askOwn, checkedOnly, everything, hide, quic, ads, sites, direct,
                 appsOnly, appsOutside, appsInside, services, mustOpen, rotateMinutes, recentHidden, torOn, torBridges,
                 language, theme, Collections.emptyMap());
+        }
+
+        /** The same with these countries left out. */
+        public Snapshot avoiding(java.util.Collection<String> countries) {
+            return new Snapshot(ownServers, manualKeys, subscription, stars, bans, country, countriesOrder, strangers, strangersSet,
+                shieldLevel, shieldFirst, shieldOwnLater, askOwn, checkedOnly, everything, hide, quic, ads, sites, direct,
+                appsOnly, appsOutside, appsInside, services, mustOpen, rotateMinutes, recentHidden, torOn, torBridges,
+                language, theme, passing, countries);
+        }
+
+        public Snapshot(
+            List<OpenNodes.Node> ownServers, Set<String> manualKeys, String subscription, List<Star> stars, List<String> bans,
+            String country, String countriesOrder, boolean strangers, boolean strangersSet,
+            String shieldLevel, String shieldFirst, boolean shieldOwnLater, boolean askOwn, boolean checkedOnly,
+            boolean everything, boolean hide, boolean quic, boolean ads, List<String> sites, List<String> direct,
+            boolean appsOnly, String appsOutside, String appsInside, List<String> services, List<String> mustOpen,
+            int rotateMinutes, boolean recentHidden, boolean torOn, String torBridges, String language, String theme,
+            Map<Passing.Who, Passing.Answer> passing
+        ) {
+            this(ownServers, manualKeys, subscription, stars, bans, country, countriesOrder, strangers, strangersSet,
+                shieldLevel, shieldFirst, shieldOwnLater, askOwn, checkedOnly, everything, hide, quic, ads, sites, direct,
+                appsOnly, appsOutside, appsInside, services, mustOpen, rotateMinutes, recentHidden, torOn, torBridges,
+                language, theme, passing, Collections.emptyList());
         }
 
         public Snapshot(
@@ -183,7 +212,8 @@ public final class PhoneMove {
             String torBridges,
             String language,
             String theme,
-            Map<Passing.Who, Passing.Answer> passing
+            Map<Passing.Who, Passing.Answer> passing,
+            java.util.Collection<String> away
         ) {
             this.ownServers = Collections.unmodifiableList(new ArrayList<>(ownServers));
             this.manualKeys = Collections.unmodifiableSet(new LinkedHashSet<>(manualKeys));
@@ -219,6 +249,7 @@ public final class PhoneMove {
             Map<Passing.Who, Passing.Answer> answers = new java.util.EnumMap<>(Passing.Who.class);
             answers.putAll(passing);
             this.passing = Collections.unmodifiableMap(answers);
+            this.away = Collections.unmodifiableList(new ArrayList<>(Away.chosen(Away.chosen(Away.read(String.join(",", away)), country), shieldFirst)));
         }
 
         /** The strong choices of this phone. An exception among the answers belongs to them. */
@@ -263,6 +294,7 @@ public final class PhoneMove {
                 || language != null
                 || !"dark".equals(theme)
                 || !passing.isEmpty()
+                || !away.isEmpty()
                 || subscription != null;
         }
 
@@ -312,6 +344,11 @@ public final class PhoneMove {
             List<String> lines = new ArrayList<>();
             if (!s.everything) lines.add(Lang.t("menu_sites") + ": " + Lang.t("routes_blocked"));
             if (s.country != null) lines.add(Lang.t("move_detail_country", Countries.name(s.country)));
+            if (!s.away.isEmpty()) {
+                List<String> names = new ArrayList<>();
+                for (String code : s.away) names.add(Countries.name(code));
+                lines.add(Lang.t("daily_away_now", String.join(", ", names)));
+            }
             if (!"ONE".equals(s.shieldLevel)) {
                 String name = "SEALED".equals(s.shieldLevel) ? Lang.t("seal_name") : Lang.t("guard_two");
                 lines.add(Lang.t("move_detail_protection", name));
@@ -444,7 +481,7 @@ public final class PhoneMove {
 
     public static String settingsJson(Snapshot s) {
         Map<String, Object> doc = new LinkedHashMap<>();
-        doc.put("move", s.passing.isEmpty() ? 1L : (long) VERSION);
+        doc.put("move", !s.away.isEmpty() ? (long) VERSION : s.passing.isEmpty() ? 1L : 2L);
         doc.put("subscription", s.subscription);
         List<String> manual = new ArrayList<>();
         Set<String> ownSet = new HashSet<>();
@@ -494,6 +531,7 @@ public final class PhoneMove {
             for (Map.Entry<Passing.Who, Passing.Answer> row : s.passing.entrySet()) answers.put(row.getKey().id(), row.getValue().name());
             doc.put("passing", answers);
         }
+        if (!s.away.isEmpty()) doc.put("away", s.away);
         return Json.text(doc);
     }
 
@@ -592,6 +630,9 @@ public final class PhoneMove {
 
         String language = optionalChoice(doc, "language", VALID_LANGUAGES, null);
         String theme = optionalChoice(doc, "theme", VALID_THEMES, "dark");
+        List<String> away = Json.strings(doc, "away");
+        require(away.size() <= Away.MOST, "too_large");
+        for (String code : away) require(Flag.country(code), "invalid_field");
 
         return new Snapshot(
             servers, manual, subscription, stars, bans,
@@ -600,7 +641,7 @@ public final class PhoneMove {
             everything, hide, quic, ads, sites, direct,
             appsOnly, appsOutside, appsInside,
             services, must, rotate, recentHidden, torOn, torBridges,
-            language, theme, passing(doc));
+            language, theme, passing(doc), away);
     }
 
     private static Map<Passing.Who, Passing.Answer> passing(Map<String, Object> doc) {
@@ -713,7 +754,7 @@ public final class PhoneMove {
                 everything, incoming.hide, incoming.quic, incoming.ads, incoming.sites, incoming.direct,
                 incoming.appsOnly, incoming.appsOutside, incoming.appsInside,
                 incoming.services, incoming.mustOpen, incoming.rotateMinutes, incoming.recentHidden,
-                incoming.torOn, incoming.torBridges, incoming.language, incoming.theme, passing);
+                incoming.torOn, incoming.torBridges, incoming.language, incoming.theme, passing, incoming.away);
         }
         // ADD mode: union collections and keep the choices of this phone. A file from somebody else must not make it less careful:
         // no consent, no fewer sites through the VPN, no question taken away.
@@ -767,6 +808,9 @@ public final class PhoneMove {
         Map<Passing.Who, Passing.Answer> passing = counting(current, new Passing.Mode(everything, hide, level, false));
         for (Map.Entry<Passing.Who, Passing.Answer> row : incoming.passing.entrySet())
             if (row.getValue() == Passing.Answer.NO) passing.put(row.getKey(), Passing.Answer.NO);
+        // Of both phones, and the chosen country of this one still counts more, see the constructor.
+        Set<String> away = new LinkedHashSet<>(current.away);
+        away.addAll(incoming.away);
 
         return new Snapshot(
             servers, manual, subscription, stars, bans,
@@ -775,7 +819,7 @@ public final class PhoneMove {
             everything, hide, quic, ads, sites, direct,
             appsOnly, outside, inside,
             services, must, rotate, recentHidden, current.torOn, torBridges,
-            language, theme, passing);
+            language, theme, passing, away);
     }
 
     /** The answers of a phone as they count in another mode: an exception from a strong choice does not reach the next one. */

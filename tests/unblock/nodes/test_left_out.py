@@ -91,12 +91,23 @@ class ThePublishedLists(unittest.TestCase):
             asked.extend(args[1])
             raise ValueError('far enough')
         wishes = digests('203.0.113.7')
+        found = servers.fresh_sources.Found(nodes, {node.key: ('one',) for node in nodes}, ('one',))
         with (tempfile.TemporaryDirectory() as folder, mock.patch.object(left_out, 'load', return_value=wishes),
               mock.patch('sys.stderr')):
             common = ['--engine', 'none', '--out-dir', folder]
-            with (mock.patch.object(servers, 'collect_upstream', mock.AsyncMock(return_value=mock.Mock(nodes=nodes))),
+            with (mock.patch.object(servers, 'collect_upstream', mock.AsyncMock(return_value=found)),
                   mock.patch.object(servers, 'run_engine', engine)):
                 self.assertEqual(servers.main(common), 1)
+            self.assertEqual([node.server for node in asked], ['192.0.2.4'])
+            # Nor does such a server stay because the last list still had it.
+            asked.clear()
+            (Path(folder) / 'fresh.txt').write_text(DIRECT + '\n' + OTHER + '\n', 'utf-8')
+            servers.fresh_life.save_life(Path(folder) / 'life.json', {
+                node.key[:16]: servers.fresh_life.LifeEntry(5, 1_700_000_000) for node in nodes}, '')
+            found = servers.fresh_sources.Found((), {}, ('one',))
+            with (mock.patch.object(servers, 'collect_upstream', mock.AsyncMock(return_value=found)),
+                  mock.patch.object(servers, 'run_engine', engine)):
+                self.assertEqual(servers.main([*common, '--prev-dir', folder]), 1)
             self.assertEqual([node.server for node in asked], ['192.0.2.4'])
             asked.clear()
             rows = [proxies.ProxyCandidate(address=f'{ip}:8080', ip=ip, port=8080, kinds=('http',), country=None,

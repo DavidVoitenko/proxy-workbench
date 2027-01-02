@@ -20,6 +20,7 @@ import sqlite3
 import stat
 import subprocess
 import sys
+import sysconfig
 import tempfile
 import time
 import zipfile
@@ -49,12 +50,17 @@ _MAC = {'PATH': '/usr/bin:/usr/sbin:/bin:/sbin', 'LC_ALL': 'C'}
 class Installation:
     """How this copy got onto the computer. Without a `target` only the person can update it."""
 
-    kind: str                           # windows-setup, windows-portable, appimage, macos-app, pip, pipx, docker, other
+    kind: str                           # windows-setup, windows-portable, appimage, deb, rpm, macos-app, pip, pipx, docker, other
     target: Path | None = None          # the program file, or the bundle on a Mac
     suffix: str = ''                    # the end of the file name in a release
+    spare: str = ''                     # the end of another file that runs here too, for a place without the first one
 
     def file(self, version):
         return f'proxy-workbench-{version}-{self.suffix}'
+
+    def files(self, version):
+        """The files of a release that fit this computer, the best one first."""
+        return [f'proxy-workbench-{version}-{suffix}' for suffix in (self.suffix, self.spare) if suffix]
 
     def command(self, version):
         """What a person types to update a copy that belongs to another tool."""
@@ -66,8 +72,47 @@ class Installation:
                 'scoop': 'scoop update proxy-workbench'}.get(self.kind, '')
 
 
+class DebPackage(Installation):
+    """Debian writes its names in another order."""
+
+    def file(self, version):
+        return f'proxy-workbench_{version}_{self.suffix}'
+
+    def files(self, version):
+        return [self.file(version)]
+
+
+#: Written into the folder of the program by packaging/linux_packages/build.py. Its first word names the kind.
+PACKAGE = 'usr/share/proxy-workbench/installed-package'
+
+
+def _package(program):
+    """A copy that the package manager of Linux has installed. Only it may change the files, so the person opens the next one."""
+    with suppress(OSError, IndexError):
+        kind = (program.parents[2] / PACKAGE).read_text(encoding='ascii').split()[0]
+        machine = os.uname().machine
+        if kind == 'deb' and machine in ('x86_64', 'aarch64'):
+            return DebPackage(kind, program, {'x86_64': 'amd64', 'aarch64': 'arm64'}[machine] + '.deb')
+        if kind == 'rpm' and machine in ('x86_64', 'aarch64'):
+            return Installation(kind, program, f'1.{machine}.rpm')
+        return Installation('other')            # Built at home from PKGBUILD.
+    return None
+
+
 def _python():
     return 'py' if os.name == 'nt' else 'python3'
+
+
+def _windows(kind, target, ending):
+    """On a computer with an ARM processor also the x64 copy moves to the programs that are made for it, as on a Mac.
+
+    One with the mark of a portable copy does not. It travels on a stick, and the next computer may have another processor.
+    """
+    from proxy_workbench.vpn.distribution import _windows_machine
+    x64 = f'windows-x64-{ending}'
+    if _windows_machine() == 'arm64' and (sysconfig.get_platform() == 'win-arm64' or not desktop.is_portable(target.parent)):
+        return Installation(kind, target, f'windows-arm64-{ending}', x64)
+    return Installation(kind, target, x64)
 
 
 def detect():
@@ -88,8 +133,8 @@ def detect():
             return Installation('other')
         target = program.with_name(GUI)
         if (program.parent / 'unins000.exe').is_file():
-            return Installation('windows-setup', target, 'windows-x64-setup.exe')
-        return Installation('windows-portable', target, 'windows-x64-portable.zip')
+            return _windows('windows-setup', target, 'setup.exe')
+        return _windows('windows-portable', target, 'portable.zip')
     if sys.platform == 'darwin':
         bundle = desktop.macos_bundle()
         arch = {'arm64': 'arm64', 'x86_64': 'x86_64'}.get(os.uname().machine)
@@ -100,6 +145,8 @@ def detect():
         if bundle is None or bundle.name != APP or arch is None:
             return Installation('other')
         return Installation('macos-app', bundle, f'macos-{arch}.dmg')
+    if package := _package(program):
+        return package
     from proxy_workbench.unblock.connection.elevated import _image
     image, arch = _image(), {'x86_64': 'x86_64', 'aarch64': 'arm64'}.get(os.uname().machine)
     if image and arch:

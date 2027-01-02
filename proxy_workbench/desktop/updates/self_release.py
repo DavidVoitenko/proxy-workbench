@@ -4,7 +4,8 @@ The version comes from GitHub, the file from the same release over HTTPS, and th
 SHA-256 is the one in `SHA256SUMS` of that release. A download that was cut goes on from where it stopped.
 
 Spare places are asked only after a yes and only while GitHub is silent. There the version and the SHA-256 come
-from the catalog with the Ed25519 signature of the project.
+from the note with the Ed25519 signature of the project, see delivery/spare_note.py. A large file comes in pieces, and
+each of them is checked, so a cut download goes on with the next piece.
 """
 from __future__ import annotations
 
@@ -16,13 +17,14 @@ from pathlib import Path
 import re
 import shutil
 import time
+from types import SimpleNamespace
 from urllib.parse import urljoin, urlsplit
 
 from .. import host as desktop
 from . import version_notice
 from proxy_workbench.base import local_files, paths
 from proxy_workbench.base.branding import PRODUCT_ID, PRODUCT_VERSION, PROJECT_URL
-from proxy_workbench.delivery import rollout
+from proxy_workbench.delivery import rollout, spare_note
 
 INDEX = 'SHA256SUMS'
 HOSTS = frozenset(('github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com'))
@@ -67,6 +69,7 @@ class Release:
         self._fallback_origins = tuple(fallback_origins or ())
         self._public_key = public_key
         self._mirror_catalog = None
+        self._notes = {}                # The signed note of each spare place that has answered.
         self._proved = None             # The version, file and digest whose signature was checked, see `signed`.
         self.last_source = ('', '')
         self.last_verified = ''
@@ -115,6 +118,8 @@ class Release:
                     raise Problem('bad_release')
                 raw.extend(chunk)
             return raw.decode('utf-8')
+        except UnicodeDecodeError:          # One broken place must not end the question to the others.
+            raise Problem('bad_release') from None
         finally:
             response.close()
 
@@ -126,11 +131,8 @@ class Release:
         return found
 
     def _catalog_from_mirror(self, client, kind, base_url, *, version=None):
-        """Fetch and Ed25519-verify updates.json from one fallback mirror."""
+        """Fetch and Ed25519-verify updates.json from one fallback mirror: the note of the project or an older catalog."""
         from proxy_workbench.delivery import update_preflight as check
-        key_hex = self._publisher_key()
-        if not key_hex:
-            raise Problem('offline')        # Nobody is asked and nothing has come, so no file was wrong either.
         base = base_url.rstrip('/')
         parsed = urlsplit(base)
         if parsed.scheme != self._scheme or not parsed.netloc:
@@ -151,6 +153,18 @@ class Release:
                 raise
         if text is None:
             raise last_err
+        if spare_note.ours(text):
+            note = self._read_note(text)
+            self._notes[kind, base] = note
+            if version is not None and note.version != version:
+                raise Problem('not_ready')
+            if not note.version or rollout.stopped(self.data, note.version):
+                return self.current, {}, base
+            return note.version, {name: SimpleNamespace(version=file.version, sha256=file.sha256)
+                                  for name, file in note.files.items()}, base
+        key_hex = self._publisher_key()
+        if not key_hex:
+            raise Problem('offline')        # This copy knows no publisher of a catalog, so nothing was wrong either.
         try:
             payload = json.loads(text, object_pairs_hook=check._unique)
             verified = check._verify_catalog(payload, key_hex, require_newer=False)
@@ -164,6 +178,88 @@ class Release:
         if rollout.stopped(self.data, found_version):
             return self.current, {}, used_base
         return found_version, verified, used_base
+
+    def _read_note(self, text):
+        """A note that counts. What it takes back is remembered at once, whatever else it says."""
+        try:
+            note = spare_note.read(text)
+        except spare_note.Refused as exc:
+            raise Problem('offline' if exc.code == 'unavailable' else 'not_signed') from None
+        rollout.withdraw(self.data, note.withdrawn)
+        return note
+
+    def _pieces(self, client, version, name, digest):
+        """Who has this very file in pieces: (kind, host, addresses) for each place, and the pieces themselves.
+
+        One place can tell about the files of another, so the note of jsDelivr is enough while the branch is still old.
+        """
+        import httpx
+        for kind, base_url in self._fallback_origins:
+            key = kind, base_url.rstrip('/')
+            if key not in self._notes:
+                try:
+                    text = self._mirror_text(client, key[1] + '/' + spare_note.NAME, urlsplit(key[1]).netloc, spare_note.MAX_NOTE)
+                    if spare_note.ours(text):
+                        self._notes[key] = self._read_note(text)
+                except (Problem, httpx.HTTPError, OSError, UnicodeError):
+                    pass
+        found, pieces = [], ()
+        for note in self._notes.values():
+            file = note.files.get(name)
+            if note.version != version or file is None or file.sha256 != digest or rollout.stopped(self.data, version):
+                continue
+            pieces = file.pieces
+            for kind, base_url in self._fallback_origins:
+                ref = '' if kind == 'custom' else note.places.get(kind)
+                if ref is not None:
+                    folder = spare_note.folder(kind, base_url, ref)
+                    row = kind, urlsplit(folder).netloc, tuple(f'{folder}/{piece.path}' for piece in pieces)
+                    if row not in found:
+                        found.append(row)
+        return found, pieces
+
+    def _collect(self, places, pieces, spare, proxy, active, progress):
+        """Put the pieces together in `spare` and return the place of the last one. What is there already and right stays."""
+        import httpx
+        total, have, done, last = sum(piece.size for piece in pieces), 0, 0, places[0]
+        if _cached(spare) is None:
+            os.close(os.open(spare, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        part = spare.with_name(spare.name + '.part')
+        with spare.open('r+b') as output:
+            while done < len(pieces) and _is(output.read(pieces[done].size), pieces[done]):
+                have, done = have + pieces[done].size, done + 1
+            output.seek(have)
+            output.truncate()
+            if shutil.disk_usage(spare.parent).free < 3 * total - have + RESERVE:
+                raise Problem('no_space')
+            for number in range(done, len(pieces)):
+                piece, failure, wrong = pieces[number], None, False
+                for at, (_, host, urls) in enumerate(places):
+                    part.unlink(missing_ok=True)
+                    try:
+                        self._receive(urls[number], part, proxy, active,
+                                      lambda share: progress((have + share * piece.size) / total), mirror_host=host)
+                        active()
+                        raw = part.read_bytes()
+                        if _is(raw, piece):
+                            output.write(raw)
+                            output.flush()
+                            have, last = have + piece.size, places[at]
+                            places = places[at:] + places[:at]      # The next piece comes from the place that works.
+                            break
+                        wrong = True
+                    except Problem as exc:
+                        if exc.code in ('stopped', 'no_space', 'not_writable'):
+                            raise
+                        failure = failure or exc
+                    except httpx.HTTPError:
+                        failure = failure or Problem('offline')
+                    finally:
+                        part.unlink(missing_ok=True)
+                else:
+                    raise Problem('wrong_checksum' if wrong else 'cut' if have else failure.code)
+            os.fsync(output.fileno())
+        return last
 
     def _client(self, proxy):
         import httpx
@@ -214,6 +310,7 @@ class Release:
     def latest(self, proxy=None):
         """The version and the notes of the newest stable release."""
         import httpx
+        self._notes = {}
         try:
             with self._client(proxy) as client:
                 try:
@@ -236,8 +333,9 @@ class Release:
                 if isinstance(primary_err, Problem):
                     raise
                 raise Problem('offline') from None
-        # A place that is behind has a right signature as well. So all of them are asked, and the newest one counts.
-        saw_bad, best = False, None
+        # A place that is behind has a right signature as well. So all of them are asked, and the newest one counts,
+        # unless another place says that this version was taken back.
+        saw_bad, answers = False, []
         try:
             with self._client(proxy) as client:
                 for kind, base_url in self._fallback_origins:
@@ -249,12 +347,18 @@ class Release:
                         continue
                     except (httpx.HTTPError, OSError):
                         continue
-                    if best is None or desktop.compare_versions(version, best[0]) > 0:
-                        best = version, verified, kind, (urlsplit(base_url).hostname or kind).lower(), used_base
+                    answers.append((version, verified, kind, (urlsplit(base_url).hostname or kind).lower(), used_base))
         except (httpx.HTTPError, OSError):
             pass
-        if best is None:
+        if not answers:
             raise Problem('not_signed' if saw_bad else 'offline')
+        gone = {version for note in self._notes.values() for version in note.withdrawn}
+        best = None
+        for answer in answers:
+            if answer[0] in gone or rollout.stopped(self.data, answer[0]):
+                answer = (self.current, {}, *answer[2:])
+            if best is None or desktop.compare_versions(answer[0], best[0]) > 0:
+                best = answer
         self._mirror_catalog = best
         self.last_source, self.last_verified = best[2:4], 'ed25519'
         return best[0], ''
@@ -323,9 +427,11 @@ class Release:
                         if not verified:
                             continue
                         # If SHA256SUMS exists on the same mirror, it must agree with the Ed25519-signed catalog.
+                        # The note has them under its signature, so there is nothing to compare.
                         parsed = urlsplit(used_base)
                         try:
-                            sums_text = self._mirror_text(client, f'{used_base}/{INDEX}', parsed.netloc, MAX_INDEX)
+                            sums_text = None if (kind, base_url.rstrip('/')) in self._notes else self._mirror_text(
+                                client, f'{used_base}/{INDEX}', parsed.netloc, MAX_INDEX)
                         except Problem as exc:
                             if exc.code == 'not_ready':
                                 sums_text = None
@@ -440,11 +546,29 @@ class Release:
                 fallback_err = Problem('offline')
             # What GitHub has sent stays: the next try goes on from there when no spare place has the file.
             saw_bad, spare = False, folder / (name + '.spare')
+            with self._client(proxy) as client:
+                places, pieces = self._pieces(client, version, name, digest)
+            if places:
+                try:
+                    kind, host, _ = self._collect(places, pieces, spare, proxy, active, progress)
+                    if file_digest(spare) != digest:
+                        spare.unlink(missing_ok=True)
+                        raise Problem('wrong_checksum')
+                    os.replace(spare, target)
+                    self.last_source, self.last_verified = (kind, host.lower()), 'ed25519+sha256'
+                    part.unlink(missing_ok=True)
+                    return target
+                except Problem as exc:
+                    if _cached(spare) is not None and not spare.stat().st_size:
+                        spare.unlink()
+                    if exc.code in ('stopped', 'no_space', 'not_writable', 'cut'):
+                        raise                   # The pieces that have come stay for the next try.
+                    saw_bad, fallback_err = exc.code == 'wrong_checksum', fallback_err if exc.code == 'not_ready' else exc
             for kind, base_url in self._fallback_origins:
                 base = base_url.rstrip('/')
                 parsed = urlsplit(base)
-                if parsed.scheme != self._scheme or not parsed.netloc:
-                    continue
+                if parsed.scheme != self._scheme or not parsed.netloc or self._notes and kind != 'custom':
+                    continue                    # The note says who has files. Only a person's own place may have others.
                 for url in (f'{base}/v{version}/{name}', f'{base}/{name}'):
                     spare.unlink(missing_ok=True)
                     try:
@@ -533,6 +657,10 @@ class Release:
                     raise Problem('cut')
             finally:
                 response.close()
+
+
+def _is(raw, piece):
+    return len(raw) == piece.size and hashlib.sha256(raw).hexdigest() == piece.sha256
 
 
 def file_digest(path):

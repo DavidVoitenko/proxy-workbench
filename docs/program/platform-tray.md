@@ -136,7 +136,8 @@ languages. The names of the countries are in `proxy_workbench/tray/countries.jso
 available only for a loopback listener. An active system proxy session
 or pending recovery blocks both actions. **Pause the check** and
 **Start the check** separately stop the current check and start a fresh
-check with the saved settings.
+check with the saved settings. Both entries and the line about the pool are
+absent while somebody uses only the VPN and has never checked a proxy.
 
 A click sends the item's action to Desktop and redraws from the answer. If the instance refuses, for example *the interface is not up yet*, its own sentence appears as a disabled line under the headline. After **Quit** the icon goes away. If the instance stops answering three times in a row, the icon removes itself (`platform_tray.lost`).
 

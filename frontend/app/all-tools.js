@@ -29,6 +29,7 @@ const TOOL_TILES = {
     volunteer: ['users', 'amber', '#ob-volunteer > summary'],
     handoff: ['send', 'green', '#ob-handoff > summary'],
     tripkit: ['box', 'blue', '#ob-tripkit > summary'],
+    openfile: ['file', 'green', '#ob-receive-file'],
   },
   find: {
     country: ['globe', 'green', '#ob-countries > summary'],
@@ -399,14 +400,15 @@ async function readToolFacts() {
   if (JSON.stringify(toolFacts) !== before && currentTab === 'tools') drawTools();
 }
 
-let toolFactsAsked = false;
+let toolFactsAsked = null;
+/** Asked once: by the page with all tools or by the finder, whichever is opened first. */
+function askToolFacts() {
+  return toolFactsAsked ??= readToolFacts();
+}
 document.addEventListener('pwb:tab', () => {
   if (toolVisit && currentTab !== toolVisit.tab) leaveTool();
   if (currentTab !== 'tools') return;
-  if (!toolFactsAsked) {
-    toolFactsAsked = true;
-    readToolFacts();
-  }
+  askToolFacts();
   drawTools();
   const from = toolLeft;
   toolLeft = null;

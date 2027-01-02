@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import socket
 import subprocess
 import sys
@@ -294,20 +295,71 @@ class SelfUpdate:
         finally:
             self._step('')
 
+    def bring(self, version):
+        """The new version out of a file without internet. `open_kit` has saved it and the signature that vouches for it."""
+        from proxy_workbench.unblock.nodes.model import UnblockError
+        from proxy_workbench.unblock.sharing import open_kit
+        with self._wake:
+            if self.place.target is None or self._closed or self._busy or not _newer(version, self.current):
+                raise ValueError('nothing to install')
+            self._busy = 'looking'
+        name, received = self.place.file(version), self.data / 'unblock' / 'received'
+        try:
+            digest = open_kit.sealed(received, version).get(name)
+            if digest is None or rollout.stopped(self.data, version):
+                raise Problem('not_ready')
+            self._clear()
+            self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+            file = self.folder / name
+            try:
+                shutil.copyfile(received / name, file)
+                if release.file_digest(file) != digest:
+                    raise Problem('wrong_checksum')
+            except (Problem, OSError):          # Half of a copy would only fill the disk.
+                with suppress(OSError):
+                    file.unlink(missing_ok=True)
+                raise
+            self._for_all(version)
+            self._save(version=version, notes='', code='')
+            self._keep(version, name, digest, file)
+        except (UnblockError, Problem, OSError) as exc:
+            # The page has offered only what fits, so something has changed on the disk meanwhile.
+            self._save(code=exc.code if isinstance(exc, Problem) else
+                       'no_space' if isinstance(exc, OSError) and release._full(exc) else 'wrong_checksum')
+            raise ValueError('nothing to install') from None
+        finally:
+            self._step('')
+
+    def _for_all(self, version):
+        """The signature of the project says that this version is out for everybody. See `rollout`, which keeps another word."""
+
     def _usable(self, ready):
         return bool(ready) and (self.folder / ready['file']).is_file()
 
     def _fetch(self, version, proxy):
-        name = self.place.file(version)
+        names = self.place.files(version)
         self._step('downloading')
-        self._clear(keep=(name, name + '.part'))
-        digest = self.source.digests(version, proxy).get(name)
-        if digest is None:
+        # `.spare` has the pieces of a spare place.
+        self._clear(keep=[name + part for name in names for part in ('', '.part', '.spare')])
+        digests = self.source.digests(version, proxy)
+        names = [name for name in names if name in digests]
+        if not names:
             raise Problem('not_ready')
-        self.source.signed(version, name, digest, proxy)
+        for name in names:
+            digest = digests[name]
+            try:
+                self.source.signed(version, name, digest, proxy)
+                break
+            except Problem as exc:          # A signed catalog may name only the other file that fits.
+                if exc.code != 'not_signed' or name == names[-1]:
+                    raise
         file = self.source.fetch(version, name, digest, self.folder, proxy=proxy, active=self._still,
                                  progress=self._progress)
         self._record_source(version)
+        self._keep(version, name, digest, file)
+
+    def _keep(self, version, name, digest, file):
+        """A checked file in the folder of the updates is ready for the press, or for the next end of the program."""
         by_hand = not os.access(self.place.target.parent, os.W_OK | os.X_OK)
         if self.place.kind == 'macos-app':
             install.quarantine(file)
@@ -347,6 +399,8 @@ class SelfUpdate:
             self._ask('check')
         elif payload == {'action': 'self-install'}:
             self.install()
+        elif set(payload) == {'action', 'version'} and name == 'self-kit' and release.VERSION.fullmatch(str(payload['version'])):
+            self.bring(payload['version'])
         elif (name == 'self-fallback' and set(payload) <= {'action', 'enabled', 'mirror'}
               and type(payload.get('enabled')) is bool
               and ('mirror' not in payload or type(payload['mirror']) is str)):
@@ -549,6 +603,9 @@ class SelfUpdate:
                 return                      # The old version could, so it comes back.
             self._save(installed=dict(row, confirmed=True))
         if self.place.target is not None:
+            from . import newer_copy
+            with suppress(Exception):           # A login item that cannot be changed stays as it is.
+                newer_copy.follow_login(self.data)
             install.Exchange(self.place, self.current).forget()
             if row and type(row.get('old')) is list and row['old']:
                 threading.Thread(target=self._see_off, args=(row['old'],), name='self-update-old', daemon=True).start()
@@ -703,7 +760,8 @@ def open_file(path):
         elif sys.platform == 'darwin':
             subprocess.run(['/usr/bin/open', str(path)], stdin=subprocess.DEVNULL, check=False, timeout=30)
         else:
-            subprocess.Popen(['xdg-open', str(path.parent)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            what = path if path.suffix in ('.deb', '.rpm') else path.parent      # The installer of the system opens these.
+            subprocess.Popen(['xdg-open', str(what)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, env=install.clean_environment(), start_new_session=True)
 
 

@@ -571,3 +571,7 @@ def guard_look(service):
     if service.connection.session is None:
         raise UnblockError('not_running')
     service.guard._due, service.guard._fresh = 0.0, True
+
+
+# The pages of "Is everything all right?" bring their own actions.
+from .checkup import breaking, health, outside, sign_in      # noqa: E402, F401

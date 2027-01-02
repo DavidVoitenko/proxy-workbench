@@ -252,6 +252,7 @@ class RenderingAndSummary(unittest.TestCase):
             'answered': 5,
             'published': 5,
             'countries': counts,
+            'machines': {'DE': 1, 'GB': 1, 'JP': 1, 'NL': 1, 'SG': 1},
             'median_ms': {'DE': 140, 'GB': 60, 'JP': 210, 'NL': 85, 'SG': 175},
             'median_life_h': {'DE': 36, 'GB': 48, 'JP': 0, 'NL': 12, 'SG': 3},
             'median_kbps': {'DE': 14200, 'GB': 10000, 'NL': 2500, 'SG': 850},
@@ -456,7 +457,7 @@ class WorkflowContract(unittest.TestCase):
         self.assertEqual(secret_refs, ['secrets.LIST_SIGNING_KEY'])
         timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW.split('\n  next:\n', 1)[0])]
         self.assertEqual(len(timeouts), 4)  # due, collect, sign and publish
-        self.assertLessEqual(sum(timeouts), 46)
+        self.assertLessEqual(sum(timeouts), 51)
 
         head, publish = WORKFLOW.split('\n  publish:\n', 1)
         collect, sign = head.split('\n  collect:\n', 1)[1].split('\n  sign:\n', 1)
@@ -473,6 +474,10 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn('packaging/fresh_history.py', collect)
         self.assertIn('--sample 300', collect)
         self.assertLess(collect.index('Check survival of previous list'), collect.index('Collect and check public servers'))
+        # The proxies take a quarter of an hour. A list of servers must not wait for them after its own check.
+        for name in ('Collect and check free proxies', 'Compare the open proxy lists'):
+            self.assertLess(collect.index(name), collect.index('Collect and check public servers'), name)
+        self.assertLess(collect.index('Collect and check public servers'), collect.index('Check where services open'))
         self.assertIn('packaging/fresh_readme.py', collect)
         self.assertIn('test -s "$OUT/history.json"', collect)
         self.assertIn('actions: read', collect)
@@ -630,8 +635,10 @@ class WorkflowContract(unittest.TestCase):
         head, publish = WORKFLOW.split('\n  publish:\n', 1)
         collect = head.split('\n  collect:\n', 1)[1]
         timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW.split('\n  next:\n', 1)[0])]
-        self.assertGreaterEqual(timeouts[1] * 60, 660 + 540 + 240 + 240)
-        self.assertLessEqual(sum(timeouts), 46)
+        budgets = [int(x) for x in re.findall(r'--(?:honest-)?budget (\d+)', collect)]
+        self.assertEqual(budgets, [90, 540, 240, 840, 90, 240])        # survival, proxies, lists, servers, pages, services
+        self.assertGreaterEqual(timeouts[1] * 60, sum(budgets))
+        self.assertLessEqual(sum(timeouts), 51)
         self.assertIn('hard_fail: ${{ steps.check.outputs.hard_fail }}', collect)
         self.assertLess(publish.index('git push --force'), publish.index("needs.collect.outputs.hard_fail == 'true'"))
         fail_block = publish.split("needs.collect.outputs.hard_fail == 'true'", 1)[1]

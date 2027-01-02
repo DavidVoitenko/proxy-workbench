@@ -21,7 +21,8 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 2. Press **Connect**. The first time, the app asks about free servers. Strangers run them and see which sites you open: fine for sites and video, not for passwords and the bank. Press **Got it, connect**, or **Only without other people’s servers** to go without them.
 3. Wait, usually less than a minute.
 4. When you see **You are connected** or **On, without a server**, open the site that did not open before.
-5. Finished? Press **Disconnect**.
+5. Look at the words under the speed. “The browser and most programs go through the VPN” means that games and calls may go past it. Do you need every program? Press **Turn on “Entire computer”**. You can also do it beforehand: the switch **Entire computer** is in **All ways and settings** before you connect.
+6. Finished? Press **Disconnect**.
 
 ![The app is connected: the large round button, the country and the speed](../assets/screenshots/open/connected.webp)
 
@@ -33,7 +34,8 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 
 - **“Not yet”.** The internet works, but this network has closed everything the app found. Press **Try again**.
 - **It did not help.** Leave the app open and connect to another Wi-Fi or to the hotspot of a phone. For an hour and a half the app notices a new network and searches again by itself. Nothing happens? Press **Try again**.
-- **“This network wants a sign-in or a payment first.”** Open any site in the browser and do that. The search goes on by itself.
+- **“Your browser goes past the VPN.”** The server works, and the settings of the computer lead past it: the system refused, or another program changed them. Press **Use for the browser and most programs** and answer the system.
+- **“Sign in to the Wi-Fi first.”** Open any site in the browser and do that. The search goes on by itself.
 - **Nothing helps.** Try again later or in another network: free servers come and go. If you have bought a proxy, [connect through it](own-proxy.md).
 - **One site still does not open.** Press **All ways and settings**, then **Find out why a site does not open**, and [type its address](site-does-not-open.md).
 - **One program does not go through the VPN.** Turn on [**Entire computer**](whole-computer.md).
@@ -43,11 +45,11 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 ## What else you can do here
 
 - **Choose a country.** Press **Country**. At the start it is **The fastest one**. While you are connected, press the card with the name of the country.
-- **Simple view and next steps.** The first screen notes that both parts stay in the menu and that the start page can be changed at the bottom of the window. **Simple view** leaves one large connection button and safety messages. Empty states and error messages show one clear button for what to do next.
+- **Simple view and next steps.** The first screen notes that both parts stay in the menu and that the start page can be changed at the bottom of the window. **Simple view** leaves one large connection button, safety messages and the link **All ways and settings**. Empty states and error messages show one clear button for what to do next.
 - **Do nothing when a server dies.** The app moves to the next one by itself. If none of your own servers or proxies answers, it asks you before a server of a stranger takes over. Until you answer, no site opens.
 - **Close the page.** The connection stays. To disconnect, open Proxy Workbench again or press the [icon next to the clock](#clock-icon).
 - **Restart the computer.** Tick **Connect when the computer starts** in **All ways and settings → Choose which sites go through the connection**, and the app starts and connects again. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.
-- **Name the sites that must open.** Press **All ways and settings**, then **Set which sites must open** and **Which sites must open?** Type up to eight and press **Save**. The app connects only through a way that opens all of them.
+- **Name the sites that must open.** Press **All ways and settings**, then **Set which sites must open**. Type up to eight and press **Save**. The app connects only through a way that opens all of them.
 - **Hide your address every time.** <a id="always-hide"></a>Some ways open a site without a server, and then the site sees your own address. Press **All ways and settings**, then **Choose which sites go through the connection**, tick **Always hide my address** and press **Save**. The app then skips these ways. Calls in the browser and some programs can still go past the VPN: turn on [**Entire computer**](whole-computer.md) too.
 
 <a id="pause"></a>

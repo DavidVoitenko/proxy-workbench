@@ -158,6 +158,7 @@
   /** The application is ending. Everything after this comes from what the page already knows and one last answer. */
   async function farewell(reply) {
     const {node} = page, screen = node('dialog', 'ob-bye'), title = node('h2', '', text('undo.closing')), body = node('div');
+    if (typeof programClosed === 'object') programClosed.forget();          // Nothing of the program stays in the browser either.
     const folder = list(looked.items).map(item => item.path);
     title.setAttribute('role', 'status');
     title.tabIndex = -1;

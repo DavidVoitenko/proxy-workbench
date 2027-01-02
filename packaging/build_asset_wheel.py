@@ -26,17 +26,20 @@ MODULE = 'proxy_workbench/delivery/catalog/releases.py'
 DESKTOP_MODULE = 'proxy_workbench/delivery/update_preflight.py'
 MARKER = b'\n_BUILTIN_PUBLISHER = None\n'
 DESKTOP_FILES = {
-    'README.md', 'pyproject.toml', 'native/local-explanation/main.swift', 'native/android-vpn/LICENSE',
+    'README.md', 'pyproject.toml', 'native/local-explanation/main.swift', 'native/server-links/main.swift',
+    'native/android-vpn/LICENSE',
     'proxy_workbench/__init__.py', 'proxy_workbench/__main__.py',
     'proxy_workbench/ui/index.html', 'proxy_workbench/ui/app.js', MODULE, DESKTOP_MODULE,
     *('packaging/' + name for name in (
         'build_macos.py', 'build_windows.py', 'build_windows_arm64.py', 'windows-arm64.iss',
-        'pack_core.py', 'package_files.py', 'tray_helper.py',
+        'pack_core.py', 'package_files.py', 'tray_helper.py', 'links_helper.py',
         'desktop_launcher.py', 'cli_launcher.py', 'build_portable.py', 'portable_windows_upgrade.py',
         'windows_kit_format.py', 'launcher.py', 'release_manifest.py', 'verify_delivery.py', 'verify_release.py', 'windows_signing.py',
-        'signpath_windows.py', 'package_managers.py', 'windows-installer.iss', 'proxy-workbench.spec',
+        'signpath_windows.py', 'package_managers.py', 'windows-installer.iss', 'windows-english.iss', 'windows_languages.py',
+        'locale_coverage.py', 'proxy-workbench.spec',
         'proxy-workbench-macos.spec', 'proxy-workbench-windows-gui.spec', 'proxy-workbench-windows-cli.spec',
         'icon/workbench.ico', 'icon/workbench.icns', 'icon/wizard-small.bmp', 'notices.py')),
+    *('packaging/windows-languages/' + path.name for path in (ROOT / 'packaging' / 'windows-languages').glob('*.isl')),
     *('packaging/licences/' + path.name for path in (ROOT / 'packaging' / 'licences').glob('*.txt')),
 }
 

@@ -77,6 +77,8 @@ ADDED = {
     'proxy_workbench/tray/countries.json': 'proxy_workbench/unblock/service/controls/visited.py',
     'proxy_workbench/tray/app-icon.png': 'proxy_workbench/unblock/sharing/handoff.py',
     'proxy_workbench/tray/tray-icon.png': 'proxy_workbench/unblock/sharing/handoff.py',
+    # Older menus know no names of countries.
+    'proxy_workbench/tray/countries.json': 'proxy_workbench/unblock/service/controls/visited.py',
 }
 
 

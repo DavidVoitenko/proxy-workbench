@@ -468,8 +468,12 @@ class DesktopHost:
         rival that would fight over the same database.
 
         Returns -1 when the first one has closed meanwhile and this launch took
-        its place: a person quits and opens the application again at once.
+        its place: a person quits and opens the application again at once, or
+        opens a newer version while the old one is still running.
         """
+        from .updates import newer_copy
+        if newer_copy.take_over(self):
+            return -1
         deadline, closing = time.monotonic() + START_WAIT_S, False
         while True:
             running = self.running_instance()
@@ -894,6 +898,9 @@ class DesktopHost:
             if request.get('open_browser', True):
                 self.open_interface()
             return dict(self.status(), bye=False)
+        if action == 'open-link':
+            from . import link_handler              # Not with every start: most people never turn that on.
+            return link_handler.received(self, request.get('link'), told=bool(self.url) or request.get('first') is not True)
         if action == 'version':
             if self.url and self.app is not None:
                 self.open_interface(self.url + '?notice=version#help')
@@ -950,7 +957,7 @@ class DesktopHost:
             return dict(self.status(), **outcome)
         if action == 'quit':
             self.quit(str(request.get('reason') or 'menu'))
-            return dict(self.status(), bye=True)
+            return dict(ok=True, url=self.url, bye=True)    # At once. The whole status would wait for what ends now.
         if action == 'state':
             return self.status()
         return dict(ok=False, error=f'unknown action: {action}')
@@ -1178,6 +1185,8 @@ class DesktopHost:
         if self.platform == sys.platform == 'darwin' and frozen() and macos_bundle():
             from .macos_events import listen
             listen(dict(reopen=self.reopened, quit=self.quit_by_system))
+            from .link_handler import renew
+            renew(self.layout)
         if self.tray_requested:
             address = self.control.address if self.control else ''
             if self.platform in ('linux', 'win32'):

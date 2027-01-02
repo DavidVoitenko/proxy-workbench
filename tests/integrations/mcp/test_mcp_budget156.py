@@ -225,3 +225,13 @@ class AgentBudget(unittest.TestCase):
             self.assertNotIn(marker, raw)
         if os.name == 'posix':
             self.assertEqual(self.file.stat().st_mode & 0o077, 0)
+
+    def test_failed_initialize_removes_orphan_file(self):
+        from proxy_workbench.integrations.mcp import budget as mcp_budget
+        target = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'orphan.sqlite3'
+        with patch.object(mcp_budget, '_connect', side_effect=sqlite3.OperationalError('disk full')):
+            with self.assertRaises(ValueError):
+                mcp_budget.initialize(target)
+        self.assertFalse(target.exists())
+        mcp_budget.initialize(target, per_minute=5, max_bytes=1000)
+        self.assertTrue(target.is_file())

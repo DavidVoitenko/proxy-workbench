@@ -20,9 +20,11 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacubex/mihomo/adapter/outbound"
+	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/log"
@@ -33,13 +35,14 @@ const (
 	placedFlag     = "--placed"
 	proxiesFlag    = "--proxies"
 	opensFlag      = "--opens"
+	honestFlag     = "--honest"
 	proxySeedHands = 128
 	proxySeedLanes = 160
 )
 
 // init runs before main and before the tests, and does nothing without the flag.
 func init() {
-	if len(os.Args) != 2 || (os.Args[1] != seedFlag && os.Args[1] != placedFlag && os.Args[1] != proxiesFlag && os.Args[1] != opensFlag) {
+	if len(os.Args) != 2 || (os.Args[1] != seedFlag && os.Args[1] != placedFlag && os.Args[1] != proxiesFlag && os.Args[1] != opensFlag && os.Args[1] != honestFlag) {
 		return
 	}
 	log.SetLevel(log.SILENT)
@@ -51,6 +54,8 @@ func init() {
 		err = checkProxies(os.Stdin, os.Stdout, os.Stderr, 10*time.Minute, nil)
 	case opensFlag:
 		err = opensNodes(os.Stdin, os.Stdout, 10*time.Minute)
+	case honestFlag:
+		err = honestNodes(os.Stdin, os.Stdout, seedSeconds(honestBudget, 3*time.Minute))
 	default:
 		err = aliveNodes(os.Stdin, os.Stdout, 10*time.Minute)
 	}
@@ -151,7 +156,9 @@ type placedResult struct {
 	At      int    `json:"at"`
 	Delay   int    `json:"delay"`
 	Country string `json:"country,omitempty"`
-	Kbps    int    `json:"kbps,omitempty"`
+	// Two entries with the same address behind them are one server. Only packaging/fresh_quality.py compares it, nobody publishes it.
+	Exit string `json:"exit,omitempty"`
+	Kbps int    `json:"kbps,omitempty"`
 }
 
 func validSeedCountry(code string) bool {
@@ -165,16 +172,19 @@ func validSeedCountry(code string) bool {
 	return true
 }
 
+// seedSeconds reads a time limit that the robot has set for this run.
+func seedSeconds(name string, usual time.Duration) time.Duration {
+	if secs, err := strconv.Atoi(strings.TrimSpace(os.Getenv(name))); err == nil && secs >= 0 {
+		return time.Duration(secs) * time.Second
+	}
+	return usual
+}
+
 func seedSpeedLimit(remaining time.Duration) time.Duration {
 	if remaining <= 0 {
 		return 0
 	}
-	budget := seedSpeedBudget
-	if raw := strings.TrimSpace(os.Getenv("SEEDTOOL_SPEED_BUDGET")); raw != "" {
-		if secs, err := strconv.Atoi(raw); err == nil && secs >= 0 {
-			budget = time.Duration(secs) * time.Second
-		}
-	}
+	budget := seedSeconds("SEEDTOOL_SPEED_BUDGET", seedSpeedBudget)
 	if budget <= 0 {
 		return 0
 	}
@@ -333,7 +343,24 @@ func measurePlacedSpeeds(ctx context.Context, budget time.Duration, proxies map[
 	group.Wait()
 }
 
-// placedNodes reads a list of nodes and writes the position, milliseconds, exit country,
+// seedPlaced is a server that also has to show where sites see it. The phone keeps only the country, see places.go.
+type seedPlaced struct {
+	C.Proxy
+	at *atomic.Pointer[exit]
+}
+
+func (p seedPlaced) URLTest(ctx context.Context, address string, expected utils.IntRanges[uint16]) (uint16, error) {
+	delay, err := p.Proxy.URLTest(ctx, address, expected)
+	if err != nil || delay == 0 {
+		return delay, err
+	}
+	if found := seen(via(p.Proxy)); found != nil {
+		p.at.Store(found)
+	}
+	return delay, nil
+}
+
+// placedNodes reads a list of nodes and writes the position, milliseconds, exit country, exit address,
 // and optional download speed (kbps) of those that have opened a page.
 // Country is empty when sites did not report one or WARP was on.
 func placedNodes(from io.Reader, to io.Writer, limit time.Duration) error {
@@ -345,14 +372,22 @@ func placedNodes(from io.Reader, to io.Writer, limit time.Duration) error {
 	markSeedStrangers(&r)
 	r.install()
 	_, proxies, _ := r.prepare(-1)
-	country := places(proxies)
+	behind := make(map[int]*atomic.Pointer[exit], len(proxies))
+	for at, proxy := range proxies {
+		behind[at] = new(atomic.Pointer[exit])
+		proxies[at] = seedPlaced{proxy, behind[at]}
+	}
 	deadline := time.Now().Add(limit)
 	ctx, cancel := context.WithDeadline(context.Background(), deadline)
 	defer cancel()
 	found := []placedResult{}
 	for _, row := range surveyed(ctx, pace{48, 96, nodeTimeout}, proxies, func(int) string { return testURL }, 0, func([]tested) {}) {
 		if row.delay > 0 {
-			found = append(found, placedResult{At: row.at, Delay: row.delay, Country: country(row.at)})
+			result := placedResult{At: row.at, Delay: row.delay}
+			if place := behind[row.at].Load(); place != nil {
+				result.Country, result.Exit = place.Country, place.Address
+			}
+			found = append(found, result)
 		}
 	}
 	measurePlacedSpeeds(ctx, seedSpeedLimit(time.Until(deadline)), proxies, found)

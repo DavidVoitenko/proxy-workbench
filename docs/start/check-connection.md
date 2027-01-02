@@ -19,7 +19,7 @@ You are connected and want to know whether the server is any good? One button an
 
 Open [Check VPN](https://proxyworkbench.com/vpn-check.html). **Run deeper check** is optional. It checks DNS via bash.ws, WebRTC via Cloudflare STUN and your visible address via Cloudflare. Those services see the address used for the test. Close the page to finish. A browser result cannot confirm how another app connects.
 
-On the computer, **From the exit address** means the app checked the address seen by sites. **From the list** and **From the name or server address** are hints. Look at the time of the check. **Not checked yet** means there is no measurement.
+On the computer, **Country checked** means the app checked the address seen by sites. **Country by the list** and **Country by the name or address** are hints. Look at the time of the check. **Not checked yet** means there is no measurement.
 
 ## On a computer
 

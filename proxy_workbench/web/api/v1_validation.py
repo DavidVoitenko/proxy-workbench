@@ -87,7 +87,11 @@ def _validate_scalar(field, value):
                 raise field_error(field.name, tr('ожидается число', 'a number is expected')) from None
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise field_error(field.name, tr('ожидается число', 'a number is expected'))
-        if isinstance(value, float) and not math.isfinite(value):
+        try:
+            finite = math.isfinite(value)
+        except OverflowError:       # An integer that no float can hold.
+            finite = False
+        if not finite:
             raise field_error(field.name, tr('ожидается конечное число',
                                              'a finite number is expected'))
         if field.kind == 'int':
@@ -96,8 +100,9 @@ def _validate_scalar(field, value):
             value = int(value)
         if field.minimum is not None and value < field.minimum:
             raise field_error(field.name, f'>= {field.minimum:g}')
-        if field.maximum is not None and value > field.maximum:
-            raise field_error(field.name, f'<= {field.maximum:g}')
+        maximum = 2 ** 63 - 1 if field.maximum is None and field.kind == 'int' else field.maximum
+        if maximum is not None and value > maximum:       # The database holds no larger integer.
+            raise field_error(field.name, f'<= {maximum:g}')
         return value
     if field.kind == 'bool':
         if field.allow_bool_strings and isinstance(value, str):
@@ -344,6 +349,12 @@ COMPARE_BODY = (Field('sources', 'list', required=True, min_items=1, max_items=2
                 Field('survival', 'bool'),
                 Field('survival_windows', 'int', minimum=2, maximum=64),
                 Field('cohort', 'object', shape=COHORT_FIELDS))
+#: The rules a pool really stores.  ``quota`` is the most members with one value.
+POOL_POLICY_FIELD = Field('policy', 'object', shape=(
+    Field('max_age_seconds', 'int', minimum=1, maximum=30 * 86400),
+    Field('countries', 'list', max_items=64), Field('cooldown_s', 'int', minimum=0, maximum=86400),
+    Field('quota', 'object', shape=tuple(Field(name, 'int', minimum=1) for name in
+                                         ('exit_ip', 'country', 'asn', 'protocol')))))
 KEY_BODY = (Field('name', 'string', required=True, max_len=128),
             Field('purpose', 'string', max_len=256),
             Field('permissions', 'list', required=True, max_items=32),

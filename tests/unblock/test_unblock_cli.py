@@ -168,6 +168,32 @@ class CommandTests(Case):
             self.run_cli('server', 'install', *fields, '--yes', code=1)
             self.assertEqual(calls[1:], ['server.preview', 'server.install'])
 
+    def test_sharing_names_the_meeting_point_and_asks_who_hides_his_address(self):
+        from proxy_workbench.unblock.service import promise as service_promise
+        from proxy_workbench.unblock.sharing import friend, meeting
+        from tests.unblock.sharing.test_meeting import FakeDoor
+        from tests.unblock.sharing.test_unblock_friend import FakeCore, FakePorts
+
+        def made(found):
+            if found._friend is None:
+                found._friend = friend.Sharing(found.data, ports=FakePorts(), core=lambda data: FakeCore(), door=FakeDoor, tick=3600)
+                found._friend.meet(meeting.choose())
+            return found._friend
+        with mock.patch.object(service.Service, 'friend', made), mock.patch.object(cli, 'hold') as hold, \
+                mock.patch.object(friend.portmap, 'own_networks', lambda outside: ()):
+            out, _ = self.run_cli('sharing', 'start', '--yes')
+            self.assertIn('through the meeting point realm.hy2.io', out)
+            self.assertIn('hysteria2+realm://', out)
+            self.assertNotIn('Ports on the router', out)
+            self.enterContext(mock.patch.object(service_promise.Promise, 'hidden_wish', lambda found: True))
+            hold.reset_mock()
+            out, err = self.run_cli('sharing', 'start', '--yes', code=1)
+            self.assertIn('Your guests and the sites they open will see it', out)
+            self.assertIn('--agree', err)
+            hold.assert_not_called()
+            self.run_cli('sharing', 'start', '--yes', '--agree')
+            hold.assert_called_once()
+
     def test_the_component_is_not_downloaded_silently(self):
         self.run_cli('add', stdin=ONE)
         make = service.Service.__init__

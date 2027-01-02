@@ -33,7 +33,7 @@ Find the words that you see. Next to them is what to do.
 - The app was started again, and this page belongs to the earlier start. Reload the page.
 - Cancelled.
 - A part of the app started too slowly. The computer may be busy. Wait a little and try again.
-- The computer settings did not change. Set the address yourself or try again.
+- The settings of the computer did not change. Try again: the system may ask for your password.
 - This is not available in the current mode of the app. Restart it as usual on this computer.
 - Could not get the state
 - The app does not answer, so it is not known whether the connection works
@@ -54,6 +54,7 @@ Find the words that you see. Next to them is what to do.
 - The checking service did not answer. Try again.
 - Another check is still running. Try again in a moment.
 - The app could not move to another server. Try again.
+- The list did not load. Connect and try again.
 
 <a id="wait"></a>
 
@@ -106,8 +107,9 @@ Find the words that you see. Next to them is what to do.
 
 [Hotel, café or airport Wi-Fi](hotel-wifi.md)
 
-- This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.
-- This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Disconnect”, sign in, then connect again.
+- Sign in to the Wi-Fi first
+- This network wants a sign-in or a payment first. Press “Open the sign-in page”: after that the search goes on by itself.
+- This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Open the sign-in page”: only that page opens, and then the app goes on by itself.
 - Unfamiliar network. The VPN did not turn itself on
 - Unfamiliar network. Open the app and turn the VPN on.
 - Unfamiliar network, and the VPN did not turn itself on. Open the app.
@@ -142,6 +144,7 @@ Find the words that you see. Next to them is what to do.
 - The server forged sites, so we closed the connection. Choose another server or press “Disconnect”.
 - Sites would see your address through this server, so it was not used. Try another server or country.
 - Could not check which address sites see, so nothing was connected. Try again or allow it in “Which sites go through the connection”.
+- No answer through this server. Try once more or take another server.
 - No servers left outside the countries you chose to avoid. Remove a country from the avoid list or add your own server.
 - No free proxy that works was found now. Try again later or use another way: an invitation, Tor or your own key.
 - Only public servers are left. First read about the risk and agree to it.
@@ -182,6 +185,7 @@ Find the words that you see. Next to them is what to do.
 - Leave at most 8 sites in the list.
 - This site refuses every server: …. The network is fine, it is the site itself.
 - The site opens from here. If your browser shows an error, reload the page or turn off extensions.
+- Without the VPN this site opens. If it does not load in your browser, the server is in the way: take another one.
 - The network gives a false address for this site. The ways below help.
 - The network blocks the address of this site. It can be opened through a server abroad.
 - The network recognizes this site by its name and cuts the connection. The ways below help.
@@ -222,6 +226,7 @@ Find the words that you see. Next to them is what to do.
 
 - This does not look like a link or a proxy. Copy it once more, from the first letter to the last.
 - The app does not support this kind of server. Ask for another one where you got it.
+- This is a file of OpenVPN. Save the text as a file with the ending .ovpn and choose it on the page Internet, “I have a .conf or .ovpn file”. There the app asks for the password or says what is wrong.
 - Too many keys at once. Add them in parts or delete the ones you do not need.
 - The subscription did not load. Your previous keys are kept. Check the address or try from another network.
 - The subscription address must start with https://. Check it and paste again.
@@ -246,6 +251,8 @@ Find the words that you see. Next to them is what to do.
 - A site you need does not open through your server
 - Servers that this app does not support: …
 - The keys have expired and will not be added.
+- Locked. Unlock … and try again. Your servers were not deleted.
+- Key not found in …. Restore a backup or move the locked files aside.
 
 <a id="proxy"></a>
 
@@ -271,6 +278,7 @@ Find the words that you see. Next to them is what to do.
 - “My proxies” cannot be read now. Unlock the password store on that page and try again.
 - Your proxy has no encryption of its own, so it can only be the first one. Otherwise the first server would see the sites.
 - The proxy does not work, so nothing was switched on.
+- Chrome, Chromium or Edge was not found on this computer. Copy the address into your own browser.
 
 <a id="telegram"></a>
 
@@ -330,6 +338,10 @@ Find the words that you see. Next to them is what to do.
 - Connected, but only for the chosen sites
 - Turn on “Entire computer”: then nothing goes past the connection.
 - The browser does not use the connection now, so sites see your address. “Entire computer” covers all programs.
+- Your protection settings prevent local access. No change was made.
+- Wait for the VPN to reconnect and try again.
+- Could not send the request. Check local network permission and firewall rules.
+- Could not confirm the result. Reopen this panel and check again.
 - Only the browser is protected. For all programs, open the app and turn on “Entire computer”.
 - Unfamiliar network. The VPN has turned itself on, for the browser only. For all programs, open the app.
 
@@ -363,12 +375,12 @@ Find the words that you see. Next to them is what to do.
 - No double protection yet: two servers that work together were not found. Try again, or take one server.
 - No double protection yet: two servers that work together were not found. Try again.
 - Tor does not work here now, and nothing else was switched on instead.
-- No pair of servers works now, so the connection is closed. A new pair needs a fresh start: press Disconnect, then Connect. Sites see your address in between.
+- No pair of servers works now, so the connection is closed. To look for a new pair press “Disconnect: sites will see your address”, then Connect. Close private pages first: in between sites see your address.
 - Double protection needs two servers. You have not allowed free servers of other people, and there are no two of your own yet.
 - No sealed protection yet: a working UDP server and Cloudflare path were not found. Try again, or choose one server.
 - No sealed protection yet: a working UDP server and Cloudflare path were not found. Try again.
 - Sealed protection needs a server with UDP before Cloudflare. Allow free servers or add your own.
-- The sealed path stopped, so traffic is closed. To search again, press Disconnect, then Connect. In between sites see your address.
+- The sealed path stopped, so the connection is closed. To search again press “Disconnect: sites will see your address”, then Connect. Close private pages first: in between sites see your address.
 
 <a id="clock"></a>
 
@@ -405,6 +417,16 @@ Find the words that you see. Next to them is what to do.
 - The VPN server did not respond in time. Open VPN → Advanced options → Edit and check the address. For IPsec ask the administrator to check UDP ports 500 and 4500.
 - DNS could not resolve the server name. Open VPN → Advanced options → Edit and check the name. If correct, press Inspect in the repair card and check DNS.
 
+<a id="leave"></a>
+
+### Remove everything from this computer
+
+[Remove the app](remove-the-app.md)
+
+- The router did not confirm it. Try again in your home network.
+- Another copy of the app holds the settings. Close it and try again.
+- It did not work. Try again.
+
 <a id="dns"></a>
 
 ### Protected DNS
@@ -413,7 +435,6 @@ Find the words that you see. Next to them is what to do.
 
 - The DNS settings of the computer did not change. Try again.
 - Encrypted DNS is already on, or its earlier change has not ended.
-- The list did not load. Connect and try again.
 
 <a id="tor"></a>
 
@@ -454,8 +475,7 @@ Find the words that you see. Next to them is what to do.
 - Another program on the server already holds a port the VPN needs, most often a web server. Install plain Ubuntu or Debian on the server again in the hosting panel (this erases it), then set it up once more.
 - The server is set up, but it does not answer from here. Open these ports in the firewall of the hosting panel, then press “Connect”: ….
 - Create a key in step 1 first and put it on the server. Without it the app cannot get in.
-- Locked. Unlock … and try again. Your servers were not deleted.
-- Key not found in …. Restore a backup or move the locked files aside.
+- The app has not set this server up yet. Press “See what will change” first.
 
 <a id="entry"></a>
 
@@ -527,6 +547,23 @@ Find the words that you see. Next to them is what to do.
 - The port on this computer is taken. Close the program that uses it and try again.
 - The earlier invitation no longer works. Copy it again and send the new one.
 - You agreed to fewer people. To invite more, stop sharing and look through the changes again: those who are connected now will be cut off for a while.
+
+<a id="homeexit"></a>
+
+### Exit through my home
+
+[Use your own home internet while travelling](home-exit.md)
+
+- This network uses a new port for every connection, so the home and the device cannot find each other. Try it from another network. Tailscale or a server of your own works here too.
+- This network does not let UDP through, and without it the two sides cannot meet. Try another network.
+- The meeting point does not answer. Try again later or enter one of your own.
+- The meeting point does not accept this key. Check the key.
+- The meeting point takes no more homes from your address. This happens when the provider keeps many homes behind one. Try later or enter a meeting point of your own.
+- The name of this home is taken at the meeting point, for example by a second copy of this app. Turn it on once more: the home gets a new name, and every device needs a new code.
+- This does not look like the address of a meeting point. It should be like meet.example.org:8443.
+- The home is not at the meeting point. The computer there is off, asleep or without internet, or the exit is turned off. If everything is on there, try again in two minutes: after a change of its address the home needs a moment. If that does not help, ask for a new code.
+- You chose to hide your address, but others still go online through this computer and show it
+- You have chosen to hide your address. Your guests and the sites they open will see it.
 
 <a id="devices"></a>
 
@@ -613,12 +650,8 @@ Find the words that you see. Next to them is what to do.
 - Could not save. Check free space and access to the app folder.
 - The folder did not open. Copy the path and find the file yourself.
 - A file window cannot be opened here. Type the full path into the field.
-- Chrome, Chromium or Edge was not found on this computer. Copy the address into your own browser.
-- The router did not confirm it. Try again in your home network.
-- Another copy of the app holds the settings. Close it and try again.
-- It did not work. Try again.
 - The file is not ready yet.
-- The file is larger than 32 MB.
+- The file is larger than 20 MB.
 - Cannot access local data. Check folder permissions and free space.
 - Unrecognized log entry hidden to protect private data.
 
@@ -636,10 +669,6 @@ Find the words that you see. Next to them is what to do.
 - This transfer is unavailable with your current protection.
 - Sites failed to open.
 - The VPN status does not show the cause.
-- Your protection settings prevent local access. No change was made.
-- Wait for the VPN to reconnect and try again.
-- Could not send the request. Check local network permission and firewall rules.
-- Could not confirm the result. Reopen this panel and check again.
 
 <a id="fields"></a>
 
@@ -753,7 +782,7 @@ Find the words that you see. Next to them is what to do.
 - **The browser lost contact with the desktop app.**<br>Open the running desktop app. Check the job status before repeating an action.
 - **The local application returned an unreadable reply.**<br>Open the running desktop app. Check the job status before repeating an action.
 - **A check profile has an invalid setting.**<br>Correct this setting before reviewing the plan.
-- **The operation could not finish.**<br>Review the selected settings. If the problem persists, open Help and prepare a private-data-free issue report.
+- **The operation could not finish.**<br>Review the selected settings. If the problem persists, open “How it works” and prepare a problem report without private data.
 - **The service temporarily refused the request.**<br>Wait until … before trying again.
 
 <a id="start"></a>
@@ -872,6 +901,8 @@ Find the words that you see. Next to them is what to do.
 [Choose a country](choose-country.md)
 
 - No server in this country answers now.
+- No working server was found outside the countries you left out. Allow some of them again or add your own server.
+- The previous server does not answer any more. This connection stays.
 - No server answers now.
 - No server was found with which the services you chose work
 - This site did not open through any server we tried. A proxy of your own with a home address often helps.
@@ -968,6 +999,13 @@ Find the words that you see. Next to them is what to do.
 - Your server does not answer.
 - Could not compare the addresses. This is your server. If this server stands at your home, sites will see your address. Connect?
 - The saved servers cannot be read.
+- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
+- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
+- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
+- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
+- Enter both the name and the password.
+- This file wants to start programs on your device. The app never does that, so it did not take the file.
+- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
 - The saved servers cannot be read
 - Your server does not answer
 - Saved app data cannot be read.

@@ -583,7 +583,7 @@ class PlaceTests(unittest.TestCase):
 
     def test_what_cannot_be_deleted_is_told(self):
         self.fill(self.home / 'proxy-workbench', 'a')
-        with mock.patch.object(removal.shutil, 'rmtree'), mock.patch.object(removal.time, 'sleep'):
+        with mock.patch.object(removal, 'remove_tree'), mock.patch.object(removal.time, 'sleep'):
             left = removal.wipe([removal.Place(self.home / 'proxy-workbench', True)])
         self.assertEqual(left, [str(self.home / 'proxy-workbench')])
 

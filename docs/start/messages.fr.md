@@ -33,7 +33,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - L’application a été relancée et cette page date du lancement précédent. Rechargez-la.
 - Annulé.
 - Un élément de l’application a démarré trop lentement. L’ordinateur est peut-être occupé. Attendez un peu et réessayez.
-- Les réglages de l’ordinateur n’ont pas changé. Indiquez l’adresse vous-même ou réessayez.
+- Les réglages de l’ordinateur n’ont pas changé. Réessayez : le système peut vous demander votre mot de passe.
 - Indisponible dans ce mode de l’application. Lancez-la normalement sur cet ordinateur.
 - Impossible de lire l’état
 - L’application ne répond pas, on ne sait donc pas si la connexion fonctionne
@@ -50,9 +50,11 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Accès refusé. Vérifiez vos autorisations et l’adresse demandée.
 - Impossible de charger ce module de langue.
 - Connexion impossible. Consultez l’application pour en savoir plus.
+- La pause est terminée, mais le VPN ne s’est pas réactivé. Ouvrez l’application.
 - Le service de vérification n’a pas répondu. Réessayez.
 - Une autre vérification est en cours. Réessayez dans un instant.
 - L’application n’a pas pu passer à un autre serveur. Réessayez.
+- Impossible de charger la liste. Connectez-vous et réessayez.
 
 <a id="wait"></a>
 
@@ -68,6 +70,8 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Téléchargement d’un élément de l’application…
 - Recherche d’une solution qui fonctionne…
 - Connexion perdue. Nouvelle tentative…
+- En pause
+- VPN en pause
 - Connexion faible
 - Rien à faire : l’application choisit un autre serveur
 - Aucun serveur ne répond pour l’instant. L’application continue d’essayer
@@ -102,8 +106,9 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Wi-Fi d’hôtel, de café ou d’aéroport](hotel-wifi.fr.md)
 
-- Ce réseau vous demande d’abord de vous connecter ou de payer. Ouvrez un site dans le navigateur et faites-le : la recherche reprendra automatiquement.
-- Ce réseau demande d’abord de vous connecter ou de payer, et l’accès à internet est bloqué pour masquer votre adresse. Appuyez sur « Déconnecter », connectez-vous au réseau, puis reconnectez-vous.
+- Connectez-vous d’abord au Wi-Fi
+- Ce réseau vous demande d’abord de vous connecter ou de payer. Appuyez sur « Ouvrir la page de connexion » : ensuite, la recherche reprendra toute seule.
+- Ce réseau demande d’abord de vous connecter ou de payer, et l’accès à internet est bloqué pour masquer votre adresse. Appuyez sur « Ouvrir la page de connexion » : seule cette page s’ouvrira, puis l’application continuera toute seule.
 - Réseau inconnu. Le VPN ne s’est pas activé tout seul
 - Réseau inconnu. Ouvrez l’application et activez le VPN.
 - Réseau inconnu, et le VPN ne s’est pas activé tout seul. Ouvrez l’application.
@@ -128,6 +133,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Choisir un pays](choose-country.fr.md)
 
+- Le serveur précédent ne répond pas ou ne convient pas. La connexion reste inchangée.
 - Aucun serveur n’a répondu. Essayez un autre pays ou changez de réseau.
 - Le serveur ne fonctionne pas pour l’instant. Vérifiez plus tard ou prenez-en un autre.
 - Le serveur ne répond pas. Ce réseau le bloque peut-être. Choisissez-en un autre.
@@ -137,6 +143,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Le serveur falsifiait des sites, nous avons donc fermé la connexion. Choisissez un autre serveur ou appuyez sur « Déconnecter ».
 - Les sites verraient votre adresse : ce serveur n’a pas été utilisé. Essayez un autre serveur ou pays.
 - Impossible de vérifier quelle adresse les sites voient, la connexion n’a donc pas été établie. Réessayez ou autorisez-la dans « Quels sites passent par la connexion ».
+- Aucune réponse via ce serveur. Réessayez ou prenez un autre serveur.
 - Aucun serveur hors des pays exclus. Retirez-en un ou ajoutez le vôtre.
 - Aucun proxy gratuit qui fonctionne n’a été trouvé. Réessayez plus tard ou choisissez autre chose : une invitation, Tor ou votre propre clé.
 - Il ne reste que des serveurs publics. Lisez d’abord le risque et acceptez-le.
@@ -177,6 +184,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Gardez au plus 8 sites dans la liste.
 - Ce site refuse tous les serveurs : …. Le réseau fonctionne, c’est le site lui-même qui refuse.
 - Le site s’ouvre d’ici. Si le navigateur affiche une erreur, rechargez la page ou désactivez les extensions.
+- Sans VPN, ce site s’ouvre. S’il ne charge pas dans votre navigateur, le serveur gêne : choisissez-en un autre.
 - Le réseau donne une fausse adresse pour ce site. Essayez les solutions ci-dessous.
 - Le réseau bloque l’adresse de ce site. Il peut s’ouvrir via un serveur à l’étranger.
 - Le réseau reconnaît ce site à son nom et coupe la connexion. Essayez les solutions ci-dessous.
@@ -217,6 +225,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 - Cela ne ressemble ni à un lien ni à un proxy. Recopiez-le, de la première à la dernière lettre.
 - L’application ne prend pas en charge ce type de serveur. Demandez-en un autre à la personne qui vous l’a donné.
+- C’est un fichier OpenVPN. Enregistrez le texte dans un fichier finissant par .ovpn, puis choisissez-le sur la page Internet, bouton « J’ai un fichier .conf ou .ovpn ». L’application y demandera le mot de passe ou dira ce qui ne va pas.
 - Trop de clés à la fois. Ajoutez-les par parties ou supprimez celles en trop.
 - L’abonnement ne s’est pas chargé. Vos clés précédentes sont conservées. Vérifiez l’adresse ou essayez depuis un autre réseau.
 - L’adresse de l’abonnement doit commencer par https://. Vérifiez-la et collez-la de nouveau.
@@ -241,6 +250,8 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Un site dont vous avez besoin ne s’ouvre pas via votre serveur
 - Serveurs non pris en charge par cette application : …
 - Les clés ont expiré et ne seront pas ajoutées.
+- Trousseau verrouillé. Déverrouillez … et réessayez. Vos serveurs n’ont pas été supprimés.
+- Clé introuvable dans …. Restaurez une sauvegarde ou mettez les fichiers chiffrés de côté.
 
 <a id="proxy"></a>
 
@@ -266,6 +277,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - « Mes proxys » est illisible pour l’instant. Déverrouillez-y le coffre de mots de passe et réessayez.
 - Votre proxy n’est pas chiffré. Il ne peut donc servir que de premier serveur ; sinon, le premier serveur verrait les sites.
 - Le proxy ne fonctionne pas, rien n’a donc été activé.
+- Chrome, Chromium ou Edge est introuvable sur cet ordinateur. Copiez l’adresse dans votre navigateur.
 
 <a id="telegram"></a>
 
@@ -325,6 +337,10 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Connecté, mais seulement pour les sites choisis
 - Activez « Tout l’ordinateur » : rien ne passera alors en dehors de la connexion.
 - Le navigateur n’utilise pas la connexion en ce moment, donc les sites voient votre adresse. « Tout l’ordinateur » protège tous les programmes.
+- Vos réglages de protection empêchent l’accès local. Rien n’a changé.
+- Attendez que le VPN se reconnecte et réessayez.
+- Impossible d’envoyer la requête. Vérifiez l’autorisation d’accès au réseau local et les règles du pare-feu.
+- Impossible de confirmer le résultat. Rouvrez ce panneau et refaites le test.
 - Seul le navigateur est protégé. Pour protéger tous les programmes, ouvrez l’application et activez « Tout l’ordinateur ».
 - Réseau inconnu. Le VPN s’est activé tout seul, mais pour le navigateur seulement. Pour tous les programmes, ouvrez l’application.
 
@@ -358,12 +374,12 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Pas encore de protection double : aucune paire de serveurs compatibles trouvée. Réessayez ou choisissez un seul serveur.
 - Pas encore de protection double : aucune paire de serveurs compatibles trouvée. Réessayez.
 - Tor ne fonctionne pas ici pour l’instant et rien d’autre n’a été activé à la place.
-- Aucune paire de serveurs ne fonctionne actuellement : la connexion est donc coupée. Pour essayer une nouvelle paire, déconnectez-vous puis reconnectez-vous. Entre-temps, les sites voient votre adresse.
+- Aucune paire de serveurs ne fonctionne actuellement : la connexion est donc coupée. Pour chercher une nouvelle paire, appuyez sur « Déconnecter : les sites verront votre adresse », puis sur « Se connecter ». Fermez d’abord vos pages privées : entre-temps, les sites voient votre adresse.
 - La double protection nécessite deux serveurs. Vous n’avez pas autorisé les serveurs gratuits d’autres personnes et vous n’avez pas encore deux serveurs personnels.
 - Pas encore de protection cloisonnée : aucun serveur UDP opérationnel avec une sortie via Cloudflare n’a été trouvé. Réessayez ou choisissez un serveur.
 - Pas encore de protection cloisonnée : aucun serveur UDP opérationnel avec une sortie via Cloudflare n’a été trouvé. Réessayez.
 - La protection cloisonnée nécessite un serveur avec UDP avant Cloudflare. Autorisez les serveurs gratuits ou ajoutez le vôtre.
-- Le trajet cloisonné est interrompu, le trafic est donc coupé. Pour relancer la recherche, déconnectez-vous puis reconnectez-vous. Entre-temps, les sites voient votre adresse.
+- Le trajet cloisonné s’est arrêté, la connexion est donc coupée. Pour relancer la recherche, appuyez sur « Déconnecter : les sites verront votre adresse », puis sur « Se connecter ». Fermez d’abord vos pages privées : entre-temps, les sites voient votre adresse.
 
 <a id="clock"></a>
 
@@ -400,6 +416,16 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Le serveur VPN n’a pas répondu à temps. Ouvrez VPN → Options avancées → Modifier et vérifiez l’adresse. Pour IPsec, demandez à l’administrateur de vérifier les ports UDP 500 et 4500.
 - Le DNS n’a pas trouvé l’adresse du serveur. Ouvrez VPN → Options avancées → Modifier et vérifiez le nom. S’il est correct, cliquez sur « Examiner » dans la fiche de réparation et vérifiez le DNS.
 
+<a id="leave"></a>
+
+### Tout retirer de cet ordinateur
+
+[Désinstaller l’application](remove-the-app.fr.md)
+
+- Le routeur n’a pas confirmé l’opération. Réessayez depuis votre réseau domestique.
+- Une autre copie de l’application utilise les réglages. Fermez-la et réessayez.
+- Échec. Réessayez.
+
 <a id="dns"></a>
 
 ### DNS protégé
@@ -408,7 +434,6 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 - Les réglages DNS de l’ordinateur n’ont pas changé. Réessayez.
 - Le DNS chiffré est déjà activé ou le changement précédent n’est pas terminé.
-- Impossible de charger la liste. Connectez-vous et réessayez.
 
 <a id="tor"></a>
 
@@ -449,8 +474,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Un autre programme utilise déjà un port nécessaire au VPN sur le serveur, souvent un serveur web. Réinstallez Ubuntu ou Debian standard depuis le panneau d’hébergement (cela effacera le serveur), puis recommencez la configuration.
 - Le serveur est configuré, mais ne répond pas depuis ici. Ouvrez ces ports dans le pare-feu du panneau d’hébergement, puis appuyez sur « Se connecter » : ….
 - Créez d’abord une clé à l’étape 1 et installez-la sur le serveur. Sans elle, l’application ne peut pas s’y connecter.
-- Trousseau verrouillé. Déverrouillez … et réessayez. Vos serveurs n’ont pas été supprimés.
-- Clé introuvable dans …. Restaurez une sauvegarde ou mettez les fichiers chiffrés de côté.
+- L’application n’a pas encore configuré ce serveur. Appuyez d’abord sur « Voir ce qui va changer ».
 
 <a id="entry"></a>
 
@@ -522,6 +546,23 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Le port est occupé sur cet ordinateur. Fermez le programme qui l’utilise et réessayez.
 - L’ancienne invitation ne fonctionne plus. Copiez-la de nouveau et envoyez la nouvelle.
 - Vous avez accepté moins de personnes. Pour en inviter plus, arrêtez le partage et revoyez les changements : ceux qui sont connectés seront coupés un moment.
+
+<a id="homeexit"></a>
+
+### Passer par chez moi
+
+[Utiliser la connexion de chez soi en voyage](home-exit.fr.md)
+
+- Ce réseau change de port à chaque connexion : votre domicile et l’appareil ne se trouveront pas. Essayez depuis un autre réseau. Tailscale ou votre propre serveur fonctionnent aussi ici.
+- Ce réseau bloque UDP, indispensable pour la mise en relation. Essayez un autre réseau.
+- Le point de rencontre ne répond pas. Réessayez plus tard ou indiquez le vôtre.
+- Le point de rencontre refuse cette clé. Vérifiez-la.
+- Le point de rencontre n’accepte plus de foyers depuis votre adresse. Cela arrive quand un fournisseur en place beaucoup derrière une seule. Réessayez plus tard ou indiquez votre propre point de rencontre.
+- Le nom de ce domicile est déjà pris au point de rencontre, par exemple par une autre copie de l’application. Réactivez-le : il recevra un nouveau nom et chaque appareil aura besoin d’un nouveau code.
+- Cela ne ressemble pas à l’adresse d’un point de rencontre. Format attendu : meet.example.org:8443.
+- Le domicile est absent du point de rencontre. L’ordinateur là-bas est éteint, en veille ou sans internet, ou la sortie est coupée. Si tout est actif, réessayez dans deux minutes : après un changement d’adresse, il lui faut un moment. Sinon, demandez un nouveau code.
+- Vous avez choisi de masquer votre adresse, mais d’autres appareils passent encore par cet ordinateur et la montrent
+- Vous avez choisi de masquer votre adresse. Vos invités et les sites qu’ils ouvrent la verront.
 
 <a id="devices"></a>
 
@@ -608,12 +649,8 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Enregistrement impossible. Vérifiez l’espace libre et l’accès au dossier de l’application.
 - Le dossier ne s’est pas ouvert. Copiez le chemin et cherchez le fichier vous-même.
 - La fenêtre de fichiers ne peut pas s’ouvrir ici. Saisissez le chemin complet dans le champ.
-- Chrome, Chromium ou Edge est introuvable sur cet ordinateur. Copiez l’adresse dans votre navigateur.
-- Le routeur n’a pas confirmé l’opération. Réessayez depuis votre réseau domestique.
-- Une autre copie de l’application utilise les réglages. Fermez-la et réessayez.
-- Échec. Réessayez.
 - Le fichier n'est pas encore prêt.
-- Le fichier dépasse 32 Mo.
+- Le fichier dépasse 20 Mo.
 - Accès impossible aux données locales. Vérifiez les autorisations du dossier et l’espace libre.
 - Entrée de journal inconnue masquée pour protéger les données privées.
 
@@ -631,10 +668,6 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Votre protection actuelle empêche ce transfert.
 - Impossible d’ouvrir les sites.
 - L’état du VPN ne permet pas de déterminer la cause.
-- Vos réglages de protection empêchent l’accès local. Rien n’a changé.
-- Attendez que le VPN se reconnecte et réessayez.
-- Impossible d’envoyer la requête. Vérifiez l’autorisation d’accès au réseau local et les règles du pare-feu.
-- Impossible de confirmer le résultat. Rouvrez ce panneau et refaites le test.
 
 <a id="fields"></a>
 
@@ -748,7 +781,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - **Le navigateur a perdu le contact avec l’application de bureau.**<br>Ouvrez l’application de bureau en cours d’exécution. Vérifiez l’état de la tâche avant de répéter une action.
 - **L’application locale a renvoyé une réponse illisible.**<br>Ouvrez l’application de bureau en cours d’exécution. Vérifiez l’état de la tâche avant de répéter une action.
 - **Un paramètre du profil de vérification est invalide.**<br>Corrigez ce paramètre avant de vérifier le plan.
-- **L’opération n’a pas pu aboutir.**<br>Vérifiez les paramètres sélectionnés. Si le problème persiste, ouvrez l’aide et préparez un rapport de problème sans données privées.
+- **L’opération n’a pas pu aboutir.**<br>Vérifiez les paramètres sélectionnés. Si le problème persiste, ouvrez « Fonctionnement » et préparez un rapport de problème sans données privées.
 - **Le service a temporairement refusé la requête.**<br>Attendez jusqu’à … avant de réessayer.
 
 <a id="start"></a>
@@ -776,7 +809,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 [Ouvrir les sites bloqués en appuyant sur un bouton](connect.fr.md)
 
 - Un instant : le VPN démarre.
-- Cela n’a pas marché. Réessayez.
+- Cela n’a pas fonctionné. Réessayez.
 - Rien à dire pour l’instant. Lancez d’abord une vérification.
 - Connexion impossible.
 - La connexion a été coupée.
@@ -811,7 +844,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Vérification de l’ouverture des sites…
 - Une connexion est en cours.
 - La réserve est en cours de préparation.
-- Aucun serveur ne répond, l’accès à Internet est bloqué.
+- Aucun serveur ne répond, l’accès à internet est bloqué
 - Vérification du DNS par le tunnel.
 
 <a id="android-offline"></a>
@@ -831,8 +864,8 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - L’accès à Internet n’a pas encore été confirmé sur ce réseau.
 - Ce réseau n’a pas accès à Internet.
 - Actuellement : aucun Wi-Fi
-- Aucune adresse Wi-Fi ou de point d’accès local trouvée.
-- Pas d’Internet
+- Aucune adresse locale de Wi-Fi ou de point d’accès trouvée.
+- Pas d’internet
 - En attente d’un réseau.
 
 <a id="android-sign-in"></a>
@@ -845,7 +878,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Connectez-vous d’abord sur la page de ce Wi-Fi.
 - Ce Wi-Fi affiche d’abord une page de connexion.
 - Actuellement : Wi-Fi avec page de connexion
-- Android a bloqué le lancement du VPN en arrière-plan. Touchez Se connecter pour l’activer.
+- Android a bloqué le lancement du VPN en arrière-plan. Appuyez sur « Se connecter » pour l’activer.
 
 <a id="android-not-yet"></a>
 
@@ -867,6 +900,8 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 [Choisir un pays](choose-country.fr.md)
 
 - Aucun serveur de ce pays ne répond pour l’instant.
+- No working server was found outside the countries you left out. Allow some of them again or add your own server.
+- The previous server does not answer any more. This connection stays.
 - Aucun serveur ne répond pour l’instant.
 - Aucun serveur trouvé avec lequel les services choisis fonctionnent
 - Aucun des serveurs essayés n’a permis d’ouvrir ce site. Un proxy personnel avec une adresse domestique aide souvent.
@@ -877,7 +912,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Impossible de confirmer que votre adresse est masquée
 - Le réseau coupe les longs téléchargements, un autre serveur peut aider
 - Le réseau interrompt les longs téléchargements sur ce serveur.
-- L’accès à Internet reste bloqué pour le moment, afin que les sites ne voient pas votre adresse.
+- L’accès à internet reste bloqué pour le moment, afin que les sites ne voient pas votre adresse.
 - Le site n’accepte pas l’adresse de ce serveur
 - Ce serveur n’ouvre pas le site
 - Les appels et les jeux risquent de ne pas fonctionner ici
@@ -900,13 +935,13 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Seuls les sites autorisés s’ouvrent](allowed-sites-only.fr.md)
 
-- Sur ce réseau, seuls les sites autorisés s’ouvrent pour l’instant.
+- Sur ce réseau, seuls les sites autorisés s’ouvrent pour l’instant. En données mobiles, activer puis désactiver une fois le mode avion peut aider.
 - Sur ce réseau, seuls les sites autorisés s’ouvrent pour l’instant. Essayez un autre réseau, comme le Wi-Fi de la maison.
 - Impossible de savoir si seuls les sites autorisés s’ouvrent ici. Vérifiez la connexion et réessayez.
 - Sur ce réseau, seuls les sites autorisés s’ouvrent en ce moment. Essayez un autre réseau, comme le Wi-Fi de la maison, ou un serveur prévu pour ces restrictions.
 - Seuls les sites autorisés s’ouvrent sur ce réseau.
-- Sur ce réseau, seuls les sites autorisés s’ouvrent pour l’instant. Les serveurs ordinaires peuvent ne pas marcher.
-- Aucune réserve n’est encore prête pour les réseaux fermés.
+- Sur ce réseau, seuls les sites autorisés s’ouvrent pour l’instant. Les serveurs ordinaires peuvent ne pas fonctionner.
+- Aucune réserve n’est encore prête pour les réseaux restreints.
 - La réserve est vide. La protection double empêche sa collecte automatique.
 - La réserve contient …, mais date de plus d’une semaine.
 - Impossible de charger les listes de serveurs sur ce réseau. Essayez sur un réseau ordinaire.
@@ -935,8 +970,8 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Le site mène à …, le résultat concerne donc cette adresse.
 - La cause reste inconnue
 - Le réseau n’y est pour rien. Un autre pays aide souvent.
-- Le site n’aime pas l’adresse d’où vous venez. Prenez-en une autre.
-- Sans serveur, cela n’a pas marché
+- Le site refuse votre adresse actuelle. Prenez-en une autre.
+- Sans serveur, cela n’a pas fonctionné
 - Internet fonctionne, mais les sites bloqués ne se sont pas ouverts. Il faut un serveur.
 - Ne s’ouvre pas pour l’instant : …
 
@@ -963,6 +998,13 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Votre serveur ne répond pas.
 - Impossible de comparer les adresses. C’est votre serveur. Si ce serveur se trouve chez vous, les sites verront votre adresse. Se connecter ?
 - Les serveurs enregistrés sont illisibles.
+- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
+- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
+- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
+- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
+- Enter both the name and the password.
+- This file wants to start programs on your device. The app never does that, so it did not take the file.
+- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
 - Les serveurs enregistrés sont illisibles
 - Votre serveur ne répond pas
 - Impossible de lire les données enregistrées de l’application.
@@ -975,7 +1017,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Saisissez de 1 à 8 noms différents d’applications installées, séparés par des virgules. Ce VPN et les applications à UID partagé sont exclus
 - Ces serveurs ont expiré et ne seront pas ajoutés.
 - C’est l’adresse d’une page ordinaire, pas d’un serveur.
-- Non reconnues ou non prises en charge : ….
+- Non reconnus ou non pris en charge : ….
 - Une liste peut contenir jusqu’à … serveurs. Non ajoutés : ….
 
 <a id="android-proxy"></a>
@@ -997,7 +1039,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Retrouver Telegram](telegram.fr.md)
 
-- Ce proxy fonctionne uniquement dans Telegram. Ouvrez le lien là-bas.
+- Ce proxy fonctionne uniquement dans Telegram. Ouvrez-y le lien.
 
 <a id="android-other-vpn"></a>
 
@@ -1010,7 +1052,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Un autre VPN est activé et bloque cette application.
 - Le trafic passe par une autre application VPN.
 - Un autre VPN masque le type de ce réseau.
-- Android refuse le VPN, souvent parce qu’un autre VPN est défini comme toujours actif.
+- Android refuse le VPN, souvent parce qu’un autre VPN est défini comme VPN permanent.
 - Désactivez l’autre VPN pour vérifier l’autorisation ici.
 - Android a coupé ce VPN. Un autre VPN a peut-être été activé.
 - Un autre VPN est activé, le résultat décrit donc son chemin.
@@ -1028,7 +1070,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Android peut arrêter le VPN pour économiser la batterie.
 - L’économiseur de batterie est activé et peut mettre le VPN en pause.
 - La limite des données en arrière-plan peut arrêter le VPN.
-- Les notifications sont désactivées. Vous risquez de ne pas voir si le VPN s’arrête.
+- Certaines notifications sont désactivées. Vous risquez de manquer un changement d’état du VPN.
 - Cette application ne peut pas rester hors du VPN : ….
 - Le choix des applications n’est plus à jour. Le tunnel est en pause. Déconnectez-vous et choisissez de nouveau.
 - Vérifiez les applications, le groupe et l’autorisation. Le trafic passe comme d’habitude.
@@ -1097,7 +1139,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 - Il faut un serveur actif pour partager le VPN. Le mode direct ne le permet pas.
 - Aucun appareil autorisé pour cette session.
-- Aucune appli ici ne peut ouvrir ce lien. Scannez le code avec votre téléphone ou saisissez l’adresse.
+- Aucune application ici ne peut ouvrir ce lien. Scannez le code avec votre téléphone ou saisissez l’adresse.
 
 <a id="android-cable"></a>
 
@@ -1110,7 +1152,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Des développeurs, mais pas plus récente que la vôtre.
 - Elle se fait passer pour cette application, mais quelqu’un d’autre l’a signée. Ne l’installez pas.
 - Le fichier ne vient pas des développeurs de cette application. Il a été supprimé.
-- L’application n’a pu être téléchargée nulle part. Connectez-vous d’abord ou réessayez plus tard.
+- L’application n’a pu être téléchargée d’aucune source. Connectez-vous d’abord ou réessayez plus tard.
 - Android n’a pas ouvert le programme d’installation. Réessayez ou installez l’application depuis le fichier.
 - Le fichier n’est plus là. Récupérez-le de nouveau.
 - L’adresse doit commencer par https:// et mener à un dossier.
@@ -1124,7 +1166,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 [Transmettre l’application sans internet](without-internet.fr.md)
 
 - Le fichier est abîmé ou a été modifié en route. Demandez qu’on vous le redonne.
-- Le mot de passe ne convient pas. Vérifiez-le et réessayez.
+- Le mot de passe est incorrect. Vérifiez-le et réessayez.
 - Cela vient d’une version plus récente. Mettez l’application à jour.
 - C’est trop pour des codes. Choisissez moins de serveurs ou envoyez un fichier.
 - Enregistrement impossible. Vérifiez qu’il reste de la place sur le téléphone.
@@ -1142,7 +1184,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Aucun code QR trouvé sur l’image. Choisissez-en une plus nette.
 - Ce code vient d’une autre série. Montrez les codes d’une seule série.
 - Cet appareil n’a pas d’appareil photo. Ouvrez une image du code ou un fichier.
-- Aucune appli ici ne peut ouvrir ce lien. Copiez l’adresse et ouvrez-la ailleurs.
+- Aucune application ici ne peut ouvrir ce lien. Copiez l’adresse et ouvrez-la ailleurs.
 
 <a id="android-helpers"></a>
 

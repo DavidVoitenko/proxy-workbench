@@ -36,7 +36,7 @@ To send the request through a local proxy listener, add `--proxy http://127.0.0.
 
 - **Area limit:** at most 25 km² per query (can be lowered with `--max-area`). Larger boxes are rejected before any request is sent.
 - **Request rate limit (in-memory only):** within a single Python process (library calls to `fetch_places`), at most 10 requests per hour per endpoint, with a pause of at least 5 seconds between requests and `Retry-After` pauses on `429`, `503` or `504` (capped at 24 hours; 60 seconds default when the header is missing or invalid). The counter is not saved to disk, so separate `proxy-workbench places` CLI runs do not share it.
-- **Response limits:** at most 4 MiB and 5,000 places per export. The Overpass query timeout (`--timeout`) is bounded to 5 to 30 seconds (default 20 s; the HTTP client waits 5 seconds longer).
+- **Response limits:** at most 4 MiB and 5,000 places per export. If the area has more, or the server ran out of time, the command says that the list is incomplete and `truncated` is `true`: choose a smaller area. The Overpass query timeout (`--timeout`) is bounded to 5 to 30 seconds (default 20 s; the HTTP client waits 5 seconds longer).
 - **No automatic retries:** busy or refused responses stop immediately instead of repeating queries.
 
 ## Source and license in every file

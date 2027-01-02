@@ -148,6 +148,9 @@ class Session(runtime.Ruled):
         self.settle()
         return self.state()
 
+    def part_port(self):
+        self.log.append('part_port')
+
     def change(self, **options):
         self.options = replace(self.options, **options)
         self.log.append('change')
@@ -594,7 +597,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many', 'networks', 'truth', 'pins', 'first_way', 'shield', 'game', 'vault', 'pause', 'previous', 'recent'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many', 'networks', 'truth', 'pins', 'first_way', 'shield', 'game', 'vault', 'pause', 'previous', 'recent', 'ended'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -1067,6 +1070,47 @@ class SystemProxyTests(Case):
         self.ok('start', remember=False, system_proxy=True)
         until(lambda: self.view()['system_proxy'])
         self.assertIs(self.service.options()['system_proxy'], False)
+
+    def test_which_connection_has_a_way_back_after_a_power_cut(self):
+        """The saved wishes are read at the next sign-in. Only one that is saved nowhere has to count before."""
+        kept, adapter = [], self.adapter
+        adapter.data, adapter.closes = None, False
+        adapter.record_kept = lambda: None if adapter.closes else kept.append(adapter.data)
+        adapter.record_gone = kept.clear
+        self.enterContext(mock.patch.object(Session, 'data', 'the folder', create=True))
+        self.connect('One', system_proxy=True)
+        until(lambda: self.view()['system_proxy'])
+        self.assertEqual(kept, ['the folder'])
+        for wish in (dict(hide_address=True), dict(kill_switch=True)):
+            with self.subTest(wish=wish):           # A press for this time only, while the settings are in use.
+                self.ok('start', remember=False, system_proxy=True, **wish)
+                until(lambda: not kept)
+                self.assertTrue(self.view()['system_proxy'])
+                self.ok('start', system_proxy=True)
+                until(lambda: kept == ['the folder'])
+        # The search for a server that keeps the wish can take minutes. It counts from the press on.
+        connection, asked, go = self.service.connection, threading.Event(), threading.Event()
+        self.addCleanup(go.set)
+
+        async def slow(nodes, options, proven=connection._proven, **more):
+            asked.set()
+            await service_jobs.blocking(go.wait, 10)
+            return await proven(nodes, options, **more)
+        with mock.patch.object(connection, '_proven', slow):
+            self.ok('start', remember=False, system_proxy=True, hide_address=True)
+            self.assertTrue(asked.wait(10))
+            self.assertEqual(kept, [])
+            self.assertTrue(self.view()['system_proxy'])
+            go.set()
+            self.phase('connected')
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertEqual(kept, [])
+        self.ok('save_options', hide_address=True)
+        self.ok('start', system_proxy=True)
+        until(lambda: self.view()['system_proxy'])
+        self.assertTrue(self.sessions[-1].closes)
+        self.assertEqual(kept, ['the folder'])
 
     def test_a_desktop_that_takes_only_a_personal_gateway_follows_this_connection(self):
         """On GNOME nobody who had agreed to free servers ever got the system proxy, not even for an own one."""

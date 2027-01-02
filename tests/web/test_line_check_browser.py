@@ -169,8 +169,51 @@ class LineCheck(unittest.TestCase):
         expect(self.page.locator('#ob-check-note')).to_contain_text('your real address')
         self.page.wait_for_timeout(500)
         self.assertEqual(self.asked('check.line'), [])
+        self.page.on('dialog', lambda dialog: dialog.accept())
         self.page.get_by_role('button', name='Check speed and cleanliness').click()
         expect(self.page.locator('#ob-check-leaks .ob-check-word')).to_have_text('You are visible', timeout=9000)
+        self.assertEqual([call.get('agree') for call in self.asked('check.line')], [True])
+
+    def test_nothing_goes_out_before_the_yes_whatever_keeps_the_address_hidden(self):
+        """The browser asked a STUN server for its address first, and the question came after that."""
+        from playwright.sync_api import expect
+        self.line('none')
+        self.page.add_init_script("window.asked = 0; window.RTCPeerConnection = class { constructor() { window.asked += 1; } createDataChannel() {} "
+                                  "createOffer() { return Promise.reject(); } close() {} }")
+        dialogs = []
+        self.page.on('dialog', lambda dialog: (dialogs.append(dialog.message), dialog.dismiss()))
+        for wish in (dict(hide_address=True), dict(kill_switch=True), dict(shield='two')):
+            with self.subTest(wish=wish):
+                dialogs.clear()
+                self.stub.state['options'] = {key: value for key, value in wish.items() if key != 'shield'}
+                self.stub.state['shield'] = dict(level=wish.get('shield', 'one'), now='one', order='auto', pair=None)
+                self.show('unblock')
+                self.panel()
+                expect(self.page.locator('#ob-check-note')).to_contain_text('your real address')
+                self.page.locator('#ob-check-again').click()
+                self.page.wait_for_timeout(600)
+                self.assertEqual(len(dialogs), 1)
+                self.assertEqual(self.page.evaluate('window.asked'), 0)
+                self.assertEqual(self.asked('check.line'), [])
+
+    def test_a_server_that_does_not_answer_leads_to_another_one(self):
+        from playwright.sync_api import expect
+        self.connect()
+        silent = dict(state='failed')
+        self.line(speed=silent, address=silent, leaks=silent)
+        self.show('unblock')
+        self.begin()
+        for name in ('speed', 'address', 'leaks'):
+            card = self.page.locator('#ob-check-' + name)
+            expect(card).to_contain_text('No answer through this server', timeout=9000)
+            expect(card.get_by_role('button', name='Another server')).to_be_visible()
+        # Without the VPN there is no other server to take.
+        self.stub.state['session'].update(running=False, phase='stopped', current=None)
+        self.line('none', speed=silent, address=silent, leaks=silent)
+        self.show('unblock')
+        self.begin()
+        expect(self.page.locator('#ob-check-speed')).to_contain_text('did not answer', timeout=9000)
+        expect(self.page.locator('#ob-check-speed').get_by_role('button', name='Another server')).to_be_hidden()
 
     def test_a_bad_card_offers_another_server_and_checks_it(self):
         from playwright.sync_api import expect

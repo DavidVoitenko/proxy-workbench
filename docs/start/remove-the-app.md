@@ -25,7 +25,7 @@ You no longer need Proxy Workbench? First let it give the computer its own setti
 6. Quit the app if it is still open and delete the program.
    - **Windows:** open **Settings → Apps → Installed apps**, find **Proxy Workbench** and press **Uninstall**. You use the portable version? Delete its folder.
    - **Mac:** in **Applications**, drag **Proxy Workbench** to the Trash. It is not there? You installed it by command: in the Finder press `Shift + Command + G` and enter `~/Applications`.
-   - **Linux:** delete the AppImage file. Installed it by command? Remove it with `--uninstall` as [described here](connect.md#install-with-one-command) (that also removes the menu entry and `~/.local/bin/proxy-workbench`).
+   - **Linux:** delete the AppImage file. Installed it by command? Remove it with `--uninstall` as [described here](connect.md#install-with-one-command) (that also removes the menu entry and `~/.local/bin/proxy-workbench`). You installed a .deb or .rpm file? Remove **Proxy Workbench** in the program catalogue of your system or [with one command](free-vpn-linux.md#update-or-uninstall).
 
 Did the app set up a server for you? Before step 1, press **Remove from the server** as [described here](own-server.md#if-it-did-not-work). Then end the rent on the hosting site, or you will keep paying.
 

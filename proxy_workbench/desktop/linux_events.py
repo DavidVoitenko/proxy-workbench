@@ -142,9 +142,16 @@ class LinuxEvents:
         self._emit('sleep' if asleep else 'wake')
 
     def _signal(self, proxy, sender, name, params):
-        if (name == 'PrepareForSleep' and sender and sender == self._owners.get(_LOGIN)
+        if (sender and sender == self._owners.get(_LOGIN)
                 and sender == proxy.get_name_owner() and params.get_type_string() == '(b)'):
-            self._power(params.unpack()[0])
+            value = params.unpack()[0]
+            if name == 'PrepareForSleep':
+                self._power(value)
+            elif name == 'PrepareForShutdown' and value:
+                # Return desktop proxy settings before systemd ends the session.
+                from proxy_workbench.network import system_proxy_runtime
+                with contextlib.suppress(Exception):
+                    system_proxy_runtime.leave()
 
     def _read_path(self, proxy, *, force=False):
         # The primary activation changes even if the new interface acquired

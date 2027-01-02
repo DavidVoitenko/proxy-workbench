@@ -46,11 +46,14 @@ import org.proxyworkbench.vpn.screens.Pages;
 import org.proxyworkbench.vpn.screens.PauseSheet;
 import org.proxyworkbench.vpn.screens.RiskScreen;
 import org.proxyworkbench.vpn.screens.Screen;
+import org.proxyworkbench.vpn.screens.SharedSiteScreen;
 import org.proxyworkbench.vpn.screens.WelcomeScreen;
 import org.proxyworkbench.vpn.screens.keys.FamilyScreen;
 import org.proxyworkbench.vpn.screens.keys.LoadScreen;
 import org.proxyworkbench.vpn.screens.keys.MovedScreen;
+import org.proxyworkbench.vpn.screens.keys.OvpnScreen;
 import org.proxyworkbench.vpn.screens.keys.PasswordScreen;
+import org.proxyworkbench.vpn.screens.keys.KitScreen;
 import org.proxyworkbench.vpn.screens.keys.ReceiveScreen;
 import org.proxyworkbench.vpn.screens.keys.ReviewScreen;
 import org.proxyworkbench.vpn.screens.keys.ScanScreen;
@@ -61,8 +64,10 @@ import org.proxyworkbench.vpn.search.ReserveKeeper;
 import org.proxyworkbench.vpn.servers.FamilyAddress;
 import org.proxyworkbench.vpn.servers.Handoff;
 import org.proxyworkbench.vpn.servers.Incoming;
+import org.proxyworkbench.vpn.servers.KitFile;
 import org.proxyworkbench.vpn.servers.OpenLinks;
 import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.servers.OvpnFile;
 import org.proxyworkbench.vpn.servers.OpenStore;
 import org.proxyworkbench.vpn.servers.Pool;
 import org.proxyworkbench.vpn.servers.PoolFile;
@@ -921,14 +926,17 @@ public final class MainActivity extends Activity {
         if (update) open(new UpdateScreen(true));
         else if (pause) PauseSheet.askNotificationPause(this);
         else if (file != null) openFile(file);
-        else take(text, false);
+        else take(text, false, Intent.ACTION_SEND.equals(intent.getAction()));
     }
 
     /**
      * Text from the clipboard, a code, a link or another app. Nothing is saved or contacted before the
      * person agrees on the next page. `own`: the person pasted it here and expects a download at once.
      */
-    public void take(String raw, boolean own) {
+    public void take(String raw, boolean own) { take(raw, own, false); }
+
+    /** `shared`: another app has sent it. Then a web address may be a site that does not open, and only the person knows. */
+    private void take(String raw, boolean own, boolean shared) {
         if (raw.length() > OpenNodes.MAX_BYTES) {
             say(Problem.text("too_large"), Ui.BAD);
             return;
@@ -939,6 +947,8 @@ public final class MainActivity extends Activity {
         for (OpenNodes.Node node : current.nodes)
             if (current.personal(node.key)) saved.add(node);
         top().run(() -> {
+            Object vpn = OvpnFile.take(raw);
+            if (vpn != null) return vpn;
             Incoming kind = Incoming.of(raw);
             if (kind == Incoming.UNKNOWN) kind = Incoming.of(clean[0] = Incoming.inside(raw)); // a message around a link
             if (kind == Incoming.ADDRESS) {
@@ -946,17 +956,24 @@ public final class MainActivity extends Activity {
                 change.check(OpenStore.secret(this, FamilyAddress.FILE));
                 return change;
             }
+            if (shared && (kind == Incoming.SUBSCRIPTION || kind == Incoming.PAGE || kind == Incoming.UNKNOWN)) {
+                if (reason(raw).equals("error_telegram")) return Incoming.UNKNOWN; // a proxy of that messenger looks like a page
+                String site = Incoming.site(raw);
+                if (site != null) return site;
+            }
             return kind == Incoming.KEYS ? OpenNodes.parse(clean[0]) : kind;
         }, null, new Look.Answer<Object>() {
             @Override public void done(Object found) {
                 String text = clean[0];
                 if (found instanceof OpenNodes.Import) go(new ReviewScreen((OpenNodes.Import) found, null));
                 else if (found instanceof FamilyAddress) go(new MovedScreen((FamilyAddress) found));
+                else if (found instanceof OvpnFile) go(new OvpnScreen((OvpnFile) found));
                 else if (found == Incoming.FINDS) go(new FamilyScreen(text));
                 else if (found == Incoming.TASK) go(new EntryScreen(text));
                 else if (found == Incoming.SERIES) go(new ScanScreen(text));
                 else if (found == Incoming.SUBSCRIPTION) go(new LoadScreen(OpenNodes.subscription(text), own && text.equals(raw)));
                 else if (found == Incoming.ANSWER) say(Lang.t("take_answer"), Ui.WAIT);
+                else if (found instanceof String) go(new SharedSiteScreen((String) found, OpenNodes.subscription(text)));
                 else say(Lang.t(found == Incoming.PAGE ? "take_page" : reason(raw)), Ui.BAD);
             }
             @Override public void failed(String code) { say(Problem.text(code), Ui.BAD); }
@@ -986,14 +1003,15 @@ public final class MainActivity extends Activity {
         top().run(() -> {
             Object found = read(uri);
             // Screen drops a late result. The bundle still owns its open channel.
-            if (found instanceof Handoff) cancelled.setOnCancelListener(() -> {
-                try { ((Handoff) found).close(); }
+            if (found instanceof java.io.Closeable) cancelled.setOnCancelListener(() -> {
+                try { ((java.io.Closeable) found).close(); }
                 catch (IOException ignored) { }
             });
             return found;
         }, cancelled::cancel, new Look.Answer<Object>() {
             @Override public void done(Object found) {
                 if (found instanceof String) take((String) found, false);
+                else if (found instanceof KitFile) open(new KitScreen((KitFile) found));
                 else if (found instanceof Handoff) open(((Handoff) found).hasPhoneMove() ? new MoveScreen((Handoff) found) : new ReceiveScreen((Handoff) found));
                 else if (((PoolFile) found).open != null) take(((PoolFile) found).open, false);
                 else open(new PasswordScreen((PoolFile) found));
@@ -1008,6 +1026,11 @@ public final class MainActivity extends Activity {
         if (type != null && type.startsWith("image/")) return ScanScreen.read(this, uri);
         SeekableByteChannel file = ShareFiles.open(this, uri);
         try {
+            if (KitFile.claims(file)) {
+                KitFile kit = new KitFile(file);
+                file = null;
+                return kit;
+            }
             ByteBuffer head = ByteBuffer.allocate(4);
             while (head.hasRemaining() && file.read(head) > 0) { /* Four bytes tell a ZIP from the rest. */ }
             file.position(0);

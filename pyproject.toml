@@ -100,6 +100,7 @@ packages = [
   "proxy_workbench.unblock.nodes",
   "proxy_workbench.unblock.servers",
   "proxy_workbench.unblock.service",
+  "proxy_workbench.unblock.service.checkup",
   "proxy_workbench.unblock.service.controls",
   "proxy_workbench.unblock.service.one_site",
   "proxy_workbench.unblock.sharing",
@@ -170,4 +171,5 @@ proxy_workbench = [
   "ui/i18n/id.js", "ui/i18n/kk.js", "ui/i18n/ko.js", "ui/i18n/my.js", "ui/i18n/ur.js",
   "ui/i18n/uz.js", "ui/i18n/vi.js", "ui/i18n/keys.js",
   "ui/project-sign.js",
+  "ui/program-closed-worker.js", "ui/program-closed-page.js",
 ]

@@ -27,11 +27,11 @@ Both requests use fresh results by default. Without `count`, you get up to 10 fo
 
 1. In the previous reply, copy the `endpoint_id` values you want.
 2. Send `GET /v1/results/selection?endpoint_ids=id1,id2`. Replace `id1,id2` with those values, separated by commas without spaces.
-3. Pick one entry from `items`. Only fresh matches appear, up to 100 per request.
+3. Pick one entry from `items`. Only fresh matches appear, 100 at a time. If `next_cursor` is not empty, repeat the request with it as `cursor`.
 4. Send `GET /v1/results/{id}/observations` with that entry’s `endpoint_id` in place of `{id}`.
-5. Compare the checks in `items` by `finished_at`. You can see up to 200 checks, newest first.
+5. Compare the checks in `items` by `finished_at`. The newest come first, 200 at a time. For older ones pass `next_cursor` as `cursor`.
 
-You can also use `192.0.2.10:8080` in place of an ID if that is the address in your results. A `selection_id` alone returns an empty list.
+You can also use `192.0.2.10:8080` in place of an ID if that is the address in your results. The API stores no named selections: a request with `selection_id` alone is refused.
 
 ## Save selected results without changing the active list
 

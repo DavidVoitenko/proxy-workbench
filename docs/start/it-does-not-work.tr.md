@@ -55,7 +55,7 @@ Durdurmak için düğmeye, ardından yeniden başlatmak için tekrar basın.<br>
 **Hangi ağ?**
 
 - **Evde veya mobil internette**<br>Telefonun erişim noktasını açın, bilgisayarın Wi‑Fi listesinden seçin ve yeniden deneyin.<br>[Engelli siteleri tek düğmeyle açın](connect.tr.md)
-- **Otelde, kafede veya havalimanında**<br>Bu ağ önce oturum açmanızı veya ödeme yapmanızı istiyor. Tarayıcıda herhangi bir siteyi açıp gerekeni yapın; arama kendiliğinden devam eder.<br>[Otel, kafe veya havalimanı Wi-Fi ağı](hotel-wifi.tr.md)
+- **Otelde, kafede veya havalimanında**<br>Bu ağ önce oturum açmanızı veya ödeme yapmanızı istiyor. “Oturum açma sayfasını aç”a basın: ardından arama kendiliğinden devam eder.<br>[Otel, kafe veya havalimanı Wi-Fi ağı](hotel-wifi.tr.md)
 - **İşte veya okulda**<br>İş veya okul bilgisayarında yöneticiye sorun. Kendi cihazınızda mobil internete geçin.<br>[Bir site okul veya üniversite ağında engelli](school-or-university-block.tr.md)
 - **Burada yalnızca bazı siteler açılıyor**<br>Bu ağda şu anda yalnızca izin verilen siteler açılıyor. Evdeki Wi-Fi gibi başka bir ağı veya bu kısıtlamalara uygun bir anahtarı deneyin.<br>[Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md)
 
@@ -69,7 +69,7 @@ Durdurmak için düğmeye, ardından yeniden başlatmak için tekrar basın.<br>
 **Hangi ağ?**
 
 - **Evde veya mobil internette**<br>İnternet yok. Wi-Fi’yi veya kabloyu denetleyip yeniden deneyin.<br>[Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
-- **Otelde, kafede veya havalimanında**<br>Bu ağ önce oturum açmanızı veya ödeme yapmanızı istiyor. Adresinizi gizlemek için internet bağlantısı kapatıldı. “Bağlantıyı kes”e basın, oturum açın, ardından yeniden bağlanın.<br>[Otel, kafe veya havalimanı Wi-Fi ağı](hotel-wifi.tr.md)
+- **Otelde, kafede veya havalimanında**<br>Bu ağ önce oturum açmanızı veya ödeme yapmanızı istiyor; adresinizi gizlemek için internet kapalı. “Oturum açma sayfasını aç”a basın: yalnızca o sayfa açılır, ardından uygulama kendiliğinden devam eder.<br>[Otel, kafe veya havalimanı Wi-Fi ağı](hotel-wifi.tr.md)
 - **İşte veya okulda**<br>İş veya okul bilgisayarında yöneticiye sorun. Kendi cihazınızda mobil internete geçin.<br>[Bir site okul veya üniversite ağında engelli](school-or-university-block.tr.md)
 
 </details>
@@ -106,7 +106,7 @@ Bağlantı zaten açık. Sitenin sayfasını yenileyin.<br>[Bir site veya mesajl
 <details markdown="1">
 <summary>Bağlandı ama hiçbir şey açılmıyor</summary>
 
-Sunucu şu anda çalışmıyor. Daha sonra denetleyin veya başkasını seçin.<br>[Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
+Başka bir sunucu seçin. Yine hiçbir şey açılmazsa “Bağlantıyı kes”e basın; internet bağlantınızı, tarih ve saati ve başka bir VPN’in açık olup olmadığını kontrol edin.<br>[Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
 
 </details>
 
@@ -160,7 +160,7 @@ Bir VPN’i kapattınız ama siteler açılmıyor mu? Bu bilgisayardaki ayarlar�
 - **Evde veya mobil internette**<br>Başka ağ seç<br>[Engelli siteleri Android telefonda açın](phone-android.tr.md)
 - **Otelde, kafede veya havalimanında**<br>Bu ağ önce kendi sayfasında oturum açmanızı istiyor. Ardından arama kendiliğinden başlar.<br>[Otel, kafe veya havalimanı Wi-Fi ağı](hotel-wifi.tr.md)
 - **İşte veya okulda**<br>İş veya okul bilgisayarında yöneticiye sorun. Kendi cihazınızda mobil internete geçin.<br>[Bir site okul veya üniversite ağında engelli](school-or-university-block.tr.md)
-- **Burada yalnızca bazı siteler açılıyor**<br>Bu ağda şu an yalnızca izin verilen siteler açılıyor.<br>[Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md)
+- **Burada yalnızca bazı siteler açılıyor**<br>Bu ağda şu an yalnızca izin verilen siteler açılıyor. Mobil veride uçak modunu bir kez açıp kapatmak işe yarayabilir.<br>[Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md)
 
 </details>
 

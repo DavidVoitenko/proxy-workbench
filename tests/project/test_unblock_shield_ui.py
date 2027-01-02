@@ -89,6 +89,9 @@ class ShieldTests(base.Desktop):
         expect(self.page.locator('#ob-public-mark')).to_have_class('badge warn')        # Two servers of strangers.
         expect(self.page.locator('#ob-place')).to_be_hidden()
         expect(self.page.locator('#ob-tile-country')).to_be_visible()
+        # Calls and some programs still go past the two servers. Only the whole computer makes the shield green.
+        expect(self.page.locator('#ob-address-state')).to_contain_text('Calls in the browser and some programs go past the connection')
+        self.stub.state['session'].update(device=True)
         expect(self.page.locator('#ob-address-state')).to_have_text('Sites see Japan, not you')
         moving = "getComputedStyle(document.querySelector('#ob-route i')).animationName"
         self.assertEqual(self.page.evaluate(moving), 'ob-travel')
@@ -201,7 +204,7 @@ class ShieldTests(base.Desktop):
 
     def test_a_closed_connection_has_a_way_out(self):
         from playwright.sync_api import expect
-        for device, text in ((False, 'The app looks for a new pair'), (True, 'press Disconnect, then Connect')):
+        for device, text in ((False, 'The app looks for a new pair'), (True, 'press “Disconnect: sites will see your address”, then Connect')):
             self.shielded('two', 'two', options=dict(device=device, hide_address=True))
             self.stub.state['session'].update(phase='blocked', way=None, code='no_pair', current=None, sites='closed', kill_switch=True)
             self.stub.state['shield'].update(now=None, pair=None, walled=device)     # Inside a closed card nothing can be tested.
@@ -283,6 +286,8 @@ class ShieldTests(base.Desktop):
         expect(self.page.locator('#ob-route .ob-sphere-warp')).to_have_count(1)
         expect(self.page.locator('#ob-public-mark')).to_have_text('Sealed')
         expect(self.page.locator('#ob-public-mark')).to_have_class('badge warn')
+        expect(self.page.locator('#ob-address-state')).to_contain_text('Calls in the browser and some programs go past the connection')
+        self.stub.state['session'].update(device=True)
         expect(self.page.locator('#ob-address-state')).to_have_text('Sites see Japan, not you')
         area = self.guard()
         expect(area.locator('#ob-guard-now-text')).to_have_text('Sealed protection: Poland → Japan (Cloudflare)')

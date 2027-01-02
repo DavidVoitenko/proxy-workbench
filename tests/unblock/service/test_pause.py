@@ -6,6 +6,7 @@ a paused document is in `ProfileTests`, and `packaging/native_checks` looks at i
 """
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 import json
 import threading
@@ -31,8 +32,7 @@ class Desk(Case):
     def make(self, **options):
         found = super().make(**options)
         found.application, found.returns = SimpleNamespace(language=lambda: 'en'), (0, .1)
-        found.language = lambda: 'en'
-        found.network = lambda: 'home'          # A return waits for a network, and a test run may have none.
+        found.language, found.network = lambda: 'en', lambda: 'home'     # A machine that only tests may have no network.
         found.pause._wall = lambda: self.now
         return found
 
@@ -381,7 +381,7 @@ class LaterTests(Desk):
         self.phase('connected')
         self.service.notices._page = None
         self.now += 3601
-        until(lambda: self.service.connection.session is None)
+        until(lambda: 'noticeTurnedOff' in self.truths.asked)   # Before the next question for the state: a page that is open tells it itself.
         self.phase('stopped')
         self.assertFalse(self.adapter.fields)
         until(lambda: 'noticeTurnedOff' in self.truths.asked)
@@ -444,7 +444,7 @@ class LaterTests(Desk):
 
     def test_an_unfamiliar_network_does_not_turn_it_on_again(self):
         self.connect('One')
-        self.service.strange.step = mock.AsyncMock()        # Its own look at the network of this computer would forget the café.
+        self.enterContext(mock.patch.object(type(self.service.strange), 'step', mock.AsyncMock()))     # It would look at the real network.
         self.ok('save_options', strange_on=True)
         self.service.strange.place = Place('cafe')
         self.ok('pause.later')
@@ -562,6 +562,23 @@ class PreviousTests(Desk):
         self.ok('save_options', tell_lost=False, country='')
         self.assertIsNone(self.service.previous._row, 'the same country is no change')
 
+    def test_a_choice_in_the_last_moment_of_a_start_counts(self):
+        self.connect('One', 'Two')
+        connection, two, pressed = self.service.connection, self.ident('Two'), []
+        switch = connection._switch
+
+        async def late():                       # The chosen server is set already, and the start is not over yet.
+            if not pressed:
+                pressed.append(await asyncio.to_thread(self.act, 'select', id=two))
+            return await switch()
+        with mock.patch.object(connection, '_switch', late):
+            self.ok('start')
+            until(lambda: pressed and not connection.starting)
+        end = time.monotonic() + 5
+        while (self.view()['current'] or {}).get('name') != 'Two' and time.monotonic() < end:
+            time.sleep(.01)
+        self.assertEqual(self.view()['current']['name'], 'Two')
+
     def test_an_offer_never_outlives_a_stronger_level_or_the_connection(self):
         self.connect('One', 'Two')
         self.ok('countries.other')
@@ -610,11 +627,11 @@ class VisitedTests(Desk):
     def test_the_menu_counts_beside_and_never_waits(self):
         self.connect('One')
         rows = [dict(country='DE', working=2, own=0), dict(country='JP', working=0, own=0), dict(country='NL', working=0, own=1)]
-        slow = mock.patch.object(service_countries, '_rows', lambda service: time.sleep(.1) or rows)
+        slow = mock.patch.object(service_countries, '_rows', lambda service: time.sleep(1) or rows)
         with slow:
             start = time.monotonic()
             self.assertEqual(self.service.visited.menu(None), ([], []))
-            self.assertLess(time.monotonic() - start, .09)
+            self.assertLess(time.monotonic() - start, .8)
             until(lambda: self.service.visited.menu(None) == ([], ['DE', 'NL']))
 
 

@@ -55,7 +55,7 @@ Naciśnij przycisk, aby zatrzymać wyszukiwanie, a potem naciśnij go ponownie.<
 **Jaka sieć?**
 
 - **W domu lub przez internet mobilny**<br>Włącz hotspot w telefonie, wybierz go na liście Wi‑Fi komputera i spróbuj ponownie.<br>[Otwórz zablokowane strony jednym przyciskiem](connect.pl.md)
-- **W hotelu, kawiarni lub na lotnisku**<br>Ta sieć wymaga najpierw zalogowania lub opłaty. Otwórz dowolną stronę w przeglądarce i zrób to. Wyszukiwanie będzie kontynuowane automatycznie.<br>[Wi-Fi w hotelu, kawiarni lub na lotnisku](hotel-wifi.pl.md)
+- **W hotelu, kawiarni lub na lotnisku**<br>Ta sieć wymaga najpierw zalogowania się lub opłaty. Naciśnij „Otwórz stronę logowania”: potem wyszukiwanie ruszy dalej samo.<br>[Wi-Fi w hotelu, kawiarni lub na lotnisku](hotel-wifi.pl.md)
 - **W pracy lub w szkole**<br>Na komputerze służbowym lub szkolnym zapytaj administratora. Na własnym urządzeniu przełącz się na internet mobilny.<br>[Strona jest zablokowana w sieci szkolnej lub uczelnianej](school-or-university-block.pl.md)
 - **Tutaj otwierają się tylko niektóre strony**<br>W tej sieci otwierają się teraz tylko dozwolone strony. Spróbuj innej sieci, na przykład domowego Wi-Fi, albo klucza przeznaczonego do takich ograniczeń.<br>[Otwierają się tylko dozwolone strony](allowed-sites-only.pl.md)
 
@@ -69,7 +69,7 @@ Naciśnij przycisk, aby zatrzymać wyszukiwanie, a potem naciśnij go ponownie.<
 **Jaka sieć?**
 
 - **W domu lub przez internet mobilny**<br>Nie ma internetu. Sprawdź Wi-Fi lub kabel i spróbuj ponownie.<br>[Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md)
-- **W hotelu, kawiarni lub na lotnisku**<br>Ta sieć wymaga najpierw zalogowania się lub opłacenia dostępu, a internet jest zablokowany, aby ukryć Twój adres. Naciśnij „Rozłącz”, zaloguj się, a potem połącz się ponownie.<br>[Wi-Fi w hotelu, kawiarni lub na lotnisku](hotel-wifi.pl.md)
+- **W hotelu, kawiarni lub na lotnisku**<br>Ta sieć wymaga najpierw zalogowania się lub opłacenia dostępu, a internet jest zablokowany, aby ukryć Twój adres. Naciśnij „Otwórz stronę logowania”: otworzy się tylko ona, a potem aplikacja sama ruszy dalej.<br>[Wi-Fi w hotelu, kawiarni lub na lotnisku](hotel-wifi.pl.md)
 - **W pracy lub w szkole**<br>Na komputerze służbowym lub szkolnym zapytaj administratora. Na własnym urządzeniu przełącz się na internet mobilny.<br>[Strona jest zablokowana w sieci szkolnej lub uczelnianej](school-or-university-block.pl.md)
 
 </details>
@@ -106,7 +106,7 @@ Połączenie już działa. Odśwież stronę.<br>[Nie otwiera się strona ani ko
 <details markdown="1">
 <summary>Połączono, ale nic się nie otwiera</summary>
 
-Serwer teraz nie działa. Sprawdź później lub wybierz inny.<br>[Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md)
+Wybierz inny serwer. Jeśli i wtedy nic się nie otwiera, naciśnij „Rozłącz” i sprawdź sam internet, datę i godzinę oraz czy nie działa inny VPN.<br>[Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md)
 
 </details>
 
@@ -194,7 +194,7 @@ Otwórz ustawienia VPN<br>[Jak wyłączyć lub usunąć dowolny VPN](turn-off-vp
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>Android potrzebuje twojej zgody na połączenie.</summary>
+<summary>Android potrzebuje Twojej zgody na połączenie.</summary>
 
 Android nie dostał zgody na VPN. Dotknij przycisku jeszcze raz i zgódź się w oknie Androida.<br>[Jakich uprawnień potrzebuje Workbench VPN na Androidzie?](android-permissions.pl.md)
 

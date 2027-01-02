@@ -31,7 +31,7 @@ For each new `POST`, `PATCH` or `DELETE`, add a fresh header such as `Idempotenc
 6. Send `GET /v1/subscriptions` to check the subscription’s `id` and `expires_at`.
 7. To end access early, send `POST /v1/subscriptions/{id}/revoke`. Replace `{id}` with the subscription ID.
 
-Without `expires_at`, access has no end date. The API accepts `max_age_seconds` but ignores it when setting the expiry.
+Without `expires_at`, access has no end date. Instead of a date you can send a length of time: `"max_age_seconds":86400` ends access a day after the request. If you send both, the earlier end counts.
 
 ## Pause a key and update its description
 
@@ -44,6 +44,14 @@ Without `expires_at`, access has no end date. The API accepts `max_age_seconds` 
 
 From the terminal, with your administrator secret in `PROXY_WORKBENCH_ADMIN_KEY`, use `python -m proxy_workbench api-key disable ID` or `python -m proxy_workbench api-key enable ID`. Replace `ID` with the script’s key ID.
 
+## Change a secret without stopping my script
+
+1. In your HTTP client, send `POST /v1/keys/{id}/rotate` with `{"rotation_grace_seconds":3600}`. Use a key that has `admin.keys` and the script’s key ID.
+2. Save the new `secret`. You see it only once. For the next hour the previous secret works too.
+3. Give the script the new secret within that time.
+
+Without `rotation_grace_seconds` the previous secret stops at once. Within that time it reads and runs what the key may do, but it no longer manages keys.
+
 ## Check who changed access and remove an old key
 
 1. In your HTTP client, send `GET /v1/audit` with a key that has `admin.audit`. The newest entries come first.
@@ -54,7 +62,7 @@ From the terminal, with your administrator secret in `PROXY_WORKBENCH_ADMIN_KEY`
 
 ## Find the gateway address and save limits and a pool
 
-1. In your HTTP client, send `GET /v1/gateway/listeners` with `gateway.read`. Read `host` and `port` in `items`. The API always returns `running: false` here, even if a gateway is running.
+1. In your HTTP client, send `GET /v1/gateway/listeners` with `gateway.read`. Read `host` and `port` in `items`. `running` tells whether a proxy answers at this address right now.
 2. Send `GET /v1/gateway/config` to find the current `revision`.
 3. With `gateway.write`, send `PATCH /v1/gateway/config` with `{"max_per_proxy":4,"connect_timeout_s":10}`. Set `If-Match: 1` if the revision is 1, otherwise use the number you read. This saves a limit per proxy and a connection timeout in seconds.
 4. Send `GET /v1/pools` with `pools.read` to find the pool’s `id`.

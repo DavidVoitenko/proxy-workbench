@@ -902,6 +902,19 @@
   "guide_ok": true
  },
  {
+  "id": "android-ovpn-file",
+  "group": "Свои серверы и подписки",
+  "level": "simple",
+  "ru": "Открыть файл OpenVPN (.ovpn) на Android",
+  "en": "Open an OpenVPN file (.ovpn) on Android",
+  "what_ru": "Приложение открывает файл .ovpn из почты, загрузок или другой программы, спрашивает имя и пароль, если VPN их просит, и проверяет сервер.",
+  "what_en": "The app opens an .ovpn file from mail, downloads or another app, asks for the name and the password if the VPN wants them, and checks the server.",
+  "where": "Нажать файл .ovpn → Workbench VPN или Ещё → Свой сервер или прокси → Открыть файл",
+  "where_en": "Tap the .ovpn file → Workbench VPN, or More → My own server or proxy → Open a file",
+  "guide": "docs/start/i-have-a-key.ru.md#openvpn",
+  "guide_ok": true
+ },
+ {
   "id": "android-pin-or-auto-server",
   "group": "Свои серверы и подписки",
   "level": "expert",
@@ -1283,6 +1296,19 @@
   "what_en": "Opens .pwopen or .pwb files offline, unlocks servers, checks signatures, and offers to add them or update.",
   "where": "Ещё → Помощь → Мне передали файл → Открыть файл (или открыть .pwopen/.pwb из другого приложения)",
   "guide": "docs/phone/phone-servers.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-48-open-kit",
+  "group": "Передача и получение",
+  "level": "simple",
+  "ru": "Открыть файл проекта или набор для поездки на Android",
+  "en": "Open the project file or a travel kit on Android",
+  "what_ru": "Открывает .pwpack и набор ZIP с компьютера без интернета. Говорит, от разработчиков ли файл и свежи ли серверы, ставит новую версию приложения и добавляет серверы.",
+  "what_en": "Opens a .pwpack file and a ZIP kit from a computer without internet. Says whether the file is from the developers and how old the servers are, installs the newer app and adds the servers.",
+  "where": "Ещё → Помощь → Мне передали файл → Открыть файл",
+  "where_en": "More → Help → I was given a file → Open the file",
+  "guide": "docs/start/without-internet.ru.md",
   "guide_ok": true
  },
  {
@@ -2191,6 +2217,84 @@
   "where": "Ещё → Включать автоматически → Открыть настройки Android",
   "where_en": "More → Turn on automatically → Open the Android settings",
   "guide": "docs/phone/old-android.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-share-site",
+  "group": "Проверки подключения",
+  "level": "simple",
+  "ru": "Поделиться с приложением сайтом, который не открылся",
+  "en": "Share a site that does not open with the app",
+  "what_ru": "Узнаёт, почему сайт не открывается, или ищет сервер, который его откроет. Из адреса берёт только имя сайта.",
+  "what_en": "Finds out why the site does not open, or looks for a server that opens it. Takes only the name of the site from the address.",
+  "where": "Браузер → Поделиться → Workbench VPN",
+  "where_en": "Browser → Share → Workbench VPN",
+  "guide": "docs/start/phone-android.md#share-a-site",
+  "guide_ok": true
+ },
+ {
+  "id": "android-avoid-countries",
+  "group": "Страны и бесплатные серверы",
+  "level": "simple",
+  "ru": "Не подключаться через выбранные страны",
+  "en": "Do not connect through chosen countries",
+  "what_ru": "Само приложение не берёт серверы в этих странах. Если страна стала известна только после подключения, оно сразу ищет другой сервер.",
+  "what_en": "The app does not choose servers in these countries by itself. If the country becomes known only after connecting, it looks for another server at once.",
+  "where": "Страны → Не подключаться через…",
+  "where_en": "Countries → Do not connect through…",
+  "guide": "docs/start/phone-android.md#leave-countries-out",
+  "guide_ok": true
+ },
+ {
+  "id": "android-previous-server",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Вернуть прежний сервер",
+  "en": "Go back to the previous server",
+  "what_ru": "Две минуты после смены сервера вручную. Сначала проверяет прежний сервер, потом переключает.",
+  "what_en": "For two minutes after you have changed the server. Checks the previous one first, then switches.",
+  "where": "Главная страница или уведомление → Вернуть прежний сервер",
+  "where_en": "Main page or notification → Back to the previous server",
+  "guide": "docs/start/phone-android.md#what-else-the-app-can-do",
+  "guide_ok": true
+ },
+ {
+  "id": "android-what-happened",
+  "group": "Помощь",
+  "level": "simple",
+  "ru": "Посмотреть, что происходило с VPN",
+  "en": "See what happened to the VPN",
+  "what_ru": "Подключения, смены сервера с причиной, смены сети и паузы, без сайтов и адресов. Хранится до 7 дней, только если вы включите.",
+  "what_en": "Connections, changes of server with the reason, changes of network and pauses, without sites and addresses. Kept for up to 7 days only if you turn that on.",
+  "where": "Ещё → Что происходило",
+  "where_en": "More → What happened",
+  "guide": "docs/start/phone-android.md#what-happened",
+  "guide_ok": true
+ },
+ {
+  "id": "android-traffic-days",
+  "group": "Проверки подключения",
+  "level": "simple",
+  "ru": "Узнать расход трафика за день, неделю и месяц",
+  "en": "See traffic for a day, a week and a month",
+  "what_ru": "Мобильный интернет отдельно от Wi-Fi, за последние два месяца.",
+  "what_en": "Mobile data apart from Wi-Fi, for the last two months.",
+  "where": "Ещё → Расход трафика",
+  "where_en": "More → Traffic",
+  "guide": "docs/start/phone-android.md#traffic",
+  "guide_ok": true
+ },
+ {
+  "id": "android-traffic-limit",
+  "group": "Уведомления и плитка",
+  "level": "simple",
+  "ru": "Предупредить о своём лимите трафика",
+  "en": "Get a notice about your own traffic limit",
+  "what_ru": "Уведомление на 80 и 100 процентах за месяц. Приложение ничего не отключает.",
+  "what_en": "A notice at 80 and 100 percent of a month. The app switches nothing off.",
+  "where": "Ещё → Расход трафика → Предупреждать о лимите",
+  "where_en": "More → Traffic → Tell me about my limit",
+  "guide": "docs/start/phone-android.md#traffic",
   "guide_ok": true
  }
 ]

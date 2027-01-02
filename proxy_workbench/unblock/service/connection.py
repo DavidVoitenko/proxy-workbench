@@ -90,7 +90,7 @@ class Connection:
 
     def __init__(self, service):
         self._service, self.session, self._turn = service, None, asyncio.Lock()
-        self.generation, self.starting, self.stopping = 0, False, False
+        self.generation, self.starting, self.stopping, self._chose = 0, False, False, False
         self.settings, self.wants_system, self._retry = dict(OPTIONS), False, 0.0
         self.adopted = False            # The session comes from the program before an update, see `take_over`.
         self._wanted = None                         # What the last start or search asked for.
@@ -505,11 +505,14 @@ class Connection:
                 if not settings.get('once'):
                     self._service.save_options(dict(country=place))
                 settings = self._wanted if self.starting else self.settings
+        self._chose = True                      # A start that has pinned its server already looks once more at its end.
         if ident and (running or self.starting) and settings['strategy'] == 'manual' and not settings['chain']:
             self.generation += 1                # A constant server is the only one in its session.
             self._service.loop.submit(self._start(self.generation, dict(settings)))
-        elif running and not self.starting:
-            self._service.loop.soon(self._choose())
+        elif not self.starting:
+            self._chose = False
+            if running:
+                self._service.loop.soon(self._choose())
 
     async def _choose(self):
         async with self._turn:
@@ -681,6 +684,8 @@ class Connection:
 
     async def _lead(self, settings):
         """A closed session closes nothing before the programs of this computer are sent to it."""
+        if self._system is not None:            # A search can take long, and a power cut can come in the middle of it.
+            await blocking(self._system.choices, True)
         if self.session is not None and self.closes() and self._leads(settings) and not self._led():
             self.wants_system = True
             await self._switch()
@@ -939,6 +944,7 @@ class Connection:
                                              and bool(self._service.private.get('selected')))
                 if first and sites and settings['chain'] and any((await watch.live(sites, self.session.port)).values()):
                     raise UnblockError('sites_not_open')    # Two servers can only be tried together.
+                self._chose = False
                 await self._pin(settings, first)
                 self._opening = self.holding = False
                 if generation != self.generation:
@@ -989,6 +995,9 @@ class Connection:
             finally:
                 if generation == self.generation:
                     self.starting = self._opening = False
+                    if self._chose and self.session is not None and not self.holding:
+                        self._chose = False
+                        self._service.loop.submit(self._choose())
                 self._notify_state()
 
     async def _ask_first(self, nodes, settings):
@@ -1150,6 +1159,7 @@ class Connection:
             # stranger without a yes, and to him the programs are not sent for a moment either.
             with suppress(UnblockError):
                 await blocking(self.session.reload, [CLOSED], self._card)
+                await blocking(self.session.part_port)
             self.wants_system = True
             await self._switch()
         state = await blocking(self.session.reload, nodes, options, finish=self._may_finish())
@@ -1290,6 +1300,7 @@ class Connection:
                 self._system = system = system or self.session.system_proxy(self._service.manager)
                 status = system.status()
                 if status['state'] in ('active', 'starting'):
+                    await blocking(system.choices, True)
                     return
                 if status['state'] == 'off' and not status['available']:
                     # Another part of the application may be using the proxy settings now.
@@ -1545,6 +1556,8 @@ class Connection:
             phase = 'checking'              # A moment: what sites see behind this server in this network.
         else:
             phase = _PHASES.get(row['state']) or ('blocked' if self._service.guard.closed(session) else 'reconnecting')
+        if phase == 'connected' and row.get('silent'):
+            phase = 'reconnecting'              # Pages meet nothing now, and the other servers are being asked.
         running, on = phase != 'stopped', phase == 'connected'
         settings = self.settings if running and (session is not None or phase != 'paused') else self._service.options()
         current, traffic = row and row['current'], row['traffic'] if row else {}
@@ -1563,11 +1576,11 @@ class Connection:
             'chain') if settings['chain'] else current and (
             'public' if current['source'] == 'public' else 'key')
         # What a browser of this computer meets now. Without our proxy settings it goes past the connection.
-        captured = ours or running and self.captured(settings)
+        captured = ours or running and self.captured(settings) and not self._card_waits(row)
         if not ours and captured and row and row['state'] == 'restarting':
             # Between two cores only the kill switch holds the computer, and it lets the bypass through.
             captured = self._service.guard.closed(session) and not (settings['use_desync'] and settings['mode'] == 'blocked')
-        sites = 'direct' if not captured or phase == 'paused' else 'connection' if on else 'closed'
+        sites = 'direct' if not captured or phase == 'paused' or row and row.get('direct') else 'connection' if on else 'closed'
         return dict(
             running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],
             weak_link=bool(running and settings.get('weak_link')), two_paths=bool(on and row.get('two_paths')),
@@ -1589,6 +1602,11 @@ class Connection:
             up=traffic.get('up_total', 0), down=traffic.get('down_total', 0),
             since=int(row['started_at']) if running and row and row['started_at'] else None,
             stopping=self.stopping, selected=self._service.private.get('selected'))
+
+    @staticmethod
+    def _card_waits(row):
+        """Whether the card of the whole computer is still to come: the system asks for a password, or starts it."""
+        return bool(row) and row['state'] == 'starting' and row.get('device', 'on') != 'on'
 
     def _identity(self, settings, current, tool):
         """Link identity quality to the active server: 'checked', 'unverified', 'plain' or None."""

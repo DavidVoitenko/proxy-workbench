@@ -474,8 +474,10 @@ class PowerShell(unittest.TestCase):
         self.assertLess(PS.index('$actual -ne $expected'), PS.index('Start-Process -FilePath $program'))
         self.assertEqual(re.findall(r'Start-Process -FilePath (\S+)', PS), ['(Join-Path', '$program'])
         self.assertTrue(PS.rstrip().endswith('}\nInstall-ProxyWorkbench'))
-        suffix = PS.split("$suffix = '")[1].split("'")[0]
-        self.assertIn(f'proxy-workbench-{VERSION}-{suffix}', release.asset_names('v' + VERSION, ['windows-x64']))
+        x64, arm = PS.split("$suffixes = @('")[1].split("'")[0], PS.split("{ $suffixes = @('")[1].split("'")[0]
+        self.assertIn(f'proxy-workbench-{VERSION}-{x64}', release.asset_names('v' + VERSION, ['windows-x64']))
+        self.assertIn(f'proxy-workbench-4.8.0-{arm}', release.asset_names('v4.8.0', ['windows-arm64']))
+        self.assertIn('.'.join(map(str, release.WINDOWS_ARM_MIN_VERSION)), PS)
         self.assertIn('"proxy-workbench-$selected-$suffix"', PS)
         installer = (ROOT / 'packaging/windows-installer.iss').read_text(encoding='utf-8')
         self.assertIn('PrivilegesRequired=lowest', installer)
@@ -637,6 +639,20 @@ class Windows(Releases):
                 shutil.rmtree(self.folder)
                 import winreg
                 winreg.DeleteKey(winreg.HKEY_CURRENT_USER, self.registered)
+
+    def test_a_computer_with_an_arm_processor_gets_its_own_file(self):
+        if sys.getwindowsversion().build < 22000:
+            self.skipTest('Windows 10 on ARM does not run the x64 file, so the command stops there')
+        arm, x64 = (f'proxy-workbench-4.8.0-windows-{arch}-setup.exe' for arch in ('arm64', 'x64'))
+        for shell in self.shells():
+            with self.subTest(shell=shell):
+                for version, name in (('4.8.0', arm), ('4.7.0', x64.replace('4.8.0', '4.7.0'))):
+                    self.assertIn(name, self.invoke(shell, PW_DRY_RUN='1', PW_VERSION=version, PROCESSOR_ARCHITEW6432='ARM64'))
+                # A release without the file for ARM: the other one runs there too.
+                self.offer('4.3.0')
+                self.invoke(shell, PROCESSOR_ARCHITEW6432='ARM64')
+                self.assertEqual([line.partition('|')[0] for line in self.calls()], ['proxy-workbench-4.3.0-windows-x64-setup.exe'])
+                shutil.rmtree(self.folder)
 
     def test_a_wrong_file_is_never_started(self):
         for shell in self.shells():

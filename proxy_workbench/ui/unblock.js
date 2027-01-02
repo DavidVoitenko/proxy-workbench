@@ -173,6 +173,9 @@
       'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series conf_extension_required ' +
       'wg_not_conf wg_missing_interface wg_missing_peer wg_missing_endpoint wg_invalid_preshared_key ' +
       'invalid_kit file_mismatch unexpected_file invalid_list_signature invalid_pack invalid_pack_signature invalid_pack_size incomplete_pack unexpected_container',
+    ovpnFile: 'ovpn_beside ovpn_certificate ovpn_certificate_expired ovpn_code ovpn_damaged ovpn_files ovpn_key ovpn_key_elsewhere ' +
+      'ovpn_key_password ovpn_login ovpn_no_remote ovpn_not_file ovpn_script ovpn_server_file ovpn_setting ovpn_static_key ovpn_tap ' +
+      'ovpn_through_proxy ovpn_tls_key',
     noFile: 'no_file', nothingToShare: 'nothing_to_share', bigCodes: 'too_large_for_qr qr_too_long keys_too_large bundle_too_large file_too_large',
     nothingToReport: 'nothing_to_report',
     noResolver: 'no_working_resolver no_answers resolver_failed resolver_no_answer dns_method_unavailable not_applied',
@@ -209,6 +212,7 @@
     cloudFailed: 'cloud_action_failed cloud_rejected cloud_bad_response no_reachable_address allocation_unknown configure_failed precheck_failed ' +
       'address_lost_after_switch old_address_gone address_attached plan_outdated',
     hours: 'both_hours', limits: 'invalid_settings',
+    meetingRandom: 'meeting_random', meetingUdp: 'meeting_udp', meetingSilent: 'meeting_silent', meetingDenied: 'meeting_denied', meetingFull: 'meeting_full', meetingTaken: 'meeting_taken', invalidMeeting: 'invalid_meeting', homeAway: 'home_away',
     reload: 'session_required', slow: 'core_timeout', noDialog: 'file_dialog_unavailable',
     addressUnknown: 'address_unknown', addressVisible: 'address_visible', ownSilent: 'own_silent', serverForged: 'server_forged',
     lost: 'job_lost job_missing', cancelled: 'cancelled', avoided: 'countries_avoided'
@@ -217,14 +221,14 @@
   const theirs = new Set(('badKey tooMany insecure noKeys diskFull busy expired wrongStep consent terms carrierNat sudo python serverSystem serverCpu ' +
     'badAddress sameServer badAnswer notTask taskExpired notSame wrongPassword needPassword proxyLoginNeeded proxyLoginWrong proxyPaidOut proxyAddress vpnOn ' +
     'offline badSite noSite systemBusy disabled admin hours limits cancelled entryNeeded noReserve modemLogin cloudToken cloudLimit nothingToShare ' +
-    'nothingToReport wifiNone siteRefusesAll noFile badFile program otherVpn dnsOn chainMissing').split(' ').map(name => 'err.' + name));
+    'nothingToReport wifiNone siteRefusesAll noFile badFile ovpnFile program otherVpn dnsOn chainMissing').split(' ').map(name => 'err.' + name));
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
   for (const name of 'ext empty large manyFiles notConf noInterface noPeer privateKey publicKey presharedKey address endpoint settings'.split(' ')) theirs.add('wgConf.err.' + name);
   // These have a better message elsewhere on the page.
   for (const [code, key] of [['whitelist_unclear', 'why.whitelistUnclear'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
     ['apps_required', 'programs.needOne'], ['apps_need_device', 'programs.needDevice'], ['apps_unsupported', 'programs.system'],
-    ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.hint'],
-    ['invalid_country', 'tripkit.err.invalidCountry'], ['tripkit_no_servers', 'tripkit.err.noServers'],
+    ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.notYet'],
+    ['guests_see_address', 'help.addressOpen'], ['invalid_country', 'tripkit.err.invalidCountry'], ['tripkit_no_servers', 'tripkit.err.noServers'],
     ['expired_or_incomplete_list', 'tripkit.err.noServers'], ['no_usable_servers', 'tripkit.err.noServers']]) errorKeys.set(code, key);
   // The service may answer with a wider code. These reasons say what to do about it.
   const precise = new Set(['sudo_without_password_required', 'pac_in_use', 'invalid_node']);
@@ -238,7 +242,7 @@
     restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low', searching: 'looking_for_another_way',
     recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open',
     serverForged: 'server_forged', ownForges: 'own_server_forges', ownSilent: 'own_silent', wayIn: 'way_in_open', onlyBrowser: 'only_browser', pastStopped: 'past_stopped',
-    networkOn: 'network_turned_on', networkOff: 'network_turned_off', networkStrange: 'network_strange',
+    doorOpen: 'door_open', networkOn: 'network_turned_on', networkOff: 'network_turned_off', networkStrange: 'network_strange',
     paused: 'paused', pauseOver: 'pause_over', turnedOff: 'turned_off'
   }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
@@ -332,9 +336,11 @@
     // Refusing the password is an answer, not a failure: the choice without a password is back.
     if (/^(device_|tun_failed|pkexec_missing|local_helper_needs_bypass|kill_switch_unavailable)/.test(code || '')) {
       const onlyApps = appsMode() === 'only';
-      if (!onlyApps) act('save_options', {...options(), device: false, system_proxy: true}).catch(() => {});
-      return notice(area, {key: code === 'device_refused' ? 'reach.refused' : errorKeys.get(code) || 'err.deviceLost', code: code === 'device_refused' ? '' : code,
-        buttons: running() || onlyApps ? [] : [[withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]]});
+      // Who wants to stay hidden keeps the choice of the whole computer: less than that is his own press, never ours.
+      const kept = !onlyApps && staysClosed() && deviceBefore !== false;
+      if (!onlyApps && !kept) act('save_options', {...options(), device: false, system_proxy: true}).catch(() => {});
+      return notice(area, {key: code === 'device_refused' ? kept ? 'reach.refusedKept' : 'reach.refused' : errorKeys.get(code) || 'err.deviceLost', code: code === 'device_refused' ? '' : code,
+        buttons: onlyApps ? [] : running() ? kept ? [['check.whole', () => el('device-switch').click()]] : [] : [...(kept ? [['home.again', () => findsWay() ? openAuto() : connect({}, true)]] : []), [withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]]});
     }
     // The shared API client already translated its own transport messages.
     if (!code && error?.message) return notice(area, {text: error.message, tone: 'bad'});
@@ -342,6 +348,8 @@
     // Servers that answered and refused say something else than silence.
     const key = known === 'err.noneWork' && tried.length && tried.every(item => !item.last.ok && errorKeys.get(item.last.code) === 'err.auth') ? 'err.auth' : known;
     const hasGateway = Boolean(document.querySelector('.nav[data-tab="gateway"]:not([data-unavailable])'));
+    // "Take another one" is a press, not a piece of advice.
+    const other = homeReady ? [['check.next', () => openSection('countries')]] : [];
     const buttons = {
       'err.chainMissing': [['chain.replace', openChain]],
       'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
@@ -351,7 +359,7 @@
       'err.entryNeeded': [['entry.title', () => openSection('entry')]],
       'err.avoided': [['avoid.change', () => openSection('avoid')]],
       'err.consent': [['pub.title', () => openSection('free', 'public-agree')]],
-      'err.carrierNat': area === 'buy' ? [] : [['buy.title', () => openSection('buy')]],
+      'err.carrierNat': area === 'buy' ? [] : [...(area === 'help' ? [['meeting.title', () => openSection('help', 'help-meeting-box')]] : []), ['buy.title', () => openSection('buy')]],
       'err.noPair': area === 'guard' ? [] : [['shield.title', () => openSection('guard')]],
       'err.terms': area === 'warp' ? [] : [['warp.title', () => openSection('warp')]],
       'err.tor': area === 'tor' ? [] : [['tor.title', () => openSection('tor')]],
@@ -362,6 +370,11 @@
       'err.dnsSystem': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
       'err.noResolver': [['addKey', openAdd]],
       'err.systemBusy': hasGateway ? [['firstrun.openGateway', () => { if (homeReady && (sheet || inWays)) goTo('', false, true); showTab('gateway'); }]] : [],
+      ...Object.fromEntries(['timeout', 'refused', 'tls', 'keyFailed', 'noCalls', 'addressVisible', 'serverForged'].map(name => ['err.' + name, other])),
+      'err.auth': [['own.link', openAdd]],
+      'err.addressUnknown': [['ways.w.routes', () => openSection('routes', 'hide')]],
+      'err.shieldOn': area === 'guard' ? [] : [['shield.title', () => openSection('guard')]],
+      'err.notRunning': homeReady ? [['connect', () => { goTo('', false, true); el('connect').click(); }]] : [],
       'err.noProxies': [['addKey', openAdd]],
       'err.noReserve': area === 'entry' ? [] : [['entry.title', () => openSection('entry')]],
       'err.program': area === 'volunteer' && remembers() ? [['program.choose', () => el('volunteer-program-choose')?.click()]] : [],
@@ -3605,7 +3618,8 @@
     }
     const id = link.dataset.obOpen;
     if (id === 'guard' && consent.open) closeConsent();
-    if (sheets.has(id)) goTo(id);
+    if (link.dataset.obFocus && sheets.has(id)) openSection(link.dataset.obFocus, link.dataset.obFocus);
+    else if (sheets.has(id)) goTo(id);
     else goTo('', id === 'ways');
   });
   el('shield').addEventListener('keydown', event => {
@@ -3750,7 +3764,7 @@
     image.dataset.on = visible ? 'yes' : '';
   }
 
-  let deviceAsked = null;
+  let deviceAsked = null, deviceBefore = null;      // What the switch is asked for, and what was saved before the press.
   let lens, stateText, stepList, stepOrder = '', lensWays = '', lensMode = 'off';
   // Night stands behind the button in the dark theme and a morning in the light one. The glass takes its light from there.
   const lensTheme = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
@@ -3998,6 +4012,10 @@
   const truth = () => view?.truth || {};
   /** A pause of the VPN: sites go directly until its end, and then the same server takes over. */
   const paused = () => session().phase === 'paused';
+  /** The address has to stay hidden: a browser alone is not enough for that. */
+  const hidesAddress = () => options().hide_address === true || (view?.shield?.level || 'one') !== 'one';
+  /** Any wish to stay closed. `may_be_open` of the service (promise.py) has the same rule. */
+  const staysClosed = () => hidesAddress() || view?.options?.kill_switch === true;        // `options()` leaves this one out.
   const clockTime = stamp => new Date(stamp * 1000).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'});
   const pauseEnd = () => ({time: clockTime(view?.pause?.until || Date.now() / 1000)});
   const clockNow = () => ({now: new Intl.DateTimeFormat(lang, {dateStyle: 'long', timeStyle: 'short'}).format(new Date())});
@@ -4052,8 +4070,10 @@
     // In the game mode nobody takes the place of a silent server. Its card has the reason and the three ways on.
     const silent = Boolean(view?.game?.silent) && !on && !failed && !resting;
     const problem = !resting && (failed || offline || phase === 'blocked' || view?.recovery || view?.dns_recovery || bad);
+    // The connection is there, and the settings of the computer lead past it. That is the news, not the connection.
+    const unreached = on && title === 'apps' && Boolean(options().system_proxy);
     const searching = !failed && !reconnecting && !offline && (busy || view?.restoring === true && !view.recovery || ['starting', 'checking'].includes(phase) || (auto().running && !on));
-    lensMode = searching ? 'searching' : reconnecting ? 'reconnecting' : problem ? 'trouble' : on ? 'connected' : 'off';
+    lensMode = searching ? 'searching' : reconnecting || unreached && !problem ? 'reconnecting' : problem ? 'trouble' : on ? 'connected' : 'off';
     if (el('hero').dataset.lens !== lensMode) el('hero').dataset.lens = lensMode;
     page.dataset.lens = lensMode;
     el('home').dataset.searching = String(searching);
@@ -4065,16 +4085,26 @@
     el('scene-aurora').dataset.on = on ? 'yes' : '';
     show('picture', 'trouble', pictured);
     el('connect').inert = pictured;
+    // First the page of this network. Another server, country or network is no help before that.
+    const signIn = ['home.signIn', 'home.signInClosed'].includes(networkWants());
     const headline = resting ? label('pause.until', pauseEnd()) : silent ? label('home.sealed') : offline && !on ? label('home.offline') : globalThis.pwbGuardAsks?.(view) ? globalThis.pwbGuardAsks(view) : reconnecting ? label('home.reconnecting') :
       searching ? label('home.moment') :
-      on ? label(title === 'connected' ? 'home.on' : 'phase.' + title) : problem ? label(sealed() ? 'home.sealed' : 'home.trouble') : label('home.hello');
+      on ? label(unreached ? 'home.past' : title === 'connected' ? 'home.on' : 'phase.' + title) : signIn && problem ? label('home.signInTitle') : problem ? label(sealed() ? 'home.sealed' : 'home.trouble') : label('home.hello');
     stateText.set(headline);
     el('headline').classList.toggle('ob-long', headline.length > 20);
     write(el('pill-text'), label(searching ? 'home.search' : on ? 'home.pillOn' : reconnecting ? 'home.pillWeak' : 'home.pillOff'));
     el('pill').hidden = on || pictured || searching || resting;
     write(el('summary'), full || label('phase.' + title));
     const message = el('main-message').querySelector('p')?.textContent;
-    const available = !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
+    // The ports of this very app can hold the settings of the computer. Then the way out leads there.
+    const held = session().system_proxy_holder === 'gateway';
+    // Or this system has no setting that the app could change. The same press would fail again: the whole computer, or the address for the programs.
+    const fixed = !held && /unsupported|gsettings_unavailable/.test(list(view?.events).findLast(event => /^system_proxy_(failed|changed)$/.test(event.code))?.reason || '');
+    const fix = held ? 'firstrun.openGateway' : fixed ? 'check.whole' : 'reach.use';
+    el('past-fix').hidden = !unreached || held && !document.querySelector('.nav[data-tab="gateway"]:not([data-unavailable])') || fixed && view?.capabilities?.device !== true;
+    el('past-fix').dataset.fix = fix;
+    write(el('past-fix'), label(fix));
+    const available = !unreached && !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
     const row = current && nodes().find(item => item.id === current.id);
     // Of a pair both countries are measured, or the service does not call it one. Sites see the second.
     const code = ['two', 'sealed'].includes(view?.shield?.now) && view.shield.pair ? view.shield.pair.exit?.country || '' : row?.country_checked === true ? countryOf(row) : '';
@@ -4094,6 +4124,7 @@
     else if (searching) text = [searchCountry() ? label('countries.looking', {country: countryName(searchCountry())}) : label('home.momentHint'), searchCountry() && searchSticky.widened && label('places.step.widened'), auto().keeps && label('countries.keeps'), auto().running && (!flow || truth().sealed) && nowText].filter(Boolean).join(' ');
     // The page was opened anew in the middle of a search beside the connection.
     else if (on && auto().keeps) text = [searchCountry() && label('countries.looking', {country: countryName(searchCountry())}), label('countries.keeps')].filter(Boolean).join(' ');
+    else if (unreached) text = fixed && session().port ? label('note.appsOnly', {address: '127.0.0.1:' + session().port}) : label(held ? 'err.systemBusy' : 'home.pastHint');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
     else if (on && truth().other_vpn && !session().device && session().mode === 'all' && !session().code) text = label(stranger ? 'home.workVpnFree' : 'home.workVpn');
@@ -4110,7 +4141,7 @@
     ring = renderSteps(searching);
     const unrestored = Boolean(view?.recovery || view?.dns_recovery);
     // Another network does not help against a server that forges sites.
-    el('helps').hidden = !pictured || gone || silent || offline || unrestored || session().code === 'server_forged' || networkWants() === 'home.clock';
+    el('helps').hidden = !pictured || gone || silent || offline || unrestored || session().code === 'server_forged' || networkWants() === 'home.clock' || signIn;
     el('home-own').hidden = gone || !el('helps').hidden;       // The same words are a card above.
     el('home-conf').hidden = gone;
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
@@ -4136,31 +4167,38 @@
       el('flag').classList.toggle('ob-globe', !code);
       write(el('place-name'), name);
       const pace = label(!code ? 'home.countryUnchecked' : current.latency_ms <= 120 ? 'home.fastNow' : current.latency_ms <= 280 ? 'home.normalNow' : 'home.slowNow');
-      write(el('place-speed'), row ? [pace, serverPlace(row, {showCountry: false})].filter(Boolean).join(' · ') : pace);
-      el('place').title = [speed(current.latency_ms), stranger ? label('home.freeServer') : nameOf(current)].filter(Boolean).join(' · ');
+      // Where the country is known from and when the server was tested stands in the list behind the card.
+      write(el('place-speed'), [pace, (speed(current.latency_ms) || '').replace(/\s/g, '\u00a0')].filter(Boolean).join(' · '));
+      el('place').title = [stranger ? label('home.freeServer') : nameOf(current), row && serverPlace(row, {showCountry: false})].filter(Boolean).join(' · ');
     }
     renderFlow(on);
     el('check-open').hidden = !window.pwbCheck || !on || searching || reconnecting || problem;
     el('check-guard').hidden = !(Boolean(view?.shield) && on && view?.shield?.level === 'one' && stranger);
     write(el('check-last'), window.pwbCheck?.summary(lineBridge) || '');
     // The browser can go past a connection that hides the address: another program has changed the settings of the system.
-    const past = on && session().sites === 'direct', seen = !on ? null : past ? false : addressHidden();
+    const past = on && (session().sites === 'direct' || desktopWay.past()), seen = !on ? null : past ? false : addressHidden();
     // Nobody says "hidden" before it was measured. A look takes some seconds, and it may find out nothing.
     const asked = on && seen === null && !bypassing() ? {checking: 'home.checkingAddress', unknown: 'home.addressUnknown'}[truth().address] || '' : '';
     // With "always hide" the whole computer belongs to it: calls in a browser go past its settings.
-    const part = seen === true && options().hide_address === true && session().device !== true;
+    const part = seen === true && hidesAddress() && session().device !== true;
     el('shield').hidden = seen === null && !asked;
     el('shield').classList.toggle('ob-open', seen === false || part);
     el('shield').classList.toggle('ob-asks', seen === null);
     el('shield-mark').setAttribute('d', seen === null ? 'M8.2 12h.01M12 12h.01M15.8 12h.01' : seen === false || part ? 'M12 7.5v5m0 3.4h.01' : 'm8.4 11.8 2.6 2.6 4.8-5');
     write(el('address-state'), past ? label('guard.direct') : seen === null ? asked ? label(asked) : '' : part ? label('guard.calls.text') : seen === false ? label(addressOpen() ? 'ev.addressOpen' : 'home.visible') :
       code ? label('home.seen', {country: seenName(countryName(code))}) : label(session().device ? 'home.hidden' : 'home.hiddenPages'));
+    // How far it reaches, and one press to the whole computer. With rules for programs or chosen sites the texts above say it.
+    const whole = session().device === true, scope = label(whole ? 'reach.onDevice' : 'reach.onSystem');
+    write(el('scope-text'), part || text.includes(scope.replace(/\.$/, '')) ? '' : scope);
+    el('scope-whole').hidden = whole || view?.capabilities?.device !== true || truth().other_vpn === true;     // Two of them break each other: the press would be refused.
+    el('scope').hidden = !on || past || bypassing() || session().mode !== 'all' || appsMode() !== 'direct' || list(rules()?.programs).length > 0 ||
+      el('scope-whole').hidden && !el('scope-text').textContent;
     renderCalls(on);
     renderTorrents();
     write(el('country-now'), wantedCountry() ? countryName(wantedCountry()) : label('home.fastest'));
     // While connected the card above names the country. During a search another choice begins it anew.
     // A pair has a drawing of its own there, and the country stays beside it.
-    el('tile-country').hidden = on && Boolean(current) && !shield.routed;
+    el('tile-country').hidden = on && Boolean(current) && !shield.routed || pictured && signIn;
     write(el('country-title'), label(on && current ? 'home.changeCountry' : 'home.country'));
 
     el('help-avoid').hidden = limitedHere || !leftOut();
@@ -4193,16 +4231,17 @@
     el('again').dataset.clock = clock ? 'yes' : '';
     el('open-anyway').hidden = silent || !resting && (!pictured || !running() || unrestored);
     write(el('open-anyway'), label(session().sites === 'closed' ? 'home.openAnyway' : 'disconnect'));
-    write(el('again'), clock ? label('home.clockOpen') : unrestored ? label('recoverRun') : guard?.level() === 'sealed' && auto().code === 'terms_required' ? label('seal.openWarp') : strangersOff() ? label('home.allowFree') : label(looked?.more && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
-    const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
+    write(el('again'), clock ? label('home.clockOpen') : unrestored ? label('recoverRun') : guard?.level() === 'sealed' && auto().code === 'terms_required' ? label('seal.openWarp') : strangersOff() ? label('home.allowFree') : label(looked?.more && !signIn && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
+    // Before the connection it prepares the next one: nobody has to go online with the browser alone first.
+    const devOk = (on || !running() && !searching && !resting) && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
     el('device-row').hidden = !devOk;
     if (devOk) {
       // The switch shows what is on, never what was only asked for.
-      const devOn = session().device === true, asking = working.has('main') && deviceAsked !== null && deviceAsked !== devOn;
+      const devOn = (running() ? session() : options()).device === true, asking = running() && working.has('main') && deviceAsked !== null && deviceAsked !== devOn;
       el('device-switch').setAttribute('aria-checked', String(devOn));
       el('device-switch').setAttribute('aria-busy', String(asking));
       el('device-switch').disabled = working.has('main');
-      deviceSubText?.set(label(asking ? deviceAsked ? 'home.deviceAsk' : 'home.deviceEnd' : devOn ? 'home.deviceOn' : truth().partly ? 'home.devicePartly' : options().hide_address ? 'home.devicePast' : 'home.deviceOff'));
+      deviceSubText?.set(label(asking ? deviceAsked ? 'home.deviceAsk' : 'home.deviceEnd' : devOn ? 'home.deviceOn' : truth().partly ? 'home.devicePartly' : on && options().hide_address ? 'home.devicePast' : 'home.deviceOff'));
     }
     el('cancel').hidden = !searching;
     const details = (message && news?.tone !== 'good' && !el('main-message').closest('#ob-hero')) || available || !el('core-file').hidden || !el('must-checks').hidden || (view?.recovery || view?.dns_recovery);
@@ -4226,6 +4265,7 @@
       write(el('review'), label('details'));
     }
     renderDesktopBits(on);
+    desktopWay.render();
     el('problem').hidden = !pictured || offline || Boolean(networkWants());
     // The invitation of github.js waits for a connection that opens what was closed before.
     const helps = on && !nothingClosed && !problem && !session().code && !fewProxies();
@@ -4373,6 +4413,7 @@
     if (!homeReady && 'auto' in view) prepareHome();
     networkUi.applyState(view);
     gameUi?.applyState(view);
+    if (typeof applyPurposeState === 'function') applyPurposeState(view, refresh);
     failed = false;
     page.removeAttribute('data-ob-disabled');
     if (notices.get('main')?.state) notice('main');
@@ -4905,6 +4946,7 @@
     if (consent.hidden && consent.open) consent.close();
     write(el('find-hint'), label(onlyMore ? 'more.ask' : hiding ? 'auto.hide' : 'free.ask'));
     write(el('find-yes'), label(onlyMore ? 'more.yes' : 'free.yes'));
+    write(el('find-risk'), label({two: 'shield.askText', sealed: 'seal.askText'}[guard?.level()] || 'free.askText'));
     const torSize = tools().tor?.download_bytes;
     write(el('find-tor'), torSize ? label('more.tor', {size: size(torSize)}) : label('more.torHere'));
     // WARP shows the sites another address, but Cloudflare knows the real one. It is no way to hide.
@@ -5024,7 +5066,7 @@
     const looking = auto().running && !on;
     const title = loading ? 'download' : looking ? 'auto' : on ? bare ? 'bypass' : some ? 'limited' : appsOnly ? 'apps' : 'connected' : phase === 'blocked' && direct ? 'reconnecting' : phase;
     el('hero').dataset.phase = title === 'reconnecting' ? title : looking ? 'checking' : phase;
-    write(el('state'), label('phase.' + title));
+    write(el('state'), label(title === 'apps' && saved.system_proxy ? 'home.past' : 'phase.' + title));
     const offline = list(view?.events).findLast(event => ['offline', 'online', 'no_node', 'connected', 'switched'].includes(event.code))?.code === 'offline';
     const nowText = now === 'closed' ? label('now.closed') : direct ? label('now.direct') : now === 'direct' && address ? label('now.apps', {address}) : '';
     // Servers that answered and refused the key are not silent, and the network is fine.
@@ -5065,6 +5107,7 @@
       const ownOnly = kind === 'sealed' ? Boolean(pair?.entry?.own) : Boolean(pair && pair.entry?.own && pair.exit?.own);
       el('public-mark').className = 'badge ' + (pair && !ownOnly ? kindTone.free : kind === 'sealed' ? kindTone.own : kindTone[kind]);
       write(el('public-mark'), label(kind === 'sealed' ? 'seal.kind' : 'kind.' + kind));
+      el('public-mark').title = kind === 'free' ? label('note.public') : '';       // No passwords here: said again on pointing.
     }
     const button = el('connect'), download = downloadSize();
     const busy = Boolean(flow) || Boolean(looking);
@@ -5514,7 +5557,9 @@
       block(checked.length || own.length ? 'countries.more' : 'countries.all', others.map(toRow));
     }
     if (places && !allMerged.length && !groups.length) {
-      groups.push(node('p', 'hint', label('countries.none')));
+      const real = typed && COUNTRIES_LIST.some(item => countryFits(typed, item.code));
+      groups.push(node('p', 'hint', label(real ? 'countries.noneListed' : 'countries.none')));
+      if (real) groups.push(button('own.link', openAdd));
       if (typed) groups.push(button('firstrun.clearSearch', () => {
         el('country-find').value = '';
         renderCountries();
@@ -5987,7 +6032,7 @@
     el('reach-device').hidden = !('device' in saved) || view?.capabilities?.device === false;
     el('reach-best').hidden = view?.capabilities?.device !== true;
     // The way without a password is on, and this computer can do more.
-    el('reach-open').hidden = !(saved.device === false && view?.capabilities?.device === true && session().phase === 'connected' && !bypassing());
+    el('reach-open').hidden = homeReady || !(saved.device === false && view?.capabilities?.device === true && session().phase === 'connected' && !bypassing());
     if (!view) return;
     if (routesDirty) return sets.show();
     loadedRoutes = routeVersion();
@@ -6651,13 +6696,16 @@
     if (!finding) return box.replaceChildren();
     const {host, result} = finding, absent = noSuchSite(result), code = findings.has(result.code) ? result.code : 'unknown';
     const blockedHere = 'auto' in view && ['dns_poisoned', 'ip_blocked', 'sni_blocked', 'throttled', 'tls_intercepted', 'block_page', 'quic_blocked'].includes(code);
-    const title = node('h3', '', host), text = node('p', code === 'ok' ? 'ob-message ob-good' : 'ob-message', label(absent ? 'err.noSite' : blockedHere ? 'why.here' : 'why.' + code));
+    // The site was asked past the connection. With the VPN on a good answer says that its server is in the way.
+    const behind = code === 'ok' && session().phase === 'connected' && !bypassing();
+    const title = node('h3', '', host), text = node('p', code === 'ok' && !behind ? 'ob-message ob-good' : 'ob-message', label(absent ? 'err.noSite' : blockedHere ? 'why.here' : behind ? 'why.okPast' : 'why.' + code));
     title.dir = 'ltr';
     box.replaceChildren(title, ...(typeof result.redirect === 'string' && result.redirect ? [node('p', 'hint', label('why.redirect', {host: quoted(result.redirect)}))] : []), text);
     const art = node('img', 'ob-art');
     art.alt = '';
     art.src = pictureName(code === 'ok' ? 'open' : 'blocked');
     box.prepend(art);
+    if (behind) box.append(button('check.next', () => openSection('countries'), 'ob-go'));
     if (blockedHere) {
       const open = node('button', 'ob-go', label('why.open'));
       open.type = 'button';
@@ -6714,6 +6762,11 @@
     el('repair-review').hidden = true;
     if (!result) return;
     if (result.blocked) box.append(node('p', 'ob-risk', label('repair.' + result.blocked)));
+    if (result.blocked === 'protected' && running()) box.append(button('disconnect', async () => {
+      stopping = true;
+      try { await act('stop'); } catch (error) { stopping = false; return report('repair', error); }
+      el('repair-inspect').click();
+    }, 'button primary'));
     if (result.conflicts) box.append(node('p', 'ob-risk', label('repair.conflict')));
     for (const row of list(result.rows)) {
       const title = [label('repair.kind.' + row.kind), row.detail && quoted(row.detail),
@@ -6951,6 +7004,8 @@
       notice(area, {key, tone: 'good'});
     } catch { notice(area, {key: 'copyFailed', tone: 'bad'}); }
   }
+  const desktopWay = createDesktopWay({el, label, node, button, write, act, work, view: () => view, session, quoted,
+    connected: () => session().phase === 'connected'});
   const family = createFamilyPage({el, label, node, button, picture, nameOf, named, nodes, tools, task, work,
     notice, copy, saveFile, openSection, day});
   const homeExit = createHomeExitPage({el, label, node, button, write, picture, tools, task, look, work,
@@ -6991,6 +7046,7 @@
     el('warp-accept').hidden = !sealNeedsTerms;
     el('warp-accept').disabled = !el('warp-agree').checked;
     el('warp-run').disabled = !el('warp-agree').checked;
+    el('warp-run').hidden = sealNeedsTerms;
     el('public-remove').hidden = !nodes().some(item => item.source === 'public');
     el('help-stop').hidden = !sharing.running;
     el('help-form').hidden = Boolean(sharing.running);
@@ -7058,7 +7114,7 @@
 
   /** What the check of speed and cleanliness (line-check.js) needs from this page. `next` tells whether to check again. */
   const lineBridge = {
-    state: () => ({on: session().phase === 'connected', id: session().current?.id || '', free: session().current?.source === 'public', hides: options().hide_address === true, canDevice: view?.capabilities?.device === true && !bypassing()}),
+    state: () => ({on: session().phase === 'connected', id: session().current?.id || '', free: session().current?.source === 'public', hides: staysClosed(), canDevice: view?.capabilities?.device === true && !bypassing()}),
     async next() {
       const next = nextAddress();
       if (!next) return goTo('countries', inWays);
@@ -7558,7 +7614,7 @@
       const ports = list(reply.ports).map(port => String(port?.port ?? port)), codes = list(reply.warnings).map(codeText).filter(Boolean);
 const router = list(reply.router).map(String), computer = list(reply.computer).map(String);
       write(el('help-ports'), !ports.length ? label('help.noPorts') : !router.length && !computer.length ? label('help.ports', {ports: ports.join(', ')}) :
-        [computer.length && label('help.computer', {ports: computer.join(', ')}), router.length && label('help.router', {ports: router.join(', ')})].filter(Boolean).join(' '));
+        [reply.meeting && label('homeexit.meetingOn', {host: reply.meeting}), computer.length && label('help.computer', {ports: computer.join(', ')}), router.length && label('help.router', {ports: router.join(', ')})].filter(Boolean).join(' '));
       el('help-warnings').replaceChildren(...codes.filter(code => errorKeys.has(code)).map(code => node('li', '', label(errorKeys.get(code)))));
       const other = codes.filter(code => !errorKeys.has(code) && !explained.has(code));
       if (other.length) notice('help', {key: 'help.checkMore', rows: other.map(code => ['code', code])});
@@ -7609,7 +7665,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }
   async function setUpBought() {
     if (!el('own-identity').value.trim()) {
-      notice('buy', {key: 'buy.needKey', tone: 'bad'});
+      notice('buy', {key: 'buy.needKey', tone: 'bad', buttons: [['buy.key', () => el('buy-key').click()]]});
       return el('buy-key').focus();
     }
     notice('buy');
@@ -7947,6 +8003,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
 
   let handed = null, series = null, received = null;
   const networkReasons = new Set(['open_wifi', 'managed_network', 'large_network', 'marked_public']);
+  /** A server of a stranger has no password that this person could change. */
+  const givesOwn = () => givenKeys().some(id => nodes().find(item => item.id === id)?.source !== 'public');
   const givenKeys = () => {
     const choice = el('handoff-key').value;
     return choice === '*' ? workingKeys() : choice ? [choice] : [];
@@ -8693,7 +8751,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     }
     if (opened('handoff')) {
       fillHandoff();
-      el('handoff-stays').hidden = !givenKeys().length;     // Said at that moment: a server that was given cannot be taken back.
+      el('handoff-stays').hidden = !givesOwn();     // Said at that moment: a server that was given cannot be taken back.
     }
     renderPageState();
     renderDns();
@@ -8722,9 +8780,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (!raw) { badge.hidden = true; write(badge, ''); return; }
     const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     let kind = '';
-    if (lines.some(l => /^(vless|vmess|trojan|ss|ssr|hysteria2?|tuic|wireguard|snell|ssh|mieru):\/\//i.test(l))) kind = 'paste.key';
+    if (lines.some(l => /^(vless|vmess|trojan|ss|ssr|hysteria2?|tuic|wireguard|snell|ssh|mieru|anytls|tt|vpn):\/\//i.test(l))) kind = 'paste.key';
     else if (lines.some(isSubscription)) kind = 'paste.sub';
     else if (lines.some(l => /:\d{2,5}\b/.test(l))) kind = 'paste.proxy';
+    // The short name of Hysteria 2 is a key too, and has a port like a proxy.
+    if (lines.some(l => /^hy2:\/\//i.test(l))) kind = 'paste.key';
     badge.hidden = !kind;
     write(badge, kind ? label(kind) : '');
   }
@@ -8803,6 +8863,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     }
     render();
   });
+  click('past-fix', () => el('past-fix').dataset.fix === 'firstrun.openGateway' ? showTab('gateway') : el(el('past-fix').dataset.fix === 'check.whole' ? 'device-switch' : 'whole').click());
+  click('scope-whole', () => el('device-switch').click());
   click('open-anyway', () => work('main', async () => {
     stopping = true;
     try { await act('stop'); } catch (error) { stopping = false; throw error; }
@@ -8811,10 +8873,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   el('kill').addEventListener('change', () => { el('kill').dataset.own = el('kill').checked ? 'yes' : ''; });
   click('again', () => el('again').dataset.clock ? openClock() : view?.recovery || view?.dns_recovery ? recover() : guard?.level() === 'sealed' && auto().code === 'terms_required' ? goTo('warp', false, true) : findsWay() ? openAuto() : connect({}, true));
   click('device-switch', async () => {
-    if (inWays) goTo('', false);             // What happens now, and what the system answers, stands beside the button.
-    deviceAsked = session().device !== true;
+    if (inWays && running()) goTo('', false);             // What happens now, and what the system answers, stands beside the button.
+    deviceBefore = options().device === true;
+    deviceAsked = (running() ? session() : options()).device !== true;
     await work('main', () => apply({device: deviceAsked, ...(!deviceAsked && {system_proxy: true})}));
-    deviceAsked = null;
+    deviceAsked = deviceBefore = null;
     render();
   });
   el('autostart').addEventListener('change', toggleAutostart);
@@ -9192,7 +9255,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   el('handoff-public-agree').addEventListener('change', () => { el('handoff-public-run').disabled = !el('handoff-public-agree').checked; });
   click('handoff-public-run', () => giveWifi(true));
   submit('receive-form', checkReceived);
-  el('handoff-key').addEventListener('change', () => { el('handoff-stays').hidden = !givenKeys().length; });
+  el('handoff-key').addEventListener('change', () => { el('handoff-stays').hidden = !givesOwn(); });
   if (el('tripkit-form')) {
     submit('tripkit-form', previewTripkit);
     el('tripkit-form').addEventListener('change', forgetTripkit);
@@ -9295,9 +9358,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     openAdd, connect, siteName, siteNames, quoted, countryName, routeName, day, moment, size, span, speed, list, opened,
     part: name => document.querySelector(`[data-ob-part="${name}"]`), slot: name => el('slot-' + name), paused, clockTime,
     state: () => view, session, options, nodes, tools, jobs, running, auto, busy: area => working.has(area)};
+  Object.assign(kit, {putFlag, withSize, place: () => sheet, connectAdded: connectAddedWg, clearConf: () => clearWgConf(true)});
   const desk = createDeskControls(kit);
   // By name: a card that is not in this build must not take the whole page with it.
-  cards.push(desk, ...['createStayAllowed', 'createSiteDoctor', 'createHealthPage', 'createPurposePage', 'createHomeGateway', 'createOpenKit']
+  cards.push(desk, ...['createStayAllowed', 'createSiteDoctor', 'createHealthPage', 'createHomeGateway', 'createOpenKit',
+    'createOpenLink', 'createUsual', 'createSessionEnd']
     .map(name => window[name]?.(kit)).filter(Boolean));
   trayIcon = desk.icon;
   // The results page leads here with the proxies that the application has found.

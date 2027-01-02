@@ -44,7 +44,7 @@ In the app interface, the page serves up to three devices and closes after 15 mi
 
 1. Open Proxy Workbench and choose **Internet** on the left.
 2. Press **I have my own proxy**, expand **What else fits** and press **Open the file**. You can also expand **I was given a file** inside **Give the app to somebody without internet**.
-3. Under **The file you were given (.pwopen)**, choose the file.
+3. Under **The file you were given: .pwopen, .pwpack or .zip**, choose the file. A `.pwpack` file and a travel kit show [an answer of their own](../start/without-internet.md#one-file-for-four-systems).
 4. Enter the password under **Password, if there is one**.
 5. Press **Check the file**. If the file holds only active servers, the app verifies and adds them at once.
 6. If the file holds installers, check whether each one says **from the developers** or **origin not confirmed**, then press **Add the servers and save the files**.
