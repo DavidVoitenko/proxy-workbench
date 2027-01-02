@@ -99,6 +99,7 @@ class Session(runtime.Ruled):
         self.nodes, self.phase, self.chosen, self.now, self.system, self.log = (), 'off', None, None, None, []
         self.options = None
         self._op, self.open_port, self.failure, self.code = threading.RLock(), True, 'timeout', None
+        self._defer = 0
         self.waits = lambda: False
 
     def start(self, nodes, options):
@@ -110,7 +111,7 @@ class Session(runtime.Ruled):
         if gate is not None:
             gate.wait(10)
         with self._op:
-            found = self._settle_locked() if self.phase != 'off' else None
+            found = self._run_settle_locked() if self.phase != 'off' else None
             state = self._state_locked()
         self._emit(found)
         return state
@@ -144,14 +145,25 @@ class Session(runtime.Ruled):
         self.code = 'exit_unproven' if answers and not good else None
         return self.now.name if self.now and self.now is not before else None
 
+    def _run_settle_locked(self):
+        before = self.now
+        self._defer += 1
+        try:
+            self.settle()
+        finally:
+            self._defer -= 1
+        return self.now.name if self.now and self.now is not before else None
+
     def settle(self):
         with self._op:
             found = self._settle_locked()
+            if self._defer:
+                return
         self._emit(found)
 
     def look(self):
         with self._op:
-            found = self._settle_locked() if self.phase in ('on', 'no_node') and self.options is not None else None
+            found = self._run_settle_locked() if self.phase in ('on', 'no_node') and self.options is not None else None
         self._emit(found)
 
     def reload(self, nodes, options, finish=False):
@@ -159,7 +171,7 @@ class Session(runtime.Ruled):
             self._needs_core(nodes)
             self.nodes, self.options = tuple(nodes), options
             self.log.append('reload')
-            found = self._settle_locked()
+            found = self._run_settle_locked()
             state = self._state_locked()
         self._emit(found)
         return state
@@ -171,7 +183,7 @@ class Session(runtime.Ruled):
         with self._op:
             self.options = replace(self.options, **options)
             self.log.append('change')
-            found = self._settle_locked() if self.phase in ('on', 'no_node') and self.options is not None else None
+            found = self._run_settle_locked() if self.phase in ('on', 'no_node') and self.options is not None else None
             state = self._state_locked()
         self._emit(found)
         return state
@@ -181,7 +193,7 @@ class Session(runtime.Ruled):
             if ident and ident not in {node.key[:16] for node in self.nodes}:
                 raise UnblockError('unknown_node')
             self.chosen = ident
-            found = self._settle_locked()
+            found = self._run_settle_locked()
             state = self._state_locked()
         self._emit(found)
         return state
