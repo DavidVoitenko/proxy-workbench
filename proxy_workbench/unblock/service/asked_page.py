@@ -34,7 +34,7 @@ def _walk_hosts(value, out):
             out.add(host)
     elif isinstance(value, dict):
         for k, v in value.items():
-            if k in ('url', 'urls', 'endpoints', 'fallback_urls', 'data_urls', 'legacy_specs',
+            if k in ('url', 'urls', 'judge_url', 'endpoints', 'fallback_urls', 'data_urls', 'legacy_specs',
                      'target', 'targets', 'probe', 'probes', 'site', 'sites', 'must_open',
                      'domains', 'direct_domains', 'site_countries'):
                 _walk_hosts(v, out)
@@ -70,6 +70,18 @@ def _chosen_hosts(service):
         return found
     with suppress(Exception):
         options = service.options()
+        must_open = options.get('must_open')
+        if isinstance(must_open, (list, tuple, set, frozenset)):
+            with suppress(Exception):
+                from proxy_workbench.proxies.checks import ai_services
+                for item in must_open:
+                    if isinstance(item, str) and (expanded := ai_services.expand(item)) is not None:
+                        _walk_hosts(expanded, found)
+            with suppress(Exception):
+                from .one_site import fit_more
+                for item in must_open:
+                    if isinstance(item, str) and (expanded := fit_more.expand(item)) is not None:
+                        _walk_hosts(expanded, found)
         for key in ('must_open', 'domains', 'direct_domains'):
             _walk_hosts(options.get(key), found)
         site_countries = options.get('site_countries')
@@ -80,6 +92,7 @@ def _chosen_hosts(service):
     with suppress(Exception):
         for sub in service.store.subscriptions():
             if isinstance(sub, dict):
+                _walk_hosts(sub.get('host'), found)
                 _walk_hosts(sub.get('url'), found)
     data = getattr(service, 'data', None)
     if data is not None:
@@ -96,8 +109,9 @@ def _chosen_hosts(service):
     return found
 
 
-def _core_check_host():
-    url = Options().test_url
+def _core_check_host(service=None):
+    extra = getattr(service, 'extra', None) if service is not None else None
+    url = extra.get('test_url') if isinstance(extra, dict) and extra.get('test_url') else Options().test_url
     return urlsplit(url).hostname or 'www.gstatic.com'
 
 
@@ -106,5 +120,5 @@ def asked_view(service):
     """Return the in-memory host list with plain reason keys and Mihomo note."""
     data = getattr(service, 'data', None) if service is not None else None
     result = asked.snapshot(data=data, chosen=_chosen_hosts(service))
-    result['core_check_host'] = _core_check_host()
+    result['core_check_host'] = _core_check_host(service)
     return result
