@@ -80,6 +80,15 @@ def own_system(name, work):
 
 # ---------------------------------------------------------------- the home
 
+def _cast_words():
+    """The messages of the protocol, as the library of the sender has them. Their place in it has changed once."""
+    from importlib import import_module
+    import pkgutil
+    import pychromecast
+    name, = (row.name for row in pkgutil.walk_packages(pychromecast.__path__, 'pychromecast.') if row.name.endswith('.cast_channel_pb2'))
+    return import_module(name)
+
+
 class Cast(threading.Thread):
     """A receiver in the protocol of Chromecast: messages of protobuf with a length in front, over TLS."""
 
@@ -94,7 +103,7 @@ class Cast(threading.Thread):
             threading.Thread(target=self._talk, args=(sock,), daemon=True).start()
 
     def _talk(self, sock):
-        from pychromecast import cast_channel_pb2 as words
+        words = _cast_words()
         app = [dict(appId='CC1AD845', displayName='Default Media Receiver', sessionId='s', transportId='t', statusText='',
                     namespaces=[dict(name='urn:x-cast:com.google.cast.media')])]
         with suppress(OSError, ssl.SSLError), self.tls.wrap_socket(sock, server_side=True) as sock:
