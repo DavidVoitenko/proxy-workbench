@@ -3,7 +3,7 @@ name: Home without an open port, trial
 on:
   push:
     branches: [new48/homeroad]
-    paths: [.github/workflows/homeroad-try.yml]
+    paths: [.github/workflows/homeroad-try.yml, packaging/native_checks/meeting_try.py]
 
 permissions:
   contents: read

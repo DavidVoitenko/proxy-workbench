@@ -67,7 +67,7 @@ def build(certificate, *, home='', guest='', carrier=None):
         (folder / 'ssl/certs').mkdir(parents=True)
         shutil.copy(certificate, folder / 'ssl/certs/ca-certificates.crt')
         (folder / 'hosts').write_text(f'127.0.0.1 localhost\n{SITE} meet.example stun1.example site.example\n{SECOND} stun2.example\n')
-        (folder / 'resolv.conf').write_text('nameserver 127.0.0.1\n')
+        (folder / 'resolv.conf').write_text(f'nameserver {SITE}\n')
     within(NET, 'sysctl', '-qw', 'net.ipv4.ip_forward=1')
     if carrier is None:
         wire(NET, 'h0', SITE + '/24', RH, 'wan0', '9.9.9.7/24')
@@ -97,6 +97,26 @@ def stun(address):
             body = b'\0\1' + struct.pack('!H', peer[1] ^ 0x2112) + bytes(
                 a ^ b for a, b in zip(ipaddress.ip_address(peer[0]).packed, b'\x21\x12\xa4\x42'))
             sock.sendto(b'\1\1' + struct.pack('!H', len(body) + 4) + data[4:20] + b'\0\x20' + struct.pack('!H', len(body)) + body, peer)
+
+
+NAMES = {'meet.example': SITE, 'stun1.example': SITE, 'stun2.example': SECOND, 'site.example': SITE}
+
+
+def names():
+    """The pinned core does not read /etc/hosts without a DNS part of its own, so the network needs a name server."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind((SITE, 53))
+    while True:
+        data, peer = sock.recvfrom(1500)
+        parts, at = [], 12
+        while data[at]:
+            parts.append(data[at + 1:at + 1 + data[at]].decode())
+            at += 1 + data[at]
+        question, kind = data[12:at + 5], struct.unpack_from('!H', data, at + 1)[0]
+        address = NAMES.get('.'.join(parts).lower())
+        answer = address and kind == 1
+        sock.sendto(data[:2] + b'\x81\x80' + struct.pack('!4H', 1, int(bool(answer)), 0, 0) + question + (
+            b'\xc0\x0c' + struct.pack('!HHIH', 1, 1, 60, 4) + socket.inet_aton(address) if answer else b''), peer)
 
 
 class Page(http.server.BaseHTTPRequestHandler):
@@ -167,10 +187,9 @@ def main(data):
         time.sleep(1.5)
         begun = time.monotonic()
         answers = []
-        for _ in range(3):
+        while not (answers and answers[-1]) and time.monotonic() - begun < 45:
             answers.append(visit())
-            if answers[-1]:
-                break
+            time.sleep(.5)
         results[name] = dict(answers=answers, seconds=round(time.monotonic() - begun, 1))
         print(name, results[name], flush=True)
         for log in ('meet', 'home', 'guest'):
@@ -194,12 +213,16 @@ def main(data):
         net.kill()
     destroy()
     print(json.dumps(results, indent=1))
+    lost = [name for name in ('ordinary', 'double router') if not results[name]['answers'][-1]]
+    if lost:
+        raise SystemExit(f'These networks did not meet: {lost}')
 
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['--net']:
         for address in (SITE, SECOND):
             threading.Thread(target=stun, args=(address,), daemon=True).start()
+        threading.Thread(target=names, daemon=True).start()
         server = http.server.ThreadingHTTPServer((SITE, 80), Page)
         print('ready', flush=True)
         server.serve_forever()
