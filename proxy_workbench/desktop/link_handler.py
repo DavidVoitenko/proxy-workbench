@@ -541,7 +541,7 @@ def bring(layout, link, given, environment):
     the session reach it, and then it gets the link in the same way.
     """
     from .host import macos_bundle, read_instance, resolve_layout
-    from .updates import self_install, self_update
+    from .updates.self_install import clean_environment
     if not enabled(layout):
         return 0
     if read_instance(layout) is not None and hand_over(layout, link):
@@ -550,5 +550,9 @@ def bring(layout, link, given, environment):
         return 1
     if resolve_layout(environment).data.resolve() == layout.data.resolve():
         given = []                              # Its usual folder. Then it starts as from the Finder in this respect too.
-    self_update.start_program(self_install.Installation('macos-app', bundle), given, environment)
+    try:
+        subprocess.run(['/usr/bin/open', str(bundle), *(['--args', *given] if given else [])], stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=clean_environment(environment), timeout=60, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return 1
     return 0 if hand_over(layout, link, first=True, wait=START) else 1

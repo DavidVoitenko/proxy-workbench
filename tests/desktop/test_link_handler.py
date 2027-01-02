@@ -320,17 +320,16 @@ class MacOS(Place):
         self.assertEqual(links.status(self.layout)['reason'], 'bundle')
 
     def test_the_system_starts_the_program_and_the_link_follows(self):
-        from proxy_workbench.desktop.updates import self_update
         running, sent, started = [], [], []
 
-        def start(place, arguments, environment):
-            started.append((place.kind, place.target, arguments))
+        def start(command, **_options):
+            started.append(command)
             running.append(SimpleNamespace(control='x', token='t'))
 
         def send(_address, _token, request):
             sent.append(request)
             return dict(ok=True)
-        with patch.object(desktop, 'control_request', send), patch.object(self_update, 'start_program', start), \
+        with patch.object(desktop, 'control_request', send), \
                 patch.object(desktop, 'read_instance', lambda _: running[0] if running else None), \
                 patch.object(desktop, 'resolve_layout', lambda environ=None: self.layout if environ is None else usual[0]), \
                 patch.dict(os.environ), patch.object(desktop.DesktopHost, 'claim', side_effect=AssertionError('this process became the program')):
@@ -338,15 +337,16 @@ class MacOS(Place):
             self.assertEqual(commands.main([*given, links.FLAG, LINK]), 0)      # The switch is off.
             self.assertEqual((sent, started), ([], []))
             links.turn(self.layout, True)
+            self.run.side_effect = start
             self.assertEqual(commands.main([*given, links.FLAG, LINK]), 0)
-            self.assertEqual(started, [('macos-app', self.program.parents[2], given)])
+            self.assertEqual(started, [['/usr/bin/open', str(self.program.parents[2]), '--args', *given]])
             self.assertEqual(commands.main([*given, links.FLAG, LINK]), 0)      # It runs now.
             self.assertEqual(len(started), 1)
             self.assertEqual(sent, [dict(action=links.ACTION, link=LINK, first=first) for first in (True, False)])
             usual[0] = self.layout
             running.clear()
             self.assertEqual(commands.main([*given, links.FLAG, LINK]), 0)
-            self.assertEqual(started[1][2], [])                                 # Its usual folder needs no word.
+            self.assertEqual(len(started[1]), 2)                                # Its usual folder needs no word.
 
     def test_the_first_page_takes_the_link_that_came_before_it(self):
         host = desktop.DesktopHost(self.layout, ['--no-tray'])

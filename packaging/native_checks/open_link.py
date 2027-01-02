@@ -231,7 +231,14 @@ def run(program, home, layout):
     if MAC:
         before = reopened(layout)
         subprocess.run(['/usr/bin/open', str(program.bundle)], check=True, timeout=60)
-        wait(lambda: reopened(layout) > before, 'after a start by a click the Dock does not reach the program', 30)
+        try:
+            wait(lambda: reopened(layout) > before, 'after a start by a click the Dock does not reach the program', 30)
+        except SystemExit:
+            for command in (['/usr/bin/lsappinfo', 'list'], ['/bin/ps', '-axo', 'pid,ppid,command']):
+                said = subprocess.run(command, capture_output=True, text=True, timeout=60).stdout.splitlines()
+                print('\n'.join(line[:230] for line in said if 'orkbench' in line or 'server-links' in line), flush=True)
+            print('\n'.join(line[:200] for line in desktop.journal_path(layout).read_text('utf-8').splitlines()[-12:]), flush=True)
+            raise
         subprocess.run(['/usr/bin/osascript', '-e', 'tell application id "org.proxyworkbench.app" to quit'], check=True, timeout=60)
         wait(lambda: desktop.read_instance(layout) is None, 'after a start by a click Quit in the Dock does not reach the program', 60)
         print('ok    the Dock reaches a program that a click has started, and Quit ends it', flush=True)
