@@ -597,7 +597,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
 
         # Below this line stands everything, first for everybody, then for experienced people.
         f'<p align="center">{RULE}</p>', chapter('everything', 'grid', t('features.title')),
-        scene('more', ', '.join(plain(f'can.{name}') for name in ('speed', 'country', 'ai')), link('features')) + f'<br><sub>{t("top.short")}</sub>',
+        scene('more', ', '.join(plain(f'can.{name}') for name in ('opens', 'country', 'speed')), link('features')) + f'<br><sub>{t("top.short")}</sub>',
         closed('grid', t('easy.title'), works(), count=sum(places != 'later' for places in common['can'].values())), *map(fold, EASY),
 
         chapter('experts', 'sliders', t('expert.title')), t('expert.text'), *map(fold, EXPERT),

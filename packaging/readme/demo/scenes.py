@@ -9,7 +9,7 @@ Written to docs/assets/readme/<language>/:
     hero, hero-narrow   the instrument of the website: the glass button, the computer and the phone, connected by the cable
     vpn                 one press on the button in three screens of the phone (a page on a phone shows the film instead)
     proxies, -narrow    free proxies in three screens: the site, the search, the list to copy
-    more, -narrow       speed, countries, AI services
+    more, -narrow       what opens now, countries, speed
 
     screen-...          single screens for the front page of the website: six of the computer, and idle, wait, done for the display of
                         the instrument, light and dark. Those of the phone, off and searching, come from phone.py
@@ -93,6 +93,15 @@ def listed(page):
     pass_time(page, 300)
 
 
+def opens(page):
+    """The answers of popular sites and AI services through the server, and one that needs another server."""
+    pictures.connect(page)
+    page.locator('#page-unblock button[data-ob-open="site-doctor"]:visible').first.click()
+    pass_time(page, 700)
+    page.locator('#ob-sd-opens-run').click()
+    pass_time(page, 3000)
+
+
 #: The name of a screen: its window and the way to it.
 SCREENS = {
     'typed': (CARD, typed),
@@ -100,7 +109,7 @@ SCREENS = {
     'listed': (CARD, listed),
     'speed': (CARD, pictures.speed),
     'countries': (CARD, pictures.countries),
-    'ai': (CARD, pictures.ai),
+    'opens': (CARD, opens),
     'idle': (DISPLAY, lambda page: None),
     'wait': (DISPLAY, wait),
     'done': (DISPLAY, pictures.connect),
@@ -222,9 +231,9 @@ def compose(code, folder):
     high, narrow = round((254 - 14) * ratio) + 14, round((300 - 14) * ratio) + 14
     for theme in THEMES:
         yield f'proxies-{theme}', 838, 56 + high + 22, theme, three('card', [screen(which, theme) for which in ('typed', 'found', 'listed')], 254, 37, 56, left=1)
-        yield f'more-{theme}', 838, high + 22, theme, three('card', [screen(which, theme) for which in ('speed', 'countries', 'ai')], 254, 37, left=1)
+        yield f'more-{theme}', 838, high + 22, theme, three('card', [screen(which, theme) for which in ('opens', 'countries', 'speed')], 254, 37, left=1)
         yield f'proxies-narrow-{theme}', 324, narrow + 24, theme, box('card', screen('listed', theme), 12, 2, 300)
-        yield f'more-narrow-{theme}', 324, narrow + 24, theme, box('card', screen('ai', theme), 12, 2, 300)
+        yield f'more-narrow-{theme}', 324, narrow + 24, theme, box('card', screen('opens', theme), 12, 2, 300)
 
 
 def names():

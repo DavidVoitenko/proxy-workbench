@@ -236,7 +236,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
     <div class="site-wrap">
       <div class="chapter-head rise"><h2>{{ f["features.title"] }}</h2></div>
       <ul class="trio is-open">
-        {%- assign shown = "speed countries ai" | split: " " %}{%- assign told = "can.speed can.country can.ai" | split: " " %}
+        {%- assign shown = "opens countries speed" | split: " " %}{%- assign told = "can.opens can.country can.speed" | split: " " %}
         {%- for name in shown %}{% assign words = told[forloop.index0] %}
         <li class="rise" style="--n: {{ forloop.index0 }}"><div class="display is-far"><img src="{{ screens }}{{ computer }}/screen-{{ name }}.webp" alt="" width="520" height="792" loading="lazy" decoding="async"></div><p>{{ f[words] }}</p></li>
         {%- endfor %}
