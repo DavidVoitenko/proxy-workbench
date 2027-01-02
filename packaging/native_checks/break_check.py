@@ -385,9 +385,12 @@ def no_way_out():
             ways.append(('-inet6', six[1]))
             output('/sbin/route', '-n', 'delete', '-inet6', 'default')
     else:
-        ways = json.loads(powershell("ConvertTo-Json -Compress @(Get-NetRoute -DestinationPrefix '0.0.0.0/0','::/0' -ErrorAction SilentlyContinue | "
-                                     'Select-Object InterfaceIndex,DestinationPrefix,NextHop,RouteMetric)') or '[]')
-        powershell("Get-NetRoute -DestinationPrefix '0.0.0.0/0','::/0' -ErrorAction SilentlyContinue | Remove-NetRoute -Confirm:$false")
+        ways = re.findall(r'(?m)^\s+0\.0\.0\.0\s+0\.0\.0\.0\s+(\d+(?:\.\d+){3})\s', output('route', 'print', '-4', '0.0.0.0'))[:1]
+        # Somebody else gives it back as well, if this process cannot any more.
+        back = f'route add 0.0.0.0 mask 0.0.0.0 {ways[0]} & ipconfig /renew' if ways else 'ipconfig /renew'
+        subprocess.Popen(f'cmd /c "ping -n 40 127.0.0.1 >nul & {back}"', stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS)
+        say(output('route', 'delete', '0.0.0.0', 'mask', '0.0.0.0').strip())
     try:
         require(ways and source('1.1.1.1') is None, 'way_out_is_still_there', str(source('1.1.1.1')))
         yield
@@ -398,9 +401,10 @@ def no_way_out():
             elif sys.platform == 'darwin':
                 output('/sbin/route', '-n', 'add', *filter(None, [way[0]]), 'default', way[1])
             else:
-                powershell(f"New-NetRoute -InterfaceIndex {way['InterfaceIndex']} -DestinationPrefix '{way['DestinationPrefix']}' "
-                           f"-NextHop '{way['NextHop']}' -RouteMetric {way['RouteMetric']} -PolicyStore ActiveStore | Out-Null")
-        wait(lambda: device_vpn.reaches_outside(), 'way_out_not_back', 40, 1)
+                say(output('route', 'add', '0.0.0.0', 'mask', '0.0.0.0', way).strip())
+                if not device_vpn.reaches_outside():
+                    output('ipconfig', '/renew', seconds=60)
+        wait(lambda: device_vpn.reaches_outside(), 'way_out_not_back', 60, 1)
 
 
 @contextmanager
