@@ -85,9 +85,10 @@ class _Request(socketserver.BaseRequestHandler):
 class Gateway(socketserver.ThreadingTCPServer):
     """An HTTP proxy that answers for one test name and passes other HTTPS connections on."""
     daemon_threads = True
+    address = (LOCAL, 0)
 
     def __init__(self):
-        super().__init__((LOCAL, 0), _Request)
+        super().__init__(self.address, _Request)
         self.seen = []
         self.port = self.server_address[1]
         threading.Thread(target=self.serve_forever, daemon=True).start()

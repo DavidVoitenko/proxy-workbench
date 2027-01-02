@@ -1,5 +1,18 @@
 [
  {
+  "id": "safari-system-proxy",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Открывать сайты в Safari через программу",
+  "en": "Open sites in Safari through the app",
+  "what_ru": "Safari не нужно расширение: программа сама ставит системный прокси macOS и возвращает прежние настройки при отключении.",
+  "what_en": "Safari needs no extension: the app sets the system proxy of macOS and puts the old settings back when you disconnect.",
+  "where": "Интернет → Подключить",
+  "where_en": "Internet → Connect",
+  "guide": "docs/start/safari-mac.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-double",
   "group": "Двойная защита",
   "level": "simple",

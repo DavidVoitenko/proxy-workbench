@@ -1,0 +1,129 @@
+name: One long day
+
+# 24 hours of local work in five parts, because a job on GitHub may last six hours. Each part goes on with the folder of
+# the one before. soak.yml starts it for each system.
+on:
+  workflow_call:
+    inputs:
+      system:
+        description: The machine
+        type: string
+        required: true
+      minutes:
+        description: Minutes of each part, up to 300
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  part1:
+    name: Part 1 of 5
+    runs-on: ${{ inputs.system }}
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/soak-part
+        with:
+          part: 1
+          minutes: ${{ inputs.minutes }}
+          system: ${{ inputs.system }}
+
+  part2:
+    name: Part 2 of 5
+    needs: part1
+    runs-on: ${{ inputs.system }}
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/soak-part
+        with:
+          part: 2
+          minutes: ${{ inputs.minutes }}
+          system: ${{ inputs.system }}
+
+  part3:
+    name: Part 3 of 5
+    needs: part2
+    runs-on: ${{ inputs.system }}
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/soak-part
+        with:
+          part: 3
+          minutes: ${{ inputs.minutes }}
+          system: ${{ inputs.system }}
+
+  part4:
+    name: Part 4 of 5
+    needs: part3
+    runs-on: ${{ inputs.system }}
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/soak-part
+        with:
+          part: 4
+          minutes: ${{ inputs.minutes }}
+          system: ${{ inputs.system }}
+
+  part5:
+    name: Part 5 of 5
+    needs: part4
+    runs-on: ${{ inputs.system }}
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/soak-part
+        with:
+          part: 5
+          minutes: ${{ inputs.minutes }}
+          system: ${{ inputs.system }}
+
+  report:
+    name: Graph and limits of the day
+    needs: [part1, part2, part3, part4, part5]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install pinned dependencies
+        run: python -m pip install --requirement requirements.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: soak-part-*-${{ inputs.system }}
+          path: ${{ runner.temp }}/parts
+          merge-multiple: true
+      - name: Join the parts and check the limits
+        run: |
+          set -euo pipefail
+          code=0
+          python -B packaging/soak_day.py report "$RUNNER_TEMP"/parts/part-*.jsonl --out "$RUNNER_TEMP/report" || code=$?
+          if [ -f "$RUNNER_TEMP/report/day.md" ]; then cat "$RUNNER_TEMP/report/day.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          exit "$code"
+      - name: Keep the graph on failures too
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: soak-day-${{ inputs.system }}
+          path: ${{ runner.temp }}/report
+          retention-days: 90
+          if-no-files-found: error

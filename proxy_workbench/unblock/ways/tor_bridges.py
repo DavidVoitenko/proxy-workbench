@@ -178,7 +178,7 @@ def parse_many(text):
     if text.strip().startswith('['):
         try:
             lines = json.loads(text.replace("'", '"'))
-        except ValueError:
+        except (ValueError, RecursionError):
             lines = None
         if type(lines) is not list or not all(type(line) is str for line in lines):
             lines = text.splitlines()

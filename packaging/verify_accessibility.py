@@ -20,7 +20,9 @@ if __name__ == '__main__':
 from tests.support.offline_guard import offline_network
 
 
-TABS = ('scan', 'results', 'gateway', 'sources')
+TABS = ('scan', 'results', 'gateway', 'sources', 'internet')
+#: The tab Internet is five pictures: the question of the first start, before, connected, the countries, and after a break.
+INTERNET = ('first start', 'ready', 'connected', 'countries', 'broken')
 LANGUAGES = ('en', 'ru')
 THEMES = ('light', 'dark')
 BLOCKING = ('critical', 'serious')
@@ -41,6 +43,11 @@ def review(page, tab):
         page.locator('#source-compare-card').wait_for()
     elif tab == 'gateway':
         page.locator('#connect-disconnect').wait_for()
+    return settled(page)
+
+
+def settled(page):
+    """Wait for the movements of the page and let axe read all of it."""
     return page.evaluate("""async () => {
         await document.fonts.ready;
         // A replaced transition can become idle while its original finished
@@ -78,10 +85,31 @@ def failed(report):
     return not report['keyboard'] or any(report['totals'].get(level, 0) for level in BLOCKING)
 
 
+def internet(page, way, state):
+    """Bring the tab Internet into one state after the other, with a made-up connection. See tests/support/spoken_way.py."""
+    if state == 'first start':
+        page.locator('#first-run h1').wait_for()
+    elif state == 'ready':
+        page.locator('#first-run-unblock').press('Enter')
+        page.locator('#ob-hero:not([data-phase=loading]) #ob-connect').wait_for()
+    elif state == 'connected':
+        page.locator('#ob-connect').press('Enter')
+        page.locator('#ob-hero[data-phase=connected] #ob-place').wait_for()
+    elif state == 'countries':
+        page.locator('#ob-place').press('Enter')
+        page.locator('#ob-panel[open] #ob-countries .ob-line').first.wait_for()
+    else:
+        page.keyboard.press('Escape')
+        way.cut()
+        page.locator('#ob-again').wait_for()
+    return settled(page)
+
+
 def audit(args, script):
     from playwright.sync_api import sync_playwright
     from proxy_workbench.desktop.updates import version_notice
     from tests.support import web_support as ws
+    from tests.support.spoken_way import Way
 
     report = dict(views=[], totals=Counter(critical=0, serious=0, moderate=0, minor=0))
     with ExitStack() as stack:
@@ -99,7 +127,8 @@ def audit(args, script):
             '--disable-background-networking', '--disable-component-update', '--disable-sync',
             '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--no-proxy-server'])))
         report['chrome'] = chrome.version
-        for language in args.languages:
+        def views(url, language, theme, names, look):
+            """One page in one language and theme, looked at under each of these names."""
             with closing(chrome.new_context(locale=language, service_workers='block',
                                             viewport={'width': 1400, 'height': 980})) as context:
                 errors = []
@@ -111,29 +140,34 @@ def audit(args, script):
                     return route.abort()
 
                 context.route('**/*', local_only)
+                context.add_init_script(f"localStorage.setItem('proxy-workbench-theme', '{theme}');")
                 page = context.new_page()
                 page.set_default_timeout(15000)
                 page.on('pageerror', lambda error: errors.append(type(error).__name__))
                 page.goto(url)
-                page.wait_for_selector(f'html[lang="{language}"] #quick-heading')
+                page.wait_for_selector(f'html[lang="{language}"][data-theme="{theme}"]:not(.theme-anim)')
                 page.evaluate(script + '\n;void 0')
-                for theme in args.themes:
-                    if page.locator('html').get_attribute('data-theme') != theme:
-                        page.locator('#theme-toggle').press('Enter')
-                    page.wait_for_selector(f'html[data-theme="{theme}"]:not(.theme-anim)')
-                    for tab in args.tabs:
-                        view = review(page, tab)
-                        if not view['passed'] or errors:
-                            raise RuntimeError(f'Incomplete audit for {language}/{theme}/{tab}: {errors}')
-                        view.update(language=language, theme=theme, tab=tab)
-                        counts = count_violations(view)
-                        report['totals'].update(counts)
-                        report['views'].append(view)
-                        print(language, theme, tab, dict(counts), flush=True)
-                        for rule in view['violations']:
-                            targets = [n['target'] for n in rule['nodes'] if n['impact'] in BLOCKING]
-                            if targets:
-                                print(' ', rule['id'], len(targets), 'example', targets[0], flush=True)
+                for name in names:
+                    view = look(page, name)
+                    if not view['passed'] or errors:
+                        raise RuntimeError(f'Incomplete audit for {language}/{theme}/{name}: {errors}')
+                    view.update(language=language, theme=theme, tab=name)
+                    counts = count_violations(view)
+                    report['totals'].update(counts)
+                    report['views'].append(view)
+                    print(language, theme, name, dict(counts), flush=True)
+                    for rule in view['violations']:
+                        targets = [n['target'] for n in rule['nodes'] if n['impact'] in BLOCKING]
+                        if targets:
+                            print(' ', rule['id'], len(targets), 'example', targets[0], flush=True)
+
+        for language in args.languages:
+            for theme in args.themes:
+                if tabs := [tab for tab in args.tabs if tab != 'internet']:
+                    views(url, language, theme, tabs, review)
+                if 'internet' in args.tabs:
+                    with Way(language) as way:
+                        views(way.url, language, theme, INTERNET, lambda page, state: internet(page, way, state))
     return report
 
 

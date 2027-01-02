@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import base64
-import binascii
 import hashlib
 import json
 from dataclasses import dataclass, field
@@ -91,7 +90,7 @@ def decode_cursor(cursor):
         data = json.loads(base64.b64decode(padded.encode('ascii'), altchars=b'-_',
                                              validate=True).decode('utf-8'))
         return str(data['s']), int(data['n']), str(data.get('d') or '')
-    except (ValueError, TypeError, KeyError, UnicodeError, binascii.Error) as exc:
+    except (ValueError, TypeError, KeyError, RecursionError) as exc:
         raise field_error('cursor', tr('нечитаемый курсор', 'unreadable cursor'),
                           action=tr('начните выдачу заново', 'restart the listing')) from exc
 

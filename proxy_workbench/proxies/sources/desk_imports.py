@@ -367,7 +367,7 @@ def _scalar(text, limits, counters):
         # part of the supported subset rather than a special case.
         try:
             value = json.loads(raw)
-        except ValueError:
+        except (ValueError, RecursionError):
             raise SourceDeskError('E_IMPORT_FORMAT', 'Неподдерживаемая конструкция YAML.') from None
         counters['nodes'] += 1
         return value
@@ -522,7 +522,7 @@ def parse_document(document, *, limits=None, counters=None):
     if stripped[:1] in ('{', '['):
         try:
             return json.loads(text)
-        except ValueError:
+        except (ValueError, RecursionError):
             pass
     lines = _tokenize(text, limits)
     if not lines:

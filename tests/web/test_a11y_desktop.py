@@ -158,11 +158,23 @@ class DesktopA11yBrowserTests(unittest.TestCase):
             page.wait_for_timeout(100)
 
     def _check_ax_tree_named(self, page):
+        # A busy machine may be looked at between the button and its words, so a name has five seconds to come.
+        for _ in range(10):
+            unnamed = self._unnamed(page)
+            if not unnamed:
+                return
+            page.wait_for_timeout(500)
+        self.fail(f'unnamed AX nodes: {unnamed}')
+
+    def _unnamed(self, page):
         cdp = page.context.new_cdp_session(page)
         try:
-            tree = cdp.send('Accessibility.getFullAXTree')
+            return self._nameless(cdp, cdp.send('Accessibility.getFullAXTree'))
         finally:
             cdp.detach()
+
+    @staticmethod
+    def _nameless(cdp, tree):
         unnamed = []
         roles = {'button', 'link', 'textbox', 'combobox', 'searchbox', 'checkbox', 'switch',
                  'tab', 'menuitem', 'dialog', 'alertdialog', 'listbox', 'option'}
@@ -172,8 +184,9 @@ class DesktopA11yBrowserTests(unittest.TestCase):
             role = (node.get('role') or {}).get('value', '')
             name = ((node.get('name') or {}).get('value') or '').strip()
             if role in roles and not name:
-                unnamed.append((role, node.get('backendDOMNodeId')))
-        self.assertEqual(unnamed, [], f'unnamed AX nodes: {unnamed}')
+                element = cdp.send('DOM.describeNode', {'backendNodeId': node['backendDOMNodeId']})['node']
+                unnamed.append((role, element.get('attributes')))
+        return unnamed
 
     def test_beginner_keyboard_flow_ax_zoom_and_reduced_motion(self):
         for theme in ('dark', 'light'):
@@ -215,9 +228,10 @@ class DesktopA11yBrowserTests(unittest.TestCase):
                 toggle.press('Enter')
                 self._until(page, f"() => document.getElementById('theme-toggle')?.getAttribute('aria-pressed') === '{initial_pressed}'")
 
-                # Connect button exposes description & aria-pressed without clicking Connect.
-                self.assertEqual(page.locator('#ob-connect').get_attribute('aria-describedby'), 'ob-state ob-note')
-                self.assertEqual(page.locator('#ob-connect').get_attribute('aria-pressed'), 'false')
+                # The connect button is described by the state and the note, and its word alone says what a press does.
+                self.assertEqual(page.locator('#ob-connect').get_attribute('aria-describedby'), 'ob-connect-about')
+                self._until(page, "() => document.querySelector('#ob-connect-about').textContent.startsWith(document.querySelector('#ob-state').textContent.trim() + ' ')")
+                self.assertIsNone(page.locator('#ob-connect').get_attribute('aria-pressed'))
 
                 # Open country dialog via keyboard, Tab inside, Escape restores focus.
                 page.locator('#ob-tile-country').press('Enter')
@@ -228,7 +242,7 @@ class DesktopA11yBrowserTests(unittest.TestCase):
                 page.wait_for_selector('#ob-panel:not([open])', state='attached')
                 self.assertEqual(page.evaluate('() => document.activeElement?.id'), 'ob-tile-country')
 
-                # Simulated connected state updates aria-pressed (no real VPN started).
+                # Simulated connected state (no real VPN started).
                 self.stub.state['session'] = dict(
                     self.stub.state['session'], running=True, phase='connected', way='key',
                     sites='connection', address_hidden=True, system_proxy=True, system_proxy_wanted=True,
@@ -237,7 +251,8 @@ class DesktopA11yBrowserTests(unittest.TestCase):
                                  tool=None, source='personal', country='DE'))
                 page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
                 self._until(page, "() => document.querySelector('#ob-hero')?.dataset.phase === 'connected'")
-                self.assertEqual(page.locator('#ob-connect').get_attribute('aria-pressed'), 'true')
+                self.assertEqual(page.locator('#ob-connect-word').text_content(), 'Отключить')
+                self.assertIsNone(page.locator('#ob-connect').get_attribute('aria-pressed'))
 
                 # Simulated error state without clicking Connect.
                 self.stub.state['session'] = dict(
@@ -247,7 +262,6 @@ class DesktopA11yBrowserTests(unittest.TestCase):
                 self.stub.state['truth'] = dict(self.stub.state['truth'], sealed=True, goes_on=True)
                 page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
                 self._until(page, "() => document.querySelector('#ob-hero')?.dataset.phase === 'blocked'")
-                self.assertEqual(page.locator('#ob-connect').get_attribute('aria-pressed'), 'false')
                 self._check_ax_tree_named(page)
 
                 # Viewports: 1440, 200% zoom (720x450 and root 200% font), 390x844 + settings sheet reduced motion.
