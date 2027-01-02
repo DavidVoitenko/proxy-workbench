@@ -17,7 +17,6 @@ jobs:
       matrix:
         include:
           - {what: rights, image: 'android-37.0;google_apis;x86_64', device: pixel, gpu: swangle_indirect}
-          - {what: life, image: 'android-36;android-tv;x86_64', device: tv_1080p, gpu: swiftshader_indirect}
     env:
       PHONE: ${{ matrix.device == 'pixel' && '--finger' || '' }}
     steps:
@@ -56,21 +55,22 @@ jobs:
                       print('#', when, '|', d.shell(f"dumpsys package {h.APP} | grep -F LOCAL_NETWORK", check=False).split(chr(10)))
                       print('  ops |', d.shell(f"appops get {h.APP} | grep -iE 'local|nearby'", check=False), '|', d.shell(f"appops get {uid} | grep -iE 'local|nearby'", check=False))
                       print('  reaches |', h.reaches(d, uid), flush=True)
-                  show('installed')
-                  print('  app says |', h.warned(d, True)); show('opened once')
-                  time.sleep(20); show('20 s later')
+                  print('  app says |', h.warned(d, True)); d.shell("am", "start", "-W", "-n", f"{h.APP}/{h.MAIN}"); show('opened')
                   import help_walk as w
                   person = w.Person('emulator-5554'); person.finger = True
-                  def choose(*way):
-                      d.shell("am", "start", "-a", "android.settings.APPLICATION_DETAILS_SETTINGS", "-d", f"package:{h.APP}"); time.sleep(5)
-                      for t in ('Permissions', 'Nearby devices', *way):
-                          person.press(t); time.sleep(3)
-                      print('  chosen |', [(w.words_of(n), n.get('checked')) for n in person.nodes() if n.get('checkable') == 'true' or n.get('checked') == 'true'], flush=True)
-                      d.key(h.BACK, h.BACK, h.BACK, h.BACK)
-                  choose(); choose('Don'); show('settings: do not allow')
-                  print('  app says |', h.warned(d, False)); show('opened again')
-                  choose('Allow to keep app'); show('settings: keep app working'); print('  app says |', h.warned(d, False)); show('opened after that')
-                  print(d.shell('pm', 'revoke', h.APP, h.PERMISSION, check=False)); show('pm revoke'); print('  app says |', h.warned(d, False)); show('opened after revoke')
+                  def texts(): return [w.words_of(n) for n in person.nodes() if w.words_of(n)][:30]
+                  d.shell("am", "start", "-a", "android.settings.APPLICATION_DETAILS_SETTINGS", "-d", f"package:{h.APP}"); time.sleep(5)
+                  for t in ('Permissions', 'Nearby devices', 'Don'):
+                      person.press(t); time.sleep(3)
+                  print('  dialog |', texts(), flush=True)
+                  buttons = [n for n in person.nodes() if n.get('class', '').endswith('Button') and 'anyway' in w.words_of(n).lower()]
+                  print('  buttons |', [w.words_of(n) for n in buttons], flush=True)
+                  if buttons:
+                      a, b, c, e = h.remote.bounds(buttons[0]); d.shell('input', 'tap', str((a + c) // 2), str((b + e) // 2)); time.sleep(3)
+                  print('  after |', texts(), flush=True); show('settings: no')
+                  d.key(h.BACK, h.BACK, h.BACK, h.BACK)
+                  d.shell("am", "start", "-W", "-n", f"{h.APP}/{h.MAIN}"); time.sleep(5); show('opened after no')
+                  print('  app says |', h.warned(d, False)); d.shell("am", "start", "-W", "-n", f"{h.APP}/{h.MAIN}"); show('once more')
           asyncio.run(main())
           P
                 python3 -B "$RUNNER_TEMP/rights.py" "$P/life" ;;
