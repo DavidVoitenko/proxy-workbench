@@ -121,6 +121,7 @@ class Daily(unittest.TestCase):
 
     def test_the_profiles_with_groups_are_for_newer_versions(self):
         self.assertFalse(self.job.reads('servers/iphone.ru.json', '1.12.25'))
+        self.assertFalse(self.job.reads('servers/iphone.json', '1.12.25'))
         self.assertTrue(self.job.reads('servers/iphone.zh-CN.json', '1.15.0-beta.7'))
         self.assertTrue(self.job.reads('servers/DE.json', '1.12.25') and self.job.reads('iphone.json', '1.12.25'))
 

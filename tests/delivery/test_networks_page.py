@@ -57,7 +57,8 @@ class NetworksPageTests(unittest.TestCase):
                 self.assertTrue(20 <= len(own['description']) <= 175, len(own['description']))
                 for trail, val in texts(own):
                     self.assertTrue(isinstance(val, str) and val.strip(), trail)
-                    self.assertNotIn('!', val, trail)
+                    if trail != 'operators.kg-o':   # The operator is really called so.
+                        self.assertNotIn('!', val, trail)
                     self.assertNotIn('—', val, trail)
                 self.assertEqual(set(own['countries']), set(field_report.COUNTRIES))
                 self.assertEqual(set(own['operators']), expected_ops)

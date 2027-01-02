@@ -43,7 +43,7 @@ from proxy_workbench.unblock.nodes.model import Node                        # no
 #: The first version that our profiles promise. It gets no more updates, so its last release is written down here.
 OLDEST = ('1.12.25', 'a1ec76e2b6b139eb747a1b1ebee7d14b8d4be5a833596cad8070a31ef960301f')
 #: The profiles with groups for countries and sites say in the guide that they need this version.
-GROUPS = re.compile(r'iphone\.[a-zA-Z-]+\.json')
+GROUPS = re.compile(r'servers/iphone(?:\.[a-zA-Z-]+)?\.json')
 GROUPS_NEED = (1, 14)
 ADDRESS = 'https://github.com/SagerNet/sing-box/releases/download/v{version}/sing-box-{version}-linux-amd64.tar.gz'
 _WARNING = re.compile(r'deprecated|will be removed|legacy', re.I)
@@ -222,7 +222,7 @@ def opens(program, version, folder):
 
 def reads(name, version):
     """Whether this profile is meant for this version at all."""
-    return not GROUPS.search(name) or release(version)[:2] >= GROUPS_NEED
+    return not GROUPS.fullmatch(name) or release(version)[:2] >= GROUPS_NEED
 
 
 def look(program, version, sets, folder):
@@ -239,6 +239,11 @@ def look(program, version, sets, folder):
         asked += 1
         if wrong := check(program, rendered.config, folder):
             found.append((f'by version: {name}', wrong))
+    if release(version)[:2] >= (1, 15):
+        # These words are announced as going. When nothing is said about them, this job would miss the next ones too.
+        asked += 1
+        if not check(program, built(None)['without a server, tcp'].config, folder):
+            found.append(('control', 'the old words gave no warning, so this job sees none'))
     if wrong := opens(program, version, folder):
         found.append(('a page through a server', wrong))
     return found, asked + 1
