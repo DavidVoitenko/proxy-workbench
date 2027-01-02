@@ -54,8 +54,8 @@ def convert(lines):
     scheme other than http, blank lines and lines without a usable
     host or port are skipped. Each remaining proxy becomes one
     round-robin cache_peer; credentials on a line are kept as the
-    peer's login. With no usable proxy there is no peer to force
-    traffic through, so never_direct is left out.
+    peer's login. Direct connections are always forbidden, even if
+    no usable proxy remains.
     """
     peers = []
     for line in lines:
@@ -76,8 +76,7 @@ def convert(lines):
         if login:
             peer_line += f" login={login}"
         config.append(peer_line)
-    if peers:
-        config.append("never_direct allow all")
+    config.append("never_direct allow all")
 
     return "\n".join(config)
 
