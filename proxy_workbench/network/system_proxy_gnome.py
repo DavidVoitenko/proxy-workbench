@@ -13,20 +13,13 @@ import tempfile
 
 from proxy_workbench.base.file_vault import _durable_file, _sync_directory
 from proxy_workbench.base.maintenance import exclusive_lock
+from . import linux_next_login
 from .system_proxy import ProxyError, Snapshot, _HOST, _port
 
 
 _KEYS = ('mode', 'http.host', 'http.port', 'https.host', 'https.port')
 _SCHEMA = 'org.gnome.system.proxy'
 _KEYFILE = Path('glib-2.0/settings/keyfile')
-# Desktops whose browsers read org.gnome.system.proxy from the per-user dconf database.
-GNOME_DESKTOPS = frozenset({'gnome', 'x-cinnamon', 'cinnamon', 'mate', 'pantheon', 'unity', 'budgie'})
-
-
-def desktop_supported(environ=None):
-    env = os.environ if environ is None else environ
-    tokens = {part.strip().casefold() for part in env.get('XDG_CURRENT_DESKTOP', '').split(':') if part.strip()}
-    return bool(tokens & GNOME_DESKTOPS)
 
 
 class GNOME:
@@ -191,7 +184,7 @@ class Operations:
         if self.write_supported:
             with self._lock():
                 return _profile_snapshot(self._scope, _bytes(self._profile / _KEYFILE))
-        if sys.platform != 'linux' or not desktop_supported():
+        if sys.platform != 'linux' or 'GNOME' not in os.environ.get('XDG_CURRENT_DESKTOP', '').split(':'):
             raise ProxyError('gnome_unavailable')
         managed = any(_command('writable', key) != 'true' for key in _KEYS)
         return _snapshot(f'gnome-desktop:{os.getuid()}', lambda k: _command('get', k), managed)
@@ -240,10 +233,12 @@ def _bindings():
     return Gio
 
 
-def _desktop_scope(*, allow_recovery=False):
+def _desktop_scope():
     # The normal per-user dconf database. Do not follow a custom bus,
     # redirected settings store or a privileged login into another profile.
-    if sys.platform != 'linux' or (not allow_recovery and not desktop_supported()):
+    # Firefox reads it on every desktop, and the relatives of Chrome on those
+    # of `system_proxy_runtime.all_browsers`. Without a screen nobody does.
+    if sys.platform != 'linux' or not any(map(os.environ.get, ('XDG_CURRENT_DESKTOP', 'WAYLAND_DISPLAY', 'DISPLAY'))):
         raise ProxyError('gnome_unavailable')
     uid = os.getuid()
     if (not uid or uid != os.geteuid() or os.getgid() != os.getegid()
@@ -309,8 +304,8 @@ class DesktopGNOME(GNOME):
         GNOME.validate({k:v for k,v in fields.items() if k != 'use-same-proxy'})
 
 
-def _desktop_snapshot(tree, *, allow_recovery=False):
-    scope = _desktop_scope(allow_recovery=allow_recovery)
+def _desktop_snapshot(tree):
+    scope = _desktop_scope()
     for key, safe in (('autoconfig-url', ''), ('http.use-authentication', False),
                       ('ftp.host', ''), ('socks.host', '')):
         node, name = _entry(tree, key)
@@ -340,27 +335,24 @@ def _desktop_snapshot(tree, *, allow_recovery=False):
     return Snapshot(scope, fields, False, False, False, False)
 
 
-class DesktopOperations:
-    """A guarded, single-batch switch for an ordinary user's GNOME-family session."""
+class DesktopOperations(linux_next_login.Told):
+    """A guarded, single-batch switch of the settings of GNOME, for an ordinary user of any desktop."""
 
     watch_required = True
     personal_only = True
 
-    def __init__(self, *, allow_recovery=False):
-        self._allow_recovery = allow_recovery
-
     @property
     def write_supported(self):
         try:
-            _desktop_scope(allow_recovery=self._allow_recovery)
+            _desktop_scope()
             _bindings()
             return True
         except (ProxyError, ImportError, ValueError, OSError, AttributeError):
             return False
 
     def read(self):
-        _desktop_scope(allow_recovery=self._allow_recovery)
-        return _desktop_snapshot(_settings(_bindings()), allow_recovery=self._allow_recovery)
+        _desktop_scope()
+        return _desktop_snapshot(_settings(_bindings()))
 
     def _may_write(self, expected, replacement):
         """Only between a proxy that is off and exactly our route, and only while nothing else has changed."""
@@ -377,11 +369,7 @@ class DesktopOperations:
     def compare_exchange(self, expected, replacement):
         if not self._may_write(expected, replacement):
             return False
-        from . import system_proxy_runtime as runtime
         before, after = expected.fields, replacement
-        activating = after.get('mode') == 'manual'
-        armed = False
-        committed = False
         gio = _bindings()
         tree = _settings(gio, delay=True)
         root = tree['']
@@ -404,22 +392,14 @@ class DesktopOperations:
             # Verify again via an independent view just before publication.
             if not root.get_has_unapplied() or self.read() != expected:
                 return False
-            if activating:
-                armed = runtime.arm_linux_recovery() is not None
-            committed = None
             root.apply()
-            committed = True
             gio.Settings.sync()
         finally:
             root.revert()
-            if activating and armed and committed is False:
-                runtime.disarm_linux_recovery()
         # apply() has no success result. Any partial/conflicting read-back
         # must retain the Switch journal, never trigger a blind second write.
         if self.read() != Snapshot(expected.scope, after, False, False, False, False):
             raise ProxyError('write_failed')
-        if not activating:
-            runtime.disarm_linux_recovery()
         return True
 
 
@@ -457,7 +437,7 @@ class CommandOperations(DesktopOperations):
     @property
     def write_supported(self):
         try:
-            _desktop_scope(allow_recovery=self._allow_recovery)
+            _desktop_scope()
             env, _ = self._environment()
             # Without its schemas or its database `gsettings` complains, and `_command` takes no answer with a complaint.
             _command('get', 'mode', env=env)
@@ -467,7 +447,7 @@ class CommandOperations(DesktopOperations):
 
     def read(self):
         """A session asks once a second. The commands run again only when the database has been written since."""
-        _desktop_scope(allow_recovery=self._allow_recovery)
+        _desktop_scope()
         env, scope = self._environment()
         try:
             info = os.stat(env['HOME'] + '/.config/dconf/user')
@@ -512,28 +492,13 @@ class CommandOperations(DesktopOperations):
         self._seen = None                   # Two writes within one tick of the clock look like one.
         if not self._may_write(expected, replacement):
             return False
-        from . import system_proxy_runtime as runtime
         before, after = expected.fields, replacement
-        activating = after.get('mode') == 'manual'
-        if not shutil.which('gdbus') or getattr(sys, 'byteorder', 'little') != 'little':
-            raise ProxyError('gsettings_unavailable')
         env, _ = self._environment()
-        armed = runtime.arm_linux_recovery() is not None if activating else False
-        committed = None
-        try:
-            _publish({'/system/proxy/' + key.replace('.', '/'): after.get(key) for key in _STOCK
-                      if before.get(key) != after.get(key)}, env)
-            committed = True
-        finally:
-            if activating and armed and committed is not True:
-                # _publish may have committed before raising only if the reply was lost;
-                # leave the recovery entry armed unless we know it failed safely.
-                pass
+        _publish({'/system/proxy/' + key.replace('.', '/'): after.get(key) for key in _STOCK
+                  if before.get(key) != after.get(key)}, env)
         self._seen = None
         if self.read() != Snapshot(expected.scope, after, False, False, False, False):
             raise ProxyError('write_failed')
-        if not activating:
-            runtime.disarm_linux_recovery()
         return True
 
 
@@ -575,10 +540,10 @@ def _publish(changes, env):
         raise ProxyError('write_failed')
 
 
-def desktop_operations(*, allow_recovery=False):
-    """With the bindings where there are any, else with the commands that every GNOME-family desktop has."""
+def desktop_operations():
+    """With the bindings where there are any, else with the commands that every GNOME has."""
     try:
         _bindings()
     except (ImportError, ValueError, AttributeError):
-        return CommandOperations(allow_recovery=allow_recovery)
-    return DesktopOperations(allow_recovery=allow_recovery)
+        return CommandOperations()
+    return DesktopOperations()

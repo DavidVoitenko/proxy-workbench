@@ -1,6 +1,7 @@
 """The operating system pointed at a running session: a separate, explicit and reversible step."""
 from __future__ import annotations
 
+from contextlib import suppress
 import threading
 import time
 from types import SimpleNamespace
@@ -112,6 +113,9 @@ class SystemProxy:
             personal = self.session.personal and allow_public is not True
             if not personal and allow_public is not True:
                 raise UnblockError('public_nodes_need_consent')
+            with suppress(AttributeError):      # Whose choices count after a power cut, see `desktop.return_proxy`.
+                operations = self._manager.switch.operations
+                operations.data, operations.closes = self.session.data, self.session.closes
             try:
                 self._manager.open(SimpleNamespace(port=self.session.port, personal=personal,
                                                    probe=lambda port: self.probe(port, personal)))

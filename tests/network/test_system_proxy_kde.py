@@ -34,24 +34,20 @@ class Plasma(unittest.TestCase):
     def session(self, **kw):
         self.switch.run(PORT, stop=Stop(), probe=lambda p: HEALTHY, confirmed=True, **kw)
 
-    def test_default_and_explicit_disable_leave_kde_alone(self):
-        # KDE is enabled by default without PROXY_WORKBENCH_SYSTEM_PROXY.
-        with patch.dict(os.environ):
-            os.environ.pop('PROXY_WORKBENCH_SYSTEM_PROXY', None)
-            manager = runtime.configured(None)
-            self.assertIsNotNone(manager)
-            self.addCleanup(manager.close)
-            self.assertTrue(manager.status()['available'])
-            self.assertEqual(runtime.native()[0].name, 'kde')
-            self.assertTrue(runtime.native()[1].write_supported)
-            self.assertFalse(self.path.exists())
-        # Explicit disable turns KDE off.
+    def test_it_waits_for_a_press_and_zero_turns_it_off(self):
+        """Since 4.8.0 no variable has to be set. Nothing changes before somebody connects."""
+        for value, offered in ((None, True), ('1', True), ('0', False), ('true', False)):
+            with self.subTest(value=value), patch.dict(os.environ):
+                os.environ.pop('PROXY_WORKBENCH_SYSTEM_PROXY')
+                if value:
+                    os.environ['PROXY_WORKBENCH_SYSTEM_PROXY'] = value
+                self.assertEqual(runtime.configured(None) is not None, offered)
+                self.assertTrue(runtime.native()[1].write_supported)
+                self.assertFalse(self.path.exists())
+        self.assertEqual(self.switch.adapter.name, 'kde')
         with patch.dict(os.environ, PROXY_WORKBENCH_SYSTEM_PROXY='0'):
-            self.assertIsNone(runtime.configured(None))
             self.assertFalse(self.ops.compare_exchange(self.ops.read(), self.switch.adapter.target(PORT)))
             self.assertFalse(self.path.exists())
-        self.assertEqual(self.switch.adapter.name, 'kde')
-        self.assertTrue(self.ops.write_supported)
         with patch.object(os, 'geteuid', return_value=0):
             self.assertFalse(self.ops.write_supported)
         with self.assertRaisesRegex(sp.ProxyError, 'switch_requires_consent'):

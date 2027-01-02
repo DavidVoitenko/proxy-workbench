@@ -1,6 +1,12 @@
-"""One opt-in HTTP/HTTPS route in the signed-in Plasma user's kioslaverc."""
+"""One HTTP/HTTPS route in the signed-in Plasma user's kioslaverc, and the same one in the settings that Firefox reads.
+
+Chrome, Chromium and the programs of KDE follow `kioslaverc`. Firefox does not: it asks the settings of GNOME on every
+desktop. So both places get the route together, and one record gives both back. Without those settings there is one place.
+"""
 from __future__ import annotations
 
+from contextlib import suppress
+from dataclasses import replace
 import os
 from pathlib import Path
 import re
@@ -8,12 +14,16 @@ import stat
 import tempfile
 
 from proxy_workbench.base.file_vault import _durable_file, _sync_directory
+from . import linux_next_login
 from .system_proxy import ProxyError, Snapshot, _port
+from .system_proxy_gnome import DesktopGNOME, desktop_operations
 
 
 _GROUP = b'[Proxy Settings]\n'
 _OFF = {'ProxyType': '0', 'httpProxy': '', 'httpsProxy': ''}
 _LIMIT = 65536
+#: Under this name the fields of Firefox lie in the record. Records of older versions do not have it.
+FIREFOX = 'firefox'
 
 
 class KDE:
@@ -28,10 +38,13 @@ class KDE:
     def validate(cls, fields):
         if type(fields) is not dict:
             raise ProxyError('unsupported_settings')
+        if FIREFOX in fields:
+            DesktopGNOME.validate(fields[FIREFOX])
+            fields = _plasma(fields)
         if fields.get('ProxyType') == '1':
             address = fields.get('httpProxy')
             match = type(address) is str and re.fullmatch(r'http://127\.0\.0\.1:([1-9][0-9]{0,4})', address)
-            if not match or fields != cls.target(int(match[1])):
+            if not match or fields != KDE.target(int(match[1])):
                 raise ProxyError('unsupported_settings')
             return
         # The journal needs only the presence of the file, group and explicit defaults.
@@ -44,11 +57,26 @@ class KDE:
     @staticmethod
     def same(one, other):
         # Another app may now need the file or group we created. Only the proxy keys are ours.
-        return all(one.get(k) == other.get(k) for k in _OFF)
+        return all(one.get(k) == other.get(k) for k in _OFF) and _on(one) == _on(other)
 
-    @classmethod
-    def remains(cls, fields, before, port):
-        return 'active' if fields == cls.target(port) else 'none'
+    @staticmethod
+    def remains(fields, before, port):
+        return 'active' if _plasma(fields) == KDE.target(port) or fields.get(FIREFOX) == DesktopGNOME.target(port) else 'none'
+
+
+class KDEAndFirefox(KDE):
+    @staticmethod
+    def target(port):
+        return {**KDE.target(port), FIREFOX: DesktopGNOME.target(port)}
+
+
+def _plasma(fields):
+    return {key: value for key, value in fields.items() if key != FIREFOX}
+
+
+def _on(fields):
+    """Whether Firefox has a route. Its settings are only known to us as off or as one to this computer."""
+    return fields.get(FIREFOX, {}).get('mode') == 'manual'
 
 
 def _location():
@@ -58,7 +86,8 @@ def _location():
     uid = os.getuid()
     if not uid or uid != os.geteuid() or os.getgid() != os.getegid():
         raise ProxyError('unsupported_settings')
-    home = Path(pwd.getpwuid(uid).pw_dir)
+    user = pwd.getpwuid(uid)
+    home = Path(user.pw_dir)
     directory = home / '.config'
     # AppImage redirects HOME. Its recovery child inherits the redirected paths.
     login = portable_profile.login or os.environ
@@ -69,7 +98,7 @@ def _location():
     if login.get('XDG_CONFIG_HOME') not in (None, '', str(Path(source) / '.config')):
         raise ProxyError('unsupported_settings')
     info = directory.lstat()
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid != uid or info.st_mode & 0o022:
+    if not linux_next_login.own_folder(info, user):
         raise ProxyError('unsafe_storage')
     # KConfig merges administrator files. Do not mask an inherited route or a policy.
     dirs = (os.environ.get('XDG_CONFIG_DIRS') or '/etc/xdg').split(':')
@@ -165,9 +194,12 @@ def _edit(data, replacement=None):
     return result if result or 'file' in replacement else None
 
 
-class Operations:
+class Operations(linux_next_login.Told):
     watch_required = True
     review_recovery = True
+
+    def __init__(self, firefox=None):
+        self._firefox = firefox                 # The settings of GNOME, None where there are none.
 
     @property
     def write_supported(self):
@@ -179,14 +211,56 @@ class Operations:
 
     def read(self):
         path, scope = _location()
-        return Snapshot(scope, _edit(_contents(path)[0]), False, False, False, False)
+        return Snapshot(scope, _edit(_contents(path)[0]) | self._read_firefox(), False, False, False, False)
+
+    def _read_firefox(self):
+        # Somebody may give them a proxy of his own during a session. That is none of ours, like one that is off.
+        with suppress(ProxyError):
+            if self._firefox is not None:
+                return {FIREFOX: self._firefox.read().fields}
+        return {}
+
+    def read_for_restore(self, before, port):
+        """The session as a whole as soon as one of the two places has its route: a power cut can come between them."""
+        found = self._read_firefox()
+        ours = found.get(FIREFOX) == DesktopGNOME.target(port)
+        try:
+            state = self.read()
+        except ProxyError:
+            if not ours:
+                raise
+            state = Snapshot(_location()[1], {}, False, False, False, False)
+        if ours or _plasma(state.fields) == KDE.target(port):
+            adapter = KDE if self._firefox is None else KDEAndFirefox
+            state = replace(state, fields=adapter.target(port))
+        return state, False
 
     def compare_exchange(self, expected, replacement):
+        """Firefox comes second: until then the rest of the desktop is as it was, or has its route."""
+        if not self._exchange(replace(expected, fields=_plasma(expected.fields)), _plasma(replacement)):
+            return False
+        if FIREFOX in replacement and not self._firefox.compare_exchange(self._firefox.read(), replacement[FIREFOX]):
+            raise ProxyError('write_failed')
+        return True
+
+    def restore_exchange(self, expected, replacement):
+        """Each place on its own, whatever has happened to the other one. `KDE.same` looks at both afterwards."""
+        with suppress(ProxyError):
+            found = self._read_firefox().get(FIREFOX)
+            if found and FIREFOX in replacement and found == expected.fields.get(FIREFOX):
+                self._firefox.compare_exchange(self._firefox.read(), replacement[FIREFOX])
+        path, scope = _location()
+        fields = _edit(_contents(path)[0])
+        if KDE.same(fields, _plasma(replacement)):
+            return True
+        return fields == _plasma(expected.fields) and self._exchange(
+            Snapshot(scope, fields, False, False, False, False), _plasma(replacement))
+
+    def _exchange(self, expected, replacement):
         KDE.validate(replacement)
         starting = replacement.get('ProxyType') == '1'
         if starting and os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY') == '0':
             return False
-        from . import system_proxy_runtime as runtime
         path, scope = _location()
         data, mode = _contents(path)
         fields = _edit(data)
@@ -216,18 +290,18 @@ class Operations:
                     _durable_file(stream.fileno())
                 if not unchanged():
                     return False
-                armed = runtime.arm_linux_recovery() is not None if starting else False
-                replaced = False
-                try:
-                    os.replace(saved, path)
-                    replaced = True
-                finally:
-                    if starting and armed and not replaced:
-                        runtime.disarm_linux_recovery()
+                os.replace(saved, path)
         _sync_directory(path.parent)
-        current = self.read()
-        if current.scope != scope or not KDE.same(current.fields, replacement):
+        if _location()[1] != scope or not KDE.same(_edit(_contents(path)[0]), replacement):
             raise ProxyError('write_failed')
-        if not starting:
-            runtime.disarm_linux_recovery()
         return True
+
+
+def operations():
+    """The two places of this session, or the one of Plasma alone."""
+    firefox = desktop_operations()
+    try:
+        firefox = firefox if firefox.write_supported and firefox.read() else None
+    except ProxyError:                          # Somebody has given Firefox a proxy of his own.
+        firefox = None
+    return (KDE if firefox is None else KDEAndFirefox), Operations(firefox)
