@@ -1,0 +1,28 @@
+name: The whole suite for the branch of the update
+
+on:
+  push:
+    branches: [new48/upgrade]
+    paths: ['.github/workflows/upgrade-suite.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUTF8: "1"
+      PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+      NO_PROXY: "127.0.0.1,localhost"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --requirement requirements.txt setuptools==84.0.0 PyYAML==6.0.3
+      - run: python packaging/run_tests.py --shard-index 0 --shard-count 1 --workers 4
