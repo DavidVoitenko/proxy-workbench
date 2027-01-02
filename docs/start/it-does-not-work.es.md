@@ -153,7 +153,7 @@ Consulte [cómo abrirla de forma segura](../program/download-warnings.md#if-your
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>Internet funciona, pero esta red bloquea todo lo que probamos.</summary>
+<summary>Internet funciona, pero esta red bloquea todo lo que probamos. Lo que más ayuda es cambiar de red.</summary>
 
 **¿Qué red?**
 
@@ -167,7 +167,7 @@ Consulte [cómo abrirla de forma segura](../program/download-warnings.md#if-your
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>Hay red, pero internet no responde.</summary>
+<summary>Hay red, pero internet no responde. Compruebe el router o el saldo, o pruebe otra red.</summary>
 
 No hay internet. Revise el Wi-Fi, los datos móviles o el saldo y vuelva a intentarlo.<br>[Conectado, pero no se abre nada](connected-but-nothing-opens.es.md)
 
@@ -176,7 +176,7 @@ No hay internet. Revise el Wi-Fi, los datos móviles o el saldo y vuelva a inten
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>Ningún servidor de este país responde ahora.</summary>
+<summary>Ningún servidor de este país responde ahora. Inténtelo más tarde o elija «Usar el país más rápido» en «Otras opciones».</summary>
 
 Usar el país más rápido<br>[Elija un país](choose-country.es.md)
 
@@ -194,7 +194,7 @@ Abrir ajustes de VPN<br>[Cómo desactivar o eliminar cualquier VPN](turn-off-vpn
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>Android necesita su permiso para conectarse.</summary>
+<summary>Android necesita su permiso para la VPN. Acepte en su ventana.</summary>
 
 Android no recibió su permiso para la VPN. Toque el botón otra vez y acepte en la ventana de Android.<br>[¿Qué permisos necesita Workbench VPN en Android?](android-permissions.es.md)
 

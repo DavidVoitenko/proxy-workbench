@@ -193,7 +193,7 @@ Linux · `sha256sum 'FILE'`
 - [Швидкість і чиста адреса](https://proxyworkbench.com/start/check-connection.uk.html). Одна кнопка показує швидкість, як сайти бачать вашу адресу та чи щось оминає VPN.
 - [Що відкривається](../vpn/site-fit.md)<sup>EN</sup>. Одна кнопка перевірить популярні сайти, ШІ-сервіси та ваші сайти. Для закритого назве причину й пошукає інший сервер.
 - [Для чого](../vpn/test-call.md)<sup>EN</sup>. Відео, дзвінки, ігри або ШІ: застосунок порівняє кілька серверів і візьме відповідний. Пробний дзвінок покаже, чи дійде голос.
-- [Pause](https://proxyworkbench.com/start/connect.uk.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
+- [Пауза](https://proxyworkbench.com/start/connect.uk.html). На 5, 15 або 60 хвилин, або вимкнення VPN за годину. Те саме вміє значок біля годинника у Windows, на Mac і в Linux.
 - [Власний проксі](https://proxyworkbench.com/start/own-proxy.uk.html). Вставте рядок від продавця й натисніть **Перевірити й підключити**.
 - [Власний файл VPN](https://proxyworkbench.com/start/i-have-a-key.uk.html). OpenVPN (.ovpn), WireGuard і AmneziaWG (.conf): виберіть файл, перевірте сервер і підключіться.
 - [Сервер перестав відповідати](https://proxyworkbench.com/start/connect.uk.html)? Застосунок перейде на наступний робочий. Якщо не відповідає жоден ваш сервер, він запитає, перш ніж під’єднатися до чужого.

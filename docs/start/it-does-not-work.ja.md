@@ -153,7 +153,7 @@ VPN をオフにしてから接続できなくなりましたか？何も変更�
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>インターネットは使えますが、試した方法はすべてこのネットワークにブロックされました。</summary>
+<summary>インターネットは使えますが、試した方法はすべてこのネットワークにブロックされました。別のネットワークを試すのが確実です。</summary>
 
 **どのネットワークですか？**
 
@@ -167,7 +167,7 @@ VPN をオフにしてから接続できなくなりましたか？何も変更�
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>ネットワークはありますが、インターネットが応答しません。</summary>
+<summary>ネットワークはありますが、インターネットが応答しません。ルーターや残高を確認するか、別のネットワークをお試しください。</summary>
 
 インターネットにつながっていません。Wi-Fi、モバイルデータ、残高を確認して、もう一度お試しください。<br>[接続済みなのに何も開かない](connected-but-nothing-opens.ja.md)
 
@@ -176,7 +176,7 @@ VPN をオフにしてから接続できなくなりましたか？何も変更�
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>この国のサーバーは今どれも応答しません。</summary>
+<summary>この国のサーバーは今どれも応答しません。後でもう一度試すか、「ほかの方法」で「最速の国を使う」を選んでください。</summary>
 
 最速の国を使う<br>[国を選ぶ](choose-country.ja.md)
 
@@ -194,7 +194,7 @@ VPN の設定を開く<br>[VPN をオフにする・削除する方法](turn-off
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>接続するには Android での許可が必要です。</summary>
+<summary>VPN を使うには Android での許可が必要です。表示される画面で許可してください。</summary>
 
 VPN が許可されませんでした。もう一度ボタンをタップし、Android の画面で許可してください。<br>[Workbench VPN が Android で求める権限とは？](android-permissions.ja.md)
 

@@ -32,7 +32,7 @@
 
 </td></tr></table>
 
-<b>4.8の新機能</b><br>[今開けるサイト](../vpn/site-fit.md)<sup>EN</sup> · [一時停止と時計横のアイコン](https://proxyworkbench.com/start/connect.ja.html) · [パソコン全体への許可は一度だけ](https://proxyworkbench.com/start/whole-computer.ja.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [スマホで開かないサイト](https://proxyworkbench.com/start/phone-android.ja.html) · [パソコン経由でテレビやゲーム機を接続](https://proxyworkbench.com/start/home-gateway.ja.html) · [招待ひとつで友だちとゲーム](https://proxyworkbench.com/start/minecraft-with-friend.ja.html) · [手持ちの VPN ファイルを使う](https://proxyworkbench.com/start/i-have-a-key.ja.html) · [USB メモリから新しいバージョンへ](https://proxyworkbench.com/start/without-internet.ja.html) · [すべての変更](../../CHANGELOG.md)
+<b>4.8の新機能</b><br>[今開けるサイト](../vpn/site-fit.md)<sup>EN</sup> · [一時停止と時計横のアイコン](https://proxyworkbench.com/start/connect.ja.html) · [パソコン全体への許可は一度だけ](https://proxyworkbench.com/start/whole-computer.ja.html) · [動画・通話・ゲーム向け](../vpn/test-call.md)<sup>EN</sup> · [スマホで開かないサイト](https://proxyworkbench.com/start/phone-android.ja.html) · [パソコン経由でテレビやゲーム機を接続](https://proxyworkbench.com/start/home-gateway.ja.html) · [招待ひとつで友だちとゲーム](https://proxyworkbench.com/start/minecraft-with-friend.ja.html) · [手持ちの VPN ファイルを使う](https://proxyworkbench.com/start/i-have-a-key.ja.html) · [USB メモリから新しいバージョンへ](https://proxyworkbench.com/start/without-internet.ja.html) · [すべての変更](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -193,7 +193,7 @@ Linux · `sha256sum 'FILE'`
 - [速度と安全なアドレス](https://proxyworkbench.com/start/check-connection.ja.html)。 ボタンひとつで速度、サイトから見えるアドレス、VPN を通らない通信を確認します。
 - [今開けるサイト](../vpn/site-fit.md)<sup>EN</sup>。 ボタンひとつで人気サイト、AI サービス、ご自身のサイトを確認します。開かないサイトは原因を表示し、別のサーバーを探します。
 - [用途で選ぶ](../vpn/test-call.md)<sup>EN</sup>。 動画、通話、ゲーム、AI に合わせて、いくつかのサーバーを比べて合うものを選びます。テスト通話で声が届くかも確認できます。
-- [Pause](https://proxyworkbench.com/start/connect.ja.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
+- [一時停止](https://proxyworkbench.com/start/connect.ja.html)。 5、15、60 分間止めるか、1 時間後に VPN をオフにできます。Windows、Mac、Linux では時計の横のアイコンでも同じ操作ができます。
 - [自分のプロキシ](https://proxyworkbench.com/start/own-proxy.ja.html)。 販売元から届いた情報を貼り付け、<b>確認して接続</b>を押します。
 - [手持ちの VPN ファイル](https://proxyworkbench.com/start/i-have-a-key.ja.html)。 OpenVPN (.ovpn)、WireGuard、AmneziaWG (.conf)：ファイルを選んでサーバーを確認し、接続できます。
 - [サーバーが使えなくなったら](https://proxyworkbench.com/start/connect.ja.html)、 次に使えるサーバーへ切り替えます。自分のサーバーがどれも応答しない場合は、ほかの人のサーバーを使う前に確認します。

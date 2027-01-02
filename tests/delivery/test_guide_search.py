@@ -189,36 +189,23 @@ def _render_guide_page(lang: str) -> str:
     p = site['guides']
     direction = 'rtl' if lang in ('ar', 'fa', 'ur') else 'ltr'
 
-    inc = (DOCS / '_includes/guides-search.html').read_text(encoding='utf-8')
-    is_ru = (lang == 'ru')
+    gs_all = loads_own_texts((DOCS / '_data/guides_search.yml').read_bytes())
+    gs = gs_all.get(lang, gs_all['en'])
     tree = 'start/it-does-not-work.html#tree' if lang == 'en' else f'start/it-does-not-work.{lang}.html#tree'
     vals = {
         'gs_lang': lang,
-        'gs_label': 'Что случилось или что хотите сделать?' if is_ru else 'What happened or what do you want to do?',
-        'gs_clear': 'Очистить' if is_ru else 'Clear',
-        'gs_empty': 'Ничего не нашлось.' if is_ru else 'Nothing found.',
-        'gs_ask': 'Ответьте на три вопроса' if is_ru else 'Answer three questions',
-        'gs_write': 'Написать нам' if is_ru else 'Write to us',
+        'gs_label': gs['label'],
+        'gs_clear': gs['clear'],
+        'gs_empty': gs['empty'],
+        'gs_ask': gs['tree'],
+        'gs_write': gs['write'],
+        'gs_count': gs['count'],
+        'gs_err': gs['loadError'],
         'gs_mail': 'contact@proxyworkbench.com',
     }
-    search_html = inc
-    search_html = search_html.replace("{{ '/assets/guides/' | append: gs_lang | append: '.json' | relative_url }}?v={{ version }}",
-                                      f'/assets/guides/{lang}.json')
-    search_html = search_html.replace("{{ '/' | relative_url }}", '/')
-    search_html = search_html.replace("{{ gs_tree | relative_url }}", '/' + tree)
-    search_html = re.sub(r'\{%-?\s*assign\b.*?-%\}|\{%-?\s*(?:if|else|endif|unless|endunless|capture|endcapture)\b.*?-%\}',
-                         '', search_html, flags=re.S)
-    for k, v in vals.items():
-        search_html = search_html.replace('{{ ' + k + ' }}', v)
-    # Keep only the active branch text cleanly by picking the last matching block in the template.
-    if is_ru:
-        search_html = search_html.replace('What happened or what do you want to do?', '').replace('Clear', '').replace('Nothing found.', '')
-    else:
-        search_html = search_html.replace('Что случилось или что хотите сделать?', '').replace('Очистить', '').replace('Ничего не нашлось.', '')
-
-    # Clean simple fixture rendering of the exact search block with no leftover Liquid tags.
     search_html = (
-        f'<div class="guides-search" id="guides-search" data-index="/assets/guides/{lang}.json" data-lang="{lang}" data-base="/">'
+        f'<div class="guides-search" id="guides-search" data-index="/assets/guides/{lang}.json" data-lang="{lang}" data-base="/"'
+        f' data-count="{vals["gs_count"]}" data-empty="{vals["gs_empty"]}" data-error="{vals["gs_err"]}">'
         f'<label class="guides-search-label" for="guides-search-input">{vals["gs_label"]}</label>'
         f'<div class="guides-search-bar">'
         f'<input id="guides-search-input" class="guides-search-input" type="search" autocomplete="off" spellcheck="false" '
@@ -304,6 +291,23 @@ class GuideSearchTests(unittest.TestCase):
             fm = (DOCS / 'pages' / name).read_text(encoding='utf-8')
             self.assertIn('- guides-search.css', fm, name)
             self.assertIn('- guides-search.js', fm, name)
+
+        # All 24 languages have all 7 guide-search strings wired through guides-search.html.
+        gs_html = (DOCS / '_includes/guides-search.html').read_text(encoding='utf-8')
+        for marker in ('site.data.guides_search', 'data-count=', 'data-empty=', 'data-error='):
+            self.assertIn(marker, gs_html, marker)
+        gs_data = loads_own_texts((DOCS / '_data/guides_search.yml').read_bytes())
+        self.assertEqual(set(gs_data), set(langs))
+        keys = {'label', 'clear', 'empty', 'tree', 'write', 'count', 'loadError'}
+        for lang in langs:
+            with self.subTest(guides_search_lang=lang):
+                entry = gs_data[lang]
+                self.assertEqual(set(entry), keys)
+                self.assertIn('{n}', entry['count'])
+                for k, val in entry.items():
+                    self.assertTrue(isinstance(val, str) and val.strip(), f'{lang}.{k}')
+                    if lang != 'en':
+                        self.assertNotEqual(val, gs_data['en'][k], f'{lang}.{k}')
 
     def test_every_anchor_in_every_index_exists(self):
         gfm_id = INDEX_MOD['gfm_id']
@@ -455,6 +459,9 @@ console.log('live 30 top1 ok');
                                     self.assertNotIn('?', index_requests[0])
                                     hrefs = page.locator('#guides-search-list a').evaluate_all('els => els.map(e => e.getAttribute("href"))')
                                     self.assertTrue(any(expected_slug in h for h in hrefs), f'{lang}: {hrefs}')
+                                    if lang == 'ar':
+                                        gs_ar = loads_own_texts((DOCS / '_data/guides_search.yml').read_bytes())['ar']
+                                        self.assertIn(gs_ar['count'].split('{n}')[0].strip(), page.locator('#guides-search-status').inner_text())
                                     self.assertFalse(page.evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth'))
 
                                     # Typo forgiveness works too without fetching again.
@@ -471,6 +478,10 @@ console.log('live 30 top1 ok');
                                     # Unknown text shows empty state with #tree and mailto.
                                     inp.fill('zxqvkj plmnbv')
                                     page.locator('#guides-search-empty').wait_for(state='visible', timeout=5000)
+                                    if lang == 'ar':
+                                        gs_ar = loads_own_texts((DOCS / '_data/guides_search.yml').read_bytes())['ar']
+                                        self.assertEqual(page.locator('#guides-search-status').inner_text().strip(), gs_ar['empty'])
+                                        self.assertIn(gs_ar['empty'], page.locator('#guides-search-empty').inner_text())
                                     empty_hrefs = page.locator('#guides-search-empty a').evaluate_all('els => els.map(e => e.getAttribute("href"))')
                                     self.assertTrue(any('it-does-not-work' in h and h.endswith('#tree') for h in empty_hrefs))
                                     self.assertTrue(any(h.startswith('mailto:') for h in empty_hrefs))

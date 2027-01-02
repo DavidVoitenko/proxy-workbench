@@ -153,7 +153,7 @@ Zobacz, [jak bezpiecznie ją otworzyć](../program/download-warnings.md#if-your-
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>Internet działa, ale ta sieć blokuje wszystko, czego próbowaliśmy.</summary>
+<summary>Internet działa, ale ta sieć blokuje wszystko, czego próbowaliśmy. Najbardziej pomaga inna sieć.</summary>
 
 **Jaka sieć?**
 
@@ -167,7 +167,7 @@ Zobacz, [jak bezpiecznie ją otworzyć](../program/download-warnings.md#if-your-
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>Sieć jest, ale internet nie odpowiada.</summary>
+<summary>Sieć jest, ale internet nie odpowiada. Sprawdź router lub stan konta albo wybierz inną sieć.</summary>
 
 Nie ma internetu. Sprawdź Wi-Fi, dane komórkowe lub stan konta i spróbuj ponownie.<br>[Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md)
 
@@ -176,7 +176,7 @@ Nie ma internetu. Sprawdź Wi-Fi, dane komórkowe lub stan konta i spróbuj pono
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>Żaden serwer w tym kraju teraz nie odpowiada.</summary>
+<summary>Żaden serwer w tym kraju teraz nie odpowiada. Spróbuj później albo wybierz „Wybierz najszybszy kraj” w sekcji „Inne sposoby”.</summary>
 
 Wybierz najszybszy kraj<br>[Wybierz kraj](choose-country.pl.md)
 

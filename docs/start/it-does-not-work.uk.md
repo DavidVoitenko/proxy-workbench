@@ -153,7 +153,7 @@ order: 1
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>Інтернет працює, але ця мережа блокує все, що ми спробували.</summary>
+<summary>Інтернет працює, але ця мережа блокує все, що ми спробували. Найкраще допоможе інша мережа.</summary>
 
 **Яка мережа?**
 
@@ -167,7 +167,7 @@ order: 1
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>Мережа є, але інтернет не відповідає.</summary>
+<summary>Мережа є, але інтернет не відповідає. Перевірте роутер чи баланс або виберіть іншу мережу.</summary>
 
 Інтернету немає. Перевірте Wi-Fi, мобільний зв’язок або баланс і повторіть.<br>[Підключено, але нічого не відкривається](connected-but-nothing-opens.uk.md)
 
@@ -176,7 +176,7 @@ order: 1
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>Жоден сервер цієї країни зараз не відповідає.</summary>
+<summary>Жоден сервер цієї країни зараз не відповідає. Спробуйте пізніше або виберіть «Узяти найшвидшу країну» у розділі «Інші способи».</summary>
 
 Узяти найшвидшу країну<br>[Вибрати країну](choose-country.uk.md)
 
@@ -194,7 +194,7 @@ order: 1
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>Android чекає вашого дозволу на підключення.</summary>
+<summary>Android чекає вашого дозволу на VPN. Погодьтеся в його вікні.</summary>
 
 Android не отримав дозволу на VPN. Натисніть кнопку ще раз і погодьтеся у вікні Android.<br>[Які дозволи потрібні Workbench VPN на Android?](android-permissions.uk.md)
 

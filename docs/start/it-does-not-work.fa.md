@@ -153,7 +153,7 @@ order: 1
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>اینترنت وصل است، اما این شبکه همه راه‌هایی را که امتحان کردیم مسدود می‌کند.</summary>
+<summary>اینترنت وصل است، اما این شبکه همهٔ راه‌هایی را که امتحان کردیم مسدود می‌کند. شبکهٔ دیگری بیشتر کمک می‌کند.</summary>
 
 **کدام شبکه؟**
 
@@ -167,7 +167,7 @@ order: 1
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>شبکه وصل است، اما اینترنت پاسخ نمی‌دهد.</summary>
+<summary>شبکه وصل است، اما اینترنت پاسخ نمی‌دهد. روتر یا اعتبار را بررسی کنید یا شبکهٔ دیگری را امتحان کنید.</summary>
 
 اینترنت وصل نیست. Wi-Fi، اینترنت همراه یا اعتبارتان را بررسی کنید و دوباره تلاش کنید.<br>[وصل است، اما هیچ‌چیز باز نمی‌شود](connected-but-nothing-opens.fa.md)
 
@@ -176,7 +176,7 @@ order: 1
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>فعلاً هیچ سروری در این کشور پاسخ نمی‌دهد.</summary>
+<summary>فعلاً هیچ سروری در این کشور پاسخ نمی‌دهد. بعداً امتحان کنید یا در «راه‌های دیگر»، «انتخاب سریع‌ترین کشور» را بزنید.</summary>
 
 انتخاب سریع‌ترین کشور<br>[انتخاب کشور](choose-country.fa.md)
 
@@ -194,7 +194,7 @@ order: 1
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>Android برای اتصال به اجازه شما نیاز دارد.</summary>
+<summary>Android برای VPN به اجازهٔ شما نیاز دارد. در پنجرهٔ آن موافقت کنید.</summary>
 
 Android اجازهٔ VPN را نگرفت. دکمه را دوباره بزنید و در پنجرهٔ Android موافقت کنید.<br>[Workbench VPN در Android به چه اجازه‌هایی نیاز دارد؟](android-permissions.fa.md)
 

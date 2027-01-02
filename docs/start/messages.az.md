@@ -742,7 +742,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - **Giriş məlumatları verilməyib**<br>Ünvan üçün girişi təyin edin: istifadəçi adı və parol olmadan doğrulamalı proxy keçmir.
 - **Məxfi anbar kilidlidir**<br>Anbarı açın və yenidən cəhd edin: giriş olmadan parol əlavə olunmur və ünvan keçmir.
 - **Yayımlanmış anlıq görüntü yoxdur**<br>Yoxlama başladın və dəsti yayımlayın; müştərilər çıxışı səssizcə dəyişmir.
-- **Dəst boşdur**<br>Çatışmazlıq rəqəm və səbəblə göstərilir. Birbaşa yan keçid qadağandır: dəsti ehtiyat və mənbələrdən doldurun.
+- **Dəst boşdur**<br>İşləyən proxy qalmadı. Mənbələr əlavə edin və ya yoxlama başladın. Tətbiq onların əvəzinə birbaşa çıxmır.
 - **Anlıq görüntü köhnəlib**<br>Yeni anlıq görüntü yayımlayın: köhnəlmiş görüntü aktual kimi verilə bilməz, amma yeni sətirlər qalır.
 - **Saat geri çəkilib**<br>Saat geri çəkildikdən sonra əvvəlki ölçmə etibarsızdır. Saatı düzəldib yenidən ölçün.
 - **Sətrin vaxtı gələcəkdədir**<br>Cihazın saatını yoxlayıb yenidən ölçün: şübhəli vaxt yeni sayılmır.
@@ -837,11 +837,11 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Bloklanmış saytları bir düymə ilə açın](connect.az.md)
 
-- Bir az gözləyin: VPN işə düşür.
+- Bir az gözləyin: tətbiq axtarış aparır və ya VPN-i işə salır.
 - Alınmadı. Yenidən yoxlayın.
 - Hələ bildiriləcək bir şey yoxdur. Əvvəlcə yoxlama aparın.
-- Qoşulmaq olmadı.
-- Bağlantı söndürüldü.
+- Qoşulmaq olmadı. Yenidən və ya başqa şəbəkədən cəhd edin.
+- Bağlantı kəsildi. Yenidən qoşulmaq üçün düyməyə toxunun.
 - VPN başlamadı. Yenidən cəhd edin. Kömək etməsə, telefonu yenidən başladın.
 - VPN başlamadı.
 - Yoxlama alınmadı.
@@ -854,7 +854,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Mühərrik başlamadı və ya cavab vermədi.
 - Bu telefonda yaxın vaxtda nasazlıq qeydə alınıb.
 - VPN dayandı
-- Yerli port açıla bilmədi. Yenidən cəhd edin.
+- Paylaşım başladıla bilmədi. Yenidən cəhd edin və ya interneti paylaşan digər tətbiqləri bağlayın.
 - VPN hələ qoşulmayıb. Paylaşmaq üçün əvvəlcə qoşulun.
 - Şəkil yaradıla bilmədi. Telefonda bir az yer boşaldıb yenidən cəhd edin.
 - Yoxlama alınmadı
@@ -883,7 +883,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 [Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
 
 - Şəbəkə yoxdur. Wi-Fi-ni və ya mobil interneti yandırın.
-- Şəbəkə var, amma internet cavab vermir.
+- Şəbəkə var, amma internet cavab vermir. Yönləndiricini və ya balansı yoxlayın, ya da başqa şəbəkə seçin.
 - Şəbəkə yoxdur və ya yoxlama zamanı dəyişib. Yenidən yoxlayın.
 - İnternet yoxdur. Wi-Fi-ni, mobil interneti və ya balansınızı yoxlayıb yenidən cəhd edin.
 - Şəbəkə yoxdur
@@ -915,7 +915,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Bloklanmış saytları bir düymə ilə açın](connect.az.md)
 
-- İnternet işləyir, amma bu şəbəkə yoxladığımız hər şeyi bloklayır.
+- İnternet işləyir, amma bu şəbəkə yoxladığımız hər şeyi bloklayır. Ən çox başqa şəbəkə kömək edir.
 - O vaxta qədər saytlar açılmır.
 - Hazır server yoxdur və ümumi siyahılar sönülüdür.
 - Server siyahıları hələ yüklənməyib.
@@ -928,11 +928,11 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Ölkə seçin](choose-country.az.md)
 
-- Bu ölkədəki heç bir server hazırda cavab vermir.
-- No working server was found outside the countries you left out. Allow some of them again or add your own server.
-- The previous server does not answer any more. This connection stays.
-- Hazırda heç bir server cavab vermir.
-- Seçdiyiniz xidmətlərin işlədiyi server tapılmadı
+- Bu ölkədəki heç bir server hazırda cavab vermir. Sonra cəhd edin və ya “Başqa yollar” bölməsində “Ən sürətli ölkəni seç” düyməsinə toxunun.
+- İstisna edilmiş ölkələrdən kənarda işləyən server tapılmadı. Bəzilərinə yenidən icazə verin və ya öz serverinizi əlavə edin.
+- Əvvəlki server artıq cavab vermir. Bu bağlantı qalır.
+- Hazırda heç bir server cavab vermir. Bir az sonra və ya başqa şəbəkədən cəhd edin.
+- Seçilmiş bütün xidmətlərlə işləyən server tapılmadı. “Başqa yollar” bölməsində “İstənilən server uyğundur” seçiminə toxunun və ya sonra cəhd edin.
 - Bu sayt yoxladığımız serverlərin heç biri ilə açılmadı. Öz ev ünvanlı proxy-niz çox vaxt kömək edir.
 - Bu serverlə saytlar öz ünvanınızı görə bilər. “Ünvanımı həmişə gizlət” aktivdir, ona görə hər şey bağlı qalır.
 - Server cavab verir, amma ünvanınızı gizlətdiyi dəqiq deyil. “Ünvanımı həmişə gizlət” aktivdir, ona görə hər şey bağlı qalır.
@@ -1020,30 +1020,30 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Öz serverinizi qoşun](i-have-a-key.az.md)
 
-- Bu, server keçidinə oxşamır. İlk hərfdən sonuncuya qədər yenidən kopyalayın.
-- Tətbiq bu növ serveri dəstəkləmir. Keçidi aldığınız şəxsdən başqa keçid istəyin.
-- Eyni anda çox server var. Onları hissə-hissə əlavə edin və ya bir neçəsini silin.
-- Server siyahısı yüklənmədi. Əvvəlki serverlər hələ də var. Ünvanı yoxlayın və ya başqa şəbəkədən cəhd edin.
-- Serveriniz cavab vermir.
+- Bu məlumatları oxumaq olmadı və ya bir dəyər səhvdir. Yoxlayıb yenidən yapışdırın və ya seçin.
+- Bu keçiddə tətbiqin dəstəkləmədiyi server növü və ya ayar var. Aldığınız yerdən başqa keçid istəyin.
+- Eyni anda çoxdur. Bir qismini çıxarın və ya hissə-hissə əlavə edin.
+- Server siyahısı yüklənmədi. Əvvəlkilər yerindədir. Ünvanı yoxlayın, sonra və ya başqa şəbəkədən cəhd edin.
+- Serveriniz cavab vermir. Aktiv olduğunu yoxlayın və ya başqa şəbəkəni sınayın.
 - Ünvanları müqayisə etmək olmadı. Bu sizin serverinizdir. Server evinizdədirsə, saytlar ünvanınızı görəcək. Qoşulmaq istəyirsiniz?
-- Saxlanmış serverləri oxumaq olmur.
-- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
-- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
-- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
-- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
-- Enter both the name and the password.
-- This file wants to start programs on your device. The app never does that, so it did not take the file.
-- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
+- Saxlanmış serverləri oxumaq olmur. Onları buradan silib yenidən başlayın.
+- Bu OpenVPN faylı yarımçıqdır, zədələnib və ya fərqli faylların hissələrindən yığılıb. Onu bir daha istəyin.
+- Bu OpenVPN faylındakı sertifikatın vaxtı bitib. Yeni fayl istəyin.
+- Bu VPN-in hissələri başqa fayllardadır. Hər şey içində olan tək bir .ovpn faylı istəyin və ya hamısını kompüterdəki proqramda birlikdə açın.
+- Bu fayl daha bir parolla kilidlənib. Onu kompüterdəki proqramda açıb serveri oradan telefona ötürün.
+- Həm adı, həm də parolu daxil edin.
+- Bu fayl cihazınızda proqramlar başlatmaq istəyir. Tətbiq bunu heç vaxt etmir, ona görə faylı qəbul etmədi.
+- Bu OpenVPN faylı tətbiqin edə bilmədiyi bir ayar istəyir. OpenVPN Connect üçün “dev tun” və sertifikatları olan adi fayl istəyin.
 - Saxlanmış serverləri oxumaq olmur
 - Serveriniz cavab vermir
 - Saxlanmış tətbiq məlumatlarını oxumaq olmur.
 - Saxlanmış hovuz oxunmur. “Hovuzu sil” düyməsinə toxunun, sonra faylı yenidən açın.
-- Fayl qəbul edilmədi. Formatı (.pwb və ya .txt), ölçüsünü və təkrar serverləri yoxlayın.
+- Fayl qəbul edilmədi. Açılıb-açılmadığını, formatını (.pwb və ya .txt), ölçüsünü və təkrar serverləri yoxlayın.
 - Saxlama təsdiqlənmədi. Server siyahısını yoxlayın.
-- İfadə səhvdir və ya fayl zədələnib
+- İfadə səhvdir və ya fayl zədələnib. İfadəni yoxlayın və ya başqa fayl seçin.
 - Seçim köhnəlib. Serveri və tətbiqləri yenidən yoxlayın.
 - Port göstərmədən ictimai IPv4 daxil edin
-- Vergüllə ayrılmış, quraşdırılmış tətbiqlərin 1–8 fərqli adını daxil edin. Bu VPN-i və eyni UID-li tətbiqləri seçmək olmaz
+- Quraşdırılmış tətbiqlərin vergüllə ayrılmış 1–8 fərqli adını daxil edin. Bu VPN-i və sistemin hissələrini seçmək olmaz.
 - Bu serverlərin vaxtı bitib, əlavə olunmayacaq.
 - Bu, serverin yox, adi səhifənin ünvanıdır.
 - Tanınmadı və ya dəstəklənmir: ….
@@ -1055,8 +1055,8 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Öz proxy serverimlə qoşulmaq](own-proxy.az.md)
 
-- Bu SOCKS4-dür, burada işləmir. Satıcıdan SOCKS5 və ya HTTP istəyin.
-- IPv6 ünvanını mötərizəyə alın: \[2001:db8::1\]:1080.
+- Bu köhnə proxy növü (SOCKS4) dəstəklənmir. Satıcıdan SOCKS5 və ya HTTP istəyin.
+- Qoşa nöqtəli ünvanı mötərizəyə alın, məsələn: \[2001:db8::1\]:1080.
 - İndi cavab vermir
 - Bu şəbəkədə siyahılar açılmadı. Başqa şəbəkəni sınayın.
 - Proxy başlaya bilmədi
@@ -1077,7 +1077,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 [İstənilən VPN-i necə söndürmək və ya silmək olar](turn-off-vpn.az.md)
 
 - Aktiv VPN mane olur. Söndürüb yenidən yoxlayın.
-- Android eyni anda yalnız bir VPN-ə icazə verir. VPN-i işəgötürəniniz yandırıbsa, onu yalnız o söndürə bilər.
+- Android eyni anda yalnız bir VPN-ə icazə verir. Digərini ayarlarda söndürün. Onu işəgötürəniniz yandırıbsa, yalnız o söndürə bilər.
 - Başqa VPN aktivdir və bu tətbiqin işləməsinə mane olur.
 - Trafik başqa VPN tətbiqindən keçir.
 - Başqa VPN bu şəbəkənin növünü gizlədir.
@@ -1094,7 +1094,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 [VPN-dən nəyin keçdiyini seçin](whole-computer.az.md)
 
 - Qoşulmaq üçün Android icazənizi gözləyir.
-- This way needs your yes, and there is none now. Choose below.
+- Bu üsul üçün razılığınız lazımdır, indi isə yoxdur. Aşağıdan seçin.
 - Android VPN üçün icazənizi almadı. Düyməyə yenidən toxunun və Android pəncərəsində razılıq verin.
 - VPN icazəsi verilməyib.
 - Android batareyaya qənaət üçün VPN-i dayandıra bilər.
@@ -1102,12 +1102,12 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Arxa plan məlumat məhdudiyyətləri VPN-i dayandıra bilər.
 - Bəzi bildirişlər sönülüdür. VPN vəziyyətinin dəyişməsini qaçıra bilərsiniz.
 - Bu tətbiq VPN-dən kənarda qala bilməz: ….
-- This app cannot be chosen: it is the VPN itself or a part of the system.
+- Bu tətbiqi seçmək olmaz: bu, VPN-in özü və ya sistemin bir hissəsidir.
 - Tətbiq seçimi köhnəlib. Tunel dayandırılıb. Bağlantını kəsib yenidən seçin.
 - Tətbiqləri, hovuzu və icazəni yoxlayın. Trafik adi qaydada gedir.
 - İcazəni və serverlərinizi yoxlayın.
-- Tor is switched off in the settings. Turn it on there.
-- First accept the terms of Cloudflare on the page WARP.
+- Tor ayarlarda sönülüdür. Onu oradan yandırın.
+- Əvvəlcə WARP səhifəsində Cloudflare şərtlərini qəbul edin.
 - İcazəni və saxlanmış hovuzu yoxlayın.
 - VPN ilə işləyir. Avtomobildə başlamaya bilər.
 
@@ -1137,7 +1137,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Hazırda birlikdə işləyən iki server yoxdur. Bir server üzərindən qoşulaq?
 - Hazırda qapalı marşrut tapılmadı. Bir server vasitəsilə qoşulaq?
 - Hazırda qapalı marşrut tapılmadı. Ünvanınızı həmişə gizlətməyi seçmisiniz, ona görə daha zəif üsuldan istifadə edilmir.
-- Hazırda server vasitəsilə qeydiyyatdan keçmək mümkün olmadı. Sonra yenidən cəhd edin.
+- Server vasitəsilə qeydiyyatdan keçmək olmadı. VPN-in aktiv olduğunu və işlədiyini yoxlayın, sonra yenidən cəhd edin.
 - Qapalı qorumanı işlətmək üçün əvvəl Cloudflare şərtlərini qəbul edin. Cloudflare ünvanınızı görməsin deyə cihazınız server vasitəsilə qeydiyyatdan keçiriləcək.
 - Ardıcıl iki server aktiv olduqda əlçatan deyil.
 - Hazırda birlikdə işləyən iki server yoxdur. Ünvanınızı həmişə gizlətməyi seçmisiniz, ona görə daha zəif üsuldan istifadə etmirik.
@@ -1172,7 +1172,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Paylaşmaq üçün aktiv server lazımdır. Serversiz keçid rejimində paylaşmaq olmur.
 - Bu sessiyada hələ icazə verilən cihaz yoxdur.
 - Burada bu keçidi açan tətbiq yoxdur. Kodu telefonla skan edin və ya ünvanı yazın.
-- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
+- Android bu tətbiqə Wi-Fi şəbəkənizdəki cihazlara girişi bağlayıb. Tətbiq ayarlarını açın, sonra “İcazələr” → “Yaxınlıqdakı cihazlar” → “İcazə ver” seçin. VPN bu olmadan da işləyir.
 
 <a id="android-cable"></a>
 
@@ -1184,14 +1184,14 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Tərtibatçılardandır, amma başqa növ cihaz üçündür. Bu cihaza uyğun deyil.
 - Tərtibatçılardandır, amma sizinkindən yeni deyil.
 - Özünü bu tətbiq kimi göstərir, amma başqası imzalayıb. Quraşdırmayın.
-- Fayl bu tətbiqin tərtibatçılarından gəlməyib. Silinib.
+- Bu faylın tətbiq tərtibatçılarından gəldiyi təsdiqlənmədi, ona görə silindi. Sonra yenidən yükləyin.
 - Tətbiqi heç yerdən yükləmək olmadı. Əvvəlcə qoşulun və ya sonra yenidən yoxlayın.
 - Android quraşdırıcını açmadı. Yenidən cəhd edin və ya tətbiqi fayldan quraşdırın.
 - Fayl artıq yoxdur. Yenidən əldə edin.
 - Ünvan https:// ilə başlamalı və qovluğa aparmalıdır.
 - Tərtibatçıların daha yeni versiyasıdır. İmza doğrudur.
 - Başqa tətbiqdir. Kimin hazırladığı məlum deyil.
-- The file needs … of free space on this device.
+- Fayl üçün bu cihazda … boş yer lazımdır.
 
 <a id="android-files"></a>
 
@@ -1199,15 +1199,14 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Tətbiqi internetsiz paylaşın](without-internet.az.md)
 
-- Fayl zədələnib və ya ötürülərkən dəyişib. Yenidən istəyin.
+- Bu fayl uyğun deyil: boşdur, zədələnib, həddən artıq böyükdür və ya başqa növdədir. Yenidən istəyin və ya başqa fayl seçin.
 - Parol uyğun deyil. Yoxlayıb yenidən cəhd edin.
 - Bu, daha yeni versiyada hazırlanıb. Tətbiqi yeniləyin.
 - Kodlar üçün bu çoxdur. Daha az server seçin və ya fayl göndərin.
-- Yadda saxlamaq olmadı. Telefonda boş yer olub-olmadığını yoxlayın.
+- Yadda saxlamaq olmadı. Telefonda boş yer olduğunu yoxlayıb yenidən cəhd edin.
 - Bu fayl başqa tətbiq üçündür. Adi keçid istəyin.
 - Nəyi paylaşacağınızı seçin: serverləri, yoxsa tətbiqi.
-- The picture was not saved. Check the free space and try again.
-- Yadda saxlamaq olmadı. Boş yeri yoxlayın.
+- Şəkil saxlanılmadı. Boş yeri yoxlayın və yenidən cəhd edin.
 - Çox az boş yer qalıb (…).
 - Boş yer azalır (…).
 - Bu telefonda faylları açan tətbiq yoxdur.
@@ -1216,7 +1215,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Kod səhv oxundu. Bir də göstərin.
 - Kamera açılmadı. Kameradan istifadə edən digər tətbiqləri bağlayın və ya kodun şəklini seçin.
 - Kameraya icazə verilməyib. Android ayarlarında icazə verin və ya kod olan şəkli seçin.
-- Şəkildə QR kod tapılmadı. Daha aydın şəkil seçin.
+- Bu fayldan QR kod oxumaq olmadı. Aydın şəkil seçin və ya kodu kameraya göstərin.
 - Bu kod başqa dəstdəndir. Eyni dəstdəki kodları göstərin.
 - Bu cihazda kamera yoxdur. Kodun şəklini və ya faylı açın.
 - Burada bu keçidi açan tətbiq yoxdur. Ünvanı kopyalayın və başqa yerdə açın.

@@ -69,12 +69,14 @@
     <string name="daily_use_erase_ask">すべての日の通信量を消去しますか？</string>
     <string name="daily_use_limit">自分の上限</string>
     <string name="daily_use_own">上限を通知する</string>
+    <string name="daily_use_own_hint">月の 80 パーセントと 100 パーセントで通知します。アプリは接続を切りません。</string>
     <string name="daily_use_state">今月の使用量：%1$s / %2$s</string>
     <string name="daily_use_of">上限：%1$s / %2$s 使用</string>
     <string name="daily_use_typed">上限（GB、0.1以上）</string>
     <string name="daily_use_mobile_only">モバイルデータだけ数える</string>
     <string name="daily_use_everything">Wi-Fiも含める</string>
     <string name="daily_use_start">月の開始日</string>
+    <string name="daily_use_near">上限の 80 パーセントを使用しました</string>
     <string name="daily_use_full">上限に達しました</string>
     <string name="daily_use_goes_on">接続はそのまま続きます。</string>
 </resources>

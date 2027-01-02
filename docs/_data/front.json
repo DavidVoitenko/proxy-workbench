@@ -526,9 +526,9 @@
     false
    ],
    [
-    "For video, calls or games",
+    "Pour la vidéo, les appels ou les jeux",
     "test-call.html",
-    "Choose what you need the VPN for, and the app takes a server that fits. A trial call of 10 seconds tells whether your voice will get through.",
+    "Choisissez ce pour quoi vous voulez le VPN, et l’application prend un serveur adapté. Un appel d’essai de 10 secondes indique si votre voix passe.",
     true
    ],
    [
@@ -806,9 +806,9 @@
     false
    ],
    [
-    "For video, calls or games",
+    "動画・通話・ゲーム向け",
     "test-call.html",
-    "Choose what you need the VPN for, and the app takes a server that fits. A trial call of 10 seconds tells whether your voice will get through.",
+    "VPN を使う目的を選ぶと、合うサーバーを自動で選びます。10 秒のテスト通話で、声が届くか確認できます。",
     true
    ],
    [
@@ -862,9 +862,9 @@
     false
    ],
    [
-    "For video, calls or games",
+    "用于视频、通话或游戏",
     "test-call.html",
-    "Choose what you need the VPN for, and the app takes a server that fits. A trial call of 10 seconds tells whether your voice will get through.",
+    "选择您使用 VPN 的用途，应用会挑选合适的服务器。10 秒的测试通话会告诉您语音能否传过去。",
     true
    ],
    [
@@ -1198,9 +1198,9 @@
     false
    ],
    [
-    "For video, calls or games",
+    "영상, 통화, 게임용",
     "test-call.html",
-    "Choose what you need the VPN for, and the app takes a server that fits. A trial call of 10 seconds tells whether your voice will get through.",
+    "VPN을 쓸 목적을 고르면 맞는 서버를 골라요. 10초 시험 통화로 목소리가 전달되는지 알 수 있어요.",
     true
    ],
    [
@@ -7600,7 +7600,7 @@
     "test-call.html"
    ],
    "vpn.pause": [
-    "Pause",
+    "Пауза",
     "start/connect.uk.html"
    ],
    "vpn.proxy": [
@@ -11142,7 +11142,7 @@
     "test-call.html"
    ],
    "vpn.pause": [
-    "Pause",
+    "Duraklat",
     "start/connect.tr.html"
    ],
    "vpn.proxy": [
@@ -11648,7 +11648,7 @@
     "test-call.html"
    ],
    "vpn.pause": [
-    "Pause",
+    "一時停止",
     "start/connect.ja.html"
    ],
    "vpn.proxy": [
@@ -17214,7 +17214,7 @@
     "test-call.html"
    ],
    "vpn.pause": [
-    "Pause",
+    "Кідірту",
     "start/connect.kk.html"
    ],
    "vpn.proxy": [
@@ -19720,7 +19720,7 @@
    "vpn.check": "**[Швидкість і чиста адреса](start/check-connection.uk.html).** Одна кнопка показує швидкість, як сайти бачать вашу адресу та чи щось оминає VPN.",
    "vpn.opens": "**[Що відкривається](site-fit.html)<sup>EN</sup>.** Одна кнопка перевірить популярні сайти, ШІ-сервіси та ваші сайти. Для закритого назве причину й пошукає інший сервер.",
    "vpn.purpose": "**[Для чого](test-call.html)<sup>EN</sup>.** Відео, дзвінки, ігри або ШІ: застосунок порівняє кілька серверів і візьме відповідний. Пробний дзвінок покаже, чи дійде голос.",
-   "vpn.pause": "**[Pause](start/connect.uk.html).** For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.",
+   "vpn.pause": "**[Пауза](start/connect.uk.html).** На 5, 15 або 60 хвилин, або вимкнення VPN за годину. Те саме вміє значок біля годинника у Windows, на Mac і в Linux.",
    "vpn.proxy": "**[Власний проксі](start/own-proxy.uk.html).** Вставте рядок від продавця й натисніть **Перевірити й підключити**.",
    "vpn.file": "**[Власний файл VPN](start/i-have-a-key.uk.html).** OpenVPN (.ovpn), WireGuard і AmneziaWG (.conf): виберіть файл, перевірте сервер і підключіться.",
    "vpn.next": "**[Сервер перестав відповідати](start/connect.uk.html)?** Застосунок перейде на наступний робочий. Якщо не відповідає жоден ваш сервер, він запитає, перш ніж під’єднатися до чужого.",
@@ -20527,7 +20527,7 @@
    "new.opens": "**[Ce qui s’ouvre maintenant](site-fit.html)<sup>EN</sup>.** Un bouton vérifie YouTube, Telegram, Instagram, ChatGPT et vos propres sites. Un site reste bloqué ? L’application indique si cela vient du site, du serveur ou de votre réseau.",
    "new.pause": "**[Pause et icône près de l’horloge](start/connect.fr.html).** Mettez le VPN en pause pour 5, 15 ou 60 minutes, et il revient tout seul via le même serveur. L’icône montre qu’il est actif, même quand la page est fermée.",
    "new.whole": "**[Tout l’ordinateur, autorisé une seule fois](start/whole-computer.fr.html).** Autorisez une fois, et le VPN pour tous les programmes s’active sans autre question, même après un redémarrage. Vous pouvez retirer l’autorisation à tout moment.",
-   "new.purpose": "**[For video, calls or games](test-call.html)<sup>EN</sup>.** Choose what you need the VPN for, and the app takes a server that fits. A trial call of 10 seconds tells whether your voice will get through.",
+   "new.purpose": "**[Pour la vidéo, les appels ou les jeux](test-call.html)<sup>EN</sup>.** Choisissez ce pour quoi vous voulez le VPN, et l’application prend un serveur adapté. Un appel d’essai de 10 secondes indique si votre voix passe.",
    "new.share": "**[Un site bloqué sur votre téléphone](start/phone-android.fr.html).** Touchez « Partager » dans le navigateur sur Android et choisissez Workbench VPN. L’application trouve la cause du blocage ou un serveur qui ouvre le site.",
    "new.tv": "**[Un téléviseur ou une console via cet ordinateur](start/home-gateway.fr.html).** Le routeur reste tel quel. L’application indique quoi saisir sur le téléviseur ou la console et dit si la connexion passe vraiment par le VPN.",
    "new.friend": "**[Une partie avec un ami sur simple invitation](start/minecraft-with-friend.fr.html).** Envoyez un message et votre ami rejoint votre monde Minecraft. Tout le reste sur votre ordinateur reste fermé, et l’accès s’arrête à l’heure choisie.",
@@ -21911,7 +21911,7 @@
    "vpn.check": "**[Hız ve temiz adres](start/check-connection.tr.html).** Tek düğmeyle hızı, sitelerin adresi nasıl gördüğünü ve VPN dışına veri çıkıp çıkmadığını öğrenin.",
    "vpn.opens": "**[Şu an neler açılıyor](site-fit.html)<sup>EN</sup>.** Tek düğme popüler siteleri, yapay zekâ hizmetlerini ve kendi sitelerinizi kontrol eder. Açılmayan site için nedeni söyler ve başka sunucu arar.",
    "vpn.purpose": "**[Ne için](test-call.html)<sup>EN</sup>.** Video, arama, oyun veya yapay zekâ: uygulama birkaç sunucuyu karşılaştırıp uygun olanı seçer. Deneme araması sesin ulaşıp ulaşmadığını gösterir.",
-   "vpn.pause": "**[Pause](start/connect.tr.html).** For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.",
+   "vpn.pause": "**[Duraklat](start/connect.tr.html).** 5, 15 veya 60 dakikalığına ya da bir saat sonra VPN’i kapatın. Windows, Mac ve Linux’ta saatin yanındaki simge de aynı işi yapar.",
    "vpn.proxy": "**[Kendi proxy’niz](start/own-proxy.tr.html).** Satıcının gönderdiği satırı yapıştırın ve **Denetleyin ve bağlanın** düğmesine basın.",
    "vpn.file": "**[Kendi VPN dosyanız](start/i-have-a-key.tr.html).** OpenVPN (.ovpn), WireGuard ve AmneziaWG (.conf): dosyayı seçin, sunucuyu kontrol edin ve bağlanın.",
    "vpn.next": "**[Sunucu çalışmazsa](start/connect.tr.html),** uygulama çalışan bir sonrakine geçer. Size ait sunucuların hiçbiri yanıt vermezse başka birinin sunucusunu kullanmadan önce sorar.",
@@ -22092,7 +22092,7 @@
    "new.opens": "**[今開けるサイト](site-fit.html)<sup>EN</sup>。** ボタンひとつで YouTube、Telegram、Instagram、ChatGPT とご自身のサイトを確認します。開かないときは、サイト・サーバー・回線のどれが原因か表示します。",
    "new.pause": "**[一時停止と時計横のアイコン](start/connect.ja.html)。** VPN を 5 分、15 分、60 分間一時停止すると、同じサーバーで自動的に再開します。ページを閉じていても、アイコンからオンの状態を確認できます。",
    "new.whole": "**[パソコン全体への許可は一度だけ](start/whole-computer.ja.html)。** 一度許可すれば、再起動後も確認なしで、すべてのプログラムの VPN がオンになります。許可はいつでも取り消せます。",
-   "new.purpose": "**[For video, calls or games](test-call.html)<sup>EN</sup>.** Choose what you need the VPN for, and the app takes a server that fits. A trial call of 10 seconds tells whether your voice will get through.",
+   "new.purpose": "**[動画・通話・ゲーム向け](test-call.html)<sup>EN</sup>。** VPN を使う目的を選ぶと、合うサーバーを自動で選びます。10 秒のテスト通話で、声が届くか確認できます。",
    "new.share": "**[スマホで開かないサイト](start/phone-android.ja.html)。** Android のブラウザーで「共有」をタップし、Workbench VPN を選びます。原因を調べるか、そのサイトを開けるサーバーを探します。",
    "new.tv": "**[パソコン経由でテレビやゲーム機を接続](start/home-gateway.ja.html)。** ルーターの設定を変える必要はありません。テレビやゲーム機に入力する内容を表示し、実際に VPN を通っているかも確かめます。",
    "new.friend": "**[招待ひとつで友だちとゲーム](start/minecraft-with-friend.ja.html)。** メッセージを送るだけで、友だちがあなたの Minecraft のワールドに参加できます。パソコンのほかの部分は閉じたままで、指定した時間になるとアクセスは自動で終了します。",
@@ -22224,7 +22224,7 @@
    "vpn.check": "**[速度と安全なアドレス](start/check-connection.ja.html)。** ボタンひとつで速度、サイトから見えるアドレス、VPN を通らない通信を確認します。",
    "vpn.opens": "**[今開けるサイト](site-fit.html)<sup>EN</sup>。** ボタンひとつで人気サイト、AI サービス、ご自身のサイトを確認します。開かないサイトは原因を表示し、別のサーバーを探します。",
    "vpn.purpose": "**[用途で選ぶ](test-call.html)<sup>EN</sup>。** 動画、通話、ゲーム、AI に合わせて、いくつかのサーバーを比べて合うものを選びます。テスト通話で声が届くかも確認できます。",
-   "vpn.pause": "**[Pause](start/connect.ja.html).** For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.",
+   "vpn.pause": "**[一時停止](start/connect.ja.html)。** 5、15、60 分間止めるか、1 時間後に VPN をオフにできます。Windows、Mac、Linux では時計の横のアイコンでも同じ操作ができます。",
    "vpn.proxy": "**[自分のプロキシ](start/own-proxy.ja.html)。** 販売元から届いた情報を貼り付け、**確認して接続**を押します。",
    "vpn.file": "**[手持ちの VPN ファイル](start/i-have-a-key.ja.html)。** OpenVPN (.ovpn)、WireGuard、AmneziaWG (.conf)：ファイルを選んでサーバーを確認し、接続できます。",
    "vpn.next": "**[サーバーが使えなくなったら](start/connect.ja.html)、** 次に使えるサーバーへ切り替えます。自分のサーバーがどれも応答しない場合は、ほかの人のサーバーを使う前に確認します。",
@@ -22405,7 +22405,7 @@
    "new.opens": "**[现在能打开什么](site-fit.html)<sup>EN</sup>。** 一键检测 YouTube、Telegram、Instagram、ChatGPT 和您自己的网站。打不开时，应用会说明问题出在网站、服务器还是您的网络。",
    "new.pause": "**[暂停与时钟旁的图标](start/connect.zh-CN.html)。** 将 VPN 暂停 5、15 或 60 分钟，到期会自动通过同一台服务器恢复。即使关闭页面，图标也能显示 VPN 正在运行。",
    "new.whole": "**[整台电脑，只需授权一次](start/whole-computer.zh-CN.html)。** 允许一次后，所有程序的 VPN 都会自动开启，无需再次询问，重启后也一样。您随时可以收回这项权限。",
-   "new.purpose": "**[For video, calls or games](test-call.html)<sup>EN</sup>.** Choose what you need the VPN for, and the app takes a server that fits. A trial call of 10 seconds tells whether your voice will get through.",
+   "new.purpose": "**[用于视频、通话或游戏](test-call.html)<sup>EN</sup>。** 选择您使用 VPN 的用途，应用会挑选合适的服务器。10 秒的测试通话会告诉您语音能否传过去。",
    "new.share": "**[手机上打不开的网站](start/phone-android.zh-CN.html)。** 在 Android 浏览器中点击“分享”并选择 Workbench VPN。应用会查明原因，或找到能打开该网站的服务器。",
    "new.tv": "**[电视和游戏机经由这台电脑上网](start/home-gateway.zh-CN.html)。** 无需改动路由器。应用会提示在电视或游戏机上填写什么，并告知它们是否真的走 VPN。",
    "new.friend": "**[发一条邀请就能和朋友联机](start/minecraft-with-friend.zh-CN.html)。** 发条消息，朋友就能进入您的 Minecraft 世界。电脑上的其他内容保持关闭，访问权限会在您设定的时间结束。",
@@ -24283,7 +24283,7 @@
    "new.opens": "**[지금 열리는 사이트](site-fit.html)<sup>EN</sup>.** 버튼 하나로 YouTube, Telegram, Instagram, ChatGPT와 원하는 사이트를 확인해요. 열리지 않는 사이트가 있으면 사이트 문제인지, 서버 문제인지, 네트워크 문제인지 알려 줘요.",
    "new.pause": "**[일시 중지와 시계 옆 아이콘](start/connect.ko.html).** VPN을 5분, 15분, 60분 동안 일시 중지하면 같은 서버로 자동으로 다시 켜져요. 페이지를 닫아도 아이콘으로 켜진 상태를 볼 수 있어요.",
    "new.whole": "**[한 번 허용으로 전체 컴퓨터 연결](start/whole-computer.ko.html).** 한 번만 허용하면 다시 시작한 뒤에도 따로 묻지 않고 모든 프로그램에 VPN이 켜져요. 언제든 권한을 취소할 수 있어요.",
-   "new.purpose": "**[For video, calls or games](test-call.html)<sup>EN</sup>.** Choose what you need the VPN for, and the app takes a server that fits. A trial call of 10 seconds tells whether your voice will get through.",
+   "new.purpose": "**[영상, 통화, 게임용](test-call.html)<sup>EN</sup>.** VPN을 쓸 목적을 고르면 맞는 서버를 골라요. 10초 시험 통화로 목소리가 전달되는지 알 수 있어요.",
    "new.share": "**[휴대전화에서 막힌 사이트](start/phone-android.ko.html).** Android 브라우저에서 ‘공유’를 누르고 Workbench VPN을 선택하세요. 앱이 원인을 찾거나 사이트를 여는 서버를 찾아요.",
    "new.tv": "**[이 컴퓨터로 TV나 게임기 연결](start/home-gateway.ko.html).** 공유기는 그대로 두면 돼요. 앱이 TV나 게임기에 입력할 값을 알려 주고 실제로 VPN을 거치는지도 확인해 줘요.",
    "new.friend": "**[초대 한 번으로 친구와 게임하기](start/minecraft-with-friend.ko.html).** 메시지를 보내면 친구가 내 Minecraft 월드에 들어와요. 컴퓨터의 다른 것은 모두 막혀 있고, 접근 권한은 정한 시각에 끝나요.",
@@ -25667,7 +25667,7 @@
    "vpn.check": "**[Жылдамдық пен мекенжай тазалығы](start/check-connection.kk.html).** Бір түйме жылдамдықты, сайттар мекенжайыңызды қалай көретінін және деректің VPN-нен тыс кетіп жатқанын көрсетеді.",
    "vpn.opens": "**[Не ашылады](site-fit.html)<sup>EN</sup>.** Бір түйме танымал сайттарды, ЖИ қызметтерін және өз сайттарыңызды тексереді. Ашылмаса, себебін айтып, басқа сервер іздейді.",
    "vpn.purpose": "**[Не үшін](test-call.html)<sup>EN</sup>.** Бейне, қоңырау, ойын не ЖИ: қолданба бірнеше серверді салыстырып, лайықтысын алады. Сынақ қоңырауы дауыстың жететін-жетпейтінін көрсетеді.",
-   "vpn.pause": "**[Pause](start/connect.kk.html).** For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.",
+   "vpn.pause": "**[Кідірту](start/connect.kk.html).** 5, 15 не 60 минутқа, немесе бір сағаттан кейін VPN-ді өшіру. Windows, Mac және Linux жүйелерінде сағат жанындағы белгіше де соны істейді.",
    "vpn.proxy": "**[Өз проксиіңіз](start/own-proxy.kk.html).** Сатушы жіберген жолды қойып, **Тексеру және қосылу** түймесін басыңыз.",
    "vpn.file": "**[Өз VPN файлыңыз](start/i-have-a-key.kk.html).** OpenVPN (.ovpn), WireGuard және AmneziaWG (.conf): файлды таңдап, серверді тексеріңіз де, қосылыңыз.",
    "vpn.next": "**[Сервер істемей қалса](start/connect.kk.html),** қолданба келесі жұмыс істейтін серверге ауысады. Өз серверлеріңіздің ешқайсысы жауап бермесе, бөтен серверді пайдаланбас бұрын сұрайды.",

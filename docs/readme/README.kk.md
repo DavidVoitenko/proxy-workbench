@@ -193,7 +193,7 @@ Linux · `sha256sum 'FILE'`
 - [Жылдамдық пен мекенжай тазалығы](https://proxyworkbench.com/start/check-connection.kk.html). Бір түйме жылдамдықты, сайттар мекенжайыңызды қалай көретінін және деректің VPN-нен тыс кетіп жатқанын көрсетеді.
 - [Не ашылады](../vpn/site-fit.md)<sup>EN</sup>. Бір түйме танымал сайттарды, ЖИ қызметтерін және өз сайттарыңызды тексереді. Ашылмаса, себебін айтып, басқа сервер іздейді.
 - [Не үшін](../vpn/test-call.md)<sup>EN</sup>. Бейне, қоңырау, ойын не ЖИ: қолданба бірнеше серверді салыстырып, лайықтысын алады. Сынақ қоңырауы дауыстың жететін-жетпейтінін көрсетеді.
-- [Pause](https://proxyworkbench.com/start/connect.kk.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
+- [Кідірту](https://proxyworkbench.com/start/connect.kk.html). 5, 15 не 60 минутқа, немесе бір сағаттан кейін VPN-ді өшіру. Windows, Mac және Linux жүйелерінде сағат жанындағы белгіше де соны істейді.
 - [Өз проксиіңіз](https://proxyworkbench.com/start/own-proxy.kk.html). Сатушы жіберген жолды қойып, **Тексеру және қосылу** түймесін басыңыз.
 - [Өз VPN файлыңыз](https://proxyworkbench.com/start/i-have-a-key.kk.html). OpenVPN (.ovpn), WireGuard және AmneziaWG (.conf): файлды таңдап, серверді тексеріңіз де, қосылыңыз.
 - [Сервер істемей қалса](https://proxyworkbench.com/start/connect.kk.html), қолданба келесі жұмыс істейтін серверге ауысады. Өз серверлеріңіздің ешқайсысы жауап бермесе, бөтен серверді пайдаланбас бұрын сұрайды.

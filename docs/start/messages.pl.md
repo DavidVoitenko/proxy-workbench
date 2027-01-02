@@ -790,7 +790,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - **Magazyn sekretów jest zablokowany**<br>Odblokuj magazyn i ponów próbę: bez dostępu hasło nie zostanie podstawione, a adres nie przejdzie kontroli.
 - **Nie podano danych logowania**<br>Ustaw dane dostępu dla adresu: bez loginu i hasła proxy wymagające uwierzytelnienia nie przejdzie kontroli.
 - **Nie rozpoznano pliku ani źródła**<br>Sprawdź format: TXT, CSV, JSON lub URI. Błędny wiersz jest widoczny w raporcie importu.
-- **Pula jest pusta**<br>Niedobór jest pokazany wraz z liczbą i przyczyną. Bezpośrednie obejście jest zabronione: uzupełnij pulę z rezerwy i źródeł.
+- **Pula jest pusta**<br>Nie ma już działających serwerów proxy. Dodaj źródła lub uruchom sprawdzanie. Aplikacja nie łączy się bezpośrednio zamiast nich.
 
 <a id="window"></a>
 
@@ -836,11 +836,11 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Otwórz zablokowane strony jednym przyciskiem](connect.pl.md)
 
-- Chwileczkę: VPN się uruchamia.
+- Chwileczkę: aplikacja jest zajęta wyszukiwaniem lub uruchamianiem VPN.
 - Nie udało się. Spróbuj ponownie.
 - Nie ma jeszcze o czym napisać. Najpierw uruchom sprawdzanie.
-- Nie udało się połączyć.
-- Połączenie zostało wyłączone.
+- Nie udało się połączyć. Spróbuj ponownie albo z innej sieci.
+- Połączenie zostało przerwane. Dotknij przycisku, aby połączyć się ponownie.
 - VPN się nie uruchomił. Spróbuj ponownie. Jeśli to nie pomoże, uruchom telefon ponownie.
 - VPN się nie uruchomił.
 - Sprawdzenie się nie udało.
@@ -853,7 +853,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Moduł połączenia nie uruchomił się lub nie odpowiada.
 - Na tym telefonie zapisano niedawną awarię.
 - VPN został zatrzymany
-- Nie udało się otworzyć lokalnego portu. Spróbuj ponownie.
+- Nie udało się włączyć udostępniania. Spróbuj ponownie albo zamknij inne aplikacje udostępniające internet.
 - VPN nie jest połączony. Najpierw połącz się, aby go udostępnić.
 - Nie udało się utworzyć obrazka. Zwolnij trochę pamięci w telefonie i spróbuj ponownie.
 - Błąd sprawdzania
@@ -882,7 +882,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 [Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md)
 
 - Brak sieci. Włącz Wi-Fi lub dane komórkowe.
-- Sieć jest, ale internet nie odpowiada.
+- Sieć jest, ale internet nie odpowiada. Sprawdź router lub stan konta albo wybierz inną sieć.
 - Nie ma sieci albo zmieniła się podczas sprawdzania. Spróbuj ponownie.
 - Nie ma internetu. Sprawdź Wi-Fi, dane komórkowe lub stan konta i spróbuj ponownie.
 - Brak sieci
@@ -892,7 +892,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Internet w tej sieci nie został jeszcze potwierdzony.
 - W tej sieci nie ma internetu.
 - Teraz: brak Wi-Fi
-- Nie znaleziono lokalnego adresu Wi-Fi ani hotspotu.
+- Telefon nie jest połączony z Wi-Fi, a hotspot jest wyłączony. Włącz jedno z nich i spróbuj ponownie.
 - Brak internetu
 - Oczekiwanie na sieć.
 
@@ -914,7 +914,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Otwórz zablokowane strony jednym przyciskiem](connect.pl.md)
 
-- Internet działa, ale ta sieć blokuje wszystko, czego próbowaliśmy.
+- Internet działa, ale ta sieć blokuje wszystko, czego próbowaliśmy. Najbardziej pomaga inna sieć.
 - Do tego czasu strony się nie otwierają.
 - Brak gotowych serwerów, a listy publiczne są wyłączone.
 - Listy serwerów nie zostały jeszcze wczytane.
@@ -927,11 +927,11 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Wybierz kraj](choose-country.pl.md)
 
-- Żaden serwer w tym kraju teraz nie odpowiada.
-- No working server was found outside the countries you left out. Allow some of them again or add your own server.
-- The previous server does not answer any more. This connection stays.
-- Żaden serwer teraz nie odpowiada.
-- Nie znaleziono serwera, z którym działają wybrane usługi
+- Żaden serwer w tym kraju teraz nie odpowiada. Spróbuj później albo wybierz „Wybierz najszybszy kraj” w sekcji „Inne sposoby”.
+- Nie znaleziono działającego serwera poza wykluczonymi krajami. Zezwól na część z nich lub dodaj własny serwer.
+- Poprzedni serwer już nie odpowiada. Obecne połączenie zostaje.
+- Żaden serwer teraz nie odpowiada. Spróbuj za chwilę albo z innej sieci.
+- Nie znaleziono serwera, z którym działają wszystkie wybrane usługi. Dotknij „Może być dowolny serwer” w sekcji „Inne sposoby” albo spróbuj później.
 - Ta strona nie otworzyła się przez żaden sprawdzony serwer. Często pomaga własne proxy z adresem domowym.
 - Z tym serwerem strony widziałyby Twój adres. Włączono „Zawsze ukrywaj mój adres”, więc wszystko pozostaje zablokowane.
 - Serwer odpowiada, ale nie ma pewności, że ukrywa Twój adres. Włączono „Zawsze ukrywaj mój adres”, więc wszystko pozostaje zablokowane.
@@ -1019,30 +1019,30 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Podłącz własny serwer](i-have-a-key.pl.md)
 
-- To nie wygląda na link do serwera. Skopiuj go jeszcze raz w całości.
-- Aplikacja nie obsługuje takiego serwera. Poproś o inny link osobę, która go dała.
-- Za dużo serwerów naraz. Dodaj je partiami albo usuń zbędne.
-- Lista serwerów się nie wczytała. Poprzednie serwery zostały. Sprawdź adres albo spróbuj w innej sieci.
-- Twój serwer nie odpowiada.
+- Nie udało się odczytać tych danych albo jedna z wartości jest błędna. Sprawdź je i wklej lub wybierz ponownie.
+- Ten link używa rodzaju serwera lub ustawienia, którego aplikacja nie obsługuje. Poproś o inny link w tym samym miejscu.
+- To za dużo naraz. Usuń część albo dodaj partiami.
+- Lista serwerów się nie wczytała. Poprzednie serwery są nadal na miejscu. Sprawdź adres, spróbuj później albo w innej sieci.
+- Twój serwer nie odpowiada. Sprawdź, czy jest włączony, albo spróbuj innej sieci.
 - Nie udało się porównać adresów. To Twój serwer. Jeśli znajduje się u Ciebie w domu, strony zobaczą Twój adres. Połączyć?
-- Nie można odczytać zapisanych serwerów.
-- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
-- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
-- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
-- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
-- Enter both the name and the password.
-- This file wants to start programs on your device. The app never does that, so it did not take the file.
-- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
+- Nie można odczytać zapisanych serwerów. Usuń je tutaj i zacznij od nowa.
+- Ten plik OpenVPN jest ucięty, uszkodzony albo złożony z części różnych plików. Poproś o niego jeszcze raz.
+- Certyfikat w tym pliku OpenVPN wygasł. Poproś o nowy plik.
+- Części tego VPN są w innych plikach. Poproś o jeden plik .ovpn ze wszystkim w środku albo otwórz je wszystkie razem w programie na komputerze.
+- Ten plik jest chroniony dodatkowym hasłem. Otwórz go w programie na komputerze i stamtąd przekaż serwer na telefon.
+- Wpisz i nazwę, i hasło.
+- Ten plik chce uruchamiać programy na Twoim urządzeniu. Aplikacja tego nie robi, więc go nie przyjęła.
+- Ten plik OpenVPN wymaga czegoś, czego aplikacja nie obsługuje. Poproś o zwykły plik dla OpenVPN Connect, z „dev tun” i certyfikatami.
 - Nie można odczytać zapisanych serwerów
 - Twój serwer nie odpowiada
 - Nie można odczytać zapisanych danych aplikacji.
 - Nie można odczytać zapisanej puli. Dotknij „Usuń pulę”, potem otwórz plik ponownie.
-- Plik nie został przyjęty. Sprawdź format (.pwb lub .txt), rozmiar i powtórzone serwery.
+- Plik nie został przyjęty. Sprawdź, czy się otwiera, format (.pwb lub .txt), rozmiar i powtórzone serwery.
 - Zapis nie został potwierdzony. Sprawdź listę serwerów.
-- Błędna fraza lub uszkodzony plik
+- Błędna fraza lub uszkodzony plik. Sprawdź frazę albo wybierz inny plik.
 - Wybór jest nieaktualny. Sprawdź ponownie serwer i aplikacje.
 - Wpisz publiczny IPv4 bez portu
-- Wpisz od 1 do 8 różnych nazw zainstalowanych aplikacji oddzielonych przecinkami. Nie można wybrać tej aplikacji VPN ani aplikacji ze wspólnym UID.
+- Wpisz 1–8 różnych nazw zainstalowanych aplikacji oddzielonych przecinkami. Nie można wybrać tego VPN ani części systemu.
 - Te serwery wygasły i nie zostaną dodane.
 - To adres zwykłej strony, a nie serwera.
 - Nierozpoznane lub nieobsługiwane: ….
@@ -1054,8 +1054,8 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Połącz się przez własne proxy](own-proxy.pl.md)
 
-- To SOCKS4, tutaj nie działa. Poproś sprzedawcę o SOCKS5 lub HTTP.
-- Ujmij adres IPv6 w nawiasy: \[2001:db8::1\]:1080.
+- Ten starszy rodzaj proxy (SOCKS4) nie jest obsługiwany. Poproś sprzedawcę o SOCKS5 lub HTTP.
+- Ujmij adres z dwukropkami w nawiasy, na przykład \[2001:db8::1\]:1080.
 - Teraz nie odpowiada
 - Listy nie otworzyły się w tej sieci. Spróbuj innej.
 - Nie udało się uruchomić proxy
@@ -1076,7 +1076,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 [Jak wyłączyć lub usunąć dowolny VPN](turn-off-vpn.pl.md)
 
 - Przeszkadza włączony VPN. Wyłącz go i spróbuj ponownie.
-- Android pozwala używać tylko jednego VPN naraz. Jeśli włączył go Twój pracodawca, tylko on może go wyłączyć.
+- Android pozwala używać tylko jednego VPN naraz. Wyłącz drugi w ustawieniach. Jeśli włączył go Twój pracodawca, tylko on może go wyłączyć.
 - Inny VPN jest włączony i blokuje tę aplikację.
 - Ruch przechodzi przez inną aplikację VPN.
 - Inny VPN ukrywa typ tej sieci.
@@ -1093,7 +1093,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 [Wybierz, co przechodzi przez VPN](whole-computer.pl.md)
 
 - Android potrzebuje Twojej zgody na połączenie.
-- This way needs your yes, and there is none now. Choose below.
+- Ten sposób wymaga Twojej zgody, a teraz jej nie ma. Wybierz poniżej.
 - Android nie dostał zgody na VPN. Dotknij przycisku jeszcze raz i zgódź się w oknie Androida.
 - Nie udzielono zgody na VPN.
 - Android może zatrzymać VPN, aby oszczędzać baterię.
@@ -1101,12 +1101,12 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Ograniczenia danych w tle mogą zatrzymać VPN.
 - Część powiadomień jest wyłączona. Możesz przegapić zmianę stanu VPN.
 - Tej aplikacji nie można zostawić bez VPN: ….
-- This app cannot be chosen: it is the VPN itself or a part of the system.
+- Nie można wybrać tej aplikacji: to sam VPN albo część systemu.
 - Wybór aplikacji jest nieaktualny. Tunel jest wstrzymany. Rozłącz się i wybierz ponownie.
 - Sprawdź aplikacje, pulę i zgodę. Ruch idzie jak zwykle.
 - Sprawdź zgodę i swoje serwery.
-- Tor is switched off in the settings. Turn it on there.
-- First accept the terms of Cloudflare on the page WARP.
+- Tor jest wyłączony w ustawieniach. Włącz go tam.
+- Najpierw zaakceptuj warunki Cloudflare na stronie WARP.
 - Sprawdź zgodę i zapisaną pulę.
 - Działa przez VPN. W samochodzie może się nie uruchomić.
 
@@ -1136,7 +1136,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Żadna para serwerów teraz nie działa. Połączyć przez jeden serwer?
 - Nie znaleziono teraz szczelnej trasy. Połączyć przez jeden serwer?
 - Nie znaleziono teraz szczelnej trasy. Wybrano stałe ukrywanie adresu, więc nie użyjemy słabszego sposobu.
-- Nie udało się teraz zarejestrować przez serwer. Spróbuj później.
+- Nie udało się zarejestrować przez serwer. Sprawdź, czy VPN jest włączony i działa, i spróbuj później.
 - Aby włączyć szczelną ochronę, najpierw zaakceptuj warunki Cloudflare. Urządzenie zostanie zarejestrowane przez serwer, żeby Cloudflare nie widział Twojego adresu.
 - Niedostępne, gdy włączone są dwa serwery z rzędu.
 - Żadna para serwerów teraz nie działa. Wybrano stałe ukrywanie adresu, więc nie użyjemy słabszego sposobu.
@@ -1171,7 +1171,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Do udostępniania potrzebny jest aktywny serwer. W trybie bez serwera udostępnianie nie działa.
 - W tej sesji nie ma jeszcze dozwolonych urządzeń.
 - Żadna aplikacja tutaj nie otworzy tego linku. Zeskanuj kod telefonem lub wpisz adres.
-- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
+- Android blokuje tej aplikacji dostęp do urządzeń w Twojej sieci Wi-Fi. Otwórz ustawienia aplikacji, potem „Uprawnienia” → „Urządzenia w pobliżu” → „Zezwalaj”. VPN działa też bez tego.
 
 <a id="android-cable"></a>
 
@@ -1183,14 +1183,14 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Od twórców, ale dla innego rodzaju urządzenia. Ta aplikacja tu nie pasuje.
 - Od twórców, ale nie nowsza niż Twoja.
 - Podszywa się pod tę aplikację, ale podpisał ją ktoś inny. Nie instaluj jej.
-- Plik nie pochodzi od twórców tej aplikacji. Został usunięty.
+- Nic nie potwierdza, że ten plik pochodzi od twórców aplikacji, więc został usunięty. Pobierz go ponownie później.
 - Nie udało się znikąd pobrać aplikacji. Najpierw się połącz lub spróbuj później.
 - Android nie otworzył instalatora. Spróbuj ponownie lub zainstaluj aplikację z pliku.
 - Pliku już nie ma. Pobierz go ponownie.
 - Adres musi zaczynać się od https:// i prowadzić do folderu.
 - Nowsza wersja od twórców. Podpis się zgadza.
 - Inna aplikacja. Nie wiadomo, kto ją zrobił.
-- The file needs … of free space on this device.
+- Plik potrzebuje … wolnego miejsca na tym urządzeniu.
 
 <a id="android-files"></a>
 
@@ -1198,15 +1198,14 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Przekaż aplikację bez internetu](without-internet.pl.md)
 
-- Plik jest uszkodzony lub zmieniono go po drodze. Poproś o niego ponownie.
+- Ten plik nie pasuje: jest pusty, uszkodzony, za duży albo innego rodzaju. Poproś o niego ponownie lub wybierz inny.
 - Hasło nie pasuje. Sprawdź je i spróbuj ponownie.
 - Utworzono to w nowszej wersji. Zaktualizuj aplikację.
 - To za dużo na kody. Wybierz mniej serwerów albo wyślij plik.
-- Nie udało się zapisać. Sprawdź, czy telefon ma wolne miejsce.
+- Nie udało się zapisać. Sprawdź wolne miejsce w telefonie i spróbuj ponownie.
 - To plik innego programu. Poproś o zwykły link.
 - Wybierz, co przekazać: serwery czy aplikację.
-- The picture was not saved. Check the free space and try again.
-- Nie udało się zapisać. Sprawdź wolne miejsce.
+- Nie udało się zapisać obrazka. Sprawdź wolne miejsce i spróbuj ponownie.
 - Zostało bardzo mało wolnego miejsca (…).
 - Zaczyna brakować wolnego miejsca (…).
 - Na tym telefonie nie ma aplikacji do otwierania plików.
@@ -1215,7 +1214,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Kod odczytano z błędem. Pokaż go jeszcze raz.
 - Aparat się nie otworzył. Zamknij inne aplikacje, które go używają, lub wybierz obraz z kodem.
 - Brak zgody na użycie aparatu. Zezwól na nią w ustawieniach Androida lub wybierz obraz z kodem.
-- Na obrazie nie znaleziono kodu QR. Wybierz wyraźniejszy.
+- Nie udało się odczytać kodu QR z tego pliku. Wybierz wyraźny obraz albo pokaż kod aparatowi.
 - Ten kod jest z innego zestawu. Pokazuj kody z jednego zestawu.
 - To urządzenie nie ma aparatu. Otwórz obraz kodu lub plik.
 - Żadna aplikacja tutaj nie otworzy tego linku. Skopiuj adres i otwórz go gdzie indziej.

@@ -153,7 +153,7 @@ Bir VPN’i kapattınız ama siteler açılmıyor mu? Bu bilgisayardaki ayarlar�
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>İnternet çalışıyor ama bu ağ denediğimiz her şeyi engelliyor.</summary>
+<summary>İnternet çalışıyor ama bu ağ denediğimiz her şeyi engelliyor. En çok başka bir ağ işe yarar.</summary>
 
 **Hangi ağ?**
 
@@ -167,7 +167,7 @@ Bir VPN’i kapattınız ama siteler açılmıyor mu? Bu bilgisayardaki ayarlar�
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>Ağ var ama internet yanıt vermiyor.</summary>
+<summary>Ağ var ama internet yanıt vermiyor. Yönlendiriciyi veya bakiyenizi kontrol edin ya da başka bir ağ seçin.</summary>
 
 İnternet yok. Wi-Fi’yi, mobil veriyi veya bakiyenizi denetleyip yeniden deneyin.<br>[Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
 
@@ -176,7 +176,7 @@ Bir VPN’i kapattınız ama siteler açılmıyor mu? Bu bilgisayardaki ayarlar�
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>Bu ülkedeki hiçbir sunucu şu an yanıt vermiyor.</summary>
+<summary>Bu ülkedeki hiçbir sunucu şu an yanıt vermiyor. Daha sonra deneyin veya “Diğer yollar” altından “En hızlı ülkeyi kullan”ı seçin.</summary>
 
 En hızlı ülkeyi kullan<br>[Ülke seçin](choose-country.tr.md)
 
@@ -194,7 +194,7 @@ VPN ayarlarını aç<br>[Herhangi bir VPN nasıl kapatılır veya kaldırılır]
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>Android, bağlanmak için izninizi bekliyor.</summary>
+<summary>Android, VPN için izninizi bekliyor. Açılan pencerede onaylayın.</summary>
 
 Android VPN iznini almadı. Düğmeye yeniden dokunup Android penceresinde izin verin.<br>[Workbench VPN Android’de hangi izinleri ister?](android-permissions.tr.md)
 

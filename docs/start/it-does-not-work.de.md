@@ -153,7 +153,7 @@ Lesen Sie, [wie Sie sie sicher öffnen](../program/download-warnings.md#if-your-
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>Das Internet geht, aber dieses Netz sperrt alles, was wir versucht haben.</summary>
+<summary>Das Internet geht, aber dieses Netz sperrt alles, was wir versucht haben. Am besten hilft ein anderes Netz.</summary>
 
 **Welches Netz?**
 
@@ -167,7 +167,7 @@ Lesen Sie, [wie Sie sie sicher öffnen](../program/download-warnings.md#if-your-
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>Das Netz ist da, aber das Internet antwortet nicht.</summary>
+<summary>Das Netz ist da, aber das Internet antwortet nicht. Prüfen Sie Router oder Guthaben oder nehmen Sie ein anderes Netz.</summary>
 
 Kein Internet. Prüfen Sie WLAN, mobile Daten oder Guthaben und versuchen Sie es erneut.<br>[Verbunden, aber nichts öffnet sich](connected-but-nothing-opens.de.md)
 
@@ -176,7 +176,7 @@ Kein Internet. Prüfen Sie WLAN, mobile Daten oder Guthaben und versuchen Sie es
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>Kein Server in diesem Land antwortet gerade.</summary>
+<summary>Kein Server in diesem Land antwortet gerade. Versuchen Sie es später oder wählen Sie unter „Weitere Wege“ „Schnellstes Land nehmen“.</summary>
 
 Schnellstes Land nehmen<br>[Ein Land auswählen](choose-country.de.md)
 
@@ -194,7 +194,7 @@ VPN-Einstellungen öffnen<br>[Beliebiges VPN ausschalten oder entfernen](turn-of
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>Android braucht Ihre Erlaubnis für die Verbindung.</summary>
+<summary>Android braucht Ihre Erlaubnis für das VPN. Stimmen Sie in seinem Fenster zu.</summary>
 
 Android hat keine Erlaubnis für das VPN erhalten. Tippen Sie noch einmal auf die Schaltfläche und stimmen Sie im Fenster von Android zu.<br>[Welche Berechtigungen braucht Workbench VPN auf Android?](android-permissions.de.md)
 
@@ -265,7 +265,7 @@ Fotografieren Sie diesen Abschnitt jetzt. Ohne Internet können Sie ihn später 
 1. Tippen Sie auf **Prüfen**.
 2. Warten Sie ein paar Sekunden. Die App prüft das Internet, die Einstellungen des Handys, die Serverlisten und das VPN und sagt, was zuerst zu reparieren ist.
 3. Jede Zeile zeigt einen Status und, sofern die App helfen kann, eine Taste. Unten steht in einer kurzen Zeile, was zuerst zu tun ist.
-4. Wenn Sie dem Projekt schreiben möchten, tippen Sie auf **Bericht kopieren**. Der Text enthält keine Adressen, Netzwerknamen, Webseiten oder App-Namen.
+4. Wenn Sie dem Projekt schreiben möchten, tippen Sie auf **Bericht kopieren**. Der Text enthält keine Adressen, Netzwerknamen, Websites oder App-Namen.
 
 Wenn Sie Ihre Adresse verbergen oder doppelten Schutz verwenden, wird die direkte Netzwerkprüfung übersprungen, es sei denn, Sie stimmen ihr zu.
 

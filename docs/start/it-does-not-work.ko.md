@@ -153,7 +153,7 @@ VPN을 껐는데 사이트가 안 열리나요? 점검은 아무것도 바꾸거
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>인터넷은 연결됐지만 이 네트워크에서 모든 시도가 차단됐어요.</summary>
+<summary>인터넷은 연결됐지만 이 네트워크에서 모든 시도가 차단됐어요. 다른 네트워크를 쓰는 게 가장 좋아요.</summary>
 
 **어떤 네트워크인가요?**
 
@@ -167,7 +167,7 @@ VPN을 껐는데 사이트가 안 열리나요? 점검은 아무것도 바꾸거
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>네트워크는 연결됐지만 인터넷이 응답하지 않아요.</summary>
+<summary>네트워크는 연결됐지만 인터넷이 응답하지 않아요. 공유기나 잔액을 확인하거나 다른 네트워크를 선택하세요.</summary>
 
 인터넷에 연결되지 않았어요. Wi-Fi, 모바일 데이터, 잔액을 확인하고 다시 시도하세요.<br>[연결됐는데 아무것도 열리지 않을 때](connected-but-nothing-opens.ko.md)
 
@@ -176,7 +176,7 @@ VPN을 껐는데 사이트가 안 열리나요? 점검은 아무것도 바꾸거
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>현재 이 국가의 서버가 응답하지 않아요.</summary>
+<summary>현재 이 국가의 서버가 응답하지 않아요. 나중에 다시 시도하거나 ‘다른 방법’의 ‘가장 빠른 국가 선택’을 고르세요.</summary>
 
 가장 빠른 국가 선택<br>[국가 선택](choose-country.ko.md)
 
@@ -194,7 +194,7 @@ VPN 설정 열기<br>[모든 VPN 끄기 또는 삭제하기](turn-off-vpn.ko.md)
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>연결하려면 Android 권한이 필요해요.</summary>
+<summary>VPN을 쓰려면 Android 권한이 필요해요. Android 창에서 허용하세요.</summary>
 
 Android에서 VPN 권한을 받지 못했어요. 버튼을 다시 누르고 Android 창에서 허용하세요.<br>[Android에서 Workbench VPN은 어떤 권한이 필요한가요?](android-permissions.ko.md)
 

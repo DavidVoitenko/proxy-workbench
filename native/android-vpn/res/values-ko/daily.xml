@@ -69,12 +69,14 @@
     <string name="daily_use_erase_ask">모든 날짜의 사용량을 지울까요?</string>
     <string name="daily_use_limit">내 한도</string>
     <string name="daily_use_own">한도 알림 받기</string>
+    <string name="daily_use_own_hint">월 한도의 80퍼센트와 100퍼센트에서 알려 줘요. 앱이 연결을 끄지는 않아요.</string>
     <string name="daily_use_state">이번 달 사용량: %2$s 중 %1$s</string>
     <string name="daily_use_of">한도: %2$s 중 %1$s 사용</string>
     <string name="daily_use_typed">한도 (GB, 0.1 이상)</string>
     <string name="daily_use_mobile_only">모바일 데이터만 계산</string>
     <string name="daily_use_everything">Wi-Fi도 계산</string>
     <string name="daily_use_start">월 시작일</string>
+    <string name="daily_use_near">한도의 80퍼센트를 사용했어요</string>
     <string name="daily_use_full">설정한 한도를 다 썼어요</string>
     <string name="daily_use_goes_on">연결은 계속 유지돼요.</string>
 </resources>
