@@ -111,6 +111,7 @@ class CountryProxyJumpTests(unittest.TestCase):
         self.snapshot_state = 'ready'
         self.force_empty_results = False
         self.force_counts_all = None
+        self.only_old = False
         self.stub = ub_base.Stub()
         self.stub.state['capabilities'] = dict(device=True)
         self.stub.state['options'] = dict(
@@ -203,6 +204,8 @@ class CountryProxyJumpTests(unittest.TestCase):
             if self.force_counts_all is not None:
                 payload['counts']['all'] = self.force_counts_all
                 payload['counts']['fresh'] = self.force_counts_all
+            if self.only_old:
+                payload['counts'].update(all=3, stale=3)
             return route.fulfill(json=payload)
         if parsed.path == '/api/start':
             body = request.post_data_json or {}
@@ -338,6 +341,14 @@ class CountryProxyJumpTests(unittest.TestCase):
         self.expect(offer).not_to_contain_text('No proxies yet (Netherlands)')
         self.expect(offer.get_by_role('button', name='Start search (Netherlands)')).to_have_count(0)
         self.expect(offer.get_by_role('button', name='Show all again')).to_be_visible()
+
+    def test_simple_mode_offers_the_search_where_a_country_has_only_old_results(self):
+        page = self._new_desktop_page(advanced=False)
+        self.only_old = True
+        self._open_countries(page)
+        page.locator('.ob-country-proxies[data-country-proxies="JP"]').click()
+        offer = page.locator('#shell-list .shell-state-slot')
+        self.expect(offer.get_by_role('button', name='Start search (Japan)')).to_be_visible()
 
     def test_broken_snapshot_does_not_offer_country_search(self):
         page = self._new_desktop_page(advanced=False)

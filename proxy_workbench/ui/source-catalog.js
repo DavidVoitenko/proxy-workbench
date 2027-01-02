@@ -209,6 +209,7 @@ async function loadCatalogDetail(sourceId) {
   node.hidden = false;
   try {
     const row = await api('/api/source-catalog/' + encodeURIComponent(sourceId));
+    if (catalogDetailId !== sourceId) return;       // Closed, or another source was opened meanwhile.
     const runtime = row.runtime || {};
     const termsHref = safeCatalogUrl(row.terms_url);
     const evidence = Object.entries(row.evidence || {}).map(([key, value]) =>
@@ -248,7 +249,7 @@ async function loadCatalogDetail(sourceId) {
     if (closeBtn) closeBtn.onclick = () => { node.hidden = true; catalogDetailId = null; };
     applyI18n(node);
   } catch (error) {
-    node.innerHTML = `<p class="catalog-err">${esc(error.message)}</p>`;
+    if (catalogDetailId === sourceId) node.innerHTML = `<p class="catalog-err">${esc(error.message)}</p>`;
   }
 }
 

@@ -2180,7 +2180,7 @@ export default {
     'cat.scopeShared': 'shared',
     'pool.minimum': 'Minimum',
     'imp.proxy': 'Address',
-    'error.fileTooLarge': 'The file is larger than 32 MB.',
+    'error.fileTooLarge': 'The file is larger than 20 MB.',
     'gateway.restarted': 'The rotating proxy was restarted with it.',
     // Pools, schedules, jobs: what is in service and what is not.
     'pool.unit.endpoint': 'addresses',

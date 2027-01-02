@@ -499,6 +499,7 @@ async function start(action, selection=null) {
       value.protocol = $('result-protocol') ? $('result-protocol').value : 'all';
       value.max_latency = Number($('result-max-latency') ? $('result-max-latency').value : 0) || 0;
       value.countries = $('result-country') ? $('result-country').value : '';
+      if ($('result-collection')?.value) value.collection = $('result-collection').value;     // The list on the screen.
       if (value.countries) Object.assign(request, resultState.countryRules);
       request.q = $('result-search') ? $('result-search').value.trim() : '';
       request.quick = activeQuickFilter();
@@ -554,7 +555,7 @@ function duration(seconds) {
   if (seconds == null) return '—';
   if (seconds < 60) return t('duration.lessThanMinute');
   if (seconds < 3600) return t('duration.minutes', {count:Math.ceil(seconds / 60)});
-  return t('duration.hours', {count:(seconds / 3600).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', {minimumFractionDigits:1, maximumFractionDigits:1})});
+  return t('duration.hours', {count:(seconds / 3600).toLocaleString(lang, {minimumFractionDigits:1, maximumFractionDigits:1})});
 }
 
 function anonymityCounts(report) {
@@ -766,5 +767,5 @@ function snapshotTime(value) {
   if (!Number.isFinite(timestamp) && typeof value === 'string') timestamp = Date.parse(value) / 1000;
   if (!Number.isFinite(timestamp)) return '—';
   const milliseconds = timestamp > 1e12 ? timestamp : timestamp * 1000;
-  return new Date(milliseconds).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US');
+  return new Date(milliseconds).toLocaleString(lang);
 }

@@ -119,22 +119,31 @@ if ($('reset-sources')) {
   };
 }
 
+async function loadListFile(file) {
+  if (!file) return;
+  if (file.size > 20_000_000) { toast(t('error.fileTooLarge'), true); return; }
+  let text;
+  try {
+    text = await file.text();
+  } catch (error) {       // Deleted or changed after it was chosen, or on a disk that is gone.
+    toast(error.message, true);
+    return;
+  }
+  if ($('proxies')) $('proxies').value = text;
+  updateCodeEditors();
+  const lineCount = text.split('\n').filter(l => l.trim()).length;
+  toast(t('toast.listLoaded') + ` (${fmt(lineCount)})`);
+  const zone = document.querySelector('.file-drop');
+  if (zone) {
+    zone.classList.add('file-loaded');
+    setTimeout(() => zone.classList.remove('file-loaded'), 1200);
+  }
+}
+
 if ($('import-file')) {
   $('import-file').onchange = async event => {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
-    if (file.size > 20_000_000) { toast(t('error.fileTooLarge'), true); return; }
-    const text = await file.text();
-    if ($('proxies')) $('proxies').value = text;
-    updateCodeEditors();
-    const lineCount = text.split('\n').filter(l => l.trim()).length;
-    toast(t('toast.listLoaded') + ` (${fmt(lineCount)})`);
-    const dropZone = document.querySelector('.file-drop');
-    if (dropZone) {
-      dropZone.classList.add('file-loaded');
-      setTimeout(() => dropZone.classList.remove('file-loaded'), 1200);
-    }
-    event.target.value = '';
+    await loadListFile(event.target.files?.[0]);
+    event.target.value = '';        // So that the same file can be chosen again, also after a refusal.
   };
 }
 
@@ -171,16 +180,7 @@ if (dropZone) {
     e.stopPropagation();
     dragCounter = 0;
     dropZone.classList.remove('drag-over');
-    const file = e.dataTransfer && e.dataTransfer.files[0];
-    if (!file) return;
-    if (file.size > 20_000_000) { toast(t('error.fileTooLarge'), true); return; }
-    const text = await file.text();
-    $('proxies').value = text;
-    updateCodeEditors();
-    const lineCount = text.split('\n').filter(l => l.trim()).length;
-    toast(t('toast.listLoaded') + ` (${fmt(lineCount)})`);
-    dropZone.classList.add('file-loaded');
-    setTimeout(() => dropZone.classList.remove('file-loaded'), 1200);
+    await loadListFile(e.dataTransfer?.files[0]);
   });
 }
 

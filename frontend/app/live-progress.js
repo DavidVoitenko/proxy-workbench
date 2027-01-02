@@ -240,8 +240,9 @@ function renderState(value) {
     const gatewayPort = separator > 0 ? rawAddress.slice(separator + 1) : '';
     if (gatewayHost.startsWith('[') && gatewayHost.endsWith(']')) gatewayHost = gatewayHost.slice(1, -1);
     let tgUrl = `tg://socks?server=${encodeURIComponent(gatewayHost)}&port=${encodeURIComponent(gatewayPort)}`;
-    if (value.gateway.mobile_ready && value.gateway.username) {
-      tgUrl += `&username=${encodeURIComponent(value.gateway.username)}&password=${encodeURIComponent(value.gateway.password || '')}`;
+    // Telegram knows these two names. The port asks for the password on this computer too.
+    if (value.gateway.username) {
+      tgUrl += `&user=${encodeURIComponent(value.gateway.username)}&pass=${encodeURIComponent(value.gateway.password || '')}`;
     }
     if ($('telegram-gateway')) $('telegram-gateway').href = tgUrl;
     const gatewayStats = $('gateway-stats');

@@ -686,14 +686,12 @@ function setupGatewayBindingListeners() {
         restarted: result.restarted ? ' — ' + t('gateway.restarted') : '',
         rows: applied ? ' — ' + t('gwb.rows', {count: fmt(applied.rows)}) : ''
       }) + (result.empty ? ' — ' + t('gwb.empty') : ''));
-      const note = $('gwb-note');
-      if (note) {
-        note.textContent = result.empty
-          ? t('gwb.emptyNote')
-          : applied ? t('gwb.appliedNote', {rows: fmt(applied.rows)}) : t('gwb.applied');
-      }
       await poll();
       await loadGatewayOptions();
+      const note = $('gwb-note');       // After the options: they write their own line there.
+      if (note && applied) {
+        note.textContent = result.empty ? t('gwb.emptyNote') : t('gwb.appliedNote', {rows: fmt(applied.rows)});
+      }
     } catch (error) {
       toast(error.message, true);
     } finally {

@@ -866,7 +866,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const otherFiltered = Boolean(query.collection) || Object.keys(resultFilterDefaults).some(
         key => key !== 'min_success' && key !== 'country' && (query[key] ?? '') !== resultFilterDefaults[key]
       );
-      const countryEmpty = Boolean(countryCode) && !otherFiltered && resultState.view === 'fresh' && !(data?.counts?.all > 0);
+      const countryEmpty = Boolean(countryCode) && !otherFiltered && resultState.view === 'fresh' && !(data?.counts?.fresh > 0);
       const countryLabel = countryEmpty ? (countryText(countryCode) || countryCode) : '';
       const fallbackDesc = filtered ? (errText || t('shell.emptyDesc')) : t('shell.emptyDesc');
       if (globalThis.PWKit?.createStateCard) {

@@ -12,12 +12,13 @@ function humanWhen(stamp) {
   if (!stamp) return '';
   const at = Number(stamp) * 1000;
   if (!isFinite(at) || at <= 0) return '';
-  const diff = Math.max(0, Date.now() - at);
+  // Ahead too: the next run of a schedule, the last day of a key.
+  const away = at - Date.now(), size = Math.abs(away);
   const minute = 60000, hour = 3600000, day = 86400000;
-  if (diff < minute) return t('keys.usedAgo', {when: '< 1 min'});
-  if (diff < hour) return t('keys.usedAgo', {when: Math.floor(diff / minute) + ' min'});
-  if (diff < day) return t('keys.usedAgo', {when: Math.floor(diff / hour) + ' h'});
-  return t('keys.usedAgo', {when: Math.floor(diff / day) + ' d'});
+  const [unit, length] = size >= day ? ['day', day] : size >= hour ? ['hour', hour] : ['minute', minute];
+  const when = size < minute ? new Intl.RelativeTimeFormat(lang, {numeric: 'auto'}).format(0, 'second')
+    : new Intl.RelativeTimeFormat(lang, {style: 'short'}).format(Math.trunc(away / length), unit);
+  return t('keys.usedAgo', {when});
 }
 
 if ($('clear-data')) $('clear-data').onclick = clearLocalData;
@@ -188,9 +189,7 @@ function syncScanToResults(sourceId) {
     if (sourceId === 'countries' || !sourceId) {
       if ($('countries') && $('result-country')) {
         $('result-country').value = $('countries').value;
-        if (typeof countriesComboboxInstance !== 'undefined' && countriesComboboxInstance) {
-          countriesComboboxInstance.syncFromInput();
-        }
+        resultCountryComboboxInstance?.syncFromInput();
       }
     }
     if (sourceId === 'top' || !sourceId) {
@@ -321,6 +320,7 @@ function updateLineCounts() {
       if (mod10 >= 2 && mod10 <= 4) return `${c} строки`;
       return `${c} строк`;
     }
+    if (lang !== 'en') return `${c} ${t('sources.lines')}`;
     return c === 1 ? '1 line' : `${c} lines`;
   };
   const dZones = $('dnsbl-zones');
