@@ -64,6 +64,8 @@ class NetworksPageTests(unittest.TestCase):
                 self.assertEqual(set(own['operators']), expected_ops)
                 self.assertEqual(set(own['regions']), set(field_report.REGIONS))
                 self.assertEqual(set(own['methods']), set(field_report.METHODS))
+        for op_id, name in data['ru']['operators'].items():
+            self.assertNotIn('(formerly ', name, op_id)
 
         for name, expected_lang in (('networks.html', 'en'), ('networks.ru.html', 'ru')):
             fields = front_matter(DOCS / 'pages' / name)
@@ -111,6 +113,8 @@ class NetworksPageTests(unittest.TestCase):
         for name in order:                      # A press that has never been made would look like a closed network.
             for app in ('computer-with-core', 'phone'):
                 self.assertLessEqual(set(cases), set(table['presses'][name][app]), (name, app))
+        self.assertIn('all.opens != "no" and', include)
+        self.assertNotIn('all.opens == "yes" and', include)
 
     def test_networks_js_empty_state(self):
         data = load(DOCS / '_data' / 'networks.yml')['en']
