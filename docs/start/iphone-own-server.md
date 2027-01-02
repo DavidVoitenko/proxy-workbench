@@ -89,6 +89,7 @@ On each Apple device, open **Settings → General → VPN & Device Management** 
 ## If it did not work
 
 - **The VPN stays on connecting.** Check that UDP ports 500 and 4500 are open in your hosting panel. If the network filters IKEv2, switch to a disguised protocol in [Your iPhone: one way that fits](iphone.md).
+- **The VPN connects, but no site opens: after a restart of the server, or from the beginning on a server with ufw or Docker.** Versions up to 4.7.0 set the server up without this. Run the `install` command from step 1 once more with the same address. Your devices and their profiles stay as they are.
 - **Let's Encrypt fails.** Make sure your domain points to the server IP address and TCP port 80 is free and open. Otherwise use `--cert ca`.
 - **The downloaded profile disappeared.** Install it in **Safari** and within 8 minutes open **Settings → Profile Downloaded**.
 

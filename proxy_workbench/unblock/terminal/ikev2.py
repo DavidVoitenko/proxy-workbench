@@ -115,6 +115,9 @@ def handle(args):
             result = client.job('ikev2.status')
             ok = bool(result.get('active') and result.get('listening'))
             msg = tr('Сервер IKEv2 работает.', 'The IKEv2 server works.') if ok else tr('Сервер IKEv2 не запущен.', 'The IKEv2 server is not running.')
+            if ok and result.get('firewall') is False:
+                msg = tr('Сервер IKEv2 запущен, но на нём не хватает правил файрвола, и сайты могут не открываться. Ещё раз выполните ikev2 install.',
+                         'The IKEv2 server runs, but some of its firewall rules are missing, and sites may not open. Run ikev2 install once more.')
             return client.show(result, msg)
 
         if args.what == 'devices':
