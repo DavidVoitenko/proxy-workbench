@@ -75,8 +75,8 @@ layout: base
                 {% include link.html path="start/extension" %}<a class="button quiet" href="{{ url }}">{{ front.names[lang]["vpn.extension"][0] | default: "Browser extension" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
               {%- if since_48 %}
               <p>{{ p.linux.packages_text | default: "On Debian, Ubuntu, Mint and Kali take the .deb file, on Fedora and openSUSE the .rpm file. Open it with a double click: the app gets its place in the menu and can be removed like any other." }}</p>
-              <p class="actions"><a class="button quiet" href="{{ files }}proxy-workbench_{{ version }}_amd64.deb">.deb <small dir="ltr">x86-64</small></a>
-                <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-1.x86_64.rpm">.rpm <small dir="ltr">x86-64</small></a>
+              <p class="actions"><a class="button quiet" href="{{ files }}proxy-workbench_{{ version }}_amd64.deb"><bdi>.deb</bdi> <small dir="ltr">x86-64</small></a>
+                <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-1.x86_64.rpm"><bdi>.rpm</bdi> <small dir="ltr">x86-64</small></a>
                 <a href="{{ files }}proxy-workbench_{{ version }}_arm64.deb"><bdi>.deb ARM64</bdi></a>
                 <a href="{{ files }}proxy-workbench-{{ version }}-1.aarch64.rpm"><bdi>.rpm ARM64</bdi></a></p>
               {%- endif %}

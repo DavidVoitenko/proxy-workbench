@@ -317,7 +317,16 @@ class SiteSources(unittest.TestCase):
         for arch in ('x86_64', 'arm64'):
             for name in linux_packages('VERSION', arch):
                 self.assertEqual(page.count('{{ files }}' + name.replace('VERSION', '{{ version }}')), 1)
+        # In a page from right to left the dot of a bare ".deb" jumps to its end.
+        self.assertEqual(re.findall(r'>\.(?:deb|rpm)[ <]', page.replace('<bdi>.', '')), [])
         self.assertIn("windows: ['arm', 'windows-x64', 'windows-arm']", page)
+
+    def test_the_steps_name_the_buttons_of_the_installer_in_the_language_of_the_page(self):
+        """Since 4.8.0 Setup speaks the language of Windows. Before, each page said that it is in English."""
+        for code, data in self.languages.items():
+            steps = data['download']['check']['open']['windows']
+            with self.subTest(language=code):
+                self.assertEqual('**Next**' in steps, code == 'en')
 
     def test_checksums_belong_to_the_published_files(self):
         """A new version makes the old list invisible, a list of the current version is complete."""

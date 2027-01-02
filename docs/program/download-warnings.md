@@ -65,7 +65,7 @@ For a ZIP, [extract the whole folder](../start/free-vpn-windows.md#how-to-run-th
 
 1. If SmartScreen says “Windows protected your PC”, click **More info** and check the file name.
 2. Choose **Run anyway** only if the checksum matches, you trust the source and the warning is about an unrecognised app or unknown publisher. If Windows names a threat, [stop here](#if-something-is-wrong).
-3. Keep the suggested folder. Click **Next**, then **Install** and **Finish**. Installation under your own account needs no administrator password. The app opens in your browser. You can find it again in the Start menu under Proxy Workbench.
+3. Keep the suggested folder. Click **Next**, then **Install** and **Finish**. Since 4.8.0, Setup speaks the language of your Windows, and the buttons are named in it. Installation under your own account needs no administrator password. The app opens in your browser. You can find it again in the Start menu under Proxy Workbench.
 
 There is no such button, and Windows mentions Smart App Control? This protection does not let programs without a signature in. Do not turn it off for us. Use another computer or an [Android phone](../start/phone-android.md).
 

@@ -397,7 +397,7 @@ download:
       sums: "Checksums of {version}"
     open:
       title: "Open it"
-      windows: "Start the file. In the blue window choose **More info**, then **Run anyway**. In the installer press **Next**, **Install** and **Finish**. The app opens as a page in your browser. Later you find it in the Start menu. No **Run anyway** button because of Smart App Control? See the link below."
+      windows: "Start the file. In the blue window choose **More info**, then **Run anyway**. The installer speaks the language of your Windows: press **Next**, **Install** and **Finish**. The app opens as a page in your browser. Later you find it in the Start menu. No **Run anyway** button because of Smart App Control? See the link below."
       mac: "Open the downloaded image and drag Proxy Workbench to **Applications**. Open it from there. In the warning press **Done**, not **Move to Trash**. Then open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**. On macOS 14 or earlier press **Cancel** instead, then hold Control, click the app and choose **Open**. It is the Mac that asks for your password. The app does not see it."
       android: "Open the downloaded .apk. When asked, allow the browser to install apps, install Workbench VPN, then turn that permission off again. If the phone calls the file a virus, stop."
       linux: "Allow the AppImage to run in its file properties, then open it. The app opens as a page in your browser."
