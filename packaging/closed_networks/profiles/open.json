@@ -1,0 +1,11 @@
+{
+  "id": "open",
+  "title": "Nothing is closed. The control: every server and every site has to work here.",
+  "settings": {
+    "hops_behind": 8
+  },
+  "sources": {
+    "all": "No rule."
+  },
+  "simplified": []
+}

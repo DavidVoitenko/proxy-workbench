@@ -325,6 +325,9 @@ download:
     portable: "Portatile"
     portable_text: "Lo ZIP non va installato: estrailo in una cartella tutta sua."
     arm: "Su Windows 11 per Arm l’app usa l’emulazione x64 e scarica il modulo di rete per Arm alla prima connessione. Questa versione non funziona su Windows 10 per Arm."
+    arm_installer: "Programma di installazione per ARM"
+    arm_portable: "Portatile per ARM"
+    arm_text: "Hai un portatile con processore ARM, ad esempio Snapdragon? Scegli il file per ARM. Non sei sicuro? Apri **Impostazioni → Sistema → Informazioni sul sistema → Tipo di sistema**. Anche il file normale funziona su Windows 11 per ARM."
   mac:
     heading: "Mac"
     text: "Non sai quale scegliere? Apri il menu Apple e vai su **Informazioni su questo Mac**. Se leggi **Chip: Apple M…**, scegli il primo file. Se leggi **Processore: Intel**, scegli il secondo. Serve macOS 11 o successivo."
@@ -336,6 +339,7 @@ download:
     appimage: "AppImage per x86_64"
     appimage_arm: "AppImage per ARM64"
     wheel: "Pacchetto Python"
+    packages_text: "Su Debian, Ubuntu, Mint e Kali prendi il file .deb, su Fedora e openSUSE il file .rpm. Aprilo con un doppio clic: l’app compare nel menu e si può rimuovere come qualsiasi altra."
     wheel_text: "Al pacchetto serve Python 3.11 o una versione più recente. Installalo in un ambiente virtuale, poi avvia `proxy-workbench`."
     setup: "Comandi per l’installazione"
     setup_path: manual
@@ -377,6 +381,7 @@ download:
       differs: "Non aprire questo file. La sua somma di controllo non è tra quelle dei file della {version}. Eliminalo e scaricalo di nuovo. Se è ancora diversa, scrivici su GitHub."
       failed: "La pagina non è riuscita a leggere questo file. Controllalo a mano, come spiegato qui sotto."
       proof: "Se coincide, nessuno ha modificato il file nel tragitto fino a te. Questo non conferma chi è l’editore."
+      defender: "Microsoft Defender ha controllato tutti i {n} file di questa versione il {date} e non ha trovato nulla. Un solo antivirus può lasciarsi sfuggire qualcosa, quindi confronta anche la checksum."
     hand:
       title: "Controllalo a mano"
       steps:
@@ -386,7 +391,7 @@ download:
       sums: "Somme di controllo della {version}"
     open:
       title: "Aprilo"
-      windows: "Avvia il file. Nella finestra blu premi **Ulteriori informazioni**, poi **Esegui comunque**. Il programma di installazione è in inglese: premi **Next**, **Install** e **Finish**. L’app si apre come una pagina nel browser. Poi la trovi nel menu Start. Non compare il pulsante **Esegui comunque** per via del Controllo app intelligente? Apri il link qui sotto."
+      windows: "Avvia il file. Nella finestra blu premi **Ulteriori informazioni**, poi **Esegui comunque**. Il programma di installazione usa la lingua del tuo Windows: premi **Avanti**, **Installa** e **Fine**. L’app si apre come una pagina nel browser. Poi la trovi nel menu Start. Non compare il pulsante **Esegui comunque** per via del Controllo app intelligente? Apri il link qui sotto."
       mac: "Apri l’immagine scaricata e trascina Proxy Workbench in **Applicazioni**. Avvia l’app da lì. Nell’avviso premi **Fine**, non **Sposta nel Cestino**. Poi apri **Impostazioni di Sistema → Privacy e sicurezza**, scorri verso il basso e premi **Apri comunque**. Con macOS 14 o una versione precedente premi invece **Annulla**, poi fai clic sull’app tenendo premuto Ctrl e scegli **Apri**. La password te la chiede il Mac: l’app non la vede."
       android: "Apri il file .apk scaricato. Quando te lo chiede, consenti al browser di installare app, installa Workbench VPN e poi togli di nuovo quel permesso. Se il telefono segnala il file come virus, fermati."
       linux: "Nelle proprietà del file AppImage consenti l’esecuzione, poi aprilo. L’app si apre come una pagina nel browser."

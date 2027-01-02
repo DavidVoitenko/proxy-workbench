@@ -1059,8 +1059,8 @@ func (p *pilot) wait() (asked bool) {
 		case <-hung:
 			return false
 		case row := <-p.exits:
-			if p.hear(row); p.leave {
-				return false // sites would see the phone behind that node, or nobody can tell
+			if p.hear(row); p.leave || p.opened() {
+				return false // sites would see the phone behind that node, or nobody can tell. Or proven() has what it waits for
 			}
 		case row := <-p.rings:
 			p.picked(row)

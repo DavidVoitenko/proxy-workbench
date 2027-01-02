@@ -133,19 +133,28 @@
   }
 
   async function load() {
-    const response = await fetch(link ? link.dataset.file : document.querySelector('#report-file').href,
-      { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(8000) });
-    if (!response.ok) throw Error();
-    // Apply the publisher's size limit to the decoded stream, including chunked replies.
-    let remaining = 1000000;
-    const limited = response.body.pipeThrough(new TransformStream({
-      transform(chunk, controller) {
-        remaining -= chunk.byteLength;
-        if (remaining < 0) throw Error();
-        controller.enqueue(chunk);
-      },
-    }));
-    const report = await new Response(limited).json();
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
+    let report;
+    try {
+      const options = { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' };
+      if (controller) options.signal = controller.signal;
+      const response = await fetch(link ? link.dataset.file : document.querySelector('#report-file').href, options);
+      if (response.status !== 200 || !response.body) throw Error();
+      // Apply the publisher's size limit to the decoded stream, including chunked replies.
+      let remaining = 1000000;
+      const limited = response.body.pipeThrough(new TransformStream({
+        transform(chunk, streamController) {
+          remaining -= chunk.byteLength;
+          if (remaining < 0) throw Error();
+          streamController.enqueue(chunk);
+        },
+      }));
+      report = await new Response(limited).json();
+    } finally {
+      if (timer !== null) clearTimeout(timer);
+      if (controller) controller.abort();
+    }
     if (report?.schema !== 1 || !Array.isArray(report.rows) || report.rows.length > 400) throw Error();
     const row = report.rows.at(-1);
     const ts = timestamp(row?.t);
@@ -166,7 +175,12 @@
       put('forged', row.forged);
     }
     document.querySelector('.report-totals').hidden = !document.querySelector('.report-totals div:not([hidden])');
-    lifeChart(row.life, (ts - timestamp(report.rows[0].t)) / 3600000);
+    let firstTs = NaN;
+    for (const item of report.rows) {
+      const at = timestamp(item?.t);
+      if (Number.isFinite(at)) { firstTs = at; break; }
+    }
+    lifeChart(row.life, Number.isFinite(firstTs) ? (ts - firstTs) / 3600000 : 0);
     dailyChart(report.rows, now);
     for (const service of ['chatgpt', 'claude', 'gemini', 'copilot', 'instagram', 'reddit', 'google_search']) {
       if (count(row.opens?.[service], 250)) {

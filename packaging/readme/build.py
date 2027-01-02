@@ -63,6 +63,7 @@ APP_WORDS = {'connect': 'connect', 'disconnect': 'disconnect', 'off': 'face_off'
 #: Strings of the README that the website has no place for or says in its own words.
 README_ONLY = ('badge', 'links', 'live', 'button', 'measure', 'verify', 'star', 'table', 'system', 'unsigned',
                'download', 'developers', 'contributing', 'license', 'works', 'help', 'folders')
+README_ONLY_KEYS = ('release.all',)
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
 #: Per-key link target refinements without altering @link tokens in translated YAML files.
@@ -328,7 +329,7 @@ def tied(text):
 def front(common, texts, version=PRODUCT_VERSION):
     """Everything the website takes from the README, as one JSON file for all languages."""
     english = texts['en']
-    keys = [key for key in english if key.partition('.')[0] not in README_ONLY]
+    keys = [key for key in english if key.partition('.')[0] not in README_ONLY and key not in README_ONLY_KEYS]
     pages = {}
     for code, own in texts.items():
         link, t = reader(code, own, english, common, version)

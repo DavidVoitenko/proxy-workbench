@@ -1,4 +1,5 @@
-"""What passes in this network: kinds of servers, their ports, the forms of the first bytes, a Tor bridge.
+"""What passes in this network: kinds of servers, their ports, whose network they stand in, the forms of the first bytes,
+a Tor bridge.
 
 A filter recognises a kind of traffic, not a single server. So the first test takes a few servers of every kind at
 once, and after that most of the time goes to the kinds that came through. What was learned stays on this computer
@@ -13,6 +14,7 @@ from collections import Counter
 from contextlib import suppress
 import time
 
+from ..nodes import hosting
 from ..nodes.model import UnblockError
 
 
@@ -61,6 +63,23 @@ def _rows(value):
     """Counts [good, all] by name. A damaged file is an empty one."""
     return {name: [good, total] for name, (good, total) in value.items()
             if type(good) is int and type(total) is int and 0 <= good <= total} if type(value) is dict else {}
+
+
+def judged(results, cut, opened):
+    """(company, outcome) of the servers of a look that say something. `cut` and `opened` are keys.
+
+    An answer is no page. A filter that stops a connection after the first kilobytes lets the answer through, so a server
+    that answered and was not looked at any further is left out.
+    """
+    rows = []
+    for row in results:
+        if getattr(row, 'code', None) in ('not_checked', 'invalid') or row.node.source != 'public':
+            continue
+        outcome = (hosting.SILENT if not row.ok else hosting.FROZEN if row.node.key in cut
+                   else hosting.OPENED if row.node.key in opened else None)
+        if outcome is not None:
+            rows.append((hosting.number(row.node.name), outcome))
+    return rows
 
 
 class Passing:
@@ -137,6 +156,28 @@ class Passing:
                     table[name] = [round(good / 2), max(round(good / 2), total // 2)]
         self.note(kinds=kinds, ports=ports)
 
+    def _hosted(self):
+        with suppress(TypeError, ValueError, OverflowError):
+            return hosting.clean(self._saved().get('hosts'), time.time())
+        return {}
+
+    def companies(self):
+        """Where a search begins, and what is known there about hosting companies. `hosted` wants it back."""
+        return self._service.place(), self._hosted()
+
+    def hosted(self, looked, before):
+        """A search so far by the company behind each server, counted again from its beginning. `looked` comes from `judged`."""
+        place, known = before
+        if place != self._service.place() or not any(network is not None for network, _ in looked):
+            return
+        if (found := hosting.learn(known, looked, time.time())) != self._hosted():
+            self.note(hosts={str(network): row for network, row in found.items()})
+
+    def passes(self, nodes):
+        """Keys of those whose company passes here."""
+        known, now = self._hosted(), time.time()
+        return {node.key for node in nodes if known and hosting.worth(known, hosting.number(node.name), now) >= hosting.PASSES}
+
     def recognised(self):
         """Whether servers without a disguise are recognised here: True, False, or None when nobody can tell yet."""
         kinds = self._counts('kinds')
@@ -170,8 +211,10 @@ class Passing:
     def order(self, nodes):
         """Servers of the better kinds more often and earlier, but never one kind alone: its servers may be dead.
 
-        Within one kind the given order stays. Where the shape gives servers away, those without a disguise go last.
+        Within one kind the given order stays, but servers of a company that is closed here come later. Where the shape
+        gives servers away, those without a disguise go last.
         """
+        nodes = hosting.order(nodes, lambda node: hosting.number(node.name), self._hosted(), time.time())
         worth, last, place, turn = self._worth(), self.recognised() is True, Counter(), []
         for number, node in enumerate(nodes):
             group = kind(node), _port(node)
@@ -184,7 +227,8 @@ class Passing:
 
         `chosen` by the person is among them, whatever its kind is. After this look `order` follows what was learned.
         """
-        nodes = [*chosen, *(node for node in self.order(nodes) if node not in chosen)]
+        nodes = [*chosen, *hosting.front([node for node in self.order(nodes) if node not in chosen],
+                                         lambda node: hosting.number(node.name), self._hosted(), time.time(), FIRST // 4)]
         if sum(good for good, _ in self._counts('kinds').values()) >= 3:
             head = list(nodes[:FIRST])
             if len(nodes) > FIRST:

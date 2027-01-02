@@ -27,7 +27,15 @@
     "noCountry": "This country has no profile right now. Choose another country or try again later.",
     "noChoices": "There are no separate country profiles right now. You can still add the profile for all countries.",
     "about": "Proxy Workbench helps you set up a free VPN on iPhone in three steps.",
-    "description": "Set up a free VPN on your iPhone with Proxy Workbench. Tap Start for the app, a choice of countries and a profile that switches servers automatically."
+    "description": "Set up a free VPN on your iPhone with Proxy Workbench. Tap Start for the app, a choice of countries and a profile that switches servers automatically.",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "ru": {
     "title": "Proxy Workbench: бесплатный VPN на iPhone",
@@ -57,6 +65,14 @@
     "noCountry": "Для этой страны сейчас нет профиля. Выберите другую страну или попробуйте позже.",
     "noChoices": "Отдельных профилей по странам сейчас нет. Можно добавить общий профиль для всех стран.",
     "about": "Proxy Workbench поможет подключить бесплатный VPN на iPhone за три шага.",
-    "description": "Подключите бесплатный VPN на iPhone с Proxy Workbench. Нажмите «Старт», чтобы установить приложение, выбрать страну и добавить профиль, который сам меняет серверы."
+    "description": "Подключите бесплатный VPN на iPhone с Proxy Workbench. Нажмите «Старт», чтобы установить приложение, выбрать страну и добавить профиль, который сам меняет серверы.",
+    "statusTitle": "Работает ли сейчас?",
+    "statusOk": "Бесплатные серверы работают. {n} ответили {when}",
+    "statusWarn": "Работают, но сегодня их меньше",
+    "statusUnknown": "Свежих данных нет",
+    "statusOffline": "Возможно, GitHub закрыт в вашей сети. В программе проверка идёт иначе.",
+    "statusOld": "Последняя доступная проверка была {when}.",
+    "statusTop": "Больше всего серверов:",
+    "statusPage": "Подробно на сайте"
   }
 }
