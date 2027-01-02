@@ -3,7 +3,8 @@ name: Spare places, a check
 # A finished program updates itself while GitHub is closed: once from the spare places and once out of a file without
 # internet. The new version is the newest release of the project, the old one is built here. The key is made for this run,
 # the spare places are names that lead to the machine itself, and nothing is published. See packaging/native_checks/spare_update.py.
-# The phone has the same check in spare-check-phone.yml.
+# The phone has the same check in spare-check-phone.yml. macOS takes a program without a signature of Apple from the person only, so
+# there the check does by hand what the person does.
 on:
   workflow_dispatch:
   push:

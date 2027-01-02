@@ -269,7 +269,6 @@ class Desk:
 
     def by_hand(self, version, trial):
         """macOS takes a program without a signature of Apple from nobody but the person. So the file is opened, and the rest is a hand."""
-        from proxy_workbench.desktop.updates import self_update
         name = self.status()['file']
         file = Path(self.delivery.per_user_folders(Path.home(), os.environ)['cache']) / 'self-update' / name
         start, size = packed(trial)[name]
@@ -286,8 +285,7 @@ class Desk:
         subprocess.run(['ditto', str(room / bundle.name), str(bundle)], check=True, timeout=120)
         subprocess.run(['hdiutil', 'detach', '-force', str(room)], capture_output=True, timeout=60)
         self.start()
-        found = wait(lambda: self_update.word(self.data), 'new_version_silent', 120, 1)
-        require(found[0] == version, 'another_version', str(found))
+        require(self.status()['current'] == version, 'another_version', str(self.status()))
         say(f'After the drag version {version} answers')
 
     def install(self, version, trial):
