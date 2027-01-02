@@ -181,12 +181,25 @@ class Place:
             self.process.wait(30)
             self.process = None
 
+    def programs(self):
+        """Everything of ours that runs now, for the log."""
+        if SYSTEM == 'windows':
+            return run('powershell', '-NoProfile', '-Command', "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match "
+                       "'proxy-workbench|mihomo|core.exe' } | ForEach-Object { \"$($_.ProcessId) $($_.ParentProcessId) $($_.CommandLine)\" }",
+                       check=False).stdout[-1500:]
+        return '\n'.join(line for line in run('ps', '-axo', 'pid=,ppid=,command=').stdout.splitlines()
+                         if 'roxy-workbench' in line or 'roxy Workbench' in line or 'mihomo' in line)[-1500:]
+
     def clean(self):
         """A computer that has never seen the program."""
         self.leave()
         for folder in (self.data, self.home / '.cache/proxy-workbench', self.home / '.local/state/proxy-workbench',
                        self.home / 'Library/Caches/proxy-workbench', self.home / 'Library/Logs/proxy-workbench'):
-            wait(lambda: shutil.rmtree(folder, ignore_errors=True) or not folder.exists(), f'{folder} stays', 30)
+            try:
+                wait(lambda: shutil.rmtree(folder, ignore_errors=True) or not folder.exists(), f'{folder} stays', 30)
+            except Lost as exc:
+                raise Lost(f'{exc}: {[path.relative_to(folder).as_posix() for path in folder.rglob("*")][:12]}; programs: '
+                           + self.programs()) from None
 
 
 class Windows(Place):
@@ -387,7 +400,7 @@ def choices(place, new, version, files):
     report['new'] = place.version()
     page = place.start()
     after = person.see(page)
-    report['lost'] += ['after the update: ' + line for line in person.compare(before, after)]
+    report['lost'] += ['after the update: ' + line for line in person.lost(before, after)]
     if page.port != port:
         report['lost'].append(f'the page has another address ({port}, now {page.port}), so the browser forgets language and theme')
     place.quit()
@@ -407,10 +420,10 @@ def choices(place, new, version, files):
     page = place.start()
     back = person.see(page)
     place.quit()
-    report['lost'] += [f'back in {version}: ' + line for line in person.compare(known_to(before, later), back)]
+    report['lost'] += [f'back in {version}: ' + line for line in person.lost(known_to(before, later), back)]
     place.put(new)
     page = place.start()
-    report['lost'] += ['forward again: ' + line for line in person.compare(later, person.see(page))]
+    report['lost'] += ['forward again: ' + line for line in person.lost(later, person.see(page))]
     place.quit()
     return report
 
@@ -518,7 +531,7 @@ def own(place, _, version, files):
     report.update(seconds=round(time.monotonic() - began, 1), now=status['current'], updated=status['updated'])
     require(status['current'] == found['version'], f'it is still {status["current"]}: {status}')
     after = person.see(page)
-    report['lost'] += ['after the update by itself: ' + line for line in person.compare(before, after)]
+    report['lost'] += ['after the update by itself: ' + line for line in person.lost(before, after)]
     place.process = None
     place.quit()
     if place.login():

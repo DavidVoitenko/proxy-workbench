@@ -2259,5 +2259,18 @@
   "where_en": "How it works → Updates → Backup download places",
   "guide": "docs/start/without-internet.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "system-48-newer-copy",
+  "group": "Обновления",
+  "level": "simple",
+  "ru": "Открыть новую версию, пока работает старая",
+  "en": "Open a new version while the old one is running",
+  "what_ru": "Скачали новый файл и открыли его? Старая программа закроется, новая займёт её место и подключится снова. Запуск вместе с компьютером тоже перейдёт к новому файлу, даже если старый вы удалили.",
+  "what_en": "Downloaded the new file and opened it? The old app closes, the new one takes its place and connects again. Start at login moves to the new file as well, even if you have deleted the old one.",
+  "where": "Откройте скачанный файл новой версии",
+  "where_en": "Open the downloaded file of the new version",
+  "guide": "docs/program/old-versions.ru.md",
+  "guide_ok": true
  }
 ]

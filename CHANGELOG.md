@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Обновление вручную](docs/program/old-versions.ru.md).** Если открыть новую версию, пока работает старая, старая закроется, а новая займёт её место и подключится снова. Раньше открывалась страница старой версии. Запуск вместе с компьютером теперь переходит к новому файлу, даже если старый удалён. Вернуться на прошлую версию можно с теми же данными.
+- **[Updating by hand](docs/program/old-versions.md).** Open a new version while the old one is running: the old app closes, and the new one takes its place and connects again. It used to open the page of the old version. Start at login now moves to the new file, even if the old one was deleted. You can go back to an earlier version with the same data.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**

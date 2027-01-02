@@ -22,4 +22,12 @@ if [ "$RUNNER_OS" = Linux ]; then
   # A desktop has a key store that the login has opened.
   exec dbus-run-session -- bash -c 'printf upgrade | gnome-keyring-daemon --unlock --components=secrets > /dev/null; exec xvfb-run -a "$@"' - "${check[@]}" $versions
 fi
+if [ "$RUNNER_OS" = macOS ] && [ ! -e "$RUNNER_TEMP/upgrade.keychain-db" ]; then
+  # The login of a person opens his keychain. Here nobody has logged in, so the account gets one that is open.
+  security create-keychain -p upgrade "$RUNNER_TEMP/upgrade.keychain-db"
+  security set-keychain-settings "$RUNNER_TEMP/upgrade.keychain-db"
+  security unlock-keychain -p upgrade "$RUNNER_TEMP/upgrade.keychain-db"
+  security list-keychains -d user -s "$RUNNER_TEMP/upgrade.keychain-db"
+  security default-keychain -d user -s "$RUNNER_TEMP/upgrade.keychain-db"
+fi
 exec "${check[@]}" $versions

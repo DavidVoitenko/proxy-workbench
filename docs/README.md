@@ -66,6 +66,7 @@ Native clients, optional dependencies and system services have separate installa
 - [Подготовка перед поездкой](start/before-a-trip.ru.md) · [Prepare before a trip](start/before-a-trip.md)
 - [Настройки подключения к интернету](vpn/internet-connection.ru.md) · [Settings of the Internet connection](vpn/internet-connection.md)
 - [Автоматические обновления](program/auto-update.ru.md) · [Automatic updates](program/auto-update.md)
+- [Обновиться с прошлой версии и вернуться назад](program/old-versions.ru.md) · [Update from an older version, and go back](program/old-versions.md)
 
 ### Прокси и данные · Proxies and data
 

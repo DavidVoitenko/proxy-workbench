@@ -127,7 +127,7 @@ def looks_right(place, before, versions, lost, when):
         now = place.version()
         require(now in versions, f'it says {now!r}')
         page = place.start()
-        lost += [f'{when}: {line}' for line in person.compare(before, person.see(page))]
+        lost += [f'{when}: {line}' for line in person.lost(before, person.see(page))]
         place.quit()
         return now
     except (Lost, OSError, subprocess.SubprocessError) as exc:
@@ -231,7 +231,7 @@ def one(version, new, place, work):
         lost.append(f'whole: the updater gave up: {report["gave_up"]}')
     with suppress(Lost):
         page = place.page(seconds=30)
-        lost += [f'whole: {line}' for line in person.compare(before, person.see(page))]
+        lost += [f'whole: {line}' for line in person.lost(before, person.see(page))]
         place.quit()
     report['whole'] = looks_right(place, before, (target,), lost, 'whole')
 
@@ -275,7 +275,7 @@ def one(version, new, place, work):
             report['start_without_room'] = 'the page is there'
             with suppress(person.Refused, OSError):
                 page.act('save_options', tell_lost=True)
-            lost += [f'without room: {line}' for line in person.compare(before, person.see(page)) if 'tell_lost' not in line]
+            lost += [f'without room: {line}' for line in person.lost(before, person.see(page)) if 'tell_lost' not in line]
             place.quit()
         except Lost as exc:
             report['start_without_room'] = str(exc)[-400:]

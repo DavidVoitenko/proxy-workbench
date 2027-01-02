@@ -518,6 +518,11 @@ def see(page):
 
 # -- what is missing ---------------------------------------------------------
 
+def lost(before, after):
+    """The same as `compare` for two pictures of `see`, without the topics that the version of before did not have."""
+    return compare({topic: value for topic, value in before.items() if type(value) is not str}, after)
+
+
 def compare(before, after, path=''):
     """Lines about everything that was there before and is gone or different. New things are no loss."""
     if type(before) is dict and type(after) is dict:
@@ -546,9 +551,9 @@ def main(argv=None):
     one.add_argument('after', type=Path)
     args = parser.parse_args(argv)
     if args.what == 'compare':
-        lost = compare(*(json.loads(path.read_text(encoding='utf-8')) for path in (args.before, args.after)))
-        print('\n'.join(lost) or 'nothing is missing')
-        return bool(lost)
+        rows = lost(*(json.loads(path.read_text(encoding='utf-8')) for path in (args.before, args.after)))
+        print('\n'.join(rows) or 'nothing is missing')
+        return bool(rows)
     page = Page(args.port).open()
     if args.what == 'fill':
         for name, why in fill(page, real=not args.not_real).items():

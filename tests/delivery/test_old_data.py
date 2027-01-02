@@ -27,7 +27,7 @@ class OldData(unittest.TestCase):
             self.assertEqual(kept['version'], version)
             with folder.started(ROOT, work / 'data', work / 'home') as page:
                 seen = person.see(page)
-            self.assertEqual(person.compare(known(kept['seen']), seen), [], f'This is lost after an update from {version}')
+            self.assertEqual(person.lost(kept['seen'], seen), [], f'This is lost after an update from {version}')
             # A link that was sent to somebody must go on working, without a word from either side.
             self.assertEqual(person.compare(kept['friends'], folder.friends(ROOT, work / 'data', 'read', kept['at'])), [])
 
@@ -61,11 +61,6 @@ class Person(unittest.TestCase):
         self.assertFalse(seen['servers']['server Old VMess']['enabled'])
         self.assertTrue(seen['connection']['kill_switch'] and seen['connection']['hide_address'])
         self.assertTrue(any(type(row) is dict and row.get('favorite') for row in seen['results'].values()))
-
-
-def known(seen):
-    """Without the topics that the old version did not have."""
-    return {topic: value for topic, value in seen.items() if type(value) is not str}
 
 
 if __name__ == '__main__':
