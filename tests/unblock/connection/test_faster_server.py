@@ -232,6 +232,7 @@ class OfferTests(unittest.TestCase):
     def test_everybody_is_slow_or_the_site_is(self):
         for speeds in (dict(slow=500, other=600, best=900),                 # The line of the person.
                        dict(slow=30000, other=20000, best=35000),           # The site: this server could do much more.
+                       dict(slow=4200, other=3000, best=11700),             # The site again, though another one is quicker.
                        dict(slow=900, other=1900, best=2400),               # A little better is not worth a change.
                        dict(slow=900, other=0, best=0)):
             with self.subTest(speeds):

@@ -48,10 +48,13 @@ PORT, SECRET = 8388, 'only-for-this-check'
 #: somebody from outside may begin. `near` answers first, so everybody gets it who wants nothing special.
 SERVERS = dict(
     near=dict(ip='9.9.9.11', rate=1000, delay=2, loss=0, udp=False, opened=True),
-    wide=dict(ip='9.9.9.12', rate=30000, delay=20, loss=5, udp=True, opened=True),
+    wide=dict(ip='9.9.9.12', rate=30000, delay=20, loss=30, udp=True, opened=True),
     calm=dict(ip='9.9.9.13', rate=8000, delay=15, loss=0, udp=True, opened=True),
     far=dict(ip='9.9.9.14', rate=8000, delay=40, loss=0, udp=True, opened=True),
-    shut=dict(ip='9.9.9.15', rate=8000, delay=30, loss=0, udp=True, opened=False))
+    shut=dict(ip='9.9.9.15', rate=8000, delay=30, loss=0, udp=True, opened=False),
+    # Ten questions see a loss as small as this one only now and then, so it takes no part where the best one is chosen.
+    lossy=dict(ip='9.9.9.16', rate=8000, delay=20, loss=5, udp=True, opened=True))
+CHOICE = 'near', 'wide', 'calm', 'far', 'shut'
 EXPECTED = dict(video='wide', calls='calm', games='calm')
 
 
@@ -342,7 +345,7 @@ class Notes:
 class Person:
     """The program as the window uses it: requests to the service, and nothing else unless a check says so."""
 
-    def __init__(self, folder, core, log, names=tuple(SERVERS)):
+    def __init__(self, folder, core, log, names=CHOICE):
         from proxy_workbench.unblock.service import service
         self.home = Path(tempfile.mkdtemp(dir=folder))
         shutil.copytree(Path(core), self.home, dirs_exist_ok=True, symlinks=True)
@@ -458,7 +461,7 @@ def part_guests(folder, core, log):
         person.connect()
         found = check_guests(person)
         say(json.dumps(found))
-        expected = {name: name if row['udp'] else None for name, row in SERVERS.items()}
+        expected = {name: name if SERVERS[name]['udp'] else None for name in CHOICE}
         require(found['by_line'] == expected, 'a datagram has left through another server', found)
         return found
     finally:
@@ -503,7 +506,7 @@ def part_purposes(folder, core, log):
             told = person.view()['truth']['purpose']
             require(told['matched'] is True and told['purpose'] == purpose, 'the page says something else', told)
         speeds = {name: value['kbps'] for name, value in found['video']['numbers'].items()}
-        require(all(speeds[name] <= 1.1 * row['rate'] for name, row in SERVERS.items()), 'faster than its cable', speeds)
+        require(all(speeds[name] <= 1.1 * SERVERS[name]['rate'] for name in CHOICE), 'faster than its cable', speeds)
         require(600 <= speeds['near'] <= 1100, 'the slow one is measured wrong', speeds)
         require(max(found['video']['loaded'].values()) <= 1_000_000, 'more than a megabyte', found['video'])
         for name, value in found['calls']['numbers'].items():
@@ -517,7 +520,7 @@ def part_purposes(folder, core, log):
         began = time.monotonic()
         person.wait(lambda: person.server() not in (None, 'calm'), 60, 'nobody has taken over')
         found['after_the_end'] = dict(server=person.server(), seconds=round(time.monotonic() - began, 1))
-        require(person.server() in ('shut', 'far', 'wide'), 'a server without calls has taken over', found['after_the_end'])
+        require(person.server() in ('shut', 'far'), 'a server without calls has taken over', found['after_the_end'])
         heir = person.server()
         dead('calm', False)
         session = person.session
@@ -559,8 +562,8 @@ def part_trial(folder, core, log):
         # The servers that the person has; who is in use; what has to come out; one way in ms; loss of one way in percent.
         alone=(('calm',), 'calm', dict(verdict='clean', mode='one_server', closed=False), 2 * ways('calm'), 0),
         two=(('calm', 'far'), 'calm', dict(verdict='clean', mode='two_servers', closed=False), 2 * ways('calm', 'far'), 0),
-        lossy=(('wide', 'far'), 'wide', dict(verdict='rough', mode='two_servers', closed=False), 2 * ways('wide', 'far'), 5),
-        bad_second=(('calm', 'wide'), 'calm', dict(verdict='clean', mode='one_server', closed=False), 2 * ways('calm'), 0),
+        lossy=(('lossy', 'far'), 'lossy', dict(verdict='rough', mode='two_servers', closed=False), 2 * ways('lossy', 'far'), 5),
+        bad_second=(('calm', 'lossy'), 'calm', dict(verdict='clean', mode='one_server', closed=False), 2 * ways('calm'), 0),
         shut=(('shut',), 'shut', dict(verdict='clean', mode='short', closed=True), 2 * ways('shut'), 0),
         shut_second=(('calm', 'shut'), 'calm', dict(verdict='clean', mode='two_servers', closed=False), 2 * ways('calm', 'shut'), 0),
         no_datagrams=(('near',), 'near', dict(verdict='broken', mode='short', closed=False), None, 100))
@@ -753,7 +756,7 @@ func TestCallsProof(t *testing.T) {
 def part_phone(folder, core, log):
     """The core of the Android app, in the same small internet."""
     servers = [dict(name=name, type='ss', server=row['ip'], port=PORT, cipher='aes-256-gcm', password=SECRET, udp=True)
-               for name, row in SERVERS.items()]
+               for name, row in SERVERS.items() if name in CHOICE]
     path = Path(folder) / 'servers.json'
     path.write_text(json.dumps(servers))
     told = run(os.environ['PWB_PHONE'], '-test.run', '^TestCallsProof$', '-test.v', env={**os.environ, 'PWB_CALLS': str(path)})
@@ -794,14 +797,14 @@ def part_chromium(folder, core, log):
     far = Path(folder) / 'browser-of-the-friend'
     far.write_text(f'#!/bin/sh\nexec ip netns exec {FRIEND} {chrome} "$@"\n')
     far.chmod(0o755)
-    for address in (MINE, *(SERVERS[name]['ip'] for name in ('calm', 'wide'))):
+    for address in (MINE, *(SERVERS[name]['ip'] for name in ('calm', 'lossy'))):
         run('ip', 'netns', 'exec', FRIEND, 'iptables', '-A', 'INPUT', '-p', 'udp', '-s', address)
 
     def reached():
         """Datagrams at the friend by who has sent them. The browser itself does not tell the address of the other side."""
         rows = [line.split() for line in run('ip', 'netns', 'exec', FRIEND, 'iptables', '-nvxL', 'INPUT').splitlines()[2:]]
         return {next(part for part in row if part.startswith('9.9.9.')): int(row[0]) for row in rows}
-    for name, loss in (('calm', 0), ('wide', 5)):
+    for name, loss in (('calm', 0), ('lossy', 5)):
         before, person = reached(), Person(folder, core, log, (name,))
         try:
             person.connect(device=True)

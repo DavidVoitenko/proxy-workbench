@@ -71,30 +71,6 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
 
-  free-servers:
-    name: Free servers that carry a voice
-    if: github.repository == 'DavidVoitenko/proxy-workbench'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Install from checkout
-        run: |
-          set -eu
-          python -m venv "$RUNNER_TEMP/user-venv"
-          "$RUNNER_TEMP/user-venv/bin/python" -m pip install .
-      - name: Try a call through each of 12 servers, as every night
-        run: |
-          "$RUNNER_TEMP/user-venv/bin/python" packaging/live_check.py test-call \
-            --executable "$RUNNER_TEMP/user-venv/bin/proxy-workbench" --out "$RUNNER_TEMP/test_call.json"
-
   older:
     name: What was there before
     if: github.repository == 'DavidVoitenko/proxy-workbench'

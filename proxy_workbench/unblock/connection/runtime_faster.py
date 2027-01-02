@@ -113,8 +113,11 @@ class Faster:
             found = self._samples([node, *spares]) if spares else None
             if not found or self._current != node.name or not self._may_compare():
                 return
-            # While the download goes on the server in use shows only what is left of it, so the better number counts.
+            # While the download goes on the server in use shows only what is left of it, so the better number counts. Who
+            # has much left is not what slows the download down: that is the site, and another server would change nothing.
             here = max(kbps, found.pop(node.key, 0))
+            if here >= TIMES * kbps:
+                return
             best = max((other for other in spares if found.get(other.key)), key=lambda other: found[other.key], default=None)
             if best is None or found[best.key] < max(ENOUGH, TIMES * here) or self._passing(core, node)[1]:
                 return
