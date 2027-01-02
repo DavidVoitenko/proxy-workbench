@@ -51,10 +51,16 @@ proxy-workbench-vpn status
 
 ### OpenWrt 24.10
 
+`wget` of this version cannot download release files from GitHub, so take them through a computer. Download [`luci-app-proxy-workbench_4.7.0-r1_all.ipk`](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/luci-app-proxy-workbench_4.7.0-r1_all.ipk) and [its SHA-256 checksum](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/luci-app-proxy-workbench_4.7.0-r1_all.ipk.sha256). Open a terminal in their folder and copy both files to the router.
+
+```sh
+scp -O luci-app-proxy-workbench_4.7.0-r1_all.ipk luci-app-proxy-workbench_4.7.0-r1_all.ipk.sha256 root@192.168.1.1:/tmp/
+```
+
+If `scp` does not know `-O`, leave it out. Then log in to the router over SSH and check the sum.
+
 ```sh
 cd /tmp
-wget https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/luci-app-proxy-workbench_4.7.0-r1_all.ipk
-wget https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/luci-app-proxy-workbench_4.7.0-r1_all.ipk.sha256
 sha256sum -c luci-app-proxy-workbench_4.7.0-r1_all.ipk.sha256
 ```
 

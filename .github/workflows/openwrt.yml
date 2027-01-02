@@ -247,7 +247,7 @@ jobs:
             exit 1
           fi
           SMOKE
-      - name: Fetch the version before this one with the command of the guide
+      - name: Fetch the version before this one
         if: startsWith(matrix.openwrt, '24.')
         run: |
           set -eu
@@ -255,16 +255,27 @@ jobs:
           if grep -qx "PKG_VERSION?=$old" packaging/openwrt/luci-app-proxy-workbench/Makefile; then old=4.6.1; fi
           name="luci-app-proxy-workbench_$old-r1_all.ipk"
           mkdir "$RUNNER_TEMP/old"
-          docker run --rm -v "$RUNNER_TEMP/old:/old" openwrt-smoke:ci /bin/sh -euc '
+          cd "$RUNNER_TEMP/old"
+          for file in "$name" "$name.sha256"; do
+            curl -fsSL --proto '=https' --retry 5 --retry-all-errors --max-time 60 -o "$file" \
+              "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v$old/$file"
+          done
+          sha256sum -c "$name.sha256"
+          echo "OLD=--old $RUNNER_TEMP/old/$name" >> "$GITHUB_ENV"
+      - name: The command of the guide downloads a file of a release
+        if: matrix.openwrt != '24.10.8' && matrix.router == 'container'
+        run: |
+          set -eu
+          # wget of 24.10 does not reach the releases of GitHub, there the guide goes through a computer.
+          docker run --rm openwrt-smoke:ci /bin/sh -euc '
             cd /tmp
             for turn in 1 2 3 4 5; do
-              rm -f ./"$2"*
+              rm -f ./luci-app-*
               if wget "$1" && wget "$1.sha256"; then break; fi
               sleep 10
             done
-            sha256sum -c "$2.sha256" && cp "$2" /old/' - \
-            "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v$old/$name" "$name"
-          echo "OLD=--old $RUNNER_TEMP/old/$name" >> "$GITHUB_ENV"
+            sha256sum -c ./*.sha256' - \
+            "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/luci-app-proxy-workbench_4.6.1-r1_all.ipk"
       - name: Make a disk with the official system for the virtual machine
         if: matrix.router == 'virtual machine'
         run: |

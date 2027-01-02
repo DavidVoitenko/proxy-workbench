@@ -304,7 +304,7 @@ class Home:
 
     def start(self):
         run('modprobe', 'tun')
-        run('docker', 'run', '-d', *self.container_options(), '--name', 'internet', self.image, '/bin/sh', '-c',
+        run('docker', 'run', '-d', *self.container_options(), '-v', f'{self.folder}:/test:ro', '--name', 'internet', self.image, '/bin/sh', '-c',
             'while :; do sleep 1000; done')
         # Every cable of the home ends at a bridge of this machine. Docker would filter what goes over them.
         run('sh', '-c', 'for f in /proc/sys/net/bridge/bridge-nf-call-*; do [ ! -e "$f" ] || echo 0 > "$f"; done')
@@ -543,8 +543,11 @@ class Home:
 
     # ---- the package
 
-    def put_in(self, package):
+    def bring_package(self, package):
         self.bring(package, f'/tmp/{package.name}')
+
+    def put_in(self, package):
+        self.bring_package(package)
         if package.suffix == '.ipk':
             print(self.router(f'opkg install /tmp/{package.name}', timeout=120))
         else:
@@ -932,6 +935,10 @@ class Machine(Home):
 
     def bring(self, source, target):
         run(*self.SSH, f'cat > {target}', stdin=open(source, 'rb'))
+
+    def bring_package(self, package):
+        """With the command of the guide, from a computer at home."""
+        run(*self.SSH[:4], 'scp', '-O', *self.SSH[5:-1], package, f'{self.SSH[-1]}:/tmp/')
 
     def stop_router(self):
         if getattr(self, 'machine', None):
