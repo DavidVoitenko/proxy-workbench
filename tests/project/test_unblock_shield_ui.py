@@ -201,7 +201,7 @@ class ShieldTests(base.Desktop):
 
     def test_a_closed_connection_has_a_way_out(self):
         from playwright.sync_api import expect
-        for device, text in ((False, 'The app looks for a new pair'), (True, 'press Disconnect, then Connect')):
+        for device, text in ((False, 'The app looks for a new pair'), (True, 'press “Disconnect: sites will see your address”, then Connect')):
             self.shielded('two', 'two', options=dict(device=device, hide_address=True))
             self.stub.state['session'].update(phase='blocked', way=None, code='no_pair', current=None, sites='closed', kill_switch=True)
             self.stub.state['shield'].update(now=None, pair=None, walled=device)     # Inside a closed card nothing can be tested.

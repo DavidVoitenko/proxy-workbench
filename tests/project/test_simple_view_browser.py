@@ -82,7 +82,8 @@ class InternetPageInTheFrame(unittest.TestCase):
                     self.assertEqual(names[0], 'ob-connect')
                     self.assertIn('ob-place' if connected else 'ob-tile-country', names)        # The country, always at the same place.
                     self.assertEqual(names[-3:], ['ob-home-own', 'ob-home-conf', 'ob-home-ways'])
-                    self.assertLessEqual(len(names), 6, names)
+                    # Connected, two lines lead on: what opens now, and the whole computer while only the browser goes through the VPN.
+                    self.assertLessEqual(len(names), 8 if connected else 5, names)
                     for name, left, top, right, bottom in shown:
                         self.assertTrue(0 <= left and right <= 1440 and 0 <= top and bottom <= 900, (name, left, top, right, bottom))
 
@@ -91,11 +92,12 @@ class InternetPageInTheFrame(unittest.TestCase):
         for theme in ('dark', 'light'):
             with self.subTest(theme=theme):
                 self.show(theme, True)
-                words = self.page.locator('#ob-place small')
-                color = words.evaluate('item => getComputedStyle(item).color')
-                words.evaluate("item => item.style.setProperty('color', 'transparent', 'important')")
-                picture = base64.b64encode(words.screenshot()).decode()
-                self.assertGreaterEqual(self.page.evaluate(CONTRAST, [picture, color]), 4.5)
+                for place in ('#ob-place-speed', '.ob-place-change', '#ob-scope-text'):
+                    words = self.page.locator(place)
+                    color = words.evaluate('item => getComputedStyle(item).color')
+                    words.evaluate("item => item.style.setProperty('color', 'transparent', 'important')")
+                    picture = base64.b64encode(words.screenshot()).decode()
+                    self.assertGreaterEqual(self.page.evaluate(CONTRAST, [picture, color]), 4.5, place)
 
 
 @CHROME
