@@ -27051,7 +27051,10 @@ html[data-theme="light"] #page-unblock .pw-health-mark { color: color-mix(in srg
 #page-unblock .pw-health-programs b { min-width: 0; font-size: 17px; font-weight: 560; overflow-wrap: anywhere; color: var(--ink); }
 #ob-wifi-sites button { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
 #page-unblock #ob-wifi-door { width: 100%; max-width: 480px; }
-@media (max-width: 767px) { #page-unblock #ob-wifi-door { max-width: none; margin-bottom: 12px; justify-self: stretch; } }
+@media (max-width: 767px) {
+  #page-unblock #ob-wifi-door { max-width: none; margin-bottom: 12px; justify-self: stretch; }
+  #page-unblock #ob-helps { margin-bottom: 12px; }         /* The last card touched the choice of the country. */
+}
 .pw-health-way { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; }
 .pw-health-way > div { flex: 1 1 280px; min-width: 0; }
 .pw-health-way :is(h2, p) { margin-bottom: 4px; }
