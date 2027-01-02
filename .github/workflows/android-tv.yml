@@ -167,6 +167,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: ${{ github.event_name == 'workflow_dispatch' && 3 || 8 }}
       matrix:
         include:
           - {name: Android TV, image: 'system-images;android-36;android-tv;x86_64', device: tv_1080p, options: --tv}
