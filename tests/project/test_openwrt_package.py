@@ -197,9 +197,10 @@ class TestOpenWrtStatic(unittest.TestCase):
             guide = (ROOT / 'docs/start' / name).read_text(encoding='utf-8')
             self.assertEqual(set(re.findall(r'releases/download/v([0-9.]+)/', guide)), {release}, name)
             self.assertEqual(set(re.findall(r'luci-app-proxy-workbench_([0-9.]+)-r', guide)), {release}, name)
+            self.assertEqual(set(re.findall(r'luci-app-proxy-workbench-([0-9.]+)-r', guide)), {release}, name)
             build = re.search(r'(?m)^PKG_RELEASE:=(\d+)$', MAKEFILE.read_text(encoding='utf-8'))[1]
             if release == version:
-                self.assertEqual(set(re.findall(r'luci-app-proxy-workbench_[0-9.]+-r(\d+)', guide)), {build}, name)
+                self.assertEqual(set(re.findall(r'luci-app-proxy-workbench[_-][0-9.]+-r(\d+)', guide)), {build}, name)
 
     def test_every_text_of_the_page_has_a_translation(self):
         page = set(re.findall(r"\b_\('([^']+)'\)", VIEW_JS.read_text(encoding='utf-8')))
