@@ -46,7 +46,20 @@ class Phone(Device):
                         print(f"{self.step} | PID {pid}, foreground, TCP echo in {self.answered:.1f}s", flush=True)
                         return pid
             await asyncio.sleep(1)
+        await self.explain()
         raise RuntimeError(f"No automatic recovery after {self.step}: {last[:140]}")
+
+    async def explain(self):
+        """What Android has written about the app, for whoever reads a failed run."""
+        for command in (f"logcat -d -b events -v time | grep -E 'am_.*{APP}|force_stop|am_low_memory' | tail -25",
+                        f"logcat -d -b system,main,crash -v time | grep -E 'ActivityManager|ActivityTaskManager|AndroidRuntime|lowmemorykiller|TunnelService|libowned' "
+                        f"| grep -E '{APP}|FATAL|restart' | tail -25",
+                        f"dumpsys activity services {APP} | grep -E 'ServiceRecord|isForeground|startRequested|crashCount|restart|allowStart|lastActivity' | head -20",
+                        "dumpsys activity exit-info " + APP + " | head -30"):
+            try:
+                print(f"--- {command.partition(' |')[0]}\n{await self.shell(command + ' || true')}", flush=True)
+            except (RuntimeError, TimeoutError) as error:
+                print("---", error, flush=True)
 
     async def lab(self, stack):
         uid = await self.ready()
