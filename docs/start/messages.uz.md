@@ -26,8 +26,8 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 [Bitta tugma bilan bloklangan saytlarni ochish](connect.uz.md)
 
-- Ishlamadi. Qayta urinib ko‘ring. Takrorlansa, tafsilotlarni ochib, kodni dasturchilarga yuboring.
-- Avvalgi amal hali tugamagan. Kuting yoki “Bekor qilish” tugmasini bosing.
+- Ishlamadi. Qayta urinib ko‘ring. Xato takrorlansa, bizga yozing.
+- Bu jarayon allaqachon ketmoqda yoki yoqilgan. Biroz kuting.
 - Ko‘rib chiqilgandan keyin nimadir o‘zgargan. Yana ko‘rib chiqib, tasdiqlang.
 - Ilova bu amal holatini yo‘qotdi. Uni qayta boshlang.
 - Ilova qayta ishga tushirildi, bu sahifa esa oldingi seansdan qolgan. Sahifani yangilang.
@@ -42,13 +42,13 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Qayta urinib ko‘ring yoki kalit qo‘shing
 - Qayta ulanish uchun sahifani yangilang.
 - Ilova xatosi
-- So‘rov juda uzoq davom etdi; amal fonda tugashi mumkin.
+- Javob o‘z vaqtida kelmadi. Vazifa hali davom etayotgan bo‘lishi mumkin: takrorlashdan oldin holatini ko‘ring.
 - Serverga ulanib bo‘lmadi. Ilova hali ishlayaptimi?
 - Amalni bajarib bo‘lmadi. Sahifani yangilab, sozlamalarni tekshiring.
-- Ulanib bo‘lmadi. Tarmoq va xizmat manzilini tekshiring.
+- Ulanib bo‘lmadi. Internet, manzil va portni tekshirib, qayta urinib ko‘ring.
 - Qayta urinishdan oldin kamida … soniya kuting.
 - Kirish rad etildi. Ruxsatlaringiz va so‘ralgan manzilni tekshiring.
-- Bu til paketini yuklab bo‘lmadi.
+- Bu til yuklanmadi. Sahifani yangilang yoki boshqasini tanlang.
 - Ulanib bo‘lmadi. Sababi ilovada ko‘rsatilgan.
 - Pauza tugadi, lekin VPN qayta yoqilmadi. Ilovani oching.
 - Tekshiruv xizmati javob bermadi. Qayta urinib ko‘ring.
@@ -144,7 +144,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Hozir ishlaydigan serverlarning hech biri o‘yinlar va qo‘ng‘iroqlarni o‘tkazmayapti. Boshqa mamlakatni tanlang yoki o‘z serveringizni qo‘shing.
 - Server saytlarni soxtalashtirdi, shuning uchun ulanishni yopdik. Boshqa serverni tanlang yoki “Uzish”ni bosing.
 - Bu server orqali saytlar manzilingizni ko‘rardi, shuning uchun u ishlatilmadi. Boshqa server yoki mamlakatni sinab ko‘ring.
-- Saytlar qaysi manzilni ko‘rishini tekshirib bo‘lmadi, shuning uchun ulanish yoqilmadi. Qayta urinib ko‘ring yoki “Qaysi saytlar ulanish orqali o‘tadi” bo‘limida ruxsat bering.
+- Saytlar qaysi manzilni ko‘rishini tekshirib bo‘lmadi, shuning uchun ulanmadik. Qayta urinib ko‘ring yoki “Manzilimni doim yashirish”ni o‘chiring.
 - Bu server orqali javob yo‘q. Qayta urinib ko‘ring yoki boshqa server tanlang.
 - Istisno qilingan mamlakatlardan tashqarida server qolmadi. Ayrim mamlakatlarni ro‘yxatdan olib tashlang yoki o‘z serveringizni qo‘shing.
 - Hozir ishlaydigan bepul proksi topilmadi. Keyinroq urinib ko‘ring yoki boshqa usuldan foydalaning: taklifnoma, Tor yoki o‘z kalitingiz.
@@ -229,7 +229,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Maydon bo‘sh. Havolani birinchi harfidan oxirgisigacha to‘liq joylashtiring.
 - Ilova bunday server bilan ishlamaydi. Uni bergan joydan boshqasini so‘rang.
 - Bu OpenVPN fayli. Matnni .ovpn kengaytmali fayl qilib saqlang va uni “Internet” sahifasida “.conf yoki .ovpn faylim bor” tugmasi orqali tanlang. U yerda ilova parol so‘raydi yoki nima noto‘g‘ri ekanini aytadi.
-- Bir vaqtda kalitlar juda ko‘p. Ularni bo‘lib-bo‘lib qo‘shing yoki keraksizlarini o‘chiring.
+- Bir martada juda ko‘p bo‘ldi. Ortiqchasini olib tashlang yoki bo‘lib-bo‘lib qo‘shing.
 - Bu SSH kalitining o‘z paroli bor, ilova uni kirita olmaydi. Parolsiz kalit so‘rang.
 - Serverlaringiz qulflangan, tizim esa kalitni bermadi. Kompyuterning parollar ombori qulfini ochib, qayta urinib ko‘ring. Hech narsa o‘chirilmagan.
 - Tizimda serverlaringiz qulfining kaliti endi yo‘q. “Kalitlarni tizim orqali himoyalash” sahifasini oching: zaxira nusxa yoki ularsiz boshidan boshlash yordam beradi.
@@ -273,10 +273,10 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Proksi muddati yoki trafiki tugagan. Uni sotuvchi orqali uzaytiring.
 - Bir vaqtda juda ko‘p ulanish. Kuting yoki shu proksidan foydalanayotgan boshqa dasturlarni yoping.
 - Proksi faqat HTTPS’siz sahifalarni ochadi. Bugungi saytlar uchun u yaramaydi.
-- Proksi bu saytni ochishni taqiqlaydi.
+- Proksi bu saytni ochishga ruxsat bermaydi. Uning uchun boshqa proksi tanlang.
 - Proksi javob beradi, lekin o‘zi internetga chiqa olmaydi. Boshqasini oling.
 - Proksi ko‘rsatilganidan boshqa turda. Uni o‘chirib, qatorni http:// yoki socks5:// qo‘ymasdan joylang.
-- Proksining o‘z sertifikati noto‘g‘ri. Sotuvchidan shifrlanmagan manzil so‘rang.
+- Bu proksining sertifikati tekshiruvdan o‘tmadi. Sotuvchidan boshqa manzil so‘rang.
 - Bu SOCKS4, bu yerda ishlamaydi. Sotuvchidan SOCKS5 yoki HTTP so‘rang.
 - IPv6 manzilini qavs ichiga yozing: \[2001:db8::1\]:1080.
 - Bu qatorda login qayerdaligi tushunarsiz. Bunday yozing: login:parol@manzil:port.
@@ -471,7 +471,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 [O‘z serveringizni sozlash](own-server.uz.md)
 
-- Server bilan ishlab bo‘lmadi. Manzil, foydalanuvchi, kalit fayli va barmoq izini tekshiring.
+- Serverga kirib bo‘lmadi. Manzil, foydalanuvchi nomi va kalit faylini tekshiring.
 - Server javob bermayapti. Manzilini va xosting panelida yoqilganini tekshiring.
 - Bu kompyuterda ssh yo‘q. Windows’da qo‘shimcha komponentlardan “OpenSSH Client”ni qo‘shing, Linux’da openssh-client o‘rnating. Keyin qayta urinib ko‘ring.
 - Bu niqob sayti mos emas. Boshqa yirik sayt tanlang.
@@ -594,7 +594,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Bu server niqoblangan WireGuard turidan foydalanadi. Oddiy router buni qila olmaydi. Boshqa serverni yoki OpenClash’ni tanlang.
 - Bu kod endi ishlamaydi. Yangisi uchun “Yana bir telefon” tugmasini bosing.
 - Televizordan tasdiq kelmadi. Ekrandagi so‘rovni tekshiring yoki yangi juftlash kodini olib, qayta qidiring.
-- Ilovani yuklab olib yoki tekshirib bo‘lmadi. Televizorga fayl yuborilmadi.
+- Ilova yuklanmadi yoki tekshiruvdan o‘tmadi. Televizorga hech narsa yuborilmadi. Internetni tekshirib, televizorni qaytadan qidiring.
 - Natijani tasdiqlab bo‘lmadi. Qayta urinishdan oldin televizordagi ilovalar ro‘yxatini tekshiring.
 - Profilni tayyorlab bo‘lmadi. Ulanishni tekshiring va qayta urinib ko‘ring.
 - Himoya bevosita ulanishga ruxsat bermaydi. Bevosita ulanish katagidan belgini olib tashlab, qayta urinib ko‘ring.
@@ -611,32 +611,32 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 [Android telefonda bloklangan saytlarni ochish](phone-android.uz.md)
 
-- Telefonda boshqa imzoga ega Workbench VPN nusxasi allaqachon bor. Biz uni o‘zimiz o‘chirmaymiz.
+- Telefonda boshqa imzoga ega Workbench VPN nusxasi allaqachon bor. Uni o‘zingiz o‘chiring (serverlari ham o‘chadi), so‘ng qayta tekshiring.
 - Telefonda bo‘sh joy yetarli emas. Kamida 200 MB bo‘shatib, qayta urinib ko‘ring.
 - Telefonda yangiroq versiya allaqachon o‘rnatilgan.
 - Telefon USB orqali o‘rnatishni rad etdi. “Dasturchi parametrlari”da “USB orqali o‘rnatish”ga ruxsat bering (Samsung’da Auto Blocker’ni o‘chiring).
 - O‘rnatish telefonda bekor qilindi.
-- Android ilova faylini tekshira olmadi.
-- Yuklab olingan fayl shikastlangan yoki bu telefonga mos kelmaydi.
-- Android o‘rnatishni rad etdi.
+- Android ilovani tekshira olmadi. Telefonda internetni yoqib, qayta tekshiring.
+- Yuklab olingan fayl buzilgan yoki bu telefonga mos kelmaydi. Keyinroq qayta tekshiring.
+- Android ilovani o‘rnatishni rad etdi. Telefonda bo‘sh joy va noma’lum ilovalardan himoyani tekshirib, qayta tekshiring.
 - Natijani tasdiqlab bo‘lmadi. Qayta urinishdan oldin telefonni tekshiring.
 - Telefon uzildi yoki o‘zgardi. “Qayta tekshirish”ni bosing.
 - Telefon USB orqali javob bermay qoldi. Kabelni qayta ulang.
 - Telefonni asosiy foydalanuvchi profiliga o‘tkazib, qayta urinib ko‘ring.
-- Bu telefon protsessori ushbu APK fayliga mos kelmaydi.
+- Ilova bu telefon protsessorida ishlamaydi. Boshqa qurilmadan foydalaning.
 - O‘rnatilgan adb juda eski. Google’dan Android Platform Tools’ni yangilang.
 - Bu kompyuterda adb’ning boshqa versiyasi allaqachon ishlamoqda. Uni yoping yoki Android Platform Tools’ni yangilang.
-- Bu kompyuterda mahalliy adb serverini ishga tushirib bo‘lmadi.
-- adb xato qaytardi. Kabelni qayta ulang va qayta tekshiring.
+- Bu kompyuterdagi adb dasturi javob bermayapti. Uni “adb start-server” bilan ishga tushirib, qayta tekshiring.
+- Telefon kutilgandek javob bermadi. Kabelni qayta ulang va qayta tekshiring.
 - Tekshiruv paytida adb fayli o‘zgardi. Qayta tekshiring.
-- Telefonga o‘rnatilgan ilova versiyasini o‘qib bo‘lmadi.
-- Android bu telefonda oldingi o‘chirilgan nusxaning ma’lumotlarini hali ham saqlamoqda.
-- Yuklab olingan faylda loyiha imzo sertifikati yo‘q.
-- Ilova imzosini tekshirish muvaffaqiyatsiz tugadi.
-- Yuklab olingan fayl reliz nazorat summasiga mos kelmadi.
-- Bu fayl uchun ishonchli reliz nazorat summasi topilmadi.
-- Ilova faylini yuklab bo‘lmadi. Internetingizni tekshiring.
-- Telefon yoki adb juda uzoq javob bermadi.
+- Telefondagi ilova versiyasini o‘qib bo‘lmadi. Ekranni qulfdan chiqarib, qayta tekshiring.
+- Android’da eski nusxaning ma’lumotlari qolib ketgan. Telefonni qayta ishga tushirib, yana tekshiring.
+- Yuklab olingan faylni bu loyiha imzolamagan, shuning uchun o‘rnatilmadi. Keyinroq qayta tekshiring.
+- Ilova imzosi tekshiruvdan o‘tmadi, shuning uchun o‘rnatilmadi. Keyinroq qayta tekshiring.
+- Yuklab olingan fayl relizga mos kelmadi, shuning uchun o‘rnatilmadi. Keyinroq qayta tekshiring.
+- Bu faylning nazorat summasi yo‘q, shuning uchun o‘rnatilmadi. Keyinroq qayta tekshiring.
+- Ilova yuklab olinmadi. Kompyuterdagi internetni tekshirib, qayta tekshiring.
+- Telefon yoki kompyuterdagi dastur javob bermayapti. Kabelni qayta ulang va qayta tekshiring.
 - Tekshiruv eskirgan. “Qayta tekshirish”ni bosing.
 - O‘rnatish bekor qilindi.
 - Kutilmagan xato. Kabelni qayta ulang va qayta tekshiring.
@@ -651,14 +651,14 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 - Ikki harfli to‘g‘ri mamlakat kodini tanlang.
 - Imzolangan yangi serverlar ro‘yxatini yuklab bo‘lmadi. Aloqani tekshirib qayta urinib ko‘ring.
-- Ilovaning bir qismi yuklanmadi yoki ishga tushmayapti. Internetni tekshirib, qayta urinib ko‘ring.
+- Ilovaning bir qismi ishga tushmayapti yoki buzilgan. Qayta urinib ko‘ring: kerak bo‘lsa, ilova uni qaytadan yuklab oladi.
 - Ilovaning bir qismi yuklab olinmadi. Olingani saqlangan: qayta urinib ko‘ring, shu joydan davom etadi.
 - Serverlar ro‘yxatini hozir ilovaning boshqa nusxasi o‘zgartiryapti. Uni yoping yoki biroz kutib, qayta urinib ko‘ring.
 - U yerda bunday nomli narsa allaqachon bor. Boshqa papka yoki nom tanlang.
 - Bu fayl ilovaning yangiroq versiyasida yaratilgan. Ilovani yangilab, qayta urinib ko‘ring.
 - Bu yerda endi yo‘q: avvalroq o‘chirilgan yoki ko‘chirilgan.
 - Ilovani hech qayerdan yuklab bo‘lmadi. Avval ulaning yoki keyinroq urinib ko‘ring.
-- Fayl shikastlangan yoki yo‘lda o‘zgartirilgan. Uni qayta so‘rang.
+- Bu fayl mos kelmaydi: u bo‘sh, buzilgan yoki boshqa turdagi. Uni qayta yuborishlarini so‘rang.
 - Avval fayl tanlang.
 - Fayl oxirigacha o‘qilmadi. Uni qayta tanlang.
 - Bu faylda kompyuteringiz uchun komponent yo‘q. Tizimingizga mos komponent arxivini so‘rang.
@@ -670,9 +670,9 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Saqlab bo‘lmadi. Bo‘sh joy va ilova papkasiga kirish huquqini tekshiring.
 - Papka ochilmadi. Yo‘lni nusxalab, faylni o‘zingiz toping.
 - Bu yerda fayl tanlash oynasi ochilmaydi. To‘liq yo‘lni maydonga yozing.
-- Fayl hali tayyor emas.
+- Fayl hali tayyor emas. Tekshiruv tugashini kutib, qayta urinib ko‘ring.
 - Fayl hajmi 20 MB dan katta.
-- Mahalliy ma’lumotlarga kirish yo‘q. Papka ruxsatlari va bo‘sh joyni tekshiring.
+- Ma’lumotlarni o‘qib yoki saqlab bo‘lmadi. Ma’lumotlar papkasiga kirish va bo‘sh joyni tekshirib, qayta urinib ko‘ring.
 - Shaxsiy ma’lumotlarni himoyalash uchun tanilmagan jurnal qatori yashirildi.
 
 <a id="helpers"></a>
@@ -699,14 +699,14 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Ikkala vaqtni ham kiriting yoki ikkala maydonni ham bo‘sh qoldiring.
 - Shakldagi raqamlarni tekshiring.
 - Kiritilgan ma’lumotlarni tekshirib, qayta urinib ko‘ring.
-- Limitga yetildi. Ish hajmini kamaytiring yoki cheklovlarni tekshiring.
+- Vaqt, hajm yoki son chegarasiga yetildi. Bir martada kamroq oling yoki sozlamalarda chegarani oshiring.
 - Ko‘pi bilan 20 ta servis.
 - Kamida bitta servis kerak.
 - HTTP kodlarini kiriting, masalan 200, 204 yoki 200-299.
 - HTTP kodi 100 dan 599 gacha bo‘lishi kerak.
 - Servis sarlavhalari to‘g‘ri JSON bo‘lishi kerak.
 - Har bir servis uchun URL kiriting.
-- Manbani o‘qib bo‘lmadi. Ro‘yxat manzili va formatini tekshiring.
+- Manbani yuklab yoki o‘qib bo‘lmadi. Manzili va ro‘yxat formatini tekshirib, qayta urinib ko‘ring.
 - Katalogdan manba tanlang yoki ro‘yxat manzilini kiriting.
 - Ro‘yxat tanlangan formatda emas yoki sayt uni o‘zgartirgan. Manba formatini tekshiring yoki boshqasini tanlang.
 - Bu manba manzili boshqa joyga olib bormoqda. Uni brauzerda ochib, ro‘yxatning yakuniy manzilini kiriting.
@@ -724,7 +724,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 [O‘z proksilar ro‘yxatimni tekshirish](check-my-list.uz.md)
 
 - **Proksi hisob ma’lumotlarini rad etdi**<br>Kirish logini va parolini tekshirib, parolni yangilang: eski tekshiruv natijasi ko‘chirilmaydi.
-- **Javob limitdan katta**<br>Bu maqsad uchun max\_bytes qiymatini oshiring yoki yuklanayotgan hajmni kamaytiring.
+- **Javob limitdan katta**<br>Tekshiruv sozlamalarida javob hajmi chegarasini oshiring yoki kichikroq sahifani tanlang.
 - **Javob belgilangan minimumdan qisqa**<br>Minimal hajmni maqsadning odatiy javobi bilan solishtiring.
 - **Budjet tugadi**<br>So‘rov, bayt yoki vaqt budjetini oshiring yoxud topshiriq hajmini kamaytiring.
 - **Qurilma soati orqaga qaytgan**<br>Vaqt orqaga ketgani sababli avvalgi o‘lchov yaroqsiz. Soatni tuzatgach, qayta o‘lchang.
@@ -733,9 +733,9 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - **Kutilmagan kontent turi**<br>Kutilayotgan Content-Type ni tekshiring. Maqsad ma’lumot o‘rniga xato sahifasini qaytargan bo‘lishi mumkin.
 - **Bu qurilma nomlarni yecha olmayapti**<br>DNS sozlamalari va VPN’ni tekshiring: nomlarni yechmasdan birorta ham manzil o‘lchanmaydi.
 - **Bu qurilmada tarmoq yo‘q**<br>Tarmoqni qayta ulang va urinib ko‘ring. Hech bir manzil yomon deb topilmadi: tarmoq ularda emas, sizda o‘chiq edi.
-- **Nom manzilga yechilmadi**<br>DNS va nom formatini tekshiring: A/AAAA yozuvisiz manzil o‘lchanmaydi.
-- **DNS o‘z vaqtida javob bermadi**<br>Keyinroq qayta urinib ko‘ring yoki rezolverni almashtiring: bir vaqtda juda ko‘p nom DNS’ni haddan tashqari yuklaydi.
-- **Kalit yoki mijoz so‘rovlar limitidan oshdi**<br>Retry-After vaqtini kuting va API’ga so‘rovlar chastotasini kamaytiring.
+- **Nom manzilga yechilmadi**<br>Nomda xato yo‘qligini va DNS sozlamalarini tekshiring. Nom manzilga ishora qilmasa, tekshirib bo‘lmaydi.
+- **DNS o‘z vaqtida javob bermadi**<br>Keyinroq urinib ko‘ring, bir vaqtda kamroq manzilni tekshiring yoki boshqa DNS serverini tanlang.
+- **Kalit yoki mijoz so‘rovlar limitidan oshdi**<br>Biroz kuting va API’ga kamroq murojaat qiling.
 - **Fayl yoki manba tanilmadi**<br>Formatni tekshiring: TXT, CSV, JSON yoki URI. Xato qatori import hisobotida ko‘rinadi.
 - **Topshiriq budjeti tugadi**<br>So‘rov, bayt yoki vaqt budjetini oshiring. 0 budjet siyosatni chetlab o‘tmay, ishni to‘xtatadi.
 - **Parallel tekshiruvlar chegarasiga yetildi**<br>Bir vaqtdagi tekshiruvlar sonini kamaytiring yoki tizim ko‘tarsa, chegarani oshiring.
@@ -746,10 +746,10 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - **Kesim eskirgan**<br>Yangi kesim e’lon qiling: eskirgan kesimni dolzarb deb berib bo‘lmaydi, lekin undagi yangi qatorlar saqlanib qoladi.
 - **Soat orqaga qaytdi**<br>Soat orqaga qaytgandan keyin avvalgi o‘lchov yaroqsiz. Soatni tuzatib, qayta o‘lchang.
 - **Qator vaqti kelajakda**<br>Qurilma soatini tekshirib, qayta o‘lchang: shubhali vaqt yangi deb hisoblanmaydi.
-- **Qatorning amal qilish muddati tugadi**<br>Muddati o‘tgan qatorlar qayta tekshiruvni kutmoqda; max-age qiymatini oshiring yoki qayta tekshiring.
-- **Qatorda amal qilish muddati yozilmagan**<br>Muddati yo‘q yangi qator izchil emas: qayta o‘lchang. Eski (legacy) qator uchun muddat bir marta tiklanadi.
+- **Qatorning amal qilish muddati tugadi**<br>Manzillarni qayta tekshiring yoki sozlamalarda natija yangi hisoblanadigan muddatni uzaytiring.
+- **Qatorda amal qilish muddati yozilmagan**<br>Bu natijaning amal qilish muddati yozilmagan. Manzilni qayta tekshiring.
 - **Qator vaqti noma’lum**<br>O‘lchangan vaqtisiz qator hech narsani isbotlamaydi va qayta o‘lchanishi kerak.
-- **Proksi bilan kelishuv (handshake) amalga oshmadi**<br>Sxema manzilga mos kelmayapti. http/socks ni tekshirib, boshqa sxemani sinang.
+- **Proksi boshqa protokolda ishlaydi**<br>Tanlangan tur bu manzilga mos emas. Boshqasini sinab ko‘ring: HTTP, SOCKS4 yoki SOCKS5.
 - **Javob xeshi mos kelmadi**<br>Kontent o‘zgargan yoki almashtirilgan. Bu kutilgan bo‘lsa, etalon xeshni yangilang.
 - **Maqsad yo‘naltirish bilan javob berdi**<br>Maqsad URL’ini tekshiring: u boshqa joyga yoki captcha sahifasiga yo‘naltirmoqda.
 - **Maqsad so‘rovni rad etdi**<br>Kutilayotgan holat va maqsad sarlavhalarini tekshiring: boshqa javob kodi kerak bo‘lishi mumkin.
@@ -764,31 +764,31 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - **O‘lchovni takrorlash uchun profil yo‘q**<br>Profil sozlamalarini bering, aks holda maqsad, taymautlar va shartlar noma’lum bo‘lib qoladi.
 - **Qatorda o‘lchov namunalari yo‘q**<br>O‘lchovni halol takrorlash uchun namunalar ro‘yxati (har bir urinish holati va kodi) kerak.
 - **Ma’lumotlar bazasi sxemasi versiyasi noma’lum**<br>Baza aynan shu dastur versiyasida ochilganini tekshiring va uni boshqa vositalar bilan tahrirlamang.
-- **Manzil mahalliy taqiq ro‘yxatida**<br>Istisno endi kerak bo‘lmasa, manzilni taqiq ro‘yxatidan olib tashlang: taqiq o‘lchovlardan oldin qo‘llanadi.
+- **Manzil mahalliy taqiq ro‘yxatida**<br>Manzilni tekshirmoqchi bo‘lsangiz, uni qora ro‘yxatingizdan olib tashlang.
 - **Tekshiruv doirasida birorta ham manzil yo‘q**<br>Filtrlarni olib tashlang yoki nomzodlar qo‘shing: hozir kolleksiyada filtrga mos manzil yo‘q.
 - **Manzil tekshiruv doirasidan tashqarida**<br>Filtrlarni yumshating (mamlakat, protokol, hosting) yoki manzilni kerakli kolleksiyaga qo‘shing.
 - **Hammasi tekshiruvdan o‘tdi, lekin eksportga hech biri tushmadi**<br>Eksport filtrlarini yumshating (mamlakat, kechikish, qidiruv, hosting) yoki bu tanlov uchun taqiqni olib tashlang.
 - **Manzil DNSBL ro‘yxatida bor**<br>Bu tekshiruv xatosi emas, manzil holati. Ro‘yxatdan chiqarilishini kuting yoki qat’iy rejimni o‘chiring.
 - **Tekshiruv doirasi belgilanmagan**<br>Kolleksiya, profil va reviziyani ko‘rsating: ularsiz natijani tushuntirib yoki takrorlab bo‘lmaydi.
-- **Obro‘ tekshiruvi xulosa bermadi**<br>DNSBL mavjud emas yoki xato qaytardi. Xulosa noma’lum qoladi; manzil yomon deb belgilanmaydi.
+- **Manzil obro‘sini tekshirib bo‘lmadi**<br>Obro‘ ro‘yxati (DNSBL) javob bermadi. Manzil yomon deb hisoblanmaydi. Keyinroq urinib ko‘ring.
 - **Manba ruxsat etilganidan ko‘proq nomzod berdi**<br>Nomzodlar limitini oshiring yoki kichikroq manbani tanlang; ortiqchalari tekshirilmaydi.
-- **Manba manzillarsiz javob berdi**<br>Javob formati o‘zgargan yoki ro‘yxat olib tashlangan. Manba adapterini yangilang.
-- **Manba UTF-8 formatida emas**<br>Manbani qayta kodlang yoki istalgan kodlashda manzillarni qidiradigan matn adapteridan foydalaning.
+- **Manba manzillarsiz javob berdi**<br>Ro‘yxat manzilini brauzerda oching. U bo‘sh yoki o‘zgargan bo‘lsa, boshqa manba tanlang.
+- **Manba UTF-8 formatida emas**<br>Ro‘yxatni UTF-8 da saqlang yoki “text” formatini tanlang: u istalgan matndan manzillarni topadi.
 - **Manba qatori limitdan uzun**<br>Manba kutilmagan uzun qatorlarni qaytarmoqda. Har bir qator baytini cheklang yoki boshqa manbadan foydalaning.
-- **Manba xizmat yoki shaxsiy manzilga ishora qilmoqda**<br>Ommaviy yig‘ish ichki manzillarga kirmaydi. Bunday manbani olib tashlang yoki ishonchli rejimni ochiq yoqing.
+- **Manba xizmat yoki shaxsiy manzilga ishora qilmoqda**<br>Dastur tarmog‘ingiz ichidagi manzillarga o‘zi murojaat qilmaydi. Bu manbani olib tashlang yoki oldindan ko‘rishda mahalliy manzillarga ruxsat bering.
 - **Manba limitdan katta**<br>Manba bayt budjetini oshiring yoki sahifalab yuklashni yoqing.
 - **Manbalarni yuklab bo‘lmadi**<br>Tarmoq va manba URL’ini tekshiring; oxirgi muvaffaqiyatli manba ma’lumotlari saqlanib qoladi.
 - **Maqsad barcha manzillar uchun mavjud emas**<br>Maqsadni almashtiring yoki keyinroq qayta urinib ko‘ring. Bu manzillar xatosi emas va ularning obro‘sini tushirmasligi kerak.
 - **Ulanish rad etildi**<br>Bu portda hech narsa tinglamayapti. Manba portini tekshiring yoki manzilni keyingi raundga qoldiring.
-- **Ulanish uzib yuborildi**<br>Manzil ulanishni qabul qilgach darhol uzadi. Keyinroq qayta urinib ko‘ring yoki uni chiqarib tashlang.
-- **Ulanishda javob yo‘q**<br>Ulanish taymautini oshiring yoki bir to‘plamdagi manzillar sonini kamaytiring; port filtrlanayotgan bo‘lishi mumkin.
-- **Maqsad o‘z vaqtida javob bermadi**<br>Taymautni oshiring yoki boshqa maqsadni sinang: joriysi sekin yoki mavjud bo‘lmasligi mumkin.
+- **Ulanish uzib yuborildi**<br>Manzil ulanishni darhol uzadi. Keyinroq urinib ko‘ring yoki uni ro‘yxatdan olib tashlang.
+- **Ulanishda javob yo‘q**<br>Ulanish kutish vaqtini oshiring yoki bir vaqtda kamroq manzilni tekshiring. Port yopiq ham bo‘lishi mumkin.
+- **Maqsad o‘z vaqtida javob bermadi**<br>Tekshiruv sozlamalarida kutish vaqtini oshiring yoki boshqa sayt tanlang: bunisi sekin yoki yopiq bo‘lishi mumkin.
 - **O‘lchov vaqti kelajakda**<br>Qurilma soatini tekshiring. Shubhali vaqt qator muddatini uzaytirmaydi.
 - **O‘lchov vaqti noma’lum**<br>O‘lchov vaqtisiz qator hech narsani isbotlamaydi. Qayta o‘lchang.
 - **Saytlarni almashtiradi: soxta sertifikat ko‘rsatmoqda**<br>Muhim saytlar uchun bu proksidan foydalanmang: u TLS sertifikatlarini almashtiradi. Shaxsiy yoki korporativ proksida kompaniya filtri yo‘qligini tekshiring.
 - **TLS sertifikati tekshiruvdan o‘tmadi**<br>Server nomini sertifikat bilan, qurilma soatini, amal qilish muddatini va ishonch zanjirini solishtiring. TLS tekshiruvini yoqiq qoldiring.
-- **TLS xatosi**<br>Tizim soatini va sertifikat zanjirini tekshiring; ishonchli doira uchun o‘z CA’ingizdan foydalanishingiz mumkin.
-- **Natija muddati tugagan**<br>Qayta tekshiruvni ishga tushiring yoki maqbul bo‘lsa, profil reviziyasida max-age qiymatini oshiring.
+- **TLS xatosi**<br>Kompyuter soati va sayt manzilini tekshiring. O‘z serveringiz uchun sozlamalarda uning sertifikatini qo‘shing.
+- **Natija muddati tugagan**<br>Manzillarni qayta tekshiring yoki sozlamalarda natija yangi hisoblanadigan muddatni uzaytiring.
 - **Manzil ulanishni qabul qilmayapti**<br>Port ochiqligini va provayderingiz yoki tarmog‘ingiz bu manzilni bloklamayotganini tekshiring.
 - **Maxfiy ombor qulflangan**<br>Ilovada omborni ochib, qayta urinib ko‘ring: ruxsatsiz parol qo‘yilmaydi.
 - **Dastur versiyasi noma’lum**<br>Versiyani qo‘lda oling (proxy-workbench --version) va xabarga ilova qiling.
@@ -801,14 +801,14 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 - **Joriy seans muddati tugagan.**<br>Qayta ulanish uchun sahifani yangilang.
 - **Bu ma’lumotlardan hozir boshqa amal foydalanmoqda.**<br>O‘sha amal tugashini kuting. Qayta urinishdan oldin ro‘yxatni yangilang.
-- **Tanlov o‘zgardi yoki tasdiqlash muddati tugadi.**<br>Ro‘yxatni yangilang, yozuvlarni qayta tanlang va yangi oldindan ko‘rishni tekshiring.
-- **Mahalliy ma’lumotlarni o‘qib yoki saqlab bo‘lmadi.**<br>Mahalliy ma’lumotlarga kirish yo‘q. Papka ruxsatlari va bo‘sh joyni tekshiring.
+- **Tanlov o‘zgardi yoki tasdiqlash muddati tugadi.**<br>Ro‘yxatni yangilab, takrorlang. Yozuvlarni belgilagan bo‘lsangiz, qaytadan belgilang.
+- **Mahalliy ma’lumotlarni o‘qib yoki saqlab bo‘lmadi.**<br>Ma’lumotlarni o‘qib yoki saqlab bo‘lmadi. Ma’lumotlar papkasiga kirish va bo‘sh joyni tekshirib, qayta urinib ko‘ring.
 - **Tanlangan parollar ombori mavjud emas.**<br>Tanlangan parollar omborini oching va asl hisob joyida ekanini tekshiring.
 - **So‘rov yoki tanlov limitdan oshib ketdi.**<br>Tanlov yoki fayl hajmini kamaytiring va so‘rov limitlarini tekshiring.
-- **Bu amal uchun hisob yoki kalit huquqlari yetarli emas.**<br>Tanlangan kolleksiya huquqlarini tekshiring. Bir xil so‘rovni qayta-qayta yubormang.
+- **Bu amal uchun hisob yoki kalit huquqlari yetarli emas.**<br>API kaliti huquqlarini tekshiring: muddati tugagan yoki bekor qilingan bo‘lishi mumkin. Yangisi “API kalitlari” sahifasida yaratiladi.
 - **Ilova kiritilgan ma’lumotlarni qabul qila olmadi.**<br>Kiritilgan ma’lumotlarni tekshirib, qayta urinib ko‘ring.
-- **Brauzer ilova bilan aloqani yo‘qotdi.**<br>Ishlayotgan ilovani oching. Amalni takrorlashdan oldin topshiriq holatini tekshiring.
-- **Mahalliy ilovadan tushunarsiz javob keldi.**<br>Ishlayotgan ilovani oching. Amalni takrorlashdan oldin topshiriq holatini tekshiring.
+- **Brauzer ilova bilan aloqani yo‘qotdi.**<br>Dastur ishlab turganini tekshiring va takrorlashdan oldin vazifa holatini ko‘ring.
+- **Mahalliy ilovadan tushunarsiz javob keldi.**<br>Dastur ishlab turganini tekshiring va takrorlashdan oldin vazifa holatini ko‘ring.
 - **Tekshiruv profilida noto‘g‘ri parametr bor.**<br>Hisob-kitobni ko‘rish uchun bu qiymatni tuzating.
 - **Amalni tugatib bo‘lmadi.**<br>Tanlangan sozlamalarni tekshiring. Muammo takrorlansa, “Qanday ishlaydi” bo‘limini ochib, shaxsiy ma’lumotlarsiz hisobot tayyorlang.
 - **Xizmat so‘rovni vaqtincha rad etdi.**<br>Qayta urinishdan oldin … gacha kuting.

@@ -26,8 +26,8 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Bloklanmış saytları bir düymə ilə açın](connect.az.md)
 
-- Alınmadı. Yenidən cəhd edin. Təkrarlanırsa, ətraflı məlumatı açıb kodu tərtibatçılara göndərin.
-- Əvvəlki əməliyyat hələ davam edir. Gözləyin və ya “Ləğv et” basın.
+- Alınmadı. Yenidən cəhd edin. Təkrarlanarsa, bizə yazın.
+- Bu artıq icra olunur və ya aktivdir. Bir az gözləyin.
 - Baxışdan sonra nəsə dəyişib. Yenidən baxıb təsdiqləyin.
 - Tətbiq bu əməliyyatı izləyə bilmədi. Yenidən başladın.
 - Tətbiq yenidən başladılıb, bu səhifə isə əvvəlki başlatmadan qalıb. Səhifəni yeniləyin.
@@ -42,13 +42,13 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Yenidən cəhd edin və ya açar əlavə edin
 - Yenidən qoşulmaq üçün bu səhifəni yeniləyin.
 - Proqram xətası
-- Sorğu çox uzun çəkdi; əməliyyat fonda hələ də tamamlana bilər.
+- Cavab vaxtında gəlmədi. Tapşırıq hələ davam edə bilər: təkrarlamazdan əvvəl vəziyyətinə baxın.
 - Server əlçatan deyil. Proqram hələ işləyir?
 - Əməliyyatı bitirmək olmadı. Səhifəni yeniləyib ayarları yoxlayın.
-- Bağlantı qurulmadı. Şəbəkəni və xidmət ünvanını yoxlayın.
+- Bağlantı qurulmadı. İnterneti, ünvanı və portu yoxlayıb yenidən cəhd edin.
 - Yenidən cəhd etməzdən əvvəl ən azı … saniyə gözləyin.
 - Giriş rədd edildi. İcazələrinizi və sorğu ünvanını yoxlayın.
-- Bu dil paketini yükləmək mümkün olmadı.
+- Bu dil yüklənmədi. Səhifəni yeniləyin və ya başqa dil seçin.
 - Qoşulmaq olmadı. Səbəbi tətbiqdə göstərilir.
 - Pauza bitdi, amma VPN yenidən yanmadı. Tətbiqi açın.
 - Yoxlama xidməti cavab vermədi. Yenidən cəhd edin.
@@ -144,7 +144,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - İşləyən serverlərin heç biri hazırda oyun və zəngləri dəstəkləmir. Başqa ölkə seçin və ya öz serverinizi əlavə edin.
 - Server saytları saxtalaşdırdı, ona görə bağlantını bağladıq. Başqa server seçin və ya “Bağlantını kəsin” düyməsini basın.
 - Bu server üzərindən saytlar ünvanınızı görərdi, ona görə onu istifadə etmədik. Başqa server və ya ölkə sınayın.
-- Saytların hansı ünvanı gördüyünü yoxlamaq olmadı, ona görə heç nə qoşulmadı. Yenidən cəhd edin və ya “Bağlantıdan hansı saytlar keçir” bölməsində buna icazə verin.
+- Saytların hansı ünvanı gördüyünü yoxlamaq olmadı, ona görə qoşulmadıq. Yenidən cəhd edin və ya “Ünvanımı həmişə gizlət” seçimini söndürün.
 - Bu server üzərindən cavab yoxdur. Yenidən cəhd edin və ya başqa server seçin.
 - İstisna etdiyiniz ölkələrdən kənarda server qalmadı. İstisna siyahısından ölkə silin və ya öz serverinizi əlavə edin.
 - İndi işləyən pulsuz proxy tapılmadı. Sonra yenidən yoxlayın və ya başqa üsul seçin: dəvət, Tor və ya öz açarınız.
@@ -229,7 +229,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Xana boşdur. Keçidi ilk hərfdən sonuncuya qədər tam yapışdırın.
 - Tətbiq bu növ serveri dəstəkləmir. Aldığınız yerdən başqasını istəyin.
 - Bu, OpenVPN faylıdır. Mətni adı .ovpn ilə bitən fayl kimi saxlayıb “İnternet” səhifəsindəki “.conf və ya .ovpn faylım var” düyməsindən seçin. Orada tətbiq parolu soruşacaq və ya nəyin səhv olduğunu deyəcək.
-- Eyni anda çox açar var. Hissə-hissə əlavə edin və ya artıq olanları silin.
+- Bir dəfəyə çoxdur. Artıq olanları çıxarın və ya hissə-hissə əlavə edin.
 - Bu SSH açarının öz parolu var, tətbiq onu daxil edə bilmir. Parolsuz açar istəyin.
 - Serverləriniz kilidlidir, sistem isə açarı vermədi. Kompüterin parol anbarını açıb yenidən cəhd edin. Heç nə silinməyib.
 - Sistemdə server kilidinizin açarı artıq yoxdur. “Açarları sistem vasitəsilə qoru” səhifəsini açın: ehtiyat nüsxə və ya onlarsız yenidən başlamaq kömək edər.
@@ -273,10 +273,10 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Proxy-nin müddəti və ya trafiki bitib. Satıcıdan yeniləyin.
 - Eyni anda çox bağlantı var. Gözləyin və ya bu proxy-dən istifadə edən digər proqramları bağlayın.
 - Proxy yalnız HTTPS olmayan səhifələri açır. Müasir saytlar üçün yaramır.
-- Proxy bu saytı qadağan edir.
+- Proxy bu saytı açmağa icazə vermir. Bunun üçün başqa proxy götürün.
 - Proxy cavab verir, amma özünün internetə çıxışı yoxdur. Başqasını seçin.
 - Proxy göstəriləndən başqa növdür. Onu silib sətri http:// və ya socks5:// olmadan yapışdırın.
-- Proxy-nin öz sertifikatı yanlışdır. Satıcıdan şifrələməsiz ünvan istəyin.
+- Bu proxy-nin sertifikatı yoxlamadan keçmir. Satıcıdan başqa ünvan istəyin.
 - Bu SOCKS4-dür, burada işləmir. Satıcıdan SOCKS5 və ya HTTP istəyin.
 - IPv6 ünvanını mötərizəyə alın: \[2001:db8::1\]:1080.
 - Bu sətirdə giriş adının harada olduğu aydın deyil. Belə yazın: giriş:parol@ünvan:port.
@@ -471,7 +471,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Öz serverinizi quraşdırın](own-server.az.md)
 
-- Serverlə işləmək olmadı. Ünvanı, istifadəçini, açar faylını və barmaq izini yoxlayın.
+- Serverə daxil olmaq olmadı. Ünvanı, istifadəçi adını və açar faylını yoxlayın.
 - Server cavab vermir. Ünvanını və hostinq panelində açıq olduğunu yoxlayın.
 - Bu kompüterdə ssh proqramı yoxdur. Windows-da əlavə funksiyalardan “OpenSSH müştərisi”ni quraşdırın, Linux-da isə openssh-client. Sonra yenidən cəhd edin.
 - Bu örtük saytı uyğun deyil. Başqa böyük sayt seçin.
@@ -594,7 +594,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Bu server gizlədilmiş WireGuard növündən istifadə edir. Adi yönləndirici bunu dəstəkləmir. Başqa server və ya OpenClash seçin.
 - Bu kod artıq işləmir. Yenisi üçün “Daha bir telefon” seçin.
 - Televizordan təsdiq gəlmədi. Ekrandakı sorğunu yoxlayın və ya yeni cütləşdirmə kodu alıb yenidən axtarın.
-- Tətbiqi endirmək və ya yoxlamaq mümkün olmadı. Televizora fayl göndərilmədi.
+- Tətbiq yüklənmədi və ya yoxlamadan keçmədi. Televizora heç nə göndərilmədi. İnterneti yoxlayın və televizoru yenidən axtarın.
 - Nəticəni təsdiqləmək mümkün olmadı. Yenidən cəhd etməzdən əvvəl televizordakı tətbiqlərin siyahısını yoxlayın.
 - Profili hazırlamaq mümkün olmadı. Qoşulmanı yoxlayın və yenidən sınayın.
 - Qoruma birbaşa qoşulmağa imkan vermir. Birbaşa qoşulma işarəsini götürüb yenidən sınayın.
@@ -611,32 +611,32 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Android telefonda bloklanmış saytları açın](phone-android.az.md)
 
-- Telefonda başqa imzalı Workbench VPN nüsxəsi artıq var. Onu avtomatik silmirik.
+- Telefonda başqa imzalı Workbench VPN nüsxəsi artıq var. Onu özünüz silin (serverləri də silinəcək) və yenidən yoxlayın.
 - Telefonda boş yer çatmır. Ən azı 200 MB boşaldıb yenidən cəhd edin.
 - Telefonda artıq daha yeni versiya quraşdırılıb.
 - Telefon USB quraşdırmasından imtina etdi. Tərtibatçı seçimlərində USB ilə quraşdırmaya icazə verin (Samsung-da Auto Blocker-i söndürün).
 - Quraşdırma telefonda ləğv edildi.
-- Android tətbiq faylını yoxlamaqdan imtina etdi.
-- Yüklənmiş fayl zədələnib və ya bu telefona uyğun deyil.
-- Android quraşdırmanı rədd etdi.
+- Android tətbiqi yoxlaya bilmədi. Telefonda interneti yandırıb yenidən yoxlayın.
+- Yüklənmiş fayl zədələnib və ya bu telefona uyğun deyil. Sonra yenidən yoxlayın.
+- Android tətbiqi quraşdırmaqdan imtina etdi. Telefonda boş yerə və naməlum tətbiqlərdən müdafiəyə baxıb yenidən yoxlayın.
 - Nəticəni təsdiqləmək olmadı. Yenidən cəhd etməzdən əvvəl telefonu yoxlayın.
 - Telefon ayrıldı və ya dəyişdi. Yenidən yoxlayın.
 - Telefon USB ilə cavab verməyi dayandırdı. Kabeli yenidən qoşun.
 - Telefonu əsas istifadəçi profilinə keçirib yenidən cəhd edin.
-- Bu APK faylı telefonun prosessorunu dəstəkləmir.
+- Tətbiq bu telefonun prosessorunda işləmir. Başqa cihaz götürün.
 - Quraşdırılmış adb çox köhnədir. Google-dan Android Platform Tools-u yeniləyin.
 - Bu kompüterdə artıq başqa adb versiyası işləyir. Onu bağlayın və ya Android Platform Tools-u yeniləyin.
-- Bu kompüterdə yerli adb serverini başlatmaq olmadı.
-- adb xəta qaytardı. Kabeli yenidən qoşub yoxlayın.
+- Bu kompüterdəki adb proqramı cavab vermir. Onu “adb start-server” əmri ilə başladıb yenidən yoxlayın.
+- Telefon gözlənildiyi kimi cavab vermədi. Kabeli yenidən qoşub yoxlayın.
 - Yoxlama zamanı adb faylı dəyişdi. Yenidən yoxlayın.
-- Telefonda quraşdırılmış tətbiq versiyasını oxumaq olmadı.
-- Android bu telefonda əvvəl silinmiş köhnə nüsxənin məlumatlarını hələ saxlayır.
-- Yüklənmiş faylda layihənin imza sertifikatı yoxdur.
-- Tətbiq imzası yoxlaması alınmadı.
-- Yüklənmiş fayl buraxılışın yoxlama cəminə uyğun deyil.
-- Bu fayl üçün etibarlı buraxılış yoxlama cəmi tapılmadı.
-- Tətbiq faylını yükləmək olmadı. İnternet bağlantınızı yoxlayın.
-- Telefon və ya adb çox gec cavab verdi.
+- Telefondakı tətbiqin versiyasını oxumaq olmadı. Ekranın kilidini açıb yenidən yoxlayın.
+- Android köhnə nüsxənin məlumatlarını hələ də saxlayır. Telefonu yenidən başladıb yoxlayın.
+- Yüklənmiş fayl bu layihə tərəfindən imzalanmayıb, ona görə quraşdırılmadı. Sonra yenidən yoxlayın.
+- Tətbiqin imzası yoxlamadan keçmədi, ona görə quraşdırılmadı. Sonra yenidən yoxlayın.
+- Yüklənmiş fayl buraxılışla uyğun gəlmir, ona görə quraşdırılmadı. Sonra yenidən yoxlayın.
+- Bu fayl üçün yoxlama cəmi yoxdur, ona görə quraşdırılmadı. Sonra yenidən yoxlayın.
+- Tətbiq yüklənmədi. Bu kompüterdə internetə baxıb yenidən yoxlayın.
+- Telefon və ya bu kompüterdəki proqram cavab vermir. Kabeli yenidən qoşub yoxlayın.
 - Yoxlamanın vaxtı bitdi. Yenidən yoxla basın.
 - Quraşdırma ləğv edildi.
 - Gözlənilməz xəta. Kabeli yenidən qoşub yoxlayın.
@@ -651,14 +651,14 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 - İki hərfdən ibarət düzgün ölkə kodu seçin.
 - İmzalanmış yeni server siyahısı yüklənə bilmədi. Bağlantını yoxlayıb yenidən cəhd edin.
-- Tətbiqin hissəsi endirilmədi və ya işə düşmür. İnterneti yoxlayıb yenidən cəhd edin.
+- Tətbiqin bir hissəsi açılmır və ya zədələnib. Yenidən cəhd edin: lazımdırsa, tətbiq onu yenidən yükləyəcək.
 - Tətbiqin bir hissəsi yüklənmədi. Yüklənənlər saxlanılıb: yenidən cəhd edin, qaldığı yerdən davam edəcək.
 - Server siyahısını indi tətbiqin başqa nüsxəsi dəyişir. Onu bağlayın və ya bir az gözləyib yenidən cəhd edin.
 - Orada bu adda nə isə artıq var. Başqa qovluq və ya ad seçin.
 - Bu faylı tətbiqin daha yeni versiyası yaradıb. Tətbiqi yeniləyib yenidən cəhd edin.
 - Artıq burada deyil: əvvəl silinib və ya köçürülüb.
 - Tətbiqi heç yerdən endirmək olmadı. Əvvəlcə qoşulun və ya sonra cəhd edin.
-- Fayl zədələnib və ya yolda dəyişdirilib. Yenidən istəyin.
+- Bu fayl uyğun deyil: boşdur, zədələnib və ya başqa növdədir. Yenidən istəyin.
 - Əvvəlcə fayl seçin.
 - Fayl sona qədər oxunmadı. Yenidən seçin.
 - Faylda bu kompüter üçün komponent yoxdur. Sisteminiz üçün hazırlanmış komponent arxivini istəyin.
@@ -670,9 +670,9 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Yadda saxlamaq olmadı. Boş yeri və tətbiq qovluğuna giriş icazəsini yoxlayın.
 - Qovluq açılmadı. Yolu kopyalayıb faylı özünüz tapın.
 - Fayl seçmə pəncərəsi burada açılmır. Tam yolu sahəyə yazın.
-- Fayl hələ hazır deyil.
+- Fayl hələ hazır deyil. Yoxlamanın bitməsini gözləyib yenidən cəhd edin.
 - Fayl 20 MB-dan böyükdür.
-- Yerli məlumatlara giriş yoxdur. Qovluq icazələrini və boş yeri yoxlayın.
+- Məlumatları oxumaq və ya saxlamaq olmadı. Məlumat qovluğuna girişi və boş yeri yoxlayıb yenidən cəhd edin.
 - Şəxsi məlumatları qorumaq üçün tanınmayan jurnal qeydi gizlədilib.
 
 <a id="helpers"></a>
@@ -699,14 +699,14 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Hər iki vaxtı doldurun və ya hər ikisini boş saxlayın.
 - Formadakı ədədləri yoxlayın.
 - Daxil edilmiş məlumatları yoxlayıb yenidən cəhd edin.
-- Limitə çatıldı. İş yükünü azaldın və ya limitləri yoxlayın.
+- Vaxt, ölçü və ya say limitinə çatıldı. Bir dəfəyə daha az götürün və ya ayarlarda limiti artırın.
 - Ən çox 20 xidmət.
 - Ən azı bir xidmət lazımdır.
 - HTTP kodlarını daxil edin, məsələn: 200, 204 və ya 200-299.
 - HTTP kodları 100 ilə 599 arasında olmalıdır.
 - Xidmət başlıqları düzgün JSON olmalıdır.
 - Hər bir xidmət üçün URL daxil edin.
-- Mənbəni oxumaq olmadı. Siyahı ünvanını və formatını yoxlayın.
+- Mənbəni yükləmək və ya oxumaq olmadı. Ünvanını və siyahı formatını yoxlayıb yenidən cəhd edin.
 - Kataloqdan bir mənbə seçin və ya siyahının ünvanını yazın.
 - Siyahı seçilmiş formatda deyil və ya sayt onu dəyişib. Mənbənin formatını yoxlayın, yaxud başqasını seçin.
 - Bu mənbənin ünvanı başqa yerə aparır. Onu brauzerdə açın və siyahının son ünvanını yazın.
@@ -724,7 +724,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 [Öz proxy siyahımı yoxlayın](check-my-list.az.md)
 
 - **Proxy giriş məlumatlarını rədd etdi**<br>Giriş adını və parolu yoxlayıb parolu yeniləyin: köhnə yoxlama nəticəsi daşınmır.
-- **Cavab limitdən böyükdür**<br>Bu hədəf üçün max\_bytes-i artırın və ya yüklənən həcmi azaldın.
+- **Cavab limitdən böyükdür**<br>Yoxlama ayarlarında cavab ölçüsü limitini artırın və ya daha kiçik səhifə götürün.
 - **Cavab minimum ölçüdən kiçikdir**<br>Minimum ölçünü hədəfin normal cavabı ilə tutuşdurun.
 - **Büdcə bitib**<br>Sorğu, bayt və ya vaxt büdcəsini artırın, yaxud tapşırığın həcmini azaldın.
 - **Cihazın saatı geri çəkilib**<br>Vaxt geri getdiyi üçün köhnə ölçmə etibarsızdır. Saatı düzəldib yenidən ölçün.
@@ -733,9 +733,9 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - **Gözlənilməz məzmun növü**<br>Content-Type dəyərini hədəf qaydası ilə tutuşdurun. Məlumat əvəzinə xəta səhifəsi gəlmiş ola bilər.
 - **Cihaz adları həll edə bilmir**<br>DNS ayarlarını və VPN-i yoxlayın: ad həlli olmadan heç nə ölçülə bilmir.
 - **Bu cihazda şəbəkə yoxdur**<br>Şəbəkəni qoşub yenidən cəhd edin. Heç bir ünvan pis sayılmır: şəbəkə orada deyil, burada yox idi.
-- **Ad ünvana çevrilmədi**<br>DNS-i və adın formatını yoxlayın: A/AAAA qeydi olmadan ünvan ölçülmür.
-- **DNS vaxtında cavab vermədi**<br>Sonra yenidən cəhd edin və ya rezolveri dəyişin: eyni anda çoxlu ad DNS-i yükləyir.
-- **Açar və ya müştəri sorğu limitini aşıb**<br>Retry-After müddətini gözləyin və API sorğularının tezliyini azaldın.
+- **Ad ünvana çevrilmədi**<br>Adda hərf səhvi olub-olmadığını və DNS ayarlarını yoxlayın. Ad bir ünvana aparmayınca heç nəyi yoxlamaq olmur.
+- **DNS vaxtında cavab vermədi**<br>Sonra yenidən cəhd edin, eyni anda daha az ünvan yoxlayın və ya başqa DNS serveri seçin.
+- **Açar və ya müştəri sorğu limitini aşıb**<br>Bir az gözləyin və API-yə sorğuları daha az göndərin.
 - **Fayl və ya mənbə tanınmadı**<br>Formatı yoxlayın: TXT, CSV, JSON və ya URI. Xətalı sətir idxal hesabatında görünür.
 - **Tapşırıq büdcəsi bitib**<br>Sorğu, bayt və ya vaxt büdcəsini artırın. Sıfır büdcə siyasəti pozmadan işi dayandırır.
 - **Paralellik həddinə çatılıb**<br>Eyni vaxtda gedən yoxlamaları azaldın və ya sistem imkan verirsə, həddi artırın.
@@ -746,10 +746,10 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - **Anlıq görüntü köhnəlib**<br>Yeni anlıq görüntü yayımlayın: köhnəlmiş görüntü aktual kimi verilə bilməz, amma yeni sətirlər qalır.
 - **Saat geri çəkilib**<br>Saat geri çəkildikdən sonra əvvəlki ölçmə etibarsızdır. Saatı düzəldib yenidən ölçün.
 - **Sətrin vaxtı gələcəkdədir**<br>Cihazın saatını yoxlayıb yenidən ölçün: şübhəli vaxt yeni sayılmır.
-- **Sətrin müddəti bitib**<br>Müddəti bitmiş sətirlər yenidən yoxlama gözləyir; max-age-i artırın və ya yenidən yoxlayın.
-- **Sətirdə müddət qeydi yoxdur**<br>Müddəti olmayan yeni sətir uyğunsuzdur: ünvanı yenidən ölçün. Köhnə sətirlər üçün müddət bir dəfə bərpa olunur.
+- **Sətrin müddəti bitib**<br>Ünvanları yenidən yoxlayın və ya ayarlarda nəticənin təzə sayıldığı müddəti artırın.
+- **Sətirdə müddət qeydi yoxdur**<br>Bu nəticədə yararlılıq müddəti qeyd olunmayıb. Ünvanı yenidən yoxlayın.
 - **Sətrin vaxtı məlum deyil**<br>Ölçülmüş vaxtı olmayan sətir yararlılığı sübut etmir və yenidən ölçülməlidir.
-- **Proxy razılaşması alınmadı**<br>Sxem ünvana uyğun deyil. http/socks-u yoxlayıb digər sxemi sınayın.
+- **Proxy başqa protokolla işləyir**<br>Seçilmiş növ bu ünvana uyğun deyil. Başqasını sınayın: HTTP, SOCKS4 və ya SOCKS5.
 - **Cavabın heşi uyğun gəlmədi**<br>Məzmun dəyişib və ya əvəz edilib. Bu gözləniləndirsə, etalon heşi yeniləyin.
 - **Hədəf yönləndirmə ilə cavab verdi**<br>Hədəf URL-ini yoxlayın: o, başqa yerə və ya captcha səhifəsinə yönləndirir.
 - **Hədəf sorğunu rədd etdi**<br>Gözlənilən statusu və hədəf başlıqlarını yoxlayın: bəlkə başqa cavab kodu lazımdır.
@@ -764,31 +764,31 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - **Ölçməni təkrarlamaq üçün profil çatmır**<br>Profil konfiqurasiyasını ötürün, yoxsa hədəf, gözləmə vaxtları və şərtlər məlum olmur.
 - **Sətirdə ölçmə nümunələri yoxdur**<br>Ölçməni dəqiq təkrarlamaq üçün nümunə siyahısı (hər cəhdin statusu və kodu) lazımdır.
 - **Verilənlər bazasının sxem versiyası məlum deyil**<br>Bazanın eyni proqram versiyası ilə açıldığını yoxlayın və kənar proqramlarla dəyişməyin.
-- **Ünvan yerli qadağa siyahısındadır**<br>İstisna artıq lazım deyilsə, ünvanı qadağa siyahısından çıxarın: qadağa ölçmələrdən əvvəl tətbiq olunur.
+- **Ünvan yerli qadağa siyahısındadır**<br>Yoxlamaq istəyirsinizsə, ünvanı qadağa siyahısından çıxarın.
 - **Yoxlama sahəsində heç bir ünvan yoxdur**<br>Filtrləri çıxarın və ya namizəd əlavə edin: hazırda kolleksiyada uyğun ünvan yoxdur.
 - **Ünvan yoxlama sahəsindən kənardadır**<br>Filtrləri (ölkə, protokol, hosting) yumşaldın və ya ünvanı uyğun kolleksiyaya əlavə edin.
 - **Hamısı yoxlamadan keçdi, amma ixraca heç biri düşmədi**<br>İxrac filtrlərini (ölkə, gecikmə, sorğu, hosting) yumşaldın və ya bu seçim üçün qadağanı ləğv edin.
 - **Ünvan DNSBL siyahısındadır**<br>Bu, yoxlama nasazlığı deyil, ünvanın vəziyyətidir. Siyahıdan çıxmasını gözləyin və ya ciddi rejimi söndürün.
 - **Yoxlama sahəsi sabitlənməyib**<br>Kolleksiyanı, profili və reviziyanı göstərin: onlarsız nəticə izah və təkrar edilə bilmir.
-- **Reputasiya yoxlaması nəticə vermədi**<br>DNSBL əlçatan deyildi və ya xəta verdi. Nəticə naməlum qalır, ünvan pis kimi işarələnmir.
+- **Ünvanın reputasiyasını yoxlamaq olmadı**<br>Reputasiya siyahısı (DNSBL) cavab vermədi. Ünvan pis sayılmır. Sonra yenidən cəhd edin.
 - **Mənbə icazə veriləndən çox namizəd verdi**<br>Namizəd limitini artırın və ya kiçik mənbə seçin: artıq ünvanlar yoxlanılmır.
-- **Mənbə ünvansız cavab verdi**<br>Cavab formatı dəyişib və ya siyahı geri götürülüb. Mənbə adapterini yeniləyin.
-- **Mənbə UTF-8 formatında deyil**<br>Mənbəni yenidən kodlayın və ya istənilən kodlaşdırmada ünvan axtaran mətn adapterini istifadə edin.
+- **Mənbə ünvansız cavab verdi**<br>Siyahının ünvanını brauzerdə açın. Boşdursa və ya dəyişibsə, başqa mənbə seçin.
+- **Mənbə UTF-8 formatında deyil**<br>Siyahını UTF-8 kodlaşdırmasında saxlayın və ya “text” formatını seçin: o, istənilən mətndə ünvan tapır.
 - **Mənbə sətri limitdən böyükdür**<br>Mənbə gözlənilmədən uzun sətirlər qaytarır. Hər sətrə düşən baytı məhdudlaşdırın və ya başqa mənbə seçin.
-- **Mənbə xidməti və ya özəl ünvanı göstərir**<br>Açıq toplama daxili ünvanlara müraciət etmir. Bu mənbəni çıxarın və ya etibarlı rejimi açıq şəkildə yandırın.
+- **Mənbə xidməti və ya özəl ünvanı göstərir**<br>Tətbiq şəbəkənizin daxilindəki ünvanlara özü müraciət etmir. Bu mənbəni çıxarın və ya önizləmədə yerli ünvanlara icazə verin.
 - **Mənbə limitdən böyükdür**<br>Mənbə bayt limitini artırın və ya səhifəli yükləməni yandırın.
 - **Mənbələr yüklənmədi**<br>Şəbəkəni və mənbə URL-ini yoxlayın; son uğurlu mənbə məlumatları saxlanılır.
 - **Hədəf bütün ünvanlar üçün əlçatmazdır**<br>Hədəfi dəyişin və ya sonra cəhd edin. Bu, ünvanların xətası deyil və reputasiyanı aşağı salmamalıdır.
 - **Bağlantı rədd edildi**<br>Bu portda heç nə dinləmir. Mənbə portunu yoxlayın və ya ünvanı növbəti dövrə saxlayın.
-- **Bağlantı sıfırlandı**<br>Ünvan qəbuldan dərhal sonra bağlantını kəsir. Sonra yenidən cəhd edin və ya istisna edin.
-- **Qoşularkən cavab yoxdur**<br>Qoşulma vaxtını artırın və ya bir dəstədəki ünvan sayını azaldın; port filtrlənə bilər.
-- **Hədəf vaxtında cavab vermədi**<br>Gözləmə vaxtını artırın və ya başqa hədəf sınayın: cari hədəf yavaş və ya əlçatmaz ola bilər.
+- **Bağlantı sıfırlandı**<br>Ünvan bağlantını dərhal kəsir. Sonra yenidən cəhd edin və ya siyahıdan çıxarın.
+- **Qoşularkən cavab yoxdur**<br>Qoşulma gözləmə vaxtını artırın və ya eyni anda daha az ünvan yoxlayın. Port bağlı da ola bilər.
+- **Hədəf vaxtında cavab vermədi**<br>Yoxlama ayarlarında gözləmə vaxtını artırın və ya başqa sayt seçin: bu sayt yavaş və ya bağlı ola bilər.
 - **Ölçmə vaxtı gələcəkdədir**<br>Cihazın saatını yoxlayın. Şübhəli vaxt sətrin müddətini uzatmır.
 - **Ölçmə vaxtı məlum deyil**<br>Ölçmə vaxtı olmayan sətir yararlılığı sübut etmir. Ünvanı yenidən ölçün.
 - **Saytları saxtalaşdırır: saxta sertifikat göstərir**<br>Bu proxy-dən vacib saytlar üçün istifadə etməyin: o, TLS sertifikatlarını dəyişdirir. Şəxsi və ya korporativ proxy üçün şirkət filtrinin olub-olmadığını yoxlayın.
 - **TLS sertifikatı yoxlamadan keçmədi**<br>Server adını sertifikatla tutuşdurun, cihazın saatını, sertifikatın müddətini və etibar zəncirini yoxlayın. TLS yoxlamasını açıq saxlayın.
-- **TLS xətası**<br>Sistem saatını və sertifikat zəncirini yoxlayın; etibarlı sahə üçün öz CA-nızdan istifadə edə bilərsiniz.
-- **Nəticə köhnəlib**<br>Yenidən yoxlama başladın və ya məqbuldursa, profil reviziyasında max-age dəyərini artırın.
+- **TLS xətası**<br>Kompüterin saatını və saytın ünvanını yoxlayın. Öz serveriniz üçün onun sertifikatını ayarlara əlavə edin.
+- **Nəticə köhnəlib**<br>Ünvanları yenidən yoxlayın və ya ayarlarda nəticənin təzə sayıldığı müddəti artırın.
 - **Ünvan bağlantını qəbul etmir**<br>Portun açıq olduğunu və provayderin və ya şəbəkənin ünvanı bloklamadığını yoxlayın.
 - **Məxfi anbar kilidlidir**<br>Tətbiqdə anbarı açın və yenidən yoxlayın: giriş olmadan parol əlavə olunmur.
 - **Proqram versiyası məlum deyil**<br>Versiyanı əl ilə qeyd edin (proxy-workbench --version) və hesabata əlavə edin.
@@ -801,14 +801,14 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 - **Cari seans artıq etibarlı deyil.**<br>Yenidən qoşulmaq üçün bu səhifəni yeniləyin.
 - **Bu məlumatlardan başqa əməliyyat istifadə edir.**<br>Həmin əməliyyatın bitməsini gözləyin. Yenidən cəhd etməzdən əvvəl siyahını yeniləyin.
-- **Seçim dəyişib və ya təsdiqin vaxtı bitib.**<br>Siyahını yeniləyin, qeydləri yenidən seçin və yeni ön baxışı yoxlayın.
-- **Yerli məlumatları oxumaq və ya saxlamaq olmadı.**<br>Yerli məlumatlara giriş yoxdur. Qovluq icazələrini və boş yeri yoxlayın.
+- **Seçim dəyişib və ya təsdiqin vaxtı bitib.**<br>Siyahını yeniləyib təkrarlayın. Qeyd seçmişdinizsə, yenidən seçin.
+- **Yerli məlumatları oxumaq və ya saxlamaq olmadı.**<br>Məlumatları oxumaq və ya saxlamaq olmadı. Məlumat qovluğuna girişi və boş yeri yoxlayıb yenidən cəhd edin.
 - **Seçilmiş parol anbarı əlçatan deyil.**<br>Seçilmiş parol anbarını açın və ilkin hesabın yerində olduğuna əmin olun.
 - **Sorğu və ya seçim limiti aşdı.**<br>Seçimi və ya fayl ölçüsünü azaldın və sorğu limitlərini yoxlayın.
-- **Hesab və ya açar bu əməliyyata icazə vermir.**<br>Seçilmiş kolleksiyanın icazələrini yoxlayın. Eyni sorğunu dəfələrlə göndərməyin.
+- **Hesab və ya açar bu əməliyyata icazə vermir.**<br>API açarının icazələrini yoxlayın: vaxtı bitmiş və ya ləğv edilmiş ola bilər. Yenisi “API açarları” səhifəsində yaradılır.
 - **Tətbiq daxil edilmiş məlumatları qəbul edə bilmədi.**<br>Daxil edilmiş məlumatları yoxlayıb yenidən cəhd edin.
-- **Brauzer tətbiqlə əlaqəni itirdi.**<br>İşləyən tətbiqi açın. Əməliyyatı təkrarlamazdan əvvəl tapşırığın vəziyyətini yoxlayın.
-- **Yerli tətbiqdən oxunmayan cavab gəldi.**<br>İşləyən tətbiqi açın. Əməliyyatı təkrarlamazdan əvvəl tapşırığın vəziyyətini yoxlayın.
+- **Brauzer tətbiqlə əlaqəni itirdi.**<br>Tətbiqin işlədiyinə əmin olun və təkrarlamazdan əvvəl tapşırığın vəziyyətinə baxın.
+- **Yerli tətbiqdən oxunmayan cavab gəldi.**<br>Tətbiqin işlədiyinə əmin olun və təkrarlamazdan əvvəl tapşırığın vəziyyətinə baxın.
 - **Yoxlama profilində yanlış parametr var.**<br>Planı nəzərdən keçirməzdən əvvəl bu ayarı düzəldin.
 - **Əməliyyatı bitirmək olmadı.**<br>Seçilmiş ayarları yoxlayın. Problem davam edərsə, “Necə işləyir” bölməsini açıb şəxsi məlumatsız hesabat hazırlayın.
 - **Xidmət sorğunu müvəqqəti rədd etdi.**<br>Yenidən cəhd etməzdən əvvəl … vaxtına qədər gözləyin.

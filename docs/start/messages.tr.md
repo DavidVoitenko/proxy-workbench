@@ -26,8 +26,8 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Engelli siteleri tek düğmeyle açın](connect.tr.md)
 
-- Olmadı. Yeniden deneyin. Hata sürerse ayrıntıları açıp kodu geliştiricilere gönderin.
-- Önceki işlem hâlâ sürüyor. Bekleyin veya “İptal” düğmesine basın.
+- Olmadı. Tekrar deneyin. Sorun sürerse bize yazın.
+- Bu zaten çalışıyor veya zaten açık. Biraz bekleyin.
 - Gözden geçirmeden sonra bir şey değişti. Yeniden bakıp onaylayın.
 - Uygulama bu işlemin izini kaybetti. Yeniden başlatın.
 - Uygulama yeniden başlatıldı, bu sayfa ise önceki açılıştan kaldı. Sayfayı yenileyin.
@@ -42,13 +42,13 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Tekrar deneyin veya anahtar ekleyin
 - Yeniden bağlanmak için bu sayfayı yenileyin.
 - Uygulama hatası
-- İstek çok uzun sürdü; işlem arka planda yine de tamamlanabilir.
+- Yanıt zamanında gelmedi. Görev hâlâ sürüyor olabilir: tekrarlamadan önce durumuna bakın.
 - Sunucuya ulaşılamıyor. Uygulama hâlâ çalışıyor mu?
 - İşlem tamamlanamadı. Sayfayı yenileyip ayarları kontrol edin.
-- Bağlantı başarısız oldu. Ağınızı ve hizmet adresini kontrol edin.
+- Bağlantı kurulamadı. İnternetinizi, adresi ve portu kontrol edip tekrar deneyin.
 - Tekrar denemeden önce en az … saniye bekleyin.
 - Erişim reddedildi. İzinlerinizi ve istenen adresi kontrol edin.
-- Bu dil paketi yüklenemedi.
+- Bu dil yüklenemedi. Sayfayı yenileyin veya başka bir dil seçin.
 - Bağlanılamadı. Nedeni uygulamada gösteriliyor.
 - Duraklatma bitti ama VPN yeniden açılmadı. Uygulamayı açın.
 - Kontrol hizmeti yanıt vermedi. Tekrar deneyin.
@@ -144,7 +144,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Çalışan sunucular oyun ve aramaları desteklemiyor. Başka ülke deneyin veya kendi sunucunuzu ekleyin.
 - Sunucu sahte siteler sunduğu için bağlantıyı kapattık. Başka bir sunucu seçin veya “Bağlantıyı kes”e basın.
 - Bu sunucuda siteler adresinizi görebilirdi, kullanılmadı. Başka sunucu veya ülke deneyin.
-- Sitelerin hangi adresi gördüğü denetlenemedi, bu yüzden bağlantı kurulmadı. Yeniden deneyin veya “Hangi siteler bağlantı üzerinden geçsin” bölümünden izin verin.
+- Sitelerin hangi adresi gördüğü kontrol edilemedi, bu yüzden bağlantı kurulmadı. Tekrar deneyin veya “Adresimi her zaman gizle”yi kapatın.
 - Bu sunucudan yanıt gelmedi. Bir kez daha deneyin veya başka bir sunucu seçin.
 - Kalan ülkelerde sunucu yok. Ülke çıkarın veya sunucu ekleyin.
 - Şu anda çalışan ücretsiz proxy bulunamadı. Daha sonra deneyin veya başka bir yol seçin: davet, Tor veya kendi anahtarınız.
@@ -229,7 +229,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Alan boş. Bağlantıyı ilk harften son harfe kadar eksiksiz yapıştırın.
 - Uygulama bu tür sunucuyu desteklemiyor. Veren kişiden başkasını isteyin.
 - Bu bir OpenVPN dosyası. Metni .ovpn uzantılı bir dosya olarak kaydedip “İnternet” sayfasındaki “.conf veya .ovpn dosyam var” düğmesinden seçin. Uygulama orada parolayı sorar veya sorunun ne olduğunu söyler.
-- Aynı anda çok fazla anahtar. Parça parça ekleyin veya gereksizleri silin.
+- Bu tek seferde çok fazla. Bir kısmını çıkarın veya parça parça ekleyin.
 - Bu SSH anahtarının kendi parolası var ve uygulama bunu giremiyor. Parolasız bir anahtar isteyin.
 - Sunucularınız kilitli ve sistem anahtarı vermedi. Bilgisayarın parola deposunun kilidini açıp yeniden deneyin. Hiçbir şey silinmedi.
 - Sistemde artık sunucularınızın kilit anahtarı yok. Kilit sayfasını açın: bir yedek yardımcı olur ya da onlarsız baştan başlayabilirsiniz.
@@ -273,10 +273,10 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Proxy’nin süresi veya trafiği bitti. Satıcıdan yenileyin.
 - Aynı anda çok fazla bağlantı var. Bekleyin veya bu proxy’yi kullanan diğer programları kapatın.
 - Proxy yalnızca HTTPS olmayan sayfaları açıyor. Günümüz siteleri için uygun değil.
-- Proxy bu siteyi yasaklıyor.
+- Proxy bu siteye izin vermiyor. Bu site için başka bir proxy seçin.
 - Proxy yanıt veriyor ama kendisi internete çıkamıyor. Başka birini seçin.
 - Proxy yazılandan farklı türde. Silin ve satırı http:// veya socks5:// olmadan yapıştırın.
-- Proxy’nin kendi sertifikası yanlış. Satıcıdan şifrelemesiz bir adres isteyin.
+- Bu proxy’nin sertifikası kontrolden geçmiyor. Satıcıdan başka bir adres isteyin.
 - Bu SOCKS4, burada çalışmaz. Satıcıdan SOCKS5 veya HTTP isteyin.
 - IPv6 adresini köşeli paranteze alın: \[2001:db8::1\]:1080.
 - Bu satırda kullanıcı adının nerede olduğu belli değil. Şöyle yazın: kullanıcı:parola@adres:port.
@@ -471,7 +471,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Kendi sunucunuzu kurun](own-server.tr.md)
 
-- Sunucuyla çalışılamadı. Adresi, kullanıcıyı, anahtar dosyasını ve parmak izini denetleyin.
+- Sunucuya giriş yapılamadı. Adresi, kullanıcı adını ve anahtar dosyasını kontrol edin.
 - Sunucu yanıt vermiyor. Adresini ve barındırma şirketinin panelinde açık olduğunu kontrol edin.
 - Bu bilgisayarda ssh programı yok. Windows’ta isteğe bağlı özelliklerden “OpenSSH İstemcisi”ni ekleyin, Linux’ta openssh-client paketini kurun. Sonra yeniden deneyin.
 - Bu paravan site uygun değil. Başka büyük bir site seçin.
@@ -594,7 +594,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Bu sunucu, WireGuard’ın gizlenmiş bir türünü kullanıyor. Sıradan yönlendirici bunu desteklemez. Başka sunucu veya OpenClash seçin.
 - Bu kod artık çalışmıyor. Yeni kod için “Bir telefon daha”ya basın.
 - TV erişimi onaylamadı. Ekrandaki isteği kontrol edin veya yeni bir eşleştirme kodu alıp tekrar arayın.
-- İndirme veya doğrulama başarısız oldu. TV’ye dosya gönderilmedi.
+- Uygulama indirilemedi veya kontrolden geçemedi. Televizyona hiçbir şey gönderilmedi. İnternetinizi kontrol edip televizyonu yeniden arayın.
 - Sonuç doğrulanamadı. Tekrar denemeden önce TV’deki uygulama listesini kontrol edin.
 - Profil hazırlanamadı. Bağlantınızı kontrol edip tekrar deneyin.
 - Koruma, doğrudan bağlantıya izin vermiyor. Doğrudan bağlantı kutusunun işaretini kaldırıp tekrar deneyin.
@@ -611,32 +611,32 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Engelli siteleri Android telefonda açın](phone-android.tr.md)
 
-- Telefonda farklı imzalı başka bir Workbench VPN kopyası var. Otomatik olarak kaldırmıyoruz.
+- Telefonda farklı imzalı başka bir Workbench VPN kopyası var. Onu kendiniz kaldırın (sunucuları da silinir) ve tekrar kontrol edin.
 - Telefonda yeterli boş yer yok. En az 200 MB yer açıp yeniden deneyin.
 - Telefonda daha yeni bir sürüm zaten yüklü.
 - Telefon USB ile yüklemeyi reddetti. Geliştirici seçenekleri bölümünde USB üzerinden yükle’ye izin verin (Samsung’da Otomatik Engelleyici’yi kapatın).
 - Yükleme telefonda iptal edildi.
-- Android uygulama dosyasını doğrulamayı reddetti.
-- İndirilen dosya bozuk veya bu telefona uymuyor.
-- Android yüklemeyi reddetti.
+- Android uygulamayı doğrulayamadı. Telefonda interneti açıp tekrar kontrol edin.
+- İndirilen dosya bozuk veya bu telefona uymuyor. Daha sonra tekrar kontrol edin.
+- Android uygulamayı kurmayı reddetti. Telefondaki boş alana ve bilinmeyen uygulama korumasına bakıp tekrar kontrol edin.
 - Sonuç doğrulanamadı. Yeniden denemeden önce telefonu kontrol edin.
 - Telefon çıkarıldı veya değişti. “Tekrar denetle”ye basın.
 - Telefon USB üzerinden yanıt vermeyi durdurdu. Kabloyu yeniden takın.
 - Telefonu ana kullanıcı profiline geçirip yeniden deneyin.
-- Bu sürümdeki APK, telefonun işlemcisini desteklemiyor.
+- Uygulama bu telefonun işlemcisinde çalışmıyor. Başka bir cihaz kullanın.
 - Yüklü adb çok eski. Google’dan Android Platform Tools’u güncelleyin.
 - Bu bilgisayarda başka bir adb sürümü zaten çalışıyor. Kapatın veya Android Platform Tools’u güncelleyin.
-- Bu bilgisayarda yerel adb sunucusu başlatılamadı.
-- adb hata verdi. Kabloyu yeniden takıp “Tekrar denetle”ye basın.
+- Bu bilgisayardaki adb programı yanıt vermiyor. “adb start-server” komutuyla başlatıp tekrar kontrol edin.
+- Telefon beklendiği gibi yanıt vermedi. Kabloyu çıkarıp tekrar takın ve yeniden kontrol edin.
 - Kontrol sırasında adb dosyası değişti. “Tekrar denetle”ye basın.
-- Telefondaki yüklü uygulama sürümü okunamadı.
-- Android bu telefonda kaldırılmış eski bir kopyanın verilerini hâlâ tutuyor.
-- İndirilen dosyada projenin imza sertifikası yok.
-- Uygulama imza kontrolü başarısız oldu.
-- İndirilen dosya sürümün sağlama toplamıyla eşleşmiyor.
-- Bu dosya için güvenilir bir sürüm sağlama toplamı bulunamadı.
-- Uygulama dosyası indirilemedi. İnternet bağlantınızı kontrol edin.
-- Telefon veya adb çok uzun süre yanıt vermedi.
+- Telefondaki uygulamanın sürümü okunamadı. Ekran kilidini açıp tekrar kontrol edin.
+- Android hâlâ eski bir kopyanın verilerini tutuyor. Telefonu yeniden başlatıp tekrar kontrol edin.
+- İndirilen dosya bu proje tarafından imzalanmamış, bu yüzden kurulmadı. Daha sonra tekrar kontrol edin.
+- Uygulamanın imzası kontrolden geçemedi, bu yüzden kurulmadı. Daha sonra tekrar kontrol edin.
+- İndirilen dosya sürümle eşleşmiyor, bu yüzden kurulmadı. Daha sonra tekrar kontrol edin.
+- Bu dosya için sağlama toplamı yok, bu yüzden kurulmadı. Daha sonra tekrar kontrol edin.
+- Uygulama indirilemedi. Bu bilgisayardaki internete bakıp tekrar kontrol edin.
+- Telefon veya bu bilgisayardaki uygulama yanıt vermiyor. Kabloyu çıkarıp tekrar takın ve yeniden kontrol edin.
 - Kontrolün süresi doldu. “Tekrar denetle”ye basın.
 - Yükleme iptal edildi.
 - Beklenmeyen hata. Kabloyu yeniden takıp “Tekrar denetle”ye basın.
@@ -651,14 +651,14 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 - Geçerli iki harfli bir ülke kodu seçin.
 - Güncel imzalı sunucu listesi yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin.
-- Uygulamanın bir parçası inmedi veya başlamıyor. İnterneti denetleyip yeniden deneyin.
+- Uygulamanın bir parçası başlamıyor veya bozuk. Tekrar deneyin: gerekirse uygulama onu yeniden indirir.
 - Uygulamanın bir parçası indirilemedi. İnen kısım korundu; yeniden denediğinizde kaldığı yerden devam eder.
 - Uygulamanın başka bir kopyası şu anda sunucu listesini değiştiriyor. Kapatın veya biraz bekleyip yeniden deneyin.
 - Bu adda bir öğe zaten var. Başka bir klasör veya ad seçin.
 - Bu dosya uygulamanın daha yeni bir sürümüyle oluşturulmuş. Uygulamayı güncelleyip yeniden deneyin.
 - Artık burada değil: daha önce silinmiş veya taşınmış.
 - Uygulama hiçbir yerden indirilemedi. Önce bağlanın veya daha sonra deneyin.
-- Dosya bozuk veya yolda değiştirilmiş. Yeniden isteyin.
+- Bu dosya uygun değil: boş, bozuk veya farklı türde. Tekrar isteyin.
 - Önce bir dosya seçin.
 - Dosya sonuna kadar okunamadı. Yeniden seçin.
 - Dosyada bu bilgisayar için bileşen yok. Sisteminize uygun bileşen arşivini isteyin.
@@ -670,9 +670,9 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Kaydedilemedi. Boş alanı ve uygulama klasörüne erişimi denetleyin.
 - Klasör açılmadı. Yolu kopyalayıp dosyayı kendiniz bulun.
 - Burada dosya penceresi açılamıyor. Tam yolu alana yazın.
-- Dosya henüz hazır değil.
+- Dosya henüz hazır değil. Kontrolün bitmesini bekleyip tekrar deneyin.
 - Dosya 20 MB’den büyük.
-- Yerel verilere erişilemiyor. Klasör izinlerini ve boş alanı kontrol edin.
+- Veriler okunamadı veya kaydedilemedi. Veri klasörü erişimini ve boş alanı kontrol edip tekrar deneyin.
 - Tanınmayan günlük kaydı özel verileri korumak için gizlendi.
 
 <a id="helpers"></a>
@@ -699,14 +699,14 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - İki saati de doldurun veya ikisini de boş bırakın.
 - Formdaki sayıları denetleyin.
 - Girdiyi kontrol edip tekrar deneyin.
-- Bir sınıra ulaşıldı. İş yükünü azaltın veya sınırları gözden geçirin.
+- Süre, boyut veya sayı sınırına ulaşıldı. Bir seferde daha azını alın veya sınırı ayarlardan artırın.
 - En fazla 20 hizmet.
 - En az bir hizmet gereklidir.
 - HTTP kodlarını girin, örneğin 200, 204 veya 200-299.
 - HTTP kodları 100 ile 599 arasında olmalıdır.
 - Hizmet başlıkları geçerli bir JSON olmalıdır.
 - Her hizmet için bir URL girin.
-- Kaynak okunamadı. Liste adresini ve biçimini kontrol edin.
+- Kaynak yüklenemedi veya okunamadı. Adresini ve liste biçimini kontrol edip tekrar deneyin.
 - Katalogdan bir kaynak seçin veya bir liste adresi girin.
 - Liste seçilen biçimde değil veya site biçimi değiştirmiş. Kaynağın biçimini kontrol edin ya da başka bir kaynak seçin.
 - Bu kaynağın adresi başka bir yere yönleniyor. Tarayıcıda açın ve listenin son adresini girin.
@@ -723,52 +723,52 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Kendi proxy listenizi kontrol edin](check-my-list.tr.md)
 
-- **Ad bir adrese çözümlenemedi**<br>DNS'i ve ad biçimini kontrol edin: A/AAAA kaydı yoksa adres ölçülemez.
-- **DNS zamanında yanıt vermedi**<br>Daha sonra yeniden deneyin veya çözümleyiciyi değiştirin: aynı anda çok fazla ad DNS'i aşırı yükler.
+- **Ad bir adrese çözümlenemedi**<br>İsimde yazım hatası olup olmadığını ve DNS ayarlarını kontrol edin. İsim bir adrese çıkmıyorsa kontrol yapılamaz.
+- **DNS zamanında yanıt vermedi**<br>Daha sonra tekrar deneyin, aynı anda daha az adres kontrol edin veya başka bir DNS sunucusu seçin.
 - **Adres bağlantı kabul etmiyor**<br>Bağlantı noktasının açık olduğunu ve sağlayıcınızın ya da ağınızın adresi engellemediğini kontrol edin.
-- **Bağlanırken yanıt alınamadı**<br>Bağlantı zaman aşımını artırın veya adres grubunu küçültün; bağlantı noktası filtreleniyor olabilir.
+- **Bağlanırken yanıt alınamadı**<br>Bağlantı zaman aşımını artırın veya aynı anda daha az adres kontrol edin. Port kapalı da olabilir.
 - **Bağlantı reddedildi**<br>Bu bağlantı noktasında dinleyen yok. Kaynak bağlantı noktasını kontrol edin veya adresi sonraki tura bırakın.
-- **Bağlantı sıfırlandı**<br>Adres, bağlantıyı kabul eder etmez sıfırlıyor. Daha sonra yeniden deneyin veya adresi hariç tutun.
-- **Hedef zamanında yanıt vermedi**<br>Zaman aşımını artırın veya başka bir hedef deneyin: mevcut hedef yavaş ya da erişilemez olabilir.
-- **Proxy el sıkışması başarısız oldu**<br>Şema adresle eşleşmiyor. http/socks ayarını kontrol edin ve diğer şemayı deneyin.
-- **TLS hatası**<br>Sistem saatini ve sertifika zincirini kontrol edin; güvenilir kapsam için özel bir CA kullanılabilir.
+- **Bağlantı sıfırlandı**<br>Adres bağlantıyı hemen kesiyor. Daha sonra tekrar deneyin veya listeden çıkarın.
+- **Hedef zamanında yanıt vermedi**<br>Kontrol ayarlarında zaman aşımını artırın veya başka bir site seçin: bu site yavaş ya da kapalı olabilir.
+- **Proxy farklı bir protokol kullanıyor**<br>Seçilen tür bu adrese uymuyor. Başka birini deneyin: HTTP, SOCKS4 veya SOCKS5.
+- **TLS hatası**<br>Bilgisayarın saatini ve site adresini kontrol edin. Kendi sunucunuz için sertifikasını ayarlardan ekleyin.
 - **TLS sertifikası doğrulanamadı**<br>Sunucu adını sertifikayla karşılaştırın; cihaz saatini, geçerlilik tarihlerini ve güven zincirini denetleyin. TLS doğrulamasını etkin tutun.
 - **Web sitelerini taklit ediyor: sahte sertifika gösteriyor**<br>Bu proxy'yi hassas siteler için kullanmayın: TLS sertifikalarını değiştiriyor. Kişisel veya kurumsal bir proxy için şirket filtresi olup olmadığını kontrol edin.
 - **Hedef yönlendirme yanıtı verdi**<br>Hedef URL'sini kontrol edin: başka bir yere veya CAPTCHA sayfasına yönlendiriyor.
 - **Hedef isteği reddetti**<br>Beklenen durumu ve hedef başlıklarını kontrol edin: farklı bir yanıt kodu gerekebilir.
 - **Hedef sunucu hatası döndürdü**<br>Bu bir hedef hatasıdır, adres hatası değil. Daha sonra yeniden deneyin veya hedefi değiştirin.
-- **Yanıt boyut sınırını aştı**<br>Bu hedef için max\_bytes değerini artırın veya indirilen veri miktarını azaltın.
+- **Yanıt boyut sınırını aştı**<br>Kontrol ayarlarında yanıt boyutu sınırını artırın veya daha küçük bir sayfa seçin.
 - **Yanıt eksik alındı**<br>Aktarım sırasında bağlantı kopuyor; kararsız adreslerde bu olur.
 - **Yanıt asgari boyutun altında**<br>Asgari boyutu, hedeften gelen normal bir yanıtla karşılaştırın.
 - **Beklenmeyen içerik türü**<br>Beklenen Content-Type değerini kontrol edin. Hedef bir hata sayfası döndürmüş olabilir.
 - **JSON denetimi başarısız oldu**<br>JSON biçimini ve gerekli alanlara ilişkin kuralları kontrol edin.
 - **Yanıt metni kuralla eşleşmedi**<br>Hedef farklı içerik sundu. Doğrulamayı güncelleyin veya başka bir hedef seçin.
 - **Yanıt özeti eşleşmedi**<br>İçerik değişti veya yerine başka içerik kondu. Bu beklenen bir durumsa beklenen özeti yenileyin.
-- **İtibar denetimi karar veremedi**<br>DNSBL kullanılamıyordu veya hata verdi. Sonuç bilinmiyor; adres kötü olarak işaretlenmedi.
+- **Adresin itibarı kontrol edilemedi**<br>İtibar listesi (DNSBL) yanıt vermedi. Adres kötü sayılmaz. Daha sonra tekrar deneyin.
 - **DNSBL bölgesi yapılandırılmamış**<br>Profilden DNSBL bölgelerini yapılandırın veya katı itibar modunu kapatın.
 - **Proxy kimlik bilgilerini reddetti**<br>Erişim kullanıcı adını ve parolasını kontrol edip yenileyin: eski bir denetim sonucu geçerli sayılmaz.
 - **Gizli bilgi deposu kilitli**<br>Uygulamada deponun kilidini açıp yeniden deneyin: erişim olmadan parola kullanılamaz.
 - **İstek hız sınırı nedeniyle reddedildi**<br>Belirtilen süre kadar bekleyip hızı düşürün; kaynak ve hedef için ayrı bütçeler uygulanır.
 - **Bütçe tükendi**<br>İstek, bayt veya süre bütçesini artırın ya da işin boyutunu küçültün.
 - **Adres denetim kapsamının dışında**<br>Filtreleri (ülke, protokol, barındırma) gevşetin veya adresi doğru koleksiyona ekleyin.
-- **Adres yerel engelleme listesinde**<br>İstisna artık gerekmiyorsa adresi engelleme listesinden çıkarın; engel yoklamalardan önce uygulanır.
+- **Adres yerel engelleme listesinde**<br>Kontrol etmek istiyorsanız adresi engel listenizden çıkarın.
 - **Adres bir DNSBL'de listeleniyor**<br>Bu bir adres durumudur, denetim hatası değildir. Liste kaydının kalkmasını bekleyin veya katı modu gevşetin.
 - **Tüm adresler denetimi geçti, ancak dışa aktarıma hiçbir şey ulaşmadı**<br>Dışa aktarma filtrelerini (ülke, gecikme, sorgu, barındırma) gevşetin veya bu seçim için engeli kaldırın.
 - **Dışa aktarmada hiç adres yok**<br>Aşama sayaçlarını kontrol edin: adreslerin kaybolduğu aşama aşağıda belirtilir.
 - **Denetim kapsamına giren adres yok**<br>Filtreleri kaldırın veya aday ekleyin: şu anda koleksiyondaki hiçbir adres eşleşmiyor.
 - **Kaynaklar aday üretmedi**<br>Bir kaynak ekleyin veya etkinleştirip yeniden toplayın; o zamana kadar aday listesi boş kalır.
 - **Kaynaklar indirilemedi**<br>Ağı ve kaynak URL'sini kontrol edin; son başarılı kaynak verisi korunur.
-- **Kaynak adres içermeyen yanıt verdi**<br>Yanıt biçimi değişti veya liste kaldırıldı. Kaynak bağdaştırıcısını güncelleyin.
+- **Kaynak adres içermeyen yanıt verdi**<br>Listenin adresini tarayıcıda açın. Boşsa veya değiştiyse başka bir kaynak seçin.
 - **Satır adres biçiminde görünmüyor**<br>Kaynak biçimini kontrol edin; bu tür satırlar atılır ve hiçbir zaman denetlenmez.
 - **Kaynak boyut sınırını aştı**<br>Kaynak bayt bütçesini artırın veya sayfa sayfa indirmeyi etkinleştirin.
 - **Kaynak izin verilenden fazla aday üretti**<br>Aday sınırını artırın veya daha küçük bir kaynak seçin; geri kalanlar denetlenmez.
 - **Kaynak satırı boyut sınırını aştı**<br>Kaynak beklenmedik ölçüde uzun satırlar döndürüyor. Satır başına bayt sınırı koyun veya başka kaynak kullanın.
-- **Kaynak özel bir adrese veya meta veri adresine işaret ediyor**<br>Herkese açık toplama dahili adreslere erişmez. Böyle bir kaynağı kaldırın veya güvenilir modu açıkça etkinleştirin.
-- **Kaynak UTF-8 biçiminde değil**<br>Kaynağı yeniden kodlayın veya adresleri herhangi bir kodlamada bulabilen metin bağdaştırıcısını kullanın.
+- **Kaynak özel bir adrese veya meta veri adresine işaret ediyor**<br>Uygulama kendi başına ağınızdaki adreslere bağlanmaz. Bu kaynağı kaldırın veya önizlemesinde yerel adreslere izin verin.
+- **Kaynak UTF-8 biçiminde değil**<br>Listeyi UTF-8 olarak kaydedin veya “text” biçimini seçin: adresleri her türlü metinde bulur.
 - **Bu cihazda ağ bağlantısı yok**<br>Ağa yeniden bağlanıp deneyin. Hiçbir adres kötü sayılmaz: sorun buradaki ağın kapalı olmasıydı, adresin değil.
 - **Bu cihaz adları çözemiyor**<br>DNS ayarlarını ve VPN'i kontrol edin: ad çözümleme olmadan hiçbir şey ölçülemez.
 - **Hedef tüm adresler için kapalı**<br>Hedefi değiştirin veya daha sonra yeniden deneyin. Bu bir adres hatası değildir ve adreslerin itibarını düşürmemelidir.
-- **Sonucun süresi doldu**<br>Yeniden denetim yapın veya profil revizyonunda max-age değerini kabul edilebilir ölçüde artırın.
+- **Sonucun süresi doldu**<br>Adresleri yeniden kontrol edin veya ayarlardan sonuçların güncel kalma süresini uzatın.
 - **Ölçüm zamanı bilinmiyor**<br>Ölçüm zamanı olmayan bir satır hiçbir şeyi kanıtlamaz. Yeniden ölçün.
 - **Ölçüm zamanı gelecekte**<br>Cihaz saatini kontrol edin. Şüpheli bir zaman satırın ömrünü uzatmaz.
 - **Cihaz saati geriye alındı**<br>Saat geriye alındığı için eski ölçüm geçersizdir. Saati düzelttikten sonra yeniden ölçün.
@@ -778,14 +778,14 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - **Denetim kapsamı sabitlenmemiş**<br>Koleksiyonu, profili ve revizyonu sabitleyin: bunlar olmadan sonuç açıklanamaz veya yinelenemez.
 - **Ölçümü yeniden üretmek için profil yok**<br>Profil yapılandırmasını sağlayın; aksi halde hedef, zaman aşımları ve doğrulamalar bilinmez.
 - **Satırda örnek yok**<br>Ölçümü doğru biçimde yeniden üretmek için örnek listesi (her deneme için durum ve kod) gerekir.
-- **Anahtar veya istemci istek hızını aştı**<br>Retry-After süresince bekleyin ve API'ye istek hızını düşürün.
+- **Anahtar veya istemci istek hızını aştı**<br>Biraz bekleyin ve API’ye daha seyrek istek gönderin.
 - **İş bütçesi tükendi**<br>İstek, bayt veya süre bütçesini artırın. Sıfır bütçe, politikayı atlamadan çalışmayı durdurur.
 - **Eşzamanlılık sınırına ulaşıldı**<br>Paralel denetim sayısını azaltın veya makine kaldırabiliyorsa sınırı artırın.
-- **Satırın ömrü sona erdi**<br>Süresi dolan satırlar yeniden denetim bekliyor; max-age değerini artırın veya yeniden denetim yapın.
+- **Satırın ömrü sona erdi**<br>Adresleri yeniden kontrol edin veya ayarlardan sonuçların güncel kalma süresini uzatın.
 - **Satır zamanı bilinmiyor**<br>Ölçüm zamanı olmayan bir satır hiçbir şeyi kanıtlamaz ve yeniden ölçülmelidir.
 - **Satır zamanı gelecekte**<br>Cihaz saatini kontrol edip yeniden ölçün; şüpheli bir zaman asla güncel sayılmaz.
 - **Saat geriye alındı**<br>Saat geri alındıktan sonra önceki ölçüm geçersizdir. Saati düzeltip yeniden ölçün.
-- **Satırın ömrü kaydedilmemiş**<br>Ömrü kaydedilmemiş yeni bir satır tutarsızdır: yeniden ölçün. Eski bir satıra bitiş zamanı bir kez geriye dönük eklenir.
+- **Satırın ömrü kaydedilmemiş**<br>Bu sonuçta ne kadar süre geçerli olduğu yazmıyor. Adresi yeniden kontrol edin.
 - **Anlık görüntü güncel değil**<br>Yeni bir anlık görüntü yayımlayın: süresi dolan bir görüntü güncelmiş gibi sunulmamalı, güncel satırları ise korunmalıdır.
 - **Yayımlanmış anlık görüntü yok**<br>Bir denetim çalıştırıp küme yayımlayın; tüketiciler çıktıyı sessizce değiştirmez.
 - **Gizli bilgi deposu kilitli**<br>Deponun kilidini açıp yeniden deneyin: erişim olmadan parola kullanılamaz ve adres denetimi geçemez.
@@ -801,14 +801,14 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 - **Mevcut oturum artık geçerli değil.**<br>Yeniden bağlanmak için bu sayfayı yenileyin.
 - **Başka bir işlem hâlâ bu verileri kullanıyor.**<br>İşlemin bitmesini bekleyin. Yeniden denemeden önce listeyi yenileyin.
-- **Seçim değişti veya onay süresi doldu.**<br>Listeyi yenileyin, girdileri yeniden seçin ve yeni önizlemeyi gözden geçirin.
-- **İşlem yerel verileri okuyamadı veya kaydedemedi.**<br>Yerel verilere erişilemiyor. Klasör izinlerini ve boş alanı kontrol edin.
+- **Seçim değişti veya onay süresi doldu.**<br>Listeyi yenileyin ve tekrarlayın. İşaretlediğiniz kayıtlar varsa yeniden seçin.
+- **İşlem yerel verileri okuyamadı veya kaydedemedi.**<br>Veriler okunamadı veya kaydedilemedi. Veri klasörü erişimini ve boş alanı kontrol edip tekrar deneyin.
 - **Seçilen parola deposu kullanılamıyor.**<br>Seçilen parola deposunun kilidini açın ve asıl hesabın hâlâ orada olduğunu doğrulayın.
 - **İstek veya seçim bir sınırı aştı.**<br>Seçimi veya dosya boyutunu küçültün ve istek sınırlarını gözden geçirin.
-- **Hesap veya anahtar bu işleme izin vermiyor.**<br>Seçilen koleksiyonun izinlerini gözden geçirin. Aynı isteği tekrar tekrar göndermeyin.
+- **Hesap veya anahtar bu işleme izin vermiyor.**<br>API anahtarının yetkilerini kontrol edin: süresi dolmuş veya iptal edilmiş olabilir. Yenisini “API anahtarları” sayfasında oluşturabilirsiniz.
 - **Uygulama girdiyi kabul edemedi.**<br>Girdiyi kontrol edip tekrar deneyin.
-- **Tarayıcı masaüstü uygulamasıyla bağlantıyı kaybetti.**<br>Çalışan masaüstü uygulamasını açın. İşlemi tekrarlamadan önce iş durumunu kontrol edin.
-- **Yerel uygulama okunamayan bir yanıt döndürdü.**<br>Çalışan masaüstü uygulamasını açın. İşlemi tekrarlamadan önce iş durumunu kontrol edin.
+- **Tarayıcı masaüstü uygulamasıyla bağlantıyı kaybetti.**<br>Uygulamanın çalıştığından emin olun ve tekrarlamadan önce görevin durumuna bakın.
+- **Yerel uygulama okunamayan bir yanıt döndürdü.**<br>Uygulamanın çalıştığından emin olun ve tekrarlamadan önce görevin durumuna bakın.
 - **Bir denetim profilinde geçersiz bir ayar var.**<br>Planı incelemeden önce bu ayarı düzeltin.
 - **İşlem tamamlanamadı.**<br>Seçilen ayarları gözden geçirin. Sorun sürerse “Nasıl çalışır”ı açıp kişisel veri içermeyen bir sorun raporu hazırlayın.
 - **Hizmet isteği geçici olarak reddetti.**<br>Yeniden denemeden önce … sonrasını bekleyin.

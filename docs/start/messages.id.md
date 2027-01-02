@@ -26,8 +26,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Buka situs yang diblokir dengan satu tombol](connect.id.md)
 
-- Tidak berhasil. Coba lagi. Jika terulang, buka detail lalu kirim kodenya ke pengembang.
-- Tindakan sebelumnya masih berjalan. Tunggu atau tekan “Batal”.
+- Tidak berhasil. Coba lagi. Jika terulang, hubungi kami.
+- Sudah berjalan atau sudah aktif. Tunggu sebentar.
 - Ada yang berubah sejak peninjauan. Tinjau ulang lalu konfirmasi.
 - Aplikasi tidak lagi melacak proses ini. Mulai lagi.
 - Aplikasi telah dijalankan ulang, dan halaman ini berasal dari sesi sebelumnya. Muat ulang halaman.
@@ -42,13 +42,13 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Coba lagi atau tambahkan kunci
 - Muat ulang halaman ini untuk menghubungkan ulang.
 - Kesalahan aplikasi
-- Permintaan terlalu lama; operasi mungkin tetap selesai di latar belakang.
+- Respons tidak datang tepat waktu. Tugas mungkin masih berjalan: lihat statusnya sebelum mengulang.
 - Server tidak dapat dijangkau. Apakah aplikasi masih berjalan?
 - Operasi tidak dapat diselesaikan. Segarkan halaman dan periksa setelan.
-- Koneksi gagal. Periksa jaringan dan alamat layanan.
+- Koneksi gagal. Periksa internet, alamat, dan port, lalu coba lagi.
 - Tunggu minimal … detik sebelum mencoba lagi.
 - Akses ditolak. Periksa izin dan alamat yang diminta.
-- Paket bahasa ini gagal dimuat.
+- Bahasa ini gagal dimuat. Muat ulang halaman atau pilih bahasa lain.
 - Tidak dapat terhubung. Aplikasi menjelaskan alasannya.
 - Jeda selesai, tapi VPN belum aktif lagi. Buka aplikasi.
 - Layanan pemeriksaan tidak merespons. Coba lagi.
@@ -144,7 +144,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Tidak ada server yang berfungsi yang mendukung game dan panggilan saat ini. Coba negara lain atau tambahkan server sendiri.
 - Server memalsukan situs, jadi koneksi ditutup. Pilih server lain atau tekan “Putuskan”.
 - Situs akan melihat alamat Anda melalui server ini, jadi tidak digunakan. Coba server atau negara lain.
-- Tidak dapat memeriksa alamat yang dilihat situs, jadi tidak terhubung. Coba lagi atau izinkan di “Pilih situs yang melewati koneksi”.
+- Tidak dapat memeriksa alamat yang dilihat situs, jadi tidak terhubung. Coba lagi atau matikan “Selalu sembunyikan alamat saya”.
 - Tidak ada respons lewat server ini. Coba lagi atau pakai server lain.
 - Tidak ada server tersisa di luar negara yang Anda hindari. Hapus negara dari daftar yang dihindari atau tambahkan server sendiri.
 - Saat ini tidak ada proxy gratis yang berfungsi. Coba lagi nanti atau gunakan cara lain: undangan, Tor, atau kunci sendiri.
@@ -229,7 +229,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Kolom masih kosong. Tempel seluruh tautan di sana, dari huruf pertama sampai terakhir.
 - Aplikasi tidak mendukung jenis server ini. Minta jenis lain dari pemberinya.
 - Ini file OpenVPN. Simpan teksnya sebagai file berakhiran .ovpn, lalu pilih di halaman Internet, tombol “Saya punya file .conf atau .ovpn”. Di sana aplikasi akan meminta kata sandi atau memberi tahu jika ada masalah.
-- Terlalu banyak kunci sekaligus. Tambahkan secara bertahap atau hapus yang tidak diperlukan.
+- Terlalu banyak sekaligus. Kurangi sebagian atau tambahkan secara bertahap.
 - Kunci SSH ini punya kata sandi sendiri, dan aplikasi tidak bisa memasukkannya. Minta kunci tanpa kata sandi.
 - Server Anda terkunci dan sistem tidak memberikan kuncinya. Buka penyimpanan kata sandi komputer lalu coba lagi. Tidak ada yang dihapus.
 - Sistem tidak lagi menyimpan kunci penguncian server Anda. Buka halaman penguncian: gunakan cadangan server, atau mulai dari awal tanpa server itu.
@@ -273,10 +273,10 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Masa aktif atau kuota proxy sudah habis. Perpanjang melalui penjual.
 - Terlalu banyak koneksi bersamaan. Tunggu atau tutup program lain yang memakai proxy ini.
 - Proxy ini hanya membuka halaman tanpa HTTPS. Tidak cocok untuk situs modern.
-- Proxy melarang akses ke situs ini.
+- Proxy tidak mengizinkan situs ini. Gunakan proxy lain untuk membukanya.
 - Proxy merespons tetapi tidak punya akses ke internet. Gunakan proxy lain.
 - Jenis proxy berbeda dari yang tertulis. Hapus lalu tempel barisnya tanpa http:// atau socks5://.
-- Sertifikat proxy tidak valid. Minta alamat tanpa enkripsi kepada penjual.
+- Sertifikat proxy ini tidak lolos pemeriksaan. Minta alamat lain kepada penjual.
 - Ini SOCKS4 dan tidak berfungsi di sini. Minta SOCKS5 atau HTTP dari penjual.
 - Tulis alamat IPv6 dalam tanda kurung siku: \[2001:db8::1\]:1080.
 - Posisi login di baris ini tidak jelas. Tulis seperti ini: login:kata\_sandi@alamat:port.
@@ -471,7 +471,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Siapkan server Anda sendiri](own-server.id.md)
 
-- Tidak dapat terhubung ke server. Periksa alamat, pengguna, file kunci, dan sidik jari.
+- Tidak dapat masuk ke server. Periksa alamat, nama pengguna, dan file kunci.
 - Server tidak merespons. Periksa alamatnya dan pastikan sudah aktif di panel hosting.
 - Komputer ini tidak punya program ssh. Di Windows, tambahkan “Klien OpenSSH” di fitur opsional; di Linux, instal openssh-client. Lalu coba lagi.
 - Situs samaran ini tidak cocok. Pilih situs besar lain.
@@ -594,7 +594,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Server ini memakai WireGuard yang disamarkan. Router biasa tidak mendukungnya. Pilih server lain atau OpenClash.
 - Kode ini sudah tidak berlaku. Tekan “Satu ponsel lagi” untuk membuat kode baru.
 - TV belum mengonfirmasi. Periksa permintaan di layar atau minta kode penyambungan baru, lalu cari lagi.
-- Unduhan atau verifikasi gagal. Tidak ada file yang dikirim ke TV.
+- Aplikasi gagal diunduh atau tidak lolos pemeriksaan. Tidak ada yang dikirim ke TV. Periksa internet lalu cari TV lagi.
 - Hasil belum dapat dipastikan. Periksa daftar aplikasi di TV sebelum mencoba lagi.
 - Profil tidak dapat disiapkan. Periksa koneksi Anda dan coba lagi.
 - Perlindungan tidak mengizinkan koneksi langsung. Hapus centang pada opsi koneksi langsung dan coba lagi.
@@ -611,32 +611,32 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Buka situs yang diblokir di ponsel Android](phone-android.id.md)
 
-- Salinan Workbench VPN lain dengan tanda tangan berbeda sudah ada di ponsel. Aplikasi tidak menghapusnya otomatis.
+- Salinan Workbench VPN lain dengan tanda tangan berbeda sudah ada di ponsel. Hapus sendiri di sana (servernya ikut terhapus), lalu periksa lagi.
 - Ruang penyimpanan ponsel tidak cukup. Kosongkan minimal 200 MB lalu coba lagi.
 - Versi yang lebih baru sudah terinstal di ponsel.
 - Ponsel menolak instalasi lewat USB. Izinkan “Instal via USB” di Opsi pengembang (atau matikan Auto Blocker di Samsung).
 - Instalasi dibatalkan di ponsel.
-- Android menolak verifikasi file aplikasi.
-- File yang diunduh rusak atau tidak cocok untuk ponsel ini.
-- Android menolak instalasi.
+- Android tidak dapat memeriksa aplikasi. Nyalakan internet di ponsel lalu periksa lagi.
+- File yang diunduh rusak atau tidak cocok untuk ponsel ini. Periksa lagi nanti.
+- Android menolak memasang aplikasi. Periksa ruang kosong dan perlindungan terhadap aplikasi tidak dikenal di ponsel, lalu periksa lagi.
 - Hasil tidak dapat dipastikan. Periksa ponsel sebelum mencoba lagi.
 - Ponsel terputus atau berganti. Tekan “Periksa lagi”.
 - Ponsel berhenti merespons lewat USB. Sambungkan ulang kabel.
 - Pindahkan ponsel ke profil pengguna utama lalu coba lagi.
-- Prosesor ponsel ini tidak didukung oleh APK rilis.
+- Aplikasi tidak berjalan di prosesor ponsel ini. Gunakan perangkat lain.
 - Versi adb yang terinstal terlalu lama. Perbarui Android Platform Tools dari Google.
 - Versi adb lain sedang berjalan di komputer ini. Tutup atau perbarui Android Platform Tools.
-- Gagal menjalankan server adb lokal di komputer ini.
-- Terjadi kesalahan pada adb. Sambungkan ulang kabel lalu periksa lagi.
+- Program adb di komputer ini tidak merespons. Jalankan dengan “adb start-server” lalu periksa lagi.
+- Respons ponsel tidak sesuai. Sambungkan ulang kabel lalu periksa lagi.
 - File adb berubah saat pemeriksaan berlangsung. Periksa lagi.
-- Gagal membaca versi aplikasi yang terinstal di ponsel.
-- Android masih menyimpan data dari salinan lama yang telah dihapus di ponsel ini.
-- File yang diunduh tidak memiliki sertifikat tanda tangan proyek.
-- Pemeriksaan tanda tangan aplikasi gagal.
-- File yang diunduh tidak cocok dengan checksum rilis.
-- Checksum rilis tepercaya untuk file ini tidak ditemukan.
-- Gagal mengunduh file aplikasi. Periksa koneksi internet Anda.
-- Ponsel atau adb terlalu lama merespons.
+- Tidak dapat membaca versi aplikasi di ponsel. Buka kunci layar lalu periksa lagi.
+- Android masih menyimpan data dari salinan lama. Mulai ulang ponsel lalu periksa lagi.
+- File yang diunduh tidak ditandatangani oleh proyek ini, jadi tidak dipasang. Periksa lagi nanti.
+- Tanda tangan aplikasi tidak lolos pemeriksaan, jadi tidak dipasang. Periksa lagi nanti.
+- File yang diunduh tidak cocok dengan rilis, jadi tidak dipasang. Periksa lagi nanti.
+- Tidak ada checksum untuk file ini, jadi tidak dipasang. Periksa lagi nanti.
+- Aplikasi gagal diunduh. Periksa internet di komputer ini lalu periksa lagi.
+- Ponsel atau aplikasi di komputer ini tidak merespons. Sambungkan ulang kabel lalu periksa lagi.
 - Pemeriksaan kedaluwarsa. Tekan “Periksa lagi”.
 - Instalasi dibatalkan.
 - Kesalahan tidak terduga. Sambungkan ulang kabel lalu periksa lagi.
@@ -651,14 +651,14 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 - Pilih kode negara dua huruf yang valid.
 - Gagal memuat daftar server terbaru bertanda tangan. Periksa koneksi lalu coba lagi.
-- Bagian aplikasi gagal diunduh atau dijalankan. Periksa internet lalu coba lagi.
+- Bagian aplikasi gagal berjalan atau rusak. Coba lagi: jika perlu, aplikasi akan mengunduhnya ulang.
 - Sebagian aplikasi gagal diunduh. Yang sudah terunduh tetap tersimpan: coba lagi untuk melanjutkannya.
 - Salinan lain aplikasi sedang mengubah daftar server. Tutup atau tunggu sebentar, lalu coba lagi.
 - Sudah ada item dengan nama ini. Pilih folder atau nama lain.
 - File ini dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi lalu coba lagi.
 - Sudah tidak ada di sini: telah dihapus atau dipindahkan.
 - Aplikasi tidak dapat diunduh dari mana pun. Hubungkan dulu atau coba lagi nanti.
-- File rusak atau berubah saat dikirim. Minta dikirim ulang.
+- File ini tidak cocok: kosong, rusak, atau jenisnya berbeda. Minta dikirim ulang.
 - Pilih file terlebih dahulu.
 - File tidak terbaca sampai selesai. Pilih lagi.
 - Tidak ada komponen untuk komputer ini di dalam file. Minta arsip komponen untuk sistem Anda.
@@ -670,9 +670,9 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Tidak dapat menyimpan. Periksa ruang kosong dan akses ke folder aplikasi.
 - Folder gagal dibuka. Salin jalurnya lalu cari file sendiri.
 - Jendela pilih file tidak dapat dibuka di sini. Ketik jalur lengkap ke kolom.
-- File belum siap.
+- File belum siap. Tunggu sampai pemeriksaan selesai, lalu coba lagi.
 - Ukuran file lebih dari 20 MB.
-- Tidak dapat mengakses data lokal. Periksa izin folder dan ruang kosong.
+- Data tidak dapat dibaca atau disimpan. Periksa akses ke folder data dan ruang kosong, lalu coba lagi.
 - Entri log yang tidak dikenali disembunyikan untuk melindungi data pribadi.
 
 <a id="helpers"></a>
@@ -699,14 +699,14 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Isi kedua kolom waktu atau kosongkan keduanya.
 - Periksa angka di dalam formulir.
 - Periksa input lalu coba lagi.
-- Batas tercapai. Kurangi beban kerja atau tinjau batas.
+- Batas waktu, ukuran, atau jumlah tercapai. Ambil lebih sedikit sekaligus atau naikkan batasnya di setelan.
 - Maksimal 20 layanan.
 - Minimal satu layanan diperlukan.
 - Masukkan kode HTTP, misalnya 200, 204 atau 200-299.
 - Kode HTTP harus antara 100 dan 599.
 - Header layanan harus berupa JSON yang valid.
 - Masukkan URL untuk setiap layanan.
-- Tidak dapat membaca sumber. Periksa alamat dan format daftar.
+- Sumber tidak dapat dimuat atau dibaca. Periksa alamat dan format daftarnya, lalu coba lagi.
 - Pilih sumber dari katalog atau masukkan alamat daftar.
 - Daftar tidak sesuai format yang dipilih, atau formatnya telah diubah situs. Periksa format sumber atau pilih sumber lain.
 - Alamat sumber ini mengarah ke tempat lain. Buka di browser lalu masukkan alamat akhir daftarnya.
@@ -724,7 +724,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 [Periksa daftar proxy saya sendiri](check-my-list.id.md)
 
 - **Proxy menolak kredensial**<br>Periksa login dan kata sandi akses lalu ganti kata sandi: hasil pemeriksaan lama tidak berlaku lagi.
-- **Respons melebihi batas**<br>Naikkan max\_bytes untuk target ini atau kurangi ukuran unduhan.
+- **Respons melebihi batas**<br>Naikkan batas ukuran balasan di setelan pemeriksaan atau pilih halaman yang lebih kecil.
 - **Respons lebih kecil dari batas minimum**<br>Bandingkan ukuran minimum dengan respons normal dari target.
 - **Kuota habis**<br>Naikkan kuota permintaan, byte, atau waktu, atau perkecil ukuran tugas.
 - **Jam perangkat mundur**<br>Waktu bergerak mundur sehingga pengukuran lama tidak valid. Ukur ulang setelah jam diperbaiki.
@@ -733,23 +733,23 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - **Jenis konten tidak terduga**<br>Periksa Content-Type yang diharapkan. Target mungkin mengembalikan halaman error.
 - **Perangkat ini tidak dapat menerjemahkan nama**<br>Periksa setelan DNS dan VPN: tanpa resolusi nama, tidak ada yang dapat diukur.
 - **Perangkat ini tidak memiliki jaringan**<br>Hubungkan kembali jaringan lalu coba lagi. Tidak ada alamat yang ditandai buruk karena gangguan terjadi di sini.
-- **Nama gagal diterjemahkan ke alamat**<br>Periksa DNS dan format nama: tanpa catatan A/AAAA, alamat tidak dapat diukur.
-- **DNS tidak merespons tepat waktu**<br>Coba lagi nanti atau ganti resolver: terlalu banyak nama paralel membebani DNS.
-- **Kunci atau klien melampaui batas permintaan**<br>Tunggu sesuai Retry-After dan kurangi frekuensi permintaan ke API.
+- **Nama gagal diterjemahkan ke alamat**<br>Periksa salah ketik pada nama dan setelan DNS. Tanpa alamat di balik nama itu, tidak ada yang bisa diperiksa.
+- **DNS tidak merespons tepat waktu**<br>Coba lagi nanti, periksa lebih sedikit alamat sekaligus, atau pilih server DNS lain.
+- **Kunci atau klien melampaui batas permintaan**<br>Tunggu sebentar dan kirim permintaan ke API lebih jarang.
 - **File atau sumber tidak dikenali**<br>Periksa formatnya: TXT, CSV, JSON, atau URI. Baris yang gagal terlihat di laporan impor.
 - **Kuota tugas habis**<br>Naikkan kuota permintaan, byte, atau waktu. Kuota 0 menghentikan proses tanpa melewati kebijakan.
 - **Batas paralel tercapai**<br>Kurangi jumlah pemeriksaan bersamaan atau naikkan batas jika perangkat mampu.
 - **Kredensial belum diisi**<br>Atur akses untuk alamat ini: tanpa login dan kata sandi, proxy berautentikasi tidak dapat lolos.
 - **Penyimpanan rahasia terkunci**<br>Buka kunci penyimpanan lalu coba lagi: tanpa akses, kata sandi tidak dimasukkan dan alamat tidak bisa lolos.
 - **Belum ada snapshot yang diterbitkan**<br>Jalankan pemeriksaan dan terbitkan daftar; aplikasi klien tidak berganti hasil secara diam-diam.
-- **Pool kosong**<br>Tidak ada proxy yang berfungsi tersisa. Tambahkan sumber atau jalankan pemeriksaan. Aplikasi tidak keluar langsung sebagai gantinya.
+- **Pool kosong**<br>Tidak ada lagi proxy yang berfungsi. Tambahkan sumber atau jalankan pemeriksaan. Aplikasi tidak terhubung langsung sebagai gantinya.
 - **Snapshot sudah kedaluwarsa**<br>Terbitkan snapshot baru: snapshot kedaluwarsa tidak boleh disajikan sebagai terbaru, tetapi baris terbarunya tetap ada.
 - **Jam mundur**<br>Pengukuran sebelumnya tidak berlaku setelah jam mundur. Perbaiki jam lalu ukur ulang.
 - **Waktu baris berada di masa depan**<br>Periksa jam perangkat lalu ukur ulang; waktu yang mencurigakan tidak pernah dianggap baru.
-- **Masa berlaku baris habis**<br>Baris yang kedaluwarsa menunggu pemeriksaan ulang; naikkan max-age atau periksa ulang.
-- **Baris tidak mencatat masa berlaku**<br>Baris baru tanpa masa berlaku tidak konsisten: ukur ulang. Baris lama akan diberi satu batas waktu cadangan.
+- **Masa berlaku baris habis**<br>Periksa ulang alamat atau perpanjang masa berlaku hasil di setelan.
+- **Baris tidak mencatat masa berlaku**<br>Hasil ini tidak mencantumkan masa berlakunya. Periksa ulang alamatnya.
 - **Waktu baris tidak diketahui**<br>Baris tanpa waktu terukur tidak membuktikan apa pun dan harus diukur ulang.
-- **Handshake proxy gagal**<br>Skema tidak cocok dengan alamat. Periksa http/socks dan coba skema lain.
+- **Proxy memakai protokol lain**<br>Jenis yang dipilih tidak cocok untuk alamat ini. Coba yang lain: HTTP, SOCKS4, atau SOCKS5.
 - **Hash respons tidak cocok**<br>Konten berubah atau diganti. Perbarui hash referensi jika memang diharapkan.
 - **Target menjawab dengan pengalihan**<br>Periksa URL target: alamat mengarahkan ke tempat lain atau ke halaman captcha.
 - **Target menolak permintaan**<br>Periksa status yang diharapkan dan header target: mungkin diperlukan kode respons lain.
@@ -764,31 +764,31 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - **Tidak ada profil untuk mengulang pengukuran**<br>Sertakan konfigurasi profil; jika tidak, target, batas waktu, dan syarat tidak diketahui.
 - **Baris tidak memiliki sampel**<br>Daftar sampel (status dan kode per percobaan) diperlukan untuk mengulang pengukuran secara akurat.
 - **Versi skema basis data tidak diketahui**<br>Pastikan basis data dibuka oleh versi program yang sama dan tidak diubah oleh alat lain.
-- **Alamat ada di daftar blokir lokal**<br>Hapus alamat dari daftar blokir jika pengecualian tidak diperlukan lagi; pemblokiran berlaku sebelum pengukuran.
+- **Alamat ada di daftar blokir lokal**<br>Hapus alamat dari daftar blokir jika Anda ingin memeriksanya.
 - **Tidak ada alamat dalam cakupan pemeriksaan**<br>Hapus filter atau tambahkan kandidat: saat ini tidak ada alamat di koleksi yang cocok.
 - **Alamat di luar cakupan pemeriksaan**<br>Longgarkan filter (negara, protokol, hosting) atau tambahkan alamat ke koleksi yang tepat.
 - **Semua lolos pemeriksaan, tetapi tidak ada yang masuk hasil ekspor**<br>Longgarkan filter ekspor (negara, latensi, kueri, hosting) atau hapus penolakan untuk pilihan ini.
 - **Alamat terdaftar di DNSBL**<br>Ini status alamat, bukan kegagalan pemeriksaan. Tunggu hingga dihapus dari daftar atau matikan mode ketat.
 - **Cakupan pemeriksaan belum ditetapkan**<br>Tetapkan koleksi, profil, dan revisi: tanpanya, hasil tidak dapat dijelaskan atau diulang.
-- **Pemeriksaan reputasi tidak memberi hasil**<br>DNSBL tidak tersedia atau mengalami kesalahan. Status tetap tidak diketahui dan alamat tidak ditandai buruk.
+- **Reputasi alamat tidak dapat diperiksa**<br>Daftar reputasi (DNSBL) tidak menjawab. Alamat ini tidak dianggap buruk. Coba lagi nanti.
 - **Sumber menghasilkan kandidat melebihi batas**<br>Naikkan batas kandidat atau pilih sumber yang lebih kecil; sisanya tidak akan diperiksa.
-- **Sumber menjawab tanpa alamat**<br>Format respons berubah atau daftar telah ditarik. Perbarui adaptor sumber.
-- **Sumber bukan UTF-8**<br>Ubah pengodean sumber atau gunakan adaptor teks yang mencari alamat dalam pengodean apa pun.
+- **Sumber menjawab tanpa alamat**<br>Buka alamat daftar di browser. Jika kosong atau sudah berubah, pilih sumber lain.
+- **Sumber bukan UTF-8**<br>Simpan daftar dalam UTF-8 atau pilih format “text”: format ini menemukan alamat di teks apa pun.
 - **Baris sumber melebihi batas**<br>Sumber mengembalikan baris yang sangat panjang. Batasi byte per baris atau gunakan sumber lain.
-- **Sumber mengarah ke alamat pribadi atau metadata**<br>Pengumpulan publik tidak mengakses alamat internal. Hapus sumber tersebut atau aktifkan mode tepercaya secara eksplisit.
+- **Sumber mengarah ke alamat pribadi atau metadata**<br>Aplikasi tidak menghubungi alamat di dalam jaringan Anda sendiri. Hapus sumber ini atau izinkan alamat lokal di pratinjaunya.
 - **Sumber melebihi batas**<br>Naikkan batas byte sumber atau aktifkan pengambilan bertahap.
 - **Sumber tidak dapat diunduh**<br>Periksa jaringan dan URL sumber; data sumber terakhir yang berhasil tetap disimpan.
 - **Target tidak tersedia untuk semua alamat**<br>Ganti target atau coba lagi nanti. Ini bukan kesalahan alamat dan tidak menurunkan reputasinya.
 - **Koneksi ditolak**<br>Tidak ada layanan yang aktif di port itu. Periksa port sumber atau coba lagi pada putaran berikutnya.
-- **Koneksi direset**<br>Alamat mereset koneksi tepat setelah diterima. Coba lagi nanti atau kecualikan.
-- **Tidak ada jawaban saat menghubungkan**<br>Naikkan batas waktu koneksi atau kurangi jumlah alamat sekaligus; port mungkin difilter.
-- **Target tidak merespons tepat waktu**<br>Naikkan batas waktu atau coba target lain: target saat ini mungkin lambat atau tidak dapat dijangkau.
+- **Koneksi direset**<br>Alamat langsung memutus koneksi. Coba lagi nanti atau hapus dari daftar.
+- **Tidak ada jawaban saat menghubungkan**<br>Naikkan batas waktu koneksi atau periksa lebih sedikit alamat sekaligus. Port mungkin juga tertutup.
+- **Target tidak merespons tepat waktu**<br>Naikkan batas waktu di setelan pemeriksaan atau gunakan situs lain: situs ini mungkin lambat atau tertutup.
 - **Waktu pengukuran berada di masa depan**<br>Periksa jam perangkat. Waktu yang mencurigakan tidak memperpanjang masa berlaku baris.
 - **Waktu pengukuran tidak diketahui**<br>Baris tanpa waktu pengukuran tidak membuktikan apa pun. Ukur ulang alamat ini.
 - **Memalsukan situs web: menampilkan sertifikat palsu**<br>Jangan gunakan proxy ini untuk situs penting karena mengganti sertifikat TLS. Untuk proxy pribadi atau kantor, periksa apakah ada filter perusahaan.
 - **Sertifikat TLS tidak valid**<br>Cocokkan nama server dengan sertifikat, periksa jam perangkat, masa berlaku, dan rantai kepercayaan. Biarkan verifikasi TLS aktif.
-- **Kesalahan TLS**<br>Periksa jam sistem dan rantai sertifikat; CA kustom tersedia untuk cakupan tepercaya.
-- **Hasil sudah kedaluwarsa**<br>Jalankan pemeriksaan ulang atau naikkan max-age di revisi profil jika diizinkan.
+- **Kesalahan TLS**<br>Periksa jam komputer dan alamat situs. Untuk server Anda sendiri, tambahkan sertifikatnya di setelan.
+- **Hasil sudah kedaluwarsa**<br>Periksa ulang alamat atau perpanjang masa berlaku hasil di setelan.
 - **Alamat tidak menerima koneksi**<br>Pastikan port terbuka dan penyedia atau jaringan Anda tidak memblokir alamat ini.
 - **Penyimpanan rahasia terkunci**<br>Buka kunci penyimpanan di aplikasi lalu coba lagi: tanpa akses, kata sandi tidak dimasukkan.
 - **Versi program tidak diketahui**<br>Catat versinya secara manual (proxy-workbench --version) dan lampirkan ke laporan.
@@ -801,14 +801,14 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 - **Sesi saat ini tidak lagi berlaku.**<br>Muat ulang halaman ini untuk menghubungkan ulang.
 - **Operasi lain masih menggunakan data ini.**<br>Tunggu sampai operasi tersebut selesai. Segarkan daftar sebelum mencoba lagi.
-- **Pilihan berubah atau konfirmasi sudah kedaluwarsa.**<br>Segarkan daftar, pilih ulang entri, lalu tinjau pratinjau yang baru.
-- **Operasi tidak dapat membaca atau menyimpan data lokal.**<br>Tidak dapat mengakses data lokal. Periksa izin folder dan ruang kosong.
+- **Pilihan berubah atau konfirmasi sudah kedaluwarsa.**<br>Segarkan daftar lalu ulangi. Jika Anda sempat memilih entri, pilih lagi.
+- **Operasi tidak dapat membaca atau menyimpan data lokal.**<br>Data tidak dapat dibaca atau disimpan. Periksa akses ke folder data dan ruang kosong, lalu coba lagi.
 - **Penyimpanan kata sandi yang dipilih tidak tersedia.**<br>Buka kunci penyimpanan kata sandi yang dipilih dan pastikan akun aslinya masih ada.
 - **Permintaan atau pilihan melebihi batas.**<br>Kurangi pilihan atau ukuran file, lalu periksa batas permintaan.
-- **Akun atau kunci tidak memiliki izin untuk tindakan ini.**<br>Periksa izin untuk koleksi yang dipilih. Hindari mengirim permintaan yang sama berulang kali.
+- **Akun atau kunci tidak memiliki izin untuk tindakan ini.**<br>Periksa izin kunci API: mungkin sudah kedaluwarsa atau dicabut. Anda bisa membuat yang baru di halaman “Kunci API”.
 - **Aplikasi tidak dapat menerima data yang dimasukkan.**<br>Periksa input lalu coba lagi.
-- **Browser kehilangan koneksi dengan aplikasi desktop.**<br>Buka aplikasi desktop yang berjalan. Periksa status tugas sebelum mengulang tindakan.
-- **Aplikasi lokal mengembalikan balasan yang tidak dapat dibaca.**<br>Buka aplikasi desktop yang berjalan. Periksa status tugas sebelum mengulang tindakan.
+- **Browser kehilangan koneksi dengan aplikasi desktop.**<br>Pastikan aplikasi sedang berjalan dan lihat status tugas sebelum mengulanginya.
+- **Aplikasi lokal mengembalikan balasan yang tidak dapat dibaca.**<br>Pastikan aplikasi sedang berjalan dan lihat status tugas sebelum mengulanginya.
 - **Profil pemeriksaan memiliki setelan yang tidak valid.**<br>Perbaiki nilai ini sebelum meninjau rencana.
 - **Operasi tidak dapat diselesaikan.**<br>Periksa setelan yang dipilih. Jika masalah berlanjut, buka “Cara kerja” dan siapkan laporan masalah tanpa data pribadi.
 - **Layanan menolak permintaan untuk sementara.**<br>Tunggu sampai … sebelum mencoba lagi.

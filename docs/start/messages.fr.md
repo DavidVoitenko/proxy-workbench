@@ -26,8 +26,8 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Ouvrir les sites bloqués en appuyant sur un bouton](connect.fr.md)
 
-- Échec. Réessayez. Si l’erreur se répète, ouvrez les détails et envoyez le code aux développeurs.
-- L’action précédente est encore en cours. Attendez ou appuyez sur « Annuler ».
+- Cela n’a pas fonctionné. Réessayez. Si le problème persiste, écrivez-nous.
+- Cette action est déjà en cours ou déjà active. Patientez un instant.
 - Quelque chose a changé depuis l’aperçu. Relisez et confirmez.
 - L’application a perdu la trace de cette action. Relancez-la.
 - L’application a été relancée et cette page date du lancement précédent. Rechargez-la.
@@ -42,13 +42,13 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Réessayez ou ajoutez une clé
 - Rechargez cette page pour vous reconnecter.
 - Erreur de l'application
-- La requête a duré trop longtemps ; l'opération peut encore se terminer en arrière-plan.
+- La réponse a pris trop de temps. La tâche tourne peut-être encore : vérifiez son état avant de recommencer.
 - Le serveur est inaccessible. L'application tourne-t-elle encore ?
 - L’opération n’a pas pu aboutir. Actualisez la page et vérifiez les paramètres.
-- La connexion a échoué. Vérifiez votre réseau et l’adresse du service.
+- La connexion a échoué. Vérifiez internet, l’adresse et le port, puis réessayez.
 - Attendez au moins … secondes avant de réessayer.
 - Accès refusé. Vérifiez vos autorisations et l’adresse demandée.
-- Impossible de charger ce module de langue.
+- Cette langue n’a pas pu être chargée. Actualisez la page ou choisissez-en une autre.
 - Connexion impossible. Consultez l’application pour en savoir plus.
 - La pause est terminée, mais le VPN ne s’est pas réactivé. Ouvrez l’application.
 - Le service de vérification n’a pas répondu. Réessayez.
@@ -143,7 +143,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Aucun serveur actif ne laisse passer les jeux et les appels. Essayez un autre pays ou ajoutez votre serveur.
 - Le serveur falsifiait des sites, nous avons donc fermé la connexion. Choisissez un autre serveur ou appuyez sur « Déconnecter ».
 - Les sites verraient votre adresse : ce serveur n’a pas été utilisé. Essayez un autre serveur ou pays.
-- Impossible de vérifier quelle adresse les sites voient, la connexion n’a donc pas été établie. Réessayez ou autorisez-la dans « Quels sites passent par la connexion ».
+- Impossible de vérifier l’adresse vue par les sites, la connexion n’a donc pas été établie. Réessayez ou désactivez « Toujours masquer mon adresse ».
 - Aucune réponse via ce serveur. Réessayez ou prenez un autre serveur.
 - Aucun serveur hors des pays exclus. Retirez-en un ou ajoutez le vôtre.
 - Aucun proxy gratuit qui fonctionne n’a été trouvé. Réessayez plus tard ou choisissez autre chose : une invitation, Tor ou votre propre clé.
@@ -228,7 +228,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Le champ est vide. Collez-y le lien en entier, de la première à la dernière lettre.
 - L’application ne prend pas en charge ce type de serveur. Demandez-en un autre à la personne qui vous l’a donné.
 - C’est un fichier OpenVPN. Enregistrez le texte dans un fichier finissant par .ovpn, puis choisissez-le sur la page Internet, bouton « J’ai un fichier .conf ou .ovpn ». L’application y demandera le mot de passe ou dira ce qui ne va pas.
-- Trop de clés à la fois. Ajoutez-les par parties ou supprimez celles en trop.
+- C’est trop à la fois. Retirez des éléments ou ajoutez-les par parties.
 - Cette clé SSH a son propre mot de passe, et l’application ne peut pas le saisir. Demandez une clé sans mot de passe.
 - Vos serveurs sont verrouillés et le système n’a pas donné la clé. Déverrouillez le trousseau du système et réessayez. Rien n’a été supprimé.
 - Le système n’a plus la clé qui protège vos serveurs. Ouvrez la page du trousseau : une sauvegarde peut vous aider, ou repartez de zéro sans eux.
@@ -272,10 +272,10 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - La durée ou le trafic du proxy est épuisé. Renouvelez-le chez le vendeur.
 - Trop de connexions à la fois. Attendez ou fermez les autres programmes qui utilisent ce proxy.
 - Le proxy n’ouvre que des pages sans HTTPS. Il ne convient pas aux sites actuels.
-- Le proxy interdit ce site.
+- Le proxy interdit ce site. Utilisez-en un autre pour y accéder.
 - Le proxy répond mais n’accède pas lui-même à internet. Prenez-en un autre.
 - Le proxy est d’un autre type que celui indiqué. Supprimez-le et collez la ligne sans http:// ni socks5://.
-- Le certificat du proxy lui-même est incorrect. Demandez au vendeur une adresse sans chiffrement.
+- Le certificat de ce proxy ne passe pas la vérification. Demandez au vendeur une autre adresse.
 - C’est du SOCKS4, qui ne fonctionne pas ici. Demandez au vendeur du SOCKS5 ou du HTTP.
 - Mettez l’adresse IPv6 entre crochets : \[2001:db8::1\]:1080.
 - On ne sait pas où est l’identifiant dans cette ligne. Écrivez-la ainsi : identifiant:mot de passe@adresse:port.
@@ -470,7 +470,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Configurer votre propre serveur](own-server.fr.md)
 
-- Impossible de travailler avec le serveur. Vérifiez l’adresse, l’utilisateur, le fichier de clé et l’empreinte.
+- Impossible de se connecter au serveur. Vérifiez l’adresse, le nom d’utilisateur et le fichier de clé.
 - Le serveur ne répond pas. Vérifiez son adresse et assurez-vous qu’il est allumé dans le panneau de votre hébergeur.
 - Cet ordinateur n’a pas le programme ssh. Sous Windows, ajoutez « Client OpenSSH » dans les fonctionnalités facultatives ; sous Linux, installez openssh-client. Réessayez ensuite.
 - Ce site de couverture ne convient pas. Choisissez un autre grand site.
@@ -593,7 +593,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Ce serveur utilise une variante masquée de WireGuard, incompatible avec un routeur ordinaire. Choisissez un autre serveur ou OpenClash.
 - Ce code ne fonctionne plus. Appuyez sur « Un autre téléphone » pour en obtenir un nouveau.
 - Le téléviseur n’a pas confirmé l’accès. Vérifiez la demande à l’écran ou obtenez un nouveau code d’association et relancez la recherche.
-- Échec du téléchargement ou de la vérification. Aucun fichier n’a été envoyé au téléviseur.
+- L’application n’a pas pu être téléchargée ou n’a pas passé la vérification. Rien n’a été envoyé au téléviseur. Vérifiez internet et recherchez à nouveau le téléviseur.
 - Impossible de confirmer le résultat. Vérifiez la liste des applications sur le téléviseur avant de réessayer.
 - Impossible de préparer le profil. Vérifiez votre connexion et réessayez.
 - La protection empêche toute connexion directe. Décochez la case de connexion directe et réessayez.
@@ -610,32 +610,32 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Ouvrir les sites bloqués sur un téléphone Android](phone-android.fr.md)
 
-- Une autre copie de Workbench VPN avec une signature différente est déjà sur le téléphone. Nous ne la supprimons pas automatiquement.
+- Une autre copie de Workbench VPN avec une signature différente se trouve sur le téléphone. Supprimez-la vous-même (ses serveurs seront aussi supprimés), puis revérifiez.
 - Pas assez d’espace libre sur le téléphone. Libérez au moins 200 Mo et réessayez.
 - Une version plus récente est déjà installée sur le téléphone.
 - Le téléphone a refusé l’installation via USB. Autorisez « Installer via USB » dans les Options pour les développeurs (sur Samsung, désactivez le Bloqueur automatique / Auto Blocker).
 - L’installation a été annulée sur le téléphone.
-- Android n’a pas pu vérifier le fichier de l’application.
-- Le fichier téléchargé est endommagé ou ne convient pas à ce téléphone.
-- Android a refusé l’installation.
+- Android n’a pas pu vérifier l’application. Activez internet sur le téléphone et revérifiez.
+- Le fichier téléchargé est endommagé ou ne convient pas à ce téléphone. Revérifiez plus tard.
+- Android a refusé d’installer l’application. Vérifiez l’espace libre et la protection contre les applications inconnues sur le téléphone, puis revérifiez.
 - Impossible de confirmer le résultat. Vérifiez le téléphone avant de réessayer.
 - Le téléphone a été débranché ou changé. Appuyez sur « Revérifier ».
 - Le téléphone ne répond plus via USB. Rebranchez le câble.
 - Passez le téléphone sur son profil principal et réessayez.
-- Le processeur de ce téléphone n’est pas pris en charge par l’APK de cette version.
+- L’application ne fonctionne pas sur le processeur de ce téléphone. Utilisez un autre appareil.
 - La version d’adb installée est trop ancienne. Mettez à jour Android Platform Tools depuis Google.
 - Une autre version d’adb tourne déjà sur cet ordinateur. Fermez-la ou mettez à jour Android Platform Tools.
-- Impossible de démarrer le serveur adb local sur cet ordinateur.
-- adb a renvoyé une erreur. Rebranchez le câble et revérifiez.
+- Le programme adb sur cet ordinateur ne répond pas. Lancez-le avec « adb start-server » et revérifiez.
+- Le téléphone n’a pas répondu comme prévu. Rebranchez le câble et revérifiez.
 - Le fichier adb a changé pendant la vérification. Revérifiez.
-- Impossible de lire la version installée de l’application sur le téléphone.
-- Android conserve encore des données d’une ancienne copie supprimée sur ce téléphone.
-- Le fichier téléchargé n’a pas le certificat de signature du projet.
-- La vérification de la signature de l’application a échoué.
-- Le fichier téléchargé ne correspond pas à la somme de contrôle de la version.
-- Aucune somme de contrôle fiable n’a été trouvée pour ce fichier.
-- Impossible de télécharger le fichier de l’application. Vérifiez votre connexion internet.
-- Le téléphone ou adb a mis trop de temps à répondre.
+- Impossible de lire la version de l’application sur le téléphone. Déverrouillez l’écran et revérifiez.
+- Android conserve encore les données d’une ancienne copie. Redémarrez le téléphone et revérifiez.
+- Le fichier téléchargé n’est pas signé par ce projet : il n’a donc pas été installé. Revérifiez plus tard.
+- La signature de l’application n’a pas passé la vérification : elle n’a donc pas été installée. Revérifiez plus tard.
+- Le fichier téléchargé ne correspond pas à cette version : il n’a donc pas été installé. Revérifiez plus tard.
+- Aucune somme de contrôle n’existe pour ce fichier : il n’a donc pas été installé. Revérifiez plus tard.
+- L’application n’a pas pu être téléchargée. Vérifiez internet sur cet ordinateur et revérifiez.
+- Le téléphone ou l’application sur cet ordinateur ne répond pas. Rebranchez le câble et revérifiez.
 - La vérification a expiré. Appuyez sur « Revérifier ».
 - Installation annulée.
 - Erreur inattendue. Rebranchez le câble et revérifiez.
@@ -650,14 +650,14 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 - Choisissez un code pays valide à deux lettres.
 - Impossible de charger une liste signée de serveurs récents. Vérifiez votre connexion et réessayez.
-- Un élément de l’application n’a pas été téléchargé ou ne démarre pas. Vérifiez internet et réessayez.
+- Une partie de l’application ne démarre pas ou est abîmée. Réessayez : si besoin, l’application la téléchargera à nouveau.
 - Un élément de l’application n’a pas fini de se télécharger. Ce qui est déjà arrivé est conservé : réessayez pour reprendre le téléchargement.
 - Une autre copie de l’application modifie la liste des serveurs en ce moment. Fermez-la ou patientez un instant, puis réessayez.
 - Un élément porte déjà ce nom ici. Choisissez un autre dossier ou un autre nom.
 - Ce fichier a été créé par une version plus récente de l’application. Mettez-la à jour et réessayez.
 - Cet élément n’est plus là : il a déjà été supprimé ou déplacé.
 - L’application n’a pu être téléchargée d’aucune source. Connectez-vous d’abord ou réessayez plus tard.
-- Le fichier est abîmé ou a été modifié en route. Demandez qu’on vous le redonne.
+- Ce fichier ne convient pas : il est vide, abîmé ou d’un autre type. Demandez qu’on vous le renvoie.
 - Choisissez d’abord un fichier.
 - Le fichier n’a pas été lu jusqu’au bout. Choisissez-le de nouveau.
 - Ce fichier ne contient pas de composant pour cet ordinateur. Demandez l’archive du composant prévue pour votre système.
@@ -669,9 +669,9 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Enregistrement impossible. Vérifiez l’espace libre et l’accès au dossier de l’application.
 - Le dossier ne s’est pas ouvert. Copiez le chemin et cherchez le fichier vous-même.
 - La fenêtre de fichiers ne peut pas s’ouvrir ici. Saisissez le chemin complet dans le champ.
-- Le fichier n'est pas encore prêt.
+- Le fichier n’est pas encore prêt. Attendez la fin de la vérification et réessayez.
 - Le fichier dépasse 20 Mo.
-- Accès impossible aux données locales. Vérifiez les autorisations du dossier et l’espace libre.
+- Impossible de lire ou d’enregistrer les données. Vérifiez l’accès au dossier de données et l’espace libre, puis réessayez.
 - Entrée de journal inconnue masquée pour protéger les données privées.
 
 <a id="helpers"></a>
@@ -698,14 +698,14 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Remplissez les deux heures ou laissez les deux vides.
 - Vérifiez les nombres du formulaire.
 - Vérifiez la saisie et réessayez.
-- Une limite a été atteinte. Réduisez la charge ou vérifiez les limites.
+- Une limite de temps, de taille ou de quantité a été atteinte. Prenez moins d’éléments à la fois ou augmentez la limite dans les réglages.
 - 20 services maximum.
 - Au moins un service est requis.
 - Saisissez des codes HTTP, par exemple 200, 204 ou 200-299.
 - Les codes HTTP doivent être compris entre 100 et 599.
 - Les en-têtes du service doivent être un JSON valide.
 - Saisissez une URL pour chaque service.
-- Impossible de lire la source. Vérifiez l’adresse et le format de la liste.
+- Impossible de charger ou de lire la source. Vérifiez son adresse et le format de la liste, puis réessayez.
 - Choisissez une source dans le catalogue ou saisissez l’adresse d’une liste.
 - La liste n’a pas le format choisi ou le site l’a modifié. Vérifiez le format de la source ou choisissez-en une autre.
 - L’adresse de cette source redirige ailleurs. Ouvrez-la dans un navigateur et saisissez l’adresse finale de la liste.
@@ -722,52 +722,52 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Vérifier ma propre liste de proxys](check-my-list.fr.md)
 
-- **Le nom ne correspond à aucune adresse**<br>Vérifiez le DNS et le format du nom : sans enregistrement A/AAAA, l’adresse ne peut pas être mesurée.
-- **Le DNS n’a pas répondu à temps**<br>Réessayez plus tard ou changez de résolveur : trop de noms traités en parallèle surchargent le DNS.
+- **Le nom ne correspond à aucune adresse**<br>Vérifiez l’orthographe du nom et les réglages DNS. Tant qu’aucune adresse ne correspond au nom, rien ne peut être vérifié.
+- **Le DNS n’a pas répondu à temps**<br>Réessayez plus tard, vérifiez moins d’adresses à la fois ou choisissez un autre serveur DNS.
 - **L’adresse n’accepte aucune connexion**<br>Vérifiez que le port est ouvert et que votre fournisseur ou réseau ne bloque pas l’adresse.
-- **Aucune réponse lors de la connexion**<br>Augmentez le délai de connexion ou réduisez le lot d’adresses ; le port est peut-être filtré.
+- **Aucune réponse lors de la connexion**<br>Augmentez le délai de connexion ou vérifiez moins d’adresses à la fois. Le port est peut-être fermé.
 - **Connexion refusée**<br>Aucun service n’écoute sur ce port. Vérifiez le port source ou réessayez l’adresse plus tard.
-- **Connexion réinitialisée**<br>L’adresse réinitialise la connexion juste après l’acceptation. Réessayez plus tard ou excluez-la.
-- **La cible n’a pas répondu à temps**<br>Augmentez le délai ou essayez une autre cible : celle-ci est peut-être lente ou inaccessible.
-- **Échec de la négociation du proxy**<br>Le schéma ne correspond pas à l’adresse. Vérifiez http/socks et essayez l’autre schéma.
-- **Erreur TLS**<br>Vérifiez l’horloge système et la chaîne de certificats ; une autorité de certification personnalisée est disponible pour un périmètre de confiance.
+- **Connexion réinitialisée**<br>L’adresse coupe la connexion aussitôt. Réessayez plus tard ou retirez-la de la liste.
+- **La cible n’a pas répondu à temps**<br>Augmentez le délai dans les réglages de vérification ou choisissez un autre site : celui-ci est peut-être lent ou fermé.
+- **Ce proxy utilise un autre protocole**<br>Le type choisi ne convient pas à cette adresse. Essayez-en un autre : HTTP, SOCKS4 ou SOCKS5.
+- **Erreur TLS**<br>Vérifiez l’heure de l’ordinateur et l’adresse du site. Pour votre propre serveur, ajoutez son certificat dans les réglages.
 - **Le certificat TLS n’a pas été validé**<br>Comparez le nom du serveur au certificat et vérifiez l’horloge de l’appareil, les dates de validité et la chaîne de confiance. Laissez la vérification TLS activée.
 - **Falsifie des sites web : présente un faux certificat**<br>N’utilisez pas ce proxy pour des sites sensibles : il remplace les certificats TLS. Pour un proxy personnel ou d’entreprise, vérifiez si un filtre interne est actif.
 - **La cible a répondu par une redirection**<br>Vérifiez l’URL cible : elle redirige ailleurs ou vers une page de CAPTCHA.
 - **La cible a rejeté la requête**<br>Vérifiez le statut attendu et les en-têtes de la cible : un autre code de réponse peut être nécessaire.
 - **La cible a renvoyé une erreur serveur**<br>Il s’agit d’un échec de la cible, pas de l’adresse. Réessayez plus tard ou changez de cible.
-- **Réponse supérieure à la limite**<br>Augmentez max\_bytes pour cette cible ou réduisez la quantité téléchargée.
+- **Réponse supérieure à la limite**<br>Augmentez la taille maximale de réponse dans les réglages de vérification ou choisissez une page plus petite.
 - **Réponse tronquée**<br>La connexion est interrompue pendant le transfert, ce qui arrive avec les adresses instables.
 - **Réponse inférieure à la taille minimale**<br>Comparez la taille minimale à une réponse normale de la cible.
 - **Type de contenu inattendu**<br>Vérifiez le Content-Type attendu. La cible a peut-être renvoyé une page d’erreur.
 - **Échec de la vérification JSON**<br>Vérifiez le format JSON et les règles concernant les champs obligatoires.
 - **Le texte de la réponse ne correspond pas à la règle**<br>La cible a servi un contenu différent. Mettez à jour l’assertion ou choisissez une autre cible.
 - **Le hachage de la réponse ne correspond pas**<br>Le contenu a changé ou a été remplacé. Actualisez le hachage attendu si c’est voulu.
-- **Le filtrage de réputation n’a rendu aucun verdict**<br>Le DNSBL était indisponible ou a renvoyé une erreur. Le verdict reste inconnu ; l’adresse n’est pas déclarée mauvaise.
+- **Impossible de vérifier la réputation de l’adresse**<br>La liste de réputation (DNSBL) n’a pas répondu. L’adresse n’est pas considérée comme mauvaise. Réessayez plus tard.
 - **Aucune zone DNSBL configurée**<br>Configurez des zones DNSBL dans le profil ou désactivez le mode de réputation strict.
 - **Le proxy a rejeté les identifiants**<br>Vérifiez l’identifiant et le mot de passe d’accès, puis changez-les : un ancien résultat de vérification n’est pas conservé.
 - **Le coffre-fort des secrets est verrouillé**<br>Déverrouillez le coffre-fort dans l’application et réessayez : sans accès, aucun mot de passe ne sera renseigné.
 - **Requête refusée en raison d’une limite de débit**<br>Attendez le délai indiqué et réduisez le débit ; les budgets de la source et de la cible sont distincts.
 - **Budget épuisé**<br>Augmentez le budget de requêtes, d’octets ou de temps, ou réduisez la taille de la tâche.
 - **L’adresse est hors du périmètre de vérification**<br>Assouplissez les filtres (pays, protocole, hébergement) ou ajoutez l’adresse à la collection appropriée.
-- **L’adresse figure sur la liste locale de refus**<br>Retirez l’adresse de la liste de refus si l’exception n’est plus nécessaire ; le refus s’applique avant les sondes.
+- **L’adresse figure sur la liste locale de refus**<br>Retirez l’adresse de votre liste d’exclusion si vous voulez la vérifier.
 - **L’adresse figure dans un DNSBL**<br>Il s’agit de l’état de l’adresse, pas d’un échec de vérification. Attendez le retrait de la liste ou assouplissez le mode strict.
 - **Toutes les vérifications ont réussi, mais rien n’a été exporté**<br>Assouplissez les filtres d’exportation (pays, latence, requête, hébergement) ou retirez le refus pour cette sélection.
 - **L’exportation ne contient aucune adresse**<br>Consultez les compteurs du parcours : l’étape à laquelle les adresses ont été perdues est indiquée ci-dessous.
 - **Aucune adresse ne se trouve dans le périmètre de vérification**<br>Supprimez des filtres ou ajoutez des candidats : actuellement, aucune adresse de la collection ne correspond.
 - **Les sources n’ont fourni aucun candidat**<br>Ajoutez ou activez une source, puis relancez la collecte ; la liste de candidats restera vide jusque-là.
 - **Impossible de télécharger les sources**<br>Vérifiez le réseau et l’URL de la source ; les dernières données valides sont conservées.
-- **La source a répondu sans adresse**<br>Le format de réponse a changé ou la liste a été retirée. Mettez à jour l’adaptateur de source.
+- **La source a répondu sans adresse**<br>Ouvrez l’adresse de la liste dans un navigateur. Si elle est vide ou a changé, choisissez une autre source.
 - **La ligne ne semble pas être une adresse**<br>Vérifiez le format de la source ; ces lignes sont ignorées et ne sont jamais vérifiées.
 - **Source supérieure à la limite**<br>Augmentez le budget d’octets de la source ou activez la récupération paginée.
 - **La source a fourni plus de candidats que le nombre autorisé**<br>Augmentez la limite de candidats ou choisissez une source plus petite ; le reste ne sera pas vérifié.
 - **Ligne de source supérieure à la limite**<br>La source renvoie des lignes anormalement longues. Limitez le nombre d’octets par ligne ou utilisez une autre source.
-- **La source pointe vers une adresse privée ou de métadonnées**<br>La collecte publique n’accède pas aux adresses internes. Supprimez cette source ou activez explicitement le mode de confiance.
-- **La source n’est pas en UTF-8**<br>Réencodez la source ou utilisez l’adaptateur de texte qui détecte les adresses dans n’importe quel encodage.
+- **La source pointe vers une adresse privée ou de métadonnées**<br>L’application n’interroge pas d’elle-même les adresses de votre réseau local. Retirez cette source ou autorisez les adresses locales dans son aperçu.
+- **La source n’est pas en UTF-8**<br>Enregistrez la liste en UTF-8 ou choisissez le format « text » : il trouve les adresses dans n’importe quel texte.
 - **Cet appareil n’a pas de réseau**<br>Reconnectez le réseau et réessayez. Aucune adresse n’est déclarée mauvaise : c’est le réseau ici qui était hors service, pas l’adresse distante.
 - **Cet appareil ne peut pas résoudre les noms**<br>Vérifiez les paramètres DNS et le VPN : sans résolution de noms, rien ne peut être mesuré.
 - **La cible est hors service pour toutes les adresses**<br>Changez de cible ou réessayez plus tard. Ce n’est pas une erreur d’adresse et cela ne doit pas dégrader sa réputation.
-- **Résultat expiré**<br>Relancez la vérification ou augmentez max-age dans la révision du profil si cela est acceptable.
+- **Résultat expiré**<br>Revérifiez les adresses ou gardez les résultats valides plus longtemps dans les réglages.
 - **L’heure de mesure est inconnue**<br>Une ligne sans heure de mesure ne prouve rien. Mesurez-la à nouveau.
 - **L’heure de mesure est dans le futur**<br>Vérifiez l’horloge de l’appareil. Une heure suspecte ne prolonge pas la durée de vie de la ligne.
 - **L’horloge de l’appareil a reculé**<br>L’heure a reculé, l’ancienne mesure est donc invalide. Corrigez l’horloge, puis mesurez à nouveau.
@@ -777,14 +777,14 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - **Le périmètre de vérification n’est pas fixé**<br>Fixez la collection, le profil et la révision : sans eux, un résultat ne peut être expliqué ni reproduit.
 - **Aucun profil pour reproduire la mesure**<br>Fournissez la configuration du profil ; sinon, la cible, les délais et les assertions sont inconnus.
 - **La ligne ne contient aucun échantillon**<br>Une liste d’échantillons (statut et code pour chaque tentative) est nécessaire pour reproduire fidèlement une mesure.
-- **La clé ou le client a dépassé le débit de requêtes**<br>Attendez Retry-After et réduisez le débit des requêtes vers l’API.
+- **La clé ou le client a dépassé le débit de requêtes**<br>Patientez un peu et envoyez moins souvent de requêtes à l’API.
 - **Le budget de la tâche est épuisé**<br>Augmentez le budget de requêtes, d’octets ou de temps. Un budget nul arrête l’exécution sans contourner les règles.
 - **La limite de concurrence est atteinte**<br>Réduisez le nombre de vérifications parallèles ou augmentez la limite si la machine peut le supporter.
-- **La durée de vie de la ligne a expiré**<br>Les lignes expirées attendent une nouvelle vérification ; augmentez max-age ou relancez une vérification.
+- **La durée de vie de la ligne a expiré**<br>Revérifiez les adresses ou gardez les résultats valides plus longtemps dans les réglages.
 - **L’heure de la ligne est inconnue**<br>Une ligne sans heure de mesure ne prouve rien et doit être mesurée à nouveau.
 - **L’heure de la ligne est dans le futur**<br>Vérifiez l’horloge de l’appareil et mesurez à nouveau ; une heure suspecte n’est jamais considérée comme récente.
 - **L’horloge a reculé**<br>Une mesure antérieure est invalide après un recul de l’horloge. Corrigez l’horloge et mesurez à nouveau.
-- **La ligne n’enregistre aucune durée de vie**<br>Une nouvelle ligne sans durée de vie enregistrée est incohérente : mesurez-la à nouveau. Une ligne ancienne reçoit une échéance rétrocalculée.
+- **La ligne n’enregistre aucune durée de vie**<br>Ce résultat n’indique pas combien de temps il reste valide. Revérifiez l’adresse.
 - **L’instantané est obsolète**<br>Publiez un nouvel instantané : un instantané expiré ne doit pas être servi comme actuel, tandis que ses lignes récentes sont conservées.
 - **Aucun instantané publié**<br>Lancez une vérification et publiez un ensemble ; les consommateurs ne changent pas de sortie silencieusement.
 - **Le coffre-fort des secrets est verrouillé**<br>Déverrouillez le coffre-fort et réessayez : sans accès, aucun mot de passe n’est renseigné et l’adresse ne peut pas réussir.
@@ -800,14 +800,14 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 - **La session actuelle n’est plus valide.**<br>Rechargez cette page pour vous reconnecter.
 - **Une autre opération utilise déjà ces données.**<br>Attendez la fin de cette opération. Actualisez la liste avant de réessayer.
-- **La sélection a changé ou la confirmation a expiré.**<br>Actualisez la liste, sélectionnez à nouveau les entrées et vérifiez le nouvel aperçu.
-- **L’opération n’a pas pu lire ou enregistrer les données locales.**<br>Accès impossible aux données locales. Vérifiez les autorisations du dossier et l’espace libre.
+- **La sélection a changé ou la confirmation a expiré.**<br>Actualisez la liste et recommencez. Si vous aviez sélectionné des entrées, sélectionnez-les à nouveau.
+- **L’opération n’a pas pu lire ou enregistrer les données locales.**<br>Impossible de lire ou d’enregistrer les données. Vérifiez l’accès au dossier de données et l’espace libre, puis réessayez.
 - **Le coffre-fort de mots de passe sélectionné est indisponible.**<br>Déverrouillez le coffre-fort de mots de passe sélectionné et vérifiez que le compte d’origine s’y trouve toujours.
 - **La requête ou la sélection dépasse une limite.**<br>Réduisez la sélection ou la taille du fichier et vérifiez les limites de la requête.
-- **Le compte ou la clé ne permet pas cette action.**<br>Vérifiez les autorisations de la collection sélectionnée. Évitez d’envoyer plusieurs fois la même requête.
+- **Le compte ou la clé ne permet pas cette action.**<br>Vérifiez les droits de la clé API : elle a peut-être expiré ou été révoquée. Vous pouvez en créer une nouvelle sur la page « Clés d’API ».
 - **L’application n’a pas pu accepter l’entrée.**<br>Vérifiez la saisie et réessayez.
-- **Le navigateur a perdu le contact avec l’application de bureau.**<br>Ouvrez l’application de bureau en cours d’exécution. Vérifiez l’état de la tâche avant de répéter une action.
-- **L’application locale a renvoyé une réponse illisible.**<br>Ouvrez l’application de bureau en cours d’exécution. Vérifiez l’état de la tâche avant de répéter une action.
+- **Le navigateur a perdu le contact avec l’application de bureau.**<br>Vérifiez que l’application fonctionne et regardez l’état de la tâche avant de recommencer.
+- **L’application locale a renvoyé une réponse illisible.**<br>Vérifiez que l’application fonctionne et regardez l’état de la tâche avant de recommencer.
 - **Un paramètre du profil de vérification est invalide.**<br>Corrigez ce paramètre avant de vérifier le plan.
 - **L’opération n’a pas pu aboutir.**<br>Vérifiez les paramètres sélectionnés. Si le problème persiste, ouvrez « Fonctionnement » et préparez un rapport de problème sans données privées.
 - **Le service a temporairement refusé la requête.**<br>Attendez jusqu’à … avant de réessayer.

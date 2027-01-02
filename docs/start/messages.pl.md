@@ -26,8 +26,8 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Otwórz zablokowane strony jednym przyciskiem](connect.pl.md)
 
-- Nie udało się. Spróbuj ponownie. Jeśli błąd się powtarza, otwórz szczegóły i wyślij kod twórcom.
-- Poprzednia czynność jeszcze trwa. Poczekaj lub naciśnij „Anuluj”.
+- Nie udało się. Spróbuj ponownie. Jeśli to się powtarza, napisz do nas.
+- To już trwa albo jest już włączone. Poczekaj chwilę.
 - Coś się zmieniło od podglądu. Sprawdź ponownie i potwierdź.
 - Utracono postęp tej czynności. Uruchom ją ponownie.
 - Aplikację uruchomiono ponownie, a ta strona pochodzi z poprzedniego uruchomienia. Odśwież ją.
@@ -42,13 +42,13 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Spróbuj ponownie lub dodaj klucz
 - Odśwież tę stronę, aby ponownie się połączyć.
 - Błąd aplikacji
-- Zapytanie trwało zbyt długo; operacja może jeszcze zakończyć się w tle.
+- Oczekiwanie na odpowiedź trwało zbyt długo. Zadanie może wciąż działać — sprawdź jego stan, zanim je powtórzysz.
 - Serwer jest nieosiągalny. Czy aplikacja nadal działa?
 - Nie udało się ukończyć operacji. Odśwież stronę i sprawdź ustawienia.
-- Połączenie nie powiodło się. Sprawdź sieć i adres usługi.
+- Połączenie nie powiodło się. Sprawdź internet, adres i port, a potem spróbuj ponownie.
 - Poczekaj co najmniej … sekund przed ponowną próbą.
 - Odmowa dostępu. Sprawdź uprawnienia i żądany adres.
-- Nie udało się wczytać tego pakietu językowego.
+- Nie udało się wczytać tego języka. Odśwież stronę albo wybierz inny.
 - Nie udało się połączyć. Powód znajdziesz w aplikacji.
 - Pauza się skończyła, ale VPN się nie włączył. Otwórz aplikację.
 - Usługa sprawdzająca nie odpowiedziała. Spróbuj ponownie.
@@ -143,7 +143,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Żaden działający serwer nie obsługuje gier i rozmów. Wybierz inny kraj lub dodaj własny serwer.
 - Serwer podmieniał strony, więc zamknęliśmy połączenie. Wybierz inny serwer lub naciśnij „Rozłącz”.
 - Strony widziałyby Twój adres przez ten serwer, więc go nie użyto. Wybierz inny serwer lub kraj.
-- Nie udało się sprawdzić, jaki adres widzą strony, więc nie nawiązano połączenia. Spróbuj ponownie lub zezwól na to w sekcji „Które strony korzystają z połączenia”.
+- Nie udało się sprawdzić, jaki adres widzą strony, więc nie nawiązano połączenia. Spróbuj ponownie albo wyłącz „Zawsze ukrywaj mój adres”.
 - Brak odpowiedzi przez ten serwer. Spróbuj ponownie lub wybierz inny serwer.
 - Brak serwerów poza wykluczonymi. Zmień listę lub dodaj serwer.
 - Nie znaleziono teraz żadnego działającego bezpłatnego proxy. Spróbuj później lub wybierz inny sposób: zaproszenie, Tor albo własny klucz.
@@ -228,7 +228,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Pole jest puste. Wklej tam cały link, od pierwszej do ostatniej litery.
 - Aplikacja nie obsługuje takiego serwera. Poproś osobę, która go udostępniła, o inny serwer.
 - To jest plik OpenVPN. Zapisz tekst jako plik z rozszerzeniem .ovpn i wybierz go na stronie Internet, przycisk „Mam plik .conf lub .ovpn”. Tam aplikacja poprosi o hasło lub wskaże, co jest nie tak.
-- Za dużo kluczy naraz. Dodaj je partiami lub usuń zbędne.
+- To za dużo naraz. Usuń część albo dodawaj partiami.
 - Ten klucz SSH ma własne hasło, a aplikacja nie może go wpisać. Poproś o klucz bez hasła.
 - Twoje serwery są zablokowane, a system nie wydał klucza. Odblokuj magazyn haseł komputera i spróbuj ponownie. Nic nie zostało usunięte.
 - System nie ma już klucza do magazynu Twoich serwerów. Otwórz stronę „Chroń klucze w magazynie systemowym”: pomoże kopia zapasowa albo start od nowa bez nich.
@@ -272,10 +272,10 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Skończył się termin lub transfer proxy. Przedłuż u sprzedawcy.
 - Zbyt wiele połączeń naraz. Poczekaj lub zamknij inne programy z tym proxy.
 - Proxy otwiera tylko strony bez HTTPS. Do dzisiejszych stron się nie nadaje.
-- Proxy zabrania otwierania tej strony.
+- Proxy nie pozwala otwierać tej strony. Wybierz dla niej inne proxy.
 - Proxy odpowiada, ale samo nie ma dostępu do internetu. Wybierz inne.
 - Proxy jest innego rodzaju, niż podano. Usuń je i wklej wiersz bez http:// lub socks5://.
-- Certyfikat samego proxy jest niewłaściwy. Poproś sprzedawcę o adres bez szyfrowania.
+- Certyfikat tego proxy nie przechodzi sprawdzenia. Poproś sprzedawcę o inny adres.
 - To SOCKS4, tutaj nie działa. Poproś sprzedawcę o SOCKS5 lub HTTP.
 - Ujmij adres IPv6 w nawiasy: \[2001:db8::1\]:1080.
 - Nie wiadomo, gdzie w tym wierszu jest login. Zapisz go tak: login:hasło@adres:port.
@@ -470,7 +470,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Skonfiguruj własny serwer](own-server.pl.md)
 
-- Nie udało się połączyć z serwerem. Sprawdź adres, użytkownika, plik klucza i odcisk.
+- Nie udało się zalogować na serwer. Sprawdź adres, nazwę użytkownika i plik klucza.
 - Serwer nie odpowiada. Sprawdź jego adres i upewnij się w panelu hostingu, że jest włączony.
 - Na tym komputerze brakuje programu ssh. W Windows dodaj „Klient OpenSSH” w funkcjach opcjonalnych, a w systemie Linux zainstaluj openssh-client. Potem spróbuj ponownie.
 - Ta strona maskująca się nie nadaje. Wybierz inną dużą stronę.
@@ -593,7 +593,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Ten serwer używa zamaskowanego wariantu WireGuard. Zwykły router go nie obsłuży. Wybierz inny serwer lub OpenClash.
 - Ten kod już nie działa. Naciśnij „Jeszcze jeden telefon”, aby uzyskać nowy.
 - Telewizor nie potwierdził dostępu. Sprawdź komunikat na ekranie lub uzyskaj nowy kod parowania i powtórz wyszukiwanie.
-- Nie udało się pobrać lub zweryfikować aplikacji. Na telewizor nie wysłano żadnego pliku.
+- Aplikacja nie została pobrana albo nie przeszła sprawdzenia. Na telewizor nic nie wysłano. Sprawdź internet i wyszukaj telewizor ponownie.
 - Nie udało się potwierdzić wyniku. Przed kolejną próbą sprawdź listę aplikacji na telewizorze.
 - Nie udało się przygotować profilu. Sprawdź połączenie i spróbuj ponownie.
 - Ochrona nie pozwala na bezpośrednie połączenie. Usuń zaznaczenie tej opcji i spróbuj ponownie.
@@ -610,32 +610,32 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Otwórz zablokowane strony na telefonie z Androidem](phone-android.pl.md)
 
-- Na telefonie jest już inna kopia Workbench VPN z innym podpisem. Nie usuwamy jej automatycznie.
+- Na telefonie jest już inna kopia Workbench VPN z innym podpisem. Usuń ją tam samodzielnie (jej serwery też znikną) i sprawdź ponownie.
 - Za mało wolnego miejsca na telefonie. Zwolnij co najmniej 200 MB i spróbuj ponownie.
 - Na telefonie jest już nowsza wersja.
 - Telefon odrzucił instalację przez USB. Włącz „Instaluj przez USB” w Opcjach programistycznych (w Samsungu wyłącz „Automatyczne blokowanie”).
 - Instalacja została anulowana na telefonie.
-- Android nie mógł zweryfikować pliku aplikacji.
-- Pobrany plik jest uszkodzony lub nie pasuje do tego telefonu.
-- Android odrzucił instalację.
+- Android nie mógł sprawdzić aplikacji. Włącz internet na telefonie i sprawdź ponownie.
+- Pobrany plik jest uszkodzony albo nie pasuje do tego telefonu. Sprawdź ponownie później.
+- Android odmówił zainstalowania aplikacji. Sprawdź na telefonie wolne miejsce i ochronę przed nieznanymi aplikacjami, a potem sprawdź jeszcze raz.
 - Nie udało się potwierdzić wyniku. Sprawdź telefon przed kolejną próbą.
 - Telefon został odłączony lub zmieniony. Naciśnij „Sprawdź ponownie”.
 - Telefon przestał odpowiadać przez USB. Podłącz kabel ponownie.
 - Przełącz telefon na główny profil użytkownika i spróbuj ponownie.
-- Procesor tego telefonu nie jest obsługiwany przez ten plik APK.
+- Aplikacja nie działa na procesorze tego telefonu. Użyj innego urządzenia.
 - Zainstalowany adb jest za stary. Zaktualizuj Android Platform Tools od Google.
 - Na tym komputerze działa już inna wersja adb. Zamknij ją lub zaktualizuj Android Platform Tools.
-- Nie udało się uruchomić lokalnego serwera adb na tym komputerze.
-- adb zwrócił błąd. Podłącz kabel ponownie i sprawdź jeszcze raz.
+- Program adb na tym komputerze nie odpowiada. Uruchom go poleceniem „adb start-server” i sprawdź ponownie.
+- Telefon nie odpowiedział tak, jak powinien. Podłącz kabel ponownie i sprawdź jeszcze raz.
 - Plik adb zmienił się podczas sprawdzania. Sprawdź ponownie.
-- Nie udało się odczytać wersji aplikacji na telefonie.
-- Android nadal przechowuje dane starszej usuniętej kopii na tym telefonie.
-- Pobrany plik nie ma certyfikatu podpisu projektu.
-- Sprawdzanie podpisu aplikacji nie powiodło się.
-- Pobrany plik nie zgadza się z sumą kontrolną wydania.
-- Nie znaleziono zaufanej sumy kontrolnej wydania dla tego pliku.
-- Nie udało się pobrać pliku aplikacji. Sprawdź połączenie z internetem.
-- Telefon lub adb zbyt długo nie odpowiada.
+- Nie udało się odczytać wersji aplikacji na telefonie. Odblokuj ekran i sprawdź ponownie.
+- Android nadal przechowuje dane starszej kopii. Uruchom telefon ponownie i sprawdź jeszcze raz.
+- Pobrany plik nie jest podpisany przez ten projekt, więc nie został zainstalowany. Sprawdź ponownie później.
+- Podpis aplikacji nie przeszedł sprawdzenia, więc nie została zainstalowana. Sprawdź ponownie później.
+- Pobrany plik nie zgadza się z wydaniem, więc nie został zainstalowany. Sprawdź ponownie później.
+- Dla tego pliku nie ma sumy kontrolnej, więc nie został zainstalowany. Sprawdź ponownie później.
+- Nie udało się pobrać aplikacji. Sprawdź internet na tym komputerze i spróbuj jeszcze raz.
+- Telefon albo aplikacja na tym komputerze nie odpowiada. Podłącz kabel ponownie i sprawdź jeszcze raz.
 - Sprawdzanie wygasło. Naciśnij „Sprawdź ponownie”.
 - Instalacja anulowana.
 - Nieoczekiwany błąd. Podłącz kabel ponownie i sprawdź jeszcze raz.
@@ -650,14 +650,14 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 - Wybierz poprawny dwuliterowy kod kraju.
 - Nie udało się pobrać świeżej podpisanej listy serwerów. Sprawdź połączenie i spróbuj ponownie.
-- Część aplikacji nie pobrała się lub się nie uruchamia. Sprawdź internet i spróbuj ponownie.
+- Część aplikacji nie uruchamia się albo jest uszkodzona. Spróbuj ponownie: w razie potrzeby aplikacja pobierze ją od nowa.
 - Część aplikacji nie pobrała się do końca. To, co już przyszło, zostało zapisane: spróbuj ponownie, a pobieranie ruszy od tego miejsca.
 - Listę serwerów zmienia teraz inna kopia aplikacji. Zamknij ją albo chwilę poczekaj i spróbuj ponownie.
 - Istnieje już element o takiej nazwie. Wybierz inny folder albo inną nazwę.
 - Ten plik utworzyła nowsza wersja aplikacji. Zaktualizuj ją i spróbuj ponownie.
 - Tego już tu nie ma: zostało wcześniej usunięte lub przeniesione.
 - Nie udało się pobrać aplikacji z żadnego źródła. Najpierw się połącz lub spróbuj później.
-- Plik jest uszkodzony lub zmieniono go po drodze. Poproś o niego ponownie.
+- Ten plik nie pasuje: jest pusty, uszkodzony albo innego rodzaju. Poproś o niego ponownie.
 - Najpierw wybierz plik.
 - Plik nie został odczytany do końca. Wybierz go ponownie.
 - W tym pliku nie ma składnika dla tego komputera. Poproś o archiwum składnika dla swojego systemu.
@@ -669,9 +669,9 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Nie udało się zapisać. Sprawdź wolne miejsce i dostęp do folderu aplikacji.
 - Folder się nie otworzył. Skopiuj ścieżkę i znajdź plik samodzielnie.
 - Nie można tu otworzyć okna wyboru pliku. Wpisz pełną ścieżkę w polu.
-- Plik nie jest jeszcze gotowy.
+- Plik nie jest jeszcze gotowy. Poczekaj na zakończenie sprawdzenia i spróbuj ponownie.
 - Plik jest większy niż 20 MB.
-- Brak dostępu do danych lokalnych. Sprawdź uprawnienia folderu i wolne miejsce.
+- Nie udało się odczytać ani zapisać danych. Sprawdź dostęp do folderu danych i wolne miejsce, a potem spróbuj ponownie.
 - Nierozpoznany wpis dziennika ukryto w celu ochrony danych prywatnych.
 
 <a id="helpers"></a>
@@ -698,14 +698,14 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Podaj obie godziny albo zostaw oba pola puste.
 - Sprawdź liczby w formularzu.
 - Sprawdź dane wejściowe i spróbuj ponownie.
-- Osiągnięto limit. Zmniejsz obciążenie lub sprawdź limity.
+- Osiągnięto limit czasu, rozmiaru lub liczby. Wybierz mniej naraz albo zwiększ limit w ustawieniach.
 - Maksymalnie 20 usług.
 - Wymagana co najmniej jedna usługa.
 - Podaj kody HTTP, na przykład 200, 204 lub 200-299.
 - Kody HTTP muszą mieścić się w zakresie od 100 do 599.
 - Nagłówki usługi muszą być poprawnym JSON.
 - Podaj URL dla każdej usługi.
-- Nie udało się odczytać źródła. Sprawdź adres i format listy.
+- Nie udało się wczytać ani odczytać źródła. Sprawdź jego adres i format listy, a potem spróbuj ponownie.
 - Wybierz źródło z katalogu albo wpisz adres listy.
 - Lista nie ma wybranego formatu albo strona go zmieniła. Sprawdź format źródła lub wybierz inne.
 - Adres tego źródła prowadzi w inne miejsce. Otwórz go w przeglądarce i wpisz końcowy adres listy.
@@ -722,52 +722,52 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Sprawdź własną listę proxy](check-my-list.pl.md)
 
-- **Nie udało się zamienić nazwy na adres**<br>Sprawdź DNS i format nazwy: bez rekordu A/AAAA adres nie jest mierzony.
-- **Serwer DNS nie odpowiedział na czas**<br>Spróbuj później lub zmień resolver: zbyt wiele równoległych zapytań przeciąża DNS.
+- **Nie udało się zamienić nazwy na adres**<br>Sprawdź ustawienia DNS i to, czy w nazwie nie ma literówki. Bez adresu powiązanego z nazwą nie ma czego sprawdzać.
+- **Serwer DNS nie odpowiedział na czas**<br>Spróbuj później, sprawdzaj mniej adresów naraz albo wybierz inny serwer DNS.
 - **Adres nie przyjmuje połączeń**<br>Sprawdź, czy port jest otwarty i czy dostawca lub sieć nie blokuje adresu.
-- **Brak odpowiedzi podczas łączenia**<br>Zwiększ limit czasu połączenia lub zmniejsz partię adresów; port może być filtrowany.
+- **Brak odpowiedzi podczas łączenia**<br>Zwiększ limit czasu połączenia albo sprawdzaj mniej adresów naraz. Port może też być zamknięty.
 - **Odmowa połączenia**<br>Na tym porcie nic nie nasłuchuje. Sprawdź port źródłowy lub zostaw adres na późniejszą rundę.
-- **Połączenie zostało zresetowane**<br>Adres resetuje połączenie zaraz po jego zaakceptowaniu. Spróbuj później lub wyklucz go.
-- **Cel nie odpowiedział na czas**<br>Zwiększ limit czasu lub spróbuj z innym celem: obecny może działać wolno albo być nieosiągalny.
-- **Uzgadnianie połączenia z proxy nie powiodło się**<br>Schemat nie pasuje do adresu. Sprawdź http/socks i spróbuj drugiego schematu.
-- **Błąd TLS**<br>Sprawdź zegar systemowy i łańcuch certyfikatów; dla zaufanego zakresu można użyć własnego CA.
+- **Połączenie zostało zresetowane**<br>Ten adres od razu zrywa połączenie. Spróbuj później albo usuń go z listy.
+- **Cel nie odpowiedział na czas**<br>Zwiększ limit czasu w ustawieniach sprawdzania albo wybierz inną stronę: ta może być wolna lub zamknięta.
+- **To proxy używa innego protokołu**<br>Wybrany rodzaj nie pasuje do tego adresu. Wypróbuj inny: HTTP, SOCKS4 lub SOCKS5.
+- **Błąd TLS**<br>Sprawdź zegar komputera i adres strony. Dla własnego serwera dodaj jego certyfikat w ustawieniach.
 - **Certyfikat TLS nie przeszedł weryfikacji**<br>Porównaj nazwę serwera z certyfikatem, sprawdź zegar urządzenia, daty ważności i łańcuch zaufania. Pozostaw weryfikację TLS włączoną.
 - **Podszywa się pod strony: pokazuje fałszywy certyfikat**<br>Nie używaj tego proxy do ważnych stron: podmienia certyfikaty TLS. W przypadku własnego lub firmowego proxy sprawdź, czy działa filtr firmowy.
 - **Cel odpowiedział przekierowaniem**<br>Sprawdź URL celu: przekierowuje gdzie indziej lub na stronę CAPTCHA.
 - **Cel odrzucił żądanie**<br>Sprawdź oczekiwany status i nagłówki celu: może być wymagany inny kod odpowiedzi.
 - **Cel zwrócił błąd serwera**<br>To awaria celu, a nie adresu. Spróbuj później lub zmień cel.
-- **Odpowiedź przekracza limit**<br>Zwiększ max\_bytes dla tego celu lub ogranicz pobieraną ilość danych.
+- **Odpowiedź przekracza limit**<br>Zwiększ limit rozmiaru odpowiedzi w ustawieniach sprawdzania albo wybierz mniejszą stronę.
 - **Odpowiedź została ucięta**<br>Połączenie zrywa się podczas transferu, co zdarza się przy niestabilnych adresach.
 - **Odpowiedź mniejsza niż minimalny rozmiar**<br>Porównaj minimalny rozmiar ze zwykłą odpowiedzią celu.
 - **Nieoczekiwany typ zawartości**<br>Sprawdź oczekiwany Content-Type. Cel mógł zwrócić stronę błędu.
 - **Sprawdzenie JSON nie powiodło się**<br>Sprawdź format JSON i reguły dotyczące wymaganych pól.
 - **Tekst odpowiedzi nie pasuje do reguły**<br>Cel zwrócił inną zawartość. Zaktualizuj regułę lub wybierz inny cel.
 - **Skrót odpowiedzi jest niezgodny**<br>Zawartość zmieniła się lub została podmieniona. Zaktualizuj oczekiwany skrót, jeśli to zamierzone.
-- **Brak werdyktu z kontroli reputacji**<br>DNSBL był niedostępny lub zwrócił błąd. Werdykt pozostaje nieznany; adres nie jest oznaczany jako zły.
+- **Nie udało się sprawdzić reputacji adresu**<br>Lista reputacji (DNSBL) nie odpowiedziała. Adres nie jest uznawany za zły. Spróbuj później.
 - **Nie skonfigurowano stref DNSBL**<br>Skonfiguruj strefy DNSBL w profilu lub wyłącz ścisły tryb reputacji.
 - **Proxy odrzuciło dane logowania**<br>Sprawdź login i hasło dostępu oraz zmień je: stary wynik kontroli nie jest przenoszony.
 - **Magazyn sekretów jest zablokowany**<br>Odblokuj magazyn w aplikacji i ponów próbę: bez dostępu hasło nie zostanie podstawione.
 - **Żądanie odrzucone z powodu limitu szybkości**<br>Odczekaj wskazany czas i zmniejsz tempo; limity źródła i celu są liczone osobno.
 - **Wyczerpano budżet**<br>Zwiększ limit żądań, bajtów lub czasu albo zmniejsz rozmiar zadania.
 - **Adres znajduje się poza zakresem kontroli**<br>Złagodź filtry (kraj, protokół, hosting) lub dodaj adres do właściwej kolekcji.
-- **Adres znajduje się na lokalnej liście blokowanych**<br>Usuń adres z listy blokowanych, jeśli wyjątek nie jest już potrzebny; blokada działa przed sondami.
+- **Adres znajduje się na lokalnej liście blokowanych**<br>Usuń adres ze swojej listy blokowania, jeśli chcesz go sprawdzić.
 - **Adres znajduje się na liście DNSBL**<br>To stan adresu, a nie błąd kontroli. Poczekaj na usunięcie wpisu lub złagodź ścisły tryb.
 - **Wszystko przeszło kontrolę, ale nic nie trafiło do eksportu**<br>Złagodź filtry eksportu (kraj, opóźnienie, zapytanie, hosting) lub usuń blokadę dla tego wyboru.
 - **Eksport nie zawiera żadnego adresu**<br>Sprawdź liczniki etapów: poniżej wskazano etap, na którym odpadły adresy.
 - **Żaden adres nie mieści się w zakresie kontroli**<br>Usuń filtry lub dodaj kandydatów: obecnie żaden adres w kolekcji nie pasuje.
 - **Źródła nie dostarczyły kandydatów**<br>Dodaj lub włącz źródło i ponów pobieranie; lista kandydatów pozostanie pusta do tego czasu.
 - **Nie udało się pobrać źródeł**<br>Sprawdź sieć i URL źródła; ostatnie poprawne dane źródła są zachowane.
-- **Źródło odpowiedziało bez adresów**<br>Format odpowiedzi uległ zmianie lub lista została wycofana. Zaktualizuj adapter źródła.
+- **Źródło odpowiedziało bez adresów**<br>Otwórz adres listy w przeglądarce. Jeśli jest pusta albo się zmieniła, wybierz inne źródło.
 - **Wiersz nie wygląda na adres**<br>Sprawdź format źródła; takie wiersze są pomijane i nigdy nie są sprawdzane.
 - **Źródło przekracza limit rozmiaru**<br>Zwiększ limit bajtów źródła lub włącz pobieranie stronicowane.
 - **Źródło dostarczyło więcej kandydatów, niż dozwolono**<br>Zwiększ limit kandydatów lub wybierz mniejsze źródło; pozostałe nie zostaną sprawdzone.
 - **Wiersz źródła przekracza limit rozmiaru**<br>Źródło zwraca nieoczekiwanie długie wiersze. Ogranicz liczbę bajtów na wiersz lub użyj innego źródła.
-- **Źródło wskazuje prywatny adres lub adres metadanych**<br>Publiczne pobieranie nie obejmuje adresów wewnętrznych. Usuń takie źródło lub jawnie włącz tryb zaufany.
-- **Źródło nie jest zakodowane w UTF-8**<br>Zmień kodowanie źródła lub użyj adaptera tekstowego, który znajduje adresy w dowolnym kodowaniu.
+- **Źródło wskazuje prywatny adres lub adres metadanych**<br>Aplikacja sama nie łączy się z adresami w Twojej sieci. Usuń to źródło albo zezwól na lokalne adresy w jego podglądzie.
+- **Źródło nie jest zakodowane w UTF-8**<br>Zapisz listę w UTF-8 albo wybierz format „text”: znajduje adresy w dowolnym tekście.
 - **To urządzenie nie ma dostępu do sieci**<br>Ponownie połącz się z siecią i spróbuj ponownie. Żaden adres nie jest uznawany za zły: sieć nie działała tutaj, nie po drugiej stronie.
 - **To urządzenie nie może rozpoznawać nazw**<br>Sprawdź ustawienia DNS i VPN: bez rozpoznawania nazw niczego nie da się zmierzyć.
 - **Cel jest niedostępny dla wszystkich adresów**<br>Zmień cel lub spróbuj później. To nie błąd adresu i nie może obniżać jego reputacji.
-- **Wynik wygasł**<br>Ponów kontrolę lub zwiększ max-age w rewizji profilu, jeśli jest to akceptowalne.
+- **Wynik wygasł**<br>Sprawdź adresy ponownie albo wydłuż w ustawieniach czas ważności wyników.
 - **Nieznany czas pomiaru**<br>Wiersz bez czasu pomiaru niczego nie potwierdza. Zmierz go ponownie.
 - **Czas pomiaru przypada w przyszłości**<br>Sprawdź zegar urządzenia. Podejrzany czas nie wydłuża okresu ważności wiersza.
 - **Zegar urządzenia został cofnięty**<br>Czas cofnął się, więc poprzedni pomiar jest nieważny. Po naprawieniu zegara wykonaj pomiar ponownie.
@@ -777,20 +777,20 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - **Zakres kontroli nie jest przypięty**<br>Przypnij kolekcję, profil i rewizję: bez nich nie da się objaśnić ani powtórzyć wyniku.
 - **Brak profilu do odtworzenia pomiaru**<br>Przekaż konfigurację profilu; w przeciwnym razie cel, limity czasu i warunki są nieznane.
 - **Wiersz nie zawiera próbek**<br>Do rzetelnego odtworzenia pomiaru wymagana jest lista próbek (status i kod dla każdej próby).
-- **Klucz lub klient przekroczył limit szybkości żądań**<br>Odczekaj czas Retry-After i zmniejsz tempo żądań do API.
+- **Klucz lub klient przekroczył limit szybkości żądań**<br>Poczekaj chwilę i wysyłaj zapytania do API rzadziej.
 - **Wyczerpano budżet zadania**<br>Zwiększ limit żądań, bajtów lub czasu. Zerowy budżet zatrzymuje przebieg bez omijania zasad.
 - **Osiągnięto limit współbieżności**<br>Zmniejsz liczbę równoległych kontroli lub zwiększ limit, jeśli maszyna sobie z tym poradzi.
-- **Okres ważności wiersza upłynął**<br>Wygasłe wiersze wymagają ponownej kontroli; zwiększ max-age lub ponów kontrolę.
+- **Okres ważności wiersza upłynął**<br>Sprawdź adresy ponownie albo wydłuż w ustawieniach czas ważności wyników.
 - **Nieznany czas wiersza**<br>Wiersz bez czasu pomiaru niczego nie potwierdza i wymaga ponownego pomiaru.
 - **Czas wiersza przypada w przyszłości**<br>Sprawdź zegar urządzenia i ponów pomiar; podejrzany czas nigdy nie jest uznawany za aktualny.
 - **Zegar został cofnięty**<br>Po cofnięciu zegara poprzedni pomiar jest nieważny. Napraw zegar i wykonaj pomiar ponownie.
-- **Wiersz nie zapisuje okresu ważności**<br>Nowy wiersz bez zapisanego okresu ważności jest niespójny: zmierz go ponownie. Dla starszego wiersza zostanie uzupełniony termin.
+- **Wiersz nie zapisuje okresu ważności**<br>Ten wynik nie ma zapisanego czasu ważności. Sprawdź ten adres ponownie.
 - **Migawka jest nieaktualna**<br>Opublikuj nową migawkę: wygasłej nie wolno udostępniać jako aktualnej, a jej aktualne wiersze pozostają.
 - **Brak opublikowanej migawki**<br>Wykonaj kontrolę i opublikuj zestaw; odbiorcy nie przełączają wyjścia po cichu.
 - **Magazyn sekretów jest zablokowany**<br>Odblokuj magazyn i ponów próbę: bez dostępu hasło nie zostanie podstawione, a adres nie przejdzie kontroli.
 - **Nie podano danych logowania**<br>Ustaw dane dostępu dla adresu: bez loginu i hasła proxy wymagające uwierzytelnienia nie przejdzie kontroli.
 - **Nie rozpoznano pliku ani źródła**<br>Sprawdź format: TXT, CSV, JSON lub URI. Błędny wiersz jest widoczny w raporcie importu.
-- **Pula jest pusta**<br>Nie ma już działających serwerów proxy. Dodaj źródła lub uruchom sprawdzanie. Aplikacja nie łączy się bezpośrednio zamiast nich.
+- **Pula jest pusta**<br>Nie ma już działających proxy. Dodaj źródła albo uruchom sprawdzanie. Aplikacja nie łączy się bezpośrednio zamiast nich.
 
 <a id="window"></a>
 
@@ -800,14 +800,14 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 - **Bieżąca sesja nie jest już ważna.**<br>Odśwież tę stronę, aby ponownie się połączyć.
 - **Inna operacja nadal korzysta z tych danych.**<br>Poczekaj na zakończenie tej operacji. Odśwież listę przed ponowną próbą.
-- **Wybór uległ zmianie lub potwierdzenie wygasło.**<br>Odśwież listę, wybierz wpisy ponownie i sprawdź nowy podgląd.
-- **Operacja nie mogła odczytać ani zapisać danych lokalnych.**<br>Brak dostępu do danych lokalnych. Sprawdź uprawnienia folderu i wolne miejsce.
+- **Wybór uległ zmianie lub potwierdzenie wygasło.**<br>Odśwież listę i spróbuj ponownie. Jeśli jakieś wpisy były zaznaczone, zaznacz je ponownie.
+- **Operacja nie mogła odczytać ani zapisać danych lokalnych.**<br>Nie udało się odczytać ani zapisać danych. Sprawdź dostęp do folderu danych i wolne miejsce, a potem spróbuj ponownie.
 - **Wybrany magazyn haseł jest niedostępny.**<br>Odblokuj wybrany magazyn haseł i potwierdź, że pierwotne konto nadal się w nim znajduje.
 - **Żądanie lub wybór przekroczyły limit.**<br>Zmniejsz wybór lub rozmiar pliku i sprawdź limity żądania.
-- **Konto lub klucz nie zezwala na tę czynność.**<br>Sprawdź uprawnienia dla wybranej kolekcji. Unikaj wielokrotnego wysyłania tego samego żądania.
+- **Konto lub klucz nie zezwala na tę czynność.**<br>Sprawdź uprawnienia klucza API: mógł wygasnąć albo zostać unieważniony. Nowy utworzysz na stronie „Klucze API”.
 - **Aplikacja nie mogła przyjąć danych wejściowych.**<br>Sprawdź dane wejściowe i spróbuj ponownie.
-- **Przeglądarka utraciła połączenie z aplikacją desktopową.**<br>Otwórz uruchomioną aplikację desktopową. Przed ponowieniem czynności sprawdź stan zadania.
-- **Aplikacja lokalna zwróciła nieczytelną odpowiedź.**<br>Otwórz uruchomioną aplikację desktopową. Przed ponowieniem czynności sprawdź stan zadania.
+- **Przeglądarka utraciła połączenie z aplikacją desktopową.**<br>Sprawdź, czy aplikacja działa, i zobacz stan zadania, zanim je powtórzysz.
+- **Aplikacja lokalna zwróciła nieczytelną odpowiedź.**<br>Sprawdź, czy aplikacja działa, i zobacz stan zadania, zanim je powtórzysz.
 - **Profil kontroli zawiera nieprawidłowe ustawienie.**<br>Popraw to ustawienie przed przeglądem planu.
 - **Operacja nie mogła zostać ukończona.**<br>Sprawdź wybrane ustawienia. Jeśli problem nie ustąpi, otwórz „Jak to działa” i przygotuj raport bez danych prywatnych.
 - **Usługa tymczasowo odrzuciła żądanie.**<br>Przed ponowną próbą poczekaj do ….

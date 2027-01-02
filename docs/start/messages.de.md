@@ -26,8 +26,8 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Gesperrte Websites mit einer Taste öffnen](connect.de.md)
 
-- Das hat nicht geklappt. Versuchen Sie es erneut. Bleibt der Fehler, öffnen Sie die Details und senden Sie den Code an die Entwickler.
-- Die vorige Aktion läuft noch. Warten Sie oder klicken Sie auf „Abbrechen“.
+- Hat nicht geklappt. Versuchen Sie es erneut; bleibt der Fehler, schreiben Sie uns.
+- Das läuft bereits oder ist schon eingeschaltet. Warten Sie einen Moment.
 - Seit der Durchsicht hat sich etwas geändert. Sehen Sie es noch einmal durch und bestätigen Sie.
 - Die App hat den Status dieser Aktion verloren. Starten Sie sie erneut.
 - Die App wurde neu gestartet, und diese Seite gehört noch zum früheren Start. Laden Sie sie neu.
@@ -42,13 +42,13 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Erneut versuchen oder Schlüssel hinzufügen
 - Laden Sie diese Seite neu, um die Verbindung wiederherzustellen.
 - Anwendungsfehler
-- Die Anfrage dauerte zu lange; der Vorgang kann im Hintergrund noch fertig werden.
+- Die Antwort hat zu lange gedauert. Die Aufgabe läuft möglicherweise noch: Prüfen Sie ihren Status, bevor Sie sie wiederholen.
 - Der Server ist nicht erreichbar. Läuft die Anwendung noch?
 - Der Vorgang konnte nicht abgeschlossen werden. Aktualisieren Sie die Seite und prüfen Sie die Einstellungen.
-- Die Verbindung ist fehlgeschlagen. Prüfen Sie Ihr Netzwerk und die Dienstadresse.
+- Die Verbindung ist fehlgeschlagen. Prüfen Sie Internet, Adresse und Port und versuchen Sie es erneut.
 - Warten Sie mindestens … Sekunden, bevor Sie es erneut versuchen.
 - Zugriff verweigert. Prüfen Sie Ihre Berechtigungen und die angeforderte Adresse.
-- Dieses Sprachpaket konnte nicht geladen werden.
+- Diese Sprache ließ sich nicht laden. Laden Sie die Seite neu oder wählen Sie eine andere.
 - Verbindung fehlgeschlagen. Den Grund finden Sie in der App.
 - Die Pause ist vorbei, aber das VPN hat sich nicht wieder eingeschaltet. Öffnen Sie die App.
 - Der Prüfdienst hat nicht geantwortet. Versuchen Sie es noch einmal.
@@ -143,7 +143,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Kein funktionierender Server erlaubt Spiele und Anrufe. Wählen Sie ein anderes Land oder einen eigenen Server.
 - Der Server hat Websites gefälscht. Deshalb haben wir die Verbindung getrennt. Wählen Sie einen anderen Server oder drücken Sie „Trennen“.
 - Websites würden über diesen Server Ihre Adresse sehen. Daher wird nichts darüber geleitet.
-- Es konnte nicht geprüft werden, welche Adresse Websites sehen. Daher wurde nichts verbunden. Versuchen Sie es erneut oder erlauben Sie es unter „Welche Websites laufen über die Verbindung“.
+- Die sichtbare Adresse ließ sich nicht prüfen; daher keine Verbindung. Versuchen Sie es erneut oder schalten Sie „Meine Adresse immer verbergen“ aus.
 - Keine Antwort über diesen Server. Versuchen Sie es erneut oder wählen Sie einen anderen Server.
 - Keine Server außerhalb ausgeschlossener Länder. Land entfernen oder eigenen Server hinzufügen.
 - Gerade wurde kein funktionierender kostenloser Proxy gefunden. Versuchen Sie es später oder nehmen Sie einen anderen Weg: eine Einladung, Tor oder einen eigenen Schlüssel.
@@ -228,7 +228,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Das Feld ist leer. Fügen Sie den ganzen Link ein, vom ersten bis zum letzten Zeichen.
 - Die App unterstützt diese Art von Server nicht. Bitten Sie dort, wo Sie ihn bekommen haben, um einen anderen.
 - Das ist eine OpenVPN-Datei. Speichern Sie den Text als Datei mit der Endung .ovpn und wählen Sie sie auf der Seite „Internet“ unter „Ich habe eine .conf- oder .ovpn-Datei“. Dort fragt die App nach dem Passwort oder sagt, was nicht stimmt.
-- Zu viele Schlüssel auf einmal. Fügen Sie sie in Teilen hinzu oder löschen Sie überflüssige.
+- Das ist zu viel auf einmal. Entfernen Sie etwas oder fügen Sie es in Teilen hinzu.
 - Dieser SSH-Schlüssel hat ein eigenes Passwort, das die App nicht eingeben kann. Bitten Sie um einen Schlüssel ohne Passwort.
 - Ihre Server sind gesperrt, und das System hat den Schlüssel nicht freigegeben. Entsperren Sie den Passwortspeicher des Computers und versuchen Sie es erneut. Es wurde nichts gelöscht.
 - Im System fehlt der Schlüssel für Ihre gesperrten Server. Öffnen Sie „Schlüssel vom Betriebssystem schützen lassen“: Eine Sicherung hilft weiter – oder ein Neuanfang ohne sie.
@@ -272,10 +272,10 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Laufzeit abgelaufen oder Datenvolumen aufgebraucht. Verlängern Sie beim Anbieter.
 - Zu viele Verbindungen auf einmal. Warten Sie oder schließen Sie andere Programme mit diesem Proxy.
 - Der Proxy öffnet nur Seiten ohne HTTPS. Für heutige Websites taugt er nicht.
-- Der Proxy verbietet diese Website.
+- Der Proxy erlaubt diese Website nicht. Wählen Sie dafür einen anderen Proxy.
 - Der Proxy antwortet, kommt aber selbst nicht ins Internet. Nehmen Sie einen anderen.
 - Der Proxy hat einen anderen Typ als angegeben. Löschen Sie ihn und fügen Sie die Zeile ohne http:// oder socks5:// ein.
-- Das Zertifikat des Proxys selbst stimmt nicht. Fragen Sie den Anbieter nach einer Adresse ohne Verschlüsselung.
+- Das Zertifikat dieses Proxys besteht die Prüfung nicht. Bitten Sie den Anbieter um eine andere Adresse.
 - Das ist SOCKS4, das funktioniert hier nicht. Fragen Sie den Anbieter nach SOCKS5 oder HTTP.
 - Setzen Sie die IPv6-Adresse in Klammern: \[2001:db8::1\]:1080.
 - Es ist unklar, wo in dieser Zeile der Login steht. Schreiben Sie es so: Login:Passwort@Adresse:Port.
@@ -470,7 +470,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Einen eigenen Server einrichten](own-server.de.md)
 
-- Der Zugriff auf den Server ist gescheitert. Prüfen Sie Adresse, Benutzer, Schlüsseldatei und Fingerabdruck.
+- Die Anmeldung am Server ist fehlgeschlagen. Prüfen Sie Adresse, Benutzername und Schlüsseldatei.
 - Der Server antwortet nicht. Prüfen Sie seine Adresse und ob er im Panel des Hosting-Anbieters eingeschaltet ist.
 - Auf diesem Computer fehlt ssh. Fügen Sie unter Windows in den optionalen Features „OpenSSH-Client“ hinzu, unter Linux installieren Sie openssh-client. Versuchen Sie es dann erneut.
 - Diese Website eignet sich nicht zur Tarnung. Wählen Sie eine andere große Website.
@@ -593,7 +593,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Dieser Server verwendet eine getarnte WireGuard-Variante. Ein gewöhnlicher Router kann das nicht. Wählen Sie einen anderen Server oder OpenClash.
 - Dieser Code funktioniert nicht mehr. Drücken Sie „Noch ein Handy“ für einen neuen.
 - Der Fernseher hat den Zugriff nicht bestätigt. Prüfen Sie die Abfrage auf dem Bildschirm oder holen Sie einen neuen Kopplungscode und suchen Sie erneut.
-- Download oder Prüfung fehlgeschlagen. Es wurde keine Datei an den Fernseher gesendet.
+- Die App ließ sich nicht herunterladen oder hat die Prüfung nicht bestanden. An den Fernseher wurde nichts gesendet. Prüfen Sie das Internet und suchen Sie den Fernseher erneut.
 - Das Ergebnis konnte nicht bestätigt werden. Prüfen Sie vor einem erneuten Versuch die App-Liste auf dem Fernseher.
 - Das Profil konnte nicht vorbereitet werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.
 - Ihre Schutzeinstellungen verhindern eine direkte Verbindung. Entfernen Sie das Häkchen für die direkte Verbindung und versuchen Sie es erneut.
@@ -610,32 +610,32 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Gesperrte Websites auf einem Android-Handy öffnen](phone-android.de.md)
 
-- Auf dem Handy ist schon eine andere Kopie von Workbench VPN mit fremder Signatur. Wir entfernen sie nicht automatisch.
+- Auf dem Handy ist bereits eine andere Kopie von Workbench VPN mit fremder Signatur. Entfernen Sie sie dort selbst – ihre Server werden dabei gelöscht – und prüfen Sie erneut.
 - Auf dem Handy ist nicht genug Platz. Machen Sie mindestens 200 MB frei und versuchen Sie es noch einmal.
 - Auf dem Handy ist schon eine neuere Version installiert.
 - Das Handy hat die Installation per USB abgelehnt. Erlauben Sie „Über USB installieren“ in den Entwickleroptionen (bei Samsung die Automatische Blockierung / Auto Blocker ausschalten).
 - Die Installation wurde auf dem Handy abgebrochen.
-- Android konnte die App-Datei nicht prüfen.
-- Die heruntergeladene Datei ist beschädigt oder passt nicht zu diesem Handy.
-- Android hat die Installation abgelehnt.
+- Android konnte die App nicht prüfen. Schalten Sie auf dem Handy das Internet ein und prüfen Sie erneut.
+- Die heruntergeladene Datei ist beschädigt oder passt nicht zu diesem Handy. Prüfen Sie später erneut.
+- Android hat die Installation abgelehnt. Prüfen Sie auf dem Handy den freien Speicherplatz sowie den Schutz vor unbekannten Apps und prüfen Sie danach erneut.
 - Das Ergebnis ließ sich nicht bestätigen. Prüfen Sie das Handy, bevor Sie es noch einmal versuchen.
 - Das Handy wurde getrennt oder gewechselt. Drücken Sie „Neu prüfen“.
 - Das Handy antwortet über USB nicht mehr. Stecken Sie das Kabel neu ein.
 - Wechseln Sie auf dem Handy zum Hauptprofil und versuchen Sie es noch einmal.
-- Der Prozessor dieses Handys wird von der Release-APK nicht unterstützt.
+- Die App läuft nicht auf dem Prozessor dieses Handys. Verwenden Sie ein anderes Gerät.
 - Die installierte adb-Version ist zu alt. Aktualisieren Sie die Android Platform Tools bei Google.
 - Auf diesem Computer läuft schon eine andere adb-Version. Beenden Sie sie oder aktualisieren Sie die Android Platform Tools.
-- Der lokale adb-Server ließ sich auf diesem Computer nicht starten.
-- adb hat einen Fehler gemeldet. Stecken Sie das Kabel neu ein und prüfen Sie erneut.
+- Das Programm adb auf diesem Computer antwortet nicht. Starten Sie es mit „adb start-server“ und prüfen Sie erneut.
+- Das Handy hat nicht wie erwartet geantwortet. Stecken Sie das Kabel neu ein und prüfen Sie erneut.
 - Die adb-Datei hat sich während der Prüfung geändert. Prüfen Sie erneut.
-- Die installierte App-Version auf dem Handy ließ sich nicht lesen.
-- Android speichert auf diesem Handy noch Daten einer früher entfernten Kopie.
-- Die heruntergeladene Datei trägt nicht das Signaturzertifikat des Projekts.
-- Die Signaturprüfung der App ist fehlgeschlagen.
-- Die heruntergeladene Datei passt nicht zur Prüfsumme des Releases.
-- Für diese Datei wurde keine vertrauenswürdige Prüfsumme des Releases gefunden.
-- Die App-Datei ließ sich nicht herunterladen. Prüfen Sie Ihre Internetverbindung.
-- Handy oder adb haben zu lange nicht geantwortet.
+- Die App-Version auf dem Handy ließ sich nicht lesen. Entsperren Sie den Bildschirm und prüfen Sie erneut.
+- Android speichert noch Daten einer älteren Kopie. Starten Sie das Handy neu und prüfen Sie erneut.
+- Die heruntergeladene Datei ist nicht von diesem Projekt signiert und wurde daher nicht installiert. Prüfen Sie später erneut.
+- Die Signatur der App hat die Prüfung nicht bestanden, daher wurde sie nicht installiert. Prüfen Sie später erneut.
+- Die heruntergeladene Datei passt nicht zum Release und wurde daher nicht installiert. Prüfen Sie später erneut.
+- Für diese Datei gibt es keine Prüfsumme, daher wurde sie nicht installiert. Prüfen Sie später erneut.
+- Die App ließ sich nicht herunterladen. Prüfen Sie das Internet auf diesem Computer und prüfen Sie erneut.
+- Das Handy oder das Programm auf diesem Computer antwortet nicht. Stecken Sie das Kabel neu ein und prüfen Sie erneut.
 - Die Prüfung ist abgelaufen. Drücken Sie „Neu prüfen“.
 - Installation abgebrochen.
 - Unerwarteter Fehler. Stecken Sie das Kabel neu ein und prüfen Sie erneut.
@@ -650,14 +650,14 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 - Wählen Sie einen gültigen Ländercode aus zwei Buchstaben.
 - Eine aktuelle signierte Serverliste konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.
-- Ein Teil der App wurde nicht geladen oder startet nicht. Prüfen Sie das Internet und versuchen Sie es noch einmal.
+- Ein Teil der App startet nicht oder ist beschädigt. Versuchen Sie es erneut: Falls nötig, lädt die App ihn neu herunter.
 - Ein Teil der App wurde nicht heruntergeladen. Was schon da ist, bleibt erhalten: Versuchen Sie es erneut, dann geht es dort weiter.
 - Eine andere Kopie der App ändert gerade die Serverliste. Schließen Sie sie oder warten Sie kurz und versuchen Sie es erneut.
 - Diesen Namen gibt es dort schon. Wählen Sie einen anderen Ordner oder einen anderen Namen.
 - Diese Datei stammt von einer neueren App-Version. Aktualisieren Sie die App und versuchen Sie es erneut.
 - Das ist nicht mehr da: Es wurde zuvor gelöscht oder verschoben.
 - Die App ließ sich von keiner Quelle herunterladen. Verbinden Sie sich zuerst oder versuchen Sie es später.
-- Die Datei ist beschädigt oder wurde unterwegs verändert. Lassen Sie sie sich erneut senden.
+- Diese Datei passt nicht: Sie ist leer, beschädigt oder vom falschen Typ. Lassen Sie sie sich erneut senden.
 - Wählen Sie zuerst eine Datei.
 - Die Datei wurde nicht vollständig gelesen. Wählen Sie sie erneut.
 - Die Datei enthält keine Komponente für diesen Computer. Bitten Sie um das Archiv der Komponente für Ihr System.
@@ -669,9 +669,9 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Speichern nicht möglich. Prüfen Sie den freien Platz und den Zugriff auf den App-Ordner.
 - Der Ordner ließ sich nicht öffnen. Kopieren Sie den Pfad und suchen Sie die Datei selbst.
 - Hier lässt sich kein Dateifenster öffnen. Tragen Sie den vollständigen Pfad in das Feld ein.
-- Die Datei ist noch nicht bereit.
+- Die Datei ist noch nicht bereit. Warten Sie, bis die Prüfung fertig ist, und versuchen Sie es erneut.
 - Die Datei ist größer als 20 MB.
-- Kein Zugriff auf lokale Daten. Prüfen Sie die Ordnerberechtigungen und den freien Speicherplatz.
+- Daten ließen sich nicht lesen oder speichern. Prüfen Sie Ordnerzugriff und freien Speicher und versuchen Sie es erneut.
 - Unbekannter Protokolleintrag zum Schutz privater Daten ausgeblendet.
 
 <a id="helpers"></a>
@@ -698,14 +698,14 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Füllen Sie beide Zeiten aus oder lassen Sie beide leer.
 - Prüfen Sie die Zahlen im Formular.
 - Prüfen Sie die Eingabe und versuchen Sie es erneut.
-- Eine Grenze wurde erreicht. Reduzieren Sie die Arbeitslast oder prüfen Sie die Grenzwerte.
+- Ein Zeit-, Größen- oder Mengenlimit wurde erreicht. Wählen Sie weniger auf einmal oder erhöhen Sie das Limit in den Einstellungen.
 - Maximal 20 Dienste.
 - Mindestens ein Dienst ist erforderlich.
 - Geben Sie HTTP-Codes ein, zum Beispiel 200, 204 oder 200-299.
 - HTTP-Codes müssen zwischen 100 und 599 liegen.
 - Dienst-Header müssen gültiges JSON sein.
 - Geben Sie für jeden Dienst eine URL ein.
-- Die Quelle konnte nicht gelesen werden. Prüfen Sie die Listenadresse und das Format.
+- Die Quelle konnte nicht geladen oder gelesen werden. Prüfen Sie Adresse und Listenformat und versuchen Sie es erneut.
 - Wählen Sie eine Quelle aus dem Katalog oder geben Sie eine Listenadresse ein.
 - Die Liste hat nicht das gewählte Format oder die Website hat es geändert. Prüfen Sie das Format der Quelle oder wählen Sie eine andere.
 - Die Adresse dieser Quelle führt woandershin. Öffnen Sie sie im Browser und tragen Sie die endgültige Listenadresse ein.
@@ -722,52 +722,52 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Meine eigene Proxy-Liste prüfen](check-my-list.de.md)
 
-- **Name konnte nicht in eine Adresse aufgelöst werden**<br>Prüfe DNS und das Namensformat: Ohne A-/AAAA-Eintrag wird die Adresse nicht gemessen.
-- **DNS hat nicht rechtzeitig geantwortet**<br>Versuche es später erneut oder ändere den Resolver: Zu viele parallele Namen überlasten DNS.
+- **Name konnte nicht in eine Adresse aufgelöst werden**<br>Prüfen Sie den Namen auf Tippfehler und die DNS-Einstellungen. Ohne Adresse hinter dem Namen lässt sich nichts prüfen.
+- **DNS hat nicht rechtzeitig geantwortet**<br>Versuchen Sie es später, prüfen Sie weniger Adressen zugleich oder wählen Sie einen anderen DNS-Server.
 - **Adresse nimmt keine Verbindung an**<br>Prüfe, ob der Port offen ist und ob dein Anbieter oder Netzwerk die Adresse blockiert.
-- **Keine Antwort beim Verbindungsaufbau**<br>Erhöhe das Verbindungstimeout oder verkleinere den Adressbatch; der Port könnte gefiltert werden.
+- **Keine Antwort beim Verbindungsaufbau**<br>Erhöhen Sie das Verbindungs-Timeout oder prüfen Sie weniger Adressen auf einmal. Möglicherweise ist der Port auch geschlossen.
 - **Verbindung abgelehnt**<br>An diesem Port lauscht kein Dienst. Prüfe den Quellport oder lass die Adresse bis zur nächsten Runde aus.
-- **Verbindung zurückgesetzt**<br>Die Adresse setzt die Verbindung direkt nach dem Annehmen zurück. Versuche es später erneut oder schließe sie aus.
-- **Ziel hat nicht rechtzeitig geantwortet**<br>Erhöhe das Timeout oder probiere ein anderes Ziel: Das aktuelle ist möglicherweise langsam oder nicht erreichbar.
-- **Proxy-Handshake fehlgeschlagen**<br>Das Schema passt nicht zur Adresse. Prüfe HTTP/SOCKS und versuche das andere Schema.
-- **TLS-Fehler**<br>Prüfe die Systemuhr und die Zertifikatskette; für einen vertrauenswürdigen Bereich ist eine benutzerdefinierte CA verfügbar.
+- **Verbindung zurückgesetzt**<br>Die Adresse trennt die Verbindung sofort. Versuchen Sie es später erneut oder nehmen Sie sie aus der Liste.
+- **Ziel hat nicht rechtzeitig geantwortet**<br>Erhöhen Sie das Timeout in den Prüfeinstellungen oder wählen Sie eine andere Website: Diese ist vielleicht langsam oder nicht erreichbar.
+- **Der Proxy nutzt ein anderes Protokoll**<br>Die gewählte Art passt nicht zu dieser Adresse. Versuchen Sie eine andere: HTTP, SOCKS4 oder SOCKS5.
+- **TLS-Fehler**<br>Prüfen Sie die Uhrzeit Ihres Computers und die Adresse der Website. Für Ihren eigenen Server fügen Sie dessen Zertifikat in den Einstellungen hinzu.
 - **TLS-Zertifikat wurde nicht validiert**<br>Vergleiche den Servernamen mit dem Zertifikat und prüfe die Geräteuhr, die Gültigkeitsdaten und die Vertrauenskette. Lass die TLS-Prüfung aktiviert.
 - **Fälscht Websites: zeigt ein falsches Zertifikat**<br>Verwende diesen Proxy nicht für wichtige Websites: Er ersetzt TLS-Zertifikate. Prüfe bei einem eigenen oder Firmen-Proxy, ob ein Unternehmensfilter aktiv ist.
 - **Ziel hat eine Weiterleitung zurückgegeben**<br>Prüfe die Ziel-URL: Sie leitet woandershin oder auf eine Captcha-Seite weiter.
 - **Ziel hat die Anfrage abgelehnt**<br>Prüfe den erwarteten Status und die Ziel-Header: Möglicherweise ist ein anderer Antwortcode erforderlich.
 - **Ziel hat einen Serverfehler zurückgegeben**<br>Das ist ein Zielfehler, kein Adressfehler. Versuche es später erneut oder ändere das Ziel.
-- **Antwort ist größer als das Limit**<br>Erhöhe max\_bytes für dieses Ziel oder reduziere die heruntergeladene Datenmenge.
+- **Antwort ist größer als das Limit**<br>Erhöhen Sie das Größenlimit der Antwort in den Prüfeinstellungen oder wählen Sie eine kleinere Seite.
 - **Antwort wurde vorzeitig abgebrochen**<br>Die Verbindung bricht während der Übertragung ab – typisch für instabile Adressen.
 - **Antwort liegt unter der Mindestgröße**<br>Vergleiche die Mindestgröße mit einer normalen Antwort des Ziels.
 - **Unerwarteter Inhaltstyp**<br>Prüfe den erwarteten Content-Type. Das Ziel hat möglicherweise eine Fehlerseite zurückgegeben.
 - **JSON-Prüfung fehlgeschlagen**<br>Prüfe das JSON-Format und die Regeln für erforderliche Felder.
 - **Antworttext entsprach nicht der Regel**<br>Das Ziel hat andere Inhalte bereitgestellt. Aktualisiere die Prüfung oder wähle ein anderes Ziel.
 - **Antwort-Hash stimmt nicht überein**<br>Der Inhalt wurde geändert oder ersetzt. Aktualisiere den erwarteten Hash, wenn das beabsichtigt ist.
-- **Reputationsprüfung ergab kein Urteil**<br>DNSBL war nicht verfügbar oder hat einen Fehler gemeldet. Das Urteil bleibt unbekannt; die Adresse wird nicht als schlecht markiert.
+- **Die Reputation der Adresse konnte nicht geprüft werden**<br>Die Reputationsliste (DNSBL) hat nicht geantwortet. Die Adresse gilt nicht als schlecht. Versuchen Sie es später erneut.
 - **Keine DNSBL-Zonen konfiguriert**<br>Konfiguriere DNSBL-Zonen im Profil oder deaktiviere den strikten Reputationsmodus.
 - **Proxy hat die Zugangsdaten abgelehnt**<br>Prüfe den Anmeldenamen und das Passwort und ändere sie: Ein altes Prüfergebnis wird nicht übernommen.
 - **Geheimnisspeicher ist gesperrt**<br>Entsperre den Speicher in der App und versuche es erneut: Ohne Zugriff wird kein Passwort eingesetzt.
 - **Anfrage durch ein Ratenlimit abgelehnt**<br>Warte die angegebene Zeit und senke die Rate; Quelle und Ziel haben getrennte Kontingente.
 - **Kontingent erschöpft**<br>Erhöhe das Anfrage-, Byte- oder Zeitkontingent oder verkleinere den Auftrag.
 - **Adresse liegt außerhalb des Prüfbereichs**<br>Lockere die Filter (Land, Protokoll, Hosting) oder füge die Adresse der passenden Sammlung hinzu.
-- **Adresse steht auf der lokalen Sperrliste**<br>Entferne die Adresse aus der Sperrliste, wenn die Ausnahme nicht mehr nötig ist; die Sperre greift vor den Prüfungen.
+- **Adresse steht auf der lokalen Sperrliste**<br>Entfernen Sie die Adresse aus Ihrer Sperrliste, wenn Sie sie prüfen möchten.
 - **Adresse ist in einer DNSBL gelistet**<br>Das ist ein Adressstatus, kein Prüfungsfehler. Warte, bis der Eintrag aufgehoben wird, oder lockere den strikten Modus.
 - **Alle Prüfungen bestanden, aber nichts wurde exportiert**<br>Lockere die Exportfilter (Land, Latenz, Abfrage, Hosting) oder hebe die Sperre für diese Auswahl auf.
 - **Der Export enthält keine Adresse**<br>Prüfe die Stufenzähler: Unten wird die Stufe genannt, auf der Adressen verloren gingen.
 - **Keine Adresse liegt im Prüfbereich**<br>Entferne Filter oder füge Kandidaten hinzu: Derzeit passt keine Adresse in der Sammlung.
 - **Quellen lieferten keine Kandidaten**<br>Füge eine Quelle hinzu oder aktiviere eine und starte die Erfassung erneut; bis dahin bleibt die Kandidatenliste leer.
 - **Quellen konnten nicht heruntergeladen werden**<br>Prüfe das Netzwerk und die Quell-URL; die zuletzt gültigen Quelldaten bleiben erhalten.
-- **Quelle antwortete ohne Adressen**<br>Das Antwortformat hat sich geändert oder die Liste wurde zurückgezogen. Aktualisiere den Quelladapter.
+- **Quelle antwortete ohne Adressen**<br>Öffnen Sie die Adresse der Liste im Browser. Ist sie leer oder hat sie sich geändert, wählen Sie eine andere Quelle.
 - **Zeile sieht nicht wie eine Adresse aus**<br>Prüfe das Quellformat; solche Zeilen werden verworfen und nie geprüft.
 - **Quelle ist größer als das Limit**<br>Erhöhe das Bytekontingent der Quelle oder aktiviere das seitenweise Abrufen.
 - **Quelle lieferte mehr Kandidaten als zulässig**<br>Erhöhe das Kandidatenlimit oder wähle eine kleinere Quelle; der Rest wird nicht geprüft.
 - **Quellzeile ist größer als das Limit**<br>Die Quelle liefert unerwartet lange Zeilen. Begrenze die Bytes pro Zeile oder nutze eine andere Quelle.
-- **Quelle verweist auf eine private Adresse oder Metadatenadresse**<br>Die öffentliche Erfassung erreicht keine internen Adressen. Entferne eine solche Quelle oder aktiviere ausdrücklich den vertrauenswürdigen Modus.
-- **Quelle ist nicht UTF-8-kodiert**<br>Kodiere die Quelle neu oder nutze den Textadapter, der Adressen in beliebigen Kodierungen findet.
+- **Quelle verweist auf eine private Adresse oder Metadatenadresse**<br>Die App fragt Adressen in Ihrem eigenen Netzwerk nicht von selbst ab. Entfernen Sie diese Quelle oder erlauben Sie lokale Adressen in ihrer Vorschau.
+- **Quelle ist nicht UTF-8-kodiert**<br>Speichern Sie die Liste in UTF-8 oder wählen Sie das Format „text“: Es findet Adressen in jedem Text.
 - **Dieses Gerät hat keine Netzwerkverbindung**<br>Stelle die Netzwerkverbindung wieder her und versuche es erneut. Keine Adresse wird als schlecht eingestuft: Hier war das Netzwerk ausgefallen, nicht dort.
 - **Dieses Gerät kann Namen nicht auflösen**<br>Prüfe die DNS-Einstellungen und das VPN: Ohne Namensauflösung kann nichts gemessen werden.
 - **Das Ziel ist für alle Adressen nicht erreichbar**<br>Ändere das Ziel oder versuche es später erneut. Das ist kein Adressfehler und darf die Reputation der Adressen nicht senken.
-- **Ergebnis abgelaufen**<br>Führe eine erneute Prüfung durch oder erhöhe max-age in der Profilrevision, falls das akzeptabel ist.
+- **Ergebnis abgelaufen**<br>Prüfen Sie die Adressen erneut oder verlängern Sie in den Einstellungen, wie lange Ergebnisse als aktuell gelten.
 - **Messzeitpunkt unbekannt**<br>Eine Zeile ohne Messzeitpunkt belegt nichts. Miss sie erneut.
 - **Messzeitpunkt liegt in der Zukunft**<br>Prüfe die Geräteuhr. Eine verdächtige Zeit verlängert die Gültigkeit der Zeile nicht.
 - **Die Geräteuhr wurde zurückgestellt**<br>Die Zeit lief rückwärts, daher ist die alte Messung ungültig. Stelle die Uhr richtig und miss erneut.
@@ -777,14 +777,14 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - **Prüfumfang ist nicht festgelegt**<br>Fixiere Sammlung, Profil und Revision: Ohne sie lässt sich ein Ergebnis weder erklären noch wiederholen.
 - **Kein Profil zum Reproduzieren der Messung**<br>Übergib die Profilkonfiguration, sonst sind Ziel, Timeouts und Prüfregeln unbekannt.
 - **Die Zeile enthält keine Stichproben**<br>Für eine verlässliche Reproduktion der Messung ist eine Stichprobenliste erforderlich (Status und Code pro Versuch).
-- **Schlüssel oder Client überschritt die Anfragerate**<br>Warte die Retry-After-Zeit ab und senke die Anfragerate an die API.
+- **Schlüssel oder Client überschritt die Anfragerate**<br>Warten Sie kurz und senden Sie seltener Anfragen an die API.
 - **Auftragskontingent erschöpft**<br>Erhöhe das Anfrage-, Byte- oder Zeitkontingent. Ein Kontingent von null stoppt den Lauf, ohne Richtlinien zu umgehen.
 - **Parallelitätslimit erreicht**<br>Verringere die Anzahl paralleler Prüfungen oder erhöhe das Limit, sofern der Rechner das verkraftet.
-- **Gültigkeitsdauer der Zeile abgelaufen**<br>Abgelaufene Zeilen warten auf eine erneute Prüfung; erhöhe max-age oder starte eine erneute Prüfung.
+- **Gültigkeitsdauer der Zeile abgelaufen**<br>Prüfen Sie die Adressen erneut oder verlängern Sie in den Einstellungen, wie lange Ergebnisse als aktuell gelten.
 - **Zeitpunkt der Zeile unbekannt**<br>Eine Zeile ohne Messzeitpunkt belegt nichts und muss erneut gemessen werden.
 - **Zeitpunkt der Zeile liegt in der Zukunft**<br>Prüfe die Geräteuhr und miss erneut; eine verdächtige Zeit gilt niemals als aktuell.
 - **Uhr wurde zurückgestellt**<br>Nach einer zurückgestellten Uhr ist eine frühere Messung ungültig. Stelle die Uhr richtig und miss erneut.
-- **Für die Zeile ist keine Gültigkeitsdauer erfasst**<br>Eine neue Zeile ohne erfasste Gültigkeitsdauer ist inkonsistent: Miss sie erneut. Für eine ältere Zeile wird eine Frist nachgetragen.
+- **Für die Zeile ist keine Gültigkeitsdauer erfasst**<br>Bei diesem Ergebnis ist keine Gültigkeitsdauer gespeichert. Prüfen Sie die Adresse erneut.
 - **Snapshot ist veraltet**<br>Veröffentliche einen neuen Snapshot: Ein abgelaufener darf nicht als aktuell ausgeliefert werden, seine noch gültigen Zeilen bleiben jedoch erhalten.
 - **Kein Snapshot veröffentlicht**<br>Führe eine Prüfung durch und veröffentliche einen Datensatz; Ausgaben werden nicht stillschweigend umgestellt.
 - **Geheimnisspeicher ist gesperrt**<br>Entsperre den Speicher und versuche es erneut: Ohne Zugriff wird kein Passwort eingesetzt und die Adresse kann die Prüfung nicht bestehen.
@@ -800,14 +800,14 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 - **Die aktuelle Sitzung ist nicht mehr gültig.**<br>Laden Sie diese Seite neu, um die Verbindung wiederherzustellen.
 - **Ein anderer Vorgang verwendet diese Daten noch.**<br>Warte, bis der Vorgang abgeschlossen ist. Aktualisiere die Liste, bevor du es erneut versuchst.
-- **Die Auswahl hat sich geändert oder die Bestätigung ist abgelaufen.**<br>Aktualisiere die Liste, wähle die Einträge erneut aus und prüfe die neue Vorschau.
-- **Der Vorgang konnte lokale Daten nicht lesen oder speichern.**<br>Kein Zugriff auf lokale Daten. Prüfen Sie die Ordnerberechtigungen und den freien Speicherplatz.
+- **Die Auswahl hat sich geändert oder die Bestätigung ist abgelaufen.**<br>Aktualisieren Sie die Liste und versuchen Sie es erneut. Ausgewählte Einträge bitte neu auswählen.
+- **Der Vorgang konnte lokale Daten nicht lesen oder speichern.**<br>Daten ließen sich nicht lesen oder speichern. Prüfen Sie Ordnerzugriff und freien Speicher und versuchen Sie es erneut.
 - **Der ausgewählte Passwortspeicher ist nicht verfügbar.**<br>Entsperre den ausgewählten Passwortspeicher und bestätige, dass das ursprüngliche Konto noch vorhanden ist.
 - **Anfrage oder Auswahl überschreitet ein Limit.**<br>Verringere die Auswahl oder Dateigröße und prüfe die Anfrage-Limits.
-- **Das Konto oder der Schlüssel erlaubt diese Aktion nicht.**<br>Prüfe die Berechtigungen für die ausgewählte Sammlung. Sende nicht wiederholt dieselbe Anfrage.
+- **Das Konto oder der Schlüssel erlaubt diese Aktion nicht.**<br>Prüfen Sie die Rechte des API-Schlüssels: Er ist vielleicht abgelaufen oder wurde widerrufen. Einen neuen erstellen Sie auf der Seite „API-Schlüssel“.
 - **Die Anwendung konnte die Eingabe nicht annehmen.**<br>Prüfen Sie die Eingabe und versuchen Sie es erneut.
-- **Der Browser hat die Verbindung zur Desktop-App verloren.**<br>Öffne die laufende Desktop-App. Prüfe den Auftragsstatus, bevor du eine Aktion wiederholst.
-- **Die lokale Anwendung hat eine nicht lesbare Antwort zurückgegeben.**<br>Öffne die laufende Desktop-App. Prüfe den Auftragsstatus, bevor du eine Aktion wiederholst.
+- **Der Browser hat die Verbindung zur Desktop-App verloren.**<br>Prüfen Sie, ob die App läuft, und sehen Sie sich den Status der Aufgabe an, bevor Sie sie wiederholen.
+- **Die lokale Anwendung hat eine nicht lesbare Antwort zurückgegeben.**<br>Prüfen Sie, ob die App läuft, und sehen Sie sich den Status der Aufgabe an, bevor Sie sie wiederholen.
 - **Eine Einstellung im Prüfprofil ist ungültig.**<br>Korrigieren Sie diese Einstellung vor der Planprüfung.
 - **Der Vorgang konnte nicht abgeschlossen werden.**<br>Prüfe die ausgewählten Einstellungen. Wenn das Problem weiterhin besteht, öffne „Anleitung“ und erstelle einen Fehlerbericht ohne private Daten.
 - **Der Dienst hat die Anfrage vorübergehend abgelehnt.**<br>Warte bis …, bevor du es erneut versuchst.

@@ -26,8 +26,8 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Abra sitios bloqueados con un botón](connect.es.md)
 
-- No funcionó. Vuelva a intentarlo. Si se repite, abra los detalles y envíe el código a los desarrolladores.
-- La acción anterior sigue en curso. Espere o pulse «Cancelar».
+- No funcionó. Inténtelo de nuevo. Si se repite, escríbanos.
+- Esto ya está en marcha o ya está activado. Espere un momento.
 - Algo cambió desde la revisión. Revíselo otra vez y confirme.
 - La aplicación perdió el rastro de esta acción. Iníciela de nuevo.
 - La aplicación se inició de nuevo y esta página es del inicio anterior. Recárguela.
@@ -42,13 +42,13 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Vuelva a intentarlo o añada una clave
 - Recargue esta página para volver a conectar.
 - Error de la aplicación
-- La solicitud duró demasiado; la operación puede terminar aún en segundo plano.
+- La respuesta tardó demasiado. La tarea puede seguir en marcha: revise su estado antes de repetirla.
 - El servidor no está accesible. ¿La aplicación sigue en ejecución?
 - No se pudo completar la operación. Actualice la página y revise la configuración.
-- La conexión falló. Revise la red y la dirección del servicio.
+- No se pudo establecer la conexión. Revise internet, la dirección y el puerto, e inténtelo de nuevo.
 - Espere al menos … segundos antes de volver a intentarlo.
 - Acceso denegado. Revise sus permisos y la dirección solicitada.
-- No se pudo cargar este paquete de idioma.
+- Este idioma no se cargó. Actualice la página o elija otro.
 - No se pudo conectar. Consulte el motivo en la aplicación.
 - La pausa terminó, pero la VPN no volvió a activarse. Abra la aplicación.
 - El servicio de comprobación no respondió. Inténtelo de nuevo.
@@ -144,7 +144,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Ningún servidor activo admite juegos ni llamadas ahora. Pruebe otro país o añada su servidor.
 - El servidor suplantaba sitios, así que cerramos la conexión. Elija otro servidor o pulse «Desconectar».
 - Los sitios verían su dirección con este servidor y no se usó. Pruebe otro servidor o país.
-- No se pudo comprobar qué dirección ven los sitios, así que no se conectó. Inténtelo de nuevo o permita la conexión en «Qué sitios pasan por la conexión».
+- No se pudo comprobar qué dirección ven los sitios, así que no nos conectamos. Inténtelo de nuevo o desactive «Ocultar siempre mi dirección».
 - No hay respuesta por este servidor. Inténtelo de nuevo o elija otro servidor.
 - No quedan servidores: quite un país evitado o añada su propio servidor.
 - No se ha encontrado ningún proxy gratuito que funcione. Inténtelo más tarde o use otra opción: una invitación, Tor o una clave propia.
@@ -229,7 +229,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - El campo está vacío. Pegue ahí el enlace completo, de la primera letra a la última.
 - La aplicación no admite este tipo de servidor. Pida otro a quien se lo dio.
 - Es un archivo de OpenVPN. Guarde el texto con la extensión .ovpn y elíjalo en la página «Internet», en «Tengo un archivo .conf o .ovpn». Allí la aplicación pedirá la contraseña o dirá qué falla.
-- Demasiadas claves a la vez. Añádalas por partes o elimine las que sobren.
+- Es demasiado de una vez. Quite algo o añádalo por partes.
 - Esta clave SSH tiene contraseña propia y la aplicación no puede introducirla. Pida una clave sin contraseña.
 - Sus servidores están bloqueados y el sistema no dio la clave. Desbloquee el almacén de contraseñas del ordenador e inténtelo de nuevo. No se eliminó nada.
 - El sistema ya no tiene la clave que protege sus servidores. Abra los ajustes de cifrado: le servirá una copia de sus servidores o empezar de nuevo sin ellos.
@@ -273,10 +273,10 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Se acabó el plazo o el tráfico del proxy. Renuévelo con el vendedor.
 - Hay demasiadas conexiones a la vez. Espere o cierre otros programas que usen este proxy.
 - El proxy solo abre páginas sin HTTPS. No sirve para los sitios actuales.
-- El proxy prohíbe este sitio.
+- El proxy no permite abrir este sitio. Elija otro proxy para él.
 - El proxy responde, pero no puede conectarse a internet. Use otro.
 - El proxy es de otro tipo del indicado. Elimínelo y pegue la línea sin http:// ni socks5://.
-- El certificado del propio proxy no es válido. Pida al vendedor una dirección sin cifrado.
+- El certificado de este proxy no pasa la comprobación. Pida al vendedor otra dirección.
 - Es SOCKS4 y aquí no funciona. Pida al vendedor SOCKS5 o HTTP.
 - Ponga la dirección IPv6 entre corchetes: \[2001:db8::1\]:1080.
 - No está claro dónde aparece el usuario en esta línea. Escríbala así: usuario:contraseña@dirección:puerto.
@@ -471,7 +471,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Configure su propio servidor](own-server.es.md)
 
-- No se pudo trabajar con el servidor. Revise la dirección, el usuario, el archivo de clave y la huella.
+- No se pudo iniciar sesión en el servidor. Compruebe la dirección, el nombre de usuario y el archivo de clave.
 - El servidor no responde. Compruebe su dirección y que esté encendido en el panel del alojamiento.
 - Este ordenador no tiene ssh. En Windows añada «Cliente OpenSSH» en características opcionales; en Linux instale openssh-client. Luego vuelva a intentarlo.
 - Este sitio no sirve como camuflaje. Elija otro sitio grande.
@@ -594,7 +594,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Este servidor usa un tipo de WireGuard oculto. Un router normal no puede usarlo. Elija otro servidor u OpenClash.
 - Este código ya no funciona. Pulse «Otro teléfono» para obtener uno nuevo.
 - El televisor no ha confirmado el acceso. Revise el aviso en pantalla u obtenga un nuevo código de vinculación y repita la búsqueda.
-- No se ha podido descargar o verificar la aplicación. No se ha enviado ningún archivo al televisor.
+- La aplicación no se descargó o no pasó la comprobación. No se envió nada al televisor. Compruebe internet y vuelva a buscar el televisor.
 - No se ha podido confirmar el resultado. Revise la lista de aplicaciones del televisor antes de volver a intentarlo.
 - No se ha podido preparar el perfil. Compruebe la conexión y vuelva a intentarlo.
 - La protección impide la conexión directa. Desmarque la casilla de conexión directa y vuelva a intentarlo.
@@ -611,32 +611,32 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Abra sitios bloqueados en un teléfono Android](phone-android.es.md)
 
-- Ya hay otra copia de Workbench VPN con una firma distinta en el teléfono. No la quitamos automáticamente.
+- En el teléfono ya hay otra copia de Workbench VPN con una firma distinta. Elimínela allí (sus servidores también se borrarán) y vuelva a comprobar.
 - No hay suficiente espacio libre en el teléfono. Libere al menos 200 MB e inténtelo otra vez.
 - Ya hay una versión más nueva instalada en el teléfono.
 - El teléfono rechazó la instalación por USB. Permita «Instalar vía USB» en Opciones para desarrolladores (en Samsung desactive el Bloqueador automático / Auto Blocker).
 - La instalación se canceló en el teléfono.
-- Android no pudo verificar el archivo de la aplicación.
-- El archivo descargado está dañado o no sirve para este teléfono.
-- Android rechazó la instalación.
+- Android no pudo comprobar la aplicación. Active internet en el teléfono y vuelva a comprobar.
+- El archivo descargado está dañado o no sirve para este teléfono. Vuelva a comprobar más tarde.
+- Android rechazó instalar la aplicación. Revise el espacio libre y la protección contra aplicaciones desconocidas en el teléfono, y vuelva a comprobar.
 - No se pudo confirmar el resultado. Revise el teléfono antes de volver a intentarlo.
 - El teléfono se desconectó o cambió. Pulse «Revisar de nuevo».
 - El teléfono dejó de responder por USB. Vuelva a conectar el cable.
 - Cambie el teléfono a su perfil principal e inténtelo otra vez.
-- El procesador de este teléfono no es compatible con el APK publicado.
+- La aplicación no funciona en el procesador de este teléfono. Use otro dispositivo.
 - La versión de adb instalada es demasiado antigua. Actualice Android Platform Tools desde Google.
 - Ya hay otra versión de adb ejecutándose en este ordenador. Ciérrela o actualice Android Platform Tools.
-- No se pudo iniciar el servidor local de adb en este ordenador.
-- adb devolvió un error. Vuelva a conectar el cable y revise de nuevo.
+- El programa adb de este ordenador no responde. Inícielo con «adb start-server» y vuelva a comprobar.
+- El teléfono no respondió como se esperaba. Vuelva a conectar el cable y compruebe de nuevo.
 - El archivo de adb cambió durante la comprobación. Revise de nuevo.
-- No se pudo leer la versión de la aplicación instalada en el teléfono.
-- Android todavía guarda datos de una copia anterior eliminada en este teléfono.
-- El archivo descargado no tiene el certificado de firma del proyecto.
-- Falló la comprobación de firma de la aplicación.
-- El archivo descargado no coincide con la suma de verificación de la versión.
-- No se encontró una suma de verificación confiable para este archivo.
-- No se pudo descargar el archivo de la aplicación. Compruebe su conexión a internet.
-- El teléfono o adb tardaron demasiado en responder.
+- No se pudo leer la versión de la aplicación en el teléfono. Desbloquee la pantalla y vuelva a comprobar.
+- Android aún conserva datos de una copia anterior. Reinicie el teléfono y vuelva a comprobar.
+- El archivo descargado no está firmado por este proyecto, así que no se instaló. Vuelva a comprobar más tarde.
+- La firma de la aplicación no pasó la comprobación, así que no se instaló. Vuelva a comprobar más tarde.
+- El archivo descargado no coincide con la versión publicada, así que no se instaló. Vuelva a comprobar más tarde.
+- No hay suma de verificación para este archivo, así que no se instaló. Vuelva a comprobar más tarde.
+- La aplicación no se descargó. Compruebe internet en este ordenador y vuelva a comprobar.
+- El teléfono o la aplicación de este ordenador no responde. Vuelva a conectar el cable y compruebe de nuevo.
 - La comprobación caducó. Pulse «Revisar de nuevo».
 - Instalación cancelada.
 - Error inesperado. Vuelva a conectar el cable y revise de nuevo.
@@ -651,14 +651,14 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 - Elija un código de país válido de dos letras.
 - No se pudo cargar una lista firmada de servidores recientes. Compruebe la conexión e inténtelo de nuevo.
-- Una parte de la aplicación no se descargó o no se inicia. Compruebe la conexión a internet e inténtelo de nuevo.
+- Una parte de la aplicación no arranca o está dañada. Inténtelo de nuevo: si hace falta, la aplicación la descargará otra vez.
 - No se pudo descargar una parte de la aplicación. Lo ya descargado se conserva: inténtelo de nuevo y seguirá desde ahí.
 - Otra copia de la aplicación está cambiando la lista de servidores. Ciérrela o espere un momento e inténtelo de nuevo.
 - Ya existe un archivo o carpeta con ese nombre. Elija otra carpeta u otro nombre.
 - Este archivo es de una versión más nueva de la aplicación. Actualícela e inténtelo de nuevo.
 - Ya no está aquí: se eliminó o se movió antes.
 - No se pudo descargar la aplicación desde ningún sitio. Conéctese primero o pruebe más tarde.
-- El archivo está dañado o se cambió por el camino. Pida que se lo den otra vez.
+- Este archivo no sirve: está vacío, dañado o es de otro tipo. Pida que se lo envíen de nuevo.
 - Elija primero un archivo.
 - El archivo no se leyó hasta el final. Elíjalo otra vez.
 - En el archivo no hay un componente para este ordenador. Pida el archivo comprimido del componente para su sistema.
@@ -670,9 +670,9 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - No se pudo guardar. Revise el espacio libre y el acceso a la carpeta de la aplicación.
 - La carpeta no se abrió. Copie la ruta y busque el archivo usted mismo.
 - Aquí no se puede abrir la ventana de archivos. Escriba la ruta completa en el campo.
-- El archivo aún no está listo.
+- El archivo aún no está listo. Espere a que termine la comprobación e inténtelo de nuevo.
 - El archivo supera los 20 MB.
-- No se puede acceder a los datos locales. Revise los permisos de la carpeta y el espacio disponible.
+- No se pudieron leer ni guardar los datos. Revise el acceso a la carpeta de datos y el espacio libre, e inténtelo de nuevo.
 - Se ocultó una entrada de registro no reconocida para proteger los datos privados.
 
 <a id="helpers"></a>
@@ -699,14 +699,14 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Rellene las dos horas o deje las dos vacías.
 - Revise los números del formulario.
 - Revise los datos introducidos y vuelva a intentarlo.
-- Se alcanzó un límite. Reduzca la carga de trabajo o revise los límites.
+- Se alcanzó un límite de tiempo, tamaño o cantidad. Procese menos a la vez o aumente el límite en los ajustes.
 - Máximo 20 servicios.
 - Se necesita al menos un servicio.
 - Introduzca códigos HTTP, por ejemplo 200, 204 o 200-299.
 - Los códigos HTTP deben estar entre 100 y 599.
 - Las cabeceras del servicio deben ser JSON válido.
 - Introduzca una URL para cada servicio.
-- No se pudo leer la fuente. Revise la dirección y el formato de la lista.
+- No se pudo cargar ni leer la fuente. Revise su dirección y el formato de la lista, e inténtelo de nuevo.
 - Elija una fuente del catálogo o escriba la dirección de una lista.
 - La lista no está en el formato elegido o el sitio lo ha cambiado. Revise el formato de la fuente o elija otra.
 - La dirección de esta fuente lleva a otro sitio. Ábrala en el navegador y escriba la dirección final de la lista.
@@ -723,52 +723,52 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Compruebe su propia lista de proxies](check-my-list.es.md)
 
-- **El nombre no se resolvió en una dirección**<br>Comprueba el DNS y el formato del nombre: sin un registro A/AAAA no se mide la dirección.
-- **El DNS no respondió a tiempo**<br>Vuelve a intentarlo más tarde o cambia el resolvedor: demasiados nombres en paralelo sobrecargan el DNS.
+- **El nombre no se resolvió en una dirección**<br>Compruebe que el nombre no tenga erratas y revise los ajustes de DNS. Si el nombre no apunta a una dirección, no hay nada que comprobar.
+- **El DNS no respondió a tiempo**<br>Inténtelo más tarde, compruebe menos direcciones a la vez o elija otro servidor DNS.
 - **La dirección no acepta conexiones**<br>Comprueba que el puerto esté abierto y que tu proveedor o red no bloquee la dirección.
-- **No hubo respuesta al conectar**<br>Aumenta el tiempo de espera de conexión o reduce el lote de direcciones; es posible que el puerto esté filtrado.
+- **No hubo respuesta al conectar**<br>Aumente el tiempo de espera de conexión o compruebe menos direcciones a la vez. El puerto también puede estar cerrado.
 - **Conexión rechazada**<br>No hay ningún servicio escuchando en ese puerto. Comprueba el puerto de origen o deja la dirección para otra ronda.
-- **Conexión restablecida**<br>La dirección restablece la conexión justo después de aceptar. Vuelve a intentarlo más tarde o exclúyela.
-- **El destino no respondió a tiempo**<br>Aumenta el tiempo de espera o prueba otro destino: puede que el actual sea lento o inaccesible.
-- **Error en la negociación del proxy**<br>El esquema no coincide con la dirección. Comprueba http/socks y prueba el otro esquema.
-- **Error de TLS**<br>Comprueba el reloj del sistema y la cadena de certificados; se puede usar una CA personalizada para un ámbito de confianza.
+- **Conexión restablecida**<br>La dirección corta la conexión al instante. Inténtelo más tarde o quítela de la lista.
+- **El destino no respondió a tiempo**<br>Aumente el tiempo de espera en los ajustes de comprobación o pruebe otro sitio: este puede ser lento o estar cerrado.
+- **El proxy usa otro protocolo**<br>El tipo elegido no encaja con esta dirección. Pruebe otro: HTTP, SOCKS4 o SOCKS5.
+- **Error de TLS**<br>Compruebe el reloj del ordenador y la dirección del sitio. Para su propio servidor, añada su certificado en los ajustes.
 - **El certificado TLS no se pudo validar**<br>Compara el nombre del servidor con el certificado y comprueba el reloj del dispositivo, las fechas de validez y la cadena de confianza. Mantén activada la verificación TLS.
 - **Falsifica sitios web: muestra un certificado falso**<br>No uses este proxy para sitios sensibles: sustituye los certificados TLS. En un proxy personal o corporativo, comprueba si hay un filtro de empresa.
 - **El destino respondió con una redirección**<br>Comprueba la URL de destino: redirige a otro lugar o a una página de captcha.
 - **El destino rechazó la solicitud**<br>Comprueba el estado esperado y los encabezados del destino: puede que se requiera otro código de respuesta.
 - **El destino devolvió un error del servidor**<br>Es un fallo del destino, no de la dirección. Vuelve a intentarlo más tarde o cambia el destino.
-- **La respuesta supera el límite**<br>Aumenta max\_bytes para este destino o reduce la cantidad que se descarga.
+- **La respuesta supera el límite**<br>Aumente el límite de tamaño de respuesta en los ajustes de comprobación o elija una página más pequeña.
 - **La respuesta llegó incompleta**<br>La conexión se interrumpe durante la transferencia, algo que ocurre con direcciones inestables.
 - **La respuesta está por debajo del tamaño mínimo**<br>Compara el tamaño mínimo con una respuesta normal del destino.
 - **Tipo de contenido inesperado**<br>Comprueba el Content-Type esperado. Puede que el destino haya devuelto una página de error.
 - **Falló la comprobación de JSON**<br>Comprueba el formato JSON y las reglas de los campos obligatorios.
 - **El texto de la respuesta no coincide con la regla**<br>El destino sirvió contenido distinto. Actualiza la regla o elige otro destino.
 - **El hash de la respuesta no coincide**<br>El contenido cambió o fue sustituido. Actualiza el hash esperado si ese cambio es intencional.
-- **La comprobación de reputación no emitió un veredicto**<br>DNSBL no estaba disponible o produjo un error. El veredicto sigue siendo desconocido; la dirección no se marca como incorrecta.
+- **No se pudo comprobar la reputación de la dirección**<br>La lista de reputación (DNSBL) no respondió. La dirección no se considera mala. Inténtelo más tarde.
 - **No hay zonas DNSBL configuradas**<br>Configura zonas DNSBL en el perfil o desactiva el modo estricto de reputación.
 - **El proxy rechazó las credenciales**<br>Comprueba el usuario y la contraseña de acceso y cámbialos: no se conserva un resultado de comprobación anterior.
 - **El almacén de secretos está bloqueado**<br>Desbloquea el almacén en la aplicación y vuelve a intentarlo: sin acceso no se sustituye ninguna contraseña.
 - **Solicitud rechazada por un límite de frecuencia**<br>Espera el tiempo indicado y reduce la frecuencia; los presupuestos de origen y destino se contabilizan por separado.
 - **Presupuesto agotado**<br>Aumenta el presupuesto de solicitudes, bytes o tiempo, o reduce el tamaño del trabajo.
 - **La dirección está fuera del ámbito de comprobación**<br>Relaja los filtros (país, protocolo, alojamiento) o añade la dirección a la colección adecuada.
-- **La dirección está en la lista de bloqueo local**<br>Quita la dirección de la lista de bloqueo si ya no hace falta la excepción; el bloqueo se aplica antes de las comprobaciones.
+- **La dirección está en la lista de bloqueo local**<br>Quite la dirección de su lista de bloqueo si quiere comprobarla.
 - **La dirección figura en una DNSBL**<br>Es un estado de la dirección, no un fallo de comprobación. Espera a que se elimine de la lista o relaja el modo estricto.
 - **Todo pasó la comprobación, pero nada llegó a la exportación**<br>Relaja los filtros de exportación (país, latencia, consulta, alojamiento) o quita el bloqueo para esta selección.
 - **La exportación no contiene ninguna dirección**<br>Comprueba los contadores del embudo: abajo se indica la etapa en la que se perdieron las direcciones.
 - **No hay ninguna dirección dentro del ámbito de comprobación**<br>Quita filtros o añade candidatos: ahora mismo ninguna dirección de la colección coincide.
 - **Las fuentes no generaron candidatos**<br>Añade o activa una fuente y vuelve a recopilar; la lista de candidatos seguirá vacía hasta entonces.
 - **No se pudieron descargar las fuentes**<br>Comprueba la red y la URL de la fuente; se conservan los últimos datos válidos.
-- **La fuente respondió sin direcciones**<br>El formato de respuesta cambió o se retiró la lista. Actualiza el adaptador de la fuente.
+- **La fuente respondió sin direcciones**<br>Abra la dirección de la lista en un navegador. Si está vacía o cambió, elija otra fuente.
 - **La línea no parece una dirección**<br>Comprueba el formato de la fuente; esas líneas se descartan y nunca se comprueban.
 - **La fuente supera el límite**<br>Aumenta el presupuesto de bytes de la fuente o activa la descarga paginada.
 - **La fuente generó más candidatos de los permitidos**<br>Aumenta el límite de candidatos o elige una fuente más pequeña; el resto no se comprobará.
 - **La línea de la fuente supera el límite**<br>La fuente devuelve líneas inesperadamente largas. Limita los bytes por línea o usa otra fuente.
-- **La fuente apunta a una dirección privada o de metadatos**<br>La recopilación pública no llega a direcciones internas. Quita esa fuente o activa explícitamente el modo de confianza.
-- **La fuente no está en UTF-8**<br>Vuelve a codificar la fuente o usa el adaptador de texto que detecta direcciones en cualquier codificación.
+- **La fuente apunta a una dirección privada o de metadatos**<br>La aplicación no consulta por sí sola direcciones de su red local. Quite esta fuente o permita direcciones locales en su vista previa.
+- **La fuente no está en UTF-8**<br>Guarde la lista en UTF-8 o elija el formato «text»: detecta direcciones en cualquier texto.
 - **Este dispositivo no tiene red**<br>Vuelve a conectar la red e inténtalo de nuevo. Ninguna dirección se considera incorrecta: la red fallaba aquí, no allí.
 - **Este dispositivo no puede resolver nombres**<br>Comprueba la configuración de DNS y la VPN: sin resolución de nombres no se puede medir nada.
 - **El destino está caído para todas las direcciones**<br>Cambia el destino o vuelve a intentarlo más tarde. No es un error de dirección y no debe reducir su reputación.
-- **El resultado ha caducado**<br>Vuelve a comprobarlo o aumenta max-age en la revisión del perfil, si lo consideras aceptable.
+- **El resultado ha caducado**<br>Vuelva a comprobar las direcciones o aumente en los ajustes cuánto tiempo siguen vigentes los resultados.
 - **Se desconoce la hora de medición**<br>Una fila sin hora de medición no demuestra nada. Vuelve a medirla.
 - **La hora de medición está en el futuro**<br>Comprueba el reloj del dispositivo. Una hora sospechosa no prolonga la vigencia de la fila.
 - **El reloj del dispositivo se atrasó**<br>La hora retrocedió, por lo que la medición anterior no es válida. Vuelve a medir tras corregir el reloj.
@@ -778,14 +778,14 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - **El ámbito de comprobación no está fijado**<br>Fija la colección, el perfil y la revisión: sin ellos no se puede explicar ni repetir un resultado.
 - **No hay ningún perfil para reproducir la medición**<br>Proporciona la configuración del perfil; de lo contrario, se desconocen el destino, los tiempos de espera y las reglas.
 - **La fila no contiene muestras**<br>Se necesita una lista de muestras (estado y código de cada intento) para reproducir una medición de forma fiable.
-- **La clave o el cliente superaron la frecuencia de solicitudes**<br>Espera a que pase el tiempo indicado en Retry-After y reduce la frecuencia de solicitudes a la API.
+- **La clave o el cliente superaron la frecuencia de solicitudes**<br>Espere un poco y envíe solicitudes a la API con menos frecuencia.
 - **Se agotó el presupuesto del trabajo**<br>Aumenta el presupuesto de solicitudes, bytes o tiempo. Un presupuesto de cero detiene la ejecución sin eludir las políticas.
 - **Se alcanzó el límite de concurrencia**<br>Reduce el número de comprobaciones en paralelo o aumenta el límite si el equipo puede soportarlo.
-- **Caducó la vigencia de la fila**<br>Las filas caducadas esperan una nueva comprobación; aumenta max-age o vuelve a comprobarlas.
+- **Caducó la vigencia de la fila**<br>Vuelva a comprobar las direcciones o aumente en los ajustes cuánto tiempo siguen vigentes los resultados.
 - **Se desconoce la hora de la fila**<br>Una fila sin hora de medición no demuestra nada y debe medirse de nuevo.
 - **La hora de la fila está en el futuro**<br>Comprueba el reloj del dispositivo y vuelve a medir; una hora sospechosa nunca se considera reciente.
 - **El reloj se atrasó**<br>Una medición anterior deja de ser válida si el reloj se atrasa. Corrige el reloj y vuelve a medir.
-- **La fila no registra la vigencia**<br>Una fila nueva sin vigencia registrada es incoherente: vuelve a medirla. A una fila heredada se le asigna una fecha límite retroactiva.
+- **La fila no registra la vigencia**<br>Este resultado no indica cuánto tiempo es válido. Vuelva a comprobar la dirección.
 - **La instantánea está desactualizada**<br>Publica una instantánea nueva: no se debe servir como actual una que haya caducado, mientras sus filas recientes se conservan.
 - **No hay ninguna instantánea publicada**<br>Ejecuta una comprobación y publica un conjunto; los consumidores no cambian de salida en silencio.
 - **El almacén de secretos está bloqueado**<br>Desbloquea el almacén y vuelve a intentarlo: sin acceso no se sustituye ninguna contraseña y la dirección no puede aprobarse.
@@ -801,14 +801,14 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 - **La sesión actual ya no es válida.**<br>Recargue esta página para volver a conectar.
 - **Otra operación sigue usando estos datos.**<br>Espera a que termine esa operación. Actualiza la lista antes de volver a intentarlo.
-- **La selección cambió o la confirmación caducó.**<br>Actualiza la lista, vuelve a seleccionar las entradas y revisa la nueva vista previa.
-- **La operación no pudo leer ni guardar los datos locales.**<br>No se puede acceder a los datos locales. Revise los permisos de la carpeta y el espacio disponible.
+- **La selección cambió o la confirmación caducó.**<br>Actualice la lista y repita. Si había seleccionado entradas, vuelva a marcarlas.
+- **La operación no pudo leer ni guardar los datos locales.**<br>No se pudieron leer ni guardar los datos. Revise el acceso a la carpeta de datos y el espacio libre, e inténtelo de nuevo.
 - **El almacén de contraseñas seleccionado no está disponible.**<br>Desbloquea el almacén de contraseñas seleccionado y confirma que la cuenta original sigue allí.
 - **La solicitud o la selección superan un límite.**<br>Reduce la selección o el tamaño del archivo y revisa los límites de la solicitud.
-- **La cuenta o la clave no permiten esta acción.**<br>Revisa los permisos de la colección seleccionada. Evita enviar la misma solicitud repetidamente.
+- **La cuenta o la clave no permiten esta acción.**<br>Revise los permisos de la clave de API: puede haber caducado o sido revocada. Puede crear una nueva en la página «Claves de API».
 - **La aplicación no pudo aceptar la entrada.**<br>Revise los datos introducidos y vuelva a intentarlo.
-- **El navegador perdió la conexión con la aplicación de escritorio.**<br>Abre la aplicación de escritorio en ejecución. Comprueba el estado del trabajo antes de repetir una acción.
-- **La aplicación local devolvió una respuesta ilegible.**<br>Abre la aplicación de escritorio en ejecución. Comprueba el estado del trabajo antes de repetir una acción.
+- **El navegador perdió la conexión con la aplicación de escritorio.**<br>Compruebe que la aplicación esté en marcha y revise el estado de la tarea antes de repetirla.
+- **La aplicación local devolvió una respuesta ilegible.**<br>Compruebe que la aplicación esté en marcha y revise el estado de la tarea antes de repetirla.
 - **Un ajuste del perfil de comprobación no es válido.**<br>Corrige este ajuste antes de revisar el plan.
 - **La operación no pudo terminar.**<br>Revise los ajustes seleccionados. Si el problema continúa, abra «Cómo funciona» y prepare un informe sin datos personales.
 - **El servicio rechazó temporalmente la solicitud.**<br>Espera hasta … antes de volver a intentarlo.

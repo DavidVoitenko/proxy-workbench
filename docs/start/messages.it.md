@@ -26,8 +26,8 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Apri i siti bloccati con un pulsante](connect.it.md)
 
-- Non ha funzionato. Riprova. Se l’errore si ripete, apri i dettagli e invia il codice agli sviluppatori.
-- L’azione precedente è ancora in corso. Attendi o premi «Annulla».
+- Non ha funzionato. Riprova. Se si ripete, scrivici.
+- È già in corso o già attivo. Attendi un momento.
 - Qualcosa è cambiato dopo la revisione. Ricontrolla e conferma.
 - L’app ha perso traccia di questa azione. Avviala di nuovo.
 - L’app è stata riavviata e questa pagina appartiene all’avvio precedente. Ricaricala.
@@ -42,13 +42,13 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Riprova o aggiungi una chiave
 - Ricarica questa pagina per riconnetterti.
 - Errore dell'applicazione
-- La richiesta ha impiegato troppo tempo; l'operazione potrebbe ancora completarsi in background.
+- La risposta ha impiegato troppo tempo. L’attività potrebbe essere ancora in corso: controllane lo stato prima di riprovare.
 - Il server non è raggiungibile. L'applicazione è ancora in esecuzione?
 - Impossibile completare l'operazione. Aggiorna la pagina e controlla le impostazioni.
-- Connessione non riuscita. Controlla la rete e l'indirizzo del servizio.
+- Connessione non riuscita. Controlla internet, l’indirizzo e la porta, poi riprova.
 - Attendi almeno … secondi prima di riprovare.
 - Accesso negato. Controlla i permessi e l'indirizzo richiesto.
-- Impossibile caricare questo pacchetto linguistico.
+- Questa lingua non si è caricata. Aggiorna la pagina o scegline un’altra.
 - Connessione non riuscita. L'app spiega il motivo.
 - La pausa è finita, ma la VPN non si è riattivata. Apri l’app.
 - Il servizio di verifica non ha risposto. Riprova.
@@ -144,7 +144,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Nessun server attivo supporta giochi e chiamate. Prova un altro paese o aggiungi un tuo server.
 - Il server falsificava i siti, quindi abbiamo chiuso la connessione. Scegli un altro server o premi «Disconnetti».
 - Con questo server i siti vedrebbero il tuo indirizzo: escluso. Prova un altro server o paese.
-- Impossibile verificare quale indirizzo vedono i siti, quindi non è stato connesso nulla. Riprova o consenti l'accesso in «Quali siti passano dalla connessione».
+- Impossibile verificare quale indirizzo vedono i siti, quindi non ci siamo connessi. Riprova o disattiva «Nascondi sempre il mio indirizzo».
 - Nessuna risposta tramite questo server. Riprova o scegli un altro server.
 - Solo server nei paesi esclusi: togli un paese o usane uno tuo.
 - Ora non è stato trovato alcun proxy gratuito funzionante. Riprova più tardi o usa un altro modo: un invito, Tor o una tua chiave.
@@ -229,7 +229,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Il campo è vuoto. Incolla qui tutto il link, dalla prima lettera all’ultima.
 - L’app non supporta questo tipo di server. Chiedine un altro a chi te l’ha dato.
 - Questo è un file OpenVPN. Salva il testo in un file .ovpn e sceglilo nella pagina «Internet», pulsante «Ho un file .conf o .ovpn». Lì l’app ti chiederà la password o ti dirà cosa non va.
-- Troppe chiavi insieme. Aggiungile a gruppi o elimina quelle superflue.
+- È troppo tutto insieme. Togli qualcosa o aggiungi poco per volta.
 - Questa chiave SSH ha una sua password e l’app non può inserirla. Chiedi una chiave senza password.
 - I tuoi server sono bloccati e il sistema non ha fornito la chiave. Sblocca il portachiavi del computer e riprova. Non è stato eliminato nulla.
 - Nel sistema non c’è più la chiave di sblocco dei tuoi server. Apri la pagina della crittografia: puoi usare un backup o ricominciare senza di loro.
@@ -273,10 +273,10 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Il proxy è scaduto o ha esaurito il traffico. Rinnovalo presso il venditore.
 - Troppe connessioni insieme. Aspetta o chiudi gli altri programmi che usano questo proxy.
 - Il proxy apre solo pagine senza HTTPS. Non è adatto ai siti attuali.
-- Il proxy vieta questo sito.
+- Il proxy non permette di aprire questo sito. Usane un altro.
 - Il proxy risponde, ma non raggiunge internet. Scegline un altro.
 - Il proxy è di un tipo diverso da quello indicato. Eliminalo e incolla la riga senza http:// o socks5://.
-- Il certificato del proxy stesso non è valido. Chiedi al venditore un indirizzo senza cifratura.
+- Il certificato di questo proxy non supera la verifica. Chiedi al venditore un altro indirizzo.
 - È SOCKS4 e qui non funziona. Chiedi al venditore SOCKS5 o HTTP.
 - Metti l’indirizzo IPv6 tra parentesi quadre: \[2001:db8::1\]:1080.
 - Non è chiaro dove sia il login in questa riga. Scrivila così: login:password@indirizzo:porta.
@@ -471,7 +471,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Configura un tuo server](own-server.it.md)
 
-- Impossibile lavorare con il server. Controlla indirizzo, utente, file della chiave e impronta.
+- Impossibile accedere al server. Controlla indirizzo, nome utente e file della chiave.
 - Il server non risponde. Controlla l’indirizzo e verifica che sia acceso nel pannello dell’hosting.
 - Su questo computer manca il programma ssh. Su Windows aggiungi «Client OpenSSH» nelle funzionalità facoltative, su Linux installa openssh-client. Poi riprova.
 - Questo sito di copertura non va bene. Scegli un altro grande sito.
@@ -594,7 +594,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Questo server usa una versione mascherata di WireGuard, incompatibile con i router normali. Scegli un altro server o OpenClash.
 - Questo codice non funziona più. Premi «Un altro telefono» per generarne uno nuovo.
 - La TV non ha confermato l’accesso. Controlla la richiesta sullo schermo o ottieni un nuovo codice di accoppiamento e ripeti la ricerca.
-- Impossibile scaricare o verificare l’app. Nessun file è stato inviato alla TV.
+- L’app non si è scaricata o non ha superato la verifica. Non è stato inviato nulla alla TV. Controlla internet e cerca di nuovo la TV.
 - Impossibile confermare il risultato. Prima di riprovare, controlla l’elenco delle app sulla TV.
 - Impossibile preparare il profilo. Controlla la connessione e riprova.
 - La protezione impedisce la connessione diretta. Deseleziona la casella della connessione diretta e riprova.
@@ -611,32 +611,32 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Apri i siti bloccati su un telefono Android](phone-android.it.md)
 
-- Sul telefono c’è già un’altra copia di Workbench VPN con una firma diversa. Non la rimuoviamo in automatico.
+- Sul telefono c’è già un’altra copia di Workbench VPN con una firma diversa. Rimuovila tu (spariranno anche i suoi server) e ricontrolla.
 - Spazio libero insufficiente sul telefono. Libera almeno 200 MB e riprova.
 - Sul telefono è già installata una versione più recente.
 - Il telefono ha rifiutato l’installazione via USB. Attiva «Installa tramite USB» in Opzioni sviluppatore (su Samsung disattiva Blocco automatico / Auto Blocker).
 - L’installazione è stata annullata sul telefono.
-- Android non è riuscito a verificare il file dell’app.
-- Il file scaricato è danneggiato o non è adatto a questo telefono.
-- Android ha rifiutato l’installazione.
+- Android non è riuscito a verificare l’app. Attiva internet sul telefono e ricontrolla.
+- Il file scaricato è danneggiato o non è adatto a questo telefono. Ricontrolla più tardi.
+- Android ha rifiutato di installare l’app. Controlla lo spazio libero e la protezione dalle app sconosciute sul telefono, poi ricontrolla.
 - Impossibile confermare il risultato. Controlla il telefono prima di riprovare.
 - Il telefono si è scollegato o è cambiato. Premi «Ricontrolla».
 - Il telefono non risponde più via USB. Ricollega il cavo.
 - Passa al profilo principale del telefono e riprova.
-- Il processore di questo telefono non è supportato dall’APK pubblicato.
+- L’app non funziona sul processore di questo telefono. Usa un altro dispositivo.
 - La versione di adb installata è troppo vecchia. Aggiorna Android Platform Tools da Google.
 - Su questo computer è già in esecuzione un’altra versione di adb. Chiudila o aggiorna Android Platform Tools.
-- Impossibile avviare il server adb locale su questo computer.
-- adb ha restituito un errore. Ricollega il cavo e ricontrolla.
+- Il programma adb su questo computer non risponde. Avvialo con «adb start-server» e ricontrolla.
+- Il telefono non ha risposto come previsto. Ricollega il cavo e ricontrolla.
 - Il file di adb è cambiato durante il controllo. Ricontrolla.
-- Impossibile leggere la versione dell’app installata sul telefono.
-- Android conserva ancora i dati di una vecchia copia rimossa su questo telefono.
-- Il file scaricato non ha il certificato di firma del progetto.
-- Verifica della firma dell’app non riuscita.
-- Il file scaricato non corrisponde al codice di controllo del rilascio.
-- Nessun codice di controllo affidabile trovato per questo file.
-- Impossibile scaricare il file dell’app. Controlla la connessione internet.
-- Il telefono o adb hanno impiegato troppo tempo a rispondere.
+- Impossibile leggere la versione dell’app sul telefono. Sblocca lo schermo e ricontrolla.
+- Android conserva ancora i dati di una vecchia copia. Riavvia il telefono e ricontrolla.
+- Il file scaricato non è firmato da questo progetto, quindi non è stato installato. Ricontrolla più tardi.
+- La firma dell’app non ha superato la verifica, quindi l’app non è stata installata. Ricontrolla più tardi.
+- Il file scaricato non corrisponde al rilascio, quindi non è stato installato. Ricontrolla più tardi.
+- Per questo file manca il codice di controllo, quindi non è stato installato. Ricontrolla più tardi.
+- L’app non si è scaricata. Controlla internet su questo computer e ricontrolla.
+- Il telefono o l’app su questo computer non risponde. Ricollega il cavo e ricontrolla.
 - Il controllo è scaduto. Premi «Ricontrolla».
 - Installazione annullata.
 - Errore imprevisto. Ricollega il cavo e ricontrolla.
@@ -651,14 +651,14 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 - Scegli un codice paese valido di due lettere.
 - Impossibile caricare una lista firmata di server recenti. Controlla la connessione e riprova.
-- Una parte dell’app non è stata scaricata o non si avvia. Controlla internet e riprova.
+- Una parte dell’app non si avvia o è danneggiata. Riprova: se serve, l’app la scaricherà di nuovo.
 - Una parte dell’app non si è scaricata. Quello che è già arrivato resta salvato: riprova per continuare.
 - Un’altra copia dell’app sta modificando l’elenco dei server. Chiudila o attendi un attimo, poi riprova.
 - Esiste già qualcosa con questo nome. Scegli un’altra cartella o un altro nome.
 - Questo file è stato creato da una versione più recente dell’app. Aggiornala e riprova.
 - Non c’è più: è stato eliminato o spostato in precedenza.
 - Non è stato possibile scaricare l’app da nessuna parte. Prima connettiti o riprova più tardi.
-- Il file è danneggiato o modificato durante l’invio. Chiedilo di nuovo.
+- Questo file non va bene: è vuoto, danneggiato o di un altro tipo. Chiedi che te lo mandino di nuovo.
 - Prima scegli un file.
 - Il file non è stato letto completamente. Sceglilo di nuovo.
 - Nel file non c’è un componente per questo computer. Chiedi l’archivio del componente per il tuo sistema.
@@ -670,9 +670,9 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Impossibile salvare. Controlla lo spazio libero e l’accesso alla cartella dell’app.
 - La cartella non si è aperta. Copia il percorso e cerca il file da solo.
 - Qui non si può aprire la finestra dei file. Scrivi il percorso completo nel campo.
-- Il file non è ancora pronto.
+- Il file non è ancora pronto. Attendi la fine della verifica e riprova.
 - Il file supera i 20 MB.
-- Impossibile accedere ai dati locali. Controlla i permessi della cartella e lo spazio libero.
+- Impossibile leggere o salvare i dati. Controlla l’accesso alla cartella dati e lo spazio libero, poi riprova.
 - Una voce di registro non riconosciuta è stata nascosta per proteggere i dati privati.
 
 <a id="helpers"></a>
@@ -699,14 +699,14 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Compila entrambi gli orari o lasciali vuoti entrambi.
 - Controlla i numeri nel modulo.
 - Controlla i dati inseriti e riprova.
-- È stato raggiunto un limite. Riduci il carico di lavoro o rivedi i limiti.
+- È stato raggiunto un limite di tempo, dimensione o quantità. Prova con meno elementi alla volta o aumenta il limite nelle impostazioni.
 - Massimo 20 servizi.
 - È richiesto almeno un servizio.
 - Inserisci codici HTTP, ad esempio 200, 204 o 200-299.
 - I codici HTTP devono essere compresi tra 100 e 599.
 - Le intestazioni del servizio devono essere JSON valido.
 - Inserisci un URL per ogni servizio.
-- Impossibile leggere l'origine. Controlla l'indirizzo e il formato dell'elenco.
+- Impossibile caricare o leggere la fonte. Controlla l’indirizzo e il formato dell’elenco, poi riprova.
 - Scegli una fonte dal catalogo o inserisci l’indirizzo di un elenco.
 - L’elenco non è nel formato scelto o il sito l’ha cambiato. Controlla il formato della fonte o scegline un’altra.
 - L’indirizzo di questa fonte porta altrove. Aprilo nel browser e inserisci l’indirizzo finale dell’elenco.
@@ -723,52 +723,52 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Verifica il tuo elenco di proxy](check-my-list.it.md)
 
-- **Il nome non è stato risolto in un indirizzo**<br>Controlla il DNS e il formato del nome: senza un record A/AAAA l’indirizzo non viene misurato.
-- **Il DNS non ha risposto in tempo**<br>Riprova più tardi o cambia resolver: troppi nomi in parallelo sovraccaricano il DNS.
+- **Il nome non è stato risolto in un indirizzo**<br>Controlla che il nome non abbia refusi e verifica le impostazioni DNS. Senza un indirizzo associato al nome non c’è nulla da verificare.
+- **Il DNS non ha risposto in tempo**<br>Riprova più tardi, verifica meno indirizzi alla volta o scegli un altro server DNS.
 - **L’indirizzo non accetta connessioni**<br>Controlla che la porta sia aperta e che il provider o la rete non blocchino l’indirizzo.
-- **Nessuna risposta durante la connessione**<br>Aumenta il timeout di connessione o riduci il gruppo di indirizzi; la porta potrebbe essere filtrata.
+- **Nessuna risposta durante la connessione**<br>Aumenta il timeout di connessione o verifica meno indirizzi alla volta. La porta potrebbe anche essere chiusa.
 - **Connessione rifiutata**<br>Su quella porta non è in ascolto nulla. Controlla la porta sorgente o rimanda l’indirizzo a un controllo successivo.
-- **Connessione reimpostata**<br>L’indirizzo reimposta la connessione subito dopo averla accettata. Riprova più tardi o escludilo.
-- **La destinazione non ha risposto in tempo**<br>Aumenta il timeout o prova un’altra destinazione: quella attuale potrebbe essere lenta o irraggiungibile.
-- **Handshake del proxy non riuscito**<br>Lo schema non corrisponde all’indirizzo. Controlla http/socks e prova l’altro schema.
-- **Errore TLS**<br>Controlla l’orologio di sistema e la catena dei certificati; è disponibile una CA personalizzata per un ambito attendibile.
+- **Connessione reimpostata**<br>L’indirizzo interrompe subito la connessione. Riprova più tardi o toglilo dall’elenco.
+- **La destinazione non ha risposto in tempo**<br>Aumenta il timeout nelle impostazioni di verifica o prova un altro sito: questo potrebbe essere lento o chiuso.
+- **Il proxy usa un altro protocollo**<br>Il tipo scelto non è adatto a questo indirizzo. Provane un altro: HTTP, SOCKS4 o SOCKS5.
+- **Errore TLS**<br>Controlla l’orologio del computer e l’indirizzo del sito. Se il server è tuo, aggiungi il suo certificato nelle impostazioni.
 - **Il certificato TLS non è stato convalidato**<br>Confronta il nome del server con il certificato e controlla l’orologio del dispositivo, le date di validità e la catena di fiducia. Mantieni attiva la verifica TLS.
 - **Falsifica i siti web: mostra un certificato falso**<br>Non usare questo proxy per siti sensibili: sostituisce i certificati TLS. Per un proxy personale o aziendale, verifica se è attivo un filtro aziendale.
 - **La destinazione ha risposto con un reindirizzamento**<br>Controlla l’URL di destinazione: reindirizza altrove o a una pagina CAPTCHA.
 - **La destinazione ha rifiutato la richiesta**<br>Controlla lo stato previsto e le intestazioni di destinazione: potrebbe essere richiesto un altro codice di risposta.
 - **La destinazione ha restituito un errore del server**<br>È un errore della destinazione, non dell’indirizzo. Riprova più tardi o cambia destinazione.
-- **La risposta supera il limite**<br>Aumenta max\_bytes per questa destinazione o riduci la quantità scaricata.
+- **La risposta supera il limite**<br>Aumenta il limite di dimensione della risposta nelle impostazioni di verifica o scegli una pagina più piccola.
 - **La risposta è stata troncata**<br>La connessione si interrompe durante il trasferimento, come accade con indirizzi instabili.
 - **La risposta è inferiore alla dimensione minima**<br>Confronta la dimensione minima con una risposta normale della destinazione.
 - **Tipo di contenuto inatteso**<br>Controlla il Content-Type previsto. La destinazione potrebbe aver restituito una pagina di errore.
 - **Controllo JSON non riuscito**<br>Controlla il formato JSON e le regole per i campi obbligatori.
 - **Il testo della risposta non corrisponde alla regola**<br>La destinazione ha fornito contenuti diversi. Aggiorna l’asserzione o scegli un’altra destinazione.
 - **L’hash della risposta non corrisponde**<br>Il contenuto è cambiato o è stato sostituito. Aggiorna l’hash previsto se è intenzionale.
-- **Il controllo di reputazione non ha dato un verdetto**<br>DNSBL non disponibile o in errore. Il verdetto resta sconosciuto; l’indirizzo non viene contrassegnato come non valido.
+- **Impossibile verificare la reputazione dell’indirizzo**<br>L’elenco di reputazione (DNSBL) non ha risposto. L’indirizzo non viene segnato come problematico. Riprova più tardi.
 - **Nessuna zona DNSBL configurata**<br>Configura le zone DNSBL nel profilo o disattiva la modalità rigorosa di reputazione.
 - **Il proxy ha rifiutato le credenziali**<br>Controlla il nome utente e la password di accesso e aggiornali: il risultato di un controllo precedente non viene mantenuto.
 - **Archivio segreti bloccato**<br>Sblocca l’archivio nell’app e riprova: senza accesso non viene inserita alcuna password.
 - **Richiesta rifiutata per limite di frequenza**<br>Attendi il tempo indicato e riduci la frequenza; sorgente e destinazione hanno limiti separati.
 - **Budget esaurito**<br>Aumenta il budget di richieste, byte o tempo, oppure riduci le dimensioni del lavoro.
 - **L’indirizzo è fuori dall’ambito di controllo**<br>Allenta i filtri (paese, protocollo, hosting) o aggiungi l’indirizzo alla raccolta corretta.
-- **L’indirizzo è nella lista di esclusione locale**<br>Rimuovi l’indirizzo dalla lista di esclusione se l’eccezione non serve più; l’esclusione viene applicata prima dei test.
+- **L’indirizzo è nella lista di esclusione locale**<br>Rimuovi l’indirizzo dalla tua lista di esclusione se vuoi verificarlo.
 - **L’indirizzo è elencato in una DNSBL**<br>È uno stato dell’indirizzo, non un errore di controllo. Attendi che venga rimosso dall’elenco o allenta la modalità rigorosa.
 - **Tutti i controlli sono stati superati, ma nulla è arrivato all’esportazione**<br>Allenta i filtri di esportazione (paese, latenza, query, hosting) o rimuovi l’esclusione per questa selezione.
 - **L’esportazione non contiene indirizzi**<br>Controlla i contatori del flusso: qui sotto è indicata la fase in cui gli indirizzi sono stati scartati.
 - **Nessun indirizzo rientra nell’ambito di controllo**<br>Rimuovi i filtri o aggiungi candidati: al momento nessun indirizzo della raccolta corrisponde.
 - **Le sorgenti non hanno prodotto candidati**<br>Aggiungi o abilita una sorgente e raccogli di nuovo; l’elenco dei candidati resta vuoto fino ad allora.
 - **Impossibile scaricare le sorgenti**<br>Controlla la rete e l’URL della sorgente; vengono conservati gli ultimi dati validi.
-- **La sorgente ha risposto senza indirizzi**<br>Il formato della risposta è cambiato o l’elenco è stato ritirato. Aggiorna l’adattatore della sorgente.
+- **La sorgente ha risposto senza indirizzi**<br>Apri l’indirizzo dell’elenco nel browser. Se è vuoto o è cambiato, scegli un’altra fonte.
 - **La riga non sembra contenere un indirizzo**<br>Controlla il formato della sorgente; queste righe vengono scartate e non sono mai sottoposte a controllo.
 - **La sorgente supera il limite**<br>Aumenta il budget di byte della sorgente o abilita il recupero paginato.
 - **La sorgente ha prodotto più candidati del consentito**<br>Aumenta il limite dei candidati o scegli una sorgente più piccola; gli altri non verranno controllati.
 - **La riga della sorgente supera il limite**<br>La sorgente restituisce righe insolitamente lunghe. Limita i byte per riga o usa un’altra sorgente.
-- **La sorgente punta a un indirizzo privato o di metadati**<br>La raccolta pubblica non raggiunge gli indirizzi interni. Rimuovi la sorgente o abilita esplicitamente la modalità attendibile.
-- **La sorgente non è in UTF-8**<br>Riconverti la sorgente o usa l’adattatore di testo che individua indirizzi in qualsiasi codifica.
+- **La sorgente punta a un indirizzo privato o di metadati**<br>L’app non contatta da sola gli indirizzi nella tua rete. Rimuovi questa fonte o consenti gli indirizzi locali nella sua anteprima.
+- **La sorgente non è in UTF-8**<br>Salva l’elenco in UTF-8 oppure scegli il formato «text»: trova gli indirizzi in qualsiasi testo.
 - **Questo dispositivo non ha accesso alla rete**<br>Riconnetti la rete e riprova. Nessun indirizzo viene giudicato non valido: la rete era fuori servizio qui, non lì.
 - **Questo dispositivo non riesce a risolvere i nomi**<br>Controlla le impostazioni DNS e la VPN: senza risoluzione dei nomi non è possibile misurare nulla.
 - **La destinazione è inattiva per tutti gli indirizzi**<br>Cambia destinazione o riprova più tardi. Non è un errore dell’indirizzo e non deve ridurne la reputazione.
-- **Risultato scaduto**<br>Esegui un nuovo controllo o aumenta max-age nella revisione del profilo, se accettabile.
+- **Risultato scaduto**<br>Verifica di nuovo gli indirizzi o aumenta nelle impostazioni il tempo in cui i risultati restano validi.
 - **L’ora della misurazione è sconosciuta**<br>Una riga senza l’ora della misurazione non dimostra nulla. Esegui di nuovo la misurazione.
 - **L’ora della misurazione è nel futuro**<br>Controlla l’orologio del dispositivo. Un orario sospetto non prolunga la validità della riga.
 - **L’orologio del dispositivo è tornato indietro**<br>L’ora è tornata indietro, quindi la vecchia misurazione non è valida. Ripeti la misurazione dopo aver corretto l’orologio.
@@ -778,20 +778,20 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - **L’ambito di controllo non è fissato**<br>Fissa la raccolta, il profilo e la revisione: senza questi elementi non è possibile spiegare o ripetere un risultato.
 - **Nessun profilo per riprodurre la misurazione**<br>Fornisci la configurazione del profilo, altrimenti destinazione, timeout e asserzioni sono sconosciuti.
 - **La riga non contiene campioni**<br>Per riprodurre correttamente una misurazione serve un elenco di campioni (stato e codice per ogni tentativo).
-- **La chiave o il client ha superato la frequenza di richieste consentita**<br>Attendi Retry-After e riduci la frequenza delle richieste all’API.
+- **La chiave o il client ha superato la frequenza di richieste consentita**<br>Attendi un po’ e invia richieste all’API meno spesso.
 - **Il budget del processo è esaurito**<br>Aumenta il budget di richieste, byte o tempo. Un budget pari a zero interrompe l’esecuzione senza aggirare le regole.
 - **Limite di concorrenza raggiunto**<br>Riduci il numero di controlli paralleli o aumenta il limite se la macchina è in grado di gestirli.
-- **La validità della riga è scaduta**<br>Le righe scadute attendono un nuovo controllo; aumenta max-age o avvia un nuovo controllo.
+- **La validità della riga è scaduta**<br>Verifica di nuovo gli indirizzi o aumenta nelle impostazioni il tempo in cui i risultati restano validi.
 - **L’ora della riga è sconosciuta**<br>Una riga senza un orario misurato non dimostra nulla e deve essere misurata di nuovo.
 - **L’ora della riga è nel futuro**<br>Controlla l’orologio del dispositivo e ripeti la misurazione; un orario sospetto non viene mai considerato recente.
 - **L’orologio è tornato indietro**<br>Una misurazione precedente non è valida dopo che l’orologio è tornato indietro. Correggi l’orologio e misura di nuovo.
-- **La riga non registra alcuna durata di validità**<br>Una nuova riga senza durata di validità registrata è incoerente: ripeti la misurazione. Per una riga legacy viene inserita una scadenza retroattiva.
+- **La riga non registra alcuna durata di validità**<br>Questo risultato non indica per quanto tempo è valido. Verifica di nuovo l’indirizzo.
 - **L’istantanea non è aggiornata**<br>Pubblica una nuova istantanea: un’istantanea scaduta non deve essere fornita come attuale, mentre le sue righe ancora valide restano.
 - **Nessuna istantanea pubblicata**<br>Esegui un controllo e pubblica un insieme; i consumatori non cambiano output senza avviso.
 - **Archivio segreti bloccato**<br>Sblocca l’archivio e riprova: senza accesso non viene inserita alcuna password e l’indirizzo non può superare il controllo.
 - **Credenziali non fornite**<br>Imposta le credenziali per l’indirizzo: senza nome utente e password un proxy con autenticazione non può superare il controllo.
 - **File o sorgente non riconosciuti**<br>Controlla il formato: TXT, CSV, JSON o URI. La riga che causa l’errore è visibile nel rapporto di importazione.
-- **Il pool è vuoto**<br>Non sono rimasti proxy funzionanti. Aggiungi origini o avvia una verifica. L’app non esce direttamente al loro posto.
+- **Il pool è vuoto**<br>Non sono rimasti proxy funzionanti. Aggiungi fonti o avvia una verifica. L’app non esce direttamente al loro posto.
 
 <a id="window"></a>
 
@@ -801,14 +801,14 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 - **La sessione attuale non è più valida.**<br>Ricarica questa pagina per riconnetterti.
 - **Un’altra operazione sta ancora usando questi dati.**<br>Attendi che l’operazione termini. Aggiorna l’elenco prima di riprovare.
-- **La selezione è cambiata o la conferma è scaduta.**<br>Aggiorna l’elenco, seleziona di nuovo le voci e controlla la nuova anteprima.
-- **Impossibile leggere o salvare i dati locali durante l’operazione.**<br>Impossibile accedere ai dati locali. Controlla i permessi della cartella e lo spazio libero.
+- **La selezione è cambiata o la conferma è scaduta.**<br>Aggiorna l’elenco e riprova. Se avevi selezionato delle voci, riselezionale.
+- **Impossibile leggere o salvare i dati locali durante l’operazione.**<br>Impossibile leggere o salvare i dati. Controlla l’accesso alla cartella dati e lo spazio libero, poi riprova.
 - **L’archivio password selezionato non è disponibile.**<br>Sblocca l’archivio password selezionato e verifica che l’account originale sia ancora presente.
 - **La richiesta o la selezione supera un limite.**<br>Riduci la selezione o le dimensioni del file e controlla i limiti della richiesta.
-- **L’account o la chiave non consentono questa azione.**<br>Controlla le autorizzazioni per la raccolta selezionata. Evita di inviare ripetutamente la stessa richiesta.
+- **L’account o la chiave non consentono questa azione.**<br>Controlla i permessi della chiave API: potrebbe essere scaduta o revocata. Puoi crearne una nuova nella pagina «Chiavi API».
 - **L’applicazione non è riuscita ad accettare l’input.**<br>Controlla i dati inseriti e riprova.
-- **Il browser ha perso il contatto con l’app desktop.**<br>Apri l’app desktop in esecuzione. Controlla lo stato del processo prima di ripetere un’azione.
-- **L’applicazione locale ha restituito una risposta illeggibile.**<br>Apri l’app desktop in esecuzione. Controlla lo stato del processo prima di ripetere un’azione.
+- **Il browser ha perso il contatto con l’app desktop.**<br>Controlla che l’app sia aperta e guarda lo stato dell’attività prima di riprovare.
+- **L’applicazione locale ha restituito una risposta illeggibile.**<br>Controlla che l’app sia aperta e guarda lo stato dell’attività prima di riprovare.
 - **Un’impostazione del profilo di controllo non è valida.**<br>Correggi questa impostazione prima di rivedere il piano.
 - **Impossibile completare l’operazione.**<br>Controlla le impostazioni selezionate. Se il problema persiste, apri «Come funziona» e prepara una segnalazione senza dati privati.
 - **Il servizio ha rifiutato temporaneamente la richiesta.**<br>Attendi fino alle … prima di riprovare.

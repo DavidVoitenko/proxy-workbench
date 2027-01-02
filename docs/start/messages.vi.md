@@ -26,8 +26,8 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Mở trang web bị chặn chỉ với một nút](connect.vi.md)
 
-- Không thành công. Hãy thử lại. Nếu lặp lại, hãy mở chi tiết và gửi mã cho nhà phát triển.
-- Hành động trước vẫn đang chạy. Hãy chờ hoặc nhấn “Hủy”.
+- Không thành công. Hãy thử lại. Nếu vẫn lặp lại, hãy nhắn cho chúng tôi.
+- Việc này đang chạy hoặc đã bật sẵn. Hãy chờ một chút.
 - Có thay đổi kể từ lần xem trước. Hãy xem lại rồi xác nhận.
 - Ứng dụng mất trạng thái thao tác này. Hãy bắt đầu lại.
 - Ứng dụng đã khởi động lại nên trang này thuộc phiên chạy trước. Hãy tải lại trang.
@@ -42,13 +42,13 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Thử lại hoặc thêm khóa
 - Tải lại trang này để kết nối lại.
 - Lỗi ứng dụng
-- Yêu cầu mất quá nhiều thời gian; thao tác vẫn có thể hoàn tất ở chế độ nền.
+- Phản hồi mất quá nhiều thời gian. Tác vụ vẫn có thể đang chạy: hãy xem trạng thái trước khi thử lại.
 - Không thể kết nối máy chủ. Ứng dụng còn đang chạy không?
 - Không thể hoàn tất thao tác. Làm mới trang và kiểm tra cài đặt.
-- Kết nối thất bại. Kiểm tra mạng và địa chỉ dịch vụ.
+- Kết nối thất bại. Hãy kiểm tra internet, địa chỉ và cổng rồi thử lại.
 - Chờ ít nhất … giây trước khi thử lại.
 - Từ chối truy cập. Kiểm tra quyền và địa chỉ yêu cầu.
-- Không thể tải gói ngôn ngữ này.
+- Không tải được ngôn ngữ này. Hãy tải lại trang hoặc chọn ngôn ngữ khác.
 - Không thể kết nối. Xem lý do trong ứng dụng.
 - Đã hết thời gian tạm dừng nhưng VPN chưa bật lại được. Hãy mở ứng dụng.
 - Dịch vụ kiểm tra không phản hồi. Hãy thử lại.
@@ -144,7 +144,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Hiện không có máy chủ hoạt động nào hỗ trợ trò chơi và cuộc gọi. Hãy thử quốc gia khác hoặc thêm máy chủ riêng.
 - Máy chủ đã giả mạo trang web nên kết nối đã đóng. Hãy chọn máy chủ khác hoặc nhấn “Ngắt kết nối”.
 - Qua máy chủ này, trang web sẽ thấy địa chỉ của bạn nên ứng dụng không dùng nó. Hãy thử máy chủ hoặc quốc gia khác.
-- Không thể kiểm tra địa chỉ mà trang web nhìn thấy nên chưa kết nối. Hãy thử lại hoặc cho phép trong mục “Chọn trang web đi qua kết nối”.
+- Không kiểm tra được địa chỉ mà trang web nhìn thấy nên chưa kết nối. Hãy thử lại hoặc tắt “Luôn ẩn địa chỉ của tôi”.
 - Không có phản hồi qua máy chủ này. Hãy thử lại hoặc chọn máy chủ khác.
 - Không còn máy chủ nào ngoài các quốc gia đã loại trừ. Hãy gỡ bớt quốc gia khỏi danh sách này hoặc thêm máy chủ riêng.
 - Hiện không tìm thấy proxy miễn phí nào hoạt động. Hãy thử lại sau hoặc dùng cách khác: lời mời, Tor hoặc khóa riêng của bạn.
@@ -229,7 +229,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Ô này đang trống. Hãy dán toàn bộ liên kết vào đây, từ ký tự đầu đến ký tự cuối.
 - Ứng dụng không hỗ trợ loại máy chủ này. Hãy xin loại khác từ nơi bạn nhận nó.
 - Đây là tệp OpenVPN. Hãy lưu văn bản này thành tệp đuôi .ovpn rồi chọn ở trang Internet, nút “Tôi có tệp .conf hoặc .ovpn”. Ở đó ứng dụng sẽ hỏi mật khẩu hoặc báo lỗi.
-- Quá nhiều khóa cùng lúc. Hãy thêm từng phần hoặc xóa bớt khóa không cần.
+- Quá nhiều cùng lúc. Hãy bỏ bớt hoặc thêm thành từng phần.
 - Khóa SSH này có mật khẩu riêng mà ứng dụng không nhập được. Hãy xin khóa không có mật khẩu.
 - Máy chủ của bạn đang được khóa bảo vệ nhưng hệ thống không cấp khóa mở. Hãy mở khóa kho mật khẩu của máy tính rồi thử lại. Không có gì bị xóa.
 - Hệ thống không còn chìa mở khóa các máy chủ của bạn. Hãy mở trang “Bảo vệ khóa bằng kho khóa hệ thống” để dùng bản sao máy chủ hoặc bắt đầu lại mà không cần chúng.
@@ -273,10 +273,10 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Thời hạn hoặc lưu lượng của proxy đã hết. Hãy gia hạn với người bán.
 - Quá nhiều kết nối cùng lúc. Hãy chờ hoặc đóng các chương trình khác đang dùng proxy này.
 - Proxy chỉ mở được trang không có HTTPS. Không dùng được cho các trang web hiện nay.
-- Proxy cấm truy cập trang web này.
+- Proxy không cho phép mở trang web này. Hãy dùng proxy khác cho trang đó.
 - Proxy có phản hồi nhưng bản thân không ra được Internet. Hãy chọn proxy khác.
 - Proxy thuộc loại khác với thông tin đã ghi. Hãy xóa và dán dòng không kèm http:// hoặc socks5://.
-- Chứng chỉ của chính proxy không hợp lệ. Hãy hỏi người bán địa chỉ không mã hóa.
+- Chứng chỉ của proxy này không vượt qua kiểm tra. Hãy hỏi người bán địa chỉ khác.
 - Đây là SOCKS4, không dùng được ở đây. Hãy xin người bán SOCKS5 hoặc HTTP.
 - Đặt địa chỉ IPv6 trong ngoặc vuông: \[2001:db8::1\]:1080.
 - Không rõ phần đăng nhập nằm ở đâu trong dòng này. Hãy viết theo dạng: đăng\_nhập:mật\_khẩu@địa\_chỉ:cổng.
@@ -471,7 +471,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Thiết lập máy chủ riêng của bạn](own-server.vi.md)
 
-- Không thể thao tác với máy chủ. Hãy kiểm tra địa chỉ, người dùng, tệp khóa và dấu vân tay.
+- Không đăng nhập được vào máy chủ. Hãy kiểm tra địa chỉ, tên người dùng và tệp khóa.
 - Máy chủ không phản hồi. Hãy kiểm tra địa chỉ và đảm bảo máy chủ đang bật trong bảng quản trị hosting.
 - Máy tính này thiếu chương trình ssh. Trên Windows, thêm “OpenSSH Client” ở mục Tính năng tùy chọn; trên Linux, cài openssh-client rồi thử lại.
 - Trang web ngụy trang này không phù hợp. Hãy chọn một trang lớn khác.
@@ -594,7 +594,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Máy chủ này dùng biến thể WireGuard ngụy trang. Bộ định tuyến thông thường không hỗ trợ. Hãy chọn máy chủ khác hoặc OpenClash.
 - Mã này không còn hiệu lực. Nhấn “Thêm một điện thoại nữa” để lấy mã mới.
 - Chưa có xác nhận từ TV. Hãy xem yêu cầu trên màn hình hoặc lấy mã ghép nối mới rồi tìm lại.
-- Không tải được hoặc không xác minh được ứng dụng. Chưa gửi tệp nào đến TV.
+- Không tải được ứng dụng hoặc ứng dụng không vượt qua kiểm tra. Chưa gửi gì đến TV. Hãy kiểm tra internet rồi tìm lại TV.
 - Chưa xác nhận được kết quả. Hãy xem danh sách ứng dụng trên TV trước khi thử lại.
 - Không tạo được hồ sơ. Hãy kiểm tra kết nối rồi thử lại.
 - Tính năng bảo vệ không cho phép kết nối trực tiếp. Hãy bỏ chọn ô kết nối trực tiếp rồi thử lại.
@@ -611,32 +611,32 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Mở trang web bị chặn trên điện thoại Android](phone-android.vi.md)
 
-- Một bản Workbench VPN có chữ ký khác đã cài trên điện thoại. Chúng tôi không tự động gỡ bỏ.
+- Điện thoại đã cài một bản Workbench VPN khác chữ ký. Hãy tự gỡ bản đó (các máy chủ bên trong cũng bị xóa theo) rồi kiểm tra lại.
 - Điện thoại không đủ dung lượng trống. Hãy giải phóng ít nhất 200 MB rồi thử lại.
 - Đã có phiên bản mới hơn được cài trên điện thoại.
 - Điện thoại từ chối cài qua USB. Hãy bật Cài đặt qua USB trong Tùy chọn nhà phát triển (hoặc tắt Auto Blocker trên Samsung).
 - Quá trình cài đặt đã bị hủy trên điện thoại.
-- Android từ chối xác minh tệp ứng dụng.
-- Tệp tải về bị hỏng hoặc không tương thích với điện thoại này.
-- Android đã từ chối cài đặt.
+- Android không kiểm tra được ứng dụng. Hãy bật internet trên điện thoại rồi kiểm tra lại.
+- Tệp tải về bị hỏng hoặc không hợp với điện thoại này. Hãy kiểm tra lại sau.
+- Android từ chối cài đặt ứng dụng. Hãy kiểm tra dung lượng trống và chế độ chặn ứng dụng không rõ nguồn gốc trên điện thoại, rồi kiểm tra lại.
 - Không xác nhận được kết quả. Hãy kiểm tra điện thoại trước khi thử lại.
 - Điện thoại đã bị ngắt kết nối hoặc thay đổi. Hãy kiểm tra lại.
 - Điện thoại ngừng phản hồi qua USB. Hãy cắm lại cáp.
 - Hãy chuyển điện thoại về hồ sơ người dùng chính rồi thử lại.
-- Tệp APK phát hành không hỗ trợ bộ xử lý của điện thoại này.
+- Ứng dụng không chạy được trên bộ xử lý của điện thoại này. Hãy dùng thiết bị khác.
 - Phiên bản adb đã cài quá cũ. Hãy cập nhật Android Platform Tools từ Google.
 - Một phiên bản adb khác đang chạy trên máy tính này. Hãy đóng nó hoặc cập nhật Android Platform Tools.
-- Không thể khởi chạy máy chủ adb cục bộ trên máy tính này.
-- adb báo lỗi. Hãy cắm lại cáp và kiểm tra lại.
+- Chương trình adb trên máy tính này không phản hồi. Hãy chạy lệnh “adb start-server” rồi kiểm tra lại.
+- Điện thoại phản hồi không đúng. Hãy cắm lại cáp rồi kiểm tra lại.
 - Tệp adb đã thay đổi trong lúc kiểm tra. Hãy kiểm tra lại.
-- Không đọc được phiên bản ứng dụng đã cài trên điện thoại.
-- Android vẫn giữ dữ liệu của một bản cũ đã gỡ trên điện thoại này.
-- Tệp tải về không có chứng chỉ ký số của dự án.
-- Kiểm tra chữ ký ứng dụng thất bại.
-- Tệp tải về không khớp mã kiểm tra của bản phát hành.
-- Không tìm thấy mã kiểm tra phát hành đáng tin cậy cho tệp này.
-- Không tải được tệp ứng dụng. Hãy kiểm tra kết nối Internet.
-- Điện thoại hoặc adb phản hồi quá lâu.
+- Không đọc được phiên bản ứng dụng trên điện thoại. Hãy mở khóa màn hình rồi kiểm tra lại.
+- Android vẫn còn giữ dữ liệu của bản cũ. Hãy khởi động lại điện thoại rồi kiểm tra lại.
+- Tệp tải về không do dự án này ký nên chưa được cài đặt. Hãy kiểm tra lại sau.
+- Chữ ký ứng dụng không vượt qua kiểm tra nên chưa được cài đặt. Hãy kiểm tra lại sau.
+- Tệp tải về không khớp với bản phát hành nên chưa được cài đặt. Hãy kiểm tra lại sau.
+- Tệp này không có mã kiểm tra nên chưa được cài đặt. Hãy kiểm tra lại sau.
+- Không tải được ứng dụng. Hãy kiểm tra internet trên máy tính này rồi kiểm tra lại.
+- Điện thoại hoặc ứng dụng trên máy tính này không phản hồi. Hãy cắm lại cáp rồi kiểm tra lại.
 - Lần kiểm tra đã hết hạn. Hãy nhấn Kiểm tra lại.
 - Đã hủy cài đặt.
 - Lỗi bất ngờ. Hãy cắm lại cáp và kiểm tra lại.
@@ -651,14 +651,14 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 - Chọn mã quốc gia hợp lệ gồm hai chữ cái.
 - Không thể tải danh sách máy chủ mới đã ký. Kiểm tra kết nối rồi thử lại.
-- Một phần của ứng dụng không tải được hoặc không khởi động. Hãy kiểm tra internet rồi thử lại.
+- Một phần của ứng dụng không chạy được hoặc bị hỏng. Hãy thử lại: nếu cần, ứng dụng sẽ tự tải lại.
 - Một phần ứng dụng chưa tải xong. Dữ liệu đã tải vẫn được giữ lại: hãy thử lại để tải tiếp.
 - Một bản sao khác của ứng dụng đang sửa danh sách máy chủ. Hãy đóng nó hoặc chờ một lát rồi thử lại.
 - Đã có mục trùng tên này. Hãy chọn thư mục khác hoặc đổi tên khác.
 - Tệp này do phiên bản ứng dụng mới hơn tạo ra. Hãy cập nhật ứng dụng rồi thử lại.
 - Mục này không còn ở đây nữa: đã bị xóa hoặc chuyển đi trước đó.
 - Không thể tải ứng dụng từ nguồn nào. Hãy kết nối trước hoặc thử lại sau.
-- Tệp bị hỏng hoặc đã bị thay đổi khi truyền. Hãy xin gửi lại.
+- Tệp này không dùng được: bị trống, hỏng hoặc khác loại. Hãy nhờ gửi lại.
 - Hãy chọn một tệp trước.
 - Chưa đọc hết tệp. Hãy chọn lại.
 - Tệp không chứa thành phần cho máy tính này. Hãy xin tệp nén thành phần dành cho hệ thống của bạn.
@@ -670,9 +670,9 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Không thể lưu. Hãy kiểm tra dung lượng trống và quyền truy cập thư mục ứng dụng.
 - Không mở được thư mục. Hãy sao chép đường dẫn và tự tìm tệp.
 - Không mở được cửa sổ chọn tệp tại đây. Hãy nhập đường dẫn đầy đủ vào ô.
-- Tệp chưa sẵn sàng.
+- Tệp chưa sẵn sàng. Hãy chờ kiểm tra xong rồi thử lại.
 - Tệp lớn hơn 20 MB.
-- Không thể truy cập dữ liệu cục bộ. Kiểm tra quyền thư mục và dung lượng trống.
+- Không đọc hoặc lưu được dữ liệu. Hãy kiểm tra quyền truy cập thư mục dữ liệu và dung lượng trống rồi thử lại.
 - Dòng nhật ký không nhận diện được đã bị ẩn để bảo vệ dữ liệu riêng tư.
 
 <a id="helpers"></a>
@@ -699,14 +699,14 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Hãy nhập cả hai mốc giờ hoặc để trống cả hai.
 - Hãy kiểm tra lại các số trong biểu mẫu.
 - Kiểm tra dữ liệu đã nhập rồi thử lại.
-- Đã đạt giới hạn. Giảm khối lượng hoặc xem lại các giới hạn.
+- Đã đạt giới hạn thời gian, dung lượng hoặc số lượng. Hãy chọn ít hơn mỗi lần hoặc tăng giới hạn trong cài đặt.
 - Tối đa 20 dịch vụ.
 - Cần ít nhất một dịch vụ.
 - Nhập mã HTTP, ví dụ: 200, 204 hoặc 200-299.
 - Mã HTTP phải từ 100 đến 599.
 - Tiêu đề HTTP dịch vụ phải là JSON hợp lệ.
 - Nhập URL cho từng dịch vụ.
-- Không thể đọc nguồn. Kiểm tra địa chỉ danh sách và định dạng.
+- Không tải hoặc đọc được nguồn. Hãy kiểm tra địa chỉ và định dạng danh sách rồi thử lại.
 - Chọn một nguồn trong danh mục hoặc nhập địa chỉ danh sách.
 - Danh sách không đúng định dạng đã chọn hoặc trang web đã đổi nó. Hãy kiểm tra định dạng nguồn hoặc chọn nguồn khác.
 - Địa chỉ nguồn này dẫn sang nơi khác. Hãy mở nó bằng trình duyệt rồi nhập địa chỉ cuối cùng của danh sách.
@@ -724,7 +724,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 [Kiểm tra danh sách proxy của tôi](check-my-list.vi.md)
 
 - **Proxy từ chối thông tin đăng nhập**<br>Kiểm tra tên đăng nhập, mật khẩu và cấp lại mật khẩu: kết quả kiểm tra cũ không được giữ lại.
-- **Phản hồi vượt quá giới hạn**<br>Tăng max\_bytes cho đích này hoặc giảm dung lượng tải về.
+- **Phản hồi vượt quá giới hạn**<br>Tăng giới hạn dung lượng phản hồi trong cài đặt kiểm tra hoặc chọn trang nhỏ hơn.
 - **Phản hồi nhỏ hơn mức tối thiểu**<br>So sánh kích thước tối thiểu với phản hồi bình thường từ đích.
 - **Đã hết hạn mức**<br>Tăng hạn mức yêu cầu, byte hoặc thời gian, hoặc giảm khối lượng công việc.
 - **Đồng hồ thiết bị bị lùi lại**<br>Thời gian bị lùi lại nên phép đo cũ không còn giá trị. Hãy chỉnh đồng hồ rồi đo lại.
@@ -733,9 +733,9 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - **Loại nội dung không mong đợi**<br>Kiểm tra Content-Type mong đợi. Đích có thể đã trả về trang lỗi.
 - **Thiết bị này không thể phân giải tên**<br>Kiểm tra cài đặt DNS và VPN: không phân giải được tên thì không thể đo gì.
 - **Thiết bị này không có mạng**<br>Kết nối lại mạng rồi thử lại. Không địa chỉ nào bị đánh giá xấu: lỗi mạng xảy ra ở phía bạn.
-- **Không phân giải được tên thành địa chỉ**<br>Kiểm tra DNS và định dạng tên: không có bản ghi A/AAAA thì không thể đo địa chỉ.
-- **DNS không phản hồi kịp**<br>Thử lại sau hoặc đổi máy chủ phân giải: quá nhiều tên song song sẽ làm quá tải DNS.
-- **Khóa hoặc máy khách đã vượt quá tần suất yêu cầu**<br>Chờ Retry-After và giảm tần suất gửi yêu cầu tới API.
+- **Không phân giải được tên thành địa chỉ**<br>Kiểm tra lỗi chính tả trong tên và cài đặt DNS. Nếu tên chưa trỏ về địa chỉ nào thì không thể kiểm tra.
+- **DNS không phản hồi kịp**<br>Hãy thử lại sau, kiểm tra ít địa chỉ hơn mỗi lần hoặc chọn máy chủ DNS khác.
+- **Khóa hoặc máy khách đã vượt quá tần suất yêu cầu**<br>Hãy chờ một chút rồi gửi yêu cầu tới API ít hơn.
 - **Không nhận diện được tệp hoặc nguồn**<br>Kiểm tra định dạng: TXT, CSV, JSON hoặc URI. Dòng lỗi hiển thị trong báo cáo nhập.
 - **Đã hết hạn mức tác vụ**<br>Tăng hạn mức yêu cầu, byte hoặc thời gian. Hạn mức bằng 0 sẽ dừng chạy mà không bỏ qua chính sách.
 - **Đã đạt giới hạn chạy đồng thời**<br>Giảm số lượng kiểm tra song song hoặc tăng giới hạn nếu máy đáp ứng được.
@@ -746,10 +746,10 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - **Bản chụp đã cũ**<br>Phát hành bản chụp mới: không được dùng bản hết hạn như hiện hành, nhưng các dòng còn mới vẫn giữ nguyên.
 - **Đồng hồ đã bị lùi lại**<br>Phép đo trước đó không còn hiệu lực sau khi đồng hồ lùi. Hãy chỉnh đồng hồ rồi đo lại.
 - **Thời gian của dòng nằm ở tương lai**<br>Kiểm tra đồng hồ thiết bị rồi đo lại; thời gian đáng ngờ không bao giờ được tính là mới.
-- **Thời hạn của dòng đã hết**<br>Các dòng hết hạn đang chờ kiểm tra lại; tăng max-age hoặc chạy kiểm tra lại.
-- **Dòng không ghi thời hạn**<br>Dòng mới không có thời hạn là không nhất quán: hãy đo lại. Dòng cũ sẽ được bổ sung hạn một lần.
+- **Thời hạn của dòng đã hết**<br>Hãy kiểm tra lại các địa chỉ hoặc tăng thời gian giữ kết quả còn mới trong cài đặt.
+- **Dòng không ghi thời hạn**<br>Kết quả này không ghi thời hạn sử dụng. Hãy kiểm tra lại địa chỉ.
 - **Không rõ thời gian của dòng**<br>Dòng không có thời gian đo không chứng minh được khả năng dùng và cần đo lại.
-- **Bắt tay với proxy thất bại**<br>Giao thức không khớp với địa chỉ. Kiểm tra http/socks và thử giao thức còn lại.
+- **Proxy dùng giao thức khác**<br>Loại đã chọn không hợp với địa chỉ này. Hãy thử loại khác: HTTP, SOCKS4 hoặc SOCKS5.
 - **Mã băm phản hồi không khớp**<br>Nội dung đã thay đổi hoặc bị thay thế. Cập nhật mã băm mong đợi nếu điều đó là bình thường.
 - **Đích trả về chuyển hướng**<br>Kiểm tra URL đích: nó chuyển hướng sang nơi khác hoặc trang mã xác nhận.
 - **Đích từ chối yêu cầu**<br>Kiểm tra mã trạng thái mong đợi và tiêu đề đích: có thể cần mã phản hồi khác.
@@ -764,31 +764,31 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - **Thiếu hồ sơ để tái lập phép đo**<br>Truyền cấu hình hồ sơ, nếu không sẽ không rõ đích, thời gian chờ và điều kiện kiểm tra.
 - **Dòng không chứa mẫu đo**<br>Cần danh sách mẫu (trạng thái và mã theo từng lần thử) để tái lập phép đo chính xác.
 - **Không rõ phiên bản lược đồ cơ sở dữ liệu**<br>Kiểm tra cơ sở dữ liệu đang được mở bằng cùng phiên bản chương trình và không bị công cụ khác chỉnh sửa.
-- **Địa chỉ nằm trong danh sách chặn cục bộ**<br>Gỡ địa chỉ khỏi danh sách chặn nếu không còn cần loại trừ; lệnh chặn áp dụng trước khi đo.
+- **Địa chỉ nằm trong danh sách chặn cục bộ**<br>Hãy gỡ địa chỉ khỏi danh sách chặn nếu muốn kiểm tra.
 - **Không có địa chỉ nào trong phạm vi kiểm tra**<br>Bỏ bộ lọc hoặc thêm địa chỉ ứng viên: hiện không có địa chỉ nào trong bộ sưu tập khớp.
 - **Địa chỉ nằm ngoài phạm vi kiểm tra**<br>Nới lỏng bộ lọc (quốc gia, giao thức, hosting) hoặc thêm địa chỉ vào bộ sưu tập phù hợp.
 - **Tất cả đều đạt kiểm tra nhưng không có gì được xuất**<br>Nới lỏng bộ lọc xuất dữ liệu (quốc gia, độ trễ, truy vấn, hosting) hoặc bỏ chặn cho lựa chọn này.
 - **Địa chỉ bị liệt kê trong DNSBL**<br>Đây là trạng thái của địa chỉ, không phải lỗi kiểm tra. Chờ được gỡ tên hoặc nới lỏng chế độ nghiêm ngặt.
 - **Chưa cố định phạm vi kiểm tra**<br>Cố định bộ sưu tập, hồ sơ và phiên bản: thiếu chúng thì không thể giải thích hoặc lặp lại kết quả.
-- **Bộ lọc uy tín không đưa ra kết luận**<br>DNSBL không khả dụng hoặc bị lỗi. Kết luận vẫn là không xác định; địa chỉ không bị đánh dấu xấu.
+- **Không kiểm tra được độ uy tín của địa chỉ**<br>Danh sách uy tín (DNSBL) không phản hồi. Địa chỉ không bị coi là xấu. Hãy thử lại sau.
 - **Nguồn trả về nhiều ứng viên hơn mức cho phép**<br>Tăng giới hạn ứng viên hoặc chọn nguồn nhỏ hơn; phần dư sẽ không được kiểm tra.
-- **Nguồn phản hồi nhưng không có địa chỉ**<br>Định dạng phản hồi đã đổi hoặc danh sách bị gỡ. Hãy cập nhật bộ điều hợp nguồn.
-- **Nguồn không phải UTF-8**<br>Chuyển mã lại nguồn hoặc dùng bộ điều hợp văn bản tìm địa chỉ theo mọi bảng mã.
+- **Nguồn phản hồi nhưng không có địa chỉ**<br>Hãy mở địa chỉ danh sách trong trình duyệt. Nếu danh sách trống hoặc đã thay đổi, hãy chọn nguồn khác.
+- **Nguồn không phải UTF-8**<br>Hãy lưu danh sách theo chuẩn UTF-8 hoặc chọn định dạng “text”: định dạng này tìm địa chỉ trong mọi văn bản.
 - **Dòng nguồn vượt quá giới hạn**<br>Nguồn trả về các dòng dài bất thường. Giới hạn byte mỗi dòng hoặc dùng nguồn khác.
-- **Nguồn trỏ tới địa chỉ riêng hoặc địa chỉ nội bộ**<br>Thu thập công khai không truy cập địa chỉ nội bộ. Gỡ nguồn này hoặc bật rõ chế độ tin cậy.
+- **Nguồn trỏ tới địa chỉ riêng hoặc địa chỉ nội bộ**<br>Ứng dụng không tự truy cập địa chỉ trong mạng nội bộ của bạn. Hãy xóa nguồn này hoặc cho phép địa chỉ nội bộ ở phần xem trước.
 - **Nguồn vượt quá giới hạn**<br>Tăng giới hạn byte của nguồn hoặc bật tải theo trang.
 - **Không thể tải xuống các nguồn**<br>Kiểm tra mạng và URL nguồn; dữ liệu tốt gần nhất của nguồn vẫn được giữ lại.
 - **Đích không khả dụng với mọi địa chỉ**<br>Đây không phải lỗi của các địa chỉ và không làm giảm uy tín của chúng.
 - **Kết nối bị từ chối**<br>Không có dịch vụ nào lắng nghe trên cổng đó. Kiểm tra cổng nguồn hoặc để lại cho lượt sau.
-- **Kết nối bị đặt lại**<br>Địa chỉ ngắt kết nối ngay sau khi chấp nhận. Thử lại sau hoặc loại bỏ địa chỉ này.
-- **Không có phản hồi khi kết nối**<br>Tăng thời gian chờ kết nối hoặc giảm số địa chỉ mỗi lượt; cổng có thể đang bị lọc.
-- **Đích không phản hồi kịp**<br>Tăng thời gian chờ hoặc thử đích khác: đích hiện tại có thể chậm hoặc không truy cập được.
+- **Kết nối bị đặt lại**<br>Địa chỉ ngắt kết nối ngay lập tức. Hãy thử lại sau hoặc xóa khỏi danh sách.
+- **Không có phản hồi khi kết nối**<br>Tăng thời gian chờ kết nối hoặc kiểm tra ít địa chỉ hơn mỗi lần. Cũng có thể cổng đang đóng.
+- **Đích không phản hồi kịp**<br>Tăng thời gian chờ trong cài đặt kiểm tra hoặc chọn trang web khác: trang này có thể chậm hoặc đã đóng.
 - **Thời gian đo nằm ở tương lai**<br>Kiểm tra đồng hồ thiết bị. Thời gian đáng ngờ không kéo dài thời hạn của dòng.
 - **Không rõ thời gian đo**<br>Dòng không có thời gian đo không chứng minh được gì. Hãy đo lại.
 - **Giả mạo trang web: hiển thị chứng chỉ giả**<br>Đừng dùng proxy này cho các trang quan trọng: nó thay thế chứng chỉ TLS. Với proxy cá nhân hoặc công ty, hãy kiểm tra xem có bộ lọc của công ty không.
 - **Chứng chỉ TLS không hợp lệ**<br>Đối chiếu tên máy chủ với chứng chỉ, kiểm tra đồng hồ thiết bị, hạn dùng và chuỗi tin cậy. Hãy giữ bật kiểm tra TLS.
-- **Lỗi TLS**<br>Kiểm tra đồng hồ hệ thống và chuỗi chứng chỉ; có thể dùng CA riêng cho phạm vi tin cậy.
-- **Kết quả đã hết hạn**<br>Chạy kiểm tra lại hoặc tăng max-age trong phiên bản hồ sơ nếu phù hợp.
+- **Lỗi TLS**<br>Kiểm tra đồng hồ máy tính và địa chỉ trang web. Với máy chủ riêng, hãy thêm chứng chỉ trong cài đặt.
+- **Kết quả đã hết hạn**<br>Hãy kiểm tra lại các địa chỉ hoặc tăng thời gian giữ kết quả còn mới trong cài đặt.
 - **Địa chỉ không chấp nhận kết nối**<br>Kiểm tra xem cổng có đang mở không và nhà mạng có chặn địa chỉ này không.
 - **Kho bí mật đang bị khóa**<br>Mở khóa kho trong ứng dụng rồi thử lại: nếu không có quyền truy cập, mật khẩu sẽ không được điền.
 - **Không rõ phiên bản chương trình**<br>Ghi lại phiên bản thủ công (proxy-workbench --version) và đính kèm vào báo cáo.
@@ -801,14 +801,14 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 - **Phiên hiện tại không còn hiệu lực.**<br>Tải lại trang này để kết nối lại.
 - **Một thao tác khác vẫn đang dùng dữ liệu này.**<br>Chờ thao tác đó hoàn tất. Làm mới danh sách trước khi thử lại.
-- **Lựa chọn đã thay đổi hoặc xác nhận đã hết hạn.**<br>Làm mới danh sách, chọn lại các mục và xem lại bản xem trước mới.
-- **Không thể đọc hoặc lưu dữ liệu cục bộ.**<br>Không thể truy cập dữ liệu cục bộ. Kiểm tra quyền thư mục và dung lượng trống.
+- **Lựa chọn đã thay đổi hoặc xác nhận đã hết hạn.**<br>Hãy làm mới danh sách rồi thử lại. Nếu trước đó bạn có chọn mục nào, hãy chọn lại.
+- **Không thể đọc hoặc lưu dữ liệu cục bộ.**<br>Không đọc hoặc lưu được dữ liệu. Hãy kiểm tra quyền truy cập thư mục dữ liệu và dung lượng trống rồi thử lại.
 - **Kho mật khẩu đã chọn hiện không khả dụng.**<br>Mở khóa kho mật khẩu đã chọn và xác nhận tài khoản gốc vẫn còn ở đó.
 - **Yêu cầu hoặc lựa chọn vượt quá giới hạn.**<br>Giảm số mục chọn hoặc dung lượng tệp và kiểm tra lại giới hạn yêu cầu.
-- **Tài khoản hoặc khóa không được phép thực hiện thao tác này.**<br>Kiểm tra quyền đối với bộ sưu tập đã chọn. Tránh gửi lặp lại cùng một yêu cầu.
+- **Tài khoản hoặc khóa không được phép thực hiện thao tác này.**<br>Hãy kiểm tra quyền của khóa API: khóa có thể đã hết hạn hoặc bị thu hồi. Bạn có thể tạo khóa mới ở trang “Khóa API”.
 - **Ứng dụng không chấp nhận dữ liệu đã nhập.**<br>Kiểm tra dữ liệu đã nhập rồi thử lại.
-- **Trình duyệt mất kết nối với ứng dụng trên máy.**<br>Mở ứng dụng đang chạy trên máy. Kiểm tra trạng thái tác vụ trước khi lặp lại thao tác.
-- **Ứng dụng cục bộ trả về phản hồi không đọc được.**<br>Mở ứng dụng đang chạy trên máy. Kiểm tra trạng thái tác vụ trước khi lặp lại thao tác.
+- **Trình duyệt mất kết nối với ứng dụng trên máy.**<br>Hãy kiểm tra ứng dụng có đang chạy không và xem trạng thái tác vụ trước khi thử lại.
+- **Ứng dụng cục bộ trả về phản hồi không đọc được.**<br>Hãy kiểm tra ứng dụng có đang chạy không và xem trạng thái tác vụ trước khi thử lại.
 - **Một hồ sơ kiểm tra có tham số không hợp lệ.**<br>Hãy sửa giá trị này trước khi xem lại kế hoạch.
 - **Không thể hoàn tất thao tác.**<br>Kiểm tra các cài đặt đã chọn. Nếu vấn đề vẫn tiếp diễn, hãy mở “Cách hoạt động” và tạo báo cáo lỗi không kèm dữ liệu riêng tư.
 - **Dịch vụ tạm thời từ chối yêu cầu.**<br>Chờ đến … rồi thử lại.
