@@ -22,8 +22,8 @@ import org.proxyworkbench.vpn.state.Json;
 public final class SpareNote {
     /** Whoever signs a new version has the first. The second lies apart, for the day when the first is lost. */
     public static final String[] KEYS = {
-        "UNSET_SPARE_KEY_PRIMARY",
-        "UNSET_SPARE_KEY_BACKUP"
+        "a6fdcbd0eee456c5e81a724982192a04c028c7be28a3a6f9c181409a82f86656",
+        "f0ee59caa09ecd0f5f6333f4085f1d014438d55e37f369b7679bbfc09c219adc"
     };
     /** A test on the JVM puts its own here. */
     public static volatile String[] keys = KEYS;
