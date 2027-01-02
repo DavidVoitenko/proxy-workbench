@@ -39,7 +39,7 @@ def _cmd_backup(workbench, args, action):
                        f'backup: {manifest.path} (sha256 {manifest.sha256[:16]}…)'))
     if action in ('list', ''):
         rows = workbench.backup_list()
-        return emit(args, rows, '\n'.join(f"{row['name']} {row['size']} {tr('байт', 'bytes')}" for row in rows)
+        return emit(args, rows, '\n'.join(f"{row['name']} {row['size']} " + tr('байт', 'bytes') for row in rows)
                     or tr('Резервных копий нет.', 'no backups yet'))
     if action == 'verify':
         found = store.list_backups(backup_dir)
@@ -54,7 +54,12 @@ def _cmd_backup(workbench, args, action):
         return emit(args, {'checked': len(checked), 'ok': True},
                     tr(f'Проверено копий: {len(checked)}', f'backups checked: {len(checked)}'))
     if action in ('preview', 'restore', 'rollback'):
-        return _cmd_backup_restore(workbench, args, action)
+        try:
+            return _cmd_backup_restore(workbench, args, action)
+        except (OSError, ValueError):
+            raise WorkbenchError(tr('Копию не удалось прочитать или записать. Проверьте папку и выберите копию из backup list.',
+                                    'the backup could not be read or written. Check the folder and choose a copy from backup list.'),
+                                 'E_DATA_BACKUP_FAILED') from None
     if action in ('retention', 'cleanup'):
         return _cmd_backup_cleanup(workbench, args, action)
     if action == 'rebind':
@@ -86,20 +91,18 @@ def _cmd_backup_restore(workbench, args, action):
         # `args.items[0]` is the action itself; a named backup is the first
         # positional after it.
         wanted = next((item for item in (args.items or [])[1:] if item), '')
-        found = store.list_backups(workbench.backup_dir)
-        if wanted:
-            found = [item for item in found if Path(item.path).name == wanted] or (
-                [wanted] if Path(wanted).is_file() else [])
-        if not found:
-            raise WorkbenchError(tr(f'Резервной копии {wanted} нет. Список покажет backup list.',
-                                    f'there is no backup {wanted}. backup list shows them.') if wanted else
-                                 tr('Нет резервной копии для отката.', 'no backup to roll back to.'), 'E_STATE_NOT_FOUND')
-        try:
-            report = store.rollback(found[0], target, apply=bool(args.apply))
-        except (OSError, ValueError):
-            raise WorkbenchError(tr('Копию не удалось прочитать. Выберите другую из backup list.',
-                                    'the backup could not be read. Choose another one from backup list.'),
-                                 'E_DATA_BACKUP_FAILED') from None
+        if not wanted:
+            found = store.list_backups(workbench.backup_dir)
+            if not found:
+                raise WorkbenchError(tr('Нет резервной копии для отката.',
+                                        'no backup to roll back to.'), 'E_STATE_NOT_FOUND')
+            wanted = found[0]
+        elif not Path(wanted).exists():         # A name from `backup list`.
+            wanted = workbench.backup_dir / wanted
+            if not wanted.is_file():
+                raise WorkbenchError(tr('Нет такой резервной копии. Имена показывает backup list.',
+                                        'there is no such backup. backup list shows the names.'), 'E_STATE_NOT_FOUND')
+        report = store.rollback(wanted, target, apply=bool(args.apply))
     elif action == 'restore':
         report = store.restore(workbench.data, target, apply=bool(args.apply),
                                reason='restore')
