@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 
 from proxy_workbench.base.i18n import tr
 
@@ -116,3 +117,62 @@ def run(executable, env):
                    '--disable-sync', 'about:blank']
         return subprocess.run(command, env=env, shell=False, stdin=subprocess.DEVNULL,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+_PROXY_ENV_KEYS = frozenset({'http_proxy', 'https_proxy', 'all_proxy', 'no_proxy'})
+
+
+def launch_isolated(executable, proxy_url, start_url):
+    """Start a disposable browser profile pointed strictly at ``proxy_url`` and return ``(proc, tempdir)``."""
+    profile = tempfile.TemporaryDirectory(prefix='workbench-signin-')
+    command = [
+        executable,
+        '--proxy-server=' + proxy_url,
+        '--proxy-bypass-list=<-loopback>',
+        '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1',
+        '--disable-quic',
+        '--dns-prefetch-disable',
+        '--user-data-dir=' + profile.name,
+        '--no-first-run',
+        '--no-default-browser-check',
+        '--disable-background-networking',
+        '--disable-sync',
+        '--disable-extensions',
+        '--incognito',
+        start_url,
+    ]
+    env = {key: value for key, value in os.environ.items() if key.lower() not in _PROXY_ENV_KEYS}
+    try:
+        proc = subprocess.Popen(
+            command,
+            env=env,
+            shell=False,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        profile.cleanup()
+        raise
+    return proc, profile
+
+
+def close_isolated(proc, profile, timeout=3.0):
+    """Terminate the disposable browser process and delete its temporary profile."""
+    if proc is not None and proc.poll() is None:
+        try:
+            proc.terminate()
+            proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=timeout)
+        except OSError:
+            pass
+    if profile is not None:
+        for attempt in range(4):
+            try:
+                profile.cleanup()
+                break
+            except OSError:
+                if attempt < 3:
+                    time.sleep(0.1)

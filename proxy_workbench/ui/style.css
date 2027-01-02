@@ -30978,6 +30978,116 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 #page-unblock .pw-guard-ask .ob-go { min-height: 54px; padding: 12px 22px; font-size: 18px; }
 #page-unblock .pw-guard-ask .ob-second { color: var(--ob-white); background: none; border: 1px solid rgb(180 230 214 / 40%); box-shadow: none; }
 #page-unblock .pw-guard-ask .ob-second:hover { border-color: #34d399; }
+/* One-button health check, hotel Wi-Fi sign-in, break check and programs past the VPN. */
+.pw-health-panel { display: grid; gap: 14px; scroll-margin-top: 76px; }
+.pw-health-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pw-health-consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+.pw-health-consent input { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+.pw-health-first { display: grid; gap: 10px; }
+.pw-health-first strong { font-size: 16px; line-height: 1.4; color: var(--ink); }
+.pw-health-rows {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pw-health-row {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 14px;
+  border: 1px solid var(--pw-border);
+  border-radius: 16px;
+  background: var(--ob-tile, var(--bg-card));
+}
+.pw-health-dot {
+  width: 12px;
+  height: 12px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--ink-secondary);
+}
+.pw-health-row[data-level="ok"] .pw-health-dot { background: var(--pw-accent, #1fcf8a); }
+.pw-health-row[data-level="attention"] .pw-health-dot { background: var(--amber, #f59e0b); }
+.pw-health-row[data-level="problem"] .pw-health-dot { background: var(--rose, #ef4444); }
+.pw-health-row-body { display: grid; gap: 4px; min-width: 0; }
+.pw-health-row-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.pw-health-row-head b { font-size: 15.5px; color: var(--ink); }
+.pw-health-badge {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+.pw-health-row[data-level="ok"] .pw-health-badge { color: var(--pw-accent, #1fcf8a); }
+.pw-health-row[data-level="attention"] .pw-health-badge { color: var(--amber, #f59e0b); }
+.pw-health-row[data-level="problem"] .pw-health-badge { color: var(--rose, #fb7185); }
+html[data-theme="light"] .pw-health-row[data-level="ok"] .pw-health-badge { color: #0f766e; }
+html[data-theme="light"] .pw-health-row[data-level="attention"] .pw-health-badge { color: #b45309; }
+html[data-theme="light"] .pw-health-row[data-level="problem"] .pw-health-badge { color: #be123c; }
+html[data-theme="light"] .pw-health-row[data-level="ok"] .pw-health-dot { background: #0f766e; }
+html[data-theme="light"] .pw-health-row[data-level="attention"] .pw-health-dot { background: #d97706; }
+html[data-theme="light"] .pw-health-row[data-level="problem"] .pw-health-dot { background: #be123c; }
+.pw-health-row-body p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink-secondary); }
+.pw-health-report pre {
+  margin: 8px 0 0;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--pw-border);
+  background: var(--bg-soft, transparent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.pw-health-card { display: grid; gap: 10px; }
+.pw-health-card h3 { margin: 0; font-size: 17px; color: var(--ink); }
+.pw-health-status { margin: 0; font-size: 14.5px; color: var(--ink-secondary); }
+.pw-health-break-result { display: grid; gap: 6px; font-size: 14.5px; }
+.pw-health-outside-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pw-health-outside-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border: 1px solid var(--pw-border);
+  border-radius: 12px;
+}
+.pw-health-outside-item b { font-size: 14.5px; overflow-wrap: anywhere; }
+.pw-health-entrance-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+  justify-content: space-between;
+}
+.pw-health-entrance-card > div { display: grid; gap: 4px; min-width: 0; flex: 1 1 260px; }
+.pw-health-entrance-card h2 { margin: 0; font-size: 18px; }
+.pw-health-signin-hero { margin-top: 10px; }
+@media (max-width: 640px) {
+  .pw-health-row { padding: 10px 12px; }
+  .pw-health-outside-item { flex-direction: column; align-items: stretch; }
+}
 
 /* ==========================================================================
    Speed, cleanliness and leaks: the panel of the page Internet and the signs

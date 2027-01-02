@@ -101,6 +101,7 @@ const messages = {
 // @include api-keys.js
 // @include diagnostics.js
 // @include guard.js
+// @include health.js
 // @include a11y.js
 // @include ux-audit.js
 

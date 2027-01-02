@@ -260,14 +260,19 @@ Take a photo of this part now: without the internet you cannot open it.
 
 ## Is everything all right
 
-In the Android app, open **More**, then **Help**, and tap the first row **Is everything all right**. The same row also appears after a failed connection under **Other ways**.
+On a computer, open **Internet → Is everything all right?** (or press the same button on the **Not yet** screen or in **How it works**). On the Android app, open **More → Help → Is everything all right**. The same row also appears after a failed connection under **Other ways**.
 
-1. Tap **Check**.
-2. Wait a few seconds. The app checks the internet, the settings of the phone, the lists of servers and the VPN, and says what to repair first.
-3. Each row shows a status and, where the app can help, one button. At the bottom is one short line saying what to do first.
-4. If you want to write to the project, tap **Copy report**. The text has no addresses, names of networks, sites or apps.
+1. Press **Check**. Nothing starts by itself until you press the button.
+2. Wait a few seconds. The app checks the internet, clock, network, another VPN, server lists, core, disk space and version, and shows three colours (**OK**, **Attention**, **Problem**) with **one** button for what to fix first.
+3. If you want to write to the project, press **Copy report**. The text has no IP addresses, names of networks, sites, file paths or apps.
 
-When you keep your address hidden or use double protection, the direct network check is skipped unless you agree to it.
+When you keep your address hidden or use double protection, the direct network check is skipped unless you tick **Allow a direct network check**.
+
+The same **Is everything all right?** panel on a computer also includes:
+
+- **Hotel or café Wi-Fi sign-in** — opens a temporary browser profile (up to 10 minutes) that lets out only the check address and the sign-in page, then continues connecting by itself.
+- **Check a break** — after you confirm the warning, leads the way to the server into nowhere for about 10 seconds, probes IPv4, IPv6 and DNS directly, restores everything even after a crash, and tells whether anything went out and which setting closes it.
+- **Programs going past the VPN** — reads once (with no administrator rights) which programs of your account go directly right now, shows names only, stores nothing, and offers **Whole computer** or a per-program rule.
 
 ## Ask people
 

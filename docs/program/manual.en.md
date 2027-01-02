@@ -262,6 +262,7 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 | WireGuard `.conf` file | **I have a .conf file**: choose or drop the file, review the country and server address without keys, and press **Connect**. [Guide](../start/wireguard-linux-window.md) |
 | ChatGPT and other AI services | **All ways and settings → For AI services: ChatGPT, Claude, Gemini**. [Guide](../start/ai-services.md) |
 | The reason why a site does not open | **All ways and settings → Find out why a site does not open**. [Guide](../start/site-does-not-open.md) |
+| Check computer and network in one press (v4.8.0) | **Internet → Is everything all right?**, **Not yet**, or **How it works**: one button checks internet, clock, network, another VPN, lists, core, disk space and version, plus hotel Wi-Fi sign-in, **Check a break** and **Programs going past the VPN**. [Guide](../start/it-does-not-work.md#health) |
 | A site refuses the server or is slow | `python -m proxy_workbench.unblock.service retry HOST` switches server for one site with no direct path, and `slow HOST` tells what is slow; when a connection moves to another public server it stays there while that server works. [More](../vpn/site-fit.md) |
 | Telegram | **All ways and settings → Free ways: without a server, Telegram → Telegram**. After each start of the app, turn it on again. [Guide](../start/telegram.md) |
 
@@ -1491,6 +1492,8 @@ In VPN setup you can [check up to three ports from a phone](../vpn/vpn-share-tls
 <a id="help"></a>
 
 ## Troubleshooting
+
+From version 4.8.0, open **Internet → Is everything all right?** (or enter from **Not yet** or **How it works**) to run one check across internet, clock, network, another VPN, server lists, core, disk space and version, copy a report with no addresses or network names, open a hotel Wi-Fi sign-in page in a temporary browser profile (up to 10 minutes), run a confirmed 10-second **Check a break** test over IPv4, IPv6 and DNS, and read once which programs of your account go past the VPN right now. [Hotel Wi-Fi](../start/hotel-wifi.md) · [It does not work](../start/it-does-not-work.md#health)
 
 Before connecting, the app can flag another VPN or proxy. [Review your settings](../vpn/network-modes.md) before turning anything off.
 

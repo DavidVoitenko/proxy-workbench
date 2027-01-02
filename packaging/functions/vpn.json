@@ -5473,5 +5473,53 @@
   "where_en": "Internet → All ways and settings → Games → Invite a friend to Minecraft",
   "guide": "docs/start/minecraft-with-friend.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "vpn-health-check",
+  "group": "Диагностика VPN",
+  "level": "simple",
+  "ru": "Проверить компьютер и сеть одной кнопкой",
+  "en": "Check computer and network with one button",
+  "what_ru": "Показывает три цвета по 8 пунктам (интернет, часы, сеть, чужой VPN, списки, ядро, место на диске, версия), одну первую кнопку и безопасный отчёт без адресов.",
+  "what_en": "Shows three colours across 8 checks (internet, clock, network, other VPN, lists, core, disk space, version), one first button and a sanitized report without addresses.",
+  "where": "Интернет → Всё ли в порядке?",
+  "guide": "docs/start/it-does-not-work.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-hotel-sign-in",
+  "group": "Диагностика VPN",
+  "level": "simple",
+  "ru": "Открыть страницу входа в Wi-Fi отеля",
+  "en": "Open a hotel Wi-Fi sign-in page",
+  "what_ru": "Запускает временный профиль браузера (до 10 минут), который выпускает только адрес проверки и страницу входа, а потом сам возвращает VPN.",
+  "what_en": "Opens a temporary browser profile (up to 10 minutes) that lets out only the check address and sign-in page, then resumes VPN automatically.",
+  "where": "Интернет → Всё ли в порядке? → Открыть страницу входа",
+  "guide": "docs/start/hotel-wifi.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-break-check",
+  "group": "Диагностика VPN",
+  "level": "expert",
+  "ru": "Проверить утечку при обрыве связи",
+  "en": "Check for leaks during a connection break",
+  "what_ru": "После предупреждения примерно на 10 секунд уводит путь к серверу в никуда, проверяет IPv4, IPv6 и DNS напрямую, всё возвращает обратно и называет настройку для закрытия утечки.",
+  "what_en": "After a warning, leads the route to the server into nowhere for about 10 seconds, probes IPv4, IPv6 and DNS directly, restores everything and names the setting that closes any leak.",
+  "where": "Интернет → Всё ли в порядке? → Проверка обрыва",
+  "guide": "docs/start/it-does-not-work.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-outside-apps",
+  "group": "Диагностика VPN",
+  "level": "simple",
+  "ru": "Посмотреть, какие программы идут мимо VPN",
+  "en": "See which programs go past the VPN",
+  "what_ru": "Один раз без прав администратора читает соединения текущей учётной записи, показывает только имена программ без адресов сайтов и предлагает «Весь компьютер» или правило.",
+  "what_en": "Reads current-account connections once without administrator rights, shows program names only with no site addresses, and offers Whole computer or a rule.",
+  "where": "Интернет → Всё ли в порядке? → Программы мимо VPN",
+  "guide": "docs/start/it-does-not-work.ru.md",
+  "guide_ok": true
  }
 ]

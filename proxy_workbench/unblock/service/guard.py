@@ -571,3 +571,9 @@ def guard_look(service):
     if service.connection.session is None:
         raise UnblockError('not_running')
     service.guard._due, service.guard._fresh = 0.0, True
+
+
+# Register health package actions without editing shared actions.py.
+from . import health as _service_health  # noqa: E402, F401
+from . import sign_in as _service_sign_in  # noqa: E402, F401
+from . import outside as _service_outside  # noqa: E402, F401

@@ -242,6 +242,7 @@
   globalThis.pwbGuardState = found => {
     state = found;
     draw();
+    globalThis.pwbHealthState?.(found);
   };
   globalThis.pwbGuardRows = (box, part = '') => {
     box.classList.add('pw-guard');

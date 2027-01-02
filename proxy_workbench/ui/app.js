@@ -10636,7 +10636,7 @@ const messages = {
     'shell.gatewayIsOff': "Off",
     'shell.moreDetails': "More details",
     'workspace.unblock.ev.pastStopped': "The way past the server was stopped: you chose to hide your address",
-    'workspace.unblock.home.signInClosed': "This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Disconnect”, sign in, then connect again.",
+    'workspace.unblock.home.signInClosed': "This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Open the sign-in page” to sign in with consent, or press “Disconnect”, sign in, then connect again.",
     'workspace.unblock.bare.change': "Change the setting",
     'workspace.unblock.bare.device': "“Entire computer” works only through a server.",
     'workspace.unblock.bare.kill': "You chose to stay offline without a working server, so sites do not open without one.",
@@ -11257,7 +11257,7 @@ const messages = {
     'workspace.unblock.warp.autoHint': "With this tick you accept the terms of Cloudflare. The company sees your real address.",
     'workspace.unblock.job.tor': "Downloading Tor…",
     'workspace.unblock.home.troubleWhy': "There is internet, but this network has closed every server that was found.",
-    'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.",
+    'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Press “Open the sign-in page”: only that page opens past the VPN, and the search goes on by itself.",
     'workspace.unblock.home.namesOnly': "The network answers, but lets no site through. Perhaps only approved sites open here. Join another network, and the search starts by itself.",
     'workspace.unblock.home.freeServer': "Free server",
     'workspace.unblock.home.countryUnchecked': "Country not checked yet",
@@ -12319,6 +12319,131 @@ const messages = {
     'workspace.unblock.tripkit.memoHint': "Memo inside: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Choose a valid two-letter country code.",
     'workspace.unblock.tripkit.err.noServers': "Could not load a fresh signed server list. Check your connection and try again.",
+    'workspace.unblock.health.title': "Is everything all right?",
+    'workspace.unblock.health.lead': "Checks the computer and network in order and shows the one step to fix first. Nothing starts by itself.",
+    'workspace.unblock.health.entranceSub': "Check internet, clock, lists, core and disk space",
+    'workspace.unblock.health.run': "Check",
+    'workspace.unblock.health.copy': "Copy report",
+    'workspace.unblock.health.copied': "Report copied",
+    'workspace.unblock.health.failed': "The check could not be finished. Try again.",
+    'workspace.unblock.health.agreeDirect': "Allow a direct network check (your address may be visible to the check site)",
+    'workspace.unblock.health.reportTitle': "Safe report to copy",
+    'workspace.unblock.health.reportNote': "Contains no IP addresses, network names, sites or file paths.",
+    'workspace.unblock.health.level.ok': "OK",
+    'workspace.unblock.health.level.attention': "Attention",
+    'workspace.unblock.health.level.problem': "Problem",
+    'workspace.unblock.health.summary.ok': "Everything looks good.",
+    'workspace.unblock.health.summary.first': "Fix first — {item}: {text}",
+    'workspace.unblock.health.item.internet': "Internet",
+    'workspace.unblock.health.item.clock': "Clock",
+    'workspace.unblock.health.item.network': "Network",
+    'workspace.unblock.health.item.other_vpn': "Another VPN",
+    'workspace.unblock.health.item.lists': "Server lists",
+    'workspace.unblock.health.item.core': "Core",
+    'workspace.unblock.health.item.disk_space': "Disk space",
+    'workspace.unblock.health.item.version': "Version",
+    'workspace.unblock.health.msg.internet.ok': "The internet answers.",
+    'workspace.unblock.health.msg.internet.no_network': "No active network connection.",
+    'workspace.unblock.health.msg.internet.no_internet': "The network is on, but the internet does not answer.",
+    'workspace.unblock.health.msg.internet.sign_in': "This network asks you to sign in first.",
+    'workspace.unblock.health.msg.internet.other_vpn': "Another VPN is carrying the connection.",
+    'workspace.unblock.health.msg.internet.skipped_hidden': "Direct check skipped to keep your address hidden.",
+    'workspace.unblock.health.msg.internet.unconfirmed': "Internet access has not been confirmed yet.",
+    'workspace.unblock.health.msg.clock.ok': "The date and time are right.",
+    'workspace.unblock.health.msg.clock.wrong': "The date or time on this computer is wrong.",
+    'workspace.unblock.health.msg.clock.skipped_hidden': "Clock check skipped to keep your address hidden.",
+    'workspace.unblock.health.msg.clock.unverified': "Could not verify the clock yet.",
+    'workspace.unblock.health.msg.network.ordinary': "Looks like an ordinary network.",
+    'workspace.unblock.health.msg.network.no_network': "No active network.",
+    'workspace.unblock.health.msg.network.sign_in': "A Wi-Fi sign-in page is in the way.",
+    'workspace.unblock.health.msg.network.approved_only': "Only approved sites seem to open here.",
+    'workspace.unblock.health.msg.network.other_vpn': "Another VPN route is active.",
+    'workspace.unblock.health.msg.network.recovery_pending': "Network settings from an earlier run were not restored yet.",
+    'workspace.unblock.health.msg.network.dns_recovery': "DNS settings from an earlier run were not restored yet.",
+    'workspace.unblock.health.msg.network.skipped_hidden': "Direct network check skipped to keep your address hidden.",
+    'workspace.unblock.health.msg.network.unknown': "Network type is not known yet.",
+    'workspace.unblock.health.msg.other_vpn.ok': "No other VPN or foreign proxy found.",
+    'workspace.unblock.health.msg.other_vpn.active': "Another VPN is turned on and may interfere.",
+    'workspace.unblock.health.msg.other_vpn.other_proxy': "Another system proxy is turned on.",
+    'workspace.unblock.health.msg.other_vpn.unknown': "Could not read all system proxy or VPN settings.",
+    'workspace.unblock.health.msg.lists.fresh': "Server lists are fresh.",
+    'workspace.unblock.health.msg.lists.stale': "Server lists have not been refreshed for more than 3 days.",
+    'workspace.unblock.health.msg.lists.not_loaded': "No public servers are loaded yet.",
+    'workspace.unblock.health.msg.lists.age_unknown': "Server list age is unknown.",
+    'workspace.unblock.health.msg.lists.future_date': "Server list timestamp is in the future. Check the clock.",
+    'workspace.unblock.health.msg.lists.own_only': "Using your own servers only.",
+    'workspace.unblock.health.msg.lists.none_enabled': "No servers or public lists are enabled.",
+    'workspace.unblock.health.msg.lists.store_unreadable': "Could not read the saved server store.",
+    'workspace.unblock.health.msg.core.running': "The core is running.",
+    'workspace.unblock.health.msg.core.ready': "The core is installed and ready.",
+    'workspace.unblock.health.msg.core.busy': "The connection is changing right now.",
+    'workspace.unblock.health.msg.core.missing': "The network core is not installed yet.",
+    'workspace.unblock.health.msg.core.invalid': "The network core failed verification.",
+    'workspace.unblock.health.msg.core.blocked': "Connection is closed right now.",
+    'workspace.unblock.health.msg.core.stopped': "The last connection attempt did not succeed.",
+    'workspace.unblock.health.msg.core.forged_seen': "A server previously showed a suspicious certificate.",
+    'workspace.unblock.health.msg.core.plain_warning': "Unencrypted traffic check raised a warning.",
+    'workspace.unblock.health.msg.disk_space.ok': "Enough free disk space ({free_mib} MiB).",
+    'workspace.unblock.health.msg.disk_space.low': "Disk space is getting low ({free_mib} MiB).",
+    'workspace.unblock.health.msg.disk_space.critical': "Almost no free disk space ({free_mib} MiB).",
+    'workspace.unblock.health.msg.disk_space.unwritable': "The data folder is not writable.",
+    'workspace.unblock.health.msg.disk_space.unknown': "Free disk space could not be read.",
+    'workspace.unblock.health.msg.version.ok': "No newer version recorded locally.",
+    'workspace.unblock.health.msg.version.ready': "Update {version} is ready.",
+    'workspace.unblock.health.msg.version.available': "Version {version} is available.",
+    'workspace.unblock.health.msg.version.auto_off': "Update notices are turned off.",
+    'workspace.unblock.health.btn.open_networks': "Check network",
+    'workspace.unblock.health.btn.open_sign_in': "Open the sign-in page",
+    'workspace.unblock.health.btn.open_clock': "Open date and time",
+    'workspace.unblock.health.btn.open_closed_net': "See closed-network options",
+    'workspace.unblock.health.btn.check_network_consent': "Allow direct check",
+    'workspace.unblock.health.btn.open_vpn_settings': "Check other VPN",
+    'workspace.unblock.health.btn.open_repair': "Inspect proxy settings",
+    'workspace.unblock.health.btn.recover_settings': "Restore settings",
+    'workspace.unblock.health.btn.open_keys': "Open servers",
+    'workspace.unblock.health.btn.refresh_lists': "Refresh lists",
+    'workspace.unblock.health.btn.install_core': "Install core",
+    'workspace.unblock.health.btn.start_connection': "Go to Connect",
+    'workspace.unblock.health.btn.open_guard': "Open Protection",
+    'workspace.unblock.health.btn.open_storage': "Free space info",
+    'workspace.unblock.health.btn.open_updates': "Open Updates",
+    'workspace.unblock.health.signin.title': "Hotel or café Wi-Fi sign-in",
+    'workspace.unblock.health.signin.hint': "Opens a temporary browser window that lets out only the check address and the Wi-Fi sign-in page (up to 10 minutes). Everything else stays closed.",
+    'workspace.unblock.health.signin.open': "Open the sign-in page",
+    'workspace.unblock.health.signin.close': "Close sign-in window",
+    'workspace.unblock.health.signin.confirmHidden': "This opens the Wi-Fi sign-in page directly so the network can let you in. Your provider or hotspot will see that request. Continue?",
+    'workspace.unblock.health.signin.running': "Sign-in window is open (up to {minutes} min left). Complete the sign-in and the VPN will continue by itself.",
+    'workspace.unblock.health.signin.noBrowser': "No supported browser was found. Sign-in proxy is ready on 127.0.0.1:{port}.",
+    'workspace.unblock.health.signin.state.signed_in': "Sign-in completed. Continuing the VPN connection.",
+    'workspace.unblock.health.signin.state.timeout': "The 10-minute sign-in window timed out and was closed.",
+    'workspace.unblock.health.signin.state.stopped': "Sign-in window closed.",
+    'workspace.unblock.health.signin.state.error': "Could not open the sign-in window.",
+    'workspace.unblock.health.break.title': "Check a break",
+    'workspace.unblock.health.break.hint': "For about 10 seconds leads the way to the server into nowhere and checks whether IPv4, IPv6 or DNS leave directly. Everything is restored afterwards.",
+    'workspace.unblock.health.break.warn': "I understand the connection will pause for about 10 seconds while leaks are checked",
+    'workspace.unblock.health.break.run': "Check a break",
+    'workspace.unblock.health.break.needConnection': "Connect first before checking a break.",
+    'workspace.unblock.health.break.verdict.closed': "Nothing went out during the break.",
+    'workspace.unblock.health.break.verdict.leaked': "Some traffic went out directly during the break.",
+    'workspace.unblock.health.break.channel': "{name}: {state}",
+    'workspace.unblock.health.break.chState.closed': "closed",
+    'workspace.unblock.health.break.chState.leaked': "went out",
+    'workspace.unblock.health.break.chState.unavailable': "not available",
+    'workspace.unblock.health.break.fixes': "To close this, turn on: {settings}",
+    'workspace.unblock.health.break.fix.device': "“Whole computer, every program (VPN)”",
+    'workspace.unblock.health.break.fix.kill_switch': "“Stay offline if the connection drops”",
+    'workspace.unblock.health.break.fix.dns_guard': "“Encrypted DNS”",
+    'workspace.unblock.health.break.fix.ipv6_system': "IPv6 settings in the system",
+    'workspace.unblock.health.outside.title': "Programs going past the VPN",
+    'workspace.unblock.health.outside.hint': "Reads once which programs of this account go directly right now. Stores nothing, shows no site addresses and needs no administrator.",
+    'workspace.unblock.health.outside.run': "Check now",
+    'workspace.unblock.health.outside.whole': "Whole computer",
+    'workspace.unblock.health.outside.none': "No programs of this account are going past the VPN right now.",
+    'workspace.unblock.health.outside.found': "Programs going directly right now: {count}",
+    'workspace.unblock.health.outside.limited': "This system does not let an ordinary app see other programs' connections.",
+    'workspace.unblock.health.outside.addRule': "Add to VPN",
+    'workspace.unblock.health.outside.openRules': "Program rules",
+    'workspace.unblock.health.outside.removeRule': "Remove rule",
   },
   ru: {
     // The page with all tools
@@ -22937,7 +23062,7 @@ const messages = {
     'shell.gatewayIsOff': "Выключен",
     'shell.moreDetails': "Подробнее",
     'workspace.unblock.ev.pastStopped': "Обход без сервера остановлен: вы выбрали скрывать адрес",
-    'workspace.unblock.home.signInClosed': "Эта сеть сначала просит войти или оплатить доступ, а интернет закрыт, чтобы скрыть ваш адрес. Нажмите «Отключить», войдите в сеть и подключитесь снова.",
+    'workspace.unblock.home.signInClosed': "Эта сеть сначала просит войти или оплатить доступ, а интернет закрыт, чтобы скрыть ваш адрес. Нажмите «Открыть страницу входа» с вашим согласием либо нажмите «Отключить», войдите и подключитесь снова.",
     'workspace.unblock.bare.change': "Изменить настройку",
     'workspace.unblock.bare.device': "«Весь компьютер» работает только через сервер.",
     'workspace.unblock.bare.kill': "Вы выбрали не выходить в интернет без рабочего сервера, поэтому без него сайты не откроются.",
@@ -23558,7 +23683,7 @@ const messages = {
     'workspace.unblock.warp.autoHint': "Этой галочкой вы принимаете условия Cloudflare. Компания видит ваш настоящий адрес.",
     'workspace.unblock.job.tor': "Скачиваем Tor…",
     'workspace.unblock.home.troubleWhy': "Интернет есть, но сеть закрыла все найденные серверы.",
-    'workspace.unblock.home.signIn': "Эта сеть сначала просит войти или оплатить доступ. Откройте любой сайт в браузере и сделайте это: поиск продолжится сам.",
+    'workspace.unblock.home.signIn': "Эта сеть сначала просит войти или оплатить доступ. Нажмите «Открыть страницу входа»: мимо VPN откроется только она, а поиск продолжится сам.",
     'workspace.unblock.home.namesOnly': "Сеть отвечает, но не пропускает ни один сайт. Возможно, здесь открываются только разрешённые. Подключитесь к другой сети, и поиск начнётся сам.",
     'workspace.unblock.home.freeServer': "Бесплатный сервер",
     'workspace.unblock.home.countryUnchecked': "Страна пока не проверена",
@@ -24620,6 +24745,131 @@ const messages = {
     'workspace.unblock.tripkit.memoHint': "Памятка внутри: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Выберите страну из списка.",
     'workspace.unblock.tripkit.err.noServers': "Не удалось загрузить свежий подписанный список серверов. Проверьте связь и попробуйте ещё раз.",
+    'workspace.unblock.health.title': "Всё ли в порядке?",
+    'workspace.unblock.health.lead': "Проверяет компьютер и сеть по порядку и показывает один шаг, что исправить первым. Сама проверка не запускается.",
+    'workspace.unblock.health.entranceSub': "Проверить интернет, часы, списки, ядро и место",
+    'workspace.unblock.health.run': "Проверить",
+    'workspace.unblock.health.copy': "Скопировать отчёт",
+    'workspace.unblock.health.copied': "Отчёт скопирован",
+    'workspace.unblock.health.failed': "Не удалось выполнить проверку. Попробуйте ещё раз.",
+    'workspace.unblock.health.agreeDirect': "Разрешить прямую проверку сети (сайт проверки может увидеть ваш адрес)",
+    'workspace.unblock.health.reportTitle': "Безопасный отчёт для копирования",
+    'workspace.unblock.health.reportNote': "В отчёте нет IP-адресов, названий сетей, сайтов и путей к файлам.",
+    'workspace.unblock.health.level.ok': "В порядке",
+    'workspace.unblock.health.level.attention': "Внимание",
+    'workspace.unblock.health.level.problem': "Проблема",
+    'workspace.unblock.health.summary.ok': "Всё выглядит хорошо.",
+    'workspace.unblock.health.summary.first': "Сначала исправьте — {item}: {text}",
+    'workspace.unblock.health.item.internet': "Интернет",
+    'workspace.unblock.health.item.clock': "Часы",
+    'workspace.unblock.health.item.network': "Сеть",
+    'workspace.unblock.health.item.other_vpn': "Чужой VPN",
+    'workspace.unblock.health.item.lists': "Списки серверов",
+    'workspace.unblock.health.item.core': "Ядро",
+    'workspace.unblock.health.item.disk_space': "Место на диске",
+    'workspace.unblock.health.item.version': "Версия",
+    'workspace.unblock.health.msg.internet.ok': "Интернет отвечает.",
+    'workspace.unblock.health.msg.internet.no_network': "Нет подключения к сети.",
+    'workspace.unblock.health.msg.internet.no_internet': "Сеть подключена, но интернет не отвечает.",
+    'workspace.unblock.health.msg.internet.sign_in': "Эта сеть сначала просит войти на своей странице.",
+    'workspace.unblock.health.msg.internet.other_vpn': "Подключение идёт через чужой VPN.",
+    'workspace.unblock.health.msg.internet.skipped_hidden': "Прямая проверка пропущена, чтобы скрыть ваш адрес.",
+    'workspace.unblock.health.msg.internet.unconfirmed': "Доступ к интернету ещё не подтверждён.",
+    'workspace.unblock.health.msg.clock.ok': "Дата и время верны.",
+    'workspace.unblock.health.msg.clock.wrong': "Дата или время на этом компьютере неверны.",
+    'workspace.unblock.health.msg.clock.skipped_hidden': "Проверка часов пропущена, чтобы скрыть ваш адрес.",
+    'workspace.unblock.health.msg.clock.unverified': "Не удалось сверить часы.",
+    'workspace.unblock.health.msg.network.ordinary': "Похоже на обычную сеть.",
+    'workspace.unblock.health.msg.network.no_network': "Нет активной сети.",
+    'workspace.unblock.health.msg.network.sign_in': "Нужно пройти страницу входа в Wi-Fi.",
+    'workspace.unblock.health.msg.network.approved_only': "Похоже, здесь открываются только разрешённые сайты.",
+    'workspace.unblock.health.msg.network.other_vpn': "Активен маршрут чужого VPN.",
+    'workspace.unblock.health.msg.network.recovery_pending': "Сетевые настройки после прошлого запуска ещё не возвращены.",
+    'workspace.unblock.health.msg.network.dns_recovery': "Настройки DNS после прошлого запуска ещё не возвращены.",
+    'workspace.unblock.health.msg.network.skipped_hidden': "Прямая проверка сети пропущена, чтобы скрыть ваш адрес.",
+    'workspace.unblock.health.msg.network.unknown': "Тип сети пока неизвестен.",
+    'workspace.unblock.health.msg.other_vpn.ok': "Чужого VPN и стороннего прокси не найдено.",
+    'workspace.unblock.health.msg.other_vpn.active': "Включён другой VPN — он может мешать.",
+    'workspace.unblock.health.msg.other_vpn.other_proxy': "Включён другой системный прокси.",
+    'workspace.unblock.health.msg.other_vpn.unknown': "Не удалось прочитать все настройки прокси или VPN.",
+    'workspace.unblock.health.msg.lists.fresh': "Списки серверов свежие.",
+    'workspace.unblock.health.msg.lists.stale': "Списки серверов не обновлялись больше 3 дней.",
+    'workspace.unblock.health.msg.lists.not_loaded': "Общедоступные серверы ещё не загружены.",
+    'workspace.unblock.health.msg.lists.age_unknown': "Возраст списков серверов неизвестен.",
+    'workspace.unblock.health.msg.lists.future_date': "Дата списка серверов в будущем. Проверьте часы.",
+    'workspace.unblock.health.msg.lists.own_only': "Используются только ваши серверы.",
+    'workspace.unblock.health.msg.lists.none_enabled': "Нет ни своих серверов, ни включённых списков.",
+    'workspace.unblock.health.msg.lists.store_unreadable': "Не удалось прочитать хранилище серверов.",
+    'workspace.unblock.health.msg.core.running': "Ядро работает.",
+    'workspace.unblock.health.msg.core.ready': "Ядро установлено и готово.",
+    'workspace.unblock.health.msg.core.busy': "Подключение сейчас перестраивается.",
+    'workspace.unblock.health.msg.core.missing': "Сетевое ядро ещё не установлено.",
+    'workspace.unblock.health.msg.core.invalid': "Сетевое ядро не прошло проверку.",
+    'workspace.unblock.health.msg.core.blocked': "Соединение сейчас закрыто.",
+    'workspace.unblock.health.msg.core.stopped': "Последняя попытка подключения не удалась.",
+    'workspace.unblock.health.msg.core.forged_seen': "Сервер ранее показал подозрительный сертификат.",
+    'workspace.unblock.health.msg.core.plain_warning': "Проверка открытого трафика показала предупреждение.",
+    'workspace.unblock.health.msg.disk_space.ok': "Свободного места достаточно ({free_mib} МиБ).",
+    'workspace.unblock.health.msg.disk_space.low': "Свободного места мало ({free_mib} МиБ).",
+    'workspace.unblock.health.msg.disk_space.critical': "Почти не осталось места на диске ({free_mib} МиБ).",
+    'workspace.unblock.health.msg.disk_space.unwritable': "Нет прав на запись в папку данных.",
+    'workspace.unblock.health.msg.disk_space.unknown': "Не удалось узнать свободное место на диске.",
+    'workspace.unblock.health.msg.version.ok': "Локально новых версий не отмечено.",
+    'workspace.unblock.health.msg.version.ready': "Готово обновление {version}.",
+    'workspace.unblock.health.msg.version.available': "Доступна версия {version}.",
+    'workspace.unblock.health.msg.version.auto_off': "Уведомления об обновлениях выключены.",
+    'workspace.unblock.health.btn.open_networks': "Проверить сеть",
+    'workspace.unblock.health.btn.open_sign_in': "Открыть страницу входа",
+    'workspace.unblock.health.btn.open_clock': "Открыть дату и время",
+    'workspace.unblock.health.btn.open_closed_net': "Открыть настройки закрытой сети",
+    'workspace.unblock.health.btn.check_network_consent': "Разрешить прямую проверку",
+    'workspace.unblock.health.btn.open_vpn_settings': "Проверить другой VPN",
+    'workspace.unblock.health.btn.open_repair': "Проверить настройки прокси",
+    'workspace.unblock.health.btn.recover_settings': "Вернуть настройки",
+    'workspace.unblock.health.btn.open_keys': "Открыть серверы",
+    'workspace.unblock.health.btn.refresh_lists': "Обновить списки",
+    'workspace.unblock.health.btn.install_core': "Установить ядро",
+    'workspace.unblock.health.btn.start_connection': "Перейти к подключению",
+    'workspace.unblock.health.btn.open_guard': "Открыть «Защиту»",
+    'workspace.unblock.health.btn.open_storage': "О свободном месте",
+    'workspace.unblock.health.btn.open_updates': "Открыть «Обновления»",
+    'workspace.unblock.health.signin.title': "Вход в Wi-Fi отеля или кафе",
+    'workspace.unblock.health.signin.hint': "Открывает временное окно браузера, которое пропускает только адрес проверки и страницу входа в Wi-Fi (до 10 минут). Всё остальное остаётся закрытым.",
+    'workspace.unblock.health.signin.open': "Открыть страницу входа",
+    'workspace.unblock.health.signin.close': "Закрыть окно входа",
+    'workspace.unblock.health.signin.confirmHidden': "Страница входа в Wi-Fi откроется напрямую, чтобы сеть пустила вас. Провайдер или точка доступа увидит этот запрос. Продолжить?",
+    'workspace.unblock.health.signin.running': "Окно входа открыто (осталось до {minutes} мин). Пройдите вход, и VPN продолжится сам.",
+    'workspace.unblock.health.signin.noBrowser': "Подходящий браузер не найден. Локальный прокси для входа готов на 127.0.0.1:{port}.",
+    'workspace.unblock.health.signin.state.signed_in': "Вход выполнен. Продолжаем подключение VPN.",
+    'workspace.unblock.health.signin.state.timeout': "10 минут на вход истекли, окно закрыто.",
+    'workspace.unblock.health.signin.state.stopped': "Окно входа закрыто.",
+    'workspace.unblock.health.signin.state.error': "Не удалось открыть окно входа.",
+    'workspace.unblock.health.break.title': "Проверка обрыва",
+    'workspace.unblock.health.break.hint': "Примерно на 10 секунд уводит путь к серверу в никуда и проверяет, не уходят ли IPv4, IPv6 или DNS напрямую. Потом всё возвращается обратно.",
+    'workspace.unblock.health.break.warn': "Понимаю, что связь прервётся примерно на 10 секунд для проверки утечек",
+    'workspace.unblock.health.break.run': "Проверить обрыв",
+    'workspace.unblock.health.break.needConnection': "Сначала подключитесь, чтобы проверить обрыв.",
+    'workspace.unblock.health.break.verdict.closed': "Во время обрыва наружу ничего не ушло.",
+    'workspace.unblock.health.break.verdict.leaked': "Во время обрыва часть трафика ушла напрямую.",
+    'workspace.unblock.health.break.channel': "{name}: {state}",
+    'workspace.unblock.health.break.chState.closed': "закрыто",
+    'workspace.unblock.health.break.chState.leaked': "ушло напрямую",
+    'workspace.unblock.health.break.chState.unavailable': "недоступно",
+    'workspace.unblock.health.break.fixes': "Чтобы это закрыть, включите: {settings}",
+    'workspace.unblock.health.break.fix.device': "«Весь компьютер, все программы (VPN)»",
+    'workspace.unblock.health.break.fix.kill_switch': "«Не выходить в интернет, если связь пропала»",
+    'workspace.unblock.health.break.fix.dns_guard': "«Шифрованный DNS»",
+    'workspace.unblock.health.break.fix.ipv6_system': "настройки IPv6 в системе",
+    'workspace.unblock.health.outside.title': "Программы мимо VPN",
+    'workspace.unblock.health.outside.hint': "Один раз смотрит, какие программы этой учётной записи сейчас идут напрямую. Ничего не сохраняет, адреса сайтов не показывает, права администратора не нужны.",
+    'workspace.unblock.health.outside.run': "Проверить сейчас",
+    'workspace.unblock.health.outside.whole': "Весь компьютер",
+    'workspace.unblock.health.outside.none': "Сейчас ни одна программа этой учётной записи не идёт мимо VPN.",
+    'workspace.unblock.health.outside.found': "Программ, идущих напрямую сейчас: {count}",
+    'workspace.unblock.health.outside.limited': "Эта система не даёт обычной программе видеть соединения других программ.",
+    'workspace.unblock.health.outside.addRule': "Добавить в VPN",
+    'workspace.unblock.health.outside.openRules': "Правила программ",
+    'workspace.unblock.health.outside.removeRule': "Убрать правило",
   }
 };
 
@@ -44498,6 +44748,7 @@ function setupDiagnosticsListeners() {
   globalThis.pwbGuardState = found => {
     state = found;
     draw();
+    globalThis.pwbHealthState?.(found);
   };
   globalThis.pwbGuardRows = (box, part = '') => {
     box.classList.add('pw-guard');
@@ -44508,6 +44759,562 @@ function setupDiagnosticsListeners() {
   document.addEventListener('pwb:language', draw);
   if ($('ob-guard-rows')) globalThis.pwbGuardRows($('ob-guard-rows'), 'now');
   if ($('ob-guard-details')) globalThis.pwbGuardRows($('ob-guard-details'), 'rows');
+})();
+// One-button self-check, hotel Wi-Fi sign-in, simulated break check and programs going past the VPN.
+// Mounts its own section without touching unblock.js or unblock.html.
+(() => {
+  const panel = $('ob-health');
+  if (!panel) return;
+  const label = (key, values) => uiLabel('unblock.health.' + key, values);
+  const el = id => $('ob-health-' + id);
+
+  let lastView = null;
+  let lastReport = null;
+  let lastSignIn = null;
+  let lastBreak = null;
+  let lastOutside = null;
+  let busy = '';
+  let signInBtn = null;
+  let signInTimer = null;
+
+  function make(tag, cls = '', text = '') {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function mountPanel() {
+    const anchor = $('ob-home') || $('ob-main');
+    if (anchor && anchor.parentElement && panel.parentElement !== anchor.parentElement) {
+      anchor.after(panel);
+    }
+    panel.hidden = false;
+  }
+
+  function mountEntrances() {
+    // Entrance 1: from "Not yet" trouble buttons (#ob-helps)
+    const helps = $('ob-helps');
+    if (helps && !$('ob-health-from-helps')) {
+      const btn = make('button', 'ob-glass ob-place');
+      btn.type = 'button';
+      btn.id = 'ob-health-from-helps';
+      const chip = make('span', 'ob-chip ob-green');
+      chip.setAttribute('aria-hidden', 'true');
+      chip.textContent = '✓';
+      const textWrap = make('span', 'ob-place-text');
+      const title = make('b', '', label('title'));
+      const sub = make('small', '', label('entranceSub'));
+      textWrap.append(title, sub);
+      btn.append(chip, textWrap);
+      btn.addEventListener('click', () => openHealthPanel());
+      helps.append(btn);
+    }
+
+    // Entrance 2: from "How it works" help page (#page-help)
+    const helpTree = $('help-tree');
+    if (helpTree && !$('ob-health-from-help')) {
+      const card = make('section', 'card pw-health-entrance-card');
+      card.id = 'ob-health-from-help';
+      const body = make('div');
+      const heading = make('h2', '', label('title'));
+      const lead = make('p', 'hint', label('lead'));
+      body.append(heading, lead);
+      const btn = make('button', 'button light', label('run'));
+      btn.type = 'button';
+      btn.addEventListener('click', () => openHealthPanel(true));
+      card.append(body, btn);
+      helpTree.before(card);
+    }
+
+    // Sign-in button inside the main trouble card when reason === 'sign_in_first'
+    const again = $('ob-again');
+    if (again && !$('ob-signin-hero-btn')) {
+      signInBtn = make('button', 'ob-go pw-health-signin-hero', label('signin.open'));
+      signInBtn.type = 'button';
+      signInBtn.id = 'ob-signin-hero-btn';
+      signInBtn.hidden = true;
+      signInBtn.addEventListener('click', () => runSignInStart(true));
+      again.after(signInBtn);
+    }
+  }
+
+  function refreshEntranceLabels() {
+    const helpsBtn = $('ob-health-from-helps');
+    if (helpsBtn) {
+      const b = helpsBtn.querySelector('b');
+      const s = helpsBtn.querySelector('small');
+      if (b) b.textContent = label('title');
+      if (s) s.textContent = label('entranceSub');
+    }
+    const helpCard = $('ob-health-from-help');
+    if (helpCard) {
+      const h = helpCard.querySelector('h2');
+      const p = helpCard.querySelector('p');
+      const b = helpCard.querySelector('button');
+      if (h) h.textContent = label('title');
+      if (p) p.textContent = label('lead');
+      if (b) b.textContent = label('run');
+    }
+    if (signInBtn) signInBtn.textContent = label('signin.open');
+  }
+
+  function openHealthPanel(switchTab = false) {
+    mountPanel();
+    if (switchTab && typeof showTab === 'function') {
+      showTab('unblock');
+    }
+    panel.open = true;
+    panel.scrollIntoView({block: 'start'});
+    el('run')?.focus({preventScroll: true});
+  }
+
+  async function call(action, fields = {}) {
+    return api('/api/unblock', {action, ...fields}, {timeoutMs: 60000});
+  }
+
+  function isHiddenAddress() {
+    const opts = lastView?.options || {};
+    return Boolean(
+      opts.hide_address
+      || (opts.shield && opts.shield !== 'one')
+      || lastView?.truth?.sealed === true
+      || lastView?.session?.sites === 'closed'
+    );
+  }
+
+  function updateConsentVisibility() {
+    const wrap = el('consent-wrap');
+    if (!wrap) return;
+    wrap.hidden = !(isHiddenAddress() || lastReport?.direct_skipped);
+  }
+
+  function renderReport() {
+    const firstBox = el('first');
+    const firstBtn = el('first-btn');
+    const rowsBox = el('rows');
+    const copyBtn = el('copy');
+    const reportBox = el('report-box');
+    const reportText = el('report-text');
+    if (!rowsBox) return;
+
+    if (!lastReport) {
+      if (firstBox) firstBox.hidden = true;
+      if (copyBtn) copyBtn.hidden = true;
+      if (reportBox) reportBox.hidden = true;
+      rowsBox.replaceChildren();
+      return;
+    }
+
+    rowsBox.replaceChildren(...(lastReport.rows || []).map(row => {
+      const item = make('li', 'pw-health-row');
+      item.dataset.level = row.level;
+      item.dataset.item = row.item;
+      const dot = make('span', 'pw-health-dot');
+      dot.setAttribute('aria-hidden', 'true');
+      const body = make('div', 'pw-health-row-body');
+      const head = make('div', 'pw-health-row-head');
+      head.append(
+        make('b', '', label('item.' + row.item)),
+        make('span', 'pw-health-badge', label('level.' + row.level))
+      );
+      body.append(head, make('p', '', label('msg.' + row.item + '.' + row.code, row.extra || {})));
+      item.append(dot, body);
+      return item;
+    }));
+
+    const first = lastReport.first_issue;
+    if (firstBox) {
+      firstBox.hidden = false;
+      el('summary').textContent = first
+        ? label('summary.first', {item: label('item.' + first.item), text: label('msg.' + first.item + '.' + first.code, first.extra || {})})
+        : label('summary.ok');
+      const action = lastReport.first_action;
+      if (action && action.action && action.action !== 'none') {
+        firstBtn.hidden = false;
+        firstBtn.textContent = label('btn.' + action.action);
+        firstBtn.onclick = () => performHealthAction(action.action);
+      } else {
+        firstBtn.hidden = true;
+        firstBtn.onclick = null;
+      }
+    }
+
+    if (copyBtn) copyBtn.hidden = false;
+    if (reportBox) reportBox.hidden = false;
+    if (reportText) reportText.textContent = lastReport.plain_text || '';
+    updateConsentVisibility();
+  }
+
+  function openUnblockTarget(id) {
+    if (typeof showTab === 'function') {
+      showTab('unblock');
+    }
+    const target = $(id);
+    if (!target) return false;
+    document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab: 'unblock', target}}));
+    return true;
+  }
+
+  function openHelpSection(id) {
+    if (typeof showTab === 'function') {
+      showTab('help');
+    }
+    const target = $(id);
+    if (!target) return false;
+    queueMicrotask(() => {
+      target.scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
+    return true;
+  }
+
+  async function performHealthAction(action) {
+    if (action === 'open_sign_in') return runSignInStart(true);
+    if (action === 'open_clock') {
+      const reply = await call('clock.open');
+      if (!reply?.ok) toast?.(label('failed'), true);
+      return reply;
+    }
+    if (action === 'check_network_consent') {
+      const agree = el('agree');
+      if (agree) agree.checked = true;
+      return runHealthCheck(true);
+    }
+    if (action === 'open_networks' || action === 'open_vpn_settings' || action === 'open_repair') {
+      openUnblockTarget('ob-repair');
+      return;
+    }
+    if (action === 'open_closed_net') {
+      openUnblockTarget('ob-entry');
+      return;
+    }
+    if (action === 'open_keys') {
+      if (!openUnblockTarget('ob-keys')) openUnblockTarget('ob-more-keys');
+      return;
+    }
+    if (action === 'refresh_lists') {
+      if (lastView?.options?.allow_public) {
+        const reply = await call('public.collect', {consent: true});
+        if (!reply?.ok) {
+          toast?.(label('failed'), true);
+          return reply;
+        }
+        return runHealthCheck(false);
+      }
+      openUnblockTarget('ob-free');
+      return;
+    }
+    if (action === 'recover_settings') {
+      await call('check.break_recover').catch(() => null);
+      const reply = await call('recover');
+      if (!reply?.ok) {
+        toast?.(label('failed'), true);
+        return reply;
+      }
+      return runHealthCheck(false);
+    }
+    if (action === 'start_connection' || action === 'install_core') {
+      $('ob-connect')?.scrollIntoView({behavior: 'smooth', block: 'center'});
+      $('ob-connect')?.focus({preventScroll: true});
+      return;
+    }
+    if (action === 'open_guard') {
+      openUnblockTarget('ob-guard');
+      return;
+    }
+    if (action === 'open_storage') {
+      openHelpSection('help-storage');
+      return;
+    }
+    if (action === 'open_updates') {
+      openHelpSection('version-settings');
+      return;
+    }
+  }
+
+  async function runHealthCheck(forceAgree = false) {
+    if (busy) return;
+    busy = 'health';
+    el('run').disabled = true;
+    try {
+      const agree = forceAgree || Boolean(el('agree')?.checked);
+      const reply = await call('health.check', {agree});
+      if (reply?.ok) {
+        lastReport = reply;
+        renderReport();
+      } else {
+        toast?.(label('failed'), true);
+      }
+    } catch {
+      toast?.(label('failed'), true);
+    } finally {
+      busy = '';
+      el('run').disabled = false;
+    }
+  }
+
+  function stopSignInPoll() {
+    if (signInTimer !== null) {
+      clearInterval(signInTimer);
+      signInTimer = null;
+    }
+  }
+
+  function startSignInPoll() {
+    stopSignInPoll();
+    signInTimer = setInterval(async () => {
+      try {
+        const reply = await call('sign_in.status');
+        if (reply?.ok) {
+          lastSignIn = reply;
+          renderSignIn();
+          if (!reply.active) stopSignInPoll();
+        } else {
+          stopSignInPoll();
+        }
+      } catch {
+        stopSignInPoll();
+      }
+    }, 2000);
+  }
+
+  function renderSignIn() {
+    const status = $('ob-signin-status');
+    const startBtn = $('ob-signin-start');
+    const stopBtn = $('ob-signin-stop');
+    if (!status) return;
+    if (!lastSignIn || lastSignIn.state === 'idle') {
+      status.textContent = '';
+      if (startBtn) startBtn.hidden = false;
+      if (stopBtn) stopBtn.hidden = true;
+      return;
+    }
+    const mins = Math.max(0, Math.ceil((lastSignIn.remaining_seconds || 0) / 60));
+    if (lastSignIn.active) {
+      status.textContent = lastSignIn.browser_found
+        ? label('signin.running', {minutes: mins})
+        : label('signin.noBrowser', {port: lastSignIn.port || ''});
+      if (startBtn) startBtn.hidden = true;
+      if (stopBtn) stopBtn.hidden = false;
+    } else {
+      status.textContent = label('signin.state.' + lastSignIn.state);
+      if (startBtn) startBtn.hidden = false;
+      if (stopBtn) stopBtn.hidden = true;
+    }
+  }
+
+  async function runSignInStart(revealPanel = false) {
+    if (busy) return;
+    const agree = !isHiddenAddress() || window.confirm(label('signin.confirmHidden'));
+    if (!agree) return;
+    busy = 'signin';
+    try {
+      const reply = await call('sign_in.start', {agree});
+      if (reply?.ok) {
+        lastSignIn = reply;
+        renderSignIn();
+        if (revealPanel) {
+          mountPanel();
+          panel.open = true;
+          $('ob-signin-box')?.scrollIntoView({behavior: 'smooth', block: 'center'});
+        }
+        if (reply.active) startSignInPoll();
+        else stopSignInPoll();
+      } else {
+        toast?.(label('failed'), true);
+      }
+    } catch {
+      toast?.(label('failed'), true);
+    } finally {
+      busy = '';
+    }
+  }
+
+  async function runSignInStop() {
+    stopSignInPoll();
+    try {
+      const reply = await call('sign_in.stop');
+      if (reply?.ok) {
+        lastSignIn = reply;
+        renderSignIn();
+      } else {
+        toast?.(label('failed'), true);
+      }
+    } catch {
+      toast?.(label('failed'), true);
+    }
+  }
+
+  function renderBreak() {
+    const box = $('ob-break-result');
+    if (!box) return;
+    if (!lastBreak) {
+      box.hidden = true;
+      box.replaceChildren();
+      return;
+    }
+    box.hidden = false;
+    const verdict = make('b', '', label('break.verdict.' + lastBreak.status));
+    const details = make('p', 'hint', ['ipv4', 'ipv6', 'dns'].map(ch =>
+      label('break.channel', {name: ch.toUpperCase(), state: label('break.chState.' + (lastBreak.channels?.[ch] || 'unavailable'))})
+    ).join(' · '));
+    const nodes = [verdict, details];
+    if (lastBreak.fixes?.length) {
+      const fixText = lastBreak.fixes.map(item => label('break.fix.' + item)).join(', ');
+      nodes.push(make('p', '', label('break.fixes', {settings: fixText})));
+    }
+    box.replaceChildren(...nodes);
+  }
+
+  async function runBreakCheck() {
+    if (busy || !$('ob-break-confirm')?.checked) return;
+    busy = 'break';
+    const runBtn = $('ob-break-run');
+    if (runBtn) runBtn.disabled = true;
+    try {
+      const reply = await call('check.break', {confirm: true});
+      if (reply?.ok) {
+        lastBreak = reply;
+        renderBreak();
+      } else if (reply?.code === 'not_running') {
+        toast?.(label('break.needConnection'), true);
+      } else {
+        toast?.(label('failed'), true);
+      }
+    } catch {
+      toast?.(label('failed'), true);
+    } finally {
+      busy = '';
+      if (runBtn) runBtn.disabled = !$('ob-break-confirm')?.checked;
+    }
+  }
+
+  function renderOutside() {
+    const status = $('ob-outside-status');
+    const list = $('ob-outside-list');
+    const whole = $('ob-outside-whole');
+    if (!status || !list) return;
+    if (!lastOutside) {
+      status.textContent = '';
+      list.replaceChildren();
+      if (whole) whole.hidden = true;
+      return;
+    }
+    if (lastOutside.limited) {
+      status.textContent = label('outside.limited');
+      list.replaceChildren();
+      if (whole) whole.hidden = true;
+      return;
+    }
+    const items = lastOutside.programs || [];
+    const appsMode = lastOutside.apps_mode || lastView?.options?.apps_mode || 'direct';
+    status.textContent = items.length ? label('outside.found', {count: items.length}) : label('outside.none');
+    if (whole) whole.hidden = !items.length || lastOutside.device || !lastOutside.can_device;
+    list.replaceChildren(...items.map(prog => {
+      const row = make('li', 'pw-health-outside-item');
+      row.append(make('b', '', prog.name));
+      if (prog.can_rule && lastOutside.can_rules && prog.path) {
+        let btnLabel = '';
+        let onClick = null;
+        if (prog.in_direct_rules) {
+          btnLabel = label('outside.removeRule');
+          onClick = () => runOutsideRule(prog);
+        } else if (appsMode === 'only') {
+          btnLabel = label('outside.addRule');
+          onClick = () => runOutsideRule(prog);
+        } else {
+          btnLabel = label('outside.openRules');
+          onClick = () => openUnblockTarget('ob-routes');
+        }
+        const btn = make('button', 'button light compact', btnLabel);
+        btn.type = 'button';
+        btn.addEventListener('click', onClick);
+        row.append(btn);
+      }
+      return row;
+    }));
+  }
+
+  async function runOutsideCheck() {
+    if (busy) return;
+    busy = 'outside';
+    try {
+      const reply = await call('outside.check');
+      if (reply?.ok) {
+        lastOutside = reply;
+        renderOutside();
+      } else {
+        toast?.(label('failed'), true);
+      }
+    } catch {
+      toast?.(label('failed'), true);
+    } finally {
+      busy = '';
+    }
+  }
+
+  async function runOutsideRule(prog) {
+    const current = [...(lastView?.options?.direct_apps || [])];
+    const next = prog.in_direct_rules
+      ? current.filter(item => item !== prog.path)
+      : [...new Set([...current, prog.path])];
+    const reply = await call('save_options', {direct_apps: next});
+    if (!reply?.ok) {
+      toast?.(label('failed'), true);
+      return;
+    }
+    if (lastView?.options) lastView.options.direct_apps = next;
+    await runOutsideCheck();
+  }
+
+  function wire() {
+    el('run')?.addEventListener('click', () => runHealthCheck(false));
+    el('copy')?.addEventListener('click', async () => {
+      if (!lastReport?.plain_text) return;
+      try {
+        await navigator.clipboard.writeText(lastReport.plain_text);
+        toast?.(label('copied'));
+      } catch {
+        toast?.(label('failed'), true);
+      }
+    });
+    $('ob-signin-start')?.addEventListener('click', () => runSignInStart(false));
+    $('ob-signin-stop')?.addEventListener('click', runSignInStop);
+    $('ob-break-confirm')?.addEventListener('change', event => {
+      const runBtn = $('ob-break-run');
+      if (runBtn) runBtn.disabled = !event.target.checked || busy === 'break';
+    });
+    $('ob-break-run')?.addEventListener('click', runBreakCheck);
+    $('ob-outside-run')?.addEventListener('click', runOutsideCheck);
+    $('ob-outside-whole')?.addEventListener('click', async () => {
+      const reply = await call('start', {device: true});
+      if (!reply?.ok) toast?.(label('failed'), true);
+    });
+  }
+
+  globalThis.pwbOpenHealth = openHealthPanel;
+  globalThis.pwbHealthState = view => {
+    lastView = view;
+    mountPanel();
+    mountEntrances();
+    updateConsentVisibility();
+    if (signInBtn) {
+      const needsSignIn = view?.session?.reason === 'sign_in_first' && view?.session?.phase !== 'connected';
+      signInBtn.hidden = !needsSignIn;
+    }
+  };
+
+  document.addEventListener('pwb:language', () => {
+    refreshEntranceLabels();
+    renderReport();
+    renderSignIn();
+    renderBreak();
+    renderOutside();
+  });
+
+  mountPanel();
+  mountEntrances();
+  wire();
 })();
 // Accessibility helpers: skip link, ARIA state sync and modal focus return.
 (() => {
