@@ -362,9 +362,11 @@ class WindowTests(unittest.TestCase):
         command, env = started.call_args.args[0], started.call_args.kwargs['env']
         self.assertEqual(command[1], '--proxy-server=http://127.0.0.1:9')
         self.assertEqual(command[-1], '--app=http://example.com/')
-        for flag in ('--proxy-bypass-list=<-loopback>', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1',
-                     '--webrtc-ip-handling-policy=disable_non_proxied_udp', '--disable-quic'):
+        for flag in ('--proxy-bypass-list=<-loopback>', '--webrtc-ip-handling-policy=disable_non_proxied_udp', '--disable-quic'):
             self.assertIn(flag, command)
+        # Chrome puts a warning about these over every page.
+        self.assertFalse([flag for flag in command if flag.startswith(('--host-resolver-rules', '--no-sandbox', '--ignore-cert'))])
+        self.assertIn('"translate": {"enabled": false}', (Path(profile.name) / 'Default/Preferences').read_text())
         self.assertFalse([key for key in env if key.lower().endswith('_proxy')])
         self.assertTrue(Path(profile.name).is_dir())
         launch_browser.close_isolated(process, profile)

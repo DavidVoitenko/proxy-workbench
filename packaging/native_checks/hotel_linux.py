@@ -59,7 +59,7 @@ call.createOffer().then(offer => call.setLocalDescription(offer));
 try { new WebSocket('wss://socket.spy.example/'); } catch {}
 fetch('http://fetch.spy.example/').catch(() => 0);
 document.forms[0].room.value = '12';
-setTimeout(() => document.forms[0].submit(), 9000);</script>'''
+setTimeout(() => document.forms[0].submit(), 16000);</script>'''
 
 
 def run(*argv, check=True):
@@ -249,7 +249,7 @@ def guest(data, password, picture):
         require(view['state'] == 'running' and not view['own'], 'no_window', str(view))
         process, folder = started[0]
         if picture != '-':                      # The window as the guest sees it, for the guide about hotels.
-            time.sleep(5)
+            time.sleep(11)
             run('import', '-window', 'root', picture)
         asked = set()
 

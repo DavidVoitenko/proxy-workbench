@@ -1,5 +1,6 @@
 """Fixed browser locations, native local selection and a disposable profile."""
 
+import json
 import os
 from pathlib import Path
 import shutil
@@ -122,7 +123,7 @@ def run(executable, env):
 
 #: The window for the sign-in page of a network asks nobody by itself, and nothing in it finds a way past the given port.
 _ALONE = (
-    '--proxy-bypass-list=<-loopback>', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', '--disable-quic',
+    '--proxy-bypass-list=<-loopback>', '--disable-quic',
     '--webrtc-ip-handling-policy=disable_non_proxied_udp', '--force-webrtc-ip-handling-policy',
     '--dns-prefetch-disable', '--no-pings', '--no-first-run', '--no-default-browser-check', '--disable-default-apps',
     '--disable-background-networking', '--disable-component-update', '--disable-domain-reliability',
@@ -133,12 +134,17 @@ _ALONE = (
     # It keeps no passwords, so neither the keychain of macOS nor that of a Linux desktop is asked for anything.
     '--password-store=basic', '--use-mock-keychain')
 _SIGN_IN = 'workbench-signin-'
+#: No bubbles over the page: no translation, no offer to keep the number of a room as a password.
+_CHOICES = {'translate': {'enabled': False}, 'credentials_enable_service': False, 'profile': {'password_manager_enabled': False},
+            'autofill': {'enabled': False, 'profile_enabled': False, 'credit_card_enabled': False}, 'signin': {'allowed': False}}
 
 
 def launch_isolated(executable, proxy_url, start_url, *more):
     """One window with a folder of its own whose only way out is `proxy_url`. Returns what `close_isolated` takes."""
     _sweep()
     profile = tempfile.TemporaryDirectory(prefix=_SIGN_IN, ignore_cleanup_errors=True)
+    (Path(profile.name) / 'Default').mkdir()
+    (Path(profile.name) / 'Default/Preferences').write_text(json.dumps(_CHOICES), encoding='ascii')
     command = [executable, '--proxy-server=' + proxy_url, '--user-data-dir=' + profile.name, *_ALONE, *more,
                '--app=' + start_url]
     env = {key: value for key, value in os.environ.items()
