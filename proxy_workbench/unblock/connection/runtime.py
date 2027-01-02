@@ -120,6 +120,8 @@ class Ruled:
             options = replace(options, two_paths=False, site_paths=())
         if getattr(options, 'first_login', '') or getattr(options, 'first_direct', ()) or getattr(options, 'first_vpn', ()):
             options = replace(options, first_login='', first_direct=(), first_vpn=())
+        if getattr(options, 'sign_in_login', ''):
+            options = replace(options, sign_in_login='')
         if getattr(options, 'site_countries', None) or getattr(options, 'country_exits', ()):
             options = replace(options, site_countries={}, country_exits=())
         if getattr(options, 'site_pins', None):

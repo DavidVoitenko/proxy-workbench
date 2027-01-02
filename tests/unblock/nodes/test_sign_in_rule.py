@@ -1,6 +1,8 @@
 """The window for the sign-in page of a hotel: one login goes directly, and nothing else of the document changes."""
+from types import SimpleNamespace
 import unittest
 
+from proxy_workbench.unblock.connection.runtime import Ruled
 from proxy_workbench.unblock.nodes import profile
 from proxy_workbench.unblock.nodes.links import parse_link
 from proxy_workbench.unblock.nodes.model import UnblockError
@@ -28,6 +30,13 @@ class SignIn(unittest.TestCase):
         for wrong in ('signin-1', 'person', LOGIN.upper(), LOGIN + ',DIRECT', 5):
             with self.assertRaises(UnblockError):
                 profile.Options(sign_in_login=wrong)
+
+    def test_a_hidden_address_closes_this_way(self):
+        session, asked = Ruled(), profile.Options(sign_in_login=LOGIN)
+        session.rule = SimpleNamespace(past=lambda: True)
+        self.assertEqual(session.strict(asked), asked)
+        session.rule = SimpleNamespace(past=lambda: False)
+        self.assertEqual(session.strict(asked), profile.Options())
 
 
 if __name__ == '__main__':
