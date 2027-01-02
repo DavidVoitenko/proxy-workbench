@@ -900,7 +900,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         rows = check(self.data, pool, url=getattr(options, 'test_url', None) or TEST_URL, want=2 if pair else WANT,
                      timeout=self._normal.for_link(getattr(options, 'weak_link', False)).timeout,
                      cancelled=self._stop.is_set, cores=self._cores, dns=self._resolver(self._builder().build(
-                         pool, options, mixed_port=self.port, control_port=9, secret='-', password=None)))
+                         pool, options, mixed_port=self.port, control_port=9, secret='-', password=self._password)))
         if self._stop.is_set():
             raise UnblockError('interrupted')
         working = rank(rows)

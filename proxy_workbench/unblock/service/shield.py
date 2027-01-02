@@ -1115,6 +1115,8 @@ class Double:
         from ..connection import runtime
         with suppress(UnblockError):
             options = self._service.connection.options({**self._settings, 'pairs': [], 'chain': []})
+            if options.lan:
+                options = replace(options, lan=False)
             return runtime.Session._resolver(profile.build(nodes[:1], options, mixed_port=1, control_port=2, secret='-'))
         return None
 

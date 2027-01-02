@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
+from dataclasses import replace
 import itertools
 import json
 import re
@@ -746,7 +747,8 @@ async def more(service, job, country):
 
             dns = None
             with suppress(UnblockError):
-                dns = runtime.Session._resolver(profile.build(candidates, options, mixed_port=1, control_port=2, secret='-'))
+                probe_options = replace(options, lan=False) if options.lan else options
+                dns = runtime.Session._resolver(profile.build(candidates, probe_options, mixed_port=1, control_port=2, secret='-'))
             url = {'url': service.extra['test_url']} if 'test_url' in service.extra else {}
             spoken = {}
             with service.sites._noted(spoken), controller.Cores(service.data) as cores:
@@ -950,7 +952,8 @@ async def find_for_site(service, job, country):
 
             dns = None
             with suppress(UnblockError):
-                dns = runtime.Session._resolver(profile.build(candidates, options, mixed_port=1, control_port=2, secret='-'))
+                probe_options = replace(options, lan=False) if options.lan else options
+                dns = runtime.Session._resolver(profile.build(candidates, probe_options, mixed_port=1, control_port=2, secret='-'))
             url = {'url': service.extra['test_url']} if 'test_url' in service.extra else {}
             if weak:
                 url['timeout'] = 12.0

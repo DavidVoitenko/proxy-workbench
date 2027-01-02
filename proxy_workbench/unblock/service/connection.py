@@ -353,7 +353,8 @@ class Connection:
         if settings.get('without_server'):
             if not settings['domains']:
                 raise UnblockError('invalid_domain')
-            profile.build([], options, mixed_port=1, control_port=2, secret='-')
+            profile.build([], options, mixed_port=1, control_port=2, secret='-',
+                          password=(settings.get('listen') or {}).get('password'))
             return [], options
         nodes = self.candidates(settings)
         without = settings['use_desync'] and settings['mode'] == 'blocked' and not settings.get('strict_network')
@@ -383,7 +384,8 @@ class Connection:
             raise UnblockError('local_helper_needs_bypass')     # A shorter chain would be another promise.
         check_nodes, options = self._with_country_exits(nodes, settings, options)
         check_nodes, options = self._with_pin_exits(check_nodes, nodes, settings, options)
-        profile.build(check_nodes, options, mixed_port=1, control_port=2, secret='-')
+        profile.build(check_nodes, options, mixed_port=1, control_port=2, secret='-',
+                      password=(settings.get('listen') or {}).get('password'))
         return nodes, options
 
     def _stranger(self, *idents):

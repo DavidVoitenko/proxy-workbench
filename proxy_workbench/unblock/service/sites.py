@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 import base64
 from contextlib import contextmanager, suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import re
 import secrets
 import threading
@@ -884,7 +884,8 @@ class Sites:
         self.done, self.total = 0, len(nodes)
         self._delays = {}
         with suppress(UnblockError):            # The servers are found the way the connection will find them.
-            dns = runtime.Session._resolver(profile.build(nodes, options, mixed_port=1, control_port=2, secret='-'))
+            probe_options = replace(options, lan=False) if options.lan else options
+            dns = runtime.Session._resolver(profile.build(nodes, probe_options, mixed_port=1, control_port=2, secret='-'))
         spoken = {}
         from . import fast as service_fast
         first = bool(getattr(self, '_first_round', False))

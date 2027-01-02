@@ -244,6 +244,32 @@ class Commands(unittest.TestCase):
         self.assertNotIn(PASSWORD, out + err + (self.data / 'unblock' / 'service.json').read_text('utf-8')
                          if (self.data / 'unblock' / 'service.json').exists() else out + err)
 
+    def test_up_listen_reaches_begin_with_and_without_tun_and_for_container(self):
+        """Real CLI path `up --listen` through actions.start -> Connection.start -> Connection.prepare -> profile.build -> Connection.begin."""
+        from proxy_workbench.vpn import container
+        self.add()
+        secret = self.data / 'password'
+        secret.write_text(PASSWORD + '\n')
+        begun = []
+
+        def fake_begin(connection, settings):
+            begun.append((settings, connection.options(settings)))
+            raise UnblockError('no_nodes')
+
+        with mock.patch.object(service_connection.Connection, 'begin', fake_begin), \
+                mock.patch.object(service_connection.Connection, 'check_apps', lambda *_: None), \
+                mock.patch.object(Service, 'core', lambda self: dict(installed=True, download_bytes=1)):
+            self.run_cli('up', '--listen', '7890', '--password-file', str(secret))
+            self.run_cli('up', '--device', '--listen', '7890', '--password-file', str(secret))
+            env = {cli.PASSWORD: PASSWORD, 'PW_VPN_KEY': 'vless://x'}
+            words = [word for word in container.command(env, ['node']) if word != '--install']
+            self.run_cli(*words, '--password-file', str(secret))
+        self.assertEqual(len(begun), 3)
+        for (settings, options), expected_tun, expected_port in zip(begun, (False, True, False), (7890, 7890, container.PORT)):
+            self.assertEqual(settings['listen'], dict(port=expected_port, password=PASSWORD))
+            self.assertTrue(options.lan)
+            self.assertEqual(options.tun, expected_tun)
+
     def test_a_weak_password_or_port_is_refused(self):
         service = Service(self.data)
         self.addCleanup(service.close)
