@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">어떤 기기용인가요?</string>
+    <string name="give_phone">휴대전화 또는 태블릿</string>
+    <string name="give_box">TV, TV 박스 또는 구형 휴대전화</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">이 기기에는 같은 유형의 기기용 파일만 있어요. 다른 파일은 약 %1$s예요. 한 번 다운로드하면 다음 버전까지 여기에 남아 있어요.</string>
+    <string name="give_other_get">파일 다운로드</string>
+    <string name="give_other_offline">지금 인터넷에 연결되지 않았어요. 이미 있는 “%1$s” 파일만 전달할 수 있어요.</string>
+    <string name="give_other_full">이 기기에 %1$s의 여유 공간이 필요해요.</string>
+    <string name="give_space">다른 기기에 약 %1$s의 여유 공간이 필요해요.</string>
+    <string name="page_app_other">첫 번째 파일이 맞지 않거나 읽을 수 없다고 Android에 표시될 때만 이 파일을 받으세요.</string>
+    <string name="page_app_space">약 %1$s의 여유 공간이 필요해요.</string>
+    <string name="help_tree">세 가지 질문 도움말</string>
+    <string name="help_tree_hint">인터넷 없이 작동해요</string>
+    <string name="help_tree_guide">안내서는 인터넷이 있어야 열려요.</string>
+    <string name="home_network_closed">Android에서 이 앱이 Wi-Fi의 다른 기기에 접근하지 못하게 막고 있어요. 앱 설정에서 ‘권한’ → ‘근처 기기’ → ‘허용’을 선택하세요. 이 권한 없이도 VPN은 작동해요.</string>
+</resources>

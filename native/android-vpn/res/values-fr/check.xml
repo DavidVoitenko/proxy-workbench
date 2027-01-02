@@ -78,6 +78,6 @@
     <string name="check_state_closed">bloquée, rien ne passe</string>
     <string name="check_state_visible">visible</string>
     <string name="check_asked">L’application a interrogé Cloudflare ou CacheFly sur la vitesse, et proxycheck.io, IPQuery, Tor Project ainsi que trois listes noires sur l’adresse du serveur. Rien ne nous est envoyé.</string>
-    <string name="check_title">Vitesse et adresse</string>
+    <string name="check_title">Vitesse et réputation</string>
     <string name="check_clean_listed">Sur une liste noire</string>
 </resources>

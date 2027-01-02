@@ -26,4 +26,6 @@
     <string name="card_open">GitHub 오픈 소스</string>
     <string name="card_mine">현재 내 VPN: %1$s</string>
     <string name="card_about">Proxy Workbench: 무료 오픈 소스 VPN과 프록시</string>
+    <string name="card_not_saved">이미지를 저장하지 못했어요. 저장 공간을 확인하고 다시 시도하세요.</string>
+    <string name="card_wait">이미지가 아직 준비되지 않았어요.</string>
 </resources>

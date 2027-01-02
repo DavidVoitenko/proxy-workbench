@@ -105,7 +105,7 @@ open:
   ways:
     heading: "သင့်အခြေအနေအတွက်"
     tv_title: "တီဗီ၊ ဂိမ်းစက် သို့မဟုတ် ရောက်တာ"
-    tv_text: "Android TV၊ Google TV နှင့် Fire TV တို့တွင် အက်ပ်ကို တီဗီပေါ် တိုက်ရိုက်ထည့်သွင်းပြီး အဝေးထိန်းခလုတ်ဖြင့် သုံးနိုင်သည်။ PlayStation နှင့် Switch သို့ ဖုန်း သို့မဟုတ် ကွန်ပျူတာမှ VPN မျှဝေပါ။ Xbox အတွက် Windows hotspot သို့မဟုတ် ကေဘယ်ကြိုး သုံးပါ။ Apple TV၊ Samsung နှင့် LG အတွက် ရောက်တာ၊ မျက်နှာပြင်မျှဝေခြင်း သို့မဟုတ် HDMI သုံးပါ။"
+    tv_text: "Android TV၊ Google TV နှင့် Fire TV တို့တွင် အက်ပ်ကို တီဗီပေါ် တိုက်ရိုက်ထည့်သွင်းပြီး အဝေးထိန်းခလုတ်ဖြင့် သုံးနိုင်သည်။ PlayStation နှင့် Switch သို့ ဖုန်း သို့မဟုတ် ကွန်ပျူတာမှ VPN မျှဝေပါ။ Xbox အတွက် Windows hotspot သို့မဟုတ် ကေဘယ်ကြိုး သုံးပါ။ tvOS 17 ပါသော Apple TV တွင် အခမဲ့ sing-box နှင့် iPhone သို့မဟုတ် iPad ဖြင့် VPN ဖွင့်ပါ။ Samsung နှင့် LG အတွက် ရောက်တာ၊ မျက်နှာပြင်မျှဝေခြင်း သို့မဟုတ် HDMI သုံးပါ။"
     tv_cta_android: "Android TV လမ်းညွှန်"
     tv_cta_other: "တီဗီ၊ ဂိမ်းစက် သို့မဟုတ် ရောက်တာ"
     items:
@@ -339,7 +339,7 @@ download:
     appimage_arm: "ARM64 အတွက် AppImage"
     wheel: "Python ပက်ကေ့ချ်"
     packages_text: "Debian၊ Ubuntu၊ Mint နှင့် Kali တွင် .deb ဖိုင်ကို ယူပါ။ Fedora နှင့် openSUSE တွင် .rpm ဖိုင်ကို ယူပါ။ နှစ်ချက်နှိပ်၍ ဖွင့်ပါက အက်ပ်သည် မီနူးတွင် ပါဝင်လာပြီး အခြားအက်ပ်များကဲ့သို့ ဖယ်ရှားနိုင်သည်။"
-    wheel_text: "ပက်ကေ့ချ်အတွက် Python 3.11 နှင့်အထက် လိုအပ်သည်။ သီးခြား Python ပတ်ဝန်းကျင်တွင် ထည့်သွင်းပြီး `proxy-workbench` ကို လုပ်ဆောင်ပါ။"
+    wheel_text: ".whl ပက်ကေ့ချ်အတွက် Python 3.11 နှင့်အထက် လိုအပ်သည်။ သီးခြား Python ပတ်ဝန်းကျင်တွင် ထည့်သွင်းပြီး `proxy-workbench` ကို လုပ်ဆောင်ပါ။"
     setup: "ထည့်သွင်းရန် အမိန့်များ"
     setup_path: manual
     setup_anchor: install

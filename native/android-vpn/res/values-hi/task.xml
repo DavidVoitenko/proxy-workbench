@@ -9,9 +9,9 @@
     <string name="task_video">वीडियो</string>
     <string name="task_video_hint">तेज़ डाउनलोड और स्थिर सर्वरों को प्राथमिकता</string>
     <string name="task_calls">कॉल</string>
-    <string name="task_calls_hint">UDP काम करता है, देरी कम और स्थिर रहती है</string>
+    <string name="task_calls_hint">साफ़ कॉल, कम और स्थिर देरी के साथ</string>
     <string name="task_games">गेम</string>
-    <string name="task_games_hint">सबसे कम देरी और सर्वर के ज़रिए UDP</string>
+    <string name="task_games_hint">ऑनलाइन गेम के लिए सबसे तेज़ जवाब</string>
     <string name="task_ai">एआई</string>
     <string name="task_ai_hint">आपकी चुनी हुई एआई सेवाओं द्वारा स्वीकार किया गया सर्वर</string>
     <string name="task_for_video">वीडियो के लिए</string>

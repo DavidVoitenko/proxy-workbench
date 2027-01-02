@@ -6,6 +6,6 @@
     <string name="service_country">im Land dieser Adresse nicht verfügbar</string>
     <string name="service_refused">lehnt diese Adresse ab</string>
     <string name="service_silent">antwortet nicht</string>
-    <string name="trouble_services_silent">Kein Server gefunden, mit dem die ausgewählten Dienste funktionieren</string>
+    <string name="trouble_services_silent">Kein Server passt zu allen gewählten Diensten. Tippen Sie unter „Weitere Wege“ auf „Beliebigen Server nutzen“ oder versuchen Sie es später.</string>
     <string name="help_any_server">Beliebigen Server nutzen</string>
 </resources>

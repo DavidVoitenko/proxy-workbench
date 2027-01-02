@@ -801,11 +801,12 @@ class DesktopUpdates(version_notice.VersionNotice):
         super().close()
 
     def status(self):
-        from proxy_workbench.delivery import fallback_sources
+        from proxy_workbench.delivery import fallback_sources, spare_note
         fb = fallback_sources.load_settings(self._path.parent)
         fb_snap = fallback_sources.diagnostic_snapshot(self._path.parent).get('updates') or {}
         status = dict(super().status(), catalog=self.catalog.status(),
                       fallback=dict(enabled=fb['enabled'], custom_mirror=fb['custom_mirror'],
+                                    spare_configured=spare_note.configured(),
                                     source=fb_snap.get('source', ''),
                                     source_verified=fb_snap.get('verified', '')))
         return status if self.own is None else dict(status, own=self.own.status())

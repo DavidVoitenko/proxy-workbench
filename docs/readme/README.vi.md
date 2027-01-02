@@ -32,7 +32,7 @@
 
 </td></tr></table>
 
-**Điểm mới trong bản 4.8**<br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.vi.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.vi.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.vi.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.vi.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.vi.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.vi.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.vi.html) · [All changes](../../CHANGELOG.md)
+**Điểm mới trong bản 4.8**<br>[Trang nào đang mở được](../vpn/site-fit.md)<sup>EN</sup> · [Tạm dừng và biểu tượng cạnh đồng hồ](https://proxyworkbench.com/start/connect.vi.html) · [Toàn bộ máy tính, chỉ hỏi một lần](https://proxyworkbench.com/start/whole-computer.vi.html) · [Cho video, cuộc gọi hoặc trò chơi](../vpn/test-call.md)<sup>EN</sup> · [Trang web bị chặn trên điện thoại](https://proxyworkbench.com/start/phone-android.vi.html) · [TV và máy chơi game qua máy tính này](https://proxyworkbench.com/start/home-gateway.vi.html) · [Chơi cùng bạn qua một lời mời](https://proxyworkbench.com/start/minecraft-with-friend.vi.html) · [Tệp VPN bạn đã có sẵn](https://proxyworkbench.com/start/i-have-a-key.vi.html) · [Phiên bản mới từ USB](https://proxyworkbench.com/start/without-internet.vi.html) · [Tất cả thay đổi](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -46,7 +46,7 @@
 2. Nhấn **Kết nối** (trên điện thoại chạm **Bắt đầu** trước), đồng ý dùng máy chủ miễn phí rồi cho phép VPN.
 3. Chờ đến khi hiện **Đã kết nối** (trên máy tính là **Bạn đã kết nối**), rồi mở trang web cần dùng.
 
-**[Cách kết nối theo từng bước](https://proxyworkbench.com/start/connect.vi.html)**<br><sub>Cùng nút đó trên điện thoại Android. Bản ghi thật phiên bản 4.1.1 trên Android, phần tìm kiếm đã rút gọn.</sub>
+**[Cách kết nối theo từng bước](https://proxyworkbench.com/start/connect.vi.html)**<br><sub>Cùng nút đó trên điện thoại Android. Ứng dụng thật với dữ liệu mẫu.</sub>
 
 <a id="free-proxies"></a>
 
@@ -148,7 +148,7 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>Tất cả tính năng</h2>
 
-<a href="https://proxyworkbench.com/features.vi.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="See which popular sites open right now, Chọn quốc gia bất kỳ trong các danh sách miễn phí, Kiểm tra tốc độ, danh sách chặn và xem địa chỉ thật của bạn có bị lộ không" width="100%"></picture></a><br><sub>Dữ liệu mẫu.</sub>
+<a href="https://proxyworkbench.com/features.vi.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="Xem trang phổ biến nào đang mở được, Chọn quốc gia bất kỳ trong các danh sách miễn phí, Kiểm tra tốc độ, danh sách chặn và xem địa chỉ thật của bạn có bị lộ không" width="100%"></picture></a><br><sub>Dữ liệu mẫu.</sub>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Tính năng chính</b>&nbsp;·&nbsp;26</summary>
@@ -159,22 +159,22 @@ Linux · `sha256sum 'FILE'`
 | Chọn quốc gia bất kỳ trong các danh sách miễn phí | ✓ | ✓ |
 | Kiểm tra tốc độ, danh sách chặn và xem địa chỉ thật của bạn có bị lộ không | ✓ | ✓ |
 | Kết nối qua proxy riêng của bạn | ✓ | ✓ |
-| Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
+| Kết nối bằng tệp OpenVPN hoặc WireGuard | ✓ | ✓ |
 | Tìm địa chỉ được các dịch vụ AI chấp nhận | ✓ | ✓ |
 | Tìm proxy miễn phí theo quốc gia rồi kết nối qua proxy | ✓ | ✓ |
-| See which popular sites open right now | ✓ | ✓ |
+| Xem trang phổ biến nào đang mở được | ✓ | ✓ |
 | Tìm hiểu vì sao một trang web không mở được | ✓ | ✓ |
 | Không cho ngân hàng và ứng dụng khác dùng VPN | ✓ | ✓ |
 | Chỉ kết nối qua máy chủ mở được các trang web bạn chỉ định | ✓ | ✓ |
 | Hai máy chủ nối tiếp: không ai biết cả bạn lẫn các trang web bạn truy cập | ✓ | ✓ |
 | Ngắt kết nối khỏi máy chủ lạ giả mạo trang web | ✓ | ✓ |
 | Chặn quảng cáo và trình theo dõi | ✓ | ✓ |
-| Take a server that suits video, calls or games | ✓ | ✓ |
+| Chọn máy chủ hợp với video, cuộc gọi, trò chơi | ✓ | ✓ |
 | Kiểm tra cuộc gọi và trò chơi có hoạt động không | ✓ | ✓ |
 | Dự phòng các máy chủ hoạt động cho mạng chỉ mở được ít trang web | ✓ | ✓ |
 | Chia sẻ ứng dụng khi không có Internet | ✓ | ✓ |
 | Kết nối lại sau khi khởi động lại | ✓ | ✓ |
-| Pause the VPN, it comes back by itself | ✓ | ✓ |
+| Tạm dừng VPN, ứng dụng tự bật lại | ✓ | ✓ |
 | Kết nối máy chơi game hoặc TV | ✓ | ✓ |
 | Ứng dụng của chúng tôi trên Android TV, Google TV và Fire TV | – | ✓ |
 | Dùng lại Telegram mà không cần máy chủ VPN | ✓ | – |
@@ -191,11 +191,11 @@ Linux · `sha256sum 'FILE'`
 - [Quốc gia](https://proxyworkbench.com/start/choose-country.vi.html). Chọn quốc gia nhanh nhất hoặc bất kỳ quốc gia nào trong danh sách miễn phí. Ứng dụng tìm máy chủ ở đó và kiểm tra xem các trang web có nhận đúng quốc gia đó không.
 - [Loại trừ quốc gia](../vpn/internet-connection.md)<sup>EN</sup>. Chọn những quốc gia bạn không muốn kết nối đến, ví dụ quốc gia của bạn.
 - [Tốc độ và độ sạch của địa chỉ](https://proxyworkbench.com/start/check-connection.vi.html). Nhấn một nút để xem tốc độ, các trang web nhìn thấy địa chỉ nào và có dữ liệu nào đi ngoài VPN không.
-- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
-- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
-- [Pause](https://proxyworkbench.com/start/connect.vi.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
+- [Trang nào đang mở được](../vpn/site-fit.md)<sup>EN</sup>. Một nút sẽ kiểm tra các trang phổ biến, dịch vụ AI và trang của riêng bạn. Với trang bị chặn, ứng dụng nêu rõ nguyên nhân và tìm máy chủ khác.
+- [Dùng để làm gì](../vpn/test-call.md)<sup>EN</sup>. Video, cuộc gọi, trò chơi hay AI: ứng dụng so sánh vài máy chủ rồi chọn máy chủ phù hợp. Cuộc gọi thử sẽ cho biết giọng nói có truyền đi được không.
+- [Tạm dừng](https://proxyworkbench.com/start/connect.vi.html). Trong 5, 15 hoặc 60 phút, hoặc tắt VPN sau một giờ. Trên Windows, Mac và Linux, biểu tượng cạnh đồng hồ cũng làm được việc này.
 - [Proxy riêng](https://proxyworkbench.com/start/own-proxy.vi.html). Dán dòng người bán gửi rồi nhấn **Kiểm tra và kết nối**.
-- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.vi.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
+- [Tệp VPN của bạn](https://proxyworkbench.com/start/i-have-a-key.vi.html). OpenVPN (.ovpn), WireGuard và AmneziaWG (.conf): chọn tệp, kiểm tra máy chủ rồi kết nối.
 - [Khi máy chủ ngừng hoạt động](https://proxyworkbench.com/start/connect.vi.html), ứng dụng chuyển sang máy chủ tiếp theo còn hoạt động. Nếu các máy chủ của bạn đều không phản hồi, ứng dụng sẽ hỏi trước khi dùng máy chủ của người khác.
 - [Toàn bộ máy tính hoặc trình duyệt](https://proxyworkbench.com/start/whole-computer.vi.html). Bật một công tắc để mọi ứng dụng đều dùng VPN. Nếu không bật, VPN chỉ dùng cho trình duyệt và hầu hết ứng dụng.
 - [Máy chơi game, TV và bộ định tuyến](https://proxyworkbench.com/start/tv-console-router.vi.html). Chia sẻ từ điện thoại hoặc máy tính sang PlayStation và Switch; Xbox qua điểm phát sóng Windows hoặc cáp; Apple TV, Samsung, LG qua bộ định tuyến, phản chiếu màn hình hoặc HDMI.
@@ -210,7 +210,7 @@ Linux · `sha256sum 'FILE'`
 - [Bảo vệ hai lớp](../vpn/double-protection.md)<sup>EN</sup>. Dữ liệu đi qua hai máy chủ ở hai quốc gia. Không ai trên đường truyền biết cả bạn lẫn các trang web bạn truy cập. Kết nối sẽ chậm hơn.
 - [Ngắt mạng nếu mất kết nối](https://proxyworkbench.com/start/whole-computer.vi.html). Ban đầu tính năng này tắt. Khi bật, trang web trong trình duyệt sẽ chờ VPN thay vì mở ngoài VPN. Muốn áp dụng cho mọi ứng dụng, hãy bật thêm **Toàn bộ máy tính**.
 - [Thông báo khi mất kết nối](../vpn/internet-connection.md)<sup>EN</sup>, kể cả khi đã đóng trang.
-- [Tự kết nối lại sau khi khởi động lại](https://proxyworkbench.com/start/connect.vi.html) nếu bạn chọn **Kết nối khi máy tính khởi động**. Khi bật **Toàn bộ máy tính**, hãy tự nhấn **Kết nối** vì hệ thống sẽ yêu cầu cấp quyền mỗi lần.
+- [Tự kết nối lại sau khi khởi động lại](https://proxyworkbench.com/start/connect.vi.html) nếu bạn chọn **Kết nối khi máy tính khởi động**. Khi bật **Toàn bộ máy tính**, hãy cho phép một lần, hoặc tự nhấn **Kết nối** mỗi lần.
 - [Telegram](https://proxyworkbench.com/start/telegram.vi.html). Tin nhắn hoạt động trở lại mà không cần máy chủ hay tài khoản ở nơi khác.
 - [Vì sao trang web không mở được](https://proxyworkbench.com/start/site-does-not-open.vi.html). Nhập địa chỉ để xem lý do bằng lời dễ hiểu và nút có thể giúp khắc phục.
 - [Tiện ích trình duyệt](https://proxyworkbench.com/start/extension.vi.html). Một nút cho Chrome, Edge, Brave, Opera hoặc Firefox mà không cần cài ứng dụng. Tệp nén có trên trang web (với Firefox, cần nạp lại sau mỗi lần khởi động lại).
@@ -247,7 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [Bảo vệ hai lớp](../vpn/double-protection.md)<sup>EN</sup>. Hai máy chủ ở hai quốc gia: máy chủ thứ nhất biết bạn nhưng không biết các trang web, máy chủ thứ hai thì ngược lại.
 - [Bảo vệ khỏi máy chủ của người lạ](../vpn/strangers-servers.md)<sup>EN</sup>. Khi bạn kết nối, ứng dụng liên tục kiểm tra chứng chỉ của các trang web quen thuộc và ngắt kết nối khỏi máy chủ giả mạo chứng chỉ.
 - [Trang web không mở được?](https://proxyworkbench.com/start/site-does-not-open.vi.html) Điện thoại tự tìm nguyên nhân.
-- [Share a closed site](https://proxyworkbench.com/start/phone-android.vi.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
+- [Chia sẻ trang web bị chặn](https://proxyworkbench.com/start/phone-android.vi.html). Chạm “Chia sẻ” trên trình duyệt rồi chọn Workbench VPN: ứng dụng sẽ tìm nguyên nhân hoặc tìm máy chủ mở được trang đó.
 - [Mọi thứ ổn chứ](https://proxyworkbench.com/start/it-does-not-work.vi.html). Chạm một lần để kiểm tra điện thoại, mạng và ứng dụng, biết việc cần xử lý trước, rồi sao chép báo cáo không có thông tin riêng tư.
 - [Mạng bị hạn chế](https://proxyworkbench.com/start/allowed-sites-only.vi.html). Ứng dụng nhận biết khi mạng chỉ mở một số trang được duyệt và dự trữ tối đa 100 máy chủ cho ngày đó.
 - [Trang web bắt buộc phải mở](../phone/phone-extras.md)<sup>EN</sup>. Chỉ định tối đa bốn trang web. Ứng dụng chỉ chọn máy chủ mở được tất cả.

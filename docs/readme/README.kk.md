@@ -32,7 +32,7 @@
 
 </td></tr></table>
 
-**4.8 нұсқасындағы жаңалықтар**<br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.kk.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.kk.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.kk.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.kk.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.kk.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.kk.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.kk.html) · [All changes](../../CHANGELOG.md)
+**4.8 нұсқасындағы жаңалықтар**<br>[Қазір не ашылады](../vpn/site-fit.md)<sup>EN</sup> · [Кідірту және сағат жанындағы белгіше](https://proxyworkbench.com/start/connect.kk.html) · [Бүкіл компьютер артық сұрақсыз](https://proxyworkbench.com/start/whole-computer.kk.html) · [Бейне, қоңырау не ойынға](../vpn/test-call.md)<sup>EN</sup> · [Телефонда сайт ашылмады](https://proxyworkbench.com/start/phone-android.kk.html) · [Компьютер арқылы теледидар мен приставка](https://proxyworkbench.com/start/home-gateway.kk.html) · [Бір шақыру арқылы доспен ойын](https://proxyworkbench.com/start/minecraft-with-friend.kk.html) · [Сізде бар VPN файлы](https://proxyworkbench.com/start/i-have-a-key.kk.html) · [Флешкадан жаңа нұсқа](https://proxyworkbench.com/start/without-internet.kk.html) · [Барлық өзгерістер](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -46,7 +46,7 @@
 2. **Қосылу** түймесін басыңыз (телефонда алдымен **Бастау** түймесін түртіңіз), тегін серверлерге келісіп, VPN-ге рұқсат беріңіз.
 3. Күйі **Қосылған** деп шыққанша күтіңіз (компьютерде — **Сіз қосылдыңыз**), содан соң керекті сайтты ашыңыз.
 
-**[Кезең-кезеңімен қосылу жолы](https://proxyworkbench.com/start/connect.kk.html)**<br><sub>Android телефонындағы дәл сол түйме. Android-тағы 4.1.1 нұсқасының нақты жазбасы, іздеу қысқартылған.</sub>
+**[Кезең-кезеңімен қосылу жолы](https://proxyworkbench.com/start/connect.kk.html)**<br><sub>Android телефонындағы дәл сол түйме. Мысал деректері бар нақты қолданба.</sub>
 
 <a id="free-proxies"></a>
 
@@ -148,7 +148,7 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>Қолданба не істей алады</h2>
 
-<a href="https://proxyworkbench.com/features.kk.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="See which popular sites open right now, Тегін тізімдерден кез келген елді таңдау, Жылдамдықты, бұғаттау тізімдерін және нақты мекенжайыңыз көрінетін-көрінбейтінін тексеру" width="100%"></picture></a><br><sub>Мысал деректері.</sub>
+<a href="https://proxyworkbench.com/features.kk.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="Қазір қай танымал сайттар ашылатынын көру, Тегін тізімдерден кез келген елді таңдау, Жылдамдықты, бұғаттау тізімдерін және нақты мекенжайыңыз көрінетін-көрінбейтінін тексеру" width="100%"></picture></a><br><sub>Мысал деректері.</sub>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Негізгі мүмкіндіктер</b>&nbsp;·&nbsp;26</summary>
@@ -159,22 +159,22 @@ Linux · `sha256sum 'FILE'`
 | Тегін тізім­дер­ден кез келген елді таңдау | ✓ | ✓ |
 | Жыл­дам­дықты, бұғаттау тізім­де­рін және нақты мекен­жа­йы­ңыз көрі­не­тін-көрін­бей­ті­нін тексеру | ✓ | ✓ |
 | Өз прок­сиі­ңіз арқылы қосылу | ✓ | ✓ |
-| Connect with an OpenVPN or Wire­Guard file | ✓ | ✓ |
+| OpenVPN не Wire­Guard файлымен қосылу | ✓ | ✓ |
 | ЖИ қыз­мет­тері қабыл­дай­тын мекенжай табу | ✓ | ✓ |
 | Тегін прок­си­лерді ел бойынша тауып, біреуі арқылы қосылу | ✓ | ✓ |
-| See which popular sites open right now | ✓ | ✓ |
+| Қазір қай танымал сайттар ашы­ла­ты­нын көру | ✓ | ✓ |
 | Сайт неге ашыл­май­ты­нын білу | ✓ | ✓ |
 | Банк пен басқа қол­дан­ба­ларды VPN-нен тыс қалдыру | ✓ | ✓ |
 | Тек сіз атаған сайт­тарды ашатын сервер арқылы қосылу | ✓ | ✓ |
 | Қата­ры­нан екі сервер: ешкім сізді де, кірген сайт­та­ры­ңызды да білмейді | ✓ | ✓ |
 | Сайт­тарды алмас­ты­ра­тын бөтен серверді ажырату | ✓ | ✓ |
 | Жарнама мен бақы­лауды бұғаттау | ✓ | ✓ |
-| Take a server that suits video, calls or games | ✓ | ✓ |
+| Бейне, қоңырау не ойынға сай сервер алу | ✓ | ✓ |
 | Қоңы­рау­лар мен ойын­дар­дың өтетін-өтпей­ті­нін білу | ✓ | ✓ |
 | Сайт аз ашылатын желі­лерге жұмыс істейтін сер­вер­лерді қорда ұстау | ✓ | ✓ |
 | Интер­нет­сіз қол­дан­баны басқаға беру | ✓ | ✓ |
 | Қайта іске қосыл­ған­нан кейін қайта қосылу | ✓ | ✓ |
-| Pause the VPN, it comes back by itself | ✓ | ✓ |
+| VPN-ді кідірту, кейін өзі қайта қосылады | ✓ | ✓ |
 | Ойын консолін немесе теле­ди­дарды қосу | ✓ | ✓ |
 | Android TV, Google TV және Fire TV-дегі қол­дан­ба­мыз | – | ✓ |
 | Telegram-ды VPN сер­ве­рін­сіз қайта қосу | ✓ | – |
@@ -191,11 +191,11 @@ Linux · `sha256sum 'FILE'`
 - [Ел](https://proxyworkbench.com/start/choose-country.kk.html). Ең жылдам елді не тегін тізімдердегі кез келген елді таңдаңыз. Қолданба сол жерден сервер іздеп, сайттар сізді шынымен сол елден көретінін тексереді.
 - [Елдерді алып тастау](../vpn/internet-connection.md)<sup>EN</sup>. Көрсетілгіңіз келмейтін елдерді, мысалы, өз еліңізді таңдаңыз.
 - [Жылдамдық пен мекенжай тазалығы](https://proxyworkbench.com/start/check-connection.kk.html). Бір түйме жылдамдықты, сайттар мекенжайыңызды қалай көретінін және деректің VPN-нен тыс кетіп жатқанын көрсетеді.
-- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
-- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
+- [Не ашылады](../vpn/site-fit.md)<sup>EN</sup>. Бір түйме танымал сайттарды, ЖИ қызметтерін және өз сайттарыңызды тексереді. Ашылмаса, себебін айтып, басқа сервер іздейді.
+- [Не үшін](../vpn/test-call.md)<sup>EN</sup>. Бейне, қоңырау, ойын не ЖИ: қолданба бірнеше серверді салыстырып, лайықтысын алады. Сынақ қоңырауы дауыстың жететін-жетпейтінін көрсетеді.
 - [Pause](https://proxyworkbench.com/start/connect.kk.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
 - [Өз проксиіңіз](https://proxyworkbench.com/start/own-proxy.kk.html). Сатушы жіберген жолды қойып, **Тексеру және қосылу** түймесін басыңыз.
-- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.kk.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
+- [Өз VPN файлыңыз](https://proxyworkbench.com/start/i-have-a-key.kk.html). OpenVPN (.ovpn), WireGuard және AmneziaWG (.conf): файлды таңдап, серверді тексеріңіз де, қосылыңыз.
 - [Сервер істемей қалса](https://proxyworkbench.com/start/connect.kk.html), қолданба келесі жұмыс істейтін серверге ауысады. Өз серверлеріңіздің ешқайсысы жауап бермесе, бөтен серверді пайдаланбас бұрын сұрайды.
 - [Бүкіл компьютер немесе браузер](https://proxyworkbench.com/start/whole-computer.kk.html). Бір қосқыш барлық қолданбаны VPN арқылы өткізеді. Оны қоспасаңыз, VPN браузер мен көптеген қолданбаға ғана қолданылады.
 - [Ойын консолі, теледидар және роутер](https://proxyworkbench.com/start/tv-console-router.kk.html). Телефон не компьютерден PlayStation мен Switch-ке VPN таратыңыз; Xbox-қа Windows қатынасу нүктесі не кабель арқылы қосыңыз; Apple TV, Samsung және LG үшін роутер, экранды қайталау не HDMI қолданыңыз.
@@ -210,7 +210,7 @@ Linux · `sha256sum 'FILE'`
 - [Қос қорғаныс](../vpn/double-protection.md)<sup>EN</sup>. Екі елдегі екі сервер бірінен соң бірі қолданылады: жолдағы ешкім сізді де, сайттарыңызды да білмейді. Жылдамдық төмендейді.
 - [Байланыс үзілсе, интернетке шықпау](https://proxyworkbench.com/start/whole-computer.kk.html). Әуелде өшірулі. Қоссаңыз, VPN ажырағанда браузердегі сайттар VPN-сіз ашылмай, қайта қосылғанын күтеді. Барлық қолданбаға қолдану үшін **Бүкіл компьютер** режимін де қосыңыз.
 - [Қосылым үзілгенде хабарлау](../vpn/internet-connection.md)<sup>EN</sup>, бет жабық тұрса да.
-- [Қайта іске қосылғаннан кейін қосылады](https://proxyworkbench.com/start/connect.kk.html), егер **Компьютер қосылғанда қосылу** параметрін белгілесеңіз. **Бүкіл компьютер** қосулы болса, **Қосылу** түймесін өзіңіз басыңыз: жүйе әр жолы рұқсат сұрайды.
+- [Қайта іске қосылғаннан кейін қосылады](https://proxyworkbench.com/start/connect.kk.html), егер **Компьютер қосылғанда қосылу** параметрін белгілесеңіз. **Бүкіл компьютер** қосулы болса, бір рет рұқсат етіңіз не **Қосылу** түймесін әр жолы өзіңіз басыңыз.
 - [Telegram](https://proxyworkbench.com/start/telegram.kk.html). Хабарламалар серверсіз және еш жерде тіркелгі ашпай-ақ қайта келеді.
 - [Сайт неге ашылмайды](https://proxyworkbench.com/start/site-does-not-open.kk.html). Мекенжайды енгізіңіз: себебі қарапайым тілмен түсіндіріледі және көмектесуі мүмкін түйме көрсетіледі.
 - [Браузер кеңейтімі](https://proxyworkbench.com/start/extension.kk.html). Бағдарлама орнатуға болмайтын кезде Chrome, Edge, Brave, Opera немесе Firefox үшін бір түйме. Мұрағат сайтта бар (Firefox-та әр қайта қосқан сайын қайта жүктеу керек).
@@ -247,7 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [Қос қорғаныс](../vpn/double-protection.md)<sup>EN</sup>. Екі елдегі екі сервер: біріншісі сізді біледі, бірақ сайттарды білмейді; екіншісі керісінше.
 - [Бейтаныс адамдардың серверлерінен қорғау](../vpn/strangers-servers.md)<sup>EN</sup>. Қосулы кезде қолданба белгілі сайттардың сертификаттарын қайта-қайта тексеріп, оларды алмастыратын серверді ажыратады.
 - [Сайт ашылмай ма?](https://proxyworkbench.com/start/site-does-not-open.kk.html) Телефон себебін өзі табады.
-- [Share a closed site](https://proxyworkbench.com/start/phone-android.kk.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
+- [Ашылмайтын сайтпен бөлісу](https://proxyworkbench.com/start/phone-android.kk.html). Браузерде «Бөлісу» түймесін түртіп, Workbench VPN таңдаңыз: қолданба себебін анықтайды не сайтты ашатын сервер табады.
 - [Бәрі дұрыс па](https://proxyworkbench.com/start/it-does-not-work.kk.html). Бір түрту телефонды, желіні және қолданбаны тексереді, алдымен нені түзету керегін көрсетіп, жеке деректері жоқ есепті көшіреді.
 - [Жабық желілер](https://proxyworkbench.com/start/allowed-sites-only.kk.html). Тек рұқсат етілген сайттар ашылатынын байқап, сол күнге 100-ге дейін сервер қорын сақтайды.
 - [Ашылуы міндетті сайттар](../phone/phone-extras.md)<sup>EN</sup>. Төрт сайтқа дейін атаңыз, сонда қолданба бәрін ашатын серверді ғана таңдайды.

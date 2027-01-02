@@ -26,4 +26,5 @@
     <string name="games_honest_ping">VPN jarang menurunkan ping. VPN membantu jika game atau servernya diblokir.</string>
     <string name="games_honest_own">Server gratis sering berganti. Untuk bermain lama, server sendiri lebih stabil.</string>
     <string name="games_own_hint">Lebih stabil untuk bermain lama</string>
+    <string name="games_shows_address">Semua aplikasi lain akan terhubung langsung, dan situs melihat alamat asli Anda. Gunakan VPN hanya untuk game?</string>
 </resources>

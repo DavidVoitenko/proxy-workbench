@@ -26,4 +26,5 @@
     <string name="games_honest_ping">VPN은 핑을 낮추는 경우가 드물어요. 게임이나 게임 서버가 차단됐을 때 도움이 돼요.</string>
     <string name="games_honest_own">무료 서버는 자주 바뀌어요. 오래 게임하려면 내 서버가 더 안정적이에요.</string>
     <string name="games_own_hint">오래 게임할 때 더 안정적</string>
+    <string name="games_shows_address">다른 앱은 모두 직접 연결되므로 사이트에 실제 주소가 보여요. 게임에만 VPN을 사용할까요?</string>
 </resources>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>Nas informações do app Workbench VPN, abra Bateria e escolha Sem restrições.</item>
+        <item>Em Configurações, abra Bateria → Limites de uso em segundo plano. Remova o Workbench VPN de Aplicativos em suspensão e Aplicativos em suspensão profunda. Se disponível, adicione-o a Aplicativos nunca suspensos.</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>Nas informações do app Workbench VPN, abra Economia de bateria e escolha Nenhuma restrição.</item>
+        <item>Em Configurações, abra Apps → Permissões → Início automático em segundo plano e permita o Workbench VPN. Em alguns celulares, procure nas permissões do app ou em Segurança → Início automático.</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>Em Configurações, abra Bateria → Inicialização de aplicativos. Encontre Workbench VPN e desative o gerenciamento automático para este app.</item>
+        <item>Em Gerenciar manualmente, permita inicialização automática, inicialização secundária e execução em segundo plano.</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>Nas informações do app Workbench VPN, abra Uso da bateria e permita a atividade em segundo plano.</item>
+        <item>Se aparecer Inicialização automática nas informações do app ou em Apps, permita para o Workbench VPN.</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>Em Configurações, abra Bateria → Gerenciamento de consumo de energia em segundo plano. Escolha o Workbench VPN e permita o uso em segundo plano.</item>
+        <item>Busque por Início automático em Configurações e permita o Workbench VPN. Em celulares mais antigos, procure em iManager → Gerenciador de aplicativos.</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>Nas informações do app Workbench VPN, abra Uso da bateria e permita a atividade em segundo plano.</item>
+        <item>Em versões mais antigas, abra Bateria → Otimização de bateria → Todos os apps. Escolha Workbench VPN e selecione Não otimizar.</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>Nas informações do app Workbench VPN, abra Bateria e permita o uso em segundo plano. Se aparecer, escolha Sem restrições.</item>
+        <item>Em celulares mais antigos, abra Configurações de bateria abaixo. Escolha Todos os apps → Workbench VPN → Não otimizar.</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>A notificação mostra o estado da VPN. Fechar a janela do app normalmente mantém a VPN funcionando.</item>
+        <item>Se o Android parar ou atualizar o app, ele tenta restaurar a conexão anterior. Depois de reiniciar, desbloqueie o celular primeiro. Um grupo privado precisa da sua aprovação toda vez.</item>
+        <item>Alguns celulares ainda podem parar o app. Depois de Forçar parada, abra o app de novo. Durante a recuperação, o tráfego pode passar fora da VPN, a menos que você ative “Bloquear conexões sem VPN”.</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>Adicionar atalho “Iniciar”</item>
+        <item>Inicia a conexão salva. Um segundo toque abre o app. Para remover o atalho, mantenha-o pressionado.</item>
+        <item>Esta tela inicial não permite adicionar o atalho. Tente usar o widget.</item>
+    </string-array>
+</resources>

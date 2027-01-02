@@ -6,6 +6,6 @@
     <string name="service_country">ဤလိပ်စာ၏ နိုင်ငံတွင် မရနိုင်ပါ</string>
     <string name="service_refused">ဤလိပ်စာကို လက်မခံပါ</string>
     <string name="service_silent">တုံ့ပြန်မှုမရှိပါ</string>
-    <string name="trouble_services_silent">သင်ရွေးထားသော ဝန်ဆောင်မှုများ အလုပ်လုပ်သည့် ဆာဗာ မတွေ့ပါ</string>
+    <string name="trouble_services_silent">ရွေးထားသော ဝန်ဆောင်မှုအားလုံး အလုပ်လုပ်သည့် ဆာဗာ မတွေ့ပါ။ “အခြားနည်းလမ်းများ” အောက်ရှိ “မည်သည့်ဆာဗာမဆို သုံးရန်” ကိုနှိပ်ပါ သို့မဟုတ် နောက်မှ ထပ်စမ်းပါ။</string>
     <string name="help_any_server">မည်သည့်ဆာဗာမဆို သုံးရန်</string>
 </resources>

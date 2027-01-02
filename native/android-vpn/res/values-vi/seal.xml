@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">Bạn đã đăng ký WARP trực tiếp trước đây nên Cloudflare thấy thông tin đăng ký cùng địa chỉ của bạn. Hãy xóa đăng ký rồi đăng ký lại qua máy chủ.</string>
     <string name="seal_reregister">Đăng ký lại qua máy chủ</string>
     <string name="seal_reregistered">Đã đăng ký mới qua máy chủ.</string>
-    <string name="seal_reregister_fail">Hiện chưa thể đăng ký qua máy chủ. Hãy thử lại sau.</string>
+    <string name="seal_reregister_fail">Hiện chưa thể đăng ký qua máy chủ. Hãy kiểm tra xem VPN có đang bật và hoạt động không, rồi thử lại sau.</string>
     <string name="seal_all_sites">Khi bật bảo vệ kín, mọi trang web đều đi qua VPN. Để chỉ chuyển hướng các trang bị chặn, trước tiên hãy chọn bảo vệ Tiêu chuẩn.</string>
     <string name="seal_only_sealed">Bảo vệ kín chỉ dùng máy chủ kết nối với Cloudflare. Trước tiên hãy chọn bảo vệ Tiêu chuẩn.</string>
     <string name="seal_games">Không dùng được khi bật bảo vệ kín.</string>

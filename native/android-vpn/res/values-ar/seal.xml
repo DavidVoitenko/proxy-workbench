@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">أُنشئ تسجيل WARP السابق مباشرةً، لذا رأته Cloudflare مع عنوانك. احذفه وسجّل من جديد عبر خادم.</string>
     <string name="seal_reregister">إعادة التسجيل عبر خادم</string>
     <string name="seal_reregistered">أُنشئ تسجيل جديد عبر خادم.</string>
-    <string name="seal_reregister_fail">تعذّر التسجيل عبر خادم الآن. حاول لاحقًا.</string>
+    <string name="seal_reregister_fail">تعذّر التسجيل عبر خادم. تحقق من أن VPN مفعّل ويعمل، وحاول لاحقًا.</string>
     <string name="seal_all_sites">تمر كل المواقع عبر VPN مع الحماية المحكمة. لتمرير المواقع المحجوبة وحدها، اختر الحماية القياسية أولًا.</string>
     <string name="seal_only_sealed">لا تستخدم الحماية المحكمة إلا خادمًا تتبعه شبكة Cloudflare. اختر الحماية القياسية أولًا.</string>
     <string name="seal_games">غير متاح عند تشغيل الحماية المحكمة.</string>

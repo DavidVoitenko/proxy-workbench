@@ -78,6 +78,6 @@
     <string name="check_state_closed">tertutup, tidak ada yang keluar</string>
     <string name="check_state_visible">terlihat</string>
     <string name="check_asked">Aplikasi menanyakan kecepatan kepada Cloudflare atau CacheFly, dan alamat server kepada proxycheck.io, IPQuery, Tor Project, serta tiga daftar hitam. Tidak ada yang dikirim kepada kami.</string>
-    <string name="check_title">Kecepatan dan alamat</string>
+    <string name="check_title">Kecepatan dan kebersihan</string>
     <string name="check_clean_listed">Ada di daftar hitam</string>
 </resources>

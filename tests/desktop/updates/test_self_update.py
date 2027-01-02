@@ -236,8 +236,8 @@ class Gone:
         print('LATE', name)
         raise ImportError(name)
 
-def apply(self, download, real=install.Exchange.apply):
-    real(self, download)
+def apply(self, download, real=install.Exchange.apply, **kwargs):
+    real(self, download, **kwargs)
     sys.meta_path.insert(0, Gone())
 
 install.Exchange.apply = apply

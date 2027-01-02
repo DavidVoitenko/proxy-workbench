@@ -78,6 +78,6 @@
     <string name="check_state_closed">차단됨, 외부로 나가지 않음</string>
     <string name="check_state_visible">보임</string>
     <string name="check_asked">속도는 Cloudflare나 CacheFly에서 확인했고, 서버 주소는 proxycheck.io, IPQuery, Tor Project와 차단 목록 세 곳에서 확인했어요. 어떤 정보도 저희에게 전송되지 않아요.</string>
-    <string name="check_title">속도와 주소</string>
+    <string name="check_title">속도와 청결도</string>
     <string name="check_clean_listed">차단 목록에 있어요</string>
 </resources>

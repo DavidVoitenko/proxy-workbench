@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">Pour quel appareil ?</string>
+    <string name="give_phone">Téléphone ou tablette</string>
+    <string name="give_box">Téléviseur, boîtier TV ou ancien téléphone</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">Cet appareil n’a que le fichier de son type. L’autre occupe environ %1$s. Il se télécharge une fois et reste ici jusqu’à la prochaine version.</string>
+    <string name="give_other_get">Télécharger le fichier</string>
+    <string name="give_other_offline">Pas d’internet pour le moment. Vous ne pouvez transmettre que le fichier déjà présent : « %1$s ».</string>
+    <string name="give_other_full">Ce fichier a besoin de %1$s d’espace libre sur cet appareil.</string>
+    <string name="give_space">L’autre appareil a besoin d’environ %1$s d’espace libre.</string>
+    <string name="page_app_other">Prenez ce fichier seulement si Android indique que le premier ne convient pas ou est illisible.</string>
+    <string name="page_app_space">Il faut environ %1$s d’espace libre.</string>
+    <string name="help_tree">Aide en trois questions</string>
+    <string name="help_tree_hint">Fonctionne sans internet</string>
+    <string name="help_tree_guide">Le guide ne s’ouvre qu’avec internet.</string>
+    <string name="home_network_closed">Android empêche l’application de voir les appareils de votre Wi-Fi. Ouvrez les réglages de l’application, puis « Autorisations » → « Appareils à proximité » → « Autoriser ». Le VPN fonctionne sans cela.</string>
+</resources>

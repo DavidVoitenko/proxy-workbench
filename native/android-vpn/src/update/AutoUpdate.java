@@ -209,7 +209,7 @@ public final class AutoUpdate {
 
     // ---- The network. Never on the main thread ----
 
-    /** Opt-in fallback mirrors (GitHub raw, jsDelivr, proxyworkbench.com). Off by default. */
+    /** Opt-in fallback mirrors (GitHub raw, jsDelivr). Off by default. */
     public static boolean fallbackOn(Context context) { return memory(context).getBoolean("fallback", false); }
 
     public static void fallbackOn(Context context, boolean on) { memory(context).edit().putBoolean("fallback", on).apply(); }
@@ -228,7 +228,6 @@ public final class AutoUpdate {
         if (fallback) {
             places.add(Updates.GITHUB_RAW);
             places.add(Updates.JSDELIVR);
-            places.add(Updates.PROXYWORKBENCH);
         }
         if (other.isEmpty()) return places;
         String host = String.valueOf(URI.create(other).getHost());
@@ -259,11 +258,13 @@ public final class AutoUpdate {
     }
 
     public static Updates.Found check(Context context, Look.Download network) {
+        long savedMade = memory(context).getLong("spare_made", 0L);
         Updates.Found found = Updates.check(new ApkFiles(context).own().code,
-            mirrors(mirror(context), fallbackOn(context)), network, withdrawn(context));
+            mirrors(mirror(context), fallbackOn(context)), network, withdrawn(context), savedMade);
         if (found.answered > 0) {
             SharedPreferences.Editor edit = memory(context).edit().putLong("at", System.currentTimeMillis())
                 .putStringSet("withdrawn", new HashSet<>(found.withdrawn));
+            if (found.spareMade > savedMade) edit.putLong("spare_made", found.spareMade);
             // A spare place can be behind. Only GitHub or a signed note takes a known version away.
             if (found.version != null || found.github || known(context) == null) edit.putString("version", found.version);
             if (!found.source.isEmpty()) edit.putString("source", found.source);
@@ -291,9 +292,17 @@ public final class AutoUpdate {
             throw failure;
         }
         String sum = Updates.sha256(target);
-        memory(context).edit().putString("ready", found.version).putString("ready_sha256", sum)
+        long savedMade = memory(context).getLong("spare_made", 0L);
+        SharedPreferences.Editor edit = memory(context).edit().putString("ready", found.version).putString("ready_sha256", sum)
             .putString("source", taken.mirror.kind)
-            .putLong("since", System.currentTimeMillis()).remove("refused").apply();
+            .putStringSet("withdrawn", new HashSet<>(taken.withdrawn))
+            .putLong("since", System.currentTimeMillis()).remove("refused");
+        if (taken.spareMade > savedMade) edit.putLong("spare_made", taken.spareMade);
+        edit.apply();
+        if (taken.withdrawn.contains(found.version)) {
+            clean(context);
+            throw new OpenNodes.Failure("mirrors_failed");
+        }
     }
 
     private static void look(Context window, Runnable end) {

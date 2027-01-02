@@ -9,6 +9,7 @@ from __future__ import annotations
 from contextlib import contextmanager, suppress
 import ctypes
 from dataclasses import dataclass
+import hashlib
 import os
 from pathlib import Path
 import plistlib
@@ -29,6 +30,7 @@ from .. import host as desktop
 from . import portable_profile, self_release as release
 from proxy_workbench.base.branding import PRODUCT_NAME, PROJECT_URL
 from proxy_workbench.base.held import patiently
+from proxy_workbench.base import paths
 from .self_release import Problem
 
 GUI, CLI, NOTE = 'proxy-workbench-gui.exe', 'proxy-workbench-cli.exe', 'portable-README.txt'
@@ -315,14 +317,46 @@ class Exchange:
         self.place, self.version, self.done = place, version, []
         self.stage = place.target.parent / f'.{place.target.name}.update'
 
-    def apply(self, download):
+    def _stage_verified(self, download, target, expected_digest=None):
+        """Copy download into our private stage directory without following symlinks, verifying SHA-256."""
+        flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+        digest = hashlib.sha256()
+        try:
+            fd = os.open(download, flags)
+        except OSError:
+            raise Problem('wrong_checksum') from None
+        with os.fdopen(fd, 'rb') as source, Path(target).open('wb') as output:
+            info = os.fstat(source.fileno())
+            if not paths.regular_file(info) or info.st_nlink != 1 or info.st_size > release.MAX_FILE:
+                raise Problem('wrong_checksum')
+            while block := source.read(desktop.READ_CHUNK):
+                digest.update(block)
+                output.write(block)
+            output.flush()
+            os.fsync(output.fileno())
+        if expected_digest is not None and digest.hexdigest() != expected_digest:
+            Path(target).unlink(missing_ok=True)
+            raise Problem('wrong_checksum')
+
+    def apply(self, download, *, expected_digest=None):
         try:
             if not os.access(self.place.target.parent, os.W_OK | os.X_OK):
                 raise Problem('not_writable')
             _folder(self.stage.parent, self.stage.name)
             (self.stage / OLD).mkdir(exist_ok=True)
-            {'windows-setup': self._setup, 'windows-portable': self._portable,
-             'appimage': self._appimage, 'macos-app': self._mac}[self.place.kind](download)
+            if self.place.kind == 'appimage':
+                self._appimage(download, expected_digest=expected_digest)
+            elif expected_digest is not None:
+                staged = self.stage / ('verified-' + Path(download).name)
+                try:
+                    self._stage_verified(download, staged, expected_digest)
+                    {'windows-setup': self._setup, 'windows-portable': self._portable,
+                     'macos-app': self._mac}[self.place.kind](staged)
+                finally:
+                    staged.unlink(missing_ok=True)
+            else:
+                {'windows-setup': self._setup, 'windows-portable': self._portable,
+                 'macos-app': self._mac}[self.place.kind](download)
         except Problem:
             self.undo()
             raise
@@ -422,13 +456,16 @@ class Exchange:
         if not answers(folder / CLI, self.version):
             raise Problem('does_not_start')
 
-    def _appimage(self, download):
+    def _appimage(self, download, *, expected_digest=None):
         target = self.place.target
         new = self.stage / target.name
-        with Path(download).open('rb') as source, new.open('wb') as output:
-            shutil.copyfileobj(source, output, desktop.READ_CHUNK)
-            output.flush()
-            os.fsync(output.fileno())
+        if expected_digest is not None:
+            self._stage_verified(download, new, expected_digest)
+        else:
+            with Path(download).open('rb') as source, new.open('wb') as output:
+                shutil.copyfileobj(source, output, desktop.READ_CHUNK)
+                output.flush()
+                os.fsync(output.fileno())
         new.chmod(stat.S_IMODE(target.stat().st_mode) | stat.S_IXUSR)
         if not answers(new, self.version):
             raise Problem('does_not_start')

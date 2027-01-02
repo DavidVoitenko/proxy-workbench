@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">Untuk perangkat apa?</string>
+    <string name="give_phone">Ponsel atau tablet</string>
+    <string name="give_box">TV, TV box, atau ponsel lama</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">Perangkat ini hanya menyimpan file untuk jenisnya sendiri. File lainnya sekitar %1$s, diunduh sekali, lalu tetap tersimpan sampai versi berikutnya.</string>
+    <string name="give_other_get">Unduh file</string>
+    <string name="give_other_offline">Saat ini tidak ada internet. Anda hanya bisa mengirim file yang sudah ada di sini: “%1$s”.</string>
+    <string name="give_other_full">File ini memerlukan %1$s ruang kosong di perangkat ini.</string>
+    <string name="give_space">Perangkat lain memerlukan sekitar %1$s ruang kosong.</string>
+    <string name="page_app_other">Pilih file ini hanya jika Android menyatakan file pertama tidak cocok atau tidak bisa dibaca.</string>
+    <string name="page_app_space">Perlu sekitar %1$s ruang kosong.</string>
+    <string name="help_tree">Bantuan tiga pertanyaan</string>
+    <string name="help_tree_hint">Berfungsi tanpa internet</string>
+    <string name="help_tree_guide">Panduan hanya terbuka dengan internet.</string>
+    <string name="home_network_closed">Android membatasi akses aplikasi ini ke perangkat di Wi-Fi Anda. Buka setelan aplikasi, lalu Izin → Perangkat di sekitar → Izinkan. VPN tetap berfungsi tanpanya.</string>
+</resources>

@@ -73,9 +73,6 @@ public final class Updates {
     public static final Mirror JSDELIVR = new Mirror("cdn.jsdelivr.net", "jsdelivr", null,
         "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@{commit}/v{version}/",
         "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@spare/updates.json", true);
-    public static final Mirror PROXYWORKBENCH = new Mirror("proxyworkbench.com", "proxyworkbench", null,
-        "https://proxyworkbench.com/gh/proxy-workbench/desktop/v{version}/",
-        "https://proxyworkbench.com/gh/proxy-workbench/desktop/updates.json", true);
 
     /** The address of a GitLab project, as in mirrors() of proxy_workbench/unblock/sharing/handoff.py. */
     public static Mirror gitlab(String project) {
@@ -133,14 +130,16 @@ public final class Updates {
         public final int answered;             // mirrors that named a version. Zero: nothing is known
         public final String source;            // closed kind of the mirror that answered (empty when answered == 0)
         public final Set<String> withdrawn;    // what signed notes take back, now or before
+        public final long spareMade;           // highest `made` timestamp accepted from a signed note
         public final boolean github;           // it has answered itself
         private final List<SpareNote> notes;
-        private Found(String version, List<Mirror> mirrors, int answered, String source, Set<String> withdrawn, boolean github, List<SpareNote> notes) {
+        private Found(String version, List<Mirror> mirrors, int answered, String source, Set<String> withdrawn, long spareMade, boolean github, List<SpareNote> notes) {
             this.version = version;
             this.mirrors = Collections.unmodifiableList(mirrors);
             this.answered = answered;
             this.source = source == null ? "" : source;
             this.withdrawn = Collections.unmodifiableSet(withdrawn);
+            this.spareMade = spareMade;
             this.github = github;
             this.notes = notes;
         }
@@ -149,42 +148,60 @@ public final class Updates {
     /** A place of the project beside GitHub, which only somebody who has switched it on gets. */
     static boolean spare(Mirror mirror) { return mirror.requireSums && mirror != GITHUB; }
 
-    /** The signed note of a spare place, or null if it is not a spare place, unreachable, or invalid. */
+    static boolean hasCommit(SpareNote note, Mirror mirror) {
+        String commit = note.places.get(mirror.kind);
+        return commit != null && commit.matches("[0-9a-f]{40}");
+    }
+
+    /** The signed note of a spare place, or null if it is not a spare place, unconfigured, unreachable, or invalid. */
     static SpareNote spareNote(Mirror mirror, Source source) {
-        if (!spare(mirror)) return null;
+        if (!spare(mirror) || !SpareNote.configured()) return null;
         Object word = newest(mirror, source);
         return word instanceof SpareNote ? (SpareNote) word : null;
     }
 
-    public static Found check(long installed, List<Mirror> mirrors, Source source) { return check(installed, mirrors, source, Collections.emptySet()); }
+    public static Found check(long installed, List<Mirror> mirrors, Source source) {
+        return check(installed, mirrors, source, Collections.emptySet(), 0L);
+    }
+
+    public static Found check(long installed, List<Mirror> mirrors, Source source, Set<String> gone) {
+        return check(installed, mirrors, source, gone, 0L);
+    }
 
     /**
      * Asks every mirror, so one that hides a new version is not believed alone. The spare places see the address of this phone, and
      * the page promises that they are asked only when GitHub does not answer. When it does, they stay for a download that fails there.
      * `gone`: versions that a signed note has taken back before. Their numbers never return.
+     * `lastMade`: highest `made` timestamp previously seen in a signed note; older notes are rejected as replays.
      */
-    public static Found check(long installed, List<Mirror> mirrors, Source source, Set<String> gone) {
-        Map<Mirror, String> named = new LinkedHashMap<>();
+    public static Found check(long installed, List<Mirror> mirrors, Source source, Set<String> gone, long lastMade) {
+        Map<Mirror, Object> named = new LinkedHashMap<>();
         List<SpareNote> notes = new ArrayList<>();
         Set<String> withdrawn = new LinkedHashSet<>(gone);
+        long floor = Math.max(0L, lastMade);
         boolean github = false;
         for (Mirror mirror : mirrors) {
             if (github && spare(mirror)) continue;
+            if (spare(mirror) && !SpareNote.configured()) continue;
             Object word = newest(mirror, source);
             if (word == null) continue;
             if (word instanceof SpareNote) {
-                notes.add((SpareNote) word);
-                withdrawn.addAll(((SpareNote) word).withdrawn);
+                SpareNote note = (SpareNote) word;
+                notes.add(note);
+                withdrawn.addAll(note.withdrawn);
+                if (note.made > floor) floor = note.made;
             }
-            named.put(mirror, word instanceof SpareNote ? ((SpareNote) word).version : (String) word);
+            named.put(mirror, word);
             github |= mirror == GITHUB;
         }
         String best = null, first = "";
         List<Mirror> places = new ArrayList<>();
-        for (Map.Entry<Mirror, String> row : named.entrySet()) {
+        for (Map.Entry<Mirror, Object> row : named.entrySet()) {
             Mirror mirror = row.getKey();
-            String version = row.getValue();
+            Object word = row.getValue();
             if (first.isEmpty() && mirror.kind != null) first = mirror.kind;
+            if (word instanceof SpareNote && ((SpareNote) word).made < floor) continue;
+            String version = word instanceof SpareNote ? ((SpareNote) word).version : (String) word;
             // TLS proves the word of GitHub. A mirror that names a still newer version could only hide the real one.
             if (code(version) <= installed || withdrawn.contains(version) || places.contains(GITHUB) && code(version) > code(best)) continue;
             if (best == null || code(version) > code(best)) {
@@ -194,17 +211,21 @@ public final class Updates {
             if (version.equals(best)) places.add(mirror);
         }
         String told = places.isEmpty() ? first : places.get(0).kind;
+        List<SpareNote> freshNotes = new ArrayList<>();
+        for (SpareNote note : notes) if (note.made >= floor) freshNotes.add(note);
         if (best != null) {
             // Who tells about a version and who has its file are different questions for the spare places.
             boolean own = places.contains(GITHUB);
             places.removeIf(Updates::spare);
-            for (Mirror mirror : mirrors) if (spare(mirror) && (own || holds(notes, best, mirror))) places.add(mirror);
+            for (Mirror mirror : mirrors) {
+                if (spare(mirror) && SpareNote.configured() && (own || holds(freshNotes, best, mirror))) places.add(mirror);
+            }
         }
-        return new Found(best, places, named.size(), told, withdrawn, github, notes);
+        return new Found(best, places, named.size(), told, withdrawn, floor, github, freshNotes);
     }
 
     private static boolean holds(List<SpareNote> notes, String version, Mirror mirror) {
-        for (SpareNote note : notes) if (note.version.equals(version) && note.places.containsKey(mirror.kind)) return true;
+        for (SpareNote note : notes) if (note.version.equals(version) && hasCommit(note, mirror)) return true;
         return false;
     }
 
@@ -343,9 +364,13 @@ public final class Updates {
     public static final class Taken {
         public final Apk apk;
         public final Mirror mirror;
-        Taken(Apk apk, Mirror mirror) {
+        public final Set<String> withdrawn;
+        public final long spareMade;
+        Taken(Apk apk, Mirror mirror, Set<String> withdrawn, long spareMade) {
             this.apk = apk;
             this.mirror = mirror;
+            this.withdrawn = Collections.unmodifiableSet(new LinkedHashSet<>(withdrawn));
+            this.spareMade = spareMade;
         }
     }
 
@@ -363,22 +388,29 @@ public final class Updates {
         boolean strange = false;
         File part = new File(target.getParentFile(), target.getName() + ".part");
         List<SpareNote> notes = found.notes.isEmpty() ? null : found.notes;
+        Set<String> withdrawn = new LinkedHashSet<>(found.withdrawn);
+        long floor = found.spareMade;
         for (Mirror mirror : found.mirrors) {
             boolean kept = false;
             try {
                 SpareNote note = null;
                 if (spare(mirror)) {
+                    if (!SpareNote.configured()) continue;
                     // GitHub has named the version and did not give the file, so nobody has asked for a note yet.
                     if (notes == null) {
                         notes = new ArrayList<>();
                         for (Mirror other : found.mirrors) {
-                            Object word = spare(other) ? newest(other, source) : null;
-                            if (word != null) notes.add((SpareNote) word);
+                            SpareNote word = spareNote(other, source);
+                            if (word != null) {
+                                notes.add(word);
+                                withdrawn.addAll(word.withdrawn);
+                                if (word.made > floor) floor = word.made;
+                            }
                         }
                     }
+                    if (withdrawn.contains(found.version)) throw new OpenNodes.Failure("mirrors_failed");
                     for (SpareNote each : notes) {
-                        if (each.withdrawn.contains(found.version)) throw new OpenNodes.Failure("mirrors_failed");
-                        if (each.version.equals(found.version) && each.places.containsKey(mirror.kind) && each.file() != null) note = each;
+                        if (each.made >= floor && each.version.equals(found.version) && hasCommit(each, mirror) && each.file() != null) note = each;
                     }
                     if (note == null) continue;     // It tells about versions and has no files.
                 }
@@ -388,6 +420,7 @@ public final class Updates {
                         note == null ? MAX_APK : note.file().size, file);
                     file.getFD().sync();
                 }
+                if (note != null && part.length() != note.file().size) continue;
                 if (sum != null && !sum.equals(sha256(part))) continue;
                 Apk apk = inspector.inspect(part);
                 Verdict verdict = judge(own, apk);
@@ -398,7 +431,7 @@ public final class Updates {
                         Files.move(part.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
                     }
                     kept = true;
-                    return new Taken(apk, mirror);
+                    return new Taken(apk, mirror, withdrawn, floor);
                 }
                 strange |= verdict == Verdict.OTHER_PUBLISHER || verdict == Verdict.OTHER_APP;
             } catch (IOException | OpenNodes.Failure unreachable) {

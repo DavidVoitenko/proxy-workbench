@@ -32,7 +32,7 @@
 
 </td></tr></table>
 
-**Yang baru di versi 4.8**<br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.id.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.id.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.id.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.id.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.id.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.id.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.id.html) · [All changes](../../CHANGELOG.md)
+**Yang baru di versi 4.8**<br>[Yang terbuka sekarang](../vpn/site-fit.md)<sup>EN</sup> · [Jeda dan ikon di dekat jam](https://proxyworkbench.com/start/connect.id.html) · [Seluruh komputer, cukup sekali izin](https://proxyworkbench.com/start/whole-computer.id.html) · [Untuk video, panggilan, atau gim](../vpn/test-call.md)<sup>EN</sup> · [Situs tertutup di ponsel](https://proxyworkbench.com/start/phone-android.id.html) · [TV atau konsol lewat komputer ini](https://proxyworkbench.com/start/home-gateway.id.html) · [Main bersama teman lewat satu undangan](https://proxyworkbench.com/start/minecraft-with-friend.id.html) · [File VPN yang sudah Anda miliki](https://proxyworkbench.com/start/i-have-a-key.id.html) · [Versi baru dari flashdisk](https://proxyworkbench.com/start/without-internet.id.html) · [Semua perubahan](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -46,7 +46,7 @@
 2. Tekan **Hubungkan** (di ponsel ketuk **Mulai** dulu), setujui server gratis, dan izinkan VPN.
 3. Tunggu sampai tertulis **Terhubung** (di komputer, **Anda sudah terhubung**), lalu buka situs Anda.
 
-**[Cara menghubungkan, langkah demi langkah](https://proxyworkbench.com/start/connect.id.html)**<br><sub>Tombol yang sama di ponsel Android. Rekaman asli versi 4.1.1 di Android, pencarian dipersingkat.</sub>
+**[Cara menghubungkan, langkah demi langkah](https://proxyworkbench.com/start/connect.id.html)**<br><sub>Tombol yang sama di ponsel Android. Aplikasi asli dengan data contoh.</sub>
 
 <a id="free-proxies"></a>
 
@@ -148,7 +148,7 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>Semua yang bisa dilakukan aplikasi</h2>
 
-<a href="https://proxyworkbench.com/features.id.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="See which popular sites open right now, Pilih negara mana saja dari daftar server gratis, Periksa kecepatan, daftar blokir, dan apakah alamat asli Anda terlihat" width="100%"></picture></a><br><sub>Data contoh.</sub>
+<a href="https://proxyworkbench.com/features.id.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="Lihat situs populer yang terbuka saat ini, Pilih negara mana saja dari daftar server gratis, Periksa kecepatan, daftar blokir, dan apakah alamat asli Anda terlihat" width="100%"></picture></a><br><sub>Data contoh.</sub>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Fitur utama</b>&nbsp;·&nbsp;26</summary>
@@ -159,22 +159,22 @@ Linux · `sha256sum 'FILE'`
 | Pilih negara mana saja dari daftar server gratis | ✓ | ✓ |
 | Periksa kecepatan, daftar blokir, dan apakah alamat asli Anda terlihat | ✓ | ✓ |
 | Terhubung lewat proxy Anda sendiri | ✓ | ✓ |
-| Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
+| Terhubung dengan file OpenVPN atau WireGuard | ✓ | ✓ |
 | Temukan alamat yang diterima layanan AI | ✓ | ✓ |
 | Cari proxy gratis berdasarkan negara, lalu hubungkan lewat salah satunya | ✓ | ✓ |
-| See which popular sites open right now | ✓ | ✓ |
+| Lihat situs populer yang terbuka saat ini | ✓ | ✓ |
 | Cari tahu mengapa situs tidak terbuka | ✓ | ✓ |
 | Biarkan bank dan aplikasi lain di luar VPN | ✓ | ✓ |
 | Terhubung hanya lewat server yang dapat membuka situs pilihan Anda | ✓ | ✓ |
 | Dua server berurutan: tidak ada yang tahu alamat Anda sekaligus situs yang Anda buka | ✓ | ✓ |
 | Putuskan koneksi dari server orang lain yang memalsukan situs | ✓ | ✓ |
 | Blokir iklan dan pelacak | ✓ | ✓ |
-| Take a server that suits video, calls or games | ✓ | ✓ |
+| Pilih server yang cocok untuk video, panggilan, atau gim | ✓ | ✓ |
 | Cari tahu apakah panggilan dan gim dapat terhubung | ✓ | ✓ |
 | Simpan server yang berfungsi sebagai cadangan untuk jaringan yang hanya membuka sedikit situs | ✓ | ✓ |
 | Bagikan aplikasi tanpa internet | ✓ | ✓ |
 | Terhubung kembali setelah perangkat dinyalakan ulang | ✓ | ✓ |
-| Pause the VPN, it comes back by itself | ✓ | ✓ |
+| Jeda VPN, nanti aktif lagi sendiri | ✓ | ✓ |
 | Hubungkan konsol gim atau TV | ✓ | ✓ |
 | Aplikasi kami di Android TV, Google TV, dan Fire TV | – | ✓ |
 | Gunakan Telegram lagi tanpa server VPN | ✓ | – |
@@ -191,11 +191,11 @@ Linux · `sha256sum 'FILE'`
 - [Negara](https://proxyworkbench.com/start/choose-country.id.html). Pilih yang tercepat atau negara mana saja dari daftar gratis. Aplikasi mencari server di sana dan memeriksa apakah situs benar-benar melihat negara tersebut.
 - [Kecualikan negara](../vpn/internet-connection.md)<sup>EN</sup>. Pilih negara yang tidak ingin Anda gunakan, misalnya negara Anda sendiri.
 - [Kecepatan dan kebersihan alamat](https://proxyworkbench.com/start/check-connection.id.html). Satu tombol menampilkan kecepatan, bagaimana situs melihat alamat Anda, dan apakah ada koneksi yang melewati VPN.
-- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
-- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
-- [Pause](https://proxyworkbench.com/start/connect.id.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
+- [Yang terbuka sekarang](../vpn/site-fit.md)<sup>EN</sup>. Satu tombol memeriksa situs populer, layanan AI, dan situs Anda sendiri. Untuk situs yang tertutup, aplikasi menyebutkan penyebabnya lalu mencari server lain.
+- [Untuk apa](../vpn/test-call.md)<sup>EN</sup>. Video, panggilan, gim, atau AI: aplikasi membandingkan beberapa server dan memilih yang sesuai. Uji panggilan menunjukkan apakah suara lewat.
+- [Jeda](https://proxyworkbench.com/start/connect.id.html). Selama 5, 15, atau 60 menit, atau matikan VPN dalam satu jam. Di Windows, Mac, dan Linux, ikon di dekat jam melakukan hal yang sama.
 - [Proxy Anda sendiri](https://proxyworkbench.com/start/own-proxy.id.html). Tempelkan baris dari penjual, lalu tekan **Periksa dan hubungkan**.
-- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.id.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
+- [File VPN Anda](https://proxyworkbench.com/start/i-have-a-key.id.html). OpenVPN (.ovpn), WireGuard, dan AmneziaWG (.conf): pilih file, periksa server, lalu hubungkan.
 - [Jika server berhenti berfungsi](https://proxyworkbench.com/start/connect.id.html), aplikasi beralih ke server berikutnya yang berfungsi. Jika server milik Anda tidak ada yang merespons, aplikasi akan bertanya sebelum memakai server milik orang lain.
 - [Seluruh komputer atau browser](https://proxyworkbench.com/start/whole-computer.id.html). Satu tombol mengarahkan semua aplikasi lewat VPN. Jika dimatikan, VPN melindungi browser dan sebagian besar aplikasi.
 - [Konsol, TV, dan router](https://proxyworkbench.com/start/tv-console-router.id.html). Bagikan dari ponsel atau komputer ke PlayStation dan Switch; Xbox lewat hotspot Windows atau kabel; Apple TV, Samsung, dan LG lewat router, pencerminan layar, atau HDMI.
@@ -210,7 +210,7 @@ Linux · `sha256sum 'FILE'`
 - [Perlindungan ganda](../vpn/double-protection.md)<sup>EN</sup>. Koneksi melewati dua server di dua negara: tidak ada pihak di antaranya yang tahu alamat Anda sekaligus situs yang Anda buka. Koneksi menjadi lebih lambat.
 - [Tetap offline jika koneksi terputus](https://proxyworkbench.com/start/whole-computer.id.html). Awalnya nonaktif. Jika diaktifkan, situs di browser menunggu VPN tersambung dan tidak terbuka tanpa perlindungan. Untuk semua aplikasi, aktifkan juga **Seluruh komputer**.
 - [Pemberitahuan saat koneksi terputus](../vpn/internet-connection.md)<sup>EN</sup>, termasuk ketika halaman ditutup.
-- [Terhubung kembali setelah komputer dinyalakan ulang](https://proxyworkbench.com/start/connect.id.html) jika Anda mencentang **Hubungkan saat komputer menyala**. Jika **Seluruh komputer** aktif, tekan **Hubungkan** sendiri: sistem akan meminta izin setiap kali.
+- [Terhubung kembali setelah komputer dinyalakan ulang](https://proxyworkbench.com/start/connect.id.html) jika Anda mencentang **Hubungkan saat komputer menyala**. Jika **Seluruh komputer** aktif, izinkan sekali, atau tekan **Hubungkan** sendiri setiap kali.
 - [Telegram](https://proxyworkbench.com/start/telegram.id.html). Pesan dapat digunakan lagi tanpa server dan tanpa akun di layanan lain.
 - [Mengapa situs tidak terbuka](https://proxyworkbench.com/start/site-does-not-open.id.html). Masukkan alamatnya untuk mengetahui penyebabnya dengan kata-kata sederhana dan melihat tombol yang dapat membantu.
 - [Ekstensi browser](https://proxyworkbench.com/start/extension.id.html). Satu tombol untuk Chrome, Edge, Brave, Opera, atau Firefox tanpa memasang aplikasi. Arsipnya ada di situs (di Firefox, muat ulang setiap kali browser dimulai ulang).
@@ -247,7 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [Perlindungan ganda](../vpn/double-protection.md)<sup>EN</sup>. Koneksi melewati dua server di dua negara: server pertama mengetahui alamat Anda, tetapi tidak tahu situs yang Anda buka; server kedua tahu situsnya, tetapi tidak tahu alamat Anda.
 - [Perlindungan dari server orang asing](../vpn/strangers-servers.md)<sup>EN</sup>. Saat Anda terhubung, aplikasi terus memeriksa sertifikat situs terkenal dan memutus koneksi dari server yang memalsukannya.
 - [Situs tidak terbuka?](https://proxyworkbench.com/start/site-does-not-open.id.html) Ponsel akan mencari penyebabnya sendiri.
-- [Share a closed site](https://proxyworkbench.com/start/phone-android.id.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
+- [Bagikan situs yang tertutup](https://proxyworkbench.com/start/phone-android.id.html). Ketuk “Bagikan” di browser lalu pilih Workbench VPN: aplikasi mencari penyebabnya atau server yang dapat membukanya.
 - [Apakah semuanya baik-baik saja](https://proxyworkbench.com/start/it-does-not-work.id.html). Sekali tekan, aplikasi memeriksa ponsel, jaringan, dan aplikasi, menunjukkan apa yang perlu diperbaiki lebih dulu, lalu menyalin laporan tanpa data pribadi.
 - [Jaringan tertutup](https://proxyworkbench.com/start/allowed-sites-only.id.html). Aplikasi mengetahui saat jaringan hanya membuka situs yang disetujui dan menyimpan hingga 100 server sebagai cadangan untuk hari itu.
 - [Situs yang harus terbuka](../phone/phone-extras.md)<sup>EN</sup>. Sebutkan hingga empat situs. Aplikasi hanya memakai server yang dapat membuka semuanya.

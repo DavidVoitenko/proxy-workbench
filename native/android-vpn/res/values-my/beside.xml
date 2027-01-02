@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">VPN စနစ်ထည့်သွင်းရန် QR ကုဒ်</string>
     <string name="beside_address">လိပ်စာ</string>
     <string name="beside_port">ပို့တ်</string>
+    <string name="beside_pac">အလိုအလျောက် ပြင်ဆင်မှု (PAC)</string>
     <string name="beside_copy_hint">ကူးယူရန် နှိပ်ပါ</string>
     <string name="beside_steps_title">ကင်မရာမပါသော စက်တွင်</string>
     <string name="beside_step_one">ကွန်ရက်ဆက်တင်များကို ဖွင့်ပြီး တူညီသော Wi-Fi သို့မဟုတ် ဟော့စပေါ့ကို ချိတ်ဆက်ပါ။</string>
@@ -39,6 +40,6 @@
     <string name="beside_short_on">ဖွင့် · %1$s</string>
     <string name="beside_short_ask">စက်အသစ်</string>
     <string name="beside_err_no_server">ဆာဗာမှတစ်ဆင့် အရင်ချိတ်ဆက်ပါ။</string>
-    <string name="beside_err_no_wifi">ဒေသတွင်း Wi-Fi သို့မဟုတ် ဟော့စပေါ့လိပ်စာ မတွေ့ပါ။</string>
-    <string name="beside_err_port">ဒေသတွင်း ပို့တ်ကို ဖွင့်၍မရပါ။ ထပ်စမ်းကြည့်ပါ။</string>
+    <string name="beside_err_no_wifi">ဖုန်းသည် Wi-Fi နှင့် မချိတ်ထားသလို ဟော့စပေါ့လည်း ပိတ်ထားသည်။ တစ်ခုခုကို ဖွင့်ပြီး ထပ်စမ်းပါ။</string>
+    <string name="beside_err_port">မျှဝေမှုကို စတင်၍မရပါ။ ထပ်စမ်းကြည့်ပါ သို့မဟုတ် အင်တာနက်မျှဝေသော အခြားအက်ပ်များကို ပိတ်ပါ။</string>
 </resources>

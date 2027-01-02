@@ -26,4 +26,5 @@
     <string name="games_honest_ping">VPN से पिंग आम तौर पर कम नहीं होता। गेम या उसके सर्वर ब्लॉक हों, तो VPN मदद करता है।</string>
     <string name="games_honest_own">मुफ़्त सर्वर अक्सर बदलते हैं। लंबे समय खेलने के लिए अपना सर्वर ज़्यादा भरोसेमंद है।</string>
     <string name="games_own_hint">लंबे समय तक गेम खेलने के लिए ज़्यादा भरोसेमंद</string>
+    <string name="games_shows_address">बाकी सभी ऐप सीधे इंटरनेट पर जाएँगे और साइटों को आपका असली पता दिखेगा। VPN सिर्फ़ गेम के लिए रखें?</string>
 </resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">Для якого пристрою?</string>
+    <string name="give_phone">Телефон або планшет</string>
+    <string name="give_box">Телевізор, приставка або старий телефон</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">Тут є лише файл для таких самих пристроїв. Інший займає приблизно %1$s. Він завантажиться один раз і залишиться тут до наступної версії.</string>
+    <string name="give_other_get">Завантажити файл</string>
+    <string name="give_other_offline">Зараз немає інтернету. Передати можна лише файл, який уже є: «%1$s».</string>
+    <string name="give_other_full">Для файлу потрібно %1$s вільного місця на цьому пристрої.</string>
+    <string name="give_space">На іншому пристрої потрібно приблизно %1$s вільного місця.</string>
+    <string name="page_app_other">Беріть цей файл, лише якщо Android пише, що перший не підходить або не читається.</string>
+    <string name="page_app_space">Потрібно приблизно %1$s вільного місця.</string>
+    <string name="help_tree">Допомога за три запитання</string>
+    <string name="help_tree_hint">Працює без інтернету</string>
+    <string name="help_tree_guide">Інструкція відкриється лише з інтернетом.</string>
+    <string name="home_network_closed">Android закрив цьому застосунку доступ до пристроїв у вашій мережі Wi-Fi. Відкрийте налаштування застосунку, потім «Дозволи» → «Пристрої поблизу» → «Дозволити». VPN працює й без цього.</string>
+</resources>

@@ -78,6 +78,6 @@
     <string name="check_state_closed">مغلق، لا يمر شيء</string>
     <string name="check_state_visible">ظاهر</string>
     <string name="check_asked">سأل التطبيق Cloudflare أو CacheFly عن السرعة، وسأل proxycheck.io وIPQuery وTor Project وثلاث قوائم حظر عن عنوان الخادم. لا يُرسل إلينا أي شيء.</string>
-    <string name="check_title">السرعة والعنوان</string>
+    <string name="check_title">السرعة والنظافة</string>
     <string name="check_clean_listed">مدرج في قائمة حظر</string>
 </resources>

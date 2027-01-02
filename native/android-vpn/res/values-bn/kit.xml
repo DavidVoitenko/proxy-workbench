@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">এই ফাইলটি নির্মাতাদের কাছ থেকে এসেছে</string>
+    <string name="kit_whole">ভ্রমণ কিটটি অক্ষত আছে</string>
+    <string name="kit_servers">%1$s, সংগ্রহ %2$s</string>
+    <string name="kit_servers_old">এই ফাইলের সার্ভারগুলো তিন দিনের বেশি পুরোনো। বেশিরভাগই আর কাজ করে না, তাই এগুলো যোগ করা হয়নি।</string>
+    <string name="kit_clock">ফোনের তারিখ এই সার্ভারগুলো সংগ্রহের দিনের চেয়ে আগের। ঘড়ি ঠিক করে ফাইলটি আবার খুলুন।</string>
+    <string name="kit_withdrawn">নির্মাতারা এই সংস্করণটি ফিরিয়ে নিয়েছেন। এটি ইনস্টল করবেন না।</string>
+    <string name="kit_computers">কম্পিউটারের জন্য ইনস্টলার। সেখানে এই ফাইলটি একই অ্যাপে খুলুন।</string>
+    <string name="kit_foreign">এই ফাইলটি নির্মাতাদের নয়, অথবা কেউ এটি বদলেছে। এখান থেকে কিছুই নেওয়া হয়নি।</string>
+</resources>

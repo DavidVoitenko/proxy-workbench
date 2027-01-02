@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">کس آلے کے لیے؟</string>
+    <string name="give_phone">فون یا ٹیبلٹ</string>
+    <string name="give_box">ٹی وی، ٹی وی باکس یا پرانا فون</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">اس آلے پر صرف اپنی قسم کی فائل ہے۔ دوسری فائل تقریباً %1$s کی ہے۔ یہ ایک بار ڈاؤن لوڈ ہوتی ہے اور اگلے ورژن تک یہاں رہتی ہے۔</string>
+    <string name="give_other_get">فائل ڈاؤن لوڈ کریں</string>
+    <string name="give_other_offline">ابھی انٹرنیٹ نہیں ہے۔ آپ صرف وہی فائل دے سکتے ہیں جو پہلے سے یہاں ہے: “%1$s”۔</string>
+    <string name="give_other_full">اس آلے پر فائل کے لیے %1$s خالی جگہ درکار ہے۔</string>
+    <string name="give_space">دوسرے آلے پر تقریباً %1$s خالی جگہ چاہیے۔</string>
+    <string name="page_app_other">یہ فائل صرف تب لیں جب Android کہے کہ پہلی فائل مناسب نہیں یا پڑھی نہیں جا رہی۔</string>
+    <string name="page_app_space">اس کے لیے تقریباً %1$s خالی جگہ چاہیے۔</string>
+    <string name="help_tree">تین سوالوں میں مدد</string>
+    <string name="help_tree_hint">انٹرنیٹ کے بغیر کام کرتی ہے</string>
+    <string name="help_tree_guide">ہدایات صرف انٹرنیٹ کے ساتھ کھلتی ہیں۔</string>
+    <string name="home_network_closed">Android اس ایپ کو آپ کے Wi-Fi کے آلات تک رسائی نہیں دیتا۔ ایپ کی ترتیبات کھولیں، پھر اجازتیں → قریبی آلات → اجازت دیں۔ VPN اس کے بغیر بھی چلتا ہے۔</string>
+</resources>

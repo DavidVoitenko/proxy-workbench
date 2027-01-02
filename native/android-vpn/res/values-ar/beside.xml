@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">رمز QR لإعداد VPN</string>
     <string name="beside_address">العنوان</string>
     <string name="beside_port">المنفذ</string>
+    <string name="beside_pac">الإعداد التلقائي (PAC)</string>
     <string name="beside_copy_hint">اضغط للنسخ</string>
     <string name="beside_steps_title">على جهاز بلا كاميرا</string>
     <string name="beside_step_one">افتح إعدادات الشبكة واتصل بشبكة Wi-Fi نفسها أو بنقطة الاتصال.</string>
@@ -39,6 +40,6 @@
     <string name="beside_short_on">يعمل · %1$s</string>
     <string name="beside_short_ask">جهاز جديد</string>
     <string name="beside_err_no_server">اتصل عبر خادم أولًا.</string>
-    <string name="beside_err_no_wifi">لم يُعثر على عنوان محلي لـ Wi-Fi أو نقطة الاتصال.</string>
-    <string name="beside_err_port">تعذر فتح منفذ محلي. حاول مجددًا.</string>
+    <string name="beside_err_no_wifi">الهاتف غير متصل بـ Wi-Fi، ونقطة الاتصال متوقفة. شغّل إحداهما وحاول مجددًا.</string>
+    <string name="beside_err_port">تعذّر بدء المشاركة. حاول مجددًا، أو أغلق التطبيقات الأخرى التي تشارك الإنترنت.</string>
 </resources>

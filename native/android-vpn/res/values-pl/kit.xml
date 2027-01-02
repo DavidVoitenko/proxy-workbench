@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">Ten plik pochodzi od twórców</string>
+    <string name="kit_whole">Zestaw podróżny jest kompletny</string>
+    <string name="kit_servers">%1$s, zebrane %2$s</string>
+    <string name="kit_servers_old">Serwery w tym pliku mają ponad trzy dni. Większość już nie działa, więc nie zostaną dodane.</string>
+    <string name="kit_clock">Data na telefonie jest wcześniejsza niż dzień zebrania tych serwerów. Ustaw zegar i otwórz plik ponownie.</string>
+    <string name="kit_withdrawn">Twórcy wycofali tę wersję. Nie instaluj jej.</string>
+    <string name="kit_computers">Instalatory dla komputerów. Otwórz ten plik na komputerze w tym samym programie.</string>
+    <string name="kit_foreign">Ten plik nie pochodzi od twórców albo ktoś go zmienił. Niczego z niego nie użyto.</string>
+</resources>

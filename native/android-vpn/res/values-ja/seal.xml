@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">以前のWARP登録は直接行われたため、Cloudflareにはあなたのアドレスと登録情報が伝わっています。登録を削除し、サーバー経由でやり直してください。</string>
     <string name="seal_reregister">サーバー経由で登録し直す</string>
     <string name="seal_reregistered">サーバー経由で新しい登録を作成しました。</string>
-    <string name="seal_reregister_fail">現在、サーバー経由で登録できません。後でもう一度お試しください。</string>
+    <string name="seal_reregister_fail">サーバー経由で登録できませんでした。VPN がオンで動作していることを確認し、後でもう一度お試しください。</string>
     <string name="seal_all_sites">秘匿保護ではすべてのサイトがVPNを経由します。ブロックされたサイトだけを経由させるには、先に「標準」を選んでください。</string>
     <string name="seal_only_sealed">秘匿保護では、サーバーの先にCloudflareがある経路だけを使います。先に「標準」を選んでください。</string>
     <string name="seal_games">秘匿保護がオンの間は使えません。</string>

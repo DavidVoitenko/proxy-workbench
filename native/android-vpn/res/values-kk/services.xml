@@ -6,6 +6,6 @@
     <string name="service_country">бұл мекенжайдың елінде қолжетімсіз</string>
     <string name="service_refused">бұл мекенжайды қабылдамайды</string>
     <string name="service_silent">жауап бермейді</string>
-    <string name="trouble_services_silent">Таңдаған қызметтеріңіз жұмыс істейтін сервер табылмады</string>
+    <string name="trouble_services_silent">Таңдалған қызметтердің бәрімен істейтін сервер жоқ. «Басқа жолдар» ішінде «Кез келген серверді қолдану» түймесін басыңыз не кейінірек көріңіз.</string>
     <string name="help_any_server">Кез келген серверді қолдану</string>
 </resources>

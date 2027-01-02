@@ -149,14 +149,14 @@ public final class OtherDeviceTest {
         String commit = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
         String place = "\"github_raw\":\"" + commit + "\"";
         String rawUrl = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/" + commit + "/v" + VERSION + "/" + name;
-        List<Updates.Mirror> places = Arrays.asList(Updates.GITHUB, Updates.GITHUB_RAW, Updates.JSDELIVR, Updates.PROXYWORKBENCH);
+        List<Updates.Mirror> places = Arrays.asList(Updates.GITHUB, Updates.GITHUB_RAW, Updates.JSDELIVR);
         KeyPair pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
         byte[] encoded = pair.getPublic().getEncoded();
         byte[] pub = Arrays.copyOfRange(encoded, encoded.length - 32, encoded.length);
         StringBuilder pubHex = new StringBuilder();
         for (byte b : pub) pubHex.append(String.format("%02x", b));
-        String[] savedKeys = Signed.keys;
-        Signed.keys = new String[]{pubHex.toString()};
+        String[] savedKeys = SpareNote.keys;
+        SpareNote.keys = new String[]{pubHex.toString()};
         try {
             // 1. Valid signed note on github_raw fetches from the commit folder.
             Web web = new Web();
@@ -193,7 +193,7 @@ public final class OtherDeviceTest {
             web.pages.put(rawUrl, stranger);
             expect(refused(folder, web, places).equals("unverified"), "Stranger APK on spare place");
         } finally {
-            Signed.keys = savedKeys;
+            SpareNote.keys = savedKeys;
         }
     }
 }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">Dla jakiego urządzenia?</string>
+    <string name="give_phone">Telefon lub tablet</string>
+    <string name="give_box">Telewizor, przystawka lub stary telefon</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">Jest tu tylko plik dla tego typu urządzeń. Drugi zajmuje około %1$s. Pobierze się raz i zostanie tu do kolejnej wersji.</string>
+    <string name="give_other_get">Pobierz plik</string>
+    <string name="give_other_offline">Brak internetu. Możesz przekazać tylko plik, który już tu jest: „%1$s”.</string>
+    <string name="give_other_full">Plik potrzebuje %1$s wolnego miejsca na tym urządzeniu.</string>
+    <string name="give_space">Drugie urządzenie potrzebuje około %1$s wolnego miejsca.</string>
+    <string name="page_app_other">Wybierz ten plik tylko wtedy, gdy Android pokaże, że pierwszy nie pasuje lub nie daje się odczytać.</string>
+    <string name="page_app_space">Potrzeba około %1$s wolnego miejsca.</string>
+    <string name="help_tree">Pomoc w trzech pytaniach</string>
+    <string name="help_tree_hint">Działa bez internetu</string>
+    <string name="help_tree_guide">Instrukcja otworzy się tylko z internetem.</string>
+    <string name="home_network_closed">Android blokuje tej aplikacji dostęp do urządzeń w Twojej sieci Wi-Fi. Otwórz ustawienia aplikacji, potem „Uprawnienia” → „Urządzenia w pobliżu” → „Zezwalaj”. VPN działa też bez tego.</string>
+</resources>

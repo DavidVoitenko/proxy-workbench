@@ -78,6 +78,6 @@
     <string name="check_state_closed">zablokowany, nic nie wychodzi</string>
     <string name="check_state_visible">widoczny</string>
     <string name="check_asked">Aplikacja zapytała Cloudflare lub CacheFly o szybkość, a proxycheck.io, IPQuery, The Tor Project i trzy czarne listy o adres serwera. Do nas nic nie jest wysyłane.</string>
-    <string name="check_title">Szybkość i adres</string>
+    <string name="check_title">Szybkość i czystość</string>
     <string name="check_clean_listed">Na czarnej liście</string>
 </resources>

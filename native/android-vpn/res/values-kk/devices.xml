@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">Қай құрылғыға арналған?</string>
+    <string name="give_phone">Телефон не планшет</string>
+    <string name="give_box">Теледидар, приставка не ескі телефон</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">Бұл құрылғыда тек өз түріне арналған файл бар. Басқасы шамамен %1$s алады. Ол бір рет жүктеліп, келесі нұсқаға дейін осында қалады.</string>
+    <string name="give_other_get">Файлды жүктеп алу</string>
+    <string name="give_other_offline">Қазір интернет жоқ. Тек осында бар файлды беруге болады: «%1$s».</string>
+    <string name="give_other_full">Бұл файлға осы құрылғыда %1$s бос орын керек.</string>
+    <string name="give_space">Басқа құрылғыда шамамен %1$s бос орын керек.</string>
+    <string name="page_app_other">Бұл файлды тек Android біріншісі жарамайды не оқылмайды дегенде ғана алыңыз.</string>
+    <string name="page_app_space">Шамамен %1$s бос орын керек.</string>
+    <string name="help_tree">Үш сұрақпен көмек</string>
+    <string name="help_tree_hint">Интернетсіз жұмыс істейді</string>
+    <string name="help_tree_guide">Нұсқаулық тек интернет болғанда ашылады.</string>
+    <string name="home_network_closed">Android бұл қолданбаның Wi-Fi-дағы құрылғыларға қосылуын жауып тұр. Қолданба баптауларын ашып, «Рұқсаттар» → «Жақын маңдағы құрылғылар» → «Рұқсат ету» тармағын таңдаңыз. VPN онсыз да жұмыс істейді.</string>
+</resources>

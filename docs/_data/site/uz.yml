@@ -105,7 +105,7 @@ open:
   ways:
     heading: "Sizga mos holat"
     tv_title: "Televizor, pristavka yoki router"
-    tv_text: "Android TV, Google TV va Fire TV’da ilova to‘g‘ridan-to‘g‘ri televizorga o‘rnatiladi va pult bilan boshqariladi. PlayStation va Switch’ga VPN’ni telefon yoki kompyuterdan ulashishingiz mumkin; Xbox uchun Windows kirish nuqtasi yoki kabel kerak; Apple TV, Samsung va LG uchun — router, ekranni uzatish yoki HDMI kabeli."
+    tv_text: "Android TV, Google TV va Fire TV’da ilova to‘g‘ridan-to‘g‘ri televizorga o‘rnatiladi va pult bilan boshqariladi. PlayStation va Switch’ga VPN’ni telefon yoki kompyuterdan ulashishingiz mumkin; Xbox uchun Windows kirish nuqtasi yoki kabel kerak; tvOS 17 o‘rnatilgan Apple TV’da VPN’ni bepul sing-box va iPhone yoki iPad orqali yoqing; Samsung va LG uchun router, ekranni uzatish yoki HDMI kabelidan foydalaning."
     tv_cta_android: "Android TV qo‘llanmasi"
     tv_cta_other: "TV, pristavka yoki router"
     items:
@@ -339,7 +339,7 @@ download:
     appimage_arm: "ARM64 uchun AppImage"
     wheel: "Python paketi"
     packages_text: "Debian, Ubuntu, Mint va Kali uchun .deb faylini, Fedora va openSUSE uchun .rpm faylini oling. Ikki marta bosib oching: ilova menyuda paydo bo‘ladi va boshqa ilovalar kabi o‘chiriladi."
-    wheel_text: "Paket uchun Python 3.11 yoki yangiroq kerak. Uni virtual muhitga o‘rnating, so‘ng `proxy-workbench` ni ishga tushiring."
+    wheel_text: ".whl paketi uchun Python 3.11 yoki yangiroq kerak. Uni virtual muhitga o‘rnating, so‘ng `proxy-workbench` ni ishga tushiring."
     setup: "O‘rnatish buyruqlari"
     setup_path: manual
     setup_anchor: install

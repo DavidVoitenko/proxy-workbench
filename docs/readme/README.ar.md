@@ -34,7 +34,7 @@
 
 </td></tr></table>
 
-<b>الجديد في الإصدار 4.8</b><br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> ·‏ [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.ar.html) ·‏ [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.ar.html) ·‏ [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> ·‏ [A closed site on your phone](https://proxyworkbench.com/start/phone-android.ar.html) ·‏ [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.ar.html) ·‏ [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.ar.html) ·‏ [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.ar.html) ·‏ [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.ar.html) ·‏ ‏[All changes](../../CHANGELOG.md)
+<b>الجديد في الإصدار 4.8</b><br>[ما يفتح الآن](../vpn/site-fit.md)<sup>EN</sup> ·‏ [إيقاف مؤقت وأيقونة بجانب الساعة](https://proxyworkbench.com/start/connect.ar.html) ·‏ [الكمبيوتر كله بإذن واحد](https://proxyworkbench.com/start/whole-computer.ar.html) ·‏ [للفيديو أو المكالمات أو الألعاب](../vpn/test-call.md)<sup>EN</sup> ·‏ [موقع لا يفتح على هاتفك](https://proxyworkbench.com/start/phone-android.ar.html) ·‏ [تلفاز أو جهاز ألعاب عبر هذا الكمبيوتر](https://proxyworkbench.com/start/home-gateway.ar.html) ·‏ [اللعب مع صديق بدعوة واحدة](https://proxyworkbench.com/start/minecraft-with-friend.ar.html) ·‏ [ملف VPN الموجود لديك](https://proxyworkbench.com/start/i-have-a-key.ar.html) ·‏ [إصدار جديد من ذاكرة USB](https://proxyworkbench.com/start/without-internet.ar.html) ·‏ [كل التغييرات](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -48,7 +48,7 @@
 2. اضغط <b>اتصال</b> (على الهاتف اضغط <b>ابدأ</b> أولًا)، ووافق على الخوادم المجانية ثم اسمح بـ VPN.
 3. انتظر حتى يظهر <b>متصل</b> (على الكمبيوتر <b>أنت متصل</b>)، ثم افتح موقعك.
 
-<b>[طريقة الاتصال خطوة بخطوة](https://proxyworkbench.com/start/connect.ar.html)</b><br><sub>الزر نفسه على هاتف Android. تسجيل حقيقي للإصدار 4.1.1 على Android، مع اختصار البحث.</sub>
+<b>[طريقة الاتصال خطوة بخطوة](https://proxyworkbench.com/start/connect.ar.html)</b><br><sub>الزر نفسه على هاتف Android. التطبيق الحقيقي مع بيانات تجريبية.</sub>
 
 <a id="free-proxies"></a>
 
@@ -154,7 +154,7 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>كل ما يقدمه التطبيق</h2>
 
-<a href="https://proxyworkbench.com/features.ar.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="See which popular sites open right now, اختر أي بلد من القوائم المجانية, تحقق من السرعة وقوائم الحظر وما إذا كان عنوانك الحقيقي ظاهرًا" width="100%"></picture></a><br><sub>بيانات تجريبية.</sub>
+<a href="https://proxyworkbench.com/features.ar.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="معرفة المواقع الشائعة التي تفتح الآن, اختر أي بلد من القوائم المجانية, تحقق من السرعة وقوائم الحظر وما إذا كان عنوانك الحقيقي ظاهرًا" width="100%"></picture></a><br><sub>بيانات تجريبية.</sub>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>الميزات الرئيسية</b>&nbsp;·‏&nbsp;26</summary>
@@ -165,22 +165,22 @@ Linux · `sha256sum 'FILE'`
 | اختر أي بلد من القوائم المجانية | ✓ | ✓ |
 | تحقق من السرعة وقوائم الحظر وما إذا كان عنوانك الحقيقي ظاهرًا | ✓ | ✓ |
 | اتصل عبر البروكسي الخاص بك | ✓ | ✓ |
-| ‏Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
+| الاتصال بملف OpenVPN أو WireGuard | ✓ | ✓ |
 | اعثر على عنوان تقبله خدمات الذكاء الاصطناعي | ✓ | ✓ |
 | اعثر على بروكسيات مجانية حسب البلد واتصل بأحدها | ✓ | ✓ |
-| ‏See which popular sites open right now | ✓ | ✓ |
+| معرفة المواقع الشائعة التي تفتح الآن | ✓ | ✓ |
 | اعرف سبب تعذّر فتح موقع | ✓ | ✓ |
 | أبقِ تطبيق البنك والبرامج الأخرى خارج VPN | ✓ | ✓ |
 | اتصل فقط عبر خادم يفتح المواقع التي تحددها | ✓ | ✓ |
 | خادمان: لا يعرف أحدهما عنوانك ومواقعك معًا | ✓ | ✓ |
 | افصل خادمًا غريبًا يزوّر المواقع | ✓ | ✓ |
 | احظر الإعلانات وأدوات التتبع | ✓ | ✓ |
-| ‏Take a server that suits video, calls or games | ✓ | ✓ |
+| اختيار خادم مناسب للفيديو أو المكالمات أو الألعاب | ✓ | ✓ |
 | اعرف إن كانت المكالمات والألعاب تعمل | ✓ | ✓ |
 | احتفظ بخوادم تعمل لاستخدامها على الشبكات التي لا تفتح إلا مواقع قليلة | ✓ | ✓ |
 | انقل التطبيق من دون إنترنت | ✓ | ✓ |
 | أعد الاتصال بعد إعادة التشغيل | ✓ | ✓ |
-| ‏Pause the VPN, it comes back by itself | ✓ | ✓ |
+| إيقاف VPN مؤقتًا ليعود وحده | ✓ | ✓ |
 | صِل جهاز ألعاب أو تلفازًا | ✓ | ✓ |
 | تطبيقنا على Android TV وGoogle TV وFire TV | – | ✓ |
 | أعد Telegram إلى العمل من دون خادم VPN | ✓ | – |
@@ -197,11 +197,11 @@ Linux · `sha256sum 'FILE'`
 - [البلد](https://proxyworkbench.com/start/choose-country.ar.html). الأسرع أو أي بلد من القوائم المجانية: يبحث التطبيق عن خادم هناك ويتحقق من أن المواقع ترى فعلًا ذلك البلد.
 - [استبعاد بلدان](../vpn/internet-connection.md)<sup>EN</sup>. اختر البلدان التي لا تريد الظهور فيها، مثل بلدك.
 - [السرعة ونظافة العنوان](https://proxyworkbench.com/start/check-connection.ar.html). يعرض زر واحد السرعة وكيف ترى المواقع العنوان، وما إذا كان شيء ما يمر خارج VPN.
-- ‏[What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
-- ‏[What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
-- ‏[Pause](https://proxyworkbench.com/start/connect.ar.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
+- [ما يفتح الآن](../vpn/site-fit.md)<sup>EN</sup>. يفحص زر واحد المواقع الشائعة وخدمات الذكاء الاصطناعي ومواقعك الخاصة. وللموقع المغلق يذكر السبب ويبحث عن خادم آخر.
+- [الغرض](../vpn/test-call.md)<sup>EN</sup>. فيديو أو مكالمات أو ألعاب أو ذكاء اصطناعي: يقارن التطبيق عدة خوادم ويأخذ الأنسب. وتُظهر مكالمة تجريبية إن كان الصوت سيصل.
+- [إيقاف مؤقت](https://proxyworkbench.com/start/connect.ar.html). لمدة 5 أو 15 أو 60 دقيقة، أو إيقاف VPN بعد ساعة. وتفعل الأيقونة بجانب الساعة الشيء نفسه على Windows وMac وLinux.
 - [البروكسي الخاص بك](https://proxyworkbench.com/start/own-proxy.ar.html). ألصق السطر الذي أرسله البائع واضغط <b>تحقق واتصل</b>.
-- ‏[Your VPN file](https://proxyworkbench.com/start/i-have-a-key.ar.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
+- [ملف VPN الخاص بك](https://proxyworkbench.com/start/i-have-a-key.ar.html). OpenVPN (.ovpn) وWireGuard وAmneziaWG (.conf): اختر الملف وافحص الخادم ثم اتصل.
 - [عند تعطل خادم](https://proxyworkbench.com/start/connect.ar.html)، ينتقل التطبيق إلى الخادم التالي الذي يعمل. إذا لم يستجب أي من خوادمك، يسألك التطبيق قبل استخدام خادم شخص آخر.
 - [الكمبيوتر كله أو المتصفح](https://proxyworkbench.com/start/whole-computer.ar.html). يجعل مفتاح واحد كل التطبيقات تستخدم VPN. ومن دونه، يعمل VPN للمتصفح ومعظم التطبيقات.
 - [جهاز ألعاب أو تلفاز أو راوتر](https://proxyworkbench.com/start/tv-console-router.ar.html). شارك VPN من الهاتف أو الكمبيوتر إلى PlayStation وSwitch؛ ولـ Xbox عبر نقطة اتصال Windows أو كابل؛ ولـ Apple TV وSamsung وLG عبر الراوتر أو عكس الشاشة أو HDMI.
@@ -216,7 +216,7 @@ Linux · `sha256sum 'FILE'`
 - [حماية مزدوجة](../vpn/double-protection.md)<sup>EN</sup>. خادمان متتاليان في بلدين: لا يعرف أي خادم في المسار عنوانك ومواقعك معًا. الاتصال أبطأ.
 - [البقاء دون إنترنت إذا انقطع الاتصال](https://proxyworkbench.com/start/whole-computer.ar.html). الميزة متوقفة في البداية. عندها تنتظر المواقع في المتصفح اتصال VPN بدلًا من الفتح من دونه. لاستخدامها مع كل التطبيقات، فعّل أيضًا <b>الكمبيوتر كله</b>.
 - [إشعار عند انقطاع الاتصال](../vpn/internet-connection.md)<sup>EN</sup>، حتى عندما تكون الصفحة مغلقة.
-- [إعادة الاتصال بعد إعادة التشغيل](https://proxyworkbench.com/start/connect.ar.html) عند تحديد <b>الاتصال عند تشغيل الكمبيوتر</b>. إذا كان خيار <b>الكمبيوتر كله</b> مفعّلًا، فاضغط <b>اتصال</b> بنفسك، إذ يطلب النظام الإذن في كل مرة.
+- [إعادة الاتصال بعد إعادة التشغيل](https://proxyworkbench.com/start/connect.ar.html) عند تحديد <b>الاتصال عند تشغيل الكمبيوتر</b>. إذا كان خيار <b>الكمبيوتر كله</b> مفعّلًا، فاسمح بذلك مرة واحدة، أو اضغط <b>اتصال</b> بنفسك في كل مرة.
 - ‏[Telegram](https://proxyworkbench.com/start/telegram.ar.html). تعود الرسائل للعمل من دون خادم ومن دون حساب في أي مكان.
 - [سبب تعذّر فتح موقع](https://proxyworkbench.com/start/site-does-not-open.ar.html). اكتب العنوان لتعرف السبب بكلمات واضحة وتحصل على زر قد يساعدك.
 - [إضافة المتصفح](https://proxyworkbench.com/start/extension.ar.html). زر واحد لـ Chrome وEdge وBrave وOpera وFirefox دون تثبيت برامج. الأرشيف موجود على الموقع (وفي Firefox يلزم إعادة تحميلها بعد كل إعادة تشغيل).
@@ -253,7 +253,7 @@ Linux · `sha256sum 'FILE'`
 - [حماية مزدوجة](../vpn/double-protection.md)<sup>EN</sup>. خادمان في بلدين: يعرف الأول عنوانك لا المواقع، والعكس للثاني.
 - [الحماية من خوادم الغرباء](../vpn/strangers-servers.md)<sup>EN</sup>. أثناء الاتصال، يواصل التطبيق التحقق من شهادات المواقع المعروفة ويفصل أي خادم يزوّرها.
 - [هل تعذّر فتح موقع؟](https://proxyworkbench.com/start/site-does-not-open.ar.html) يعثر الهاتف على السبب بنفسه.
-- ‏[Share a closed site](https://proxyworkbench.com/start/phone-android.ar.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
+- [مشاركة موقع لا يفتح](https://proxyworkbench.com/start/phone-android.ar.html). اضغط «مشاركة» في المتصفح واختر Workbench VPN: يبحث التطبيق عن السبب أو عن خادم يفتحه.
 - [هل كل شيء على ما يرام](https://proxyworkbench.com/start/it-does-not-work.ar.html). يفحص الهاتف والشبكة والتطبيق بلمسة واحدة، ويوضح ما ينبغي إصلاحه أولًا، وينسخ تقريرًا بلا بيانات شخصية.
 - [الشبكات المغلقة](https://proxyworkbench.com/start/allowed-sites-only.ar.html). يكتشف متى لا تفتح إلا المواقع المسموح بها، ويحتفظ باحتياط يصل إلى 100 خادم لذلك اليوم.
 - [مواقع يجب أن تفتح](../phone/phone-extras.md)<sup>EN</sup>. حدّد ما يصل إلى أربعة، ولن يستخدم التطبيق إلا خادمًا يفتحها كلها.

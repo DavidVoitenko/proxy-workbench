@@ -26,4 +26,6 @@
     <string name="card_open">GitHub ပေါ်တွင် အရင်းအမြစ်ဖွင့် ကုဒ်</string>
     <string name="card_mine">ယခုသုံးနေသော ကျွန်ုပ်၏ VPN: %1$s</string>
     <string name="card_about">Proxy Workbench: အခမဲ့၊ အရင်းအမြစ်ဖွင့်ထားသော VPN နှင့် ပရောက်စီများ</string>
+    <string name="card_not_saved">ပုံကို မသိမ်းနိုင်ပါ။ နေရာလွတ်ကို စစ်ပြီး ထပ်စမ်းပါ။</string>
+    <string name="card_wait">ပုံ မပြီးသေးပါ။</string>
 </resources>

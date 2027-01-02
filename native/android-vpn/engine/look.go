@@ -451,6 +451,19 @@ func (t *fetchTask) client(dial dialing) *http.Client {
 			if len(via) > 5 || next.URL.Scheme != "https" || next.URL.User != nil {
 				return errRequest
 			}
+			if len(via) > 0 {
+				origHost := strings.ToLower(via[0].URL.Hostname())
+				nextHost := strings.ToLower(next.URL.Hostname())
+				if (origHost == "raw.githubusercontent.com" || origHost == "cdn.jsdelivr.net") && nextHost != origHost {
+					return errRequest
+				}
+			}
+			if ip, err := netip.ParseAddr(next.URL.Hostname()); err == nil {
+				unmapped := ip.Unmap()
+				if !unmapped.IsGlobalUnicast() || unmapped.IsPrivate() {
+					return errRequest
+				}
+			}
 			return nil
 		}}
 }

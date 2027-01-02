@@ -6,6 +6,6 @@
     <string name="service_country">bu adresin ülkesinde kullanılamıyor</string>
     <string name="service_refused">bu adresi kabul etmiyor</string>
     <string name="service_silent">yanıt vermiyor</string>
-    <string name="trouble_services_silent">Seçtiğiniz hizmetlerin çalıştığı bir sunucu bulunamadı</string>
+    <string name="trouble_services_silent">Seçili hizmetlerin tümüyle çalışan sunucu yok. “Diğer yollar” altında “Herhangi bir sunucu olur”a dokunun veya daha sonra deneyin.</string>
     <string name="help_any_server">Herhangi bir sunucu olur</string>
 </resources>

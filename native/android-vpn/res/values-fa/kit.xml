@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">این فایل از سازندگان برنامه است</string>
+    <string name="kit_whole">بستهٔ سفر سالم و کامل است</string>
+    <string name="kit_servers">%1$s، جمع‌آوری‌شده در %2$s</string>
+    <string name="kit_servers_old">سرورهای این فایل قدیمی‌تر از سه روز هستند. بیشترشان دیگر کار نمی‌کنند، پس اضافه نمی‌شوند.</string>
+    <string name="kit_clock">تاریخ این گوشی از روزی که این سرورها جمع‌آوری شده‌اند عقب‌تر است. ساعت را تنظیم کنید و فایل را دوباره باز کنید.</string>
+    <string name="kit_withdrawn">سازندگان این نسخه را پس گرفته‌اند. نصبش نکنید.</string>
+    <string name="kit_computers">فایل‌های نصب برای رایانه‌ها. این فایل را آنجا در همان برنامه باز کنید.</string>
+    <string name="kit_foreign">این فایل از سازندگان نیست یا کسی آن را تغییر داده است. چیزی از آن برداشته نشد.</string>
+</resources>

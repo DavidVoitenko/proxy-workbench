@@ -26,4 +26,6 @@
     <string name="card_open">GitHub’da açık kaynak kodu</string>
     <string name="card_mine">Şu anki VPN’im: %1$s</string>
     <string name="card_about">Proxy Workbench: ücretsiz, açık kaynaklı VPN ve proxy’ler</string>
+    <string name="card_not_saved">Görsel kaydedilemedi. Boş alanı kontrol edip yeniden deneyin.</string>
+    <string name="card_wait">Görsel henüz hazır değil.</string>
 </resources>
