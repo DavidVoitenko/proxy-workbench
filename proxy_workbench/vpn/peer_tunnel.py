@@ -506,9 +506,10 @@ class PortGate:
             writer.write(b'OK')
             await writer.drain()
 
+            moved = [time.monotonic()]
             async with asyncio.TaskGroup() as group:
-                group.create_task(self._pump(reader, remote_writer))
-                group.create_task(self._pump(remote_reader, writer))
+                group.create_task(self._pump(reader, remote_writer, moved))
+                group.create_task(self._pump(remote_reader, writer, moved))
         except* (asyncio.CancelledError, OSError, EOFError, ValueError, UnicodeDecodeError, TimeoutError, asyncio.IncompleteReadError):
             pass
         finally:
@@ -528,9 +529,18 @@ class PortGate:
                 writer.close()
 
     @staticmethod
-    async def _pump(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    async def _pump(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, moved: list[float]) -> None:
+        """One direction. ``moved`` is shared: while a file goes one way, the other way is silent."""
         while True:
-            data = await asyncio.wait_for(reader.read(_TCP_CHUNK), _TCP_IDLE)
+            limit = asyncio.timeout(_TCP_IDLE)
+            try:
+                async with limit:
+                    data = await reader.read(_TCP_CHUNK)
+            except TimeoutError:
+                if time.monotonic() - moved[0] >= _TCP_IDLE or not limit.expired():  # Or the system gave it up.
+                    raise
+                continue
+            moved[0] = time.monotonic()
             if not data:
                 break
             writer.write(data)
@@ -716,9 +726,10 @@ class PeerClientBridge:
                 reply = await remote_reader.readexactly(2)
             if reply != b'OK':
                 return
+            moved = [time.monotonic()]
             async with asyncio.TaskGroup() as group:
-                group.create_task(PortGate._pump(reader, remote_writer))
-                group.create_task(PortGate._pump(remote_reader, writer))
+                group.create_task(PortGate._pump(reader, remote_writer, moved))
+                group.create_task(PortGate._pump(remote_reader, writer, moved))
         except* (asyncio.CancelledError, OSError, EOFError, TimeoutError, asyncio.IncompleteReadError):
             pass
         finally:
