@@ -394,6 +394,7 @@ public final class OpenNodes {
             // A Realm peer supplies UDP destinations after the list has been read. Checking the meeting URL alone
             // cannot keep its packets out of the home network. Only a personally added server may use it.
             if (kind().equals("hysteria2") && options.containsKey("realm-opts")) return false;
+            if (kind().equals("openvpn")) return false; // it holds the key of a person and comes from a file, never from a list
             if (kind().equals("tuic") && options.containsKey("ip") && !remote(options.get("ip"))) return false;
             Map<String, Object> down = copy(copy(options.get("xhttp-opts")).get("download-settings")); // answers may come from there
             return !bare(down) && remote(options.get("server")) && remote(down.getOrDefault("server", options.get("server")));

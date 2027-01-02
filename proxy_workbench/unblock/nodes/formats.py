@@ -71,6 +71,9 @@ class _Found:
             if self.source == 'public' and node.kind == 'ssh' and {'private-key', 'host-key'} & node.options.keys():
                 self.skip(line, 'unsupported_key_file')     # Only the core can check a key, and a bad one stops it.
                 continue
+            if self.source == 'public' and node.kind == 'openvpn':      # It holds the key of a person. A list has none to give.
+                self.skip(line, 'unsupported_type')
+                continue
             if node.key in self._keys:
                 self.skip(line, 'duplicate')
                 continue

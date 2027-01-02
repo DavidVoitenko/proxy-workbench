@@ -718,6 +718,7 @@ public final class OpenNodesTest {
                 "\"type\":\"vmess\",\"uuid\":\"x\",\"cipher\":\"NONE\"",
                 "\"type\":\"vmess\",\"uuid\":\"x\",\"cipher\":\"Zero\"",
                 "\"type\":\"ss\",\"password\":\"x\",\"cipher\":\"PLAIN\"",
+                "\"type\":\"openvpn\",\"ca\":\"x\",\"username\":\"x\"",
                 "\"type\":\"vless\",\"uuid\":\"x\",\"encryption\":\"NONE\""}) {
             String file = "{\"pwbpool\":2,\"nodes\":[{\"server\":\"vpn.example\",\"port\":443," + fields + "}]}";
             expect(OpenNodes.parse(file).nodes.size() == 1);

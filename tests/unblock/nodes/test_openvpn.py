@@ -228,8 +228,10 @@ class Reading(unittest.TestCase):
         found = formats.parse(key)
         self.assertEqual([(node.name, node.kind) for node in found.nodes], [('Home openvpn', 'openvpn')])
         self.assertEqual([skip.code for skip in found.skipped], ['unsupported_type'] * 2)
-        with self.assertRaises(UnblockError):
-            formats.parse(FILE, source='public')
+        for text in (FILE, json.dumps({'proxies': [formats.parse(FILE).nodes[0].outbound()]})):
+            self.assertEqual(len(formats.parse(text).nodes), 1)
+            with self.assertRaises(UnblockError):
+                formats.parse(text, source='public')
 
     def test_dns_of_the_tunnel_goes_through_the_tunnel(self):
         node = formats.parse(FILE).nodes[0]
