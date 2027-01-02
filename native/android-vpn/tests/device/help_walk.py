@@ -182,7 +182,7 @@ def main():
 
         # And an error of the main page. Without a network nothing connects, and the server of a stranger is not even asked about.
         person.tab("Home")
-        person.press(shown("Connect")[0])
+        person.press(remote.plain(TEXTS["connect"]))        # there are two Russian words for "Connect"
         person.press(shown("Without strangers’ servers")[0])
         person.see(help_, seconds=60)
         person.press(help_)
