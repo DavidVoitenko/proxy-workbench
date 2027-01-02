@@ -352,7 +352,7 @@ def known_to(before, later):
     rows = [row for row in before.values() if type(row) is dict]
     like = rows[0] if rows and len(rows) == len(before) else None       # a list of things, such as servers or timetables
     return {name: known_to(before.get(name, like), value) for name, value in later.items()
-            if name in before or like is not None and type(value) is dict}
+            if name in before and not (type(before[name]) is str and type(value) is dict) or like is not None and type(value) is dict}
 
 
 def same_program(place, command):
@@ -414,10 +414,14 @@ def choices(place, new, version, files):
     page = place.start()
     new_choices(page)
     later = person.see(page)
+    if login and SYSTEM == 'linux':                 # As the guide says: each version is a file of its own there.
+        page.post('/api/desktop/action', action='autostart-off')
     place.quit()
     old = published(version, files)
     place.put(old)
     page = place.start()
+    if login and SYSTEM == 'linux':
+        person.icon_and_login(page)
     back = person.see(page)
     place.quit()
     report['lost'] += [f'back in {version}: ' + line for line in person.lost(known_to(before, later), back)]

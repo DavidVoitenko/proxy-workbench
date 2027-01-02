@@ -35,11 +35,11 @@ New functions are off after the update, or wait until you choose them.
 
 ## Go back to an earlier version
 
-1. Turn off automatic updates: **How it works → Updates → Update automatically**. Otherwise the earlier version updates again.
+1. Turn off automatic updates: **How it works → Updates → Update automatically**. Otherwise the earlier version updates again. On Linux, and with a ZIP for Windows, turn off start at login too: it leads to the new file. You can turn it on in the earlier version afterwards.
 2. Quit the app from the menu of its icon near the clock, or with the button in the app.
 3. Download the release that you want from the [releases page](https://github.com/DavidVoitenko/proxy-workbench/releases) and install it in the same way as a new version.
 
-The earlier version opens the same data. It does not show what it does not know, and it does not delete it: when you update again, the choices of the new version are still there. If start at login led to the new file and you have deleted that file, turn it on once more in the earlier version.
+The earlier version opens the same data. It does not show what it does not know, and it does not delete it: when you update again, the choices of the new version are still there.
 
 The copy of your data from before an automatic update is in the `backups` folder inside the [data folder](storage.md). You usually do not need it to go back.
 

@@ -46,6 +46,26 @@ class Person(unittest.TestCase):
         self.assertEqual(person.compare(before, after), [
             '/servers/two: gone, was {"port": 2}', '/connection/mode: "all" -> "blocked"', '/views/0/a: 1 -> 2'])
 
+    def test_what_the_old_version_cannot_know_is_no_loss_on_the_way_back(self):
+        """packaging/upgrade/desktop.py goes back to the old version after every new switch was used."""
+        import desktop
+        before = dict(connection=dict(mode='all'), servers=dict(one=dict(port=1), two=dict(port=2)), pins='cannot be seen: unknown')
+        later = dict(connection=dict(mode='blocked', brand_new=True), pins=dict(a='b'),
+                     servers=dict(one=dict(port=1, mark='x'), two=dict(port=3), three=dict(port=4, mark='y')))
+        known = desktop.known_to(before, later)
+        self.assertEqual(known['connection'], dict(mode='blocked'))
+        self.assertEqual(known['servers'], dict(one=dict(port=1), two=dict(port=3), three=dict(port=4)))
+        back = dict(connection=dict(mode='all'), servers=dict(one=dict(port=1), two=dict(port=3)), pins='cannot be seen: unknown')
+        self.assertEqual(person.lost(known, back), [
+            '/connection/mode: "blocked" -> "all"', '/servers/three: gone, was {"port": 4}'])
+
+    def test_files_and_rows_that_are_gone_have_a_name(self):
+        import desktop
+        before = {'a.json': dict(x=1, y=dict(z=1)), 'b.sqlite3': dict(jobs=3, marks=1), 'c.txt': 'is there'}
+        self.assertEqual(desktop.missing_files(before, before), [])
+        self.assertEqual(desktop.missing_files(before, {'a.json': dict(y={}), 'b.sqlite3': dict(jobs=4)}), [
+            'a.json/x: gone', 'a.json/y/z: gone', 'b.sqlite3/marks: 1 rows, now None', 'c.txt: gone'])
+
     def test_every_choice_is_looked_at_afterwards(self):
         """A choice that nobody looks at could be lost without a word. The folder of 4.7.0 has all that need no key store."""
         import zipfile
