@@ -190,6 +190,15 @@ class OpenLinkPage(unittest.TestCase):
         self.wait_action('start')
         self.assertEqual(self.last('select')['id'], self.service.store.nodes()[0].key[:16])
 
+    def test_the_button_names_a_download_that_it_starts(self):
+        from playwright.sync_api import expect
+        self.stub.state['core'].update(installed=False, download_bytes=25_000_000)
+        link_handler.WAITING.put(LINK, told=True)
+        self.stub.state['tools']['links'] = dict(waiting=link_handler.WAITING.look())
+        self.open('open-link')
+        expect(self.page.locator('#ob-open-link-connect')).to_contain_text('Add and connect')
+        expect(self.page.locator('#ob-open-link-connect')).to_contain_text('MB')
+
     def test_a_link_that_is_gone(self):
         from playwright.sync_api import expect
         self.open('open-link')

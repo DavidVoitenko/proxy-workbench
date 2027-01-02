@@ -32574,6 +32574,7 @@ function createOpenLink(kit) {
   function drawLink() {
     el('open-link-box').hidden = !link;
     el('open-link-servers').replaceChildren(...(link ? servers(list(link.servers), link.count) : []));
+    write(el('open-link-connect'), kit.withSize('openLink.connect')());
   }
   const ask = () => work('open-link', async () => {
     asked = true;
