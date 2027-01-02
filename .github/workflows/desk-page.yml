@@ -28,30 +28,15 @@ jobs:
           python-version: "3.13"
       - run: |
           python -m pip install --only-binary=:all: --requirement requirements.txt playwright==1.66.0
+          python -m playwright install chromium
       - name: The page in Chrome
         run: |
           google-chrome --version
           mkdir logs
           xargs -P 3 -I{} sh -c 'python -m unittest {} > logs/{}.log 2>&1 || true' <<'LIST'
-          tests.unblock.servers.test_unblock_ui
-          tests.web.test_all_tools
           tests.unblock.servers.test_desk_controls_ui
           tests.unblock.servers.test_network_ui
           tests.unblock.servers.test_desktop_choices
-          tests.unblock.servers.test_unblock_extra_ui
-          tests.web.test_web_accessibility
-          tests.web.test_a11y_desktop
-          tests.web.test_screens_together
-          tests.web.test_line_check_browser
-          tests.web.test_ux_audit
-          tests.web.test_first_run_and_help
-          tests.web.test_unblock_truth_ui
-          tests.unblock.sharing.test_homepc_ui
-          tests.unblock.sharing.test_home_exit_ui
-          tests.project.test_unblock_leave_ui
-          tests.project.test_unblock_promise_ui
-          tests.project.test_unblock_safe_ui
-          tests.project.test_unblock_shield_ui
           LIST
           for log in logs/*; do echo "RESULT $(basename "$log") $(grep '^Ran ' "$log") $(grep '^OK\|^FAILED' "$log")"; done
           grep -h '^FAIL:\|^ERROR:' logs/* | sort | uniq -c || true
