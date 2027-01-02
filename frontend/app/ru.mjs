@@ -9667,6 +9667,7 @@ export default {
     'workspace.unblock.homeexit.why.private': "Ваш роутер стоит за ещё одним роутером или модемом провайдера (двойной NAT), и внешний никого не пропускает.",
     'workspace.unblock.homeexit.why.none': "Провайдер не даёт роутеру собственного адреса IPv4.",
     'workspace.unblock.homeexit.why.translated': "Провайдер подменяет адрес вашего роутера по пути.",
+    'workspace.unblock.homeexit.do.meet': "Проще всего способ ниже: через точку встречи не нужно ничего менять ни в роутере, ни у провайдера.",
     'workspace.unblock.homeexit.do.upnp': "Включите UPnP или NAT-PMP в настройках роутера и проверьте ещё раз.",
     'workspace.unblock.homeexit.do.forward': "Или откройте там порт {port} (TCP и UDP) для этого компьютера, {computer}, и отметьте «Порт на роутере открыт вручную».",
     'workspace.unblock.homeexit.do.compare': "Посмотрите там же адрес интернета (WAN). Если это не {address}, провайдер спрятал дом за своим адресом, и открытый порт не поможет.",

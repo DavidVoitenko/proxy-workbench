@@ -9688,6 +9688,7 @@ const messages = {
     'workspace.unblock.homeexit.why.private': "Your router stands behind one more router or the provider’s modem (double NAT), and the outer one lets nobody in.",
     'workspace.unblock.homeexit.why.none': "Your provider gives the router no IPv4 address of its own.",
     'workspace.unblock.homeexit.why.translated': "Your provider replaces the address of your router on the way.",
+    'workspace.unblock.homeexit.do.meet': "The easiest way is right below: through a meeting point you change nothing on the router or at your provider.",
     'workspace.unblock.homeexit.do.upnp': "Turn on UPnP or NAT-PMP on the settings page of the router and check again.",
     'workspace.unblock.homeexit.do.forward': "Or open port {port} (TCP and UDP) there for this computer, {computer}, and tick “I have opened the port on the router myself”.",
     'workspace.unblock.homeexit.do.compare': "Look at the internet address (WAN) on the same page. If it is not {address}, your provider has put the home behind its own address, and an open port will not help.",
@@ -22039,6 +22040,7 @@ const messages = {
     'workspace.unblock.homeexit.why.private': "Ваш роутер стоит за ещё одним роутером или модемом провайдера (двойной NAT), и внешний никого не пропускает.",
     'workspace.unblock.homeexit.why.none': "Провайдер не даёт роутеру собственного адреса IPv4.",
     'workspace.unblock.homeexit.why.translated': "Провайдер подменяет адрес вашего роутера по пути.",
+    'workspace.unblock.homeexit.do.meet': "Проще всего способ ниже: через точку встречи не нужно ничего менять ни в роутере, ни у провайдера.",
     'workspace.unblock.homeexit.do.upnp': "Включите UPnP или NAT-PMP в настройках роутера и проверьте ещё раз.",
     'workspace.unblock.homeexit.do.forward': "Или откройте там порт {port} (TCP и UDP) для этого компьютера, {computer}, и отметьте «Порт на роутере открыт вручную».",
     'workspace.unblock.homeexit.do.compare': "Посмотрите там же адрес интернета (WAN). Если это не {address}, провайдер спрятал дом за своим адресом, и открытый порт не поможет.",
@@ -28702,7 +28704,7 @@ function createMeetingBox({box, action, label, node, button, write, task, run, r
     found = await task(action, fields());
     draw();
     if (found.state === 'ready') await ready?.(found);
-  }));
+  }), 'button primary');
   check.dataset.i18n = 'workspace.unblock.meeting.check';
   actions.append(check);
   box.append(say('strong', '', 'title'), say('p', 'hint', 'how'), facts, own, actions, say('p', 'hint', 'checkHint'), said);
@@ -29156,9 +29158,9 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
   /** What to do about the answer of the check, the most promising first. */
   function advice({state, why, port, computer, address}) {
     if (['ready', 'vpn', 'offline'].includes(state)) return [];
-    if (state === 'by_hand') return [text('do.upnp'), port && computer && text('do.forward', {port, computer}), address && text('do.compare', {address}), text('do.other')].filter(Boolean);
-    if (why === 'private') return [text('do.bridge'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
-    return [text('do.provider'), text('do.other')];
+    if (state === 'by_hand') return [text('do.meet'), text('do.upnp'), port && computer && text('do.forward', {port, computer}), address && text('do.compare', {address}), text('do.other')].filter(Boolean);
+    if (why === 'private') return [text('do.meet'), text('do.bridge'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
+    return [text('do.meet'), text('do.provider'), text('do.other')];
   }
   const byHand = () => !meeting.usable && (found?.state === 'by_hand' || found?.why === 'private' || Boolean(saved?.forwarded));
   /** The port comes first: this is offered when it cannot be opened, and it stays for a home that has gone this way before. */

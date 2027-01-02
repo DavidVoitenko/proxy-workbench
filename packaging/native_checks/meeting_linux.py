@@ -182,6 +182,9 @@ class _Page(http.server.BaseHTTPRequestHandler):
         self.send_response(200)
         self.end_headers()
         self.wfile.write(self.client_address[0].encode())
+        if self.path == '/slow':                # Long enough for the home to see its device: it looks every two seconds.
+            self.wfile.flush()
+            time.sleep(5)
 
     def log_message(self, *args):
         pass
@@ -263,7 +266,7 @@ def home(data, store):
         print(json.dumps(dict(answer, seconds=round(time.monotonic() - begun, 1))), flush=True)
 
 
-def traveller(data, link, seconds):
+def traveller(data, link, seconds, path):
     """The guest's core: how long until the page opens, and who the page thinks he is."""
     from proxy_workbench.unblock.connection.controller import Core, Cores
     from proxy_workbench.unblock.nodes import links
@@ -277,7 +280,7 @@ def traveller(data, link, seconds):
                 'proxies': [node.outbound('Home')], 'rules': ['MATCH,Home']}).encode())
             core.listen(7890)
             while not answer and time.monotonic() - begun < float(seconds):
-                answer = run('curl', '-s', '-m', '12', '-x', 'socks5h://127.0.0.1:7890', 'http://site.example.org/', check=False)
+                answer = run('curl', '-s', '-m', '12', '-x', 'socks5h://127.0.0.1:7890', 'http://site.example.org/' + path, check=False)
                 time.sleep(.2)
         finally:
             core.close()
@@ -330,8 +333,8 @@ class Stage:
         self.home.stdin.flush()
         return json.loads(self.home.stdout.readline())
 
-    def visit(self, link, seconds=40):
-        return json.loads(self.role(AWAY, '--meeting-traveller', self.data, link, seconds).communicate(timeout=seconds + 60)[0])
+    def visit(self, link, seconds=40, path=''):
+        return json.loads(self.role(AWAY, '--meeting-traveller', self.data, link, seconds, path).communicate(timeout=seconds + 60)[0])
 
     def why(self, link):
         return json.loads(self.role(AWAY, '--meeting-why', link).communicate(timeout=60)[0])
@@ -375,6 +378,8 @@ def check(script, data, router):
                     again = stage.visit(laptop['link'], 300)
                     assert again['seen'] == LATER, (name, 'the home was not found at its new address', again, stage.tell('state'))
                     found[name]['after another address'] = again['seconds']
+                    print(name, found[name], flush=True)
+                    assert stage.visit(laptop['link'], path='slow')['seen'] == LATER, name
                     state = stage.tell('state')
                     assert state['outdated'] == [False] and state['away'], state
                     first = laptop

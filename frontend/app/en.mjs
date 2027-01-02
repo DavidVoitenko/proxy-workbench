@@ -9667,6 +9667,7 @@ export default {
     'workspace.unblock.homeexit.why.private': "Your router stands behind one more router or the provider’s modem (double NAT), and the outer one lets nobody in.",
     'workspace.unblock.homeexit.why.none': "Your provider gives the router no IPv4 address of its own.",
     'workspace.unblock.homeexit.why.translated': "Your provider replaces the address of your router on the way.",
+    'workspace.unblock.homeexit.do.meet': "The easiest way is right below: through a meeting point you change nothing on the router or at your provider.",
     'workspace.unblock.homeexit.do.upnp': "Turn on UPnP or NAT-PMP on the settings page of the router and check again.",
     'workspace.unblock.homeexit.do.forward': "Or open port {port} (TCP and UDP) there for this computer, {computer}, and tick “I have opened the port on the router myself”.",
     'workspace.unblock.homeexit.do.compare': "Look at the internet address (WAN) on the same page. If it is not {address}, your provider has put the home behind its own address, and an open port will not help.",

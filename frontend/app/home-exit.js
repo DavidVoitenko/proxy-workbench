@@ -39,9 +39,9 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
   /** What to do about the answer of the check, the most promising first. */
   function advice({state, why, port, computer, address}) {
     if (['ready', 'vpn', 'offline'].includes(state)) return [];
-    if (state === 'by_hand') return [text('do.upnp'), port && computer && text('do.forward', {port, computer}), address && text('do.compare', {address}), text('do.other')].filter(Boolean);
-    if (why === 'private') return [text('do.bridge'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
-    return [text('do.provider'), text('do.other')];
+    if (state === 'by_hand') return [text('do.meet'), text('do.upnp'), port && computer && text('do.forward', {port, computer}), address && text('do.compare', {address}), text('do.other')].filter(Boolean);
+    if (why === 'private') return [text('do.meet'), text('do.bridge'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
+    return [text('do.meet'), text('do.provider'), text('do.other')];
   }
   const byHand = () => !meeting.usable && (found?.state === 'by_hand' || found?.why === 'private' || Boolean(saved?.forwarded));
   /** The port comes first: this is offered when it cannot be opened, and it stays for a home that has gone this way before. */

@@ -26,7 +26,7 @@ function createMeetingBox({box, action, label, node, button, write, task, run, r
     found = await task(action, fields());
     draw();
     if (found.state === 'ready') await ready?.(found);
-  }));
+  }), 'button primary');
   check.dataset.i18n = 'workspace.unblock.meeting.check';
   actions.append(check);
   box.append(say('strong', '', 'title'), say('p', 'hint', 'how'), facts, own, actions, say('p', 'hint', 'checkHint'), said);
