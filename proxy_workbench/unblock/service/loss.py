@@ -70,7 +70,7 @@ def _drain(line, pending, samples, op_got, payload_fn, read_bytes, max_bytes):
                 info = pending.pop(found.transaction, None)
                 if info is not None:
                     sent_at, op_idx = info
-                    ms = max(1, int(round((time.monotonic() - sent_at) * 1000)))
+                    ms = max(1, int(round((time.perf_counter() - sent_at) * 1000)))
                     samples[op_idx].append(ms)
                     op_got[op_idx] += 1
     return read_bytes, False
@@ -86,7 +86,7 @@ def _send_burst(line, relay, ops, count, deadline, interval, tail, max_bytes, pa
         host, number = op_idx[1]
         slot = op_idx[0]
         ident = os.urandom(12)
-        pending[ident] = (time.monotonic(), slot)
+        pending[ident] = (time.perf_counter(), slot)     # The other clock of Windows moves in steps of 16 ms.
         try:
             line.sendto(_frame(host, number, ident), relay)
         except OSError:
@@ -137,7 +137,7 @@ def _drain_one(line, pending, samples, op_got, payload_fn, read_bytes, max_bytes
             info = pending.pop(found.transaction, None)
             if info is not None:
                 sent_at, op_idx = info
-                ms = max(1, int(round((time.monotonic() - sent_at) * 1000)))
+                ms = max(1, int(round((time.perf_counter() - sent_at) * 1000)))
                 samples[op_idx].append(ms)
                 op_got[op_idx] += 1
     return read_bytes, False

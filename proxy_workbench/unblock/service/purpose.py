@@ -202,7 +202,7 @@ def measure_video(proxy_url, *, sources=SPEED_SOURCES, limit_bytes=TASK_VIDEO_BY
 
 
 def _rate(reply, limit, least, end):
-    got, began, broken = 0, time.monotonic(), False
+    got, began, broken = 0, time.perf_counter(), False      # The other clock of Windows moves in steps of 16 ms.
     try:
         for chunk in reply.iter_raw(chunk_size=32 << 10):
             got = min(limit, got + len(chunk))
@@ -210,7 +210,7 @@ def _rate(reply, limit, least, end):
                 break
     except Exception:                       # The time is over, or the server has gone. What has come counts.
         broken = True
-    took = time.monotonic() - began
+    took = time.perf_counter() - began
     if got < least or broken and got < limit and took < .5:
         return 0
     return kilobits(got, took)
