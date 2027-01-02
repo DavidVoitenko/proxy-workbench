@@ -269,7 +269,7 @@ def _told(talk, mode):
 
 def short_check(port, login=None, echoes=None):
     """Twenty questions to a public server, when nobody gets in from outside. The answers say less than a stream."""
-    stats = service_loss.probe_loss(port, echoes=echoes or service_loss.ECHOES, login=login)
+    stats = service_loss.probe_loss(port, echoes=echoes or service_loss.ECHOES, login=login, warm=2.0)
     if stats is None:
         raise UnblockError('connection_failed')         # Not even the local port has taken the question.
     found = dict(mode='short', loss_pct=stats['loss_pct'], delay_ms=None, jitter_ms=None, spread_ms=None,

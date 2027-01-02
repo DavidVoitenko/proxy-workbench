@@ -48,10 +48,10 @@ PORT, SECRET = 8388, 'only-for-this-check'
 #: somebody from outside may begin. `near` answers first, so everybody gets it who wants nothing special.
 SERVERS = dict(
     near=dict(ip='9.9.9.11', rate=1000, delay=2, loss=0, udp=False, opened=True),
-    wide=dict(ip='9.9.9.12', rate=30000, delay=12, loss=5, udp=True, opened=True),
-    calm=dict(ip='9.9.9.13', rate=8000, delay=8, loss=0, udp=True, opened=True),
-    far=dict(ip='9.9.9.14', rate=8000, delay=45, loss=0, udp=True, opened=True),
-    shut=dict(ip='9.9.9.15', rate=8000, delay=20, loss=0, udp=True, opened=False))
+    wide=dict(ip='9.9.9.12', rate=30000, delay=20, loss=5, udp=True, opened=True),
+    calm=dict(ip='9.9.9.13', rate=8000, delay=15, loss=0, udp=True, opened=True),
+    far=dict(ip='9.9.9.14', rate=8000, delay=40, loss=0, udp=True, opened=True),
+    shut=dict(ip='9.9.9.15', rate=8000, delay=30, loss=0, udp=True, opened=False))
 EXPECTED = dict(video='wide', calls='calm', games='calm')
 
 
@@ -128,7 +128,8 @@ def network():
             # Only what travels between the person and this server, so the loss of one direction is the number above.
             chance = '-m', 'statistic', '--mode', 'random', '--probability', str(row['loss'] / 100), '-j', 'DROP'
             rule('INPUT', '-p', 'udp', '--dport', str(PORT), *chance)
-            rule('OUTPUT', '-p', 'udp', '--sport', str(PORT), *chance)
+            # Not where it is sent: a program is told of that, and the core would end the whole talk.
+            run('ip', 'netns', 'exec', ME, 'iptables', '-A', 'INPUT', '-p', 'udp', '-s', row['ip'], '--sport', str(PORT), *chance)
         if not row['opened']:
             # As behind a strict firewall: whoever was not asked first gets nothing in, and no way leads back to itself.
             rule('INPUT', '-i', 'lo', '-p', 'udp', '-j', 'DROP')

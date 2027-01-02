@@ -149,6 +149,11 @@ class PurposeUiTests(unittest.TestCase):
                 self.assertEqual(found.is_visible(), bool(text))
                 self.assertIn(text, found.text_content())
                 self.assertEqual(self.page.locator('#ob-purpose-group [aria-checked="true"]').get_attribute('data-purpose'), row.get('purpose', 'everything'))
+        for lang, width, theme in (('ru', 1280, 'light'), ('ru', 390, 'dark'), ('ar', 390, 'light')):
+            self.show(purpose=dict(purpose='calls'), connected=False, lang=lang, width=width, theme=theme)
+            self.assertEqual(self.page.evaluate("document.querySelector('#ob-purpose-bar').previousElementSibling.id"), 'ob-tile-country')
+            self.page.evaluate("document.querySelector('#ob-purpose-bar').scrollIntoView({block: 'center'})")
+            self.picture(f'{lang}-{width}-{theme}-before')
 
     def test_a_choice_by_mouse_and_by_keys(self):
         self.stub.replies['purpose.apply'] = lambda body: self.stub.job('purpose.apply', lambda: self.stub.state['truth']['purpose'].update(
