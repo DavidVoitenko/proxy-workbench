@@ -776,7 +776,7 @@ for (const source of [{relatedAddress: other}, {candidate: 'candidate:1 1 udp 1 
         self.assertEqual((en_fm['layout'], en_fm['lang'], en_fm['entrance']), ('guide', 'en', 'open'))
         self.assertEqual((ru_fm['layout'], ru_fm['lang'], ru_fm['entrance']), ('guide', 'ru', 'open'))
         self.assertEqual(en_fm['order'], ru_fm['order'])
-        way_ids = ('hiddify', 'karing', 'own-key', 'wifi', 'home-gateway')
+        way_ids = ('sing-box', 'hiddify', 'karing', 'own-key', 'wifi', 'home-gateway')
         for code, path, warn_words in (
             ('en', en_path, ('strangers', 'bank', 'passwords')),
             ('ru', ru_path, ('незнакомые люди', 'банк', 'пароли')),
@@ -828,19 +828,20 @@ for (const source of [{relatedAddress: other}, {candidate: 'candidate:1 1 udp 1 
         web.node_ok(web.js_slice('const CHAINS = {', 'const syncHash =', (DOCS / 'iphone.js').read_text(encoding='utf-8')) + """
 const assert = require('node:assert/strict');
 state.pc = 'no'; state.key = 'no'; state.open = null;
-assert.equal(resolve().chainKey, 'hiddify-nopc');
-assert.deepEqual(CHAINS['hiddify-nopc'], ['hiddify', 'karing']);
+assert.equal(resolve().chainKey, 'sing-box-nopc');
+assert.deepEqual(CHAINS['sing-box-nopc'], ['sing-box', 'karing', 'hiddify']);
 state.key = 'idk';
-assert.equal(resolve().chainKey, 'hiddify-nopc');
+assert.equal(resolve().chainKey, 'sing-box-nopc');
 state.key = 'yes';
 assert.equal(resolve().chainKey, 'own-key-nopc');
-assert.deepEqual(CHAINS['own-key-nopc'], ['own-key', 'karing', 'hiddify']);
+assert.deepEqual(CHAINS['own-key-nopc'], ['own-key', 'sing-box', 'karing', 'hiddify']);
 state.pc = 'yes'; state.key = 'no'; state.open = 'apps';
-assert.equal(resolve().chainKey, 'hiddify');
-assert.deepEqual(CHAINS.hiddify, ['hiddify', 'karing', 'wifi', 'home-gateway', 'own-key']);
+assert.equal(resolve().chainKey, 'sing-box');
+assert.deepEqual(CHAINS['sing-box'], ['sing-box', 'karing', 'hiddify', 'wifi', 'home-gateway', 'own-key']);
+assert.equal(HASH_PRESETS['sing-box'].chain, 'sing-box-nopc');
 assert.equal(HASH_PRESETS.hiddify.chain, 'hiddify-nopc');
 assert.equal(HASH_PRESETS.karing.chain, 'karing-nopc');
-assert.deepEqual(CHAINS['karing-nopc'], ['karing', 'hiddify']);
+assert.deepEqual(CHAINS['karing-nopc'], ['karing', 'hiddify', 'sing-box']);
 assert.equal(HASH_PRESETS['own-key'].chain, 'own-key-nopc');
 """)
 
@@ -1485,7 +1486,7 @@ class BuiltSite(unittest.TestCase):
         page = nojs.new_page()
         page.goto(self.root + 'start/iphone.html')
         self.assertFalse(page.locator('.iphone-picker').is_visible())
-        for way_id in ('hiddify', 'karing', 'own-key', 'wifi', 'home-gateway'):
+        for way_id in ('sing-box', 'hiddify', 'karing', 'own-key', 'wifi', 'home-gateway'):
             self.assertTrue(page.locator(f'#{way_id}').is_visible(), way_id)
         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 320)
         nojs.close()
@@ -1504,21 +1505,25 @@ class BuiltSite(unittest.TestCase):
         self.assertTrue(page.locator('[data-question="key"]').is_visible())
         page.locator('[data-question="key"] button[data-value="no"]').click()
         self.assertEqual(page.locator('.iphone-way:visible').count(), 1)
-        self.assertTrue(page.locator('#hiddify').is_visible())
-        self.assertTrue(page.url.endswith('#hiddify'))
+        self.assertTrue(page.locator('#sing-box').is_visible())
+        self.assertTrue(page.url.endswith('#sing-box'))
 
-        page.locator('#hiddify .iphone-next').click()
+        page.locator('#sing-box .iphone-next').click()
         self.assertEqual(page.locator('.iphone-way:visible').count(), 1)
         self.assertTrue(page.locator('#karing').is_visible())
         self.assertTrue(page.url.endswith('#karing'))
-        self.assertTrue(page.locator('#karing .iphone-next').is_hidden())
-        self.assertTrue(page.locator('#karing .iphone-alt-link').is_visible())
+        page.locator('#karing .iphone-next').click()
+        self.assertTrue(page.locator('#hiddify').is_visible())
+        self.assertTrue(page.locator('#hiddify .iphone-next').is_hidden())
+        self.assertTrue(page.locator('#hiddify .iphone-alt-link').is_visible())
 
         page.locator('[data-question="key"] button[data-value="yes"]').click()
         self.assertEqual(page.locator('.iphone-way:visible').count(), 1)
         self.assertTrue(page.locator('#own-key').is_visible())
         self.assertTrue(page.url.endswith('#own-key'))
         page.locator('#own-key .iphone-next').click()
+        self.assertTrue(page.locator('#sing-box').is_visible())
+        page.locator('#sing-box .iphone-next').click()
         self.assertTrue(page.locator('#karing').is_visible())
         page.locator('#karing .iphone-next').click()
         self.assertTrue(page.locator('#hiddify').is_visible())
@@ -1529,8 +1534,10 @@ class BuiltSite(unittest.TestCase):
         self.assertTrue(page.locator('#karing').is_visible())
         page.locator('#karing .iphone-next').click()
         self.assertTrue(page.locator('#hiddify').is_visible())
-        self.assertTrue(page.locator('#hiddify .iphone-next').is_hidden())
-        self.assertTrue(page.locator('#hiddify .iphone-alt-link').is_visible())
+        page.locator('#hiddify .iphone-next').click()
+        self.assertTrue(page.locator('#sing-box').is_visible())
+        self.assertTrue(page.locator('#sing-box .iphone-next').is_hidden())
+        self.assertTrue(page.locator('#sing-box .iphone-alt-link').is_visible())
 
         page.locator('.iphone-reset').click()
         page.locator('[data-question="pc"] button[data-value="yes"]').click()

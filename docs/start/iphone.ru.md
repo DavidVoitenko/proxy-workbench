@@ -69,6 +69,39 @@ scripts:
 <span class="site-hidden iphone-live" role="status" aria-live="polite"></span>
 
 <div class="iphone-ways" markdown="1">
+<section class="iphone-way" id="sing-box" data-short="sing-box с нашим профилем" markdown="1">
+<i class="iphone-cable-in" data-cable="down 34" aria-hidden="true"></i>
+<p class="iphone-way-badge"><i class="lamp is-on" aria-hidden="true"></i><span>Подходит вам лучше всего</span></p>
+
+## sing-box с нашим профилем в одно нажатие
+
+Работает для всех приложений на iPhone и iPad, компьютер не нужен. Список обновляется сам и сам уходит от неработающего сервера.
+
+1. Установите **sing-box** из [App Store](https://apps.apple.com/app/id6785326793). Приложение бесплатное, с открытым кодом.
+2. На iPhone нажмите кнопку ниже, чтобы сразу добавить наш профиль. Разрешите открыть sing-box.
+
+   <p class="actions"><a class="button" href="sing-box://import-remote-profile?url=https%3A%2F%2Fraw.githubusercontent.com%2FDavidVoitenko%2Fproxy-workbench%2Fservers%2Fiphone.json#Workbench">Добавить наш профиль в sing-box</a></p>
+
+3. В sing-box нажмите **Импорт** (Import), затем **Создать** (Create).
+4. В первый раз нажмите **Install Network Extension**, затем **Разрешить** и введите код-пароль iPhone. Это нужно сделать один раз.
+5. Выберите новый профиль и нажмите кнопку запуска (**▶︎**).
+
+Если кнопка не сработала, откройте [страницу бесплатного VPN на iPhone](https://proxyworkbench.com/iphone.ru.html), раскройте **Кнопка не сработала?**, скопируйте адрес профиля и добавьте его в sing-box как удалённый профиль.
+
+<div class="caution" role="note"><p>Эти бесплатные серверы держат незнакомые люди, и им видно, какие сайты вы открываете. Не вводите через них пароли и не открывайте банк.</p></div>
+
+Подробности: [sing-box · Профиль с переключателями](iphone-auto-switch.ru.md).
+
+<div class="iphone-fallback" hidden>
+  <p class="iphone-fallback-label">Не сработало?</p>
+  <div class="iphone-fallback-actions">
+    <button type="button" class="station iphone-next">Попробовать следующий способ</button>
+    <button type="button" class="station iphone-prev" hidden>Предыдущий способ</button>
+    <a class="iphone-alt-link" href="it-does-not-work.ru.html" hidden>Открыть помощь</a>
+  </div>
+</div>
+</section>
+
 <section class="iphone-way" id="hiddify" data-short="Hiddify с нашим списком" markdown="1">
 <i class="iphone-cable-in" data-cable="down 34" aria-hidden="true"></i>
 <p class="iphone-way-badge"><i class="lamp is-on" aria-hidden="true"></i><span>Подходит вам лучше всего</span></p>

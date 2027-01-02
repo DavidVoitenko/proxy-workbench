@@ -7239,6 +7239,7 @@
     }
     el('ios-key').hidden = !ownKeys().length;
     for (const way of ['key', 'free', 'wifi']) el('ios-' + way).setAttribute('aria-pressed', String(iosWay === way));
+    if (iosWay && el('ios-legacy')) el('ios-legacy').open = true;
     el('road-ios').classList.toggle('ob-picked', Boolean(iosWay));
     el('ios-step').hidden = el('ios-other').hidden = !iosWay;
     const {feed, wifi} = tools(), shown = iosWay === 'wifi' ? wifi : iosWay === 'free' ? feed : null;
@@ -8956,6 +8957,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('ios-other', () => {
     forgetIos();
     notice('phone');
+    if (el('ios-legacy')) el('ios-legacy').open = true;
     renderPhoneRoad();
   });
   click('ios-stop', () => work('phone', async () => {

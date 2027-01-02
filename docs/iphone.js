@@ -33,17 +33,20 @@
 
   // Fallback chains keep only ways that fit the visitor's answers.
   const CHAINS = {
-    hiddify: ['hiddify', 'karing', 'wifi', 'home-gateway', 'own-key'],
-    'hiddify-nopc': ['hiddify', 'karing'],
-    'karing-nopc': ['karing', 'hiddify'],
-    wifi: ['wifi', 'hiddify', 'karing', 'home-gateway', 'own-key'],
-    'home-gateway': ['home-gateway', 'wifi', 'hiddify', 'karing', 'own-key'],
-    'own-key-pc': ['own-key', 'wifi', 'home-gateway', 'hiddify', 'karing'],
-    'own-key-nopc': ['own-key', 'karing', 'hiddify'],
+    'sing-box': ['sing-box', 'karing', 'hiddify', 'wifi', 'home-gateway', 'own-key'],
+    'sing-box-nopc': ['sing-box', 'karing', 'hiddify'],
+    hiddify: ['hiddify', 'karing', 'sing-box', 'wifi', 'home-gateway', 'own-key'],
+    'hiddify-nopc': ['hiddify', 'karing', 'sing-box'],
+    'karing-nopc': ['karing', 'hiddify', 'sing-box'],
+    wifi: ['wifi', 'sing-box', 'hiddify', 'karing', 'home-gateway', 'own-key'],
+    'home-gateway': ['home-gateway', 'wifi', 'sing-box', 'hiddify', 'karing', 'own-key'],
+    'own-key-pc': ['own-key', 'wifi', 'home-gateway', 'sing-box', 'karing', 'hiddify'],
+    'own-key-nopc': ['own-key', 'sing-box', 'karing', 'hiddify'],
   };
 
   // Direct hash entries pre-fill the matching canonical answers so sharing a link works cleanly.
   const HASH_PRESETS = {
+    'sing-box': { pc: 'no', key: 'no', open: null, chain: 'sing-box-nopc', step: 0 },
     hiddify: { pc: 'no', key: 'no', open: null, chain: 'hiddify-nopc', step: 0 },
     karing: { pc: 'no', key: 'no', open: null, chain: 'karing-nopc', step: 0 },
     'own-key': { pc: 'no', key: 'yes', open: null, chain: 'own-key-nopc', step: 0 },
@@ -64,10 +67,10 @@
     if (state.key === 'yes') {
       return { needOpen: false, way: 'own-key', chainKey: state.pc === 'yes' ? 'own-key-pc' : 'own-key-nopc' };
     }
-    if (state.pc === 'no') return { needOpen: false, way: 'hiddify', chainKey: 'hiddify-nopc' };
+    if (state.pc === 'no') return { needOpen: false, way: 'sing-box', chainKey: 'sing-box-nopc' };
     if (!state.open) return { needOpen: true, way: null, chainKey: null };
     if (state.open === 'browser') return { needOpen: true, way: 'wifi', chainKey: 'wifi' };
-    return { needOpen: true, way: 'hiddify', chainKey: 'hiddify' };
+    return { needOpen: true, way: 'sing-box', chainKey: 'sing-box' };
   };
 
   const syncHash = id => {
@@ -661,6 +664,8 @@
   const fullSection = $('ip-full');
   const handoffSection = $('ip-handoff');
   const countrySelect = $('ip-country');
+  const countryLabelEl = $('ip-country-label');
+  const mirrorHint = $('ip-mirror-hint');
   const loadBtn = $('ip-load');
   const mirrorBox = $('ip-mirror-box');
   const mirror = $('ip-mirror');
@@ -979,6 +984,8 @@
       countrySelect.replaceChildren(...options);
       countrySelect.value = state.country;
       countrySelect.disabled = false;
+      countrySelect.hidden = false;
+      if (countryLabelEl) countryLabelEl.hidden = false;
     }
 
     const ageHours = (Date.now() - data.checkedAt.getTime()) / 36e5;
@@ -1043,9 +1050,17 @@
 
   if (mirror && mirrorBox) {
     mirrorBox.hidden = query.get('from') !== 'mirror';
-    if (state.step === 'open') handoffOpen.before?.(mirrorBox);
+    if (state.step === 'open') {
+      if (mirrorHint) {
+        mirrorHint.hidden = mirrorBox.hidden;
+        handoffOpen.before?.(mirrorHint, mirrorBox);
+      } else {
+        handoffOpen.before?.(mirrorBox);
+      }
+    }
     mirror.checked = false;
     mirror.addEventListener('change', () => {
+      if (mirrorHint && state.step === 'open') mirrorHint.hidden = mirrorBox.hidden || mirror.checked;
       loading?.abort();
       verification?.abort();
       loading = verification = null;
@@ -1065,6 +1080,8 @@
       countrySelect.replaceChildren(selectedCountry());
       countrySelect.value = state.country;
       countrySelect.disabled = true;
+      countrySelect.hidden = true;
+      if (countryLabelEl) countryLabelEl.hidden = true;
       loadBtn.disabled = loadBtn.hidden = false;
       loadBtn.textContent = T.country_load;
       render();
