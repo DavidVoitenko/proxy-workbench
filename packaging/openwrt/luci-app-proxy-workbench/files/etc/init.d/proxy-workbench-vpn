@@ -9,7 +9,7 @@ LIBEXEC="/usr/libexec/proxy-workbench-vpn"
 RUN_DIR="/var/run/proxy-workbench-vpn"
 
 start_service() {
-	local enabled kill_sw tun_name fwmark route_table core_name core_bin cfg_file server_host
+	local enabled kill_sw tun_name fwmark route_table core_name core_bin cfg_file server_host names_port home
 
 	config_load proxy_workbench_vpn || return 0
 	config_get_bool enabled main enabled 0
@@ -57,6 +57,18 @@ start_service() {
 		procd_close_instance
 	fi
 
+	# Devices that go directly also ask for names directly, otherwise a broken VPN would leave them without names. The
+	# names of the home still come from the dnsmasq of the router. The firewall leads their questions to this port.
+	if names_port=$("$LIBEXEC/firewall.sh" names); then
+		home=$(uci -q get 'dhcp.@dnsmasq[0].domain' || true)
+		procd_open_instance names
+		procd_set_param command /usr/sbin/dnsmasq --keep-in-foreground --conf-file=/dev/null --user=daemon --group=daemon \
+			--pid-file --port="$names_port" --local-service --no-hosts --cache-size=300 \
+			--resolv-file=/tmp/resolv.conf.d/resolv.conf.auto --server=//127.0.0.1 --server="/${home:-lan}/127.0.0.1"
+		procd_set_param respawn 3600 5 0
+		procd_close_instance
+	fi
+
 	# Puts the route back after every start of the core, checks the tunnel and finds a server when there is none.
 	procd_open_instance watch
 	procd_set_param command /usr/bin/proxy-workbench-vpn watch
@@ -70,8 +82,8 @@ service_stopped() {
 	pid=$(cat "$RUN_DIR/probe.pid" 2>/dev/null || true)
 	[ -z "$pid" ] || kill "$pid" 2>/dev/null || true
 
-	# No gap in the protection between the two halves of a restart.
-	if [ "${KEEP_PROTECTION:-0}" = "1" ]; then
+	# No gap in the protection between the two halves of a restart or while a new version of the package is put in.
+	if [ "${KEEP_PROTECTION:-0}" = "1" ] || [ "${PKG_UPGRADE:-0}" = "1" ]; then
 		config_load proxy_workbench_vpn
 		config_get_bool enabled main enabled 0
 		[ "$enabled" != "1" ] || return 0

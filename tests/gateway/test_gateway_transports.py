@@ -104,6 +104,23 @@ class TransportTests(GatewayCase):
         self.assertEqual(up.targets[-1]['host'], 'localhost')
         await shutdown(writer)
 
+    async def test_socks5_takes_every_name_that_connect_takes(self):
+        # With sharp s, with the joiner of a Persian name, and an ordinary one in capitals.
+        names = 'xn--strae-oqa.de', 'xn--mgba3gch31f060k.example', 'XN--80AKHBYKNJ4F.com'
+        server, address = await self.start()
+        asked = []
+
+        async def connect(host, port, **options):
+            asked.append(host)
+            raise gateway.UpstreamError('NO_WORKING_PROXY')
+
+        server.gateway.connect = connect
+        for name in names:
+            granted, _reader, writer = await self.socks_client(address, target_host=name)
+            self.assertFalse(granted)
+            await shutdown(writer)
+        self.assertEqual(asked, [name.lower() for name in names])
+
     async def test_socks5_accepts_a_literal_address_without_resolving(self):
         up = await self.socks_upstream('socks5')
         self.publish([up.url])
@@ -134,6 +151,19 @@ class TransportTests(GatewayCase):
         self.assertTrue(granted)
         self.assertEqual(up.targets[-1]['mode'], 'socks4-ipv4')
         self.assertEqual(up.targets[-1]['host'], '127.0.0.1')
+        await shutdown(writer)
+
+    async def test_an_ipv6_address_does_not_rest_a_socks4_proxy(self):
+        # A browser that looks names up itself sends ready IPv6 addresses. SOCKS4 has no place for them.
+        up = await self.socks_upstream('socks4')
+        self.publish([up.url])
+        server, address = await self.start(max_failures=1, cooldown=300)
+        granted, _reader, writer = await self.socks_client(address, target_host='2001:db8::1')
+        self.assertFalse(granted)
+        await shutdown(writer)
+        self.assertEqual(server.gateway.pool.available(), [up.url])
+        granted, _reader, writer = await self.socks_client(address, target_host='127.0.0.1')
+        self.assertTrue(granted)
         await shutdown(writer)
 
     async def test_socks4a_carries_the_name(self):

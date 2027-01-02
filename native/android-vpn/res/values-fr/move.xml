@@ -8,12 +8,12 @@
     <string name="move_new">Transférer vers ce téléphone</string>
     <string name="move_new_hint">Scanner un code ou ouvrir un fichier</string>
     <string name="move_old_lead">Prêt à transférer :</string>
-    <string name="move_stays">Les listes publiques, résultats des vérifications, journaux et appareils enregistrés restent sur ce téléphone.</string>
+    <string name="move_stays">Les listes publiques, résultats des vérifications, journaux et enregistrements de cet appareil restent sur ce téléphone.</string>
     <string name="move_way_qr">Code à l’écran</string>
     <string name="move_way_qr_hint">Pour deux téléphones côte à côte</string>
     <string name="move_way_file">Fichier</string>
     <string name="move_way_file_hint">Protégé par une phrase à usage unique</string>
-    <string name="move_way_wifi">Par Wi-Fi sans Internet</string>
+    <string name="move_way_wifi">Par Wi-Fi sans internet</string>
     <string name="move_way_wifi_hint">Ouvrir sur le nouveau téléphone, à côté de celui-ci</string>
     <string name="move_preparing">Préparation de vos réglages…</string>
     <string name="move_sealing">Protection de vos réglages par une phrase…</string>
@@ -33,7 +33,7 @@
     <string name="move_preview_title">Ce qui sera transféré</string>
     <string name="move_replace">Tout remplacer sur ce téléphone</string>
     <string name="move_replace_ask">Les serveurs personnels, favoris et réglages actuels de ce téléphone seront remplacés.</string>
-    <string name="move_add">Ajouter à ce qui est déjà là</string>
+    <string name="move_add">Ajouter à l’existant</string>
     <string name="move_no_autoconnect">Rien ne se connectera automatiquement après le transfert.</string>
     <string name="move_applying">Application des réglages…</string>
     <string name="move_done">Réglages transférés. Rien ne s’est connecté automatiquement.</string>

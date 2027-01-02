@@ -60,6 +60,11 @@ class CheckOperationsMixin:
                                       filters={'mode': str(body.get('mode') or 'collect_only'),
                                                'want': int(body.get('want') or 0)}, budgets=budgets)
             job = store.submit('collect', scope, (), idempotency_key=call.idempotency_key)
+        except jobs_module.IdempotencyConflict:
+            # Nothing is running: waiting, as the next answer advises, would not help.
+            raise apiv1.ApiError('E_CONFLICT_IDEMPOTENCY', status=409,
+                                 action=tr('повторите с новым Idempotency-Key',
+                                           'repeat with a new Idempotency-Key')) from None
         except jobs_module.JobError as exc:
             raise apiv1.ApiError('E_CONFLICT_BUSY', status=409,
                                  details={'reason': str(exc)},

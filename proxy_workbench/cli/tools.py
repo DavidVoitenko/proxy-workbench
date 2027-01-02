@@ -159,7 +159,8 @@ def _manage(args, data, folder, requested):
                 failed = True
                 continue
             current = (saved['source'], saved['port'])
-            if name in tool_files.SHELLS and edit.saved[0] is not None and shared and 'env' not in shared:
+            if (name in tool_files.SHELLS and edit.saved[0] is not None and shared
+                    and ('env' not in shared or action == 'on')):
                 if not set(shared).intersection(saved['owners']) and action != 'on':
                     continue
                 if action != 'status' and set(saved['owners']) != set(shared):
@@ -297,6 +298,8 @@ def _winhttp(args, folder):
             before = plan.record['before']
             print(tr('  До tools winhttp on было:', '  Before tools winhttp on it was:'),
                   tr('напрямую', 'direct') if before['direct'] else before['server'])
+            if before.get('bypass'):
+                print(tr('  Обход:', '  Bypass:'), before['bypass'])
         elif plan.command is not None:
             print(tr('Восстановление:', 'Restoring:'), ' '.join(plan.command))
         winhttp.apply_off(plan)

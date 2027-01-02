@@ -1,30 +1,27 @@
-"""Take the pictures of the website and the guides from the demo. Those of the README and of the front page: scenes.py.
+"""Take the pictures of the guides from the demo. Those of the README and of the front page: scenes.py, of the phone: phone.py.
 
-    python packaging/readme/demo/pictures.py            write docs/assets/screenshots/open/*.webp, in English and Russian,
-                                                        those of MANY in every language of the computer program
-    python packaging/readme/demo/pictures.py connected  only the named ones
+    python packaging/readme/demo/pictures.py                     write docs/assets/screenshots/open/*.webp in all 24 languages
+    python packaging/readme/demo/pictures.py connected speed-check --languages ar ja     only these
 
-It needs Google Chrome and Playwright. The demo has to be built first: python packaging/readme/demo/build.py
+It needs Google Chrome, Playwright and Pillow. The demo has to be built first: python packaging/readme/demo/build.py
 Every picture shows the pages of the app with the invented data of the demo, without the line that names it.
 """
-from contextlib import contextmanager
-import base64
-from functools import partial
-import http.server
-from pathlib import Path
-import sys
-import threading
+import argparse
+from concurrent.futures import ThreadPoolExecutor
 
-DOCS = Path(__file__).resolve().parents[3] / 'docs'
-OUT = DOCS / 'assets' / 'screenshots' / 'open'
-LIMIT = 300_000
+import camera
+from camera import appears, pass_time
+
+OUT = camera.DOCS / 'assets' / 'screenshots' / 'open'
+#: No picture may be heavier than this, in bytes.
+LIMIT = 160_000
 
 
 def connect(page):
     page.locator('#ob-connect').click()
     page.locator('#ob-find-agree').click()
-    page.locator('#ob-place').wait_for(state='visible', timeout=20000)
-    page.wait_for_timeout(6500)     # The speed needs a few answers before its graph is drawn.
+    appears(page, '#ob-place')
+    pass_time(page, 6500)     # The speed needs a few answers before its graph is drawn.
 
 
 def ways(page, section, inner=None):
@@ -34,12 +31,12 @@ def ways(page, section, inner=None):
     if not button.is_visible():
         page.locator('#ob-experts > summary').click()
     button.click()
-    page.wait_for_timeout(700)
+    pass_time(page, 700)
     if inner:
         # The panel lists its parts by the titles that they have in the page.
         title = page.locator(f'details.ob-section:has({inner}) > summary > span').first.text_content()
         page.locator('#ob-panel button:visible').filter(has_text=title).first.click()
-        page.wait_for_timeout(700)
+        pass_time(page, 700)
 
 
 def tile(page, section):
@@ -48,29 +45,29 @@ def tile(page, section):
     if not button.count():
         return ways(page, section)
     button.first.click()
-    page.wait_for_timeout(700)
+    pass_time(page, 700)
 
 
 def own(page, text):
     page.locator('#ob-home-own').click()
     page.locator('#ob-text').fill(text)
-    page.wait_for_timeout(600)
+    pass_time(page, 600)
 
 
 def whole(page):
     connect(page)
     page.locator('[data-ob-open=ways]:visible').first.click()
     page.locator('#ob-device-switch').click()
-    page.wait_for_timeout(1500)
+    pass_time(page, 1500)
     if not page.locator('#ob-device-row').is_visible():     # The app goes back to the main page when the way changes.
         page.locator('[data-ob-open=ways]:visible').first.click()
-        page.wait_for_timeout(600)
+        pass_time(page, 600)
 
 
 def found(page):
     page.locator('.nav[data-tab=scan]').click()
     page.locator('#shell-submit button').first.click()
-    page.wait_for_timeout(8000)
+    pass_time(page, 8000)
     # In a low window the page moves to the result. The picture begins above the field for the site.
     page.evaluate("""() => {
       const field = document.querySelector('#shell-site');
@@ -81,35 +78,35 @@ def found(page):
 def tab(page, name):
     """A page of the menu. Its name glides to its place in the menu first."""
     page.locator(f'.nav[data-tab={name}]').click()
-    page.wait_for_timeout(2500)
+    pass_time(page, 2500)
 
 
 def proxies(page):
     found(page)
     tab(page, 'results')
     page.locator('#shell-check-run').click()        # The speed and the sign "clean" of every row.
-    page.locator('#shell-check-run').wait_for(state='visible', timeout=20000)
-    page.wait_for_timeout(900)
+    appears(page, '#shell-check-run')
+    pass_time(page, 900)
 
 
 def details(page):
     proxies(page)
     page.get_by_text('192.0.2.11:8080', exact=False).first.click()
-    page.wait_for_timeout(1200)
+    pass_time(page, 1200)
 
 
 def countries(page):
     connect(page)
     page.locator('#ob-place').click()
-    page.wait_for_timeout(1500)
+    pass_time(page, 1500)
 
 
 def speed(page):
     connect(page)
     page.locator('#ob-check-open').click()
-    page.wait_for_timeout(500)
+    pass_time(page, 500)
     page.locator('#ob-check-again').click()
-    page.wait_for_timeout(7500)
+    pass_time(page, 7500)
 
 
 def gateway(page):
@@ -122,53 +119,55 @@ def free_proxies(page):
     page.locator('#ob-proxies-site').fill('example.org')
     page.locator('#ob-proxies-agree').check()
     page.locator('#ob-proxies-run').click()
-    page.wait_for_timeout(2800)
+    pass_time(page, 2800)
 
 
 def telegram(page):
     ways(page, 'free', '#ob-tg-open')
     page.locator('#ob-tg-open').click()
-    page.wait_for_timeout(700)
+    pass_time(page, 700)
 
 
 def ai(page):
+    """Asked through a server: without one the page tells what the visitor's own country may not open."""
+    connect(page)
     ways(page, 'ai')
     page.locator('#ob-ai-check').click()
-    page.wait_for_timeout(2800)
+    pass_time(page, 2800)
 
 
 def reason(page):
     tile(page, 'why')
     page.locator('#ob-why-form input').first.fill('example.org')
     page.locator('#ob-why-run').click()
-    page.wait_for_timeout(3000)
+    pass_time(page, 3000)
 
 
 def allowed(page):
     tile(page, 'why')
     page.locator('#ob-whitelist').click()
-    page.wait_for_timeout(3000)
+    pass_time(page, 3000)
 
 
 def phone(page):
     own(page, LINK)
     page.locator('#ob-add-run').click()
-    page.locator('#ob-place').wait_for(state='visible', timeout=20000)
-    page.wait_for_timeout(700)
+    appears(page, '#ob-place')
+    pass_time(page, 700)
     tile(page, 'phone')
     page.locator('#ob-phone-os-ios').click()
-    page.wait_for_timeout(500)
+    pass_time(page, 500)
     page.locator('#ob-ios-key').click()
-    page.wait_for_timeout(1500)
+    pass_time(page, 1500)
 
 
 def sharing(page):
     ways(page, 'help')
     page.locator('#ob-help-preview').click()
-    page.wait_for_timeout(500)
+    pass_time(page, 500)
     page.locator('#ob-help-agree').check()
     page.locator('#ob-help-start').click()
-    page.wait_for_timeout(1200)
+    pass_time(page, 1200)
 
 
 def hand_over(page):
@@ -176,24 +175,22 @@ def hand_over(page):
     page.locator('#ob-ways [data-gh-open=share]').click()
     page.locator('details:has(#gh-handoff) > summary').click()
     page.locator('#gh-handoff').click()
-    page.wait_for_timeout(700)
+    pass_time(page, 700)
     page.locator('#ob-handoff-apps input').first.check()
     page.locator('#ob-handoff-wifi').click()
-    page.wait_for_timeout(3500)
+    pass_time(page, 3500)
 
 
 #: The address of a server that does not exist, from the names reserved for examples.
 LINK = 'vless://00000000-0000-0000-0000-000000000000@server.example.org:443?security=tls#Demo'
 #: The name of a picture and the way to it.
 PICTURES = {
-    'connect': lambda page: None,
     'connected': connect,
     'quick-start-found': found,
     'whole-computer': whole,
     'proxies': proxies,
     'countries': countries,
     'speed-check': speed,
-    'tools': lambda page: tab(page, 'tools'),
     'proxy-details': details,
     'gateway': gateway,
     'sources': lambda page: tab(page, 'sources'),
@@ -210,74 +207,60 @@ PICTURES = {
 }
 
 
-#: The guides that most people open show the program in their own language: code of the page, code of the program.
-MANY = {'connected', 'quick-start-found', 'whole-computer', 'countries', 'own-proxy-checked', 'speed-check', 'telegram-on', 'ai-services'}
-MORE = {code: code for code in ('uk', 'pl', 'de', 'fr', 'es', 'pt', 'it', 'tr', 'ja')} | {'zh-CN': 'zh'}
-#: These show one panel at the side of the window. The rest of the window is blurred, so only the panel is kept.
-PANELS = set(PICTURES) - {'connect', 'connected', 'quick-start-found', 'whole-computer', 'proxies', 'gateway', 'sources', 'tools'}
+#: These show the whole window. All others show one panel at its side: the rest is blurred then, so only the panel is kept.
+WINDOWS = ('connected', 'quick-start-found', 'whole-computer', 'proxies', 'gateway', 'sources')
+WIDTH, HEIGHT, TALL = 1440, 900, 1500
 EDGES = """() => {
   const panel = [...document.querySelectorAll('#ob-panel, #details-dialog')].find(item => item.checkVisibility());
   const box = panel.getBoundingClientRect();
   const low = Math.max(...[...panel.querySelectorAll('*')].filter(item => item.checkVisibility() && item.childElementCount === 0)
     .map(item => item.getBoundingClientRect().bottom));
-  // CDP clips in document coordinates, even when the panel is fixed to a scrolled window.
-  return {x: box.x + window.scrollX, y: window.scrollY, width: box.width, height: Math.min(box.bottom, Math.ceil(low) + 28)};
+  return {x: box.x, y: 0, width: box.width, height: Math.min(box.bottom, Math.ceil(low) + 28)};
 }"""
 
 
-@contextmanager
-def site():
-    class Files(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, *args):
-            pass
-
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), partial(Files, directory=str(DOCS)))
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    try:
-        yield f'http://127.0.0.1:{server.server_port}/demo.html'
-    finally:
-        server.shutdown()
-        server.server_close()
+def file_of(name, code):
+    return OUT / (f'{name}.webp' if code == 'en' else f'{name}.{code}.webp')
 
 
-def write(folder, name, code, content):
-    if len(content) > LIMIT:
-        raise SystemExit(f'{name} {code}: {len(content)} bytes')
-    (folder / (f'{name}.webp' if code == 'en' else f'{name}.{code}.webp')).write_bytes(content)
-    print(name, code, len(content), flush=True)
+def take(browser, home, name, code):
+    panel = name not in WINDOWS
+    with camera.look(browser, home, code, 'dark', WIDTH, TALL if panel else HEIGHT, 2 if panel else 1) as page:
+        PICTURES[name](page)
+        camera.still(page)
+        size = camera.webp(page.screenshot(clip=page.evaluate(EDGES) if panel else None), file_of(name, code))
+    if size > LIMIT:
+        raise SystemExit(f'{name} {code}: {size} bytes')
+    return size
 
 
-def main(names):
-    from playwright.sync_api import sync_playwright
+def language(home, names, code):
+    """All pictures of one language, in a browser of their own."""
+    total = 0
+    with camera.chrome() as browser:
+        for name in names:
+            for last in (False, False, True):       # A busy computer misses a moment now and then.
+                try:
+                    total += take(browser, home, name, code)
+                    break
+                except Exception as error:
+                    if last:
+                        raise RuntimeError(f'{name} {code}: {error}') from error
+    print(code, len(names), 'pictures of the guides,', total // 1024, 'KB', flush=True)
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    with site() as home, sync_playwright() as playwright:
-        chrome = playwright.chromium.launch(channel='chrome', headless=True)
-        for name in names or PICTURES:
-            for code, language in ({'en': 'en', 'ru': 'ru'} | (MORE if name in MANY else {})).items():
-                panel = name in PANELS
-                page = chrome.new_page(viewport={'width': 1440, 'height': 1500 if panel else 900}, color_scheme='dark',
-                                       locale='en-US', reduced_motion='reduce')
-                page.set_default_timeout(8000)
-                page.goto(f'{home}?lang={language}')
-                page.wait_for_timeout(1200)
-                page.evaluate("document.querySelector('.demo-bar').remove(); document.documentElement.style.setProperty('--demo-bar', '0px')")
-                PICTURES[name](page)
-                page.mouse.move(1, 1)
-                page.evaluate('document.activeElement?.blur()')
-                page.wait_for_timeout(600)
-                # Its own session of the browser does not know the size of the page yet.
-                session = page.context.new_cdp_session(page)
-                session.send('Emulation.setDeviceMetricsOverride',
-                             {'width': 1440, 'height': 1500 if panel else 900, 'deviceScaleFactor': 1, 'mobile': False})
-                page.wait_for_timeout(500)
-                clip = page.evaluate(EDGES) | {'scale': 2} if panel else {'x': 0, 'y': 0, 'width': 1440, 'height': 900, 'scale': 1}
-                shot = session.send('Page.captureScreenshot', {'format': 'webp', 'quality': 84, 'clip': clip})
-                content = base64.b64decode(shot['data'])
-                write(OUT, name, code, content)
-                page.close()
-        chrome.close()
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('names', nargs='*', help='pictures, all when none is named')
+    parser.add_argument('--languages', nargs='+', help='languages of the website, all when none is named')
+    parser.add_argument('--jobs', type=int, default=4, help='browsers at the same time')
+    args = parser.parse_args(argv)
+    known, codes = camera.languages(), args.languages or camera.languages()
+    for wrong in [*(set(args.names) - set(PICTURES)), *(set(codes) - set(known))]:
+        parser.error(f'unknown: {wrong}')
+    with camera.site() as home, ThreadPoolExecutor(args.jobs) as pool:
+        list(pool.map(lambda code: language(home, args.names or list(PICTURES), code), codes))
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    main()

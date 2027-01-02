@@ -274,10 +274,25 @@
     if (phase !== 'by_hand') {
       try { restarting = {before: await instance(), version, until: Date.now() + 900000}; } catch { return; }
     }
-    update({action: 'self-install'});
+    return update({action: 'self-install'});      // True when this program is leaving now.
   }
 
+  // A new version out of a file without internet, see open-kit.js. The service has saved and checked it, here it is installed
+  // like every other one. The portable folder of Windows needs another file than such a kit has.
+  globalThis.pwbKitUpdate = {
+    can: () => Boolean(data?.own?.can_install) && ['windows-setup', 'macos-app', 'appimage'].includes(data.own.kind),
+    async run(version) {
+      await update({action: 'self-kit', version});
+      const phase = data?.own?.version === version ? data.own.phase : '';
+      if (!['ready', 'by_hand'].includes(phase)) return '';
+      const leaving = await installNow();
+      // `by_hand`: the file is open now, and the person does the rest. Otherwise nothing may look as if it went on.
+      return phase === 'by_hand' ? data?.own?.phase === phase ? phase : '' : leaving ? phase : '';
+    }
+  };
+
   function waitForNewVersion() {
+    if (typeof programClosed === 'object') programClosed.expected();          // This window says it better: a new version is coming.
     clearTimeout(timer);
     sequence++;
     const text = node('p', own('restarting', {version: restarting.version}));
@@ -298,6 +313,7 @@
       setTimeout(look, 1000);
     };
     look();
+    return true;
   }
 
   function showSettings() {
@@ -432,8 +448,10 @@
     enabled.checked = state.auto;
     enabled.disabled = busy;
     enabled.addEventListener('change', () => update({action: 'self-configure', enabled: enabled.checked}));
+    // The package manager of Linux asks for a password, so there the person opens the checked file.
+    const byItself = state.can_install && !['deb', 'rpm'].includes(state.kind);
     const label = node('label', '', 'check-label');
-    label.append(enabled, node('span', own(state.can_install ? 'auto' : 'news')));
+    label.append(enabled, node('span', own(byItself ? 'auto' : 'news')));
     const status = node('p', message || ownSentence(state));
     status.id = 'self-update-status';
     status.setAttribute('role', 'status');
@@ -460,9 +478,9 @@
     }
     actions.append(...channel());
     settings.replaceChildren(node('h3', own('title') + ' · ' + state.current), label,
-      node('p', own(state.can_install && phase !== 'by_hand' ? 'hint' : 'newsHint'), 'hint'));
+      node('p', own(byItself && phase !== 'by_hand' ? 'hint' : 'newsHint'), 'hint'));
     // Only where the system lets a running core pass from one program to the other.
-    if (state.can_install && state.handover_supported) {
+    if (byItself && state.handover_supported) {
       const keep = node('input');
       keep.type = 'checkbox';
       keep.checked = state.keep_connection;
@@ -549,7 +567,8 @@
       render();
     }
     try {
-      const result = await api(path, payload);
+      // It copies and checks a file of a hundred megabytes, and an old disk needs longer than a question may take.
+      const result = await api(path, payload, payload?.action === 'self-kit' ? {timeoutMs: 600000} : undefined);
       if (ticket !== sequence) return;
       if (result.available && (!/^\d+\.\d+\.\d+$/.test(result.version) ||
           result.url !== 'https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v' + result.version)) {

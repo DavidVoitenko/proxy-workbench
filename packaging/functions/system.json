@@ -199,8 +199,8 @@
   "level": "simple",
   "ru": "Пользоваться программой с экранным диктором",
   "en": "Use the app with screen readers",
-  "what_ru": "Подписывает окна, кнопки со значками и статусы, не заставляя диктор заново читать таблицу при обновлениях.",
-  "what_en": "Labels dialogs, icon buttons, and status updates without re-reading the whole results table on changes.",
+  "what_ru": "Подписывает окна, кнопки и статусы и говорит главное один раз. NVDA и VoiceOver проходят путь подключения каждую ночь.",
+  "what_en": "Labels dialogs, buttons and status updates and says the main thing once. NVDA and VoiceOver go the way of a connection every night.",
   "where": "Встроено во все страницы, диалоги и уведомления интерфейса",
   "guide": "docs/program/look-and-reading.md",
   "guide_ok": true
@@ -235,11 +235,12 @@
   "level": "simple",
   "ru": "Включить значок в трее Windows и Linux",
   "en": "Enable tray icon on Windows and Linux",
-  "what_ru": "Показывает значок с состоянием и меню у часов, а при отказе панели открывает свёрнутое окно статуса.",
-  "what_en": "Shows a status icon and menu in the tray, falling back to a minimized window if blocked.",
-  "where": "Как это работает → Фоновый слой → Показывать значок в трее → Применить; либо --platform-tray / PROXY_WORKBENCH_PLATFORM_TRAY=1",
+  "what_ru": "Показывает у часов, включён ли VPN, даже когда страница закрыта. Программа предлагает значок после подключения и не включает его сама.",
+  "what_en": "Shows next to the clock whether the VPN is on, also when the page is closed. The app offers the icon after you connect and never turns it on by itself.",
+  "where": "Интернет → Показать значок; Как это работает → Фоновый слой → Показывать значок в трее → Применить; либо --platform-tray",
   "guide": "docs/platform-tray.md",
-  "guide_ok": true
+  "guide_ok": true,
+  "where_en": "Internet → Show the icon; How it works → The background layer → Show the system tray icon → Apply; or --platform-tray"
  },
  {
   "id": "tray-custom-icon",
@@ -259,11 +260,12 @@
   "level": "simple",
   "ru": "Управлять подключением к интернету из трея",
   "en": "Control internet connection from the tray",
-  "what_ru": "Даёт подключаться, менять сервер, отключаться и выключать системный прокси прямо из меню у часов.",
-  "what_en": "Lets you connect, switch servers, disconnect, and turn off the system proxy without opening the browser.",
-  "where": "Меню значка у часов → Интернет: подключить / Другой сервер / Интернет: отключить / Отключить системный прокси",
+  "what_ru": "Подключение, пауза, страна, другой и прежний сервер и отключение прямо в меню у часов, на всех 24 языках программы.",
+  "what_en": "Connect, pause, choose a country, take another or the previous server and disconnect in the menu next to the clock, in all 24 languages of the app.",
+  "where": "Меню значка у часов → Интернет: подключить / Пауза / Страна / Другой сервер / Вернуть прежний сервер / Интернет: отключить",
   "guide": "docs/internet-connection.ru.md",
-  "guide_ok": true
+  "guide_ok": true,
+  "where_en": "Menu of the icon next to the clock → Internet: connect / Pause / Country / Another server / Return to the previous server / Internet: disconnect"
  },
  {
   "id": "tray-scan-gateway-control",
@@ -751,8 +753,8 @@
   "level": "simple",
   "ru": "Установить программу в Windows через установщик",
   "en": "Install the app on Windows with installer",
-  "what_ru": "Устанавливает программу и встроенный движок без прав администратора, добавляет ярлык в меню «Пуск» и запуск из терминала.",
-  "what_en": "Installs the app and built-in engine without admin rights, adds a Start Menu shortcut and terminal command.",
+  "what_ru": "Устанавливает программу и встроенный движок без прав администратора, добавляет ярлык в меню «Пуск» и запуск из терминала. Окна установки говорят на языке вашей Windows.",
+  "what_en": "Installs the app and built-in engine without admin rights, adds a Start Menu shortcut and terminal command. Setup speaks the language of your Windows.",
   "where": "Запустить proxy-workbench-*-windows-x64-setup.exe со страницы релизов GitHub",
   "guide": "docs/download-warnings.md",
   "guide_ok": true
@@ -803,6 +805,18 @@
   "what_en": "Runs from a single file on Linux without extra packages and keeps its profile beside it.",
   "where": "chmod u+x Proxy\\ Workbench.AppImage && ./Proxy\\ Workbench.AppImage (или --appimage-extract-and-run)",
   "guide": "docs/portable.md",
+  "guide_ok": true
+ },
+ {
+  "id": "install-linux-packages",
+  "group": "Установка, перенос и удаление",
+  "level": "simple",
+  "ru": "Установить программу на Linux двойным щелчком",
+  "en": "Install the app on Linux with a double click",
+  "what_ru": "Файл .deb подходит для Ubuntu, Debian, Mint, Kali и Zorin OS, файл .rpm для Fedora и openSUSE. Программа появляется в меню, новая версия ставится поверх старой, а удаление возвращает настройки прокси.",
+  "what_en": "A .deb file for Ubuntu, Debian, Mint, Kali and Zorin OS, an .rpm file for Fedora and openSUSE. The app appears in the menu, a new version goes over the old one, and removing it gives the proxy settings back.",
+  "where": "Скачать proxy-workbench_*.deb или proxy-workbench-*.rpm и открыть файл. Для Arch: makepkg -si с packaging/linux_packages/PKGBUILD",
+  "guide": "docs/start/free-vpn-linux.ru.md",
   "guide_ok": true
  },
  {
@@ -2177,8 +2191,8 @@
   "en": "Verify one offline pack for four systems",
   "what_ru": "Проверьте размер и подписи файла .pwpack с установщиками для Windows, Mac, Linux и Android. Отдельная проверка серверов идёт мимо VPN только с вашего согласия.",
   "what_en": "Check the size and signatures of a .pwpack file with Windows, Mac, Linux and Android installers. The separate server test runs outside the VPN only with your permission.",
-  "where": "python -m proxy_workbench.delivery.offline_pack verify one.pwpack --public-key-file publisher.pub",
-  "where_en": "python -m proxy_workbench.delivery.offline_pack verify one.pwpack --public-key-file publisher.pub",
+  "where": "python -m proxy_workbench.delivery.offline_pack verify one.pwpack",
+  "where_en": "python -m proxy_workbench.delivery.offline_pack verify one.pwpack",
   "guide": "docs/start/without-internet.ru.md",
   "guide_ok": true
  },
@@ -2214,10 +2228,23 @@
   "level": "simple",
   "ru": "Найти устойчивые общедоступные серверы",
   "en": "Find stable public servers",
-  "what_ru": "Для короткого списка серверы проверяют повторно, убирают подмены и повторы и учитывают стабильность за последние сутки.",
-  "what_en": "The shortlist uses repeat checks and 24 hours of stability data to filter out duplicates and misleading results.",
+  "what_ru": "Для короткого списка серверы проверяют дважды, смотрят, не подменяют ли они страницы, убирают повторы и учитывают стабильность за последние сутки.",
+  "what_en": "For the shortlist servers are checked twice, also for false pages, repeats are removed, and the stability of the last 24 hours counts.",
   "where": "GitHub → servers → reliable.txt",
   "where_en": "GitHub → servers → reliable.txt",
+  "guide": "docs/vpn/server-lists.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-48-machines-in-turn",
+  "group": "Прокси и бесплатные серверы",
+  "level": "simple",
+  "ru": "Список серверов, который не зависит от одного владельца",
+  "en": "A server list that does not hang on one owner",
+  "what_ru": "В каждой стране сначала идут разные машины, а один владелец получает не больше половины начала списка. Если он закроется или ваша сеть закроет его порт, останутся другие. Работает само.",
+  "what_en": "Every country starts with different machines, and one owner gets at most half of the beginning. If he stops or your network closes his port, the others are still there. Works by itself.",
+  "where": "Интернет → Подключить; профили для iPhone; GitHub → servers",
+  "where_en": "Internet → Connect; the iPhone profiles; GitHub → servers",
   "guide": "docs/vpn/server-lists.ru.md",
   "guide_ok": true
  },
@@ -2232,6 +2259,19 @@
   "where": "Инструменты → Набор перед поездкой (или proxy-workbench unblock tripkit)",
   "where_en": "Tools → Travel kit (or proxy-workbench unblock tripkit)",
   "guide": "docs/start/before-a-trip.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-48-open-kit",
+  "group": "Офлайн-комплект и передача",
+  "level": "simple",
+  "ru": "Открыть файл с флешки: новая версия и серверы без интернета",
+  "en": "Open a file from a USB stick: a new version and servers without internet",
+  "what_ru": "Перетащите в окно файл .pwpack или набор для поездки. Программа скажет, настоящий ли он, свежий ли и для каких систем, потом обновится из него и добавит серверы. Чужой, изменённый и старый файл она не примет.",
+  "what_en": "Drop a .pwpack file or a travel kit into the window. The app says whether it is real, fresh and for which systems, then updates itself from it and adds the servers. It refuses a foreign, changed or older file.",
+  "where": "Интернет → перетащить файл на страницу (или Инструменты → Открыть файл с флешки)",
+  "where_en": "Internet → drop the file on the page (or Tools → Open a file from a USB stick)",
+  "guide": "docs/start/without-internet.ru.md",
   "guide_ok": true
  },
  {
@@ -2258,6 +2298,71 @@
   "where": "Как это работает → Обновления → Запасные места для скачивания",
   "where_en": "How it works → Updates → Backup download places",
   "guide": "docs/start/without-internet.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "install-windows-arm",
+  "group": "Установка, перенос и удаление",
+  "level": "simple",
+  "ru": "Поставить свою сборку для Windows на ARM",
+  "en": "Install the version made for Windows on ARM",
+  "what_ru": "Для ноутбуков с процессором ARM, например Snapdragon, есть свой установщик и ZIP. Копия x64 с обновлением сама перейдёт на них, а серверы и настройки останутся.",
+  "what_en": "Laptops with an ARM processor, such as Snapdragon, have an installer and a ZIP of their own. An x64 copy moves to them by itself with an update and keeps servers and settings.",
+  "where": "Страница загрузки → Windows → Установщик для ARM",
+  "where_en": "Download page → Windows → Installer for ARM",
+  "guide": "docs/start/free-vpn-windows.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "windows-return-proxy",
+  "group": "Автозапуск и фон",
+  "level": "simple",
+  "ru": "Вернуть интернет в Windows после отключения света",
+  "en": "Get the internet back in Windows after a power cut",
+  "what_ru": "Если свет погас при включённом VPN, прежние настройки прокси вернутся при следующем входе в Windows, даже если не открывать программу. Прокси другой программы и ваша просьба ничего не пускать мимо сервера остаются в силе.",
+  "what_en": "If the power goes out while the VPN is on, the previous proxy settings come back at the next sign-in to Windows, even if you do not open the app. The proxy of another program and your wish to let nothing past a server stay in force.",
+  "where": "Само, пока включён системный прокси",
+  "where_en": "By itself while the system proxy is on",
+  "guide": "docs/start/fix-internet.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "release-defender",
+  "group": "Обновления",
+  "level": "simple",
+  "ru": "Узнать, когда антивирус проверил файлы выпуска",
+  "en": "See when an antivirus checked the release files",
+  "what_ru": "Перед тем как версия станет самой новой, Microsoft Defender со свежими данными смотрит все её файлы. Находка останавливает выпуск. Дата проверки стоит на странице загрузки.",
+  "what_en": "Before a version becomes the newest one, Microsoft Defender with fresh data looks at all of its files. A finding stops the release. The date of the check is on the download page.",
+  "where": "Страница загрузки → Проверьте файл",
+  "where_en": "Download page → Check the file",
+  "guide": "docs/program/download-warnings.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "closed-program-page",
+  "group": "Помощь",
+  "level": "simple",
+  "ru": "Вернуться на страницу после закрытия программы",
+  "en": "Return to the page after closing the program",
+  "what_ru": "Вкладка и закладка говорят, что программа закрыта, подсказывают, как её открыть, и возвращаются сами.",
+  "what_en": "A tab or a bookmark says that the program is closed, tells how to open it and comes back by itself.",
+  "where": "Открытая вкладка или закладка, когда программа закрыта",
+  "where_en": "An open tab or a bookmark while the program is closed",
+  "guide": "docs/program/everyday-help.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-48-newer-copy",
+  "group": "Обновления",
+  "level": "simple",
+  "ru": "Открыть новую версию, пока работает старая",
+  "en": "Open a new version while the old one is running",
+  "what_ru": "Старая программа закроется, новая займёт её место и подключится снова. AppImage и переносимый комплект сами возьмут данные прежней версии из той же папки, а она останется целой.",
+  "what_en": "The old app closes, and the new one takes its place and connects again. An AppImage and the portable kit take the data of the earlier version from the same folder, and that copy stays whole.",
+  "where": "Откройте скачанный файл новой версии",
+  "where_en": "Open the downloaded file of the new version",
+  "guide": "docs/program/old-versions.ru.md",
   "guide_ok": true
  }
 ]

@@ -105,6 +105,41 @@ class CommandTests(Case):
         self.run_cli('add', stdin=TWO)
         self.assertIn('Keys: 1, public servers: 1', self.run_cli('status')[0])
 
+    def test_status_names_what_goes_through_the_connection(self):
+        act = service.Service.act
+        for device, browser, said in ((True, False, 'The whole computer uses the connection'), (False, True, 'take the proxy of the system'),
+                                      (False, False, 'Only programs with this address')):
+            def state(found, payload):
+                reply = act(found, payload)
+                if payload['action'] == 'state':
+                    reply['session'] = dict(reply['session'], running=True, phase='connected', port=41234, device=device, system_proxy=browser)
+                return reply
+            with mock.patch.object(service.Service, 'act', state):
+                self.assertRegex(self.run_cli('status')[0], r'Address: 127\.0\.0\.1:41234\. .*' + re.escape(said))
+
+    def test_automatic_search_with_own_servers_only_never_agrees_to_strangers(self):
+        self.run_cli('add', stdin=ONE)
+        act, asked = service.Service.act, []
+
+        def auto(found, payload):
+            if payload['action'] == 'auto.start':
+                asked.append(payload['allow_public'])
+                return dict(ok=False, code='unavailable')
+            return act(found, payload)
+        with mock.patch.object(service.Service, 'act', auto):
+            for more in (('--own', '--agree'), ('--agree',), ('--own',)):
+                self.run_cli('up', '--auto', *more, '--json', code=1)
+        self.assertEqual(asked, [False, True, False])
+
+    def test_the_hint_names_the_keys_that_end_a_text_on_this_system(self):
+        from proxy_workbench.unblock.terminal import shared
+        for system, keys in (('nt', 'Ctrl+Z, Enter'), ('posix', 'Ctrl+D')):
+            source, err = io.StringIO('x'), io.StringIO()
+            source.isatty = lambda: True
+            with mock.patch.object(shared.os, 'name', system), mock.patch.object(sys, 'stdin', source), redirect_stderr(err):
+                self.assertEqual(shared.private_input(None, 'Paste the keys and press Ctrl+D.'), 'x')
+            self.assertEqual(err.getvalue().strip(), f'Paste the keys and press {keys}.')
+
     def test_the_language_follows_the_application(self):
         with mock.patch.object(i18n, 'LANG', 'ru'):
             self.assertIn('Нет ключей', self.run_cli('up', code=1)[1])
@@ -132,6 +167,32 @@ class CommandTests(Case):
             self.assertEqual(calls, ['server.preview'])
             self.run_cli('server', 'install', *fields, '--yes', code=1)
             self.assertEqual(calls[1:], ['server.preview', 'server.install'])
+
+    def test_sharing_names_the_meeting_point_and_asks_who_hides_his_address(self):
+        from proxy_workbench.unblock.service import promise as service_promise
+        from proxy_workbench.unblock.sharing import friend, meeting
+        from tests.unblock.sharing.test_meeting import FakeDoor
+        from tests.unblock.sharing.test_unblock_friend import FakeCore, FakePorts
+
+        def made(found):
+            if found._friend is None:
+                found._friend = friend.Sharing(found.data, ports=FakePorts(), core=lambda data: FakeCore(), door=FakeDoor, tick=3600)
+                found._friend.meet(meeting.choose())
+            return found._friend
+        with mock.patch.object(service.Service, 'friend', made), mock.patch.object(cli, 'hold') as hold, \
+                mock.patch.object(friend.portmap, 'own_networks', lambda outside: ()):
+            out, _ = self.run_cli('sharing', 'start', '--yes')
+            self.assertIn('through the meeting point realm.hy2.io', out)
+            self.assertIn('hysteria2+realm://', out)
+            self.assertNotIn('Ports on the router', out)
+            self.enterContext(mock.patch.object(service_promise.Promise, 'hidden_wish', lambda found: True))
+            hold.reset_mock()
+            out, err = self.run_cli('sharing', 'start', '--yes', code=1)
+            self.assertIn('Your guests and the sites they open will see it', out)
+            self.assertIn('--agree', err)
+            hold.assert_not_called()
+            self.run_cli('sharing', 'start', '--yes', '--agree')
+            hold.assert_called_once()
 
     def test_the_component_is_not_downloaded_silently(self):
         self.run_cli('add', stdin=ONE)
@@ -248,6 +309,7 @@ class ForegroundTests(Case):
                 share_page.SharePage, 'start', lambda found: made.append(page(found)) or found):
             out, _ = self.run_cli('share', '--page', '--country', 'ru')     # without a group: the own keys
         self.assertIn('https://127.0.0.1:', out)
+        self.assertIn('SHA-256 of the certificate of this page: ' + made[0].fingerprint, out)       # To compare with the warning of Safari.
         self.assertIn('Application for the phone: Karing, servers: 1.', out)
         self.assertEqual('closed', made[0].status()['state'])
         made.clear()

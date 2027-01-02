@@ -27,10 +27,10 @@ Prefer the terminal? [Install with one command](../start/connect.md#one-command)
 - **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.zip)
 - **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.zip)
 - **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-portable.zip)
-- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it.
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it. Since 4.8.0 the [download page](https://proxyworkbench.com/download.html) also has a **.deb** file for Ubuntu, Debian, Mint, Kali and Zorin OS and an **.rpm** file for Fedora and openSUSE. [Double-click it to install](../start/free-vpn-linux.md#package).
 - [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS)
 
-Back up your workspace before installing. On Windows 11 ARM64 the tray icon may be missing at login. Press **Alt+Tab** to select the Proxy Workbench window or launch the app again.
+Back up your workspace before installing. From 4.8.0 on, Windows laptops with an ARM processor have [their own files](../start/free-vpn-windows.md), and Setup speaks the language of your Windows. On Windows 11 ARM64 the tray icon may be missing at login. Press **Alt+Tab** to select the Proxy Workbench window or launch the app again.
 
 **Install the wheel.** After verifying SHA-256, activate a Python 3.11+ virtual environment. Run these commands in the download folder.
 
@@ -52,7 +52,7 @@ If the executable is missing after installation, run `pipx ensurepath`, then ope
 
 **Close the page after connecting.** If the connection is lost, the computer shows a message and says whether sites can see your address. [Settings of the Internet connection](../vpn/internet-connection.md). The same page tells how to [let some programs go online without the VPN](../vpn/internet-connection.md#let-some-programs-go-online-without-the-vpn), [block ads and trackers](../vpn/internet-connection.md#block-ads-and-trackers) and [leave out some countries](../vpn/internet-connection.md#leave-out-some-countries).
 
-**Updates install themselves.** The installed app asks GitHub for a new version once a day, downloads and checks it, and installs it when you quit. **Update now** under **How it works → Updates** does it at once, and your connection comes back. On a Mac you drag the new app to **Applications** yourself. On Mac and Linux you can [keep the connection during an update](auto-update.md#without-a-break). With pip or pipx you see the command. [How updates work and how to turn them off](auto-update.md). The same section has **Backup download places**. For now we publish updates only on GitHub, so the switch helps when you have [a place of your own with the lists](../start/without-internet.md#backup-places-on-desktop-and-android). **Diagnostics** shows where the latest list and update came from.
+**Updates install themselves.** The installed app asks GitHub for a new version once a day, downloads and checks it, and installs it when you quit. **Update now** under **How it works → Updates** does it at once, and your connection comes back. On a Mac you drag the new app to **Applications** yourself. On Mac and Linux you can [keep the connection during an update](auto-update.md#without-a-break). With pip or pipx you see the command. [How updates work and how to turn them off](auto-update.md). Without GitHub the new version can also come [out of a file from a USB stick](auto-update.md#out-of-a-file). Downloaded the new version yourself? Open it, and it takes the place of the old one. [Update by hand or go back to an earlier version](old-versions.md). **Updates** also has **Backup download places**. For now we publish updates only on GitHub, so the switch helps when you have [a place of your own with the lists](../start/without-internet.md#backup-places-on-desktop-and-android). **Diagnostics** shows where the latest list and update came from.
 
 <details markdown="1">
 <summary>Updates, backups and recovery</summary>
@@ -135,7 +135,7 @@ In [version notifications](../development/update-preflight.md#check-the-platform
 
 To update [signed sources and checks together](../development/asset-catalog.md#update-both-bundles-together), preview the pair and confirm its digest offline.
 
-On Windows, choose [quiet startup and the tray](windows-login.md) together in Help. Desktop uses the selected profile at sign-in. Check [x64 and Arm64 support](portable.md#windows-architecture-and-core-selection) before installing. After an interrupted update, [resume the verified restore](../development/update-preflight.md#retry-a-windows-desktop-restore-after-a-forced-exit).
+On Windows, choose [quiet startup and the tray](windows-login.md) together in Help. Desktop uses the selected profile at sign-in. Check [x64 and Arm64 support](portable.md#windows-architecture-and-core-selection) before installing. If the power goes out while you are connected, [your previous proxy comes back at the next sign-in](../start/fix-internet.md#after-a-power-cut). After an interrupted update, [resume the verified restore](../development/update-preflight.md#retry-a-windows-desktop-restore-after-a-forced-exit).
 
 In the signed Mac app, [check a staged release once](update-mirrors.md#check-github-once-on-macos) without enabling daily GitHub checks. Backup and opening the DMG still require confirmation.
 
@@ -233,7 +233,11 @@ If the [first launch after an update](../development/update-preflight.md#first-l
 
 [The same with every step explained](../start/connect.md) · [Not sure where to begin?](../start/choose.md)
 
-In Internet, choose **Simple view** for one large button and safety messages. **Full view** brings the other controls back.
+Does a bank or a shop refuse VPN? Press **Pause** and choose 5, 15 or 60 minutes: sites see your address, and then the VPN [comes back by itself](../start/connect.md#pause). The [icon next to the clock](../start/connect.md#clock-icon) shows the VPN without an open page: it has the pause, the country and the previous server. On Windows and Linux the app offers it after you connect.
+
+You have closed the program, and the tab is still there? It says so and [comes back by itself](everyday-help.md#closed) when you open Proxy Workbench again. You do not remember what you have switched? Open **All ways and settings → What you have changed** ([guide](everyday-help.md#changed)) and go back to the usual settings.
+
+In Internet, choose **Simple view** for one large button, safety messages and the link **All ways and settings**. **Full view** brings the other controls back.
 
 The app tries the ways in this order: your own servers, public servers if you allowed them, a way without a server, Cloudflare WARP if you accepted its terms, checked free proxies, the saved reserve and Tor. It connects only through one that opens your sites. When a way stops working, it moves to the next one.
 
@@ -248,22 +252,24 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 | Add a server from a picture | **Add a server → Read a server QR code**. In a supported browser, select, paste or drop an image, or allow camera access. [Adding a link](../start/i-have-a-key.md) |
 | Test streaming | Open **Speed and cleanliness** and choose Check video. Open Details to see the speed and longest pause [through your current server](../vpn/network-modes.md). |
 | Test a VPN you already use | Open **Speed and cleanliness**, choose Check any VPN and confirm the requests. [Understanding addresses, DNS and certificates](../vpn/trust-and-checks.md) |
-| Every program, not only the browser | **All ways and settings → Entire computer**, shown while you are connected through a server. [Guide](../start/whole-computer.md) |
+| Every program, not only the browser | **All ways and settings → Entire computer**, also before you connect. The first page says what goes through the VPN now. [Guide](../start/whole-computer.md) |
 | The VPN for every program without a password each time | After the first use: **All ways and settings → Do not ask any more → Allow**. Back: **No more questions → Ask me every time again**. [Guide](../start/whole-computer.md#connect-without-a-question-each-time) |
 | Only the browser, nothing installed | The browser extension with one button: single site or tab, quick site groups, SwitchyOmega rule import and a check of what sites can see. [Guide](../start/extension.md) |
 | Fix internet after another VPN | The **Fix internet after a VPN** card (or `diagnose vpn-error CODE` for Windows errors): inspection, reversible fixes, WSL 2 and Docker. [Guide](../start/fix-internet.md) |
 | Only some sites, or all except the bank | **All ways and settings → Choose which sites go through the connection** |
 | Only some programs through the VPN (Windows and Linux) | **All ways and settings → Choose which sites go through the connection → Programs → Only these programs through the VPN**. Needs **Whole computer, every program (VPN)** (`unblock up --device --only-app PATH`). [Guide](../start/whole-computer.md#only-some-programs) |
 | Sites in the browser wait when the VPN breaks | **All ways and settings → Choose which sites go through the connection**, then **Stay offline if the connection drops** and **Save**. Programs that ignore the VPN need **Entire computer** too |
-| Sites that must open | **All ways and settings → Set which sites must open → Which sites must open?** Up to eight. The app begins with the servers that have opened them lately |
+| Sites that must open | **All ways and settings → Set which sites must open**. Up to eight. The app begins with the servers that have opened them lately |
 | Your address always hidden | **All ways and settings → Choose which sites go through the connection**, then **Always hide my address** and **Save** |
 | The connection back after a restart | **All ways and settings → Choose which sites go through the connection**, then **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself or allow **Do not ask any more** |
 | The VPN by itself in a café or a hotel | **All ways and settings → Choose which sites go through the connection → Unfamiliar networks**. Mark your own networks there. [Guide](../vpn/internet-connection.md#turn-the-vpn-on-in-unfamiliar-networks) |
 | Your own proxy | **I have my own proxy**: paste the line from the seller and press **Check and connect**. [Guide](../start/own-proxy.md) |
-| WireGuard `.conf` file | **I have a .conf file**: choose or drop the file, review the country and server address without keys, and press **Connect**. [Guide](../start/wireguard-linux-window.md) |
+| WireGuard `.conf` or OpenVPN `.ovpn` file | **I have a .conf or .ovpn file**: choose or drop the file, review the country and server address without keys, type the name and the password if the VPN asks for them, and press **Connect**. Guides: [WireGuard](../start/wireguard-linux-window.md), [OpenVPN](../start/i-have-a-key.md#openvpn) |
+| Server links by a click | Off at first. **All ways and settings → Open server links in this app**: a click on `vless://`, `ss://` or `tt://` then opens the program, which shows the server and asks. [Guide](../start/i-have-a-key.md#links) |
 | ChatGPT and other AI services | **All ways and settings → For AI services: ChatGPT, Claude, Gemini**. [Guide](../start/ai-services.md) |
 | The reason why a site does not open | **All ways and settings → Find out why a site does not open**. [Guide](../start/site-does-not-open.md) |
-| A site refuses the server or is slow | `python -m proxy_workbench.unblock.service retry HOST` switches server for one site with no direct path, and `slow HOST` tells what is slow; when a connection moves to another public server it stays there while that server works. [More](../vpn/site-fit.md) |
+| Check the computer and the network with one press (v4.8.0) | **Internet → All ways and settings → Is everything all right?**, **Not yet** or **How it works**. The sign-in to hotel Wi-Fi, the check of a break and the programs past the VPN are there as well. [Guide](../start/it-does-not-work.md#health) |
+| A site refuses the server or is slow | **Internet → All ways and settings → What opens and what is wrong with a site**. It shows which sites open now and who is to blame: the site, the server or your internet. From there you can find another server for the site or pin one to it. [More](../vpn/site-fit.md) |
 | Telegram | **All ways and settings → Free ways: without a server, Telegram → Telegram**. After each start of the app, turn it on again. [Guide](../start/telegram.md) |
 
 <a id="phone-settings"></a>
@@ -271,6 +277,7 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 ### On a phone
 
 - **Android** has its own app, Workbench VPN, with the same button. You can also [install it from a computer by USB cable](../start/phone-android.md#by-cable) under **All ways and settings → Connect a phone, a TV, a console or a router → Android phone → Install on the phone by cable**. It shares the VPN with [a TV, a console, a computer or another phone](../start/tv-console-router.md): another phone scans a QR code, the others take an address and a port. With your yes it lets [Android Auto, messages, Wi-Fi calls and payments](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls) go past the VPN, because they often break in one. It turns the VPN on by itself in a strange Wi-Fi, hides behind another sign and moves to a new phone. During network or server changes the previous tunnel stays up until the new one is ready, and after sleep an overdue check runs right away and retries gently on a slow network while traffic stays blocked. [Networks and messages](../phone/phone-networks.md) · [Guide](../start/phone-android.md)
+- On Android you can [share a site that does not open](../start/phone-android.md#share-a-site) with the app from any browser, [leave countries out](../start/phone-android.md#leave-countries-out), go back to the previous server for two minutes after a change, and see [what happened](../start/phone-android.md#what-happened) and [the traffic of every day](../start/phone-android.md#traffic).
 - On Android open **More → Phone → Phone settings**. Choose Simple view, remember a server per network or save mobile data so automatic app and server list updates wait for Wi-Fi. [Android permissions](../start/android-permissions.md)
 - Under On the road, review the listed map and music apps before allowing them to bypass the VPN and see your address. Stronger protection takes priority.
 - To use Tasker, approve the VPN on Android, allow control in Phone settings and copy the code into Tasker before leaving the screen. Tasker cannot disconnect the VPN while stronger protection is active.
@@ -288,7 +295,7 @@ Under **All ways and settings → With other people**, there are two ways to hel
 - **Share internet with someone close.** Gives access through your computer for a limited time. [Guide](../start/help-relatives.md). The button is also inside **Share the app** and **Family and friends**.
 - **Help people you do not know.** Runs `snowflake-proxy` to help the Tor network with daily traffic and hour limits. It stays off until you turn it on. If the program is missing, the section shows **Open the Snowflake site**. [Guide](../start/help-others-connect.md).
 
-[Pass the app on](../start/without-internet.md) without internet: **All ways and settings → Share the app → GitHub does not open? → Give it without internet**.
+[Pass the app on](../start/without-internet.md) without internet: **All ways and settings → Share the app → GitHub does not open? → Give it without internet**. Somebody has given you a file? Drop it on the page **Internet**: the app says whether a `.pwpack` file is from the developers, how fresh its servers are and for which systems it is. It opens [a travel kit](../start/before-a-trip.md#open-the-kit-on-another-device) and a `.pwopen` file there as well.
 
 [Travel kit before a trip](../start/before-a-trip.md): **Tools → Travel kit** (or `proxy-workbench unblock tripkit`). Choose a country, format (folder or ZIP), optional installers and iPhone profiles: the app shows the size before downloading, checks signatures and checksums, and includes a memo in your language.
 
@@ -315,7 +322,7 @@ You do not need any of this to begin. Most of it is under **All ways and setting
 
 - **Your own server.** The field of **I have my own proxy** takes links such as `vless://…` too. [Connect it](../start/i-have-a-key.md) · [Set up a new one](../start/own-server.md)
 - **Internet from somebody close.** Paste an invitation under **Internet from somebody close**. To share your own internet, use **With other people → Share internet with someone close** ([guide](../start/help-relatives.md)).
-- **Exit through your home while travelling.** Your phone or laptop goes online through your home computer. The app checks whether your home can be reached from outside, opens a port after you agree and gives each device a QR code. [How to do it](../start/home-exit.md)
+- **Exit through your home while travelling.** Your phone or laptop goes online through your home computer. The app checks whether your home can be reached from outside, opens a port after you agree and gives each device a QR code. If no port can be opened, your home and your device find each other [through a meeting point](../start/home-exit.md#meeting), and a new address of the home needs no new code. [How to do it](../start/home-exit.md)
 - **Only a few sites open here.** Under **Find out why a site does not open**. The reserve and your own entry server. The reserve is tried in every network with limits. The check knows the approved sites of three countries, the entry server works so far in one country only. [Guide](../start/allowed-sites-only.md)
 - **Tor.** The app downloads Tor itself: press **Download Tor**. If you have a Tor of your own, it is used first. Where Tor is blocked, open **Tor is blocked here too** and get bridges.
 - **Cloudflare WARP.** Free after you accept the terms of Cloudflare. Networks that block VPNs often block it too.
@@ -334,7 +341,7 @@ On the [browser check page](https://proxyworkbench.com/vpn-check.html), compare 
 
 Under **Internet**, [choose encrypted DNS for the VPN](../vpn/protected-dns.md). A check without the VPN reveals your IP to the service. Restore defaults and reconnect to undo. System DNS has a separate switch. If the network interferes, [test connection methods](../vpn/network-modes.md). Direct tests may reveal your address. Use a method once or forget it.
 
-[Game mode](../vpn/game-mode.md) holds the current server. Check UDP, NAT, delay and loss. Direct comparison and the Minecraft exception each require consent. In the same block you can give a friend an invitation to Minecraft Java or Bedrock as a WireGuard link and QR code. Close the other ports in the firewall. Turn the mode off for normal server selection. [Call and media checks](../vpn/site-fit.md) test access to services without placing a call or guaranteeing playback. You can also pin, replace or unpin a site’s exit.
+[Game mode](../vpn/game-mode.md) holds the current server. Check UDP, NAT, delay and loss. Direct comparison and the Minecraft exception each require consent. In the same block you can give a friend an invitation to Minecraft Java or Bedrock as a WireGuard link and QR code. Close the other ports in the firewall. Turn the mode off for normal server selection. The command `proxy-workbench unblock calls all` checks calls without placing one. [Video and a server for one site](../vpn/site-fit.md) are in the window **What opens and what is wrong with a site**. The line [**What for**](../vpn/test-call.md) under the country picks a server for video, calls, games or AI. A trial call under **Speed and cleanliness** tells in ten seconds whether a voice gets through. During a slow download the app offers a faster server.
 
 ### Your servers and access
 
@@ -350,9 +357,9 @@ For a [smart home](../vpn/nearby-devices.md), check whether your TV, camera and 
 
 Install on [Android TV, Google TV or Fire TV](../start/android-tv.md) from a computer after confirming on the TV. Then disable debugging. There you can [paste your own server on a phone](../start/android-tv.md#allow-installation-and-connect-with-the-remote) instead of typing it with the remote. Sharing with a [console](../start/xbox.md) on Windows 11 24H2 or newer requires whole-computer VPN and drop protection. Stop sharing with the restore button. [OpenWrt](../start/openwrt-vpn.md) has a separate LuCI package.
 
-The `peers` command and **Internet → All ways and settings → Home computer from another city** prepare invitations and WireGuard profiles for [remote access](../start/home-pc-remote.md) (desktop, files, Moonlight, Steam Link or a custom port), [Minecraft](../start/minecraft-with-friend.md) or a [home exit](../start/home-exit.md). For Minecraft the same is under **All ways and settings → Games**. Access starts closed, and an expiry time is required. You need a reachable endpoint. Apply WireGuard settings on both sides and allow only the chosen ports in the firewall: WireGuard itself does not limit them. Update the host configuration again after a revocation and when the time has run out.
+**Internet → All ways and settings → Home computer from another city** opens one port of your computer to one person by an invitation: [the screen, files](../start/home-pc-remote.md) or [a game of Minecraft](../start/minecraft-with-friend.md). The other computer needs Proxy Workbench too and opens the message under **I have an invitation**. The app opens the port on the router, closes it at the hour you choose and shows who is connected. Everything else stays closed. Your home has to be reachable from outside, and the guest sees its address. In the terminal it is `unblock door`. The `peers` command and **Another way: WireGuard files** on the same page prepare WireGuard profiles for those who use it already, also for a [home exit](../start/home-exit.md). Apply them on both sides yourself and allow only the chosen ports in the firewall: WireGuard itself does not limit them. Turn the tunnel off after a revocation and when the time has run out.
 
-[Mac installation](../start/mac.md) includes an archive check, the steps for each macOS version and [the questions that a Mac may ask](../start/mac.md#what-the-mac-may-ask). A click on the app in the Dock brings a closed page back. For offline transfers, [verify the .pwpack file](../start/without-internet.md) before unpacking. A fallback source and server tests need permission. After sleep, [check the connection](../vpn/internet-connection.md). You can turn off [app updates](auto-update.md).
+[Mac installation](../start/mac.md) includes an archive check, the steps for each macOS version and [the questions that a Mac may ask](../start/mac.md#what-the-mac-may-ask). A click on the app in the Dock brings a closed page back. For offline transfers, [open the .pwpack file in the window](../start/without-internet.md#one-file-for-four-systems): it is checked before anything is taken from it. A fallback source and server tests need permission. After sleep, [check the connection](../vpn/internet-connection.md). You can turn off [app updates](auto-update.md).
 
 <a id="check"></a>
 
@@ -366,10 +373,12 @@ From 4.0.0 on, the desktop app opens in a simple view. At the first start it ask
 - **Speed and cleanliness** is a button on the page **Internet**, and **Check speed and cleanliness** stands above the list of proxies. The app measures the speed, looks the address up in black lists and checks whether you can be seen. [How to read the answer](../vpn/speed-and-cleanliness.md). A good result can be shown to others as a picture: [what it tells](../vpn/speed-and-cleanliness.md#share-the-result).
 - **Gateway** has one switch and one address for your apps. **Sources** switches lists on and off by group.
 - **Tools** shows everything the app can do, by what you want: check, connect, find, automate. Type a word or press a tile, and it [leads to the right place and back](all-tools.md).
-- In full view, **Internet** shows the connection button, country selector, **Speed and cleanliness**, **I have my own proxy** and **I have a .conf file**. AI services, the phone and other devices, **Entire computer** and a site that does not open are behind the link **All ways and settings**.
+- In full view, **Internet** shows the connection button, country selector, **Speed and cleanliness**, **I have my own proxy** and **I have a .conf or .ovpn file**. AI services, the phone and other devices, **Entire computer** and a site that does not open are behind the link **All ways and settings**.
 - Everything else is one step away under **More settings**, on a proxy under **More details**, and in **Find a tool**. **Advanced mode** at the top shows all controls at once. On a phone it is **Settings → Interface** behind the gear.
 
 ![The page Proxies: each address with how fast it answers, its kind and its country](../assets/screenshots/open/proxies.webp)
+
+**Scan → Service catalog** has ready checks for **WhatsApp** and **LinkedIn**. An opened page does not prove that calls work. If the network answers even for addresses that do not exist, the program leaves the quick check out this time and says what may help. [Service checks and such a network](../proxies/check-services.md#a-network-that-answers-for-every-address).
 
 In **Proxies → [One page from many countries](../proxies/page-from-countries.md)**, above the list, paste a public link and press **Compare**. Choose **Watch this page** to get updates about prices and availability while the app runs.
 
@@ -972,7 +981,9 @@ Use [`proxybroker find --judge URL`](../automation/proxybroker.md#select-a-saved
 
 Use [`proxybroker find --dnsbl`](../automation/proxybroker.md#filter-by-saved-dnsbl-answers) to require existing clear answers from the chosen profile. It sends no new DNS requests.
 
-On [Linux with GNOME](../gateway/system-proxy-gnome.md#linux-desktop), start a personal gateway with the system proxy off. Review the change before confirming. Programs may ignore these settings. Avoid editing proxy preferences while the session is active.
+On Linux, **Connect** points the browser at the VPN on every usual desktop. On XFCE and LXQt only Firefox follows, and the first page offers [two ways on for other browsers](../start/free-vpn-linux.md#connect-and-restore-settings). After a power cut the settings come back [at the next login](../start/free-vpn-linux.md#power-cut).
+
+To use the **Gateway** page with [the settings of a Linux desktop](../gateway/system-proxy-gnome.md#linux-desktop), start a personal gateway with the system proxy off. Review the change before confirming. Programs may ignore these settings. Avoid editing proxy preferences while the session is active.
 
 In the [private WireGuard panel](../gateway/wireguard-port.md#schedule-profiles-in-desktop), select a daily schedule, enter two to eight files and their UTC start times, then approve each pair. The displayed profile number changes on the same port. Reconnect long-lived clients if needed.
 
@@ -980,7 +991,7 @@ In the [private WireGuard panel](../gateway/wireguard-port.md#schedule-profiles-
 
 To use your VPN or gateway in git, npm, pip, Docker, VS Code or an AI tool, run `proxy-workbench tools on`; `tools off` gives back what was there. [Proxy for developer tools](../automation/developer-tools.md). Also available: `tools docker` ([Docker](../automation/docker.md)), `tools scope` and `tools winhttp` ([PowerShell, WinHTTP and Excel](../automation/shells-winhttp-excel.md)), `tools check-proxy` ([HTTP 407 NTLM/Negotiate check](../automation/windows-proxy-407.md)), `tools emulator` ([Android emulator](../automation/android-emulator.md)) and `tools run --watch` ([see which hosts a program contacts](../automation/watch-ai-traffic.md)). Ready examples cover [Playwright, Selenium and Scrapy](../automation/browsers-and-scrapers.md) and the [keyless free proxy list](../automation/free-proxy-list-api.md).
 
-In the rotating gateway you can enable safe-method retry (including `407`), view the saved paid-traffic counter ([gateway rotation](../gateway/gateway-rotation.md)) and keep images, video and fonts off the paid tier ([media budget](../gateway/media-budget.md)). Minimal [client examples in Java, C#, PHP and Puppeteer](../gateway/gateway-clients.md) are also included.
+In the rotating gateway you can enable safe-method retry (including `407`), view the saved paid-traffic counter ([gateway rotation](../gateway/gateway-rotation.md)) and keep images, video and fonts off the paid tier ([media budget](../gateway/media-budget.md)). Minimal [client examples in Java, C#, PHP and Puppeteer](../gateway/gateway-clients.md) are also included, and they work with a password-protected port too.
 
 An owner can [let one phone choose a country](../phone/phone-control.md#choose-a-country) from approved exits for that device. The client must refresh its subscription after the change. To check a file before importing it, [verify it with your installed client](../phone/device-bundle.md#check-with-installed-clients).
 
@@ -1277,7 +1288,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 The button **To an antidetect browser** [prepares proxies for AdsPower, Dolphin{anty}, Octo Browser and others](../gateway/antidetect.md): as a file or through the browser's API. In the CLI use `antidetect`.
 
-Extra export formats cover [Playwright, Prometheus `file_sd`, Surge, 3proxy and nginx stream](../proxies/export-formats.md), plus [scheduled CSV/TSV table writes and allowlisted post-export commands](../proxies/scheduled-export.md).
+The proxies you have found can be saved as a file for 3proxy, Squid, nginx, Glider, Xray, ProxyChains, Surge, Quantumult X, Playwright, Prometheus, ZeroOmega, curl, Telegram or Markdown. Choose the program in **For another program** next to the buttons **TXT**, **CSV** and **JSON**, and the window shows which proxies are in the file and why the others are not. The command `proxy-workbench get --format squid` gives the same file. [A file for your program](../proxies/export-formats.md), and also [a table on a schedule and a command after the export](../proxies/scheduled-export.md).
 
 <details markdown="1">
 <summary>Other formats and sharing settings</summary>
@@ -1423,7 +1434,7 @@ For a Linux server that you reach over SSH, see [a server without a screen](../v
 
 ### How do I connect a TV, a console, several iPhones or a router?
 
-Open **Internet → All ways and settings → Connect a phone, a TV, a console or a router** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. [Step by step, and what does not work](../phone/other-devices.md)
+Open **Internet → All ways and settings → Connect a phone, a TV, a console or a router** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. A router with OpenWrt 24.10 or 25.12 can have [a page of its own with one button](../start/openwrt-vpn.md): it takes [the link of your own server](../start/openwrt-vpn.md#own-server) and lets you [choose which devices go directly](../start/openwrt-vpn.md#devices). [Step by step, and what does not work](../phone/other-devices.md)
 
 ### Where can I buy a server for a VPN of my own?
 
@@ -1446,7 +1457,7 @@ The Android app has the same choices under **More → Protection**.
 
 ### How do I suggest a source?
 
-A new installation reads 93 of the 118 lists that the app can read. The other 25 are off because their files have not changed for a long time; [you can switch any of them on](../proxies/proxy-sources.md#why-some-lists-are-off). 18 of those that are on had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).
+A new installation reads 93 of the 118 lists that the app can read. The other 25 are off because their files have not changed for a long time; [you can switch any of them on](../proxies/proxy-sources.md#why-some-lists-are-off). 18 of those that are on had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. If a list stops being updated, the **Source catalog** shows for how many days it has not changed, and such lists [can be switched off with one button](../proxies/proxy-sources.md#lists-that-stopped). [How the search orders addresses](guide.md#-faq).
 
 Open **Sources → Suggest a source**. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](../development/source-proposal.md)
 
@@ -1492,6 +1503,8 @@ In VPN setup you can [check up to three ports from a phone](../vpn/vpn-share-tls
 <a id="help"></a>
 
 ## Troubleshooting
+
+From version 4.8.0 the computer has **Is everything all right?**: in **Internet → All ways and settings**, on the screen **Not yet** and in **How it works**. One press looks at the computer and the network and names what to begin with, with one button for it. Three pages stand behind it. **Sign in to hotel or cafe Wi-Fi** opens the sign-in page of the network in a separate window and nothing else. **Check what happens when the connection breaks** breaks the connection for ten seconds and says whether anything went past the VPN and which setting closes that. **Programs past the VPN** names the programs that have a connection past it right now. Nothing begins without a press. [Hotel Wi-Fi](../start/hotel-wifi.md) · [Is everything all right](../start/it-does-not-work.md#health)
 
 Before connecting, the app can flag another VPN or proxy. [Review your settings](../vpn/network-modes.md) before turning anything off.
 

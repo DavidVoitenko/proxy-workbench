@@ -32,9 +32,7 @@
 
 </td></tr></table>
 
-**4.7 versiyasidagi yangiliklar**<br>[Safarda o‘z uyingiz orqali internetga chiqish](https://proxyworkbench.com/start/home-exit.uz.html) · [Safardan oldingi toʻplam](https://proxyworkbench.com/start/before-a-trip.uz.html) · [Serverni yaqinlaringiz bilan ulashing](https://proxyworkbench.com/start/family.uz.html)
-
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.uz.html)** App Store’dan bepul sing-box ilovasini oʻrnating. Safari’da sahifamizni oching, profilimizni qoʻshing va sing-box’da VPN’ni yoqing.<br>**[Ichki VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.uz.html)** Safari orqali VPN Gate’ning imzosiz profilini yuklab oling. Sozlamalarda tekshiring va oʻrnating. Serverni oʻzingiz tanlang va almashtiring.<br>[Telegram bot orqali sozlash](https://t.me/ProxyWorkbenchBot)<br>App Store’da oʻz ilovamiz yoʻq. Boshqalarning serverlari uchun javob bermaymiz.
+**4.8 versiyasidagi yangiliklar**<br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.uz.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.uz.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.uz.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.uz.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.uz.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.uz.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.uz.html) · [All changes](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -98,7 +96,7 @@ Hisob yo‘q, foydalanish statistikasi yo‘q, nosozlik hisoboti yo‘q. [Ilova 
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Bizni qanday tekshirish mumkin</b></summary>
 
 - GitHub fayllarni shu koddan yig‘adi va bu haqdagi yozuvni imzolaydi: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Windows, macOS va Linux’da 21 000 dan ortiq avtomatik sinov ishlaydi. [Natijalarni ko‘ring](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS va Linux’da 23 000 dan ortiq avtomatik sinov ishlaydi. [Natijalarni ko‘ring](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Xavfsizlik muammosini topdingizmi? Bu haqda [maxfiy tarzda](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) xabar bering, ochiq masalada emas.
 
 Ichida VPN ishlashini ta’minlaydigan ochiq kodli [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) dasturi bor. pip yoki Docker orqali o‘rnatilganda, birinchi ulanishda taxminan 25 MB hajmdagi faylni yuklab oladi.
@@ -138,6 +136,8 @@ Linux · `sha256sum 'FILE'`
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Linux**<br><sub>fayl xusu­si­yat­la­rida ishga tus­hi­rishga ruxsat bering, keyin oching</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11+ o‘rna­til­gan istalgan tizim | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [O‘rna­tish](https://proxyworkbench.com/manual.en.html#install) |
 
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.uz.html)** App Store’dan bepul sing-box ilovasini oʻrnating. Safari’da sahifamizni oching, profilimizni qoʻshing va sing-box’da VPN’ni yoqing.<br>**[Ichki VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.uz.html)** Safari orqali VPN Gate’ning imzosiz profilini yuklab oling. Sozlamalarda tekshiring va oʻrnating. Serverni oʻzingiz tanlang va almashtiring.<br>[Telegram bot orqali sozlash](https://t.me/ProxyWorkbenchBot)<br>App Store’da oʻz ilovamiz yoʻq. Boshqalarning serverlari uchun javob bermaymiz.
+
 [Barcha yuklab olish fayllari](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS) · [Manba kodi](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Foydasi tegdimi? [Loyiha sahifasidagi](https://github.com/DavidVoitenko/proxy-workbench) yulduz ilovani topishni osonlashtiradi. Kim yulduz berganini hamma ko‘ra oladi.<br>Kimdir ilovani so‘rayaptimi? Faylni emas, shu sahifaning havolasini yuboring. [U yerda GitHub ochilmasa](https://proxyworkbench.com/start/without-internet.uz.html)
@@ -148,10 +148,10 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>Ilova nimalar qila oladi</h2>
 
-<a href="https://proxyworkbench.com/features.uz.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="Tezlikni, blok ro‘yxatlarini va haqiqiy manzilingiz ko‘rinishini tekshirish, Bepul ro‘yxatlardan istalgan mamlakatni tanlash, AI xizmatlari qabul qiladigan manzilni topish" width="100%"></picture></a><br><sub>Namunaviy ma’lumotlar.</sub>
+<a href="https://proxyworkbench.com/features.uz.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="See which popular sites open right now, Bepul ro‘yxatlardan istalgan mamlakatni tanlash, Tezlikni, blok ro‘yxatlarini va haqiqiy manzilingiz ko‘rinishini tekshirish" width="100%"></picture></a><br><sub>Namunaviy ma’lumotlar.</sub>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Asosiy imkoniyatlar</b>&nbsp;·&nbsp;22</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Asosiy imkoniyatlar</b>&nbsp;·&nbsp;26</summary>
 
 | Imko­ni­yat | <sub>Komp­yu­ter</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
@@ -159,18 +159,22 @@ Linux · `sha256sum 'FILE'`
 | Bepul ro‘yxat­lar­dan istalgan mam­la­katni tanlash | ✓ | ✓ |
 | Tezlikni, blok ro‘yxat­la­rini va haqiqiy man­zi­lin­giz ko‘rinis­hini teks­hi­rish | ✓ | ✓ |
 | O‘z prok­sin­giz orqali ulanish | ✓ | ✓ |
+| Connect with an OpenVPN or Wire­Guard file | ✓ | ✓ |
 | AI xiz­mat­lari qabul qila­di­gan manzilni topish | ✓ | ✓ |
 | Bepul prok­si­larni mamlakat bo‘yicha topish va ulardan biri orqali ulanish | ✓ | ✓ |
+| See which popular sites open right now | ✓ | ✓ |
 | Sayt nega ochil­ma­yot­ga­nini bilish | ✓ | ✓ |
 | Bank va boshqa ilo­va­larni VPNdan tash­qa­rida qol­di­rish | ✓ | ✓ |
 | Faqat siz aytgan sayt­larni ocha­di­gan server orqali ulanish | ✓ | ✓ |
 | Ketma-ket ikkita server: hech kim sizni ham, sayt­la­rin­gizni ham bilmaydi | ✓ | ✓ |
 | Soxta sayt ko‘rsat­gan begona serverni uzish | ✓ | ✓ |
 | Reklama va kuza­tuvni bloklash | ✓ | ✓ |
+| Take a server that suits video, calls or games | ✓ | ✓ |
 | Qo‘ng‘iroq­lar va o‘yinlar ish­las­hini teks­hi­rish | ✓ | ✓ |
 | Kam sayt ochi­la­di­gan tar­moq­lar uchun ish­lay­di­gan ser­ver­larni zaxirada saqlash | ✓ | ✓ |
 | Ilovani inter­net­siz ulashish | ✓ | ✓ |
 | Qayta yoqil­gan­dan keyin yana ulanish | ✓ | ✓ |
+| Pause the VPN, it comes back by itself | ✓ | ✓ |
 | O‘yin pris­tav­kasi yoki tele­vi­zorni ulash | ✓ | ✓ |
 | Android TV, Google TV va Fire TV uchun ilovamiz | – | ✓ |
 | VPN ser­ver­siz Teleg­ramni qayta ish­la­tish | ✓ | – |
@@ -181,13 +185,17 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Kompyuterda VPN</b>&nbsp;·&nbsp;23</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Kompyuterda VPN</b>&nbsp;·&nbsp;27</summary>
 
 - [Bitta tugma](https://proxyworkbench.com/start/connect.uz.html). Ilova o‘zi yo‘l topadi: serversiz, bepul serverlar yoki tekshirilgan bepul proksilar orqali.
 - [Mamlakat](https://proxyworkbench.com/start/choose-country.uz.html). Eng tezkori yoki bepul ro‘yxatlardan istalgan mamlakat: ilova u yerdan server topadi va saytlar haqiqatan ham shu mamlakatni ko‘rayotganini tekshiradi.
 - [Mamlakatlarni chiqarib tashlash](../vpn/internet-connection.md)<sup>EN</sup>. Ko‘rinishni istamagan mamlakatlaringizni tanlang, masalan o‘z mamlakatingizni.
 - [Tezlik va toza manzil](https://proxyworkbench.com/start/check-connection.uz.html). Bitta tugma tezlikni, saytlar manzilni qanday ko‘rishini va biror narsa VPNdan chetlab o‘tayotganini ko‘rsatadi.
+- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
+- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
+- [Pause](https://proxyworkbench.com/start/connect.uz.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
 - [O‘z proksingiz](https://proxyworkbench.com/start/own-proxy.uz.html). Sotuvchidan olingan qatorni kiriting va **Tekshirib ulanish**ni bosing.
+- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.uz.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
 - [Server ishlamay qolsa](https://proxyworkbench.com/start/connect.uz.html), ilova keyingi ishlaydigan serverga o‘tadi. O‘zingizning serverlaringizdan hech biri javob bermasa, begona serverdan foydalanishdan oldin so‘raydi.
 - [Butun kompyuter yoki brauzer](https://proxyworkbench.com/start/whole-computer.uz.html). Bitta tugma barcha dasturlarni ulaydi. Uni yoqmasangiz, VPN brauzer va aksariyat dasturlarga xizmat qiladi.
 - [O‘yin pristavkasi, televizor yoki marshrutizator](https://proxyworkbench.com/start/tv-console-router.uz.html). Telefon yoki kompyuterdan PlayStation va Switch’ga VPN ulashing; Xbox — Windows kirish nuqtasi yoki kabel orqali; Apple TV, Samsung va LG — marshrutizator, ekranni uzatish yoki HDMI orqali.
@@ -224,7 +232,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;29</summary>
 
 - [Telefonda ham o‘sha tugma](https://proxyworkbench.com/start/phone-android.uz.html). O‘z ilovamiz, kompyutersiz va hisob ochmasdan, 24 tilda.
 - [Kabel orqali o‘rnatish](https://proxyworkbench.com/start/phone-android.uz.html). Kompyuterdagi ilova kerakli faylni o‘zi tanlaydi, tekshiradi va USB orqali telefonga o‘rnatadi.
@@ -239,6 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [Ikki karra himoya](../vpn/double-protection.md)<sup>EN</sup>. Ikki mamlakatdagi ikkita server: birinchisi sizni biladi, ammo saytlarni bilmaydi; ikkinchisi esa aksincha.
 - [Begona serverlardan himoya](../vpn/strangers-servers.md)<sup>EN</sup>. Ulangan paytingizda ilova taniqli saytlarning sertifikatlarini tekshirib turadi va soxta sertifikat ko‘rsatgan serverni uzadi.
 - [Sayt ochilmayaptimi?](https://proxyworkbench.com/start/site-does-not-open.uz.html) Telefon sababini o‘zi topadi.
+- [Share a closed site](https://proxyworkbench.com/start/phone-android.uz.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
 - [Hammasi joyidami](https://proxyworkbench.com/start/it-does-not-work.uz.html). Bir bosishda telefon, tarmoq va ilovani tekshiradi, avval nimani tuzatishni ko‘rsatadi va shaxsiy hisobotni nusxalaydi.
 - [Yopiq tarmoqlar](https://proxyworkbench.com/start/allowed-sites-only.uz.html). Faqat ruxsat berilgan saytlar ochilishini aniqlaydi va shu kun uchun 100 tagacha serverni zaxirada saqlaydi.
 - [Albatta ochilishi kerak bo‘lgan saytlar](../phone/phone-extras.md)<sup>EN</sup>. To‘rttagacha sayt nomini kiriting, ilova esa faqat ularning barchasini ochadigan serverni tanlaydi.
@@ -435,7 +444,7 @@ Yoki bitta manzilni yozing, `127.0.0.1:8899`, shunda ilova uning ortidagi proksi
 
 </details>
 
-[Har bir imkoniyat, bittadan qatorda · 1401](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Har bir imkoniyat, bittadan qatorda · 1453](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

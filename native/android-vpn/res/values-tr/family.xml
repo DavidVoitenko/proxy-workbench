@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">Aile ve arkadaşlar</string>
-    <string name="family_share">Bulunan sunucuları evdeki Wi-Fi ağı üzerinden paylaş</string>
+    <string name="family_share">Ücretsiz sunucuları ev Wi-Fi’ı ile aktar</string>
     <string name="family_local">Yalnızca kendi Wi-Fi ağınızda kullanın. Her iki cihazda da herkese açık sunuculara izin verilmelidir. Aktarım VPN dışında, doğrudan Wi-Fi üzerinden yapılır. Özel sunucular gönderilmez.</string>
     <string name="family_how">Son 24 saatte testi geçen, herkese açık en fazla 8 sunucu 5 dakikalığına paylaşılır. Tek kullanımlık kodu yalnızca diğer cihazınızda girin.</string>
     <string name="family_offer">Bir kez paylaş</string>

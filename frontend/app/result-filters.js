@@ -309,9 +309,9 @@ function renderCountryDistribution(data) {
     const headers = columns.map(key => `<th scope="col">${esc(t(key))}</th>`).join('');
     const lines = sorted().map(row => {
       const code = row.country;
-      const name = code ? `${label(code)} · ${title(code)}` : title(code);
+      const name = code ? `${label(code)} · ${esc(title(code))}` : esc(title(code));      // With the picture of the flag.
       const button = code ? `<button type="button" class="button text chip" data-region="${esc(code)}"
-        aria-label="${esc(t('regions.show', {country:name}))}">${esc(name)}</button>` : esc(name);
+        aria-label="${esc(t('regions.show', {country: `${code} · ${title(code)}`}))}">${name}</button>` : name;
       const cells = regionBuckets.map(key => `<td>${fmt(row[key])}</td>`).join('');
       return `<tr><th scope="row">${button}</th><td>${fmt(row.total)}</td><td>${share(row.total)}</td>${cells}</tr>`;
     }).join('');

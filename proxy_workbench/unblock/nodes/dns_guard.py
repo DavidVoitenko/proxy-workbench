@@ -46,7 +46,7 @@ def scan_dns(data, dns):
 
 def wireguard(proxies, servers):
     for item in proxies:
-        if item['type'] == 'wireguard':
+        if item['type'] in ('wireguard', 'openvpn'):
             item.update({'remote-dns-resolve': True, 'dns': servers})
 
 

@@ -1,0 +1,40 @@
+/* "The program is closed": a window over the page, and the whole page for a bookmark. It brings its own colours,
+   because the page of a bookmark has nothing but these rules. Every selector begins with .gone for that reason. */
+.gone {
+  --gone-back: #060d0f; --gone-card: #0b1619; --gone-ink: #f2faf7; --gone-soft: #a9c0ba; --gone-line: rgb(162 224 206 / 16%); --gone-green: #34d399; --gone-dark: #03150e;
+  box-sizing: border-box; display: grid; place-items: center; width: 100%; max-width: none; height: 100%; max-height: none; min-height: 100dvh; margin: 0; padding: 20px; overflow: auto; border: 0;
+  background: radial-gradient(60% 50% at 50% 24%, rgb(52 211 153 / 13%), transparent 70%), var(--gone-back);
+  color: var(--gone-ink); font: 400 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif; -webkit-font-smoothing: antialiased;
+}
+:root[data-theme="light"] .gone {
+  --gone-back: #f4f7f8; --gone-card: #fff; --gone-ink: #0a1f1d; --gone-soft: #475f5d; --gone-line: rgb(12 44 42 / 13%); --gone-green: #087c57; --gone-dark: #fff;
+}
+dialog.gone:not([open]) { display: none; }
+/* The common look of a dialog is a small window. This one takes the place of the whole page. */
+:root dialog.gone[open] {
+  display: grid !important; width: 100vw !important; max-width: none !important; height: 100dvh !important; max-height: none !important; margin: 0 !important; padding: 20px !important;
+  border: 0 !important; border-radius: 0 !important; background: radial-gradient(60% 50% at 50% 24%, rgb(52 211 153 / 13%), transparent 70%), var(--gone-back) !important; box-shadow: none !important;
+}
+.gone::backdrop { background: none !important; backdrop-filter: none !important; }
+.gone .gone-card {
+  box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 16px; width: min(520px, 100%); padding: 40px clamp(20px, 6vw, 44px) 32px;
+  border: 1px solid var(--gone-line); border-radius: 30px; background: var(--gone-card); box-shadow: 0 30px 90px rgb(0 0 0 / 16%); text-align: center;
+}
+.gone .gone-sign { display: grid; place-items: center; width: 92px; height: 92px; border: 2px solid var(--gone-line); border-radius: 50%; color: var(--gone-soft); }
+.gone .gone-sign svg { width: 42px; height: 42px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; }
+.gone h1 { margin: 4px 0 0; color: var(--gone-ink); font-size: clamp(25px, 5vw, 31px); font-weight: 720; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+.gone h1:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; }
+.gone p { max-width: 42ch; margin: 0; color: var(--gone-soft); font-size: 17px; line-height: 1.5; text-wrap: pretty; }
+.gone .gone-where { color: var(--gone-ink); font-weight: 560; text-wrap: balance; }
+.gone .gone-wait { display: flex; align-items: center; gap: 10px; font-size: 15.5px; }
+.gone .gone-wait i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--gone-green); animation: gone-breath 1.8s ease-in-out infinite; }
+@keyframes gone-breath { 50% { opacity: .25; transform: scale(.7); } }
+.gone button { box-sizing: border-box; min-height: 52px; padding: 12px 26px; border: 0; border-radius: 999px; font-family: inherit; font-size: 17px; font-weight: 640; line-height: 1.25; cursor: pointer; }
+.gone .gone-look { background: var(--gone-green); color: var(--gone-dark); }
+.gone .gone-look:hover { filter: brightness(1.07); }
+.gone .gone-forget { min-height: 44px; padding: 8px 12px; background: none; color: var(--gone-soft); font-size: 15px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+.gone :is(button, summary):focus-visible { outline: 3px solid var(--gone-green); outline-offset: 3px; }
+.gone details { width: 100%; padding-top: 6px; border-top: 1px solid var(--gone-line); text-align: start; }
+.gone summary { box-sizing: border-box; min-height: 44px; padding-block: 10px; color: var(--gone-ink); font-size: 16px; font-weight: 600; text-align: center; cursor: pointer; }
+.gone details p { max-width: none; margin-top: 10px; font-size: 15.5px; }
+@media (prefers-reduced-motion: reduce) { .gone .gone-wait i { animation: none; } }

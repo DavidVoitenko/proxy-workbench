@@ -9,9 +9,9 @@
     <string name="project_report">앱이 내용을 채우면 직접 보내세요</string>
     <string name="project_versions">새 버전</string>
     <string name="project_code">소스 코드</string>
-    <string name="project_star">Star</string>
+    <string name="project_star">별표 누르기</string>
     <string name="project_star_hint">다른 사람이 앱을 찾는 데 도움이 돼요</string>
-    <string name="project_vote">Discussions</string>
+    <string name="project_vote">아이디어와 투표</string>
     <string name="project_vote_hint">아이디어를 올리거나 다른 아이디어를 지지하세요</string>
     <string name="project_words">번역 개선하기</string>
     <string name="project_words_hint">한 문장만 보내도 돼요</string>
@@ -25,8 +25,8 @@
     <string name="project_closed">GitHub가 열리지 않나요?</string>
     <string name="project_closed_hint">인터넷 없이 앱 전달하기</string>
     <string name="project_source">새 버전과 소스 코드는 GitHub에 있어요</string>
-    <string name="invite_text">도움이 됐나요? GitHub에서 Star를 눌러 주세요. 다른 사람도 앱을 찾을 수 있어요</string>
-    <string name="invite_public">Star는 모두에게 보여요. 계정이 없다면 친구에게 알려 주세요.</string>
+    <string name="invite_text">도움이 됐나요? GitHub에서 별표를 눌러 주세요. 다른 사람도 앱을 찾을 수 있어요</string>
+    <string name="invite_public">별표는 모두에게 보여요. 계정이 없다면 친구에게 알려 주세요.</string>
     <string name="invite_later">나중에</string>
     <string name="give_title">앱 전달하기</string>
     <string name="give_hint">Bluetooth나 Wi-Fi로 파일을 보내세요. 인터넷은 필요 없어요.</string>
@@ -45,7 +45,7 @@
     <string name="write_paste_chat">복사했어요. 채팅에 붙여넣으세요.</string>
     <string name="write_paste_github">복사했어요. GitHub의 새 토론에 붙여넣으세요.</string>
     <string name="write_copied_later">복사했어요. 나중에 붙여넣어 보낼 수 있어요.</string>
-    <string name="write_blocked_note">여기에서 Telegram과 GitHub가 차단돼 있다면 ‘복사만’을 탭하고 텍스트를 나중에 쓰도록 저장하세요.</string>
+    <string name="write_blocked_note">여기서 Telegram과 GitHub가 차단돼 있다면 ‘복사만’을 눌러 텍스트를 보관해 두세요.</string>
     <string name="write_mail">이메일 쓰기</string>
-    <string name="write_no_mail_app">메일 앱이 없습니다. 텍스트를 복사했습니다. 주소는 %1$s입니다.</string>
+    <string name="write_no_mail_app">메일 앱이 없어요. 텍스트를 복사했어요. 보낼 주소: %1$s.</string>
 </resources>

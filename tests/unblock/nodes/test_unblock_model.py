@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from proxy_workbench.unblock.nodes.model import FIELDS, SECRETS, Node, UnblockError, unique
+from proxy_workbench.unblock.nodes.model import FIELDS, IMPORT_FIELDS, SECRETS, Node, UnblockError, unique
 
 
 VLESS = {'type': 'vless', 'server': 'Example.COM', 'port': '443', 'uuid': 'a-secret-id', 'tls': True,
@@ -63,7 +63,7 @@ class Model(unittest.TestCase):
         self.assertEqual([n.name for n in unique(nodes)], ['same', 'same (2)', 'same (3)'])
 
     def test_secret_fields_belong_to_known_types(self):
-        self.assertFalse(SECRETS - frozenset().union(*FIELDS.values()))
+        self.assertFalse(SECRETS - frozenset().union(*IMPORT_FIELDS.values()))
 
 
 if __name__ == '__main__':

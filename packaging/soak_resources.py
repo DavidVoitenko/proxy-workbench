@@ -1,9 +1,10 @@
-"""One hour of local API checks on Linux, or --week for an offline desktop week on Linux/macOS.
+"""One hour of local API checks on Linux, or --week for an offline desktop week.
 
 A real day in parts that hand their folder over is in soak_day.py."""
 from __future__ import annotations
 
 import argparse
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import gc
 import json
@@ -12,6 +13,7 @@ from pathlib import Path
 import re
 import stat
 import statistics
+import subprocess
 import sys
 import tempfile
 import threading
@@ -116,12 +118,124 @@ def mac_snapshot():
                 sockets=sum(fd[1] == 2 for fd in fds[:size // 8]), children=count)
 
 
+def windows_snapshot():
+    """The same numbers from Windows itself. `rss_kib` is the memory that belongs only to this process: Windows takes
+    pages away from an idle process and gives them back, so its working set says nothing about growth."""
+    import ctypes as c
+    from ctypes import wintypes as w
+
+    class Memory(c.Structure):              # PROCESS_MEMORY_COUNTERS_EX
+        _fields_ = [('size', w.DWORD), ('faults', w.DWORD), ('counters', c.c_size_t * 8), ('private', c.c_size_t)]
+
+    class Thread(c.Structure):              # THREADENTRY32
+        _fields_ = [('size', w.DWORD), ('usage', w.DWORD), ('thread', w.DWORD), ('owner', w.DWORD),
+                    ('priority', c.c_long * 2), ('flags', w.DWORD)]
+
+    class Process(c.Structure):             # PROCESSENTRY32W
+        _fields_ = [('size', w.DWORD), ('usage', w.DWORD), ('process', w.DWORD), ('heap', c.c_size_t),
+                    ('module', w.DWORD), ('threads', w.DWORD), ('owner', w.DWORD), ('priority', c.c_long),
+                    ('flags', w.DWORD), ('name', w.WCHAR * 260)]
+
+    kernel, pid = c.WinDLL('kernel32', use_last_error=True), os.getpid()
+    kernel.CreateToolhelp32Snapshot.restype = w.HANDLE
+    kernel.CloseHandle.argtypes = [w.HANDLE]
+
+    def count(what, entry, first, following):
+        handle, row, found = w.HANDLE(kernel.CreateToolhelp32Snapshot(what, 0)), entry(size=c.sizeof(entry)), 0
+        if handle.value == w.HANDLE(-1).value:
+            raise c.WinError(c.get_last_error())
+        try:
+            more = first(handle, c.byref(row))
+            while more:
+                found += row.owner == pid
+                more = following(handle, c.byref(row))
+        finally:
+            kernel.CloseHandle(handle)
+        return found
+
+    memory = Memory(size=c.sizeof(Memory))
+    if not kernel.K32GetProcessMemoryInfo(w.HANDLE(-1), c.byref(memory), memory.size):
+        raise c.WinError(c.get_last_error())
+    return dict(rss_kib=memory.private // 1024, files=windows_files(c, w),
+                threads=count(4, Thread, kernel.Thread32First, kernel.Thread32Next),
+                children=count(2, Process, kernel.Process32FirstW, kernel.Process32NextW),
+                sockets=windows_sockets(c, w, pid))
+
+
+def windows_files(c, w):
+    """Open handles of the kind that files, pipes and sockets are. Locks and threads come and go and are left out."""
+    class Entry(c.Structure):               # PROCESS_HANDLE_TABLE_ENTRY_INFO
+        _fields_ = [('handle', c.c_size_t), ('counts', c.c_size_t * 2), ('access', w.DWORD), ('kind', w.DWORD),
+                    ('attributes', w.DWORD), ('reserved', w.DWORD)]
+
+    import msvcrt
+    query = c.WinDLL('ntdll').NtQueryInformationProcess
+    query.argtypes, query.restype = [w.HANDLE, c.c_int, c.c_void_p, w.ULONG, c.POINTER(w.ULONG)], c.c_ulong
+    with open(os.devnull, 'rb') as known:
+        size, needed = 65536, w.ULONG()
+        while True:
+            raw = c.create_string_buffer(size)
+            status = query(w.HANDLE(-1), 51, raw, size, c.byref(needed))      # ProcessHandleInformation
+            if status != 0xC0000004:        # STATUS_INFO_LENGTH_MISMATCH
+                break
+            size = max(2 * size, needed.value)
+        if status or size > 1 << 24:
+            raise OSError(f'cannot read the open handles: {status:#x}')
+        many = c.c_size_t.from_buffer(raw).value
+        rows = (Entry * many).from_buffer(raw, 2 * c.sizeof(c.c_size_t))
+        kinds = {row.handle: row.kind for row in rows}
+        file = kinds[msvcrt.get_osfhandle(known.fileno())]
+        return sum(kind == file for kind in kinds.values()) - 1
+
+
+def windows_sockets(c, w, pid):
+    """Rows of the tables of TCP and UDP that belong to this process, for IPv4 and IPv6."""
+    helper, found = c.WinDLL('iphlpapi'), 0
+    # The number of the family, the call, the table with the process numbers, the size of a row and the place of the process in it.
+    for family, call, table, width, place in ((2, helper.GetExtendedTcpTable, 5, 24, 20), (2, helper.GetExtendedUdpTable, 1, 12, 8),
+                                              (23, helper.GetExtendedTcpTable, 5, 56, 52), (23, helper.GetExtendedUdpTable, 1, 28, 24)):
+        size = w.DWORD(0)
+        for _ in range(8):                  # The table can grow between the question about its size and the reading.
+            raw = c.create_string_buffer(max(4, size.value))
+            size = w.DWORD(len(raw))
+            code = call(raw, c.byref(size), False, family, table, 0)
+            if code != 122:                 # ERROR_INSUFFICIENT_BUFFER
+                break
+        if code:
+            raise OSError(f'cannot read the table of connections: {code}')
+        many = int.from_bytes(raw[:4], 'little')
+        found += sum(int.from_bytes(raw[at + place:at + place + 4], 'little') == pid
+                     for at in range(4, 4 + many * width, width))
+    return found
+
+
 def process_snapshot():
     if sys.platform == 'darwin':
         return mac_snapshot()
+    if sys.platform == 'win32':
+        return windows_snapshot()
     if sys.platform.startswith('linux'):
         return dict(snapshot(count_sockets=True), children=linux_children())
-    raise OSError('the desktop week needs Linux or macOS')
+    raise OSError('the desktop week needs Linux, macOS or Windows')
+
+
+def warm_up():
+    """What the system opens once for a process and keeps does not belong to the work.
+
+    Windows keeps \\Device\\Nsi after the first question about connections, \\Device\\Afd after the first connection of asyncio
+    and \\Device\\NamedPipe after the first pipe to a program. A second round of the same opens nothing more.
+    """
+    async def talk():
+        server = await asyncio.start_server(lambda reader, writer: writer.close(), '127.0.0.1', 0)
+        async with server:
+            reader, writer = await asyncio.open_connection(*server.sockets[0].getsockname())
+            await reader.read()
+            writer.close()
+            await writer.wait_closed()
+
+    process_snapshot()
+    asyncio.run(talk())
+    subprocess.run([sys.executable, '-S', '-c', ''], check=True, timeout=60, stdout=subprocess.PIPE, stdin=subprocess.PIPE)
 
 
 def growth(samples, limits=LIMITS, minutes=MINUTES):

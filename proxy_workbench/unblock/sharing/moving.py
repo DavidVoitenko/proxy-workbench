@@ -6,13 +6,14 @@ as one more file inside a `.pwopen` file, encrypted with the same password, so a
 still read the servers and see here only a file that they do not know.
 
 What belongs to one computer or one network stays behind, and the interface names it before the file is made:
-results of checks, access keys in the password store of the system, invitations and programs. Nothing here opens
-a connection.
+results of checks, access keys in the password store of the system, invitations, devices that may come into this
+computer (`ways_in`) and programs. Nothing here opens a connection.
 """
 from __future__ import annotations
 
 from contextlib import suppress
 import json
+from pathlib import Path
 import re
 
 from ..nodes import public_nodes
@@ -75,8 +76,9 @@ def take_store(store, part):
             idents.append(ident)
         owners = {MANUAL: [], OWN: [], **{ident: [] for ident in idents if ident}}
         for node, row in nodes:
-            places = [group for group in row.get('groups') or () if group in (MANUAL, OWN)]
-            places += [idents[index] for index in row.get('subscriptions') or ()
+            groups, lists = (rows if type(rows := row.get(name)) is list else () for name in ('groups', 'subscriptions'))
+            places = [group for group in groups if group in (MANUAL, OWN)]
+            places += [idents[index] for index in lists
                        if type(index) is int and 0 <= index < len(idents) and idents[index]]
             for owner in places or [MANUAL]:
                 owners[owner].append(node)
@@ -86,6 +88,20 @@ def take_store(store, part):
             if node.key not in known and node.key in state.nodes and row.get('enabled') is False:
                 state.nodes[node.key].enabled = False
         return len(set(state.nodes) - known), len(set(state.subscriptions) - had)
+
+
+def ways_in(data):
+    """Who may come into this computer. An invitation leads to its address and its router, so another computer cannot use it."""
+    from proxy_workbench.vpn.exits import VpnError
+    from proxy_workbench.vpn.peers import PeerStore
+    from . import door
+
+    found = ['home_door'] if door.invited(data) else []
+    if (Path(data) / 'vpn-peers' / 'peers.json').exists():
+        with suppress(VpnError):
+            if any(row['state'] in ('pending', 'active') for row in PeerStore(data).status()['peers']):
+                found.append('home_devices')
+    return found
 
 
 def pack(part, password):
@@ -128,4 +144,4 @@ def given_ids(value, check):
 
 
 __all__ = ['ABOUT', 'CHOICES', 'FILES', 'SETTINGS', 'give_store', 'given_ids', 'own_nodes', 'pack', 'summary',
-           'take_store', 'unpack']
+           'take_store', 'unpack', 'ways_in']

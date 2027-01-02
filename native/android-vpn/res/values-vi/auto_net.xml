@@ -19,11 +19,11 @@
     <string name="autonet_now_none">Hiện tại: không có Wi-Fi</string>
     <string name="autonet_mark_home">Đây là mạng ở nhà</string>
     <string name="autonet_forget_this">Quên mạng này</string>
-    <string name="autonet_router_note">Mạng được nhận diện bằng địa chỉ bộ định tuyến, không cần quyền truy cập vị trí hay tên Wi-Fi. Quán cà phê có cùng cài đặt bộ định tuyến có thể bị nhận nhầm là nhà. Để VPN luôn bật ở mọi nơi, hãy dùng tùy chọn bên dưới. Nếu đổi bộ định tuyến, hãy chạm lại vào “Đây là mạng ở nhà”.</string>
+    <string name="autonet_router_note">Mạng được nhận diện bằng địa chỉ bộ định tuyến, không cần quyền truy cập vị trí hay tên Wi-Fi. Quán cà phê có cùng cài đặt bộ định tuyến có thể bị nhận nhầm là mạng ở nhà. Để VPN luôn bật ở mọi mạng không ngoại lệ, hãy dùng tùy chọn bên dưới. Nếu đổi bộ định tuyến, hãy chạm lại vào “Đây là mạng ở nhà”.</string>
     <string name="autonet_home_section">Khi dùng mạng ở nhà</string>
     <string name="autonet_home_nothing">Không làm gì</string>
     <string name="autonet_home_turn_off">Tắt nếu VPN tự bật</string>
-    <string name="autonet_home_note">VPN bạn tự bật sẽ tiếp tục bật. VPN bạn tự tắt sẽ không bật lại cho đến khi mạng thay đổi.</string>
+    <string name="autonet_home_note">VPN bạn bật thủ công sẽ tiếp tục bật. VPN bạn tắt thủ công sẽ không tự bật lại cho đến khi mạng thay đổi.</string>
     <string name="autonet_homes_section">Mạng ở nhà đã ghi nhớ</string>
     <string name="autonet_homes_empty">Chưa lưu mạng ở nhà nào.</string>
     <string name="autonet_home_item">Mạng ở nhà %1$s</string>
@@ -34,7 +34,7 @@
     <string name="autonet_always_on_active">VPN luôn bật đang được bật trong Android, nên Android giữ VPN bật ở mọi nơi.</string>
     <string name="autonet_always_on">VPN luôn bật trong Android</string>
     <string name="autonet_always_on_hint">Đáng tin cậy hơn nếu bạn muốn VPN bật trên mọi mạng</string>
-    <string name="autonet_battery">Không hạn chế</string>
+    <string name="autonet_battery">Không giới hạn pin</string>
     <string name="autonet_battery_hint">Cho phép Android chạy VPN ở chế độ nền trên Android 12 trở lên</string>
     <string name="autonet_silent">Cho phép thông báo</string>
     <string name="autonet_silent_hint">Cần thiết cho nút Kết nối nếu Android chặn việc khởi chạy trong nền</string>

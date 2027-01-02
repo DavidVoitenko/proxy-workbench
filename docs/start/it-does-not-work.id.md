@@ -106,7 +106,7 @@ Koneksi sudah aktif. Muat ulang halaman situs.<br>[Situs atau aplikasi pesan tid
 <details markdown="1">
 <summary>Terhubung, tetapi tidak ada yang terbuka</summary>
 
-Server tidak berfungsi saat ini. Periksa lagi nanti atau gunakan server lain.<br>[Terhubung, tetapi tidak ada yang terbuka](connected-but-nothing-opens.id.md)
+Pakai server lain. Jika tetap tidak ada yang terbuka, tekan “Putuskan” lalu periksa koneksi internet, tanggal dan waktu, serta apakah ada VPN lain yang aktif.<br>[Terhubung, tetapi tidak ada yang terbuka](connected-but-nothing-opens.id.md)
 
 </details>
 
@@ -160,7 +160,7 @@ Lihat [cara membukanya dengan aman](../program/download-warnings.md#if-your-syst
 - **Di rumah atau dengan internet seluler**<br>Pilih jaringan lain<br>[Buka situs yang diblokir di ponsel Android](phone-android.id.md)
 - **Di hotel, kafe, atau bandara**<br>Jaringan ini meminta Anda masuk melalui halamannya terlebih dahulu. Setelah itu, pencarian dimulai otomatis.<br>[Wi-Fi hotel, kafe, atau bandara](hotel-wifi.id.md)
 - **Di kantor atau sekolah**<br>Di komputer kantor atau sekolah, tanyakan kepada administrator. Di perangkat Anda sendiri, beralihlah ke internet seluler.<br>[Situs diblokir di jaringan sekolah atau universitas](school-or-university-block.id.md)
-- **Hanya sedikit situs yang bisa dibuka di sini**<br>Saat ini hanya situs yang disetujui yang bisa dibuka di jaringan ini.<br>[Hanya situs yang disetujui yang bisa dibuka](allowed-sites-only.id.md)
+- **Hanya sedikit situs yang bisa dibuka di sini**<br>Saat ini hanya situs yang disetujui yang bisa dibuka di jaringan ini. Di jaringan seluler, mengaktifkan lalu mematikan mode pesawat sekali terkadang bisa membantu.<br>[Hanya situs yang disetujui yang bisa dibuka](allowed-sites-only.id.md)
 
 </details>
 

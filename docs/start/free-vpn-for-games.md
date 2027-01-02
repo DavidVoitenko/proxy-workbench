@@ -17,11 +17,11 @@ Proxy Workbench can help open blocked games or match servers for free without an
 
 ## How to connect a game
 
-1. Download and open Proxy Workbench on your computer or **Workbench VPN** on Android from the [download page](https://proxyworkbench.com/download.html).
-2. Press **Connect** and make sure it uses a server, not **On, without a server** (pick a country or turn on **Always hide my address** if needed).
-3. On a computer, turn on [**Entire computer**](whole-computer.md) so game launchers and UDP traffic go through the server. On Windows and Linux you can also pick **Only these programs through the VPN** ([details](one-program.md)).
-4. On Android, tap **What for: everything → Games**, then open **More → Games and calls → Find a server for games** to look for a UDP server with lower delay ([Android guide](phone-android.md)). Optionally enable **Only the game uses the VPN**.
-5. Pick a nearby country under **Country**, launch the game, and avoid switching servers during a match.
+1. Download and open Proxy Workbench on your computer (on first launch click **Open blocked sites**, or choose **Internet** on the left) or **Workbench VPN** on Android (tap **Get started**) from the [download page](https://proxyworkbench.com/download.html).
+2. Press **Connect** (or pick a nearby country first under **Country**, on Android **Countries**). Make sure it uses a server, not **On, without a server**: on a computer you can press **Connect through a server**, or turn on **Always hide my address** (computer: **All ways and settings → Choose which sites go through the connection** and **Save**; Android: **More → For experienced people → Which sites use the VPN**).
+3. On a computer, open **All ways and settings → Entire computer** ([guide](whole-computer.md)) and confirm the system prompt so game launchers and UDP traffic go through the server (when the server supports UDP; you can check in **All ways and settings → Games → Check NAT**). On Windows and Linux you can also pick **Only these programs through the VPN** under **All ways and settings → Choose which sites go through the connection → Programs** (requires **Entire computer** and **Always hide my address** turned off; [details](one-program.md)).
+4. On Android, tap **What for: everything → Games** on the home screen to look for a UDP server with lower delay, or open **More → Games and calls** to check delay and packet loss and tap **Find a server for games** ([Android guide](phone-android.md)). Under **Only the game uses the VPN** on the same screen, you can toggle your game (or pick it under **All apps**) and reconnect.
+5. Launch the game and avoid switching servers during a match.
 
 Game-specific guides: [Roblox](roblox.md), [PUBG Mobile and Free Fire](pubg-free-fire.md), and [Minecraft](minecraft.md). Free servers belong to strangers: never enter passwords or payment details through them ([How safe is it?](is-it-safe.md)).
 
@@ -35,12 +35,12 @@ Some games prohibit circumventing restrictions or flag frequent IP and region ch
 
 ## How do I connect PlayStation, Xbox or Nintendo Switch?
 
-Consoles cannot run Proxy Workbench directly. Share the VPN from a Windows, Mac or Linux computer, an Android phone (**More → Share the VPN**), or use a router ([console guide](tv-console-router.md), [PlayStation](playstation.md), [Nintendo Switch](nintendo-switch.md), [Xbox](xbox.md)).
+Consoles cannot run Proxy Workbench directly. Proxy sharing from a Windows, Mac or Linux computer or an Android phone (**More → Share the VPN**) covers PlayStation and Nintendo Switch store, downloads and video, while Xbox and most console online play need a Windows hotspot, a wired Linux gateway or a router ([console guide](tv-console-router.md), [PlayStation](playstation.md), [Nintendo Switch](nintendo-switch.md), [Xbox](xbox.md)).
 
 ## If it did not work
 
-- **“Calls and games may not work here.”** That server does not pass UDP reliably. Tap **Find a server for games** (Android) or pick another nearby country.
-- **The app shows On, without a server.** Select a country under **Country** or tick **Always hide my address** so ways without a server are skipped.
+- **“Calls and games may not work here.”** That server does not pass UDP reliably. On Android tap **Find a server for games**; on a computer open **All ways and settings → Games → Check NAT** and click **Pick a suitable server**, or choose another nearby country.
+- **The app shows On, without a server.** Press **Connect through a server** (computer), pick a country under **Country** (on Android **Countries**), or turn on **Always hide my address** so ways without a server are skipped.
 - **Disconnects during long matches.** Free public servers change often; [your own server](own-server.md) is steadier for ranked play.
 - **High delay on an unblocked game.** Press **Disconnect** and close background downloads.
 

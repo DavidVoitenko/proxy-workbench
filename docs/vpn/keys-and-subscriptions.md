@@ -79,7 +79,7 @@ Use these steps for a link you created in Proxy Workbench for a VPN app on this 
 1. Open Proxy Workbench and choose **Sources** on the left.
 2. Expand **More settings** if you see it.
 3. If you see **Show VPN setup for this session**, save any edits first. Press the button and confirm the reload. Then return to the same place.
-4. Open **VPN setup**.
+4. Open **VPN setup · preview** (under **Your proxies and providers**).
 5. Press **Review interrupted subscriptions**. This appears only when there is a saved setup to review. Each review is valid for up to two minutes.
 6. Select the proxies you still trust. Country rules require all the original entries.
 7. If the link was limited to certain sites, enter the same domains or country and domain pairs in the same order.

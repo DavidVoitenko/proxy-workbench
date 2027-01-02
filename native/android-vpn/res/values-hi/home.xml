@@ -4,7 +4,7 @@
     <string name="face_home">होम</string>
     <string name="face_countries">देश</string>
     <string name="face_welcome">ब्लॉक की गई साइटें खोलें</string>
-    <string name="face_free">मुफ़्त। साइन अप या सेटअप नहीं।</string>
+    <string name="face_free">मुफ़्त। खाता बनाने या सेटअप करने की ज़रूरत नहीं।</string>
     <string name="face_tap">एक टैप</string>
     <string name="face_auto">सर्वर अपने आप ढूँढें</string>
     <string name="face_switch">सर्वर बंद हो जाए तो ऐप अपने आप दूसरा चुनता है</string>
@@ -13,7 +13,7 @@
     <string name="face_fastest">सबसे तेज़</string>
     <string name="face_country">देश</string>
     <string name="face_home_connecting">सर्वर ढूँढ रहे हैं</string>
-    <string name="face_progress">%1$s में से %2$s</string>
+    <string name="face_progress">%2$s में से %1$s</string>
     <string name="face_way_title">मुफ़्त सर्वर</string>
     <string name="face_way_fast">ठीक है, कनेक्ट करें</string>
     <string name="face_download">डाउनलोड</string>
@@ -60,7 +60,7 @@
     <string name="face_region_america">अमेरिका</string>
     <string name="face_region_oceania">ऑस्ट्रेलिया और ओशिनिया</string>
     <string name="face_region_africa">अफ़्रीका</string>
-    <string name="face_widened">इस देश का नाम देने वाला कोई सर्वर अभी काम नहीं कर रहा।</string>
+    <string name="face_widened">इस देश का नाम बताने वाला कोई सर्वर अभी काम नहीं कर रहा।</string>
     <string name="face_checking_rest">बिना देश बताए सर्वर जाँच रहे हैं: %1$s/%2$s</string>
     <string name="face_found_opening">सर्वर मिल गया। उससे साइट खोल रहे हैं</string>
     <string name="face_found">सर्वर मिले: %1$s</string>
@@ -76,18 +76,18 @@
     <string name="face_brief_ago_days">%1$s दिन पहले</string>
     <string name="face_about">जानकारी: %1$s</string>
     <string name="face_use">इससे कनेक्ट करें</string>
-    <string name="face_ban">फिर कभी न आज़माएँ</string>
-    <string name="face_ban_ask">इस सर्वर को अब नहीं आज़माया जाएगा। इसे पेज के अंत में “देश” से वापस जोड़ सकते हैं।</string>
+    <string name="face_ban">फिर कभी इस्तेमाल न करें</string>
+    <string name="face_ban_ask">ऐप इस सर्वर को फिर नहीं आज़माएगा। “देश” पेज के आखिर में इसे फिर से इस्तेमाल के लिए चुन सकते हैं।</string>
     <string name="face_pardon">हटाए गए सर्वर वापस जोड़ें: %1$s</string>
     <string name="face_how_title">यह कैसे काम करता है</string>
     <string name="face_how_from">सर्वर कहाँ से आते हैं</string>
     <string name="face_how_from_text">हमारे अपने सर्वर नहीं हैं। लोग इंटरनेट पर खुली सूचियों में मुफ़्त सर्वर डालते हैं और ऐप उन सूचियों को पढ़ता है।</string>
-    <string name="face_how_grow">और देश क्यों जुड़ते हैं</string>
+    <string name="face_how_grow">और देश क्यों दिखते हैं</string>
     <string name="face_how_grow_text">कुछ सर्वर ऐप के साथ आते हैं। बड़ी सूचियाँ पहली बार ऐप खोलने के बाद डाउनलोड होती हैं, फिर लगभग रोज़, इसलिए देश धीरे-धीरे दिखते हैं।</string>
     <string name="face_how_check">जाँच कैसे होती है</string>
     <string name="face_how_check_text">ऐप सर्वर से एक पेज खोलता है और देखता है कि साइटों को कौन-सा देश दिखता है। जवाब न देने वाला या किसी और देश में दिखने वाला सर्वर हटा दिया जाता है।</string>
     <string name="face_how_numbers">संख्याओं का मतलब</string>
     <string name="face_how_numbers_text">पहले ऐप उन सर्वरों को जाँचता है जिनके साथ देश का नाम दिया गया है। उनमें से कोई काम न करे, तो बिना देश के नाम वाले सर्वर जाँचता है, एक बार में 200 तक। इसलिए यह संख्या देश में मौजूद सर्वरों की गिनती नहीं है।</string>
-    <string name="face_how_empty">किसी देश में सर्वर क्यों नहीं हो सकता</string>
-    <string name="face_how_empty_text">मुफ़्त सर्वर हर घंटे आते-जाते रहते हैं और कुछ देशों के सर्वर कोई साझा नहीं करता। पास का देश आज़माएँ या बाद में फिर देखें।</string>
+    <string name="face_how_empty">किसी देश में सर्वर क्यों नहीं दिखते</string>
+    <string name="face_how_empty_text">मुफ़्त सर्वर हर घंटे आते-जाते रहते हैं और कुछ देशों में कोई मुफ़्त सर्वर साझा नहीं करता। पास का कोई देश आज़माएँ या बाद में फिर देखें।</string>
 </resources>

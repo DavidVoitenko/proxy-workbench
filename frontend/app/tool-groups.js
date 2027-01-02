@@ -14,7 +14,7 @@ const TOOL_GROUPS = {
   ],
   sources: [
     ['tools.src.lists', ['source-lists', 'import-card', 'collections']],
-    ['tools.src.own', ['renewal-alerts', 'personal-proxies', 'personal-providers', 'renewal-panel', 'provider-comparison', 'provider-trial',
+    ['tools.src.own', ['renewal-alerts', 'personal-proxies', 'personal-providers', 'vpn-session-enable', 'renewal-panel', 'provider-comparison', 'provider-trial',
       'purchase-claim', 'scrapoxy-import', 'ipv6-prefix']],
     ['tools.src.catalog', ['catalog', 'source-report', 'source-compare-card']],
     ['tools.src.more', ['profile-gallery', 'geo-card', 'asset-review', 'personal-ca-panel', 'blocklist-panel']],
@@ -49,8 +49,11 @@ function groupTools() {
           group.append(heading);
         }
         const before = $(`tools-${name}-${index - 1}`);
-        if (before) before.after(group);
-        else (page.querySelector(':scope > .results-compact-toolbar, :scope > .page-heading, :scope > .help-hero-banner') || page.firstElementChild).after(group);
+        const head = page.querySelector(':scope > .results-compact-toolbar, :scope > .page-heading, :scope > .help-hero-banner') || page.firstElementChild;
+        // The three questions stand above the banner of the help page, as they do in its source.
+        if (before && before.nextElementSibling !== head) before.after(group);
+        else if (nodes[0].compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING) head.before(group);
+        else head.after(group);
       }
       for (const node of nodes) if (!group.contains(node)) group.append(node);
     });

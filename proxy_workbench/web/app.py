@@ -1146,6 +1146,40 @@ class Handler(
                 return self.respond(200, self.app.cleanup_preview_view())
             if path.path == '/api/maintenance/retention-preview':
                 return self.respond(200, self.app.retention_preview_view(self.query_body(query)))
+            if path.path == '/api/export-program':
+                from proxy_workbench.proxies.export import programs
+                fmt = (query.get('format') or [''])[0].strip()
+                catalog = programs.list_programs()
+                if not fmt:
+                    return self.respond(200, dict(formats=catalog))
+                result, err = self.app.program_export(fmt)
+                if err is not None:
+                    status, body = err
+                    return self.respond(status, body)
+                meta = result.meta()
+                meta['format'] = meta.pop('key')
+                meta['formats'] = catalog
+                return self.respond(200, meta)
+            if path.path.startswith('/api/download/program/'):
+                fmt = path.path.rsplit('/', 1)[1].strip()
+                result, err = self.app.program_export(fmt)
+                if err is not None:
+                    status, body = err
+                    return self.respond(status, body)
+                raw = result.content.encode('utf-8')
+                try:
+                    self.send_response(200)
+                    self.send_header('Content-Type', result.content_type)
+                    self.send_header('Content-Length', str(len(raw)))
+                    self.send_header('Content-Disposition', f'attachment; filename="{result.filename}"')
+                    self.send_header('Cache-Control', 'no-store')
+                    self.send_header('X-Export-Included', str(result.included))
+                    self.send_header('X-Export-Skipped', str(result.skipped))
+                    self.end_headers()
+                    self.wfile.write(raw)
+                except ConnectionError:
+                    self.close_connection = True
+                return
             if path.path.startswith('/api/download/'):
                 name = path.path.rsplit('/', 1)[1]
                 if name not in DOWNLOADS:
@@ -1449,6 +1483,7 @@ def _serve_interface(server, args, stopping, update_checked, gateway_token):
     if callable(update_checked):
         update_checked()
     url = f'http://127.0.0.1:{server.server_port}/'
+    first = getattr(server, 'first_page', None) or url          # A start by a click on a server link, see `DesktopHost.adopt`.
     print(tr(f'{PRODUCT_NAME} {PRODUCT_VERSION}: {url}\nНе закрывайте это окно, пока работает приложение. Ctrl+C — закрыть.', f'{PRODUCT_NAME} {PRODUCT_VERSION}: {url}\nKeep this window open while you use the application. Ctrl+C closes it.'), flush=True)
     api_server = None
     early = getattr(server.app, 'start_deferred', False) is True
@@ -1457,7 +1492,7 @@ def _serve_interface(server, args, stopping, update_checked, gateway_token):
             # The browser needs a moment to come up. The rest of the application is loaded in that time.
             server.serve_early()
             if not args.no_browser:
-                webbrowser.open(url)
+                webbrowser.open(first)
             later.load_first_screen()
             server.gate.screen.set()
             server.app.finish_start()
@@ -1517,7 +1552,7 @@ def _serve_interface(server, args, stopping, update_checked, gateway_token):
                     print(tr('LAN-шлюз включён: QR содержит пароль; разрешите порт в брандмауэре.',
                              'LAN gateway enabled: the QR contains the password; allow the port in the firewall.'), flush=True)
         if not early and not args.no_browser and not stop_requested():
-            webbrowser.open(url)
+            webbrowser.open(first)
         if (not early or server.start_is_over()) and not stop_requested():
             server.serve_forever()
     except (KeyboardInterrupt, _RequestedStop):

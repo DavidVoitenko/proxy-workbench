@@ -163,17 +163,24 @@ def _linux_power(sysfs: Path) -> PowerSignal:
             kind = (supply / 'type').read_text().strip()
         except OSError:
             continue
+        try:
+            # A mouse or a headset reports its own battery here too.
+            if (supply / 'scope').read_text().strip() == 'Device':
+                continue
+        except OSError:
+            pass
         if kind == 'Mains':
             try:
                 online = (supply / 'online').read_text().strip() == '1'
             except OSError:
                 continue
-            on_battery = not online
+            # One plugged in adapter is enough, whatever the others say.
+            on_battery = not online and on_battery is not False
         elif kind == 'Battery':
             try:
                 percent = int((supply / 'capacity').read_text().strip())
             except (OSError, ValueError):
-                percent = None
+                pass
     if on_battery is None and percent is None:
         return PowerSignal()
     # Linux exposes no portable network-cost signal; we do not invent one.

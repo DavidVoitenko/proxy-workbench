@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 from proxy_workbench.base.i18n import tr
-from proxy_workbench.base.vault import ProfileVault, VaultError
+from proxy_workbench.base.vault import ProfileVault, VaultError, may_ask
 from .shared import Client, Failed, agree
 
 
@@ -48,16 +48,17 @@ def _describe(status):
 def _run_offline(data, action_name, agree_flag=False):
     pv = ProfileVault(data)
     try:
-        if action_name == 'status':
-            return pv.status(probe=True)
-        if action_name == 'on':
-            return pv.enable()
-        if action_name == 'off':
-            return pv.disable()
-        if action_name == 'reset':
-            if not agree_flag:
-                raise Failed('confirm_required')
-            return pv.reset()
+        with may_ask():                         # Somebody has typed this and waits for the answer.
+            if action_name == 'status':
+                return pv.status(probe=True)
+            if action_name == 'on':
+                return pv.enable()
+            if action_name == 'off':
+                return pv.disable()
+            if action_name == 'reset':
+                if not agree_flag:
+                    raise Failed('confirm_required')
+                return pv.reset()
     except VaultError as exc:
         raise Failed(exc.code) from None
     raise Failed('invalid_request')

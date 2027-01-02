@@ -128,7 +128,9 @@ def signs(node, asn=None):
     for host in (node.server, download.get('server')):
         if host:
             marks |= of_address(host, asn) or {('name', _domain(host))}
-    for name in (node.sni, headers.get('Host'), headers.get('host')):
+    # Behind Reality and ShadowTLS the name belongs to a cover site, which strangers choose alike. The phone leaves it out too.
+    covered = options.get('reality-opts') or options.get('shadow-tls-opts') or options.get('plugin') == 'shadow-tls'
+    for name in (None if covered else node.sni, headers.get('Host'), headers.get('host')):
         if type(name) is str and name:
             marks.add(('name', _domain(name)) if literal(name) is None else ('address', name))
     marks |= {('account', value) for key, value in options.items() if key in SECRETS and type(value) is str and value not in ('', 'none')}
@@ -660,7 +662,11 @@ class Shield:
                 stamps.append((path, None, None))
         stamp = tuple(stamps)
         if self._warp_cache[0] != stamp:
-            self._warp_cache = stamp, tuple(account for _, account in warp.load_accounts(self._service.folder))
+            try:
+                accounts = warp.load_accounts(self._service.folder)
+            except UnblockError:
+                return ()                       # The password store is closed. The next look may find it open.
+            self._warp_cache = stamp, tuple(account for _, account in accounts)
         return self._warp_cache[1]
 
     def _warp_account(self):

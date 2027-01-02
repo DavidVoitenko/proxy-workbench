@@ -22,6 +22,6 @@
     <string name="phone_tasker">Дозволити Tasker керувати VPN</string>
     <string name="phone_tasker_hint">Лише Tasker на цьому телефоні. Спершу підключіться в застосунку, щоб дати дозвіл Android. Tasker не може вимкнути захищене з’єднання.</string>
     <string name="phone_tasker_missing">Спершу встановіть або ввімкніть Tasker.</string>
-    <string name="phone_tasker_use">У Tasker виберіть Java Function і ContentResolver.call для %1$s. Метод — on або off, аргумент — null, а в Bundle додайте текстове поле %2$s. Введіть код вище. При виході він зникне. Для нового коду вимкніть і знову ввімкніть цей параметр.</string>
-    <string name="phone_share_wait">Чекаємо на VPN і місцеву мережу, щоб відновити роздачу</string>
+    <string name="phone_tasker_use">У Tasker виберіть Java Function і ContentResolver.call для %1$s. Метод — on або off, аргумент — null, а в Bundle додайте текстове поле %2$s. Введіть код вище. Після виходу він зникне. Для нового коду вимкніть і знову ввімкніть цей параметр.</string>
+    <string name="phone_share_wait">Чекаємо на VPN і локальну мережу, щоб відновити роздачу</string>
 </resources>

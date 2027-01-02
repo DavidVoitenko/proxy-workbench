@@ -12,8 +12,8 @@ Two honest limits. Encrypted DNS only helps where names are blocked, not
 addresses or TLS names. IKEv2 has no disguise: a network that filters VPN
 protocols stops it, and then only an application from `share.CLIENTS` helps.
 
-Nothing in the application offers IKEv2: the script for an own server (`unblock/servers/server.py`)
-sets up Mihomo, not IKEv2, so there would be nothing to connect to.
+An own server speaks IKEv2 after `unblock/servers/ikev2_install.py`, and `ikev2_profile.py` makes its profiles.
+The script for the other own server (`unblock/servers/server.py`) sets up Mihomo, which has no IKEv2.
 """
 from __future__ import annotations
 

@@ -9,7 +9,8 @@ from .model import UnblockError, host, port
 HYBRID = 'support-x25519mlkem768'
 _NAMES = {'ss': 'Shadowsocks', 'ssr': 'ShadowsocksR', 'vmess': 'VMess', 'vless': 'VLESS', 'trojan': 'Trojan',
           'hysteria2': 'Hysteria 2', 'hysteria': 'Hysteria', 'anytls': 'AnyTLS', 'mieru': 'Mieru',
-          'wireguard': 'WireGuard', 'naive': 'NaiveProxy', 'snell': 'Snell'}
+          'wireguard': 'WireGuard', 'naive': 'NaiveProxy', 'snell': 'Snell',
+          'openvpn': 'OpenVPN', 'trusttunnel': 'TrustTunnel', 'shadowquic': 'ShadowQUIC', 'sudoku': 'Sudoku'}
 
 
 def reality_flag(values):
@@ -75,6 +76,107 @@ def check_naive(o):
         raise UnblockError('invalid_field', 'udp-over-tcp')
     if o.get('insecure-concurrency', 0) > 16:
         raise UnblockError('invalid_field', 'insecure-concurrency')
+
+
+_PROFILES = ('standard', 'conservative', 'aggressive')
+
+
+def _one_of(o, name, allowed):
+    if name in o:
+        o[name] = o[name].lower()
+        if o[name] not in allowed:
+            raise UnblockError('invalid_field', name)
+
+
+def check_trusttunnel(o):
+    """HTTP/2 or HTTP/3 with a password. The core stops when the list of protocols lacks the one that is used."""
+    wanted = 'h3' if o.get('quic') else 'h2'
+    if wanted not in o.get('alpn', [wanted]):
+        raise UnblockError('unsupported_transport')
+    if o.get('max-streams') and (o.get('max-connections') or o.get('min-streams')):
+        raise UnblockError('invalid_field', 'max-streams')
+    if ':' in o['username']:                # The name ends at the first one.
+        raise UnblockError('invalid_credentials')
+    _one_of(o, 'congestion-controller', ('cubic', 'new_reno', 'bbr', 'bbr_meta_v1', 'bbr_meta_v2'))
+    _one_of(o, 'bbr-profile', _PROFILES)
+    if o.get('quic'):
+        o.pop('client-fingerprint', None)   # A hello of a browser over TCP. HTTP/3 has its own.
+    else:
+        for name in ('congestion-controller', 'cwnd', 'bbr-profile'):
+            o.pop(name, None)
+    o.setdefault('udp', True)
+
+
+def check_shadowquic(o):
+    _one_of(o, 'congestion-controller', ('cubic', 'new_reno', 'bbr', 'bbr_meta_v1', 'bbr_meta_v2'))
+    _one_of(o, 'bbr-profile', _PROFILES)
+    if 'quic-versions' in o:
+        names = {'v1': 'v1', '1': 'v1', 'rfc9000': 'v1', 'v2': 'v2', '2': 'v2', 'rfc9369': 'v2'}
+        found = [names.get(item.lower().replace('-', '').replace('_', '')) for item in o['quic-versions']]
+        if None in found:
+            raise UnblockError('unsupported_version')
+        o['quic-versions'] = [*dict.fromkeys(found)]
+    for name in ('up', 'down'):
+        if not re.fullmatch(r'[0-9]{1,9}(?:\s*[KMGTkmgt]?[Bb]ps)?', o.get(name, '1')):
+            raise UnblockError('invalid_field', name)
+    if o.get('max-datagram-frame-size', 1400) > 65535 or o.get('max-open-streams', 1) > 1 << 20:
+        raise UnblockError('invalid_field', 'max-datagram-frame-size')
+    o.pop('udp', None)                      # Always there. `profile` knows it by the kind.
+
+
+_TABLE_TYPES = {'': 'prefer_entropy', 'entropy': 'prefer_entropy', 'ascii': 'prefer_ascii'}
+
+
+def sudoku_fields(o):
+    """The older flat names of the disguise as HTTP, in the one table the core prefers. A share of padding is a text here."""
+    if type(o.get('padding-rate')) is float:
+        o['padding-rate'] = f"{o['padding-rate']:.6f}".rstrip('0').rstrip('.')
+    flat = {key: o.pop(key) for key in ('http-mask', 'http-mask-mode', 'http-mask-tls', 'http-mask-host',
+                                        'http-mask-multiplex', 'path-root') if key in o}
+    if flat and o.get('httpmask') is None:
+        values = {'mode': flat.get('http-mask-mode'), 'tls': flat.get('http-mask-tls'), 'host': flat.get('http-mask-host'),
+                  'path-root': flat.get('path-root'), 'multiplex': flat.get('http-mask-multiplex'),
+                  'disable': flat.get('http-mask') is False}
+        o['httpmask'] = {key: value for key, value in values.items() if value}
+    return o
+
+
+def check_sudoku(o):
+    """Both versions. The second one is chosen by the key of the server and knows fewer settings."""
+    second, mask = 'server-key' in o, o.get('httpmask', {})
+    kind = o.get('table-type', '').lower()
+    kind = _TABLE_TYPES.get(kind, kind)
+    both = ('prefer_ascii', 'prefer_entropy')
+    if kind not in (both if second else (*both, 'up_ascii_down_entropy', 'up_entropy_down_ascii')):
+        raise UnblockError('invalid_field', 'table-type')
+    if 'table-type' in o:
+        o['table-type'] = kind
+    if not re.fullmatch(r'0(?:\.[0-9]{1,6})?|1(?:\.0{1,6})?|\.[0-9]{1,6}', o.get('padding-rate', '0')):
+        raise UnblockError('invalid_field', 'padding-rate')
+    if '/' in mask.get('host', '') or not re.fullmatch('[A-Za-z0-9_-]*', mask.get('path-root', '').strip('/')):
+        raise UnblockError('invalid_field', 'httpmask')
+    _one_of(o, 'aead-method', ('chacha20-poly1305', 'aes-128-gcm', 'none'))
+    _one_of(o, 'multiplex', ('off', 'auto', 'on'))
+    _one_of(o, 'udp-mode', ('on', 'off', 'force'))
+    _one_of(mask, 'mode', ('legacy', 'stream', 'poll', 'auto', 'ws'))
+    _one_of(mask, 'multiplex', ('off', 'auto', 'on'))
+    tables = [*o.get('custom-tables', ()), *([o['custom-table']] if 'custom-table' in o else ())]
+    if any(sorted(re.sub(r'\s', '', item.lower())) != sorted('xxppvvvv') for item in tables):
+        raise UnblockError('invalid_field', 'custom-table')
+    if second:
+        from .options import key32
+        for name in ('key', 'server-key'):
+            o[name] = key32(o[name], 'invalid_credentials', urlsafe=True)
+        if any(mask.get(key) for key in ('mode', 'path-root', 'multiplex')) and not mask.get('disable') or (
+                o.get('udp-mode') == 'force' and mask and not mask.get('disable') and not mask.get('tls')):
+            raise UnblockError('invalid_field', 'httpmask')
+        for name in ('aead-method', 'custom-table', 'custom-tables', 'multiplex', 'enable-pure-downlink'):
+            o.pop(name, None)               # Of the first version. The core does not read them here.
+        if o.get('conns', 1) > 64:
+            raise UnblockError('invalid_field', 'conns')
+    elif 'udp-mode' in o or o.get('conns'):
+        raise UnblockError('invalid_field', 'udp-mode')
+    o['udp'] = True
 
 
 _TAG = re.compile(r'<(b|rc|rd|r|t|c|wt)(?:\s+([^<>\s]+))?>')
@@ -185,6 +287,8 @@ def unencrypted(node):
         return True
     if kind == 'snell' and o.get('mode') == 'unsafe-raw':
         return True
+    if kind == 'sudoku' and o.get('aead-method') == 'none':
+        return True
     if kind == 'vless' and o.get('encryption') not in (None, '', 'none'):
         return False
     if kind in ('vless', 'trojan', 'anytls', 'http', 'socks5') or kind == 'vmess' and cipher in ('none', 'zero'):
@@ -205,6 +309,12 @@ def method(node):
         parts[0] += ' v4' if o.get('token') else ' v5'
     if kind == 'naive':
         parts.append('QUIC' if node.over_udp else 'HTTPS')
+    if kind == 'openvpn':
+        parts.append(node.transport.upper())
+    if kind == 'trusttunnel':
+        parts.append('HTTP/3' if node.over_udp else 'HTTP/2')
+    if kind == 'sudoku':
+        parts[0] += ' 2' if o.get('server-key') else ''
     if kind == 'vless' and str(o.get('encryption', '')).startswith('mlkem768x25519plus.'):
         parts.append('ML-KEM-768 + X25519')
     if kind == 'hysteria2' and o.get('obfs') in ('salamander', 'gecko'):

@@ -7,7 +7,7 @@
     <string name="home_partly">Ünvanınız hər tətbiqdə gizli deyil</string>
     <string name="key_claimed">Ölkə serverin adından götürülüb</string>
     <string name="key_use_stranger">Cavab verməsə, tətbiq başqa server seçəcək.</string>
-    <string name="why_cast">Yayım düyməsi kömək etmir: televizor videonu VPN-dən yan keçərək özü yükləyir. Bunun əvəzinə telefonun bütün ekranını əks etdirin.</string>
+    <string name="why_cast">Yayım düyməsi kömək etmir: televizor videonu VPN-dən yan keçərək özü yükləyir. Bunun əvəzinə telefonun bütün ekranını yansıdın.</string>
     <string name="routes_home">VPN aktiv olanda da evdəki printerlər, televizorlar və digər cihazlar işləyir.</string>
     <string name="routes_home_locked">Android VPN-siz bağlantıları blokladığı üçün belə cihazları indi tapmaq mümkün olmaya bilər.</string>
     <string name="home_sees">Saytlar görür: %1$s</string>
@@ -18,7 +18,7 @@
     <string name="health_visible">Bu server saytlara öz ünvanınızı göstərir</string>
     <string name="trouble_unproven_own">Ünvanları müqayisə etmək olmadı. Bu sizin serverinizdir. Server evinizdədirsə, saytlar ünvanınızı görəcək. Qoşulmaq istəyirsiniz?</string>
     <string name="trouble_visible">Bu serverlə saytlar öz ünvanınızı görə bilər. “Ünvanımı həmişə gizlət” aktivdir, ona görə hər şey bağlı qalır.</string>
-    <string name="help_trust">Qoşulun</string>
-    <string name="help_wait">Gözləyin</string>
+    <string name="help_trust">Qoşul</string>
+    <string name="help_wait">Gözlə</string>
     <string name="safe_address_pair">İki server olduqda ünvanlar müqayisə edilmir, beləliklə heç kim hər iki tərəfdəki məlumatları öyrənmir</string>
 </resources>

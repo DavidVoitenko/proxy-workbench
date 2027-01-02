@@ -5,11 +5,10 @@ Choose how long to wait for each proxy and how many tries it gets. You can see w
 
 ## Find fast proxies or check their reputation
 
-1. Open Proxy Workbench on your computer and choose **Internet** on the left.
-2. In the simple view, choose **Check** on the left. If you see **Scan**, press **Advanced mode** at the top to switch back.
-3. Enter a site you have permission to check.
-4. Under **What matters**, select **Only fast**, **Only clean** or both. These choices appear when the desktop app can run the extra checks.
-5. Press **Find**. The app checks the proxies it found and keeps those that meet all your conditions. The default speed threshold is 5 Mbit/s.
+1. Open Proxy Workbench on your computer and in the simple view choose **Check** on the left. If you see **Scan** (the detailed form), press **Advanced mode** at the top to switch back.
+2. Enter a site you have permission to check (optional).
+3. Under **What matters**, select **Only fast**, **Only clean** or both. These choices appear when the desktop app can run the extra checks.
+4. Press **Find**. The app checks the proxies it found and keeps those that meet all your conditions. The default speed threshold is 5 Mbit/s.
 
 A clean result cannot tell you who runs a proxy. Never enter passwords or use online banking through a stranger’s proxy.
 
@@ -33,7 +32,7 @@ The presets also change the time limits and the number of simultaneous checks. C
 6. Set **Quick pre-check, connections** to the number of simultaneous test connections. Proxies that refuse or time out skip the full check. The scenario sets `1024`. Use `0` to turn this off.
 7. Set **Maximum response bytes** to limit how much of each response body the app reads. Allow enough bytes to reach any text you want it to find.
 
-For proxies in the public collection (including a list pasted under **Sources**) that pass an HTTPS target, **Check certificates of other sites** (on by default; CLI `--no-check-certificates`) checks the TLS certificates of two randomly chosen well-known sites without opening pages, and drops those that show a false certificate. A separate saved collection in **Scan** is not checked by default; `--check-certificates` checks it and drops forging proxies there too. In **My proxies** nothing is asked by itself, because every connection of an own proxy can cost money: tick **Also see whether the proxy forges websites** in the check. A forging one then keeps passing with a warning, and so it does in the `test` command.
+For proxies in the public collection (including a list pasted under **Sources**) that pass an HTTPS target, **Check certificates of other sites** (on by default; CLI `--no-check-certificates`) checks the TLS certificates of two randomly chosen well-known sites without opening pages (repeating a site once before flagging it), and drops those that show a false certificate twice in a row. Runs with a request budget (`--max-requests`) skip this extra check. A separate saved collection in **Scan** is not checked by default; `--check-certificates` checks it and drops forging proxies there too. In **My proxies** nothing is asked by itself, because every connection of an own proxy can cost money: tick **Also see whether the proxy forges websites (2 to 4 more short connections through it)** in the check. A forging one then keeps passing with a warning, and so it does in the `test` command.
 
 ## Skip data centres
 
@@ -72,9 +71,9 @@ For proxies in the public collection (including a list pasted under **Sources**)
 
 1. In **Advanced mode**, open **Sources** on the left. You need a proxy you have already checked in **My proxies**.
 2. Press **VPN setup** on the same page.
-3. Select one checked personal proxy.
+3. Select one checked personal proxy. Only proxies that passed a check in the last 15 minutes are shown.
 4. Tick **I trust these personal proxies for this operation.** only if you trust the selected proxy.
-5. Press **Open password-protected port**. Traffic can count against your provider’s limit. If asked to replace a gateway, confirm only if you can interrupt all its connections.
+5. Press **Open password-protected port** and confirm the dialog. Traffic can count against your provider’s limit. If asked to replace a gateway, confirm only if you can interrupt all its connections.
 6. Press **Show temporary password**. The password appears only in this tab and hides after 30 seconds. Hiding it leaves the port open.
 7. In your program’s HTTP or SOCKS5 proxy settings, enter the displayed local address and port, the username `workbench` and the temporary password. Only programs on this computer can use the port.
 

@@ -453,6 +453,33 @@ class MultiPoolTest(PoolTestCase):
             self.store.require('gamma')
         self.assertEqual(caught.exception.code, pools.REASON_UNKNOWN_POOL)
 
+    def test_the_limit_of_members_holds_for_the_reserve_too(self):
+        self.create_pool(desired=1, minimum=0, reserve=4, policy={'max_members': 2, 'refill_budget': 10})
+        status = pools.refill(self.store, 'main', FakeSource({pools.SOURCE_SOURCES: self.candidates(5)}), now=self.now)
+        self.assertEqual(len(self.store.members('main')), 2)
+        self.assertEqual((status.counts[pools.MEMBER_ACTIVE], status.counts[pools.MEMBER_RESERVE]), (1, 1))
+
+    def test_what_another_call_did_during_the_measurements_stays(self):
+        # A proxy answers for seconds. Meanwhile the page evicts one member and adds another.
+        self.create_pool(desired=2, minimum=0, reserve=0, policy={'cooldown_seconds': 30})
+        pools.refill(self.store, 'main', FakeSource({pools.SOURCE_SOURCES: [self.candidate(1)]}), now=self.now)
+        pools.report_health(self.store, 'main', 'ep-01', ok=False, now=self.now + 1)
+
+        def meanwhile(spec, member):
+            other = pools.PoolStore.open(self.path)
+            try:
+                pools.evict(other, 'main', 'ep-01', now=self.now + 31)
+                with pools.transaction(other.conn):
+                    other.add_member('main', 'ep-02', pools.MEMBER_ACTIVE, now=self.now + 31)
+            finally:
+                other.close()
+            return True
+
+        source = FakeSource({pools.SOURCE_SOURCES: self.candidates(2)})
+        pools.refill(self.store, 'main', source, now=self.now + 31, verify=meanwhile)
+        self.assertEqual(self.store.member('main', 'ep-01').state, pools.MEMBER_COOLDOWN)
+        self.assertEqual(self.store.member('main', 'ep-02').state, pools.MEMBER_ACTIVE)
+
 
 if __name__ == '__main__':
     unittest.main()

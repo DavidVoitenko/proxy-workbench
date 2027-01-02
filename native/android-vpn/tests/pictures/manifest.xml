@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.proxyworkbench.vpn.pictures">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <application android:testOnly="true" android:allowBackup="false" android:label="Pictures of the app"/>
+    <instrumentation android:name=".Show" android:targetPackage="org.proxyworkbench.vpn.test"/>
+</manifest>

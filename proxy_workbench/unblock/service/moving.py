@@ -9,6 +9,7 @@ import time
 
 from proxy_workbench.base.held import patiently
 from ..sharing import moving
+from ..sharing.moving import ways_in
 from ..nodes.model import MAX_NAME, UnblockError
 from ..servers.portmap import save_private
 from .jobs import blocking, job, report
@@ -96,6 +97,7 @@ def _left(service):
         found.append('guests')
     if (service.folder / 'home-exit' / 'unblock' / 'friend.json').exists():
         found.append('home_exit')
+    found += ways_in(service.data)
     if service.private.get('programs', {}) or service.private.get('tor'):
         found.append('programs')
     if service.private.get('server'):
@@ -171,6 +173,10 @@ def _take_private(service, private):
     options = {name: options[name] for name, value in OPTIONS.items()
                if type(options) is dict and type(options.get(name)) is type(value)}
     before = service.options()
+    # A file never takes a protection of this computer away: that could open the internet at once. Only a press does it.
+    options |= {name: True for name in ('hide_address', 'kill_switch', 'checked_only', 'strict_network') if before[name]}
+    if before['shield'] != 'one':               # Two servers, Tor and the sealed way hide different things: the one of here stays.
+        options['shield'] = before['shield']
     try:
         service.save_options(options)
     except Exception:                           # One setting of another system must not take the others along.
@@ -184,7 +190,7 @@ def _take_private(service, private):
         if type(value) is dict:
             service.private.set(**{name: {**moving.given_ids(value, check), **service.private.get(name, {})} or None})
     known = {node.key[:16] for node in service.store.nodes(enabled=None)}
-    if private.get('selected') in known:
+    if type(private.get('selected')) is str and private['selected'] in known:
         service.private.set(selected=private['selected'])
     with suppress(Exception):
         service.private.set(desync=Strategy.from_dict(private['desync']).to_dict())

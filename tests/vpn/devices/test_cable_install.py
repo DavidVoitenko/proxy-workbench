@@ -468,7 +468,7 @@ class CableProbeAndInstallTests(unittest.TestCase):
                 self.assertTrue(cable_install.install_apk(plan, apk)['installed'])
                 call, = (line for line in self.calls.read_text().splitlines() if ' install ' in line)
                 self.assertIn(words + f' -S {len(apk)}', call)
-                self.assertEqual(call.rstrip().endswith(' -'), sdk >= 29)
+                self.assertFalse(call.rstrip().endswith(' -'))      # Android takes it for an unknown option and refuses.
 
     def test_install_refusals_never_uninstall(self):
         apk = self.signed_apk('arm64-v8a')

@@ -20,5 +20,5 @@
     <string name="links_iphone_page_hint">无需电脑即可设置</string>
     <string name="links_closed">此设备上没有可打开该链接的应用。请复制地址，到别处打开。</string>
     <string name="links_closed_tv">此设备上没有可打开该链接的应用。请用手机扫描二维码，或输入地址。</string>
-    <string name="links_copy">点按即可复制地址</string>
+    <string name="links_copy">点击即可复制地址</string>
 </resources>

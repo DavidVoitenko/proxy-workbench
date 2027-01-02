@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+import time
 import unittest
 
 from proxy_workbench.unblock.nodes import public_nodes
@@ -74,6 +75,27 @@ class Seeds(unittest.TestCase):
         self.assertTrue([row for row in found['open'] if row['name'].startswith('\U0001F1E9\U0001F1EA trojan')])
 
     @unittest.skipIf(os.name == 'nt', 'a script stands for the engine')
+    def test_servers_that_have_worked_for_days_come_first_also_from_the_end_of_a_long_list(self):
+        # A package lasts for weeks. Of the servers known for a day 77 of 100 worked eight days later, of new ones 28.
+        from proxy_workbench.unblock.nodes import links
+        source = next(source for source in public_nodes.catalog() if source.id == 'barabama')
+        old = [f'trojan://x@77.{n}.1.1:8443?sni=a.example#old{n}' for n in range(30)]
+        long = '\n'.join([*(f'trojan://x@78.{n // 200}.{n % 200}.1:443?sni=a.example#new{n}' for n in range(seeds.OF_LIST + 100)), *old])
+        now = int(time.time())
+        entries = {links.parse_link(line).key[:16]: [50, now - 90 * 3600, 0] for line in old}
+        # It missed the last check, so nobody knows whether it still works.
+        entries[links.parse_link(long.splitlines()[0]).key[:16]] = [50, now - 90 * 3600, 1]
+
+        async def fetch(url):
+            if url.endswith('/life.json'):
+                return json.dumps({'schema': 1, 'updated_at': '', 'entries': entries}).encode()
+            if url in (source.url, *source.mirrors):
+                return long.encode()
+            raise UnblockError('source_not_found')
+        found = self.build(fetch)['open']
+        self.assertEqual({row['server'] for row in found[:30]}, {f'77.{n}.1.1' for n in range(30)})
+        self.assertEqual(len(found), seeds.OPEN)
+
     def test_only_servers_that_answer(self):
         with tempfile.TemporaryDirectory() as work:
             engine = Path(work, 'engine')

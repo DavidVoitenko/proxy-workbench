@@ -38,7 +38,9 @@ files.
 3. For messages, keep the same keys and placeholders in `app/en.mjs`,
    `app/ru.mjs` and the translated files in
    [ui/i18n](../proxy_workbench/ui/i18n). The two `// @catalog` directives
-   insert the built-in objects in place. The other 22 languages load
+   insert the built-in objects in place. After a change of an English text
+   run `python frontend/reserve_texts.py --write`: it puts the same words into
+   the HTML, where they stand until the scripts run. The other 22 languages load
    separately. Keep every key, including unchanged product names and units.
    For packed dictionaries use `python packaging/i18n_split.py assemble
    CODE changes.json --keep-english-duplicates --format compressed`.

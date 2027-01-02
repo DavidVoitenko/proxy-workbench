@@ -228,7 +228,8 @@ def parser(*, defaults=True):
                            'clear-data: delete results'))
     p.add_argument('items', nargs='*', metavar='PROXY',
                    help=tr('test — адреса для проверки в формате схема://хост:порт', 'test — addresses to check in scheme://host:port format'))
-    p.add_argument('--format', choices=['txt', 'hostport', 'json'], default='txt',
+    from proxy_workbench.proxies.export.programs import PROGRAM_FORMAT_KEYS
+    p.add_argument('--format', choices=['txt', 'hostport', 'json', *PROGRAM_FORMAT_KEYS], default='txt',
                    help=tr('формат get и test, hostport для test требует --passed-only',
                            'get and test format, use hostport with test --passed-only'))
     p.add_argument('--passed-only', action='store_true',
@@ -505,8 +506,8 @@ def parser(*, defaults=True):
     p.add_argument('--keep-lock', action='store_true',
                    help=tr('backup cleanup: не удалять файл блокировки', 'backup cleanup: keep the lock file'))
     p.add_argument('--mapping', type=Path, default=None,
-                   help=tr('backup rebind: JSON-файл соответствия access_id -> secret_ref',
-                           'backup rebind: JSON file mapping access_id -> secret_ref'))
+                   help=tr('backup rebind: JSON-файл вида {"старая ссылка": "новая ссылка"}',
+                           'backup rebind: JSON file like {"old reference": "new reference"}'))
 
     # Management commands.  These are the user path to the modules the engine is
     # built on: an import, a source, a key, a pool, a schedule, a profile, a

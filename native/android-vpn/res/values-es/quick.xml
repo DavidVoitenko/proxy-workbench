@@ -6,7 +6,7 @@
     <string name="quick_pause_5">5 minutos</string>
     <string name="quick_pause_15">15 minutos</string>
     <string name="quick_pause_60">1 hora</string>
-    <string name="quick_paused_until">En pausa hasta %1$s</string>
+    <string name="quick_paused_until">En pausa hasta las %1$s</string>
     <string name="quick_resume_now">Activar ahora</string>
     <string name="quick_pause_hide_ask">Durante la pausa, los sitios verán la dirección de este teléfono. ¿Pausar la VPN?</string>
     <string name="quick_off_hour">Desactivar en una hora</string>

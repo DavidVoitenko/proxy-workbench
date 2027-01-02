@@ -209,6 +209,7 @@ class WinHTTPTests(unittest.TestCase):
             out = self.cli('winhttp', 'off')
             self.assertIn('left as it is', out)
             self.assertIn('old.proxy:3128', out)
+            self.assertIn('Bypass: *.corp;<local>', out)
             self.assertEqual(fake.server, 'manual.proxy:9000')
             self.assertFalse((self.folder / 'winhttp.json').exists())
 

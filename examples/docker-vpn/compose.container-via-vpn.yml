@@ -3,7 +3,7 @@
 # cannot reach the internet if the VPN stops or fails.
 #
 # Put secrets into a `.env` file beside this file (never into YAML):
-#   PROXY_WORKBENCH_VPN_PASSWORD='replace-with-12-plus-char-password'
+#   PROXY_WORKBENCH_VPN_PASSWORD='12 to 255 Latin letters and digits'   (no signs here: it becomes a part of an address below)
 #   PW_VPN_KEY='your-key-or-subscription-url'
 #   # Optional consent to free servers of strangers:
 #   # PW_VPN_STRANGERS='yes'

@@ -29,7 +29,7 @@ STEPS = ('connection', 'sharing', 'dns', 'login')
 DEVELOPER = 'developer'
 #: Shown only while the lasting helper of the whole-computer mode is on this computer, see `stay`.
 HELPER = 'helper'
-_SHARING = ('sharing', 'homeexit', 'homepc', 'volunteer', 'page', 'feed', 'wifi', 'family', 'members')
+_SHARING = ('sharing', 'homeexit', 'homepc', 'door', 'volunteer', 'page', 'feed', 'wifi', 'family', 'members')
 _QUIT_AFTER = .8                    # the reply has to reach the page before the server stops
 
 
@@ -74,7 +74,7 @@ def _sharing_now(service):
     if service.home_exit_wanted():
         return 'on', None
     # A mark without a running tool is a port that the router has not confirmed as closed.
-    return ('on', 'port_map_failed') if service.marks.get('sharing') or service.marks.get('homeexit') else ('off', None)
+    return ('on', 'port_map_failed') if any(map(service.marks.get, ('sharing', 'homeexit', 'door'))) else ('off', None)
 
 
 def _dns_of_administrator():
@@ -113,8 +113,18 @@ def _login_off(layout):
     disable_autostart(layout)
 
 
+def _links(layout, off=False):
+    """The entries that open links of servers in this program. Without it a click on such a link would lead nowhere."""
+    from proxy_workbench.desktop import link_handler
+    if layout.portable:                         # It writes none, and those of an installed copy are not its own.
+        return []
+    return link_handler.left_over(layout) if off else link_handler.written(layout)
+
+
 def _login_now(service):
     layout = _layout(service)
+    if _links(layout):
+        return 'on', None
     found = _login(layout)
     # The system can hold our item back, or its program is gone: it starts nothing, and the file is still ours.
     if (found.enabled or found.refused or found.supported and found.path is not None
@@ -201,6 +211,7 @@ async def _dns(service):
 
 async def _login_step(service):
     layout = _layout(service)
+    await blocking(_links, layout, True)
     found = _login(layout)
     if found.supported:
         await blocking(_login_off, layout)

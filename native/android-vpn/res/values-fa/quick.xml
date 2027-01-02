@@ -7,8 +7,8 @@
     <string name="quick_pause_15">۱۵ دقیقه</string>
     <string name="quick_pause_60">۱ ساعت</string>
     <string name="quick_paused_until">مکث تا %1$s</string>
-    <string name="quick_resume_now">روشن‌کردن اکنون</string>
-    <string name="quick_pause_hide_ask">در زمان مکث، سایت‌ها آدرس این گوشی را می‌بینند. VPN را مکث کنیم؟</string>
+    <string name="quick_resume_now">روشن کردن همین حالا</string>
+    <string name="quick_pause_hide_ask">در زمان مکث، سایت‌ها آدرس این گوشی را می‌بینند. VPN را موقتاً متوقف کنیم؟</string>
     <string name="quick_off_hour">خاموش‌شدن تا یک ساعت دیگر</string>
     <string name="quick_off_at">خاموش‌شدن در %1$s</string>
     <string name="quick_off_cancel">لغو خاموش‌شدن خودکار</string>

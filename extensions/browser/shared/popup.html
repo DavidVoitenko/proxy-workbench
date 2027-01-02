@@ -130,6 +130,20 @@
             <input type="number" id="gw-port" class="input" dir="ltr" min="1" max="65535" value="8899">
           </div>
         </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="gw-user" id="gw-user-label">Login (optional)</label>
+            <input type="text" id="gw-user" class="input" dir="ltr" autocomplete="off" spellcheck="false" placeholder="workbench">
+          </div>
+          <div>
+            <label class="field-label" for="gw-pass" id="gw-pass-label">Password (optional)</label>
+            <input type="password" id="gw-pass" class="input" dir="ltr" autocomplete="off">
+          </div>
+        </div>
+        <div class="row row-space">
+          <button type="button" class="btn-secondary btn-compact" id="gw-auth-btn">Allow proxy login</button>
+          <span class="hint" id="gw-auth-note" hidden></span>
+        </div>
       </div>
     </section>
 

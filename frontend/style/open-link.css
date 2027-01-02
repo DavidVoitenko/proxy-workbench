@@ -1,0 +1,4 @@
+/* A file of OpenVPN, a link that was clicked and the switch for such links. The cards of servers are those of WireGuard. */
+#page-unblock .ob-link-servers { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+#page-unblock #ob-ovpn-notes { margin: 0; }
+#page-unblock #ob-ovpn label > input { width: 100%; }

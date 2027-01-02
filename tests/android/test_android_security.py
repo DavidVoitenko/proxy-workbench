@@ -46,7 +46,11 @@ class AndroidSecurityTest(unittest.TestCase):
         self.assertLess(receive.index('try (FileInputStream input = source'), receive.index('create(context, "received.bin")'))
         main = read('MainActivity.java').split('public void openFile(Uri uri)', 1)[1].split('private Object read(', 1)[0]
         self.assertIn('setOnCancelListener(', main)
-        self.assertIn('((Handoff) found).close()', main)
+        # A .pwopen file and a kit own an open channel, and both are closed when nobody waits any more.
+        self.assertIn('if (found instanceof java.io.Closeable) cancelled.setOnCancelListener(', main)
+        self.assertIn('((java.io.Closeable) found).close()', main)
+        for name in ('Handoff', 'KitFile'):
+            self.assertIn(f'public final class {name} implements java.io.Closeable', read(f'servers/{name}.java'))
         self.assertIn('cancelled::cancel', main)
 
     def test_webview_checks_navigation_including_redirects_like_subresources(self):

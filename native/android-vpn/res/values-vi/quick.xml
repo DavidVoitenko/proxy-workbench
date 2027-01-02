@@ -15,7 +15,7 @@
     <string name="quick_widget_off">Tắt</string>
     <string name="quick_widget_desc">Bật và tắt Workbench VPN từ màn hình chính</string>
     <string name="quick_widget_pin">Thêm nút vào màn hình chính</string>
-    <string name="quick_widget_manual">Nhấn giữ chỗ trống trên màn hình chính, mở «Tiện ích» rồi thêm Workbench VPN.</string>
+    <string name="quick_widget_manual">Nhấn giữ chỗ trống trên màn hình chính, mở “Tiện ích” rồi thêm Workbench VPN.</string>
     <string name="quick_remove">Xóa</string>
     <string name="quick_recent_hide_ask">Ẩn các quốc gia gần đây khỏi trang chủ?</string>
     <string name="quick_recent_connect">Kết nối với %1$s</string>

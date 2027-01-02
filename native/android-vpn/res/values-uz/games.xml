@@ -7,9 +7,9 @@
     <string name="games_no_server">Serversiz ulandingiz. O‘yinlar to‘g‘ridan-to‘g‘ri internetga chiqadi.</string>
     <string name="games_only_blocked">Hozir VPNdan faqat bloklangan saytlar o‘tadi, o‘yinlar to‘g‘ridan-to‘g‘ri ishlashi mumkin.</string>
     <string name="games_measuring">Serverning javob vaqti o‘lchanmoqda…</string>
-    <string name="games_udp_good">O‘yinlar uchun yaxshi · %1$s millisoniya</string>
-    <string name="games_udp_calls">Qo‘ng‘iroqlar uchun yaxshi · %1$s millisoniya</string>
-    <string name="games_udp_slow">Kechikish seziladi · %1$s millisoniya</string>
+    <string name="games_udp_good">O‘yinlar uchun yaxshi · %1$s ms</string>
+    <string name="games_udp_calls">Qo‘ng‘iroqlar uchun yaxshi · %1$s ms</string>
+    <string name="games_udp_slow">Kechikish seziladi · %1$s ms</string>
     <string name="games_udp_none">Bu yerda qo‘ng‘iroq va o‘yinlar ishlamasligi mumkin</string>
     <string name="games_find">O‘yinlar uchun server topish</string>
     <string name="games_searching">Serverlar javob vaqtiga ko‘ra solishtirilmoqda…</string>

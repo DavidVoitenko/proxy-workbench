@@ -9,6 +9,7 @@ import time
 
 from ..nodes.model import MAX_NODES, Node, UnblockError
 from ..nodes.store import _patiently
+from .afterwards import Afterwards
 from .jobs import blocking
 
 
@@ -74,6 +75,7 @@ class Reserve:
     def __init__(self, service):
         self._service, self.path, self._cache = service, service.folder / 'reserve.json', (None, ({}, ()))
         self._due, self._packed = 0.0, None
+        self._afterwards = Afterwards(service)
 
     def _read(self, sure=False):
         """The saved document and its rows as (node, approved). `sure` waits for a file that is held, before it is changed.
@@ -147,15 +149,22 @@ class Reserve:
             nodes += [found] if all(node.key != found.key for node in nodes) else []
             self.save(nodes, self._read()[0].get('checked_at') or 0, [*worked, ident])
 
-    def merge(self, nodes, at):
-        """Take servers from a hand-off file. What is here already stays. Returns the number of new ones."""
+    def merge(self, nodes, at, *, first=False):
+        """Take servers from a hand-off file. What is here already stays. Returns the number of new ones that were kept.
+
+        With `first` they come from a list of the time `at`. Is that later than the reserve, a full one keeps them and lets old
+        ones go. Servers that were tested here after that list stay.
+        """
         body, rows = self._read(sure=True)
+        first = first and at > (body.get('checked_at') or 0)
         mine = [node for node, _ in rows]
         known = {node.key for node in mine}
         fresh = [node for node in nodes if node.source == 'public' and node.key not in known]
         if fresh:
-            self.save([*mine, *fresh], body.get('checked_at') or at)
-        return len(fresh)
+            self.save([*fresh, *mine] if first else [*mine, *fresh], body.get('checked_at') or at)
+            kept = {node.key for node, _ in self._read(sure=True)[1]}
+            return sum(node.key in kept for node in fresh)
+        return 0
 
     async def refresh(self, job=None, *, strict=False):
         """Collect the lists made for such networks. Raises, and keeps the old reserve, when that is impossible.
@@ -230,7 +239,10 @@ class Reserve:
                 with suppress(UnblockError, OSError):
                     await reliable.refresh(self._service.folder, self._service.fetch(strict=True), permitted)
                 seeds_due = False
-            await asyncio.sleep(60)
+            for _ in range(6):
+                await asyncio.sleep(10)
+                with suppress(UnblockError, OSError):
+                    await self._afterwards.tick()
             hidden = self._service.promise.hidden_wish()
             if hidden and self._service.connection.view()['phase'] != 'connected':
                 continue        # The sites with the lists would see the address that has to stay hidden.

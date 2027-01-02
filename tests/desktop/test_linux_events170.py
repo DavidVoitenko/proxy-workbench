@@ -141,7 +141,12 @@ class LinuxDesktopTests(unittest.TestCase):
             self.assertEqual(call.args[1], 8)
         url = self.post(self.issue)['url']
         bus.run(lambda: login.signal(True, sender=':1.99'))
-        bus.run(lambda: login.signal(True, signal='PrepareForShutdown'))
+        with patch('proxy_workbench.network.system_proxy_runtime.leave') as leave:
+            bus.run(lambda: login.signal(False, signal='PrepareForShutdown'))
+            bus.run(lambda: login.signal(True, sender=':1.99', signal='PrepareForShutdown'))
+            leave.assert_not_called()
+            bus.run(lambda: login.signal(True, signal='PrepareForShutdown'))
+            leave.assert_called_once_with()
         self.assertIsNone(self.post({'action': 'wake-status'})['delivery']['revision'])
         bus.run(lambda: login.signal(True))
         asleep = self.stopped(url, 'sleep')

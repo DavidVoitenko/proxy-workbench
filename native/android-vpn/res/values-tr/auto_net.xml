@@ -34,7 +34,7 @@
     <string name="autonet_always_on_active">Android’de “Her zaman açık VPN” açık. Bu nedenle Android VPN’i her ağda açık tutar.</string>
     <string name="autonet_always_on">Android’de her zaman açık VPN</string>
     <string name="autonet_always_on_hint">VPN’in her ağda açık kalmasını istediğinizde daha güvenilir</string>
-    <string name="autonet_battery">Pil kullanımı kısıtlaması olmadan çalışmasına izin ver</string>
+    <string name="autonet_battery">Pil kısıtlaması olmadan izin ver</string>
     <string name="autonet_battery_hint">Android 12 ve sonraki sürümlerde VPN’in arka planda başlamasını sağlar</string>
     <string name="autonet_silent">Bildirimlere izin ver</string>
     <string name="autonet_silent_hint">Android arka planda başlamayı engellerse Bağlan düğmesi için gerekir</string>

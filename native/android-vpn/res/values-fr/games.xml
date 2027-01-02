@@ -11,13 +11,13 @@
     <string name="games_udp_calls">Bien pour les appels · %1$s ms</string>
     <string name="games_udp_slow">Latence perceptible · %1$s ms</string>
     <string name="games_udp_none">Les appels et les jeux risquent de ne pas fonctionner ici</string>
-    <string name="games_find">Trouver un serveur de jeu</string>
+    <string name="games_find">Trouver un serveur pour les jeux</string>
     <string name="games_searching">Comparaison du temps de réponse des serveurs…</string>
     <string name="games_searching_count">%1$s serveurs sur %2$s comparés…</string>
     <string name="games_none_better">Aucun meilleur serveur trouvé</string>
     <string name="games_two_servers">Indisponible quand deux serveurs consécutifs sont activés.</string>
     <string name="games_apps_section">Seul le jeu utilise le VPN</string>
-    <string name="games_apps_changed">Choix des applications modifié : seules celles cochées utilisent le VPN.</string>
+    <string name="games_apps_changed">Choix des applications modifié : seules les applications cochées utilisent le VPN.</string>
     <string name="games_apps_restored">Choix précédent des applications rétabli.</string>
     <string name="games_apps_all_again">Toutes les applications utilisent de nouveau le VPN.</string>
     <string name="games_no_installed">Aucun jeu trouvé sur ce téléphone. Vous pouvez choisir une application ci-dessous.</string>

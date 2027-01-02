@@ -308,5 +308,26 @@ class DispatchTests(unittest.TestCase):
                          {f'http://{HTTP}:8080': {'name': 'a', 'country': 'DE'}})
 
 
+class HonestImportTests(unittest.TestCase):
+    def both(self, *rows, limits=None):
+        """The same servers as a file of Clash and of sing-box."""
+        boxes = [{'server_port' if key == 'port' else 'tag' if key == 'name' else key: value for key, value in row.items()} for row in rows]
+        yield sd.import_clash({'proxies': list(rows)}, normalize=normalize, limits=limits)
+        yield sd.import_singbox({'outbounds': boxes}, normalize=normalize, limits=limits)
+
+    def test_an_ipv6_server_has_no_brackets_in_these_files(self):
+        for found in self.both(http_proxy('six', '2001:4860:4860::8888', 8080)):
+            self.assertEqual(found.canonical, ('http://[2001:4860:4860::8888]:8080',))
+
+    def test_a_login_of_digits_is_a_login(self):
+        for found in self.both(dict(http_proxy('paid', HTTP, 8080), username=12345, password=67890)):
+            self.assertEqual((found.endpoints, found.rejected), ((), (('E_SECRET_CREDENTIALS', 'paid'),)))
+
+    def test_a_list_that_was_cut_says_so(self):
+        rows = [http_proxy(f'p{end}', f'198.51.100.{end}', 8080) for end in range(1, 6)]
+        for found in self.both(*rows, limits=sd.ImportLimits(max_entries=2)):
+            self.assertEqual((len(found.endpoints), found.outcome, found.rejected), (2, 'partial', (('E_LIMIT_BODY', '2 / 5'),)))
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -46,6 +46,12 @@ class TestGliderConverter(unittest.TestCase):
             "listen=127.0.0.1:3128\nstrategy=rr"
         )
 
+    def test_skips_comments_of_our_lists(self):
+        self.assertEqual(
+            convert(["# signed 1", "http://192.0.2.10:8080"]),
+            "listen=127.0.0.1:3128\nstrategy=rr\nforward=http://192.0.2.10:8080",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

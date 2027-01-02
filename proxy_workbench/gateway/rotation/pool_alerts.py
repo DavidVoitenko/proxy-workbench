@@ -341,7 +341,7 @@ def missed_schedules(data_dir):
     if path.is_symlink() or not path.is_file():
         return None
     try:
-        with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=2)) as conn:
+        with closing(sqlite3.connect(path.absolute().as_uri() + '?mode=ro', uri=True, timeout=2)) as conn:
             conn.execute('BEGIN')
             schedules = {row[0]: [row[0], *row[1:]] for row in conn.execute(
                 'SELECT id,pool_id,kind,interval_minutes,timezone FROM schedules '

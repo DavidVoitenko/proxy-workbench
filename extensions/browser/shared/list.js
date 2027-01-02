@@ -272,6 +272,14 @@
     if (value.startsWith('*.')) value = value.slice(2);
     if (value.startsWith('.')) value = value.slice(1);
     if (value.endsWith('.')) value = value.slice(0, -1);
+    // Names in other letters reach the browser as xn--...
+    if (/[^\x00-\x7f]/.test(value) && !/[@\\%]/.test(value)) {
+      try {
+        value = new URL('http://' + value).hostname;
+      } catch (_) {
+        return null;
+      }
+    }
     if (!value || value.length > 253) return null;
     if (parseIPv4Octets(value)) return value;
     if (!DOMAIN_RE.test(value)) return null;
@@ -293,19 +301,24 @@
     return out;
   }
 
+  // The browser names a proxy in the short form when it asks for the login.
+  function normalizeIPv6(raw) {
+    if (!/^[0-9a-f:.]+$/.test(raw)) return null;
+    try {
+      return new URL(`http://[${raw}]/`).hostname.slice(1, -1);
+    } catch (_) {
+      return null;
+    }
+  }
+
   function normalizeProxyHost(host) {
     if (typeof host !== 'string') return null;
     let clean = host.trim().toLowerCase();
     if (!clean || hasControlChars(clean) || /\s/.test(clean)) return null;
     if (clean.startsWith('[') && clean.endsWith(']')) {
-      clean = clean.slice(1, -1);
-      if (!/^[0-9a-f:]+$/.test(clean) || !clean.includes(':')) return null;
-      return clean;
+      return normalizeIPv6(clean.slice(1, -1));
     }
-    if (clean.includes(':')) {
-      if (!/^[0-9a-f:]+$/.test(clean)) return null;
-      return clean;
-    }
+    if (clean.includes(':')) return normalizeIPv6(clean);
     if (parseIPv4Octets(clean)) return parseIPv4Octets(clean).join('.');
     if (HOST_LABEL_RE.test(clean) && clean.length <= 253) return clean;
     return null;

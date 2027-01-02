@@ -6,7 +6,7 @@
     <string name="closed_net_ordinary">Red normal</string>
     <string name="closed_net_approved">Aquí solo se abren sitios autorizados</string>
     <string name="closed_net_offline">Sin internet</string>
-    <string name="closed_net_unknown">Aún no comprobada en esta red</string>
+    <string name="closed_net_unknown">Aún no se ha comprobado esta red</string>
     <string name="closed_short_approved">Solo sitios autorizados</string>
     <string name="closed_short_offline">Sin internet</string>
     <string name="closed_short_ordinary_ready">Normal, reserva lista</string>
@@ -23,9 +23,9 @@
     <string name="closed_servers_one">%1$s servidor</string>
     <string name="closed_servers_few">%1$s servidores</string>
     <string name="closed_servers_many">%1$s servidores</string>
-    <string name="closed_updated_today">actualizado hoy a las %1$s</string>
-    <string name="closed_updated_yesterday">actualizado ayer a las %1$s</string>
-    <string name="closed_updated_on">actualizado %1$s</string>
+    <string name="closed_updated_today">actualizada hoy a las %1$s</string>
+    <string name="closed_updated_yesterday">actualizada ayer a las %1$s</string>
+    <string name="closed_updated_on">actualizada el %1$s</string>
     <string name="closed_reserve_honest">Una reserva aumenta las posibilidades de conectar, pero no lo garantiza.</string>
     <string name="closed_mobile_data">Con datos móviles, esto consume menos de 1 MB.</string>
     <string name="closed_get_ready">Preparar</string>

@@ -35,7 +35,7 @@
     <string name="discreet_channel">Arka plan hizmeti</string>
     <string name="discreet_note_on">Etkin</string>
     <string name="discreet_note_wait">Çalışıyor</string>
-    <string name="discreet_note_check">Durumu denetle</string>
+    <string name="discreet_note_check">Durumu kontrol et</string>
     <string name="discreet_note_off">Durduruldu</string>
     <string name="discreet_state_off">Kapalı</string>
     <string name="discreet_state_on">Açık</string>

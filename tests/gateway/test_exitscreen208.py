@@ -10,7 +10,7 @@ from urllib.parse import parse_qs
 
 import httpx
 
-from proxy_workbench.gateway import exit_screen, server as gateway, group_ports
+from proxy_workbench.gateway import exit_pauses, exit_screen, server as gateway, group_ports
 from proxy_workbench.desktop.updates import version_notice
 from tests.gateway import test_group_ports as ports
 from tests.support import web_support as ws
@@ -184,6 +184,25 @@ class ScreenTests(unittest.TestCase):
         self.assertEqual(self.calls, [])
         for bad in ('127.0.0.1', '224.0.0.1', '169.254.169.254', '::ffff:127.0.0.1', '::1', '192.0.2.1', 'host'):
             self.assertIsNone(exit_screen._ip(bad))
+
+    def test_sleep_ends_a_pause_and_does_not_refuse_the_next_one(self):
+        # On a Mac and on Linux the monotonic clock stands still while the computer sleeps.
+        wall, tick = 1_700_000_000.0, 100.0
+        cache = exit_pauses.Cache(self.home)
+        with patch.object(exit_pauses.time, 'time', side_effect=lambda: wall):
+            cache.pause_many(['1.1.1.1'], lambda: tick)
+            self.assertIn('1.1.1.1', cache.blocked)
+            wall, tick = wall + 7200, tick + 5
+            cache.pause_many(['2.2.2.2'], lambda: tick)
+            self.assertIn('2.2.2.2', cache.blocked)
+            self.assertNotIn('1.1.1.1', cache.blocked)
+            # A clock set back neither ends the hour nor starts it again.
+            wall -= 3600
+            cache.refresh(lambda: tick)
+            self.assertIn('2.2.2.2', cache.blocked)
+            tick += 3600
+            cache.refresh(lambda: tick)
+            self.assertNotIn('2.2.2.2', cache.blocked)
 
     @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'opt-in Chrome')
     def test_chrome_cancel_self_and_measurement_on_private_desktop(self):

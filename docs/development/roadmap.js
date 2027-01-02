@@ -187,12 +187,12 @@ function draw() {
   const group = list.filter(x => !current.topic || x.topic === current.topic);
   const count = key => group.filter(x => stateOf(x) === key).length;
   byId('scope').textContent = (step && 'Версия ' + step.version) || topics[current.topic] || sources[current.list]?.[0] || 'Всё вместе';
-  byId('fraction').textContent = 'Готово ' + count('done') + ', впереди ' + (count('now') + count('next')) + (count('later') ? ', отложено ' + count('later') : '');
+  byId('fraction').textContent = 'Готово ' + count('done') + (count('now') + count('next') ? ', впереди ' + (count('now') + count('next')) : '') + (count('later') ? ', отложено ' + count('later') : '');
   byId('stripe').replaceChildren();
   byId('statuses').replaceChildren();
   for (const key of Object.keys(states)) {
     const total = count(key);
-    if (key === 'next' && !total && current.state !== key) continue;     // With one version ahead nothing stands behind it.
+    if (key !== 'done' && !total && current.state !== key) continue;     // A state without a single topic is no button.
     const b = button('', () => select('state',key), current.state === key);
     b.className = 'is-' + key;
     b.dataset.filter = 'state-' + key;
@@ -227,7 +227,14 @@ function draw() {
   const words = terms(current.q).split(/\s+/);
   const visible = pool.filter(x => (!current.state || stateOf(x) === current.state) &&
       (exactId ? x === exactId : words.every(word => searchIndex.get(x.id).includes(word))));
-  byId('found').textContent = 'Найдено ' + visible.length + ' из ' + pool.length;
+  const found = byId('found'), said = byId('found-said'), result = 'Найдено ' + visible.length + ' из ' + pool.length;
+  // Said beside the heading: inside of one VoiceOver reads the number that was there before.
+  if (found.textContent && found.textContent !== result) {
+    said.textContent = result;
+    clearTimeout(said.later);
+    said.later = setTimeout(() => { said.textContent = ''; }, 10000);
+  }
+  found.textContent = result;
   byId('clear').disabled = !Object.values(current).some(Boolean);
   byId('filters').replaceChildren();
   for (const [field,title] of [['list',sources[current.list]?.[0]],['topic',topics[current.topic]],['state',states[current.state]?.[0]],['version',step && 'Версия ' + step.version]]) {

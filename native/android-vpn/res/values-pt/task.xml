@@ -20,6 +20,6 @@
     <string name="task_for_ai">Para IA</string>
     <string name="task_fallback">Nenhum servidor adequado para esta tarefa. Conectado como de costume</string>
     <string name="task_searching">Buscando servidor para esta tarefa</string>
-    <string name="task_ai_pick">Escolha quais serviços de IA devem abrir</string>
+    <string name="task_ai_pick">Escolher quais serviços de IA devem abrir</string>
     <string name="task_metered_note">Na rede móvel, a verificação de velocidade só acontece ao tocar.</string>
 </resources>

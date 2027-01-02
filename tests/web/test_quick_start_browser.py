@@ -14,7 +14,7 @@ import httpx
 from proxy_workbench import __main__
 from proxy_workbench.web import app as gui
 from proxy_workbench.proxies.checks import engine as core
-from proxy_workbench.proxies.sources import catalog as source_catalog
+from proxy_workbench.proxies.sources import abandoned, catalog as source_catalog
 from proxy_workbench.desktop.updates import version_notice
 from proxy_workbench.web.panels import OwnerPanelsMixin
 from tests.support.offline_guard import offline_network
@@ -68,7 +68,11 @@ def fixture_worker(argv):
             return httpx.Response(204)
         return httpx.AsyncClient(transport=httpx.MockTransport(answer), trust_env=False)
 
+    async def no_dates():
+        return b''                  # The table with the dates of the lists is one more file of GitHub.
+
     with offline_network() as guard, patch.object(core, '_source_stream', feed), \
+            patch.object(abandoned, '_download_dates', no_dates), \
             patch.object(core, 'normalize', core.normalize_custom), patch.object(core, 'reachable', reachable), \
             patch.object(core, 'proxy_client', transport):
         code = __main__.main(argv)

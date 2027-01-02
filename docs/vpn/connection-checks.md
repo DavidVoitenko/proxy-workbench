@@ -58,29 +58,30 @@ These checks do not sign you in or change the connection.
 
 1. Open a terminal on the computer where you tried the connection.
 2. Run `proxy-workbench unblock report --list`. Use the `id` beside your operator’s name in place of `OPERATOR` below.
-3. Run `proxy-workbench unblock report --operator OPERATOR --suggest`. A result of `3/5` means the method worked in three of five reports. The default is mobile internet. For home internet, add `--network home` to this and the following commands.
-4. Run `proxy-workbench unblock report --operator OPERATOR --suggest --json` to see the source of each figure. Look for `scope`. If reports for your operator are missing, you may see `country` instead of `operator`.
-5. Run `proxy-workbench unblock report --operator OPERATOR` to read your own report. It shows what worked, what was unstable and what failed on this network this week. It leaves out IP addresses and keys.
+3. Run `proxy-workbench unblock report --operator OPERATOR --suggest`. In version 4.7.0 no publisher signing key is built in yet, so this shows no reports until a verified summary is available. When one is available, a result of `3/5` means the method worked in three of five reports. The default is mobile internet. For home internet, add `--network home` to this and the following commands.
+4. Run `proxy-workbench unblock report --operator OPERATOR --suggest --json` to see the source of each figure. Look for `scope`. When a verified summary has data, you may see `region`, `operator` or `country` depending on how many reports exist.
+5. Run `proxy-workbench unblock report --operator OPERATOR` to read your own report. It shows what worked, what was unstable and what failed on this network this UTC week for supported connection types (plain HTTP/SOCKS5 proxies and non-blocking errors are skipped). It leaves out IP addresses and keys.
 6. Run `proxy-workbench unblock report --operator OPERATOR --output FOLDER` with the name of an existing folder in place of `FOLDER`. The app shows the path to the new text file. It will not overwrite a file or send the report.
 
 ## Show someone what worked for you
 
 1. Open Proxy Workbench and choose **Internet** on the left.
 2. Press **About the project** on the left.
-3. Press **Say whether it works for you**. This opens **Tell what works with my operator**. In the browser you can also replace `#unblock` at the end of the app address with `?ob=report#unblock`.
+3. Press **Say whether it works for you**. This opens **Tell what works with my operator**. In the browser view you can also replace `#unblock` at the end of the app address with `?ob=report#unblock`.
 4. Choose your country under **Country**.
 5. Choose your provider under **Operator**.
-6. Under **Kind of internet**, choose **Mobile** or **Home**. You can leave the region blank to reveal less about where you live.
+6. Under **Kind of internet**, choose **Mobile** or **Home**. If **Region, if you want to name it** appears, you can leave it at **Do not name** to reveal less about where you live.
 7. Press **Show the text**. You can now review the whole report before sharing it.
 
+- **Save file** and **Copy the text** let you save or copy the exact report text on this computer.
 - **Show QR code** displays the text itself. Anyone who scans the code can read it.
 - **Open the form on GitHub** sends the text to GitHub as soon as the form opens. Posting is a separate step. If you post, the report and your account name are public. Copies may remain after deletion.
 
 ## If it did not work
 
 - **Enter a site address, for example example.org.** Enter just the site name, without spaces.
-- **There are no reports about this operator yet.** Run `proxy-workbench unblock report --refresh` to download the shared summary, then try the suggestion again.
-- **There is nothing to tell yet. First check your keys.** Under **All ways and settings**, open **My servers** and press **Check all** on the network you want to describe.
-- **A VPN is on, so the check would be wrong. Turn it off and try again.** When it is safe to disconnect, repeat the site check on your own network before preparing the report.
+- **There are no reports about this operator yet.** In version 4.7.0 no publisher signing key is built in yet, so `proxy-workbench unblock report --refresh` stops with **There is no shared summary with a verified signature.** and downloads nothing.
+- **There is nothing to tell yet. First check your keys.** Under **All ways and settings**, open **My servers** and press **Check all** on the network you want to describe. Only supported connection types checked this week are included; plain HTTP/SOCKS5 proxies and non-blocking failures are skipped.
+- **A VPN is on, so the check would be wrong. Turn it off and try again.** When it is safe to disconnect, repeat the site check on your own network before preparing the report. The app remembers the last check for one hour on the same network.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

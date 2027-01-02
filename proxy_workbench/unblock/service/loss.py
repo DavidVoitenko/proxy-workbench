@@ -5,7 +5,7 @@ so name resolution happens behind the proxy.
 """
 from __future__ import annotations
 
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 import os
 import socket
 import struct
@@ -70,7 +70,7 @@ def _drain(line, pending, samples, op_got, payload_fn, read_bytes, max_bytes):
                 info = pending.pop(found.transaction, None)
                 if info is not None:
                     sent_at, op_idx = info
-                    ms = max(1, int(round((time.monotonic() - sent_at) * 1000)))
+                    ms = max(1, int(round((time.perf_counter() - sent_at) * 1000)))
                     samples[op_idx].append(ms)
                     op_got[op_idx] += 1
     return read_bytes, False
@@ -86,7 +86,7 @@ def _send_burst(line, relay, ops, count, deadline, interval, tail, max_bytes, pa
         host, number = op_idx[1]
         slot = op_idx[0]
         ident = os.urandom(12)
-        pending[ident] = (time.monotonic(), slot)
+        pending[ident] = (time.perf_counter(), slot)     # The other clock of Windows moves in steps of 16 ms.
         try:
             line.sendto(_frame(host, number, ident), relay)
         except OSError:
@@ -137,7 +137,7 @@ def _drain_one(line, pending, samples, op_got, payload_fn, read_bytes, max_bytes
             info = pending.pop(found.transaction, None)
             if info is not None:
                 sent_at, op_idx = info
-                ms = max(1, int(round((time.monotonic() - sent_at) * 1000)))
+                ms = max(1, int(round((time.perf_counter() - sent_at) * 1000)))
                 samples[op_idx].append(ms)
                 op_got[op_idx] += 1
     return read_bytes, False
@@ -157,25 +157,72 @@ def _summarize(sent, all_samples):
                 level=classify(loss_pct))
 
 
+def summarize_loss(sent, samples):
+    """Summarize samples matching Android engine/loss.go (drops single worst outlier when got >= 8)."""
+    if sent <= 0:
+        return dict(ok=False, delay_ms=None, spread_ms=-1, loss_pct=-1, sent=0, got=0, level=None)
+    if not samples:
+        return dict(ok=False, delay_ms=None, spread_ms=-1, loss_pct=100, sent=sent, got=0, level='poor')
+    ordered = sorted(samples)
+    got = len(ordered)
+    median = ordered[got // 2]
+    last = got - 2 if got >= 8 else got - 1
+    spread = max(0, ordered[last] - ordered[0])
+    loss_pct = min(100, max(0, ((sent - got) * 100 + sent // 2) // sent))
+    return dict(ok=True, delay_ms=median, spread_ms=spread, loss_pct=loss_pct, sent=sent, got=got,
+                level=classify(loss_pct))
+
+
+def _greet(line, relay, ops, limit, payload_fn):
+    """Whether anybody answers, asked up to three times. A server over TCP opens its own line first, and everything sent
+    before the end of that would look late. These answers are not counted, as in `engine/loss.go` of the Android app.
+    Returns (answered, sent)."""
+    asked, sent = set(), 0
+    for _ in range(3):
+        for _, (host, number) in ops:
+            ident = os.urandom(12)
+            asked.add(ident)
+            line.sendto(_frame(host, number, ident), relay)
+            sent += 1
+        end = time.monotonic() + limit / 3
+        while (left := end - time.monotonic()) > 0:
+            line.settimeout(left)
+            with suppress(TimeoutError, BlockingIOError, ConnectionResetError, ValueError, IndexError, struct.error):
+                found = stun.decode(payload_fn(line.recvfrom(2048)[0]))
+                if found.transaction in asked and (found.method, found.kind) == (stun.BINDING, stun.SUCCESS):
+                    return True, sent
+    return False, sent
+
+
 def probe_loss(port, echoes=ECHOES, *, probes=PROBES, window=WINDOW, interval=INTERVAL, tail=TAIL,
-               max_bytes=MAX_BYTES):
+               max_bytes=MAX_BYTES, login=None, line=None, warm=0.0, drop_outlier=False):
     """Send a bounded burst of STUN Binding Requests through the local SOCKS5 port.
 
     Returns None when the local port itself cannot relay UDP; otherwise returns a dict with
-    ok, delay_ms, spread_ms, loss_pct, sent, got, level.
+    ok, delay_ms, spread_ms, loss_pct, sent, got, level. When `drop_outlier=True`, summarizes
+    samples with `summarize_loss()` to match Android `engine/loss.go`.
+
+    `line` is a socket of the caller, for a server beside the connection: the core knows its datagrams by their port,
+    see `runtime_guests`. It stays open. `warm` are seconds for the greeting before the questions that count.
     """
     from .truth import _payload, _relay
 
     ops = list(enumerate(list(echoes)[:2]))
     if not ops or probes <= 0:
         return None
-    deadline = time.monotonic() + window
+    summarize = summarize_loss if drop_outlier else _summarize
+    given = line
     try:
         conn_timeout = max(0.2, min(window, 1.5))
         with socket.create_connection(('127.0.0.1', port), timeout=conn_timeout) as stream:
-            relay = _relay(stream)
+            relay = _relay(stream, login=login)
             family = socket.AF_INET6 if ':' in relay[0] else socket.AF_INET
-            with socket.socket(family, socket.SOCK_DGRAM) as line:
+            with nullcontext(given) if given is not None else socket.socket(family, socket.SOCK_DGRAM) as line:
+                if warm:
+                    answered, tries = _greet(line, relay, ops, warm, _payload)
+                    if not answered:
+                        return summarize(tries, [])
+                deadline = time.monotonic() + window
                 pending = {}
                 samples = [[] for _ in ops]
                 op_sent = [0] * len(ops)
@@ -188,6 +235,8 @@ def probe_loss(port, echoes=ECHOES, *, probes=PROBES, window=WINDOW, interval=IN
                 if len(ops) == 2 and len(working) == 1:
                     only = working[0]
                     remaining = probes - op_sent[only]
+                    if warm:                    # A short window ends with the first half. The other half needs one of its own.
+                        deadline = time.monotonic() + window
                     if not closed and remaining > 0 and time.monotonic() < deadline and read_bytes < max_bytes:
                         # Discard pending entries from the silent operator before topping up the working one.
                         pending = {tx: info for tx, info in pending.items() if info[1] == only}
@@ -195,9 +244,9 @@ def probe_loss(port, echoes=ECHOES, *, probes=PROBES, window=WINDOW, interval=IN
                             line, relay, [ops[only]], remaining, deadline, interval, tail, max_bytes,
                             _payload, pending, samples, op_sent, op_got, read_bytes,
                         )
-                    return _summarize(op_sent[only], samples[only])
+                    return summarize(op_sent[only], samples[only])
                 total_sent = sum(op_sent)
                 all_samples = [item for group in samples for item in group]
-                return _summarize(total_sent, all_samples)
+                return summarize(total_sent, all_samples)
     except OSError:
         return None

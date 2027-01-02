@@ -40,6 +40,9 @@ from .exit import Exits
 from .jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of, failure, report
 from .many import Many
 from .notices import Notices
+from .controls.pause import Pause
+from .controls.previous import Previous
+from .controls.visited import Visited
 from .strange import Strange
 from . import rules as service_rules, stay as service_stay
 from .truth import Truth
@@ -134,6 +137,9 @@ class Service:
         self.loop, self.confirm = Loop(), Confirmations()
         self.jobs = Jobs(self.loop)
         self.promise = Promise(self)    # the one rule about what may be open
+        self.pause = Pause(self)        # some minutes without the VPN, or an end after an hour
+        self.previous = Previous(self)  # the server before the last change by hand
+        self.visited = Visited(self)    # the countries that were used last
         self.connection, self.truth, self.exits = Connection(self), Truth(self), Exits(self)
         self.tools, self.edges, self.finding = {}, {}, None
         self.picked, self.rotator, self.wizard, self.dns_switch = None, None, None, None
@@ -240,7 +246,7 @@ class Service:
         return self.marks.path.exists() and self._left_marks()
 
     def _left_marks(self):
-        return any(self.marks.get(name) for name in ('system_proxy', 'sharing', 'homeexit'))
+        return any(self.marks.get(name) for name in ('system_proxy', 'sharing', 'homeexit', 'door'))
 
     def home_exit_wanted(self):
         from ..sharing.home_exit import wanted
@@ -279,7 +285,8 @@ class Service:
 
     def _left_connected(self):
         """Whether the application ended while connected."""
-        return self.application is not None and (bool(self.private.get('resume')) or not self.promise.back())
+        return self.application is not None and (
+            bool(self.private.get('resume')) or self.pause.kind == 'pause' or not self.promise.back())
 
     def _noted(self):
         """How to connect again. The note is a file that any program of the account can write. So it can name one of our two
@@ -301,6 +308,8 @@ class Service:
         from .shield import LATER
         from . import wake as service_wake
         # What was closed by the rule comes back closed, and looks for a server with the saved choices.
+        if not await self.pause.over():
+            return
         connection, self.returning = self.connection, self._noted()
         whole, pauses = True, deque(self.returns)
         await connection.obey()
@@ -352,6 +361,10 @@ class Service:
                 await blocking(home.recover)
                 if not home.left_open:
                     self.marks.forget('homeexit')
+        with suppress(UnblockError):
+            if self.marks.get('door'):
+                from ..sharing.door_actions import recover
+                await blocking(recover, self)
 
     async def give_back(self, *, confirmed=False, keep=False, quiet=False):
         """Return the system settings of an interrupted connection, or give up the claim to them.
@@ -378,9 +391,13 @@ class Service:
 
     def _give_back(self, port, confirmed, keep):
         from proxy_workbench.network.system_proxy import ProxyError
+        from proxy_workbench.network.system_proxy_watch import standing_by
         from ..connection.runtime import SystemProxy
         system = SystemProxy(None, self.manager)
-        manager, end = system._manager, time.monotonic() + (0 if confirmed else self.patience)
+        manager = system._manager
+        # After a power cut nobody is left who would do it, and then every second here is one without internet.
+        helped = not confirmed and standing_by(manager.switch.directory)
+        end = time.monotonic() + (self.patience if helped else 0)
         while (waiting := system.status()['state'] == 'recovery') and time.monotonic() < end:
             time.sleep(.1)
         if not waiting:                     # The recovery process of the switch usually finishes first.
@@ -466,6 +483,7 @@ class Service:
                     if exc.code != 'already_running':
                         raise
                     return self._forward(payload, name)
+            self.pause.asked(name)              # Only here, where the connection is. Another process would begin one of its own.
             return dict(ok=True, **actions.perform(self, action, fields))
         except Exception as exc:
             return failure(exc, name if type(name) is str and name in actions.ACTIONS else 'request')
@@ -829,6 +847,10 @@ class Service:
         from ..ways import desync
         from ..nodes import public_nodes
         view = self.connection.view()
+        if view['phase'] == 'paused' and self.promise.hidden_wish():
+            async def later(url):
+                raise UnblockError('download_failed')       # He agreed that his sites see him, not that we ask around.
+            return later
 
         async def bypass(url):                  # Its names come over encrypted DNS and never lead into this network.
             async with desync.Proxy(self.strategy()) as proxy:
@@ -953,8 +975,11 @@ class Service:
         if row['event'] in ('online', 'network_changed', 'woke'):
             from . import wake as service_wake
             service_wake.on_session_event(self, row['event'])
+        if row['event'] == 'device_lost':       # Other programs go directly already. The browser is closed now, not in a second.
+            from . import wake as service_wake
+            service_wake.nudge(self)
         if row['event'] == 'probe_failed':
-            return self.loop.submit(self.auto.doubt())
+            return None if self.pause.active else self.loop.submit(self.auto.doubt())
         if row['event'] == 'node_rejected' and row.get('node'):
             # The session may end at once, and then nobody would tell which key the core refused.
             self.remember([dict(id=row['node'], code='invalid')])
@@ -1059,8 +1084,15 @@ class Service:
                     with suppress(Exception):
                         await blocking(tool.refresh)
             try:
+                paused = await self.pause.tick()
                 await self.connection.tick()
                 self._yield()
+                if paused:                      # Every question through our port would go directly now, and say something else.
+                    self.game.tick()            # Whoever may come in from outside still loses it in time.
+                    await self.notices.tick()
+                    continue
+                self.previous.tick()
+                self.visited.tick()
                 self.sites.tick()
                 self.auto.tick()
                 self.exits.tick()
@@ -1082,7 +1114,7 @@ class Service:
                 report(exc, 'watch')
             with self._life:
                 if (not self.tools and self.connection.session is None and not self.connection.starting
-                        and not self.auto.active and not self.auto.hoping and not self.notices.pending
+                        and not self.auto.active and not self.auto.hoping and not self.notices.pending and not self.pause.pending
                         and not self.game.inviting):
                     self._watching = False
                     pace.CURRENT.quiet_here = False
@@ -1241,7 +1273,7 @@ class Service:
     def state(self):
         """Everything the page shows. No keys, passwords, links or subscription addresses."""
         # Read before the connection. The list of thousands of servers between them takes long enough for it to begin.
-        restoring, returning = self.restoring or self.coming, self.returning is not None
+        restoring, returning = (self.restoring or self.coming) and not self.pause.active, self.returning is not None
         tools = {name: dict(values) for name, values in _TOOLS.items()}
         tools['tor'].update(available=self.tor_available(), download_bytes=0 if self.tor_available() else self._tor_size())
         from proxy_workbench.base.vault import ProfileVault
@@ -1312,6 +1344,7 @@ class Service:
                     options=self.options(), capabilities=self.capabilities(),
                     without_server=self.private.get('without_server'),
                     auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(), many=self.many.view(),
+                    pause=self.pause.view(), previous=self.previous.view(), recent=self.visited.rows(),
                     networks=self.strange.view(),
                     truth=self.truth.view(), pins=pins_view, first_way=self.first_way.view(), shield=self.shield.view(), game=game_view,
                     vault=vault_info,
@@ -1391,10 +1424,18 @@ class Panel:
             return None
         service, view = self.service, self.service.shield.shown(self.service.connection.view())
         server = view['phase'] == 'connected' and view['way'] in ('key', 'public', 'chain')
-        return dict(phase=view['phase'], stopping=view['stopping'], failed=view['code'] is not None, ready=bool(
-            service.options()['auto'] or service.usable(True) or service.private.get('without_server')),
-            server=server, country=self._seen(view['current']) if server else None, moving=self.moving,
-            other=server and view['way'] != 'chain' and 'countries.other' in ACTIONS and service.connection.steady())
+        options = service.options()
+        ready = bool(options['auto'] or service.usable(True) or service.private.get('without_server'))
+        country = self._seen(view['current']) if server else None
+        pause = service.pause.view()
+        # A chain is a choice of its own, and only the page can ask whether it is given up.
+        places = ready and service.core()['installed'] and not options['chain'] and not service.extra.get('gateway')
+        recent, others = service.visited.menu(country) if places else ([], [])
+        return dict(phase=view['phase'], stopping=view['stopping'], failed=view['code'] is not None, ready=ready,
+            server=server, country=country, moving=self.moving,
+            other=server and view['way'] != 'chain' and 'countries.other' in ACTIONS and service.connection.steady(),
+            pause=dict(kind=pause['kind'], until=pause['until'], can=pause['can']), previous=service.previous.view() is not None,
+            places=dict(chosen=options['country'], recent=recent, others=others) if places else None)
 
     def _seen(self, current):
         """The country that a check through this server has seen, or None. What its owner says is no answer."""
@@ -1410,6 +1451,39 @@ class Panel:
             return self.service.act(dict(action='countries.other'))
         finally:
             self.moving = False
+
+    def back(self):
+        """Return to the server before the last change by hand."""
+        self.moving = True
+        try:
+            reply = self.service.act(dict(action='countries.back'))
+        finally:
+            self.moving = False
+        if not reply['ok'] and not self.service.notices.watched():
+            from .truth import _notice
+            _notice('noticePreviousGone', self.service.language())
+        return reply
+
+    def rest(self, minutes, later=False):
+        """A pause of so many minutes, 0 for its end, or with `later` the end of the connection then. Refused when the
+        person has to agree first: the page can ask that and a menu cannot.
+        """
+        name = 'pause.later' if later else 'pause.start'
+        return self.service.act(dict(action=name, minutes=minutes) if minutes else dict(
+            action='pause.cancel' if later else 'pause.resume'))
+
+    def go(self, country):
+        """A country from the menu, "" for the fastest one. The page does the same with its list: a search keeps the
+        present connection, and its country as the choice, until a server there is proven.
+        """
+        service = self.service
+        if (options := service.options())['chain']:
+            return dict(ok=False, code='not_allowed')
+        if options['shield'] != 'one' or options['auto'] and not service.usable(False, country=country):
+            return service.act(dict(action='auto.start', country=country))
+        if not country and service.private.get('selected'):     # The fastest one is not the one that was picked by hand.
+            service.act(dict(action='select', id='auto'))
+        return service.act(dict(action='start', country=country))
 
     def switch(self, on):
         """Connect as the last time, or stop. Returns the reply of the service."""

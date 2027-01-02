@@ -2,5 +2,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="old_title">Prüfen Sie diesen Schalter selbst</string>
-    <string name="old_block">Android 8 und 9 teilen Apps nicht mit, ob „Verbindungen ohne VPN blockieren“ eingeschaltet ist. Die App kann deshalb nicht wissen, ob Websites geschlossen bleiben, wenn das VPN stoppt. Öffnen Sie die Android-Einstellungen und sehen Sie nach.</string>
+    <string name="old_block">Android 8 und 9 teilen Apps nicht mit, ob „Verbindungen ohne VPN blockieren“ eingeschaltet ist. Die App kann deshalb nicht wissen, ob Websites gesperrt bleiben, wenn das VPN stoppt. Öffnen Sie die Android-Einstellungen und sehen Sie nach.</string>
 </resources>

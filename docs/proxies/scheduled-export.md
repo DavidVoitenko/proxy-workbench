@@ -15,7 +15,7 @@ After a scheduled export finishes, Proxy Workbench can write a clean CSV or TSV 
 
 ## Write a table on a schedule
 
-Create `export-table-targets.json` inside your data folder (readable only by you):
+Create `export-table-targets.json` inside your Proxy Workbench data folder (owned by you and writable only by you, for example `chmod 600` on macOS and Linux):
 
 ```json
 {
@@ -27,11 +27,11 @@ Create `export-table-targets.json` inside your data folder (readable only by you
 }
 ```
 
-Use `"default"` instead of a schedule ID to apply to every scheduled export. Formula triggers in cells are neutralized automatically. The file must use an absolute path inside an existing directory and cannot be a symlink.
+Replace `"daily-export"` with your schedule ID, or use `"default"` to apply to every scheduled export. `"format"` (`"csv"` or `"tsv"`, default `"csv"`) and `"fields"` (default `["proxy", "country", "latency_ms", "min_target_reliability"]`) are optional. Formula triggers in cells are neutralized automatically. The target must be an absolute path inside an existing directory and cannot be a symlink.
 
 ## Run one allowlisted command after export
 
-Create `export-commands.json` inside your data folder (not world-writable):
+Create `export-commands.json` inside your data folder (owned by you and writable only by you, for example `chmod 600` on macOS and Linux):
 
 ```json
 {
@@ -47,12 +47,14 @@ Create `export-commands.json` inside your data folder (not world-writable):
 }
 ```
 
+`"timeout_s"` is optional (1 to 300 seconds, default 30). Under `"schedules"`, you can also use `"default"` to match every scheduled export.
+
 Rules enforced by the runner:
 
 - Commands run directly (`shell=False`) with an absolute executable path.
 - Network data (proxy addresses, URLs, responses, headers and logins) is never placed in arguments or environment variables.
-- The command only receives fixed local metadata: `PROXY_WORKBENCH_EXPORT_DIR`, `PROXY_WORKBENCH_EXPORT_GENERATION`, `PROXY_WORKBENCH_EXPORT_COUNT`, `PROXY_WORKBENCH_EXPORT_CSV` and optional `PROXY_WORKBENCH_EXPORT_TABLE`.
-- Symlinked, oversized, duplicate-key or world-writable config files are rejected, and on macOS also files that an access list (`ls -le`) lets other accounts edit.
+- The command only receives fixed local metadata: `PROXY_WORKBENCH_EXPORT_DIR`, `PROXY_WORKBENCH_EXPORT_GENERATION`, `PROXY_WORKBENCH_EXPORT_COUNT`, `PROXY_WORKBENCH_EXPORT_CSV` (when `ranked.csv` exists) and `PROXY_WORKBENCH_EXPORT_TABLE` (only when a scheduled export wrote a table).
+- Both config files (`export-table-targets.json` and `export-commands.json`) are rejected if they are symlinks, larger than 64 KiB, contain duplicate JSON keys, are not owned by you, or are group- or world-writable, and on macOS also if an access list (`ls -le`) lets other accounts edit them.
 
 You can also run an allowlisted command after checking a published export:
 

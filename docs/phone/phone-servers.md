@@ -19,7 +19,7 @@ Refreshing replaces the previous servers from that link and keeps any servers yo
 
 1. Open **Workbench VPN** and tap **More** at the bottom.
 2. Tap **My own server or proxy**. You can paste WireGuard or AmneziaWG `.conf` text right into **Paste a link or a line** and tap **Check and connect**, or continue below for a QR code, picture, or file.
-3. Tap **Scan a QR code** next to **Check and connect**.
+3. Tap **Scan a QR code** next to **Check and connect** (for a file, you can also tap **Open a file** right below them).
 4. Allow the camera when Android asks.
 5. Point the camera at one QR code or a series of codes in any order. The screen shows how many codes are read and which numbers are still missing. If the servers are encrypted, enter **Password** on **A password is needed**, tap **Open**, then tap **Add and connect**.
 
@@ -77,7 +77,9 @@ Only your own servers can be shared (up to 200 are shown in the list). Strangers
 2. Tap **Help**, then **I was given a file**.
 3. Tap **Open the file** and choose the `.pwopen` or `.pwb` file.
 4. For a `.pwopen` file, enter **Password** if the servers are **behind a password**, then tap **Check the file**. For a `.pwb` file, enter **Password** on **A password is needed** and tap **Open**.
-5. Tap **Look at the servers and add them**, then **Add and connect**. If a `.pwopen` file carries a newer verified app file, you can also tap the button starting with **Install version**.
+5. If the file contains servers, tap **Look at the servers and add them**, then **Add and connect**. If a `.pwopen` file carries a newer verified app file, you can also tap the button starting with **Install version**.
+
+A `.pwpack` file of the project and a travel kit in a ZIP file open in the same place, without a password. The app says whether the file is real and how old its servers are. [One file for four systems](../start/without-internet.md#one-file-for-four-systems).
 
 This works offline. Any `.apk` file inside is checked against your installed app’s signature, so files signed by someone else or damaged files are refused. Computer files inside `.pwopen` are not checked on the phone. Take files only from people you know.
 

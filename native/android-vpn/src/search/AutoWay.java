@@ -44,6 +44,8 @@ public final class AutoWay {
         boolean tor();
         /** A search begins or a way has died: find out beside it whether only approved sites open here now. */
         void look();
+        /** Servers were left out only because of their country, and the person can change that, see Away. */
+        default boolean barred() { return false; }
         /** The way of the session that runs now, or null without one. */
         Way session();
         void use(Way way);
@@ -59,6 +61,7 @@ public final class AutoWay {
     private enum Download { NONE, BUSY, READY, EMPTY }
 
     public static final String SERVICES = "services_silent", SITE = "site_silent";
+    public static final String AWAY = "countries_avoided"; // nobody answers outside of the countries that the person has left out
     public static final String UNPROVEN = "unproven"; // servers have answered, and nobody could show that sites do not see the phone behind them
     private static final long LOST_MS = 15_000, AGAIN_MS = 60_000;
     /** Rests of a session that has lost its way, while every other one is closed too. The core goes on trying. */
@@ -359,7 +362,7 @@ public final class AutoWay {
             return;
         }
         boolean silent = reason.isEmpty() || reason.equals("no_key") || reason.equals("unclear") || reason.equals("subscription_unreachable");
-        finish(limited && !reason.equals(UNPROVEN) ? "allowed_only" : silent && phone.wish() != null ? phone.wish() : reason.isEmpty() ? "unclear" : reason);
+        finish(limited && !reason.equals(UNPROVEN) ? "allowed_only" : (silent || reason.equals("bypass_fails") || reason.equals(AWAY)) && phone.wish() == null && phone.barred() ? AWAY : silent && phone.wish() != null ? phone.wish() : reason.isEmpty() ? "unclear" : reason);
     }
 
     /** The start of Tor goes on, so there is a reason to wait for it. The core itself ends one that stands still. */

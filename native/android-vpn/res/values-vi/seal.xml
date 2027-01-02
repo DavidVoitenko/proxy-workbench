@@ -5,7 +5,7 @@
     <string name="seal_kind">Kín</string>
     <string name="seal_finding">Đang tìm đường kết nối kín</string>
     <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
-    <string name="seal_route_unknown">Đường kết nối kín đang hoạt động. Chưa xác nhận được quốc gia kết nối.</string>
+    <string name="seal_route_unknown">Đường kết nối kín đang hoạt động. Chưa xác nhận được quốc gia đầu ra.</string>
     <string name="seal_other">Máy chủ đầu tiên khác</string>
     <string name="seal_who_title">Ai thấy gì</string>
     <string name="seal_who_one">Máy chủ thấy địa chỉ và các trang bạn mở. Các trang web thấy máy chủ.</string>
@@ -35,5 +35,5 @@
     <string name="seal_page">Bảo vệ</string>
     <string name="seal_page_hint">Ai thấy bạn truy cập những trang web nào</string>
     <string name="seal_risk">Ẩn các trang web khỏi chủ máy chủ</string>
-    <string name="seal_risk_hint">Chế độ bảo vệ “Kín” kết nối qua Cloudflare ở phía sau máy chủ.</string>
+    <string name="seal_risk_hint">Chế độ bảo vệ “Kín” kết nối qua Cloudflare ở phía sau máy chủ</string>
 </resources>

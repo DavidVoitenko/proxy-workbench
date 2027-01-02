@@ -8,10 +8,16 @@ from proxy_workbench.base import paths, project_sign
 from .container_health import GATEWAY_TOKEN, gateway_options
 
 
+class _Listener(gateway.Gateway):
+    def _client_authenticated(self, user, password, writer):
+        # The pool is the public one, so the user name may choose a session or a country, as on the other gateways.
+        return self.password_ok(password, writer)
+
+
 def _listener(pool, token, bind):
     # Keep strict container authentication and redaction, but use public route policy.
-    return gateway.Gateway(pool, token=token, bind=bind, allow_local_without_auth=False,
-                           private=True, public_pool=True)
+    return _Listener(pool, token=token, bind=bind, allow_local_without_auth=False,
+                     private=True, public_pool=True)
 
 
 async def serve():

@@ -278,6 +278,37 @@ class Pack(unittest.TestCase):
             self.assertFalse((self.home / 'rejected').exists())
         self.assertFalse(any(url.startswith(SECOND) for url in self.urls))
 
+    def test_the_file_is_put_together_from_its_signed_beginning_and_the_release(self):
+        """What the spare places hold is the beginning only. The installers come from GitHub and have to be the right ones."""
+        self.key, self.public = self.list_key, self.list_key.public_key().public_bytes_raw()
+        self.pub.write_text(self.public.hex(), encoding='ascii')
+        size = self.build()['bytes']
+        raw = self.file.read_bytes()
+        at = raw.index(b'\n') + 65
+        release = f'https://github.com/DavidVoitenko/proxy-workbench/releases/download/v{VERSION}/'
+        spare = pack.fallback_sources.GITHUB_RAW_UPDATES + '/one/'
+        pages = {spare + 'head': raw[:at], spare + 'fresh.txt': self.servers.read_bytes(), **{release + name: app for name, app in self.apps.items()}}
+        self.transport(lambda url: pages.get(url, httpx.Response(404)))
+
+        def make(name, ok, *consent):
+            target = self.home / name
+            report = self.cli('make', '--output', target, '--data', self.data, *consent, ok=ok)
+            self.assertEqual(target.exists(), ok)
+            self.assertEqual([item.name for item in self.home.iterdir() if item.name.startswith('.pwb-')], [])
+            return report
+        self.assertEqual(make('asked', False)['code'], 'network_consent_required')
+        self.assertEqual(self.urls, [])
+        self.assertEqual(make('made', True, '--allow-network')['bytes'], size)
+        self.assertEqual((self.home / 'made').read_bytes(), raw)
+        self.cli('verify', self.home / 'made', '--data', self.data)
+        name = release + next(iter(self.apps))
+        for change, code in (({name: pe()[:-1] + b'x'}, 'file_mismatch'), ({name: httpx.Response(503)}, 'download_failed'),
+                             ({spare + 'head': raw[:at - 1] + b'x'}, 'invalid_pack_signature'), ({spare + 'fresh.txt': self.fresh(NOW - 90)}, 'file_mismatch'),
+                             ({spare + 'head': httpx.Response(404)}, 'pack_not_published')):
+            before, pages = dict(pages), {**pages, **change}
+            self.assertEqual(make('wrong', False, '--allow-network')['code'], code)
+            pages = before
+
     def catalog(self, version=VERSION):
         name = f'proxy-workbench-{version}-macos-arm64.dmg'
         path = self.release / name

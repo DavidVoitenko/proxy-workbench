@@ -11,11 +11,11 @@
     <string name="card_saved">In der Galerie im Ordner „Workbench VPN“ gespeichert.</string>
     <string name="card_copy">Bild kopieren</string>
     <string name="card_copy_text">Text kopieren</string>
-    <string name="card_words">Text zur Nachricht</string>
+    <string name="card_words">Nachrichtentext</string>
     <string name="card_note">Das Bild wurde auf Ihrem Handy erstellt und nirgendwohin gesendet. Es zeigt weder Ihre Adresse noch Ihren Anbieter oder Ihre Stadt.</string>
     <string name="card_failed">Das Bild konnte nicht erstellt werden. Geben Sie etwas Speicher auf dem Handy frei und versuchen Sie es erneut.</string>
-    <string name="card_clean">Adresse sauber</string>
-    <string name="card_hidden">Keine Lecks</string>
+    <string name="card_clean">Saubere Adresse</string>
+    <string name="card_hidden">Keine Datenlecks</string>
     <string name="card_free">Kostenlos</string>
     <string name="card_countries">Länder: %1$s</string>
     <string name="card_working">Funktionierende Proxys</string>

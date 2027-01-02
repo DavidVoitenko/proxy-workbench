@@ -4,7 +4,7 @@
     <string name="face_home">Головна</string>
     <string name="face_countries">Країни</string>
     <string name="face_welcome">Відкриває заблоковані сайти</string>
-    <string name="face_free">Безплатно. Без реєстрації й налаштувань.</string>
+    <string name="face_free">Безкоштовно. Без реєстрації й налаштувань.</string>
     <string name="face_tap">Одне натискання</string>
     <string name="face_auto">Сервер знайдеться сам</string>
     <string name="face_switch">Сам змінює сервер, якщо той зник</string>
@@ -14,17 +14,17 @@
     <string name="face_country">Країна</string>
     <string name="face_home_connecting">Шукаємо сервер</string>
     <string name="face_progress">%1$s із %2$s</string>
-    <string name="face_way_title">Безплатні сервери</string>
+    <string name="face_way_title">Безкоштовні сервери</string>
     <string name="face_way_fast">Зрозуміло, підключити</string>
-    <string name="face_download">Отримання</string>
+    <string name="face_download">Завантаження</string>
     <string name="face_upload">Вивантаження</string>
     <string name="face_exit">Для сайтів ваше місце перебування — %1$s</string>
     <string name="face_home_weak">Зв’язок ослаб, підключаємося знову</string>
     <string name="face_home_stopped">Поки що не вдалося підключитися</string>
-    <string name="face_home_own">Свої сервери</string>
+    <string name="face_home_own">Мої сервери</string>
     <string name="face_cut">Мережа перериває довгі завантаження.</string>
     <string name="face_find">Знайти країну</string>
-    <string name="face_empty">Тут з’являться країни з безплатними серверами</string>
+    <string name="face_empty">Тут з’являться країни з безкоштовними серверами</string>
     <string name="face_discover">Знайти сервери</string>
     <string name="face_nothing">Країну не знайдено</string>
     <string name="face_route_all">Усі сайти йдуть через сервер.</string>
@@ -46,8 +46,8 @@
     <string name="face_silent">Перевірено серверів: %1$s. Зараз жоден не працює.</string>
     <string name="face_near">Нещодавно відповідав</string>
     <string name="face_server">Сервер %1$s</string>
-    <string name="face_star">Перевірити спершу</string>
-    <string name="face_unstar">Більше не перевіряти спершу</string>
+    <string name="face_star">Перевіряти першим</string>
+    <string name="face_unstar">Більше не перевіряти першим</string>
     <string name="face_updating">Списки оновлюються, країн стане більше. Зараз: %1$s</string>
     <string name="face_updated">Списки оновлено о %1$s · країн: %2$s</string>
     <string name="face_counts">працює: %1$s · у списках: %2$s</string>
@@ -60,8 +60,8 @@
     <string name="face_region_america">Америка</string>
     <string name="face_region_oceania">Австралія й Океанія</string>
     <string name="face_region_africa">Африка</string>
-    <string name="face_widened">Сервери з назвою цієї країни зараз не працюють.</string>
-    <string name="face_checking_rest">Перевіряємо сервери без назви країни: %1$s із %2$s</string>
+    <string name="face_widened">Сервери, у яких указана ця країна, зараз не працюють.</string>
+    <string name="face_checking_rest">Перевіряємо сервери без указаної країни: %1$s із %2$s</string>
     <string name="face_found_opening">Сервер знайдено. Відкриваємо сайт через нього</string>
     <string name="face_found">Знайдено серверів: %1$s</string>
     <string name="face_more">Знайти тут ще сервери</string>
@@ -81,7 +81,7 @@
     <string name="face_pardon">Повернути вимкнені сервери: %1$s</string>
     <string name="face_how_title">Як це працює</string>
     <string name="face_how_from">Звідки беруться сервери</string>
-    <string name="face_how_from_text">У нас немає власних серверів. Люди публікують безплатні сервери у відкритих списках в інтернеті, а застосунок читає ці списки.</string>
+    <string name="face_how_from_text">У нас немає власних серверів. Люди публікують безкоштовні сервери у відкритих списках в інтернеті, а застосунок читає ці списки.</string>
     <string name="face_how_grow">Чому країн стає більше</string>
     <string name="face_how_grow_text">Частина серверів уже є в застосунку. Великі списки завантажуються після першого запуску, а потім приблизно раз на день, тож країни з’являються поступово.</string>
     <string name="face_how_check">Як перевіряється сервер</string>
@@ -89,5 +89,5 @@
     <string name="face_how_numbers">Що означають числа</string>
     <string name="face_how_numbers_text">Спершу застосунок перевіряє сервери, у яких указана ця країна. Якщо жоден не працює, він перевіряє інші сервери без указаної країни, до 200 за раз. Тож число не показує, скільки серверів є в країні.</string>
     <string name="face_how_empty">Чому в країні може не бути серверів</string>
-    <string name="face_how_empty_text">Безплатні сервери щогодини з’являються й зникають, а в деяких країнах їх ніхто не публікує. Спробуйте сусідню країну або поверніться сюди пізніше.</string>
+    <string name="face_how_empty_text">Безкоштовні сервери щогодини з’являються й зникають, а в деяких країнах їх ніхто не публікує. Спробуйте сусідню країну або поверніться сюди пізніше.</string>
 </resources>

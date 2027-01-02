@@ -241,7 +241,7 @@ assert.equal(
 );
 assert.equal(
   buildHandoffUrl('https://proxyworkbench.com', '/iphone.html', 'evil', '../x', true),
-  'https://proxyworkbench.com/iphone.html?step=open&app=karing&country=ALL&from=mirror'
+  'https://proxyworkbench.com/iphone.html?step=open&app=sing-box&country=ALL&from=mirror'
 );
 
 // Bridge allowlist and transports

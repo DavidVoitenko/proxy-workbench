@@ -20,7 +20,7 @@
     <string name="games_apps_changed">Cambió la selección: ahora solo usan la VPN las aplicaciones marcadas.</string>
     <string name="games_apps_restored">Se recuperó la selección anterior de aplicaciones.</string>
     <string name="games_apps_all_again">Todas las aplicaciones vuelven a usar la VPN.</string>
-    <string name="games_no_installed">No se encontraron juegos en este teléfono. Puede elegir cualquier app de abajo.</string>
+    <string name="games_no_installed">No se encontraron juegos en este teléfono. Puede elegir cualquier aplicación de abajo.</string>
     <string name="games_all_apps">Todas las aplicaciones</string>
     <string name="games_honest_section">A tener en cuenta</string>
     <string name="games_honest_ping">Una VPN rara vez reduce la latencia. Ayuda si el juego o sus servidores están bloqueados.</string>

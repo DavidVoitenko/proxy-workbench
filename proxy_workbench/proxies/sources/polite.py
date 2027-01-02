@@ -319,16 +319,18 @@ class PolitePolicy:
                 self._robots_locks.pop(origin, None)
 
     @contextlib.asynccontextmanager
-    async def request(self, url: str, *, fetch_robots=None):
-        """Enforce cooldown, robots.txt, concurrency cap and spacing for one request."""
+    async def request(self, url: str, *, fetch_robots=None, crawl_delay: float = 0.0):
+        """Enforce cooldown, robots.txt, concurrency cap and spacing for one request.
+
+        ``crawl_delay`` is the pause of a robots.txt the caller has read itself.
+        """
         origin, host, path = _origin_and_path(url)
         self._check_cooldown(host)
-        crawl_delay = 0.0
         if self.respect_robots and fetch_robots is not None:
             rules = await self._get_robots(origin, host, fetch_robots)
             if not rules.allowed(path):
                 raise SourceFetchError('SOURCE_ROBOTS_DISALLOWED', retryable=False)
-            crawl_delay = rules.crawl_delay_s
+            crawl_delay = max(crawl_delay, rules.crawl_delay_s)
         state = self._host_state(host)
         state.inflight += 1
         try:

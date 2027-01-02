@@ -51,7 +51,7 @@ class CheckerTests(unittest.TestCase):
             allow_private_endpoints=True,
             runner=_fake_runner(rows),
         )
-        self.assertEqual((report['total'], report['alive'], report['forged'], report['failed']), (4, 1, 2, 3))
+        self.assertEqual((report['total'], report['alive'], report['forged'], report['failed']), (4, 1, 2, 1))
         by_proxy = {item['proxy']: item for item in report['items']}
         self.assertTrue(by_proxy['http://198.51.100.10:8080']['alive'])
         self.assertEqual(by_proxy['http://198.51.100.10:8080']['country'], 'DE')
@@ -126,6 +126,44 @@ class CheckerTests(unittest.TestCase):
         with mock.patch('sys.stderr', stderr):
             code = checker.main(['not-a-proxy', '--data', str(self.home)])
         self.assertEqual(code, 2)
+
+    def test_a_wrong_file_name_is_named_instead_of_no_addresses(self):
+        for name in ('my-list.txt', str(self.home / 'lists' / 'missing.csv'), 'C:\\lists\\my.txt'):
+            stderr = io.StringIO()
+            with self.subTest(name=name), mock.patch('sys.stderr', stderr):
+                self.assertEqual(checker.main([name, '--data', str(self.home)]), 2)
+                self.assertIn('No such file', stderr.getvalue())
+        self.assertEqual(list(checker._read_inputs(['198.51.100.1:8080', 'socks5://proxy.example:1080'], [],
+                                                   max_bytes=1024, max_line_bytes=64, max_candidates=5)),
+                         ['198.51.100.1:8080', 'socks5://proxy.example:1080'])
+
+    def test_refused_input_says_what_to_do(self):
+        notepad = self.home / 'notepad.txt'
+        notepad.write_text('198.51.100.1:8080\n', encoding='utf-16')
+        big = self.home / 'big.txt'
+        big.write_bytes(b'198.51.100.1:8080\n' * 3)
+        for argument, limits, words in (
+                ('http://198.51.100.1:0', {}, 'host:port'),
+                (str(notepad), {}, 'not UTF-8'),
+                (str(big), {'DEFAULT_SOURCE_MAX_BYTES': 20}, 'MiB'),
+                (str(big), {'DEFAULT_SOURCE_MAX_CANDIDATES': 2}, 'addresses')):
+            stderr = io.StringIO()
+            limits = {'DEFAULT_SOURCE_MAX_BYTES': engine.DEFAULT_SOURCE_MAX_BYTES, **limits}
+            with (self.subTest(words=words), mock.patch.multiple(engine, **limits),
+                  mock.patch('sys.stderr', stderr)):
+                self.assertEqual(checker.main([argument, '--data', str(self.home)]), 2)
+                self.assertIn(words, stderr.getvalue())
+
+    def test_certificates_that_could_not_be_compared_are_named(self):
+        rows = {'socks4://198.51.100.10:1080': {'ok': True, 'latency_ms': 10.0, 'errors': [],
+                                               'cert_check': 'not_compared'},
+                'http://198.51.100.11:8080': {'ok': True, 'latency_ms': 10.0, 'errors': []}}
+        report = checker.check_list(list(rows), data=self.home, detect_protocols=False, runner=_fake_runner(rows),
+                                    allow_private_endpoints=True)
+        self.assertEqual([item.get('cert_check') for item in report['items']], ['not_compared', None])
+        lines = checker._format_table(report).splitlines()
+        self.assertIn('certificates not compared', lines[0])
+        self.assertNotIn('certificates', lines[1])
 
     def test_real_direct_checks_warn_only_forgery_is_marked_forged_and_excluded(self):
         async def forged_check(proxy, config, rate, own_ips=None):

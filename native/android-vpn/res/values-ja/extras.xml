@@ -11,7 +11,7 @@
     <string name="tile_step_drag">Workbench VPNを上にドラッグ</string>
     <string name="routes_direct">VPNを使わず直接接続</string>
     <string name="routes_direct_hint">銀行など、海外からのアクセスを拒否するサイトに使います。サイトにはあなたのアドレスが伝わります。</string>
-    <string name="routes_direct_waits">「アドレスを常に隠す」がオンのため、この一覧は使えません。</string>
+    <string name="routes_direct_waits">「常に自分のアドレスを隠す」がオンのため、この一覧は使えません。</string>
     <string name="exit_but">選んだサイト以外には、あなたの代わりに%1$sが表示されます</string>
     <string name="address_hidden_but">選んだサイト以外には、あなたのアドレスは表示されません</string>
     <string name="site_past">VPNを使わずに開く</string>
@@ -19,9 +19,9 @@
     <string name="ads_title">広告とトラッカーをブロック</string>
     <string name="ads_hint">VPNがオンの間は有効です。動画内の広告は残ることがあります。</string>
     <string name="ads_on">VPNがオンの間は有効です。サイトが正しく表示されない場合は、オフにして再読み込みしてください。</string>
-    <string name="calls_good">通話やゲームに適しています · 応答時間 %1$sミリ秒</string>
-    <string name="calls_slow">通話に遅延が出ることがあります · 応答時間 %1$sミリ秒</string>
-    <string name="calls_none">ここでは通話やゲームが使えないことがあります</string>
+    <string name="calls_good">通話やゲームに適しています · 応答時間 %1$s ms</string>
+    <string name="calls_slow">通話に遅延が出ることがあります · 応答時間 %1$s ms</string>
+    <string name="calls_none">このサーバーでは通話やゲームが使えないことがあります</string>
     <string name="calls_vain">確認したサーバーに、条件に合うものはありません。</string>
     <string name="calls_find">通話に使えるサーバーを検索</string>
     <string name="must_title">必ず開きたいサイト</string>

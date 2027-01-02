@@ -1,1 +1,60 @@
-/* What opens now and what is wrong with one site */
+/* What opens now, and what is wrong with one site. The cards, buttons and verdicts are those of the other checks. */
+#ob-site-doctor .ob-net-card + .ob-net-card { margin-top: 14px; }
+.ob-sd-part { display: flex; flex-direction: column; gap: 12px; }
+.ob-sd-part[hidden], .ob-sd-row [hidden], #ob-sd-steps button[hidden] { display: none; }
+.ob-sd-apart { padding-top: 14px; border-top: 1px solid var(--line); }
+.ob-sd-apart h4 { margin: 0; font-size: 15px; font-weight: 650; color: var(--ink); }
+.ob-sd-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ob-sd-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 8px 10px;
+  border: 1px solid var(--pw-border, var(--line)); border-radius: 14px; background: var(--ob-tile, var(--bg-surface-elevated));
+}
+.ob-sd-name { display: flex; flex: 1 1 0; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 72px; text-align: start; }
+.ob-sd-name b { font-size: 14.5px; font-weight: 620; color: var(--ink); overflow-wrap: anywhere; }
+.ob-sd-name small { font-size: 12.5px; line-height: 1.35; color: var(--ink-secondary); overflow-wrap: anywhere; }
+.ob-sd-badge {
+  flex: 0 1 auto; max-width: 100%; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.35;
+  color: var(--ink-secondary); background: rgb(148 163 184 / 14%);
+}
+.ob-sd-badge[data-state="opens"] { color: var(--pw-accent, var(--teal)); background: var(--pw-accent-soft, rgb(16 185 129 / 14%)); }
+.ob-sd-badge[data-state="human"] { color: var(--pw-amber, #f59e0b); background: var(--pw-amber-soft, rgb(245 158 11 / 14%)); }
+.ob-sd-badge[data-state="closed"] { color: var(--pw-rose, #fb7185); background: rgb(244 63 94 / 14%); }
+html[data-theme="light"] .ob-sd-badge[data-state="opens"] { color: #047857; background: rgb(5 150 105 / 11%); }
+html[data-theme="light"] .ob-sd-badge[data-state="human"] { color: #92400e; background: rgb(217 119 6 / 12%); }
+html[data-theme="light"] .ob-sd-badge[data-state="closed"] { color: #be123c; background: rgb(225 29 72 / 10%); }
+
+.ob-sd-form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 8px; align-items: center; }
+.ob-sd-form label { grid-column: 1 / -1; }
+#page-unblock .ob-sd-chips { gap: 8px; }
+.ob-sd-chips .button { display: inline-flex; align-items: center; gap: 7px; }
+#page-unblock .ob-sd-answer { gap: 8px; }
+.ob-sd-answer b { color: var(--ink); overflow-wrap: anywhere; }
+.ob-sd-answer p { overflow-wrap: anywhere; }
+.ob-sd-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-secondary); }
+.ob-sd-facts b { font-weight: 620; font-variant-numeric: tabular-nums; }
+.ob-sd-pin { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); }
+.ob-sd-pin :is(label, .hint) { grid-column: 1 / -1; }
+.ob-sd-pin select, .ob-sd-gone select { min-width: 0; max-width: 100%; }
+.ob-sd-gone { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ob-sd-gone p { overflow-wrap: anywhere; }
+.ob-sd-gone select { flex: 1 1 180px; }
+
+.ob-sd-hero-gone { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; text-align: start; }
+.ob-sd-hero-gone[hidden], .ob-sd-hero[hidden], #page-unblock.ob-simple .ob-sd-hero { display: none !important; }
+#page-unblock .ob-sd-hero .ob-check-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: start; }
+#page-unblock .ob-sd-hero .ob-check-text small { padding: 0; border: 0; font-size: 14px; }
+#ob-sd-beside { align-self: start; margin-top: 8px; }
+
+/* Beside the big button both checks fit in one row without the examples, and the links below stay in the window. */
+@media (min-width: 1024px) {
+  #page-unblock .ob-sd-hero .ob-check-text small { display: none; }
+}
+
+@media (min-width: 560px) {
+  .ob-sd-sites { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ob-sd-sites .ob-sd-row:is([data-state="closed"], [data-state="human"], [data-own]) { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .ob-sd-form, .ob-sd-pin { grid-template-columns: minmax(0, 1fr); }
+  .ob-sd-row > .button { flex: 1 1 100%; }
+}

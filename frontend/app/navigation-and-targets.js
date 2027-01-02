@@ -81,7 +81,8 @@ function toolSearchScore(entry, terms) {
   const words = labels.split(/[^\p{L}\p{N}]+/u);
   const near = terms.every(term => words.includes(term)) ? .6 : terms.every(term => words.some(word => word.startsWith(term))) ? .3 : 0;
   if (terms.every(term => heading.includes(term))) return 3 + near;
-  return (entry.overview ? 2 : 1) + near;
+  // Letters in the middle of another word are no reason to put a whole page first.
+  return (entry.overview && near ? 2 : 1) + near;
 }
 
 function findToolDestinations() {
@@ -104,8 +105,12 @@ function findToolDestinations() {
       if (hidden && !hidden.hasAttribute('data-mode-hidden')) continue;
       const key = target.dataset.i18n || target.dataset.i18nAriaLabel || target.querySelector('[data-i18n]')?.dataset.i18n;
       if (!key) continue;
-      // The tile of the same name already leads here.
-      if (entries.some(entry => entry.name && entry.target === target && entry.title === t(key))) continue;
+      // A tile leads here already. The place does not stand in the results once more under its other name, and both names find it.
+      const same = entries.filter(entry => entry.name && entry.target === target);
+      if (same.length) {
+        for (const entry of same) entry.aliases.push(t(key));
+        continue;
+      }
       const aliases = (target.dataset.toolAliases || '').split(/\s+/).filter(Boolean).map(key => t(key));
       entries.push({tab, page, title: t(key), target, aliases, overview: target.matches('h1')});
     }
@@ -197,6 +202,12 @@ function setupToolFinder() {
     renderMatches();
     dialog.showModal();
     query.focus();
+    // Some tools are there only where the system can do it. The first answer comes while the person is typing.
+    if (!toolFactsAsked && document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])')) askToolFacts().then(() => {
+      if (!dialog.open) return;
+      entries = findToolDestinations();
+      if (!results.contains(document.activeElement)) renderMatches();
+    });
   }
 
   opener.onclick = () => open(opener);

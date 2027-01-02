@@ -4,7 +4,7 @@
     <string name="home_bank">Ngân hàng không qua VPN</string>
     <string name="home_hotspot">Bạn đang chia sẻ Internet. Các thiết bị đó kết nối ngoài VPN.</string>
     <string name="home_free">Máy chủ miễn phí</string>
-    <string name="home_partly">Không phải ứng dụng nào cũng ẩn địa chỉ của bạn</string>
+    <string name="home_partly">Địa chỉ của bạn không được ẩn ở mọi ứng dụng</string>
     <string name="key_claimed">Quốc gia lấy từ tên máy chủ</string>
     <string name="key_use_stranger">Nếu máy chủ ngừng phản hồi, ứng dụng sẽ chuyển sang máy chủ khác.</string>
     <string name="why_cast">Nút truyền nội dung không giúp được: TV tự tải video, không qua VPN. Hãy chiếu toàn bộ màn hình điện thoại.</string>
@@ -19,6 +19,6 @@
     <string name="trouble_visible">Khi dùng máy chủ này, trang web sẽ thấy địa chỉ thật của bạn. Tùy chọn “Luôn ẩn địa chỉ của tôi” đang bật nên mọi thứ vẫn bị chặn.</string>
     <string name="help_trust">Kết nối</string>
     <string name="help_wait">Chờ</string>
-    <string name="safe_address_pair">Với hai máy chủ, các địa chỉ không được đối chiếu để không ai biết cả hai địa chỉ ở hai đầu kết nối</string>
+    <string name="safe_address_pair">Khi dùng hai máy chủ, ứng dụng không đối chiếu địa chỉ để không ai biết cả hai đầu kết nối</string>
     <string name="trouble_unproven_own">Không thể so sánh các địa chỉ. Đây là máy chủ của bạn. Nếu máy chủ này đặt ở nhà bạn, các trang web sẽ thấy địa chỉ của bạn. Kết nối?</string>
 </resources>

@@ -803,9 +803,9 @@ def list_texts(rows=None):
 def facts_text():
     """Sources of facts that ask for no notice or for a short one, and the databases that only a person downloads."""
     regions = json.loads((paths.PACKAGE / 'data' / 'exit-regions.json').read_text('utf-8'))
-    return ('Languages and clock zones of countries\n\n'
+    return ('Names, languages and clock zones of countries\n\n'
             f"data/exit-regions.json is made from the IANA time zone database {regions['tzdb']}, which is in the public domain, "
-            f"and from Unicode CLDR {regions['cldr']}:\n\n{UNICODE}\n"
+            f"and from Unicode CLDR {regions['cldr']}. tray/countries.json has the names of countries from Unicode CLDR too:\n\n{UNICODE}\n"
             'Networks of hosting companies\n\nThey come from https://iptoasn.com, which Frank Denis maintains and gives to the public domain (PDDL 1.0).\n\n'
             'The databases of countries and providers\n\nThey are not in the package. When you download them: IP geolocation by DB-IP, '
             'https://db-ip.com, under CC BY 4.0 (Creative Commons Attribution 4.0 International).')

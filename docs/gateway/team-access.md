@@ -2,7 +2,7 @@
 
 [Русский](team-access.ru.md)
 
-The owner runs `team-access` locally in the Workbench data folder. Each guest is issued a separate read-only API v1 key. In the examples, replace the paths and identifiers with your own.
+The owner runs `team-access` from the command line, pointing `--data` at the Workbench data folder. There is no desktop or web button for it. Each guest is issued a separate read-only API v1 key. In the examples, replace the paths and identifiers with your own.
 
 ## 1. Preview the selection
 
@@ -14,13 +14,13 @@ python -m proxy_workbench team-access preview \
   --rate-limit-window 60 --max-concurrency 2
 ```
 
-Select at least one public collection or pool. You can repeat `--collection` and `--pool`. If you use both options, include the base collection of each pool. The program refuses to issue a key for an empty selection, templates, private or archived collections, personal access or addresses that contain credentials.
+Select at least one public collection or pool. You can repeat `--collection` and `--pool` (up to 64 of each). If you use both options, include the base collection of each pool. The program refuses to issue a key for an empty selection, wildcards (`*`, `**`, `all`, `%`, `?`), private or archived collections, personal access or addresses that contain credentials.
 
-The program opens the database in read-only mode. In the JSON response, `objects` lists IDs, revisions and member counts. `permissions` lists the guest’s permissions, `scope` defines the scope, `scope_revision` contains a hash of the membership and `confirm` holds the confirmation code. The program omits collection names and policy contents. During both preview and issuance, it checks the operations allowed for guests against the route table without sending requests to the server. A mismatch blocks issuance with the code `server_scope_violation`.
+The program opens the database in read-only mode. In the JSON response, `objects` lists IDs, revisions (`revision` for collections, `collection_revision` for pools) and member counts. `permissions` lists the guest’s permissions, `scope` defines the scope, `scope_revision` contains a hash of the scope state (membership, revisions and pool settings) and `confirm` holds the confirmation code. The program omits collection names and policy contents. During both preview and issuance, it checks the operations allowed for guests against the route table without sending requests to the server. A mismatch blocks issuance with the code `server_scope_violation`.
 
 | Option | Allowed value | Default |
 | --- | --- | --- |
-| `--guest` | 1–48 characters: letters, digits, space, dot, hyphen, underscore | Required |
+| `--guest` | 1–48 characters (at least one letter or digit): letters, digits, space, dot, hyphen, underscore; no secret-like words or path characters | Required |
 | `--ttl-seconds` | 60–2592000 seconds | 86400 |
 | `--rate-limit-requests` | 1–600 requests per window | 60 |
 | `--rate-limit-window` | 1–3600 seconds | 60 |
@@ -41,7 +41,7 @@ For `--secret-out`, specify a new local file outside the data folder and all its
 
 The private JSON file stores the secret in the `secret` field. The program never prints it to the console or writes it to the audit log. Other connections cannot use the key until the program has written, synced and verified the file. On error, the program rolls back the transaction, including the key and the audit entry. If someone replaces the file, the program leaves the replacement untouched. A crash may leave a file containing an invalid key. Check the status with `list`.
 
-The confirmation is tied to the data folder, the guest, the selected objects, their membership and revisions, the limits and the history of keys issued. If any of these change, run the preview again. Each guest can have only one active key at a time. Reusing the same confirmation returns `already_issued` without creating another record or recovering a lost secret. If you lose the file, revoke the key and issue a new one with a fresh confirmation.
+The confirmation is tied to the data folder, the guest, the selected objects, their membership and revisions, the limits and the history of keys issued. If any of these change, run the preview again. Each guest can have only one active key at a time (both `preview` and `issue` refuse if an active key already exists). Reusing the same confirmation while the key is not revoked returns `already_issued` without creating another record or recovering a lost secret. If the key has already been revoked, reusing it returns `confirmation_already_used`. If you lose the file, revoke the key and issue a new one with a fresh confirmation.
 
 ## 3. Use API v1
 
@@ -57,7 +57,7 @@ Selecting a collection grants the first two permissions. Selecting a pool grants
 
 For each request, the server checks permissions and membership of the selected objects in a single database snapshot. It blocks reads if membership, revisions or settings change, if a collection becomes private or archived, or if personal access is added. For published results, the server also checks each row against the current collection membership. To allow access to the updated membership, revoke the old key and confirm the selection again.
 
-The server returns HTTP 404 for objects outside the guest’s scope and 403 for a forbidden operation or a change in membership. It returns 429 if the guest exceeds a limit and 401 if the key has expired or been revoked.
+For collection or pool IDs in the URL path outside the guest’s scope, the server returns HTTP 404. On `/v1/results` routes, rows from other collections are excluded rather than returning 404. The server returns 403 for a forbidden operation or a change in membership, 429 if the guest exceeds a request or concurrency limit, and 401 if the key has expired, been revoked or been disabled.
 
 ## 4. Check and revoke a key
 

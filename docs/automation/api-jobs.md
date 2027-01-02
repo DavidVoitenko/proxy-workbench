@@ -24,15 +24,15 @@ Each request returns its own `job_id`. Strangers who run proxies can see which s
 
 ## Follow a job and pick up where you left off
 
-1. In an API client that reads server-sent events (SSE), open `GET /v1/jobs/{id}/events` with the returned `job_id`.
+1. In an API client that reads server-sent events (SSE), open `GET /v1/jobs/{id}/events` with the returned `job_id`. Each request returns up to 200 currently saved events (or up to 1000 with `?limit=1000`) and then closes.
 2. Read the event type in `event:` and the JSON in `data:`. Keep the last `id:` value for this stream.
-3. After a break, reconnect to `GET /v1/jobs/{id}/events?cursor=CURSOR`. Replace `CURSOR` with that value.
+3. To read newer events later, request `GET /v1/jobs/{id}/events?cursor=CURSOR` with that value in place of `CURSOR`.
 4. For events from all jobs you can see, open `GET /v1/events`. Keep a separate cursor for this stream.
 
 ## Save a profile and see what changed
 
-1. In your API client, send `GET /v1/profiles/presets`. This version returns an empty `items` list. Supply your own target IDs.
-2. Send `POST /v1/profiles` with `{"name":"web","targets":[{"id":"one","kind":"required"}],"attempts":1}`. Replace `one` with your target ID. Save the returned profile `id`.
+1. In your API client, send `GET /v1/profiles/presets`. Each ready set in `items` lists the IDs of its checks in `targets` and says in `rule` how many of them must pass.
+2. Send `POST /v1/profiles` with `{"name":"web","targets":[{"id":"one","kind":"required"}],"attempts":1}`. Put an ID from a ready set in place of `one`, or pass the whole `targets`, `rule` and `k` of the set. Save the returned profile `id`.
 3. Send `POST /v1/profiles/{id}/versions` with `{"revision":1,"attempts":3}` for the new profile. Pass the current revision. The server assigns the next number and keeps the other settings.
 4. Send `GET /v1/profiles` to find the saved revisions. An ID ending in `@2` identifies version 2.
 5. Send `GET /v1/profiles/{id}` for the name, revision and digest. Use the bare ID for the latest version or `GET /v1/profiles/{id}@1` for the first.

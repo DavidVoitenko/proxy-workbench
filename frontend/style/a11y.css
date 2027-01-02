@@ -32,6 +32,12 @@ dialog[open] :focus-visible {
   outline-offset: 2px;
 }
 
+/* A title gets the focus only to be read aloud. Nobody can press it, so it has no frame. */
+dialog[open] :is(h1, h2, h3)[tabindex="-1"]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 @media (forced-colors: active) {
   .pw-focus-managed :focus-visible,
   :focus-visible {

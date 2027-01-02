@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="kind_free">मुफ़्त, दूसरे का</string>
+    <string name="kind_free">मुफ़्त, किसी और का</string>
     <string name="kind_own">आपका</string>
-    <string name="kind_two">दोहरा</string>
+    <string name="kind_two">डबल</string>
     <string name="look_title">भाषा और थीम</string>
     <string name="expert_ways">कनेक्ट करने के तरीके</string>
     <string name="expert_sites">साइटें और विज्ञापन</string>

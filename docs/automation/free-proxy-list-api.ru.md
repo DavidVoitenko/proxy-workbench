@@ -22,7 +22,7 @@ order: 30
 | Серверы VPN (все) | `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt` | `https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/fresh.txt` |
 | Серверы VPN (страна, например DE) | `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/DE.txt` | `https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/servers/DE.txt` |
 
-Строки с `#` в начале являются комментариями (в том числе строки подписи вроде `# signed 1`). Всегда пропускайте пустые строки и комментарии. Не передавайте логины, пароли и личные данные через бесплатные прокси: их владельцы видят проходящий трафик.
+В списках прокси (`proxies.txt`, `proxies/http.txt`, `proxies/socks5.txt`) записан один полный адрес на строку (`http://IP:PORT` или `socks5://IP:PORT`). Строки с `#` в начале являются комментариями (в том числе строки подписи вроде `# signed 1` в списках VPN-серверов). Всегда пропускайте пустые строки и комментарии. Не передавайте логины, пароли и личные данные через бесплатные прокси: их владельцы видят проходящий трафик.
 
 ## curl
 
@@ -31,7 +31,7 @@ curl -fsSL --max-time 15 https://raw.githubusercontent.com/DavidVoitenko/proxy-w
   | grep -v -E '^[[:space:]]*(#|$)' | head -n 5
 ```
 
-Проверка одной строки на публичной странице:
+Проверка одной строки на публичной странице (в строках уже есть `http://` или `socks5://`, второй префикс добавлять не нужно):
 
 ```sh
 curl -fsSL --max-time 10 -x http://HOST:PORT https://example.com/ | head -n 5

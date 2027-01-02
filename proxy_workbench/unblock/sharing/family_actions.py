@@ -86,7 +86,7 @@ def report(service):
     """Only closed categories and counts. Never copy a reason, name or address into the report."""
     session = service.connection.view()
     phase = session.get('phase')
-    if phase not in ('connected', 'checking', 'reconnecting', 'blocked', 'starting', 'stopped'):
+    if phase not in ('connected', 'checking', 'reconnecting', 'blocked', 'starting', 'stopped', 'paused'):
         phase = 'unknown'
     entries = [entry for entry, _ in service.entries() if entry.enabled]
     issue = 'other'

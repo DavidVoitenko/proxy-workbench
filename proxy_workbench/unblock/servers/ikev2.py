@@ -39,6 +39,7 @@ LE_HOOK = f'/etc/letsencrypt/renewal-hooks/deploy/{SERVICE}'
 SETTINGS = f'/etc/{SERVICE}'
 FIREWALL = f'{SETTINGS}/firewall.json'
 PROGRAMS = f'/usr/local/lib/{SERVICE}'
+UNIT = f'/etc/systemd/system/{SERVICE}.service'
 TABLE = SERVICE.replace('-', '_')
 NAT_TABLE = f'{TABLE}_nat'
 
@@ -61,6 +62,8 @@ LE_PACKAGES = ('certbot',)
 _CA_DAYS = 3650
 # Apple rejects leaf server certificates valid for more than 825 days (support.apple.com/103229).
 _LEAF_DAYS = 820
+#: In the last days of the server certificate the next installation makes a new one.
+RENEW_DAYS = 90
 _USERNAME = re.compile(r'^[a-z0-9][a-z0-9._-]{2,62}$')
 _TOKEN = re.compile(r'^[A-Za-z0-9_-]{16,128}$')
 
@@ -443,6 +446,16 @@ def revoke_device(plan, name):
     return replace(plan, devices=left), removed
 
 
+def days_left(plan, *, now=None):
+    """Days until the server certificate made here ends. None with Let's Encrypt, which renews its own."""
+    from cryptography import x509
+
+    if plan.cert_mode != 'ca':
+        return None
+    end = x509.load_pem_x509_certificate(plan.server_certificate.encode('ascii')).not_valid_after_utc.timestamp()
+    return int((end - (time.time() if now is None else now)) // 86400)
+
+
 def renew_certificate(plan, *, now=None):
     """Issue a fresh server certificate under the same CA, keeping installed profiles valid."""
     if plan.cert_mode != 'ca':
@@ -564,6 +577,22 @@ def render_sysctl():
     return b'net.ipv4.ip_forward = 1\n'
 
 
+def render_unit():
+    """The service that puts the firewall and NAT rules back after a restart. They live in the kernel only."""
+    return f'''[Unit]
+Description=Proxy Workbench IKEv2 firewall and NAT
+After=nftables.service ufw.service netfilter-persistent.service docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 -I {PROGRAMS}/firewall.py up
+
+[Install]
+WantedBy=multi-user.target
+'''.encode('ascii')
+
+
 def render_le_hook(domain):
     """POSIX certbot deploy hook copying renewed ECDSA certs into strongSwan."""
     domain = _domain(domain)
@@ -600,7 +629,16 @@ def _nft_rules(plan):
     nat_lines = [
         f'ip saddr {pool} ip daddr != {pool} masquerade',
     ]
-    digest = hashlib.sha256(json.dumps([fwd_lines, nat_lines]).encode('ascii')).hexdigest()[:12]
+    # The chain of a closed FORWARD refuses whatever comes back from here without a decision.
+    forward = [
+        '-p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu',
+        f'-s {pool} -p udp -m udp --dport 53 -j ACCEPT',
+        f'-s {pool} -p tcp -m tcp --dport 53 -j ACCEPT',
+        *(f'-s {pool} -d {net} -j DROP' for net in _PRIVATE),
+        f'-s {pool} -j ACCEPT',
+        f'-d {pool} -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT',
+    ]
+    digest = hashlib.sha256(json.dumps([fwd_lines, nat_lines, forward]).encode('ascii')).hexdigest()[:12]
     fwd_lines[-1] += f' comment "{SERVICE} {digest}"'
     nat_lines[-1] += f' comment "{SERVICE} {digest}"'
     table = (
@@ -626,12 +664,7 @@ def _nft_rules(plan):
     chains = {
         'iptables': [
             f'-N {fwd_chain}',
-            f'-A {fwd_chain} -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu',
-            f'-A {fwd_chain} -s {pool} -p udp -m udp --dport 53 -j RETURN',
-            f'-A {fwd_chain} -s {pool} -p tcp -m tcp --dport 53 -j RETURN',
-            *(f'-A {fwd_chain} -s {pool} -d {net} -j DROP' for net in _PRIVATE),
-            f'-A {fwd_chain} -s {pool} -j ACCEPT',
-            f'-A {fwd_chain} -d {pool} -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT',
+            *(f'-A {fwd_chain} {rule}' for rule in forward),
             f'-I FORWARD -s {pool} -j {fwd_chain}',
             f'-I FORWARD -d {pool} -j {fwd_chain}',
         ],
@@ -647,7 +680,8 @@ def _nft_rules(plan):
 def render_firewall(plan):
     """Open IKEv2 UDP 500/4500 (plus TCP 80 for Let's Encrypt), forward and masquerade pool traffic."""
     ufw, iptables, ip6tables = [], [], []
-    nft = dict(ip=[], ip6=[], inet=[])
+    nft = dict(ip=[], ip6=[], inet=[], forward=[
+        f'ip saddr {plan.pool} accept', f'ip daddr {plan.pool} ct state established,related accept'])
     for protocol, number in ports(plan):
         ufw.append(f'allow {number}/{protocol}')
         iptables.append(f'-p {protocol} -m {protocol} --dport {number}')
@@ -674,14 +708,14 @@ import sys
 NOTHING = dict(ufw=[], iptables=[], ip6tables=[], nft={}, table='', chains={})
 
 
-def tool(*args, data=None, extra_env=None):
+def tool(*args, data=None, extra_env=None, timeout=120):
     env = dict(PATH=PATH, LC_ALL='C')
     if extra_env:
         env.update(extra_env)
     try:
         return subprocess.run(args, input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                               stdin=subprocess.DEVNULL if data is None else None, universal_newlines=True,
-                              timeout=120, env=env)
+                              timeout=timeout, env=env)
     except (OSError, subprocess.TimeoutExpired):
         return None
 
@@ -730,15 +764,17 @@ def nft_commands(wanted, table):
     batch = []
     for chain in [item['chain'] for item in items if 'chain' in item]:
         family, name, label = chain['family'], chain['table'], chain['name']
-        if (chain.get('hook') != 'input' or chain.get('type') != 'filter' or name in (TABLE, NAT_TABLE)
-                or family not in ('ip', 'ip6', 'inet')
+        hook = chain.get('hook')
+        if (hook not in ('input', 'forward') or chain.get('type') != 'filter' or name in (TABLE, NAT_TABLE)
+                or family not in ('ip', 'ip6', 'inet') or (family, hook) == ('ip6', 'forward')
                 or not all(re.fullmatch(r'[A-Za-z_][\w./-]*', text) for text in (name, label))
-                or family != 'inet' and (name, label) == ('filter', 'INPUT')):
+                or family != 'inet' and name == 'filter' and label in ('INPUT', 'FORWARD')):
             continue
         inside = [r for r in rules if (r['family'], r['table'], r['chain']) == (family, name, label)]
         own = {r['comment']: r['handle'] for r in inside if r.get('comment', '').startswith(MARK + ' ')}
         closed = chain.get('policy') == 'drop' or any(map(refuses, inside))
-        need = {MARK + ' ' + hashlib.sha256(rule.encode()).hexdigest()[:12]: rule for rule in wanted.get(family, [])}
+        need = {MARK + ' ' + hashlib.sha256(rule.encode()).hexdigest()[:12]: rule
+                for rule in wanted.get('forward' if hook == 'forward' else family, [])}
         place = ' '.join((family, name, label))
         batch += ['insert rule %s %s comment "%s"' % (place, rule, comment)
                   for comment, rule in need.items() if closed and comment not in own]
@@ -778,7 +814,11 @@ def firewall_commands(rules):
     chosen = ufw_commands(rules['ufw'])
     active = rules if chosen is None else NOTHING
     native = nft_commands(active['nft'], rules['table'])
-    chains = rules['chains'] if native is None else {}
+    chains = rules['chains']
+    if native is not None:
+        # ufw and Docker refuse to forward, now or after their installation. Our own table of nftables cannot
+        # take that back, a rule in their chain can.
+        chains = {'iptables': chains.get('iptables', [])}
     found = (chosen or []) + (native or [])
     for name in ('iptables', 'ip6tables'):
         found += iptables_commands(name, active[name])
@@ -812,6 +852,7 @@ def render_server(plan):
     files = {
         'swanctl.conf': render_swanctl(plan),
         'sysctl.conf': render_sysctl(),
+        'firewall.service': render_unit(),
         'firewall.json': json.dumps(firewall, indent=1).encode('utf-8') + b'\n',
     }
     if plan.cert_mode == 'ca':

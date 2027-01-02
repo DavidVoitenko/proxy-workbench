@@ -8,7 +8,7 @@
     <string name="card_wide">Orizzontale</string>
     <string name="card_country">Mostra il paese del server</string>
     <string name="card_save">Salva nella galleria</string>
-    <string name="card_saved">Salvata nella galleria, nella cartella “Workbench VPN”.</string>
+    <string name="card_saved">Salvata nella galleria, nella cartella «Workbench VPN».</string>
     <string name="card_copy">Copia l’immagine</string>
     <string name="card_copy_text">Copia il testo</string>
     <string name="card_words">Testo per il messaggio</string>
@@ -23,7 +23,7 @@
     <string name="card_minutes">in %1$s min</string>
     <string name="card_found">Proxy funzionanti trovati: %1$s</string>
     <string name="card_what">VPN e proxy gratuiti</string>
-    <string name="card_open">Codice open source su GitHub</string>
+    <string name="card_open">Codice sorgente su GitHub</string>
     <string name="card_mine">La mia VPN adesso: %1$s</string>
     <string name="card_about">Proxy Workbench: VPN e proxy gratuiti open source</string>
 </resources>

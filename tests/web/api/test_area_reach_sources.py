@@ -178,6 +178,16 @@ class CliReachesTheComparison(unittest.TestCase):
         self.assertAlmostEqual(row['reliability'], 3 / 7)
         self.assertIn('unknown_measurements', {b['code'] for b in json.loads(done.stdout)['biases']})
 
+    def test_an_english_terminal_gets_english_words(self):
+        for extra in (('pub-a', 'pub-b', 'pub-c', '--survival'), ('--suppliers', 'pub-a,pub-b')):
+            done = self.cli(*extra, lang='en')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn('IDENTICAL LISTS', done.stdout)
+            # Remarks of the comparison itself come from the shared report.
+            own = [line for line in done.stdout.splitlines() if not line.lstrip().startswith(('!', '·', 'BIAS', 'cost'))]
+            self.assertGreater(len(own), 3)
+            self.assertNotRegex('\n'.join(own), '[а-яё]')
+
     def test_permuting_the_sources_changes_nothing(self):
         first = json.loads(self.cli('pub-a', 'pub-b', 'pub-c', '--json').stdout)
         second = json.loads(self.cli('pub-c', 'pub-a', 'pub-b', '--json').stdout)
@@ -387,11 +397,15 @@ class PageReachesTheComparison(unittest.TestCase):
                          without_anchor)
 
     def test_the_section_shows_the_copy_verbatim_when_the_page_renders_it(self):
-        # The same verdict strings the API returns, checked against the text the
-        # page writes, so a report cannot change and the page keep the old words.
-        self.assertIn('одинаковые наборы — уникальный вклад второго равен нулю', self.driver)
-        self.assertIn('Смещения, из-за которых число не вся правда', self.driver)
-        self.assertIn('Выживание по окнам', self.driver)
+        # The same verdict strings live in the dictionary (no hardcoded Russian
+        # in source-compare.js) and are referenced by key from the driver.
+        ru = (Path(__file__).resolve().parents[3] / 'frontend' / 'app' / 'ru.mjs').read_text(encoding='utf-8')
+        self.assertIn("tr(p.identical ? 'overlapIdentical'", self.driver)
+        self.assertIn("tr('biasesHeading')", self.driver)
+        self.assertIn("tr('survivalHeading')", self.driver)
+        self.assertIn('одинаковые наборы — уникальный вклад второго равен нулю', ru)
+        self.assertIn('Смещения, из-за которых число не вся правда', ru)
+        self.assertIn('Выживание по окнам', ru)
 
     def test_the_endpoint_is_routed_on_the_same_server_that_serves_the_page(self):
         source = Path(gui.__file__).read_text(encoding='utf-8')

@@ -37,7 +37,7 @@ The table shows examples, and the choice differs by country and year. Trust what
 
 ## 3. Take the way for your system
 
-- **Google TV or Android TV:** with version 10 or newer, [install our app on the TV](android-tv.md).
+- **Google TV or Android TV:** with version 8 or newer, [install our app on the TV](android-tv.md) ([Android 8 and 9](../phone/old-android.md)).
 - **Fire OS 7 or newer:** [install our app on the Fire TV](fire-tv.md). Fire OS 6 and Vega OS cannot run it; [that page](fire-tv.md#will-it-fit-my-fire-tv) says what to do.
 - **Tizen or webOS:** no app of ours can be installed. See [Samsung and LG](tv-samsung-lg.md).
 - **Titan OS or VIDAA:** our app is made for Android and does not install there. Use an HDMI cable from a computer, a [router with your own server](tv-console-router.md#for-experienced-people-a-router), or the [home gateway](home-gateway.md) if the TV lets you type the gateway and DNS by hand.

@@ -35,6 +35,8 @@ def kind(node):
     options = node.options
     if node.kind == 'wireguard':
         return 'amnezia' if options.get('amnezia-wg-option') else 'wireguard'
+    if node.kind in ('openvpn', 'sudoku'):
+        return 'other'
     if node.over_udp:
         return 'quic'
     if node.security == 'reality':

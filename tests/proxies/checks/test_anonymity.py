@@ -2,11 +2,15 @@ import asyncio
 import contextlib
 import json
 from pathlib import Path
+import socket
 import sys
 import tempfile
 import time
 import unittest
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+import httpx
 
 from tests.support.workbench_support import add_candidate, store_result  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
@@ -200,6 +204,37 @@ class JudgeTransportTests(unittest.IsolatedAsyncioTestCase):
             body[0] = 'nothing here\n'
             with self.assertRaises(ValueError):
                 await p.detect_own_ips(scan_config(judge=url + '/azenv'))
+
+    async def test_both_addresses_of_this_computer_are_learnt(self):
+        """One request shows one address, and a proxy may pass on the other."""
+        own = {4: OWN_IP, 6: '2606:2800:220:1::34'}
+        asked = []
+
+        async def judge(client, url, headers):
+            local = client._transport._pool._local_address
+            asked.append(local)
+            if local == broken:
+                raise httpx.ConnectError('no route')
+            return echo(own[4 if local == '0.0.0.0' or local is None and first == 4 else 6]).encode()
+
+        def names(*versions):
+            hosts = {4: (socket.AF_INET, '11.0.0.9'), 6: (socket.AF_INET6, '2606:4700::9')}
+            return [(hosts[v][0], socket.SOCK_STREAM, 6, '', (hosts[v][1], 0)) for v in versions]
+
+        for first, offered, broken, expected, requests in (
+                (6, (4, 6), 'none', set(own.values()), [None, '0.0.0.0']),
+                (4, (4, 6), 'none', set(own.values()), [None, '::']),
+                (4, (4, 6), '::', {own[4]}, [None, '::']),
+                (4, (4,), 'none', {own[4]}, [None])):
+            asked.clear()
+            with (self.subTest(first=first, offered=offered, broken=broken),
+                  patch.object(anonymity, 'fetch_judge', judge),
+                  patch.object(asyncio.get_running_loop(), 'getaddrinfo', AsyncMock(return_value=names(*offered)))):
+                found = await p.detect_own_ips(scan_config())
+                self.assertEqual((found, asked), (expected, requests))
+        leak = echo('11.0.0.1', {'X-Cluster-Client-Ip': OWN_IP})
+        self.assertEqual(anonymity.classify(leak, {own[6]})['level'], 'elite')      # What was said before.
+        self.assertEqual(anonymity.classify(leak, set(own.values()))['level'], 'transparent')
 
 
 class ExportTests(unittest.TestCase):

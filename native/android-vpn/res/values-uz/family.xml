@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">Oila va do‘stlar</string>
-    <string name="family_share">Topilgan serverlarni uydagi Wi-Fi orqali ulashish</string>
+    <string name="family_share">Bepul serverlarni uydagi Wi-Fi orqali berish</string>
     <string name="family_local">Faqat o‘z Wi-Fi tarmog‘ingizda foydalaning. Ikkala qurilmada ham ommaviy serverlarga ruxsat berish kerak. Ma’lumotlar VPN’ni chetlab, bevosita Wi-Fi orqali uzatiladi. Shaxsiy serverlar haqidagi ma’lumotlar yuborilmaydi.</string>
     <string name="family_how">Oxirgi 24 soatda tekshiruvdan o‘tgan ko‘pi bilan 8 ta ommaviy server ro‘yxati 5 daqiqaga ochiladi. Bir martalik kodni faqat o‘zingizning ikkinchi qurilmangizga kiriting.</string>
     <string name="family_offer">Bir marta ulashish</string>

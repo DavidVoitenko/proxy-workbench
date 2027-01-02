@@ -16,7 +16,7 @@ function Install-ProxyWorkbench {
     $arch = $env:PROCESSOR_ARCHITEW6432
     if (!$arch) { $arch = $env:PROCESSOR_ARCHITECTURE }
     if ($env:OS -ne 'Windows_NT') { throw $unsupported }
-    # The per-user setup also supports x64 emulation on Windows 11 Arm.
+    # Windows 11 on Arm has a setup of its own since 4.8.0. For an older version it takes the x64 one, which runs there too.
     if ($arch -eq 'ARM64') {
         $windows = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
         if ([int]$windows.CurrentBuildNumber -lt 22000) { throw $unsupported }
@@ -29,7 +29,8 @@ function Install-ProxyWorkbench {
     $source = "$releases/latest/download"
     $version = $env:PW_VERSION -creplace '^v', ''
     $number = '[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}(?:(?:a|b|rc)[0-9]{1,9})?'
-    $suffix = 'windows-x64-setup.exe'
+    $suffixes = @('windows-x64-setup.exe')
+    if ($arch -eq 'ARM64') { $suffixes = @('windows-arm64-setup.exe') + $suffixes }
     if ($remove) {
         Message 'Give the settings of Windows back, then remove {0}. Data stays in {1}.' '\u0412\u043e\u0437\u0432\u0440\u0430\u0442 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a Windows, \u0437\u0430\u0442\u0435\u043c \u0443\u0434\u0430\u043b\u0435\u043d\u0438\u0435 {0}. \u0414\u0430\u043d\u043d\u044b\u0435 \u043e\u0441\u0442\u0430\u043d\u0443\u0442\u0441\u044f \u0432 {1}.' $folder $data
     } else {
@@ -40,8 +41,9 @@ function Install-ProxyWorkbench {
             }
             $source = "$releases/download/v$version"
             $label = $version
+            if ([version]($version -creplace '[a-z].*', '') -lt [version]'4.8.0') { $suffixes = @($suffixes[-1]) }
         }
-        $plan = "$source/proxy-workbench-$label-$suffix"
+        $plan = "$source/proxy-workbench-$label-$($suffixes[0])"
         Message 'Check SHA256SUMS for {0} and run setup for {1}.' '\u0421\u0432\u0435\u0440\u043a\u0430 \u0441 SHA256SUMS \u0434\u043b\u044f {0} \u0438 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 \u0432 {1}.' $plan $folder
     }
     if ($env:PW_DRY_RUN -eq '1') { return }
@@ -64,7 +66,7 @@ function Install-ProxyWorkbench {
         $items = @(Get-Item -LiteralPath $folder -Force) + @(Get-ChildItem -LiteralPath $folder -Force)
         foreach ($item in $items) {
             if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw $conflict }
-            if ($item.Name -like 'mihomo-*' -and $item.Name -notmatch '^mihomo-(LICENSE\.txt|SOURCE\.txt|windows-amd64-v[0-9.]+\.zip)$') {
+            if ($item.Name -like 'mihomo-*' -and $item.Name -notmatch '^mihomo-(LICENSE\.txt|SOURCE\.txt|windows-(amd64|arm64)-v[0-9.]+\.zip)$') {
                 throw $conflict
             }
         }
@@ -96,8 +98,11 @@ function Install-ProxyWorkbench {
             try {
                 Invoke-WebRequest -UseBasicParsing -Uri "$source/SHA256SUMS" -OutFile $index
             } catch { throw $failure }
-            $pattern = "(?m)^([a-fA-F0-9]{64})  proxy-workbench-($number)-$([regex]::Escape($suffix))\r?$"
-            $entries = [regex]::Matches([IO.File]::ReadAllText($index), $pattern)
+            $list = [IO.File]::ReadAllText($index)
+            foreach ($suffix in $suffixes) {
+                $entries = [regex]::Matches($list, "(?m)^([a-fA-F0-9]{64})  proxy-workbench-($number)-$([regex]::Escape($suffix))\r?$")
+                if ($entries.Count) { break }
+            }
             if ($entries.Count -ne 1) { throw $unsupported }
             $expected = $entries[0].Groups[1].Value
             $selected = $entries[0].Groups[2].Value

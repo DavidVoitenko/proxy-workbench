@@ -11,8 +11,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 WAYS = {'en': 'All ways and settings', 'ru': 'Все способы и настройки'}
-#: Rows that a script puts into the list: frontend/app/family.js, frontend/app/homepc.js and frontend/app/stay-allowed.js.
-INSERTED = {'ob-family-open': 'family.html', 'ob-homepc-open': 'homepc.html', 'ob-stay-open': 'stay-allowed.html'}
+#: Rows that a script puts into the list: family.js, homepc.js, site-doctor.js, open-link.js, health.js, usual.js and stay-allowed.js of frontend/app.
+INSERTED = {'ob-family-open': 'family.html', 'ob-homepc-open': 'homepc.html', 'ob-sd-ways': 'site-doctor.html',
+            'ob-links-open': 'open-link.html', 'ob-health-tile': 'health.html', 'ob-usual-tile': 'usual.html',
+            'ob-stay-open': 'stay-allowed.html'}
 KEY = re.compile(r'data-i18n="([\w.]+)"')
 
 

@@ -12,11 +12,11 @@ import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from proxy_workbench.base.storage import db
 from proxy_workbench.delivery import handover as delivery_handover
-from proxy_workbench.desktop.updates import self_install as install, self_update
+from proxy_workbench.desktop.updates import handover as update_handover, self_install as install, self_update
 from proxy_workbench.unblock.connection import handover as connection_handover, runtime
 from proxy_workbench.unblock.nodes.profile import Options
 from tests.desktop.updates.test_self_update import GitHub, NEW, OLD, script
@@ -250,6 +250,19 @@ class SeamlessUpdateTests(unittest.TestCase):
         for proc in procs:
             proc.wait(timeout=10)
         self.assertTrue(_wait_gone(core_pid))
+
+    def test_a_slow_start_has_as_long_to_take_the_connection_as_to_come_up(self):
+        # The first start of a downloaded program can take longer than the usual 15 seconds of the handover.
+        # The old version then ended the new one that was still starting, and took the update back.
+        updater = self._updater(leave=lambda: True, start=lambda *args: None)
+        updater.look()
+        updater.install()
+        self.assertTrue(updater.hold())
+        updater.attach_handover(Mock())
+        with patch.object(update_handover, 'HandoverCoordinator') as coordinator, \
+                patch.object(updater, '_came_up', return_value=True):
+            self.assertEqual(updater.finish(), 0)
+        self.assertEqual(coordinator.call_args.kwargs['timeout'], self_update.COMES_UP)
 
     def test_rollback_cases_keep_exact_same_core_alive(self):
         for case_name, new_mode in (

@@ -7,6 +7,7 @@ import sqlite3
 import tempfile
 import threading
 import types
+import time
 import unittest
 from unittest import mock
 
@@ -181,6 +182,12 @@ class ScheduleApiRegressionTests(unittest.TestCase):
         loaded = self.call('GET', '/v1/schedules/daily').json()
         self.assertEqual(loaded['interval_minutes'], 30)
         self.assertEqual(loaded['action'], 'check')
+
+    def test_next_run_is_known_right_after_creation(self):
+        self.call('POST', '/v1/schedules', {'name': 'daily', 'kind': 'check', 'interval_minutes': 30})
+        before = time.time()
+        plan = self.call('GET', '/v1/schedules/daily/next-run').json()
+        self.assertAlmostEqual(plan['next_at'], before + 1800, delta=60)
 
     def test_counters_return_structured_runs(self):
         self.call('POST', '/v1/schedules', {'name': 'daily', 'kind': 'check', 'interval_minutes': 30})

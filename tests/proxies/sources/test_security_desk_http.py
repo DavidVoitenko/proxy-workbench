@@ -197,6 +197,12 @@ class SecurityDeskHttpTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(str(ctx.exception), 'GEOIP_TOO_LARGE')
         self.assertLess(peak, 2 * 1024 * 1024)
 
+    async def test_a_packed_list_that_was_cut_is_refused(self):
+        response = _GzipBombResponse(gzip.compress(b'198.51.100.1:8080\n')[:-10], chunk_size=64)
+        with self.assertRaises(source_http.SourceFetchError) as caught:
+            await source_http._read_bounded_body(response, {'used': 0}, 4096)
+        self.assertEqual(caught.exception.code, 'SOURCE_BAD_ENCODING')
+
 
 if __name__ == '__main__':
     unittest.main()

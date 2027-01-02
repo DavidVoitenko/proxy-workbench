@@ -74,7 +74,7 @@ class SpeedDeadlineSettings(unittest.TestCase):
     def test_form_round_trip_shows_both_time_limits_and_omits_blank_setting(self):
         ws.node_ok(r"""
 const assert = require('node:assert/strict');
-let lang = 'en', settings;
+let lang = 'en', settings, savedSettingsForm = null, currentTab = 'scan';
 const fmt = String, numeric = [], zones = () => [];
 const collectionsState = {items:[]};
 const fields = {'speedtest-budget':{}, 'speedtest-url':{}, 'speedtest-bytes':{},

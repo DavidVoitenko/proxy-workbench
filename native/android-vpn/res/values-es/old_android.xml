@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="old_title">Compruebe usted este interruptor</string>
-    <string name="old_block">Android 8 y 9 no informan a las aplicaciones de si «Bloquear conexiones sin VPN» está activado. Por eso la aplicación no puede saber si los sitios seguirán cerrados cuando la VPN se detenga. Abra los ajustes de Android y mírelo.</string>
+    <string name="old_title">Compruebe este interruptor manualmente</string>
+    <string name="old_block">Android 8 y 9 no informan a las aplicaciones de si «Bloquear conexiones sin VPN» está activado. Por eso la aplicación no puede saber si los sitios seguirán bloqueados cuando la VPN se detenga. Abra los ajustes de Android y compruébelo.</string>
 </resources>

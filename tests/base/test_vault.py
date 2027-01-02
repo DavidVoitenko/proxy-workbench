@@ -11,12 +11,13 @@ from pathlib import Path
 import secrets
 import stat
 import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from proxy_workbench.base import vault
+from proxy_workbench.base import held as held_files, vault
 
 
 class FakeMacApi:
@@ -218,6 +219,34 @@ class EnvelopeAndBackendsTests(unittest.TestCase):
         self.assertGreater(api.freed, 0)
         self.assertGreater(api.released, 0)
 
+    def test_a_mac_shows_its_question_only_after_a_press(self):
+        """After an update the keychain does not know the application, and a question at the start would stop it."""
+        said = []
+
+        class Security:
+            def SecKeychainSetUserInteractionAllowed(self, allowed):
+                said.append(allowed)
+
+            def SecKeychainFindGenericPassword(self, *_):
+                said.append('read')
+                return -25308
+        api = object.__new__(vault._MacSecurityCtypesApi)
+        api._sec = Security()
+        backend = vault.MacKeychainBackend(api=api, platform='darwin')
+        api.free_content = api.release = lambda *_: None
+        with self.assertRaises(vault.VaultLockedError):
+            backend.load_key(secrets.token_hex(16))
+        self.assertEqual(said, [0, 'read', 1])
+        with vault.may_ask(), self.assertRaises(vault.VaultLockedError):
+            backend.load_key(secrets.token_hex(16))
+        self.assertEqual(said[3:], ['read'])
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'the library of a Mac')
+    def test_a_mac_has_its_key_store(self):
+        """The file of the library is gone since macOS 11, and the lock said that this computer has no key store."""
+        self.assertTrue(vault.MacKeychainBackend().available())
+        self.assertEqual(vault.detect_backend().name, 'macos_keychain')
+
     def test_linux_secret_service_passes_secret_via_stdin_only(self):
         stored = {}
         calls = []
@@ -361,6 +390,41 @@ class ProfileVaultTests(unittest.TestCase):
             self.assertTrue(vault.is_sealed(moved.read_bytes()))
             if os.name == 'posix':
                 self.assertEqual(stat.S_IMODE(moved.stat().st_mode), 0o600)
+
+    def test_one_damaged_file_costs_none_of_the_others(self):
+        plain = (self.data / 'unblock/nodes.json').read_bytes()
+        self.pv.enable()
+        damaged = self.data / 'gateway-password.json'
+        damaged.write_bytes(damaged.read_bytes()[:-1] + b'?')
+        result = vault.ProfileVault(self.data, backend=self.backend).reset()
+        self.assertEqual((len(result['moved_aside']), result['state']), (1, 'off'))
+        self.assertEqual((self.data / 'unblock/nodes.json').read_bytes(), plain)
+
+    def test_files_set_aside_while_the_store_was_locked_open_again_later(self):
+        plain = (self.data / 'unblock/nodes.json').read_bytes()
+        self.pv.enable()
+        later = vault.ProfileVault(self.data, backend=self.backend)
+        self.backend.lock()
+        with mock.patch.object(self.backend, 'delete_key', lambda profile: self.backend._keys.pop(profile, None)):
+            result = later.reset()                  # Some stores let an entry go without opening it.
+        self.backend.unlock()
+        aside = next(self.data / rel for rel in result['moved_aside'] if 'nodes' in rel)
+        self.assertEqual(vault.ProfileVault(self.data, backend=self.backend).unseal_bytes(aside.read_bytes(), item='nodes'), plain)
+
+    def test_a_state_that_is_held_for_a_moment_is_no_lock_that_is_off(self):
+        self.pv.enable()
+        opened, calls = os.open, []
+
+        def held(path, *args, **options):
+            if Path(path).name == vault.STATE_FILE and not calls:
+                calls.append(path)
+                raise PermissionError(13, 'held')
+            return opened(path, *args, **options)
+
+        with mock.patch.object(held_files, 'TRIES', 3), mock.patch.object(held_files, 'PAUSE', 0), \
+                mock.patch.object(vault.os, 'open', held):
+            self.assertTrue(self.pv.is_enabled())
+        self.assertEqual(len(calls), 1)
 
     def test_forget_key_removes_os_entry_and_verifies(self):
         self.pv.enable()

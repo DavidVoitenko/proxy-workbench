@@ -9,13 +9,14 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
-from contextlib import contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager, nullcontext
 import hashlib
 import io
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import time
 from types import SimpleNamespace
 from urllib.parse import urljoin, urlsplit
@@ -59,17 +60,30 @@ def _publisher(path):
     return bytes.fromhex(check._publisher_key(raw.strip().decode('ascii')))
 
 
-def _signature(public, line, signature):
+def _keys(path):
+    """Who may have signed a file: the key a person names, that of a provisioned build, or the keys of the lists.
+
+    The signed text begins with DOMAIN. So a list of servers or a note of the spare places never passes for this file.
+    """
+    if path is not None or check._BUILTIN_PUBLISHER is not None:
+        return (_publisher(path),)
+    return tuple(map(bytes.fromhex, signed_list.KEYS))
+
+
+def _signature(keys, line, signature):
     _require(len(signature) == 64, 'invalid_pack_signature')
-    try:
-        Ed25519PublicKey.from_public_bytes(public).verify(signature, DOMAIN + line)
-    except InvalidSignature:
-        raise VpnError('invalid_pack_signature') from None
+    for public in (keys,) if isinstance(keys, bytes) else keys:
+        try:
+            Ed25519PublicKey.from_public_bytes(public).verify(signature, DOMAIN + line)
+            return
+        except InvalidSignature:
+            continue
+    raise VpnError('invalid_pack_signature')
 
 
-def _version(version):
+def _version(version, oldest=None):
     _require(type(version) is str and check.VERSION.fullmatch(version), 'invalid_version')
-    _require(check.desktop.compare_versions(version, check.PRODUCT_VERSION) >= 0, 'version_rollback')
+    _require(check.desktop.compare_versions(version, oldest or check.PRODUCT_VERSION) >= 0, 'version_rollback')
 
 
 def platforms(version):
@@ -78,7 +92,8 @@ def platforms(version):
             if name.endswith(('-setup.exe', '.dmg', '.AppImage', '.apk'))}
 
 
-def _fresh(raw):
+def _fresh(raw, *, stale=False):
+    """The date and the servers of a signed list. With `stale` one older than three days counts as well, if it is complete."""
     _require(0 < len(raw) <= public_nodes.MAX_BYTES and not getattr(raw, 'cut', False), 'invalid_list')
     first, _, body = raw.partition(b'\n')
     _require(len(first) <= check.MAX_MANIFEST and body.count(b'\n') <= public_nodes.MAX_LISTED, 'invalid_list')
@@ -88,15 +103,17 @@ def _fresh(raw):
     signature = first.rsplit(b' ', 1)[1]
     _require(base64.b64encode(base64.b64decode(signature)) == signature, 'invalid_list_signature')
     now = _now()
-    _require(stamp is not None and stamp <= now and signed_list.whole(raw, sure, now), 'expired_or_incomplete_list')
+    _require(not stale or stamp is None or stamp <= now, 'clock_wrong')
+    _require(stamp is not None and stamp <= now and signed_list.whole(raw, sure, int(stamp) if stale else now),
+             'expired_or_incomplete_list')
     nodes = unique(public_nodes._usable(sure, allow_plain=False)[0])
     _require(nodes, 'no_usable_servers')
     return int(stamp), nodes
 
 
-def _inventory(document):
+def _inventory(document, *, oldest=None):
     _require(type(document) is dict and document.keys() == {'version', 'expires', 'files'}, 'invalid_pack')
-    _version(document['version'])
+    _version(document['version'], oldest)
     allowed = platforms(document['version'])
     files = document['files']
     _require(type(document['expires']) is int and type(files) is dict and _FRESH in files
@@ -114,10 +131,12 @@ def _inventory(document):
     return line, size
 
 
-def _copy(source, output, row):
+def _copy(source, output, row, tell=None):
     digest = hashlib.sha256()
     left = row['size']
     while left:
+        if tell is not None:
+            tell(source.tell())
         block = source.read(min(left, dist._CHUNK))
         _require(block, 'incomplete_pack')
         if output is not None:
@@ -127,27 +146,37 @@ def _copy(source, output, row):
     _require(digest.hexdigest() == row['sha256'], 'file_mismatch')
 
 
-def _read_pack(path, public, destination):
+def head(source, public, *, oldest=None):
+    """The signed beginning of an open file: the inventory, its bytes with the signature, and how long the file has to be."""
+    line = source.readline(check.MAX_MANIFEST + 1)
+    _require(len(line) <= check.MAX_MANIFEST, 'invalid_pack')
+    _require(line.endswith(b'\n'), 'incomplete_pack')
+    signature = source.read(64)
+    _signature(public, line, signature)
+    document = json.loads(line, object_pairs_hook=check._unique)
+    canonical, size = _inventory(document, oldest=oldest)
+    _require(line == canonical, 'invalid_pack')
+    return document, line + signature, size
+
+
+def _read_pack(path, public, destination, *, oldest=None, stale=False, only=None, tell=None):
+    """Check every byte. `destination` gets the installers, or those of `only`. `stale` is for a look: the caller says it."""
     with dist._read(dist._local(path), private=False) as (source, info):
         _require(64 < info.st_size <= MAX_PACK, 'invalid_pack_size')
-        line = source.readline(check.MAX_MANIFEST + 1)
-        _require(len(line) <= check.MAX_MANIFEST and line.endswith(b'\n'), 'invalid_pack')
-        _signature(public, line, source.read(64))
-        document = json.loads(line, object_pairs_hook=check._unique)
-        canonical, size = _inventory(document)
-        _require(line == canonical and size == info.st_size, 'invalid_pack')
+        document, _, size = head(source, public, oldest=oldest)
+        _require(size == info.st_size, 'incomplete_pack')
         files = document['files']
         raw = source.read(files[_FRESH]['size'])
         _require(len(raw) == files[_FRESH]['size'] and _sha(raw) == files[_FRESH]['sha256'], 'file_mismatch')
-        stamp, nodes = _fresh(raw)
+        stamp, nodes = _fresh(raw, stale=stale)
         _require(document['expires'] == stamp + signed_list.FRESH, 'invalid_expiry')
         for name in sorted(files.keys() - {_FRESH}):
-            if destination is None:
-                _copy(source, None, files[name])
+            if destination is None or only is not None and name not in only:
+                _copy(source, None, files[name], tell)
             else:
                 folder, stage = destination
                 with stage.write(folder / name, sha256=files[name]['sha256']) as stream:
-                    _copy(source, stream, files[name])
+                    _copy(source, stream, files[name], tell)
                     handoff._mark_downloaded(folder / name)
         _require(not source.read(1), 'invalid_pack')
     return dict(document, bytes=size, servers=len(nodes)), nodes
@@ -281,7 +310,7 @@ def _stage(path):
 def receive(path, *, public_key_file=None, data=None, output=None, check_servers=False, consent=False):
     """Verify every byte before publishing any installer or testing a server."""
     _require(not check_servers or consent is True, 'network_consent_required')
-    public = _publisher(public_key_file)
+    public = _keys(public_key_file)
     data = dist._local(data or paths.default_data())
     with _history(data) as (history, state), (_network(data, consent) if check_servers else nullcontext()) as service:
         with _stage(output) if output is not None else nullcontext() as destination:
@@ -440,6 +469,68 @@ async def fetch(output, *, data=None, consent=False, backup=False, version=None,
     raise VpnError('download_failed')
 
 
+@contextmanager
+def new_file(target):
+    """A stream for a new file, which gets its name only when everything is in it."""
+    with ExitStack() as stack:
+        parent = target.parent
+        fd = stack.enter_context(local_files._directory(parent))
+        stage = kit._Stage(parent, kit._folder(parent), fd, stack)
+        tmp = parent / ('.pwb-pack-' + os.urandom(16).hex())
+        try:
+            with stage.write(tmp) as stream:
+                yield stream
+            stage.check()
+            local_files._publish(fd, tmp if fd is None else tmp.name, target if fd is None else target.name)
+        except BaseException:
+            stage.cleanup()
+            raise
+
+
+class _Hashed:
+    def __init__(self, stream):
+        self._stream, self.digest = stream, hashlib.sha256()
+
+    def write(self, block):
+        self.digest.update(block)
+        return self._stream.write(block)
+
+
+async def make(output, *, data=None, consent=False):
+    """Put the file without internet together: its signed beginning from the project, the installers from the release."""
+    _require(consent is True, 'network_consent_required')
+    output = local_files.local_path(output)
+    _require(not os.path.lexists(output), 'destination_exists')
+    data = dist._local(data or paths.default_data())
+    data.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with _network(data, consent):
+        async with httpx.AsyncClient(follow_redirects=False, timeout=public_nodes.FETCH_TIMEOUT, verify=public_nodes._tls(),
+                                     headers={'Accept-Encoding': 'identity', 'User-Agent': public_nodes.USER_AGENT}) as client:
+            start, fresh = io.BytesIO(), io.BytesIO()
+            try:
+                await _get(client, fallback_sources.GITHUB_RAW_UPDATES + '/one/head', start, check.MAX_MANIFEST + 64)
+                await _get(client, fallback_sources.GITHUB_RAW_UPDATES + '/one/' + _FRESH, fresh, public_nodes.MAX_BYTES)
+            except _Unavailable:
+                raise VpnError('pack_not_published') from None
+            document, line, size = head(io.BytesIO(start.getvalue()), _keys(None))
+            files, raw = document['files'], fresh.getvalue()
+            _require(len(line) == len(start.getvalue()), 'invalid_pack')
+            _require(len(raw) == files[_FRESH]['size'] and _sha(raw) == files[_FRESH]['sha256'], 'file_mismatch')
+            _, nodes = _fresh(raw)
+            _require(shutil.disk_usage(output.parent).free > size + (64 << 20), 'disk_full')
+            with new_file(output) as stream:
+                _require(stream.write(line + raw) == len(line) + len(raw), 'storage_error')
+                for name in sorted(files.keys() - {_FRESH}):
+                    part = _Hashed(stream)
+                    try:
+                        await _get(client, f'{PROJECT_URL}/releases/download/v{document["version"]}/{name}', part, files[name]['size'], release=True)
+                    except _Unavailable:
+                        raise VpnError('download_failed') from None
+                    _require(part.digest.hexdigest() == files[name]['sha256'], 'file_mismatch')
+                _require(stream.tell() == size, 'incomplete_pack')
+    return dict(document, ok=True, bytes=size, servers=len(nodes))
+
+
 def result(run):
     try:
         report = run()
@@ -458,20 +549,20 @@ def result(run):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('verify', 'unpack', 'check-servers', 'fetch-list', 'fetch-update'):
+    for name in ('verify', 'unpack', 'check-servers', 'make', 'fetch-list', 'fetch-update'):
         sub = commands.add_parser(name, allow_abbrev=False)
         sub.add_argument('--data', type=Path, help='local Workbench profile for protection and rollback checks')
-        if name != 'fetch-list':
+        if name not in ('make', 'fetch-list'):
             sub.add_argument('--public-key-file', type=Path, help='trusted publisher public key obtained separately')
-        if not name.startswith('fetch-'):
+        if name in ('verify', 'unpack', 'check-servers'):
             sub.add_argument('pack', type=Path)
-        else:
+        elif name != 'make':
             sub.add_argument('--allow-backup', action='store_true', help='also try approved backup hosts')
             sub.add_argument('--mirror', action='append', default=[],
                              help='optional backup HTTPS base address (repeatable, implies --allow-backup)')
-        if name in ('unpack', 'fetch-list', 'fetch-update'):
-            sub.add_argument('--output', type=Path, required=True, help='new file for fetch-list, otherwise a new folder')
-        if name in ('check-servers', 'fetch-list', 'fetch-update'):
+        if name in ('unpack', 'make', 'fetch-list', 'fetch-update'):
+            sub.add_argument('--output', type=Path, required=True, help='new file for make and fetch-list, otherwise a new folder')
+        if name in ('check-servers', 'make', 'fetch-list', 'fetch-update'):
             sub.add_argument('--allow-network', action='store_true',
                              help='allow this request outside the Workbench VPN, including public server tests')
         if name == 'fetch-update':
@@ -479,6 +570,8 @@ def main(argv=None):
             sub.add_argument('--catalog-sha256', required=True, help='independently trusted SHA-256 of updates.json')
             sub.add_argument('--target', choices=check.FETCH_TARGETS)
     args = parser.parse_args(argv)
+    if args.command == 'make':
+        return result(lambda: asyncio.run(make(args.output, data=args.data, consent=args.allow_network)))
     if args.command.startswith('fetch-'):
         return result(lambda: asyncio.run(fetch(
             args.output, data=args.data, consent=args.allow_network, backup=args.allow_backup,

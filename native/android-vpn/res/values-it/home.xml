@@ -19,12 +19,12 @@
     <string name="face_download">Download</string>
     <string name="face_upload">Upload</string>
     <string name="face_exit">Per i siti risulti in: %1$s</string>
-    <string name="face_home_weak">Segnale debole, riconnessione</string>
+    <string name="face_home_weak">Connessione debole, riconnessione</string>
     <string name="face_home_stopped">Connessione non riuscita</string>
     <string name="face_home_own">I miei server</string>
     <string name="face_cut">La rete interrompe i download lunghi.</string>
     <string name="face_find">Cerca paese</string>
-    <string name="face_empty">Qui appariranno i Paesi con server gratuiti</string>
+    <string name="face_empty">Qui appariranno i paesi con server gratuiti</string>
     <string name="face_discover">Trova server</string>
     <string name="face_nothing">Paese non trovato</string>
     <string name="face_route_all">Tutti i siti usano il server.</string>
@@ -36,7 +36,7 @@
     <string name="face_unchecked_hint">Tocca un paese: l’app cercherà un server funzionante.</string>
     <string name="face_none_there">%1$s: nessun server disponibile</string>
     <string name="face_reading">Lettura degli elenchi di server</string>
-    <string name="face_checking">Verifica dei server di questo Paese: %1$s di %2$s</string>
+    <string name="face_checking">Verifica dei server di questo paese: %1$s di %2$s</string>
     <string name="face_keeps">La connessione attuale resta attiva finché non ne troviamo una nuova.</string>
     <string name="face_kept">La connessione precedente è ancora attiva.</string>
     <string name="face_other">Un altro server</string>
@@ -48,8 +48,8 @@
     <string name="face_server">Server %1$s</string>
     <string name="face_star">Prova prima questo</string>
     <string name="face_unstar">Non provarlo più per primo</string>
-    <string name="face_updating">Gli elenchi si stanno aggiornando; arriveranno altri Paesi. Ora: %1$s</string>
-    <string name="face_updated">Elenchi aggiornati alle %1$s · Paesi: %2$s</string>
+    <string name="face_updating">Gli elenchi si stanno aggiornando; arriveranno altri paesi. Ora: %1$s</string>
+    <string name="face_updated">Elenchi aggiornati alle %1$s · paesi: %2$s</string>
     <string name="face_counts">attivi %1$s · negli elenchi %2$s</string>
     <string name="face_order_speed">Più veloci</string>
     <string name="face_order_name">Per nome</string>
@@ -60,8 +60,8 @@
     <string name="face_region_america">America</string>
     <string name="face_region_oceania">Australia e Oceania</string>
     <string name="face_region_africa">Africa</string>
-    <string name="face_widened">Al momento non funziona nessun server indicato per questo Paese.</string>
-    <string name="face_checking_rest">Verifica dei server senza Paese indicato: %1$s di %2$s</string>
+    <string name="face_widened">Al momento non funziona nessun server indicato per questo paese.</string>
+    <string name="face_checking_rest">Verifica dei server senza paese indicato: %1$s di %2$s</string>
     <string name="face_found_opening">Trovato un server. Apertura di un sito tramite questo server</string>
     <string name="face_found">Server trovati: %1$s</string>
     <string name="face_more">Cerca altri server qui</string>
@@ -82,12 +82,12 @@
     <string name="face_how_title">Come funziona</string>
     <string name="face_how_from">Da dove arrivano i server</string>
     <string name="face_how_from_text">Non abbiamo server nostri. Le persone pubblicano server gratuiti in elenchi aperti su internet e l’app li legge.</string>
-    <string name="face_how_grow">Perché arrivano altri Paesi</string>
-    <string name="face_how_grow_text">Alcuni server sono già nell’app. Gli elenchi grandi si scaricano al primo avvio e poi circa una volta al giorno, perciò i Paesi compaiono gradualmente.</string>
+    <string name="face_how_grow">Perché arrivano altri paesi</string>
+    <string name="face_how_grow_text">Alcuni server sono già nell’app. Gli elenchi grandi si scaricano al primo avvio e poi circa una volta al giorno, perciò i paesi compaiono gradualmente.</string>
     <string name="face_how_check">Come si verifica un server</string>
-    <string name="face_how_check_text">L’app apre una pagina tramite il server e controlla quale Paese vedono i siti. Se il server non risponde o risulta in un altro Paese, viene escluso.</string>
+    <string name="face_how_check_text">L’app apre una pagina tramite il server e controlla quale paese vedono i siti. Se il server non risponde o risulta in un altro paese, viene escluso.</string>
     <string name="face_how_numbers">Cosa indicano i numeri</string>
-    <string name="face_how_numbers_text">Prima l’app prova i server che indicano quel Paese. Se non ne funziona nessuno, prova altri server senza Paese indicato, fino a 200 per volta. Il numero quindi non indica quanti server ci sono nel Paese.</string>
-    <string name="face_how_empty">Perché un Paese può essere vuoto</string>
-    <string name="face_how_empty_text">I server gratuiti appaiono e spariscono di continuo e in alcuni Paesi nessuno ne pubblica. Prova un Paese vicino o riprova più tardi.</string>
+    <string name="face_how_numbers_text">Prima l’app prova i server che indicano quel paese. Se non ne funziona nessuno, prova altri server senza paese indicato, fino a 200 per volta. Il numero quindi non indica quanti server ci sono nel paese.</string>
+    <string name="face_how_empty">Perché un paese può essere vuoto</string>
+    <string name="face_how_empty_text">I server gratuiti appaiono e spariscono di continuo e in alcuni paesi nessuno ne pubblica. Prova un paese vicino o riprova più tardi.</string>
 </resources>

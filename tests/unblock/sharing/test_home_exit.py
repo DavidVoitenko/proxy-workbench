@@ -54,10 +54,12 @@ class Look(Case):
         self.assertEqual((igd.rules, 'AddPortMapping' in igd.actions), ({}, False))
 
     def test_the_reason_is_named_when_nobody_gets_in(self):
-        for address, why in (('100.72.1.2', 'shared'), ('192.168.7.2', 'private'), ('0.0.0.0', 'none')):
+        for address, why in (('100.72.1.2', 'shared'), ('192.168.7.2', 'private'), ('0.0.0.0', 'behind')):
             with self.subTest(why):
                 self.assertEqual({key: self.look(igd=Igd(address=address))[key] for key in ('state', 'why')},
                                  dict(state='no', why=why))
+        self.assertEqual(self.look(Router('pmp', refuse=3))['why'], 'behind')
+        self.seen = None                                # Without an outside address of any kind it is the provider.
         self.assertEqual(self.look(Router('pmp', refuse=3))['why'], 'none')
         self.seen = OTHER                               # The router has a good address, and the provider changes it.
         found = self.look(Router('pmp'))
@@ -276,7 +278,8 @@ class Actions(fixture.Case):
 
     def test_nothing_is_open_until_the_owner_has_confirmed(self):
         self.assertEqual(self.tool(), dict(running=False, waiting=False))
-        self.assertEqual(self.ok('homeexit.saved'), dict(ok=True, devices=[], forwarded=False, autostart=False, host=None))
+        self.assertEqual(self.ok('homeexit.saved'), dict(
+            ok=True, devices=[], forwarded=False, autostart=False, host=None, meeting=dict(on=False, own=''), asks=False))
         self.assertEqual(self.act('homeexit.start', confirm='x')['code'], 'confirm_expired')
         shown = self.ok('homeexit.preview', name='Phone')
         self.assertEqual((shown['router'], shown['devices']), (['443/tcp', '443/udp'], ['Phone']))
@@ -369,19 +372,17 @@ class Actions(fixture.Case):
         self.assertIsNone(self.service.marks.get('homeexit'))
 
 
-@unittest.skipUnless(shutil.which('node'), 'node is not installed')
-class Window(unittest.TestCase):
-    """The panel with stand-ins for the page: what it says, asks for and forgets."""
-
-    def test_the_way_in_the_window(self):
-        source = (Path(__file__).resolve().parents[3] / 'frontend' / 'app' / 'home-exit.js').read_text(encoding='utf-8')
-        web_support.node_ok(r"""
+def stage():
+    """The panel with stand-ins for the page around it. A script of a check goes after it."""
+    folder = Path(__file__).resolve().parents[3] / 'frontend' / 'app'
+    source = ''.join((folder / name).read_text(encoding='utf-8') for name in ('meeting.js', 'home-exit.js'))
+    return r"""
 const assert = require('node:assert/strict');
 let lang = 'en';
 const elements = new Map();
 function make(id) {
   const listeners = new Map();
-  return {id, value: '', textContent: '', hidden: false, open: false, checked: false, required: false, children: [], attributes: {},
+  return {id, value: '', textContent: '', hidden: false, open: false, checked: false, required: false, children: [], attributes: {}, dataset: {},
     addEventListener(type, run) { listeners.set(type, [...(listeners.get(type) || []), run]); },
     async fire(type) { for (const run of listeners.get(type) || []) await run({preventDefault() {}}); },
     replaceChildren(...items) { this.children = items; }, append(...items) { this.children.push(...items); },
@@ -401,7 +402,8 @@ const task = async (action, fields = {}) => {
   return answer || {};
 };
 const work = async (area, run) => { try { await run(); } catch (error) { failed.push(error.code); } page.render(); };
-globalThis.window = {confirm: () => true};
+const questions = [];
+globalThis.window = {confirm: words => { questions.push(words); return true; }};
 """ + source + r"""
 const part = name => el('homeexit-' + name);
 const page = createHomeExitPage({el, label, node, button, write: (item, text) => { item.textContent = text; },
@@ -415,6 +417,15 @@ const press = (box, key) => {
 };
 const said = () => part('verdict').words().join('\n');
 
+"""
+
+
+@unittest.skipUnless(shutil.which('node'), 'node is not installed')
+class Window(unittest.TestCase):
+    """What the panel says, asks for and forgets."""
+
+    def test_the_way_in_the_window(self):
+        web_support.node_ok(stage() + r"""
 (async () => {
   const panel = el('homeexit');
   answers['homeexit.saved'] = {devices: [], forwarded: false, autostart: false, host: null};
@@ -460,6 +471,12 @@ const said = () => part('verdict').words().join('\n');
   await part('check').fire('click');
   assert.ok(said().includes('homeexit.why.private') && said().includes('homeexit.do.bridge') && said().includes('homeexit.do.forward:{"port":8443,"computer":"192.168.7.5"}'));
   assert.deepEqual([part('review').hidden, part('myself-box').hidden, part('myself').required, part('form').hidden], [true, false, true, false]);
+
+  // The router does not say what stands in front of it: both reasons, and the numbers for somebody with two routers.
+  answers['homeexit.check'] = {state: 'no', why: 'behind', ipv6: false, port: 8443, computer: '192.168.7.5', address: '9.9.9.7'};
+  await part('check').fire('click');
+  assert.ok(said().includes('homeexit.why.behind') && said().includes('homeexit.do.behind') && said().includes('homeexit.do.forward:{"port":8443,"computer":"192.168.7.5"}'));
+  assert.deepEqual([part('myself-box').hidden, part('myself').required, part('form').hidden], [false, true, false]);
 
   // Started: the code is on the page although the state is still an old one.
   answers['homeexit.preview'].confirm = 'second';

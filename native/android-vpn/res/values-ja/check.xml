@@ -10,7 +10,7 @@
     <string name="check_data">確認にはモバイルデータを最大%1$s MB使用します。開始しますか？</string>
     <string name="check_changed">確認中に接続先が変わりました。もう一度確認してください。</string>
     <string name="check_running">確認中…</string>
-    <string name="check_waits">次へ</string>
+    <string name="check_waits">順番待ち</string>
     <string name="check_not_yet">未確認</string>
     <string name="check_unknown">確認できませんでした</string>
     <string name="check_when">確認日時：%1$s</string>
@@ -32,7 +32,7 @@
     <string name="check_clean">アドレスの評価</string>
     <string name="check_clean_clean">問題なし</string>
     <string name="check_clean_clean_more">一般的なアドレスのようです。サイトにそのままアクセスできそうです。</string>
-    <string name="check_clean_quiet">問題なし</string>
+    <string name="check_clean_quiet">指摘なし</string>
     <string name="check_clean_quiet_more">ブラックリストに登録されておらず、VPNとも判定されていません。</string>
     <string name="check_clean_seen">VPNの可能性あり</string>
     <string name="check_clean_seen_more">ChatGPTやショップで、ロボットではないことの確認を求められる場合があります。</string>
@@ -44,7 +44,7 @@
     <string name="check_leaks_none">漏えいなし</string>
     <string name="check_leaks_none_more">すべての通信がVPNを通っています。</string>
     <string name="check_leaks_apart">除外したアプリ（%1$s）以外の通信はすべてVPNを通っています。</string>
-    <string name="check_leaks_part">一部のサイトでアドレスが見えます</string>
+    <string name="check_leaks_part">一部のサイトのみ隠れます</string>
     <string name="check_leaks_part_more">「VPN を使うサイト」で選んだ設定です。それ以外のサイトにはアドレスが見えます。</string>
     <string name="check_leaks_open">通信が漏れています</string>
     <string name="check_leaks_open_more">VPNを通らない通信があります。再接続してください。</string>
@@ -74,10 +74,10 @@
     <string name="check_names">サイト名の検索（DNS）</string>
     <string name="check_routes">Androidはすべての通信をVPNに送信</string>
     <string name="check_apart">VPNの対象外のアプリ</string>
-    <string name="check_state_hidden">非表示</string>
-    <string name="check_state_closed">遮断中、外部への通信なし</string>
-    <string name="check_state_visible">表示</string>
-    <string name="check_asked">速度はCloudflareまたはCacheFlyに、サーバーのアドレスはproxycheck.io、IPQuery、Tor Project、3つのブラックリストに問い合わせました。情報が当社に送信されることはありません。</string>
+    <string name="check_state_hidden">隠れています</string>
+    <string name="check_state_closed">遮断中（外部への通信なし）</string>
+    <string name="check_state_visible">見えています</string>
+    <string name="check_asked">速度はCloudflareまたはCacheFlyに、サーバーのアドレスはproxycheck.io、IPQuery、Tor Project、3つのブラックリストに問い合わせました。開発者に情報が送信されることはありません。</string>
     <string name="check_title">速度とアドレス</string>
     <string name="check_clean_listed">ブラックリストに登録</string>
 </resources>

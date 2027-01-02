@@ -17,12 +17,12 @@
     <string name="face_way_title">Bepul serverlar</string>
     <string name="face_way_fast">Tushundim, ulanish</string>
     <string name="face_download">Yuklab olish</string>
-    <string name="face_upload">Yuklash</string>
+    <string name="face_upload">Yuborish</string>
     <string name="face_exit">Saytlar sizni bu yerda deb ko‘radi: %1$s</string>
     <string name="face_home_weak">Ulanish sust, qayta ulanmoqda</string>
     <string name="face_home_stopped">Hozircha ulana olmadik</string>
     <string name="face_home_own">Serverlarim</string>
-    <string name="face_cut">Bu tarmoq katta yuklab olishlarni uzadi.</string>
+    <string name="face_cut">Bu tarmoq uzoq yuklab olishlarni uzadi.</string>
     <string name="face_find">Mamlakatni qidirish</string>
     <string name="face_empty">Bepul serverlari bor mamlakatlar shu yerda ko‘rinadi</string>
     <string name="face_discover">Server topish</string>
@@ -46,8 +46,8 @@
     <string name="face_silent">Tekshirilgan serverlar: %1$s. Hozircha hech biri ishlamayapti.</string>
     <string name="face_near">Yaqinda javob berdi</string>
     <string name="face_server">Server %1$s</string>
-    <string name="face_star">Avval shuni sinab ko‘ring</string>
-    <string name="face_unstar">Buni endi avval sinab ko‘rmang</string>
+    <string name="face_star">Avval shuni sinash</string>
+    <string name="face_unstar">Endi avval sinamaslik</string>
     <string name="face_updating">Ro‘yxatlar yangilanmoqda, mamlakatlar ko‘payadi. Hozir: %1$s</string>
     <string name="face_updated">Ro‘yxatlar %1$s da yangilandi · mamlakatlar: %2$s</string>
     <string name="face_counts">ishlaydi %1$s · ro‘yxatda %2$s</string>
@@ -76,7 +76,7 @@
     <string name="face_brief_ago_days">%1$s kun oldin</string>
     <string name="face_about">%1$s haqida</string>
     <string name="face_use">U orqali ulanish</string>
-    <string name="face_ban">Boshqa ishlatmang</string>
+    <string name="face_ban">Boshqa ishlatmaslik</string>
     <string name="face_ban_ask">Bu server boshqa sinab ko‘rilmaydi. Tanlovni Mamlakatlar sahifasining oxirida qaytarishingiz mumkin.</string>
     <string name="face_pardon">Rad etgan serverlaringizga ruxsat berish: %1$s</string>
     <string name="face_how_title">Qanday ishlaydi</string>
@@ -84,10 +84,10 @@
     <string name="face_how_from_text">Bizning o‘z serverlarimiz yo‘q. Odamlar bepul serverlarni internetdagi ochiq ro‘yxatlarga joylaydi, ilova esa bu ro‘yxatlarni o‘qiydi.</string>
     <string name="face_how_grow">Nega mamlakatlar ko‘payadi</string>
     <string name="face_how_grow_text">Ayrim serverlar ilova bilan birga keladi. Katta ro‘yxatlar ilova ilk bor ishga tushgach yuklanadi, keyin taxminan kuniga bir marta yangilanadi. Shu sabab mamlakatlar asta-sekin paydo bo‘ladi.</string>
-    <string name="face_how_check">Tekshiruv nima</string>
+    <string name="face_how_check">Server qanday tekshiriladi</string>
     <string name="face_how_check_text">Ilova server orqali sahifa ochib, saytlar qaysi mamlakatni ko‘rishini tekshiradi. Javob bermaydigan yoki boshqa mamlakatda ko‘rinadigan server chiqarib tashlanadi.</string>
     <string name="face_how_numbers">Sonlar nimani anglatadi</string>
-    <string name="face_how_numbers_text">Avval ilova mamlakati ko‘rsatilgan serverlarni tekshiradi. Ularning hech biri ishlamasa, mamlakati ko‘rsatilmagan boshqa serverlardan bir safariga 200 tagacha tekshiradi. Shuning uchun son mamlakatdagi serverlar miqdorini bildirmaydi.</string>
+    <string name="face_how_numbers_text">Avval ilova mamlakati ko‘rsatilgan serverlarni tekshiradi. Ularning hech biri ishlamasa, mamlakati ko‘rsatilmagan boshqa serverlardan bir safarda 200 tagacha tekshiradi. Shuning uchun son mamlakatdagi serverlar miqdorini bildirmaydi.</string>
     <string name="face_how_empty">Nega mamlakatda server bo‘lmasligi mumkin</string>
-    <string name="face_how_empty_text">Bepul serverlar har soatda kelib-ketadi, ayrim mamlakatlarda esa hech kim server joylamaydi. Yaqin mamlakatni sinab ko‘ring yoki bu yerga keyinroq qayting.</string>
+    <string name="face_how_empty_text">Bepul serverlar har soatda paydo bo‘lib, yo‘qolib turadi, ayrim mamlakatlarda esa hech kim server joylamaydi. Qo‘shni mamlakatni sinab ko‘ring yoki bu yerga keyinroq qayting.</string>
 </resources>

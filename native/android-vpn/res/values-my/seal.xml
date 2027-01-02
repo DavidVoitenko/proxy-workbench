@@ -5,7 +5,7 @@
     <string name="seal_kind">အလုံပိတ်</string>
     <string name="seal_finding">အလုံပိတ်လမ်းကြောင်း ရှာနေသည်</string>
     <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
-    <string name="seal_route_unknown">အလုံပိတ်လမ်းကြောင်း အလုပ်လုပ်နေသည်။ ထွက်ပေါက်နိုင်ငံကို မသတ်မှတ်ရသေးပါ။</string>
+    <string name="seal_route_unknown">အလုံပိတ်လမ်းကြောင်း အလုပ်လုပ်နေသည်။ ထွက်ပေါက်နိုင်ငံကို အတည်မပြုရသေးပါ။</string>
     <string name="seal_other">အခြားပထမဆာဗာ</string>
     <string name="seal_who_title">ဘယ်သူက ဘာကိုမြင်သလဲ</string>
     <string name="seal_who_one">ဆာဗာက သင့်လိပ်စာနှင့် သင်ဖွင့်သော ဝဘ်ဆိုက်များကို မြင်သည်။ ဝဘ်ဆိုက်များက ဆာဗာကို မြင်သည်။</string>
@@ -35,5 +35,5 @@
     <string name="seal_page">ကာကွယ်မှု</string>
     <string name="seal_page_hint">သင်ဖွင့်သော ဝဘ်ဆိုက်များကို မည်သူမြင်နိုင်သနည်း</string>
     <string name="seal_risk">ဝဘ်ဆိုက်များကို ဆာဗာပိုင်ရှင်ထံမှ ဖျောက်ထားရန်</string>
-    <string name="seal_risk_hint">“အလုံပိတ်” ကာကွယ်မှုသည် ဆာဗာနောက်ရှိ Cloudflare ကွန်ရက်မှတစ်ဆင့် လမ်းကြောင်းပေးသည်</string>
+    <string name="seal_risk_hint">“အလုံပိတ်” ကာကွယ်မှုသည် ဆာဗာနောက်ရှိ Cloudflare ကွန်ရက်မှတစ်ဆင့် ဖြတ်သန်းသွားသည်</string>
 </resources>

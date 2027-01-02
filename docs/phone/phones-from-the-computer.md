@@ -23,7 +23,7 @@ Keep codes, links and files with your keys private. Anyone who gets them can use
 6. Scan the server code in the app. If there are several, press **Next** on the computer after each scan until the phone has read them all.
 7. On the phone, tap **Add and connect**. Allow the VPN connection if Android asks.
 
-The computer includes up to 15 servers from the reserve if it has some and you allow public servers on the computer. If there are no servers to pass on, skip the scan in the app. Tap **Connect** on the phone to let it find a server.
+The computer includes up to 15 servers from the reserve if it has some and you allow public servers on the computer. If there are no servers to pass on, the computer says so and the button reads **Go on**: skip the scan in the app and tap **Connect** on the phone to let it find a server.
 
 ## Connect an iPhone with my server or free servers
 
@@ -64,7 +64,7 @@ If there is no server code, use the option shown for your app. Transfer the resu
 
 1. In a terminal on the computer, run `proxy-workbench unblock list`.
 2. Find the ID after **Subscription** on the line with your provider's address.
-3. Run `proxy-workbench unblock share --subscription ID --page` with that ID. Leave the terminal open.
+3. Run `proxy-workbench unblock share --subscription ID --page` with that ID. Leave the terminal open. The page stays open for 10 minutes by default (add `--minutes N` to change it).
 4. On the same home Wi-Fi, scan the code with the phone camera.
 5. Add the subscription to the app shown on the page. It can now get fresh servers directly from your provider, even when the computer is off.
 
@@ -72,7 +72,7 @@ If there is no server code, use the option shown for your app. Transfer the resu
 
 1. Open a terminal on the computer that has the servers.
 2. To send your own servers, run `proxy-workbench unblock share --group own --page`. For the reserve, use `proxy-workbench unblock share --group reserve --agree --page`.
-3. On the same home Wi-Fi, scan the code while the command is running.
+3. On the same home Wi-Fi, scan the code while the command is running. The page stays open for 10 minutes by default (add `--minutes N` to change it).
 4. Import the list into the app shown on the page. This gives the phone a copy of the list.
 
 In the second command, `reserve` means servers saved for networks where few sites open. Replace it with `servers` for public servers that answered, `proxies` for working free proxies or `strangers` for all three groups together. The page offers up to 15 compatible entries from these groups. `--agree` saves your consent to use strangers' servers on the phone.
@@ -86,12 +86,12 @@ In the second command, `reserve` means servers saved for networks where few site
 5. Within 8 minutes, open **Settings → Profile Downloaded**.
 6. Tap **Install** if the profile is the one you requested.
 
-This needs iOS 14 or later. Safari warns about the certificate on your computer, which is expected; continue only if the address matches and you trust the network. The profile encrypts DNS requests to Cloudflare (you can use `google`, `quad9` or `adguard` instead). It is not a VPN, and your IP address stays the same.
+This needs iOS 14 or later. The page stays open for 10 minutes by default (add `--minutes N` to change it). Safari warns about the certificate on your computer, which is expected; continue only if the address matches and you trust the network. The profile encrypts DNS requests to Cloudflare (you can use `google`, `quad9` or `adguard` instead). It is not a VPN, and your IP address stays the same.
 
 ## If it did not work
 
 - **The computer does not answer. Check that the phone is on the same Wi-Fi.** Use your home network on both devices. A guest network may keep them apart.
-- **The time is over. Create a new code on the computer.** On the computer, press **Another way** and choose the same option again. In a terminal, repeat the command.
+- **The time is over. Create a new code on the computer.** On the computer (for iPhone), press **Another way** and choose the same option again. In a terminal, repeat the command.
 - **This app does not take this kind of key. Choose another app in the list above.** Open **Choose another app** and select a different one under **App on the phone**.
 - **No servers of your own yet.** [Add a server](../start/i-have-a-key.md) on the computer or choose **With free servers** for the iPhone.
 

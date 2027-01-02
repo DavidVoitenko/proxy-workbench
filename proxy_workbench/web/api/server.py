@@ -979,7 +979,34 @@ class WorkbenchService(
         if getattr(getattr(call, 'principal', None), 'kind', None) == 'team_guest':
             from . import team_reader
             return team_reader.read(self, operation, call, handler)
+        self._check_pool_collection(operation, call)
         return handler(call)
+
+    def _check_pool_collection(self, operation, call):
+        """A key limited to collections reaches only the pools of those collections.
+
+        The route checks the pool list of a key.  The collection of the pool was
+        looked at only in the finished answer: a change of a foreign pool
+        answered 404 and was made all the same, and a lease handed its
+        addresses out.
+        """
+        collections = _scope_values(getattr(call, 'principal', None), 'collections')
+        if collections is None:
+            return
+        pool_id = (call.params.get('id') if operation.startswith('pools.')
+                   else (call.body or {}).get('pool_id'))
+        if not pool_id:
+            return
+        conn = self.connection()
+        try:
+            row = conn.execute('SELECT collection_id FROM pools WHERE id=?',
+                               (str(pool_id),)).fetchone() if conn is not None else None
+        except sqlite3.Error:
+            row = None
+        finally:
+            _close(conn)
+        if row is not None and row[0] not in collections:
+            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': str(pool_id)})
 
     # -- service area ------------------------------------------------------
 

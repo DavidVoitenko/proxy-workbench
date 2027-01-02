@@ -112,8 +112,11 @@
     function waitForRoute(ready) {
       if (!session) return;
       installListener();
-      restoring = ready;
-      ready.then(() => { restoring = null; }, () => {});
+      restoring = ready.catch(async (error) => {
+        // Nothing was connected: a storage that cannot be read must not stop every page.
+        if (Array.isArray((await session.get(sessionKey))[sessionKey])) throw error;
+      });
+      restoring.then(() => { restoring = null; }, () => {});
     }
 
     function tabCountries() {
@@ -145,17 +148,16 @@
       if (!activeAuth || !details || !details.isProxy || !details.challenger) {
         return {};
       }
-      const chHost = PwbPac.stripBrackets(details.challenger.host);
       const chPort = Number(details.challenger.port || 0);
-      if (chHost !== PwbPac.stripBrackets(activeAuth.host) || chPort !== Number(activeAuth.port)) {
+      if (!PwbPac.sameHost(details.challenger.host, activeAuth.host) || chPort !== Number(activeAuth.port)) {
         return {};
       }
       const reqId = String(details.requestId || '');
-      const count = authAttempts.get(reqId) || 0;
-      if (count || authAttempts.size >= 512) {
+      if (authAttempts.has(reqId)) {
         return { cancel: true };
       }
       authAttempts.set(reqId, 1);
+      while (authAttempts.size > 512) authAttempts.delete(authAttempts.keys().next().value);
       return {
         authCredentials: {
           username: activeAuth.username,
@@ -250,6 +252,7 @@
         installListener();
         await saveSession(tabs);
         activeConfig = { ...config, testUrl: config.testUrl || PwbConstants.DEFAULT_TEST_URL };
+        restoring = null;
         await ensureHealthAlarm(true);
       } catch (err) {
         syncAuthListener(null, false);
@@ -259,6 +262,7 @@
 
     async function clearProxy() {
       activeConfig = null;
+      restoring = null;
       syncAuthListener(null, false);
       await ensureHealthAlarm(false);
       if (proxyListenerInstalled) {

@@ -153,6 +153,8 @@ class GatewayTraffic(WireCase):
             self.assertIn(f'proxy_workbench_gateway_{key}_total {value}\n', data)
         self.assertIn(b' 200 ', await get(b'/metrics', b'Proxy-' + basic))
         status = await get(b'/status', b'Proxy-' + basic)
+        self.assertIn(b' 200 ', await get(b'/status', basic))       # As curl -u sends it.
+        self.assertIn(b' 407 ', await get(b'/status', wrong_user.removeprefix(b'Proxy-')))
         for marker in (proxy, token, 'private-page', 'target.invalid', '127.0.0.1:'):
             self.assertNotIn(marker, json.dumps(snapshot) + data + status.decode())
         self.assertEqual(running.traffic_snapshot(), snapshot)

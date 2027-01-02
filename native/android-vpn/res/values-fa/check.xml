@@ -15,9 +15,9 @@
     <string name="check_unknown">مشخص نشد</string>
     <string name="check_when">زمان بررسی: %1$s</string>
     <string name="check_unit">مگابیت‌برثانیه</string>
-    <string name="check_download">دریافت</string>
-    <string name="check_upload">ارسال</string>
-    <string name="check_up">ارسال %1$s</string>
+    <string name="check_download">دانلود</string>
+    <string name="check_upload">آپلود</string>
+    <string name="check_up">آپلود %1$s</string>
     <string name="check_delay">تأخیر %1$s</string>
     <string name="check_speed">سرعت</string>
     <string name="check_speed_fast">سریع</string>
@@ -29,8 +29,8 @@
     <string name="check_speed_weak">خیلی کند</string>
     <string name="check_speed_weak_more">حتی سایت‌ها هم کند باز می‌شوند.</string>
     <string name="check_speed_unknown_more">فایل‌های آزمایش باز نشدند. کمی بعد دوباره بررسی کنید.</string>
-    <string name="check_clean">اعتبار آدرس</string>
-    <string name="check_clean_clean">عادی</string>
+    <string name="check_clean">پاکی آدرس</string>
+    <string name="check_clean_clean">پاک</string>
     <string name="check_clean_clean_more">شبیه یک آدرس معمولی است. سایت‌ها باید بدون پرسش اجازهٔ ورود بدهند.</string>
     <string name="check_clean_quiet">موردی گزارش نشده</string>
     <string name="check_clean_quiet_more">در فهرست سیاه نیست و هیچ‌کس آن را VPN تشخیص نداده است.</string>
@@ -41,7 +41,7 @@
     <string name="check_clean_own">این آدرس خود شماست</string>
     <string name="check_clean_own_more">سایت‌ها خود گوشی شما را می‌بینند. برای پنهان کردنش، سروری انتخاب کنید.</string>
     <string name="check_leaks">نشت اطلاعات</string>
-    <string name="check_leaks_none">نشتی نیست</string>
+    <string name="check_leaks_none">بدون نشت</string>
     <string name="check_leaks_none_more">همه‌چیز از VPN عبور می‌کند.</string>
     <string name="check_leaks_apart">همه‌چیز از VPN عبور می‌کند، به‌جز برنامه‌هایی که مستثنا کرده‌اید: %1$s.</string>
     <string name="check_leaks_part">فقط بعضی سایت‌ها پنهان هستند</string>

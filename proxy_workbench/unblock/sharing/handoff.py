@@ -96,7 +96,7 @@ class Verdict:
 
 
 #: Since 4.0.0 these files of a release have the component of their own system inside.
-_WITH_CORE = re.compile(r'proxy-workbench-(?:[4-9]|[1-9][0-9]+)(?:\.[0-9]+){2}-(?:(windows-x64)-(?:setup\.exe|portable'
+_WITH_CORE = re.compile(r'proxy-workbench-(?:[4-9]|[1-9][0-9]+)(?:\.[0-9]+){2}-(?:(windows-(?:x64|arm64))-(?:setup\.exe|portable'
                         r'(?:-kit)?\.zip)|(macos-(?:arm64|x86_64))\.(?:dmg|zip)|(linux-(?:arm64|x86_64))\.AppImage)')
 
 
@@ -158,8 +158,13 @@ class _Known:
                         self._learn('core', part['version'], pin['archive'], pin['archive_sha256'])
 
     def _signed(self, raw):
-        from proxy_workbench.delivery import update_preflight
+        from proxy_workbench.delivery import spare_note, update_preflight
 
+        if spare_note.ours(raw):
+            with suppress(spare_note.Refused):
+                for name, item in spare_note.read(raw).files.items():
+                    self._learn('signed', item.version, name, item.sha256)
+            return
         with suppress(Exception):       # the text comes from anywhere: whatever is wrong with it, it proves nothing
             payload = json.loads(raw, object_pairs_hook=_pairs)
             found = update_preflight._verify_catalog(payload, None, require_newer=False)
@@ -406,7 +411,7 @@ def pack_nodes(nodes, password=None) -> bytes:
             raise UnblockError('local_only', node.key[:16])     # a helper on this computer, useless elsewhere
     document = {'pwbpool': 2, 'nodes': [node.outbound() for node in found]}
     public = [index for index, node in enumerate(found) if node.source == 'public']
-    if public:                          # the phone refuses this field, and that is right: it could not warn
+    if public:                          # the phone reads this field and says whose servers they are
         document['public'] = public
     raw = json.dumps(document, ensure_ascii=False, separators=(',', ':')).encode()
     if len(raw) > MAX_KEYS:

@@ -2,5 +2,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="old_title">Bu tugmani o‘zingiz tekshiring</string>
-    <string name="old_block">Android 8 va 9 «VPNsiz ulanishlarni bloklash» yoqilganini ilovalarga bildirmaydi. Shuning uchun ilova VPN to‘xtaganda saytlar yopiq qolishini bila olmaydi. Android sozlamalarini ochib, o‘zingiz qarang.</string>
+    <string name="old_block">Android 8 va 9 “VPNsiz ulanishlarni bloklash” yoqilgan-yoqilmaganini ilovalarga bildirmaydi. Shuning uchun ilova VPN to‘xtaganda saytlar yopiq qolish-qolmasligini bila olmaydi. Android sozlamalarini ochib, o‘zingiz qarang.</string>
 </resources>

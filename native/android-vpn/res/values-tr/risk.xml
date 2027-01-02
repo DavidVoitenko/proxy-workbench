@@ -18,11 +18,11 @@
     <string name="risk_own">Kendi sunucunuz</string>
     <string name="risk_own_sees">Sunucunun trafiğinin nereye gittiğini barındırma şirketi görür ve genellikle kimin ödeme yaptığını bilir. Tanımadığınız kişiler görmez.</string>
     <string name="risk_own_good">Hesaplar, e-posta ve günlük işler. Banka, sunucu adresinden erişimi engelleyebilir.</string>
-    <string name="risk_own_never">Tanımadığınız kişilerle paylaşmayın: yaptıkları her şey sizin yapmışsınız gibi görünür</string>
+    <string name="risk_own_never">Tanımadığınız kişilerle paylaşmak: yaptıkları her şey siz yapmışsınız gibi görünür</string>
     <string name="risk_none">Sunucusuz</string>
     <string name="risk_none_sees">Her zamanki gibi internet sağlayıcınız.</string>
     <string name="risk_none_good">Bankanız da dahil, normal internette yaptığınız her şey</string>
-    <string name="risk_none_never">Adresinizi gizlemek için uygun değil: siteler adresinizi görür</string>
+    <string name="risk_none_never">Adresinizi gizlemek: siteler adresinizi görür</string>
     <string name="risk_sees">Kim görür</string>
     <string name="risk_good">Şunlar için uygun</string>
     <string name="risk_never">Şunlar için uygun değil</string>
@@ -47,7 +47,7 @@
     <string name="risk_after_note">Site adresi doğruysa ve tarayıcı “Güvenli değil” diye işaretlemediyse ya da sizi uyarmadıysa parolayı büyük olasılıkla kimse görmemiştir. Yine de parolanızı değiştirmeniz iyi olur.</string>
     <string name="risk_rules">Sizin sorumluluğunuzda olanlar</string>
     <string name="risk_rules_law">VPN ve proxy kullanımıyla ilgili yasalar ülkeden ülkeye değişir. Kendi ülkenizdeki yasaları öğrenin: uygulamayı nasıl kullandığınızdan siz sorumlusunuz.</string>
-    <string name="risk_rules_fair">Başkalarının sunucuları üzerinden saldırı, istenmeyen ileti, izinsiz erişim veya çok büyük indirmeler yapmayın. Bu sunucuları başkaları da kullanıyor.</string>
+    <string name="risk_rules_fair">Başkalarının sunucuları üzerinden saldırı, spam, izinsiz erişim veya çok büyük indirmeler yapmayın. Bu sunucuları başkaları da kullanıyor.</string>
     <string name="risk_rules_licence">Lisansında belirtildiği gibi uygulama ücretsizdir ve garanti sunmaz. Bu sayfa hukuki danışmanlık değildir.</string>
     <string name="risk_terms">Kullanım koşulları</string>
     <string name="risk_copied">Ücretsiz proxy’leri tanımadığınız kişiler işletir: bunlar üzerinden parola girmeyin.</string>

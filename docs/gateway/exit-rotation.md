@@ -16,10 +16,10 @@ Open **Rotating Gateway → Change the exit automatically**.
 2. Choose the reasons: a refusal of the site, a connection error, or every N seconds.
 3. List the sites. An empty field means every site.
 4. Set the pause: how long a site does not get the same exit again.
-5. Choose the order of proxies: free, your own, paid. The next group is used only when the previous one did not help.
+5. Choose the order of proxies from the list: **My own**, **My own → Free**, **My own → Paid**, **Free**, **Free → My own**, **Free → My own → Paid**, or **Paid**. The next group is used only when the previous one did not help.
 6. Press **Save settings**. They are kept after a restart.
 
-**Change now** drops the current exit and closes the open connections, because a browser keeps using its old tunnel. The counters below show changes, refusals and connections of each group. They never show sites or addresses.
+**Change now** drops the current exit and closes the open connections, because a browser keeps using its old tunnel. The counters below show total changes, total refusals, how many exits are resting now, connections of each group, and today's paid usage when a paid limit is active. They never show sites or addresses. (Per-group refusal counts are returned only in the gateway's JSON status, not on this line.)
 
 ### Your own and paid proxies
 
@@ -27,7 +27,7 @@ Own proxies come from **My proxies** and from the servers you added on the **Int
 
 When you choose only your own proxies and none can be used now, the gateway refuses the connection. It never takes a free proxy instead.
 
-For paid proxies, fill in the **Provider** field in **My proxies**, then tick the paid providers here. Paid proxies need a daily limit in megabytes or connections. The day starts at 00:00 UTC, and the count survives a restart.
+For paid proxies, fill in the **Provider** field in **My proxies**. Then choose an order that includes **Paid** under **Order of proxies**: the paid provider checkboxes and daily-limit fields appear only then. Tick the paid providers and set a daily limit in megabytes or connections. The day starts at 00:00 UTC, and the count survives a restart.
 
 An own proxy is left out when it has expired, its password cannot be read now or it has a traffic limit of its own, which this port cannot count. If you open the encrypted file later, its proxies join by themselves in a few seconds.
 
@@ -35,7 +35,7 @@ When the gateway is shared with your home network, the other devices use these p
 
 ### Mobile proxy
 
-Under **Mobile proxy: link that changes the address** choose your proxy and paste the provider's link. After a refusal the app calls the link and waits until sites really see another address. **Get a new address** does the same at once. The link works like a password: it is stored in `rotation-links.json` in your data folder, readable only by you, and is not shown again.
+Under **Mobile proxy: link that changes the address**, choose your proxy in **My proxy** (only proxies from **My proxies** are listed here, not servers added on the **Internet** page), paste the provider's link into **Link from the provider**, adjust **Pause between requests, seconds** (60 by default), and press **Save the link**. An `http://` link travels unencrypted, so the app asks you to confirm before saving. After a refusal the app calls the link and checks that sites really see another address. Saved proxies appear below with **Get a new address**, which does the same at once, and **Delete**. The link works like a password: it is stored in `rotation-links.json` in your data folder, readable only by you, and is not shown again.
 
 ## From the command line
 

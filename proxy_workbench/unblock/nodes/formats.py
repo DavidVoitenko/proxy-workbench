@@ -14,7 +14,7 @@ import re
 from urllib.parse import urlsplit
 import zlib
 
-from . import links, modern
+from . import links, modern, openvpn
 from .model import MAX_NODES, Node, UnblockError, host, port, unique
 from .options import certificate_pin, seconds
 from .proxy_lines import Plain, Skip, plain, split_plain        # noqa: F401  (part of what this module offers)
@@ -25,7 +25,7 @@ MAX_LINES = 400_000
 #: Entries read from one text, good or bad. A hostile list ends here and not after minutes.
 MAX_ENTRIES = 50_000
 #: Values of `Parsed.kind`. `base64` is an encoded list of links.
-KINDS = ('links', 'base64', 'clash', 'sing-box', 'xray', 'sip008', 'wireguard', 'amneziawg', 'amnezia')
+KINDS = ('links', 'base64', 'clash', 'sing-box', 'xray', 'sip008', 'wireguard', 'amneziawg', 'amnezia', 'openvpn')
 _SCHEMES = '|'.join(re.escape(scheme) for scheme in links.SCHEMES if not scheme.startswith('http'))
 _LINK = re.compile(rf'(?<![A-Za-z0-9+.-])(?:{_SCHEMES})://', re.I)
 #: Links of other applications that carry the address of a subscription.
@@ -70,6 +70,9 @@ class _Found:
         for node in nodes:
             if self.source == 'public' and node.kind == 'ssh' and {'private-key', 'host-key'} & node.options.keys():
                 self.skip(line, 'unsupported_key_file')     # Only the core can check a key, and a bad one stops it.
+                continue
+            if self.source == 'public' and node.kind == 'openvpn':      # It holds the key of a person. A list has none to give.
+                self.skip(line, 'unsupported_type')
                 continue
             if node.key in self._keys:
                 self.skip(line, 'duplicate')
@@ -119,6 +122,8 @@ def _read(text, found, depth):
     head = text.lstrip()
     if re.search(r'^[ \t]*\[(?:Interface|Peer)\][ \t]*$', text, re.M | re.I) and head[:1] != '{':
         return _read_conf(text, found)
+    if head[:1] not in ('{', '[') and openvpn.looks(text):
+        return _read_openvpn(text, found)
     if head[:1] in ('{', '['):
         try:
             value = _json(head)
@@ -523,6 +528,8 @@ def _clash(item, names):
     for name, stash in (('up', 'up-speed'), ('down', 'down-speed'), ('protocol', 'obfs-protocol')):
         if kind == 'hysteria' and o.get(stash):     # Files of Stash. The core also takes these names first.
             o[name] = o[stash]
+    if kind == 'sudoku':
+        modern.sudoku_fields(o)
     return links.make(o, _name(o.get('name')))
 
 
@@ -852,6 +859,16 @@ def _xray_query(o, stream):
     return q
 
 
+# --- OpenVPN ----------------------------------------------------------------
+
+def _read_openvpn(text, found, name=''):
+    """One client file. A file that wants a name and a password is opened as a file, where there is a place for them."""
+    found.kind = found.kind or 'openvpn'
+    if found.source == 'public':            # A list of strangers holds no certificate of ours.
+        return found.skip(None, 'unsupported_type')
+    found.add(None, lambda: openvpn.build(openvpn.read(text), name, source=found.source))
+
+
 # --- WireGuard and Amnezia --------------------------------------------------
 
 def _read_conf(text, found):
@@ -926,7 +943,9 @@ def _read_containers(value, found):
                 _read_conf(config['config'], found)
             elif 'outbounds' in config:
                 _read_json(config, found)
-            else:                           # OpenVPN and IKEv2 have no place in the core.
+            elif openvpn.looks(str(config.get('config'))) and not {'cloak', 'shadowsocks'} & container.keys():
+                _read_openvpn(config['config'], found)
+            else:                           # IKEv2 has no place in the core. OpenVPN inside Cloak needs a program of its own.
                 found.skip(None, 'unsupported_type')
             for index in range(before, len(found.nodes)):
                 node, title = found.nodes[index], _name(value.get('description'), str(container.get('container'))[8:])

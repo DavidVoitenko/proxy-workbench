@@ -396,7 +396,7 @@ _UNSAFE_ADVICE = re.compile(
     r'|\b(?:switch|change|rotate|swap|pick|use)\s+(?:to\s+)?(?:another|a\s+different|a\s+new|the)?\s*(?:ip|ips|proxy|proxies|exit\s+node|exit\s+region|identity|user-?agent)\b'
     r'|\b(?:spoof|fake|forge|randomize)\s+(?:headers?|fingerprint|user-?agent|identity)\b'
     r'|\b(?:solve|auto-?solve|skip)\s+(?:the\s+)?captcha\b'
-    r'|обойти|обход\w*'
+    r'|обойти|(?<!без )обход\w*'
     r'|смени(?:те|ть)?\s+(?:ip|айпи|прокси|адрес\s+выхода|выходной\s+узел|идентичност\w*|заголовк\w*|user-?agent)'
     r'|переключ\w+\s+на\s+(?:другой\s+)?(?:ip|айпи|прокси|выход\w*)'
     r'|друго(?:й|го|му)\s+(?:ip|айпи|прокси|выходн\w+)'

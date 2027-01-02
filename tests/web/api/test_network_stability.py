@@ -15,6 +15,7 @@ from unittest.mock import patch
 import httpx
 
 from proxy_workbench import __main__
+from proxy_workbench.base import local_network
 from proxy_workbench.web.api import server as api, v1 as apiv1
 from proxy_workbench.base.storage import db
 from proxy_workbench.proxies.jobs import runner as jobrunner
@@ -177,6 +178,27 @@ class NetworkStability(unittest.TestCase):
         self.assertNotIn('target_status', detail)
         self.assertEqual(dict(self.conn.execute('SELECT proxy,payload FROM results')), before)
         self.assertEqual(publication.read_bytes(), pointer)
+
+    def scan_without_network(self, addresses):
+        add_candidate(self.conn, A)
+        self.conn.commit()
+        path = self.home / 'progress.json'
+        with (patch.object(p.asyncio, 'open_connection', side_effect=OSError(errno.ENETUNREACH, 'unreachable')),
+              patch.object(local_network, 'route_addresses', return_value=addresses),
+              redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO())):
+            __main__.main(['scan', '--data', str(self.home), '--url', 'https://service.invalid/ok',
+                           '--prefilter', '1', '--rate', '0', '--progress-file', str(path)])
+        return json.loads(path.read_bytes()), self.conn.execute('SELECT count(*) FROM observations').fetchone()[0]
+
+    def test_switched_off_wifi_is_no_verdict_about_the_proxies(self):
+        state, observed = self.scan_without_network(())
+        self.assertEqual((state['stop_reason'], observed), ('LOCAL_NETWORK_UNAVAILABLE', 0))
+
+    def test_an_address_without_a_route_on_a_working_network_stays_unreachable(self):
+        # An IPv6 proxy on a network with IPv4 only, for example.
+        state, observed = self.scan_without_network(('192.168.1.5',))
+        self.assertNotEqual(state.get('stop_reason'), 'LOCAL_NETWORK_UNAVAILABLE')
+        self.assertEqual(observed, 1)
 
     def test_tcp_prefilter_detects_disconnected_network_before_http(self):
         add_candidate(self.conn, A)

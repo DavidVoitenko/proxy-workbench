@@ -131,8 +131,7 @@ class ProfileOperationsMixin:
             rows = []
         finally:
             _close(conn)
-        return {'items': self._guard_objects(rows, call, 'id', 'profiles'),
-                'stream_id': 'profiles', 'next_seq': None}
+        return self._paged(call, self._guard_objects(rows, call, 'id', 'profiles'), 'profiles')
 
     def _op_profiles_get(self, call):
         """One profile version, or its head when the caller does not name one.
@@ -151,6 +150,8 @@ class ProfileOperationsMixin:
         except profiles_module.ProfileError as exc:
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': wanted},
                                  action=str(exc)) from None
+        except ValueError:
+            raise apiv1.field_error('id', 'profile revision must be an integer') from None
         finally:
             _close(conn)
         item = dict(id=record.ref.profile_id, profile_id=record.ref.profile_id,
@@ -164,9 +165,18 @@ class ProfileOperationsMixin:
         return guarded[0]
 
     def _op_profiles_presets(self, call):
+        """The ready sets of checks, with ``targets`` and ``rule`` as ``POST /v1/profiles`` takes them."""
         from proxy_workbench.proxies.checks import service_catalog as servicecatalog
-        items = [dict(item) for item in servicecatalog.list_sets()] \
-            if hasattr(servicecatalog, 'list_sets') else []
+        items = []
+        for item in servicecatalog.load_catalog().service_sets:
+            preset = {'id': item.set_id, 'version': item.version, 'name': tr(item.title_ru, item.title_en),
+                      'description': tr(item.description_ru, item.description_en),
+                      'targets': [{'id': name, 'kind': kind} for kind in ('required', 'optional')
+                                  for name in getattr(item, kind)],
+                      'rule': {'at_least': 'at_least_k', 'none': 'all'}.get(item.combination, item.combination)}
+            if item.combination == 'at_least':
+                preset['k'] = item.min_passes
+            items.append(preset)
         return {'items': items, 'stream_id': 'presets', 'next_seq': None}
 
     def _op_profiles_validate(self, call):

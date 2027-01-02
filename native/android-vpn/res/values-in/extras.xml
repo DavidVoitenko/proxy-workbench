@@ -25,7 +25,7 @@
     <string name="calls_vain">Tidak ada server yang cocok dari hasil pemeriksaan.</string>
     <string name="calls_find">Cari server untuk panggilan</string>
     <string name="must_title">Situs yang harus terbuka</string>
-    <string name="must_lead">Maksimal 4 situs. Kami hanya terhubung lewat server yang dapat membuka semuanya.</string>
+    <string name="must_lead">Maksimal 4 situs. Aplikasi hanya terhubung lewat server yang dapat membuka semuanya.</string>
     <string name="must_find">Cari server yang dapat membukanya</string>
     <string name="must_many">Maksimal 4 situs</string>
     <string name="must_opens">Diperiksa, dapat dibuka: %1$s</string>

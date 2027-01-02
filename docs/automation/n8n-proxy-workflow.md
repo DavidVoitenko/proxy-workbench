@@ -17,7 +17,7 @@ If you want to start Proxy Workbench checks and read fresh results from n8n, see
 
 ## Three steps
 
-1. Start Proxy Workbench and open a [private listener](../proxies/personal.md) or the local gateway. The workflow expects `127.0.0.1:8899`.
+1. Start Proxy Workbench and open a [private listener](../proxies/personal.md) or the local gateway. The workflow starts with `127.0.0.1:8899` (if your listener displays another port, you will enter it in step 3).
 2. In n8n, open **Workflows**, click the menu button and choose **Import from File**. Select `docs/automation/n8n-proxy-workflow.json`. It imports inactive, and execution history is off, so responses stay out of n8n logs.
 3. Open the **Settings** node. Replace `https://example.org/` with a page you are allowed to read, change `gatewayPort` if your listener uses another port, and click **Execute workflow**.
 
@@ -33,7 +33,7 @@ The page address and the port live only in **Settings**. The two HTTP Request no
 | Gateway has proxies | Continues only when `available` is greater than zero |
 | Stop: no proxies | Ends the run with an error when the pool is empty |
 | Fetch page via proxy | Sends one `GET` through `http://127.0.0.1:<gatewayPort>` with TLS checks enabled, redirects off and retries off |
-| Response is 2xx | Splits successful `2xx` replies from errors or refusals |
+| Response is 2xx | Splits successful `2xx` replies from redirects, errors, or refusals |
 | Page fetched | End of a successful run. The page is in this node's output |
 | Stop: refused or failed | Ends the run with an error that names the status code |
 
@@ -44,7 +44,8 @@ A red node is the intended result of a refusal. Do not repeat the run until you 
 - **Stop: no proxies**: the gateway answered, but its pool has no working proxies. Check the pool in Proxy Workbench.
 - **Check gateway status** shows a connection error: the gateway is not running on that port, or n8n runs in Docker (see below).
 - Invalid `pageUrl` or `gatewayPort` (or status `unknown`): fix the values in **Settings** and run again.
-- `407`: check the gateway password or use a passwordless local listener.
+- `407`: the gateway requires a password, and this workflow has no password field. **Check gateway status** itself fails with `407` before the page is requested. Switch to a passwordless local listener.
+- `301`, `302` or other `3xx`: redirects are turned off, so the workflow stops at **Stop: refused or failed**. Update `pageUrl` in **Settings** to the final allowed address if needed.
 - `403` or `429`: stop the workflow and do not switch addresses to bypass a refusal.
 - `502`: check that the gateway pool still has working proxies.
 

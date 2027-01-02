@@ -75,12 +75,12 @@
     <string name="health_msg_conn_no_data">La VPN está activada, pero ahora no transmite datos.</string>
     <string name="health_msg_conn_failed">No se pudo establecer la última conexión.</string>
     <string name="health_msg_conn_off">Ahora no hay conexión.</string>
-    <string name="health_msg_battery_ok">Los ajustes de batería permiten mantener la VPN activada.</string>
+    <string name="health_msg_battery_ok">La optimización de batería de Android está desactivada para esta aplicación. Su teléfono puede tener otros límites.</string>
     <string name="health_msg_battery_optimized">Android podría detener la VPN para ahorrar batería.</string>
     <string name="health_msg_battery_power_save">El ahorro de batería está activado y podría pausar la VPN.</string>
     <string name="health_msg_battery_data_saver">Los límites de datos en segundo plano podrían detener la VPN.</string>
     <string name="health_msg_notif_ok">Las notificaciones están activadas.</string>
-    <string name="health_msg_notif_off">Las notificaciones están desactivadas; podría no enterarse si se detiene la VPN.</string>
+    <string name="health_msg_notif_off">Algunas notificaciones están desactivadas. Podría perderse un cambio en el estado de la VPN.</string>
     <string name="health_msg_space_unknown">No se pudo comprobar el espacio libre.</string>
     <string name="health_msg_space_critical">Queda muy poco espacio libre (%1$s).</string>
     <string name="health_msg_space_low">Queda poco espacio libre (%1$s).</string>
@@ -90,7 +90,7 @@
     <string name="health_msg_update_auto_off">La comprobación automática de actualizaciones está desactivada.</string>
     <string name="health_msg_update_ok">No se conoce ninguna versión más reciente.</string>
     <string name="health_source_from">Origen: %1$s.</string>
-    <string name="health_source_custom">tu propia dirección</string>
+    <string name="health_source_custom">su propia dirección</string>
     <string name="health_source_mirror">espejo</string>
     <string name="health_msg_crash_none">No se han registrado fallos recientes.</string>
     <string name="health_msg_crash_recorded">Se ha registrado un fallo reciente en este teléfono.</string>

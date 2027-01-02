@@ -29,9 +29,9 @@ proxy-workbench chat-proxy whatsapp --host 192.168.40.2 --confirm
 proxy-workbench chat-proxy signal --host 192.168.40.3 --domain relay.example.org --confirm
 ```
 
-1. Check the address, ports, destinations and image digest. Type `yes` to pull the image from Docker Hub and start the container. Any other answer cancels.
+1. Check the address, ports, destinations and image digest. Type `yes` to pull the image from Docker Hub and start the container. Any other answer cancels. Interactive `--confirm` requires a terminal (`stdin` and `stdout`) and cannot be combined with `--json` (otherwise it returns `plan_id_required`). On non-Linux systems it stops with `linux_docker_required` before prompting.
 2. Save the printed removal command. Scan the QR or open the link on your phone. Confirm the settings in the app. The link and QR reveal the server address. Opening a WhatsApp link can send that address to `wa.me`. Share privately.
-3. Check that messages arrive. The command waits for WhatsApp's Docker health check or verifies the Signal TLS certificate at the local address. Neither check proves the phone can reach the server.
+3. Check that messages arrive. The command waits up to 60 seconds for WhatsApp's Docker health check or verifies the Signal TLS certificate at the local address. Neither check proves the phone can reach the server.
 
 For scripts, get the plan with `--json`, review it and repeat with `--json --confirm PLAN_ID`. Substitute the full `plan_id`. The output includes `container`, `link` and `qr_svg`. Keep it out of shared logs.
 
@@ -174,8 +174,10 @@ Disable the proxy on the phone when finished.
   out. `startup_failed` indicates an early exit. Check the host's network,
   DNS and Docker configuration. To observe startup, start without
   `--output` and use `status`.
-- `guide_not_written` can mean the file already exists or its directory
-  is unavailable. Use a new local filename ending in `.html` or `.txt`.
+- `guide_format_required` means the output filename does not end in `.html`
+  or `.txt`. `guide_not_written` can mean the file already exists, its
+  directory is unavailable, or the path uses `..`, a network path or a symlink
+  in a parent directory. Use a new local filename ending in `.html` or `.txt`.
   Workbench never replaces a file. If startup or file creation fails after
   `start` creates a container, it tries to remove that new container.
   Running `guide` separately leaves the service in place even on failure.

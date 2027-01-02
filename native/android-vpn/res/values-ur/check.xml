@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="check_title">رفتار اور پتہ</string>
-    <string name="check_first">پہلے کنیکٹ کریں۔ پھر ایک بار ٹیپ کرنے سے رفتار، ویب سائٹس کو آپ کا پتہ کیسا دکھتا ہے، اور VPN سے باہر جانے والی چیزیں پتا چلیں گی۔</string>
+    <string name="check_first">پہلے کنیکٹ کریں۔ پھر ایک بار ٹیپ کرنے سے رفتار معلوم ہوگی، یہ پتا چلے گا کہ ویب سائٹس کو آپ کا پتہ کیسا دکھتا ہے، اور آیا کچھ VPN سے باہر جا رہا ہے۔</string>
     <string name="check_start">جانچیں</string>
     <string name="check_stop">روکیں</string>
     <string name="check_other">دوسرا سرور</string>
@@ -32,13 +32,13 @@
     <string name="check_speed_unknown_more">جانچ کی فائلیں نہیں کھلیں۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔</string>
     <string name="check_clean">پتے کی حالت</string>
     <string name="check_clean_clean">صاف</string>
-    <string name="check_clean_clean_more">عام پتے جیسا لگتا ہے۔ ویب سائٹس کو آپ کو آنے دینا چاہیے۔</string>
+    <string name="check_clean_clean_more">عام پتے جیسا لگتا ہے۔ ویب سائٹس کو بغیر کسی سوال کے آپ کو داخل ہونے دینا چاہیے۔</string>
     <string name="check_clean_quiet">کوئی مسئلہ نہیں</string>
     <string name="check_clean_quiet_more">یہ بلیک لسٹ میں نہیں اور کوئی اسے VPN نہیں کہتا۔</string>
     <string name="check_clean_seen">VPN جیسا لگتا ہے</string>
-    <string name="check_clean_seen_more">ChatGPT اور دکانیں آپ سے روبوٹ نہ ہونے کا ثبوت مانگ سکتی ہیں۔</string>
+    <string name="check_clean_seen_more">ChatGPT اور آن لائن اسٹورز آپ سے روبوٹ نہ ہونے کا ثبوت مانگ سکتے ہیں۔</string>
     <string name="check_clean_listed">بلیک لسٹ میں</string>
-    <string name="check_clean_listed_more">کچھ ویب سائٹس آپ کو آنے نہیں دیں گی۔</string>
+    <string name="check_clean_listed_more">کچھ ویب سائٹس شاید آپ کو داخل نہ ہونے دیں۔</string>
     <string name="check_clean_unknown_more">سروسز نے جواب نہیں دیا یا ان کی باتیں مختلف ہیں۔ بعد میں دوبارہ کوشش کریں۔</string>
     <string name="check_clean_own">یہ آپ کا اپنا پتہ ہے</string>
     <string name="check_clean_own_more">ویب سائٹس آپ کے فون کا اپنا پتہ دیکھتی ہیں۔ چھپانے کے لیے سرور منتخب کریں۔</string>
@@ -68,7 +68,7 @@
     <string name="check_known_no">نہیں</string>
     <string name="check_tor">Tor نیٹ ورک</string>
     <string name="check_lists">بلیک لسٹس</string>
-    <string name="check_lists_of">%1$s میں سے %2$s</string>
+    <string name="check_lists_of">%2$s میں سے %1$s</string>
     <string name="check_yes">ہاں</string>
     <string name="check_no">نہیں</string>
     <string name="check_address">آپ کا اصل پتہ</string>

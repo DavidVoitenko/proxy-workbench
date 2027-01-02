@@ -361,6 +361,13 @@ class SavedTests(Case):
             self.assertEqual(row['state'], 'done', row)
             self.assertEqual(made.call_args.args[0].public_key, key)
             self.assertNotIn(key, json.dumps(self.ok('state')))
+            # The server behind it changes, and back to an ordinary SOCKS server. The page then sends no number.
+            self.ok('add', text=link('One'))
+            one, = (item['id'] for item in self.ok('state')['nodes'] if item['name'] == 'One')
+            self.assertEqual(self.job('tunnel.start', domain='t.example.org', kind='node', id=one)['state'], 'done')
+            row = self.job('tunnel.start', domain='t.example.org', kind='socks')
+            self.assertEqual(row['state'], 'done', row)
+            self.assertIsNone(made.call_args.args[0].upstream)
             # The key belongs to its domain and is not tried on another one.
             self.assertEqual(self.job('tunnel.start', domain='other.example.org')['code'], 'invalid_request')
 

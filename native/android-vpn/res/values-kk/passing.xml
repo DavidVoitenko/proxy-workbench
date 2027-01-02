@@ -21,6 +21,6 @@
     <string name="apps_system">Жүйелік қолданбаларды көрсету</string>
     <string name="apps_system_hint">Телефонның өз белгішесі жоқ бөліктері</string>
     <string name="apps_none_more">Жұмыс профилі мен екінші кеңістіктегі қолданбалардың өз VPN баптауы бар, сондықтан олар бұл тізімде жоқ.</string>
-    <string name="home_share">VPN-ді теледидармен бөлісу</string>
-    <string name="home_share_on">VPN бөлісіліп жатыр</string>
+    <string name="home_share">VPN-ді теледидарға тарату</string>
+    <string name="home_share_on">VPN таратылуда</string>
 </resources>

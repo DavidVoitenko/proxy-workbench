@@ -156,12 +156,14 @@ class Team:
         self.sharing.set_limits(ident, limits)
 
     def _remove_invite(self, member, device):
-        invite_path = self.data / 'team' / f'{member}.{device}.txt'
+        """The name of a file that could not be deleted. Its link opens nothing any more."""
+        filename = f'team/{member}.{device}.txt'
+        invite_path = self.data / filename
         try:
             _private(invite_path)
             invite_path.unlink(missing_ok=True)
         except (UnblockError, OSError):
-            pass
+            return filename
 
     def leave(self, member, confirm):
         devices = self._devices(name(member))
@@ -177,6 +179,7 @@ class Team:
 
         closed = dict(devices=[], grant=[], api=[])
         failed = dict(devices=[], grant=[], api=[])
+        left = []
         # Revoke the actual server keys first, even when a separate store is unavailable.
         for device, ident in devices.items():
             try:
@@ -185,7 +188,8 @@ class Team:
                 failed['devices'].append(device)
             else:
                 closed['devices'].append(device)
-                self._remove_invite(member, device)
+                if kept := self._remove_invite(member, device):
+                    left.append(kept)
         if bindings is None:
             failed['bindings'] = 'unreadable'
         else:
@@ -193,7 +197,7 @@ class Team:
                 bindings.revoke(member, closed, failed)
             except (UnblockError, *_ERRORS):
                 failed['bindings'] = 'check_store'
-        return dict(ok=not any(failed.values()), member=member, closed=closed, failed=failed)
+        return dict(ok=not any(failed.values()), member=member, closed=closed, failed=failed, left=left)
 
     def serve(self, address, port, cover, confirm):
         _check(portmap.address_kind(address) == 'public' and ipaddress.ip_address(address).version == 4,

@@ -23,6 +23,9 @@ class AdvancedToolsBrowser(unittest.TestCase):
         from playwright.sync_api import expect
 
         page = self.page
+        # The finder asks once what this system can do. There is no service behind this page.
+        for name in ('unblock', 'desktop', 'tray-settings'):
+            page.route('**/api/' + name, lambda route: route.fulfill(json=dict(ok=False, code='disabled')))
         mode = page.locator('#workspace-mode')
         visible_tabs = page.locator('.nav[data-tab]:visible')
         expect(mode).to_be_visible()

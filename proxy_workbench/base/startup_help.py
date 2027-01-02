@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import errno
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -119,12 +120,28 @@ def disk_full(exc):
     return False
 
 
+def _no_room():
+    """On Windows SQLite says "unable to open" when the files beside the database find no room. So the disk itself is asked."""
+    try:
+        return shutil.disk_usage(os.environ['PROXY_WORKBENCH_DATA']).free < 2 ** 20
+    except (KeyError, OSError, ValueError):
+        return False
+
+
 def _db_error(exc):
     module = sys.modules.get('proxy_workbench.base.storage.db')
     base = getattr(module, 'DbError', None)
     if base is None or not isinstance(exc, base):
         return None
     return exc if getattr(exc, 'code', None) != _DB_VALIDATION else None
+
+
+def _unopened(exc):
+    """The database did not open, and no better reason is known."""
+    if isinstance(exc, sqlite3.OperationalError) or type(exc) is sqlite3.DatabaseError:
+        return True
+    module = sys.modules.get('proxy_workbench.base.storage.db')
+    return _db_error(exc) is not None and not isinstance(exc, (module.DbVersionError, module.DbForeignError))
 
 
 def classify(exc):
@@ -137,7 +154,8 @@ def classify(exc):
                       tr(f'Не найден обязательный компонент {name}.', f'Required component {name} is missing.'),
                       tr('Переустановите программу в этом окружении.',
                          'Reinstall the application in this environment.'))
-    if (isinstance(exc, (OSError, sqlite3.Error)) or _db_error(exc) is not None) and disk_full(exc):
+    if ((isinstance(exc, (OSError, sqlite3.Error)) or _db_error(exc) is not None) and disk_full(exc)
+            or _unopened(exc) and _no_room()):
         return Advice('STARTUP_DISK_FULL',
                       tr('На диске с данными программы закончилось место.',
                          'The disk with the application data is full.'),

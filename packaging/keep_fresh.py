@@ -28,6 +28,7 @@ SAMPLE = 300
 MIN_ALIVE = 20
 PASS_SECONDS = 90
 WAIT_SECONDS = 60
+HONEST_SECONDS = 45
 
 
 def check_snapshot(directory: Path, *, previous_full=False) -> dict[str, int]:
@@ -97,9 +98,9 @@ def candidates(directory: Path, now: int) -> list[servers.Measured]:
     unique = {}
     for row in ranked:
         unique.setdefault(quality.endpoint_id(row.node), row)
-        if len(unique) == SAMPLE:
-            break
-    return list(unique.values())
+    rows, turns = list(unique.values()), servers.fresh_turns
+    # Otherwise the owner with the most servers would fill all places behind the short list.
+    return turns.alternate(rows, turns.Shares(turns.owners(rows)))[:SAMPLE]
 
 
 def recheck(engine, sample, *, runner, sleeper):
@@ -115,6 +116,8 @@ def recheck(engine, sample, *, runner, sleeper):
         first, engine, run_engine_fn=servers.run_engine, wait_seconds=WAIT_SECONDS,
         recheck_budget=PASS_SECONDS, speed_budget=0, batch_size=SAMPLE, runner=runner, sleeper=sleeper,
     )
+    false, _ = servers.fresh_honest.look(engine, [row.node for row in confirmed], budget=HONEST_SECONDS, runner=runner)
+    confirmed, _ = servers.fresh_honest.without(confirmed, false, quality.canonical_host)
     verified, _ = quality.dedupe_measured(confirmed, servers.rank_key)
     return verified
 

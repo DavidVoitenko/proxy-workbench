@@ -2,12 +2,12 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="beside_title">Condividi la VPN</string>
-    <string name="beside_lead">Usa la VPN di questo telefono su una TV, una console, un altro telefono, un tablet o un computer, sulla stessa rete Wi-Fi o tramite il punto di accesso del telefono.</string>
+    <string name="beside_lead">Usa la VPN di questo telefono su una TV, una console, un altro telefono, un tablet o un computer, sulla stessa rete Wi-Fi o tramite l’hotspot del telefono.</string>
     <string name="beside_android_tv">Android TV o TV box</string>
     <string name="beside_android_tv_hint">Meglio: installa l’app direttamente sulla TV</string>
     <string name="beside_need_vpn">La VPN non è ancora connessa. Connettiti prima di condividerla.</string>
     <string name="beside_vpn_starting">La VPN si sta ancora connettendo. Attendi.</string>
-    <string name="beside_need_server">Per condividerla serve un server attivo. La modalità senza server non è disponibile.</string>
+    <string name="beside_need_server">Per condividerla serve un server attivo. Nella modalità senza server la condivisione non è disponibile.</string>
     <string name="beside_no_wifi">Attiva il Wi-Fi o l’hotspot del telefono per collegare i dispositivi vicini.</string>
     <string name="beside_open_network">Apri le impostazioni di rete</string>
     <string name="beside_ready_hint">Possono connettersi solo i dispositivi autorizzati. La condivisione si disattiva se cade la VPN o il Wi-Fi.</string>
@@ -24,7 +24,7 @@
     <string name="beside_step_two">Imposta il proxy manualmente.</string>
     <string name="beside_step_three">Inserisci l’indirizzo e la porta qui sopra. Lascia vuoti nome utente e password.</string>
     <string name="beside_ask_device">Nuovo dispositivo %1$s. È tuo?</string>
-    <string name="beside_allow">Sì</string>
+    <string name="beside_allow">Sì, consenti</string>
     <string name="beside_deny">No</string>
     <string name="beside_allowed_title">Dispositivi autorizzati</string>
     <string name="beside_allowed_empty">Nessun dispositivo autorizzato in questa sessione.</string>
@@ -34,7 +34,7 @@
     <string name="beside_honest_off">Quando interrompi la condivisione, disattiva il proxy sull’altro dispositivo per ripristinare la connessione alla rete.</string>
     <string name="beside_note_on">Condivisione %1$s:%2$s</string>
     <string name="beside_note_ask">Nuovo dispositivo %1$s</string>
-    <string name="beside_short_off">Spenta</string>
+    <string name="beside_short_off">Disattivata</string>
     <string name="beside_short_starting">Avvio…</string>
     <string name="beside_short_on">Attiva · %1$s</string>
     <string name="beside_short_ask">Nuovo dispositivo</string>

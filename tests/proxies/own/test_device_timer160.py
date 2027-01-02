@@ -123,6 +123,20 @@ class DeviceFile(unittest.TestCase):
         self.api('check', 400, ids=self.ids, target=recovery.SITE)
         self.assertEqual(len(self.calls), 1)
 
+    def test_an_unreadable_record_of_another_plan_does_not_stop_a_new_timer(self):
+        self.api('vpn-preview', action='revoke', id=self.grant['id'], confirm=True)
+        self.schedule.action({'action': 'run-due'})
+        with self.desk._db['file'] as conn:
+            conn.execute('INSERT INTO private_schedule_plans VALUES(?, ?)', (b'\x01' * 32, 'from a newer version'))
+        data = self.api('list')
+        grant = self.api('vpn-preview', action='issue', confirm=True, format='links', minutes=60,
+                         selection=fixture._selection(data['items']),
+                         include_credentials=False, confirm_credentials=False)['grant']
+        envelope = dict(devices.scope(grant), action='exit-schedule-start', confirm=True,
+                        spec=data['profiles'][0]['spec'],
+                        plan=dict(storage='file', interval_min=10, profile_id=self.profile, device_only=True))
+        self.assertIn(self.api('vpn-preview', **envelope)['created'], self.schedule.plans)
+
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome opt-in')
 class TimerBrowser(unittest.TestCase):

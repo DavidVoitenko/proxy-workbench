@@ -19,7 +19,7 @@
     <string name="face_download">Descarga</string>
     <string name="face_upload">Subida</string>
     <string name="face_exit">Para los sitios, su ubicación es %1$s</string>
-    <string name="face_home_weak">Señal débil. Reconectando</string>
+    <string name="face_home_weak">Conexión débil, reconectando</string>
     <string name="face_home_stopped">Aún sin conexión</string>
     <string name="face_home_own">Mis servidores</string>
     <string name="face_cut">La red corta las descargas largas.</string>
@@ -89,5 +89,5 @@
     <string name="face_how_numbers">Qué significan los números</string>
     <string name="face_how_numbers_text">Primero, la aplicación consulta servidores que indican ese país. Si ninguno funciona, prueba otros que no indican país, hasta 200 cada vez. Por eso el número no indica cuántos servidores hay en el país.</string>
     <string name="face_how_empty">Por qué puede no haber servidores en un país</string>
-    <string name="face_how_empty_text">Los servidores gratuitos aparecen y desaparecen cada hora, y nadie publica algunos países. Pruebe con un país cercano o vuelva a intentarlo más tarde.</string>
+    <string name="face_how_empty_text">Los servidores gratuitos aparecen y desaparecen cada hora, y en algunos países nadie publica ninguno. Pruebe con un país cercano o vuelva a intentarlo más tarde.</string>
 </resources>

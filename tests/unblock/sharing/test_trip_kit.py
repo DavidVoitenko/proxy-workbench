@@ -403,6 +403,13 @@ class TripKitTests(unittest.TestCase):
         with self.assertRaises(UnblockError) as ctx:
             trip_kit.verify_kit(dest, clock=lambda: NOW)
         self.assertEqual(ctx.exception.code, 'invalid_kit')
+
+        # 6. A .pwopen file of which only the first bytes are left
+        pwopen_path.write_bytes(pwopen_bytes[:5])
+        _resign_sums_and_manifest(dest)
+        with self.assertRaises(UnblockError) as ctx:
+            trip_kit.verify_kit(dest, clock=lambda: NOW)
+        self.assertEqual(ctx.exception.code, 'bundle_damaged')
         pwopen_path.write_bytes(pwopen_bytes)
         (dest / trip_kit.MANIFEST).write_bytes(orig_manifest)
         (dest / trip_kit.SUMS).write_bytes(orig_sums)

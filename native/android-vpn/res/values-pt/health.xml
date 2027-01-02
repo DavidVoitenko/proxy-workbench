@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="health_title">Está tudo certo</string>
+    <string name="health_title">Está tudo certo?</string>
     <string name="health_lead">Com um toque, o aplicativo verifica o celular, a rede e o próprio aplicativo e mostra o que corrigir primeiro.</string>
     <string name="health_support_hint">Verificar o celular, a rede e o aplicativo</string>
     <string name="health_run">Verificar</string>
@@ -46,7 +46,7 @@
     <string name="health_msg_other_vpn_ok">Nenhuma outra VPN está ativada.</string>
     <string name="health_msg_other_vpn_active">Outra VPN está ativada e impede o funcionamento deste aplicativo.</string>
     <string name="health_msg_perm_ok">O Android permite que este aplicativo use uma VPN.</string>
-    <string name="health_msg_perm_locked">O Android bloqueia a VPN, muitas vezes porque outra VPN está definida como sempre ativada.</string>
+    <string name="health_msg_perm_locked">O Android bloqueia a VPN, muitas vezes porque outra VPN está definida como sempre ativa.</string>
     <string name="health_msg_perm_refused">A permissão para usar a VPN não foi concedida.</string>
     <string name="health_msg_perm_other_vpn">Desative a outra VPN para verificar a permissão aqui.</string>
     <string name="health_msg_perm_not_yet">O Android pedirá a permissão quando você se conectar.</string>
@@ -61,7 +61,7 @@
     <string name="health_msg_reserve_preparing">A reserva está sendo preparada.</string>
     <string name="health_msg_reserve_empty_doubled">Ainda não há reserva. A proteção dupla não inicia a coleta automática.</string>
     <string name="health_msg_reserve_empty">Ainda não há reserva para redes bloqueadas.</string>
-    <string name="health_msg_reserve_stale">A reserva tem %1$s, mas está desatualizada há mais de uma semana.</string>
+    <string name="health_msg_reserve_stale">A reserva tem %1$s, mas tem mais de uma semana.</string>
     <string name="health_msg_reserve_ready">A reserva está pronta: %1$s.</string>
     <string name="health_msg_engine_ok">O motor inicia e responde.</string>
     <string name="health_msg_engine_failed">O motor não iniciou ou não respondeu.</string>
@@ -75,12 +75,12 @@
     <string name="health_msg_conn_no_data">A VPN está ativada, mas não transmite dados agora.</string>
     <string name="health_msg_conn_failed">A última tentativa de conexão não funcionou.</string>
     <string name="health_msg_conn_off">Sem conexão agora.</string>
-    <string name="health_msg_battery_ok">As regras de bateria permitem que a VPN continue ativada.</string>
+    <string name="health_msg_battery_ok">A otimização de bateria do Android está desativada para este aplicativo. O celular pode ter outros limites.</string>
     <string name="health_msg_battery_optimized">O Android pode parar a VPN para economizar bateria.</string>
     <string name="health_msg_battery_power_save">A economia de bateria está ativada e pode pausar a VPN.</string>
     <string name="health_msg_battery_data_saver">Os limites de dados em segundo plano podem parar a VPN.</string>
     <string name="health_msg_notif_ok">As notificações estão ativadas.</string>
-    <string name="health_msg_notif_off">As notificações estão desativadas, então você pode não perceber se a VPN parar.</string>
+    <string name="health_msg_notif_off">Algumas notificações estão desativadas. Você pode perder mudanças no estado da VPN.</string>
     <string name="health_msg_space_unknown">Não foi possível verificar o espaço livre.</string>
     <string name="health_msg_space_critical">Resta muito pouco espaço livre (%1$s).</string>
     <string name="health_msg_space_low">O espaço livre está acabando (%1$s).</string>
@@ -140,6 +140,6 @@
     <string name="health_first_crash">Veja o relatório do último erro se o aplicativo continuar fechando.</string>
     <string name="health_age_now">atualizadas recentemente</string>
     <string name="health_age_hours">atualizadas há %1$s h</string>
-    <string name="health_age_days">atualizadas há %1$s dias</string>
+    <string name="health_age_days">atualizadas há %1$s d</string>
     <string name="health_size_gb">%1$s GB</string>
 </resources>

@@ -1,1 +1,229 @@
-/* What the VPN is for, and a test call */
+/* "What for" under the country, the line about a faster server, the trial call and the apps for calls. */
+.ob-purpose-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-block: 8px;
+  padding: 10px 14px;
+  border-radius: 16px;
+}
+
+#page-unblock.ob-ready .ob-hero-text > :is(#ob-purpose-bar, #ob-faster-bar) {
+  width: 100%;
+  justify-self: stretch;
+  text-align: start;
+}
+
+/* Before a connection as wide as the country above it. */
+@media (min-width: 768px) {
+  #page-unblock #ob-tile-country:not([hidden]) + #ob-purpose-bar {
+    max-width: 480px;
+  }
+}
+
+#ob-faster-bar[hidden],
+#page-unblock.ob-simple :is(#ob-purpose-bar, #ob-faster-bar),
+#ob-hero[data-guard-asks] :is(#ob-purpose-bar, #ob-faster-bar),
+#page-unblock:not(.ob-ready) #ob-hero:is([data-phase="loading"], [data-phase="error"]) :is(#ob-purpose-bar, #ob-faster-bar) {
+  display: none !important;
+}
+
+.ob-purpose-label {
+  font-size: 1.05rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ob-purpose-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.ob-purpose-btn {
+  appearance: none;
+  border: 1px solid rgb(255 255 255 / 20%);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.25;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ob-purpose-btn[aria-checked="true"] {
+  background: rgb(59 232 162 / 20%);
+  border-color: rgb(59 232 162 / 68%);
+  font-weight: 600;
+}
+
+html[data-theme="light"] #page-unblock .ob-purpose-btn {
+  border-color: rgb(10 31 29 / 22%);
+  background: rgb(10 31 29 / 3%);
+  color: #0a1f1d;
+}
+
+html[data-theme="light"] #page-unblock .ob-purpose-btn:hover:not(:disabled) {
+  border-color: rgb(10 31 29 / 38%);
+}
+
+html[data-theme="light"] #page-unblock .ob-purpose-btn[aria-checked="true"] {
+  background: rgb(4 120 87 / 14%);
+  border-color: #047857;
+  color: #064e3b;
+}
+
+.ob-purpose-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ob-purpose-note {
+  width: 100%;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.ob-purpose-note[data-tone="good"] {
+  color: #3be8a2;
+}
+
+html[data-theme="light"] #page-unblock .ob-purpose-note[data-tone="good"] {
+  color: #047857;
+}
+
+.ob-faster-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-block: 0 8px;
+  padding: 10px 14px;
+  border-radius: 16px;
+}
+
+.ob-faster-text {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+#page-unblock #ob-hero .ob-hero-text .ob-faster-switch {
+  padding: 6px 14px !important;
+  min-height: 32px !important;
+  border-radius: 10px !important;
+  font-size: 1rem !important;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.ob-call-apps-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.ob-call-apps-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 5%);
+  font-size: 0.86rem;
+}
+
+html[data-theme="light"] #page-unblock .ob-call-apps-list li {
+  background: rgb(10 31 29 / 5%);
+  border: 1px solid rgb(10 31 29 / 10%);
+}
+
+.ob-call-apps-list li[data-state="ok"] small {
+  color: #3be8a2;
+}
+
+.ob-call-apps-list li[data-state="bad"] small {
+  color: #f6b26b;
+}
+
+html[data-theme="light"] #page-unblock .ob-call-apps-list li[data-state="ok"] small {
+  color: #047857;
+}
+
+html[data-theme="light"] #page-unblock .ob-call-apps-list li[data-state="bad"] small {
+  color: #92400e;
+}
+
+:is(#ob-trial-call-verdict, #ob-call-apps-status)[data-tone="good"] {
+  color: #3be8a2;
+}
+
+:is(#ob-trial-call-verdict, #ob-call-apps-status)[data-tone="warn"] {
+  color: #f6b26b;
+}
+
+:is(#ob-trial-call-verdict, #ob-call-apps-status)[data-tone="bad"] {
+  color: #ff8080;
+}
+
+html[data-theme="light"] #page-unblock :is(#ob-trial-call-verdict, #ob-call-apps-status)[data-tone="good"] {
+  color: #047857;
+}
+
+html[data-theme="light"] #page-unblock :is(#ob-trial-call-verdict, #ob-call-apps-status)[data-tone="warn"] {
+  color: #92400e;
+}
+
+html[data-theme="light"] #page-unblock :is(#ob-trial-call-verdict, #ob-call-apps-status)[data-tone="bad"] {
+  color: #be123c;
+}
+
+@media (max-width: 480px) {
+  .ob-purpose-bar,
+  .ob-faster-bar {
+    width: 100%;
+    padding: 10px 12px;
+  }
+
+  .ob-purpose-bar .ob-purpose-label {
+    width: 100%;
+  }
+
+  .ob-purpose-group {
+    gap: 5px;
+  }
+
+  .ob-purpose-btn {
+    padding-inline: 11px;
+  }
+
+  /* The cross stays beside the text, the button goes below it. */
+  .ob-faster-bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+  }
+
+  .ob-faster-bar .ob-faster-switch {
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  #page-unblock #ob-hero .ob-hero-text .ob-faster-switch { min-height: 44px !important; }
+  .ob-purpose-btn { min-width: 44px; }
+}

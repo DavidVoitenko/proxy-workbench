@@ -7,5 +7,5 @@
     <string name="opens_tip">Coś się nie otwiera? Dotknij tego, a aplikacja poszuka serwera, który to otworzy.</string>
     <string name="opens_start">Sprawdź strony</string>
     <string name="opens_find">Poszukać serwera, który otworzy %1$s? Obecne połączenie pozostanie aktywne do jego znalezienia.</string>
-    <string name="opens_find_yes">Patrz</string>
+    <string name="opens_find_yes">Szukaj</string>
 </resources>

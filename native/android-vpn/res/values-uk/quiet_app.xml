@@ -35,7 +35,7 @@
     <string name="discreet_channel">Фонова робота</string>
     <string name="discreet_note_on">Активно</string>
     <string name="discreet_note_wait">Виконується</string>
-    <string name="discreet_note_check">Перевірити стан</string>
+    <string name="discreet_note_check">Перевірте стан</string>
     <string name="discreet_note_off">Зупинено</string>
     <string name="discreet_state_off">Вимкнено</string>
     <string name="discreet_state_on">Увімкнено</string>

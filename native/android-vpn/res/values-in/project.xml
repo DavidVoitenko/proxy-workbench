@@ -9,9 +9,9 @@
     <string name="project_report">Aplikasi mengisinya, Anda yang mengirim</string>
     <string name="project_versions">Versi baru</string>
     <string name="project_code">Kode sumber</string>
-    <string name="project_star">Beri Star</string>
+    <string name="project_star">Beri bintang</string>
     <string name="project_star_hint">Ini membantu orang lain menemukan aplikasi</string>
-    <string name="project_vote">Discussions dan voting</string>
+    <string name="project_vote">Ide dan suara</string>
     <string name="project_vote_hint">Tulis ide atau dukung ide lain</string>
     <string name="project_words">Perbaiki terjemahan</string>
     <string name="project_words_hint">Satu frasa saja cukup</string>
@@ -25,8 +25,8 @@
     <string name="project_closed">GitHub tidak bisa dibuka?</string>
     <string name="project_closed_hint">Kirim aplikasi tanpa internet</string>
     <string name="project_source">Versi baru dan kode sumber tersedia di GitHub</string>
-    <string name="invite_text">Terbantu? Beri Star di GitHub agar orang lain bisa menemukannya</string>
-    <string name="invite_public">Star terlihat oleh semua orang. Tidak punya akun? Beri tahu teman.</string>
+    <string name="invite_text">Merasa terbantu? Beri bintang di GitHub agar orang lain bisa menemukannya</string>
+    <string name="invite_public">Bintang terlihat oleh semua orang. Tidak punya akun? Beri tahu teman.</string>
     <string name="invite_later">Nanti saja</string>
     <string name="give_title">Kirim aplikasi</string>
     <string name="give_hint">Sebagai file lewat Bluetooth atau Wi-Fi Anda. Tidak perlu internet.</string>

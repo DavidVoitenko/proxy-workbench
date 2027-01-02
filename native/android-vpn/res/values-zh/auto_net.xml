@@ -3,7 +3,7 @@
 <resources>
     <string name="autonet_title">陌生 Wi-Fi 自动开启</string>
     <string name="autonet_row_hint">离开家庭网络时自动连接</string>
-    <string name="autonet_lead">在任何未标记为家庭的 Wi-Fi 中，VPN 都会使用上次选择的国家、防护和网站自动连接。</string>
+    <string name="autonet_lead">在任何未标记为家庭的 Wi-Fi 中，VPN 都会使用上次选择的国家、保护和网站自动连接。</string>
     <string name="autonet_on">开启</string>
     <string name="autonet_off">关闭</string>
     <string name="autonet_wifi_hint">在未标记为家庭的 Wi-Fi 网络中开启</string>
@@ -19,10 +19,10 @@
     <string name="autonet_now_none">当前：没有 Wi-Fi</string>
     <string name="autonet_mark_home">这是家庭网络</string>
     <string name="autonet_forget_this">忘记此网络</string>
-    <string name="autonet_router_note">应用根据路由器地址识别网络，无需位置信息或 Wi-Fi 名称。设置相同的咖啡馆路由器可能会被识别为家庭网络。如需始终开启 VPN，请使用下方的始终开启的 VPN。更换路由器后，请再次点按“这是家庭网络”。</string>
+    <string name="autonet_router_note">应用根据路由器地址识别网络，无需位置权限或 Wi-Fi 名称。设置相同的咖啡馆路由器可能会被识别为家庭网络。如需在所有网络中都开启（无例外），请使用下方的“始终开启的 VPN”。更换路由器后，请再次点击“这是家庭网络”。</string>
     <string name="autonet_home_section">在家庭网络中</string>
     <string name="autonet_home_nothing">不执行任何操作</string>
-    <string name="autonet_home_turn_off">自动开启后关闭 VPN</string>
+    <string name="autonet_home_turn_off">如果是自动开启的，则关闭</string>
     <string name="autonet_home_note">手动开启的 VPN 会保持开启。手动关闭的 VPN 会保持关闭，直到网络发生变化。</string>
     <string name="autonet_homes_section">已记住的家庭网络</string>
     <string name="autonet_homes_empty">尚未保存家庭网络。</string>
@@ -32,7 +32,7 @@
     <string name="autonet_forget_item">忘记 %1$s</string>
     <string name="autonet_bg_section">应用关闭时</string>
     <string name="autonet_always_on_active">Android 中已开启“始终开启的 VPN”，因此 Android 会让 VPN 在所有网络中保持开启。</string>
-    <string name="autonet_always_on">Android 中的始终开启的 VPN</string>
+    <string name="autonet_always_on">Android 中的“始终开启的 VPN”</string>
     <string name="autonet_always_on_hint">需要在所有网络中开启 VPN 时更可靠</string>
     <string name="autonet_battery">不受电池限制</string>
     <string name="autonet_battery_hint">允许 Android 12 及更高版本在后台启动 VPN</string>
@@ -42,6 +42,6 @@
     <string name="autonet_channel">网络自动 VPN</string>
     <string name="autonet_note_title_wifi">陌生 Wi-Fi 网络</string>
     <string name="autonet_note_title_mobile">移动网络</string>
-    <string name="autonet_note_blocked">Android 阻止了 VPN 在后台启动。点按“连接”即可开启。</string>
-    <string name="autonet_note_open">点按“连接”，即可在此网络中开启 VPN。</string>
+    <string name="autonet_note_blocked">Android 阻止了 VPN 在后台启动。点击“连接”即可开启。</string>
+    <string name="autonet_note_open">点击“连接”，即可在此网络中开启 VPN。</string>
 </resources>

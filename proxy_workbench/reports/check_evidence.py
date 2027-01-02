@@ -985,7 +985,7 @@ def _reference_evidence(raw, entry, conflict, lang):
         reason += _t(' Сверка SHA-256 не подтверждена.', ' SHA-256 was not verified.', lang)
     if result in ('longer', 'shorter', 'hash_mismatch', 'changed'):
         reason += _t(' По этому отличию нельзя установить причину или виновника.',
-                     'This difference alone cannot establish the cause or who was responsible.', lang)
+                     ' This difference alone cannot establish the cause or who was responsible.', lang)
     return {'integrity': result, 'integrity_basis': basis, 'integrity_reason': reason}
 
 
@@ -1424,9 +1424,10 @@ def compare_evidence(before, after, comparison, *, lang=None, attempt=None):
     # Full traces are computed without truncation so pair indices always align.
     before_full = analyze(before, before_exp, lang=lang, _all=True)
     after_full = analyze(after, after_exp, lang=lang, _all=True)
-    ce = _ce()
-    ce._observations(before, dict(before_exp, evidence_report=before_full), lang)
-    ce._observations(after, dict(after_exp, evidence_report=after_full), lang)
+    for report, shown, full in ((before, before_exp, before_full), (after, after_exp, after_full)):
+        # `explain` keeps only the first attempts, the full traces need the records of all.
+        attempts = ce._all_attempts(report, shown['source_format'], ce._known_codes())
+        ce._observations(report, dict(shown, attempts=attempts, evidence_report=full), lang)
 
     before_by_idx = {item['index']: item for item in before_full['stage_trace']['attempts']}
     after_by_idx = {item['index']: item for item in after_full['stage_trace']['attempts']}

@@ -2,5 +2,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="old_title">Bu seçimi özünüz yoxlayın</string>
-    <string name="old_block">Android 8 və 9 “VPN-siz bağlantıları blokla” seçiminin yanılı olub-olmadığını tətbiqlərə bildirmir. Buna görə tətbiq VPN dayananda saytların bağlı qalıb-qalmayacağını bilmir. Android parametrlərini açıb baxın.</string>
+    <string name="old_block">Android 8 və 9 “VPN-siz bağlantıları blokla” seçiminin aktiv olub-olmadığını tətbiqlərə bildirmir. Buna görə tətbiq VPN dayananda saytların bağlı qalıb-qalmayacağını bilmir. Android ayarlarını açıb baxın.</string>
 </resources>

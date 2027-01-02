@@ -502,6 +502,7 @@ class Device:
         self._lock, self._number, self._waiting, self._streams = threading.Lock(), 0, {}, {}
         self._channel = self._reader = self._question = None
         self._ended, self._closing, self._gone, self.version = threading.Event(), False, set(), None
+        self.told = lambda: None                # Called at once when the process has ended, for whoever closes something then.
 
     def runs(self, run):
         """Whether this core still works."""
@@ -617,6 +618,7 @@ class Device:
             for box in (*waiting.values(), *streams.values()):
                 with suppress(queue.Full):      # Nobody reads a full one any more, or `lines` notices the end itself.
                     box.put_nowait(None)
+            self.told()
 
     def _heard(self, message):
         run = message.get('run')

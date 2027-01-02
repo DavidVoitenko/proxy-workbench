@@ -214,7 +214,7 @@ class EventStreamMixin:
 
             declared_stream = re.sub(r'[\x00-\x1f\x7f]', '', str(declared or stream_id))
             stream = EventStream(declared_stream,
-                                 self._guarded(events, limit, request), self.clock,
+                                 self._guarded(events, limit, request, cursor_seq=seq), self.clock,
                                  self.history, cursor_seq=seq,
                                  on_close=close_stream)
         except Exception:
@@ -225,12 +225,12 @@ class EventStreamMixin:
                          ('X-Workbench-Stream', stream.stream_id),
                          *self._cors_headers(request)), stream=stream)
 
-    def _guarded(self, events, limit, request):
+    def _guarded(self, events, limit, request, *, cursor_seq=0):
         """Bound the stream and re-check the key on a timer while it is open.
 
         The stream owns and releases the key's concurrency slot when it closes.
         """
-        last = 0
+        last = cursor_seq
         checked_at = self.clock()
         for index, event in enumerate(events):
             if index >= limit:

@@ -131,9 +131,21 @@ class WatchProxyTests(unittest.TestCase):
     def test_oversized_header_is_dropped_without_recording(self):
         with watch_proxy.WatchProxy(self.upstream.port) as watcher:
             with socket.create_connection(('127.0.0.1', watcher.port), timeout=3) as sock:
-                sock.sendall(b'GET http://big.test/ HTTP/1.1\r\nX-Pad: ' + b'A' * (watch_proxy.MAX_HEAD_BYTES + 2048))
-                sock.recv(4096)
+                sock.sendall(b'GET http://big.test/ HTTP/1.1\r\nX-Pad: ' + b'A' * (watch_proxy.MAX_HEAD_BYTES + 1))
+                self.assertTrue(sock.recv(4096).startswith(b'HTTP/1.1 431 '))
             self.assertEqual(watcher.snapshot(), [])
+
+    def test_a_silent_answer_may_take_many_minutes(self):
+        waits, wait = [], select.select
+
+        def note(readable, writable, failed, seconds):
+            waits.append(seconds)
+            return wait(readable, writable, failed, .2)
+        with patch.object(watch_proxy.select, 'select', note), watch_proxy.WatchProxy(self.upstream.port) as watcher, \
+                socket.create_connection(('127.0.0.1', watcher.port), timeout=3) as sock:
+            sock.sendall(b'CONNECT ai.example.test:443 HTTP/1.1\r\n\r\n')
+            sock.recv(4096)
+        self.assertGreaterEqual(max(waits), 600)
 
     def test_client_half_close_still_receives_upstream_response(self):
         ready = threading.Event()

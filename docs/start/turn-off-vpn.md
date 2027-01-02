@@ -51,15 +51,15 @@ Turning a VPN off keeps it on the device. Removing it deletes it. A paid plan go
 A VPN may leave a proxy or a DNS setting behind. Restart the computer first, then look here. On a work computer these settings may be there on purpose.
 
 - **Windows, proxy.** **Settings → Network & internet → Proxy**: press **Set up** beside **Use a proxy server**, turn it off and press **Save**. Do the same for **Use setup script** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/use-a-proxy-server-in-windows)).
-- **Windows, DNS.** **Settings → Network & internet → Wi-Fi** or **Ethernet**, open your network, press **Edit** beside **IP assignment**, choose **Automatic (DHCP)** and press **Save** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows)). Note the old values first.
+- **Windows, DNS.** **Settings → Network & internet → Wi-Fi** or **Ethernet**, open your network, press **Edit** beside **DNS server assignment**, choose **Automatic (DHCP)** and press **Save** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows)). Note the old values first.
 - **Mac, proxy.** **System Settings → Network**, your connection, **Details → Proxies**: turn off the proxies that you did not set up, then press **OK**.
 - **Mac, DNS.** The same **Details**, then **DNS**: select a server that you did not add and press the minus button ([Apple](https://support.apple.com/guide/mac-help/mh14127/mac)).
 
 ## If the VPN was Proxy Workbench
 
 - **Disconnect** gives back the internet settings that the app changed.
-- After a crash, start the app again. If it says that the settings are not back, press **Details**, then **Restore the settings**.
-- Did you turn on encrypted DNS for the whole computer? Press **Put the previous settings back**.
+- After a crash, start the app again. If it says that the settings are not back, press **Restore the settings** (it is also under **Details**).
+- Did you turn on encrypted DNS for the whole computer? Open **Servers and settings → Encrypted DNS**, then turn off **Turn on for the whole computer** or press **Put the previous settings back** if that button is shown.
 - To take everything off, follow [Remove the app](remove-the-app.md).
 
 The app puts back its own changes only. What another VPN left behind, you remove by hand as above.

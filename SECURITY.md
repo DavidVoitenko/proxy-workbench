@@ -26,6 +26,20 @@ Only the newest [release](https://github.com/DavidVoitenko/proxy-workbench/relea
 
 A free server or proxy belongs to a stranger who can see which sites you open. That is [a known limit](README.md#know), not a weakness of the app. A server that forges pages and is not noticed by the app does belong here.
 
+## <a id="check"></a>How we check
+
+Nobody independent has examined the program yet. What follows is done by the project itself, and it does not replace such a review. We look for specialists and for somebody who pays them.
+
+| What | How often | Last result |
+| --- | --- | --- |
+| [Damaged and hostile input](tests/fuzz) for 32 readers: server links, subscriptions, WireGuard files, files from another computer, kits for a trip, proxy lists, answers of DNS servers, routers and STUN, connections to the local ports | a second for each in every change, 100 minutes every night | 2 January 2027: 156 million inputs without a finding. The runs before it had found nine mistakes, and all nine are repaired. In eight of them the program stopped with an unclear error instead of a clear refusal, and one kind of list could bring more addresses than allowed. None of them gave anybody access |
+| CodeQL reads the whole code in Python, JavaScript, Java, Go and the workflows | after every merge and every night | 2 January 2027: it named 110 places, 92 of them as serious. All 92 were read. Six got a repair, five of them because an unusual text could keep the program or our tools busy for long. The others are no weakness, and [the reason stands beside each](packaging/code_findings.json) |
+| The VPN of the whole computer on real Linux, macOS and Windows: what goes past it, what happens when a part of it is killed, whether the settings come back | every night | [list of runs](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/native-checks.yml) |
+| The tests of the program may not open a connection to the outside. An attempt fails the test | every change | [list of runs](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml) |
+| Everything that is published is built on GitHub from the public code, and [anybody can repeat it](docs/development/repeat-build.md) | every release | with the release |
+
+Every mistake that is found gets a test, so that it does not come back.
+
 ## About the purpose
 
 The app opens blocked sites and checks proxies. It contains no exploits and takes nobody else's servers or accounts. Lists come from public pages. Does your server or proxy stand in such a list against your will? [We take it out of the list that we publish](docs/terms.md#your-server). Other lists on the internet can be changed only by those who keep them.
@@ -39,6 +53,20 @@ The app opens blocked sites and checks proxies. It contains no exploits and take
 - Пользуется ли этим уже кто-то, если вы знаете.
 
 Проект ведёт один человек в свободное время, поэтому срок ответа не обещаем. Дайте на исправление разумное время, прежде чем публиковать. Если захотите, мы назовём вас в описании версии с исправлением. Денег за сообщения нет.
+
+## <a id="check-ru"></a>Как мы проверяем
+
+Независимые специалисты программу ещё не проверяли. Всё, что ниже, проект делает сам, и такую проверку это не заменяет. Мы ищем специалистов и того, кто оплатит их работу.
+
+| Что | Как часто | Последний результат |
+| --- | --- | --- |
+| [Испорченные и враждебные данные](tests/fuzz) для 32 мест, где программа читает чужое: ссылки на серверы, подписки, файлы WireGuard, файлы с другого компьютера, наборы в дорогу, списки прокси, ответы DNS, роутера и STUN, соединения с локальными портами | по секунде на каждое при любом изменении, 100 минут каждую ночь | 2 января 2027 года: 156 млн вариантов, ни одной ошибки. До этого такие же проверки нашли девять ошибок, все девять исправлены. В восьми программа останавливалась с непонятной ошибкой вместо ясного отказа, а один вид списков мог принести больше адресов, чем разрешено. Доступа ни одна из них не давала |
+| CodeQL читает весь код на Python, JavaScript, Java, Go и сценарии сборки | после каждого слияния и каждую ночь | 2 января 2027 года: названо 110 мест, 92 из них серьёзные. Прочитаны все 92. Шесть исправлены, пять из них потому, что необычный текст мог надолго занять программу или наши инструменты. Остальные не опасны, и [рядом с каждым записана причина](packaging/code_findings.json) |
+| VPN всего компьютера на настоящих Linux, macOS и Windows: что идёт мимо него, что будет, если убить одну из его частей, возвращаются ли настройки | каждую ночь | [список запусков](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/native-checks.yml) |
+| Тестам программы нельзя открывать соединение наружу. Попытка — это проваленный тест | при каждом изменении | [список запусков](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml) |
+| Всё, что публикуется, собрано на GitHub из открытого кода, и [сборку может повторить любой](docs/development/repeat-build.ru.md) | каждая версия | вместе с версией |
+
+На каждую найденную ошибку пишется тест, чтобы она не вернулась.
 
 Исправления получает только последняя [версия](https://github.com/DavidVoitenko/proxy-workbench/releases/latest). Установленная программа обновляется сама, если вы это не выключили.
 

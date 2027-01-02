@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="quick_pause">Pause</string>
-    <string name="quick_pause_hint">Für Banken oder Geschäfte, die VPN ablehnen</string>
+    <string name="quick_pause_hint">Für Banken oder Onlineshops, die VPN ablehnen</string>
     <string name="quick_pause_5">5 Minuten</string>
     <string name="quick_pause_15">15 Minuten</string>
     <string name="quick_pause_60">1 Stunde</string>
@@ -11,7 +11,7 @@
     <string name="quick_pause_hide_ask">Während der Pause sehen Websites die Adresse dieses Handys. VPN pausieren?</string>
     <string name="quick_off_hour">In einer Stunde ausschalten</string>
     <string name="quick_off_at">Schaltet sich um %1$s aus</string>
-    <string name="quick_off_cancel">Ausschalten abbrechen</string>
+    <string name="quick_off_cancel">Geplantes Ausschalten abbrechen</string>
     <string name="quick_widget_off">Aus</string>
     <string name="quick_widget_desc">Workbench VPN auf dem Startbildschirm ein- und ausschalten</string>
     <string name="quick_widget_pin">Schaltfläche auf dem Startbildschirm ablegen</string>

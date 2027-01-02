@@ -53,13 +53,13 @@ Good to know:
 - The app has to be running. [Let it start with the computer](connection-control.md#reconnect-when-i-start-the-computer).
 - The first seconds in a new network go without the VPN, because the app has to notice the network first. If that is too much, stay connected all the time with **Stay offline if the connection drops**.
 - **Stay offline if the connection drops** and **Always hide my address** count here as well. If no server answers, no site opens until one does or until you press **Disconnect**.
-- **Entire computer** needs the password of the computer, so at first only the browser is protected, and the message says so. With [no more questions](../start/whole-computer.md#connect-without-a-question-each-time) all programs are protected at once. With **Only these programs through the VPN** the app only reminds you, for the same reason.
+- **Whole computer, every program (VPN)** needs the password of the computer, so at first only the browser is protected, and the message says so. With [no more questions](../start/whole-computer.md#connect-without-a-question-each-time) all programs are protected at once. With **Only these programs through the VPN** the app only reminds you, for the same reason.
 - The app needs a server that it may use: one of your own, or your earlier yes to free servers. Without one it only reminds you.
 - The app knows a network by its router and keeps a protected print of it on this computer, without a name or an address. There is room for 64 networks. A network without a router cannot be marked and counts as unfamiliar. The same holds in some offices and hotels where two routers stand in for each other, and inside a virtual machine: their address is the same in many places. Somebody who copies your router on purpose can pass for your home. Then the VPN does not turn itself on, as without this setting.
 
 ## When a server stops answering
 
-The app usually notices it and changes to another server in about three seconds. It does not hurry more than that, because a weak Wi-Fi also loses an answer now and then. While you use the connection, it asks the best spare server one small question a minute, so it knows who can take over. Your traffic does not go there before the change.
+The app usually notices it and changes to another server in about three seconds. It does not hurry more than that, because a weak Wi-Fi also loses an answer now and then. While you use the connection, it asks the best spare server one small question a minute (every 5 minutes on a metered network or with **Weak connection**), so it knows who can take over. Your traffic does not go there before the change. With **Game mode** on, the app keeps the current server instead of switching automatically and asks you what to do if it stays silent.
 
 - What was loading at that moment may break off or hang for about five seconds. Load the page again.
 - Sites see another address after the change, so a call can drop and a site can ask you to sign in again.
@@ -68,13 +68,13 @@ The app usually notices it and changes to another server in about three seconds.
 
 ## Let some programs go online without the VPN
 
-Useful for a bank or work program that refuses a foreign address, a game launcher or a large download. **Choose a program** under **Programs without the VPN** opens the file window of the system. The program is saved at once, and a running connection takes it over without a new search.
+Useful for a bank or work program that refuses a foreign address, a game launcher or a large download. Under **Programs**, keep **These programs without the VPN** selected and press **Choose a program** to open the file window of the system. The program is saved at once, and a running connection takes it over without a new search.
 
 These programs go online directly, so sites see your address. That also holds when **Stay offline if the connection drops** is on.
 
 - A program is known by its file. If it starts another one, such as a game from a launcher, add that one too.
 - **not found** means that the file is gone, often after an update into another folder. Remove the row and choose the program again.
-- On Linux it works for the program whose file you have chosen, usually in `/usr/lib` or `/opt`. A file that only starts another one, such as the script `/usr/bin/firefox`, is refused. Snap, Flatpak and AppImage do not work this way. Restart a program after its update. Without **Entire computer** only programs of your own user are recognised. Python itself can be chosen, but then the choice covers every Python program. A program that is not recognised goes through the VPN, so your address stays hidden.
+- On Linux it works for the program whose file you have chosen, usually in `/usr/lib` or `/opt`. A file that only starts another one, such as the script `/usr/bin/firefox`, is refused. Snap, Flatpak and AppImage do not work this way. Restart a program after its update. Without **Whole computer, every program (VPN)** only programs of your own user are recognised. Python itself can be chosen, but then the choice covers every Python program. A program that is not recognised goes through the VPN, so your address stays hidden.
 - The list waits while **Always hide my address** or **Double protection** is on. The page says so. What these programs have open past the connection ends at once.
 - There is room for 50 programs.
 
@@ -87,7 +87,7 @@ The switch **Block ads and trackers** is off at first. When you turn it on, the 
 - It works while you are connected, for every browser and program that uses the connection, and also for phones that use this computer.
 - Ads inside videos may stay, because they come from the same address as the video.
 - Sites you need are never blocked: the ones that must open, your own lists of sites, AI services, and the addresses that updates and checks use.
-- With **Whole computer** a program that uses its own encrypted DNS is recognised by the name it shows at the start of the connection.
+- With **Whole computer, every program (VPN)** a program that uses its own encrypted DNS is recognised by the name it shows at the start of the connection.
 - The list is loaded again once in 7 days while you are connected. If that fails, the old one stays.
 - The DNS settings of the computer do not change.
 
@@ -110,14 +110,14 @@ The **Internet** page shows the country only after a check through the server. U
 **Don’t connect through…** stands at the end of the window **Countries**. Mark the countries where you do not want to be, for example your own, and press **Done**. The automatic choice then skips servers there: your own ones, free servers, free proxies and the reserve.
 
 - A running connection in such a country moves to another server at once.
-- The name of a server can be wrong. After connecting the app asks `1.1.1.1` where it sees the server, and switches at once if that country is on your list. A server whose country nobody knows yet may be tried.
+- The name of a server can be wrong. After connecting the app asks `1.1.1.1` (or `www.cloudflare.com`) where it sees the server, and switches at once if that country is on your list. A server whose country nobody knows yet may be tried.
 - With **Double protection**, the pair you have chosen stays.
 - What you pick by hand wins. A country that you choose under **Countries** leaves the list, and a server that you pick yourself is used.
 - If nothing is left, the page says so and offers **Change countries**. A connection that works is not ended for it.
 
 The way without a server shows your own address, so this list says nothing about it. Turn on **Always hide my address** if you do not want that way.
 
-**Always hide my address** looks at a server before it gets your traffic. The app asks `1.1.1.1` through that server which address it sees. A server that shows your own address, for example one at your home, is not used, and neither is one without an answer. The same holds when the app changes the server by itself, takes one from the reserve or connects again after a restart. If no server is left, the page says why.
+**Always hide my address** looks at a server before it gets your traffic. The app asks `1.1.1.1` (or `www.cloudflare.com`) through that server which address it sees. A server that shows your own address, for example one at your home, is not used, and neither is one without an answer. The same holds when the app changes the server by itself, takes one from the reserve or connects again after a restart. If no server is left, the page says why.
 
 ## The icon next to the clock
 
@@ -131,6 +131,6 @@ With the page closed only the icon is left. Its shape changes with the connectio
 
 The menu says **Connected: Netherlands** only when a check through the server has seen that country. Until then it says **Connected, country not checked yet**. **Another server** goes on through another working server at once. If there is none, the page **Internet** opens. Point at the icon to read the state in words.
 
-An icon of your own, set with `--tray-icon`, stays as it is.
+An icon of your own, set with `--tray-icon`, does not show the connection dot or ring (it can still be tinted for gateway, checking or error states).
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

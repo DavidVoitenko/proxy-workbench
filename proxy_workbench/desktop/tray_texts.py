@@ -2,15 +2,22 @@
 from __future__ import annotations
 
 import ast
+import base64
 from functools import lru_cache
+import json
 from pathlib import Path
 import re
+import zlib
 
-LANGUAGES = frozenset('en ru uk de es fr pt it pl tr zh ja'.split())
+#: All languages of the page. `LANGS` in `frontend/app/language-and-api.js` is the other list, and a test compares them.
+LANGUAGES = frozenset('en ru uk de es fr pt it pl tr zh ja fa ar hi id vi ko ur bn uz kk az my'.split())
 _PACKS = Path(__file__).parents[1].joinpath('ui') / 'i18n'
+_COUNTRIES = Path(__file__).parents[1].joinpath('tray') / 'countries.json'
+_MOST = 8 * 1024 * 1024
+_FIELD = re.compile(r"""^\s*(\w+): '([^'\\]*)',?$""", re.M)
 _ENTRY = re.compile(r"""^\s*'tray\.(\w+)':\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')""", re.M)
 
-#: Russian and English. The page has the same texts under `tray.*`, and its packs have them in ten more languages.
+#: Russian and English. The page has the same texts under `tray.*`, and its packs have them in 22 more languages.
 TEXTS = dict(
     unreadable=('фон: ошибка чтения состояния', 'background: the state could not be read'),
     stopping=('останавливается…', 'stopping…'),
@@ -55,6 +62,27 @@ TEXTS = dict(
                          'Unfamiliar network, and the VPN did not turn itself on. Open the app.'),
     noticeHome=('Вы в своей сети. VPN выключился сам.',
                 'You are in your own network. The VPN has turned itself off.'),
+    noticePauseOver=('Пауза закончилась. VPN снова включён.', 'The pause is over. The VPN is on again.'),
+    noticePauseFailed=('Пауза закончилась, а VPN не включился. Откройте приложение.',
+                       'The pause is over, but the VPN did not come back. Open the app.'),
+    noticePreviousGone=('Прежний сервер не отвечает или не подходит. Подключение осталось как было.',
+                        'The previous server does not answer or does not fit. The connection stays as it was.'),
+    noticeTurnedOff=('VPN отключился, как вы просили.', 'The VPN has turned itself off, as you asked.'),
+    pause=('Пауза', 'Pause'),
+    pause5=('5 минут', '5 minutes'),
+    pause15=('15 минут', '15 minutes'),
+    pause60=('1 час', '1 hour'),
+    pausedUntil=('Пауза до {time}. Сайты видят ваш адрес.', 'Paused until {time}. Sites can see your address.'),
+    tipPaused=('Пауза до {time}', 'Paused until {time}'),
+    resume=('Включить сейчас', 'Turn on now'),
+    offHour=('Отключить через час', 'Turn off in an hour'),
+    offAt=('Отключится в {time}', 'Turns off at {time}'),
+    offCancel=('Отменить отключение', 'Cancel auto turn off'),
+    previous=('Вернуть прежний сервер', 'Return to the previous server'),
+    country=('Страна', 'Country'),
+    countryFastest=('Самая быстрая', 'The fastest one'),
+    countryAll=('Все страны…', 'All countries…'),
+    countryForget=('Стереть последние страны', 'Clear the last countries'),
     systemProxyPersonal=('Системный прокси включён · личный шлюз', 'System proxy is on · personal gateway'),
     systemProxyShared=('Системный прокси включён · общий шлюз', 'System proxy is on · shared gateway'),
     port=('порт {port}', 'port {port}'),
@@ -90,12 +118,66 @@ TEXTS = dict(
 )
 
 
+def _inflated(text):
+    """What a compressed file of the page holds. The files are our own, the limit is for a damaged one."""
+    inflater = zlib.decompressobj(-15)
+    raw = inflater.decompress(base64.b64decode(text, validate=True), _MOST)
+    if inflater.unconsumed_tail:
+        raise ValueError('too long')
+    return raw.decode('utf-8')
+
+
+def _keys(groups):
+    """The keys of 'prefix leaf leaf…' groups in their order."""
+    for group in groups.split('\x7f'):
+        prefix, *leaves = group.split(' ')
+        for leaf in leaves:
+            yield f'{prefix}.{leaf}' if prefix else leaf
+
+
+def _packed(source):
+    """The texts of a compressed pack, see `packaging/i18n_split.py`: the keys of one format stand in a file of their own."""
+    fields = dict(_FIELD.findall(source))
+    data = json.loads(_inflated(fields['data']))
+    if fields['format'] == 'shared':
+        shared = dict(_FIELD.findall((_PACKS / 'keys.js').read_text('utf-8')))
+        if shared['id'] != fields['keys']:
+            raise ValueError('other keys')
+        pairs = [*zip(_keys(_inflated(shared['data'])), data[0].split('\x7f')), *(
+            zip(_keys(data[1]), data[2].split('\x7f')) if data[1] else ())]
+    else:
+        pairs = zip(_keys(data[0]), data[1].split('\x7f'))
+    return {key.removeprefix('tray.'): text for key, text in pairs if key.startswith('tray.') and text}
+
+
 @lru_cache(maxsize=None)
 def _pack(language):
     try:
-        return {key: ast.literal_eval(text) for key, text in _ENTRY.findall((_PACKS / f'{language}.js').read_text('utf-8'))}
-    except (OSError, ValueError, SyntaxError):
+        source = (_PACKS / f'{language}.js').read_text('utf-8')
+        if '__PW_LANGS_PACKED' in source:
+            return _packed(source)
+        return {key: ast.literal_eval(text) for key, text in _ENTRY.findall(source)}
+    except (OSError, ValueError, SyntaxError, KeyError, IndexError, TypeError, zlib.error):
         return {}
+
+
+@lru_cache(maxsize=None)
+def _countries():
+    try:
+        found = json.loads(_COUNTRIES.read_text('utf-8'))
+        codes = found['codes'].split()
+        return {language: dict(zip(codes, names.split('|'))) for language, names in found['names'].items()}
+    except (OSError, ValueError, KeyError, AttributeError):
+        return {}
+
+
+def country_name(code, language):
+    """A country as the page calls it, or its code. The menu has no browser that could tell."""
+    from proxy_workbench.proxies.checks.geography.geo import country
+    if language not in ('ru', 'en') and (name := _countries().get(language, {}).get(code)):
+        return name
+    place = country(code)
+    return (place.name_ru if language == 'ru' else place.name_en) if place else code
 
 
 def words(language):

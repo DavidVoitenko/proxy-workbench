@@ -72,7 +72,7 @@ The test creates temporary certificates inside the machine. At first, the standa
 
 For an end-to-end check, run `python -m unittest -v tests.base.test_corporate_clients152` from the project root with Python 3.13+. The test substitutes two temporary roots only when `corporate-setup` loads the roots. The temporary services listen only on `127.0.0.1`. The command checks a chain of three certificates and creates one bundle. The test moves the whole folder and checks that every file is unchanged after each client runs.
 
-Python with the regular `http.client.HTTPSConnection`, curl, Git, Node.js, pip and Requests each get one line from `session.env` in a separate process with a temporary home folder. Git reads the list of references. pip requests versions from a test index with `--use-deprecated=legacy-certs` and does not download packages. Programs and modules that are not available are marked `skipped`.
+Python with the regular `http.client.HTTPSConnection`, curl, Git, Node.js, pip and Requests each get one value from `session.env` in a separate process with a temporary home folder (`session.env` lists five variables: `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `PIP_CERT`, `NODE_EXTRA_CA_CERTS` and `GIT_SSL_CAINFO`; both `http.client` and curl use `SSL_CERT_FILE`). On Windows, the test passes the `SSL_CERT_FILE` value to curl via `--cacert` with `CURL_SSL_BACKEND=openssl`, and runs Git with `-c http.sslBackend=openssl`. Git reads the list of references. pip requests versions from a test index with `--use-deprecated=legacy-certs` and does not download packages. Programs and modules that are not available are marked `skipped`.
 
 | Launch conditions | Expected result |
 | --- | --- |

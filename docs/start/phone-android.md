@@ -32,9 +32,14 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 <p><img src="../assets/screenshots/open/android-countries.webp" alt="The page Countries: Fastest and the list, bars show how fast each country answers" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="The page My own server or proxy with the button Check and connect" width="260"></p>
 
 - **Another country.** Tap **Countries** at the bottom and choose. At the start it is **Fastest**. [More about it](choose-country.md)
+- **Do not connect through some countries.** Open **Countries**, then **Do not connect through…**, and turn on the ones you do not want. [More about it](#leave-countries-out)
+- **Back to the previous server.** You changed the server and it got worse? For two minutes the main page and the notification offer **Back to the previous server**. The app checks that server first, and your connection stays until it answers.
 - **What for.** Tap **What for: everything** below the country on the main page and choose **Everything**, **Video** (faster servers first), **Calls** (a steady voice), **Games** (the quickest answer) or **AI** (the services from **For AI services**). The app compares several servers. On mobile data the speed check for video, at most 1 MB for each server, waits for your tap. Your choice stays when the app changes the server. If nothing fits, it connects as usual and says so.
 - **Is this server any good?** Tap **More**, then **Speed and address** and **Check**. [What the words mean](check-connection.md)
 - **What opens through this server.** Tap **More**, then **What opens**. The app checks YouTube, Telegram, Instagram, AI services and others. Tap one that did not open, and it looks for a server that opens it.
+- **Share a site that does not open.** In the browser tap **Share** and choose **Workbench VPN**. [More about it](#share-a-site)
+- **What happened.** Tap **More**, then **What happened**, to see connections, changes of server and of network. [More about it](#what-happened)
+- **Traffic.** Tap **More**, then **Traffic**, to see how much went through the VPN in a day, a week and a month, and to set your own limit. [More about it](#traffic)
 - **Protection.** Tap **More**, then **Protection**. Choose **Standard** (one server), **Sealed** (a server with Cloudflare WARP behind it, so the server owner does not see your sites and Cloudflare does not see your address) or **Double** (two servers in two countries). [More about it](../vpn/double-protection.md)
 - **Networks where only approved sites open.** Tap **More**, then **Closed networks**. You see whether this is such a network and whether the reserve of servers is ready. [More about it](allowed-sites-only.md)
 - **Give the VPN to a TV or console.** While you are connected through a server, tap **Give the VPN to a TV** on the main page (or **More**, then **Share the VPN**) to lend the phone VPN over Wi-Fi or your hotspot to a PlayStation, Switch, laptop, tablet or TV with a proxy menu. [Why a regular hotspot skips the VPN](android-hotspot-vpn.md) · [More about it](tv-console-router.md)
@@ -46,7 +51,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **Turn on by itself.** Tap **More**, then **Turn on automatically**. The page shows three steps in the Android settings.
 - **Turn on in a strange Wi-Fi.** In **More → Turn on automatically → Turn on in a strange Wi-Fi** (off by default), the VPN connects by itself in every Wi-Fi not marked **This is home**, using your last country, protection and sites. Mobile networks have their own switch. Networks are recognised without location permission or Wi-Fi names, so mark **This is home** again if you change your router. A VPN turned off by hand stays off until the network changes, and a Wi-Fi with a sign-in page waits until you sign in. While the app is closed, Android always-on VPN is more reliable; without battery limits it can also start in the background, and if Android blocks that, a notification with one **Connect** button appears.
 - **Pause and auto turn off.** While connected, tap **Pause** to turn the VPN off for 5 minutes, 15 minutes or 1 hour and bring it back automatically, or choose **Turn off in an hour**.
-- **Notification buttons.** While connected, the notification has **Disconnect**, **Another server** and **Pause** (15 minutes). On a locked phone **Disconnect** and **Pause** need your PIN or fingerprint (Android 12 and newer).
+- **Notification buttons.** While connected, the notification has **Disconnect**, **Another server** and **Pause** (15 minutes). For two minutes after you change the server, **Back to the previous server** stands in the place of **Pause**. On a locked phone **Disconnect**, **Pause** and **Back to the previous server** need your PIN or fingerprint (Android 12 and newer).
 - **Home screen widget.** Add the 2x1 button from **More → Turn on automatically → Put a button on the home screen** to see the state and turn the VPN on or off.
 - **Recent countries.** On the main page, tap one of the last three country flags to connect there; long press to remove them.
 - **Give the app to someone near you.** Tap **More**, then **Share the app**. The code needs internet on the other phone. Without internet tap **GitHub does not open?** on the same page, then **Share over Wi-Fi** or **Send as a file**.
@@ -70,9 +75,50 @@ Open **More → Phone → Phone settings**. Each option can be turned off here.
 - **Save mobile data** delays automatic updates until Wi-Fi. Tap **Update server lists now** to check immediately.
 - For Tasker, first approve VPN access in Android, then turn on **Allow Tasker to control the VPN** and copy the code before leaving the screen. Turn the option off to revoke access.
 
+<a id="share-a-site"></a>
+
+## Share a site that does not open
+
+1. In the browser open the menu, tap **Share** and choose **Workbench VPN**. You can share a link from a chat the same way.
+2. Choose what to do:
+   - **Find out why it does not open** checks the site and your network in a few seconds.
+   - **Find a server that opens it** looks for a server through which the site opens. Your present connection stays until one is found.
+   - **This is a list of servers** loads servers, if somebody sent you an address of a list and not of a site.
+
+Nothing starts before you choose. For the check and the search the app uses only the name of the site, such as `example.org`. The rest of the address, which may hold your personal data, is not used or saved.
+
+If you let banks and payments go past servers of strangers, the page says so for such a site: another server would change nothing.
+
+<a id="leave-countries-out"></a>
+
+## Do not connect through some countries
+
+Open **Countries**, tap **Do not connect through…** and turn on the countries you do not want. The search field finds every country. This counts for the fastest server, for another server, for a change of the address by itself, for two servers in a row, for games and for AI services.
+
+- Some servers do not say where they are. If sites then see one of these countries, the app looks for another server at once.
+- If nobody else answers, your connection stays as it is, and the main page says so. Tap **Change countries** or **Try again**.
+- A server or a country that you pick yourself counts more. Before you choose a country from the list, the app asks whether to allow it again.
+- Tor chooses its countries on its own, and without a server there is no country to choose.
+
+<a id="what-happened"></a>
+
+## What happened
+
+**More → What happened** lists connections, changes of server with the reason, changes of network, pauses, the time when the internet was closed, and moments when sites saw the address of your phone. There are no sites, addresses or names of servers and networks in it.
+
+By itself the list disappears when the app closes. **Keep for 7 days** saves it on the phone, and it never leaves the phone. **Erase** deletes it at once, and so does **Erase everything**. While the app has a neutral sign and name, it keeps no list at all.
+
+<a id="traffic"></a>
+
+## Traffic and your own limit
+
+**More → Traffic** shows today, the last 7 days and the month, mobile data apart from Wi-Fi, and the last two months by days. Only what went through this app is counted. What goes past the VPN is not here, so your operator may count more.
+
+Turn on **Tell me about my limit**, choose the gigabytes and the day on which your month begins. You get a notice at 80 and at 100 percent. The app switches nothing off. If Android shows no notifications of the app, this page says so and opens its settings. By default only mobile data counts.
+
 ## Move to another phone
 
-One step moves your own servers with their names, your chosen country and protection level, starred and hidden servers, app and site rules, rotation, language and theme. Public lists, check results, logs and device registrations (including Cloudflare) stay on the old phone.
+One step moves your own servers with their names, your chosen country, the countries you left out and protection level, starred and hidden servers, app and site rules, rotation, language and theme. Public lists, check results, logs, the list **What happened**, traffic and device registrations (including Cloudflare) stay on the old phone.
 
 1. On the old phone, open **More → Move to another phone** (also in **More → Help**), tap **Send from this phone**, and choose **Code on screen**, **File** or **Over Wi-Fi without internet**. The app makes up a one-time phrase and shows it once.
 2. On the new phone, tap **I already have this app** on the first page (or open **More → Move to another phone → Bring to this phone**), then scan the code or open the file and enter the phrase.

@@ -17,7 +17,7 @@ People who run public servers and proxies can see which sites you visit. Do not 
 
 **Only without other people’s servers** lets the app try your own servers and proxies or open sites without a server. It can still try Tor if already installed, or Cloudflare WARP if you allowed it separately.
 
-Leave the app running if the search fails. For up to 30 minutes it can try again after Wi-Fi sign-in or a change of network. If you change networks while connected, the app checks the sites again and looks for another way if needed.
+Leave the app running if the search fails. For up to 90 minutes it can try again after Wi-Fi sign-in, a change of network, or when the connection comes back. If you change networks while connected, the app checks the sites again and looks for another way if needed.
 
 ## Keep another VPN on while browsing
 
@@ -34,7 +34,7 @@ If you tried **Entire computer** and another VPN prevented the connection, press
 ## Reconnect when I start the computer
 
 1. Open Proxy Workbench and choose **Internet** on the left.
-2. If you are disconnected, press **Connect**. The setting appears after you connect.
+2. If you do not see the setting yet, press **Connect** first. It appears once you have connected.
 3. Press **All ways and settings**.
 4. Open **Choose which sites go through the connection**.
 5. Turn on **Connect when the computer starts**. The change takes effect right away.

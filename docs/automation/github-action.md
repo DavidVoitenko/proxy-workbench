@@ -16,7 +16,7 @@ It fits two cases: you keep a list of proxies in a repository, or your project b
     url: https://example.com/
 ```
 
-The list has one proxy per line: `host:port` or `socks5://host:port`. What follows after a space and lines that begin with `#` are ignored.
+The list has one proxy per line: `host:port` or `socks5://host:port`. What follows after a space or tab, and lines that begin with `#` or `//`, are ignored.
 
 Whole files to copy: [a daily check with a badge](https://github.com/DavidVoitenko/proxy-workbench/blob/main/examples/github-action/check-list.yml) · [a test of your own proxy server](https://github.com/DavidVoitenko/proxy-workbench/blob/main/examples/github-action/own-proxy.yml) · [a check from three countries](../../examples/github-action/check-by-country.yml)
 
@@ -30,8 +30,8 @@ Whole files to copy: [a daily check with a badge](https://github.com/DavidVoiten
 | `protocol` | How to read lines without a protocol: `http`, `socks4`, `socks5`, or `auto` to try all three. | `http` |
 | `sample` | At most so many addresses of a longer list, chosen at random. `0` checks all of them. | `500` |
 | `workers` | How many addresses are tried at the same time, 1 to 128. | `48` |
-| `timeout` | Seconds for one request. | `10` |
-| `minutes` | Stop after so many minutes. | `10` |
+| `timeout` | Seconds for one request, 1 to 60. | `10` |
+| `minutes` | Stop after so many minutes, 0.1 to 300. | `10` |
 | `min-working` | Fail the step when fewer proxies answer. `0` never fails because of the number. | `1` |
 | `allow-private` | `true` allows proxies on the runner itself, such as `127.0.0.1`. | `false` |
 | `working-file` | Write the proxies that answered to this file. | No file |

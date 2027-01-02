@@ -9,7 +9,7 @@ are required and plaintext passwords are never passed on command-line arguments.
 from __future__ import annotations
 
 import base64
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 import ctypes
 import ctypes.util
 import errno
@@ -292,7 +292,7 @@ def _parse_envelope(raw: bytes):
     ciphertext = data[offset + header_len + NONCE_BYTES:]
     try:
         header = json.loads(header_bytes.decode('utf-8'))
-    except (ValueError, UnicodeError) as exc:
+    except (ValueError, RecursionError) as exc:
         raise VaultCorruptError('sealed vault header is not valid JSON') from exc
     if (type(header) is not dict or header.get('v') != ENVELOPE_VERSION
             or not isinstance(header.get('backend'), str)
@@ -461,8 +461,29 @@ _LOCKED_SEC_STATUSES = frozenset({
 })
 
 
+_ASKS = threading.local()
+
+
+@contextmanager
+def may_ask():
+    """Somebody has just pressed a button about the lock, so the system may show its own question.
+
+    macOS knows an application by its signature. After an update it is another one for the keychain, and reading the key opens
+    a question. At a start nobody waits for it, and the application would stand still behind it. So without this the key
+    counts as locked, the servers stay in their file, and the page offers to try again.
+    """
+    before = getattr(_ASKS, 'now', False)
+    _ASKS.now = True
+    try:
+        yield
+    finally:
+        _ASKS.now = before
+
+
 class _MacSecurityCtypesApi:
     """Thin ctypes wrapper around Security.framework generic password calls."""
+
+    _quiet = threading.Lock()                   # The switch counts for the whole process.
 
     def __init__(self):
         self._sec = ctypes.CDLL('/System/Library/Frameworks/Security.framework/Security')
@@ -496,10 +517,23 @@ class _MacSecurityCtypesApi:
         self._sec.SecKeychainItemFreeContent.argtypes = [c_void_p, c_void_p]
         self._sec.SecKeychainItemFreeContent.restype = c_int32
 
+        self._sec.SecKeychainSetUserInteractionAllowed.argtypes = [ctypes.c_ubyte]
+        self._sec.SecKeychainSetUserInteractionAllowed.restype = c_int32
+
         self._cf.CFRelease.argtypes = [c_void_p]
         self._cf.CFRelease.restype = None
 
     def find(self, service: bytes, account: bytes):
+        if getattr(_ASKS, 'now', False):
+            return self._find(service, account)
+        with self._quiet:
+            self._sec.SecKeychainSetUserInteractionAllowed(0)
+            try:
+                return self._find(service, account)
+            finally:
+                self._sec.SecKeychainSetUserInteractionAllowed(1)
+
+    def _find(self, service: bytes, account: bytes):
         length = ctypes.c_uint32(0)
         data_ptr = ctypes.c_void_p()
         item_ref = ctypes.c_void_p()
@@ -562,7 +596,8 @@ class MacKeychainBackend(KeyBackend):
             return True
         if self._platform != 'darwin':
             return False
-        return Path('/System/Library/Frameworks/Security.framework/Security').exists()
+        # Since macOS 11 the library itself is no file any more, so only its folder says that it is there.
+        return Path('/System/Library/Frameworks/Security.framework').is_dir()
 
     def _client(self):
         if self._api is not None:
@@ -908,10 +943,11 @@ class ProfileVault:
 
     def _read_state(self) -> dict | None:
         try:
-            fd = os.open(
+            # Whoever takes a state that is held for a moment for none writes the keys in plain sight.
+            fd = patiently(lambda: os.open(
                 self.state_path,
                 os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0),
-            )
+            ))
             with os.fdopen(fd, 'rb') as stream:
                 raw = stream.read(16 * 1024 + 1)
             if len(raw) > 16 * 1024:
@@ -1103,22 +1139,29 @@ class ProfileVault:
         return self.status(probe=False)
 
     def reset(self) -> dict:
-        """Move unreadable sealed files aside safely (never deleted) and turn lock off."""
+        """Move unreadable sealed files aside safely (never deleted) and turn lock off.
+
+        A file that can still be read goes back to plain text, as `disable` does it. The OS key stays as long as a file
+        needs it: the store may only be locked today, and without the key nobody ever reads that file again.
+        """
         state = self._read_state()
         moved_aside: list[str] = []
-        for _item, rel, path in self._existing_protected():
+        for item, rel, path in self._existing_protected():
             try:
                 raw = self._read_raw(path)
             except (OSError, VaultError):
                 continue
             if not is_sealed(raw):
                 continue
+            with suppress(VaultError):
+                atomic_write_private(path, self.unseal_bytes(raw, item=item), dir_mode=0o700, file_mode=0o600)
+                continue
             aside = path.with_name(f'{path.stem}.locked-{secrets.token_hex(4)}.vault')
             patiently(lambda: os.replace(path, aside), BRIEF)
             restrict_path(aside, 0o600)
             moved_aside.append(str(aside.relative_to(self.data_dir)))
 
-        if state is not None:
+        if state is not None and not moved_aside:
             backend = self._backend(state['backend'])
             if backend is not None and not backend.uses_wrapped_key:
                 with suppress(VaultError, OSError):

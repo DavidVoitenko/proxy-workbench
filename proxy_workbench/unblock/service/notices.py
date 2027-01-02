@@ -45,6 +45,10 @@ class Notices:
         else:
             self._quiet = max(self._quiet, self._clock() + SETTLE)
 
+    def watched(self):
+        """Whether the page is open. It says everything itself."""
+        return self._page is not None and self._clock() - self._page < _WATCHED
+
     async def tick(self):
         service, now, wall = self._service, self._clock(), self._wall()
         if service.application is None or not service.options()['tell_lost']:
@@ -56,6 +60,9 @@ class Notices:
         view = service.connection.view()
         if view['stopping'] or view['phase'] == 'stopped' and view['code'] in (None, *_OWN_WISH):
             return self._forget()               # The person has pressed "Disconnect".
+        if view['phase'] == 'paused':
+            self._since = None                  # He knows. A server that does not answer after the pause is a loss again.
+            return
         if view['phase'] == 'connected':
             return self._connected(view, now)
         session = service.connection.session
@@ -87,7 +94,7 @@ class Notices:
         if now < self._quiet:
             return False
         self._told = kind
-        if self._page is not None and now - self._page < _WATCHED or now - self._sent.get(kind, -AGAIN) < AGAIN:
+        if self.watched() or now - self._sent.get(kind, -AGAIN) < AGAIN:
             return True
         self._sent[kind], self._shown = now, True
         from proxy_workbench.desktop.tray_texts import words
