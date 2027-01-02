@@ -1,5 +1,6 @@
 """The judgement of packaging/native_checks/neverdark.py. What it does to a machine happens only on GitHub."""
 from pathlib import Path
+import re
 import sys
 from types import SimpleNamespace
 import unittest
@@ -9,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 with patch.object(sys, 'path', [str(ROOT / 'packaging/native_checks'), *sys.path]):
     import neverdark
     import neverdark_parts as parts
+    import neverdark_power_linux as power
 
 S, O, D = parts.SERVER, parts.OPEN, parts.DARK
 
@@ -127,9 +129,32 @@ class Judgement(unittest.TestCase):
             for act in ('connecting', 'connected', 'changing', 'pausing', 'disconnecting', 'returning', 'asleep'):
                 self.assertTrue([name for name in names if name.startswith(act)], act)
 
+    def test_the_workflow_runs_every_moment_on_every_system(self):
+        text = (ROOT / '.github/workflows/neverdark.yml').read_text(encoding='utf-8')
+        rows = re.findall(r'- \{os: ([a-z]+)-[\d.]+, way: (\w+)\}', text)
+        self.assertEqual(sorted(rows), sorted((system, way) for system in ('ubuntu', 'windows', 'macos') for way in ('browser', 'computer')))
+        self.assertIn('way: [browser, computer]', text)
+        triggers = text.split('\non:\n', 1)[1].split('\npermissions:', 1)[0]
+        self.assertEqual(re.findall(r'^  (\w+):', triggers, re.M), ['schedule', 'workflow_dispatch'])
+        self.assertIn('\npermissions:\n  contents: read\n', text)
+        for word in ('secrets.', 'continue-on-error', 'write'):
+            self.assertNotIn(word, text)
+        self.assertEqual(len(re.findall(r'uses: actions/checkout@[0-9a-f]{40}\b', text)), text.count('persist-credentials: false'))
+        # The time limit of a job is longer than that of the script, which puts the machine back.
+        self.assertGreater(60 * min(map(int, re.findall(r'timeout-minutes: (\d+)', text))), max(neverdark.LIMIT, power.LIMIT) + 300)
+
+    def test_the_virtual_computer_loses_its_power_at_every_moment_too(self):
+        names = [case.name for case in power.cases()]
+        self.assertEqual(len(names), len(set(names)))
+        for what in ('power', 'sleep', 'network'):
+            for way in ('browser', 'computer'):
+                self.assertTrue([name for name in names if name.startswith(what) and way in name.split()], f'{what} {way}')
+        self.assertEqual({case.act for case in power.cases() if case.what == 'power'}, {'connected', 'connecting', 'changing', 'disconnecting'})
+
     def test_it_refuses_every_other_computer(self):
         with patch.dict('os.environ', {'GITHUB_ACTIONS': '', 'RUNNER_ENVIRONMENT': ''}), patch('builtins.print'):
             self.assertEqual(neverdark.main(['browser']), 2)
+            self.assertEqual(power.main(['browser']), 2)
             with self.assertRaises(neverdark.CheckFailed):
                 neverdark.main(['--program', '/nowhere', '--world', '{}'])
 

@@ -1,6 +1,7 @@
 """A computer that loses its power, sleeps or changes its network at every moment of a connection. A virtual one.
 
-    python packaging/native_checks/neverdark_power_linux.py --only 'power'
+    python packaging/native_checks/neverdark_power_linux.py browser
+    python packaging/native_checks/neverdark_power_linux.py computer --only '^power'
 
 Nobody can pull the plug of a machine of GitHub, or let it sleep. So this starts a whole Ubuntu with the settings of a
 desktop inside of it: NetworkManager, systemd-resolved, the system bus, polkit, two network cards. The application runs
@@ -525,7 +526,7 @@ def play(bench, case):
             or key == 'faults'}
 
 
-def run(only):
+def run(way, only):
     for tool in ('qemu-system-x86_64', 'cloud-localds', 'ssh'):
         require(shutil.which(tool), 'tool_missing', tool)
     rows = []
@@ -539,7 +540,7 @@ def run(only):
             raise
         end = time.monotonic() + LIMIT
         for case in cases():
-            if only and not re.search(only, case.name) or time.monotonic() > end:
+            if way and case.browser != (way == 'browser') or only and not re.search(only, case.name) or time.monotonic() > end:
                 continue
             try:
                 rows.append(play(bench, case))
@@ -558,7 +559,7 @@ def run(only):
             print(bench.inside.do('tail', 20), file=sys.stderr, flush=True)
             bench.inside.end()
     require(rows, 'no_case_chosen')
-    moments.report(None, rows)
+    moments.report('Power, sleep and network of a virtual computer', rows)
     faults = [f'{row["case"]}: {fault}' for row in rows for fault in row['faults']]
     require(not faults, 'faults_found', '\n'.join(faults))
     return dict(ok=True, cases=len(rows), leaks=sum(row.get('leaks', 0) for row in rows), slowest={
@@ -567,6 +568,7 @@ def run(only):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], allow_abbrev=False)
+    parser.add_argument('way', nargs='?', choices=('browser', 'computer'), help='both when it is left out')
     parser.add_argument('--only', help='a regular expression for the names of the moments')
     parser.add_argument('--list', action='store_true', help='name the moments and change nothing')
     parser.add_argument('--agent', type=Path, help=argparse.SUPPRESS)
@@ -578,7 +580,7 @@ def main(argv=None):
 
     def action():
         disposable(('linux',))
-        return run(args.only)
+        return run(args.way, args.only)
 
     if args.agent:
         disposable(('linux',))

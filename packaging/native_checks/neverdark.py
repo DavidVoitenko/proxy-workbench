@@ -47,7 +47,7 @@ from neverdark_parts import DARK, OPEN, PAGE, PUBLIC, SERVER    # noqa: E402
 from split_tun import CheckFailed, disposable, require, wait    # noqa: E402
 
 PLATFORMS = 'darwin', 'linux', 'win32'
-LIMIT = 2400
+LIMIT = 3300
 #: Seconds. What is longer is a fault. Until pages open again, and until they do when every server has fallen silent and
 #: nobody has asked for a closed internet: each of them gets its time to answer. Until everything is calm. For which the
 #: window may be behind: a silent server looks like a slow one for some seconds. And between the end of the card, which only
@@ -412,18 +412,18 @@ def run(browser, only, archive=None):
                 print(bench.program.tail(60000), file=sys.stderr, flush=True)
     require(rows, 'no_case_chosen')
     faults = [f'{row["case"]}: {fault}' for row in rows for fault in row['faults']]
-    report(browser, rows)
+    report(f'{"Browser" if browser else "Whole computer"}, {sys.platform}', rows)
     require(not faults, 'faults_found', '\n'.join(faults))
     return dict(ok=True, way='browser' if browser else 'computer', cases=len(rows), slowest={
         key: max((row[key] for row in rows if type(row.get(key)) in (int, float)), default=None)
         for key in ('back', 'again', 'untrue', 'end', 'servers_back')}, leaks=sum(row.get('leaks', 0) for row in rows))
 
 
-def report(browser, rows):
+def report(title, rows):
     """A table for the page of the run."""
     if not (place := os.environ.get('GITHUB_STEP_SUMMARY')):
         return
-    lines = [f'### {"Browser" if browser else "Whole computer"}, {sys.platform}: {len(rows)} moments', '',
+    lines = [f'### {title}: {len(rows)} moments', '',
              '| Who dies, and when | Pages open again, s | After the next start, s | Window behind, s | Past the server | |',
              '| --- | ---: | ---: | ---: | ---: | --- |']
     lines += ['| {} | {} | {} | {} | {} | {} |'.format(
