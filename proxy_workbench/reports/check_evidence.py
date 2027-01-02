@@ -985,7 +985,7 @@ def _reference_evidence(raw, entry, conflict, lang):
         reason += _t(' Сверка SHA-256 не подтверждена.', ' SHA-256 was not verified.', lang)
     if result in ('longer', 'shorter', 'hash_mismatch', 'changed'):
         reason += _t(' По этому отличию нельзя установить причину или виновника.',
-                     'This difference alone cannot establish the cause or who was responsible.', lang)
+                     ' This difference alone cannot establish the cause or who was responsible.', lang)
     return {'integrity': result, 'integrity_basis': basis, 'integrity_reason': reason}
 
 
