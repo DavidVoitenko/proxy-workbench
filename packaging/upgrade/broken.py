@@ -268,7 +268,8 @@ def one(version, new, place, work):
         report['after_it'] = looks_right(place, before, (old, target), lost, 'no room for the data')
     if SYSTEM != 'windows':
         again(place, old, files, copy)
-        with small_disk(place.program.parent, megabytes(place.program.parent) + 30):
+        # Here the data lie beside the program, so this disk has the download too, but no room for the new file in its place.
+        with small_disk(place.program.parent, megabytes(place.program.parent) + megabytes(new) + 30):
             with Updater(place, source, new, target, old) as updater:
                 report['no_room_for_program'] = updater.rest()
             time.sleep(5)

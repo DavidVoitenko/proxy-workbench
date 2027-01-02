@@ -676,7 +676,8 @@ def main(argv=None):
         rows.append(row)
         for line in row['lost']:
             say('LOST ' + line)
-        say(f'{version}: {"nothing is lost" if not row["lost"] else str(len(row["lost"])) + " lines"}')
+        times = ', '.join(f'{key.removesuffix("_seconds")} after {row[key]} s' for key in ('page_seconds', 'connected_seconds') if key in row)
+        say(f'{version}: {"nothing is lost" if not row["lost"] else str(len(row["lost"])) + " lines"}{times and "; " + times}')
     args.out.write_text(json.dumps(dict(system=SYSTEM, way=args.way, rows=rows), ensure_ascii=False, indent=1), encoding='utf-8')
     if summary := os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(summary, 'a', encoding='utf-8') as output:
