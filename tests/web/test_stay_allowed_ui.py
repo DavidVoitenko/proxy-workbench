@@ -155,6 +155,7 @@ class StayAllowedPage(unittest.TestCase):
                 self.look()
                 heading, text = self.text('stay-title'), self.text('stay-text')
                 self.assertEqual(heading, title)
+                self.assertEqual(self.text('panel-title'), title)
                 self.assertIn(must_have, text)
                 self.assertEqual(self.buttons(), buttons)
                 for bad in forbidden:
