@@ -400,7 +400,7 @@ return view.extend({
 			return;
 		}
 		devices.slice().sort(function(a, b) {
-			return (b.direct - a.direct) || (b.home - a.home) || (a.name || '~').localeCompare(b.name || '~') || (a.mac < b.mac ? -1 : 1);
+			return (b.direct - a.direct) || (b.home - a.home) || (!a.name - !b.name) || a.name.localeCompare(b.name) || (a.mac < b.mac ? -1 : 1);
 		}).forEach(function(one) {
 			var name = one.name || _('Without a name');
 			var choice = E('select', {

@@ -10,6 +10,14 @@ from playwright.sync_api import expect, sync_playwright
 LINK = 'trojan://test@203.0.113.10:443?sni=vpn.example.com#Spare%20DE'
 
 
+def log_in(page, address):
+    """A new router has no password. The button works only after the scripts of the page have started."""
+    page.goto(address + '/cgi-bin/luci/admin/services/proxy-workbench', wait_until='networkidle')
+    page.locator('input[name="luci_password"], #luci_password').first.wait_for()
+    page.get_by_role('button').last.click()
+    expect(page.get_by_role('heading', name='Proxy Workbench VPN')).to_be_visible(timeout=30000)
+
+
 def main(address, folder):
     problems = []
     with sync_playwright() as play:
@@ -23,9 +31,7 @@ def main(address, folder):
             if wide > 0:
                 problems.append(f'{name}: {wide} points wider than the window')
 
-        page.goto(address + '/cgi-bin/luci/admin/services/proxy-workbench')
-        page.locator('input[name="luci_password"], #luci_password').first.press('Enter')
-        expect(page.get_by_role('heading', name='Proxy Workbench VPN')).to_be_visible(timeout=30000)
+        log_in(page, address)
         expect(page.get_by_role('button', name='Disconnect')).to_be_visible()
         expect(page.get_by_text('203.0.113.10:443').first).to_be_visible()
         picture('computer')
@@ -61,8 +67,7 @@ def main(address, folder):
         browser = play.chromium.launch(channel='chrome', args=['--no-sandbox'])
         page = browser.new_page(viewport={'width': 390, 'height': 844}, locale='ru-RU')
         page.on('pageerror', lambda error: problems.append(str(error)))
-        page.goto(address + '/cgi-bin/luci/admin/services/proxy-workbench')
-        page.locator('input[name="luci_password"], #luci_password').first.press('Enter')
+        log_in(page, address)
         expect(page.get_by_role('button', name='Отключить')).to_be_visible(timeout=30000)
         expect(page.get_by_text('Устройства дома')).to_be_visible()
         picture('phone-ru')

@@ -533,6 +533,11 @@ class Home:
         else:
             run('docker', 'exec', 'internet', 'killall', '-9', 'sing-box')
 
+    def silence(self, on):
+        """The server takes every packet and says nothing, not even that nobody is there."""
+        run('docker', 'exec', 'internet', 'nft', 'add table inet silent; add chain inet silent in { type filter hook input priority 0; }; '
+            f'add rule inet silent in ip daddr {VPN} tcp dport 443 drop' if on else 'delete table inet silent')
+
     def connect(self):
         answer = self.call('connect', country='auto', kill_switch=True, core='auto')
         assert answer['ok'] and answer['status']['runtime']['state'] == 'connecting', answer
@@ -699,20 +704,22 @@ class Home:
         self.tunnel_works()
         self.nothing_leaked(since, tv=True, answers=True)
 
-        print('The server goes away while a phone is in use, and comes back', flush=True)
-        time.sleep(4)
-        with self.busy_phone():
-            self.vpn_server(False)
-            began = time.time()
-            # Without asking for the state: that would count as somebody who looks at the page.
-            self.wait('the page knows it', lambda: '"reconnecting"' in self.router('cat /tmp/run/proxy-workbench-vpn/state.json'), 40)
-            took = time.time() - began
-        assert took < 25, f'{took:.0f} seconds are too long'
-        self.blocked(seconds=3)
-        self.vpn_server(True)
-        self.wait_state('connected', 120)
-        self.tunnel_works()
-        self.nothing_leaked(since, (VPN, 444), (LISTS, 443), tv=True, answers=True)     # A new search may have begun.
+        for how, away in (('refuses', lambda on: self.vpn_server(not on)), ('is silent', self.silence)):
+            print(f'The server {how} while a phone is in use, and comes back', flush=True)
+            time.sleep(16)                                      # Nobody has looked at the page for a while.
+            with self.busy_phone():
+                away(True)
+                began = time.time()
+                # Without asking for the state: that would count as somebody who looks at the page.
+                self.wait('the page knows it', lambda: '"reconnecting"' in self.router('cat /tmp/run/proxy-workbench-vpn/state.json'), 40)
+                took = time.time() - began
+            assert took < 25, f'{took:.0f} seconds are too long'
+            self.blocked(seconds=3)
+            self.opens(ROUTER, device='tv')
+            away(False)
+            self.wait_state('connected', 120)
+            self.tunnel_works()
+            self.nothing_leaked(since, (VPN, 444), (LISTS, 443), tv=True, answers=True)     # A new search may have begun.
 
         print('Without the protection the home has internet while the core is down', flush=True)
         self.call('set_options', kill_switch=False)
