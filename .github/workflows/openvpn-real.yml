@@ -107,7 +107,7 @@ jobs:
           ABIS: x86_64
           WITHOUT_TOR: '1'
         run: |
-          # Words that are not translated yet are English in this build.
+          # Words that are not translated yet are English in this build, with a mark, because a test looks for forgotten ones.
           python - <<'PY'
           from pathlib import Path
           import re
@@ -118,7 +118,7 @@ jobs:
               text = path.read_text(encoding='utf-8')
               known = {found[1] for found in row.finditer(text)}
               if path.parent.name != 'values-zh' or known:
-                  lines = ''.join(line for name, line in english.items() if name not in known)
+                  lines = ''.join(line.replace('</string>', ' ~</string>') for name, line in english.items() if name not in known)
                   path.write_text(text.replace('</resources>', lines + '</resources>'), encoding='utf-8')
           PY
           native/android-vpn/build.sh --test-only
