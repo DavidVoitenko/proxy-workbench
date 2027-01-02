@@ -141,6 +141,9 @@ proxy_workbench/unblock/servers/**
 !proxy_workbench/unblock/service/
 proxy_workbench/unblock/service/**
 !proxy_workbench/unblock/service/*.py
+!proxy_workbench/unblock/service/checkup/
+proxy_workbench/unblock/service/checkup/**
+!proxy_workbench/unblock/service/checkup/*.py
 !proxy_workbench/unblock/service/controls/
 proxy_workbench/unblock/service/controls/**
 !proxy_workbench/unblock/service/controls/*.py

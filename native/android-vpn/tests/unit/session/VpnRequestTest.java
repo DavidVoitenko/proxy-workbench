@@ -41,6 +41,7 @@ public final class VpnRequestTest {
         refuse(() -> review(true, "org.missing", INSTALLED));
         refuse(() -> review(true, A, name -> new VpnRequest.Installed(10001, 1, 1)));
         refuse(() -> review(true, BOTH, name -> new VpnRequest.Installed(10200, 1, 1)));
+        refuse(() -> review(true, A + " ".repeat(1100), INSTALLED)); // thousands of spaces would take seconds
         VpnRequest eight = review(true, "a.a,a.b,a.c,a.d,a.e,a.f,a.g,a.h",
             name -> new VpnRequest.Installed(10200 + name.charAt(2), 1, 1));
         expect(eight.count() == 8);

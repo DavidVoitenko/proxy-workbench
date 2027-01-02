@@ -19,7 +19,7 @@ Proxy Workbench работает без аккаунта. На Ubuntu, Debian, L
 
 ## Установка двойным щелчком
 
-1. На [странице загрузки](https://proxyworkbench.com/download.ru.html) возьмите файл **.deb** для Ubuntu, Debian, Linux Mint, Kali или Zorin OS либо файл **.rpm** для Fedora или openSUSE. Процессор покажет команда `uname -m`: для `x86_64` нужен файл, в названии которого есть `amd64` или `x86_64`, для `aarch64` — `arm64` или `aarch64`.
+1. На [странице загрузки](https://proxyworkbench.com/download.ru.html) возьмите файл .deb для Ubuntu, Debian, Linux Mint, Kali или Zorin OS либо файл .rpm для Fedora или openSUSE. Процессор покажет команда `uname -m`: для `x86_64` нужен файл, в названии которого есть `amd64` или `x86_64`, для `aarch64` — `arm64` или `aarch64`.
 2. Щёлкните по файлу дважды, нажмите **Установить** и введите свой пароль. Система может сказать, что файл не из её каталога. Это правда, поэтому сначала [сверьте контрольную сумму](../program/download-warnings.ru.md).
 3. Откройте **Proxy Workbench** в меню программ.
 
@@ -33,7 +33,7 @@ sudo zypper install --allow-unsigned-rpm ./proxy-workbench-*.rpm
 
 Первая строка для Debian и родственных систем, вторая для Fedora, третья для openSUSE. Подходят Ubuntu 22.04, Linux Mint 21, Debian 12, openSUSE Leap 16 и всё, что новее.
 
-**Новая версия:** программа сама скачает и проверит новый файл. Нажмите **Открыть файл** в разделе **Как это работает → Обновления**, установите его поверх старого, затем закройте программу и откройте снова. Ваши серверы, списки и настройки остаются в домашней папке. Для **Arch Linux** готового пакета нет. Положите [`PKGBUILD`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/PKGBUILD) и [`proxy-workbench.install`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/proxy-workbench.install) в пустую папку и выполните в ней `makepkg -si`. В каталоги Arch мы программу не отправляли.
+**Новая версия:** программа сама скачает и проверит новый файл. Нажмите **Открыть файл** в разделе **Как это работает → Обновления**, установите его поверх старого, затем закройте программу и откройте снова. Ваши серверы, списки и настройки остаются в домашней папке. Для Arch Linux готового пакета нет. Положите [`PKGBUILD`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/PKGBUILD) и [`proxy-workbench.install`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/proxy-workbench.install) в пустую папку и выполните в ней `makepkg -si`. В каталоги Arch мы программу не отправляли.
 
 Установленная программа и AppImage хранят данные отдельно. Чтобы взять свои серверы с собой, откройте в программе [Перенести на другой компьютер](new-computer.ru.md).
 
@@ -62,7 +62,7 @@ APPIMAGE_EXTRACT_AND_RUN=1 ./Workbench.AppImage
    | GNOME (в том числе Ubuntu и Zorin OS), Cinnamon и MATE (Linux Mint), KDE Plasma, Pantheon, Unity, Budgie | да | да |
    | XFCE (в том числе Kali и Xubuntu), LXQt и другие небольшие рабочие столы | да | нет |
 
-   На рабочем столе из последней строки первая страница скажет об этом и предложит два пути: **Включить «Весь компьютер»** или **Открыть … через VPN**, то есть отдельное окно этого браузера. Мы проверяли это в Firefox 161 и в Chrome, Chromium и Edge 158.
+   На рабочем столе из последней строки первая страница скажет об этом и предложит два пути: **Включить «Весь компьютер»** или «Открыть … через VPN», то есть отдельное окно этого браузера. Мы проверяли это в Firefox 161 и в Chrome, Chromium и Edge 158.
 3. **Отключить** вернёт прежние настройки.
 
 Программа меняет только прокси HTTP и HTTPS вашего рабочего стола. Исключения для сайтов сохраняются. Программы, которые не смотрят на эти настройки, и запросы DNS могут идти напрямую. Прокси, который раньше задали вы или администратор, останется как есть, и программа скажет, что не смогла его заменить. Если какая-то программа запомнила старый адрес, перезапустите её. Не хотите, чтобы настройки рабочего стола менялись? Выберите это в разделе **Все способы и настройки** → [Для чего работает подключение](whole-computer.ru.md).
@@ -90,7 +90,7 @@ APPIMAGE_EXTRACT_AND_RUN=1 ./Workbench.AppImage
 ## Обновление и удаление
 
 - **Установленный пакет:** установите новый файл поверх. Чтобы удалить программу, откройте каталог программ своей системы или выполните `sudo apt remove proxy-workbench`, `sudo dnf remove proxy-workbench`, `sudo zypper remove proxy-workbench` или `sudo pacman -R proxy-workbench`. Программа закроется, вернёт настройки прокси и перестанет запускаться при входе. Ваши серверы и списки останутся в `~/.local/share/proxy-workbench`. Чтобы удалить и их, сначала выберите [Убрать всё с этого компьютера](remove-the-app.ru.md).
-- **AppImage и pipx:** перед обновлением отключитесь и закройте программу. Сохраните AppImage вместе с папкой `.profile`. Для обновления в отдельную папку есть [команды с проверкой обеих копий](../program/portable.md#manage-a-linux-appimage-without-a-python-installation). Для обычной установки pipx выполните `pipx upgrade proxy-workbench`.
+- **AppImage и pipx:** перед обновлением отключитесь и закройте программу. Сохраните AppImage вместе с папкой `.profile`. Положите новый файл рядом с прежним и откройте: [данные перейдут сами](../program/old-versions.ru.md#linux-и-переносимый-комплект). Для обычной установки pipx выполните `pipx upgrade proxy-workbench`.
 - Перед удалением AppImage или установки pipx [верните настройки компьютера](remove-the-app.ru.md). Затем удалите AppImage или выполните `pipx uninstall proxy-workbench`. Если устанавливали программу одной командой, выполните `curl -fsSL https://proxyworkbench.com/install.sh | sh -s -- --uninstall`. Данные можно сохранить отдельно.
 
 ## Если не получилось

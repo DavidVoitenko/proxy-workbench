@@ -26,6 +26,7 @@ from tests.support.offline_guard import offline_network
 # A short browser pass after the UI build. The regular unit suite leaves
 # Chrome optional, so a stale control or a lost edit can otherwise go unnoticed.
 DESKTOP_WORKFLOWS = (
+    'tests.web.test_spoken_way.Spoken.test_every_announcement_once_in_both_languages',
     'tests.proxies.jobs.test_find_desktop187.DesktopAdvance.test_desktop_click_and_confirm_one_queue',
     'tests.proxies.sources.test_collection_find_region170.DesktopRegional.test_browser_preview_pause_and_restart',
     'tests.proxies.jobs.test_desktop_paths175.DesktopPaths.test_relapse_on_one_service_then_missing_history_on_refresh',

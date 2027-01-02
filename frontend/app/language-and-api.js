@@ -31,6 +31,11 @@ function langDict(code) {
   return messages[code] || (window.__PW_LANGS && window.__PW_LANGS[code]) || null;
 }
 
+/** For a signature of something drawn: a pack of words comes later than the name of its language. What was drawn before that is drawn again. */
+function wordsNow() {
+  return lang + (langDict(lang) ? '' : ' waits');
+}
+
 function initialLang() {
   let saved = null;
   try { saved = localStorage.getItem(LANG_KEY); } catch {}

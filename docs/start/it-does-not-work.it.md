@@ -55,7 +55,7 @@ Premi il pulsante per fermare la ricerca, poi premilo di nuovo.<br>[Apri i siti 
 **Quale rete?**
 
 - **A casa o con internet mobile**<br>Attiva l’hotspot del telefono, sceglilo nell’elenco Wi‑Fi del computer e riprova.<br>[Apri i siti bloccati con un pulsante](connect.it.md)
-- **In hotel, al bar o in aeroporto**<br>Prima devi accedere o pagare per usare questa rete. Apri un sito qualsiasi nel browser e fallo: la ricerca riprenderà da sola.<br>[Wi-Fi in hotel, bar o aeroporto](hotel-wifi.it.md)
+- **In hotel, al bar o in aeroporto**<br>Questa rete richiede prima l’accesso o un pagamento. Premi «Apri la pagina di accesso»: poi la ricerca riprenderà da sola.<br>[Wi-Fi in hotel, bar o aeroporto](hotel-wifi.it.md)
 - **Al lavoro o a scuola**<br>Su un computer del lavoro o della scuola, chiedi all’amministratore. Sul tuo dispositivo, passa a internet mobile.<br>[Un sito è bloccato nella rete scolastica o universitaria](school-or-university-block.it.md)
 - **Qui si aprono solo alcuni siti**<br>In questa rete ora si aprono solo i siti consentiti. Prova un’altra rete, come il Wi-Fi di casa, o una chiave adatta a queste restrizioni.<br>[Si aprono solo i siti consentiti](allowed-sites-only.it.md)
 
@@ -69,7 +69,7 @@ Premi il pulsante per fermare la ricerca, poi premilo di nuovo.<br>[Apri i siti 
 **Quale rete?**
 
 - **A casa o con internet mobile**<br>Non c’è connessione a internet. Controlla il Wi-Fi o il cavo e riprova.<br>[Connesso, ma non si apre nulla](connected-but-nothing-opens.it.md)
-- **In hotel, al bar o in aeroporto**<br>Questa rete richiede prima l’accesso o un pagamento, e internet è bloccato per nascondere il tuo indirizzo. Premi «Disconnetti», accedi e poi riconnettiti.<br>[Wi-Fi in hotel, bar o aeroporto](hotel-wifi.it.md)
+- **In hotel, al bar o in aeroporto**<br>Questa rete richiede prima l’accesso o un pagamento, e internet è bloccato per nascondere il tuo indirizzo. Premi «Apri la pagina di accesso»: si aprirà solo quella pagina, poi l’app continuerà da sola.<br>[Wi-Fi in hotel, bar o aeroporto](hotel-wifi.it.md)
 - **Al lavoro o a scuola**<br>Su un computer del lavoro o della scuola, chiedi all’amministratore. Sul tuo dispositivo, passa a internet mobile.<br>[Un sito è bloccato nella rete scolastica o universitaria](school-or-university-block.it.md)
 
 </details>
@@ -106,7 +106,7 @@ La connessione è già attiva. Ricarica la pagina del sito.<br>[Un sito o un’a
 <details markdown="1">
 <summary>Connesso, ma non si apre nulla</summary>
 
-Il server ora non funziona. Controllalo più tardi o usane un altro.<br>[Connesso, ma non si apre nulla](connected-but-nothing-opens.it.md)
+Scegli un altro server. Se non si apre nulla nemmeno così, premi «Disconnetti» e controlla internet, la data e l’ora e se è attiva un’altra VPN.<br>[Connesso, ma non si apre nulla](connected-but-nothing-opens.it.md)
 
 </details>
 
@@ -148,7 +148,7 @@ Leggi [come aprirla in sicurezza](../program/download-warnings.md#if-your-system
 
 **Che cosa vedi?**
 
-[Va tutto bene](#health)
+[Va tutto bene?](#health)
 
 <a id="android-blocked"></a>
 
@@ -169,16 +169,16 @@ Leggi [come aprirla in sicurezza](../program/download-warnings.md#if-your-system
 <details markdown="1">
 <summary>La rete c’è, ma internet non risponde.</summary>
 
-Internet non c’è. Controlla il Wi-Fi, i dati mobili o il credito e riprova.<br>[Connesso, ma non si apre nulla](connected-but-nothing-opens.it.md)
+Nessuna connessione internet. Controlla il Wi-Fi, i dati mobili o il credito e riprova.<br>[Connesso, ma non si apre nulla](connected-but-nothing-opens.it.md)
 
 </details>
 
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>Nessun server di questo Paese risponde ora.</summary>
+<summary>Nessun server di questo paese risponde ora.</summary>
 
-Usa il Paese più veloce<br>[Scegli un paese](choose-country.it.md)
+Usa il paese più veloce<br>[Scegli un paese](choose-country.it.md)
 
 </details>
 

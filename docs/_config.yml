@@ -182,6 +182,7 @@ exclude:
   - "automation/run-overlap.md"
   - "vpn/dns-lab.md"
   - "program/accessibility.md"
+  - "program/accessibility.ru.md"
 defaults:
   - scope:
       path: ""

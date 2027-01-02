@@ -61,7 +61,7 @@ public final class OvpnFile {
         + " management-log-cache machine-readable-output echo parameter keysize dev-node lladdr compat-mode providers mark bind-dev chroot"
         + " cd writepid passtos allow-pull-fqdn allow-recursive-routing vlan-tagging dns tls-cert-verify capath crl-verify x509-track"
         + " test-crypto disable-occ opt-verify remap-usr1 http-proxy-retry http-proxy-timeout http-proxy-option socks-proxy-retry askpass mode"
-        + " verify-x509-name tls-remote setenv");
+        + " tun-ipv6 ncp-disable comp-noadapt pause-exit mlock shaper tmp-dir verify-x509-name tls-remote setenv");
     /** Anybody gets a certificate of these, so a file with one of them proves no server. */
     private static final String[] PUBLIC = {"Internet Security Research Group", "Let's Encrypt", "Digital Signature Trust", "DigiCert",
         "GlobalSign", "Sectigo", "COMODO", "The USERTRUST Network", "AddTrust", "Google Trust Services", "Amazon", "GoDaddy", "Starfield",
@@ -244,7 +244,11 @@ public final class OvpnFile {
                 seen.put(name, first);
             } else if (name.equals("data-ciphers") || name.equals("ncp-ciphers")) {
                 offered = new ArrayList<>();
-                for (String item : first.toUpperCase(Locale.ROOT).split(":")) offered.add(item.replaceFirst("^\\?", ""));
+                for (String item : first.toUpperCase(Locale.ROOT).split(":")) {
+                    item = item.replaceFirst("^\\?", "");
+                    if (item.equals("DEFAULT")) offered.addAll(AEAD); // a word of 2.7
+                    else offered.add(item);
+                }
             } else if (name.equals("comp-lzo") || name.equals("compress") && low.equals("lzo")) {
                 o.put("comp-lzo", "yes"); // every packet carries one more byte, and the core writes it only with "yes"
             } else if (name.equals("compress")) {
@@ -302,7 +306,9 @@ public final class OvpnFile {
             for (Row row : part) {
                 if (SCRIPTS.contains(row.name)) throw bad("ovpn_script");
                 if (OTHERS.contains(row.name)) throw bad("ovpn_setting");
-                if (words("proto port rport").contains(row.name) && !row.values.isEmpty()) own.put(row.name, row.first());
+                if (words("proto port rport").contains(row.name)) { if (!row.values.isEmpty()) own.put(row.name, row.first()); }
+                else if (!words("remote tun-mtu").contains(row.name) && !row.may && !HARMLESS.contains(row.name))
+                    throw bad("ovpn_setting"); // a key of its own for one place: without it that place would only stay silent
             }
             for (Row row : part) {
                 if (!row.name.equals("remote")) continue;

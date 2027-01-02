@@ -468,8 +468,12 @@ class DesktopHost:
         rival that would fight over the same database.
 
         Returns -1 when the first one has closed meanwhile and this launch took
-        its place: a person quits and opens the application again at once.
+        its place: a person quits and opens the application again at once, or
+        opens a newer version while the old one is still running.
         """
+        from .updates import newer_copy
+        if newer_copy.take_over(self):
+            return -1
         deadline, closing = time.monotonic() + START_WAIT_S, False
         while True:
             running = self.running_instance()
@@ -681,6 +685,8 @@ class DesktopHost:
             journal(self.layout, 'update.handover.adopted', pid=pending.core_pid)
         url = f'http://127.0.0.1:{server.server_port}/'
         self.url = url
+        from .link_handler import first_page
+        server.first_page = first_page(url)
         if self.instance is not None:
             self.instance = self.lock.publish(Instance(
                 pid=self.instance.pid, control=self.instance.control, token=self.token, url=url,
@@ -692,7 +698,7 @@ class DesktopHost:
                 os.kill(os.getpid(), signal.SIGTERM)
         elif self._open_on_ready:
             self._open_on_ready = False
-            self.open_interface()
+            self.open_interface(server.first_page)
         _refresh_tray(self)
         if getattr(self.app, 'start_deferred', False) is True:
             self.app.when_started = lambda: _refresh_tray(self)
@@ -953,7 +959,7 @@ class DesktopHost:
             return dict(self.status(), **outcome)
         if action == 'quit':
             self.quit(str(request.get('reason') or 'menu'))
-            return dict(self.status(), bye=True)
+            return dict(ok=True, url=self.url, bye=True)    # At once. The whole status would wait for what ends now.
         if action == 'state':
             return self.status()
         return dict(ok=False, error=f'unknown action: {action}')

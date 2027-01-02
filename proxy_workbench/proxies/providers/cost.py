@@ -160,7 +160,7 @@ def _parse_json(raw, *, invalid_code):
         if str(exc) == 'duplicate_field':
             raise Invalid('duplicate_field') from None
         raise Invalid(invalid_code) from None
-    except UnicodeDecodeError:
+    except RecursionError:
         raise Invalid(invalid_code) from None
 
 

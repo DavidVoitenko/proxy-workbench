@@ -227,7 +227,7 @@
     if (!state) return;
     const {session = {}, options = {}, guard, capabilities} = state;
     // Only a change is drawn. A poll must not take the focus or speak to a screen reader again.
-    const key = JSON.stringify([lang, busy, failed, dismissed, guard, capabilities, session.phase, session.code, session.way, session.device,
+    const key = JSON.stringify([wordsNow(), busy, failed, dismissed, guard, capabilities, session.phase, session.code, session.way, session.device,
       session.sites, session.running, session.current?.identity, options.device, options.kill_switch, options.checked_only, boxes.size, Math.floor(Date.now() / 60000)]);
     if (key === drawn) return;
     drawn = key;

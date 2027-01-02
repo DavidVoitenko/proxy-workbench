@@ -17,10 +17,14 @@ from proxy_workbench.base.held import patiently
 
 
 def atomic_write(path, content):
-    """Write text atomically, reusing engine.atomic when the engine is loaded."""
-    engine = sys.modules.get('proxy_workbench.proxies.checks.engine')
-    if engine is not None:
-        return engine.atomic(path, content)
+    """Write text atomically, reusing engine.atomic when the engine is loaded.
+
+    The module stands there from the first moment of its import. While another thread of the start still loads it, it has no
+    `atomic` yet, and the whole application ended with that: somebody with timetables or a check by the clock met it at times.
+    """
+    write = getattr(sys.modules.get('proxy_workbench.proxies.checks.engine'), 'atomic', None)
+    if write is not None:
+        return write(path, content)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(path.name + '.tmp')

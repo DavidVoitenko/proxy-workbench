@@ -39,11 +39,16 @@ def systems(script):
     return {row['os'].partition('-')[0] for row in ROWS if row.get('script') == script}
 
 
+#: Scripts that take long or need a machine set up for them alone: the workflow that starts each of them.
+ALONE = {'neverdark': 'neverdark.yml', 'neverdark_power_linux': 'neverdark.yml', 'break_check': 'health-checks.yml',
+         'hotel_linux': 'health-checks.yml', 'hotel_android': 'hotel-android.yml'}
+
+
 class Workflow(unittest.TestCase):
     def test_every_check_runs_on_every_system_it_supports(self):
         expected = {'split_tun': {'macos', 'windows'}, 'app_routes': {'macos', 'windows'},
                     'system_dns': {'macos', 'windows', 'ubuntu'}, 'device_vpn': {'macos', 'windows', 'ubuntu'},
-                    'pause': {'macos', 'windows', 'ubuntu'}}
+                    'pause': {'macos', 'windows', 'ubuntu'}, 'unix_ssh': {'macos', 'ubuntu'}}
         # The others are parts of a script, such as `way_in_linux.py` of `device_vpn.py`.
         scripts = {path.stem for path in FOLDER.glob('*.py') if "__name__ == '__main__'" in path.read_text(encoding='utf-8')}
         self.assertGreaterEqual(len(scripts), 12)
@@ -60,6 +65,9 @@ class Workflow(unittest.TestCase):
         self.assertEqual(set(re.findall(r'machine: (macos|windows|ubuntu)', own)), {'macos', 'windows', 'ubuntu'})
         self.assertIn('packaging/native_checks/spare_update.py', own)
         scripts.remove('spare_update')
+        for name, workflow in ALONE.items():
+            self.assertIn(f'packaging/native_checks/{name}.py', (ROOT / '.github/workflows' / workflow).read_text(encoding='utf-8'))
+        scripts -= ALONE.keys()
         for name in scripts:
             with self.subTest(script=name):
                 native = {'macos'} if 'macos' in name else {'ubuntu'} if 'linux' in name else {'windows'}
@@ -98,6 +106,10 @@ class Workflow(unittest.TestCase):
             wants_core = "'--core'" in (FOLDER / script).read_text(encoding='utf-8')
             self.assertEqual((row.get('core'), row.get('root')) == ('true', 'true'), wants_core, script)
         self.assertIn('ndppd', rows['ipv6_prefix_linux.py', 'ubuntu']['packages'])
+        # What a screen reader has said is kept, also when it was wrong.
+        self.assertEqual({script for (script, _), row in rows.items() if row.get('heard')},
+                         {script for script, _ in rows if script.startswith('screen_reader')})
+        self.assertEqual(WORKFLOW.count('if: always() && matrix.heard\n'), 2)
         for job in ('unix', 'windows', 'windows-tunnel', 'pinned-core'):  # windows_login.py and windows_ssh.py refuse an older Python
             self.assertIn('python-version: "3.13"', JOBS[job])
         # A step that `go test` skipped must not look like a passed one.
@@ -171,6 +183,40 @@ class SystemDNS(unittest.TestCase):
             self.assertEqual([name for name in env if name.upper() == 'PSMODULEPATH'], [])
             system_dns.run('tasklist')
             self.assertIsNone(run.call_args.kwargs['env'])
+
+
+    def test_the_rescue_waits_while_the_check_shows_that_it_goes_on(self):
+        # The whole check takes a quarter of an hour on Windows. A rescue by the clock came in the middle of it.
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        saved, alive, now = folder / 'before.json', folder / 'alive', [1_000_000]
+        saved.write_text('{"adapter": "old"}', encoding='utf-8')
+        turns = []
+
+        def sleep(seconds):
+            now[0] += 100
+            if len(turns) < 30:                     # Fifty minutes with a sign of life in each of them, then silence.
+                turns.append(seconds)
+                system_dns.beat()
+                os.utime(alive, (now[0], now[0]))
+
+        with patch.object(system_dns, 'ALIVE', [alive]), patch.object(system_dns, 'rescue') as rescue, \
+                patch.object(system_dns.time, 'time', lambda: now[0]), patch.object(system_dns.time, 'sleep', sleep):
+            system_dns.beat()
+            os.utime(alive, (now[0], now[0]))
+            system_dns.rescue_late(saved)
+        rescue.assert_called_once_with({'adapter': 'old'})
+        self.assertEqual(now[0], 1_000_000 + 30 * 100 + system_dns.RESCUE_SECONDS)
+
+    def test_every_step_of_the_check_is_a_sign_of_life(self):
+        alive = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'alive'
+        with patch.object(system_dns, 'ALIVE', [alive]), \
+                patch.object(system_dns.subprocess, 'run', return_value=Mock(returncode=0, stdout='', stderr='')):
+            system_dns.run('tasklist')
+            self.assertTrue(alive.exists())
+            alive.unlink()
+            with patch.object(system_dns.socket, 'getaddrinfo', return_value=[1]):
+                self.assertTrue(system_dns.resolves())
+            self.assertTrue(alive.exists())
 
 
 class SigningKeychain(unittest.TestCase):

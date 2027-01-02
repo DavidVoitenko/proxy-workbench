@@ -35,6 +35,8 @@ class RunKey:
             if self.approved is None:
                 raise FileNotFoundError
             return contextlib.nullcontext(access | self.APPROVED)
+        if name.startswith('Software\\Classes\\') and access == self.KEY_QUERY_VALUE:     # Who opens links of servers: nobody here.
+            raise FileNotFoundError
         assert name == r'Software\Microsoft\Windows\CurrentVersion\Run'
         return contextlib.nullcontext(access)
 

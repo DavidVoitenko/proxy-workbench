@@ -280,6 +280,8 @@ TEXT = {
     'turn_credentials_required': ('Серверу TURN нужны имя и пароль.', 'The TURN server needs a user name and a password.'),
     'turn_auth_failed': ('Сервер TURN не принял имя или пароль.', 'The TURN server did not accept the user name or the password.'),
     'turn_unreachable': ('Сервер TURN не отвечает.', 'The TURN server does not answer.'),
+    'keychain_unavailable': ('В системе нет доступного хранилища паролей. Ключ доступа к облаку негде хранить.',
+                             'The system has no password store that the program can use, so there is no place for the cloud access key.'),
     'token_missing': ('Сначала сохраните ключ доступа: proxy-workbench unblock cloud token',
                       'First save the access key: proxy-workbench unblock cloud token'),
     'cloud_auth': ('Облако не приняло ключ доступа.', 'The cloud did not accept the access key.'),

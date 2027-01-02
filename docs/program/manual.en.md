@@ -52,7 +52,7 @@ If the executable is missing after installation, run `pipx ensurepath`, then ope
 
 **Close the page after connecting.** If the connection is lost, the computer shows a message and says whether sites can see your address. [Settings of the Internet connection](../vpn/internet-connection.md). The same page tells how to [let some programs go online without the VPN](../vpn/internet-connection.md#let-some-programs-go-online-without-the-vpn), [block ads and trackers](../vpn/internet-connection.md#block-ads-and-trackers) and [leave out some countries](../vpn/internet-connection.md#leave-out-some-countries).
 
-**Updates install themselves.** The installed app asks GitHub for a new version once a day, downloads and checks it, and installs it when you quit. **Update now** under **How it works → Updates** does it at once, and your connection comes back. On a Mac you drag the new app to **Applications** yourself. On Mac and Linux you can [keep the connection during an update](auto-update.md#without-a-break). With pip or pipx you see the command. [How updates work and how to turn them off](auto-update.md). The same section has **Backup download places**. For now we publish updates only on GitHub, so the switch helps when you have [a place of your own with the lists](../start/without-internet.md#backup-places-on-desktop-and-android). Without GitHub the new version can also come [out of a file from a USB stick](auto-update.md#out-of-a-file). **Diagnostics** shows where the latest list and update came from.
+**Updates install themselves.** The installed app asks GitHub for a new version once a day, downloads and checks it, and installs it when you quit. **Update now** under **How it works → Updates** does it at once, and your connection comes back. On a Mac you drag the new app to **Applications** yourself. On Mac and Linux you can [keep the connection during an update](auto-update.md#without-a-break). With pip or pipx you see the command. [How updates work and how to turn them off](auto-update.md). Without GitHub the new version can also come [out of a file from a USB stick](auto-update.md#out-of-a-file). Downloaded the new version yourself? Open it, and it takes the place of the old one. [Update by hand or go back to an earlier version](old-versions.md). **Updates** also has **Backup download places**. For now we publish updates only on GitHub, so the switch helps when you have [a place of your own with the lists](../start/without-internet.md#backup-places-on-desktop-and-android). **Diagnostics** shows where the latest list and update came from.
 
 <details markdown="1">
 <summary>Updates, backups and recovery</summary>
@@ -235,7 +235,7 @@ If the [first launch after an update](../development/update-preflight.md#first-l
 
 Does a bank or a shop refuse VPN? Press **Pause** and choose 5, 15 or 60 minutes: sites see your address, and then the VPN [comes back by itself](../start/connect.md#pause). The [icon next to the clock](../start/connect.md#clock-icon) shows the VPN without an open page: it has the pause, the country and the previous server. On Windows and Linux the app offers it after you connect.
 
-You have closed the program, and the tab is still there? It says so and [comes back by itself](everyday-help.md#closed) when you open Proxy Workbench again. You do not remember what you have switched? Open **All ways and settings → [What you have changed](everyday-help.md#changed)** and go back to the usual settings.
+You have closed the program, and the tab is still there? It says so and [comes back by itself](everyday-help.md#closed) when you open Proxy Workbench again. You do not remember what you have switched? Open **All ways and settings → What you have changed** ([guide](everyday-help.md#changed)) and go back to the usual settings.
 
 In Internet, choose **Simple view** for one large button, safety messages and the link **All ways and settings**. **Full view** brings the other controls back.
 
@@ -1433,7 +1433,7 @@ For a Linux server that you reach over SSH, see [a server without a screen](../v
 
 ### How do I connect a TV, a console, several iPhones or a router?
 
-Open **Internet → All ways and settings → Connect a phone, a TV, a console or a router** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. [Step by step, and what does not work](../phone/other-devices.md)
+Open **Internet → All ways and settings → Connect a phone, a TV, a console or a router** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. A router with OpenWrt 24.10 or 25.12 can have [a page of its own with one button](../start/openwrt-vpn.md): it takes [the link of your own server](../start/openwrt-vpn.md#own-server) and lets you [choose which devices go directly](../start/openwrt-vpn.md#devices). [Step by step, and what does not work](../phone/other-devices.md)
 
 ### Where can I buy a server for a VPN of my own?
 

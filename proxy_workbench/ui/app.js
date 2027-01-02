@@ -1143,6 +1143,34 @@ const messages = {
     'monitor.liveStreamIdle': 'Checked proxies appear here in real time with ping and status.',
     'monitor.liveStreamSource': 'Real measurement events, one per finished check',
     'monitor.job': 'Job',
+    'feed.code.ok': 'measured',
+    'feed.code.measurementFailed': 'measurement failed',
+    'feed.code.noObservation': 'no measurement',
+    'feed.code.ttlExpired': 'measurement too old',
+    'feed.code.unknown': 'check time unknown',
+    'feed.code.future': 'check time in the future',
+    'feed.code.unreachable': 'unreachable',
+    'feed.code.dnsTimeout': 'DNS timeout',
+    'feed.code.dnsError': 'DNS error',
+    'feed.code.http3xx': 'redirect',
+    'feed.code.http4xx': '4xx answer',
+    'feed.code.http5xx': '5xx answer',
+    'feed.code.contentMismatch': 'unexpected content',
+    'feed.code.checkFailed': 'check failed',
+    'expiry.over': 'Snapshot expired · {count} of {total}',
+    'expiry.current': 'Current measurements in the full snapshot · {count} of {total}',
+    'expiry.none': 'No current measurements in the snapshot · {count} of {total}',
+    'expiry.still': 'Still current',
+    'expiry.after': 'In {minutes} min — {count}',
+    'expiry.dates': 'Next expiry — {next} · Last expiry — {last}',
+    'expiry.note': 'Local time. The forecast covers the entire published snapshot, regardless of table filters. It assumes no new checks and cannot guarantee network availability.',
+    'col.publicBase': 'Public lists',
+    'col.collectedBefore': 'Collected before',
+    'col.nameExample': 'My lists',
+    'unit.perSecond': 'per sec',
+    'unit.zeroAll': '0 = all',
+    'scenario.tagFull': 'All settings',
+    'terminal.live': 'Live',
     'code.title': 'Code',
     'view.label': 'View',
     'view.fresh': 'Fresh',
@@ -14333,6 +14361,34 @@ const messages = {
     'monitor.liveStreamIdle': 'Проверяемые адреса отображаются здесь с пингом и статусом.',
     'monitor.liveStreamSource': 'Реальные события измерений: одно на завершённую проверку',
     'monitor.job': 'Задание',
+    'feed.code.ok': 'измерено',
+    'feed.code.measurementFailed': 'замер не удался',
+    'feed.code.noObservation': 'нет замера',
+    'feed.code.ttlExpired': 'замер устарел',
+    'feed.code.unknown': 'время проверки неизвестно',
+    'feed.code.future': 'время проверки из будущего',
+    'feed.code.unreachable': 'недоступен',
+    'feed.code.dnsTimeout': 'таймаут DNS',
+    'feed.code.dnsError': 'ошибка DNS',
+    'feed.code.http3xx': 'перенаправление',
+    'feed.code.http4xx': 'ответ 4xx',
+    'feed.code.http5xx': 'ответ 5xx',
+    'feed.code.contentMismatch': 'неожиданное содержимое',
+    'feed.code.checkFailed': 'проверка не пройдена',
+    'expiry.over': 'Срок действия снимка истёк · {count} из {total}',
+    'expiry.current': 'Актуальные замеры во всём снимке · {count} из {total}',
+    'expiry.none': 'В снимке нет актуальных замеров · {count} из {total}',
+    'expiry.still': 'Останутся актуальными',
+    'expiry.after': 'Через {minutes} мин — {count}',
+    'expiry.dates': 'Первый замер устареет — {next} · Последний — {last}',
+    'expiry.note': 'Время местное. Прогноз охватывает весь опубликованный снимок независимо от фильтров таблицы. Он рассчитан без новых проверок и не гарантирует доступность сети.',
+    'col.publicBase': 'Публичная база',
+    'col.collectedBefore': 'Ранее собранные',
+    'col.nameExample': 'Мои списки',
+    'unit.perSecond': 'в сек',
+    'unit.zeroAll': '0 = все',
+    'scenario.tagFull': 'Все настройки',
+    'terminal.live': 'Сейчас',
     'code.title': 'Код',
     'view.label': 'Представление',
     'view.fresh': 'Свежие',
@@ -26435,6 +26491,11 @@ function langDict(code) {
   return messages[code] || (window.__PW_LANGS && window.__PW_LANGS[code]) || null;
 }
 
+/** For a signature of something drawn: a pack of words comes later than the name of its language. What was drawn before that is drawn again. */
+function wordsNow() {
+  return lang + (langDict(lang) ? '' : ' waits');
+}
+
 function initialLang() {
   let saved = null;
   try { saved = localStorage.getItem(LANG_KEY); } catch {}
@@ -29934,8 +29995,9 @@ function createFocusRing(rootEl = document, opts = {}) {
   function onFocusIn(e) {
     if (!keyboardMode && !opts.alwaysShow) return;
     if (e.target instanceof HTMLElement && scope.contains(e.target)) {
-      // The lens draws a circular focus ring inside its oversized hit area.
-      moveTo(e.target.classList.contains('pw-lens') ? null : e.target);
+      // The lens draws a circular focus ring inside its oversized hit area. The heading of the page Internet is for screen
+      // readers only, and it hides a moment after it got the focus: a ring would be an empty frame there.
+      moveTo(e.target.classList.contains('pw-lens') || e.target.closest('#page-unblock > .page-heading') ? null : e.target);
     }
   }
 
@@ -30421,7 +30483,7 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     const rows = (places || []).filter(row => row.country !== taken && (!behind || row.behind > 0)).map(row => [row.country, name(row.country)]);
     if (chosen && !rows.some(row => row[0] === chosen)) rows.push([chosen, name(chosen)]);
     rows.sort((a, b) => a[1].localeCompare(b[1], lang));
-    const signature = JSON.stringify([lang, rows]);
+    const signature = JSON.stringify([wordsNow(), rows]);
     if (select.dataset.signature !== signature) {
       select.dataset.signature = signature;
       select.replaceChildren(new Option(label('shield.any'), ''), ...rows.map(([code, text]) => new Option(text, code)));
@@ -30753,7 +30815,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   function renderHomes() {
     const rows = nodes().filter(row => homes.includes(row.id)).map(row => [row.id, nameOf(row)]);
     part('homes').hidden = !rows.length;
-    const signature = JSON.stringify([lang, rows]), select = part('home'), current = select.value;
+    const signature = JSON.stringify([wordsNow(), rows]), select = part('home'), current = select.value;
     if (signature === homesDrawn) return;
     homesDrawn = signature;
     select.replaceChildren(...rows.map(([id, name]) => new Option(name, id)));
@@ -30899,7 +30961,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
       ...nodes().filter(row => row.enabled && row.source === 'personal' &&
         ['ss', 'vless', 'trojan', 'hysteria2', 'tuic', 'vmess'].includes(row.kind))
         .map(row => [row.id, nameOf(row)])];
-    const signature = JSON.stringify([lang, items]);
+    const signature = JSON.stringify([wordsNow(), items]);
     if (signature !== choices) {
       const current = source.value;
       choices = signature;
@@ -31840,7 +31902,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
     if (lastPreviewAnswer && previewConfirm && lastPreviewLang !== lang) {
       renderPreview(lastPreviewAnswer);
     }
-    const sig = JSON.stringify([lang, livePeers]);
+    const sig = JSON.stringify([wordsNow(), livePeers]);
     if (sig !== listSignature) {
       listSignature = sig;
       part('list').replaceChildren(...livePeers.map(peerRow));
@@ -32647,7 +32709,7 @@ function setupFirstWay(refresh) {
     el('forget').hidden = !items.length;
     el('forget').disabled = busy;
     el('forget').parentElement.hidden = !items.length;
-    const list = el('list'), signature = JSON.stringify([lang, busy, kept, items.map(item => [item.site, item.way, item.direct, item.vpn])]);
+    const list = el('list'), signature = JSON.stringify([wordsNow(), busy, kept, items.map(item => [item.site, item.way, item.direct, item.vpn])]);
     if (list.dataset.signature === signature) return;
     list.dataset.signature = signature;
     list.hidden = !items.length && !kept.length;
@@ -34164,7 +34226,7 @@ function setupGameUi(refresh) {
         if (list(createdInvite.ports).length) rows.push([label('invite.factPort'), formatPortList(createdInvite.ports)]);
         rows.push([label('invite.factScope'), label('invite.scopeValue')]);
         rows.push([label('invite.factNat'), inviteNatLabel(createdInvite.nat), createdInvite.nat?.mode === 'direct' ? 'good' : 'warn']);
-        const nextFactsSig = JSON.stringify([lang, rows]);
+        const nextFactsSig = JSON.stringify([wordsNow(), rows]);
         if (nextFactsSig !== factsSig) {
           addFactsRows(facts, rows);
           factsSig = nextFactsSig;
@@ -35194,13 +35256,13 @@ function createSiteDoctor(kit) {
   }
   /** Lists are built again only when something in them has changed: a button must not vanish under the finger. */
   function fill(target, signature, rows) {
-    const mark = JSON.stringify([lang, busy, about, ...signature]);
+    const mark = JSON.stringify([wordsNow(), busy, about, ...signature]);
     if (target.dataset.signature === mark) return;
     target.dataset.signature = mark;
     target.replaceChildren(...rows());
   }
   function pick(target, choices, first) {
-    const mark = JSON.stringify([lang, choices, first]);
+    const mark = JSON.stringify([wordsNow(), choices, first]);
     if (target.dataset.signature === mark) return;
     target.dataset.signature = mark;
     const before = target.value;
@@ -35999,7 +36061,7 @@ function createOpenLink(kit) {
   const LIMIT = 256 * 1024, MOST = 5;
   let file = null, turn = 0, link = null, seen = 0, asked = false, links = null;
   el('ways').querySelector('[data-ob-open="buy"]').after(el('links-open'));
-  el('wg-conf-preview').after(el('ovpn'));
+  el('wg-conf-preview').after(el('ovpn-job'), el('ovpn'));
   el('panel-body').append(el('open-link'), el('links'));
   const chooser = el('wg-conf-file'), card = el('wg-conf');
   chooser.accept = '.conf,.ovpn,.crt,.cer,.pem,.key,.ca,.txt';
@@ -36138,19 +36200,30 @@ function createOpenLink(kit) {
   el('ovpn-add').addEventListener('click', () => saveFile(false));
   el('ovpn-other').addEventListener('click', () => { forgetFile(); notice('wg-conf'); chooser.click(); });
 
+  /** The connection to what was added. Of a server with several places the one that answers now: only one is taken along. */
+  async function start(ids, shieldOn) {
+    if (ids.length > 1 && !shieldOn) {
+      try {
+        if (!kit.state()?.core?.installed) await kit.task('core.install', {confirm: true});
+        ids = [(await kit.task('servers.first', {ids})).id];
+      } catch (error) { if (error?.code === 'cancelled') throw error; }       // Whatever else it was, the connection says it better.
+    }
+    return kit.connectAdded(ids, shieldOn);
+  }
   /** What is said after a server was added, and the connection when it was asked for. */
   async function added(area, reply, connect) {
     const {options = {}, shield = {}} = kit.state() || {}, ids = list(reply.ids);
     const shieldOn = Boolean((options.shield && options.shield !== 'one') || (shield.level && shield.level !== 'one'));
-    if (connect && !(shieldOn && running())) return kit.connectAdded(ids, shieldOn);
+    if (connect && !(shieldOn && running())) return start(ids, shieldOn);
     notice(area, {...(reply.added ? {key: 'added', values: {count: reply.added}, tone: 'good'} : {key: 'addedDuplicate'}),
-      buttons: running() ? [] : [[kit.withSize('connect'), () => work(area, () => kit.connectAdded(ids, shieldOn))]]});
+      buttons: running() ? [] : [[kit.withSize('connect'), () => work(area, () => start(ids, shieldOn))]]});
   }
 
   // ---- A link ----------------------------------------------------------------
   function drawLink() {
     el('open-link-box').hidden = !link;
     el('open-link-servers').replaceChildren(...(link ? servers(list(link.servers), link.count) : []));
+    write(el('open-link-connect'), kit.withSize('openLink.connect')());
   }
   const ask = () => work('open-link', async () => {
     asked = true;
@@ -36197,6 +36270,8 @@ function createOpenLink(kit) {
   }
 
   // ---- The switch ------------------------------------------------------------
+  /** From left to right also inside a sentence in Arabic. Otherwise the end of "ss://" comes first. */
+  const row = (names, between) => '\u2066' + names.join(between) + '\u2069';
   function drawLinks() {
     const on = links?.on === true, others = list(links?.other);
     el('links-switch').disabled = !links?.supported || kit.busy('links');
@@ -36204,10 +36279,10 @@ function createOpenLink(kit) {
     const reason = {portable: 'portable', bundle: 'bundle'}[links?.reason] || 'system';
     write(el('links-state'), !links ? '' : label('links.' + (!links.supported ? reason : on ? 'on' : links.stale ? 'moved' : 'off')));
     el('links-other').hidden = !others.length || !links?.supported;
-    write(el('links-other'), others.length ? label('links.other', {kinds: others.join(', ')}) : '');
+    write(el('links-other'), others.length ? label('links.other', {kinds: row(others, ', ')}) : '');
     const kinds = list(links?.schemes).filter(name => !others.includes(name));
     el('links-kinds').hidden = !kinds.length;
-    write(el('links-kinds'), kinds.length ? label('links.kinds', {kinds: kinds.map(name => name + '://').join(' ')}) : '');
+    write(el('links-kinds'), kinds.length ? label('links.kinds', {kinds: row(kinds.map(name => name + '://'), ' ')}) : '');
   }
   el('links').addEventListener('toggle', () => {
     if (!el('links').open) return notice('links');
@@ -38768,27 +38843,26 @@ const LIVE_FEED_LIMIT = 40;
 const liveFeed = {cursor: '', items: [], busy: false, lastKey: ''};
 
 const CODE_TEXT = {
-  'OK': {en: 'measured', ru: 'измерено'},
-  'E_STATE_MEASUREMENT_FAILED': {en: 'measurement failed', ru: 'измерение неуспешно'},
-  'E_STATE_NO_OBSERVATION': {en: 'no measurement', ru: 'нет измерения'},
-  'E_TIME_TTL_EXPIRED': {en: 'evidence expired', ru: 'доказательство истекло'},
-  'E_TIME_UNKNOWN': {en: 'check time unknown', ru: 'время проверки неизвестно'},
-  'E_TIME_FUTURE': {en: 'check time in the future', ru: 'время проверки из будущего'},
-  'UNREACHABLE': {en: 'unreachable', ru: 'недоступен'},
-  'DNS_TIMEOUT': {en: 'DNS timeout', ru: 'таймаут DNS'},
-  'DNS_ERROR': {en: 'DNS error', ru: 'ошибка DNS'},
-  'HTTP_3XX': {en: 'redirect', ru: 'перенаправление'},
-  'HTTP_4XX': {en: '4xx answer', ru: 'ответ 4xx'},
-  'HTTP_5XX': {en: '5xx answer', ru: 'ответ 5xx'},
-  'CONTENT_MISMATCH': {en: 'unexpected content', ru: 'неожиданное содержимое'},
-  'CHECK_FAILED': {en: 'check failed', ru: 'проверка не пройдена'}
+  'OK': 'feed.code.ok',
+  'E_STATE_MEASUREMENT_FAILED': 'feed.code.measurementFailed',
+  'E_STATE_NO_OBSERVATION': 'feed.code.noObservation',
+  'E_TIME_TTL_EXPIRED': 'feed.code.ttlExpired',
+  'E_TIME_UNKNOWN': 'feed.code.unknown',
+  'E_TIME_FUTURE': 'feed.code.future',
+  'UNREACHABLE': 'feed.code.unreachable',
+  'DNS_TIMEOUT': 'feed.code.dnsTimeout',
+  'DNS_ERROR': 'feed.code.dnsError',
+  'HTTP_3XX': 'feed.code.http3xx',
+  'HTTP_4XX': 'feed.code.http4xx',
+  'HTTP_5XX': 'feed.code.http5xx',
+  'CONTENT_MISMATCH': 'feed.code.contentMismatch',
+  'CHECK_FAILED': 'feed.code.checkFailed'
 };
 
 function codeLabel(code) {
-  const entry = CODE_TEXT[String(code || '')];
-  // The machine code stays visible next to the text: a missing translation
-  // must never hide the code itself.
-  return entry ? (lang === 'ru' ? entry.ru : entry.en) : String(code || '\u2014');
+  const key = CODE_TEXT[String(code || '')];
+  // The machine code stays visible where there is no word for it: it must never be hidden.
+  return key ? t(key) : String(code || '\u2014');
 }
 
 function eventTone(event) {
@@ -39173,10 +39247,10 @@ function renderPublicationExpiry(report) {
     return;
   }
   if (root.hidden) root.hidden = false;
-  const locale = lang === 'ru' || lang === 'uk' ? lang : 'en';
   const expired = !f.current && (report.state_detail === 'all_expired' ||
     (report.state === 'stale' && !report.state_detail));
-  const signature = [locale, expired, ...counts, f.next_expiry, f.last_expiry].join('|');
+  const title = t(expired ? 'expiry.over' : f.current ? 'expiry.current' : 'expiry.none', {count: fmt(f.current), total: fmt(total)});
+  const signature = [lang, title, expired, ...counts, f.next_expiry, f.last_expiry].join('|');
   if (root.dataset.expiryView === signature) return;
 
   // Preserve the native disclosure's open state and keyboard focus across polls.
@@ -39190,34 +39264,19 @@ function renderPublicationExpiry(report) {
       </div>
     </details>`;
   }
-  const text = (en, ru, uk) => locale === 'ru' ? ru : locale === 'uk' ? uk : en;
-  const heading = expired
-    ? text('Snapshot expired', 'Срок действия снимка истёк', 'Строк дії знімка минув')
-    : f.current
-      ? text('Current measurements in the full snapshot', 'Актуальные замеры во всём снимке', 'Актуальні вимірювання в усьому знімку')
-      : text('No current measurements in the snapshot', 'В снимке нет актуальных замеров', 'У знімку немає актуальних вимірювань');
-  const of = text('of', 'из', 'із');
-  root.querySelector('summary').textContent = `${heading} · ${fmt(f.current)} ${of} ${fmt(total)}`;
-  const forecast = [[5, f.after_5m], [15, f.after_15m], [60, f.after_60m]].map(([minutes, n]) =>
-    text(`In ${minutes} min`, `Через ${minutes} мин`, `Через ${minutes} хв`) + ' — ' + fmt(n));
-  root.querySelector('.expiry-forecast').textContent =
-    text('Still current', 'Останутся актуальными', 'Залишаться актуальними') + ' · ' + forecast.join(' · ');
+  root.querySelector('summary').textContent = title;
+  const forecast = [[5, f.after_5m], [15, f.after_15m], [60, f.after_60m]].map(([minutes, count]) => t('expiry.after', {minutes, count: fmt(count)}));
+  root.querySelector('.expiry-forecast').textContent = [t('expiry.still'), ...forecast].join(' · ');
 
   const dates = root.querySelector('.expiry-dates');
   dates.hidden = f.current === 0;
   if (f.current) {
-    const time = new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeStyle: 'medium'});
-    const next = text('Next expiry', 'Первый замер устареет', 'Перше вимірювання застаріє');
-    const last = text('Last expiry', 'Последний', 'Останнє');
-    dates.textContent = `${next} — ${time.format(f.next_expiry * 1000)} · ${last} — ${time.format(f.last_expiry * 1000)}`;
+    const time = new Intl.DateTimeFormat(lang, {dateStyle: 'medium', timeStyle: 'medium'}), at = seconds => time.format(seconds * 1000);
+    dates.textContent = t('expiry.dates', {next: at(f.next_expiry), last: at(f.last_expiry)});
   } else {
     dates.textContent = '';
   }
-  root.querySelector('.expiry-scope').textContent = text(
-    'Local time. The forecast covers the entire published snapshot, regardless of table filters. It assumes no new checks and cannot guarantee network availability.',
-    'Время местное. Прогноз охватывает весь опубликованный снимок независимо от фильтров таблицы. Он рассчитан без новых проверок и не гарантирует доступность сети.',
-    'Час місцевий. Прогноз охоплює весь опублікований знімок незалежно від фільтрів таблиці. Він розрахований без нових перевірок і не гарантує доступності мережі.'
-  );
+  root.querySelector('.expiry-scope').textContent = t('expiry.note');
   root.dataset.expiryView = signature;
 }
 
@@ -39258,6 +39317,23 @@ function receiveState(value, etag) {
   }
 }
 
+// The program was started again, most often by its own update. A page from before has no right to ask it any more, and its
+// texts belong to the version before. It opens itself anew, unless somebody is in the middle of something here.
+const WRITING_MS = 600000, AGAIN_MS = 60000;
+let typedAt = -Infinity;
+function noticeTyping(event) {
+  if (event.isTrusted && event.target.matches?.('textarea, [contenteditable], input:not([type=checkbox], [type=radio], [type=range])')) typedAt = Date.now();
+}
+
+function openAnew() {
+  if (Date.now() - typedAt < WRITING_MS || document.querySelector('dialog[open]')) return;
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('pw-opened-anew')) < AGAIN_MS) return; // Something else is wrong. The words stay.
+    sessionStorage.setItem('pw-opened-anew', String(Date.now()));
+  } catch { return; }
+  location.reload();
+}
+
 // Explicit refresh after an action and fallback for browsers without streams.
 async function poll() {
   if (polling) return;
@@ -39273,6 +39349,7 @@ async function poll() {
   } catch (error) {
     if (revision !== stateRevision) return;
     stateTag = null;
+    if (error?.code === 'session_required') openAnew();
     collectPollFailed(error);
     const gwBadge = document.querySelector('.gateway-status-badge');
     const gwPulse = document.querySelector('.status-pulse-large');
@@ -39389,6 +39466,7 @@ function startStateUpdates() {
     update();
   }
 
+  document.addEventListener('input', noticeTyping, true);
   document.addEventListener('visibilitychange', start);
   window.addEventListener('pagehide', stop);
   window.addEventListener('pageshow', event => { if (event.persisted) start(); });
@@ -43813,7 +43891,7 @@ function renderActionHistory(items) {
   const last = $('history-undo-last');
   if (!list || !last) return;
   recentActions = (items || []).filter(item => item && item.id).slice(0, 10);
-  const signature = JSON.stringify([lang, historyBusy, recentActions]);
+  const signature = JSON.stringify([wordsNow(), historyBusy, recentActions]);
   if (list._historySignature === signature) return;
   list._historySignature = signature;
   const latest = recentActions.find(item => item.recoverable && !item.undone);
@@ -46231,6 +46309,15 @@ function fillCollectionSelect(selectId, items, selection) {
   node.value = current;
 }
 
+// The program makes these two lists itself, and their names lie in the database in one language.
+const OWN_COLLECTIONS = {'public-base': ['Публичная база', 'col.publicBase'], 'legacy-collected': ['Ранее собранные', 'col.collectedBefore']};
+function withCollectionNames(items) {
+  return (items || []).map(item => {
+    const [name, key] = OWN_COLLECTIONS[item.id] || [];
+    return key && item.name === name ? {...item, name: t(key)} : item;
+  });
+}
+
 function updateCollectionNote() {
   const note = $('collection-note');
   if (!note) return;
@@ -46245,7 +46332,7 @@ function renderCollectionScope(selection) {
 }
 
 function renderCollections(view, memberId = collectionsState.detailId) {
-  collectionsState.items = view.collections || [];
+  collectionsState.items = withCollectionNames(view.collections);
   collectionsState.selected = view.selected || '';
   renderCollectionScope();
   fillCollectionSelect('result-collection', collectionsState.items);
@@ -46308,7 +46395,7 @@ async function loadCollections(memberId) {
     // user's own list without leaving the page.
     if (typeof fillSelect === 'function') {
       const importSelect = $('import-collection');
-      fillSelect(importSelect, view.collections || [], {
+      fillSelect(importSelect, collectionsState.items, {
         value: (importSelect || {}).value || view.selected || '',
         label: item => `${item.name} (${item.kind === 'public' ? t('col.public') : t('col.private')})`
       });
@@ -47454,7 +47541,11 @@ function setupImportListeners() {
       }
       const corrections = importState.corrections;
       invalidateImportPreview();
-      if (id === 'import-mode') importState.corrections = corrections;
+      if (id === 'import-mode') {
+        importState.corrections = corrections;
+        const note = $('import-mode-note');
+        if (note) note.textContent = t(note.dataset.i18n = node.value === 'replace' ? 'imp.modeReplace' : 'imp.modeMerge');
+      }
       if (currentImportSource()) return runImportPreview();
     };
   }
@@ -48815,7 +48906,7 @@ function setupDiagnosticsListeners() {
     if (!state) return;
     const {session = {}, options = {}, guard, capabilities} = state;
     // Only a change is drawn. A poll must not take the focus or speak to a screen reader again.
-    const key = JSON.stringify([lang, busy, failed, dismissed, guard, capabilities, session.phase, session.code, session.way, session.device,
+    const key = JSON.stringify([wordsNow(), busy, failed, dismissed, guard, capabilities, session.phase, session.code, session.way, session.device,
       session.sites, session.running, session.current?.identity, options.device, options.kill_switch, options.checked_only, boxes.size, Math.floor(Date.now() / 60000)]);
     if (key === drawn) return;
     drawn = key;
@@ -48877,9 +48968,119 @@ function setupDiagnosticsListeners() {
 
   // The names of these buttons say what a press does: "Disconnect", "Light theme". A pressed state on top of that says
   // the opposite to a reader: "Disconnect, pressed". So they have no aria-pressed.
+  // The state and the note are live: they are announced when they change. As a description of the button that has the
+  // focus they would be read a second and a third time, so the new words come only while the focus is elsewhere. The old
+  // ones go at once: "Connected" on a button that is read again after a break would be wrong, and nothing is silent.
   function setupConnectButtonState() {
-    // Keep the button description attached even before unblock.js finishes loading.
-    $('ob-connect')?.setAttribute('aria-describedby', 'ob-state ob-note');
+    const hero = $('ob-hero');
+    const btn = $('ob-connect');
+    if (!hero || !btn) return;
+    const about = document.createElement('span');
+    about.id = 'ob-connect-about';
+    about.hidden = true;
+    btn.after(about);
+    btn.setAttribute('aria-describedby', about.id);
+    const words = () => ['ob-state', 'ob-note'].map(id => ($(id)?.textContent || '').trim()).filter(Boolean).join(' ');
+    let old = '';
+    const sync = () => {
+      const text = words();
+      if (document.activeElement === btn && document.hasFocus()) {
+        if (about.textContent && about.textContent !== text) about.textContent = '';
+        return;
+      }
+      if (text === old) return;
+      old = '';
+      if (about.textContent !== text) about.textContent = text;
+    };
+    sync();
+    new MutationObserver(sync).observe(hero, { childList: true, characterData: true, subtree: true });
+    // A press begins something new, and the focus often goes back to the button before the answer. Until the state
+    // changes its old words would be wrong. They come back after a moment if nothing has begun.
+    let moment;
+    const back = () => { old = ''; sync(); };
+    document.addEventListener('click', () => {
+      old = words();
+      about.textContent = '';
+      clearTimeout(moment);
+      moment = setTimeout(back, 1500);
+    }, true);
+    btn.addEventListener('blur', () => setTimeout(back));
+  }
+
+  // Chrome spends the first Escape in a search field on its text and says nothing. In a window Escape closes the window.
+  function setupEscapeFromSearch() {
+    document.addEventListener('keydown', event => {
+      const field = event.target, dialog = field?.closest?.('dialog[open]');
+      if (event.key !== 'Escape' || event.isComposing || !dialog || !field.matches('input[type="search"]') || !field.value) return;
+      event.preventDefault();
+      if (dialog.dispatchEvent(new Event('cancel', {cancelable: true}))) dialog.close();
+    });
+  }
+
+  const seen = node => Boolean(node) && !node.closest('[hidden], [inert]') && (typeof node.checkVisibility !== 'function' || node.checkVisibility());
+
+  // The state and the note are said together from a place of their own, which is empty again afterwards. Three habits of
+  // VoiceOver make this necessary. Inside of a heading it reads the text that was there before: "Not connected" at the
+  // moment of the connection. Of two places that change together it reads one. And it drops a sentence when the focus
+  // moves at the same time, so this waits until the page and the focus have come to rest.
+  function setupAnnouncer() {
+    const said = $('ob-said');
+    const sources = ['ob-state', 'ob-note'].map($).filter(Boolean);
+    if (!said) return;
+    const waiting = new Map();
+    let timer;
+    let later;
+    let arrived = 0;
+    const speak = () => {
+      // A control that got the focus after the change is described by the new text, and once is enough.
+      const described = (document.activeElement?.getAttribute('aria-describedby') || '').split(' ');
+      const words = sources.filter(source => waiting.has(source) && seen(source)
+        && !(described.includes(source.id) && arrived >= waiting.get(source) - 50)).map(source => source.textContent.trim());
+      waiting.clear();
+      if (!words.length) return;
+      said.textContent = words.map(text => /\p{P}$/u.test(text) ? text : text + '.').join(' ');
+      clearTimeout(later);
+      later = setTimeout(() => { said.textContent = ''; }, 10000);
+    };
+    const soon = () => { clearTimeout(timer); timer = setTimeout(speak, 700); };
+    document.addEventListener('focusin', () => {
+      arrived = performance.now();
+      if (waiting.size) soon();
+    });
+    for (const source of sources) {
+      let text = source.textContent.trim();
+      new MutationObserver(() => {
+        const now = source.textContent.trim();
+        if (now === text) return;
+        text = now;
+        waiting.delete(source);
+        if (!now || $('ob-hero')?.dataset.phase === 'loading') return;
+        waiting.set(source, performance.now());
+        soon();
+      }).observe(source, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
+  // After a break the button with the focus is gone, and the next Tab would begin at the top of the page.
+  // The place of the person is then at the way out of it, and that button also says what has happened.
+  function setupConnectFocusKeeper() {
+    const hero = $('ob-hero');
+    const btn = $('ob-connect');
+    if (!hero || !btn) return;
+    $('ob-again')?.setAttribute('aria-describedby', 'ob-note');
+    let had = false;
+    document.addEventListener('focusin', event => { had = event.target === btn; });
+    // With another window in front the button is still the place of the person here, although it gets a blur.
+    btn.addEventListener('blur', () => { if (seen(btn) && document.activeElement !== btn) had = false; });
+    new MutationObserver(() => {
+      // During trouble the button stays in its place, transparent and inert.
+      // The browser takes the focus from a hidden button only with the next picture, so it may still have it here.
+      if (!had || seen(btn) || ![btn, document.body].includes(document.activeElement)) return;
+      const next = ['ob-again', 'ob-open-anyway', 'ob-cancel'].map($).find(seen);
+      if (!next) return;
+      had = false;
+      next.focus({ preventScroll: true });
+    }).observe(hero, { attributes: true, attributeFilter: ['hidden', 'inert', 'data-phase', 'class'], subtree: true });
   }
 
   function setupDialogFocusReturn() {
@@ -48919,6 +49120,9 @@ function setupDiagnosticsListeners() {
 
   setupSkipLink();
   setupConnectButtonState();
+  setupEscapeFromSearch();
+  setupAnnouncer();
+  setupConnectFocusKeeper();
   setupDialogFocusReturn();
 })();
 // UX audit helpers: localize backend bootstrap notice and hide redundant empty-search hint.

@@ -78,7 +78,7 @@
             <div class="scenario-meta">
               <strong data-i18n="scenario.youtube">YouTube page + speed</strong>
             </div>
-            <span class="scenario-tag">Mbit/s</span>
+            <span class="scenario-tag" data-i18n="col.mbps">Mbit/s</span>
           </div>
 
           <div class="scenario-card" data-scenario="anon" data-i18n-title="scenario.anonHint" title="Screens the exit address with a judge and DNSBL zones and keeps only the rows you asked for.">
@@ -86,7 +86,7 @@
             <div class="scenario-meta">
               <strong data-i18n="scenario.anon">Anonymity screening</strong>
             </div>
-            <span class="scenario-tag">Elite</span>
+            <span class="scenario-tag" data-i18n="anon.elite">Elite</span>
           </div>
 
           <div class="scenario-card" data-scenario="scrape" data-i18n-title="scenario.scrapeHint" title="256 workers, 2s connect timeout, prefiltering for big lists. No anonymity judge and no speed test.">
@@ -94,7 +94,7 @@
             <div class="scenario-meta">
               <strong data-i18n="scenario.scrape">High-throughput sweep</strong>
             </div>
-            <span class="scenario-tag">256 Thr</span>
+            <span class="scenario-tag">256 <span data-i18n="unit.threads">threads</span></span>
           </div>
 
           <div class="scenario-card active" data-scenario="custom" data-i18n-title="scenario.customHint" title="Manual control over all check, identity and export parameters">
@@ -102,7 +102,7 @@
             <div class="scenario-meta">
               <strong data-i18n="scenario.custom">Custom Pro</strong>
             </div>
-            <span class="scenario-tag">Full</span>
+            <span class="scenario-tag" data-i18n="scenario.tagFull">All settings</span>
           </div>
         </div>
         <p class="scenarios-note" id="scenario-note"></p>
@@ -287,7 +287,7 @@
                 <span data-i18n="output.ranking">Ranking</span>
                 <div class="select-unit-wrap">
                   <select id="sort">
-                    <option value="recommended" data-i18n="sort.recommended">Recommended: quality, survival, rare lists, trusted sources</option>
+                    <option value="recommended" data-i18n="results.byRecommended">Recommended</option>
                     <option value="quality" data-i18n="sort.quality">Quality (speed + response)</option>
                     <option value="speed" data-i18n="sort.speed">Speed (fastest ping)</option>
                     <option value="stability" data-i18n="sort.stability">Stability: lowest jitter first</option>
@@ -307,6 +307,7 @@
                   </select>
                 </div>
               </label>
+              <p class="hint scan-sort-note" data-i18n="sort.recommended">Recommended: quality, survival, rare lists, trusted sources</p>
 
               <div class="country-field-wrapper">
                 <div class="field-label-with-count scan-country-heading">
@@ -317,7 +318,7 @@
                   <input id="countries" class="country-native-input" type="hidden" spellcheck="false" autocomplete="off" placeholder="DE, NL, US">
                   <div class="country-input-box scan-country-input" id="countries-box">
                     <div class="country-chips-list" id="countries-chips"></div>
-                    <input type="text" class="country-typeahead-input" id="countries-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="countries-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="DE, NL, US or select from list…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
+                    <input type="text" class="country-typeahead-input" id="countries-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="countries-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="Any country" autocomplete="off" spellcheck="false" data-i18n-placeholder="shell.anyCountry">
                     <div class="country-input-actions">
                       <button type="button" class="country-clear-btn hidden" id="countries-clear-btn" data-i18n-aria-label="geo.clearAll" title="Clear all" aria-label="Clear all" data-i18n-title="geo.clearAll"><svg class="pw-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                       <button type="button" class="country-toggle-btn" id="countries-toggle-btn" aria-controls="countries-dropdown" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria-label="geo.openDropdown" title="Open country list" aria-label="Open country list" data-i18n-title="geo.openDropdown">
@@ -380,7 +381,7 @@
                     <span data-i18n="check.rate">Requests / second</span>
                     <div class="input-unit-wrap">
                       <input id="rate" type="number" min="0" max="10000" value="100">
-                      <span class="unit-badge">req/s</span>
+                      <span class="unit-badge" data-i18n="unit.perSecond">per sec</span>
                     </div>
                   </label>
                   <label>
@@ -394,21 +395,21 @@
                     <span data-i18n="results.top">How many to export</span>
                     <div class="input-unit-wrap">
                       <input type="number" id="top" min="0" value="0">
-                      <span class="unit-badge">0=all</span>
+                      <span class="unit-badge" data-i18n="unit.zeroAll">0 = all</span>
                     </div>
                   </label>
                   <label>
                     <span data-i18n="filter.maxLatency">Max latency, ms</span>
                     <div class="input-unit-wrap">
                       <input id="max_latency" type="number" min="0" max="600000" step="50" value="0">
-                      <span class="unit-badge">ms</span>
+                      <span class="unit-badge" data-i18n="unit.ms_badge">ms</span>
                     </div>
                   </label>
                   <label>
                     <span data-i18n="want.label">Stop after finding</span>
                     <div class="input-unit-wrap">
                       <input type="number" id="want" min="0" value="0">
-                      <span class="unit-badge">0=all</span>
+                      <span class="unit-badge" data-i18n="unit.zeroAll">0 = all</span>
                     </div>
                   </label>
                 </div>
@@ -500,7 +501,7 @@
                     <label class="dnsbl-timeout-label">
                       <span data-i18n="identity.dnsblTimeout">DNSBL timeout, seconds</span>
                       <input id="reputation-timeout" type="number" min="0.1" max="30" step="0.1" value="2.5">
-                      <span class="sub-unit">s</span>
+                      <span class="sub-unit" data-i18n="unit.sec">sec</span>
                     </label>
                     <label class="check-label strict-check-label" for="strict-clean">
                       <input type="checkbox" id="strict-clean">
@@ -665,7 +666,7 @@
               <button type="button" class="term-height-btn active" data-height="240" title="Normal (240px)">240</button>
               <button type="button" class="term-height-btn" data-height="450" title="Expanded (450px)">450</button>
             </div>
-            <div class="mac-terminal-badge"><span class="terminal-live-dot"></span>LIVE</div>
+            <div class="mac-terminal-badge"><span class="terminal-live-dot"></span><span data-i18n="terminal.live">Live</span></div>
           </div>
           <pre id="log">Check progress will appear here.</pre>
         </div>

@@ -322,6 +322,8 @@ def alias_commands(address, platform):
     if platform == 'darwin':
         base = ['/sbin/ifconfig', 'lo0']
         return [*base, 'alias', address, '255.255.255.255'], [*base, '-alias', address]
+    if platform == 'linux':
+        return tuple(['/sbin/ip', 'address', word, address + '/32', 'dev', 'lo'] for word in ('add', 'del'))
     base = [windows_tool('netsh.exe'), 'interface', 'ipv4']
     # Index 1 is the loopback pseudo-interface under every display language.
     return ([*base, 'add', 'address', 'name=1', f'address={address}', 'mask=255.255.255.255', 'store=active'],
@@ -828,7 +830,7 @@ def main(argv=None):
 
     if args.guard:
         with suppress(CheckFailed):
-            disposable(('darwin', 'win32'))
+            disposable(('darwin', 'win32', 'linux'))        # Linux for the checks that borrow this process.
             return guard_loop(sys.stdin, sys.stdout, args.limit)
         return 2
     return finish('Split tunnel for six protocols', action)

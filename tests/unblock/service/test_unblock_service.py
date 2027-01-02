@@ -148,6 +148,9 @@ class Session(runtime.Ruled):
         self.settle()
         return self.state()
 
+    def part_port(self):
+        self.log.append('part_port')
+
     def change(self, **options):
         self.options = replace(self.options, **options)
         self.log.append('change')
