@@ -85,6 +85,13 @@ class HomeGatewayPage(unittest.TestCase):
         self.status['devices'] = [dict(TV, seen=7)]
         self.live()
         self.until("document.querySelector('#ob-homegw-state').textContent.includes('7 s ago')")
+        # Whoever comes back to the page finds it at the top and gets to the same place with one press.
+        self.assertIsNone(self.text('homegw-now'))
+        self.page.locator('#ob-phone-os-android').click()
+        self.until("!document.querySelector('#ob-homegw-now').hidden")
+        self.assertIn('7 s ago', self.text('homegw-now'))
+        self.page.locator('#ob-homegw-now').click()
+        self.assertEqual(self.text('homegw-n-gateway'), '192.168.1.10')
         self.status.update(open=False, reason='vpn_needed')
         self.live()
         self.until("document.querySelector('#ob-homegw-state').textContent.includes('has no internet')")

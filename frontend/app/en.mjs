@@ -12330,6 +12330,7 @@ export default {
     'workspace.unblock.tripkit.err.noServers': "Could not load a fresh signed server list. Check your connection and try again.",
     'workspace.unblock.homegw.card': "Any TV or console through this computer",
     'workspace.unblock.homegw.cardHint': "Type four numbers into it. Works for an Xbox too",
+    'workspace.unblock.homegw.now': "A TV or a console goes through this computer",
     'workspace.unblock.homegw.lead': "This computer becomes their way to the internet. The router stays as it was.",
     'workspace.unblock.homegw.all': "Everything: games, voice, video and sites",
     'workspace.unblock.homegw.allHint': "Together with the VPN for the whole computer, with the same rules for sites.",

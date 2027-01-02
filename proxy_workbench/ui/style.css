@@ -27039,6 +27039,7 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
 }
 .ob-digits dd { overflow-wrap: anywhere; }
 #ob-homegw-numbers dd { white-space: pre; }
+#ob-homegw-now-state { white-space: pre-line; }
 /* A kit from a USB stick: is it real, fresh and for these systems */
 /* Pause, the server from before and the icon next to the clock */
 

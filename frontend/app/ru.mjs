@@ -12330,6 +12330,7 @@ export default {
     'workspace.unblock.tripkit.err.noServers': "Не удалось загрузить свежий подписанный список серверов. Проверьте связь и попробуйте ещё раз.",
     'workspace.unblock.homegw.card': "Любой телевизор или приставка через этот компьютер",
     'workspace.unblock.homegw.cardHint': "Впишите в них четыре числа. Подходит и для Xbox",
+    'workspace.unblock.homegw.now': "Телевизор или приставка идёт через этот компьютер",
     'workspace.unblock.homegw.lead': "Этот компьютер станет для них выходом в интернет. Роутер останется как был.",
     'workspace.unblock.homegw.all': "Всё: игры, голос, видео и сайты",
     'workspace.unblock.homegw.allHint': "Вместе с VPN на весь компьютер и с теми же правилами для сайтов.",

@@ -19,3 +19,4 @@
 }
 .ob-digits dd { overflow-wrap: anywhere; }
 #ob-homegw-numbers dd { white-space: pre; }
+#ob-homegw-now-state { white-space: pre-line; }
