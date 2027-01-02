@@ -12,8 +12,8 @@ SOURCE = (ROOT / 'frontend' / 'app' / 'all-tools.js').read_text(encoding='utf-8'
 STATE = re.compile(r'/api/state(?:/stream)?(?:\?.*)?$')
 # These depend on the system, on the running service or on a panel that is not in every build.
 # One name for one thing: the tile and the switch or the panel it opens.
-SAME = dict(check='check.title', kill='routes.kill', blocklist='ads.title', move='move.title', undo='undo.title', ownvpn='buy.title', devices='devices.tv')
-MAY_BE_MISSING = {'autostart', 'api', 'torrents', 'move', 'undo'}
+SAME = dict(whole='home.deviceTitle', check='check.title', kill='routes.kill', blocklist='ads.title', move='move.title', undo='undo.title', ownvpn='buy.title', devices='devices.tv')
+MAY_BE_MISSING = {'autostart', 'api', 'torrents', 'move', 'undo', 'tray', 'spare'}
 LANDED = """() => {
     const node = document.activeElement, box = node.getBoundingClientRect(), bar = document.getElementById('tool-return');
     const over = document.elementFromPoint(box.left + box.width / 2, Math.min(box.top + Math.min(box.height / 2, 40), innerHeight - 100));
@@ -71,7 +71,7 @@ class Tools(unittest.TestCase):
         self.enterContext(mock.patch.dict(os.environ, PROXY_WORKBENCH_VPN_PREVIEW='1'))
         internet.Desktop.setUp(self)
         self.stub.state.update(auto=dict(asked=False, running=False, steps=[], code=None), capabilities=dict(device=True),
-                               options=dict(device=False, system_proxy=True))
+                               options=dict(device=False, system_proxy=True), game=dict(enabled=False, active=False, silent=None, holds=False))
         self.context.add_init_script("""if (location.protocol === 'http:' && !localStorage.getItem('proxy-workbench-advanced-v1')) {
             localStorage.setItem('proxy-workbench-advanced-v1', 'no'); localStorage.setItem('proxy-workbench-start-tab-v1', 'unblock'); }""")
 
@@ -150,12 +150,36 @@ class Tools(unittest.TestCase):
         self.tools()
         found = "[...document.querySelectorAll('#tools-groups section:first-child [data-tool]')].map(node => node.dataset.tool)"
         for word, name in {'youtube': 'site', 'turn off': 'computer', 'hide my address': 'computer', 'kill switch': 'kill', 'smart tv': 'devices',
+                           'minecraft': 'games', 'games': 'games', 'mirror': 'spare', 'spare place': 'spare', 'pause': 'pause', 'all programs': 'whole',
                            'tor': 'tor', 'in Japan': 'country', 'usa': 'country', 'proxy Germany': 'bycountry', 'port': 'ports'}.items():
             with self.subTest(word=word):
                 self.page.locator('#tools-query').fill(word)
                 self.assertEqual((self.page.evaluate(found) or [''])[0], name)
         # "Port" is no beginning of Portugal, "canal" is not Canada.
         self.assertEqual(self.page.evaluate("['port', 'canal', 'canada', 'south'].map(namesCountry)"), [False, False, True, True])
+
+    def test_russian_words_find_them_too(self):
+        self.page.add_init_script("if (location.protocol === 'http:') localStorage.setItem('proxy-workbench-lang', 'ru')")
+        self.tools()
+        for word, name in {'майнкрафт': 'games', 'для игр': 'games', 'зеркало': 'spare', 'запасное место': 'spare', 'пауза': 'pause'}.items():
+            with self.subTest(word=word):
+                self.page.locator('#tools-query').fill(word)
+                self.assertEqual(self.page.evaluate("document.querySelector('#tools-groups [data-tool]')?.dataset.tool"), name)
+
+    def test_games_open_the_page_of_games(self):
+        from playwright.sync_api import expect
+        self.tools()
+        self.tile('games').click()
+        expect(self.page.locator('#ob-panel-title')).to_have_text('Games')
+        expect(self.page.locator('#ob-game-mode')).to_be_visible()
+
+    def test_no_place_has_two_names(self):
+        self.tools()
+        self.assertEqual(self.page.evaluate("""() => { const all = findToolDestinations(), tiles = all.filter(entry => entry.name);
+            return all.filter(entry => !entry.name && entry.target && tiles.some(tile => tile.target === entry.target)).map(entry => entry.title); }"""), [])
+        # Its own name finds the tile all the same.
+        self.page.locator('#tools-query').fill('Exit through your home while travelling')
+        self.assertEqual(self.page.evaluate("[...document.querySelectorAll('#tools-groups [data-tool]')].map(node => node.dataset.tool)"), ['homeexit'])
 
     def test_the_bar_says_what_is_true_now(self):
         from playwright.sync_api import expect

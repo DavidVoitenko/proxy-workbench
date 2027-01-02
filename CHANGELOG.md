@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Пауза VPN, значок у часов и возврат прежнего сервера](docs/start/connect.ru.md#pause).** Одно нажатие ставит VPN на паузу на 5, 15 или 60 минут, и он включается сам через тот же сервер, даже после сна и перезапуска программы. Если вы прячете адрес, программа сначала спросит. Можно отключить VPN через час. В Windows и Linux программа после подключения предложит значок у часов: в его меню есть пауза, страна и прежний сервер, и говорит он теперь на всех 24 языках. Сам значок не появится. Если игровой сервер замолчал, причина и три кнопки видны на главной странице. Среди инструментов находятся «Minecraft», «пауза» и «зеркало».
+- **[A pause of the VPN, the icon next to the clock and the way back to the previous server](docs/start/connect.md#pause).** One press pauses the VPN for 5, 15 or 60 minutes, and it comes back by itself through the same server, also after a sleep or a restart of the app. If you hide your address, the app asks first. The VPN can end by itself in an hour. On Windows and Linux the app offers an icon next to the clock after you connect: its menu has the pause, the country and the previous server, and now speaks all 24 languages. The icon never appears by itself. When the server of a game goes silent, the reason and three buttons are on the first page. “Minecraft”, “pause” and “mirror” are found among the tools.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**

@@ -168,6 +168,7 @@ class Options:
     first_login: str = ''              # Our own two questions about a new site get in by it, see `service.first_way`.
     first_direct: tuple = ()           # Exact names whose pages open better past the server, for now
     first_vpn: tuple = ()              # The same for the other way, where only listed sites go through the server
+    paused: bool = False               # For some minutes everything of this computer goes directly, see `service.pause`
 
     def __post_init__(self):
         for item in fields(self):
@@ -202,6 +203,8 @@ class Options:
         if (self.first_login or self.first_direct or self.first_vpn) and (
                 self.pairs or self.chain or self.proving or self.gateway or self.lan):
             raise UnblockError('invalid_option', 'first_login')
+        if self.paused and (self.gateway or self.lan or self.proving or self.dns_guard):
+            raise UnblockError('invalid_option', 'paused')      # Another device never asked for it, and a proof goes on.
         for name in ('first_direct', 'first_vpn'):
             value = getattr(self, name)
             if len(value) > MAX_FIRST or len(set(value)) != len(value) or not all(map(_page_name, value)):
@@ -1137,6 +1140,10 @@ def _rules(route, options):
         # Who asks our port means the VPN, first of all our own questions: whether the server answers and what sites see.
         mine = f',(OR,((RULE-SET,tunnel-apps),({PORT_TYPES})))'
     rules.direct('helpers', networks=targets(options.bypass_addresses)[1], apps=options.local_apps)
+    if options.paused:
+        # The servers stay in the document and are asked as before, so the way back needs no search and no password.
+        add('MATCH,DIRECT')
+        return rules
     if options.gateway:
         allowed_src = (*LOOPBACK_NETWORKS, *TUN_NETWORKS, *gateway_allowed_sources(options))
         not_allowed = ','.join(f'(NOT,((SRC-IP-CIDR,{item})))' for item in allowed_src)
@@ -1219,7 +1226,8 @@ def _rules(route, options):
 def _dns(options):
     # The core does not tell who asks for a name. While its questions go directly only those may ask who go directly
     # themselves, and that is up to the wall of the gateway, see `Session.gate`.
-    through = '#' + (SPARE if past_a_closed_gateway(options) else OPEN) if options.dns_upstream_via_proxy else ''
+    through = '#' + (SPARE if past_a_closed_gateway(options) else OPEN) if (
+        options.dns_upstream_via_proxy and not options.paused) else ''
     encrypted = [resolver(value) for value in options.dns]
     chosen = [resolver(value, plain=True) for value in options.direct_dns]
     if options.gateway:

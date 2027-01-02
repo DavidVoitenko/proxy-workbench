@@ -4,6 +4,9 @@ macOS has its own menu bar helper (`desktop.Tray`, a small Swift program). Windo
 
 ## Turning it on
 
+After a connection the page **Internet** offers the icon once: **Show the icon**. Nothing is switched on without that press,
+and who closes the line is not asked again. If a panel refuses the icon, the page names the reason.
+
 In **Help → The background layer**, select **Show the system tray icon** and
 click **Apply**. The icon starts immediately. Clear the checkbox and apply to
 remove it. The choice is saved for this data folder. If the icon fails, the
@@ -78,7 +81,7 @@ Recovery leaves the gateway and existing connections alone.
 
 If Explorer still refuses the icon after startup, Desktop keeps retrying
 and opens a minimized control window. Use **Alt+Tab** to reach it. You
-can open the interface, start or pause the local gateway, change the
+can open the interface, connect or disconnect the VPN, start or pause the local gateway, change the
 login setting or quit. The window closes when the tray icon returns.
 On Windows 11 ARM64 the notification area can reject even a Windows
 system icon. In this case the tray remains unconfirmed in the status
@@ -110,6 +113,23 @@ The tray holds no product logic. Every few seconds it asks the running instance 
 
 - the tooltip `Proxy Workbench — <headline> [<badge>]`, at most 127 UTF-16 code units;
 - the menu from `desktop.tray_menu`: status lines (disabled), **Open the interface** (the default item), **Pause the check**, **Start the check**, **Start at login**, **Version … available** when there is one, and **Quit**.
+
+When the page **Internet** has something to connect, the menu also has its part, see [The icon next to the clock](../start/connect.md#clock-icon):
+
+| Entry | When | Action of the control channel |
+| --- | --- | --- |
+| **Internet: connect**, **Internet: disconnect** | always | `open-internet-start`, `open-internet-stop` |
+| **Pause** → **5 minutes**, **15 minutes**, **1 hour** | connected | `open-internet-pause:5`, `:15`, `:60` |
+| **Turn on now** | during a pause, with its end in the line above | `open-internet-resume` |
+| **Pause** → **Turn off in an hour**, **Cancel auto turn off** | connected | `open-internet-later`, `open-internet-later-off` |
+| **Return to the previous server** | two minutes after a change by hand | `open-internet-back` |
+| **Another server** | there is another one that works | `open-internet-other` |
+| **Country** → **The fastest one**, the last three, countries with a working server, **All countries…** | no chain of two servers is set | `open-internet-country:`, `open-internet-country:DE`, `open-internet-countries` |
+| **Clear the last countries** | there are any | `open-internet-forget` |
+
+An entry that does not fit the state is ignored: the menu was out of date. Where a person has to answer first, for example before a
+pause with “Always hide my address”, the click opens the page with that question. The menu speaks the language of the page, in all 24
+languages. The names of the countries are in `proxy_workbench/tray/countries.json`, written by `python packaging/country_names.py --write`.
 
 **Pause gateway** stops the local listener and disconnects its clients.
 **Start local gateway** opens the local listener again. These actions are
@@ -231,6 +251,24 @@ A second session exercises a conflicting route and confirmed recovery.
 The registry and WinINet views are held in memory. The separate recovery
 process uses the test journal and has no native proxy adapter. This test
 does not verify changes to a Windows account or WinINet propagation.
+
+### The VPN part of the menu
+
+`packaging/verify_tray_vpn.py` opens the real menu and goes through connect, country, pause, **Turn on now**, the previous server,
+another server, the end after an hour and disconnect, in English, Arabic, Hindi and Japanese. It also ends the application in the
+middle of a pause and starts it again. It runs on machines of GitHub only and writes pictures of the open menu. The server behind
+the menu is imitated by `tests/support/desk_app.py`, so nothing is connected.
+
+| Command | Where | How an entry is chosen |
+| --- | --- | --- |
+| `python packaging/verify_tray_vpn.py --pictures FOLDER` | Windows with Explorer | the pointer |
+| `... --panel macos` | the menu bar of macOS | System Events, as a screen reader does |
+| `... --panel x11` | Xvfb, trayer, GTK 3 | the pointer opens the menu, the keyboard chooses |
+| `... --panel wayland` | Sway, Waybar, AppIndicator | DBusMenu, the menu itself is not on the pictures |
+
+What sites see before, during and after a pause is measured with the real core and a loopback server by
+`python packaging/native_checks/pause.py`, in the browser and for the entire computer, on Windows, macOS and Linux.
+With `--real` it also waits for a pause of five minutes by the clock.
 
 ### Windows sign-in check
 

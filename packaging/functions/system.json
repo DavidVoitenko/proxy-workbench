@@ -235,11 +235,12 @@
   "level": "simple",
   "ru": "Включить значок в трее Windows и Linux",
   "en": "Enable tray icon on Windows and Linux",
-  "what_ru": "Показывает значок с состоянием и меню у часов, а при отказе панели открывает свёрнутое окно статуса.",
-  "what_en": "Shows a status icon and menu in the tray, falling back to a minimized window if blocked.",
-  "where": "Как это работает → Фоновый слой → Показывать значок в трее → Применить; либо --platform-tray / PROXY_WORKBENCH_PLATFORM_TRAY=1",
+  "what_ru": "Показывает у часов, включён ли VPN, даже когда страница закрыта. Программа предлагает значок после подключения и не включает его сама.",
+  "what_en": "Shows next to the clock whether the VPN is on, also when the page is closed. The app offers the icon after you connect and never turns it on by itself.",
+  "where": "Интернет → Показать значок; Как это работает → Фоновый слой → Показывать значок в трее → Применить; либо --platform-tray",
   "guide": "docs/platform-tray.md",
-  "guide_ok": true
+  "guide_ok": true,
+  "where_en": "Internet → Show the icon; How it works → The background layer → Show the system tray icon → Apply; or --platform-tray"
  },
  {
   "id": "tray-custom-icon",
@@ -259,11 +260,12 @@
   "level": "simple",
   "ru": "Управлять подключением к интернету из трея",
   "en": "Control internet connection from the tray",
-  "what_ru": "Даёт подключаться, менять сервер, отключаться и выключать системный прокси прямо из меню у часов.",
-  "what_en": "Lets you connect, switch servers, disconnect, and turn off the system proxy without opening the browser.",
-  "where": "Меню значка у часов → Интернет: подключить / Другой сервер / Интернет: отключить / Отключить системный прокси",
+  "what_ru": "Подключение, пауза, страна, другой и прежний сервер и отключение прямо в меню у часов, на всех 24 языках программы.",
+  "what_en": "Connect, pause, choose a country, take another or the previous server and disconnect in the menu next to the clock, in all 24 languages of the app.",
+  "where": "Меню значка у часов → Интернет: подключить / Пауза / Страна / Другой сервер / Вернуть прежний сервер / Интернет: отключить",
   "guide": "docs/internet-connection.ru.md",
-  "guide_ok": true
+  "guide_ok": true,
+  "where_en": "Menu of the icon next to the clock → Internet: connect / Pause / Country / Another server / Return to the previous server / Internet: disconnect"
  },
  {
   "id": "tray-scan-gateway-control",

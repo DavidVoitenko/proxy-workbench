@@ -6,11 +6,13 @@ import ctypes as ct
 import sys
 import threading
 
-__all__ = ['WINDOW_CLASS', 'ID_ACTIVATE', 'ID_GATEWAY', 'ID_AUTOSTART', 'ID_QUIT', 'StatusWindow']
+__all__ = ['WINDOW_CLASS', 'ID_ACTIVATE', 'ID_GATEWAY', 'ID_AUTOSTART', 'ID_QUIT', 'ID_INTERNET', 'StatusWindow']
 WINDOW_CLASS = 'ProxyWorkbenchStatusWindow'
-ID_ACTIVATE, ID_GATEWAY, ID_AUTOSTART, ID_QUIT = 101, 102, 103, 104
+ID_ACTIVATE, ID_GATEWAY, ID_AUTOSTART, ID_QUIT, ID_INTERNET = 101, 102, 103, 104, 105
 _SLOTS = (
     (ID_ACTIVATE, ('activate',), 'Open Proxy Workbench'),
+    # The first of these that the menu offers: during a pause "Turn on now" stands above "Disconnect".
+    (ID_INTERNET, ('open-internet-start', 'open-internet-resume', 'open-internet-stop'), 'Internet'),
     (ID_GATEWAY, ('gateway-pause', 'gateway-resume'), 'Local gateway'),
     (ID_AUTOSTART, ('autostart',), 'Autostart'),
     (ID_QUIT, ('quit',), 'Quit'),
@@ -32,7 +34,7 @@ COLOR_BTNFACE, DEFAULT_GUI_FONT, IDC_ARROW, IDI_APPLICATION, ERROR_CLASS_ALREADY
     127,
 )
 _CLIENT_W, _PAD, _BTN_H, _BTN_GAP = 320, 16, 32, 10
-_CLIENT_H = _PAD * 2 + _BTN_H * 4 + _BTN_GAP * 3
+_CLIENT_H = _PAD * 2 + _BTN_H * len(_SLOTS) + _BTN_GAP * (len(_SLOTS) - 1)
 _PTR_MASK = (1 << (ct.sizeof(ct.c_void_p) * 8)) - 1
 _DARK, WM_CTLCOLORBTN, DWMWA_USE_IMMERSIVE_DARK_MODE = 0x00120C08, 0x0135, 20     # #080c12 as a COLORREF
 _WIN32, _CLASS_REFS, _CLASS_LOCK, _WINDOWS = None, 0, threading.Lock(), {}
@@ -229,7 +231,7 @@ def _darken(hwnd, buttons=()):
 
 
 class StatusWindow:
-    """Native Win32 fallback window displaying the four fixed tray actions."""
+    """Native Win32 fallback window displaying the fixed tray actions."""
 
     def __init__(self, dispatch):
         if not callable(dispatch):

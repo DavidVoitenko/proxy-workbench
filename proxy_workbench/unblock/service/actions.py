@@ -22,9 +22,10 @@ from . import (
     files as service_files,
     game as service_game,
     guard as service_guard, many as service_many, moving as service_moving,
-    network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
+    network as service_network, pause as service_pause, previous as service_previous,
+    programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
-    undo as service_undo, repair as service_repair, wireguard_conf as service_wireguard_conf,
+    undo as service_undo, repair as service_repair, visited as service_visited, wireguard_conf as service_wireguard_conf,
 )
 from ..nodes import vault_actions as service_vault
 from ..nodes.model import MAX_NAME, UnblockError
@@ -328,6 +329,9 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         raise UnblockError('invalid_mode')
     if without_server and (code := broken_promise(asked) or not remember and broken_promise(service.options())):
         raise UnblockError(code)                # Only the person can take a promise back. What runs now goes on.
+    service.previous.changing(changes.get('country'))
+    if remember:
+        service_countries.moved(service, changes.get('country'))
     service.loop.run(service.auto.leave())
     if search:
         if remember:
@@ -359,8 +363,11 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
 
 @action('save_options', **_SETTINGS)
 def save_options(service, **changes):
-    before = service.options()
-    service.save_options(given(changes))
+    before, changes = service.options(), given(changes)
+    if 'country' in changes:
+        service.previous.changing(service_countries.clean(changes['country']))
+        service_countries.moved(service, service_countries.clean(changes['country']))
+    service.save_options(changes)
     tell(service, before)
 
 
@@ -427,7 +434,9 @@ def select(service, id):
         if service.connection.session is not None and 'invalid' in (
                 service.connection.health().get(id, {}).get('code'), saved and saved['code']):
             raise UnblockError('invalid_node')      # The core refused this key. The earlier choice stays.
+    before = service.previous.before()
     service.connection.select(None if id == 'auto' else id)
+    service.previous.changed(before, None if id == 'auto' else id)
 
 
 @action('cancel', job=str)

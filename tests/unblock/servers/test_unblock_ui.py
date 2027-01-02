@@ -784,7 +784,7 @@ class Desktop(unittest.TestCase):
         from playwright.sync_api import expect
         self.open()
         rows = self.page.locator('#page-unblock > details:not([hidden])')
-        expect(rows).to_have_count(8)                           # Protection waits until the service says that it knows the levels.
+        expect(rows).to_have_count(6)                           # The others wait until the service says that it knows them.
         self.assertEqual(rows.evaluate_all('rows => rows.filter(row => row.open).length'), 0)
         self.page.locator('#ob-no-key').click()
         ways = self.page.locator('#ob-free > details')
@@ -3637,7 +3637,7 @@ class Desktop(unittest.TestCase):
         for _ in range(4):
             self.page.keyboard.press('Tab')
             order.append(self.page.evaluate("document.activeElement.closest('details')?.id || document.activeElement.id"))
-        self.assertEqual(order, ['ob-tile-country', 'ob-more-keys', 'ob-nearby', 'ob-homepc'])
+        self.assertEqual(order, ['ob-tile-country', 'ob-more-keys', 'ob-homepc', 'ob-why'])     # "Nearby" waits for the service.
         self.assertEqual(self.page.locator('#ob-state').get_attribute('role'), 'status')
 
 
