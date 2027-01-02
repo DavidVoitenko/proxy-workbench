@@ -404,7 +404,12 @@ def check_end(person, before, files, code):
 
 def check_undo(command, folder):
     """"Remove everything" and the uninstaller of Windows run this command of the finished program."""
-    done = subprocess.run([*command, 'unblock', 'undo', '--yes', '--json', '--data', str(Path(folder) / 'nothing')], cwd=folder,
+    data = ['--data', str(Path(folder) / 'nothing')]
+    if command[0].endswith('.AppImage'):            # A portable copy keeps its data beside itself, in a folder of its own.
+        private = Path(folder) / 'portable'
+        private.mkdir(mode=0o700)
+        command, data = [shutil.copy2(command[0], private)], []
+    done = subprocess.run([*command, 'unblock', 'undo', '--yes', '--json', *data], cwd=folder,
                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180)
     text = done.stdout.decode('utf-8', 'replace')
     try:
@@ -495,7 +500,7 @@ def scenario(administrator, command, archive=None):
             check_end(person, before, files, 'undo_left_something')
             say('the finished program removes it with its own command')
         except CheckFailed as exc:
-            exc.detail += f'\nquestions: {person.questions}\nfiles: {administrator.files()[-12:]}\nserver: {server.log()}'
+            exc.detail += f'\nquestions: {person.questions}\nfiles: {sorted(set(administrator.files()) ^ set(files))}\nserver: {server.log()}'
             raise
         finally:
             with suppress(Exception):

@@ -510,5 +510,49 @@ class SystemTests(unittest.TestCase):
         self.assertRegex(base, '^[0-9a-f]{64}$')
 
 
+class WindowsRulesTests(unittest.TestCase):
+    """The rights that Windows is told, readable on every system. packaging/native_checks/stay_allowed.py tries them."""
+
+    def setUp(self):
+        from proxy_workbench.unblock.connection import elevated_helper_windows
+        self.windows = elevated_helper_windows
+
+    @staticmethod
+    def entries(text):
+        import re
+        part = text[text.index('D:P'):].partition('S:')[0]
+        return [dict(zip(('kind', 'flags', 'rights', 'object', 'inherited', 'who'), row.split(';'))) for row in re.findall(r'\(([^)]*)\)', part)]
+
+    def test_the_account_may_start_the_service_and_nothing_more(self):
+        rows = self.entries(self.windows._CONTROL.format(owner='S-1-5-21-1'))
+        self.assertEqual([row['who'] for row in rows], ['SY', 'BA', 'S-1-5-21-1'])
+        # Ask for the state, start, read the rights. No stop, no change, no deletion, no other rights.
+        self.assertEqual(rows[-1]['rights'], 'LCRPRC')
+
+    def test_only_administrators_change_the_folder(self):
+        rows = self.entries(self.windows._FOLDER)
+        self.assertEqual({row['who']: row['rights'] for row in rows}, {'BA': 'FA', 'SY': 'FA', 'BU': '0x1200a9'})
+        self.assertFalse(0x1200a9 & 0xD0156)            # Write, append, delete, other rights or another owner.
+        self.assertTrue(self.windows._FOLDER.startswith('O:BA'))
+
+    def test_the_pipe_admits_one_account_that_cannot_make_another_one(self):
+        text = self.windows._DOOR.format(rights=self.windows._TALK, owner='S-1-5-21-1')
+        self.assertEqual([(row['who'], row['rights']) for row in self.entries(text)], [('SY', 'GA'), ('S-1-5-21-1', '0x12019b')])
+        self.assertFalse(self.windows._TALK & 0xD0004)  # One more pipe of this name, deletion, other rights or owner.
+        self.assertTrue(text.startswith('O:SY') and text.endswith('S:(ML;;NWNR;;;ME)'))
+
+    def test_structures_have_the_sizes_of_the_system(self):
+        import ctypes
+        self.assertEqual((ctypes.sizeof(self.windows._Status), ctypes.sizeof(self.windows._Row)), (28, 16))
+
+    def test_the_last_command_names_only_a_plain_folder(self):
+        here = self.windows.Windows()
+        for folder in ('C:\\a"b', 'C:\\a & calc', 'C:\\%TEMP%\\x', '\\\\server\\x', 'C:\\a^b', 'C:\\'):
+            with mock.patch.object(type(here), 'folder', folder), mock.patch.object(self.windows.subprocess, 'Popen') as start:
+                with self.assertRaises(UnblockError, msg=folder):
+                    here._later()
+            start.assert_not_called()
+
+
 if __name__ == '__main__':
     unittest.main()

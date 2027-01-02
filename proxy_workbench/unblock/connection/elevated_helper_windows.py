@@ -43,8 +43,7 @@ _ENDS = (1, 5)                      # Stop and the end of Windows.
 
 class _Status(c.Structure):
     """SERVICE_STATUS"""
-    _fields_ = [('type', w.DWORD), ('state', w.DWORD), ('accepts', w.DWORD), ('code', w.DWORD), ('own', w.DWORD),
-                ('step', w.DWORD), ('hint', w.DWORD)]
+    _fields_ = [(name, c.c_uint32) for name in ('type', 'state', 'accepts', 'code', 'own', 'step', 'hint')]
 
 
 class _Row(c.Structure):

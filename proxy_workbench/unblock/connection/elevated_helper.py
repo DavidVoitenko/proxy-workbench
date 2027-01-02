@@ -433,6 +433,8 @@ class Mac(Unix):
     def unregister(self):
         for path in (self.plist, self.socket):
             path.unlink(missing_ok=True)
+        with suppress(OSError):                     # A new Mac has no such folder. It goes only when it is empty.
+            self.folder.parent.rmdir()
         host._run([self._TOOL, 'bootout', f'system/{LABEL}'])
 
 

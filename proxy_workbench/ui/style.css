@@ -27014,6 +27014,7 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
   #ob-apple .ob-choice-copy { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
 }
 /* The one-time permission for the whole computer: a tile and a page of the usual kind */
+#ob-stay-sub { font-weight: 400; }
 /* What opens now and what is wrong with one site */
 /* Is everything all right: one button */
 /* What the VPN is for, and a test call */
