@@ -136,6 +136,14 @@ def _db_error(exc):
     return exc if getattr(exc, 'code', None) != _DB_VALIDATION else None
 
 
+def _unopened(exc):
+    """The database did not open, and no better reason is known."""
+    if isinstance(exc, sqlite3.OperationalError) or type(exc) is sqlite3.DatabaseError:
+        return True
+    module = sys.modules.get('proxy_workbench.base.storage.db')
+    return _db_error(exc) is not None and not isinstance(exc, (module.DbVersionError, module.DbForeignError))
+
+
 def classify(exc):
     """Return :class:`Advice` for an expected launch failure, else ``None``."""
     if not isinstance(exc, Exception):
@@ -146,8 +154,13 @@ def classify(exc):
                       tr(f'Не найден обязательный компонент {name}.', f'Required component {name} is missing.'),
                       tr('Переустановите программу в этом окружении.',
                          'Reinstall the application in this environment.'))
-    if (isinstance(exc, (OSError, sqlite3.Error)) or _db_error(exc) is not None) and disk_full(exc):
-        return _disk_advice()
+    if ((isinstance(exc, (OSError, sqlite3.Error)) or _db_error(exc) is not None) and disk_full(exc)
+            or _unopened(exc) and _no_room()):
+        return Advice('STARTUP_DISK_FULL',
+                      tr('На диске с данными программы закончилось место.',
+                         'The disk with the application data is full.'),
+                      tr('Освободите место на диске или выберите другую папку данных (--data).',
+                         'Free some disk space or choose another data folder (--data).'))
     database = _db_error(exc)
     if database is not None:
         module = sys.modules['proxy_workbench.base.storage.db']
@@ -187,17 +200,7 @@ def classify(exc):
     return None
 
 
-def _disk_advice():
-    return Advice('STARTUP_DISK_FULL',
-                  tr('На диске с данными программы закончилось место.',
-                     'The disk with the application data is full.'),
-                  tr('Освободите место на диске или выберите другую папку данных (--data).',
-                     'Free some disk space or choose another data folder (--data).'))
-
-
 def _database_advice():
-    if _no_room():
-        return _disk_advice()
     return Advice('STARTUP_DATABASE',
                   tr('Не удалось открыть базу данных программы.', 'Could not open the application database.'),
                   tr('Закройте другие копии программы и повторите запуск. Не удаляйте файл базы и файлы '
