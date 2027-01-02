@@ -22,6 +22,12 @@ def main():
         print(name, 'checked', meta['checked_at'], {k: meta.get(k) for k in ('asked', 'opened', 'answered', 'published', 'recheck', 'carried', 'false_pages', 'deduped')}, 'countries', len(meta['countries']), 'sum machines', sum((meta.get('machines') or {}).values()))
         for part in lists[name].values():
             for n in part: union.setdefault(n.key, n)
+    from proxy_workbench.unblock.nodes.model import Node
+    body = json.loads((ROOT / 'proxy_workbench/unblock/seed_servers.json').read_text())
+    packed = [Node(r['name'], r['options'], 'public') for r in body['nodes']]
+    lists['packed'] = {'fresh': packed}
+    print('packed', body['date'], len(packed))
+    for n in packed: union.setdefault(n.key, n)
     nodes = list(union.values()); random.shuffle(nodes)
     rows1, *_ = fs.run_engine(engine, nodes, budget=600, speed_budget=0)
     time.sleep(30)
@@ -42,7 +48,7 @@ def main():
                 print(f'{name:>6} {part:<9} first {min(cut, len(ns)):>5}', row, flush=True)
     for name, parts in lists.items():
         per = collections.defaultdict(set)
-        for n in parts['all']:
+        for n in parts.get('all', ()):
             if n.key in ok: per[ok[n.key].country].add(turns.machine(ok[n.key]))
         print(name, 'countries with one machine', sorted(c for c, v in per.items() if len(v) == 1))
         result[name + ' single'] = sorted(c for c, v in per.items() if len(v) == 1)
