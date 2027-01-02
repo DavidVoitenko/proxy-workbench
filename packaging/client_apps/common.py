@@ -18,8 +18,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 PINS = json.loads((HERE / 'pins.json').read_text('utf-8'))
-#: An address of documentation (RFC 5737). No network of the internet has it, so without the tunnel nothing answers.
-PAGE = '203.0.113.80'
+#: An address of the sink for stray questions, AS112 (RFC 7535). Applications must take it for a place in the internet:
+#: addresses of documentation go past the VPN in v2rayNG. The machines of the check drop it, so nobody there is asked.
+PAGE = '192.31.196.80'
 WORDS = 'through the server'
 
 

@@ -69,13 +69,19 @@ class Phone:
 
 
 #: What a person presses, in this order of importance. Each pattern counts only a few times, so nothing goes in circles.
+#: `ways`: the button "Open in the application" of our window, a copied key, or the picture of the code out of the gallery.
 APPS = {
-    'v2rayng': dict(package='com.v2ray.ang', client='v2rayng', press=[
-        ('^(Allow|OK|ОК)$', 3), ('^(Start|Start service|Connect|Play)$', 2), (r'^Not connected|Tap to connect', 1)]),
-    'sing-box': dict(package='io.nekohasekai.sfa', client='sing-box', press=[
-        ('^(Import|Create|Save|Continue|Allow|OK|Ok|Yes|Agree)$', 6), ('^(Start|Start service)$', 2), ('^Dashboard$', 2)]),
-    'hiddify': dict(package='app.hiddify.com', client='hiddify', press=[
-        ('^(Start|Agree|Continue|Allow|Add|OK|Ok|Yes|Enable|Got it|Close)$', 8), ('(?i)tap to connect|^connect$', 2)]),
+    'v2rayng': dict(package='com.v2ray.ang', client='v2rayng', ways=('link', 'copy', 'picture'), press={
+        'link': [('^(Allow|OK)$', 3), ('^Start service$', 2)],
+        'copy': [('^(Allow|OK)$', 3), ('(?i)import.*clipboard', 1), ('^Start service$', 2, '(?i)reality|hysteria'), ('^Add configuration$', 1)],
+        'picture': [('^(Allow|OK|While using the app)$', 3), (r'^code\.png', 2), ('(?i)import.*qr', 1), ('(?i)photo|image|album|gallery', 2),
+                    ('^Start service$', 2, '(?i)reality|hysteria'), ('^Add configuration$', 1)]}),
+    'sing-box': dict(package='io.nekohasekai.sfa', client='sing-box', ways=('link',), press={
+        'link': [('^(Import|Create|Save|Continue|Allow|OK|Agree)$', 6), ('(?i)^start', 2), ('^Back$', 2, 'Edit Profile'), ('^Dashboard$', 2)]}),
+    'hiddify': dict(package='app.hiddify.com', client='hiddify', ways=('link', 'copy'), press={
+        'link': [('^(Start|Agree|Continue|Allow|OK|Yes|Enable|Got it|Close)$', 8), ('(?i)tap to connect|^connect$', 2)],
+        'copy': [('^(Start|Agree|Continue|Allow|OK|Yes|Enable|Got it|Close)$', 8), ('(?i)clipboard', 2), ('(?i)tap to connect|^connect$', 2, '(?i)reality|172'),
+                 ('(?i)add profile|new profile|^add$|add a profile', 3)]}),
 }
 
 
@@ -90,9 +96,10 @@ def install(phone, name, work):
         phone.shell('pm', 'grant', package, 'android.permission.POST_NOTIFICATIONS')
 
 
-def walk(phone, name, seconds=150):
+def walk(phone, name, way, seconds=120):
     """Press what a person would press until the page opens. Returns whether it did and everything that was seen."""
-    left, seen, end = [[re.compile(pattern), count] for pattern, count in APPS[name]['press']], [], time.monotonic() + seconds
+    left = [[re.compile(pattern), count, re.compile(*only or ('',))] for pattern, count, *only in APPS[name]['press'][way]]
+    seen, end = [], time.monotonic() + seconds
     while time.monotonic() < end:
         if phone.opens():
             return True, seen
@@ -100,10 +107,11 @@ def walk(phone, name, seconds=150):
         words = [row[0][:80] for row in screen]
         if not seen or seen[-1] != words:
             seen.append(words)
-            print('  ', name, 'shows', words[:24], flush=True)
+            print('  ', name, 'shows', words[:30], flush=True)
             phone.shot(name)
         for rule in left:
-            place = next((place for text, place in screen if rule[1] and rule[0].search(text)), None)
+            there = rule[1] and any(rule[2].search(text) for text, _ in screen)
+            place = next((place for text, place in screen if there and rule[0].search(text)), None)
             if place:
                 rule[1] -= 1
                 print('  ', name, 'press', rule[0].pattern, place, flush=True)
@@ -111,6 +119,19 @@ def walk(phone, name, seconds=150):
                 break
         time.sleep(2)
     return phone.opens(), seen
+
+
+def copy(phone, text):
+    """The key lies in the clipboard, as after a message from somebody close. It is typed into the search of Android and cut there."""
+    phone.shell('am', 'start', '-W', '-a', 'android.settings.APP_SEARCH_SETTINGS')
+    time.sleep(4)
+    for at in range(0, len(text), 100):
+        phone.shell('input', 'text', text[at:at + 100].replace(' ', '%s'))
+    phone.shot('typed')
+    for keys in (('113', '29'), ('113', '31')):     # Ctrl+A, Ctrl+C
+        phone.shell('input', 'keycombination', *keys)
+        time.sleep(1)
+    phone.shell('input', 'keyevent', 'KEYCODE_HOME')
 
 
 def serve(folder):
@@ -129,9 +150,12 @@ def attempt(phone, name, key, gift, way, work, port):
     row = dict(program=name, version=PINS[name]['version'], system='android', kind=key['kind'], client=APPS[name]['client'], way=way)
     if phone.opens():
         raise SystemExit('the page opens without any VPN, so it proves nothing')
-    if way == 'picture':
-        phone.adb('push', picture(gift['links'][0], work / 'code.png'), '/sdcard/Pictures/code.png')
-        phone.shell('am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Pictures/code.png')
+    if way != 'link':
+        if way == 'copy':
+            copy(phone, gift['links'][0])
+        else:
+            phone.adb('push', picture(gift['links'][0], work / 'code.png'), '/sdcard/Download/code.png')
+            phone.shell('am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Download/code.png')
         phone.shell('monkey', '-p', package, '-c', 'android.intent.category.LAUNCHER', '1')
     else:
         address = gift['deeplink']
@@ -140,11 +164,11 @@ def attempt(phone, name, key, gift, way, work, port):
             (work / 'web/profile.json').write_text(gift['file']['content'], 'utf-8')
             address = f'sing-box://import-remote-profile?url={quote(f"http://10.0.2.2:{port}/profile.json", safe="")}#Own'
         print('  ', name, 'started:', phone.shell('am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', address)[:60].replace('\n', ' '), flush=True)
-    row['opens'], seen = walk(phone, name)
-    phone.shot(f'{name}-{key["kind"]}-{"opens" if row["opens"] else "closed"}')
+    row['opens'], seen = walk(phone, name, way)
+    phone.shot(f'{name}-{key["kind"]}-{way}-{"opens" if row["opens"] else "closed"}')
     if not row['opens']:
         row['said'] = ' / '.join(seen[-1] if seen else ())[:400]
-        phone.shots.joinpath(f'{name}-{key["kind"]}.log').write_bytes(phone.adb('logcat', '-d', '-v', 'brief', raw=True)[-400_000:])
+        phone.shots.joinpath(f'{name}-{key["kind"]}-{way}.log').write_bytes(phone.adb('logcat', '-d', '-v', 'brief', raw=True)[-400_000:])
     phone.shell('am', 'force-stop', package)
     time.sleep(2)
     row['closed_again'] = not phone.opens()
@@ -175,13 +199,14 @@ def main():
                 found.append(dict(program=name, version=PINS[name]['version'], system='android', kind=key['kind'], client=APPS[name]['client'],
                                   way=None, opens=False, refused=gift['refused']))
                 continue
-            try:
-                found.append(attempt(phone, name, key, gift, 'link', work, port))
-            except subprocess.TimeoutExpired as slow:
-                found.append(dict(program=name, version=PINS[name]['version'], system='android', kind=key['kind'], client=APPS[name]['client'],
-                                  way='link', opens=False, closed_again=True, said=f'the phone did not answer: {slow.cmd[3:6]}'))
-            print(json.dumps(found[-1], ensure_ascii=False), flush=True)
-            args.out.write_text(json.dumps(found, indent=1, ensure_ascii=False), 'utf-8')
+            for way in APPS[name]['ways'] if key['kind'] == 'vless' else APPS[name]['ways'][:1]:
+                try:
+                    found.append(attempt(phone, name, key, gift, way, work, port))
+                except subprocess.TimeoutExpired as slow:
+                    found.append(dict(program=name, version=PINS[name]['version'], system='android', kind=key['kind'], client=APPS[name]['client'],
+                                      way=way, opens=False, closed_again=True, said=f'the phone did not answer: {slow.cmd[3:6]}'))
+                print(json.dumps(found[-1], ensure_ascii=False), flush=True)
+                args.out.write_text(json.dumps(found, indent=1, ensure_ascii=False), 'utf-8')
     print('\n| Application | Key | How | Opens a page |\n|---|---|---|---|')
     for row in found:
         print(f'| {row["program"]} {row["version"]} | {row["kind"]} | {row["way"] or "-"} | '

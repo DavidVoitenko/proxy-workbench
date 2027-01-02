@@ -93,6 +93,25 @@ class NetworksPageTests(unittest.TestCase):
             'rows': [],
         })
 
+    def test_the_table_of_the_laboratory_has_a_word_for_everything(self):
+        table = json.loads((DOCS / '_data/closed_networks.json').read_text(encoding='utf-8'))
+        include = (DOCS / '_includes/closed-networks.html').read_text(encoding='utf-8')
+        self.assertIn('{% include closed-networks.html %}', (DOCS / '_layouts/networks.html').read_text(encoding='utf-8'))
+        order = re.search(r'assign order = "([^"]+)"', include)[1].split(',')
+        cases = re.search(r'assign cases = "([^"]+)"', include)[1].split(',')
+        self.assertEqual(set(order), set(table['presses']))
+        self.assertRegex(table['date'], r'^\d{4}-\d\d-\d\d$')
+        for code, own in load(DOCS / '_data' / 'networks.yml').items():
+            lab = own['lab']
+            self.assertEqual(set(lab['networks']), set(order), code)
+            self.assertEqual(set(lab['cases']), set(cases), code)
+            kinds = {label.partition(' ')[0] for label in table['kinds']['open']}
+            self.assertLessEqual(kinds, set(lab['kinds']), code)
+            self.assertTrue('not in a real network' in lab['note'] or 'не в настоящей сети' in lab['note'])
+        for name in order:                      # A press that has never been made would look like a closed network.
+            for app in ('computer-with-core', 'phone'):
+                self.assertLessEqual(set(cases), set(table['presses'][name][app]), (name, app))
+
     def test_networks_js_empty_state(self):
         data = load(DOCS / '_data' / 'networks.yml')['en']
         script = (DOCS / 'networks.js').read_text(encoding='utf-8')
