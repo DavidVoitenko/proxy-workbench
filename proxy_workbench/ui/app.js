@@ -5783,7 +5783,7 @@ const messages = {
     'whatsNew.home.title': "Home computer and Minecraft by invitation",
     'whatsNew.home.text': "Open one port of your home computer or a Minecraft world by a single invitation that ends at the hour you choose.",
     'whatsNew.phonetv.title': "TV or console through this computer",
-    'whatsNew.phonetv.text': "Enter three numbers on a TV or game console to send all of its traffic, including games and voice, through this computer’s VPN.",
+    'whatsNew.phonetv.text': "Enter four numbers on a TV or game console to send all of its traffic, including games and voice, through this computer’s VPN.",
     'whatsNew.closednets.title': "Connections for closed networks",
     'whatsNew.closednets.text': "Choose stronger ways to get online when ordinary VPN servers do not answer in your network.",
     'workspace.links.title': "Proxy Workbench online",
@@ -19066,7 +19066,7 @@ const messages = {
     'whatsNew.home.title': "Домашний компьютер и Minecraft по приглашению",
     'whatsNew.home.text': "Открывайте один порт домашнего компьютера или мир Minecraft по одному приглашению, которое закрывается в выбранный час.",
     'whatsNew.phonetv.title': "Телевизор или приставка через компьютер",
-    'whatsNew.phonetv.text': "Введите на телевизоре или приставке три числа, чтобы весь трафик, вместе с играми и голосом, шёл через VPN этого компьютера.",
+    'whatsNew.phonetv.text': "Введите на телевизоре или приставке четыре числа, чтобы весь трафик, вместе с играми и голосом, шёл через VPN этого компьютера.",
     'whatsNew.closednets.title': "Подключение в закрытых сетях",
     'whatsNew.closednets.text': "Выбирайте усиленные способы подключения, когда обычные серверы VPN не отвечают в вашей сети.",
     'workspace.links.title': "Proxy Workbench в сети",
@@ -51598,7 +51598,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     }
   }).catch(() => {});
 })();
-// In-app "What is new" page: shows up to eight highlights from /whats-new.json with a "Show" button
+// In-app "What is new" page: shows up to twelve highlights from /whats-new.json with a "Show" button
 // that jumps straight to each place without turning anything on. Never opens by itself.
 const whatsNew = (() => {
   const dialog = $('wn-dialog');
@@ -51606,7 +51606,7 @@ const whatsNew = (() => {
   const STORE_KEY = 'proxy-workbench-whats-new-v1';
   const PENDING = 'pending:' + PRODUCT_VERSION;
   const SEEN = 'seen:' + PRODUCT_VERSION;
-  const MAX_ITEMS = 8;
+  const MAX_ITEMS = 12;
   const listEl = $('wn-list'), emptyEl = $('wn-empty'), titleEl = $('wn-title'), allEl = $('wn-all');
   const TONES = new Set(['green', 'amber', 'blue', 'violet', 'rose']);
   let catalog = null, catalogFailed = false, loading = null, opener = null, restoreFocus = true;

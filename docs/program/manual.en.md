@@ -1474,7 +1474,7 @@ When something fails, on the connection check and in the help menu, **It did not
 
 ### Which changes are available in my version?
 
-In the app, open **What is new** from the update line after an update or via **About the project → What is new**. It lists up to eight main changes with a **Show** button that opens each place without turning anything on, plus links to the full list on GitHub and **Tell a friend**.
+In the app, open **What is new** from the update line after an update or via **About the project → What is new**. It lists up to twelve main changes with a **Show** button that opens each place without turning anything on, plus links to the full list on GitHub and **Tell a friend**.
 
 Compare your version with the [published releases](https://github.com/DavidVoitenko/proxy-workbench/releases) and [release history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md). The [roadmap discussion](https://github.com/DavidVoitenko/proxy-workbench/issues/17) is open to suggestions.
 
