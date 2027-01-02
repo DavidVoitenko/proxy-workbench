@@ -3,7 +3,7 @@ name: Native checks
 # The scripts in packaging/native_checks change real system settings: routes, DNS, the
 # system proxy, firewall rules, services and accounts. Each one refuses to start outside a
 # disposable GitHub-hosted machine and restores the settings itself. Mock tests cannot replace
-# them, and a pull request does not wait for them: a run needs 23 more machines, six of them
+# them, and a pull request does not wait for them: a run needs 27 more machines, seven of them
 # with macOS, and contacts public servers. The tests that the ordinary suite skips, because they
 # need root on such a machine or the pinned core, run here too.
 #
@@ -64,6 +64,8 @@ jobs:
           - {check: System DNS, os: ubuntu-24.04, script: system_dns.py, root: true}
           - {check: IPv6 prefix, os: ubuntu-24.04, script: ipv6_prefix_linux.py, root: true, packages: ndppd openssl}
           - {check: Sharing behind a router, os: ubuntu-24.04, script: friend_router_linux.py, root: true, core: true, packages: miniupnpd-nftables nftables openssl curl}
+          - {check: A TV through this computer, os: macos-15, script: home_gateway.py, root: true}
+          - {check: Things at home behind the VPN, os: ubuntu-24.04, script: nearby_linux.py, root: true, modules: pyatv==0.18.0 PyChromecast==14.1.1 HAP-python==6.0.3, packages: cups cups-client cups-ipp-utils cups-filters avahi-daemon avahi-utils dbus shairport-sync ffmpeg openssl python3-gi gir1.2-gst-rtsp-server-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -77,6 +79,10 @@ jobs:
 
       - name: Install pinned dependencies
         run: python -m pip install --requirement requirements.txt
+
+      - name: Install the Python packages of this check
+        if: matrix.modules
+        run: python -m pip install ${{ matrix.modules }}
 
       - name: Install the system packages of this check
         if: matrix.packages
@@ -107,6 +113,8 @@ jobs:
           - {check: Application routes, os: windows-2025, script: app_routes.py}
           - {check: System proxy, os: windows-2025, script: system_proxy_windows.py}
           - {check: System DNS, os: windows-2025, script: system_dns.py}
+          - {check: A TV through this computer, os: windows-2025, script: home_gateway.py}
+          - {check: A TV through this computer, os: windows-11-arm, script: home_gateway.py}
           - {check: Login item and standard user, os: windows-2025, script: windows_login.py}
           # Windows Server 2025 already has sshd. Older images install it for ten minutes.
           - {check: OpenSSH session, os: windows-2025, script: windows_ssh.py}

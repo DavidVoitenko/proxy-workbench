@@ -36,7 +36,8 @@ def systems(script):
 class Workflow(unittest.TestCase):
     def test_every_check_runs_on_every_system_it_supports(self):
         expected = {'split_tun': {'macos', 'windows'}, 'app_routes': {'macos', 'windows'},
-                    'system_dns': {'macos', 'windows', 'ubuntu'}, 'device_vpn': {'macos', 'windows', 'ubuntu'}}
+                    'system_dns': {'macos', 'windows', 'ubuntu'}, 'device_vpn': {'macos', 'windows', 'ubuntu'},
+                    'home_gateway': {'macos', 'windows'}}
         # The others are parts of a script, such as `way_in_linux.py` of `device_vpn.py`.
         scripts = {path.stem for path in FOLDER.glob('*.py') if "__name__ == '__main__'" in path.read_text(encoding='utf-8')}
         self.assertGreaterEqual(len(scripts), 12)
@@ -71,7 +72,8 @@ class Workflow(unittest.TestCase):
         self.assertEqual(rows['app_routes.py', 'macos']['os'], 'macos-' + app_routes.MACOS_RELEASE)
         self.assertEqual({key for key, row in rows.items() if row.get('root')},
                          {('system_dns.py', 'macos'), ('system_dns.py', 'ubuntu'), ('ipv6_prefix_linux.py', 'ubuntu'),
-                          ('friend_router_linux.py', 'ubuntu'), ('device_vpn.py', 'macos'), ('device_vpn.py', 'ubuntu')})
+                          ('friend_router_linux.py', 'ubuntu'), ('home_gateway.py', 'macos'),
+                          ('nearby_linux.py', 'ubuntu'), ('device_vpn.py', 'macos'), ('device_vpn.py', 'ubuntu')})
         for (script, _), row in rows.items():  # the core has to belong to the user who runs it
             wants_core = "'--core'" in (FOLDER / script).read_text(encoding='utf-8')
             self.assertEqual((row.get('core'), row.get('root')) == ('true', 'true'), wants_core, script)

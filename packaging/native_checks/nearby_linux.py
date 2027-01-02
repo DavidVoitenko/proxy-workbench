@@ -60,18 +60,19 @@ def start(log, *argv, **more):
     return subprocess.Popen([str(item) for item in argv], stdin=subprocess.DEVNULL, stdout=log, stderr=log, **more)
 
 
-def own_system(name):
+def own_system(name, work):
     """A system bus and an Avahi of this end. `ip netns exec` has given it a view of the mounts of its own."""
     run('mount', '-t', 'tmpfs', 'tmpfs', '/run')
     for place in ('/run/dbus', '/run/avahi-daemon', '/run/cups', '/run/lock'):
         os.makedirs(place, exist_ok=True)
     address = HOME if name == 'pwbhome' else COMPUTER
-    Path('/run/hosts').write_text(f'127.0.0.1 localhost\n{address} {name} {name}.local\n')      # Programs ask for their own name.
+    Path('/run/hosts').write_text(f'127.0.0.1 localhost\n{address} {name} {name}.local\n::1 {name} {name}.local\n')      # Programs ask for their own name.
     run('mount', '--bind', '/run/hosts', '/etc/hosts')
     run('dbus-daemon', '--system', '--fork')
     conf = Path(f'/run/{name}.conf')
     conf.write_text(f'[server]\nhost-name={name}\nuse-ipv6=no\nallow-interfaces=cable0\n[publish]\npublish-workstation=no\n[rlimits]\n')
-    run('avahi-daemon', '--daemonize', '--no-drop-root', '--no-chroot', '--no-rlimits', '-f', conf)
+    start((Path(work) / f'{name}.avahi.log').open('ab'), 'avahi-daemon', '--debug', '--no-drop-root', '--no-chroot', '--no-rlimits', '-f', conf)
+    wait(lambda: not run('avahi-browse', '--all', '--terminate', check=False).startswith('Failed'), 'avahi_not_started', 20, .5)
 
 
 # ---------------------------------------------------------------- the home
@@ -156,7 +157,7 @@ class Cable(threading.Thread):
 
 def home(work):
     """The second namespace. Writes what its devices have got into `notes.json` until it is ended."""
-    own_system('pwbhome')
+    own_system('pwbhome', work)
     work = Path(work)
     notes, spool, sound = {}, work / 'sheets', work / 'sound'
     spool.mkdir()
@@ -337,7 +338,7 @@ def printers(work):
         shutil.chown(Path(work) / place, 'root', 'lp')
         os.chmod(Path(work) / place, 0o1770)
     shutil.copytree('/etc/cups', conf, symlinks=True)
-    (conf / 'cupsd.conf').write_text('LogLevel debug\nListen /run/cups/cups.sock\nBrowsing Off\nDefaultAuthType None\n'
+    (conf / 'cupsd.conf').write_text('LogLevel info\nListen /run/cups/cups.sock\nBrowsing Off\nDefaultAuthType None\n'
                                      '<Location />\nOrder allow,deny\nAllow all\n</Location>\n'
                                      '<Policy default>\n<Limit All>\nOrder deny,allow\n</Limit>\n</Policy>\n')
     (conf / 'cups-files.conf').write_text(f'ServerRoot {conf}\nAccessLog {work}/access.log\nErrorLog {work}/cups.log\n'
@@ -356,7 +357,7 @@ def computer(work):
     from proxy_workbench.unblock.connection import home_printer
     import home_gateway
     faulthandler.dump_traceback_later(240, repeat=True)
-    own_system('pwbcomputer')
+    own_system('pwbcomputer', work)
     work, table, problems = Path(work), {}, []
     errands = Errands(work)
     wait(lambda: errands.notes(), 'home_not_ready', 30)
@@ -393,7 +394,7 @@ def computer(work):
 
 def _tail(work):
     return ''.join(f'\n--- {name}\n' + (Path(work) / name).read_text('utf-8', 'replace')[-2500:]
-                   for name in ('home.log', 'cups.log', 'cast.log') if (Path(work) / name).exists())
+                   for name in ('home.log', 'pwbhome.avahi.log', 'pwbcomputer.avahi.log', 'cups.log', 'cast.log') if (Path(work) / name).exists())
 
 
 # ---------------------------------------------------------------- both ends
@@ -436,6 +437,9 @@ def all_of_it():
     with tempfile.TemporaryDirectory(prefix='pwb-nearby-', dir='/var/lib', ignore_cleanup_errors=True) as work:
         work = Path(work)
         os.chmod(work, 0o755)
+        # The machine has its own CUPS, Avahi and receiver by now, and they would answer in the place of ours.
+        run('systemctl', 'stop', 'cups.socket', 'cups.path', 'cups', 'cups-browsed', 'avahi-daemon.socket', 'avahi-daemon', 'shairport-sync', check=False)
+        run('aa-teardown', check=False)
         material(work)
         # The namespaces have no internet, so the core is fetched before.
         vpn_distribution.install(work / 'data', download=True)
