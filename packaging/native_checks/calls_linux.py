@@ -8,7 +8,7 @@ service, the session, the core and the datagrams through it. Nothing leaves the 
 
     sudo GITHUB_ACTIONS=true python3 packaging/native_checks/calls_linux.py --core DATA --out report.json
 
-Needs root, iproute2, nftables and openssl. With `--go TEST_BINARY` the core of the Android app chooses among the same
+Needs root, iproute2, nftables, iptables and openssl. With `--go TEST_BINARY` the core of the Android app chooses among the same
 servers: TEST_BINARY is that of native/android-vpn/engine with the file that `--phone-test` prints. With `--chromium` a
 browser talks through the VPN with a browser at the friend. DATA is a folder where
 `python -m proxy_workbench.vpn_distribution` installed the core. The check refuses to run outside GitHub Actions.
@@ -47,7 +47,7 @@ PORT, SECRET = 8388, 'only-for-this-check'
 #: kbit/s, one way in ms, loss of datagrams in one direction in percent, whether datagrams pass at all, whether
 #: somebody from outside may begin. `near` answers first, so everybody gets it who wants nothing special.
 SERVERS = dict(
-    near=dict(ip='9.9.9.11', rate=1000, delay=4, loss=0, udp=False, opened=True),
+    near=dict(ip='9.9.9.11', rate=1000, delay=2, loss=0, udp=False, opened=True),
     wide=dict(ip='9.9.9.12', rate=30000, delay=12, loss=5, udp=True, opened=True),
     calm=dict(ip='9.9.9.13', rate=8000, delay=8, loss=0, udp=True, opened=True),
     far=dict(ip='9.9.9.14', rate=8000, delay=45, loss=0, udp=True, opened=True),
@@ -111,19 +111,23 @@ def network():
     for name, row in SERVERS.items():
         space = f'pwbc{name}'
         shape(space, 'v-' + space[4:], row['rate'], row['delay'])
-        rules = []
+        def rule(*words):
+            run('ip', 'netns', 'exec', space, 'iptables', '-A', *words)
+        # The server itself may always ask for names.
+        rule('INPUT', '-p', 'udp', '--sport', '53', '-j', 'ACCEPT')
+        rule('OUTPUT', '-p', 'udp', '--dport', '53', '-j', 'ACCEPT')
         if not row['udp']:
-            rules += ['add rule inet t in iifname "eth0" meta l4proto udp drop', 'add rule inet t out oifname "eth0" meta l4proto udp drop']
+            rule('INPUT', '-p', 'udp', '-j', 'DROP')
+            rule('OUTPUT', '-p', 'udp', '-j', 'DROP')
         if row['loss']:
             # Only what travels between the person and this server, so the loss of one direction is the number above.
-            rules += [f'add rule inet t in udp dport {PORT} numgen random mod 1000 < {row["loss"] * 10} drop',
-                      f'add rule inet t out udp sport {PORT} numgen random mod 1000 < {row["loss"] * 10} drop']
+            chance = '-m', 'statistic', '--mode', 'random', '--probability', str(row['loss'] / 100), '-j', 'DROP'
+            rule('INPUT', '-p', 'udp', '--dport', str(PORT), *chance)
+            rule('OUTPUT', '-p', 'udp', '--sport', str(PORT), *chance)
         if not row['opened']:
-            # As behind a strict firewall: whoever was not asked first gets nothing in, also from this machine itself.
-            rules += [f'add rule inet t in meta l4proto udp udp dport != {PORT} ct state new drop']
-        script = ['add table inet t', 'add chain inet t in { type filter hook input priority 0; }',
-                  'add chain inet t out { type filter hook output priority 0; }', *rules]
-        run('ip', 'netns', 'exec', space, 'nft', '-f', '-', input='\n'.join(script) + '\n')
+            # As behind a strict firewall: whoever was not asked first gets nothing in, and no way leads back to itself.
+            rule('INPUT', '-i', 'lo', '-p', 'udp', '-j', 'DROP')
+            rule('INPUT', '-p', 'udp', '!', '--dport', str(PORT), '-m', 'conntrack', '--ctstate', 'NEW', '-j', 'DROP')
 
 
 def names():
@@ -141,9 +145,9 @@ def names():
 def certificates(folder):
     """An authority that this machine trusts for the time of the check, and one certificate for all names."""
     authority, key = folder / 'ca.pem', folder / 'key.pem'
-    run('openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=pwb calls check',
+    run('openssl', 'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2', '-subj', '/CN=pwb calls check',
         '-keyout', str(folder / 'ca.key'), '-out', str(authority), '-addext', 'basicConstraints=critical,CA:TRUE')
-    run('openssl', 'req', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=site', '-keyout', str(key), '-out', str(folder / 'site.csr'))
+    run('openssl', 'req', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-subj', '/CN=site', '-keyout', str(key), '-out', str(folder / 'site.csr'))
     known = [*(f'DNS:{name}' for name in names()), *(f'IP:{address}' for address in (SITE, *RESOLVERS))]
     (folder / 'more').write_text('subjectAltName=' + ','.join(known) + '\nbasicConstraints=CA:FALSE\n')
     run('openssl', 'x509', '-req', '-in', str(folder / 'site.csr'), '-CA', str(authority), '-CAkey', str(folder / 'ca.key'),
@@ -620,9 +624,9 @@ def part_faster(folder, core, log):
         person.wait(lambda: offered(person), 90, 'no offer on a slow server')
         require(person.job('faster.switch')['state'] == 'done' and person.server() == 'wide', 'not switched', person.server())
         quick = Download(person.port)
-        found['taken'] = dict(rate=quick.rate(5))
-        load.join(20)                           # What was open gets eight seconds on the old server.
-        found['taken']['old_download'] = load.ended
+        # What was open goes on through the old server. Nobody loses a download that is half done.
+        found['taken'] = dict(rate=quick.rate(5), old_download=load.rate(15))
+        require(load.ended is None and found['taken']['old_download'] > 400, 'the old download was cut', found, load.ended)
         session = person.session
         session._sweep_now = True
         session._kick.set()
@@ -687,6 +691,7 @@ func TestCallsProof(t *testing.T) {
 	if err := json.Unmarshal(text, &servers); err != nil {
 		t.Fatal(err)
 	}
+	stunServers = []string{"9.9.9.1:3478", "9.9.9.1:19302"}
 	proxies, order := map[int]C.Proxy{}, []int{}
 	for at, server := range servers {
 		proxy, err := adapter.ParseProxy(server)

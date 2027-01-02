@@ -48,7 +48,7 @@ jobs:
       - name: Install the system packages of this check
         run: |
           sudo apt-get update --quiet
-          sudo apt-get install --yes --no-install-recommends iproute2 nftables openssl
+          sudo apt-get install --yes --no-install-recommends iproute2 nftables iptables openssl
       - name: Download the pinned core for root
         run: sudo -E "$(command -v python)" -B -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
       # The core of the phone has to choose the same servers, so it takes part as a program of its own.

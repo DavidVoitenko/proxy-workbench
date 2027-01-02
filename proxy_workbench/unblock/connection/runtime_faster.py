@@ -24,6 +24,7 @@ ENOUGH, TIMES = 2500, 2.0           # kbit/s that the other one has to reach, an
 PAUSE, LONGEST = 1800.0, 12 * 3600.0    # Seconds until the next comparison. The pause doubles while nothing better is found.
 AFTER_TALK = 60.0                   # Seconds until the next look when somebody talked or played.
 KEEP = 900.0                        # Seconds for which an offer is worth a press.
+UNHURRIED = 3600.0                  # Seconds for what is open on a server that works: a download that is half done.
 
 
 class Faster:
@@ -34,6 +35,7 @@ class Faster:
         self._slow = [0, 0]                     # Slow seconds in a row, and their bytes.
         self._comparing, self._compare_at, self._pause = False, 0.0, PAUSE
         self._offer, self._offered = None, set()    # Each server hears only once that there is a faster one.
+        self._unhurried = None                  # See `runtime._leave`. Only during a change to a better server.
 
     # -- who suits
 
@@ -49,7 +51,11 @@ class Faster:
                 return False
             before = self._current
             if best != self._target:            # Also from the group in which the core changes the server by itself.
-                self._route_to(best)
+                self._unhurried = UNHURRIED     # The old server works, so nothing that is open has to be cut.
+                try:
+                    self._route_to(best)
+                finally:
+                    self._unhurried = None
             return self._current != before
 
     def _suits(self, names, keep=True):
@@ -163,7 +169,7 @@ class Faster:
             self._offer = None
 
     def take_faster(self, ident):
-        """The offered one takes over and stays, as one that suits. Open connections get some seconds to end."""
+        """The offered one takes over and stays, as one that suits. What is open ends on the old one."""
         with self._op:
             if (self.faster_offer() or {}).get('id') != ident:
                 return False

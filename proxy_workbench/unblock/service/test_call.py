@@ -28,7 +28,7 @@ from .jobs import blocking, job
 SECONDS, AGAIN = 10.0, 5.0      # The stream, and the shorter one that tells whose fault a bad result is.
 EVERY = 0.02                    # Seconds between two packets, as in every usual call.
 VOICE = 160                     # Bytes of one packet: 64 kbit/s, the most that a voice takes.
-EXTRA = 60                      # IP, UDP and the cipher of the server take about so many bytes of the line on top.
+EXTRA = 100                     # The line, IP, UDP and the cipher of the server take about so many bytes on top.
 MOST = 1_000_000                # Bytes of the line in one trial, sent and received.
 MEETING = 3.0                   # Seconds until both channels hear each other. A slow server has to open its own line first.
 LATE = 1.0                      # Seconds after which a packet is of no use for a talk.

@@ -5,6 +5,7 @@
     python packaging/live_check.py opens --engine /path/to/engine --out opens.json
     python packaging/live_check.py docker --image proxy-workbench:live --out docker.json
     python packaging/live_check.py proxies --executable proxy-workbench --out proxies.json
+    python packaging/live_check.py test-call --executable proxy-workbench --out test_call.json
     python packaging/live_check.py summarize --parts-dir parts --out live.json --summary summary.md
 
 Only the Python 3.11+ standard library is used so every CI job can run this script directly.
@@ -44,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = 1
 PART_NAMES = ('connect', 'kill_switch', 'opens', 'docker', 'proxies')
 OPTIONAL_PART_NAMES = ('test_call',)
-TEST_CALL_SAMPLE = 10
+TEST_CALL_SAMPLE = 12
 TEST_CALL_MIN_PASS = 1
 CONNECT_PRESSES = 15
 CONNECT_PARALLEL = 3
@@ -149,45 +150,28 @@ class ProxiesObservation:
 
 
 @dataclass(frozen=True)
-class TestCallObservation:
-    """Measured counts of running the trial voice call across free servers."""
+class CallsObservation:
+    """What the trial call has said about each free server of one connection."""
 
-    total: int
-    clean: int
-    rough: int
-    broken: int
-    fallback: int
-    median_delay_ms: float | None = None
-    median_loss_pct: float | None = None
+    answers: tuple = ()             # One dict per server: verdict, closed, delay_ms, loss_pct. None: the trial did not end.
 
 
-def evaluate_test_call(obs: TestCallObservation, *, min_pass: int = TEST_CALL_MIN_PASS) -> dict:
-    """Evaluate trial call counts without leaking any addresses or server names."""
-    total = max(0, int(obs.total))
-    clean = max(0, int(obs.clean))
-    rough = max(0, int(obs.rough))
-    broken = max(0, int(obs.broken))
-    fallback = max(0, int(obs.fallback))
-    passed = clean + rough
-    rate = round(passed / total, 4) if total > 0 else 0.0
-    if total == 0:
-        defect = 'no_servers'
-    elif passed < min_pass:
-        defect = 'too_few_passed'
-    else:
-        defect = None
+def evaluate_test_call(obs: CallsObservation, *, min_pass: int = TEST_CALL_MIN_PASS) -> dict:
+    """How many free servers carry a voice. Numbers only: no addresses and no names of servers."""
+    found = [answer for answer in obs.answers if answer is not None]
+    words = {word: sum(answer.get('verdict') == word for answer in found) for word in ('clean', 'rough', 'broken')}
+
+    def median(name: str) -> float | None:
+        values = [answer[name] for answer in found if type(answer.get(name)) in (int, float)
+                  and answer.get('verdict') != 'broken']
+        return round(statistics.median(values), 1) if values else None
+    passed = words['clean'] + words['rough']
+    defect = None if passed >= min_pass else 'no_servers' if not found else 'too_few_passed'
     return {
-        'ok': defect is None,
-        'defect': defect,
-        'total': total,
-        'passed': passed,
-        'clean': clean,
-        'rough': rough,
-        'broken': broken,
-        'fallback': fallback,
-        'rate': rate,
-        'median_delay_ms': round(float(obs.median_delay_ms), 1) if obs.median_delay_ms is not None else None,
-        'median_loss_pct': round(float(obs.median_loss_pct), 1) if obs.median_loss_pct is not None else None,
+        'ok': defect is None, 'defect': defect, 'total': len(obs.answers), 'passed': passed, **words,
+        'unfinished': len(obs.answers) - len(found), 'closed': sum(answer.get('closed') is True for answer in found),
+        'rate': round(passed / len(found), 4) if found else 0.0,
+        'median_delay_ms': median('delay_ms'), 'median_loss_pct': median('loss_pct'),
     }
 
 
@@ -674,8 +658,8 @@ def _part_metrics(name: str, part: dict) -> str:
         clean = part.get('clean', 0)
         rough = part.get('rough', 0)
         broken = part.get('broken', 0)
-        fb = part.get('fallback', 0)
-        return f'passed {passed}/{total} (clean {clean}, rough {rough}, broken {broken}, fallback {fb})'
+        return (f'passed {passed}/{total} (clean {clean}, rough {rough}, broken {broken}, unfinished {part.get("unfinished", 0)}), '
+                f'closed from outside {part.get("closed", 0)}')
     return '-'
 
 
@@ -1386,7 +1370,8 @@ def run_proxies(
     return run_with_retry(attempt, retries=retries, pause_seconds=pause_seconds, sleep=sleep)
 
 
-def _default_unblock_ask(folder: Path, payload: dict, *, timeout: float = 90.0) -> dict:
+def _ask_owner(folder: Path, payload: dict, *, timeout: float = 30.0) -> dict:
+    """One request to the running program, as its command line sends it."""
     from proxy_workbench.unblock.service.service import ask
     return ask(folder, payload, timeout=timeout)
 
@@ -1395,97 +1380,55 @@ def run_test_call(
     executable: str,
     *,
     sample: int = TEST_CALL_SAMPLE,
-    duration: float = 10.0,
     min_pass: int = TEST_CALL_MIN_PASS,
     archive: Path | None = None,
-    connect_timeout: float = 90.0,
+    connect_timeout: float = 120.0,
+    job_timeout: float = 60.0,
     retries: int = 1,
-    pause_seconds: float = 5.0,
+    pause_seconds: float = 30.0,
     popen=subprocess.Popen,
-    asker=_default_unblock_ask,
+    ask=_ask_owner,
     clock=time.monotonic,
     sleep=time.sleep,
 ) -> dict:
-    """Count how many free servers pass the trial call via `unblock up` + owner IPC.
-
-    Outputs counts and medians only (no addresses, server names, paths, or keys).
-    """
-    count = max(1, min(30, int(sample)))
-    job_timeout = max(30.0, float(duration) * 4.0)
-
+    """Connect once with free servers, then put each of them in use and run its trial call."""
     def attempt() -> dict:
-        clean = rough = broken = fallback = 0
-        delays: list[float] = []
-        losses: list[float] = []
-        for _ in range(count):
-            tmp_dir = Path(tempfile.mkdtemp(prefix='pwb-live-testcall-'))
-            proc = None
-            try:
-                cmd = unblock_up_command(executable, tmp_dir, archive=archive)
-                proc = popen(
-                    cmd,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.DEVNULL,
-                    text=True,
-                    bufsize=1,
-                )
-                events = _start_stdout_reader(proc)
-                port = _wait_connected(proc, events, timeout=connect_timeout, clock=clock)
-                if port is None:
-                    broken += 1
-                    continue
-                folder = tmp_dir / 'unblock'
-                reply = asker(folder, {
-                    'action': 'calls.trial',
-                    'duration': float(duration),
-                    'two_servers': False,
-                }, timeout=30.0)
-                res = None
-                if isinstance(reply, dict) and reply.get('ok'):
-                    job_id = reply.get('job')
-                    if isinstance(reply.get('result'), dict):
-                        res = reply['result']
-                    elif job_id:
-                        deadline = clock() + job_timeout
-                        while clock() < deadline:
-                            state = asker(folder, {'action': 'state'}, timeout=15.0)
-                            jobs = state.get('jobs') if isinstance(state, dict) else None
-                            item = next((j for j in (jobs or ()) if isinstance(j, dict) and j.get('id') == job_id), None)
-                            if item is not None and item.get('state') != 'running':
-                                if item.get('state') == 'done' and isinstance(item.get('result'), dict):
-                                    res = item['result']
-                                break
-                            sleep(0.5)
-                if not isinstance(res, dict):
-                    broken += 1
-                    continue
-                verdict = str(res.get('verdict') or 'broken')
-                if res.get('fallback_used') or res.get('inbound_blocked'):
-                    fallback += 1
-                if verdict == 'clean':
-                    clean += 1
-                elif verdict == 'rough':
-                    rough += 1
-                else:
-                    broken += 1
-                if isinstance(res.get('delay_ms'), (int, float)) and not isinstance(res.get('delay_ms'), bool):
-                    delays.append(float(res['delay_ms']))
-                if isinstance(res.get('loss_pct'), (int, float)) and not isinstance(res.get('loss_pct'), bool):
-                    losses.append(float(res['loss_pct']))
-            except Exception:
-                broken += 1
-            finally:
-                _stop_process(proc)
-                shutil.rmtree(tmp_dir, ignore_errors=True)
-        return evaluate_test_call(TestCallObservation(
-            total=count,
-            clean=clean,
-            rough=rough,
-            broken=broken,
-            fallback=fallback,
-            median_delay_ms=statistics.median(delays) if delays else None,
-            median_loss_pct=statistics.median(losses) if losses else None,
-        ), min_pass=min_pass)
+        tmp_dir = Path(tempfile.mkdtemp(prefix='pwb-live-calls-'))
+        folder, answers, proc = tmp_dir / 'unblock', [], None
+
+        def job(action: str, **fields) -> dict | None:
+            ident = ask(folder, {'action': action, **fields}).get('job')
+            end = clock() + job_timeout
+            while ident and clock() < end:
+                row = next((row for row in ask(folder, {'action': 'state'})['jobs'] if row['id'] == ident), None)
+                if row is None or row['state'] != 'running':
+                    return row['result'] if row and row['state'] == 'done' else None
+                sleep(0.5)
+            return None
+
+        def in_use(ident: str) -> bool:
+            for _ in range(30):
+                if (ask(folder, {'action': 'state'})['session'].get('current') or {}).get('id') == ident:
+                    return True
+                sleep(0.5)
+            return False
+        try:
+            proc = popen(unblock_up_command(executable, tmp_dir, archive=archive), stdout=subprocess.PIPE,
+                         stderr=subprocess.DEVNULL, text=True, bufsize=1)
+            if _wait_connected(proc, _start_stdout_reader(proc), timeout=connect_timeout, clock=clock) is None:
+                return evaluate_test_call(CallsObservation())
+            sleep(10)                           # The rest of the servers is still being asked.
+            working = [row['id'] for row in ask(folder, {'action': 'state'})['nodes'] if (row.get('last') or {}).get('ok')]
+            for ident in working[:sample]:
+                try:
+                    if ask(folder, {'action': 'select', 'id': ident}).get('ok') and in_use(ident):
+                        answers.append(job('calls.trial', two_servers=False))
+                except Exception:               # One server more or less, not the end of the count.
+                    answers.append(None)
+            return evaluate_test_call(CallsObservation(tuple(answers)), min_pass=min_pass)
+        finally:
+            _stop_process(proc)
+            shutil.rmtree(tmp_dir, ignore_errors=True)
 
     return run_with_retry(attempt, retries=retries, pause_seconds=pause_seconds, sleep=sleep)
 
@@ -1555,7 +1498,6 @@ def main(argv=None) -> int:
     p_tc = sub.add_parser('test-call', help='count how many free servers pass the trial voice call')
     p_tc.add_argument('--executable', required=True)
     p_tc.add_argument('--sample', type=int, default=TEST_CALL_SAMPLE)
-    p_tc.add_argument('--duration', type=float, default=10.0)
     p_tc.add_argument('--min-pass', type=int, default=TEST_CALL_MIN_PASS)
     p_tc.add_argument('--archive', type=Path, default=None)
     p_tc.add_argument('--out', type=Path, required=True)
@@ -1604,7 +1546,6 @@ def main(argv=None) -> int:
         result = run_test_call(
             args.executable,
             sample=args.sample,
-            duration=args.duration,
             min_pass=args.min_pass,
             archive=args.archive,
         )

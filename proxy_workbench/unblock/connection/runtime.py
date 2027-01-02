@@ -1213,7 +1213,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             self._leaving = []
             core.controller.close_connections(OPEN, keep=keep)
         elif left := core.controller.others(OPEN, keep):
-            self._leaving.append((time.monotonic() + self.timing.finish, core, left))
+            self._leaving.append((time.monotonic() + (self._unhurried or self.timing.finish), core, left))
 
     def _see_off(self, core):
         now, waiting = time.monotonic(), []

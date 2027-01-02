@@ -1,7 +1,7 @@
 """The server that suits stays, and a faster one is offered once, only for a download that the server makes slow."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import threading
 import time
 from types import SimpleNamespace
@@ -59,6 +59,19 @@ class SuitingTests(base.SessionCase):
         self.assertEqual(self.current(session), 'b', 'nothing is cut off by the end of the choice')
         self.look_again(session)
         self.assertEqual(self.current(session), 'a')
+
+    def test_what_is_open_ends_on_the_old_server(self):
+        self.health(a=1, b=40)
+        session, ids = self.connect('a', 'b')
+        self.wait(lambda: self.current(session) == 'a')
+        sock = self.hold(session.port)
+        session.timing = replace(session.timing, finish=.1)
+        session.prefer({ids['b']: 1})
+        self.assertEqual((self.current(session), base.request(session.port)), ('b', 'b'))
+        self.assertFalse(self.closed(sock, 1.5), 'a download that is half done was cut')
+        other = self.hold(session.port)
+        session.select(ids['a'])                                # The person himself changes the server: as always.
+        self.assertTrue(self.closed(other, 5))
 
     def test_nobody_who_suits_is_left(self):
         self.health(a=1, b=40, c=60)

@@ -12325,52 +12325,72 @@ const messages = {
     'purpose.calls': "Calls",
     'purpose.games': "Games",
     'purpose.ai': "AI",
-    'purpose.applying': "Looking for a matching server",
-    'purpose.note.fallback': "No server met the target, connected as usual.",
-    'purpose.note.metered': "Video speed check skipped on a metered network.",
-    'purpose.note.held': "Current server is kept by your protection or pin setting.",
+    'purpose.busy.everything': "One moment",
+    'purpose.busy.video': "Comparing the servers: one short download through each, up to 1 MB, from Cloudflare",
+    'purpose.busy.calls': "Comparing the servers: ten short questions through each, to Cloudflare and Google",
+    'purpose.busy.games': "Comparing the servers: ten short questions through each, to Cloudflare and Google",
+    'purpose.busy.ai': "Looking which AI services open through each server",
+    'purpose.later': "The app will pick a server after you connect.",
+    'purpose.fits.video': "This server suits: {mbps} Mbit/s.",
+    'purpose.fits.talk': "This server suits: {ms} ms delay, nothing lost.",
+    'purpose.fits.lossy': "This server suits: {ms} ms delay, {loss}% lost.",
+    'purpose.fits.ai': "AI services that open through this server: {opened} of {asked}.",
+    'purpose.note.fallback': "No server suits. The connection stays as it was.",
+    'purpose.note.another': "The server that suited stopped answering. This one may be worse for it.",
+    'purpose.note.held': "You or your protection have fixed the server, so the app keeps it.",
+    'purpose.note.metered': "This network counts traffic, so the speed for video is not measured.",
+    'purpose.note.listed': "This works when everything goes through the VPN, not only sites from a list.",
+    'purpose.note.talking': "You are in a call or a game, so the server does not change now.",
     'purpose.cancel': "Cancel",
+    'purpose.cancelled': "Stopped.",
+    'purpose.again': "Another check is running. Try again in a moment.",
+    'purpose.failed': "It did not work. Try again.",
     'purpose.details': "Details",
-    'purpose.cancelled': "Check cancelled.",
-    'purpose.faster.offer': "There is a faster server: {name} ({mbps} Mbit/s)",
+    'purpose.faster.offer': "There is a faster server: {name}, {mbps} Mbit/s instead of {now}. A download in progress ends on the old one.",
     'purpose.faster.switch': "Switch",
-    'purpose.faster.dismiss': "Dismiss",
-    'purpose.faster.auto': "Switch to a faster server automatically when downloads stay slow",
+    'purpose.faster.dismiss': "Hide",
+    'purpose.faster.gone': "The faster server does not work any more.",
+    'purpose.faster.title': "When a download is slow",
+    'purpose.faster.hint': "If a download stays slow for 20 seconds, the app compares your server with three spare ones, up to 0.5 MB through each, and offers a faster one. Not during calls and games.",
+    'purpose.faster.auto': "Switch without asking",
     'purpose.trial.title': "Trial call",
-    'purpose.trial.hint': "Sends a 10-second voice-sized UDP stream (up to 512 KB) between two channels through your server without loading foreign STUN servers. A real call with an account was not tried.",
-    'purpose.trial.run': "Run trial call",
-    'purpose.trial.running': "Running trial call",
+    'purpose.trial.hint': "For ten seconds the app sends as much as a voice takes through your server, between two channels of its own, and counts what arrives. This takes up to 1 MB.",
+    'purpose.trial.run': "Try a call",
+    'purpose.trial.running': "The trial call is running",
     'purpose.trial.other': "Another server",
-    'purpose.trial.verdict.clean': "Voice passes cleanly",
-    'purpose.trial.verdict.rough': "Voice with interruptions",
-    'purpose.trial.verdict.broken': "Voice cannot pass",
-    'purpose.trial.inboundBlocked': "The server lets nothing in, so the short check was used.",
-    'purpose.trial.honest': "A real call with an account was not tried.",
-    'purpose.trial.notRunning': "Connect first to run a trial call.",
-    'purpose.trial.failed': "Could not run the trial call.",
-    'purpose.trial.loss': "Packet loss",
-    'purpose.trial.delay': "Delay",
-    'purpose.trial.jitter': "Unevenness (jitter)",
-    'purpose.trial.spread': "Spread",
-    'purpose.trial.traffic': "Traffic",
-    'purpose.trial.mode': "Mode",
-    'purpose.trial.mode.twoServers': "Two servers",
-    'purpose.trial.mode.oneServer': "One server",
-    'purpose.trial.mode.fallbackShort': "Short check",
-    'purpose.apps.title': "Call apps",
-    'purpose.apps.hint': "Checks UDP/STUN and official signaling endpoints without an account. A live call is not placed. Desktop call apps need Whole computer mode.",
+    'purpose.trial.moving': "Looking for another server",
+    'purpose.trial.moved': "Another server is in use now. Try a call again.",
+    'purpose.trial.noOther': "There is no other server for calls.",
+    'purpose.trial.clean': "Voice passes cleanly",
+    'purpose.trial.rough': "Voice with gaps",
+    'purpose.trial.broken': "Voice cannot pass",
+    'purpose.trial.closed': "This server lets nobody in from outside, so there was only a short check with 20 questions.",
+    'purpose.trial.silent': "This server does not let the data of calls through (UDP).",
+    'purpose.trial.honest': "This is about the way for the voice. The app has not tried a real call with your account.",
+    'purpose.trial.notRunning': "Connect first.",
+    'purpose.trial.listed': "A trial call works when everything goes through the VPN, not only sites from a list.",
+    'purpose.trial.loss': "Lost",
+    'purpose.trial.delay': "Delay, one way",
+    'purpose.trial.jitter': "Unevenness",
+    'purpose.trial.traffic': "Traffic used",
+    'purpose.trial.far': "The other end",
+    'purpose.trial.far.other': "behind another server",
+    'purpose.trial.far.same': "behind the same server",
+    'purpose.trial.far.short': "a public server",
+    'purpose.apps.title': "Apps for calls",
+    'purpose.apps.hint': "Looks whether the addresses of these apps answer through your server and whether the data of calls gets through. No account is needed, and nobody is called.",
     'purpose.apps.all': "All",
     'purpose.apps.run': "Check",
-    'purpose.apps.checking': "Checking call apps",
-    'purpose.apps.ok': "Transport and signaling respond.",
-    'purpose.apps.failed': "Some call checks did not pass.",
-    'purpose.apps.needsDevice': "Desktop call apps need Whole computer mode.",
-    'purpose.apps.rowOk': "ok ({ms} ms)",
-    'purpose.apps.rowUdpBlocked': "UDP blocked",
-    'purpose.apps.rowFail': "no answer",
+    'purpose.apps.busy': "Checking the apps",
+    'purpose.apps.ok': "The apps answer, and the data of calls gets through.",
+    'purpose.apps.bad': "Something does not get through this server.",
+    'purpose.apps.moved': "A suitable server is in use now.",
+    'purpose.apps.answers': "answers, {ms}",
+    'purpose.apps.noCalls': "the data of calls does not get through",
+    'purpose.apps.silent': "no answer",
     'purpose.apps.switchTo': "Switch to {name}",
-    'purpose.apps.notRunning': "Connect first to check call apps.",
-    'purpose.apps.error': "Could not check call apps.",
+    'purpose.apps.notRunning': "Connect first.",
+    'purpose.apps.device': "Separate programs go through the VPN only when it is on for the whole computer.",
   },
   ru: {
     // The page with all tools
@@ -24678,52 +24698,72 @@ const messages = {
     'purpose.calls': "Звонки",
     'purpose.games': "Игры",
     'purpose.ai': "ИИ",
-    'purpose.applying': "Ищем подходящий сервер",
-    'purpose.note.fallback': "Подходящий сервер не нашёлся, подключено как обычно.",
-    'purpose.note.metered': "Замер скорости для видео пропущен в сети с лимитом трафика.",
-    'purpose.note.held': "Текущий сервер оставлен из-за защиты или закрепления.",
+    'purpose.busy.everything': "Секунду",
+    'purpose.busy.video': "Сравниваем серверы: короткая загрузка через каждый, до 1 МБ, с Cloudflare",
+    'purpose.busy.calls': "Сравниваем серверы: десять коротких вопросов через каждый к Cloudflare и Google",
+    'purpose.busy.games': "Сравниваем серверы: десять коротких вопросов через каждый к Cloudflare и Google",
+    'purpose.busy.ai': "Смотрим, какие сервисы ИИ открываются через каждый сервер",
+    'purpose.later': "Сервер подберётся, когда вы подключитесь.",
+    'purpose.fits.video': "Сервер подходит: {mbps} Мбит/с.",
+    'purpose.fits.talk': "Сервер подходит: задержка {ms} мс, потерь нет.",
+    'purpose.fits.lossy': "Сервер подходит: задержка {ms} мс, потери {loss}%.",
+    'purpose.fits.ai': "Через этот сервер открываются сервисы ИИ: {opened} из {asked}.",
+    'purpose.note.fallback': "Подходящего сервера нет. Подключение осталось прежним.",
+    'purpose.note.another': "Подходивший сервер перестал отвечать. Этот может подходить хуже.",
+    'purpose.note.held': "Сервер закреплён вами или защитой, поэтому программа его не меняет.",
+    'purpose.note.metered': "В этой сети считают трафик, поэтому скорость для видео не измеряется.",
+    'purpose.note.listed': "Выбор работает, когда через VPN идёт всё, а не только сайты из списка.",
+    'purpose.note.talking': "Идёт разговор или игра, поэтому сервер сейчас не меняется.",
     'purpose.cancel': "Отмена",
+    'purpose.cancelled': "Остановлено.",
+    'purpose.again': "Идёт другая проверка. Попробуйте чуть позже.",
+    'purpose.failed': "Не получилось. Попробуйте ещё раз.",
     'purpose.details': "Подробности",
-    'purpose.cancelled': "Проверка отменена.",
-    'purpose.faster.offer': "Есть сервер быстрее: {name} ({mbps} Мбит/с)",
-    'purpose.faster.switch': "Переключить",
+    'purpose.faster.offer': "Есть сервер быстрее: {name}, {mbps} Мбит/с вместо {now}. Начатая загрузка закончится на прежнем.",
+    'purpose.faster.switch': "Перейти",
     'purpose.faster.dismiss': "Скрыть",
-    'purpose.faster.auto': "Переключаться на более быстрый сервер автоматически, если загрузка долго идёт медленно",
+    'purpose.faster.gone': "Более быстрый сервер уже не отвечает.",
+    'purpose.faster.title': "Если загрузка идёт медленно",
+    'purpose.faster.hint': "Если загрузка 20 секунд идёт медленно, программа сравнит ваш сервер с тремя запасными, до 0,5 МБ через каждый, и предложит более быстрый. Во время разговора и игры этого не бывает.",
+    'purpose.faster.auto': "Переходить без вопроса",
     'purpose.trial.title': "Пробный звонок",
-    'purpose.trial.hint': "Отправляет 10-секундный поток размером как голос (до 512 КБ) между двумя каналами через сервер без нагрузки на чужие серверы STUN. Настоящий звонок с учётной записью не проверялся.",
-    'purpose.trial.run': "Запустить пробный звонок",
+    'purpose.trial.hint': "Десять секунд программа передаёт через ваш сервер столько данных, сколько занимает голос, между двумя своими каналами и считает, что дошло. Расход до 1 МБ.",
+    'purpose.trial.run': "Проверить звонок",
     'purpose.trial.running': "Идёт пробный звонок",
     'purpose.trial.other': "Другой сервер",
-    'purpose.trial.verdict.clean': "Голос пройдёт чисто",
-    'purpose.trial.verdict.rough': "Голос с перебоями",
-    'purpose.trial.verdict.broken': "Голос не пройдёт",
-    'purpose.trial.inboundBlocked': "Сервер ничего не пускает внутрь, поэтому выполнена короткая проверка.",
-    'purpose.trial.honest': "Настоящий звонок с учётной записью не проверялся.",
-    'purpose.trial.notRunning': "Сначала подключитесь, чтобы запустить пробный звонок.",
-    'purpose.trial.failed': "Не удалось выполнить пробный звонок.",
-    'purpose.trial.loss': "Потери пакетов",
-    'purpose.trial.delay': "Задержка",
-    'purpose.trial.jitter': "Неровность (джиттер)",
-    'purpose.trial.spread': "Разброс",
-    'purpose.trial.traffic': "Трафик",
-    'purpose.trial.mode': "Режим",
-    'purpose.trial.mode.twoServers': "Два сервера",
-    'purpose.trial.mode.oneServer': "Один сервер",
-    'purpose.trial.mode.fallbackShort': "Короткая проверка",
+    'purpose.trial.moving': "Ищем другой сервер",
+    'purpose.trial.moved': "Теперь работает другой сервер. Проверьте звонок ещё раз.",
+    'purpose.trial.noOther': "Другого сервера для звонков нет.",
+    'purpose.trial.clean': "Голос пройдёт чисто",
+    'purpose.trial.rough': "Голос с перебоями",
+    'purpose.trial.broken': "Голос не пройдёт",
+    'purpose.trial.closed': "Этот сервер никого не пускает снаружи, поэтому была только короткая проверка из 20 вопросов.",
+    'purpose.trial.silent': "Этот сервер не пропускает данные звонков (UDP).",
+    'purpose.trial.honest': "Это проверка пути для голоса. Настоящий звонок с вашим аккаунтом программа не пробовала.",
+    'purpose.trial.notRunning': "Сначала подключитесь.",
+    'purpose.trial.listed': "Пробный звонок работает, когда через VPN идёт всё, а не только сайты из списка.",
+    'purpose.trial.loss': "Потеряно",
+    'purpose.trial.delay': "Задержка в одну сторону",
+    'purpose.trial.jitter': "Неровность",
+    'purpose.trial.traffic': "Потрачено трафика",
+    'purpose.trial.far': "Второй конец",
+    'purpose.trial.far.other': "за другим сервером",
+    'purpose.trial.far.same': "за тем же сервером",
+    'purpose.trial.far.short': "общедоступный сервер",
     'purpose.apps.title': "Приложения для звонков",
-    'purpose.apps.hint': "Проверяет UDP/STUN и официальные адреса связи без учётной записи. Настоящий звонок не совершается. Для звонков в программах на компьютере нужен режим всего компьютера.",
+    'purpose.apps.hint': "Смотрит, отвечают ли через ваш сервер адреса этих приложений и проходят ли данные звонков. Аккаунт не нужен, и никому звонить программа не будет.",
     'purpose.apps.all': "Все",
     'purpose.apps.run': "Проверить",
-    'purpose.apps.checking': "Проверяем приложения для звонков",
-    'purpose.apps.ok': "UDP и адреса связи отвечают.",
-    'purpose.apps.failed': "Часть проверок для звонков не прошла.",
-    'purpose.apps.needsDevice': "Для звонков в отдельных программах нужен режим всего компьютера.",
-    'purpose.apps.rowOk': "отвечает ({ms} мс)",
-    'purpose.apps.rowUdpBlocked': "UDP закрыт",
-    'purpose.apps.rowFail': "нет ответа",
-    'purpose.apps.switchTo': "Переключить на {name}",
-    'purpose.apps.notRunning': "Сначала подключитесь, чтобы проверить приложения для звонков.",
-    'purpose.apps.error': "Не удалось проверить приложения для звонков.",
+    'purpose.apps.busy': "Проверяем приложения",
+    'purpose.apps.ok': "Приложения отвечают, данные звонков проходят.",
+    'purpose.apps.bad': "Через этот сервер проходит не всё.",
+    'purpose.apps.moved': "Теперь работает подходящий сервер.",
+    'purpose.apps.answers': "отвечает, {ms}",
+    'purpose.apps.noCalls': "данные звонков не проходят",
+    'purpose.apps.silent': "нет ответа",
+    'purpose.apps.switchTo': "Перейти на {name}",
+    'purpose.apps.notRunning': "Сначала подключитесь.",
+    'purpose.apps.device': "Отдельные программы идут через VPN, только когда он включён для всего компьютера.",
   }
 };
 
@@ -32298,696 +32338,251 @@ function setupGameUi(refresh) {
   window.addEventListener('pagehide', clearPoll);
   return {applyState};
 }
-// Purpose selection ('What for'), faster-server one-line offer, 10-second trial call,
-// and call apps check UI (calls.apps, calls.check, calls.server).
+// "What for" under the country, the line about a faster server, the trial call and the apps for calls.
+// Everything is drawn from the state of the service. Here is kept only what was pressed and has no answer yet.
 (() => {
   const PURPOSES = ['everything', 'video', 'calls', 'games', 'ai'];
-  const DEFAULT_APPS = [
-    {id: 'telegram', name: 'Telegram'},
-    {id: 'whatsapp', name: 'WhatsApp'},
-    {id: 'discord', name: 'Discord'},
-    {id: 'zoom', name: 'Zoom'},
-  ];
-
-  let mounted = false;
-  let lastView = null;
-  let lastRefresh = null;
-  let pollTimer = null;
-  let pollBusy = false;
-
-  let purposeBusy = false;
-  let purposeJob = '';
-  let purposeError = '';
-  let fasterBusy = false;
-  let fasterJob = '';
-
-  let trialJob = '';
-  let trialOtherJob = '';
-  let trialStarting = false;
-  let trialResult = null;
-  let trialError = '';
-  let lastServerId = '';
-
-  let selectedApp = 'all';
-  let appsLoaded = false;
-  let appsCatalog = DEFAULT_APPS.slice();
-  let appsJob = '';
-  let appsStarting = false;
-  let appsResult = null;
-  let appsError = '';
-  let appsSwitching = false;
-  const missedJobs = new Map();
-
-  const byId = id => $('ob-' + id);
+  const APPS = ['all', 'telegram', 'whatsapp', 'discord', 'zoom'];
+  const FAILED = {
+    'calls.trial': {not_running: 'trial.notRunning', invalid_mode: 'trial.listed', cancelled: 'cancelled', busy: 'again'},
+    'calls.server': {not_running: 'trial.notRunning', no_calls_server: 'trial.noOther', shield_on: 'trial.noOther', cancelled: 'cancelled', busy: 'again'},
+    'calls.check': {not_running: 'apps.notRunning', cancelled: 'cancelled', busy: 'again'},
+    'purpose.apply': {cancelled: '', busy: 'again'},
+    'faster.switch': {no_working_node: 'faster.gone', busy: 'again'},
+  };
+  const at = id => $('ob-' + id);
   const label = (key, values) => t('purpose.' + key, values);
+  const number = (value, digits = 0) => new Intl.NumberFormat(lang, {maximumFractionDigits: digits}).format(value);
+  const milliseconds = value => t('workspace.netUi.video.ms', {value: number(value)});
+  const megabytes = bytes => new Intl.NumberFormat(lang, {style: 'unit', unit: 'megabyte', maximumFractionDigits: 1}).format(bytes / 1e6);
+  const speed = kbps => number(kbps / 1000, kbps < 10000 ? 1 : 0);
   const write = (node, text) => {
-    if (node && node.textContent !== text) node.textContent = text;
+    if (node.textContent !== text) node.textContent = text;
+    node.hidden = !text;
   };
-  const make = (tag, cls = '', text = '') => {
-    const node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text) node.textContent = text;
-    return node;
+
+  let view = null, refresh = null, timer = null, app = 'all', server = '';
+  const jobs = {};        // Action -> the job that this page has started, until its answer was drawn.
+  const answers = {};     // Action -> {code} or {result} of the last one.
+
+  const state = () => view?.truth || {};
+  const live = () => view?.session?.phase === 'connected';
+  const running = action => jobs[action] === true || (view?.jobs || []).some(job => job.action === action && job.state === 'running');
+
+  async function press(action, fields = {}) {
+    if (running(action)) return;
+    jobs[action] = true;
+    delete answers[action];
+    draw();
+    let reply = null;
+    try { reply = await api('/api/unblock', {action, ...fields}, {timeoutMs: 20000}); } catch { /* No answer is an answer too. */ }
+    delete jobs[action];
+    if (reply?.ok && reply.job) jobs[action] = String(reply.job);
+    else if (!reply?.ok) answers[action] = {code: reply?.code || 'unavailable'};
+    await refresh?.();
+    draw();
+    follow();
+  }
+
+  // A job that runs is looked at twice a second, while the page is open.
+  function follow() {
+    clearTimeout(timer);
+    if (!Object.keys(jobs).length || (typeof currentTab !== 'undefined' && currentTab !== 'unblock')) return;
+    timer = setTimeout(async () => {
+      await refresh?.();
+      follow();
+    }, 500);
+  }
+
+  function collect() {
+    for (const [action, ident] of Object.entries(jobs)) {
+      if (ident === true) continue;
+      const job = (view?.jobs || []).find(row => row.id === ident);
+      if (job?.state === 'running') continue;
+      delete jobs[action];        // Also when the service has forgotten it, or nobody could press anything again.
+      answers[action] = job?.state === 'done' ? {result: job.result} : {code: job?.code || 'unavailable'};
+    }
+  }
+
+  const failure = action => {
+    const code = answers[action]?.code;
+    return code ? FAILED[action][code] ?? 'failed' : '';
   };
-  const fmtNum = (value, digits = 1) => {
-    const num = Number(value);
-    if (!Number.isFinite(num)) return '-';
-    return new Intl.NumberFormat(lang, {maximumFractionDigits: digits}).format(num);
-  };
-  const fmtMs = value => {
-    const num = Number(value);
-    if (!Number.isFinite(num)) return '-';
-    const formatted = fmtNum(num, Math.abs(num) >= 10 ? 0 : 1);
-    const localized = t('workspace.netUi.video.ms', {value: formatted});
-    return localized && localized !== 'workspace.netUi.video.ms' ? localized : `${formatted} ms`;
-  };
-  const fmtSec = (value, digits = 1) => {
-    const num = Number(value);
-    if (!Number.isFinite(num)) return '-';
-    try {
-      return new Intl.NumberFormat(lang, {style: 'unit', unit: 'second', unitDisplay: 'short', maximumFractionDigits: digits}).format(num);
-    } catch {
-      return `${fmtNum(num, digits)} s`;
-    }
-  };
-  const fmtBytes = bytes => {
-    const value = Math.max(0, Number(bytes) || 0);
-    try {
-      if (value >= 1000) return new Intl.NumberFormat(lang, {style: 'unit', unit: 'kilobyte', unitDisplay: 'short', maximumFractionDigits: 0}).format(value / 1000);
-      return new Intl.NumberFormat(lang, {style: 'unit', unit: 'byte', unitDisplay: 'short', maximumFractionDigits: 0}).format(value);
-    } catch {
-      return value >= 1000 ? `${fmtNum(value / 1000, 0)} KB` : `${fmtNum(value, 0)} B`;
-    }
-  };
-  const keepUnitsTogether = text => String(text).replace(/(\S)\s+(Мбит|Mbit)\/(с|s)(?![A-Za-zА-Яа-яЁё0-9_])/g, '$1\u00a0$2\u2060/\u2060$3');
-  const isTabVisible = () => typeof currentTab === 'undefined' || currentTab === 'unblock';
-  const jobsList = () => Array.isArray(lastView?.jobs) ? lastView.jobs : [];
-  const findJob = id => id ? jobsList().find(item => item.id === id) : null;
-  const truthData = () => (lastView?.truth && typeof lastView.truth === 'object') ? lastView.truth : {};
-  const purposeData = () => (truthData().purpose && typeof truthData().purpose === 'object') ? truthData().purpose : null;
 
-  function placeHeroBars() {
-    const bar = byId('purpose-bar');
-    const faster = byId('faster-bar');
-    const textCol = byId('hero')?.querySelector('.ob-hero-text');
-    const page = $('page-unblock');
-    if (!bar || !faster || !textCol || !page?.classList.contains('ob-ready')) return false;
-    const place = byId('place');
-    const tile = byId('tile-country');
-    const target = (place && place.parentNode === textCol && !place.hidden)
-      ? place
-      : (tile && tile.parentNode === textCol ? tile : null);
-    if (target) {
-      if (bar.previousElementSibling !== target || faster.previousElementSibling !== bar) {
-        target.after(bar, faster);
-      }
-    } else if (bar.parentNode !== textCol || faster.previousElementSibling !== bar) {
-      textCol.append(bar, faster);
-    }
-    return true;
-  }
-
-  function mount() {
-    if (mounted) return true;
-    const bar = byId('purpose-bar');
-    const faster = byId('faster-bar');
-    const trialCard = byId('trial-call-card');
-    const appsCard = byId('call-apps-card');
-    const autoCard = byId('faster-auto-card');
-    const page = $('page-unblock');
-    if (!bar || !faster || !trialCard || !appsCard || !autoCard || !page) return false;
-
-    const placed = placeHeroBars();
-    const netChecks = byId('net-checks');
-    if (netChecks) {
-      netChecks.append(trialCard, appsCard, autoCard);
-    }
-    if (placed && netChecks) {
-      bindEvents();
-      mounted = true;
-      return true;
-    }
-    return false;
-  }
-
-  function clearPoll() {
-    if (pollTimer !== null) {
-      clearTimeout(pollTimer);
-      pollTimer = null;
+  function choose(group, name, value, busy) {
+    for (const button of group.querySelectorAll('[role="radio"]')) {
+      const on = button.dataset[name] === value;
+      button.setAttribute('aria-checked', String(on));
+      button.tabIndex = on ? 0 : -1;
+      button.disabled = busy;
     }
   }
 
-  function schedulePoll() {
-    if (!isTabVisible() || !(purposeJob || fasterJob || trialJob || trialOtherJob || appsJob)) return clearPoll();
-    if (pollTimer !== null || pollBusy) return;
-    pollTimer = setTimeout(async () => {
-      pollTimer = null;
-      if (!isTabVisible() || typeof lastRefresh !== 'function') return;
-      pollBusy = true;
-      try {
-        await lastRefresh();
-      } finally {
-        pollBusy = false;
-        schedulePoll();
-      }
-    }, 400);
-  }
-
-  async function sendAction(fields, timeoutMs = 20000) {
-    return api('/api/unblock', fields, {timeoutMs});
-  }
-
-  function addFacts(target, rows) {
-    target.replaceChildren(...rows.filter(Boolean).flatMap(([name, value]) => {
-      const dd = make('dd');
-      dd.append(make('bdi', '', String(value)));
-      return [make('dt', '', name), dd];
-    }));
-  }
-
-  function renderPurpose() {
-    const bar = byId('purpose-bar');
-    const group = byId('purpose-group');
-    const note = byId('purpose-note');
-    if (!bar || !group || !note) return;
-    const data = purposeData();
-    const active = PURPOSES.includes(data?.purpose) ? data.purpose : 'everything';
-    for (const btn of group.querySelectorAll('.ob-purpose-btn')) {
-      btn.setAttribute('aria-checked', btn.dataset.purpose === active ? 'true' : 'false');
-      btn.disabled = purposeBusy;
-    }
-    let noteText = '';
-    if (purposeBusy || purposeJob) {
-      noteText = label('applying');
-    } else if (purposeError) {
-      noteText = label(purposeError);
-    } else if (data?.metered_skipped && active === 'video') {
-      noteText = label('note.metered');
-    } else if (data?.note === 'fallback' && active !== 'everything') {
-      noteText = label('note.fallback');
-    } else if (data?.note === 'held' && active !== 'everything') {
-      noteText = label('note.held');
-    }
-    write(note, noteText);
-    note.hidden = !noteText;
-
-    const autoBox = byId('faster-auto');
-    if (autoBox) {
-      autoBox.checked = data?.faster_auto === true;
-    }
-  }
-
-  function renderFaster() {
-    const bar = byId('faster-bar');
-    const text = byId('faster-text');
-    const sw = byId('faster-switch');
-    const dismiss = byId('faster-dismiss');
-    if (!bar || !text || !sw || !dismiss) return;
-    const offer = truthData().faster;
-    if (!offer || typeof offer !== 'object' || !offer.id) {
-      bar.hidden = true;
-      return;
-    }
-    const mbps = fmtNum((Number(offer.spare_kbps) || 0) / 1000, 1);
-    write(text, keepUnitsTogether(label('faster.offer', {name: offer.name || offer.id, mbps})));
-    sw.disabled = fasterBusy || Boolean(fasterJob);
-    dismiss.disabled = fasterBusy || Boolean(fasterJob);
-    bar.hidden = false;
-  }
-
-  function renderTrial() {
-    const runBtn = byId('trial-call-run');
-    const cancelBtn = byId('trial-call-cancel');
-    const otherBtn = byId('trial-call-other');
-    const prog = byId('trial-call-progress');
-    const progBar = byId('trial-call-bar');
-    const progText = byId('trial-call-progress-text');
-    const verdict = byId('trial-call-verdict');
-    const note = byId('trial-call-note');
-    const details = byId('trial-call-details');
-    const facts = byId('trial-call-facts');
-    if (!runBtn || !verdict) return;
-
-    const busy = Boolean(trialStarting || trialJob || trialOtherJob);
-    runBtn.disabled = busy;
-    cancelBtn.hidden = !trialStarting && !trialJob;
-    prog.hidden = !trialJob;
-
-    if (trialJob) {
-      const job = findJob(trialJob);
-      const done = Math.max(0, Number(job?.done) || 0);
-      const total = Math.max(1, Number(job?.total) || 1000);
-      progBar.max = total;
-      progBar.value = Math.min(done, total);
-      write(progText, `${fmtNum(done / 100, 1)} / ${fmtSec(total / 100, 0)}`);
-      verdict.dataset.tone = '';
-      write(verdict, label('trial.running'));
-      note.hidden = true;
-      otherBtn.hidden = true;
-      details.hidden = true;
-      return;
-    }
-    if (trialStarting) {
-      verdict.dataset.tone = '';
-      write(verdict, label('trial.running'));
-      note.hidden = true;
-      otherBtn.hidden = true;
-      details.hidden = true;
-      return;
-    }
-
-    const res = trialResult || truthData().test_call || null;
-    if (trialError) {
-      verdict.dataset.tone = 'warn';
-      write(verdict, label(trialError));
-      note.hidden = true;
-      otherBtn.hidden = true;
-      details.hidden = true;
-      return;
-    }
-    if (!res || typeof res !== 'object') {
-      verdict.dataset.tone = '';
-      write(verdict, '');
-      note.hidden = true;
-      otherBtn.hidden = true;
-      details.hidden = true;
-      facts.replaceChildren();
-      return;
-    }
-
-    const wordKey = ['clean', 'rough', 'broken'].includes(res.verdict) ? res.verdict : 'broken';
-    verdict.dataset.tone = wordKey === 'clean' ? 'good' : wordKey === 'rough' ? 'warn' : 'bad';
-    write(verdict, label('trial.verdict.' + wordKey));
-
-    const notes = [];
-    if (res.inbound_blocked) notes.push(label('trial.inboundBlocked'));
-    if (res.honest_note === 'no_real_call' || res.real_call_tried === false) notes.push(label('trial.honest'));
-    write(note, notes.join(' '));
-    note.hidden = !notes.length;
-
-    otherBtn.hidden = !res.offer_other;
-    otherBtn.disabled = busy;
-
-    const modeKey = res.mode === 'two_servers' ? 'twoServers' : res.mode === 'fallback_short' ? 'fallbackShort' : 'oneServer';
-    const rows = [
-      [label('trial.loss'), res.loss_pct != null ? `${fmtNum(res.loss_pct, 1)}%` : '-'],
-      [label('trial.delay'), res.delay_ms != null ? fmtMs(res.delay_ms) : '-'],
-      [label('trial.jitter'), res.jitter_ms != null ? fmtMs(res.jitter_ms) : '-'],
-      [label('trial.spread'), res.spread_ms != null ? fmtMs(res.spread_ms) : '-'],
-      [label('trial.traffic'), fmtBytes(res.bytes_total)],
-      [label('trial.mode'), label('trial.mode.' + modeKey)],
-    ];
-    addFacts(facts, rows);
-    details.hidden = false;
-  }
-
-  function renderApps() {
-    const pick = byId('call-apps-pick');
-    const runBtn = byId('call-apps-run');
-    const cancelBtn = byId('call-apps-cancel');
-    const swBtn = byId('call-apps-switch');
-    const status = byId('call-apps-status');
-    const deviceHint = byId('call-apps-device');
-    const listEl = byId('call-apps-list');
-    if (!pick || !runBtn || !status || !listEl) return;
-
-    const busy = Boolean(appsStarting || appsJob || appsSwitching);
-    for (const btn of pick.querySelectorAll('.ob-purpose-btn')) {
-      btn.setAttribute('aria-checked', btn.dataset.app === selectedApp ? 'true' : 'false');
-      btn.disabled = busy;
-    }
-    runBtn.disabled = busy;
-    cancelBtn.hidden = !appsJob;
-
-    if (appsStarting || appsJob) {
-      status.dataset.tone = '';
-      write(status, label('apps.checking'));
-      swBtn.hidden = true;
-      return;
-    }
-    if (appsError) {
-      status.dataset.tone = 'warn';
-      write(status, label(appsError));
-      swBtn.hidden = true;
-      listEl.hidden = true;
-      deviceHint.hidden = true;
-      return;
-    }
-    if (!appsResult || typeof appsResult !== 'object') {
-      status.dataset.tone = '';
-      write(status, '');
-      swBtn.hidden = true;
-      listEl.hidden = true;
-      deviceHint.hidden = true;
-      return;
-    }
-
-    status.dataset.tone = appsResult.ok ? 'good' : 'warn';
-    write(status, label(appsResult.ok ? 'apps.ok' : 'apps.failed'));
-    deviceHint.hidden = !appsResult.needs_device;
-
-    const rows = Array.isArray(appsResult.apps) ? appsResult.apps : [];
-    listEl.replaceChildren(...rows.map(row => {
-      const li = make('li');
-      li.dataset.state = row.ok ? 'ok' : 'fail';
-      const name = make('b', '', row.name || row.app || '');
-      const stateText = row.ok
-        ? label('apps.rowOk', {ms: row.udp_ms != null ? fmtNum(row.udp_ms, 0) : '-'})
-        : label(row.code === 'udp_blocked' ? 'apps.rowUdpBlocked' : 'apps.rowFail');
-      const stateEl = make('small', '', stateText);
-      li.append(name, stateEl);
-      return li;
-    }));
-    listEl.hidden = !rows.length;
-
-    const suggested = appsResult.suggested;
-    if (!appsResult.ok && suggested && typeof suggested === 'object' && suggested.id) {
-      write(swBtn, label('apps.switchTo', {name: suggested.name || suggested.id}));
-      swBtn.hidden = false;
-      swBtn.disabled = busy;
-    } else {
-      swBtn.hidden = true;
-    }
-  }
-
-  function resolveJob(id) {
-    if (!id) return null;
-    const found = findJob(id);
-    if (found) {
-      missedJobs.delete(id);
-      return found;
-    }
-    const count = (missedJobs.get(id) || 0) + 1;
-    if (count >= 3) {
-      missedJobs.delete(id);
-      return {id, state: 'failed'};
-    }
-    missedJobs.set(id, count);
-    return null;
-  }
-
-  function handleJobs() {
-    if (purposeJob) {
-      const job = resolveJob(purposeJob);
-      if (job && job.state !== 'running') {
-        purposeJob = '';
-        purposeBusy = false;
-        purposeError = job.state === 'cancelled' ? 'cancelled' : job.state === 'done' ? '' : 'note.fallback';
-        renderPurpose();
-      }
-    }
-    if (fasterJob) {
-      const job = resolveJob(fasterJob);
-      if (job && job.state !== 'running') {
-        fasterJob = '';
-        fasterBusy = false;
-        renderFaster();
-      }
-    }
-    if (trialOtherJob) {
-      const job = resolveJob(trialOtherJob);
-      if (job && job.state !== 'running') {
-        trialOtherJob = '';
-        if (job.state === 'done') {
-          trialResult = null;
-          trialError = '';
-        } else {
-          trialError = job.state === 'cancelled' ? 'cancelled' : 'trial.failed';
-        }
-        renderTrial();
-      }
-    }
-    if (trialJob) {
-      const job = resolveJob(trialJob);
-      if (job && job.state !== 'running') {
-        trialJob = '';
-        if (job.state === 'done' && job.result && typeof job.result === 'object') {
-          trialResult = job.result;
-          trialError = '';
-        } else {
-          trialError = job.state === 'cancelled' ? 'cancelled' : job.code === 'not_running' ? 'trial.notRunning' : 'trial.failed';
-        }
-        renderTrial();
-      }
-    }
-    if (appsJob) {
-      const job = resolveJob(appsJob);
-      if (job && job.state !== 'running') {
-        appsJob = '';
-        appsSwitching = false;
-        if (job.state === 'done' && job.result && typeof job.result === 'object') {
-          appsResult = job.result;
-          appsError = '';
-        } else {
-          appsError = job.state === 'cancelled' ? 'cancelled' : job.code === 'not_running' ? 'apps.notRunning' : 'apps.error';
-        }
-        renderApps();
-      }
-    }
-  }
-
-  async function loadAppsCatalog() {
-    if (appsLoaded) return;
-    appsLoaded = true;
-    try {
-      const reply = await sendAction({action: 'calls.apps'}, 10000);
-      if (reply?.ok && Array.isArray(reply.services) && reply.services.length) {
-        appsCatalog = reply.services;
-        const pick = byId('call-apps-pick');
-        if (pick) {
-          for (const svc of appsCatalog) {
-            const btn = pick.querySelector(`[data-app="${svc.id}"]`);
-            if (btn && svc.name) btn.textContent = svc.name;
-          }
-        }
-      }
-    } catch {
-      appsLoaded = false;
-    }
-  }
-
-  async function choosePurpose(value) {
-    if (purposeBusy || !PURPOSES.includes(value)) return;
-    purposeBusy = true;
-    purposeError = '';
-    renderPurpose();
-    try {
-      const setReply = await sendAction({action: 'purpose.set', purpose: value});
-      if (setReply?.ok !== true) {
-        purposeError = 'note.fallback';
-        return;
-      }
-      if (lastView?.session?.phase === 'connected' && value !== 'everything') {
-        const applyReply = await sendAction({action: 'purpose.apply', purpose: value});
-        if (applyReply?.ok && applyReply.job) {
-          purposeJob = String(applyReply.job);
-          schedulePoll();
-          return;
-        }
-        if (applyReply?.ok !== true) purposeError = 'note.fallback';
-      }
-      if (typeof lastRefresh === 'function') await lastRefresh();
-    } catch {
-      purposeError = 'note.fallback';
-    } finally {
-      if (!purposeJob) purposeBusy = false;
-      renderPurpose();
-    }
-  }
-
-  async function runTrial() {
-    if (trialStarting || trialJob) return;
-    trialStarting = true;
-    trialError = '';
-    trialResult = null;
-    renderTrial();
-    try {
-      const reply = await sendAction({action: 'calls.trial', duration: 10, two_servers: true});
-      if (reply?.ok !== true) {
-        trialError = reply?.code === 'not_running' ? 'trial.notRunning' : 'trial.failed';
-        return;
-      }
-      if (reply.job) {
-        trialJob = String(reply.job);
-        schedulePoll();
-      } else if (reply.result) {
-        trialResult = reply.result;
-      }
-    } catch {
-      trialError = 'trial.failed';
-    } finally {
-      trialStarting = false;
-      renderTrial();
-    }
-  }
-
-  async function runAppsCheck(switchServer = false) {
-    if (appsStarting || appsJob) return;
-    if (switchServer) appsSwitching = true;
-    else {
-      appsStarting = true;
-      appsResult = null;
-    }
-    appsError = '';
-    renderApps();
-    try {
-      const reply = await sendAction({action: 'calls.check', app: selectedApp, switch: Boolean(switchServer)});
-      if (reply?.ok !== true) {
-        appsError = reply?.code === 'not_running' ? 'apps.notRunning' : 'apps.error';
-        return;
-      }
-      if (reply.job) {
-        appsJob = String(reply.job);
-        schedulePoll();
-      } else if (reply.result) {
-        appsResult = reply.result;
-      }
-    } catch {
-      appsError = 'apps.error';
-    } finally {
-      appsStarting = false;
-      if (!appsJob) appsSwitching = false;
-      renderApps();
-    }
-  }
-
-  async function switchFaster() {
-    if (fasterBusy || fasterJob) return;
-    fasterBusy = true;
-    renderFaster();
-    try {
-      const reply = await sendAction({action: 'faster.switch'});
-      if (reply?.ok && reply.job) {
-        fasterJob = String(reply.job);
-        schedulePoll();
-        return;
-      }
-      if (typeof lastRefresh === 'function') await lastRefresh();
-    } finally {
-      if (!fasterJob) fasterBusy = false;
-      renderFaster();
-    }
-  }
-
-  async function dismissFaster() {
-    if (fasterBusy) return;
-    fasterBusy = true;
-    renderFaster();
-    try {
-      await sendAction({action: 'faster.dismiss'});
-      if (typeof lastRefresh === 'function') await lastRefresh();
-    } finally {
-      fasterBusy = false;
-      renderFaster();
-    }
-  }
-
-  async function toggleFasterAuto(enabled) {
-    try {
-      await sendAction({action: 'faster.auto', enabled: Boolean(enabled)});
-      if (typeof lastRefresh === 'function') await lastRefresh();
-    } catch {
-      /* Leave checkbox state reconciled on next refresh. */
-    }
-  }
-
-  function cancelJob(id) {
-    if (!id) return;
-    sendAction({action: 'cancel', job: id}).catch(() => {});
-  }
-
-  function bindEvents() {
-    const group = byId('purpose-group');
-    if (group) {
-      group.addEventListener('click', event => {
-        const btn = event.target.closest('.ob-purpose-btn');
-        if (btn && btn.dataset.purpose) choosePurpose(btn.dataset.purpose);
-      });
-    }
-    const sw = byId('faster-switch');
-    if (sw) sw.addEventListener('click', switchFaster);
-    const dismiss = byId('faster-dismiss');
-    if (dismiss) dismiss.addEventListener('click', dismissFaster);
-    const autoBox = byId('faster-auto');
-    if (autoBox) autoBox.addEventListener('change', () => toggleFasterAuto(autoBox.checked));
-
-    const trialRun = byId('trial-call-run');
-    if (trialRun) trialRun.addEventListener('click', runTrial);
-    const trialCancel = byId('trial-call-cancel');
-    if (trialCancel) trialCancel.addEventListener('click', () => cancelJob(trialJob));
-    const trialOther = byId('trial-call-other');
-    if (trialOther) {
-      trialOther.addEventListener('click', async () => {
-        if (trialStarting || trialJob || trialOtherJob) return;
-        trialStarting = true;
-        trialError = '';
-        renderTrial();
-        try {
-          const reply = await sendAction({action: 'calls.server'});
-          if (reply?.ok && reply.job) {
-            trialOtherJob = String(reply.job);
-            schedulePoll();
-          } else if (reply?.ok !== true) {
-            trialError = reply?.code === 'not_running' ? 'trial.notRunning' : 'trial.failed';
-          } else if (typeof lastRefresh === 'function') {
-            await lastRefresh();
-          }
-        } catch {
-          trialError = 'trial.failed';
-        } finally {
-          trialStarting = false;
-          renderTrial();
-        }
-      });
-    }
-
-    const appsPick = byId('call-apps-pick');
-    if (appsPick) {
-      appsPick.addEventListener('click', event => {
-        const btn = event.target.closest('.ob-purpose-btn');
-        if (btn && btn.dataset.app) {
-          selectedApp = btn.dataset.app;
-          renderApps();
-        }
-      });
-    }
-    const appsRun = byId('call-apps-run');
-    if (appsRun) appsRun.addEventListener('click', () => runAppsCheck(false));
-    const appsCancel = byId('call-apps-cancel');
-    if (appsCancel) appsCancel.addEventListener('click', () => cancelJob(appsJob));
-    const appsSwitch = byId('call-apps-switch');
-    if (appsSwitch) appsSwitch.addEventListener('click', () => runAppsCheck(true));
-
-    const checkOpen = byId('check-open');
-    if (checkOpen) checkOpen.addEventListener('click', loadAppsCatalog);
-    document.addEventListener('pwb:language', () => {
-      renderPurpose();
-      renderFaster();
-      renderTrial();
-      renderApps();
+  // As in every group of radio buttons: one stop of the Tab key, and the arrows go on from there.
+  function arrows(group, name, chosen) {
+    group.addEventListener('click', event => {
+      const button = event.target.closest('[role="radio"]');
+      if (button) chosen(button.dataset[name]);
+    });
+    group.addEventListener('keydown', event => {
+      const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[event.key];
+      const buttons = [...group.querySelectorAll('[role="radio"]')], here = buttons.indexOf(document.activeElement);
+      if (!step || here < 0) return;
+      event.preventDefault();
+      const back = getComputedStyle(group).direction === 'rtl' && event.key.startsWith('Arrow') && /Left|Right/.test(event.key) ? -1 : 1;
+      buttons[(here + step * back + buttons.length) % buttons.length].focus();
     });
   }
 
-  window.applyPurposeState = (view, refresh) => {
-    lastView = view || null;
-    if (typeof refresh === 'function') lastRefresh = refresh;
-    if (!mount()) return;
-    placeHeroBars();
-    queueMicrotask(placeHeroBars);
-    const serverId = String(lastView?.session?.current?.id || '');
-    if (lastServerId && serverId !== lastServerId) {
-      trialResult = null;
-      trialError = '';
-      appsResult = null;
-      appsError = '';
+  function purposeNote(row) {
+    if (running('purpose.apply') || row.busy) return label('busy.' + row.purpose);
+    if (failure('purpose.apply') || failure('purpose.set')) return label(failure('purpose.apply') || failure('purpose.set'));
+    if (row.purpose === 'everything') return '';
+    if (!live()) return label('later');
+    const found = row.numbers || {};
+    if (row.matched === true) {
+      if (row.purpose === 'video') return label('fits.video', {mbps: speed(found.kbps || 0)});
+      if (row.purpose === 'ai') return label('fits.ai', {opened: number(found.opened || 0), asked: number(found.asked || 0)});
+      return label(found.loss_pct > 0 ? 'fits.lossy' : 'fits.talk', {ms: number(found.udp_ms || 0), loss: number(found.loss_pct || 0)});
     }
-    lastServerId = serverId;
-    handleJobs();
-    renderPurpose();
-    renderFaster();
-    renderTrial();
-    renderApps();
-    schedulePoll();
+    return ['fallback', 'another', 'held', 'metered', 'listed', 'talking'].includes(row.note) ? label('note.' + row.note) : '';
+  }
+
+  function drawPurpose() {
+    const row = state().purpose || {purpose: 'everything'};
+    choose(at('purpose-group'), 'purpose', PURPOSES.includes(row.purpose) ? row.purpose : 'everything', running('purpose.apply'));
+    write(at('purpose-note'), purposeNote(row));
+    at('purpose-note').dataset.tone = row.matched === true && !running('purpose.apply') ? 'good' : '';
+    at('faster-auto').checked = row.faster_auto === true;
+  }
+
+  function drawFaster() {
+    const offer = state().faster, busy = running('faster.switch'), failed = failure('faster.switch');
+    at('faster-bar').hidden = !offer && !failed;
+    at('faster-switch').hidden = !offer;
+    at('faster-switch').disabled = busy;
+    if (offer) write(at('faster-text'), label('faster.offer', {name: offer.name, mbps: speed(offer.spare_kbps), now: speed(offer.current_kbps)}));
+    else if (failed) write(at('faster-text'), label(failed));
+  }
+
+  function facts(target, rows) {
+    target.replaceChildren(...rows.filter(Boolean).flatMap(([name, value]) => {
+      const term = document.createElement('dt'), told = document.createElement('dd'), inner = document.createElement('bdi');
+      term.textContent = name;
+      inner.textContent = value;
+      told.append(inner);
+      return [term, told];
+    }));
+  }
+
+  function drawTrial() {
+    const busy = running('calls.trial'), moving = running('calls.server');
+    const found = busy || moving || answers['calls.trial']?.code ? null : state().test_call;
+    const failed = failure('calls.trial') || failure('calls.server'), moved = answers['calls.server']?.result && !found;
+    at('trial-call-run').disabled = busy || moving;
+    at('trial-call-cancel').hidden = !busy;
+    at('trial-call-progress').hidden = !busy;
+    if (busy) {
+      const job = (view?.jobs || []).find(row => row.action === 'calls.trial' && row.state === 'running');
+      at('trial-call-bar').max = job?.total || 100;
+      at('trial-call-bar').value = Math.min(job?.done || 0, job?.total || 100);
+    }
+    const verdict = at('trial-call-verdict'), word = ['clean', 'rough', 'broken'].includes(found?.verdict) ? found.verdict : '';
+    verdict.dataset.tone = failed ? 'warn' : {clean: 'good', rough: 'warn', broken: 'bad'}[word] || '';
+    write(verdict, busy ? label('trial.running') : moving ? label('trial.moving') : failed ? label(failed)
+      : word ? label('trial.' + word) : moved ? label('trial.moved') : '');
+    const silent = found && found.mode === 'short' && !found.closed;
+    write(at('trial-call-note'), found ? [found.closed && label('trial.closed'), silent && label('trial.silent'), label('trial.honest')].filter(Boolean).join(' ') : '');
+    at('trial-call-other').hidden = !found?.offer_other;
+    at('trial-call-details').hidden = !found || silent;
+    facts(at('trial-call-facts'), found && !silent ? [
+      [label('trial.loss'), number(found.loss_pct, 1) + '%'],
+      [label('trial.delay'), milliseconds(found.delay_ms)],
+      found.jitter_ms === null ? null : [label('trial.jitter'), milliseconds(found.jitter_ms)],
+      [label('trial.far'), label('trial.far.' + ({two_servers: 'other', one_server: 'same'}[found.mode] || 'short'))],
+      found.bytes_total ? [label('trial.traffic'), megabytes(found.bytes_total)] : null,
+    ] : []);
+  }
+
+  function drawApps() {
+    const busy = running('calls.check'), found = busy ? null : answers['calls.check']?.result, failed = failure('calls.check');
+    choose(at('call-apps-pick'), 'app', app, busy);
+    at('call-apps-run').disabled = busy;
+    at('call-apps-cancel').hidden = !busy;
+    const verdict = at('call-apps-status');
+    verdict.dataset.tone = failed ? 'warn' : found ? (found.ok ? 'good' : 'warn') : '';
+    write(verdict, busy ? label('apps.busy') : failed ? label(failed) : found ? label(found.changed ? 'apps.moved' : found.ok ? 'apps.ok' : 'apps.bad') : '');
+    at('call-apps-device').hidden = !found?.needs_device;
+    const list = at('call-apps-list'), rows = found?.changed ? [] : found?.apps || [];
+    list.hidden = !rows.length;
+    list.replaceChildren(...rows.map(row => {
+      const item = document.createElement('li'), name = document.createElement('b'), told = document.createElement('small');
+      item.dataset.state = row.ok ? 'ok' : 'bad';
+      name.textContent = row.name;
+      told.textContent = row.ok ? label('apps.answers', {ms: milliseconds(row.udp_ms)}) : label(row.code === 'udp_blocked' ? 'apps.noCalls' : 'apps.silent');
+      item.append(name, told);
+      return item;
+    }));
+    const other = at('call-apps-switch');
+    other.hidden = !found?.suggested || found.changed;
+    if (found?.suggested) other.textContent = label('apps.switchTo', {name: found.suggested.name});
+  }
+
+  function draw() {
+    if (!at('purpose-bar')) return;
+    drawPurpose();
+    drawFaster();
+    drawTrial();
+    drawApps();
+  }
+
+  // The main page belongs to others, so the two lines look for their place under the country by themselves.
+  function place() {
+    const column = at('hero')?.querySelector('.ob-hero-text'), bar = at('purpose-bar'), line = at('faster-bar');
+    if (!column || !$('page-unblock').classList.contains('ob-ready')) return;
+    const above = [at('place'), at('tile-country')].find(node => node?.parentNode === column && !node.hidden);
+    if (!above) return bar.parentNode === column || column.append(bar, line);
+    if (bar.previousElementSibling !== above || line.previousElementSibling !== bar) above.after(bar, line);
+  }
+
+  let begun = false;
+  function begin() {
+    if (begun || !at('purpose-bar') || !at('net-checks')) return begun;
+    at('net-checks').append(at('trial-call-card'), at('call-apps-card'), at('faster-auto-card'));
+    arrows(at('purpose-group'), 'purpose', value => press('purpose.apply', {purpose: value}));
+    arrows(at('call-apps-pick'), 'app', value => { if (APPS.includes(value)) { app = value; drawApps(); } });
+    at('faster-switch').addEventListener('click', () => press('faster.switch'));
+    at('faster-dismiss').addEventListener('click', () => { delete answers['faster.switch']; press('faster.dismiss'); });
+    at('faster-auto').addEventListener('change', event => press('faster.auto', {enabled: event.target.checked}));
+    at('trial-call-run').addEventListener('click', () => { delete answers['calls.server']; press('calls.trial'); });
+    at('trial-call-other').addEventListener('click', () => { delete answers['calls.trial']; press('calls.server'); });
+    at('call-apps-run').addEventListener('click', () => press('calls.check', {app}));
+    at('call-apps-switch').addEventListener('click', () => press('calls.check', {app, switch: true}));
+    for (const [button, action] of [['trial-call-cancel', 'calls.trial'], ['call-apps-cancel', 'calls.check']]) {
+      at(button).addEventListener('click', () => {
+        const job = (view?.jobs || []).find(row => row.action === action && row.state === 'running');
+        if (job) api('/api/unblock', {action: 'cancel', job: job.id}).catch(() => {});
+      });
+    }
+    document.addEventListener('pwb:language', draw);
+    return begun = true;
+  }
+
+  window.applyPurposeState = (next, again) => {
+    view = next;
+    refresh = again || refresh;
+    if (!begin()) return;
+    place();
+    queueMicrotask(place);          // The page shows or hides the country after this call.
+    const now = view?.session?.current?.id || '';
+    if (now !== server) {           // What was found belongs to the server that was in use.
+      if (server && !jobs['calls.check'] && !answers['calls.check']?.result?.changed) delete answers['calls.check'];
+      delete answers['calls.trial'];
+      delete answers['purpose.apply'];
+      server = now;
+    }
+    collect();
+    draw();
   };
 })();
 // Opening the sheet only reads the saved choice. Discovery always needs a separate press.
