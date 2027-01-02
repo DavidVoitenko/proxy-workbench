@@ -52,10 +52,10 @@
       tor: {available: false, running: false, progress: 0}},
     options: {mode: 'all', strategy: 'auto', domains: [], direct_domains: [], chain: [], system_proxy: true, kill_switch: false, allow_public: false,
       use_desync: false, use_warp: false, must_open: [], device: false, hide_address: false, shield: 'one', entry_country: '', own_place: ''},
-    shield: null
+    shield: null, pause: {kind: null, until: null, can: false, asks: false}, previous: null, truth: {purpose: {purpose: 'everything'}}
   };
   const session = view.session, options = view.options, finish = new Map();
-  let serial = 0, search = null, moved = 0;
+  let serial = 0, search = null, moved = 0, before = null, resting = null;
 
   function job(action, seconds, result = {}, effect = null) {
     const id = 'demo' + ++serial;
@@ -67,6 +67,11 @@
 
   function connect(node, way) {
     const same = session.phase === 'connected' && session.current?.id === node.id;
+    if (!same && session.phase === 'connected' && session.current) {
+      before = session.current.id;
+      view.previous = {country: session.current.country, own: session.current.source === 'personal', name: session.current.name};
+    }
+    view.pause = {kind: null, until: null, can: true, asks: false};
     Object.assign(session, {running: true, phase: 'connected', port: 17890, ...(!same && {since: now(), up: 0, down: 0}), way, sites: 'connection', address_hidden: true,
       current: {id: node.id, name: node.name, country: node.country, country_checked: node.country_checked === true, latency_ms: node.last.latency_ms, source: node.source}});
     moved = now();
@@ -75,7 +80,14 @@
   function disconnect() {
     Object.assign(session, {running: false, phase: 'stopped', current: null, port: null, since: null, way: null, sites: 'direct', address_hidden: null});
     Object.assign(view.auto, {running: false, steps: [], code: null});
-    search = null;
+    Object.assign(view, {pause: {kind: null, until: null, can: false, asks: false}, previous: null});
+    search = resting = null;
+  }
+  /** Back from a pause, through the server from before it. */
+  function resume() {
+    const node = view.nodes.find(item => item.id === resting);
+    resting = null;
+    if (node) connect(node, node.source === 'personal' ? 'key' : 'public');
   }
   const passed = ms => ({ok: true, latency_ms: ms, code: null, at: now()});
   function stranger(country) {
@@ -128,6 +140,7 @@
 
   function tick() {
     look();
+    if (view.pause.until && now() >= view.pause.until) view.pause.kind === 'pause' ? resume() : disconnect();
     for (const item of view.jobs) {
       const last = finish.get(item.id);
       if (item.state !== 'running' || !last || now() < last.at) continue;
@@ -159,7 +172,8 @@
 
   // ---- Speed, cleanliness and leaks ---------------------------------------------
 
-  const stars = new Set(), tested = {};
+  const stars = new Set(), tested = {}, mended = new Set();
+  const CALLS = [['telegram', 'Telegram'], ['whatsapp', 'WhatsApp'], ['discord', 'Discord'], ['zoom', 'Zoom']];
   let gauge = null, line = null, signs = null;
   /** Three cards one after the other, and the signs of the found proxies row by row. */
   function measure() {
@@ -250,9 +264,32 @@
       return reply;
     },
     'ai.services': () => ({ok: true, ...DEMO.ai}),
-    'sites.check': body => job('sites.check', 1.2, () => ({through: session.phase === 'connected', country: session.current?.country || null,
-      checks: DEMO.ai.services.filter(item => (body.sites || []).includes(item.id)).map((item, at) => (
-        {site: item.site, service: item.id, ok: session.phase === 'connected' || at % 3 !== 0, code: session.phase === 'connected' || at % 3 !== 0 ? null : 'site_country'}))})),
+    // One site stays closed at first, so that the button for another server has something to do.
+    'sites.check': body => {
+      const through = session.phase === 'connected', shut = (site, at) => through ? site === 'tiktok.com' && !mended.has(site) : at % 3 === 0;
+      return job('sites.check', 1.2, () => ({through, country: session.current?.country || null, checks: (body.sites || []).map((wanted, at) => {
+        const service = DEMO.ai.services.find(item => item.id === wanted || item.site === wanted), site = service?.site || wanted, closed = shut(site, at);
+        return {site, service: service?.id || null, ok: !closed, code: closed ? (through ? 'site_refused' : 'site_country') : null};
+      })}));
+    },
+    'sites.slow': body => job('sites.slow', 1.4, {code: 'ok', site: body.site, status: 200, site_ms: 182, reference_ms: 96}),
+    'sites.retry': body => job('sites.retry', 1.8, () => ({changed: true, before: session.current?.id || 'demo', current: session.current?.id || 'demo'}), () => mended.add(body.site)),
+    // A pause, an end that comes later and the server from before the last change.
+    'pause.start': body => {
+      resting = session.current?.id || null;
+      Object.assign(session, {phase: 'paused', current: null, way: null, sites: 'direct', address_hidden: null});
+      view.pause = {kind: 'pause', until: Math.round(now() + body.minutes * 60), can: true, asks: false};
+      return {ok: true, pause: view.pause};
+    },
+    'pause.resume': () => { resume(); return {ok: true}; },
+    'pause.later': body => { view.pause = {...view.pause, kind: 'off', until: Math.round(now() + (body.minutes || 60) * 60)}; return {ok: true, pause: view.pause}; },
+    'pause.cancel': () => { view.pause = {...view.pause, kind: null, until: null}; return {ok: true}; },
+    'countries.back': () => job('countries.back', 1, {}, () => { const node = view.nodes.find(item => item.id === before); if (node) connect(node, 'public'); }),
+    // What the VPN is for, and a trial call.
+    'purpose.set': body => { view.truth = {...view.truth, purpose: {purpose: body.purpose}}; return {ok: true}; },
+    'purpose.apply': () => job('purpose.apply', 1.6, {changed: false}),
+    'calls.trial': () => job('calls.trial', 3, {verdict: 'clean', loss_pct: .4, delay_ms: 64, jitter_ms: 7, spread_ms: 12, bytes_total: 162000, mode: 'one_server', real_call_tried: false}),
+    'calls.check': body => job('calls.check', 1.6, () => ({ok: true, apps: CALLS.filter(([id]) => body.app === 'all' || body.app === id || !body.app).map(([app, name], at) => ({app, name, ok: true, udp_ms: 58 + at * 7}))})),
     // Phones, other people and the ways without a server. The codes lead to the download page or to example.org.
     'share.clients': () => ({ok: true, clients: [APP, PHONE]}),
     'share.advise': () => ({ok: true, clients: [PHONE]}),
