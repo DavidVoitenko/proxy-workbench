@@ -1,5 +1,5 @@
 ---
-title: "All 1,449 functions"
+title: "All 1,450 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,449 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.7.0 includes 1,449 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.7.0 includes 1,450 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -18,6 +18,40 @@ Version 4.7.0 includes 1,449 functions. Everyday tasks come first, followed by a
 <a id="simple-vpn"></a>
 
 ### VPN and connected devices
+
+**Connection**
+
+- [Open sites in Safari through the app](../start/safari-mac.md). Safari needs no extension: the app sets the system proxy of macOS and puts the old settings back when you disconnect. · `Internet → Connect`
+- [Next-step buttons in empty states and dead ends](../start/connect.md). The first screen notes how to change the start page, and empty states and error messages show one clear next-step button. · `Internet → first screen, empty states and error messages`
+- [Connect without a personal key](../vpn/connection-control.md). The app looks for a working connection and asks before using other people's servers.
+- [Avoid other people's servers](../vpn/connection-control.md). The search uses only your servers, proxies and methods that need no server.
+- [Reuse a connection on a familiar network](../vpn/connection-control.md). The app remembers which method worked on this network and tries it again.
+- [Resume connecting after Wi-Fi sign-in](../vpn/connection-control.md). The search resumes once the network stops showing its sign-in page.
+- [Recover after sleep or a network change](../vpn/internet-connection.md). The program checks available routes again. Reconnecting may take time. · `Internet → Connect`
+- [Disconnect and restore normal internet access](../vpn/connection-control.md). The computer returns to its previous network settings.
+- [Connect when the computer starts](../vpn/connection-control.md). After sign-in the app starts and attempts to restore the connection.
+- [Check connection status and data usage](../vpn/connection-control.md). See how long the session has lasted and how much data moved in each direction.
+- [Monitor live transfer speeds](../vpn/connection-control.md). The main screen shows the current download and upload rates.
+- [View the connection event log](../vpn/connection-control.md). See when servers changed and what interrupted the connection.
+- [Restore network settings after a crash](../start/it-does-not-work.md). If a crash left a proxy enabled, restore the previous settings or keep the current ones.
+- [Connect the browser alongside another VPN](../vpn/connection-control.md). When a VPN is already active, use browser proxy settings instead of a second system tunnel.
+- Connect for the first time without downloading Mihomo separately. Packaged Windows, Mac and Linux builds use the verified component included with the app.
+- [Resume the connection on app restart](../vpn/connection-control.md). If you closed the app with the system proxy connected, it tries to reconnect next time.
+- [Switch to a personal server when available](../vpn/connection-control.md). If a new key opens your required sites, the app can use it in place of a public server.
+- [The browser through the VPN on any Linux desktop](../start/free-vpn-linux.md). Connect points the browser at the VPN on GNOME, KDE, Cinnamon, MATE, XFCE and other desktops. If a browser does not follow, the page says so and opens a separate window of it through the VPN.
+- [Get the internet back on Linux after a power cut](../start/free-vpn-linux.md). If the computer lost its power with the VPN on, the previous proxy settings come back at the next login, before the app is opened.
+- [Connect only the browser with the extension](../start/extension.md). One button in Chrome, Edge, Brave, Opera or Firefox: a checked free proxy, your own proxy or your gateway. For a computer on which programs cannot be installed. A ready archive is on the website.
+- [Go on when a server falls silent](../start/connect.md). Notices the silence and changes to another server of the list in about four seconds.
+- [A spare server at hand](../vpn/internet-connection.md). When the server falls silent, the app changes in about three seconds to a spare one that is known to work.
+- [Open the first page sooner on a slow line](../vpn/server-lists.md). The servers that are already on the computer go first, and the lists are read after connecting.
+- [Only this site or tab in the browser extension](../start/extension.md). Routes only the current site (or a single tab in Firefox) through the proxy, warning that other traffic goes directly.
+- [Quick site groups in the browser extension](../start/extension.md). Adds preset domain groups for video, AI services and social media in one click.
+- Stay on a working public server without jumping. When a connection moves to another public server, it stays there while that server works. It returns only to your own server, a favourite, a pair with one of them or an order you set yourself.
+- [Show one connection button](look-and-reading.md). Simple view keeps safety warnings visible. Choose Full view to bring the settings back. · `Internet → Simple view`
+- [Pause the VPN for 5, 15 or 60 minutes](../start/connect.md). Sites open directly, and then the same server takes over by itself. If you hide your address, the app asks first. · `Internet → Pause; menu of the icon next to the clock → Pause`
+- [Turn the VPN off in an hour](../start/connect.md). The VPN works as usual and ends by itself. The end can be cancelled. · `Internet → Pause → Turn off in an hour`
+- [See what you have changed and go back to the usual settings](everyday-help.md). Shows only what differs from the usual settings, takes it back one by one or together and leaves the protection alone. · `Internet → All ways and settings → What you have changed`
+- [See how long the connection lasted](everyday-help.md). After a disconnection it names the time, the checked country and the amount of data. The numbers stay in memory. · `Internet, after Disconnect`
 
 **Double protection**
 
@@ -75,39 +109,6 @@ Version 4.7.0 includes 1,449 functions. Everyday tasks come first, followed by a
 - [Move everyone to a new server address at once](../start/family.md). One signed message changes the address for all guests. It holds no keys, and only those with access can open it. No new invitations are needed, and the old address can be brought back. · `Internet → All ways and settings → Family and friends → Give a server or send a replacement → Make a message with the new address`
 - [See guests and limits on a phone or tablet](../start/family.md). A page opened with a code shows one device in the home network the traffic, term and limits of the guests. Limits can be changed and brought back. The page has no keys. · `Internet → All ways and settings → Family and friends → Give a server or send a replacement → Show the guests on a phone or tablet`
 - [Share your internet with someone close without an open port](../vpn/access-for-others.md). When the provider lets nobody in from outside, your guest and your computer find each other through a meeting point. You can enter one of your own. · `Internet → All ways and settings → With other people → Share internet with someone close → Without an open port: through a meeting point`
-
-**Connection**
-
-- [Next-step buttons in empty states and dead ends](../start/connect.md). The first screen notes how to change the start page, and empty states and error messages show one clear next-step button. · `Internet → first screen, empty states and error messages`
-- [Connect without a personal key](../vpn/connection-control.md). The app looks for a working connection and asks before using other people's servers.
-- [Avoid other people's servers](../vpn/connection-control.md). The search uses only your servers, proxies and methods that need no server.
-- [Reuse a connection on a familiar network](../vpn/connection-control.md). The app remembers which method worked on this network and tries it again.
-- [Resume connecting after Wi-Fi sign-in](../vpn/connection-control.md). The search resumes once the network stops showing its sign-in page.
-- [Recover after sleep or a network change](../vpn/internet-connection.md). The program checks available routes again. Reconnecting may take time. · `Internet → Connect`
-- [Disconnect and restore normal internet access](../vpn/connection-control.md). The computer returns to its previous network settings.
-- [Connect when the computer starts](../vpn/connection-control.md). After sign-in the app starts and attempts to restore the connection.
-- [Check connection status and data usage](../vpn/connection-control.md). See how long the session has lasted and how much data moved in each direction.
-- [Monitor live transfer speeds](../vpn/connection-control.md). The main screen shows the current download and upload rates.
-- [View the connection event log](../vpn/connection-control.md). See when servers changed and what interrupted the connection.
-- [Restore network settings after a crash](../start/it-does-not-work.md). If a crash left a proxy enabled, restore the previous settings or keep the current ones.
-- [Connect the browser alongside another VPN](../vpn/connection-control.md). When a VPN is already active, use browser proxy settings instead of a second system tunnel.
-- Connect for the first time without downloading Mihomo separately. Packaged Windows, Mac and Linux builds use the verified component included with the app.
-- [Resume the connection on app restart](../vpn/connection-control.md). If you closed the app with the system proxy connected, it tries to reconnect next time.
-- [Switch to a personal server when available](../vpn/connection-control.md). If a new key opens your required sites, the app can use it in place of a public server.
-- [The browser through the VPN on any Linux desktop](../start/free-vpn-linux.md). Connect points the browser at the VPN on GNOME, KDE, Cinnamon, MATE, XFCE and other desktops. If a browser does not follow, the page says so and opens a separate window of it through the VPN.
-- [Get the internet back on Linux after a power cut](../start/free-vpn-linux.md). If the computer lost its power with the VPN on, the previous proxy settings come back at the next login, before the app is opened.
-- [Connect only the browser with the extension](../start/extension.md). One button in Chrome, Edge, Brave, Opera or Firefox: a checked free proxy, your own proxy or your gateway. For a computer on which programs cannot be installed. A ready archive is on the website.
-- [Go on when a server falls silent](../start/connect.md). Notices the silence and changes to another server of the list in about four seconds.
-- [A spare server at hand](../vpn/internet-connection.md). When the server falls silent, the app changes in about three seconds to a spare one that is known to work.
-- [Open the first page sooner on a slow line](../vpn/server-lists.md). The servers that are already on the computer go first, and the lists are read after connecting.
-- [Only this site or tab in the browser extension](../start/extension.md). Routes only the current site (or a single tab in Firefox) through the proxy, warning that other traffic goes directly.
-- [Quick site groups in the browser extension](../start/extension.md). Adds preset domain groups for video, AI services and social media in one click.
-- Stay on a working public server without jumping. When a connection moves to another public server, it stays there while that server works. It returns only to your own server, a favourite, a pair with one of them or an order you set yourself.
-- [Show one connection button](look-and-reading.md). Simple view keeps safety warnings visible. Choose Full view to bring the settings back. · `Internet → Simple view`
-- [Pause the VPN for 5, 15 or 60 minutes](../start/connect.md). Sites open directly, and then the same server takes over by itself. If you hide your address, the app asks first. · `Internet → Pause; menu of the icon next to the clock → Pause`
-- [Turn the VPN off in an hour](../start/connect.md). The VPN works as usual and ends by itself. The end can be cancelled. · `Internet → Pause → Turn off in an hour`
-- [See what you have changed and go back to the usual settings](everyday-help.md). Shows only what differs from the usual settings, takes it back one by one or together and leaves the protection alone. · `Internet → All ways and settings → What you have changed`
-- [See how long the connection lasted](everyday-help.md). After a disconnection it names the time, the checked country and the amount of data. The numbers stay in memory. · `Internet, after Disconnect`
 
 **Protection from strangers’ servers**
 
@@ -887,7 +888,7 @@ Version 4.7.0 includes 1,449 functions. Everyday tasks come first, followed by a
 
 - [Navigate the interface using the keyboard](look-and-reading.md). Lets you move across tabs, menus, lists, and dialogs with a visible outline and restored focus.
 - [Disable animations using your system setting](look-and-reading.md). Turns off transitions, smooth scrolling, number motion, and chart animations when reduced motion is enabled.
-- [Use the app with screen readers](look-and-reading.md). Labels dialogs, icon buttons, and status updates without re-reading the whole results table on changes.
+- [Use the app with screen readers](look-and-reading.md). Labels dialogs, buttons and status updates and says the main thing once. NVDA and VoiceOver go the way of a connection every night.
 - [Tell connection state by icon shape](../vpn/internet-connection.md). Shows connected, off, and lost states with distinct tray icon shapes rather than color alone.
 - [Use the app and website with a keyboard and screen reader](look-and-reading.md). Skip link to main content, clear button labels, accessible world map popups with Escape handling, and support for reduced motion and forced colors. · `Desktop app and website`
 

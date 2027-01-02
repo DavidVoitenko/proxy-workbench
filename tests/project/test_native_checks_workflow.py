@@ -108,7 +108,7 @@ class Workflow(unittest.TestCase):
         self.assertIn('ndppd', rows['ipv6_prefix_linux.py', 'ubuntu']['packages'])
         # What a screen reader has said is kept, also when it was wrong.
         self.assertEqual({script for (script, _), row in rows.items() if row.get('heard')},
-                         {script for script, _ in rows if "'--out'" in (FOLDER / script).read_text(encoding='utf-8')})
+                         {script for script, _ in rows if script.startswith('screen_reader')})
         self.assertEqual(WORKFLOW.count('if: always() && matrix.heard\n'), 2)
         for job in ('unix', 'windows', 'windows-tunnel', 'pinned-core'):  # windows_login.py and windows_ssh.py refuse an older Python
             self.assertIn('python-version: "3.13"', JOBS[job])
