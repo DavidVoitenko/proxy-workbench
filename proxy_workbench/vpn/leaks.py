@@ -6,10 +6,11 @@ from functools import lru_cache
 from importlib.resources import files
 import ipaddress
 import json
+from pathlib import Path
 import re
 import sys
 import time
-from zoneinfo import ZoneInfo
+from zoneinfo import TZPATH, ZoneInfo
 
 
 _ZONE_FIELDS = ('expected', 'observed', 'captured_at', 'offset_minutes')
@@ -32,10 +33,26 @@ _EXAMPLES = tuple(map(ipaddress.ip_network, (
 
 
 @lru_cache(maxsize=1)
+def _zone_root():
+    """Prefer bundled tzdata, then fall back to the system IANA zoneinfo directory."""
+    try:
+        root = files('tzdata.zoneinfo')
+        if root.joinpath('tzdata.zi').is_file():
+            return root
+    except (ImportError, OSError):
+        pass
+    for entry in TZPATH:
+        root = Path(entry)
+        if (root / 'tzdata.zi').is_file():
+            return root
+    raise OSError('tzdata.zi unavailable')
+
+
+@lru_cache(maxsize=1)
 def _zone_names():
     """Use the bundled IANA zones and links, never a path supplied by the caller."""
     names = {}
-    with files('tzdata.zoneinfo').joinpath('tzdata.zi').open('r', encoding='utf-8') as stream:
+    with _zone_root().joinpath('tzdata.zi').open('r', encoding='utf-8') as stream:
         for line in stream:
             fields = line.split()
             if len(fields) >= 2 and fields[0] == 'Z':
@@ -73,7 +90,7 @@ def evaluate_timezone(payload):
                 return _zone_result('invalid_input', 'invalid_' + key)
         expected = names[payload['expected']]
         zone_matches = expected == names[payload['observed']]
-        path = files('tzdata.zoneinfo').joinpath(*expected.split('/'))
+        path = _zone_root().joinpath(*expected.split('/'))
         with path.open('rb') as stream:
             zone = ZoneInfo.from_file(stream)
     except (ImportError, OSError, ValueError):
