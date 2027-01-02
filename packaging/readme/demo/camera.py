@@ -78,6 +78,8 @@ def look(browser, home, code, theme, width, height, scale=1):
     page = browser.new_page(viewport={'width': width, 'height': height}, device_scale_factor=scale, color_scheme=theme,
                             locale='en-US', timezone_id='UTC', reduced_motion='reduce')
     page.set_default_timeout(30000)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
     try:
         page.clock.install(time=MOMENT)
         page.goto(f'{home}?lang={APP.get(code, code)}')
@@ -88,7 +90,15 @@ def look(browser, home, code, theme, width, height, scale=1):
         language = page.evaluate('document.documentElement.lang').partition('-')[0]
         if language != APP.get(code, code):
             raise RuntimeError(f'The app speaks {language} and not {code}')
-        yield page
+        try:
+            yield page
+        except Exception as error:
+            # A button that never comes is mostly the work of a script that has stopped.
+            if errors:
+                raise RuntimeError(f'{error}\nErrors of the page: {errors}') from error
+            raise
+        if errors:
+            raise RuntimeError(f'Errors of the page: {errors}')
     finally:
         page.close()
 
