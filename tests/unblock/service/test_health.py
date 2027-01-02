@@ -56,6 +56,8 @@ class JudgeTests(unittest.TestCase):
                 (dict(core=False), ('core', 'problem', 'missing', 'start_connection')),
                 (dict(core=False, core_fault='changed_file'), ('core', 'problem', 'invalid', 'start_connection')),
                 (dict(phase='blocked'), ('core', 'problem', 'blocked', 'start_connection')),
+                (dict(phase='reconnecting'), ('core', 'problem', 'silent', 'open_keys')),
+                (dict(phase='reconnecting', own=0), ('core', 'problem', 'silent', 'start_connection')),
                 (dict(failed=True), ('core', 'problem', 'stopped', 'start_connection')),
                 (dict(connected=True, forged=True), ('core', 'attention', 'forged', 'open_guard')),
                 (dict(space=5 << 20), ('disk_space', 'problem', 'critical', 'open_storage')),
@@ -74,7 +76,7 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual(found['level'], 'ok', found['first'])
 
     def test_every_answer_has_its_words_and_every_button_its_place(self):
-        values = dict(has_network=[False], connected=[True], phase=['blocked', 'checking'], card=[True], asked=[False], answered=[False],
+        values = dict(has_network=[False], connected=[True], phase=['blocked', 'checking', 'reconnecting'], card=[True], asked=[False], answered=[False],
                       portal=[True], clock=[None, False], hidden=[True], limited=[True], left=['proxy', 'dns'], other_vpn=[None, True],
                       other_proxy=[None, True], readable=[False], public=[False], own=[0], free=[0], updated=[0, 1.0, NOW * 2],
                       core=[False], core_fault=['x'], failed=[True], forged=[True], plain=[True], space=[None, 0, 60 << 20],

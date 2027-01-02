@@ -12361,6 +12361,7 @@ export default {
     'workspace.unblock.health.msg.core.running': "Подключение работает.",
     'workspace.unblock.health.msg.core.ready': "Всё готово к подключению.",
     'workspace.unblock.health.msg.core.busy': "Программа сейчас подключается.",
+    'workspace.unblock.health.msg.core.silent': "Сервер перестал отвечать. Программа пробует снова. Если это надолго, возьмите другой сервер.",
     'workspace.unblock.health.msg.core.missing': "Часть программы, которая подключается, ещё не скачана. Она загрузится при первом подключении.",
     'workspace.unblock.health.msg.core.invalid': "Часть программы, которая подключается, повреждена. Нажмите «Подключить»: она скачается заново.",
     'workspace.unblock.health.msg.core.blocked': "Ни один сервер не отвечает, и интернет закрыт, как вы и выбрали.",

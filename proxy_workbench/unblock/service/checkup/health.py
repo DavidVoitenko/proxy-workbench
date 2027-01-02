@@ -160,7 +160,9 @@ def _core(now):
         if now.forged or now.plain:
             return 'attention', 'forged' if now.forged else 'plain', 'open_guard'
         return 'ok', 'running'
-    if now.phase in ('starting', 'checking', 'reconnecting'):
+    if now.phase == 'reconnecting':             # The server was there and is silent now.
+        return 'problem', 'silent', 'open_keys' if now.own else 'start_connection'
+    if now.phase in ('starting', 'checking'):
         return 'attention', 'busy', ''
     if now.phase == 'blocked':
         return 'problem', 'blocked', 'start_connection'

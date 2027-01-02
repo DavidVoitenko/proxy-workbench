@@ -12361,6 +12361,7 @@ export default {
     'workspace.unblock.health.msg.core.running': "The connection works.",
     'workspace.unblock.health.msg.core.ready': "Everything is ready to connect.",
     'workspace.unblock.health.msg.core.busy': "The app is connecting right now.",
+    'workspace.unblock.health.msg.core.silent': "The server has stopped answering. The app goes on trying. If that lasts, take another server.",
     'workspace.unblock.health.msg.core.missing': "The part of the app that connects has not been downloaded yet. It comes with the first connection.",
     'workspace.unblock.health.msg.core.invalid': "The part of the app that connects is damaged. Press “Connect”: it is downloaded again.",
     'workspace.unblock.health.msg.core.blocked': "No server answers, and the internet is closed, as you have chosen.",

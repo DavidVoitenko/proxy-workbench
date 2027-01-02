@@ -488,10 +488,7 @@ def check_faults(found, data, work, server, before):
     expect('connected', None, None, None)
     server.stop()
     wait(lambda: act(found, 'state')['session']['phase'] != 'connected', 'dead_server_not_noticed', 60, .5)
-    row = next(row for row in act(found, 'health.check')['rows'] if row['item'] == 'core')
-    told['dead_server'] = row['level'], row['code'], row['action']
-    say(f'dead server: {told["dead_server"]}')
-    require(row['level'] != 'ok', 'dead_server_is_all_right')
+    expect('dead_server', 'core', 'silent', 'open_keys')
     act(found, 'stop')
     server.start()
     held = Path(data) / 'vpn-core'
