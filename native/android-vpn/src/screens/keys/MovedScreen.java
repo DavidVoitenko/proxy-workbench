@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.screens.keys;
 
-import android.os.SystemClock;
 import android.widget.LinearLayout;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.servers.FamilyAddress;
-import org.proxyworkbench.vpn.servers.LastChange;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.servers.OpenStore;
+import org.proxyworkbench.vpn.servers.Undo;
 import org.proxyworkbench.vpn.ui.Parts;
 
 /** The signed message about a new address of a shared server: what changes, and a button that changes it. */
@@ -54,7 +53,7 @@ public final class MovedScreen extends Screen {
         String file = OpenStore.secret(app, FamilyAddress.FILE);
         try { OpenStore.secret(app, FamilyAddress.FILE, change.remember(file)); }
         catch (Exception unwritable) { /* only the order of two messages is not kept then */ }
-        LastChange.moved(change, file, SystemClock.elapsedRealtime());
+        Undo.moved(app, change, file);
         app.replace(new FamilyScreen(null)); // it says so and has the way back
     }
 }

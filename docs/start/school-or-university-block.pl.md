@@ -13,7 +13,7 @@ order: 39
 
 Strona internetowa, dokumentacja lub artykuł naukowy potrzebny do nauki albo badań jest zablokowany w sieci Twojej szkoły lub uczelni.
 
-1. Upewnij się, że stronę blokuje lokalny filtr, a nie awaria samej strony, i sprawdź zasady korzystania z sieci w swojej instytucji ([Wskazówka dla nauczycieli i bibliotekarzy](teachers-and-libraries.pl.md)).
+1. Upewnij się, że powodem jest lokalny filtr, a nie awaria samej strony, i sprawdź zasady korzystania z sieci w swojej instytucji ([Wskazówka dla nauczycieli i bibliotekarzy](teachers-and-libraries.pl.md)).
 2. W przypadku artykułów i czasopism naukowych najpierw wypróbuj oficjalny dostęp akademicki: proxy biblioteki lub [OpenAthens](https://www.openathens.net/), uczelniane Wi-Fi [eduroam](https://eduroam.org/) albo legalne otwarte kopie przez [Unpaywall](https://unpaywall.org/).
 3. Na szkolnym lub uczelnianym komputerze nie próbuj omijać filtra sieci. Zamiast tego poproś dział IT o sprawdzenie strony.
 4. Wyślij poniższy szablon do pomocy technicznej IT lub bibliotekarza z dokładnym adresem strony, nazwą zajęć lub tematu badań oraz zrzutem ekranu komunikatu o blokadzie.

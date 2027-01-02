@@ -13,7 +13,7 @@ order: 14.8
 
 [English](iphone-telegram.md)
 
-Proxy Workbench ochiq ro‘yxatini beradigan ishonchli botga shaxsiy chatda `/start` yuboring. Faqat Mini App bo‘lsa, uni menyudan oching yoki to‘g‘ridan to‘g‘ri Safari’dan foydalaning.
+Proxy Workbench ochiq ro‘yxatini beradigan ishonchli botga shaxsiy chatda `/start` yuboring. Faqat Mini App bo‘lsa, uni menyudan oching yoki to‘g‘ridan-to‘g‘ri Safari’dan foydalaning.
 
 [iPhone uchun bepul VPN](https://proxyworkbench.com/iphone.uz.html) · [iPhone’da serverni o‘zi almashtiradigan VPN](iphone-auto-switch.uz.md) · [Telegram uchun ishlaydigan bepul proksi](free-telegram-proxy.uz.md)
 
@@ -24,7 +24,7 @@ Proxy Workbench ochiq ro‘yxatini beradigan ishonchli botga shaxsiy chatda `/st
 1. **1. Ilovani o‘rnatish** · [App Store’dan sing-box ilovasini o‘rnatish](https://apps.apple.com/app/id6785326793)
 2. **Mamlakatni tanlang** (`/country`) → **sing-box ilovasiga qo‘shish** → Safari.
 3. “**Barcha mamlakatlar**”ni qoldiring yoki “**Mamlakatni tanlash**”ni bosing. “**sing-box ilovasiga qo‘shish**”ni, keyin **Open** tugmasini bosing va profil qo‘shishni tasdiqlang. sing-box’da **Import**, keyin **Create** tugmasini bosing.
-4. Birinchi marta sing-box’da **Install Network Extension**, keyin **Allow** tugmasini bosing va iPhone passcode kodini kiriting. Yangi profilni tanlang va ▶︎ tugmasini bosing. Sozlash sahifasida “**VPN’ni tekshirish**”ni bosing.
+4. Birinchi marta sing-box’da **Install Network Extension**, keyin **Allow** tugmasini bosing va iPhone kirish kodini kiriting. Yangi profilni tanlang va ▶︎ tugmasini bosing. Sozlash sahifasida “**VPN’ni tekshirish**”ni bosing.
 
 sing-box’da VPN’ni o‘chiring. U qayta ulansa, VPN sozlamalarida talab bo‘yicha ulanishni o‘chiring.
 

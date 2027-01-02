@@ -114,6 +114,19 @@ public final class UsageTest {
         expect(Usage.due(10_000 * MB, limit, 80) == 100 && Usage.due(20_000 * MB, limit, 100) == 0, "100 per cent, once");
         expect(Usage.due(10_000 * MB, limit, 0) == 100, "Both at once are one notice");
         expect(Usage.due(10_000 * MB, 0, 0) == 0 && Usage.percent(5, 0) == 0, "Without a limit nobody is told anything");
+        expect(Usage.percent(107_374_100L, 107_374_182L) == 99, "Just below 100 percent stays 99");
+        expect(Usage.due(107_374_100L, 107_374_182L, 80) == 0, "No 100 percent notice before limit");
+        expect(Usage.percent(100, 199) == 50, "Small limit percent");
+        expect(Usage.percent(-5, 100) == 0, "Negative usage");
+        expect(Usage.percent(Long.MAX_VALUE, 1000) == 999, "Huge usage clamped");
+        long gb = 1L << 30;
+        expect(Usage.parseLimit("0.1") == Math.round(0.1 * gb), "0.1 GB");
+        expect(Usage.parseLimit("2,5") == Math.round(2.5 * gb), "comma decimal");
+        expect(Usage.parseLimit("۰٫۵") == Math.round(0.5 * gb), "Persian digits and decimal");
+        expect(Usage.parseLimit("٥") == 5 * gb, "Arabic-Indic digit");
+        expect(Usage.parseLimit("৫.৫") == Math.round(5.5 * gb), "Bengali digits");
+        expect(Usage.parseLimit("0.05") == 0 && Usage.parseLimit("10001") == 0
+            && Usage.parseLimit("1.2.3") == 0 && Usage.parseLimit("") == 0, "Invalid limits rejected");
     }
 
     private static void shown(long mobile, long other, long first, long second) {

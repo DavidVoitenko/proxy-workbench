@@ -272,7 +272,7 @@ class OldAndroidApiGuardTests(unittest.TestCase):
         boot = read('tests/device/boot.sh')
         self.assertIn('memory=${3:-3072}', boot)
         self.assertIn('-memory "$memory"', boot)
-        self.assertIn('self.api in (26, 27, 28, 29, 36)', read('tests/device/leaktest.py'))
+        self.assertIn('self.api in (26, 27, 28, 29, 36, 37)', read('tests/device/leaktest.py'))
 
     def test_safe_api_28_and_29_calls_are_guarded(self):
         svc = read('src/TunnelService.java')

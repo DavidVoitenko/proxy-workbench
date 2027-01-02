@@ -11,13 +11,13 @@ order: 37
 
 [English](cruise-wifi.md)
 
-Satelitarne Wi-Fi na statkach wycieczkowych często ogranicza VPN, pozwala na jedno urządzenie naraz i sprawia, że pobieranie aplikacji na morzu jest wolne albo niemożliwe.
+Satelitarne Wi-Fi na statkach wycieczkowych często ogranicza VPN, ogranicza pakiety do jednego urządzenia naraz i sprawia, że pobieranie aplikacji na morzu jest wolne albo niemożliwe.
 
 1. Sprawdź zasady Wi-Fi swojego armatora przed wejściem na pokład. Niektóre linie, na przykład [Carnival Cruise Line](https://help.carnival.com/app/answers/detail/a_id/1152), wprost informują, że połączenia VPN nie są obsługiwane, a obsługa statku nie zmienia ustawień sieci.
-2. Przygotuj wszystko jeszcze na lądzie w zwykłym Wi-Fi: zaktualizuj Proxy Workbench, dodaj [własny serwer](i-have-a-key.pl.md), jeśli go używasz, i zapisz zapas serwerów zawczasu ([Przygotuj się przed wyjazdem](before-a-trip.pl.md)).
+2. Przygotuj wszystko jeszcze na lądzie w sieci Wi-Fi: zaktualizuj Proxy Workbench, dodaj [własny serwer](i-have-a-key.pl.md), jeśli go używasz, i zapisz zapas serwerów zawczasu ([Przygotuj się przed wyjazdem](before-a-trip.pl.md)).
 3. Przed wypłynięciem z portu włącz na telefonie tryb samolotowy, a potem ponownie włącz Wi-Fi, aby nie połączyć się z drogim morskim roamingiem komórkowym.
 4. Połącz się z Wi-Fi statku i najpierw przejdź przez stronę logowania ([Wi-Fi w hotelu, kawiarni lub na lotnisku](hotel-wifi.pl.md)).
-5. Jeśli armator pozwala na VPN, naciśnij **Połącz**. Spodziewaj się większych opóźnień na łączu satelitarnym i unikaj dużych pobrań oraz automatycznych aktualizacji na pakietach z limitem.
+5. Jeśli armator pozwala na VPN, naciśnij **Połącz**. Spodziewaj się większych opóźnień na łączu satelitarnym i unikaj pobierania dużych plików oraz automatycznych aktualizacji na pakietach z limitem.
 
 Nie wpisuj haseł i nie otwieraj banku przez darmowe serwery obcych osób ([Czy to jest bezpieczne?](is-it-safe.pl.md)).
 

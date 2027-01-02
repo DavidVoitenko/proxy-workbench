@@ -1,5 +1,5 @@
 ---
-title: "713 functions for experienced people"
+title: "714 functions for experienced people"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "713 functions for experienced people"
 
 [Русский](functions-expert.ru.md)
 
-These are the advanced tools of version 4.7.0: 713 functions. The everyday ones are on the page [All functions](functions.md).
+These are the advanced tools of version 4.7.0: 714 functions. The everyday ones are on the page [All functions](functions.md).
 
 - [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
 
@@ -765,6 +765,7 @@ These are the advanced tools of version 4.7.0: 713 functions. The everyday ones 
 - [Run your own WhatsApp or Signal proxy](../gateway/whatsapp-proxy.md). Review the plan, start a proxy in Docker and stop it on your own Linux server. · `proxy-workbench chat-proxy --help`
 - [Collect data through the local gateway](../automation/data-collection-tools.md). Five examples show how to route requests from Python, Node.js, Go and R through the gateway. · `Guides → Five more open-source data collection tools via the local gateway`
 - [Import an example workflow into n8n](../automation/n8n-proxy-workflow.md). Download the JSON file from the guide, import it into n8n in three steps, set the page URL and port in the Settings node; an empty pool or refusal stops the run with a visible error. · `docs/automation/n8n-proxy-workflow.json`
+- [Filter /v1/results/top and /random by country and protocol](../automation/api-results.md). Both endpoints accept country and protocol, and after the first admin key the API key form defaults to read-only permissions with a curl example. · `API Keys; GET /v1/results/top?country=CC&protocol=socks5`
 
 **Gateway over the API**
 

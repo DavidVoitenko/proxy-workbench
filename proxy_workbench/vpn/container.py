@@ -668,9 +668,12 @@ def working_folder(data):
     folder = Path(data) / 'run'
     try:
         shutil.rmtree(folder, ignore_errors=True)       # What a container that was killed has left.
-        usual = os.statvfs(tempfile.gettempdir())
+        statvfs = getattr(os, 'statvfs', None)
+        if statvfs is None:
+            return
+        usual = statvfs(tempfile.gettempdir())
         if (usual.f_flag & getattr(os, 'ST_NOEXEC', 8)
-                or _free(usual) < core_room() and _free(os.statvfs(data)) > _free(usual)):
+                or _free(usual) < core_room() and _free(statvfs(data)) > _free(usual)):
             folder.mkdir(mode=0o700, parents=True)
             tempfile.tempdir = os.environ['TMPDIR'] = str(folder)
     except OSError:                                     # Then the start says what is wrong.

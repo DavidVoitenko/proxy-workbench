@@ -9,7 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 BOOT = ROOT / "native/android-vpn/tests/device/boot.sh"
-WORKFLOWS = [ROOT / ".github/workflows" / name for name in ("android-tv.yml", "androidlife.yml")]
+WORKFLOWS = [ROOT / ".github/workflows/android-tv.yml"]
 
 ADB = """#!/bin/bash
 echo "$*" >> "$LAB/adb"

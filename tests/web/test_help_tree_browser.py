@@ -28,7 +28,7 @@ class HelpTreePage(unittest.TestCase):
         cafe = self.fold('not-yet-cafe')
         expect(cafe).to_contain_text('Press “Open the sign-in page”: after that the search goes on by itself.')
         link = cafe.locator('a')
-        expect(link).to_have_attribute('href', 'https://proxyworkbench.com/start/hotel-wifi.html')
+        expect(link).to_have_attribute('href', '/guide/hotel-wifi?lang=en')
         expect(link).to_have_attribute('rel', 'noopener noreferrer')
         # The words of the screen find the message, in any case and in any order.
         everything = self.fold('all')
@@ -47,10 +47,10 @@ class HelpTreePage(unittest.TestCase):
         self.page.goto(self.url + '#help')
         iphone = self.fold('iphone')
         expect(iphone.get_by_role('button', name='Connect a phone')).to_be_visible()
-        expect(iphone.locator('a')).to_have_attribute('href', 'https://proxyworkbench.com/start/it-does-not-work.html#iphone')
+        expect(iphone.locator('a')).to_have_attribute('href', '/guide/it-does-not-work?lang=en#iphone')
         tv = self.fold('tv')
         expect(tv.get_by_role('button', name='TV and console')).to_be_visible()
-        expect(tv.locator('a')).to_have_attribute('href', 'https://proxyworkbench.com/start/tv-console-router.html')
+        expect(tv.locator('a')).to_have_attribute('href', '/guide/tv-console-router?lang=en')
 
     def test_the_tree_changes_its_language(self):
         from playwright.sync_api import expect
@@ -60,7 +60,7 @@ class HelpTreePage(unittest.TestCase):
         self.fold('computer')
         offline = self.fold('offline')
         expect(offline).to_contain_text('Welches Netz?')
-        expect(self.fold('offline-home').locator('a')).to_have_attribute('href', 'https://proxyworkbench.com/start/connected-but-nothing-opens.de.html')
+        expect(self.fold('offline-home').locator('a')).to_have_attribute('href', '/guide/connected-but-nothing-opens?lang=de')
         everything = self.fold('all')
         everything.locator('input').fill('Kein Internet')
         rows = [text.strip() for text in everything.locator('[data-help="m-offline"] li:visible').all_inner_texts()]

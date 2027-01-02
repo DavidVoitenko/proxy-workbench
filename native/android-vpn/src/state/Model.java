@@ -362,6 +362,7 @@ public final class Model extends Moment {
             if (reason == Trouble.Reason.NO_PAIR) return Lang.t("seal_no_pair");
             if (reason == Trouble.Reason.NO_PAIR_CLOSED) return Lang.t("seal_no_pair_closed");
         }
+        if (reason == Trouble.Reason.NOT_ALLOWED && !app.failure.isEmpty()) return app.failure;     // it knows whether Android has asked at all
         List<String> sites = mustOpen(app);
         return reason == Trouble.Reason.SERVICES_SILENT && !sites.isEmpty() && ServiceDesk.ticked(app).isEmpty() ? Must.none(sites) : reason.text();
     }

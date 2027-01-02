@@ -5,10 +5,12 @@
   let wake = null, ended = false;
   const rest = time => new Promise(resolve => { wake = resolve; setTimeout(resolve, time); });
   async function answers() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
     try {
-      const reply = await fetch('/bootstrap.js', {cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4000)});
+      const reply = await fetch('/bootstrap.js', {cache: 'no-store', credentials: 'omit', signal: controller.signal});
       return String(reply.headers.get('Server')).startsWith('ProxyWorkbench/');
-    } catch { return false; }
+    } catch { return false; } finally { clearTimeout(timer); }
   }
   look.onclick = () => wake?.();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake?.(); });

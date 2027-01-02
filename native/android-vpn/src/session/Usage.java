@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.proxyworkbench.vpn.state.Lang;
 
 /**
  * How much has gone through this app, by days, mobile data apart from Wi-Fi. It reads one number that Android counts for the app
@@ -184,7 +185,22 @@ public final class Usage {
         return today.isBefore(here) ? here.minusMonths(1) : here;
     }
 
-    public static int percent(long used, long limit) { return limit <= 0 ? 0 : (int) Math.min(999, used / Math.max(1, limit / 100)); }
+    public static int percent(long used, long limit) {
+        if (used <= 0 || limit <= 0) return 0;
+        long value = used <= Long.MAX_VALUE / 100 ? (used * 100) / limit : limit < 100 ? 999 : used / (limit / 100);
+        return (int) Math.min(999, value);
+    }
+
+    /** Monthly limit in bytes from typed gigabytes (0.1 to 10000), or 0 when invalid. Accepts any keyboard digits. */
+    public static long parseLimit(String typed) {
+        if (typed == null) return 0;
+        String clean = Lang.latin(typed).trim().replace(',', '.').replace('\u066B', '.');
+        if (!clean.matches("\\d+(?:\\.\\d+)?|\\.\\d+")) return 0;
+        try {
+            double wanted = Double.parseDouble(clean);
+            return wanted < .1 || wanted > 10_000 || Double.isNaN(wanted) || Double.isInfinite(wanted) ? 0 : Math.round(wanted * (1L << 30));
+        } catch (NumberFormatException invalid) { return 0; }
+    }
 
     /** What to tell now: 100, 80 or 0. `told`: the last notice of this month. */
     public static int due(long used, long limit, int told) {

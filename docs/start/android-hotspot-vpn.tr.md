@@ -33,17 +33,17 @@ Kurulum sayfasını veya `/proxy.pac` adresini açmak onay penceresini tetikleme
 
 - Proxy ayarı üzerinden (bilgisayar, iPhone, iPad, TV, konsol): tarayıcılar, video ve indirmeler telefondan geçer (yalnızca TCP). UDP üzerinden çalışan çoğu çevrimiçi oyun ve proxy ayarlarını yok sayan uygulamalar VPN dışından gider.
 - **Workbench VPN kurulu başka bir Android telefonda:** etkin sunucu UDP destekliyorsa aramalar ve UDP oyunları dahil tüm uygulamalar ilk telefondan geçer.
-- **Android TV veya TV box:** [Workbench VPN’i doğrudan TV’ye yüklemek](android-tv.tr.md) daha iyidir.
+- **Android TV veya TV kutusu:** [Workbench VPN’i doğrudan TV’ye yüklemek](android-tv.tr.md) daha iyidir.
 
 Daha fazla ayrıntı ve sorun giderme: [TV, konsol veya yönlendirici: Android telefondan](tv-console-router.tr.md#android-telefondan).
 
 ## Bitirdiğinizde
 
-1. Tek bir cihazın yanındaki **Kes** düğmesine dokunun veya hepsini durdurmak için Android’de **Paylaşımı kapat** düğmesine basın. VPN veya Wi-Fi kesilirse paylaşım da kendiliğinden durur.
+1. Tek bir cihazın yanındaki **Bağlantıyı kes** düğmesine dokunun veya hepsini durdurmak için Android’de **Paylaşımı kapat** düğmesine basın. VPN veya Wi-Fi kesilirse paylaşım da kendiliğinden durur.
 2. Diğer cihazda elle veya otomatik proxy’yi yeniden **Kapalı** yapın; yoksa interneti olmaz.
 
-Yabancıların ücretsiz sunucuları üzerinden bankacılık açmayın veya parola girmeyin ([Bu güvenli mi?](is-it-safe.tr.md)).
+Tanımadığınız kişilerin ücretsiz sunucuları üzerinden bankacılık uygulamalarını açmayın veya parola girmeyin ([Bu güvenli mi?](is-it-safe.tr.md)).
 
-İkinci bir telefon, USB kablosuyla bilgisayar, telefonu proxy olarak kullanma veya iPhone için üç yöntem hakkında bilgi almak için [Telefon VPN’ini başka bir telefon veya bilgisayarla paylaşın](share-from-phone.tr.md) sayfasına bakın.
+İkinci bir telefon, USB kablosuyla bilgisayar, telefonu proxy olarak kullanma veya iPhone için üç yöntemi görmek için [Telefon VPN’ini başka bir telefon veya bilgisayarla paylaşın](share-from-phone.tr.md) sayfasına bakın.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

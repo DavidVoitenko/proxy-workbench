@@ -15,21 +15,28 @@ Los mensajes de WhatsApp no se envían o las llamadas de voz y vídeo se quedan 
 
 ## Llamadas y mensajes en un teléfono Android
 
-1. Abra [Workbench VPN](phone-android.es.md), toque **Para qué: todo** y elija **Llamadas** para que la aplicación seleccione servidores que pasan UDP con una latencia baja y estable.
+1. Abra [Workbench VPN](phone-android.es.md), toque **Para qué: todo** y elija **Llamadas** para que la aplicación seleccione servidores que pasan UDP con un retraso pequeño y estable.
 2. Toque **Conectar** y asegúrese de conectarse mediante un servidor, no **Sin servidor**.
 3. Si las llamadas siguen entrecortadas, abra **Más** → **Juegos y llamadas** y toque **Buscar servidor para jugar** para comparar los tiempos de respuesta UDP.
 
 ## Llamadas y mensajes en un ordenador
 
 1. Abra Proxy Workbench, elija **Internet**, pulse **Conectar** y active **Todo el ordenador** ([Elija qué pasa por la VPN](whole-computer.es.md)).
-2. Las llamadas de WhatsApp necesitan los puertos UDP y TCP 3478, 3480 y 3484 ([Preguntas frecuentes sobre llamadas de WhatsApp](https://faq.whatsapp.com/1318057905455179)). Un proxy solo para el navegador no transporta llamadas.
+2. Las llamadas de WhatsApp necesitan los puertos UDP y TCP 3478, 3480 y 3484 ([Preguntas frecuentes sobre llamadas de WhatsApp](https://faq.whatsapp.com/1318057905455179)). Un proxy solo para el navegador no sirve para llamadas.
 
 ## Proxy para mensajes sin VPN en el teléfono
 
-1. En un ordenador con Linux y Docker, use `proxy-workbench whatsapp-proxy`. Revise el plan (`plan`), verifique la imagen, inicie el proxy (`start`) y obtenga las instrucciones de configuración (`guide`) ([guía de proxy de WhatsApp](../gateway/whatsapp-proxy.md)).
-2. Use una red de confianza. Cualquiera que pueda alcanzar los puertos abiertos puede usar el proxy. En su teléfono, abra Ajustes de WhatsApp → Almacenamiento y datos → Proxy e introduzca la dirección ([Preguntas frecuentes sobre proxy de WhatsApp](https://faq.whatsapp.com/520504143274092)).
+1. En su servidor Linux con Docker, sustituya el ejemplo por su dirección IPv4 privada. Use una red de confianza. Cualquiera que pueda acceder a los puertos TCP 443 y 587 puede usar el proxy.
 
-El proxy de chat integrado de WhatsApp transporta texto y archivos multimedia, no llamadas de voz ni de vídeo. Los mensajes siguen cifrados de extremo a extremo por WhatsApp.
+   ```sh
+   proxy-workbench chat-proxy whatsapp --host 192.168.40.2 --confirm
+   ```
+
+2. Lea el plan y escriba `yes` para descargar la imagen oficial e iniciarla. Si solo quiere ver una vista previa, omita `--confirm`. Guarde el comando con `--stop` que aparece en pantalla.
+3. Escanee el código QR con un teléfono que pueda acceder al servidor. Al abrir el enlace, la dirección puede enviarse a WhatsApp. Para configurarlo a mano, vaya a **Ajustes → Almacenamiento y datos → Proxy** ([ayuda de WhatsApp](https://faq.whatsapp.com/520504143274092)).
+4. Para terminar, desactive el proxy en el teléfono y ejecute el comando guardado. Para archivos de configuración privados y el comando `whatsapp-proxy` existente, consulte la [guía del servidor](../gateway/whatsapp-proxy.md).
+
+El proxy de chat integrado de WhatsApp sirve para texto y archivos multimedia, no para llamadas de voz ni de vídeo. Los mensajes siguen cifrados de extremo a extremo por WhatsApp.
 
 ## Si no ha funcionado
 

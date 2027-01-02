@@ -11,7 +11,7 @@ order: 4.2
 
 [English](no-account-no-ads.md)
 
-Proxy Workbench ve **Workbench VPN** kayıt istemez, reklam göstermez; belge, e-posta, telefon numarası, banka kartı veya yaş doğrulaması istemez. Uygulamayı indirin, açın ve **Bağlan** düğmesine basın.
+Proxy Workbench ve **Workbench VPN** kayıt istemez, reklam göstermez; belge, e-posta, telefon numarası, banka kartı veya yaş doğrulaması sormaz. Uygulamayı indirin, açın ve **Bağlan** düğmesine basın.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.tr.html">Proxy Workbench’i indir</a></p>
 
@@ -33,13 +33,13 @@ iPhone veya iPad için [iPhone’da bilgisayarsız ücretsiz VPN](iphone-without
 
 ## Herhangi bir ücretsiz VPN’de kontrol edilmesi gerekenler
 
-- **Neden ücretsiz?** Bir sunucu para tutar. Uygulamanın reklamlardan, tarama verisi satmaktan veya ücretli planlardan mı kazandığına bakın. Proxy Workbench ücretli bir sunucu filosu işletmek yerine açık üçüncü taraf sunucu listelerini okur.
+- **Neden ücretsiz?** Her sunucunun bir masrafı vardır. Uygulamanın reklamlardan, tarama verisi satmaktan veya ücretli planlardan mı para kazandığına bakın. Proxy Workbench ücretli bir sunucu filosu işletmek yerine açık üçüncü taraf sunucu listelerini okur.
 - **Uygulama izinleri.** Android’de **Workbench VPN** yalnızca VPN izni, yalnızca QR kodu için kamera izni ve kendi güncellemeleri için izin ister ([izin kılavuzu](android-permissions.tr.md)).
 - **Temiz çıkış ve sahiplik.** [VPN’i temiz şekilde kapatıp kaldırmanıza](turn-off-vpn.tr.md) izin veren ve güvene ihtiyaç duyduğunuzda [kendi sunucunuza](own-server.tr.md) geçmenizi sağlayan açık kaynaklı araçları tercih edin.
 
 ## Reklam ve hesap olmadan neden ücretsiz?
 
-Proxy Workbench, sizi açık üçüncü taraf sunucu ve proxy listeleri veya kendi anahtarınız üzerinden bağlayan açık kaynaklı bir programdır. Çalıştıracağı bir abonelik, reklam ağı veya kullanıcı hesabı yoktur.
+Proxy Workbench, sizi açık üçüncü taraf sunucu ve proxy listeleri veya kendi anahtarınız üzerinden bağlayan açık kaynaklı bir programdır. İşlettiği bir abonelik, reklam ağı veya kullanıcı hesabı yoktur.
 
 ## Kayıt olmaması görünmez olduğum anlamına mı gelir?
 

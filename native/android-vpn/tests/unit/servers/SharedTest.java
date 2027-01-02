@@ -28,9 +28,21 @@ public final class SharedTest {
         same("https://", null);
         same("trojan://x@one.example:443", null);
         same("clash://install-config?url=https://list.example/all&name=Mine", null);    // of another app, and no site
+        same("clash://install?https://list.example/all", null);
+        same("app://open?a=1&https://list.example/all", null);
         same("hiddify://import/https://list.example/all", null);
+        same("Check 'https://news.example'", "news.example");
+        same("«https://news.example»", "news.example");
+        same("Read [https://news.example]", "news.example");
+        same("https://[2001:db8::7]", "2001:db8::7");
         same("https://news.example/go?to=https://shop.example/b", "news.example");
         same("xhttps://news.example/", null);   // the end of another word is no address
+        if (OpenNodes.EMPTY.details("", "www.news.example", "").cover("www.news.example").past("www.news.example"))
+            throw new AssertionError("cover must override exact www direct entry");
+        if (OpenNodes.EMPTY.details("", "news.example", "").cover("www.news.example").past("www.news.example"))
+            throw new AssertionError("cover must override bare direct entry for www host");
+        if (!OpenNodes.EMPTY.details("", "www.news.example\nother.example", "").cover("www.news.example").past("other.example"))
+            throw new AssertionError("cover must keep other direct entries");
         if (Incoming.of("https://news.example/story") != Incoming.SUBSCRIPTION) throw new AssertionError("So the page asks what it is");
         System.out.println("Shared addresses OK");
     }

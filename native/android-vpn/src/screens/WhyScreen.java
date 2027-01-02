@@ -366,6 +366,7 @@ public final class WhyScreen extends Screen {
 
     /** Whether the bank, payment or seller account behind this name goes past every server of a stranger, as the person has allowed. */
     static boolean spared(MainActivity app, String host) {
+        if (!Model.others(app) || Model.ownServers(app) > 0) return false;
         OpenNodes state = app.state();
         return !Passing.covers(state.sites, host) && Passing.covers(PassingStore.sites(app, state), host);
     }
@@ -375,7 +376,7 @@ public final class WhyScreen extends Screen {
         if (!app.readable()) return;
         OpenNodes state = app.state();
         if (state.past(host) || !state.everything && !OpenNodes.literal(host) && !Passing.covers(state.sites, host)) {
-            try { if (!app.save(state.details(String.join("\n", state.sites) + "\n" + host.replaceFirst("^www\\.", ""), state.outside))) return; }
+            try { if (!app.save(state.cover(host))) return; }
             catch (OpenNodes.Failure invalid) { return; }
         }
         app.home("", Ui.IDLE);
@@ -394,8 +395,7 @@ public final class WhyScreen extends Screen {
     private void through(boolean connected) {
         OpenNodes state = app.state(), next = state;
         if (!covered(state, site.host)) {
-            String host = site.host.replaceFirst("^www\\.", "");
-            try { next = state.details(String.join("\n", state.sites) + "\n" + host, state.outside); }
+            try { next = state.cover(site.host); }
             catch (OpenNodes.Failure invalid) { return; }
         }
         if (connected && next.mode == OpenNodes.Mode.ALONE) next = next.choose(OpenNodes.Mode.AUTO, null);

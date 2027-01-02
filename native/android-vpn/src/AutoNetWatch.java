@@ -327,7 +327,9 @@ public final class AutoNetWatch {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return;
         boolean quiet = DiscreetStore.disguised(context); // the name of the app and the word VPN stay away from the notice
-        manager.createNotificationChannel(new NotificationChannel(CHANNEL, Lang.t(quiet ? "discreet_channel" : "autonet_channel"), NotificationManager.IMPORTANCE_HIGH));
+        NotificationChannel channel = new NotificationChannel(CHANNEL, Lang.t(quiet ? "discreet_channel" : "autonet_channel"), NotificationManager.IMPORTANCE_HIGH);
+        if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        manager.createNotificationChannel(channel);
         String title = quiet ? DiscreetStore.appLabel(context) : Lang.t(kind == AutoNet.NetKind.MOBILE ? "autonet_note_title_mobile" : "autonet_note_title_wifi");
         String body = Lang.t(quiet ? "discreet_note_off" : directStart ? "autonet_note_blocked" : "autonet_note_open");
         PendingIntent openApp = PendingIntent.getActivity(context, REQ_OPEN,

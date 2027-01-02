@@ -21,7 +21,7 @@ Android TV, Google TV (Android 8+) va Fire TV’da (Fire OS 7+) **Workbench VPN*
 2. APK faylini (`android-arm64.apk`, rad etsa `android-armv7.apk`) [yuklab olish sahifasidan](https://proxyworkbench.com/download.uz.html) televizor brauzeri yoki Downloader orqali, USB fleshka yordamida yoki Android telefondan **Wi-Fi orqali ulashish** orqali televizorga o‘tkazing ([batafsil](android-tv.uz.md)).
 3. Dasturchi parametrlarini oching (Build/device name ustida OK ni 7 marta bosing) va brauzer, Downloader yoki fayl menejeriga noma’lum ilovalarni o‘rnatishga ruxsat bering.
 4. **Workbench VPN**ni o‘rnating va oching. Fokus **Ulanish** tugmasida turadi: **OK** tugmasini bosing, **Tushundim, ulanish** yoki **Begonalar serverlarisiz**ni tanlang va Android’ning VPN so‘rovini tasdiqlang.
-5. Shundan keyin noma’lum ilovalar ruxsatini o‘chiring. Qayta yoqqandan keyin doimiy VPN ishlashini istasangiz **Yana → Avtomatik yoqish**dan foydalaning.
+5. Shundan keyin noma’lum ilovalar ruxsatini o‘chiring. Televizor qayta yoqilganda VPN avtomatik ishlashini istasangiz **Yana → Avtomatik yoqish**dan foydalaning.
 
 Bepul serverlarni begonalar yuritadi va ular video paytida uzilib qolishi mumkin: ular orqali muhim hisoblarga kirmang ([Bu qanchalik xavfsiz?](is-it-safe.uz.md)). Har kungi barqaror tomosha uchun [o‘z serveringiz](own-server.uz.md) yaxshiroq ishlaydi.
 

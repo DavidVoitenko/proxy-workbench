@@ -11,10 +11,10 @@ order: 24.5
 
 [English](prices-across-countries.md)
 
-Quiere ver cuánto cuesta una aplicación, una suscripción o un dispositivo en otros países sin configurar una VPN solo para consultar precios públicos. Muchos servicios muestran sus tiendas regionales o reglas de precios en abierto.
+Quiere ver cuánto cuesta una aplicación, una suscripción o un dispositivo en otros países sin configurar una VPN solo para consultar precios públicos. Muchos servicios publican abiertamente sus tiendas regionales o reglas de precios.
 
-1. Abra una ventana privada (de incógnito) en el navegador para que su cuenta iniciada y las cookies no fijen las páginas a su país de facturación.
-2. Consulte las páginas oficiales que abren sin VPN:
+1. Abra una ventana privada (de incógnito) en el navegador para que la sesión iniciada y las cookies no limiten las páginas a su país de facturación.
+2. Consulte las páginas oficiales que se abren sin VPN:
    - **Apple**: [Elige tu país o región](https://www.apple.com/choose-country-region/) y [reglas de región de la cuenta de Apple](https://support.apple.com/en-us/102400).
    - **Spotify**: [Selecciona tu país o región](https://www.spotify.com/select-your-country-region/) y [configuración de país o región](https://support.spotify.com/us/article/country-region-settings/).
    - **Netflix**: [Planes y precios](https://help.netflix.com/en/node/24926) (use el selector de país al pie de la página de ayuda).
@@ -27,7 +27,7 @@ Quiere ver cuánto cuesta una aplicación, una suscripción o un dispositivo en 
 ## Si no ha funcionado
 
 - **La página vuelve a redirigir siempre a su país.** Borre las cookies o ábrala en una ventana privada sin iniciar sesión.
-- **Una página desde varios países no muestra precio.** Lee el HTML inicial sin ejecutar scripts; abra la página en un navegador o consulte [region-run](../proxies/region-report.md).
+- **Una página desde varios países no muestra ningún precio.** Lee el HTML inicial sin ejecutar scripts; abra la página en un navegador o consulte [region-run](../proxies/region-report.md).
 - **Una tienda rechaza el pago al precio de otro país.** Ver un precio público no significa que pueda comprar allí; respete las normas de región y pago de la propia tienda.
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

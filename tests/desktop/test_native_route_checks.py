@@ -815,6 +815,43 @@ class SSHSession(unittest.TestCase):
             self.assertIn(f'\nPidFile {self.home}/sshd.pid\nUsePAM {pam}\n', text)
         self.assertEqual(tun.alias_commands(tun.NODE_IP, 'linux')[1], ['/sbin/ip', 'address', 'del', tun.NODE_IP + '/32', 'dev', 'lo'])
 
+    def test_unix_server_stop_command_handles_spaces_and_dead_pid(self):
+        spaced = self.home / 'dir with spaces'
+        spaced.mkdir()
+        machine = Mock()
+        with patch.object(unix_ssh, 'wait'), patch.object(unix_ssh.sys, 'platform', 'darwin'):
+            home = unix_ssh.start_server(machine, spaced, 'runner', 'ssh-ed25519 AAA', 'priv')
+        (home / 'sshd.pid').write_text('999999\n', encoding='ascii')
+        undo = machine.change.call_args.args[2][0]
+        done = subprocess.run(undo, capture_output=True, text=True, timeout=10)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_unix_run_restores_previous_ssl_cert_file_on_error(self):
+        with patch.dict(os.environ, {'SSL_CERT_FILE': '/previous/ca.pem'}), \
+                patch.object(unix_ssh, 'disposable'), \
+                patch.object(unix_ssh.os, 'getuid', return_value=1000), \
+                patch.object(unix_ssh.os, 'access', return_value=True), \
+                patch.object(unix_ssh.os, 'chdir'), \
+                patch.object(unix_ssh, 'Machine') as machine, \
+                patch.object(unix_ssh, 'add_alias'), \
+                patch.object(unix_ssh, 'Authority') as authority, \
+                patch.object(unix_ssh, 'key_pair', return_value=('priv', 'pub')), \
+                patch.object(unix_ssh, 'start_server', side_effect=RuntimeError('boom')):
+            machine.return_value.__enter__.return_value = Mock()
+            authority.return_value.root = Path('/new/ca.pem')
+            with self.assertRaisesRegex(RuntimeError, 'boom'):
+                unix_ssh.run()
+            self.assertEqual(os.environ.get('SSL_CERT_FILE'), '/previous/ca.pem')
+
+    def test_safari_pictures_requires_out_or_webp(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('safari_pictures', tun.ROOT / 'packaging/safari_pictures.py')
+        safari = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(safari)
+        with patch('sys.stderr', io.StringIO()), self.assertRaises(SystemExit) as caught:
+            safari.main([])
+        self.assertEqual(caught.exception.code, 2)
+
     def test_each_accepted_mistake_has_its_own_code(self):
         for mistake, code in (('password', 'wrong_password_accepted'), ('name', 'other_name_accepted'),
                               ('port', 'other_port_accepted')):

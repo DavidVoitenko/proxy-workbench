@@ -41,7 +41,7 @@ Abra a App Store e instale as atualizações de [Hiddify](https://apps.apple.com
 2. Toque no “i” ao lado do app, toque em **Apagar VPN** e confirme.
 3. Abra o app de novo, toque em conectar, depois em **Permitir** e digite o código do iPhone.
 
-Se você usa um perfil IKEv2, saiba que a partir do iOS 26 a Apple removeu cifras antigas (DES, 3DES, SHA-1 e grupos de chaves fracos). Você precisa de um perfil moderno com AES-256-GCM e SHA2-256.
+Se você usa um perfil IKEv2, saiba que a partir do iOS 26 a Apple removeu métodos de criptografia antigos (DES, 3DES, SHA-1 e grupos de chaves fracos). Você precisa de um perfil moderno com AES-256-GCM e SHA2-256.
 
 ## 6. Tente um segundo app ou redefina os ajustes de rede
 

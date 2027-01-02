@@ -28,17 +28,17 @@ Hər iki seçim Proxy Workbench-də artıq mövcuddur və eyni Wi-Fi şəbəkəs
 3. **Download the setting** və **Allow** düymələrinə toxunun.
 4. 8 dəqiqə ərzində **Settings → Profile Downloaded** bölməsini açın və **Install** düyməsinə toxunun ([Apple](https://support.apple.com/102400)).
 
-Profili sonra silmək üçün **Settings → General → VPN & Device Management** bölməsini açın və **Remove Profile** düyməsinə toxunun ([Apple](https://support.apple.com/guide/personal-safety/ips327569a75/web)). Saytda hələlik kompüter düyməsi və ya birbaşa `.mobileconfig` yükləməsi yoxdur: indi yalnız terminaldan işləyir. Ətraflı: [Telefonları kompüterdən qoşun](../phone/phones-from-the-computer.md#encrypt-dns-requests-on-my-iphone).
+Profili sonra silmək üçün **Settings → General → VPN & Device Management** bölməsini açın və **Remove Profile** düyməsinə toxunun ([Apple](https://support.apple.com/guide/personal-safety/ips327569a75/web)). Kompüter tətbiqində düymə və ya saytda birbaşa `.mobileconfig` yükləməsi hələlik yoxdur: indi yalnız terminaldan işləyir. Ətraflı: [Telefonları kompüterdən qoşun](../phone/phones-from-the-computer.md#encrypt-dns-requests-on-my-iphone).
 
 ## Wi-Fi-də bir sətirlik proxy
 
 Bu, iPhone-a heç bir tətbiq quraşdırmadan Safari-ni və əksər iPhone tətbiqlərini kompüterinizdəki Proxy Workbench bağlantısından keçirir ([Apple](https://support.apple.com/guide/iphone/iphd1cf4268/ios)).
 
-1. Kompüterdə **Internet** (İnternet) bölməsini açın, **Connect** (Qoşul) düyməsinə basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
-2. **All ways and settings** (Bütün üsullar və ayarlar) **→ Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoşun) **→ iPhone → Without apps, over this Wi-Fi** (Tətbiqsiz, bu Wi-Fi ilə) basın. (Terminal: `proxy-workbench unblock share --wifi`.)
-3. iPhone-da QR kodu skan edin və **Copy the address** düyməsinə toxunun.
+1. Kompüterdə **İnternet** bölməsini açın, **Qoşul** düyməsinə basın və **Qoşuldunuz** yazısını gözləyin.
+2. **Bütün üsullar və ayarlar → Telefon, televizor, konsol və ya yönləndirici qoş → iPhone → Tətbiqsiz, bu Wi-Fi ilə** yolunu seçin. (Terminal: `proxy-workbench unblock share --wifi`.)
+3. iPhone-da QR kodu skan edin və **Ünvanı kopyalayın** düyməsinə toxunun.
 4. **Settings → Wi-Fi** bölməsini açın, şəbəkənizin yanındakı “i” işarəsinə toxunun, aşağıda **Configure Proxy** bəndini açın, **Automatic** seçin, ünvanı **URL** sahəsinə yapışdırın və **Save** düyməsinə toxunun.
-5. Telefon səhifəsinə qayıdın və **Check** düyməsinə toxunun.
+5. Telefon səhifəsinə qayıdın və **Yoxla** düyməsinə toxunun.
 
 **Məhdudiyyətlər:** yalnız kompüter eyni Wi-Fi şəbəkəsində açıq qaldığı müddətdə işləyir (yaxınlıqda kompüter olmadan uzaqdan bir sətirlik proxy yoxdur). Zənglər, oyunlar, poçt və bəzi messencerlər kompüterdən yan keçir. Bitirəndə **Configure Proxy** bəndini yenidən **Off** vəziyyətinə gətirin, əks halda kompüter söndürüləndə saytlar açılmayacaq. Ətraflı: [iPhone-u qoşun: üç üsul](phone-iphone.az.md#2-tətbiqsiz-bu-wi-fi-üzərindən).
 

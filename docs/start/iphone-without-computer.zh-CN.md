@@ -11,7 +11,7 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-我们在 App Store 没有自己的应用。请在免费应用 sing-box 中添加我们的配置，或使用系统自带的 VPN。第三方服务器由他人运营，我们不对这些服务器负责。
+我们在 App Store 没有自己的应用。请安装免费应用 sing-box 并添加我们的配置，或使用系统自带的 VPN。公共服务器由他人运营，我们不对这些服务器负责。
 
 [sing-box · 可自定义的配置](iphone-auto-switch.zh-CN.md) · [无需安装应用或使用 App Store](iphone-built-in-vpn.zh-CN.md) · [将 Proxy Workbench 添加到主屏幕](iphone-home-screen.zh-CN.md)
 
@@ -19,15 +19,15 @@ order: 14
 
 在 Safari 中打开 [iPhone VPN 页面](https://proxyworkbench.com/iphone.zh-CN.html)。
 
-1. 轻点“**从 App Store 安装 sing-box**”。如果已经安装，请继续下一步。
-2. 保留“**所有国家和地区**”，或轻点“**选择国家或地区**”。轻点“**添加到 sing-box**”，再轻点“**打开**”，确认导入。在 sing-box 中轻点“**导入**”，再轻点“**创建**”。
-3. 首次使用时，在 sing-box 中轻点“**安装网络扩展**”，再轻点“**允许**”，并输入 iPhone 密码。选择新配置，轻点 ▶︎。回到设置页面，轻点“**检查 VPN**”。
+1. 点按 **从 App Store 安装 sing-box**。如果已经安装，请继续下一步。
+2. 保留 **所有国家和地区**，或点按 **选择国家或地区**。点按 **添加到 sing-box**，再点按 **打开**，确认导入。在 sing-box 中点按 **导入**，再点按 **创建**。
+3. 首次使用时，在 sing-box 中点按 **安装网络扩展**，再点按 **允许**，并输入 iPhone 密码。选择新配置，点按 ▶︎。回到设置页面，点按 **检查 VPN**。
 
-在 sing-box 中关闭 VPN 即可断开连接。如果又自动连上了，请在 VPN 设置中关闭按需连接。
+在 sing-box 中关闭 VPN 即可断开连接。如果又自动连上了，请在 VPN 设置中关闭 **按需连接**。
 
 [您的 iPhone：一个适合您的方法](iphone.zh-CN.md) · [平板电脑 VPN：Android 和 iPad](tablet.zh-CN.md)
 
-这些服务器由陌生人运行，他们能看到您访问了哪些网站。请不要通过它们输入密码或打开银行网站。
+这些服务器由陌生人运营，他们能看到您访问了哪些网站。请不要通过它们输入密码或打开银行网站。
 
 ## 使用 Hiddify 设置
 
@@ -57,12 +57,12 @@ order: 14
 ## 如果没有成功
 
 - **服务器页面上的 Hiddify 链接没有任何反应。** 点按同一行的 **复制链接**。然后在 Hiddify 中点按右上角的 **+**，再点按 **剪贴板**（Clipboard）。如果 iPhone 询问是否允许粘贴，请允许。
-- **应用提示添加配置文件失败。** 在服务器页面上 **复制链接** 旁边有一个 **镜像** 链接，里面是同一份列表的另一个地址。长按该链接，复制后改为添加到应用中。
+- **应用提示添加配置文件失败。** 在服务器页面上 **复制链接** 旁边有一个 **镜像** 链接，里面是同一份列表的另一个地址。长按该链接并复制，然后改为将其添加到应用中。
 - **一直显示正在连接，或者之前能用但现在不能用了。** 列表中的免费服务器可能已失效，请获取新列表。在 Hiddify 中，点按配置卡片上带两个箭头的按钮。在 Karing 中，打开 **我的配置**（My Profiles），点按带箭头的云朵图标。还是不行？复制另一个国家或地区的链接，用同样的方法添加。在 Karing 中，请在 **备注**（Remark）里填写另一个名称。
 - **已经连接，但某个网站打不开。** 请手动换一台服务器。在 Hiddify 中，点按大按钮下方的服务器卡片。在 Karing 中，点按最底部显示服务器的那一行。
 - **您的 App Store 中既没有 Hiddify 也没有 Karing。** 应用是否上架取决于您的 Apple 账号所在的国家或地区。如果您能用电脑，可以试试[通过电脑的三种方法](phone-iphone.zh-CN.md)，其中包含完全不用应用的方法。
 - **应用要求付费。** Hiddify Proxy & VPN 和 Karing 都是免费的。请在 App Store 中核对开发者名称（Hiddify 为 Holistic Resilience，Karing 为 Supernova Nebula LLC）：商店里有仿冒应用。
 
-另请参阅：[五款免费应用对比表](iphone-apps.zh-CN.md) · [较旧的 iPhone 指南](iphone-old.zh-CN.md) · [iOS 更新后无法使用的排查](iphone-after-update.zh-CN.md)。
+另请参阅：[自动切换服务器的 VPN 配置](iphone-auto-switch.zh-CN.md) · [五款免费应用对比表](iphone-apps.zh-CN.md) · [较旧的 iPhone 指南](iphone-old.zh-CN.md) · [iOS 更新后无法使用的排查](iphone-after-update.zh-CN.md)。
 
 遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

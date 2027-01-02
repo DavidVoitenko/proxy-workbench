@@ -11,7 +11,7 @@ order: 67
 
 [English](free-vpn-for-games.md)
 
-Windows、macOS、Linux、Android でゲームや対戦サーバーがブロックされているとき、Proxy Workbench は無料でアカウント登録なしに開く手助けができます。VPN で Ping が下がることはほとんどなく、主にネットワーク側でゲームやサーバーが制限されている場合に役立ちます。
+Windows、macOS、Linux、Android でゲームや対戦サーバーがブロックされているとき、Proxy Workbench はアカウント登録不要・無料で開くのに役立ちます。VPN で Ping が下がることはほとんどなく、主にネットワーク側でゲームやサーバーが制限されている場合に役立ちます。
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.ja.html">Proxy Workbench をダウンロード</a></p>
 
@@ -31,7 +31,7 @@ Windows、macOS、Linux、Android でゲームや対戦サーバーがブロッ�
 
 ## VPN を使うとゲームアカウントが制限されますか？
 
-一部のゲームでは制限の回避を禁止していたり、共有 VPN アドレスからの頻繁な IP・地域変更を検出したりすることがあります。先にゲームの規約を確認し、マッチ中の国変更を避け、自己責任で利用してください。
+一部のゲームでは制限の回避を禁止していたり、共有 VPN アドレスによる頻繁な IP・地域変更を問題とみなしたりすることがあります。先にゲームの規約を確認し、マッチ中の国変更を避け、自己責任で利用してください。
 
 ## PlayStation、Xbox、Nintendo Switch を接続するには？
 
@@ -39,9 +39,9 @@ Windows、macOS、Linux、Android でゲームや対戦サーバーがブロッ�
 
 ## うまくいかないとき
 
-- <b>「ここでは通話やゲームが動かない場合があります」。</b> そのサーバーは UDP を安定して通しません。<b>ゲーム向けサーバーを探す</b>（Android）をタップするか、別の近い国を選んでください。
+- <b>「ここでは通話やゲームが動かない場合があります。」</b> そのサーバーは UDP を安定して通しません。<b>ゲーム向けサーバーを探す</b>（Android）をタップするか、別の近い国を選んでください。
 - <b>「オン（サーバーなし）」と表示される。</b> <b>国</b>で国を選ぶか、<b>常に自分のアドレスを隠す</b>にチェックを入れて、サーバーなしの方法をスキップしてください。
 - <b>長いマッチの途中で切れる。</b> 無料の公開サーバーは入れ替わりが多いため、ランク戦など安定重視なら[自分のサーバー](own-server.ja.md)のほうが向いています。
 - <b>ブロックされていないゲームで遅延が大きい。</b> <b>切断</b>を押し、裏で動いているダウンロードを止めてください。
 
-うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。
+うまくいかない場合は、AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

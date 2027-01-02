@@ -32,7 +32,7 @@ Prima [trova dei proxy gratuiti](find-free-proxies.it.md) o [verifica il tuo ele
 
 ## Quando ti serve di più
 
-- **Avviare verifiche e leggere i risultati da un programma.** Attiva **Modalità avanzata** in alto, apri **Chiavi API** e premi **Emetti la prima chiave**. Il segreto viene mostrato una volta sola. Poi segui la [guida all’API](../automation/api.md) (in inglese).
+- **Avviare verifiche e leggere i risultati da un programma.** Attiva **Modalità avanzata** in alto, apri **Chiavi** e premi **Emetti la prima chiave**. Il segreto viene mostrato una volta sola. Poi segui la [guida all’API](../automation/api.md) (in inglese).
 - **Un agente IA.** Un server MCP locale gli dice quanti proxy funzionano e a che punto è una verifica. Può solo leggere, finché non gli permetti altro. [Guida a MCP](../automation/mcp-status.md) (in inglese)
 - **n8n.** Sul tuo server n8n installa il nodo della community `n8n-nodes-proxy-workbench`. [Guida a n8n](../automation/n8n.md) (in inglese)
 

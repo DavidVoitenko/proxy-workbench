@@ -11,11 +11,11 @@ order: 34.1
 
 [English](home-router.md)
 
-Você precisa do [seu próprio servidor](own-server.pt.md) e de um perfil de cliente separado para o roteador. Não use o mesmo cliente WireGuard no celular ao mesmo tempo. Deixe listas públicas grátis fora do roteador. O comando lê um arquivo local e não tem como confirmar quem é o dono do servidor.
+Você precisa do [seu próprio servidor](own-server.pt.md) e de um perfil de cliente separado para o roteador. Não use o mesmo cliente WireGuard no celular ao mesmo tempo. Não coloque listas públicas grátis no roteador. O comando lê um arquivo local e não tem como confirmar quem é o dono do servidor.
 
 ## Preparar o arquivo
 
-1. **Salve antes um backup no computador.** Anote o DNS, as rotas, as regras de dispositivos e os ajustes de VPN atuais. Mantenha o computador ligado ao roteador por cabo durante o teste. Use um nome novo para o perfil.
+1. **Primeiro, salve um backup no computador.** Anote o DNS, as rotas, as regras de aparelhos e os ajustes de VPN atuais. Mantenha o computador ligado ao roteador por cabo durante o teste. Use um nome novo para o perfil.
 2. No Linux ou macOS com o Proxy Workbench instalado, salve o seu perfil pessoal como `input.conf` em uma pasta local privada. O limite é 16 KiB. Use um arquivo comum e deixe a chave fora da linha de comando.
 3. Escolha um nome na primeira coluna abaixo. Para Keenetic, por exemplo, execute
 
@@ -28,7 +28,7 @@ Você precisa do [seu próprio servidor](own-server.pt.md) e de um perfil de cli
 
 O WireGuard precisa de um arquivo de cliente padrão com uma interface, um peer, um endereço IPv4 e `AllowedIPs = 0.0.0.0/0`. Se você incluir um endereço IPv6, adicione `::/0` junto. Um perfil só IPv4 também pode listar `::/0` para evitar que o tráfego IPv6 passe fora do túnel. Scripts, domínios de busca, AmneziaWG e rotas sobrepostas são recusados. O programa grava um `home.conf` limpo e o analisa de novo. Confira se o seu modelo aceita IPv6, DNS e campos extras antes de importar.
 
-VLESS é para `openwrt` com [OpenClash](https://github.com/vernesong/OpenClash) e um núcleo Mihomo compatível. Salve um único link VLESS com verificação de certificado TLS ou Reality no arquivo de entrada. O comando gera `home.yaml`. No OpenClash, use **Config Manage → Upload**. Confira as regras de rotas e de DNS antes de ativar. Esse é um pacote separado para OpenWrt. Nenhum outro item da tabela aceita VLESS neste comando.
+VLESS é para `openwrt` com [OpenClash](https://github.com/vernesong/OpenClash) e um núcleo Mihomo compatível. Salve um único link VLESS com verificação de certificado TLS ou Reality no arquivo de entrada. O comando gera `home.yaml`. No OpenClash, use **Config Manage → Upload**. Confira os ajustes de rotas e de DNS antes de ativar. Esse é um pacote separado para OpenWrt. Nenhum outro item da tabela aceita VLESS neste comando.
 
 ## Onde importar o WireGuard
 
@@ -47,6 +47,6 @@ Siga o guia do fabricante do seu modelo. Se o cliente citado ou a opção de imp
 
 Antes de ativar, confira DNS, IPv6 e a opção de bloquear o tráfego quando o túnel cair. Sem isso, o roteador pode mandar dados direto. Se puder, comece com um único aparelho. [Verifique o endereço dele](check-connection.pt.md) e confirme que uma página nova para de carregar quando você desliga o servidor VPN.
 
-Para desfazer, remova a nova regra do aparelho, desative e exclua o novo perfil e restaure as rotas, o firewall e o DNS originais. No OpenWrt, `ifdown pwhome` para apenas a interface criada com esse nome. No OpenClash, pare o serviço e restaure o arquivo e o modo anteriores. No MikroTik, confira o nome da interface antes de desativar. Restaurar o backup completo também desfaz mudanças mais recentes e reinicia o roteador. Leia primeiro os passos separados em `steps.txt`.
+Para desfazer, remova a nova regra do aparelho, desative e exclua o novo perfil e restaure as rotas, o firewall e o DNS originais. No OpenWrt, `ifdown pwhome` desliga apenas a interface criada com esse nome. No OpenClash, pare o serviço e restaure o arquivo e o modo anteriores. No MikroTik, confira o nome da interface antes de desativar. Restaurar o backup completo também desfaz mudanças mais recentes e reinicia o roteador. Leia primeiro os passos separados em `steps.txt`.
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

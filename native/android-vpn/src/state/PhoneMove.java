@@ -249,7 +249,9 @@ public final class PhoneMove {
             Map<Passing.Who, Passing.Answer> answers = new java.util.EnumMap<>(Passing.Who.class);
             answers.putAll(passing);
             this.passing = Collections.unmodifiableMap(answers);
-            this.away = Collections.unmodifiableList(new ArrayList<>(Away.chosen(Away.chosen(Away.read(String.join(",", away)), country), shieldFirst)));
+            Set<String> avoided = Away.chosen(Away.read(String.join(",", away)), country);
+            if (!"ONE".equals(shieldLevel)) avoided = Away.chosen(avoided, shieldFirst);
+            this.away = Collections.unmodifiableList(new ArrayList<>(avoided));
         }
 
         /** The strong choices of this phone. An exception among the answers belongs to them. */

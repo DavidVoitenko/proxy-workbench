@@ -67,6 +67,7 @@ public final class LocalPageTest {
             }
         }
         text(loop);
+        devices(loop);
         System.out.println("Local file access checks OK");
     }
 
@@ -76,6 +77,24 @@ public final class LocalPageTest {
             peer.getOutputStream().write((head + " HTTP/1.1\r\nHost: " + url.getAuthority() + "\r\nContent-Length: " + body.length() + "\r\n\r\n" + body)
                 .getBytes(StandardCharsets.US_ASCII));
             return new String(peer.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    /** The page of a phone for a TV box: first the package that was chosen, then the one of the phone itself, each with its device. */
+    private static void devices(InetAddress loop) throws Exception {
+        org.proxyworkbench.vpn.state.Texts.use("en");
+        byte[] box = "for the box".getBytes(StandardCharsets.US_ASCII), phone = "for a phone".getBytes(StandardCharsets.US_ASCII);
+        java.util.List<LocalPage.Item> items = java.util.Arrays.asList(
+            new LocalPage.Item("workbench-vpn-4.8.0-android-armv7.apk", LocalPage.APK, box.length, () -> new ByteArrayInputStream(box), 120L << 20),
+            new LocalPage.Item("workbench-vpn-4.8.0-android-arm64.apk", LocalPage.APK, phone.length, () -> new ByteArrayInputStream(phone)));
+        try (LocalPage page = new LocalPage(loop, items, 60_000, new SecureRandom(), () -> { })) {
+            URI url = URI.create(page.url());
+            String text = ask(loop, url, "GET " + url.getPath(), "");
+            int first = text.indexOf("1. <b>A TV, a TV box or an old phone</b>"), second = text.indexOf("2. <b>A phone or tablet</b>");
+            if (first < 0 || second < first || text.contains("ARM64") || text.indexOf("about 120 MB") < first || text.indexOf("about 120 MB") > second
+                    || text.indexOf("only if Android says") < second) throw new AssertionError("The page: " + text);
+            String file = ask(loop, url, "GET " + url.getPath() + "workbench-vpn-4.8.0-android-armv7.apk", "");
+            if (!file.startsWith("HTTP/1.1 200 ") || !file.endsWith("for the box")) throw new AssertionError("The file: " + file);
         }
     }
 

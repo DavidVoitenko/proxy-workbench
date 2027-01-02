@@ -238,6 +238,7 @@ def check():
         require(doh is not None, 'no DoH resolver works from this machine')
         options = (dict(creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP) if WINDOWS
                    else dict(start_new_session=True))
+        beat()
         guard = subprocess.Popen([sys.executable, __file__, '--rescue', str(saved)], stdin=subprocess.DEVNULL,
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **options)
         time.sleep(1)
@@ -269,11 +270,16 @@ def check():
             unblock()
             require(resolves(), 'the original DNS does not answer after the check')
         finally:
-            if guard.poll() is not None:
-                print(LATE, file=sys.stderr)
-            rescue(before)
-            guard.kill()
-            ALIVE.clear()
+            try:
+                late = guard.poll() is not None
+                with contextlib.suppress(OSError, subprocess.SubprocessError):
+                    guard.kill()
+                    guard.wait(15)
+                if late:
+                    print(LATE, file=sys.stderr)
+                rescue(before)
+            finally:
+                ALIVE.clear()
     return results
 
 

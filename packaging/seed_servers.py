@@ -27,18 +27,22 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from proxy_workbench.unblock.nodes import public_nodes, reliable, seed  # noqa: E402
+from proxy_workbench.unblock.nodes import hosting, public_nodes, reliable, seed  # noqa: E402
 from proxy_workbench.unblock.nodes.model import MAX_NODES, Node         # noqa: E402
 from proxy_workbench.unblock.service.countries import from_title  # noqa: E402
 
 
+def _neighbour(name):
+    """Another file of this folder: this one is run as a script and loaded by tests."""
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(f'{name}.py'))
+        sys.modules[name] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sys.modules[name])
+    return sys.modules[name]
+
+
 def _left_out():
-    """The neighbour `left_out.py`: this file is run as a script and loaded by tests."""
-    if 'left_out' not in sys.modules:
-        spec = importlib.util.spec_from_file_location('left_out', Path(__file__).with_name('left_out.py'))
-        sys.modules['left_out'] = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(sys.modules['left_out'])
-    return sys.modules['left_out']
+    return _neighbour('left_out')
 
 
 def _days_seen():
@@ -117,8 +121,8 @@ async def _collect(fetch=None):
     return found
 
 
-def build(found, *, alive=None, today=None, shortlist=None):
-    """The document out of {list: servers}. `alive` keeps those that answer."""
+def build(found, *, alive=None, today=None, shortlist=None, network_of=lambda node: 0):
+    """The document out of {list: servers}. `alive` keeps those that answer, `network_of` knows whose network they stand in."""
     # What comes with the application is chosen by us, so each of these servers has to prove its certificate.
     found = {name: [node for node in nodes if seed.checks_tls(node)]
              for name, nodes in found.items() if name in LISTS}
@@ -142,7 +146,8 @@ def build(found, *, alive=None, today=None, shortlist=None):
 
     def row(node, for_limits):
         country = from_title(node.name)
-        return dict(name=f'{country} · {node.server}' if country else node.server, options=node.options,
+        name = f'{country} · {node.server}' if country else node.server
+        return dict(name=hosting.titled(name, network_of(node)), options=node.options,
                     **(dict(limited=True) if for_limits else {}))
     lists = [dict(id=item.id, homepage=item.homepage, license='MIT', copyright=LISTS[item.id])
              for item in public_nodes.catalog() if found.get(item.id)]
@@ -172,6 +177,7 @@ def main(argv=None):
     parser.add_argument('--days', type=int, default=3)
     parser.add_argument('--least', type=int, default=40, help='with fewer servers the old file stays')
     parser.add_argument('--out', type=Path, default=seed.PATH)
+    parser.add_argument('--networks', type=Path, help='DB-IP ASN Lite, downloaded there when it is absent')
     args = parser.parse_args(argv)
     if args.age:
         body = seed.document(args.out)
@@ -192,7 +198,10 @@ def main(argv=None):
     found = {name: _left_out().keep_nodes(nodes) for name, nodes in asyncio.run(_collect()).items()}
     SEEN.update(asyncio.run(_days_seen()) if found else {})
     shortlist = asyncio.run(reliable.download(public_nodes.fetcher(max_bytes=reliable.MAX_BYTES))) if found else None
-    body = build(found, alive=(lambda nodes: _alive(nodes, 5.0)) if args.check_alive else None, shortlist=shortlist)
+    servers = _neighbour('fresh_servers')
+    numbers = servers.network_numbers(args.networks)
+    body = build(found, alive=(lambda nodes: _alive(nodes, 5.0)) if args.check_alive else None, shortlist=shortlist,
+                 network_of=lambda node: numbers(servers.dialed_address(node)))
     if len(body['nodes']) < args.least:
         print(f'Only {len(body["nodes"])} servers: the old file stays.', file=sys.stderr)
         return 1

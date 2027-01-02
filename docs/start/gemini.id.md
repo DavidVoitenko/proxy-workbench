@@ -15,7 +15,7 @@ Google Gemini mengatakan tidak didukung di negara Anda atau menolak terbuka mesk
 
 ## Yang perlu diperiksa langkah demi langkah
 
-1. Di komputer, buka **All ways and settings** (Semua cara dan setelan), lalu **For AI services: ChatGPT, Claude, Gemini** (Untuk layanan AI: ChatGPT, Claude, Gemini), centang Gemini, lalu tekan **Find a way and connect** (Cari cara dan hubungkan) ([ChatGPT dan layanan AI lainnya](ai-services.id.md)). Di Android, buka **Lainnya** → **Untuk layanan AI**, lalu pilih Gemini.
+1. Di komputer, buka **Semua cara dan setelan**, lalu **Untuk layanan AI: ChatGPT, Claude, Gemini**, centang Gemini, lalu tekan **Cari cara dan hubungkan** ([ChatGPT dan layanan AI lainnya](ai-services.id.md)). Di Android, buka **Lainnya** → **Untuk layanan AI**, lalu pilih Gemini.
 2. Periksa negara yang dilihat situs di [halaman pemeriksaan koneksi](https://proxyworkbench.com/vpn-check.id.html), lalu bandingkan dengan daftar [negara yang mendukung Gemini](https://support.google.com/gemini/answer/13594961) dari Google.
 3. Buka `gemini.google.com` di jendela pribadi baru untuk menguji tanpa cookie yang tersimpan.
 4. Periksa negara akun Google, syarat usia, dan profil pembayaran Anda. Google memeriksa afiliasi akun serta aturan kerja, sekolah, atau Family Link, bukan hanya alamat IP Anda. Jika Anda sudah pindah permanen dan negara yang tercantum salah, tinjau [formulir asosiasi negara Google](https://policies.google.com/country-association-form).
@@ -25,7 +25,7 @@ Server publik gratis sering diblokir Google atau ditandai untuk verifikasi. Jang
 
 ## Jika tidak berhasil
 
-- Server ditolak. Coba **Another server** (Server lain) atau pilih negara lain di **For AI services** (Untuk layanan AI).
+- Server ditolak. Coba **Server lain** atau pilih negara lain di **Untuk layanan AI**.
 - Akun kerja, sekolah, atau yang dikelola. Administrator dapat menonaktifkan Gemini tanpa memandang lokasi atau VPN Anda.
 - Google meminta Anda membuktikan bahwa Anda manusia. Selesaikan pemeriksaan itu sendiri di browser. Proxy Workbench tidak pernah menyelesaikannya untuk Anda.
 

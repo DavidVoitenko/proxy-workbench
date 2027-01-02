@@ -302,7 +302,7 @@ class PostRoutesMixin:
             self.respond(400, dict(error=message))
         except DataBusy as exc:
             # A schedule or a finishing check holds the folder for a moment.
-            self.respond(409, dict(error=str(exc)))
+            self.respond(409, dict(code='busy', error=str(exc)))
         except loaded_errors(
                 ('proxy_workbench.proxies.sources.importer', 'ImportProblem'),
                 ('proxy_workbench.web.api.keys', 'ApiKeyError'),

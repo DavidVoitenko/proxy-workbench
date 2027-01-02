@@ -15,6 +15,7 @@ public final class HowScreen extends Screen {
             p.section(page, Face.word("how_" + part));
             p.note(page, Face.word("how_" + part + "_text"));
         }
+        HelpTreeScreen.offer(p, p.group(page));
         p.quiet(page, t("risk_title"), () -> app.open(new RiskScreen()));
     }
 }

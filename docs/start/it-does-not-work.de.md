@@ -57,7 +57,7 @@ Drücken Sie die Taste zum Anhalten und dann noch einmal.<br>[Gesperrte Websites
 - **Zu Hause oder im mobilen Internet**<br>Schalten Sie den Hotspot des Handys ein, wählen Sie ihn in der WLAN-Liste des Computers und versuchen Sie es erneut.<br>[Gesperrte Websites mit einer Taste öffnen](connect.de.md)
 - **Im Hotel, Café oder am Flughafen**<br>Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung. Tippen Sie auf „Anmeldeseite öffnen“: Danach geht die Suche automatisch weiter.<br>[WLAN im Hotel, Café oder am Flughafen](hotel-wifi.de.md)
 - **Bei der Arbeit oder in der Schule**<br>Fragen Sie bei einem Arbeits- oder Schulcomputer den Administrator. Wechseln Sie auf Ihrem eigenen Gerät zum mobilen Internet.<br>[Eine Website ist im Schul- oder Universitätsnetz gesperrt](school-or-university-block.de.md)
-- **Hier öffnen sich nur wenige Webseiten**<br>In diesem Netz laden gerade nur erlaubte Webseiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Schlüssel für solche Beschränkungen.<br>[Es öffnen sich nur erlaubte Websites](allowed-sites-only.de.md)
+- **Hier öffnen sich nur wenige Websites**<br>In diesem Netz laden gerade nur erlaubte Websites. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Schlüssel für solche Beschränkungen.<br>[Es öffnen sich nur erlaubte Websites](allowed-sites-only.de.md)
 
 </details>
 
@@ -160,7 +160,7 @@ Lesen Sie, [wie Sie sie sicher öffnen](../program/download-warnings.md#if-your-
 - **Zu Hause oder im mobilen Internet**<br>Anderes Netz wählen<br>[Gesperrte Websites auf einem Android-Handy öffnen](phone-android.de.md)
 - **Im Hotel, Café oder am Flughafen**<br>Dieses Netzwerk möchte, dass Sie sich zuerst auf seiner eigenen Seite anmelden. Danach beginnt die Suche automatisch.<br>[WLAN im Hotel, Café oder am Flughafen](hotel-wifi.de.md)
 - **Bei der Arbeit oder in der Schule**<br>Fragen Sie bei einem Arbeits- oder Schulcomputer den Administrator. Wechseln Sie auf Ihrem eigenen Gerät zum mobilen Internet.<br>[Eine Website ist im Schul- oder Universitätsnetz gesperrt](school-or-university-block.de.md)
-- **Hier öffnen sich nur wenige Webseiten**<br>In diesem Netz öffnen sich gerade nur erlaubte Seiten. Bei mobilen Daten kann es helfen, den Flugmodus einmal ein- und auszuschalten.<br>[Es öffnen sich nur erlaubte Websites](allowed-sites-only.de.md)
+- **Hier öffnen sich nur wenige Websites**<br>In diesem Netz öffnen sich gerade nur erlaubte Seiten. Bei mobilen Daten kann es helfen, den Flugmodus einmal ein- und auszuschalten.<br>[Es öffnen sich nur erlaubte Websites](allowed-sites-only.de.md)
 
 </details>
 
@@ -253,7 +253,7 @@ Fotografieren Sie diesen Abschnitt jetzt. Ohne Internet können Sie ihn später 
 
 1. Starten Sie Proxy Workbench und wählen Sie **Internet**. Wird angezeigt, dass die Netzwerkeinstellungen des Computers noch nicht wiederhergestellt sind? Drücken Sie **Details** und dann **Einstellungen wiederherstellen**. Steht auf der großen Taste **Trennen**, drücken Sie darauf.
 2. Die App startet nicht? Schalten Sie den Proxy manuell aus.
-   - **Windows:** Öffnen Sie **Einstellungen → Netzwerk und Internet → Proxy** und suchen Sie **Manuelle Proxyeinrichtung**. Unter Windows 11 drücken Sie die Taste neben **Proxyserver verwenden**, schalten den Schalter aus und drücken **Speichern**. Unter Windows 10 schalten Sie **Proxyserver verwenden** aus.
+   - **Windows:** Öffnen Sie **Einstellungen → Netzwerk und Internet → Proxy** und suchen Sie **Manuelle Proxyeinrichtung**. Unter Windows 11 drücken Sie die Schaltfläche neben **Proxyserver verwenden**, stellen den Schalter auf Aus und drücken **Speichern**. Unter Windows 10 schalten Sie **Proxyserver verwenden** aus.
    - **Mac:** Öffnen Sie **Systemeinstellungen → Netzwerk**, wählen Sie Ihre Verbindung und dann **Details → Proxys**. Schalten Sie **Webproxy (HTTP)** und **Sicherer Webproxy (HTTPS)** aus und drücken Sie **OK**.
 
 <a id="health"></a>

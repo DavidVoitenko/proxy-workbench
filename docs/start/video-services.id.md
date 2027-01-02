@@ -17,13 +17,11 @@ Platform streaming besar secara aktif memblokir alamat VPN dan pusat data yang d
 
 ## Di komputer
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
-
 1. Buka Proxy Workbench, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Tekan **Country** (Negara), lalu pilih negara yang Anda perlukan ([Pilih negara](choose-country.id.md)).
-3. Buka **All ways and settings** (Semua cara dan setelan) → **Set which sites must open** (Atur situs yang harus terbuka) → **Which sites must open?** (Situs mana yang harus terbuka?), ketik alamat situs (misalnya `youtube.com`), tekan **Save** (Simpan), lalu tekan **Connect** (Hubungkan).
-4. Klik **Speed and cleanliness** (Kecepatan dan kebersihan) untuk memeriksa kecepatan dan apakah alamat server ditandai sebagai proxy ([Periksa kecepatan dan alamat](check-connection.id.md)).
-5. Jika Anda memakai aplikasi video desktop bukan browser, aktifkan **Entire computer** (Seluruh komputer) ([Pilih apa yang melewati VPN](whole-computer.id.md)).
+2. Tekan **Negara**, lalu pilih negara yang Anda perlukan ([Pilih negara](choose-country.id.md)).
+3. Buka **Semua cara dan setelan** → **Atur situs yang harus terbuka** → **Situs mana yang harus terbuka?**, ketik alamat situs (misalnya `youtube.com`), tekan **Simpan**, lalu tekan **Hubungkan**.
+4. Klik **Kecepatan dan kebersihan** untuk memeriksa kecepatan dan apakah alamat server ditandai sebagai proxy ([Periksa kecepatan dan alamat](check-connection.id.md)).
+5. Jika Anda memakai aplikasi video desktop, bukan browser, aktifkan **Seluruh komputer** ([Pilih apa yang melewati VPN](whole-computer.id.md)).
 
 ## Di ponsel Android
 
@@ -32,8 +30,8 @@ Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa
 
 ## Jika tidak berhasil
 
-- Layanan menyebut Anda memakai VPN atau proxy. Server publik gratis sering dikenali. Coba **Server lain** (di komputer: **Another server**), gunakan [proxy Anda sendiri](own-proxy.id.md), atau gunakan **Everything except** (Semua kecuali) hanya jika Anda setuju membagikan alamat IP Anda ke situs tersebut dan subdomainnya.
-- Video terus buffering. Di komputer, [uji koneksi video](../vpn/network-modes.md) melalui server saat ini. Ini mengukur kecepatan dan jeda. Ini tidak bisa memeriksa akses Anda ke film tertentu.
+- Layanan menyebut Anda memakai VPN atau proxy. Server publik gratis sering dikenali. Coba **Server lain**, gunakan [proxy Anda sendiri](own-proxy.id.md), atau gunakan **Semua, kecuali** hanya jika Anda setuju membagikan alamat IP Anda ke situs tersebut dan subdomainnya.
+- Video terus buffering. Di komputer, [uji koneksi video](../vpn/network-modes.md) melalui server saat ini. Pengujian ini mengukur kecepatan dan jeda, tetapi tidak bisa memeriksa akses Anda ke film tertentu.
 - Menonton di TV atau konsol. Lihat [TV, konsol, atau router](tv-console-router.id.md).
 
 Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -18,8 +18,8 @@ Proxy Workbench ist kostenlos, Open Source und braucht weder Konto noch Bankkart
 ## So nutzen Sie es sicher fürs Studium
 
 1. Prüfen Sie zuerst die Netzwerkregeln Ihrer Schule oder Universität ([Bei der Arbeit](use-at-work.de.md), [Lehrkräfte und Bibliothekspersonal](teachers-and-libraries.de.md)).
-2. Probieren Sie für Fachzeitschriften und Arbeiten zuerst den offiziellen Zugang: Ihren Bibliotheks-Proxy, [eduroam](https://eduroam.org/), [OpenAthens](https://www.openathens.net/) oder legale Open-Access-Kopien über [Unpaywall](https://unpaywall.org/).
-3. Laden Sie Proxy Workbench auf Ihr eigenes Gerät von der [Download-Seite](https://proxyworkbench.com/download.de.html) herunter (oder laden Sie die [Browser-Erweiterung](extension.de.md), wenn Sie nur einen Browser brauchen).
+2. Probieren Sie für Fachzeitschriften und Forschungsarbeiten zuerst den offiziellen Zugang: Ihren Bibliotheks-Proxy, [eduroam](https://eduroam.org/), [OpenAthens](https://www.openathens.net/) oder legale Open-Access-Kopien über [Unpaywall](https://unpaywall.org/).
+3. Laden Sie Proxy Workbench von der [Download-Seite](https://proxyworkbench.com/download.de.html) auf Ihr eigenes Gerät herunter (oder laden Sie die [Browser-Erweiterung](extension.de.md), wenn Sie nur einen Browser brauchen).
 4. Wenn Sie zusätzlich ein Uni-VPN nutzen, lassen Sie **Ganzer Computer** ausgeschaltet und tragen Sie Campus-Portale und Bibliotheks-Domains unter **Alle außer** ein ([Uni-VPN-Anleitung](university-vpn.de.md)).
 5. Drücken Sie auf **Verbinden** für öffentliche Nachschlageseiten und auf **Trennen**, bevor Sie sich bei Prüfungen, Campus-Portalen, E-Mail oder Ihrer Bank anmelden.
 
@@ -27,7 +27,7 @@ Geben Sie niemals Passwörter, Prüfungszugänge oder persönliche Dokumente üb
 
 ## Kann ich es zusammen mit einem Uni-VPN nutzen?
 
-Ja, im Browser-Modus. Lassen Sie **Ganzer Computer** aus, tragen Sie alle Uni-Domains unter **Alle Wege und Einstellungen → Wählen, welche Seiten über die Verbindung gehen → Alle außer** ein, drücken Sie auf **Speichern** und lassen Sie **Meine Adresse immer verbergen** aus ([Schritt-für-Schritt-Anleitung](university-vpn.de.md)).
+Ja, wenn es nur für den Browser läuft. Lassen Sie **Ganzer Computer** aus, tragen Sie alle Uni-Domains unter **Alle Wege und Einstellungen → Wählen, welche Seiten über die Verbindung gehen → Alle außer** ein, drücken Sie auf **Speichern** und lassen Sie **Meine Adresse immer verbergen** aus ([Schritt-für-Schritt-Anleitung](university-vpn.de.md)).
 
 ## Was tun, wenn eine Lernseite im Uni-Netz blockiert ist?
 
@@ -40,7 +40,7 @@ Nein. Kostenlose Server gehören Fremden, die Ihre IP-Adresse und die Namen der 
 ## Wenn es nicht geklappt hat
 
 - **Das Campus-Portal lehnt die Verbindung ab.** Tragen Sie jede Uni-Subdomain unter **Alle außer** ein, speichern Sie und laden Sie die Seite neu.
-- **Ein verwalteter Laptop blockiert die Installation oder Proxy-Einstellungen.** Fragen Sie die Campus-IT, statt Geräterichtlinien auszuhebeln.
+- **Ein verwalteter Laptop blockiert die Installation oder Proxy-Einstellungen.** Fragen Sie die Campus-IT, statt Geräterichtlinien zu umgehen.
 - **Das Campus-WLAN verlangt eine Anmeldung.** Öffnen Sie zuerst eine normale Seite im Browser und melden Sie sich an; danach sucht die App weiter.
 - **Das Netz erlaubt nur freigegebene Websites.** Prüfen Sie unter [Nur erlaubte Seiten öffnen sich](allowed-sites-only.de.md), was noch funktioniert.
 

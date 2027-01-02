@@ -15,10 +15,10 @@ Non sempre puoi installare una VPN su una console o una TV. Un proxy è un indir
 
 | Dispositivo | Cosa serve | Il computer deve restare acceso? |
 | --- | --- | --- |
-| [PlayStation (PS5, PS4)](playstation.it.md), [Nintendo Switch e Switch 2](nintendo-switch.it.md), una TV con impostazione proxy | Un indirizzo e una porta del telefono Android o del computer | Sì (o un telefono) |
+| [PlayStation (PS5, PS4)](playstation.it.md), [Nintendo Switch e Switch 2](nintendo-switch.it.md), una TV con impostazione proxy | Un indirizzo e una porta dal telefono Android o dal computer | Sì (o un telefono) |
 | [Un telefono Android precedente alla versione 8](#old-phone) | Un indirizzo e una porta del computer | Sì |
 | [Android TV, Google TV, box, Fire TV](android-tv.it.md) | La nostra app direttamente sulla TV | No |
-| [Xbox (Series X, Series S, One)](xbox.it.md) | Un hotspot Windows, un cavo Ethernet da Windows, un router o un [gateway Linux cablato](home-gateway.it.md) | Sì, oppure un router / Linux |
+| [Xbox (Series X, Series S, One)](xbox.it.md) | Una rete Wi-Fi temporanea con un clic su Windows 11 24H2+, un hotspot Windows o un cavo Ethernet, un router o un [gateway Linux cablato](home-gateway.it.md) | Sì, oppure un router / Linux |
 | [Apple TV (tvOS)](apple-tv.it.md) | Un’app gratuita dell’App Store (tvOS 17+), un [gateway Linux cablato](home-gateway.it.md), un router, il mirroring AirPlay o un cavo HDMI | No (app/router) / Linux |
 | [TV senza Android (Samsung, LG)](tv-samsung-lg.it.md) | Un cavo HDMI, il mirroring dell’intero schermo, un router o un [gateway Linux cablato](home-gateway.it.md) (un proxy solo su rari modelli) | Sì, oppure un router / Linux |
 | Tutti i dispositivi di casa | Un router e un tuo server, oppure un [gateway Linux cablato](home-gateway.it.md) | No (router) / Linux |
@@ -36,7 +36,7 @@ Guide brevi per dispositivo: [PlayStation](playstation.it.md) · [Nintendo Switc
 
 Accanto al dispositivo, il computer mostra **Funziona tramite questo computer.** Puoi usarlo con un massimo di 8 dispositivi alla volta. Sulla stessa rete di casa, l’accesso resta salvato anche dopo un riavvio. Per interromperlo, usa **Rimuovi** accanto a un dispositivo oppure **Disattiva per tutti**. I dispositivi possono raggiungere solo internet, non il computer stesso né il resto della rete di casa.
 
-Il negozio, i video e i download passano quindi dal computer. I giochi online aggirano perlopiù il proxy: per usarli serve un router. Quando il computer è spento, disattiva il proxy anche sulla console, altrimenti non avrà internet.
+Lo store, i video e i download passano quindi dal computer. I giochi online di solito non passano dal proxy: per usarli serve un router. Quando il computer è spento, disattiva il proxy anche sulla console, altrimenti non avrà internet.
 
 <a id="old-phone"></a>
 
@@ -58,7 +58,7 @@ Su una Android TV, Google TV o un box TV, installa Workbench VPN direttamente su
 3. Sulla TV, console o tablet apri le impostazioni di rete, connettiti alla stessa rete Wi-Fi o all’hotspot, scegli un proxy manuale e inserisci quell’indirizzo e quella porta. Lascia vuoti nome utente e password.
 4. Quando il dispositivo si connette, il telefono chiede se è tuo. Tocca **Sì**. Il dispositivo compare in **Dispositivi autorizzati** e resta autorizzato solo per questa sessione.
 
-Il negozio, i video e i download passano dal telefono (solo TCP). I giochi online e le app che ignorano il proxy del dispositivo lo aggirano. Un altro telefono Android con Workbench VPN invia tutte le app attraverso il primo telefono, comprese le chiamate e i giochi UDP se il server attivo supporta UDP. La condivisione si interrompe automaticamente se cade la VPN o il Wi-Fi. Puoi toccare **Disconnetti** accanto a qualsiasi dispositivo autorizzato o **Interrompi** in qualsiasi momento. Poi disattiva il proxy sulla TV o sulla console per ripristinare l’accesso a internet.
+Con un’impostazione proxy su TV o console, lo store, i video e i download passano dal telefono (solo TCP), mentre i giochi online e le app che ignorano il proxy del dispositivo non passano dal proxy. La condivisione si interrompe automaticamente se cade la VPN o il Wi-Fi. Puoi toccare **Disconnetti** accanto a qualsiasi dispositivo autorizzato o **Interrompi** in qualsiasi momento. Poi disattiva il proxy sulla TV o sulla console per ripristinare l’accesso a internet.
 
 ## Condividere la VPN con qualsiasi dispositivo tramite codice QR
 
@@ -71,11 +71,11 @@ Il negozio, i video e i download passano dal telefono (solo TCP). I giochi onlin
    - **ChromeOS, browser di TV e console:** inserisci manualmente indirizzo e porta e lascia vuoti nome utente e password.
 4. Quando l’altro dispositivo usa effettivamente il proxy, il primo telefono chiede se il dispositivo è tuo. La semplice apertura della pagina di configurazione o di `/proxy.pac` non fa comparire la richiesta. Tocca **Sì** una volta per questa sessione.
 
-Il file `/proxy.pac` invia i siti pubblici attraverso il telefono senza passare a una connessione diretta in caso di errore e lascia diretti solo gli indirizzi della rete di casa. Browser, video e download passano dal telefono, mentre la maggior parte dei giochi online e alcune app ignorano il proxy e lo aggirano. Quando la condivisione termina, disattiva il proxy sull’altro dispositivo per ripristinare l’accesso a internet.
+Il file `/proxy.pac` invia i siti pubblici attraverso il telefono senza passare a una connessione diretta in caso di errore e lascia diretti solo gli indirizzi della rete di casa. Tramite proxy, browser, video e download passano dal telefono, mentre la maggior parte dei giochi online e alcune app ignorano il proxy e non ci passano. Un altro telefono Android con Workbench VPN invia tutte le app attraverso il primo telefono, comprese le chiamate e i giochi UDP quando il server supporta UDP. Quando la condivisione termina, disattiva il proxy sull’altro dispositivo per ripristinare l’accesso a internet.
 
 ## Apple TV, Samsung, LG o Xbox
 
-- **Xbox (Series X|S, One):** non ha un’impostazione proxy. Usa un hotspot mobile Windows con **Tutto il computer**, un cavo Ethernet con la condivisione della connessione internet di Windows oppure un router. Vedi [Xbox](xbox.it.md).
+- **Xbox (Series X|S, One):** non ha un’impostazione proxy. Usa il pulsante **Condividi la VPN tramite Wi-Fi** in Proxy Workbench su Windows 11 24H2+ (in **TV e console**, avviato come amministratore, DNS manuale `1.1.1.1` / `1.0.0.1` sulla console), un hotspot mobile Windows con **Tutto il computer**, un cavo Ethernet con la condivisione della connessione internet di Windows oppure un router. Vedi [Xbox](xbox.it.md).
 - **Apple TV (tvOS):** i modelli per uso domestico non hanno un menu proxy manuale nelle impostazioni Wi-Fi (solo profili di configurazione tramite MDM). Vedi [Apple TV tramite VPN](apple-tv.it.md) per le app gratuite dell’App Store (tvOS 17+), il gateway domestico Linux, il mirroring AirPlay, un cavo HDMI o un router.
 - **Samsung (Tizen) e LG (webOS):** di solito i modelli per uso domestico non hanno un menu proxy (solo IP e DNS). Collega un computer con un cavo HDMI e duplica l’intero schermo.
 - Il pulsante di trasmissione o AirPlay dentro un lettore video non serve: la TV carica il video da sola, senza passare dalla VPN. Duplica invece l’intero schermo (alcuni servizi a pagamento vietano il mirroring).

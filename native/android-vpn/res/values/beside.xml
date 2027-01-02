@@ -39,6 +39,6 @@
     <string name="beside_short_on">On · %1$s</string>
     <string name="beside_short_ask">New device</string>
     <string name="beside_err_no_server">Connect through a server first.</string>
-    <string name="beside_err_no_wifi">No local Wi-Fi or hotspot address found.</string>
-    <string name="beside_err_port">Could not open a local port. Try again.</string>
+    <string name="beside_err_no_wifi">The phone is not on Wi-Fi, and its hotspot is off. Turn on one of them and try again.</string>
+    <string name="beside_err_port">Sharing could not start. Try again, or close other apps that share the internet.</string>
 </resources>

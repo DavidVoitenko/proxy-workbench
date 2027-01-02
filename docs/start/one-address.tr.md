@@ -11,7 +11,7 @@ order: 22
 
 [English](one-address.md)
 
-Bu, kendi proxy ayarları olan bir program içindir. Tarayıcınızdaki siteler için [tek düğmeye basmak](connect.tr.md) daha kolaydır. Proxy Workbench size tek bir adres verir. Adresi bir kez girin: her yeni bağlantı çalışan sıradaki proxy üzerinden gider; çalışmayanlar atlanır.
+Bu, kendi proxy ayarları olan bir program içindir. Tarayıcınızdaki siteler için [tek düğmeye basmak](connect.tr.md) daha kolaydır. Proxy Workbench size tek bir adres verir. Adresi bir kez girin: her yeni bağlantı sıradaki çalışan proxy üzerinden gider; çalışmayanlar atlanır.
 
 Önce [ücretsiz proxy bulun](find-free-proxies.tr.md) veya [kendi listenizi kontrol edin](check-my-list.tr.md). Uygulamanın en az bir çalışan proxy'ye ihtiyacı var.
 
@@ -42,10 +42,10 @@ Programınız çalışırken Proxy Workbench'i de açık tutun. Uygulama sayfas�
 ## İşe yaramadıysa
 
 - **“Havuzdaki proxy'ler” 0 gösteriyor.** Bu bilgiyi **Diğer ayarlar** altında görürsünüz. Şu anda çalışan proxy yok; yeniden arayın veya kontrol edin.
-- **Program hiç bağlanamıyor.** Adres, bağlantı noktası, kullanıcı adı ve parolayı uygulamadakilerle karşılaştırın; **Geçit**'in açık olup olmadığına bakın. HTTP ve SOCKS5 türlerinden diğerini deneyin.
+- **Program hiç bağlanamıyor.** Adres, bağlantı noktası, kullanıcı adı ve parolayı uygulamadakilerle karşılaştırın; **Geçit** bölümünün açık olup olmadığına bakın. HTTP ve SOCKS5 türlerinden diğerini deneyin.
 - **Bazı siteler açılıyor, bazıları açılmıyor.** Bir siteyi açan proxy başka bir site tarafından engellenebilir. Proxy'leri ihtiyacınız olan siteye göre kontrol edin.
 - **Programınız bir betik.** [Birden çok dil için hazır örneklere](../automation/clients-other-languages.md) veya [API bağlantısına](api-mcp-n8n.tr.md) bakın.
-- **Soldaki bölüm adları farklı.** **Gelişmiş** mod açıktır. Bu sayfanın anlattığı basit görünüme dönmek için üstteki düğmeye basın.
+- **Soldaki bölüm adları farklı.** **Gelişmiş mod** açıktır. Bu sayfanın anlattığı basit görünüme dönmek için üstteki düğmeye basın.
 - **Önceki ayara dönmek istiyorsunuz.** Programınızın ayarlarından proxy'yi kapatın.
 
 Olmadı mı? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

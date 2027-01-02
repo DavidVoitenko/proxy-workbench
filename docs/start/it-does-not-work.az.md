@@ -241,7 +241,7 @@ Bağlantı artıq aktivdir. Saytın səhifəsini yeniləyin.<br>[Sayt və ya mes
 
 1. **Bütün üsullar və ayarlar**, sonra **Təcrübəlilər üçün** və **Serverlərim** düymələrinə basın.
 2. **Hamısını yoxla** düyməsinə basın. İşləyən proxy-nin və ya serverin yanında, məsələn, **84 ms** görünür.
-3. Hamısında **İşləmir** yazılıb? Satıcıdan başqa proxy istəyin. Yaxud onları silin, **İnternet** bölməsinə qayıdın və **Qoşul** düyməsinə basın: tətbiq pulsuz serverlər axtarır.
+3. Hamısında **İşləmir** yazılıb? Satıcıdan başqa proxy istəyin. Yaxud onları silin, **İnternet** bölməsinə qayıdın və **Qoşul** düyməsinə basın: tətbiq pulsuz serverlər axtaracaq.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Yoxlamadan sonra serverlərin siyahısı, cavab vaxtları və İşləmir qeydi -->
 
@@ -262,10 +262,10 @@ Bu hissənin şəklini indi çəkin: internet olmayanda bu səhifəni aça bilm�
 
 Android tətbiqində **Daha çox**, sonra **Kömək** bölməsini açın və ilk sətir olan **Hər şey qaydasındadır?** seçiminə toxunun. Uğursuz bağlantıdan sonra həmin sətir **Başqa yollar** bölməsində də görünür.
 
-1. **Yoxlayın** düyməsinə toxunun.
+1. **Yoxla** düyməsinə toxunun.
 2. Bir neçə saniyə gözləyin. Tətbiq interneti, telefon ayarlarını, server siyahılarını və VPN-i yoxlayır, əvvəlcə nəyin düzəldilməli olduğunu bildirir.
 3. Hər sətirdə vəziyyət və tətbiqin kömək edə biləcəyi hallarda bir düymə göstərilir. Ən altda əvvəl nə etməli olduğunuzu bildirən qısa sətir var.
-4. Layihəyə yazmaq istəyirsinizsə, **Hesabatı kopyalayın** düyməsinə toxunun. Mətndə ünvanlar, şəbəkə, sayt və ya tətbiq adları yoxdur.
+4. Layihəyə yazmaq istəyirsinizsə, **Hesabatı kopyala** düyməsinə toxunun. Mətndə ünvanlar, şəbəkə, sayt və ya tətbiq adları yoxdur.
 
 Ünvanınızı gizlətdikdə və ya ikiqat qorunmadan istifadə etdikdə, razılıq verməsəniz, birbaşa şəbəkə yoxlaması aparılmır.
 

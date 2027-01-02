@@ -25,7 +25,7 @@ Non puoi installare un’app VPN sulla PlayStation, ma nelle impostazioni di ret
 4. Apri le impostazioni del proxy sulla console:
    - Su PS5 vai in Impostazioni → Rete → Impostazioni → Configura connessione Internet. Evidenzia la rete Wi-Fi o LAN, premi il tasto Opzioni sul controller DualSense, scegli Impostazioni avanzate e apri Server proxy.
    - Su PS4 vai in Impostazioni → Rete → Configura connessione Internet, scegli Usa Wi-Fi o Usa un cavo LAN, poi Personalizzata. Lascia Impostazioni indirizzo IP su Automatico, Nome host DHCP su Non specificare, Impostazioni DNS su Automatico e Impostazioni MTU su Automatico finché non compare Server proxy.
-5. Imposta Server proxy su Usa e compila i campi esatti: Indirizzo (da **Indirizzo** sul telefono o computer) e Numero di porta (da **Porta**). Non ci sono campi per nome utente o password. Seleziona Fatto.
+5. Imposta Server proxy su Usa e compila esattamente i campi: Indirizzo (da **Indirizzo** sul telefono o computer) e Numero di porta (da **Porta**). Non ci sono campi per nome utente o password. Seleziona Fatto.
 6. Avvia Verifica connessione Internet sulla console. Sul telefono compare la domanda se il dispositivo è tuo: tocca **Sì**. Avvia di nuovo Verifica connessione Internet.
 
 **Come verificare che funzioni:** il test di connessione sulla PlayStation riesce, l’indirizzo della console compare in **Dispositivi autorizzati** sul telefono e lo store o il video si apre nel paese della VPN.
@@ -39,10 +39,12 @@ Non puoi installare un’app VPN sulla PlayStation, ma nelle impostazioni di ret
 
 **Come verificare che funzioni:** accanto all’indirizzo della console, il computer mostra **Funziona tramite questo computer.** e il test della PlayStation riesce.
 
+Su Windows 11 24H2 o successivo puoi anche condividere la stessa VPN su una rete Wi-Fi temporanea senza impostare un proxy: avvia Proxy Workbench come amministratore, connettiti tramite un server con **Tutto il computer** e **Nascondi sempre il mio indirizzo**, premi **Condividi la VPN tramite Wi-Fi** sotto **TV e console**, collegati a quella rete sulla PlayStation e imposta il DNS manuale su `1.1.1.1` e `1.0.0.1`. In questo modo passa anche UDP (gioco online e chat vocale) e internet diretto resta bloccato se la VPN cade. Per interrompere, premi **Disattiva la condivisione Wi-Fi e ripristina le impostazioni**.
+
 ## Cosa passa e come tornare indietro
 
 - PlayStation Store, le app video e i download dei giochi passano dalla VPN (solo TCP).
-- Il gioco online usa soprattutto UDP e aggira il proxy. Per giocare online serve [un tuo server](i-have-a-key.it.md) su un router oppure [VPN per tutta la casa](home-gateway.it.md) su un computer Linux cablato con il tuo server (i server gratuiti vanno bene per lo store, i video e i download, non per giocare online con gli amici). Vedi [TV, console o router](tv-console-router.it.md).
+- Il gioco online usa soprattutto UDP e aggira il proxy. Per giocare online serve [un tuo server](i-have-a-key.it.md) su un router, la rete Wi-Fi temporanea su Windows 11 24H2 o successivo (descritta sopra) oppure [VPN per tutta la casa](home-gateway.it.md) su un computer Linux cablato con il tuo server (i server gratuiti vanno bene per lo store, i video e i download, non per giocare online con gli amici). Vedi [TV, console o router](tv-console-router.it.md).
 - Sul telefono Android, l’autorizzazione dura solo per la sessione corrente. Se cade la VPN o il Wi-Fi, la condivisione si interrompe automaticamente. Tocca **Disconnetti** accanto al dispositivo oppure **Interrompi** per interromperla.
 - Sul computer, l’accesso resta salvato sulla stessa rete domestica anche dopo il riavvio (fino a 8 dispositivi alla volta). Usa **Rimuovi** accanto al dispositivo o **Disattiva per tutti** per interromperlo.
 - Quando la condivisione si interrompe o il computer è spento, la PlayStation non ha internet. Apri lo stesso menu Server proxy e impostalo su Non usare.

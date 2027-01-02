@@ -220,7 +220,8 @@ class PackageOfAStoreTests(unittest.TestCase):
                 self.assertRegex(body, r'\A\s+if \(Delivery\.STORE\) return')
         # Each line that opens the page of the updates, with what keeps it shut there.
         shut = {'MainActivity.java': 'if (update)', 'screens/MoreScreen.java': 'AutoUpdate.known(app) != null', 'screens/HealthScreen.java': '',
-                'screens/settings/PhoneScreen.java': '!Delivery.STORE', 'screens/settings/ExpertScreen.java': '!Delivery.STORE'}
+                'screens/settings/PhoneScreen.java': '!Delivery.STORE', 'screens/settings/ExpertScreen.java': '!Delivery.STORE',
+                'screens/HelpTreeScreen.java': 'return Delivery.STORE ? null : '}
         lines = [(name, line) for name, text in source.items() for line in text.splitlines()
                  if 'new UpdateScreen(' in line and 'case "UpdateScreen"' not in line]
         self.assertEqual({name for name, _ in lines}, set(shut))

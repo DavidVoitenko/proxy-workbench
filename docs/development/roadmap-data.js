@@ -679,7 +679,7 @@ const roadmapItems = [
     "status": "verified",
     "title": "Доступность интерфейса и навигация клавиатурой",
     "now": "На 36 экранах Chrome в двух языках и темах нет автоматических нарушений. NVDA и VoiceOver сами проходят путь подключения на русском и английском.",
-    "guide": "accessibility.md"
+    "guide": "accessibility.ru.md"
   },
   {
     "id": "core-3-1",

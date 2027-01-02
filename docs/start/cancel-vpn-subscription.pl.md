@@ -11,7 +11,7 @@ order: 7
 
 [English](cancel-vpn-subscription.md)
 
-Samo usunięcie aplikacji nie anuluje subskrypcji ([Apple](https://support.apple.com/en-us/102610), [Google](https://support.google.com/googleplay/answer/7018481)). Sprawdź wyciąg z banku albo potwierdzenie w poczcie: tam widać, kto pobiera opłatę.
+Samo usunięcie aplikacji nie anuluje subskrypcji ([Apple](https://support.apple.com/en-us/102610), [Google](https://support.google.com/googleplay/answer/7018481)). Sprawdź wyciąg z banku albo wiadomość z potwierdzeniem: tam widać, kto pobiera opłatę.
 
 ## App Store (iPhone, iPad, Mac)
 
@@ -29,15 +29,15 @@ Nie ma jej na liście? Sprawdź, które konto Apple widnieje na potwierdzeniu. O
 
 1. Zaloguj się na swoje konto na stronie sprzedawcy i anuluj tam subskrypcję. Użyj adresu z potwierdzenia zakupu, nie z reklamy.
 2. Zachowaj wiadomość albo zrzut ekranu potwierdzający anulowanie.
-3. Nie ma takiego przycisku albo opłata nadal jest pobierana? Napisz do wsparcia sprzedawcy. Potem zapytaj swój bank, co może zrobić.
+3. Nie ma takiego przycisku albo opłata nadal jest pobierana? Napisz do obsługi klienta sprzedawcy. Potem zapytaj swój bank, co może zrobić.
 
 ## Poproś o zwrot pieniędzy
 
 Zwrot nie jest gwarantowany: zależy od zakupu i kraju.
 
-- **Apple:** zaloguj się na [reportaproblem.apple.com](https://reportaproblem.apple.com/), wybierz **Poproś o zwrot pieniędzy**, podaj powód, wskaż pozycję i wyślij zgłoszenie. Odpowiedź zwykle przychodzi w ciągu 24 do 48 godzin. Opłata, która nadal oczekuje na rozliczenie, nie może jeszcze zostać zwrócona ([Apple](https://support.apple.com/en-us/118223)).
+- **Apple:** zaloguj się na [reportaproblem.apple.com](https://reportaproblem.apple.com/), wybierz **Poproś o zwrot pieniędzy**, podaj powód, wskaż pozycję i wyślij zgłoszenie. Odpowiedź zwykle przychodzi w ciągu 24–48 godzin. Opłata, która nadal oczekuje na rozliczenie, nie może jeszcze zostać zwrócona ([Apple](https://support.apple.com/en-us/118223)).
 - **Google Play, w ciągu 48 godzin od zakupu:** możesz dostać zwrot od Google. Na [play.google.com](https://play.google.com/) naciśnij swoje zdjęcie profilowe, **Płatności i subskrypcje**, **Budżet i historia zamówień**, a potem **Zgłoś problem** obok zamówienia ([Google](https://support.google.com/googleplay/answer/15574897)). Później napisz do twórcy aplikacji ([zasady](https://support.google.com/googleplay/answer/15574908)).
-- **Opłata, której nie dokonywałeś:** możesz zgłosić ją do Google w ciągu 120 dni ([Google](https://support.google.com/googleplay/answer/2479637)).
+- **Opłata za zakup bez Twojej zgody:** możesz zgłosić ją do Google w ciągu 120 dni ([Google](https://support.google.com/googleplay/answer/2479637)).
 
 Zwrot i anulowanie to dwie różne rzeczy: pamiętaj, żeby też anulować subskrypcję.
 

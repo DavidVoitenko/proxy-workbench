@@ -28,11 +28,11 @@ Ayarlar → Telefon hakkında bölümünü denetleyin ([Huawei Destek](https://c
 
 1. [İndirme sayfasını](https://proxyworkbench.com/download.tr.html#android) açın ve `ARM64` `.apk` dosyasını indirin.
 2. Ayarlar → Güvenlik (veya Güvenlik ve gizlilik) → Diğer ayarlar → Harici kaynaklardan uygulama yükle bölümünü açın ve tarayıcınıza izin verin.
-3. İndirilen `.apk` dosyasını açın. HarmonyOS App Guard uygulamanın AppGallery'den olmadığını söylerse yalnızca resmi sayfamızdan indirip SHA-256 değerini denetlediyseniz devam edin.
+3. İndirilen `.apk` dosyasını açın. HarmonyOS App Guard uygulamanın AppGallery'den olmadığını söylerse, yalnızca resmi sayfamızdan indirip SHA-256 değerini denetlediyseniz devam edin.
 4. Workbench VPN'i açın, **Başla**, ardından **Bağlan** düğmesine dokunun ve VPN istemini onaylayın.
 5. 2. adımdaki harici kaynak iznini kapatın. İsteğe bağlı olarak Ayarlar → Pil → Uygulama başlatma bölümünü açın, Workbench VPN'i bulun, Otomatik yönet seçeneğini kapatın ve telefonun VPN'i kapatmaması için Arka planda çalış seçeneğini açık bırakın.
 
-Ücretsiz sunucular yabancılara aittir ve hangi siteleri ziyaret ettiğinizi görebilirler. Onlarda bankacılık yapmayın ve parola girmeyin ([Ne kadar güvenli?](is-it-safe.tr.md)).
+Ücretsiz sunucular yabancılara aittir ve hangi siteleri ziyaret ettiğinizi görebilirler. Bu sunucularda bankacılık işlemi yapmayın ve parola girmeyin ([Ne kadar güvenli?](is-it-safe.tr.md)).
 
 ## İşe yaramadıysa
 

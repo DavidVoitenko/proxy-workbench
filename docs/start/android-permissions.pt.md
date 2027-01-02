@@ -29,10 +29,10 @@ Seu celular avisa que o aplicativo pode monitorar o tráfego, e você precisa de
 | Biometria | Pedir ao sistema para confirmar sua identidade se você ativou o bloqueio do aplicativo. |
 | Instalar pacotes e atualizar sem novo aviso | Entregar ao Android uma atualização verificada do próprio Workbench VPN. O Android pode instalá-la automaticamente quando permitido. |
 
-Para deixar você escolher aplicativos, a VPN pergunta ao Android quais apps estão instalados. Os nomes ficam só no seu celular. A lista de permissões do [AndroidManifest.xml](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/AndroidManifest.xml) não inclui microfone, contatos, mensagens, localização nem acesso a todos os arquivos. Abrir um arquivo que você escolheu dá acesso apenas a esse arquivo. Veja [Privacidade](../privacy.md) para saber o que o aplicativo armazena e acessa.
+Para deixar você escolher aplicativos, a VPN pergunta ao Android quais apps estão instalados. Os nomes ficam só no seu celular. A lista de permissões do [AndroidManifest.xml](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/AndroidManifest.xml) não inclui microfone, contatos, mensagens, localização nem acesso a todos os arquivos. Abrir um arquivo que você escolheu dá acesso apenas a esse arquivo. Veja [Privacidade](../privacy.md) para saber o que o aplicativo armazena e com o que se conecta.
 
 ## Se um aviso parecer estranho
 
-Cancele e [confira de onde veio o aplicativo](phone-android.pt.md). Não conceda permissões extras a pedido de alguém em um chat. Para pedir ajuda, compartilhe só o texto do aviso, sem códigos nem dados pessoais.
+Cancele e [confira de onde veio o aplicativo](phone-android.pt.md). Não dê permissões extras só porque alguém pediu em um chat. Para pedir ajuda, compartilhe só o texto do aviso, sem códigos nem dados pessoais.
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

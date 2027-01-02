@@ -19,8 +19,8 @@ Diese Anleitung ist für ein Programm mit eigenen Proxy-Einstellungen. Für Webs
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Gateway**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). Oben sehen Sie **Eingeschaltet** und eine Adresse, meistens `127.0.0.1:8899`.
-2. Dort steht **Ausgeschaltet**? Schalten Sie den Schalter daneben ein.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Gateway**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). Oben sehen Sie **Eingeschaltet** und darunter eine Adresse, meistens `127.0.0.1:8899`.
+2. Dort steht **Ausgeschaltet**? Legen Sie den Schalter daneben um.
 3. Klicken Sie neben der Adresse auf **Kopieren**.
 4. Öffnen Sie die Proxy-Einstellungen Ihres Programms und wählen Sie **SOCKS5** oder **HTTP**. Meistens funktionieren beide.
 5. Hat Ihr Programm nur ein Feld für alles? Fügen Sie dort ein, was Sie in Schritt 3 kopiert haben. Benutzername und Passwort sind darin bereits enthalten. Hat es mehrere Felder? Geben Sie als Adresse `127.0.0.1` und als Port `8899` ein oder verwenden Sie die Werte aus der App. Kopieren Sie Benutzername und Passwort von derselben Seite. Ohne diese Angaben funktioniert die Adresse nicht.
@@ -30,7 +30,7 @@ Diese Anleitung ist für ein Programm mit eigenen Proxy-Einstellungen. Für Webs
 
 Lassen Sie Proxy Workbench laufen, solange Ihr Programm arbeitet. Die Seite im Browser können Sie schließen. Die Adresse ist nur für diesen Computer erreichbar. Das Passwort bleibt auch nach einem Neustart gleich, Sie müssen es also nur einmal eingeben. Kennt es jemand anderes? Klicken Sie daneben auf **Neues Passwort** und geben Sie das neue Passwort in Ihrem Programm ein.
 
-**Gut zu wissen.** Kostenlose Proxys werden von Fremden betrieben. Tragen Sie diese Adresse nicht in Ihren normalen Browser ein. Öffnen Sie darüber niemals Ihre E-Mails oder Bank.
+**Gut zu wissen.** Kostenlose Proxys werden von Fremden betrieben. Tragen Sie diese Adresse nicht in Ihren normalen Browser ein. Öffnen Sie darüber niemals Ihre E-Mails oder Ihr Online-Banking.
 
 ## Wenn Sie mehr brauchen
 
@@ -43,9 +43,9 @@ Lassen Sie Proxy Workbench laufen, solange Ihr Programm arbeitet. Die Seite im B
 
 - **Bei „Proxys im Pool“ steht 0.** Das sehen Sie unter **Weitere Einstellungen**. Im Moment funktioniert kein Proxy. Suchen oder prüfen Sie noch einmal.
 - **Das Programm kann sich gar nicht verbinden.** Vergleichen Sie Adresse, Port, Benutzername und Passwort mit den Angaben in der App und prüfen Sie, ob **Gateway** eingeschaltet ist. Versuchen Sie den anderen Typ, HTTP oder SOCKS5.
-- **Manche Webseiten öffnen sich, andere nicht.** Ein Proxy, der eine Website öffnet, kann bei einer anderen gesperrt sein. Prüfen Sie die Proxys mit der Website, die Sie brauchen.
+- **Manche Websites öffnen sich, andere nicht.** Ein Proxy, der eine Website öffnet, kann bei einer anderen gesperrt sein. Prüfen Sie die Proxys mit der Website, die Sie brauchen.
 - **Ihr Programm ist ein Skript.** Sie finden fertige Beispiele für [mehrere Programmiersprachen](../automation/clients-other-languages.md) (auf Englisch) oder können es [mit der API verbinden](api-mcp-n8n.de.md).
-- **Die Namen links sind anders.** **Erweitert** ist eingeschaltet. Klicken Sie oben darauf, um zur einfachen Ansicht dieser Anleitung zurückzukehren.
+- **Die Namen links sind anders.** **Erweiterter Modus** ist eingeschaltet. Klicken Sie oben darauf, um zur einfachen Ansicht dieser Anleitung zurückzukehren.
 - **Sie möchten alles rückgängig machen.** Schalten Sie den Proxy in den Einstellungen Ihres Programms aus.
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

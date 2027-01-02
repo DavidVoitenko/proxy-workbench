@@ -95,6 +95,9 @@ def check_trusttunnel(o):
         raise UnblockError('unsupported_transport')
     if o.get('max-streams') and (o.get('max-connections') or o.get('min-streams')):
         raise UnblockError('invalid_field', 'max-streams')
+    for name, limit in (('max-connections', 64), ('min-streams', 1 << 20), ('max-streams', 1 << 20), ('cwnd', 1 << 16)):
+        if o.get(name, 0) > limit:
+            raise UnblockError('invalid_field', name)
     if ':' in o['username']:                # The name ends at the first one.
         raise UnblockError('invalid_credentials')
     _one_of(o, 'congestion-controller', ('cubic', 'new_reno', 'bbr', 'bbr_meta_v1', 'bbr_meta_v2'))
@@ -121,6 +124,10 @@ def check_shadowquic(o):
             raise UnblockError('invalid_field', name)
     if o.get('max-datagram-frame-size', 1400) > 65535 or o.get('max-open-streams', 1) > 1 << 20:
         raise UnblockError('invalid_field', 'max-datagram-frame-size')
+    for name, limit in (('cwnd', 1 << 16), ('recv-window', 1 << 28), ('recv-window-conn', 1 << 28),
+                        ('keep-alive-interval', 86400000)):
+        if o.get(name, 0) > limit:
+            raise UnblockError('invalid_field', name)
     o.pop('udp', None)                      # Always there. `profile` knows it by the kind.
 
 

@@ -2,7 +2,7 @@
 layout: guide
 lang: uz
 title: "Amazon Fire planshetida VPN"
-description: "Fire planshetingiz Fire OS 7 yoki undan eski versiyada ishlashini tekshiring, keyin Workbench VPN o‘rnating yoki Wi-Fi proksidan foydalaning."
+description: "Fire planshetingiz Fire OS 7 yoki undan yangi versiyada ishlashini tekshiring, keyin Workbench VPN o‘rnating yoki Wi-Fi proksidan foydalaning."
 entrance: open
 order: 3.7
 ---

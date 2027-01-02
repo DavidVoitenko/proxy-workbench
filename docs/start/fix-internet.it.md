@@ -32,7 +32,7 @@ I nomi delle app mostrati accanto a una riga sono solo indizi. La causa reale pu
 
 ## 2. Correzione su conferma e Annulla
 
-Dopo il controllo, l’app mostra un elenco di modifiche sicure possibili. Nulla è selezionato al posto tuo.
+Dopo il controllo, l’app mostra un elenco di possibili modifiche sicure. Nulla è selezionato al posto tuo.
 
 1. Leggi l’elenco e spunta solo i passaggi che vuoi.
 2. Premi **Applica selezionati**. Prima di ogni passaggio, l’app salva il valore precedente in `~/.proxy-workbench/repair/undo.json`.
@@ -58,7 +58,7 @@ Le righe indicate come scrittura del proxy significano che il comando sembra mod
 Entrambe le impostazioni sono proposte separatamente e si applicano solo se le spunti.
 
 - **WSL 2 (Windows 11 build 22621 o successivo):** aggiunge `dnsTunneling=true` e `autoProxy=true` sotto `[wsl2]` in `~/.wslconfig`, lasciando intatti commenti, fine riga e altre sezioni. Salva il lavoro e riavvia WSL dopo aver applicato o annullato.
-- **Docker:** crea `~/.proxy-workbench/repair/docker-proxy.list` per `docker run --env-file` puntando a `http://host.docker.internal:<port>`. L’app non apre mai le credenziali di Docker. Su Linux Engine aggiungi `--add-host=host.docker.internal:host-gateway`. Se hai impostato `DOCKER_HOST`, `DOCKER_CONTEXT` o `DOCKER_CONFIG`, controlla quelle impostazioni direttamente in Docker.
+- **Docker:** crea `~/.proxy-workbench/repair/docker-proxy.list` per `docker run --env-file` che punta a `http://host.docker.internal:<port>`. L’app non apre mai le credenziali di Docker. Su Linux Engine aggiungi `--add-host=host.docker.internal:host-gateway`. Se hai impostato `DOCKER_HOST`, `DOCKER_CONTEXT` o `DOCKER_CONFIG`, controlla quelle impostazioni direttamente in Docker.
 
 ## 5. Codici errore VPN di Windows
 
@@ -72,10 +72,10 @@ Codici supportati:
 
 - **628:** Il server ha interrotto la connessione. Apri **Impostazioni → Rete e internet → VPN**. Seleziona la connessione, verifica indirizzo e tipo di VPN con il provider e riprova.
 - **691:** Accesso rifiutato. In VPN seleziona la connessione → **Opzioni avanzate** → **Cancella info di accesso**. Inserisci di nuovo i dati. Se il problema resta, verifica l’accesso con l’amministratore.
-- **720:** Negoziazione del protocollo di rete non riuscita. Premi Win+R, digita `ncpa.cpl` e apri proprietà della VPN → **Rete**. Controlla che il protocollo IPv4 o IPv6 richiesto dal provider sia attivo.
-- **789:** Negoziazione di sicurezza L2TP/IPsec non riuscita. Apri proprietà della VPN → **Sicurezza** → **Impostazioni avanzate**. Verifica metodo di autenticazione, certificato o chiave condivisa con l’amministratore.
+- **720:** Negoziazione del protocollo di rete non riuscita. Premi Win+R, digita `ncpa.cpl` e apri le proprietà della VPN → **Rete**. Controlla che il protocollo IPv4 o IPv6 richiesto dal provider sia attivo.
+- **789:** Negoziazione di sicurezza L2TP/IPsec non riuscita. Apri le proprietà della VPN → **Sicurezza** → **Impostazioni avanzate**. Verifica metodo di autenticazione, certificato o chiave condivisa con l’amministratore.
 - **806:** Il server ha risposto ma il tunnel non si è aperto. Per PPTP chiedi all’amministratore di controllare GRE (protocollo 47). Nelle impostazioni VPN scegli un altro tipo se il provider lo supporta.
 - **809:** Il server VPN non ha risposto in tempo. Apri VPN → **Opzioni avanzate** → **Modifica** e controlla l’indirizzo. Per IPsec chiedi all’amministratore di controllare le porte UDP 500 e 4500.
-- **868:** Il DNS non ha risolto il nome del server. Apri VPN → **Opzioni avanzate** → **Modifica** e controlla il nome. Se è corretto, premi **Esamina** nella scheda di riparazione e controlla il DNS.
+- **868:** Il DNS non ha trovato il nome del server. Apri VPN → **Opzioni avanzate** → **Modifica** e controlla il nome. Se è corretto, premi **Esamina** nella scheda di riparazione e controlla il DNS.
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -31,14 +31,14 @@ Les prix et les versions minimales d’iOS ont été vérifiés via l’App Stor
 2. Ajoutez le lien dans l’application choisie selon le tableau ci-dessus et touchez le bouton de connexion.
 3. Quand l’iPhone demande d’ajouter une configuration VPN, touchez **Autoriser** et saisissez votre code ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
 
-Si les serveurs gratuits ne répondent plus, actualisez l’abonnement dans l’application ou choisissez un autre pays. Les étapes détaillées pour Hiddify et Karing sont dans [Un VPN gratuit sur iPhone sans ordinateur](iphone-without-computer.fr.md).
+Si les serveurs gratuits ne répondent plus, actualisez l’abonnement dans l’application ou choisissez un autre pays. Pour les profils officiels sing-box (SFI) et Clash Mi qui changent de serveur tout seuls, consultez [Un VPN sur iPhone qui change de serveur tout seul](iphone-auto-switch.fr.md). Les étapes détaillées pour Hiddify et Karing sont dans [Un VPN gratuit sur iPhone sans ordinateur](iphone-without-computer.fr.md).
 
 ## Bon à savoir
 
 - **Vérifiez le nom du développeur dans l’App Store.** Il existe des imitations payantes aux noms proches. Les cinq applications ci-dessus sont gratuites.
 - **La disponibilité dépend du pays de votre compte Apple.** Si une application est absente, installez-en une autre du tableau.
-- **Ancien iPhone (iOS 12 à 14).** Voyez [quelles applications gratuites s’installent sur les anciennes versions d’iOS](iphone-old.fr.md).
-- **Applications tierces.** D’autres personnes créent ces applications, et ce projet ne les contrôle pas.
+- **Ancien iPhone (iOS 12 à 14).** Consultez [quelles applications gratuites s’installent sur les anciennes versions d’iOS](iphone-old.fr.md).
+- **Applications tierces.** Ces applications sont créées par des tiers, et ce projet ne les contrôle pas.
 
 Des inconnus gèrent ces serveurs gratuits et voient les sites que vous ouvrez. N’y saisissez pas de mots de passe et n’ouvrez pas votre banque par leur intermédiaire.
 

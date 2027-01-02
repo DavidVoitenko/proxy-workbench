@@ -29,7 +29,7 @@ Non la vedi nell’elenco? Controlla quale account Apple compare sulla ricevuta.
 
 1. Accedi al tuo account sul sito del venditore e annulla da lì. Usa l’indirizzo indicato sulla ricevuta, non una pubblicità.
 2. Conserva l’email o uno screenshot che lo conferma.
-3. Non c’è il pulsante o continuano ad addebitarti? Scrivi all’assistenza del venditore. Poi chiedi alla tua banca cosa può fare.
+3. Non c’è il pulsante o continuano gli addebiti? Scrivi all’assistenza del venditore. Poi chiedi alla tua banca cosa può fare.
 
 ## Chiedi il rimborso
 

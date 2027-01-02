@@ -235,7 +235,7 @@
   // The installed application updates itself. One switch, one sentence, one button.
   const own = (key, values) => uiLabel('selfUpdate.' + key, values);
   const ownReasons = {offline: 'offline', not_ready: 'notReady', cut: 'cut', no_space: 'space',
-    wrong_checksum: 'wrong', bad_release: 'wrong', unsafe_address: 'wrong', not_signed: 'wrong'};
+    wrong_checksum: 'wrong', bad_release: 'untrusted', unsafe_address: 'untrusted', not_signed: 'untrusted', in_use: 'inUse'};
   let restarting = null;
 
   function ownSentence(state) {

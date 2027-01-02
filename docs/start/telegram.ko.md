@@ -11,17 +11,15 @@ order: 7
 
 [English](telegram.md)
 
-컴퓨터에서는 서버가 필요 없어요. 앱이 `127.0.0.1`에서 로컬 웹 프록시(MTProto/SOCKS5)를 시작해 다른 사람의 서버 없이 TLS WebSocket으로 공식 웹 진입점(`web.telegram.org`, [Telegram MTProto 전송 방식](https://core.telegram.org/mtproto/mtproto-transports))에 연결해요. 서버 없는 우회가 켜져 있으면 웹 진입점을 그 경로로 보내고, VPN이 연결된 상태에서 웹 주소가 실패하면 실행 중인 VPN으로 전환해요. 인터넷 제공업체는 해당 주소를 볼 수 있어요. 메시지는 평소처럼 Telegram이 직접 암호화해요. 이 방법은 메시지용이에요. 통화는 [버튼 하나로 연결](connect.ko.md)하고 [**Entire computer** (전체 컴퓨터)](whole-computer.ko.md)를 켜세요. 확인된 SOCKS5 프록시가 필요하다면 [작동하는 무료 Telegram 프록시](free-telegram-proxy.ko.md)를 확인하세요.
+컴퓨터에서는 서버가 필요 없어요. 앱이 `127.0.0.1`에서 로컬 웹 프록시(MTProto/SOCKS5)를 시작해 다른 사람의 서버 없이 TLS WebSocket으로 공식 웹 진입점(`web.telegram.org`, [Telegram MTProto 전송 방식](https://core.telegram.org/mtproto/mtproto-transports))에 연결해요. 서버 없는 우회가 켜져 있으면 웹 진입점을 그 경로로 보내고, VPN이 연결된 상태에서 웹 주소가 실패하면 실행 중인 VPN으로 전환해요. 인터넷 제공업체는 해당 주소를 볼 수 있어요. 메시지는 평소처럼 Telegram이 직접 암호화해요. 이 방법은 메시지용이에요. 통화는 [버튼 하나로 연결](connect.ko.md)하고 [**전체 컴퓨터**](whole-computer.ko.md)를 켜세요. 확인된 SOCKS5 프록시가 필요하다면 [작동하는 무료 Telegram 프록시](free-telegram-proxy.ko.md)를 확인하세요.
 
-**필요한 버튼: Turn on for Telegram (Telegram용으로 켜기)**
+**필요한 버튼: Telegram용으로 켜기**
 
 ## 컴퓨터에서
 
-컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
-
-1. Proxy Workbench를 열고 왼쪽에서 **Internet** (인터넷)을 선택하세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **All ways and settings** (모든 방법 및 설정)를 누른 다음 **Free ways: without a server, Telegram** (무료 방법: 서버 없이, Telegram), **Telegram** 순서로 누르세요.
-3. **Turn on for Telegram** (Telegram용으로 켜기)을 누르세요. 버튼이 **Open in Telegram** (Telegram에서 열기)으로 바뀌면 다시 누르세요.
+1. Proxy Workbench를 열고 왼쪽에서 **인터넷**을 선택하세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. **모든 방법 및 설정**을 누른 다음 **무료 방법: 서버 없이 열기, Telegram**, **Telegram** 순서로 누르세요.
+3. **Telegram용으로 켜기**를 누르세요. 버튼이 **Telegram에서 열기**로 바뀌면 다시 누르세요.
 4. Telegram에 `127.0.0.1` 주소의 프록시 서버 창이 나타나요. 내 컴퓨터 자신을 가리키는 주소예요. **프록시 연결**을 누르세요.
 5. 몇 초 뒤에 대화가 업데이트되기 시작해요.
 
@@ -45,8 +43,8 @@ Telegram에서 **설정 → 고급 → 연결 유형**을 열고 **프록시 비
 
 ## 작동하지 않을 때
 
-- **Telegram이 계속 연결 중이에요.** 앱에서 **Turn off** (끄기)를 누른 다음 **Turn on for Telegram** (Telegram용으로 켜기)과 **Open in Telegram** (Telegram에서 열기)을 다시 누르세요.
-- **앱을 닫거나 컴퓨터를 다시 시작한 뒤 Telegram이 멈췄어요.** 앱을 실행해 같은 메뉴를 열고 **Turn on for Telegram** (Telegram용으로 켜기)을 다시 누르세요. Telegram이 자동으로 다시 연결돼요. 또는 위 설명대로 프록시를 끄세요.
+- **Telegram이 계속 연결 중이에요.** 앱에서 **끄기**를 누른 다음 **Telegram용으로 켜기**와 **Telegram에서 열기**를 다시 누르세요.
+- **앱을 닫거나 컴퓨터를 다시 시작한 뒤 Telegram이 멈췄어요.** 앱을 실행해 같은 메뉴를 열고 **Telegram용으로 켜기**를 다시 누르세요. Telegram이 자동으로 다시 연결돼요. 또는 위 설명대로 프록시를 끄세요.
 - **아무것도 통하지 않아요.** 네트워크가 Telegram 웹사이트까지 차단하고 있을 수 있어요. 그러면 [버튼 하나로 연결](connect.ko.md)하세요.
 
 문제가 있나요? AI에 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

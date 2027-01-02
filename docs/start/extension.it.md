@@ -18,7 +18,7 @@ L’estensione è pensata per un computer su cui non si può installare nulla. C
 ## Scarica l’archivio
 
 - Per Chrome, Edge, Brave e Opera: [proxy-workbench-extension-chrome.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-chrome.zip)
-- Per Firefox 109 o versioni successive: [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
+- Per Firefox 109 o versioni successive, incluso Firefox 115 ESR, scarica [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip).
 
 Gli store dei browser non hanno ancora l’estensione, quindi devi caricarla a mano. Non servono Python né altri programmi. Se il download non parte, prendi gli stessi file [da GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension).
 
@@ -47,11 +47,15 @@ Le varianti di Chrome richiedono Manifest V3 e il permesso di gestire il proxy. 
 
 ## Installare in Firefox
 
+Lo stesso archivio supporta Firefox 115 ESR su Windows 7, 8 e 8.1 e sui Mac meno recenti. Firefox concede l’accesso a tutti i siti al momento dell’installazione, così l’estensione può instradare le richieste. Non devi attivare l’accesso sito per sito. Il proxy resta disattivato finché non fai clic su **Connetti**.
+
 1. Estrai l’archivio in una cartella.
 2. Apri `about:debugging#/runtime/this-firefox`.
 3. Fai clic su **Carica componente aggiuntivo temporaneo…** e scegli `manifest.json` in quella cartella.
 
 Firefox conserva un componente aggiuntivo caricato in questo modo solo finché non chiudi il browser. Dopo ogni avvio, carica di nuovo `manifest.json`. Sarà così finché l’estensione non sarà nello store.
+
+Per aggiornare, disconnettiti, sostituisci i file nella stessa cartella e fai clic su **Ricarica** nella scheda dell’estensione in `about:debugging#/runtime/this-firefox`. Mantieni lo stesso profilo del browser e lascia installato il componente aggiuntivo per conservare impostazioni ed elenchi dei siti.
 
 ## Come usarla
 
@@ -74,6 +78,23 @@ Firefox conserva un componente aggiuntivo caricato in questo modo solo finché n
 2. In Firefox, **Solo questa scheda** segue la navigazione in quella scheda. Le altre schede e le richieste senza ID scheda passano direttamente.
 3. Controlla la scelta, fai clic su **Connetti** e ricarica la pagina. Fai clic di nuovo su una selezione prima di connetterti per annullarla. **Disconnetti** ripristina le impostazioni precedenti del browser. Anche chiudere una scheda selezionata disconnette il proxy.
 4. Per un elenco salvato, apri **Impostazioni → Solo siti nell’elenco**. Scegli **Video**, **IA**, **Social** o i singoli servizi. Aggiungi i tuoi domini uno per riga e fai clic su **Salva**. Le modifiche valgono dalla connessione successiva. Per tornare alla normalità, scegli **Tutti i siti** e controlla le eccezioni.
+
+## Scegliere un paese per un sito o una scheda
+
+Sotto **Gratuiti verificati**, fai clic su **Aggiorna elenco**. Il menu **Paese** mostra i codici di due lettere accanto ai nomi. Il paese rispecchia l’ultimo controllo dell’elenco; il punto di uscita potrebbe essere cambiato nel frattempo.
+
+1. Apri **Impostazioni → Paese per sito**. Inserisci un dominio, uno spazio e un codice paese. Usa una riga per dominio, fino a 20 domini.
+2. Fai clic su **Salva**. Le regole valgono dalla connessione successiva e includono i sottodomini. Un sottodominio più specifico ha la precedenza. **Escludi dal proxy** ha la precedenza su entrambi.
+3. In **Solo siti nell’elenco**, anche i domini con un paese usano il proxy. **Solo questo sito** e **Solo questa scheda** usano la scelta principale del paese. Per rimuovere una regola, elimina la sua riga e salva.
+4. Chrome ed Edge applicano una regola di dominio a tutte le schede. In Firefox, connettiti in modalità **Tutti i siti**, apri una scheda e fai clic sull’icona dell’estensione. Scegli **Paese per questa scheda** e ricarica la pagina. Puoi usare paesi diversi per lo stesso sito in due schede.
+
+In Firefox il badge mostra il codice paese scelto per la scheda. Le richieste con quell’ID scheda usano quel paese prima di qualsiasi regola del sito. Le eccezioni restano valide. Le richieste senza ID scheda seguono le regole generali. Scegli **Usa le impostazioni del sito e del browser** per annullare la modifica. Anche chiudere la scheda o disconnettersi azzera la scelta. Puoi impostare fino a 20 schede alla volta.
+
+Il browser riceve fino a quattro indirizzi nello stesso paese per un sito o una scheda. Se falliscono, la pagina può smettere di caricarsi. Per quella regola l’estensione non passa a una connessione diretta né a un altro paese. Se una nuova scelta per la scheda non ha indirizzi, l’estensione segnala il problema e mantiene la scelta precedente.
+
+## Usare il gateway desktop
+
+Se il gateway HTTP è già in esecuzione in Proxy Workbench, scegli **Gateway locale**, controlla host e porta rispetto all’app desktop e fai clic su **Connetti** nell’estensione. L’estensione non cerca l’app né la avvia. Cambia il punto di uscita nelle impostazioni del gateway. Fai clic su **Disconnetti** per ripristinare le impostazioni del browser.
 
 ## Spostare le regole da SwitchyOmega o ZeroOmega
 
@@ -100,13 +121,17 @@ Apri **Cosa vedono i siti** per vedere fuso orario e lingue del browser. L’est
 
 Il controllo WebRTC cerca gli indirizzi locali senza server esterni. Il browser può mostrare un nome `.local` o nascondere gli indirizzi. Un risultato vuoto non garantisce protezione. **Limita WebRTC durante la connessione** controlla l’impostazione del browser per tutte le schede. Deseleziona la casella per rimuovere la limitazione dell’estensione.
 
+Firefox offre anche **Disattiva WebRTC durante la connessione. Le chiamate potrebbero interrompersi.** Questo vale per tutte le schede, comprese le eccezioni. All’inizio non è selezionata. Deselezionala o disconnettiti per ripristinare l’impostazione precedente. Chrome ed Edge permettono all’estensione di limitare il traffico WebRTC su UDP.
+
+Se il browser non dispone di un controllo WebRTC, l’estensione sostituisce la casella con una breve spiegazione.
+
 ## Cosa sapere
 
 - **Solo questo browser.** Non cambia la rete dell’intero computer e non è una VPN di sistema. Gli altri programmi si collegano direttamente.
 - **Server di sconosciuti.** I proxy gratuiti appartengono a sconosciuti. Chi li gestisce vede quali siti apri. Non inserire password e non accedere alla banca tramite questi proxy.
 - **Solo HTTPS.** Con un proxy gratuito passano solo gli indirizzi `https://` e `wss://`. Per i siti selezionati le pagine `http://` normali vengono bloccate.
 - **WebRTC.** Con la casella selezionata, se il browser lo consente, l’estensione imposta `webRTCIPHandlingPolicy` su `disable_non_proxied_udp`. Se una regola del browser blocca questa impostazione, WebRTC può comunque mostrare il tuo indirizzo reale.
-- **Etichette dei paesi.** Il file semplice `proxies.txt` non indica il paese per ogni riga. Se i metadati riportano solo il numero di proxy per paese, l’estensione lo dichiara.
+- **Etichette dei paesi.** I paesi arrivano da `proxies/countries.json` o dalle etichette dei singoli indirizzi. I soli totali per paese non bastano a identificare un proxy nel paese scelto.
 - **Archiviazione locale.** Impostazioni e regole restano nel browser. Elenchi e controlli usano servizi esterni.
 
 ## Se non ha funzionato
@@ -114,7 +139,7 @@ Il controllo WebRTC cerca gli indirizzi locali senza server esterni. Il browser 
 - **La modalità sviluppatore non può essere attivata.** Chi gestisce questo computer lo ha vietato e non è possibile caricare l’estensione.
 - **Nessun proxy funzionante trovato.** L’estensione ha provato fino a 12 indirizzi e ha disattivato il proxy. Prova un altro paese, fai clic su **Aggiorna elenco** o riprova più tardi.
 - **Impossibile caricare l’elenco dei proxy da GitHub o dai suoi mirror.** Questa rete blocca GitHub e i suoi mirror. Usa **Il mio proxy** o **Gateway locale**.
-- **Un proxy ha smesso di funzionare durante l’uso.** Con i proxy gratuiti, l’estensione prova il candidato successivo e aggiorna il badge (`...` durante la ricerca, `ON` quando è connessa, `X` in caso di errore). Il tuo proxy e il gateway locale non passano mai a un server di sconosciuti.
+- **Un proxy ha smesso di funzionare durante l’uso.** L’estensione cerca un proxy gratuito sostitutivo. Il badge mostra `...` durante la ricerca, `ON` quando è connessa e `X` se la connessione iniziale non riesce. Se nessun sostituto funziona, `STOP` indica che il traffico per il proxy principale è in pausa. L’estensione riprova ogni minuto. Le regole per paese e le eccezioni restano valide. Fai clic su **Disconnetti** per ripristinare le impostazioni del browser. Il tuo proxy e il gateway locale non passano mai a un server di sconosciuti.
 - **La banca o un sito locale non funziona.** Aggiungi il dominio a **Escludi dal proxy** e fai clic su **Salva**.
 - **Il tuo proxy con password non funziona.** Controlla nome utente e password e fai clic su **Consenti accesso al proxy**.
 - **Serve una VPN per tutto il computer.** Usa l’app Proxy Workbench per computer: [Apri i siti bloccati con un pulsante](connect.it.md).

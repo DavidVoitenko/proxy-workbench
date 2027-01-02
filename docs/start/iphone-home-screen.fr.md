@@ -31,11 +31,11 @@ Vous voulez choisir un pays pour certains sites ou bloquer la publicité ? À l�
 
 [Start sing-box](https://github.com/SagerNet/sing-box-for-apple/blob/main/IntentsExtension/ServiceIntents.swift) est prévu pour iOS 16 et les versions ultérieures. Les actions disponibles dépendent des versions de l’app et d’iOS. Si vous ne voyez pas cette action et que vous utilisez iOS 16.4 ou une version ultérieure, essayez l’action Apple [Définir le VPN](https://support.apple.com/en-us/101583). Choisissez **Se connecter** et la configuration VPN **sing-box**. Si elle ne figure pas dans la liste, connectez-vous dans sing-box. Le lien d’importation sert uniquement à ajouter un profil.
 
-Pour changer de pays, ajoutez le nouveau profil et sélectionnez-le dans sing-box. Si le raccourci indique un profil, sélectionnez le nouveau là aussi.
+Pour changer de pays, ajoutez le nouveau profil et sélectionnez-le dans sing-box. Si le raccourci indique un profil, sélectionnez aussi le nouveau profil dans le raccourci.
 
 ## Comment interpréter le résultat
 
-Le bouton **Vérifier le VPN** demande à Cloudflare quel pays correspond à votre adresse IP. Comparez-le au vôtre. Si vous relancez la vérification sans fermer la page, celle-ci compare aussi les deux adresses. Le résultat n’est qu’un indice. Un VPN peut utiliser un serveur dans votre pays et un proxy peut aussi changer votre adresse. Seuls iOS et sing-box peuvent confirmer que le VPN est activé. Pour en savoir plus, [vérifiez la connexion](https://proxyworkbench.com/vpn-check.fr.html).
+Le bouton **Vérifier le VPN** demande à Cloudflare quel pays correspond à votre adresse IP. Comparez-le avec votre pays. Si vous relancez la vérification sans fermer la page, celle-ci compare aussi les deux adresses. Le résultat n’est qu’un indice. Un VPN peut utiliser un serveur dans votre pays et un proxy peut aussi changer votre adresse. Seuls iOS et sing-box peuvent confirmer que le VPN est activé. Pour en savoir plus, [vérifiez la connexion](https://proxyworkbench.com/vpn-check.fr.html).
 
 Ouvrez la page depuis l’icône, puis activez **Conserver une copie hors ligne** dans la rubrique **Sur l’écran d’accueil**. Attendez le message **Disponible hors ligne**. L’appareil conserve la page, votre choix de profil, le dernier pays détecté, l’heure de la vérification et les données publiques sur le nombre de serveurs. Il n’enregistre pas votre adresse IP. Désactivez l’option pour supprimer la copie. Safari et l’app web peuvent avoir des réglages distincts. Hors ligne, vous ne voyez que les résultats de la dernière vérification.
 

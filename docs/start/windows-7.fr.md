@@ -26,8 +26,8 @@ Certains programmes ignorent les réglages proxy de Windows. Dans Firefox, chois
 
 ## Si ça n’a pas marché
 
-- **L’ordinateur plus récent ne demande pas d’autorisation.** Vérifiez que les deux PC sont sur le même réseau non invité. Si le pare-feu du PC plus récent demande pour les connexions entrantes, autorisez-les.
-- **Cela marchait et s’est arrêté après un redémarrage.** Votre routeur a peut-être attribué une nouvelle adresse à l’ordinateur plus récent. Vérifiez la page et mettez à jour l’adresse sur Windows 7.
+- **L’ordinateur plus récent ne demande pas d’autorisation.** Vérifiez que les deux PC sont sur le même réseau non invité. Si le pare-feu du PC plus récent vous interroge sur les connexions entrantes, autorisez-les.
+- **Cela fonctionnait, puis s’est arrêté après un redémarrage.** Votre routeur a peut-être attribué une nouvelle adresse à l’ordinateur plus récent. Vérifiez la page et mettez à jour l’adresse sur Windows 7.
 - **Plus d’Internet après l’arrêt.** Décochez **Utiliser un serveur proxy pour votre réseau local** dans les **Paramètres réseau** de Windows 7.
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

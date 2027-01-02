@@ -15,6 +15,12 @@ Bağlandınız ve sunucunun iyi çalışıp çalışmadığını mı merak ediyo
 
 **Aradığınız düğme: Hız ve adres temizliği**
 
+## Bu tarayıcıdaki bağlantıyı kontrol edin
+
+[VPN açık mı?](https://proxyworkbench.com/vpn-check.tr.html) sayfasını açın. **Ayrıntılı denetle** isteğe bağlıdır. Bu kontrol bash.ws üzerinden DNS'i, Cloudflare STUN üzerinden WebRTC'yi ve Cloudflare üzerinden görünen adresinizi denetler. Bu hizmetler kontrol için kullanılan adresi görür. Bitirmek için sayfayı kapatın. Tarayıcı sonucu, başka bir uygulamanın nasıl bağlandığını doğrulayamaz.
+
+Bilgisayarda **Çıkış adresinden**, uygulamanın sitelerin gördüğü adresi kontrol ettiğini gösterir. **Listeden** ve **Ad veya sunucu adresinden** ise ipuçlarıdır. Kontrol zamanına bakın. **Henüz kontrol edilmedi**, henüz ölçüm yapılmadığı anlamına gelir.
+
 ## Bilgisayarda
 
 1. Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlan**'a basın.
@@ -31,7 +37,7 @@ Bağlandınız ve sunucunun iyi çalışıp çalışmadığını mı merak ediyo
 
 ## Bu ifadeler ne anlama geliyor?
 
-- **Hız.** **Mükemmel** 4K video için yeterlidir. **İyi**, HD video için; **Yavaş** ise yalnızca siteler ve mesajlar için uygundur.
+- **Hız.** **Mükemmel** (Android’de **Hızlı**) 4K video için yeterlidir. **İyi**, HD video için; **Yavaş** ise yalnızca siteler ve mesajlar için uygundur.
 - **Adres temizliği.** Sunucunun adresi kara listelerde mi, siteler bunu VPN adresi olarak mı tanıyor? Ücretsiz sunucularda bu sık görülür. ChatGPT ve alışveriş siteleri robot olmadığınızı kanıtlamanızı isteyebilir. Adres kara listedeyse başka sunucu seçin.
 - **Sızıntılar.** Siteler VPN'i aşarak kendi adresinizi görebiliyor mu? **Sızıntı var** yazıyorsa yeniden bağlanın. Sorun sürerse başka sunucu seçin.
 - **Öğrenilemedi, belirsiz, kontrol edilmedi.** Bu, sunucuda sorun olduğu anlamına gelmez. Bir hizmet yanıt vermemiş ya da iki hizmet farklı sonuç vermiş olabilir. Daha sonra yeniden deneyin.

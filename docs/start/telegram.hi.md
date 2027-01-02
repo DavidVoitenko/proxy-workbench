@@ -11,21 +11,19 @@ order: 7
 
 [अंग्रेज़ी](telegram.hi.md)
 
-कंप्यूटर पर किसी सर्वर की ज़रूरत नहीं है। ऐप `127.0.0.1` पर एक लोकल वेब-प्रॉक्सी (MTProto/SOCKS5) चलाता है और बिना दूसरे लोगों के सर्वर के, TLS WebSocket के अंदर Telegram को आधिकारिक वेब पते (`web.telegram.org`, [Telegram MTProto ट्रांसपोर्ट](https://core.telegram.org/mtproto/mtproto-transports)) तक पहुँचाता है। जब बिना सर्वर वाला बायपास चालू हो तो यह वेब पते को उसी से भेजता है, और अगर VPN कनेक्ट होने पर वेब पते काम न करें तो यह चल रहे VPN पर लौट आता है। आपका प्रोवाइडर वह पता देख सकता है। Telegram हमेशा की तरह आपके संदेश खुद एन्क्रिप्ट करता है। यह तरीका संदेशों के लिए है। कॉल के लिए [एक बटन से कनेक्ट करें](connect.hi.md) और [**Entire computer** (पूरा कंप्यूटर)](whole-computer.hi.md) चालू करें। इसके बजाय जाँचा हुआ SOCKS5 प्रॉक्सी चाहिए? देखें [Telegram के लिए काम करने वाले मुफ़्त प्रॉक्सी](free-telegram-proxy.hi.md)।
+कंप्यूटर पर किसी सर्वर की ज़रूरत नहीं है। ऐप `127.0.0.1` पर एक लोकल वेब-प्रॉक्सी (MTProto/SOCKS5) चलाता है और बिना दूसरे लोगों के सर्वर के, TLS WebSocket के अंदर Telegram को आधिकारिक वेब पते (`web.telegram.org`, [Telegram MTProto ट्रांसपोर्ट](https://core.telegram.org/mtproto/mtproto-transports)) तक पहुँचाता है। जब बिना सर्वर वाला बायपास चालू हो तो यह वेब पते को उसी से भेजता है, और अगर VPN कनेक्ट होने पर वेब पते काम न करें तो यह चल रहे VPN पर लौट आता है। आपका प्रोवाइडर वह पता देख सकता है। Telegram हमेशा की तरह आपके संदेश खुद एन्क्रिप्ट करता है। यह तरीका संदेशों के लिए है। कॉल के लिए [एक बटन से कनेक्ट करें](connect.hi.md) और [**पूरा कंप्यूटर**](whole-computer.hi.md) चालू करें। इसके बजाय जाँचा हुआ SOCKS5 प्रॉक्सी चाहिए? देखें [Telegram के लिए काम करने वाले मुफ़्त प्रॉक्सी](free-telegram-proxy.hi.md)।
 
-**आपको यह बटन चाहिए: Turn on for Telegram (Telegram के लिए चालू करें)**
+**आपको यह बटन चाहिए: Telegram के लिए चालू करें**
 
 ## कंप्यूटर पर
 
-कंप्यूटर का प्रोग्राम अभी हिंदी में उपलब्ध नहीं है और अंग्रेज़ी दिखाता है। इसलिए उसके बटनों के नाम यहाँ अंग्रेज़ी में दिए हैं और अर्थ कोष्ठक में है।
-
-1. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://proxyworkbench.com/download.hi.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
-2. **All ways and settings** (सभी तरीके और सेटिंग) दबाएँ, फिर **Free ways: without a server, Telegram** (मुफ़्त तरीके: बिना सर्वर, Telegram) और **Telegram**।
-3. **Turn on for Telegram** (Telegram के लिए चालू करें) दबाएँ। जब बटन बदलकर **Open in Telegram** (Telegram में खोलें) हो जाए, तो उसे फिर से दबाएँ।
+1. Proxy Workbench खोलें और बाईं ओर **इंटरनेट** चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://proxyworkbench.com/download.hi.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
+2. **सभी तरीके और सेटिंग्स** दबाएँ, फिर **मुफ़्त तरीके: बिना सर्वर, Telegram** और **Telegram**।
+3. **Telegram के लिए चालू करें** दबाएँ। जब बटन बदलकर **Telegram में खोलें** हो जाए, तो उसे फिर से दबाएँ।
 4. Telegram `127.0.0.1` पते वाले प्रॉक्सी सर्वर के बारे में एक छोटी विंडो दिखाता है। वह आपका अपना कंप्यूटर है। **Connect Proxy** (प्रॉक्सी कनेक्ट करें) दबाएँ।
 5. कुछ सेकंड में आपकी चैट अपडेट होने लगेंगी।
 
-<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram चालू है और Open in Telegram बटन दिख रहा है" width="440">
+<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram चालू है और Telegram में खोलें बटन दिख रहा है" width="440">
 
 **एक बात जान लें।** Proxy Workbench कभी आपके Telegram खाते का कोड या पासवर्ड नहीं माँगता।
 
@@ -45,8 +43,8 @@ Telegram में **Settings → Advanced → Connection type** खोलें
 
 ## काम न करे तो
 
-- **Telegram “कनेक्ट हो रहा है” पर अटका है।** ऐप में **Turn off** (बंद करें) दबाएँ, फिर **Turn on for Telegram** (Telegram के लिए चालू करें) और **Open in Telegram** (Telegram में खोलें) फिर दबाएँ।
-- **ऐप बंद करने या कंप्यूटर रीस्टार्ट करने के बाद Telegram रुक गया।** ऐप शुरू करें, वही जगह खोलें और **Turn on for Telegram** (Telegram के लिए चालू करें) फिर दबाएँ। Telegram खुद फिर जुड़ जाएगा। या ऊपर बताए अनुसार प्रॉक्सी बंद कर दें।
+- **Telegram “कनेक्ट हो रहा है” पर अटका है।** ऐप में **बंद करें** दबाएँ, फिर **Telegram के लिए चालू करें** और **Telegram में खोलें** फिर दबाएँ।
+- **ऐप बंद करने या कंप्यूटर रीस्टार्ट करने के बाद Telegram रुक गया।** ऐप शुरू करें, वही जगह खोलें और **Telegram के लिए चालू करें** फिर दबाएँ। Telegram खुद फिर जुड़ जाएगा। या ऊपर बताए अनुसार प्रॉक्सी बंद कर दें।
 - **कुछ भी काम नहीं कर रहा।** हो सकता है आपका नेटवर्क Telegram वेबसाइट को भी ब्लॉक करता हो। तब [एक बटन से कनेक्ट करें](connect.hi.md)।
 
 कुछ काम नहीं कर रहा? किसी AI से पूछें या प्रोजेक्ट को [Telegram](https://t.me/david1799) या [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) पर लिखें।

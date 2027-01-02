@@ -19,7 +19,9 @@ import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.ShareFiles;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.qr.QrSeries;
+import org.proxyworkbench.vpn.screens.HomeNetwork;
 import org.proxyworkbench.vpn.screens.Screen;
+import org.proxyworkbench.vpn.screens.settings.UpdateScreen;
 import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.servers.Flag;
 import org.proxyworkbench.vpn.servers.Handoff;
@@ -31,11 +33,14 @@ import org.proxyworkbench.vpn.state.Problem;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
 import org.proxyworkbench.vpn.update.ApkFiles;
-import org.proxyworkbench.vpn.update.Updates;
+import org.proxyworkbench.vpn.update.AutoUpdate;
+import org.proxyworkbench.vpn.update.Delivery;
+import org.proxyworkbench.vpn.update.OtherDevice;
 
 /**
  * Gives this app, and own servers if the person wants, to somebody close where GitHub does not open: a file through any app, or
- * a page in the Wi-Fi of this phone. Servers leave only sealed with a new password that is shown here.
+ * a page in the Wi-Fi of this phone. A television or a Chromebook needs another package of the app, which comes once by a tap,
+ * see OtherDevice. Servers leave only sealed with a new password that is shown here.
  */
 public final class GiveScreen extends Screen {
     private static final String KEYS = "workbench-keys.pwb";
@@ -51,6 +56,9 @@ public final class GiveScreen extends Screen {
     private boolean sealing, choosing, alone;    // alone: no other phone can reach this one now
     private LocalPage server;
     private TextView served;
+    private OtherDevice.Kind kind = OtherDevice.here();
+    private boolean fetching;
+    private TextView loaded;
 
     /** `key` is chosen from the start, or null. */
     public GiveScreen(String key) { if (key != null) chosen.add(key); }
@@ -60,7 +68,12 @@ public final class GiveScreen extends Screen {
     @Override public void build() {
         Parts p = new Parts(this);
         p.head(choosing ? t("share_what") : title(), false, true);
+        HomeNetwork.warn(p);
         if (sealing) p.busy(page, t("give_sealing"), null);
+        else if (fetching) loaded = p.busy(page, t("update_loading_start"), () -> {
+            leave();
+            redraw();
+        });
         else if (server != null) serving(p);
         else if (codes != null) codes(p);
         else if (file != null) ready(p);
@@ -72,6 +85,8 @@ public final class GiveScreen extends Screen {
     private void menu(Parts p) {
         p.lead(page, t("give_hint"), false);
         boolean servers = !chosen.isEmpty();
+        // A store signs its own package, so the ones of the project would not fit beside it.
+        if (!Delivery.STORE && !device(p)) return;
         p.row(page, "file", Parts.GREEN, t("share_file"), () -> { if (servers) seal(Way.FILE); else sendApp(); });
         p.row(page, "wifi", Parts.GREEN, t("give_page"), t("share_wifi_hint"), "", this::page);
         if (servers) p.row(page, "code", Parts.GREEN, t("give_codes"), () -> seal(Way.CODES));
@@ -90,8 +105,82 @@ public final class GiveScreen extends Screen {
         change.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
     }
 
+    /** For which device the file is. False while the file for it has to come first. */
+    private boolean device(Parts p) {
+        p.section(page, t("give_for"));
+        Parts.Flow kinds = p.chips(page);
+        for (OtherDevice.Kind one : OtherDevice.Kind.values()) p.chip(kinds, null, t(one.text()), one == kind, () -> {
+            if (one == kind) return;
+            leave();
+            kind = one;
+            redrawHere();
+        });
+        ApkFiles files = new ApkFiles(app);
+        File apk = files.file(kind);
+        if (apk != null) {
+            p.note(page, t("give_space", Lang.size(space(apk))));
+            return true;
+        }
+        long about = files.file().length(); // the packages of one version differ by a few percent
+        p.lead(page, t("give_other", Lang.size(about)), false);
+        if (Look.link(app) == null) {
+            p.hint(page, "wifi", t("give_other_offline", t(OtherDevice.here().text())), Parts.AMBER);
+            p.second(page, t("help_retry"), this::redrawHere);
+        } else if (!files.roomFor(about)) p.hint(page, "warned", t("give_other_full", Lang.size(about + (20L << 20))), Parts.AMBER);
+        else p.main(page, t("give_other_get"), () -> UpdateScreen.agreed(app, this::fetch));
+        return false;
+    }
+
+    private static long space(File apk) {
+        try { return ApkFiles.space(apk); }
+        catch (java.io.IOException unreadable) { return 4 * apk.length(); }
+    }
+
+    private void fetch() {
+        if (fetching) return;
+        MainActivity owner = app;
+        OtherDevice.Kind wanted = kind;
+        Look.Download network = AutoUpdate.network(owner, 15 * 60_000L, true,
+            bytes -> { if (loaded != null && fetching) Ui.put(loaded, t("update_loading", Lang.size(bytes))); });
+        run(() -> new ApkFiles(owner).fetch(wanted, network), network::cancel, new Look.Answer<File>() {
+            @Override public void done(File apk) {
+                fetching = false;
+                redraw();
+            }
+            @Override public void failed(String code) {
+                fetching = false;
+                redraw();
+                app.say(code.equals("mirrors_failed") ? unreachable(Problem.text(code)) : Problem.text(code.equals("failed") ? "not_saved" : code), Ui.BAD);
+            }
+        });
+        fetching = true;
+        redraw();
+    }
+
+    /** A fetched file is looked at once more before it goes. The one of this app needs no look. */
+    private void checked(Runnable then) {
+        if (kind == OtherDevice.here()) {
+            then.run();
+            return;
+        }
+        MainActivity owner = app;
+        OtherDevice.Kind wanted = kind;
+        run(() -> new ApkFiles(owner).checked(wanted), null, new Look.Answer<File>() {
+            @Override public void done(File apk) {
+                if (kind != wanted) return;
+                then.run();
+            }
+            @Override public void failed(String code) {
+                if (kind != wanted) return;
+                clear();
+                redraw();
+                app.say(Problem.text(code), Ui.BAD);
+            }
+        });
+    }
+
     private void sendApp() {
-        app.launch(ShareFiles.share(ShareFiles.app(app, app.version()), LocalPage.APK, t("share")), -1, "error_generic");
+        checked(() -> app.launch(ShareFiles.share(ShareFiles.app(app, app.version(), kind), LocalPage.APK, t("share")), -1, "error_generic"));
     }
 
     /** The app is always handed over. Own servers are the choice. */
@@ -219,9 +308,10 @@ public final class GiveScreen extends Screen {
         }
         alone = false;
         try {
-            File apk = new ApkFiles(app).file();
             List<LocalPage.Item> items = new ArrayList<>();
-            items.add(new LocalPage.Item(Updates.fileName(app.version()), LocalPage.APK, apk.length(), () -> new FileInputStream(apk)));
+            items.add(item(kind));
+            // Whoever does not know the box can try the other file as well, without a second walk to this phone.
+            if (kind != OtherDevice.here()) items.add(item(OtherDevice.here()));
             byte[] keys = sealed;
             if (keys != null) items.add(new LocalPage.Item(KEYS, LocalPage.FILE, keys.length, () -> new ByteArrayInputStream(keys)));
             android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -235,6 +325,12 @@ public final class GiveScreen extends Screen {
         redraw();
     }
 
+    private LocalPage.Item item(OtherDevice.Kind one) {
+        File apk = new ApkFiles(app).file(one);
+        if (apk == null) throw new OpenNodes.Failure("update_gone");
+        return new LocalPage.Item(OtherDevice.name(app.version(), one), LocalPage.APK, apk.length(), () -> new FileInputStream(apk), space(apk));
+    }
+
     /** Neither Wi-Fi nor a hotspot is on. The page goes on by itself when the person comes back with one of them. */
     private void alone(Parts p) {
         p.lead(page, t("give_no_network"), false);
@@ -242,9 +338,12 @@ public final class GiveScreen extends Screen {
         p.quiet(page, t("help_retry"), this::page);
     }
 
-    private void page() { if (chosen.isEmpty()) serve(); else seal(Way.PAGE); }
+    private void page() { checked(() -> { if (chosen.isEmpty()) serve(); else seal(Way.PAGE); }); }
 
-    @Override public void resumed() { if (alone && !LocalPage.places().isEmpty()) page(); }
+    @Override public void resumed() {
+        if (alone && !LocalPage.places().isEmpty()) page();
+        else HomeNetwork.resumed(this);
+    }
 
     private void serving(Parts p) {
         p.code(page, server.url(), t("give_page_code"), server.url().replaceFirst("^https?://", ""), false);
@@ -326,6 +425,7 @@ public final class GiveScreen extends Screen {
         stopTicker();
         super.leave();
         sealing = false;
+        fetching = false;
         if (server != null) clear();
     }
 

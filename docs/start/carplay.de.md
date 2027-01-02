@@ -22,6 +22,6 @@ Parken Sie zuerst sicher. Prüfen Sie die Verbindung nach jedem Schritt.
 
 ## Wenn das Auto das Handy weiterhin nicht findet
 
-Starten Sie das iPhone und das Auto neu. Wenn Sie neu koppeln möchten, öffnen Sie **Einstellungen → Allgemein → CarPlay**, wählen Sie das Auto und tippen Sie auf **Dieses Auto ignorieren**. Richten Sie CarPlay nach der Anleitung Ihres Fahrzeugs neu ein. Wenn kabelloses CarPlay bei eingeschalteter VPN-App weiter fehlschlägt, versuchen Sie im geparkten Zustand, [das VPN auszuschalten](turn-off-vpn.de.md), aber nur, wenn Sie damit einverstanden sind, dass Apps Ihre echte Adresse sehen. Testen Sie CarPlay und schalten Sie das VPN wieder ein.
+Starten Sie das iPhone und das Auto neu. Wenn Sie neu koppeln möchten, öffnen Sie **Einstellungen → Allgemein → CarPlay**, wählen Sie das Auto und tippen Sie auf **Dieses Auto ignorieren**. Richten Sie CarPlay nach der Anleitung Ihres Fahrzeugs neu ein. Wenn kabelloses CarPlay bei eingeschalteter VPN-App weiter fehlschlägt, versuchen Sie, solange das Auto geparkt ist, [das VPN auszuschalten](turn-off-vpn.de.md), aber nur, wenn Sie damit einverstanden sind, dass Apps Ihre echte Adresse nutzen können. Testen Sie CarPlay und schalten Sie das VPN wieder ein.
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

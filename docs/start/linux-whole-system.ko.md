@@ -15,8 +15,6 @@ order: 36
 
 전체 보호(`--device --kill-switch`)는 root 권한으로 실행되며 Linux 커널 5.12 이상이 필요해요(자동 시작에는 `systemd` 필요). 사용자마다 키가 따로 저장되므로 모든 단계에서 `sudo`를 그대로 붙이세요.
 
-컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
-
 1. root용 Mihomo 구성 요소를 설치하세요: `sudo proxy-workbench unblock install`.
 2. 주소를 저장하세요(`socks5://user:pass@host:port`, `http://...` 같은 프록시 또는 `vless://...`, `wireguard://...` 같은 서버 링크): `sudo proxy-workbench unblock add`를 실행하고 주소를 붙여 넣은 뒤 Ctrl+D를 누르세요. 스킴 없는 일반 `host:port` 프록시는 `--kind socks5` 또는 `--kind http`를 추가하세요.
 3. 연결이 끊겨도 자동으로 원상 복구되도록 먼저 5분 시험 모드로 시작하세요.
@@ -41,7 +39,7 @@ order: 36
    sudo systemctl enable --now proxy-workbench-vpn.service
    ```
 
-그래픽 창이 있는 Linux 데스크톱에서는 대신 **Internet → All ways and settings → Entire computer** (인터넷 → 모든 방법 및 설정 → 전체 컴퓨터)를 켜세요(`polkit`/`pkexec` 필요, [VPN을 통과시킬 대상 선택하기](whole-computer.ko.md) 참고).
+그래픽 창이 있는 Linux 데스크톱에서는 대신 **인터넷 → 모든 방법 및 설정 → 전체 컴퓨터**를 켜세요(`polkit`/`pkexec` 필요, [VPN을 통과시킬 대상 선택하기](whole-computer.ko.md) 참고).
 
 ## 작동하지 않을 때
 

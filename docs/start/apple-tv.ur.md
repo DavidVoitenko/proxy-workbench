@@ -15,7 +15,7 @@ order: 20.8
 
 ## 1. Apple TV پر مفت App Store ایپ (tvOS 17 یا نیا ورژن)
 
-[tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes) کے بعد سے Apple TV HD اور Apple TV 4K مقامی VPN ایپس کی حمایت کرتے ہیں۔ یہ کلائنٹ ایپس App Store پر بغیر اندرونی خریداریوں کے مفت ہیں (امریکی اسٹور میں تصدیق شدہ؛ یہ اس پروجیکٹ کے باہر بنی ہیں، اور دستیابی آپ کے Apple اکاؤنٹ کے ملک پر منحصر ہے):
+[tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes) کے بعد سے Apple TV HD اور Apple TV 4K مقامی VPN ایپس کو سپورٹ کرتے ہیں۔ یہ کلائنٹ ایپس App Store پر ایپ کے اندر کسی خریداری کے بغیر مفت ہیں (امریکی اسٹور میں تصدیق شدہ؛ یہ اس پروجیکٹ کے باہر بنی ہیں، اور دستیابی آپ کے Apple اکاؤنٹ کے ملک پر منحصر ہے):
 
 - **Karing** ([App Store](https://apps.apple.com/app/id6472431552)، ڈویلپر Supernova Nebula LLC، tvOS 17.0 یا نیا)۔
 - **Happ - Proxy Utility for TV** ([App Store](https://apps.apple.com/app/id6748297274)، ڈویلپر Flyfrog LLC، tvOS 17.6 یا نیا)۔
@@ -24,7 +24,7 @@ order: 20.8
 
 1. Apple TV پر App Store کھولیں اور **Karing** یا **Happ - Proxy Utility for TV** انسٹال کریں۔ ڈویلپر کا نام جانچیں تاکہ کوئی نقلی ایپ انسٹال نہ ہو جائے۔
 2. [اپنے سرور](i-have-a-key.ur.md) کا لنک تیار کریں، یا [سروروں کے صفحے](https://proxyworkbench.com/servers.ur.html) سے کسی ملک کی فہرست کا لنک کاپی کریں۔
-3. اپنا لنک Apple TV پر شامل کرنے کے لیے ایپ کی امپورٹ اسکرین (فون یا ویب پتے سے) پر عمل کریں۔
+3. اپنا لنک Apple TV پر شامل کرنے کے لیے ایپ کی امپورٹ اسکرین (فون یا ویب پتے سے) کی ہدایات پر عمل کریں۔
 4. کنکشن شروع کریں اور tvOS VPN پیغام کی اجازت دیں۔
 
 کھلی فہرست کے مفت سرور اجنبیوں کے ہوتے ہیں جو دیکھ سکتے ہیں کہ کون سی ویب سائٹس کھلتی ہیں: ان کے ذریعے حساس اکاؤنٹس یا بینکنگ میں سائن ان نہ کریں ([یہ کتنا محفوظ ہے؟](is-it-safe.ur.md))۔
@@ -43,7 +43,7 @@ Apple TV کو عام انٹرنیٹ پر واپس لانے کے لیے **Configu
 
 ## دوسرے طریقے
 
-- **AirPlay پوری اسکرین کی مررنگ:** Mac، iPhone یا iPad پر VPN آن کریں اور پوری اسکرین Apple TV پر مرر کریں ([Apple AirPlay](https://support.apple.com/en-us/102661))۔ ویڈیو پلیئر کے اندر موجود AirPlay بٹن VPN چھوڑ دیتا ہے کیونکہ Apple TV ویڈیو خود لوڈ کرتا ہے۔
+- **AirPlay پوری اسکرین کی مررنگ:** Mac، iPhone یا iPad پر VPN آن کریں اور پوری اسکرین Apple TV پر مرر کریں ([Apple AirPlay](https://support.apple.com/en-us/102661))۔ ویڈیو پلیئر کے اندر موجود AirPlay بٹن VPN سے باہر چلتا ہے کیونکہ Apple TV ویڈیو خود لوڈ کرتا ہے۔
 - **HDMI کیبل یا روٹر:** کمپیوٹر کو HDMI سے جوڑیں، یا [اپنے سرور کے ساتھ روٹر](tv-console-router.ur.md#تجربہ-کار-صارفین-کے-لیے-روٹر) سیٹ اپ کریں۔
 
 عام Apple TV ماڈلز میں Wi-Fi کی ترتیبات کے تحت دستی پراکسی مینو نہیں ہوتا؛ tvOS پر دستی پراکسی کے لیے MDM کنفیگریشن پروفائلز درکار ہوتے ہیں۔

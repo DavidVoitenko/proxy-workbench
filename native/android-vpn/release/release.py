@@ -47,7 +47,7 @@ def contents(kind, *, tor=True):
     tor = {'lib/arm64-v8a/libtor.so', 'assets/licenses-tor.txt'} if tor and kind == 'arm64' else set()      # see build.sh
     return {'AndroidManifest.xml', 'classes.dex', f'lib/{ABIS[kind]}/libowned.so', 'resources.arsc', 'assets/LICENSE',
             'assets/public_sources.json', 'assets/service_sets.json', 'assets/whitelist_data.json', 'assets/seed_servers.json',
-            'assets/proxy_lists.json', 'assets/direct_sites.json', 'assets/contacts.json', 'assets/THIRD_PARTY_NOTICES.txt'} | tor | set(PICTURES)
+            'assets/proxy_lists.json', 'assets/direct_sites.json', 'assets/contacts.json', 'assets/help_tree.json', 'assets/THIRD_PARTY_NOTICES.txt'} | tor | set(PICTURES)
 
 
 PAYLOAD = contents('arm64')

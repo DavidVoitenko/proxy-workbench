@@ -1,0 +1,122 @@
+{
+  "version": "4.8.0",
+  "items": [
+    {
+      "id": "pause",
+      "icon": "clock",
+      "tone": "amber",
+      "open": {
+        "tab": "unblock",
+        "place": "ob=pause"
+      }
+    },
+    {
+      "id": "sites",
+      "icon": "globe",
+      "tone": "green",
+      "open": {
+        "tab": "unblock",
+        "place": "ob=site-doctor"
+      }
+    },
+    {
+      "id": "health",
+      "icon": "shield",
+      "tone": "green",
+      "open": {
+        "tab": "unblock",
+        "place": "ob=health"
+      }
+    },
+    {
+      "id": "calls",
+      "icon": "radio",
+      "tone": "blue",
+      "open": {
+        "tab": "unblock",
+        "place": "ob=check",
+        "focus": "ob-trial-call-card"
+      }
+    },
+    {
+      "id": "wifi",
+      "icon": "wifi",
+      "tone": "blue",
+      "open": {
+        "tab": "unblock",
+        "place": "ob=wifi"
+      }
+    },
+    {
+      "id": "keys",
+      "icon": "link",
+      "tone": "violet",
+      "open": {
+        "tab": "unblock",
+        "place": "ob=links"
+      }
+    },
+    {
+      "id": "spare",
+      "icon": "download",
+      "tone": "blue",
+      "open": {
+        "tab": "help",
+        "place": "version-settings",
+        "focus": "self-fallback-box"
+      }
+    },
+    {
+      "id": "usual",
+      "icon": "refresh",
+      "tone": "rose",
+      "open": {
+        "tab": "unblock",
+        "place": "ob=usual"
+      }
+    }
+  ],
+  "waiting": [
+    {
+      "id": "helper",
+      "package": "helper",
+      "icon": "cpu",
+      "tone": "green",
+      "open": {
+        "tab": "unblock",
+        "place": "ob-reach-device"
+      },
+      "needs": "device"
+    },
+    {
+      "id": "home",
+      "package": "home",
+      "icon": "link",
+      "tone": "blue",
+      "open": {
+        "tab": "unblock",
+        "place": "ob=homepc"
+      }
+    },
+    {
+      "id": "phonetv",
+      "package": "phonetv",
+      "icon": "wifi",
+      "tone": "violet",
+      "open": {
+        "tab": "unblock",
+        "place": "ob=phone"
+      }
+    },
+    {
+      "id": "closednets",
+      "package": "closednets",
+      "icon": "shield",
+      "tone": "violet",
+      "open": {
+        "tab": "unblock",
+        "place": "ob=entry"
+      }
+    }
+  ]
+}

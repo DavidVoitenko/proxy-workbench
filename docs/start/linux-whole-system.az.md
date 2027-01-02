@@ -39,9 +39,7 @@ Tam qoruma (`--device --kill-switch`) root kimi işləyir və Linux nüvəsi 5.1
    sudo systemctl enable --now proxy-workbench-vpn.service
    ```
 
-Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
-
-Pəncərəli Linux masaüstündə əvəzində **Internet → All ways and settings → Entire computer** (İnternet → Bütün üsullar və ayarlar → Bütün kompüter) seçimini yandırın (`polkit`/`pkexec` lazımdır; bax: [VPN-dən nəyin keçəcəyini seçin](whole-computer.az.md)).
+Pəncərəli Linux masaüstündə əvəzində **İnternet → Bütün üsullar və ayarlar → Bütün kompüter** seçimini yandırın (`polkit`/`pkexec` lazımdır; bax: [VPN-dən nəyin keçəcəyini seçin](whole-computer.az.md)).
 
 ## Alınmadısa
 

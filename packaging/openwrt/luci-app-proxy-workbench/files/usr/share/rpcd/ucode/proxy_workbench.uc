@@ -178,10 +178,13 @@ const methods = {
 				return { ok: false, error: 'busy' };
 			}
 			pipe.write(links + '\n');
-			pipe.close();
-			// Without a result the controller was busy with the connection.
+			let rc = pipe.close();
+			// Without a result or with exit code 2 the controller was busy with the connection.
 			let status = load_status();
-			return { ok: status?.own?.check != null, error: 'busy', status: status };
+			if (rc === 2 || rc === 512 || status?.own?.check == null) {
+				return { ok: false, error: 'busy', status: status };
+			}
+			return { ok: true, status: status };
 		}
 	},
 

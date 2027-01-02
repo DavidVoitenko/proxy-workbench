@@ -65,4 +65,4 @@ VPN বন্ধ করতে সেই একই ঢালটি চাপু�
 
 আরও দেখুন: [পাঁচটি বিনামূল্যের অ্যাপের সারণি](iphone-apps.bn.md) · [পুরোনো iPhone নির্দেশিকা](iphone-old.bn.md) · [iOS আপডেটের পর সহায়তা](iphone-after-update.bn.md)।
 
-কোনো কিছু কাজ করছে না? কোনো কৃত্রিম বুদ্ধিমত্তাকে জিজ্ঞেস করুন অথবা [Telegram](https://t.me/david1799) বা [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)-এ প্রকল্পকে লিখুন।
+কোনো কিছু কাজ করছে না? কোনো কৃত্রিম বুদ্ধিমত্তাকে জিজ্ঞেস করুন অথবা [Telegram](https://t.me/david1799) বা [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)-এ প্রকল্পে লিখুন।

@@ -17,13 +17,11 @@ Yirik striming platformalari hududiy litsenziyalar sababli ma’lum VPN va ma’
 
 ## Kompyuterda
 
-Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
 1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **Country** (Mamlakat) tugmasini bosing va kerakli mamlakatni tanlang ([Mamlakatni tanlang](choose-country.uz.md)).
-3. **All ways and settings** (Barcha usullar va sozlamalar) → **Set which sites must open** (Qaysi saytlar ochilishi kerakligini belgilash) → **Which sites must open?** (Qaysi saytlar ochilishi kerak?) bo‘limini oching, sayt manzilini kiriting (masalan `youtube.com`), **Save** (Saqlash)ni bosing va **Connect** (Ulanish)ni bosing.
-4. Tezlikni va server manzili proksi deb belgilanganmi-yo‘qmi tekshirish uchun **Speed and cleanliness** (Tezlik va tozalik)ni bosing ([Tezlik va manzilni tekshirish](check-connection.uz.md)).
-5. Agar brauzer o‘rniga kompyuterdagi alohida video ilovasidan foydalansangiz, **Entire computer** (Butun kompyuter)ni yoqing ([VPN orqali nima o‘tishini tanlang](whole-computer.uz.md)).
+2. **Mamlakat** tugmasini bosing va kerakli mamlakatni tanlang ([Mamlakatni tanlang](choose-country.uz.md)).
+3. **Barcha usullar va sozlamalar** → **Qaysi saytlar ochilishi kerakligini belgilash** → **Qaysi saytlar ochilishi kerak?** bo‘limini oching, sayt manzilini kiriting (masalan `youtube.com`), **Saqlash**ni bosing, so‘ng **Ulanish**ni bosing.
+4. Tezlikni va server manzili proksi deb belgilanganmi-yo‘qmi tekshirish uchun **Tezlik va tozalik**ni bosing ([Tezlik va manzilni tekshirish](check-connection.uz.md)).
+5. Agar brauzer o‘rniga kompyuterdagi alohida video ilovasidan foydalansangiz, **Butun kompyuter**ni yoqing ([VPN orqali nima o‘tishini tanlang](whole-computer.uz.md)).
 
 ## Android telefonda
 
@@ -32,7 +30,7 @@ Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsat
 
 ## Ishlamasa
 
-- Xizmat VPN yoki proksidan foydalanayotganingizni aytyapti. Bepul ommaviy serverlar ko‘pincha tanilib qoladi. **Another server** (Boshqa server)ni sinab ko‘ring, [o‘z proksingiz](own-proxy.uz.md)dan foydalaning yoki IP manzilingizni sayt va uning subdomenlari bilan bo‘lishishga rozi bo‘lsangizgina **Everything except** (Quyidagilardan tashqari hammasi)ni ishlating.
+- Xizmat VPN yoki proksidan foydalanayotganingizni aytyapti. Bepul ommaviy serverlar ko‘pincha tanilib qoladi. **Boshqa server**ni sinab ko‘ring, [o‘z proksingiz](own-proxy.uz.md)dan foydalaning yoki IP manzilingizni sayt va uning subdomenlari bilan bo‘lishishga rozi bo‘lsangizgina **Barchasi, bundan tashqari** rejimini ishlating.
 - Video to‘xtovsiz qotmoqda. Kompyuterda joriy server orqali [video ulanishini sinang](../vpn/network-modes.md). Bu tezlik va pauzalarni o‘lchaydi. Muayyan filmga kirish imkoningizni tekshira olmaydi.
 - Televizor yoki pristavkada ko‘ryapsiz. [Televizor, pristavka yoki router](tv-console-router.uz.md)ga qarang.
 

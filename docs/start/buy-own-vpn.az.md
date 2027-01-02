@@ -17,7 +17,7 @@ order: 29
 
 Kiçik bir server icarəyə götürürsünüz və Proxy Workbench onu yalnız sizin üçün VPN-ə çevirir. İcarə ayda təxminən 2-7 dollar və ya avrodur, tətbiqin özü isə pulsuzdur. Kompüterinizdə terminal lazım deyil. Bəzən hostinq saytındakı server konsoluna bir və ya iki hazır komanda yapışdırmaq lazım gələ bilər.
 
-**Lazım olan düymə: A safe VPN of your own (Öz təhlükəsiz VPN-iniz)**. O, **Tools** (Alətlər) səhifəsində və **Internet → All ways and settings** (İnternet → Bütün yollar və ayarlar) bölməsindədir.
+**Lazım olan düymə: Öz təhlükəsiz VPN-iniz**. O, **Alətlər** səhifəsində və **İnternet → Bütün üsullar və ayarlar** bölməsindədir.
 
 ## Sizə lazımdırmı
 
@@ -30,7 +30,7 @@ Kiçik bir server icarəyə götürürsünüz və Proxy Workbench onu yalnız si
 | Neçə ölkə | çox, amma həmişə yox | hər server üçün bir | adətən çox |
 | Nə baş verə bilər | server istənilən gün yoxa çıxa bilər | ünvan bloklanar və yenisi lazım olar | saytlar ümumi ünvanı tanıyıb rədd edər |
 
-Hələ əmin deyilsiniz? Pulsuz **Connect** (Qoşul) düyməsi ilə başlayın. Pulsuz serverlər parollar, bank və iş üçün deyil: bunlar üçün öz serveriniz və ya etibar etdiyiniz şirkət lazımdır.
+Hələ əmin deyilsiniz? Pulsuz **Qoşul** düyməsi ilə başlayın. Pulsuz serverlər parollar, bank və iş üçün deyil: bunlar üçün öz serveriniz və ya etibar etdiyiniz şirkət lazımdır.
 
 Öz serveriniz sizi görünməz etmir. Hostinq şirkəti kimin ödədiyini bilir. Daxil olduğunuz sayt kim olduğunuzu bilir. Ünvan həmişə eynidir və yalnız sizinkidir, ona görə saytlar sizi onunla tanıya bilər.
 
@@ -42,8 +42,8 @@ Bu, VPS və ya “virtual server” adlanır. Sifarişdə seçin:
 - **Sistem:** təmiz Ubuntu və ya Debian. Hazır proqramlı obraz (WordPress, LEMP, Plesk) götürməyin: onun veb serveri VPN-ə lazım olan portu tutur. Amazon Lightsail-də bu **OS Only** tabıdır.
 - **Ünvan:** öz IPv4 ünvanı. Ən ucuz tariflərdə bəzən yalnız IPv6 olur: onlar uyğun gəlmir.
 - **Trafik:** bir nəfər üçün ayda 500 GB adətən kifayətdir. Yüksək keyfiyyətli video saatda bir neçə giqabayt aparır. Bəzi satıcılar serverin qəbul etdiyini və göndərdiyini birlikdə hesablayır: onda 1 TB-dan sizə yarısı qalır. Limitdən yuxarı nə baş verdiyini öyrənin: biri serveri yavaşladır, digəri əlavə pul tutur. Amazon Lightsail-də artıq giqabayt $0.09-dan başlayır və 100 GB serverin özündən baha başa gəlir.
-- **Müddət:** saatlıq və ya bir aylıq. Bir illik birdən ödəməyin.
-- **SSH açarı:** tətbiqdəki sətri yapışdırın. Onu **Create a key for the server** (Server üçün açar yarat) düyməsi yaradır.
+- **Müddət:** saatlıq və ya bir aylıq. Birdəfəyə bir illik ödəməyin.
+- **SSH açarı:** tətbiqdəki sətri yapışdırın. Onu **Server üçün açar yarat** düyməsi yaradır.
 
 İdarəetmə panelləri, ehtiyat nüsxələr, lisenziyalar və ya ikinci ünvan sizə lazım deyil.
 
@@ -139,15 +139,15 @@ Digərləri üçün server haqqında məktuba baxın. Çox vaxt `root` olur.
 
 ## Aldıqdan sonra: üç addım
 
-1. **Alın.** Tətbiqdə **All ways and settings → A safe VPN of your own** (Bütün yollar və ayarlar → Öz təhlükəsiz VPN-iniz) açın və **Create a key for the server** (Server üçün açar yarat) düyməsini basın. Sətri sifarişin “SSH key” sahəsinə kopyalayın. Server artıq var və ya belə sahə yoxdur? Komandanı kopyalayın və hostinq saytındakı server konsoluna yapışdırın.
+1. **Alın.** Tətbiqdə **Bütün üsullar və ayarlar → Öz təhlükəsiz VPN-iniz** bölməsini açın və **Server üçün açar yarat** düyməsini basın. Sətri sifarişin “SSH key” sahəsinə kopyalayın. Server artıq var və ya belə sahə yoxdur? Komandanı kopyalayın və hostinq saytındakı server konsoluna yapışdırın.
 2. **Ünvanı yapışdırın.** O, `203.0.113.5` kimi görünür və hostinq panelində və ya məktubdadır. İstifadəçi adını yoxlayın.
-3. **Qurun.** Tətbiq serverdə nələrin dəyişəcəyini və serverin barmaq izini göstərir. Barmaq izini hostinq saytındakı ilə müqayisə edin. Orada yoxdur? Yanında onu server konsolunda göstərən komanda var. Eynidir? **Set up the server** (Serveri qur), sonra **Connect** (Qoşul) düyməsini basın.
+3. **Qurun.** Tətbiq serverdə nələrin dəyişəcəyini və serverin barmaq izini göstərir. Barmaq izini hostinq saytındakı ilə müqayisə edin. Orada yoxdur? Yanında onu server konsolunda göstərən komanda var. Eynidir? **Serveri qur**, sonra **Qoşul** düyməsini basın.
 
-Telefon: quraşdırmadan sonra **Show the code to a phone** (Kodu telefona göstər) düyməsini basın və kameranı ona tutun. Ətraflı: [Android](phone-android.az.md), [iPhone](phone-iphone.az.md).
+Telefon: quraşdırmadan sonra **Kodu telefona göstər** düyməsini basın və kameranı ona tutun. Ətraflı: [Android](phone-android.az.md), [iPhone](phone-iphone.az.md).
 
 ## İşləmirsə
 
-- **“Server tətbiqi içəri buraxmadı.”** İstifadəçi adını və açarı yoxlayın. **Create a key for the server** (Server üçün açar yarat) düyməsini yenidən basın: eyni açardır. Komandanı server konsoluna yapışdırın. Tətbiqdəki ad konsola daxil olduğunuz adla eyni olmalıdır.
+- **“Server tətbiqi içəri buraxmadı.”** İstifadəçi adını və açarı yoxlayın. **Server üçün açar yarat** düyməsini yenidən basın: eyni açardır. Komandanı server konsoluna yapışdırın. Tətbiqdəki ad konsola daxil olduğunuz adla eyni olmalıdır.
 - **Konsol parol soruşur.** O, hostinq panelində və ya server haqqında məktubdadır və çox vaxt orada sıfırlana bilər. Konsol mətni yapışdırmır? Komandanı əllə yazın.
 - **“Server qurulub, amma buradan cavab vermir.”** Hostinq saytının öz firewall-u var. Tətbiqin göstərdiyi portları orada açın. Amazon Lightsail əvvəlcə Ubuntu və Debian üçün yalnız 22 və 80 portlarını açır.
 - **“Bu server uyğun deyil”** və ya **“Serverdə başqa proqram artıq portu tutur.”** Hostinq panelində ona yenidən təmiz Ubuntu və ya Debian quraşdırın. Serverdə olan hər şey silinəcək.
@@ -160,11 +160,11 @@ Digər suallar: [Öz serverinizi qurun](own-server.az.md).
 
 - **Sistemi ayda bir dəfə yeniləyin.** Tətbiq bunu etmir. Server konsolunda `sudo -i`, sonra `apt update && apt upgrade` yazın və hostinq panelində serveri yenidən başladın.
 - **Hostinq şirkətindəki hesabınızı qoruyun.** Ona daxil olan şəxs serverin sahibi olur. Başqa yerdə istifadə etmədiyiniz parol seçin və iki addımlı girişi yandırın.
-- **Açar faylını və ya server parolunu heç kimə verməyin.** Dostunuz üçün tətbiqdən kod və ya keçid kifayətdir. Dostunuzun serveriniz üzərindən etdikləri sizdən soruşulacaq.
+- **Açar faylını və ya server parolunu heç kimə verməyin.** Dostunuz üçün tətbiqdən kod və ya keçid kifayətdir. Dostunuzun serveriniz üzərindən etdiklərinə görə siz cavab verəcəksiniz.
 
 ## VPN deyil, proxy lazımdırsa
 
-Proxy bir proqramın və ya bir brauzer profilinin ünvanını dəyişir. Kompüterin etdiyi hər şeyi şifrələmir. Satıcı onun üzərindən hansı saytları açdığınızı görür. İstifadəçi adı və parolu olan proxy alın: onlarsız ünvanı öyrənən hər kəs istifadə edə bilər.
+Proxy bir proqramın və ya bir brauzer profilinin ünvanını dəyişir. Kompüterdə edilən hər şeyi şifrələmir. Satıcı onun üzərindən hansı saytları açdığınızı görür. İstifadəçi adı və parolu olan proxy alın: onlarsız ünvanı öyrənən hər kəs istifadə edə bilər.
 
 | Növ | Nədir | Nə üçündür | Ədalətli qiymət |
 | --- | --- | --- | --- |
@@ -197,7 +197,7 @@ Təxmin etməmişik: “tapılmadı” o deməkdir ki, oxuduğumuz səhifələrd
 ### Böyük sifarişdən əvvəl yoxlayın
 
 1. Ən kiçiyini alın: bir ünvan, bir giqabayt və ya bir gün.
-2. Kompüterdə **I have my own proxy** (Öz proxy-m var) düyməsini basın, Android-də **Daha çox → Öz serveriniz və ya proxy** açın. Satıcının sətrini yapışdırın və **Check and connect** / **Yoxlayın və qoşulun** basın.
+2. Kompüterdə **Öz proxy-m var** düyməsini basın, Android-də **Daha çox → Öz serveriniz və ya proxy** bölməsini açın. Satıcının sətrini yapışdırın və **Yoxla və qoşul** (Android-də **Yoxlayın və qoşulun**) düyməsinə basın.
 3. [Sürət və təmizlik](../vpn/speed-and-cleanliness.md) səhifəsində ölkəyə, sürətə və ünvanı göstərən siyahılara baxın.
 4. Lazım olan saytı açın. Bir-iki gün işləyir? Onda daha çox alın.
 

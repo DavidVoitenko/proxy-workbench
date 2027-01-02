@@ -8,7 +8,7 @@ A VPN key gives you access to a server. A subscription link gives you a list of 
 
 1. Open Proxy Workbench and choose **Internet** on the left.
 2. Press **I have my own proxy**.
-3. In **Paste the line from the seller**, paste the whole link. A key can start with `vless://`, `trojan://` or `ss://` (Shadowsocks). For a subscription, use the `https://` link from your provider.
+3. In **Paste a server link or a proxy**, paste the whole link. A key can start with `vless://`, `trojan://` or `ss://` (Shadowsocks). For a subscription, use the `https://` link from your provider.
 4. Press **Check and connect**. For a subscription, the app downloads the list first.
 5. Wait for **You are connected**. If you have other keys, look in **My servers** for the one marked **In use**.
 

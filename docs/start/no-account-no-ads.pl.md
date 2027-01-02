@@ -20,7 +20,7 @@ Proxy Workbench i **Workbench VPN** nie wymagają rejestracji, nie pokazują rek
 1. Pobierz Proxy Workbench na komputer albo **Workbench VPN** na Androida ze [strony pobierania](https://proxyworkbench.com/download.pl.html). Na Windows i Mac najpierw sprawdź sumę kontrolną SHA-256 ([ostrzeżenia przy pobieraniu](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 2. Otwórz aplikację od razu: nie ma ekranu rejestracji, formularza e-mail ani kroku płatności.
 3. Naciśnij **Połącz**. Przeczytaj pierwszą informację o darmowych serwerach, a potem naciśnij **Rozumiem, połącz** (albo **Tylko bez cudzych serwerów**, aby je pominąć).
-4. Poczekaj na **Połączono** (także **Połączono** na Androidzie). Gdy skończysz, naciśnij **Rozłącz**.
+4. Poczekaj na **Połączono** (na komputerze i na Androidzie). Gdy skończysz, naciśnij **Rozłącz**.
 
 Dla iPhone’a lub iPada zobacz [Darmowy VPN na iPhone’a bez komputera](iphone-without-computer.pl.md). Aby używać tylko przeglądarki bez instalacji programu, zobacz [Rozszerzenie do przeglądarki](extension.pl.md).
 

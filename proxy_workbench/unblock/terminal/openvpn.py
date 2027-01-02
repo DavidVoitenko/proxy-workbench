@@ -15,6 +15,8 @@ NOTES = {
     'old_cipher': ('В файле указан устаревший шифр. Серверу будут предложены современные.',
                    'The file names an outdated cipher. The server is offered modern ones instead.'),
     'many_servers': ('В файле очень много адресов. Взяты первые 32.', 'There are many addresses in this file. The first 32 were taken.'),
+    'inside': ('Возможно, файл ведёт только в закрытую сеть, например рабочую. Тогда обычные сайты через него не откроются, и программа скажет, что сервер не отвечает.',
+               'This file may lead only into a closed network, for example of work. Then ordinary sites do not open through it, and the app will say that the server does not answer.'),
 }
 
 
@@ -39,7 +41,8 @@ def add(args, text):
         shown = client.act('openvpn.preview', text=text, name=Path(given).name, files=_beside(given, text) if given else {})
         answers = {}
         if (shown['login'] or shown['key_password']) and not sys.stdin.isatty():
-            raise Failed('ovpn_login')
+            client.act('openvpn.cancel', confirm=shown['confirm'])
+            raise Failed('ovpn_login' if shown['login'] else 'ovpn_key_password')
         if shown['login']:
             print(tr('Этот VPN просит имя и пароль.', 'This VPN asks for a name and a password.'), file=sys.stderr, flush=True)
             answers.update(username=input(tr('Имя: ', 'Name: ')), password=secret(None, tr('Пароль (не виден):', 'Password (hidden):')))
@@ -47,8 +50,10 @@ def add(args, text):
             answers['key_password'] = secret(None, tr('Пароль от ключа в файле (не виден):', 'Password of the key in the file (hidden):'))
         reply = client.act('openvpn.add', confirm=shown['confirm'], **answers)
         if reply.get('again'):
+            client.act('openvpn.cancel', confirm=reply['confirm'])
             raise Failed(reply['again'])
-        notes = [NOTES[name] for name in shown['notes'] if name in NOTES]
+        keys = [*shown['notes'], *(['inside'] if shown.get('inside') else ())]
+        notes = [NOTES[name] for name in keys if name in NOTES]
         client.show(dict(added=reply['added'], duplicates=reply['duplicates'], skipped=[], failed=[]),
                     tr(f'Добавлено серверов: {reply["added"]}. Уже были: {reply["duplicates"]}.',
                        f'Servers added: {reply["added"]}. Already saved: {reply["duplicates"]}.'),

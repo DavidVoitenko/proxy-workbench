@@ -35,6 +35,8 @@ const messages = {
 
 // @include services.js
 
+// @include guide-link.js
+
 // @include shield.js
 // @include meeting.js
 // @include family.js
@@ -48,6 +50,7 @@ const messages = {
 // @include site-sets.js
 
 // @include server-qr.js
+// @include app-proof.js
 
 // @include apple-home.js
 
@@ -65,6 +68,7 @@ const messages = {
 // @include open-link.js
 // @include desk-controls.js
 // @include usual.js
+// @include asked.js
 // @include session-end.js
 
 // @include safe.js
@@ -169,6 +173,7 @@ setupStartChoice();
 // @contacts
 
 // @include github.js
+// @include whats-new.js
 // @include project-links.js
 
 (async () => {

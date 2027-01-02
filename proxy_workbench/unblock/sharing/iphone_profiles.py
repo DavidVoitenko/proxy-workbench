@@ -25,7 +25,7 @@ import tempfile
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
-from ..nodes import links, model, profile, profile_singbox, public_nodes
+from ..nodes import hosting, links, model, profile, profile_singbox, public_nodes
 from ..nodes.model import Node, UnblockError
 from . import share
 
@@ -182,7 +182,8 @@ def select_profile_nodes(
             seen_wg_keys.add(wg_key)
         seen_keys.add(normalized.key)
         seen_endpoints.add(eid)
-        chosen.append(normalized)
+        # The number of the network behind a title helps the search of our own applications, and nobody reads it on an iPhone.
+        chosen.append(Node(hosting.shown(normalized.name), normalized.options, normalized.source))
         if len(chosen) >= cap:
             break
     return chosen

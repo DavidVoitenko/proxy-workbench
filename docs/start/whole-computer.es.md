@@ -20,10 +20,10 @@ Al principio, la VPN funciona en el navegador y en la mayoría de los programas.
 1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pulse **Conectar** y espere a que aparezca **Está conectado**.
 3. Pulse **Todas las opciones y ajustes** y active **Todo el ordenador**. ¿Ve **Activado, sin servidor** y no aparece el interruptor? La aplicación funciona sin servidor en ese momento. Pulse **Conectar a través de un servidor** y active después **Todo el ordenador**. Para usar un servidor en cada conexión, elija **Todas las opciones y ajustes → Elegir qué sitios pasan por la conexión**, marque **Ocultar siempre mi dirección**, pulse **Guardar** y vuelva a conectarse.
-4. El sistema le pedirá permiso. Escriba su contraseña en Mac o Linux, o pulse **Sí** en Windows. La ventana es del sistema; la aplicación no ve su contraseña.
+4. El sistema le pedirá permiso. Escriba su contraseña en Mac o Linux, o pulse **Sí** en Windows. Si su cuenta de Windows no tiene permisos de administrador, Windows pedirá la contraseña a un administrador de este ordenador. Sin ella, la VPN seguirá funcionando para el navegador. La ventana es del sistema; la aplicación no ve su contraseña.
 5. Espere a que debajo del interruptor aparezca **Todos los navegadores y apps**.
 
-![El interruptor Todo el ordenador está activado y debajo aparece Todos los navegadores y aplicaciones](../assets/screenshots/open/whole-computer.es.webp)
+![El interruptor Todo el ordenador está activado y debajo aparece Todos los navegadores y apps](../assets/screenshots/open/whole-computer.es.webp)
 
 Mientras el interruptor esté activado, la aplicación solo usará opciones a través de un servidor. Si lo desactiva, la VPN volverá a funcionar solo en el navegador y en la mayoría de los programas. No se instala nada en el sistema, así que tendrá que volver a dar permiso cuando reinicie la aplicación.
 
@@ -38,6 +38,8 @@ Mientras el interruptor esté activado, la aplicación solo usará opciones a tr
 4. Pulse **Guardar**.
 
 Los sitios que se abren directamente siempre ven su dirección.
+
+En **Reglas listas para sitios**, elija los conjuntos, compruebe qué sitios se abren directamente y guarde. Los sitios fuera de la VPN ven su IP. Acepte solo si eso es lo que quiere. Sus propias reglas tienen prioridad. Desmarque los conjuntos y guarde para conservar solo sus reglas.
 
 ## Solo algunos programas
 

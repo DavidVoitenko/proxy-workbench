@@ -16,8 +16,8 @@ Eine Website, Dokumentationsseite oder wissenschaftliche Arbeit, die Sie für St
 1. Prüfen Sie, ob die Website durch den lokalen Filter gesperrt und nicht einfach offline ist, und lesen Sie die Nutzungsregeln Ihrer Einrichtung ([Hinweis für Lehrkräfte und Bibliothekspersonal](teachers-and-libraries.de.md)).
 2. Für wissenschaftliche Arbeiten und Fachzeitschriften probieren Sie zuerst den offiziellen akademischen Zugang: Ihren Bibliotheksproxy oder [OpenAthens](https://www.openathens.net/), das Campus-WLAN [eduroam](https://eduroam.org/) oder legale Open-Access-Kopien über [Unpaywall](https://unpaywall.org/).
 3. Versuchen Sie auf einem Schul- oder Universitätscomputer nicht, den Netzwerkfilter zu umgehen. Bitten Sie stattdessen die IT, die Website zu prüfen.
-4. Senden Sie die Vorlage unten an Ihren IT-Helpdesk oder das Bibliothekspersonal, mit der genauen Adresse, Ihrem Kurs oder Forschungsthema und einem Screenshot der Sperrseite.
-5. Auf Ihrem persönlichen Gerät können Sie, wenn Sie nur offene Nachschlageseiten brauchen und die Campus-Regeln es erlauben, auf mobile Daten wechseln oder [eine Taste](connect.de.md) nutzen.
+4. Senden Sie die Vorlage unten an Ihren IT-Support oder das Bibliothekspersonal mit der genauen Adresse, Ihrem Kurs oder Forschungsthema und einem Screenshot der Sperrseite.
+5. Wenn Sie auf Ihrem eigenen Gerät nur frei zugängliche Nachschlageseiten brauchen und die Regeln Ihrer Einrichtung es erlauben, wechseln Sie zu mobilen Daten oder [verbinden Sie sich mit einem Knopf](connect.de.md).
 
 ```text
 Betreff: Bitte um Prüfung des Zugriffs auf <site.example> für das Studium

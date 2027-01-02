@@ -3,10 +3,10 @@
     "message": "Proxy Workbench"
   },
   "ext_description": {
-    "message": "जाँचे गए मुफ़्त प्रॉक्सी, अपने प्रॉक्सी या स्थानीय Proxy Workbench गेटवे से ब्राउज़र जोड़ें।"
+    "message": "एक बटन से जाँचे गए मुफ़्त प्रॉक्सी, अपने प्रॉक्सी या स्थानीय Proxy Workbench गेटवे से कनेक्ट करें।"
   },
   "connect": {
-    "message": "जोड़ें"
+    "message": "कनेक्ट करें"
   },
   "disconnect": {
     "message": "डिस्कनेक्ट करें"
@@ -15,7 +15,7 @@
     "message": "खोज रहे हैं"
   },
   "status_off": {
-    "message": "कनेक्शन नहीं है"
+    "message": "कनेक्ट नहीं है"
   },
   "status_connected": {
     "message": "कनेक्ट है"
@@ -64,7 +64,7 @@
     "message": "स्थानीय गेटवे का सही पता और पोर्ट डालें।"
   },
   "err_proxy_stopped": {
-    "message": "प्रॉक्सी ने जवाब देना बंद किया और बंद कर दिया गया।"
+    "message": "प्रॉक्सी ने जवाब देना बंद किया, इसलिए बंद है।"
   },
   "err_consent_required": {
     "message": "मुफ़्त प्रॉक्सी इस्तेमाल करने से पहले चेतावनी पढ़कर पुष्टि करें।"
@@ -79,7 +79,7 @@
     "message": "सबसे तेज़"
   },
   "country_unverified_note": {
-    "message": "साधारण सूची में हर पंक्ति के साथ देश नहीं दिया है। जाँची हुई सबसे तेज़ प्रविष्टियाँ जाँच रहे हैं।"
+    "message": "साधारण सूची में हर लाइन के साथ देश नहीं लिखा है। सबसे तेज़ जाँचे गए पते आज़मा रहे हैं।"
   },
   "source_label": {
     "message": "प्रॉक्सी का स्रोत"
@@ -103,10 +103,10 @@
     "message": "सिर्फ़ सूची वाली साइटें"
   },
   "sites_presets_label": {
-    "message": "झटपट बटन"
+    "message": "त्वरित बटन"
   },
   "sites_custom_label": {
-    "message": "आपकी साइटें (हर पंक्ति में एक डोमेन)"
+    "message": "आपकी साइटें (हर लाइन में एक डोमेन)"
   },
   "sites_custom_placeholder": {
     "message": "example.org"
@@ -121,7 +121,7 @@
     "message": "bank.example"
   },
   "own_paste_label": {
-    "message": "प्रॉक्सी लाइन चिपकाएँ (वैकल्पिक)"
+    "message": "प्रॉक्सी लाइन पेस्ट करें (वैकल्पिक)"
   },
   "own_paste_placeholder": {
     "message": "http://user:pass@host:8080"
@@ -136,16 +136,16 @@
     "message": "पोर्ट"
   },
   "own_user": {
-    "message": "उपयोगकर्ता नाम (वैकल्पिक)"
+    "message": "लॉगिन (वैकल्पिक)"
   },
   "own_pass": {
     "message": "पासवर्ड (वैकल्पिक)"
   },
   "own_auth_perm": {
-    "message": "प्रॉक्सी में प्रवेश की अनुमति दें"
+    "message": "प्रॉक्सी लॉगिन की अनुमति दें"
   },
   "own_auth_granted": {
-    "message": "प्रॉक्सी में प्रवेश की अनुमति चालू है।"
+    "message": "प्रॉक्सी लॉगिन की अनुमति चालू है।"
   },
   "gateway_hint": {
     "message": "इस कंप्यूटर पर चल रहे Proxy Workbench का इस्तेमाल करता है (डिफ़ॉल्ट 127.0.0.1:8899)।"
@@ -157,7 +157,7 @@
     "message": "सेव हो गया"
   },
   "refresh_list": {
-    "message": "सूची ताज़ा करें"
+    "message": "सूची रीफ़्रेश करें"
   },
   "list_meta": {
     "message": "सूची में $1 प्रॉक्सी",
@@ -177,7 +177,7 @@
     "message": "यह एक्सटेंशन मुफ़्त प्रॉक्सी से सिर्फ़ HTTPS भेजता है। साधारण http:// पेज खुले रूप में भेजने के बजाय रोक दिए जाते हैं।"
   },
   "consent_accept": {
-    "message": "समझ गए, जोड़ें"
+    "message": "समझ गए, कनेक्ट करें"
   },
   "consent_cancel": {
     "message": "रद्द करें"
@@ -218,7 +218,7 @@
     }
   },
   "details_toggle": {
-    "message": "सेटिंग"
+    "message": "सेटिंग्स"
   },
   "popup_title": {
     "message": "Proxy Workbench"
@@ -230,25 +230,25 @@
     "message": "सिर्फ़ यह टैब"
   },
   "direct_warning": {
-    "message": "बाकी ट्रैफ़िक सीधे जाता है। यह प्रॉक्सी उसे सुरक्षित नहीं रखती।"
+    "message": "बाकी ट्रैफ़िक सीधे जाता है। यह प्रॉक्सी उसे सुरक्षित नहीं रखता।"
   },
   "group_video": {
     "message": "वीडियो"
   },
   "group_ai": {
-    "message": "एआई"
+    "message": "AI"
   },
   "group_social": {
     "message": "सोशल मीडिया"
   },
   "import_rules": {
-    "message": "नियम आयात करें"
+    "message": "नियम इम्पोर्ट करें"
   },
   "domains_only": {
-    "message": "सिर्फ़ डोमेन और सबडोमेन। सहेजने से पहले बदलाव जाँचें।"
+    "message": "सिर्फ़ डोमेन और सबडोमेन। सेव करने से पहले बदलाव जाँचें।"
   },
   "skipped": {
-    "message": "छोड़े गए (प्रोफ़ाइल / नियम या पंक्ति)"
+    "message": "छोड़े गए (प्रोफ़ाइल / नियम या लाइन)"
   },
   "add_rules": {
     "message": "सूची में जोड़ें"
@@ -257,7 +257,7 @@
     "message": "फ़ाइल और सीमा जाँचें (1 MiB, 4096 नियम)।"
   },
   "err_invalid_scope": {
-    "message": "अपवादों से बाहर कोई सार्वजनिक साइट चुनें।"
+    "message": "प्रॉक्सी छोड़ें सूची से बाहर की सार्वजनिक साइट चुनें।"
   },
   "err_auth_required": {
     "message": "प्रॉक्सी लॉगिन की अनुमति दें और HTTP चुनें।"
@@ -275,7 +275,7 @@
     "message": "IP और WebRTC जाँचें"
   },
   "unavailable": {
-    "message": "छिपा या उपलब्ध नहीं"
+    "message": "दिख नहीं रहा या उपलब्ध नहीं"
   },
   "link_bot": { "message": "Telegram बॉट से सेटअप करें" },
   "link_channel": { "message": "Telegram चैनल पर ख़बरें" }

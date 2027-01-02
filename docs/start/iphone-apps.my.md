@@ -17,17 +17,17 @@ order: 14.5
 
 | အက်ပ် (ဖန်တီးသူ) | ဈေးနှုန်း | iOS ဗားရှင်း | ဆာဗာများစာမျက်နှာမှ ကျွန်ုပ်တို့စာရင်း ထည့်သွင်းပုံ |
 | --- | --- | --- | --- |
-| [Hiddify Proxy & VPN](https://apps.apple.com/app/id6596777532) (Holistic Resilience) | အခမဲ့ | iOS 15.5+ | နိုင်ငံတန်းထဲရှိ **Hiddify** ကို တစ်ချက်နှိပ်ပါ၊ သို့မဟုတ် **Copy link** ကိုနှိပ်ပြီး **+ → Clipboard** |
-| [Karing](https://apps.apple.com/app/id6472431552) (SUPERNOVA NEBULA LLC) | အခမဲ့ | iOS 15.0+ | **Copy link** ကိုနှိပ်ပြီး **My Profiles → Import From Clipboard**, **Remark** ရိုက်ထည့်ကာ အမှန်ခြစ်ကို နှိပ်ပါ |
-| [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215) (Flyfrog LLC) | အခမဲ့ | iOS 15.0+ | **Copy link** ကိုနှိပ်ပြီး အက်ပ်ထဲရှိ **+** ကို နှိပ်ကာ ကလစ်ဘုတ်မှ စာရင်းသွင်းလင့်ခ်ကို ထည့်ပါ |
-| [Streisand](https://apps.apple.com/app/id6450534064) (ARCADIA ODYSSEY INC.) | အခမဲ့ | iOS 15.0+ | **Copy link** ကိုနှိပ်ပြီး အက်ပ်ထဲရှိ **+** ကို နှိပ်ကာ ကလစ်ဘုတ်မှ စာရင်းသွင်းလင့်ခ်ကို တင်သွင်းပါ |
-| [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) (techlaim) | အခမဲ့ | iOS 15.0+ | **Copy link** ကိုနှိပ်ပြီး configs တက်ဘ်ပေါ်ရှိ **+** ကို နှိပ်ကာ စာရင်းသွင်းလင့်ခ် ထည့်ပါ |
+| [Hiddify Proxy & VPN](https://apps.apple.com/app/id6596777532) (Holistic Resilience) | အခမဲ့ | iOS 15.5+ | နိုင်ငံတန်းထဲရှိ **Hiddify** ကို တစ်ချက်နှိပ်ပါ၊ သို့မဟုတ် **လင့်ခ်ကူးရန်** ကိုနှိပ်ပြီး **+ → Clipboard** |
+| [Karing](https://apps.apple.com/app/id6472431552) (SUPERNOVA NEBULA LLC) | အခမဲ့ | iOS 15.0+ | **လင့်ခ်ကူးရန်** ကိုနှိပ်ပြီး **My Profiles → Import From Clipboard**၊ **Remark** ရိုက်ထည့်ကာ အမှန်ခြစ်ကို နှိပ်ပါ |
+| [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215) (Flyfrog LLC) | အခမဲ့ | iOS 15.0+ | **လင့်ခ်ကူးရန်** ကိုနှိပ်ပြီး အက်ပ်ထဲရှိ **+** ကို နှိပ်ကာ ကလစ်ဘုတ်မှ စာရင်းသွင်းလင့်ခ်ကို ထည့်ပါ |
+| [Streisand](https://apps.apple.com/app/id6450534064) (ARCADIA ODYSSEY INC.) | အခမဲ့ | iOS 15.0+ | **လင့်ခ်ကူးရန်** ကိုနှိပ်ပြီး အက်ပ်ထဲရှိ **+** ကို နှိပ်ကာ ကလစ်ဘုတ်မှ စာရင်းသွင်းလင့်ခ်ကို တင်သွင်းပါ |
+| [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) (techlaim) | အခမဲ့ | iOS 15.0+ | **လင့်ခ်ကူးရန်** ကိုနှိပ်ပြီး configs တက်ဘ်ပေါ်ရှိ **+** ကို နှိပ်ကာ စာရင်းသွင်းလင့်ခ် ထည့်ပါ |
 
 ဈေးနှုန်းများနှင့် အနည်းဆုံး iOS ဗားရှင်းများကို App Store (`itunes.apple.com/lookup`) မှတစ်ဆင့် စစ်ဆေးထားသည်။
 
 ## ချိတ်ဆက်ပုံ
 
-1. [ဆာဗာများစာမျက်နှာ](https://proxyworkbench.com/servers.my.html) ကို ဖွင့်ပြီး **Countries** အထိ အောက်သို့ ဆွဲဆင်းပါ။ သင့်နိုင်ငံမှလွဲ၍ မည်သည့်နိုင်ငံကိုမဆို ရွေးပါ။ GitHub မဖွင့်ပါက **Copy link** ဘေးရှိ **mirror** လင့်ခ်ကို ဖိပြီး ကူးယူပါ။
+1. [ဆာဗာများစာမျက်နှာ](https://proxyworkbench.com/servers.my.html) ကို ဖွင့်ပြီး **နိုင်ငံများ** အထိ အောက်သို့ ဆွဲဆင်းပါ။ သင့်နိုင်ငံမှလွဲ၍ မည်သည့်နိုင်ငံကိုမဆို ရွေးပါ။ GitHub မဖွင့်ပါက **လင့်ခ်ကူးရန်** ဘေးရှိ **မှန်ပြောင်း** လင့်ခ်ကို ဖိပြီး ကူးယူပါ။
 2. အထက်ပါ ဇယားအတိုင်း သင်ရွေးထားသော အက်ပ်ထဲသို့ လင့်ခ်ကို ထည့်ပြီး ချိတ်ဆက်ရန် နှိပ်ပါ။
 3. iPhone က VPN ဆက်တင်အကြောင်း မေးသည့်အခါ **Allow** ကို နှိပ်ပြီး passcode ရိုက်ထည့်ပါ ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web))။
 

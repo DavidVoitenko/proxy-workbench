@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Chrome, Edge ve Firefox için ücretsiz VPN uzantısı"
-description: "Masaüstü programı kurmadan veya yönetici izni olmadan Chrome, Edge, Brave, Opera ve Firefox'ta açık kaynaklı VPN uzantısını yükleyin."
+description: "Masaüstü programı kurmadan veya yönetici izni olmadan Chrome, Edge, Brave, Opera ve Firefox’a açık kaynaklı VPN uzantısını yükleyin."
 entrance: open
 order: 66
 ---
@@ -20,7 +20,7 @@ Proxy Workbench tarayıcı uzantısı yalnızca bu tarayıcıyı denetlenmiş ü
 1. Tarayıcınız için ZIP arşivini [uzantı kılavuzundan](extension.tr.md#arşivi-indirin) (Chrome/Edge/Brave/Opera/Vivaldi/Yandex veya Firefox 109+) indirin ve saklayacağınız bir klasöre çıkarın.
 2. **Chrome, Edge, Brave, Opera:** `chrome://extensions` (veya `edge://extensions`, `brave://extensions`, `opera://extensions`) adresini açın, **Geliştirici modu** seçeneğini açın, **Paketi açılmış öğe yükle** düğmesine tıklayın ve `manifest.json` dosyasının bulunduğu klasörü seçin.
 3. **Firefox:** `about:debugging#/runtime/this-firefox` adresini açın, **Geçici Eklenti Yükle** düğmesine tıklayın ve `manifest.json` dosyasını seçin (Firefox kapatılınca geçici eklentileri kaldırır, bu yüzden yeniden başlatınca tekrar yükleyin).
-4. Uzantı simgesine tıklayın, **Ücretsiz ve denetlenmiş** (veya **Kendi proxy'niz** / **Ağ geçidi**) seçeneğini, ardından **Ülke** seçimini yapın ve **Bağlan** düğmesine basın.
+4. Uzantı simgesine tıklayın, **Ücretsiz ve denetlenmiş** (veya **Kendi proxy'niz** / **Ağ geçidi**) seçeneğini belirleyin, ardından **Ülke** seçin ve **Bağlan** düğmesine basın.
 5. Ücretsiz proxy uyarısını bir kez okuyun, rozette **ON** görünmesini bekleyin ve işiniz bitince **Bağlantıyı kes** düğmesine basın.
 
 Ücretsiz proxy’ler yabancılara aittir ve yalnızca `https://` ile `wss://` taşır (düz `http://` seçilen sitelerde engellenir). Üzerlerinden asla parola girmeyin veya bankacılık açmayın ([Ne kadar güvenli?](is-it-safe.tr.md)). Ayrıca **Yalnızca bu site**, **Yalnızca bu sekme** (Firefox), **Yalnızca listedeki siteler**, **Proxy'yi atla** ve **Bağlantı sırasında WebRTC’yi sınırla** seçeneklerini de kullanabilirsiniz ([tam kılavuz](extension.tr.md)).
@@ -35,7 +35,7 @@ Uzantı henüz tarayıcı mağazalarında yayınlanmadığı için resmi ZIP ar�
 
 ## Mac’te Safari ne olacak?
 
-Hiçbir arşiv Safari’de çalışmaz, çünkü Safari ayrı bir yerel uzantı ve Apple imzası ister. Bunun yerine Mac masaüstü uygulamasını yükleyin; Safari sistem proxy’sini otomatik kullanır ([Mac’te Safari kılavuzu](safari-mac.tr.md)).
+İki arşiv de Safari’de çalışmaz, çünkü Safari ayrı bir yerel uzantı ve Apple imzası ister. Bunun yerine Mac masaüstü uygulamasını yükleyin; Safari sistem proxy’sini otomatik kullanır ([Mac’te Safari kılavuzu](safari-mac.tr.md)).
 
 ## İşe yaramadıysa
 

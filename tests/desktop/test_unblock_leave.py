@@ -268,6 +268,19 @@ class MovingTests(Case):
         self.assertEqual((second.data / 'denylist.txt').read_text(), '192.0.2.1\n')
         self.assertEqual((third.data / 'denylist.txt').read_text(), 'mine\n')
 
+    def test_protections_keep_whole_computer_enabled_when_moving_from_browser_only(self):
+        self.ok('save_options', device=False)
+        made = self.made()
+        for setup in (dict(device=True, hide_address=True), dict(device=True)):
+            with self.subTest(setup=setup):
+                second = self.other()
+                second.save_options(setup)
+                reply = second.act(dict(action='handoff.open', path=made['path'], password=made['password'],
+                                              keep=True, mine=True))
+                self.assertTrue(reply['ok'], reply)
+                self.assertTrue(second.options()['device'])
+
+
 
 # Four steps back --------------------------------------------------------------
 

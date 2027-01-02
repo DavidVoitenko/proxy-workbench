@@ -26,4 +26,6 @@
     <string name="card_open">Open source on GitHub</string>
     <string name="card_mine">My VPN right now: %1$s</string>
     <string name="card_about">Proxy Workbench: free open source VPN and proxies</string>
+    <string name="card_not_saved">The picture was not saved. Check the free space and try again.</string>
+    <string name="card_wait">The picture is not ready yet.</string>
 </resources>

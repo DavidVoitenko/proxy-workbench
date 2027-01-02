@@ -106,10 +106,10 @@
     const tv = id => el('tvinstall-' + id);
     const say = key => label('tvinstall.' + key);
     const failures = {
-      unauthorized: 'refused', invalid_pin: 'refused', device_changed: 'refused',
-      no_adb: 'tools', unsupported_adb: 'tools', adb_command_failed: 'refused',
+      unauthorized: 'refused', invalid_pin: 'refused', device_changed: 'expired',
+      no_adb: 'tools', unsupported_adb: 'tools', adb_command_failed: 'failed',
       shield_on: 'protected', public_network: 'network', no_home_network: 'network',
-      port_map_failed: 'network', address_changed: 'network', not_a_home_address: 'network',
+      port_map_failed: 'network', address_changed: 'expired', not_a_home_address: 'network',
       invalid_target: 'unsupported', android_too_old: 'unsupported', unsupported_abi: 'unsupported',
       primary_user_required: 'owner', already_installed: 'present', cancelled: 'cancelled',
       apk_signature_failed: 'unsafe', signer_mismatch: 'unsafe', invalid_apk: 'unsafe',

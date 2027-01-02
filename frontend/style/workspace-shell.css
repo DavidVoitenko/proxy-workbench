@@ -315,6 +315,13 @@
     visibility: hidden !important;
     pointer-events: none !important;
   }
+  html.start-pending body::after {
+    content: attr(data-starting);
+    position: fixed; inset: 0; display: grid; place-items: center;
+    color: var(--ink-secondary); font-size: 17px;
+    animation: start-named 1ms .5s both;            /* A quick start shows nothing at all. */
+  }
+  @keyframes start-named { from { visibility: hidden; } to { visibility: visible; } }
   [data-shell-layout="simple"] main > #start-guide:not(:has(.guide-step)),
   [data-shell-layout="simple"] main > footer > span {
     display: none !important;

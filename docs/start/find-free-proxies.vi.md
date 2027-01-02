@@ -19,16 +19,14 @@ Proxy là máy tính của người khác giúp chuyển tiếp yêu cầu của
 
 Cách này dùng được trên máy tính và [trên điện thoại Android](#trên-điện-thoại-android).
 
-**Nút cần nhấn: Find (Tìm)**
+**Nút cần nhấn: Tìm**
 
 ## Cách làm
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
-1. Mở Proxy Workbench rồi chọn **Check** (Kiểm tra) ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Mở Proxy Workbench rồi chọn **Kiểm tra** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Nhập trang web mà proxy phải mở được, hoặc để trống. Chỉ kiểm tra các trang web mà bạn được phép kiểm tra.
-3. Nhấn **Find** (Tìm). Dòng bên dưới sẽ đếm: **Found 7 / 20** (Đã tìm thấy 7 / 20). Việc tìm kiếm mất tối đa ba phút.
-4. Nhấn **Copy** (Sao chép). Các địa chỉ hoạt động đã nằm trong bộ nhớ tạm, mỗi dòng một địa chỉ.
+3. Nhấn **Tìm**. Dòng bên dưới sẽ đếm: **Đã tìm thấy 7 / 20**. Việc tìm kiếm mất tối đa ba phút.
+4. Nhấn **Sao chép**. Các địa chỉ hoạt động đã nằm trong bộ nhớ tạm, mỗi dòng một địa chỉ.
 5. Dán một địa chỉ, hoặc cả danh sách nếu chương trình của bạn hỗ trợ danh sách, vào phần cài đặt proxy của nó. Hoặc để ứng dụng tự đổi proxy: [Một địa chỉ cho chương trình của tôi](one-address.vi.md).
 
 ![Ứng dụng đã tìm thấy các proxy đang hoạt động](../assets/screenshots/open/quick-start-found.webp)
@@ -44,13 +42,13 @@ Chương trình trên máy tính chưa có bằng tiếng Việt và hiển th�
 
 ## Nếu không hoạt động
 
-- **Tìm thấy ít hoặc không có proxy nào.** Mở **More settings** (Cài đặt thêm), xóa trống ô **Countries** (Quốc gia), đánh dấu **All enabled sources** (Tất cả nguồn đã bật) rồi nhấn **Find** (Tìm) lại.
-- **Proxy không mở được Telegram hoặc YouTube.** Mở **More settings** (Cài đặt thêm), chọn dịch vụ đó trong **What do you need?** (Bạn cần gì?) rồi tìm lại.
-- **Proxy chậm, hoặc trang web tưởng bạn là robot.** Đánh dấu **Only fast** (Chỉ proxy nhanh) hoặc **Only clean** (Chỉ địa chỉ sạch) dưới nút **Find** (Tìm) rồi tìm lại. Việc tìm kiếm sẽ lâu hơn.
-- **“Service unavailable.” (Dịch vụ không khả dụng.)** Chính trang web đó không trả lời hoặc yêu cầu bạn chờ. Hãy kiểm tra địa chỉ và thử lại sau.
+- **Tìm thấy ít hoặc không có proxy nào.** Mở **Cài đặt khác**, xóa trống ô **Quốc gia**, đánh dấu **Mọi nguồn đang bật** rồi nhấn **Tìm** lại.
+- **Proxy không mở được Telegram hoặc YouTube.** Mở **Cài đặt khác**, chọn dịch vụ đó trong **Bạn cần gì?** rồi tìm lại.
+- **Proxy chậm, hoặc trang web tưởng bạn là robot.** Đánh dấu **Chỉ loại nhanh** hoặc **Chỉ địa chỉ sạch** dưới nút **Tìm** rồi tìm lại. Việc tìm kiếm sẽ lâu hơn.
+- **“Dịch vụ không khả dụng.”** Chính trang web đó không trả lời hoặc yêu cầu bạn chờ. Hãy kiểm tra địa chỉ và thử lại sau.
 - **Một giờ trước còn dùng được, giờ không còn nữa.** Điều đó bình thường với proxy miễn phí. Hãy kiểm tra lại ngay trước khi dùng.
-- **Bạn muốn biết vì sao một proxy lỗi.** Chọn **Proxies** (Proxy) ở bên trái, mở **More settings** (Cài đặt thêm) rồi chọn **Failed** (Không hoạt động).
+- **Bạn muốn biết vì sao một proxy lỗi.** Chọn **Proxy** ở bên trái, mở **Cài đặt khác** rồi chọn **Thất bại**.
 - **Mạng nhà bị chậm trong lúc tìm.** Mở nhiều kết nối cùng lúc có thể làm quá tải bộ định tuyến nhỏ. Ứng dụng sẽ tự chậm lại khi bộ định tuyến từ chối. Hãy chờ quá trình tìm kiếm kết thúc.
-- **Tên các mục ở bên trái khác đi.** **Advanced mode** (Chế độ nâng cao) đang bật. Nhấn vào nút đó ở phía trên để quay lại giao diện đơn giản như trên trang này.
+- **Tên các mục ở bên trái khác đi.** Chế độ **Nâng cao** đang bật. Nhấn vào nút đó ở phía trên để quay lại giao diện đơn giản như trên trang này.
 
 Có gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

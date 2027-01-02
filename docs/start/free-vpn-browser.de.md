@@ -11,15 +11,15 @@ order: 66
 
 [English](free-vpn-browser.md)
 
-Die Browser-Erweiterung von Proxy Workbench leitet nur diesen Browser über geprüfte kostenlose Proxys, Ihren eigenen Proxy oder das lokale Gateway. Sie ist kostenlos, Open Source, braucht kein Konto und funktioniert ohne Installation einer Desktop-App oder Administratorrechte.
+Die Browser-Erweiterung von Proxy Workbench leitet nur diesen Browser über geprüfte kostenlose Proxys, Ihren eigenen Proxy oder das lokale Gateway. Sie ist kostenlos, Open Source, braucht kein Konto und funktioniert ohne Installation einer Desktop-App und ohne Administratorrechte.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.de.html">Proxy Workbench herunterladen</a></p>
 
 ## So laden Sie die Browser-Erweiterung
 
-1. Laden Sie das ZIP-Archiv für Ihren Browser aus der [Erweiterungs-Anleitung](extension.de.md#archiv-herunterladen) herunter (Chrome/Edge/Brave/Opera/Vivaldi/Yandex oder Firefox 109+) und entpacken Sie es in einen Ordner, den Sie behalten.
+1. Laden Sie das ZIP-Archiv für Ihren Browser aus der [Erweiterungs-Anleitung](extension.de.md#archiv-herunterladen) herunter (Chrome/Edge/Brave/Opera/Vivaldi/Yandex oder Firefox 109+) und entpacken Sie es in einen festen Ordner, den Sie nicht wieder löschen.
 2. **Chrome, Edge, Brave, Opera:** Öffnen Sie `chrome://extensions` (oder `edge://extensions`, `brave://extensions`, `opera://extensions`), schalten Sie **Entwicklermodus** ein, klicken Sie auf **Entpackte Erweiterung laden** und wählen Sie den Ordner mit `manifest.json`.
-3. **Firefox:** Öffnen Sie `about:debugging#/runtime/this-firefox`, klicken Sie auf **Temporäres Add-on laden** und wählen Sie `manifest.json` (Firefox entfernt temporäre Add-ons beim Schließen, laden Sie es nach einem Neustart daher erneut).
+3. **Firefox:** Öffnen Sie `about:debugging#/runtime/this-firefox`, klicken Sie auf **Temporäres Add-on laden** und wählen Sie `manifest.json` (Firefox entfernt temporäre Add-ons beim Schließen; laden Sie es nach einem Neustart daher erneut).
 4. Klicken Sie auf das Symbol der Erweiterung, wählen Sie **Kostenlose geprüfte Proxys** (oder **Mein Proxy** / **Lokales Gateway**), wählen Sie ein **Land** und klicken Sie auf **Verbinden**.
 5. Lesen Sie die Warnung zu kostenlosen Proxys einmal, warten Sie, bis auf dem Symbol **ON** steht, und klicken Sie auf **Trennen**, wenn Sie fertig sind.
 
@@ -31,7 +31,7 @@ Nein. Eine Browser-Erweiterung ist nur ein Proxy für diesen einen Browser und k
 
 ## Warum gibt es sie noch nicht im Chrome Web Store oder bei Firefox Add-ons?
 
-Die Erweiterung ist noch nicht in Browser-Stores veröffentlicht, deshalb laden Sie sie manuell aus dem offiziellen ZIP-Archiv. Updates kommen nicht automatisch: Laden Sie das neue Archiv herunter, ersetzen Sie die Dateien im selben Ordner und laden Sie die Erweiterungskarte neu.
+Die Erweiterung ist noch nicht in Browser-Stores veröffentlicht, deshalb laden Sie sie manuell aus dem offiziellen ZIP-Archiv. Updates kommen nicht automatisch: Laden Sie das neue Archiv herunter, ersetzen Sie die Dateien im selben Ordner und laden Sie die Erweiterung dort neu.
 
 ## Was ist mit Safari auf einem Mac?
 

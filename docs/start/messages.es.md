@@ -1142,6 +1142,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Para compartirla hace falta un servidor activo. No se puede en modo directo.
 - Aún no hay dispositivos permitidos en esta sesión.
 - Ninguna aplicación de aquí puede abrir este enlace. Escanee el código con el teléfono o escriba la dirección.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1160,6 +1161,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - La dirección debe empezar por https:// y llevar a una carpeta.
 - Una versión más nueva de los desarrolladores. La firma es correcta.
 - Otra aplicación. No se sabe quién la hizo.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1174,6 +1176,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - No se pudo guardar. Compruebe que el teléfono tenga espacio libre.
 - Este archivo es de otro programa. Pida un enlace normal.
 - Elija qué compartir: servidores o la aplicación.
+- The picture was not saved. Check the free space and try again.
 - No se pudo guardar. Revise el espacio libre.
 - Queda muy poco espacio libre (…).
 - Queda poco espacio libre (…).

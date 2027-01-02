@@ -11,11 +11,11 @@ order: 14.6
 
 [English](iphone-dns-proxy.md)
 
-As duas opções já existem no Proxy Workbench e funcionam por meio de um computador no mesmo Wi-Fi: o perfil de DNS criptografado é servido pelo terminal, e o proxy de uma linha no Wi-Fi fica direto no app para computador. Nenhuma das duas substitui uma VPN completa fora do Wi-Fi de casa.
+As duas opções já existem no Proxy Workbench e funcionam por meio de um computador no mesmo Wi-Fi: o perfil de DNS criptografado funciona pelo terminal, e o proxy de uma linha no Wi-Fi fica direto no app para computador. Nenhuma das duas substitui uma VPN completa fora do Wi-Fi de casa.
 
 ## DNS criptografado em um arquivo (iOS 14 ou mais recente)
 
-Um perfil `.mobileconfig` criptografa as consultas de DNS pelo Cloudflare (`cloudflare`), Google (`google`), Quad9 (`quad9`) ou AdGuard (`adguard`). Isso não é uma VPN: apenas oculta consultas de DNS de bloqueios simples e não muda seu endereço IP ([Proxy, VPN, Tor ou DNS](vpn-proxy-tor-dns.pt.md)).
+Um perfil `.mobileconfig` criptografa as consultas de DNS usando Cloudflare (`cloudflare`), Google (`google`), Quad9 (`quad9`) ou AdGuard (`adguard`). Isso não é uma VPN: apenas oculta consultas de DNS de bloqueios simples e não muda seu endereço IP ([Proxy, VPN, Tor ou DNS](vpn-proxy-tor-dns.pt.md)).
 
 1. No terminal do computador, execute:
 
@@ -40,8 +40,8 @@ Isso envia o Safari e a maioria dos apps do iPhone pela conexão do Proxy Workbe
 4. No iPhone, abra **Ajustes → Wi-Fi**, toque no “i” ao lado da sua rede, abra **Configurar Proxy** na parte inferior, escolha **Automático**, cole o endereço em **URL** e toque em **Salvar**.
 5. Volte para a página no celular e toque em **Verificar**.
 
-**Limites:** funciona só enquanto o computador está ligado no mesmo Wi-Fi (não há proxy remoto de uma linha sem um computador por perto). Chamadas, jogos, e-mail e alguns mensageiros não passam pelo computador. Quando terminar, volte **Configurar Proxy** para **Desativado**, senão os sites travam quando o computador estiver desligado. Mais detalhes: [Conectar um iPhone: três maneiras](phone-iphone.pt.md#2-sem-aplicativos-usando-este-wi-fi).
+**Limites:** funciona só enquanto o computador está ligado no mesmo Wi-Fi (não há proxy remoto de uma linha sem um computador por perto). Chamadas, jogos, e-mail e alguns mensageiros não passam pelo computador. Quando terminar, mude **Configurar Proxy** de volta para **Desativado**, senão os sites não carregam quando o computador estiver desligado. Mais detalhes: [Conectar um iPhone: três maneiras](phone-iphone.pt.md#2-sem-aplicativos-usando-este-wi-fi).
 
-Se o computador usa servidores grátis, desconhecidos os mantêm e veem quais sites você acessa. Não digite senhas nem acesse seu banco por eles.
+Se o computador usa servidores grátis, eles são mantidos por desconhecidos, que veem quais sites você acessa. Não digite senhas nem acesse seu banco por eles.
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

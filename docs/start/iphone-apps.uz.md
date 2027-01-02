@@ -13,7 +13,7 @@ order: 14.5
 
 [sing-box · Sozlamali profil](iphone-auto-switch.uz.md) · [Ilovasiz va App Store’siz](iphone-built-in-vpn.uz.md) · [Proxy Workbench’ni bosh ekranga qo‘shish](iphone-home-screen.uz.md)
 
-[Serverlar sahifamizdagi](https://proxyworkbench.com/servers.uz.html) ayni bir ochiq ro‘yxat (har 3 soatda tekshiriladi) quyidagi beshta bepul App Store ilovasining barchasida ishlaydi. Biri App Store’ingizda bo‘lmasa yoki ulanmay qolsa, keyingisini sinab ko‘ring.
+[Serverlar sahifamizdagi](https://proxyworkbench.com/servers.uz.html) o‘sha ochiq ro‘yxat (har 3 soatda tekshiriladi) quyidagi beshta bepul App Store ilovasining barchasida ishlaydi. Biri App Store’ingizda bo‘lmasa yoki ulanmay qolsa, keyingisini sinab ko‘ring.
 
 | Ilova (ishlab chiquvchi) | Narxi | iOS versiyasi | Serverlar sahifasidan ro‘yxatni qanday qo‘shish |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ Narxlar va minimal iOS versiyalari App Store orqali tekshirilgan (`itunes.apple.
 
 1. [Serverlar sahifasini](https://proxyworkbench.com/servers.uz.html) oching va **Mamlakatlar** jadvaligacha pastga tushing. O‘zingizning mamlakatingizdan boshqa istalgan mamlakatni tanlang. GitHub ochilmasa, **Nusxalash** tugmasi yonidagi **oyna** havolasini bosib turing va undan nusxa oling.
 2. Yuqoridagi jadval bo‘yicha havolani tanlagan ilovangizga qo‘shing va ulanish tugmasini bosing.
-3. iPhone VPN konfiguratsiyasi haqida so‘raganda, **Allow** tugmasini bosing va passcode kodini kiriting ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
+3. iPhone VPN konfiguratsiyasi haqida so‘raganda, **Allow** tugmasini bosing va kirish kodini kiriting ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
 
 Bepul serverlar javob bermay qolsa, ilovada obunani yangilang yoki boshqa mamlakatni tanlang. Hiddify va Karing uchun batafsil qadamlar [iPhone’da kompyutersiz bepul VPN](iphone-without-computer.uz.md) qo‘llanmasida berilgan.
 

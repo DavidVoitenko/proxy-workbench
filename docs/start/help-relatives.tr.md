@@ -11,7 +11,7 @@ order: 33
 
 [English](help-relatives.md)
 
-Deneyimli kullanıcılar için. Siz sitelerin serbestçe açıldığı bir yerde yaşıyorsunuz, yakınınız ise yaşamıyor. Bilgisayarınız açık, uygulama çalışır ve paylaşım açıkken evdeki bilgisayarınız üzerinden internete bağlanabilir. Bu ücretsizdir. Yalnızca internet sağlayıcınız başkalarının bilgisayarınıza bağlanmasına izin veriyorsa çalışır; uygulama bunu başlarken kontrol eder.
+Deneyimli kullanıcılar için. Siz sitelerin serbestçe açıldığı bir yerde yaşıyorsunuz, yakınınız ise yaşamıyor. Bilgisayarınız açık, uygulama çalışırken ve paylaşım açıkken evdeki bilgisayarınız üzerinden internete bağlanabilir. Ücretsizdir. Yalnızca internet sağlayıcınız başkalarının bilgisayarınıza bağlanmasına izin veriyorsa çalışır; uygulama bunu başlarken kontrol eder.
 
 > **Yakınınızın internette yaptığı her şey siz yapmışsınız gibi görünür.** Sağlayıcınız, onun hangi siteleri açtığını görür. Yalnızca güvendiğiniz kişilerle paylaşın ve sağlayıcınızın buna izin verdiğini kontrol edin.
 
@@ -20,7 +20,7 @@ Deneyimli kullanıcılar için. Siz sitelerin serbestçe açıldığı bir yerde
 ## Ne yapmalısınız
 
 1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **Tüm yöntemler ve ayarlar**, ardından **Deneyimli kullanıcılar için** ve **İnternetinizi paylaşın** düğmelerine basın.
+2. **Tüm yöntemler ve ayarlar** düğmesine basın, ardından **Başkalarıyla** bölümünde **İnternetinizi bir yakınınızla paylaşın** seçeneğini açın. Bu düğme **Uygulamayı paylaşın** bölümünde de yer alır.
 3. Üç sayıya bakın: günde 2000 MB, 30 gün, bir kişi. İsterseniz olduğu gibi bırakın.
 4. **Neyin değişeceğini gör** düğmesine basın. Uygulama bu bilgisayarda hangi bağlantı noktalarını açacağını gösterir.
 5. **Bu kişilere güveniyorum ve riski anlıyorum** kutusunu işaretleyip **Paylaşmaya başla** düğmesine basın.
@@ -44,6 +44,6 @@ Android telefonda **Daha fazla**, ardından **Kendi sunucum veya proxy** düğme
 - **“Sağlayıcınız başkalarının bu bilgisayara bağlanmasına izin vermiyor.”** Birçok sağlayıcı birkaç evi tek bir adresin arkasında toplar. [Kendi sunucunuzu](own-server.tr.md) kiralayıp bağlantısını gönderin.
 - **Çalışıyordu, sonra durdu.** Bilgisayarınız veya uygulama yeniden mi başladı? Aynı yere gidip **Neyin değişeceğini gör** düğmesine basın, kutuyu işaretleyip **Paylaşmaya başla** düğmesine yeniden basın. Eski davet genellikle geçerliliğini korur. İşe yaramazsa evinizin internet adresi değişmiş olabilir: **Daveti kopyala** düğmesine basıp daveti yeniden gönderin.
 - **Yavaş çalışıyor.** Her sayfa bağlantınızdan iki kez geçer: gider ve döner.
-- **İkiniz de sitelerin engellendiği yerlerde yaşıyorsunuz.** Paylaşım işe yaramaz. Çalışan bir sunucunuz varsa [onu paylaşın](without-internet.tr.md).
+- **İkiniz de sitelerin engelli olduğu yerlerde yaşıyorsanız.** Paylaşım işe yaramaz. Çalışan bir sunucunuz varsa [onu paylaşın](without-internet.tr.md).
 
-Olmadı mı? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

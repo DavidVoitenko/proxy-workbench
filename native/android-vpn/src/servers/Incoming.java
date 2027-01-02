@@ -37,7 +37,7 @@ public enum Incoming {
         return page.find() ? "" : first; // of two addresses the person has to choose
     }
 
-    private static final Pattern SHARED_LINK = Pattern.compile("(?i)(?<![a-z0-9=/])https?://[^\\s<>\"]+");
+    private static final Pattern SHARED_LINK = Pattern.compile("(?i)(?<![a-z0-9=/?&])https?://[^\\s<>\"]+");
 
     /**
      * The site of a text that another app shares, or null. A browser sends the title and the address of a page, some apps only
@@ -58,7 +58,11 @@ public enum Incoming {
     }
 
     /** Without the punctuation of the sentence. */
-    private static String end(String link) { return OpenLinks.trimEnd(link, "),.;!?"); }
+    private static String end(String link) {
+        String clean = OpenLinks.trimEnd(link, "),.;!?'\"»”›");
+        while (clean.endsWith("]") && !clean.contains("[")) clean = clean.substring(0, clean.length() - 1);
+        return clean;
+    }
 
     public static Incoming of(String text) {
         String line = text.trim(), low = line.toLowerCase(Locale.ROOT);

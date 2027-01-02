@@ -97,7 +97,7 @@ Google [Android Developer Verification](https://developer.android.com/developer-
 1. যাচাইবিহীন অ্যাপের জন্য Android উন্নত ইনস্টল প্রক্রিয়া দেখালে Developer options-এ একবারের সেটআপ সম্পন্ন করুন (অপেক্ষার সময়সহ) এবং আমাদের ডাউনলোড পাতা থেকে `.apk` ইনস্টল করুন। সেখানে সব সময় SHA-256 মিলিয়ে নিন এবং ম্যালওয়্যার সতর্কতা কখনো বন্ধ করবেন না।
 2. ওই অপেক্ষার সময় ছাড়া কম্পিউটার থেকে USB কেবল দিয়ে ইনস্টল করতে নিচের ধাপগুলো অনুসরণ করুন। Google আগের মতোই `adb` USB ইনস্টলেশন চালু রেখেছে।
 
-আপনার কম্পিউটারে Proxy Workbench খুলে **All ways and settings → Phone and other devices → Android phone**-এ যান, তারপর **Install on the phone by cable** চাপুন। কার্ডটি ফোন পর্যবেক্ষণ করে এবং আপনি কোন ধাপে আছেন তা দেখায়।
+আপনার কম্পিউটারে Proxy Workbench খুলে **সব উপায় ও সেটিংস → ফোন ও অন্যান্য ডিভাইস → Android ফোন**-এ যান, তারপর **কেবল দিয়ে ফোনে ইনস্টল করুন** চাপুন। কার্ডটি ফোন পর্যবেক্ষণ করে এবং আপনি কোন ধাপে আছেন তা দেখায়।
 
 1. **কেবল দিয়ে ফোনটি যুক্ত করুন।** এমন USB কেবল ব্যবহার করুন যা ডেটা বহন করে, শুধু চার্জ নয়।
 2. **USB debugging চালু করুন।**
@@ -105,9 +105,9 @@ Google [Android Developer Verification](https://developer.android.com/developer-
    - **Samsung:** **Settings → About phone → Software information** → **Build number**-এ ৭ বার চাপুন, তারপর **Developer options → USB debugging** (Samsung ইনস্টল আটকে দিলে **Security and privacy**-তে গিয়ে **Auto Blocker** বন্ধ করুন)।
    - **Xiaomi:** **Settings → About phone** → **OS version**-এ ৭ বার চাপুন, তারপর **Additional settings → Developer options**-এ গিয়ে **USB debugging** এবং **Install via USB** চালু করুন।
 3. **ফোনে এই কম্পিউটারকে অনুমতি দিন।** পর্দা আনলক করুন এবং ফোন USB debugging সম্পর্কে জানতে চাইলে **Allow** চাপুন।
-4. **Install চাপুন।** প্রোগ্রামটি ফোনের প্রসেসরের ধরন জানতে চায়, আপনি বোতাম চাপার পরেই শুধু মানানসই রিলিজ APK ডাউনলোড করে এবং SHA-256 ও প্রকল্পের সাইনিং সার্টিফিকেট দুটোই যাচাই করে।
+4. **ইনস্টল করুন** চাপুন। প্রোগ্রামটি ফোনের প্রসেসরের ধরন জানতে চায়, আপনি বোতাম চাপার পরেই শুধু মানানসই রিলিজ APK ডাউনলোড করে এবং SHA-256 ও প্রকল্পের সাইনিং সার্টিফিকেট দুটোই যাচাই করে।
 
-কম্পিউটারে Android Platform Tools (`adb`) না থাকলে কার্ডটি Google-এর অফিসিয়াল লিংক ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)) দেখায়। ZIP ফাইলটি ডাউনলোড করে আপনার **Downloads** ফোল্ডারে আনপ্যাক করুন যাতে ভেতরে `platform-tools` থাকে, তারপর **আবার পরীক্ষা করুন** (Check again) চাপুন (অথবা `platform-tools` সাধারণ Android SDK ফোল্ডারে রাখুন: Windows-এ `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS-এ `~/Library/Android/sdk/`, Linux-এ `~/Android/Sdk/`)। প্রোগ্রামটি কখনো নীরবে `adb` ডাউনলোড করে না।
+কম্পিউটারে Android Platform Tools (`adb`) না থাকলে কার্ডটি Google-এর অফিসিয়াল লিংক ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)) দেখায়। ZIP ফাইলটি ডাউনলোড করে আপনার **Downloads** ফোল্ডারে আনপ্যাক করুন যাতে ভেতরে `platform-tools` থাকে, তারপর **আবার পরীক্ষা করুন** চাপুন (অথবা `platform-tools` সাধারণ Android SDK ফোল্ডারে রাখুন: Windows-এ `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS-এ `~/Library/Android/sdk/`, Linux-এ `~/Android/Sdk/`)। প্রোগ্রামটি কখনো নীরবে `adb` ডাউনলোড করে না।
 
 ফোনে Android 8 বা তার পরের সংস্করণ দরকার। একই বা আরও নতুন সংস্করণ আগে থেকে ইনস্টল থাকলে কার্ডটি তা জানায়। অন্য কারও সাইন করা কপি কখনো নিজে থেকে মুছে ফেলা হয় না। ফোনে অ্যাপটি ইনস্টল হয়ে খুলে গেলে **Developer options**-এ **USB debugging** আবার বন্ধ করে দিন।
 
@@ -127,6 +127,6 @@ Google [Android Developer Verification](https://developer.android.com/developer-
 
 - **ঠিকানা নিজে থেকে বদলান।** **আরও → অভিজ্ঞদের জন্য → নিজে থেকে ঠিকানা বদলান**-এ ১০, ৩০ বা ৬০ মিনিট পরপর বেছে নিন। সংযোগ চলার সময় অ্যাপ অন্য সার্ভার খোঁজে, কাজ করলেই শুধু সেটিতে বদলায়।
 - **আপনার নিজের সার্ভার।** **আরও → নিজের সার্ভার বা প্রক্সি** ঘরে `vless://…`-এর মতো লিংকও দেওয়া যায়। [আপনার নিজের সার্ভার](i-have-a-key.bn.md)
-- **কম্পিউটার থেকে আপনার সার্ভার আনুন।** কম্পিউটারে **All ways and settings** (সব উপায় ও সেটিংস), তারপর **Connect a phone, a TV, a console or a router** (ফোন, টিভি, গেম কনসোল বা রাউটার সংযোগ করুন) চাপুন, **Android** বেছে নিয়ে ক্যামেরা কোডের দিকে ধরুন: এতে অ্যাপটি আসে। **The app is installed** (অ্যাপ ইনস্টল হয়েছে) চাপুন। সার্ভারসহ পরের কোডটি অ্যাপের মধ্যে স্ক্যান করুন: **আরও → নিজের সার্ভার বা প্রক্সি → QR কোড স্ক্যান করুন**।
+- **কম্পিউটার থেকে আপনার সার্ভার আনুন।** কম্পিউটারে **সব উপায় ও সেটিংস**, তারপর **ফোন, টিভি, কনসোল বা রাউটার সংযুক্ত করুন** চাপুন, **Android** বেছে নিয়ে ক্যামেরা কোডের দিকে ধরুন: এতে অ্যাপটি আসে। **অ্যাপ ইনস্টল করা হয়েছে** চাপুন। সার্ভারসহ পরের কোডটি অ্যাপের মধ্যে স্ক্যান করুন: **আরও → নিজের সার্ভার বা প্রক্সি → QR কোড স্ক্যান করুন**।
 
 কোনো কিছু কাজ করছে না? কোনো কৃত্রিম বুদ্ধিমত্তাকে জিজ্ঞেস করুন অথবা [Telegram](https://t.me/david1799) বা [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)-এ প্রকল্পকে লিখুন।

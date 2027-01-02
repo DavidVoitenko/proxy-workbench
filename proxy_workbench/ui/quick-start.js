@@ -213,7 +213,9 @@
   async function loadList(task) {
     try {
       const response = await api('/api/download/proxies.txt', undefined, {download:true});
-      if (!response.ok || Number(response.headers.get('Content-Length')) > 512000) throw Error();
+      if (!response.ok) throw Error();
+      // A list this long is for a file: the button beside it saves the whole one.
+      if (Number(response.headers.get('Content-Length')) > 512000) throw Object.assign(Error(), {large: true});
       const text = await response.text();
       const latest = await api('/api/state');
       if (task !== job || !currentPublication(task, latest) || task.generation !== latest.export.generation) return;
@@ -234,8 +236,8 @@
       if (!output.hidden && panel.open && currentTab === 'scan' && document.activeElement === status) {
         $('quick-copy').focus();
       }
-    } catch {
-      if (task === job) toast(t('error.fileNotReady'), true);
+    } catch (error) {
+      if (task === job) toast(t(error.large ? 'error.listTooLong' : 'error.fileNotReady'), true);
     }
   }
 

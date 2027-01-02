@@ -20,10 +20,10 @@ Proxy Workbench, macOS (Apple Silicon ve Intel) için hesap, reklam ve kayıt is
 1. [İndirme sayfasından](https://proxyworkbench.com/download.tr.html) Mac’iniz için `.dmg` dosyasını indirin (veya Terminal üzerinden yükleyin: `curl -fsSL https://proxyworkbench.com/install.sh | sh`) ve önce SHA-256 sağlama toplamını kontrol edin.
 2. Disk görüntüsünü açın ve Proxy Workbench’i **Uygulamalar** klasörüne sürükleyin.
 3. Uygulamayı başlatın. macOS uygulamayı doğrulayamadığını söylerse **Bitti** düğmesine tıklayın, **Sistem Ayarları → Gizlilik ve Güvenlik → Güvenlik** bölümünü açın ve **Yine de aç** düğmesine tıklayın ([ayrıntılar](../program/download-warnings.md#if-your-system-warns-about-a-download)).
-4. Soldan **İnternet** bölümünü seçin ve **Bağlan** düğmesine basın. Sistem proxy ayarlarını değiştirmek için isterse macOS yönetici parolanızı onaylayın.
+4. Soldan **İnternet** bölümünü seçin ve **Bağlan** düğmesine basın. Sistem, proxy ayarlarını değiştirmek için isterse macOS yönetici parolanızı girerek onaylayın.
 5. **Bağlandınız** veya **Açık, sunucusuz** yazmasını bekleyin. Uygulamadan veya saat yanındaki menü çubuğu simgesinden bağlantıyı kesin.
 
-Ücretsiz sunucular yabancılar tarafından işletilir: üzerlerinden çevrimiçi bankacılık, parola veya iş belgeleri açmayın ([Ne kadar güvenli?](is-it-safe.tr.md)). Sistem proxy’sini yok sayan programlar için [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın.
+Ücretsiz sunucular yabancılar tarafından işletilir: bunlar üzerinden çevrimiçi bankacılık açmayın, parola girmeyin veya iş belgeleriyle çalışmayın ([Ne kadar güvenli?](is-it-safe.tr.md)). Sistem proxy’sini yok sayan programlar için [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın.
 
 ## macOS neden uygulamayı doğrulayamadığını söylüyor?
 

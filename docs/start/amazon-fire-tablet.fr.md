@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "VPN sur une tablette Amazon Fire"
-description: "Vérifiez si votre tablette Fire utilise Fire OS 7 ou une version plus ancienne, puis installez Workbench VPN ou passez par un proxy Wi-Fi."
+description: "Vérifiez si votre tablette Fire utilise Fire OS 7 ou une version plus récente, puis installez Workbench VPN ou passez par un proxy Wi-Fi."
 entrance: open
 order: 3.7
 ---
@@ -11,7 +11,7 @@ order: 3.7
 
 [English](amazon-fire-tablet.md)
 
-Les tablettes Amazon Fire n’ont pas Google Play, et les anciennes versions de Fire OS sont trop anciennes pour Workbench VPN (l’application Android).
+Les tablettes Amazon Fire n’ont pas Google Play, et les premières versions de Fire OS sont trop anciennes pour Workbench VPN (l’application Android).
 
 ## Vérifiez votre version de Fire OS
 
@@ -34,7 +34,7 @@ Les serveurs gratuits appartiennent à des inconnus, qui peuvent voir les sites 
 
 ## Si ça n’a pas marché
 
-- **« Un problème est survenu lors de l’analyse du package. »** (There was a problem parsing the package.) Le plus souvent, la tablette tourne sous Fire OS 6 ou plus ancien (Android 7.1 ou plus ancien), ou le téléchargement est incomplet. Supprimez le fichier et vérifiez d’abord votre version de Fire OS.
+- **« Un problème est survenu lors de l’analyse du package. »** (There was a problem parsing the package.) Vérifiez d’abord votre version de Fire OS : sur Fire OS 6 ou plus ancien (Android 7.1 ou plus ancien), l’application ne s’installe pas. Si vous avez Fire OS 7 ou plus récent, essayez de retélécharger le fichier.
 - Erreur d’architecture incompatible. Essayez le `.apk` `ARMv7` sur la même page de téléchargement.
 - Avertissement sur un développeur inconnu. C’est normal en dehors de l’Amazon Appstore. Si un avertissement mentionne un logiciel malveillant ou un virus, arrêtez et ne désactivez pas les contrôles de sécurité.
 - Besoin d’une autre option. Partagez un VPN via un proxy Wi-Fi depuis un [ordinateur](tv-console-router.fr.md) ou un [téléphone Android](share-from-phone.fr.md).

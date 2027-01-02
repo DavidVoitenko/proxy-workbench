@@ -11,12 +11,14 @@ order: 36
 
 [English](linux-whole-system.md)
 
-Ustawienia proxy w przeglądarce sprawiają, że narzędzia w terminalu, usługi w tle i wiele programów Linux nadal łączy się bezpośrednio. Możesz puścić cały komputer z Linuxem przez jeden adres za pomocą gotowego polecenia i testu.
+Ustawienia proxy w przeglądarce sprawiają, że narzędzia w terminalu, usługi w tle i wiele programów dla Linuksa nadal łączy się bezpośrednio. Możesz puścić cały komputer z Linuksem przez jeden adres za pomocą gotowego polecenia i testu.
 
-Pełna ochrona (`--device --kill-switch`) działa jako root i wymaga jądra Linux 5.12 lub nowszego (oraz `systemd` do automatycznego startu). Każdy użytkownik ma osobne klucze, więc zostawiaj `sudo` w każdym kroku.
+Na komputerze z pulpitem uruchamiaj aplikację jako zwykły użytkownik. W sekcji **Internet → Wszystkie sposoby i ustawienia** wybierz [Cały komputer](whole-computer.pl.md). System poprosi o zgodę przez polkit tylko dla części konfigurującej sieć.
+
+Polecenia poniżej dotyczą serwera z systemową instalacją `proxy-workbench`. Nie uruchamiaj pliku AppImage jako root. Pełna ochrona (`--device --kill-switch`) wymaga jądra Linux 5.12 lub nowszego, obsługi nftables (`nf_tables`) oraz polecenia `ip`. Nie musisz ręcznie zmieniać reguł iptables. Automatyczny start wymaga `systemd`. Każdy użytkownik ma osobne klucze, więc w każdym kroku korzystaj z tego samego konta.
 
 1. Zainstaluj składnik Mihomo dla roota: `sudo proxy-workbench unblock install`.
-2. Zapisz swój adres (proxy typu `socks5://user:pass@host:port`, `http://...` lub link serwera typu `vless://...`, `wireguard://...`): `sudo proxy-workbench unblock add`, wklej linię i naciśnij Ctrl+D. Dla zwykłego proxy `host:port` bez schematu dodaj `--kind socks5` lub `--kind http`.
+2. Zapisz swój adres (proxy typu `socks5://user:pass@host:port`, `http://...` lub link serwera typu `vless://...`, `wireguard://...`): `sudo proxy-workbench unblock add`, wklej wiersz i naciśnij Ctrl+D. Dla zwykłego proxy `host:port` bez schematu dodaj `--kind socks5` lub `--kind http`.
 3. Najpierw uruchom pięciominutową próbę, aby wszystko wróciło samo w razie utraty dostępu:
 
    ```sh
@@ -39,13 +41,11 @@ Pełna ochrona (`--device --kill-switch`) działa jako root i wymaga jądra Linu
    sudo systemctl enable --now proxy-workbench-vpn.service
    ```
 
-Na Linuxie z oknem pulpitu włącz zamiast tego **Internet → Wszystkie sposoby i ustawienia → Cały komputer** (wymaga `polkit`/`pkexec`; zobacz [Wybierz, co przechodzi przez VPN](whole-computer.pl.md)).
-
 ## Jeśli się nie udało
 
 - **Działa inny VPN (WireGuard, Tailscale).** `--device` odmawia uruchomienia, aby nie przerwać tamtego tunelu; wyłącz go najpierw albo zaloguj się przez bezpośrednie SSH.
 - **Root informuje, że nie ma kluczy.** Uruchomienie `add` bez `sudo` zapisało klucze na zwykłym użytkowniku; uruchom `sudo proxy-workbench unblock add`.
-- **Port usługi przychodzącej musi pozostać otwarty.** Dodaj `--open-port PORT` (TCP na samym hoście; kontenery Docker pozostają zablokowane przez kill switch).
+- **Port przychodzącej usługi musi pozostać otwarty.** Dodaj `--open-port PORT` (TCP na samym hoście; kontenery Docker pozostają zablokowane przez kill switch).
 - **Więcej szczegółów.** Zobacz [Serwer Linux bez ekranu](../vpn/linux-server.md).
 
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

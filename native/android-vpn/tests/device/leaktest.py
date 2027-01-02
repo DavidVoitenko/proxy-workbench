@@ -145,7 +145,7 @@ class Device:
                 "Only a disposable Android emulator is allowed")
         self.emulator = True
         self.api = int(await sh("getprop", "ro.build.version.sdk"))
-        require(self.api in (26, 27, 28, 29, 36) and await sh("am", "get-current-user") == "0", "Unexpected phone or user")
+        require(self.api in (26, 27, 28, 29, 36, 37) and await sh("am", "get-current-user") == "0", "Unexpected phone or user")
         print(f"Emulator | API {self.api}, adbd UID {uid}", flush=True)
         packages = (await sh("pm", "list", "packages", "-u")).splitlines()
         require("package:android" in packages and not any("package:" + p in packages for p in (APP, RUNNER)),

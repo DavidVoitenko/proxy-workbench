@@ -24,8 +24,8 @@ Roblox ağınızda açılmıyor, oyunları yüklemiyor veya bağlantısı kopuyo
 ## Android telefonda
 
 1. [Workbench VPN](phone-android.tr.md) uygulamasını açın ve **Bağlan** düğmesine dokunun. **Sunucusuz** değil, bir sunucu üzerinden bağlandığından emin olun.
-2. **Daha fazla**, ardından **Oyunlar ve aramalar** seçeneğine dokunun ve **Oyun sunucusu bul** düğmesine basın (veya ana ekranda **Ne için: her şey** → **Oyunlar** seçin).
-3. VPN üzerinden yalnızca Roblox'u göndermek için **VPN’yi yalnızca oyun kullansın** altında işaretleyin. Diğer uygulamalar doğrudan gider ve gerçek adresinizi görür.
+2. **Daha fazla**, ardından **Oyunlar ve aramalar** seçeneğine dokunun ve **Oyunlar için sunucu bul** düğmesine basın (veya ana ekranda **Ne için: her şey** → **Oyunlar** seçin).
+3. Seçilmeyen uygulamaların doğrudan bağlanmasına ve adresinizi sitelere göstermesine onay veriyorsanız **VPN’i yalnızca oyun kullansın** altında Roblox'u seçin. Diğer seçimleri gözden geçirin ve görünürse **Yeniden bağlan** düğmesine dokunun.
 
 ## Roblox kuralları ne diyor
 
@@ -35,6 +35,6 @@ Roblox hesap konumunuzu IP adresiniz dahil cihaz sinyallerinden otomatik olarak 
 
 - Yüksek gecikme veya kopmalar. VPN nadiren ping'i düşürür; oyun engellendiğinde işe yarar. **Başka sunucu** düğmesine basın. Ücretsiz sunucular sık değişir; bu yüzden [kendi sunucunuz](own-server.tr.md) veya [kendi proxy'niz](own-proxy.tr.md) daha kararlıdır.
 - Uygulama Açık, sunucusuz diyor. **Ülke** altından bir ülke seçin veya uygulamanın sunucusuz yolları atlaması için **Adresimi her zaman gizle** seçeneğini açın.
-- Yalnızca tarayıcı VPN kullanıyor. **Tüm bilgisayar** seçeneğinin açık olduğunu ve sistem izin istemini onayladığınızı denetleyin.
+- Yalnızca tarayıcı VPN kullanıyor. **Tüm bilgisayar** seçeneğinin açık olduğunu ve sistemin izin penceresini onayladığınızı denetleyin.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

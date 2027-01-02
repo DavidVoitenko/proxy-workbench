@@ -17,7 +17,7 @@ Janitor AI-də (**API Settings → Proxy**) **Proxy** sözü HTTP və ya SOCKS5 
 
 1. Şəbəkə girişini model URL-indən ayrı saxlayın. Janitor AI saytının özü şəbəkənizdə açılmırsa, əvvəlcə Proxy Workbench-də brauzerinizi [bir düymə ilə](connect.az.md) qoşun. `127.0.0.1` ünvanını və ya şəbəkə proksisini Janitor AI ayarlarına yapışdırmayın.
 2. OpenAI ilə uyğun söhbət API-si olan rəsmi AI model provayderi seçin (məsələn, [OpenRouter](https://openrouter.ai/) və ya etibar etdiyiniz başqa xidmət) və oradakı hesabınızda API açarı yaradın. Bu açarı məxfi saxlayın.
-3. Provayderin model siyahısından dəqiq **Model Name** (model ID-si) adını tək bir simvol belə dəyişmədən kopyalayın.
+3. Provayderin model siyahısından dəqiq **Model Name** (model ID-si) dəyərini tək bir simvol belə dəyişmədən kopyalayın.
 4. Janitor AI söhbətində menyunu açın → **API Settings → Proxy**, konfiqurasiya əlavə edin və doldurun:
    - **Model Name**: 3-cü addımdakı dəqiq model ID-si.
    - **Proxy URL** (API URL): provayderin söhbət endpoint-i (OpenRouter üçün: `https://openrouter.ai/api/v1/chat/completions`, ardınca əlavə heç nə yazmadan).

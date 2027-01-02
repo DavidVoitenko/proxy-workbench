@@ -15,17 +15,17 @@ Oyun və ya bank proqramı VPN ilə işləməkdən imtina edir? Onun internetə 
 
 ## Kompüterdə bir proqramı VPN-siz istifadə etmək
 
-1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Choose which sites go through the connection** (Hansı saytların bağlantıdan keçəcəyini seçin) düyməsinə basın.
-3. **Programs without the VPN** (VPN-siz proqramlar) altında **Choose a program** (Proqram seçin) düyməsinə basıb onun faylını seçin. Dərhal yadda saxlanır.
+1. Proxy Workbench-i açın və soldan **İnternet** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. **Bütün üsullar və ayarlar**, sonra **Bağlantıdan hansı saytların keçdiyini seç** düyməsinə basın.
+3. **VPN-siz proqramlar** altında **Proqram seç** düyməsinə basıb onun faylını seçin. Dərhal yadda saxlanır.
 4. Proqram başqa bir proqramı işə salırsa, məsələn, launcher-dən oyunu, onu da əlavə edin.
 
-Bu proqramlarda saytlar öz ünvanınızı görür. **Always hide my address** (Ünvanımı həmişə gizlət) aktiv olduqda siyahı gözləmədə qalır. macOS 27-li Mac-də düymə yoxdur: bu Mac proqramları bir-birindən ayırmır. Əvəzinə **Everything except** (Bunlardan başqa hər şey) seçib saytları yazın.
+Bu proqramlarda saytlar öz ünvanınızı görür. **Ünvanımı həmişə gizlət** aktiv olduqda siyahı gözləmədə qalır. macOS 27-li Mac-də düymə yoxdur: bu Mac proqramları bir-birindən ayırmır. Əvəzinə **Bunlardan başqa hamısı** seçib saytları yazın.
 
 ## Kompüterdə yalnız bir proqramı VPN-dən keçirmək
 
-1. Həmin yerdə **Only programs that I set up myself** (Yalnız özüm quraşdırdığım proqramlar) seçin və **Save** (Saxla) düyməsinə basın.
-2. **Connect** (Qoşul) düyməsinə basın və **Details** (Ətraflı) bölməsini açın. **Local address** (Yerli ünvan) sətrini kopyalayın.
+1. Həmin yerdə **Yalnız özüm qurduğum proqramlar** seçin və **Saxlayın** düyməsinə basın.
+2. **Qoşul** düyməsinə basın və **Ətraflı** bölməsini açın. **Yerli ünvan** sətrini kopyalayın.
 3. Proqramınızın ayarlarında proxy bölməsini tapıb bu ünvanı yazın.
 
 Brauzer və bütün digər proqramlar əvvəlki kimi internetə çıxır.
@@ -38,7 +38,7 @@ Brauzer və bütün digər proqramlar əvvəlki kimi internetə çıxır.
 ## İşləmədisə
 
 - **Proqram yenə VPN-dən keçir.** Onu bağlayıb yenidən açın. Linux-da proqramın öz faylını seçin, adətən `/usr/lib` və ya `/opt` qovluğundadır. Snap, Flatpak və AppImage bu üsulla işləmir.
-- **Sətirdə “not found” (tapılmadı) yazılıb.** Yeniləmə proqramın yerini dəyişib. Sətri silin və yenidən seçin.
+- **Sətirdə “tapılmadı” yazılıb.** Yeniləmə proqramın yerini dəyişib. Sətri silin və yenidən seçin.
 - **Proqramda proxy sahəsi yoxdur.** Onda [**Bütün kompüter**](whole-computer.az.md) rejimini açıb kənarda qalacaq proqramları göstərmək daha asandır.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) ya da [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

@@ -394,6 +394,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   document.addEventListener('pwb:self-update', () => { if (menu?.open) renderSettingsRows(); });
   $('shell-gear').onclick = () => openSheet(menu);
   $('shell-filter').onclick = () => openSheet(filters);
+  $('shell-save').onclick = () => { openSheet(filters); ($('export').disabled ? $('shell-downloads').querySelector('button:enabled') : $('export'))?.focus(); };
   for (const dialog of [menu, filters]) {
     if (!dialog) continue;
     attachSheetGestures(dialog);
@@ -465,6 +466,30 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   countryCodes.addEventListener('change', showCountries);
   document.addEventListener('pwb:language', showCountries);
   showCountries();
+
+  // The count is visible before the search and stays in sync with #quick-count under "More settings".
+  const countInput = $('quick-count'), countSelect = $('shell-count-select');
+  function showCount() {
+    if (!countInput || !countSelect) return;
+    const value = String(countInput.value || '20').trim();
+    countSelect.querySelector('[data-custom]')?.remove();
+    if (value && ![...countSelect.options].some(option => option.value === value)) {
+      const custom = new Option(value, value);
+      custom.dataset.custom = '';
+      countSelect.add(custom);
+    }
+    countSelect.value = value || '20';
+  }
+  if (countInput && countSelect) {
+    countSelect.addEventListener('change', () => {
+      countInput.value = countSelect.value;
+      countInput.dispatchEvent(new Event('input', {bubbles: true}));
+      countInput.dispatchEvent(new Event('change', {bubbles: true}));
+    });
+    countInput.addEventListener('input', showCount);
+    countInput.addEventListener('change', showCount);
+    showCount();
+  }
 
   function completeHost() {
     const value = address.value.trim();

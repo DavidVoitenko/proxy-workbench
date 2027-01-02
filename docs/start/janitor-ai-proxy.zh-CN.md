@@ -28,7 +28,7 @@ order: 6.5
 
 - **报错 `401` 或 `403`。** 重新粘贴 API 密钥，确保前后没有多余空格，并在服务商账号中确认密钥仍处于启用状态。
 - **报错 `404` 或找不到模型。** 确认 URL 以 `/chat/completions` 结尾（针对 OpenRouter），并且模型 ID 与服务商页面完全一致。
-- **报错 `429`（请求频率受限）。** 免费模型档位通常有严格的调用限制；请稍等片刻，或换一个模型 ID。
+- **报错 `429`（请求频率受限）。** 免费模型通常有严格的请求次数限制；请稍等片刻，或换一个模型 ID。
 - **Janitor AI 网站本身打不开。** 请参阅[ChatGPT 等 AI 服务无法打开](ai-services.zh-CN.md)或[网站或聊天应用打不开](site-does-not-open.zh-CN.md)。切勿通过不可信的免费代理发送付费 API 密钥（[使用 VPN 安全吗？](is-it-safe.zh-CN.md)）。
 
-没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

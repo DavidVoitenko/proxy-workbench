@@ -19,7 +19,7 @@ Abra as configurações da TV e procure a página Sobre, geralmente em Sistema, 
 
 ## 2. Encontre sua marca
 
-| Marca | O que pode haver dentro |
+| Marca | Que sistema pode vir nela |
 | --- | --- |
 | Samsung | [Tizen](https://www.samsung.com/uk/support/tv-audio-video/what-is-screen-mirroring-and-how-do-i-use-it-with-my-samsung-tv-and-samsung-mobile-device/) |
 | LG | [webOS](https://www.lg.com/us/support/help-library/lg-tv-how-to-manually-change-the-dns-server-settings--20150576570174) |
@@ -33,14 +33,14 @@ Abra as configurações da TV e procure a página Sobre, geralmente em Sistema, 
 | Roku | [Roku OS](https://support.roku.com/en-us/article/connect-to-wifi) |
 | Apple TV | tvOS |
 
-A tabela traz exemplos, e a oferta varia conforme o país e o ano. Confie no que a sua própria TV mostra.
+A tabela traz exemplos, e as opções variam conforme o país e o ano. Confie no que a sua própria TV mostra.
 
 ## 3. Escolha a opção para o seu sistema
 
 - **Google TV ou Android TV:** na versão 10 ou mais recente, [instale nosso app na TV](android-tv.pt.md).
 - **Fire OS 7 ou mais recente:** [instale nosso app no Fire TV](fire-tv.pt.md). Fire OS 6 e Vega OS não rodam o app; [essa página](fire-tv.pt.md#vai-servir-no-meu-fire-tv) explica o que fazer.
 - **Tizen ou webOS:** nosso app não instala nesses sistemas. Veja [Samsung e LG](tv-samsung-lg.pt.md).
-- **Titan OS ou VIDAA:** nosso app é para Android e não instala ali. Use um cabo HDMI vindo de um computador, um [roteador com seu próprio servidor](tv-console-router.pt.md#para-quem-entende-do-assunto-um-roteador) ou o [gateway doméstico](home-gateway.pt.md) se a TV deixar digitar gateway e DNS manualmente.
+- **Titan OS ou VIDAA:** nosso app é para Android e não instala neles. Use um cabo HDMI vindo de um computador, um [roteador com seu próprio servidor](tv-console-router.pt.md#para-quem-entende-do-assunto-um-roteador) ou o [gateway doméstico](home-gateway.pt.md) se a TV deixar digitar gateway e DNS manualmente.
 - **Roku:** nosso app não instala, e a [configuração de rede](https://support.roku.com/en-us/article/connect-to-wifi) pede só o tipo de conexão, o Wi-Fi e a senha, sem lugar para gateway ou proxy. Use um [roteador com seu próprio servidor](tv-console-router.pt.md#para-quem-entende-do-assunto-um-roteador) ou um [ponto de acesso do Windows](tv-samsung-lg.pt.md#through-a-windows-computer).
 - **tvOS (Apple TV):** veja [Apple TV pela VPN](apple-tv.pt.md).
 

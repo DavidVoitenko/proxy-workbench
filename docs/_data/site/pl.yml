@@ -325,6 +325,9 @@ download:
     portable: "Przenośna"
     portable_text: "ZIP nie wymaga instalacji: rozpakuj go do osobnego folderu."
     arm: "W Windows 11 na Arm aplikacja korzysta z emulacji x64. Przy pierwszym połączeniu pobiera moduł sieciowy dla Arm. Ta wersja nie działa w Windows 10 na Arm."
+    arm_installer: "Instalator dla ARM"
+    arm_portable: "Wersja przenośna dla ARM"
+    arm_text: "Laptop z procesorem ARM, takim jak Snapdragon? Wybierz plik dla ARM. Nie masz pewności? Otwórz **Ustawienia → System → Informacje → Typ systemu**. Zwykły plik też działa w Windows 11 dla ARM."
   mac:
     heading: "Mac"
     text: "Nie wiesz, który wybrać? Otwórz menu Apple i wybierz **Ten Mac**. Jeśli widzisz **Mikroukład: Apple M…**, weź pierwszy plik. Jeśli **Procesor: Intel**, weź drugi. Wymagany jest macOS 11 lub nowszy."
@@ -336,6 +339,7 @@ download:
     appimage: "AppImage dla x86_64"
     appimage_arm: "AppImage dla ARM64"
     wheel: "Pakiet Pythona"
+    packages_text: "W Debianie, Ubuntu, Mincie i Kali wybierz plik .deb, w Fedorze i openSUSE plik .rpm. Otwórz go dwukrotnym kliknięciem: aplikacja pojawi się w menu i możesz ją usunąć jak każdą inną."
     wheel_text: "Pakiet wymaga Pythona 3.11 lub nowszego. Zainstaluj go w środowisku wirtualnym, a potem uruchom `proxy-workbench`."
     setup: "Polecenia do instalacji"
     setup_path: manual
@@ -377,6 +381,7 @@ download:
       differs: "Nie otwieraj tego pliku. Jego sumy kontrolnej nie ma na liście plików {version}. Usuń go i pobierz ponownie. Jeśli suma znów będzie inna, zapytaj nas na GitHubie."
       failed: "Ta strona nie mogła odczytać pliku. Sprawdź go ręcznie, tak jak opisano niżej."
       proof: "Zgodna suma pokazuje, że nikt nie zmienił pliku w drodze do Ciebie. Nie potwierdza tożsamości wydawcy."
+      defender: "Microsoft Defender sprawdził wszystkie {n} pliki tej wersji dnia {date} i nic nie znalazł. Jeden skaner może coś przeoczyć, więc porównaj też sumę kontrolną."
     hand:
       title: "Sprawdź ręcznie"
       steps:
@@ -386,7 +391,7 @@ download:
       sums: "Sumy kontrolne {version}"
     open:
       title: "Otwórz plik"
-      windows: "Uruchom plik. W niebieskim oknie wybierz **Więcej informacji**, a potem **Uruchom mimo to**. Instalator jest po angielsku: naciskaj **Next**, **Install** i **Finish**. Aplikacja otworzy się jako strona w przeglądarce. Później znajdziesz ją w menu Start. Brak przycisku **Uruchom mimo to** przez Inteligentną kontrolę aplikacji? Zajrzyj do linku poniżej."
+      windows: "Uruchom plik. W niebieskim oknie wybierz **Więcej informacji**, a potem **Uruchom mimo to**. Instalator mówi w języku Twojego Windows: naciskaj **Dalej**, **Instaluj** i **Zakończ**. Aplikacja otworzy się jako strona w przeglądarce. Później znajdziesz ją w menu Start. Brak przycisku **Uruchom mimo to** przez Inteligentną kontrolę aplikacji? Zajrzyj do linku poniżej."
       mac: "Otwórz pobrany obraz dysku i przeciągnij Proxy Workbench do folderu **Aplikacje**. Uruchom aplikację stamtąd. W ostrzeżeniu naciśnij **Gotowe**, a nie **Przenieś do Kosza**. Następnie otwórz **Ustawienia systemowe → Prywatność i ochrona**, przewiń w dół i kliknij **Otwórz mimo to**. W macOS 14 i starszych kliknij zamiast tego **Anuluj**, potem kliknij aplikację, trzymając klawisz Control, i wybierz **Otwórz**. O hasło prosi sam Mac — aplikacja go nie widzi."
       android: "Otwórz pobrany plik .apk. Gdy telefon zapyta, zezwól przeglądarce na instalowanie aplikacji, zainstaluj Workbench VPN, a potem cofnij to zezwolenie. Jeśli telefon uzna plik za wirusa, przerwij."
       linux: "We właściwościach pliku AppImage zezwól na jego uruchamianie, a potem go otwórz. Aplikacja uruchomi się jako strona w przeglądarce."

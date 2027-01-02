@@ -11,7 +11,11 @@ order: 7
 
 [English](telegram.md)
 
-Na komputerze nie potrzebujesz serwera. Aplikacja uruchamia lokalne web-proxy na `127.0.0.1` (MTProto/SOCKS5) i przesyła ruch Telegrama wewnątrz TLS WebSocket do oficjalnego wejścia webowego (`web.telegram.org`, [transporty MTProto Telegrama](https://core.telegram.org/mtproto/mtproto-transports)), bez serwera innych osób. Gdy aktywne jest obejście bez serwera, wejście webowe idzie przez nie, a jeśli adresy webowe zawiodą przy włączonym VPN, aplikacja przełącza się na działający VPN. Twój dostawca internetu widzi ten adres. Telegram nadal sam szyfruje wiadomości. Ta metoda służy do wysyłania wiadomości. Aby dzwonić, [połącz się jednym przyciskiem](connect.pl.md) i włącz [**Cały komputer**](whole-computer.pl.md). Potrzebujesz zamiast tego sprawdzonego proxy SOCKS5? Zobacz [działające darmowe proxy do Telegrama](free-telegram-proxy.pl.md).
+Proxy Workbench uruchamia lokalne web-proxy na `127.0.0.1` dla MTProto i SOCKS5. Nie potrzebujesz własnego serwera. Proxy korzysta z połączenia TLS WebSocket do oficjalnego wejścia webowego `web.telegram.org` ([transporty MTProto Telegrama](https://core.telegram.org/mtproto/mtproto-transports)). Jeśli działa obejście bez serwera, połączenie webowe idzie przez nie.
+
+**Kto widzi Twój adres?** Ten tryb może łączyć się z Telegramem bezpośrednio. Jeśli adres webowy nie zadziała, proxy sprawdza inne adresy Telegrama. Może spróbować bezpośredniego połączenia z centrum danych Telegrama, zanim użyje włączonego VPN. Twój dostawca internetu widzi, dokąd się łączysz, a Telegram widzi Twój adres IP. Jeśli chcesz ukryć swój adres albo dzwonić, zostaw to proxy wyłączone, [połącz się z VPN](connect.pl.md) i włącz [**Cały komputer**](whole-computer.pl.md).
+
+Sprawdzony adres SOCKS5 znajdziesz w poradniku [darmowe proxy do Telegrama](free-telegram-proxy.pl.md). Jeśli szukasz proxy serwerowego do innej aplikacji, zobacz [WhatsApp](whatsapp.pl.md) lub [Signal](signal.pl.md).
 
 **Potrzebny przycisk: Włącz dla Telegrama**
 
@@ -43,6 +47,7 @@ W Telegramie otwórz **Ustawienia → Zaawansowane → Typ połączenia** i wybi
 
 ## Jeśli się nie udało
 
+- **Jeden czat się otwiera, a drugi cały czas się łączy.** Telegram korzysta z kilku adresów. Poczekaj na kolejną próbę i sprawdź, czy przychodzą nowe wiadomości. Jeśli nie, wyłącz proxy w Telegramie i wypróbuj VPN.
 - **Telegram bez końca próbuje się połączyć.** W aplikacji naciśnij **Wyłącz**, potem ponownie **Włącz dla Telegrama** i **Otwórz w Telegramie**.
 - **Telegram przestał działać po zamknięciu aplikacji albo ponownym uruchomieniu komputera.** Uruchom aplikację, otwórz to samo miejsce i ponownie naciśnij **Włącz dla Telegrama**. Telegram połączy się sam. Możesz też wyłączyć proxy zgodnie z instrukcją powyżej.
 - **Nic nie pomaga.** Twoja sieć może blokować również stronę Telegrama. Wtedy [połącz się jednym przyciskiem](connect.pl.md).

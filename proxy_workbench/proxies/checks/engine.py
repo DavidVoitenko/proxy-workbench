@@ -696,6 +696,8 @@ def main(argv=None):
     try:
         with contextlib.ExitStack() as resources:
             if args.data:
+                from proxy_workbench.base import asked
+                resources.enter_context(asked.child(args.data))
                 pace.CURRENT.share(args.data)
                 resources.callback(pace.CURRENT.flush)
             return _dispatch(p, args, resources)

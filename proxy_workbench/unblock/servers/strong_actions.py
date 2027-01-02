@@ -67,7 +67,7 @@ async def install_three(service, job, confirm, agree):
     def verify():
         direct(service, job)
         if place != service.place():
-            raise UnblockError('settings_changed')
+            raise UnblockError('stale_review')
 
     job.progress(0, 4)
     program = strong_worker.program()

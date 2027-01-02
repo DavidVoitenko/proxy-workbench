@@ -49,14 +49,26 @@ die() {
 }
 
 json_escape() {
-	awk -v s="$1" 'BEGIN {
+	PWB_TEXT="$1" LC_ALL=C awk 'BEGIN {
+		s = ENVIRON["PWB_TEXT"]
 		gsub(/\\/, "\\\\", s)
 		gsub(/"/, "\\\"", s)
 		gsub(/\t/, "\\t", s)
 		gsub(/\r/, "", s)
 		gsub(/\n/, " ", s)
+		gsub(/[[:cntrl:]]/, "", s)
 		printf "%s", s
 	}'
+}
+
+boot_resolver() {
+	"$LIBEXEC/firewall.sh" resolvers "$fwmark" 2>/dev/null | awk 'tolower($0) !~ /^fe80:/ { print; exit }' || true
+}
+
+route_has_tun() {
+	ip -4 route show table "$1" 2>/dev/null | awk -v d="$2" '
+		{ for (i = 1; i < NF; i++) if ($i == "dev" && $(i + 1) == d) ok = 1 }
+		END { exit !ok }'
 }
 
 uci_get() {
@@ -572,7 +584,7 @@ server_answers() {
 # Takes the first server from the file $1 that answers. $2 says whose servers these are.
 take_server() {
 	tested=0
-	while [ "$tested" -lt "$MAX_CANDIDATES" ] && IFS= read -r uri; do
+	while [ "$tested" -lt "$MAX_CANDIDATES" ] && { IFS= read -r uri || [ -n "$uri" ]; }; do
 		# A server that this package cannot use is passed over and does not count.
 		prepare_server "$uri" || continue
 		tested=$((tested + 1))
@@ -599,7 +611,7 @@ build_config() {
 	verified_file="$CACHE_DIR/verified-${country}.txt"
 	candidates_file="$RUN_DIR/candidates.txt"
 	mkdir -p "$CACHE_DIR" "$RUN_DIR"
-	resolver=$("$LIBEXEC/firewall.sh" resolvers "$fwmark" 2>/dev/null | sed -n '1p' || true)
+	resolver=$(boot_resolver)
 
 	if own_saved; then
 		FAILURE=own_no_answer
@@ -770,6 +782,9 @@ tunnel_quiet() {
 	read -r sent < "$COUNTERS/$tun_name/statistics/tx_packets" || true
 	read -r got < "$COUNTERS/$tun_name/statistics/rx_packets" || true
 	read -r bytes < "$COUNTERS/$tun_name/statistics/rx_bytes" || true
+	case "$sent" in ''|*[!0-9]*) sent=0 ;; esac
+	case "$got" in ''|*[!0-9]*) got=0 ;; esac
+	case "$bytes" in ''|*[!0-9]*) bytes=0 ;; esac
 	# After a new start of the core the counters begin again.
 	[ "$sent" -ge "$old_sent" ] && [ "$got" -ge "$old_got" ] && [ "$bytes" -ge "$old_bytes" ] || return 1
 	if [ "$got" -eq "$old_got" ]; then
@@ -788,11 +803,12 @@ page_open() {
 # A free server stands in for the own one. Back to the own one as soon as it answers.
 own_server_back() {
 	acquire_lock || return 0
+	trap 'cleanup_check' EXIT
 	answers=0
 	if load_core && check_room; then
-		resolver=$("$LIBEXEC/firewall.sh" resolvers "$fwmark" 2>/dev/null | sed -n '1p' || true)
+		resolver=$(boot_resolver)
 		check_begin
-		while IFS= read -r uri; do
+		while IFS= read -r uri || [ -n "$uri" ]; do
 			prepare_server "$uri" || continue
 			if server_answers; then
 				answers=1
@@ -802,6 +818,7 @@ own_server_back() {
 		check_end
 	fi
 	release_lock
+	trap - EXIT
 	FAILURE=""
 	if [ "$answers" -eq 1 ]; then find_server connecting; fi
 }
@@ -939,6 +956,7 @@ check_room() {
 # drop protection lets the core reach only its own server, so until check_end it lets it reach any. Nothing else changes.
 check_begin() {
 	export PWB_TUNNEL=0
+	CHECKING=1
 	normal_port="$probe_port"
 	probe_port=$((probe_port + 1))
 	[ "$probe_port" -le 65535 ] || probe_port=$((probe_port - 2))
@@ -947,9 +965,18 @@ check_begin() {
 
 check_end() {
 	unset PWB_TUNNEL
+	CHECKING=0
 	probe_port="$normal_port"
 	rm -f "$probe_cfg"
 	firewall keep || true
+}
+
+cleanup_check() {
+	if [ "${CHECKING:-0}" = "1" ]; then
+		stop_probe
+		check_end
+	fi
+	release_lock
 }
 
 # One link per line out of what a person has pasted. A name after "#" may hold spaces.
@@ -973,7 +1000,7 @@ describe_links() {
 	: > "$2"
 	comma=""
 	printf '['
-	while IFS= read -r uri; do
+	while IFS= read -r uri || [ -n "$uri" ]; do
 		reason=""
 		prepare_server "$uri" || case "$?" in
 			3) reason=link_unsupported ;;
@@ -1009,7 +1036,7 @@ forget_check() {
 }
 
 server_check() {
-	acquire_lock || die "another operation is in progress"
+	acquire_lock || { printf '%s\n' "proxy-workbench-vpn: another operation is in progress" >&2; exit 2; }
 	trap 'release_lock' EXIT
 	trap 'exit 1' HUP INT TERM
 	forget_check
@@ -1047,22 +1074,25 @@ server_try() {
 		sleep 1
 		i=$((i + 1))
 	done
-	trap 'release_lock' EXIT
+	trap 'cleanup_check' EXIT
 	trap 'exit 1' HUP INT TERM
 	if ! load_options || ! load_core; then
 		write_check failed "$FAILURE"
 		return 1
 	fi
+	if ! [ -s "$RUN_DIR/own-new" ]; then
+		return 0
+	fi
 	if ! check_room; then
 		write_check failed memory_low
 		return 1
 	fi
-	resolver=$("$LIBEXEC/firewall.sh" resolvers "$fwmark" 2>/dev/null | sed -n '1p' || true)
+	resolver=$(boot_resolver)
 	COUNTRY=""
 	number=0
 	answers=0
 	check_begin
-	while IFS= read -r uri; do
+	while IFS= read -r uri || [ -n "$uri" ]; do
 		number=$((number + 1))
 		prepare_server "$uri" || continue
 		if server_answers country; then
@@ -1092,7 +1122,10 @@ server_use() {
 	tmp_own=$(mktemp "$OWN_DIR/.own.XXXXXX")
 	cat "$RUN_DIR/own-new" > "$tmp_own"
 	chmod 0600 "$tmp_own"
-	cat "$RUN_DIR/own-check.json" > "$OWN_DIR/about.json"
+	tmp_about=$(mktemp "$OWN_DIR/.about.XXXXXX")
+	cat "$RUN_DIR/own-check.json" > "$tmp_about"
+	chmod 0600 "$tmp_about"
+	mv -f "$tmp_about" "$OWN_DIR/about.json"
 	mv -f "$tmp_own" "$OWN_FILE"
 	forget_check
 	# A search that is going on already takes the new server by itself.
@@ -1130,9 +1163,7 @@ cmd_devices() {
 			ip -4 route show default table main
 			ip -6 route show default table main
 		} 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "dev") print "wan", $(i + 1) }'
-		for entry in $(uci -q get proxy_workbench_vpn.main.direct || true); do
-			printf 'direct %s\n' "$entry"
-		done
+		uci -q get proxy_workbench_vpn.main.direct 2>/dev/null | tr -d "'" | awk '{ for (i = 1; i <= NF; i++) print "direct", $i }' || true
 		uci -q show dhcp | sed -n -e 's/^dhcp\.\([^.]*\)\.name=/host \1 name /p' -e 's/^dhcp\.\([^.]*\)\.mac=/host \1 mac /p' | tr -d "'" || true
 		awk 'NF >= 4 { print "lease", $2, $3, $4 }' "${leases:-/tmp/dhcp.leases}" 2>/dev/null || true
 		ip neigh show 2>/dev/null | awk '{ print "near", $0 }' || true
@@ -1188,7 +1219,8 @@ cmd_devices() {
 # "device MAC direct [name]" or "device MAC vpn".
 cmd_device() {
 	mac=$(printf '%s' "${1:-}" | tr 'A-F' 'a-f')
-	printf '%s' "$mac" | awk '/^[0-9a-f][0-9a-f](:[0-9a-f][0-9a-f])+$/ && length($0) == 17 { ok=1 } END { exit !ok }' ||
+	printf '%s' "$mac" | awk '/^[0-9a-f][0-9a-f](:[0-9a-f][0-9a-f])+$/ && length($0) == 17 &&
+		$0 != "00:00:00:00:00:00" && !index("13579bdf", substr($0, 2, 1)) { ok=1 } END { exit !ok }' ||
 		die "the address of a device looks like 02:00:00:aa:bb:cc"
 	case "${2:-}" in direct|vpn) ;; *) die "usage: proxy-workbench-vpn device <address> <direct|vpn> [name]" ;; esac
 	name=$(printf '%s' "${3:-}" | LC_ALL=C tr -cd 'A-Za-z0-9._-' | cut -c1-63)
@@ -1261,13 +1293,13 @@ cmd_status() {
 	fi
 
 	state_json='{"state":"disconnected","error":"","country":"","core":"","server_label":"","server_host":"","kill_switch":true,"list_verified":false,"updated_at":"","source":""}'
-	if [ -f "$RUN_DIR/state.json" ] && [ ! -L "$RUN_DIR/state.json" ]; then
+	if [ -s "$RUN_DIR/state.json" ] && [ ! -L "$RUN_DIR/state.json" ]; then
 		state_json=$(cat "$RUN_DIR/state.json")
 	elif [ "$enabled" = "1" ]; then     # Right after a reboot.
 		state_json=$(printf '%s' "$state_json" | sed 's/"disconnected"/"connecting"/')
 	fi
 	# The watcher needs a moment to notice that the core is gone, and another one to lead the home into its new tunnel.
-	if tunnel_missing || ! ip -4 route show table "$route_table" 2>/dev/null | grep -qF "dev $tun_name"; then
+	if tunnel_missing || ! route_has_tun "$route_table" "$tun_name"; then
 		state_json=$(printf '%s' "$state_json" | sed 's/"state":"connected","error":""/"state":"reconnecting","error":"tunnel_down"/')
 	fi
 
@@ -1296,12 +1328,15 @@ cmd_countries() {
 	if [ -f "$list_file" ] && [ ! -L "$list_file" ]; then
 		# The name of a server begins with a flag: two letters, each of them F0 9F 87 and then A6 for A to BF for Z.
 		codes=$(awk '
-		function letter(hex) {
-			return substr("ABCDEFGHIJKLMNOPQRSTUVWXYZ", 16 * (index("AB", substr(hex, 1, 1)) - 1) + index(digits, substr(hex, 2, 1)) - 6, 1)
+		function letter(hex, pos) {
+			hex = toupper(hex)
+			pos = 16 * (index("AB", substr(hex, 1, 1)) - 1) + index(digits, substr(hex, 2, 1)) - 6
+			if (pos < 1 || pos > 26) return ""
+			return substr("ABCDEFGHIJKLMNOPQRSTUVWXYZ", pos, 1)
 		}
 		BEGIN { digits = "0123456789ABCDEF" }
 		/^(trojan|vless|ss|hysteria2|hy2):\/\// {
-			if (!match($0, /#%F0%9F%87%[AB][0-9A-F]%F0%9F%87%[AB][0-9A-F]/)) next
+			if (!match($0, /#%F0%9F%87%([Aa][6-9A-Fa-f]|[Bb][0-9A-Fa-f])%F0%9F%87%([Aa][6-9A-Fa-f]|[Bb][0-9A-Fa-f])/)) next
 			code = letter(substr($0, RSTART + 11, 2)) letter(substr($0, RSTART + 23, 2))
 			if (length(code) == 2 && !seen[code]++) print code
 		}' "$list_file" | sort)

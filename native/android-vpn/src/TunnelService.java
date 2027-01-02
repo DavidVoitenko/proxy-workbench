@@ -1473,11 +1473,11 @@ public final class TunnelService extends VpnService {
                 try {
                     OpenNodes saved = OpenStore.load(TunnelService.this).state;
                     if (saved.tor() && !Tor.on(TunnelService.this)) {
-                        refusal = Lang.join(Lang.t("check_tor") + ":", Lang.t("note_not_started"), Lang.t("note_check_keys"));
+                        refusal = Lang.join(Lang.t("check_tor") + ":", Lang.t("note_not_started"), Lang.t("note_tor_off"));
                         return;
                     }
                     if (saved.warp() && !Warp.accepted(TunnelService.this)) {
-                        refusal = Lang.join(Lang.t("help_warp") + ":", Lang.t("note_not_started"), Lang.t("warp_terms"));
+                        refusal = Lang.join(Lang.t("help_warp") + ":", Lang.t("note_not_started"), Lang.t("note_warp_terms"));
                         return;
                     }
                     if (Shield.sealed(TunnelService.this) && !Warp.accepted(TunnelService.this)) {

@@ -72,4 +72,4 @@ VPN қызметін sing-box ішінде өшіріңіз. Қайта қосы
 
 [Proxy Workbench белгішесін басты экранға қосу](iphone-home-screen.kk.md) · [Қолданбасыз және App Store дүкенінсіз](iphone-built-in-vpn.kk.md) · [Telegram](iphone-telegram.kk.md)
 
-Бірдеңе істемей тұр ма? Жасанды интеллектіден сұраңыз немесе жобаға [Telegram](https://t.me/david1799) не [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) арқылы жазыңыз.
+Бірдеңе істемей тұр ма? Жасанды интеллекттен сұраңыз немесе жобаға [Telegram](https://t.me/david1799) не [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) арқылы жазыңыз.

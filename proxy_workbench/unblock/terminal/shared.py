@@ -35,8 +35,8 @@ class Parser(argparse.ArgumentParser):
     def error(self, message):
         # argparse repeats the wrong argument, and that can be a key pasted into the wrong place.
         shown = message if message.startswith('the following arguments are required') else tr(
-            'Проверьте команду. Ключи передаются через стандартный ввод или файл, не аргументом.',
-            'Check the command. Keys are passed through standard input or a file, not as an argument.')
+            'Проверьте команду: что ей можно передать, покажет --help. Ключи передаются через стандартный ввод или файл, не аргументом.',
+            'Check the command: --help shows what it takes. Keys are passed through standard input or a file, not as an argument.')
         self.exit(2, f'{self.format_usage()}{shown}\n')
 
 

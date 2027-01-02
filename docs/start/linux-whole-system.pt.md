@@ -13,10 +13,12 @@ order: 36
 
 Os ajustes de proxy do navegador deixam ferramentas de terminal, serviços em segundo plano e muitos aplicativos Linux saindo direto. Você pode passar toda a máquina Linux por um endereço com um comando pronto e uma verificação.
 
-A proteção completa (`--device --kill-switch`) roda como root e precisa do kernel Linux 5.12 ou mais novo (e de `systemd` para início automático). Cada usuário guarda chaves separadas, então mantenha `sudo` em todos os passos.
+No computador com interface gráfica, execute o aplicativo com seu usuário comum. Em **Internet → Todos os métodos e ajustes**, escolha [Todo o computador](whole-computer.pt.md). O sistema pede permissão pelo polkit apenas para a parte que configura a rede.
+
+Os comandos abaixo são para um servidor com uma instalação do sistema de `proxy-workbench`. Não execute o AppImage como root. A proteção completa (`--device --kill-switch`) precisa do kernel Linux 5.12 ou mais novo, suporte a nftables (`nf_tables`) e o comando `ip`. Você não precisa alterar regras do iptables manualmente. O início automático requer `systemd`. Cada usuário guarda chaves separadas, então use a mesma conta em todos os passos.
 
 1. Instale o componente Mihomo para o root: `sudo proxy-workbench unblock install`.
-2. Salve o seu endereço (um proxy como `socks5://user:pass@host:port`, `http://...` ou um link de servidor como `vless://...`, `wireguard://...`): `sudo proxy-workbench unblock add`, cole a linha e pressione Ctrl+D. Para um proxy simples `host:port` sem esquema, adicione `--kind socks5` ou `--kind http`.
+2. Salve o seu endereço (um proxy como `socks5://user:pass@host:port`, `http://...` ou um link de servidor como `vless://...`, `wireguard://...`): `sudo proxy-workbench unblock add`, cole a linha e pressione Ctrl+D. Para um proxy simples `host:port` sem protocolo, adicione `--kind socks5` ou `--kind http`.
 3. Comece com um teste de cinco minutos para que tudo volte sozinho se você perder acesso:
 
    ```sh
@@ -38,8 +40,6 @@ A proteção completa (`--device --kill-switch`) roda como root e precisa do ker
    sudo systemctl daemon-reload
    sudo systemctl enable --now proxy-workbench-vpn.service
    ```
-
-Em um desktop Linux com janela, ative **Internet → Todos os métodos e ajustes → Todo o computador** no lugar (precisa de `polkit`/`pkexec`; veja [Escolher o que passa pela VPN](whole-computer.pt.md)).
 
 ## Se não funcionou
 

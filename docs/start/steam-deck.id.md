@@ -18,7 +18,7 @@ Steam Deck baru tidak dapat mengunduh pembaruan pertamanya di jaringan yang terb
 Layar penyiapan awal tidak memiliki kolom proxy, dan hotspot Android biasa melewati VPN. Hubungkan Steam Deck ke jaringan yang sudah membawa VPN:
 
 - [Router dengan server Anda sendiri](home-router.id.md), atau [gateway rumah di Linux](home-gateway.id.md).
-- Komputer Windows yang menjalankan Proxy Workbench dengan **Entire computer** (Seluruh komputer) dan berbagi internet yang diatur untuk hotspot (lihat [Xbox](xbox.id.md)).
+- Komputer Windows yang menjalankan Proxy Workbench dengan **Seluruh komputer** dan berbagi internet yang diatur untuk hotspot (lihat [Xbox](xbox.id.md)).
 
 Menurut [panduan Valve](https://help.steampowered.com/en/faqs/view/69E3-14AF-9764-4C28), model LCD dikirim dalam mode penyimpanan baterai: colokkan pengisi daya sebentar sebelum menyalakan Deck.
 

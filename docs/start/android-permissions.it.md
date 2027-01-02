@@ -26,13 +26,13 @@ Il telefono dice che l’app può monitorare il traffico e devi decidere se cons
 | Notifiche | Mostrare lo stato della connessione e i controlli VPN. |
 | Avvio dopo il riavvio | Controllare lo stato precedente della VPN e riconnettersi oppure avvisarti che la VPN è disattivata. |
 | Fotocamera | Scansionare un codice QR quando lo chiedi. In alternativa puoi incollare un link. |
-| Biometria | Chiedere al sistema di verificarti se hai attivato il blocco dell’app. |
-| Installazione di pacchetti e aggiornamento senza ulteriore richiesta | Consegnare ad Android un aggiornamento verificato di Workbench VPN stesso. Android può installarlo automaticamente quando consentito. |
+| Biometria | Chiedere al sistema di verificare la tua identità se hai attivato il blocco dell’app. |
+| Installazione di pacchetti e aggiornamento senza ulteriore richiesta | Passare ad Android un aggiornamento verificato di Workbench VPN. Se consentito, Android può installarlo automaticamente. |
 
-Per farti scegliere le app, la VPN chiede ad Android quali app sono installate. I loro nomi restano sul tuo telefono. L’elenco dei permessi in [AndroidManifest.xml](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/AndroidManifest.xml) non include microfono, contatti, messaggi, posizione né accesso a tutti i file. L’apertura di un file che scegli tu dà accesso solo a quel file. Vedi [Privacy](../privacy.md) per sapere cosa salva e cosa contatta l’app.
+Per farti scegliere le app, la VPN chiede ad Android quali app sono installate. I loro nomi restano sul tuo telefono. L’elenco dei permessi in [AndroidManifest.xml](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/AndroidManifest.xml) non include microfono, contatti, messaggi, posizione né accesso a tutti i file. Se apri un file scelto da te, l’app accede solo a quel file. Vedi [Privacy](../privacy.md) per sapere cosa salva e cosa contatta l’app.
 
 ## Se una richiesta ti sembra insolita
 
-Annulla e [controlla da dove proviene l’app](phone-android.it.md). Non concedere permessi extra su richiesta ricevuta in una chat. Per chiedere aiuto, condividi solo il testo della richiesta senza codici né dati personali.
+Annulla e [controlla da dove proviene l’app](phone-android.it.md). Non concedere permessi extra se qualcuno te lo chiede in una chat. Per chiedere aiuto, condividi solo il testo della richiesta senza codici né dati personali.
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

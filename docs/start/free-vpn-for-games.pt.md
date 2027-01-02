@@ -27,7 +27,7 @@ Guias por jogo: [Roblox](roblox.pt.md), [PUBG Mobile e Free Fire](pubg-free-fire
 
 ## Uma VPN grátis vai baixar meu ping?
 
-Geralmente não. Passar o tráfego por outro servidor aumenta a distância, então o ping costuma continuar igual ou subir. Ela ajuda quando a rede bloqueia o jogo ou os servidores de partida. Se o jogo não está bloqueado, jogar sem VPN normalmente dá menor atraso.
+Geralmente não. Passar o tráfego por outro servidor aumenta a distância, então o ping costuma continuar igual ou subir. Ela ajuda quando a rede bloqueia o jogo ou os servidores de partida. Se o jogo não está bloqueado, jogar sem VPN normalmente tem menos atraso.
 
 ## Um jogo pode restringir minha conta por usar VPN?
 
@@ -39,7 +39,7 @@ Consoles não executam o Proxy Workbench diretamente. Compartilhe a VPN de um co
 
 ## Se não funcionou
 
-- **“Chamadas e jogos podem não funcionar aqui.”** Esse servidor não passa UDP de forma confiável. Toque em **Buscar servidor para jogos** (Android) ou escolha outro país próximo.
+- **“Chamadas e jogos podem não funcionar aqui.”** Esse servidor não transmite UDP de forma confiável. Toque em **Buscar servidor para jogos** (Android) ou escolha outro país próximo.
 - **O app mostra Ativado, sem servidor.** Escolha um país em **País** ou marque **Sempre ocultar meu endereço** para pular caminhos sem servidor.
 - **Quedas durante partidas longas.** Servidores públicos grátis mudam com frequência; [seu próprio servidor](own-server.pt.md) é mais estável para partidas ranqueadas.
 - **Atraso alto em um jogo sem bloqueio.** Pressione **Desconectar** e feche downloads em segundo plano.

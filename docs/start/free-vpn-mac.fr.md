@@ -23,15 +23,15 @@ Proxy Workbench est un VPN gratuit et open source pour macOS (Apple Silicon et I
 4. Choisissez **Internet** à gauche et cliquez sur **Se connecter**. Saisissez votre mot de passe administrateur macOS si le système le demande pour modifier les réglages de proxy.
 5. Attendez **Vous êtes connecté** ou **Activé, sans serveur**. Déconnectez-vous depuis l’application ou depuis l’icône de la barre des menus près de l’horloge.
 
-Les serveurs gratuits sont gérés par des inconnus : n’ouvrez pas votre banque en ligne, vos mots de passe ni vos documents professionnels avec ([Est-ce sûr ?](is-it-safe.fr.md)). Pour les programmes qui ignorent le proxy système, activez [**Tout l’ordinateur**](whole-computer.fr.md).
+Les serveurs gratuits sont gérés par des inconnus : n’ouvrez pas votre banque en ligne ni vos documents professionnels et ne saisissez pas de mots de passe via ces serveurs ([Est-ce sûr ?](is-it-safe.fr.md)). Pour les programmes qui ignorent le proxy système, activez [**Tout l’ordinateur**](whole-computer.fr.md).
 
 ## Pourquoi macOS dit-il qu’il ne peut pas vérifier l’application ?
 
-La version Mac n’a pas encore de signature Apple Developer payante, donc Gatekeeper avertit même pour des fichiers authentiques. Ce message ne signifie pas qu’un logiciel malveillant a été détecté. Vérifiez la somme de contrôle SHA-256 sur la page de téléchargement avant d’utiliser **Ouvrir quand même**.
+La version Mac n’a pas encore de signature Apple Developer payante : Gatekeeper affiche donc un avertissement même pour des fichiers authentiques. Ce message ne signifie pas qu’un logiciel malveillant a été détecté. Vérifiez la somme de contrôle SHA-256 sur la page de téléchargement avant d’utiliser **Ouvrir quand même**.
 
 ## Cela fonctionne-t-il avec Safari ?
 
-Oui. Dans le mode par défaut **Navigateur et la plupart des programmes**, Proxy Workbench met à jour les réglages de proxy HTTP et HTTPS de macOS, donc Safari utilise la connexion sans aucune extension de navigateur ([guide Safari sur Mac](safari-mac.fr.md)).
+Oui. Dans le mode par défaut **Navigateur et la plupart des programmes**, Proxy Workbench met à jour les réglages de proxy HTTP et HTTPS de macOS ; Safari utilise donc la connexion sans aucune extension de navigateur ([guide Safari sur Mac](safari-mac.fr.md)).
 
 ## Puis-je choisir des applications précises pour le VPN sur Mac ?
 
@@ -41,7 +41,7 @@ Non. macOS n’indique pas de façon fiable à l’application quel programme a 
 
 - **Safari affiche encore votre ancien pays.** Mettez en pause **Relais privé iCloud** dans les réglages macOS ou activez [**Tout l’ordinateur**](whole-computer.fr.md) ([guide Safari](safari-mac.fr.md)).
 - **Le bouton Ouvrir quand même n’apparaît pas.** Lancez d’abord l’application une fois pour que macOS enregistre la tentative ; le bouton reste visible environ une heure.
-- **Il n’y a pas de bouton OK.** Vous avez macOS 14 ou une version antérieure. Cliquez sur **Annuler**, puis sur l’application dans **Applications** en maintenant la touche Contrôle, choisissez **Ouvrir** et encore **Ouvrir**.
+- **Il n’y a pas de bouton OK.** Vous avez macOS 14 ou une version antérieure. Cliquez sur **Annuler**, puis faites un clic sur l’application dans **Applications** en maintenant la touche Contrôle, choisissez **Ouvrir** et encore **Ouvrir**.
 - **Un autre VPN est actif.** Déconnectez d’abord l’autre VPN, ou consultez [Connecté, mais rien ne s’ouvre](connected-but-nothing-opens.fr.md).
 - **Plus d’internet après un plantage.** Rouvrez Proxy Workbench pour rétablir les réglages de proxy, ou suivez [Réparer internet après un VPN](fix-internet.fr.md).
 

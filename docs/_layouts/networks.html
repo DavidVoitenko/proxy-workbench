@@ -90,6 +90,8 @@ layout: base
     <p class="small net-no-matches" id="net-no-matches" hidden>{{ p.no_matches }}</p>
   </section>
 
+  {% include closed-networks.html %}
+
   <section class="block card net-guide" id="how-to-report" aria-labelledby="net-report-title">
     <h2 id="net-report-title">{{ p.report_heading }}</h2>
     <p class="lead">{{ p.report_lead }}</p>

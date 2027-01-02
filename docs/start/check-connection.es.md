@@ -2,7 +2,7 @@
 layout: guide
 lang: es
 title: "Compruebe la velocidad y la dirección"
-description: "Con un botón verá la velocidad del servidor, qué dirección ven los sitios y si algo evita la VPN."
+description: "Con un botón verá la velocidad del servidor, qué dirección ven los sitios y si algo se sale de la VPN."
 entrance: open
 order: 13
 ---
@@ -14,6 +14,12 @@ order: 13
 ¿Ya está conectado y quiere saber si el servidor es bueno? Con un botón obtendrá respuesta a tres preguntas: si va rápido, si los sitios aceptan su dirección y si algo se sale de la VPN.
 
 **El botón que necesita: Velocidad y limpieza**
+
+## Comprobar la conexión en este navegador
+
+Abra [¿VPN activa?](https://proxyworkbench.com/vpn-check.es.html). El botón **Run deeper check** es opcional. Comprueba el DNS mediante bash.ws, WebRTC mediante Cloudflare STUN y su dirección visible mediante Cloudflare. Esos servicios ven la dirección usada para la prueba. Cierre la página para terminar. El resultado del navegador no puede confirmar cómo se conecta otra aplicación.
+
+En el ordenador, **Por la dirección de salida** significa que la aplicación comprobó la dirección que ven los sitios. **De la lista** y **Por el nombre o dirección del servidor** son solo pistas. Fíjese en la hora de la comprobación. **Aún sin comprobar** significa que no hay ninguna medición.
 
 ## En un ordenador
 
@@ -31,7 +37,7 @@ order: 13
 
 ## Qué significan los resultados
 
-- **Velocidad.** **Rápida** basta para ver vídeo en 4K; **Buena**, para vídeo en alta definición; **Lenta**, solo para páginas y mensajes.
+- **Velocidad.** **Excelente** (en el ordenador) o **Rápida** (en Android) basta para ver vídeo en 4K; **Buena**, para vídeo en alta definición; **Lenta**, solo para páginas y mensajes.
 - **Dirección limpia.** ¿La dirección del servidor aparece en listas negras? ¿Los sitios la reconocen como VPN? Con un servidor gratuito es frecuente: ChatGPT y las tiendas podrían pedirle que demuestre que no es un robot. Si aparece en listas negras, pruebe otro servidor.
 - **Fugas.** ¿Los sitios pueden ver su dirección real pese a la VPN? Si aparece **Hay una fuga**, vuelva a conectarse. ¿Sigue igual? Pruebe otro servidor.
 - **No se pudo averiguar, no está claro o no se ha comprobado.** No significa que el servidor falle: puede que un servicio no haya respondido o que dos servicios no coincidan. Vuelva a probar más tarde.

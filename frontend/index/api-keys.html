@@ -68,7 +68,7 @@
           </label>
           <label>
             <span data-i18n="keys.purpose">What it is for</span>
-            <input id="keys-purpose" maxlength="400" spellcheck="false" placeholder="reads the published list">
+            <input id="keys-purpose" maxlength="400" spellcheck="false" placeholder="reads the published list" data-i18n-placeholder="keys.purposeExample">
           </label>
           <label>
             <span data-i18n="keys.ttl">Valid for, days (0 = forever)</span>
@@ -105,6 +105,7 @@
         </div>
         <p class="hint" data-i18n="keys.apiUrl">Send the secret in the <code>Authorization: Bearer</code> header. A key in a query string is visible in every log on the way.</p>
         <p class="hint" id="keys-api-url"></p>
+        <p class="hint" id="keys-api-example" hidden><span data-i18n="keys.apiExample">For example 50 proxies of one country:</span> <code dir="ltr"></code></p>
         <div class="catalog-list" id="keys-list"></div>
       </section>
 

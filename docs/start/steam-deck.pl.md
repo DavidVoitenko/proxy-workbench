@@ -2,7 +2,7 @@
 layout: guide
 lang: pl
 title: "Steam Deck: pierwsza aktualizacja i VPN w trybie gry"
-description: "Zaktualizuj nowego Steam Decka przez sieć z VPN i utrzymaj aktywny VPN WireGuard w trybie gry bez zmiany SteamOS."
+description: "Zaktualizuj nowego Steam Decka przez sieć z VPN i sprawdź, czy VPN WireGuard pozostaje połączony w trybie gry."
 entrance: open
 order: 19.5
 ---
@@ -24,7 +24,7 @@ Zgodnie z [poradnikiem Valve](https://help.steampowered.com/en/faqs/view/69E3-14
 
 ## VPN w trybie gry
 
-Dodanie profilu WireGuard w trybie pulpitu zapisuje go w NetworkManager bez zmiany plików systemowych SteamOS tylko do odczytu ([Steam Deck Desktop FAQ](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
+W trybie pulpitu możesz dodać profil WireGuard do NetworkManager bez ręcznej edycji plików SteamOS ([Steam Deck Desktop FAQ](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
 
 1. Naciśnij STEAM → Power → Switch to Desktop (prawy gładzik porusza kursorem; STEAM + X otwiera klawiaturę).
 2. Zapisz plik WireGuard `.conf` dla [własnego serwera](i-have-a-key.pl.md) i skopiuj go na Steam Decka.
@@ -38,6 +38,6 @@ Bez własnego serwera możesz ustawić ręczne proxy HTTP/HTTPS w ustawieniach s
 
 - VPN zniknął po uśpieniu lub aktualizacji. Przełącz się do trybu pulpitu i ponownie połącz zapisany profil WireGuard. Nie instaluj narzędzi VPN przez `pacman`, ponieważ aktualizacje SteamOS usuwają zmiany systemowe.
 - Brak internetu po zatrzymaniu udostępniania. Wyłącz ręczne proxy w ustawieniach sieci w trybie pulpitu.
-- Pierwsza aktualizacja zatrzymuje się. Wypróbuj przewodowy adapter Ethernet podłączony do routera z VPN albo bliższy serwer.
+- Pierwsza aktualizacja stoi w miejscu. Wypróbuj przewodowy adapter Ethernet podłączony do routera z VPN albo bliższy serwer.
 
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

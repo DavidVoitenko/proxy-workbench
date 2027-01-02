@@ -18,8 +18,17 @@ function chooseStartTab(name) {
   try { localStorage.setItem(START_TAB_KEY, name); } catch {}
   const field = $('start-tab');
   if (field) field.value = name;
+  askFirst(false);
+}
+
+// The question lies over the whole page. What is below it must not take the focus either.
+function askFirst(open) {
   const question = $('first-run');
-  if (question) question.hidden = true;
+  if (!question) return;
+  question.hidden = !open;
+  for (const node of [$('skip-to-main'), document.querySelector('.sidebar'), ...question.parentElement.children]) {
+    if (node && node !== question && !['toast', 'pw-toaster'].includes(node.id)) node.inert = open;
+  }
 }
 
 // Settings that were saved once belong to somebody who has worked already. The browser cannot
@@ -65,9 +74,11 @@ function setupStartChoice() {
   root.classList.add('start-pending');
   const timeout = setTimeout(() => root.classList.remove('start-pending'), 4000);
   // On a slow computer the answers come later than that. The question is still right, unless the person has begun.
+  // Until the page is there nobody can begin: a press on the empty window is only impatience. A word says that it is alive.
+  document.body.dataset.starting = t('start.opening');
   let begun = false;
-  const begin = () => { begun = true; };
-  for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, begin, {once: true, capture: true});
+  const begin = () => { begun ||= !root.classList.contains('start-pending'); };
+  for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, begin, {capture: true});
   document.addEventListener('pwb:mode', async () => {
     try {
       if (state.running || state.job?.id || state.export?.profile ||
@@ -78,11 +89,12 @@ function setupStartChoice() {
         if (plans.pools?.length || plans.schedules?.length || keys.bootstrapped || keys.keys?.length) return;
       } else if ($('workspace-mode').getAttribute('aria-pressed') === 'true') return;
       if (await hasOwnSettings() || savedStartTab() || window.location.hash || begun) return;
-      question.hidden = false;
+      askFirst(true);
     } catch { /* Keep existing tools available if the local service is unavailable. */ }
     finally {
       clearTimeout(timeout);
       root.classList.remove('start-pending');
+      for (const kind of ['pointerdown', 'keydown']) document.removeEventListener(kind, begin, {capture: true});
       if (!question.hidden) question.querySelector('h1').focus({preventScroll: true});
     }
   }, {once: true});
@@ -93,7 +105,6 @@ function setupSimpleView(page, toggle) {
   const key = 'proxy-workbench-simple-view-v1';
   function show(simple) {
     page.classList.toggle('ob-simple', simple);
-    toggle.setAttribute('aria-pressed', String(simple));
     toggle.dataset.i18n = simple ? 'workspace.simpleView.full' : 'workspace.simpleView.simple';
     toggle.textContent = t(toggle.dataset.i18n);
     toggle.hidden = false;

@@ -23,7 +23,7 @@ Proxy Workbench è una VPN gratuita e open source per macOS (Apple Silicon e Int
 4. Scegli **Internet** a sinistra e premi **Connetti**. Conferma con la password di amministratore di macOS se il sistema chiede di modificare le impostazioni del proxy.
 5. Aspetta **Sei connesso** oppure **Attivo, senza server**. Disconnettiti dall’app o dall’icona nella barra dei menu accanto all’orologio.
 
-I server gratuiti sono gestiti da sconosciuti: non aprire home banking, password o documenti di lavoro su quei server ([È sicuro?](is-it-safe.it.md)). Per i programmi che ignorano il proxy di sistema attiva [**Tutto il computer**](whole-computer.it.md).
+I server gratuiti sono gestiti da sconosciuti: non aprire l’home banking, non inserire password e non gestire documenti di lavoro tramite questi server ([È sicuro?](is-it-safe.it.md)). Per i programmi che ignorano il proxy di sistema attiva [**Tutto il computer**](whole-computer.it.md).
 
 ## Perché macOS dice che non ha potuto verificare l’app?
 

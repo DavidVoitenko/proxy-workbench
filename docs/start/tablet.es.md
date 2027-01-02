@@ -17,14 +17,14 @@ Sí, funciona en tabletas. Una tableta Android (Android 8 o posterior) ejecuta n
 
 ## En una tableta Android
 
-Necesita Android 8 o posterior y ninguna cuenta.
+Necesita Android 8 o posterior, sin cuenta.
 
 1. En la tableta, abra la [página de descarga](https://proxyworkbench.com/download.es.html#android) y pulse el archivo de Android (`.apk`). Elija primero `ARM64`; si la tableta lo rechaza, use `ARMv7` (o `x86-64` en un Chromebook o emulador).
 2. Abra el archivo descargado. Cuando se lo pida, permita al navegador instalar aplicaciones y pulse **Instalar**.
 3. Abra **Workbench VPN**, pulse **Empezar** y luego **Conectar**.
-4. Elija **Entendido, conectar** para incluir servidores gratis de desconocidos, o **Sin servidores de otras personas** para omitirlos.
+4. Elija **Entendido, conectar** para incluir servidores gratuitos de desconocidos, o **Sin servidores de otras personas** para omitirlos.
 5. Confirme la solicitud de permiso de VPN de Android ([Google](https://support.google.com/android/answer/9089766)).
-6. Espere a que aparezca **Conectado** y luego desactive el permiso de instalar apps desconocidas para el navegador en los ajustes de Android.
+6. Espere a que aparezca **Conectado** y luego desactive el permiso de instalar aplicaciones desconocidas para el navegador en los ajustes de Android.
 
 Para errores de instalación en Android (incluido el **Bloqueador automático** de Samsung), instalación por USB y opciones extra, vea [Abra sitios bloqueados en un teléfono Android](phone-android.es.md#does-not-install).
 

@@ -28,6 +28,7 @@ STATIC = CHECKSUMS | {
     'proxy_workbench/source-catalog.json', 'proxy_workbench/sources.json', 'proxy_workbench/contributors.json',
     'proxy_workbench/vpn-cores.json', 'proxy_workbench/data/exit-regions.json',
     'proxy_workbench/data/service_sets.json', 'proxy_workbench/data/dns-regions.json',
+    'proxy_workbench/data/whats-new.json',
     'proxy_workbench/tray/app-icon.png', 'proxy_workbench/tray/tray-icon.png', 'proxy_workbench/tray/countries.json',
     'proxy_workbench/unblock/public_sources.json', 'proxy_workbench/unblock/whitelist_data.json',
     'proxy_workbench/unblock/seed_servers.json',
@@ -37,8 +38,8 @@ STATIC = CHECKSUMS | {
     'examples/gallery/service-search.json',
 }
 # Python belongs to the package or to one of its folders, never to its resources.
-SOURCE = re.compile(r'proxy_workbench/(?:(?!(?:data|demo|gallery|tray|ui)/)(?:[a-z][a-z0-9_]*/){0,3}[A-Za-z_]\w*\.py|'
-                    r'ui/(?:i18n/)?[\w-]+\.(?:html|css|js)|ui/art/[\w-]+\.(?:webp|svg))')
+SOURCE = re.compile(r'proxy_workbench/(?:(?!(?:data|demo|gallery|guides|tray|ui)/)(?:[a-z][a-z0-9_]*/){0,3}[A-Za-z_]\w*\.py|'
+                    r'guides/[a-z]{2}\.xz|ui/(?:i18n/)?[\w-]+\.(?:html|css|js)|ui/art/[\w-]+\.(?:webp|svg))')
 
 
 def bundle_name(name):
@@ -69,6 +70,7 @@ REQUIRED = {bundle_name(name) for name in STATIC} | {
 ADDED = {
     'proxy_workbench/contributors.json': 'proxy_workbench/web/project_desk.py',
     'proxy_workbench/data/dns-regions.json': 'proxy_workbench/network/dns/system.py',
+    'proxy_workbench/data/whats-new.json': 'proxy_workbench/web/assets.py',
     'proxy_workbench/unblock/public_sources.json': 'proxy_workbench/unblock/nodes/public_nodes.py',
     'proxy_workbench/unblock/whitelist_data.json': 'proxy_workbench/unblock/ways/whitelist.py',
     'proxy_workbench/unblock/seed_servers.json': 'proxy_workbench/unblock/nodes/seed.py',

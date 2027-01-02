@@ -37,10 +37,12 @@ No puede instalar una aplicación VPN en Nintendo Switch o Switch 2, pero los aj
 
 **Cómo comprobar que funciona:** el ordenador muestra **Funciona a través de este ordenador.** junto a la dirección de la consola y Probar conexión se completa correctamente.
 
+En Windows 11 24H2 o posterior, también puede compartir la propia VPN mediante una red Wi-Fi temporal sin configurar un proxy: ejecute Proxy Workbench como administrador, conéctese a través de un servidor con **Todo el ordenador** y **Ocultar siempre mi dirección**, pulse **Compartir la VPN por wifi** en **Televisor y consola**, conéctese a esa red desde Switch o Switch 2 y configure el DNS manual en `1.1.1.1` y `1.0.0.1`. Esto también transporta tráfico UDP (juego en línea y chat de voz) y bloquea el acceso directo a internet si la VPN se cae. Para detenerlo, pulse **Dejar de compartir por wifi y restaurar los ajustes**.
+
 ## Qué pasa por la VPN y cómo volver a la conexión habitual
 
 - Nintendo eShop, las actualizaciones, las descargas y los vídeos pasan por la VPN (solo TCP).
-- Los juegos en línea suelen usar UDP y pasan al margen del proxy. Para jugar en línea necesita un router con [su propio servidor](i-have-a-key.es.md). Consulte [un televisor, una consola o un router](tv-console-router.es.md).
+- Los juegos en línea suelen usar UDP y pasan al margen del proxy. Para jugar en línea necesita un router con [su propio servidor](i-have-a-key.es.md), o la red Wi-Fi temporal en Windows 11 24H2 o posterior (descrita arriba). Consulte [un televisor, una consola o un router](tv-console-router.es.md).
 - En el teléfono Android, el permiso solo dura durante esta sesión. Si se interrumpe la VPN o el Wi-Fi, el uso compartido se detiene automáticamente. Pulse **Desconectar** junto al dispositivo o **Dejar de compartir** para terminarlo.
 - En el ordenador, el acceso queda guardado en la misma red doméstica después de reiniciar (hasta 8 dispositivos a la vez). Pulse **Quitar** junto al dispositivo o **Desactivar para todos** para terminarlo.
 - Cuando se detiene el uso compartido o el ordenador está apagado, la consola no tiene internet. Vuelva a poner Ajustes del proxy en Desactivado y seleccione Guardar.

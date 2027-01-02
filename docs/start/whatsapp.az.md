@@ -21,7 +21,7 @@ WhatsApp mesajları getmir, yaxud səsli və görüntülü zənglər yenidən qo
 
 ## Kompüterdə zənglər və mesajlar
 
-1. Proxy Workbench-i açın, **Internet** (İnternet) seçin, **Connect** (Qoşul) düyməsinə basın və **Entire computer** (Bütün kompüter) seçimini yandırın ([VPN-dən nəyin keçdiyini seçin](whole-computer.az.md)).
+1. Proxy Workbench-i açın, **İnternet** seçin, **Qoşul** düyməsinə basın və **Bütün kompüter** seçimini yandırın ([VPN-dən nəyin keçdiyini seçin](whole-computer.az.md)).
 2. WhatsApp zəngləri üçün UDP və TCP 3478, 3480 və 3484 portları lazımdır ([WhatsApp zəng FAQ](https://faq.whatsapp.com/1318057905455179)). Yalnız brauzer proxy-si zəngləri ötürmür.
 
 ## Telefon VPN-i olmadan mesajlar üçün proxy
@@ -33,8 +33,8 @@ WhatsApp-ın daxili söhbət proxy-si mətn və medianı ötürür, səsli və y
 
 ## İşləmirsə
 
-- Zənglər yenidən qoşulur. Bəzi pulsuz serverlər UDP-ni bloklayır və ya itirir. **Another server** / **Başqa server** düyməsinə basın və ya daha yaxın ölkə seçin. Müntəzəm zənglər üçün [öz serveriniz](own-server.az.md) daha sabitdir.
-- WhatsApp Web işləyir, masaüstü tətbiqi işləmir. **Entire computer** (Bütün kompüter) seçiminin aktiv olduğundan əmin olun.
+- Zənglər yenidən qoşulur. Bəzi pulsuz serverlər UDP-ni bloklayır və ya itirir. **Başqa server** düyməsinə basın və ya daha yaxın ölkə seçin. Müntəzəm zənglər üçün [öz serveriniz](own-server.az.md) daha sabitdir.
+- WhatsApp Web işləyir, masaüstü tətbiqi işləmir. **Bütün kompüter** seçiminin aktiv olduğundan əmin olun.
 - Docker proxy-ni dayandırdıqdan sonra mesajlar dayanır. WhatsApp-da proxy ayarını söndürün.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) ya da [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

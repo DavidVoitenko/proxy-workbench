@@ -15,12 +15,10 @@ Tarmog‘ingizda Roblox ochilmayapti, o‘yinlarni yuklamayapti yoki aloqa uzili
 
 ## Kompyuterda
 
-Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
 1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **Connect** (Ulanish) tugmasini bosing va **You are connected** (Ulandingiz) yozuvini kuting.
-3. **All ways and settings** (Barcha usullar va sozlamalar) bo‘limini oching va **Entire computer** (Butun kompyuter)ni yoqing (Roblox faqat brauzer emas, alohida dastur; qarang: [VPN orqali nima o‘tishini tanlang](whole-computer.uz.md)).
-4. Agar Roblox uchun boshqa mamlakat kerak bo‘lsa, **Country** (Mamlakat) tugmasini bosing va birini tanlang ([Mamlakatni tanlang](choose-country.uz.md)).
+2. **Ulanish** tugmasini bosing va **Ulandingiz** yozuvini kuting.
+3. **Barcha usullar va sozlamalar** bo‘limini oching va **Butun kompyuter**ni yoqing (Roblox faqat brauzer emas, alohida dastur; qarang: [VPN orqali nima o‘tishini tanlang](whole-computer.uz.md)).
+4. Agar Roblox uchun boshqa mamlakat kerak bo‘lsa, **Mamlakat** tugmasini bosing va birini tanlang ([Mamlakatni tanlang](choose-country.uz.md)).
 5. Roblox’ni ishga tushiring va o‘yinga kirishga urinib ko‘ring.
 
 ## Android telefonda
@@ -35,8 +33,8 @@ Roblox hisobingiz joylashuvini qurilma signallari, jumladan IP-manzilingiz orqal
 
 ## Ishlamasa
 
-- Kechikish yuqori yoki aloqa uzilyapti. VPN pingni kamdan-kam hollarda kamaytiradi; u o‘yin bloklanganida yordam beradi. **Another server** (Boshqa server) tugmasini bosing. Bepul serverlar tez-tez o‘zgaradi, shuning uchun [o‘z serveringiz](own-server.uz.md) yoki [o‘z proksingiz](own-proxy.uz.md) barqarorroq.
-- Ilova Yoqilgan, serversiz deb ko‘rsatyapti. **Country** (Mamlakat) ostidan biror mamlakatni tanlang yoki ilova serversiz usullarni o‘tkazib yuborishi uchun **Always hide my address** (Manzilimni doim yashirish)ni yoqing.
-- VPN’dan faqat brauzer foydalanyapti. **Entire computer** (Butun kompyuter) yoqilganini va tizim ruxsat so‘rovini tasdiqlaganingizni tekshiring.
+- Kechikish yuqori yoki aloqa uzilyapti. VPN pingni kamdan-kam hollarda kamaytiradi; u o‘yin bloklanganida yordam beradi. **Boshqa server** tugmasini bosing. Bepul serverlar tez-tez o‘zgaradi, shuning uchun [o‘z serveringiz](own-server.uz.md) yoki [o‘z proksingiz](own-proxy.uz.md) barqarorroq.
+- Ilova **Yoqilgan, serversiz** deb ko‘rsatyapti. **Mamlakat** ostidan biror mamlakatni tanlang yoki ilova serversiz usullarni o‘tkazib yuborishi uchun **Manzilimni doim yashirish**ni yoqing.
+- VPN’dan faqat brauzer foydalanyapti. **Butun kompyuter** yoqilganini va tizim ruxsat so‘rovini tasdiqlaganingizni tekshiring.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoki [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)da yozing.

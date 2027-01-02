@@ -774,7 +774,7 @@ class Emulator(unittest.TestCase):
 
     def test_workflow_uses_the_phone_images_and_an_independent_client(self):
         workflow = (ROOT / ".github/workflows/android-tv.yml").read_text(encoding="utf-8")
-        for image in ("android-26;default", "android-27;default", "android-28;google_apis", "android-29;default", "android-36;google_apis"):
+        for image in ("android-26;default", "android-27;default", "android-28;google_apis", "android-29;default", "android-36;google_apis", "android-37.0;google_apis"):
             self.assertIn(f"system-images;{image};x86_64', device: pixel", workflow)
         self.assertIn("tests/device/leak_build.py", workflow)
         self.assertIn("if: matrix.device == 'pixel'\n        timeout-minutes: 12", workflow)

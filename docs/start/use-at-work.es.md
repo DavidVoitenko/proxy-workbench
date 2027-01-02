@@ -24,7 +24,7 @@ Sí. Las licencias de código abierto de Proxy Workbench permiten usarlo gratis 
 
 ## Ordenador del trabajo y datos de la empresa
 
-1. **Pregunte primero a su administrador de TI.** Las políticas de empresa suelen limitar la instalación de aplicaciones, el cambio de proxy o DNS y el salto del cortafuegos corporativo.
+1. **Pregunte primero a su administrador de TI.** Las normas de la empresa suelen restringir la instalación de aplicaciones, el cambio de proxy o DNS y saltarse el cortafuegos corporativo.
 2. **Nunca envíe datos del trabajo por servidores de desconocidos.** Los servidores y proxies públicos gratuitos pertenecen a personas desconocidas que ven los nombres de los sitios y el tráfico sin cifrar ([¿Es seguro?](is-it-safe.es.md)). Para tareas del trabajo, use solo proxies aprobados por la empresa o [su propio servidor](own-server.es.md).
 3. **Para revisión de seguridad.** Cada dirección de destino y cada archivo local están documentados en la [referencia técnica de privacidad](../privacy-technical.md). Las comprobaciones automáticas de actualizaciones se pueden desactivar con `PROXY_WORKBENCH_UPDATES=off`.
 4. **Lea las licencias dentro de la aplicación.** En un ordenador abra **Cómo funciona → Licencias**. En Android abra **Más → Ayuda → Licencias**.

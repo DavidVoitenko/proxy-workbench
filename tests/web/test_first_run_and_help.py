@@ -198,7 +198,7 @@ class FirstRunAndHelpBrowserTests(unittest.TestCase):
                 page.locator('#first-run-unblock').click()
                 page.wait_for_selector('#page-unblock.active')
                 page.wait_for_function("() => document.querySelector('#ob-hero')?.dataset.phase !== 'loading'", timeout=8000)
-                expect(page.locator('#ob-simple')).to_have_attribute('aria-pressed', 'false')
+                self.assertNotIn('ob-simple', page.locator('#page-unblock').get_attribute('class'))
 
                 page.locator('#ob-home-ways').click()
                 share_btn = page.locator('#ob-ways-share-close')

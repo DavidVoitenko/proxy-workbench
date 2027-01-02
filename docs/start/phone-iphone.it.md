@@ -2,7 +2,7 @@
 layout: guide
 lang: it
 title: "Connetti un iPhone: tre modi"
-description: "Con server gratuiti dal computer, senza app sulla stessa rete Wi-Fi o con un proxy personale."
+description: "Usa sing-box, collegati al tuo server IKEv2 o configura il Wi-Fi di casa con un solo profilo."
 entrance: open
 order: 3
 ---
@@ -11,11 +11,7 @@ order: 3
 
 [English](phone-iphone.md)
 
-**Telefono e altri dispositivi → iPhone e Apple TV → VPN con cambio automatico del server**
-
-Installa l’app gratuita sing-box su iPhone o iPad. Scegli «Nuovo profilo» → «Scansiona codice QR». Salva il profilo e autorizza la connessione VPN. Funziona senza questo computer. L’elenco si aggiorna automaticamente. I gestori dei server pubblici possono vedere quali siti visiti.
-
-[sing-box · Profilo con opzioni](iphone-auto-switch.it.md) · [Senza app né App Store](iphone-built-in-vpn.it.md) · [Aggiungi Proxy Workbench alla schermata Home](iphone-home-screen.it.md)
+In Proxy Workbench apri **Telefono e altri dispositivi → iPhone e Apple TV** per configurare un iPhone o un iPad. Per sing-box ti basta l’accesso a internet. Per trasferire un profilo privato, collega entrambi i dispositivi alla stessa rete di casa. Non serve un abbonamento Apple Developer a pagamento.
 
 Non hai un computer? [Configura una VPN gratuita su iPhone senza computer](iphone-without-computer.it.md). Non sai quale metodo fa per te? [Rispondi a tre brevi domande](iphone.it.md).
 
@@ -23,11 +19,20 @@ Non hai un computer? [Configura una VPN gratuita su iPhone senza computer](iphon
 
 | | Cosa serve | Funziona fuori casa |
 | --- | --- | --- |
-| [1. Con server gratuiti](#1-con-server-gratuiti) | Niente di tuo | Sì, finché i server disponibili funzionano |
-| [2. Senza app, con questa rete Wi-Fi](#2-senza-app-con-questa-rete-wi-fi) | Un computer sempre acceso | No |
-| [3. Con il mio proxy](#3-con-il-mio-proxy) | Un proxy che hai comprato | Sì |
+| [sing-box](#1-con-server-gratuiti) | Un’app gratuita | Sì, l’elenco si aggiorna tramite internet |
+| [VPN integrata](iphone-built-in-vpn.it.md) | Il tuo server IKEv2 | Sì |
+| [Wi-Fi di casa](#2-senza-app-con-questa-rete-wi-fi) | Un computer sempre acceso | No |
+| [Con il mio proxy](#3-con-il-mio-proxy) | Un proxy che hai comprato | Sì |
 
 ## 1. Con server gratuiti
+
+Scegli sing-box. Installa l’[app gratuita](https://apps.apple.com/app/sing-box-mt/id6785326793), aprila, tocca **Install Network Extension**, poi **Consenti**, e inserisci il codice dell’iPhone. Poi scegli **Nuovo profilo** → **Scansiona codice QR**, inquadra il codice sul computer e tocca **Crea**. L’aggiornamento automatico è già attivo. Tocca ▶︎ per avviare la VPN. Anche la fotocamera dell’iPhone può leggere questo codice. Se lo scanner non è disponibile, [aggiungi il profilo dal telefono](iphone-auto-switch.it.md). Il [profilo cambia server automaticamente](iphone-auto-switch.it.md) e si aggiorna anche lontano dal computer.
+
+Su un Mac con macOS 13 o successivo, installa [sing-box per macOS](https://sing-box.sagernet.org/en/docs/clients/apple/). Premi **Copia link** in Proxy Workbench. Crea un profilo di tipo «Remote» in sing-box, incolla il link, salva e attiva la VPN. Puoi trasferire il profilo su [Apple TV](apple-tv.it.md) da un iPhone o un iPad.
+
+Se hai [il tuo server IKEv2](iphone-built-in-vpn.it.md), scegli **VPN integrata**. Una volta installato il profilo, puoi collegarti senza computer né app aggiuntive. [Imposta l’avvio rapido con Comandi Rapidi](iphone-auto-vpn.it.md).
+
+### Un elenco da questo computer per un’altra app
 
 1. Sul computer scegli **Con server gratuiti** e premi **Trova server e mostra il codice**. Il computer cerca e controlla i server gratuiti, poi mostra un codice.
 2. Inquadra il codice con la fotocamera dell’iPhone e apri la pagina. Safari avvisa che la connessione non è privata. È normale: la pagina è sul tuo computer. Tocca **Mostra dettagli**, poi **visita questo sito web**.
@@ -45,15 +50,18 @@ Questi server sono gestiti da sconosciuti, che vedono quali siti apri. Non inser
 
 ## 2. Senza app, con questa rete Wi-Fi
 
-**Wi-Fi di casa**
+### Installa un solo profilo
 
-Per iPhone e iPad su questa rete. Lascia il computer acceso e connesso tramite un server per tutti i siti. Il profilo configura il Wi-Fi e il proxy. La password resta nel profilo sul dispositivo. Senza questo computer, le pagine in Safari restano in attesa o mostrano un errore. Le app che ignorano il proxy possono connettersi direttamente. La condivisione resta attiva finché non la disattivi.
+1. Collega il computer tramite un server per tutti i siti. Usa questo metodo solo sulla tua rete. Collega l’iPhone o l’iPad alla stessa rete Wi-Fi di casa. Scegli **Wi-Fi di casa** nella finestra.
+2. Inserisci il nome esatto della rete e la password WPA2 o WPA3. Premi **Mostra codice QR**. Il profilo include la password. Proxy Workbench non la salva sul computer.
+3. Usa la fotocamera per aprire il codice in Safari. Non mostrare il codice ad altri, perché dà accesso alla password. Il link consente un solo download entro cinque minuti. Se Safari mostra un avviso sul certificato, confronta l’indirizzo e l’impronta SHA-256 con quelli sullo schermo del computer. Annulla se sono diversi o se non riesci a controllarli.
+4. Consenti il download. Entro otto minuti vai in Impostazioni → Profilo scaricato, controlla il nome della rete e tocca Installa. Nelle impostazioni Wi-Fi controlla che Configura proxy sia su Automatico. Apri un sito in Safari. Per vedere l’elenco dei dispositivi sul computer, chiudi e riapri **Telefono e altri dispositivi**.
 
-**Mostra codice QR** · Un solo download sulla rete di casa entro 5 minuti. Non mostrare il codice ad altri. Apri il link del codice in Safari sulla stessa rete. Se compare un avviso, confronta l’indirizzo e l’impronta del certificato. Consenti il download. Entro 8 minuti vai su Impostazioni → Profilo scaricato → Installa.
+Quando il computer è spento, di solito i siti in Safari restano in attesa o mostrano un errore. Puoi selezionare la casella per consentire la connessione diretta se il proxy non funziona. In quel caso i siti vedono il tuo indirizzo. Questa autorizzazione resta sul dispositivo anche se in seguito cambi la protezione sul computer. Per revocarla, installa un nuovo profilo con la casella deselezionata. Le app che ignorano il proxy di sistema continuano comunque a collegarsi direttamente. Per quelle app usa la VPN.
 
-**Smetti di condividere con tutti i dispositivi** · Condivisione disattivata. Rimuovi il profilo Wi-Fi nelle impostazioni del dispositivo per ripristinare l’accesso precedente.
+Premi **Annulla il download** per disattivare il link prima del download. Per rimuovere la configurazione dopo l’installazione, elimina il profilo in Impostazioni → Generali → VPN e gestione dispositivi. Potrebbe essere necessario riconnettersi al Wi-Fi. **Smetti di condividere con tutti i dispositivi** sul computer interrompe la condivisione, ma lascia installato il profilo sul dispositivo. Se il computer o il telefono cambia indirizzo, crea un nuovo codice.
 
-### Altri metodi con questo computer
+### Configura manualmente con accesso diretto in caso di errore
 
 1. Sul computer premi **Connetti** e aspetta di vedere **Sei connesso**.
 2. Scegli **Senza app, con questo Wi-Fi**. Vedrai un codice.
@@ -70,7 +78,7 @@ Funziona con Safari e la maggior parte delle app. Chiamate, giochi, posta e alcu
 
 1. Sul computer [aggiungi il proxy](own-proxy.it.md) e connettiti.
 2. Premi **Tutti i metodi e le impostazioni**, poi **Connetti un telefono, una TV, una console o un router**, **iPhone e Apple TV** e **Con il mio server**. Vedrai un codice.
-3. Sull’iPhone segui i passaggi dal 2 al 7 del primo metodo.
+3. Sull’iPhone segui i passaggi dal 2 al 7 dell’elenco da questo computer.
 
 Da quel momento il telefono funziona senza il computer. Il codice dà accesso al tuo proxy: non mostrarlo a sconosciuti. Anche un link del [tuo server](i-have-a-key.it.md) si trasferisce al telefono allo stesso modo.
 
