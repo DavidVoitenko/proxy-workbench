@@ -40,6 +40,11 @@ class Workflow(unittest.TestCase):
         # The others are parts of a script, such as `way_in_linux.py` of `device_vpn.py`.
         scripts = {path.stem for path in FOLDER.glob('*.py') if "__name__ == '__main__'" in path.read_text(encoding='utf-8')}
         self.assertGreaterEqual(len(scripts), 12)
+        # It builds two versions of the program and closes GitHub for its machine, so it has workflows of its own.
+        own = (FOLDER.parents[1] / '.github/workflows/spare-check.yml').read_text(encoding='utf-8')
+        self.assertEqual(set(re.findall(r'machine: (macos|windows|ubuntu)', own)), {'macos', 'windows', 'ubuntu'})
+        self.assertIn('packaging/native_checks/spare_update.py', own)
+        scripts.remove('spare_update')
         for name in scripts:
             with self.subTest(script=name):
                 native = {'macos'} if 'macos' in name else {'ubuntu'} if 'linux' in name else {'windows'}
