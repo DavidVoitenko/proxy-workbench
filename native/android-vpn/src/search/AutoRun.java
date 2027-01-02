@@ -1836,7 +1836,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             judge();
             apply(state.choose(OpenNodes.Mode.ALONE, null));
         } else if (way == Way.OWN && !Shield.doubled(context) && !games && pinnedByHand(context, state) && !bare.contains(state.picked) && !state.picked.equals(avoid)) apply(state);
-        else if (way == Way.OWN && !Shield.doubled(context) && state.strangers.isEmpty() && bare.isEmpty() && avoid == null && wish() == null && away().isEmpty() && !search.quiet()) apply(Pairs.without(state).choose(OpenNodes.Mode.AUTO, null));
+        else if (way == Way.OWN && away().isEmpty() && !Shield.doubled(context) && state.strangers.isEmpty() && bare.isEmpty() && avoid == null && wish() == null && !search.quiet()) apply(Pairs.without(state).choose(OpenNodes.Mode.AUTO, null));
         else if (way == Way.WARP) warping();
         else if (way == Way.TOR) tor(state.through(OpenNodes.TOR));
         else if (way == Way.PUBLIC) check(untried(ready()), true);

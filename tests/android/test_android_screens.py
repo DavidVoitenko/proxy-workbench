@@ -229,8 +229,10 @@ class Manifest(unittest.TestCase):
 
     def test_traffic_resets_baseline_on_day_change_and_writes_zero_speed(self):
         traffic = (PHONE / 'src/ui/Traffic.java').read_text(encoding='utf-8')
-        self.assertIn('Rate.Today', traffic)
-        self.assertIn('daily.update(', traffic)
+        # The card only shows the sums. Usage keeps them by days, and UsageTest turns its clock over midnight.
+        self.assertIn('UsageStore.look(ui.activity, false);', traffic)
+        self.assertIn('UsageStore.today(ui.activity)', traffic)
+        self.assertNotIn('TrafficStats', traffic)
         self.assertIn('if (enteredActive)', traffic)
         self.assertIn('Ui.put(downVal, formatSpeed(curDown));', traffic)
         self.assertIn('Ui.put(upVal, formatSpeed(curUp));', traffic)

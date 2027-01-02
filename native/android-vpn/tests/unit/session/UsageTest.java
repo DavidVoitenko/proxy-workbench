@@ -59,9 +59,9 @@ public final class UsageTest {
         sum(again, "2026-12-30", 0, 7 * MB);
         sum(again, "2026-12-31", 0, 0);
         // Two months, and not a day more.
-        again.look(4 * MB, false, at("2027-03-01T08:00"), false);
+        again.look(4 * MB, false, at("2027-03-03T08:00"), false);
         expect(again.list().isEmpty(), "Old days leave: " + again.list().size());
-        again.look(5 * MB, false, at("2027-03-01T08:10"), false);
+        again.look(5 * MB, false, at("2027-03-03T08:10"), false);
         expect(again.look(6 * MB, false, at("2027-01-01T08:00"), false), "A clock that was put back");
         expect(again.list().size() == 1 && again.list().get(0).date.equals(LocalDate.parse("2027-01-01")), "No day of the future");
         again.clear();

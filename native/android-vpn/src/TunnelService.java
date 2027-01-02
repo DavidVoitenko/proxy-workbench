@@ -816,7 +816,7 @@ public final class TunnelService extends VpnService {
         Notification.Action.Builder button = new Notification.Action.Builder(null, Lang.t(words), PendingIntent.getService(context, 0,
             new Intent(context, TunnelService.class).setAction(name), PendingIntent.FLAG_IMMUTABLE));
         // As with the button of the quick settings: whoever finds the locked phone must not expose its owner. Another server does not.
-        if (Build.VERSION.SDK_INT >= 31 && !OTHER.equals(name) && !BACK.equals(name)) button.setAuthenticationRequired(true);
+        if (Build.VERSION.SDK_INT >= 31 && !OTHER.equals(name)) button.setAuthenticationRequired(true);
         return button.build();
     }
 
