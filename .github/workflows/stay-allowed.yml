@@ -7,9 +7,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '41 4 * * 2'
-  push:
-    branches: [new48/helper]
-    paths: [.github/workflows/stay-allowed.yml]
   pull_request:
     paths:
       - .github/workflows/stay-allowed.yml
@@ -20,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: stay-allowed-last-${{ github.ref }}
+  group: stay-allowed-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -36,13 +33,16 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
         include:
           - {program: Installed with pipx, os: ubuntu-24.04}
           - {program: AppImage, os: ubuntu-24.04}
           - {program: Application, os: macos-15}
+          - {program: Application, os: macos-15-intel}
+          - {program: Application, os: macos-26}
           - {program: Application, os: windows-2025}
+          - {program: Application, os: windows-11-arm}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
