@@ -1,5 +1,5 @@
 ---
-title: "All 1,469 functions"
+title: "All 1,470 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,469 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.7.0 includes 1,469 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.7.0 includes 1,470 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -92,6 +92,7 @@ Version 4.7.0 includes 1,469 functions. Everyday tasks come first, followed by a
 - [Go online through your home without an open port on the router](../start/home-exit.md). If the provider gives your home no address of its own, the computer and the phone find each other through a meeting point and then talk directly. When the address of the home changes, the code stays the same. The meeting point learns the addresses of both sides but does not see the traffic. · `Internet → All ways and settings → For experienced people → Exit through your home while travelling → Check my home network → Check this way`
 - [Find out on the way why your home does not answer](../start/home-exit.md). The app tells apart a home that is off, a network that lets no UDP through or cannot meet your home, and a meeting point that does not answer. · `Internet → All ways and settings → Family and friends → A home that does not answer → Find out why`
 - [Invite a friend to Minecraft from the window](../start/minecraft-with-friend.md). Your friend pastes one message, and your world shows up in the game by itself. Only the port of the game is open, and the access closes at the hour you set. Both computers need Proxy Workbench. · `Internet → All ways and settings → Games → Invite a friend to Minecraft`
+- [Any TV or console through the computer](../start/tv-through-computer.md). A TV, a PlayStation, an Xbox or a Switch goes online through the VPN of your Mac or Windows computer, games and voice included. Type four numbers into it, the router stays as it was. When the VPN breaks, the internet on the device closes too. · `Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Any TV or console through this computer`
 
 **Access for others**
 

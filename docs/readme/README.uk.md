@@ -444,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[Усі функції, кожна в окремому рядку · 1467](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Усі функції, кожна в окремому рядку · 1470](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

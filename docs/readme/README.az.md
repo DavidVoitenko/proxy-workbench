@@ -444,7 +444,7 @@ Yaxud bir ünvan yazın, `127.0.0.1:8899`, tətbiq arxadakı proxy-ləri özü d
 
 </details>
 
-[Bütün funksiyalar, hər biri bir sətirdə · 1467](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Bütün funksiyalar, hər biri bir sətirdə · 1470](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
