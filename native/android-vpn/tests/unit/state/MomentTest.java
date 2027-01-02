@@ -236,6 +236,8 @@ public final class MomentTest {
         expect(Trouble.answers(Reason.NO_PAIR, Trouble.help(Reason.NO_PAIR, false, true, false)).contains(Help.ONE_SERVER)
             && Trouble.bright(Reason.NO_PAIR, Trouble.help(Reason.NO_PAIR, false, true, false)) == Help.RETRY, "One server is never the big button");
         expect(Trouble.of("consent_required") == Reason.CONSENT && Trouble.help(Reason.CONSENT, false, false, false).get(0) == Help.ALLOW_OTHERS, "A missing yes is no connection that ended");
+        List<Help> only = Trouble.help(Reason.ONLY_APPROVED, false, true, false);
+        expect(!only.contains(Help.RETRY) && Trouble.bright(Reason.ONLY_APPROVED, only) == only.get(0), "Only approved never shows Retry");
     }
 
     private static void troubles() {

@@ -83,8 +83,8 @@
     <string name="error_codes">This is too much for codes. Choose fewer servers or send a file.</string>
     <string name="error_file">This file does not fit: it is empty, damaged, too large or of another kind. Ask for it again or choose another one.</string>
     <string name="error_generic">It did not work. Try again.</string>
-    <string name="error_key">This does not look like a link to a server. Copy it again, from the first letter to the last.</string>
-    <string name="error_key_kind">The app does not support this kind of server. Ask for another link where you got this one.</string>
+    <string name="error_key">Could not read these details or one value is invalid. Check them and paste or choose again.</string>
+    <string name="error_key_kind">This link uses a server type or option the app does not support. Ask for another link where you got this one.</string>
     <string name="error_mirrors">The app could not be downloaded from any place. Connect first or try later.</string>
     <string name="error_newer">This was made with a newer version. Update the app.</string>
     <string name="error_no_network">There is no network, or it changed during the check. Try again.</string>
@@ -235,7 +235,7 @@
     <string name="trouble_no_internet">The network is on, but the internet does not answer. Check the router or the balance, or take another network.</string>
     <string name="trouble_sign_in">This network wants you to sign in on its own page first. After that the search starts by itself.</string>
     <string name="trouble_only_approved">Only approved sites open in this network now. With mobile data it may help to switch airplane mode on and off once.</string>
-    <string name="trouble_country_silent">No server in this country answers now.</string>
+    <string name="trouble_country_silent">No server in this country answers right now. Try later, or choose “Take the fastest country” under “Other ways”.</string>
     <string name="trouble_servers_silent">No server answers now. Try again a little later or from another network.</string>
     <string name="trouble_own_silent">Your server does not answer. Check that it is on, or try another network.</string>
     <string name="trouble_blocked">The internet works, but this network blocks everything we tried. Another network helps most.</string>
@@ -261,7 +261,7 @@
     <string name="note_visible">Sites see your address again</string>
     <string name="note_visible_more">No server answers now, so sites open without one.</string>
     <string name="note_visible_home">The server that works now has the same address as this phone.</string>
-    <string name="error_socks4">This is SOCKS4, it does not work here. Ask the seller for SOCKS5 or HTTP.</string>
+    <string name="error_socks4">This older proxy type (SOCKS4) is not supported. Ask the seller for SOCKS5 or HTTP.</string>
     <string name="error_telegram">This proxy works only inside Telegram. Open the link there.</string>
     <string name="error_brackets">Put the address with colons in brackets, like [2001:db8::1]:1080.</string>
     <string name="proxy_open">A proxy does not encrypt: your provider still sees which sites you open</string>
@@ -294,7 +294,7 @@
     <string name="proxies_other">Nothing matches your choice yet. Working in total: %1$s.</string>
     <string name="proxies_show">Show all</string>
     <string name="proxies_no_lists">The lists did not open in this network. Try another one.</string>
-    <string name="proxies_hidden">You always hide your address. Connect first, and the search will go through your server.</string>
+    <string name="proxies_hidden">“Always hide my address” is on. Go back to the main screen and connect first so the search goes through your server.</string>
     <string name="proxies_old">Checked %1$s min ago. Some may have stopped working.</string>
     <string name="proxies_how">A proxy gets into this list only after a protected page with a genuine certificate has opened through it twice. The country is the one that a site saw. Fewer seconds mean a faster answer.</string>
     <string name="proxies_sources">The addresses come from these open lists:</string>

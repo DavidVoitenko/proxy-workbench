@@ -215,14 +215,14 @@ layout: base
           </li>
           <li>
             <h3>{{ p.check.open.title }}</h3>
-            <p><b>Windows.</b> {% include text.html s=p.check.open.windows %}</p>
-            <p><b>Mac.</b> {% include text.html s=p.check.open.mac %}</p>
-            <p><b>Android.</b> {{ p.check.open.android | default: "Open the downloaded .apk. When asked, allow the browser to install apps, install Workbench VPN, then turn that permission off again. If the phone calls the file a virus, stop." | replace: ".apk", '<bdi dir="ltr">.apk</bdi>' }}</p>
-            <p><b>Linux.</b> {{ p.check.open.linux | default: "Allow the AppImage to run in its file properties, then open it. The app opens as a page in your browser." }}</p>
+            <p data-for-os="windows"><b>Windows.</b> {% include text.html s=p.check.open.windows %}</p>
+            <p data-for-os="mac"><b>Mac.</b> {% include text.html s=p.check.open.mac %}</p>
+            <p data-for-os="android"><b>Android.</b> {{ p.check.open.android | default: "Open the downloaded .apk. When asked, allow the browser to install apps, install Workbench VPN, then turn that permission off again. If the phone calls the file a virus, stop." | replace: ".apk", '<bdi dir="ltr">.apk</bdi>' }}</p>
+            <p data-for-os="linux"><b>Linux.</b> {{ p.check.open.linux | default: "Allow the AppImage to run in its file properties, then open it. The app opens as a page in your browser." }}</p>
             {% include link.html path=p.check.open.path %}<p><a href="{{ url }}#{{ p.check.open.anchor }}">{{ p.check.open.more }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>
           </li>
         </ol>
-        {% include link.html path=p.update_path %}<p class="check-update">{{ p.update }} <a href="{{ url }}#{{ p.update_anchor }}">{{ p.update_more }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>
+        {% include link.html path=p.update_path %}<p class="check-update" id="check-update">{{ p.update }} <a href="{{ url }}#{{ p.update_anchor }}">{{ p.update_more }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>
       </div>
     </details>
   </section>
@@ -252,6 +252,8 @@ layout: base
     const checkSection = document.getElementById('check');
     const checkFold = document.getElementById('check-fold');
     const filesOrigin = document.getElementById('files-origin');
+    const oneCommand = document.getElementById('one-command');
+    const checkUpdate = document.getElementById('check-update');
     const show = name => {
       for (const row of rows) row.hidden = row.id !== name;
       for (const item of cartridges) {
@@ -265,6 +267,9 @@ layout: base
       // Unsigned warning applies to Windows and Mac only. Check section is absent for iPhone, closed for Android/Linux/Docker.
       const needsUnsigned = name === 'windows' || name === 'mac';
       if (unsigned) unsigned.hidden = !needsUnsigned;
+      if (oneCommand) oneCommand.hidden = (name === 'android' || name === 'iphone');
+      if (checkUpdate) checkUpdate.hidden = (name === 'android' || name === 'iphone');
+      for (const line of document.querySelectorAll('[data-for-os]')) line.hidden = (name !== 'docker' && line.dataset.forOs !== name);
       if (checkSection && checkFold) {
         if (name === 'iphone') {
           checkSection.hidden = true;

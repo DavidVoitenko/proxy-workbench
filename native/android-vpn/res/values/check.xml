@@ -5,7 +5,8 @@
     <string name="check_first">Connect first. Then one press shows the speed, how sites see your address, and whether anything goes past the VPN.</string>
     <string name="check_start">Check</string>
     <string name="check_stop">Stop</string>
-    <string name="check_other">Choose a country</string>
+    <string name="check_other">Another server</string>
+    <string name="check_choose_country">Choose a country</string>
     <string name="check_other_was">That was another server</string>
     <string name="check_hint">Takes about half a minute and up to %1$s MB.</string>
     <string name="check_data">The check uses up to %1$s MB of your mobile data. Start?</string>
@@ -54,6 +55,7 @@
     <string name="check_leaks_own">Your address is not hidden</string>
     <string name="check_leaks_own_more">Sites open, but they see your address.</string>
     <string name="check_line">%1$s: %2$s</string>
+    <string name="check_country">Country</string>
     <string name="check_country_two">%1$s, but one service says %2$s</string>
     <string name="check_provider">Provider</string>
     <string name="check_place">Kind of address</string>

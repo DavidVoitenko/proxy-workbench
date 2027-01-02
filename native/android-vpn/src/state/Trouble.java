@@ -136,6 +136,7 @@ public final class Trouble {
             case OTHER_VPN: return Help.SETTINGS;
             case DAMAGED: return Help.RESET;                    // it asks before it deletes
             case CONSENT: return help.contains(Help.WARP) ? Help.WARP : help.contains(Help.ALLOW_OTHERS) ? Help.ALLOW_OTHERS : Help.RETRY;
+            case ONLY_APPROVED:
             case NOT_ALLOWED: return help.isEmpty() ? Help.RETRY : help.get(0);    // without a window of Android only its settings help
             default: return Help.RETRY;
         }

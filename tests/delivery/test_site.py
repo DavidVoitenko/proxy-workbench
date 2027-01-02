@@ -369,6 +369,15 @@ class SiteSources(unittest.TestCase):
                 self.assertEqual(guide.count('](#does-not-install)'), 1)
                 self.assertIn('Auto Blocker', guide)
 
+    def test_download_page_hides_computer_only_sections_on_phones(self):
+        page = (DOCS / '_layouts/download.html').read_text(encoding='utf-8')
+        for os_name in ('windows', 'mac', 'android', 'linux'):
+            self.assertIn(f'data-for-os="{os_name}"', page)
+        self.assertIn('id="check-update"', page)
+        self.assertIn("oneCommand.hidden = (name === 'android' || name === 'iphone')", page)
+        self.assertIn("checkUpdate.hidden = (name === 'android' || name === 'iphone')", page)
+        self.assertIn("for (const line of document.querySelectorAll('[data-for-os]')) line.hidden = (name !== 'docker' && line.dataset.forOs !== name);", page)
+
     def test_download_texts_say_what_a_checksum_proves(self):
         markers = {'en': ('no publisher signature', 'SHA-256', 'release page of this project', '64',
                           'Do not open the file', 'missing or differs', 'does not verify the publisher'),
