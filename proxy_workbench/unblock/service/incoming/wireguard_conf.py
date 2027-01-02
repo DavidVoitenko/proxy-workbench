@@ -11,10 +11,10 @@ import ipaddress
 from pathlib import Path
 import re
 
-from ..nodes import formats, links, model, options, store
-from ..nodes.model import Node, UnblockError
-from . import countries as service_countries
-from .jobs import action
+from ...nodes import formats, links, model, options, store
+from ...nodes.model import Node, UnblockError
+from .. import countries as service_countries
+from ..jobs import action
 
 MAX_CONF_BYTES = 256 * 1024
 CONFIRM_ACTION = 'wireguard.add'

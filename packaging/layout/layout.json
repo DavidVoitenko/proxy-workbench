@@ -702,8 +702,18 @@
     "modules": {}
    },
    "unblock/service/checkup": {
-    "en": "Is everything all right: a look at the computer and the network, a sign-in page, a break, programs past the VPN",
-    "ru": "Всё ли в порядке: компьютер и сеть, страница входа, обрыв связи, программы мимо VPN",
+    "en": "Is everything all right: a look at the computer and the network, a sign-in page, a break, programs and browsers past the VPN, hosts the program contacted, and local repairs",
+    "ru": "Всё ли в порядке: компьютер и сеть, страница входа, обрыв связи, программы и браузеры мимо VPN, адреса, к которым обращалась программа, и локальное исправление",
+    "modules": {}
+   },
+   "unblock/service/incoming": {
+    "en": "Keys and files brought in from outside: clicked server links, OpenVPN and WireGuard files, and offline kits",
+    "ru": "Ключи и файлы извне: нажатые ссылки на серверы, файлы OpenVPN и WireGuard и комплекты без интернета",
+    "modules": {}
+   },
+   "unblock/service/quality": {
+    "en": "How well a server carries the traffic: choosing for video, calls, games or AI, trial calls, and UDP packet loss",
+    "ru": "Насколько хорошо сервер везёт трафик: выбор для видео, звонков, игр или ИИ, пробный звонок и потеря пакетов UDP",
     "modules": {}
    },
    "unblock/connection": {

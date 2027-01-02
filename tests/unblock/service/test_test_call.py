@@ -10,7 +10,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.unblock.nodes.model import UnblockError
-from proxy_workbench.unblock.service import test_call as trials
+from proxy_workbench.unblock.service.quality import test_call as trials
 from proxy_workbench.unblock.ways import stun
 from tests.unblock.service.datagram_port import ECHOES, Port, Server
 
@@ -204,7 +204,7 @@ class JobTests(unittest.TestCase):
             find=lambda ident: self.nodes[ident], options=lambda: dict(checked_only=False, shield='one'),
             exits=SimpleNamespace(needed=lambda settings: False, lately=lambda item: None), private={})
         self.answer = dict(verdict='clean', mode='two_servers')
-        from proxy_workbench.unblock.service import purpose
+        from proxy_workbench.unblock.service.quality import purpose
         self.enterContext(mock.patch.object(purpose, 'may_choose', lambda service: self.choose))
         self.enterContext(mock.patch.object(purpose, 'talks', lambda service, item: item.name not in self.silent))
         self.enterContext(mock.patch('proxy_workbench.unblock.service.rules.avoided', lambda *row: False))

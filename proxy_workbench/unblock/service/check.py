@@ -20,7 +20,7 @@ from weakref import WeakKeyDictionary
 
 from proxy_workbench.network import line_check
 from ..nodes.model import UnblockError
-from . import loss as service_loss
+from .quality import loss as service_loss
 from .jobs import action, blocking, job
 from .truth import ask_first
 from .tools import through

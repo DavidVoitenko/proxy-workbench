@@ -7,10 +7,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..nodes import model, openvpn, profile, store
-from ..nodes.model import UnblockError
-from . import countries as service_countries, wireguard_conf
-from .jobs import Reported, action, blocking, job
+from ...nodes import model, openvpn, profile, store
+from ...nodes.model import UnblockError
+from .. import countries as service_countries
+from . import wireguard_conf
+from ..jobs import Reported, action, blocking, job
 
 CONFIRM_ACTION = 'openvpn.add'
 MAX_FILES = 12
@@ -107,7 +108,7 @@ async def first(service, job, ids):
     """Which of the places of one server answers now. A connection to a chosen server holds only that one, and a file names its
     places in order because OpenVPN goes on to the next. The first one when none answers: the connection then says why.
     """
-    from ..connection import controller
+    from ...connection import controller
     if not ids:
         raise UnblockError('no_nodes')
     if any(type(ident) is not str for ident in ids[:openvpn.MAX_REMOTES]):

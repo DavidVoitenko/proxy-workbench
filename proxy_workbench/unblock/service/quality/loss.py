@@ -11,7 +11,7 @@ import socket
 import struct
 import time
 
-from ..ways import stun
+from ...ways import stun
 
 
 ECHOES = (('stun.cloudflare.com', 3478), ('stun.l.google.com', 19302))
@@ -205,7 +205,7 @@ def probe_loss(port, echoes=ECHOES, *, probes=PROBES, window=WINDOW, interval=IN
     `line` is a socket of the caller, for a server beside the connection: the core knows its datagrams by their port,
     see `runtime_guests`. It stays open. `warm` are seconds for the greeting before the questions that count.
     """
-    from .truth import _payload, _relay
+    from ..truth import _payload, _relay
 
     ops = list(enumerate(list(echoes)[:2]))
     if not ops or probes <= 0:

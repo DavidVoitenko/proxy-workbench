@@ -22,7 +22,7 @@ import time
 
 from ..ways import stun
 from ..nodes.model import UnblockError
-from . import loss as service_loss, purpose as service_purpose, test_call as service_test_call  # noqa: F401  (its job)
+from .quality import loss as service_loss, purpose as service_purpose, test_call as service_test_call  # noqa: F401  (its job)
 from .jobs import action, blocking, job
 
 
