@@ -111,7 +111,7 @@ def run(out):
         subprocess.run(['/usr/sbin/screencapture', '-x', str(out / 'screen.png')], timeout=30)
         raise
     finally:
-        with suppress(CheckFailed):
+        with suppress(CheckFailed, subprocess.SubprocessError):
             close('System Settings', 'Safari')
         if wide:
             subprocess.run(['defaults', 'write', '-g', 'AppleLanguages', wide], timeout=30)
@@ -142,6 +142,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.webp:
         return webp(args.webp)
+    if not args.out:
+        parser.error('--out or --webp is required')
     return finish('Pictures of Safari', lambda: run(args.out.resolve()))
 
 

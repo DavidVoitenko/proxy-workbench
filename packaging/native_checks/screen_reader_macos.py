@@ -46,10 +46,18 @@ class VoiceOver:
 
     def __init__(self):
         self.said, self.last, self.stop = [], '', threading.Event()
+        self.asker, self.lock = None, threading.Lock()
         subprocess.Popen([STARTER], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        wait(self._answers, 'voiceover_silent', 60, 1)
-        self.thread = threading.Thread(target=self._listen, daemon=True)
-        self.thread.start()
+        try:
+            wait(self._answers, 'voiceover_silent', 60, 1)
+            loop = ('set old to ""\nrepeat\n  try\n    tell application "VoiceOver" to set now to content of last phrase\n'
+                    '    if now is not old then\n      log now\n      set old to now\n    end if\n  end try\n  delay 0.03\nend repeat')
+            self.asker = subprocess.Popen(['/usr/bin/osascript', '-e', loop], stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+            self.thread = threading.Thread(target=self._listen, daemon=True)
+            self.thread.start()
+        except BaseException:
+            self.close()
+            raise
 
     def _answers(self):
         with suppress(CheckFailed, subprocess.TimeoutExpired):
@@ -58,17 +66,16 @@ class VoiceOver:
 
     def _listen(self):
         # One script that goes on saves a start of osascript for each question.
-        loop = ('set old to ""\nrepeat\n  try\n    tell application "VoiceOver" to set now to content of last phrase\n'
-                '    if now is not old then\n      log now\n      set old to now\n    end if\n  end try\n  delay 0.03\nend repeat')
-        self.asker = subprocess.Popen(['/usr/bin/osascript', '-e', loop], stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
         began = time.monotonic()
         for line in self.asker.stderr:
             if text := line.strip():
                 print(f'{time.monotonic() - began:7.1f} {text}', file=sys.stderr, flush=True)
-                self.said.append(text)
+                with self.lock:
+                    self.said.append(text)
 
     def _read(self):
-        new, self.said = self.said, []
+        with self.lock:
+            new, self.said = self.said, []
         return new
 
     def heard(self, seconds):
@@ -79,7 +86,13 @@ class VoiceOver:
         script(f'tell application "System Events" to {KEYS[key]}')
 
     def close(self):
-        self.asker.kill()
+        if self.asker is not None:
+            with suppress(OSError):
+                self.asker.kill()
+            with suppress(subprocess.TimeoutExpired):
+                self.asker.wait(timeout=15)
+            with suppress(OSError):
+                self.asker.stderr.close()
         subprocess.run(['/usr/bin/pkill', '-f', 'VoiceOver.app/Contents/MacOS/VoiceOver'], timeout=15)
 
 
@@ -104,17 +117,25 @@ def allow():
     """Turn the switch on, and return how to put it back."""
     had = Path(ALLOWED).exists()
     before = {row: subprocess.run(['defaults', 'read', *row], capture_output=True, text=True).stdout.strip() for row in (SWITCH, SPLASH)}
-    subprocess.run(['sudo', '-n', '/bin/sh', '-c', f'printf a > {ALLOWED}'], check=True, timeout=30)
-    for row in (SWITCH, SPLASH):
-        subprocess.run(['defaults', 'write', *row, '-bool', 'true'], check=True, timeout=30)
-    permit()
 
     def back():
-        forbid()
+        with suppress(OSError, subprocess.SubprocessError, sqlite3.Error, CheckFailed):
+            forbid()
         if not had:
-            subprocess.run(['sudo', '-n', '/bin/rm', '-f', ALLOWED], timeout=30)
+            with suppress(OSError, subprocess.SubprocessError):
+                subprocess.run(['sudo', '-n', '/bin/rm', '-f', ALLOWED], timeout=30)
         for row, value in before.items():
-            subprocess.run(['defaults', *(('write', *row, '-bool', str(value == '1').lower()) if value else ('delete', *row))], timeout=30)
+            with suppress(OSError, subprocess.SubprocessError):
+                subprocess.run(['defaults', *(('write', *row, '-bool', str(value == '1').lower()) if value else ('delete', *row))], timeout=30)
+
+    try:
+        subprocess.run(['sudo', '-n', '/bin/sh', '-c', f'printf a > {ALLOWED}'], check=True, timeout=30)
+        for row in (SWITCH, SPLASH):
+            subprocess.run(['defaults', 'write', *row, '-bool', 'true'], check=True, timeout=30)
+        permit()
+    except BaseException:
+        back()
+        raise
     return back
 
 

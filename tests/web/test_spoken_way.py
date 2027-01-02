@@ -13,6 +13,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 with patch.object(sys, 'path', [str(ROOT / 'packaging/native_checks'), *sys.path]):
     import screen_reader
+    import screen_reader_macos
     import screen_reader_windows
 
 #: As NVDA does it: the name, the role and the description of an element that gets the focus, the new name or description of
@@ -114,6 +115,67 @@ class Compare(unittest.TestCase):
             texts = screen_reader.words(language)
             self.assertEqual([key for key in needed if not texts.get(key)], [])
             self.assertTrue(screen_reader.way_title(language))
+
+    def test_macos_allow_rolls_back_when_permit_fails(self):
+        calls = []
+
+        def fake_run(cmd, *args, **kwargs):
+            calls.append(cmd)
+            return type('Done', (), {'returncode': 0, 'stdout': '0\n', 'stderr': ''})()
+
+        with patch.object(screen_reader_macos, 'ALLOWED', '/tmp/pwb-missing-allowed-flag'), \
+                patch.object(screen_reader_macos.subprocess, 'run', side_effect=fake_run), \
+                patch.object(screen_reader_macos, 'permit', side_effect=RuntimeError('tcc failed')), \
+                patch.object(screen_reader_macos, 'forbid') as forbid:
+            with self.assertRaisesRegex(RuntimeError, 'tcc failed'):
+                screen_reader_macos.allow()
+        forbid.assert_called_once()
+        self.assertTrue(any('/bin/rm' in cmd for cmd in calls), calls)
+
+    def test_macos_voiceover_init_failure_stops_starter_and_close_handles_missing_asker(self):
+        voiceover = screen_reader_macos.VoiceOver.__new__(screen_reader_macos.VoiceOver)
+        voiceover.asker = None
+        with patch.object(screen_reader_macos.subprocess, 'run') as run:
+            voiceover.close()
+        run.assert_called_once()
+
+        with patch.object(screen_reader_macos.subprocess, 'Popen'), \
+                patch.object(screen_reader_macos, 'wait', side_effect=RuntimeError('silent')), \
+                patch.object(screen_reader_macos.subprocess, 'run') as run:
+            with self.assertRaisesRegex(RuntimeError, 'silent'):
+                screen_reader_macos.VoiceOver()
+        run.assert_called_once()
+
+    def test_windows_listen_preserves_original_error_without_log_and_escapes_quotes(self):
+        from contextlib import nullcontext
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "it's out"
+            out.mkdir()
+            commands = []
+
+            class FakeNvda:
+                def __init__(self, _program, work, _language):
+                    self.log = work / 'nvda.log'
+                    self.closed = False
+
+                def ready(self):
+                    raise screen_reader_windows.CheckFailed('nvda_not_ready')
+
+                def close(self):
+                    self.closed = True
+
+            def fake_run(cmd, *args, **kwargs):
+                commands.append(cmd)
+                return type('Done', (), {'returncode': 0, 'stdout': '', 'stderr': ''})()
+
+            with patch('tests.support.spoken_way.Way', return_value=nullcontext()), \
+                    patch.object(screen_reader_windows, 'Nvda', FakeNvda), \
+                    patch.object(screen_reader_windows.subprocess, 'run', side_effect=fake_run):
+                with self.assertRaises(screen_reader_windows.CheckFailed) as caught:
+                    screen_reader_windows.listen(Path('nvda.exe'), 'en', out)
+            self.assertEqual(caught.exception.code, 'nvda_not_ready')
+            ps = next(cmd for cmd in commands if cmd and cmd[0] == 'powershell.exe')
+            self.assertIn("it''s out", ps[-1])
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
