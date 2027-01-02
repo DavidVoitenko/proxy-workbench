@@ -23,6 +23,8 @@ To assemble a one-click travel kit with a chosen country, installers, iPhone pro
 
 A `.pwpack` file carries installers for Windows, Mac, Linux and Android and a list of public servers checked by the project. The signature of the project covers all of it. Anyone can copy it by USB, Bluetooth or over a local network, and checking it needs no internet. A VPN still needs a working internet connection.
 
+**For now the project does not publish such a file.** Until it does, take [a travel kit](before-a-trip.md) along: you make it yourself, and it opens in the same place.
+
 **On a computer**
 
 1. Copy the file from the stick to the computer.
@@ -45,6 +47,7 @@ A `.pwpack` file carries installers for Windows, Mac, Linux and Android and a li
 - A file that was copied only in part. Copy it again.
 - A version older than yours, older than one that was opened here before, or one that the developers have taken back.
 - Servers older than three days. Most of them no longer work. The installers in such a file can still be used.
+- Any file, when the date of the computer is earlier than the day on which its servers were collected. Set the clock and open the file again.
 
 From a terminal, `python -m proxy_workbench.delivery.offline_pack verify one.pwpack` checks a file. `unpack one.pwpack --output apps` saves all installers in a new folder. `check-servers one.pwpack --allow-network` tests the servers outside the Workbench VPN, so they can see your address. These commands also refuse a file whose servers are older than three days.
 

@@ -26,7 +26,7 @@ A separate key would be safer. Its public half would have to be in the apps firs
 1. Set the variable: **Settings → Secrets and variables → Actions → Variables**, name `SPARE_PLACES`, value `on`.
 2. Start **Spare places** by hand once, or wait for the next run. It runs after every release and every six hours.
 3. Look at the last job, `read`. It takes the note and every file from outside, without any right, as an app does.
-4. Remove the paragraph that begins with “For now updates are only on GitHub” from the guides about [backup places](../start/without-internet.md#backup-places-on-desktop-and-android) and [updates](../program/auto-update.md#what-happens), in all languages.
+4. Remove the paragraph that begins with “For now updates are only on GitHub” from the guides about [backup places](../start/without-internet.md#backup-places-on-desktop-and-android) and [updates](../program/auto-update.md#what-happens), in all languages. In the same guide say where to get the `.pwpack` file, in the place of “For now the project does not publish such a file”.
 
 Remove the variable to switch it off. The apps then find the last note until the branch `spare` is deleted.
 
