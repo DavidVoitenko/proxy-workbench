@@ -134,7 +134,7 @@
     invalidNode: 'invalid_node invalid',
     busy: 'busy modem_busy stop_first relay_running already_running already_started already_on job_running in_use',
     expired: 'review_expired review_changed stale_review confirm_expired confirm_required invalid_confirm confirmation_used ' +
-      'confirmation_required preview_required confirm_mismatch review_required stale_preview wizard_changed address_changed settings_changed',
+      'confirmation_required preview_required confirm_mismatch review_required stale_preview wizard_changed address_changed',
     wrongStep: 'wrong_step',
     consent: 'public_nodes_need_consent consent_required',
     terms: 'terms_required',
@@ -150,7 +150,7 @@
       'tor_already_running tor_running tor_config_rejected tor_changed tor_not_ready tor_not_running tor_control_refused tor_signature_invalid',
     bridges: 'invalid_bridge invalid_bridges unsupported_bridge transport_missing tor_transport_missing no_bridges too_many_bridges',
     system: 'system_proxy_failed system_proxy_unavailable system_proxy_changed system_proxy_needs_open_port system_proxy_unsupported ' +
-      'authorization_denied recovery_pending write_failed read_failed switch_failed restore_failed',
+      'authorization_denied recovery_pending write_failed read_failed switch_failed restore_failed settings_changed',
     pac: 'pac_in_use', warp: 'warp_rejected', keysPlain: 'keys_not_encrypted',
     browserMissing: 'browser_missing', port: 'port_busy port_unavailable port_in_use port_conflict listener_failed listener_unverified address_in_use',
     storage: 'storage_failed storage_unavailable store_failed store_locked store_busy file_unwritable destination_exists destination_unavailable wizard_file_damaged ' +
@@ -231,10 +231,8 @@
     ['guests_see_address', 'help.addressOpen'], ['invalid_country', 'tripkit.err.invalidCountry'], ['tripkit_no_servers', 'tripkit.err.noServers'],
     ['expired_or_incomplete_list', 'tripkit.err.noServers'], ['no_usable_servers', 'tripkit.err.noServers']]) errorKeys.set(code, key);
   // The service may answer with a wider code. These reasons say what to do about it.
-  const precise = new Set(['sudo_without_password_required', 'pac_in_use', 'invalid_node', 'no_home_network']);
-  const errorKey = error => (precise.has(error.reason) && errorKeys.get(error.reason)) ||
-    // The component was being downloaded. distribution.py keeps its first half, so the next press goes on from there.
-    (error.code === 'download_failed' && view?.core?.installed === false ? 'err.downloadFailed' : errorKeys.get(error.code)) || 'err.generic';
+  const precise = new Set(['sudo_without_password_required', 'pac_in_use', 'invalid_node']);
+  const errorKey = error => (precise.has(error.reason) && errorKeys.get(error.reason)) || errorKeys.get(error.code) || 'err.generic';
   const findings = new Set(('ok dns_poisoned ip_blocked sni_blocked throttled tls_intercepted block_page quic_blocked ' +
     'whitelist_only site_refused site_rate_limited offline unknown').split(' '));
   const phases = new Set(['stopped', 'starting', 'checking', 'connected', 'reconnecting', 'blocked', 'paused']);
@@ -4709,7 +4707,7 @@
     const lost = skipped.map(item => [Number.isInteger(item.line) ? 'line' : 'code',
       [item.line, codeText(item.code)].filter(value => value || value === 0).join(' · ')]);
     // A key that most sites go past would not be used, whatever the message says.
-    const some = options().mode === 'blocked' && (bypassing() || limited()) || limited(), next = {buttons: [...(some ? [['allSites', allSites]] : []), ...(running() ? [['keys.title', () => openSection('keys')]] : area === 'main' ? [] : [connectButton()])],
+    const some = options().mode === 'blocked' && (bypassing() || limited()) || limited(), next = {buttons: [...(some ? [['allSites', allSites]] : []), ...(area === 'main' || running() ? [] : [connectButton()])],
       also: some ? () => ['addedSome', {sites: siteNames(listedSites())}] : null};
     if (skipped.length) notice(area, {key: 'addedPart', values: {count: added, skipped: skipped.length}, rows: lost.slice(0, 50), ...(hasTgProxy && {also: ['err.telegramProxy']}), ...(added || duplicates ? next : {})});
     else notice(area, added ? {key: 'added', values: {count: added}, tone: 'good', ...next} : {key: 'addedDuplicate', ...next});
@@ -6467,7 +6465,9 @@
     const toggle = button('turnOff', () => work('keys', () => act('enable', {ids: [id()], enabled: row.item.enabled === false})),
       'button light compact');
     const phone = button('keys.toPhone', () => {
-      toPhone(id());
+      openSection('phone', 'phone-app');
+      fillPhone();
+      el('phone-key').value = id();
     }, 'button light compact');
     const route = button('keys.route', () => findRoute(row), 'button light compact');
     const remove = button('keys.remove', () => removeServers('keys', {ids: [id()]}, label('keys.removeOne', {name: nameOf(row.item)})),
@@ -7509,12 +7509,6 @@
       el('phone-empty').hidden = !empty || !!(view.reserve?.count && options().allow_public && isOwnApp(chosenClient()));
       el('phone-run').hidden = !el('phone-empty').hidden;
     }
-  }
-  /** The code of this very server, and not of the one that was chosen there before. */
-  function toPhone(id) {
-    openSection('phone', 'phone-app');
-    fillPhone();
-    if (nodes().some(item => item.id === id)) el('phone-key').value = id;
   }
   function showCode() {
     const app = chosenClient(), choice = el('phone-key').value, ids = choice === '*' ? workingKeys() : [choice];
@@ -9173,7 +9167,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     // The firewall of the hosting company stands before the server, and only the person can open it.
     const shut = result.outside?.ok === false && ['port_closed', 'no_answer'].includes(result.outside.code);
     notice('own', {...(shut ? {key: 'own.shut', values: {ports: list(result.ports).join(', ')}} :
-      {key: 'keysReady', values: {count: result.nodes || 0}, tone: 'good'}), buttons: [connectButton(), ['own.phone', () => toPhone(list(result.ids)[0])]]});
+      {key: 'keysReady', values: {count: result.nodes || 0}, tone: 'good'}), buttons: [connectButton(), ['own.phone', () => openSection('phone')]]});
   }));
   click('own-status', () => work('own', async () => {
     await task('server.status');

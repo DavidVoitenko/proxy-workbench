@@ -130,15 +130,6 @@ class LeaveTests(unittest.TestCase):
         self.shot('undo-3')
         self.assertNotIn('undo.erase', self.stub.actions())
 
-    def test_a_closed_lock_is_not_called_no_servers(self):
-        """Who reads "Servers: 0" deletes everything without a second thought."""
-        from playwright.sync_api import expect
-        self.stub.replies.update({'undo.look': dict(LOOK, servers=0, vault_locked=True),
-                                  'undo.step': lambda body: dict(ok=True, step=body['step'], state='done', was=True, code=None)})
-        area = self.show('undo')
-        area.locator('#ob-undo-run').click()
-        expect(area.locator('#ob-undo-facts')).to_contain_text('Servers: unknown, the lock on your keys is closed. Passwords: 3.')
-
     def test_a_press_during_the_first_look_is_heard_at_once(self):
         """The look takes seven seconds on a real Windows. The button was on, and a press on it was lost without a word."""
         from playwright.sync_api import expect
@@ -211,7 +202,6 @@ class LeaveTests(unittest.TestCase):
         expect(screen.locator('h2')).to_have_text('Your servers, settings and results are deleted. Checked.', timeout=15000)
         expect(screen).to_contain_text('/data/mine.txt')
         expect(screen).to_contain_text('Entries left in the password store of the system: 1')
-        self.assertFalse(screen.evaluate("item => item.classList.contains('ob-good')"))        # Something is left to do.
         expect(screen).to_contain_text('drag Proxy Workbench to the Bin')
         self.shot('undo-4')
 

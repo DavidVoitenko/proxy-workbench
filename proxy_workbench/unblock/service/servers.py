@@ -158,9 +158,9 @@ async def server_install(service, job, confirm, archive):
     await blocking(waiting.replace, service.folder / 'server.json')
     service.private.set(server=saved)
     nodes = server.client_nodes(plan)
-    ids = await blocking(service.save_nodes, nodes)
+    await blocking(service.save_nodes, nodes)
     service.connection.renew()
-    return dict(nodes=len(nodes), ids=ids, state=result['state'], warnings=result['warnings'], outside=result.get('outside'),
+    return dict(nodes=len(nodes), state=result['state'], warnings=result['warnings'], outside=result.get('outside'),
                 ports=[f'{number}/{kind}' for kind, number in server.ports(plan)])
 
 

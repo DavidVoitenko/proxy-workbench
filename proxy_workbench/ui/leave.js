@@ -95,7 +95,7 @@
     el('undo-app').hidden = !settled;
     allowErase();
     if (!settled) return;
-    el('undo-facts').textContent = text(looked.vault_locked ? 'undo.factsLocked' : 'undo.facts', {servers: looked.servers, passwords: looked.passwords, size: page.size(looked.size)});
+    el('undo-facts').textContent = text('undo.facts', {servers: looked.servers, passwords: looked.passwords, size: page.size(looked.size)});
     lines(el('undo-list'), [...list(looked.items).map(item => item.path), ...(list(looked.strange).length ? [text('undo.strange'), ...looked.strange] : [])]);
     el('undo-app').replaceChildren(...lastWords());
   }
@@ -170,9 +170,8 @@
     const result = await lastAnswer(reply.receipt);
     const paths = result ? list(result.left) : folder;
     title.textContent = text(result?.done ? 'undo.gone' : result ? 'undo.left' : 'undo.unknown');
+    screen.classList.toggle('ob-good', result?.done === true);
     const left = node('ul'), strange = node('ul'), open = node('ul'), undone = list(reply.undone).filter(row => [...NAMES, EXTRA].includes(row?.step));
-    // A green tick only when nothing is left to do.
-    screen.classList.toggle('ob-good', result?.done === true && !undone.length && !(reply.passwords_left > 0));
     lines(left, result?.done ? [] : paths);
     lines(open, undone.map(row => text('undo.s.' + row.step) + '. ' + why(row.code)));
     lines(strange, list(result?.strange));
