@@ -362,6 +362,7 @@
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m-6 6 6-6 6 6"/></svg><span data-i18n="workspace.unblock.flow.up">Upload</span></span><span class="ob-flow-value"><b id="ob-flow-up">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-up" aria-hidden="true"></canvas></div>
             </div>
             <p class="ob-shield" id="ob-shield" data-ob-open="guard" role="button" tabindex="0" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state" role="status"></span></p>
+            <div class="ob-slot" id="ob-slot-desk"></div>
             <button type="button" class="ob-check-open" id="ob-check-open" data-ob-open="check" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 18.5a9.5 9.5 0 1 1 14.8 0"/><path d="m12 13.5 4-4.6"/><circle cx="12" cy="13.6" r="1.4"/></svg><span class="ob-check-text"><span data-i18n="workspace.unblock.check.title">Speed and cleanliness</span><small id="ob-check-last"></small></span></button>
             <div id="ob-thanks"></div>
             <button type="button" class="ob-go" id="ob-again" hidden data-i18n="workspace.unblock.home.again">Try again</button>
@@ -375,6 +376,7 @@
               <button type="button" class="ob-glass ob-place" id="ob-help-few" data-ob-open="entry"><span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/><path d="m16 17.4 1.8 1.8 3.4-3.6"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.list">Only a few sites open here</b></span></button>
               <button type="button" class="ob-glass ob-place" id="ob-help-own" data-ob-open="more-keys"><span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3.2-3.2a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.2 3.2a4 4 0 0 0 5.7 5.7l1.2-1.2"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.own.link">I have my own proxy</b></span></button>
             </div>
+            <div class="ob-slot" id="ob-slot-purpose"></div>
             <button type="button" class="ob-place ob-glass" id="ob-tile-country" data-ob-open="countries">
               <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg></span>
               <span class="ob-place-text"><b id="ob-country-title" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-country-now">The fastest one</small></span>
@@ -450,6 +452,8 @@
             <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.6h3"/></svg></span>
             <span class="ob-tile-text"><b data-i18n="workspace.unblock.devices.title">Other devices</b><small id="ob-home-devices" data-i18n="workspace.unblock.devices.sub">Phone, TV, console, router</small><small id="ob-home-asking" hidden data-i18n="workspace.unblock.devices.asking">A device asks for access</small></span>
           </button>
+          <div class="ob-slot" id="ob-slot-sites"></div>
+          <div class="ob-slot" id="ob-slot-health"></div>
         </div>
         <div class="ob-home-links">
           <button type="button" class="ob-link" id="ob-home-own" data-ob-open="more-keys" data-i18n="workspace.unblock.own.link">I have my own proxy</button>
@@ -473,6 +477,7 @@
               </span>
               <button type="button" class="pw-switch" id="ob-device-switch" role="switch" aria-checked="false" aria-labelledby="ob-device-label" aria-describedby="ob-device-sub"><span class="pw-switch-thumb" aria-hidden="true"></span></button>
             </div>
+            <div class="ob-slot" id="ob-slot-stay-allowed"></div>
             <button type="button" data-ob-open="guard">
               <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
               <span data-i18n="workspace.unblock.shield.way">Protection: usual, sealed, double or Tor</span>
@@ -1565,6 +1570,7 @@
         <details class="ob-section" id="ob-phone">
           <summary><span data-i18n="workspace.unblock.devices.title">Other devices</span></summary>
           <div class="ob-phone-flow">
+            <div class="ob-slot" id="ob-slot-home-gateway"></div>
             <p class="ob-lead" id="ob-phone-os-label" data-i18n="workspace.unblock.devices.which">What do you want to connect?</p>
             <div class="ob-phone-os-grid" id="ob-phone-os" role="group" aria-labelledby="ob-phone-os-label">
               <button type="button" class="ob-phone-os-card" id="ob-phone-os-android" aria-pressed="false"><svg class="ob-phone-art" viewBox="0 0 64 64" aria-hidden="true">
@@ -1893,6 +1899,7 @@
             <div class="ob-actions"><button type="button" class="button light" id="ob-handoff-public-run" disabled data-i18n="workspace.unblock.handoff.wifi">Share over Wi-Fi</button></div>
           </div>
           <div id="ob-handoff-result" class="ob-review" hidden></div>
+          <div class="ob-slot" id="ob-slot-open-kit"></div>
           <details id="ob-receive">
             <summary data-i18n="workspace.unblock.receive.title">I was given a file</summary>
             <form id="ob-receive-form" autocomplete="off">
@@ -2512,86 +2519,94 @@
   </section>
   <p class="ob-lead" id="ob-apple-manual" data-i18n="workspace.unblock.apple.manual">Other ways using this computer</p>
 </template>
-<template id="ob-homegw-template">
-  <button type="button" class="ob-choice-card" id="ob-tv-gateway" aria-pressed="false">
-    <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 9h2m3 0h5"/></svg></span>
-    <span class="ob-choice-copy"><b data-i18n="workspace.unblock.homegw.cardTitle">TV or console through this computer (no router)</b><small data-i18n="workspace.unblock.homegw.cardHint">Type four numbers on the TV or console. Your router stays unchanged</small></span>
-  </button>
-  <div class="ob-step" id="ob-tv-gateway-step" hidden>
-    <p class="hint" data-i18n="workspace.unblock.homegw.lead">Choose a device found on your home network and your own server. Only the chosen devices use this computer as their gateway and DNS.</p>
-    <p class="hint" data-i18n="workspace.unblock.homegw.honest">No real TV or console has been tested with this desktop gateway yet. Games and voice need mode “Everything”.</p>
-
-    <div class="ob-fields two">
-      <label><span data-i18n="workspace.unblock.homegw.mode">Mode</span>
-        <select id="ob-homegw-mode">
-          <option value="web" data-i18n="workspace.unblock.homegw.modeWeb">Web (DNS, HTTP, HTTPS)</option>
-          <option value="everything" data-i18n="workspace.unblock.homegw.modeAll">Everything (games and voice, TCP and UDP)</option>
-        </select>
-      </label>
-      <label><span data-i18n="workspace.unblock.homegw.server">Your own server</span>
-        <select id="ob-homegw-server"></select>
-      </label>
+    <!-- The one-time permission for the whole computer. The script of the same name puts it into its place on the page "Internet". -->
+    <div hidden data-ob-part="stay-allowed">
+      <button type="button" id="ob-stay-open" data-ob-open="stay" hidden>
+        <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8.3-8.3M16 7.5l2.8 2.8"/></svg></span>
+        <span class="ob-device-text"><b id="ob-stay-title" data-i18n="workspace.unblock.stay.title">Do not ask any more</b><small id="ob-stay-sub"></small></span>
+      </button>
+      <details class="card ob-group" id="ob-stay" data-ob-sheet hidden>
+        <summary><span><b data-i18n="workspace.unblock.stay.title">Do not ask any more</b></span></summary>
+        <p class="ob-lead" id="ob-stay-text"></p>
+        <ul class="ob-plain-list" id="ob-stay-how">
+          <li data-i18n="workspace.unblock.stay.how.once">The app installs a small helper on this computer. The system asks for your permission one last time.</li>
+          <li data-i18n="workspace.unblock.stay.how.one">The helper serves only your account and does one thing: it leads this computer through the VPN of this app. Other accounts are asked as before.</li>
+          <li data-i18n="workspace.unblock.stay.how.any">From then on any program that you have started can also turn this VPN on without a question, or lead this computer through its own server.</li>
+          <li data-i18n="workspace.unblock.stay.how.back">You can take the permission back here at any time.</li>
+        </ul>
+        <button type="button" class="ob-go" id="ob-stay-yes" data-i18n="workspace.unblock.stay.yes">Allow</button>
+        <button type="button" class="ob-quiet" id="ob-stay-off" data-i18n="workspace.unblock.stay.off">Ask me every time again</button>
+        <div id="ob-stay-message" role="status"></div>
+      </details>
     </div>
-    <p class="hint" id="ob-homegw-mode-note" hidden></p>
-
-    <div class="ob-risk" id="ob-homegw-stranger-warn" hidden>
-      <p data-i18n="workspace.unblock.homegw.strangerWarn">Public servers belong to strangers. They can see which sites your TV or console opens. Your own server is strongly recommended.</p>
+    <!-- What opens now and what is wrong with one site. The script of the same name puts it into its place on the page "Internet". -->
+    <div hidden data-ob-part="site-doctor"></div>
+    <!-- Is everything all right: one button. The script of the same name puts it into its place on the page "Internet". -->
+    <div hidden data-ob-part="health"></div>
+    <!-- What the VPN is for, and a test call. The script of the same name puts it into its place on the page "Internet". -->
+    <div hidden data-ob-part="purpose"></div>
+    <!-- A printer at home that our own rules keep away. `home-printer.js` puts it among the tiles of the page "Internet". -->
+    <div hidden data-ob-part="home-printer">
+      <button type="button" class="ob-glass" id="ob-home-printer" data-ob-open="nearby" hidden>
+        <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3.5h10V8M7 17H4.5A1.5 1.5 0 0 1 3 15.5v-5A2.5 2.5 0 0 1 5.5 8h13a2.5 2.5 0 0 1 2.5 2.5v5a1.5 1.5 0 0 1-1.5 1.5H17M7 14h10v6.5H7zM17.5 11h.01"/></svg></span>
+        <span class="ob-tile-text"><b data-i18n="workspace.unblock.printer.title">Printer at home</b><small id="ob-home-printer-text"></small></span>
+      </button>
     </div>
-
-    <div class="ob-actions">
-      <button type="button" class="button light" id="ob-homegw-find" data-i18n="workspace.unblock.homegw.find">Find devices in this network</button>
-    </div>
-
-    <div class="ob-fields two">
-      <label><span data-i18n="workspace.unblock.homegw.device">Device found on the network</span>
-        <select id="ob-homegw-device"></select>
-      </label>
-      <label><span data-i18n="workspace.unblock.homegw.manualIp">Or type device IPv4 address</span>
-        <input id="ob-homegw-ip" type="text" dir="ltr" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="192.168.1.60">
-      </label>
-    </div>
-
-    <div class="ob-risk" id="ob-homegw-refusals" role="alert" hidden></div>
-
-    <label class="check-label" id="ob-homegw-ipv4-wrap">
-      <input type="checkbox" id="ob-homegw-ipv4-ok" autocomplete="off">
-      <span data-i18n="workspace.unblock.homegw.ipv4Confirm">IPv6 is turned off on the TV, console or router</span>
-    </label>
-
-    <div class="ob-actions">
-      <button type="button" class="button primary" id="ob-homegw-start" data-i18n="workspace.unblock.homegw.start">Start gateway</button>
-    </div>
-
-    <div id="ob-homegw-on" hidden>
-      <div id="ob-homegw-numbers-wrap">
-        <p class="ob-soft" id="ob-homegw-seen" role="status"></p>
-        <p class="hint" data-i18n="workspace.unblock.homegw.enterNumbers">Enter these four numbers in the TV or console network settings (Manual / Static IPv4):</p>
-        <dl class="ob-digits ob-homegw-numbers">
-          <div><dt data-i18n="workspace.unblock.homegw.numIp">IP address</dt><dd id="ob-homegw-n-ip" dir="ltr" translate="no"></dd></div>
-          <div><dt data-i18n="workspace.unblock.homegw.numMask">Subnet mask</dt><dd id="ob-homegw-n-mask" dir="ltr" translate="no"></dd></div>
-          <div><dt data-i18n="workspace.unblock.homegw.numGw">Gateway</dt><dd id="ob-homegw-n-gw" dir="ltr" translate="no"></dd></div>
-          <div><dt data-i18n="workspace.unblock.homegw.numDns">DNS</dt><dd id="ob-homegw-n-dns" dir="ltr" translate="no"></dd></div>
-        </dl>
+    <!-- A TV or a console goes online through this computer. The script of the same name puts the two parts among the ways for a television. -->
+    <div hidden data-ob-part="home-gateway">
+      <button type="button" class="ob-choice-card" id="ob-tv-gateway" aria-pressed="false">
+        <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="10" height="7.5" rx="1.6"/><path d="M5 15h5M12.5 8.2h3a3 3 0 0 1 3 3v1.3"/><rect x="14" y="12.5" width="8" height="6.5" rx="2.2"/></svg></span>
+        <span class="ob-choice-copy"><b data-i18n="workspace.unblock.homegw.card">Any TV or console through this computer</b><small data-i18n="workspace.unblock.homegw.cardHint">Type four numbers into it. Works for an Xbox too</small></span>
+      </button>
+      <div class="ob-step" id="ob-tv-gateway-step" hidden>
+        <div class="ob-homegw-part" id="ob-homegw-form" hidden>
+          <p data-i18n="workspace.unblock.homegw.lead">This computer becomes their way to the internet. The router stays as it was.</p>
+          <fieldset class="ob-choices">
+            <legend class="ob-sr" data-i18n="workspace.unblock.homegw.card">Any TV or console through this computer</legend>
+            <label><input type="radio" name="ob-homegw-mode" value="everything"><span><b data-i18n="workspace.unblock.homegw.all">Everything: games, voice, video and sites</b><small data-i18n="workspace.unblock.homegw.allHint">Together with the VPN for the whole computer, with the same rules for sites.</small></span></label>
+            <label><input type="radio" name="ob-homegw-mode" value="web"><span><b data-i18n="workspace.unblock.homegw.web">Only sites and video</b><small data-i18n="workspace.unblock.homegw.webHint">Through your own server, while the VPN for the whole computer is off. Online games and voice do not work.</small></span></label>
+          </fieldset>
+          <label id="ob-homegw-server-box" hidden><span data-i18n="workspace.unblock.homegw.server">Your own server</span><select id="ob-homegw-server"></select></label>
+          <fieldset class="ob-choices">
+            <legend data-i18n="workspace.unblock.homegw.who">What to connect</legend>
+            <div id="ob-homegw-found"></div>
+            <button type="button" class="button light" id="ob-homegw-find" data-i18n="workspace.unblock.homegw.find">Find devices at home</button>
+          </fieldset>
+          <label><span data-i18n="workspace.unblock.homegw.address">Or its address from its network settings</span><input id="ob-homegw-address" type="text" dir="ltr" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="192.168.1.60"></label>
+          <div class="ob-risk" id="ob-homegw-issues" role="alert" hidden>
+            <div id="ob-homegw-why"></div>
+            <label class="check-label" id="ob-homegw-ipv6-box" hidden><input type="checkbox" id="ob-homegw-ipv6" autocomplete="off"><span data-i18n="workspace.unblock.homegw.ipv6Off">IPv6 is off on the device itself</span></label>
+            <label class="check-label" id="ob-homegw-agree-box" hidden><input type="checkbox" id="ob-homegw-agree" autocomplete="off"><span data-i18n="workspace.unblock.homegw.agree">I understand, connect it</span></label>
+          </div>
+          <div class="ob-actions">
+            <button type="button" class="button primary" id="ob-homegw-start" data-i18n="workspace.unblock.homegw.start">Connect</button>
+            <button type="button" class="button light" id="ob-homegw-vpn" hidden data-i18n="workspace.unblock.homegw.vpn">Turn on the VPN for the whole computer</button>
+            <button type="button" class="button light" id="ob-homegw-add" hidden data-i18n="workspace.unblock.homegw.add">Add a server</button>
+          </div>
+        </div>
+        <div class="ob-homegw-part" id="ob-homegw-on" hidden>
+          <p class="ob-homegw-state" id="ob-homegw-state" role="status"></p>
+          <p data-i18n="workspace.unblock.homegw.enter">On the device open the network settings, choose to set the IP address by hand, and enter:</p>
+          <dl class="ob-digits" id="ob-homegw-numbers">
+            <div><dt data-i18n="workspace.unblock.homegw.numAddress">IP address</dt><dd id="ob-homegw-n-address" dir="ltr" translate="no"></dd></div>
+            <div><dt data-i18n="workspace.unblock.homegw.numMask">Subnet mask</dt><dd id="ob-homegw-n-mask" dir="ltr" translate="no"></dd></div>
+            <div><dt data-i18n="workspace.unblock.homegw.numGateway">Gateway</dt><dd id="ob-homegw-n-gateway" dir="ltr" translate="no"></dd></div>
+            <div><dt data-i18n="workspace.unblock.homegw.numDns">DNS</dt><dd id="ob-homegw-n-dns" dir="ltr" translate="no"></dd></div>
+          </dl>
+          <p class="hint" id="ob-homegw-firewall" hidden data-i18n="workspace.unblock.homegw.firewall">Nobody comes? If this computer has asked about incoming connections, allow them.</p>
+          <p class="hint" data-i18n="workspace.unblock.homegw.lasts">While this computer sleeps, is off or has no Proxy Workbench running, the device has no internet.</p>
+          <div class="ob-actions"><button type="button" class="button light" id="ob-homegw-stop" data-i18n="workspace.unblock.homegw.stop">Put everything back</button></div>
+        </div>
+        <p id="ob-homegw-after" role="status" hidden data-i18n="workspace.unblock.homegw.after">This computer is as before. Now set the IP address and DNS on the device back to automatic, or it stays without internet.</p>
+        <p id="ob-homegw-linux" hidden data-i18n="workspace.unblock.homegw.linux">On Linux a separate home gateway does this, for one device or the whole home.</p>
+        <div id="ob-homegw-message" role="status"></div>
+        <a class="ob-link" id="ob-homegw-guide" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.homegw.guide">Step by step for PlayStation, Xbox and TVs</a>
       </div>
-      <div class="ob-actions">
-        <button type="button" class="button light" id="ob-homegw-restore" data-i18n="workspace.unblock.homegw.restore">Put everything back</button>
-      </div>
     </div>
-
-    <div class="ob-step ob-homegw-tv-note" id="ob-homegw-tv-note" role="status" hidden>
-      <p data-i18n="workspace.unblock.homegw.tvNote">Everything on this computer is back as before. On the TV or console, switch IP and DNS back to Automatic so it keeps using the internet.</p>
-    </div>
-
-    <p id="ob-homegw-message" class="hint" role="status"></p>
-  </div>
-</template>
-
-<template id="ob-nearby-printer-template">
-  <div class="ob-printer-hint" id="ob-nearby-printer-hint" role="status" hidden>
-    <span data-i18n="workspace.unblock.nearby.printerHint">This computer has a network printer, and the VPN currently blocks local access to it.</span>
-    <button type="button" class="button light compact" id="ob-nearby-printer-open" data-ob-open="nearby" data-i18n="workspace.unblock.nearby.printerOpen">Allow home printer</button>
-  </div>
-</template>
+    <!-- A kit from a USB stick: is it real, fresh and for these systems. The script of the same name puts it into its place on the page "Internet". -->
+    <div hidden data-ob-part="open-kit"></div>
+    <!-- Pause, the server from before and the icon next to the clock. The script of the same name puts it into its place on the page "Internet". -->
+    <div hidden data-ob-part="desk-controls"></div>
 
     <!-- Page: Scan Dashboard (Dense 1-Screen Dashboard) -->
     <section class="page active" id="page-scan">

@@ -6,7 +6,7 @@ import struct
 import unittest
 from unittest import mock
 
-from proxy_workbench.unblock.connection import elevated, elevated_host, elevated_linux, elevated_windows, nearby
+from proxy_workbench.unblock.connection import elevated, elevated_host, elevated_linux, elevated_windows, home_printer, nearby
 from proxy_workbench.unblock.nodes import profile
 from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.servers import portmap
@@ -268,6 +268,7 @@ class Actions(base.Case):
         super().setUp()
         self.link = self.enterContext(mock.patch.object(nearby, '_link', return_value=LINK))
         self.search = self.enterContext(mock.patch.object(nearby, 'discover', return_value=dict(reason='quiet')))
+        self.printers = self.enterContext(mock.patch.object(home_printer, 'ways', return_value=frozenset()))
 
     def connect(self, *names, **options):
         view = super().connect(*names, **options)
@@ -315,6 +316,29 @@ class Actions(base.Case):
         self.assertEqual(session.loaded, before)
         self.assertFalse(session.held)
         self.assertEqual(self.sessions, [session])
+
+    def test_a_printer_is_named_only_while_our_rules_keep_it_away(self):
+        def said():
+            return self.ok('nearby.status')['printer']
+
+        self.printers.return_value = frozenset({'name'})
+        self.assertEqual(said(), '')
+        self.connect(device=True)
+        self.assertEqual(said(), 'search')
+        self.printers.return_value = frozenset({'address'})     # Reached by its number in the usual mode.
+        self.assertEqual(said(), '')
+        self.printers.return_value = frozenset({'name'})
+        self.change('home', confirm=self.check()['confirm'])
+        self.assertEqual(said(), '')
+        self.change('closed')
+        self.assertEqual(said(), 'closed')
+        self.printers.return_value = frozenset({'address'})
+        self.assertEqual(said(), 'closed')
+        self.printers.return_value = frozenset()
+        self.assertEqual(said(), '')
+        self.printers.return_value = frozenset({'name', 'address'})
+        with mock.patch.object(nearby, '_protected', return_value=True):        # Nobody is led out of a protection.
+            self.assertEqual(said(), '')
 
     def test_closed_even_after_restart_no_discovery_no_silent_open(self):
         self.service.private.set(options={'unknown_old_setting': True, 'kill_switch': False})
@@ -409,46 +433,3 @@ class Actions(base.Case):
         self.change('closed')
         self.assertEqual(self.during(lambda job: nearby.change(self.service, 'normal', True, None), holding=True), 'offline')
         self.assertEqual(self.ok('nearby.status')['mode'], 'closed')
-
-    def test_printer_hint_and_status_payload(self):
-        self.assertTrue(nearby.has_network_printer(uri_reader=lambda: ['ipp://192.168.1.44:631/ipp/print']))
-        self.assertFalse(nearby.has_network_printer(uri_reader=lambda: ['ipp://127.0.0.1:631/printers/pdf']))
-        self.assertFalse(nearby.has_network_printer(uri_reader=lambda: ['usb://HP/LaserJet']))
-        self.connect(device=True)
-        with mock.patch.object(nearby, '_printer_uris', return_value=['ipp://192.168.1.44:631/ipp/print']):
-            st = self.ok('nearby.status')
-            self.assertTrue(st['printer_hint']['show'])
-            self.assertEqual(st['mode'], 'normal')
-            confirm = self.check()['confirm']
-            self.change('home', confirm=confirm)
-            st_home = self.ok('nearby.status')
-            self.assertFalse(st_home['printer_hint']['show'])
-        with mock.patch.object(nearby, '_printer_uris', return_value=[]):
-            self.change('closed')
-            self.assertFalse(self.ok('nearby.status')['printer_hint']['show'])
-
-        # Explicit user refusal (`closed`) must keep the printer hint hidden.
-        with mock.patch.object(nearby, '_printer_uris', return_value=['ipp://192.168.1.44:631/ipp/print']):
-            self.change('closed')
-            self.assertFalse(self.ok('nearby.status')['printer_hint']['show'])
-            # Missing active card must keep the hint hidden.
-            old_card = self.service.connection._card
-            self.change('normal')
-            self.service.connection._card = None
-            try:
-                self.assertFalse(self.ok('nearby.status')['printer_hint']['show'])
-            finally:
-                self.service.connection._card = old_card
-
-    def test_qu_bit_multilabel_ptr_and_ssdp_tokens(self):
-        q = nearby._question((b'_ipp', b'_tcp', b'local'), 1)
-        self.assertEqual(struct.unpack_from('!HH', q, len(q) - 4), (12, 0x8001))
-        name = b'\x04_ipp\x04_tcp\x05local\x00'
-        target = b'\x04room\x07printer' + name
-        pkt = struct.pack('!6H', 0, 0x8400, 1, 1, 0, 0) + name + struct.pack('!HH', 12, 1) + name + struct.pack('!HHIH', 12, 1, 60, len(target)) + target
-        self.assertEqual(nearby._mdns(pkt), {'printer'})
-        for st, want in ((b'urn:schemas-upnp-org:service:PrintBasic:1', {'printer'}),
-                         (b'urn:airplay:1', {'airplay'}),
-                         (b'urn:homekit:bridge:1', {'home'})):
-            data = b'HTTP/1.1 200 OK \r\nST: ' + st + b'\r\nUSN: uuid:abc\r\n\r\n'
-            self.assertEqual(nearby._ssdp(data), want)

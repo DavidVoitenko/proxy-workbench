@@ -1,0 +1,707 @@
+"""The lasting helper: the whole computer through the VPN without a question at every start.
+
+It replaces only the question of `elevated`. After an explicit yes and one last question of the system a copy of this
+program lies in a folder of the administrator, and the system itself starts it when the account that agreed connects:
+launchd on macOS, systemd on Linux, the service manager on Windows. Every start is one conversation and mostly one
+session, the same `elevated_host.converse` as after a question. Between two sessions nothing of it runs.
+
+Who may speak is told by the kernel: the socket or pipe admits one account, and its number is compared again. A text or
+a token opens nothing. What may be said is a word out of three, then the requests of `elevated_host`. None of them has a
+path, a command or a free text. Installing and renewing are no words of the helper: they always need the question.
+
+The border is the account. A program of the same person can start the VPN too, as the person can. It can do nothing else
+with it, and the window says so.
+
+Standard library only, see `elevated_host`.
+"""
+from __future__ import annotations
+
+from contextlib import suppress
+import hashlib
+import json
+import os
+from pathlib import Path
+import plistlib
+import re
+import secrets
+import shutil
+import socket
+import stat
+import subprocess
+import sys
+import time
+
+from proxy_workbench.base.branding import PRODUCT_VERSION
+from . import elevated_host as host
+from ..nodes import profile
+from ..nodes.model import UnblockError
+
+
+NAME, LABEL = 'proxy-workbench-helper', 'org.proxyworkbench.helper'
+RECORD, TEMP = 'helper.json', 'temp'
+#: The first words of `--wireguard-guard device`. The first is said by the system, the others after a question of it.
+START, STAY, LEAVE, CHECK = 'helper', 'stay', 'leave', 'check'
+WORDS = (START, STAY, LEAVE, CHECK)
+#: What the account may ask for.
+SESSION, LOOK = 'session', 'look'
+#: Seconds for the first words, for a program that starts, and for copying it.
+HELLO, WAKE, COPY = 10.0, 45.0, 180.0
+_MOST_FILES, _MOST_BYTES = 50_000, 2 << 30
+#: What a copy of the package from a checkout or from pipx does not need.
+_NOT_COPIED = frozenset(('ui', 'core', '__pycache__'))
+_STARTER = b'''import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from proxy_workbench.unblock.connection.elevated_host import run
+run(sys.argv[1:])
+'''
+
+
+def contract():
+    """What both sides have to agree about: the requests, the settings of a connection and of a server, and the cores."""
+    agreed = [host.PROTOCOL, list(host.PARTS), sorted(host.pins()), sorted(profile.Options.__dataclass_fields__),
+              sorted(host.limits.OPTIONS)]
+    return hashlib.sha256(json.dumps(agreed).encode()).hexdigest()
+
+
+def _record(owner):
+    return json.dumps(dict(owner=owner, version=PRODUCT_VERSION, contract=contract())).encode()
+
+
+def _read_record(raw):
+    """The three facts, or None for anything unexpected."""
+    try:
+        found = json.loads(raw)
+    except (ValueError, RecursionError):
+        return None
+    if type(found) is not dict or found.keys() != {'owner', 'version', 'contract'} or not all(
+            type(value) is str and len(value) <= 200 for value in found.values()):
+        return None
+    return found
+
+
+def closed(path, root=0):
+    """Whether only the administrator can change this file or folder, its name and everything above it.
+
+    The bits of the group count for every group: on Linux an access list for one more account shows there and nowhere else.
+    """
+    path = Path(os.path.realpath(path))
+    for place in (path, *path.parents):
+        info = os.lstat(place)
+        if info.st_uid not in (0, root) or info.st_mode & 0o022 or stat.S_ISLNK(info.st_mode):
+            return False
+    return True
+
+
+def _copy(source, target):
+    """A copy that belongs to this process alone. Links may only lead to places inside the tree."""
+    top, count, size = os.path.realpath(source), 0, 0
+
+    def one(here, there):
+        nonlocal count, size
+        info = os.lstat(here)
+        count += 1
+        if count > _MOST_FILES:
+            raise UnblockError('helper_copy_failed', 'too many files')
+        if stat.S_ISDIR(info.st_mode):
+            os.mkdir(there, 0o700)
+            for name in sorted(os.listdir(here)):
+                if name != '__pycache__':
+                    one(os.path.join(here, name), os.path.join(there, name))
+            os.chmod(there, 0o755)
+        elif stat.S_ISLNK(info.st_mode):
+            way = os.readlink(here)
+            goal = os.path.normpath(os.path.join(os.path.realpath(os.path.dirname(here)), way))
+            if os.path.isabs(way) or not goal.startswith(top + os.sep):
+                raise UnblockError('helper_copy_failed', 'a link that leads away')
+            os.symlink(way, there)
+        elif stat.S_ISREG(info.st_mode):
+            size += info.st_size
+            if size > _MOST_BYTES:
+                raise UnblockError('helper_copy_failed', 'too large')
+            _copy_file(here, there, 0o755 if info.st_mode & 0o111 else 0o644)
+        else:
+            raise UnblockError('helper_copy_failed', 'neither a file nor a folder')
+
+    one(top, str(target))
+
+
+def _copy_file(here, there, mode):
+    follow, binary = getattr(os, 'O_NOFOLLOW', 0), getattr(os, 'O_BINARY', 0)
+    with (os.fdopen(os.open(here, os.O_RDONLY | follow | binary), 'rb') as source,
+          os.fdopen(os.open(there, os.O_WRONLY | os.O_CREAT | os.O_EXCL | follow | binary, 0o600), 'wb') as target):
+        shutil.copyfileobj(source, target, 1 << 20)
+        target.flush()
+        os.fsync(target.fileno())
+    os.chmod(there, mode)
+
+
+def _write(path, data, mode=0o644):
+    """A new file under a name of its own, then in one step under the right one."""
+    fresh = path.with_name(f'.{path.name}-{secrets.token_hex(8)}')
+    with os.fdopen(os.open(fresh, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'wb') as stream:
+        stream.write(data)
+    os.chmod(fresh, mode)
+    os.replace(fresh, path)
+
+
+def _library():
+    """The folders with the library of Python. In a virtual environment, as of pipx, the usual answer would be a folder of
+    the person that holds no library at all."""
+    import sysconfig
+    own = dict(base=sys.base_prefix, platbase=sys.base_exec_prefix)
+    return {os.path.realpath(sysconfig.get_path(name, vars=own)) for name in ('stdlib', 'platstdlib')}
+
+
+def _system_python():
+    """The Python of a Linux system, when nobody but the administrator can change it or one file of its library.
+
+    pyenv, Homebrew, conda and the ready Pythons of build machines belong to the person: with one of them any program of
+    this account could write itself into the administrator's part.
+    """
+    program = os.path.realpath(sys.executable)
+    try:
+        if not re.fullmatch(r'/[\w./+-]{1,200}', program, re.A) or not closed(program):
+            return None
+        for folder in _library():
+            if not closed(folder):
+                return None
+            for here, folders, names in os.walk(folder):
+                folders[:] = [name for name in folders if name not in ('site-packages', 'dist-packages', 'test')]
+                for name in (*folders, *names):
+                    path = os.path.join(here, name)
+                    info = os.lstat(path)
+                    if info.st_uid or info.st_mode & 0o022 and not stat.S_ISLNK(info.st_mode):
+                        return None
+    except (OSError, TypeError):
+        return None
+    return program
+
+
+# -- where it lies ---------------------------------------------------------
+
+class Place:
+    """The steps that are the same on every system: a new copy is made and tried beside the old one."""
+
+    folder, stopping = None, False
+
+    def install(self, owner):
+        """Only when the new one starts does the old one go, and a failure leaves nothing half done."""
+        if self.exists() and not self.idle():
+            raise UnblockError('device_busy')       # Its own session runs from the files that would be replaced.
+        parent = self._parent()
+        fresh = parent / f'.{self.folder.name}-{secrets.token_hex(8)}'
+        self._closed_folder(fresh)
+        try:
+            words = self.fill(fresh)
+            os.mkdir(fresh / TEMP, 0o700)
+            _write(fresh / RECORD, _record(owner))
+            os.chmod(fresh, 0o755)
+            self._tidy(fresh)
+            self._try([word.replace(str(self.folder), str(fresh)) for word in words], fresh)
+            self.remove(keep=fresh)
+            self._rename(fresh)
+        except BaseException:
+            self._delete(fresh)
+            raise
+        try:
+            self._tidy(self.folder)
+            self.register(owner, words)
+        except BaseException:
+            with suppress(Exception):
+                self.remove()
+            raise
+
+    def _rename(self, fresh):
+        os.rename(fresh, self.folder)
+
+    def _delete(self, folder):
+        shutil.rmtree(folder, ignore_errors=True)
+
+    def _leftovers(self, keep=None):
+        """Of an attempt that was killed."""
+        for rest in self.folder.parent.glob(f'.{self.folder.name}-*'):
+            if rest != keep:
+                self._delete(rest)
+
+    def _tidy(self, folder):
+        """What this system attaches to files besides their owner and mode."""
+
+    def _variables(self, folder):
+        """The whole environment of the helper. Nothing of the person is in it."""
+        raise NotImplementedError
+
+    def _try(self, words, fresh):
+        """The copy has to start as the system will start it."""
+        try:
+            done = subprocess.run([*words, CHECK], cwd=self.folder.anchor, timeout=120, stdin=subprocess.DEVNULL,
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=self._variables(fresh))
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise UnblockError('helper_does_not_start', type(exc).__name__) from None
+        if done.returncode:
+            raise UnblockError('helper_does_not_start', f'exit {done.returncode}')
+
+    def _sweep_temp(self):
+        """A packed program unpacks itself here. What a killed one has left is taken away by the next."""
+        own = os.path.realpath(sys._MEIPASS) if hasattr(sys, '_MEIPASS') else None
+        with suppress(OSError, UnblockError):
+            for item in (self.folder / TEMP).iterdir() if self.idle() else ():
+                if os.path.realpath(item) != own and time.time() - os.lstat(item).st_mtime > 120:
+                    shutil.rmtree(item, ignore_errors=True)
+
+
+class Unix(Place):
+    """The common part of macOS and Linux: one closed folder, one socket for one account, one process per connection."""
+
+    root, places = 0, ()
+
+    # What everybody may see.
+
+    def record(self):
+        """What the helper on this computer says about itself, or None. Only a file of the administrator counts."""
+        try:
+            descriptor = os.open(self.folder / RECORD, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(descriptor, 'rb') as stream:
+                info = os.fstat(descriptor)
+                if not stat.S_ISREG(info.st_mode) or info.st_uid != self.root or info.st_mode & 0o022:
+                    return None
+                return _read_record(stream.read(4096))
+        except OSError:
+            return None
+
+    def user(self):
+        return str(os.getuid())
+
+    def exists(self):
+        return any(os.path.lexists(path) for path in (self.folder, *self.places))
+
+    def listening(self):
+        """Whether the system holds the socket of the helper."""
+        return os.path.lexists(self.socket)
+
+    def registered(self):
+        return all(os.path.lexists(path) for path in self.places) and self.listening()
+
+    def knock(self, _seconds=WAKE):
+        """A connection to the helper. The system answers it, so the other end has to be the administrator."""
+        sock = socket.socket(socket.AF_UNIX)
+        try:
+            sock.settimeout(5)
+            sock.connect(str(self.socket))
+            if host.peer(sock) != self.root:
+                raise UnblockError('helper_silent', 'another listener')
+        except OSError as exc:
+            sock.close()
+            raise UnblockError('helper_silent', type(exc).__name__) from None
+        except BaseException:
+            sock.close()
+            raise
+        return host.unix_channel(sock, host.MAX_ANSWER)
+
+    # What only the administrator does.
+
+    def _parent(self):
+        """The folder around ours. Nothing is put below a place that somebody else can change."""
+        parent = self.folder.parent
+        with suppress(FileExistsError):
+            os.mkdir(parent)
+            os.chmod(parent, 0o755)                 # This process makes everything for itself alone.
+        if not parent.is_dir() or not closed(parent, self.root):
+            raise UnblockError('helper_folder_unavailable')
+        return parent
+
+    @staticmethod
+    def _closed_folder(path):
+        os.mkdir(path, 0o700)
+
+    @staticmethod
+    def _folder(path):
+        """Everybody may look what runs here with rights. Only the administrator may change it."""
+        os.mkdir(path)
+        os.chmod(path, 0o755)
+
+    def _variables(self, folder):
+        return dict(PATH=host.PATH, LC_ALL='C', TMPDIR=str(folder / TEMP))
+
+    @staticmethod
+    def session_folder():
+        return host.Posix()._place()
+
+    def idle(self):
+        """Whether no session uses the administrator's folder of `elevated_host` at this moment."""
+        import fcntl
+        try:
+            descriptor = os.open(self.session_folder(), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        except FileNotFoundError:
+            return True
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except BlockingIOError:
+            return False
+        finally:
+            os.close(descriptor)
+
+    def remove(self, keep=None):
+        """Take it away and look again. The last step may end this very process, when the helper itself does it."""
+        if not self.idle():
+            raise UnblockError('device_busy')
+        self._delete(self.folder)
+        self._leftovers(keep)
+        self.unregister()
+        if self.exists() or self.listening():
+            raise UnblockError('helper_left')
+
+    # The conversation.
+
+    def sound(self):
+        """Whether this copy still belongs to the administrator alone."""
+        try:
+            return closed(self.folder, self.root) and all(
+                info.st_uid == self.root and not info.st_mode & 0o022
+                for info in (os.lstat(self.folder / name) for name in os.listdir(self.folder)))
+        except OSError:
+            return False
+
+    def serve(self, talk):
+        """The system hands the connection over as the first of the open files."""
+        return talk(host.Posix())
+
+    def arrived(self, session, owner):
+        sock = socket.socket(fileno=os.dup(0))
+        if sock.family != socket.AF_UNIX or host.peer(sock) != int(owner):
+            raise UnblockError('not_allowed')
+        session.prepare(owner)                      # Also closes the other copies of the connection.
+        self._sweep_temp()
+        return host.unix_channel(sock, host.MAX_REQUEST)
+
+    def same(self, _channel, _owner):
+        """The kernel has already named the account of this very connection."""
+        return True
+
+
+class Mac(Unix):
+    folder = Path('/Library/PrivilegedHelperTools') / LABEL
+    plist = Path('/Library/LaunchDaemons') / f'{LABEL}.plist'
+    socket = Path('/private/var/run') / f'{LABEL}.sock'
+    places = (plist,)
+    _TOOL = '/bin/launchctl'
+
+    def problem(self):
+        if not getattr(sys, 'frozen', False) or self._bundle() is None:
+            return 'helper_needs_app'
+        return None
+
+    @staticmethod
+    def _bundle():
+        parents = Path(os.path.realpath(sys.executable)).parents
+        return parents[2] if len(parents) > 2 and parents[2].suffix == '.app' else None
+
+    def fill(self, fresh):
+        bundle = self._bundle()
+        if bundle is None:
+            raise UnblockError('helper_needs_app')
+        program = Path(os.path.realpath(sys.executable)).relative_to(bundle)
+        _copy(bundle, fresh / 'Helper.app')
+        return [str(self.folder / 'Helper.app' / program), '--wireguard-guard', 'device']
+
+    def _tidy(self, folder):
+        host._run(['/bin/chmod', '-RN', str(folder)])       # An inherited access list would not show in the mode.
+
+    def settings(self, owner, words):
+        """launchd listens itself and starts one process for each connection. Nothing runs at the start of the computer."""
+        return plistlib.dumps(dict(
+            Label=LABEL, ProgramArguments=[*words, START], AssociatedBundleIdentifiers='org.proxyworkbench.app',
+            Sockets=dict(Listener=dict(SockPathName=str(self.socket), SockPathOwner=int(owner), SockPathMode=0o600)),
+            inetdCompatibility=dict(Wait=False), RunAtLoad=False, Umask=0o077, WorkingDirectory='/',
+            EnvironmentVariables=self._variables(self.folder),
+            # The second process of a session cleans up after a kill of the first one. launchd would end it as well.
+            AbandonProcessGroup=True, ExitTimeOut=30, ProcessType='Interactive',
+            HardResourceLimits=dict(Core=0), SoftResourceLimits=dict(Core=0)))
+
+    def register(self, owner, words):
+        if not closed(self.plist.parent, self.root):
+            raise UnblockError('helper_folder_unavailable')
+        _write(self.plist, self.settings(owner, words))
+        host._run([self._TOOL, 'enable', f'system/{LABEL}'])
+        for _ in range(20):                         # An old one may need a moment to disappear.
+            status, text = host._run([self._TOOL, 'bootstrap', 'system', str(self.plist)])
+            if not status:
+                return
+            time.sleep(.5)
+        raise UnblockError('helper_not_registered', f'launchctl {status}')
+
+    def unregister(self):
+        for path in (self.plist, self.socket):
+            path.unlink(missing_ok=True)
+        with suppress(OSError):                     # A new Mac has no such folder. It goes only when it is empty.
+            self.folder.parent.rmdir()
+        host._run([self._TOOL, 'bootout', f'system/{LABEL}'])
+
+
+class Linux(Unix):
+    folder = Path('/opt') / NAME
+    units = Path('/etc/systemd/system')
+    socket = Path('/run') / f'{NAME}.sock'
+    places = (units / f'{NAME}.socket', units / f'{NAME}@.service')
+    _TOOLS = ('/usr/bin', '/bin', '/usr/sbin', '/sbin')
+
+    @classmethod
+    def _tool(cls, name):
+        return next((path for folder in cls._TOOLS if os.access(path := f'{folder}/{name}', os.X_OK)), None)
+
+    def problem(self):
+        # NixOS and others build this folder themselves, and a file of ours would vanish or could not be written.
+        if not Path('/run/systemd/system').is_dir() or self.units.is_symlink() or not self.units.is_dir() or not self._tool(
+                'systemctl'):
+            return 'helper_needs_systemd'
+        if not getattr(sys, 'frozen', False) and _system_python() is None:
+            return 'helper_needs_app'
+        return None
+
+    def fill(self, fresh):
+        if getattr(sys, 'frozen', False):
+            self._folder(fresh / 'bin')
+            _copy_file(os.path.realpath(sys.executable), fresh / 'bin' / 'proxy-workbench', 0o755)
+            return [str(self.folder / 'bin' / 'proxy-workbench'), '--wireguard-guard', 'device']
+        python = _system_python()
+        if python is None:
+            raise UnblockError('helper_needs_app')
+        package = Path(__file__).resolve().parents[2]
+        self._folder(fresh / 'lib')
+        self._folder(fresh / 'lib' / package.name)
+        for item in sorted(package.iterdir()):
+            if item.name not in _NOT_COPIED:
+                _copy(item, fresh / 'lib' / package.name / item.name)
+        _write(fresh / 'lib' / 'start.py', _STARTER)
+        return [python, '-I', '-S', '-B', str(self.folder / 'lib' / 'start.py')]
+
+    def _tidy(self, folder):
+        if tool := self._tool('restorecon'):        # SELinux: a program below /opt/.../bin may be started by the system.
+            host._run([tool, '-RF', str(folder)])
+
+    def settings(self, owner, words):
+        """systemd listens itself and starts one process for each connection: `(socket, service)`."""
+        if any(not re.fullmatch(r'[\w./+-]{1,200}', word, re.A) for word in words):
+            raise UnblockError('helper_needs_app')
+        about = 'Description=Proxy Workbench: the VPN for the whole computer without a question each time'
+        door = ('[Unit]', about, '', '[Socket]', f'ListenStream={self.socket}', f'SocketUser={int(owner)}',
+                'SocketMode=0600', 'Accept=yes', 'MaxConnections=4', 'RemoveOnStop=yes', '', '[Install]',
+                'WantedBy=sockets.target', '')
+        # Only the first process is ended by systemd: it brings the network back, and its second process does the same after a kill.
+        # Without a slice of its own, which systemd would keep after the helper is gone.
+        work = ('[Unit]', about, 'CollectMode=inactive-or-failed', '', '[Service]', 'Slice=system.slice', f'ExecStart={" ".join((*words, START))}',
+                'StandardInput=socket', 'StandardOutput=null', 'StandardError=null', 'KillMode=process',
+                'TimeoutStopSec=30', 'LimitCORE=0', 'UMask=0077', 'WorkingDirectory=/',
+                'Environment=' + ' '.join(f'{name}={value}' for name, value in self._variables(self.folder).items()),
+                'ProtectHome=yes', 'RestrictSUIDSGID=yes', 'LockPersonality=yes', 'RestrictRealtime=yes', '')
+        return '\n'.join(door).encode(), '\n'.join(work).encode()
+
+    def _systemctl(self, *words):
+        return host._run([self._tool('systemctl') or '/usr/bin/systemctl', '--no-ask-password', *words])[0]
+
+    def register(self, owner, words):
+        if not closed(self.units, self.root):
+            raise UnblockError('helper_folder_unavailable')
+        for path, text in zip(self.places, self.settings(owner, words)):
+            _write(path, text)
+            self._tidy(path)
+        self._systemctl('daemon-reload')
+        if status := self._systemctl('enable', '--now', f'{NAME}.socket'):
+            raise UnblockError('helper_not_registered', f'systemctl {status}')
+
+    def unregister(self):
+        self._systemctl('stop', f'{NAME}.socket')       # It may still listen when its file has disappeared.
+        self._systemctl('disable', f'{NAME}.socket')
+        for path in (*self.places, self.units / 'sockets.target.wants' / f'{NAME}.socket', self.socket):
+            path.unlink(missing_ok=True)
+        self._systemctl('daemon-reload')
+        self._systemctl('reset-failed', f'{NAME}.socket')
+
+
+def place():
+    """The helper of this system."""
+    if sys.platform == 'win32':
+        from .elevated_helper_windows import Windows
+        return Windows()
+    return Mac() if sys.platform == 'darwin' else Linux()
+
+
+# -- what the application asks ---------------------------------------------
+
+def state():
+    """What this computer has, without a question and without starting anything.
+
+    `absent`; `ready`; `old`, of another version, and `works` tells whether it understands this one; `other`, allowed by
+    another account; `broken`, when parts of it are missing.
+    """
+    here = place()
+    if not here.exists():
+        return dict(state='absent', works=False)
+    found = here.record()
+    if found is None:
+        return dict(state='broken', works=False)
+    if found['owner'] != here.user():
+        return dict(state='other', works=False)
+    if not here.registered():
+        return dict(state='broken', works=False)
+    works = found['contract'] == contract()
+    return dict(state='ready' if works and found['version'] == PRODUCT_VERSION else 'old', works=works)
+
+
+def problem():
+    """Why the helper cannot be offered here, as a code, or None."""
+    from . import elevated
+    if (found := elevated.available()) is None or found['how'] == 'direct':
+        return 'helper_not_needed'
+    return place().problem()
+
+
+def call(word, seconds=WAKE):
+    """Start the helper by speaking to it. Returns the channel after the first word, before the first answer."""
+    channel = place().knock(seconds)
+    try:
+        channel.send(dict(helper=host.PROTOCOL, do=word))
+    except EOFError:
+        channel.close()
+        raise UnblockError('helper_silent', 'greeting') from None
+    return channel
+
+
+def heard(channel, word, seconds, silent='helper_silent'):
+    """The answer with this word, or a refusal as an error."""
+    try:
+        answer = channel.receive(seconds)
+    except (EOFError, TimeoutError, ValueError, RecursionError) as exc:
+        raise UnblockError(silent, type(exc).__name__) from None
+    if type(answer) is not dict or answer.get(word) != host.PROTOCOL:
+        answer = answer if type(answer) is dict else {}
+        code = answer.get('fatal')
+        raise UnblockError(code if type(code) is str and re.fullmatch('[a-z_]{1,64}', code) else silent, answer.get('detail'))
+    return answer
+
+
+def answers(seconds=WAKE):
+    """Whether the helper really starts and answers this account."""
+    try:
+        channel = call(LOOK, seconds)
+    except UnblockError:
+        return False
+    try:
+        return heard(channel, 'open', seconds).get('contract') == contract()
+    except UnblockError:
+        return False
+    finally:
+        channel.close()
+
+
+def allow(cancelled=lambda: False, ask=None):
+    """Install or renew it. The system asks the person, and nothing has changed until then."""
+    from . import elevated
+    if code := problem():
+        raise UnblockError(code)
+    elevated.errand(STAY, cancelled, ask)
+    if not answers():
+        raise UnblockError('helper_silent')
+
+
+def forget(cancelled=lambda: False, ask=None):
+    """Take it away. The account that has agreed needs no question for that: it only gives rights back."""
+    from . import elevated
+    if (found := state())['state'] == 'absent':
+        return
+    if found['state'] in ('ready', 'old'):
+        try:
+            channel = call(LEAVE)
+            try:
+                heard(channel, 'done', COPY)
+            finally:
+                channel.close()
+        except UnblockError as exc:
+            if exc.code == 'device_busy':
+                raise
+        end = time.monotonic() + 20                 # On macOS and Windows the last step ends the process that answers.
+        while time.monotonic() < end:
+            if state()['state'] == 'absent':
+                return
+            time.sleep(.2)
+    elevated.errand(LEAVE, cancelled, ask)
+    if state()['state'] != 'absent':
+        raise UnblockError('helper_left')
+
+
+# -- the administrator's process -------------------------------------------
+
+def _change(word, argv, session, here):
+    """Install or remove it for the application that has asked, after the question of the system."""
+    met = host.meet(argv, session)
+    if type(met) is int:
+        return met
+    code = 0
+    try:
+        met.send(dict(open=host.PROTOCOL))
+        if word == STAY:
+            here.install(argv[2])
+        else:
+            here.remove()
+        met.send(dict(done=host.PROTOCOL))
+    except UnblockError as exc:
+        code = 4
+        with suppress(EOFError):
+            met.send(dict(fatal=exc.code, detail=exc.detail if type(exc.detail) is str else None))
+    except Exception as exc:
+        code = 4
+        with suppress(EOFError):
+            met.send(dict(fatal='helper_failed', detail=host._place_of(exc)))
+    finally:
+        met.end()
+    return code
+
+
+def _talk(session, here):
+    """One conversation with the account that agreed."""
+    found = here.record()
+    if found is None or not here.sound():
+        return 3
+    try:
+        channel = here.arrived(session, found['owner'])
+        first = channel.receive(HELLO)
+        if (type(first) is not dict or first.keys() != {'helper', 'do'} or first['helper'] != host.PROTOCOL
+                or first['do'] not in (SESSION, LOOK, LEAVE) or not here.same(channel, found['owner'])):
+            return 3
+    except (EOFError, TimeoutError, ValueError, RecursionError):
+        return 6
+    except UnblockError:
+        return 3
+    if first['do'] == SESSION:
+        return host.converse(session, channel)
+    try:
+        if first['do'] == LEAVE:
+            here.remove()
+            channel.send(dict(done=host.PROTOCOL))
+        else:
+            channel.send(dict(open=host.PROTOCOL, contract=contract()))
+    except UnblockError as exc:
+        with suppress(EOFError):
+            channel.send(dict(fatal=exc.code))
+        return 4
+    except EOFError:
+        return 6
+    finally:
+        channel.end()
+    return 0
+
+
+def main(argv, session=None, here=None):
+    """`helper` from the system, `stay` or `leave` with the words of `elevated_host.main`, `check` after copying."""
+    here, (word, *rest) = here or place(), argv
+    if word in (STAY, LEAVE):
+        return _change(word, rest, session or host._host(), here)
+    if rest:
+        return 2
+    if word == CHECK:                               # Everything that a session needs is there.
+        contract()
+        if sys.platform == 'linux':
+            from . import elevated_linux, nearby     # noqa: F401
+        host._parts()
+        return 0
+    return here.serve(lambda opened: _talk(session or opened, here))

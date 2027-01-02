@@ -2354,6 +2354,30 @@
   "guide_ok": true
  },
  {
+  "id": "vpn-48-stay",
+  "group": "Правила подключения",
+  "level": "simple",
+  "ru": "Подключать весь компьютер без вопроса каждый раз",
+  "en": "Connect the whole computer without a question each time",
+  "what_ru": "Разрешение системы даётся один раз. Дальше VPN для всех программ включается сам, в том числе после перезагрузки.",
+  "what_en": "The permission of the system is given once. Then the VPN for all programs turns on by itself, also after a restart.",
+  "where": "Интернет → Все способы и настройки → Больше не спрашивать → Разрешить",
+  "guide": "docs/start/whole-computer.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-48-stay-back",
+  "group": "Правила подключения",
+  "level": "simple",
+  "ru": "Забрать разрешение и снова отвечать каждый раз",
+  "en": "Take the permission back and be asked every time",
+  "what_ru": "Кнопка убирает помощника с компьютера. Кнопка «Убрать всё с этого компьютера» и удаление программы в Windows делают то же.",
+  "what_en": "A button removes the helper from the computer. “Remove everything from this computer” and uninstalling on Windows do the same.",
+  "where": "Интернет → Все способы и настройки → Вопросов больше нет → Снова спрашивать каждый раз",
+  "guide": "docs/start/whole-computer.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-apps-set",
   "group": "Правила подключения",
   "level": "expert",
@@ -5475,29 +5499,16 @@
   "guide_ok": true
  },
  {
-  "id": "vpn-48-home-gateway-ui",
+  "id": "vpn-48-tv-through-computer",
   "group": "Домашние устройства",
   "level": "simple",
-  "ru": "Настольный шлюз для телевизора или приставки без роутера",
-  "en": "Desktop gateway for a TV or console without a router",
-  "what_ru": "Карточка находит устройства в домашней сети, даёт выбрать свой сервер, показывает четыре крупных числа и строку «Последний раз через VPN», отказывает при занятых портах, чужом Wi-Fi или включённом IPv6 и возвращает настройки кнопкой. Настоящие телевизор и приставка не проверялись.",
-  "what_en": "The card finds devices on your home network, lets you choose your own server, shows four big numbers and “Last seen through the VPN”, refuses taken ports, foreign Wi-Fi or enabled IPv6, and restores settings with one button. No real TV or console was tried yet.",
-  "where": "Интернет → Все способы и настройки → Подключить телефон, телевизор, приставку или роутер → Телевизор и приставка → Телевизор или приставка через этот компьютер (без роутера)",
-  "where_en": "Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console → TV or console through this computer (no router)",
-  "guide": "docs/start/home-gateway.ru.md",
-  "guide_ok": true
- },
- {
-  "id": "vpn-48-printer-hint",
-  "group": "Домашние устройства",
-  "level": "simple",
-  "ru": "Подсказка о сетевом принтере при включённом VPN",
-  "en": "Hint for a network printer closed by the VPN",
-  "what_ru": "Если на компьютере настроен сетевой принтер и VPN для всего компьютера закрыл к нему доступ, на странице «Интернет» появляется одна строка с одной кнопкой для открытия домашнего доступа до конца подключения.",
-  "what_en": "When this computer has a configured network printer closed by whole-computer VPN, one hint line with one button appears on the Internet page to allow home access for this connection.",
-  "where": "Интернет → Открыть домашний принтер",
-  "where_en": "Internet → Allow home printer",
-  "guide": "docs/vpn/nearby-devices.ru.md",
+  "ru": "Любой телевизор или приставка через компьютер",
+  "en": "Any TV or console through the computer",
+  "what_ru": "Телевизор, PlayStation, Xbox или Switch выходят в интернет через VPN вашего Mac или Windows вместе с играми и голосом. Впишите на них четыре числа, роутер останется как был. Оборвётся VPN, закроется и интернет на устройстве.",
+  "what_en": "A TV, a PlayStation, an Xbox or a Switch goes online through the VPN of your Mac or Windows computer, games and voice included. Type four numbers into it, the router stays as it was. When the VPN breaks, the internet on the device closes too.",
+  "where": "Интернет → Все способы и настройки → Подключить телефон, телевизор, приставку или роутер → Телевизор и приставка → Любой телевизор или приставка через этот компьютер",
+  "where_en": "Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Any TV or console through this computer",
+  "guide": "docs/start/tv-through-computer.ru.md",
   "guide_ok": true
  }
 ]

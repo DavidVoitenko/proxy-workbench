@@ -5,14 +5,9 @@ import asyncio
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass, replace
 import ipaddress
-import os
-from pathlib import Path
-import re
 import select
-import shutil
 import socket
 import struct
-import subprocess
 import sys
 import time
 
@@ -109,9 +104,8 @@ def _link(service):
 
 def _question(labels, number):
     name = b''.join(bytes([len(label)]) + label for label in labels) + b'\0'
-    # Ephemeral source port + QU bit (0x8001) asks RFC 6762 responders for a unicast reply directly.
-    # Leave the system's 5353 socket alone.
-    return struct.pack('!6H', number, 0, 1, 0, 0, 0) + name + struct.pack('!HH', 12, 0x8001)
+    # A legacy query from an ephemeral port requests a unicast reply. Leave the system's 5353 socket alone.
+    return struct.pack('!6H', number, 0, 1, 0, 0, 0) + name + struct.pack('!HH', 12, 1)
 
 
 def _name(data, offset):
@@ -156,9 +150,7 @@ def _mdns(data):
                 return set()
             if kind == 12 and cls & 0x7fff == 1 and ttl and name in _PTR:
                 target, after = _name(data, at)
-                # Accept single- or multi-label instance names ending with the queried PTR service name.
-                if (after == end and len(target) > len(name) and target[-len(name):] == name
-                        and (not number or tuple(_PTR)[number - 1] == name)):
+                if after == end and target[1:] == name and (not number or tuple(_PTR)[number - 1] == name):
                     kinds.add(_PTR[name])
             at = end
     except (ValueError, IndexError, struct.error):
@@ -170,16 +162,14 @@ def _ssdp(data):
     # Never fetch LOCATION or display strings supplied by a device.
     head, separator, _ = data.partition(b'\r\n\r\n')
     status, *lines = head.split(b'\r\n')
-    if not separator or status.strip().upper() not in (b'HTTP/1.1 200 OK', b'HTTP/1.0 200 OK') or len(lines) > 64:
+    if not separator or status.upper() != b'HTTP/1.1 200 OK' or len(lines) > 64:
         return set()
-    fields = {key.strip().lower(): value.strip().lower() for line in lines for key, _, value in [line.partition(b':')]}
+    fields = {key.lower(): value.strip().lower() for line in lines for key, _, value in [line.partition(b':')]}
     target = fields.get(b'st', b'')
     if not fields.get(b'usn', b'').startswith(b'uuid:') or not target:
         return set()
     for part, category in ((b'dial-multiscreen', 'cast'), (b'chromecast', 'cast'),
-                           (b'airplay', 'airplay'), (b'rtsp', 'camera'), (b'homekit', 'home'),
-                           (b'printer', 'printer'), (b'printbasic', 'printer'), (b'ipp', 'printer'),
-                           (b'camera', 'camera'), (b'onvif', 'camera'),
+                           (b'printer', 'printer'), (b'camera', 'camera'), (b'onvif', 'camera'),
                            (b'networkvideotransmitter', 'camera'), (b'mediarenderer', 'media'),
                            (b'light', 'home'), (b'basicevent', 'home')):
         if part in target:
@@ -251,80 +241,6 @@ def discover(link, stopped):
 
 
 # Only the refusal is saved. A home exception belongs to one session, never to a router name alone.
-_NET_PRINTER_URI = re.compile(
-    r'\b((?:ipps?|socket|lpd|dnssd|https?|smb|bjnp)://[^\s"\']+|[a-z]+:/net/[^\s"\']+)',
-    re.IGNORECASE,
-)
-_LOOPBACK_HOST = re.compile(r'://(?:localhost|127\.\d+\.\d+\.\d+|\[::1\])(?::|/|$)', re.IGNORECASE)
-
-
-def _is_network_printer_uri(uri):
-    if not uri or _LOOPBACK_HOST.search(uri):
-        return False
-    return bool(_NET_PRINTER_URI.search(uri))
-
-
-def _printer_uris():
-    """Read-only local CUPS / Windows registry inspection for configured network printers.
-
-    Sends no network packets and never returns printer names or addresses outside this module.
-    """
-    uris = []
-    if sys.platform in ('linux', 'darwin'):
-        conf = Path('/etc/cups/printers.conf')
-        with suppress(OSError):
-            for line in conf.read_text(encoding='utf-8', errors='replace').splitlines():
-                stripped = line.strip()
-                if stripped.lower().startswith('deviceuri '):
-                    uris.append(stripped.split(None, 1)[1].strip())
-        if not uris and (lpstat := shutil.which('lpstat')):
-            with suppress(OSError, subprocess.SubprocessError):
-                done = subprocess.run(
-                    [lpstat, '-v'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                    timeout=2, env=dict(os.environ, LC_ALL='C'))
-                if done.returncode == 0:
-                    text = done.stdout[:65536].decode('utf-8', 'replace')
-                    for match in _NET_PRINTER_URI.finditer(text):
-                        uris.append(match.group(1))
-    elif sys.platform == 'win32':
-        with suppress(OSError, ImportError):
-            import winreg
-            base = r'SYSTEM\CurrentControlSet\Control\Print\Monitors'
-            for sub in (r'Standard TCP/IP Port\Ports', r'WSD Port\Ports'):
-                with suppress(OSError), winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, f'{base}\\{sub}') as key:
-                    count = winreg.QueryInfoKey(key)[0]
-                    for idx in range(min(count, 64)):
-                        with suppress(OSError):
-                            name = winreg.EnumKey(key, idx)
-                            if name.lower() not in ('ports', 'localhost', '127.0.0.1', '::1'):
-                                uris.append(f'socket://{name}')
-    return uris
-
-
-def has_network_printer(*, uri_reader=None):
-    """True if this computer has at least one configured non-loopback network printer."""
-    uris = _printer_uris() if uri_reader is None else uri_reader()
-    return any(_is_network_printer_uri(uri) for uri in uris)
-
-
-def printer_hint(service, *, uri_reader=None):
-    """Single-hint status for the Internet page when a configured network printer is closed by VPN."""
-    connection = service.connection
-    current_mode = mode(service)
-    if (service.extra.get('gateway') or not connection.captured() or not connection._card
-            or not connection._card.direct_private or not connection.steady()
-            or connection.holding or _protected(service) or current_mode != 'normal'):
-        return dict(show=False)
-    if not has_network_printer(uri_reader=uri_reader):
-        return dict(show=False)
-    return dict(show=True, mode=current_mode, can_open=True)
-
-
-def status(service, *, uri_reader=None):
-    """Payload returned by `nearby.status`."""
-    return dict(mode=mode(service), printer_hint=printer_hint(service, uri_reader=uri_reader))
-
-
 def mode(service):
     saved = service.private.get('nearby_closed', False)
     home = getattr(service.connection.session, 'nearby_home', None)
@@ -337,6 +253,22 @@ def _protected(service, settings=None):
             or settings.get('shield', 'one') != 'one' or settings.get('chain') or settings.get('pairs')
             or settings.get('only') in ('double', 'sealed', 'tor') or settings.get('strict_network')
             or service.options().get('strict_network'))
+
+
+def printer(service):
+    """Why our own rules keep a printer of this computer away now: `closed`, `search` or an empty text. Blocks for a moment.
+
+    An address in the settings of the printer is reached in the usual mode too. A name has to be asked for in the network.
+    """
+    from . import home_printer
+    connection = service.connection
+    if (service.extra.get('gateway') or not connection.captured() or not connection._card or not connection.steady()
+            or connection.holding or _protected(service)):
+        return ''                               # Who has chosen more protection is not led out of it.
+    current = mode(service)
+    if current == 'closed':
+        return 'closed' if home_printer.ways() else ''
+    return 'search' if current == 'normal' and home_printer.NAME in home_printer.ways() else ''
 
 
 def option_updates(service, settings):

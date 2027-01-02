@@ -1,80 +1,51 @@
-<template id="ob-homegw-template">
-  <button type="button" class="ob-choice-card" id="ob-tv-gateway" aria-pressed="false">
-    <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 9h2m3 0h5"/></svg></span>
-    <span class="ob-choice-copy"><b data-i18n="workspace.unblock.homegw.cardTitle">TV or console through this computer (no router)</b><small data-i18n="workspace.unblock.homegw.cardHint">Type four numbers on the TV or console. Your router stays unchanged</small></span>
-  </button>
-  <div class="ob-step" id="ob-tv-gateway-step" hidden>
-    <p class="hint" data-i18n="workspace.unblock.homegw.lead">Choose a device found on your home network and your own server. Only the chosen devices use this computer as their gateway and DNS.</p>
-    <p class="hint" data-i18n="workspace.unblock.homegw.honest">No real TV or console has been tested with this desktop gateway yet. Games and voice need mode “Everything”.</p>
-
-    <div class="ob-fields two">
-      <label><span data-i18n="workspace.unblock.homegw.mode">Mode</span>
-        <select id="ob-homegw-mode">
-          <option value="web" data-i18n="workspace.unblock.homegw.modeWeb">Web (DNS, HTTP, HTTPS)</option>
-          <option value="everything" data-i18n="workspace.unblock.homegw.modeAll">Everything (games and voice, TCP and UDP)</option>
-        </select>
-      </label>
-      <label><span data-i18n="workspace.unblock.homegw.server">Your own server</span>
-        <select id="ob-homegw-server"></select>
-      </label>
-    </div>
-    <p class="hint" id="ob-homegw-mode-note" hidden></p>
-
-    <div class="ob-risk" id="ob-homegw-stranger-warn" hidden>
-      <p data-i18n="workspace.unblock.homegw.strangerWarn">Public servers belong to strangers. They can see which sites your TV or console opens. Your own server is strongly recommended.</p>
-    </div>
-
-    <div class="ob-actions">
-      <button type="button" class="button light" id="ob-homegw-find" data-i18n="workspace.unblock.homegw.find">Find devices in this network</button>
-    </div>
-
-    <div class="ob-fields two">
-      <label><span data-i18n="workspace.unblock.homegw.device">Device found on the network</span>
-        <select id="ob-homegw-device"></select>
-      </label>
-      <label><span data-i18n="workspace.unblock.homegw.manualIp">Or type device IPv4 address</span>
-        <input id="ob-homegw-ip" type="text" dir="ltr" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="192.168.1.60">
-      </label>
-    </div>
-
-    <div class="ob-risk" id="ob-homegw-refusals" role="alert" hidden></div>
-
-    <label class="check-label" id="ob-homegw-ipv4-wrap">
-      <input type="checkbox" id="ob-homegw-ipv4-ok" autocomplete="off">
-      <span data-i18n="workspace.unblock.homegw.ipv4Confirm">IPv6 is turned off on the TV, console or router</span>
-    </label>
-
-    <div class="ob-actions">
-      <button type="button" class="button primary" id="ob-homegw-start" data-i18n="workspace.unblock.homegw.start">Start gateway</button>
-    </div>
-
-    <div id="ob-homegw-on" hidden>
-      <div id="ob-homegw-numbers-wrap">
-        <p class="ob-soft" id="ob-homegw-seen" role="status"></p>
-        <p class="hint" data-i18n="workspace.unblock.homegw.enterNumbers">Enter these four numbers in the TV or console network settings (Manual / Static IPv4):</p>
-        <dl class="ob-digits ob-homegw-numbers">
-          <div><dt data-i18n="workspace.unblock.homegw.numIp">IP address</dt><dd id="ob-homegw-n-ip" dir="ltr" translate="no"></dd></div>
-          <div><dt data-i18n="workspace.unblock.homegw.numMask">Subnet mask</dt><dd id="ob-homegw-n-mask" dir="ltr" translate="no"></dd></div>
-          <div><dt data-i18n="workspace.unblock.homegw.numGw">Gateway</dt><dd id="ob-homegw-n-gw" dir="ltr" translate="no"></dd></div>
-          <div><dt data-i18n="workspace.unblock.homegw.numDns">DNS</dt><dd id="ob-homegw-n-dns" dir="ltr" translate="no"></dd></div>
-        </dl>
-      </div>
-      <div class="ob-actions">
-        <button type="button" class="button light" id="ob-homegw-restore" data-i18n="workspace.unblock.homegw.restore">Put everything back</button>
+    <!-- A TV or a console goes online through this computer. The script of the same name puts the two parts among the ways for a television. -->
+    <div hidden data-ob-part="home-gateway">
+      <button type="button" class="ob-choice-card" id="ob-tv-gateway" aria-pressed="false">
+        <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="10" height="7.5" rx="1.6"/><path d="M5 15h5M12.5 8.2h3a3 3 0 0 1 3 3v1.3"/><rect x="14" y="12.5" width="8" height="6.5" rx="2.2"/></svg></span>
+        <span class="ob-choice-copy"><b data-i18n="workspace.unblock.homegw.card">Any TV or console through this computer</b><small data-i18n="workspace.unblock.homegw.cardHint">Type four numbers into it. Works for an Xbox too</small></span>
+      </button>
+      <div class="ob-step" id="ob-tv-gateway-step" hidden>
+        <div class="ob-homegw-part" id="ob-homegw-form" hidden>
+          <p data-i18n="workspace.unblock.homegw.lead">This computer becomes their way to the internet. The router stays as it was.</p>
+          <fieldset class="ob-choices">
+            <legend class="ob-sr" data-i18n="workspace.unblock.homegw.card">Any TV or console through this computer</legend>
+            <label><input type="radio" name="ob-homegw-mode" value="everything"><span><b data-i18n="workspace.unblock.homegw.all">Everything: games, voice, video and sites</b><small data-i18n="workspace.unblock.homegw.allHint">Together with the VPN for the whole computer, with the same rules for sites.</small></span></label>
+            <label><input type="radio" name="ob-homegw-mode" value="web"><span><b data-i18n="workspace.unblock.homegw.web">Only sites and video</b><small data-i18n="workspace.unblock.homegw.webHint">Through your own server, while the VPN for the whole computer is off. Online games and voice do not work.</small></span></label>
+          </fieldset>
+          <label id="ob-homegw-server-box" hidden><span data-i18n="workspace.unblock.homegw.server">Your own server</span><select id="ob-homegw-server"></select></label>
+          <fieldset class="ob-choices">
+            <legend data-i18n="workspace.unblock.homegw.who">What to connect</legend>
+            <div id="ob-homegw-found"></div>
+            <button type="button" class="button light" id="ob-homegw-find" data-i18n="workspace.unblock.homegw.find">Find devices at home</button>
+          </fieldset>
+          <label><span data-i18n="workspace.unblock.homegw.address">Or its address from its network settings</span><input id="ob-homegw-address" type="text" dir="ltr" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="192.168.1.60"></label>
+          <div class="ob-risk" id="ob-homegw-issues" role="alert" hidden>
+            <div id="ob-homegw-why"></div>
+            <label class="check-label" id="ob-homegw-ipv6-box" hidden><input type="checkbox" id="ob-homegw-ipv6" autocomplete="off"><span data-i18n="workspace.unblock.homegw.ipv6Off">IPv6 is off on the device itself</span></label>
+            <label class="check-label" id="ob-homegw-agree-box" hidden><input type="checkbox" id="ob-homegw-agree" autocomplete="off"><span data-i18n="workspace.unblock.homegw.agree">I understand, connect it</span></label>
+          </div>
+          <div class="ob-actions">
+            <button type="button" class="button primary" id="ob-homegw-start" data-i18n="workspace.unblock.homegw.start">Connect</button>
+            <button type="button" class="button light" id="ob-homegw-vpn" hidden data-i18n="workspace.unblock.homegw.vpn">Turn on the VPN for the whole computer</button>
+            <button type="button" class="button light" id="ob-homegw-add" hidden data-i18n="workspace.unblock.homegw.add">Add a server</button>
+          </div>
+        </div>
+        <div class="ob-homegw-part" id="ob-homegw-on" hidden>
+          <p class="ob-homegw-state" id="ob-homegw-state" role="status"></p>
+          <p data-i18n="workspace.unblock.homegw.enter">On the device open the network settings, choose to set the IP address by hand, and enter:</p>
+          <dl class="ob-digits" id="ob-homegw-numbers">
+            <div><dt data-i18n="workspace.unblock.homegw.numAddress">IP address</dt><dd id="ob-homegw-n-address" dir="ltr" translate="no"></dd></div>
+            <div><dt data-i18n="workspace.unblock.homegw.numMask">Subnet mask</dt><dd id="ob-homegw-n-mask" dir="ltr" translate="no"></dd></div>
+            <div><dt data-i18n="workspace.unblock.homegw.numGateway">Gateway</dt><dd id="ob-homegw-n-gateway" dir="ltr" translate="no"></dd></div>
+            <div><dt data-i18n="workspace.unblock.homegw.numDns">DNS</dt><dd id="ob-homegw-n-dns" dir="ltr" translate="no"></dd></div>
+          </dl>
+          <p class="hint" id="ob-homegw-firewall" hidden data-i18n="workspace.unblock.homegw.firewall">Nobody comes? If this computer has asked about incoming connections, allow them.</p>
+          <p class="hint" data-i18n="workspace.unblock.homegw.lasts">While this computer sleeps, is off or has no Proxy Workbench running, the device has no internet.</p>
+          <div class="ob-actions"><button type="button" class="button light" id="ob-homegw-stop" data-i18n="workspace.unblock.homegw.stop">Put everything back</button></div>
+        </div>
+        <p id="ob-homegw-after" role="status" hidden data-i18n="workspace.unblock.homegw.after">This computer is as before. Now set the IP address and DNS on the device back to automatic, or it stays without internet.</p>
+        <p id="ob-homegw-linux" hidden data-i18n="workspace.unblock.homegw.linux">On Linux a separate home gateway does this, for one device or the whole home.</p>
+        <div id="ob-homegw-message" role="status"></div>
+        <a class="ob-link" id="ob-homegw-guide" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.homegw.guide">Step by step for PlayStation, Xbox and TVs</a>
       </div>
     </div>
-
-    <div class="ob-step ob-homegw-tv-note" id="ob-homegw-tv-note" role="status" hidden>
-      <p data-i18n="workspace.unblock.homegw.tvNote">Everything on this computer is back as before. On the TV or console, switch IP and DNS back to Automatic so it keeps using the internet.</p>
-    </div>
-
-    <p id="ob-homegw-message" class="hint" role="status"></p>
-  </div>
-</template>
-
-<template id="ob-nearby-printer-template">
-  <div class="ob-printer-hint" id="ob-nearby-printer-hint" role="status" hidden>
-    <span data-i18n="workspace.unblock.nearby.printerHint">This computer has a network printer, and the VPN currently blocks local access to it.</span>
-    <button type="button" class="button light compact" id="ob-nearby-printer-open" data-ob-open="nearby" data-i18n="workspace.unblock.nearby.printerOpen">Allow home printer</button>
-  </div>
-</template>

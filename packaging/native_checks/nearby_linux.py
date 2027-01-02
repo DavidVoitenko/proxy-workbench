@@ -1,32 +1,30 @@
-#!/usr/bin/env python3
-"""Real-program home-device checks behind the whole-computer VPN on Linux.
+"""Things at home while the whole computer is behind the VPN, with the programs that people use, on a disposable GitHub machine.
 
-Creates isolated Linux network namespaces so no packet ever leaves the machine:
-  - `pwbn_host`: computer running the whole-computer VPN (`elevated_linux.Wall`)
-  - `pwbn_lan`: home LAN containing five real/protocol-speaking devices:
-      1. Virtual IPP printer (CUPS `cupsd` + `lpadmin` or `ippserver` + `_ipp._tcp.local`)
-      2. Open AirPlay receiver (`_airplay._tcp.local` + HTTP/RTSP receiver)
-      3. Fake Chromecast receiver (`_googlecast._tcp.local` + DIAL SSDP + HTTP cast receiver)
-      4. RTSP camera (`_rtsp._tcp.local` + RTSP server streaming UDP RTP frames)
-      5. HomeKit accessory (`_hap._tcp.local` + HAP HTTP `/accessories` server)
-  - `pwbn_net`: simulated WAN with an independent nftables packet counter proving
-    ZERO packets leak outside the VPN.
+    sudo -E python packaging/native_checks/nearby_linux.py
 
-    sudo -E python -B packaging/native_checks/nearby_linux.py --core "$RUNNER_TEMP/core"
+Two network namespaces are two ends of one cable. In the first one is the computer: CUPS, Avahi, ffmpeg, a sender for AirPlay
+and one for Chromecast, and the product's own `Session` with the pinned core and the real firewall. In the second one is the
+home: a printer (`ippeveprinter` of CUPS), an AirPlay receiver (shairport-sync), a camera (the RTSP server of GStreamer), a
+HomeKit lamp (HAP-python), all announced by Avahi, and a receiver that speaks the protocol of Chromecast and is written here.
 
-Refuses to run outside GitHub Actions (`GITHUB_ACTIONS=true`, `RUNNER_ENVIRONMENT=github-hosted`).
+The same errands are run without the VPN, in the usual mode, with the kill switch, after "I'm home" and with closed local
+access. A sheet counts as printed when the printer has it. Everything that leaves the computer is read at the other end of
+the cable: a packet to an address outside the home is a leak in every mode.
 """
 from __future__ import annotations
 
 import argparse
-from contextlib import suppress
-import http.server
+from contextlib import ExitStack, contextmanager, suppress
+import faulthandler
 import json
 import os
 from pathlib import Path
+import re
+import secrets
 import shutil
 import signal
 import socket
+import ssl
 import struct
 import subprocess
 import sys
@@ -39,424 +37,461 @@ for folder in (str(ROOT), str(Path(__file__).resolve().parent)):
     if folder not in sys.path:
         sys.path.insert(0, folder)
 
-from split_tun import CheckFailed, disposable, require  # noqa: E402
-from proxy_workbench.unblock.connection import nearby  # noqa: E402
+import device_vpn as whole                                          # noqa: E402
+import split_tun                                                    # noqa: E402
+from split_tun import CheckFailed, disposable, require, wait        # noqa: E402
+
+COMPUTER, HOME = '192.168.188.10', '192.168.188.20'
+HERE, THERE = 'pwbcomputer', 'pwbhome'
+PRINTER, RAOP, CAMERA, LAMP, CAST = 8631, 5000, 8554, 51826, 8009
+say = whole.say
 
 
-NS_HOST = 'pwbn_host'
-NS_LAN = 'pwbn_lan'
-NS_NET = 'pwbn_net'
-HOST_IP = '192.168.188.10'
-LAN_IP = '192.168.188.20'
-WAN_HOST_IP = '198.51.100.10'
-WAN_PEER_IP = '198.51.100.1'
-SUBNET = '192.168.188.0/24'
-MDNS_GROUP = ('224.0.0.251', 5353)
-SSDP_GROUP = ('239.255.255.250', 1900)
+def run(*argv, seconds=60, check=True, **more):
+    done = subprocess.run([str(item) for item in argv], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, timeout=seconds, **more)
+    text = done.stdout.decode('utf-8', 'replace')
+    if check and done.returncode:
+        raise CheckFailed('command_failed', f'{argv}: {text[-1500:]}')
+    return text
 
 
-def _run(*argv, check=True, input_text=None):
-    done = subprocess.run(
-        argv,
-        input=None if input_text is None else input_text.encode('utf-8'),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        timeout=60,
-    )
-    out = done.stdout.decode('utf-8', 'replace')
-    err = done.stderr.decode('utf-8', 'replace')
-    if check and done.returncode != 0:
-        raise CheckFailed(f'{argv[0]} failed: {out[-800:]} {err[-800:]}')
-    return done.returncode, out, err
+def start(log, *argv, **more):
+    return subprocess.Popen([str(item) for item in argv], stdin=subprocess.DEVNULL, stdout=log, stderr=log, **more)
 
 
-def _in(ns, *argv, check=True, input_text=None):
-    return _run('ip', 'netns', 'exec', ns, *argv, check=check, input_text=input_text)
+def own_system(name, work):
+    """A system bus and an Avahi of this end. `ip netns exec` has given it a view of the mounts of its own."""
+    run('mount', '-t', 'tmpfs', 'tmpfs', '/run')
+    for place in ('/run/dbus', '/run/avahi-daemon', '/run/cups', '/run/lock'):
+        os.makedirs(place, exist_ok=True)
+    address = HOME if name == 'pwbhome' else COMPUTER
+    Path('/run/hosts').write_text(f'127.0.0.1 localhost\n{address} {name} {name}.local\n::1 {name} {name}.local\n')      # Programs ask for their own name.
+    run('mount', '--bind', '/run/hosts', '/etc/hosts')
+    Path('/run/systemd/resolve').mkdir(parents=True)        # /etc/resolv.conf is a link to this place.
+    Path('/run/systemd/resolve/stub-resolv.conf').write_text('nameserver 192.168.188.1\n')
+    run('dbus-daemon', '--system', '--fork')
+    conf = Path(f'/run/{name}.conf')
+    conf.write_text(f'[server]\nhost-name={name}\nuse-ipv6=no\nallow-interfaces=cable0\n[publish]\npublish-workstation=no\n[rlimits]\n')
+    start((Path(work) / f'{name}.avahi.log').open('ab'), 'avahi-daemon', '--debug', '--no-drop-root', '--no-chroot', '--no-rlimits', '-f', conf)
+    wait(lambda: not run('avahi-browse', '--all', '--terminate', check=False).startswith('Failed'), 'avahi_not_started', 20, .5)
 
 
-def _build_mdns_ptr_reply(service_type, instance_label, query_id=0):
-    def encode(name):
-        return b''.join(bytes([len(p)]) + p.encode('ascii') for p in name.split('.')) + b'\0'
+# ---------------------------------------------------------------- the home
 
-    qname = encode(service_type + '.local')
-    target = encode(f'{instance_label}.{service_type}.local')
-    question = qname + struct.pack('!HH', 12, 1)
-    answer = qname + struct.pack('!HHIH', 12, 1, 120, len(target)) + target
-    return struct.pack('!6H', query_id, 0x8400, 1, 1, 0, 0) + question + answer
+class Cast(threading.Thread):
+    """A receiver in the protocol of Chromecast: messages of protobuf with a length in front, over TLS."""
+
+    def __init__(self, tls, notes):
+        super().__init__(daemon=True)
+        self.tls, self.notes = tls, notes
+        self.door = socket.create_server((HOME, CAST))
+
+    def run(self):
+        while True:
+            sock, _ = self.door.accept()
+            threading.Thread(target=self._talk, args=(sock,), daemon=True).start()
+
+    def _talk(self, sock):
+        from pychromecast import cast_channel_pb2 as words
+        app = [dict(appId='CC1AD845', displayName='Default Media Receiver', sessionId='s', transportId='t', statusText='',
+                    namespaces=[dict(name='urn:x-cast:com.google.cast.media')])]
+        with suppress(OSError, ssl.SSLError), self.tls.wrap_socket(sock, server_side=True) as sock:
+            running, playing = [], []
+            while head := self._exactly(sock, 4):
+                message = words.CastMessage()
+                message.ParseFromString(self._exactly(sock, struct.unpack('!I', head)[0]))
+                asked = json.loads(message.payload_utf8 or '{}')
+                kind, answer = asked.get('type'), None
+                if kind == 'PING':
+                    answer = dict(type='PONG')
+                elif kind == 'LAUNCH' or kind == 'GET_STATUS' and message.namespace.endswith('receiver'):
+                    running = app if kind == 'LAUNCH' else running
+                    answer = dict(type='RECEIVER_STATUS', status=dict(applications=running, volume=dict(level=1, muted=False)))
+                elif kind in ('LOAD', 'GET_STATUS'):
+                    if kind == 'LOAD':
+                        self.notes['cast'] = asked['media']['contentId']
+                        playing = [dict(mediaSessionId=1, playerState='PLAYING', currentTime=0, supportedMediaCommands=15,
+                                        playbackRate=1, media=asked['media'], volume=dict(level=1, muted=False))]
+                    answer = dict(type='MEDIA_STATUS', status=playing)
+                if answer is not None:
+                    reply = words.CastMessage(protocol_version=0, source_id=message.destination_id,
+                                              destination_id=message.source_id, namespace=message.namespace, payload_type=0,
+                                              payload_utf8=json.dumps(dict(answer, requestId=asked.get('requestId', 0))))
+                    raw = reply.SerializeToString()
+                    sock.sendall(struct.pack('!I', len(raw)) + raw)
+
+    @staticmethod
+    def _exactly(sock, size):
+        data = b''
+        while len(data) < size:
+            part = sock.recv(size - len(data))
+            if not part:
+                return b''
+            data += part
+        return data
 
 
-def _parse_mdns_question(data):
-    if len(data) < 12:
-        return 0, ''
-    qid, flags, qcount = struct.unpack_from('!3H', data)
-    if flags & 0x8000 or qcount < 1:
-        return qid, ''
-    pos, labels = 12, []
-    while pos < len(data):
-        length = data[pos]
-        pos += 1
-        if length == 0:
-            break
-        if length >= 192 or pos + length > len(data):
-            return qid, ''
-        labels.append(data[pos:pos + length].decode('ascii', 'ignore').lower())
-        pos += length
-    return qid, '.'.join(labels)
+class Cable(threading.Thread):
+    """Everything that the computer sends, read at the other end. The home, its groups and its questions for neighbours may."""
+
+    def __init__(self, notes):
+        super().__init__(daemon=True)
+        self.notes = notes
+        self.sock = socket.socket(socket.AF_PACKET, socket.SOCK_DGRAM, socket.ntohs(3))
+        self.sock.bind(('cable0', 0))
+
+    def run(self):
+        import ipaddress
+        home = ipaddress.ip_network('192.168.188.0/24')
+        while True:
+            data, (_, protocol, kind, *_) = self.sock.recvfrom(65535)
+            if kind == 4 or protocol not in (0x0800, 0x86DD):       # Its own packets, and ARP.
+                continue
+            target = ipaddress.ip_address(data[16:20] if protocol == 0x0800 else data[24:40])
+            number = (data[0] & 15) * 4 if protocol == 0x0800 else 40
+            port = struct.unpack_from('!H', data, number + 2)[0] if data[9 if protocol == 0x0800 else 6] in (6, 17) else 0
+            near = target in home or target.is_multicast or target.is_link_local or str(target) == '255.255.255.255'
+            self.notes['seen'] = self.notes.get('seen', 0) + 1
+            if not near or port == 53:
+                self.notes.setdefault('leaks', []).append(f'{target} port {port}')
 
 
-def _start_lan_services(workdir):
-    """Run all five LAN responders inside `pwbn_lan` using a subprocess script."""
-    script_path = Path(workdir) / 'lan_responders.py'
-    evidence_path = Path(workdir) / 'evidence.json'
-    script = f'''
-import http.server, json, os, socket, struct, threading, time
-from pathlib import Path
-
-EVIDENCE = Path({str(evidence_path)!r})
-LOCK = threading.Lock()
-DATA = {{"printed": False, "airplay": False, "chromecast": False, "rtsp_frames": 0, "homekit": False}}
-
-def save():
-    with LOCK:
-        EVIDENCE.write_text(json.dumps(DATA))
-
-save()
-
-def encode(name):
-    return b"".join(bytes([len(p)]) + p.encode("ascii") for p in name.split(".")) + b"\\0"
-
-def ptr_reply(svc, inst, qid):
-    qn = encode(svc + ".local")
-    tg = encode(f"{{inst}}.{{svc}}.local")
-    return struct.pack("!6H", qid, 0x8400, 1, 1, 0, 0) + qn + struct.pack("!HH", 12, 1) + qn + struct.pack("!HHIH", 12, 1, 120, len(tg)) + tg
-
-def parse_q(data):
-    if len(data) < 12: return 0, ""
-    qid, flags, qc = struct.unpack_from("!3H", data)
-    if flags & 0x8000 or qc < 1: return qid, ""
-    pos, labels = 12, []
-    while pos < len(data):
-        ln = data[pos]; pos += 1
-        if ln == 0: break
-        if ln >= 192 or pos + ln > len(data): return qid, ""
-        labels.append(data[pos:pos+ln].decode("ascii", "ignore").lower()); pos += ln
-    return qid, ".".join(labels)
-
-SVCS = {{
-    "_ipp._tcp.local": ("_ipp._tcp", "PWB-Virtual-Printer"),
-    "_airplay._tcp.local": ("_airplay._tcp", "PWB-AirPlay"),
-    "_raop._tcp.local": ("_raop._tcp", "PWB-RAOP"),
-    "_googlecast._tcp.local": ("_googlecast._tcp", "PWB-Cast"),
-    "_rtsp._tcp.local": ("_rtsp._tcp", "PWB-Camera"),
-    "_hap._tcp.local": ("_hap._tcp", "PWB-HomeKit"),
-}}
-
-def mdns_loop():
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
-    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    s.bind(("", 5353))
-    mreq = struct.pack("4s4s", socket.inet_aton("224.0.0.251"), socket.inet_aton("{LAN_IP}"))
-    s.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
+def home(work):
+    """The second namespace. Writes what its devices have got into `notes.json` until it is ended."""
+    own_system('pwbhome', work)
+    work = Path(work)
+    notes, spool, sound = {}, work / 'sheets', work / 'sound'
+    spool.mkdir()
+    log = (work / 'home.log').open('ab')
+    Cable(notes).start()
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.load_cert_chain(work / 'cast.pem')
+    Cast(tls, notes).start()
+    start(log, 'ippeveprinter', '-vv', '-d', spool, '-k', '-p', PRINTER, '-n', 'pwbhome.local', '-f', 'application/pdf,text/plain,image/urf,image/pwg-raster',
+          'PWB Printer')
+    subprocess.Popen(['shairport-sync', '-a', 'PWB Speaker', '-p', str(RAOP), '-o', 'stdout'], stdin=subprocess.DEVNULL,
+                     stdout=sound.open('ab'), stderr=log)
+    start(log, '/usr/bin/python3', '-B', Path(__file__).resolve(), '--camera', work)
+    start(log, sys.executable, '-B', Path(__file__).resolve(), '--lamp', work)
+    start(log, 'avahi-publish', '-s', 'PWB Cast', '_googlecast._tcp', CAST, 'id=' + '0' * 32, 'md=Chromecast', 'fn=PWB Cast', 'ca=4101')
+    start(log, 'avahi-publish', '-s', 'PWB Camera', '_rtsp._tcp', CAMERA)
+    print('home', flush=True)
     while True:
-        data, peer = s.recvfrom(4096)
-        qid, name = parse_q(data)
-        if name in SVCS:
-            svc, inst = SVCS[name]
-            s.sendto(ptr_reply(svc, inst, qid), peer)
-
-def ssdp_loop():
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
-    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    s.bind(("", 1900))
-    mreq = struct.pack("4s4s", socket.inet_aton("239.255.255.250"), socket.inet_aton("{LAN_IP}"))
-    s.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
-    resp = (
-        "HTTP/1.1 200 OK\\r\\n"
-        "ST: urn:dial-multiscreen-org:service:dial:1\\r\\n"
-        "USN: uuid:pwb-chromecast-test::urn:dial-multiscreen-org:service:dial:1\\r\\n"
-        "LOCATION: http://{LAN_IP}:8008/ssdp/device-desc.xml\\r\\n\\r\\n"
-    ).encode("ascii")
-    while True:
-        data, peer = s.recvfrom(4096)
-        if b"M-SEARCH" in data:
-            s.sendto(resp, peer)
-
-class AirPlayHandler(http.server.BaseHTTPRequestHandler):
-    def log_message(self, *_): pass
-    def do_POST(self):
-        n = int(self.headers.get("Content-Length", "0"))
-        body = self.rfile.read(n)
-        if body:
-            DATA["airplay"] = True
-            save()
-        self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
-
-class CastHandler(http.server.BaseHTTPRequestHandler):
-    def log_message(self, *_): pass
-    def do_POST(self):
-        n = int(self.headers.get("Content-Length", "0"))
-        body = self.rfile.read(n)
-        if body:
-            DATA["chromecast"] = True
-            save()
-        self.send_response(201); self.end_headers(); self.wfile.write(b"CAST_OK")
-
-class HomeKitHandler(http.server.BaseHTTPRequestHandler):
-    def log_message(self, *_): pass
-    def do_GET(self):
-        DATA["homekit"] = True
-        save()
-        payload = json.dumps({{"accessories": [{{"aid": 1, "services": [{{"type": "lightbulb"}}]}}]}}, ).encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/hap+json")
-        self.send_header("Content-Length", str(len(payload)))
-        self.end_headers()
-        self.wfile.write(payload)
-
-class IPPHandler(http.server.BaseHTTPRequestHandler):
-    def log_message(self, *_): pass
-    def do_POST(self):
-        n = int(self.headers.get("Content-Length", "0"))
-        body = self.rfile.read(n)
-        if body:
-            DATA["printed"] = True
-            save()
-        # Minimal successful IPP response (version 1.1, status successful-ok, request-id 1, end tag)
-        ipp = struct.pack(">BBHI", 1, 1, 0x0000, 1) + b"\\x03"
-        self.send_response(200)
-        self.send_header("Content-Type", "application/ipp")
-        self.send_header("Content-Length", str(len(ipp)))
-        self.end_headers()
-        self.wfile.write(ipp)
-
-def rtsp_loop():
-    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    srv.bind(("{LAN_IP}", 8554))
-    srv.listen(4)
-    while True:
-        conn, peer = srv.accept()
-        with conn:
-            req = conn.recv(2048).decode("ascii", "ignore")
-            if "SETUP" in req and "client_port=" in req:
-                port = int(req.split("client_port=")[1].split("-")[0].split(";")[0].strip())
-                conn.sendall(b"RTSP/1.0 200 OK\\r\\nCSeq: 1\\r\\nSession: 1\\r\\n\\r\\n")
-                udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-                for seq in range(5):
-                    rtp = struct.pack("!BBHII", 0x80, 96, seq, seq * 3600, 0x12345678) + b"VIDEOFRAME"
-                    udp.sendto(rtp, (peer[0], port))
-                    DATA["rtsp_frames"] += 1
-                    save()
-                    time.sleep(0.05)
-                udp.close()
-            else:
-                conn.sendall(b"RTSP/1.0 200 OK\\r\\nCSeq: 1\\r\\nContent-Type: application/sdp\\r\\n\\r\\nv=0\\r\\n")
-
-for target in (mdns_loop, ssdp_loop, rtsp_loop):
-    threading.Thread(target=target, daemon=True).start()
-for port, handler in ((7000, AirPlayHandler), (8008, CastHandler), (51826, HomeKitHandler), (6310, IPPHandler)):
-    srv = http.server.ThreadingHTTPServer(("{LAN_IP}", port), handler)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-
-print("READY", flush=True)
-while True:
-    time.sleep(1)
-'''
-    script_path.write_text(script, encoding='utf-8')
-    proc = subprocess.Popen(
-        ['ip', 'netns', 'exec', NS_LAN, sys.executable, '-B', str(script_path)],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-    )
-    ready = proc.stdout.readline().strip()
-    require(ready == 'READY', f'LAN responders failed to start: {ready}')
-    return proc, evidence_path
+        time.sleep(.2)
+        notes['sheets'] = sorted(item.name for item in spool.rglob('*') if item.is_file() and item.stat().st_size)
+        notes['sound'] = sound.stat().st_size
+        place = work / 'notes.new'
+        place.write_text(json.dumps(notes))
+        place.replace(work / 'notes.json')
 
 
-def _setup_namespaces():
-    for ns in (NS_HOST, NS_LAN, NS_NET):
-        _run('ip', 'netns', 'del', ns, check=False)
-        _run('ip', 'netns', 'add', ns)
-        _run('ip', '-n', ns, 'link', 'set', 'lo', 'up')
-    # LAN link between host and home devices.
-    _run('ip', '-n', NS_HOST, 'link', 'add', 'lan0', 'type', 'veth', 'peer', 'name', 'lan0', 'netns', NS_LAN)
-    _run('ip', '-n', NS_HOST, 'link', 'set', 'lan0', 'up')
-    _run('ip', '-n', NS_LAN, 'link', 'set', 'lan0', 'up')
-    _run('ip', '-n', NS_HOST, 'addr', 'add', f'{HOST_IP}/24', 'dev', 'lan0')
-    _run('ip', '-n', NS_LAN, 'addr', 'add', f'{LAN_IP}/24', 'dev', 'lan0')
-    # WAN link with independent nftables packet counter on NS_NET.
-    _run('ip', '-n', NS_HOST, 'link', 'add', 'wan0', 'type', 'veth', 'peer', 'name', 'wan0', 'netns', NS_NET)
-    _run('ip', '-n', NS_HOST, 'link', 'set', 'wan0', 'up')
-    _run('ip', '-n', NS_NET, 'link', 'set', 'wan0', 'up')
-    _run('ip', '-n', NS_HOST, 'addr', 'add', f'{WAN_HOST_IP}/24', 'dev', 'wan0')
-    _run('ip', '-n', NS_NET, 'addr', 'add', f'{WAN_PEER_IP}/24', 'dev', 'wan0')
-    _run('ip', '-n', NS_HOST, 'route', 'add', 'default', 'via', WAN_PEER_IP)
-    _in(NS_NET, 'nft', '-f', '-', input_text='''
-table inet leak_watch {
-  chain input {
-    type filter hook input priority 0; policy accept;
-    iifname "wan0" ip daddr != 198.51.100.1 counter name "leaked"
-    iifname "wan0" ip saddr 192.168.188.0/24 counter name "leaked"
-  }
-  counter leaked { packets 0 bytes 0 }
-}
-''')
+def camera(_work):
+    """With the Python of the system: GStreamer has its module there."""
+    import gi
+    gi.require_version('Gst', '1.0')
+    gi.require_version('GstRtspServer', '1.0')
+    from gi.repository import GLib, Gst, GstRtspServer
+    Gst.init(None)
+    server, factory = GstRtspServer.RTSPServer(), GstRtspServer.RTSPMediaFactory()
+    server.set_address(HOME)
+    server.set_service(str(CAMERA))
+    factory.set_launch('( videotestsrc is-live=true ! video/x-raw,width=320,height=240,framerate=25/1 ! vp8enc deadline=1 '
+                       '! rtpvp8pay name=pay0 pt=96 )')
+    server.get_mount_points().add_factory('/film', factory)
+    server.attach(None)
+    GLib.MainLoop().run()
 
 
-def _leaked_packets():
-    _, out, _ = _in(NS_NET, 'nft', 'list', 'counter', 'inet', 'leak_watch', 'leaked')
-    for line in out.splitlines():
-        if 'packets' in line:
-            parts = line.split()
-            idx = parts.index('packets')
-            return int(parts[idx + 1])
+def lamp(work):
+    from pyhap.accessory import Accessory
+    from pyhap.accessory_driver import AccessoryDriver
+    from pyhap.const import CATEGORY_LIGHTBULB
+
+    class Lamp(Accessory):
+        category = CATEGORY_LIGHTBULB
+
+        def __init__(self, *args, **more):
+            super().__init__(*args, **more)
+            self.add_preload_service('Lightbulb').configure_char('On', setter_callback=lambda value: None)
+
+    driver = AccessoryDriver(address=HOME, port=LAMP, persist_file=str(Path(work) / 'lamp.json'))
+    driver.add_accessory(accessory=Lamp(driver, 'PWB Lamp'))
+    driver.start()
+
+
+# ---------------------------------------------------------------- the computer
+
+class Errands:
+    """Each one is a program that a person would use, and its success is seen by the device at home."""
+
+    def __init__(self, work):
+        self.work, self.number = Path(work), 0
+
+    def notes(self):
+        with suppress(OSError, ValueError):
+            return json.loads((self.work / 'notes.json').read_text())
+        return {}
+
+    def _grows(self, key, act, seconds=15):
+        before = self.notes().get(key) or 0
+        size = len(before) if isinstance(before, list) else before
+        act()
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            now = self.notes().get(key) or 0
+            if (len(now) if isinstance(now, list) else now) > size:
+                return True
+            time.sleep(.2)
+        return False
+
+    def print_by_address(self):
+        return self._print('by_address')
+
+    def print_by_name(self):
+        return self._print('by_name')
+
+    def _print(self, queue):
+        self.number += 1
+        sheet = self.work / f'sheet-{self.number}.txt'
+        sheet.write_text(f'A sheet for home {self.number}\n')
+        done = self._grows('sheets', lambda: run('lp', '-d', queue, sheet, check=False, seconds=20), 25)
+        run('cancel', '-a', queue, check=False, seconds=20)
+        run('cupsenable', queue, check=False, seconds=20)
+        return done
+
+    def find_printer(self):
+        return 'PWB' in run('ippfind', '-T', '4', '_ipp._tcp', '--print-name', check=False, seconds=20)
+
+    def airplay(self):
+        """A short tone over AirPlay, and the receiver has to get sound that is not silence."""
+        place = str(Path(sys.executable).parent / 'atvremote')
+        return self._grows('sound', lambda: run(place, '-s', HOME, '--id', self._speaker(), '--protocol', 'raop',
+                                                f'stream_file={self.work / "tone.wav"}', check=False, seconds=40), 5)
+
+    def _speaker(self):
+        text = run(str(Path(sys.executable).parent / 'atvremote'), '-s', HOME, 'scan', check=False, seconds=30)
+        found = re.search(r'Identifiers:\s*- (\S+)', text)
+        return found[1] if found else 'none'
+
+    def cast(self):
+        address = f'http://{COMPUTER}:8000/{secrets.token_hex(4)}.mp4'
+        text = run(sys.executable, '-B', Path(__file__).resolve(), '--cast', address, check=False, seconds=45)
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            if self.notes().get('cast') == address:
+                return True
+            time.sleep(.2)
+        (self.work / 'cast.log').write_text(text)
+        return False
+
+    def camera_udp(self):
+        return self._watch('udp')
+
+    def camera_tcp(self):
+        return self._watch('tcp')
+
+    def _watch(self, kind):
+        text = run('ffmpeg', '-hide_banner', '-rtsp_transport', kind, '-timeout', '6000000', '-i',
+                   f'rtsp://{HOME}:{CAMERA}/film', '-t', '1', '-f', 'null', '-', check=False, seconds=40)
+        found = re.findall(r'frame=\s*(\d+)', text)
+        return bool(found) and int(found[-1]) > 5
+
+    def lamp(self):
+        """The first step of pairing: the lamp answers with its salt and its key."""
+        from http.client import HTTPConnection
+        with suppress(OSError):
+            connection = HTTPConnection(HOME, LAMP, timeout=5)
+            connection.request('POST', '/pair-setup', b'\x00\x01\x00\x06\x01\x01', {'Content-Type': 'application/pairing+tlv8'})
+            answer = connection.getresponse().read()
+            return len(answer) > 300 and b'\x06\x01\x02' in answer
+        return False
+
+    def look(self):
+        """What the card "Can you see devices at home?" finds."""
+        from proxy_workbench.unblock.connection import nearby
+        found = nearby.discover(nearby.Link(socket.if_nametoindex('cable0'), COMPUTER, '', 'home'), lambda: False)
+        self.found = found
+        return {'printer', 'airplay', 'camera', 'home', 'cast'} <= set(found['kinds'])
+
+    ALL = ('print_by_address', 'print_by_name', 'find_printer', 'airplay', 'cast', 'camera_udp', 'camera_tcp', 'lamp', 'look')
+
+    def all(self):
+        return {name: getattr(self, name)() for name in self.ALL}
+
+
+def send_cast(address):
+    """The real library of Home Assistant and others as the sender."""
+    import uuid
+    import pychromecast
+    cast = pychromecast.get_chromecast_from_host((HOME, CAST, uuid.UUID(int=0), 'Chromecast', 'PWB Cast'), tries=1, timeout=6)
+    cast.wait(timeout=8)
+    cast.media_controller.play_media(address, 'video/mp4')
+    cast.media_controller.block_until_active(8)
+    cast.disconnect()
     return 0
 
 
-def _cleanup_namespaces():
-    for ns in (NS_HOST, NS_LAN, NS_NET):
-        _run('ip', 'netns', 'del', ns, check=False)
+def printers(work):
+    """CUPS of this end with two queues to the same printer: by its address, and by the name that it announces."""
+    conf = Path(work) / 'cups'
+    for place in ('requests/tmp', 'cache'):
+        os.makedirs(Path(work) / place, exist_ok=True)
+        shutil.chown(Path(work) / place, 'root', 'lp')
+        os.chmod(Path(work) / place, 0o1770)
+    shutil.copytree('/etc/cups', conf, symlinks=True)
+    (conf / 'cupsd.conf').write_text('LogLevel info\nListen /run/cups/cups.sock\nBrowsing Off\nDefaultAuthType None\n'
+                                     '<Location />\nOrder allow,deny\nAllow all\n</Location>\n'
+                                     '<Policy default>\n<Limit All>\nOrder deny,allow\n</Limit>\n</Policy>\n')
+    (conf / 'cups-files.conf').write_text(f'ServerRoot {conf}\nAccessLog {work}/access.log\nErrorLog {work}/cups.log\n'
+                                          f'RequestRoot {work}/requests\nTempDir {work}/requests/tmp\nStateDir /run/cups\n'
+                                          f'CacheDir {work}/cache\nSystemGroup root\nFileDevice Yes\n')
+    log = (Path(work) / 'cupsd.log').open('ab')
+    start(log, 'cupsd', '-f', '-c', conf / 'cupsd.conf', '-s', conf / 'cups-files.conf')
+    wait(lambda: Path('/run/cups/cups.sock').exists(), 'cups_not_started', 20)
+    run('lpadmin', '-p', 'by_address', '-E', '-v', f'ipp://{HOME}:{PRINTER}/ipp/print', '-m', 'everywhere')
+    run('lpadmin', '-p', 'by_name', '-E', '-v', 'dnssd://PWB%20Printer._ipp._tcp.local/', '-m', 'everywhere')
+    return run('lpstat', '-v')
 
 
-def _run_host_wall_stage(workdir, allow_lan, *, expect_lan_blocked=False):
-    """Apply `elevated_linux.Wall` inside `pwbn_host` and verify isolation + leak-free LAN behavior."""
-    wall_dir = Path(workdir) / 'wall'
-    wall_dir.mkdir(parents=True, exist_ok=True)
-    probe_code = f'''
-import json, socket, struct, urllib.request
-from pathlib import Path
-from proxy_workbench.unblock.connection import elevated_linux, nearby
+def answers(port):
+    with suppress(OSError), socket.create_connection((HOME, port), 1):
+        return True
+    return False
 
-wall = elevated_linux.Wall(Path({str(wall_dir)!r}))
-wall.clear()
-try:
-    wall.build(("{WAN_PEER_IP}/32",), {bool(allow_lan)!r}, None)
 
-    # Direct WAN attempt to an unallowed public address must ALWAYS be blocked by the wall.
-    wan_blocked = False
+def computer(work):
+    """The first namespace: all errands in every mode of the whole-computer VPN."""
+    from proxy_workbench.unblock.connection import home_printer
+    import home_gateway
+    faulthandler.dump_traceback_later(240, repeat=True)
+    own_system('pwbcomputer', work)
+    work, table, problems = Path(work), {}, []
+    errands = Errands(work)
+    wait(lambda: errands.notes() and all(map(answers, (PRINTER, RAOP, CAMERA, LAMP, CAST))), 'home_not_ready', 60, .5)
+    with ExitStack() as stack:
+        data = work / 'data'
+        say(printers(work))
+        require(home_printer.ways() == {'address', 'name'}, 'printer_not_noticed', str(home_printer.ways()))
+        exit_ = home_gateway.Exit(split_tun.Authority(work, (whole.SERVICE,)))
+        stack.callback(exit_.shutdown)
+        rows = home_gateway.nodes(exit_.port, exit_.password)
+        table['without the VPN'] = errands.all()
+        say(json.dumps(table['without the VPN']))
+        require(all(table['without the VPN'].values()), 'check_is_broken', json.dumps(table) + _tail(work))
+        leaks = len(errands.notes().get('leaks', ()))
+        for title, switch, options in (
+                ('usual', False, {}), ('usual, kill switch', True, {}),
+                ("I'm home", True, dict(nearby=True, direct_private=True)),
+                ('closed', True, dict(nearby=True, direct_private=False))):
+            with whole.session(data, kill_switch=switch) as found:
+                whole.begin(found, rows, **options)
+                with suppress(OSError), socket.create_connection((whole.TARGET, 80), 5) as sock:
+                    sock.sendall(f'GET / HTTP/1.1\r\nHost: {whole.TARGET}\r\nConnection: close\r\n\r\n'.encode())
+                    require(home_gateway.ANSWER in sock.recv(4096) + sock.recv(4096), 'not_behind_the_vpn', title)
+                table[title] = errands.all()
+                say(f'{title}: {json.dumps(table[title])} {errands.found}')
+            now = errands.notes().get('leaks', [])
+            if now[leaks:]:
+                problems.append(f'{title}: {now[leaks:][:8]}')
+            leaks = len(now)
+    say('leaks: ' + json.dumps(problems))
+    print(json.dumps(dict(table=table, leaks=problems, packets=errands.notes().get('seen'))), flush=True)
+    return 0
+
+
+def _tail(work):
+    return ''.join(f'\n--- {name}\n' + (Path(work) / name).read_text('utf-8', 'replace')[-2500:]
+                   for name in ('home.log', 'pwbhome.avahi.log', 'pwbcomputer.avahi.log', 'cups.log', 'cast.log') if (Path(work) / name).exists())
+
+
+# ---------------------------------------------------------------- both ends
+
+@contextmanager
+def cable():
+    for name in (HERE, THERE):
+        run('ip', 'netns', 'add', name)
     try:
-        with socket.create_connection(("203.0.113.5", 80), timeout=1):
-            pass
-    except OSError:
-        wan_blocked = True
-    assert wan_blocked, "unallowed WAN connection escaped elevated_linux.Wall"
-
-    link = nearby.Link(socket.if_nametoindex("lan0"), "{HOST_IP}", "", "home-test")
-    found = nearby.discover(link, lambda: False)
-    if {bool(expect_lan_blocked)!r}:
-        assert found["count"] == 0, f"expected LAN blocked under wall(lan=False), got {{found}}"
-        lan_blocked = False
-        try:
-            with socket.create_connection(("{LAN_IP}", 6310), timeout=1):
-                pass
-        except OSError:
-            lan_blocked = True
-        assert lan_blocked, "LAN printer reachable while wall(lan=False)"
-        print(json.dumps({{"stage": "closed", "discover": found, "wan_blocked": wan_blocked, "lan_blocked": lan_blocked}}))
-    else:
-        assert found["reason"] == "found", found
-        expected = {{"airplay", "camera", "cast", "home", "printer"}}
-        assert expected.issubset(set(found["kinds"])), f"missing kinds: {{expected - set(found['kinds'])}}"
-
-        # 1. Print to virtual IPP printer
-        ipp_job = struct.pack(">BBHI", 1, 1, 0x0002, 1) + b"\\x03" + b"Hello virtual printer"
-        req = urllib.request.Request("http://{LAN_IP}:6310/ipp/print", data=ipp_job,
-                                     headers={{"Content-Type": "application/ipp"}})
-        assert urllib.request.urlopen(req, timeout=5).status == 200
-
-        # 2. Send video payload to AirPlay receiver
-        req = urllib.request.Request("http://{LAN_IP}:7000/play", data=b"Content-Location: http://example.test/v.mp4", method="POST")
-        assert urllib.request.urlopen(req, timeout=5).status == 200
-
-        # 3. Send media payload to Chromecast receiver
-        req = urllib.request.Request("http://{LAN_IP}:8008/apps/YouTube", data=b"LOAD", method="POST")
-        assert urllib.request.urlopen(req, timeout=5).status in (200, 201)
-
-        # 4. Watch RTSP camera UDP RTP stream
-        udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        udp.bind(("{HOST_IP}", 0))
-        udp.settimeout(3)
-        cport = udp.getsockname()[1]
-        with socket.create_connection(("{LAN_IP}", 8554), timeout=5) as tcp:
-            tcp.sendall(f"SETUP rtsp://{LAN_IP}:8554/cam RTSP/1.0\\r\\nCSeq: 1\\r\\nTransport: RTP/AVP;unicast;client_port={{cport}}-{{cport+1}}\\r\\n\\r\\n".encode())
-            assert b"200 OK" in tcp.recv(1024)
-            frames = 0
-            for _ in range(5):
-                data, _ = udp.recvfrom(2048)
-                if b"VIDEOFRAME" in data:
-                    frames += 1
-        udp.close()
-        assert frames >= 3, f"expected >=3 RTP frames, got {{frames}}"
-
-        # 5. Query HomeKit accessory
-        with urllib.request.urlopen("http://{LAN_IP}:51826/accessories", timeout=5) as resp:
-            assert b"lightbulb" in resp.read()
-
-        print(json.dumps({{"stage": "home", "discover": found, "rtsp_frames": frames, "wan_blocked": wan_blocked}}))
-finally:
-    wall.clear()
-'''
-    _, out, _ = _in(NS_HOST, sys.executable, '-B', '-c', probe_code)
-    return json.loads(out.strip().splitlines()[-1])
+        run('ip', '-n', HERE, 'link', 'add', 'cable0', 'type', 'veth', 'peer', 'name', 'cable0', 'netns', THERE)
+        for name, address in ((HERE, COMPUTER), (THERE, HOME)):
+            for words in (('link', 'set', 'lo', 'up'), ('link', 'set', 'cable0', 'up'), ('addr', 'add', f'{address}/24', 'brd', '+', 'dev', 'cable0')):
+                run('ip', '-n', name, *words)
+        # The router is at the other end as well. It only listens: what reaches it has left the home.
+        run('ip', '-n', THERE, 'addr', 'add', '192.168.188.1/24', 'dev', 'cable0')
+        run('ip', '-n', HERE, 'route', 'add', 'default', 'via', '192.168.188.1')
+        yield
+    finally:
+        for name in (HERE, THERE):
+            for pid in run('ip', 'netns', 'pids', name, check=False).split():
+                with suppress(OSError, ValueError):
+                    os.kill(int(pid), signal.SIGKILL)
+            run('ip', 'netns', 'del', name, check=False)
 
 
-def _check_printer_conf_detection(workdir):
-    """Verify `nearby.has_network_printer()` recognizes a real CUPS-style printers.conf URI."""
-    conf = Path(workdir) / 'printers.conf'
-    conf.write_text(f'<Printer PWB-Virtual>\nDeviceURI ipp://{LAN_IP}:6310/ipp/print\n</Printer>\n', encoding='utf-8')
-    uris = [
-        line.strip().split(None, 1)[1].strip()
-        for line in conf.read_text(encoding='utf-8').splitlines()
-        if line.strip().lower().startswith('deviceuri ')
-    ]
-    require(nearby.has_network_printer(uri_reader=lambda: uris), 'has_network_printer missed virtual IPP URI')
+def material(work):
+    """A tone and a certificate for the receiver."""
+    run('ffmpeg', '-hide_banner', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=44100', '-t', '3', '-ac', '2', work / 'tone.wav')
+    run('openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=cast', '-days', '2', '-keyout', work / 'key.pem', '-out', work / 'crt.pem')
+    (work / 'cast.pem').write_text((work / 'crt.pem').read_text() + (work / 'key.pem').read_text())
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--core', default='', help='Optional folder containing pinned core')
-    args = parser.parse_args()
+#: What has to be so. An address is always reached at home, a name only when the questions of the home get out of the tunnel.
+WANTED = {}
 
-    try:
+
+def all_of_it():
+    from proxy_workbench.vpn import distribution as vpn_distribution
+    require(os.geteuid() == 0, 'administrator_required')
+    with tempfile.TemporaryDirectory(prefix='pwb-nearby-', dir='/var/lib', ignore_cleanup_errors=True) as work:
+        work = Path(work)
+        os.chmod(work, 0o755)
+        # The machine has its own CUPS, Avahi and receiver by now, and they would answer in the place of ours.
+        run('systemctl', 'stop', 'cups.socket', 'cups.path', 'cups', 'cups-browsed', 'avahi-daemon.socket', 'avahi-daemon', 'shairport-sync', check=False)
+        run('aa-teardown', check=False)
+        material(work)
+        # The namespaces have no internet, so the core is fetched before.
+        vpn_distribution.install(work / 'data', download=True)
+        with cable():
+            me = (sys.executable, '-B', str(Path(__file__).resolve()))
+            there = subprocess.Popen(['ip', 'netns', 'exec', THERE, *me, '--home', str(work)], stdin=subprocess.DEVNULL)
+            try:
+                done = subprocess.run(['ip', 'netns', 'exec', HERE, *me, '--computer', str(work)], stdin=subprocess.DEVNULL,
+                                      stdout=subprocess.PIPE, timeout=1500)
+            finally:
+                there.kill()
+                there.wait(10)
+        text = done.stdout.decode('utf-8', 'replace').strip().splitlines()
+        require(done.returncode == 0 and text, 'computer_failed', _tail(work))
+        report = json.loads(text[-1])
+    require(not report['leaks'], 'packets_past_the_vpn', json.dumps(report['leaks'], indent=1))
+    wrong = {f'{mode}: {name}': report['table'][mode][name] for mode, rows in WANTED.items() for name, value in rows.items()
+             if report['table'][mode][name] != value}
+    require(not wrong, 'another_result', json.dumps(wrong, indent=1))
+    return dict(ok=True, **report)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    for name in ('home', 'computer', 'camera', 'lamp', 'cast'):
+        parser.add_argument('--' + name, help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    for name, work in (('home', home), ('computer', computer), ('camera', camera), ('lamp', lamp), ('cast', send_cast)):
+        if value := getattr(args, name):
+            try:
+                disposable(('linux',))
+            except CheckFailed:
+                return 2
+            try:
+                return work(value)
+            except CheckFailed as exc:
+                print(exc.code, exc.detail, file=sys.stderr, flush=True)
+                return 1
+
+    def action():
         disposable(('linux',))
-    except CheckFailed as exc:
-        print(f'Refusing to run outside a disposable GitHub Actions runner: {exc}', file=sys.stderr)
-        return 2
-    require(sys.platform == 'linux' and os.geteuid() == 0, 'Linux root required')
+        return all_of_it()
 
-    core_present = bool(args.core and Path(args.core).exists())
-    proc = None
-    with tempfile.TemporaryDirectory(prefix='pwb-nearby-linux-') as workdir:
-        try:
-            _setup_namespaces()
-            proc, evidence_path = _start_lan_services(workdir)
-            cups_ok = bool(shutil.which('lpstat') and (shutil.which('cupsd') or shutil.which('ippserver')))
-            _check_printer_conf_detection(workdir)
-            closed_result = _run_host_wall_stage(workdir, allow_lan=False, expect_lan_blocked=True)
-            result = _run_host_wall_stage(workdir, allow_lan=True, expect_lan_blocked=False)
-            evidence = json.loads(evidence_path.read_text())
-            leaked = _leaked_packets()
-            require(evidence['printed'], 'virtual IPP printer did not receive job')
-            require(evidence['airplay'], 'AirPlay receiver did not receive payload')
-            require(evidence['chromecast'], 'Chromecast receiver did not receive payload')
-            require(evidence['rtsp_frames'] >= 3, 'RTSP camera did not deliver frames')
-            require(evidence['homekit'], 'HomeKit accessory was not reached')
-            require(leaked == 0, f'leaked {leaked} packets outside VPN!')
-            print(json.dumps({
-                'verdict': 'PASS',
-                'core_dir_present': core_present,
-                'closed_stage': closed_result,
-                'discover': result['discover'],
-                'evidence': evidence,
-                'leaked_packets': leaked,
-                'cups_tools_installed': cups_ok,
-            }))
-        finally:
-            if proc is not None:
-                proc.terminate()
-                with suppress(subprocess.TimeoutExpired):
-                    proc.wait(timeout=5)
-            _cleanup_namespaces()
-    return 0
+    return split_tun.finish('Things at home behind the VPN', action)
 
 
 if __name__ == '__main__':

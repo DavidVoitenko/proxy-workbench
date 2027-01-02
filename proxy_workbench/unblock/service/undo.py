@@ -27,6 +27,8 @@ from .tools import agreed
 STEPS = ('connection', 'sharing', 'dns', 'login')
 #: Shown only to a person who has let the application write its address into the settings of git, pip or npm.
 DEVELOPER = 'developer'
+#: Shown only while the lasting helper of the whole-computer mode is on this computer, see `stay`.
+HELPER = 'helper'
 _SHARING = ('sharing', 'homeexit', 'homepc', 'volunteer', 'page', 'feed', 'wifi', 'family', 'members')
 _QUIT_AFTER = .8                    # the reply has to reach the page before the server stops
 
@@ -143,12 +145,20 @@ def _developer_now(service=None):
     return ('on', DEVELOPER) if os.name == 'posix' and os.path.lexists(Path.home() / MARKER) else ('off', None)
 
 
+def _helper_now(service=None):
+    """That of another account is his, and it stays."""
+    from ..connection import elevated_helper
+    return ('off', None) if elevated_helper.state()['state'] in ('absent', 'other') else ('on', None)
+
+
 def steps_of(service=None):
     """The steps that this person sees."""
-    return (*STEPS, DEVELOPER) if _developer_now(service)[0] != 'off' else STEPS
+    more = ((HELPER, _helper_now), (DEVELOPER, _developer_now))
+    return (*STEPS, *(step for step, now in more if now(service)[0] != 'off'))
 
 
-_NOW = dict(connection=_connection_now, sharing=_sharing_now, dns=_dns_now, login=_login_now, developer=_developer_now)
+_NOW = dict(connection=_connection_now, sharing=_sharing_now, dns=_dns_now, login=_login_now, developer=_developer_now,
+            helper=_helper_now)
 
 
 # One step ---------------------------------------------------------------------
@@ -204,7 +214,12 @@ async def _developer(service):
     await blocking(manage, 'restore', confirm=True, recover=True)
 
 
-_DO = dict(connection=_connection, sharing=_sharing, dns=_dns, login=_login_step, developer=_developer)
+async def _helper(service):
+    from ..connection import elevated_helper
+    await blocking(elevated_helper.forget)
+
+
+_DO = dict(connection=_connection, sharing=_sharing, dns=_dns, login=_login_step, developer=_developer, helper=_helper)
 
 
 async def perform_step(service, step):

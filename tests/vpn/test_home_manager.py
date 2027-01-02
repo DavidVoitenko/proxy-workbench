@@ -1,0 +1,333 @@
+"""The service behind the card for a TV or a console. The network, the system and the servers are written here."""
+from __future__ import annotations
+
+import asyncio
+from types import SimpleNamespace
+import unittest
+from unittest import mock
+
+from proxy_workbench.gateway.lan import Interface
+from proxy_workbench.unblock.nodes.model import UnblockError
+from proxy_workbench.vpn.home import desktop, manager as home
+
+OWN, TV, BOX, ROUTER = '192.168.1.10', '192.168.1.60', '192.168.1.61', '192.168.1.1'
+CARD = Interface('en0', '192.168.1.0/24', (4,))
+MINE, FOREIGN = 'a' * 16, 'b' * 16
+
+
+class Private(dict):
+    def set(self, **changes):
+        self.update(changes)
+
+
+class Device:
+    """The administrator's process as far as the gateway speaks with it."""
+
+    def __init__(self):
+        self.asked, self.known, self.link, self.code = [], False, True, None
+
+    def request(self, op, **fields):
+        self.asked.append((op, *fields.values()))
+        if self.code:
+            raise UnblockError(*self.code)
+        if op == 'home.close':
+            self.known = False
+            return {}
+        if op == 'home.open':
+            self.known = True
+        return dict(open=self.known and self.link, known=self.known)
+
+
+class Service:
+    def __init__(self):
+        self.device, self.private, self.tools = Device(), Private(), {}
+        self.received = {}
+        core = SimpleNamespace(controller=SimpleNamespace(received=lambda devices: self.received))
+        self.connection = SimpleNamespace(
+            whole=True, calm=True, settings=dict(allow_public=False, without_server=False, shield='one'), holding=False,
+            _card=SimpleNamespace(direct_private=True), session=SimpleNamespace(_device=self.device, _core=core))
+        self.connection.captured = lambda: self.connection.whole
+        self.connection.steady = lambda: self.connection.calm
+        self.promise = SimpleNamespace(hidden=False, hidden_wish=lambda: self.promise.hidden)
+        self.guard, self.place = SimpleNamespace(holds=False), 'home'
+        self.strange = SimpleNamespace(read=lambda: SimpleNamespace(sign=self.place, snapshot=self.place))
+        self.saved, self.removed = [], []
+        ports = SimpleNamespace(saved=lambda: self.saved, add=self._add, remove=self.removed.append)
+        self.many, self.port_state = SimpleNamespace(ports=ports), 'on'
+
+    def _add(self, ident):
+        self.saved.append(dict(id=ident, port=19101))
+        return self.saved[-1]
+
+    def options(self):
+        return {}
+
+    def entries(self):
+        for ident, source, security in ((MINE, 'personal', 'reality'), (FOREIGN, 'public', 'reality'), ('c' * 16, 'personal', 'none')):
+            yield (SimpleNamespace(enabled=True, node=SimpleNamespace(source=source, kind='vless')),
+                   dict(id=ident, name=ident[:3], security=security))
+
+    def state(self):
+        return dict(options=dict(hide_address=False, shield='one', kill_switch=False),
+                    session=dict(way=None, device=False, phase='stopped', stopping=False, kill_switch=False),
+                    shield=dict(level='one', now=None),
+                    many=dict(ports=dict(rows=[dict(port=19101, id=MINE, state=self.port_state, address='127.0.0.1:19101')])),
+                    nodes=[dict(id=MINE, source='personal', enabled=True, kind='vless', security='reality')])
+
+    async def hold(self, name, tool):
+        if old := self.tools.pop(name, None):   # As the real one does.
+            async with asyncio.timeout(2):
+                await old.close()
+        self.tools[name] = tool
+
+
+class Case(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.cards, self.kind, self.ipv6, self.ports = {OWN: CARD}, dict(kind='unknown', reasons=[]), False, {}
+        for target, name, value in (
+                (home.lan, 'interfaces', lambda: dict(self.cards)),
+                (home.share_page, 'addresses', lambda: [dict(host=host) for host in self.cards]),
+                (home.handoff_page, 'network_state', lambda *_: self.kind), (home, 'default_gateways', lambda: {4: ROUTER}),
+                (home.discovery, 'check_ipv6_on', lambda card: self.ipv6), (home.elevated_home, 'supported', lambda: True),
+                (home.discovery, 'check_ports_free', lambda *_, **__: dict(dict(taken=[], needs_rights=[]), **self.ports)),
+                (desktop, '_forwarding', lambda card: False), (home, 'LOOK', .01)):
+            self.enterContext(mock.patch.object(target, name, value))
+        self.service = Service()
+        self.manager = home.Manager(self.service)
+
+    async def asyncTearDown(self):
+        await self.manager.stop()
+
+    async def codes(self, devices=(TV,), **more):
+        reply = await self.manager.start(list(devices), **dict(dict(mode='everything'), **more))
+        return [row['code'] for row in reply['issues']]
+
+    async def until(self, check):
+        for _ in range(400):
+            if check():
+                return
+            await asyncio.sleep(.01)
+        self.fail('never')
+
+
+class Everything(Case):
+    async def test_the_start_tells_four_numbers_and_remembers_the_choice(self):
+        self.assertEqual(await self.codes([f' {TV} ', TV, BOX, 5]), [])
+        self.assertEqual(self.service.device.asked[0], ('home.open', OWN, [TV, BOX]))
+        status = self.manager.status()
+        self.assertEqual(status['devices'][0], dict(address=TV, mask='255.255.255.0', gateway=OWN, dns='1.1.1.1', seen=None))
+        self.assertEqual((status['on'], status['open'], status['mode']), (True, True, 'everything'))
+        self.assertEqual(self.service.private[home.NAME], dict(mode='everything', devices=[TV, BOX], server=None))
+        self.assertIn(home.NAME, self.service.tools)
+        await self.manager.stop()
+        self.assertEqual((self.manager.status()['on'], self.service.tools, self.service.device.known), (False, {}, False))
+        self.assertEqual(self.manager.status()['saved']['devices'], [TV, BOX])
+
+    async def test_a_locked_vault_does_not_take_the_page_down(self):
+        self.assertEqual(await self.codes(), [])
+        self.assertEqual([row['id'] for row in self.manager.status()['servers']], [MINE])
+        self.service.entries = mock.Mock(side_effect=UnblockError('vault_locked'))
+        self.assertEqual((self.manager.status()['servers'], self.manager.status()['on']), ([], True))
+
+    async def test_what_speaks_against_it_is_named_and_nothing_is_asked_of_the_system(self):
+        service, connection = self.service, self.service.connection
+        self.assertEqual(await self.codes([]), ['invalid_device'])
+        for device, code in ((OWN, 'invalid_device'), ('192.168.1.255', 'invalid_device'), ('10.0.0.5', 'invalid_device'),
+                             ('tv', 'invalid_device'), (ROUTER, 'device_is_router')):
+            self.assertEqual(await self.codes([device]), [code])
+        connection.whole = False
+        self.assertEqual(await self.codes(), ['vpn_needed'])
+        connection.whole, connection.calm = True, False
+        self.assertEqual(await self.codes(), ['vpn_needed'])
+        connection.calm = True
+        connection.settings['without_server'] = True        # The sites would see the address of this home.
+        self.assertEqual(await self.codes(), ['vpn_needed'])
+        connection.settings['without_server'] = False
+        connection._card.direct_private = False
+        self.assertEqual(await self.codes(), ['home_closed'])
+        connection._card.direct_private = True
+        connection.settings['allow_public'] = True
+        self.assertEqual(await self.codes(), ['stranger_server'])
+        connection.settings['allow_public'] = False
+        self.ipv6 = True
+        self.assertEqual(await self.codes(), ['ipv6_enabled'])
+        self.kind = dict(kind='public', reasons=['open_wifi'])
+        self.assertEqual(await self.codes(), ['foreign_wifi', 'ipv6_enabled'])
+        self.cards.clear()
+        self.assertEqual(await self.codes(), ['no_home_network'])
+        self.assertEqual(service.device.asked, [])
+        self.assertEqual((service.private, service.tools), ({}, {}))
+
+    async def test_every_stronger_protection_wins_before_and_during(self):
+        service = self.service
+        for change in (dict(hide_address=True), dict(shield='two'), dict(chain=['x']), dict(strict_network=True), dict(only='tor')):
+            with self.subTest(change=change):
+                service.connection.settings.update(change)
+                self.assertEqual(await self.codes(), ['protected'])
+                for key in change:
+                    service.connection.settings.pop(key)
+        self.assertEqual(await self.codes(), [])
+        service.promise.hidden = True
+        await self.until(lambda: self.manager.reason == 'protected')
+        self.assertEqual((service.device.known, self.manager.open), (False, False))
+        service.promise.hidden = False
+        await self.until(lambda: self.manager.open)
+        self.assertTrue(service.device.known)
+
+    async def test_it_waits_for_the_vpn_and_comes_back_with_it(self):
+        service = self.service
+        self.assertEqual(await self.codes(ipv6_off=True), [])
+        service.connection.calm = False                     # The server changes: nothing is taken down for that.
+        await self.until(lambda: self.manager.reason == 'vpn_needed')
+        self.assertFalse(self.manager.open)
+        self.assertTrue(service.device.known)
+        service.connection.session = None                   # The session has ended and another one begins.
+        await asyncio.sleep(.05)
+        self.assertEqual(self.manager.reason, 'vpn_needed')
+        service.device = Device()
+        service.connection.session = SimpleNamespace(_device=service.device, _core=None)
+        service.connection.calm = True
+        await self.until(lambda: self.manager.open)
+        self.assertIn(('home.open', OWN, [TV]), service.device.asked)
+        service.device.link = False                         # The core of this moment is gone.
+        await self.until(lambda: self.manager.reason == 'vpn_needed')
+
+    async def test_a_second_start_replaces_the_first_one(self):
+        self.assertEqual(await self.codes([TV]), [])
+        self.assertEqual(await self.codes([TV, BOX]), [])
+        self.assertEqual([row['address'] for row in self.manager.status()['devices']], [TV, BOX])
+        self.assertEqual(await self.codes([ROUTER]), ['device_is_router'])
+        self.assertEqual((self.manager.status()['on'], self.service.tools, self.service.device.known), (False, {}, False))
+
+    async def test_a_router_that_is_forgotten_for_a_moment_is_still_the_same(self):
+        self.enterContext(mock.patch.object(home, 'BLANK', 30))
+        self.assertEqual(await self.codes(), [])
+        self.service.place = None
+        await asyncio.sleep(.08)
+        self.assertTrue(self.manager.open)
+        await self.until(lambda: self.manager.reason == 'other_network')
+        self.service.place = 'home'
+        await self.until(lambda: self.manager.open)
+
+    async def test_strangers_and_another_network_never_come_in_later(self):
+        service = self.service
+        self.assertEqual(await self.codes(), [])
+        service.connection.settings['allow_public'] = True
+        await self.until(lambda: self.manager.reason == 'stranger_server')
+        self.assertFalse(service.device.known)
+        service.connection.settings['allow_public'] = False
+        await self.until(lambda: self.manager.open)
+        service.place = 'the same numbers in a café'
+        await self.until(lambda: self.manager.reason == 'other_network')
+        self.assertFalse(service.device.known)
+        service.place = 'home'
+        await self.until(lambda: self.manager.open)
+        service.connection.settings['allow_public'] = True
+        self.assertEqual(await self.codes(accept_strangers=True), [])
+        await asyncio.sleep(.05)
+        self.assertTrue(self.manager.open)
+
+    async def test_a_refusal_of_the_system_leaves_nothing(self):
+        for code, told in ((('blocked_by_protection', 'forwarding'), 'forwarding_on'), (('kill_switch_unavailable', 'pf'), 'failed'),
+                           (('controller_unavailable',), 'vpn_needed')):
+            self.service.device.code = code
+            self.assertEqual(await self.codes(), [told])
+            self.assertEqual((self.manager.status()['on'], self.service.tools, self.service.private), (False, {}, {}))
+
+    async def test_seen_means_that_an_answer_came_through_the_vpn(self):
+        self.assertEqual(await self.codes([TV, BOX]), [])
+        await asyncio.sleep(.05)
+        self.assertEqual([row['seen'] for row in self.manager.status()['devices']], [None, None])
+        self.service.received = {TV: {'c1': 500}}
+        await self.until(lambda: self.manager.status()['devices'][0]['seen'] is not None)
+        self.assertIsNone(self.manager.status()['devices'][1]['seen'])
+        self.manager._seen[TV] -= 90                        # The same bytes again are no new answer.
+        await asyncio.sleep(.05)
+        self.assertGreaterEqual(self.manager.status()['devices'][0]['seen'], 90)
+        self.service.received = {TV: {'c1': 900}}
+        await self.until(lambda: self.manager.status()['devices'][0]['seen'] < 5)
+
+
+class Pages(Case):
+    def setUp(self):
+        super().setUp()
+        self.service.connection.whole = False
+        self.opened = []
+        test = self
+
+        class Gateway:
+            seen = {TV: 0.0}
+
+            def __init__(self, wish):
+                self.home, self.questions = wish, mock.Mock()
+
+            async def open(self):
+                test.opened.append(self.home)
+
+            async def close(self):
+                test.opened.remove(self.home)
+
+        self.enterContext(mock.patch.object(desktop, 'Gateway', Gateway))
+        sleep = asyncio.sleep
+        self.enterContext(mock.patch.object(home.asyncio, 'sleep', lambda _: sleep(.01)))
+
+    async def test_an_own_server_gets_a_port_only_for_this_time(self):
+        self.assertEqual(await self.codes(mode='web', server=MINE), [])
+        self.assertEqual(self.opened, [desktop.Home(OWN, (TV,), 19101)])
+        self.assertEqual(self.manager.status()['devices'][0]['dns'], OWN)
+        await self.manager.stop()
+        self.assertEqual((self.opened, self.service.removed), ([], [MINE]))
+        self.service.saved = [dict(id=MINE, port=19101)]    # The person had it before, so it stays.
+        self.service.removed.clear()
+        self.assertEqual(await self.codes(mode='web', server=MINE), [])
+        await self.manager.stop()
+        self.assertEqual(self.service.removed, [])
+
+    async def test_refusals(self):
+        for server in (None, FOREIGN, 'c' * 16, 'x'):
+            self.assertEqual(await self.codes(mode='web', server=server), ['no_server'])
+        self.ports = dict(taken=[53, 443], needs_rights=[80])
+        reply = await self.manager.start([TV], mode='web', server=MINE)
+        self.assertEqual(reply['issues'], [dict(code='port_taken', ports=[53, 443]), dict(code='needs_rights', ports=[80])])
+        self.ports = {}
+        for answer in (mock.Mock(return_value=True), mock.Mock(side_effect=OSError)):
+            with mock.patch.object(desktop, '_forwarding', answer):
+                self.assertEqual(await self.codes(mode='web', server=MINE), ['forwarding_on'])
+        self.service.connection.whole = True
+        self.assertEqual(await self.codes(mode='web', server=MINE), ['use_everything'])
+        self.assertEqual((self.opened, self.service.saved), ([], []))
+
+    async def test_a_lost_server_ends_it_and_the_reason_stays(self):
+        self.assertEqual(await self.codes(mode='web', server=MINE), [])
+        self.service.port_state = 'off'
+        await self.until(lambda: not self.manager.status()['on'])
+        self.assertEqual((self.manager.status()['reason'], self.opened, self.service.removed, self.service.tools),
+                         ('server_gone', [], [MINE], {}))
+
+    async def test_a_changed_network_ends_it(self):
+        self.assertEqual(await self.codes(mode='web', server=MINE), [])
+        self.cards[OWN] = Interface('en0', '192.168.1.0/24', (4, 'another router'))
+        await self.until(lambda: self.manager.status()['reason'] == 'other_network')
+        self.assertEqual(self.opened, [])
+
+
+class Words(unittest.TestCase):
+    def test_every_code_has_its_text_in_both_languages(self):
+        import re
+        from pathlib import Path
+        root = Path(home.__file__).resolve().parents[3]
+        source = Path(home.__file__).read_text(encoding='utf-8')
+        codes = set(re.findall(r"code='([a-z_0-9]+)'", source)) | {'port_taken', 'needs_rights', 'failed', 'vpn_needed', 'forwarding_on'}
+        waits = set(re.findall(r"(?:return|reason =) '([a-z_]+)'", source)) | {'failed', 'vpn_needed', 'forwarding_on'}
+        for language in ('en', 'ru'):
+            text = (root / f'frontend/app/{language}.mjs').read_text(encoding='utf-8')
+            for code in codes:
+                self.assertIn(f"'workspace.unblock.homegw.issue.{code}'", text)
+            for code in waits - {'server_gone'}:
+                self.assertIn(f"'workspace.unblock.homegw.wait.{code}'", text)
+            for code in ('server_gone', 'other_network', 'protected', 'forwarding_on', 'failed'):   # Ends of "only sites".
+                self.assertIn(f"'workspace.unblock.homegw.issue.{code}'", text)
+
+
+if __name__ == '__main__':
+    unittest.main()

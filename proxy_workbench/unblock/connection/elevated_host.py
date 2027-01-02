@@ -24,6 +24,7 @@ from contextlib import closing, suppress
 import hashlib
 import hmac
 from http.client import HTTPConnection, HTTPException
+from importlib import import_module
 import json
 from multiprocessing.connection import Connection
 import os
@@ -58,6 +59,8 @@ PATH = '/usr/sbin:/usr/bin:/sbin:/bin'
 #: Mark the connections of the core itself, so that the kill switch lets only them out.
 MARK, GROUP = 0x5057, 0x505742
 TUN_ADDRESS = re.compile(r'\binet 198\.18\.')
+#: Modules beside this one that bring more requests, each with a class `Part`. One name per module, see `Part`.
+PARTS = ('elevated_home',)
 
 _PINS = Path(__file__).resolve().parents[2] / 'vpn-cores.json'
 _SECTIONS = frozenset((
@@ -589,6 +592,7 @@ class Posix:
         self.wall = self._wall()
         if hasattr(self.wall, 'recover'):
             self.wall.recover()
+        recover_parts(folder)
         self.wall.clear()
         self._empty()
         reader, writer = os.pipe()
@@ -642,6 +646,7 @@ class Posix:
             except ProcessLookupError:
                 break
             time.sleep(.1)
+        recover_parts(self.folder)
         self.wall.clear(known.get('wall'))
         shutil.rmtree(self.folder, ignore_errors=True)
 
@@ -716,6 +721,48 @@ class Posix:
                 self._bell.close()
 
 
+# -- more requests ---------------------------------------------------------
+
+class Part:
+    """More work for the administrator's process. A module named in `PARTS` has one class `Part` based on this one.
+
+    `operations` is the whole list of its requests: the name that the application sends, with the name of the package in
+    front of it (`home.open`), and the method that answers. The method gets the message and returns a dictionary, or raises
+    `UnblockError`. It runs in a thread of its own and checks every field itself. Nothing here may take a path, a command
+    or a free text from the message: whoever speaks may be any program of this account. The application asks with
+    `Device.request('home.open', ...)`. It works the same way after a question of the system and through the lasting helper.
+    """
+
+    operations = {}
+
+    def __init__(self, folder, running):
+        self.folder = folder            # Closed for everybody else and empty at the start. It disappears with the session.
+        self.running = running          # Whether the core works at this moment.
+
+    def core_ended(self):
+        """The core crashed or was stopped. What leads through the VPN has to be closed until another one works."""
+
+    def close(self):
+        """The end of the session in order, before the core stops. Also called when no request has come."""
+
+    @staticmethod
+    def recover(folder):
+        """Put back what a killed process has left, from a journal that `Part` keeps in `folder`.
+
+        Called at every start before the folder is emptied, and on macOS and Linux by the second process right after a kill.
+        """
+
+
+def _parts():
+    return [import_module('.' + name, __package__).Part for name in PARTS]
+
+
+def recover_parts(folder):
+    for part in _parts():
+        with suppress(Exception):               # One of them must not keep the others from their work.
+            part.recover(folder)
+
+
 # -- the session -----------------------------------------------------------
 
 class Server:
@@ -727,6 +774,18 @@ class Server:
         self._waiting, self._order = threading.BoundedSemaphore(MAX_WAITING), threading.RLock()
         self._over, self._heard = threading.Event(), time.monotonic()
         self._core, self._runs, self._port, self._streaming, self._closed = None, 0, 0, None, False
+        self._more = [part(host.folder, self._works) for part in _parts()]
+        self._work = {name: getattr(part, method) for part in self._more for name, method in part.operations.items()}
+        self._work.update(start=self._start, load=self._load, call=self._call, watch=self._watch, stop=self._stop)
+
+    def _works(self):
+        core = self._core
+        return core is not None and bool(self._port) and core.child.poll() is None
+
+    def _each(self, name):
+        for part in self._more:
+            with suppress(Exception):
+                getattr(part, name)()
 
     def receive_core(self):
         """The bytes of the core. Only a pinned copy gets the right to run."""
@@ -768,6 +827,7 @@ class Server:
 
     def _crashed(self, core):
         self._say(dict(event='exit', run=core.number))
+        self._each('core_ended')
         with self._order:
             if core is self._core:
                 self._unless_closed()
@@ -786,6 +846,7 @@ class Server:
             self._host.interrupt()
             self._order.acquire()
         try:
+            self._each('close')
             self._end_core()
         finally:
             self._order.release()
@@ -793,6 +854,7 @@ class Server:
     def _end_core(self):
         core, self._core = self._core, None
         if core is not None:
+            self._each('core_ended')
             core.stop()
             self._unless_closed()
 
@@ -820,8 +882,7 @@ class Server:
     def _answer(self, message):
         reply = dict(id=message.get('id'))
         try:
-            work = {'start': self._start, 'load': self._load, 'call': self._call, 'watch': self._watch,
-                    'stop': self._stop}.get(message.get('op'))
+            work = self._work.get(message.get('op')) if type(message.get('op')) is str else None
             if work is None:
                 raise UnblockError('invalid_request')
             reply.update(work(message))
@@ -920,8 +981,10 @@ def _host():
     return Posix()
 
 
-def main(argv, host=None):
-    """`PROTOCOL CHANNEL USER PROOF`. Nothing here is a secret, and a wrong word ends it at once.
+def meet(argv, host):
+    """The channel to the application that has asked, or an exit code. `PROTOCOL CHANNEL USER PROOF`.
+
+    Nothing of the words is a secret, and a wrong one ends it at once.
 
     Before there is a channel only the exit code can tell the reason: 2 wrong words, 3 a refusal, 6 no answer of the
     application, and 1000 with the error number of the system.
@@ -931,7 +994,6 @@ def main(argv, host=None):
     _, endpoint, owner, proof = argv
     if not re.fullmatch(r'\d{1,10}' if os.name == 'posix' else r'S(?:-\d{1,20}){2,16}', owner, re.A):
         return 2
-    host, server = host or _host(), None
     try:
         host.prepare(owner)
         channel = host.connect(endpoint, owner)
@@ -939,13 +1001,25 @@ def main(argv, host=None):
         token = first.get('token') if type(first) is dict else None
         if type(token) is not str or not hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), proof):
             return 3
+        return channel
     except (EOFError, TimeoutError, ValueError):
         return 6
     except OSError as exc:
         return 1000 + (getattr(exc, 'winerror', None) or exc.errno or 0)
     except UnblockError:
         return 3
-    code = 0
+
+
+def main(argv, host=None):
+    """One session for the application that has asked, after a question of the system."""
+    host = host or _host()
+    met = meet(argv, host)
+    return met if type(met) is int else converse(host, met)
+
+
+def converse(host, channel):
+    """One session: the core arrives, works and stops, and the network is as it was. Returns the exit code."""
+    code, server = 0, None
     try:
         for name in ('SIGTERM', 'SIGINT', 'SIGHUP', 'SIGBREAK'):
             if hasattr(signal, name) and threading.current_thread() is threading.main_thread():
@@ -953,6 +1027,7 @@ def main(argv, host=None):
         host.open(channel)
         channel.send(dict(open=PROTOCOL))
         server = Server(host, channel)
+        host.finish = server.finish             # The service manager of Windows sends no signal.
         server.receive_core()
         channel.send(dict(ready=PROTOCOL))
         server.run()
@@ -978,7 +1053,8 @@ def main(argv, host=None):
 def run(argv):
     """The whole process. It does not wait for threads that still talk to somebody who left."""
     try:
-        code = main(argv)
+        from . import elevated_helper
+        code = elevated_helper.main(argv) if argv[:1] and argv[0] in elevated_helper.WORDS else main(argv)
     except BaseException:                       # No text: it could quote a node, and nobody would read it.
         code = 5
     os._exit(code)

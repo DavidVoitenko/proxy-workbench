@@ -71,7 +71,8 @@ _STEPS = dict(connection=('интернет работает без прилож
               sharing=('доступ для других людей закрыт', 'the access for other people is closed'),
               dns=('DNS компьютера как раньше', 'the DNS of the computer is as before'),
               login=('приложение не запускается вместе с компьютером', 'the application does not start with the computer'),
-              developer=('настройки git, pip и npm как раньше', 'the settings of git, pip and npm are as before'))
+              developer=('настройки git, pip и npm как раньше', 'the settings of git, pip and npm are as before'),
+              helper=('помощник для VPN на весь компьютер убран', 'the helper for the VPN of the whole computer is gone'))
 _WHY = dict(
     administrator_required=('DNS меняли от имени администратора, верните его так же', 'the DNS was changed as an administrator, give it back the same way'),
     profile=('удалите профиль DNS в настройках системы и повторите', 'remove the DNS profile in the settings of the system and repeat'),

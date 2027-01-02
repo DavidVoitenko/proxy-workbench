@@ -13,6 +13,10 @@ order: 20.3
 
 Samsung TVs run Tizen and LG TVs run webOS. Our app cannot be installed on them. Their network settings let you type the address, mask, gateway and DNS ([Samsung](https://www.samsung.com/us/support/troubleshoot/TSG10002209/), [LG](https://www.lg.com/us/support/help-library/lg-tv-how-to-manually-change-the-dns-server-settings--20150576570174)), but they have no menu for an HTTP proxy, so an address and port from our program cannot be entered.
 
+## Through an ordinary computer
+
+While a computer with Windows or macOS is on, the TV can go online through its VPN. The program shows four numbers, and you type them into the same fields as below. Step by step: [any TV or console through a computer](tv-through-computer.md).
+
 ## Through the home gateway
 
 **What you need:** a Linux computer that is always on and connected to the router by cable. [Set up the gateway](home-gateway.md) first; it shows the four numbers for the TV.

@@ -13,7 +13,7 @@ order: 36
 
 Browser proxy settings leave terminal tools, background services and many Linux apps going directly. You can route the whole Linux machine through one address with a ready command and a check.
 
-On the desktop, run the app as your regular user. Under **Internet → All ways and settings**, select [Entire computer](whole-computer.md). The system asks for permission through polkit only for the part that configures the network.
+On the desktop, run the app as your regular user. Under **Internet → All ways and settings**, select [Entire computer](whole-computer.md). The system asks for permission through polkit only for the part that configures the network. On a system with systemd you can [allow it once and for all](whole-computer.md#connect-without-a-question-each-time).
 
 The commands below are for a server with a system installation of `proxy-workbench`. Do not run the AppImage as root. Full protection (`--device --kill-switch`) needs Linux kernel 5.12 or newer, nftables support (`nf_tables`) and the `ip` command. You do not need to change iptables rules by hand. Automatic startup requires `systemd`. Each user keeps separate keys, so use the same account for all steps.
 

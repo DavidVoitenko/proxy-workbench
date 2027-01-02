@@ -42,6 +42,10 @@ On some Windows versions, Mobile hotspot shares the physical Wi-Fi or Ethernet a
 2. On Windows press Win+R, type `ncpa.cpl` and press Enter. Open Properties of the active VPN network adapter, go to the Sharing tab, allow other network users to connect through this computer's internet connection, and choose the Ethernet adapter connected to the Xbox.
 3. On Xbox open Profile & system → Settings → General → Network settings → Advanced settings. Keep IP settings and DNS settings on Automatic.
 
+## Four numbers from a computer
+
+This way carries sites as well as games with voice, and works on Windows and macOS without a hotspot. You type an address, a mask, a gateway and a DNS into the Xbox, and the router stays as it was. Step by step: [any TV or console through a computer](tv-through-computer.md).
+
 ## A router
 
 This is the most reliable way for Xbox, and the computer can stay off. You need [your own server](i-have-a-key.md). In Proxy Workbench open **All ways and settings → Connect a phone, a TV, a console or a router** → **Router** and save a file for WireGuard or OpenClash. See [a TV, a console or a router](tv-console-router.md) and [router setup](../phone/other-devices.md#router).

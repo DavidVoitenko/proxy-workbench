@@ -1,0 +1,54 @@
+name: Things at home behind the VPN
+
+# Printing, AirPlay, Chromecast, a camera and a HomeKit lamp while the whole computer is behind the VPN, with real programs:
+# see packaging/native_checks/nearby_linux.py. The machine is thrown away and nothing is published.
+on:
+  workflow_dispatch:
+  push:
+    branches: [new48/home]
+    paths:
+      - .github/workflows/home-devices-trial.yml
+      - packaging/native_checks/nearby_linux.py
+      - proxy_workbench/unblock/connection/nearby.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: home-devices-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  things-at-home:
+    name: Printer, AirPlay, Chromecast, camera and lamp / ubuntu-24.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install the programs of the computer and of the devices
+        run: |
+          python -m pip install --requirement requirements.txt
+          python -m pip install pyatv PyChromecast HAP-python
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends cups cups-client cups-ipp-utils cups-filters avahi-daemon avahi-utils \
+            dbus shairport-sync ffmpeg openssl python3-gi gir1.2-gst-rtsp-server-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good
+          sudo systemctl stop cups cups.socket cups.path cups-browsed avahi-daemon avahi-daemon.socket shairport-sync || true
+          sudo aa-teardown || true
+
+      - name: Run every errand in every mode and read what leaves the computer
+        run: sudo -E "$(command -v python)" -B packaging/native_checks/nearby_linux.py

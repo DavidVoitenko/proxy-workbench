@@ -76,7 +76,9 @@ app, connect again. If the system or a fault ends the connection of the entire c
 
 **Connect when the computer starts** brings the connection back. If you had **Entire computer** on, only the browser is
 protected at first, because the system asks for a password. The app shows a message, and the switch under
-**All ways and settings** does the rest.
+**All ways and settings** does the rest. With
+[no more questions](../start/whole-computer.md#connect-without-a-question-each-time) all programs
+are protected again without you.
 
 ## Another VPN, for example from work
 

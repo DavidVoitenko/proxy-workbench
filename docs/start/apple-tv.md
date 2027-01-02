@@ -11,7 +11,7 @@ order: 20.8
 
 [Русский](apple-tv.ru.md)
 
-Our own app does not run on Apple TV. You have two main options: install a free third-party VPN app on Apple TV (tvOS 17 or newer) where you add your own server or our open list, or run our [home gateway](home-gateway.md) on a wired Linux computer without installing anything on Apple TV.
+Our own app does not run on Apple TV. With a Windows or macOS computer turned on nearby, the easiest way is to [type four numbers from it](tv-through-computer.md). You have two main options: install a free third-party VPN app on Apple TV (tvOS 17 or newer) where you add your own server or our open list, or run our [home gateway](home-gateway.md) on a wired Linux computer without installing anything on Apple TV.
 
 ## 1. Free App Store app on Apple TV (tvOS 17 or newer)
 

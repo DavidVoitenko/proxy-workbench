@@ -23,7 +23,7 @@ from . import (
     game as service_game,
     guard as service_guard, many as service_many, moving as service_moving,
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
-    shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
+    shield as service_shield, sites as service_sites, stay as service_stay, strange as service_strange, truth as service_truth,
     undo as service_undo, repair as service_repair, wireguard_conf as service_wireguard_conf,
 )
 from ..nodes import vault_actions as service_vault
@@ -34,7 +34,7 @@ from .jobs import action, answer, blocking, job
 from .connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere
 from .one_site import first_way as service_first_way, fit as service_fit, fit_more as service_fit_more  # noqa: F401
 from ..sharing import homepc as service_homepc  # noqa: F401  (registers its panel too)
-from proxy_workbench.vpn.home import manager as service_home_gateway  # noqa: F401  (registers desktop home gateway)
+from proxy_workbench.vpn.home import manager as service_home_gateway  # noqa: F401  (a TV or a console behind this computer)
 from .rules import APPS, clean_apps_mode, clean_programs, clean_site_countries
 from .tools import Tool, agreed, given, stopper
 
@@ -63,7 +63,7 @@ def winhot(service, operation):
 @action('nearby.status')
 def nearby_status(service):
     from ..connection import nearby
-    return nearby.status(service)
+    return dict(mode=nearby.mode(service), printer=nearby.printer(service))
 
 
 @job('nearby.check', key='nearby', wait=True, agree=bool)

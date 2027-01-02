@@ -18,12 +18,12 @@ A console or a TV cannot always install a VPN. A proxy is an address of your pho
 | [PlayStation (PS5, PS4)](playstation.md), [Nintendo Switch and Switch 2](nintendo-switch.md), a TV with a proxy setting | An address and port from an Android phone or computer | Yes (or a phone) |
 | [An Android phone older than 8](#old-phone) | An address and port from a computer | Yes |
 | [Android TV, Google TV, boxes, Fire TV](android-tv.md) | Our app right on the TV | No |
-| [Xbox (Series X, Series S, One)](xbox.md) | One-button temporary Wi-Fi on Windows 11 24H2+, a Windows hotspot or Ethernet cable, a router, or a [wired Linux gateway](home-gateway.md) | Yes, or a router / Linux |
-| [Apple TV (tvOS)](apple-tv.md) | A free App Store app (tvOS 17+), a [wired Linux gateway](home-gateway.md), a router, AirPlay mirroring or HDMI | No (app/router) / Linux |
-| [TVs without Android (Samsung, LG)](tv-samsung-lg.md) | An HDMI cable, whole-screen mirroring, a router, or a [wired Linux gateway](home-gateway.md) (a proxy only on rare models) | Yes, or a router / Linux |
+| [Xbox (Series X, Series S, One)](xbox.md) | [Four numbers from a computer](tv-through-computer.md) with Windows or macOS, one-button temporary Wi-Fi on Windows 11 24H2+, a Windows hotspot or Ethernet cable, a router, or a [wired Linux gateway](home-gateway.md) | Yes, or a router / Linux |
+| [Apple TV (tvOS)](apple-tv.md) | [Four numbers from a computer](tv-through-computer.md), a free App Store app (tvOS 17+), a [wired Linux gateway](home-gateway.md), a router, AirPlay mirroring or HDMI | No (app/router) / Linux |
+| [TVs without Android (Samsung, LG)](tv-samsung-lg.md) | [Four numbers from a computer](tv-through-computer.md), an HDMI cable, whole-screen mirroring, a router, or a [wired Linux gateway](home-gateway.md) (a proxy only on rare models) | Yes, or a router / Linux |
 | Everything at home | A router and your own server, or a [wired Linux gateway](home-gateway.md) | No (router) / Linux |
 
-Short guides by device: [PlayStation](playstation.md) · [Nintendo Switch](nintendo-switch.md) · [Xbox](xbox.md) · [Apple TV](apple-tv.md) · [Android TV, Fire TV, Apple TV, Samsung and LG](android-tv.md) · [VPN for the whole home](home-gateway.md) · [Which way fits my TV](tv-brands.md) · [Fire TV Stick](fire-tv.md) · [Samsung and LG](tv-samsung-lg.md).
+Short guides by device: [any TV or console through a computer](tv-through-computer.md) · [PlayStation](playstation.md) · [Nintendo Switch](nintendo-switch.md) · [Xbox](xbox.md) · [Apple TV](apple-tv.md) · [Android TV, Fire TV, Apple TV, Samsung and LG](android-tv.md) · [VPN for the whole home](home-gateway.md) · [Which way fits my TV](tv-brands.md) · [Fire TV Stick](fire-tv.md) · [Samsung and LG](tv-samsung-lg.md).
 
 ## PlayStation, Nintendo Switch, a TV with a proxy setting (from a computer)
 
@@ -75,8 +75,7 @@ The `/proxy.pac` file sends public sites through the phone without falling back 
 
 ## Apple TV, Samsung, LG or Xbox
 
-- **Desktop gateway without a router (version 4.8.0):** under **All ways and settings → Connect a phone, a TV, a console or a router → TV and console → TV or console through this computer (no router)** you can pick a device found on your home network, choose your own server, type four big numbers (**IP address**, **Subnet mask**, **Gateway**, **DNS**) on the TV or console, watch **Last seen through the VPN**, and finish with **Put everything back** (then switch the TV back to Automatic). No real console or TV was tried yet. See [VPN for the whole home](home-gateway.md#without-linux-on-mac-or-windows).
-
+- **Any of them through a computer:** turn on **Entire computer**, open **Any TV or console through this computer** and type four numbers into the device. Online games work too, and the router stays as it is. Step by step: [any TV or console through a computer](tv-through-computer.md).
 - **Xbox (Series X|S, One):** there is no proxy setting. Use the **Share VPN over Wi-Fi** button in Proxy Workbench on Windows 11 24H2+ (under **TV and console**, run as administrator, manual DNS `1.1.1.1` / `1.0.0.1` on the console), a Windows mobile hotspot with **Entire computer**, an Ethernet cable with Windows internet connection sharing, or a router. See [Xbox](xbox.md).
 - **Apple TV (tvOS):** consumer models have no manual proxy menu under Wi-Fi settings (only configuration profiles via MDM). See [Apple TV through a VPN](apple-tv.md) for free App Store apps (tvOS 17+), the Linux home gateway, AirPlay mirroring, HDMI or a router.
 - **Samsung (Tizen) and LG (webOS):** consumer models usually have no proxy menu (only IP and DNS). Connect a computer with an HDMI cable and mirror the whole screen.

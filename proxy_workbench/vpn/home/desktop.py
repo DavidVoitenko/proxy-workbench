@@ -10,7 +10,9 @@ import argparse
 import asyncio
 import ctypes
 from dataclasses import dataclass
+import errno
 import ipaddress
+from pathlib import Path
 import re
 import socket
 import sys
@@ -21,7 +23,7 @@ from proxy_workbench.base.i18n import tr, utf8_output
 from proxy_workbench.gateway import lan, relay, server
 from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.sharing import handoff_page, share_page
-from . import discovery as home_discovery, dns as home_dns, night as home_night
+from . import dns as home_dns, night as home_night
 
 
 _LIMIT, _RATE, _IDLE = 96, 48, 180
@@ -52,6 +54,11 @@ def _forwarding(interface):
         if query(ctypes.byref(row)):
             raise OSError
         return bool(row.forward)
+    if sys.platform == 'linux':
+        # A computer with Docker passes packets on, and then the rest of the device would leave past the VPN.
+        keys = Path('/proc/sys/net/ipv4')
+        return any((keys / name).read_text('ascii').strip() != '0'
+                   for name in ('ip_forward', f'conf/{interface.name}/forwarding'))
     raise OSError
 
 
@@ -85,6 +92,30 @@ def _server(state, number, tv):
 def _state():
     from proxy_workbench.unblock.service.service import ask
     return ask(paths.default_data() / 'unblock', {'action': 'state'}, timeout=3)
+
+
+def bound(host, kind, port, card=None):
+    """A socket at this port for the home network only, or the error of the system.
+
+    macOS gives a port below 1024 to an ordinary program only without an address. So the card is named there instead, and
+    nobody from another network gets in. Who may be served is decided by the address of the device everywhere.
+    """
+    sock = socket.socket(socket.AF_INET, kind)
+    try:
+        if sys.platform == 'win32':
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        if sys.platform == 'darwin' and port < 1024:
+            card = card or lan.interfaces().get(host)
+            if card is None:
+                raise OSError(errno.EADDRNOTAVAIL, 'card')
+            sock.setsockopt(socket.IPPROTO_IP, 25, card.marker[0])      # IP_BOUND_IF
+            sock.bind(('', port))
+        else:
+            sock.bind((host, port))
+        return sock
+    except BaseException:
+        sock.close()
+        raise
 
 
 @dataclass(frozen=True)
@@ -124,134 +155,16 @@ async def _http(reader):
     return home_dns.site(host.decode('ascii').removesuffix(':80')), head
 
 
-def network_numbers(host, network, device_ip):
-    """Validate and return the four IPv4 values a person types on a TV or console."""
-    net = ipaddress.IPv4Network(network, strict=False)
-    if not 22 <= net.prefixlen <= 30:
-        raise ValueError('network')
-    host_addr = ipaddress.IPv4Address(host)
-    dev_addr = ipaddress.IPv4Address(device_ip)
-    taken = {net.network_address, net.broadcast_address, host_addr}
-    if str(host_addr) != host or host_addr not in net or host_addr in (net.network_address, net.broadcast_address):
-        raise ValueError('host')
-    if str(dev_addr) != device_ip or dev_addr not in net or dev_addr in taken:
-        raise ValueError('device')
-    return dict(device_ip=str(dev_addr), subnet_mask=str(net.netmask), prefix_length=net.prefixlen,
-                gateway=str(host_addr), dns=str(host_addr))
-
-
-def _state_protected(state):
-    """True when active settings prohibit the gateway (protections always win)."""
-    if type(state) is not dict or state.get('ok') is not True:
-        return True
-    options = state.get('options') or {}
-    session = state.get('session') or {}
-    shield = state.get('shield') or {}
-    return bool(
-        options.get('hide_address') is not False
-        or options.get('shield', 'one') != 'one'
-        or shield.get('level', 'one') != 'one'
-        or shield.get('now') not in (None, 'one')
-        or options.get('strict_network')
-        or session.get('way') == 'without_server'
-    )
-
-
-def preflight(host, interface, devices, state, *, mode='web', server_id=None, accept_strangers=False,
-              ipv6_check=None, port_check=None, wifi_check=None, forwarding_check=None):
-    """Return a list of structured refusal items before starting the desktop home gateway.
-
-    Each item is a dict with `code` and optional metadata (`ports`, `reason`).
-    An empty list means all checks passed.
-    """
-    issues = []
-    if mode not in ('web', 'everything'):
-        return [dict(code='invalid_mode')]
-    if not host or not interface or not share_page._is_home(host) or share_page._VIRTUAL.search(interface.name):
-        return [dict(code='no_home_network')]
-    try:
-        network = ipaddress.IPv4Network(interface.network, strict=False)
-        if not 22 <= network.prefixlen <= 30:
-            return [dict(code='no_home_network')]
-    except ValueError:
-        return [dict(code='no_home_network')]
-    if _state_protected(state):
-        issues.append(dict(code='protected'))
-    wifi = (wifi_check or handoff_page.network_state)(host, interface.network, interface.name)
-    if type(wifi) is dict and wifi.get('kind') == 'public':
-        issues.append(dict(code='foreign_wifi', reasons=list(wifi.get('reasons') or [])))
-    if not devices or len(devices) > 16 or len(set(devices)) != len(devices):
-        issues.append(dict(code='invalid_device'))
-    else:
-        for item in devices:
-            try:
-                network_numbers(host, interface.network, item)
-            except ValueError:
-                issues.append(dict(code='invalid_device', device=str(item)))
-                break
-    ipv6_on = (ipv6_check or home_discovery.check_ipv6_on)(interface.name)
-    if ipv6_on:
-        issues.append(dict(code='ipv6_enabled'))
-    if mode == 'web':
-        fwd = forwarding_check(interface) if forwarding_check is not None else None
-        if fwd is None:
-            try:
-                fwd = _forwarding(interface)
-            except (OSError, AttributeError, ctypes.ArgumentError):
-                fwd = False
-        if fwd:
-            issues.append(dict(code='forwarding_on'))
-        port_info = (port_check or home_discovery.check_ports_free)(host, (_DNS, _HTTP, _HTTPS))
-        if port_info.get('taken'):
-            issues.append(dict(code='port_taken', ports=list(port_info['taken'])))
-        if port_info.get('needs_rights'):
-            issues.append(dict(code='needs_rights', ports=list(port_info['needs_rights'])))
-    if state and state.get('ok') is True:
-        session = state.get('session') or {}
-        if mode == 'web' and (
-                session.get('device') is True
-                or session.get('stopping') is True
-                or session.get('phase') not in (None, 'connected', 'stopped')):
-            if not any(item.get('code') == 'protected' for item in issues):
-                issues.append(dict(code='protected'))
-        nodes = state.get('nodes') or []
-        if server_id:
-            node = next((item for item in nodes if type(item) is dict and item.get('id') == server_id), None)
-            if node is None or node.get('enabled') is not True:
-                issues.append(dict(code='no_server'))
-            elif node.get('source') != 'personal' and not accept_strangers:
-                issues.append(dict(code='stranger_server'))
-            elif node.get('source') == 'personal' and not (
-                    node.get('kind') == 'wireguard' or node.get('security') in ('tls', 'reality')):
-                issues.append(dict(code='no_server'))
-        elif mode == 'web':
-            issues.append(dict(code='no_server'))
-        else:
-            if session.get('way') == 'public' and not accept_strangers:
-                issues.append(dict(code='stranger_server'))
-    return issues
-
-
 class Gateway(asyncio.DatagramProtocol):
     """Bound TCP and UDP work together. Stop admitting clients before cancelling outstanding work."""
 
-    def __init__(self, home, *, clock=time.monotonic):
+    def __init__(self, home):
         self.home = home
         self.questions = home_dns.Questions(home.host, home.devices, sites=home.sites, router=home.router)
         self.night = home_night.Night(gateway=not home.sites, enabled=home.night)
         self.tcp, self.udp, self.tasks, self._writers = [], None, set(), set()
         self.ready, self._rate = False, {}
-        self._clock = clock
-        self.seen = {}
-
-    def _mark_seen(self, peer):
-        if peer in self.questions.devices:
-            self.seen[peer] = self._clock()
-
-    def last_seen(self, clock=None):
-        """Return {device_ip: seconds_ago} for traffic seen through the VPN. Never stores site names."""
-        now = (clock or self._clock)()
-        return {ip: max(0, int(now - stamp)) for ip, stamp in self.seen.items()}
+        self.seen = {}                          # {device: when the server has answered it last}, no names of sites.
 
     def _accept(self, peer):
         if not self.ready or peer not in self.questions.devices or len(self.tasks) >= _LIMIT:
@@ -277,7 +190,6 @@ class Gateway(asyncio.DatagramProtocol):
         try:
             answer = await self.questions.answer(addr[0], data)
             if self.ready and answer and self.udp is not None:
-                self._mark_seen(addr[0])
                 self.udp.sendto(answer, addr)
         except (ValueError, OSError):
             pass
@@ -298,7 +210,6 @@ class Gateway(asyncio.DatagramProtocol):
                     data = await home_dns.read_frame(reader, home_dns.MAX_QUERY)
                     answer = await self.questions.answer(peer, data, tcp=True)
                     if self.ready and answer:
-                        self._mark_seen(peer)
                         writer.write(home_dns.frame(answer))
                         await writer.drain()
                     return
@@ -310,14 +221,13 @@ class Gateway(asyncio.DatagramProtocol):
                     return
                 sink.write(first)
                 await sink.drain()
-                self._mark_seen(peer)
                 self.night.transfer(peer, name, up=len(first))
             try:
                 async with asyncio.TaskGroup() as group:
-                    group.create_task(relay.pipe(reader, sink, _IDLE, state={}, on_chunk=lambda data: (
-                        self._mark_seen(peer), self.night.transfer(peer, name, up=len(data)))))
-                    group.create_task(relay.pipe(source, writer, _IDLE, state={}, on_chunk=lambda data: (
-                        self._mark_seen(peer), self.night.transfer(peer, name, down=len(data)))))
+                    group.create_task(relay.pipe(reader, sink, _IDLE, state={}, on_chunk=lambda data:
+                                                self.night.transfer(peer, name, up=len(data))))
+                    group.create_task(relay.pipe(source, writer, _IDLE, state={}, on_chunk=lambda data:
+                                                self._answered(peer, name, data)))
             except* (OSError, EOFError):
                 pass
         except (ValueError, OSError, EOFError, asyncio.LimitOverrunError, relay.UpstreamError):
@@ -328,17 +238,14 @@ class Gateway(asyncio.DatagramProtocol):
                 sink.close()
             writer.close()
 
+    def _answered(self, peer, name, data):
+        self.seen[peer] = time.monotonic()
+        self.night.transfer(peer, name, down=len(data))
+
     def _socket(self, kind, port):
-        sock = socket.socket(socket.AF_INET, kind)
-        try:
-            if sys.platform == 'win32':
-                sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-            sock.bind((self.home.host, port))
-            sock.setblocking(False)
-            return sock
-        except BaseException:
-            sock.close()
-            raise
+        sock = bound(self.home.host, kind, port)
+        sock.setblocking(False)
+        return sock
 
     async def open(self):
         try:

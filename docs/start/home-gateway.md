@@ -27,7 +27,7 @@ order: 34
 
 **When another way is better:**
 
-If you do not have an always-on wired Linux computer, the Docker gateway will not fit you. You can still run the [web gateway on Mac or Windows](#without-linux-on-mac-or-windows) for chosen devices (HTTP and HTTPS with a visible site name), or use [DNS-only mode for a TV](#if-you-can-change-only-dns) if the TV lets you change only DNS. Other ways also remain:
+If you do not have an always-on wired Linux computer, the Docker gateway will not fit you. You can still connect [a TV or a console through an ordinary computer](tv-through-computer.md) with Windows or macOS, or use [DNS-only mode for a TV](#if-you-can-change-only-dns) if the TV lets you change only DNS. Other ways also remain:
 
 - [Xbox](xbox.md): a Windows mobile hotspot, an Ethernet cable from a Windows computer, or a router.
 - [PlayStation](playstation.md) and [Nintendo Switch](nintendo-switch.md): a proxy from an Android phone or a computer.
@@ -180,20 +180,9 @@ The container handles IPv4 only. If your router gives out IPv6, devices keep the
 
 ## Without Linux: on Mac or Windows
 
-From version 4.8.0 you can start the desktop IPv4 gateway from the window without typing commands:
+The easiest way is the window of the program: [any TV or console through a computer](tv-through-computer.md). Games and voice work there too. Below is the same for sites and video, as a command.
 
-1. Open Proxy Workbench and choose **Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console**.
-2. Open **TV or console through this computer (no router)**.
-3. Press **Find devices in this network** (or type the device IPv4 address), pick **Your own server** (TLS, Reality or WireGuard), confirm IPv6 is off, and press **Start gateway**.
-4. Enter the four big numbers shown on the page (**IP address**, **Subnet mask**, **Gateway**, **DNS**) in the TV or console network settings (Manual / Static IPv4).
-5. The card shows **Last seen through the VPN** so you know the device sends traffic through this computer.
-6. Press **Put everything back** to stop the gateway and restore host settings. On the TV or console, switch IP and DNS back to **Automatic**.
-
-Clear refusals stop unsafe starts: occupied ports `53`, `80` or `443`, foreign/public Wi-Fi, IPv6 enabled in the network, or stronger protection (**Always hide my address**, double protection, Tor, strict mode). Public servers of strangers are not offered for consoles without an explicit warning.
-
-> **Mode “Everything” (games and voice, TCP and UDP):** the journal (`HomeGatewayJournal`) and elevated helper module are ready, but this mode stays disabled on each system until the GitHub second-device trial passes for that system. **No real console or TV was tried** with the desktop gateway yet; only virtual adapters and fake servers were tested.
-
-If you prefer the command line, you can still run the foreground IPv4 web gateway manually:
+If you do not have an always-on Linux computer, you can run a foreground IPv4 web gateway on a regular Mac or Windows computer for chosen devices:
 
 ```sh
 python -m proxy_workbench.vpn.home.desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only
@@ -212,7 +201,7 @@ What stays safe:
 
 What you need and honest limits:
 
-- Ports 53, 80 and 443 must be free on `--host` (on macOS, binding ports below 1024 needs administrator rights, for example `sudo`).
+- Ports 53, 80 and 443 must be free on `--host` (on Windows and macOS no administrator rights are needed).
 - This mode handles IPv4 HTTP and HTTPS with a visible site name (SNI) only. UDP, online games and hidden SNI (ECH) are not supported.
 - On each device choose **Manual** (or **Static**) IPv4. Keep its own IP address and subnet mask. Set only **Gateway** and **DNS** to the computer’s address (`--host`). To return a device to normal internet, switch its IP and DNS back to **Automatic**.
 

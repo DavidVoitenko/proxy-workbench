@@ -83,7 +83,6 @@
       renderHotspot();
       renderInstall();
       for (const way of TV) {
-        if (!el('tv-' + way) || !el('tv-' + way + '-step')) continue;
         el('tv-' + way).setAttribute('aria-pressed', String(tvWay === way));
         el('tv-' + way + '-step').hidden = tvWay !== way;
       }
@@ -305,7 +304,7 @@
       forgetTv();
       tvWay = routerWay = '';
     }
-    for (const way of TV) if (el('tv-' + way)) el('tv-' + way).addEventListener('click', () => openTv(way));
+    for (const way of TV) el('tv-' + way).addEventListener('click', () => openTv(way));
     for (const way of ROUTERS) el('router-' + way).addEventListener('click', () => openRouter(way));
     el('tv-other').addEventListener('click', () => openTv(''));
     el('router-other').addEventListener('click', () => openRouter(''));

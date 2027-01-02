@@ -1,268 +1,175 @@
-// Home gateway card inside "Other devices -> TV and console" (no router required).
-(() => {
-  const road = $('ob-road-tv');
-  const template = $('ob-homegw-template');
-  if (!road || !template) return;
-
-  const anchor = $('ob-tv-screen');
-  const frag = template.content.cloneNode(true);
-  const stepNode = frag.getElementById('ob-tv-gateway-step');
-  const cardNode = frag.getElementById('ob-tv-gateway');
-  if (anchor && anchor.parentNode === road) {
-    road.insertBefore(cardNode, anchor);
-  } else {
-    road.append(cardNode);
+// A TV or a console goes online through this computer. `kit` is described in `unblock.js`, where the cards are made.
+{
+  // Both parts belong among the ways for a television, and `home-devices.js` looks for them there.
+  const find = id => document.getElementById('ob-' + id), screen = find('tv-screen'), other = find('tv-other');
+  if (screen && other && find('tv-gateway')) {
+    screen.before(find('tv-gateway'));
+    other.after(find('tv-gateway-step'));
   }
-  const other = $('ob-tv-other');
-  if (other && other.parentNode === road) {
-    other.after(stepNode);
-  } else {
-    road.append(stepNode);
-  }
+}
+function createHomeGateway(kit) {
+  const {el, label, node, write, act, task, work, tools, list} = kit, printer = createHomePrinter(kit);
+  const modes = [...document.querySelectorAll('[name="ob-homegw-mode"]')], picked = new Set();
+  const WAITS = ['vpn_needed', 'protected', 'home_closed', 'stranger_server', 'other_network', 'forwarding_on'];
+  let now = null, found = [], issues = [], searched = false, chosen = false, after = false, drawn = '', asked = false;
 
-  const el = id => $('ob-homegw-' + id);
-  const label = (key, values) => uiLabel('unblock.homegw.' + key, values);
-  let busy = false, pollTimer = null, currentStatus = null, lastDevices = [], lastIssues = [], lastMessage = null;
+  const mode = () => modes.find(item => item.checked)?.value || 'everything';
+  const busy = () => kit.busy('homegw');
+  const visible = () => !el('tv-gateway-step').hidden;
+  const named = row => [row.address, row.label || (row.kind === 'screen' ? label('homegw.screen') : '')].filter(Boolean).join(' · ');
 
-  const issueText = issue => {
-    const code = issue?.code || 'error';
-    if (code === 'port_taken') {
-      const ports = Array.isArray(issue.ports) && issue.ports.length ? issue.ports : [53, 80, 443];
-      return label(ports.length > 1 ? 'refusal.ports_taken' : 'refusal.port_taken', {ports: ports.join(', ')});
+  /** The first look at an open card also brings back what was chosen the last time. */
+  async function look() {
+    asked = true;
+    try { now = await act('home_gateway.status'); } catch { asked = false; }
+    if (now && !chosen) {
+      chosen = true;
+      const last = now.saved || {}, possible = now.everything ? 'everything' : 'web';
+      for (const item of modes) item.checked = item.value === (now[last.mode] ? last.mode : possible);
+      for (const address of list(last.devices)) picked.add(address);
+      found = [...picked].map(address => ({address}));
     }
-    return label('refusal.' + code) || label('refusal.error');
-  };
-
-  function setMessage(key, values) {
-    lastMessage = key ? {key, values} : null;
-    el('message').textContent = key ? label(key, values) : '';
+    render();
   }
 
-  function showRefusals(issues) {
-    const box = el('refusals');
-    lastIssues = Array.isArray(issues) ? issues : [];
-    if (!lastIssues.length) {
-      box.replaceChildren();
-      box.hidden = true;
-      return;
-    }
-    const list = document.createElement('ul');
-    for (const item of lastIssues) {
-      const li = document.createElement('li');
-      li.textContent = issueText(item);
-      list.append(li);
-    }
-    box.replaceChildren(list);
-    box.hidden = false;
+  function search() {
+    return work('homegw', async () => {
+      kit.notice('homegw', {key: 'homegw.finding'});
+      const reply = await task('home_gateway.discover');
+      const fresh = list(reply.devices), known = new Set(fresh.map(row => row.address));
+      found = [...fresh, ...[...picked].filter(address => !known.has(address)).map(address => ({address}))];
+      searched = true;
+      issues = list(reply.issues);
+      kit.notice('homegw', found.length ? null : {key: 'homegw.nobody'});
+    });
   }
-
-  function formatSeen(lastSeen) {
-    const vals = Object.values(lastSeen || {}).filter(v => typeof v === 'number' && v >= 0);
-    if (!vals.length) return label('seenNone');
-    const sec = Math.min(...vals);
-    if (sec < 60) return label('seenSec', {count: Math.floor(sec)});
-    if (sec < 3600) return label('seenMin', {count: Math.floor(sec / 60)});
-    return label('seenHour', {count: Math.floor(sec / 3600)});
-  }
-
-  function fillServers(servers) {
-    const select = el('server');
-    const previous = select.value;
-    select.replaceChildren();
-    const list = Array.isArray(servers) ? servers : [];
-    if (!list.length) {
-      select.append(new Option(label('noOwnServer'), ''));
-      el('stranger-warn').hidden = false;
-      return;
-    }
-    el('stranger-warn').hidden = true;
-    for (const item of list) {
-      const title = item.port ? `${item.name} (:${item.port})` : item.name;
-      select.append(new Option(title, item.id));
-    }
-    if (list.some(item => item.id === previous)) select.value = previous;
-  }
-
-  function fillDevices(devices) {
-    const select = el('device');
-    const previous = select.value;
-    select.replaceChildren();
-    const list = Array.isArray(devices) ? devices : [];
-    lastDevices = list;
-    select.append(new Option(label('chooseDevice'), ''));
-    for (const item of list) {
-      const tag = item.label ? ` · ${item.label}` : '';
-      select.append(new Option(`${item.address}${tag}`, item.address));
-    }
-    if (list.some(item => item.address === previous)) select.value = previous;
-  }
-
-  function renderModeNote(status) {
-    const modeSelect = el('mode');
-    const allOpt = modeSelect.querySelector('option[value="everything"]');
-    const supported = Boolean(status?.everything_supported);
-    if (allOpt) allOpt.disabled = !supported;
-    if (!supported && modeSelect.value === 'everything') modeSelect.value = 'web';
-    const note = el('mode-note');
-    if (!supported) {
-      note.textContent = label('everythingPending');
-      note.hidden = false;
-    } else {
-      note.textContent = '';
-      note.hidden = true;
-    }
-  }
-
-  function renderStatus(status) {
-    currentStatus = status;
-    renderModeNote(status);
-    fillServers(status?.own_servers || []);
-    const on = Boolean(status?.running);
-    const needsRestore = Boolean(status?.needs_restore && !on);
-    const numWrap = el('numbers-wrap');
-    if (numWrap) numWrap.hidden = !on;
-    el('on').hidden = !(on || needsRestore);
-    el('restore').hidden = !(on || needsRestore);
-    el('start').hidden = on;
-    el('tv-note').hidden = on || !status?.tv_note;
-    if (on) {
-      const first = (status.numbers || [])[0] || {};
-      el('n-ip').textContent = first.device_ip || (status.devices || [])[0] || '';
-      el('n-mask').textContent = first.subnet_mask || status.subnet_mask || '';
-      el('n-gw').textContent = first.gateway || status.host || '';
-      el('n-dns').textContent = first.dns || status.host || '';
-      el('seen').textContent = formatSeen(status.last_seen);
-      showRefusals([]);
-      startPoll();
-    } else {
-      stopPoll();
-      if (status?.issues?.length) showRefusals(status.issues);
-    }
-  }
-
-  function stopPoll() {
-    if (pollTimer) {
-      clearTimeout(pollTimer);
-      pollTimer = null;
-    }
-  }
-
-  function startPoll() {
-    stopPoll();
-    pollTimer = setTimeout(async () => {
-      if ($('ob-tv-gateway-step').hidden) return;
-      try {
-        const reply = await api('/api/unblock', {action: 'home_gateway.status'}, {timeoutMs: 10000});
-        if (reply?.ok) renderStatus(reply);
-      } catch { /* retry on next view */ }
-    }, 3000);
-  }
-
-  async function refreshStatus() {
-    try {
-      const reply = await api('/api/unblock', {action: 'home_gateway.status'}, {timeoutMs: 10000});
-      if (reply?.ok) renderStatus(reply);
-    } catch {
-      setMessage('refusal.error');
-    }
-  }
-
-  async function discover() {
-    if (busy) return;
-    busy = true;
-    el('find').disabled = true;
-    setMessage('finding');
-    try {
-      const reply = await api('/api/unblock', {action: 'home_gateway.discover', agree: true}, {timeoutMs: 30000});
-      if (!reply?.ok) throw new Error('discover');
-      fillDevices(reply.devices || []);
-      fillServers(reply.own_servers || []);
-      showRefusals(reply.issues || []);
-      if ((reply.devices || []).length) setMessage('found', {count: reply.devices.length});
-      else setMessage('foundNone');
-    } catch {
-      setMessage('refusal.error');
-    } finally {
-      el('find').disabled = false;
-      busy = false;
-    }
-  }
-
-  async function start() {
-    if (busy) return;
-    const deviceIp = (el('ip').value.trim() || el('device').value).trim();
-    const serverId = el('server').value || null;
-    const mode = el('mode').value || 'web';
-    const ipv4Ok = el('ipv4-ok').checked;
-    if (!deviceIp) {
-      showRefusals([{code: 'invalid_device'}]);
-      return;
-    }
-    busy = true;
-    el('start').disabled = true;
-    setMessage('starting');
-    try {
-      const reply = await api('/api/unblock', {
-        action: 'home_gateway.start',
-        devices: [deviceIp],
-        server_id: serverId,
-        mode,
-        ipv4_confirmed: ipv4Ok,
-        accept_strangers: false,
-      }, {timeoutMs: 45000});
-      if (!reply?.ok) throw new Error('start');
-      if (reply.refused || !reply.started) {
-        showRefusals(reply.issues || [{code: 'error'}]);
-        setMessage('');
-        return;
+  function start() {
+    return work('homegw', async () => {
+      const typed = el('homegw-address').value.trim(), devices = [...picked, ...(typed ? [typed] : [])];
+      if (!devices.length) return kit.notice('homegw', {key: 'homegw.nothing'});
+      issues = [];
+      after = false;
+      const reply = await task('home_gateway.start', {devices, mode: mode(), ipv6_off: el('homegw-ipv6').checked,
+        accept_strangers: el('homegw-agree').checked, ...(mode() === 'web' && el('homegw-server').value && {server: el('homegw-server').value})});
+      issues = list(reply.issues);
+      if (typed && reply.started) {
+        picked.add(typed);
+        el('homegw-address').value = '';
+        if (!found.some(row => row.address === typed)) found.push({address: typed});
       }
-      setMessage('started');
-      await refreshStatus();
-    } catch {
-      setMessage('refusal.error');
-    } finally {
-      el('start').disabled = false;
-      busy = false;
-    }
+      await look();
+    });
+  }
+  function stop() {
+    return work('homegw', async () => {
+      await task('home_gateway.stop');
+      after = true;
+      await look();
+    });
   }
 
-  async function restore() {
-    if (busy) return;
-    busy = true;
-    el('restore').disabled = true;
-    setMessage('restoring');
-    try {
-      const reply = await api('/api/unblock', {action: 'home_gateway.stop'}, {timeoutMs: 30000});
-      if (!reply?.ok) throw new Error('stop');
-      setMessage('');
-      await refreshStatus();
-      el('tv-note').hidden = false;
-    } catch {
-      setMessage('refusal.error');
-    } finally {
-      el('restore').disabled = false;
-      busy = false;
+  function reason(row) {
+    if (row.code === 'foreign_wifi') {
+      return [label('homegw.issue.foreign_wifi'), ...list(row.reasons).map(code => label('handoff.why.' + code))].join(' ');
     }
+    return label('homegw.issue.' + row.code, {ports: list(row.ports).join(', ')});
+  }
+  function drawFound() {
+    const mark = JSON.stringify([found, [...picked], label('homegw.screen'), searched]);
+    if (mark === drawn) return;
+    drawn = mark;
+    el('homegw-found').replaceChildren(...found.map(row => {
+      const line = node('label'), box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = picked.has(row.address);
+      box.addEventListener('change', () => {
+        picked[box.checked ? 'add' : 'delete'](row.address);
+        drawn = JSON.stringify([found, [...picked], label('homegw.screen'), searched]);
+      });
+      const text = node('b', '', named(row));
+      text.dir = 'auto';
+      line.append(box, text);
+      return line;
+    }));
+  }
+  function drawServers() {
+    const rows = list(now?.servers), select = el('homegw-server'), mark = JSON.stringify(rows);
+    if (select.dataset.mark === mark) return;
+    const before = select.value || now?.saved?.server;
+    select.dataset.mark = mark;
+    select.replaceChildren(...rows.map(row => new Option(row.name, row.id)));
+    if (rows.some(row => row.id === before)) select.value = before;
+  }
+  function ago(seconds) {
+    if (seconds == null) return label('homegw.notYet');
+    const [unit, count] = seconds < 60 ? ['seconds', seconds] : seconds < 3600 ? ['minutes', Math.floor(seconds / 60)] : ['hours', Math.floor(seconds / 3600)];
+    return label('homegw.seen.' + unit, {count});
   }
 
-  fillDevices([]);
-  el('find').addEventListener('click', discover);
-  el('start').addEventListener('click', start);
-  el('restore').addEventListener('click', restore);
-  el('device').addEventListener('change', () => {
-    if (el('device').value) el('ip').value = el('device').value;
-  });
-  cardNode.addEventListener('click', () => {
-    setTimeout(refreshStatus, 50);
-  });
-  document.addEventListener('pwb:language', () => {
-    if (currentStatus) renderStatus(currentStatus);
-    fillDevices(lastDevices);
-    if (lastIssues.length) showRefusals(lastIssues);
-    if (lastMessage) el('message').textContent = label(lastMessage.key, lastMessage.values);
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopPoll();
-    else if (!$('ob-tv-gateway-step').hidden && currentStatus?.running) refreshStatus();
-  });
-})();
+  function render() {
+    printer.render();
+    const live = tools().home_gateway;
+    if (live) now = {...now, ...live};
+    else if (now?.on) {                         // It has ended without this page. The next look tells why.
+      now = {...now, on: false};
+      asked = false;
+    }
+    if (!visible()) {
+      if (!now?.on) asked = false;
+      return;
+    }
+    if (!asked && !live) look();
+    if (!now) return;
+    const on = now.on === true, able = now.everything || now.web, rows = list(now.devices), codes = issues.map(row => row.code);
+    el('homegw-form').hidden = on || !able;
+    el('homegw-on').hidden = !on;
+    el('homegw-linux').hidden = able;
+    el('homegw-after').hidden = on || !(after || now.reason);
+    for (const item of modes) item.closest('label').hidden = !now[item.value];
+    el('homegw-server-box').hidden = mode() !== 'web' || !list(now.servers).length;
+    drawServers();
+    drawFound();
+    if (!on && now.reason && !after) write(el('homegw-state'), '');
+    // A reason stays on the page until the next attempt, and the two that only the person can answer have a box of their own.
+    const ended = !on && now.reason ? [{code: now.reason}] : [], rowsNow = issues.length ? issues : ended;
+    el('homegw-issues').hidden = !rowsNow.length;
+    const texts = [...new Set(rowsNow.map(reason))], why = el('homegw-why');
+    if (why.dataset.mark !== JSON.stringify(texts)) {
+      why.dataset.mark = JSON.stringify(texts);
+      why.replaceChildren(...texts.map(text => node('p', '', text)));
+    }
+    el('homegw-ipv6-box').hidden = !codes.includes('ipv6_enabled');
+    el('homegw-agree-box').hidden = !codes.includes('stranger_server');
+    el('homegw-vpn').hidden = !codes.includes('vpn_needed');
+    el('homegw-add').hidden = !codes.includes('no_server');
+    for (const name of ['find', 'start', 'stop']) el('homegw-' + name).disabled = busy();
+    if (on) {
+      const first = rows[0] || {}, waits = now.reason || (now.open ? '' : 'vpn_needed');
+      write(el('homegw-state'), waits ? label('homegw.wait.' + (WAITS.includes(waits) ? waits : 'failed'))
+        : rows.length < 2 ? ago(first.seen) : rows.map(row => kit.quoted(row.address) + ': ' + ago(row.seen)).join('\n'));
+      // Only here the devices knock at a program, and the firewall of this computer may ask about it.
+      el('homegw-firewall').hidden = now.mode !== 'web' || rows.some(row => row.seen != null);
+      el('homegw-state').classList.toggle('ob-homegw-waits', Boolean(waits));
+      write(el('homegw-n-address'), rows.map(row => row.address).join('\n'));
+      for (const name of ['mask', 'gateway', 'dns']) write(el('homegw-n-' + name), first[name] || '');
+    }
+  }
+  function language() {
+    el('homegw-guide').href = 'https://proxyworkbench.com/start/home-gateway' + (lang === 'ru' ? '.ru' : '') + '.html';
+    drawn = '';
+    render();
+  }
+
+  el('homegw-find').addEventListener('click', search);
+  el('homegw-start').addEventListener('click', start);
+  el('homegw-stop').addEventListener('click', stop);
+  el('homegw-add').addEventListener('click', () => kit.openAdd());
+  el('homegw-vpn').addEventListener('click', () => kit.goTo('', true, false, 'device-switch'));
+  for (const item of modes) item.addEventListener('change', () => { issues = []; render(); });
+  el('tv-gateway').addEventListener('click', () => { after = false; setTimeout(look); });
+  language();
+  return {render, language, leave() {
+    after = false;
+    issues = [];
+  }};
+}
