@@ -333,13 +333,25 @@ def check_watcher(named):
     say(f'without the protection {len(rows)} packets leave past the VPN, and the watcher sees them')
 
 
-def noisy(device, seconds):
-    """Packets without a pause, so that the shortest hole would let one out."""
-    ending = time.monotonic() + seconds
-    while time.monotonic() < ending:
-        device.shout(TARGET, 4433, LABEL.encode() + b' noise')
-        device.shout(TARGET, 53, LABEL.encode() + b' noise', 50001)
-        time.sleep(.02)
+@contextmanager
+def noise(device, after):
+    """Packets without a pause from before the step until some seconds after it: the shortest hole would let one out."""
+    over = threading.Event()
+
+    def talk():
+        while not over.wait(.02):
+            device.shout(TARGET, 4433, LABEL.encode() + b' noise')
+            device.shout(TARGET, 53, LABEL.encode() + b' noise', 50001)
+
+    thread = threading.Thread(target=talk, daemon=True)
+    thread.start()
+    time.sleep(.5)
+    try:
+        yield
+        time.sleep(after)
+    finally:
+        over.set()
+        thread.join()
 
 
 def check_everything(data, rows, exit_, named, other, before, kill_switch):
@@ -361,12 +373,9 @@ def check_everything(data, rows, exit_, named, other, before, kill_switch):
         require((whole.PUBLIC[0], 80) in exit_.others, 'computer_past_the_vpn', str(exit_.others))
         say('the computer itself is still behind the VPN')
 
-        noise = threading.Thread(target=noisy, args=(named, 8), daemon=True)
-        noise.start()
-        time.sleep(.5)
-        whole.kill(whole.core_pid())
-        say('the core was killed while the device talks')
-        noise.join()
+        with noise(named, 6):
+            whole.kill(whole.core_pid())
+            say('the core was killed while the device talks')
         # The application looks every two seconds, and an adapter that is just leaving can still have the old number.
         def back():
             if found.state()['state'] != 'on':
@@ -386,10 +395,8 @@ def check_everything(data, rows, exit_, named, other, before, kill_switch):
         require(not _still_passes(), 'forwarding_left')
         open_home(found, second.NAMED, second.OTHER)
         online(other, exit_, f'{note}, two devices')
-        noise = threading.Thread(target=noisy, args=(named, 6), daemon=True)
-        noise.start()
-        found.stop()
-        noise.join()
+        with noise(named, 5):
+            found.stop()
         left = watcher.seen()
     require(not left, 'packets_past_the_vpn', '\n'.join(left[:20]))
     restored(before, 'not_restored_after_stop')
@@ -411,18 +418,16 @@ def check_killed(data, rows, exit_, named, before, who):
         try:
             require(child.stdout.readline().strip() == b'open', 'application_did_not_open')
             online(named, exit_, f'before the {who} is killed')
-            noise = threading.Thread(target=noisy, args=(named, 10), daemon=True)
-            noise.start()
-            if who == 'application':
-                child.kill()
-            else:
-                for row in whole.processes():
-                    if 'elevated_host' in row:
-                        with suppress(OSError):
-                            whole.kill(int(row.split()[0]))
-                        if sys.platform == 'darwin':
-                            break                   # The first process. The second one has to put everything back.
-            noise.join()
+            with noise(named, 8):
+                if who == 'application':
+                    child.kill()
+                else:
+                    for row in whole.processes():
+                        if 'elevated_host' in row:
+                            with suppress(OSError):
+                                whole.kill(int(row.split()[0]))
+                            if sys.platform == 'darwin':
+                                break               # The first process. The second one has to put everything back.
             left = watcher.seen()
         finally:
             child.kill()
