@@ -1,7 +1,7 @@
-# Local Arch Linux build recipe for Proxy Workbench (not published to AUR).
-# Build from the folder containing this PKGBUILD and proxy-workbench.install:
-#   makepkg -si
-# Uses the official release AppImage (x86_64 or arm64) and installs it into /opt/proxy-workbench.
+# Proxy Workbench for Arch Linux, built at home. It is in no catalogue: put this file and `proxy-workbench.install` into an
+# empty folder and run `makepkg -si` there. `pacman -R proxy-workbench` removes the program again.
+# It takes the .deb of the release, which holds the finished program, and compares it with the list of checksums of the
+# same release.
 
 pkgname=proxy-workbench
 pkgver=4.8.0
@@ -10,89 +10,34 @@ pkgdesc='Free VPN and free proxies, open source'
 arch=('x86_64' 'aarch64')
 url='https://proxyworkbench.com/'
 license=('AGPL-3.0-only')
-depends=('glibc' 'zlib' 'hicolor-icon-theme')
-optdepends=(
-  'glib2: GNOME, Cinnamon, MATE, Pantheon, Unity and Budgie system proxy switching'
-  'polkit: whole-computer VPN mode'
-  'xdg-utils: open the web interface in your default browser'
-)
-makedepends=('squashfs-tools' 'python')
+depends=('glibc')
+optdepends=('glib2: the browser goes through the VPN on GNOME, Cinnamon, MATE, Pantheon, Unity and Budgie'
+            'polkit: connect the whole computer'
+            'xdg-utils: open the window in your usual browser')
 options=('!strip' '!debug')
 install=proxy-workbench.install
-source_x86_64=("proxy-workbench-${pkgver}-linux-x86_64.AppImage::https://github.com/DavidVoitenko/proxy-workbench/releases/download/v${pkgver}/proxy-workbench-${pkgver}-linux-x86_64.AppImage")
-source_aarch64=("proxy-workbench-${pkgver}-linux-arm64.AppImage::https://github.com/DavidVoitenko/proxy-workbench/releases/download/v${pkgver}/proxy-workbench-${pkgver}-linux-arm64.AppImage")
-# Replace SKIP with the published SHA-256 checksum from SHA256SUMS before building.
+_release="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v${pkgver}"
+source=("SHA256SUMS-${pkgver}::${_release}/SHA256SUMS")
+source_x86_64=("${_release}/proxy-workbench_${pkgver}_amd64.deb")
+source_aarch64=("${_release}/proxy-workbench_${pkgver}_arm64.deb")
+# `prepare` compares the package with SHA256SUMS, which is made after this file.
+sha256sums=('SKIP')
 sha256sums_x86_64=('SKIP')
 sha256sums_aarch64=('SKIP')
+noextract=("proxy-workbench_${pkgver}_amd64.deb" "proxy-workbench_${pkgver}_arm64.deb")
+
+_deb() {
+    case "$CARCH" in
+        x86_64) echo "proxy-workbench_${pkgver}_amd64.deb" ;;
+        aarch64) echo "proxy-workbench_${pkgver}_arm64.deb" ;;
+    esac
+}
 
 prepare() {
-  local img
-  if [[ "$CARCH" == 'aarch64' ]]; then
-    img="${srcdir}/proxy-workbench-${pkgver}-linux-arm64.AppImage"
-  else
-    img="${srcdir}/proxy-workbench-${pkgver}-linux-x86_64.AppImage"
-  fi
-  local offset
-  offset=$(python3 -c '
-import struct, sys
-with open(sys.argv[1], "rb") as f:
-    data = f.read(64)
-e_shoff = struct.unpack_from("<Q", data, 40)[0]
-e_shentsize, e_shnum = struct.unpack_from("<HH", data, 58)
-print(e_shoff + e_shentsize * e_shnum)
-' "$img")
-  rm -rf "${srcdir}/appdir"
-  unsquashfs -no-progress -offset "$offset" -dest "${srcdir}/appdir" "$img"
+    grep "  $(_deb)\$" "SHA256SUMS-${pkgver}" | sha256sum --check --strict
 }
 
 package() {
-  local src="${srcdir}/appdir"
-  install -d "${pkgdir}/opt/proxy-workbench/usr/bin"
-  install -d "${pkgdir}/opt/proxy-workbench/usr/share/proxy-workbench"
-  for file in "${src}/usr/bin/"*; do
-    local base
-    base=$(basename "$file")
-    if [[ "$base" == 'proxy-workbench' || "$base" == mihomo-* ]]; then
-      install -m755 "$file" "${pkgdir}/opt/proxy-workbench/usr/bin/${base}"
-    else
-      install -m644 "$file" "${pkgdir}/opt/proxy-workbench/usr/bin/${base}"
-    fi
-  done
-  printf 'installed-package\n' > "${pkgdir}/opt/proxy-workbench/usr/share/proxy-workbench/installed-package"
-  chmod 644 "${pkgdir}/opt/proxy-workbench/usr/share/proxy-workbench/installed-package"
-
-  if [[ -f "${src}/LICENSE" ]]; then
-    install -Dm644 "${src}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
-    install -Dm644 "${src}/LICENSE" "${pkgdir}/opt/proxy-workbench/LICENSE"
-  fi
-  if [[ -d "${src}/usr/share/licenses/proxy-workbench" ]]; then
-    install -d "${pkgdir}/opt/proxy-workbench/usr/share/licenses/proxy-workbench"
-    cp -a "${src}/usr/share/licenses/proxy-workbench/." "${pkgdir}/opt/proxy-workbench/usr/share/licenses/proxy-workbench/"
-  fi
-
-  install -d "${pkgdir}/usr/bin"
-  cat > "${pkgdir}/usr/bin/proxy-workbench" <<'EOF'
-#!/bin/sh
-set -eu
-APPDIR=/opt/proxy-workbench
-export APPDIR
-unset PYTHONHOME PYTHONPATH APPIMAGE ARGV0 OWD
-exec /opt/proxy-workbench/usr/bin/proxy-workbench "$@"
-EOF
-  chmod 755 "${pkgdir}/usr/bin/proxy-workbench"
-
-  install -Dm644 /dev/stdin "${pkgdir}/usr/share/applications/proxy-workbench.desktop" <<'EOF'
-[Desktop Entry]
-Type=Application
-Name=Proxy Workbench
-Comment=Free VPN and free proxies, open source
-Comment[ru]=Бесплатный VPN и бесплатные прокси с открытым кодом
-Exec=/usr/bin/proxy-workbench
-Icon=proxy-workbench
-Categories=Network;
-Terminal=false
-StartupWMClass=proxy-workbench
-EOF
-
-  install -Dm644 "${src}/proxy-workbench.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/proxy-workbench.png"
+    bsdtar -xOf "$(_deb)" data.tar.gz | bsdtar -xpf - -C "$pkgdir"
+    install -Dm644 "$pkgdir/usr/share/doc/proxy-workbench/copyright" "$pkgdir/usr/share/licenses/proxy-workbench/LICENSE"
 }

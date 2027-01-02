@@ -1,56 +1,63 @@
-_pwb_refresh_menus() {
-  if command -v update-desktop-database >/dev/null 2>&1; then
-    update-desktop-database -q /usr/share/applications || true
-  fi
-  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-    gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
-  fi
+# What happens around the installation. pacman reads this file, and build.py puts the same functions into the .deb and the
+# .rpm, so they are written for any POSIX shell. Nothing here may stop the package manager.
+
+_pwb_menus() {
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database -q /usr/share/applications || true
+    fi
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+    fi
 }
 
-_pwb_restore_proxies() {
-  [ -x /usr/bin/proxy-workbench ] || return 0
-  [ -r /etc/passwd ] || return 0
-  while IFS=: read -r pwb_user _ pwb_uid _ _ pwb_home _; do
-    case "$pwb_uid" in
-      ""|*[!0-9]*) continue ;;
-    esac
-    if [ "$pwb_uid" -lt 1000 ] || [ "$pwb_uid" -ge 65534 ]; then
-      continue
-    fi
-    [ -n "$pwb_home" ] && [ -d "$pwb_home" ] && [ ! -L "$pwb_home" ] || continue
-    journal="$pwb_home/.proxy-workbench/system-proxy/system-proxy-recovery.json"
-    entry="$pwb_home/.config/autostart/proxy-workbench-restore-proxy.desktop"
-    if [ ! -e "$journal" ] && [ ! -e "$entry" ]; then
-      continue
-    fi
-    runtime="/run/user/$pwb_uid"
-    bus="unix:path=$runtime/bus"
-    if [ -S "$runtime/bus" ]; then
-      if command -v runuser >/dev/null 2>&1; then
-        runuser -u "$pwb_user" -- env HOME="$pwb_home" XDG_RUNTIME_DIR="$runtime" DBUS_SESSION_BUS_ADDRESS="$bus" /usr/bin/proxy-workbench --restore-system-proxy >/dev/null 2>&1 || true
-      elif command -v su >/dev/null 2>&1; then
-        su -s /bin/sh - "$pwb_user" -c "XDG_RUNTIME_DIR=/run/user/$pwb_uid DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$pwb_uid/bus exec /usr/bin/proxy-workbench --restore-system-proxy" >/dev/null 2>&1 || true
-      fi
-    elif command -v runuser >/dev/null 2>&1; then
-      runuser -u "$pwb_user" -- env HOME="$pwb_home" /usr/bin/proxy-workbench --restore-system-proxy >/dev/null 2>&1 || true
-    elif command -v su >/dev/null 2>&1; then
-      su -s /bin/sh - "$pwb_user" -c 'exec /usr/bin/proxy-workbench --restore-system-proxy' >/dev/null 2>&1 || true
-    fi
-  done < /etc/passwd
+# The program as the person $1 with the number $2 and the home $3, in the session of the desktop if there is one.
+_pwb_as() {
+    _pwb_user=$1 _pwb_uid=$2 _pwb_home=$3
+    shift 3
+    timeout 60 runuser -u "$_pwb_user" -- env -i PATH=/usr/bin:/bin HOME="$_pwb_home" USER="$_pwb_user" \
+        XDG_RUNTIME_DIR="/run/user/$_pwb_uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$_pwb_uid/bus" \
+        /usr/bin/proxy-workbench "$@" </dev/null >/dev/null 2>&1 || true
+}
+
+# Before the files go: end the program, give the proxy settings of the desktop back and take the start at login out. Only
+# for people who have one of these. Their keys, lists and settings stay in their own folders.
+_pwb_leave() {
+    command -v runuser >/dev/null 2>&1 && [ -x /usr/bin/proxy-workbench ] || return 0
+    _pwb_running=' '
+    for _pwb_process in /proc/[0-9]*; do
+        case "$(readlink "$_pwb_process/exe" 2>/dev/null)" in
+            /opt/proxy-workbench/usr/bin/proxy-workbench*)
+                _pwb_running="$_pwb_running$(stat -c %u "$_pwb_process" 2>/dev/null) " ;;
+        esac
+    done
+    while IFS=: read -r _pwb_name _ _pwb_number _ _ _pwb_folder _; do
+        case "$_pwb_number" in ''|0|*[!0-9]*) continue ;; esac
+        [ -d "$_pwb_folder" ] || continue
+        case "$_pwb_running" in
+            *" $_pwb_number "*) _pwb_as "$_pwb_name" "$_pwb_number" "$_pwb_folder" --quit --uninstall ;;
+        esac
+        if [ -e "$_pwb_folder/.proxy-workbench/system-proxy/system-proxy-recovery.json" ]; then
+            _pwb_as "$_pwb_name" "$_pwb_number" "$_pwb_folder" --restore-system-proxy
+        fi
+        if [ -e "$_pwb_folder/.config/autostart/proxy-workbench.desktop" ]; then
+            _pwb_as "$_pwb_name" "$_pwb_number" "$_pwb_folder" --autostart off
+        fi
+    done < /etc/passwd
+    return 0
 }
 
 post_install() {
-  _pwb_refresh_menus
+    _pwb_menus
 }
 
 post_upgrade() {
-  _pwb_refresh_menus
+    _pwb_menus
 }
 
 pre_remove() {
-  _pwb_restore_proxies
+    _pwb_leave
 }
 
 post_remove() {
-  _pwb_refresh_menus
+    _pwb_menus
 }
