@@ -453,7 +453,7 @@ class Lab:
             counts[key] = counts.get(key, 0) + 1
         result['decisions'] = counts
         first, last = result.get('connected_at'), result.get('measured_until')
-        if not first:
+        if not first or not last:           # The two days look only at how soon something works.
             return
         own = {self._at(server): server.label for server in self.servers}
         used, openly, tests = {}, {}, 0
@@ -514,7 +514,10 @@ def main():
                     result = dict(again if not report.lost(report.summary([again]), before) else result, repeated=True)
             except Exception:                   # One broken press must not take the others with it.
                 result = dict(app=app, profile=profile, scenario=scenario, connected=False, error=traceback.format_exc()[-3000:])
-            name = order.replace(':', '--')
+            name, times = order.replace(':', '--'), 1
+            while args.out.joinpath(f'{name}.json').exists():      # The same order once more.
+                times += 1
+                name = f'{order.replace(":", "--")}--{times}'
             args.out.joinpath(f'{name}.json').write_text(json.dumps(result, indent=1, ensure_ascii=False))
             for log in ('press.log', 'decisions.jsonl', 'requests.jsonl', 'servers.log', 'filter.log', 'world.log', 'wg0.log', 'wg1.log'):
                 with suppress(OSError):

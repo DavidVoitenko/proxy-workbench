@@ -155,12 +155,12 @@ def crowd(core):
 
 
 def many(entry, part):
-    """The list of the first or of the second day: the same hosting companies, other servers. One in thirty lives."""
+    """The list of the first or of the second day: the same hosting companies, other servers. Four of them live."""
     first = 10 if part == 1 else 130
     rows = [CLOSED_NET + str(first + index) for index in range(110)] + [CUT_NET + str(first + index) for index in range(110)]
     random.Random(part).shuffle(rows)
-    for index in range(8):              # Nobody finds them at the beginning of the list.
-        rows.insert(60 + 20 * index, GOOD_NET + str(first + index))
+    for index in range(4):              # Nobody finds them at the beginning of the list.
+        rows.insert(60 + 40 * index, GOOD_NET + str(first + index))
     return [dict(entry, server=address) for address in rows]
 
 

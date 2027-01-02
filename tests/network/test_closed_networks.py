@@ -115,6 +115,16 @@ class ClosedNetworksTests(unittest.TestCase):
         self.assertEqual(report.gained(now, before), ['open: a server http · rare: was "cut" and is "yes"'])
         self.assertEqual(report.lost(before, report.last(Path('no such table'))), [])
 
+    def test_the_two_days_say_how_soon_a_server_works(self):
+        def row(name, *took):
+            return dict(app='computer-with-core', profile='one-hosting', scenario=name, connected=took[-1] is not None,
+                        days=[dict(connected=one is not None, seconds=one) for one in took])
+        lines = self.report.days([row('remembers', 9.0, 3.0), row('remembers', 7.0, 5.0), row('forgets', 9.0, None), row('forgets', 8.0, 12.0)])
+        self.assertEqual(lines[3:], [
+            '- remembers, first day: 7.0, 9.0 (middle 8.0)', '- remembers, next day, other servers of the same companies: 3.0, 5.0 (middle 4.0)',
+            '- forgets, first day: 8.0, 9.0 (middle 8.5)', '- forgets, next day, other servers of the same companies: 12.0, 1 times nothing'])
+        self.assertEqual(self.report.days([self.pressed()]), [])
+
     def test_a_page_lost_to_a_reset_counts_only_where_the_filter_resets(self):
         def opens(profile, *pages):
             row = self.pressed(pages=dict(zip('abcd', pages)), pages_open=False) | dict(profile=profile)

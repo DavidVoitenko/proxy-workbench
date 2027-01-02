@@ -100,7 +100,9 @@ jobs:
           set --
           if [ "$FILTER" = one-hosting ]; then      # Does the memory of hosting companies find a server sooner?
             APP=computer-with-core
-            for day in remembers forgets; do set -- "$@" --run "$APP:$FILTER:$day"; done
+            for day in remembers forgets remembers forgets remembers forgets remembers forgets; do
+              set -- "$@" --run "$APP:$FILTER:$day"
+            done
           elif [ "$APP" = computer ]; then
             set -- --run "kinds:$FILTER:all" --run "computer:$FILTER:all" --run "computer:$FILTER:closed"
             APP=computer-with-core

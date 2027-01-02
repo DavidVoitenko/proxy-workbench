@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import statistics
 import sys
 import time
 
@@ -132,6 +133,20 @@ def read(folders):
     return rows
 
 
+def days(results):
+    """How long it took on both days until a server worked, with the memory of hosting companies and without it."""
+    rows = [row for row in results if row['scenario'] in DAYS]
+    lines = ['', 'Seconds until a server works where one hosting company is closed and another is cut:', ''] if rows else []
+    for name in DAYS if rows else ():
+        for day, title in enumerate(('first day', 'next day, other servers of the same companies')):
+            seen = [row['days'][day] for row in rows if row['scenario'] == name and len(row.get('days') or ()) > day]
+            took = sorted(one['seconds'] for one in seen if one.get('connected'))
+            lines.append(f'- {name}, {title}: ' + (', '.join(f'{one:.1f}' for one in took) or 'never')
+                         + (f' (middle {statistics.median(took):.1f})' if len(took) > 1 else '')
+                         + (f', {len(seen) - len(took)} times nothing' if len(seen) > len(took) and took else ''))
+    return lines
+
+
 def tables(results):
     rows = {(row['profile'], row['app'], row['scenario']): row for row in results if row['app'] != 'kinds'}
     kinds = {row['profile']: row.get('kinds') or {} for row in results if row['app'] == 'kinds'}
@@ -152,10 +167,7 @@ def tables(results):
             cells = [cell(rows.get((profile, app, scenario))) for scenario in SCENARIOS]
             if any(cells):
                 lines.append(f'| {profile} | {title} | ' + ' | '.join(cells) + ' |')
-    days = {row['scenario']: row for row in results if row['scenario'] in DAYS}
-    if days:
-        lines += ['', 'The first server that works on the second day in a network where one hosting company is closed and another is cut:', '']
-        lines += [f'- {name}: ' + (f'{row["seconds"]:.0f} s' if row.get('connected') else 'none') for name, row in sorted(days.items())]
+    lines += days(results)
     return lines
 
 
