@@ -63,6 +63,9 @@ PER_COUNTRY = 100
 MAX_TOTAL = 3000
 COUNTRY_FILE_LIMIT = 400
 PER_SUBNET = 3
+#: A country with so many steady machines does not need those that have just appeared or answer every other time.
+ENOUGH = 10
+STEADY = 2
 #: On 2 January 2027 the lists had 12,944 candidates, and one round through all of them took under five minutes.
 MAX_CANDIDATES = 16_000
 BATCH_SIZE = 1000
@@ -506,7 +509,11 @@ def choose_for_country(
     per_subnet: int = PER_SUBNET,
     owner_of: dict[str, str] | None = None,
 ) -> list[Measured]:
-    """Best servers for one country: every machine once before any second door to it, owners and subnets in turn."""
+    """Best servers for one country: every machine once before any second door to it, owners and subnets in turn.
+
+    Of the servers that had answered only once, half were silent three hours later. Where a country has enough steady
+    ones they wait until they have answered in the next run as well. Their answers are counted meanwhile.
+    """
     best: dict[str, Measured] = {}
     for row in rows:
         if row.delay <= 0:
@@ -515,6 +522,9 @@ def choose_for_country(
         if previous is None or rank_key(row) < rank_key(previous):
             best[row.node.key] = row
     candidates, _ = fresh_quality.dedupe_measured(best.values(), rank_key, by_exit=False)
+    steady = [row for row in candidates if rank_key(row)[0] <= STEADY]
+    if len({fresh_turns.machine(row) for row in steady}) >= ENOUGH:
+        candidates = steady
     return fresh_turns.arrange(candidates, rank_key, near=subnet, owner_of=owner_of, per_subnet=per_subnet)[:max(0, limit)]
 
 

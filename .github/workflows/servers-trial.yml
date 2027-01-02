@@ -13,6 +13,47 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
   PYTHONUTF8: "1"
 jobs:
+  # The robot as it is in 4.7.0, at the same minute, for a fair comparison.
+  before:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - id: mode
+        run: |
+          read -r MODE RUN < packaging/trial48/run.txt
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        if: steps.mode.outputs.mode == 'robot'
+        with:
+          ref: f5254a206
+          path: then
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        if: steps.mode.outputs.mode == 'robot'
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        if: steps.mode.outputs.mode == 'robot'
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: native/android-vpn/engine/go.sum
+      - if: steps.mode.outputs.mode == 'robot'
+        working-directory: then
+        run: |
+          set -eu
+          python -m pip install -q --requirement requirements.txt
+          (cd native/android-vpn/engine; CGO_ENABLED=0 go build -mod=readonly -trimpath -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -o "$RUNNER_TEMP/engine" .)
+          P="$RUNNER_TEMP/prev"; git init -q "$P"; (cd "$P"; git fetch -q --depth 1 https://github.com/DavidVoitenko/proxy-workbench.git refs/heads/servers; git checkout -q FETCH_HEAD; git log -1 --format=%cI)
+          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$P" --out-dir "$RUNNER_TEMP/before" --budget 660 --recheck-wait 60 --recheck-budget 180 --least 100
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: steps.mode.outputs.mode == 'robot'
+        with:
+          name: before
+          path: ${{ runner.temp }}/before
+          retention-days: 1
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 20

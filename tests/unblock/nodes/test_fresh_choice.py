@@ -109,8 +109,18 @@ class Turns(unittest.TestCase):
         rows += [measured(node('trojan', f'47.{i}.1.1', f'q{i}'), delay=20, good=1, of=1, exit_ip=f'95.184.{i}.1') for i in range(6)]
         chosen = [row.node.server.split('.')[0] for row in fresh.choose_for_country(rows)]
         self.assertEqual(Counter(chosen[:12]), {'45': 6, '46': 6})
-        # New servers wait behind the second doors of steady machines: one in two of them is silent three hours later.
-        self.assertEqual(chosen[-6:], ['47'] * 6)
+
+    def test_a_server_that_has_just_appeared_waits_where_there_are_enough_others(self):
+        def chosen(steady):
+            rows = one_owner(steady)
+            rows += [measured(node('trojan', f'47.{i}.1.1', f'q{i}'), delay=20, good=1, of=1, exit_ip=f'95.184.{i}.1') for i in range(3)]
+            rows.append(measured(node('trojan', '48.1.1.1', 'r'), delay=20, good=3, of=8, exit_ip='95.185.1.1'))
+            return [row.node.server.split('.')[0] for row in fresh.choose_for_country(rows)]
+        self.assertEqual(Counter(chosen(10)), {'45': 30})
+        # In a smaller country they help, but behind the second doors: one in two of them is silent three hours later.
+        few = chosen(9)
+        self.assertEqual(few[-4:], ['48', '47', '47', '47'])
+        self.assertEqual(Counter(few), {'45': 27, '47': 3, '48': 1})
 
     def test_one_owner_alone_keeps_the_order_of_the_ranks(self):
         rows = [measured(node('trojan', f'45.{i}.1.1'), delay=900 - i * 10) for i in range(30)]
@@ -184,14 +194,14 @@ class Robot(unittest.TestCase):
             times, {item.key[:16]: (127, times[-1]) for item in nodes}), NOW)
 
     def test_a_list_that_does_not_arrive_takes_no_living_server_away(self):
-        ours = [node('trojan', f'45.{i}.1.1', f'p{i}') for i in range(30)]
+        ours = [node('trojan', f'45.{i}.1.1', f'p{i}') for i in range(9)]
         self.published(ours)
         self.silent = {'45.7.1.1'}
         new = [node('trojan', f'45.{i}.1.1', f'p{i}') for i in range(100, 105)]
         # All lists but one are out of reach, and the one that came does not have a single known server.
         hosts, summary = self.run_robot({'roosterkid': new})
         self.assertEqual(set(hosts), {item.server for item in ours + new} - self.silent)
-        self.assertEqual(summary['carried'], 29)
+        self.assertEqual(summary['carried'], 8)
         self.assertEqual(summary['sources']['openproxylist'], dict(named=5, asked=5, answered=5, alone=5, alone_answered=5))
         entries = life.load_life(self.out / 'life.json', now_ts=NOW_TS)
         self.assertEqual({entries[item.key[:16]].gone for item in ours if item.server not in self.silent}, {NOW_TS})
