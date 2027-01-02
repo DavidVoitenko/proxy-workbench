@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **Исправления в ротирующем прокси.** Долгая загрузка через прокси больше не обрывается через пять минут, а большая отправка без шифрования — через 15 секунд. Опечатка в адресе не выводит рабочие прокси на отдых, и прокси, который снова заработал, используется сразу. По SOCKS5 открываются и сайты с особыми буквами, например straße.de. Адаптер, который только что отключился, больше не мешает раздать прокси телефону. DNS-туннель и сервер для звонков называют настоящую причину отказа.
+- **Fixes in the rotating proxy.** A long download through the proxy no longer breaks off after five minutes, and a large unencrypted upload after 15 seconds. A typing error in an address does not put working proxies to rest, and a proxy that works again is used at once. SOCKS5 also opens sites with special letters such as straße.de. An adapter that has just gone away no longer stops you from sharing the proxy with a phone. The DNS tunnel and the call server name the real reason of a refusal.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**
