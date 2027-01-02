@@ -386,7 +386,7 @@ class FileTests(unittest.TestCase):
             self.assertTrue(helper.closed('/opt/a/b'))
             for path in ('/opt/a/b', '/opt/a', '/opt', '/'):
                 for uid, gid, mode, expected in ((501, 0, 0o755, False), (0, 0, 0o757, False), (0, 80, 0o775, False),
-                                                 (0, 0, 0o775, True), (0, 0, 0o1777, False), (0, 80, 0o755, True)):
+                                                 (0, 0, 0o775, False), (0, 0, 0o1777, False), (0, 80, 0o755, True)):
                     rows = {path: SimpleNamespace(st_uid=uid, st_gid=gid, st_mode=stat.S_IFDIR | mode)}
                     self.assertEqual(helper.closed('/opt/a/b'), expected, (path, uid, gid, oct(mode)))
 
@@ -433,12 +433,27 @@ class FileTests(unittest.TestCase):
         self.assertEqual(helper.main(['check']), 0)
 
     @unittest.skipUnless(POSIX, 'the Python of a Linux system')
+    def test_a_virtual_environment_has_the_library_of_its_python(self):
+        """pipx installs the program in one, and its folder belongs to the person."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            place = os.path.realpath(folder)
+            subprocess.run([sys.executable, '-m', 'venv', '--without-pip', place + '/app'], check=True, timeout=60)
+            code = ('import json, sys\nsys.path.insert(0, sys.argv[1])\n'
+                    'from proxy_workbench.unblock.connection import elevated_helper\n'
+                    'print(json.dumps([sys.prefix, sorted(elevated_helper._library())]))')
+            done = subprocess.run([place + '/app/bin/python', '-B', '-c', code, str(here.ROOT)], capture_output=True, check=True, timeout=60)
+        prefix, library = json.loads(done.stdout)
+        self.assertEqual(os.path.realpath(prefix), place + '/app')
+        self.assertEqual([item for item in library if item.startswith(place)], [])
+
+    @unittest.skipUnless(POSIX, 'the Python of a Linux system')
     def test_a_python_that_somebody_else_can_change_is_refused(self):
         import tempfile
         with mock.patch.object(helper, 'closed', lambda path, root=0: False):
             self.assertIsNone(helper._system_python())
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(helper, 'closed', lambda path, root=0: True), \
-                mock.patch('sysconfig.get_path', lambda name: folder), \
+                mock.patch.object(helper, '_library', lambda: {folder}), \
                 mock.patch.object(helper.sys, 'executable', '/usr/bin/python3'), mock.patch.object(helper.os.path, 'realpath', str):
             Path(folder, 'json.py').touch()     # A file of this account inside a closed library.
             self.assertIsNone(helper._system_python() if os.getuid() else None)
@@ -493,6 +508,50 @@ class SystemTests(unittest.TestCase):
             with mock.patch.object(target, name, value):
                 self.assertNotEqual(helper.contract(), base, name)
         self.assertRegex(base, '^[0-9a-f]{64}$')
+
+
+class WindowsRulesTests(unittest.TestCase):
+    """The rights that Windows is told, readable on every system. packaging/native_checks/stay_allowed.py tries them."""
+
+    def setUp(self):
+        from proxy_workbench.unblock.connection import elevated_helper_windows
+        self.windows = elevated_helper_windows
+
+    @staticmethod
+    def entries(text):
+        import re
+        part = text[text.index('D:P'):].partition('S:')[0]
+        return [dict(zip(('kind', 'flags', 'rights', 'object', 'inherited', 'who'), row.split(';'))) for row in re.findall(r'\(([^)]*)\)', part)]
+
+    def test_the_account_may_start_the_service_and_nothing_more(self):
+        rows = self.entries(self.windows._CONTROL.format(owner='S-1-5-21-1'))
+        self.assertEqual([row['who'] for row in rows], ['SY', 'BA', 'S-1-5-21-1'])
+        # Ask for the state, start, read the rights. No stop, no change, no deletion, no other rights.
+        self.assertEqual(rows[-1]['rights'], 'LCRPRC')
+
+    def test_only_administrators_change_the_folder(self):
+        rows = self.entries(self.windows._FOLDER)
+        self.assertEqual({row['who']: row['rights'] for row in rows}, {'BA': 'FA', 'SY': 'FA', 'BU': '0x1200a9'})
+        self.assertFalse(0x1200a9 & 0xD0156)            # Write, append, delete, other rights or another owner.
+        self.assertTrue(self.windows._FOLDER.startswith('O:BA'))
+
+    def test_the_pipe_admits_one_account_that_cannot_make_another_one(self):
+        text = self.windows._DOOR.format(rights=self.windows._TALK, owner='S-1-5-21-1')
+        self.assertEqual([(row['who'], row['rights']) for row in self.entries(text)], [('SY', 'GA'), ('S-1-5-21-1', '0x12019b')])
+        self.assertFalse(self.windows._TALK & 0xD0004)  # One more pipe of this name, deletion, other rights or owner.
+        self.assertTrue(text.startswith('O:SY') and text.endswith('S:(ML;;NWNR;;;ME)'))
+
+    def test_structures_have_the_sizes_of_the_system(self):
+        import ctypes
+        self.assertEqual((ctypes.sizeof(self.windows._Status), ctypes.sizeof(self.windows._Row)), (28, 16))
+
+    def test_the_last_command_names_only_a_plain_folder(self):
+        here = self.windows.Windows()
+        for folder in ('C:\\a"b', 'C:\\a & calc', 'C:\\%TEMP%\\x', '\\\\server\\x', 'C:\\a^b', 'C:\\'):
+            with mock.patch.object(type(here), 'folder', folder), mock.patch.object(self.windows.subprocess, 'Popen') as start:
+                with self.assertRaises(UnblockError, msg=folder):
+                    here._later()
+            start.assert_not_called()
 
 
 if __name__ == '__main__':

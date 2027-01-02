@@ -6,7 +6,9 @@ conversation and ends. The application looks who owns the pipe before it says a 
 only itself there.
 
 The program is one packed file. It unpacks itself into a folder below its own, which only administrators can write to:
-the usual one for temporary files is open to everybody.
+the usual one for temporary files is open to everybody. An outer process of it waits for the inner one and then deletes that
+folder. When it cannot, it shows a warning and waits for an answer, and nobody sees a window of a service. So whoever takes
+the files away ends such a process first.
 """
 from __future__ import annotations
 
@@ -25,7 +27,7 @@ from . import elevated_helper as helper, elevated_host as host, elevated_windows
 from ..nodes.model import UnblockError
 
 
-SERVICE, PIPE = 'ProxyWorkbenchHelper', 'proxy-workbench-helper'
+SERVICE, PIPE, PROGRAM = 'ProxyWorkbenchHelper', 'proxy-workbench-helper', 'proxy-workbench-helper.exe'
 _KEY = rf'SYSTEM\CurrentControlSet\Services\{SERVICE}'
 _SYSTEM, _ADMINISTRATORS = 'S-1-5-18', 'S-1-5-32-544'
 #: Everybody may read the program and what the helper says about itself. Only administrators may change it.
@@ -43,8 +45,7 @@ _ENDS = (1, 5)                      # Stop and the end of Windows.
 
 class _Status(c.Structure):
     """SERVICE_STATUS"""
-    _fields_ = [('type', w.DWORD), ('state', w.DWORD), ('accepts', w.DWORD), ('code', w.DWORD), ('own', w.DWORD),
-                ('step', w.DWORD), ('hint', w.DWORD)]
+    _fields_ = [(name, c.c_uint32) for name in ('type', 'state', 'accepts', 'code', 'own', 'step', 'hint')]
 
 
 class _Row(c.Structure):
@@ -224,8 +225,8 @@ class Windows(helper.Place):
         if self.problem():
             raise UnblockError('helper_needs_app')
         os.mkdir(fresh / 'bin')
-        helper._copy_file(os.path.realpath(sys.executable), fresh / 'bin' / 'proxy-workbench-helper.exe', 0o755)
-        return [str(self.folder / 'bin' / 'proxy-workbench-helper.exe'), '--wireguard-guard', 'device']
+        helper._copy_file(os.path.realpath(sys.executable), fresh / 'bin' / PROGRAM, 0o755)
+        return [str(self.folder / 'bin' / PROGRAM), '--wireguard-guard', 'device']
 
     def _rename(self, fresh):
         self._again(lambda: os.rename(fresh, self.folder))
@@ -299,6 +300,7 @@ class Windows(helper.Place):
         self.unregister()
         if self._own:
             return self._later()
+        self._end_others()
         self._delete(self.folder)
         self._leftovers(keep)
         end = time.monotonic() + 10
@@ -307,12 +309,21 @@ class Windows(helper.Place):
                 raise UnblockError('helper_left')
             time.sleep(.2)
 
+    @staticmethod
+    def _end_others():
+        """No session runs, so what still has this name only waits for an answer that nobody can give, see above."""
+        tool = windows.system() / 'System32' / 'taskkill.exe'
+        with suppress(OSError, subprocess.SubprocessError):
+            subprocess.run([str(tool), '/f', '/im', PROGRAM], env=windows._environment(), timeout=20, stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+
     def _later(self):
         """A program cannot delete its own file. The command line of Windows does it as soon as this process has ended."""
         folder = str(self.folder)
         if not re.fullmatch(r'[A-Za-z]:\\[\w .()-]+(?:\\[\w .()-]+)*', folder):
             raise UnblockError('helper_left')
-        line = (f'for /l %i in (1,1,60) do @if exist "{folder}\\" '
+        # Three seconds for the outer process to delete its own files. Then it has to end, see above.
+        line = (f'ping -n 4 127.0.0.1 & taskkill /f /im {PROGRAM} & for /l %i in (1,1,60) do @if exist "{folder}\\" '
                 f'(rd /s /q "{folder}" & if exist "{folder}\\" ping -n 2 127.0.0.1)')
         system = windows.system() / 'System32'
         subprocess.Popen(f'"{system / "cmd.exe"}" /d /c "{line}"', executable=str(system / 'cmd.exe'), cwd=str(system),

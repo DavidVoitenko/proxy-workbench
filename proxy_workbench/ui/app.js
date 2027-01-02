@@ -11333,14 +11333,13 @@ const messages = {
     'workspace.unblock.stay.title': "Do not ask any more",
     'workspace.unblock.stay.onTitle': "No more questions",
     'workspace.unblock.stay.offer': "Give the permission once. Then the VPN for the whole computer turns on by itself, also after a restart.",
-    'workspace.unblock.stay.open': "Allow once and for all",
     'workspace.unblock.stay.yes': "Allow",
     'workspace.unblock.stay.off': "Ask me every time again",
     'workspace.unblock.stay.renew': "Allow again",
     'workspace.unblock.stay.how.once': "The app installs a small helper on this computer. The system asks for your permission one last time.",
     'workspace.unblock.stay.how.one': "The helper serves only your account and does one thing: it leads this computer through the VPN of this app. Other accounts are asked as before.",
     'workspace.unblock.stay.how.any': "From then on any program that you have started can also turn this VPN on without a question, or lead this computer through its own server.",
-    'workspace.unblock.stay.how.back': "You can take the permission back here with one press.",
+    'workspace.unblock.stay.how.back': "You can take the permission back here at any time.",
     'workspace.unblock.stay.ready': "The VPN for the whole computer turns on without a question, also after a restart.",
     'workspace.unblock.stay.old': "The app was updated, so the system will ask one more time at the next connection.",
     'workspace.unblock.stay.broken': "Parts of the helper are missing, so the system asks as before.",
@@ -23725,14 +23724,13 @@ const messages = {
     'workspace.unblock.stay.title': "Больше не спрашивать",
     'workspace.unblock.stay.onTitle': "Вопросов больше нет",
     'workspace.unblock.stay.offer': "Дайте разрешение один раз. Дальше VPN для всего компьютера включается сам, в том числе после перезагрузки.",
-    'workspace.unblock.stay.open': "Разрешить насовсем",
     'workspace.unblock.stay.yes': "Разрешить",
     'workspace.unblock.stay.off': "Снова спрашивать каждый раз",
     'workspace.unblock.stay.renew': "Разрешить снова",
     'workspace.unblock.stay.how.once': "Программа поставит на этот компьютер маленького помощника. Система спросит разрешение последний раз.",
     'workspace.unblock.stay.how.one': "Помощник слушается только вашей учётной записи и умеет одно: вести этот компьютер через VPN этой программы. Остальных система спрашивает как раньше.",
     'workspace.unblock.stay.how.any': "После этого любая запущенная вами программа тоже сможет без вопроса включить этот VPN или пустить компьютер через свой сервер.",
-    'workspace.unblock.stay.how.back': "Забрать разрешение можно здесь одним нажатием.",
+    'workspace.unblock.stay.how.back': "Забрать разрешение можно здесь в любой момент.",
     'workspace.unblock.stay.ready': "VPN для всего компьютера включается без вопроса, в том числе после перезагрузки.",
     'workspace.unblock.stay.old': "Программа обновилась, поэтому при следующем подключении система спросит ещё один раз.",
     'workspace.unblock.stay.broken': "У помощника не хватает частей, поэтому система спрашивает как раньше.",
@@ -32460,50 +32458,38 @@ function createStayAllowed(kit) {
   const {el, label, write, task, work, notice, state} = kit;
   const own = {device_refused: 'refused', device_timeout: 'refused', interrupted: 'refused', device_busy: 'busy',
     helper_folder_unavailable: 'folder', helper_not_registered: 'system', helper_silent: 'system', helper_other: 'other', helper_left: 'left'};
-  let asking = false;
-  kit.slot('stay-allowed').append(el('stay'));
+  kit.slot('stay-allowed').append(el('stay-open'));
+  el('panel-body').append(el('stay'));
 
   /** One errand with the window of the system. Its failures never change the settings of the connection. */
-  function errand(action, fields, doing, done) {
-    asking = false;
-    return work('stay', async () => {
-      notice('stay', {key: doing});
-      try {
-        await task(action, fields);
-        notice('stay', {key: done, tone: 'good'});
-      } catch (error) {
-        if (error?.code === 'cancelled') return notice('stay');
-        notice('stay', {key: 'stay.err.' + (own[error?.code] || 'any'), tone: 'bad', code: own[error?.code] ? '' : error?.code});
-      }
-    });
-  }
-  const show = open => {
-    asking = open;
-    render();
-    el(open ? 'stay-yes' : 'stay-open').focus({preventScroll: true});
-  };
-  el('stay-open').addEventListener('click', () => show(true));
-  el('stay-no').addEventListener('click', () => show(false));
+  const errand = (action, fields, doing, done) => work('stay', async () => {
+    notice('stay', {key: doing});
+    try {
+      await task(action, fields);
+      notice('stay', {key: done, tone: 'good'});
+    } catch (error) {
+      if (error?.code === 'cancelled') return notice('stay');
+      notice('stay', {key: 'stay.err.' + (own[error?.code] || 'any'), tone: 'bad', code: own[error?.code] ? '' : error?.code});
+    }
+  });
   el('stay-yes').addEventListener('click', () => errand('stay.allow', {agree: true}, 'stay.doing', 'stay.done'));
   el('stay-off').addEventListener('click', () => errand('stay.forget', {}, 'stay.leaving', 'stay.gone'));
 
   function render() {
     const found = state()?.stay || {}, now = found.state || 'absent', busy = kit.busy('stay');
     const mine = ['ready', 'old', 'broken'].includes(now), offers = now === 'absent' && found.offered === true;
-    // After "Ask me every time again" the answer stays until another page is opened.
-    el('stay').hidden = !(mine || offers || now === 'other' && found.used || busy || el('stay-message').childElementCount);
-    if (!offers && now !== 'old' && now !== 'broken') asking = false;
-    write(el('stay-title'), label(mine && now !== 'broken' ? 'stay.onTitle' : 'stay.title'));
-    write(el('stay-text'), now === 'absent' && !offers ? '' : label('stay.' + (now === 'absent' ? 'offer' : now)));
-    el('stay-ask').hidden = !asking || busy;
-    el('stay-open').hidden = asking || busy || !(offers || now === 'old' || now === 'broken');
-    write(el('stay-open'), label(offers ? 'stay.open' : 'stay.renew'));
-    el('stay-open').setAttribute('aria-expanded', String(asking));
-    el('stay-yes').hidden = el('stay-no').hidden = !asking || busy;
-    el('stay-off').hidden = asking || busy || !mine;
+    el('stay-open').hidden = !(mine || offers || now === 'other' && found.used);
+    write(el('stay-title'), label(now === 'ready' || now === 'old' ? 'stay.onTitle' : 'stay.title'));
+    const text = now === 'absent' && !offers ? '' : label('stay.' + (now === 'absent' ? 'offer' : now));
+    write(el('stay-sub'), text);
+    write(el('stay-text'), text);
+    el('stay-how').hidden = now === 'ready' || now === 'other';
+    el('stay-yes').hidden = !(offers || now === 'old' || now === 'broken');
+    write(el('stay-yes'), label(offers ? 'stay.yes' : 'stay.renew'));
+    el('stay-off').hidden = !mine;
+    el('stay-yes').disabled = el('stay-off').disabled = busy;
   }
   return {render, language: render, leave() {
-    asking = false;
     if (!kit.busy('stay')) notice('stay');
   }};
 }

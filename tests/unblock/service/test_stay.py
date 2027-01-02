@@ -8,7 +8,7 @@ from proxy_workbench.unblock.connection import elevated_helper as helper
 from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.service import stay, undo
 from tests.desktop import test_unblock_leave as leave
-from tests.unblock.service import test_unblock_service as base
+from tests.unblock.service import test_unblock_auto as search, test_unblock_service as base
 
 
 class Helper:
@@ -131,7 +131,8 @@ class ReturnTests(base.ReturnTests):
             self.assertTrue(self.again())
             base.until(self.connected)
             base.until(lambda: self.ok('state')['truth']['partly'])
-            self.assertEqual((self.view()['device'], self.view()['system_proxy']), (False, True))
+            base.until(lambda: self.view()['system_proxy'])
+            self.assertFalse(self.view()['device'])
 
     def test_a_card_that_fails_at_the_last_moment_too(self):
         self.connect(device=True)
@@ -146,12 +147,32 @@ class ReturnTests(base.ReturnTests):
         with mock.patch.object(base.Session, 'start', fail):
             self.assertTrue(self.again((0,)))
             base.until(self.connected)
-        self.assertEqual((self.view()['device'], self.view()['system_proxy']), (False, True))
+            base.until(lambda: self.view()['system_proxy'])
+        self.assertFalse(self.view()['device'])
         base.until(lambda: self.ok('state')['truth']['partly'])
 
 
 for name in [name for name in dir(base.ReturnTests) if name.startswith('test_') and name not in vars(ReturnTests)]:
     setattr(ReturnTests, name, None)
+
+
+class SearchTests(search.Case):
+    def test_a_silent_helper_ends_the_search_at_once(self):
+        """Every other way would need the same helper. Then the browser alone is protected, see `Service._come_back`."""
+        Helper(self, 'ready')
+        self.ok('add', text=base.link('Mine'))
+        self.opens.add('Mine')
+        tries = []
+
+        def start(session, nodes, options=None):
+            tries.append(getattr(options, 'tun', False))
+            raise UnblockError('helper_silent')
+
+        with mock.patch.object(base.Session, 'start', start):
+            row = self.start(device=True, allow_public=True)
+        self.assertEqual((row['state'], row['code'], tries), ('failed', 'helper_silent', [True]))
+        self.assertEqual(self.steps()['own'], ('failed', 'helper_silent'))
+        self.assertIn(row['code'], stay.FAILED)
 
 
 class UndoTests(leave.UndoCase):
