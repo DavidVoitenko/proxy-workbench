@@ -1620,6 +1620,7 @@ def reached(service, wish, answer_ports, listen):
     """
     from ..connection import remote_access
     from ..nodes.model import port
+    from ..nodes.profile import lan_password
     running = service.connection.session is not None and not wish.get('without_server')
     now = service.connection.settings if running else {}
     found = {name: now[name] for name in REACHED if now.get(name)}
@@ -1630,12 +1631,9 @@ def reached(service, wish, answer_ports, listen):
         if wish['kill_switch']:                 # The terminal has said it. The page tells it in its list of events.
             service.event('way_in_open', ', '.join(map(str, ports)))
     if listen is not None:
-        password = listen.get('password')
-        if listen.keys() != {'port', 'password'} or type(password) is not str:
+        if listen.keys() != {'port', 'password'}:
             raise UnblockError('lan_needs_password')
-        if not (12 <= len(password) <= 255 and password.isascii() and password.isprintable() and ' ' not in password):
-            raise UnblockError('weak_secret')
-        found['listen'] = dict(port=port(listen['port']), password=password)
+        found['listen'] = dict(port=port(listen['port']), password=lan_password(listen['password']))
     return found
 
 

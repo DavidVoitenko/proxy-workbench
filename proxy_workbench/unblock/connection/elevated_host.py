@@ -53,7 +53,6 @@ MAX_REQUEST, MAX_ANSWER = 24 << 20, 24 << 20     # One message of a Windows pipe
 MAX_NODES = 256                         # `runtime.LIVE_MAX` and a little more.
 SILENCE = 120.0                         # Seconds without a word from the application, which speaks every ten.
 HAND = 120.0                            # Seconds for the whole core on its way.
-LAN_PASSWORD = 12                       # The fewest signs, as `service.auto.reached` asks for.
 WORKERS, MAX_WAITING = 80, 512
 PLATFORM = {'darwin': 'macos', 'win32': 'windows'}.get(sys.platform, 'linux')
 FOLDER = 'proxy-workbench-device'
@@ -264,10 +263,8 @@ def configuration(message):
         raise UnblockError('invalid_option', 'gateway')
     if options.geoip:
         raise UnblockError('device_without_geoip')      # The database would be a file from the user.
-    if password is not None and (type(password) is not str or not 0 < len(password) <= 256):
+    if password is not None and (type(password) is not str or not options.lan and not 0 < len(password) <= 256):
         raise UnblockError('invalid_secret')
-    if options.lan and (password is None or len(password) < LAN_PASSWORD):
-        raise UnblockError('lan_needs_password')
     port = _port(message.get('port'))
     nodes = []
     for place, row in enumerate(rows):
@@ -275,17 +272,15 @@ def configuration(message):
             nodes.append(_node(row))
         except (UnblockError, *limits.BROKEN):
             raise UnblockError('invalid_node', place) from None
-    # Guests, pairs and a chain write a server down again each time. A small message must not become a huge document.
-    copies = sum(row.count('>') for row in options.guests) + 2 * len(options.pairs) + len(options.chain)
-    if copies * max((len(json.dumps(node.options)) for node in nodes), default=0) > MAX_REQUEST:
-        raise UnblockError('invalid_request')
     document = profile.build(nodes, options, mixed_port=port, password=password)
     config = profile.captured(profile.sealed(document, hold=options.dns_guard), ipv6=has_ipv6())
     if config.keys() - _SECTIONS or any(item['type'] != 'inline' for item in config['rule-providers'].values()):
         raise UnblockError('invalid_core_config')
     if type(message.get('listen')) is not int or message['listen'] not in (0, port):
         raise UnblockError('invalid_port')
-    return dict(config, **{'mixed-port': message['listen']}), options
+    config['mixed-port'] = message['listen']
+    profile.encode(config)                  # Its real size, before anything is changed for it.
+    return config, options
 
 
 def _allowed(method, path, body, port):

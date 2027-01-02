@@ -1305,6 +1305,16 @@ def _tun(options):
     return tun
 
 
+def lan_password(text):
+    """The password that other devices of the network need, or a refusal. One rule for the page, the terminal, the ordinary core
+    and the administrator's process. The devices type it by hand, and who hears the network may try many of them."""
+    if text is None or text == '':
+        raise UnblockError('lan_needs_password')
+    if type(text) is not str or not 12 <= len(text) <= 255 or not text.isascii() or not text.isprintable() or ' ' in text:
+        raise UnblockError('weak_secret')
+    return text
+
+
 def _listeners(route, options, mixed_port, control_port, secret, password):
     mixed_port, control_port = port(mixed_port), None if control_port is None else port(control_port)
     used = [value for value in (mixed_port, control_port, options.desync_port, options.plain_port) if value is not None]
@@ -1312,6 +1322,8 @@ def _listeners(route, options, mixed_port, control_port, secret, password):
         raise UnblockError('invalid_port')
     if any(is_local(link.node.server) and link.node.port in used for link in route.links):
         raise UnblockError('node_loops_back')
+    if options.lan:
+        lan_password(password)
     for value in (secret, password):
         if value is not None and (type(value) is not str or not value.isprintable()):
             raise UnblockError('invalid_secret')
@@ -1334,9 +1346,22 @@ def _listeners(route, options, mixed_port, control_port, secret, password):
     return result
 
 
+#: The largest document for a core. Both sides build it here, so both refuse the same one.
+MAX_DOCUMENT = 24 << 20
+
+
+def _fits(nodes, options):
+    """Refuse a small wish for a huge document before it is built. Each guest writes its servers down once more, so a server
+    counts as often as it is named. What is built is measured itself, see `encode`."""
+    sizes = {node.key: len(json.dumps(node.options, ensure_ascii=False)) for node in nodes}
+    if sum(sizes.values()) + sum(sizes.get(key.lstrip('!'), 0) for row in options.guests for key in row.split('>')[1:]) > MAX_DOCUMENT:
+        raise UnblockError('profile_too_large')
+
+
 def build(nodes, options, *, mixed_port, control_port=None, secret=None, password=None) -> dict:
     """The whole configuration as plain data. It contains account data: never log or show it."""
     nodes = list(nodes)
+    _fits(nodes, options)
     route = plan(nodes, options)
     # Without a node the names of other devices could only go out directly, see `_rules`.
     if not route.links and (options.desync_port is None or options.mode != 'blocked' or options.lan):
@@ -1447,6 +1472,9 @@ def encode(config) -> bytes:
     """JSON that the core reads as YAML. Characters YAML forbids are escaped, emoji stay as text."""
     try:
         text = json.dumps(config, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
-        return (_UNSAFE.sub(lambda found: f'\\u{ord(found[0]):04x}', text) + '\n').encode()
+        raw = (_UNSAFE.sub(lambda found: f'\\u{ord(found[0]):04x}', text) + '\n').encode()
     except (TypeError, ValueError):
         raise UnblockError('invalid_field') from None
+    if len(raw) > MAX_DOCUMENT:
+        raise UnblockError('profile_too_large')
+    return raw

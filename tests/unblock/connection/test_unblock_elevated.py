@@ -703,20 +703,60 @@ class ConfigurationTests(unittest.TestCase):
             self.assertEqual(self.code(dict(good, **changes)), code, changes)
         lan = self.message(options=dict(lan=True), password='twelve-signs')
         self.assertEqual(host.configuration(lan)[0]['authentication'], ['workbench:twelve-signs'])
-        self.assertEqual(self.code(dict(lan, password='eleven-sign')), 'lan_needs_password')      # As the application asks for.
+        self.assertEqual(self.code(dict(lan, password='eleven-sign')), 'weak_secret')
         self.assertEqual(self.code(dict(good, listen=False)), 'invalid_port')
 
     def test_a_small_message_does_not_become_a_huge_document(self):
         """Guests and pairs name a server again and again, and each time the document holds all of it."""
         large = node('a', password='x' * 8000)
-        for rows in (dict(guests=[f'guest-{number:08d}>' + '>'.join([large.key] * 8) for number in range(1000)]),
-                     dict(pairs=[f'{large.key}:{large.key}'] * 4000)):
+        for rows, code in ((dict(guests=[f'guest-{number:08d}>' + '>'.join([large.key] * 8) for number in range(1000)]), 'profile_too_large'),
+                           (dict(pairs=[f'{large.key}:{large.key}'] * 4000), 'chain_repeats')):
             message = self.message(large, options=rows)
             self.assertLess(len(json.dumps(message)), 1 << 20)
-            self.assertEqual(self.code(message), 'invalid_request')
+            self.assertEqual(self.code(message), code)
         # What the application itself sends at once, see `runtime_guests.AT_ONCE`.
         host.configuration(json.loads(json.dumps(self.message(large, options=dict(
             guests=[f'guest-{number:08d}>{large.key}>{large.key}' for number in range(24)])))))
+
+    def test_a_large_server_counts_as_often_as_it_is_named(self):
+        """24 candidates at once are the usual measurement, and the largest server of the list is none of them."""
+        headers = {f'X-{number}': 'x' * 8190 for number in range(64)}
+        large = options.make(dict(type='trojan', server='large.example', port=443, password='p', network='ws', **{
+            'ws-opts': dict(path='/', headers=headers)}), 'large')
+        self.assertGreater(len(json.dumps(large.options)), 520_000)
+        rows = [large, *(node(f'small-{number}') for number in range(4))]
+        for number in (23, 24):
+            message = self.message(*rows, options=dict(
+                guests=[f'guest-{index:08d}>{rows[1].key}>{rows[2].key}' for index in range(number)]))
+            config, _ = host.configuration(json.loads(json.dumps(message)))
+            self.assertEqual(sum(item['name'].startswith('Guest-') for item in config['proxies']), 2 * number)
+            self.assertLess(len(json.dumps(message)), 1 << 20)
+            self.assertLess(len(profile.encode(config)), 1 << 20)
+        named = self.message(*rows, options=dict(guests=[f'guest-{index:08d}>{rows[0].key}>{rows[0].key}' for index in range(24)]))
+        self.assertEqual(self.code(named), 'profile_too_large')
+
+    def test_both_sides_judge_a_password_and_a_size_by_one_rule(self):
+        from proxy_workbench.unblock.service import auto
+        service = SimpleNamespace(connection=SimpleNamespace(session=None, settings={}))
+        for password, code in (('twelve-signs', None), ('x' * 255, None), ('x' * 256, 'weak_secret'), ('eleven-sign', 'weak_secret'),
+                               ('a blank in it', 'weak_secret'), ('двенадцать-букв', 'weak_secret'), ('tab\tin-the-middle', 'weak_secret'),
+                               ('', 'lan_needs_password'), (None, 'lan_needs_password')):
+            found = []
+            for check in (lambda: host.configuration(self.message(options=dict(lan=True), password=password)),
+                          lambda: auto.reached(service, dict(device=False, kill_switch=False), None, dict(port=8080, password=password)),
+                          lambda: profile.build([node('a')], profile.Options(lan=True), mixed_port=8080, password=password)):
+                try:
+                    check()
+                    found.append(None)
+                except UnblockError as exc:
+                    found.append(exc.code)
+            self.assertEqual(found, [code] * 3, password)
+        with mock.patch.object(profile, 'MAX_DOCUMENT', 2000):
+            for check in (lambda: host.configuration(self.message(node('a', password='x' * 3000))),
+                          lambda: profile.encode(dict(text='x' * 3000))):
+                with self.assertRaises(UnblockError) as caught:
+                    check()
+                self.assertEqual(caught.exception.code, 'profile_too_large')
 
     def test_nothing_can_name_a_file(self):
         def row(kind, **more):
