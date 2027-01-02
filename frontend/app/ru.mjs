@@ -12403,6 +12403,8 @@ export default {
     'workspace.unblock.pause.off60': "Отключить через час",
     'workspace.unblock.pause.offAt': "Отключится в {time}",
     'workspace.unblock.pause.offCancel': "Отменить отключение",
+    'workspace.unblock.pause.shared': "Через это подключение выходят в интернет другие устройства, поэтому поставить его на паузу нельзя.",
+    'workspace.unblock.pause.wifi': "Телефоны и телевизоры, которым этот компьютер раздаёт VPN, на время паузы останутся без него.",
     'workspace.unblock.ev.paused': "VPN на паузе",
     'workspace.unblock.ev.pauseOver': "Пауза закончилась",
     'workspace.unblock.ev.turnedOff': "Отключено через час, как вы просили",

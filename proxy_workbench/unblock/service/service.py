@@ -448,7 +448,6 @@ class Service:
             action, fields = actions.read(payload)
             self.notices.asked(name)
             self.strange.asked(name)
-            self.pause.asked(name)
             if not action.local:
                 try:
                     self.open()
@@ -456,6 +455,7 @@ class Service:
                     if exc.code != 'already_running':
                         raise
                     return self._forward(payload, name)
+            self.pause.asked(name)              # Only here, where the connection is. Another process would begin one of its own.
             return dict(ok=True, **actions.perform(self, action, fields))
         except Exception as exc:
             return failure(exc, name if type(name) is str and name in actions.ACTIONS else 'request')
@@ -1439,10 +1439,14 @@ class Panel:
             action='pause.cancel' if later else 'pause.resume'))
 
     def go(self, country):
-        """A country from the menu, "" for the fastest one. The page does the same with its list."""
+        """A country from the menu, "" for the fastest one. The page does the same with its list: a search keeps the
+        present connection, and its country as the choice, until a server there is proven.
+        """
         service = self.service
-        if service.options()['chain']:
+        if (options := service.options())['chain']:
             return dict(ok=False, code='not_allowed')
+        if options['shield'] != 'one' or options['auto'] and not service.usable(False, country=country):
+            return service.act(dict(action='auto.start', country=country))
         if not country and service.private.get('selected'):     # The fastest one is not the one that was picked by hand.
             service.act(dict(action='select', id='auto'))
         return service.act(dict(action='start', country=country))

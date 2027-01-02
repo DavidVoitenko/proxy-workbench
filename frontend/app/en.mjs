@@ -12403,6 +12403,8 @@ export default {
     'workspace.unblock.pause.off60': "Turn off in an hour",
     'workspace.unblock.pause.offAt': "Turns off at {time}",
     'workspace.unblock.pause.offCancel': "Cancel auto turn off",
+    'workspace.unblock.pause.shared': "Other devices are online through this connection, so it cannot be paused.",
+    'workspace.unblock.pause.wifi': "Phones and TVs that get the VPN from this computer do without it during the pause.",
     'workspace.unblock.ev.paused': "VPN paused",
     'workspace.unblock.ev.pauseOver': "The pause is over",
     'workspace.unblock.ev.turnedOff': "Turned off after an hour, as you asked",

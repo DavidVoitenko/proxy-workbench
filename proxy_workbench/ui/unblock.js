@@ -4048,7 +4048,7 @@
     const gone = failed && news?.state === true;
     const resting = phase === 'paused' && !failed;
     // In the game mode nobody takes the place of a silent server. Its card has the reason and the three ways on.
-    const silent = Boolean(view?.game?.silent) && !on && !failed;
+    const silent = Boolean(view?.game?.silent) && !on && !failed && !resting;
     const problem = !resting && (failed || offline || phase === 'blocked' || view?.recovery || view?.dns_recovery || bad);
     const searching = !failed && !reconnecting && !offline && (busy || view?.restoring === true && !view.recovery || ['starting', 'checking'].includes(phase) || (auto().running && !on));
     lensMode = searching ? 'searching' : reconnecting ? 'reconnecting' : problem ? 'trouble' : on ? 'connected' : 'off';

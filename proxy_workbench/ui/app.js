@@ -12424,6 +12424,8 @@ const messages = {
     'workspace.unblock.pause.off60': "Turn off in an hour",
     'workspace.unblock.pause.offAt': "Turns off at {time}",
     'workspace.unblock.pause.offCancel': "Cancel auto turn off",
+    'workspace.unblock.pause.shared': "Other devices are online through this connection, so it cannot be paused.",
+    'workspace.unblock.pause.wifi': "Phones and TVs that get the VPN from this computer do without it during the pause.",
     'workspace.unblock.ev.paused': "VPN paused",
     'workspace.unblock.ev.pauseOver': "The pause is over",
     'workspace.unblock.ev.turnedOff': "Turned off after an hour, as you asked",
@@ -24873,6 +24875,8 @@ const messages = {
     'workspace.unblock.pause.off60': "Отключить через час",
     'workspace.unblock.pause.offAt': "Отключится в {time}",
     'workspace.unblock.pause.offCancel': "Отменить отключение",
+    'workspace.unblock.pause.shared': "Через это подключение выходят в интернет другие устройства, поэтому поставить его на паузу нельзя.",
+    'workspace.unblock.pause.wifi': "Телефоны и телевизоры, которым этот компьютер раздаёт VPN, на время паузы останутся без него.",
     'workspace.unblock.ev.paused': "VPN на паузе",
     'workspace.unblock.ev.pauseOver': "Пауза закончилась",
     'workspace.unblock.ev.turnedOff': "Отключено через час, как вы просили",
@@ -32644,8 +32648,12 @@ function createDeskControls(kit) {
     write(el('pause-soon'), off ? label('pause.offAt', {time: clockTime(pause.until)}) : '');
     if (!pause.can || !pause.asks) asked = 0;
     el('pause-ask').hidden = !asked;
-    el('pause-times').hidden = Boolean(asked);
+    el('pause-times').hidden = Boolean(asked) || !pause.can;
     for (const item of lengths) item.disabled = !pause.can || kit.busy('pause');
+    // The tools lead here without a connection too. A reason stands there instead of buttons that do nothing.
+    const why = pause.can ? kit.tools().wifi?.running === true && 'pause.wifi' : pause.shared ? 'pause.shared' : session().phase !== 'connected' && 'ip.off';
+    el('pause-why').hidden = !why;
+    write(el('pause-why'), why ? label(why) : '');
     el('pause-off').hidden = Boolean(asked) || resting || !pause.can;
     write(el('pause-off'), label(off ? 'pause.offCancel' : 'pause.off60'));
     el('pause-off-at').hidden = !off;
@@ -32682,7 +32690,7 @@ function createDeskControls(kit) {
   click('silent-wait', () => answer('wait'));
   click('silent-stop', () => work('main', () => act('stop')));
   function renderSilent() {
-    const silent = state()?.game?.silent;
+    const silent = !kit.paused() && state()?.game?.silent;      // Its card says that the protection is still on. In a pause it is not.
     el('silent').hidden = !silent;
     write(el('silent-text'), silent ? uiLabel('gameUi.silent.' + (silent.waiting ? 'waiting' : 'text'), {name: kit.quoted(silent.name || uiLabel('gameUi.silent.unknownServer'))}) : '');
     el('silent-wait').hidden = silent?.waiting === true;

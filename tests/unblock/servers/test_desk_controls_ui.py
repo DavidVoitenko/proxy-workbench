@@ -167,6 +167,27 @@ class DeskControls(unittest.TestCase):
         expect(self.page.locator('#ob-headline')).to_contain_text('Paused until')
         self.assertEqual(self.sent('pause.start'), [dict(minutes=60, agree=True)])
 
+    def test_a_reason_instead_of_buttons_that_do_nothing(self):
+        from playwright.sync_api import expect
+        why, times = self.page.locator('#ob-pause-why'), self.page.locator('#ob-pause-times')
+        self.connected(phase='stopped', running=False, current=None, way=None)
+        self.stub.state['pause'].update(can=False, shared=False)
+        self.open('?ob=pause')                  # The tools lead here too.
+        expect(why).to_have_text('Connect first.')
+        expect(times).to_be_hidden()
+        expect(self.page.locator('#ob-pause-off')).to_be_hidden()
+        self.connected()
+        self.stub.state['pause'].update(can=False, shared=True)
+        self.page.reload()                      # Without a connection the page asks seldom.
+        expect(why).to_contain_text('Other devices are online through this connection')
+        expect(times).to_be_hidden()
+        self.stub.state['pause'].update(can=True, shared=False)
+        expect(times).to_be_visible()
+        expect(why).to_be_hidden()
+        self.stub.state['tools']['wifi'] = dict(running=True)
+        expect(why).to_contain_text('do without it during the pause')
+        expect(times).to_be_visible()
+
     def test_the_menu_next_to_the_clock_leads_to_the_question(self):
         from playwright.sync_api import expect
         self.stub.state['pause']['asks'] = True
@@ -243,6 +264,18 @@ class DeskControls(unittest.TestCase):
                 expect(page.locator('#ob-silent')).to_be_hidden()
                 expect(page.locator('#ob-headline')).to_have_text('You are connected')
         self.assertEqual([call['choice'] for call in self.sent('game.answer')], ['wait', 'switch'] * 2)
+
+    def test_a_server_that_goes_silent_during_a_pause_is_told_afterwards(self):
+        from playwright.sync_api import expect
+        self.stub.state['game'] = dict(silent=dict(id='n1', name='One', at=1, waiting=False))
+        self.rest()
+        self.open()
+        expect(self.page.locator('#ob-headline')).to_contain_text('Paused until')
+        expect(self.page.locator('#ob-silent')).to_be_hidden()          # It says that the protection is still on.
+        expect(self.page.locator('#ob-open-anyway')).to_have_text('Disconnect')
+        self.stub.state['pause'].update(kind=None, until=None, can=False)
+        self.stub.state['session'].update(phase='blocked', sites='closed')
+        expect(self.page.locator('#ob-silent')).to_contain_text('Protection is still on')
 
     def test_the_icon_is_offered_once_and_appears_only_after_a_press(self):
         from playwright.sync_api import expect
