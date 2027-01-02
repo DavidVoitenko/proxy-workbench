@@ -518,7 +518,9 @@ class ServiceTests(base.Case):
     def test_the_best_application_comes_first(self):
         self.ok('add', text=KEY + 'Mine')
         rows = self.ok('share.advise', ids=[self.ident('Mine')])['clients']
-        self.assertEqual(('hiddify', True, 1), tuple(rows[0][key] for key in ('id', 'one_tap', 'count')))
+        self.assertEqual(('karing', True, 1), tuple(rows[0][key] for key in ('id', 'one_tap', 'count')))
+        # Hiddify takes a key from the clipboard or the code: its present version fails with the link of a single key.
+        self.assertEqual([False], [row['one_tap'] for row in rows if row['id'] == 'hiddify'])
         self.assertTrue(rows[0]['install_qr'].startswith('<svg'))
         rows = self.ok('share.advise', ids=[self.ident('Mine')], country='RU')['clients']
         self.assertEqual('karing', rows[0]['id'])

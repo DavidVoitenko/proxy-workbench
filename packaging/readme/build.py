@@ -63,6 +63,7 @@ APP_WORDS = {'connect': 'connect', 'disconnect': 'disconnect', 'off': 'face_off'
 #: Strings of the README that the website has no place for or says in its own words.
 README_ONLY = ('badge', 'links', 'live', 'button', 'measure', 'verify', 'star', 'table', 'system', 'unsigned',
                'download', 'developers', 'contributing', 'license', 'works', 'help', 'folders')
+README_ONLY_KEYS = ('release.all',)
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
 #: Per-key link target refinements without altering @link tokens in translated YAML files.
@@ -293,15 +294,14 @@ def site_address(path, code):
 
 def function_name(text):
     """[name, address or empty] of a line such as **[Country](start/connect.html).** The fastest one."""
-    # Right to left, and where ** would not work beside a letter, the bold words stand between tags.
-    bold = next(filter(None, re.search(r'\*\*(.+?)\*\*|<b>(.+?)</b>', text).groups()))
+    bold = re.search(r'\*\*(.+?)\*\*', text)[1]
     link = re.match(r'\[([^\]]+)\]\(([^)]+)\)', bold)
     return [link[1], link[2]] if link else [bold.rstrip(' ,.:。、，'), '']
 
 
 def news(text):
     """[name, address, the rest, whether the page is only in English] of a line such as **[Pause](start/connect.html#pause).** Five minutes."""
-    return [*function_name(text), re.sub(r'^\u200f?(?:\*\*.+?\*\*|<b>.+?</b>)(?:<sup>EN</sup>)?[.。।۔]?\s*', '', text), '<sup>EN</sup>' in text]
+    return [*function_name(text), re.sub(r'^\*\*.+?\*\*(?:<sup>EN</sup>)?[.。।۔]?\s*', '', text), '<sup>EN</sup>' in text]
 
 
 def app_words(code):
@@ -329,7 +329,7 @@ def tied(text):
 def front(common, texts, version=PRODUCT_VERSION):
     """Everything the website takes from the README, as one JSON file for all languages."""
     english = texts['en']
-    keys = [key for key in english if key.partition('.')[0] not in README_ONLY and key != 'release.all']
+    keys = [key for key in english if key.partition('.')[0] not in README_ONLY and key not in README_ONLY_KEYS]
     pages = {}
     for code, own in texts.items():
         link, t = reader(code, own, english, common, version)

@@ -49,7 +49,16 @@
     "tryOn": "Turn off other VPN apps, they get in the way. Then switch between Wi-Fi and mobile data and turn on the VPN again. Does it stay on now?",
     "tryCountry": "The server may have stopped answering. Choose another country and turn on the VPN again. Do websites open now?",
     "tryProxy": "Take the next proxy from the list and confirm it in Telegram. Is Telegram connected now?",
-    "askHelp": "Ask an AI or write to us. Name the device, the app and the text of the error. Never send keys or passwords."
+    "askHelp": "Ask an AI or write to us. Name the device, the app and the text of the error. Never send keys or passwords.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "ru": {
     "intro": "Настройте бесплатный VPN на телефоне или компьютере.",
@@ -101,7 +110,16 @@
     "tryOn": "Выключите другие VPN-приложения, они мешают. Затем смените Wi-Fi на мобильную сеть или наоборот и снова включите VPN. Теперь он остаётся включённым?",
     "tryCountry": "Возможно, сервер перестал отвечать. Выберите другую страну и снова включите VPN. Теперь сайты открываются?",
     "tryProxy": "Возьмите следующий прокси из списка и подтвердите его в Telegram. Теперь Telegram подключился?",
-    "askHelp": "Спросите ИИ или напишите нам. Укажите устройство, приложение и текст ошибки. Ключи и пароли не отправляйте."
+    "askHelp": "Спросите ИИ или напишите нам. Укажите устройство, приложение и текст ошибки. Ключи и пароли не отправляйте.",
+    "statusCmd": "Работает ли сейчас?",
+    "statusTitle": "Работает ли сейчас?",
+    "statusOk": "Бесплатные серверы работают. {n} ответили {when}",
+    "statusWarn": "Работают, но сегодня их меньше",
+    "statusUnknown": "Свежих данных нет",
+    "statusOffline": "Возможно, GitHub закрыт в вашей сети. В программе проверка идёт иначе.",
+    "statusOld": "Последняя доступная проверка была {when}.",
+    "statusTop": "Больше всего серверов:",
+    "statusPage": "Подробно на сайте"
   },
   "de": {
     "intro": "Richten Sie ein kostenloses VPN auf Ihrem Handy oder Computer ein.",
@@ -153,7 +171,16 @@
     "tryOn": "Schalten Sie andere VPN-Apps aus, sie stören. Wechseln Sie dann zwischen WLAN und mobilen Daten und schalten Sie das VPN wieder ein. Bleibt es jetzt an?",
     "tryCountry": "Vielleicht antwortet der Server nicht mehr. Wählen Sie ein anderes Land und schalten Sie das VPN wieder ein. Öffnen sich Websites jetzt?",
     "tryProxy": "Nehmen Sie den nächsten Proxy aus der Liste und bestätigen Sie ihn in Telegram. Ist Telegram jetzt verbunden?",
-    "askHelp": "Fragen Sie eine KI oder schreiben Sie uns. Nennen Sie Gerät, App und Fehlertext. Senden Sie keine Schlüssel oder Passwörter."
+    "askHelp": "Fragen Sie eine KI oder schreiben Sie uns. Nennen Sie Gerät, App und Fehlertext. Senden Sie keine Schlüssel oder Passwörter.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "ar": {
     "intro": "إعداد VPN مجاني على هاتفك أو كمبيوترك.",
@@ -205,7 +232,16 @@
     "tryOn": "أوقف تطبيقات VPN الأخرى لأنها تعيق الاتصال. ثم بدّل بين شبكة Wi-Fi وبيانات الهاتف وشغّل VPN من جديد. هل يبقى قيد التشغيل الآن؟",
     "tryCountry": "ربما توقف الخادم عن الاستجابة. اختر بلدًا آخر وشغّل VPN من جديد. هل تفتح المواقع الآن؟",
     "tryProxy": "اختر البروكسي التالي من القائمة وأكّده في Telegram. هل اتصل Telegram الآن؟",
-    "askHelp": "اسأل الذكاء الاصطناعي أو اكتب إلينا. اذكر الجهاز والتطبيق ونص الخطأ. لا ترسل المفاتيح أو كلمات المرور."
+    "askHelp": "اسأل الذكاء الاصطناعي أو اكتب إلينا. اذكر الجهاز والتطبيق ونص الخطأ. لا ترسل المفاتيح أو كلمات المرور.",
+    "statusCmd": "هل يعمل الآن؟",
+    "statusTitle": "هل يعمل الآن؟",
+    "statusOk": "الخوادم المجانية تعمل. أجاب {n} {when}",
+    "statusWarn": "تعمل، لكن عددها أقل من المعتاد اليوم",
+    "statusUnknown": "لا توجد بيانات حديثة",
+    "statusOffline": "قد يكون GitHub محجوبًا في شبكتك. يتحقق التطبيق من الخوادم بطريقة مختلفة.",
+    "statusOld": "أحدث فحص أمكن قراءته كان {when}.",
+    "statusTop": "أكثر الدول خوادم:",
+    "statusPage": "صفحة الحالة الكاملة"
   },
   "az": {
     "intro": "Telefonda və ya kompüterdə pulsuz VPN qurun.",
@@ -257,7 +293,16 @@
     "tryOn": "Digər VPN tətbiqlərini söndürün, onlar mane olur. Sonra Wi-Fi ilə mobil internet arasında keçid edin və VPN-i yenidən yandırın. İndi aktiv qalır?",
     "tryCountry": "Ola bilsin, server cavab vermir. Başqa ölkə seçin və VPN-i yenidən yandırın. İndi saytlar açılır?",
     "tryProxy": "Siyahıdan növbəti proksini götürün və Telegram-da təsdiqləyin. İndi Telegram qoşuldu?",
-    "askHelp": "Süni intellektdən soruşun və ya bizə yazın. Cihazı, tətbiqi və xəta mətnini göstərin. Açar və parol göndərməyin."
+    "askHelp": "Süni intellektdən soruşun və ya bizə yazın. Cihazı, tətbiqi və xəta mətnini göstərin. Açar və parol göndərməyin.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "bn": {
     "intro": "ফোন বা কম্পিউটারে বিনামূল্যে VPN চালু করুন।",
@@ -309,7 +354,16 @@
     "tryOn": "অন্য VPN অ্যাপ বন্ধ করুন, সেগুলো বাধা দেয়। তারপর Wi-Fi ও মোবাইল ডেটার মধ্যে সুইচ করে VPN আবার চালু করুন। এখন সেটি চালু থাকছে?",
     "tryCountry": "সার্ভারটি হয়তো আর সাড়া দিচ্ছে না। অন্য দেশ বেছে VPN আবার চালু করুন। এখন সাইট খুলছে?",
     "tryProxy": "তালিকা থেকে পরের প্রক্সি নিন এবং Telegram-এ নিশ্চিত করুন। এখন Telegram সংযুক্ত হয়েছে?",
-    "askHelp": "কোনো AI-কে জিজ্ঞাসা করুন বা আমাদের লিখুন। ডিভাইস, অ্যাপ ও ত্রুটির বার্তা জানান। কী বা পাসওয়ার্ড পাঠাবেন না।"
+    "askHelp": "কোনো AI-কে জিজ্ঞাসা করুন বা আমাদের লিখুন। ডিভাইস, অ্যাপ ও ত্রুটির বার্তা জানান। কী বা পাসওয়ার্ড পাঠাবেন না।",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "es": {
     "intro": "Configura una VPN gratis en el móvil o el ordenador.",
@@ -361,7 +415,16 @@
     "tryOn": "Desactiva las otras apps de VPN, ya que interfieren. Después cambia entre Wi-Fi y datos móviles y vuelve a activar la VPN. ¿Sigue activada ahora?",
     "tryCountry": "Puede que el servidor haya dejado de responder. Elige otro país y vuelve a activar la VPN. ¿Se abren ahora las páginas?",
     "tryProxy": "Prueba el siguiente proxy de la lista y confírmalo en Telegram. ¿Ya conecta Telegram?",
-    "askHelp": "Pregunta a una IA o escríbenos. Indica el dispositivo, la aplicación y el texto del error. No envíes claves ni contraseñas."
+    "askHelp": "Pregunta a una IA o escríbenos. Indica el dispositivo, la aplicación y el texto del error. No envíes claves ni contraseñas.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "fa": {
     "intro": "روی گوشی یا رایانه VPN رایگان راه‌اندازی کنید.",
@@ -413,7 +476,16 @@
     "tryOn": "برنامه‌های VPN دیگر را خاموش کنید، چون تداخل ایجاد می‌کنند. بعد بین Wi-Fi و اینترنت همراه جابه‌جا شوید و VPN را دوباره روشن کنید. حالا روشن می‌ماند؟",
     "tryCountry": "شاید سرور دیگر پاسخ نمی‌دهد. کشور دیگری انتخاب کنید و VPN را دوباره روشن کنید. حالا سایت‌ها باز می‌شوند؟",
     "tryProxy": "پروکسی بعدی را از فهرست بردارید و در Telegram تأیید کنید. حالا Telegram وصل شد؟",
-    "askHelp": "از یک هوش مصنوعی بپرسید یا به ما بنویسید. دستگاه، برنامه و متن خطا را بگویید. کلید و گذرواژه نفرستید."
+    "askHelp": "از یک هوش مصنوعی بپرسید یا به ما بنویسید. دستگاه، برنامه و متن خطا را بگویید. کلید و گذرواژه نفرستید.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "fr": {
     "intro": "Configurez un VPN gratuit sur votre téléphone ou votre ordinateur.",
@@ -465,7 +537,16 @@
     "tryOn": "Coupez les autres apps VPN, elles créent un conflit. Changez entre Wi-Fi et données mobiles, puis réactivez le VPN. Reste-t-il activé ?",
     "tryCountry": "Le serveur ne répond peut-être plus. Choisissez un autre pays et réactivez le VPN. Les sites s’ouvrent-ils maintenant ?",
     "tryProxy": "Prenez le proxy suivant dans la liste et confirmez-le dans Telegram. Telegram est-il connecté maintenant ?",
-    "askHelp": "Demandez à une IA ou écrivez-nous. Indiquez l’appareil, l’application et le texte de l’erreur. N’envoyez ni clés ni mots de passe."
+    "askHelp": "Demandez à une IA ou écrivez-nous. Indiquez l’appareil, l’application et le texte de l’erreur. N’envoyez ni clés ni mots de passe.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "hi": {
     "intro": "फ़ोन या कंप्यूटर पर मुफ़्त VPN सेट करें।",
@@ -517,7 +598,16 @@
     "tryOn": "दूसरे VPN ऐप बंद करें, वे रुकावट डालते हैं। इसके बाद Wi-Fi और मोबाइल डेटा के बीच बदलें और VPN फिर चालू करें। क्या अब वह चालू रहता है?",
     "tryCountry": "हो सकता है सर्वर ने जवाब देना बंद कर दिया हो। दूसरा देश चुनें और VPN दोबारा चालू करें। क्या अब साइटें खुलती हैं?",
     "tryProxy": "सूची से अगला प्रॉक्सी लें और Telegram में पुष्टि करें। क्या अब Telegram कनेक्ट हो गया?",
-    "askHelp": "किसी AI से पूछें या हमें लिखें। डिवाइस, ऐप और गड़बड़ी का संदेश बताएँ। कुंजी या पासवर्ड न भेजें।"
+    "askHelp": "किसी AI से पूछें या हमें लिखें। डिवाइस, ऐप और गड़बड़ी का संदेश बताएँ। कुंजी या पासवर्ड न भेजें।",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "id": {
     "intro": "Siapkan VPN gratis di ponsel atau komputer.",
@@ -569,7 +659,16 @@
     "tryOn": "Matikan aplikasi VPN lain karena mengganggu. Lalu beralih antara Wi-Fi dan data seluler dan nyalakan VPN lagi. Apakah sekarang tetap menyala?",
     "tryCountry": "Mungkin server berhenti merespons. Pilih negara lain dan nyalakan VPN lagi. Apakah situs terbuka sekarang?",
     "tryProxy": "Ambil proxy berikutnya dari daftar dan konfirmasi di Telegram. Apakah Telegram sudah terhubung?",
-    "askHelp": "Tanyakan ke AI atau tulis kepada kami. Sebutkan perangkat, aplikasi, dan teks kesalahannya. Jangan kirim kunci atau kata sandi."
+    "askHelp": "Tanyakan ke AI atau tulis kepada kami. Sebutkan perangkat, aplikasi, dan teks kesalahannya. Jangan kirim kunci atau kata sandi.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "it": {
     "intro": "Configura una VPN gratuita sul telefono o sul computer.",
@@ -621,7 +720,16 @@
     "tryOn": "Disattiva le altre app VPN, perché interferiscono. Poi passa dal Wi-Fi ai dati mobili o viceversa e riattiva la VPN. Ora resta attiva?",
     "tryCountry": "Forse il server non risponde più. Scegli un altro paese e riattiva la VPN. Ora i siti si aprono?",
     "tryProxy": "Prendi il proxy successivo dall’elenco e confermalo in Telegram. Ora Telegram è connesso?",
-    "askHelp": "Chiedi a un’IA o scrivici. Indica il dispositivo, l’app e il testo dell’errore. Non inviare mai chiavi né password."
+    "askHelp": "Chiedi a un’IA o scrivici. Indica il dispositivo, l’app e il testo dell’errore. Non inviare mai chiavi né password.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "ja": {
     "intro": "スマホやパソコンで無料のVPNを設定できます。",
@@ -673,7 +781,16 @@
     "tryOn": "ほかのVPNアプリは妨げになるのでオフにしてください。次にWi-Fiとモバイル通信を切り替え、もう一度VPNをオンにしてください。今度はオンのままですか？",
     "tryCountry": "サーバーが応答しなくなった可能性があります。別の国を選び、もう一度VPNをオンにしてください。サイトは開きますか？",
     "tryProxy": "一覧から次のプロキシを選び、Telegram で確定してください。Telegram は接続できましたか？",
-    "askHelp": "AIに聞くか、当プロジェクトまでご連絡ください。端末、アプリ、エラーメッセージを書いてください。キーやパスワードは送らないでください。"
+    "askHelp": "AIに聞くか、当プロジェクトまでご連絡ください。端末、アプリ、エラーメッセージを書いてください。キーやパスワードは送らないでください。",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "kk": {
     "intro": "Телефонға немесе компьютерге тегін VPN баптаңыз.",
@@ -725,7 +842,16 @@
     "tryOn": "Басқа VPN қолданбаларын өшіріңіз, олар кедергі жасайды. Содан кейін Wi-Fi мен мобильді интернетті ауыстырып, VPN-ді қайта қосыңыз. Енді ол қосулы күйінде қала ма?",
     "tryCountry": "Сервер жауап бермей қалған болуы мүмкін. Басқа елді таңдап, VPN-ді қайта қосыңыз. Енді сайттар ашыла ма?",
     "tryProxy": "Тізімнен келесі проксиді алып, Telegram-да растаңыз. Енді Telegram қосылды ма?",
-    "askHelp": "ЖИ-ден сұраңыз немесе бізге жазыңыз. Құрылғыны, қолданбаны және қате мәтінін көрсетіңіз. Кілт пен құпиясөз жібермеңіз."
+    "askHelp": "ЖИ-ден сұраңыз немесе бізге жазыңыз. Құрылғыны, қолданбаны және қате мәтінін көрсетіңіз. Кілт пен құпиясөз жібермеңіз.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "ko": {
     "intro": "휴대전화나 컴퓨터에서 무료 VPN을 설정하세요.",
@@ -777,7 +903,16 @@
     "tryOn": "다른 VPN 앱은 방해가 되니 끄세요. 그런 다음 Wi-Fi와 모바일 데이터를 전환하고 VPN을 다시 켜세요. 이제 계속 켜져 있나요?",
     "tryCountry": "서버가 응답을 멈췄을 수 있어요. 다른 국가를 선택하고 VPN을 다시 켜세요. 이제 사이트가 열리나요?",
     "tryProxy": "목록에서 다음 프록시를 선택하고 Telegram에서 확인하세요. 이제 Telegram이 연결됐나요?",
-    "askHelp": "AI에게 물어보거나 저희에게 문의하세요. 기기, 앱, 오류 메시지를 알려 주세요. 키와 비밀번호는 보내지 마세요."
+    "askHelp": "AI에게 물어보거나 저희에게 문의하세요. 기기, 앱, 오류 메시지를 알려 주세요. 키와 비밀번호는 보내지 마세요.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "my": {
     "intro": "ဖုန်း သို့မဟုတ် ကွန်ပျူတာတွင် အခမဲ့ VPN စနစ်ထည့်ပါ။",
@@ -829,7 +964,16 @@
     "tryOn": "အခြား VPN အက်ပ်များက အနှောင့်အယှက်ဖြစ်စေသဖြင့် ပိတ်ပါ။ ထို့နောက် Wi-Fi နှင့် မိုဘိုင်းဒေတာကို ပြောင်းပြီး VPN ပြန်ဖွင့်ပါ။ အခု ဆက်ပွင့်နေပါသလား။",
     "tryCountry": "ဆာဗာက တုံ့ပြန်ခြင်း ရပ်သွားတာ ဖြစ်နိုင်သည်။ အခြားနိုင်ငံရွေးပြီး VPN ပြန်ဖွင့်ပါ။ အခု ဝဘ်ဆိုက်များ ပွင့်ပါသလား။",
     "tryProxy": "စာရင်းထဲမှ နောက်ပရောက်စီကို ယူပြီး Telegram တွင် အတည်ပြုပါ။ အခု Telegram ချိတ်ဆက်မိပါသလား။",
-    "askHelp": "AI ကို မေးပါ သို့မဟုတ် ကျွန်ုပ်တို့ထံ စာရေးပါ။ စက်၊ အက်ပ်နှင့် အမှားစာသားကို ဖော်ပြပါ။ ကီးနှင့် စကားဝှက် မပို့ပါနှင့်။"
+    "askHelp": "AI ကို မေးပါ သို့မဟုတ် ကျွန်ုပ်တို့ထံ စာရေးပါ။ စက်၊ အက်ပ်နှင့် အမှားစာသားကို ဖော်ပြပါ။ ကီးနှင့် စကားဝှက် မပို့ပါနှင့်။",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "pl": {
     "intro": "Skonfiguruj darmowy VPN na telefonie lub komputerze.",
@@ -881,7 +1025,16 @@
     "tryOn": "Wyłącz inne aplikacje VPN, bo przeszkadzają. Potem przełącz się między Wi-Fi a siecią komórkową i ponownie włącz VPN. Czy teraz pozostaje włączony?",
     "tryCountry": "Możliwe, że serwer przestał odpowiadać. Wybierz inny kraj i ponownie włącz VPN. Czy teraz strony się otwierają?",
     "tryProxy": "Weź następne proxy z listy i potwierdź je w Telegramie. Czy Telegram już się połączył?",
-    "askHelp": "Zapytaj AI albo napisz do nas. Podaj urządzenie, aplikację i treść błędu. Nie wysyłaj kluczy ani haseł."
+    "askHelp": "Zapytaj AI albo napisz do nas. Podaj urządzenie, aplikację i treść błędu. Nie wysyłaj kluczy ani haseł.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "pt": {
     "intro": "Configure uma VPN grátis no celular ou computador.",
@@ -933,7 +1086,16 @@
     "tryOn": "Desligue os outros aplicativos de VPN, porque eles atrapalham. Depois alterne entre Wi-Fi e dados móveis e ligue a VPN de novo. Ela continua ligada agora?",
     "tryCountry": "Talvez o servidor tenha parado de responder. Escolha outro país e ligue a VPN de novo. Os sites abrem agora?",
     "tryProxy": "Pegue o próximo proxy da lista e confirme no Telegram. O Telegram conectou agora?",
-    "askHelp": "Pergunte a uma IA ou escreva para nós. Informe o dispositivo, o aplicativo e o texto do erro. Não envie chaves nem senhas."
+    "askHelp": "Pergunte a uma IA ou escreva para nós. Informe o dispositivo, o aplicativo e o texto do erro. Não envie chaves nem senhas.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "tr": {
     "intro": "Telefonunuza veya bilgisayarınıza ücretsiz VPN kurun.",
@@ -985,7 +1147,16 @@
     "tryOn": "Diğer VPN uygulamalarını kapatın; bağlantıyı engelleyebilir. Sonra Wi-Fi ve mobil veri arasında geçiş yapıp VPN’i yeniden açın. Şimdi açık kalıyor mu?",
     "tryCountry": "Sunucu yanıt vermeyi bırakmış olabilir. Başka bir ülke seçip VPN’i yeniden açın. Siteler şimdi açılıyor mu?",
     "tryProxy": "Listeden sıradaki proxy’yi alıp Telegram’da onaylayın. Telegram şimdi bağlandı mı?",
-    "askHelp": "Bir yapay zekâya sorun veya bize yazın. Cihazı, uygulamayı ve hata metnini belirtin. Anahtar veya parola göndermeyin."
+    "askHelp": "Bir yapay zekâya sorun veya bize yazın. Cihazı, uygulamayı ve hata metnini belirtin. Anahtar veya parola göndermeyin.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "uk": {
     "intro": "Налаштуйте безкоштовний VPN на телефоні чи комп’ютері.",
@@ -1037,7 +1208,16 @@
     "tryOn": "Вимкніть інші VPN-застосунки, вони заважають. Потім перейдіть з Wi-Fi на мобільну мережу або навпаки й знову ввімкніть VPN. Тепер він залишається ввімкненим?",
     "tryCountry": "Можливо, сервер перестав відповідати. Виберіть іншу країну та знову ввімкніть VPN. Тепер сайти відкриваються?",
     "tryProxy": "Візьміть наступний проксі зі списку та підтвердьте його в Telegram. Тепер Telegram підключився?",
-    "askHelp": "Запитайте ШІ або напишіть нам. Укажіть пристрій, застосунок і текст помилки. Ключі та паролі не надсилайте."
+    "askHelp": "Запитайте ШІ або напишіть нам. Укажіть пристрій, застосунок і текст помилки. Ключі та паролі не надсилайте.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "ur": {
     "intro": "فون یا کمپیوٹر پر مفت VPN سیٹ کریں۔",
@@ -1089,7 +1269,16 @@
     "tryOn": "دوسری VPN ایپس بند کریں، وہ رکاوٹ بنتی ہیں۔ پھر وائی فائی سے موبائل ڈیٹا یا واپس منتقل ہو کر VPN دوبارہ آن کریں۔ کیا اب وہ آن رہتا ہے؟",
     "tryCountry": "ہو سکتا ہے سرور نے جواب دینا بند کر دیا ہو۔ کوئی دوسرا ملک منتخب کریں اور VPN دوبارہ آن کریں۔ کیا اب سائٹس کھلتی ہیں؟",
     "tryProxy": "فہرست سے اگلی پراکسی لیں اور Telegram میں تصدیق کریں۔ کیا اب Telegram کنیکٹ ہے؟",
-    "askHelp": "کسی AI سے پوچھیں یا ہمیں لکھیں۔ آلہ، ایپ اور خرابی کا متن بتائیں۔ کلید یا پاس ورڈ نہ بھیجیں۔"
+    "askHelp": "کسی AI سے پوچھیں یا ہمیں لکھیں۔ آلہ، ایپ اور خرابی کا متن بتائیں۔ کلید یا پاس ورڈ نہ بھیجیں۔",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "uz": {
     "intro": "Telefon yoki kompyuterga bepul VPN sozlang.",
@@ -1141,7 +1330,16 @@
     "tryOn": "Boshqa VPN ilovalarini o‘chiring, ular xalaqit beradi. Keyin Wi-Fi va mobil internetni almashtirib, VPN’ni qayta yoqing. Endi u yoqilgan holda qolyaptimi?",
     "tryCountry": "Server javob bermay qolgan bo‘lishi mumkin. Boshqa mamlakatni tanlang va VPN’ni qayta yoqing. Endi saytlar ochilyaptimi?",
     "tryProxy": "Ro‘yxatdan keyingi proksini olib, Telegram’da tasdiqlang. Endi Telegram ulandimi?",
-    "askHelp": "Sun’iy intellektdan so‘rang yoki bizga yozing. Qurilma, ilova va xato matnini ayting. Kalit va parollarni yubormang."
+    "askHelp": "Sun’iy intellektdan so‘rang yoki bizga yozing. Qurilma, ilova va xato matnini ayting. Kalit va parollarni yubormang.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "vi": {
     "intro": "Thiết lập VPN miễn phí trên điện thoại hoặc máy tính.",
@@ -1193,7 +1391,16 @@
     "tryOn": "Hãy tắt các ứng dụng VPN khác để tránh xung đột. Sau đó chuyển giữa Wi-Fi và dữ liệu di động rồi bật lại VPN. Giờ VPN có giữ được kết nối không?",
     "tryCountry": "Có thể máy chủ đã ngừng phản hồi. Hãy chọn quốc gia khác và bật lại VPN. Giờ trang web có mở được không?",
     "tryProxy": "Lấy proxy tiếp theo trong danh sách và xác nhận trong Telegram. Giờ Telegram đã kết nối chưa?",
-    "askHelp": "Hãy hỏi AI hoặc viết cho chúng tôi. Nêu thiết bị, ứng dụng và nội dung lỗi. Đừng gửi khóa hay mật khẩu."
+    "askHelp": "Hãy hỏi AI hoặc viết cho chúng tôi. Nêu thiết bị, ứng dụng và nội dung lỗi. Đừng gửi khóa hay mật khẩu.",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   },
   "zh": {
     "intro": "在手机或电脑上设置免费 VPN。",
@@ -1245,6 +1452,15 @@
     "tryOn": "请关闭其他 VPN 应用，它们会造成干扰。然后在 Wi-Fi 和移动数据之间切换，再次开启 VPN。现在能保持开启吗？",
     "tryCountry": "服务器可能已停止响应。请选择其他国家或地区，再次开启 VPN。现在网站能打开吗？",
     "tryProxy": "请从列表中选择下一个代理，并在 Telegram 中确认。现在 Telegram 连接上了吗？",
-    "askHelp": "您可以询问 AI，或给我们写信。请说明设备、应用和错误提示。请勿发送密钥或密码。"
+    "askHelp": "您可以询问 AI，或给我们写信。请说明设备、应用和错误提示。请勿发送密钥或密码。",
+    "statusCmd": "Is it working now?",
+    "statusTitle": "Is it working now?",
+    "statusOk": "Free servers are working. {n} answered {when}",
+    "statusWarn": "Working, but fewer than usual today",
+    "statusUnknown": "No fresh data",
+    "statusOffline": "GitHub may be blocked on your network. The app checks servers differently.",
+    "statusOld": "The newest check we could read is from {when}.",
+    "statusTop": "Most servers by country:",
+    "statusPage": "Full status page"
   }
 }

@@ -444,7 +444,7 @@ Yoki bitta manzilni yozing, `127.0.0.1:8899`, shunda ilova uning ortidagi proksi
 
 </details>
 
-[Har bir imkoniyat, bittadan qatorda · 1453](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Har bir imkoniyat, bittadan qatorda · 1456](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

@@ -9,13 +9,13 @@ const count = n => Number.isSafeInteger(n) && n >= 0 && n <= 1000000;
 
 const country = s => typeof s === 'string' && /^[A-Z]{2}$/.test(s);
 
-function parseFresh(body) {
+export function parseFresh(body, nowMs = Date.now()) {
   try {
     if (!object(body) || !count(body.published)) return;
     const stamp = body.checked_at;
     if (typeof stamp !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(stamp)) return;
     const time = Date.parse(stamp);
-    if (new Date(time).toISOString() !== stamp.replace('Z', '.000Z') || time > Date.now() + 300000) return;
+    if (new Date(time).toISOString() !== stamp.replace('Z', '.000Z') || time > nowMs + 300000) return;
     const profiles = object(body.iphone_profiles) ? body.iphone_profiles : null;
     const available = new Set(Array.isArray(profiles?.countries) ? profiles.countries.filter(country) : []);
     if (profiles && Object.hasOwn(profiles, 'by_format')) {
@@ -25,14 +25,36 @@ function parseFresh(body) {
     }
     const counts = object(body.countries) ? Object.entries(body.countries).filter(([cc, n]) =>
       country(cc) && cc !== 'XX' && cc !== 'ZZ' && count(n) && n > 0 && n <= body.published) : [];
+    const allCountries = new Map([...counts].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)));
     // Match the country picker in docs/iphone.js.
     const min = counts.some(([, n]) => n >= 10) ? 10 : 1;
     const countries = new Map(counts.filter(([cc, n]) => n >= min && available.has(cc))
       .sort(([a, x], [b, y]) => y - x || a.localeCompare(b)));
-    const age = Math.max(0, Date.now() - time);
-    return {total: body.published, countries, age, stale: age > 86400000,
+    const age = Math.max(0, nowMs - time);
+    return {total: body.published, countries, allCountries, age, stale: age > 86400000,
             latency: object(body.median_ms) ? body.median_ms : {},
             ready: body.published > 0 && (!profiles || (count(profiles.sing_box) && profiles.sing_box > 0))};
+  } catch { return; }
+}
+
+export function parseHistory(body, nowMs = Date.now()) {
+  try {
+    if (!object(body) || !Array.isArray(body.rows)) return;
+    if (Object.hasOwn(body, 'schema') && body.schema !== 1) return;
+    const byTs = new Map();
+    for (const item of body.rows) {
+      if (!object(item) || typeof item.t !== 'string' || !count(item.servers)) continue;
+      if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(item.t)) continue;
+      const time = Date.parse(item.t);
+      if (new Date(time).toISOString() !== item.t.replace('Z', '.000Z') || time > nowMs + 600000) continue;
+      byTs.set(time, item.servers);
+    }
+    const nums = [...byTs.entries()].sort((a, b) => a[0] - b[0]).slice(-24).map(([, n]) => n);
+    if (!nums.length) return;
+    nums.sort((a, b) => a - b);
+    const mid = Math.floor(nums.length / 2);
+    const median24 = nums.length % 2 === 1 ? nums[mid] : Math.round((nums[mid - 1] + nums[mid]) / 2);
+    return {median24, rows: nums.length};
   } catch { return; }
 }
 function publicAddress(ip) {

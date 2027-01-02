@@ -295,7 +295,8 @@ class ExportTests(unittest.TestCase):
 
     def test_a_single_node_travels_in_one_tap(self):
         link = share.export([reality()], 'hiddify').links[0]
-        self.assertEqual('hiddify://import/' + link, share.export([reality()], 'hiddify').deeplink)
+        # Hiddify 6.5.0 takes such a link for a subscription and fails, as packaging/client_apps has seen on a phone.
+        self.assertIsNone(share.export([reality()], 'hiddify').deeplink)
         self.assertEqual('v2raytun://import/' + link, share.export([reality()], 'v2raytun').deeplink)
         # v2rayNG takes a whole list and decodes it twice.
         pair = share.export([reality(), vless('b')], 'v2rayng')
@@ -1257,8 +1258,10 @@ class GuideTests(unittest.TestCase):
     def test_steps_match_what_the_page_offers(self):
         one = share.export([reality()], 'hiddify')
         self.assertEqual(['install', 'scan', 'connect', 'allow_vpn', 'check'], self.do('hiddify', export=one, by='qr'))
-        self.assertEqual(['install', 'scan', 'accept_certificate', 'enter_code', 'tap_open_in_app', 'connect',
+        self.assertEqual(['install', 'scan', 'accept_certificate', 'enter_code', 'tap_copy', 'paste_in_app', 'connect',
                           'allow_vpn', 'check'], self.do('hiddify', export=one))
+        self.assertEqual(['install', 'scan', 'accept_certificate', 'enter_code', 'tap_open_in_app', 'connect',
+                          'allow_vpn', 'check'], self.do('happ', export=share.export([reality()], 'happ')))
         self.assertIn('tap_copy', self.do('happ'))
         self.assertIn('tap_open_in_app', self.do('happ', trusted=True))
         self.assertNotIn('accept_certificate', self.do('happ', trusted=True))
