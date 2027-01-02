@@ -61,8 +61,10 @@ class VoiceOver:
         loop = ('set old to ""\nrepeat\n  try\n    tell application "VoiceOver" to set now to content of last phrase\n'
                 '    if now is not old then\n      log now\n      set old to now\n    end if\n  end try\n  delay 0.03\nend repeat')
         self.asker = subprocess.Popen(['/usr/bin/osascript', '-e', loop], stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+        began = time.monotonic()
         for line in self.asker.stderr:
             if text := line.strip():
+                print(f'{time.monotonic() - began:7.1f} {text}', file=sys.stderr, flush=True)
                 self.said.append(text)
 
     def _read(self):
@@ -70,7 +72,8 @@ class VoiceOver:
         return new
 
     def heard(self, seconds):
-        return screen_reader.quiet(self._read, seconds + .5)            # It is asked, so it is always a little late.
+        # It really speaks, and a new sentence waits until the one before is over.
+        return screen_reader.quiet(self._read, 3 * seconds, 60)
 
     def press(self, key):
         script(f'tell application "System Events" to {KEYS[key]}')
