@@ -269,7 +269,7 @@ def told(desk, server):
 
 def run(archive=None, real=False):
     from proxy_workbench.unblock.connection import elevated
-    faulthandler.dump_traceback_later(240, repeat=True)
+    faulthandler.dump_traceback_later(LIMIT - 30)
     require(elevated.administrator(), 'administrator_required')
     with tempfile.TemporaryDirectory(prefix='pwb-pause-') as work, ExitStack() as stack:
         data, (binary, _, version) = split_tun.prepare_core(work, archive)
