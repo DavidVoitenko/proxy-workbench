@@ -13382,6 +13382,7 @@
     'workspace.unblock.stay.yes': "允许",
     'workspace.unblock.undo.f.helper_left': "辅助程序未完全移除。请关闭“整台电脑”或重启电脑后重试。",
     'workspace.unblock.undo.s.helper': "移除整机 VPN 的辅助程序",
+    'workspace.unblock.pause.offHint': "或者在一小时后直接关闭 VPN：",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).zh = dict;
 })();

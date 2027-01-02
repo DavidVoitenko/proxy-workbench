@@ -13382,6 +13382,7 @@
     'workspace.unblock.stay.yes': "Zezwól",
     'workspace.unblock.undo.f.helper_left': "Pomocnik nie został całkowicie usunięty. Wyłącz „Cały komputer” albo uruchom komputer ponownie i spróbuj jeszcze raz.",
     'workspace.unblock.undo.s.helper': "Usuń pomocnika dla VPN całego komputera",
+    'workspace.unblock.pause.offHint': "Albo po prostu wyłączyć VPN po godzinie:",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).pl = dict;
 })();

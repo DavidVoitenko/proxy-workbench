@@ -13382,6 +13382,7 @@
     'workspace.unblock.stay.yes': "Permitir",
     'workspace.unblock.undo.f.helper_left': "O auxiliar não foi removido por completo. Desligue “Computador inteiro” ou reinicie o computador e tente novamente.",
     'workspace.unblock.undo.s.helper': "Remover o auxiliar para a VPN do computador inteiro",
+    'workspace.unblock.pause.offHint': "Ou apenas desligar a VPN depois de uma hora:",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).pt = dict;
 })();

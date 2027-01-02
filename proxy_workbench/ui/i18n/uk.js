@@ -13382,6 +13382,7 @@
     'workspace.unblock.stay.yes': "Дозволити",
     'workspace.unblock.undo.f.helper_left': "Помічника видалено не повністю. Вимкніть «Весь комп’ютер» або перезавантажте комп’ютер і спробуйте ще раз.",
     'workspace.unblock.undo.s.helper': "Прибрати помічника для VPN на весь комп’ютер",
+    'workspace.unblock.pause.offHint': "Або просто вимкнути VPN за годину:",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).uk = dict;
 })();

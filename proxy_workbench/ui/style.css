@@ -26657,7 +26657,7 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   #ob-panel #ob-own-else > summary { padding-block: 11px; }
   #ob-panel :is(.check-label, #ob-handoff-apps label, #ob-tripkit-apps label) { display: flex; align-items: center; min-height: 44px; }
   #page-unblock input[type="file"]::file-selector-button { min-height: 44px; }
-  #page-unblock :is(.ob-scope .ob-link, #ob-tray-offer-yes) { display: inline-flex; align-items: center; min-height: 44px; }
+  #page-unblock :is(.ob-scope .ob-link, #ob-tray-offer-yes) { display: flex; width: fit-content; align-items: center; min-height: 44px; }
   #page-unblock .ob-shield { min-height: 44px; }
 }
 @media (max-width: 480px) {
@@ -27068,7 +27068,13 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
   border-radius: 16px;
 }
 
-#page-unblock.ob-ready .ob-hero-text > :is(#ob-purpose-bar, #ob-faster-bar) {
+#page-unblock.ob-ready .ob-hero-text > #ob-purpose-bar {
+  width: fit-content;
+  justify-self: start;
+  text-align: start;
+}
+
+#page-unblock.ob-ready .ob-hero-text > #ob-faster-bar {
   width: 100%;
   justify-self: stretch;
   text-align: start;
@@ -27358,6 +27364,7 @@ html[data-theme="light"] .ob-sd-badge[data-state="closed"] { color: #be123c; bac
 @media (min-width: 560px) {
   .ob-sd-sites { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ob-sd-sites .ob-sd-row:is([data-state="closed"], [data-state="human"], [data-own]) { grid-column: 1 / -1; }
+  #ob-site-doctor .ob-sd-sites .ob-sd-row > .button { flex: 1 1 100%; }
 }
 @media (max-width: 520px) {
   .ob-sd-form, .ob-sd-pin { grid-template-columns: minmax(0, 1fr); }
@@ -27403,9 +27410,12 @@ html[data-theme="light"] #page-unblock .pw-health-mark { color: color-mix(in srg
   #page-unblock #ob-wifi-door { max-width: none; margin-bottom: 12px; justify-self: stretch; }
   #page-unblock #ob-helps { margin-bottom: 12px; }         /* The last card touched the choice of the country. */
 }
-.page .pw-health-way { display: flex !important; flex-flow: row wrap !important; gap: 14px 24px; align-items: center; justify-content: space-between; }
-.pw-health-way > div { flex: 1 1 280px; min-width: 0; }
-.pw-health-way :is(h2, p) { margin-bottom: 4px; }
+@layer tools {
+  #page-help #help-health.pw-health-way { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; gap: 14px 24px !important; align-items: center !important; justify-content: space-between !important; }
+  #page-help #help-health.pw-health-way > div { flex: 1 1 280px; min-width: 0; }
+  #page-help #help-health.pw-health-way > .button { align-self: center !important; }
+  #page-help #help-health.pw-health-way :is(h2, p) { margin-bottom: 4px; }
+}
 /* A TV or a console goes online through this computer. The numbers are read from across the room, like the address for a proxy. */
 .ob-homegw-part { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; width: 100%; }
 .ob-homegw-part[hidden] { display: none; }
@@ -27443,6 +27453,9 @@ html[data-theme="light"] #page-unblock .pw-health-mark { color: color-mix(in srg
 .ob-pills { display: flex; flex-wrap: wrap; gap: 10px 12px; }
 .ob-pills:not(:has(> :not([hidden]))) { display: none; }
 #page-unblock .ob-hero-text > #ob-silent { width: 100%; }
+.ob-pause-later { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ob-pause-later[hidden] { display: none; }
+.ob-pause-later .hint { margin: 0; }
 @media (width < 768px) {
   .ob-hero-text > .ob-pills { width: 100%; justify-content: center; margin-bottom: 14px; }
   .ob-hero-text > #ob-silent { justify-self: stretch; margin-bottom: 14px; text-align: start; }
@@ -32370,8 +32383,8 @@ main:has(> #page-unblock.active) { position: relative; }
   .gh-share :is(.gh-main, .gh-quiet), .gh-small .gh-row > *, #gh-handoff { width: 100%; }
   #gh-invite .gh-row > .gh-main { flex: 2 1 160px; padding-inline: 12px; }
   #gh-invite .gh-row > .gh-quiet { flex: 1 1 108px; padding-inline: 12px; }
-  #gh-updated { flex-wrap: nowrap; }
-  #gh-updated .gh-thanks { display: none; }
+  #gh-updated { flex-wrap: wrap; border-radius: 20px; padding: 6px 8px 6px 14px; }
+  #gh-updated .gh-thanks:not(.wn-updated-btn) { display: none; }
   main:has(> #page-unblock.active) > #gh-updated { top: 60px; }
   #gh-updated:not([hidden]) ~ #page-unblock.ob-ready .ob-hero { padding-top: 46px; }
 }

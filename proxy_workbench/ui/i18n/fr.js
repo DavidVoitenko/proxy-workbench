@@ -13382,6 +13382,7 @@
     'workspace.unblock.stay.yes': "Autoriser",
     'workspace.unblock.undo.f.helper_left': "L’auxiliaire n’est pas complètement supprimé. Coupez « Tout l’ordinateur » ou redémarrez l’ordinateur et réessayez.",
     'workspace.unblock.undo.s.helper': "Supprimer l’auxiliaire pour le VPN de tout l’ordinateur",
+    'workspace.unblock.pause.offHint': "Ou simplement couper le VPN au bout d’une heure :",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).fr = dict;
 })();

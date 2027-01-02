@@ -13382,6 +13382,7 @@
     'workspace.unblock.stay.yes': "Erlauben",
     'workspace.unblock.undo.f.helper_left': "Der Helfer wurde nicht vollständig entfernt. Schalten Sie „Gesamter Computer“ aus oder starten Sie den Computer neu und versuchen Sie es erneut.",
     'workspace.unblock.undo.s.helper': "Helfer für das VPN des gesamten Computers entfernen",
+    'workspace.unblock.pause.offHint': "Oder das VPN nach einer Stunde einfach ausschalten:",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).de = dict;
 })();

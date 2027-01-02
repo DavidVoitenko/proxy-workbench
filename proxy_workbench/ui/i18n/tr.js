@@ -13382,6 +13382,7 @@
     'workspace.unblock.stay.yes': "İzin ver",
     'workspace.unblock.undo.f.helper_left': "Yardımcı tamamen kaldırılmadı. “Tüm bilgisayar”ı kapatın veya bilgisayarı yeniden başlatıp tekrar deneyin.",
     'workspace.unblock.undo.s.helper': "Tüm bilgisayar VPN’i için yardımcıyı kaldır",
+    'workspace.unblock.pause.offHint': "Ya da bir saat sonra VPN’i kapatıp bırakın:",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).tr = dict;
 })();

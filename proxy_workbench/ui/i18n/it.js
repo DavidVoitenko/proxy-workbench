@@ -13382,6 +13382,7 @@
     'workspace.unblock.stay.yes': "Consenti",
     'workspace.unblock.undo.f.helper_left': "Il servizio ausiliario non è stato rimosso del tutto. Spegni «Intero computer» o riavvia il computer e riprova.",
     'workspace.unblock.undo.s.helper': "Rimuovi il servizio ausiliario per la VPN dell'intero computer",
+    'workspace.unblock.pause.offHint': "Oppure spegnere semplicemente la VPN tra un’ora:",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).it = dict;
 })();

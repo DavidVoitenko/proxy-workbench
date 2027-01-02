@@ -13382,6 +13382,7 @@
     'workspace.unblock.stay.yes': "許可",
     'workspace.unblock.undo.f.helper_left': "補助プログラムが完全に削除されていません。「コンピューター全体」をオフにするか再起動してやり直してください。",
     'workspace.unblock.undo.s.helper': "コンピューター全体の VPN 用補助プログラムを削除",
+    'workspace.unblock.pause.offHint': "または 1 時間後に VPN をそのままオフにする：",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).ja = dict;
 })();
