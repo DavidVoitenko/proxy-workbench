@@ -538,6 +538,9 @@ class SelfUpdate:
                 return                      # The old version could, so it comes back.
             self._save(installed=dict(row, confirmed=True))
         if self.place.target is not None:
+            from . import newer_copy
+            with suppress(Exception):           # A login item that cannot be changed stays as it is.
+                newer_copy.follow_login(self.data)
             install.Exchange(self.place, self.current).forget()
             if row and type(row.get('old')) is list and row['old']:
                 threading.Thread(target=self._see_off, args=(row['old'],), name='self-update-old', daemon=True).start()

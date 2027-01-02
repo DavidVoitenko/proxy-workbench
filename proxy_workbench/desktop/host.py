@@ -463,8 +463,12 @@ class DesktopHost:
         rival that would fight over the same database.
 
         Returns -1 when the first one has closed meanwhile and this launch took
-        its place: a person quits and opens the application again at once.
+        its place: a person quits and opens the application again at once, or
+        opens a newer version while the old one is still running.
         """
+        from .updates import newer_copy
+        if newer_copy.take_over(self):
+            return -1
         deadline, closing = time.monotonic() + START_WAIT_S, False
         while True:
             running = self.running_instance()
