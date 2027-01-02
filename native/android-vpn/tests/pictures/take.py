@@ -71,9 +71,15 @@ def shoot(work, serial, folder, codes):
     require("1" in (shell("getprop", "ro.boot.qemu"), shell("getprop", "ro.kernel.qemu")), "Only a disposable emulator")
     # Nothing in these pictures comes from a network, and no server of anybody is asked while they are taken. The phone sees its
     # Wi-Fi, or every page would say that there is no internet, and not one packet leaves it. adb does not use this road.
-    adb("root")
-    adb("wait-for-device")
-    time.sleep(3)
+    # Its program for adb starts anew with these rights, and refuses every word for a moment before and after that.
+    for _ in range(20):
+        adb("root", check=False)
+        time.sleep(3)
+        adb("wait-for-device", check=False)
+        if shell("id", "-u", check=False) == "0":
+            break
+    else:
+        require(False, "The emulator gives no rights to close its network")
     for table in ("iptables", "ip6tables"):
         rule = ("OUTPUT", "!", "-o", "lo", "-j", "REJECT")
         shell(table, "-I", *rule)
