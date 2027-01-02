@@ -494,8 +494,6 @@ class Device:
 
     #: Nobody sits in front of the computer: come back with what was allowed, and open no window.
     quiet = False
-    #: The person has allowed the helper, and a fault in it has made this program send it away: one question brings it back.
-    renew = False
 
     def __init__(self, data, *, cancelled=lambda: False, ask=None):
         self._data, self._cancelled, self._ask = data, cancelled, ask or _ask
@@ -536,10 +534,12 @@ class Device:
 
     def _helped(self, binary):
         """Go through the lasting helper. False means that there is none that answers, and the system has to ask."""
-        found = elevated_helper.state()
-        if found['state'] in ('absent', 'other', 'broken', 'newer') and not (found['state'] == 'absent' and self.renew):
+        if not elevated_helper._allowed():
             return False
-        if found['state'] in ('absent', 'old') and not (self.quiet and found['works']):
+        found = elevated_helper.state()
+        if found['state'] in ('absent', 'other', 'broken', 'newer'):
+            return False
+        if found['state'] == 'old' and not (self.quiet and found['works']):
             if self.quiet:
                 return False
             try:                                # The program was updated. One question renews the helper with it.

@@ -31,7 +31,7 @@ from ..nodes.model import UnblockError
 from ..servers.portmap import load_private, save_private
 from . import stay as service_stay, truth as service_truth
 from .jobs import blocking, job, report
-from .promise import _ITSELF, by_itself
+from .promise import background_press, by_itself
 
 
 #: Seconds between two looks at the addresses of this computer, and between two looks at its router.
@@ -153,7 +153,7 @@ class Strange:
     def asked(self, action):
         """A press of the person counts more than anything here, for the whole time in this network."""
         service = self._service
-        if action in ('start', 'auto.start') and not _ITSELF.get() and not self._calling and service.returning is None:
+        if action in ('start', 'auto.start') and background_press() is None and not self._calling and service.returning is None:
             self._starts += 1
             self._fresh = False
             self._note(strange_here=None, strange_off=None)
@@ -238,10 +238,11 @@ class Strange:
                     or service.pause.active
                     or service.auto.hoping or service.returning is not None or service.coming or service.restoring)
 
-    def _still_auto(self, place, stops, starts, *, allow_busy=False):
+    def _still_auto(self, place, stops, starts, *, presses=None, allow_busy=False):
         """Whether an automatic connection in this network is still allowed after waiting on a check."""
         return not (self._service._closed or not self.wanted() or self.place != place or self.place.mine
                     or (not allow_busy and self._busy()) or self._stops != stops or self._starts != starts
+                    or (presses is not None and self._service._presses != presses)
                     or self._service.private.get('strange_off') == place.sign)
 
     async def _decide(self, now):
@@ -290,16 +291,16 @@ class Strange:
     async def _turn_on(self, place, *, allow_busy=False):
         from .actions import _stopped
         service, connection = self._service, self._service.connection
-        stops, starts = self._stops, self._starts
+        stops, starts, presses = self._stops, self._starts, service._presses
         if (found := await blocking(self.way)) is None:
             return self._tell('noticeStrangeAsk', 'network_strange')
-        if not self._still_auto(place, stops, starts, allow_busy=allow_busy):
+        if not self._still_auto(place, stops, starts, presses=presses, allow_busy=allow_busy):
             return                              # The person disconnected or connected while the helper was checked.
         request, partly = found
         self._note(strange_here=True)
         self._calling = True
         try:
-            reply = await by_itself(service, request)
+            reply = await by_itself(service, request, presses=presses)
         finally:
             self._calling = False
         task = service.jobs.get(reply['job']) if reply.get('job') else None

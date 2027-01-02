@@ -45,13 +45,18 @@ def may_be_open(options, exit, disconnected):
 WISHES = dict(hide_address=False, kill_switch=False, shield='one')
 
 
-#: Set while the application itself presses "Connect", see `by_itself`.
-_ITSELF = ContextVar('by_itself', default=False)
+#: Set while the application itself presses "Connect" to the press counter observed when it began, see `Promise.alone`.
+_ITSELF = ContextVar('by_itself', default=None)
 
 
-async def by_itself(service, request):
+def background_press():
+    """The manual press counter tied to this automatic launch, or None for a direct manual press."""
+    return _ITSELF.get()
+
+
+async def by_itself(service, request, *, presses=None):
     """A press that nobody has made: after a restart, or in an unfamiliar network. See `Promise.alone`."""
-    token = _ITSELF.set(True)
+    token = _ITSELF.set(service._presses if presses is None else presses)
     try:
         return await blocking(service.act, request)
     finally:
@@ -92,7 +97,7 @@ class Promise:
 
     def press(self, changes, once=False):
         """He connects. `changes` are the choices of this press, which are not saved when it is for one time."""
-        self._before, self.alone = not self.disconnected, _ITSELF.get()
+        self._before, self.alone = not self.disconnected, _ITSELF.get() is not None
         self._once = {name: changes[name] for name in WISHES if changes.get(name)} if once else {}
         self._service.connection._refused = False       # What he refused before belonged to the press before.
         self._service.pause.pressed()

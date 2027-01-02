@@ -431,11 +431,16 @@ class Connection:
             self._service.loop.submit(self._withdraw())
             return
         self._ready(settings)
-        self._service.save_options(changes or {})
-        self._service.sites.forget(self._service.sites.wanted(settings))    # A click asks for a fresh look.
-        self._service.exits.forget()
-        self._service.promise.press(pressed or {}, once=bool(settings.get('once')))
-        self.begin(settings)
+
+        def commit():
+            self._service.save_options(changes or {})
+            self._service.sites.forget(self._service.sites.wanted(settings))    # A click asks for a fresh look.
+            self._service.exits.forget()
+            self._service.promise.press(pressed or {}, once=bool(settings.get('once')))
+            self.begin(settings)
+
+        if not self._service.accept_launch(commit):
+            raise UnblockError('cancelled')
 
     def check(self, settings):
         """The slow half of a start for the ladder: raises why it cannot be, and changes no connection. Blocks."""

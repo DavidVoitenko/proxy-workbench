@@ -165,9 +165,9 @@ def _quit(layout, silent):
 
 def _act(client, folder, step):
     if folder.exists():
-        return client.act('undo.step', step=step)
+        return client.job('undo.step', step=step)
     from ..service.undo import perform_step
-    return client.service.loop.run(perform_step(client.service, step), 120)
+    return client.service.loop.run(perform_step(client.service, step), 360)
 
 
 COMMANDS = dict(move=_move, undo=_undo)

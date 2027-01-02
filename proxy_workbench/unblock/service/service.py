@@ -35,7 +35,7 @@ from proxy_workbench.network import pace
 from ..nodes.model import UnblockError
 from ..servers.portmap import load_private, save_private
 from .connection import OPTIONS, Connection, broken_promise
-from .promise import _ITSELF, Promise, by_itself
+from .promise import Promise, background_press, by_itself
 from .exit import Exits
 from .jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of, failure, report
 from .many import Many
@@ -146,6 +146,9 @@ class Service:
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
         self.returning = None           # how `_come_back` connects, until it is done or the person presses Stop
         self._presses = 0               # incremented on every manual start/stop so background attempts step aside
+        self._press_lock = threading.RLock()
+        self._retire_pending = False
+        self._retire_task = None
         self.restoring = False          # The start is giving back the settings of a run that was cut off.
         self.coming = False             # A connection that was on is about to come back for the first time.
         self._cloud_environment = None
@@ -256,7 +259,8 @@ class Service:
     def waiting(self):
         """Whether the start of the application has something to finish or a consent to follow."""
         return (self.left_behind() or (self.folder / 'volunteer.json').exists() or self.home_exit_wanted() or self.reserve_wanted()
-                or self._left_connected() or self.many.wanted() or self.strange.wanted() or service_stay.elevated_helper.outdated())
+                or self._left_connected() or self.many.wanted() or self.strange.wanted()
+                or (service_stay.ALLOWED and service_stay.elevated_helper.outdated()))
 
     def _listen(self):
         from proxy_workbench.desktop import host as desktop
@@ -335,7 +339,7 @@ class Service:
                 if self.returning.get('without_server') and not self.promise.back():
                     self.returning = dict(action='start')
                 reply = await by_itself(self, {**self.returning, **(
-                    dict(remember=False, device=False, system_proxy=True) if partly else {})})
+                    dict(remember=False, device=False, system_proxy=True) if partly else {})}, presses=presses)
                 self.coming = False         # From here on the connection itself says what it does.
                 if self.options()['device']:
                     reply = service_stay.with_search(self, reply)
@@ -477,14 +481,24 @@ class Service:
 
     # Requests
 
+    def accept_launch(self, accept):
+        """Commit a launch only if no manual start/stop superseded the current background attempt."""
+        expected = background_press()
+        with self._press_lock:
+            if expected is not None and (self._closed or self._presses != expected):
+                return False
+            accept()
+            return True
+
     def act(self, payload):
         """Answer one request of the interface. A failure is `{'ok': False, 'code': ...}`."""
         from . import actions as service_actions, jobs as actions      # noqa: F401  (the first one registers them)
         name = payload.get('action') if type(payload) is dict else None
         try:
             action, fields = actions.read(payload)
-            if name in ('start', 'auto.start', 'stop') and not _ITSELF.get():
-                self._presses += 1
+            if name in ('start', 'auto.start', 'stop') and background_press() is None:
+                with self._press_lock:
+                    self._presses += 1
             self.notices.asked(name)
             self.strange.asked(name)
             if not action.local:
@@ -927,7 +941,6 @@ class Service:
                           device=False if self.extra.get('gateway') else None, warm=self.warm)
         session.waits, session.prefers = lambda: self.auto.waits, self._prefers
         session.quiet = lambda: self.promise.alone                                       # No window for an empty chair.
-        session.renew = lambda: service_stay.renews(self)
         if self.home is not None:
             session.gate, session.seen = self.home.gate, self.home.arrived
         return session
@@ -1018,6 +1031,8 @@ class Service:
             self.guard.over()
             self._keep_way(None)
             await self.drop('entry')
+            if self._retire_pending:
+                self.wake()
 
     def _keep_way(self, settings):
         """Note how to connect again if the application ends now. The end of the connection (None) removes the note,

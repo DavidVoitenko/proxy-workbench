@@ -103,22 +103,157 @@ class OfferTests(base.Case):
         self.assertEqual(self.look()['state'], 'absent')
 
     def test_a_helper_with_a_known_fault_goes_when_the_repaired_program_starts(self):
-        """And the person sees what he sees after every update: the next connection asks once."""
+        """After retirement it stays `absent` with an explicit offer; it never silently reinstalls on a plain connect."""
         self.helper.now, self.helper.works, self.helper.old = 'old', False, True
         self.service.private.set(whole_used=True)
         self.assertTrue(self.service.waiting())
         self.service.loop.run(stay.retire(self.service), 20)
         self.assertEqual((self.helper.log, self.helper.now), (['retire'], 'absent'))
         found = self.look()
-        self.assertEqual((found['state'], found['works'], found['offered']), ('old', False, False))
-        session = base.service.Service.session(self.service, self.service.options())
-        self.assertTrue(session.renew())
-        self.helper.now = 'ready'                       # The next connection has brought it back.
+        self.assertEqual((found['state'], found['works'], found['offered']), ('absent', False, True))
+        self.assertTrue(stay.renews(self.service))
+        self.helper.now = 'ready'                       # Explicit consent brings it back.
         stay.used(self.service, dict(device=True))
-        self.assertEqual((session.renew(), self.look()['state']), (False, 'ready'))
+        self.assertEqual((stay.renews(self.service), self.look()['state']), (False, 'ready'))
         self.service.private.set(stay_renew=True)
         self.job('stay.forget')                         # Who does not want it any more is not asked about it either.
         self.assertFalse(stay.renews(self.service))
+
+    def test_corrupted_stay_renew_never_installs_without_explicit_consent(self):
+        self.service.private.set(stay_renew=True)
+        self.assertEqual((self.look()['state'], self.look()['offered']), ('absent', True))
+        from proxy_workbench.unblock.connection import elevated
+        device = elevated.Device(self.service.data, ask=lambda *_: (_ for _ in ()).throw(AssertionError('no install')))
+        with mock.patch.object(helper, 'allow', side_effect=AssertionError('must not install')):
+            self.assertFalse(device._helped(None))
+        self.assertEqual(self.helper.log, [])
+        # Disk write failure during retire/forget followed by restart (fresh Private load) must still never auto-install.
+        with mock.patch.object(base.service, 'save_private', side_effect=UnblockError('store_unwritable')):
+            self.job('stay.forget')
+            self.helper.old, self.helper.now = True, 'old'
+            self.service.loop.run(stay.retire(self.service), 20)
+        reloaded = base.service.Private(self.service.private.path)
+        self.assertEqual(reloaded.get('stay_renew'), True)
+        self.helper.now = 'absent'
+        with mock.patch.object(helper, 'allow', side_effect=AssertionError('must not install')):
+            self.assertFalse(device._helped(None))
+
+    def test_python_and_text_contract_for_all_nine_states(self):
+        """Every state's Python behavior matches the heading and explanation shown in en.mjs and ru.mjs."""
+        from pathlib import Path
+        import re
+        from proxy_workbench.unblock.connection import elevated
+
+        def texts(lang):
+            raw = (Path(__file__).resolve().parents[3] / 'frontend' / 'app' / f'{lang}.mjs').read_text('utf-8')
+            return dict(re.findall(r"'(workspace\.unblock\.stay\.[^']+)': \"([^\"]*)\"", raw))
+
+        en, ru = texts('en'), texts('ru')
+        self.assertNotIn('No more questions', en['workspace.unblock.stay.oldTitle'])
+        self.assertNotIn('Вопросов больше нет', ru['workspace.unblock.stay.oldTitle'])
+        self.assertNotIn('Until then the system asks as before', en['workspace.unblock.stay.unsure'])
+        self.assertNotIn('До этого система спрашивает как раньше', ru['workspace.unblock.stay.unsure'])
+        self.assertNotIn('You are asked as before', en['workspace.unblock.stay.err.any'])
+        self.assertNotIn('Система спрашивает как раньше', ru['workspace.unblock.stay.err.any'])
+        self.assertIn('last check', en['workspace.unblock.stay.silent'])
+        self.assertIn('последней проверке', ru['workspace.unblock.stay.silent'])
+        # Backend view/Device behavior for each state.
+        self.service.private.set(whole_used=True)
+        for state, expected_works, expect_offer, expect_comes_back in (
+                ('absent', False, True, False),
+                ('ready', True, False, True),
+                ('old', False, False, False),
+                ('silent', False, False, False),
+                ('unsure', False, False, False),
+                ('newer', False, False, False),
+                ('broken', False, False, False)):
+            with self.subTest(state=state):
+                self.helper.now = state
+                self.helper.works = state == 'ready'
+                self.helper.alive = state == 'ready'
+                found = self.look()
+                self.assertEqual((found['state'], found['works'], found['offered']),
+                                 (state, expected_works, expect_offer))
+                self.assertEqual(stay.comes_back(self.service), expect_comes_back)
+                if state in ('absent', 'newer', 'broken'):
+                    device = elevated.Device(self.service.data)
+                    self.assertFalse(device._helped(None))
+        # Busy and failed revoke keep the helper installed.
+        self.helper.now, self.helper.refuse = 'ready', 'device_busy'
+        self.assertEqual(self.job('stay.forget')['code'], 'device_busy')
+        self.assertEqual(self.helper.now, 'ready')
+        self.helper.now, self.helper.refuse = 'ready', 'helper_failed'
+        self.assertEqual(self.job('stay.forget')['code'], 'helper_failed')
+        self.assertEqual(self.helper.now, 'ready')
+
+    def test_retire_retries_after_device_busy_until_session_ends(self):
+        calls = []
+
+        def fake_retire():
+            calls.append('retire')
+            if len(calls) < 2:
+                return False
+            self.helper.old, self.helper.now = False, 'absent'
+            return True
+
+        self.helper.now, self.helper.works, self.helper.old = 'old', False, True
+        with mock.patch.object(helper, 'retire', fake_retire), \
+                mock.patch.object(helper, 'outdated_mine', lambda: self.helper.old), \
+                mock.patch.object(stay, 'RETIRE_RETRY', 0.05):
+            self.service.loop.run(stay.retire(self.service), 20)
+            base.until(lambda: len(calls) >= 2 and not self.service._retire_pending, 10)
+        self.assertEqual((self.helper.now, stay.renews(self.service)), ('absent', True))
+
+    def test_allowed_kill_switch_hides_and_refuses_install_but_allows_removal(self):
+        from proxy_workbench.unblock.connection import elevated
+        self.service.private.set(whole_used=True, stay_renew=True)
+        self.helper.now = 'absent'
+        with mock.patch.object(stay, 'ALLOWED', True):
+            self.assertTrue(self.look()['offered'])
+            self.assertTrue(stay.renews(self.service))
+        with mock.patch.object(stay, 'ALLOWED', False):
+            looked = stay.view(self.service)
+            self.assertEqual((looked['state'], looked['offered'], looked['used'], looked['problem']),
+                             ('absent', False, False, 'helper_not_needed'))
+            self.assertFalse(stay.renews(self.service))
+            self.assertFalse(stay.comes_back(self.service))
+            self.assertEqual(self.act('stay.look')['code'], 'disabled')
+            self.assertEqual(self.job('stay.allow', agree=True)['code'], 'disabled')
+            self.assertFalse(helper._allowed())
+            self.assertEqual(helper.main(['stay', '1', '/x', '501', 'a' * 64], mock.Mock(), mock.Mock()), 3)
+            # Verify directly via the real unmocked functions imported cleanly in a subprocess.
+            import subprocess
+            import sys as _sys
+            from pathlib import Path
+            code = (
+                'import sys; sys.path.insert(0, sys.argv[1]); '
+                'from proxy_workbench.unblock.service import stay; '
+                'from proxy_workbench.unblock.connection import elevated_helper as h; '
+                'from proxy_workbench.unblock.nodes.model import UnblockError; '
+                'stay.ALLOWED = False; '
+                'assert h.problem() == "helper_not_needed", h.problem(); '
+                'assert h.main(["stay", "1", "/x", "501", "a"*64], object(), object()) == 3; '
+                'err = None\n'
+                'try:\n'
+                '    h.allow()\n'
+                'except UnblockError as e:\n'
+                '    err = e.code\n'
+                'assert err == "helper_not_needed", err'
+            )
+            done = subprocess.run([_sys.executable, '-c', code, str(Path(__file__).resolve().parents[3])],
+                                  capture_output=True, text=True, timeout=30)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.helper.now = 'ready'
+            device = elevated.Device(self.service.data)
+            self.assertFalse(device._helped(None))
+            # Already-installed helper can still be removed even while ALLOWED is False.
+            self.assertEqual(self.job('stay.forget')['state'], 'done')
+            self.assertEqual(self.helper.now, 'absent')
+            # And undo still sees and removes an already-installed helper.
+            self.helper.now = 'ready'
+            self.assertIn('helper', [row['step'] for row in self.ok('undo.look')['steps']])
+            self.assertEqual(self.ok('undo.step', step='helper')['state'], 'done')
+            self.assertEqual(self.helper.now, 'absent')
 
     def test_an_outdated_helper_of_another_account_does_not_mark_renewal(self):
         self.helper.now, self.helper.works, self.helper.old = 'other', False, True
@@ -309,6 +444,30 @@ class ReturnTests(base.ReturnTests):
             future.result(10)
         self.assertEqual(called, [])
 
+    def test_disconnect_inside_prepare_during_return_does_not_restart(self):
+        import threading
+        self.connect(device=True)
+        base.until(lambda: self.view()['device'])
+        self.assertTrue(self.again((0,)))
+        entered, release = threading.Event(), threading.Event()
+        real_prepare = self.service.connection.prepare
+
+        def slow_prepare(settings, port=None):
+            entered.set()
+            release.wait(10)
+            return real_prepare(settings, port)
+
+        with mock.patch.object(self.service.connection, 'prepare', slow_prepare):
+            future = self.service.loop.submit(self.service._come_back())
+            self.assertTrue(entered.wait(10))
+            self.ok('stop')
+            self.phase('stopped')
+            release.set()
+            future.result(10)
+        self.assertFalse(self.service.connection.starting)
+        self.assertTrue(self.service.promise.disconnected)
+        self.assertEqual(self.view()['phase'], 'stopped')
+
     def test_corrupted_resume_note_is_safe_in_keep_way(self):
         self.connect()
         self.service.returning = None
@@ -477,6 +636,27 @@ class CafeTests(cafe.Case):
         self.assertEqual(called, [])
         self.assertEqual(self.view()['phase'], 'stopped')
 
+    def test_disconnect_inside_prepare_in_strange_network_does_not_restart(self):
+        import threading
+        entered, release = threading.Event(), threading.Event()
+        real_prepare = self.service.connection.prepare
+
+        def slow_prepare(settings, port=None):
+            entered.set()
+            release.wait(10)
+            return real_prepare(settings, port)
+
+        with mock.patch.object(self.service.connection, 'prepare', slow_prepare):
+            self.go(cafe.CAFE)
+            self.assertTrue(entered.wait(10))
+            self.ok('stop')
+            self.phase('stopped')
+            release.set()
+            cafe.time.sleep(.3)
+        self.assertFalse(self.service.connection.starting)
+        self.assertTrue(self.service.promise.disconnected)
+        self.assertEqual(self.view()['phase'], 'stopped')
+
 
 class UndoTests(leave.UndoCase):
     def setUp(self):
@@ -561,6 +741,29 @@ class UndoTests(leave.UndoCase):
             with contextlib.redirect_stdout(out):
                 code = cli.main(['undo', '--only', 'helper', '--yes', '--json', '--data', str(self.data / 'nothing')])
             self.assertEqual((code, self.helper.log), (expected, calls), (state, refuse))
+
+    def test_cli_undo_waits_for_job_longer_than_wait_limit(self):
+        from proxy_workbench.unblock.service import jobs
+        from proxy_workbench.unblock.terminal import cli
+        import contextlib
+        import io
+        import time
+        self.ok('add', text=base.link('One'))
+        self.helper.now = 'ready'
+        real_forget = self.helper.forget
+
+        def slow_forget(cancelled=None, ask=None):
+            time.sleep(0.15)
+            return real_forget(cancelled, ask)
+
+        out = io.StringIO()
+        with mock.patch.object(jobs, 'WAIT', 0.05), \
+                mock.patch.object(helper, 'forget', slow_forget), \
+                contextlib.redirect_stdout(out):
+            code = cli.main(['undo', '--only', 'helper', '--yes', '--json', '--data', str(self.data)])
+        self.assertEqual(code, 0)
+        parsed = json.loads(out.getvalue())
+        self.assertEqual((parsed['ok'], parsed['steps'][0]['step'], parsed['steps'][0]['state']), (True, 'helper', 'done'))
 
 
 if __name__ == '__main__':

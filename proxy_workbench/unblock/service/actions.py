@@ -343,13 +343,17 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         service_countries.moved(service, changes.get('country'))
     service.loop.run(service.auto.leave())
     if search:
-        if remember:
-            service.save_options(changes)
-        if (asked.get('kill_switch') or asked.get('hide_address') or asked.get('strict_network')
-                or asked.get('shield', 'one') != 'one' or asked.get('chain') or asked.get('use_tor')):
-            service.game.enforce_invite_protection()
-        service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto',
-                           begun=lambda: service.promise.press(changes, once=not remember))
+        def commit():
+            if remember:
+                service.save_options(changes)
+            if (asked.get('kill_switch') or asked.get('hide_address') or asked.get('strict_network')
+                    or asked.get('shield', 'one') != 'one' or asked.get('chain') or asked.get('use_tor')):
+                service.game.enforce_invite_protection()
+            service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto',
+                               begun=lambda: service.promise.press(changes, once=not remember))
+
+        if not service.accept_launch(commit):
+            raise UnblockError('cancelled')
         return
     if without_server:
         domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
@@ -424,13 +428,16 @@ def stop(service):
 
 
 async def _stopped(service):
-    service.returning, service.coming = None, False
-    service._presses += 1
+    with service._press_lock:
+        service.returning, service.coming = None, False
+        service._presses += 1
+        service.promise.disconnect()            # The one word that gives the direct way back.
+        service.connection.generation += 1
+        service.connection.starting = False
     service.jobs.cancel_all('countries_more')
     service.jobs.cancel_all('site_country')
     if service._lists is not None:
         service._lists._found.clear()
-    service.promise.disconnect()                # The one word that gives the direct way back.
     await service.auto.leave()
     await service.connection.stop()
     service.private.set(resume=None)        # Also when the application is being closed at the same moment.

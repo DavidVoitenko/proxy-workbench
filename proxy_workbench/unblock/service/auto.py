@@ -1060,6 +1060,8 @@ class Auto(Double, Steps, FarWays):
             self._service.shield.proved = None
             # No program gets into two servers before they are proved in use.
             settings['proving'] = f'proof-{secrets.token_hex(12)}'
+        if self._last is None or self._last.stopped():
+            raise asyncio.CancelledError
         starting = connection.begin(settings)
         core_started = time.monotonic()
         # A cancellation must still let the start return the system settings under its own lock.
@@ -1645,7 +1647,8 @@ def reached(service, wish, answer_ports, listen):
 
 
 def _pressed(service, remember, **fields):
-    service.promise.press(fields, once=not remember)
+    if not service.accept_launch(lambda: service.promise.press(fields, once=not remember)):
+        raise UnblockError('cancelled')
 
 
 @job('auto.start', key='auto', begun=_pressed, allow_public=(bool, None), remember=(bool, True), must_open=(list, None),
