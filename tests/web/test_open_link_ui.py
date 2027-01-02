@@ -206,6 +206,20 @@ class OpenLinkPage(unittest.TestCase):
         self.page.wait_for_timeout(2500)
         self.assertEqual(self.stub.actions().count('link.preview'), 1)
 
+    def test_expired_link_confirmation_and_beside_file_types(self):
+        from playwright.sync_api import expect
+        link_handler.WAITING.put(LINK, told=True)
+        self.stub.state['tools']['links'] = dict(waiting=link_handler.WAITING.look())
+        self.open('open-link')
+        expect(self.page.locator('#ob-open-link-box')).to_be_visible()
+        self.stub.replies['link.add'] = dict(ok=False, code='confirm_expired')
+        self.page.locator('#ob-open-link-add').click()
+        expect(self.page.locator('#ob-open-link-box')).to_be_hidden()
+        expect(self.page.locator('#ob-open-link-message')).to_contain_text('no link here any more')
+        accept = self.page.locator('#ob-wg-conf-file').get_attribute('accept') or ''
+        self.assertIn('.auth', accept)
+        self.assertIn('.ta', accept)
+
     def test_the_switch(self):
         from playwright.sync_api import expect
         for lang, other in (('ru', 'Эти ссылки уже открываются в другой программе'), ('en', 'already open in another app')):

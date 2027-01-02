@@ -128,6 +128,7 @@ class Page(unittest.TestCase):
             self.assertEqual(len(asked), 2 if chosen else 3)
         with mock.patch.object(controller, 'check', side_effect=AssertionError('there is nothing to choose')):
             self.assertEqual(self.finished('servers.first', ids=ids[1:2])['id'], ids[1])
+        self.assertEqual(self.send('servers.first', ids=[123])['code'], 'invalid_request')
 
     def test_a_pasted_file_that_needs_an_answer_says_so(self):
         self.assertEqual(self.send('add', text=files.FILE)['added'], 1)
@@ -166,6 +167,24 @@ class Page(unittest.TestCase):
             turn.side_effect = OSError
             self.assertEqual(self.send('links.turn', on=False)['code'], 'links_not_changed')
         turn.assert_called_with('here', False)
+
+    def test_layout_prefers_host_layout_and_resolves_symlinked_data(self):
+        from proxy_workbench.desktop import host as desktop
+        from proxy_workbench.unblock.service import open_link
+        host_layout = SimpleNamespace(data=self.data)
+        old_host = self.panel.host
+        self.panel.host = SimpleNamespace(layout=host_layout)
+        try:
+            self.assertIs(open_link._layout(self.panel.service), host_layout)
+        finally:
+            self.panel.host = old_host
+        alias = self.data.parent / (self.data.name + '-link')
+        alias.symlink_to(self.data)
+        self.addCleanup(alias.unlink)
+        resolved = desktop.Layout(self.data, self.data, self.data, 'per-user', self.data, '')
+        fake_service = SimpleNamespace(application=self.app, data=alias)
+        with mock.patch.object(desktop, 'resolve_layout', return_value=resolved):
+            self.assertIs(open_link._layout(fake_service), resolved)
 
 
 if __name__ == '__main__':

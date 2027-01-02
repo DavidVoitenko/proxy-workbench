@@ -110,6 +110,8 @@ async def first(service, job, ids):
     from ..connection import controller
     if not ids:
         raise UnblockError('no_nodes')
+    if any(type(ident) is not str for ident in ids[:openvpn.MAX_REMOTES]):
+        raise UnblockError('invalid_request')
     nodes, heard = service.shield.unseen([service.find(ident) for ident in ids[:openvpn.MAX_REMOTES]]), []
     if len(nodes) > 1:
         job.progress(0, len(nodes))

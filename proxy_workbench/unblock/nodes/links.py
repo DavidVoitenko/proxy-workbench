@@ -407,9 +407,13 @@ def _trust_pin(der):
     """Certificates one after another. A single one is pinned itself, of a chain the one that signs the others."""
     rows, at = [], 0
     while at < len(der):
+        if at + 1 >= len(der) or der[at] != 48 or der[at + 1] == 0x80:
+            raise ValueError
         extra = der[at + 1] & 127 if der[at + 1] > 127 else 0
+        if extra > 3 or at + 2 + extra > len(der):
+            raise ValueError
         size = 2 + extra + (int.from_bytes(der[at + 2:at + 2 + extra], 'big') if extra else der[at + 1])
-        if der[at] != 48 or at + size > len(der):
+        if at + size > len(der):
             raise ValueError
         rows.append(der[at:at + size])
         at += size
@@ -431,10 +435,13 @@ def _trust_link(text, name):
     protocol = given.get(_TRUST['protocol'], [b'\1'])[-1]
     if protocol not in (b'\1', b'\2'):
         raise UnblockError('unsupported_protocol')
+    hello = given.get(_TRUST['hello'], [b'\0'])[-1]
+    if len(hello) != 1 or hello[0] >= len(_HELLOS):
+        raise UnblockError('invalid_link')
     host, sni = last('hostname'), last('sni')
     o = {'type': 'trusttunnel', 'username': last('username'), 'password': last('password'), 'sni': sni or host,
          'quic': protocol == b'\2', 'health-check': True,
-         'client-fingerprint': _HELLOS[given.get(_TRUST['hello'], [b'\0'])[-1][0]]}
+         'client-fingerprint': _HELLOS[hello[0]]}
     if sni and sni != host:                 # The certificate still carries the real name.
         o['name-cert-verify'] = host
     if given.get(_TRUST['unchecked'], [b'\0'])[-1] == b'\1':
