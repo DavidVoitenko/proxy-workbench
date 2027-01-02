@@ -1,0 +1,116 @@
+name: Pictures in 24 languages
+
+# Takes every picture of the program and of the phone app again: packaging/take_pictures.py --start pushes a commit to the branch
+# below and puts the result into docs/. All data in the pictures is invented, and no server of anybody is asked.
+on:
+  push:
+    branches: [ci/pictures, new48/pictures]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pictures-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phone:
+    name: The phone on an emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      SDK: /usr/local/lib/android/sdk
+      SERIAL: emulator-5554
+      ANDROID_AVD_HOME: /tmp/avd
+      IMAGE: 'system-images;android-36;google_apis;x86_64'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Build the test package and what puts it into its states
+        env:
+          OUT_DIR: ${{ runner.temp }}/android
+          ABIS: x86_64
+          WITHOUT_TOR: '1'
+        run: |
+          native/android-vpn/build.sh --test-only
+          python native/android-vpn/tests/pictures/take.py build "$OUT_DIR"/build.*/workbench-vpn-x86_64-test.apk "$RUNNER_TEMP/pair"
+      - name: Start the emulator
+        run: native/android-vpn/tests/device/emulator.sh "$IMAGE" pixel_7 swangle_indirect
+      - name: Take the screens
+        run: python native/android-vpn/tests/pictures/take.py shoot "$RUNNER_TEMP/pair" "$SERIAL" "$RUNNER_TEMP/screens"
+      - name: Keep two languages as they are, to see what went wrong
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: raw-screens
+          path: |
+            ${{ runner.temp }}/screens/en
+            ${{ runner.temp }}/screens/ar
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: Make the pictures of the website
+        run: |
+          python -m pip install --quiet --only-binary=:all: pillow==13.0.0
+          python packaging/readme/demo/phone.py "$RUNNER_TEMP/screens"
+          mkdir "$RUNNER_TEMP/made"
+          git ls-files --others --modified docs/assets | sort -u > "$RUNNER_TEMP/list"
+          (cd docs/assets && sed 's|^docs/assets/||' "$RUNNER_TEMP/list" | tar -cf - -T -) | tar -xf - -C "$RUNNER_TEMP/made"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: pictures-phone
+          path: ${{ runner.temp }}/made
+          retention-days: 7
+          if-no-files-found: error
+
+  computer:
+    name: The program on a computer, part ${{ matrix.part }} of 3
+    needs: phone
+    # The letters are those of macOS, as in all pictures so far. Every one of the 24 languages has its font there.
+    runs-on: macos-26
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: pictures-phone
+          path: docs/assets
+      - name: Take the pictures of the pages
+        env:
+          PART: ${{ matrix.part }}/3
+        run: |
+          python -m pip install --quiet --only-binary=:all: --requirement requirements.txt playwright==1.66.0 pillow==13.0.0
+          python packaging/readme/demo/build.py
+          git add --all docs          # what comes after this line is a picture of this part
+          python packaging/take_pictures.py --part "$PART" --jobs 3
+          mkdir "$RUNNER_TEMP/made"
+          git ls-files --others --modified docs/assets | sort -u > "$RUNNER_TEMP/list"
+          (cd docs/assets && sed 's|^docs/assets/||' "$RUNNER_TEMP/list" | tar -cf - -T -) | tar -xf - -C "$RUNNER_TEMP/made"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: pictures-computer-${{ matrix.part }}
+          path: ${{ runner.temp }}/made
+          retention-days: 7
+          if-no-files-found: error
