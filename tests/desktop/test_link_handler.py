@@ -1,6 +1,7 @@
 """Links of servers opened by a click: the entry of this account in the system, and the way of one link to the page."""
 import contextlib
 import os
+from dataclasses import replace
 from pathlib import Path
 import plistlib
 import subprocess
@@ -290,7 +291,9 @@ class MacOS(Place):
         self.assertEqual(plist['CFBundleURLTypes'][0]['CFBundleURLSchemes'], [name for name in links.SCHEMES if name != 'vmess'])
         self.assertTrue(plist['LSUIElement'])
         self.assertEqual((self.bundle / 'Contents' / 'MacOS' / plist['CFBundleExecutable']).read_bytes(), b'native')
-        self.assertEqual(self.command.read_text().split('\n'), [str(self.program), links.FLAG, ''])
+        self.assertEqual(self.command.read_text().split('\n'), [str(self.program), '--data', str(self.layout.data), links.FLAG, ''])
+        # The page asks with the folder from the environment, the host with the same one as its usual place.
+        self.assertTrue(links.enabled(replace(self.layout, mode='environment')))
         self.run.assert_not_called()
         self.assertFalse(links.turn(self.layout, False)['on'])
         self.assertEqual(self.run.call_args.args[0], [links._REGISTER, '-u', str(self.bundle)])
@@ -329,17 +332,21 @@ class MacOS(Place):
             return dict(ok=True)
         with patch.object(desktop, 'control_request', send), patch.object(self_update, 'start_program', start), \
                 patch.object(desktop, 'read_instance', lambda _: running[0] if running else None), \
-                patch.object(desktop, 'resolve_layout', return_value=self.layout), patch.dict(os.environ), \
-                patch.object(desktop.DesktopHost, 'claim', side_effect=AssertionError('this process became the program')):
-            given = ['--data', str(self.layout.data)]
+                patch.object(desktop, 'resolve_layout', lambda environ=None: self.layout if environ is None else usual[0]), \
+                patch.dict(os.environ), patch.object(desktop.DesktopHost, 'claim', side_effect=AssertionError('this process became the program')):
+            given, usual = ['--data', str(self.layout.data)], [replace(self.layout, data=self.home / 'usual')]
             self.assertEqual(commands.main([*given, links.FLAG, LINK]), 0)      # The switch is off.
             self.assertEqual((sent, started), ([], []))
             links.turn(self.layout, True)
             self.assertEqual(commands.main([*given, links.FLAG, LINK]), 0)
             self.assertEqual(started, [('macos-app', self.program.parents[2], given)])
             self.assertEqual(commands.main([*given, links.FLAG, LINK]), 0)      # It runs now.
-        self.assertEqual(len(started), 1)
-        self.assertEqual(sent, [dict(action=links.ACTION, link=LINK, first=first) for first in (True, False)])
+            self.assertEqual(len(started), 1)
+            self.assertEqual(sent, [dict(action=links.ACTION, link=LINK, first=first) for first in (True, False)])
+            usual[0] = self.layout
+            running.clear()
+            self.assertEqual(commands.main([*given, links.FLAG, LINK]), 0)
+            self.assertEqual(started[1][2], [])                                 # Its usual folder needs no word.
 
     def test_the_first_page_takes_the_link_that_came_before_it(self):
         host = desktop.DesktopHost(self.layout, ['--no-tray'])

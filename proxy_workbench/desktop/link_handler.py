@@ -133,7 +133,9 @@ def received(host, link, told=True):
 def command(layout):
     """What the system starts. The link is the last argument and stands alone."""
     from .autostart import autostart_command
-    return tuple(part for part in autostart_command(platform=_platform(), layout=layout) if part != '--background') + (FLAG,)
+    parts = tuple(part for part in autostart_command(platform=_platform(), layout=layout) if part != '--background')
+    # Always with the folder: the page and the host know the same one under two modes, and both compare this text.
+    return (*parts, *(() if '--data' in parts else ('--data', str(layout.data.resolve()))), FLAG)
 
 
 def _platform():
@@ -538,7 +540,7 @@ def bring(layout, link, given, environment):
     The link goes to the program that runs. If none does, the system starts it as from the Finder, so that the Dock and the end of
     the session reach it, and then it gets the link in the same way.
     """
-    from .host import macos_bundle, read_instance
+    from .host import macos_bundle, read_instance, resolve_layout
     from .updates import self_install, self_update
     if not enabled(layout):
         return 0
@@ -546,5 +548,7 @@ def bring(layout, link, given, environment):
         return 0
     if not (bundle := macos_bundle()):
         return 1
+    if resolve_layout(environment).data.resolve() == layout.data.resolve():
+        given = []                              # Its usual folder. Then it starts as from the Finder in this respect too.
     self_update.start_program(self_install.Installation('macos-app', bundle), given, environment)
     return 0 if hand_over(layout, link, first=True, wait=START) else 1
