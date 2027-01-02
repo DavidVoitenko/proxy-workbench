@@ -27,7 +27,8 @@ MAX_LINK = 32 * 1024            # The control channel and the command line of Wi
 KEEP = 600.0                    # A link nobody looks at is forgotten after this many seconds.
 TAB_PAUSE = 3.0                 # A page that sends link after link does not fill the browser with tabs.
 HAND_OVER = 10.0
-FIRST_EVENT = 3.0               # macOS tells a copy at once why it was started. Started from a terminal it hears nothing.
+FIRST_EVENT = 2.0               # macOS answers at once why it has started a copy.
+ASKED = 'PWB_ASKED_FOR_LINK'    # In the environment of a copy that has begun anew.
 MARK = 'ProxyWorkbenchLinks'    # Our name inside an entry of the registry or a `.desktop` file.
 DESKTOP_NAME = 'proxy-workbench-links.desktop'
 BUNDLE_ID = 'org.proxyworkbench.app'
@@ -54,13 +55,25 @@ def clean(text):
     return text if _LINK.fullmatch(text) else None
 
 
-def started_by(layout):
-    """On macOS the link that starts a copy comes as an event and not in the command line. Asked only while the switch is on."""
+def started_by(given, environment):
+    """On macOS the link that starts a copy comes as an event and not in the command line. Returns it, or begins anew with it.
+
+    An event that nobody takes keeps back all later ones: links, a click in the Dock, the end of the session. To take it, a library
+    for windows has to be asked, and that one keeps the later events for itself. So the same process begins anew afterwards, and
+    gets the link in its command line, as on the other systems. Only a copy that macOS itself has started has such an event.
+    """
     from .host import frozen, macos_bundle, sys
-    if sys.platform != 'darwin' or not frozen() or not macos_bundle() or not enabled(layout):
+    asked = environment.pop(ASKED, None) or os.environ.pop(ASKED, None)
+    if (sys.platform != 'darwin' or asked or '--background' in given or not frozen() or not macos_bundle()
+            or not os.environ.get('XPC_SERVICE_NAME', '').startswith('application.')):
         return None
     from .macos_events import launched_with
-    return clean(launched_with(FIRST_EVENT))
+    from .updates.self_install import clean_environment
+    link = clean(launched_with(FIRST_EVENT))
+    with contextlib.suppress(OSError):
+        os.execve(sys.executable, [sys.executable, *given, *([FLAG, link] if link else [])],
+                  dict(clean_environment(environment), **{ASKED: '1'}))
+    return link
 
 
 class Waiting:

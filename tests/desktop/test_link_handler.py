@@ -240,23 +240,40 @@ class OneLink(Place):
         self.assertEqual((said, out.write.call_args_list), ([], []))
         self.assertEqual([path for path in self.home.rglob('*') if path.is_file() and LINK[:20] in path.read_text(errors='ignore')], [])
 
-    def test_a_copy_of_macos_hears_its_link_as_an_event(self):
+    def test_a_copy_of_macos_begins_anew_with_its_link(self):
         from proxy_workbench.desktop import macos_events
-        sent = []
+        begun, given = [], ['--no-browser', '--data', str(self.layout.data)]
+        here = dict(XPC_SERVICE_NAME='application.org.proxyworkbench.app.1.2', HOME='/Users/me')
         with patch.object(desktop.sys, 'platform', 'darwin'), patch.object(desktop, 'frozen', return_value=True), \
                 patch.object(desktop, 'macos_bundle', return_value=Path('/Applications/Proxy Workbench.app')), \
-                patch.object(macos_events, 'launched_with', return_value=LINK), patch.dict(os.environ), \
-                patch.object(desktop, 'resolve_layout', return_value=self.layout), \
+                patch.object(links.os, 'execve', side_effect=lambda *call: begun.append(call)), \
+                patch.dict(os.environ, here), patch.object(macos_events, 'launched_with', return_value=LINK) as first:
+            self.assertEqual(links.started_by(given, dict(os.environ)), LINK)       # Here `execve` has come back.
+            (program, argv, environment), = begun
+            self.assertEqual((program, argv), (sys.executable, [sys.executable, *given, links.FLAG, LINK]))
+            self.assertEqual((environment[links.ASKED], environment['HOME']), ('1', '/Users/me'))
+            self.assertEqual(links.split(argv[1:]), (given, LINK))
+            first.return_value = None                                               # An ordinary start keeps its arguments.
+            self.assertIsNone(links.started_by(given, dict(os.environ)))
+            self.assertEqual(begun[1][1], [sys.executable, *given])
+            first.side_effect = AssertionError('asked without a reason')
+            again = dict(os.environ, **{links.ASKED: '1'})
+            self.assertIsNone(links.started_by(given, again))                       # Once, and nobody inherits the mark.
+            self.assertNotIn(links.ASKED, again)
+            self.assertIsNone(links.started_by([*given, '--background'], dict(os.environ)))     # The login item.
+            with patch.dict(os.environ, XPC_SERVICE_NAME='0'):
+                self.assertIsNone(links.started_by(given, dict(os.environ)))        # A terminal.
+            with patch.object(desktop, 'macos_bundle', return_value=None):
+                self.assertIsNone(links.started_by(given, dict(os.environ)))
+        self.assertEqual(len(begun), 2)
+
+    def test_a_second_copy_hands_its_link_over(self):
+        sent = []
+        with patch.dict(os.environ), patch.object(desktop, 'resolve_layout', return_value=self.layout), \
                 patch.object(desktop.DesktopHost, 'claim', return_value=False), \
                 patch.object(links, 'hand_over', lambda layout, link: sent.append(link) or True):
-            with patch.object(links, 'enabled', return_value=True):
-                self.assertEqual(commands.main(['--data', str(self.layout.data)]), 0)
-            self.assertEqual(sent, [LINK])
-            with patch.object(macos_events, 'launched_with', side_effect=AssertionError('asked without a reason')):
-                with patch.object(links, 'enabled', return_value=False):        # Off: the start is what it was before.
-                    self.assertIsNone(links.started_by(self.layout))
-                with patch.object(links, 'enabled', return_value=True), patch.object(desktop, 'macos_bundle', return_value=None):
-                    self.assertIsNone(links.started_by(self.layout))
+            self.assertEqual(commands.main(['--data', str(self.layout.data), links.FLAG, LINK]), 0)
+        self.assertEqual(sent, [LINK])
 
     def test_a_closing_program_does_not_take_it(self):
         running = SimpleNamespace(control='x', token='t')

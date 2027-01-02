@@ -56,6 +56,7 @@ def main(argv=None):
         # never taken.
         from proxy_workbench.proxies.checks import engine as proxytool
         return proxytool.main(argv)
+    link = link or link_handler.started_by(given, environment)
     from proxy_workbench.base import startup_help, vault as os_vault
     os_vault.disable_core_dumps()
     layout = resolve_layout()
@@ -70,8 +71,6 @@ def main(argv=None):
     except ValueError as exc:
         print(str(exc), file=sys.stderr, flush=True)
         return 2
-    if not link and not host.background:
-        link = link_handler.started_by(layout)
     from .updates import self_update
     if self_update.wait_for_install(layout) and frozen():
         # This is still the program from before the exchange.

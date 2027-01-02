@@ -75,6 +75,8 @@ class Program:
         """`by_system`: as from the Finder. Otherwise as the login item of macOS does it, which the system does not count."""
         options = ['--no-browser', '--no-gateway', '--no-api', '--no-tray']
         command = [*self.command, *options]
+        if not by_system:
+            command.append('--background')
         if self.bundle and by_system:
             command = ['/usr/bin/open', '--env', 'PROXY_WORKBENCH_UPDATES=off', '--env', 'PROXY_WORKBENCH_LANG=en', str(self.bundle),
                        '--args', *options]
@@ -133,6 +135,10 @@ def traces(folder):
             except OSError:
                 pass
     return found
+
+
+def reopened(layout):
+    return sum(path.read_text('utf-8', 'replace').count('instance.reopened') for path in layout.logs.rglob('*') if path.is_file())
 
 
 def main():
@@ -219,7 +225,15 @@ def run(program, home, layout):
     wait(program.waiting, f'the program was started without the link ({said})', 60)
     require(program.ask('link.preview')['servers'][0]['address'] == '192.0.2.4:443', 'another link')
     require(program.saved() == ['192.0.2.3'], 'a server was saved without a question')
-    print('ok    a click starts a program that does not run, with the same question', flush=True)
+    click(link(7))
+    wait(program.waiting, 'after such a start the next click is lost', 60)
+    require(program.ask('link.preview')['servers'][0]['address'] == '192.0.2.7:443', 'another link')
+    print('ok    a click starts a program that does not run, with the same question, and the next click arrives too', flush=True)
+    if MAC:
+        before = reopened(layout)
+        subprocess.run(['/usr/bin/open', str(program.bundle)], check=True, timeout=60)
+        wait(lambda: reopened(layout) > before, 'after a start by a click the Dock does not reach the program', 30)
+        print('ok    the Dock reaches a program that a click has started', flush=True)
 
     if MAC:
         program.stop()
