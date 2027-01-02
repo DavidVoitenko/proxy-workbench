@@ -116,7 +116,7 @@ html[dir="rtl"] .ob-promo img {
 }
 
 /* Leave space between stacked marks on wrapped headings. */
-:root:is(:lang(my), :lang(bn), :lang(hi), :lang(ur)) #page-unblock :is(.ob-hero h2, #ob-headline, #ob-ways h2, .ob-promo b) {
+:root:is(:lang(my), :lang(bn), :lang(hi), :lang(ur)) #page-unblock :is(.ob-hero h2, #ob-headline, #ob-ways h2, .ob-bar h2, .ob-promo b, .ob-go) {
   line-height: 1.4 !important;
 }
 
@@ -181,3 +181,31 @@ html[dir="rtl"] input[type="url"][dir="ltr"]:not(#_):placeholder-shown {
 html[dir="rtl"] :is(input[type="url"], input[type="number"], input[type="email"], #quick-url):not(:placeholder-shown) {
   text-align: left;
 }
+
+/* A path and a server stay readable as examples too: ~/.ssh/id_ed25519, not ssh/id_ed25519./~. */
+html[dir="rtl"] #page-unblock :is(#ob-own-identity, #ob-tunnel-program, #ob-psiphon-program, #ob-psiphon-config, #ob-volunteer-program, #ob-buy-host, #ob-own-host, #ob-tunnel-address,
+  #ob-tunnel-domain, #ob-turn-url, #ob-mine-text, #ob-game-mc-servers, #ob-game-invite-endpoint, #ob-host, #ob-desync-host, #ob-proxies-site),
+html[dir="rtl"] :is(#page-address, #page-bl-ip, #judge-url, #speedtest-url, #exit-rotation-sites, #appsec-site, #collection-input, #denylist, #dnsbl-zones, #import-text, #proxies, #sources, #diag-bundle-name) {
+  direction: ltr;
+  text-align: left;
+}
+
+/* The log is a list of lines in the language of the person until the check writes into it. */
+html[dir="rtl"] #log {
+  direction: rtl;
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+
+/* The pages behind the tools have names in the same script. Letters of one width tear connected letters apart. */
+html[dir="rtl"] #tool-finder-results .lang-menu-code {
+  direction: rtl;
+}
+
+/* The names of the languages stand in one column under each other, whatever side they are read from. */
+#lang-menu .lang-menu-name { text-align: left; }
+html[dir="rtl"] #lang-menu .lang-menu-name { text-align: right; }
+
+/* Korean breaks between words, Japanese between phrases. The browser would break them after any letter. */
+:root:lang(ko) body { word-break: keep-all; }
+:root:lang(ja) :is(h1, h2, h3, b, strong, summary, button, label, .nav span, .hint, p) { word-break: auto-phrase; }

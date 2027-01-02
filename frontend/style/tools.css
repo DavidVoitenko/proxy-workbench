@@ -74,7 +74,7 @@
     display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr)) !important; gap: 18px 16px !important; align-items: end;
   }
   /* Longer choices than elsewhere: two fields in a row instead of three. */
-  .page:not(#page-unblock) :is(#import-card, #ipv6-prefix, #exit-rotation) .field-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)) !important; }
+  .page:not(#page-unblock) :is(#import-card, #ipv6-prefix, #exit-rotation) .field-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)) !important; }
   .page:not(#page-unblock) :is(label, legend):not(.check-label, .file-drop, :has(> input:is([type="checkbox"], [type="radio"]))) { font: 550 14.5px/1.35 var(--font) !important; color: var(--ink-secondary) !important; letter-spacing: normal !important; text-transform: none !important; }
   .page:not(#page-unblock) label > span:first-child:not(.pw-ico) { font: inherit !important; color: inherit !important; letter-spacing: normal !important; text-transform: none !important; }
   .page:not(#page-unblock) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], .country-typeahead-input), select, .country-input-box) {
@@ -83,7 +83,9 @@
   }
   .page:not(#page-unblock) select:not(#_) { appearance: none !important; -webkit-appearance: none !important; padding-inline-end: 42px !important; text-overflow: ellipsis; background-image: var(--shell-chevron) !important; background-repeat: no-repeat !important; background-position: right 13px center !important; background-size: 20px !important; }
   /* A list beside buttons is as wide as its longest choice, so no choice is cut. */
-  .page:not(#page-unblock) :is(#results-scope-select, #program-export-select, .button-row > label > select) { width: auto !important; max-width: 100% !important; }
+  .page:not(#page-unblock) .button-row > label:has(> select) { flex: 0 1 auto !important; }
+  .page:not(#page-unblock) :is(#results-scope-select, #program-export-select, .button-row > label > select) { width: max-content !important; max-width: 100% !important; }
+  .page:not(#page-unblock) :is(.country-bar-title, .country-stat-item, .country-stat-item em) { font: 600 13px/1.35 var(--font) !important; letter-spacing: normal !important; text-transform: none !important; }
   .page:not(#page-unblock) .country-typeahead-input { min-height: 0 !important; height: auto !important; font: 500 var(--tool-text)/1.4 var(--font) !important; color: var(--ink) !important; border: 0 !important; background: none !important; }
   .page:not(#page-unblock) :is(input, select, textarea, .country-input-box):is(:focus, :focus-within) { border-color: var(--shell-accent) !important; box-shadow: 0 0 0 3px var(--teal-pale) !important; outline: none; }
   .page:not(#page-unblock) :is(input, textarea)::placeholder { color: var(--shell-sub) !important; opacity: .85 !important; }
@@ -204,24 +206,24 @@
   .page:not(#page-unblock) .filter-chip { min-height: 38px !important; height: auto !important; padding: 7px 15px !important; border: 1px solid var(--shell-edge) !important; border-radius: 99px !important; background: color-mix(in srgb, var(--bg-input) 70%, transparent) !important; color: var(--ink-secondary) !important; font: 560 14px/1.3 var(--font) !important; }
   .page:not(#page-unblock) .filter-chip.active { border-color: var(--teal-border) !important; background: var(--teal-pale) !important; color: var(--shell-accent) !important; }
   .page:not(#page-unblock) .results-card { padding: 14px !important; }
-  .page:not(#page-unblock) .results-card .proxy-cell { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 7px 8px !important; min-width: 256px; max-width: 290px; }
+  .page:not(#page-unblock) .results-card .proxy-cell { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 7px 8px !important; min-width: 214px; max-width: 290px; }
   .page:not(#page-unblock) .results-card .details-icon { display: none !important; }
   .page:not(#page-unblock) .results-card .proxy-text { flex: 1 1 calc(100% - 92px); font: 650 15px/1.3 var(--font) !important; font-variant-numeric: tabular-nums; color: var(--ink) !important; }
-  .page:not(#page-unblock) .results-card td select { min-height: 34px !important; padding-block: 5px !important; padding-inline: 11px 34px !important; border-radius: 10px !important; font-size: 13.5px !important; max-width: 100% !important; width: 100% !important; }
+  .page:not(#page-unblock) .results-card td select { min-height: 34px !important; padding-block: 5px !important; padding-inline: 11px 34px !important; border-radius: 10px !important; font-size: 13.5px !important; flex: 1 1 116px; width: 116px !important; max-width: 100% !important; }
   .page:not(#page-unblock) .results-card td[data-col="col-score"] > * { display: flex !important; width: fit-content; }
   .page:not(#page-unblock) .results-card td[data-col="col-score"] > * + * { margin: 6px 0 0 !important; }
   .page:not(#page-unblock) .results-card :is(.td-num, td, td.country, .lat-val, td span) { font-family: var(--font) !important; font-size: 14px !important; font-variant-numeric: tabular-nums; }
   .page:not(#page-unblock) .results-card :is(.proto-tag, td [class*="badge"], td .score, td .score *) { font: 600 13px/1.35 var(--font) !important; letter-spacing: normal !important; }
   .page:not(#page-unblock) .results-card td.country { white-space: nowrap; }
   .page:not(#page-unblock) .results-card .lat-dim, .page:not(#page-unblock) .results-card .lat-dim .lat-val { color: var(--ink-secondary) !important; opacity: 1 !important; }
-  .page:not(#page-unblock) .row-actions-group { display: flex !important; flex-wrap: wrap !important; justify-content: flex-end !important; gap: 6px !important; min-width: 172px; max-width: 236px; margin-inline-start: auto; }
+  .page:not(#page-unblock) .row-actions-group { display: flex !important; flex-wrap: wrap !important; justify-content: flex-end !important; gap: 6px !important; min-width: 154px; max-width: 236px; margin-inline-start: auto; }
   .page:not(#page-unblock) .pagination-nav { border: 0 !important; background: none !important; box-shadow: none !important; gap: 8px !important; }
   .page:not(#page-unblock) .results-card .country-flag { display: inline-block; margin-inline-end: 3px; }
   .page:not(#page-unblock) .result-total-pill, .page:not(#page-unblock) .page-badge { font: 600 14.5px/1.4 var(--font) !important; }
   .page:not(#page-unblock) .history-card strong { font: 700 18px/1.3 var(--font) !important; }
   .page:not(#page-unblock) :is(.pagination-controls, .pager, .pagination-group) { border: 0 !important; background: none !important; box-shadow: none !important; gap: 8px !important; }
-  .page:not(#page-unblock) .results-card td .button { min-height: 34px !important; padding: 5px 10px !important; }
-  .page:not(#page-unblock) .results-card :is(th, td) { padding-inline: 8px !important; vertical-align: middle; }
+  .page:not(#page-unblock) .results-card td .button { min-width: 34px; min-height: 34px !important; padding: 5px 8px !important; }
+  .page:not(#page-unblock) .results-card :is(th, td) { padding-inline: 6px !important; vertical-align: middle; }
   .page:not(#page-unblock) .results-card td :is(.badge, .score, .latency-badge, .freshness-badge, .reputation-badge, .proto-badge, [class*="badge"]) { font: 600 13px/1.3 var(--font) !important; letter-spacing: normal !important; }
   .page:not(#page-unblock) #result-pagination { margin-top: 12px; padding: 10px 6px 0 !important; border: 0 !important; background: none !important; font: 500 14.5px/1.4 var(--font) !important; }
   .page:not(#page-unblock) .floating-selection-bar:not(.hidden) { position: static !important; transform: none !important; display: flex !important; flex-flow: row wrap !important; align-items: center !important; gap: 12px !important; width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; overflow: visible !important; }
@@ -247,6 +249,7 @@
   .page:not(#page-unblock) .connect-step:last-child { grid-column: 1 / -1; flex-flow: row wrap !important; align-items: center !important; gap: 10px 20px !important; }
   .page:not(#page-unblock) .connect-step:last-child > .connect-step-title { flex: 1 0 100%; }
   .page:not(#page-unblock) .connect-step:last-child > .connect-step-value { flex: 1 1 300px; }
+  .page:not(#page-unblock) .connect-step:last-child > .button { flex: 0 1 auto; width: auto !important; }
   .page:not(#page-unblock) .connect-step:has(> .button[data-glossary]) { flex-flow: row wrap !important; align-content: flex-start; }
   .page:not(#page-unblock) .connect-step > .connect-step-title:has(+ .button[data-glossary]) { flex: 1 1 0; width: auto !important; min-width: 0; }
   .page:not(#page-unblock) .connect-step > .button[data-glossary] ~ * { flex: 1 0 100%; }
@@ -269,6 +272,14 @@
   .page:not(#page-unblock) .gw-qr-sidebar { padding: 18px !important; border: 1px solid var(--shell-edge) !important; border-radius: 18px !important; background: color-mix(in srgb, var(--bg-surface) 50%, transparent) !important; }
   .page:not(#page-unblock) .qr-label { font: 600 14.5px/1.4 var(--font) !important; text-transform: none !important; letter-spacing: normal !important; }
   @media (width < 900px) { .page:not(#page-unblock) .gw-center-split { grid-template-columns: minmax(0, 1fr) !important; } }
+  /* A finger needs 44 points. */
+  @media (width < 768px) {
+    .page:not(#page-unblock) :is(.check-label, label:has(> input[type="checkbox"]), .catalog-group, .catalog-terms, .filter-chip, .term-height-btn, .help-card-link),
+    .page:not(#page-unblock) details:not(.shell-fold) > summary, .page:not(#page-unblock) .catalog-row .button:not(.nav, .copy-code-btn, td .button, #_#_),
+    #page-scan .quick-services-chips > *:not(#_), .page:not(#page-unblock) #catalog-list .catalog-terms, .page:not(#page-unblock) input[type="file"]::file-selector-button { min-height: 44px !important; }
+    .page:not(#page-unblock) :is(.help-card-link, .catalog-terms) { display: inline-flex !important; align-items: center; }
+    .page:not(#page-unblock) .faq-item:not(#_) { padding-block: 9px !important; }
+  }
   @media (width < 768px) {
     :root { --tool-pad: 18px; --tool-gap: 14px; }
     .tool-group-title { font-size: 21px !important; }
@@ -499,7 +510,11 @@
   #page-help #help-tree .faq-answer .button-row > .button { text-align: start; }
 
   /* ---------- Header and side menu of the advanced mode ---------- */
-  [data-shell-layout="advanced"] #start-guide, [data-shell-layout="advanced"] #start-guide * { font-size: 14px !important; }
+  [data-shell-layout="advanced"] #start-guide, [data-shell-layout="advanced"] #start-guide * { font-size: 13px !important; }
+  /* "Hide" stays in its corner. Alone in a second line it made every page lower. */
+  [data-shell-layout="advanced"] #start-guide:has(> [data-guide="hide"]) { position: relative; gap: 6px !important; padding-inline-end: 104px; }
+  [data-shell-layout="advanced"] #start-guide > .button { padding-inline: 8px !important; }
+  [data-shell-layout="advanced"] #start-guide > [data-guide="hide"] { position: absolute; top: 0; inset-inline-end: 0; max-width: 100px; }
   [data-shell-layout="advanced"] .breadcrumb { font: 550 14.5px/1.4 var(--font) !important; }
   [data-shell-layout="advanced"] main > footer, [data-shell-layout="advanced"] main > footer * { font-size: 13.5px !important; }
   [data-shell-layout="advanced"] .sidebar-bottom p, [data-shell-layout="advanced"] .sidebar-status { font: 500 13px/1.45 var(--font) !important; }
@@ -536,6 +551,8 @@
     width: auto; min-height: 40px !important; height: auto !important; max-height: none !important; padding: 8px 16px !important; border-radius: 12px !important;
     font: 600 14.5px/1.25 var(--font) !important; letter-spacing: normal !important; text-transform: none !important; white-space: normal !important;
   }
+  dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) .button-row { flex-wrap: wrap !important; }
+  dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) .button-row > .button { flex: 0 1 auto !important; }
   dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) .button.primary { background: var(--shell-fill) !important; color: var(--shell-fill-ink) !important; border-color: transparent !important; }
   @media (width < 768px) {
     dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) :is(.button:not(td .button), select, input:not([type="checkbox"], [type="radio"]), summary) { min-height: 44px !important; }

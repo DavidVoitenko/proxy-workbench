@@ -797,7 +797,7 @@ pre#log,
 }
 
 #page-results #selection-action-bar.no-selection .scope-select {
-  max-width: 170px !important;
+  max-width: 100% !important;
 }
 
 #page-results #selection-action-bar.no-selection .selection-actions {
@@ -851,6 +851,9 @@ pre#log,
   margin-top: 8px;
   min-height: 0;
 }
+/* Behind a tool stands the name of its page. These are words and no codes: the letters of the page, and room between the two. */
+#tool-finder-results button { gap: 14px; }
+#tool-finder-results .lang-menu-code { max-width: 42%; font-family: var(--font); font-size: 12.5px; text-align: end; }
 
 @media (max-width: 680px) {
   .header-actions #open-tool-finder {

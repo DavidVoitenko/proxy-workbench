@@ -51,7 +51,7 @@ AUDIT = r"""(() => {
   const range = document.createRange();
   for (let text = walker.nextNode(); text; text = walker.nextNode()) {
     const owner = text.parentElement;
-    if (!text.data.trim() || owner.closest('script, style, option, svg, textarea, noscript, [data-cut-on-purpose]') || !seen(owner)) continue;
+    if (!text.data.trim() || owner.closest('script, style, option, svg, textarea, noscript, .code-editor-gutter') || !seen(owner)) continue;
     range.selectNodeContents(text);
     const lines = [...range.getClientRects()].filter(line => line.width > 1 && line.height > 1);
     if (!lines.length) continue;
@@ -98,11 +98,14 @@ AUDIT = r"""(() => {
   }
 
   // Fields: the chosen line of a list and the example in an empty field.
-  const pen = document.createElement('canvas').getContext('2d');
+  // The words are set once more beside the page: a canvas takes other letters for Burmese than the page does.
+  const pen = document.body.appendChild(document.createElement('span'));
+  pen.style.cssText = 'position: absolute; visibility: hidden; white-space: pre; width: max-content';
   const wide = (field, words) => {
     const css = style(field);
-    pen.font = `${css.fontStyle} ${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
-    return pen.measureText(words).width + Math.max(0, parseFloat(css.letterSpacing) || 0) * words.length - (field.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight));
+    for (const name of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'fontVariantNumeric']) pen.style[name] = css[name];
+    pen.textContent = words;
+    return pen.getBoundingClientRect().width - (field.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight));
   };
   for (const field of root.querySelectorAll('select, input')) {
     if (!seen(field) || field.clientWidth < 12) continue;
@@ -112,6 +115,7 @@ AUDIT = r"""(() => {
     const words = list ? field.selectedOptions[0]?.textContent.trim() : field.placeholder, over = words ? wide(field, words) : 0;
     if (over > edge) tell(list ? 'cut choice of a list' : 'cut example in a field', field, words, over);
   }
+  pen.remove();
   return out;
 })()"""
 
