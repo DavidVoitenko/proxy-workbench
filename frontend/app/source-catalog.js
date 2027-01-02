@@ -95,7 +95,7 @@ function renderAbandonedSummary(view) {
     filters.before(bar);
   }
   bar.hidden = false;
-  bar.innerHTML = `<span class="hint warn" role="status">${esc(t('cat.abandonedSummary', {
+  bar.innerHTML = `<span class="hint" role="status">${esc(t('cat.abandonedSummary', {
     count: fmt(ids.length), days: fmt(summary.threshold_days || 30)
   }))}</span>` +
     `<button type="button" class="button light chip" id="catalog-show-abandoned">${esc(t('cat.showAbandoned'))}</button>` +

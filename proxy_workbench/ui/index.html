@@ -2562,7 +2562,7 @@
           </div>
         </form>
         <p id="quick-status" class="hint" role="status" aria-atomic="true" tabindex="-1"></p>
-        <p class="hint warn" id="open-network-scan" role="status" hidden></p>
+        <p class="hint text-muted-warn" id="open-network-scan" role="status" hidden></p>
         <div id="quick-output" hidden>
           <textarea id="quick-list" rows="5" readonly spellcheck="false" aria-labelledby="quick-status"></textarea>
           <div class="button-row">
@@ -3601,7 +3601,7 @@
 
       <div id="result-notes">
       <p class="hint" id="archive-warning" role="status" hidden></p>
-      <p class="hint warn" id="open-network-results" role="status" hidden></p>
+      <p class="hint text-muted-warn" id="open-network-results" role="status" hidden></p>
       <div id="fresh-file" hidden>
         <div class="button-row">
           <label>
@@ -5745,6 +5745,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
         <div id="shell-common"></div>
         <div id="shell-downloads"></div>
+        <div id="shell-programs"></div>
         <div id="shell-secondary"></div>
         <details class="shell-fold">
           <summary><span data-i18n="workspace.unblock.group.more">More</span></summary>

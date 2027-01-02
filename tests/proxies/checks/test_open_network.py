@@ -2,11 +2,13 @@
 import asyncio
 from contextlib import redirect_stderr, redirect_stdout
 import io
+import ipaddress
 from pathlib import Path
 import socket
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
 from proxy_workbench.base import i18n
 from proxy_workbench.proxies.checks import engine, run
@@ -18,6 +20,13 @@ from tests.support.workbench_support import add_candidates
 
 
 class OpenNetworkTests(unittest.IsolatedAsyncioTestCase):
+    def test_test_addresses_belong_to_nobody_and_use_the_ports_of_proxies(self):
+        nobody = [ipaddress.ip_network(item) for item in ('192.0.2.0/24', '198.51.100.0/24', '203.0.113.0/24')]
+        parts = [urlsplit(proxy) for proxy in CANARY_PROXIES]
+        for part, network in zip(parts, nobody, strict=True):
+            self.assertIn(ipaddress.ip_address(part.hostname), network)
+        self.assertEqual([part.port for part in parts], [80, 8080, 3128])
+
     def test_candidate_hosts(self):
         self.assertFalse(has_public_candidates([]))
         self.assertFalse(has_public_candidates([
@@ -74,7 +83,7 @@ class OpenNetworkTests(unittest.IsolatedAsyncioTestCase):
         for lang, counts in [('ru', '2 из 3'), ('en', '2 of 3')]:
             with patch.object(i18n, 'LANG', lang):
                 warning = warning_text({'opened': 2, 'tested': 3})
-                for part in (counts, 'TCP', 'Wi-Fi', '--prefilter 0', '--workers'):
+                for part in (counts, 'TCP', 'Wi-Fi', 'VPN', '--prefilter 0'):
                     self.assertIn(part, warning)
 
 

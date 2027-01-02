@@ -160,7 +160,7 @@ class ExtraFormatsTests(unittest.TestCase):
             ('127.0.0.1:3128', 'http'), ('127.0.0.1:1080', 'socks5'), ('127.0.0.1:1081', 'socks4')])
         empty = service.render_nginx_stream([])
         self.assertEqual(empty.count('{'), empty.count('}'))
-        self.assertIn('deny all;', empty)
+        self.assertIn('        deny all;\n        return "";\n', empty)
         self.assertNotIn('proxy_pass', empty)
 
     def test_example_converters_match_and_run_cli(self):

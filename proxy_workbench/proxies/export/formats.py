@@ -340,7 +340,9 @@ def nginx_stream(rows, limit=CLASH_LIMIT, *, _stats=None):
             lines += ['    server {', f'        listen 127.0.0.1:{port};',
                       f'        proxy_pass proxy_workbench_{scheme};', '    }']
     if not groups:
-        lines += ['    server {', f'        listen 127.0.0.1:{NGINX_PORTS["http"]};', '        deny all;', '    }']
+        # nginx does not start with a server that has no handler, and it may serve web pages as well.
+        lines += ['    server {', f'        listen 127.0.0.1:{NGINX_PORTS["http"]};', '        deny all;',
+                  '        return "";', '    }']
     return '\n'.join([*lines, '}']) + '\n'
 
 
