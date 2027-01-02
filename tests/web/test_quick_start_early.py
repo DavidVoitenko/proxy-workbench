@@ -1,10 +1,14 @@
 """"Find" works as soon as the settings are there. It does not wait for the first state of the service."""
 import json
+import os
+from pathlib import Path
 import shutil
+import tempfile
 import unittest
 
 from proxy_workbench.web import app as gui
 from tests.support import web_support as ws
+from tests.support.offline_guard import offline_network
 
 
 HARNESS = r"""
@@ -83,6 +87,50 @@ class QuickStartEarly(unittest.TestCase):
         self.assertIn("fill(initialSettings);\n    document.dispatchEvent(new Event('pwb:settings'));", page)
         source = json.dumps(gui.UI_ASSETS['/quick-start.js'][0].read_text(encoding='utf-8'))
         ws.node_ok(ws.words_js('quickStart.') + 'const source = ' + source + ';\n' + HARNESS)
+
+
+@unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
+class RealPage(unittest.TestCase):
+    def setUp(self):
+        from playwright.sync_api import sync_playwright
+        guard = self.enterContext(offline_network())
+        self.addCleanup(self.assertEqual, guard, [])
+        self.server = ws.ServerFixture(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        self.addCleanup(self.server.close)
+        self.url = f'http://127.0.0.1:{self.server.server.server_port}/'
+        self.browser = self.enterContext(sync_playwright()).chromium.launch(channel='chrome', headless=True, args=['--no-proxy-server'])
+        self.addCleanup(self.browser.close)
+
+    def page(self, language='en', width=1280):
+        page = self.browser.new_page(viewport=dict(width=width, height=844), service_workers='block')
+        self.addCleanup(page.close)
+        page.add_init_script(f"localStorage.setItem('proxy-workbench-lang', '{language}'); localStorage.setItem('proxy-workbench-start-tab', 'scan')")
+        return page
+
+    def test_find_can_be_pressed_before_the_first_state(self):
+        from playwright.sync_api import expect
+        page, waiting = self.page(), []
+        page.route('**/api/state*', lambda route: waiting.append(route))
+        page.goto(self.url + '#scan')
+        expect(page.locator('#quick-run')).to_be_enabled(timeout=20000)
+        for route in waiting:
+            route.continue_()
+        page.unroute('**/api/state*')
+        page.wait_for_timeout(1500)
+        expect(page.locator('#quick-run')).to_be_enabled()
+
+    def test_the_sign_of_the_address_never_lies_on_the_words(self):
+        for language, width in (('ar', 390), ('ar', 1280), ('ru', 390)):
+            page = self.page(language, width)
+            page.goto(self.url + '#scan')
+            page.locator('#quick-url').wait_for()
+            for typed in ('', 'https://example.org/a/long/address'):
+                with self.subTest(language=language, width=width, typed=typed):
+                    page.fill('#quick-url', typed)
+                    self.assertTrue(page.evaluate('''() => {
+                        const field = document.querySelector('#quick-url'), box = field.getBoundingClientRect(), style = getComputedStyle(field);
+                        const sign = document.querySelector('#shell-site svg').getBoundingClientRect();
+                        return sign.right <= box.left + parseFloat(style.paddingLeft) || sign.left >= box.right - parseFloat(style.paddingRight); }'''))
 
 
 if __name__ == '__main__':

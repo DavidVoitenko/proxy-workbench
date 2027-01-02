@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'packaging'), str(ROOT / 'packaging/linux_packages')]
 try:
     import build as packages
+    import build_linux_appimage
     import build_linux_portable as portable_builder
     import linux_portable as launcher
 finally:
@@ -35,6 +36,7 @@ def app(folder, machine=62):
     program.chmod(0o755)
     (program.parent / 'mihomo-linux-amd64-v1.gz').write_bytes(b'core')
     (folder / 'LICENSE').write_bytes(b'licence')
+    (folder / 'proxy-workbench.desktop').write_bytes(build_linux_appimage.DESKTOP)
     notices = folder / 'usr/share/licenses/proxy-workbench'
     notices.mkdir(parents=True)
     (notices / 'LICENSES.txt').write_bytes(b'notices')

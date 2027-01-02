@@ -26,13 +26,13 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'packaging')]
 
-from build_linux_appimage import DESKTOP, FILE_TIME, MACHINES  # noqa: E402
 from linux_portable import INSTALLED  # noqa: E402
 from proxy_workbench.base.branding import PRODUCT_VERSION  # noqa: E402
 
-TIME = int(FILE_TIME)
-#: The name of the processor in our files, in Debian, in Fedora and in the program itself.
-ARCHES = {'x86_64': ('amd64', 'x86_64', 'x86_64'), 'arm64': ('arm64', 'aarch64', 'aarch64')}
+#: 1980-01-01, the date of the files in all our packages.
+TIME = 315532800
+#: The name of the processor in our files: in Debian, in Fedora, and its number in the program itself.
+ARCHES = {'x86_64': ('amd64', 'x86_64', 62), 'arm64': ('arm64', 'aarch64', 183)}
 #: The program is frozen on Ubuntu 22.04, see build_appimage_release.py. An older system says so before the installation.
 GLIBC = '2.35'
 HOME = 'opt/proxy-workbench'
@@ -62,7 +62,7 @@ def content(appdir, kind):
     for path in sorted((appdir / 'usr/share/licenses/proxy-workbench').iterdir()):
         files[f'usr/share/doc/proxy-workbench/{path.name}'] = path.read_bytes(), 0o644
     files[COPYRIGHT] = (appdir / 'LICENSE').read_bytes(), 0o644
-    files[MENU] = DESKTOP.replace(b'Exec=AppRun\n', f'Exec=/{COMMAND}\n'.encode()), 0o644
+    files[MENU] = (appdir / 'proxy-workbench.desktop').read_bytes().replace(b'Exec=AppRun\n', f'Exec=/{COMMAND}\n'.encode()), 0o644
     files[ICON] = (appdir / 'proxy-workbench.png').read_bytes(), 0o644
     files[COMMAND] = f'/{HOME}/{COMMAND}', None
     return files
@@ -72,7 +72,7 @@ def _check(appdir, arch):
     """Whether this is the finished program for this processor, and not a folder of the sources."""
     with (appdir / COMMAND).open('rb') as stream:
         head = stream.read(20)
-    if head[:4] != b'\x7fELF' or MACHINES.get(int.from_bytes(head[18:20], 'little')) != ARCHES[arch][2]:
+    if head[:4] != b'\x7fELF' or int.from_bytes(head[18:20], 'little') != ARCHES[arch][2]:
         raise ValueError(f'The program in {appdir} is not one for {arch}.')
 
 

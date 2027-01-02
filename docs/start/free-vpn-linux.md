@@ -69,7 +69,7 @@ The app changes only the HTTP and HTTPS proxy of your desktop. Site exceptions s
 
 <a id="power-cut"></a>
 
-**The computer lost its power while you were connected?** Your settings come back at the next login, before you open the app. For that the app keeps one file while you are connected: `~/.config/autostart/proxy-workbench-restore-proxy.desktop`. It only restores the settings and deletes itself. It changes nothing if another program has set its own proxy. You chose **Always hide my address** or **Stay offline if the connection drops**? Then sites stay closed until you open the app.
+**The computer lost its power while you were connected?** Your settings come back at the next login, before you open the app. For that the app keeps one file while you are connected: `~/.config/autostart/proxy-workbench-restore-proxy.desktop`. It only restores the settings and deletes itself. It changes nothing if another program has set its own proxy. Bare window managers such as sway do not start such files. There the settings come back when you open the app. You chose **Always hide my address** or **Stay offline if the connection drops**? Then sites stay closed until you open the app.
 
 After a crash a separate process restores your settings at once. If a warning remains, open the same copy under the same account. For a connection made through **Gateway**, select **Check recovery** if shown, then **Restore previous settings**. The app preserves manual edits. Check them in the desktop network settings.
 
