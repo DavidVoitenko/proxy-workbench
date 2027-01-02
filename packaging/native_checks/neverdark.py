@@ -51,6 +51,8 @@ LIMIT = 2400
 #: Seconds. What is longer is a fault: until pages open again, until a dead core or server is replaced, and for which the
 #: window may be behind: it is asked once a second, and a page that gets no answer waits two seconds for it.
 BACK, AGAIN, BEHIND = 10.0, 40.0, 4.0
+#: Nobody presses anything when these begin.
+STANDING = 'connected', 'asleep', 'unplugged'
 
 
 @dataclass(frozen=True)
@@ -63,7 +65,7 @@ class Case:
 
     @property
     def name(self):
-        return ' '.join((self.act, f'+{self.after:g}s' if self.act not in ('connected', 'asleep') else '', 'without', '+'.join(
+        return ' '.join((self.act, f'+{self.after:g}s' if self.act not in STANDING else '', 'without', '+'.join(
             self.victims), 'promised' if self.promise else '')).replace('  ', ' ').strip()
 
 
@@ -82,6 +84,8 @@ def cases(browser):
         found += [Case('pausing', (one,), promise, after) for one in inner[:2] for after in (.1, 2.0)]
         found += [Case('disconnecting', (one,), promise, after) for one in inner[:3] for after in (.02, .2, .6)]
         found += [Case('returning', ('program',), promise, after) for after in (.5, 2.0)]
+        if sys.platform != 'linux':             # There `neverdark_power_linux.py` does more of it with a virtual computer.
+            found += [Case('unplugged', ('network',), promise)]
     return found
 
 
@@ -214,24 +218,26 @@ def play(bench, case):
     with parts.Watch(bench.word, program, True) as watch:
         time.sleep(1.2)
         pressed = time.monotonic()
-        if case.act not in ('connected', 'asleep'):
+        if case.act not in STANDING:
             bench.press(case.act)
             time.sleep(case.after)
         there = program.parts()
         if bench.browser and 'port core' in there:
             there['core'] = there.pop('port core')
         victims = [there[name] for name in case.victims if name in there]
-        row['missing'] = [name for name in case.victims if name not in there and not name.startswith('server')]
+        row['missing'] = [name for name in case.victims if name not in there and not name.startswith(('server', 'network'))]
         hit = time.monotonic()
         if case.act == 'asleep':
             parts.freeze(victims)
             time.sleep(20)
             parts.freeze(victims, False)
+        elif case.act == 'unplugged':
+            parts.unplug(12)
         else:
             parts.kill(*victims)
         for server in bench.servers[:{'server': 1, 'servers': 2}.get(case.victims[0], 0)]:
             server.stop()
-        over = time.monotonic() if case.act == 'asleep' else hit
+        over = time.monotonic() if case.act in ('asleep', 'unplugged') else hit
         silent = case.victims == ('servers',)
 
         # -- by itself

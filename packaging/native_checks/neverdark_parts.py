@@ -200,6 +200,20 @@ def freeze(pids, on=True):
         subprocess.run(_as_root('/bin/kill', '-STOP' if on else '-CONT', *map(str, pids)), stderr=subprocess.DEVNULL, timeout=10)
 
 
+def unplug(seconds):
+    """The network card is gone for so long. The process that turns it off is also the one that turns it on again."""
+    if sys.platform == 'darwin':
+        card = re.search(r'interface: (\S+)', base.output('/sbin/route', '-n', 'get', 'default'))[1]
+        command = _as_root('/bin/sh', '-c', f'/sbin/ifconfig {card} down; sleep {seconds}; /sbin/ifconfig {card} up')
+    elif sys.platform == 'win32':
+        command = ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
+                   '$card = (Get-NetAdapter -Physical | Where-Object Status -eq Up | Select-Object -First 1); '
+                   f'$card | Disable-NetAdapter -Confirm:$false; Start-Sleep {seconds}; $card | Enable-NetAdapter -Confirm:$false']
+    else:
+        raise NotImplementedError
+    subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, timeout=seconds + 60, check=True)
+
+
 # -- the program -------------------------------------------------------------
 
 def program(data, world):
