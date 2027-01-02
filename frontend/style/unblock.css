@@ -1364,6 +1364,12 @@ html[data-theme="light"] #page-unblock #ob-simple:hover { background: #dcedea; }
 /* The simple view keeps the way back to everything else and the word about the closed tab. */
 #page-unblock.ob-simple :is(#ob-home .ob-tiles, #ob-home-own, #ob-home-conf, #ob-tile-country, #ob-check-open, #ob-flow) { display: none !important; }
 #page-unblock.ob-ready .ob-hero { padding-top: 56px; }
+/* Connected, the page has the most rows, and the links under them still stand on a laptop screen of 900 points. */
+@media (min-width: 1000px) and (max-height: 940px) {
+  #page-unblock.ob-ready .ob-hero[data-lens="connected"] { padding-bottom: 12px; }
+  #page-unblock.ob-ready .ob-hero[data-lens="connected"] .ob-hero-text { gap: 12px; }
+  #page-unblock.ob-ready .ob-hero[data-lens="connected"] .ob-flow canvas { height: 20px; }
+}
 #page-unblock .ob-server-place { display: block; grid-column: 1 / -1; white-space: normal; overflow-wrap: anywhere; }
 #ob-add.ob-qr-drop { outline: 2px dashed var(--pw-accent); outline-offset: 6px; border-radius: 14px; }
 #page-unblock #ob-qr-read, #page-unblock #ob-sets {

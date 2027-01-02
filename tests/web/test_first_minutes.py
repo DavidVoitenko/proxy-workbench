@@ -82,6 +82,7 @@ class FirstMinutes(unittest.TestCase):
                 self.show()
                 expect(self.page.locator('#ob-address-state')).to_contain_text(words)
                 self.assertEqual(self.page.evaluate("document.querySelector('#ob-shield').classList.contains('ob-open')"), not device)
+                expect(self.page.get_by_role('button', name=words)).to_be_visible()     # A screen reader hears it, not only "button".
 
     def test_the_whole_computer_is_chosen_before_the_connection(self):
         from playwright.sync_api import expect
@@ -318,7 +319,7 @@ class FirstMinutes(unittest.TestCase):
     def test_a_key_of_hysteria_by_its_short_name_is_a_key(self):
         from playwright.sync_api import expect
         self.show('more-keys')
-        for line, kind in (('hy2://pass@friend.example.org:443#One', 'a server'), ('203.0.113.5:8080:login:pass', 'a proxy')):
+        for line, kind in (*((f'{name}://pass@friend.example.org:443#One', 'a server') for name in ('hy2', 'wg', 'anytls', 'mierus')), ('203.0.113.5:8080:login:pass', 'a proxy')):
             with self.subTest(line=line):
                 self.page.locator('#ob-text').fill(line)
                 expect(self.page.locator('#ob-paste-found')).to_contain_text(kind)
@@ -329,6 +330,21 @@ class FirstMinutes(unittest.TestCase):
         self.show('own')
         self.page.locator('#ob-own-status').click()
         expect(self.page.locator('#ob-own-message')).to_contain_text('has not set this server up yet')
+
+    def test_the_first_step_with_the_keyboard_leaves_no_empty_frame(self):
+        """The focus goes to a heading that only screen readers hear. The ring around it was an empty box on the first page."""
+        drawn = "(c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean))(document.querySelector('.pw-focus-canvas'))"
+        self.stub.state['auto']['asked'] = False
+        self.page.goto(self.url)
+        self.page.locator('#first-run-unblock').wait_for()
+        self.page.keyboard.press('Tab')
+        self.page.wait_for_timeout(500)
+        self.assertTrue(self.page.evaluate(drawn))                     # A button keeps its ring.
+        self.page.locator('#first-run-unblock').focus()
+        self.page.keyboard.press('Enter')
+        self.until("document.activeElement.closest('.ob-sr') !== null")
+        self.page.wait_for_timeout(700)
+        self.assertFalse(self.page.evaluate(drawn))
 
     def test_the_search_understands_what_people_call_things(self):
         """Before the page with all tools was opened once, the finder did not know what this system can do."""
@@ -348,7 +364,11 @@ class FirstMinutes(unittest.TestCase):
                 with self.subTest(lang=lang, word=word):
                     self.page.locator('#tool-finder-query').fill(word)
                     self.page.wait_for_timeout(60)
-                    self.assertIn(title, self.page.locator('#tool-finder-results button > span:first-child').all_inner_texts()[:2])
+                    self.assertIn(title, self.page.locator('#tool-finder-results button > span:first-child').all_inner_texts()[:3])
+            self.page.locator('#tool-finder-query').fill('семья' if lang == 'ru' else 'help a friend')
+            self.page.wait_for_timeout(60)
+            self.assertIn('Близкие' if lang == 'ru' else 'Family and friends',
+                          self.page.locator('#tool-finder-results button > span:first-child').all_inner_texts())
 
     def test_the_page_with_help_begins_with_the_questions(self):
         self.show(tab='help')

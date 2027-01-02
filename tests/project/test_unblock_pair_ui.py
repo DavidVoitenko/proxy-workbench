@@ -147,6 +147,6 @@ class PairPage(unittest.TestCase):
                 expect(self.page.locator('#ob-address-state')).to_have_text(shield)
                 expect(self.page.locator('#ob-check-open')).to_be_visible()
                 controls = self.page.evaluate("""() => [...document.querySelectorAll(
-                    '#ob-hero button, #ob-home button, #ob-home a')].filter(item => item.checkVisibility() && item.role !== 'radio').map(item => item.id)""")
+                    '#ob-hero button, #ob-home button, #ob-home a')].filter(item => item.checkVisibility() && item.role !== 'radio' && !item.closest('#ob-purpose-bar')).map(item => item.id)""")
                 self.assertEqual(controls, ['ob-connect', 'ob-place', 'ob-check-open', 'ob-sd-hero', 'ob-home-own', 'ob-home-conf', 'ob-home-ways'])
                 self.page.goto('about:blank')

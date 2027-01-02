@@ -681,7 +681,7 @@ const messages = {
     'toast.gatewayCopied': 'Proxy address copied.',
     'api.label': 'API for your programs:',
     'api.copy': 'Copy',
-    'api.hint': 'Returns the latest export, filtered by protocol, country, latency and anonymity. See README → Local API.',
+    'api.hint': "Gives the proxies of the last export: /random one of them, /proxies the whole list. You can add country, protocol, max_latency, anonymity and limit.",
     'toast.apiCopied': 'API address copied.',
     'toast.copied': 'Copied {count} proxies.',
     'toast.copyEmpty': 'Nothing to copy on this page.',
@@ -12125,7 +12125,7 @@ const messages = {
     'workspace.unblock.check.speed.web': "Slow",
     'workspace.unblock.check.speed.webHint': "Enough for sites and music. Video may stop now and then.",
     'workspace.unblock.check.speed.slow': "Very slow",
-    'workspace.unblock.check.speed.slowHint': "Even sites will open slowly.",
+    'workspace.unblock.check.speed.slowHint': "Even sites will open slowly. The cause may be the server or your own internet.",
     'workspace.unblock.check.ip': "Address",
     'workspace.unblock.check.country': "Country",
     'workspace.unblock.check.provider': "Provider",
@@ -13827,7 +13827,7 @@ const messages = {
     'toast.gatewayCopied': 'Адрес прокси скопирован.',
     'api.label': 'API для своих программ:',
     'api.copy': 'Скопировать',
-    'api.hint': 'Отдаёт последний экспорт с фильтрами по протоколу, стране, задержке и анонимности. Подробнее: README → Local API.',
+    'api.hint': "Отдаёт прокси из последнего экспорта: /random один, /proxies весь список. Можно добавить country, protocol, max_latency, anonymity и limit.",
     'toast.apiCopied': 'Адрес API скопирован.',
     'toast.copied': 'Скопировано прокси: {count}.',
     'toast.copyEmpty': 'На этой странице нечего копировать.',
@@ -25271,7 +25271,7 @@ const messages = {
     'workspace.unblock.check.speed.web': "Медленно",
     'workspace.unblock.check.speed.webHint': "Хватит для сайтов и музыки. Видео может останавливаться.",
     'workspace.unblock.check.speed.slow': "Очень медленно",
-    'workspace.unblock.check.speed.slowHint': "Даже сайты будут открываться долго.",
+    'workspace.unblock.check.speed.slowHint': "Даже сайты будут открываться долго. Причина может быть в сервере или в вашем интернете.",
     'workspace.unblock.check.ip': "Адрес",
     'workspace.unblock.check.country': "Страна",
     'workspace.unblock.check.provider': "Провайдер",
@@ -29740,8 +29740,9 @@ function createFocusRing(rootEl = document, opts = {}) {
   function onFocusIn(e) {
     if (!keyboardMode && !opts.alwaysShow) return;
     if (e.target instanceof HTMLElement && scope.contains(e.target)) {
-      // The lens draws a circular focus ring inside its oversized hit area.
-      moveTo(e.target.classList.contains('pw-lens') ? null : e.target);
+      // The lens draws a circular focus ring inside its oversized hit area. The heading of the page Internet is for screen
+      // readers only, and it hides a moment after it got the focus: a ring would be an empty frame there.
+      moveTo(e.target.classList.contains('pw-lens') || e.target.closest('#page-unblock > .page-heading') ? null : e.target);
     }
   }
 
@@ -38889,7 +38890,7 @@ function renderState(value) {
       $('gateway-stats').removeAttribute('title');
     }
   }
-  if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/random?protocol=socks5&format=txt` : '';
+  if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/random?format=txt` : '';
   const snapshotUnavailable = exportReport.reader_state === 'broken' ||
     Boolean(exportReport.profile && (snapshot.stale || snapshot.state === 'error'));
   document.querySelectorAll('[data-download]').forEach(node => { node.disabled = Boolean(node.dataset.downloadBusy) || snapshotUnavailable || !(value.downloads || []).includes(node.dataset.download) || (value.running && progress.phase === 'exporting'); });
