@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Has every program of this check, and .NET 8 among its packages.
     timeout-minutes: 20
     env:
       PYTHONDONTWRITEBYTECODE: '1'

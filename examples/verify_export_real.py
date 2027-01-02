@@ -5,6 +5,7 @@ import argparse
 import asyncio
 from collections import Counter
 import configparser
+import contextlib
 from contextlib import asynccontextmanager, closing
 import ipaddress
 import json
@@ -189,11 +190,22 @@ class FakeProxy(LocalServer):
             output.close()
 
 
-async def request(port, target, *, socks=False, path='/'):
+async def request(port, target, *, socks=False, path='/', tunnel=False):
+    """One page through a local port. ``socks`` is False, 4 or 5, ``tunnel`` asks with CONNECT as browsers do for HTTPS."""
     async with asyncio.timeout(6):
         reader, writer = await asyncio.open_connection(HOST, port)
         try:
-            if socks:
+            if tunnel:
+                place = f'{HOST}:{target.port}'
+                writer.write(f'CONNECT {place} HTTP/1.1\r\nHost: {place}'.encode() + END)
+                answer = await reader.readuntil(END)
+                if not re.match(rb'HTTP/1\.[01] 200 ', answer):
+                    return answer
+            elif socks == 4:
+                writer.write(b'\x04\x01' + struct.pack('!H', target.port) + socket.inet_aton(HOST) + b'\0')
+                if (await reader.readexactly(8))[1] != 90:
+                    return b''
+            elif socks:
                 writer.write(b'\x05\x01\x00')
                 if await reader.readexactly(2) != b'\x05\x00':
                     return b''
@@ -202,7 +214,7 @@ async def request(port, target, *, socks=False, path='/'):
                     return b''
                 await socks_address(reader)
                 await reader.readexactly(2)
-            uri = path if socks else target.url + path
+            uri = path if socks or tunnel else target.url + path
             writer.write(f'GET {uri} HTTP/1.1\r\nHost: {HOST}:{target.port}\r\nConnection: close\r\n\r\n'.encode())
             await writer.drain()
             return await reader.read()
@@ -438,103 +450,168 @@ async def running(command, port, directory):
 def server_command(fmt, config):
     directory = config.parent
     if fmt == '3proxy':
-        return ['3proxy', config], 3128
+        return ['3proxy', config]
     if fmt == 'squid':
         wrapper = directory / 'squid-wrapper.conf'
         wrapper.write_text(f'pid_filename none\ncache_log {directory}/cache.log\naccess_log none\n'
                            f'cache_store_log none\ncoredump_dir {directory}\nshutdown_lifetime 0 seconds\n'
                            f'include {config}\n')
-        return ['squid', '-N', '-f', wrapper], 3128
+        return ['squid', '-N', '-f', wrapper]
     if fmt == 'nginx':
         wrapper = directory / 'nginx.conf'
         module = Path('/usr/lib/nginx/modules/ngx_stream_module.so')
         load = f'load_module {module};\n' if module.is_file() else ''
         wrapper.write_text(load + f'daemon off;\nmaster_process off;\npid {directory}/nginx.pid;\n'
                            f'error_log stderr;\nevents {{}}\ninclude {config};\n')
-        return ['nginx', '-p', str(directory) + '/', '-e', 'stderr', '-c', wrapper], 8899
+        return ['nginx', '-p', str(directory) + '/', '-e', 'stderr', '-c', wrapper]
     if fmt == 'glider':
-        return ['glider', '-config', config], 3128
+        return ['glider', '-config', config]
     if fmt == 'xray':
-        return ['xray', 'run', '-c', config], 1080
+        return ['xray', 'run', '-c', config]
     raise ValueError(fmt)
 
 
-def verify_routes(label, target, p1, p2, empty):
-    check(not p1.chaining_attempts and not p2.chaining_attempts, f'{label} chained proxies')
+def verify_routes(label, target, proxies, count=None):
+    """Every request took exactly one proxy, every proxy had its turn, and nothing went out directly."""
+    check(not any(proxy.chaining_attempts for proxy in proxies), f'{label} chained proxies')
     check(not target.direct, f'{label} sent {target.direct} requests directly')
-    if empty:
-        check(not target.requests, f'{label} reached the target with an empty config')
+    if proxies:
+        check(all(target.via_proxy[proxy.name] for proxy in proxies), f'{label} missing route: {target.via_proxy}')
     else:
-        check(target.via_proxy['p1'] and target.via_proxy['p2'], f'{label} missing route: {target.via_proxy}')
-    print(f'{label} {"empty" if empty else "populated"} OK, via={dict(target.via_proxy)}, direct=0, chains=0')
+        check(not target.requests, f'{label} reached the target with an empty config')
+    if count is not None:
+        check(target.requests == count, f'{label} expected {count} requests, got {target.requests}')
+    print(f'{label} OK, via={dict(target.via_proxy)}, direct=0, chains=0')
 
 
-async def check_binary(fmt, count, config, empty):
-    async with FakeTarget() as target, FakeProxy('p1', tag_http_tunnels=True) as p1, \
-            FakeProxy('p2', tag_http_tunnels=True) as p2:
-        rows = [] if empty else [{'proxy': p1.url}, {'proxy': p2.url}]
-        config.write_bytes(render(fmt, rows))
-        if fmt == 'prometheus':
-            wrapper = config.with_name('prometheus.yml')
-            wrapper.write_text('scrape_configs:\n  - job_name: test\n    file_sd_configs:\n'
-                               f'      - files: ["{config}"]\n')
-            code, _, error = await run_process(['promtool', 'check', 'config', wrapper])
-            check(code == 0, error.decode(errors='replace'))
-            entries = json.loads(config.read_bytes())
-            check([item for group in entries for item in group['targets']] ==
-                  [row['proxy'].removeprefix('http://') for row in rows], 'wrong discovery targets')
-            print(f'promtool OK, {len(entries)} targets')
-            return
-        if fmt == 'proxychains':
-            for index in range(1 if empty else count):
-                # round_robin_chain restarts its index per process. Exercise two
-                # new connections in the same curl process on each invocation.
-                urls = [f'{target.url}/{index}/{i}' for i in range(1 if empty else 2)]
-                code, output, _ = await run_process(['proxychains4', '-f', config, 'curl', '-q', '-fsS',
-                                                     '--max-time', '6', '--fail-early', *urls])
-                if empty:
-                    check(code != 0, 'proxychains accepted an empty export')
-                else:
-                    check(code == 0 and output.count(b'"via"') == 2, 'proxychains requests failed')
+GONE = {'proxy': 'http://gone.invalid:8080'}  # A name that no longer exists, as free lists are full of them.
+
+
+def configure(fmt, rows, config):
+    result = render(fmt, rows)
+    config.write_bytes(result)
+    if fmt == 'prometheus':
+        config.with_name('prometheus.yml').write_text(
+            f'scrape_configs:\n  - job_name: test\n    file_sd_configs:\n      - files: ["{config}"]\n')
+
+
+async def check_discovery(rows, config):
+    configure('prometheus', rows, config)
+    code, _, error = await run_process(['promtool', 'check', 'config', config.with_name('prometheus.yml')])
+    check(code == 0, error.decode(errors='replace'))
+    entries = json.loads(config.read_bytes())
+    check([item for group in entries for item in group['targets']] ==
+          [row['proxy'].partition('://')[2] for row in rows], 'wrong discovery targets')
+    print(f'promtool OK, {len(entries)} targets')
+
+
+async def check_proxychains(target, config, rounds, per_run):
+    for index in range(rounds):
+        # round_robin_chain starts again in each process, so one process opens a connection for each proxy.
+        urls = [f'{target.url}/{index}/{i}' for i in range(max(per_run, 1))]
+        code, output, _ = await run_process(['proxychains4', '-f', config, 'curl', '-q', '-fsS',
+                                             '--max-time', '6', '--fail-early', *urls])
+        if per_run:
+            check(code == 0 and output.count(b'"via"') == per_run, 'proxychains requests failed')
         else:
-            command, port = server_command(fmt, config)
-            async with running(command, port, config.parent):
-                for i in range(1 if empty else count):
-                    try:
-                        reply = await request(port, target, socks=fmt == 'xray', path=f'/request-{i}')
-                    except (ConnectionResetError, BrokenPipeError, asyncio.IncompleteReadError):
-                        if not empty:
-                            raise
-                        reply = b''
-                    if empty:
-                        check(not reply or re.match(rb'HTTP/1\.[01] [45]\d\d', reply),
-                              f'{fmt} returned success with an empty config')
-                    else:
-                        check(re.match(rb'HTTP/1\.[01] 200 ', reply) and b'"via"' in reply,
-                              f'{fmt} request {i + 1} failed: {reply[:60]!r}')
-                if not empty:
-                    check(target.requests == count, f'{fmt} expected {count} requests, got {target.requests}')
-        verify_routes(fmt, target, p1, p2, empty)
+            check(code != 0, 'proxychains accepted an empty export')
+
+
+async def check_ports(fmt, target, listen, rounds, *, closed=False, some=False):
+    """Ask each local port the file opens. HTTP ports are asked for a page and for a tunnel."""
+    done = 0
+    for address in listen:
+        parts = urlsplit(address)
+        socks = {'socks5': 5, 'socks4': 4}.get(parts.scheme, False)
+        for tunnel in ((False,) if socks else (False, True)):
+            for i in range(rounds):
+                try:
+                    reply = await request(parts.port, target, socks=socks, tunnel=tunnel, path=f'/request-{i}')
+                except (ConnectionResetError, BrokenPipeError, asyncio.IncompleteReadError, TimeoutError):
+                    if not closed and not some:
+                        raise
+                    reply = b''
+                good = re.match(rb'HTTP/1\.[01] 200 ', reply) and b'"via"' in reply
+                if closed:
+                    check(not reply or re.match(rb'HTTP/1\.[01] [45]\d\d', reply),
+                          f'{fmt} returned success with an empty config')
+                elif not some:
+                    check(good, f'{fmt} request {i + 1} at {address} failed: {reply[:60]!r}')
+                done += bool(good)
+    return done
+
+
+async def check_binary(fmt, case, config):
+    """One program with one list: two HTTP proxies, one of every kind it takes, a dead name, or nothing."""
+    from proxy_workbench.proxies.export import formats, programs
+
+    kinds = {'http': ('http', 'http'), 'gone': ('http', 'http'), 'empty': (),
+             'kinds': [kind for kind in programs.resolve_program(fmt).schemes if kind not in ('https', 'socks5h')]}[case]
+    async with contextlib.AsyncExitStack() as stack:
+        target = await stack.enter_async_context(FakeTarget())
+        proxies = [await stack.enter_async_context(FakeProxy(f'p{i}', tag_http_tunnels=True))
+                   for i in range(1, len(kinds) + 1)]
+        rows = [{'proxy': f'{kind}://{HOST}:{proxy.port}'} for kind, proxy in zip(kinds, proxies)]
+        label = f'{fmt} {case}'
+        if fmt == 'prometheus':
+            return await check_discovery(rows + [GONE] * (case == 'gone'), config)
+        result = programs.render_program(fmt, rows + [GONE] * (case == 'gone'))
+        numbers = result.skipped_reasons['host_name']
+        check(numbers == (case == 'gone' and fmt in ('3proxy', 'nginx', 'proxychains')), f'{label}: names {numbers}')
+        config.write_bytes(result.content.encode())
+        if fmt == 'proxychains':
+            await check_proxychains(target, config, 3, len(rows))
+            return verify_routes(label, target, proxies, 3 * len(rows))
+        listen = result.listen or (('socks5://127.0.0.1:1080',) if fmt == 'xray' else
+                                   (f'http://127.0.0.1:{formats.NGINX_PORTS["http"]}',))
+        rounds = 1 if case == 'empty' else 12
+        some = case == 'gone' and not numbers
+        command = server_command(fmt, config)
+        async with running(command, urlsplit(listen[0]).port, config.parent):
+            done = await check_ports(fmt, target, listen, rounds, closed=case == 'empty', some=some)
+        if some:
+            # These programs keep the name. It may cost a request, and never stops the program.
+            check(done and not target.direct, f'{label} did not work at all')
+            return print(f'{label} OK, {done} requests arrived, via={dict(target.via_proxy)}, direct=0')
+        verify_routes(label, target, proxies, done)
 
 
 async def binaries(home, required):
     from proxy_workbench.proxies.export.programs import resolve_program
 
-    for fmt, count in [('3proxy', 12), ('squid', 10), ('nginx', 6), ('glider', 10),
-                       ('xray', 10), ('proxychains', 6), ('prometheus', 1)]:
+    for fmt in ('3proxy', 'squid', 'nginx', 'glider', 'xray', 'proxychains', 'prometheus'):
         binary = {'proxychains': 'proxychains4', 'prometheus': 'promtool'}.get(fmt, fmt)
         if not available(binary, shutil.which(binary), required):
             continue
         if fmt == 'proxychains' and not available('curl', shutil.which('curl'), required):
             continue
-        for empty in (False, True):
+        for case in ('http', 'kinds', 'gone', 'empty'):
             with tempfile.TemporaryDirectory(dir=home) as directory:
-                await check_binary(fmt, count, Path(directory) / resolve_program(fmt).filename, empty)
+                await check_binary(fmt, case, Path(directory) / resolve_program(fmt).filename)
 
 
-def chromium_check(fmt, config, target_port, extension, required):
+async def curl_script(home, required):
+    """The script asks one page through each proxy. The fake proxies write down the question and refuse it."""
+    if not available('curl', shutil.which('curl') and shutil.which('sh'), required):
+        return
+    async with FakeProxy('p1') as p1, FakeProxy('p2') as p2, FakeProxy('p3') as p3:
+        script = home / 'proxies-curl.sh'
+        kinds = (('http', p1), ('socks5h', p2), ('socks4', p3))
+        script.write_bytes(render('curl', [{'proxy': f'{kind}://{HOST}:{proxy.port}'} for kind, proxy in kinds[:2]]))
+        code, output, _ = await run_process(['sh', script])
+        check(output.decode().splitlines() == [f'000 {kind}://{HOST}:{proxy.port}' for kind, proxy in kinds[:2]],
+              f'curl script: {output!r}')
+        for proxy in (p1, p2):
+            check(proxy.destinations == [('example.com', 443)], f'curl script asked {proxy.destinations}')
+        script.write_bytes(render('curl', []))
+        code, output, _ = await run_process(['sh', script])
+        check(code == 1 and not output, 'an empty curl script must stop with an error')
+    print('curl script OK, each line used its own proxy')
+
+
+def chromium_check(fmt, config, names, target_port, extension, required):
     try:
-        from playwright.sync_api import sync_playwright
+        from playwright.sync_api import Error, sync_playwright
     except ImportError:
         return available('playwright', False, required)
     with sync_playwright() as pw:
@@ -546,18 +623,25 @@ def chromium_check(fmt, config, target_port, extension, required):
         args = [f'--host-resolver-rules=MAP {TEST_HOST} {HOST}, MAP * ~NOTFOUND, EXCLUDE {HOST}']
 
         def visit(page, name):
-            response = page.goto(f'http://{TEST_HOST}:{target_port}/{name}', timeout=12000)
+            address = f'http://{TEST_HOST}:{target_port}/{name}'
+            if name == 'blocked':
+                try:
+                    page.goto(address, timeout=12000)
+                except Error as error:
+                    return check('ERR_PROXY_CONNECTION_FAILED' in str(error), f'{fmt}: {error}')
+                raise AssertionError(f'{fmt} opened a page without a proxy')
+            response = page.goto(address, timeout=12000)
             check(response and response.status == 200 and response.json() == {'via': name},
                   f'{fmt} failed to use {name}')
 
         if fmt == 'playwright':
             entries = json.loads(config.read_bytes())
-            check(len(entries) == 2, 'expected two Playwright proxies')
-            for index, entry in enumerate(entries, 1):
+            check(len(entries) == len(names), 'wrong number of Playwright proxies')
+            for name, entry in zip(names, entries):
                 browser = pw.chromium.launch(headless=True, channel='chrome' if chrome else None,
                                              proxy=entry, args=args)
                 try:
-                    visit(browser.new_page(), f'p{index}')
+                    visit(browser.new_page(), name)
                 finally:
                     browser.close()
         else:
@@ -580,7 +664,7 @@ def chromium_check(fmt, config, target_port, extension, required):
 
                 invoke('reset', config.read_text(encoding='utf-8'))
                 restored = invoke('getAll')
-                for name in ('p1', 'p2'):
+                for name in names:
                     check(restored['+' + name]['name'] == name, f'ZeroOmega missing {name}')
                     invoke('applyProfile', name)
                     visit(context.new_page(), name)
@@ -594,11 +678,20 @@ async def browsers(fmt, home, extension, required):
         if not available('unpacked ZeroOmega', extension and (extension / 'manifest.json').is_file(), required):
             return
         extension = extension.resolve()
-    async with FakeTarget() as target, FakeProxy('p1') as p1, FakeProxy('p2') as p2:
-        config = home / ('playwright.json' if fmt == 'playwright' else 'zeroomega.bak')
-        config.write_bytes(render(fmt, [{'proxy': p1.url}, {'proxy': p2.url}]))
-        if await asyncio.to_thread(chromium_check, fmt, config, target.port, extension, required):
-            verify_routes(fmt, target, p1, p2, False)
+    kinds = ('http', 'socks5') if fmt == 'playwright' else ('http', 'socks5', 'socks4')
+    for case in (kinds, ()):
+        async with contextlib.AsyncExitStack() as stack:
+            target = await stack.enter_async_context(FakeTarget())
+            proxies = [await stack.enter_async_context(FakeProxy(f'p{i}', tag_http_tunnels=True))
+                       for i in range(1, len(case) + 1)]
+            folder = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=home)))
+            config = folder / ('playwright.json' if fmt == 'playwright' else 'zeroomega.bak')
+            config.write_bytes(render(fmt, [{'proxy': f'{kind}://{HOST}:{proxy.port}'}
+                                            for kind, proxy in zip(case, proxies)]))
+            names = [proxy.name for proxy in proxies] or ['blocked']
+            if not await asyncio.to_thread(chromium_check, fmt, config, names, target.port, extension, required):
+                return
+            verify_routes(f'{fmt} {"kinds" if case else "empty"}', target, proxies)
 
 
 async def main():
@@ -621,6 +714,7 @@ async def main():
             parity(Path(directory))
     if args.binaries:
         with tempfile.TemporaryDirectory() as directory:
+            await curl_script(Path(directory), args.require_all)
             await binaries(Path(directory), args.require_all)
     for fmt in ('playwright', 'zeroomega'):
         if getattr(args, fmt):

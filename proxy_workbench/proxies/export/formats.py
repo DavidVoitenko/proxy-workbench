@@ -148,6 +148,10 @@ _COUNTRY = re.compile(r'[A-Za-z]{2}')
 ALL_SCHEMES = ('http', 'https', 'socks4', 'socks5', 'socks5h')
 HTTP_SOCKS = ('http', 'socks4', 'socks5', 'socks5h')
 HTTP_SOCKS5 = ('http', 'socks5', 'socks5h')
+#: One local port for each kind, because a client speaks one language with a port. The gateway keeps 8899.
+NGINX_PORTS = {'http': 3128, 'https': 3129, 'socks5': 1080, 'socks4': 1081}
+#: The one entry of a list that must stay closed: nothing answers there, so nothing goes out directly.
+BLOCKED = ('http', '127.0.0.1', 9)
 WEB_SOCKS5 = ('http', 'https', 'socks5', 'socks5h')
 SOCKS5 = ('socks5', 'socks5h')
 THREEPROXY_LIMIT = 1000
@@ -198,12 +202,26 @@ class ProgramStats:
 
     def __init__(self):
         self.included = 0
-        self.skipped_reasons = dict(unsupported_protocol=0, invalid_address=0, duplicate=0, limit=0)
+        self.skipped_reasons = dict(unsupported_protocol=0, needs_login=0, host_name=0, invalid_address=0,
+                                    duplicate=0, limit=0)
         self.skipped_by_protocol = {}
+        self.schemes = []
 
 
-def _entries(rows, schemes, limit, stats, *, reject_credentials=False, keep_dns=False, address_only=False):
-    """Keep the first occurrence of each endpoint as represented in the output."""
+def _is_number(host):
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return True
+
+
+def _entries(rows, schemes, limit, stats, *, reject_credentials=False, keep_dns=False, numbers_only=False):
+    """Keep the first occurrence of each endpoint as represented in the output.
+
+    ``numbers_only`` is for programs that look names up while they start: one name that is gone
+    would stop the whole program, so such a file holds IP addresses only.
+    """
     entries = []
     seen = set()
     if stats is None and limit <= 0:
@@ -212,18 +230,23 @@ def _entries(rows, schemes, limit, stats, *, reject_credentials=False, keep_dns=
         item = row if isinstance(row, dict) else {'proxy': row}
         proxy = item.get('proxy')
         parsed = _valid_endpoint(proxy)
-        if parsed is None or (reject_credentials and '@' in proxy):
+        if parsed is None:
             reason = 'invalid_address'
+        elif item.get('access_ref') or item.get('access_id') or (reject_credentials and '@' in proxy):
+            # The file never carries a password, and without it this proxy refuses every connection.
+            reason = 'needs_login'
         elif parsed[0] not in schemes:
             reason = 'unsupported_protocol'
             if stats is not None:
                 counts = stats.skipped_by_protocol
                 counts[parsed[0]] = counts.get(parsed[0], 0) + 1
+        elif numbers_only and not _is_number(parsed[1]):
+            reason = 'host_name'
         else:
             scheme, host, port = parsed
             if scheme == 'socks5h' and not keep_dns:
                 scheme = 'socks5'
-            key = (host, port) if address_only else (scheme, host, port)
+            key = (scheme, host, port)
             if key in seen:
                 reason = 'duplicate'
             elif len(entries) >= limit:
@@ -238,6 +261,7 @@ def _entries(rows, schemes, limit, stats, *, reject_credentials=False, keep_dns=
             stats.skipped_reasons[reason] += 1
     if stats is not None:
         stats.included = len(entries)
+        stats.schemes = list(dict.fromkeys(entry[0] for entry in entries))
     return entries
 
 
@@ -245,10 +269,16 @@ def _json(value):
     return json.dumps(value, ensure_ascii=False, indent=2) + '\n'
 
 
+def _sign():
+    return comment(end='').splitlines()
+
+
 def playwright(rows, limit=CLASH_LIMIT, *, _stats=None):
-    """Playwright proxy config list. An empty list stays empty."""
+    """Playwright proxy settings. Without a usable proxy one closed entry stays: a browser that is
+    started with the missing first entry of an empty list would go out directly."""
+    entries = _entries(rows, WEB_SOCKS5, limit, _stats)
     return _json([{'server': f'{scheme}://{_format_hostport(host, port)}'}
-                  for scheme, host, port, _ in _entries(rows, WEB_SOCKS5, limit, _stats)])
+                  for scheme, host, port, *_ in entries or [BLOCKED]])
 
 
 def prometheus_sd(rows, limit=CLASH_LIMIT, *, _stats=None):
@@ -265,7 +295,7 @@ def prometheus_sd(rows, limit=CLASH_LIMIT, *, _stats=None):
 def surge(rows, limit=CLASH_LIMIT, *, _stats=None):
     """Surge INI config with fail-closed FINAL,REJECT when empty."""
     names = []
-    lines = ['# Working proxies from the latest check.', *comment(end='').splitlines(), '', '[Proxy]']
+    lines = ['# Working proxies from the latest check.', *_sign(), '', '[Proxy]']
     for scheme, host, port, country in _entries(rows, WEB_SOCKS5, limit, _stats):
         name = f'PW-{country or "XX"}-{len(names) + 1}'
         lines.append(f'{name} = {scheme}, {host}, {port}')
@@ -281,8 +311,9 @@ def surge(rows, limit=CLASH_LIMIT, *, _stats=None):
 
 def threeproxy(rows, limit=THREEPROXY_LIMIT, *, _stats=None):
     """One parent group. Each additional 1000 would start another hop."""
-    parents = _entries(rows, HTTP_SOCKS, min(limit, THREEPROXY_LIMIT), _stats, reject_credentials=True)
-    lines = ['nscache 65536', 'auth iponly']
+    parents = _entries(rows, HTTP_SOCKS, min(limit, THREEPROXY_LIMIT), _stats, reject_credentials=True,
+                       numbers_only=True)
+    lines = [*_sign(), 'nscache 65536', 'auth iponly']  # The default auth none ignores allow, deny and parent.
     if parents:
         lines.append('allow *')
         share, remainder = divmod(1000, len(parents))
@@ -296,21 +327,26 @@ def threeproxy(rows, limit=THREEPROXY_LIMIT, *, _stats=None):
 
 
 def nginx_stream(rows, limit=CLASH_LIMIT, *, _stats=None):
-    """nginx stream configuration with fail-closed deny all when empty."""
-    servers = _entries(rows, ALL_SCHEMES, limit, _stats, address_only=True)
-    lines = ['# Working proxies from the latest check.', *comment(end='').splitlines(), 'stream {']
-    if servers:
-        lines.append('    upstream proxy_workbench {')
-        lines.extend(f'        server {_format_hostport(host, port)};' for _, host, port, _ in servers)
-        lines.append('    }')
-    lines += ['    server {', '        listen 127.0.0.1:8899;',
-              '        proxy_pass proxy_workbench;' if servers else '        deny all;', '    }', '}']
-    return '\n'.join(lines) + '\n'
+    """nginx stream balancer, one port for each kind of proxy. An empty list keeps its port closed."""
+    groups = {}
+    for scheme, host, port, _ in _entries(rows, ALL_SCHEMES, limit, _stats, numbers_only=True):
+        groups.setdefault(scheme, []).append(f'        server {_format_hostport(host, port)};')
+    lines = ['# Working proxies from the latest check.', *_sign(), 'stream {']
+    for scheme in NGINX_PORTS:
+        if scheme in groups:
+            lines += [f'    upstream proxy_workbench_{scheme} {{', *groups[scheme], '    }']
+    for scheme, port in NGINX_PORTS.items():
+        if scheme in groups:
+            lines += ['    server {', f'        listen 127.0.0.1:{port};',
+                      f'        proxy_pass proxy_workbench_{scheme};', '    }']
+    if not groups:
+        lines += ['    server {', f'        listen 127.0.0.1:{NGINX_PORTS["http"]};', '        deny all;', '    }']
+    return '\n'.join([*lines, '}']) + '\n'
 
 
 def squid(rows, limit=CLASH_LIMIT, *, _stats=None):
     peers = _entries(rows, ('http',), limit, _stats)
-    lines = ['http_port 127.0.0.1:3128']
+    lines = [*_sign(), 'http_port 127.0.0.1:3128']
     if peers:
         lines.append('http_access allow localhost')
     lines.append('http_access deny all')
@@ -322,8 +358,8 @@ def squid(rows, limit=CLASH_LIMIT, *, _stats=None):
 
 
 def glider(rows, limit=CLASH_LIMIT, *, _stats=None):
-    entries = _entries(rows, ALL_SCHEMES, limit, _stats)
-    lines = ['listen=127.0.0.1:3128', 'strategy=rr' if entries else 'forward=reject://']
+    entries = _entries(rows, HTTP_SOCKS, limit, _stats)
+    lines = [*_sign(), 'listen=127.0.0.1:3128', 'strategy=rr' if entries else 'forward=reject://']
     lines.extend(f'forward={scheme}://{_format_hostport(host, port)}' for scheme, host, port, _ in entries)
     return '\n'.join(lines) + '\n'
 
@@ -346,19 +382,17 @@ def xray(rows, limit=CLASH_LIMIT, *, _stats=None):
 
 
 def proxychains_conf(rows, limit=CLASH_LIMIT, *, _stats=None):
-    entries = _entries(rows, HTTP_SOCKS, limit, _stats)
-    if not entries:
-        return '[ProxyList]\nhttp 127.0.0.1 9\n'
-    lines = ['round_robin_chain', 'chain_len = 1', 'proxy_dns', 'tcp_read_time_out 15000',
+    entries = _entries(rows, HTTP_SOCKS, limit, _stats, numbers_only=True)
+    lines = [*_sign(), 'round_robin_chain', 'chain_len = 1', 'proxy_dns', 'tcp_read_time_out 15000',
              'tcp_connect_time_out 8000', '[ProxyList]']
-    lines.extend(f'{scheme} {host} {port}' for scheme, host, port, _ in entries)
+    lines.extend(f'{scheme} {host} {port}' for scheme, host, port, *_ in entries or [BLOCKED])
     return '\n'.join(lines) + '\n'
 
 
 def zeroomega(rows, limit=CLASH_LIMIT, *, _stats=None):
     entries = _entries(rows, HTTP_SOCKS, limit, _stats)
     profiles = {'schemaVersion': 2}
-    for index, (scheme, host, port, _) in enumerate(entries or [('http', '127.0.0.1', 9, '')], 1):
+    for index, (scheme, host, port, _) in enumerate(entries or [(*BLOCKED, '')], 1):
         name = f'p{index}' if entries else 'blocked'
         proxy = {'scheme': scheme, 'host': f'[{host}]' if ':' in host else host, 'port': port}
         profiles['+' + name] = {'name': name, 'profileType': 'FixedProfile',
@@ -380,12 +414,13 @@ def quantumult(rows, limit=CLASH_LIMIT, *, _stats=None):
 
 
 def curl_script(rows, limit=CLASH_LIMIT, *, _stats=None):
-    lines = ['#!/bin/sh']
+    lines = ['#!/bin/sh', *_sign()]
+    start = len(lines)
     for scheme, host, port, _ in _entries(rows, HTTP_SOCKS, limit, _stats, keep_dns=True):
         proxy = f'{scheme}://{_format_hostport(host, port)}'
         report = '%{http_code} ' + proxy.replace('%', '%%') + r'\n'
         lines.append(f'curl -s -o /dev/null -m 10 -w {shlex.quote(report)} -x {shlex.quote(proxy)} https://example.com/')
-    if len(lines) == 1:
+    if len(lines) == start:
         lines += ['echo "No usable proxies" >&2', 'exit 1']
     return '\n'.join(lines) + '\n'
 
