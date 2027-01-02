@@ -2,7 +2,8 @@ name: Windows setup and recovery
 
 on:
   push:
-    branches: [ci/winstable, new48/windows]
+    branches: [ci/winstable]
+  workflow_dispatch:
 
 permissions:
   contents: read
