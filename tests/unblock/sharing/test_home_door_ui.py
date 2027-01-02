@@ -143,6 +143,18 @@ class HomeDoorTests(unittest.TestCase):
         self.page.wait_for_timeout(2500)
         expect(area.locator('#ob-homepc-list')).to_be_hidden()          # Folded by the person, it stays so.
 
+    def test_a_friend_by_wireguard_is_not_hidden_in_the_games_either(self):
+        from playwright.sync_api import expect
+        self.tools()
+        peer = dict(peer_id='pr_0123456789abcdef', label='Anna', preset='minecraft_java', state='active', ports=[dict(protocol='tcp', port=25565)],
+                    expires_at=NOW + 7200, connected=False, live_connections=0, last_seen=None)
+        self.stub.state['game'] = dict(enabled=False, active=False, nat=None, ping=None, baseline=None, silent=None, holds=False, unsuitable=[],
+                                       minecraft=dict(enabled=False, apps=[], servers=[], waits=None, active=False),
+                                       invite=dict(running=True, stopped_by_protection=False, blocked_by_protection=[], peers=[peer]))
+        self.begin()
+        self.page.locator('#ob-ways-game').click()
+        expect(self.page.locator('#ob-game-invite-close')).to_be_visible()
+
     def test_the_message_names_the_way_and_a_port_of_ones_own(self):
         from playwright.sync_api import expect
         row = guest(kind='other', ports=[dict(protocol='tcp', port=7777), dict(protocol='udp', port=7777)])
