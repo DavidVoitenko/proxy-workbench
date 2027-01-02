@@ -362,7 +362,7 @@ class Proxies48BrowserTests(unittest.TestCase):
                 expect(self.page.locator('#catalog-abandoned-bar')).to_be_visible()
                 self.page.locator('#source-compare-input').fill('cur-41, cur-43')
                 self.page.locator('#source-compare-run').click()
-                expect(self.page.locator('#source-compare-detail li')).to_have_count(3)
+                expect(self.page.locator('#source-compare-detail li')).to_have_count(3 + len(desk.BIAS_CODES))
                 for selector in ('#source-compare-card', '#catalog-abandoned-bar'):
                     text = self.page.locator(selector).inner_text()
                     self.assertIsNone(CYRILLIC_RE.search(text), f'Cyrillic leaked in {selector} for {lang}: {text!r}')

@@ -12403,8 +12403,6 @@ export default {
     'sourceCompare.colDead': "Умерло",
     'sourceCompare.colCensored': "Не проверено",
     'sourceCompare.biasesHeading': "Смещения, из-за которых число не вся правда",
-    'sourceCompare.colMeaning': "Что это значит",
-    'sourceCompare.colSources': "Источники",
     'sourceCompare.suppliersHeading': "Два поставщика на одинаковых условиях",
     'sourceCompare.equalTerms': "Одинаковые условия",
     'sourceCompare.status.measured': "измерен",

@@ -134,10 +134,8 @@
 
     if (data.biases && data.biases.length) {
       html += head(tr('biasesHeading'));
-      const seen = new Set();
-      html += table([tr('colMeaning'), tr('colSources')], data.biases.map((b) => '<tr><td>' +
-        esc(known('bias.', b.code)) + '</td><td>' + esc((b.sources || []).join(', ')) + '</td></tr>')
-        .filter((row) => !seen.has(row) && seen.add(row)));
+      const said = data.biases.map((b) => line((b.sources || []).join(', ') + ': ' + known('bias.', b.code)));
+      html += '<ul class="hint">' + [...new Set(said)].join('') + '</ul>';
     }
 
     if (data.suppliers) {

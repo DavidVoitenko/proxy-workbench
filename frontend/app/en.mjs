@@ -12403,8 +12403,6 @@ export default {
     'sourceCompare.colDead': "Died",
     'sourceCompare.colCensored': "Not checked",
     'sourceCompare.biasesHeading': "Biases that skew the numbers",
-    'sourceCompare.colMeaning': "What it means",
-    'sourceCompare.colSources': "Sources",
     'sourceCompare.suppliersHeading': "Two suppliers on equal terms",
     'sourceCompare.equalTerms': "Equal terms",
     'sourceCompare.status.measured': "measured",
