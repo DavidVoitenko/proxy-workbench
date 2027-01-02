@@ -75,6 +75,8 @@
 | Шифрованный DNS | Linux, macOS, Windows | `system_dns.py` |
 | Личный префикс IPv6 | Linux | `ipv6_prefix_linux.py` |
 | Общий доступ для близкого за роутером | Linux | `friend_router_linux.py` |
+| Телевизор или приставка за этим компьютером: второе устройство на виртуальной карте, сайты, UDP, DNS, обрыв, убитые процессы, возврат настроек | macOS, Windows (x64 и ARM) | `home_gateway.py` |
+| Вещи дома при включённом VPN: печать, AirPlay, Chromecast, камера, HomeKit, пакеты мимо VPN | Linux | `nearby_linux.py` |
 | Автозапуск и обычная учётная запись | Windows | `windows_login.py` |
 | Сеанс через OpenSSH | Windows | `windows_ssh.py` |
 | Установка, удаление и запись в `Path` | Windows | `windows_setup.py` |
