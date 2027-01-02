@@ -90,7 +90,7 @@ class Connection:
 
     def __init__(self, service):
         self._service, self.session, self._turn = service, None, asyncio.Lock()
-        self.generation, self.starting, self.stopping = 0, False, False
+        self.generation, self.starting, self.stopping, self._chose = 0, False, False, False
         self.settings, self.wants_system, self._retry = dict(OPTIONS), False, 0.0
         self.adopted = False            # The session comes from the program before an update, see `take_over`.
         self._wanted = None                         # What the last start or search asked for.
@@ -505,11 +505,14 @@ class Connection:
                 if not settings.get('once'):
                     self._service.save_options(dict(country=place))
                 settings = self._wanted if self.starting else self.settings
+        self._chose = True                      # A start that has pinned its server already looks once more at its end.
         if ident and (running or self.starting) and settings['strategy'] == 'manual' and not settings['chain']:
             self.generation += 1                # A constant server is the only one in its session.
             self._service.loop.submit(self._start(self.generation, dict(settings)))
-        elif running and not self.starting:
-            self._service.loop.soon(self._choose())
+        elif not self.starting:
+            self._chose = False
+            if running:
+                self._service.loop.soon(self._choose())
 
     async def _choose(self):
         async with self._turn:
@@ -941,6 +944,7 @@ class Connection:
                                              and bool(self._service.private.get('selected')))
                 if first and sites and settings['chain'] and any((await watch.live(sites, self.session.port)).values()):
                     raise UnblockError('sites_not_open')    # Two servers can only be tried together.
+                self._chose = False
                 await self._pin(settings, first)
                 self._opening = self.holding = False
                 if generation != self.generation:
@@ -991,6 +995,9 @@ class Connection:
             finally:
                 if generation == self.generation:
                     self.starting = self._opening = False
+                    if self._chose and self.session is not None and not self.holding:
+                        self._chose = False
+                        self._service.loop.submit(self._choose())
                 self._notify_state()
 
     async def _ask_first(self, nodes, settings):

@@ -177,6 +177,7 @@ class DeskControls(unittest.TestCase):
         expect(self.page.locator('#ob-pause-off')).to_be_hidden()
         self.connected()
         self.stub.state['pause'].update(can=False, shared=True)
+        self.page.reload()                      # Without a connection the page asks seldom.
         expect(why).to_contain_text('Other devices are online through this connection')
         expect(times).to_be_hidden()
         self.stub.state['pause'].update(can=True, shared=False)
