@@ -100,6 +100,64 @@ class Words(unittest.TestCase):
         expect(self.page.locator('#ob-core-file-input')).to_be_visible()
         expect(self.page.locator('#ob-core-file-input')).to_be_focused()
 
+    def go(self, place, lang='en', **state):
+        self.home(lang, **state)
+        self.page.goto(f'{self.url}?ob={place}#unblock')
+        self.until("document.querySelector('#page-unblock').classList.contains('ob-ready')")
+
+    def test_a_second_server_is_used_with_one_press_while_the_first_one_works(self):
+        from playwright.sync_api import expect
+        self.stub.connected()
+        self.go('more-keys', nodes=[ui.node(1, name='Friend', last=ui.passed(20))])
+        self.page.locator('#ob-text').fill('hy2://secret@203.0.113.7:443')
+        self.page.locator('#ob-add button[type=submit]').click()
+        message = self.page.locator('#ob-main-message')
+        expect(message).to_contain_text('Servers added: 1')
+        expect(message.get_by_role('button', name='My servers', exact=True)).to_be_visible()
+        message.get_by_role('button', name='Use it now', exact=True).click()
+        expect(message).to_be_empty()
+        self.assertEqual(self.last('select')['id'], 'n2')
+
+    def test_the_code_for_the_phone_is_the_one_of_the_server_just_set_up(self):
+        from playwright.sync_api import expect
+        self.stub.replies['server.install'] = lambda body: self.stub.job('server.install', lambda: self.stub.state['nodes'].append(
+            ui.node(700, name='My server')), dict(nodes=1, ids=['n700'], ports=[], outside=None))
+        self.go('own', nodes=[ui.node(1, name='Friend', last=ui.passed(20))])
+        own = self.page.locator('#ob-own')
+        for name, value in dict(host='203.0.113.9', identity='~/.ssh/id_ed25519').items():
+            own.locator('#ob-own-' + name).fill(value)
+        own.locator('#ob-own-host').press('Enter')
+        own.locator('#ob-own-install').click()
+        own.locator('#ob-own-message').get_by_role('button', name='Show the code to a phone').click()
+        expect(self.page.locator('#ob-phone-key')).to_have_value('n700')
+
+    def test_a_key_of_your_own_is_named_on_the_page_about_the_rented_server(self):
+        from playwright.sync_api import expect
+        self.go('buy')
+        self.page.locator('#ob-buy details', has=self.page.locator('#ob-buy-run')).last.evaluate('fold => { fold.open = true; }')
+        self.page.locator('#ob-buy-host').fill('203.0.113.9')
+        self.page.locator('#ob-buy-run').click()
+        self.page.locator('#ob-buy-message').get_by_role('button', name='I already have an SSH key').click()
+        expect(self.page.locator('#ob-own-identity')).to_be_focused()
+        expect(self.page.locator('#ob-own-host')).to_have_value('203.0.113.9')
+
+    def test_what_one_kind_of_server_said_goes_away_with_it(self):
+        from playwright.sync_api import expect
+        self.stub.replies['server.status'] = dict(ok=False, code='plan_not_found')
+        self.go('own')
+        self.page.locator('#ob-own-status').click()
+        expect(self.page.locator('#ob-own-message')).to_contain_text('has not set this server up yet')
+        self.page.locator('#ob-own-variant').select_option('strong')
+        expect(self.page.locator('#ob-own-message')).to_be_empty()
+
+    def test_the_field_for_an_own_server_is_not_only_for_a_seller(self):
+        from playwright.sync_api import expect
+        for lang, words, kind in (('en', 'server link', 'Hysteria 2'), ('ru', 'ссылку сервера', 'Hysteria 2')):
+            self.go('more-keys', lang)
+            expect(self.page.locator('#ob-add label').first).to_contain_text(words)
+            self.page.locator('#ob-own-else > summary').click()
+            expect(self.page.locator('#ob-own-else')).to_contain_text(kind)
+
 
 if __name__ == '__main__':
     unittest.main()

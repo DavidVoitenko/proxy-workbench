@@ -4687,13 +4687,13 @@
   async function submitKeys(name = 'text', area = 'main') {
     const field = el(name);
     if (!field.value.trim()) {
-      notice(area, {key: area === 'main' ? 'err.noKeys' : 'err.badKey', tone: 'bad'});
+      notice(area, {key: area === 'main' ? 'err.noKeys' : 'err.emptyField', tone: 'bad'});
       field.focus();
       return false;
     }
     const lines = field.value.split(/\r?\n/);
     const addresses = lines.filter(isSubscription).map(line => line.trim()), other = lines.some(line => line.trim() && !isSubscription(line));
-    const known = nodes().length;
+    const known = nodes().length, before = new Set(nodes().map(item => item.id));
     let added = 0, duplicates = 0, skipped = [], unclear = [];
     freshProxies = null;
     if (other) {
@@ -4727,8 +4727,11 @@
     if (unclear.length) { askKind(area, unclear, added); return 'ask'; }
     const lost = skipped.map(item => [Number.isInteger(item.line) ? 'line' : 'code',
       [item.line, codeText(item.code)].filter(value => value || value === 0).join(' · ')]);
+    // While another server works, a new one waits in the list. Who has just pasted it wants it now, and that is one press.
+    const fresh = running() ? nodes().filter(item => !before.has(item.id)) : [];
+    const turnTo = !running() || !(added || duplicates) ? [] : [...(fresh.length === 1 && !guard?.paired() ? [['keys.useNew', () => work('main', () => useKey(fresh[0].id))]] : []), ['keys.title', () => openSection('keys')]];
     // A key that most sites go past would not be used, whatever the message says.
-    const some = options().mode === 'blocked' && (bypassing() || limited()) || limited(), next = {buttons: [...(some ? [['allSites', allSites]] : []), ...(area === 'main' || running() ? [] : [connectButton()])],
+    const some = options().mode === 'blocked' && (bypassing() || limited()) || limited(), next = {buttons: [...(some ? [['allSites', allSites]] : []), ...turnTo, ...(area === 'main' || running() ? [] : [connectButton()])],
       also: some ? () => ['addedSome', {sites: siteNames(listedSites())}] : null};
     if (skipped.length) notice(area, {key: 'addedPart', values: {count: added, skipped: skipped.length}, rows: lost.slice(0, 50), ...(hasTgProxy && {also: ['err.telegramProxy']}), ...(added || duplicates ? next : {})});
     else notice(area, added ? {key: 'added', values: {count: added}, tone: 'good', ...next} : {key: 'addedDuplicate', ...next});
@@ -7686,7 +7689,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }
   async function setUpBought() {
     if (!el('own-identity').value.trim()) {
-      notice('buy', {key: 'buy.needKey', tone: 'bad', buttons: [['buy.key', () => el('buy-key').click()]]});
+      notice('buy', {key: 'buy.needKey', tone: 'bad', buttons: [['buy.key', () => el('buy-key').click()], ['buy.hasKey', () => {
+        for (const name of ['host', 'user']) el('own-' + name).value = el('buy-' + name).value.trim();
+        notice('buy');
+        openSection('own', 'own-identity');
+      }]]});
       return el('buy-key').focus();
     }
     notice('buy');
@@ -9188,7 +9195,12 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     // The firewall of the hosting company stands before the server, and only the person can open it.
     const shut = result.outside?.ok === false && ['port_closed', 'no_answer'].includes(result.outside.code);
     notice('own', {...(shut ? {key: 'own.shut', values: {ports: list(result.ports).join(', ')}} :
-      {key: 'keysReady', values: {count: result.nodes || 0}, tone: 'good'}), buttons: [connectButton(), ['own.phone', () => openSection('phone')]]});
+      {key: 'keysReady', values: {count: result.nodes || 0}, tone: 'good'}), buttons: [connectButton(), ['own.phone', () => {
+        openSection('phone', 'phone-app');
+        // The code is for the server that was just set up, not for the one of somebody else that stood there before.
+        const made = nodes().find(item => list(result.ids).includes(item.id));
+        if (made) { fillPhone(); el('phone-key').value = made.id; }
+      }]]});
   }));
   click('own-status', () => work('own', async () => {
     await task('server.status');
