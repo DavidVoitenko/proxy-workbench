@@ -328,6 +328,8 @@
       tab?.click();
       const link = $('gw-tg-link');
       const control = link.hasAttribute('href') ? link : tab;
+      // In the simple view the button lies under "More settings", and nothing that is folded takes the focus.
+      for (let fold = control?.closest('details'); fold; fold = fold.parentElement.closest('details')) fold.open = true;
       control?.focus();
       control?.scrollIntoView({block:'center'});
     } else downloadFile('clash.yaml', $('quick-connect'));

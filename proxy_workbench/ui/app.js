@@ -5641,6 +5641,7 @@ const messages = {
     'workspace.alerts.lowRate': "Below minimum. {n} of {checked} matched ({rate}%), minimum {min}%.",
     'workspace.alerts.recoveredRate': "Minimum reached again. {n} of {checked} matched ({rate}%), minimum {min}%.",
     'workspace.github.about': "About the project",
+    'workspace.github.mailShortened': "shortened; the full report is copied",
     'workspace.github.what': "A free VPN with one button and free proxies in one app.",
     'workspace.github.who': "Made by {owner} together with people on GitHub. Open source, AGPL-3.0 licence.",
     'workspace.github.version': "Version {version}",
@@ -11182,6 +11183,7 @@ const messages = {
     'workspace.unblock.devices.t2': "Enter this address and port. If it asks for a name and a password, leave them empty.",
     'workspace.unblock.devices.t3': "Start the internet check there and look here: a question will appear.",
     'workspace.unblock.devices.goes': "The store, video and downloads go through the computer. Online play usually goes past it: for that you need a router or Wi-Fi shared from this computer with Windows 11 24H2 or later.",
+    'workspace.unblock.devices.sitesOnly': "Only sites and Telegram pass now. For everything else connect through a server and choose “Everything” for the sites.",
     'workspace.unblock.devices.offLater': "When the computer is off, the console has no internet. Then turn the proxy off in its settings.",
     'workspace.unblock.devices.viaRouter': "Connect everything through the router",
     'workspace.unblock.devices.a1': "Download the app to this computer and put it on a USB stick. The TV needs Android 8 or newer.",
@@ -18281,6 +18283,7 @@ const messages = {
     'workspace.alerts.lowRate': "Доля ниже порога. Подходят {n} из {checked} ({rate}%) при минимуме {min}%.",
     'workspace.alerts.recoveredRate': "Порог снова достигнут. Подходят {n} из {checked} ({rate}%) при минимуме {min}%.",
     'workspace.github.about': "О проекте",
+    'workspace.github.mailShortened': "сокращено; полный отчёт скопирован",
     'workspace.github.what': "Бесплатный VPN одной кнопкой и бесплатные прокси в одной программе.",
     'workspace.github.who': "Делает {owner} вместе с людьми с GitHub. Код открыт, лицензия AGPL-3.0.",
     'workspace.github.version': "Версия {version}",
@@ -23822,6 +23825,7 @@ const messages = {
     'workspace.unblock.devices.t2': "Введите этот адрес и порт. Если спросят имя и пароль, оставьте их пустыми.",
     'workspace.unblock.devices.t3': "Запустите там проверку интернета и посмотрите сюда: появится вопрос.",
     'workspace.unblock.devices.goes': "Магазин, видео и загрузки пойдут через компьютер. Сама игра по сети обычно идёт мимо него: для неё нужен роутер или Wi-Fi, который раздаёт этот компьютер с Windows 11 24H2 и новее.",
+    'workspace.unblock.devices.sitesOnly': "Сейчас проходят только сайты и Telegram. Для остального подключитесь через сервер и для сайтов выберите «Все».",
     'workspace.unblock.devices.offLater': "Когда компьютер выключен, у приставки не будет интернета. Тогда выключите прокси в её настройках.",
     'workspace.unblock.devices.viaRouter': "Подключить всё через роутер",
     'workspace.unblock.devices.a1': "Скачайте приложение на этот компьютер и перенесите на флешку. На телевизоре нужен Android 8 или новее.",
@@ -32368,7 +32372,8 @@ function setupGameUi(refresh) {
 
   function protectedOn() {
     const opts = lastOptions || {};
-    return Boolean(opts.hide_address === true || (opts.shield && opts.shield !== 'one'));
+    // The same three wishes as `closed_wish` of the service, which refuses a look past the server.
+    return Boolean(opts.hide_address === true || opts.kill_switch === true || (opts.shield && opts.shield !== 'one'));
   }
 
   function formatMetrics(stats) {
@@ -32592,7 +32597,7 @@ function setupGameUi(refresh) {
   function parseServers() {
     const box = el('mc-servers');
     if (!box) return [];
-    return box.value.split(/[\s,;]+/).map(item => item.trim()).filter(Boolean).slice(0, 20);
+    return box.value.split(/[\s,;]+/).map(item => item.trim()).filter(Boolean);        // More than the limit is refused with words, not cut in silence.
   }
 
   function syncInvitePortPlaceholder() {
@@ -47865,7 +47870,7 @@ function problemLink(area, ...codes) {
 }
 const MAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const MAILTO_MAX = 1800;
-const MAILTO_SHORTENED = '[shortened; full report is copied]';
+const mailtoShortened = () => '[' + projectWords('mailShortened') + ']';
 let problemMail = '', problemSubject = '';
 
 function validMail(value) {
@@ -47901,9 +47906,9 @@ function buildMailto(address, subject, userNote, report) {
   const full = note && tech ? note + '\n\n' + tech : (note || tech);
   if (encodeMailto(full).length <= budget) return prefix + encodeMailto(full);
   const notePrefix = note ? note + '\n\n' : '';
-  const lineMarker = '\n... ' + MAILTO_SHORTENED;
+  const lineMarker = '\n... ' + mailtoShortened();
   let body;
-  if (encodeMailto(notePrefix + MAILTO_SHORTENED).length <= budget) {
+  if (encodeMailto(notePrefix + mailtoShortened()).length <= budget) {
     const markerBudget = budget - encodeMailto(notePrefix + lineMarker).length;
     if (tech && markerBudget > 0) {
       let kept = '';
@@ -47913,14 +47918,14 @@ function buildMailto(address, subject, userNote, report) {
         kept = next;
       }
       if (!kept) kept = fitMailtoChars(tech, markerBudget);
-      body = kept ? notePrefix + kept + lineMarker : notePrefix + MAILTO_SHORTENED;
+      body = kept ? notePrefix + kept + lineMarker : notePrefix + mailtoShortened();
     } else {
-      body = notePrefix + MAILTO_SHORTENED;
+      body = notePrefix + mailtoShortened();
     }
   } else {
-    const tail = '\n\n' + MAILTO_SHORTENED;
+    const tail = '\n\n' + mailtoShortened();
     const keptNote = fitMailtoChars(note, Math.max(0, budget - encodeMailto(tail).length));
-    body = keptNote ? keptNote + tail : MAILTO_SHORTENED;
+    body = keptNote ? keptNote + tail : mailtoShortened();
   }
   return prefix + encodeMailto(body);
 }

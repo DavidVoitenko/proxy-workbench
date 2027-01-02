@@ -11,6 +11,7 @@ from tests.unblock.servers.test_unblock_ui import node, passed
 class Repairs(unittest.TestCase):
     setUp, route, open, until, section, last, fold = (
         base.Desktop.setUp, base.Desktop.route, base.Desktop.open, base.Desktop.until, base.Desktop.section, base.Desktop.last, base.Desktop.fold)
+    home, way, lend = base.Desktop.home, base.Desktop.way, base.Desktop.lend
 
     def reopen(self, place):
         self.page.goto(self.url + f'?ob={place}#unblock')
@@ -164,6 +165,28 @@ class Repairs(unittest.TestCase):
         # The look names what it has found, and the other server still connects.
         self.until("document.querySelector('#ob-state').textContent.includes('Connected')")
         self.assertEqual(self.last('proxies.check'), dict(action='proxies.check', ids=['n2']))
+
+    def test_devices_of_the_home_are_told_what_passes_and_stand_in_the_list(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.home()
+        self.stub.connected()
+        self.way('phone')
+        area, phone = self.page.locator('#ob-phone'), dict(address='192.168.1.20', state='working', by='code', says='iPhone')
+        area.get_by_role('button', name='TV and console').click()
+        area.locator('#ob-tv-address').click()
+        self.lend(asking=[dict(address='192.168.1.23', says='Windows')], sites_only=True)
+        expect(area.locator('#ob-tv-state')).to_contain_text('Only sites and Telegram pass now')
+        expect(area.locator('#ob-home-asks')).to_contain_text('Is it yours?')
+        self.lend(devices=[phone])
+        expect(area.locator('#ob-tv-state')).not_to_contain_text('Only sites')
+        # The phone of the profile "Home Wi-Fi" came through a card of its own, not through the code below.
+        area.get_by_role('button', name='Another way').click()
+        self.page.locator('#ob-phone-os-ios').click()
+        expect(area.locator('#ob-home-members')).to_be_visible()
+        expect(area.locator('#ob-home-members')).to_contain_text('iPhone')
+        self.lend()
+        expect(area.locator('#ob-home-list')).to_be_hidden()
 
     def test_telegram_opens_at_the_first_press_after_the_page_was_loaded_anew(self):
         from playwright.sync_api import expect

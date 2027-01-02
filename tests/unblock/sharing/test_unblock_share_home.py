@@ -93,6 +93,11 @@ class WifiTests(Case):
     async def open(self):
         self.assertEqual(200, (await self.get(self.proxy.port, '/' + self.proxy.token))[0])
 
+    async def test_the_page_learns_that_only_sites_pass(self):
+        for up, only in ((self.up, False), ((self.local.port, False), True), (None, False)):
+            self.up = up
+            self.assertIs(self.proxy.view()['sites_only'], only)
+
     async def test_the_first_phone_that_opens_the_code_is_the_only_one(self):
         port, tunnel = self.proxy.port, b'CONNECT example.org:443 HTTP/1.1\r\nHost: x\r\n\r\n'
         self.assertIn(b' 403 ', await self.say(port, tunnel))

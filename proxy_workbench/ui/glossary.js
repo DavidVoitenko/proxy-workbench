@@ -6,7 +6,7 @@
     ['#dnsbl-enabled', 'dnsbl', 'identity.dnsbl'],
     ['#result-anon', 'anonymity', 'col.anonymity'],
     ['[data-download="proxy.pac"]', 'pac', null],
-    ['#connect-route .connect-step-title', 'session', 'gateway.activeConns'],
+    ['#connect-route .connect-step-title', 'session', 'connect.route'],
   ];
   const dialog = document.createElement('dialog');
   const title = document.createElement('h2');
