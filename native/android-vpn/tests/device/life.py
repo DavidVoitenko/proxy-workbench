@@ -51,9 +51,11 @@ class Phone(Device):
 
     async def explain(self):
         """What Android has written about the app, for whoever reads a failed run."""
-        for command in (f"logcat -d -b events -v time | grep -E 'am_.*{APP}|force_stop|am_low_memory' | tail -25",
+        for command in (f"logcat -d -b events -v time | grep -E '(am|wm)_.*{APP}|am_low_memory|am_schedule_service' | tail -45",
                         f"logcat -d -b system,main,crash -v time | grep -E 'ActivityManager|ActivityTaskManager|AndroidRuntime|lowmemorykiller|TunnelService|libowned' "
-                        f"| grep -E '{APP}|FATAL|restart' | tail -25",
+                        f"| grep -v 'avc: ' | grep -E '{APP}|FATAL|restart' | tail -40",
+                        # Everything that the app and its core have written themselves.
+                        f"for p in $(pidof {APP}); do logcat -d -v time --pid=$p | tail -40; done",
                         f"dumpsys activity services {APP} | grep -E 'ServiceRecord|isForeground|startRequested|crashCount|restart|allowStart|lastActivity' | head -20",
                         "dumpsys activity exit-info " + APP + " | head -30"):
             try:

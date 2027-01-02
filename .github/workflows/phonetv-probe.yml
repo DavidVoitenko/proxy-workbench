@@ -14,6 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         image: ['android-36;google_apis;x86_64']
+        again: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -22,7 +23,7 @@ jobs:
         with:
           name: test-packages
           path: packages
-          run-id: 53244559816
+          run-id: 53246424973
           github-token: ${{ github.token }}
       - run: native/android-vpn/tests/device/emulator.sh "system-images;${{ matrix.image }}" pixel swangle_indirect
       - run: python3 -I -B native/android-vpn/tests/device/life.py packages/life emulator-5554
