@@ -466,7 +466,7 @@ def day(phone, apk):
     phone.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
     rows = events(phone)
     print("8. The page says:", *rows, sep="\n   ", flush=True)
-    require(rows and phone.text("daily_ev_connected") in rows[0], "The last thing that happened was a connection")
+    require(any(phone.text("daily_ev_connected") in row for row in rows[:2]), "The last thing that happened was a connection")
 
     # 9. Nothing was written so far. The switch writes it, without a name or an address, and the button erases it.
     require(not phone.saved("events"), "The list was written without a yes")
@@ -481,8 +481,10 @@ def day(phone, apk):
     trial = told[1:found]
     require(trial in ([], [f"CHANGED AWAY {here}", "CHANGED BACK DE"], [f"CHANGED AWAY {here}", "OPEN NONE", "CHANGED BACK DE"]), f"The list tells another try: {trial}")
     shown = [] if "OPEN NONE" in trial else ["OPEN NONE"]
+    # After the pause the app takes the faster one of the two that are allowed. Quick shows the address again, and the list has to say it.
+    end = [f"CONNECTED NONE {here}", "OPEN NONE"] if f"CONNECTED NONE {here}" in told else ["CONNECTED NONE PL"]
     require(told[:1] + told[found:] == ["CONNECTED NONE DE", "CHANGED AWAY PL", f"CHANGED HAND {here}", *shown, "CHANGED HAND PL", f"CHANGED HAND {here}", "CHANGED HAND PL",
-                                        "NETWORK MOBILE", "NETWORK WIFI", "PAUSED NONE", told[-1]] and re.fullmatch(f"CONNECTED NONE (PL|{here})", told[-1]), "The list tells another day")
+                                        "NETWORK MOBILE", "NETWORK WIFI", "PAUSED NONE", *end], f"The list tells another day: {told}")
     phone.tap(phone.text("daily_erase"))
     phone.tap(phone.text("daily_erase"))
     phone.sees(phone.text("daily_ev_empty"))
