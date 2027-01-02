@@ -27013,6 +27013,13 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
   text-align: start;
 }
 
+/* Before a connection as wide as the country above it. */
+@media (min-width: 761px) {
+  #page-unblock #ob-tile-country:not([hidden]) + #ob-purpose-bar {
+    max-width: 480px;
+  }
+}
+
 #ob-faster-bar[hidden],
 #page-unblock.ob-simple :is(#ob-purpose-bar, #ob-faster-bar),
 #ob-hero[data-guard-asks] :is(#ob-purpose-bar, #ob-faster-bar),
