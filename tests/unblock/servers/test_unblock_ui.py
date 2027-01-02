@@ -886,7 +886,7 @@ class Desktop(unittest.TestCase):
         self.stub.state['nodes'] = [node(1, last=passed(20)), node(2, last=passed(30))]
         self.open()
         area = self.section('handoff')
-        area.get_by_label('Windows').check()
+        area.get_by_label('Windows', exact=True).check()
         # There was no list to check the file with, so it was not fetched. Nobody has damaged it.
         self.stub.replies['handoff.download'] = dict(ok=False, code='unverified')
         area.locator('#ob-handoff-file').click()
@@ -911,7 +911,7 @@ class Desktop(unittest.TestCase):
         self.assertTrue(result.locator('img').evaluate('image => image.decode().then(() => image.naturalWidth > 0)'))
         result.get_by_role('button', name='Next').click()
         expect(result).to_contain_text('Code 2 of 3')
-        area.get_by_label('Windows').uncheck()
+        area.get_by_label('Windows', exact=True).uncheck()
         self.stub.public_network = True
         area.locator('#ob-handoff-wifi').click()
         again = area.locator('#ob-handoff-public-run')
@@ -938,7 +938,7 @@ class Desktop(unittest.TestCase):
         area.get_by_role('button', name='Check the file').click()
         save = area.get_by_role('button', name='Add the servers and save the files')
         expect(save).to_be_disabled()
-        area.get_by_label('Save them anyway').check()
+        area.locator('#ob-receive-result').get_by_label('Save them anyway').check()
         save.click()
         expect(area.locator('#ob-receive-message')).to_contain_text('Servers added: 2')
         # Neither the second password nor saving sends the file again.
@@ -2596,7 +2596,7 @@ class Desktop(unittest.TestCase):
                 self.page.locator('#ob-check-open').wait_for()
                 self.page.wait_for_timeout(500)
                 self.assertLessEqual(self.page.locator('#ob-home-ways').evaluate('item => item.getBoundingClientRect().bottom'), 900)
-                shown = self.page.evaluate("""() => [...document.querySelectorAll('#ob-hero button, #ob-home button, #ob-home a')].filter(item => item.checkVisibility()).map(item => item.id || item.dataset.obOpen)""")
+                shown = self.page.evaluate("""() => [...document.querySelectorAll('#ob-hero button, #ob-home button, #ob-home a')].filter(item => item.checkVisibility() && !item.closest('#ob-purpose-bar')).map(item => item.id || item.dataset.obOpen)""")
                 self.assertEqual(shown, ['ob-connect', 'ob-place', 'ob-scope-whole', 'ob-check-open', 'ob-sd-hero', 'ob-home-own', 'ob-home-conf', 'ob-home-ways'])
 
     def test_another_server_and_a_star(self):
