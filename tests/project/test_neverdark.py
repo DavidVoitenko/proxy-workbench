@@ -50,6 +50,14 @@ class Judgement(unittest.TestCase):
         self.assertEqual(parts.untrue(pages(O, O, O), claims(None, None, None))[0], 0)
         self.assertEqual(parts.untrue(pages(S, O), claims('connection', 'direct'))[0], 0)
 
+    def test_the_words_of_the_window(self):
+        view = dict(sites='direct', phase='stopped', code=None)
+        self.assertEqual(parts.said(dict(session=view)), ('direct', 'stopped', None))
+        # It says that the settings are still on their way back, and nothing about the way.
+        self.assertEqual(parts.said(dict(session=view, restoring=True))[:2], (None, 'restoring'))
+        self.assertEqual(parts.said(dict(session=view, recovery=True))[:2], (None, 'recovery'))
+        self.assertEqual(parts.said(None), (None, None, None))
+
     def test_every_part_is_found_among_the_processes(self):
         rows = {10: (1, '/usr/bin/python neverdark.py --program /tmp/data'),
                 11: (10, '/usr/bin/python -I -S /x/port_guard.py 7'), 12: (11, '/tmp/pwb-wg-a1/core -d /tmp/pwb-wg-a1/member-b -f -'),
@@ -59,9 +67,9 @@ class Judgement(unittest.TestCase):
                 16: (15, '/usr/bin/python -I -S -B -c from elevated_host import run /x 1 /tmp/channel 501 ab'),
                 17: (15, '/var/lib/proxy-workbench-device/core -d /var/lib/proxy-workbench-device/run-1 -f -'),
                 90: (1, '/tmp/pwb-wg-zz/core -d /tmp/pwb-wg-zz/member-c -f -')}
-        self.assertEqual(parts.sort_out(rows, 10), dict(core=17, watcher=13, administrator=15, second=16))
+        self.assertEqual(parts.sort_out(rows, 10), {'core': 17, 'port core': 12, 'watcher': 13, 'administrator': 15, 'second': 16})
         ordinary = {pid: row for pid, row in rows.items() if pid < 14 or pid > 20}
-        self.assertEqual(parts.sort_out(ordinary, 10), dict(core=12, watcher=13))
+        self.assertEqual(parts.sort_out(ordinary, 10), {'port core': 12, 'watcher': 13})
 
     def test_the_moments_have_names_of_their_own(self):
         for browser in (True, False):

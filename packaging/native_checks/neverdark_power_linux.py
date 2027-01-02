@@ -400,7 +400,7 @@ class Bench:
         while True:
             now = self.inside.do('machine')
             seen = {key: (self.before[key], now[key]) for key in now if now[key] != self.before[key]}
-            left = {name: pid for name, pid in self.inside.do('parts').items() if name != 'program'}
+            left = {name: pid for name, pid in self.inside.do('parts').items() if name not in ('program', 'port core')}
             if left:
                 seen['left'] = left
             if not seen or time.monotonic() > end:

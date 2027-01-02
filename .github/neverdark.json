@@ -1,1 +1,0 @@
-[{"os": "ubuntu-24.04", "way": "power", "only": "(connected|\\+0.8s)$"}]

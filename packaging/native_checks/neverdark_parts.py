@@ -154,7 +154,8 @@ def _tree(rows, root):
 
 
 def sort_out(rows, program):
-    """Which process is which part: the core, the one that stands by for the proxy settings, the administrator's two."""
+    """Which process is which part: the core of the local port or of the whole computer, the one that stands by for the proxy
+    settings, the administrator's two."""
     found, below = {}, _tree(rows, program) if program else set()
     for pid, (parent, line) in rows.items():
         if re.match(r'(?:/usr/bin/)?(?:sudo|pkexec)\b', line) or 'ps -axww' in line:
@@ -168,7 +169,7 @@ def sort_out(rows, program):
         elif 'system_proxy_watch' in line or '--system-proxy-watch' in line:
             found['watcher'] = pid
         elif re.search(r'pwb-wg-[^/\\]+[/\\]core', line) and 'port_guard' not in line and (pid in below or not program):
-            found.setdefault('core', pid)
+            found.setdefault('port core', pid)
     return found
 
 
@@ -357,6 +358,18 @@ def look(word, proxy=None, seconds=2.0, public=PUBLIC):
     return SERVER if word.encode() in found else OPEN if found else DARK
 
 
+def said(state):
+    """What the window says: where a browser goes now, the phase and the reason. While it says that the settings are still on
+    their way back, it says nothing else about the way.
+    """
+    if state is None:
+        return None, None, None
+    view = state['session']
+    if state.get('recovery') or state.get('restoring') and view['phase'] == 'stopped':
+        return None, 'restoring' if state.get('restoring') else 'recovery', view['code']
+    return view['sites'], view['phase'], view['code']
+
+
 class Watch:
     """Opens a page all the time and writes down who has answered, and next to it what the window says."""
 
@@ -390,8 +403,8 @@ class Watch:
 
     def _claims(self):
         while not self._stop.wait(self.every):
-            asked, view = time.monotonic(), self.program.view()
-            self.claims.append((asked, time.monotonic(), view and view['sites'], view and view['phase'], view and view['code']))
+            asked, state = time.monotonic(), self.program.state()
+            self.claims.append((asked, time.monotonic(), *said(state)))
 
     def now(self, count=3):
         """What the last pages have met, when all of them have met the same. Else None."""

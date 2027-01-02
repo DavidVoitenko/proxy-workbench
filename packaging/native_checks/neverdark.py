@@ -112,7 +112,8 @@ class Bench:
         """Every setting that has to come back."""
         seen = dict(proxy=parts.system_proxy())
         if sys.platform == 'darwin':
-            seen.update(saved=base.output('/usr/sbin/scutil', '--proxy'))
+            # A proxy that is off and one that is not there are the same for everybody.
+            seen.update(saved=re.sub(r'\n +HTTPS?Enable : 0', '', base.output('/usr/sbin/scutil', '--proxy')))
         elif sys.platform == 'linux':
             seen.update(saved=base.output('gsettings', 'list-recursively', 'org.gnome.system.proxy'))
         else:
@@ -184,7 +185,8 @@ class Bench:
         """Nothing of a connection runs, and every setting is what it was. Returns what is not, or None."""
         end, seen = time.monotonic() + 20, None
         while time.monotonic() < end:
-            left = {name: pid for name, pid in self.program.parts().items() if name != 'program'}
+            # One core of the local port is always kept ready for the next press.
+            left = {name: pid for name, pid in self.program.parts().items() if name not in ('program', 'port core')}
             now = self.machine()
             seen = {key: (self.before[key], now[key]) for key in now if now[key] != self.before[key]}
             if left:
@@ -216,6 +218,8 @@ def play(bench, case):
             bench.press(case.act)
             time.sleep(case.after)
         there = program.parts()
+        if bench.browser and 'port core' in there:
+            there['core'] = there.pop('port core')
         victims = [there[name] for name in case.victims if name in there]
         row['missing'] = [name for name in case.victims if name not in there and not name.startswith('server')]
         hit = time.monotonic()
@@ -334,6 +338,10 @@ def run(browser, only, archive=None):
                     rows.append(dict(case=case.name, faults=[f'{exc.code} {exc.detail}'[:3000]], log=bench.told()))
                     bench._sweep()
                 print(('ok     ' if not rows[-1]['faults'] else 'FAULT  ') + json.dumps(rows[-1]), file=sys.stderr, flush=True)
+            # The very end: the application has closed like every day, and there is nothing left of it at all.
+            bench.program.quit()
+            wait(lambda: not bench.program.parts(), 'processes_left', 20)
+            require(not (left := bench.restored()), 'left_at_the_end', str(left))
         finally:
             with suppress(OSError):
                 print(bench.program.tail(6000), file=sys.stderr, flush=True)

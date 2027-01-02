@@ -6,7 +6,7 @@ name: Nobody stays without internet
 on:
   push:
     branches: [new48/neverdark]
-    paths: [.github/workflows/neverdark.yml, .github/neverdark.json]
+    paths: [.github/workflows/neverdark.yml]
   workflow_dispatch:
 
 permissions:
@@ -23,27 +23,19 @@ env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
-  plan:
-    runs-on: ubuntu-latest
-    outputs:
-      rows: ${{ steps.read.outputs.rows }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - id: read
-        run: echo "rows=$(jq -c . .github/neverdark.json)" >> "$GITHUB_OUTPUT"
-
   moments:
     name: ${{ matrix.way }} ${{ matrix.only }} / ${{ matrix.os }}
-    needs: plan
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     strategy:
       fail-fast: false
       max-parallel: 4
       matrix:
-        include: ${{ fromJson(needs.plan.outputs.rows) }}
+        include:
+          - {os: ubuntu-24.04, way: browser computer, only: '^(connected|asleep)'}
+          - {os: windows-2025, way: browser computer, only: '^(connected|asleep)'}
+          - {os: macos-15, way: browser computer, only: '^(connected|asleep)'}
+          - {os: ubuntu-24.04, way: power, only: '(connected|[+]0.8s)$'}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -57,7 +49,11 @@ jobs:
         if: runner.os == 'Linux' && matrix.way != 'power'
         run: |
           sudo apt-get update --quiet
-          sudo apt-get install --yes --no-install-recommends dbus gsettings-desktop-schemas dconf-gsettings-backend dconf-service libglib2.0-bin
+          sudo apt-get install --yes --no-install-recommends dbus-user-session gsettings-desktop-schemas dconf-gsettings-backend dconf-service libglib2.0-bin
+          sudo loginctl enable-linger "$USER"
+          for _ in $(seq 50); do test -S "/run/user/$(id -u)/bus" && break; sleep .2; done
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus" >> "$GITHUB_ENV"
       - name: A virtual computer
         if: matrix.way == 'power'
         run: |
@@ -79,4 +75,8 @@ jobs:
           ONLY: ${{ matrix.only }}
           XDG_CURRENT_DESKTOP: GNOME
         run: |
-          ${{ runner.os == 'Linux' && 'dbus-run-session --' || '' }} python -B packaging/native_checks/neverdark.py ${{ matrix.way }} --only "$ONLY"
+          status=0
+          for way in ${{ matrix.way }}; do
+            python -B packaging/native_checks/neverdark.py "$way" --only "$ONLY" || status=1
+          done
+          exit "$status"
