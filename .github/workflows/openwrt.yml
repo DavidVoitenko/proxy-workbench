@@ -5,7 +5,7 @@ on:
     paths:
       - 'packaging/openwrt/luci-app-proxy-workbench/**'
       - 'tests/project/test_openwrt_package.py'
-      - 'tests/support/openwrt_*.py'
+      - 'tests/support/openwrt_*'
       - '.github/workflows/openwrt.yml'
   push:
     branches:
@@ -13,7 +13,7 @@ on:
     paths:
       - 'packaging/openwrt/luci-app-proxy-workbench/**'
       - 'tests/project/test_openwrt_package.py'
-      - 'tests/support/openwrt_*.py'
+      - 'tests/support/openwrt_*'
       - '.github/workflows/openwrt.yml'
   workflow_dispatch:
     inputs:
@@ -27,7 +27,6 @@ permissions:
 
 env:
   RELEASE_TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
-  OPENWRT_MIRROR: 'https://downloads.openwrt.org/releases'
 
 jobs:
   lint-and-unit:
@@ -94,12 +93,9 @@ jobs:
       - name: Download and verify OpenWrt SDK
         run: |
           set -eu
-          BASE="${OPENWRT_MIRROR}/${OPENWRT_VERSION}/targets/x86/64"
           mkdir -p "$RUNNER_TEMP/openwrt"
           cd "$RUNNER_TEMP/openwrt"
-          curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --retry-all-errors --max-time 120 -o sha256sums "${BASE}/sha256sums"
-          curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --retry-all-errors --max-time 400 -o "${OPENWRT_SDK_NAME}.tar.zst" "${BASE}/${OPENWRT_SDK_NAME}.tar.zst"
-          grep " \*${OPENWRT_SDK_NAME}.tar.zst$" sha256sums | sha256sum -c -
+          "$GITHUB_WORKSPACE/tests/support/openwrt_fetch.sh" "$OPENWRT_VERSION" "${OPENWRT_SDK_NAME}.tar.zst"
           tar --zstd -xf "${OPENWRT_SDK_NAME}.tar.zst"
       - name: Build luci-app-proxy-workbench
         run: |
@@ -175,13 +171,9 @@ jobs:
       - name: Install dependencies and sing-box from the signed OpenWrt feeds
         run: |
           set -eu
-          BASE="${OPENWRT_MIRROR}/${OPENWRT_VERSION}/targets/x86/64"
-          ROOTFS="openwrt-${OPENWRT_VERSION}-x86-64-rootfs.tar.gz"
           mkdir "$RUNNER_TEMP/rootfs"
           cd "$RUNNER_TEMP/rootfs"
-          curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --retry-all-errors --max-time 120 -o ../sha256sums "${BASE}/sha256sums"
-          curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --retry-all-errors --max-time 180 --max-filesize 33554432 -o "$ROOTFS" "${BASE}/${ROOTFS}"
-          grep " \*${ROOTFS}$" ../sha256sums | sha256sum -c -
+          "$GITHUB_WORKSPACE/tests/support/openwrt_fetch.sh" "$OPENWRT_VERSION" "openwrt-${OPENWRT_VERSION}-x86-64-rootfs.tar.gz"
           case "$OPENWRT_VERSION" in
             24.*) install='grep -qx "option check_signature" /etc/opkg.conf &&
                     grep -q "releases/$OPENWRT_VERSION/packages/x86_64/packages" /etc/opkg/distfeeds.conf &&
@@ -271,8 +263,7 @@ jobs:
           sudo apt-get install -y -qq qemu-system-x86 gawk zstd unzip file rsync libncurses-dev > /dev/null
           NAME="openwrt-imagebuilder-${OPENWRT_VERSION}-x86-64.Linux-x86_64"
           cd "$RUNNER_TEMP"
-          curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --retry-all-errors --max-time 400 -o "$NAME.tar.zst" "${OPENWRT_MIRROR}/${OPENWRT_VERSION}/targets/x86/64/$NAME.tar.zst"
-          grep " \*$NAME.tar.zst$" sha256sums | sha256sum -c -
+          "$GITHUB_WORKSPACE/tests/support/openwrt_fetch.sh" "$OPENWRT_VERSION" "$NAME.tar.zst"
           tar --zstd -xf "$NAME.tar.zst"
           sudo ssh-keygen -q -t ed25519 -N '' -f /root/.ssh/router-of-the-test
           sudo cat /root/.ssh/router-of-the-test.pub > key.pub
