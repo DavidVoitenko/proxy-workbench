@@ -233,6 +233,8 @@ If the [first launch after an update](../development/update-preflight.md#first-l
 
 [The same with every step explained](../start/connect.md) · [Not sure where to begin?](../start/choose.md)
 
+You have closed the program, and the tab is still there? It says so and [comes back by itself](everyday-help.md#closed) when you open Proxy Workbench again. You do not remember what you have switched? Open **All ways and settings → [What you have changed](everyday-help.md#changed)** and go back to the usual settings.
+
 In Internet, choose **Simple view** for one large button and safety messages. **Full view** brings the other controls back.
 
 The app tries the ways in this order: your own servers, public servers if you allowed them, a way without a server, Cloudflare WARP if you accepted its terms, checked free proxies, the saved reserve and Tor. It connects only through one that opens your sites. When a way stops working, it moves to the next one.

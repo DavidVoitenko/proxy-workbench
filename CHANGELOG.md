@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Подсказки, когда непонятно, что делать](docs/program/everyday-help.ru.md).** Если закрыть программу, вкладка скажет об этом и вернётся сама, когда вы снова её откроете, а закладка покажет понятную страницу вместо ошибки браузера. Раздел **Что вы меняли** собирает всё, что отличается от обычных настроек, и возвращает их по одной или вместе, а защиту не трогает. После отключения видно, сколько вы были в сети через VPN. Если сервер не нашёлся, программа скажет, работают ли сами серверы.
+- **[Help for the moments when you wonder what to do](docs/program/everyday-help.md).** If you close the program, its tab says so and comes back by itself when you open it again, and a bookmark shows a clear page instead of a browser error. **What you have changed** lists everything that differs from the usual settings and takes it back one by one or together, and leaves the protection alone. After a disconnection you see how long you were on the VPN. If no server was found, the program says whether the servers themselves work.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**
