@@ -23,6 +23,8 @@ sys.path.insert(0, str(ROOT / 'native/android-vpn/tests/device'))
 import remote                                                       # noqa: E402
 
 APP, PORT = 'org.proxyworkbench.vpn', 8077
+CLOSED = (('-t', 'nat', '{}', 'OUTPUT', '-p', 'tcp', '--dport', '80', '-j', 'DNAT', '--to-destination', f'10.0.2.2:{PORT}'),
+          ('{}', 'OUTPUT', '-p', 'tcp', '--dport', '443', '-j', 'REJECT'))
 DOOR = '198.51.100.7'               # Nobody has this address. A name would need a names service of the hotel too.
 TEXT = dict(en=('Harbor Hotel', 'Guest Wi-Fi', 'Room number', 'Sign in'), ru=('Отель «Гавань»', 'Wi-Fi для гостей', 'Номер комнаты', 'Войти'))
 PAGE = '''<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{0}</title><style>
@@ -33,7 +35,7 @@ button{{border:0;color:#fff;background:#1d5c7a;font-weight:600}}</style><h1>{0}<
 
 
 class Hotel(BaseHTTPRequestHandler):
-    signed, lang, pages = False, 'en', []
+    signed, lang, pages, device = False, 'en', [], None
 
     def do_GET(self):
         type(self).pages.append(self.path)
@@ -51,6 +53,7 @@ class Hotel(BaseHTTPRequestHandler):
     def do_POST(self):
         self.rfile.read(int(self.headers.get('Content-Length') or 0))
         type(self).signed = True
+        door(self.device, '-D')                 # Before the answer: Android looks as soon as this page is there.
         self.say('<!doctype html><meta name="viewport" content="width=device-width">OK')
 
     def say(self, text):
@@ -63,6 +66,12 @@ class Hotel(BaseHTTPRequestHandler):
 
     def log_message(self, *_):
         pass
+
+
+def door(device, change):
+    """Close the way into the internet for this phone (-I) or open it (-D)."""
+    for rule in CLOSED:
+        device.shell('iptables', *(part.format(change) for part in rule))
 
 
 def until(ready, what, seconds=60):
@@ -92,6 +101,7 @@ def tap(device, *wanted, seconds=40):
 
 def stay(device, lang):
     Hotel.signed, Hotel.lang = False, lang
+    door(device, '-I')
     words = remote.words('values' if lang == 'en' else 'values-ru')
     device.shell('cmd', 'locale', 'set-app-locales', APP, '--locales', lang)
     device.shell('am', 'force-stop', APP)
@@ -121,6 +131,7 @@ def stay(device, lang):
     tap(device, TEXT[lang][3])
     until(lambda: not device.visible([words['sign_in_past']]), 'the page does not close after the sign-in', 90)
     device.shot(f'{lang} after')
+    print('the hotel was asked for', sorted(set(Hotel.pages)), flush=True)
     print(f'{lang}: the self-check leads to the page of the hotel, and it closes by itself after the sign-in', flush=True)
 
 
@@ -134,8 +145,9 @@ def main():
     subprocess.run(['adb', '-s', serial, 'wait-for-device'], timeout=60, check=True)
     server = ThreadingHTTPServer(('127.0.0.1', PORT), Hotel)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    device.shell('iptables', '-t', 'nat', '-I', 'OUTPUT', '-p', 'tcp', '--dport', '80', '-j', 'DNAT', '--to-destination', f'10.0.2.2:{PORT}')
-    device.shell('iptables', '-I', 'OUTPUT', '-p', 'tcp', '--dport', '443', '-j', 'REJECT')
+    Hotel.device = device
+    # The app keeps its pages out of pictures. This emulator is thrown away afterwards and holds nobody's keys.
+    device.shell('settings', 'put', 'secure', 'disable_secure_windows', '1')
     device.adb('install', '-r', apk)
     device.shell('pm', 'grant', APP, 'android.permission.POST_NOTIFICATIONS', check=False)
     for lang in ('ru', 'en'):
