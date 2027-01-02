@@ -309,6 +309,18 @@ class Window(unittest.TestCase):
         self.assertNotIn('jNQXAC9IVRw', panel.inner_text())
         self.done()
 
+    def test_a_site_with_a_server_of_its_own_is_not_compared_again_and_again(self):
+        self.stub.state['pins']['items'] = [dict(site='shop.example', server='n2', name='Beta', state='active')]
+        panel = self.open()
+        for status, text in ((200, 'answers through the server'), (0, 'does not open through the server')):
+            self.slow = dict(code='unknown', status=status, site_ms=200, reference_ms=90)
+            panel.locator('#ob-sd-host').fill('www.shop.example')
+            panel.locator('#ob-sd-why-run').click()
+            self.see('answer-title', 'a server of its own')
+            self.see('answer-text', text)
+            self.assertNotIn('primary', panel.locator('#ob-sd-retry').get_attribute('class'))
+        self.done()
+
     def test_a_refusal_of_the_service_is_said_in_words(self):
         panel = self.open()
         for code, text in (('shield_on', 'The chosen protection'), ('invalid_selection', 'You have chosen the server yourself'),

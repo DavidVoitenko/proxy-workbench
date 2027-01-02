@@ -116,6 +116,25 @@ class Core(fake.SessionCase):
         self.assertEqual(session.loaded.first_vpn, ('b.example',))
         self.assertEqual(session.open_pages(), {'b.example': True})
 
+    def test_a_change_is_not_taken_back_by_the_supervisor_that_looks_meanwhile(self):
+        """It compares the options of the session with those of the core. In the middle of a change the two differ."""
+        self.health(one=1)
+        session = self.session(profile=profile)
+        session.start([fake.node('one')], profile.Options(test_url=fake.URL, first_login=LOGIN, first_direct=('shop.example',)))
+        confirm, looked = session._confirm, []
+
+        def slow(core, options):
+            if not looked:                      # The core has the new document, and the session still has the old options.
+                looked.append(threading.Thread(target=session._obey, args=(core,), daemon=True))
+                looked[0].start()
+                time.sleep(.3)
+            return confirm(core, options)
+        with mock.patch.object(session, '_confirm', slow):
+            session.change(first_direct=())
+            looked[0].join(20)
+            self.assertFalse(looked[0].is_alive())
+        self.assertEqual((session.loaded.first_direct, session.options.first_direct), ((), ()))
+
     def test_a_promise_to_hide_the_address_takes_all_of_it_out_of_the_core(self):
         self.health(one=1)
         session, rule = self.session(profile=profile), mock.Mock(**{

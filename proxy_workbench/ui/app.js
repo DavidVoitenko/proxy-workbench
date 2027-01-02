@@ -12369,6 +12369,9 @@ const messages = {
     'workspace.siteDoctor.cause.ok.text': "{site} is fine now. If its page does not open, reload it in the browser.",
     'workspace.siteDoctor.cause.unknown.title': "The reason is not clear",
     'workspace.siteDoctor.cause.unknown.text': "The check gave no clear answer. Repeat it in a minute or try another server.",
+    'workspace.siteDoctor.cause.own.title': "This site has a server of its own",
+    'workspace.siteDoctor.cause.own.opens': "{site} answers through the server or the country that you have chosen for it. It cannot be compared with the reference address, which takes the general way.",
+    'workspace.siteDoctor.cause.own.closed': "{site} does not open through the server or the country that you have chosen for it. Choose another one or remove the choice.",
     'workspace.siteDoctor.fact.site': "Site:",
     'workspace.siteDoctor.fact.reference': "Reference address:",
     'workspace.siteDoctor.fact.status': "Code of the answer:",
@@ -24761,6 +24764,9 @@ const messages = {
     'workspace.siteDoctor.cause.ok.text': "{site} сейчас в порядке. Если страница не открывается, обновите её в браузере.",
     'workspace.siteDoctor.cause.unknown.title': "Причина не ясна",
     'workspace.siteDoctor.cause.unknown.text': "Проверка не дала ясного ответа. Повторите через минуту или попробуйте другой сервер.",
+    'workspace.siteDoctor.cause.own.title': "У этого сайта свой сервер",
+    'workspace.siteDoctor.cause.own.opens': "{site} отвечает через сервер или страну, которые вы для него выбрали. Сравнить его с контрольным адресом нельзя: тот идёт общим путём.",
+    'workspace.siteDoctor.cause.own.closed': "{site} не открывается через сервер или страну, которые вы для него выбрали. Выберите другой сервер или снимите этот выбор.",
     'workspace.siteDoctor.fact.site': "Сайт:",
     'workspace.siteDoctor.fact.reference': "Контрольный адрес:",
     'workspace.siteDoctor.fact.status': "Код ответа:",
@@ -30491,10 +30497,13 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
   }
   const nameOf = id => id ? quoted((session().current?.id === id ? session().current : list(nodes()).find(item => item?.id === id))?.name || id) : '';
 
+  /** Whether the person has given this site a server or a country of its own. */
+  const ruled = site => Boolean(site) && [...list(state()?.pins?.items).map(item => item.site), ...Object.keys(options().site_countries || {})]
+    .some(name => site === name || site.endsWith('.' + name));
+
   function reason(error, site) {
     if (error?.code === 'shield_on') {
-      const mine = [...list(state()?.pins?.items).map(item => item.site), ...Object.keys(options().site_countries || {})];
-      if (site && mine.some(name => site === name || site.endsWith('.' + name))) return say('error.ruled', {site});
+      if (ruled(site)) return say('error.ruled', {site});
       return say(['without', 'rules'].includes(way()) ? 'error.allSites' : 'error.rules');
     }
     if (error?.code === 'invalid_selection') return say('error.manual');
@@ -30657,6 +30666,8 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
 
   /** The sentence for the answer of `sites.slow`, and whether another server can help. */
   function verdict({code, status, site_ms: spent, reference_ms: control, site}) {
+    // The reference address takes the general way then, so the two cannot be compared, however often it is repeated.
+    if (code === 'unknown' && ruled(site)) return [say('cause.own.title'), say('cause.own.' + (status && status < 400 ? 'opens' : 'closed'), {site}), false];
     if (code !== 'site') {
       const known = ['server', 'network', 'ok'].includes(code) ? code : 'unknown';
       return [say(`cause.${known}.title`), say(`cause.${known}.text`, {site}), ['server', 'unknown'].includes(known)];

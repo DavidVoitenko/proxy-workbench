@@ -1373,10 +1373,13 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                 if core is self._core and not self._stop.is_set():
                     self._wall(options)
             return True
-        if self.strict(options) != self._loaded or self._captured() and self.closes != self._locked:
+        def differs():
+            return self.strict(self._options) != self._loaded or self._captured() and self.closes != self._locked
+        if differs():
             with self._op:                      # Also for the process of the administrator, which holds a lock of its own.
-                if core is self._core and not self._stop.is_set():
-                    self._apply(self._pool, self._live, options)
+                # In the middle of a change the two differ for a moment. Its old options must not come back after it.
+                if core is self._core and not self._stop.is_set() and differs():
+                    self._apply(self._pool, self._live, self._options)
             self._sweep_now = True
             return True
         if self._state == 'on' and self._named:

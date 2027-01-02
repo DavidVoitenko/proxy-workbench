@@ -84,7 +84,7 @@ def check(program):
         run('add', text=first)
         log = (folder / 'up.log').open('wb')
         stack.callback(log.close)
-        up = subprocess.Popen(run.start('up', '--no-system-proxy'), stdin=subprocess.DEVNULL, stdout=log, stderr=log, env=run.env, cwd=home)
+        up = subprocess.Popen(run.start('up', '--no-system-proxy', '--strategy', 'fallback'), stdin=subprocess.DEVNULL, stdout=log, stderr=log, env=run.env, cwd=home)
 
         def stop():
             if up.poll() is None:
@@ -102,23 +102,23 @@ def check(program):
         require(said['code'] == 'site' and said['status'] == 0, f'A refused site is called {said["code"]}')
         kept = run('retry', SITE, codes=(1,))
         require(not kept['changed'] and kept['current'] == one['id'], 'Without another server something has changed')
-        # With a second server one command finds it, and the site opens.
+        # With a second server one command finds it, and the site opens. In the order of the list the first one would stay.
         run('add', text=second)
-        nodes = {row['name']: row['id'] for row in run('status')['nodes']}
-        moved = run('retry', SITE, codes=(0, 1))
-        now = run.until(current, 'the connection after the change')
-        require(now['id'] == nodes['Second'] and (moved['changed'] or moved['before'] is None), 'The site did not get the server that opens it')
+        require(run.until(current, 'the connection with two servers')['id'] == one['id'], 'The server has changed by itself')
+        moved = run('retry', SITE)
+        two = run.until(current, 'the connection after the change')
+        require(moved['changed'] and moved['current'] == two['id'] != one['id'] and two['name'] == 'Second', 'The site did not get another server')
         opened = run('check', SITE)
         require(opened['through'] and opened['checks'][0]['ok'], 'The site does not open through the second server')
         said = run('slow', SITE)
         require(said['status'] == 200 and 0 < said['bytes'] <= 512 * 1024, f'The sample was {said}')
         require(run('media', f'https://{SITE}/', codes=(0,))['checks'][0]['ok'], 'The page of a catalogue does not open')
         # A pin sends only this site through the chosen server.
-        pins = run('pin', SITE, '--server', nodes['First'])
-        require([(row['site'], row['server']) for row in pins['items']] == [(SITE, nodes['First'])], f'The pin is {pins}')
+        pins = run('pin', SITE, '--server', one['id'])
+        require([(row['site'], row['server']) for row in pins['items']] == [(SITE, one['id'])], f'The pin is {pins}')
         run.until(lambda: not run('check', SITE, codes=(0, 1))['checks'][0]['ok'], 'the pinned site goes through the first server')
         require(run('check', CHECKED)['checks'][0]['ok'], 'Another site is hit by the pin')
-        run('pin', SITE, '--answer', 'switch', '--server', nodes['Second'])
+        run('pin', SITE, '--answer', 'switch', '--server', two['id'])
         run.until(lambda: run('check', SITE, codes=(0, 1))['checks'][0]['ok'], 'the pinned site goes through the second server')
         require(run('pin', '--unpin', '--all')['items'] == [], 'A pin has stayed')
         calls = run('calls', 'telegram')

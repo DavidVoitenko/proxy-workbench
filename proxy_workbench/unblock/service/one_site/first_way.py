@@ -76,20 +76,23 @@ def usual_way(mode):
     return 'direct' if mode == 'blocked' else 'vpn'
 
 
-#: Endings under which anybody gets a name of his own: `a.github.io` and `b.github.io` are two sites.
-HOSTING = frozenset('''
-altervista.org appspot.com azureedge.net azurefd.net azurewebsites.net b-cdn.net bitbucket.io blogspot.com carrd.co cloudfront.net
-codesandbox.io csb.app ddns.net deno.dev duckdns.org dynv6.net eu.org firebaseapp.com fly.dev framer.app framer.website gitbook.io
-github.io githubusercontent.com gitlab.io glitch.me googleusercontent.com hatenablog.com herokuapp.com hf.space hopto.org itch.io
-livejournal.com loca.lt lovable.app medium.com mooo.com myshopify.com narod.ru neocities.org netlify.app ngrok-free.app ngrok.app
-ngrok.io no-ip.org notion.site ondigitalocean.app onrender.com pages.dev pythonanywhere.com r2.dev railway.app readthedocs.io repl.co
-replit.app replit.dev streamlit.app substack.com surge.sh sytes.net tilda.ws trycloudflare.com tumblr.com ucoz.ru up.railway.app
-vercel.app web.app webflow.io weebly.com wixsite.com wordpress.com workers.dev zapto.org zendesk.com
-'''.split())
+#: Endings under which anybody gets a name of his own: `a.github.io` and `b.github.io` are two sites. Nobody contacts these
+#: names, they only say where a site begins. So they are not written like addresses: the last part, then what stands before it.
+HOSTING = frozenset(f'{name}.{end}' for end, names in dict(
+    app='csb framer lovable netlify ngrok ngrok-free ondigitalocean railway replit streamlit up.railway vercel web',
+    co='carrd repl',
+    com='appspot blogspot firebaseapp githubusercontent googleusercontent hatenablog herokuapp livejournal medium mooo myshopify '
+        'onrender pythonanywhere substack trycloudflare tumblr weebly wixsite wordpress zendesk',
+    dev='deno fly pages r2 replit workers',
+    io='bitbucket codesandbox gitbook github gitlab itch ngrok readthedocs webflow',
+    lt='loca', me='glitch',
+    net='azureedge azurefd azurewebsites b-cdn cloudfront ddns dynv6 sytes',
+    org='altervista duckdns eu hopto neocities no-ip zapto',
+    ru='narod ucoz', sh='surge', site='notion', space='hf', website='framer', ws='tilda').items() for name in names.split())
 #: The same with parts of their own between the name and the ending, like a region. There each name is a site for itself.
-STORES = frozenset('''
-amazonaws.com backblazeb2.com core.windows.net digitaloceanspaces.com fastly.net run.app storage.googleapis.com wasabisys.com
-'''.split())
+STORES = frozenset(f'{name}.{end}' for end, names in dict(
+    app='run', com='amazonaws backblazeb2 digitaloceanspaces storage.googleapis wasabisys', net='core.windows fastly').items()
+    for name in names.split())
 #: What countries put before their own ending: `shop.co.uk` is a site, and `co.uk` is none.
 REGISTRY = frozenset('''
 ac ad adv art asn assn biz blog co com ed edu eng firm gc gen go gob gouv gov gr gub id idv in ind inf info int law lg ltd me med
