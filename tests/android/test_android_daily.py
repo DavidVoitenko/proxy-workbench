@@ -132,6 +132,9 @@ class PreviousServer(unittest.TestCase):
             self.assertIn(rule, fits)
         self.assertIn('last = pressed && former != null && returning == null ?', run)     # never after a change by itself
 
+    def test_its_arrow_turns_with_the_language(self):
+        self.assertIn('icon.setAutoMirrored(iconName.equals("back"));', read('screens/HomeScreen.java'))
+
     def test_the_notification_asks_for_the_lock_of_the_phone(self):
         service = read('TunnelService.java')
         self.assertIn('if (!quiet && AutoRun.previousLeft(this) > 0) builder.addAction(action(this, "daily_back", BACK));', service)

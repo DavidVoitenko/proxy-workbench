@@ -566,6 +566,7 @@ public final class HomeScreen extends Screen {
         row.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
         android.graphics.drawable.Drawable icon = ui.line(iconName);
         icon.setTint(ui.ink());
+        icon.setAutoMirrored(iconName.equals("back")); // back is to the right where a line begins there
         ImageView view = new ImageView(app);
         view.setImageDrawable(icon);
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
