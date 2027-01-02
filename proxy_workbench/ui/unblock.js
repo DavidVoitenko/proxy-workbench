@@ -229,14 +229,15 @@
   const errorKey = error => (precise.has(error.reason) && errorKeys.get(error.reason)) || errorKeys.get(error.code) || 'err.generic';
   const findings = new Set(('ok dns_poisoned ip_blocked sni_blocked throttled tls_intercepted block_page quic_blocked ' +
     'whitelist_only site_refused site_rate_limited offline unknown').split(' '));
-  const phases = new Set(['stopped', 'starting', 'checking', 'connected', 'reconnecting', 'blocked']);
+  const phases = new Set(['stopped', 'starting', 'checking', 'connected', 'reconnecting', 'blocked', 'paused']);
   const eventKeys = new Map(Object.entries({
     connected: 'connected started', stopped: 'stopped disconnected', switched: 'switched selected',
     failed: 'node_failed node_rejected', network: 'network_changed online woke', restarted: 'core_restarted reloaded port_changed',
     restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low', searching: 'looking_for_another_way',
     recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open',
     serverForged: 'server_forged', ownForges: 'own_server_forges', ownSilent: 'own_silent', wayIn: 'way_in_open', onlyBrowser: 'only_browser', pastStopped: 'past_stopped',
-    networkOn: 'network_turned_on', networkOff: 'network_turned_off', networkStrange: 'network_strange'
+    networkOn: 'network_turned_on', networkOff: 'network_turned_off', networkStrange: 'network_strange',
+    paused: 'paused', pauseOver: 'pause_over', turnedOff: 'turned_off'
   }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
 
@@ -3993,6 +3994,10 @@
   const networkWants = () => session().reason === 'clock_wrong' ? 'home.clock' : auto().code === 'nothing_worked' && {sign_in_first: session().sites === 'closed' ? 'home.signInClosed' : 'home.signIn', names_only: 'home.namesOnly'}[session().reason] || '';
   // What somebody has measured or found out. An older service tells nothing, and then nothing is said.
   const truth = () => view?.truth || {};
+  /** A pause of the VPN: sites go directly until its end, and then the same server takes over. */
+  const paused = () => session().phase === 'paused';
+  const clockTime = stamp => new Date(stamp * 1000).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'});
+  const pauseEnd = () => ({time: clockTime(view?.pause?.until || Date.now() / 1000)});
   const clockNow = () => ({now: new Intl.DateTimeFormat(lang, {dateStyle: 'long', timeStyle: 'short'}).format(new Date())});
   const openClock = () => act('clock.open').catch(error => report('main', error));
   /** Nothing opens on purpose: the address has to stay hidden, and there is no server. */
@@ -4041,7 +4046,8 @@
     const news = notices.get('main'), bad = !on && !reconnecting && (news?.tone === 'bad' || (auto().code && auto().code !== 'cancelled'));
     // Without an answer of the application itself nothing here can help. Its message has the button that asks it again.
     const gone = failed && news?.state === true;
-    const problem = failed || offline || phase === 'blocked' || view?.recovery || view?.dns_recovery || bad;
+    const resting = phase === 'paused' && !failed;
+    const problem = !resting && (failed || offline || phase === 'blocked' || view?.recovery || view?.dns_recovery || bad);
     const searching = !failed && !reconnecting && !offline && (busy || view?.restoring === true && !view.recovery || ['starting', 'checking'].includes(phase) || (auto().running && !on));
     lensMode = searching ? 'searching' : reconnecting ? 'reconnecting' : problem ? 'trouble' : on ? 'connected' : 'off';
     if (el('hero').dataset.lens !== lensMode) el('hero').dataset.lens = lensMode;
@@ -4055,13 +4061,13 @@
     el('scene-aurora').dataset.on = on ? 'yes' : '';
     show('picture', 'trouble', pictured);
     el('connect').inert = pictured;
-    const headline = offline && !on ? label('home.offline') : globalThis.pwbGuardAsks?.(view) ? globalThis.pwbGuardAsks(view) : reconnecting ? label('home.reconnecting') :
+    const headline = resting ? label('pause.until', pauseEnd()) : offline && !on ? label('home.offline') : globalThis.pwbGuardAsks?.(view) ? globalThis.pwbGuardAsks(view) : reconnecting ? label('home.reconnecting') :
       searching ? label('home.moment') :
       on ? label(title === 'connected' ? 'home.on' : 'phase.' + title) : problem ? label(sealed() ? 'home.sealed' : 'home.trouble') : label('home.hello');
     stateText.set(headline);
     el('headline').classList.toggle('ob-long', headline.length > 20);
     write(el('pill-text'), label(searching ? 'home.search' : on ? 'home.pillOn' : reconnecting ? 'home.pillWeak' : 'home.pillOff'));
-    el('pill').hidden = on || pictured || searching;
+    el('pill').hidden = on || pictured || searching || resting;
     write(el('summary'), full || label('phase.' + title));
     const message = el('main-message').querySelector('p')?.textContent;
     const available = !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
@@ -4074,7 +4080,8 @@
     let text = '';
     // The address has to stay hidden, and the settings of the computer are not ours: that is the news now.
     const exposed = truth().sealed === true && phase === 'blocked' && session().sites === 'direct' && Boolean(nowText);
-    if (offline && !on) text = label('home.offlineHint');
+    if (resting) text = label('pause.note', pauseEnd());
+    else if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
     else if (problem && !searching && shield.note && !networkWants()) text = shield.note;
     else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants(), clockNow()) : sealed() ? sealedText() : exposed ? nowText : strangersOff() ? label('home.strangersOff') : wantedCountry() ? [label('home.troubleCountry', {country: countryName(wantedCountry())}), looked && looked.known > looked.left && label('countries.tried', {done: amount(looked.known - looked.left), known: amount(looked.known)})].filter(Boolean).join(' ') : label('home.troubleWhy') : networkWants() ? message ? '' : label(networkWants(), clockNow()) :
@@ -4171,15 +4178,15 @@
       }
     }
     // The button carries its own word, and the size of a download that it would start.
-    const download = !on && !busy && !searching ? downloadSize() : '';
-    write(el('connect-word'), label(searching ? 'home.search' : on || reconnecting || running() ? 'disconnect' : 'connect'));
+    const download = !on && !busy && !searching && !resting ? downloadSize() : '';
+    write(el('connect-word'), label(searching ? 'home.search' : resting ? 'pause.now' : on || reconnecting || running() ? 'disconnect' : 'connect'));
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     el('connect').disabled = !running() && !busy && appsMissing();
     el('again').hidden = !pictured || gone || shield.stuck;      // From inside a closed connection of the whole computer nothing can be found.
     const clock = pictured && networkWants() === 'home.clock';
     el('again').dataset.clock = clock ? 'yes' : '';
-    el('open-anyway').hidden = !pictured || !running() || unrestored;
+    el('open-anyway').hidden = !resting && (!pictured || !running() || unrestored);
     write(el('open-anyway'), label(session().sites === 'closed' ? 'home.openAnyway' : 'disconnect'));
     write(el('again'), clock ? label('home.clockOpen') : unrestored ? label('recoverRun') : guard?.level() === 'sealed' && auto().code === 'terms_required' ? label('seal.openWarp') : strangersOff() ? label('home.allowFree') : label(looked?.more && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
@@ -4288,14 +4295,15 @@
     el('autostart-hint').hidden = !showAuto || !el('autostart').checked;
     write(el('autostart-hint'), label(options().device ? 'autostartDevice' : 'autostartGap'));
     // One friendly line after the first connection of a newcomer. Later it is found in the settings.
-    const hasTray = Boolean(desktopInfo?.instance?.tray_pid);
+    // On macOS the item is a program of its own, elsewhere it belongs to this very process and has no number.
+    const hasTray = Boolean(desktopInfo?.instance?.tray_pid) || trayIcon?.shown() === true;
     el('tray-note').hidden = !hasTray;
     el('tip-autostart').hidden = !showAuto || (Boolean(autoCfg.enabled) && !tipSaved);
     el('tip-autostart').disabled = desktopBusy || tipSaved;
     write(el('tip-autostart'), tipSaved ? label('autostartOn') + '. ' + label(options().device ? 'autostartDevice' : 'autostartGap') : label('autostart'));
     el('tip').hidden = !on || !newcomer || (!hasTray && el('tip-autostart').hidden);
   }
-  let newcomer = false, tipSaved = false;
+  let newcomer = false, tipSaved = false, trayIcon = null;
   async function toggleAutostart() {
     if (desktopBusy || !desktopInfo?.autostart?.supported) return;
     const box = el('autostart'), wanted = box.checked;
@@ -4953,6 +4961,7 @@
       return findsWay() && (homeReady || !el('text').value.trim()) ? openAuto() : connect({}, true);
     }
     notice('main');
+    if (paused()) return void await act('pause.resume').catch(error => report('main', error));
     stopping = true;
     try { await act('stop'); } catch (error) {
       stopping = false;
@@ -5019,7 +5028,7 @@
       live.mode === 'except' && (live.direct_domains || saved.direct_domains).length ? label('note.except', {name, sites: siteNames(live.direct_domains || saved.direct_domains)}) : label('note.server', {name});
     const stranger = live.way === 'public' || (current?.source || nodes().find(item => item.id === current?.id)?.source) === 'public';
     const notes = {
-      loading: [], error: [label('note.unknown')], starting: [label(usable ? 'note.wait' : 'note.waitBare')], checking: [label(usable ? 'note.wait' : 'note.waitBare')],
+      loading: [], error: [label('note.unknown')], paused: [label('pause.note', pauseEnd())], starting: [label(usable ? 'note.wait' : 'note.waitBare')], checking: [label(usable ? 'note.wait' : 'note.waitBare')],
       reconnecting: offline ? [label('note.offline')] : [silent, nowText],
       blocked: [label(['address_unknown', 'address_visible', 'server_forged'].includes(live.code) ? errorKeys.get(live.code) : direct ? 'note.lost' : 'note.blocked'), direct && nowText],
       stopped: findsWay() ? [!auto().code && label('note.auto')] : usable ? [label('note.ready', {count: usable}), some && label('note.limitedReady', {sites})] :
@@ -5054,7 +5063,7 @@
     }
     const button = el('connect'), download = downloadSize();
     const busy = Boolean(flow) || Boolean(looking);
-    const says = busy ? t('common.cancel') : failed ? label('why.again') : running() ? label('disconnect') : withSize('connect')();
+    const says = busy ? t('common.cancel') : failed ? label('why.again') : phase === 'paused' ? label('pause.now') : running() ? label('disconnect') : withSize('connect')();
     if (!homeReady) write(el('connect-word'), says);
     if (!homeReady) {
       button.classList.toggle('primary', !running() && !busy);
@@ -5475,6 +5484,11 @@
       small: countrySubtitle(item), run: () => chooseCountry(item.code, item.own > 0), open: item.count || item.working || item.own ? () => openCountry(item.code) : null,
       proxies: validProxyCountry(item.code) ? () => openCountryProxies(item.code) : null});
     const allMerged = [...rows, ...usualRows];
+    const lately = typed ? [] : list(view?.recent).map(code => allMerged.find(item => item.code === code) || {code, country: code, title: countryName(code), count: 0, working: 0, own: 0, latency_ms: null});
+    if (lately.length) {
+      block('recent.title', lately.map(toRow));
+      groups.push(button('recent.clear', () => work('countries', () => act('countries.forget')), 'ob-link'));
+    }
     if (countryOrder === 'name') {
       allMerged.sort((a, b) => a.title.localeCompare(b.title, lang));
       block(own.length ? 'countries.all' : '', allMerged.map(toRow));
@@ -5530,7 +5544,7 @@
       el('countries-foot').dataset.signature = footSig;
       el('countries-foot').replaceChildren(...footChildren);
     }
-    const signature = JSON.stringify([lang, typed, wanted, busy, countryOrder, allHere, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy, moreJobId, morePending, jobs().some(item => item.action === 'countries.more' && item.state === 'running')]);
+    const signature = JSON.stringify([lang, view?.recent, typed, wanted, busy, countryOrder, allHere, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy, moreJobId, morePending, jobs().some(item => item.action === 'countries.more' && item.state === 'running')]);
     if (el('country-lists').dataset.signature === signature) return;
     el('country-lists').dataset.signature = signature;
     el('country-lists').replaceChildren(...groups);
@@ -8639,7 +8653,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     window.pwbVault?.sync(view, leaveBridge);
     for (const card of cards) card.render();
     for (const name of ['main', 'wg-conf', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'buy', 'phone', 'help', 'homeexit', 'ip', 'entry', 'entry-help', 'dns',
-      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'vault', 'undo', 'ports', 'guard', 'country']) {
+      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'vault', 'undo', 'ports', 'guard', 'country', 'pause']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', turns.has(name));
     }
   }
@@ -9216,15 +9230,17 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   // Each is made once and answers with an object:
   //   render()    after every state, about every two seconds: it writes only what has changed;
   //   language()  another language was chosen; leave() another tab was opened. Both are optional.
+  // On the first screen put it beside the slot (`slot(name).before(card)`): the styles there look at direct children.
   // `part(name)` is the element with `data-ob-part` of its own HTML file, `slot(name)` the empty place #ob-slot-<name> on
   // the page. A page of its own is a `<details class="card ob-group" id="ob-<name>" data-ob-sheet hidden>` with a title in
   // `summary b`. It has to be in `el('panel-body')` when the function returns. Any button with `data-ob-open="<name>"` opens it.
   const kit = {el, label, node, button, write, picture, notice, report, fault, act, task, look, work, copy, saveFile, send, refresh, openSection, goTo,
     openAdd, connect, siteName, siteNames, quoted, countryName, routeName, day, moment, size, span, speed, list, opened,
-    part: name => document.querySelector(`[data-ob-part="${name}"]`), slot: name => el('slot-' + name),
+    part: name => document.querySelector(`[data-ob-part="${name}"]`), slot: name => el('slot-' + name), paused, clockTime,
     state: () => view, session, options, nodes, tools, jobs, running, auto, busy: area => working.has(area)};
   cards.push(...[createStayAllowed, createSiteDoctor, createHealthPage, createPurposePage, createHomeGateway, createOpenKit,
     createDeskControls].map(create => create(kit)));
+  trayIcon = cards.at(-1).icon;
   // The results page leads here with the proxies that the application has found.
   window.openFoundProxies = () => openSection('proxies');
   countries();

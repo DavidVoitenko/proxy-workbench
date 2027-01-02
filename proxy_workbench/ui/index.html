@@ -2532,7 +2532,41 @@
     <!-- A kit from a USB stick: is it real, fresh and for these systems. The script of the same name puts it into its place on the page "Internet". -->
     <div hidden data-ob-part="open-kit"></div>
     <!-- Pause, the server from before and the icon next to the clock. The script of the same name puts it into its place on the page "Internet". -->
-    <div hidden data-ob-part="desk-controls"></div>
+    <div hidden data-ob-part="desk-controls">
+      <div class="ob-review" id="ob-silent" role="alert" hidden>
+        <p id="ob-silent-text"></p>
+        <div class="ob-actions">
+          <button type="button" class="button primary" id="ob-silent-switch" data-i18n="workspace.gameUi.silent.switch">Switch server</button>
+          <button type="button" class="button light" id="ob-silent-wait" data-i18n="workspace.gameUi.silent.wait">Keep waiting</button>
+          <button type="button" class="button light" id="ob-silent-stop" data-i18n="workspace.gameUi.silent.stop">Disconnect</button>
+        </div>
+      </div>
+      <button type="button" class="ob-check-open" id="ob-previous" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5h10a5 5 0 0 1 0 10H8"/><path d="m8.5 5-4.5 4.5L8.5 14"/></svg><span class="ob-check-text"><span data-i18n="workspace.unblock.previous.title">Return to the previous server</span><small id="ob-previous-name"></small></span></button>
+      <button type="button" class="ob-check-open" id="ob-pause-open" data-ob-open="pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M9.6 8.6v6.8M14.4 8.6v6.8"/></svg><span class="ob-check-text"><span data-i18n="workspace.unblock.pause.title">Pause</span><small id="ob-pause-soon"></small></span></button>
+      <details class="card ob-group" id="ob-pause" data-ob-sheet hidden>
+        <summary><span><b data-i18n="workspace.unblock.pause.title">Pause</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.pause.how">For a bank or a shop that refuses VPN. Sites open directly and see your own address. Then the VPN comes back by itself.</p>
+        <div class="ob-lines" id="ob-pause-times" role="group" data-i18n-aria-label="workspace.unblock.pause.title" aria-label="Pause">
+          <button type="button" class="ob-quiet" data-minutes="5" data-i18n="workspace.unblock.pause.m5">5 minutes</button>
+          <button type="button" class="ob-quiet" data-minutes="15" data-i18n="workspace.unblock.pause.m15">15 minutes</button>
+          <button type="button" class="ob-quiet" data-minutes="60" data-i18n="workspace.unblock.pause.m60">1 hour</button>
+        </div>
+        <div class="ob-review" id="ob-pause-ask" role="alert" hidden>
+          <p data-i18n="workspace.unblock.pause.ask">You have asked for protection. During the pause sites will see the address of this computer. Pause the VPN?</p>
+          <div class="ob-actions">
+            <button type="button" class="button primary" id="ob-pause-yes" data-i18n="workspace.unblock.pause.yes">Pause</button>
+            <button type="button" class="button light" id="ob-pause-no" data-i18n="common.cancel">Cancel</button>
+          </div>
+        </div>
+        <p class="hint" id="ob-pause-off-at" hidden></p>
+        <button type="button" class="ob-row" id="ob-pause-off"><span></span></button>
+        <div id="ob-pause-message" role="status"></div>
+      </details>
+      <div class="ob-tip" id="ob-tray-offer" role="status" hidden>
+        <p><span id="ob-tray-offer-text"></span> <button type="button" class="ob-link" id="ob-tray-offer-yes" data-i18n="workspace.unblock.trayOffer.yes">Show the icon</button></p>
+        <button type="button" class="ob-icon" id="ob-tray-offer-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      </div>
+    </div>
 
     <!-- Page: Scan Dashboard (Dense 1-Screen Dashboard) -->
     <section class="page active" id="page-scan">

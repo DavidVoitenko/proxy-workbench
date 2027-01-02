@@ -12319,6 +12319,51 @@ const messages = {
     'workspace.unblock.tripkit.memoHint': "Memo inside: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Choose a valid two-letter country code.",
     'workspace.unblock.tripkit.err.noServers': "Could not load a fresh signed server list. Check your connection and try again.",
+    'workspace.unblock.phase.paused': "Paused",
+    'workspace.unblock.pause.title': "Pause",
+    'workspace.unblock.pause.how': "For a bank or a shop that refuses VPN. Sites open directly and see your own address. Then the VPN comes back by itself.",
+    'workspace.unblock.pause.m5': "5 minutes",
+    'workspace.unblock.pause.m15': "15 minutes",
+    'workspace.unblock.pause.m60': "1 hour",
+    'workspace.unblock.pause.ask': "You have asked for protection. During the pause sites will see the address of this computer. Pause the VPN?",
+    'workspace.unblock.pause.yes': "Pause",
+    'workspace.unblock.pause.until': "Paused until {time}",
+    'workspace.unblock.pause.note': "Sites open directly and see your address. The VPN comes back by itself at {time}.",
+    'workspace.unblock.pause.now': "Turn on now",
+    'workspace.unblock.pause.off60': "Turn off in an hour",
+    'workspace.unblock.pause.offAt': "Turns off at {time}",
+    'workspace.unblock.pause.offCancel': "Cancel auto turn off",
+    'workspace.unblock.ev.paused': "VPN paused",
+    'workspace.unblock.ev.pauseOver': "The pause is over",
+    'workspace.unblock.ev.turnedOff': "Turned off after an hour, as you asked",
+    'workspace.unblock.previous.title': "Return to the previous server",
+    'workspace.unblock.previous.done': "You are back on the previous server.",
+    'workspace.unblock.previous.gone': "The previous server does not answer or does not fit. The connection stays as it was.",
+    'workspace.unblock.recent.title': "Last countries",
+    'workspace.unblock.recent.clear': "Clear the last countries",
+    'workspace.unblock.trayOffer.text': "An icon next to the clock shows whether the VPN is on. There you can pause it or turn it off without this page.",
+    'workspace.unblock.trayOffer.yes': "Show the icon",
+    'workspace.unblock.trayOffer.done': "The icon is next to the clock. You can close this page, the connection stays.",
+    'workspace.unblock.trayOffer.none': "The icon did not appear. The VPN works without it, and it is turned off on this page.",
+    'tray.pause': "Pause",
+    'tray.pause5': "5 minutes",
+    'tray.pause15': "15 minutes",
+    'tray.pause60': "1 hour",
+    'tray.pausedUntil': "Paused until {time}. Sites can see your address.",
+    'tray.tipPaused': "Paused until {time}",
+    'tray.resume': "Turn on now",
+    'tray.offHour': "Turn off in an hour",
+    'tray.offAt': "Turns off at {time}",
+    'tray.offCancel': "Cancel auto turn off",
+    'tray.previous': "Return to the previous server",
+    'tray.country': "Country",
+    'tray.countryFastest': "The fastest one",
+    'tray.countryAll': "All countries…",
+    'tray.countryForget': "Clear the last countries",
+    'tray.noticePauseOver': "The pause is over. The VPN is on again.",
+    'tray.noticePauseFailed': "The pause is over, but the VPN did not come back. Open the app.",
+    'tray.noticePreviousGone': "The previous server does not answer or does not fit. The connection stays as it was.",
+    'tray.noticeTurnedOff': "The VPN has turned itself off, as you asked.",
   },
   ru: {
     // The page with all tools
@@ -24620,6 +24665,51 @@ const messages = {
     'workspace.unblock.tripkit.memoHint': "Памятка внутри: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Выберите страну из списка.",
     'workspace.unblock.tripkit.err.noServers': "Не удалось загрузить свежий подписанный список серверов. Проверьте связь и попробуйте ещё раз.",
+    'workspace.unblock.phase.paused': "Пауза",
+    'workspace.unblock.pause.title': "Пауза",
+    'workspace.unblock.pause.how': "Для банка или магазина, который не принимает VPN. Сайты открываются напрямую и видят ваш адрес. Потом VPN включится сам.",
+    'workspace.unblock.pause.m5': "5 минут",
+    'workspace.unblock.pause.m15': "15 минут",
+    'workspace.unblock.pause.m60': "1 час",
+    'workspace.unblock.pause.ask': "Вы включили защиту. Во время паузы сайты будут видеть адрес этого компьютера. Поставить VPN на паузу?",
+    'workspace.unblock.pause.yes': "Поставить на паузу",
+    'workspace.unblock.pause.until': "Пауза до {time}",
+    'workspace.unblock.pause.note': "Сайты открываются напрямую и видят ваш адрес. VPN включится сам в {time}.",
+    'workspace.unblock.pause.now': "Включить сейчас",
+    'workspace.unblock.pause.off60': "Отключить через час",
+    'workspace.unblock.pause.offAt': "Отключится в {time}",
+    'workspace.unblock.pause.offCancel': "Отменить отключение",
+    'workspace.unblock.ev.paused': "VPN на паузе",
+    'workspace.unblock.ev.pauseOver': "Пауза закончилась",
+    'workspace.unblock.ev.turnedOff': "Отключено через час, как вы просили",
+    'workspace.unblock.previous.title': "Вернуть прежний сервер",
+    'workspace.unblock.previous.done': "Вы снова на прежнем сервере.",
+    'workspace.unblock.previous.gone': "Прежний сервер не отвечает или не подходит. Подключение осталось как было.",
+    'workspace.unblock.recent.title': "Последние страны",
+    'workspace.unblock.recent.clear': "Стереть последние страны",
+    'workspace.unblock.trayOffer.text': "Значок у часов показывает, включён ли VPN. Там его можно поставить на паузу или выключить без этой страницы.",
+    'workspace.unblock.trayOffer.yes': "Показать значок",
+    'workspace.unblock.trayOffer.done': "Значок появился у часов. Страницу можно закрыть, подключение останется.",
+    'workspace.unblock.trayOffer.none': "Значок не появился. VPN работает и без него, выключить его можно на этой странице.",
+    'tray.pause': "Пауза",
+    'tray.pause5': "5 минут",
+    'tray.pause15': "15 минут",
+    'tray.pause60': "1 час",
+    'tray.pausedUntil': "Пауза до {time}. Сайты видят ваш адрес.",
+    'tray.tipPaused': "Пауза до {time}",
+    'tray.resume': "Включить сейчас",
+    'tray.offHour': "Отключить через час",
+    'tray.offAt': "Отключится в {time}",
+    'tray.offCancel': "Отменить отключение",
+    'tray.previous': "Вернуть прежний сервер",
+    'tray.country': "Страна",
+    'tray.countryFastest': "Самая быстрая",
+    'tray.countryAll': "Все страны…",
+    'tray.countryForget': "Стереть последние страны",
+    'tray.noticePauseOver': "Пауза закончилась. VPN снова включён.",
+    'tray.noticePauseFailed': "Пауза закончилась, а VPN не включился. Откройте приложение.",
+    'tray.noticePreviousGone': "Прежний сервер не отвечает или не подходит. Подключение осталось как было.",
+    'tray.noticeTurnedOff': "VPN отключился, как вы просили.",
   }
 };
 
@@ -32299,7 +32389,144 @@ function createOpenKit(kit) {
 }
 // Pause, the server from before and the icon next to the clock. `kit` is described in `unblock.js`, where the cards are made.
 function createDeskControls(kit) {
-  return {render() {}};
+  const {el, label, write, act, task, work, notice, state, session, clockTime} = kit;
+  const click = (id, run) => el(id).addEventListener('click', run);
+  const slot = kit.slot('desk');
+  // On the first screen, among its other rows. The page of the pause goes to the other pages.
+  slot.before(el('silent'), el('previous'), el('pause-open'));
+  el('panel-body').append(el('pause'));
+  el('tip').after(el('tray-offer'));
+
+  // ---- The pause ----------------------------------------------------------------
+  const lengths = [...el('pause-times').querySelectorAll('[data-minutes]')];
+  let asked = 0;                                  // The length that waits for the answer of a person who wants to stay hidden.
+  function choose(minutes, agree = false) {
+    if (state()?.pause?.asks && !agree) {
+      asked = minutes;
+      render();
+      return el('pause-yes').focus({preventScroll: true});
+    }
+    asked = 0;
+    return work('pause', async () => {
+      await act('pause.start', {minutes, ...(agree && {agree})});
+      kit.goTo('', false, true);
+    });
+  }
+  for (const item of lengths) item.addEventListener('click', () => choose(Number(item.dataset.minutes)));
+  click('pause-yes', () => choose(asked, true));
+  click('pause-no', () => {
+    const minutes = asked;
+    asked = 0;
+    render();
+    lengths.find(item => Number(item.dataset.minutes) === minutes)?.focus({preventScroll: true});
+  });
+  click('pause-off', () => work('pause', () => act(state()?.pause?.kind === 'off' ? 'pause.cancel' : 'pause.later')));
+  // The menu next to the clock cannot ask a question, so it opens the page with it.
+  let wanted = Number(/^pause-(5|15|60)$/.exec(new URL(location.href).searchParams.get('ob') || '')?.[1]) || 0;
+
+  function renderPause() {
+    const pause = state()?.pause || {}, resting = kit.paused(), off = pause.kind === 'off';
+    el('pause-open').hidden = !(pause.can && session().phase === 'connected');
+    write(el('pause-soon'), off ? label('pause.offAt', {time: clockTime(pause.until)}) : '');
+    if (!pause.can || !pause.asks) asked = 0;
+    el('pause-ask').hidden = !asked;
+    el('pause-times').hidden = Boolean(asked);
+    for (const item of lengths) item.disabled = !pause.can || kit.busy('pause');
+    el('pause-off').hidden = Boolean(asked) || resting || !pause.can;
+    write(el('pause-off').firstElementChild, label(off ? 'pause.offCancel' : 'pause.off60'));
+    el('pause-off-at').hidden = !off;
+    write(el('pause-off-at'), off ? label('pause.offAt', {time: clockTime(pause.until)}) : '');
+    if (wanted && state()) {
+      const minutes = wanted;
+      wanted = 0;
+      if (pause.can && !resting) {
+        kit.openSection('pause');
+        choose(minutes);
+      }
+    }
+  }
+
+  // ---- The server from before ----------------------------------------------------
+  click('previous', () => work('main', async () => {
+    try {
+      await task('countries.back');
+      notice('main', {key: 'previous.done', tone: 'good'});
+    } catch (error) {
+      if (!['node_unavailable', 'no_other_server'].includes(error?.code)) throw error;
+      notice('main', {key: 'previous.gone'});
+    }
+  }));
+  function renderPrevious() {
+    const found = state()?.previous;
+    el('previous').hidden = !found || session().phase !== 'connected';
+    write(el('previous-name'), !found ? '' : found.own && found.name ? kit.quoted(found.name) : /^[A-Z]{2}$/.test(found.country || '') ? kit.countryName(found.country) : '');
+  }
+
+  // ---- A silent server in the game mode: nothing goes on by itself, so the reason stands on the first page ----------
+  const answer = choice => work('main', () => act('game.answer', {choice}));
+  click('silent-switch', () => answer('switch'));
+  click('silent-wait', () => answer('wait'));
+  click('silent-stop', () => work('main', () => act('stop')));
+  function renderSilent() {
+    const silent = state()?.game?.silent;
+    el('silent').hidden = !silent;
+    write(el('silent-text'), silent ? uiLabel('gameUi.silent.' + (silent.waiting ? 'waiting' : 'text'), {name: kit.quoted(silent.name || uiLabel('gameUi.silent.unknownServer'))}) : '');
+    el('silent-wait').hidden = silent?.waiting === true;
+  }
+
+  // ---- The icon next to the clock ------------------------------------------------
+  // Nothing appears there without a press, neither for a new person nor after an update.
+  const CLOSED = 'proxy-workbench-tray-offer';
+  let tray = null, reading = false, pressed = false, timer;
+  const closed = () => { try { return localStorage.getItem(CLOSED) === 'no'; } catch { return false; } };
+  async function look(payload = {action: 'status'}) {
+    if (reading) return;
+    reading = true;
+    try {
+      const reply = await api('/api/tray-settings', payload, {timeoutMs: 15000});
+      tray = reply?.ok ? reply : {...tray, status: reply?.code === 'desktop_required' ? 'desktop_required' : 'failed'};
+    } catch { tray = {...tray, status: 'failed'}; } finally { reading = false; }
+    clearTimeout(timer);
+    // The icon comes up on a thread of its own, and a panel may take some seconds to accept it.
+    if (tray.status === 'starting') timer = setTimeout(look, 1000);
+    renderTray();
+  }
+  click('tray-offer-yes', () => {
+    if (!tray) return;
+    pressed = true;
+    tray = {...tray, status: 'starting'};
+    renderTray();
+    // The choices about the start with the computer stay as they are.
+    look({action: 'save', enabled: true, autostart: tray.autostart === true, gateway: tray.gateway === true, confirmed: true});
+  });
+  click('tray-offer-close', () => {
+    try { localStorage.setItem(CLOSED, 'no'); } catch { /* Then it is asked again after a restart. */ }
+    pressed = false;
+    renderTray();
+    el('connect').focus({preventScroll: true});
+  });
+  const troubles = {display: 'display', packages: 'packages', backend: 'backend', icon: 'icon', disabled: 'disabled', explorer: 'failed', failed: 'failed', desktop_required: 'desktopRequired'};
+  function renderTray() {
+    const on = session().phase === 'connected';
+    if (on && tray === null && !reading) look();
+    const status = tray?.status, wantedOne = pressed || tray?.enabled === true;
+    const trouble = wantedOne && troubles[status];
+    const offered = tray?.supported === true && !tray.enabled && status === 'off';
+    const show = on && !closed() && (offered || pressed || Boolean(trouble));
+    el('tray-offer').hidden = !show;
+    if (!show) return;
+    el('tray-offer-yes').hidden = !offered || pressed;
+    write(el('tray-offer-text'), trouble ? label('trayOffer.none') + ' ' + uiLabel('trayPrefs.' + trouble) :
+      status === 'starting' ? uiLabel('trayPrefs.starting') : status === 'running' ? label('trayOffer.done') : label('trayOffer.text'));
+  }
+
+  function render() {
+    renderPause();
+    renderPrevious();
+    renderSilent();
+    renderTray();
+  }
+  return {render, icon: {shown: () => tray?.status === 'running'}};
 }
 
 // "How safe is it?": who sees what with every kind of server, what protects the person, what nobody can promise, and
