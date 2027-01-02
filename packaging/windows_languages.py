@@ -30,7 +30,8 @@ LANGUAGES = (
 #: Our sentences: the name in the setup and the key of the dictionaries.
 WORDS = {'AddPath': 'setup.path', 'PathGroup': 'setup.pathGroup', 'OpenProject': 'setup.project',
          'WaitCommand': 'setup.waitCommand', 'QuitFirst': 'setup.quitFirst', 'CloseToUpdate': 'setup.closeToUpdate',
-         'DeleteData': 'setup.deleteData', 'DeleteHint': 'setup.deleteHint', 'NotBack': 'setup.notBack'}
+         'DeleteData': 'setup.deleteData', 'DeleteHint': 'setup.deleteHint', 'NotBack': 'setup.notBack',
+         'HelperRemove': 'setup.helperRemove', 'HelperKept': 'setup.helperKept'}
 FOLDER = '{folder}'                 # In a sentence for a person. Setup itself counts its places: %1.
 
 

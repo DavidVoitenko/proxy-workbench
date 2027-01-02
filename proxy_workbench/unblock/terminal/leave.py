@@ -5,6 +5,7 @@ data folder it creates none. A tick is printed only for a step that a second loo
 """
 from __future__ import annotations
 
+import argparse
 import base64
 from contextlib import nullcontext, redirect_stdout
 import io
@@ -25,6 +26,7 @@ def add_parsers(command, group):
     item.add_argument('--everything', action='store_true', help=tr(
         'ещё и удалить свои серверы, пароли, настройки и результаты', 'also delete your servers, passwords, choices and results'))
     item.add_argument('--yes', action='store_true', help=tr('не спрашивать подтверждение', 'do not ask for a confirmation'))
+    item.add_argument('--only', choices=('helper',), help=argparse.SUPPRESS)
 
 
 _LEFT = dict(
@@ -96,15 +98,20 @@ def _step_line(row):
 
 def _undo(args):
     from proxy_workbench.desktop import removal
+    from ..connection import elevated_helper
     from ..service.undo import _waiting, forget_passwords, steps_of
     client = Client(args)
     layout, folder = removal.layout_of(client.data), client.service.folder
+    everything = args.everything and args.only is None
     # Without a data folder there is nothing to disconnect, and asking would create one.
-    steps = steps_of()[0 if folder.exists() else 2:]
+    if args.only == 'helper':
+        steps = [step for step in steps_of() if step == 'helper']
+    else:
+        steps = steps_of()[0 if folder.exists() else 2:]
     show = (lambda *_: None) if args.json else (lambda line: print(line, flush=True))
     rows, passwords, result = [], (0, 0), None
     with client:
-        if args.everything and not args.yes:
+        if everything and not args.yes:
             shown = removal.plan(removal.places(layout))
             for row in shown['items']:
                 show('  ' + row['path'])
@@ -113,13 +120,22 @@ def _undo(args):
         for step in steps:
             rows.append({key: value for key, value in _act(client, folder, step).items() if key != 'ok'})
             show(_step_line(rows[-1]))
-        if args.everything:
+        failed_helper = next((row for row in rows if row['step'] == 'helper' and row['state'] != 'done'), None)
+        if failed_helper is not None:
+            if not args.json:
+                show(tr('Помощник остался на компьютере. Уберите его вручную от имени администратора:',
+                        'The helper is still on this computer. Remove it manually as an administrator:'))
+                for command in elevated_helper.by_hand():
+                    show('  ' + command)
+            if everything:
+                raise Failed(failed_helper['code'] or 'helper_left')
+        if everything:
             if any(row['step'] == 'connection' and row['state'] != 'done' for row in rows):
                 raise Failed('recovery_pending')    # The record of the former settings is in what would be deleted.
             passwords = forget_passwords(client.service) if folder.exists() else (0, 0)
             waiting = _waiting(client.service) if folder.exists() else tuple(
                 'dns' for row in rows if row['step'] == 'dns' and row['state'] != 'done')
-    if args.everything:
+    if everything:
         if layout.data.exists():
             _quit(layout, args.json)
         result = removal.Farewell(layout, waiting=waiting).erase() if layout.data.exists() and removal.recognized(

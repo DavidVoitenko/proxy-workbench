@@ -385,8 +385,9 @@ async def undo_erase(service, job, agree):
     if not removal.recognized(host.layout):
         raise UnblockError('invalid_path')
     steps = [await perform_step(service, step) for step in steps_of(service)]
-    if steps[0]['state'] != 'done':
-        raise UnblockError(steps[0]['code'])
+    for row in steps:
+        if row['step'] in ('connection', HELPER) and row['state'] != 'done':
+            raise UnblockError(row['code'])
     deleted, left = await blocking(forget_passwords, service)
     farewell = removal.Farewell(host.layout, waiting=await blocking(_waiting, service),
                                 address=tuple(host.server.server_address[:2]))

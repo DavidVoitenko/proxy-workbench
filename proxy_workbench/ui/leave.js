@@ -57,7 +57,7 @@
   // ---- Away from this one ---------------------------------------------------------
 
   const NAMES = ['connection', 'sharing', 'dns', 'login'], EXTRA = ['helper', 'developer'];
-  const reasons = {recovery_pending: '', profile: 'profile', port_map_failed: 'port_map_failed', login_other: 'login_other', session_busy: 'session_busy', administrator_required: 'administrator_required', developer: 'developer'};
+  const reasons = {recovery_pending: '', profile: 'profile', port_map_failed: 'port_map_failed', login_other: 'login_other', session_busy: 'session_busy', administrator_required: 'administrator_required', developer: 'developer', helper_left: 'helper_left'};
   const why = code => reasons[code] ? text('undo.f.' + reasons[code]) : page.why(code) || text('undo.f.other');
 
   function undo(bridge) {
@@ -92,7 +92,8 @@
     el('undo-run').hidden = good;
     el('undo-run').disabled = running;
     el('undo-run').textContent = text(over ? 'undo.again' : 'undo.run');
-    const settled = steps[0].state === 'done' && over && looked;
+    const blocked = steps.some(row => (row.step === 'connection' || row.step === 'helper') && row.state !== 'done');
+    const settled = !blocked && over && looked;
     el('undo-data').hidden = !settled;
     el('undo-app').hidden = !settled;
     allowErase();

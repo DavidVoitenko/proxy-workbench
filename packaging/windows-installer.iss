@@ -271,6 +271,31 @@ begin
   Result := Exec(ExpandConstant('{app}\') + Name, Parameters, '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
 end;
 
+// Refuse to remove the program while its privileged helper service cannot be removed.
+function InitializeUninstall(): Boolean;
+begin
+  Result := True;
+  if not RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\ProxyWorkbenchHelper')
+     and not DirExists(ExpandConstant('{commonpf}\proxy-workbench-helper')) then
+    exit;
+  if not UninstallSilent then
+    if MsgBox(CustomMessage('HelperRemove'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES then
+    begin
+      Result := False;
+      exit;
+    end;
+  RunOwn('{#AppExeName}', '--quit --uninstall');
+  if not RunOwn('{#AppCliExeName}', 'unblock undo --only helper --yes') then
+  begin
+    if not UninstallSilent then
+      MsgBox(CustomMessage('HelperKept') + #13#10 + #13#10 +
+             'sc.exe delete ProxyWorkbenchHelper' + #13#10 +
+             'Remove-Item -Recurse -Force "$env:ProgramFiles\proxy-workbench-helper"',
+             mbError, MB_OK);
+    Result := False;
+  end;
+end;
+
 // The same steps as the page "Remove everything from this computer". The data goes
 // only after a yes, "No" is the default, and a silent removal keeps it without a question.
 procedure PutBack;
@@ -285,7 +310,8 @@ begin
   RunOwn('{#AppExeName}', '--quit --uninstall');
   if not RunOwn('{#AppCliExeName}', Parameters) then
     if not UninstallSilent then
-      MsgBox(FmtMessage(CustomMessage('NotBack'), ['%LOCALAPPDATA%\proxy-workbench']), mbInformation, MB_OK);
+      MsgBox(FmtMessage(CustomMessage('NotBack'), ['%LOCALAPPDATA%\proxy-workbench']) + #13#10 + #13#10 +
+             'ProxyWorkbenchHelper: sc.exe delete ProxyWorkbenchHelper', mbInformation, MB_OK);
 end;
 
 // The line that gives the proxy back at the next sign-in after a power cut. PutBack takes it out with the record of the

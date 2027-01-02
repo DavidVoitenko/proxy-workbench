@@ -418,6 +418,50 @@ class UndoTests(leave.UndoCase):
         rows = json.loads(out.getvalue())['steps']
         self.assertEqual((code, rows[-1]['step'], rows[-1]['state'], self.helper.log), (0, 'helper', 'done', ['forget']))
 
+    def test_erase_is_refused_while_the_helper_cannot_be_removed(self):
+        quits = []
+        host = base.SimpleNamespace(
+            layout=leave.desktop_profile.Layout(self.data, self.data / 'cache', self.data / 'logs', 'environment', self.data, ''),
+            server=base.SimpleNamespace(server_address=('127.0.0.1', 5)), farewell=None,
+            quit=lambda reason: quits.append(reason))
+        self.service.application = base.SimpleNamespace(_unblock=base.SimpleNamespace(host=host))
+        for state, refuse in (('ready', 'device_busy'), ('broken', 'device_refused')):
+            self.helper.now, self.helper.refuse = state, refuse
+            with mock.patch.object(undo, 'forget_passwords') as forget:
+                self.assertEqual(self.act('undo.erase', agree=True)['code'], refuse)
+                forget.assert_not_called()
+            self.assertEqual((host.farewell, quits), (None, []))
+
+    def test_cli_undo_stops_before_deleting_when_the_helper_stays_and_prints_commands(self):
+        from proxy_workbench.unblock.terminal import cli
+        import contextlib
+        import io
+        self.ok('add', text=base.link('One'))
+        (self.data / 'unblock' / 'keep.txt').write_text('keep')
+        self.helper.now, self.helper.refuse = 'ready', 'device_busy'
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(helper, 'by_hand', lambda: ['sc.exe delete ProxyWorkbenchHelper']), \
+                mock.patch.object(undo, 'forget_passwords') as forget, \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cli.main(['undo', '--everything', '--yes', '--data', str(self.data)])
+        self.assertEqual(code, 1)
+        forget.assert_not_called()
+        self.assertTrue((self.data / 'unblock' / 'keep.txt').exists())
+        self.assertIn('sc.exe delete ProxyWorkbenchHelper', out.getvalue())
+
+    def test_cli_undo_only_helper_exits_zero_only_when_it_is_gone(self):
+        from proxy_workbench.unblock.terminal import cli
+        import contextlib
+        import io
+        for state, refuse, expected, calls in (
+                ('absent', None, 0, []), ('other', None, 0, []),
+                ('ready', None, 0, ['forget']), ('ready', 'device_busy', 1, ['forget'])):
+            self.helper.now, self.helper.refuse, self.helper.log = state, refuse, []
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = cli.main(['undo', '--only', 'helper', '--yes', '--json', '--data', str(self.data / 'nothing')])
+            self.assertEqual((code, self.helper.log), (expected, calls), (state, refuse))
+
 
 if __name__ == '__main__':
     base.unittest.main()

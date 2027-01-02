@@ -109,3 +109,14 @@ class WindowsSetup(unittest.TestCase):
         with patch.object(self_install, '_process', return_value=(1234, str(installed))):
             self.assertEqual(commands._quit_running(None, expected_program=installed, reason='uninstall'), 0)
         self.assertEqual(request.call_args.args[-1], dict(action='quit', reason='uninstall'))
+
+    def test_uninstaller_stops_if_helper_service_cannot_be_removed(self):
+        script = (ROOT / 'packaging/windows-installer.iss').read_text(encoding='utf-8')
+        self.assertTrue(script.isascii())
+        init = script.split('function InitializeUninstall(): Boolean;', 1)[1].split('\nend;', 1)[0]
+        self.assertIn('ProxyWorkbenchHelper', init)
+        self.assertLess(init.index("'--quit --uninstall'"), init.index("'unblock undo --only helper --yes'"))
+        self.assertIn('Result := False;', init[init.index("'unblock undo --only helper --yes'"):])
+        self.assertIn('sc.exe delete ProxyWorkbenchHelper', init)
+        put_back = script.split('procedure PutBack;', 1)[1].split('\nend;', 1)[0]
+        self.assertIn('sc.exe delete ProxyWorkbenchHelper', put_back)
