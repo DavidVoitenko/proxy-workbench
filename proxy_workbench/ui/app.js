@@ -48710,7 +48710,8 @@ function setupDiagnosticsListeners() {
 
   // The word of the button says what a press does. "Pressed" on top of it would turn "Disconnect" around.
   // The state and the note are live: they are announced when they change. As a description of the button that has the
-  // focus they would be read a second and a third time, so the description changes only while the focus is elsewhere.
+  // focus they would be read a second and a third time, so the new words come only while the focus is elsewhere. The old
+  // ones go at once: "Connected" on a button that is read again after a break would be wrong, and nothing is silent.
   function setupConnectButtonState() {
     const hero = $('ob-hero');
     const btn = $('ob-connect');
@@ -48723,8 +48724,11 @@ function setupDiagnosticsListeners() {
     const words = () => ['ob-state', 'ob-note'].map(id => ($(id)?.textContent || '').trim()).filter(Boolean).join(' ');
     let old = '';
     const sync = () => {
-      if (document.activeElement === btn) return;
       const text = words();
+      if (document.activeElement === btn && document.hasFocus()) {
+        if (about.textContent && about.textContent !== text) about.textContent = '';
+        return;
+      }
       if (text === old) return;
       old = '';
       if (about.textContent !== text) about.textContent = text;
@@ -48797,7 +48801,8 @@ function setupDiagnosticsListeners() {
     $('ob-again')?.setAttribute('aria-describedby', 'ob-note');
     let had = false;
     document.addEventListener('focusin', event => { had = event.target === btn; });
-    btn.addEventListener('blur', () => { if (seen(btn)) had = false; });
+    // With another window in front the button is still the place of the person here, although it gets a blur.
+    btn.addEventListener('blur', () => { if (seen(btn) && document.activeElement !== btn) had = false; });
     new MutationObserver(() => {
       // During trouble the button stays in its place, transparent and inert.
       // The browser takes the focus from a hidden button only with the next picture, so it may still have it here.

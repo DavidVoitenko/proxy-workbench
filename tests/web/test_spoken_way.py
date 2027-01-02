@@ -140,5 +140,47 @@ class Spoken(unittest.TestCase):
                 self.assertEqual((way.stub.refused, list(way.attempts)), ([], []))
 
 
+    def test_the_button_never_keeps_an_old_state_and_a_break_behind_another_window_moves_the_focus(self):
+        from playwright.sync_api import sync_playwright
+        from tests.support.spoken_way import Way
+        with Way('en') as way, sync_playwright() as tool:
+            chrome = tool.chromium.launch(channel='chrome', headless=True, args=[
+                '--disable-background-networking', '--disable-sync', '--disable-component-update', '--no-proxy-server',
+                '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'])
+            try:
+                context = chrome.new_context(viewport=dict(width=1280, height=900))
+                page = context.new_page()
+                page.goto(way.url)
+                page.locator('#first-run h1').wait_for()
+                button, about = page.locator('#ob-connect'), page.locator('#ob-connect-about')
+                page.locator('#first-run-unblock').press('Enter')
+                page.locator('#ob-hero[data-phase=stopped]').wait_for()
+                button.press('Enter')
+                page.locator('#ob-hero[data-phase=connected] #ob-place').focus()
+                page.wait_for_function("document.querySelector('#ob-connect-about').textContent.startsWith('Connected')")
+                button.focus()
+
+                # The button stays and keeps the focus. Whoever reads it again must not hear "Connected".
+                way.stub.state['session'].update(phase='reconnecting', sites='closed', current=None)
+                page.locator('#ob-hero[data-phase=reconnecting]').wait_for()
+                page.wait_for_function("document.querySelector('#ob-connect-about').textContent === ''")
+                self.assertEqual(page.evaluate('document.activeElement.id'), 'ob-connect')
+
+                # The person works in another window. The description is right again when they come back.
+                context.new_cdp_session(page).send('Emulation.setFocusEmulationEnabled', dict(enabled=False))
+                context.new_page().bring_to_front()
+                page.wait_for_function('!document.hasFocus()')
+                page.wait_for_function("document.querySelector('#ob-connect-about').textContent.startsWith(document.querySelector('#ob-state').textContent)")
+                self.assertNotIn('Connected', about.text_content())
+
+                # And when the internet closes meanwhile, their place is at the way out of it.
+                way.stub.state['session'].update(phase='blocked', code='timeout')
+                page.locator('#ob-open-anyway').wait_for()
+                page.wait_for_function("document.activeElement.id === 'ob-again'", timeout=5000)
+                self.assertEqual((way.stub.refused, list(way.attempts)), ([], []))
+            finally:
+                chrome.close()
+
+
 if __name__ == '__main__':
     unittest.main()
