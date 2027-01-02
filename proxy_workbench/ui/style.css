@@ -27011,9 +27011,6 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
   #ob-apple .ob-choice-card { align-items: center; min-height: 48px; padding: 8px 12px; }
   #ob-apple .ob-choice-copy { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
 }
-/* Which browser goes past the connection on this Linux desktop */
-#page-unblock #ob-desktop-way { width: 100%; }
-@media (width < 768px) { #page-unblock #ob-desktop-way { margin-bottom: 14px; } }
 
 /* ==========================================================================
    Protection: the level, the pair of servers and the way through them
@@ -27189,6 +27186,9 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
   .pw-safe-dialog[open] { padding: 0 18px 22px; border-radius: 24px; }
   .pw-safe-head { margin-inline: -18px; padding: 14px 14px 12px 18px; }
 }
+/* Which browser goes past the connection on this Linux desktop */
+#page-unblock #ob-desktop-way { width: 100%; }
+@media (width < 768px) { #page-unblock #ob-desktop-way { margin-bottom: 14px; } }
 
 /* ==========================================================================
    The shared shell fits every language from 320 px up: controls wrap or turn

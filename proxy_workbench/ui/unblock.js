@@ -6907,14 +6907,14 @@
       notice(area, {key, tone: 'good'});
     } catch { notice(area, {key: 'copyFailed', tone: 'bad'}); }
   }
+  const desktopWay = createDesktopWay({el, label, node, button, write, act, work, view: () => view, session, quoted,
+    connected: () => session().phase === 'connected'});
   const family = createFamilyPage({el, label, node, button, picture, nameOf, named, nodes, tools, task, work,
     notice, copy, saveFile, openSection, day});
   const homeExit = createHomeExitPage({el, label, node, button, write, picture, tools, task, look, work,
     notice, copy, openSection, moment, size});
   const homepc = createHomePcPage({el, label, node, button, picture, tools, task, work,
     notice, copy, saveFile, openSection, day});
-  const desktopWay = createDesktopWay({el, label, node, button, write, act, work, view: () => view, session, quoted,
-    connected: () => session().phase === 'connected'});
   function renderTools() {
     family.render();
     homeExit.render();
