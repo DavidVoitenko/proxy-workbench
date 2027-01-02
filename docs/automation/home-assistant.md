@@ -60,9 +60,9 @@ The panel text is in Russian. This guide uses English names for these labels:
 | Setup check | Проверка установки |
 | Check API again | Проверить API снова |
 | Not yet | Пока нет |
-| Available now | Доступно сейчас |
-| Shortfall | Не хватает |
-| Queue | Очередь |
+| Available now | Доступно сейчас (in snapshot mode: `Доступно на момент снимка`) |
+| Shortfall | Не хватает (in snapshot mode: `Не хватало`) |
+| Queue slots used / Capacity | Занято мест в очереди / Вместимость (`Очередь` with `Нет данных` appears only on a queue read error) |
 | Selected jobs and personal pool | Выбранные задания и личный пул |
 | Needs refill | Нужно пополнить |
 
@@ -79,12 +79,12 @@ Open **Proxy Workbench** as an administrator and look at **Setup check** at the 
 
 | Indicator | What to check |
 | --- | --- |
-| Panel is running | The app's internal HTTP server is responding. The data source status is shown separately. |
-| Settings accepted | The app read its parameters on startup. For HTTPS, it also loaded the key and the trusted certificate store. If this check fails, fix the indicated file or parameters and restart the app. |
-| API reachable | A service status response was received. Even with this response, a publication may still be missing. On denial, check `read.status`; on a TLS error, check the certificate and IP SAN. |
-| Personal pool and jobs | Wait for the first background poll. Requests are checked independently. If one fails, check the corresponding permission, IDs, and key scope. Combined monitoring counters are only available after both requests succeed. |
-| Snapshot is current | The export timestamp is less than an hour old. For an expired file, export it again. On a read error, check the format and the clocks on both devices. |
-| Events | Disabled by default. "Allowed by app" means events were requested, the events profile is installed, and the Supervisor token is available. Delivery to Core and rule triggering are not confirmed by this. Real delivery errors are shown separately. |
+| Panel (`Панель`: `Работает`) | The app's internal HTTP server is responding. The data source status is shown separately. |
+| Settings (`Настройки HTTPS` / `Настройки снимка`: `Приняты`) | The app read its parameters on startup. For HTTPS, it also loaded the key and the trusted certificate store. If this check fails, the `Настройки` row shows the file or parameter hint; fix it and restart the app. |
+| API (`API`: `Доступен`) | A service status response was received. Even with this response, a publication may still be missing. On denial, check `read.status`; on a TLS error, check the certificate and IP SAN. |
+| Watch / Jobs / Personal pool (`Наблюдение`, `Задания`, `Личный пул`) | Three separate rows. Wait for the first background poll. Job and pool requests are checked independently. If one fails, check the corresponding permission, IDs, and key scope. Combined monitoring counters are only available after both requests succeed. |
+| Snapshot (`Снимок`: `Актуален`) | The export timestamp is less than an hour old. For an expired file, export it again. On a read error, check the format and the clocks on both devices. |
+| Events (`События`) | Disabled by default. "Allowed by app" means events were requested, the events profile is installed, and the Supervisor token is available. Delivery to Core and rule triggering are not confirmed by this. Real delivery errors are shown separately. |
 
 The image includes a Docker `HEALTHCHECK`. Every 30 seconds, the command `python3 -I -B /opt/proxy_workbench/panel.py --healthcheck` inside the container requests `GET http://127.0.0.1:8099/healthz`. A `200` response with the single line `ok` exits with code 0; a failure exits with 1. The check does not read settings or snapshot files, does not poll the API, and does not send events. Data source errors leave the panel available for diagnostics.
 
@@ -98,11 +98,11 @@ The link works within the current Ingress session. If Ingress itself fails, reop
 
 ## How to read the indicators
 
-The panel refreshes every 30 seconds. For 10 seconds after a request, the overall service summary is served from cache. On each page load, the jobs and personal pool block shows the result of the latest background poll without this delay. The timestamp at the bottom is the time the summary was retrieved in UTC. It is not the proxy check time.
+The panel refreshes every 30 seconds. In live HTTPS mode, the overall service summary is served from cache for 10 seconds after a request. In snapshot mode, `snapshot.json` is re-read on each page load. On each page load, the jobs and personal pool block shows the result of the latest background poll without this delay. The timestamp at the bottom is the time the summary was retrieved in UTC. It is not the proxy check time.
 
 - **Available now** comes from `GET /v1/health`. Zero with a healthy publication means there are no fresh entries. A missing or corrupted publication is indicated separately. On error, the old number is not substituted.
 - **Shortfall** is the difference between the minimum and the number of fresh entries, when positive. The panel does not check actual website reachability.
-- **Queue** from `GET /v1/queue` applies to the entire service. Paused jobs occupy slots. If the breakdown is unavailable, the panel shows only the depth and capacity. A failure to read the queue does not hide a healthy pool summary.
+- **Queue slots used / Capacity** from `GET /v1/queue` applies to the entire service. Paused jobs occupy slots. When the breakdown is available, **Queued** (`Ожидают`), **Running** (`Выполняются`), and **Paused** (`На паузе`) are shown too; if not, only the depth and capacity appear. A failure to read the queue shows **Queue** (`Очередь`: `Нет данных`) and does not hide a healthy pool summary.
 
 Only fixed labels and validated numbers are sent to the browser. The panel does not forward browser headers to Workbench and does not expose the service address, proxies, generation names, key, or error text. Requests to the service use fixed paths. Redirects are not followed. On an HTTPS error, check the certificate and IP SAN. On an API denial, check the key and the allowed server address.
 
@@ -117,7 +117,7 @@ By default, a summary of the whole service is shown. Enable separate monitoring 
 
 After startup, the add-on performs the first poll and then waits 60 seconds after each cycle. An open tab is not required. The **Selected jobs and personal pool** block shows the date and time of the last complete request in UTC.
 
-- `GET /v1/jobs/progress?ids=…` returns aggregate counters for visible jobs. Entries with denied access or a missing record are counted as unavailable. The processed items count includes failed and blocked checks. Paused, queued, running, and succeeded jobs are shown separately. The problem outcomes group includes partial, cancelled, failed, and timed-out jobs.
+- `GET /v1/jobs/progress?ids=…` returns aggregate counters for visible jobs. Entries with denied access or a missing record are counted as unavailable. The processed items count includes failed and blocked checks. Paused, queued (including newly created jobs), running, and succeeded jobs are shown separately. The problem outcomes group includes partial, cancelled, failed, and timed-out jobs.
 - `GET /v1/pools/{id}/status` provides the pool target `desired` and the number of serving members `served`. **Needs refill** shows `shortfall`, which is the positive difference between these values or zero. This is an independent indicator. It is not derived from the number of completed checks or the `minimum` threshold of the public publication. A public pool is rejected.
 - If one of the requests is unavailable, old counters are hidden on the next page refresh. Once access is restored, they return on the first page refresh after a successful poll. Once the threshold elapses after the last complete request, the panel marks the data as stale. If no successful read has occurred yet, the date remains unknown. This is the age of the poll, not the age of individual measurements.
 
@@ -166,7 +166,7 @@ The package test runs packaging for both profiles, verifies the ZIP contents, an
 
 - The local store discovered the unpacked package. Through the Supervisor REST API, version 0.5.2 was installed, the minimum was set to 9, the panel was started, and an update to the 0.5.3 events profile was performed. Both images were built from the ZIP with the standard Dockerfile. Both containers reached `healthy` status. During updates and shutdown, the process exited with code 0.
 - In both profiles, `/ingress/panels` returned an active panel for administrators only. The display setting was configured inside Supervisor. Without a session, Ingress returned 401; for a regular user, 403; for the owner, 200. The page retained the minimum of 9 and a shortfall of 7 with two available entries from the snapshot. The `/config` directory was mounted read-only, and no host ports were published.
-- On your device, look at login, the sidebar toggle, and opening the panel in the sidebar menu, as well as event delivery and automation execution.
+- The users and snapshot are synthetic. The VM did not boot Home Assistant OS or Core. On your device, look at login, the sidebar toggle, and opening the panel in the sidebar menu, as well as event delivery and automation execution.
 
 To reproduce, you need a separate lab with the specified versions and an internal `hassio` network. Pass the test into a clean Supervisor container as `/cases/test_supervisor215.py`, both ZIPs as `/cases/app.zip` and `/cases/events.zip`, along with the standard data, socket, and Docker directories of that VM. Inside the container, run `PWB_SUPERVISOR_LAB=1 python3 -B /cases/test_supervisor215.py` instead of the standard Supervisor process. The test controls Docker and installs both profiles. Do not attach the Docker socket or data of a production system to it. During normal test runs outside the lab, this check is skipped.
 

@@ -10,7 +10,7 @@ Use this guide to restore network settings, personal marks, and databases after 
 3. Press **Restore the settings**. The app restores both the system proxy and DNS settings from before the connection.
 4. Open a site in your browser to confirm pages load again.
 
-If someone else changed the system proxy settings while the address of this app was still there, **Keep the current settings** also appears.
+If someone else changed the system proxy settings while the address of this app was still there, **Keep the current settings** appears after you press **Restore the settings**.
 
 ## Keep a connection working when the disk is full
 
@@ -37,7 +37,7 @@ Database backups leave out personal marks. The marks JSON file keeps addresses, 
 ## Recover addresses removed during an import
 
 1. Open Proxy Workbench and choose **Sources** on the left.
-2. Press **Import history**.
+2. Scroll to **Import a list from a file, with a preview** and press **Import history**.
 3. Find an applied import that replaced a list and press **Open report**.
 4. Press **Recover removed addresses**. This button appears only for an applied replace import that removed at least one address.
 5. Enter **Name of a new collection**, choose **Still missing from the original** or **All available removals**, and press **Preview**.
@@ -61,11 +61,11 @@ Rollback checks the backup checksum first and refuses to write into a folder wit
 1. Open Proxy Workbench, press **Advanced mode** at the top if **How it works** is not on the left, and choose **How it works**.
 2. Scroll to **Why there is nothing to show** and press **Refresh** to see how many addresses entered and dropped at each stage of the last check, without table filters.
 3. When nothing passed, read the cause and action at the top, or expand **Where addresses are lost, with an action for each reason**.
-4. Expand **Health of this installation** to check **Application version**, **Database format**, **Check scope**, **Current job**, **Result lifetime**, **Request limits**, and **Service response**.
+4. Expand **Health of this installation** to check **Application version**, **Database format**, **Check scope**, **Current job**, **Result lifetime**, **Server lists source**, and **Updates source**.
 5. Under **Diagnostic package for a bug report**, check **File name** (default `diagnostic.json`) and press **Preview**.
 6. To remove extra lines before saving, tick **Let me remove lines before saving**, edit **Package text, editable**, and press **Save**.
 
-From a terminal, run `proxy-workbench diagnose funnel`, `proxy-workbench diagnose zero`, `proxy-workbench diagnose health`, or `proxy-workbench diagnose bundle` (writes `diagnostics/bundle.json` inside the data folder). Note that `diagnose health` in the terminal checks version, database format, and result lifetime; the full list of checks appears in the app.
+From a terminal, run `proxy-workbench diagnose funnel`, `proxy-workbench diagnose zero`, `proxy-workbench diagnose health`, or `proxy-workbench diagnose bundle` (writes `diagnostics/bundle.json` inside the data folder). Note that `diagnose health` in the terminal checks the app version, expected database format, and default result lifetime without an active check scope (so its scope check reports unspecified); the app shows the active check scope, database format, and download sources.
 
 The diagnostic file replaces passwords, tokens, and authorization headers with `***`, checks the text against live secrets before saving, writes into the `diagnostics` folder inside your data folder, and sends nothing anywhere. Still inspect the preview before sharing it. To prepare a public issue draft, see [Report a problem](issue-report.md).
 
@@ -82,13 +82,13 @@ From a terminal, run `proxy-workbench --status` to inspect the running backgroun
 
 1. Open Proxy Workbench, press **Advanced mode** at the top, and open any page other than **Internet**, for example **Scan**.
 2. In the **What would you like to do?** bar at the top, pick a task: **Compare saved results**, **Errors and export**, **Import a list**, or **Import settings**.
-3. Press **Go to** or **Show here** to move focus straight to the needed control, then use **Next**, **Back**, or **Finish**.
+3. Press **Go to …** (with the page name) or **Show here** to move focus straight to the needed control, then use **Next**, **Back**, or **Finish**.
 4. Press **Hide** to collapse the bar, and press **Resume guide** or **Getting started** to open it again.
 5. On **Scan**, **Results**, or **Rotating Gateway**, press **?** next to a setting to read what it means, then press **Open the local guide** or **Close**.
 
-- **Minimum anonymity**, **Anonymity judge URL (optional)**, and **Check public DNSBLs** on **Scan**. Explains what the judge and DNSBL check and what they do not guarantee.
+- **Minimum anonymity**, **Anonymity judge URL (optional)** (inside **Performance and response size**), and **Check public DNSBLs** on **Scan**. Explains what the judge and DNSBL check and what they do not guarantee.
 - **Anonymity** and **PAC** on **Results**. Explains the anonymity filter and browser PAC files.
-- **Active sessions** on **Rotating Gateway**. Explains sticky sessions and that they can expire.
+- **4. Route control** under **Connection path** on **Rotating Gateway** (the hint window is titled **Active sessions**). Explains sticky sessions and that they can expire.
 
 Turning on a judge or DNSBL sends requests or checked addresses to a third-party service, so enable them only if you trust the operator.
 

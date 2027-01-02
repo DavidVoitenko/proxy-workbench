@@ -34,7 +34,7 @@ In a terminal, use `proxy-workbench --autostart on` or `proxy-workbench --autost
 
 1. Open Proxy Workbench on your Mac.
 2. Close the browser tab.
-3. Click the Proxy Workbench icon in the menu bar at the top of the screen. The number shows available proxies. The menu shows the connection status.
+3. Click the Proxy Workbench icon in the menu bar at the top of the screen. The number shows available proxies (or `—` when none are ready; a `LAN ·` or `Proxy ·` prefix appears while those are on). The menu shows the connection status.
 4. Choose **Open the interface** to return to the page.
 
 - **Start at login** toggles automatic startup.
@@ -93,9 +93,9 @@ Keep the tab open for these alerts. Press the bell at the top to see the last 20
 ## Check a download without going online
 
 1. Open Proxy Workbench and choose **How it works** on the left. If it is hidden, press **Advanced mode** at the top first.
-2. Under **Updates**, expand **Signed catalog and file check**.
+2. Under **Updates**, expand **Signed catalog and file check**. If you run the app without self-update (for example, from source or `pip`), **Check downloads offline** sits directly under **Version notifications**.
 3. Press **Check downloads offline**.
-4. Under **Version**, choose the release you downloaded.
+4. Under **Version**, choose the release you downloaded. In version 4.7.0, the built-in list covers only **3.2.0** and **3.1.0**.
 5. Select the original files, up to 64 at once and up to 512 MiB each. Tick the box for the whole release only if you want to find missing files too.
 
 The browser checks each file against the built-in list without uploading or running it. **Name and SHA-256 match** means the name and contents match the list. This check cannot confirm the publisher’s signature or tell you the file is safe.
@@ -110,7 +110,7 @@ The browser checks each file against the built-in list without uploading or runn
 6. If they match, press **Download or resume from mirrors** and confirm. For files already downloaded, use **Check mirror cache** instead.
 7. Compare both SHA-256 values and the key ID with your records. Only if they match and you can stop all jobs, press **Quit and copy for verification** and confirm.
 
-The JSON file needs `version` (a newer stable release), `catalog_sha256` (the SHA-256 of `updates.json`) and `mirrors` (up to five approved sources in order, such as HTTPS, S3, GCS, GitHub or jsDelivr). Mirrors see your IP address and the file paths you request. From a terminal, you can fetch to a separate cache with `proxy-workbench update-preflight --fetch-version` together with `--mirror`, `--cache`, `--confirm-sha256` and `--publisher-key`.
+The JSON file needs `version` (a newer stable release), `catalog_sha256` (the SHA-256 of `updates.json`) and `mirrors` (up to five approved sources in order, such as `https://host/path`, `s3:BUCKET`, `gcs:BUCKET`, `github:OWNER/REPO@COMMIT` or `jsdelivr:OWNER/REPO@COMMIT` with a 40-character lowercase commit hash, plus an optional sixth `tun+https://host/path` last for an active personal tunnel). Mirrors see your IP address and the file paths you request. From a terminal, you can fetch to a separate cache with `proxy-workbench update-preflight --fetch-version` together with `--mirror`, `--cache`, `--confirm-sha256` and `--publisher-key`.
 
 The app checks the signed catalog and installer. The last step stops jobs and listening ports and copies the update without installing it. Reopen Proxy Workbench and return to the same section. Press **Check catalog**, then **Verify local package** if the version and SHA-256 match the download report.
 

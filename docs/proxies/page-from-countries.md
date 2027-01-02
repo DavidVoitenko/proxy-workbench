@@ -38,13 +38,13 @@ For a browser check of your own site after scripts run, use [region-run](region-
 
 ## Watch and get messages
 
-Tick **Watch this page** before pressing **Compare**. Choose desktop notifications, Telegram or a local webhook. Keep the app running. The existing job worker repeats the check at most once an hour, when available. It skips missed hours. If the proxies expire, the line of the page says so. Run a new proxy search, and the checks go on.
+Tick **Watch this page every hour while the app runs** before pressing **Compare**. Watching checks only basic page availability and price — when this box is ticked, the ads/search and response-speed options below are not used. Choose desktop notifications, Telegram or a local webhook. Keep the app running. The existing job worker repeats the check at most once an hour, when available. It skips missed hours. If the proxies expire, the line of the page says so. Run a new proxy search, and the checks go on.
 
 Up to ten links and their last 90 checks each are saved in the local workbench database. **History** shows the newest check first, marks changes and lists failed notifications. **Stop watching** removes the watch and history.
 
 You get a message only about the page itself: it has begun or stopped to open, or its price has changed, appeared or disappeared. The first answer of the site is the starting point. A change counts when two answers in a row show it, so a message usually comes an hour after the first sign. This way one unusual proxy raises no alarm. If other countries show the same new price later that day, there is no second message.
 
-There is no message when this computer is offline or the proxies have expired or failed. Such checks stand in the history, and many hours without any answer take only one place there. If a site blocks a country by not answering at all, the history says **Connection failed**, because that looks the same as a broken proxy.
+There is no message when this computer is offline or the proxies have expired or failed. Such checks stand in the history, and many hours without any answer take only one place there. If a site blocks a country by not answering at all, the history says **No reply in time** or **Connection failed**, because that looks the same as a broken proxy.
 
 Desktop notifications need system permission. For the other channels set these environment variables privately before starting the app. Do not put credentials in the link or command.
 
@@ -58,8 +58,8 @@ Notifications identify the saved page by number. They leave out the link, page t
 Tick **Compare ads, human checks and search results** before pressing **Compare** to inspect the static page side-by-side across countries:
 
 - Each row marks whether the site asked you to prove that you are human (`human_check`), and names the protection service when the headers or markup show it.
-- The **Ads** column counts visible ad blocks and sponsored links in the initial HTML and shows one short plain-text sample. Scripts do not run, so script-loaded ads are not counted.
-- If you enter a **Search query** (with DuckDuckGo, Bing or Google) or a **Custom search link** (supporting `{q}`), the app opens that search through the same countries and shows the result count, where your site appears, ad count and whether the search engine asked for a human check.
+- The **Ads** column counts visible ad blocks, sponsored links and known ad-network `<script>`/`<iframe>` tags in the initial HTML (up to 50 total) and shows one short plain-text sample. Scripts do not run, so ads loaded dynamically by scripts are not counted.
+- If you enter a **Search query (optional)** (with DuckDuckGo, Bing or Google) or a **Custom search link (optional)** (if it includes `{q}`, also enter a **Search query (optional)**), the app opens that search through the same countries. Up to 5 results and 5 ads are read from static HTML; the **Search** column shows your site's position (if found among those results) or the number of parsed results, plus ad count and the first result's host, or a human-check badge.
 - The app reads `/robots.txt` through the proxy before each check, obeys `Disallow`, honors short `Crawl-delay` pauses and stops on `429` (`Retry-After`).
 
 ## Site speed from each country
@@ -68,11 +68,11 @@ Tick **Measure response speed (median, minus proxy delay)** to measure how fast 
 
 - The app sends up to three requests (1 to 5 in CLI/API) to the site through the working proxy and measures the time until the response headers arrive.
 - It then sends the same number of requests to a control address (`1.1.1.1`) through the same proxy.
-- The table shows the median adjusted time (`total - proxy`), with the raw total and proxy delay below it. If the proxy delay was higher than the total, the row says so instead of inventing a negative number.
+- The table shows the median adjusted time (`total - proxy`), with the raw total and proxy delay below it. If the proxy delay was higher than the total, the table shows `0 ms` with the note **proxy delay was higher**. In the desktop app, ticking this option also checks `/robots.txt` and runs the extended comparison table.
 
 ## For site owners: VPN visitors and check loops
 
-Expand **For site owners: do VPN visitors see the site or a check loop?** to test your own link across the selected countries:
+Paste your link and pick countries above, expand **For site owners: do VPN visitors see the site or a check loop?**, and press **Check for VPN visitors**:
 
 - **Opens cleanly** means the page returned normal content without a challenge or block.
 - **One-time check** means the first response asked for verification, and one polite follow-up request with the returned cookies opened the page.
@@ -80,17 +80,17 @@ Expand **For site owners: do VPN visitors see the site or a check loop?** to tes
 - **Blocked** means the site returned a hard block (`403`, `451`, or VPN/proxy block text).
 - **Too many requests (429)** stops without sending a second request.
 
-The check never tries to solve or bypass a CAPTCHA. By default every request goes through the selected proxies. Direct comparison from your own connection is **off** until you tick **Also check directly from this connection**.
+The check never tries to solve or bypass a CAPTCHA. By default every request goes through the selected proxies and respects `/robots.txt`. Direct comparison from your own connection is **off** until you tick **Also check directly from this connection (sends one request past proxies)**. If the direct response asks for a check, the app sends one follow-up direct request (up to 2 direct requests in total).
 
 ## Check your address in blacklists (DNSBL)
 
 Expand **Check my address in blacklists (DNSBL)** and press **Check blacklists**. Nothing runs until you press the button, and nothing is written to disk.
 
 - Leave the field empty to check the public address currently visible to sites, or enter a public IPv4 or IPv6 address.
-- The app checks DroneBL (`dnsbl.dronebl.org`), SpamCop (`bl.spamcop.net`), blocklist.de (`bl.blocklist.de`), Spamhaus ZEN (`zen.spamhaus.org`) and the Tor Project exit list (`dnsel.torproject.org`). For IPv6 only DroneBL applies; the other lists cover IPv4 only.
+- The app checks DroneBL (`dnsbl.dronebl.org`), SpamCop (`bl.spamcop.net`), blocklist.de (`bl.blocklist.de`), Spamhaus ZEN (`zen.spamhaus.org`) and the Tor Project exit list (`dnsel.torproject.org`). For IPv4, an address is marked clean when at least 2 of the 4 abuse lists answer clean and none list it. For IPv6 only DroneBL applies; the other lists cover IPv4 only.
 - Before calling an address clean, the app asks each list for its test address (`127.0.0.2`) so a silent or blocked list never looks clean.
 - Spamhaus PBL (`127.0.0.10` / `127.0.0.11`) is marked separately as a dynamic-address policy range, because it is normal for home connections that do not send mail directly.
-- Each list explains what a listing means and how to request removal.
+- Each list explains what a listing means, and shows removal instructions when the address is listed or in a policy range (with general next steps below).
 
 ## Terminal and local API
 
@@ -107,7 +107,7 @@ proxy-workbench page-from-countries --history 1
 proxy-workbench page-from-countries --stop 1
 ~~~
 
-Replace the example address and number. The default output is JSON. Use the same `--data` folder as the running app. A command alone does not start a timer. Pass `--no-robots` only when testing your own site.
+Replace the example address and number. The default output is JSON. Use the same `--data` folder as the running app. A command alone does not start a timer. Pass `--no-robots` only when testing your own site; it applies to `--ads`/`--search`, `--speed`, and `--owner-vpn` (basic checks and `--watch` do not read `/robots.txt`). `--blacklist` does not use `--url`, `--country`, or `--format csv`.
 
 Send a JSON POST to `/api/page-from-countries` on the local desktop port, with the same session or `X-Workbench-Token` header as the other desktop actions. Keep it private. Use `{"action":"list"}` for countries and watches. For one check send
 

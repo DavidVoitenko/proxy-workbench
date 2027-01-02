@@ -11,7 +11,7 @@ order: 14.2
 
 [Русский](iphone-old.ru.md)
 
-Check your iOS version in **Settings → General → About** ([Apple](https://support.apple.com/109065)). On iOS 15 and newer, all five main free App Store apps install directly. On iOS 12–14, use [Fair VPN](https://apps.apple.com/app/id1533873488), [OneClick](https://apps.apple.com/app/id1545555197), or connect through a computer on your home Wi-Fi with no app on the iPhone.
+Check your iOS version in **Settings → General → About** ([Apple](https://support.apple.com/109065)). On iOS 15.0 and newer, [sing-box](iphone-auto-switch.md) and four of the five apps in the [five-app table](iphone-apps.md) install directly; Hiddify needs iOS 15.5 or newer. On iOS 12–14, use [Fair VPN](https://apps.apple.com/app/id1533873488), [OneClick](https://apps.apple.com/app/id1545555197), or connect through a computer on your home Wi-Fi with no app on the iPhone.
 
 | iOS version | Free app (developer) | Good to know |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ Minimum iOS versions and free pricing were checked via the App Store (`itunes.ap
 ## What to do on iOS 12–14
 
 1. Install [Fair VPN](https://apps.apple.com/app/id1533873488) (iOS 12+) or [OneClick](https://apps.apple.com/app/id1545555197) (iOS 14+). App availability depends on the country of your Apple account.
-2. Open the [servers page](https://proxyworkbench.com/servers.html) and copy the link for any country except your own, or paste your own server key. Older apps may skip newer protocols (such as REALITY or Hysteria2), so prefer plain VLESS, VMess, Trojan or Shadowsocks entries or your own server.
+2. Open the [servers page](https://proxyworkbench.com/servers.html), scroll to **Countries** and tap **Copy link** in the row of any country except your own (or paste your own server key). Older apps may skip newer protocols (such as REALITY or Hysteria2), so prefer plain VLESS, VMess, Trojan or Shadowsocks entries or your own server.
 3. If no app installs on the iPhone, use **Without apps, over this Wi-Fi** from a computer ([guide](phone-iphone.md#2-without-apps-over-this-wi-fi)) or a Linux [home gateway](home-gateway.md). Both work on any iOS version with Wi-Fi.
 
 Other people make these apps, and this project does not control them. Check the developer name in the App Store so you do not install a paid look-alike.

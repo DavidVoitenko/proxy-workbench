@@ -5,9 +5,9 @@ Workbench VPN runs on Android 8.0, 8.1 and 9 from version 4.7.0. Version 4.6.1 a
 
 ## Install the app
 
-1. Look up the version of your system in **Settings → About phone**, on a television in **Settings → About** or **Device Preferences → About**.
+1. Look up the version of your system in **Settings → About phone**, on a television in **Settings → About** or **Device Preferences → About**. You need Android 8.0, 8.1 or 9 (Android 7 and older cannot install the app).
 2. Open the [download page](https://proxyworkbench.com/download.html#android). On a phone take the `ARM64` file. TV boxes and small phones often need `ARMv7`. [Which file to take](personal-vpn-android.md#which-file-to-take).
-3. Install the file, open **Workbench VPN** and press **Connect**.
+3. Install the file, open **Workbench VPN** and press **Connect**. The first time, choose **Got it, connect** or **Without strangers’ servers**, and approve Android’s VPN permission prompt.
 
 On a television the steps with the remote are in [Android TV and TV boxes](../start/android-tv.md). For Fire OS 7 see [Fire TV](../start/fire-tv.md) and [Fire tablets](../start/amazon-fire-tablet.md).
 
@@ -31,9 +31,9 @@ The apps that you keep outside the VPN then have no internet. To undo it, turn b
 
 ## What else is different
 
-- **App updates.** Android 8 and 9 ask before every installation. The app shows a notification, and you confirm.
+- **App updates.** Silent updates start in Android 12, so Android 8 and 9 ask before every installation. The app shows a notification, and you confirm.
 - **App lock.** It opens the usual window for the PIN, the pattern or the password of the phone.
-- **Saving a picture with a result.** Android asks where to put the file. The app needs no access to your other files for that.
+- **Saving a picture with a result.** The button is named **Save** (instead of **Save to the gallery**). Android asks where to put the file. The app needs no access to your other files for that.
 - **A site does not open?** An old Android does not tell why a name was not found, so the explanation can be shorter.
 
 ## If the phone is slow or has little memory

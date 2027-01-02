@@ -8,7 +8,7 @@ The output of `convert` is a regular `--config` JSON file that runs directly on 
 
 ## Direct use without conversion
 
-Run `proxy-workbench check-bundle preview examples/check-bundle.json` to inspect targets locally. The example contains only fictional addresses. For your own HTTPS services, specify your own domains and rules. Then pass this file via `--check-bundle FILE` to `test`, `scan`, or `run` instead of `--config` and `--url`. In `run`, you can combine it with `--source-bundle FILE`. Preview sends no requests. Running a check uses the selected proxy accesses and may consume paid traffic.
+Start by inspecting the example locally: `proxy-workbench check-bundle preview examples/check-bundle.json`. It contains only fictional `.invalid` addresses and sends no requests. For your own HTTPS services, copy that file into your own JSON file with your domains and rules, verify it with `preview`, and pass your file via `--check-bundle FILE` to `test`, `scan`, or `run` instead of `--config` and `--url`. In `run` (without `--no-sources`), you can combine it with `--source-bundle FILE`. Running a check uses the selected proxy accesses and may consume paid traffic.
 
 ## Document schema (version 1)
 
@@ -64,8 +64,8 @@ The validator inspects local data only.
 
 - Unknown fields, archives, binary or executable files, symbolic links, and non-local paths are forbidden.
 - Only the rule types listed above are supported. Text is matched literally. Code, commands, regular expressions, and substitutions are never executed. The validator rejects common code markers, template substitutions, and external links in metadata. Arbitrary HTTP headers cannot be configured.
-- URLs forbid schemes other than `https://`, credentials (`user:pass@`), query parameters (`?`), fragments (`#`), percent-encoding (`%`), and `login`/`auth`/`oauth`/`sso`/`captcha`/`bypass` path segments.
-- All IP literals (including IPv4/IPv6 and alternative numeric forms), `localhost`, `.local`, `.internal`, `.lan`, `.home.arpa`, `.localdomain`, `.corp`, `.home`, `.private`, `.intranet`, `.arpa`, `.onion`, and known metadata hosts are forbidden.
+- URLs require lowercase `https://` and forbid credentials (`user:pass@`), query parameters (`?`), fragments (`#`), percent-encoding (`%`), and auth/captcha/bypass path segments (`login`, `signin`, `sign-in`, `auth`, `authenticate`, `oauth`, `oauth2`, `sso`, `captcha`, `recaptcha`, `hcaptcha`, `turnstile`, `bypass`, `unblock`).
+- All IP literals (including IPv4/IPv6 and alternative numeric forms), `localhost`, `.localhost`, `.local`, `.internal`, `.lan`, `.home.arpa`, `.localdomain`, `.corp`, `.home`, `.private`, `.intranet`, `.arpa`, `.onion`, and known metadata hosts are forbidden.
 - The validator checks for signs of credentials, private keys, and tokens, including inside nested JSON values. It cannot detect an arbitrary string that has no recognizable secret pattern.
 - Error messages report only a stable error code and the structural location of the error — raw values from the document are never printed.
 

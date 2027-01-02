@@ -19,9 +19,9 @@ order: 33
 - changedetection.io, Crawl4AI и Firecrawl: [change-monitor.md](change-monitor.md) (на английском)
 - n8n: [n8n.md](n8n.md), [n8n-rotating-proxy.md](n8n-rotating-proxy.md), [n8n-proxy-workflow.ru.md](n8n-proxy-workflow.ru.md)
 
-Ниже приведены готовые настройки для пяти других популярных открытых инструментов. В каждом примере проверка TLS включена, порт берётся из `PROXY_WORKBENCH_GATEWAY_PORT` (по умолчанию `8899`), пароль из `PROXY_WORKBENCH_GATEWAY_TOKEN`, а при ответе `403` или `429` работа останавливается.
+Ниже приведены готовые настройки для пяти других популярных открытых инструментов. В каждом примере проверка TLS включена, порт берётся из `PROXY_WORKBENCH_GATEWAY_PORT` (по умолчанию `8899`), а необязательный пароль из `PROXY_WORKBENCH_GATEWAY_TOKEN`. Примеры 1, 3 и 5 явно останавливаются на `403` и `429`; в примерах 2 и 4 отдельной проверки `403`/`429` нет.
 
-Сначала убедитесь, что шлюз запущен и в нём есть прокси: `http://127.0.0.1:8899/status`.
+Сначала убедитесь, что шлюз без пароля запущен и в нём есть прокси: `http://127.0.0.1:8899/status`. Шлюз с паролем вернёт `407` без заголовка `Proxy-Authorization` (`workbench` и `PROXY_WORKBENCH_GATEWAY_TOKEN`).
 
 ## 1. BeautifulSoup4 + urllib3 (Python)
 
@@ -58,7 +58,7 @@ finally:
 
 Установка: `pip install trafilatura`.
 
-Trafilatura использует стандартные переменные окружения `HTTP_PROXY` и `HTTPS_PROXY`. Оставьте проверку сертификатов включённой и задайте таймаут.
+Trafilatura использует стандартные переменные окружения `HTTP_PROXY` и `HTTPS_PROXY`. Оставьте проверку сертификатов включённой (`no_ssl=False`) и ограничьте таймаут, число перенаправлений и паузу между запросами.
 
 ```python
 import os

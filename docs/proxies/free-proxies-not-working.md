@@ -11,7 +11,7 @@ Most free proxies from public lists stop answering within hours or return the wr
 
 ## Check free proxies automatically in Proxy Workbench
 
-Instead of testing addresses by hand, Proxy Workbench reads public lists and checks every proxy against the exact site you need. It filters out timeouts, `407` login prompts, `403` blocks, `429` rate limits, bad certificates and HTTP 200 pages with the wrong content, keeping only working proxies.
+Instead of testing addresses by hand, Proxy Workbench on Windows, Mac and Linux reads public lists and checks every proxy against the site you choose. It filters out timeouts, `407` login prompts, `403` blocks, `429` rate limits, bad certificates and — when you set an expected text marker — HTTP 200 pages with the wrong content, keeping only working proxies. On Android, it checks public lists against a protected test page with certificate verification.
 
 - See how it works on the [Free proxies](https://proxyworkbench.com/proxies.html) page.
 - [Download Proxy Workbench](https://proxyworkbench.com/download.html) for Windows, Mac, Linux or Android.
@@ -31,11 +31,11 @@ Use a timestamp and an anonymized error message when asking for help. Leave out 
 
 ## When the protocol is wrong
 
-HTTP and SOCKS5 describe different proxy protocols, not just different port numbers. Match the scheme to the specification from your approved proxy operator. Do not infer the protocol from a port or disable verification because a TLS handshake failed. If the same entry passed yesterday, check the last measurement time and repeat a single authorized health check before relying on it today.
+HTTP and SOCKS5 describe different proxy protocols, not just different port numbers. Match the scheme to the specification from your approved proxy operator. Do not guess the protocol from a port number, and do not disable TLS verification when a handshake fails.
 
 ## A proxy can be reachable and still fail the test
 
-If the target returns a login page or challenge with HTTP 200, record a content mismatch, not a pass. A certificate error is not proof of interception on its own: a wrong hostname, clock, certificate chain or proxy configuration can also explain it. Stop rather than disabling verification. When yesterday's entry fails, compare timestamps and inspect the same approved upstream against the same fixture before assuming the site changed.
+If the target returns a login page or challenge with HTTP 200, record a content mismatch, not a pass. A certificate error is not proof of interception on its own: a wrong hostname, clock, certificate chain or proxy configuration can also explain it. Stop rather than disabling verification. If an entry that passed yesterday fails today, check the last measurement time and repeat a single authorized check on the same proxy and target before assuming the site changed.
 
 ## Optional: verify a test target locally
 
@@ -52,7 +52,7 @@ In another terminal run:
 curl --noproxy '*' --max-time 3 -i http://127.0.0.1:8760/health.txt
 ```
 
-Expect HTTP 200 and your marker. Request `/missing.txt` instead: expect 404 and no marker. Stop the fixture with Ctrl+C. This proves that the checks distinguish the two responses; it does not prove a remote proxy can reach your laptop.
+Expect HTTP 200 and your marker `workbench-fixture-ready`. Request `/missing.txt` instead: expect 404 and no marker. Stop the fixture with Ctrl+C. This proves that the checks distinguish the two responses; it does not prove a remote proxy can reach your laptop.
 
 See also [Privacy and responsible use](../privacy.md).
 

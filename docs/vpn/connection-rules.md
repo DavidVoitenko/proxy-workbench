@@ -55,7 +55,7 @@ For each of these sites the app remembers the servers that have opened it lately
 5. Tick **Always hide my address**.
 6. Press **Save**.
 
-The search skips methods that leave your IP address visible. If no server works, the app blocks traffic that uses the connection. **Always hide my address** overrides **Only sites from my list**. Direct exceptions under **Everything except** still apply.
+The search skips methods that leave your IP address visible. If no server works, the app blocks traffic that uses the connection. **Always hide my address** overrides **Only sites from my list** and puts **Everything except** on hold: your exceptions go through the server as well, and stay saved in your list.
 
 Browser calls and some programs can ignore the system proxy. To include them, choose **Whole computer, every program (VPN)** if available. The computer asks for permission.
 
@@ -99,7 +99,7 @@ The chain lasts for this session. To use it in programs that follow the system p
 ## If it did not work
 
 - **Add at least one site.** Enter a site under **Only sites from my list** or choose **Everything**.
-- **Leave at most 8 sites.** Keep only the sites that must open for you to connect.
+- **Leave at most 8 sites in the list.** Keep only the sites that must open for you to connect.
 - **Choose the second server**. Pick two different servers. If **Double protection with two servers you choose** is missing, [add a second server](../start/i-have-a-key.md).
 - **These two servers do not work together. Choose another pair.** Replace one of the servers and press **Save**.
 

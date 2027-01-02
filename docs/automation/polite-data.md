@@ -15,6 +15,8 @@ Before parsing HTML pages, check whether the site already offers an API, an RSS/
 
 ## Check a site politely
 
+Open a terminal where Proxy Workbench is installed and run `polite-check` with the final `https://` address of the page (redirects are not followed). Add `--proxy http://127.0.0.1:PORT` if you want the request to go through a local proxy.
+
 ```sh
 proxy-workbench polite-check --url https://example.org/
 proxy-workbench polite-check --url https://example.org/ --json
@@ -22,14 +24,14 @@ proxy-workbench polite-check --url https://example.org/ --json
 
 What `polite-check` does:
 
-1. Reads `/robots.txt` (including `Sitemap:` lines and `Crawl-delay`). If the target URL is disallowed, it stops without requesting the page.
+1. Reads `/robots.txt` (including `Sitemap:` lines and `Crawl-delay`, which is shown in the output if present). If the target URL is disallowed or `/robots.txt` returns `401`/`403`, it stops without requesting the page.
 2. Reads HTTP `Link` headers and HTML `<link>` tags in `<head>` to find API definitions (`service-desc`, `describedby`, `api`, OpenAPI), RSS/Atom/JSON feeds and sitemaps.
-3. Stops immediately on `401`, `403`, `429` or a human verification check. It never retries around a refusal.
-4. For categories still missing, optionally probes `/sitemap.xml`, `/openapi.json`, `/.well-known/openapi.json`, `/feed.xml` and `/rss.xml` (respecting `robots.txt` and a strict request limit). Pass `--no-probe` to skip those checks.
+3. On `/robots.txt` and the target page, stops immediately on `401`, `403`, `429` or (on the target page) a human verification form. It never retries around a refusal.
+4. For categories still missing, by default probes `/sitemap.xml`, `/openapi.json`, `/.well-known/openapi.json`, `/feed.xml` and `/rss.xml` (respecting `robots.txt` and a limit of 8 requests total). During these extra checks, `429` stops immediately, while `401`/`403` skips only that path. Pass `--no-probe` to skip those checks.
 
 ## Sign your automated client (opt-in)
 
-Signing is turned off by default. Turn it on only when you operate a named client and want the site owner to verify your key via [Web Bot Auth](web-bot-auth.md).
+Signing is turned off by default. Turn it on only when you operate a named client and want the site owner to verify your key via [Web Bot Auth](web-bot-auth.md). Always pass `--key` and `--agent` together:
 
 ```sh
 proxy-workbench polite-check \
@@ -38,7 +40,7 @@ proxy-workbench polite-check \
   --agent https://agent.example.test/.well-known/http-message-signatures-directory
 ```
 
-The signature is pinned to one exact HTTPS origin. It is never sent to a different domain or over plain HTTP.
+The signature is pinned to one exact HTTPS origin. It is never sent to a different domain or over plain HTTP, and `/robots.txt` is fetched unsigned.
 
 ## Use from Python collection
 

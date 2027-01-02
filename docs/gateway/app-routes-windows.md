@@ -30,7 +30,8 @@ On success, the exit code is 0. The JSON contains `ok: true`, `app: "python.exe"
 | Code | What to check |
 |---|---|
 | `windows_required` | Run the command on Windows with Python 3.13 or newer. |
-| `local_exit_required`, `invalid_profile` | Check that the local exit matches the saved profile without a password. |
+| `local_exit_required` | Use a local exit on `127.0.0.1` with port 1024 or higher. |
+| `invalid_profile` | Check that the exit matches the saved profile without a password. |
 | `direct_unsupported` | Export a separate profile without direct rules. |
 | `confirmation_required` | An exit with a password needs a separate confirmation. |
 | `app_blocked`, `unverified_client` | Check that python.exe is allowed and that Python is installed locally, in a path without links. |
@@ -86,7 +87,7 @@ On success, the exit code is 0 and the JSON contains `ok: true`, `rule: PROCESS-
 | `not_owned`, `unverified_client` | Windows did not confirm who owns the sockets or the path of the core. |
 | `core_timeout` | The core opened its port but did not start passing connections within 8 seconds. Run the check again. |
 | `route_unconfirmed` | The test does not confirm the route. Keep unknown processes blocked. |
-| `check_unavailable` | Windows refused one step of the check, so nothing is known about the route. The `reason` field names the step and the error number. Keep unknown processes blocked and run the check again. |
+| `check_unavailable` | Outside Windows or on Python older than 3.13, or Windows refused one step of the check, so nothing is known about the route. When an OS error occurs, the `reason` field names the step and error number. Keep unknown processes blocked and run the check again. |
 
 ### What the test confirms
 
