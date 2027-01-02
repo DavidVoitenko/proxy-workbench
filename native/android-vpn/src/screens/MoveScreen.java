@@ -81,6 +81,7 @@ public final class MoveScreen extends Screen {
     @Override public void build() {
         Parts p = new Parts(this);
         p.head(title(), false, true);
+        HomeNetwork.warn(p);
         switch (stage) {
             case MENU: menu(p); break;
             case OLD_LOADING: p.busy(page, t("move_preparing"), this::toMenu); break;

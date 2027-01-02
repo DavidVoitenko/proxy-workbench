@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn.screens;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.ui.Parts;
+
+/**
+ * Android 17 has a permission for the devices of the home network, "Nearby devices" in the settings of an app. This app has it without
+ * a question, and the person can take it away there. The VPN goes on without it. The pages that talk to a device in the same Wi-Fi,
+ * and the sign-in page of a hotel, would only wait in vain, so they say what is missing.
+ */
+public final class HomeNetwork {
+    private static final int SINCE = 37;
+    private static final String PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK";
+
+    private HomeNetwork() { }
+
+    /** Whether the person has closed the home network to this app. */
+    public static boolean closed(Context context) {
+        return Build.VERSION.SDK_INT >= SINCE && context.checkSelfPermission(PERMISSION) != PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Below the head of such a page. Nothing where the network is open, and that is everywhere before Android 17. */
+    public static void warn(Parts p) {
+        if (!closed(p.app)) return;
+        p.hint(p.page, "wifi", Lang.t("home_network_closed"), Parts.AMBER);
+        p.second(p.page, Lang.t("auto_open"), () -> p.app.launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", p.app.getPackageName(), null)), -1, "error_generic"));
+    }
+}

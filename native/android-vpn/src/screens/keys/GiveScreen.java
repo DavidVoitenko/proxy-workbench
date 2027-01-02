@@ -19,6 +19,7 @@ import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.ShareFiles;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.qr.QrSeries;
+import org.proxyworkbench.vpn.screens.HomeNetwork;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.screens.settings.UpdateScreen;
 import org.proxyworkbench.vpn.search.Countries;
@@ -67,6 +68,7 @@ public final class GiveScreen extends Screen {
     @Override public void build() {
         Parts p = new Parts(this);
         p.head(choosing ? t("share_what") : title(), false, true);
+        HomeNetwork.warn(p);
         if (sealing) p.busy(page, t("give_sealing"), null);
         else if (fetching) loaded = p.busy(page, t("update_loading_start"), () -> {
             leave();

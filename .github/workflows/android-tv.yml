@@ -158,7 +158,7 @@ jobs:
           - {name: Phone with Android 9, image: 'system-images;android-28;google_apis;x86_64', device: pixel, options: '', key: yes}
           - {name: Phone with Android 10, image: 'system-images;android-29;default;x86_64', device: pixel, options: ''}
           - {name: Phone with Android 16, image: 'system-images;android-36;google_apis;x86_64', device: pixel, options: '', gpu: swangle_indirect}  # the other one of the emulator crashes with this image
-          - {name: Phone with Android 17, image: 'system-images;android-37.0;google_apis;x86_64', device: pixel, options: '', gpu: swangle_indirect}
+          - {name: Phone with Android 17, image: 'system-images;android-37.0;google_apis;x86_64', device: pixel, options: '', gpu: swangle_indirect, seventeen: yes}
     env: &emulator-env
       SDK: /usr/local/lib/android/sdk
       SERIAL: emulator-5554
@@ -218,6 +218,10 @@ jobs:
         if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
         timeout-minutes: 15
         run: python3 -I -B native/android-vpn/tests/device/help_walk.py packages/workbench-vpn-x86_64-test.apk "$SERIAL" ${{ matrix.device == 'pixel' && '--finger' || '' }}
+      - name: The home network with and without the permission of Android 17
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' && matrix.seventeen }}
+        timeout-minutes: 15
+        run: python3 -I -B native/android-vpn/tests/device/home_network.py packages/life "$SERIAL"
       - name: Install Python for the server of the next check
         if: ${{ !cancelled() && steps.boot.outcome == 'success' && matrix.key }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0

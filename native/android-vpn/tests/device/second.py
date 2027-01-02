@@ -159,17 +159,27 @@ def flight(device, on):
         time.sleep(3)
 
 
+def get(taker, road, name, target):
+    """One file of the page. These images have no program for that, so the request goes through nc, and its head is cut off."""
+    host, port, path = road
+    raw = target + ".raw"
+    # The computer leads this port to the first emulator. The page only answers under its own address.
+    taker.shell(f"printf 'GET {path}{name} HTTP/1.1\\r\\nHost: {host}:{port}\\r\\n\\r\\n' | timeout 150 nc 10.0.2.2 5599 > {raw}")
+    head = taker.adb("shell", f"head -c 700 {raw} | od -An -v -tx1")
+    bytes_ = bytes.fromhex("".join(head.split()))
+    end = bytes_.find(b"\r\n\r\n") + 4
+    require(bytes_.startswith(b"HTTP/1.1 200 ") and end > 4, f"The page answers {bytes_[:80]!r}")
+    taker.shell(f"tail -c +{end + 1} {raw} > {target}")
+
+
 def take(taker, road, digest):
     """Downloads the page and the file as a browser of the second device does, and installs it."""
-    host, port, path = road
-    base = f"http://10.0.2.2:5599{path}"            # the computer leads this port to the first emulator
-    ask = ("curl", "-sS", "--max-time", "120", "-H", f"'Host: {host}:{port}'")
-    taker.shell(*ask, base, "-o", PAGE)
+    get(taker, road, "", PAGE)
     text = taker.shell("cat", PAGE)
     first, second = text.find(NAME), text.find(NAME.replace("armv7", "x86_64"))
     require(0 < first < second, "The page does not offer the chosen package first and the own one below it")
     require(shown("A TV, a TV box or an old phone")[0] in remote.plain(text), "The page does not say for which device the file is")
-    taker.shell(*ask, base + NAME, "-o", FILE)
+    get(taker, road, NAME, FILE)
     got = taker.shell("sha256sum", FILE).split()[0]
     require(got == digest, f"The second device has another file: {got}")
     print("The second device has the file, byte for byte, without internet", flush=True)

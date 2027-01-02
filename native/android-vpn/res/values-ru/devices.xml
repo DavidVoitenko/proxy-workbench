@@ -15,4 +15,5 @@
     <string name="help_tree">Помощь за три вопроса</string>
     <string name="help_tree_hint">Работает без интернета</string>
     <string name="help_tree_guide">Инструкция откроется только с интернетом.</string>
+    <string name="home_network_closed">Android закрыл приложению доступ к устройствам в вашей сети Wi-Fi. Откройте настройки приложения, затем «Разрешения» → «Устройства поблизости» → «Разрешить». VPN работает и без этого.</string>
 </resources>

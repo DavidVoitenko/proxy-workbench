@@ -10,6 +10,7 @@ import java.security.SecureRandom;
 import java.util.List;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.Look;
+import org.proxyworkbench.vpn.screens.HomeNetwork;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Known;
@@ -45,6 +46,7 @@ public final class FamilyScreen extends Screen {
     @Override public void build() {
         Parts p = new Parts(this);
         p.head(title(), false, true);
+        HomeNetwork.warn(p);
         if (asking) {
             p.busy(page, t("review_checking"), () -> {
                 leave();

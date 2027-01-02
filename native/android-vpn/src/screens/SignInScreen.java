@@ -51,6 +51,7 @@ public final class SignInScreen extends Screen {
     @Override public void build() {
         Parts p = new Parts(this);
         p.head(title(), false, true);
+        HomeNetwork.warn(p);
         p.hint(page, "globe", t("sign_in_past"), Parts.AMBER);
         if (web == null) {
             try { web = fresh(); }
