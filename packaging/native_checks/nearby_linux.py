@@ -168,9 +168,10 @@ class Cable(threading.Thread):
                 self.notes.setdefault('leaks', []).append(f'{target} port {port}')
 
 
-def speaker(sound, log):
+def speaker(sound, log, notes):
     """The receiver of AirPlay leaves after each guest here, so it is started again."""
     while True:
+        notes['speaker'] = time.time()
         subprocess.run(['shairport-sync', '-a', 'PWB Speaker', '-p', str(RAOP), '-o', 'stdout'], stdin=subprocess.DEVNULL,
                        stdout=sound.open('ab'), stderr=log)
         time.sleep(.5)
@@ -189,7 +190,7 @@ def home(work):
     Cast(tls, notes).start()
     start(log, 'ippeveprinter', '-vv', '-d', spool, '-k', '-p', PRINTER, '-f', 'application/pdf,text/plain,image/urf,image/pwg-raster',
           'PWB Printer')
-    threading.Thread(target=speaker, args=(sound, log), daemon=True).start()
+    threading.Thread(target=speaker, args=(sound, log, notes), daemon=True).start()
     start(log, '/usr/bin/python3', '-B', Path(__file__).resolve(), '--camera', work)
     start(log, sys.executable, '-B', Path(__file__).resolve(), '--lamp', work)
     start(log, 'avahi-publish', '-s', 'PWB Cast', '_googlecast._tcp', CAST, 'id=' + '0' * 32, 'md=Chromecast', 'fn=PWB Cast', 'ca=4101')
@@ -286,8 +287,8 @@ class Errands:
         def send():
             text = run(sys.executable, '-B', Path(__file__).resolve(), '--airplay', self.work / 'tone.wav', check=False, seconds=60)
             (self.work / 'airplay.log').write_text(text)
-        for _ in range(20):                     # It may be starting again. With closed local access nobody ever answers.
-            if answers(RAOP):
+        for _ in range(40):                     # It may be starting again, and a knock at its door would be a guest as well.
+            if time.time() - self.notes().get('speaker', 0) > 3:
                 break
             time.sleep(.2)
         return self._grows('sound', send, 5)
@@ -407,7 +408,7 @@ def computer(work):
     own_system('pwbcomputer', work)
     work, table, problems = Path(work), {}, []
     errands = Errands(work)
-    for name, port in dict(printer=PRINTER, airplay=RAOP, camera=CAMERA, lamp=LAMP, cast=CAST).items():
+    for name, port in dict(printer=PRINTER, camera=CAMERA, lamp=LAMP, cast=CAST).items():
         wait(lambda: errands.notes() and answers(port), f'no_{name}_at_home', 40, .5)
     with ExitStack() as stack:
         data = work / 'data'
@@ -419,7 +420,6 @@ def computer(work):
         table['without the VPN'] = errands.all()
         say(json.dumps(table['without the VPN']))
         broken = [name for name, done in table['without the VPN'].items() if not done]
-        leaks = len(errands.notes().get('leaks', ()))
         for title, switch, options in (
                 ('usual', False, {}), ('usual, kill switch', True, {}),
                 ("I'm home", True, dict(nearby=True, direct_private=True)),
@@ -429,12 +429,19 @@ def computer(work):
                 with suppress(OSError), socket.create_connection((whole.TARGET, 80), 5) as sock:
                     sock.sendall(f'GET / HTTP/1.1\r\nHost: {whole.TARGET}\r\nConnection: close\r\n\r\n'.encode())
                     require(home_gateway.ANSWER in sock.recv(4096) + sock.recv(4096), 'not_behind_the_vpn', title)
+                time.sleep(1)                   # What the programs have asked the router before the VPN was on is over.
+                before = errands.notes()
                 table[title] = errands.all()
-                say(f'{title}: {json.dumps(table[title])} {errands.found}')
-            now = errands.notes().get('leaks', [])
-            if now[leaks:]:
-                problems.append(f'{title}: {now[leaks:][:8]}')
-            leaks = len(now)
+                time.sleep(1)
+                after = errands.notes()
+                say(f'{title}: {json.dumps(table[title])} {errands.found}, '
+                    f'{after["seen"] - before["seen"]} packets of the computer on the cable')
+                if not table[title]['airplay'] and title != 'closed':
+                    say((work / 'airplay.log').read_text()[-1500:])
+            if left := after.get('leaks', [])[len(before.get('leaks', [])):]:
+                problems.append(f'{title}: {left[:8]}')
+            if title == 'closed' and after['seen'] != before['seen']:
+                problems.append(f'closed: {after["seen"] - before["seen"]} packets have reached the home')
     say('leaks: ' + json.dumps(problems))
     if broken:                                  # The other errands have told their part all the same.
         say(_tail(work))
@@ -477,8 +484,10 @@ def material(work):
     (work / 'cast.pem').write_text((work / 'crt.pem').read_text() + (work / 'key.pem').read_text())
 
 
-#: What has to be so: everything at home works with the VPN on, and nothing of it once the local access is closed.
-WANTED = {mode: dict.fromkeys(Errands.ALL, mode != 'closed') for mode in ('usual', 'usual, kill switch', "I'm home", 'closed')}
+#: What has to be so: everything at home works with the VPN on, and nothing of it once the local access is closed. Avahi goes on
+#: telling names that it has heard before, so an old name of the printer says nothing. That no packet leaves is counted apart.
+WANTED = {mode: {name: mode != 'closed' for name in Errands.ALL if (mode, name) != ('closed', 'find_printer')}
+          for mode in ('usual', 'usual, kill switch', "I'm home", 'closed')}
 
 
 def all_of_it():
