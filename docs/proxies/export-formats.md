@@ -13,6 +13,23 @@ order: 26
 
 Turn a checked list of proxies into ready-to-use files for Playwright, Prometheus `file_sd_configs`, Surge, 3proxy and nginx `stream`.
 
+## Tinyproxy (development checkout)
+
+Generate a loopback-only Tinyproxy configuration from the first valid HTTP or
+SOCKS5 proxy URL with an explicit port. Other URLs are skipped. Tinyproxy's
+last matching rule wins, so the generator writes exactly one default upstream,
+not a list that looks like failover.
+
+```sh
+python examples/converters/tinyproxy.py proxies.txt > tinyproxy.conf
+```
+
+If no usable line remains, the command exits with status 1 and writes no
+configuration; check the exit status before starting Tinyproxy. The generated
+configuration listens on `127.0.0.1:8888`. Supported URL logins and passwords
+contain only unreserved ASCII characters after URL decoding, and are stored in
+plain text in the config. Keep the config private.
+
 ## Python renderers
 
 All five functions live in `proxy_workbench.proxies.export.service` and redact logins before writing:
