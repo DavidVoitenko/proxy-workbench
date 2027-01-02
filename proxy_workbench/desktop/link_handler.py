@@ -172,12 +172,15 @@ def turn(layout, on, *, platform=None):
     platform = platform or _platform()
     if on and not status(layout, platform=platform)['supported']:
         return status(layout, platform=platform)
-    if platform == 'win32':
-        (_windows_on if on else _windows_off)(layout)
-    elif platform == 'darwin':
-        _macos_turn(layout, on)
-    elif platform.startswith('linux'):
-        (_linux_on if on else _linux_off)(layout)
+    try:
+        if platform == 'win32':
+            (_windows_on if on else _windows_off)(layout)
+        elif platform == 'darwin':
+            _macos_turn(layout, on)
+        elif platform.startswith('linux'):
+            (_linux_on if on else _linux_off)(layout)
+    except (ValueError, ImportError, AttributeError) as exc:    # A list in an unknown spelling, a system without the registry.
+        raise OSError(type(exc).__name__) from None
     return status(layout, platform=platform)
 
 
@@ -334,7 +337,8 @@ def _linux_status(layout):
 
 
 def _replace(path, text):
-    """Another program never reads half of the file."""
+    """Another program never reads half of the file. A link to a file somewhere else stays a link."""
+    path = Path(os.path.realpath(path))
     path.parent.mkdir(parents=True, exist_ok=True)
     handle, name = tempfile.mkstemp(dir=path.parent, prefix='.' + path.name)
     try:

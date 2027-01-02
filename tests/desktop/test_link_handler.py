@@ -148,6 +148,21 @@ class Linux(Place):
         self.assertFalse(links.turn(self.layout, False)['on'])
         self.assertEqual((self.chosen.read_text(), self.entry.exists()), (before, False))
 
+    def test_a_list_somewhere_else_and_a_damaged_one(self):
+        other = self.home / 'dotfiles'
+        other.write_text('[Default Applications]\ntext/html=web.desktop\n')
+        self.chosen.parent.mkdir()
+        self.chosen.symlink_to(other)
+        links.turn(self.layout, True)
+        self.assertTrue(self.chosen.is_symlink() and links.DESKTOP_NAME in other.read_text())
+        links.turn(self.layout, False)
+        self.assertEqual((self.chosen.is_symlink(), other.read_text()), (True, '[Default Applications]\ntext/html=web.desktop\n'))
+        other.write_bytes(b'\xff\xfe\x00')
+        self.assertEqual(links.turn(self.layout, True)['reason'], 'unreadable')
+        with self.assertRaises(OSError):
+            links.turn(self.layout, False)
+        self.assertEqual(other.read_bytes(), b'\xff\xfe\x00')
+
     def test_a_new_account_without_a_list(self):
         self.assertTrue(links.turn(self.layout, True)['on'])
         self.assertEqual(self.chosen.read_text().split('\n')[0], '[Default Applications]')
