@@ -19,7 +19,7 @@ import threading
 # noqa: F401  (they register more)
 from . import (
     auto as service_auto, check as service_check, countries as service_countries, devices as service_devices,
-    files as service_files,
+    ended as service_ended, files as service_files,
     game as service_game,
     guard as service_guard, many as service_many, moving as service_moving,
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
@@ -402,6 +402,7 @@ def ai_services(service):
 
 @action('stop')
 def stop(service):
+    service_ended.keep(service)
     if service.loop.soon(_stopped(service)) is None:
         return dict(stopping=True)
 

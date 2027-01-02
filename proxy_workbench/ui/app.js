@@ -9366,6 +9366,11 @@ const messages = {
     'workspace.unblock.nearby.blocker.router_unknown': "This router could not be identified, so temporary home rules are not offered here.",
     'workspace.unblock.nearby.blocker.firewall': "The system firewall or local network permission blocked the request.",
     'workspace.unblock.nearby.blocker.lan_isolation': "Local routes are already open. Guest Wi-Fi, client isolation, a different Wi-Fi band/subnet, or system local network permission may still hide devices.",
+    'workspace.unblock.ended.title': "{time} on the VPN",
+    'workspace.unblock.ended.share': "Tell a friend",
+    'workspace.unblock.ended.close': "Hide",
+    'workspace.unblock.ended.robots': "The servers themselves work: {count} or more answered our robot {ago}. So this network is probably in the way.",
+    'workspace.unblock.ended.old': "The fresh list of servers could not be downloaded here. Connect to another network for a minute, and the program will take a new one.",
     'workspace.unblock.usual.title': "What you have changed",
     'workspace.unblock.usual.lead': "Only what differs from the usual settings of the Internet tab.",
     'workspace.unblock.usual.none': "Everything is as usual. You have changed nothing here.",
@@ -21753,6 +21758,11 @@ const messages = {
     'workspace.unblock.nearby.blocker.router_unknown': "Не удалось определить роутер этой сети, поэтому временные домашние правила здесь не предлагаются.",
     'workspace.unblock.nearby.blocker.firewall': "Брандмауэр или разрешение системы на доступ к местной сети заблокировали запрос.",
     'workspace.unblock.nearby.blocker.lan_isolation': "Местные маршруты уже открыты. Устройства могут скрывать гостевой Wi-Fi, разделение клиентов на роутере, другая подсеть или запрет системы на доступ к местной сети.",
+    'workspace.unblock.ended.title': "{time} в сети через VPN",
+    'workspace.unblock.ended.share': "Рассказать другу",
+    'workspace.unblock.ended.close': "Скрыть",
+    'workspace.unblock.ended.robots': "Сами серверы работают: {ago} нашему роботу ответили не меньше {count}. Похоже, мешает эта сеть.",
+    'workspace.unblock.ended.old': "Свежий список серверов здесь не скачался. Подключитесь на минуту к другой сети, и программа возьмёт новый.",
     'workspace.unblock.usual.title': "Что вы меняли",
     'workspace.unblock.usual.lead': "Только то, что отличается от обычных настроек вкладки «Интернет».",
     'workspace.unblock.usual.none': "Всё как обычно. Здесь вы ничего не меняли.",
@@ -32723,6 +32733,49 @@ function createUsual(kit) {
       else if (trouble && !asked) { asked = true; act('usual').then(reply => { rows = list(reply.rows); drawHelp(); }, () => {}); }
     },
     language() { if (rows) draw(); },
+  };
+}
+// Two lines of the first page. After a connection: how long it was, through which country and how much came and went.
+// After a search that has found nothing: whether the servers themselves work. Both answers are on this computer already.
+function createSessionEnd(kit) {
+  const {el, act, task, countryName, size, span, part, session, auto} = kit;
+  const label = (key, values) => kit.label('ended.' + key, values);
+  if (!part('session-end')) return {render() {}};
+  const card = el('ended'), robots = el('robots');
+  let last = null, lists = null, asked = '', shown = '';
+  el('tile-country').after(card);
+  el('helps').before(robots);
+
+  const ago = stamp => {
+    const minutes = Math.max(1, Math.round((Date.now() / 1000 - stamp) / 60)), words = new Intl.RelativeTimeFormat(lang, {numeric: 'always'});
+    return minutes < 60 ? words.format(-minutes, 'minute') : words.format(-Math.round(minutes / 60), 'hour');
+  };
+  function draw() {
+    const quiet = session().phase === 'stopped' && !auto().running && el('helps').hidden;
+    card.hidden = !(quiet && last);
+    if (!card.hidden) {
+      el('ended-title').textContent = label('title', {time: span(last.seconds)});
+      el('ended-more').textContent = [last.country && countryName(last.country), last.bytes >= 1e6 && size(last.bytes)].filter(Boolean).join(' · ');
+    }
+    // Another network, a wrong clock or a list of the person's own explain it better, and each has its own words.
+    const silent = !el('helps').hidden && auto().code === 'nothing_worked' && auto().network !== 'limited' && !session().reason && kit.options().allow_public === true;
+    robots.hidden = !(silent && lists);
+    if (!robots.hidden) robots.textContent = lists.recent ? label('robots', {count: lists.count, ago: ago(lists.at)}) : label('old');
+    return silent;
+  }
+  el('ended-close').onclick = () => { last = null; draw(); act('session.last', {forget: true}).catch(() => {}); el('connect').focus(); };
+  return {
+    render() {
+      // One question at every end of a connection or of a search, and none while the page only repeats itself.
+      const now = [session().phase, auto().running, auto().code].join();
+      const silent = draw();
+      if (now === asked) return;
+      asked = now;
+      if (session().phase !== 'stopped' || auto().running) { last = null; return void draw(); }
+      if (silent) task('lists.robots').then(reply => { lists = reply; draw(); }, () => {});
+      else act('session.last').then(reply => { last = reply.last; draw(); }, () => {});
+    },
+    language: draw,
   };
 }
 

@@ -62,6 +62,7 @@ const messages = {
 // @include open-kit.js
 // @include desk-controls.js
 // @include usual.js
+// @include session-end.js
 
 // @include safe.js
 
