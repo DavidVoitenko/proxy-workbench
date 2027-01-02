@@ -128,7 +128,8 @@ UI_ASSETS = {
                     'exit-rotation', 'antidetect', 'ipv6-prefix', 'appsec-tools',
                     'tray-settings', 'project-sign', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'vpn-trust', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
-                    'provider-trial', 'provider-replacement', 'region-report', 'redirect-review', 'owner-archive')},
+                    'provider-trial', 'provider-replacement', 'region-report', 'redirect-review', 'owner-archive',
+                    'program-closed-worker', 'program-closed-page')},
     # Pictures of the Open internet tab. The page asks for one only when its state is shown.
     **{f'/art/{name}-{theme}.webp': (ROOT / 'ui' / 'art' / f'{name}-{theme}.webp', 'image/webp')
        for name in ('aurora', 'night', 'trouble', 'server', 'gift', 'share', 'blocked', 'open') for theme in ('dark', 'light')},

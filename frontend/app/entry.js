@@ -28,6 +28,8 @@ const messages = {
 
 // @include rtl-locales.js
 
+// @include program-closed.js
+
 // @include kit-micro.js
 
 // @include flags.js

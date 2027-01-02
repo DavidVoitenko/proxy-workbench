@@ -278,6 +278,7 @@
   }
 
   function waitForNewVersion() {
+    if (typeof programClosed === 'object') programClosed.expected();          // This window says it better: a new version is coming.
     clearTimeout(timer);
     sequence++;
     const text = node('p', own('restarting', {version: restarting.version}));
