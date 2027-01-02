@@ -170,6 +170,8 @@ def _socks5(sock, user, word):
     if reply[1] == 0xff:
         return 'proxy_address_refused' if user else 'proxy_login_needed'
     if reply[1] == 2:
+        if not user:                            # It asks for a login although none was offered.
+            return 'proxy_login_needed'
         name, secret = user.encode()[:255], (word or '').encode()[:255]
         with suppress(EOFError, ConnectionError):   # Some hang up instead of saying no.
             sock.sendall(b'\1' + bytes([len(name)]) + name + bytes([len(secret)]) + secret)

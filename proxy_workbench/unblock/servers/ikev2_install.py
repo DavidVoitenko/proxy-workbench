@@ -43,6 +43,9 @@ _REMOTE = dict(
     SETTINGS=ikev2.SETTINGS,
     FIREWALL=ikev2.FIREWALL,
     PROGRAMS=ikev2.PROGRAMS,
+    FIREWALL_UNIT=ikev2.UNIT,
+    APT_WAIT='-oDPkg::Lock::Timeout=180',
+    APT_SECONDS=420,
     PACKAGES=list(ikev2.PACKAGES),
     LE_PACKAGES=list(ikev2.LE_PACKAGES),
 )
@@ -305,7 +308,8 @@ def terminate_users(usernames):
     terminated = []
     for ike_id, identity in parse_sas(listed.stdout):
         if identity in wanted:
-            res = tool('swanctl', '--terminate', '--ike-id', ike_id)
+            # A lost phone never confirms. Waiting for it takes minutes, and then the phone would get its access back.
+            res = tool('swanctl', '--terminate', '--force', '--ike-id', ike_id)
             require(res is not None and res.returncode == 0, 'config_rejected')
             terminated.append(ike_id)
     return terminated
@@ -359,9 +363,10 @@ def erase():
     """Remove only what this installer created and restore prior forwarding and packages."""
     marker = read_marker()
     unit = (marker or {}).get('unit') or detect_unit()
-    tool('swanctl', '--terminate', '--ike', MARK)
+    tool('swanctl', '--terminate', '--force', '--ike', MARK)
+    tool('systemctl', 'disable', '--now', MARK)
     firewall_apply(NOTHING)
-    ours = [CONFIG, CA_CERT, SERVER_CERT, SERVER_KEY, SYSCTL, LE_HOOK, FIREWALL,
+    ours = [CONFIG, CA_CERT, SERVER_CERT, SERVER_KEY, SYSCTL, LE_HOOK, FIREWALL, FIREWALL_UNIT,
             PROGRAMS + '/firewall.py', marker_path()]
     for path in ours:
         for candidate in (at(path), at(path) + '.new'):
@@ -392,8 +397,9 @@ def erase():
         else:
             tool('swanctl', '--load-all')
     if installed_pkgs:
-        tool('apt-get', 'remove', '-y', *installed_pkgs, extra_env={'DEBIAN_FRONTEND': 'noninteractive'})
-        tool('systemctl', 'daemon-reload')
+        tool('apt-get', 'remove', '-y', APT_WAIT, *installed_pkgs, extra_env={'DEBIAN_FRONTEND': 'noninteractive'},
+             timeout=APT_SECONDS)
+    tool('systemctl', 'daemon-reload')
     return left
 
 
@@ -423,7 +429,9 @@ def prepare_install(request, unit, before_state, prior_marker, fresh):
             say(step='packages')
             env = {'DEBIAN_FRONTEND': 'noninteractive'}
             tool('apt-get', 'update', '-qq', extra_env=env)
-            res = tool('apt-get', 'install', '-y', '--no-install-recommends', *missing_pkgs, extra_env=env)
+            # A new server installs its own updates first and holds the lock meanwhile.
+            res = tool('apt-get', 'install', '-y', '--no-install-recommends', APT_WAIT, *missing_pkgs,
+                       extra_env=env, timeout=APT_SECONDS)
             require(res is not None and res.returncode == 0, 'packages_failed')
             newly_installed = list(missing_pkgs)
             unit = detect_unit()
@@ -441,6 +449,7 @@ def prepare_install(request, unit, before_state, prior_marker, fresh):
         if issue:
             say(step='certificate')
             require(domain, 'domain_required')
+            firewall_apply(request['firewall'])         # Let's Encrypt looks at port 80.
             res = tool(
                 'certbot', 'certonly', '--standalone', '--non-interactive', '--agree-tos',
                 '--register-unsafely-without-email', '-d', domain,
@@ -451,6 +460,8 @@ def prepare_install(request, unit, before_state, prior_marker, fresh):
     except Exception:
         if fresh:
             erase()
+        elif issue:
+            firewall_apply(saved_rules())
         raise
     return unit, newly_installed, issue
 
@@ -473,7 +484,8 @@ def apply(request):
         newly_installed, issued = [], False
 
     changed = [path for path in files if hashlib.sha256(files[path][0]).hexdigest() != request['before'][path]]
-    old = keep(changed)
+    copies = [CA_CERT, SERVER_CERT, SERVER_KEY] if installing and request['cert_mode'] == 'letsencrypt' else []
+    old = keep(changed + copies)
     certs_changed = any(path in (CA_CERT, SERVER_CERT, SERVER_KEY) for path in changed)
     try:
         say(step='files')
@@ -488,6 +500,7 @@ def apply(request):
             opened = firewall_apply(request['firewall'])
             run('service_failed', 'systemctl', 'daemon-reload')
             run('service_failed', 'systemctl', 'enable', unit)
+            run('service_failed', 'systemctl', 'enable', MARK)
         if installing or before_state['active']:
             say(step='start')
             if not before_state['active'] or certs_changed or issued or newly_installed:
@@ -499,6 +512,8 @@ def apply(request):
         if fresh:
             left = erase()
             raise Stop(getattr(error, 'code', 'server_error'), 'removed' if not left else 'left_files')
+        if installing and old.get(FIREWALL_UNIT, b'') is None:
+            tool('systemctl', 'disable', MARK)
         for path, saved in old.items():
             if saved is None:
                 with contextlib.suppress(FileNotFoundError):
@@ -515,6 +530,10 @@ def apply(request):
         good = service(unit)['active'] == before_state['active']
         raise Stop(getattr(error, 'code', 'server_error'), 'restored' if good else 'restore_failed')
 
+    if installing and request['cert_mode'] == 'ca':
+        # Left from a certificate of Let's Encrypt, it would put the next one in the place of ours.
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(at(LE_HOOK))
     return dict(
         changed=changed,
         packages=newly_installed,
@@ -604,6 +623,7 @@ def _files(plan):
         (ikev2.SYSCTL, rendered['sysctl.conf'], 0o644),
         (ikev2.FIREWALL, rendered['firewall.json'], 0o600),
         (f'{ikev2.PROGRAMS}/firewall.py', fw_script, 0o755),
+        (ikev2.UNIT, rendered['firewall.service'], 0o644),
     ]
     if plan.cert_mode == 'ca':
         rows += [
@@ -686,6 +706,8 @@ def _changes(plan, facts, files):
     unit = facts.get('unit') or 'strongswan-swanctl'
     if not facts['service']['enabled']:
         rows.append(dict(action='enable_service', name=unit))
+    if not before[ikev2.UNIT]:
+        rows.append(dict(action='enable_service', name=ikev2.SERVICE))
     if changed or missing_pkgs or not facts['service']['active']:
         rows.append(dict(
             action='restart_service' if facts['service']['active'] else 'start_service',

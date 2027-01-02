@@ -521,6 +521,10 @@ def _stacks(lines, used):
     return rows
 
 
+def _field(name):
+    return _LABELS.get(str(name).lower().replace('_', ' ')) or _LABELS.get(str(name).lower())
+
+
 def _objects(text):
     """A JSON answer of a seller: objects with an address and a port. None when it is another format."""
     if text.lstrip()[:1] not in ('{', '['):
@@ -532,7 +536,8 @@ def _objects(text):
     for name in ('results', 'data', 'proxies', 'list', 'items'):
         if type(value) is dict and type(value.get(name)) in (list, dict):
             value = value[name]
-    if type(value) is dict and not {'port'} & value.keys():
+    if type(value) is dict and not any(name == 'port' or _field(name) in ('port', 'http', 'socks5') and str(part).isdigit()
+                                       for name, part in value.items()):
         value = list(value.values())
     items = [value] if type(value) is dict else value
     rows, refused = [], []
@@ -547,7 +552,7 @@ def _objects(text):
             return None                                     # A profile of a client: `formats` reads it.
         given = {}
         for name, value in item.items():
-            key = _LABELS.get(str(name).lower().replace('_', ' ')) or _LABELS.get(str(name).lower())
+            key = _field(name)
             if key and type(value) in (str, int) and key not in given:
                 given[key] = value
         try:

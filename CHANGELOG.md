@@ -17,6 +17,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 - **Updates reach everybody.** Before, the app could not update when the address of your own proxy list has a key in it, when its folder on Windows lies in a folder such as `D:\@Programs`, or when the folder for temporary files was moved to another disk behind a link. When a new version does not start, the earlier one gets its database back as well, even with a full disk.
 - **Copies of the database** are found, checked and restored after the folder of the app has moved to another disk. **Move aside and turn off** for the [lock of the keys](docs/program/all-tools.md) no longer takes away servers that still open.
+- **Свой сервер настраивается и с Windows.** Раньше программа на Windows не могла связаться с арендованным сервером и не принимала ключ, который делает `ssh-keygen`. [Сервер IKEv2](docs/start/iphone-own-server.ru.md) теперь работает и после перезапуска, и рядом с ufw или Docker, а потерянный телефон отключается сразу. Если такой сервер у вас уже есть, ещё раз выполните команду `install`: устройства и профили останутся прежними.
+- **An own server can be set up from Windows too.** Before, the program on Windows could not reach a rented server and refused the key that `ssh-keygen` makes. [The IKEv2 server](docs/start/iphone-own-server.md) now also works after a restart and next to ufw or Docker, and a lost phone is cut off at once. If you already have such a server, run the `install` command once more: your devices and profiles stay as they are.
 
 ## [4.7.0] — 2026-12-30
 

@@ -78,6 +78,8 @@ Check that strongSwan is running and listening on UDP 500 and 4500:
 proxy-workbench unblock ikev2 status
 ```
 
+The certificate of `--cert ca` lasts 820 days. During its last three months `status` tells you how many days are left. Run the `install` command from step 1 once more, and the server gets a new one. Your devices and profiles stay as they are.
+
 Remove the configuration, firewall and NAT rules, restore forwarding, and uninstall only the packages added by this command:
 
 ```sh
@@ -89,6 +91,7 @@ On each Apple device, open **Settings → General → VPN & Device Management** 
 ## If it did not work
 
 - **The VPN stays on connecting.** Check that UDP ports 500 and 4500 are open in your hosting panel. If the network filters IKEv2, switch to a disguised protocol in [Your iPhone: one way that fits](iphone.md).
+- **The VPN connects, but no site opens: after a restart of the server, or from the beginning on a server with ufw or Docker.** Versions up to 4.7.0 set the server up without this. Run the `install` command from step 1 once more with the same address. Your devices and their profiles stay as they are.
 - **Let's Encrypt fails.** Make sure your domain points to the server IP address and TCP port 80 is free and open. Otherwise use `--cert ca`.
 - **The downloaded profile disappeared.** Install it in **Safari** and within 8 minutes open **Settings → Profile Downloaded**.
 

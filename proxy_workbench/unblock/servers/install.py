@@ -537,7 +537,10 @@ def _binary(name):
 
 def _spawn_options(folder):
     if sys.platform == 'win32':
-        return dict(cwd=str(folder), creationflags=0x08000000, env={'SystemRoot': os.environ.get('SystemRoot', '')})
+        # Without ProgramData ssh.exe ends at once with code 255 and no word.
+        env = {'SystemRoot': os.environ.get('SystemRoot', ''),
+               'ProgramData': os.environ.get('ProgramData') or r'C:\ProgramData'}
+        return dict(cwd=str(folder), creationflags=0x08000000, env=env)
     env = {'HOME': str(folder), 'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'}
     return dict(cwd=str(folder), start_new_session=True, env=env)
 
@@ -547,7 +550,7 @@ def _identity(path):
         if sys.platform == 'win32':
             from proxy_workbench.vpn.ssh.port_windows import session
 
-            with session() as windows:
+            with session(own_key=True) as windows:
                 windows.read(str(path), private=True)
             return Path(path).as_posix()
         ssh_port._input(path, private=True)

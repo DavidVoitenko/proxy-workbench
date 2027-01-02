@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 from proxy_workbench.base.i18n import tr
-from ..servers.ikev2 import CERT_MODES, PLATFORMS
+from ..servers.ikev2 import CERT_MODES, PLATFORMS, RENEW_DAYS
 from .shared import Client, agree, hold
 
 
@@ -115,6 +115,15 @@ def handle(args):
             result = client.job('ikev2.status')
             ok = bool(result.get('active') and result.get('listening'))
             msg = tr('Сервер IKEv2 работает.', 'The IKEv2 server works.') if ok else tr('Сервер IKEv2 не запущен.', 'The IKEv2 server is not running.')
+            days = result.get('certificate_days')
+            if ok and days is not None and days <= RENEW_DAYS:
+                msg = tr(f'Сервер IKEv2 работает. Осталось дней до конца его сертификата: {max(0, days)}. Ещё раз выполните ikev2 install: '
+                         'устройства и профили останутся прежними.',
+                         f'The IKEv2 server works. Days until its certificate ends: {max(0, days)}. Run ikev2 install once more: '
+                         'your devices and profiles stay as they are.')
+            if ok and result.get('firewall') is False:
+                msg = tr('Сервер IKEv2 запущен, но на нём не хватает правил файрвола, и сайты могут не открываться. Ещё раз выполните ikev2 install.',
+                         'The IKEv2 server runs, but some of its firewall rules are missing, and sites may not open. Run ikev2 install once more.')
             return client.show(result, msg)
 
         if args.what == 'devices':

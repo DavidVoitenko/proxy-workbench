@@ -193,6 +193,25 @@ class PlainTests(unittest.TestCase):
         self.assertEqual(([row.line for row in rows], [(row.line, row.code) for row in skipped], rest),
                          ([2], [(4, 'socks4_unsupported')], 'hello\n\nss://x\n'))
 
+    def test_a_proxy_asks_for_a_login_that_nobody_offered(self):
+        near, far = socket.socketpair()
+        with near, far:
+            far.sendall(b'\5\2')
+            self.assertEqual(proxy_check._socks5(near, None, None), 'proxy_login_needed')
+
+    def test_one_proxy_in_json_with_other_names_of_the_port(self):
+        for text, expected in (
+                ('{"IP": "1.2.3.4", "Port": 8080, "Login": "bob", "Password": "word"}', [(None, 8080, 'bob')]),
+                ('{"host": "1.2.3.4", "http_port": 8080, "socks5_port": "1080", "user": "bob", "pass": "word"}',
+                 [('http', 8080, 'bob'), ('socks5', 1080, 'bob')]),
+                ('{"proxy": {"ip": "1.2.3.4", "port": 80}}', [(None, 80, None)]),
+                ('{"http": "1.2.3.4:8080"}', [(None, 8080, None)]),
+                ('{"server": "http://bob:word@1.2.3.4:8080"}', [])):
+            with self.subTest(text=text):
+                rows, skipped, _ = formats.split_plain(text)
+                self.assertEqual(([(row.kind, row.port, row.username) for row in rows], skipped), (expected, []))
+                self.assertEqual({row.host for row in rows}, {'1.2.3.4'} if expected else set())
+
 
 class SpellingTests(base.Case):
     """What sellers and friends really send. The kind is found by the proxy itself, here always `socks5`."""
