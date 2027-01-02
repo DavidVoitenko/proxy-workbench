@@ -25,6 +25,8 @@ from . import system_proxy as sp
 #: reads them. With eight seconds a busy Windows had no system proxy at all after some starts. One that has ended is seen
 #: at once.
 BEGINS = 60
+#: Seconds that a command for the settings can live without the program that has started it: `gdbus` waits ten.
+OUTLIVES = 12
 #: Held by the recovery process as long as it lives, see `standing_by`.
 WATCHES = 'system-proxy-watch.lock'
 
@@ -224,23 +226,31 @@ def _receive(fd):
 
 
 def _recover(switch, record):
-    # EOF and the release of the process's file locks can arrive in either
-    # order. Retry only lock contention, never an uncertain native write.
-    for attempt in range(40):
+    """Put the settings back, or close the record when nothing was changed.
+
+    GNOME is changed by a command of its own. A program that was killed in that very moment leaves it behind: the settings
+    look untouched, and a moment later the command sends every browser to a port where nobody is. With a closed record
+    nothing would ever put that back. So untouched settings are looked at until every such command has given up.
+    """
+    deadline, attempts = time.monotonic() + OUTLIVES, 40
+    while True:
         locked = False
         try:
             with switch._guard():
                 locked = True
                 if switch._load() != record:
-                    return 1
-                switch._restore(record, after_crash=True)
-                return 0
+                    return 1                    # Also the next start of the program, which was quicker.
+                if switch._restore(record, after_crash=True, early=time.monotonic() < deadline):
+                    return 0
         except RuntimeError:
+            # EOF and the release of the process's file locks can arrive in either
+            # order. Retry only lock contention, never an uncertain native write.
+            attempts -= 1
             if locked:
                 raise
-            if attempt < 39:
-                time.sleep(0.1)
-    return 1
+            if not attempts:
+                return 1
+        time.sleep(0.1)
 
 
 def main():

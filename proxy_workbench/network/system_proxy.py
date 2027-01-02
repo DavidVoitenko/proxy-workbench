@@ -398,10 +398,14 @@ class Switch:
             plan, _, _ = self._plan(self._load())
             return plan
 
-    def _restore(self, record, *, after_crash=False, reviewed=None):
+    def _restore(self, record, *, after_crash=False, reviewed=None, early=False):
+        """True when the original settings are back. With `early` untouched settings keep their record: whoever asks looks
+        again, because a command of the killed program may still be on its way."""
         plan, state, pending = self._plan(record, after_crash=after_crash)
         if reviewed is not None and reviewed != plan:
             raise ProxyError('stale_review')
+        if early and plan.action == 'retire':
+            return False
         if plan.action != 'retire':
             try:
                 restored = self._exchange(state, record['before'], restoring=True,
@@ -419,6 +423,7 @@ class Switch:
                     raise ProxyError('settings_changed')
                 raise ProxyError('restore_unverified')
         self._retire(record)
+        return True
 
     def recover(self, *, confirmed=False, reviewed=None):
         if confirmed is not True:

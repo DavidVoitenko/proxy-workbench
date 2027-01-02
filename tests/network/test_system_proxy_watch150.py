@@ -17,14 +17,17 @@ from tests.support.offline_guard import offline_network
 from tests.network.test_system_proxy import HEALTHY, PORT, PREVIOUS, Stop
 
 
+_popen = subprocess.Popen
+
+
 class FileOperations:
     """Only the fake fields cross the process boundary. The session lock serializes access."""
 
-    def __init__(self, root, role, *, drop_write=False):
+    def __init__(self, root, role, *, drop_write=False, orphan=False):
         self.state = root / 'state'
         self.events = root / 'events'
         self.role = role
-        self.drop_write = drop_write
+        self.drop_write, self.orphan = drop_write, orphan
 
     def log(self, event):
         with self.events.open('a', encoding='ascii') as stream:
@@ -44,6 +47,11 @@ class FileOperations:
         self.log('exchange')
         if self.current() != expected:
             return False
+        if self.orphan:
+            # The change is a command of its own, like `gdbus` on GNOME. It goes on without the program that is killed now.
+            _popen([sys.executable, '-c', 'import sys, time; time.sleep(.8); open(sys.argv[1], "w").write(sys.argv[2])',
+                              str(self.state), json.dumps(asdict(replace(expected, fields=replacement)))])
+            os._exit(47)
         if not self.drop_write:
             self.save(replace(expected, fields=replacement))
         return True
@@ -68,7 +76,8 @@ def _fixture():
     role, folder, name, case = sys.argv[1:]
     root = Path(folder)
     adapter = {'macos': sp.MacOS, 'windows': sp.Windows}[name]
-    ops = FileOperations(root, role, drop_write=role == 'watch' and case == 'unverified')
+    ops = FileOperations(root, role, drop_write=role == 'watch' and case == 'unverified',
+                         orphan=role == 'parent' and case == 'orphan')
     directory = root / 'journal'
     if role == 'watch':
         from proxy_workbench.network import system_proxy_runtime as runtime
@@ -160,7 +169,7 @@ class WatchProcess(unittest.TestCase):
             time.sleep(0.02)
         self.assertTrue((root / f'exit-{watch_code}').exists(), case)
         active = root / 'active'
-        if parent_code == 48:
+        if parent_code == 48 or case == 'orphan':
             self.assertFalse(active.exists())
         else:
             self.assertEqual(sp.Snapshot(**json.loads(active.read_bytes())),
@@ -216,6 +225,36 @@ class WatchProcess(unittest.TestCase):
                 self.assertEqual(after, before)
                 # The session itself has written once. Only the new process gives the settings back.
                 self.assertEqual([event for event in events if 'exchange' in event], ['parent exchange', 'watch exchange'])
+
+    def test_a_command_that_outlives_the_killed_program_is_put_back_too(self):
+        """Every browser of a GNOME desktop stayed on a dead port for good when the program died while it connected."""
+        for adapter in (sp.MacOS, sp.Windows):
+            with self.subTest(adapter=adapter.name):
+                before, after, events = self.session(adapter, 'orphan', 47, 0)
+                self.assertEqual(after, before)
+                self.assertEqual([event for event in events if 'exchange' in event], ['parent exchange', 'watch exchange'])
+
+    def test_a_program_that_has_written_nothing_leaves_nothing_behind(self):
+        """It was killed before the change. The record waits for a late command and is closed then."""
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        ops = FileOperations(root, 'test')
+        ops.save(sp.Snapshot('fixture', PREVIOUS[sp.MacOS], False, False, False, False))
+        switch = sp.Switch(root / 'journal', sp.MacOS, ops)
+        with switch._guard():
+            record = switch._record(ops.current(), PORT)
+            switch._save(record)
+        begun = time.monotonic()
+        with patch.object(watch, 'OUTLIVES', .6):
+            self.assertEqual(watch._recover(switch, record), 0)
+        self.assertGreater(time.monotonic() - begun, .5)
+        self.assertFalse(switch.journal.exists())
+        self.assertNotIn('test exchange', ops.events.read_text(encoding='ascii'))
+        # The next start was quicker. Its own record is none of our business.
+        with switch._guard():
+            switch._save(dict(record, port=PORT + 1))
+        begun = time.monotonic()
+        self.assertEqual(watch._recover(switch, record), 1)
+        self.assertLess(time.monotonic() - begun, 3)
 
     def test_who_stands_by_is_known_from_outside(self):
         with tempfile.TemporaryDirectory() as folder:
