@@ -5,12 +5,14 @@ name: Verify program exports
   pull_request:
     paths:
       - 'proxy_workbench/proxies/export/**'
-      - 'examples/**'
+      - 'examples/gateway-clients/**'
+      - 'packaging/verify_export_real.py'
       - '.github/workflows/export-real.yml'
   push:
     paths:
       - 'proxy_workbench/proxies/export/**'
-      - 'examples/**'
+      - 'examples/gateway-clients/**'
+      - 'packaging/verify_export_real.py'
       - '.github/workflows/export-real.yml'
 
 permissions:
@@ -84,7 +86,7 @@ jobs:
 
       - name: Verify all programs and clients on loopback
         run: |
-          python examples/verify_export_real.py --forms --parity --binaries --playwright \
+          python packaging/verify_export_real.py --forms --parity --binaries --playwright \
             --zeroomega --zeroomega-dir "$RUNNER_TEMP/zeroomega" --gateway-clients --require-all
 
       - name: TEMPORARY real pages

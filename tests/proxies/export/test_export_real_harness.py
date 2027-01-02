@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib.util
 import json
 from pathlib import Path
 import socket
@@ -10,7 +11,12 @@ import subprocess
 import sys
 import unittest
 
-from examples.verify_export_real import END, HOST, FakeProxy, FakeTarget, request
+ROOT = Path(__file__).resolve().parents[3]
+SCRIPT = ROOT / 'packaging' / 'verify_export_real.py'
+spec = importlib.util.spec_from_file_location('verify_export_real', SCRIPT)
+real = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(real)
+END, HOST, FakeProxy, FakeTarget, request = real.END, real.HOST, real.FakeProxy, real.FakeTarget, real.request
 
 
 class LoopbackTests(unittest.IsolatedAsyncioTestCase):
@@ -79,6 +85,21 @@ class LoopbackTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.second.connections, 0)
         self.assertEqual(self.target.requests, 2)
 
+    async def test_every_way_of_asking_is_counted_once(self):
+        async with FakeProxy('every', tag_http_tunnels=True) as proxy:
+            for way in (dict(), dict(tunnel=True), dict(socks=4), dict(socks=5)):
+                with self.subTest(way=way):
+                    response = await request(proxy.port, self.target, **way)
+                    self.assertEqual(json.loads(response.split(END)[1]), {'via': 'every'})
+        self.assertEqual(self.target.requests, 4)
+        self.assertEqual(self.target.direct, 0)
+        # The same questions without a proxy are seen as such, and a proxy that refuses gives no page.
+        refused = await request(self.first.port, self.second, tunnel=True)
+        self.assertTrue(refused.startswith(b'HTTP/1.1 403'))
+        with self.assertRaises(AssertionError):
+            await request(self.target.port, self.target)
+            real.verify_routes('test', self.target, [proxy])
+
     async def test_tunnel_probe_tags_only_proxy_traffic(self):
         async with FakeProxy('tunnel', tag_http_tunnels=True) as proxy:
             response = await request(proxy.port, self.target, socks=True)
@@ -90,8 +111,7 @@ class LoopbackTests(unittest.IsolatedAsyncioTestCase):
 
 class HarnessCliTests(unittest.TestCase):
     def run_harness(self, *args):
-        path = Path(__file__).resolve().parents[3] / 'examples' / 'verify_export_real.py'
-        return subprocess.run([sys.executable, path, *args], capture_output=True, text=True, timeout=20)
+        return subprocess.run([sys.executable, SCRIPT, *args], capture_output=True, text=True, timeout=20)
 
     def test_forms(self):
         result = self.run_harness('--forms')

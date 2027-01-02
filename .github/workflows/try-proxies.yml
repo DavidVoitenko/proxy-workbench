@@ -52,4 +52,4 @@ jobs:
       - env:
           PROXY_WORKBENCH_TEST_CHROME: '1'
         run: python -m unittest tests.web.test_proxies48_browser
-      - run: python examples/verify_export_real.py --forms --parity
+      - run: python packaging/verify_export_real.py --forms --parity
