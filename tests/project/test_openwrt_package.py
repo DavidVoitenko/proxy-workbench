@@ -172,6 +172,142 @@ class TestOpenWrtStatic(unittest.TestCase):
         self.assertIsNone(re.search(r"system\s*\(\s*['\"]", text), 'string passed to system() in ucode')
         self.assertIn('valid_country', text)
         self.assertIn('valid_core', text)
+        self.assertRegex(text, r'pipe\.close\(\)')
+        self.assertTrue('512' in text and '=== 2' in text, 'check_server must inspect busy exit code from pipe.close()')
+
+    def test_luci_view_shows_own_check_error_with_mixed_links(self):
+        if not shutil.which('node'):
+            self.skipTest('node is required')
+        node_script = r'''
+const fs = require('fs');
+const vm = require('vm');
+const src = fs.readFileSync(process.argv[1], 'utf8');
+function makeNode(tag, attrs, children) {
+  const node = {
+    tag,
+    attrs: attrs || {},
+    children: [],
+    style: {},
+    value: '',
+    checked: false,
+    disabled: false,
+    className: '',
+    textContent: '',
+    get firstChild() { return this.children[0] || null; },
+    appendChild(child) { this.children.push(child); return child; },
+    removeChild(child) {
+      const idx = this.children.indexOf(child);
+      if (idx >= 0) this.children.splice(idx, 1);
+      return child;
+    },
+    addEventListener() {},
+    contains() { return false; },
+    blur() {},
+  };
+  if (children !== undefined && children !== null) {
+    for (const c of Array.isArray(children) ? children : [children]) {
+      if (c !== null && c !== undefined && c !== false) node.children.push(c);
+    }
+  }
+  return node;
+}
+function textOf(node) {
+  if (node === null || node === undefined) return '';
+  if (typeof node === 'string') return node;
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  return (node.textContent || '') + (node.children || []).map(textOf).join('');
+}
+function countOccurrences(haystack, needle) {
+  let count = 0, pos = 0;
+  while ((pos = haystack.indexOf(needle, pos)) !== -1) { count++; pos += needle.length; }
+  return count;
+}
+let viewObj = null;
+const sandbox = {
+  E: makeNode,
+  _: (s) => s,
+  rpc: { declare: () => () => Promise.resolve({}) },
+  poll: { add() {} },
+  ui: { addNotification() {} },
+  view: { extend(obj) { viewObj = obj; return obj; } },
+  document: { documentElement: { lang: 'en' }, activeElement: null },
+  window: { setTimeout() {} },
+  Intl,
+  JSON,
+  Promise,
+  Array,
+  String,
+  Object,
+};
+vm.runInNewContext('(function() {\n' + src + '\n})()', sandbox);
+function freshInstance() {
+  const inst = Object.create(viewObj);
+  inst.publicCheck = makeNode('input');
+  inst.ownBox = makeNode('div');
+  inst.ownRest = makeNode('div');
+  inst.countryHint = makeNode('div');
+  inst.forgetBtn = makeNode('button');
+  inst.forgetHint = makeNode('span');
+  inst.checkBox = makeNode('div');
+  inst.linkInput = makeNode('textarea');
+  inst.ownSeen = null;
+  inst.waiting = false;
+  return inst;
+}
+const mixed = freshInstance();
+mixed.updateOwn({
+  enabled: false,
+  runtime: { state: 'disconnected' },
+  own: {
+    saved: false,
+    public_after: false,
+    about: null,
+    check: {
+      state: 'failed',
+      error: 'own_no_answer',
+      country: '',
+      answers: 0,
+      servers: [
+        { name: '', address: '', type: '', error: 'link_unsupported' },
+        { name: 'Mine', address: '203.0.113.1:443', type: 'trojan', error: '' },
+      ],
+    },
+  },
+});
+const mixedText = textOf(mixed.checkBox);
+if (!mixedText.includes('Your own server does not answer.')) {
+  console.error('MISSING own_no_answer in mixed check:', mixedText);
+  process.exit(1);
+}
+const single = freshInstance();
+single.updateOwn({
+  enabled: false,
+  runtime: { state: 'disconnected' },
+  own: {
+    saved: false,
+    public_after: false,
+    about: null,
+    check: {
+      state: 'failed',
+      error: 'link_unknown',
+      country: '',
+      answers: 0,
+      servers: [
+        { name: '', address: '', type: '', error: 'link_unknown' },
+      ],
+    },
+  },
+});
+const singleText = textOf(single.checkBox);
+const errText = 'This is not a link of a VPN server. Such a link starts with vless://, trojan://, ss:// or hysteria2://.';
+if (countOccurrences(singleText, errText) !== 1) {
+  console.error('EXPECTED single occurrence of link_unknown, got:', countOccurrences(singleText, errText), singleText);
+  process.exit(1);
+}
+'''
+        proc = subprocess.run(['node', '-e', node_script, str(VIEW_JS)],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=False)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_makefile_structure_and_coverage(self):
         text = MAKEFILE.read_text(encoding='utf-8')
@@ -509,6 +645,57 @@ class TestOpenWrtConfigGen(unittest.TestCase):
         self.assertIn('/awk', seen)
         self.assertNotIn('hidden-word', seen)
 
+    def test_rejects_expanded_mapped_multicast_and_malformed_ipv6_hosts(self):
+        cases = (
+            ('trojan://pw@[0:0:0:0:0:0:0:1]:443', 5),
+            ('trojan://pw@[0::1]:443', 5),
+            ('trojan://pw@[0::0]:443', 5),
+            ('trojan://pw@[fe90::1]:443', 5),
+            ('trojan://pw@[febf::1]:443', 5),
+            ('trojan://pw@[ff02::1]:443', 5),
+            ('trojan://pw@[::ffff:7f00:1]:443', 5),
+            ('trojan://pw@[::ffff:c0a8:101]:443', 5),
+            ('trojan://pw@[::ffff:a00:1]:443', 5),
+            ('trojan://pw@[:::1]:443', 2),
+            ('trojan://pw@[1:2:3:4:5:6:7:8:9]:443', 2),
+            ('trojan://pw@[2001:db8:1::10]:443?sni=vpn.example.org', 0),
+            ('trojan://pw@[::ffff:cb00:710a]:443?sni=vpn.example.org', 0),
+        )
+        for uri, code in cases:
+            with self.subTest(uri=uri):
+                done, _ = self.give('sing-box', uri)
+                self.assertEqual(done.returncode, code, done.stderr)
+
+    def test_ws_control_chars_at_password_ss_b64_plugin_and_hy2_pin(self):
+        for uri in (
+            'vless://11111111-2222-3333-4444-555555555555@203.0.113.10:443?security=tls&type=ws&path=%0Aevil',
+            'vless://11111111-2222-3333-4444-555555555555@203.0.113.10:443?security=tls&type=ws&host=%0Aevil',
+        ):
+            with self.subTest(uri=uri):
+                done, _ = self.give('sing-box', uri)
+                self.assertNotEqual(done.returncode, 0, done.stdout)
+
+        done, out = self.give('sing-box', 'trojan://p@ssword@203.0.113.10:443?sni=vpn.example.org#AT')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        proxy = json.loads(out.read_text())['outbounds'][0]
+        self.assertEqual((proxy['password'], proxy['server']), ('p@ssword', '203.0.113.10'))
+
+        done, out = self.give('sing-box', 'ss://YWVzLTI1Ni1nY206cGFzcw%3D%3D@203.0.113.13:8388#B64')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        proxy = json.loads(out.read_text())['outbounds'][0]
+        self.assertEqual((proxy['method'], proxy['password']), ('aes-256-gcm', 'pass'))
+
+        done, _ = self.give('sing-box', 'ss://aes-256-gcm:pass@203.0.113.13:8388?plugin=v2ray-plugin#Plug')
+        self.assertEqual(done.returncode, 3, done.stderr)
+
+        colon_pin = 'sha256%3A' + 'AB%3A' * 31 + 'AB'
+        dash_pin = '-'.join(['AB'] * 32)
+        for pin in (colon_pin, dash_pin):
+            with self.subTest(pin=pin):
+                done, out = self.give('mihomo', f'hysteria2://pw@203.0.113.15:443?sni=hy.example.org&pinSHA256={pin}')
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertIn(f'fingerprint: "{"ab" * 32}"', out.read_text())
+
 
 @unittest.skipUnless(os.name == 'posix' and shutil.which('openssl'), 'requires POSIX sh and openssl')
 class TestOpenWrtRuntime(unittest.TestCase):
@@ -592,11 +779,13 @@ elif cmd == 'commit':
     pass
 ''')
         self._write_exec('nft', f'''#!{sys.executable} -ISs
-import json, os, sys
+import json, os, sys, time
 from pathlib import Path
 st = Path(os.environ['FAKE_STATE'])
 if os.environ.get('FAKE_NFT_FAIL') == '1' and sys.argv[1:] == ['-f', '-']:
     sys.exit(1)
+if sys.argv[1:] == ['-f', '-'] and float(os.environ.get('FAKE_NFT_SLEEP', '0')) > 0:
+    time.sleep(float(os.environ['FAKE_NFT_SLEEP']))
 f = st / 'nft.json'
 tables = json.loads(f.read_text())
 args = sys.argv[1:]
@@ -1294,6 +1483,150 @@ start_service || exit 1
         self.assertEqual(self._routes(), {})
         self.assertFalse(self.run_dir.exists())
         self.assertFalse(self.cache_dir.exists())
+
+    def test_json_escape_and_empty_state_produce_valid_json(self):
+        env = self._env()
+        tricky = r'a\bb\fc\"d\ '[:-1]
+        self._options(core=tricky)
+        status = self._status(env)
+        self.assertEqual(status['core_pref'], tricky)
+
+        self.run_dir.mkdir(parents=True, exist_ok=True)
+        (self.run_dir / 'state.json').write_text('', encoding='utf-8')
+        status = self._status(env)
+        self.assertEqual(status['runtime']['state'], 'disconnected')
+
+    def test_firewall_check_resolvers_when_down_server_drift_direct_v6_and_custom_table(self):
+        self._write_exec('dnsmasq', '#!/bin/sh\n')
+        fw = str(LIBEXEC / 'firewall.sh')
+        env = self._env()
+
+        # 1. Provider resolver changes while tunnel is down must fail check and be dropped on keep.
+        (self.state_dir / 'resolv').write_text('', encoding='utf-8')
+        subprocess.run(['sh', fw, 'apply', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=True)
+        subprocess.run(['sh', fw, 'check', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=True)
+        (self.state_dir / 'resolv').write_text('nameserver 10.0.0.1\n', encoding='utf-8')
+        res = subprocess.run(['sh', fw, 'check', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=False)
+        self.assertNotEqual(res.returncode, 0, 'check must fail when resolver changed while tunnel is down')
+        subprocess.run(['sh', fw, 'keep', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=True)
+        self.assertIn('ip daddr 10.0.0.1 meta l4proto { tcp, udp } th dport 53 counter drop',
+                      self._nft_tables()['proxy_workbench_vpn'])
+        subprocess.run(['sh', fw, 'check', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=True)
+
+        # 2. Server drift while tunnel is up must fail check and be restored on keep.
+        (self.state_dir / 'tunnel').touch()
+        subprocess.run(['sh', fw, 'apply', 'pwb0', '', '1', '0x100', '105'], env=env, check=True)
+        res = subprocess.run(['sh', fw, 'check', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=False)
+        self.assertNotEqual(res.returncode, 0, 'check must fail when guarded server host drifted')
+        subprocess.run(['sh', fw, 'keep', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=True)
+        self.assertIn('meta mark 0x100 ip daddr 203.0.113.2 accept', self._nft_tables()['proxy_workbench_vpn'])
+        subprocess.run(['sh', fw, 'check', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=True)
+
+        # 3. Direct device without open_ports must allow ct direction reply in output_guard.
+        self._options(direct='02:00:00:aa:bb:cc=tv', open_ports='0')
+        subprocess.run(['sh', fw, 'apply', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=True)
+        guard_tbl = self._nft_tables()['proxy_workbench_vpn']
+        output_chain = guard_tbl.split('chain output_guard', 1)[1]
+        self.assertIn('ct direction reply ct mark & 0x40000000 != 0 accept', output_chain)
+
+        # 4. Removing the last direct device while tunnel is down must clean fw4-input.nft.
+        (self.state_dir / 'tunnel').unlink()
+        subprocess.run(['sh', fw, 'apply', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=True)
+        self.assertIn('ether saddr', self._nft_tables()['fw4'])
+        self._options(direct='')
+        subprocess.run(['sh', fw, 'keep', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=True)
+        self.assertNotIn('ether saddr', self._nft_tables()['fw4'])
+
+        # 5. Custom route_table is removed by `firewall.sh remove` with no args.
+        self._options(route_table='106')
+        (self.state_dir / 'ip_routes.json').write_text('{}', encoding='utf-8')
+        subprocess.run(['sh', fw, 'apply', 'pwb0', '203.0.113.2', '1', '0x100', '106'], env=env, check=True)
+        self.assertIn('106', self._routes())
+        subprocess.run(['sh', fw, 'remove'], env=env, check=True)
+        self.assertEqual(self._routes(), {})
+        self._options(route_table='105')
+
+        # 6. Quoted/multicast/zero direct entries.
+        self._options(direct="'02:00:00:aa:bb:cc=Living Room' ff:ff:ff:ff:ff:ff 00:00:00:00:00:00")
+        subprocess.run(['sh', fw, 'apply', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=True)
+        guard_tbl = self._nft_tables()['proxy_workbench_vpn']
+        self.assertIn('02:00:00:aa:bb:cc', guard_tbl)
+        self.assertNotIn('ff:ff:ff:ff:ff:ff', guard_tbl)
+        self.assertNotIn('00:00:00:00:00:00', guard_tbl)
+        self._options(direct='')
+
+        # 7. Exact `dev $tun_name` check (pwb01 must not satisfy pwb0).
+        (self.state_dir / 'tunnel').touch()
+        subprocess.run(['sh', fw, 'apply', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=True)
+        (self.state_dir / 'ip_routes.json').write_text(json.dumps({'105': ['-4 default dev pwb01 table 105']}), encoding='utf-8')
+        res = subprocess.run(['sh', fw, 'check', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=False)
+        self.assertNotEqual(res.returncode, 0, 'check must reject route dev pwb01 when tun_name is pwb0')
+
+    def test_own_server_edge_cases_busy_code_fe80_resolver_multicast_and_countries(self):
+        env = self._env()
+        own = self.tmp / 'own'
+        own.mkdir()
+
+        # 1. Own server without trailing newline.
+        (self.state_dir / 'resolv').write_text('nameserver fe80::1\nnameserver 192.0.2.53\n', encoding='utf-8')
+        (own / 'own-server').write_text('trojan://pw@203.0.113.7:443#NoNL', encoding='utf-8')
+        self._call('connect', env=env)
+        status = self._status(env)
+        self.assertEqual((status['runtime']['state'], status['runtime']['server_host']), ('connected', '203.0.113.7'))
+
+        # 2. fe80::1 skipped in favor of 192.0.2.53 for boot-dns.
+        cfg = json.loads((self.run_dir / 'config.json').read_text(encoding='utf-8'))
+        self.assertEqual(cfg['dns']['servers'][1]['server'], '192.0.2.53')
+
+        # 3. Missing own-new during server try must not widen the firewall guard.
+        (self.run_dir / 'own-new').unlink(missing_ok=True)
+        subprocess.run(['sh', str(CTRL), 'server', 'try'], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+        self.assertIn('meta mark 0x100 ip daddr 203.0.113.7 accept', self._nft_tables()['proxy_workbench_vpn'])
+
+        # 4. Busy lock in server check returns exit code 2.
+        lock_dir = self.run_dir / 'lock'
+        lock_dir.mkdir(parents=True, exist_ok=True)
+        (lock_dir / 'pid').write_text(f'{os.getpid()}\n', encoding='utf-8')
+        try:
+            busy = subprocess.run(['sh', str(CTRL), 'server', 'check'], env=env,
+                                  input='trojan://pw@203.0.113.7:443#X\n',
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=False)
+            self.assertEqual(busy.returncode, 2, busy.stderr)
+        finally:
+            shutil.rmtree(lock_dir, ignore_errors=True)
+
+        # 5. Multicast and zero MACs rejected by device command.
+        self._call('device', '00:00:00:00:00:00', 'direct', env=env, ok=False)
+        self._call('device', 'ff:ff:ff:ff:ff:ff', 'direct', env=env, ok=False)
+
+        # 6. Invalid flag percent-sequence must not turn into AA.
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        (self.cache_dir / 'verified-auto.txt').write_text(
+            'ss://a@203.0.113.1:1#%F0%9F%87%A0%F0%9F%87%A0%20Fake\n', encoding='utf-8')
+        countries = json.loads(self._call('countries', env=env))
+        self.assertNotIn('AA', countries)
+
+    def test_firewall_lock_prevents_keep_remove_race_without_flock(self):
+        fw = str(LIBEXEC / 'firewall.sh')
+        no_flock = self.tmp / 'router-no-flock'
+        no_flock.mkdir()
+        for name in os.listdir(_router_path()):
+            if name != 'flock':
+                (no_flock / name).symlink_to(Path(_router_path()) / name)
+        env = self._env(PATH=str(self.bin_dir) + os.pathsep + str(no_flock))
+        subprocess.run(['sh', fw, 'apply', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=True)
+        keep = subprocess.Popen(['sh', fw, 'keep', 'pwb0', '203.0.113.2', '1', '0x100', '105'],
+                                env=dict(env, FAKE_NFT_SLEEP='0.5'),
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            time.sleep(0.15)
+            subprocess.run(['sh', fw, 'remove', '0x100', '105'],
+                           env=dict(env, FAKE_NFT_SLEEP='0'), check=True, timeout=15)
+        finally:
+            keep.wait(timeout=15)
+        self.assertEqual(self._rules(), [])
+        self.assertEqual(self._routes(), {})
+        self.assertNotIn('proxy_workbench_vpn', self._nft_tables())
 
 
 if __name__ == '__main__':
