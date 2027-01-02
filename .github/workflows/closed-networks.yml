@@ -11,6 +11,7 @@ on:
     branches:
       - ci/closed-networks
       - 'release/**'
+      - new48/closednets
     paths:
       - .github/workflows/closed-networks.yml
       - packaging/closed_networks/**

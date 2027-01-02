@@ -412,6 +412,15 @@ class FirstPress(Case):
         looks = [item for item in self.asked if type(item) is list and set(item) & {'Packed', 'Public'}]
         self.assertEqual(looks, [['Public'], ['Packed']], 'a fresh list comes first, and its dead servers are not asked again')
 
+    def test_servers_with_names_wait_for_those_with_addresses(self):
+        # Where encrypted DNS is closed, the search for one name takes the whole time of its wave.
+        self.packed = [stranger(f'Packed {number}', number, f'cdn{number}.example.com') for number in range(1, 15)]
+        self.packed += [stranger(f'Packed {number}', number, f'9.9.{number}.9') for number in range(15, 30)]
+        self.assertNotEqual(self.start(allow_public=True).get('result'), dict(way='public'))
+        waves = [{int(name.rpartition(' ')[2]) < 15 for name in item} for item in self.asked
+                 if type(item) is list and item[0].startswith('Packed')]
+        self.assertEqual(waves, [{False}, {False}, {True}, {True}])
+
     def test_dead_ones_in_the_package_change_nothing(self):
         self.packed = [stranger(f'Packed {number}', number, f'9.9.{number}.9') for number in range(1, 31)]
         self.assertNotEqual(self.start(allow_public=True).get('result'), dict(way='public'))

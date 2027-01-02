@@ -257,14 +257,22 @@ class Steps:
         return await self._test('public', budget / 2, allow_public=True, nameless=True)
 
     async def _package(self, seconds):
-        """The servers of the package, a small wave after the other. Only those that open the sites are saved."""
+        """The servers of the package, a small wave after the other. Only those that open the sites are saved.
+
+        Where encrypted DNS is closed a single name holds up the whole wave, so those with an address of their own go first.
+        """
+        from ..connection.pins import dial_hosts
         from ..nodes import reliable, seed
-        left, end = await blocking(seed.general), time.monotonic() + seconds
-        while left and time.monotonic() < end:
-            wave = reliable.first(left, self.home, self._service.spread_seed())
-            left = [node for node in left if node not in wave]
-            with suppress(UnblockError):
-                return await self._starters(wave)
+        from ..nodes.options import literal
+        parts, end = ([], []), time.monotonic() + seconds
+        for node in await blocking(seed.general):
+            parts[not all(map(literal, dial_hosts(node)))].append(node)
+        for left in parts:
+            while left and time.monotonic() < end:
+                wave = reliable.first(left, self.home, self._service.spread_seed())
+                left = [node for node in left if node not in wave]
+                with suppress(UnblockError):
+                    return await self._starters(wave)
         raise UnblockError('sites_not_open')
 
     def _budget(self, way):
