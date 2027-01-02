@@ -43,10 +43,12 @@ jobs:
   first-start:
     needs: appimage
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     name: First start / ${{ matrix.name }}
     strategy:
       fail-fast: false
+      # Three machines at a time are enough for a weekly check: two here, and one for everything below.
+      max-parallel: 2
       matrix:
         include:
           - {name: Ubuntu, id: ubuntu, image: 'ubuntu:24.04'}
@@ -116,11 +118,13 @@ jobs:
           bash packaging/linux_source_start.sh "$IMAGE"
 
   packages:
+    needs: appimage
     name: Packages / ${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - {arch: x86_64, os: ubuntu-22.04, systems: ''}
@@ -148,6 +152,8 @@ jobs:
         run: bash packaging/linux_packages/check_all.sh dist/*.AppImage "$ARCH" $SYSTEMS
 
   sources:
+    needs: [appimage, desktop]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -158,7 +164,8 @@ jobs:
         run: bash packaging/linux_source_start.sh
 
   browsers:
-    needs: appimage
+    needs: [appimage, packages]
+    if: ${{ !cancelled() && needs.appimage.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -185,7 +192,8 @@ jobs:
           python3 packaging/linux_packages/check_desktops.py
 
   desktop:
-    needs: appimage
+    needs: [appimage, browsers]
+    if: ${{ !cancelled() && needs.appimage.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
