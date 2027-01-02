@@ -57,6 +57,19 @@ class GatewayClientExamplesTests(unittest.TestCase):
         self.assertIn('getRequestingPort()', handler)
         self.assertIn('return null', handler)
 
+    def test_java_guide_matches_standalone_and_documents_basic_tunneling(self):
+        guide = OTHER_LANGUAGES.read_text(encoding='utf-8')
+        section = guide.split('\n## Java\n', 1)[1].split('\n## ', 1)[0]
+        source = section.split('```java\n', 1)[1].split('\n```', 1)[0] + '\n'
+        example = (EXAMPLES / 'GatewayClient.java').read_text(encoding='utf-8')
+        self.assertEqual(source.replace('public class Main', 'public class GatewayClient'), example)
+        self.assertIn('new PasswordAuthentication("workbench", token.toCharArray())', source)
+        self.assertIn('https://example.org/', source)
+        self.assertIn('java -Djdk.http.auth.tunneling.disabledSchemes= Main.java', section)
+        self.assertIn('407', section)
+        self.assertIn('java -Djdk.http.auth.tunneling.disabledSchemes= GatewayClient.java',
+                      (EXAMPLES / 'README.md').read_text(encoding='utf-8'))
+
     def test_puppeteer_only_answers_one_challenge_from_the_configured_proxy(self):
         example = (EXAMPLES / 'puppeteer.mjs').read_text(encoding='utf-8')
         script = """
