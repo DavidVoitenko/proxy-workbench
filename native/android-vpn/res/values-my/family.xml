@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">မိသားစုနှင့် မိတ်ဆွေများ</string>
-    <string name="family_share">တွေ့ထားသော ဆာဗာများကို အိမ်သုံး Wi-Fi ဖြင့် မျှဝေရန်</string>
+    <string name="family_share">အခမဲ့ဆာဗာများကို အိမ်သုံး Wi-Fi ဖြင့် လွှဲပေးရန်</string>
     <string name="family_local">ကိုယ်ပိုင် Wi-Fi တွင်သာ သုံးပါ။ စက်နှစ်လုံးစလုံးတွင် အများသုံးဆာဗာများကို ခွင့်ပြုထားရမည်။ ဒေတာကို VPN မဖြတ်ဘဲ Wi-Fi မှ တိုက်ရိုက်ပို့မည်။ ကိုယ်ပိုင်ဆာဗာ အချက်အလက်များ မပို့ပါ။</string>
     <string name="family_how">ပြီးခဲ့သည့် ၂၄ နာရီအတွင်း စစ်ဆေးမှုအောင်မြင်သည့် အများသုံးဆာဗာ ၈ ခုအထိ ပါသောစာရင်းကို ၅ မိနစ်ကြာ မျှဝေမည်။ တစ်ကြိမ်သုံးကုဒ်ကို သင်၏ အခြားစက်တွင်သာ ထည့်ပါ။</string>
     <string name="family_offer">တစ်ကြိမ်သာ မျှဝေရန်</string>

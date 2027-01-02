@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">Gia đình và bạn bè</string>
-    <string name="family_share">Chia sẻ máy chủ tìm được qua Wi-Fi tại nhà</string>
+    <string name="family_share">Chuyển máy chủ miễn phí qua Wi-Fi tại nhà</string>
     <string name="family_local">Chỉ dùng Wi-Fi của bạn. Cả hai thiết bị đều phải cho phép dùng máy chủ công cộng. Dữ liệu được gửi trực tiếp qua Wi-Fi, ngoài VPN. Không gửi thông tin máy chủ riêng.</string>
     <string name="family_how">Chia sẻ trong 5 phút danh sách tối đa 8 máy chủ công cộng đã vượt qua kiểm tra trong 24 giờ qua. Chỉ nhập mã dùng một lần trên thiết bị còn lại của bạn.</string>
     <string name="family_offer">Chia sẻ một lần</string>
