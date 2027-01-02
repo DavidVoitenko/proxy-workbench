@@ -6,6 +6,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 - Document the .NET 8+ C# local gateway client and its password authentication.
 - Document PHP cURL and Guzzle clients for the local gateway.
+- Add a loopback-only HAProxy TCP converter for HTTP parents with health checks and an explicit empty-backend rejection.
 
 ## [4.7.0] — 2026-12-30
 
