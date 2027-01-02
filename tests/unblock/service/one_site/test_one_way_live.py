@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import shutil
 import socket
+from socketserver import TCPServer
 import ssl
 import subprocess
 import sys
@@ -118,7 +119,8 @@ class Live(unittest.TestCase):
             def server_bind(self):
                 if kind == socket.AF_INET6:     # Else it would take the other address too.
                     self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
-                super().server_bind()
+                TCPServer.server_bind(self)     # The one of HTTP asks for the name of this computer, and macOS takes half a minute.
+                self.server_name, self.server_port = host, self.server_address[1]
 
             def handle_error(self, request, client_address):
                 pass
