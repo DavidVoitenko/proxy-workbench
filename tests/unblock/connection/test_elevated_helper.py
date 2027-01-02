@@ -457,6 +457,28 @@ class ComingAndGoingTests(HelperCase):
         self.fails('helper_not_registered', self.allow)
         self.nothing()
 
+    def test_failed_register_during_active_one_off_session_leaves_nothing(self):
+        """When installing beside an active one-off session, rollback must not fail on `reserved()` with `device_busy`."""
+        (self.folder / 'refuse').touch()
+        with self.here.reserved():
+            self.fails('helper_not_registered', self.allow)
+        self.nothing()
+        self.assertEqual(helper.state()['state'], 'absent')
+
+    def test_leftovers_skips_live_locked_staging_directory(self):
+        dead = self.folder / 'system' / '.helper-new-dead'
+        live = self.folder / 'system' / '.helper-new-live'
+        dead.mkdir()
+        (dead / 'x').touch()
+        live.mkdir()
+        (live / 'x').touch()
+        with self.here._hold_staging(live):
+            self.here._leftovers()
+            self.assertFalse(dead.exists())
+            self.assertTrue(live.exists())
+        self.here._leftovers()
+        self.assertFalse(live.exists())
+
     def test_leftovers_of_a_killed_attempt_go_with_the_next(self):
         rest = self.folder / 'system' / '.helper-00'
         rest.mkdir()
@@ -619,6 +641,44 @@ class GenerationTests(HelperCase):
         self.assertFalse(self.here.installing())
         self.assertFalse(helper.busy())
         self.assertEqual(helper.state()['state'], 'unsure')
+
+    def test_orphan_staging_directory_is_not_busy_and_can_be_removed(self):
+        """An unlocked `.helper-new-*` left by a killed installer must not block forget(), undo, or Farewell.erase()."""
+        from proxy_workbench.desktop import profile as desktop_profile, removal
+        from proxy_workbench.unblock.service import undo
+        orphan = self.folder / 'system' / '.helper-new-stale'
+        orphan.mkdir()
+        (orphan / 'partial').touch()
+        self.assertFalse(self.here.installing())
+        self.assertFalse(helper.busy())
+        self.assertEqual(helper.state()['state'], 'broken')
+        helper.forget(ask=self.ask)
+        self.assertFalse(orphan.exists())
+        self.assertEqual(helper.state()['state'], 'absent')
+        self.assertFalse(helper.busy())
+        self.assertEqual(undo._helper_now(), ('off', None))
+        layout = desktop_profile.Layout(self.folder / 'data', self.folder / 'cache', self.folder / 'logs',
+                                        'environment', self.folder / 'data', '')
+        layout.data.mkdir(exist_ok=True)
+        erased = removal.Farewell(layout).erase()
+        self.assertTrue(erased['done'], erased)
+        # Same orphan must still not block a fresh install while an active one-off session holds `reserved()`.
+        orphan.mkdir()
+        with self.here.reserved():
+            self.allow()
+        self.assertFalse(orphan.exists())
+        self.assertEqual(helper.state()['state'], 'ready')
+
+    def test_silent_outdated_helper_retires_quickly_without_holding_lock(self):
+        self.older()
+        self.door.close()
+        self.wait(lambda: SessionTests._dead(self))
+        started = time.monotonic()
+        self.assertFalse(helper.retire())
+        self.assertLess(time.monotonic() - started, 2.0)
+        self.assertFalse(helper.retire_busy())
+        self.assertFalse(helper.busy())
+        self.assertEqual(helper.state()['state'], 'old')
 
     def test_incompatible_contract_answer_never_marks_ready(self):
         self.allow()
@@ -967,13 +1027,15 @@ class WindowsRulesTests(unittest.TestCase):
         here._own = True
         with mock.patch.object(type(here), 'folder', PureWindowsPath(r'C:\Program Files\proxy-workbench-helper')), \
                 mock.patch.object(here, 'exists', lambda *_: True), \
+                mock.patch.object(here, 'installing', lambda *_: False), \
                 mock.patch.object(here, 'reserved', lambda: __import__('contextlib').nullcontext()), \
                 mock.patch.object(self.windows.os, 'unlink', lambda path: order.append(('unlink', str(path)))), \
                 mock.patch.object(here, 'unregister', lambda: order.append(('unregister',))), \
+                mock.patch.object(here, '_leftovers', lambda *_: order.append(('leftovers',))), \
                 mock.patch.object(here, '_later', lambda: order.append(('later',))):
             here.remove()
         self.assertEqual(order, [('unlink', rf'C:\Program Files\proxy-workbench-helper\{helper.RECORD}'),
-                                 ('unregister',), ('later',)])
+                                 ('unregister',), ('leftovers',), ('later',)])
 
     def test_the_last_command_names_only_a_plain_folder(self):
         here = self.windows.Windows()
@@ -982,6 +1044,64 @@ class WindowsRulesTests(unittest.TestCase):
                 with self.assertRaises(UnblockError, msg=folder):
                     here._later()
             start.assert_not_called()
+
+    def test_windows_staging_lock_blocks_concurrent_remove_and_install(self):
+        here = self.windows.Windows()
+        calls = []
+        last_error = [0]
+
+        def create_file(path, access, share, security, disposition, flags, template):
+            calls.append((path, access, share, disposition, flags, security is not None))
+            if last_error[0]:
+                return self.windows.windows._BAD
+            return 42
+
+        kernel = mock.Mock(CreateFileW=create_file, CloseHandle=lambda h: calls.append(('close', h)))
+        with mock.patch.object(self.windows.windows, '_dll', lambda name: kernel), \
+                mock.patch.object(self.windows.windows, '_security', lambda text: mock.Mock()), \
+                mock.patch.object(self.windows.c, 'byref', lambda x: ('byref', x)), \
+                mock.patch.object(self.windows.c, 'get_last_error', lambda: last_error[0], create=True), \
+                mock.patch.object(self.windows.windows, 'program_files', lambda: PureWindowsPath(r'C:\Program Files')):
+            with here._hold_staging(PureWindowsPath(r'C:\Program Files\.proxy-workbench-helper-new-1')):
+                self.assertEqual(calls[0][0], r'C:\Program Files\.proxy-workbench-helper.lock')
+                self.assertEqual((calls[0][1], calls[0][2], calls[0][3], calls[0][4], calls[0][5]),
+                                 (0xC0000000, 0, 4, 0x04000000, True))
+            self.assertEqual(calls[-1], ('close', 42))
+            last_error[0] = 32  # ERROR_SHARING_VIOLATION
+            self.assertTrue(here._staging_locked(PureWindowsPath(r'C:\Program Files\.proxy-workbench-helper-new-1')))
+            self.assertTrue(here.installing())
+            with self.assertRaises(UnblockError) as caught:
+                here.remove()
+            self.assertEqual(caught.exception.code, 'device_busy')
+            with self.assertRaises(UnblockError) as caught:
+                here.install('S-1-5-21-1')
+            self.assertEqual(caught.exception.code, 'device_busy')
+            last_error[0] = 2  # ERROR_FILE_NOT_FOUND
+            self.assertFalse(here._staging_locked(PureWindowsPath(r'C:\Program Files\.proxy-workbench-helper-new-1')))
+            self.assertFalse(here.installing())
+
+    def test_windows_reserved_removes_empty_device_folder(self):
+        here = self.windows.Windows()
+        events = []
+        kernel = mock.Mock(
+            CreateDirectoryW=lambda path, sec: events.append(('mkdir', path)) or True,
+            CreateFileW=lambda *args: events.append(('open', args[0])) or 77,
+            CloseHandle=lambda h: events.append(('close', h)),
+        )
+        with mock.patch.object(self.windows.windows, '_dll', lambda name: kernel), \
+                mock.patch.object(self.windows.windows, '_security', lambda text: mock.Mock()), \
+                mock.patch.object(self.windows.windows, 'closed_folder', lambda path: True), \
+                mock.patch.object(self.windows.windows, 'program_files', lambda: PureWindowsPath(r'C:\Program Files')), \
+                mock.patch.object(self.windows.c, 'byref', lambda x: x), \
+                mock.patch.object(self.windows.os, 'rmdir', lambda path: events.append(('rmdir', str(path)))):
+            with here.reserved():
+                pass
+        self.assertEqual(events, [
+            ('mkdir', r'C:\Program Files\proxy-workbench-device'),
+            ('open', r'C:\Program Files\proxy-workbench-device\lock'),
+            ('close', 77),
+            ('rmdir', r'C:\Program Files\proxy-workbench-device'),
+        ])
 
 
 if __name__ == '__main__':

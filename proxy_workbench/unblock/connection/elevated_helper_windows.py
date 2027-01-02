@@ -187,8 +187,41 @@ class Windows(helper.Place):
         except OSError as exc:
             return exc.winerror not in (_ABSENT, _DELETED)
 
+    def _installed(self):
+        return os.path.lexists(self.folder) or self._present()
+
     def exists(self, keep=None):
-        return os.path.lexists(self.folder) or self._present() or bool(self._staging(keep))
+        return self._installed() or bool(self._staging(keep))
+
+    def _install_lock_path(self):
+        """Exclusive lock file outside the staging folder so `os.rename(fresh, self.folder)` is never blocked."""
+        return self.folder.parent / f'.{self.folder.name}.lock'
+
+    @contextmanager
+    def _hold_staging(self, fresh):
+        kernel = windows._dll('kernel32')
+        security = windows._security(_FOLDER)
+        handle = kernel.CreateFileW(str(self._install_lock_path()), 0xC0000000, 0, c.byref(security), 4, 0x04000000, None)
+        if handle in (None, windows._BAD):
+            raise UnblockError('device_busy')
+        try:
+            yield
+        finally:
+            kernel.CloseHandle(handle)
+
+    def _install_locked(self):
+        kernel = windows._dll('kernel32')
+        handle = kernel.CreateFileW(str(self._install_lock_path()), 0x80000000, 0, None, 3, 0, None)
+        if handle in (None, windows._BAD):
+            return c.get_last_error() not in (2, 3)
+        kernel.CloseHandle(handle)
+        return False
+
+    def _staging_locked(self, path):
+        return self._install_locked()
+
+    def installing(self, keep=None):
+        return self._install_locked()
 
     def registered(self):
         return self._present()
@@ -295,6 +328,8 @@ class Windows(helper.Place):
             yield
         finally:
             kernel.CloseHandle(handle)
+            with suppress(OSError):     # Remove empty device folder so nothing lingers after revoke/uninstall.
+                os.rmdir(folder)
 
     def fill(self, fresh):
         if self.problem():
@@ -369,17 +404,26 @@ class Windows(helper.Place):
             if exc.winerror not in (_ABSENT, _DELETED):
                 raise
 
-    def remove(self, keep=None, *, locked=False, expected=None):
-        if any(self._staging_locked(path) for path in self._staging(keep)):
+    def _leftovers(self, keep=None):
+        super()._leftovers(keep)
+        if keep is None and not self._install_locked():
+            with suppress(OSError):
+                os.unlink(self._install_lock_path())
+
+    def remove(self, keep=None, *, locked=False, expected=None, own_install=False):
+        if not own_install and self.installing(keep):
             raise UnblockError('device_busy')
         guard = nullcontext() if locked else self.reserved() if self.exists(keep) or expected is not None else nullcontext()
         with guard:
+            if not own_install and self.installing(keep):
+                raise UnblockError('device_busy')
             if expected is not None and self.record() != expected:
                 raise UnblockError('not_allowed')
             with suppress(OSError):                     # Marks the folder as being removed, so a reinstall is never deleted.
                 os.unlink(self.folder / helper.RECORD)
             self.unregister()
             if self._own:
+                self._leftovers(keep)
                 return self._later()
             self._end_others(keep)
             self._delete(self.folder)

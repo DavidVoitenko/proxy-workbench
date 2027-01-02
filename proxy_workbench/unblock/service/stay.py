@@ -94,15 +94,18 @@ def forgotten(service):
 async def _retry_retire(service):
     from . import wake as service_wake
     try:
-        while not service._closed and ALLOWED and await blocking(elevated_helper.outdated_mine):
+        while not service._closed and await blocking(elevated_helper.outdated_mine):
             await service_wake.wait(service, RETIRE_RETRY)
-            if service._closed or not ALLOWED:
+            if service._closed:
                 break
             if await blocking(elevated_helper.retire):
                 service._retire_pending = False
-                with suppress(UnblockError):
-                    await blocking(lambda: service.private.set(stay_renew=True))
+                if ALLOWED:
+                    with suppress(UnblockError):
+                        await blocking(lambda: service.private.set(stay_renew=True))
                 return
+            if not await blocking(elevated_helper.retire_busy):
+                break
         service._retire_pending = False
     finally:
         service._retire_task = None
@@ -110,18 +113,21 @@ async def _retry_retire(service):
 
 async def retire(service):
     """At the start of the application: a helper with a fault that this version knows about goes at once, without a question.
-    If a session is busy, keep retrying once it becomes idle.
+    If a session is busy, keep retrying once it becomes idle. Silent/unresponsive outdated helpers do not spin in a loop.
     """
-    if not ALLOWED or _away(service):
+    if _away(service):
         return
     if await blocking(elevated_helper.retire):
         service._retire_pending = False
-        with suppress(UnblockError):
-            await blocking(lambda: service.private.set(stay_renew=True))
-    elif await blocking(elevated_helper.outdated_mine):
+        if ALLOWED:
+            with suppress(UnblockError):
+                await blocking(lambda: service.private.set(stay_renew=True))
+    elif await blocking(elevated_helper.outdated_mine) and await blocking(elevated_helper.retire_busy):
         service._retire_pending = True
         if getattr(service, '_retire_task', None) is None:
             service._retire_task = service.loop.submit(_retry_retire(service))
+    else:
+        service._retire_pending = False
 
 
 def with_search(service, reply):

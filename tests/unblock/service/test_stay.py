@@ -198,11 +198,46 @@ class OfferTests(base.Case):
 
         self.helper.now, self.helper.works, self.helper.old = 'old', False, True
         with mock.patch.object(helper, 'retire', fake_retire), \
+                mock.patch.object(helper, 'retire_busy', lambda: self.helper.old), \
                 mock.patch.object(helper, 'outdated_mine', lambda: self.helper.old), \
                 mock.patch.object(stay, 'RETIRE_RETRY', 0.05):
             self.service.loop.run(stay.retire(self.service), 20)
             base.until(lambda: len(calls) >= 2 and not self.service._retire_pending, 10)
         self.assertEqual((self.helper.now, stay.renews(self.service)), ('absent', True))
+
+    def test_retire_does_not_retry_for_silent_outdated_helper(self):
+        self.helper.now, self.helper.works, self.helper.old = 'old', False, True
+        with mock.patch.object(helper, 'retire', return_value=False) as ret, \
+                mock.patch.object(helper, 'retire_busy', lambda: False), \
+                mock.patch.object(helper, 'outdated_mine', lambda: True):
+            self.service.loop.run(stay.retire(self.service), 20)
+        ret.assert_called_once()
+        self.assertFalse(self.service._retire_pending)
+        self.assertIsNone(getattr(self.service, '_retire_task', None))
+
+    def test_connected_none_nudges_retire_retry_immediately(self):
+        import time
+        calls = []
+
+        def fake_retire():
+            calls.append('retire')
+            if len(calls) < 2:
+                return False
+            self.helper.old, self.helper.now = False, 'absent'
+            return True
+
+        self.helper.now, self.helper.works, self.helper.old = 'old', False, True
+        with mock.patch.object(helper, 'retire', fake_retire), \
+                mock.patch.object(helper, 'retire_busy', lambda: self.helper.old), \
+                mock.patch.object(helper, 'outdated_mine', lambda: self.helper.old), \
+                mock.patch.object(stay, 'RETIRE_RETRY', 60.0):
+            self.service.loop.run(stay.retire(self.service), 20)
+            self.assertTrue(self.service._retire_pending)
+            base.until(lambda: bool(getattr(self.service, '_wake_waiters', None)), 5)
+            started = time.monotonic()
+            self.service.loop.run(self.service.connected(None), 10)
+            base.until(lambda: len(calls) >= 2 and not self.service._retire_pending, 5)
+            self.assertLess(time.monotonic() - started, 3.0)
 
     def test_allowed_kill_switch_hides_and_refuses_install_but_allows_removal(self):
         from proxy_workbench.unblock.connection import elevated
@@ -254,6 +289,24 @@ class OfferTests(base.Case):
             self.assertIn('helper', [row['step'] for row in self.ok('undo.look')['steps']])
             self.assertEqual(self.ok('undo.step', step='helper')['state'], 'done')
             self.assertEqual(self.helper.now, 'absent')
+            # Outdated helper is still retired even when ALLOWED is False, without setting stay_renew.
+            self.service.private.forget('stay_renew')
+            self.helper.now, self.helper.works, self.helper.old = 'old', False, True
+            self.service.loop.run(stay.retire(self.service), 20)
+            self.assertEqual(self.helper.now, 'absent')
+            self.assertIsNone(self.service.private.get('stay_renew'))
+            # `_allowed()` catches general ImportError (not only ModuleNotFoundError).
+            import builtins
+            real_import = builtins.__import__
+
+            def fail_stay(name, *args, **kwargs):
+                fromlist = args[2] if len(args) > 2 else kwargs.get('fromlist')
+                if name == 'stay' or (fromlist and 'stay' in fromlist):
+                    raise ImportError('broken stay dependency')
+                return real_import(name, *args, **kwargs)
+
+            with mock.patch.object(builtins, '__import__', fail_stay):
+                self.assertTrue(helper._allowed())
 
     def test_an_outdated_helper_of_another_account_does_not_mark_renewal(self):
         self.helper.now, self.helper.works, self.helper.old = 'other', False, True

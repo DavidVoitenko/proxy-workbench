@@ -1032,7 +1032,8 @@ class Service:
             self._keep_way(None)
             await self.drop('entry')
             if self._retire_pending:
-                self.wake()
+                from . import wake as service_wake
+                service_wake.nudge(self)
 
     def _keep_way(self, settings):
         """Note how to connect again if the application ends now. The end of the connection (None) removes the note,

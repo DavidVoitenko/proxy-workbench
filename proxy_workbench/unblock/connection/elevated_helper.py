@@ -46,7 +46,7 @@ WORDS = (START, STAY, LEAVE, CHECK)
 #: One more whenever a fault in the part with administrator's rights is repaired. A helper of an earlier one is never used again,
 #: not even by a start with nobody in front of the computer. It is sent away when the repaired program starts, see `retire`,
 #: and by the first question that somebody allows, see `clear_away`.
-GENERATION = 3
+GENERATION = 4
 #: With it every conversation with the helper begins. It never changes, so that a later program can always send this one away.
 GREETING = '1'
 #: What the account may ask for.
@@ -355,8 +355,13 @@ class Place:
             return [path for path in self.folder.parent.glob(f'.{self.folder.name}-new-*') if path != keep]
         return []
 
-    def installing(self):
-        return bool(self._staging())
+    def _installed(self):
+        """Whether an installed helper or its system registration exists (excluding staging leftovers)."""
+        return False
+
+    def installing(self, keep=None):
+        """True only while a live installer holds the staging/install lock."""
+        return any(self._staging_locked(path) for path in self._staging(keep))
 
     @contextmanager
     def _hold_staging(self, fresh):
@@ -372,9 +377,9 @@ class Place:
 
     def install(self, owner):
         """Only when the new one starts does the old one go, and a failure leaves nothing half done."""
-        if any(self._staging_locked(path) for path in self._staging()):
+        if self.installing():
             raise UnblockError('device_busy')
-        had_existing = self.exists()
+        had_existing = self._installed()
         with self.reserved() if had_existing else nullcontext():
             self.asker, before = owner, self.record()
             if before is not None and int(before['generation']) > GENERATION:
@@ -390,7 +395,7 @@ class Place:
                     os.chmod(fresh, 0o755)
                     self._tidy(fresh)
                     self._try([word.replace(str(self.folder), str(fresh)) for word in words], fresh)
-                    self.remove(keep=fresh, locked=had_existing)
+                    self.remove(keep=fresh, locked=True, own_install=True)
                     self._rename(fresh)
                 except BaseException:
                     self._delete(fresh)
@@ -400,7 +405,7 @@ class Place:
                     self.register(owner, words)
                 except BaseException:
                     with suppress(Exception):
-                        self.remove(locked=had_existing)
+                        self.remove(locked=True, own_install=True)
                     raise
 
     def _rename(self, fresh):
@@ -410,9 +415,9 @@ class Place:
         shutil.rmtree(folder, ignore_errors=True)
 
     def _leftovers(self, keep=None):
-        """Of an attempt that was killed."""
+        """Of an attempt that was killed. Never touches a directory held by a live installer."""
         for rest in self.folder.parent.glob(f'.{self.folder.name}-*'):
-            if rest != keep:
+            if rest != keep and not self._staging_locked(rest):
                 self._delete(rest)
 
     def _tidy(self, folder):
@@ -479,8 +484,17 @@ class Unix(Place):
         """The account that asks for the installation."""
         return None if self.asker is None else int(self.asker)
 
+    def _installed(self):
+        return any(os.path.lexists(path) for path in (self.folder, *self.places))
+
     def exists(self, keep=None):
-        return any(os.path.lexists(path) for path in (self.folder, *self.places)) or bool(self._staging(keep))
+        return self._installed() or bool(self._staging(keep))
+
+    def installing(self, keep=None):
+        """True while a live installer holds flock on a staging dir or on the renamed target folder."""
+        if any(self._staging_locked(path) for path in self._staging(keep)):
+            return True
+        return keep is None and os.path.lexists(self.folder) and self._staging_locked(self.folder)
 
     def listening(self):
         """Whether the system holds the socket of the helper."""
@@ -520,6 +534,7 @@ class Unix(Place):
     @staticmethod
     def _closed_folder(path):
         os.mkdir(path, 0o700)
+        os.chmod(path, 0o755)   # Readable so ordinary users can probe flock without gaining write access.
 
     @staticmethod
     def _folder(path):
@@ -606,23 +621,26 @@ class Unix(Place):
         finally:
             os.close(descriptor)
 
-    def remove(self, keep=None, *, locked=False, expected=None):
+    def remove(self, keep=None, *, locked=False, expected=None, own_install=False):
         """Take it away and look again. The last step may end this very process, when the helper itself does it.
 
         Whoever has connected before finds no record any more when his session wants to begin, see `_talk`.
         """
-        if any(self._staging_locked(path) for path in self._staging(keep)):
+        def other_installing():
+            return any(self._staging_locked(path) for path in self._staging(keep)) if own_install else self.installing(keep)
+
+        if other_installing():
             raise UnblockError('device_busy')
         guard = nullcontext() if locked else self.reserved() if self.exists(keep) or expected is not None else nullcontext()
         with guard:   # Without a helper the session belongs to a question.
-            if any(self._staging_locked(path) for path in self._staging(keep)):
+            if other_installing():
                 raise UnblockError('device_busy')
             if expected is not None and self.record() != expected:
                 raise UnblockError('not_allowed')
             with suppress(OSError):
                 os.unlink(self.folder / RECORD)
             self._delete(self.folder)
-        self._leftovers(keep)
+            self._leftovers(keep)
         self.unregister()
         if self.exists(keep) or self.listening():
             raise UnblockError('helper_left')
@@ -874,12 +892,20 @@ def outdated_mine(here=None):
     return found is not None and int(found['generation']) < GENERATION and found['owner'] == here.user()
 
 
+_retire_busy = False
+
+
+def retire_busy():
+    """Whether the last `retire()` call hit `device_busy` (so retrying later can succeed)."""
+    return _retire_busy
+
+
 def _allowed():
     """Single switch controlling whether the lasting helper feature is enabled."""
     try:
         from ..service import stay
         return bool(stay.ALLOWED)
-    except ModuleNotFoundError:
+    except ImportError:
         import ast
         try:
             source = (Path(__file__).resolve().parents[1] / 'service' / 'stay.py').read_text('utf-8')
@@ -977,13 +1003,26 @@ def allow(cancelled=lambda: False, ask=None):
 
 def _leaves():
     """Ask the helper to take itself away. The account that has agreed needs no question for that: it only gives rights back.
-    Returns whether it has gone."""
+    Returns whether it has gone. Does not wait 20 s if the helper never answered the connection.
+    """
     try:
-        with spoken(LEAVE, 'done', COPY) as (channel, _):
-            channel.close()
+        channel = call(LEAVE, COPY)
     except UnblockError as exc:
         if exc.code == 'device_busy':
             raise
+        if exc.code in ('helper_silent', 'not_allowed'):
+            _note(False)
+        return False
+    try:
+        heard(channel, 'done', COPY)
+    except UnblockError as exc:
+        if exc.code == 'device_busy':
+            raise
+        if exc.code == 'not_allowed':
+            _note(False)
+            return False
+    finally:
+        channel.close()
     end = time.monotonic() + 20                     # On macOS and Windows the last step ends the process that answers.
     while time.monotonic() < end:
         if state()['state'] == 'absent':
@@ -1010,16 +1049,23 @@ def retire():
     """Send a helper with a known fault away as soon as the repaired program runs, without a question and without waiting for
     the next connection. Returns whether it has gone. That of another account goes with the next question, see `clear_away`.
     """
+    global _retire_busy
     if not _LOCK.acquire(blocking=False):
+        _retire_busy = True
         return False
     try:
         here = place()
         found = here.record()
         if not outdated(here) or found['owner'] != here.user():
+            _retire_busy = False
             return False
-        with suppress(UnblockError):
-            return _leaves()
-        return False
+        try:
+            gone = _leaves()
+        except UnblockError as exc:
+            _retire_busy = exc.code == 'device_busy'
+            return False
+        _retire_busy = False
+        return gone
     finally:
         _LOCK.release()
 
