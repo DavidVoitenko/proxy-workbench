@@ -213,6 +213,20 @@ class Look(MeetCase):
         self.meet.broken = True
         self.assertEqual(meeting.look(self.point())['state'], 'meeting_silent')
 
+    def test_without_internet_nobody_blames_udp(self):
+        self.patch(meeting, '_seen', lambda servers, family: {})
+        point = self.point()
+        node = meeting.node(point, server.create_plan('203.0.113.1', cover='cover.example', users=['g1']), 'g1')
+        self.patch(portmap, 'default_gateways', lambda: {})
+        for self.meet.broken in (False, True):
+            for found in (meeting.look(point), meeting.why(node)):
+                self.assertEqual(found['state'], 'meeting_udp')     # Something answers, so only the datagrams are missing.
+            self.fails('meeting_udp', meeting.Door(point).open, [('udp', 5000, 5000)])
+        self.meet.close()
+        for found in (meeting.look(point), meeting.why(node)):
+            self.assertEqual(found['state'], 'offline')
+        self.fails('offline', meeting.Door(point).open, [('udp', 5000, 5000)])
+
     def test_the_name_is_tried_and_given_back(self):
         point = self.point()
         self.assertTrue(meeting.try_name(point, [PUBLIC + ':9']))
@@ -237,7 +251,6 @@ class Why(MeetCase):
         self.assertEqual(why(shift=900)['state'], 'home_away')      # The home comes first: without it no network helps.
         self.patch(meeting, '_call', lambda point: ('here', [OTHER]))
         self.assertEqual([why()['state'], why(shift=900)['state']], ['ready', 'meeting_random'])
-        self.patch(meeting, '_call', lambda point: self.fail('a network without UDP needs no more questions'))
         self.patch(meeting, '_seen', lambda servers, family: {})
         self.assertEqual(why()['state'], 'meeting_udp')
 
@@ -292,7 +305,7 @@ class DoorTests(MeetCase):
         self.patch(meeting, '_PROOF', .1)
         door, point = self.door()
         door.open([('udp', 5000, 5000)])
-        self.fails('listener_unverified', door.prove)
+        self.fails('core_timeout', door.prove)
         self.assertEqual((door.met, door.pace), (False, 15))
         self.meet.homes[point.name] = 'core'
         self.assertFalse(door.moved())
@@ -318,7 +331,7 @@ class DoorTests(MeetCase):
         self.patch(meeting, '_PROOF', .1)
         door, point = self.door()
         door.open([('udp', 5000, 5000)])
-        self.fails('listener_unverified', door.prove)
+        self.fails('core_timeout', door.prove)
         self.patch(meeting, '_TTL', .1)
         self.meet.homes[point.name] = 'somebody else'
         door.open([('udp', 5000, 5000)])

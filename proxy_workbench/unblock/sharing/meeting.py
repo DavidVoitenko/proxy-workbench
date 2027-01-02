@@ -300,10 +300,20 @@ def _call(point):
     raise UnblockError(_refused(status, answer))
 
 
+def _hindrance(point, found):
+    """What `found` says against this network, or None. Where nothing at all answers there is no internet, and UDP is not to blame."""
+    if found.refusal == 'meeting_udp':
+        try:
+            ask(replace(point, name=_new_name()), 'GET', '')        # Any answer will do.
+        except UnblockError:
+            return 'offline'
+    return found.refusal
+
+
 def look(point):
-    """Whether a home in this network can be met, before anything is opened: 'ready' or one of `CLOSED`."""
+    """Whether a home in this network can be met, before anything is opened: 'ready', 'offline' or one of `CLOSED`."""
     found = network(point.stun)
-    code = found.refusal
+    code = _hindrance(point, found)
     if code is None:
         try:
             knock(replace(point, name=_new_name()))     # A name that nobody has. "Not here" is the right answer.
@@ -329,7 +339,7 @@ def why(node):
     if point is None:
         raise UnblockError('unsupported_link')
     found = network(point.stun)
-    code = found.refusal
+    code = _hindrance(point, found)
     if code in (None, 'meeting_random'):
         try:
             state, places = _call(point)
@@ -376,8 +386,8 @@ class Door(portmap.PortMap):
             if self._tunnelled():
                 raise UnblockError('vpn_is_on')
             found = network(self.point.stun)
-            if found.refusal:
-                raise UnblockError(found.refusal)
+            if code := _hindrance(self.point, found):
+                raise UnblockError(code)
             if self._cancelled.is_set():
                 raise UnblockError('cancelled')
             address = found.usable
@@ -395,7 +405,7 @@ class Door(portmap.PortMap):
         while True:
             if self._cancelled.is_set():
                 raise UnblockError('cancelled')
-            code = 'listener_unverified' if self._own_name else 'meeting_taken'
+            code = 'core_timeout' if self._own_name else 'meeting_taken'
             try:
                 if knock(self.point) == 'here':
                     self.met = True
