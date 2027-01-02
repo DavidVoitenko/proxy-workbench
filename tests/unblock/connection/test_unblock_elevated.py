@@ -90,6 +90,8 @@ class Host(host.Posix):
 host._PINS = folder / 'pins.json'
 if (folder / 'silence').exists():
     host.SILENCE = float((folder / 'silence').read_text())
+if (folder / 'hand').exists():
+    host.HAND = float((folder / 'hand').read_text())
 code = host.main(sys.argv[1:], Host())
 (folder / 'code').write_text(str(code))
 os._exit(code)
@@ -699,8 +701,22 @@ class ConfigurationTests(unittest.TestCase):
                 (dict(port=80), 'invalid_port'), (dict(port='7890'), 'invalid_port'), (dict(listen=8080), 'invalid_port'),
                 (dict(password=''), 'invalid_secret'), (dict(password='a\nb'), 'invalid_secret')):
             self.assertEqual(self.code(dict(good, **changes)), code, changes)
-        lan = self.message(options=dict(lan=True), password='pass')
-        self.assertEqual(host.configuration(lan)[0]['authentication'], ['workbench:pass'])
+        lan = self.message(options=dict(lan=True), password='twelve-signs')
+        self.assertEqual(host.configuration(lan)[0]['authentication'], ['workbench:twelve-signs'])
+        self.assertEqual(self.code(dict(lan, password='eleven-sign')), 'lan_needs_password')      # As the application asks for.
+        self.assertEqual(self.code(dict(good, listen=False)), 'invalid_port')
+
+    def test_a_small_message_does_not_become_a_huge_document(self):
+        """Guests and pairs name a server again and again, and each time the document holds all of it."""
+        large = node('a', password='x' * 8000)
+        for rows in (dict(guests=[f'guest-{number:08d}>' + '>'.join([large.key] * 8) for number in range(1000)]),
+                     dict(pairs=[f'{large.key}:{large.key}'] * 4000)):
+            message = self.message(large, options=rows)
+            self.assertLess(len(json.dumps(message)), 1 << 20)
+            self.assertEqual(self.code(message), 'invalid_request')
+        # What the application itself sends at once, see `runtime_guests.AT_ONCE`.
+        host.configuration(json.loads(json.dumps(self.message(large, options=dict(
+            guests=[f'guest-{number:08d}>{large.key}>{large.key}' for number in range(24)])))))
 
     def test_nothing_can_name_a_file(self):
         def row(kind, **more):

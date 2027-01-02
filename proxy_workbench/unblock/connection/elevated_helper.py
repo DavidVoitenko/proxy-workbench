@@ -16,7 +16,7 @@ Standard library only, see `elevated_host`.
 """
 from __future__ import annotations
 
-from contextlib import suppress
+from contextlib import contextmanager, nullcontext, suppress
 import hashlib
 import json
 import os
@@ -42,6 +42,9 @@ RECORD, TEMP = 'helper.json', 'temp'
 #: The first words of `--wireguard-guard device`. The first is said by the system, the others after a question of it.
 START, STAY, LEAVE, CHECK = 'helper', 'stay', 'leave', 'check'
 WORDS = (START, STAY, LEAVE, CHECK)
+#: One more whenever a fault in the part with administrator's rights is repaired. An older helper is then never used again, not
+#: even by a start with nobody in front of the computer.
+GENERATION = 1
 #: What the account may ask for.
 SESSION, LOOK = 'session', 'look'
 #: Seconds for the first words, for a program that starts, and for copying it.
@@ -58,7 +61,7 @@ run(sys.argv[1:])
 
 def contract():
     """What both sides have to agree about: the requests, the settings of a connection and of a server, and the cores."""
-    agreed = [host.PROTOCOL, list(host.PARTS), sorted(host.pins()), sorted(profile.Options.__dataclass_fields__),
+    agreed = [GENERATION, host.PROTOCOL, list(host.PARTS), sorted(host.pins()), sorted(profile.Options.__dataclass_fields__),
               sorted(host.limits.OPTIONS)]
     return hashlib.sha256(json.dumps(agreed).encode()).hexdigest()
 
@@ -94,6 +97,8 @@ def closed(path, root=0):
 
 def _copy(source, target):
     """A copy that belongs to this process alone. Links may only lead to places inside the tree."""
+    if os.path.islink(source):                      # It would publish what only the administrator can read.
+        raise UnblockError('helper_copy_failed', 'a link that leads away')
     top, count, size = os.path.realpath(source), 0, 0
 
     def one(here, there):
@@ -341,11 +346,44 @@ class Unix(Place):
         finally:
             os.close(descriptor)
 
+    @contextmanager
+    def reserved(self):
+        """Hold the place of a session, so that none runs and none begins. Nothing of it stays."""
+        import fcntl
+        folder, descriptor = self.session_folder(), None
+        try:
+            for _ in range(20):                     # The last session may just be taking its folder away.
+                with suppress(FileExistsError):
+                    os.mkdir(folder, 0o700)
+                with suppress(FileNotFoundError):
+                    descriptor = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    if os.path.samestat(os.fstat(descriptor), os.lstat(folder)):
+                        break
+                if descriptor is not None:
+                    os.close(descriptor)
+                    descriptor = None
+            else:
+                raise UnblockError('device_busy')
+        except BlockingIOError:
+            os.close(descriptor)
+            raise UnblockError('device_busy') from None
+        try:
+            yield
+        finally:
+            with suppress(OSError):                 # What a killed session has left there is for the next one.
+                os.rmdir(folder)
+            os.close(descriptor)
+
     def remove(self, keep=None):
-        """Take it away and look again. The last step may end this very process, when the helper itself does it."""
-        if self.exists() and not self.idle():       # Without a helper the session belongs to a question, and runs on.
-            raise UnblockError('device_busy')
-        self._delete(self.folder)
+        """Take it away and look again. The last step may end this very process, when the helper itself does it.
+
+        Whoever has connected before finds no record any more when his session wants to begin, see `_talk`.
+        """
+        with self.reserved() if self.exists() else nullcontext():   # Without a helper the session belongs to a question.
+            with suppress(OSError):
+                os.unlink(self.folder / RECORD)
+            self._delete(self.folder)
         self._leftovers(keep)
         self.unregister()
         if self.exists() or self.listening():
@@ -665,7 +703,8 @@ def _talk(session, here):
         return 3
     try:
         channel = here.arrived(session, found['owner'])
-        first = channel.receive(HELLO)
+        with host.limited(channel, HELLO):
+            first = channel.receive(HELLO)
         if (type(first) is not dict or first.keys() != {'helper', 'do'} or first['helper'] != host.PROTOCOL
                 or first['do'] not in (SESSION, LOOK, LEAVE) or not here.same(channel, found['owner'])):
             return 3
@@ -674,7 +713,7 @@ def _talk(session, here):
     except UnblockError:
         return 3
     if first['do'] == SESSION:
-        return host.converse(session, channel)
+        return host.converse(session, channel, lambda: here.record() == found)
     try:
         if first['do'] == LEAVE:
             here.remove()

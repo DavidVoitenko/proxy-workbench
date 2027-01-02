@@ -20,7 +20,7 @@ the packages of the user.
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing, suppress
+from contextlib import closing, contextmanager, suppress
 import hashlib
 import hmac
 from http.client import HTTPConnection, HTTPException
@@ -52,6 +52,8 @@ CHUNK = 1 << 20
 MAX_REQUEST, MAX_ANSWER = 24 << 20, 24 << 20     # One message of a Windows pipe has a limit near 32 MiB.
 MAX_NODES = 256                         # `runtime.LIVE_MAX` and a little more.
 SILENCE = 120.0                         # Seconds without a word from the application, which speaks every ten.
+HAND = 120.0                            # Seconds for the whole core on its way.
+LAN_PASSWORD = 12                       # The fewest signs, as `service.auto.reached` asks for.
 WORKERS, MAX_WAITING = 80, 512
 PLATFORM = {'darwin': 'macos', 'win32': 'windows'}.get(sys.platform, 'linux')
 FOLDER = 'proxy-workbench-device'
@@ -148,6 +150,19 @@ def unix_channel(sock, limit):
     return Channel(Connection(sock.detach()), limit, lambda: handle.shutdown(socket.SHUT_RDWR), handle)
 
 
+@contextmanager
+def limited(channel, seconds):
+    """An end for both sides after this time. A message that stops in its middle would hold a reader for ever."""
+    timer = threading.Timer(seconds, channel.end)
+    timer.daemon = True
+    timer.start()
+    try:
+        yield
+    finally:
+        timer.cancel()
+        timer.join(1)                       # The next step may fork, and a fork takes no threads with it.
+
+
 # -- what may arrive -------------------------------------------------------
 
 def _known(value, schema):
@@ -233,7 +248,7 @@ def configuration(message):
         raise UnblockError('device_without_geoip')      # The database would be a file from the user.
     if password is not None and (type(password) is not str or not 0 < len(password) <= 256):
         raise UnblockError('invalid_secret')
-    if options.lan and password is None:
+    if options.lan and (password is None or len(password) < LAN_PASSWORD):
         raise UnblockError('lan_needs_password')
     port = _port(message.get('port'))
     nodes = []
@@ -242,11 +257,15 @@ def configuration(message):
             nodes.append(_node(row))
         except (UnblockError, *limits.BROKEN):
             raise UnblockError('invalid_node', place) from None
+    # Guests, pairs and a chain write a server down again each time. A small message must not become a huge document.
+    copies = sum(row.count('>') for row in options.guests) + 2 * len(options.pairs) + len(options.chain)
+    if copies * max((len(json.dumps(node.options)) for node in nodes), default=0) > MAX_REQUEST:
+        raise UnblockError('invalid_request')
     document = profile.build(nodes, options, mixed_port=port, password=password)
     config = profile.captured(profile.sealed(document, hold=options.dns_guard), ipv6=has_ipv6())
     if config.keys() - _SECTIONS or any(item['type'] != 'inline' for item in config['rule-providers'].values()):
         raise UnblockError('invalid_core_config')
-    if message.get('listen') not in (0, port):
+    if type(message.get('listen')) is not int or message['listen'] not in (0, port):
         raise UnblockError('invalid_port')
     return dict(config, **{'mixed-port': message['listen']}), options
 
@@ -997,7 +1016,8 @@ def meet(argv, host):
     try:
         host.prepare(owner)
         channel = host.connect(endpoint, owner)
-        first = channel.receive(10)
+        with limited(channel, 10):
+            first = channel.receive(10)
         token = first.get('token') if type(first) is dict else None
         if type(token) is not str or not hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), proof):
             return 3
@@ -1017,18 +1037,24 @@ def main(argv, host=None):
     return met if type(met) is int else converse(host, met)
 
 
-def converse(host, channel):
-    """One session: the core arrives, works and stops, and the network is as it was. Returns the exit code."""
+def converse(host, channel, allowed=lambda: True):
+    """One session: the core arrives, works and stops, and the network is as it was. Returns the exit code.
+
+    `allowed` is asked once more when nobody can take the place of the session any more, see `elevated_helper`.
+    """
     code, server = 0, None
     try:
         for name in ('SIGTERM', 'SIGINT', 'SIGHUP', 'SIGBREAK'):
             if hasattr(signal, name) and threading.current_thread() is threading.main_thread():
                 signal.signal(getattr(signal, name), lambda *_: server and server.finish())
         host.open(channel)
+        if not allowed():
+            raise UnblockError('not_allowed')
         channel.send(dict(open=PROTOCOL))
         server = Server(host, channel)
         host.finish = server.finish             # The service manager of Windows sends no signal.
-        server.receive_core()
+        with limited(channel, HAND):
+            server.receive_core()
         channel.send(dict(ready=PROTOCOL))
         server.run()
     except UnblockError as exc:

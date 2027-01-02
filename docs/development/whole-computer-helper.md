@@ -32,8 +32,13 @@ the question of the system.
 - The kernel names the account at the other end, and the helper compares it with the one that agreed. The application checks in turn
   that the administrator answers, before it says anything.
 - The core arrives as bytes and runs only with the size and the SHA-256 from the helper's own `vpn-cores.json`.
+- A session takes the one place first and then looks whether the permission is still there. Taking it away holds the same place. So a
+  program that has connected before gets nothing afterwards.
+- Time limits hold for half a message too, and a small request cannot grow into a huge configuration.
 - When the application ends, falls silent for two minutes or is killed, the tunnel stops and routes, DNS and filters come back. On
   macOS and Linux a second process does this even when the helper itself is killed. On Windows the kernel does it.
+- `GENERATION` in `elevated_helper.py` goes up with every repaired fault of this part. An older helper is not used any more then, not
+  even by a start with nobody in front of the computer.
 - After an update of the program the system asks once more, and the new helper replaces the old one only after it has started in a
   trial.
 

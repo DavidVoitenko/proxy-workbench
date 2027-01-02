@@ -523,9 +523,18 @@ def scenario(administrator, command, archive=None):
             require((person.questions[asked:], person.state()) == (['stay'], 'ready'), 'not_renewed', str(person.questions))
             say('an update of the program asks once')
 
-            asked = len(person.questions)
-            helper.forget()
-            require(len(person.questions) == asked, 'question_for_giving_back')
+            asked, early = len(person.questions), helper.place().knock()
+            try:
+                helper.forget()                     # While another program of the account waits with an open connection.
+                require(len(person.questions) == asked, 'question_for_giving_back')
+                answer = None
+                with suppress(EOFError, TimeoutError):
+                    early.send(dict(helper=person.host.PROTOCOL, do=helper.SESSION))
+                    answer = early.receive(30)
+                require(answer is None or 'fatal' in answer, 'session_after_the_permission_was_taken_back', str(answer))
+                say(f'who has connected before gets nothing any more: {answer}')
+            finally:
+                early.close()
             check_end(person, before, files, 'helper_left_something')
             say('taken away without a question, nothing is left')
 

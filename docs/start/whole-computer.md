@@ -42,7 +42,7 @@ What you agree to:
 - The helper serves only your account of this computer. It starts only the network component whose checksum the app knows. If the app closes or crashes, the helper gives the internet settings back.
 - Any program that you have started can then also turn this VPN on without a question, or lead the computer through its own server, or keep it offline while that program runs. Your sites would then open through somebody else's server. If that worries you, keep the question.
 
-To take the permission back, open the same place, now called **No more questions**, and press **Ask me every time again**. After an update of the app the system asks once more, because the helper is updated too. [Removing the app](remove-the-app.md) the right way also removes the helper.
+To take the permission back, open the same place, now called **No more questions**, and press **Ask me every time again**. After an update of the app the system asks once more, because the helper is updated too. [Removing the app](remove-the-app.md) the right way also removes the helper. Going back to a version before 4.8.0? Press the button first: that version does not know the helper and would leave it.
 
 You do not see the offer? It appears after the first use of **Entire computer**. On a Mac and on Windows it needs the downloaded app, and on Linux a system with systemd. On a computer with several accounts only one of them can have this permission.
 
