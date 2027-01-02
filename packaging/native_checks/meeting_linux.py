@@ -155,7 +155,11 @@ def _stun(address):
 
 def _names(first, second):
     """A name server, because the core asks one and does not read /etc/hosts by itself."""
-    known = dict.fromkeys(('meet', 'stun1', 'site', 'cover'), first) | {'stun2': second}
+    from proxy_workbench.unblock.sharing import friend
+
+    # With a port of the router the home stands behind the usual site. Here the meeting point plays it too: it speaks TLS 1.3.
+    known = {friend.COVERS[0]: first, 'stun2.example.org': second,
+             **{name + '.example.org': first for name in ('meet', 'stun1', 'site')}}
     sock = socket.socket(socket.AF_INET6 if ':' in first else socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind((first, 53))
     while True:
@@ -165,7 +169,7 @@ def _names(first, second):
             labels.append(data[at + 1:at + 1 + data[at]].decode().lower())
             at += 1 + data[at]
         question, (kind,) = data[12:at + 5], struct.unpack_from('!H', data, at + 1)
-        found = known.get(labels[0]) if labels[1:] == ['example', 'org'] else None
+        found = known.get('.'.join(labels))
         raw = ipaddress.ip_address(found).packed if found and kind == (28 if ':' in found else 1) else b''
         sock.sendto(data[:2] + b'\x81\x80' + struct.pack('!4H', 1, bool(raw), 0, 0) + question + (
             b'\xc0\x0c' + struct.pack('!HHIH', kind, 1, 60, len(raw)) + raw if raw else b''), peer)
@@ -225,7 +229,6 @@ def home(data, store):
     service = home_exit.HomeExit(Path(store), core=lambda _: friend._start_core(Path(data)),
                                  ports=portmap.PortMap(timeout=1, stun=friend.STUN))
     where = point()
-    friend.COVERS = ('cover.example.org',)
     for line in sys.stdin:
         name, *rest = line.split()
         begun = time.monotonic()

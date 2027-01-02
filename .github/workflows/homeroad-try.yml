@@ -33,6 +33,9 @@ jobs:
           sudo apt-get install --yes --no-install-recommends miniupnpd-nftables nftables openssl curl
       - run: sudo -E "$(command -v python)" -B -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
       - run: sudo -E "$(command -v python)" -B packaging/native_checks/friend_router_linux.py --core "$RUNNER_TEMP/core"
+      - if: ${{ !cancelled() }}
+        # The public meeting point: only whether it answers. A name that nobody has, and no address of this machine in the question.
+        run: python -B -c 'from proxy_workbench.unblock.sharing import meeting; print(meeting.knock(meeting.Point()), meeting.network())'
   phone:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
