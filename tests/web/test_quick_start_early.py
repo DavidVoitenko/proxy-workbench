@@ -1,4 +1,4 @@
-"""Verify quick-start.js enables Find as soon as settings arrive, before pwb:state."""
+""""Find" works as soon as the settings are there. It does not wait for the first state of the service."""
 import json
 import shutil
 import unittest
@@ -53,7 +53,7 @@ function createEnv(initialSettings) {
 }
 
 (async () => {
-  // Case 1: settings already present, state.running undefined, schedules/keys pending.
+  // The state has not come yet, and neither have the schedules and keys.
   const a = createEnv({denylist: ''});
   assert.equal(a.$('quick-run').disabled, false);
   assert.equal(a.$('quick-customize').disabled, false);
@@ -65,27 +65,22 @@ function createEnv(initialSettings) {
   assert.ok(startCall, 'submit must proceed once settings arrived');
   assert.equal(startCall.body.quick_start, true);
 
-  // Case 2: settings arrive later via pwb:settings without pwb:state.
+  // The settings come after the script.
   const b = createEnv(undefined);
   assert.equal(b.$('quick-run').disabled, true);
   b.context.settings = {denylist: ''};
   b.context.document.dispatchEvent({type: 'pwb:settings'});
   assert.equal(b.$('quick-run').disabled, false);
   assert.equal(b.$('quick-customize').disabled, false);
-
-  // Case 3: settings arrive later via pwb:collection without pwb:state.
-  const c = createEnv(undefined);
-  assert.equal(c.$('quick-run').disabled, true);
-  c.context.settings = {denylist: ''};
-  c.context.document.dispatchEvent({type: 'pwb:collection'});
-  assert.equal(c.$('quick-run').disabled, false);
 })().catch(err => { console.error(err); process.exitCode = 1; });
 """
 
 
-class QuickStartFastEnableTests(unittest.TestCase):
+class QuickStartEarly(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'), 'node is not installed')
-    def test_quick_run_enables_from_first_settings(self):
+    def test_find_needs_only_the_settings(self):
+        page = (ws.ROOT / 'frontend/app/entry.js').read_text(encoding='utf-8')
+        self.assertIn("fill(initialSettings);\n    document.dispatchEvent(new Event('pwb:settings'));", page)
         source = json.dumps(gui.UI_ASSETS['/quick-start.js'][0].read_text(encoding='utf-8'))
         ws.node_ok(ws.words_js('quickStart.') + 'const source = ' + source + ';\n' + HARNESS)
 

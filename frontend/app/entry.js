@@ -158,6 +158,7 @@ setupStartChoice();
   try {
     const initialSettings = await api('/api/settings');
     if (savedSettingsForm === null) fill(initialSettings);
+    document.dispatchEvent(new Event('pwb:settings'));
   } catch (error) {
     toast(error.message, true);
   }

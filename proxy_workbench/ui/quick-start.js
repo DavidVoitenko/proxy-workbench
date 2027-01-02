@@ -240,6 +240,7 @@
   }
 
   function update() {
+    // The settings come first. Whether something runs is known a moment later, and the service refuses a second start.
     $('quick-run').disabled = $('quick-customize').disabled = !settings || submitting || Boolean(state.running);
     const hideStop = !job || state.job?.id !== job.id || !state.running;
     if (hideStop && document.activeElement === $('quick-stop')) status.focus();
@@ -333,17 +334,8 @@
     } else downloadFile('clash.yaml', $('quick-connect'));
   });
   document.addEventListener('pwb:language', translate);
-  document.addEventListener('pwb:settings', () => { update(); initialize(); });
-  document.addEventListener('pwb:collection', () => { update(); initialize(); });
+  document.addEventListener('pwb:settings', update);
   document.addEventListener('pwb:state', () => { initialize(); update(); });
-  if (!settings && typeof setTimeout === 'function') {
-    let attempts = 0;
-    const waitForSettings = () => {
-      if (settings) { update(); initialize(); return; }
-      if (++attempts < 300) setTimeout(waitForSettings, 40);
-    };
-    setTimeout(waitForSettings, 40);
-  }
   translate();
   initialize();
 })();
