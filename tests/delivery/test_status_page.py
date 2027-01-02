@@ -302,6 +302,47 @@ const makeProxies = (overrides = {{}}) => ({{
     });
     assert.ok(r.get('st-verdict').classList.contains('is-ok'), LANG + ' skew ' + skew);
   }
+
+  // 10. Mixed HTTP Date headers: only fresh.json sends Date while clock is behind by 1 day.
+  {
+    const origNow = Date.now;
+    Date.now = () => BASE - 86400000;
+    const dom = makeDom();
+    const fakeFetch = async (url) => {
+      const name = url.split('/').pop();
+      const map = { 'fresh.json': makeFresh(), 'history.json': makeHistory(2000), 'opens.json': makeOpens(), 'proxies.json': makeProxies() };
+      const headers = new Headers({ 'content-type': 'application/json' });
+      if (name === 'fresh.json') headers.set('date', new Date(BASE).toUTCString());
+      return new Response(JSON.stringify(map[name]), { status: 200, headers });
+    };
+    const fn = new Function('document', 'fetch', 'setTimeout', 'clearTimeout', 'AbortController', 'TextDecoder', 'Intl', 'Date', 'JSON', SCRIPT);
+    try {
+      fn(dom.doc, fakeFetch, setTimeout, clearTimeout, AbortController, TextDecoder, Intl, Date, JSON);
+      await flush();
+    } finally {
+      Date.now = origNow;
+    }
+    assert.ok(dom.get('st-verdict').classList.contains('is-ok'), LANG + ' mixed date verdict');
+    assert.equal(dom.get('st-bars').children.length, 24, LANG + ' mixed date bars');
+    assert.equal(dom.get('st-services').children.length, 2, LANG + ' mixed date services');
+    assert.notEqual(dom.get('st-stat-proxies').textContent, i18n.stat_unavailable, LANG + ' mixed date proxies');
+  }
+
+  // 11. Zero published servers with fresh timestamp and no history.json must not say "No newer check has arrived yet".
+  r = await runScenario({
+    nowMs: BASE,
+    files: { 'fresh.json': makeFresh({ checked_at: iso(BASE - 600000), asked: 100, opened: 50, answered: 10, published: 0, countries: {} }) },
+  });
+  assert.ok(r.get('st-verdict').classList.contains('is-warn'), LANG + ' zero published warn');
+  assert.notEqual(r.get('st-detail').textContent, i18n.state_warn_old.replace('{n}', '0').replace('{when}', i18n.just_now), LANG + ' zero published detail');
+  assert.ok(!r.get('st-detail').textContent.includes(i18n.state_warn_old.split('{when}')[1].trim()), LANG + ' zero published false old text');
+
+  // 12. Missing proxies.json falls back to fresh.proxies embedded in fresh.json.
+  r = await runScenario({
+    nowMs: BASE,
+    files: { 'fresh.json': makeFresh({ proxies: makeProxies({ published: 220 }) }), 'history.json': makeHistory(2000) },
+  });
+  assert.equal(r.get('st-stat-proxies').textContent, new Intl.NumberFormat(LANG).format(220), LANG + ' fresh.proxies fallback');
 """
         for lang in ('ru', 'en', 'ar'):
             with self.subTest(lang=lang):
@@ -586,7 +627,11 @@ class StatusPageBrowserTests(unittest.TestCase):
                                               viewport={'width': 1280, 'height': 900})
                     def handle(route):
                         u = route.request.url
-                        headers = {'date': 'Sat, 02 Jan 2027 15:00:00 GMT'}
+                        headers = {
+                            'date': 'Sat, 02 Jan 2027 15:00:00 GMT',
+                            'access-control-allow-origin': '*',
+                            'access-control-expose-headers': 'date',
+                        }
                         if u.endswith('/fresh.json'):
                             return route.fulfill(json=fresh, headers=headers)
                         if u.endswith('/history.json'):
@@ -611,6 +656,8 @@ class StatusPageBrowserTests(unittest.TestCase):
                     for path in ('/status.html', '/status.ru.html', '/status.ar.html'):
                         page.goto('http://site.local' + path)
                         page.wait_for_selector('#st-verdict.is-ok')
+                        sentence = page.locator('#st-sentence').inner_text()
+                        self.assertIn(str(2) if path != '/status.ar.html' else 'ساعتين', sentence, f'Date header ignored on {path}: {sentence}')
                         sr_texts = page.evaluate("() => [...document.querySelectorAll('#st-bars li .site-hidden')].map(n => n.textContent.trim())")
                         self.assertGreater(len(sr_texts), 0, path)
                         self.assertTrue(all(sr_texts), path)

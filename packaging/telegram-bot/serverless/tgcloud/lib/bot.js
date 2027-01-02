@@ -524,8 +524,9 @@ function event(update, actions = ACTIONS) {
   const value = cb ? cb.data : msg.text;
   if (typeof value !== 'string' || value.length > 128) return;
   if (cb && (typeof cb.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(cb.id))) return;
-  const match = cb ? /^([a-z]{2,12})(?::([A-Z]{2}|\d{1,2}))?(!?)$/.exec(value)
-                   : /^\/([a-z]{2,12})(?:@[A-Za-z0-9_]{5,32})?(?: ([a-zA-Z]{2}))?$/.exec(value);
+  const trimmed = cb ? value : value.trim();
+  const match = cb ? /^([a-z]{2,12})(?::([A-Z]{2}|\d{1,2}))?(!?)$/.exec(trimmed)
+                   : /^\/([a-z]{2,12})(?:@[A-Za-z0-9_]{5,32})?(?: ([a-zA-Z]{2}))?$/.exec(trimmed);
   if (!match) return;
   const qr = cb && match[1] === 'qr' && (!match[2] || country(match[2]));
   if (!qr && !Object.hasOwn(actions, match[1])) return;

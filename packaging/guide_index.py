@@ -101,9 +101,13 @@ def _trim_chars(text: str, limit: int) -> str:
 
 
 def _norm_tokens(text: str) -> set[str]:
-    s = unicodedata.normalize('NFKC', text).lower().replace('ё', 'е').replace('ß', 'ss')
-    s = re.sub(r'[أإآ]', 'ا', s).replace('ة', 'ه').replace('ى', 'ي')
-    s = re.sub(r'[\u064B-\u065F\u0670\u0640]', '', s)
+    s = unicodedata.normalize('NFKC', text).lower().replace('ё', 'е').replace('ß', 'ss').replace('ı', 'i')
+    s = re.sub(r'[أإآ]', 'ا', s)
+    s = re.sub(r'[ةۀ]', 'ه', s)
+    s = re.sub(r'[ىیئ]', 'ي', s)
+    s = s.replace('ک', 'ك').replace('ؤ', 'و')
+    s = re.sub(r'[\u064B-\u065F\u0670\u0640\u200C-\u200F]', '', s)
+    s = re.sub(r'([a-z\u00C0-\u024F\u0300-\u036F]+)', lambda m: re.sub(r'[\u0300-\u036F]', '', unicodedata.normalize('NFD', m.group(1))), s)
     return {t for t in TOKEN_RE.findall(s) if len(t) >= 2}
 
 
@@ -355,11 +359,11 @@ def build_bot_index() -> dict:
             syn_src = words_map.get('en', {}).get(slug, '') if is_fallback else lang_words.get(slug, '')
             syns = _merge_words([syn_src], t_tokens | _norm_tokens(common_words.get(slug, '')))
             # Add a couple distinctive tokens from desc/headings when there are no explicit synonyms
-            # (or for non-en/ru languages) within a tight byte budget.
+            # (or when explicit synonyms are short) within a tight byte budget.
             extra_tokens: list[str] = []
-            if not syns and not is_fallback:
+            if not is_fallback and (not syns or len(syns.encode('utf-8')) < 80):
                 src = desc + ' ' + ' '.join(h[0] for h in headings[:2])
-                extra_tokens = _distinctive_tokens(src, t_tokens | _norm_tokens(common_words.get(slug, '')), 5)
+                extra_tokens = _distinctive_tokens(src, t_tokens | _norm_tokens(common_words.get(slug, '')) | _norm_tokens(syns), 5 if not syns else 3)
             kw_parts = []
             if syns:
                 kw_parts.append(syns)
@@ -367,12 +371,12 @@ def build_bot_index() -> dict:
                 kw_parts.append(' '.join(extra_tokens))
             kw = ' '.join(kw_parts).strip()
             # Keep per-guide keywords compact so worker.js stays well under 1 MB.
-            if len(kw.encode('utf-8')) > 60:
+            if len(kw.encode('utf-8')) > 120:
                 kept = []
                 used = 0
                 for tok in kw.split():
                     cost = len(tok.encode('utf-8')) + (1 if kept else 0)
-                    if used + cost > 60:
+                    if used + cost > 120:
                         break
                     kept.append(tok)
                     used += cost

@@ -100,6 +100,40 @@ PHRASES = {
     ],
 }
 
+# 30 realistic human questions (6 each in ru, en, es, tr, fa): FIRST result must be helpful.
+LIVE_30_QUESTIONS = [
+    ('ru', 'телевизор самсунг не ставится впн', ('tv-samsung-lg',)),
+    ('ru', 'не открывается ютуб на айфоне', ('video-services', 'phone-iphone')),
+    ('ru', 'подключился но сайты не грузятся', ('connected-but-nothing-opens',)),
+    ('ru', 'тормозит дискорд в голосовом чате', ('discord',)),
+    ('ru', 'в отеле вайфай просит вход и не работает впн', ('hotel-wifi',)),
+    ('ru', 'как полностью удалить программу с компа', ('remove-the-app',)),
+    ('en', 'vpn connected but pages wont load', ('connected-but-nothing-opens',)),
+    ('en', 'how do i put vpn on my samsung tv', ('tv-samsung-lg',)),
+    ('en', 'my internet broke after turning off vpn', ('fix-internet',)),
+    ('en', 'discord voice chat keeps disconnecting', ('discord',)),
+    ('en', 'is it safe to log into my bank', ('is-it-safe',)),
+    ('en', 'high ping and lag in games', ('free-vpn-for-games',)),
+    ('es', 'no se conecta el vpn', ('it-does-not-work',)),
+    ('es', 'ver youtube con vpn', ('video-services',)),
+    ('es', 'poner vpn en televisor samsung', ('tv-samsung-lg',)),
+    ('es', 'discord llamadas de voz', ('discord',)),
+    ('es', 'wifi del hotel no funciona', ('hotel-wifi',)),
+    ('es', 'desinstalar la aplicacion', ('remove-the-app',)),
+    ('tr', 'vpn baglanmiyor calismiyor', ('it-does-not-work',)),
+    ('tr', 'youtube acilmiyor video', ('video-services',)),
+    ('tr', 'samsung televizyon akilli tv', ('tv-samsung-lg',)),
+    ('tr', 'discord sesli sohbet', ('discord',)),
+    ('tr', 'otel wifi baglanamiyorum', ('hotel-wifi',)),
+    ('tr', 'programi nasil kaldiririm silmek', ('remove-the-app',)),
+    ('fa', 'فیلترشکن وصل نمیشود', ('it-does-not-work',)),
+    ('fa', 'یوتیوب باز نمیشه', ('video-services',)),
+    ('fa', 'تلویزیون سامسونگ', ('tv-samsung-lg',)),
+    ('fa', 'دیسکورد تماس صوتی', ('discord',)),
+    ('fa', 'وای فای هتل', ('hotel-wifi',)),
+    ('fa', 'حذف برنامه از کامپیوتر', ('remove-the-app',)),
+]
+
 NODE_DRIVER = r"""
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -310,6 +344,41 @@ class GuideSearchTests(unittest.TestCase):
                     self.assertIn(anchor, ids, f'{lang}/{slug}: missing anchor #{anchor}')
                     if html_text is not None:
                         self.assertIn(f'id="{anchor}"', html_text, f'built {lang}/{slug}: missing id="{anchor}"')
+
+    def test_live_30_questions_top1_and_normalization(self):
+        indexes = {}
+        for lang in ('ru', 'en', 'es', 'tr', 'fa'):
+            indexes[lang] = json.loads((OUT / f'{lang}.json').read_text(encoding='utf-8'))
+        driver = r"""
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const src = fs.readFileSync(process.argv[1], 'utf8');
+const s = src.indexOf('// -- guides-search helpers start --');
+const e = src.indexOf('// -- guides-search helpers end --');
+const {prepareIndex, searchGuides, norm} = new Function(src.slice(s, e) + '\nreturn {prepareIndex, searchGuides, norm};')();
+const payload = JSON.parse(fs.readFileSync(0, 'utf8'));
+const preps = {};
+for (const [lang, idx] of Object.entries(payload.indexes)) preps[lang] = prepareIndex(idx);
+assert.equal(norm('bağlanmıyor çalışmıyor'), norm('baglanmiyor calismiyor'), 'Turkish ı normalization');
+assert.equal(norm('نمی\u200cشود یوتیوب کپی'), norm('نميشود يوتيوب كپي'), 'Persian ZWNJ/Arabic normalization');
+const failures = [];
+for (const [lang, q, accepted] of payload.questions) {
+  const hits = searchGuides(preps[lang], q, 3);
+  if (!hits.length || !accepted.includes(hits[0].slug)) {
+    failures.push(`${lang} "${q}" expected top1 in [${accepted.join(',')}] got [${hits.map(h => h.slug).join(',')}]`);
+  }
+}
+if (failures.length) {
+  console.error(failures.join('\n'));
+  process.exit(1);
+}
+console.log('live 30 top1 ok');
+"""
+        payload = json.dumps({'indexes': indexes, 'questions': LIVE_30_QUESTIONS}, ensure_ascii=False)
+        proc = subprocess.run(['node', '-e', driver, str(DOCS / 'guides-search-engine.js')],
+                              input=payload, text=True, capture_output=True, timeout=60, cwd=ROOT)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn('live 30 top1 ok', proc.stdout)
 
     def test_every_title_and_phrase_table(self):
         indexes = {}

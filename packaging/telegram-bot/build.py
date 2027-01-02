@@ -84,4 +84,4 @@ def build():
 
 
 if __name__ == '__main__':
-    WORKER.write_text(build(), encoding='utf-8')
+    WORKER.write_text(build(), encoding='utf-8', newline='\n')

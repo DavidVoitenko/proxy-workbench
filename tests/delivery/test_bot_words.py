@@ -23,12 +23,14 @@ const checked = '2026-12-26T08:00:00Z';
 const base = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/';
 const summary = {published: 32, checked_at: checked, countries: {DE: 20, NL: 12},
                  iphone_profiles: {sing_box: 32, countries: ['DE', 'NL']}};
+const histSummary = {schema: 1, rows: [{t: '2026-12-26T05:00:00Z', servers: 30}]};
 
 let current = Date.parse(checked) + 3600000, updateId = 0;
 const outputs = [];
 Date.now = () => current;
 globalThis.fetch = async (url, opts) => {
   if (url === base + 'fresh.json') return Response.json(summary);
+  if (url === base + 'history.json') return Response.json(histSummary);
   if (!url.startsWith('https://api.telegram.org/bot' + env.BOT_TOKEN + '/')) throw Error('unexpected URL');
   const method = url.split('/').pop();
   const body = JSON.parse(opts.body);
@@ -149,6 +151,91 @@ assert.equal(outputs.length - beforeSpam, 12, 'expected LIMIT=12 replies for 30 
 current += 60000;
 await post(textMsg('ютуб', 'ru', spamId));
 assert.equal(outputs.length - beforeSpam, 13, 'expected replies to resume after one minute');
+
+// 8. /status variants never trigger guide search; status/status! callbacks work alongside plain-text search.
+for (const cmd of ['/status', '/status@ProxyWorkbenchBot', '/status ']) {
+  const before = outputs.length;
+  await post(textMsg(cmd, 'ru', ++uid));
+  assert.equal(outputs.length, before + 1, `expected status reply for "${cmd}"`);
+  assert.equal(outputs.at(-1).text.split('\n')[0], 'Работает ли сейчас?', `wrong reply for "${cmd}"`);
+}
+for (const cbData of ['status', 'status!']) {
+  const before = outputs.length;
+  const id = ++uid;
+  await post({
+    update_id: ++updateId,
+    callback_query: {
+      id: 'cb_' + updateId,
+      from: {id, is_bot: false, language_code: 'ru'},
+      message: {from: {id, is_bot: false, language_code: 'ru'}, chat: {id, type: 'private'}, message_id: 99},
+      data: cbData,
+    },
+  });
+  assert.equal(outputs.length, before + 2, `expected ack + edit for ${cbData}`);
+  assert.equal(outputs.at(-1).text.split('\n')[0], 'Работает ли сейчас?', `wrong callback reply for ${cbData}`);
+}
+
+// 9. Farsi greeting opens the first (iPhone setup) card.
+{
+  const before = outputs.length;
+  await post(textMsg('سلام', 'fa', ++uid));
+  assert.equal(outputs.length, before + 1);
+  assert.ok(outputs.at(-1).reply_markup.inline_keyboard.flat().some(b => b.url?.includes('apps.apple.com')), 'Farsi greeting must open iPhone card');
+}
+
+// 10. 30 live human questions (ru, en, es, tr, fa): FIRST guide button must be helpful and fast.
+const live30 = [
+  ['ru', 'телевизор самсунг не ставится впн', ['tv-samsung-lg']],
+  ['ru', 'не открывается ютуб на айфоне', ['video-services', 'phone-iphone']],
+  ['ru', 'подключился но сайты не грузятся', ['connected-but-nothing-opens']],
+  ['ru', 'тормозит дискорд в голосовом чате', ['discord']],
+  ['ru', 'в отеле вайфай просит вход и не работает впн', ['hotel-wifi']],
+  ['ru', 'как полностью удалить программу с компа', ['remove-the-app']],
+  ['en', 'vpn connected but pages wont load', ['connected-but-nothing-opens']],
+  ['en', 'how do i put vpn on my samsung tv', ['tv-samsung-lg']],
+  ['en', 'my internet broke after turning off vpn', ['fix-internet']],
+  ['en', 'discord voice chat keeps disconnecting', ['discord']],
+  ['en', 'is it safe to log into my bank', ['is-it-safe']],
+  ['en', 'high ping and lag in games', ['free-vpn-for-games']],
+  ['es', 'no se conecta el vpn', ['it-does-not-work']],
+  ['es', 'ver youtube con vpn', ['video-services']],
+  ['es', 'poner vpn en televisor samsung', ['tv-samsung-lg']],
+  ['es', 'discord llamadas de voz', ['discord']],
+  ['es', 'wifi del hotel no funciona', ['hotel-wifi']],
+  ['es', 'desinstalar la aplicacion', ['remove-the-app']],
+  ['tr', 'vpn baglanmiyor calismiyor', ['it-does-not-work']],
+  ['tr', 'youtube acilmiyor video', ['video-services']],
+  ['tr', 'samsung televizyon akilli tv', ['tv-samsung-lg']],
+  ['tr', 'discord sesli sohbet', ['discord']],
+  ['tr', 'otel wifi baglanamiyorum', ['hotel-wifi']],
+  ['tr', 'programi nasil kaldiririm silmek', ['remove-the-app']],
+  ['fa', 'فیلترشکن وصل نمیشود', ['it-does-not-work']],
+  ['fa', 'یوتیوب باز نمیشه', ['video-services']],
+  ['fa', 'تلویزیون سامسونگ', ['tv-samsung-lg']],
+  ['fa', 'دیسکورد تماس صوتی', ['discord']],
+  ['fa', 'وای فای هتل', ['hotel-wifi']],
+  ['fa', 'حذف برنامه از کامپیوتر', ['remove-the-app']],
+];
+const liveFailures = [];
+let totalMs = 0, warmMaxMs = 0;
+for (let i = 0; i < live30.length; i++) {
+  const [lang, text, accepted] = live30[i];
+  const t0 = performance.now();
+  await post(textMsg(text, lang, ++uid));
+  const dt = performance.now() - t0;
+  totalMs += dt;
+  if (i >= 5) warmMaxMs = Math.max(warmMaxMs, dt);
+  const rows = outputs.at(-1).reply_markup?.inline_keyboard?.flat() || [];
+  const guideLinks = rows.filter(b => b.url?.startsWith('https://proxyworkbench.com/start/'));
+  const firstSlug = guideLinks[0]?.url?.split('/start/')[1]?.split('.')[0];
+  if (!firstSlug || !accepted.includes(firstSlug)) {
+    const got = guideLinks.map(b => b.url.split('/start/')[1].split('.')[0]).join(',');
+    liveFailures.push(`${lang} "${text}" expected first in [${accepted.join(',')}] got [${got}]`);
+  }
+}
+assert.equal(liveFailures.length, 0, liveFailures.join('\n'));
+assert.ok(totalMs / live30.length < 15, `average reply too slow: ${(totalMs / live30.length).toFixed(2)} ms`);
+assert.ok(warmMaxMs < 10, `warm reply too slow: ${warmMaxMs.toFixed(2)} ms`);
 
 console.log('bot-words ok');
 """
