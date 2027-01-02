@@ -19,7 +19,7 @@ index 8cad90a51..f7e706e35 100644
      def _heard(self, message):
          run = message.get('run')
 diff --git a/proxy_workbench/unblock/connection/runtime.py b/proxy_workbench/unblock/connection/runtime.py
-index 9280a1813..08eda89d7 100644
+index 9280a1813..1b55e5360 100644
 --- a/proxy_workbench/unblock/connection/runtime.py
 +++ b/proxy_workbench/unblock/connection/runtime.py
 @@ -12,6 +12,7 @@ from contextlib import ExitStack, suppress
@@ -73,7 +73,37 @@ index 9280a1813..08eda89d7 100644
                  self._stack = ExitStack()
                  if self._shuts(nodes, options):
                      self._wall(options)
-@@ -639,6 +646,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -280,7 +287,19 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+             self._thread = threading.Thread(target=self._watch, name='unblock-session', daemon=True)
+             self._thread.start()
+         self._first.wait()
+-        return self.state()
++        return self._answer()
++
++    def _answer(self):
++        """The state for whoever has waited for the first server.
++
++        Our own card is a new network for Windows, and its message can come in the same moment as that server. The names are
++        asked for anew then, and until they are the session is starting. "No server works" would be wrong, and it ended
++        connections that worked.
++        """
++        end = time.monotonic() + 2 * self.timing.timeout
++        while (found := self.state())['state'] == 'starting' and not self._stop.is_set() and time.monotonic() < end:
++            self._stop.wait(.05)
++        return found
+ 
+     def handover_eligibility(self, *, platform=None):
+         """Report whether this live session can be handed over to an updated process."""
+@@ -475,7 +494,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+             self._sweep_now = True
+             self._kick.set()
+         self._first.wait()
+-        return self.state()
++        return self._answer()
+ 
+     def adjust(self, **changes):
+         """Change options of the running configuration. Its nodes, the choice and open connections stay."""
+@@ -639,6 +658,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
              return dict(
                  state=state,
                  code=self._code, host=LOOPBACK, port=self.port,
@@ -83,7 +113,7 @@ index 9280a1813..08eda89d7 100644
                  password=self._password is not None, kill_switch=self.kill_switch,
                  selected=chosen.key[:16] if chosen else 'auto',
                  two_paths=bool(state == 'on' and getattr(self._loaded, 'two_paths', False) and not chosen
-@@ -671,6 +681,17 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -671,6 +693,17 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
              self._system = SystemProxy(self, manager)
          return self._system
  
@@ -101,7 +131,7 @@ index 9280a1813..08eda89d7 100644
      def serving(self):
          """Whether a system proxy may keep pointing at the port."""
          if self._stop.is_set() or self._state == 'off':
-@@ -802,18 +823,26 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -802,18 +835,26 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
              device.__enter__()
          finally:
              self._asking = False
@@ -129,7 +159,7 @@ index 9280a1813..08eda89d7 100644
              barrier = Barrier()
              self._event('port_changed', port=barrier.port)
          self.port = barrier.port
-@@ -887,9 +916,11 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -887,9 +928,11 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
      def _wall(self, options):
          """Hold the port without any core. It cannot fail with a component that is gone, and nothing gets past it."""
          device, self._device = self._device, None
@@ -144,7 +174,7 @@ index 9280a1813..08eda89d7 100644
          with self._lock:
              self._walled, self._current, self._epoch = True, None, self._epoch + 1
              self._pool = self._live = (CLOSED,)
-@@ -1058,7 +1089,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -1058,7 +1101,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
              known = self._current if self._current in members and self._still(self._current, options) else None
              if known or self.closes:
                  core.controller.select(OPEN, known or REJECT)
@@ -154,7 +184,7 @@ index 9280a1813..08eda89d7 100644
              try:
                  core.listen(self.port)
              except UnblockError:
-@@ -1098,7 +1130,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -1098,7 +1142,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
          before = self._options
          with self._lock:
              self._epoch += 1
@@ -163,7 +193,7 @@ index 9280a1813..08eda89d7 100644
          old, self._device = self._device, device
          try:
              self._launch(pool, live, options)
-@@ -1113,7 +1145,17 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -1113,7 +1157,17 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
          if old is not None:
              old.close()
  
@@ -182,7 +212,7 @@ index 9280a1813..08eda89d7 100644
          if self._closer is not None:
              self._closer.set()
          core, self._core = self._core, None
-@@ -1124,6 +1166,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -1124,6 +1178,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                  base, last, self._traffic = self._base, self._traffic, Traffic()
                  self._base = Traffic(0, 0, base.up_total + last.up_total, base.down_total + last.down_total)
          self._keep_port()
@@ -191,7 +221,7 @@ index 9280a1813..08eda89d7 100644
          if self._barrier is None:
              raise UnblockError('port_unavailable')
  
-@@ -1586,7 +1630,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -1586,7 +1642,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                  return
              self._keep_port()               # Windows can refuse it while connections of the old core are closing.
              try:
@@ -202,7 +232,7 @@ index 9280a1813..08eda89d7 100644
                      raise UnblockError('port_unavailable')
                  self._launch(self._pool, live if epoch == self._epoch else self._live, self._options)
              except UnblockError as exc:
-@@ -1770,6 +1816,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -1770,6 +1828,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
              if self._state != 'on':
                  self._enter('on')
                  self._event('node_found', self._node(self._current))
@@ -303,10 +333,10 @@ index d29c4af36..ad87cebc7 100644
          if row['event'] == 'node_rejected' and row.get('node'):
 diff --git a/tests/unblock/connection/test_silent_servers.py b/tests/unblock/connection/test_silent_servers.py
 new file mode 100644
-index 000000000..d4cec57fe
+index 000000000..fa987874c
 --- /dev/null
 +++ b/tests/unblock/connection/test_silent_servers.py
-@@ -0,0 +1,191 @@
+@@ -0,0 +1,199 @@
 +"""No server answers any more, and no machine says "no" either: the worst line there is. What the session does and says.
 +
 +On Windows every refused connection looks like this for two seconds, and behind a dead router all of them do for ever. The
@@ -387,6 +417,14 @@ index 000000000..d4cec57fe
 +        self.health(tun='up', a=1)
 +        self.wait(lambda: session.state()['state'] == 'on' and not session.state()['direct'])
 +        self.assertEqual(self.questions, 1)
++
++    def test_the_card_itself_is_no_reason_to_give_up(self):
++        """Windows tells of a new network when our own card comes up, here at the worst moment: together with the first
++        answer. The connection was ended with "no server works" then, and it worked."""
++        self.health(tun='up', a=1)
++        session = self.session(on_event=lambda row: row['event'] == 'node_found' and session.notify('network'))
++        self.assertEqual(session.start([node('a')], Options(tun=True))['state'], 'on')
++        self.assertEqual(session.reload([node('a')], Options(tun=True, block_quic=True))['state'], 'on')
 +
 +    def test_a_promise_keeps_it_closed(self):
 +        for name, more in (('the lock of the card', dict(kill_switch=True)), ('the rule', dict(kill_switch=False))):
