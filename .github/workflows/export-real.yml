@@ -75,23 +75,6 @@ jobs:
           unzip -q zeroomega.zip -d zeroomega
           test -f zeroomega/manifest.json
 
-      - name: TEMPORARY what the programs say to the files of the first version
-        shell: bash
-        run: |
-          set +e
-          cd "$(mktemp -d)"
-          printf 'listen=127.0.0.1:3128\nstrategy=rr\nforward=http://127.0.0.1:1\nforward=https://127.0.0.1:2\n' > g.conf
-          echo '--- glider, an https proxy'; timeout 4 glider -config g.conf; echo "exit $?"
-          printf 'nscache 65536\nauth iponly\nallow *\nparent 500 http 127.0.0.1 1\nparent 500 http gone.invalid 80\nproxy -p3128 -i127.0.0.1\n' > 3.cfg
-          echo '--- 3proxy, a dead name'; timeout 4 3proxy 3.cfg; echo "exit $?"
-          printf 'load_module /usr/lib/nginx/modules/ngx_stream_module.so;\nevents {}\nstream { upstream u { server 127.0.0.1:1; server gone.invalid:80; } server { listen 127.0.0.1:8899; proxy_pass u; } }\n' > n.conf
-          echo '--- nginx, a dead name'; nginx -t -c "$PWD/n.conf"; echo "exit $?"
-          printf 'round_robin_chain\nchain_len = 1\nproxy_dns\n[ProxyList]\nhttp 127.0.0.1 1\nhttp gone.invalid 80\n' > p.conf
-          echo '--- proxychains, a dead name'; proxychains4 -f p.conf curl -sS -m 5 http://127.0.0.1:9/; echo "exit $?"
-          for a in 'Mozilla/5.0' 'proxy-workbench' ''; do for u in https://www.whatsapp.com/ https://www.linkedin.com/; do
-            curl -s -o /dev/null -m 20 -A "$a" -w "$u [$a] %{http_code} %{redirect_url}\n" "$u"; done; done
-          exit 0
-
       - name: Install Python dependencies and browsers
         run: |
           python -m pip install -r requirements.txt playwright==1.66.0
@@ -103,3 +86,34 @@ jobs:
         run: |
           python examples/verify_export_real.py --forms --parity --binaries --playwright \
             --zeroomega --zeroomega-dir "$RUNNER_TEMP/zeroomega" --gateway-clients --require-all
+
+      - name: TEMPORARY real pages and real lists
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          printf 'auth none\nproxy -p3199 -i127.0.0.1\n' > "$RUNNER_TEMP/direct.cfg"
+          3proxy "$RUNNER_TEMP/direct.cfg" & sleep 1
+          for s in whatsapp-home linkedin-home; do
+            python -m proxy_workbench test http://127.0.0.1:3199 --allow-private-endpoints --service $s --format json; echo "exit $?"; done
+          python - <<'E'
+          import httpx
+          for url in ('https://www.whatsapp.com/', 'https://www.linkedin.com/'):
+              r = httpx.get(url, timeout=20)
+              print(url, r.status_code, len(r.content), 'WhatsApp' in r.text[:65536], 'LinkedIn' in r.text[:65536], r.text.find('WhatsApp'), r.text.find('LinkedIn'), r.headers.get('location'))
+          E
+          d="$RUNNER_TEMP/lists"
+          time timeout 400 python -m proxy_workbench collect --data "$d" | tail -3
+          ls -la "$d"; head -c 400 "$d/proxy-lists.json"
+          time timeout 400 python -m proxy_workbench collect --data "$d" | tail -3
+          python - "$d" <<'E'
+          import json, sys, collections, pathlib
+          from proxy_workbench.proxies.sources import abandoned, catalog
+          d = pathlib.Path(sys.argv[1])
+          state = abandoned.load_local_state(d)
+          print('remembered', len(state), 'changed between the two', sum(bool(e['changed']) for e in state.values()))
+          print('dates of GitHub', len(abandoned.load_github_dates(d)))
+          view = abandoned.build_freshness_map(catalog.load_bundled(), {}, d)
+          print(collections.Counter((v['unchanged_days'], v['abandoned'], v['freshness_source']) for v in view.values()))
+          E
+          exit 0

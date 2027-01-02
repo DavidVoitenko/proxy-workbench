@@ -12340,7 +12340,7 @@ const messages = {
     'cat.disableAbandoned': "Switch off the ones that stopped",
     'cat.state.abandoned': "Not changed for a long time",
     'toast.cat.abandonedDisabled': "Switched off: {count}. Each one can be switched on again in its row.",
-    'openNetwork.warning': "This network answers even for addresses that do not exist: {opened} of {tested} test connections opened. The quick check beforehand would believe it, so it is left out this time, and every address is checked in full. That takes longer.",
+    'openNetwork.warning': "This network answers even for addresses that do not exist ({opened} of {tested} test connections opened). The quick check beforehand cannot be trusted here and is off this time, so the check takes longer.",
     'openNetwork.advice': "What may help: sign in on the page of the Wi-Fi network, switch off a VPN or an antivirus that stands between the program and the network, or use another network.",
     'scanPresets.disabled': "Disabled service: {name}",
     'scanPresets.enabled': "Enabled service: {name}",
@@ -24754,7 +24754,7 @@ const messages = {
     'cat.disableAbandoned': "Выключить остановившиеся",
     'cat.state.abandoned': "Давно не менялись",
     'toast.cat.abandonedDisabled': "Выключено: {count}. Каждый можно снова включить в его строке.",
-    'openNetwork.warning': "Эта сеть отвечает даже за несуществующие адреса: открылось {opened} из {tested} пробных подключений. Быстрая предпроверка ей поверила бы, поэтому в этот раз она выключена, и каждый адрес проверяется полностью. Это дольше.",
+    'openNetwork.warning': "Эта сеть отвечает даже за несуществующие адреса (открылось {opened} из {tested} пробных подключений). Быстрой предпроверке здесь верить нельзя, в этот раз она выключена, поэтому проверка идёт дольше.",
     'openNetwork.advice': "Что может помочь: войти на странице этой сети Wi-Fi, выключить VPN или антивирус, который встаёт между программой и сетью, или сменить сеть.",
     'scanPresets.disabled': "Отключён сервис: {name}",
     'scanPresets.enabled': "Включён сервис: {name}",
@@ -45453,7 +45453,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     move($('phase'), $('shell-phase'));
     move($('stop'), $('shell-submit'));
     move($('quick-status'), $('shell-feedback'));
-    move($('open-network-scan'), $('shell-feedback'));
+    move($('open-network-scan'), $('shell-network'));
     move($('quick-output'), $('shell-feedback'));
     move($('pic-found'), $('shell-feedback'));
     move($('quick-form'), options);

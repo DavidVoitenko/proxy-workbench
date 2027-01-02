@@ -12319,7 +12319,7 @@ export default {
     'cat.disableAbandoned': "Switch off the ones that stopped",
     'cat.state.abandoned': "Not changed for a long time",
     'toast.cat.abandonedDisabled': "Switched off: {count}. Each one can be switched on again in its row.",
-    'openNetwork.warning': "This network answers even for addresses that do not exist: {opened} of {tested} test connections opened. The quick check beforehand would believe it, so it is left out this time, and every address is checked in full. That takes longer.",
+    'openNetwork.warning': "This network answers even for addresses that do not exist ({opened} of {tested} test connections opened). The quick check beforehand cannot be trusted here and is off this time, so the check takes longer.",
     'openNetwork.advice': "What may help: sign in on the page of the Wi-Fi network, switch off a VPN or an antivirus that stands between the program and the network, or use another network.",
     'scanPresets.disabled': "Disabled service: {name}",
     'scanPresets.enabled': "Enabled service: {name}",
