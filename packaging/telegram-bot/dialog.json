@@ -27,7 +27,11 @@
     "noCountry": "This country has no profile right now. Choose another country or try again later.",
     "noChoices": "There are no separate country profiles right now. You can still add the profile for all countries.",
     "about": "Proxy Workbench helps you set up a free VPN on iPhone in three steps.",
-    "description": "Set up a free VPN on your iPhone with Proxy Workbench. Tap Start for the app, a choice of countries and a profile that switches servers automatically."
+    "description": "Set up a free VPN on your iPhone with Proxy Workbench. Tap Start for the app, a choice of countries and a profile that switches servers automatically.",
+    "guidesTitle": "These guides may help",
+    "guidesBody": "Choose a guide below, or tap Can’t connect? for step-by-step help.",
+    "writeUs": "Write to us",
+    "textOnly": "I can only read text for now."
   },
   "ru": {
     "title": "Proxy Workbench: бесплатный VPN на iPhone",
@@ -57,6 +61,10 @@
     "noCountry": "Для этой страны сейчас нет профиля. Выберите другую страну или попробуйте позже.",
     "noChoices": "Отдельных профилей по странам сейчас нет. Можно добавить общий профиль для всех стран.",
     "about": "Proxy Workbench поможет подключить бесплатный VPN на iPhone за три шага.",
-    "description": "Подключите бесплатный VPN на iPhone с Proxy Workbench. Нажмите «Старт», чтобы установить приложение, выбрать страну и добавить профиль, который сам меняет серверы."
+    "description": "Подключите бесплатный VPN на iPhone с Proxy Workbench. Нажмите «Старт», чтобы установить приложение, выбрать страну и добавить профиль, который сам меняет серверы.",
+    "guidesTitle": "Подойдут эти инструкции",
+    "guidesBody": "Выберите инструкцию ниже или нажмите «Не подключается», чтобы пройти шаги.",
+    "writeUs": "Написать нам",
+    "textOnly": "Пока я понимаю только текст."
   }
 }
