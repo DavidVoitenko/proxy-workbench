@@ -76,7 +76,10 @@ public final class TypeScreen extends Screen {
         redraw();
     }
 
-    @Override public void resumed() { if (alone && !LocalPage.places().isEmpty()) redraw(); }
+    @Override public void resumed() {
+        if (alone && !LocalPage.places().isEmpty()) redraw();
+        else HomeNetwork.resumed(this);
+    }
 
     @Override public boolean working() { return server != null || super.working(); }
 

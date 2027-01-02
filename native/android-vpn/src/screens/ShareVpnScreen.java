@@ -199,7 +199,7 @@ public final class ShareVpnScreen extends Screen {
 
     @Override public void resumed() {
         TunnelService.checkBeside();
-        refresh();
+        if (!HomeNetwork.resumed(this)) refresh();
     }
 
     @Override public void turned() { redraw(); }

@@ -136,6 +136,10 @@ public final class SignInScreen extends Screen {
         if (window.top() == this) window.home(text, tone);
     }
 
+    @Override public void resumed() {
+        if (HomeNetwork.resumed(this) && !HomeNetwork.closed(app) && web != null) web.loadUrl(CHECK);
+    }
+
     /** Neither the code from a message nor the page is lost when the person looks into another app. */
     @Override public void closed() {
         main.removeCallbacksAndMessages(null);

@@ -411,8 +411,11 @@ public final class MoveScreen extends Screen {
         if (ended) {
             ended = false;
             redrawHere();
+        } else if (stage == Stage.OLD_ALONE && sealed != null && !LocalPage.places().isEmpty()) {
+            serve();
+        } else {
+            HomeNetwork.resumed(this);
         }
-        if (stage == Stage.OLD_ALONE && sealed != null && !LocalPage.places().isEmpty()) serve();
     }
 
     @Override public boolean back() {

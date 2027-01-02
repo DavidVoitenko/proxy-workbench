@@ -193,7 +193,10 @@ public final class FamilyScreen extends Screen {
         super.leave();
     }
 
-    @Override public void resumed() { if (offer != null) redraw(); }
+    @Override public void resumed() {
+        if (offer != null) redraw();
+        else HomeNetwork.resumed(this);
+    }
 
     @Override public boolean back() {
         if (offer == null) return false;

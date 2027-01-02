@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Process;
 import android.provider.Settings;
+import java.util.WeakHashMap;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.ui.Parts;
 
@@ -20,6 +21,7 @@ import org.proxyworkbench.vpn.ui.Parts;
 public final class HomeNetwork {
     private static final int SINCE = 37;
     private static final String PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK";
+    private static final WeakHashMap<Screen, Boolean> SHOWN = new WeakHashMap<>();
 
     private HomeNetwork() { }
 
@@ -38,9 +40,21 @@ public final class HomeNetwork {
 
     /** Below the head of such a page. Nothing where the network is open, and that is everywhere before Android 17. */
     public static void warn(Parts p) {
-        if (!closed(p.app)) return;
+        boolean off = closed(p.app);
+        SHOWN.put(p.screen, off);
+        if (!off) return;
         p.hint(p.page, "wifi", Lang.t("home_network_closed"), Parts.AMBER);
         p.second(p.page, Lang.t("auto_open"), () -> p.app.launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             Uri.fromParts("package", p.app.getPackageName(), null)), -1, "error_generic"));
+    }
+
+    /** Redraws when the permission changed while the person was in the settings of Android. True when it did. */
+    public static boolean resumed(Screen screen) {
+        if (screen == null || screen.app == null) return false;
+        Boolean before = SHOWN.get(screen);
+        boolean now = closed(screen.app);
+        if (before == null || before == now) return false;
+        screen.redraw();
+        return true;
     }
 }

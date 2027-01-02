@@ -335,7 +335,10 @@ public final class GiveScreen extends Screen {
 
     private void page() { checked(() -> { if (chosen.isEmpty()) serve(); else seal(Way.PAGE); }); }
 
-    @Override public void resumed() { if (alone && !LocalPage.places().isEmpty()) page(); }
+    @Override public void resumed() {
+        if (alone && !LocalPage.places().isEmpty()) page();
+        else HomeNetwork.resumed(this);
+    }
 
     private void serving(Parts p) {
         p.code(page, server.url(), t("give_page_code"), server.url().replaceFirst("^https?://", ""), false);

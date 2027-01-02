@@ -61,6 +61,17 @@ class HomeNetwork(unittest.TestCase):
             if 'new LocalPage(' in source:
                 self.assertIn('HomeNetwork.warn(p);', source, path.name)
 
+    def test_the_warning_refreshes_when_returning_from_android_settings(self):
+        helper = read('screens/HomeNetwork')
+        self.assertIn('public static boolean resumed(Screen ', helper)
+        self.assertIn('screen.redraw();', helper)
+        for page in ('keys/GiveScreen', 'keys/TypeScreen', 'keys/FamilyScreen', 'MoveScreen', 'ShareVpnScreen', 'SignInScreen'):
+            source = read('screens/' + page)
+            self.assertIn('HomeNetwork.resumed(this)', source, page)
+        signin = read('screens/SignInScreen')
+        resumed = signin[signin.index('public void resumed()'):]
+        self.assertIn('web.loadUrl(CHECK)', resumed)
+
     def test_the_permission_is_not_asked_for_before_the_app_aims_at_android_17(self):
         """Google: "For these lower target SDKs, do not add ACCESS_LOCAL_NETWORK to your manifest or request it at runtime"."""
         manifest = (PHONE / 'AndroidManifest.xml').read_text(encoding='utf-8')
