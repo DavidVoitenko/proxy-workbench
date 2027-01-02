@@ -78,8 +78,9 @@ public final class HostingTest {
         rows.put(24940L, new Hosting.Row(1.5, 6.25, now));
         Hosting all = new Hosting().put("home", rows);
         same(shown(Hosting.read(all.save()).of("home", now)), shown(rows), "read again");
+        same(Hosting.shown(null), "", "null title");
         expect(all.of("home", now + 14 * 86_400).isEmpty() && all.of("other", now).isEmpty() && all.of(null, now).isEmpty());
-        expect(Hosting.read("home 1 x 2 3\nhome 24940 1 -2 3\nhome\n\nho me 1 1 1 1\n").size() == 0);
+        expect(Hosting.read("home 0 1 2 3\nhome 4294967296 1 2 3\nhome 1 x 2 3\nhome 24940 1 -2 3\nhome\n\nho me 1 1 1 1\n").size() == 0);
         expect(Hosting.read(new String(new char[70_000])).size() == 0 && Hosting.read(null).size() == 0);
         for (int i = 0; i < 40; i++) all.put("net" + i, rows);
         expect(all.size() == 24 && all.of("home", now).isEmpty() && !all.of("net39", now).isEmpty());

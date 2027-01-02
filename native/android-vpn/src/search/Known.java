@@ -980,6 +980,7 @@ public final class Known {
         private final String network;   // in which this look began
         private Map<Long, Hosting.Row> before; // what was known about the hosting companies of the servers at its beginning
         private int counted = -1;
+        private OpenNodes.Report lastReport;
         private boolean alive, whole;
 
         Shown(Context context, OpenNodes tested) {
@@ -995,10 +996,10 @@ public final class Known {
         }
 
         /** The whole look so far, counted again from its beginning: a server may answer first and stop halfway later. */
-        private void hosts(OpenNodes.Report report) {
+        private void hosts(OpenNodes.Report report, boolean flush) {
             if (!whole || !alive || network == null) return;
             int size = report.delays.size() / 8 * 1000 + report.cuts.size(); // not after every single answer
-            if (size == counted) return;
+            if (!flush && size == counted) return;
             counted = size;
             List<Long> numbers = new ArrayList<>();
             List<Hosting.Outcome> outcomes = new ArrayList<>();
@@ -1041,11 +1042,13 @@ public final class Known {
             }
             if (!foundNodes.isEmpty()) foundBatch(context, foundNodes, foundCountries, foundDelays);
             if (!batch.isEmpty()) seen(context, batch);
-            hosts(report);
+            lastReport = report;
+            hosts(report, false);
         }
 
         /** Where nothing has answered, the network is to blame and not the servers. */
         void end() {
+            if (lastReport != null) hosts(lastReport, true);
             if (alive && !silent.isEmpty()) Known.silent(context, silent);
         }
     }

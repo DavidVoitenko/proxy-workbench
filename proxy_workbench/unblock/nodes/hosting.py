@@ -32,7 +32,7 @@ MOST_COMPANIES = 40
 FULL = 12
 #: From here on a company counts as one that passes, and up to here as a closed one. See `front`.
 PASSES, CLOSED = 1.5, .5
-_NUMBER = re.compile(r'\s*·\s*AS(\d{1,10})(?=\s*(?:\(\d+\))?$)')
+_NUMBER = re.compile(r'\s*·\s*AS(\d{1,10})(?=\s*(?:\(\d+\))?$)', re.ASCII)
 
 
 def number(title):
@@ -55,9 +55,10 @@ def clean(value, now):
     """{number: [opened, expected, time]} from a saved file. What is damaged, old or from the future is left out."""
     found = {}
     for name, row in value.items() if type(value) is dict else ():
-        if (type(name) is str and name.isdecimal() and type(row) is list and len(row) == 3
+        if (type(name) is str and name.isascii() and name.isdecimal() and 0 < int(name) < 1 << 32
+                and type(row) is list and len(row) == 3
                 and all(type(item) in (int, float) and 0 <= item < 1e12 for item in row) and now - AGE < row[2] <= now + 86400):
-            found[int(name)] = row
+            found[int(name)] = list(row)
     return found
 
 

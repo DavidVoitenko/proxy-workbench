@@ -224,11 +224,12 @@ public final class Where {
         }
     }
 
-    private static void save(Context context, String saved) {
+    private static synchronized void save(Context context, String saved) {
         Context app = context.getApplicationContext();
+        final String savedHosts = hosts == null ? null : hosts.save();
         FILES.execute(() -> { // one write for both, because only the last one of several is kept
             SharedPreferences.Editor all = memory(app).edit().putString("learned", saved);
-            (hosts == null ? all : all.putString("hosts", hosts.save())).apply();
+            (savedHosts == null ? all : all.putString("hosts", savedHosts)).apply();
         });
     }
 

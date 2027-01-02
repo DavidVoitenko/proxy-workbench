@@ -44,10 +44,27 @@ class Rules(unittest.TestCase):
 
     def test_a_damaged_memory_is_an_empty_one(self):
         now = 1_800_000_000
-        self.assertEqual(hosting.clean({'1': [1, 2, now], '2': [1, 2], 'x': [1, 2, now], '3': [-1, 2, now], '4': [1, 2, now - hosting.AGE],
-                                        '5': [1, 2, now + 9 * 86400], '6': [True, 1, now], '7': 'x'}, now), {1: [1, 2, now]})
+        self.assertIsNone(hosting.number('DE · AS\u0661\u0662'))
+        row = [1, 2, now]
+        cleaned = hosting.clean({'1': row, '0': [1, 2, now], '4294967296': [1, 2, now], '\u0661': [1, 2, now],
+                                 '2': [1, 2], 'x': [1, 2, now], '3': [-1, 2, now], '4': [1, 2, now - hosting.AGE],
+                                 '5': [1, 2, now + 9 * 86400], '6': [True, 1, now], '7': 'x'}, now)
+        self.assertEqual(cleaned, {1: [1, 2, now]})
+        cleaned[1][0] = 99
+        self.assertEqual(row[0], 1)
         for broken in (None, [], 'x', 5):
             self.assertEqual(hosting.clean(broken, now), {})
+
+    def test_android_hosting_save_is_snapshotted_and_shown_flushes(self):
+        root = Path(__file__).resolve().parents[3] / 'native/android-vpn/src/search'
+        where = (root / 'Where.java').read_text('utf-8')
+        save_body = where.split('private static ', 1)[1].split('void save(', 1)[1].split('\n    }\n', 1)[0]
+        self.assertIn('hosts.save()', save_body.split('FILES.execute(', 1)[0])
+        self.assertNotIn('hosts.save()', save_body.split('FILES.execute(', 1)[1])
+        known = (root / 'Known.java').read_text('utf-8')
+        shown = known.split('static final class Shown {', 1)[1].split('\n    }\n', 1)[0]
+        end_body = shown.split('void end() {', 1)[1].split('\n        }\n', 1)[0]
+        self.assertIn('hosts(', end_body)
 
 
 class Memory(unittest.TestCase):

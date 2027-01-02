@@ -52,7 +52,7 @@ public final class Hosting {
     }
 
     /** The title as a person reads it. */
-    public static String shown(String title) { return NUMBER.matcher(title).replaceFirst(""); }
+    public static String shown(String title) { return title == null ? "" : NUMBER.matcher(title).replaceFirst(""); }
 
     // ---- The rules, the same as on the computer ----
 
@@ -127,9 +127,10 @@ public final class Hosting {
             String[] words = line.split(" ");
             if (words.length != 5 || !words[0].matches("[a-zA-Z0-9]{1,64}") || !words[1].matches("\\d{1,10}")) continue;
             try {
+                long asn = Long.parseLong(words[1]);
                 Row row = new Row(Double.parseDouble(words[2]), Double.parseDouble(words[3]), Long.parseLong(words[4]));
-                if (row.good >= 0 && row.good < 1e12 && row.expected >= 0 && row.expected < 1e12 && row.at >= 0)
-                    result.networks.computeIfAbsent(words[0], name -> new LinkedHashMap<>()).put(Long.parseLong(words[1]), row);
+                if (asn > 0 && asn < 1L << 32 && row.good >= 0 && row.good < 1e12 && row.expected >= 0 && row.expected < 1e12 && row.at >= 0)
+                    result.networks.computeIfAbsent(words[0], name -> new LinkedHashMap<>()).put(asn, row);
             } catch (NumberFormatException damaged) { /* the other lines are good */ }
         }
         return result;
