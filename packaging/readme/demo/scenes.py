@@ -96,8 +96,12 @@ def listed(page):
 def opens(page):
     """The answers of popular sites and AI services through the server, and one that needs another server."""
     pictures.connect(page)
-    page.locator('#page-unblock button[data-ob-open="site-doctor"]:visible').first.click()
-    pass_time(page, 700)
+    button = page.locator('#page-unblock button[data-ob-open="site-doctor"]:visible')
+    if button.count():
+        button.first.click()
+        pass_time(page, 700)
+    else:
+        pictures.ways(page, 'site-doctor')
     page.locator('#ob-sd-opens-run').click()
     pass_time(page, 3000)
 
