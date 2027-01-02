@@ -64,7 +64,7 @@ Does a bank or a shop refuse VPN? You do not have to disconnect.
 - **Entire computer.** The pause stays inside the same connection, so no second password is needed.
 - **Sleep and restart.** The clock of the computer counts. An app that is opened again during the pause waits for its end and connects. After a restart of the computer turn on **Entire computer** yourself: the system asks for a password.
 - **If the server stops answering meanwhile.** The app looks for another one by your usual rules. Is the page closed? A notice tells whether the VPN is back.
-- **Open pages** connect anew at the start and at the end of a pause. A download can break off.
+- **If pages are open already.** They connect anew at the start and at the end of a pause. A download can break off.
 
 **Turn off in an hour** is in the same place: the VPN works as usual and ends by itself. Changed your mind? Press **Cancel auto turn off**.
 

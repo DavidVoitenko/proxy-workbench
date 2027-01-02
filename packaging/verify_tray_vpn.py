@@ -1,12 +1,13 @@
 """Click through the VPN part of the real menu next to the clock, in four languages, and take pictures of it.
 
     python packaging/verify_tray_vpn.py --pictures FOLDER                 # Windows, in a session with a desktop
+    python packaging/verify_tray_vpn.py --pictures FOLDER --panel macos   # macOS, System Events presses the entries
     python packaging/verify_tray_vpn.py --pictures FOLDER --panel x11     # Linux: Xvfb, trayer, xdotool, GTK 3
     python packaging/verify_tray_vpn.py --pictures FOLDER --panel wayland # Linux: Sway, Waybar, grim, AppIndicator
 
 On a disposable machine only. The icon, the menu, the clicks, the desktop host and the service of the VPN are real. The server
 behind it is imitated by `tests/support/desk_app.py`, so nothing is connected. On Windows and X11 the pointer or the keyboard
-chooses an entry of the open menu. On Wayland the panel draws the menu and the entry is pressed over its DBusMenu interface.
+chooses an entry of the open menu. A Windows session without an input device gets the messages that they would cause. On Wayland the panel draws the menu and the entry is pressed over its DBusMenu interface.
 """
 from __future__ import annotations
 
@@ -58,14 +59,14 @@ class WindowsMenu:
                 ('PostMessageW', [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM], wt.BOOL), ('GetMenuItemCount', [wt.HMENU], ct.c_int),
                 ('GetMenuStringW', [wt.HMENU, wt.UINT, wt.LPWSTR, ct.c_int, wt.UINT], ct.c_int),
                 ('GetMenuItemRect', [wt.HWND, wt.HMENU, wt.UINT, ct.POINTER(wt.RECT)], wt.BOOL), ('GetSubMenu', [wt.HMENU, ct.c_int], wt.HMENU),
-                ('GetWindowThreadProcessId', [wt.HWND, ct.POINTER(wt.DWORD)], wt.DWORD), ('GetClassNameW', [wt.HWND, wt.LPWSTR, ct.c_int], ct.c_int),
+                ('GetMenuState', [wt.HMENU, wt.UINT, wt.UINT], wt.UINT), ('GetWindowThreadProcessId', [wt.HWND, ct.POINTER(wt.DWORD)], wt.DWORD), ('GetClassNameW', [wt.HWND, wt.LPWSTR, ct.c_int], ct.c_int),
                 ('IsWindowVisible', [wt.HWND], wt.BOOL), ('GetDlgItem', [wt.HWND, ct.c_int], wt.HWND),
                 ('GetWindowTextW', [wt.HWND, wt.LPWSTR, ct.c_int], ct.c_int), ('SetCursorPos', [ct.c_int, ct.c_int], wt.BOOL),
                 ('mouse_event', [wt.DWORD, wt.DWORD, wt.DWORD, wt.DWORD, ct.c_size_t], None)):
             function = getattr(u32, name)
             function.argtypes, function.restype = args, answer
         from pystray._util import win32
-        self.notify, self.pid = win32.WM_NOTIFY, pid
+        self.notify, self.pid, self.ways = win32.WM_NOTIFY, pid, set()
         wait('no window of the icon', lambda: self.windows('SystemTrayIcon'))
 
     def window(self, name):
@@ -82,57 +83,73 @@ class WindowsMenu:
                 found.append(hwnd)
         return found
 
-    def popup(self):
-        return next((hwnd for hwnd in [self.window('#32768')] if hwnd and self.u32.IsWindowVisible(hwnd)), None)
+    def popups(self):
+        """{handle of a menu: its window} for every menu that is open now."""
+        found, menu = {}, ct.c_size_t()
+        for hwnd in self.windows('#32768'):
+            if self.u32.IsWindowVisible(hwnd) and self.u32.SendMessageTimeoutW(hwnd, 0x01E1, 0, 0, 2, 2000, ct.byref(menu)) and menu.value:
+                found[menu.value] = hwnd
+        return found
 
     def rows(self, menu):
         text = ct.create_unicode_buffer(512)
         return [text.value if self.u32.GetMenuStringW(menu, place, text, 512, 0x400) else '' for place in range(self.u32.GetMenuItemCount(menu))]
 
-    def centre(self, menu, place):
-        rect = self.wt.RECT()
-        require(self.u32.GetMenuItemRect(None, menu, place, ct.byref(rect)), 'the place of an entry is unknown')
-        return (rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2, rect
-
     def open(self):
-        require(not self.popup(), 'a menu is open already')
+        require(not self.popups(), 'a menu is open already')
         self.u32.SetCursorPos(700, 700)
         # What the shell sends for a right click on the icon. There are two windows of this class, and only that of the icon listens.
         for hwnd in self.windows('SystemTrayIcon'):
             self.u32.PostMessageW(hwnd, self.notify, 0, 0x0205)
-        popup = wait('the menu did not open', self.popup, 10)
-        menu = ct.c_size_t()
-        require(self.u32.SendMessageTimeoutW(popup, 0x01E1, 0, 0, 2, 2000, ct.byref(menu)) and menu.value, 'no handle of the menu')
-        return menu.value
+        return next(iter(wait('the menu did not open', self.popups, 10)))
 
-    def press(self, menu, place):
-        x, y, _ = self.centre(menu, place)
-        self.u32.SetCursorPos(x, y)
+    def point(self, menu, place):
+        """Lead to one entry: with the pointer where this session has one, else with the message that the pointer causes."""
+        rect = self.wt.RECT()
+        require(self.u32.GetMenuItemRect(None, menu, place, ct.byref(rect)), 'the place of an entry is unknown')
+        self.u32.SetCursorPos((rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2)
+        self.u32.mouse_event(0x0001, 1, 0, 0, 0)
         time.sleep(.3)
-        self.u32.mouse_event(0x0002, 0, 0, 0, 0)
-        time.sleep(.05)
-        self.u32.mouse_event(0x0004, 0, 0, 0, 0)
+        lit = lambda: self.u32.GetMenuState(menu, place, 0x400) & 0x80          # noqa: E731
+        if lit():
+            self.ways.add('pointer')
+            return True
+        self.ways.add('messages')
+        self.u32.PostMessageW(self.popups()[menu], 0x01E5, place, 0)            # MN_SELECTITEM
+        wait('the entry was not selected', lit, 5)
+        return False
+
+    def press(self, menu, place, key):
+        if self.point(menu, place):
+            for button in (0x0002, 0x0004):
+                self.u32.mouse_event(button, 0, 0, 0, 0)
+                time.sleep(.05)
+        else:
+            self.u32.PostMessageW(self.popups()[menu], 0x0100, key, 0)
 
     def choose(self, *path, picture=None):
         menu = self.open()
-        for depth, label in enumerate(path):
+        for label in path[:-1]:
             rows = self.rows(menu)
             require(label in rows, f'{label!r} is not in {rows}')
-            place, last = rows.index(label), depth == len(path) - 1
-            if not last:
-                self.press(menu, place)
-                below = self.u32.GetSubMenu(menu, place)
-                require(below, f'{label!r} has no menu of its own')
-                wait('the second menu did not open', lambda below=below: self.centre(below, 0)[2].right > self.centre(below, 0)[2].left, 5)
-                time.sleep(.4)
-                menu = below
-                continue
-            if picture:
-                self.u32.SetCursorPos(*self.centre(menu, place)[:2])
-                time.sleep(.4)
-                self.shoot(picture)
-            self.press(menu, place)
-        wait('the menu stayed open', lambda: not self.popup(), 10)
+            below = self.u32.GetSubMenu(menu, rows.index(label))
+            require(below, f'{label!r} has no menu of its own')
+            self.press(menu, rows.index(label), 0x27)       # The arrow to the right opens it, as a click does.
+            wait('the second menu did not open', lambda below=below: below in self.popups(), 5)
+            time.sleep(.4)
+            menu = below
+        rows = self.rows(menu)
+        require(path[-1] in rows, f'{path[-1]!r} is not in {rows}')
+        if picture:
+            self.point(menu, rows.index(path[-1]))
+            time.sleep(.4)
+            self.shoot(picture)
+        self.press(menu, rows.index(path[-1]), 0x0D)
+        try:
+            wait('the menu stayed open', lambda: not self.popups(), 10)
+        except RuntimeError:
+            self.shoot('windows-stayed-open')
+            raise
 
     def shoot(self, name):
         from PIL import ImageGrab
@@ -238,6 +255,39 @@ class DbusMenu:
         self.call(self.name, self.menu, 'com.canonical.dbusmenu', 'Event', '(isvu)', number, 'clicked', self.GLib.Variant('i', 0), 0)
 
 
+class MacMenu:
+    """The item in the menu bar of macOS, pressed by System Events as a screen reader does."""
+
+    def __init__(self, pid, pictures):
+        self.pid, self.pictures = pid, pictures
+        self.item = 'menu bar item 1 of menu bar (count of menu bars)'
+        wait('System Events does not see the item', lambda: self.ask(f'count of menu items of menu 1 of {self.item}', quiet=True), 40)
+
+    def ask(self, script, quiet=False):
+        done = subprocess.run(['osascript', '-e', f'tell application "System Events" to tell (first process whose unix id is {self.pid}) to {script}'],
+                              capture_output=True, text=True, timeout=40)
+        require(quiet or done.returncode == 0, done.stderr.strip())
+        return done.stdout.strip() if done.returncode == 0 else None
+
+    def choose(self, *path, picture=None):
+        names = [label.replace('\\', '\\\\').replace('"', '\\"') for label in path]
+        place = f'menu 1 of {self.item}'
+        for name in names[:-1]:
+            place = f'menu 1 of menu item "{name}" of {place}'
+        wait(f'{path} is not in the menu', lambda: self.ask(f'exists menu item "{names[-1]}" of {place}', quiet=True) == 'true')
+        # Opening it by a click holds the script until the menu is closed again, so that runs beside.
+        opened = subprocess.Popen(['osascript', '-e', f'tell application "System Events" to tell (first process whose unix id is {self.pid}) to '
+                                   f'click {self.item}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(1.5)
+        if len(names) > 1:
+            self.ask(f'click menu item "{names[0]}" of menu 1 of {self.item}')
+            time.sleep(.7)
+        if picture:
+            subprocess.run(['screencapture', '-x', str(self.pictures / f'{picture}.png')], check=False, timeout=20)
+        self.ask(f'click menu item "{names[-1]}" of {place}')
+        opened.wait(30)
+
+
 # -- the application ----------------------------------------------------------------
 
 class App:
@@ -339,7 +389,7 @@ def story(app, menu, language, prefix):
         settle()
     menu.choose(say('internetDisconnect'))
     app.phase('stopped')
-    print(f'{language}: connect, country, pause, turn on now{", previous, other, off in an hour, forget, fastest" if language == "en" else ""}, disconnect')
+    print(f'{language}{" by " + " and ".join(sorted(menu.ways)) if getattr(menu, "ways", None) else ""}: connect, country, pause, turn on now{", previous, other, off in an hour, forget, fastest" if language == "en" else ""}, disconnect')
 
 
 def restart(folder, make):
@@ -374,14 +424,22 @@ def restart(folder, make):
     print('restart: the pause went on, and after its end the connection came back by itself')
 
 
+def settled(app, panel):
+    """What the application says about its icon as soon as that is there or refused. macOS first compiles its helper."""
+    def found():
+        tray = app.status().get('tray')
+        return tray and not tray.get('starting') and (panel != 'macos' or tray['running'] and tray['ready']) and tray
+    return wait('the icon did not settle', found, 120 if panel == 'macos' else 40)
+
+
 def run(pictures, make, panel, languages=LANGUAGES):
     for number, language in enumerate(languages):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             app = App(folder, language)
             try:
                 wait('the application did not start', lambda: app.status().get('url'), 60)
-                tray = wait('the icon did not settle', lambda: (found := app.status().get('tray')) and not found.get('starting') and found, 40)
-                print('icon', panel, language, {key: tray[key] for key in ('running', 'reason', 'issue')})
+                tray = settled(app, panel)
+                print('icon', panel, language, {key: tray.get(key) for key in ('running', 'reason', 'issue')})
                 require(tray['running'] or panel == 'windows' and tray['issue'] == 'explorer', f'no icon: {tray}')
                 menu = make(app)
                 if not tray['running']:
@@ -397,14 +455,13 @@ def run(pictures, make, panel, languages=LANGUAGES):
                 app.quit()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         restart(folder, lambda app: (wait('the application did not start', lambda: app.status().get('url'), 60),
-                                     wait('the icon did not settle', lambda: not (app.status().get('tray') or {'starting': True}).get('starting'), 40),
-                                     make(app))[-1])
+                                     settled(app, panel), make(app))[-1])
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--pictures', type=Path, required=True)
-    parser.add_argument('--panel', choices=('windows', 'x11', 'wayland'), default='windows')
+    parser.add_argument('--panel', choices=('windows', 'macos', 'x11', 'wayland'), default='windows')
     args = parser.parse_args()
     if os.environ.get('GITHUB_ACTIONS') != 'true' or os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted':
         parser.error('a disposable machine of GitHub is required')
@@ -412,6 +469,8 @@ def main():
     pictures = args.pictures.resolve()
     if args.panel == 'windows':
         run(pictures, lambda app: WindowsMenu(app.child.pid, pictures), 'windows')
+    elif args.panel == 'macos':
+        run(pictures, lambda app: MacMenu(app.status()['tray']['pid'], pictures), 'macos')
     else:
         from verify_tray_linux import process
         with tempfile.TemporaryDirectory() as tmp:

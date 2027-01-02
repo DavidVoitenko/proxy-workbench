@@ -252,6 +252,24 @@ The registry and WinINet views are held in memory. The separate recovery
 process uses the test journal and has no native proxy adapter. This test
 does not verify changes to a Windows account or WinINet propagation.
 
+### The VPN part of the menu
+
+`packaging/verify_tray_vpn.py` opens the real menu and goes through connect, country, pause, **Turn on now**, the previous server,
+another server, the end after an hour and disconnect, in English, Arabic, Hindi and Japanese. It also ends the application in the
+middle of a pause and starts it again. It runs on machines of GitHub only and writes pictures of the open menu. The server behind
+the menu is imitated by `tests/support/desk_app.py`, so nothing is connected.
+
+| Command | Where | How an entry is chosen |
+| --- | --- | --- |
+| `python packaging/verify_tray_vpn.py --pictures FOLDER` | Windows with Explorer | the pointer |
+| `... --panel macos` | the menu bar of macOS | System Events, as a screen reader does |
+| `... --panel x11` | Xvfb, trayer, GTK 3 | the pointer opens the menu, the keyboard chooses |
+| `... --panel wayland` | Sway, Waybar, AppIndicator | DBusMenu, the menu itself is not on the pictures |
+
+What sites see before, during and after a pause is measured with the real core and a loopback server by
+`python packaging/native_checks/pause.py`, in the browser and for the entire computer, on Windows, macOS and Linux.
+With `--real` it also waits for a pause of five minutes by the clock.
+
 ### Windows sign-in check
 
 Use a disposable Windows account with Explorer, a non-portable installation
