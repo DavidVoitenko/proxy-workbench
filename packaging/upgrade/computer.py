@@ -140,7 +140,7 @@ class Place:
     def start(self, *arguments, program=None, env=None):
         """Open it and wait for its page. Returns the page.
 
-        About one start in twenty of the versions before 4.8 ends with the error below, see `web/documents.py`. A person opens the
+        Now and then a start of a version before 4.8 ends with the error below, see `web/documents.py`. A person opens the
         program once more, and so does this. Version 4.8 has to come up the first time.
         """
         try:
@@ -189,7 +189,14 @@ class Place:
         """Whether the lock of the data folder is held by a program that lives."""
         from proxy_workbench.desktop import host
         layout = SimpleNamespace(data=self.data, portable=False)
-        return self.data.is_dir() and (host.read_instance(layout) is not None or host.interface_holder(layout))
+        if not self.data.is_dir():
+            return False
+        # The record of a program that was killed stays in the file, and the next start has to cope with it. So only the locks count.
+        lock = host.InstanceLock(layout)
+        if not lock.acquire():
+            return True
+        lock.handle.close()
+        return host.interface_holder(layout)
 
     def quit(self):
         run(self.terminal, '--quit', seconds=120, env=self.environment())
