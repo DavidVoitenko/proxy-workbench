@@ -325,22 +325,21 @@ def missing_files(before, after):
 # -- the three ways ------------------------------------------------------------
 
 def new_choices(page):
-    """What the person tries first in the new version. The old ones must survive it, and so must the way back."""
+    """The person tries everything in the new version: each saved file is written by it, with the switches that are new."""
+    person.fill(page)
     page.act('save_options', must_open=['https://forum.example.com/', 'https://new.example.com/'])
     page.act('add', text=f'vless://{person.UUID}@203.0.113.40:443?security=tls&sni=new.example.com&type=tcp#Added later')
-    settings = page.get('/api/settings')
-    page.post('/api/settings', **dict(settings, attempts=5))
-    return {'connection/must_open', 'checks/attempts'}
+    page.post('/api/settings', **dict(page.get('/api/settings'), attempts=5))
 
 
-def expected(seen, changed):
-    """The same picture without what the person has changed on purpose."""
-    copy = json.loads(json.dumps(seen))
-    for path in changed:
-        topic, name = path.split('/')
-        if type(copy.get(topic)) is dict:
-            copy[topic].pop(name, None)
-    return copy
+def known_to(before, later):
+    """What the new version shows now, as far as the old one has such a thing."""
+    if type(before) is not dict or type(later) is not dict:
+        return later
+    rows = [row for row in before.values() if type(row) is dict]
+    like = rows[0] if rows and len(rows) == len(before) else None       # a list of things, such as servers or timetables
+    return {name: known_to(before.get(name, like), value) for name, value in later.items()
+            if name in before or like is not None and type(value) is dict}
 
 
 def same_program(place, command):
@@ -400,7 +399,7 @@ def choices(place, new, version, files):
             report['lost'].append(f'start at login: {exc}')
 
     page = place.start()
-    changed = new_choices(page)
+    new_choices(page)
     later = person.see(page)
     place.quit()
     old = published(version, files)
@@ -408,10 +407,10 @@ def choices(place, new, version, files):
     page = place.start()
     back = person.see(page)
     place.quit()
-    report['lost'] += [f'back in {version}: ' + line for line in person.compare(expected(before, changed), back)]
+    report['lost'] += [f'back in {version}: ' + line for line in person.compare(known_to(before, later), back)]
     place.put(new)
     page = place.start()
-    report['lost'] += ['forward again: ' + line for line in person.compare(expected(later, ()), person.see(page))]
+    report['lost'] += ['forward again: ' + line for line in person.compare(later, person.see(page))]
     place.quit()
     return report
 
