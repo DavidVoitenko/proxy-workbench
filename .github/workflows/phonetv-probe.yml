@@ -10,11 +10,6 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        image: ['android-36;google_apis;x86_64']
-        again: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -25,5 +20,27 @@ jobs:
           path: packages
           run-id: 53246424973
           github-token: ${{ github.token }}
-      - run: native/android-vpn/tests/device/emulator.sh "system-images;${{ matrix.image }}" pixel swangle_indirect
-      - run: python3 -I -B native/android-vpn/tests/device/life.py packages/life emulator-5554
+      - run: native/android-vpn/tests/device/emulator.sh "system-images;android-36;google_apis;x86_64" pixel swangle_indirect
+      - run: |
+          cat > "$RUNNER_TEMP/kills.py" <<'P'
+          import asyncio, sys
+          from contextlib import AsyncExitStack
+          from pathlib import Path
+          sys.path.insert(0, 'native/android-vpn/tests/device')
+          import life
+          class Kills(life.Phone):
+              async def run(self):
+                  await self.look()
+                  async with AsyncExitStack() as cleanup:
+                      await self.install(Path('packages/life'), cleanup)
+                      async with AsyncExitStack() as lab:
+                          await self.lab(lab)
+                          pid = await self.first()
+                          for turn in range(25):
+                              self.begin(f'kill {turn + 1}')
+                              await asyncio.sleep((turn % 5) * 4)
+                              await self.shell(*self.privileged, 'kill', '-9', pid)
+                              pid = await self.report(previous=pid)
+          asyncio.run(Kills('emulator-5554').run())
+          P
+          python3 -B "$RUNNER_TEMP/kills.py"
