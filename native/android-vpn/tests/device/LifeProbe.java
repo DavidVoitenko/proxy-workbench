@@ -74,7 +74,12 @@ public final class LifeProbe extends Instrumentation {
             return;
         }
         ConnectivityManager cm = getTargetContext().getSystemService(ConnectivityManager.class);
+        // Android 15 and newer open the network to an app a moment after it has come to the front. Before that there seems to be none.
         Network vpn = cm.getActiveNetwork();
+        for (int i = 0; vpn == null && i < 20; i++) {
+            SystemClock.sleep(150);
+            vpn = cm.getActiveNetwork();
+        }
         NetworkCapabilities caps = vpn == null ? null : cm.getNetworkCapabilities(vpn);
         Bundle result = new Bundle();
         result.putString("probe", caps == null ? "offline" : "no VPN");

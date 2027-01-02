@@ -154,6 +154,8 @@ class Phone(Device):
             found = re.search(r"^INSTRUMENTATION_RESULT: probe=(.*)$", await self.probe(), re.M)
             now = ("the service runs" if running else "no service") + ", " + (found[1] if found else "no answer of the probe")
             require(not stays or found is None or found[1] != "echo", "The VPN came back after a manual disconnect")
+            if now == "no service, offline" and await self.ordinary():
+                now = "no service, no VPN"
             if now == "no service, no VPN":
                 if seen:
                     print("Before the network was back:", "; ".join(seen), flush=True)
@@ -163,6 +165,11 @@ class Phone(Device):
             await asyncio.sleep(1)
         await self.explain()
         raise RuntimeError(f"Not disconnected after {self.step}: {'; '.join(seen)}")
+
+    async def ordinary(self):
+        """Android itself says that it has a network and that no VPN is there. The probe may be too early to see it."""
+        lines = (await self.shell("dumpsys connectivity | grep -E '^ *(Active default network|NetworkAgentInfo)' | cut -c 1-160 || true")).splitlines()
+        return any(re.search(r"Active default network: \d+", line) for line in lines) and not any("VPN" in line for line in lines)
 
     async def manual_stop(self, apk):
         self.begin("manual disconnect and package replacement")

@@ -196,7 +196,7 @@ class DeviceChecks(unittest.IsolatedAsyncioTestCase):
     async def test_a_vpn_that_comes_back_after_a_manual_disconnect_is_a_failure(self):
         phone = life.Phone("emulator-5554")
         phone.explain = AsyncMock()
-        phone.shell = AsyncMock(return_value="")
+        phone.shell = AsyncMock(return_value="Active default network: none")
         phone.probe = AsyncMock(side_effect=["INSTRUMENTATION_RESULT: probe=offline", "INSTRUMENTATION_RESULT: probe=no VPN"])
         with redirect_stdout(StringIO()) as said, patch.object(asyncio, "sleep", new_callable=AsyncMock):
             await phone.disconnected(stays=True)
@@ -204,6 +204,13 @@ class DeviceChecks(unittest.IsolatedAsyncioTestCase):
             phone.probe = AsyncMock(return_value="INSTRUMENTATION_RESULT: probe=echo")
             with self.assertRaisesRegex(RuntimeError, "came back after a manual disconnect"):
                 await phone.disconnected(stays=True)
+
+    async def test_android_itself_may_say_that_there_is_an_ordinary_network(self):
+        phone = life.Phone("emulator-5554")
+        wifi = "Active default network: 102\n  NetworkAgentInfo{network{102} ni{WIFI CONNECTED}}"
+        for text, answer in ((wifi, True), (wifi + "\n  NetworkAgentInfo{network{103} ni{VPN CONNECTED extra: VPN:x}}", False), ("Active default network: none", False)):
+            phone.shell = AsyncMock(return_value=text)
+            self.assertEqual(await phone.ordinary(), answer, text)
 
     async def test_a_television_and_android_17_are_started_with_the_big_button(self):
         phone = life.Phone("emulator-5554")
