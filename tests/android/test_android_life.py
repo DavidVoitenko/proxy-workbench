@@ -168,7 +168,7 @@ class DeviceChecks(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await phone.report(previous="33"), "42")
         self.assertEqual(phone.shell.await_count, 2)
         self.assertEqual(phone.adb.await_args_list, [
-            call("shell", "am", "instrument", "-w", life.RUNNER + "/.LifeProbe", timeout=22)] * 2)
+            call("shell", "am", "instrument", "-w", "-e", "echo", "phone", life.RUNNER + "/.LifeProbe", timeout=22)] * 2)
 
     async def test_early_wake_is_a_failure_and_restores_the_emulator(self):
         self.assertEqual(life.SLEEP_SECONDS, 600)
@@ -236,6 +236,14 @@ class Night(unittest.TestCase):
         before = {"wakeups": 100, "cpu_ms": 50, "alarms": 2, "packets": 10, "bytes": 500}
         after = {"wakeups": 220, "cpu_ms": 40, "alarms": 3, "packets": 12, "bytes": 900}
         self.assertEqual(night.hourly(before, after, 720), {"wakeups": 600, "cpu_ms": 0, "alarms": 5, "packets": 10, "bytes": 2000})
+        # A television without a root tells less, and the rest works with what there is.
+        self.assertEqual(night.battery("9,10089,l,cpu,1200,340,0\n9,10090,l,cpu,9,9,0", 10089), 1540)
+        self.assertEqual(night.battery("", 10089), 0)
+        less = night.hourly({"cpu_ms": 100, "alarms": 1, "pids": ()}, {"cpu_ms": 400, "alarms": 1, "pids": ()}, 1800)
+        self.assertEqual(less, {"cpu_ms": 600, "alarms": 0})
+        row = {"cycle": 1, "seconds": 1800, "back": 2.0, "restarted": False, "memory": 90000, **less}
+        self.assertEqual(night.judge([row]), [])
+        self.assertIn("| 1 | 30 | 2.0 | 600 | 0 | 88 |", night.table([row], "Android TV", []))
 
     def test_a_night_fails_by_its_numbers(self):
         calm = [self.row(cycle) for cycle in range(1, 25)]

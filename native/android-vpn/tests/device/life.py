@@ -9,6 +9,7 @@ deep sleep the VPN has to come back by itself, and after a manual disconnect it 
 """
 import asyncio
 from contextlib import AsyncExitStack
+import os
 from pathlib import Path
 import re
 import sys
@@ -25,8 +26,20 @@ SLEEP_SECONDS = 600
 APIS = ("26", "29", "36", "37")
 
 
+async def answer(reader, writer):
+    """The echo of a computer: every bit turned around."""
+    try:
+        writer.write(bytes(255 - byte for byte in await reader.readexactly(8)))
+        await writer.drain()
+    except (asyncio.IncompleteReadError, ConnectionError):
+        pass
+    finally:
+        writer.close()
+
+
 class Phone(Device):
     tv = False
+    rooted = True       # like the emulators for developers. The image of a television is as closed as one in a shop
 
     async def pid(self):
         value = await self.shell("pidof " + APP + " || true")
@@ -41,7 +54,7 @@ class Phone(Device):
             if pid and pid != previous:
                 services = await self.shell("dumpsys", "activity", "services", APP)
                 if "isForeground=true" in services and "foregroundId=1" in services:
-                    last = await self.adb("shell", "am", "instrument", "-w", RUNNER + "/.LifeProbe", timeout=22)
+                    last = await self.probe()
                     if "INSTRUMENTATION_RESULT: probe=echo" in last.splitlines() and await self.pid() == pid:
                         self.answered = time.monotonic() - start
                         print(f"{self.step} | PID {pid}, foreground, TCP echo in {self.answered:.1f}s", flush=True)
@@ -49,6 +62,9 @@ class Phone(Device):
             await asyncio.sleep(1)
         await self.explain()
         raise RuntimeError(f"No automatic recovery after {self.step}: {last[:140]}")
+
+    async def probe(self):
+        return await self.adb("shell", "am", "instrument", "-w", "-e", "echo", "phone" if self.rooted else "computer", RUNNER + "/.LifeProbe", timeout=22)
 
     async def explain(self):
         """What Android has written about the app, for whoever reads a failed run."""
@@ -70,15 +86,44 @@ class Phone(Device):
                 or await self.shell("getprop", "ro.kernel.qemu") == "1", "Only a disposable emulator")
         require(await self.shell("am", "get-current-user") == "0", "Unexpected Android user")
         self.privileged = ()
-        await self.permissions(stack, uid)
+        if self.rooted:
+            await self.permissions(stack, uid)
         self.uid = await self.package_uid(APP)
         client = await self.package_uid(RUNNER)
         require(self.uid != client, "Probe must run outside the VPN app")
+        if not self.rooted:
+            return await self.echo(stack)
         # No packet for TEST-NET may reach the physical interface. Only the core gets an echo.
         target = ("-p", "tcp", "-d", "192.0.2.17", "--dport", "21387")
         await self.route(stack, "filter", *target, "!", "-o", "tun+", "-j", "REJECT")
         await self.route(stack, "nat", *target, "-m", "owner", "--uid-owner", str(self.uid),
                          "-j", "DNAT", "--to-destination", "127.0.0.1:21387")
+
+    async def echo(self, stack):
+        """The computer below the emulator takes the connection to TEST-NET. The probe has looked before that the VPN is its network."""
+        require(os.environ.get("GITHUB_ACTIONS") == "true", "Only a machine of GitHub may redirect its own connections")
+        server = await asyncio.start_server(answer, "127.0.0.1", 0)
+        stack.push_async_callback(server.wait_closed)
+        stack.callback(server.close)
+        rule = ("-p", "tcp", "-d", "192.0.2.17", "--dport", "21387", "-j", "REDIRECT", "--to-ports", str(server.sockets[0].getsockname()[1]))
+        for word in ("-I", "-D"):
+            command = ("sudo", "iptables", "-w", "5", "-t", "nat", word, "OUTPUT", *rule)
+            if word == "-I":
+                await self.here(*command)
+            else:
+                stack.push_async_callback(self.here, *command)
+
+    @staticmethod
+    async def here(*command):
+        done = await asyncio.create_subprocess_exec(*command)
+        require(await done.wait() == 0, f"{command[0]} failed")
+
+    async def die(self, pid):
+        """The end of the process without a word. Without a root Android itself has to end it, as after a mistake of the app."""
+        if self.rooted:
+            await self.shell(*self.privileged, "kill", "-9", pid)
+        else:
+            await self.shell("am", "crash", pid)
 
     async def reboot(self, label="reboot"):
         self.begin(label)
@@ -102,15 +147,17 @@ class Phone(Device):
             while True:
                 status = await self.shell("dumpsys", "activity", "services", APP)
                 if "TunnelService" not in status:
-                    check = await self.adb("shell", "am", "instrument", "-w", RUNNER + "/.LifeProbe", timeout=22)
-                    if "INSTRUMENTATION_RESULT: probe=no VPN" in check.splitlines():
+                    if "INSTRUMENTATION_RESULT: probe=no VPN" in (await self.probe()).splitlines():
                         return
                 await asyncio.sleep(1)
 
     async def manual_stop(self, apk):
         self.begin("manual disconnect and package replacement")
-        answer = await self.shell(*self.privileged, "am", "startservice", "-n", SERVICE, "-a", "vpn.stop")
-        require("Error" not in answer, answer[:120])
+        if self.rooted:
+            said = await self.shell(*self.privileged, "am", "startservice", "-n", SERVICE, "-a", "vpn.stop")
+            require("Error" not in said, said[:120])
+        else:
+            await asyncio.to_thread(self.switch_off)
         await self.disconnected()
         result = await self.adb("install", "-r", "-t", apk, timeout=60)
         require("Success" in result.splitlines(), "Update while disconnected failed")
@@ -118,6 +165,21 @@ class Phone(Device):
         require("idle" in idle.lower() and "Error" not in idle, "Broadcasts did not finish")
         await self.disconnected()
         print("Manual disconnect survived replacement", flush=True)
+
+    def switch_off(self):
+        """The big button, as the person presses it with the remote control."""
+        device = remote.Device(self.serial)
+        device.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
+        time.sleep(6)
+        off = remote.plain(words("values-ru")["disconnect"])
+        for _ in range(4):
+            now = device.focus() or ""
+            if now.startswith(off):
+                device.key(remote.OK)
+                return
+            print(f"Before the button there is {now[:80]!r}", flush=True)
+            device.key(remote.BACK if device.visible((remote.plain(words("values-ru")["crash_title"]),)) else remote.UP)
+        raise RuntimeError("The button that disconnects has no light")
 
     @property
     def pins(self):
@@ -202,7 +264,8 @@ class Phone(Device):
         require("package:android" in packages and not any("package:" + p in packages for p in (APP, RUNNER)),
                 "Use a clean AVD")
         self.tv = "feature:android.software.leanback" in (await sh("pm", "list", "features")).splitlines()
-        print(f"Emulator | API {sdk}, {'television' if self.tv else 'phone'}", flush=True)
+        self.rooted = await sh("getprop", "ro.debuggable") == "1"
+        print(f"Emulator | API {sdk}, {'television' if self.tv else 'phone'}, {'with' if self.rooted else 'without'} a root", flush=True)
 
     async def install(self, folder, cleanup):
         apk = str(folder / "app.apk")
@@ -243,7 +306,7 @@ class Phone(Device):
                 pid = await self.first()
                 self.begin("process death")
                 require(await self.pid() == pid and await self.package_uid(APP) == self.uid, "VPN process changed")
-                await sh(*self.privileged, "kill", "-9", pid)
+                await self.die(pid)
                 pid = await self.report(previous=pid)
                 self.begin("package replacement")
                 result = await self.adb("install", "-r", "-t", apk, timeout=60)

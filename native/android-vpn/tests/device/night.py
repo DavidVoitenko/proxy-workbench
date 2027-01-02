@@ -6,7 +6,8 @@
 
 After each sleep a page has to open through the VPN again. In the dark this counts what costs a battery and a data plan: how often
 the threads of the app were woken, the time of the processor, the alarms that wake the device, and every packet that the app sends
-past its own tunnel. The numbers of an emulator are no measure of a real battery. They show whether a night costs more than the last
+past its own tunnel. The image of a television has no root, so there Android itself tells the time of the processor and the alarms, and
+nobody can count threads and packets. The numbers of an emulator are no measure of a real battery. They show whether a night costs more than the last
 one, and whether the tenth hour costs more than the first.
 """
 import argparse
@@ -44,6 +45,12 @@ def alarms(text, app=APP):
     return int(found[1]) if found else 0
 
 
+def battery(text, uid):
+    """Milliseconds in the processor that Android has counted for this app since the cable was pulled, from batterystats --checkin."""
+    found = re.search(rf"^9,{uid},l,cpu,(\d+),(\d+)", text, re.M)
+    return int(found[1]) + int(found[2]) if found else 0
+
+
 def sent(text):
     """Packets and bytes of the counting rule in the list of iptables."""
     for line in text.splitlines():
@@ -55,7 +62,7 @@ def sent(text):
 
 def hourly(before, after, seconds):
     """What an hour of this sleep would cost. A thread that has ended takes its count along, so nothing is less than zero."""
-    return {name: round(max(0, after[name] - before[name]) * 3600 / seconds) for name in LIMITS}
+    return {name: round(max(0, after[name] - before[name]) * 3600 / seconds) for name in LIMITS if name in before and name in after}
 
 
 def judge(rows, limits=None):
@@ -69,6 +76,8 @@ def judge(rows, limits=None):
         if row["restarted"]:
             wrong.append(f"sleep {row['cycle']}: Android has started the app or its core anew")
     for name, limit in limits.items():
+        if name not in rows[0]:
+            continue
         middle = statistics.median(row[name] for row in rows)
         if middle > limit:
             wrong.append(f"{NAMES[name]}: {middle:.0f} in an hour of sleep, more than {limit}")
@@ -81,11 +90,11 @@ def judge(rows, limits=None):
 
 
 def table(rows, title, wrong):
-    lines = [f"### {title}", "", "| Sleep | Minutes | Page after, s | " + " | ".join(NAMES.values()) + " | Memory, MB |",
-             "| ---: " * (4 + len(NAMES)) + "|"]
+    names = [name for name in NAMES if rows and name in rows[0]]
+    lines = [f"### {title}", "", "| Sleep | Minutes | Page after, s | " + " | ".join([*(NAMES[name] for name in names), "Memory, MB |"]),
+             "| ---: " * (4 + len(names)) + "|"]
     for row in rows:
-        lines.append(f"| {row['cycle']} | {row['seconds'] / 60:g} | {row['back']:.1f} | " + " | ".join(f"{row[name]:,}" for name in NAMES)
-                     + f" | {row['memory'] / 1024:.0f} |")
+        lines.append(f"| {row['cycle']} | {row['seconds'] / 60:g} | {row['back']:.1f} | " + " | ".join([*(f"{row[name]:,}" for name in names), f"{row['memory'] / 1024:.0f} |"]))
     lines += ["", "The numbers in the middle are for one hour of sleep.", "", *(f"- {line}" for line in wrong or ["Nothing is wrong."]), ""]
     return "\n".join(lines)
 
@@ -100,15 +109,16 @@ class Night(Phone):
     async def reading(self):
         parent = await self.pid()
         both = parent, await self.core(parent)
-        count = {"wakeups": 0, "cpu_ms": 0, "pids": both}
+        woken = alarms(await self.shell(f"dumpsys alarm | grep -F ':{APP}' | head -20"))
+        if not self.rooted:
+            return {"pids": both, "alarms": woken, "cpu_ms": battery(await self.shell(f"dumpsys batterystats --checkin {APP} | grep ',l,cpu,'"), self.uid)}
+        count = {"wakeups": 0, "cpu_ms": 0, "pids": both, "alarms": woken}
         for pid in both:
             text = await self.shell(*self.privileged, "sh", "-c",
                                     f"'cat /proc/{pid}/stat; cat /proc/{pid}/task/*/status | grep ^voluntary_ctxt'")
             stat, _, switches = text.partition("\n")
             count["cpu_ms"] += used(stat) * 10
             count["wakeups"] += sum(int(line.split()[1]) for line in switches.splitlines() if line.startswith("voluntary"))
-        # The whole list is longer than what adb() takes.
-        count["alarms"] = alarms(await self.shell(f"dumpsys alarm | grep -F ':{APP}' | head -20"))
         rules = await self.shell(*self.privileged, "iptables", "-w", "3", "-nvx", "-L", "OUTPUT")
         count["packets"], count["bytes"] = sent(rules)
         return count
@@ -142,8 +152,9 @@ class Night(Phone):
                 async with AsyncExitStack() as lab:
                     await self.lab(lab)
                     # Counts and lets everything pass: what the app itself sends to the network, and not into its tunnel.
-                    await self.route(lab, "filter", "!", "-o", "tun+", "-m", "owner", "--uid-owner", str(self.uid),
-                                     "-m", "comment", "--comment", "pwb-night")
+                    if self.rooted:
+                        await self.route(lab, "filter", "!", "-o", "tun+", "-m", "owner", "--uid-owner", str(self.uid),
+                                         "-m", "comment", "--comment", "pwb-night")
                     await self.first()
                     for cycle in range(1, cycles + 1):
                         rows.append(await self.sleep(cycle, seconds))

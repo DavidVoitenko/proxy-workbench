@@ -4,14 +4,14 @@
 
     home_network.py FOLDER SERIAL
 
-FOLDER has the two packages of life.py. With the permission a device in the same network gets the page of this app. Without it the
-pages say what is missing, nobody gets an answer, and the VPN connects and carries a page all the same.
+FOLDER has the two packages of life.py. With the permission the app reaches a device in the same network. Without it Android keeps it
+away, the pages for the home network say what is missing, and the VPN connects and carries a page all the same.
 """
 import asyncio
 from contextlib import AsyncExitStack
-import http.client
 from pathlib import Path
 import re
+import socket
 import sys
 import time
 
@@ -22,7 +22,6 @@ from life import Phone
 from remote import BACK, DOWN, OK, RIGHT, Device, require, shown
 
 PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
-PORT = 5599
 
 
 def granted(device):
@@ -31,8 +30,8 @@ def granted(device):
     return "true" in rows
 
 
-def share(device, first):
-    """To the page of "Share over Wi-Fi". Returns its address."""
+def warned(device, first):
+    """Whether the page that hands over the app says that the home network is closed."""
     device.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
     time.sleep(4)
     if device.focus() is None:
@@ -47,31 +46,27 @@ def share(device, first):
     device.wait("Share the app")
     device.key(OK)
     device.reach(DOWN, "GitHub does not open?")
-    device.key(OK, pause=2)
-    closed = shown("Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.")
-    warned = device.visible(closed)
-    device.reach(DOWN, "Share over Wi-Fi")
-    device.key(OK, pause=4)
-    found = [match for node in device.nodes() if (match := re.search(r"(10\.0\.2\.\d+):(\d+)(/\w+/)", remote.words_of(node)))]
-    require(found, "The page shows no address")
-    return warned, found[0].groups()
+    device.key(OK, pause=3)
+    require(device.visible(shown("Share over Wi-Fi")), "This is another page")
+    found = device.visible(shown("Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it."))
+    device.key(BACK, BACK, BACK)
+    return found
 
 
-def reached(device, road):
-    """Whether the computer, which is the router of the emulator, gets the page."""
-    host, port, path = road
-    device.shell("su", "0", "iptables", "-w", "3", "-t", "nat", "-I", "PREROUTING", "-p", "tcp", "--dport", port, "-j", "DNAT",
-                 "--to-destination", f"{host}:{port}", check=False)
-    device.adb("emu", "redir", "add", f"tcp:{PORT}:{port}")
-    try:
-        link = http.client.HTTPConnection("127.0.0.1", PORT, timeout=12)
-        link.request("GET", path, headers={"Host": f"{host}:{port}"})
-        return link.getresponse().status == 200
-    except (OSError, http.client.HTTPException) as error:
-        print("No answer:", type(error).__name__, flush=True)
-        return False
-    finally:
-        device.adb("emu", "redir", "del", f"tcp:{PORT}", check=False)
+def reaches(device, uid):
+    """Whether Android lets a process of the app connect to the computer, which stands in the same network as the emulator."""
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        server.settimeout(12)
+        port = server.getsockname()[1]
+        said = device.shell(f"su {uid} sh -c 'echo hello | nc -w 6 10.0.2.2 {port}' 2>&1", check=False)
+        try:
+            peer, _ = server.accept()
+            peer.settimeout(5)
+            with peer:
+                return peer.recv(5) == b"hello"
+        except OSError as error:
+            print(f"No connection: {type(error).__name__} {said[:120]}", flush=True)
+            return False
 
 
 async def main(folder, serial):
@@ -81,18 +76,16 @@ async def main(folder, serial):
     async with AsyncExitStack() as cleanup:
         await phone.install(folder, cleanup)
         require(granted(device), "The app does not have the permission from the start")
-        warned, road = share(device, True)
-        require(not warned, "The page complains although the network is open")
-        require(reached(device, road), "A device in the same network does not get the page")
-        print("With the permission a device in the same network gets the page", flush=True)
-        device.key(BACK, BACK, BACK)
+        uid = await phone.package_uid(APP)
+        require(not warned(device, True), "The page complains although the network is open")
+        require(reaches(device, uid), "The app does not reach a device in the same network")
+        print("With the permission the app reaches a device in the same network", flush=True)
 
         device.shell("pm", "revoke", APP, PERMISSION)
         require(not granted(device), "The permission cannot be taken away")
-        warned, road = share(device, False)
-        require(warned, "The page does not say what is missing")
-        require(not reached(device, road), "Android lets the network through without the permission, so the page says something wrong")
-        print("Without it the page says what is missing, and nobody gets an answer", flush=True)
+        require(warned(device, False), "The page does not say what is missing")
+        require(not reaches(device, uid), "Android lets the app through without the permission, so the page says something wrong")
+        print("Without it Android keeps the app away from that device, and the page says what is missing", flush=True)
         device.shell("am", "force-stop", APP)
         async with AsyncExitStack() as lab:
             await phone.lab(lab)

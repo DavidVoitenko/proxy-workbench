@@ -20,10 +20,12 @@ import java.net.Socket;
 /** An independent UID. Only the VPN core's outgoing connection is redirected to this listener. */
 public final class LifeProbe extends Instrumentation {
     private String launch;
+    private boolean away; // the echo is on the computer, because this Android lets nobody redirect a connection
 
     @Override public void onCreate(Bundle args) {
         super.onCreate(args);
         launch = args == null ? null : args.getString("launch");
+        away = args != null && "computer".equals(args.getString("echo"));
         start();
     }
 
@@ -76,7 +78,17 @@ public final class LifeProbe extends Instrumentation {
         NetworkCapabilities caps = vpn == null ? null : cm.getNetworkCapabilities(vpn);
         Bundle result = new Bundle();
         result.putString("probe", caps == null ? "offline" : "no VPN");
-        if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+        if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && away) {
+            try (Socket client = new Socket()) {
+                client.connect(new InetSocketAddress("192.0.2.17", 21387), 5000);
+                client.setSoTimeout(5000);
+                long challenge = SystemClock.elapsedRealtimeNanos();
+                new DataOutputStream(client.getOutputStream()).writeLong(challenge);
+                result.putString("probe", new DataInputStream(client.getInputStream()).readLong() == ~challenge ? "echo" : "another answer");
+            } catch (IOException | RuntimeException failure) {
+                result.putString("probe", failure.getClass().getSimpleName());
+            }
+        } else if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
             try (ServerSocket server = new ServerSocket(); Socket client = new Socket()) {
                 server.setReuseAddress(true);
                 server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 21387));

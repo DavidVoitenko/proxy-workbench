@@ -165,7 +165,9 @@ def get(taker, road, name, target):
     host, port, path = road
     raw = target + ".raw"
     # The computer leads this port to the first emulator. The page only answers under its own address.
-    taker.shell(f"printf 'GET {path}{name} HTTP/1.1\\r\\nHost: {host}:{port}\\r\\n\\r\\n' | timeout 150 nc 10.0.2.2 5599 > {raw}")
+    done = taker.shell(f"(printf 'GET {path}{name} HTTP/1.1\\r\\nHost: {host}:{port}\\r\\n\\r\\n'; sleep 40) | timeout 90 nc 10.0.2.2 5599 > {raw}; "
+                       f"echo $? $(stat -c %s {raw})", check=False)
+    print(f"{name or 'The page'} came, nc ends with {done}", flush=True)
     head = taker.adb("shell", f"head -c 700 {raw} | od -An -v -tx1")
     bytes_ = bytes.fromhex("".join(head.split()))
     end = bytes_.find(b"\r\n\r\n") + 4
@@ -217,11 +219,12 @@ def main():
     try:
         for name in ("app", "runner"):
             giver.adb("install", "-t", str(options.folder / f"{name}.apk"))
+        # An emulator has two network cards, and the computer reaches only the first one. So the one for Wi-Fi goes.
+        giver.shell("svc", "wifi", "disable")
         digest = fetch(giver, files)
         road = page(giver)
-        host, port, _ = road
-        giver.shell("su", "0", "iptables", "-w", "3", "-t", "nat", "-I", "PREROUTING", "-p", "tcp", "--dport", port, "-j", "DNAT",
-                    "--to-destination", f"{host}:{port}", check=False)      # the page can be on the second network card of the emulator
+        port = road[1]
+        print("The page stands at", road[0], flush=True)
         giver.adb("emu", "redir", "add", f"tcp:5599:{port}")
         take(taker, road, digest)
         giver.key(BACK)
