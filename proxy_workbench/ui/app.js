@@ -11699,16 +11699,16 @@ const messages = {
     'workspace.unblock.own.check': "Check and connect",
     'workspace.unblock.own.else': "What else fits",
     'workspace.unblock.own.elseText': "VLESS, Trojan and Shadowsocks links, and subscription links. Paste them into the same field.",
-    'workspace.unblock.wgConf.link': "I have a .conf file",
-    'workspace.unblock.wgConf.title': "WireGuard file (.conf)",
-    'workspace.unblock.wgConf.hint': "Choose a WireGuard or AmneziaWG .conf file or drop it here. The owner of this server will see which sites you open. Keys stay hidden and are not written to the log.",
-    'workspace.unblock.wgConf.drop': "Drop a .conf file here or choose one on this computer",
-    'workspace.unblock.wgConf.choose': "Choose .conf file",
+    'workspace.unblock.wgConf.link': "I have a .conf or .ovpn file",
+    'workspace.unblock.wgConf.title': "VPN file: WireGuard (.conf) or OpenVPN (.ovpn)",
+    'workspace.unblock.wgConf.hint': "Choose a WireGuard, AmneziaWG (.conf) or OpenVPN (.ovpn) file or drop it here. The owner of this server will see which sites you open. Keys stay hidden and are not written to the log.",
+    'workspace.unblock.wgConf.drop': "Drop a .conf or .ovpn file here or choose one on this computer",
+    'workspace.unblock.wgConf.choose': "Choose a VPN file",
     'workspace.unblock.wgConf.otherFile': "Choose another file",
     'workspace.unblock.wgConf.countryUnknown': "Not detected offline",
     'workspace.unblock.wgConf.alreadyAdded': "This server is already in your list.",
     'workspace.unblock.wgConf.serverCount': "Servers in file: {count}",
-    'workspace.unblock.wgConf.err.ext': "Choose a file whose name ends in .conf.",
+    'workspace.unblock.wgConf.err.ext': "Choose a file whose name ends in .conf or .ovpn.",
     'workspace.unblock.wgConf.err.empty': "The selected file is empty.",
     'workspace.unblock.wgConf.err.large': "The file is too large for a WireGuard configuration (limit 256 KB).",
     'workspace.unblock.wgConf.err.manyFiles': "Choose or drop only one .conf file at a time.",
@@ -11721,6 +11721,60 @@ const messages = {
     'workspace.unblock.wgConf.err.address': "The Address or AllowedIPs field contains an invalid address.",
     'workspace.unblock.wgConf.err.endpoint': "The Endpoint field in [Peer] is missing or has an invalid server address or port.",
     'workspace.unblock.wgConf.err.settings': "Some WireGuard settings in this file could not be read. Check DNS, MTU and extra parameters.",
+    'workspace.unblock.ovpn.ask': "This VPN asks for a name and a password. They come from whoever gave you the file, such as work, a university or a VPN service. The app keeps them together with the server.",
+    'workspace.unblock.ovpn.askKey': "The key in this file is locked. Enter its password once: the app keeps the opened key with the server.",
+    'workspace.unblock.ovpn.user': "Name for this VPN",
+    'workspace.unblock.ovpn.password': "Password for this VPN",
+    'workspace.unblock.ovpn.keyPassword': "Password of the key in the file",
+    'workspace.unblock.ovpn.note.name_not_checked': "The app checks who signed the certificate of the server, but not the name in it.",
+    'workspace.unblock.ovpn.note.old_cipher': "The file names an outdated cipher. The app offers the server modern ones instead.",
+    'workspace.unblock.ovpn.note.many_servers': "There are many addresses in this file. The app took the first 32.",
+    'workspace.unblock.ovpn.note.inside': "This file may lead only into a closed network, for example of work. Then ordinary sites do not open through it, and the app will say that the server does not answer.",
+    'workspace.unblock.ovpn.err.one': "Choose one .ovpn file at a time. Its .crt and .key files may be chosen together with it.",
+    'workspace.unblock.ovpn.err.large': "These files are too large for a VPN (limit 256 KB together).",
+    'workspace.unblock.ovpn.err.script': "This file wants to start programs on your computer. The app never does that, so it did not take the file. Ask for a file without “up”, “down” and “plugin” lines.",
+    'workspace.unblock.ovpn.err.tap': "This file is for a whole virtual network (tap). The app carries internet traffic only (tun). Ask for a file with “dev tun”.",
+    'workspace.unblock.ovpn.err.staticKey': "This file uses one shared key without certificates. New versions of OpenVPN do not accept that either, because old traffic can be read if the key leaks. Ask for a file with certificates.",
+    'workspace.unblock.ovpn.err.serverFile': "This is the file of a server, not of a client. Ask its owner for a client file.",
+    'workspace.unblock.ovpn.err.keyElsewhere': "The key for this VPN lies on a card, a token or in the system, and the app cannot take it from there. Use the OpenVPN app for this file.",
+    'workspace.unblock.ovpn.err.throughProxy': "This file goes to the server through another proxy. The app does not do that for OpenVPN. Ask for a file without “http-proxy” and “socks-proxy”.",
+    'workspace.unblock.ovpn.err.code': "This VPN asks for a one-time code at every sign-in. The app cannot ask for it yet. Use the OpenVPN app for this file.",
+    'workspace.unblock.ovpn.err.setting': "The app cannot do what the line “{name}” in this file asks for, and without it the server would not understand us. Ask for a file without this line.",
+    'workspace.unblock.ovpn.err.settings': "There are lines in this file that the app does not know. Ask for an ordinary file for OpenVPN Connect.",
+    'workspace.unblock.ovpn.err.files': "Parts of this VPN lie in other files (.crt, .key, .pem). Choose all of them at once together with the .ovpn file.",
+    'workspace.unblock.ovpn.err.certificate': "A certificate in this file is damaged. Ask for the file once more.",
+    'workspace.unblock.ovpn.err.expired': "The certificate in this file was valid until {date}. Ask for a new file.",
+    'workspace.unblock.ovpn.err.key': "The key in this file is damaged or belongs to another certificate. Ask for the file once more.",
+    'workspace.unblock.ovpn.err.keyPassword': "This password does not open the key in the file. Check it and try again.",
+    'workspace.unblock.ovpn.err.login': "Enter both the name and the password for this VPN.",
+    'workspace.unblock.ovpn.err.noServer': "The address of the server is missing in this file or is wrong.",
+    'workspace.unblock.ovpn.err.notFile': "This does not look like a file of OpenVPN.",
+    'workspace.unblock.ovpn.err.damaged': "This file is cut off or damaged. Ask for it once more.",
+    'workspace.unblock.ovpn.err.tlsKey': "The shared key in this file (tls-auth or tls-crypt) is damaged. Ask for the file once more.",
+    'workspace.unblock.ovpn.err.cipher': "This server wants a cipher that the app does not have. Ask its owner to allow AES-256-GCM.",
+    'workspace.unblock.openLink.title': "Add a server from a link?",
+    'workspace.unblock.openLink.hint': "You opened a link with a server. Nothing is added until you choose. The owner of the server will see which sites you open, so take links only from people you trust.",
+    'workspace.unblock.openLink.connect': "Add and connect",
+    'workspace.unblock.openLink.no': "Do not add",
+    'workspace.unblock.openLink.gone': "There is no link here any more. Open it once more in the chat or on the site.",
+    'workspace.unblock.openLink.subscription': "This link leads to a list of servers. Copy it and paste it into the field for your own servers.",
+    'workspace.unblock.openLink.more': "And {count} more.",
+    'workspace.unblock.openLink.unverified': "The traffic is encrypted, but the app cannot check that this is the right server.",
+    'workspace.unblock.openLink.plain': "The way to this server is not encrypted. Your provider and everybody on the way can read which sites you open.",
+    'workspace.unblock.links.title': "Open server links in this app",
+    'workspace.unblock.links.hint': "A server often comes as a link in a chat or on a site. With this switch on, one click opens it here. The app shows the server and asks before it adds anything.",
+    'workspace.unblock.links.switch': "Open links by a click",
+    'workspace.unblock.links.on': "On",
+    'workspace.unblock.links.off': "Off",
+    'workspace.unblock.links.moved': "Off: the app lies in another place now. Turn it on again.",
+    'workspace.unblock.links.portable': "This is a portable copy. It writes nothing into the system, so links open only in the installed app.",
+    'workspace.unblock.links.bundle': "This works in the installed app for macOS.",
+    'workspace.unblock.links.system': "This system does not let the app open links.",
+    'workspace.unblock.links.failed': "The system did not let the app change this. Nothing was changed.",
+    'workspace.unblock.links.other': "These links already open in another app and stay with it: {kinds}.",
+    'workspace.unblock.links.kinds': "Opens here: {kinds}",
+    'workspace.unblock.links.leaves': "The entry is made only for your account of this computer. Turn the switch off and it is gone.",
+    'workspace.unblock.err.ovpnFile': "This is a file of OpenVPN. Save the text as a file with the ending .ovpn and choose it on the page Internet, “I have a .conf or .ovpn file”. There the app asks for the password or says what is wrong.",
     'workspace.unblock.ways.w.own': "Set up my own server",
     'workspace.unblock.ways.w.invite': "Internet from somebody close",
     'workspace.unblock.ways.w.help': "Share my internet",
@@ -24000,16 +24054,16 @@ const messages = {
     'workspace.unblock.own.check': "Проверить и подключить",
     'workspace.unblock.own.else': "Что ещё подойдёт",
     'workspace.unblock.own.elseText': "Ссылки VLESS, Trojan и Shadowsocks, а также ссылки на подписку. Вставьте их в то же поле.",
-    'workspace.unblock.wgConf.link': "Есть файл .conf",
-    'workspace.unblock.wgConf.title': "Файл WireGuard (.conf)",
-    'workspace.unblock.wgConf.hint': "Выберите файл WireGuard или AmneziaWG (.conf) или перетащите его сюда. Владелец этого сервера увидит, какие сайты вы открываете. Ключи скрыты и не попадают в журнал.",
-    'workspace.unblock.wgConf.drop': "Перетащите файл .conf сюда или выберите его на компьютере",
-    'workspace.unblock.wgConf.choose': "Выбрать файл .conf",
+    'workspace.unblock.wgConf.link': "Есть файл .conf или .ovpn",
+    'workspace.unblock.wgConf.title': "Файл VPN: WireGuard (.conf) или OpenVPN (.ovpn)",
+    'workspace.unblock.wgConf.hint': "Выберите файл WireGuard, AmneziaWG (.conf) или OpenVPN (.ovpn) либо перетащите его сюда. Владелец этого сервера увидит, какие сайты вы открываете. Ключи скрыты и не попадают в журнал.",
+    'workspace.unblock.wgConf.drop': "Перетащите файл .conf или .ovpn сюда или выберите его на компьютере",
+    'workspace.unblock.wgConf.choose': "Выбрать файл VPN",
     'workspace.unblock.wgConf.otherFile': "Выбрать другой файл",
     'workspace.unblock.wgConf.countryUnknown': "Не определена без сети",
     'workspace.unblock.wgConf.alreadyAdded': "Этот сервер уже есть в списке.",
     'workspace.unblock.wgConf.serverCount': "Серверов в файле: {count}",
-    'workspace.unblock.wgConf.err.ext': "Выберите файл с расширением .conf.",
+    'workspace.unblock.wgConf.err.ext': "Выберите файл с расширением .conf или .ovpn.",
     'workspace.unblock.wgConf.err.empty': "Выбранный файл пуст.",
     'workspace.unblock.wgConf.err.large': "Файл слишком большой для настроек WireGuard (не больше 256 КБ).",
     'workspace.unblock.wgConf.err.manyFiles': "Выберите или перетащите только один файл .conf.",
@@ -24022,6 +24076,60 @@ const messages = {
     'workspace.unblock.wgConf.err.address': "В поле Address или AllowedIPs указан неверный адрес.",
     'workspace.unblock.wgConf.err.endpoint': "В секции [Peer] нет поля Endpoint или в нём указан неверный адрес сервера или порт.",
     'workspace.unblock.wgConf.err.settings': "Не удалось прочитать часть параметров WireGuard. Проверьте DNS, MTU и дополнительные поля.",
+    'workspace.unblock.ovpn.ask': "Этот VPN просит имя и пароль. Их даёт тот, кто прислал файл: работа, университет или VPN-сервис. Программа хранит их вместе с сервером.",
+    'workspace.unblock.ovpn.askKey': "Ключ в этом файле закрыт паролем. Введите его один раз: программа сохранит открытый ключ вместе с сервером.",
+    'workspace.unblock.ovpn.user': "Имя для этого VPN",
+    'workspace.unblock.ovpn.password': "Пароль для этого VPN",
+    'workspace.unblock.ovpn.keyPassword': "Пароль от ключа в файле",
+    'workspace.unblock.ovpn.note.name_not_checked': "Программа проверяет, кто подписал сертификат сервера, но не имя в нём.",
+    'workspace.unblock.ovpn.note.old_cipher': "В файле указан устаревший шифр. Программа предложит серверу современные.",
+    'workspace.unblock.ovpn.note.many_servers': "В файле очень много адресов. Программа взяла первые 32.",
+    'workspace.unblock.ovpn.note.inside': "Возможно, файл ведёт только в закрытую сеть, например рабочую. Тогда обычные сайты через него не откроются, и программа скажет, что сервер не отвечает.",
+    'workspace.unblock.ovpn.err.one': "Выберите один файл .ovpn. Вместе с ним можно выбрать его файлы .crt и .key.",
+    'workspace.unblock.ovpn.err.large': "Эти файлы слишком большие для VPN (вместе не больше 256 КБ).",
+    'workspace.unblock.ovpn.err.script': "Этот файл хочет запускать программы на вашем компьютере. Программа так не делает и файл не взяла. Попросите файл без строк «up», «down» и «plugin».",
+    'workspace.unblock.ovpn.err.tap': "Этот файл для целой виртуальной сети (tap). Программа умеет только обычный интернет (tun). Попросите файл с «dev tun».",
+    'workspace.unblock.ovpn.err.staticKey': "Этот файл работает на одном общем ключе без сертификатов. Новые версии OpenVPN его тоже не принимают: если ключ утечёт, прочитают и старые соединения. Попросите файл с сертификатами.",
+    'workspace.unblock.ovpn.err.serverFile': "Это файл сервера, а не клиента. Попросите у владельца файл для клиента.",
+    'workspace.unblock.ovpn.err.keyElsewhere': "Ключ для этого VPN лежит на карте, токене или в самой системе, и программа не может его взять. Для этого файла подойдёт приложение OpenVPN.",
+    'workspace.unblock.ovpn.err.throughProxy': "Этот файл идёт к серверу через другой прокси. Для OpenVPN программа так не умеет. Попросите файл без «http-proxy» и «socks-proxy».",
+    'workspace.unblock.ovpn.err.code': "Этот VPN при каждом входе просит одноразовый код. Спрашивать его программа пока не умеет. Для этого файла подойдёт приложение OpenVPN.",
+    'workspace.unblock.ovpn.err.setting': "Программа не умеет то, что просит строка «{name}» в этом файле, а без неё сервер нас не поймёт. Попросите файл без этой строки.",
+    'workspace.unblock.ovpn.err.settings': "В этом файле есть строки, которых программа не знает. Попросите обычный файл для OpenVPN Connect.",
+    'workspace.unblock.ovpn.err.files': "Части этого VPN лежат в других файлах (.crt, .key, .pem). Выберите их все сразу вместе с файлом .ovpn.",
+    'workspace.unblock.ovpn.err.certificate': "Сертификат в этом файле повреждён. Попросите файл ещё раз.",
+    'workspace.unblock.ovpn.err.expired': "Сертификат в этом файле действовал до {date}. Попросите новый файл.",
+    'workspace.unblock.ovpn.err.key': "Ключ в этом файле повреждён или от другого сертификата. Попросите файл ещё раз.",
+    'workspace.unblock.ovpn.err.keyPassword': "Этот пароль не подходит к ключу в файле. Проверьте его и попробуйте ещё раз.",
+    'workspace.unblock.ovpn.err.login': "Введите и имя, и пароль для этого VPN.",
+    'workspace.unblock.ovpn.err.noServer': "В этом файле нет адреса сервера или он неверный.",
+    'workspace.unblock.ovpn.err.notFile': "Это не похоже на файл OpenVPN.",
+    'workspace.unblock.ovpn.err.damaged': "Файл обрезан или повреждён. Попросите его ещё раз.",
+    'workspace.unblock.ovpn.err.tlsKey': "Общий ключ в этом файле (tls-auth или tls-crypt) повреждён. Попросите файл ещё раз.",
+    'workspace.unblock.ovpn.err.cipher': "Этот сервер просит шифр, которого в программе нет. Попросите владельца разрешить AES-256-GCM.",
+    'workspace.unblock.openLink.title': "Добавить сервер из ссылки?",
+    'workspace.unblock.openLink.hint': "Вы открыли ссылку с сервером. Пока вы не выбрали, ничего не добавлено. Владелец сервера увидит, какие сайты вы открываете, поэтому берите ссылки только у тех, кому доверяете.",
+    'workspace.unblock.openLink.connect': "Добавить и подключить",
+    'workspace.unblock.openLink.no': "Не добавлять",
+    'workspace.unblock.openLink.gone': "Ссылки здесь уже нет. Откройте её ещё раз в чате или на сайте.",
+    'workspace.unblock.openLink.subscription': "Эта ссылка ведёт к списку серверов. Скопируйте её и вставьте в поле для своих серверов.",
+    'workspace.unblock.openLink.more': "И ещё {count}.",
+    'workspace.unblock.openLink.unverified': "Трафик шифруется, но проверить, что это именно тот сервер, программа не может.",
+    'workspace.unblock.openLink.plain': "Путь до этого сервера не шифруется. Провайдер и все по дороге увидят, какие сайты вы открываете.",
+    'workspace.unblock.links.title': "Открывать ссылки на серверы в этой программе",
+    'workspace.unblock.links.hint': "Сервер часто присылают ссылкой в чате или публикуют на сайте. С этим переключателем она откроется здесь одним нажатием. Программа покажет сервер и спросит, прежде чем что-то добавить.",
+    'workspace.unblock.links.switch': "Открывать ссылки нажатием",
+    'workspace.unblock.links.on': "Включено",
+    'workspace.unblock.links.off': "Выключено",
+    'workspace.unblock.links.moved': "Выключено: программа теперь лежит в другом месте. Включите ещё раз.",
+    'workspace.unblock.links.portable': "Это переносимая копия. Она ничего не записывает в систему, поэтому ссылки открывает только установленная программа.",
+    'workspace.unblock.links.bundle': "Это работает в установленной программе для macOS.",
+    'workspace.unblock.links.system': "Эта система не даёт программе открывать ссылки.",
+    'workspace.unblock.links.failed': "Система не дала программе это изменить. Всё осталось как было.",
+    'workspace.unblock.links.other': "Эти ссылки уже открываются в другой программе и останутся у неё: {kinds}.",
+    'workspace.unblock.links.kinds': "Откроются здесь: {kinds}",
+    'workspace.unblock.links.leaves': "Запись делается только для вашей учётной записи на этом компьютере. Выключите переключатель, и её не станет.",
+    'workspace.unblock.err.ovpnFile': "Это файл OpenVPN. Сохраните текст в файл с расширением .ovpn и выберите его на странице «Интернет», кнопка «Есть файл .conf или .ovpn». Там программа спросит пароль или скажет, что не так.",
     'workspace.unblock.ways.w.own': "Поднять свой сервер",
     'workspace.unblock.ways.w.invite': "Интернет от близкого",
     'workspace.unblock.ways.w.help': "Поделиться своим интернетом",
@@ -32296,6 +32404,243 @@ function createHomeGateway(kit) {
 // A kit from a USB stick: is it real, fresh and for these systems. `kit` is described in `unblock.js`, where the cards are made.
 function createOpenKit(kit) {
   return {render() {}};
+}
+// A file of OpenVPN, a server link that was clicked, and the switch that makes this app open such links.
+// `kit` is described in `unblock.js`, where the cards are made.
+function createOpenLink(kit) {
+  const {el, label, node, write, notice, report, act, look, work, list, running, place} = kit;
+  const LIMIT = 256 * 1024, MOST = 5;
+  let file = null, turn = 0, link = null, seen = 0, asked = false, links = null;
+  el('ways').querySelector('[data-ob-open="buy"]').after(el('links-open'));
+  el('wg-conf-preview').after(el('ovpn'));
+  el('panel-body').append(el('open-link'), el('links'));
+  const chooser = el('wg-conf-file'), card = el('wg-conf');
+  chooser.accept = '.conf,.ovpn,.crt,.cer,.pem,.key,.ca,.txt';
+  chooser.multiple = true;
+
+  // What is wrong with a file, in words. A code without a sentence here has one of the whole page.
+  const FAULTS = {
+    ovpn_script: 'script', ovpn_tap: 'tap', ovpn_static_key: 'staticKey', ovpn_server_file: 'serverFile', ovpn_key_elsewhere: 'keyElsewhere',
+    ovpn_through_proxy: 'throughProxy', ovpn_code: 'code', ovpn_setting: 'setting', ovpn_files: 'files', ovpn_beside: 'files',
+    ovpn_certificate: 'certificate', ovpn_certificate_expired: 'expired', ovpn_key: 'key', ovpn_key_password: 'keyPassword', ovpn_login: 'login',
+    ovpn_no_remote: 'noServer', ovpn_not_file: 'notFile', ovpn_damaged: 'damaged', ovpn_tls_key: 'tlsKey', unsupported_cipher: 'cipher',
+    invalid_server: 'noServer', invalid_port: 'noServer', file_too_large: 'large', empty_file: 'damaged',
+  };
+  const tell = error => {
+    let name = FAULTS[error?.code];
+    if (!name) return report('wg-conf', error);
+    const detail = String(error.reason || '');
+    if (name === 'setting' && !/^[a-z][a-z0-9-]{1,40}$/.test(detail)) name = 'settings';
+    const day = /^\d{4}-\d\d-\d\d$/.test(detail) ? new Date(detail + 'T12:00').toLocaleDateString(lang) : '—';
+    notice('wg-conf', {key: 'ovpn.err.' + name, tone: 'bad', values: () => ({name: detail, date: day})});
+  };
+
+  function server(item) {
+    const box = node('div', 'ob-wg-server'), facts = node('dl', 'ob-facts');
+    const code = /^[A-Z]{2}$/.test(item.country || '') ? item.country : '';
+    if (item.name && item.name !== item.address) {
+      const head = node('div', 'ob-wg-server-head'), title = node('strong', '', item.name);
+      title.dir = 'auto';
+      head.append(title);
+      box.append(head);
+    }
+    const where = node('span', 'ob-wg-country'), flag = node('span', 'ob-flag'), address = node('span', 'ob-wg-addr', String(item.address || ''));
+    kit.putFlag(flag, code);
+    flag.classList.toggle('ob-globe', !code);
+    where.append(flag, node('span', '', code ? kit.countryName(code) : label('wgConf.countryUnknown')));
+    address.dir = 'ltr';
+    for (const [key, value] of [['home.country', where], ['d.server', address], ['d.kind', node('span', '', String(item.method || ''))]]) {
+      const cell = node('dd');
+      cell.append(value);
+      facts.append(node('dt', '', label(key)), cell);
+    }
+    box.append(facts);
+    if (['unverified', 'plain'].includes(item.way)) box.append(node('p', 'ob-risk', label('openLink.' + item.way)));
+    if (item.duplicate) box.append(node('p', 'hint', label('wgConf.alreadyAdded')));
+    return box;
+  }
+  function servers(items, count) {
+    const rest = count - Math.min(items.length, MOST);
+    return [...items.slice(0, MOST).map(server), ...(rest > 0 ? [node('p', 'hint', label('openLink.more', {count: rest}))] : [])];
+  }
+
+  // ---- A file ----------------------------------------------------------------
+  function drawFile() {
+    el('ovpn').hidden = !file;
+    if (!file) {
+      el('ovpn-servers').replaceChildren();
+      for (const id of ['ovpn-user', 'ovpn-password', 'ovpn-key']) el(id).value = '';
+      return;
+    }
+    el('wg-conf-drop').hidden = true;
+    el('ovpn-servers').replaceChildren(...servers(list(file.servers), list(file.servers).length));
+    const notes = [...list(file.notes).filter(name => ['name_not_checked', 'old_cipher', 'many_servers'].includes(name)), ...(file.inside ? ['inside'] : [])];
+    el('ovpn-notes').hidden = !notes.length;
+    el('ovpn-notes').replaceChildren(...notes.map(name => node('li', '', label('ovpn.note.' + name))));
+    for (const id of ['ovpn-user-box', 'ovpn-password-box']) el(id).hidden = !file.login;
+    el('ovpn-key-box').hidden = !file.key_password;
+    el('ovpn-ask').hidden = !file.login && !file.key_password;
+    write(el('ovpn-ask'), label(file.login ? 'ovpn.ask' : 'ovpn.askKey'));
+    write(el('ovpn-connect'), kit.withSize('connect')());
+  }
+  function forgetFile() {
+    turn += 1;
+    if (file?.confirm) act('openvpn.cancel', {confirm: file.confirm}).catch(() => {});
+    if (file) el('wg-conf-drop').hidden = false;
+    file = null;
+    drawFile();
+  }
+  async function readFiles(chosen) {
+    kit.clearConf();
+    forgetFile();
+    notice('wg-conf');
+    const mine = turn, main = chosen.filter(item => /\.ovpn$/i.test(item.name));
+    if (main.length > 1) return notice('wg-conf', {key: 'ovpn.err.one', tone: 'bad'});
+    if (chosen.reduce((sum, item) => sum + item.size, 0) > LIMIT) return notice('wg-conf', {key: 'ovpn.err.large', tone: 'bad'});
+    return work('wg-conf', async () => {
+      try {
+        const files = {};
+        for (const item of chosen) if (item !== main[0]) files[item.name] = await item.text();
+        const reply = await act('openvpn.preview', {text: await main[0].text(), name: main[0].name, files});
+        if (mine !== turn || place() !== 'wg-conf') return void act('openvpn.cancel', {confirm: reply.confirm}).catch(() => {});
+        file = reply;
+        drawFile();
+        if (file.login || file.key_password) el(file.login ? 'ovpn-user' : 'ovpn-key').focus();
+      } catch (error) { tell(error); }
+    });
+  }
+  /** Files with an .ovpn among them come here before the card of WireGuard sees them. */
+  function mine(event, chosen) {
+    if (!chosen.some(item => /\.ovpn$/i.test(item.name || ''))) {
+      if (chosen.length) forgetFile();
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    for (const id of ['wg-conf-drop', 'wg-conf-preview']) el(id).classList.remove('ob-wg-drop-over');
+    chooser.value = '';
+    readFiles(chosen);
+  }
+  card.addEventListener('change', event => { if (event.target === chooser) mine(event, [...chooser.files]); }, true);
+  card.addEventListener('drop', event => mine(event, [...event.dataTransfer?.files || []]), true);
+  card.addEventListener('toggle', () => { if (!card.open) forgetFile(); });
+  el('ovpn').addEventListener('dragover', event => event.preventDefault());
+  function saveFile(connect) {
+    if (!file?.confirm) return;
+    if (file.login && (!el('ovpn-user').value.trim() || !el('ovpn-password').value)) return tell({code: 'ovpn_login'});
+    if (file.key_password && !el('ovpn-key').value) return tell({code: 'ovpn_key_password'});
+    return work('wg-conf', async () => {
+      try {
+        const reply = await act('openvpn.add', {confirm: file.confirm, username: file.login ? el('ovpn-user').value : '',
+          password: file.login ? el('ovpn-password').value : '', key_password: file.key_password ? el('ovpn-key').value : ''});
+        if (reply.again) {
+          file.confirm = reply.confirm;
+          return tell({code: reply.again});
+        }
+        file = null;
+        el('wg-conf-drop').hidden = false;
+        drawFile();
+        await added('wg-conf', reply, connect);
+      } catch (error) {
+        if (['confirm_expired', 'confirm_required'].includes(error?.code)) forgetFile();
+        tell(error);
+      }
+    });
+  }
+  el('ovpn').addEventListener('submit', event => { event.preventDefault(); saveFile(true); });
+  el('ovpn-add').addEventListener('click', () => saveFile(false));
+  el('ovpn-other').addEventListener('click', () => { forgetFile(); notice('wg-conf'); chooser.click(); });
+
+  /** What is said after a server was added, and the connection when it was asked for. */
+  async function added(area, reply, connect) {
+    const {options = {}, shield = {}} = kit.state() || {}, ids = list(reply.ids);
+    const shieldOn = Boolean((options.shield && options.shield !== 'one') || (shield.level && shield.level !== 'one'));
+    if (connect && !(shieldOn && running())) return kit.connectAdded(ids, shieldOn);
+    notice(area, {...(reply.added ? {key: 'added', values: {count: reply.added}, tone: 'good'} : {key: 'addedDuplicate'}),
+      buttons: running() ? [] : [[kit.withSize('connect'), () => work(area, () => kit.connectAdded(ids, shieldOn))]]});
+  }
+
+  // ---- A link ----------------------------------------------------------------
+  function drawLink() {
+    el('open-link-box').hidden = !link;
+    el('open-link-servers').replaceChildren(...(link ? servers(list(link.servers), link.count) : []));
+  }
+  const ask = () => work('open-link', async () => {
+    asked = true;
+    link = null;
+    drawLink();
+    try { link = await act('link.preview'); } catch (error) {
+      const known = {link_gone: 'openLink.gone', subscription_link: 'openLink.subscription'}[error?.code];
+      if (!known) return report('open-link', error);
+      notice('open-link', {key: known, buttons: known === 'openLink.subscription' ? [['own.link', kit.openAdd]] : []});
+    }
+    drawLink();
+  });
+  const addLink = connect => work('open-link', async () => {
+    const reply = await act('link.add', {confirm: link?.confirm || ''});
+    link = null;
+    drawLink();
+    await added('open-link', reply, connect);
+  });
+  el('open-link-connect').addEventListener('click', () => addLink(true));
+  el('open-link-add').addEventListener('click', () => addLink(false));
+  el('open-link-no').addEventListener('click', () => {
+    act('link.cancel', {confirm: link?.confirm || ''}).catch(() => {});
+    link = null;
+    drawLink();
+    kit.goTo('', false, true);
+  });
+  el('open-link').addEventListener('toggle', () => {
+    if (el('open-link').open) return;
+    if (link) act('link.cancel', {confirm: link.confirm}).catch(() => {});
+    link = null;
+    asked = false;
+    notice('open-link');
+    drawLink();
+  });
+  /** A page that waits behind another one leaves the link to the page that the person sees. */
+  function lookForLink() {
+    const waiting = kit.tools().links?.waiting, here = place() === 'open-link';
+    if (document.visibilityState !== 'visible' || kit.busy('open-link')) return;
+    if (waiting && waiting.id !== seen && (here || waiting.open)) {
+      seen = waiting.id;
+      if (!here) kit.goTo('open-link', false);
+      ask();
+    } else if (here && !waiting && !asked && !link && kit.state()) ask();
+  }
+
+  // ---- The switch ------------------------------------------------------------
+  function drawLinks() {
+    const on = links?.on === true, others = list(links?.other);
+    el('links-switch').disabled = !links?.supported || kit.busy('links');
+    el('links-switch').setAttribute('aria-checked', String(on));
+    const reason = {portable: 'portable', bundle: 'bundle'}[links?.reason] || 'system';
+    write(el('links-state'), !links ? '' : label('links.' + (!links.supported ? reason : on ? 'on' : links.stale ? 'moved' : 'off')));
+    el('links-other').hidden = !others.length || !links?.supported;
+    write(el('links-other'), others.length ? label('links.other', {kinds: others.join(', ')}) : '');
+    const kinds = list(links?.schemes).filter(name => !others.includes(name));
+    el('links-kinds').hidden = !kinds.length;
+    write(el('links-kinds'), kinds.length ? label('links.kinds', {kinds: kinds.map(name => name + '://').join(' ')}) : '');
+  }
+  el('links').addEventListener('toggle', () => {
+    if (!el('links').open) return notice('links');
+    look('links', async () => { links = await act('links.status'); drawLinks(); });
+  });
+  el('links-switch').addEventListener('click', () => work('links', async () => {
+    try { links = await act('links.turn', {on: links?.on !== true}); } catch (error) {
+      if (error?.code !== 'links_not_changed') throw error;
+      notice('links', {key: 'links.failed', tone: 'bad'});
+    }
+  }).then(drawLinks));
+
+  return {
+    render() {
+      if (file) el('wg-conf-drop').hidden = true;         // The card of WireGuard shows it again with every state.
+      lookForLink();
+      if (place() === 'links') drawLinks();
+    },
+    language() { drawFile(); drawLink(); drawLinks(); },
+  };
 }
 // Pause, the server from before and the icon next to the clock. `kit` is described in `unblock.js`, where the cards are made.
 function createDeskControls(kit) {

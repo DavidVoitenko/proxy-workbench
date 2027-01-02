@@ -173,6 +173,9 @@
       'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series conf_extension_required ' +
       'wg_not_conf wg_missing_interface wg_missing_peer wg_missing_endpoint wg_invalid_preshared_key ' +
       'invalid_kit file_mismatch unexpected_file invalid_list_signature invalid_pack invalid_pack_signature invalid_pack_size incomplete_pack unexpected_container',
+    ovpnFile: 'ovpn_beside ovpn_certificate ovpn_certificate_expired ovpn_code ovpn_damaged ovpn_files ovpn_key ovpn_key_elsewhere ' +
+      'ovpn_key_password ovpn_login ovpn_no_remote ovpn_not_file ovpn_script ovpn_server_file ovpn_setting ovpn_static_key ovpn_tap ' +
+      'ovpn_through_proxy ovpn_tls_key',
     noFile: 'no_file', nothingToShare: 'nothing_to_share', bigCodes: 'too_large_for_qr qr_too_long keys_too_large bundle_too_large file_too_large',
     nothingToReport: 'nothing_to_report',
     noResolver: 'no_working_resolver no_answers resolver_failed resolver_no_answer dns_method_unavailable not_applied',
@@ -215,7 +218,7 @@
   const theirs = new Set(('badKey tooMany insecure noKeys diskFull busy expired wrongStep consent terms carrierNat sudo python serverSystem serverCpu ' +
     'badAddress sameServer badAnswer notTask taskExpired notSame wrongPassword needPassword proxyLoginNeeded proxyLoginWrong proxyPaidOut proxyAddress vpnOn ' +
     'offline badSite noSite systemBusy disabled admin hours limits cancelled entryNeeded noReserve modemLogin cloudToken cloudLimit nothingToShare ' +
-    'nothingToReport wifiNone siteRefusesAll noFile badFile program otherVpn dnsOn chainMissing').split(' ').map(name => 'err.' + name));
+    'nothingToReport wifiNone siteRefusesAll noFile badFile ovpnFile program otherVpn dnsOn chainMissing').split(' ').map(name => 'err.' + name));
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
   for (const name of 'ext empty large manyFiles notConf noInterface noPeer privateKey publicKey presharedKey address endpoint settings'.split(' ')) theirs.add('wgConf.err.' + name);
   // These have a better message elsewhere on the page.
@@ -9223,8 +9226,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     openAdd, connect, siteName, siteNames, quoted, countryName, routeName, day, moment, size, span, speed, list, opened,
     part: name => document.querySelector(`[data-ob-part="${name}"]`), slot: name => el('slot-' + name),
     state: () => view, session, options, nodes, tools, jobs, running, auto, busy: area => working.has(area)};
+  Object.assign(kit, {putFlag, withSize, place: () => sheet, connectAdded: connectAddedWg, clearConf: () => clearWgConf(true)});
   cards.push(...[createStayAllowed, createSiteDoctor, createHealthPage, createPurposePage, createHomeGateway, createOpenKit,
-    createDeskControls].map(create => create(kit)));
+    createOpenLink, createDeskControls].map(create => create(kit)));
   // The results page leads here with the proxies that the application has found.
   window.openFoundProxies = () => openSection('proxies');
   countries();

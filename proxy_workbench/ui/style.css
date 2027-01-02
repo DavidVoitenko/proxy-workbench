@@ -27019,6 +27019,10 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
 /* What the VPN is for, and a test call */
 /* A TV or a console goes online through this computer */
 /* A kit from a USB stick: is it real, fresh and for these systems */
+/* A file of OpenVPN, a link that was clicked and the switch for such links. The cards of servers are those of WireGuard. */
+#page-unblock .ob-link-servers { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+#page-unblock #ob-ovpn-notes { margin: 0; }
+#page-unblock #ob-ovpn label > input { width: 100%; }
 /* Pause, the server from before and the icon next to the clock */
 
 /* ==========================================================================

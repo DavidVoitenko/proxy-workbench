@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..nodes import model, openvpn, store
+from ..nodes import model, openvpn, profile, store
 from ..nodes.model import UnblockError
 from . import countries as service_countries, wireguard_conf
 from .jobs import Reported, action
@@ -38,7 +38,7 @@ def described(service, nodes, label=''):
     known = {node.key for node in service.store.nodes(enabled=None)}
     return [dict(name=node.name, server=node.server, port=node.port, address=wireguard_conf._display_address(node),
                  country=wireguard_conf._country_of(service, node, label, db), method=node.public()['method'],
-                 duplicate=node.key in known) for node in nodes]
+                 way=profile.transport_quality(node), duplicate=node.key in known) for node in nodes]
 
 
 def _checked(files):
