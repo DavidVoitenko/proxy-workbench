@@ -138,6 +138,46 @@ class HomeGatewayPage(unittest.TestCase):
         self.until("document.querySelector('#ob-homegw-issues').textContent.includes('has stopped answering')")
         self.assertIn('back to automatic', self.text('homegw-after'))
 
+    def test_the_page_goes_on_looking_while_only_sites_are_passed_on(self):
+        """Nothing else is connected then, and the line "Waiting for the device" stayed for ever."""
+        self.status = dict(RUNS, mode='web')
+        self.stub.state['session'].update(running=False, phase='stopped')
+        self.open(self.status)
+        self.stub.state['session'].update(running=False, phase='stopped')
+        self.until("document.querySelector('#ob-homegw-state').textContent.includes('Waiting')")
+        self.page.wait_for_timeout(3000)
+        self.status['devices'] = [dict(TV, seen=3)]
+        self.live()
+        self.until("document.querySelector('#ob-homegw-state').textContent.includes('3 s ago')")
+
+    def test_what_goes_past_the_vpn_is_told(self):
+        self.open(dict(RUNS, devices=[dict(TV, past=True)]))
+        self.assertIn('everything goes past the VPN', self.text('homegw-state'))
+        self.assertIsNone(self.text('homegw-ipv6-now'))
+        self.status['ipv6'] = True
+        self.live()
+        self.until("!document.querySelector('#ob-homegw-ipv6-now').hidden")
+        self.assertIn('IPv6', self.text('homegw-ipv6-now'))
+        self.job('home_gateway.stop', dict(stopped=True, passing=True), on=False, open=False, reason='', devices=[])
+        self.press('stop')
+        self.settled('home_gateway.stop')
+        self.assertIn('goes past the VPN now', self.text('homegw-after'))
+
+    def test_a_service_that_does_not_answer_is_not_asked_without_a_pause(self):
+        for action, opens in (('home_gateway.status', lambda: self.page.locator('#ob-tv-gateway').click()), ('nearby.status', None)):
+            with self.subTest(action):
+                self.stub.replies[action] = lambda body: dict(ok=False, code='request_failed')
+                self.stub.calls.clear()
+                truth.TruthPage.show(self, 'silent', session=dict(device=opens is None, since=7))
+                if opens:
+                    self.page.evaluate("document.querySelector('[data-ob-open=\"phone\"]').click()")
+                    self.page.locator('#ob-phone-os-tv').click()
+                    opens()
+                self.sent(action)
+                self.page.wait_for_timeout(2500)
+                self.assertLessEqual(self.stub.actions().count(action), 2)
+                del self.stub.replies[action]
+
     def test_a_system_that_cannot_says_where_to_go(self):
         self.open(dict(IDLE, everything=False, web=False))
         self.assertIn('separate home gateway', self.text('homegw-linux'))

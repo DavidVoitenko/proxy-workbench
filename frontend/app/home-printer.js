@@ -9,8 +9,8 @@ function createHomePrinter(kit) {
     looking = true;
     try {
       away = (await act('nearby.status')).printer === true;
-      asked = mark;
     } catch { away = false; } finally { looking = false; }
+    asked = mark;                               // Also after an error. The next connection asks again, and nobody in between.
     render();
   }
   function render() {

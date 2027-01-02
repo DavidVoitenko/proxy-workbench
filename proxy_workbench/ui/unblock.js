@@ -4371,7 +4371,7 @@
     }
   }
   const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.auto?.running || turns.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
-    ['desync', 'telegram', 'tor', 'sharing', 'homeexit', 'wifi', 'family', 'homepc'].some(name => tools()[name]?.running) || Boolean(tools().homeexit?.waiting);
+    ['desync', 'telegram', 'tor', 'sharing', 'homeexit', 'wifi', 'family', 'homepc', 'home_gateway'].some(name => tools()[name]?.running) || Boolean(tools().homeexit?.waiting);
 
   async function read() {
     for (;;) {

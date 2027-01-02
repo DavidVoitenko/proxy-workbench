@@ -10,10 +10,10 @@
 function createHomeGateway(kit) {
   const {el, label, node, write, act, task, work, tools, list} = kit, printer = createHomePrinter(kit);
   const modes = [...document.querySelectorAll('[name="ob-homegw-mode"]')], picked = new Set();
-  const WAITS = ['vpn_needed', 'protected', 'home_closed', 'stranger_server', 'other_network', 'forwarding_on'];
+  const WAITS = ['vpn_needed', 'protected', 'only_programs', 'home_closed', 'stranger_server', 'other_network', 'forwarding_on'], AGAIN = 5000;
   // Whoever comes back later sees at once that a device is connected, without looking for the way that was chosen then.
   kit.slot('home-gateway').append(el('homegw-now'));
-  let now = null, found = [], issues = [], searched = false, chosen = false, after = false, drawn = '', asked = false;
+  let now = null, found = [], issues = [], searched = false, chosen = false, after = '', drawn = '', asked = false, next = 0;
 
   const mode = () => modes.find(item => item.checked)?.value || 'everything';
   const busy = () => kit.busy('homegw');
@@ -23,7 +23,11 @@ function createHomeGateway(kit) {
   /** The first look at an open card also brings back what was chosen the last time. */
   async function look() {
     asked = true;
-    try { now = await act('home_gateway.status'); } catch { asked = false; }
+    try { now = await act('home_gateway.status'); } catch {
+      asked = false;
+      next = Date.now() + AGAIN;
+      setTimeout(render, AGAIN);
+    }
     if (now && !chosen) {
       chosen = true;
       const last = now.saved || {}, possible = now.everything ? 'everything' : 'web';
@@ -50,7 +54,7 @@ function createHomeGateway(kit) {
       const typed = el('homegw-address').value.trim(), devices = [...picked, ...(typed ? [typed] : [])];
       if (!devices.length) return kit.notice('homegw', {key: 'homegw.nothing'});
       issues = [];
-      after = false;
+      after = '';
       const reply = await task('home_gateway.start', {devices, mode: mode(), ipv6_off: el('homegw-ipv6').checked,
         accept_strangers: el('homegw-agree').checked, ...(mode() === 'web' && el('homegw-server').value && {server: el('homegw-server').value})});
       issues = list(reply.issues);
@@ -64,8 +68,8 @@ function createHomeGateway(kit) {
   }
   function stop() {
     return work('homegw', async () => {
-      await task('home_gateway.stop');
-      after = true;
+      const reply = await task('home_gateway.stop');
+      after = reply?.passing ? 'homegw.afterPassing' : 'homegw.after';
       await look();
     });
   }
@@ -102,8 +106,8 @@ function createHomeGateway(kit) {
     select.replaceChildren(...rows.map(row => new Option(row.name, row.id)));
     if (rows.some(row => row.id === before)) select.value = before;
   }
-  function ago(seconds) {
-    if (seconds == null) return label('homegw.notYet');
+  function ago({seen: seconds, past}) {
+    if (seconds == null) return label(past ? 'homegw.past' : 'homegw.notYet');
     const [unit, count] = seconds < 60 ? ['seconds', seconds] : seconds < 3600 ? ['minutes', Math.floor(seconds / 60)] : ['hours', Math.floor(seconds / 3600)];
     return label('homegw.seen.' + unit, {count});
   }
@@ -111,7 +115,7 @@ function createHomeGateway(kit) {
   function stateOf(rows) {
     const waits = now.reason || (now.open ? '' : 'vpn_needed');
     if (waits) return label('homegw.wait.' + (WAITS.includes(waits) ? waits : 'failed'));
-    return rows.length < 2 ? ago(rows[0]?.seen) : rows.map(row => kit.quoted(row.address) + ': ' + ago(row.seen)).join('\n');
+    return rows.length < 2 ? ago(rows[0] || {}) : rows.map(row => kit.quoted(row.address) + ': ' + ago(row)).join('\n');
   }
   function render() {
     printer.render();
@@ -128,13 +132,14 @@ function createHomeGateway(kit) {
       if (!now?.on) asked = false;
       return;
     }
-    if (!asked && !live) look();
+    if (!asked && !live && Date.now() >= next) look();
     if (!now) return;
     const on = now.on === true, able = now.everything || now.web, rows = list(now.devices), codes = issues.map(row => row.code);
     el('homegw-form').hidden = on || !able;
     el('homegw-on').hidden = !on;
     el('homegw-linux').hidden = able;
     el('homegw-after').hidden = on || !(after || now.reason);
+    write(el('homegw-after'), label(after || 'homegw.after'));
     for (const item of modes) item.closest('label').hidden = !now[item.value];
     el('homegw-server-box').hidden = mode() !== 'web' || !list(now.servers).length;
     drawServers();
@@ -158,6 +163,7 @@ function createHomeGateway(kit) {
       // Only here the devices knock at a program, and the firewall of this computer may ask about it.
       el('homegw-firewall').hidden = now.mode !== 'web' || rows.some(row => row.seen != null);
       el('homegw-state').classList.toggle('ob-homegw-waits', !now.open || Boolean(now.reason));
+      el('homegw-ipv6-now').hidden = now.ipv6 !== true;
       write(el('homegw-n-address'), rows.map(row => row.address).join('\n'));
       for (const name of ['mask', 'gateway', 'dns']) write(el('homegw-n-' + name), first[name] || '');
     }
@@ -178,10 +184,10 @@ function createHomeGateway(kit) {
   el('homegw-add').addEventListener('click', () => kit.openAdd());
   el('homegw-vpn').addEventListener('click', () => kit.goTo('', true, false, 'device-switch'));
   for (const item of modes) item.addEventListener('change', () => { issues = []; render(); });
-  el('tv-gateway').addEventListener('click', () => { after = false; setTimeout(look); });
+  el('tv-gateway').addEventListener('click', () => { after = ''; setTimeout(look); });
   language();
   return {render, language, leave() {
-    after = false;
+    after = '';
     issues = [];
   }};
 }

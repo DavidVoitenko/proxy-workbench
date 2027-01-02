@@ -36,6 +36,7 @@
         </div>
         <div class="ob-homegw-part" id="ob-homegw-on" hidden>
           <p class="ob-homegw-state" id="ob-homegw-state" role="status"></p>
+          <div class="ob-risk" id="ob-homegw-ipv6-now" role="alert" hidden><p data-i18n="workspace.unblock.homegw.ipv6Now">Your network now has IPv6, and the device can go past the VPN that way. Turn IPv6 off in the router or on the device itself.</p></div>
           <p data-i18n="workspace.unblock.homegw.enter">On the device open the network settings, choose to set the IP address by hand, and enter:</p>
           <dl class="ob-digits" id="ob-homegw-numbers">
             <div><dt data-i18n="workspace.unblock.homegw.numAddress">IP address</dt><dd id="ob-homegw-n-address" dir="ltr" translate="no"></dd></div>
@@ -47,7 +48,7 @@
           <p class="hint" data-i18n="workspace.unblock.homegw.lasts">While this computer sleeps, is off or has no Proxy Workbench running, the device has no internet.</p>
           <div class="ob-actions"><button type="button" class="button light" id="ob-homegw-stop" data-i18n="workspace.unblock.homegw.stop">Put everything back</button></div>
         </div>
-        <p id="ob-homegw-after" role="status" hidden data-i18n="workspace.unblock.homegw.after">This computer is as before. Now set the IP address and DNS on the device back to automatic, or it stays without internet.</p>
+        <p id="ob-homegw-after" role="status" hidden></p>
         <p id="ob-homegw-linux" hidden data-i18n="workspace.unblock.homegw.linux">On Linux a separate home gateway does this, for one device or the whole home.</p>
         <div id="ob-homegw-message" role="status"></div>
         <a class="ob-link" id="ob-homegw-guide" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.homegw.guide">Step by step for PlayStation, Xbox and TVs</a>

@@ -12691,27 +12691,33 @@ const messages = {
     'workspace.unblock.homegw.lasts': "While this computer sleeps, is off or has no Proxy Workbench running, the device has no internet.",
     'workspace.unblock.homegw.stop': "Put everything back",
     'workspace.unblock.homegw.after': "This computer is as before. Now set the IP address and DNS on the device back to automatic, or it stays without internet.",
+    'workspace.unblock.homegw.afterPassing': "Another program on this computer still shares the internet, so the device goes past the VPN now. Set its IP address and DNS back to automatic.",
     'workspace.unblock.homegw.linux': "On Linux a separate home gateway does this, for one device or the whole home.",
     'workspace.unblock.homegw.guide': "Step by step for PlayStation, Xbox and TVs",
     'workspace.unblock.homegw.notYet': "Ready. Waiting for the device: enter the numbers and start its internet check.",
     'workspace.unblock.homegw.seen.seconds': "Works. Last seen through the VPN {count} s ago.",
     'workspace.unblock.homegw.seen.minutes': "Last seen through the VPN {count} min ago.",
     'workspace.unblock.homegw.seen.hours': "Last seen through the VPN {count} h ago.",
+    'workspace.unblock.homegw.past': "The device is online, but so far everything goes past the VPN: that is how your rules for sites are set.",
+    'workspace.unblock.homegw.ipv6Now': "Your network now has IPv6, and the device can go past the VPN that way. Turn IPv6 off in the router or on the device itself.",
     'workspace.unblock.homegw.wait.vpn_needed': "The VPN is not working now, so the device has no internet. It comes back together with the VPN.",
     'workspace.unblock.homegw.wait.protected': "A stronger protection is on, such as “Always hide my address”. Until it ends the device has no internet.",
     'workspace.unblock.homegw.wait.home_closed': "Local access is closed under “Can I see my home devices?”. Until it is open the device has no internet.",
+    'workspace.unblock.homegw.wait.only_programs': "Only the chosen programs go through the VPN now. As long as that is so, the device has no internet.",
     'workspace.unblock.homegw.wait.stranger_server': "The VPN has moved to public servers, and for them you have not agreed. Put everything back and connect again.",
     'workspace.unblock.homegw.wait.other_network': "This computer is not in that home network now. Until it is back the device has no internet.",
-    'workspace.unblock.homegw.wait.forwarding_on': "Another program on this computer shares the internet. Turn that off, and the device gets its way back.",
+    'workspace.unblock.homegw.wait.forwarding_on': "Another program on this computer shares the internet, and the device can go past the VPN. Turn the sharing off.",
     'workspace.unblock.homegw.wait.failed': "The system has refused the settings. The device has no internet, and nothing has left past the VPN.",
     'workspace.unblock.homegw.issue.no_home_network': "No home network found. Connect this computer to your router.",
     'workspace.unblock.homegw.issue.invalid_device': "There can be no such address in your home network. Look it up in the network settings of the device.",
+    'workspace.unblock.homegw.issue.too_many_devices': "Up to eight devices can be connected at a time. Untick the others.",
     'workspace.unblock.homegw.issue.device_is_router': "This is the address of your router. Enter that of the TV or the console.",
     'workspace.unblock.homegw.issue.foreign_wifi': "This does not look like a home network, so nothing is connected here.",
     'workspace.unblock.homegw.issue.ipv6_enabled': "Your network has IPv6, and that way leads past the VPN. Turn IPv6 off in the router. If only the device can do that, tick the box below.",
     'workspace.unblock.homegw.issue.protected': "“Always hide my address”, double protection, Tor or a chain is on. They are stronger: turn them off first.",
     'workspace.unblock.homegw.issue.vpn_needed': "First turn on the VPN for the whole computer and wait until it is connected.",
     'workspace.unblock.homegw.issue.home_closed': "Local access is closed. Open “Can I see my home devices?” and restore the previous rules.",
+    'workspace.unblock.homegw.issue.only_programs': "Only the chosen programs go through the VPN now, and the device would go past it. Under “Programs” choose “These programs without VPN”.",
     'workspace.unblock.homegw.issue.stranger_server': "The VPN goes through free public servers. They belong to strangers, who see which sites and games the device opens.",
     'workspace.unblock.homegw.issue.use_everything': "The VPN for the whole computer is on, so choose “Everything”.",
     'workspace.unblock.homegw.issue.no_server': "This needs your own server with encryption: VLESS or Trojan with TLS or Reality, or WireGuard.",
@@ -25908,7 +25914,7 @@ const messages = {
     'workspace.unblock.homegw.all': "Всё: игры, голос, видео и сайты",
     'workspace.unblock.homegw.allHint': "Вместе с VPN на весь компьютер и с теми же правилами для сайтов.",
     'workspace.unblock.homegw.web': "Только сайты и видео",
-    'workspace.unblock.homegw.webHint': "Через ваш свой сервер, когда VPN на весь компьютер выключен. Игры по сети и голос не работают.",
+    'workspace.unblock.homegw.webHint': "Через ваш собственный сервер, когда VPN на весь компьютер выключен. Игры по сети и голос не работают.",
     'workspace.unblock.homegw.server': "Свой сервер",
     'workspace.unblock.homegw.who': "Что подключить",
     'workspace.unblock.homegw.find': "Найти устройства дома",
@@ -25931,27 +25937,33 @@ const messages = {
     'workspace.unblock.homegw.lasts': "Пока компьютер спит, выключен или Proxy Workbench закрыт, интернета на устройстве нет.",
     'workspace.unblock.homegw.stop': "Вернуть всё как было",
     'workspace.unblock.homegw.after': "На компьютере всё как раньше. Теперь верните на устройстве IP-адрес и DNS на «Автоматически», иначе оно останется без интернета.",
+    'workspace.unblock.homegw.afterPassing': "Другая программа на этом компьютере ещё раздаёт интернет, поэтому устройство сейчас идёт мимо VPN. Верните на нём IP-адрес и DNS на «Автоматически».",
     'workspace.unblock.homegw.linux': "На Linux это делает отдельный домашний шлюз, для одного устройства или для всего дома.",
     'workspace.unblock.homegw.guide': "По шагам для PlayStation, Xbox и телевизоров",
     'workspace.unblock.homegw.notYet': "Готово. Ждём устройство: впишите числа и запустите на нём проверку интернета.",
     'workspace.unblock.homegw.seen.seconds': "Работает. Последний раз через VPN {count} с назад.",
     'workspace.unblock.homegw.seen.minutes': "Последний раз через VPN {count} мин назад.",
     'workspace.unblock.homegw.seen.hours': "Последний раз через VPN {count} ч назад.",
+    'workspace.unblock.homegw.past': "Устройство в сети, но пока всё идёт мимо VPN: так настроены ваши правила для сайтов.",
+    'workspace.unblock.homegw.ipv6Now': "В вашей сети появился IPv6, и по нему устройство может выйти мимо VPN. Выключите IPv6 в роутере или на самом устройстве.",
     'workspace.unblock.homegw.wait.vpn_needed': "VPN сейчас не работает, поэтому интернета на устройстве нет. Он вернётся вместе с VPN.",
     'workspace.unblock.homegw.wait.protected': "Включена более сильная защита, например «Всегда скрывать мой адрес». Пока она работает, интернета на устройстве нет.",
     'workspace.unblock.homegw.wait.home_closed': "Местный доступ закрыт в разделе «Видно ли устройства дома?». Пока он закрыт, интернета на устройстве нет.",
+    'workspace.unblock.homegw.wait.only_programs': "Сейчас через VPN идут только выбранные программы. Пока это так, интернета на устройстве нет.",
     'workspace.unblock.homegw.wait.stranger_server': "VPN перешёл на общие серверы, а на них вы не соглашались. Верните всё как было и подключите заново.",
     'workspace.unblock.homegw.wait.other_network': "Компьютер сейчас не в той домашней сети. Пока он не вернётся, интернета на устройстве нет.",
-    'workspace.unblock.homegw.wait.forwarding_on': "Другая программа на этом компьютере раздаёт интернет. Выключите раздачу, и устройство снова выйдет в сеть.",
+    'workspace.unblock.homegw.wait.forwarding_on': "Другая программа на этом компьютере раздаёт интернет, и устройство может выйти мимо VPN. Выключите раздачу.",
     'workspace.unblock.homegw.wait.failed': "Система не приняла настройки. Интернета на устройстве нет, мимо VPN ничего не ушло.",
     'workspace.unblock.homegw.issue.no_home_network': "Домашняя сеть не найдена. Подключите компьютер к роутеру.",
     'workspace.unblock.homegw.issue.invalid_device': "Такого адреса в вашей домашней сети быть не может. Посмотрите его в настройках сети устройства.",
+    'workspace.unblock.homegw.issue.too_many_devices': "Одновременно можно подключить до восьми устройств. Снимите лишние отметки.",
     'workspace.unblock.homegw.issue.device_is_router': "Это адрес роутера. Впишите адрес телевизора или приставки.",
     'workspace.unblock.homegw.issue.foreign_wifi': "Эта сеть не похожа на домашнюю, поэтому здесь ничего не подключаем.",
     'workspace.unblock.homegw.issue.ipv6_enabled': "В вашей сети есть IPv6, и этот путь ведёт мимо VPN. Выключите IPv6 в роутере. Если его можно выключить только на устройстве, отметьте это ниже.",
     'workspace.unblock.homegw.issue.protected': "Включено «Всегда скрывать мой адрес», двойная защита, Tor или цепочка. Они важнее: сначала выключите их.",
     'workspace.unblock.homegw.issue.vpn_needed': "Сначала включите VPN на весь компьютер и дождитесь подключения.",
     'workspace.unblock.homegw.issue.home_closed': "Местный доступ закрыт. Откройте «Видно ли устройства дома?» и верните прежние правила.",
+    'workspace.unblock.homegw.issue.only_programs': "Сейчас через VPN идут только выбранные программы, и устройство пошло бы мимо. В разделе «Программы» выберите «Эти программы без VPN».",
     'workspace.unblock.homegw.issue.stranger_server': "VPN идёт через общие бесплатные серверы. Их держат незнакомые люди, и им видно, какие сайты и игры открывает устройство.",
     'workspace.unblock.homegw.issue.use_everything': "VPN на весь компьютер включён, поэтому выберите «Всё».",
     'workspace.unblock.homegw.issue.no_server': "Для этого нужен свой сервер с шифрованием: VLESS или Trojan с TLS или Reality, либо WireGuard.",
@@ -35793,8 +35805,8 @@ function createHomePrinter(kit) {
     looking = true;
     try {
       away = (await act('nearby.status')).printer === true;
-      asked = mark;
     } catch { away = false; } finally { looking = false; }
+    asked = mark;                               // Also after an error. The next connection asks again, and nobody in between.
     render();
   }
   function render() {
@@ -35825,10 +35837,10 @@ function createHomePrinter(kit) {
 function createHomeGateway(kit) {
   const {el, label, node, write, act, task, work, tools, list} = kit, printer = createHomePrinter(kit);
   const modes = [...document.querySelectorAll('[name="ob-homegw-mode"]')], picked = new Set();
-  const WAITS = ['vpn_needed', 'protected', 'home_closed', 'stranger_server', 'other_network', 'forwarding_on'];
+  const WAITS = ['vpn_needed', 'protected', 'only_programs', 'home_closed', 'stranger_server', 'other_network', 'forwarding_on'], AGAIN = 5000;
   // Whoever comes back later sees at once that a device is connected, without looking for the way that was chosen then.
   kit.slot('home-gateway').append(el('homegw-now'));
-  let now = null, found = [], issues = [], searched = false, chosen = false, after = false, drawn = '', asked = false;
+  let now = null, found = [], issues = [], searched = false, chosen = false, after = '', drawn = '', asked = false, next = 0;
 
   const mode = () => modes.find(item => item.checked)?.value || 'everything';
   const busy = () => kit.busy('homegw');
@@ -35838,7 +35850,11 @@ function createHomeGateway(kit) {
   /** The first look at an open card also brings back what was chosen the last time. */
   async function look() {
     asked = true;
-    try { now = await act('home_gateway.status'); } catch { asked = false; }
+    try { now = await act('home_gateway.status'); } catch {
+      asked = false;
+      next = Date.now() + AGAIN;
+      setTimeout(render, AGAIN);
+    }
     if (now && !chosen) {
       chosen = true;
       const last = now.saved || {}, possible = now.everything ? 'everything' : 'web';
@@ -35865,7 +35881,7 @@ function createHomeGateway(kit) {
       const typed = el('homegw-address').value.trim(), devices = [...picked, ...(typed ? [typed] : [])];
       if (!devices.length) return kit.notice('homegw', {key: 'homegw.nothing'});
       issues = [];
-      after = false;
+      after = '';
       const reply = await task('home_gateway.start', {devices, mode: mode(), ipv6_off: el('homegw-ipv6').checked,
         accept_strangers: el('homegw-agree').checked, ...(mode() === 'web' && el('homegw-server').value && {server: el('homegw-server').value})});
       issues = list(reply.issues);
@@ -35879,8 +35895,8 @@ function createHomeGateway(kit) {
   }
   function stop() {
     return work('homegw', async () => {
-      await task('home_gateway.stop');
-      after = true;
+      const reply = await task('home_gateway.stop');
+      after = reply?.passing ? 'homegw.afterPassing' : 'homegw.after';
       await look();
     });
   }
@@ -35917,8 +35933,8 @@ function createHomeGateway(kit) {
     select.replaceChildren(...rows.map(row => new Option(row.name, row.id)));
     if (rows.some(row => row.id === before)) select.value = before;
   }
-  function ago(seconds) {
-    if (seconds == null) return label('homegw.notYet');
+  function ago({seen: seconds, past}) {
+    if (seconds == null) return label(past ? 'homegw.past' : 'homegw.notYet');
     const [unit, count] = seconds < 60 ? ['seconds', seconds] : seconds < 3600 ? ['minutes', Math.floor(seconds / 60)] : ['hours', Math.floor(seconds / 3600)];
     return label('homegw.seen.' + unit, {count});
   }
@@ -35926,7 +35942,7 @@ function createHomeGateway(kit) {
   function stateOf(rows) {
     const waits = now.reason || (now.open ? '' : 'vpn_needed');
     if (waits) return label('homegw.wait.' + (WAITS.includes(waits) ? waits : 'failed'));
-    return rows.length < 2 ? ago(rows[0]?.seen) : rows.map(row => kit.quoted(row.address) + ': ' + ago(row.seen)).join('\n');
+    return rows.length < 2 ? ago(rows[0] || {}) : rows.map(row => kit.quoted(row.address) + ': ' + ago(row)).join('\n');
   }
   function render() {
     printer.render();
@@ -35943,13 +35959,14 @@ function createHomeGateway(kit) {
       if (!now?.on) asked = false;
       return;
     }
-    if (!asked && !live) look();
+    if (!asked && !live && Date.now() >= next) look();
     if (!now) return;
     const on = now.on === true, able = now.everything || now.web, rows = list(now.devices), codes = issues.map(row => row.code);
     el('homegw-form').hidden = on || !able;
     el('homegw-on').hidden = !on;
     el('homegw-linux').hidden = able;
     el('homegw-after').hidden = on || !(after || now.reason);
+    write(el('homegw-after'), label(after || 'homegw.after'));
     for (const item of modes) item.closest('label').hidden = !now[item.value];
     el('homegw-server-box').hidden = mode() !== 'web' || !list(now.servers).length;
     drawServers();
@@ -35973,6 +35990,7 @@ function createHomeGateway(kit) {
       // Only here the devices knock at a program, and the firewall of this computer may ask about it.
       el('homegw-firewall').hidden = now.mode !== 'web' || rows.some(row => row.seen != null);
       el('homegw-state').classList.toggle('ob-homegw-waits', !now.open || Boolean(now.reason));
+      el('homegw-ipv6-now').hidden = now.ipv6 !== true;
       write(el('homegw-n-address'), rows.map(row => row.address).join('\n'));
       for (const name of ['mask', 'gateway', 'dns']) write(el('homegw-n-' + name), first[name] || '');
     }
@@ -35993,10 +36011,10 @@ function createHomeGateway(kit) {
   el('homegw-add').addEventListener('click', () => kit.openAdd());
   el('homegw-vpn').addEventListener('click', () => kit.goTo('', true, false, 'device-switch'));
   for (const item of modes) item.addEventListener('change', () => { issues = []; render(); });
-  el('tv-gateway').addEventListener('click', () => { after = false; setTimeout(look); });
+  el('tv-gateway').addEventListener('click', () => { after = ''; setTimeout(look); });
   language();
   return {render, language, leave() {
-    after = false;
+    after = '';
     issues = [];
   }};
 }
