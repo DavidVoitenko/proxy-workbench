@@ -425,6 +425,11 @@ class FirstPress(Case):
         with mock.patch.object(service_steps.Steps, '_wait', impatient), \
                 mock.patch.object(service_auto.Auto, '_step_proxies', self.nothing):
             self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
+            # A reserve in which nobody lives any more does not take that second turn away.
+            self.ok('stop')
+            self.service.store.save_public([])
+            self.service.reserve.merge([stranger('Dead', 9)], time.time())
+            self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
 
     async def nothing(self, *_):
         await asyncio.sleep(1.2)

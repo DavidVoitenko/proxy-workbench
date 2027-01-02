@@ -235,8 +235,11 @@ class Steps:
         try:
             await self._wait('public', 20)
         except UnblockError as exc:             # One dead list holds up all the others.
-            if (exc.code != 'timeout' or not self._early.is_set()) and (self.limits or not await self._saved_reserve()):
-                raise
+            if exc.code != 'timeout' or not self._early.is_set():
+                if not self.limits and await self._saved_reserve():
+                    with suppress(UnblockError):
+                        return await self._test('public', budget / 2, allow_public=True)
+                raise                           # The reason stays: after a timeout the lists get a second turn.
         return await self._test('public', budget, allow_public=True, nameless=True)
 
     def _budget(self, way):
