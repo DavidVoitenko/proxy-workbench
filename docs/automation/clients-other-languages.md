@@ -436,6 +436,63 @@ password-protected gateway fails the HTTPS tunnel with a 407 response and exits
 with status 1; check `PROXY_WORKBENCH_GATEWAY_TOKEN` without printing it. Leave
 the variable unset only for a gateway that does not require authentication.
 
+## PHP
+
+Use the PHP CLI with the cURL extension enabled. Save the script as `gateway.php` and run `php gateway.php`:
+
+```php
+<?php
+$port = getenv('PROXY_WORKBENCH_GATEWAY_PORT') ?: '8899';
+$token = getenv('PROXY_WORKBENCH_GATEWAY_TOKEN');
+
+$ch = curl_init('https://example.org/');
+if ($ch === false) {
+    fwrite(STDERR, "Failed to initialize cURL\n");
+    exit(1);
+}
+
+curl_setopt_array($ch, [
+    CURLOPT_PROXY => "http://127.0.0.1:{$port}",
+    CURLOPT_NOPROXY => '',
+    CURLOPT_CONNECTTIMEOUT => 10,
+    CURLOPT_TIMEOUT => 15,
+    CURLOPT_RETURNTRANSFER => true,
+]);
+
+if ($token !== false && $token !== '') {
+    curl_setopt($ch, CURLOPT_PROXYUSERPWD, 'workbench:' . $token);
+}
+
+$body = curl_exec($ch);
+if ($body === false) {
+    $proxyStatus = curl_getinfo($ch, CURLINFO_HTTP_CONNECTCODE);
+    if ($proxyStatus !== 0) {
+        echo "Proxy HTTP {$proxyStatus}\n";
+    }
+    fwrite(STDERR, 'Request failed: ' . curl_error($ch) . "\n");
+    curl_close($ch);
+    exit(1);
+}
+
+echo 'HTTP ' . curl_getinfo($ch, CURLINFO_HTTP_CODE) . "\n";
+curl_close($ch);
+```
+
+Expected output: `HTTP 200`. A wrong gateway password is reported as
+`Proxy HTTP 407` with the cURL error on standard error. The token is read
+from the shell and is not printed. HTTPS certificate verification keeps
+its defaults.
+
+If you already use [Guzzle](https://docs.guzzlephp.org/), pass the same
+HTTP proxy as a URI, using the `$port` and `$token` above. Encode the
+password before including it in the URI:
+
+```php
+$login = ($token !== false && $token !== '') ? 'workbench:' . rawurlencode($token) . '@' : '';
+$client = new \GuzzleHttp\Client(['proxy' => "http://{$login}127.0.0.1:{$port}", 'timeout' => 15]);
+$response = $client->get('https://example.org/');
+```
+
 ## If it fails
 
 - **Connection refused:** start the gateway (`./run.sh gateway`, or **Gateway** in the desktop app) and confirm that it listens on `127.0.0.1:8899` or on your `PROXY_WORKBENCH_GATEWAY_PORT`.
