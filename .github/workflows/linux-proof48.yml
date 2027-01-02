@@ -1,0 +1,26 @@
+name: Linux packages and desktops, trial
+
+on:
+  push:
+    branches: [new48/linux]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-proof48
+  cancel-in-progress: true
+
+jobs:
+  browsers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Which setting do browsers read
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends dconf-service dconf-gsettings-backend libglib2.0-bin gsettings-desktop-schemas dbus
+          dbus-run-session -- python3 packaging/linux_packages/probe_browsers.py
