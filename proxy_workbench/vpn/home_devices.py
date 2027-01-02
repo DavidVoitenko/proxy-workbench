@@ -225,3 +225,28 @@ def devices_text(view, settings, gateway):
         f'Устройства нет в списке? Откройте на нём http://{gateway}, там видно, чего не хватает.',
         f'A device is missing? Open http://{gateway} on it, the page says what is wrong.')]
     return '\n'.join(lines)
+
+
+def last_seen_text(seconds):
+    """Short label for when a desktop-gateway device was last seen through the VPN."""
+    if seconds is None or type(seconds) is bool or not isinstance(seconds, (int, float)) or seconds < 0:
+        return tr('Ещё не выходило через VPN.', 'Not seen through the VPN yet.')
+    secs = int(seconds)
+    if secs < 60:
+        return tr(f'Последний раз через VPN: {secs} с назад.', f'Last seen through the VPN: {secs} s ago.')
+    mins = secs // 60
+    if mins < 60:
+        return tr(f'Последний раз через VPN: {mins} мин назад.', f'Last seen through the VPN: {mins} min ago.')
+    hours = mins // 60
+    return tr(f'Последний раз через VPN: {hours} ч назад.', f'Last seen through the VPN: {hours} h ago.')
+
+
+def desktop_summary(status):
+    """Readable one-line summary of the desktop home gateway status without storing site names."""
+    if not isinstance(status, dict) or not status.get('running'):
+        return tr('Шлюз выключен.', 'Gateway is off.')
+    seen = status.get('last_seen') or {}
+    recent = min(seen.values()) if seen else None
+    mode = tr('режим «Всё» (TCP и UDP)', '"Everything" mode (TCP and UDP)') if status.get('mode') == 'everything' else tr(
+        'веб-шлюз (DNS, HTTP, HTTPS)', 'web gateway (DNS, HTTP, HTTPS)')
+    return f'{tr("Шлюз работает", "Gateway is on")}: {mode}. {last_seen_text(recent)}'

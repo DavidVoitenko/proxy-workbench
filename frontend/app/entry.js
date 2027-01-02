@@ -52,6 +52,7 @@ const messages = {
 // @include network-choices.js
 // @include game-ui.js
 // @include nearby.js
+// @include home-gateway.js
 
 // @include safe.js
 

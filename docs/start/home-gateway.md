@@ -180,7 +180,20 @@ The container handles IPv4 only. If your router gives out IPv6, devices keep the
 
 ## Without Linux: on Mac or Windows
 
-If you do not have an always-on Linux computer, you can run a foreground IPv4 web gateway on a regular Mac or Windows computer for chosen devices:
+From version 4.8.0 you can start the desktop IPv4 gateway from the window without typing commands:
+
+1. Open Proxy Workbench and choose **Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console**.
+2. Open **TV or console through this computer (no router)**.
+3. Press **Find devices in this network** (or type the device IPv4 address), pick **Your own server** (TLS, Reality or WireGuard), confirm IPv6 is off, and press **Start gateway**.
+4. Enter the four big numbers shown on the page (**IP address**, **Subnet mask**, **Gateway**, **DNS**) in the TV or console network settings (Manual / Static IPv4).
+5. The card shows **Last seen through the VPN** so you know the device sends traffic through this computer.
+6. Press **Put everything back** to stop the gateway and restore host settings. On the TV or console, switch IP and DNS back to **Automatic**.
+
+Clear refusals stop unsafe starts: occupied ports `53`, `80` or `443`, foreign/public Wi-Fi, IPv6 enabled in the network, or stronger protection (**Always hide my address**, double protection, Tor, strict mode). Public servers of strangers are not offered for consoles without an explicit warning.
+
+> **Mode “Everything” (games and voice, TCP and UDP):** the journal (`HomeGatewayJournal`) and elevated helper module are ready, but this mode stays disabled on each system until the GitHub second-device trial passes for that system. **No real console or TV was tried** with the desktop gateway yet; only virtual adapters and fake servers were tested.
+
+If you prefer the command line, you can still run the foreground IPv4 web gateway manually:
 
 ```sh
 python -m proxy_workbench.vpn.home.desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only

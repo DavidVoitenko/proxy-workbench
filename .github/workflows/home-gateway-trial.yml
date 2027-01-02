@@ -1,0 +1,97 @@
+name: Home gateway and nearby devices trial
+
+# Manual-only disposable trial runs for package `home` (version 4.8.0).
+# Starts nothing automatically and publishes no artifacts.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  home-gateway-macos:
+    name: Home gateway trial / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [macos-15, macos-26]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: python -m pip install --requirement requirements.txt
+
+      - name: Run macOS virtual pair and journal recovery trial
+        run: sudo -E "$(command -v python)" -B packaging/native_checks/home_gateway.py
+
+  home-gateway-windows:
+    name: Home gateway trial / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2025, arch: x64}
+          - {os: windows-11-arm, arch: arm64}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+          architecture: ${{ matrix.arch }}
+
+      - name: Install dependencies
+        run: python -m pip install --requirement requirements.txt
+
+      - name: Run Windows second-device trial
+        run: python -B packaging/native_checks/home_gateway.py
+
+  nearby-linux:
+    name: Nearby devices real-program check / ubuntu-24.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies and home device tools
+        run: |
+          python -m pip install --requirement requirements.txt
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends cups cups-client cups-ipp-utils avahi-daemon avahi-utils nftables
+
+      - name: Download pinned core
+        run: sudo -E "$(command -v python)" -B -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
+
+      - name: Run Linux home devices check behind namespace leak counter
+        run: sudo -E "$(command -v python)" -B packaging/native_checks/nearby_linux.py --core "$RUNNER_TEMP/core"

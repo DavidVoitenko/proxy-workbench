@@ -12319,6 +12319,57 @@ const messages = {
     'workspace.unblock.tripkit.memoHint': "Memo inside: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Choose a valid two-letter country code.",
     'workspace.unblock.tripkit.err.noServers': "Could not load a fresh signed server list. Check your connection and try again.",
+    'workspace.unblock.nearby.printerHint': "This computer has a network printer, and the VPN currently blocks local access to it.",
+    'workspace.unblock.nearby.printerOpen': "Allow home printer",
+    'workspace.unblock.homegw.cardTitle': "TV or console through this computer (no router)",
+    'workspace.unblock.homegw.cardHint': "Type four numbers on the TV or console. Your router stays unchanged",
+    'workspace.unblock.homegw.lead': "Choose a device found on your home network and your own server. Only the chosen devices use this computer as their gateway and DNS.",
+    'workspace.unblock.homegw.honest': "No real TV or console has been tested with this desktop gateway yet. Games and voice need mode “Everything”.",
+    'workspace.unblock.homegw.mode': "Mode",
+    'workspace.unblock.homegw.modeWeb': "Web (DNS, HTTP, HTTPS)",
+    'workspace.unblock.homegw.modeAll': "Everything (games and voice, TCP and UDP)",
+    'workspace.unblock.homegw.everythingPending': "Mode “Everything” is not released on this system yet. Only web mode is available.",
+    'workspace.unblock.homegw.server': "Your own server",
+    'workspace.unblock.homegw.noOwnServer': "No own server added yet",
+    'workspace.unblock.homegw.strangerWarn': "Public servers belong to strangers. They can see which sites your TV or console opens. Your own server is strongly recommended.",
+    'workspace.unblock.homegw.find': "Find devices in this network",
+    'workspace.unblock.homegw.finding': "Searching the home network…",
+    'workspace.unblock.homegw.found': "Found devices: {count}.",
+    'workspace.unblock.homegw.foundNone': "No other devices found yet. You can type the TV or console IPv4 address manually.",
+    'workspace.unblock.homegw.device': "Device found on the network",
+    'workspace.unblock.homegw.chooseDevice': "Choose a device…",
+    'workspace.unblock.homegw.manualIp': "Or type device IPv4 address",
+    'workspace.unblock.homegw.ipv4Confirm': "IPv6 is turned off on the TV, console or router",
+    'workspace.unblock.homegw.start': "Start gateway",
+    'workspace.unblock.homegw.starting': "Starting gateway…",
+    'workspace.unblock.homegw.started': "Gateway is running.",
+    'workspace.unblock.homegw.restoring': "Putting everything back…",
+    'workspace.unblock.homegw.enterNumbers': "Enter these four numbers in the TV or console network settings (Manual / Static IPv4):",
+    'workspace.unblock.homegw.numIp': "IP address",
+    'workspace.unblock.homegw.numMask': "Subnet mask",
+    'workspace.unblock.homegw.numGw': "Gateway",
+    'workspace.unblock.homegw.numDns': "DNS",
+    'workspace.unblock.homegw.seenNone': "Last seen through the VPN: not seen yet.",
+    'workspace.unblock.homegw.seenSec': "Last seen through the VPN: {count} s ago.",
+    'workspace.unblock.homegw.seenMin': "Last seen through the VPN: {count} min ago.",
+    'workspace.unblock.homegw.seenHour': "Last seen through the VPN: {count} h ago.",
+    'workspace.unblock.homegw.restore': "Put everything back",
+    'workspace.unblock.homegw.tvNote': "Everything on this computer is back as before. On the TV or console, switch IP and DNS back to Automatic so it keeps using the internet.",
+    'workspace.unblock.homegw.refusal.port_taken': "Port {ports} is already used by another program on this computer. Stop that program and try again.",
+    'workspace.unblock.homegw.refusal.ports_taken': "Ports {ports} are already used by another program on this computer. Stop that program and try again.",
+    'workspace.unblock.homegw.refusal.needs_rights': "Administrator rights are needed to open ports 53, 80 and 443. Run as administrator or start through the helper.",
+    'workspace.unblock.homegw.refusal.foreign_wifi': "This looks like a public or foreign Wi-Fi network. The home gateway refuses to start here.",
+    'workspace.unblock.homegw.refusal.ipv6_enabled': "IPv6 is on in this network. Turn IPv6 off on the TV, console or router so traffic cannot skip the VPN.",
+    'workspace.unblock.homegw.refusal.ipv4_confirm_required': "Confirm that IPv6 is turned off on the TV, console or router before starting.",
+    'workspace.unblock.homegw.refusal.protected': "Address hiding, double protection, Tor or strict mode is on. Those protections stay stronger than the gateway.",
+    'workspace.unblock.homegw.refusal.forwarding_on': "Internet sharing or IP forwarding is already on. Turn it off before starting web mode.",
+    'workspace.unblock.homegw.refusal.stranger_server': "Public servers of strangers are not offered for consoles without an explicit warning.",
+    'workspace.unblock.homegw.refusal.no_server': "Add and choose your own server (TLS, Reality or WireGuard) first.",
+    'workspace.unblock.homegw.refusal.no_home_network': "No private home IPv4 network was found on this computer.",
+    'workspace.unblock.homegw.refusal.invalid_device': "Choose or enter a valid device IPv4 address from this home network.",
+    'workspace.unblock.homegw.refusal.everything_not_released': "Mode “Everything” is not released on this system yet.",
+    'workspace.unblock.homegw.refusal.helper_required': "Mode “Everything” requires the administrator helper and whole-computer VPN.",
+    'workspace.unblock.homegw.refusal.error': "Could not complete the gateway action. Check network settings and try again.",
   },
   ru: {
     // The page with all tools
@@ -24620,6 +24671,57 @@ const messages = {
     'workspace.unblock.tripkit.memoHint': "Памятка внутри: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Выберите страну из списка.",
     'workspace.unblock.tripkit.err.noServers': "Не удалось загрузить свежий подписанный список серверов. Проверьте связь и попробуйте ещё раз.",
+    'workspace.unblock.nearby.printerHint': "На этом компьютере настроен сетевой принтер, и VPN сейчас закрыл к нему доступ.",
+    'workspace.unblock.nearby.printerOpen': "Открыть домашний принтер",
+    'workspace.unblock.homegw.cardTitle': "Телевизор или приставка через этот компьютер (без роутера)",
+    'workspace.unblock.homegw.cardHint': "Впишите четыре числа на телевизоре или приставке. Роутер менять не надо",
+    'workspace.unblock.homegw.lead': "Выберите устройство в домашней сети и свой сервер. Только выбранные устройства пойдут через этот компьютер как шлюз и DNS.",
+    'workspace.unblock.homegw.honest': "Настоящие телевизор и приставка с этим шлюзом пока не проверялись. Играм и голосу нужен режим «Всё».",
+    'workspace.unblock.homegw.mode': "Режим",
+    'workspace.unblock.homegw.modeWeb': "Веб (DNS, HTTP, HTTPS)",
+    'workspace.unblock.homegw.modeAll': "Всё (игры и голос, TCP и UDP)",
+    'workspace.unblock.homegw.everythingPending': "Режим «Всё» для этой системы пока не выпущен. Доступен только веб-режим.",
+    'workspace.unblock.homegw.server': "Свой сервер",
+    'workspace.unblock.homegw.noOwnServer': "Свой сервер ещё не добавлен",
+    'workspace.unblock.homegw.strangerWarn': "Общие серверы принадлежат незнакомым людям. Они видят, какие сайты открывает телевизор или приставка. Лучше использовать свой сервер.",
+    'workspace.unblock.homegw.find': "Найти устройства в сети",
+    'workspace.unblock.homegw.finding': "Ищем устройства в домашней сети…",
+    'workspace.unblock.homegw.found': "Найдено устройств: {count}.",
+    'workspace.unblock.homegw.foundNone': "Других устройств пока не найдено. Адрес IPv4 телевизора или приставки можно вписать вручную.",
+    'workspace.unblock.homegw.device': "Устройство в сети",
+    'workspace.unblock.homegw.chooseDevice': "Выберите устройство…",
+    'workspace.unblock.homegw.manualIp': "Или впишите адрес IPv4 устройства",
+    'workspace.unblock.homegw.ipv4Confirm': "IPv6 выключен на телевизоре, приставке или роутере",
+    'workspace.unblock.homegw.start': "Запустить шлюз",
+    'workspace.unblock.homegw.starting': "Запускаем шлюз…",
+    'workspace.unblock.homegw.started': "Шлюз работает.",
+    'workspace.unblock.homegw.restoring': "Возвращаем всё как было…",
+    'workspace.unblock.homegw.enterNumbers': "Впишите эти четыре числа в настройках сети телевизора или приставки (IPv4 вручную):",
+    'workspace.unblock.homegw.numIp': "IP-адрес",
+    'workspace.unblock.homegw.numMask': "Маска подсети",
+    'workspace.unblock.homegw.numGw': "Шлюз",
+    'workspace.unblock.homegw.numDns': "DNS",
+    'workspace.unblock.homegw.seenNone': "Последний раз через VPN: ещё не выходило.",
+    'workspace.unblock.homegw.seenSec': "Последний раз через VPN: {count} с назад.",
+    'workspace.unblock.homegw.seenMin': "Последний раз через VPN: {count} мин назад.",
+    'workspace.unblock.homegw.seenHour': "Последний раз через VPN: {count} ч назад.",
+    'workspace.unblock.homegw.restore': "Вернуть всё как было",
+    'workspace.unblock.homegw.tvNote': "На этом компьютере всё возвращено как было. На телевизоре или приставке переключите IP и DNS обратно на «Автоматически», чтобы интернет снова работал.",
+    'workspace.unblock.homegw.refusal.port_taken': "Порт {ports} уже занят другой программой на этом компьютере. Закройте её и попробуйте снова.",
+    'workspace.unblock.homegw.refusal.ports_taken': "Порты {ports} уже заняты другой программой на этом компьютере. Закройте её и попробуйте снова.",
+    'workspace.unblock.homegw.refusal.needs_rights': "Чтобы открыть порты 53, 80 и 443, нужны права администратора. Запустите программу от имени администратора или через помощника.",
+    'workspace.unblock.homegw.refusal.foreign_wifi': "Похоже, это чужой или открытый Wi-Fi. Домашний шлюз здесь не запускается.",
+    'workspace.unblock.homegw.refusal.ipv6_enabled': "В этой сети включён IPv6. Выключите IPv6 на телевизоре, приставке или роутере, чтобы трафик не шёл мимо VPN.",
+    'workspace.unblock.homegw.refusal.ipv4_confirm_required': "Подтвердите, что IPv6 выключен на телевизоре, приставке или роутере.",
+    'workspace.unblock.homegw.refusal.protected': "Включено скрытие адреса, двойная защита, Tor или строгий режим. Эти защиты важнее шлюза.",
+    'workspace.unblock.homegw.refusal.forwarding_on': "Раздача интернета или пересылка пакетов уже включена. Выключите её перед запуском веб-режима.",
+    'workspace.unblock.homegw.refusal.stranger_server': "Чужие бесплатные серверы не предлагаются для приставок без предупреждения.",
+    'workspace.unblock.homegw.refusal.no_server': "Сначала добавьте и выберите свой сервер (TLS, Reality или WireGuard).",
+    'workspace.unblock.homegw.refusal.no_home_network': "Не найдена домашняя сеть IPv4 на этом компьютере.",
+    'workspace.unblock.homegw.refusal.invalid_device': "Выберите или впишите правильный адрес IPv4 устройства в этой домашней сети.",
+    'workspace.unblock.homegw.refusal.everything_not_released': "Режим «Всё» для этой системы пока не выпущен.",
+    'workspace.unblock.homegw.refusal.helper_required': "Для режима «Всё» нужен помощник с правами администратора и VPN на весь компьютер.",
+    'workspace.unblock.homegw.refusal.error': "Не удалось выполнить действие шлюза. Проверьте настройки сети и попробуйте ещё раз.",
   }
 };
 
@@ -32202,6 +32304,56 @@ function setupGameUi(refresh) {
   const label = (key, values) => uiLabel('unblock.nearby.' + key, values);
   const controls = ['check', 'home', 'closed', 'normal'].map(el);
   let busy = false, confirmation = '', currentMode = '', lastResult = null;
+  let openingPrinter = false, lastConnKey = '';
+
+  // Mount the single network-printer hint inside #ob-home (hidden until VPN closes a real printer).
+  const homeBox = $('ob-home');
+  const printerTpl = $('ob-nearby-printer-template');
+  if (homeBox && printerTpl) {
+    const links = homeBox.querySelector('.ob-home-links');
+    const frag = printerTpl.content.cloneNode(true);
+    if (links) homeBox.insertBefore(frag, links);
+    else homeBox.append(frag);
+  }
+  const printerHint = $('ob-nearby-printer-hint');
+  const printerButton = $('ob-nearby-printer-open');
+
+  function renderPrinterHint(reply) {
+    if (!printerHint) return;
+    printerHint.hidden = !reply?.printer_hint?.show;
+  }
+
+  async function refreshHint() {
+    if (!printerHint || busy) return;
+    try {
+      const reply = await api('/api/unblock', {action: 'nearby.status'}, {timeoutMs: 10000});
+      if (reply?.ok) {
+        if (reply.mode) mode(reply.mode);
+        renderPrinterHint(reply);
+      }
+    } catch { /* ignore background status error */ }
+  }
+
+  async function openPrinter() {
+    if (busy || openingPrinter) return;
+    openingPrinter = true;
+    try {
+      if (currentMode === 'closed') {
+        await run('normal');
+        if (currentMode === 'closed') return;
+      }
+      await run('check');
+      if (confirmation) {
+        await run('home');
+      }
+    } finally {
+      openingPrinter = false;
+    }
+  }
+
+  if (printerButton) {
+    printerButton.addEventListener('click', openPrinter);
+  }
 
   async function request(action, fields = {}) {
     const reply = await api('/api/unblock', {action: 'nearby.' + action, ...fields}, {timeoutMs: 60000});
@@ -32251,7 +32403,9 @@ function setupGameUi(refresh) {
         lastResult = reply.reason === choice ? null : {reason: reply.reason};
         renderResult();
       }
-      mode((await request('status')).mode);
+      const next = await request('status');
+      mode(next.mode);
+      renderPrinterHint(next);
     } catch {
       lastResult = {reason: 'error'};
       renderResult();
@@ -32262,16 +32416,299 @@ function setupGameUi(refresh) {
   }
 
   panel.addEventListener('toggle', () => {
-    if (panel.open) run('');
-    else confirmation = '';
+    if (panel.open) {
+      if (!openingPrinter) run('');
+    } else confirmation = '';
+  });
+  document.addEventListener('pwb:connection', event => {
+    const detail = event?.detail || {};
+    const hero = $('ob-hero');
+    const phase = hero?.dataset?.phase || '';
+    const key = `${phase}:${detail.since || 0}`;
+    if (key !== lastConnKey) {
+      lastConnKey = key;
+      refreshHint();
+    }
   });
   document.addEventListener('pwb:language', () => {
     if (currentMode) el('mode').textContent = label(currentMode);
     if (lastResult) renderResult();
   });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshHint();
+  });
   for (const choice of ['check', 'home', 'closed', 'normal']) {
     el(choice).addEventListener('click', () => run(choice));
   }
+  setTimeout(refreshHint, 250);
+})();
+// Home gateway card inside "Other devices -> TV and console" (no router required).
+(() => {
+  const road = $('ob-road-tv');
+  const template = $('ob-homegw-template');
+  if (!road || !template) return;
+
+  const anchor = $('ob-tv-screen');
+  const frag = template.content.cloneNode(true);
+  const stepNode = frag.getElementById('ob-tv-gateway-step');
+  const cardNode = frag.getElementById('ob-tv-gateway');
+  if (anchor && anchor.parentNode === road) {
+    road.insertBefore(cardNode, anchor);
+  } else {
+    road.append(cardNode);
+  }
+  const other = $('ob-tv-other');
+  if (other && other.parentNode === road) {
+    other.after(stepNode);
+  } else {
+    road.append(stepNode);
+  }
+
+  const el = id => $('ob-homegw-' + id);
+  const label = (key, values) => uiLabel('unblock.homegw.' + key, values);
+  let busy = false, pollTimer = null, currentStatus = null, lastDevices = [], lastIssues = [], lastMessage = null;
+
+  const issueText = issue => {
+    const code = issue?.code || 'error';
+    if (code === 'port_taken') {
+      const ports = Array.isArray(issue.ports) && issue.ports.length ? issue.ports : [53, 80, 443];
+      return label(ports.length > 1 ? 'refusal.ports_taken' : 'refusal.port_taken', {ports: ports.join(', ')});
+    }
+    return label('refusal.' + code) || label('refusal.error');
+  };
+
+  function setMessage(key, values) {
+    lastMessage = key ? {key, values} : null;
+    el('message').textContent = key ? label(key, values) : '';
+  }
+
+  function showRefusals(issues) {
+    const box = el('refusals');
+    lastIssues = Array.isArray(issues) ? issues : [];
+    if (!lastIssues.length) {
+      box.replaceChildren();
+      box.hidden = true;
+      return;
+    }
+    const list = document.createElement('ul');
+    for (const item of lastIssues) {
+      const li = document.createElement('li');
+      li.textContent = issueText(item);
+      list.append(li);
+    }
+    box.replaceChildren(list);
+    box.hidden = false;
+  }
+
+  function formatSeen(lastSeen) {
+    const vals = Object.values(lastSeen || {}).filter(v => typeof v === 'number' && v >= 0);
+    if (!vals.length) return label('seenNone');
+    const sec = Math.min(...vals);
+    if (sec < 60) return label('seenSec', {count: Math.floor(sec)});
+    if (sec < 3600) return label('seenMin', {count: Math.floor(sec / 60)});
+    return label('seenHour', {count: Math.floor(sec / 3600)});
+  }
+
+  function fillServers(servers) {
+    const select = el('server');
+    const previous = select.value;
+    select.replaceChildren();
+    const list = Array.isArray(servers) ? servers : [];
+    if (!list.length) {
+      select.append(new Option(label('noOwnServer'), ''));
+      el('stranger-warn').hidden = false;
+      return;
+    }
+    el('stranger-warn').hidden = true;
+    for (const item of list) {
+      const title = item.port ? `${item.name} (:${item.port})` : item.name;
+      select.append(new Option(title, item.id));
+    }
+    if (list.some(item => item.id === previous)) select.value = previous;
+  }
+
+  function fillDevices(devices) {
+    const select = el('device');
+    const previous = select.value;
+    select.replaceChildren();
+    const list = Array.isArray(devices) ? devices : [];
+    lastDevices = list;
+    select.append(new Option(label('chooseDevice'), ''));
+    for (const item of list) {
+      const tag = item.label ? ` · ${item.label}` : '';
+      select.append(new Option(`${item.address}${tag}`, item.address));
+    }
+    if (list.some(item => item.address === previous)) select.value = previous;
+  }
+
+  function renderModeNote(status) {
+    const modeSelect = el('mode');
+    const allOpt = modeSelect.querySelector('option[value="everything"]');
+    const supported = Boolean(status?.everything_supported);
+    if (allOpt) allOpt.disabled = !supported;
+    if (!supported && modeSelect.value === 'everything') modeSelect.value = 'web';
+    const note = el('mode-note');
+    if (!supported) {
+      note.textContent = label('everythingPending');
+      note.hidden = false;
+    } else {
+      note.textContent = '';
+      note.hidden = true;
+    }
+  }
+
+  function renderStatus(status) {
+    currentStatus = status;
+    renderModeNote(status);
+    fillServers(status?.own_servers || []);
+    const on = Boolean(status?.running);
+    const needsRestore = Boolean(status?.needs_restore && !on);
+    const numWrap = el('numbers-wrap');
+    if (numWrap) numWrap.hidden = !on;
+    el('on').hidden = !(on || needsRestore);
+    el('restore').hidden = !(on || needsRestore);
+    el('start').hidden = on;
+    el('tv-note').hidden = on || !status?.tv_note;
+    if (on) {
+      const first = (status.numbers || [])[0] || {};
+      el('n-ip').textContent = first.device_ip || (status.devices || [])[0] || '';
+      el('n-mask').textContent = first.subnet_mask || status.subnet_mask || '';
+      el('n-gw').textContent = first.gateway || status.host || '';
+      el('n-dns').textContent = first.dns || status.host || '';
+      el('seen').textContent = formatSeen(status.last_seen);
+      showRefusals([]);
+      startPoll();
+    } else {
+      stopPoll();
+      if (status?.issues?.length) showRefusals(status.issues);
+    }
+  }
+
+  function stopPoll() {
+    if (pollTimer) {
+      clearTimeout(pollTimer);
+      pollTimer = null;
+    }
+  }
+
+  function startPoll() {
+    stopPoll();
+    pollTimer = setTimeout(async () => {
+      if ($('ob-tv-gateway-step').hidden) return;
+      try {
+        const reply = await api('/api/unblock', {action: 'home_gateway.status'}, {timeoutMs: 10000});
+        if (reply?.ok) renderStatus(reply);
+      } catch { /* retry on next view */ }
+    }, 3000);
+  }
+
+  async function refreshStatus() {
+    try {
+      const reply = await api('/api/unblock', {action: 'home_gateway.status'}, {timeoutMs: 10000});
+      if (reply?.ok) renderStatus(reply);
+    } catch {
+      setMessage('refusal.error');
+    }
+  }
+
+  async function discover() {
+    if (busy) return;
+    busy = true;
+    el('find').disabled = true;
+    setMessage('finding');
+    try {
+      const reply = await api('/api/unblock', {action: 'home_gateway.discover', agree: true}, {timeoutMs: 30000});
+      if (!reply?.ok) throw new Error('discover');
+      fillDevices(reply.devices || []);
+      fillServers(reply.own_servers || []);
+      showRefusals(reply.issues || []);
+      if ((reply.devices || []).length) setMessage('found', {count: reply.devices.length});
+      else setMessage('foundNone');
+    } catch {
+      setMessage('refusal.error');
+    } finally {
+      el('find').disabled = false;
+      busy = false;
+    }
+  }
+
+  async function start() {
+    if (busy) return;
+    const deviceIp = (el('ip').value.trim() || el('device').value).trim();
+    const serverId = el('server').value || null;
+    const mode = el('mode').value || 'web';
+    const ipv4Ok = el('ipv4-ok').checked;
+    if (!deviceIp) {
+      showRefusals([{code: 'invalid_device'}]);
+      return;
+    }
+    busy = true;
+    el('start').disabled = true;
+    setMessage('starting');
+    try {
+      const reply = await api('/api/unblock', {
+        action: 'home_gateway.start',
+        devices: [deviceIp],
+        server_id: serverId,
+        mode,
+        ipv4_confirmed: ipv4Ok,
+        accept_strangers: false,
+      }, {timeoutMs: 45000});
+      if (!reply?.ok) throw new Error('start');
+      if (reply.refused || !reply.started) {
+        showRefusals(reply.issues || [{code: 'error'}]);
+        setMessage('');
+        return;
+      }
+      setMessage('started');
+      await refreshStatus();
+    } catch {
+      setMessage('refusal.error');
+    } finally {
+      el('start').disabled = false;
+      busy = false;
+    }
+  }
+
+  async function restore() {
+    if (busy) return;
+    busy = true;
+    el('restore').disabled = true;
+    setMessage('restoring');
+    try {
+      const reply = await api('/api/unblock', {action: 'home_gateway.stop'}, {timeoutMs: 30000});
+      if (!reply?.ok) throw new Error('stop');
+      setMessage('');
+      await refreshStatus();
+      el('tv-note').hidden = false;
+    } catch {
+      setMessage('refusal.error');
+    } finally {
+      el('restore').disabled = false;
+      busy = false;
+    }
+  }
+
+  fillDevices([]);
+  el('find').addEventListener('click', discover);
+  el('start').addEventListener('click', start);
+  el('restore').addEventListener('click', restore);
+  el('device').addEventListener('change', () => {
+    if (el('device').value) el('ip').value = el('device').value;
+  });
+  cardNode.addEventListener('click', () => {
+    setTimeout(refreshStatus, 50);
+  });
+  document.addEventListener('pwb:language', () => {
+    if (currentStatus) renderStatus(currentStatus);
+    fillDevices(lastDevices);
+    if (lastIssues.length) showRefusals(lastIssues);
+    if (lastMessage) el('message').textContent = label(lastMessage.key, lastMessage.values);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopPoll();
+    else if (!$('ob-tv-gateway-step').hidden && currentStatus?.running) refreshStatus();
+  });
 })();
 
 // "How safe is it?": who sees what with every kind of server, what protects the person, what nobody can promise, and

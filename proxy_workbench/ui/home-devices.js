@@ -5,7 +5,7 @@
 
   window.homeDevices = host => {
     const {el, label, node, button, write, work, act, inThisNetwork, refresh, quoted} = host;
-    const TV = ['app', 'address', 'screen'], ROUTERS = ['wireguard', 'openclash', 'none'];
+    const TV = ['app', 'address', 'gateway', 'screen'], ROUTERS = ['wireguard', 'openclash', 'none'];
     let tvWay = '', routerWay = '', listed = '', installed = '';
 
     const list = value => Array.isArray(value) ? value : [];
@@ -83,6 +83,7 @@
       renderHotspot();
       renderInstall();
       for (const way of TV) {
+        if (!el('tv-' + way) || !el('tv-' + way + '-step')) continue;
         el('tv-' + way).setAttribute('aria-pressed', String(tvWay === way));
         el('tv-' + way + '-step').hidden = tvWay !== way;
       }
@@ -304,7 +305,7 @@
       forgetTv();
       tvWay = routerWay = '';
     }
-    for (const way of TV) el('tv-' + way).addEventListener('click', () => openTv(way));
+    for (const way of TV) if (el('tv-' + way)) el('tv-' + way).addEventListener('click', () => openTv(way));
     for (const way of ROUTERS) el('router-' + way).addEventListener('click', () => openRouter(way));
     el('tv-other').addEventListener('click', () => openTv(''));
     el('router-other').addEventListener('click', () => openRouter(''));

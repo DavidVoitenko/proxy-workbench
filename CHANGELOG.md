@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Домашний шлюз и устройства рядом с VPN](docs/start/home-gateway.ru.md).** В разделе «Другие устройства → Телевизор и приставка» появилась карточка шлюза без роутера с поиском устройств, выбором своего сервера, четырьмя крупными числами, строкой «Последний раз через VPN», понятными отказами и кнопкой возврата. Для режима «Всё» (TCP и UDP) добавлены журнал возврата и модуль для помощника (включение на каждой системе — только после пробы на GitHub). Если на компьютере есть сетевой принтер, закрытый VPN, на странице «Интернет» показывается одна подсказка с кнопкой. Настоящие телевизор, приставка и принтер не проверялись.
+- **[Home gateway and nearby home devices](docs/start/home-gateway.md).** Added a no-router gateway card under **Other devices → TV and console** with device discovery, own-server picker, four big numbers, “Last seen through the VPN”, clear refusals (taken ports, foreign Wi-Fi, IPv6 on) and **Put everything back**. Mode “Everything” (TCP/UDP) adds a recovery journal and helper module (stays gated off per OS until GitHub second-device trials pass). When whole-computer VPN closes a configured network printer, one hint line with one button appears on the **Internet** page. No real console, TV or printer was tried yet.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**

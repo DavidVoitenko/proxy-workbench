@@ -21,6 +21,10 @@ When the VPN runs for the whole computer on Windows, macOS or Linux, local disco
 
 Opening the panel only reads your saved choice. No discovery requests are sent until you press the check button.
 
+From version 4.8.0, if this computer already has a configured network printer and the whole-computer VPN currently closes local access to it, **one hint line with one button** (**Allow home printer**) appears on the **Internet** page. Pressing it opens this panel, checks your home network, and enables local access for the current session when safe.
+
+Real-program checks in Linux namespaces (`packaging/native_checks/nearby_linux.py`) cover a virtual IPP printer, AirPlay receiver, Chromecast receiver, RTSP camera and HomeKit device behind an independent packet counter. No real physical TV, console or printer was tried yet.
+
 ## Check devices at home
 
 1. Make sure the VPN is connected in **Whole computer, every program (VPN)** mode.

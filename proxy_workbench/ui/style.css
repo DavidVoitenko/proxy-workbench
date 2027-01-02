@@ -27011,6 +27011,40 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
   #ob-apple .ob-choice-card { align-items: center; min-height: 48px; padding: 8px 12px; }
   #ob-apple .ob-choice-copy { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
 }
+.ob-homegw-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.ob-homegw-numbers dd {
+  font-size: clamp(1.2rem, 5vw, 1.55rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.ob-homegw-tv-note {
+  margin-top: 0.75rem;
+}
+
+.ob-printer-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius, 0.65rem);
+  border: 1px solid var(--pw-border, rgba(127, 127, 127, 0.25));
+  background: var(--ob-tile, transparent);
+}
+
+.ob-printer-hint[hidden] {
+  display: none;
+}
 
 /* ==========================================================================
    Protection: the level, the pair of servers and the way through them

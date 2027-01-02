@@ -5473,5 +5473,31 @@
   "where_en": "Internet → All ways and settings → Games → Invite a friend to Minecraft",
   "guide": "docs/start/minecraft-with-friend.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "vpn-48-home-gateway-ui",
+  "group": "Домашние устройства",
+  "level": "simple",
+  "ru": "Настольный шлюз для телевизора или приставки без роутера",
+  "en": "Desktop gateway for a TV or console without a router",
+  "what_ru": "Карточка находит устройства в домашней сети, даёт выбрать свой сервер, показывает четыре крупных числа и строку «Последний раз через VPN», отказывает при занятых портах, чужом Wi-Fi или включённом IPv6 и возвращает настройки кнопкой. Настоящие телевизор и приставка не проверялись.",
+  "what_en": "The card finds devices on your home network, lets you choose your own server, shows four big numbers and “Last seen through the VPN”, refuses taken ports, foreign Wi-Fi or enabled IPv6, and restores settings with one button. No real TV or console was tried yet.",
+  "where": "Интернет → Все способы и настройки → Подключить телефон, телевизор, приставку или роутер → Телевизор и приставка → Телевизор или приставка через этот компьютер (без роутера)",
+  "where_en": "Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console → TV or console through this computer (no router)",
+  "guide": "docs/start/home-gateway.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-48-printer-hint",
+  "group": "Домашние устройства",
+  "level": "simple",
+  "ru": "Подсказка о сетевом принтере при включённом VPN",
+  "en": "Hint for a network printer closed by the VPN",
+  "what_ru": "Если на компьютере настроен сетевой принтер и VPN для всего компьютера закрыл к нему доступ, на странице «Интернет» появляется одна строка с одной кнопкой для открытия домашнего доступа до конца подключения.",
+  "what_en": "When this computer has a configured network printer closed by whole-computer VPN, one hint line with one button appears on the Internet page to allow home access for this connection.",
+  "where": "Интернет → Открыть домашний принтер",
+  "where_en": "Internet → Allow home printer",
+  "guide": "docs/vpn/nearby-devices.ru.md",
+  "guide_ok": true
  }
 ]

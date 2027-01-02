@@ -75,6 +75,8 @@ The `/proxy.pac` file sends public sites through the phone without falling back 
 
 ## Apple TV, Samsung, LG or Xbox
 
+- **Desktop gateway without a router (version 4.8.0):** under **All ways and settings → Connect a phone, a TV, a console or a router → TV and console → TV or console through this computer (no router)** you can pick a device found on your home network, choose your own server, type four big numbers (**IP address**, **Subnet mask**, **Gateway**, **DNS**) on the TV or console, watch **Last seen through the VPN**, and finish with **Put everything back** (then switch the TV back to Automatic). No real console or TV was tried yet. See [VPN for the whole home](home-gateway.md#without-linux-on-mac-or-windows).
+
 - **Xbox (Series X|S, One):** there is no proxy setting. Use the **Share VPN over Wi-Fi** button in Proxy Workbench on Windows 11 24H2+ (under **TV and console**, run as administrator, manual DNS `1.1.1.1` / `1.0.0.1` on the console), a Windows mobile hotspot with **Entire computer**, an Ethernet cable with Windows internet connection sharing, or a router. See [Xbox](xbox.md).
 - **Apple TV (tvOS):** consumer models have no manual proxy menu under Wi-Fi settings (only configuration profiles via MDM). See [Apple TV through a VPN](apple-tv.md) for free App Store apps (tvOS 17+), the Linux home gateway, AirPlay mirroring, HDMI or a router.
 - **Samsung (Tizen) and LG (webOS):** consumer models usually have no proxy menu (only IP and DNS). Connect a computer with an HDMI cable and mirror the whole screen.
