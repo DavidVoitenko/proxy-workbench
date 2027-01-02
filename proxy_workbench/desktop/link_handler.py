@@ -194,24 +194,38 @@ def turn(layout, on, *, platform=None):
     return status(layout, platform=platform)
 
 
+def written(layout=None):
+    """Names of our entries that are in the system now, also of those that a moved program has left there."""
+    platform = _platform()
+    if platform == 'win32':
+        return [f'HKCU\\{_CLASSES}\\{name}' for name, _ in _windows_ours()]
+    if platform == 'darwin':
+        from .host import resolve_layout
+        return [str(path) for path in _macos_paths(layout or resolve_layout()) if os.path.lexists(path)]
+    if not platform.startswith('linux'):
+        return []
+    entry, chosen = _linux_paths()
+    found = [str(entry)] if os.path.lexists(entry) else []
+    with contextlib.suppress(OSError):
+        if DESKTOP_NAME.encode() in chosen.read_bytes():
+            found.append(str(chosen))
+    return found
+
+
 def left_over(layout=None):
     """For the removal of the program: take our entries out and name those that stayed."""
+    from .host import resolve_layout
     platform = _platform()
     try:
         if platform == 'win32':
             _windows_off(layout)
-            return [f'HKCU\\{_CLASSES}\\{name}' for name, _ in _windows_ours()]
-        if platform.startswith('linux'):
+        elif platform == 'darwin':
+            _macos_off(layout or resolve_layout())
+        elif platform.startswith('linux'):
             _linux_off(layout)
-            return [str(path) for path in (_linux_paths()[0],) if os.path.lexists(path)]
-        if platform == 'darwin':
-            from .host import resolve_layout
-            layout = layout or resolve_layout()
-            _macos_off(layout)
-            return [str(path) for path in _macos_paths(layout) if os.path.lexists(path)]
+        return written(layout)
     except _BROKEN:
         return ['links']
-    return []
 
 
 # Windows
