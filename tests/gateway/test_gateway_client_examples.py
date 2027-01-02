@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import os
 from pathlib import Path
 import re
 import shutil
@@ -95,7 +96,9 @@ class GatewayClientExamplesTests(unittest.TestCase):
                 for password in ('fixture', 'wrong'):
                     with self.subTest(correct=password == 'fixture'):
                         attempts.clear()
-                        env = {'PROXY_WORKBENCH_GATEWAY': f'http://127.0.0.1:{server.server_port}',
+                        # Without SystemRoot no program on Windows opens a socket.
+                        env = {**{name: os.environ[name] for name in ('SystemRoot',) if name in os.environ},
+                               'PROXY_WORKBENCH_GATEWAY': f'http://127.0.0.1:{server.server_port}',
                                'PROXY_WORKBENCH_GATEWAY_TOKEN': password, 'PROXY_WORKBENCH_TEST_URL': target}
                         result = subprocess.run([java, str(EXAMPLES / 'GatewayClient.java')], env=env,
                                                 capture_output=True, timeout=30, text=True)
