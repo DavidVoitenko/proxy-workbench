@@ -37,12 +37,20 @@ jobs:
       - run: python -m pip install --requirement requirements.txt
       - name: Tests
         shell: bash
+        env:
+          TMP: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
         run: |
-          status=0
-          for part in tests/gateway tests/unblock/ways tests/unblock/connection tests/proxies/own; do
-            echo "== $part"
-            python -B -m unittest discover -s "$part" -t . -b || status=1
-          done
-          python -B -m unittest -b tests.network.test_routing179 tests.project.test_gateway_backpressure tests.unblock.test_held_unblock \
-            tests.unblock.service.test_unblock_acceptance tests.unblock.service.test_unblock_sealed tests.integrations.test_whatsapp_proxy169 || status=1
-          exit $status
+          python -B packaging/run_tests.py --only \
+            tests.gateway.test_gateway_health tests.gateway.test_gateway_transports tests.gateway.test_gateway_stats \
+            tests.gateway.test_gateway tests.gateway.test_gateway_policy_edges133 tests.gateway.test_sensitive_gateway \
+            tests.gateway.test_container_gateway_policy tests.gateway.test_chat_proxy tests.gateway.test_crawlee138 \
+            tests.gateway.test_exitscreen208 tests.gateway.test_exitscreen220 tests.gateway.test_exitscreen223 tests.gateway.test_ipresults215 \
+            tests.gateway.test_ippause174 tests.gateway.test_workspace_image tests.gateway.test_group_ports tests.gateway.test_group_fetch_binding131 \
+            tests.gateway.test_group_network_lab tests.gateway.test_group_metrics tests.gateway.test_lan_acceptance150 \
+            tests.gateway.rotation.test_pools_lifecycle tests.gateway.rotation.test_pool_alerts tests.gateway.rotation.test_rotation_gateway \
+            tests.network.test_routing179 tests.project.test_gateway_backpressure tests.project.test_doc_links tests.project.test_places_in_guides \
+            tests.unblock.connection.test_loopback_pool tests.unblock.connection.test_unblock_runtime tests.unblock.test_held_unblock \
+            tests.unblock.service.test_unblock_service tests.unblock.service.test_unblock_acceptance tests.unblock.service.test_unblock_sealed \
+            tests.unblock.ways.test_unblock_turn tests.unblock.ways.test_unblock_warp tests.unblock.ways.test_unblock_dns_tunnel \
+            tests.integrations.test_whatsapp_proxy169

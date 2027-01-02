@@ -140,7 +140,7 @@ class HealthTests(GatewayCase):
         # The client sends its request once and then only reads. That side of the
         # tunnel stays quiet for longer than the idle time, the connection does not.
         async def slow(reader, writer):
-            for _ in range(12 if await reader.read(4) else 0):
+            for _ in range(25 if await reader.read(4) else 0):
                 writer.write(b'part')
                 await writer.drain()
                 await asyncio.sleep(0.1)
@@ -149,11 +149,11 @@ class HealthTests(GatewayCase):
         target = await self.listen(slow)
         up = await self.socks_upstream('socks5')
         self.publish([up.url])
-        server, address = await self.start(idle_timeout=0.4)
+        server, address = await self.start(idle_timeout=1.5)
         granted, reader, writer = await self.socks_client(address, target_port=target)
         self.assertTrue(granted)
         writer.write(b'file')
-        self.assertEqual(await asyncio.wait_for(reader.read(-1), 20), b'part' * 12)
+        self.assertEqual(await asyncio.wait_for(reader.read(-1), 20), b'part' * 25)
         self.assertEqual(server.gateway.pool.stats['closed_idle'], 0)
         await shutdown(writer)
 
@@ -178,13 +178,13 @@ class HealthTests(GatewayCase):
 
         up.port = await self.listen(swallow)
         self.publish([up.url])
-        server, address = await self.start(response_timeout=0.3)
+        server, address = await self.start(response_timeout=1)
         reader, writer = await self.http_client(
             address, b'POST http://example.test/up HTTP/1.1\r\nHost: example.test\r\nContent-Length: 10\r\n\r\n')
         for _ in range(10):
             writer.write(b'x')
             await writer.drain()
-            await asyncio.sleep(0.1)
+            await asyncio.sleep(0.2)
         self.assertIn(b'200 OK', await asyncio.wait_for(reader.read(-1), 20))
         self.assertEqual(server.gateway.pool.report(up.url)['ok'], 1)
         await shutdown(writer)

@@ -128,7 +128,7 @@ This option is off by default and does not change the usual Double protection co
 
 The command prints the full order of hops without the login, password or label. The password is never placed in command arguments or logs. The system proxy and routes are not changed.
 
-Only TCP traffic passes through this port. UDP, unencrypted HTTP ports and direct exceptions stay closed. If any of the three hops stops answering, the saved proxy changes, or the Double protection pair or level changes, the port closes without falling back to one server or a direct connection.
+Only TCP traffic passes through this port. UDP, unencrypted HTTP ports and direct exceptions stay closed. If the saved proxy, the pair or the level of protection changes, or the connection ends, the port closes. If the bought proxy stops answering, sites stop opening through this port until it answers again. Nothing falls back to one server or a direct connection.
 
 Pairs that use WireGuard or public servers with a domain name are not supported on this extra port yet.
 
