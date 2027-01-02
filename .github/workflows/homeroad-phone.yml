@@ -3,7 +3,7 @@ name: Home without an open port, the phone
 on:
   push:
     branches: [new48/homeroad]
-    paths: [.github/workflows/homeroad-phone.yml, native/android-vpn/tests/device/home_key.py]
+    paths: [.github/workflows/homeroad-phone.yml, proxy_workbench/vpn/devices/cable_install.py, native/android-vpn/tests/device/home_key.py]
 
 permissions:
   contents: read
@@ -16,11 +16,15 @@ jobs:
   emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['system-images;android-36;google_apis;x86_64', 'system-images;android-29;default;x86_64']
     env:
       SDK: /usr/local/lib/android/sdk
       SERIAL: emulator-5554
       ANDROID_AVD_HOME: /tmp/avd
-      IMAGE: 'system-images;android-36;google_apis;x86_64'
+      IMAGE: ${{ matrix.image }}
       DEVICE: pixel
     steps:
       - name: Check out source
@@ -69,3 +73,9 @@ jobs:
         run: |
           python -m pip install --quiet --requirement requirements.txt
           python -I -B native/android-vpn/tests/device/home_key.py "$RUNNER_TEMP/test.apk" "$SERIAL"
+      - name: What Android said
+        if: failure()
+        timeout-minutes: 3
+        run: |
+          tail -20 emulator.log || true
+          timeout 30 adb -s "$SERIAL" logcat -d | grep -E 'proxyworkbench|libowned|AndroidRuntime|[Mm]ihomo' | grep -v AccessibilityNodeInfoDumper | cut -c 1-300 | tail -60 || true

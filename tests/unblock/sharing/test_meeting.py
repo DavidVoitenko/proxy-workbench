@@ -256,6 +256,7 @@ class Why(MeetCase):
 class DoorTests(MeetCase):
     def door(self, **more):
         self.patch(portmap, 'default_gateways', lambda: {4: LOCAL})
+        self.patch(portmap, 'local_address', lambda target: LOCAL)
         point = self.point(**more)
         return meeting.Door(point), point
 
