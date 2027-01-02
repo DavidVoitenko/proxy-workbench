@@ -168,7 +168,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   });
   // Sharing without an open port. The form above stays the same, only its next review is about the meeting point.
   const meeting = createMeetingBox({box: el('help-meeting-box'), action: 'sharing.meeting', label, node, button,
-    write: (item, value) => { if (item.textContent !== value) item.textContent = value; }, task, run: fn => work('help', fn), ready: showWay});
+    write: (item, value) => { if (item.textContent !== value) item.textContent = value; }, task, run: fn => work('help', fn), ready: showWay, titled: false});
   async function showWay() {
     const way = await task('sharing.way');
     meeting.fill(way);

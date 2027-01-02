@@ -1,6 +1,6 @@
 // The way in without an open port: the offer of a meeting point, one for the way home and one for sharing.
 // Nothing is asked of any server before the person has pressed the button of this box.
-function createMeetingBox({box, action, label, node, button, write, task, run, ready}) {
+function createMeetingBox({box, action, label, node, button, write, task, run, ready, titled = true}) {
   const text = (key, values) => label('meeting.' + key, values);
   const say = (tag, cls, key) => {
     const item = node(tag, cls, text(key));
@@ -29,7 +29,8 @@ function createMeetingBox({box, action, label, node, button, write, task, run, r
   }), 'button primary');
   check.dataset.i18n = 'workspace.unblock.meeting.check';
   actions.append(check);
-  box.append(say('strong', '', 'title'), say('p', 'hint', 'how'), facts, own, actions, say('p', 'hint', 'checkHint'), said);
+  if (titled) box.append(say('strong', '', 'title'));       // A part that folds has it in its first line already.
+  box.append(say('p', 'hint', 'how'), facts, own, actions, say('p', 'hint', 'checkHint'), said);
   let found = null;
 
   const fields = () => ({address: place.value.trim(), token: key.value.trim()});
