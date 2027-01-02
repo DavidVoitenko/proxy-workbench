@@ -71,9 +71,9 @@ def echo(kind, port, word):
         threading.Thread(target=serve, args=(sock.accept()[0],), daemon=True).start()
 
 
-def act(service, name, **fields):
-    reply = service.act(dict(action=name, **fields))
-    assert reply['ok'], (name, reply)
+def act(service, action, /, **fields):
+    reply = service.act(dict(action=action, **fields))
+    assert reply['ok'], (action, reply)
     return reply
 
 
