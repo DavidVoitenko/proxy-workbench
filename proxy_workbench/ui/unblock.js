@@ -342,6 +342,8 @@
     // Servers that answered and refused say something else than silence.
     const key = known === 'err.noneWork' && tried.length && tried.every(item => !item.last.ok && errorKeys.get(item.last.code) === 'err.auth') ? 'err.auth' : known;
     const hasGateway = Boolean(document.querySelector('.nav[data-tab="gateway"]:not([data-unavailable])'));
+    // "Take another one" is a press, not a piece of advice.
+    const other = homeReady ? [['check.next', () => openSection('countries')]] : [];
     const buttons = {
       'err.chainMissing': [['chain.replace', openChain]],
       'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
@@ -362,6 +364,11 @@
       'err.dnsSystem': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
       'err.noResolver': [['addKey', openAdd]],
       'err.systemBusy': hasGateway ? [['firstrun.openGateway', () => { if (homeReady && (sheet || inWays)) goTo('', false, true); showTab('gateway'); }]] : [],
+      ...Object.fromEntries(['timeout', 'refused', 'tls', 'keyFailed', 'noCalls', 'addressVisible', 'serverForged'].map(name => ['err.' + name, other])),
+      'err.auth': [['own.link', openAdd]],
+      'err.addressUnknown': [['ways.w.routes', () => openSection('routes', 'hide')]],
+      'err.shieldOn': area === 'guard' ? [] : [['shield.title', () => openSection('guard')]],
+      'err.notRunning': homeReady ? [['connect', () => { goTo('', false, true); el('connect').click(); }]] : [],
       'err.noProxies': [['addKey', openAdd]],
       'err.noReserve': area === 'entry' ? [] : [['entry.title', () => openSection('entry')]],
       'err.program': area === 'volunteer' && remembers() ? [['program.choose', () => el('volunteer-program-choose')?.click()]] : [],
