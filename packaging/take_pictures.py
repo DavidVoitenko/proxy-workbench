@@ -152,13 +152,18 @@ def computer(codes, jobs):
 
 
 def gh(*command):
-    for attempt in range(5):
+    """Ask GitHub. A broken line gets another try, and a used up limit of requests is over within an hour."""
+    for attempt in range(25):
         try:
             return subprocess.run(['gh', *map(str, command)], cwd=ROOT, check=True, capture_output=True, text=True, timeout=60).stdout.strip()
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
-            if attempt == 4:
-                raise SystemExit(f'gh {command[0]}: {getattr(error, "stderr", "") or error}')
-            time.sleep(10)
+            said = str(getattr(error, 'stderr', '') or error).strip()
+            limited = 'rate limit' in said
+            if attempt == 24 or attempt >= 4 and not limited:
+                raise SystemExit(f'gh {command[0]}: {said}')
+            if limited:
+                print(time.strftime('%H:%M'), 'GitHub takes no more requests for now, the next one follows in five minutes', flush=True)
+            time.sleep(300 if limited else 10)
 
 
 def start():
@@ -182,11 +187,20 @@ def fetch(number):
         print(time.strftime('%H:%M'), ' · '.join(f"{job['name']}: {job['conclusion'] or job['status']}" for job in state['jobs']), flush=True)
         if state['status'] == 'completed':
             break
-        time.sleep(60)
+        time.sleep(120)
     if state['conclusion'] != 'success':
         raise SystemExit(f'Run {number} ended with {state["conclusion"]}. Look at it: gh run view {number} --log-failed')
     with tempfile.TemporaryDirectory() as folder:
-        subprocess.run(['gh', 'run', 'download', str(number), '--dir', folder, '--pattern', 'pictures-*'], cwd=ROOT, check=True, timeout=1200)
+        for last in (False, False, True):
+            try:
+                subprocess.run(['gh', 'run', 'download', str(number), '--dir', folder, '--pattern', 'pictures-*'], cwd=ROOT, check=True, timeout=1800)
+                break
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                if last:
+                    raise
+                shutil.rmtree(folder)
+                Path(folder).mkdir()
+                time.sleep(300)
         count = 0
         for part in sorted(Path(folder).iterdir()):
             for path in sorted(part.rglob('*.webp')):

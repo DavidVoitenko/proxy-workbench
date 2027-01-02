@@ -4,9 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **Картинки на вашем языке.** На сайте, в инструкциях и в README программа показана на всех 24 языках, раньше половина языков видела английские окна. [Все картинки снимаются заново одной командой](docs/development/pictures.ru.md). На арабских, персидских и урду страницах число найденных прокси больше не читается задом наперёд: 20, а не 02.
+- **Картинки на вашем языке.** На сайте, в инструкциях и в README программа показана на всех 24 языках, раньше половина языков видела английские окна. [Все картинки снимаются заново одной командой](docs/development/pictures.ru.md). На арабских, персидских и урду страницах число найденных прокси больше не читается задом наперёд: 20, а не 02. На азербайджанском, бирманском, казахском и узбекском страны названы на своём языке, раньше их имена были на языке браузера.
 
-- **Pictures in your language.** The website, the guides and the README show the program in all 24 languages. Before, half of them saw English windows. [One command takes every picture again](docs/development/pictures.md). On Arabic, Persian and Urdu pages the number of found proxies no longer reads backwards: 20 and not 02.
+- **Pictures in your language.** The website, the guides and the README show the program in all 24 languages. Before, half of them saw English windows. [One command takes every picture again](docs/development/pictures.md). On Arabic, Persian and Urdu pages the number of found proxies no longer reads backwards: 20 and not 02. In Azerbaijani, Burmese, Kazakh and Uzbek the countries have names in these languages. Before, they came in the language of the browser.
 
 ## [4.7.0] — 2026-12-30
 
