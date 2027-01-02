@@ -7,5 +7,5 @@
     <string name="opens_tip">Щось не відкривається? Натисніть, і застосунок пошукає сервер, через який сайт відкриється.</string>
     <string name="opens_start">Перевірити сайти</string>
     <string name="opens_find">Пошукати сервер, через який відкривається %1$s? Поки його не знайдено, поточне підключення залишиться.</string>
-    <string name="opens_find_yes">Пошук</string>
+    <string name="opens_find_yes">Пошукати</string>
 </resources>

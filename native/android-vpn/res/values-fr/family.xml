@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">Famille et amis</string>
-    <string name="family_share">Partager les serveurs trouvés via le Wi-Fi domestique</string>
+    <string name="family_share">Transférer des serveurs gratuits par Wi-Fi domestique</string>
     <string name="family_local">Utilisez uniquement votre propre réseau Wi-Fi. Les serveurs publics doivent être autorisés sur les deux appareils. Le transfert passe directement par le Wi-Fi, hors VPN. Aucun serveur privé n’est transmis.</string>
     <string name="family_how">Vous partagez pendant 5 minutes jusqu’à 8 serveurs publics qui ont réussi le test au cours des dernières 24 heures. Saisissez le code à usage unique uniquement sur votre autre appareil.</string>
     <string name="family_offer">Partager une fois</string>

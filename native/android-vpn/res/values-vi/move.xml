@@ -8,7 +8,7 @@
     <string name="move_new">Chuyển sang điện thoại này</string>
     <string name="move_new_hint">Quét mã hoặc mở tệp</string>
     <string name="move_old_lead">Sẵn sàng chuyển:</string>
-    <string name="move_stays">Danh sách chung, kết quả kiểm tra, nhật ký và đăng ký thiết bị vẫn ở điện thoại này.</string>
+    <string name="move_stays">Danh sách công khai, kết quả kiểm tra, nhật ký và đăng ký thiết bị vẫn ở điện thoại này.</string>
     <string name="move_way_qr">Mã trên màn hình</string>
     <string name="move_way_qr_hint">Dành cho hai điện thoại đặt cạnh nhau</string>
     <string name="move_way_file">Tệp</string>

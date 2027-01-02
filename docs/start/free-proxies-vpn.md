@@ -11,7 +11,7 @@ order: 11
 
 [Русский](free-proxies-vpn.ru.md)
 
-The button **Connect** already tries free proxies when nothing better is found. Use this page when you want exactly them, for example for one site.
+The button **Connect** already tries free proxies when you allow strangers’ servers and nothing better is found. Use this page when you want exactly them, for example for one site.
 
 **The button you need: Find and connect**
 
@@ -34,14 +34,14 @@ The button **Connect** already tries free proxies when nothing better is found. 
 
 ## What the owner of a proxy sees
 
-Strangers run these proxies. The owner sees your address and which sites you open. What you read and write on a site with `https://` stays closed to them. Your internet provider still sees which sites you open.
+Strangers run these proxies. The owner sees your address and which sites you open. What you read and write on a site with `https://` stays closed to them. Usually your internet provider also sees which sites you open, because the connection to a free proxy is rarely encrypted.
 
 **When not to use it:** for the bank, mail, work and anything with a password. Take [your own proxy](own-proxy.md) for that.
 
 ## If it did not work
 
 - **No proxies were found.** Leave the field for the site empty and press the button again.
-- **It is slow.** That is usual for free proxies. Press **Find more free proxies**.
+- **It is slow.** That is usual for free proxies. Open **Free proxies found and checked by the app** again and press **Find and connect** (when fewer than 3 checked proxies are left, the **Find more free proxies** button appears right on the **Internet** page).
 - **It worked and stopped.** Free proxies live for hours, not months. Search again.
 - **You need the addresses themselves.** See [Find free proxies that work](find-free-proxies.md).
 

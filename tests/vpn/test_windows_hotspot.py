@@ -141,6 +141,13 @@ class Desktop(unittest.TestCase):
         self.assertEqual(set(self.commands.calls), {'probe'})
         self.assertFalse(self.path.exists())
 
+    def test_tor_carries_no_questions_of_a_console(self):
+        self.connection.view.return_value['current'] = dict(id='n2', tool='tor')
+        self.assertIsNone(hotspot._protected(self.service))
+        for current in (dict(id='n1', tool=None), None):
+            self.connection.view.return_value['current'] = current
+            self.assertIs(hotspot._protected(self.service), self.session)
+
     def test_no_split_connection_or_unproved_shield(self):
         for changes in (dict(mode='blocked'), dict(direct_apps=['game.exe']), dict(platform='linux'), dict(tun=False)):
             self.session._loaded = Options(**dict(dict(tun=True, platform='windows'), **changes))

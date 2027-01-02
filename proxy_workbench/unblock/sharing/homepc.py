@@ -15,7 +15,7 @@ import time
 
 from proxy_workbench.vpn import peer_tunnel, peers
 from proxy_workbench.vpn.exits import VpnError
-from . import share
+from . import door_actions, share
 from ..service.game import MINECRAFT_INVITE_PRESETS
 from ..service.jobs import action, blocking
 from ..service.tools import Tool
@@ -141,6 +141,14 @@ def _format_view(service, store: peers.PeerStore, session: peer_tunnel.PeerSessi
 
 def view(service, *, safe: bool = False) -> dict:
     """Read-only status for `Service.state()` and `homepc.status`. Never creates storage."""
+    files, door, visit = _files_view(service, safe), door_actions.door_view(service), door_actions.visit_view(service)
+    # The page asks again and again while something here runs, whichever of the three it is.
+    return {**files, 'files': files['running'], 'running': files['running'] or door['running'] or visit['running'],
+            'door': door, 'visit': visit}
+
+
+def _files_view(service, safe):
+    """The second way: WireGuard files that the person applies by hand."""
     session = _session_of(service)
     if session is None and not _store_path(service).exists():
         return _empty_view(service)
@@ -244,19 +252,20 @@ def _drop_tool(service) -> None:
 
 def enforce_protection(service) -> bool:
     """Stop remote access immediately when any active protection rule conflicts with it."""
+    closed = door_actions.enforce(service)
     with _LOCK:
         tool = service.tools.get(_TOOL)
         if tool is None:
-            return False
+            return closed
         session = getattr(tool, 'session', None)
         if session is None:
-            return False
+            return closed
         if session.enforce_protection(_protection(service)):
             setattr(service, _FLAG, True)
             service.tools.pop(_TOOL, None)
             service.event('past_stopped', _TOOL)
             return True
-        return False
+        return closed
 
 
 @action('homepc.status')

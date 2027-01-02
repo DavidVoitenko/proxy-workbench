@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="quick_pause">বিরতি</string>
-    <string name="quick_pause_hint">যে ব্যাংক বা দোকান VPN নিতে চায় না, তার জন্য</string>
+    <string name="quick_pause_hint">যে ব্যাংক বা অনলাইন দোকান VPN নেয় না, তার জন্য</string>
     <string name="quick_pause_5">৫ মিনিট</string>
     <string name="quick_pause_15">১৫ মিনিট</string>
     <string name="quick_pause_60">১ ঘণ্টা</string>

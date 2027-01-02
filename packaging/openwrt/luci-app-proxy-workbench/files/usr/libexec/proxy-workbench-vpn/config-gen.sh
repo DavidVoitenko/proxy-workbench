@@ -2,11 +2,18 @@
 # Generate sing-box JSON or mihomo YAML config from a single validated proxy URI.
 # Never prints passwords, UUIDs, or keys. Always enforces TLS certificate verification.
 #
+# With "-" instead of a URI the link is read from the standard input. The arguments of a command can be read by every
+# program on the router, so the link also goes to awk through the environment and never as an argument.
+#
 # With the word "direct" instead of a URI the core gets no tunnel and no server. It only opens the local port and sends
 # what comes there straight out, with the mark that the drop protection lets through. The router fetches the server list
 # that way while everything else is blocked.
 #
 # The last argument is a name server for the names of the servers themselves. Without it 1.1.1.1 is asked over HTTPS.
+# With PWB_TUNNEL=0 the core only opens the local port: a server can then be tried while another one is in use.
+#
+# The exit code says why a link cannot be used: 2 not understood, 3 a kind that the core does not have, 4 the link
+# switches off the check of the certificate, 5 an address of the home network.
 set -eu
 
 MAX_URI_LEN=4096
@@ -16,11 +23,14 @@ TUN_ADDR6="fdfe:dcba:9876::1/126"
 
 die() {
 	printf '%s\n' "config-gen: $1" >&2
-	exit 1
+	case "${2:-2}" in
+		3|4|5) exit "$2" ;;
+		*) exit 2 ;;
+	esac
 }
 
 [ "$#" -eq 6 ] || [ "$#" -eq 7 ] ||
-	die "usage: config-gen.sh <sing-box|mihomo> <uri|direct> <probe_port> <tun_name> <fwmark> <out_file> [resolver]"
+	die "usage: config-gen.sh <sing-box|mihomo> <uri|-|direct> <probe_port> <tun_name> <fwmark> <out_file> [resolver]"
 engine="$1"
 uri="$2"
 probe_port="$3"
@@ -29,6 +39,7 @@ fwmark_raw="$5"
 out_file="$6"
 resolver="${7:-}"
 ntp_server="${PWB_NTP_SERVER:-}"
+with_tunnel="${PWB_TUNNEL:-1}"
 
 case "$engine" in
 	sing-box|mihomo) ;;
@@ -145,11 +156,16 @@ EOF
 	exit 0
 fi
 
+if [ "$uri" = "-" ]; then
+	uri=""
+	IFS= read -r uri || [ -n "$uri" ] || die "no link"
+fi
 uri_len=$(printf '%s' "$uri" | wc -c | tr -d ' \t\r\n')
 [ "$uri_len" -gt 5 ] && [ "$uri_len" -le "$MAX_URI_LEN" ] || die "URI length out of bounds"
 
 # Reject control characters, CR, LF, backslash, quotes, and spaces in raw URI.
-awk -v u="$uri" 'BEGIN {
+PWB_TEXT="$uri" awk 'BEGIN {
+	u = ENVIRON["PWB_TEXT"]
 	sq = sprintf("%c", 39)
 	for (i = 1; i <= length(u); i++) {
 		c = substr(u, i, 1)
@@ -159,7 +175,8 @@ awk -v u="$uri" 'BEGIN {
 }' || die "unsafe characters in URI"
 
 url_decode() {
-	awk -v s="$1" 'BEGIN {
+	PWB_TEXT="$1" LC_ALL=C awk 'BEGIN {
+		s = ENVIRON["PWB_TEXT"]
 		out = ""
 		len = length(s)
 		hex = "0123456789abcdef"
@@ -183,8 +200,8 @@ url_decode() {
 }
 
 check_safe_field() {
-	val="$1"
-	awk -v s="$val" 'BEGIN {
+	PWB_TEXT="$1" awk 'BEGIN {
+		s = ENVIRON["PWB_TEXT"]
 		if (length(s) > 1024) exit 1
 		for (i = 1; i <= length(s); i++) {
 			c = substr(s, i, 1)
@@ -200,8 +217,8 @@ check_host_not_private() {
 	[ -n "$h" ] || die "empty host"
 	awk -v h="$h" 'BEGIN {
 		if (length(h) > 253) exit 1
-		if (h == "localhost" || h ~ /\.localhost$/ || h ~ /\.local$/) exit 1
-		if (h == "::" || h == "::1" || h ~ /^fc/ || h ~ /^fd/ || h ~ /^fe80/) exit 1
+		if (h == "localhost" || h ~ /\.localhost$/ || h ~ /\.local$/) exit 5
+		if (h == "::" || h == "::1" || h ~ /^(fc|fd|fe80)[0-9a-f]*:/) exit 5
 		if (h ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) {
 			n = split(h, o, ".")
 			if (n != 4) exit 1
@@ -209,18 +226,18 @@ check_host_not_private() {
 				if (o[i] + 0 < 0 || o[i] + 0 > 255) exit 1
 			}
 			a = o[1] + 0; b = o[2] + 0
-			if (a == 0 || a == 10 || a == 127) exit 1
-			if (a == 169 && b == 254) exit 1
-			if (a == 172 && b >= 16 && b <= 31) exit 1
-			if (a == 192 && b == 168) exit 1
-			if (a == 100 && b >= 64 && b <= 127) exit 1
-			if (a >= 224) exit 1
+			if (a == 0 || a == 10 || a == 127) exit 5
+			if (a == 169 && b == 254) exit 5
+			if (a == 172 && b >= 16 && b <= 31) exit 5
+			if (a == 192 && b == 168) exit 5
+			if (a == 100 && b >= 64 && b <= 127) exit 5
+			if (a >= 224) exit 5
 		} else if (index(h, ":") > 0) {
 			if (h !~ /^[0-9a-f:]+$/) exit 1
 		} else {
 			if (h !~ /^[a-z0-9.-]+$/ || h ~ /^\./ || h ~ /\.$/ || h ~ /\.\./) exit 1
 		}
-	}' || die "disallowed or invalid server host"
+	}' || die "disallowed or invalid server host" "$?"
 }
 
 check_port() {
@@ -234,8 +251,8 @@ check_port() {
 query_get() {
 	q="$1"
 	key="$2"
-	awk -v q="$q" -v k="$key" 'BEGIN {
-		n = split(q, parts, "&")
+	PWB_TEXT="$q" awk -v k="$key" 'BEGIN {
+		n = split(ENVIRON["PWB_TEXT"], parts, "&")
 		for (i = 1; i <= n; i++) {
 			eq = index(parts[i], "=")
 			if (eq > 0) {
@@ -254,7 +271,7 @@ check_no_insecure() {
 	for flag in allowinsecure insecure skip-cert-verify allow_insecure; do
 		val=$(query_get "$q" "$flag" | tr '[:upper:]' '[:lower:]')
 		case "$val" in
-			1|true|yes|on) die "insecure TLS option rejected" ;;
+			1|true|yes|on) die "insecure TLS option rejected" 4 ;;
 		esac
 	done
 }
@@ -289,7 +306,10 @@ rest="${rest%%/*}"
 check_no_insecure "$query"
 
 case "$scheme" in
+	trojan|vless|ss|hysteria2) ;;
 	hy2) scheme="hysteria2" ;;
+	vmess|ssr|hysteria|tuic|anytls|wireguard|wg|awg|ssh|socks|socks5|naive*|mierus|juicity|hysteria2+*|hy2+*) die "unsupported scheme" 3 ;;
+	*) die "not a link of a server" ;;
 esac
 
 case "$rest" in
@@ -338,7 +358,7 @@ if [ -n "$fp_raw" ]; then
 	fp_dec=$(printf '%s' "$fp_raw" | tr '[:upper:]' '[:lower:]')
 	case "$fp_dec" in
 		chrome|firefox|edge|safari|ios|android|random|randomized) fp="$fp_dec" ;;
-		*) die "unsupported TLS fingerprint" ;;
+		*) die "unsupported TLS fingerprint" 3 ;;
 	esac
 fi
 
@@ -377,7 +397,7 @@ case "$scheme" in
 		fi
 		case "$sec_mode" in
 			tls|reality) ;;
-			*) die "vless requires tls or reality" ;;
+			*) die "vless requires tls or reality" 3 ;;
 		esac
 		if [ "$sec_mode" = "reality" ] && [ -z "$pbk_raw" ]; then
 			die "reality requires pbk"
@@ -409,23 +429,40 @@ case "$scheme" in
 		esac
 		case "$ss_method" in
 			aes-128-gcm|aes-256-gcm|chacha20-ietf-poly1305|2022-blake3-aes-128-gcm|2022-blake3-aes-256-gcm) ;;
-			*) die "unsupported or weak ss cipher" ;;
+			*) die "unsupported or weak ss cipher" 3 ;;
 		esac
 		[ -n "$ss_pass" ] || die "empty ss password"
 		check_safe_field "$ss_pass"
 		;;
 	*)
-		die "unsupported scheme"
+		die "unsupported scheme" 3
 		;;
 esac
 
 # What is not written into the config below must not pass here: such a server would only cost time.
 case "$scheme:$type_raw" in
 	*:tcp|vless:ws) ;;
-	*) die "unsupported transport type" ;;
+	*) die "unsupported transport type" 3 ;;
 esac
-if [ "$scheme" = "hysteria2" ] && [ -n "$(query_get "$query" "obfs")" ]; then
-	die "unsupported obfuscation"
+obfs_pass=""
+cert_pin=""
+if [ "$scheme" = "hysteria2" ]; then
+	case "$(query_get "$query" "obfs")" in
+		'') ;;
+		salamander)
+			obfs_pass=$(url_decode "$(query_get "$query" "obfs-password")")
+			[ -n "$obfs_pass" ] || die "empty obfuscation password"
+			check_safe_field "$obfs_pass"
+			;;
+		*) die "unsupported obfuscation" 3 ;;
+	esac
+	# A server with a certificate of its own. mihomo compares the fingerprint, sing-box cannot.
+	cert_pin=$(query_get "$query" "pinSHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+	if [ -n "$cert_pin" ]; then
+		[ "$engine" = "mihomo" ] || die "sing-box cannot compare a certificate with its fingerprint" 3
+		printf '%s' "$cert_pin" | awk '/^[0-9a-f]+$/ && length($0) == 64 { ok=1 } END { exit (ok ? 0 : 1) }' \
+			|| die "invalid certificate fingerprint"
+	fi
 fi
 
 ws_path=""
@@ -509,13 +546,17 @@ EOF
 )
 			;;
 		hysteria2)
+			obfs_json=""
+			if [ -n "$obfs_pass" ]; then
+				obfs_json=$(printf ',\n      "obfs": { "type": "salamander", "password": "%s" }' "$obfs_pass")
+			fi
 			outbound=$(cat <<EOF
     {
       "type": "hysteria2",
       "tag": "proxy",
       "server": "$host",
       "server_port": $port,
-      "password": "$secret",
+      "password": "$secret"$obfs_json,
       "tls": {
         "enabled": true,
         "server_name": "$sni",
@@ -529,6 +570,23 @@ EOF
 
 	tun6_json=""
 	[ -z "$tun6" ] || tun6_json=", \"$tun6\""
+	tun_json=""
+	if [ "$with_tunnel" = "1" ]; then
+		tun_json=$(cat <<EOF
+,
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "interface_name": "$tun_name",
+      "address": ["$TUN_ADDR4/30"$tun6_json],
+      "mtu": 1500,
+      "auto_route": false,
+      "strict_route": false,
+      "stack": "system"
+    }
+EOF
+)
+	fi
 	# The log stays silent: it would name the sites that people open. IPv6 answers are left out, few servers have it.
 	write_out <<EOF
 {
@@ -547,17 +605,7 @@ EOF
       "tag": "probe-in",
       "listen": "127.0.0.1",
       "listen_port": $probe_port
-    },
-    {
-      "type": "tun",
-      "tag": "tun-in",
-      "interface_name": "$tun_name",
-      "address": ["$TUN_ADDR4/30"$tun6_json],
-      "mtu": 1500,
-      "auto_route": false,
-      "strict_route": false,
-      "stack": "system"
-    }
+    }$tun_json
   ],
   "outbounds": [
 $outbound,
@@ -633,6 +681,11 @@ EOF
 )
 			;;
 		hysteria2)
+			obfs_yaml=""
+			if [ -n "$obfs_pass" ]; then
+				obfs_yaml=$(printf '\n    obfs: salamander\n    obfs-password: "%s"' "$obfs_pass")
+			fi
+			[ -z "$cert_pin" ] || obfs_yaml=$(printf '%s\n    fingerprint: "%s"' "$obfs_yaml" "$cert_pin")
 			proxy_yaml=$(cat <<EOF
   - name: "proxy"
     type: hysteria2
@@ -640,7 +693,7 @@ EOF
     port: $port
     password: $(yaml_q "$secret")
     sni: $(yaml_q "$sni")
-    skip-cert-verify: false
+    skip-cert-verify: false$obfs_yaml
 EOF
 )
 			;;
@@ -649,6 +702,8 @@ EOF
 	# mihomo takes the address of the tunnel from the fake range, although no fake addresses are given out.
 	tun6_yaml="[]"
 	[ -z "$tun6" ] || tun6_yaml="[ \"$tun6\" ]"
+	tun_enable="true"
+	[ "$with_tunnel" = "1" ] || tun_enable="false"
 	write_out <<EOF
 mixed-port: $probe_port
 bind-address: "127.0.0.1"
@@ -667,7 +722,7 @@ dns:
   proxy-server-nameserver:
     - "$boot_yaml"
 tun:
-  enable: true
+  enable: $tun_enable
   device: $(yaml_q "$tun_name")
   stack: system
   mtu: 1500
@@ -693,4 +748,7 @@ fi
 
 label=$(sanitize_label "$frag")
 [ -n "$label" ] || label="$host"
-printf 'host=%s\nport=%s\nscheme=%s\nlabel=%s\n' "$host" "$port" "$scheme" "$label"
+# The name as its owner has written it, in any language. Only what could break a line or a text in quotes is left out.
+name=$(url_decode "$frag" 2>/dev/null | LC_ALL=C tr -d '\001-\037\177"\134' || true)
+[ -n "$name" ] || name="$host"
+printf 'host=%s\nport=%s\nscheme=%s\nlabel=%s\nname=%s\n' "$host" "$port" "$scheme" "$label" "$name"

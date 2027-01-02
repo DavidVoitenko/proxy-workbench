@@ -24,7 +24,7 @@ You need Android 8 or newer and no account.
 3. Open **Workbench VPN**, tap **Get started**, then **Connect**.
 4. Choose **Got it, connect** to include free servers of strangers, or **Without strangers’ servers** to skip them.
 5. Confirm the Android VPN permission request ([Google](https://support.google.com/android/answer/9089766)).
-6. Wait for **Connected**, then turn off the unknown-apps install permission for your browser in Android settings.
+6. Wait for **Connected** (if you chose **Without strangers’ servers** and have no server of your own, the line below may say **No server**, or the app may stop because a server is needed), then turn off the unknown-apps install permission for your browser in Android settings.
 
 For Android installation errors (including Samsung **Auto Blocker**), USB installation and extra options, see [Open blocked sites on an Android phone](phone-android.md#does-not-install).
 
@@ -34,7 +34,7 @@ Our own app is not in the App Store. Instead, install a free third-party app (ma
 
 1. Install **Hiddify Proxy & VPN** from the [App Store](https://apps.apple.com/app/id6596777532) (developer Holistic Resilience, iPadOS 15.5 or newer). If it is missing in your region, install **Karing** from the [App Store](https://apps.apple.com/app/id6472431552) (developer Supernova Nebula LLC, iPadOS 15.0 or newer).
 2. Open the [servers page](https://proxyworkbench.com/servers.html) on the iPad and scroll to **Countries**.
-3. In Hiddify, tap **Hiddify** in any country row other than your own, confirm **Add profile?** → **OK**, and press **Tap to connect**. In Karing, tap **Copy link** and import it as shown in [the iPhone and iPad guide](iphone-without-computer.md#if-hiddify-is-not-in-your-app-store).
+3. For Hiddify, open it once to finish the first-launch screen (**Region** → **Start**). Then on the servers page tap **Hiddify** in any country row other than your own, confirm **Add profile?** → **OK**, and press **Tap to connect**. For Karing, tap **Copy link** on the servers page and import it as shown in [the iPhone and iPad guide](iphone-without-computer.md#if-hiddify-is-not-in-your-app-store).
 4. Allow the VPN configuration when iPadOS asks ([Apple](https://support.apple.com/en-gb/guide/platform-support/sup7e57396ba/web)) and wait for **Connected**.
 
 You can also connect an iPad [through a computer](phone-iphone.md) or [from an Android phone](android-hotspot-vpn.md).

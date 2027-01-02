@@ -277,6 +277,29 @@ class SystemSignalTests(unittest.TestCase):
         self.assertTrue(signal.battery_supported)
         self.assertFalse(signal.metered_supported, 'no portable network-cost API on Linux')
 
+    def linux_signal(self, **supplies):
+        with tempfile.TemporaryDirectory() as folder:
+            for name, files in supplies.items():
+                supply = Path(folder) / name
+                supply.mkdir()
+                for key, value in files.items():
+                    (supply / key).write_text(value + '\n')
+            return sch.read_system_signal('linux', sysfs=Path(folder))
+
+    def test_one_plugged_in_adapter_of_two_is_enough(self):
+        signal = self.linux_signal(AC=dict(type='Mains', online='1'), ADP1=dict(type='Mains', online='0'),
+                                   BAT0=dict(type='Battery', capacity='80'), BAT1=dict(type='Battery'))
+        self.assertFalse(signal.on_battery)
+        self.assertEqual(signal.battery_percent, 80)
+
+    def test_the_battery_of_a_mouse_is_not_the_battery_of_the_computer(self):
+        mouse = dict(type='Battery', scope='Device', capacity='5')
+        signal = self.linux_signal(AC=dict(type='Mains', online='0'), hidpp_battery_0=mouse,
+                                   BAT0=dict(type='Battery', scope='System', capacity='90'))
+        self.assertTrue(signal.on_battery)
+        self.assertEqual(signal.battery_percent, 90)
+        self.assertEqual(self.linux_signal(hidpp_battery_0=mouse), sch.PowerSignal())
+
     def test_missing_sysfs_means_no_signal(self):
         signal = sch.read_system_signal('linux', sysfs=Path('/nonexistent-power-supply'))
         self.assertEqual(signal, sch.PowerSignal())

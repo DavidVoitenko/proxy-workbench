@@ -992,7 +992,8 @@ def game_minecraft(service, enabled, agree, servers):
     else:
         changes = dict(minecraft_direct=False)
         if servers is not None:
-            changes['minecraft_servers'] = clean_minecraft_servers(servers)
+            with suppress(UnblockError):        # What stands in the field never keeps the direct way open.
+                changes['minecraft_servers'] = clean_minecraft_servers(servers)
         service.save_options(changes)
     service.connection.look()
     if service.connection.session is not None:

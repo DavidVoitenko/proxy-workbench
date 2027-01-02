@@ -734,8 +734,12 @@ def load_key(path):
         key = _read_regular(path, 1024)
     else:
         key = secrets.token_bytes(32)
-        with os.fdopen(handle, 'wb') as stream:
-            stream.write(key)
+        try:
+            with os.fdopen(handle, 'wb') as stream:
+                stream.write(key)
+        except OSError:
+            path.unlink()   # An empty key file would stop every later run.
+            raise
     if not 16 <= len(key) <= 1024:
         raise ValueError('pseudonym key must hold 16 to 1024 bytes')
     return key

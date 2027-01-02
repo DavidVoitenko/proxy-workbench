@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="rotate_title">تغيير العنوان تلقائيًا</string>
-    <string name="rotate_lead">أثناء الاتصال، يبحث التطبيق عن خادم آخر قريب، ولا ينتقل إليه إلا بعد التأكد من عمله.</string>
-    <string name="rotate_off">إيقاف</string>
+    <string name="rotate_lead">أثناء الاتصال، يبحث التطبيق عن خادم آخر في الخلفية، ولا ينتقل إليه إلا بعد التأكد من عمله.</string>
+    <string name="rotate_off">متوقف</string>
     <string name="rotate_every">كل %1$s دقيقة</string>
     <string name="rotate_next">العنوان التالي خلال %1$s د</string>
     <string name="rotate_note">يحافظ على البلد والخدمات والمواقع والحماية المزدوجة التي اخترتها. إذا لم يجد خادمًا، يبقى الاتصال قائمًا ويحاول مجددًا بعد 5 دقائق.</string>

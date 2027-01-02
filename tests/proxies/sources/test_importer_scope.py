@@ -232,5 +232,18 @@ class SecretHygieneTests(unittest.TestCase):
             self.assertNotIn(forbidden, code, forbidden)
 
 
+class AddressColumnTests(unittest.TestCase):
+    def test_an_ipv6_address_in_its_own_column_needs_no_brackets(self):
+        schema = Schema()
+        self.addCleanup(schema.close)
+        collection = imp.create_collection(schema.conn, 'Columns')
+        for name, text in (('a.csv', 'host,port\n2001:4860:4860::8888,8080\n[2001:4860:4860::8888],8081\n'),
+                           ('a.json', '[{"host": "2001:4860:4860::8888", "port": 8080}, {"host": "[2001:4860:4860::8888]", "port": 8081}]')):
+            with self.subTest(name):
+                plan = imp.preview(schema.conn, imp.ImportSource.from_text(text, name=name), collection_id=collection)
+                self.assertEqual([row.canonical for row in plan.rows],
+                                 ['http://[2001:4860:4860::8888]:8080', 'http://[2001:4860:4860::8888]:8081'])
+
+
 if __name__ == '__main__':
     unittest.main()

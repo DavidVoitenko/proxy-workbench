@@ -7,9 +7,9 @@
     <string name="phone_network">ネットワークごとにサーバーを記憶</string>
     <string name="phone_network_hint">前回つながったサーバーから順に試します。最大24件を30日間記憶します。オフにするとサーバーを消去します。</string>
     <string name="phone_road">外出中</string>
-    <string name="phone_road_hint">以下のアプリはVPNを通らず、後から入れてもあなたのアドレスが見えます。その他の設定は変わりません。\n%1$s</string>
+    <string name="phone_road_hint">以下のアプリはVPNを通さず、あなたのアドレスが見えます（後からインストールしても対象になります）。その他の設定は変わりません。\n%1$s</string>
     <string name="phone_road_direct">地図と音楽をVPNの対象外に</string>
-    <string name="phone_road_guard">すべてのサイトでVPNを使う場合のみ有効です。選んだアプリ限定、常にアドレスを隠す、サーバー2台やTor、またはAndroidが他の接続をブロック中は一時停止します。</string>
+    <string name="phone_road_guard">すべてのサイトでVPNを使う場合のみ有効です。選んだアプリ限定、「常に自分のアドレスを隠す」、サーバー2台やTor、またはAndroidがVPN以外の接続をブロック中は一時停止します。</string>
     <string name="phone_road_none">現在、この設定で追加される例外はありません。</string>
     <string name="phone_road_next">次回接続時にVPNの対象外になるアプリ\n%1$s</string>
     <string name="phone_outside">現在VPNの対象外のアプリ\n%1$s</string>

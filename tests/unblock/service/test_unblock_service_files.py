@@ -69,7 +69,7 @@ class UploadTests(Case):
         self.assertEqual((part(4, four), self.parts()), ('upload_missing', []))
 
     def test_limits(self):
-        self.assertEqual(self.act('upload.begin', name='x', size=handoff.MAX_BUNDLE + 1)['code'], 'file_too_large')
+        self.assertEqual(self.act('upload.begin', name='x', size=service_files.Uploads.LIMIT + 1)['code'], 'file_too_large')
         self.assertEqual(self.act('upload.begin', name='x', size=0)['code'], 'empty_file')
         with mock.patch.object(service_files.shutil, 'disk_usage', return_value=SimpleNamespace(free=1000)):
             self.assertEqual(self.act('upload.begin', name='x', size=10)['code'], 'disk_full')
@@ -144,6 +144,8 @@ class HandoffTests(Case):
         for name, system in (('proxy-workbench-4.0.0-windows-x64-setup.exe', 'windows-amd64'),
                              ('proxy-workbench-4.1.12-windows-x64-portable.zip', 'windows-amd64'),
                              ('proxy-workbench-4.0.0-windows-x64-portable-kit.zip', 'windows-amd64'),
+                             ('proxy-workbench-4.8.0-windows-arm64-setup.exe', 'windows-arm64'),
+                             ('proxy-workbench-4.8.0-windows-arm64-portable.zip', 'windows-arm64'),
                              ('proxy-workbench-4.0.0-macos-arm64.dmg', 'darwin-arm64'),
                              ('proxy-workbench-10.0.0-macos-x86_64.zip', 'darwin-amd64'),
                              ('proxy-workbench-4.0.0-linux-x86_64.AppImage', 'linux-amd64'),

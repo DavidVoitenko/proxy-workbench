@@ -3,11 +3,11 @@
 <resources>
     <string name="home_free">Тегін сервер</string>
     <string name="home_bank">Банкке VPN-сіз кіру</string>
-    <string name="home_hotspot">Интернетіңізді бөлісіп тұрсыз. Бұл құрылғылар VPN-сіз қосылады.</string>
+    <string name="home_hotspot">Интернетіңізді таратып тұрсыз. Ол құрылғылар VPN-нен тыс өтеді.</string>
     <string name="home_partly">Мекенжайыңыз барлық қолданбада жасырын емес</string>
     <string name="key_claimed">Ел сервер атауынан алынған</string>
     <string name="key_use_stranger">Жауап бермесе, қолданба басқа серверді таңдайды.</string>
-    <string name="why_cast">Трансляция батырмасы көмектеспейді: теледидар бейнені VPN-сіз өзі жүктейді. Оның орнына телефон экранын түгел көрсетіңіз.</string>
+    <string name="why_cast">Трансляция түймесі көмектеспейді: теледидар бейнені VPN-сіз өзі жүктейді. Оның орнына телефон экранын түгел көрсетіңіз.</string>
     <string name="routes_home">VPN қосулы болса да, үйдегі принтерлер, теледидарлар және басқа құрылғылар жұмыс істейді.</string>
     <string name="routes_home_locked">Android VPN-сіз қосылымдарды бұғаттайтындықтан, ондай құрылғыларды іздеу істемеуі мүмкін.</string>
     <string name="home_sees">Сайттар көретіні: %1$s</string>

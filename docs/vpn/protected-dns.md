@@ -7,7 +7,7 @@ When you open a site, your computer asks a DNS service for its address. Proxy Wo
 
 This choice is off by default. It applies when you connect through a server under **Internet**. Your system DNS settings stay as they are. Apps outside the VPN have a separate switch below.
 
-In the 4.6 window open **Internet → All ways and settings → Protect site addresses (encrypted DNS)**. Under **Who looks up site addresses**, select a service and press **Check and save**. With the VPN disconnected, the check contacts that service directly over HTTPS. It sees your IP address. If it does not respond or protection prevents a direct check, your previous choice stays in place.
+In the app window, open **Internet → All ways and settings → Protect site addresses (encrypted DNS)**. Under **Who looks up site addresses**, select a service and press **Check and save**. With the VPN disconnected, the check contacts that service directly over HTTPS. It sees your IP address. If it does not respond or protection prevents a direct check, your previous choice stays in place.
 
 From the next connection the service receives site names. It may also see your own IP when the app looks up the VPN server. The change can affect browser DNS and local device discovery. To undo, select **Keep current behaviour**, press **Restore defaults** and reconnect. The whole-computer switch is separate.
 
@@ -25,7 +25,7 @@ Run `python -m proxy_workbench.network.dns.guard status` to see your saved choic
 
 - **Whole computer.** While VPN protection is active, it captures ordinary DNS over IPv4 and IPv6. The rules against unencrypted DNS stay in place during a server change or a lost connection. Finding nearby devices by name over mDNS, LLMNR or NetBIOS may stop working.
 - **System proxy.** Only requests apps send through the proxy are covered. An app that looks up addresses itself can still ask your provider. Choose whole-computer mode or turn on system DNS encryption separately below.
-- **Browser.** Inside the connection, the app stops requests to known browser DNS endpoints and names with detected local search suffixes. It suppresses address hints in HTTPS and SVCB records for sites. This may prevent ECH from hiding a site name. A custom browser resolver on another site can look like ordinary HTTPS. To use your chosen service, turn off separate DNS in your browser.
+- **Browser.** Inside the connection, the app stops requests to known browser DNS endpoints and names with detected local search suffixes. In the desktop VPN, the app suppresses HTTPS and SVCB records for the bash.ws leak check. In exported sing-box profiles, it suppresses them for sites too (except a server's own ECH lookup), which may prevent ECH from hiding a site name. A custom browser resolver on another site can look like ordinary HTTPS. To use your chosen service, turn off separate DNS in your browser.
 
 ## Protect site lookups on my computer
 

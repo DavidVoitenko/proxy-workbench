@@ -329,6 +329,16 @@ class UnsupportedAndLimitTest(unittest.TestCase):
             sa.parse_page(b'x', ADAPTER_CASES['line'][1], limits={'max_bytes': 10 ** 9})
         self.assertEqual(caught.exception.code, 'SOURCE_LIMIT_INVALID')
 
+    def test_every_shape_of_a_list_keeps_the_limit_of_records(self):
+        # The shape "text" once took every address of a page, however many there were.
+        addresses = [f'198.51.100.{number % 250 + 1}:{8000 + number}' for number in range(300)]
+        for kind in ('auto', 'text', ''):
+            for body in ('\n'.join(addresses), ' '.join(addresses)) if kind == 'text' else ('\n'.join(addresses),):
+                with self.subTest(kind=kind, lines=body.count('\n') + 1):
+                    result = sa.parse_page(body.encode(), dict(kind='line', profile='line-v1', config=dict(legacy_kind=kind)),
+                                           limits=dict(max_records=100))
+                    self.assertEqual((len(result['records']), result['truncated'], result['reason']), (100, True, 'SOURCE_RECORD_LIMIT'))
+
     def test_a_hostile_json_shape_is_refused_instead_of_unrolled(self):
         body = json.dumps({'data': [{'ip': '198.51.100.1', 'port': 1}]}).encode()
         deep = body
@@ -346,6 +356,18 @@ class UnsupportedAndLimitTest(unittest.TestCase):
 
     def test_every_registered_kind_has_a_named_parser(self):
         self.assertEqual(set(sa.PARSERS), set(sa.ADAPTER_KINDS))
+
+
+class BrokenLineTest(unittest.TestCase):
+    def test_one_broken_line_does_not_cost_the_whole_list(self):
+        found = sa.parse_line(b'http://user@[:1\nhttp://:secret@198.51.100.1:8080\n198.51.100.2:8080\n')
+        self.assertEqual([row['value'] for row in found['records']], ['198.51.100.2:8080'])
+        self.assertEqual(found['rejects'], {'invalid_address': 1, 'credentials_present': 1})
+
+    def test_one_long_line_keeps_the_limit(self):
+        line = ' '.join(f'198.51.100.{end}:8080' for end in range(1, 11)).encode()
+        found = sa.parse_line(line, profile={'profile': 'text', 'config': {'legacy_kind': 'text'}}, limits={'max_records': 3})
+        self.assertEqual((len(found['records']), found.get('reason')), (3, 'SOURCE_RECORD_LIMIT'))
 
 
 if __name__ == '__main__':

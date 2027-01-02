@@ -27,6 +27,7 @@ const messages = {
 // @include language-and-api.js
 
 // @include rtl-locales.js
+// @include region-names.js
 
 // @include kit-micro.js
 
@@ -35,9 +36,12 @@ const messages = {
 // @include services.js
 
 // @include shield.js
+// @include meeting.js
 // @include family.js
 // @include home-exit.js
+// @include home-door.js
 // @include homepc.js
+// @include desktop-way.js
 
 // @include start-choice.js
 
@@ -51,7 +55,17 @@ const messages = {
 // @include network-ui.js
 // @include network-choices.js
 // @include game-ui.js
+// @include purpose.js
 // @include nearby.js
+// @include stay-allowed.js
+// @include site-doctor.js
+// @include health.js
+// @include home-gateway.js
+// @include open-kit.js
+// @include open-link.js
+// @include desk-controls.js
+// @include usual.js
+// @include session-end.js
 
 // @include safe.js
 
@@ -103,6 +117,9 @@ const messages = {
 // @include guard.js
 // @include a11y.js
 // @include ux-audit.js
+// @include program-export.js
+// @include open-network.js
+// @include program-closed.js
 
 // ---------------------------------------------------------------------------
 // The background layer
@@ -158,6 +175,7 @@ setupStartChoice();
   try {
     const initialSettings = await api('/api/settings');
     if (savedSettingsForm === null) fill(initialSettings);
+    document.dispatchEvent(new Event('pwb:settings'));
   } catch (error) {
     toast(error.message, true);
   }

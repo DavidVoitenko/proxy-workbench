@@ -486,7 +486,7 @@ python -m venv .venv
 ./run.sh run --judge-url http://judge.example/azenv.php --min-anonymity elite
 ```
 
-Перед проверкой программа один раз напрямую запрашивает judge и запоминает ваш внешний IP только в памяти: он не пишется в базу, экспорт или журнал. Затем через каждый прокси, прошедший хотя бы одну попытку на ваших сервисах, выполняется ещё один запрос к judge:
+Перед проверкой программа напрямую запрашивает judge и запоминает ваш внешний IP только в памяти: он не пишется в базу, экспорт или журнал. Если judge отвечает и по IPv4, и по IPv6, запрос уходит по одному разу каждым путём: прокси может выдать любой из двух адресов. Затем через каждый прокси, прошедший хотя бы одну попытку на ваших сервисах, выполняется ещё один запрос к judge:
 
 | Уровень | Значение |
 | --- | --- |
@@ -677,7 +677,7 @@ for (const item of (await r.json()).items) console.log(item.proxy);
 | `GET /clash` | конфиг Clash / Mihomo с группой автоматического выбора |
 | `GET /status` | сколько доступно, когда собран экспорт, на каких сервисах проверено |
 
-Фильтры для `/random` и `/proxies`: `protocol=http\|https\|socks4\|socks5`, `country=DE,NL`, `max_latency=800` (мс), `anonymity=anonymous\|elite`, `limit=N`, `format=json\|txt\|hostport`.
+Фильтры для `/random` и `/proxies`: `protocol=http\|https\|socks4\|socks5`, `country=DE,NL`, `max_latency=800` (мс), `anonymity=anonymous\|elite`, `limit=N`, `format=json\|txt\|hostport` или [ключ программы](../proxies/export-formats.ru.md#командная-строка-и-api), например `format=squid`.
 
 ```sh
 curl "http://127.0.0.1:8765/random?protocol=socks5&country=DE&format=txt"

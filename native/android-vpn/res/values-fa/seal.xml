@@ -22,7 +22,7 @@
     <string name="seal_all_sites">در محافظت مهروموم‌شده، همهٔ سایت‌ها از VPN می‌گذرند. برای عبور فقط سایت‌های مسدودشده، اول محافظت معمولی را انتخاب کنید.</string>
     <string name="seal_only_sealed">محافظت مهروموم‌شده فقط از سروری استفاده می‌کند که Cloudflare پشت آن باشد. اول محافظت معمولی را انتخاب کنید.</string>
     <string name="seal_games">هنگام روشن بودن محافظت مهروموم‌شده در دسترس نیست.</string>
-    <string name="seal_no_pair">فعلاً مسیر مهروموم‌شده‌ای پیدا نشد. از راه یک سرور وصل شوید؟</string>
+    <string name="seal_no_pair">فعلاً مسیر مهروموم‌شده‌ای پیدا نشد. از راه یک سرور وصل شویم؟</string>
     <string name="seal_no_pair_closed">فعلاً مسیر مهروموم‌شده‌ای پیدا نشد. انتخاب کرده‌اید که همیشه آدرستان پنهان بماند، پس راه ضعیف‌تری را به‌کار نمی‌گیریم.</string>
     <string name="seal_id_checked">راه تا سرور رمزگذاری شده و هویت آن بررسی شده است</string>
     <string name="seal_id_checked_hint">Reality، TLS بررسی‌شده، WireGuard یا Shadowsocks با رمزنگاری نوین.</string>
@@ -32,8 +32,8 @@
     <string name="seal_guard_line_hint">ترافیک از Cloudflare WARP می‌گذرد، بنابراین سرور اول نمی‌تواند صفحه‌ها را بخواند یا تغییر دهد.</string>
     <string name="seal_checked_only">فقط با هویت تأییدشده</string>
     <string name="seal_checked_only_hint">سرورهای کمتر</string>
-    <string name="seal_page">حفاظت</string>
+    <string name="seal_page">محافظت</string>
     <string name="seal_page_hint">چه کسی می‌بیند کدام سایت‌ها را باز می‌کنید</string>
     <string name="seal_risk">پنهان‌کردن سایت‌ها از گردانندهٔ سرور</string>
-    <string name="seal_risk_hint">حفاظت «مهروموم‌شده» از مسیر Cloudflare پشت سرور می‌گذرد</string>
+    <string name="seal_risk_hint">محافظت «مهروموم‌شده» از مسیر Cloudflare پشت سرور می‌گذرد</string>
 </resources>

@@ -6,11 +6,13 @@ overrides at the original import paths still apply.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import sqlite3
 import time
 
 from proxy_workbench.base.storage import db as schema
 from proxy_workbench.base import http_outcomes
+from . import abandoned
 
 
 def _source_state_row(db, source_id, endpoint_id=''):
@@ -293,6 +295,22 @@ def source_contributions(db, source_ids=()):
     return result
 
 
+def _without_key(db, source_id, url):
+    """The address as the database keeps it. With a key or a token in it only the host stays, also in earlier rows.
+
+    A database with a key in plain sight is never backed up, and the person could not take it out himself.
+    """
+    from proxy_workbench.base.storage.backup_guard import contains_credential
+    from ..checks.engine import public_url
+
+    if not url or not contains_credential(url):
+        return url
+    kept = public_url(url)
+    db.execute('UPDATE source_observation SET endpoint_id=? WHERE source_id=? AND endpoint_id=?', (kept, source_id, url))
+    db.execute('UPDATE source_generation SET endpoint_url=? WHERE source_id=? AND endpoint_url=?', (kept, source_id, url))
+    return kept
+
+
 def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_state, parse_state,
                              outcome, status, attempts, pages, nbytes, received, recognized,
                              accepted, rejected, duplicate, blocked, new_endpoints, partial,
@@ -316,6 +334,7 @@ def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_s
         record_source_state,
     )
 
+    url, final_url = (_without_key(db, plan.source_id, value) for value in (url, final_url))
     ended = clock()
     cache_state = 'not_modified' if not_modified else (
         'last_good' if delivered else ('stale_last_good' if stale else 'none'))
@@ -336,10 +355,26 @@ def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_s
             endpoint_url=final_url or url, estimated_bytes=nbytes, metadata=metadata)
     # A successful refill can stop halfway through a list. Leave both its
     # health history and the validators of its last full answer untouched.
-    if error not in COLLECT_BUDGET_ERRORS and not (partial and error is None):
+    # Nor can a computer without a network tell anything about the list.
+    if (error not in COLLECT_BUDGET_ERRORS and error != 'DEVICE_NETWORK_DOWN'
+            and not (partial and error is None)):
         record_source_state(db, plan, url, now=ended, etag=etag, last_modified=last_modified,
                             final_url=final_url, success=delivered, error=error, previous=previous,
                             generation=generation, not_modified=not_modified, retry_after=retry_after,
                             limited=error in SOURCE_LIMIT_ERRORS, feed_digest=feed_digest)
+    try:
+        for row in db.execute('PRAGMA database_list'):
+            name, filename = (row['name'], row['file']) if isinstance(row, dict) else (row[1], row[2])
+            if name == 'main' and filename and filename != ':memory:':
+                folder = Path(filename).parent
+                known = plan.source_id in abandoned.load_local_state(folder)
+                before = None if known else abandoned.db_change_fallback(db, [plan.source_id]).get(plan.source_id)
+                abandoned.record_change(folder, plan.source_id, values=values if delivered else None,
+                                        body_sha256=body_sha256, delivered=delivered, not_modified=not_modified,
+                                        before=before, now=ended)
+                break
+    except Exception:
+        # Optional freshness metadata must never prevent collection.
+        pass
     return {'observation_id': observation_id, 'generation_id': generation,
             'cache_state': cache_state, 'outcome': outcome}

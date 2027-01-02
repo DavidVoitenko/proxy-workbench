@@ -668,7 +668,7 @@ class SummaryPrivacyAndWorkflowTests(unittest.TestCase):
             WORKFLOW.split('\njobs:\n', 1)[1],
             re.M | re.S,
         ))
-        self.assertEqual(set(jobs), {'connect', 'kill-switch', 'phone-opens', 'docker-vpn', 'proxies', 'summary'})
+        self.assertEqual(set(jobs), {'connect', 'kill-switch', 'phone-opens', 'docker-vpn', 'proxies', 'test-call', 'summary'})
         for name, body in jobs.items():
             with self.subTest(job=name):
                 self.assertIn("github.repository == 'DavidVoitenko/proxy-workbench'", body)
@@ -680,9 +680,60 @@ class SummaryPrivacyAndWorkflowTests(unittest.TestCase):
         self.assertIsNotNone(tags_match)
         self.assertIn(f'-tags {tags_match.group(1)}', jobs['phone-opens'])
         self.assertIn('packaging/live_check.py opens', jobs['phone-opens'])
-        self.assertIn('needs: [connect, kill-switch, phone-opens, docker-vpn, proxies]', jobs['summary'])
+        self.assertIn('needs: [connect, kill-switch, phone-opens, docker-vpn, proxies, test-call]', jobs['summary'])
         self.assertIn('live.json', jobs['summary'])
 
+    def test_how_many_free_servers_carry_a_voice(self):
+        ok = live.evaluate_test_call(live.CallsObservation((
+            dict(verdict='clean', closed=False, delay_ms=40, loss_pct=0), dict(verdict='rough', closed=True, delay_ms=90, loss_pct=3),
+            dict(verdict='broken', closed=False, delay_ms=None, loss_pct=100), None)))
+        self.assertEqual(ok, dict(ok=True, defect=None, total=4, passed=2, clean=1, rough=1, broken=1, unfinished=1, closed=1, rate=.6667,
+                                  median_delay_ms=65.0, median_loss_pct=1.5))
+        self.assertEqual(live.evaluate_test_call(live.CallsObservation())['defect'], 'no_servers')
+        self.assertEqual(live.evaluate_test_call(live.CallsObservation((dict(verdict='broken'),)))['defect'], 'too_few_passed')
+
+    def test_each_server_of_one_connection_is_tried(self):
+        """One connection, then every server that answers. What a server says stays with it."""
+        asked, now, jobs = [], ['first'], {}
+        words = dict(first='clean', second='broken', third='rough')
+
+        class Program:
+            stdout, returncode = [json.dumps({'session': {'phase': 'connected', 'port': 41234}}) + '\n'], None
+
+            def poll(self):
+                return self.returncode
+
+            def wait(self, timeout=None):
+                return 0
+
+            def terminate(self):
+                self.returncode = 0
+
+            kill = terminate
+
+        def ask(folder, payload, timeout=30.0):
+            self.assertEqual(folder.name, 'unblock')
+            asked.append({key: value for key, value in payload.items()})
+            if payload['action'] == 'select':
+                now[0] = payload['id']
+                return dict(ok=True)
+            if payload['action'] == 'calls.trial':
+                ident = f'job{len(jobs)}'
+                jobs[ident] = dict(id=ident, state='done', result=dict(verdict=words[now[0]], delay_ms=40, loss_pct=0, closed=False))
+                return dict(ok=True, job=ident)
+            return dict(session=dict(current=dict(id=now[0])), jobs=[*jobs.values()], nodes=[
+                *(dict(id=name, name='secret name', server='192.0.2.1', last=dict(ok=True)) for name in words), dict(id='dead', last=dict(ok=False)), dict(id='new', last=None)])
+        found = live.run_test_call('program', popen=lambda *args, **options: Program(), ask=ask, sleep=lambda seconds: None, retries=0)
+        self.assertEqual((found['total'], found['clean'], found['rough'], found['broken'], found['ok']), (3, 1, 1, 1, True))
+        self.assertEqual([row['id'] for row in asked if row['action'] == 'select'], ['first', 'second', 'third'])
+        self.assertEqual([row for row in asked if row['action'] == 'calls.trial'], [dict(action='calls.trial', two_servers=False)] * 3)
+        self.assertFalse(live.contains_sensitive_data(json.dumps(found)))
+        self.assertNotIn('secret', json.dumps(found))
+
+        parts = {name: dict(ok=True, defect=None, attempts=1) for name in live.PART_NAMES}
+        doc = live.summarize_parts(dict(parts, test_call=found), checked_at='2026-12-30T04:00:00Z')
+        self.assertIn('passed 2/3 (clean 1, rough 1, broken 1, unfinished 0), closed from outside 0', live.render_summary(doc))
+        self.assertNotIn('test_call', live.summarize_parts(parts)['parts'], 'a night without it is complete too')
 
 if __name__ == '__main__':
     unittest.main()

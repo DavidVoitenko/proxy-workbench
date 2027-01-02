@@ -610,7 +610,7 @@ def render(explanation, lang=None):
         if 'integrity' in item:
             message = _t(*_INTEGRITY_NAMES[item['integrity']], lang)
             if item['integrity'] in ('longer', 'shorter', 'hash_mismatch'):
-                message += _t(' Причина различия неизвестна.', 'The cause of the difference is unknown.', lang)
+                message += _t(' Причина различия неизвестна.', ' The cause of the difference is unknown.', lang)
             lines.append('  ' + message)
         lines += _stage_lines(item['stages'], lang, '  ')
     if e['attempts_shown'] < e['attempts_total']:

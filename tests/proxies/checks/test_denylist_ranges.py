@@ -36,6 +36,17 @@ class DenylistRanges(unittest.TestCase):
             self.assertIsNone(Denylist.from_text('198.51.100.0/24').match(endpoint))
         self.assertTrue(all(str(ipaddress.ip_address(host)) == host for host in rules._literals))
 
+    def test_the_ipv6_form_of_an_ipv4_address_does_not_slip_past_a_rule(self):
+        for rule, kind in (('192.0.2.5', 'ip'), ('192.0.2.0/24', 'cidr'),
+                           ('::ffff:192.0.2.5', 'ip'), ('::ffff:192.0.2.0/120', 'cidr')):
+            rules = Denylist.from_text(rule)
+            for endpoint in ('http://192.0.2.5:8080', 'http://[::ffff:192.0.2.5]:8080',
+                             'socks5://[::ffff:c000:205]:1080'):
+                with self.subTest(rule=rule, endpoint=endpoint):
+                    self.assertEqual(rules.match(endpoint), kind)
+            self.assertIsNone(rules.match('http://[::ffff:198.51.100.5]:8080'))
+        self.assertEqual(Denylist.from_text('::/0').match('http://[2001:db8::1]:80'), 'cidr')
+
     def test_noncanonical_authorities_keep_the_standard_url_and_ip_parser_semantics(self):
         rules = Denylist.from_text('192.0.2.0/24\n2001:db8::/32')
         cases = ('https://192.0.2.1:8080/path', 'HTTP://192.0.2.4:80', '//192.0.2.5:123',

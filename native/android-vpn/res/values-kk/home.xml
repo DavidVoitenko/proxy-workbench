@@ -58,7 +58,7 @@
     <string name="face_region_europe">Еуропа</string>
     <string name="face_region_asia">Азия</string>
     <string name="face_region_america">Америка</string>
-    <string name="face_region_oceania">Австралия және Мұхит аралдары</string>
+    <string name="face_region_oceania">Австралия және Океания</string>
     <string name="face_region_africa">Африка</string>
     <string name="face_widened">Бұл ел көрсетілген серверлердің ешқайсысы қазір істемейді.</string>
     <string name="face_checking_rest">Ел көрсетілмеген серверлер тексеріліп жатыр: %1$s / %2$s</string>
@@ -78,7 +78,7 @@
     <string name="face_use">Ол арқылы қосылу</string>
     <string name="face_ban">Енді қолданбау</string>
     <string name="face_ban_ask">Бұл сервер енді тексерілмейді. Оны «Елдер» бетінің соңында қайта қоса аласыз.</string>
-    <string name="face_pardon">Бұғатталған серверлерге қайта рұқсат беру: %1$s</string>
+    <string name="face_pardon">Өшірілген серверлерді қайтару: %1$s</string>
     <string name="face_how_title">Бұл қалай жұмыс істейді</string>
     <string name="face_how_from">Серверлер қайдан алынады</string>
     <string name="face_how_from_text">Біздің өз серверлеріміз жоқ. Адамдар тегін серверлерді интернеттегі ашық тізімдерге жариялайды, қолданба сол тізімдерді оқиды.</string>

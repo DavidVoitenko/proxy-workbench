@@ -35,6 +35,7 @@ from .connection import REACHED, broken_promise
 from .countries import clean, of, only as in_country
 from .exit import hides, refusal
 from . import fast as service_fast
+from . import first_round
 from .jobs import Reported, blocking, code_of, job, report
 from .rules import APPS, allowed, avoided, clean_apps_mode, clean_programs, left_out
 from .shield import LATER, SEALED, Double, checked
@@ -172,7 +173,7 @@ class Auto(Double, Steps, FarWays):
         self._public_write, self._first_picks = asyncio.Lock(), ()
         self._warp, self._tor_bytes = None, (0, 0)      # The search for WARP, and the download of Tor.
         self._cause = self._vain = None         # Why nothing opened at all. After a press in vain: where it was.
-        self._until = None                      # The end of the half hour in which another network is worth a search.
+        self._until = None                      # The end of `HOPE`, in which another network is worth a search.
         self._stuck = None                      # The network in which a held connection has found no other way.
         self._calm = 0.0                        # Somebody talks or plays: no better server before this moment.
         self._upgrade = 0.0                     # Next look for a checked server beside an unchecked one.
@@ -1028,14 +1029,20 @@ class Auto(Double, Steps, FarWays):
 
         def stopped():
             return generation != self._generation
-        if head and len(nodes) > len(head) and (len(head) >= 2 or not options.two_paths):
+        # A dozen greet at once, and the first of them to answer goes on, so a few need no order.
+        if head and len(nodes) > max(12, len(head)) and (len(head) >= 2 or not options.two_paths):
             with suppress(UnblockError):
                 known = await blocking(service.sites.choose, head, settings, options, stopped, first=first,
-                                       budget=max(min(KNOWN, budget), budget / 3), want=2)
+                                       budget=max(min(KNOWN, budget), budget / 3), want=2,
+                                       silent=None if options.weak_link else first_round.patience(
+                                           checks.get(node.key) for node in head))
                 if not options.two_paths or len(known) >= 2:
                     return result
+        # A handful of strangers from yesterday: when they are silent, there are fresh ones behind them.
+        few = only == 'public' and first and len(nodes) <= 12 and not options.weak_link
         await blocking(service.sites.choose, nodes, settings, options, stopped, first=first,
-                       budget=max(5.0, end - time.monotonic()), want=3)
+                       budget=max(5.0, end - time.monotonic()), want=3,
+                       silent=first_round.patience(checks.get(node.key) for node in nodes) if few else None)
         return result
 
     async def _connect(self, way, extra):
@@ -1674,6 +1681,7 @@ async def auto_start(service, job, remember, loyal, answer_ports, listen, **chan
         changes['system_proxy'] = False
     if 'country' in changes:
         changes['country'] = clean(changes['country'])
+        service.previous.changing(changes['country'])
         if not changes['country']:              # The fastest one is not the one that was picked by hand.
             service.private.forget('selected')
     changes = checked(service.options(), changes)

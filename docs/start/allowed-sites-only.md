@@ -33,7 +33,7 @@ Our app [Workbench VPN](phone-android.md) checks the network of the phone itself
 5. Connect to another network, for example home Wi-Fi, and tap **Connect**.
 6. No other network? Tap **Connect** right here. The app tries the servers it saved in advance.
 
-**Prepare in advance.** The same page shows how many servers are in the reserve and when it was renewed. The button **Get ready** collects it at once: do this in an ordinary network. The app also renews it by itself: allow free servers once with **Got it, connect** and open the app now and then on Wi-Fi. Once a day it renews its reserve of up to 100 live servers, if there are lists for such a network.
+**Prepare in advance.** The same page shows how many servers are in the reserve and when it was renewed. The button **Get ready** collects it at once: do this in an ordinary network. The app also renews it by itself: allow free servers once (**Allow** when tapping **Get ready**, or **Got it, connect** on first connect) and open the app now and then on Wi-Fi. While the app is on screen or its VPN is running, it renews its reserve of up to 100 live servers once a day on Wi-Fi, if there are lists for such a network (on mobile data, it checks up to 60 servers at most once every three days, outside roaming).
 
 ## On a computer
 
@@ -41,7 +41,7 @@ Our app [Workbench VPN](phone-android.md) checks the network of the phone itself
 2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Press **All ways and settings**, then **Find out why a site does not open**.
 4. Press **Check whether only allowed sites open here** and read the answer.
-   - **“This network has no allowed list.”** [One button](connect.md) is enough.
+   - **“Other sites open too. This network has no allowed list.”** [One button](connect.md) is enough.
    - **“Only sites from an allowed list open on this network now.”** Go on with step 5.
    - **No clear answer.** So far the app knows the approved sites of three countries. Elsewhere, test by hand: if your bank opens, but `wikipedia.org` and `github.com` do not, go on with step 5.
 5. Connect to another network, for example home Wi-Fi, and press **Connect**. Home internet often has no such list.

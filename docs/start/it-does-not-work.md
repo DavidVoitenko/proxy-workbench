@@ -55,7 +55,7 @@ Press the button to stop, then press it again.<br>[Open blocked sites with one b
 **Which network?**
 
 - **At home or on mobile internet**<br>Turn on the hotspot of your phone, choose it in the Wi‑Fi list of this computer and try again.<br>[Open blocked sites with one button](connect.md)
-- **In a hotel, café or airport**<br>This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.<br>[Hotel, café or airport Wi-Fi](hotel-wifi.md)
+- **In a hotel, café or airport**<br>This network wants a sign-in or a payment first. Press “Open the sign-in page”: after that the search goes on by itself.<br>[Hotel, café or airport Wi-Fi](hotel-wifi.md)
 - **At work or school**<br>On a work or school computer, ask the administrator. On your own device, switch to mobile internet.<br>[A site is blocked on a school or university network](school-or-university-block.md)
 - **Only a few sites open here**<br>Only sites from an allowed list open on this network now. Try another network, such as home Wi-Fi, or a key made for such restrictions.<br>[Only approved sites open](allowed-sites-only.md)
 
@@ -69,7 +69,7 @@ Press the button to stop, then press it again.<br>[Open blocked sites with one b
 **Which network?**
 
 - **At home or on mobile internet**<br>There is no internet. Check Wi-Fi or the cable and try again.<br>[Connected, but nothing opens](connected-but-nothing-opens.md)
-- **In a hotel, café or airport**<br>This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Disconnect”, sign in, then connect again.<br>[Hotel, café or airport Wi-Fi](hotel-wifi.md)
+- **In a hotel, café or airport**<br>This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Open the sign-in page”: only that page opens, and then the app goes on by itself.<br>[Hotel, café or airport Wi-Fi](hotel-wifi.md)
 - **At work or school**<br>On a work or school computer, ask the administrator. On your own device, switch to mobile internet.<br>[A site is blocked on a school or university network](school-or-university-block.md)
 
 </details>
@@ -106,7 +106,7 @@ The connection is already on. Reload the page of the site.<br>[A site or messeng
 <details markdown="1">
 <summary>Connected, but nothing opens</summary>
 
-The server does not work now. Check it later or take another one.<br>[Connected, but nothing opens](connected-but-nothing-opens.md)
+Take another server. If nothing opens then either, press Disconnect and check the internet itself, the date and time, and whether another VPN is on.<br>[Connected, but nothing opens](connected-but-nothing-opens.md)
 
 </details>
 
@@ -260,14 +260,36 @@ Take a photo of this part now: without the internet you cannot open it.
 
 ## Is everything all right
 
-In the Android app, open **More**, then **Help**, and tap the first row **Is everything all right**. The same row also appears after a failed connection under **Other ways**.
+One press looks at the device and the network and says what to repair first. On a computer open **Internet → All ways and settings → Is everything all right?** The same button is on the screen **Not yet** and in **How it works**. In the Android app open **More → Help → Is everything all right**.
 
-1. Tap **Check**.
-2. Wait a few seconds. The app checks the internet, the settings of the phone, the lists of servers and the VPN, and says what to repair first.
-3. Each row shows a status and, where the app can help, one button. At the bottom is one short line saying what to do first.
-4. If you want to write to the project, tap **Copy report**. The text has no addresses, names of networks, sites or apps.
+1. Press **Check**. Nothing begins without a press.
+2. Wait a few seconds. At the top stands what to begin with, and one button for it.
+3. Below are all eight rows: internet, date and time, network, another VPN, servers, connection, free space and version. Repaired the first one? Press **Check again**.
+4. Do you want to write to the project? Open **Report for a letter** and press **Copy the report**. There are no addresses, names of networks, sites, servers or programs in it.
 
-When you keep your address hidden or use double protection, the direct network check is skipped unless you agree to it.
+Do you hide your address? Then the app does not ask the network directly until you press **Ask the network once**: the sites of the check will see your address.
+
+<a id="break"></a>
+
+### What happens when the connection breaks
+
+This check on a computer shows whether something gets past the VPN when the server suddenly disappears.
+
+1. Connect and open **Is everything all right? → Check what happens when the connection breaks**.
+2. Finish calls, games and downloads: they break off. Press **Break the connection for 10 seconds**.
+3. Read the answer. **No attempt got past the VPN** means that the way is closed. If one did, there is a button for the setting that closes it.
+
+Settings and servers stay as they are, and the connection comes back by itself. If something does get past the VPN, Cloudflare and the name service of your network see your address. The choice **Browser and most programs** does not close everything: a program with a connection of its own goes past it even without a break.
+
+<a id="past"></a>
+
+### Which programs go past the VPN
+
+1. Connect and open **Is everything all right? → Programs past the VPN**.
+2. Press **Look now**. You see the names of programs that have a connection past the VPN. Sites are not shown, and nothing is saved.
+3. To close them all, press **Turn on “Whole computer (VPN)”**. A program that you have sent past the VPN yourself can be brought back with the button beside it.
+
+You see only programs of your account and only connections that are open now. Did a program open its own before you connected? Restart it, and it goes through the VPN. Windows does not tell with whom a program talks over UDP, so some calls and games do not appear. Sites that you have sent past the VPN yourself are not shown either while the whole computer goes through it.
 
 ## Ask people
 

@@ -19,6 +19,7 @@ from proxy_workbench.gateway.group_ports import HOST, GroupPortError
 
 _MAX_CLIENTS = 32
 _MAX_HEAD = 16384
+_IDLE = 90      # seconds without a byte in either direction
 _FAILURE = b'HTTP/1.1 %s\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'
 
 
@@ -202,11 +203,12 @@ class Router:
                 writer.write(b'HTTP/1.1 200 Connection established\r\n\r\n')
                 async with asyncio.timeout(3600):
                     async with asyncio.TaskGroup() as tasks:
-                        tasks.create_task(gateway.pipe(reader, remote, 90))
-                        tasks.create_task(gateway.pipe(upstream, writer, 90))
+                        moved = {}      # Shared: the client of a long download is silent.
+                        tasks.create_task(gateway.pipe(reader, remote, _IDLE, state=moved))
+                        tasks.create_task(gateway.pipe(upstream, writer, _IDLE, state=moved))
             finally:
                 await self._close(remote)
-        except OSError:
+        except* OSError:
             pass
         finally:
             await self._close(writer)

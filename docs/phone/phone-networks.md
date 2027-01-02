@@ -19,20 +19,20 @@ The check contacts sites directly outside the VPN, so your real IP address is vi
 1. Open [Workbench VPN](../start/phone-android.md) and tap **More** at the bottom.
 2. Tap **For experienced people**.
 3. Tap **Check sites without a server**.
-4. If **Always hide my address** is on, read **Sites will see your real address. Check anyway?** and tap **Check**.
+4. If **Always hide my address**, **Sealed**, or **Double** protection is on, read **Sites will see your real address. Check anyway?** and tap **Check**.
 5. Wait up to half a minute while the app tests YouTube, Discord and Instagram directly.
-6. If at least one site shows **opens without a server**, tap **Turn on without a server**.
+6. If at least one site shows **opens without a server** (and none of **Always hide my address**, **Sealed**, or **Double** is on), tap **Turn on without a server**.
 
-If none of the three sites opened via bypass and at least one shows **does not open**, the app offers **Connect** instead (to connect through a server). If all three already show **opens**, it offers **A site does not open?** to test another address. You can also tap **Check again**.
+If none of the three sites opened via bypass and at least one shows **does not open** (or if **Always hide my address**, **Sealed**, or **Double** is on), the app offers **Connect** instead (to connect through a server). If all three already show **opens**, it offers **A site does not open?** to test another address. You can also tap **Check again**.
 
-When you check a single site under **More** → **A site does not open?**, **Turn on without a server** also appears under **More details** if that site opens without a server.
+When you check a single site under **More** → **A site does not open?**, **Turn on without a server** also appears under **More details** if that site opens without a server, you are not already connected through a server or without one, and none of **Always hide my address**, **Sealed**, or **Double** is on.
 
 Without a server, sites see your real IP address and your internet provider sees which sites you open. It does not work in every network.
 
 ## Send certain sites through the server
 
 1. Open [Workbench VPN](../start/phone-android.md) and tap **More** at the bottom.
-2. Open **More → For experienced people** and tap **Which sites use the VPN**.
+2. Tap **For experienced people**, then **Which sites use the VPN**.
 3. Choose **Only blocked ones**. (When **All sites** is chosen, every site already goes through the server.)
 4. Tap **More details** to open **Always through the server**. If you already saved sites there, the list is open already.
 5. In **Sites, one per line**, enter the domains you need, for example `example.org`. Subdomains are included automatically.
@@ -52,7 +52,7 @@ By default **QUIC (UDP 443)** is off so browsers use TCP, which helps blocked si
 ## Keep my printer, TV and router reachable on home Wi-Fi
 
 1. Open [Workbench VPN](../start/phone-android.md) and connect as usual on your home Wi-Fi.
-2. Open your printer, TV or router as usual: ordinary local network addresses and `.local` or `.lan` names bypass the VPN automatically.
+2. Open your printer, TV or router as usual: ordinary local network addresses and `.local`, `.lan` or `.home.arpa` names bypass the VPN automatically.
 3. If a home device stops answering while the VPN is on, tap **More** at the bottom, then **Turn on automatically**.
 4. Tap **Open the Android settings**, tap the gear next to Workbench VPN, and check **Block connections without VPN**.
 5. Turn **Block connections without VPN** off if you need direct access to home devices on Wi-Fi.
@@ -69,13 +69,13 @@ Turning off **Block connections without VPN** means apps can go online directly 
 
 1. Open [Workbench VPN](../start/phone-android.md) and tap **More** at the bottom.
 2. Under **Phone**, tap **Turn on automatically**.
-3. Look below **Open the Android settings**. A warning row appears only when that Android setting is active.
-4. If you see **Notifications are off**, tap it and allow notifications for Workbench VPN in Android settings.
-5. If you see **Does the VPN stop by itself?**, tap it and let Workbench VPN work without battery limits.
-6. Return to Workbench VPN. Once fixed, each warning row disappears.
+3. Scroll below **Open the Android settings** and **Turn on in a strange Wi-Fi**.
+4. If you see **Some notifications are off**, tap it and allow notifications for Workbench VPN in Android settings. This warning row appears only when notifications are off and disappears once you allow them.
+5. Tap **Does the VPN stop by itself?** (this row is always shown). It opens a guide with your battery status and phone-specific steps, plus **Open the Android settings** (app info) and **Battery settings**.
+6. Return to Workbench VPN when done.
 
-- **Notifications are off.** Opens Android notification settings for the app so Android can warn you if the VPN turns off or your address becomes visible.
-- **Does the VPN stop by itself?** Opens Android battery optimization settings so Android stops closing the VPN in the background.
+- **Some notifications are off.** Opens Android notification settings for the app so Android can warn you if the VPN turns off or your address becomes visible.
+- **Does the VPN stop by itself?** Opens an in-app guide to battery limits and background settings so Android stops closing the VPN in the background.
 
 On the same page, **Open the Android settings** also lets you turn on **Always-on VPN** so Android starts the VPN by itself after a restart.
 
@@ -84,7 +84,7 @@ On the same page, **Open the Android settings** also lets you turn on **Always-o
 1. Ask the person to install Proxy Workbench on their computer and share their internet ([how they set it up](../start/help-relatives.md)). They send you an invitation link or show a QR code.
 2. On your phone, open [Workbench VPN](../start/phone-android.md) and tap **More** at the bottom.
 3. Tap **For experienced people**, then **Ask somebody close to share**.
-4. For a link, copy it first and tap **Paste the invitation**. For a code, tap **Scan a QR code** and point the camera at it (or use **Choose a picture with the code** or **Open the file**).
+4. For a link, copy it first and tap **Paste the invitation**. For a code, tap **Scan a QR code** and point the camera at it (inside the scanner screen you can also tap **Choose a picture with the code** or **Open the file**).
 5. Check the server on the next screen and tap **Add and connect**.
 
 The other person’s computer must stay on with sharing turned on, and their internet sees which sites you open. Accept invitations only from people you trust. Through strangers’ servers or proxies, never enter passwords or open your bank.
@@ -95,9 +95,11 @@ The other person’s computer must stay on with sharing turned on, and their int
 2. Tap **Help**.
 3. Scroll to the bottom to see the installed **Workbench VPN** version and the core version (**Core: Mihomo 1.19.36.**).
 
-- **The app has closed because of an error.** Appears only after a crash; shows error details with no sites, servers or addresses so you can copy them if needed.
 - **Is everything all right.** Checks the phone, the network and the app in one tap and shows what to fix first.
+- **It did not work? Write to us.** Opens a form to send a message about a problem.
+- **The app has closed because of an error.** Appears only after a crash; shows error details with no sites, servers or addresses so you can copy them if needed.
 - **How safe is it?** Explains who sees your sites for each kind of connection and what to do if you entered a password through a stranger’s server.
+- **Family and friends.** Lets you share found servers over home Wi-Fi or undo the last change.
 - **I was given a file.** Opens a received file with servers or an app update without internet.
 - **Move to another phone.** Moves your own servers, starred servers and settings, protected with a one-time phrase.
 - **Somebody asked me to check.** Runs a network check task someone sent you and prepares an answer.

@@ -239,7 +239,7 @@
         } catch (error) {
           if (myGen !== generation) return getState();
           if (isFailover) return holdRoute('proxy_stopped');
-          const code = ['auth_required', 'host_permission'].includes(error.message) ? error.message : 'proxy_stopped';
+          const code = ['auth_required', 'host_permission'].includes(error.message) ? error.message : 'proxy_control';
           return turnOff(code, '', 'failed');
         }
         if (result.aborted || myGen !== generation) return getState();
@@ -365,8 +365,9 @@
           scheme: gwInput.scheme || 'http',
           host: gwInput.host || '127.0.0.1',
           port: gwInput.port || PwbConstants.LOCAL_GATEWAY_DEFAULT.port,
-          username: '',
-          password: '',
+          // The program asks for a password and shows this login next to it.
+          username: gwInput.username || (gwInput.password ? 'workbench' : ''),
+          password: gwInput.password,
         });
         if (!gw) {
           return turnOff('invalid_gateway', '', 'failed');

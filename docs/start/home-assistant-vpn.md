@@ -17,9 +17,9 @@ This local app uses the same container image as the gateway. Supervisor gives it
 
 ## Install locally
 
-1. On a computer with Proxy Workbench installed, run `python -m proxy_workbench.vpn.home_assistant pw_home` in a folder you can write to (pick a new folder name). Copy the entire folder, including `.dockerignore` and `translations`, to `/local_apps/pw_home` (formerly `/addons/pw_home`) on Home Assistant, for example via Samba. Keep keys out of this folder.
+1. On a computer with Python 3.11 or newer and the `proxy_workbench` package installed (or from the project source folder; the standalone desktop installer does not include this command), run `python -m proxy_workbench.vpn.home_assistant pw_home` in a folder you can write to (`pw_home` must be a new folder that does not exist yet). Copy the entire folder, including `.dockerignore` and `translations`, to `/local_apps/pw_home` (formerly `/addons/pw_home`) on Home Assistant, for example via Samba. Keep keys out of this folder.
 2. Open **Settings → Apps → App store** (formerly **Add-ons**). Check for updates in the menu, find **Proxy Workbench Home** under local apps and select **Install**. The build needs the published image for your version. See the [Supervisor instructions](https://developers.home-assistant.io/docs/apps/tutorial/).
-3. Open **Configuration**. In `server` paste one personal VLESS link with TLS or Reality, and set `password` to a new random password of 12 to 255 printable ASCII characters without spaces. Protect access to the settings and backups; they contain both secrets. On a trusted home network only, set the host port for `7890/tcp` to `7890` if free, set `enabled` to true, save and press **Start**. The app starts manually, and each start downloads the VPN component into a fresh temporary folder.
+3. Open **Configuration**. In "Personal VLESS link" (`server`) paste one personal `vless://` link with TLS or Reality, without spaces and without disabled certificate checks (links with `allowInsecure=1`, local addresses, multiple links, or subscriptions are rejected). Set "Proxy password" (`password`) to a new random password of 12 to 255 printable ASCII characters without spaces. Protect access to the settings and backups; they contain both secrets. On a trusted home network only, set the host port for `7890/tcp` to `7890` if free, turn on "Enable proxy" (`enabled`), save and press **Start**. The app starts manually, and each start downloads the VPN component into a fresh temporary folder, so Home Assistant needs internet access when starting it.
 
 ## Connect one app and check
 
@@ -29,6 +29,6 @@ Choose HTTP proxy or SOCKS5 in the client. Use the local address of Home Assista
 
 ## Undo
 
-Restore the client's previous proxy settings. Stop the app, turn off `enabled`, clear the host port and save. Remove the secrets or uninstall the app if you no longer need it.
+Restore the client's previous proxy settings. Stop the app, turn off "Enable proxy" (`enabled`), clear the host port and save. Remove the secrets or uninstall the app if you no longer need it.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

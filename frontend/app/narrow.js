@@ -259,6 +259,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     move($('phase'), $('shell-phase'));
     move($('stop'), $('shell-submit'));
     move($('quick-status'), $('shell-feedback'));
+    move($('open-network-scan'), $('shell-network'));
     move($('quick-output'), $('shell-feedback'));
     move($('pic-found'), $('shell-feedback'));
     move($('quick-form'), options);
@@ -287,6 +288,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     for (const file of ['proxies.txt', 'ranked.csv', 'ranked.json']) {
       move(document.querySelector('.results-tb-downloads [data-download="' + file + '"]'), $('shell-downloads'));
     }
+    move($('program-export'), $('shell-programs'));
     move($('result-pagination'), $('shell-pages'));
     move($('row-recheck-queue'), $('shell-pages'));
     move($('result-read-warning'), $('shell-pages'));
@@ -866,7 +868,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const otherFiltered = Boolean(query.collection) || Object.keys(resultFilterDefaults).some(
         key => key !== 'min_success' && key !== 'country' && (query[key] ?? '') !== resultFilterDefaults[key]
       );
-      const countryEmpty = Boolean(countryCode) && !otherFiltered && resultState.view === 'fresh' && !(data?.counts?.all > 0);
+      const countryEmpty = Boolean(countryCode) && !otherFiltered && resultState.view === 'fresh' && !(data?.counts?.fresh > 0);
       const countryLabel = countryEmpty ? (countryText(countryCode) || countryCode) : '';
       const fallbackDesc = filtered ? (errText || t('shell.emptyDesc')) : t('shell.emptyDesc');
       if (globalThis.PWKit?.createStateCard) {

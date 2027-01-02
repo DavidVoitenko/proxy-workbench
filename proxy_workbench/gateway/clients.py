@@ -502,7 +502,8 @@ class GatewayClientMixin:
             return await writer.drain()
         metrics = method == b'GET' and target.split(b'?')[0] == b'/metrics'
         rotate = self.rotation is not None and method == b'POST' and target == b'/rotate'
-        if (metrics or rotate) and b'proxy-authorization' not in headers:
+        status = method == b'GET' and target.split(b'?')[0] in (b'/', b'/status')
+        if (metrics or rotate or status) and b'proxy-authorization' not in headers:
             # Direct Prometheus scrapes and scripts use Basic HTTP authentication.
             headers[b'proxy-authorization'] = headers.get(b'authorization', b'')
         user, password = self.basic_credentials(headers)
@@ -527,7 +528,7 @@ class GatewayClientMixin:
             return await writer.drain()
         if rotate:
             return await self._rotate_request(fields, user, body_size, reader, writer)
-        if method == b'GET' and target.split(b'?')[0] in (b'/', b'/status'):
+        if status:
             if not self._direct_request_allowed(fields):
                 return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n', b'')
             # Asked directly rather than as a proxy: show the pool state.
@@ -734,19 +735,12 @@ class GatewayClientMixin:
             host = ipaddress.IPv6Address(await reader.readexactly(16)).compressed
         elif kind == 3:
             domain = await reader.readexactly((await reader.readexactly(1))[0])
-            if policy is None:
-                try:
-                    host = domain.decode('idna')
-                except UnicodeError:
-                    host = None
-            else:
-                # Match the same ASCII labels as HTTP and CONNECT. An invalid
-                # IDNA name cannot become another destination on re-encoding.
-                domain = domain.lower()
-                try:
-                    host = domain.decode('ascii') if domain.decode('idna').encode('idna') == domain else None
-                except UnicodeError:
-                    host = None
+            try:
+                # The same ASCII labels as HTTP and CONNECT, which go on as they came. The codec of
+                # Python refuses newer names, such as straße.de (xn--strae-oqa.de).
+                host = domain.lower().decode('ascii')
+            except UnicodeError:
+                host = None
             if host is not None and (':' in host or not _valid_target_host(host)):
                 host = None
         else:

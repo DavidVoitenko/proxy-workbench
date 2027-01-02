@@ -1,11 +1,12 @@
 """Owner-approved HTTPS roots for signed releases. No external DNS or connections."""
+from http.client import IncompleteRead
 import json
 import os
 import socket
 import ssl
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from proxy_workbench.delivery.catalog import mirrors
 from proxy_workbench.vpn import distribution as dist
@@ -65,6 +66,31 @@ class MirrorTests(unittest.TestCase):
         self.connect.assert_called_once_with(('93.184.216.34', 443))
         self.assertEqual(wrap.call_args.kwargs['server_hostname'], _HOST)
         self.app.http.assert_not_called()
+
+    def test_a_line_cut_during_the_handshake_asks_the_next_mirror(self):
+        self.app.create()
+        self.app.serve(*self.app.release_bytes())
+        self.lookup.side_effect = None
+        self.lookup.return_value = [_row('93.184.216.34')]
+        self.connect.side_effect = None
+        with patch.object(ssl.SSLContext, 'wrap_socket', side_effect=ssl.SSLEOFError('EOF occurred')) as wrap:
+            self.assertEqual(self.app.fetch(mirrors=(_ROOT, 'gcs:backup-bucket'))['code'], 'catalog_fetched')
+        self.assertEqual(wrap.call_count, 1)
+
+    def test_a_line_cut_in_a_chunked_file_asks_the_next_mirror_but_never_for_the_catalog(self):
+        self.app.create()
+        raw, sig, geo = self.app.release_bytes()
+
+        def cut():
+            response = assets.Response(**{'Transfer-Encoding': 'chunked'})
+            response.read = Mock(side_effect=IncompleteRead(b'half'))
+            return response
+
+        self.app.serve(raw, sig, cut(), geo)
+        self.assertEqual(self.app.fetch()['code'], 'catalog_fetched')
+        self.assertEqual(len(self.app.calls), 4)
+        self.app.serve(cut(), raw)
+        self.assertEqual(self.app.fetch(version=8)['code'], 'asset_mismatch')
 
     def test_signed_metadata_survives_mixed_failover_but_corruption_stops(self):
         self.app.create()

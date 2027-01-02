@@ -4,10 +4,10 @@
     <string name="face_home">Beranda</string>
     <string name="face_countries">Negara</string>
     <string name="face_welcome">Buka situs yang diblokir</string>
-    <string name="face_free">Gratis. Tanpa daftar atau pengaturan.</string>
+    <string name="face_free">Gratis. Tanpa pendaftaran atau setelan.</string>
     <string name="face_tap">Sekali ketuk</string>
     <string name="face_auto">Mencari server otomatis</string>
-    <string name="face_switch">Beralih sendiri ke server lain jika server ini berhenti</string>
+    <string name="face_switch">Beralih otomatis ke server lain jika server berhenti</string>
     <string name="face_start">Mulai</string>
     <string name="face_off">VPN mati</string>
     <string name="face_fastest">Tercepat</string>
@@ -22,7 +22,7 @@
     <string name="face_home_weak">Koneksi lemah, menghubungkan ulang</string>
     <string name="face_home_stopped">Belum bisa terhubung</string>
     <string name="face_home_own">Server saya</string>
-    <string name="face_cut">Jaringan ini memutus unduhan yang lama.</string>
+    <string name="face_cut">Jaringan ini memutus unduhan yang berlangsung lama.</string>
     <string name="face_find">Cari negara</string>
     <string name="face_empty">Negara dengan server gratis akan muncul di sini</string>
     <string name="face_discover">Cari server</string>
@@ -70,7 +70,7 @@
     <string name="face_ago_minutes">diperiksa %1$s menit lalu</string>
     <string name="face_ago_hours">diperiksa %1$s jam lalu</string>
     <string name="face_ago_days">diperiksa %1$s hari lalu</string>
-    <string name="face_brief_now">baru</string>
+    <string name="face_brief_now">baru saja</string>
     <string name="face_brief_ago_minutes">%1$s mnt lalu</string>
     <string name="face_brief_ago_hours">%1$s jam lalu</string>
     <string name="face_brief_ago_days">%1$s hari lalu</string>
@@ -89,5 +89,5 @@
     <string name="face_how_numbers">Arti angka</string>
     <string name="face_how_numbers_text">Pertama, aplikasi memeriksa server yang mencantumkan negara tersebut. Jika tidak ada yang berfungsi, aplikasi memeriksa server lain tanpa negara tercantum, hingga 200 sekaligus. Jadi, angka itu bukan jumlah server di negara tersebut.</string>
     <string name="face_how_empty">Mengapa suatu negara bisa kosong</string>
-    <string name="face_how_empty_text">Server gratis terus muncul dan hilang setiap jam, dan tidak ada yang membagikan server dari beberapa negara. Coba negara terdekat atau coba lagi nanti.</string>
+    <string name="face_how_empty_text">Server gratis terus muncul dan hilang setiap jam, dan untuk beberapa negara memang tidak ada yang membagikannya. Coba negara terdekat atau coba lagi nanti.</string>
 </resources>

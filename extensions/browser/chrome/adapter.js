@@ -77,7 +77,7 @@
       await ready;
       const myGen = authGen;
       const proxy = activeAuth;
-      if (!proxy || PwbPac.stripBrackets(details.challenger.host) !== PwbPac.stripBrackets(proxy.host) ||
+      if (!proxy || !PwbPac.sameHost(details.challenger.host, proxy.host) ||
           Number(details.challenger.port) !== Number(proxy.port) || !await isControllingProxy()) return {};
       if (authGen !== myGen || proxy !== activeAuth) return { cancel: true };
       const id = String(details.requestId);

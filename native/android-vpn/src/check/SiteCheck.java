@@ -96,6 +96,7 @@ public final class SiteCheck {
 
     /** The site as typed, or null. A full address is reduced to its host. */
     public static String site(String typed) {
+        if (typed.length() > 4096) return null; // a whole pasted page is no address, and reading it would take seconds
         String text = typed.trim().replaceFirst("(?i)^[a-z][a-z0-9+.-]*://", "").replaceFirst("[/?#].*$", "").replaceFirst("^.*@", "");
         if (!text.startsWith("[") && text.indexOf(':') == text.lastIndexOf(':')) text = text.replaceFirst(":[0-9]*$", "");
         try {

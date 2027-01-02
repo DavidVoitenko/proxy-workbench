@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">خاندان اور دوست</string>
-    <string name="family_share">گھر کے Wi-Fi پر ملنے والے سرورز شیئر کریں</string>
+    <string name="family_share">گھر کے Wi-Fi پر مفت سرورز بھیجیں</string>
     <string name="family_local">صرف اپنے Wi-Fi پر استعمال کریں۔ دونوں ڈیوائسز پر عوامی سرورز کی اجازت ہونی چاہیے۔ منتقلی براہ راست Wi-Fi پر VPN سے باہر ہوتی ہے۔ ذاتی سرورز نہیں بھیجے جاتے۔</string>
     <string name="family_how">پچھلے 24 گھنٹوں میں جانچ میں کامیاب ہونے والے زیادہ سے زیادہ 8 عوامی سرورز کی فہرست 5 منٹ کے لیے شیئر کریں۔ ایک بار استعمال ہونے والا کوڈ صرف اپنی دوسری ڈیوائس پر درج کریں۔</string>
     <string name="family_offer">ایک بار شیئر کریں</string>

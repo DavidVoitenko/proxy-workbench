@@ -29,8 +29,8 @@
     <string name="check_speed_weak">Rất chậm</string>
     <string name="check_speed_weak_more">Ngay cả trang web cũng sẽ mở chậm.</string>
     <string name="check_speed_unknown_more">Không mở được tệp kiểm tra. Hãy thử lại sau.</string>
-    <string name="check_clean">Độ uy tín của địa chỉ</string>
-    <string name="check_clean_clean">Tốt</string>
+    <string name="check_clean">Địa chỉ sạch</string>
+    <string name="check_clean_clean">Sạch</string>
     <string name="check_clean_clean_more">Địa chỉ trông bình thường. Trang web có thể cho bạn truy cập mà không hỏi gì.</string>
     <string name="check_clean_quiet">Không có cảnh báo</string>
     <string name="check_clean_quiet_more">Địa chỉ không nằm trong danh sách đen và không bị nhận diện là VPN.</string>
@@ -44,11 +44,11 @@
     <string name="check_leaks_none">Không rò rỉ</string>
     <string name="check_leaks_none_more">Mọi dữ liệu đều đi qua VPN.</string>
     <string name="check_leaks_apart">Mọi dữ liệu đều đi qua VPN, trừ các ứng dụng bạn đã loại trừ: %1$s.</string>
-    <string name="check_leaks_part">Chỉ ẩn được một số trang web</string>
+    <string name="check_leaks_part">Chỉ ẩn một số trang web</string>
     <string name="check_leaks_part_more">Bạn đã chọn mục này trong “Trang web nào dùng VPN”. Các trang khác sẽ thấy địa chỉ của bạn.</string>
     <string name="check_leaks_open">Có rò rỉ</string>
-    <string name="check_leaks_open_more">Có dữ liệu đi ngoài VPN. Hãy kết nối lại.</string>
-    <string name="check_leaks_unknown_more">Một số câu hỏi chưa có lời đáp. Hãy thử lại sau.</string>
+    <string name="check_leaks_open_more">Có dữ liệu đi ra ngoài VPN. Hãy kết nối lại.</string>
+    <string name="check_leaks_unknown_more">Không phải mục kiểm tra nào cũng có phản hồi. Hãy thử lại sau.</string>
     <string name="check_leaks_own">Địa chỉ của bạn chưa được ẩn</string>
     <string name="check_leaks_own_more">Trang web mở được nhưng vẫn thấy địa chỉ của bạn.</string>
     <string name="check_line">%1$s: %2$s</string>
@@ -76,8 +76,8 @@
     <string name="check_apart">Ứng dụng ngoài VPN</string>
     <string name="check_state_hidden">đã ẩn</string>
     <string name="check_state_closed">đã chặn, không có gì được gửi đi</string>
-    <string name="check_state_visible">hiển thị</string>
-    <string name="check_asked">Ứng dụng hỏi Cloudflare hoặc CacheFly về tốc độ, và hỏi proxycheck.io, IPQuery, Tor Project cùng ba danh sách đen về địa chỉ máy chủ. Không có dữ liệu nào được gửi cho chúng tôi.</string>
+    <string name="check_state_visible">có thể thấy</string>
+    <string name="check_asked">Ứng dụng kiểm tra tốc độ qua Cloudflare hoặc CacheFly, và kiểm tra địa chỉ máy chủ qua proxycheck.io, IPQuery, Tor Project cùng ba danh sách đen. Không có dữ liệu nào được gửi cho chúng tôi.</string>
     <string name="check_title">Tốc độ và địa chỉ</string>
     <string name="check_clean_listed">Có trong danh sách đen</string>
 </resources>

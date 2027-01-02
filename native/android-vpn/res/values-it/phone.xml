@@ -16,7 +16,7 @@
     <string name="phone_data">Dati mobili</string>
     <string name="phone_save">Risparmia dati mobili</string>
     <string name="phone_save_hint">Blocca pubblicità e tracciamento nella VPN. Elenchi server e app si aggiornano da soli solo in Wi-Fi. Qui sotto puoi avviare un aggiornamento subito.</string>
-    <string name="phone_ads">Finché il risparmio dati è attivo, il filtro resta acceso. Questo interruttore decide cosa fare dopo.</string>
+    <string name="phone_ads">Finché il risparmio dati è attivo, il filtro resta in funzione. Questo interruttore decide cosa fare dopo.</string>
     <string name="phone_lists">Aggiorna elenchi server ora</string>
     <string name="phone_lists_done">Elenchi server controllati.</string>
     <string name="phone_tasker">Consenti a Tasker di controllare la VPN</string>

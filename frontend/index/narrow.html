@@ -31,7 +31,7 @@
           <span id="shell-need-title" data-i18n="shell.need">What matters</span>
           <label><input type="checkbox" id="shell-need-fast"><span data-i18n="shell.onlyFast">Only fast</span></label>
           <label><input type="checkbox" id="shell-need-clean"><span data-i18n="shell.onlyClean">Only clean</span></label>
-          <small id="shell-need-hint" data-i18n="shell.needHint" hidden>This takes longer.</small>
+          <small id="shell-need-hint" data-i18n="shell.needHint" hidden>The search takes longer: every found proxy is measured, at most 1 MB each. Fast means from 5 Mbit/s.</small>
         </div>
       </div>
       <div id="shell-progress" hidden>
@@ -51,6 +51,7 @@
         <div id="shell-phase"></div>
       </div>
       <div id="shell-feedback"></div>
+      <div id="shell-network"></div>
       <details class="shell-fold" id="shell-check-options">
         <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
       </details>
@@ -80,7 +81,7 @@
           <button type="button" class="pw-btn shell-check-run" id="shell-check-stop" data-i18n="monitor.stop" hidden>Stop</button>
           <span class="shell-check-copy"><small id="shell-check-state" role="status"></small><progress id="shell-check-bar" max="1" value="0" hidden></progress></span>
         </div>
-        <div class="shell-check-chips" role="group" aria-label="Filters" data-i18n-aria-label="shell.filters">
+        <div class="shell-check-chips" role="group" aria-label="Filters and export" data-i18n-aria-label="shell.filters">
           <button type="button" id="shell-check-clean" aria-pressed="false" data-i18n="shell.onlyClean">Only clean</button>
           <button type="button" id="shell-check-fast" aria-pressed="false" data-i18n="shell.onlyFast">Only fast</button>
           <button type="button" id="shell-check-first" aria-pressed="false" data-i18n="shell.fastFirst">Fastest first</button>
@@ -118,6 +119,7 @@
         </div>
         <div id="shell-common"></div>
         <div id="shell-downloads"></div>
+        <div id="shell-programs"></div>
         <div id="shell-secondary"></div>
         <details class="shell-fold">
           <summary><span data-i18n="workspace.unblock.group.more">More</span></summary>

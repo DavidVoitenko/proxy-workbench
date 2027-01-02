@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="rotate_title">Tự đổi địa chỉ</string>
-    <string name="rotate_lead">Khi đang kết nối, ứng dụng tìm máy chủ khác ở gần và chỉ chuyển sang khi máy chủ đó hoạt động.</string>
+    <string name="rotate_lead">Khi đang kết nối, ứng dụng tìm sẵn máy chủ khác trong nền và chỉ chuyển sang khi máy chủ đó hoạt động.</string>
     <string name="rotate_off">Tắt</string>
     <string name="rotate_every">Mỗi %1$s phút</string>
     <string name="rotate_next">Địa chỉ mới sau %1$s phút</string>

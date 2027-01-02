@@ -10,14 +10,14 @@
     <string name="past_sites">بینک، ادائیگیاں اور بیچنے والوں کے اکاؤنٹ</string>
     <string name="past_sites_on">یہ دوسرے لوگوں کے سرور سے نہیں گزرتے اور آپ کا معمول کا پتہ دیکھتے ہیں، اس لیے نئے ملک کی وجہ سے اکاؤنٹ بند نہیں ہوتا۔ آپ کے اپنے سرور سے یہ پہلے کی طرح گزرتے ہیں۔</string>
     <string name="past_sites_off">ابھی یہ دوسرے لوگوں کے سرور سے بھی گزرتے ہیں۔ PayPal، eBay اور دیگر ایسا اکاؤنٹ بند کر سکتے ہیں جو ہر بار نئے ملک سے کھلے۔ اسے چالو کریں تو انہیں آپ کا معمول کا پتہ نظر آئے گا۔</string>
-    <string name="past_sites_hide">«میرا پتہ ہمیشہ چھپائیں» چالو ہے، اس لیے یہ ویب سائٹس بھی سرور سے گزرتی ہیں۔</string>
+    <string name="past_sites_hide">“میرا پتہ ہمیشہ چھپائیں” چالو ہے، اس لیے یہ ویب سائٹس بھی سرور سے گزرتی ہیں۔</string>
     <string name="past_strict">آپ نے چنا ہے کہ VPN سے باہر کچھ نہ جائے۔</string>
     <string name="past_ask">آپ نے چنا ہے کہ VPN سے باہر کچھ نہ جائے۔ استثنا دیں؟ یہ سروسز آپ کا معمول کا پتہ دیکھیں گی۔</string>
     <string name="past_allow">VPN سے باہر جانے دیں</string>
     <string name="past_keep">نہیں، VPN میں رکھیں</string>
-    <string name="past_row">یہ ایپ صفحے کے اوپر «%1$s» میں شامل ہے۔ وہیں تبدیل کریں۔</string>
+    <string name="past_row">یہ ایپ صفحے کے اوپر “%1$s” میں شامل ہے۔ وہیں تبدیل کریں۔</string>
     <string name="past_offer">VPN چالو ہو تو یہ اکثر کام نہیں کرتے</string>
-    <string name="past_offer_more">انہیں VPN سے باہر جانے دیں؟ یہ سروسز آپ کا معمول کا پتہ دیکھیں گی۔ آپ اسے بعد میں «مزید» میں بدل سکتے ہیں۔</string>
+    <string name="past_offer_more">انہیں VPN سے باہر جانے دیں؟ یہ سروسز آپ کا معمول کا پتہ دیکھیں گی۔ آپ اسے بعد میں “مزید” میں بدل سکتے ہیں۔</string>
     <string name="apps_system">سسٹم ایپس دکھائیں</string>
     <string name="apps_system_hint">فون کے وہ حصے جن کا اپنا آئیکن نہیں</string>
     <string name="apps_none_more">ورک پروفائل یا دوسری اسپیس کی ایپس کی اپنی VPN ترتیب ہوتی ہے، اس لیے وہ اس فہرست میں نہیں ہیں۔</string>

@@ -10,13 +10,13 @@
     <string name="quick_resume_now">Қазір қосу</string>
     <string name="quick_pause_hide_ask">Кідіріс кезінде сайттар осы телефонның мекенжайын көреді. VPN-ді кідіртесіз бе?</string>
     <string name="quick_off_hour">Бір сағаттан кейін өшіру</string>
-    <string name="quick_off_at">%1$s кезінде өшеді</string>
+    <string name="quick_off_at">%1$s уақытында өшеді</string>
     <string name="quick_off_cancel">Автоматты өшіруді болдырмау</string>
     <string name="quick_widget_off">Өшірулі</string>
     <string name="quick_widget_desc">Workbench VPN-ді басты экраннан қосып, өшіріңіз</string>
-    <string name="quick_widget_pin">Басты экранға батырма қою</string>
-    <string name="quick_widget_manual">Басты экрандағы бос жерді басып тұрыңыз. «Құралдар» бөлімін ашып, Workbench VPN-ді қосыңыз.</string>
-    <string name="quick_remove">Жою</string>
+    <string name="quick_widget_pin">Басты экранға түйме қою</string>
+    <string name="quick_widget_manual">Басты экрандағы бос жерді басып тұрыңыз. «Виджеттер» бөлімін ашып, Workbench VPN-ді қосыңыз.</string>
+    <string name="quick_remove">Алып тастау</string>
     <string name="quick_recent_hide_ask">Соңғы елдерді басты беттен жасыру керек пе?</string>
     <string name="quick_recent_connect">%1$s еліне қосылу</string>
 </resources>

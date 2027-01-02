@@ -19,7 +19,7 @@
     <string name="task_for_games">Für Spiele</string>
     <string name="task_for_ai">Für KI</string>
     <string name="task_fallback">Kein passender Server gefunden, wie gewohnt verbunden</string>
-    <string name="task_searching">Server für diese Aufgabe suchen</string>
+    <string name="task_searching">Server für diese Aufgabe wird gesucht</string>
     <string name="task_ai_pick">Wählen Sie die KI-Dienste aus, die erreichbar sein sollen</string>
     <string name="task_metered_note">Im Mobilfunknetz wird die Geschwindigkeit nur geprüft, wenn Sie tippen.</string>
 </resources>

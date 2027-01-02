@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	C "github.com/metacubex/mihomo/constant"
@@ -314,6 +315,29 @@ func answersOf(needs []need, trace string, ask counter) map[string]string {
 	return result
 }
 
+// halted tells that a page has begun and then stopped, as filters do with a foreign server after its first kilobytes.
+func halted(v visit) bool {
+	return v.HTTP != nil && v.HTTP.Status != 0 && (frozen(v) || is([]string{"stalled", "reset", "truncated"}, v.HTTP.Outcome))
+}
+
+// weighed tells whether a server serves, and else whether it is one that stops every page halfway. The pages of the proof
+// are as long as the sample of whole, so nobody has to load that one beside them.
+func (r openRequest) weighed(asks counter) (works, cut bool) {
+	var stopped, carried atomic.Int32
+	ask := func(address, method string) (visit, string) {
+		found, text := asks(address, method)
+		switch {
+		case halted(found):
+			stopped.Add(1)
+		case found.HTTP != nil && found.HTTP.Size >= enough:
+			carried.Add(1)
+		}
+		return found, text
+	}
+	works = r.serves(ask)
+	return works, !works && stopped.Load() > 0 && carried.Load() == 0
+}
+
 // serves tells whether a server does everything that this check wants of it.
 func (r openRequest) serves(ask counter) bool {
 	proof := make(chan bool, 1)
@@ -326,13 +350,61 @@ func (r openRequest) serves(ask counter) bool {
 	return <-proof
 }
 
+// turns lets one server after the other open the sites. All of them at once share one line, and on that of a phone the
+// pages of four servers take four times as long as those of the one that is needed. The next one begins as soon as the one
+// before has ended, or beside it when that one takes long.
+type turns struct {
+	mu      sync.Mutex
+	running int
+	last    time.Time
+	freed   chan struct{}
+}
+
+// Of the time that a server needed for its first answer. Its pages need about twice as long.
+const besides = 2
+
+func (t *turns) begin(delay int) {
+	pause := min(max(time.Duration(besides*delay)*time.Millisecond, 400*time.Millisecond), 2*time.Second)
+	for {
+		t.mu.Lock()
+		left := time.Until(t.last.Add(pause))
+		if t.running == 0 || left <= 0 {
+			t.running, t.last = t.running+1, time.Now()
+			t.mu.Unlock()
+			return
+		}
+		if t.freed == nil {
+			t.freed = make(chan struct{})
+		}
+		freed := t.freed
+		t.mu.Unlock()
+		select {
+		case <-freed:
+		case <-time.After(left):
+		}
+	}
+}
+
+func (t *turns) end() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.running--
+	if t.freed != nil {
+		close(t.freed)
+		t.freed = nil
+	}
+}
+
 // meet tests the nodes and opens the wanted sites and services through everyone that answers, the fast ones first. The
 // parent takes the first node that serves them all and ends this process then.
-func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map[int]C.Proxy, int, func([]tested)) []tested, view func(int, []tested) report, udp func(int) int) {
+func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map[int]C.Proxy, int, func([]tested)) []tested, view func(int, []tested, map[int]bool) report, udp func(int) int) {
 	var mu sync.Mutex
 	var rows []tested
+	var turn turns
+	cut, news := map[int]bool{}, make(chan struct{})
 	begun, passed, asked, over := map[int]bool{}, []int{}, 0, false
 	doTask := r.Task != "" && !(r.Task == "video" && r.TaskMetered)
+	compares := r.Calls || doTask // then the first good server is not enough, and nobody waits for his turn
 	var taskOnce sync.Once
 	var taskCtx context.Context
 	var taskCancel context.CancelFunc
@@ -343,7 +415,7 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 	lossMap := map[int]int{}
 	lossLookup := callLoss(proxies)
 	tell := func() {
-		now := view(-1, rows)
+		now := view(-1, rows, cut)
 		now.Passed, now.Asked = passed, asked
 		if len(kbpsMap) > 0 {
 			now.Kbps = pairList(kbpsMap)
@@ -359,10 +431,16 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 		}
 		_ = now.send(conn)
 	}
-	next := func() (at int, last bool) {
+	// On every change of the rows, with the lock. Whoever has nothing to ask waits for it.
+	heard := func() {
+		close(news)
+		news = make(chan struct{})
+	}
+	next := func() (best tested, last bool, more <-chan struct{}) {
 		mu.Lock()
 		defer mu.Unlock()
-		best, rank := tested{at: -1}, 0
+		rank := 0
+		best, more = tested{at: -1}, news
 		if r.Seed != 0 && !r.Calls && len(r.Strangers) > 0 {
 			minOwn, minStrange := 0, 0
 			for _, row := range rows {
@@ -400,7 +478,7 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 				}
 			}
 			begun[best.at] = true
-			return best.at, over && best.at < 0
+			return best, over && best.at < 0, more
 		}
 		for _, row := range rows {
 			if row.delay <= 0 || begun[row.at] {
@@ -421,23 +499,36 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 			}
 		}
 		begun[best.at] = true
-		return best.at, over && best.at < 0
+		return best, over && best.at < 0, more
 	}
 	mine := sync.OnceValue(func() []*exit { return myself("", true) })
 	var group sync.WaitGroup
 	for range asking {
 		group.Go(func() {
 			for {
-				at, last := next()
+				row, last, more := next()
+				at := row.at
 				if last {
 					return
 				}
 				if at < 0 {
-					time.Sleep(100 * time.Millisecond)
+					select {
+					case <-more:
+					case <-time.After(100 * time.Millisecond): // the answers of Calls come without a word
+					}
 					continue
 				}
+				if !compares {
+					turn.begin(row.delay)
+				}
 				dial := via(C.ProxyAdapter(proxies[at]))
-				work := (!r.Hide || r.harmless(at, seen(dial), mine())) && r.serves(consult(dial))
+				work, halfway := !r.Hide || r.harmless(at, seen(dial), mine()), false
+				if work {
+					work, halfway = r.weighed(consult(dial))
+				}
+				if !compares {
+					turn.end()
+				}
 				measureNow := false
 				if work && doTask {
 					mu.Lock()
@@ -459,6 +550,7 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 					}
 				}
 				mu.Lock()
+				cut[at] = halfway
 				if asked++; work {
 					passed = append(passed, at)
 					if measureNow {
@@ -484,10 +576,12 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 		mu.Lock()
 		defer mu.Unlock()
 		rows = slices.Clone(now)
+		heard()
 		tell()
 	})
 	mu.Lock()
 	rows, over = done, true
+	heard()
 	mu.Unlock()
 	group.Wait()
 	if taskCancel != nil {

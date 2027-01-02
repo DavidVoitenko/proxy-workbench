@@ -15,7 +15,7 @@
     <string name="closed_short_empty">Hələ ehtiyat yoxdur</string>
     <string name="closed_short_preparing">Ehtiyat hazırlanır</string>
     <string name="closed_net_section">Bu şəbəkə</string>
-    <string name="closed_check_now">İndi yoxlayın</string>
+    <string name="closed_check_now">İndi yoxla</string>
     <string name="closed_reserve_section">Server ehtiyatı</string>
     <string name="closed_reserve_ready">Ehtiyat hazırdır: %1$s</string>
     <string name="closed_reserve_ready_at">Ehtiyat hazırdır: %1$s, %2$s</string>
@@ -23,12 +23,12 @@
     <string name="closed_servers_one">%1$s server</string>
     <string name="closed_servers_few">%1$s server</string>
     <string name="closed_servers_many">%1$s server</string>
-    <string name="closed_updated_today">bu gün %1$s-da yenilənib</string>
-    <string name="closed_updated_yesterday">dünən %1$s-da yenilənib</string>
+    <string name="closed_updated_today">bu gün yenilənib (%1$s)</string>
+    <string name="closed_updated_yesterday">dünən yenilənib (%1$s)</string>
     <string name="closed_updated_on">%1$s yenilənib</string>
     <string name="closed_reserve_honest">Ehtiyat qoşulmaq ehtimalını artırır, amma zəmanət vermir.</string>
     <string name="closed_mobile_data">Mobil internetdə bu, 1 MB-dan az məlumat sərf edir.</string>
-    <string name="closed_get_ready">Hazırlayın</string>
+    <string name="closed_get_ready">Hazırla</string>
     <string name="closed_progress_lists">Server siyahıları yüklənir…</string>
     <string name="closed_progress_starting">Serverlər yoxlanır…</string>
     <string name="closed_progress_testing">Serverlər yoxlanır: %1$s / %2$s</string>

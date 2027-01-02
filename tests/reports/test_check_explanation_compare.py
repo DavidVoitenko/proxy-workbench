@@ -195,6 +195,20 @@ class CheckComparisonTests(unittest.TestCase):
             self.assertEqual(body['error'], 'attempt_out_of_range')
             self.assertNotIn('input', body)
 
+    def test_a_late_attempt_keeps_its_recorded_step_in_a_comparison(self):
+        samples = [{'ok': False, 'status': None, 'ms': 10.0, 'bytes': 0, 'target': 0, 'attempt': number,
+                    'error': 'ProxyError', 'error_stage': 'handshake', 'outcome': 'transport_error',
+                    'wire': {'hello': [5, 1, 0], 'selection': [5, 0], 'command': [5, 1], 'reply': [5, 5]}}
+                   for number in range(1, 35)]
+        row = {'proxy': 'socks5://203.0.113.10:1080', 'samples': samples, 'is_working': False, 'mode': 'basic',
+               'probe_targets': [{'url': 'https://example.invalid/', 'ok': False, 'attempts': 34}], 'evidence': 'none'}
+        for attempt in (1, 33):
+            with self.subTest(attempt=attempt):
+                shown = ce.explain(row, attempt=attempt, include_evidence=True)
+                compared = ce.compare(row, row, attempt=attempt, include_evidence=True)
+                self.assertEqual(compared['evidence_comparison']['stage_trace']['pairs'][0]['handshake_before'],
+                                 shown['evidence_report']['stage_trace']['attempts'][0]['handshake'])
+
 
 if __name__ == '__main__':
     unittest.main()

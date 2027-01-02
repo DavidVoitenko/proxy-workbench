@@ -7,7 +7,7 @@
     <string name="home_partly">সব অ্যাপে আপনার ঠিকানা লুকানো নেই</string>
     <string name="key_claimed">সার্ভারের নাম থেকে নেওয়া দেশ</string>
     <string name="key_use_stranger">এটি সাড়া দেওয়া বন্ধ করলে অ্যাপ অন্য সার্ভার নেবে।</string>
-    <string name="why_cast">কাস্ট বোতামে কাজ হবে না: টিভি নিজেই VPN ছাড়া ভিডিও আনে। এর বদলে ফোনের পুরো পর্দা দেখান।</string>
+    <string name="why_cast">কাস্ট বোতামে কাজ হবে না: টিভি নিজেই VPN ছাড়া ভিডিও আনে। এর বদলে ফোনের পুরো স্ক্রিন মিরর করুন।</string>
     <string name="routes_home">VPN চালু থাকলেও বাড়ির প্রিন্টার, টিভি ও অন্য ডিভাইস কাজ করে।</string>
     <string name="routes_home_locked">এখন এসব ডিভাইস খুঁজে নাও পাওয়া যেতে পারে, কারণ Android VPN ছাড়া সংযোগ আটকে দেয়।</string>
     <string name="home_sees">সাইটগুলো দেখে: %1$s</string>

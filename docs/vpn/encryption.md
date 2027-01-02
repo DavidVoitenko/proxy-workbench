@@ -15,13 +15,13 @@ Encryption protects the data on the way to the VPN server. Masking changes what 
 
 ## Check a key without connecting
 
-1. Open **Internet** → **I have my own proxy**. Paste the whole key. For a list, put one key on each line. Open **What else fits** and press **Add only**. See [Keys and subscriptions](keys-and-subscriptions.md) for files and subscription links.
+1. Open Proxy Workbench, choose **Internet** on the left, and press **I have my own proxy**. Paste the whole key (for a list, put one key on each line). If you are not connected yet, open **What else fits** and press **Add only**; if you are already connected, press **Add**. See [Keys and subscriptions](keys-and-subscriptions.md) for files and subscription links.
 2. Run `proxy-workbench unblock list --json` in a terminal. Find the server by name. The `method` field shows the settings in its key. The `warning` field points out limits. The actual choice of encryption also depends on the server.
-3. In **My servers**, use **Turn off** to keep a key out of selection. **Turn on** puts it back. Use a matching key from your provider to change a method. Editing just its name or adding a flag cannot upgrade the server.
+3. Open **All ways and settings** → **My servers**. Use **Turn off** to keep a key out of selection, and **Turn on** to put it back. Use a matching key from your provider to change a method. Editing just its name or adding a flag cannot upgrade the server.
 
 ## What each method does
 
-The desktop app uses Mihomo 1.19.35. The table also covers profiles built for Mihomo 1.19.36 and sing-box 1.14. The standard phone export keeps compatibility with sing-box 1.12 and leaves out features that require 1.14.
+The desktop app uses Mihomo 1.19.36 (1.19.35 is kept only for upgrades from older copies). The table also covers sing-box 1.14 profiles. The standard phone export keeps compatibility with sing-box 1.12 and leaves out features that require 1.14.
 
 | Method | What it hides | When it helps | Profile support |
 | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ The desktop app uses Mihomo 1.19.35. The table also covers profiles built for Mi
 | Shadowsocks 2022 | Protects data and checks for changes | A compact key for a server that supports a `2022-blake3-` cipher | Both for AES-GCM and ChaCha20-Poly1305 |
 | AmneziaWG 1.5 and 2.0 | Changes the headers and sizes of encrypted WireGuard packets | Both sides can use matching packet settings | Mihomo. A plain WireGuard profile for sing-box would lose the masking |
 | Mieru | Encrypts data and changes traffic patterns | Can use TCP or UDP as specified in the key | Mihomo |
-| NaiveProxy | Uses the Chromium network stack for an HTTPS or QUIC tunnel | The initial connection resembles browser traffic | Mihomo 1.19.36 and sing-box 1.14 builds with Naive support. Unavailable in 1.19.35 |
+| NaiveProxy | Uses the Chromium network stack for an HTTPS or QUIC tunnel | The initial connection resembles browser traffic | Mihomo 1.19.36 and sing-box 1.14 builds with Naive support. Unavailable in 1.19.35 and in the standard sing-box 1.12 export |
 | ECH | Encrypts the inner TLS greeting, including the real server name | Can hide that name when the server supports ECH. DNS queries may still reveal it | Both. A separate name for the ECH lookup needs the 1.14 export for sing-box |
 | uTLS | Changes the initial TLS greeting to resemble a browser | Can help when the network recognizes a particular greeting | Both. The browser family in `fp` does not guarantee an identical fingerprint |
 
@@ -45,7 +45,7 @@ The desktop app uses Mihomo 1.19.35. The table also covers profiles built for Mi
 - XHTTP uses `auto` to choose a mode, `packet-up` for separate uploads and `stream-up` for a continuous upload. Both directions share one request in `stream-one`, so it cannot use a second address. Check the receive side in `downloadSettings` too. A secure upload alone leaves a plain download exposed.
 - Hysteria 2 keys can include `obfs`, its password, a list of ports in `mport` and an interval such as `15-30` seconds in `hop-interval`. Use the values provided by the server.
 - `rc4` means an old cipher, `legacy_vmess` means VMess with a nonzero `alterId`, and `not_encrypted` means the link lacks encryption in at least one direction. Newly imported VPN keys with these warnings are disabled by default. Existing choices stay in place. A plain HTTP or SOCKS5 proxy you add directly keeps its usual behavior.
-- `unsupported_version` on a NaiveProxy key means the desktop core cannot use it. You can save `naive+https://` and `naive+quic://` links for a compatible client. Leave them off in 1.19.35.
+- `unsupported_version` is still set on NaiveProxy keys (`naive+https://` and `naive+quic://`), so they are added turned off by default and skipped by the standard phone export. With Mihomo 1.19.36 you can turn them on in **My servers**; if your computer still runs 1.19.35, leave them off.
 - Keep exported links and profiles private. If a link cannot carry every required field, use the Mihomo profile with a compatible core. Check [certificate errors](certificate-errors.md) before changing any verification setting.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

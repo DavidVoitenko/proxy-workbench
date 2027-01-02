@@ -559,11 +559,12 @@ class GroupPorts:
         """Return a verified in-process ListenerBinding for a live group port, or None."""
         binding = self._current_binding(group_id)
         try:
-            if binding and _config_stamp(self.path) == binding.config_stamp:
-                return binding
-        except OSError:
-            pass
-        return None
+            # A running group cannot be edited here. Our own writes for other groups and for
+            # the traffic counters change the file, but not the rules of this listener.
+            self._check_config()
+        except GroupPortError:
+            return None
+        return binding
 
     def _current_binding(self, group_id):
         """Check listener identity. The caller must also check its configuration revision."""

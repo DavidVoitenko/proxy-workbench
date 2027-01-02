@@ -339,7 +339,7 @@ class Service(unittest.TestCase):
         run = (PHONE / 'src/session/CoreSession.java').read_text(encoding='utf-8')
         request = run[run.index('private byte[] request()'):run.index('@Override public void run()')]
         self.assertIn('boolean allowed = AutoRun.strangers(context);', request)
-        self.assertIn('patient(), allowed, more())', request)
+        self.assertRegex(request, r'patient\(\), allowed,\s+descriptor == null \? java\.util\.Collections\.emptySet\(\) : AwayStore\.refused\(context, open\), more\(\)\)')
         self.assertIn('quest != null && !allowed', request)
 
     def test_downloads_stay_with_the_current_pair(self):

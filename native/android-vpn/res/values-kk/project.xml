@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="project_title">Жоба туралы</string>
-    <string name="project_lead">Бір батырмасы бар тегін VPN және тегін проксилер. Бастапқы коды ашық. GitHub-сіз де бәрі жұмыс істейді.</string>
+    <string name="project_lead">Бір түймесі бар тегін VPN және тегін проксилер. Бастапқы коды ашық. GitHub-сіз де бәрі жұмыс істейді.</string>
     <string name="project_open">Тіркелгі қажет емес</string>
     <string name="project_account">GitHub тіркелгісімен</string>
     <string name="project_tell">Досыңызға айту</string>
@@ -11,7 +11,7 @@
     <string name="project_code">Бастапқы код</string>
     <string name="project_star">Жұлдызша қою</string>
     <string name="project_star_hint">Бұл қолданбаны басқаларға табуға көмектеседі</string>
-    <string name="project_vote">Идеялар мен дауыс</string>
+    <string name="project_vote">Идеялар мен дауыстар</string>
     <string name="project_vote_hint">Идея ұсыныңыз немесе басқа идеяны қолдаңыз</string>
     <string name="project_words">Аударманы жақсарту</string>
     <string name="project_words_hint">Бір сөйлемнің өзі жеткілікті</string>
@@ -20,7 +20,7 @@
     <string name="project_bug">Мәселені хабарлау</string>
     <string name="project_public">GitHub-та не істесеңіз де, тіркелгі атыңыздың жанында бәріне көрінеді.</string>
     <string name="project_safer">Еліңізде бұл қауіпті болса, досыңызға ғана айтыңыз.</string>
-    <string name="project_message">Proxy Workbench: бір батырмасы бар тегін VPN және тегін проксилер бір қолданбада. Windows, Mac, Linux және Android жүйелеріне арналған, бастапқы коды ашық. Жүктеп алу: %1$s</string>
+    <string name="project_message">Proxy Workbench: бір түймесі бар тегін VPN және тегін проксилер бір қолданбада. Windows, Mac, Linux және Android жүйелеріне арналған, бастапқы коды ашық. Жүктеп алу: %1$s</string>
     <string name="project_send">Сілтемені жіберу</string>
     <string name="project_closed">GitHub ашылмай ма?</string>
     <string name="project_closed_hint">Қолданбаны интернетсіз беріңіз</string>

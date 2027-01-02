@@ -7,8 +7,9 @@ systemd и для полной защиты ядро от 5.12. [In English](lin
 
 ## Установить
 
-Нужен Python 3.11 или новее, а на Debian и Ubuntu ещё пакет `python3-venv`. Возьмите файл `.whl` из
-[последнего выпуска](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) и установите туда, где его найдёт root:
+Нужен Python 3.11 или новее, а на Debian и Ubuntu ещё пакет `python3-venv`. Скачайте файл `.whl` из
+[последнего выпуска](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) на сервер и выполните эти команды
+из папки, где лежит файл:
 
 ```sh
 sudo python3 -m venv /opt/proxy-workbench
@@ -72,25 +73,27 @@ sudo systemctl enable --now proxy-workbench-vpn.service
 
 ## Один адрес для скриптов
 
-Без `--device` на сервере ничего не меняется. `up` даёт адрес для программ и печатает его:
+Без `--device` на сервере ничего не меняется. `up` даёт адрес для программ и печатает его (ставьте `sudo`, если ключи
+добавлены от root; без `sudo` установите Mihomo и добавьте ключи от обычного пользователя):
 
 ```sh
-proxy-workbench unblock up
+sudo proxy-workbench unblock up
 curl --proxy http://127.0.0.1:ПОРТ https://example.com
 ```
 
 Это HTTP и SOCKS5 на одном порту, и порт между запусками не меняется. `--change-every 10` берёт следующий сервер
-каждые десять минут. Нужен другой адрес для каждого соединения? Возьмите [ротирующий шлюз](../gateway/exit-rotation.ru.md).
+каждые десять минут (от `0.05` до `1440` минут; нельзя вместе с `--node`, `--chain` и защитой через Tor). Нужен другой
+адрес для каждого соединения? Возьмите [ротирующий шлюз](../gateway/exit-rotation.ru.md).
 
 ## Дать подключение другим своим устройствам
 
 ```sh
-proxy-workbench unblock up --listen 7890 --password-file /root/vpn-password
+sudo proxy-workbench unblock up --listen 7890 --password-file /root/vpn-password
 ```
 
-На устройствах той же сети укажите адрес сервера, порт 7890, имя `workbench` и свой пароль. Пароль от 12 знаков, в
-команде его не пишут. Пускают только частные адреса. Пароль идёт по сети без шифрования, поэтому в чужой сети так не
-делайте.
+На устройствах той же сети укажите адрес сервера, порт 7890, имя `workbench` и свой пароль. Пароль — от 12 до 255
+латинских букв, цифр и знаков без пробелов; в команде его не пишут. Пускают только частные адреса. Пароль идёт по сети
+без шифрования, поэтому в чужой сети так не делайте.
 
 То же в контейнере: [Docker](../automation/docker.ru.md#vpn-для-дома).
 
@@ -100,15 +103,14 @@ proxy-workbench unblock up --listen 7890 --password-file /root/vpn-password
 сервера приложение не спрашивает. `proxy-workbench unblock server key` создаст ключ и напечатает строку для формы заказа
 и команду для консоли хостинга.
 
-Начните с `--try-minutes 5`: если связь с сервером пропадёт, он сам всё вернёт.
-
 ## Команда до десяти человек
 
-Запустите отдельный командный сервер с одним общим адресом IPv4, до десяти человек и до трёх устройств на каждого. Пока вы не передадите `--confirm`, порт не открывается.
+Запустите отдельный командный сервер с одним общим адресом IPv4, до десяти человек и до трёх устройств на каждого. Пока вы не передадите `--confirm`, порт не открывается. Выполняйте команды от того же пользователя, которому принадлежит `/srv/pwb-team`, и заранее установите Mihomo в эту папку данных.
 
 ```sh
-T="python -m proxy_workbench.unblock.servers.team --data /srv/pwb-team"
-install -d -m 700 /srv/pwb-team
+T="sudo /opt/proxy-workbench/bin/python -m proxy_workbench.unblock.servers.team --data /srv/pwb-team"
+sudo install -d -m 700 /srv/pwb-team
+sudo proxy-workbench unblock --data /srv/pwb-team install
 
 $T add alice phone --mb 5000 --days 30 --mbit 25
 $T add alice laptop --mb 10000 --days 30 --mbit 50
@@ -116,11 +118,12 @@ $T limits alice phone --mb 8000 --days 60
 $T list
 
 # Сначала проверка без открытия порта, затем запуск.
+# --port принимает значения от 1024 до 65535 (по умолчанию 8443).
 $T serve --address 203.0.113.10 --port 8443 --cover www.samsung.com
 $T serve --address 203.0.113.10 --port 8443 --cover www.samsung.com --confirm
 ```
 
-Пока сервер работает, создайте личные приглашения (сохраняются с правами `0600` в `team/<имя>.<устройство>.txt`), привяжите при необходимости ID подписок и гостевых ключей API и отзывайте все доступы ушедшего сотрудника одним шагом:
+`$T serve ... --confirm` остаётся открытым в терминале, пока сервер работает. Во втором терминале (или пока работает служба `systemd` ниже) создайте личные приглашения (сохраняются с правами `0600` в `/srv/pwb-team/team/<имя>.<устройство>.txt`, существующий файл не перезаписывается), привяжите при необходимости ID подписок и гостевых ключей API и отзывайте все доступы ушедшего сотрудника одним шагом:
 
 ```sh
 $T invite alice phone
@@ -130,7 +133,7 @@ $T leave alice --confirm
 $T stop
 ```
 
-`leave --confirm` отзывает все устройства этого человека на сервере, удаляет его личные файлы приглашений, отзывает привязанные подписки `vpn-grants` и гостевые ключи `team-access` и показывает списки `closed` и `failed`. Трафик выходит только по IPv4, чтобы у всей команды был один внешний адрес.
+`leave --confirm` отзывает все устройства этого человека на сервере, удаляет его личные файлы приглашений, отзывает привязанные подписки `vpn-grants` и гостевые ключи `team-access` и показывает списки `closed` и `failed`. В `left` стоит файл приглашения, который не получилось удалить. Ссылка в нём уже не работает, удалите его сами. Трафик выходит только по IPv4, чтобы у всей команды был один внешний адрес.
 
 Чтобы запускать сервер как службу `systemd`, напечатайте файл службы и проверьте его перед сохранением:
 
@@ -144,7 +147,7 @@ sudo systemctl enable --now proxy-workbench-team.service
 
 Готовый пример защиты HTTP API через `oauth2-proxy` и `Caddy` лежит в `examples/team-oidc/`: [compose.oidc.yml](../../examples/team-oidc/compose.oidc.yml), [Caddyfile](../../examples/team-oidc/Caddyfile) и [.env.example](../../examples/team-oidc/.env.example).
 
-Скопируйте `.env.example` в `.env`, укажите свой домен, параметры провайдера OIDC и случайные секреты, затем запустите или остановите стек:
+Скопируйте `examples/team-oidc/.env.example` в `examples/team-oidc/.env`, укажите свой домен, параметры провайдера OIDC и случайные секреты, затем запустите или остановите стек:
 
 ```sh
 docker compose -f examples/team-oidc/compose.oidc.yml up -d

@@ -11,7 +11,7 @@
     <string name="tile_step_drag">Workbench VPNni yuqoriga torting</string>
     <string name="routes_direct">VPNsiz, to‘g‘ridan-to‘g‘ri</string>
     <string name="routes_direct_hint">Bankingiz kabi, chet eldan kiruvchilarni qabul qilmaydigan saytlar uchun. Ular manzilingizni ko‘radi.</string>
-    <string name="routes_direct_waits">Bu ro‘yxat kutilmoqda: “Manzilimni doim yashirish” yoqilgan.</string>
+    <string name="routes_direct_waits">Bu ro‘yxat kutib turibdi: “Manzilimni doim yashirish” yoqilgan.</string>
     <string name="exit_but">Siz tanlagan saytlardan boshqasi sizni %1$s deb ko‘radi</string>
     <string name="address_hidden_but">Siz tanlagan saytlardan boshqasidan manzilingiz yashiriladi</string>
     <string name="site_past">VPNsiz ochish</string>
@@ -19,8 +19,8 @@
     <string name="ads_title">Reklama va kuzatuvni to‘sish</string>
     <string name="ads_hint">VPN yoqilganida ishlaydi. Videolardagi reklamalar qolishi mumkin.</string>
     <string name="ads_on">VPN yoqilganida ishlaydi. Sayt noto‘g‘ri ishlayaptimi? Buni o‘chirib, sahifani yangilang.</string>
-    <string name="calls_good">Qo‘ng‘iroq va o‘yinlar uchun yaxshi · javob %1$s millisoniya</string>
-    <string name="calls_slow">Qo‘ng‘iroqlar kechikishi mumkin · javob %1$s millisoniya</string>
+    <string name="calls_good">Qo‘ng‘iroq va o‘yinlar uchun yaxshi · javob %1$s ms</string>
+    <string name="calls_slow">Qo‘ng‘iroqlar kechikishi mumkin · javob %1$s ms</string>
     <string name="calls_none">Bu yerda qo‘ng‘iroq va o‘yinlar ishlamasligi mumkin</string>
     <string name="calls_vain">Tekshirilgan serverlarning hech biri mos kelmadi.</string>
     <string name="calls_find">Qo‘ng‘iroqlar uchun server topish</string>

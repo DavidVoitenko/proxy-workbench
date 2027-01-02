@@ -114,7 +114,8 @@ def gateway_settings(env):
     dns_list = _split_list(env.get('PW_VPN_DNS', ''))
     for item in dns_list:
         try:
-            profile.resolver(item, plain=True)
+            if profile.resolver(item, plain=True).scheme == 'system':       # It would be asked past the VPN.
+                raise UnblockError('invalid_dns')
         except UnblockError:
             raise ValueError(tr(
                 'PW_VPN_DNS содержит неверный адрес DNS-сервера.',
@@ -137,9 +138,12 @@ def gateway_settings(env):
 
 def command(env, nodes):
     """The words of `unblock` for this container, or a refusal as ValueError with a sentence for its log."""
-    if not env.get(cli.PASSWORD, '').strip():
-        raise ValueError(tr(f'Задайте пароль для своих устройств в переменной {cli.PASSWORD}: от 12 знаков.',
-                            f'Set a password for your devices in the variable {cli.PASSWORD}: 12 characters or more.'))
+    password = env.get(cli.PASSWORD, '')
+    if not (12 <= len(password) <= 255 and password.isascii() and password.isprintable() and ' ' not in password):
+        raise ValueError(tr(
+            f'Задайте пароль для своих устройств в переменной {cli.PASSWORD}: от 12 до 255 латинских букв, цифр и знаков без пробелов.',
+            f'Set a password for your devices in the variable {cli.PASSWORD}: 12 to 255 Latin letters, digits and signs without '
+            'spaces.'))
     words = ['up', '--install', '--no-system-proxy', '--kill-switch', '--listen', str(PORT)]
     if nodes:
         return words
@@ -327,12 +331,30 @@ def steps_text(env=None):
     )
 
 
+def _writable(data):
+    """A folder of the home server in the place of the volume often belongs to somebody else."""
+    try:
+        Path(data).mkdir(mode=0o700, parents=True, exist_ok=True)
+        with tempfile.TemporaryFile(dir=data):
+            pass
+    except OSError as exc:
+        user = os.geteuid() if hasattr(os, 'geteuid') else ''
+        raise ValueError(tr(
+            f'Контейнер не может писать в папку данных {data} ({exc.strerror}). Сделайте её владельцем пользователя {user} или '
+            'верните том из файла compose.',
+            f'The container cannot write to its data folder {data} ({exc.strerror}). Give that folder to the user {user}, or go '
+            'back to the volume of the compose file.')) from None
+
+
 def _prepare(data, env):
     """Save the keys of the environment. Returns how many own keys there are."""
+    _writable(data)
     service = Service(data)
     try:
         if text := env.get('PW_VPN_KEY', '').strip():
             reply = service.act(dict(action='add', text=text))
+            if not reply['ok'] and reply['code'].startswith(('store_', 'storage_', 'vault_', 'disk_', 'already_')):
+                raise ValueError(tr('Не удалось сохранить PW_VPN_KEY: ', 'PW_VPN_KEY could not be saved: ') + reply['code'])
             if not reply['ok']:
                 raise ValueError(tr('PW_VPN_KEY не похож на ключ или адрес подписки: ',
                                     'PW_VPN_KEY does not look like a key or a subscription address: ') + reply['code'])
@@ -404,6 +426,10 @@ def _wall_args(env):
 
 def _tell_lists(settings, few):
     """What the lists mean together, so that nobody finds it out only when the VPN drops."""
+    if unknown := ', '.join(dict.fromkeys(item for name in _LISTS for item in settings[name] if ':' in item)):
+        _log(tr(f'Шлюз работает только с IPv4 и не узнает эти адреса из списков устройств: {unknown}. Впишите IPv4-адреса устройств.',
+                f'The gateway works only with IPv4 and does not know these addresses from the lists of devices: {unknown}. Write the '
+                'IPv4 addresses of the devices.'))
     wanted = settings['direct_when_down']
     if settings['when_down'] == 'direct':
         if wanted:
@@ -501,8 +527,10 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
             if not install['ok']:
                 raise ValueError(install.get('code', 'core_missing'))
             if 'job' in install:
-                job = service.jobs.get(install['job'])
-                service.jobs.wait(job, 300)
+                job, deadline = service.jobs.get(install['job']), time.monotonic() + 300
+                while not service.jobs.wait(job, poll_interval) and time.monotonic() < deadline:
+                    if stopped.is_set():        # Docker kills the container if this takes longer than its patience.
+                        return 0
                 if job.state != 'done':
                     raise ValueError(job.code or 'core_missing')
 
@@ -678,6 +706,12 @@ def main(env=None, argv=None):
     data = paths.default_data()
     if args == ['devices']:
         return _print_devices(data, env)
+    # A typo beside a container that runs must not start a second VPN in its folder. `--help` is the command of the image,
+    # and some pages of home servers pass it on together with another entrypoint.
+    if args and args != ['--help']:
+        print(tr('Есть только две команды: steps и devices.', 'There are only two commands: steps and devices.'),
+              file=sys.stderr, flush=True)
+        return 2
     if sys.platform == 'linux':
         working_folder(data)
     try:

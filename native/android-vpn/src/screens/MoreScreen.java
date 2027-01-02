@@ -57,6 +57,8 @@ public final class MoreScreen extends Screen {
             p.row(check, "gauge", Parts.GREEN, t("check_title"), () -> app.open(new ConnectionScreen()));
         p.row(check, "check", Parts.AZURE, t("opens_title"), () -> app.open(new OpensScreen()));
         p.row(check, "globe", Parts.AMBER, t("site_title"), () -> app.open(new WhyScreen()));
+        p.row(check, "clock", Parts.BLUE, t("daily_ev_title"), () -> app.open(new EventsScreen()));
+        p.row(check, "down", Parts.GREEN, t("daily_use_title"), () -> app.open(new TrafficScreen()));
 
         LinearLayout use = group(p, "ui_more_purpose");
         p.row(use, "spark", Parts.PURPLE, t("ai_title"), () -> app.open(new ServicesScreen()));
@@ -142,6 +144,9 @@ public final class MoreScreen extends Screen {
             case "KeysScreen": return new KeysScreen();
             case "RoutesScreen": return new RoutesScreen();
             case "RotateScreen": return new RotateScreen();
+            case "AwayScreen": return new AwayScreen();
+            case "EventsScreen": return new EventsScreen();
+            case "TrafficScreen": return new TrafficScreen();
             case "MustScreen": return new MustScreen();
             case "ShieldScreen": return new ShieldScreen();
             case "SafetyScreen": return new SafetyScreen();

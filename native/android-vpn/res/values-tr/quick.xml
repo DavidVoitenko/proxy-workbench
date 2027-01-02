@@ -6,7 +6,7 @@
     <string name="quick_pause_5">5 dakika</string>
     <string name="quick_pause_15">15 dakika</string>
     <string name="quick_pause_60">1 saat</string>
-    <string name="quick_paused_until">%1$s\'e kadar duraklatıldı</string>
+    <string name="quick_paused_until">Duraklatma bitişi: %1$s</string>
     <string name="quick_resume_now">Şimdi aç</string>
     <string name="quick_pause_hide_ask">Duraklatınca siteler bu telefonun adresini görür. VPN duraklatılsın mı?</string>
     <string name="quick_off_hour">Bir saat sonra kapat</string>
@@ -14,8 +14,8 @@
     <string name="quick_off_cancel">Kapatmayı iptal et</string>
     <string name="quick_widget_off">Kapalı</string>
     <string name="quick_widget_desc">Ana ekrandan Workbench VPN\'i açıp kapatın</string>
-    <string name="quick_widget_pin">Ana ekrana düğme ekleyin</string>
-    <string name="quick_widget_manual">Ana ekranda boş bir yere basılı tutun, Bileşenler\'i açın ve Workbench VPN\'i ekleyin.</string>
+    <string name="quick_widget_pin">Ana ekrana düğme ekle</string>
+    <string name="quick_widget_manual">Ana ekranda boş bir yere basılı tutun, Widget’lar bölümünü açın ve Workbench VPN’i ekleyin.</string>
     <string name="quick_remove">Kaldır</string>
     <string name="quick_recent_hide_ask">Son kullanılan ülkeler ana sayfadan kaldırılsın mı?</string>
     <string name="quick_recent_connect">Bağlan: %1$s</string>

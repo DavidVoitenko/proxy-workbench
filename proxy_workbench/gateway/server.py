@@ -80,7 +80,7 @@ from .pool import (
     SCOPING_KEYS as SCOPING_KEYS, SESSIONS_LIMIT as SESSIONS_LIMIT,
 )
 from .relay import (
-    DestinationDenied, GatewayRelayMixin, MAX_HEAD, ProxyRejected, TargetRefused, UpstreamError,
+    DestinationDenied, GatewayRelayMixin, MAX_HEAD, ProxyRejected, TargetRefused, TargetUnresolved, UpstreamError,
     _auth_challenge, authorization_header, http_status, read_exactly, read_head,
     BODY_HEADERS as BODY_HEADERS, HOP_HEADERS as HOP_HEADERS, SENSITIVE_HEADERS as SENSITIVE_HEADERS,
     ReplayGuard as ReplayGuard, _abort_writer as _abort_writer, _close_client as _close_client,
@@ -107,6 +107,8 @@ BACKGROUND_CLOSE_TIMEOUT = 5.0
 #: are the same kind of secret - whether the gateway holds a credential for a
 #: given address (see ``AccessCredentials``).
 UNUSABLE = 'unusable'
+#: A name without an address, or one that cannot be encoded, fails through every proxy. None has to rest for it.
+NO_SUCH_TARGET = (TargetUnresolved, UnicodeError)
 #: The wildcard a LAN listener binds when no address was named.  It is never a
 #: published address: :func:`display_host` replaces it with a real interface.
 LAN_WILDCARD_V4 = '0.0.0.0'
@@ -343,10 +345,17 @@ class AccessCredentials:
 
 async def resolve(host, port, family=socket.AF_UNSPEC):
     try:
-        return ipaddress.ip_address(host).compressed
+        address = ipaddress.ip_address(host)
     except ValueError:
         pass
-    infos = await asyncio.get_running_loop().getaddrinfo(host, port, family=family, type=socket.SOCK_STREAM)
+    else:
+        if family == socket.AF_INET and address.version == 6:
+            raise TargetUnresolved(socket.EAI_FAMILY, 'SOCKS4 carries only IPv4')
+        return address.compressed
+    try:
+        infos = await asyncio.get_running_loop().getaddrinfo(host, port, family=family, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise TargetUnresolved(*exc.args) from None
     if not infos:
         raise UpstreamError('DNS')
     return infos[0][4][0]
@@ -700,6 +709,8 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin, RotationMixin):
         exchange.finish('error')
 
     def _handshake_failed(self, proxy, error):
+        if isinstance(error, NO_SUCH_TARGET):
+            return self.pool.outcome(proxy, 'no_response')
         self._failed_attempt(proxy, 'handshake_failed', UNUSABLE)
 
     def _failed_attempt(self, proxy, kind, detail):
@@ -745,7 +756,7 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin, RotationMixin):
                 # so a dead exit loses there by the stagger and never by its refusal.
                 attempt.dial_failed(lease.proxy)
             if tier is not None:
-                pool.outcome(lease.proxy, kind, detail=UNUSABLE)
+                pool.outcome(lease.proxy, 'no_response' if isinstance(exc, NO_SUCH_TARGET) else kind, detail=UNUSABLE)
                 self._traffic.failed_attempt(None)
             elif exc is not None:
                 self._handshake_failed(lease.proxy, exc)

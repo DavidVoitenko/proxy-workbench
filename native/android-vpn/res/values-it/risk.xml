@@ -21,7 +21,7 @@
     <string name="risk_own_never">Condividerlo con sconosciuti: tutto quello che fanno sembrerà fatto da te</string>
     <string name="risk_none">Senza server</string>
     <string name="risk_none_sees">Il tuo provider, come al solito.</string>
-    <string name="risk_none_good">Tutto quello che fai su Internet normalmente, banca compresa</string>
+    <string name="risk_none_good">Tutto quello che fai su internet normalmente, banca compresa</string>
     <string name="risk_none_never">Nascondere il tuo indirizzo: i siti lo vedono</string>
     <string name="risk_sees">Chi vede</string>
     <string name="risk_good">Adatto a</string>
@@ -37,7 +37,7 @@
     <string name="risk_limits_account">Nasconderti a un sito a cui hai effettuato l’accesso.</string>
     <string name="risk_limits_files">Proteggerti dai virus nei file o dai siti falsi.</string>
     <string name="risk_limits_vpn">Nascondere al tuo provider che usi una VPN.</string>
-    <string name="risk_limits_copied">Proteggere un proxy che hai copiato in un altro programma. Lì questi controlli non funzionano.</string>
+    <string name="risk_limits_copied">Controllare un proxy che hai copiato in un altro programma. Lì questi controlli non funzionano.</string>
     <string name="risk_after">Se hai già inserito qualcosa tramite il server di uno sconosciuto</string>
     <string name="risk_after_1">Disconnettiti. Continua a usare la tua normale connessione internet. Se il sito non si apre, usa un tuo server o una VPN di cui ti fidi.</string>
     <string name="risk_after_2">Cambia la password su quel sito e su tutti gli altri dove usi la stessa.</string>
@@ -51,9 +51,9 @@
     <string name="risk_rules_licence">L’app è gratuita e senza garanzie, come indicato nella licenza. Questa pagina non è una consulenza legale.</string>
     <string name="risk_terms">Condizioni d’uso</string>
     <string name="risk_copied">I proxy gratuiti sono gestiti da sconosciuti: non inserire password mentre li usi.</string>
-    <string name="risk_who_note">Anche un server gratuito che qualcuno pubblica per tutti in una chat o in un canale è gestito da uno sconosciuto.</string>
+    <string name="risk_who_note">Anche un server che qualcuno pubblica per tutti in una chat o in un canale è un server gratuito: lo gestisce uno sconosciuto.</string>
     <string name="risk_two">Due server</string>
     <string name="risk_two_text">Il primo vede il tuo indirizzo, ma non i siti; il secondo vede i siti, ma non il tuo indirizzo. È più lento. Non serve se entrambi sono gestiti dalla stessa persona.</string>
-    <string name="risk_plain">Pagine senza crittografia</string>
-    <string name="risk_plain_text">Tramite il server di uno sconosciuto, l’app apre la versione https:// di queste pagine oppure le blocca, perché il proprietario potrebbe leggerle e modificarle. Puoi consentire queste pagine nella schermata «Cosa è protetto ora» fino a quando non ti disconnetti.</string>
+    <string name="risk_plain">Pagine senza cifratura</string>
+    <string name="risk_plain_text">Tramite il server di uno sconosciuto, l’app apre la versione https:// di queste pagine oppure le blocca, perché il proprietario potrebbe leggerle e modificarle. Puoi consentire queste pagine nella schermata «Cosa è protetto ora» fino alla disconnessione.</string>
 </resources>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="task_title">لأي غرض؟</string>
+    <string name="task_title">لأي غرض</string>
     <string name="task_lead">اختر ما يهمك الآن. يختار التطبيق الخادم المناسب.</string>
     <string name="task_home_any">لأي غرض: كل شيء</string>
     <string name="task_any">كل شيء</string>
@@ -18,8 +18,8 @@
     <string name="task_for_calls">للمكالمات</string>
     <string name="task_for_games">للألعاب</string>
     <string name="task_for_ai">للذكاء الاصطناعي</string>
-    <string name="task_fallback">لم يناسب هذه المهمة أي خادم، تم الاتصال كالمعتاد</string>
-    <string name="task_searching">جارٍ البحث عن خادم لهذه المهمة</string>
+    <string name="task_fallback">لم يناسب هذا الغرض أي خادم، تم الاتصال كالمعتاد</string>
+    <string name="task_searching">جارٍ البحث عن خادم لهذا الغرض</string>
     <string name="task_ai_pick">اختر خدمات الذكاء الاصطناعي التي تريد فتحها</string>
     <string name="task_metered_note">على بيانات الهاتف، لا يبدأ فحص السرعة إلا عند الضغط.</string>
 </resources>

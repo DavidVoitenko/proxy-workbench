@@ -15,7 +15,7 @@ On iPhone or iPad, set up [sing-box](iphone-auto-switch.md) or [your own IKEv2 p
 
 ## A button to connect or switch
 
-1. Open **Shortcuts**, tap **+**, search for VPN and choose Set VPN. This system action is available from iOS 16.4. Choose Connect and the saved VPN. Use Connect for automatic starts so a second run leaves VPN on.
+1. Open **Shortcuts**, tap **+**, search for VPN and choose **Set VPN**. This system action is available from iOS 16.4. Choose **Connect** and the saved VPN. Use **Connect** for automatic starts so a second run leaves VPN on.
 2. Name the shortcut “Start VPN”. Tap its play button and check the VPN status in Settings. If the app is missing from the list, open it and start the connection once. With [Karing](https://apps.apple.com/app/id6472431552) you can also use its own action set to ON.
 3. For one tap, open the shortcut’s menu and choose Add to Home Screen. For a manual switch, duplicate the shortcut and choose Toggle instead of Connect. A second tap can disconnect you and reveal your address. Keep this button separate from the automations.
 4. To change to another saved VPN, duplicate “Start VPN” and choose the other configuration. To change servers within sing-box, choose a profile in the app. The automatic profile can switch servers itself.

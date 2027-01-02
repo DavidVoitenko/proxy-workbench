@@ -238,9 +238,37 @@ public final class QueueTest {
         expect(!new org.proxyworkbench.vpn.check.SiteCheck.Allowed(Json.read("{\"confidence\":\"high\",\"udp\":\"open\"}")).noDatagrams);
     }
 
+    /**
+     * What AutoRun does with the lists between the press and the first test, in the time that reading them from text takes.
+     * It once took twice as long, because every list asked every server anew whether it is closed to the network on the way:
+     * a second on a fast computer whose Java was as cold as that of an app just installed.
+     */
+    private static void press() {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < OpenNodes.MAX_NODES; i++)
+            text.append(KINDS[i % KINDS.length].replaceFirst("@[0-9.]+:", "@" + (20 + i % 100) + "." + i / 200 + "." + i % 200 + ".7:")).append('\n');
+        java.lang.management.ThreadMXBean clock = java.lang.management.ManagementFactory.getThreadMXBean();
+        long reading = Long.MAX_VALUE, press = Long.MAX_VALUE;
+        for (int round = 0; round < 5; round++) {
+            long began = clock.getCurrentThreadCpuTime();
+            OpenNodes saved = OpenNodes.strangers(OpenNodes.parse(text.toString()).nodes);
+            long read = clock.getCurrentThreadCpuTime();
+            expect(saved.nodes.size() == OpenNodes.MAX_NODES);
+            OpenNodes list = saved;
+            for (int step = 0; step < 3; step++) list = OpenNodes.strangers(list.nodes); // those that have worked, the last list, the package
+            OpenNodes ready = AutoWay.candidates(list, true, 77L).only(node -> true).only(node -> true);
+            OpenNodes ordered = OpenNodes.strangers(Queue.order(ready.nodes, key -> false, Queue.Sight.NOTHING, null, 77L));
+            expect(OpenNodes.strangers(ordered.nodes.subList(0, 256)).nodes.size() == 256);
+            reading = Math.min(reading, read - began);
+            press = Math.min(press, clock.getCurrentThreadCpuTime() - read);
+        }
+        if (press > reading) throw new AssertionError("From the press to the test " + press / 1000 + " us, and reading takes " + reading / 1000);
+    }
+
     public static void main(String[] args) throws Exception {
         Texts.use("en");
         order();
+        press();
         stock();
         seeds();
         spreading();

@@ -494,6 +494,8 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
     if criterion.active and (criterion.basis != 'endpoint' or criterion.unknown != 'exclude' or criterion.exclude):
         extra['country_filter'] = dict(basis=criterion.basis, unknown=criterion.unknown,
                                        exclude=list(criterion.exclude))
+    if run_state.get('open_network'):
+        extra['open_network'] = run_state['open_network']
     artifact = exportsvc.write_snapshot(directory, selected, scope=export_scope, options=options,
                                         kind=kind, policy=policy, selection=selection, now=published_at,
                                         run_state=run_state, extra=extra, grant=secret_grant,

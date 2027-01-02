@@ -145,13 +145,15 @@ class ResponseMixin:
             # never noticed at all.
             result = _redact(result, principal)
             _guard_scope(principal, result)
-            if result.get('secrets') and principal is not None and principal.redacted:
+            if result.get('secrets') and (principal is None or principal.redacted
+                                          or not principal.has('export.secret')):
                 # The service says this artifact was cut with credential
-                # references in it.  A redacted identity has no business reading
-                # it whatever the file is, so the answer is a refusal, not a
-                # partially scrubbed download.
+                # references in it.  A caller without export.secret has no
+                # business reading it whatever the file is, so the answer is a
+                # refusal, not a partially scrubbed download.
                 raise ApiError('E_AUTH_PERMISSION', status=403,
-                               details={'reason': 'the artifact carries credential references'},
+                               details={'required': 'export.secret',
+                                        'reason': 'the artifact carries credential references'},
                                action=tr('используйте ключ с правом export.secret',
                                          'use a key that holds export.secret'))
             data = result['data']

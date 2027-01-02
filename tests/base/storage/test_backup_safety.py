@@ -1,6 +1,7 @@
 """Offline regression cases for the public SQLite backup and upgrade paths."""
 from contextlib import closing
 import json
+import os
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -66,6 +67,17 @@ class BackupSafetyTests(unittest.TestCase):
                     self.assertEqual(list(self.backups.iterdir()), [])
                     for table in ("profiles", "source_state", "schedules"):
                         conn.execute(f"DELETE FROM {table}")
+
+    def test_a_folder_with_an_at_sign_behind_a_drive_letter_is_no_login_and_password(self):
+        # A kit for Windows in `D:\@Programs`, or a person whose folder is `C:\Users\name@company`.
+        home = self.path.parent / ("@Programs" if os.name == "nt" else "D:\\@Programs")
+        home.mkdir()
+        path = home / db.DB_FILENAME
+        db.migrate(path)
+        manifest = db.create_backup(path, home / db.BACKUP_DIRNAME, reason="manual", verify=True)
+        self.assertTrue(db.restore(manifest.path, home / "back", apply=True).verified)
+        for value in (f"http://u:{CANARY}@192.0.2.1:8080", f"/data/u:{CANARY}@192.0.2.1"):
+            self.assertTrue(db.path_contains_credential(value))
 
     def test_verified_copy_keeps_references_hashes_labels_and_excludes_deleted_data(self):
         db.migrate(self.path)

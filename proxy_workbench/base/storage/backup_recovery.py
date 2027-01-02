@@ -15,7 +15,7 @@ import tempfile
 
 from .. import local_files as corporate_bundle
 from . import db
-from .backup_guard import contains_credential, unique_members
+from .backup_guard import contains_credential, path_contains_credential, unique_members
 from ..paths import regular_file, unchanged_read
 
 
@@ -218,7 +218,7 @@ def verify_restore(data, target, sha256, selection, *, source=None):
                 or not corporate_bundle._real_directory(target.lstat())
                 or target.is_relative_to(workspace) or workspace.is_relative_to(target)
                 or any(os.path.samestat(active, p.lstat()) for p in (target, *target.parents))
-                or contains_credential(str(target))):
+                or path_contains_credential(target)):
             raise _Rejected('invalid_target')
 
         destination = target / db.DB_FILENAME

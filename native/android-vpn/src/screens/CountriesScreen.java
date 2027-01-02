@@ -21,6 +21,7 @@ import org.proxyworkbench.vpn.screens.keys.AddScreen;
 import org.proxyworkbench.vpn.screens.keys.KeyScreen;
 import org.proxyworkbench.vpn.screens.keys.KeysScreen;
 import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.AwayStore;
 import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.search.Known;
 import org.proxyworkbench.vpn.servers.Flag;
@@ -166,7 +167,7 @@ public final class CountriesScreen extends Screen {
         String inUse = connectedNow ? now.country : selected;
         OpenNodes saved = app.state();
         int own = Model.ownServers(app);
-        String asked = query + ':' + own + ':' + saved.picked + ':' + selected + ':' + (connectedNow ? now.country : "") + ':' + Model.loading() + Model.others(app) + Model.order(app);
+        String asked = query + ':' + own + ':' + saved.picked + ':' + selected + ':' + (connectedNow ? now.country : "") + ':' + Model.loading() + Model.others(app) + Model.order(app) + AwayStore.version(app);
         StringBuilder version = new StringBuilder(asked);
         for (Countries.Country item : list) version.append(':').append(item.code).append(item.own).append(detail(item)).append(item.speed());
         if (version.toString().equals(snapshot)) return;
@@ -223,7 +224,10 @@ public final class CountriesScreen extends Screen {
             return;
         }
         String filter = query.trim().toLowerCase(Locale.ROOT);
-        if (filter.isEmpty()) option(null,Face.word("fastest"),null,"",selected==null,false);
+        if (filter.isEmpty()) {
+            option(null,Face.word("fastest"),null,"",selected==null,false);
+            away();
+        }
         for (OpenNodes.Node node : saved.nodes) {
             if (saved.strangers.contains(node.key)) continue;
             String code = Known.place(app,node);
@@ -363,8 +367,22 @@ public final class CountriesScreen extends Screen {
         });
     }
 
+    /** The way to the countries that are left out, and which they are. */
+    private void away() {
+        List<String> names = new ArrayList<>();
+        for (String code : AwayStore.of(app)) names.add(Countries.name(code));
+        LinearLayout row = ui.pane(rows,12,Parts.ROW_MIN,() -> app.open(new AwayScreen()));
+        Remote.mark(row,"away");
+        p.tile(row,"direct",Parts.AZURE,ui.large() ? 36 : Parts.TILE);
+        LinearLayout words = Face.words(ui,row);
+        ui.type(words,t("daily_away_title"),18,600);
+        if (!names.isEmpty()) ui.type(words,String.join(", ",names),15,400).setTextColor(ui.muted());
+        ui.arrow(row);
+        row.setContentDescription(Lang.join(t("daily_away_title"),String.join(", ",names)));
+    }
+
     private void option(Countries.Country item, boolean connected) {
-        String sub = connected ? Lang.t("health_connected") : detail(item);
+        String sub = connected ? Lang.t("health_connected") : AwayStore.closed(app,item.code) ? t("daily_away_row") : detail(item);
         boolean highlight = item.chosen || (connected && Model.country(app) != null);
         option(item.code,item.name(),item.checked() ? item.speed() : null,sub,highlight,connected);
     }

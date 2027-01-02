@@ -213,6 +213,30 @@ def verify(folder, version=PRODUCT_VERSION):
     return found
 
 
+def take_packages(source, folder, version=PRODUCT_VERSION):
+    """Move the .deb and .rpm files of both processors beside the AppImages, and nothing else."""
+    source, folder = Path(source), Path(folder)
+    names = {name for arch in origin.LINUX_ARCHES for name in origin.linux_packages(version, arch)}
+    if {path.name for path in source.iterdir()} != names | {f'{name}.sha256' for name in names}:
+        raise ReleaseError('Expected exactly one .deb and one .rpm with their checksums per architecture.')
+    found = {}
+    for name in sorted(names):
+        path = source / name
+        with path.open('rb') as stream:
+            head = stream.read(8)
+            stream.seek(0)
+            found[name] = hashlib.file_digest(stream, 'sha256').hexdigest()
+        if not head.startswith(b'!<arch>\n' if name.endswith('.deb') else b'\xed\xab\xee\xdb'):
+            raise ReleaseError(f'{name} is not a package of its kind.')
+        if (source / f'{name}.sha256').read_bytes() != f'{found[name]}  {name}\n'.encode('ascii'):
+            raise ReleaseError(f'{name} does not match its checksum.')
+        if os.path.lexists(folder / name) or os.path.lexists(folder / f'{name}.sha256'):
+            raise ReleaseError(f'{name} already exists.')
+    for path in sorted(source.iterdir()):
+        os.replace(path, folder / path.name)
+    return found
+
+
 def main(argv=None):
     import build_linux_portable as source
 
@@ -220,14 +244,19 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--dist', type=Path, help='output folder for the AppImage of this machine')
     mode.add_argument('--verify', type=Path, metavar='DIR', help='check the finished pair for both architectures')
+    parser.add_argument('--packages', type=Path, metavar='DIR', help='with --verify: take the .deb and .rpm files from there')
     parser.add_argument('--runtime', type=Path, help='use this local copy of a reviewed runtime')
     source.publisher_options(parser)
     args = parser.parse_args(argv)
     if args.verify and args.runtime:
         parser.error('--runtime is only used when building')
+    if args.packages and not args.verify:
+        parser.error('--packages is only used with --verify')
     try:
         publishers = source.publisher_keys(args, building=args.dist is not None)
         result = verify(args.verify) if args.verify else build(args.dist, publishers=publishers, runtime=args.runtime)
+        if args.packages:
+            result |= take_packages(args.packages, args.verify)
     except (ReleaseError, OSError, ValueError, KeyError, RuntimeError, tarfile.TarError,
             subprocess.SubprocessError) as error:
         print(f'AppImage release failed: {error}', file=sys.stderr)

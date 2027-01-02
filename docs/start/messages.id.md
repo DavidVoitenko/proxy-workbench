@@ -33,7 +33,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Aplikasi telah dijalankan ulang, dan halaman ini berasal dari sesi sebelumnya. Muat ulang halaman.
 - Dibatalkan.
 - Sebagian komponen aplikasi terlalu lama dimulai. Komputer mungkin sedang sibuk. Tunggu sebentar lalu coba lagi.
-- Setelan komputer tidak berubah. Atur alamat secara manual atau coba lagi.
+- Setelan komputer tidak berubah. Coba lagi: sistem mungkin meminta kata sandi Anda.
 - Ini tidak tersedia dalam mode aplikasi saat ini. Jalankan ulang seperti biasa di komputer ini.
 - Tidak dapat memperoleh status
 - Aplikasi tidak merespons, jadi status koneksi tidak diketahui
@@ -50,9 +50,11 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Akses ditolak. Periksa izin dan alamat yang diminta.
 - Paket bahasa ini gagal dimuat.
 - Tidak dapat terhubung. Aplikasi menjelaskan alasannya.
+- Jeda selesai, tapi VPN belum aktif lagi. Buka aplikasi.
 - Layanan pemeriksaan tidak merespons. Coba lagi.
 - Pemeriksaan lain masih berjalan. Coba sebentar lagi.
 - Aplikasi gagal beralih ke server lain. Coba lagi.
+- Daftar gagal dimuat. Hubungkan lalu coba lagi.
 
 <a id="wait"></a>
 
@@ -68,6 +70,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Mengunduh bagian aplikasi…
 - Mencari cara yang berfungsi…
 - Koneksi terputus. Menghubungkan ulang…
+- Dijeda
+- VPN dijeda
 - Koneksi lemah
 - Tidak perlu melakukan apa pun: aplikasi sedang memilih server lain
 - Belum ada server yang merespons. Aplikasi terus mencoba
@@ -103,8 +107,9 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Wi-Fi hotel, kafe, atau bandara](hotel-wifi.id.md)
 
-- Jaringan ini meminta login atau pembayaran terlebih dahulu. Buka situs apa saja di browser dan lakukan itu: pencarian berlanjut otomatis.
-- Jaringan ini meminta login atau pembayaran terlebih dahulu, dan internet ditutup untuk menyembunyikan alamat Anda. Tekan “Putuskan”, login ke jaringan, lalu hubungkan lagi.
+- Masuk ke Wi-Fi dulu
+- Jaringan ini meminta login atau pembayaran dulu. Tekan “Buka halaman masuk”: setelah itu pencarian berlanjut otomatis.
+- Jaringan ini meminta login atau pembayaran dulu, dan internet ditutup untuk menyembunyikan alamat Anda. Tekan “Buka halaman masuk”: hanya halaman itu yang terbuka, lalu aplikasi lanjut sendiri.
 - Jaringan tidak dikenal. VPN tidak aktif otomatis
 - Jaringan asing. Buka aplikasi dan nyalakan VPN.
 - Jaringan asing, dan VPN tidak menyala otomatis. Buka aplikasi.
@@ -129,6 +134,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Pilih negara](choose-country.id.md)
 
+- Server sebelumnya tidak merespons atau tidak cocok. Koneksi tetap seperti semula.
 - Tidak ada server yang merespons. Coba negara lain atau ganti jaringan.
 - Server tidak berfungsi saat ini. Periksa lagi nanti atau gunakan server lain.
 - Server tidak merespons. Jaringan ini mungkin memblokirnya. Pilih server lain.
@@ -138,6 +144,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Server memalsukan situs, jadi koneksi ditutup. Pilih server lain atau tekan “Putuskan”.
 - Situs akan melihat alamat Anda melalui server ini, jadi tidak digunakan. Coba server atau negara lain.
 - Tidak dapat memeriksa alamat yang dilihat situs, jadi tidak terhubung. Coba lagi atau izinkan di “Pilih situs yang melewati koneksi”.
+- Tidak ada respons lewat server ini. Coba lagi atau pakai server lain.
 - Tidak ada server tersisa di luar negara yang Anda hindari. Hapus negara dari daftar yang dihindari atau tambahkan server sendiri.
 - Saat ini tidak ada proxy gratis yang berfungsi. Coba lagi nanti atau gunakan cara lain: undangan, Tor, atau kunci sendiri.
 - Hanya tersisa server publik. Baca risikonya dan setujui terlebih dahulu.
@@ -178,6 +185,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Sisakan maksimal 8 situs dalam daftar.
 - Situs ini menolak semua server: …. Jaringan baik-baik saja, masalahnya ada pada situs itu sendiri.
 - Situs terbuka dari sini. Jika browser menampilkan kesalahan, muat ulang halaman atau nonaktifkan ekstensi.
+- Tanpa VPN, situs ini terbuka. Jika tidak termuat di browser, servernya menghalangi: pakai server lain.
 - Jaringan memberikan alamat palsu untuk situs ini. Cara di bawah bisa membantu.
 - Jaringan memblokir alamat situs ini. Situs dapat dibuka melalui server di luar negeri.
 - Jaringan mengenali situs ini dari namanya lalu memutus koneksi. Cara di bawah bisa membantu.
@@ -218,6 +226,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 - Ini tidak tampak seperti tautan atau proxy. Salin lagi dari huruf pertama sampai terakhir.
 - Aplikasi tidak mendukung jenis server ini. Minta jenis lain dari pemberinya.
+- Ini file OpenVPN. Simpan teksnya sebagai file berakhiran .ovpn, lalu pilih di halaman Internet, tombol “Saya punya file .conf atau .ovpn”. Di sana aplikasi akan meminta kata sandi atau memberi tahu jika ada masalah.
 - Terlalu banyak kunci sekaligus. Tambahkan secara bertahap atau hapus yang tidak diperlukan.
 - Langganan gagal dimuat. Kunci sebelumnya tetap tersimpan. Periksa alamat atau coba dari jaringan lain.
 - Alamat langganan harus diawali https://. Periksa lalu tempel lagi.
@@ -242,6 +251,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Situs yang Anda perlukan tidak terbuka melalui server Anda
 - Server yang tidak didukung aplikasi ini: …
 - Kunci sudah kedaluwarsa dan tidak akan ditambahkan.
+- Terkunci. Buka akses ke …, lalu coba lagi. Server Anda tidak dihapus.
+- Kunci tidak ditemukan di …. Pulihkan cadangan atau pisahkan file yang terkunci.
 
 <a id="proxy"></a>
 
@@ -267,6 +278,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - “Proxy saya” tidak bisa dibaca sekarang. Buka kunci penyimpanan kata sandi di halaman itu lalu coba lagi.
 - Proxy Anda tidak punya enkripsi sendiri, jadi hanya bisa menjadi yang pertama. Jika tidak, server pertama akan melihat situs Anda.
 - Proxy tidak berfungsi, jadi tidak ada yang diaktifkan.
+- Chrome, Chromium, atau Edge tidak ditemukan di komputer ini. Salin alamat ke browser Anda sendiri.
 
 <a id="telegram"></a>
 
@@ -326,6 +338,10 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Terhubung, hanya untuk situs pilihan
 - Aktifkan “Seluruh komputer” agar tidak ada yang berjalan di luar koneksi.
 - Browser tidak memakai koneksi sekarang, jadi situs melihat alamat Anda. “Seluruh komputer” melindungi semua program.
+- Setelan perlindungan Anda tidak mengizinkan akses lokal. Tidak ada yang berubah.
+- Tunggu hingga VPN terhubung kembali, lalu coba lagi.
+- Permintaan tidak dapat dikirim. Periksa izin akses jaringan lokal dan aturan firewall.
+- Hasil belum dapat dipastikan. Buka kembali panel ini dan periksa lagi.
 - Hanya browser yang dilindungi. Untuk semua program, buka aplikasi dan aktifkan “Seluruh komputer”.
 - Jaringan asing. VPN menyala otomatis, hanya untuk browser. Untuk semua program, buka aplikasi.
 
@@ -359,12 +375,12 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Belum ada perlindungan ganda: tidak ditemukan dua server yang bekerja bersama. Coba lagi atau pakai satu server.
 - Belum ada perlindungan ganda: tidak ditemukan dua server yang bekerja bersama. Coba lagi.
 - Tor tidak berfungsi di sini sekarang, dan tidak ada opsi lain yang diaktifkan sebagai gantinya.
-- Tidak ada pasangan server yang berfungsi, jadi koneksi ditutup. Untuk mencari lagi, tekan Putuskan lalu Hubungkan. Di sela itu situs melihat alamat Anda.
+- Tidak ada pasangan server yang berfungsi sekarang, jadi koneksi ditutup. Untuk mencari pasangan baru, tekan “Putuskan: situs akan melihat alamat Anda”, lalu “Hubungkan”. Tutup halaman pribadi dulu: di sela itu situs melihat alamat Anda.
 - Perlindungan ganda memerlukan dua server. Anda belum mengizinkan server gratis milik orang lain, dan Anda belum punya dua server sendiri.
 - Belum ada perlindungan tersegel: server UDP dan jalur Cloudflare yang berfungsi tidak ditemukan. Coba lagi atau pilih satu server.
 - Belum ada perlindungan tersegel: server UDP dan jalur Cloudflare yang berfungsi tidak ditemukan. Coba lagi.
 - Perlindungan tersegel memerlukan server dengan UDP sebelum Cloudflare. Izinkan server gratis atau tambahkan server sendiri.
-- Jalur tersegel terputus, jadi lalu lintas ditutup. Untuk mencari lagi, tekan Putuskan lalu Hubungkan. Di sela itu situs melihat alamat Anda.
+- Jalur tersegel terputus, jadi koneksi ditutup. Untuk mencari lagi, tekan “Putuskan: situs akan melihat alamat Anda”, lalu “Hubungkan”. Tutup halaman pribadi dulu: di sela itu situs melihat alamat Anda.
 
 <a id="clock"></a>
 
@@ -401,6 +417,16 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Server VPN tidak merespons tepat waktu. Buka VPN → Opsi lanjutan → Edit dan periksa alamatnya. Untuk IPsec, minta administrator memeriksa port UDP 500 dan 4500.
 - DNS tidak dapat menemukan nama server. Buka VPN → Opsi lanjutan → Edit dan periksa namanya. Jika benar, tekan Periksa di bagian perbaikan lalu periksa DNS.
 
+<a id="leave"></a>
+
+### Hapus semuanya dari komputer ini
+
+[Hapus aplikasi](remove-the-app.id.md)
+
+- Router belum mengonfirmasi. Coba lagi saat berada di jaringan rumah.
+- Salinan aplikasi lain sedang memakai setelan. Tutup lalu coba lagi.
+- Tidak berhasil. Coba lagi.
+
 <a id="dns"></a>
 
 ### DNS terlindungi
@@ -409,7 +435,6 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 - Setelan DNS komputer tidak berubah. Coba lagi.
 - DNS terenkripsi sudah aktif atau perubahan sebelumnya belum selesai.
-- Daftar gagal dimuat. Hubungkan lalu coba lagi.
 
 <a id="tor"></a>
 
@@ -450,8 +475,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Program lain di server sudah memakai port yang diperlukan VPN, paling sering server web. Instal ulang Ubuntu atau Debian murni melalui panel hosting (ini akan menghapus semua isinya), lalu siapkan lagi.
 - Server sudah disiapkan, tetapi tidak merespons dari sini. Buka port ini di firewall pada panel hosting, lalu tekan “Hubungkan”: ….
 - Buat kunci di langkah 1 terlebih dahulu dan pasang di server. Tanpanya aplikasi tidak dapat masuk.
-- Terkunci. Buka akses ke …, lalu coba lagi. Server Anda tidak dihapus.
-- Kunci tidak ditemukan di …. Pulihkan cadangan atau pisahkan file yang terkunci.
+- Aplikasi belum menyiapkan server ini. Tekan “Lihat yang akan berubah” dulu.
 
 <a id="entry"></a>
 
@@ -523,6 +547,23 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Port di komputer ini sedang dipakai. Tutup program yang menggunakannya lalu coba lagi.
 - Undangan sebelumnya sudah tidak berlaku. Salin lagi lalu kirim yang baru.
 - Anda menyetujui jumlah orang yang lebih sedikit. Untuk mengundang lebih banyak, berhenti berbagi lalu tinjau perubahannya lagi: yang sedang terhubung akan terputus sebentar.
+
+<a id="homeexit"></a>
+
+### Lewat rumah saya
+
+[Internet rumah saat bepergian](home-exit.id.md)
+
+- Jaringan ini memakai port baru untuk setiap koneksi, jadi rumah dan perangkat tidak bisa saling menemukan. Coba dari jaringan lain. Tailscale atau server sendiri juga bisa dipakai di sini.
+- Jaringan ini tidak mengizinkan UDP, dan tanpa itu kedua pihak tidak bisa bertemu. Coba jaringan lain.
+- Titik temu tidak merespons. Coba lagi nanti atau masukkan titik temu sendiri.
+- Titik temu menolak kunci ini. Periksa kembali kuncinya.
+- Titik temu tidak lagi menerima rumah dari alamat Anda. Ini terjadi jika penyedia menempatkan banyak rumah di balik satu alamat. Coba nanti atau masukkan titik temu sendiri.
+- Nama rumah ini sudah dipakai di titik temu, misalnya oleh salinan kedua aplikasi ini. Aktifkan sekali lagi: rumah akan mendapat nama baru, dan setiap perangkat perlu kode baru.
+- Ini tidak terlihat seperti alamat titik temu. Contohnya: meet.example.org:8443.
+- Rumah tidak ada di titik temu. Komputer di sana mati, tidur, tidak ada internet, atau akses keluarnya dimatikan. Jika semua aktif di sana, coba dua menit lagi: setelah alamatnya berubah, rumah perlu waktu sebentar. Jika tetap tidak berhasil, minta kode baru.
+- Anda memilih menyembunyikan alamat, tetapi perangkat lain masih mengakses internet lewat komputer ini dan menampilkannya
+- Anda memilih menyembunyikan alamat Anda. Tamu Anda dan situs yang mereka buka akan melihatnya.
 
 <a id="devices"></a>
 
@@ -609,12 +650,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Tidak dapat menyimpan. Periksa ruang kosong dan akses ke folder aplikasi.
 - Folder gagal dibuka. Salin jalurnya lalu cari file sendiri.
 - Jendela pilih file tidak dapat dibuka di sini. Ketik jalur lengkap ke kolom.
-- Chrome, Chromium, atau Edge tidak ditemukan di komputer ini. Salin alamat ke browser Anda sendiri.
-- Router belum mengonfirmasi. Coba lagi saat berada di jaringan rumah.
-- Salinan aplikasi lain sedang memakai setelan. Tutup lalu coba lagi.
-- Tidak berhasil. Coba lagi.
 - File belum siap.
-- Ukuran file lebih dari 32 MB.
+- Ukuran file lebih dari 20 MB.
 - Tidak dapat mengakses data lokal. Periksa izin folder dan ruang kosong.
 - Entri log yang tidak dikenali disembunyikan untuk melindungi data pribadi.
 
@@ -632,10 +669,6 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Transfer ini tidak tersedia dengan setelan perlindungan saat ini.
 - Situs tidak dapat dibuka.
 - Penyebabnya tidak terlihat dari status VPN.
-- Setelan perlindungan Anda tidak mengizinkan akses lokal. Tidak ada yang berubah.
-- Tunggu hingga VPN terhubung kembali, lalu coba lagi.
-- Permintaan tidak dapat dikirim. Periksa izin akses jaringan lokal dan aturan firewall.
-- Hasil belum dapat dipastikan. Buka kembali panel ini dan periksa lagi.
 
 <a id="fields"></a>
 
@@ -749,7 +782,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - **Browser kehilangan koneksi dengan aplikasi desktop.**<br>Buka aplikasi desktop yang berjalan. Periksa status tugas sebelum mengulang tindakan.
 - **Aplikasi lokal mengembalikan balasan yang tidak dapat dibaca.**<br>Buka aplikasi desktop yang berjalan. Periksa status tugas sebelum mengulang tindakan.
 - **Profil pemeriksaan memiliki setelan yang tidak valid.**<br>Perbaiki nilai ini sebelum meninjau rencana.
-- **Operasi tidak dapat diselesaikan.**<br>Periksa setelan yang dipilih. Jika masalah berlanjut, buka Bantuan dan siapkan laporan tanpa data pribadi.
+- **Operasi tidak dapat diselesaikan.**<br>Periksa setelan yang dipilih. Jika masalah berlanjut, buka “Cara kerja” dan siapkan laporan masalah tanpa data pribadi.
 - **Layanan menolak permintaan untuk sementara.**<br>Tunggu sampai … sebelum mencoba lagi.
 
 <a id="start"></a>
@@ -787,7 +820,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Pemeriksaan gagal. Coba lagi.
 - Aplikasi ditutup karena terjadi kesalahan
 - Upaya koneksi terakhir gagal.
-- Tidak tersambung saat ini.
+- Tidak terhubung saat ini.
 - VPN aktif, tetapi saat ini tidak mengirim atau menerima data.
 - Pemeriksaan koneksi terakhir menemukan masalah.
 - Mesin aplikasi tidak berjalan atau tidak merespons.
@@ -827,8 +860,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Tidak ada internet. Periksa Wi-Fi, data seluler, atau pulsa Anda, lalu coba lagi.
 - Tidak ada jaringan
 - Internet tidak merespons
-- Tidak ada jaringan yang tersambung saat ini.
-- Jaringan tersambung, tetapi tidak ada tanggapan dari internet.
+- Tidak ada jaringan yang terhubung saat ini.
+- Jaringan terhubung, tetapi internet tidak merespons.
 - Internet di jaringan ini belum dipastikan.
 - Tidak ada internet di jaringan ini.
 - Saat ini: tidak ada Wi-Fi
@@ -868,6 +901,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 [Pilih negara](choose-country.id.md)
 
 - Tidak ada server di negara ini yang merespons saat ini.
+- No working server was found outside the countries you left out. Allow some of them again or add your own server.
+- The previous server does not answer any more. This connection stays.
 - Tidak ada server yang merespons saat ini.
 - Tidak ditemukan server yang cocok untuk layanan pilihan Anda
 - Situs ini tidak terbuka melalui server mana pun yang dicoba. Proxy pribadi dengan alamat rumah sering membantu.
@@ -876,14 +911,13 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Tidak ada server yang merespons
 - Koneksi belum terkonfirmasi
 - Belum dapat dipastikan bahwa alamat Anda tersembunyi
-- Jaringan memutus unduhan yang lama. Server lain mungkin membantu.
-- Jaringan memutus unduhan lama di server ini.
+- Jaringan memutus unduhan yang berlangsung lama. Server lain mungkin membantu.
+- Jaringan memutus unduhan yang berlangsung lama di server ini.
 - Akses internet tetap ditutup untuk sementara, agar situs tidak melihat alamat Anda.
 - Situs menolak alamat server ini
 - Server ini tidak dapat membuka situs
 - Panggilan dan game mungkin tidak berfungsi di sini
-- Panggilan dan permainan mungkin tidak berfungsi di sini
-- Server mengganti situs
+- Server memalsukan situs
 - Server menampilkan situs yang tidak asli
 - Server tidak mengizinkan kami memeriksa situs
 - YouTube, Discord, dan Instagram tidak bisa dibuka melalui server ini
@@ -902,7 +936,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Hanya situs yang disetujui yang bisa dibuka](allowed-sites-only.id.md)
 
-- Saat ini hanya situs yang disetujui yang bisa dibuka di jaringan ini.
+- Saat ini hanya situs yang disetujui yang bisa dibuka di jaringan ini. Di jaringan seluler, mengaktifkan lalu mematikan mode pesawat sekali terkadang bisa membantu.
 - Saat ini hanya situs yang disetujui yang bisa dibuka di jaringan ini. Coba jaringan lain, misalnya Wi-Fi di rumah.
 - Tidak dapat memastikan apakah hanya situs yang diizinkan yang bisa dibuka di sini. Periksa koneksi lalu coba lagi.
 - Saat ini hanya situs yang disetujui yang bisa dibuka di jaringan ini. Coba jaringan lain, misalnya Wi-Fi rumah, atau server yang dirancang untuk pembatasan seperti ini.
@@ -922,12 +956,12 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 [Situs atau aplikasi pesan tidak terbuka](site-does-not-open.id.md)
 
 - Masukkan alamat situs, misalnya example.org.
-- Situs dapat dibuka dari sini. Jika browser menampilkan error, muat ulang halaman atau coba browser lain.
+- Situs dapat dibuka dari sini. Jika browser menampilkan kesalahan, muat ulang halaman atau coba browser lain.
 - Jaringan memberikan alamat palsu untuk situs ini.
 - Jaringan memblokir alamat situs ini. Situs mungkin dapat dibuka lewat server di luar negeri.
 - Jaringan mengenali situs ini dari namanya lalu memutus koneksi.
 - Situs mulai dimuat, tetapi jaringan memutus koneksi.
-- Sebagai ganti situs, penyedia internet menampilkan halaman pemblokiran.
+- Alih-alih situs tersebut, penyedia internet menampilkan halaman pemblokiran.
 - Situs terbuka, tetapi jaringan memblokir koneksi QUIC yang cepat. Video dan panggilan mungkin mulai lebih lambat.
 - Jaringan berfungsi: situs itu sendiri menolak alamat Anda. Ganti alamat IP.
 - Jaringan berfungsi: situs menerima terlalu banyak permintaan dari alamat ini. Tunggu atau ganti alamat IP.
@@ -960,11 +994,18 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 - Ini sepertinya bukan tautan server. Salin lagi dari huruf pertama sampai terakhir.
 - Aplikasi tidak mendukung jenis server ini. Minta tautan jenis lain dari sumbernya.
-- Terlalu banyak server sekaligus. Tambahkan satu per satu atau hapus beberapa.
+- Terlalu banyak server sekaligus. Tambahkan secara bertahap atau hapus beberapa.
 - Daftar server gagal dimuat. Server sebelumnya masih tersedia. Periksa alamat atau coba jaringan lain.
 - Server Anda tidak merespons.
 - Alamat tidak dapat dibandingkan. Ini server Anda. Jika server ini berada di rumah Anda, situs akan melihat alamat Anda. Hubungkan?
 - Server yang tersimpan tidak dapat dibaca.
+- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
+- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
+- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
+- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
+- Enter both the name and the password.
+- This file wants to start programs on your device. The app never does that, so it did not take the file.
+- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
 - Server yang tersimpan tidak dapat dibaca
 - Server Anda tidak merespons
 - Data aplikasi yang tersimpan tidak dapat dibaca.
@@ -1010,7 +1051,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - VPN sedang aktif dan mengganggu. Matikan VPN lalu coba lagi.
 - Android hanya mengizinkan satu VPN aktif sekaligus. Jika kantor Anda yang mengaktifkannya, hanya mereka yang bisa mematikannya.
 - VPN lain aktif dan menghalangi aplikasi ini.
-- Lalu lintas internet melewati aplikasi VPN lain.
+- Lalu lintas internet melalui aplikasi VPN lain.
 - VPN lain menyembunyikan jenis jaringan ini.
 - Android menolak VPN, sering kali karena VPN lain diatur agar selalu aktif.
 - Matikan VPN lain untuk memeriksa izin di sini.
@@ -1030,13 +1071,13 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Android mungkin menghentikan VPN untuk menghemat baterai.
 - Penghemat baterai aktif dan mungkin menghentikan VPN.
 - Batasan data latar belakang mungkin menghentikan VPN.
-- Notifikasi mati, jadi Anda mungkin tidak tahu saat VPN berhenti.
+- Sebagian notifikasi mati. Anda mungkin melewatkan perubahan status VPN.
 - Aplikasi ini tidak bisa dikecualikan dari VPN: ….
 - Pilihan aplikasi sudah kedaluwarsa. Tunnel dijeda. Putuskan koneksi lalu pilih lagi.
-- Periksa aplikasi, kumpulan server, dan izin. Lalu lintas berjalan seperti biasa.
+- Periksa aplikasi, daftar server, dan izin. Lalu lintas berjalan seperti biasa.
 - Periksa izin dan server Anda.
-- Periksa izin dan kumpulan server yang tersimpan.
-- Melewati VPN. Di mobil mungkin tidak bisa dimulai.
+- Periksa izin dan daftar server yang tersimpan.
+- Berjalan melalui VPN. Di mobil, aplikasi ini mungkin tidak bisa dimulai.
 
 <a id="android-address"></a>
 
@@ -1051,7 +1092,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Tidak ada server yang merespons, jadi situs terbuka tanpa server.
 - Server yang berfungsi sekarang memiliki alamat yang sama dengan ponsel ini.
 - Alamat Anda tidak dapat dibandingkan dengan alamat yang dilihat situs, jadi belum dapat dipastikan bahwa alamat Anda tersembunyi
-- Belum diperiksa alamat mana yang dilihat situs
+- Alamat yang dilihat situs belum diperiksa
 - Alamat Anda tidak tersembunyi di semua aplikasi
 - Koneksi belum terkonfirmasi.
 
@@ -1097,7 +1138,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [TV, konsol, atau router](tv-console-router.id.md)
 
-- Perlu server aktif untuk berbagi. Mode sambungan langsung tidak bisa berbagi.
+- Perlu server aktif untuk berbagi. Mode tanpa server tidak bisa berbagi.
 - Belum ada perangkat yang diizinkan dalam sesi ini.
 - Tidak ada aplikasi di sini yang bisa membuka tautan ini. Pindai kode dengan ponsel atau ketik alamatnya.
 - Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
@@ -1117,7 +1158,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Android tidak membuka pemasang. Coba lagi atau pasang aplikasi dari file.
 - File sudah tidak tersedia. Unduh lagi.
 - Alamat harus diawali https:// dan mengarah ke folder.
-- Versi dari pengembang yang lebih baru. Tanda tangannya cocok.
+- Versi lebih baru dari pengembang. Tanda tangannya cocok.
 - Aplikasi lain. Kami tidak tahu siapa pembuatnya.
 - The file needs … of free space on this device.
 
@@ -1130,7 +1171,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - File rusak atau berubah saat dikirim. Minta file itu lagi.
 - Kata sandi tidak cocok. Periksa lalu coba lagi.
 - File ini dibuat dengan versi yang lebih baru. Perbarui aplikasi.
-- Terlalu banyak kode. Pilih lebih sedikit server atau kirim file.
+- Data terlalu banyak untuk kode QR. Pilih lebih sedikit server atau kirim file.
 - Tidak dapat menyimpan. Pastikan ruang penyimpanan ponsel cukup.
 - File ini milik program lain. Minta tautan biasa.
 - Pilih yang ingin dibagikan: server atau aplikasi.
@@ -1155,5 +1196,5 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Bantu orang lain terhubung ke internet](help-others-connect.id.md)
 
-- Ini bukan tugas atau filenya rusak. Salin ulang seluruh tautan.
+- Ini bukan tugas atau tautannya rusak. Salin ulang seluruh tautan.
 <!-- /help-tree -->

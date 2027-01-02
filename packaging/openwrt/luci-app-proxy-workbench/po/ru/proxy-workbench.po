@@ -9,6 +9,12 @@ msgstr "Не удалось выполнить действие: %s"
 msgid "Active"
 msgstr "Включена"
 
+msgid "Answer from outside while the VPN is on"
+msgstr "Отвечать снаружи при включённом VPN"
+
+msgid "Answers"
+msgstr "Отвечает"
+
 msgid "Auto"
 msgstr "Авто"
 
@@ -17,6 +23,12 @@ msgstr "Авто (проверенный список)"
 
 msgid "Block traffic if the VPN drops"
 msgstr "Блокировать трафик при обрыве VPN"
+
+msgid "Check"
+msgstr "Проверить"
+
+msgid "Checking whether the server answers. This takes up to half a minute."
+msgstr "Проверяем, отвечает ли сервер. Это занимает до полуминуты."
 
 msgid "Connect"
 msgstr "Подключить"
@@ -39,8 +51,23 @@ msgstr "Не удалось запустить ядро VPN."
 msgid "Country"
 msgstr "Страна"
 
+msgid "Country not known"
+msgstr "Страна неизвестна"
+
+msgid "Devices at home"
+msgstr "Устройства дома"
+
+msgid "Devices that go directly are outside the VPN, also when it breaks: sites see your home address, and your provider sees which sites they open."
+msgstr "Устройства с выбором «Напрямую» всегда идут мимо VPN, даже когда он оборвался: сайты видят ваш домашний адрес, а провайдер видит, какие сайты они открывают."
+
+msgid "Directly"
+msgstr "Напрямую"
+
 msgid "Disconnect"
 msgstr "Отключить"
+
+msgid "Disconnect the VPN first."
+msgstr "Сначала отключите VPN."
 
 msgid "Disconnected"
 msgstr "Отключено"
@@ -51,6 +78,15 @@ msgstr "Защита при обрыве"
 msgid "Error"
 msgstr "Ошибка"
 
+msgid "Forget this server"
+msgstr "Удалить этот сервер"
+
+msgid "If it does not answer"
+msgstr "Если он не отвечает"
+
+msgid "If you have opened a port, for example for a camera or a game server, nobody reaches it from outside while the VPN is on: the answers go into the VPN."
+msgstr "Если вы открыли порт, например для камеры или игрового сервера, при включённом VPN к нему не подключиться снаружи: ответы уходят в VPN."
+
 msgid "Inactive"
 msgstr "Выключена"
 
@@ -59,6 +95,12 @@ msgstr "Сначала установите sing-box или mihomo."
 
 msgid "Last error"
 msgstr "Последняя ошибка"
+
+msgid "Link"
+msgstr "Ссылка"
+
+msgid "No devices found yet. Connect one to this router and wait a moment."
+msgstr "Устройств пока не видно. Подключите какое-нибудь к роутеру и немного подождите."
 
 msgid "No page opens through the VPN server."
 msgstr "Через сервер VPN не открывается ни одна страница."
@@ -69,11 +111,32 @@ msgstr "Ни один рабочий сервер не ответил."
 msgid "None"
 msgstr "Нет"
 
+msgid "Not at home now"
+msgstr "Сейчас не дома"
+
 msgid "Not checked"
 msgstr "Не проверено"
 
+msgid "Not known"
+msgstr "Неизвестна"
+
+msgid "Not needed, this is your own server"
+msgstr "Не нужен, это ваш сервер"
+
 msgid "One-button VPN using verified server lists. Traffic stops if the tunnel drops while protection is on."
 msgstr "VPN одной кнопкой по проверенному списку серверов. Когда защита включена, трафик останавливается при обрыве туннеля."
+
+msgid "Opened in the firewall settings: %d."
+msgstr "Открыто в настройках файрвола: %d."
+
+msgid "Opened ports"
+msgstr "Открытые порты"
+
+msgid "Paste the link of your VPN server, and the router uses it instead of the free ones. Several links of one server may be pasted together. They are stored on the router, where only its administrator can read them, and are never shown again."
+msgstr "Вставьте ссылку на свой сервер VPN, и роутер возьмёт его вместо бесплатных. Несколько ссылок на один сервер можно вставить вместе. Они хранятся на роутере, прочитать их может только его администратор, и на странице они больше не появятся."
+
+msgid "Ports opened on this router"
+msgstr "Порты, открытые на роутере"
 
 msgid "Reconnecting"
 msgstr "Подключаемся заново"
@@ -90,11 +153,65 @@ msgstr "Проверка подписи списка серверов не пр�
 msgid "Status"
 msgstr "Состояние"
 
+msgid "The VPN core of this router does not have this kind of connection."
+msgstr "Ядро VPN на этом роутере не умеет подключаться таким способом."
+
 msgid "The VPN core stopped and is starting again."
 msgstr "Ядро VPN остановилось и запускается снова."
+
+msgid "The country is for the free servers. Your own server stays where it is."
+msgstr "Страна относится к бесплатным серверам. Ваш сервер остаётся там, где он есть."
+
+msgid "The router has too little free memory for a check while the VPN is on. Disconnect and check again."
+msgstr "Роутеру не хватает памяти, чтобы проверить сервер при включённом VPN. Отключите VPN и проверьте снова."
+
+msgid "The router is busy with the connection. Try again in a minute."
+msgstr "Роутер занят подключением. Попробуйте через минуту."
+
+msgid "The server answers and pages open through it."
+msgstr "Сервер отвечает, страницы через него открываются."
+
+msgid "There are no opened ports in the firewall settings."
+msgstr "В настройках файрвола открытых портов нет."
+
+msgid "This address belongs to a home network, not to a server on the internet."
+msgstr "Это адрес домашней сети, а не сервера в интернете."
+
+msgid "This is not a link of a VPN server. Such a link starts with vless://, trojan://, ss:// or hysteria2://."
+msgstr "Это не ссылка на сервер VPN. Такая ссылка начинается с vless://, trojan://, ss:// или hysteria2://."
+
+msgid "This link switches off the check of the certificate. Somebody on the way could read everything, so it is not used."
+msgstr "Эта ссылка отключает проверку сертификата. Тогда кто-то по пути мог бы всё прочитать, поэтому она не подходит."
+
+msgid "Through the VPN"
+msgstr "Через VPN"
+
+msgid "Use free public servers"
+msgstr "Брать бесплатные серверы"
+
+msgid "Use this server"
+msgstr "Использовать этот сервер"
 
 msgid "Verified signature"
 msgstr "Подпись проверена"
 
 msgid "Warning"
 msgstr "Внимание"
+
+msgid "While the VPN is on, every device goes through it. Choose “Directly” for a device that must not, for example a TV with channels of your country. The choice belongs to the network card of the device. A phone that changes its Wi-Fi address goes through the VPN again."
+msgstr "При включённом VPN через него идут все устройства. Выберите «Напрямую» для тех, кому это мешает, например для телевизора с каналами вашей страны. Выбор привязан к сетевой карте устройства. Телефон, который меняет адрес Wi-Fi, снова пойдёт через VPN."
+
+msgid "Whoever connects sees your home address, the same as without a VPN. Only the answers to such connections go around the VPN."
+msgstr "Тот, кто подключается, видит ваш домашний адрес, как и без VPN. Мимо VPN идут только ответы на такие подключения."
+
+msgid "Without a name"
+msgstr "Без имени"
+
+msgid "Without this the router waits until your server is back. With it a free server stands in, and the router returns to yours as soon as it answers."
+msgstr "Без этой галочки роутер ждёт, пока ваш сервер вернётся. С ней работает бесплатный сервер, а когда ваш снова ответит, роутер вернётся к нему."
+
+msgid "Your own server"
+msgstr "Свой сервер"
+
+msgid "Your own server does not answer."
+msgstr "Ваш сервер не отвечает."

@@ -5,7 +5,7 @@
     <string name="project_lead">Darmowy VPN z jednym przyciskiem i darmowymi proxy, z otwartym kodem. Wszystko działa także bez GitHuba.</string>
     <string name="project_open">Bez konta</string>
     <string name="project_account">Z kontem GitHub</string>
-    <string name="project_tell">Powiedz o nim znajomemu</string>
+    <string name="project_tell">Poleć znajomemu</string>
     <string name="project_report">Aplikacja wypełni formularz, Ty go wyślesz</string>
     <string name="project_versions">Nowe wersje</string>
     <string name="project_code">Kod źródłowy</string>
@@ -35,7 +35,7 @@
     <string name="report_form_hint">Kilka opcji do wyboru, nic do pisania</string>
     <string name="write_title">Napisz do nas</string>
     <string name="write_button">Nie udało się? Napisz do nas</string>
-    <string name="write_question">Co chciałeś otworzyć i co się stało?</string>
+    <string name="write_question">Co próbujesz otworzyć i co się stało?</string>
     <string name="write_no_secrets">Nie wpisuj haseł, adresów ani linków do serwerów.</string>
     <string name="write_preview_title">Tekst, który zostanie skopiowany</string>
     <string name="write_preview_hint">Nie ma tu adresów, stron, linków do serwerów ani nazw. Aplikacja sama niczego nie wysyła.</string>

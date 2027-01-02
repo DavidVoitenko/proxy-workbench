@@ -133,7 +133,8 @@ def recover(image, into, sha256, backup_id=None, confirm=None):
             with tempfile.TemporaryDirectory(prefix='.pwb-recovery-', dir=target.parent) as tmp:
                 stage = Path(tmp) / 'copy'
                 fresh = stage / source.name / 'data'
-                fresh.mkdir(mode=0o700, parents=True)
+                for folder in (stage, fresh.parent, fresh):     # `parents=True` gives the ones above the usual rights.
+                    folder.mkdir(mode=0o700)
                 upgrade._copy(image, stage / image.name, stamp, sha256, 0o700 if restoring else 0o600)
                 for rel, directory, _ in snapshot['entries']:
                     if directory:

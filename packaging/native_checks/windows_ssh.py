@@ -241,8 +241,8 @@ def _get(session, port, root, answers):
     require(status.startswith('HTTP/1.1 200') and body == answers['body'], 'wrong_answer', status)
 
 
-def exercise(command, arguments, root, answers, *, processes=ssh_processes, seconds=SESSION_SECONDS):
-    """One complete session and one killed session."""
+def exercise(command, arguments, root, answers, *, processes=ssh_processes, seconds=SESSION_SECONDS, one_client=False):
+    """One complete session and one killed session. Windows starts a client for each connection, the others `one_client`."""
     before = processes()
     session = Session(command, [*arguments, '--seconds', str(seconds)])
     try:
@@ -255,11 +255,13 @@ def exercise(command, arguments, root, answers, *, processes=ssh_processes, seco
         require(_refusal(port, session.password, 'other.pwb-check.test', SERVICE_PORT) == 'refused_2',
                 'other_name_accepted')
         require(_refusal(port, session.password, SERVICE_NAME, 443) == 'refused_2', 'other_port_accepted')
-        wait(lambda: processes() <= before, 'ssh_client_left', 15, .3)
+        if not one_client:
+            wait(lambda: processes() <= before, 'ssh_client_left', 15, .3)
         require(session.event().get('state') == 'closed' and session.child.wait(timeout=20) == 0, 'close_failed')
         with suppress(ConnectionRefusedError):
             socket.create_connection((LOCAL, port), timeout=10).close()
             raise CheckFailed('port_left_open')
+        wait(lambda: processes() <= before, 'ssh_client_left', 15, .3)
     finally:
         session.close()
 

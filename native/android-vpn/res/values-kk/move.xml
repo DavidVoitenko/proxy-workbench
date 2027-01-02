@@ -22,7 +22,7 @@
     <string name="move_send_file">Файлды жіберу</string>
     <string name="move_prev_code">Алдыңғы код</string>
     <string name="move_next_code">Келесі код</string>
-    <string name="move_code_place">%2$s кодтың %1$s-і</string>
+    <string name="move_code_place">Код %1$s / %2$s</string>
     <string name="move_codes_hint">Жаңа телефонда «Бұл қолданба орнатылған» тармағын, содан кейін «Кодты сканерлеу» түймесін таңдаңыз.</string>
     <string name="move_qr_too_big">Экрандағы кодтарға дерек тым көп. Файл жіберіңіз немесе Wi-Fi қолданыңыз.</string>
     <string name="move_new_lead">Ескі телефондағы кодты сканерлеңіз немесе сақталған файлды ашыңыз.</string>

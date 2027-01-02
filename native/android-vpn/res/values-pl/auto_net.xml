@@ -13,13 +13,13 @@
     <string name="autonet_now_strange">Teraz: obca sieć</string>
     <string name="autonet_now_home">Teraz: sieć domowa</string>
     <string name="autonet_now_mobile">Teraz: sieć komórkowa</string>
-    <string name="autonet_now_portal">Teraz: Wi-Fi z oczekującym logowaniem</string>
+    <string name="autonet_now_portal">Teraz: Wi-Fi wymaga logowania</string>
     <string name="autonet_now_vpn">Teraz: włączony inny VPN</string>
     <string name="autonet_now_other">Teraz: sieć przewodowa lub inna</string>
     <string name="autonet_now_none">Teraz: brak Wi-Fi</string>
     <string name="autonet_mark_home">To jest dom</string>
     <string name="autonet_forget_this">Zapomnij tę sieć</string>
-    <string name="autonet_router_note">Sieci rozpoznajemy po adresach routera, bez dostępu do lokalizacji i nazw Wi-Fi. Kawiarnia z takimi samymi ustawieniami routera może wyglądać jak dom. Aby nie było wyjątków, włącz poniżej stały VPN. Po zmianie routera ponownie wybierz „To jest dom”.</string>
+    <string name="autonet_router_note">Sieci rozpoznajemy po adresach routera, bez dostępu do lokalizacji i nazw Wi-Fi. Kawiarnia z takimi samymi ustawieniami routera może wyglądać jak dom. Aby nie było wyjątków, włącz poniżej „Zawsze włączony VPN”. Po zmianie routera ponownie wybierz „To jest dom”.</string>
     <string name="autonet_home_section">W sieci domowej</string>
     <string name="autonet_home_nothing">Nic nie rób</string>
     <string name="autonet_home_turn_off">Wyłącz, jeśli włączył się automatycznie</string>
@@ -33,7 +33,7 @@
     <string name="autonet_bg_section">Gdy aplikacja jest zamknięta</string>
     <string name="autonet_always_on_active">W Androidzie włączono „Zawsze włączony VPN”, więc system utrzymuje VPN we wszystkich sieciach.</string>
     <string name="autonet_always_on">Zawsze włączony VPN w Androidzie</string>
-    <string name="autonet_always_on_hint">Niezawodniejszy, gdy VPN ma działać w każdej sieci</string>
+    <string name="autonet_always_on_hint">Pewniejszy, gdy VPN ma działać w każdej sieci</string>
     <string name="autonet_battery">Bez ograniczeń baterii</string>
     <string name="autonet_battery_hint">Pozwala Androidowi uruchamiać VPN w tle na Androidzie 12 i nowszym</string>
     <string name="autonet_silent">Zezwalaj na powiadomienia</string>

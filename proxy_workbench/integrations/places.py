@@ -239,7 +239,8 @@ def build_overpass_query(
         selector = f'["{key}"]' if val is None else f'["{key}"="{val}"]'
         clauses.append(f'  nwr{selector}({box});')
     body = '\n'.join(clauses)
-    return f'[out:json][timeout:{timeout}][maxsize:{limit}];\n(\n{body}\n);\nout center qt {MAX_ELEMENTS};\n'
+    # One place more than is shown tells a full list from a cut one.
+    return f'[out:json][timeout:{timeout}][maxsize:{limit}];\n(\n{body}\n);\nout center qt {MAX_ELEMENTS + 1};\n'
 
 
 def _validate_endpoint(endpoint: str, *, allow_local_endpoint: bool = False) -> str:
@@ -571,6 +572,11 @@ def fetch_places(
 
     places = normalize_elements(payload)
     raw_count = len(payload.get('elements') or ())
+    # Out of time or memory the server still answers 200, with what it found so far and a remark.
+    unfinished = str(payload.get('remark') or '').startswith('runtime error')
+    if unfinished and not places:
+        raise PlacesError('http_error', tr('Сервер Overpass API не успел собрать данные. Уменьшите район.',
+                                           'Overpass API did not finish in time. Reduce the area.'))
     return {
         'source': OSM_SOURCE,
         'attribution': OSM_ATTRIBUTION,
@@ -580,7 +586,7 @@ def fetch_places(
         'area_km2': round(area_km2, 4),
         'category': norm_category,
         'count': len(places),
-        'truncated': raw_count > MAX_ELEMENTS,
+        'truncated': unfinished or raw_count > MAX_ELEMENTS,
         'places': places,
     }
 
@@ -715,12 +721,16 @@ def main(argv: list[str] | None = None) -> int:
             max_area_km2=args.max_area,
             timeout_s=args.timeout,
         )
+        if result['truncated']:
+            print(tr('Это не все места района: список неполный. Уменьшите район.',
+                     'These are not all places of the area: the list is incomplete. Reduce the area.'), file=sys.stderr)
         if args.output:
             saved = write_table(result, args.output, fmt=args.fmt)
             print(json.dumps({
                 'ok': True,
                 'output': str(saved),
                 'count': result['count'],
+                'truncated': result['truncated'],
                 'source': OSM_SOURCE,
                 'license': OSM_LICENSE,
             }, ensure_ascii=False))

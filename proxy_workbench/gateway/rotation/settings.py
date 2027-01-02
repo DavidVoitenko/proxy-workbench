@@ -28,6 +28,8 @@ REFUSALS = (403, 429, 503)
 DEFAULTS = dict(enabled=False, hosts=[], on_refusal=True, on_connect_error=True, interval_seconds=0, cooldown=300,
                 tiers=['public'], paid_providers=[], daily_megabytes=0, daily_requests=0,
                 skip_paid_media=False, media_domains=[])
+#: Added in 4.4.0. The versions before refuse a file with a name that they do not know, so it stands there only when it is used.
+_LATER = ('skip_paid_media', 'media_domains')
 _ID = re.compile(r'[A-Za-z0-9_-]{1,64}')
 
 
@@ -184,7 +186,8 @@ class Desk:
         import json
         value = clean(value)
         with self.lock:
-            proxytool.atomic(self._path, json.dumps(value, ensure_ascii=False))
+            proxytool.atomic(self._path, json.dumps({name: item for name, item in value.items()
+                                                     if name not in _LATER or item != DEFAULTS[name]}, ensure_ascii=False))
             self._stamp = None
             self.install(self._live())
             return self.status()

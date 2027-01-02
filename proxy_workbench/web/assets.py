@@ -22,52 +22,50 @@ SOURCE_COMPARE_SECTION = SOURCE_COMPARE_ANCHOR.rsplit(
         <div class="card-title">
           <div class="geo-title-wrap">
             <span class="code-editor-badge">COMPARE</span>
-            <h2>Сравнение источников</h2>
+            <h2 data-i18n="sourceCompare.title">Compare sources</h2>
           </div>
           <div class="catalog-head-meta">
-            <span id="source-compare-status" class="badge subtle">Нет измерений</span>
+            <span id="source-compare-status" class="badge subtle" data-i18n="sourceCompare.statusEmpty">No measurements</span>
           </div>
         </div>
-        <p class="hint">Сравнение идёт по тому, что уже измерено: доля прошедших, пересечение
-          наборов, уникальный вклад и цена одного пригодного адреса. Сеть при этом не трогается.
-          Два источника с одинаковым набором адресов — это один издатель, посчитанный дважды.</p>
+        <p class="hint" data-i18n="sourceCompare.hint">Compares what is already measured: pass rate, overlap, unique contribution and cost per usable address. The network is not touched. Two sources with the same addresses are one publisher counted twice.</p>
 
         <div class="field-grid">
           <label>
-            <span>Идентификаторы источников</span>
+            <span data-i18n="sourceCompare.sourcesLabel">Source IDs</span>
             <input id="source-compare-input" spellcheck="false" placeholder="cur-41, cur-43, new-043">
           </label>
           <label>
-            <span>Порог приёмки</span>
+            <span data-i18n="sourceCompare.minLabel">Acceptance threshold</span>
             <input id="source-compare-min" spellcheck="false" placeholder="0.667">
           </label>
           <label>
-            <span>Окон для выживания</span>
+            <span data-i18n="sourceCompare.windowsLabel">Survival windows</span>
             <input id="source-compare-windows" type="number" min="0" max="64" value="0">
           </label>
           <label></label>
-          <button type="button" class="button primary chip" id="source-compare-run">Сравнить</button>
+          <button type="button" class="button primary chip" id="source-compare-run" data-i18n="sourceCompare.run">Compare</button>
         </div>
 
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Источник</th>
-                <th>Состояние</th>
-                <th>Отдал</th>
-                <th>Измерено</th>
-                <th>Прошло</th>
-                <th>Неизвестно</th>
-                <th>Пригодно</th>
-                <th>Доля</th>
-                <th>Доверительный интервал</th>
-                <th>Своих адресов</th>
-                <th>Семейство</th>
+                <th data-i18n="sourceCompare.col.source">Source</th>
+                <th data-i18n="sourceCompare.col.state">State</th>
+                <th data-i18n="sourceCompare.col.offered">Offered</th>
+                <th data-i18n="sourceCompare.col.measured">Measured</th>
+                <th data-i18n="sourceCompare.col.passed">Passed</th>
+                <th data-i18n="sourceCompare.col.unknown">Unknown</th>
+                <th data-i18n="sourceCompare.col.admitted">Usable</th>
+                <th data-i18n="sourceCompare.col.rate">Rate</th>
+                <th data-i18n="sourceCompare.col.ci">Confidence interval</th>
+                <th data-i18n="sourceCompare.col.unique">Unique addresses</th>
+                <th data-i18n="sourceCompare.col.family">Family</th>
               </tr>
             </thead>
             <tbody id="source-compare-rows">
-              <tr><td colspan="11" class="empty">Укажите источники и нажмите «Сравнить».</td></tr>
+              <tr><td colspan="11" class="empty" data-i18n="sourceCompare.emptyPrompt">Enter sources and press Compare.</td></tr>
             </tbody>
           </table>
         </div>
@@ -128,7 +126,8 @@ UI_ASSETS = {
                     'exit-rotation', 'antidetect', 'ipv6-prefix', 'appsec-tools',
                     'tray-settings', 'project-sign', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'vpn-trust', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
-                    'provider-trial', 'provider-replacement', 'region-report', 'redirect-review', 'owner-archive')},
+                    'provider-trial', 'provider-replacement', 'region-report', 'redirect-review', 'owner-archive',
+                    'program-closed-worker', 'program-closed-page')},
     # Pictures of the Open internet tab. The page asks for one only when its state is shown.
     **{f'/art/{name}-{theme}.webp': (ROOT / 'ui' / 'art' / f'{name}-{theme}.webp', 'image/webp')
        for name in ('aurora', 'night', 'trouble', 'server', 'gift', 'share', 'blocked', 'open') for theme in ('dark', 'light')},

@@ -183,10 +183,11 @@
       if (Number.isInteger(countryCount)) $('[data-count="countries"]', live).textContent = number(countryCount);
       const when = $('.live-when', live);
       if (when && proxies && proxies.checked_at) {
-        const hours = Math.round((Date.now() - Date.parse(proxies.checked_at)) / 36e5);
-        if (hours >= 0 && hours < 200) {
+        const minutes = Math.round((Date.now() - Date.parse(proxies.checked_at)) / 6e4);
+        const hours = Math.round(minutes / 60);
+        if (minutes >= 0 && hours < 200) {
           const words = new Intl.RelativeTimeFormat(root.lang, { numeric: 'auto' });
-          when.textContent = `· ${when.dataset.word} ${hours < 1 ? words.format(-Math.max(1, Math.round(hours * 60)), 'minute') : hours < 48 ? words.format(-hours, 'hour') : words.format(-Math.round(hours / 24), 'day')}`;
+          when.textContent = `· ${when.dataset.word} ${minutes < 60 ? words.format(-Math.max(1, minutes), 'minute') : hours < 48 ? words.format(-hours, 'hour') : words.format(-Math.round(hours / 24), 'day')}`;
         }
       }
       live.hidden = false;

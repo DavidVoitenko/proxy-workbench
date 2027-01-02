@@ -51,6 +51,7 @@ ATTR_INTEGRITY_SHA256 = 0x001C
 ATTR_PASSWORD_ALGORITHM = 0x001D
 ATTR_USERHASH = 0x001E
 ATTR_MAPPED_ADDRESS = 0x0020
+ATTR_PLAIN_ADDRESS = 0x0001
 ATTR_PASSWORD_ALGORITHMS = 0x8002
 ATTR_ALTERNATE_DOMAIN = 0x8003
 ATTR_ALTERNATE_SERVER = 0x8023
@@ -299,6 +300,18 @@ def decode_plain_address(value):
 def encode_plain_address(host, port):
     packed = ipaddress.ip_address(host).packed
     return struct.pack('!BBH', 0, 1 if len(packed) == 4 else 2, port) + packed
+
+
+def mapped_address(message):
+    """Where the answer says that the question has come from, or None. Old servers write the address without the XOR."""
+    for name, read in ((ATTR_MAPPED_ADDRESS, lambda value: decode_address(value, message.transaction)),
+                       (ATTR_PLAIN_ADDRESS, decode_plain_address)):
+        if (value := message.get(name)) is not None:
+            try:
+                return read(value)
+            except StunError:
+                continue
+    return None
 
 
 def _address(value):

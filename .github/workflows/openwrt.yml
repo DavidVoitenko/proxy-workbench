@@ -5,7 +5,7 @@ on:
     paths:
       - 'packaging/openwrt/luci-app-proxy-workbench/**'
       - 'tests/project/test_openwrt_package.py'
-      - 'tests/support/openwrt_start.py'
+      - 'tests/support/openwrt_*'
       - '.github/workflows/openwrt.yml'
   push:
     branches:
@@ -13,12 +13,12 @@ on:
     paths:
       - 'packaging/openwrt/luci-app-proxy-workbench/**'
       - 'tests/project/test_openwrt_package.py'
-      - 'tests/support/openwrt_start.py'
+      - 'tests/support/openwrt_*'
       - '.github/workflows/openwrt.yml'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Optional release tag (vX.Y.Z). Prepare the IPK and checksum for manual attachment.'
+        description: 'Optional release tag (vX.Y.Z). Prepare the packages and their checksums.'
         type: string
         required: false
 
@@ -27,11 +27,6 @@ permissions:
 
 env:
   RELEASE_TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
-  OPENWRT_VERSION: '24.10.1'
-  OPENWRT_TARGET: 'x86'
-  OPENWRT_SUBTARGET: '64'
-  OPENWRT_SDK_NAME: 'openwrt-sdk-24.10.1-x86-64_gcc-13.3.0_musl.Linux-x86_64'
-  OPENWRT_ROOTFS_NAME: 'openwrt-24.10.1-x86-64-rootfs.tar.gz'
 
 jobs:
   lint-and-unit:
@@ -74,38 +69,38 @@ jobs:
       - name: Run OpenWrt package and workflow pin tests
         run: python -m unittest -v tests.project.test_openwrt_package tests.project.test_workflow_pins
 
-  sdk-build-and-rootfs-smoke:
-    name: OpenWrt SDK build and start on a real OpenWrt system
+  build:
+    name: Package for OpenWrt ${{ matrix.openwrt }}
     needs: lint-and-unit
     runs-on: ubuntu-24.04  # The SDK asks for GNU install, newer images bring another one.
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - openwrt: '24.10.8'  # opkg, .ipk
+            sdk: 'openwrt-sdk-24.10.8-x86-64_gcc-13.3.0_musl.Linux-x86_64'
+          - openwrt: '25.12.7'  # apk, .apk
+            sdk: 'openwrt-sdk-25.12.7-x86-64_gcc-14.3.0_musl.Linux-x86_64'
+    env:
+      OPENWRT_VERSION: ${{ matrix.openwrt }}
+      OPENWRT_SDK_NAME: ${{ matrix.sdk }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ needs.lint-and-unit.outputs.commit }}
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Install Python test dependencies
-        run: python -m pip install --requirement requirements.txt
       - name: Download and verify OpenWrt SDK
         run: |
           set -eu
-          BASE="https://downloads.openwrt.org/releases/${OPENWRT_VERSION}/targets/${OPENWRT_TARGET}/${OPENWRT_SUBTARGET}"
           mkdir -p "$RUNNER_TEMP/openwrt"
-          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 120 -o "$RUNNER_TEMP/openwrt/sha256sums" "${BASE}/sha256sums"
-          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 300 -o "$RUNNER_TEMP/openwrt/${OPENWRT_SDK_NAME}.tar.zst" "${BASE}/${OPENWRT_SDK_NAME}.tar.zst"
-          (
-            cd "$RUNNER_TEMP/openwrt"
-            grep " \*${OPENWRT_SDK_NAME}.tar.zst$" sha256sums | sha256sum -c -
-          )
-          tar --zstd -xf "$RUNNER_TEMP/openwrt/${OPENWRT_SDK_NAME}.tar.zst" -C "$RUNNER_TEMP/openwrt"
-      - name: Build luci-app-proxy-workbench IPK
+          cd "$RUNNER_TEMP/openwrt"
+          "$GITHUB_WORKSPACE/tests/support/openwrt_fetch.sh" "$OPENWRT_VERSION" "${OPENWRT_SDK_NAME}.tar.zst"
+          tar --zstd -xf "${OPENWRT_SDK_NAME}.tar.zst"
+      - name: Build luci-app-proxy-workbench
         run: |
           set -eu
           SDK="$RUNNER_TEMP/openwrt/${OPENWRT_SDK_NAME}"
-          rm -rf "$SDK/package/luci-app-proxy-workbench"
           cp -r packaging/openwrt/luci-app-proxy-workbench "$SDK/package/luci-app-proxy-workbench"
           echo "CONFIG_PACKAGE_luci-app-proxy-workbench=m" >> "$SDK/.config"
           # The feed of LuCI has the tool that makes the Russian page out of the translation. Its commit stands in the SDK.
@@ -115,44 +110,94 @@ jobs:
           make -C "$SDK/feeds/luci/modules/luci-base/src" po2lmo
           cp "$SDK/feeds/luci/modules/luci-base/src/po2lmo" "$SDK/staging_dir/host/bin/"
           make -C "$SDK" defconfig
-          make -C "$SDK" package/luci-app-proxy-workbench/compile V=s
-          set -- "$SDK"/bin/packages/*/*/luci-app-proxy-workbench_*_all.ipk
-          test "$#" -eq 1
-          test -f "$1"
-          IPK_NAME=${1##*/}
-          if [[ -n "$RELEASE_TAG" ]]; then
-            [[ "$IPK_NAME" == "luci-app-proxy-workbench_${RELEASE_TAG#v}-r"*_all.ipk ]] || {
-              echo "Package $IPK_NAME does not match $RELEASE_TAG" >&2
-              exit 1
-            }
+          version=$(sed -n 's/^PKG_VERSION?=//p' packaging/openwrt/luci-app-proxy-workbench/Makefile)
+          release=$(sed -n 's/^PKG_RELEASE:=//p' packaging/openwrt/luci-app-proxy-workbench/Makefile)
+          if [[ -n "$RELEASE_TAG" && "$RELEASE_TAG" != "v$version" ]]; then
+            echo "The package has the version $version, not $RELEASE_TAG" >&2
+            exit 1
           fi
-          mkdir "$RUNNER_TEMP/ipk"
-          cp "$1" "$RUNNER_TEMP/ipk/"
-          cd "$RUNNER_TEMP/ipk"
-          sha256sum "$IPK_NAME" > "$IPK_NAME.sha256"
-          cat "$IPK_NAME.sha256"
+          mkdir "$RUNNER_TEMP/packages" "$RUNNER_TEMP/newer"
+          build() {
+            make -C "$SDK" package/luci-app-proxy-workbench/compile V=s
+            case "$OPENWRT_VERSION" in
+              24.*) name="luci-app-proxy-workbench_$version-r$1_all.ipk" ;;
+              *) name="luci-app-proxy-workbench-$version-r$1.apk" ;;
+            esac
+            set -- "$2" "$SDK"/bin/packages/*/*/"$name"
+            test "$#" -eq 2
+            cp "$2" "$1/"
+          }
+          build "$release" "$RUNNER_TEMP/packages"
+          (cd "$RUNNER_TEMP/packages" && sha256sum "$name" | tee "$name.sha256")
+          # The same once more under a higher number, only to see an update. Nobody gets this one.
+          sed -i "s/^PKG_RELEASE:=.*/PKG_RELEASE:=99/" "$SDK/package/luci-app-proxy-workbench/Makefile"
+          build 99 "$RUNNER_TEMP/newer"
+          ls -l "$RUNNER_TEMP/packages" "$RUNNER_TEMP/newer"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: untested-${{ matrix.openwrt }}
+          path: |
+            ${{ runner.temp }}/packages/
+            ${{ runner.temp }}/newer/
+          retention-days: 1
+          if-no-files-found: error
+
+  start:
+    name: OpenWrt ${{ matrix.openwrt }} in a ${{ matrix.router }}
+    needs: [lint-and-unit, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        openwrt: ['24.10.8', '25.12.7']
+        router: [container, virtual machine]
+    env:
+      OPENWRT_VERSION: ${{ matrix.openwrt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ needs.lint-and-unit.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install Python test dependencies
+        run: python -m pip install --requirement requirements.txt playwright==1.64.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: untested-${{ matrix.openwrt }}
+          path: ${{ runner.temp }}
       - name: Install dependencies and sing-box from the signed OpenWrt feeds
         run: |
           set -eu
-          BASE="https://downloads.openwrt.org/releases/${OPENWRT_VERSION}/targets/${OPENWRT_TARGET}/${OPENWRT_SUBTARGET}"
           mkdir "$RUNNER_TEMP/rootfs"
           cd "$RUNNER_TEMP/rootfs"
-          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 33554432 -o "$OPENWRT_ROOTFS_NAME" "${BASE}/${OPENWRT_ROOTFS_NAME}"
-          grep " \*${OPENWRT_ROOTFS_NAME}$" "$RUNNER_TEMP/openwrt/sha256sums" | sha256sum -c -
-          docker build --progress=plain --build-arg OPENWRT_VERSION -t openwrt-smoke:ci -f - . <<'DOCKERFILE'
+          "$GITHUB_WORKSPACE/tests/support/openwrt_fetch.sh" "$OPENWRT_VERSION" "openwrt-${OPENWRT_VERSION}-x86-64-rootfs.tar.gz"
+          case "$OPENWRT_VERSION" in
+            24.*) install='grep -qx "option check_signature" /etc/opkg.conf &&
+                    grep -q "releases/$OPENWRT_VERSION/packages/x86_64/packages" /etc/opkg/distfeeds.conf &&
+                    opkg update && opkg install openssl-util ip-full sing-box' ;;
+            *) install='grep -q "releases/$OPENWRT_VERSION/packages/x86_64/packages" /etc/apk/repositories.d/distfeeds.list &&
+                 apk update && apk add openssl-util ip-full sing-box' ;;
+          esac
+          docker build --progress=plain --build-arg OPENWRT_VERSION --build-arg INSTALL="$install" -t openwrt-smoke:ci -f - . <<'DOCKERFILE'
           FROM scratch
           ADD *.tar.gz /
           ARG OPENWRT_VERSION
-          RUN mkdir -p /var/lock && \
-              grep -qx 'option check_signature' /etc/opkg.conf && \
-              grep -q "releases/${OPENWRT_VERSION}/packages/x86_64/packages" /etc/opkg/distfeeds.conf && \
-              opkg update && opkg install openssl-util ip-full sing-box && \
-              openssl version && ip -V && sing-box version
+          ARG INSTALL
+          # The server sometimes breaks off. The lists are signed, so another address of them or a mirror is as good.
+          RUN mkdir -p /var/lock && for server in downloads.openwrt.org downloads.cdn.openwrt.org ftp.halifax.rwth-aachen.de/openwrt \
+                downloads.openwrt.org downloads.cdn.openwrt.org ftp.halifax.rwth-aachen.de/openwrt; do \
+                sed -i "s#https://[^ ]*/releases/#https://$server/releases/#" $(grep -rl /releases/ /etc/opkg /etc/apk 2>/dev/null); \
+                if eval "$INSTALL"; then break; fi; sleep 5; \
+              done; openssl version && ip -V && sing-box version
           DOCKERFILE
-      - name: Install, start, check status and remove the IPK offline
+      - name: Install, start, check status and remove the package offline
+        if: matrix.router == 'container'
         run: |
           set -eu
-          docker run --rm --network none -i -v "$RUNNER_TEMP/ipk:/mnt/ipk:ro" \
+          docker run --rm --network none -i -v "$RUNNER_TEMP/packages:/mnt/packages:ro" \
             openwrt-smoke:ci /bin/sh -eu <<'SMOKE'
           mkdir -p /var/run/ubus /var/lock
           /sbin/ubusd &
@@ -163,9 +208,13 @@ jobs:
           done
           ubus -t 5 wait_for service
 
-          cd /mnt/ipk
-          sha256sum -c luci-app-proxy-workbench_*_all.ipk.sha256
-          opkg install /mnt/ipk/luci-app-proxy-workbench_*_all.ipk
+          cd /mnt/packages
+          sha256sum -c luci-app-proxy-workbench*.sha256
+          if [ -x /usr/bin/apk ]; then
+            apk add --no-network --allow-untrusted /mnt/packages/luci-app-proxy-workbench-*.apk
+          else
+            opkg install /mnt/packages/luci-app-proxy-workbench_*_all.ipk
+          fi
           lib=/usr/libexec/proxy-workbench-vpn
           for script in /usr/bin/proxy-workbench-vpn /etc/init.d/proxy-workbench-vpn \
             "$lib/verify-list.sh" "$lib/config-gen.sh" "$lib/firewall.sh" "$lib/cleanup.sh"; do
@@ -186,25 +235,110 @@ jobs:
           # Exercise removal of runtime data without enabling the VPN.
           mkdir -p /var/run/proxy-workbench-vpn /tmp/proxy-workbench-vpn
           touch /var/run/proxy-workbench-vpn/state.json /tmp/proxy-workbench-vpn/verified-auto.txt
-          opkg remove luci-app-proxy-workbench
-          installed=$(opkg list-installed luci-app-proxy-workbench)
-          test -z "$installed"
-          leftovers=$(find /etc /usr /tmp /www -name '*proxy-workbench*' -o -name '*proxy_workbench*')
+          if [ -x /usr/bin/apk ]; then
+            apk del --no-network luci-app-proxy-workbench
+            ! apk info -e luci-app-proxy-workbench
+          else
+            opkg remove luci-app-proxy-workbench
+            test -z "$(opkg list-installed luci-app-proxy-workbench)"
+          fi
+          leftovers=$(find /etc /usr /tmp /www /lib -name '*proxy-workbench*' -o -name '*proxy_workbench*')
           if [ -n "$leftovers" ]; then
             echo "$leftovers" >&2
             exit 1
           fi
           SMOKE
-      - name: Connect, load a page from a phone, break the core, restart, disconnect and remove
+      - name: Fetch the version before this one
+        if: startsWith(matrix.openwrt, '24.')
         run: |
           set -eu
+          old=4.7.0
+          if grep -qx "PKG_VERSION?=$old" packaging/openwrt/luci-app-proxy-workbench/Makefile; then old=4.6.1; fi
+          name="luci-app-proxy-workbench_$old-r1_all.ipk"
+          mkdir "$RUNNER_TEMP/old"
+          cd "$RUNNER_TEMP/old"
+          for file in "$name" "$name.sha256"; do
+            curl -fsSL --proto '=https' --retry 5 --retry-all-errors --max-time 60 -o "$file" \
+              "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v$old/$file"
+          done
+          sha256sum -c "$name.sha256"
+          echo "OLD=--old $RUNNER_TEMP/old/$name" >> "$GITHUB_ENV"
+      - name: The command of the guide downloads a file of a release
+        if: matrix.openwrt != '24.10.8' && matrix.router == 'container'
+        run: |
+          set -eu
+          # wget of 24.10 does not reach the releases of GitHub, there the guide goes through a computer.
+          docker run --rm openwrt-smoke:ci /bin/sh -euc '
+            cd /tmp
+            for turn in 1 2 3 4 5; do
+              # Without -O the file gets a name of the GitHub storage.
+              if wget -O "$2" "$1/$2" && wget -O "$2.sha256" "$1/$2.sha256"; then break; fi
+              sleep 10
+            done
+            sha256sum -c "$2.sha256"' - \
+            https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1 luci-app-proxy-workbench_4.6.1-r1_all.ipk
+      - name: Make a disk with the official system for the virtual machine
+        if: matrix.router == 'virtual machine'
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 gawk zstd unzip file rsync libncurses-dev > /dev/null
+          NAME="openwrt-imagebuilder-${OPENWRT_VERSION}-x86-64.Linux-x86_64"
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/tests/support/openwrt_fetch.sh" "$OPENWRT_VERSION" "$NAME.tar.zst"
+          tar --zstd -xf "$NAME.tar.zst"
+          sudo ssh-keygen -q -t ed25519 -N '' -f /root/.ssh/router-of-the-test
+          sudo cat /root/.ssh/router-of-the-test.pub > key.pub
+          python "$GITHUB_WORKSPACE/tests/support/openwrt_start.py" files "$RUNNER_TEMP/files" key.pub
+          for server in downloads.openwrt.org downloads.cdn.openwrt.org ftp.halifax.rwth-aachen.de/openwrt downloads.openwrt.org; do
+            sed -i "s#https://[^ ]*/releases/#https://$server/releases/#" "$NAME"/repositories*
+            if make -C "$NAME" image PROFILE=generic FILES="$RUNNER_TEMP/files" ROOTFS_PARTSIZE=400 \
+              PACKAGES="luci sing-box ip-full openssl-util" > image.log 2>&1; then break; fi
+            tail -n 30 image.log
+            sleep 5
+          done
+          gunzip -c "$NAME"/bin/targets/x86/64/*-generic-ext4-combined.img.gz > router.img || [ $? -eq 2 ]
+          ls -l router.img
+          echo "DISK=--disk $RUNNER_TEMP/router.img" >> "$GITHUB_ENV"
+      - name: The whole story, with a phone, a TV and a printer at home and somebody outside
+        run: |
+          set -eu
+          set -- "$RUNNER_TEMP"/packages/luci-app-proxy-workbench*.?pk "$RUNNER_TEMP"/newer/luci-app-proxy-workbench*.?pk
+          test "$#" -eq 2
+          # shellcheck disable=SC2086
           sudo env "PATH=$PATH" GITHUB_ACTIONS=true "$(command -v python)" -u tests/support/openwrt_start.py \
-            openwrt-smoke:ci "$RUNNER_TEMP"/ipk/luci-app-proxy-workbench_*_all.ipk
+            openwrt-smoke:ci "$1" --newer "$2" --pictures "$RUNNER_TEMP/pictures" ${OLD:-} ${DISK:-}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: pictures-${{ matrix.openwrt }}-${{ matrix.router == 'container' && 'container' || 'machine' }}
+          path: ${{ runner.temp }}/pictures/
+          retention-days: 3
+          if-no-files-found: ignore
+
+  packages:
+    name: Checked packages
+    needs: [start]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: untested-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/all
+      - name: Look at the four files
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/all/packages"
+          sha256sum -c ./*.sha256
+          test "$(ls | wc -l)" -eq 4
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: ${{ env.RELEASE_TAG && format('luci-app-proxy-workbench-{0}', env.RELEASE_TAG) || 'luci-app-proxy-workbench-ipk' }}
+          name: ${{ env.RELEASE_TAG && format('luci-app-proxy-workbench-{0}', env.RELEASE_TAG) || 'luci-app-proxy-workbench-packages' }}
           path: |
-            ${{ runner.temp }}/ipk/*_all.ipk
-            ${{ runner.temp }}/ipk/*_all.ipk.sha256
+            ${{ runner.temp }}/all/packages/*.ipk
+            ${{ runner.temp }}/all/packages/*.apk
+            ${{ runner.temp }}/all/packages/*.sha256
           retention-days: 7
           if-no-files-found: error

@@ -13,6 +13,7 @@ import tempfile
 
 from proxy_workbench.base.file_vault import _durable_file, _sync_directory
 from proxy_workbench.base.maintenance import exclusive_lock
+from . import linux_next_login
 from .system_proxy import ProxyError, Snapshot, _HOST, _port
 
 
@@ -235,7 +236,9 @@ def _bindings():
 def _desktop_scope():
     # The normal per-user dconf database. Do not follow a custom bus,
     # redirected settings store or a privileged login into another profile.
-    if sys.platform != 'linux' or 'GNOME' not in os.environ.get('XDG_CURRENT_DESKTOP', '').split(':'):
+    # Firefox reads it on every desktop, and the relatives of Chrome on those
+    # of `system_proxy_runtime.all_browsers`. Without a screen nobody does.
+    if sys.platform != 'linux' or not any(map(os.environ.get, ('XDG_CURRENT_DESKTOP', 'WAYLAND_DISPLAY', 'DISPLAY'))):
         raise ProxyError('gnome_unavailable')
     uid = os.getuid()
     if (not uid or uid != os.geteuid() or os.getgid() != os.getegid()
@@ -332,8 +335,8 @@ def _desktop_snapshot(tree):
     return Snapshot(scope, fields, False, False, False, False)
 
 
-class DesktopOperations:
-    """A guarded, single-batch switch for an ordinary user's GNOME session."""
+class DesktopOperations(linux_next_login.Told):
+    """A guarded, single-batch switch of the settings of GNOME, for an ordinary user of any desktop."""
 
     watch_required = True
     personal_only = True

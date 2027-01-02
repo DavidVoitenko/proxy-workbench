@@ -143,7 +143,7 @@ class SourceCatalogMixin:
                 db.close()
 
     def source_view(self, query=None):
-        from proxy_workbench.proxies.sources import management as source_management
+        from proxy_workbench.proxies.sources import abandoned, management as source_management
         """The catalog as the page asks for it, plus a support-status filter.
 
         `source_management.parse_query` validates the filters it knows and
@@ -164,37 +164,30 @@ class SourceCatalogMixin:
         # flattening, before either branch.
         flat = {key: (values[0] if isinstance(values, (list, tuple)) and values else values)
                 for key, values in query.items()}
-        with self.source_db() as db:
-            runtime = source_management.runtime_snapshot(db)
-            if not wanted:
-                view = source_management.build_view(self.source_document(), self.settings(),
-                                                    runtime, flat, db=db)
-                # The counts travel with the page so the support filter can
-                # say "10 need an account" instead of being an empty list.
-                view['supports'] = self.support_facets(view['sources'])
-                return view
+        if wanted:
             flat.pop('support', None)
+            page = source_management.parse_query(
+                {name: flat[name] for name in ('limit', 'offset') if flat.get(name) is not None}) or dict(limit=200, offset=0)
             flat['limit'] = source_management.MAX_ROWS
             flat['offset'] = 0
-            view = source_management.build_view(self.source_document(), self.settings(),
-                                                runtime, flat, db=db)
+        with self.source_db() as db:
+            document, settings = self.source_document(), self.settings()
+            runtime = source_management.runtime_snapshot(db)
+            freshness = abandoned.build_freshness_map(document, settings, self.data, db)
+            view = source_management.build_view(document, settings, runtime, flat, db=db,
+                                                freshness=freshness)
+        view['supports'] = self.support_facets(view['sources'])
+        if not wanted:
+            return view
         # `support_status` spells the statuses with an underscore
         # (`needs_auth`); the page and the contract say `needs-auth`, so the
         # comparison is on the dash form and the row keeps what the module
         # said.  One spelling, not two answers.
         rows = [row for row in view['sources']
                 if str(row.get('support') or '').replace('_', '-') in wanted]
-        view['supports'] = self.support_facets(view['sources'])
         view['sources_all'] = len(view['sources'])
         view['total'] = len(rows)
-        try:
-            offset = max(0, int(query.get('offset') or 0))
-        except (TypeError, ValueError):
-            offset = 0
-        try:
-            limit = int(query.get('limit') or 200)
-        except (TypeError, ValueError):
-            limit = 200
+        offset, limit = page['offset'], page['limit']
         view['offset'] = offset
         view['limit'] = limit
         view['sources'] = rows[offset:offset + limit]
@@ -226,12 +219,15 @@ class SourceCatalogMixin:
         return counts
 
     def source_row(self, source_id):
-        from proxy_workbench.proxies.sources import management as source_management
+        from proxy_workbench.proxies.sources import abandoned, management as source_management
         if not isinstance(source_id, str) or not source_id or len(source_id) > 64:
             raise ValueError('Некорректный ID источника.')
         with self.source_db() as db:
+            document, settings = self.source_document(), self.settings()
             runtime = source_management.runtime_snapshot(db, source_ids=[source_id])
-            view = source_management.detail_view(self.source_document(), self.settings(), source_id, runtime, db)
+            freshness = abandoned.build_freshness_map(document, settings, self.data, db)
+            view = source_management.detail_view(document, settings, source_id, runtime, db,
+                                                 freshness=freshness)
         if view is None:
             raise ValueError('Такого источника нет в каталоге.')
         return view

@@ -107,7 +107,7 @@ class UpdatePreviewTest(unittest.TestCase):
         preview = sc.preview_update(self.catalog, sc.pin_set(self.catalog, 'messengers'))
         self.assertEqual(preview.set_state, 'current')
         self.assertFalse(preview.has_changes)
-        self.assertEqual([change.state for change in preview.changes], ['unchanged'] * 3)
+        self.assertEqual([change.state for change in preview.changes], ['unchanged'] * 4)
 
     def test_a_changed_probe_is_reported_with_old_and_new_url(self):
         data = manifest()

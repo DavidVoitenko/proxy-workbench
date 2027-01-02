@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from proxy_workbench.base.storage import db
 from proxy_workbench.desktop import host as desktop
-from proxy_workbench.desktop.updates import portable_profile, portable_upgrade
+from proxy_workbench.desktop.updates import portable_appimage, portable_profile, portable_upgrade
 from tests.support.offline_guard import offline_network
 from tests.desktop.updates.test_portable_acceptance150 import ROOT, snapshot
 
@@ -86,6 +86,18 @@ class AppImageUpgrade(unittest.TestCase):
         self.assertEqual(self.core.read_bytes(), b'private-canary')
         self.assertEqual(before, {k: v for k, v in snapshot(self.root).items() if k in before})
         self.cli('--confirm', preview['plan_id'], error='target_conflict')
+
+    def test_a_backup_made_with_the_usual_rights_can_be_restored(self):
+        # The image itself sets a strict umask. A copy from pip has that of the person, mostly 022.
+        self.addCleanup(os.umask, os.umask(0o022))
+        vault = self.root / 'Vault'
+        plan = portable_appimage.recover(self.current, vault, self.old_hash)
+        saved = portable_appimage.recover(self.current, vault, self.old_hash, confirm=plan['plan_id'])
+        again = vault / self.current.name, self.dest, self.old_hash, saved['backup_id']
+        plan = portable_appimage.recover(*again)
+        portable_appimage.recover(*again, confirm=plan['plan_id'])
+        result = portable_appimage.verify_restored(self.dest / self.current.name, self.old_hash, saved['backup_id'])
+        self.assertEqual(result['status'], 'verified')
 
     def test_refusals(self):
         plan = self.cli()['plan_id']

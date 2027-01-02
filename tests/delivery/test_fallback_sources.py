@@ -169,6 +169,22 @@ class FallbackSettingsAndValidation(unittest.TestCase):
         self.assertEqual(fallback_sources.load_settings(self.home),
                          {'enabled': True, 'custom_mirror': 'https://files.example.org/pwb'})
 
+    def test_a_folder_that_is_a_disk_of_its_own_keeps_the_choice(self):
+        """Windows shows a disk that is mounted in a folder as a link. The switch went on there and was off after the next start."""
+        with tempfile.TemporaryDirectory() as tmp:
+            disk, data = Path(tmp).resolve() / 'disk', Path(tmp).resolve() / 'data'
+            disk.mkdir()
+            try:
+                data.symlink_to(disk, target_is_directory=True)
+            except OSError:
+                self.skipTest('links need a right here')
+            fallback_sources.save_settings(data, enabled=True)
+            self.assertTrue(fallback_sources.load_settings(data)['enabled'])
+            (disk / 'elsewhere.json').write_bytes((disk / fallback_sources.SETTINGS_FILE).read_bytes())
+            (disk / fallback_sources.SETTINGS_FILE).unlink()
+            (disk / fallback_sources.SETTINGS_FILE).symlink_to(disk / 'elsewhere.json')
+            self.assertFalse(fallback_sources.load_settings(data)['enabled'])       # The file itself is no link.
+
     def test_diagnostic_snapshot_never_leaks_custom_mirror_url(self):
         secret_url = 'https://private-mirror.example.org/hidden-team-path'
         fallback_sources.save_settings(self.home, enabled=True, custom_mirror=secret_url)
@@ -356,13 +372,13 @@ class UpdateFallbackVerification(unittest.TestCase):
         self.dead.serve(f'/site/releases/download/v{NEW_VERSION}/SHA256SUMS', b'', status=503)
         self.dead.serve(f'/site/releases/download/v{NEW_VERSION}/{self.name}', b'', status=503)
 
-        # No publisher key, as in an ordinary installation: no backup place is asked, so the page may not say that
-        # a downloaded file was wrong and has been deleted.
+        # An ordinary installation knows no publisher of such a catalog, only the note of the project (test_spare_places).
+        # So it counts for nothing, and the page may not say that a downloaded file was wrong and has been deleted.
         self.mirror.serve('/gh/repo/updates.json', self.catalog_bytes)
         with self.assertRaises(release.Problem) as ctx:
             self._release(public_key='').latest()
         self.assertEqual(ctx.exception.code, 'offline')
-        self.assertEqual(self.mirror.hits, [])
+        self.assertEqual(self.mirror.hits, ['/gh/repo/updates.json'])
 
         # Tampered catalog -> refused strictly.
         self.mirror.serve('/gh/repo/updates.json', self.catalog_bytes.replace(b'macos', b'linux'))

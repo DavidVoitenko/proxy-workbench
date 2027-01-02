@@ -151,10 +151,15 @@ Python отклоняют сертификат сервиса на `127.0.0.1`. 
 клиента все файлы остались неизменными.
 
 Python с обычным `http.client.HTTPSConnection`, curl, Git, Node.js, pip и
-Requests получают по одной строке из `session.env` в отдельном процессе
-с временной домашней папкой. Git читает список ссылок, pip запрашивает
-версии из тестового индекса с `--use-deprecated=legacy-certs` без скачивания
-пакетов. Недоступные программы и модули отмечаются как `skipped`.
+Requests получают по одному значению из `session.env` в отдельном процессе
+с временной домашней папкой (в `session.env` пять переменных:
+`SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `PIP_CERT`, `NODE_EXTRA_CA_CERTS`
+и `GIT_SSL_CAINFO`; и `http.client`, и curl берут `SSL_CERT_FILE`).
+В Windows тест передаёт curl значение `SSL_CERT_FILE` через `--cacert`
+с `CURL_SSL_BACKEND=openssl`, а Git запускает с `-c http.sslBackend=openssl`.
+Git читает список ссылок, pip запрашивает версии из тестового индекса
+с `--use-deprecated=legacy-certs` без скачивания пакетов. Недоступные
+программы и модули отмечаются как `skipped`.
 
 | Условия запуска | Проверяемый результат |
 | --- | --- |

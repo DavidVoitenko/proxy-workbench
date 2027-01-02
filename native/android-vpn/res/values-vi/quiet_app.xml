@@ -23,7 +23,7 @@
     <string name="discreet_delay_now">Ngay lập tức</string>
     <string name="discreet_delay_1m">Sau 1 phút</string>
     <string name="discreet_delay_5m">Sau 5 phút</string>
-    <string name="discreet_lock_note">Kết nối, nút cài đặt nhanh và các nút thông báo vẫn hoạt động khi khóa. Các trang không bao giờ hiện trong danh sách ứng dụng gần đây.</string>
+    <string name="discreet_lock_note">Kết nối, nút cài đặt nhanh và các nút trong thông báo vẫn hoạt động khi khóa. Nội dung ứng dụng không bao giờ hiện trong danh sách ứng dụng gần đây.</string>
     <string name="discreet_locked_title">Đã khóa</string>
     <string name="discreet_locked_hint">Xác nhận bằng khóa điện thoại để tiếp tục.</string>
     <string name="discreet_unlock">Mở khóa</string>

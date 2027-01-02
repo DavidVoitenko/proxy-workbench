@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">家族と友人</string>
-    <string name="family_share">見つかったサーバーを自宅のWi-Fiで共有</string>
+    <string name="family_share">無料サーバーを自宅のWi-Fiで渡す</string>
     <string name="family_local">ご自身のWi-Fiでのみお使いください。両方の端末で公開サーバーの利用を許可する必要があります。転送はVPNを通さず、Wi-Fiで直接行います。個人用サーバーの情報は送りません。</string>
     <string name="family_how">過去24時間以内にチェックに合格した公開サーバーの一覧を、最大8台まで5分間共有します。ワンタイムコードはご自身のもう1台の端末にだけ入力してください。</string>
     <string name="family_offer">1回だけ共有</string>

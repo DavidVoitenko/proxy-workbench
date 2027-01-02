@@ -45,7 +45,7 @@
     while (value.startsWith('www.') || value.startsWith('m.') || value.startsWith('web.')) {
       value = value.startsWith('m.') ? value.slice(2) : value.slice(4);
     }
-    return value.replace(/:\d+$/, '').trim();
+    return value.replace(/:\d+$/, '').replace(/\.+$/, '').trim();
   }
 
   function id(value) {

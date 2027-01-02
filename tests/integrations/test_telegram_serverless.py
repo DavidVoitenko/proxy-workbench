@@ -43,9 +43,11 @@ class TelegramServerless(unittest.TestCase):
                 self.assertNotRegex(source, rf'\bu\.{key}\b')
 
     def test_handlers_settings_and_endpoints(self):
-        script = Path(__file__).with_name('telegram_serverless.mjs')
-        subprocess.run(['node', '--experimental-vm-modules', '--no-warnings', str(script)], cwd=ROOT,
-                       timeout=40, check=True)
+        for name in ('telegram_serverless.mjs', 'telegram_app.mjs'):
+            with self.subTest(name):
+                script = Path(__file__).with_name(name)
+                subprocess.run(['node', '--experimental-vm-modules', '--no-warnings', str(script)], cwd=ROOT,
+                               timeout=40, check=True)
 
     def test_links_are_the_right_addresses_with_buttons_in_all_languages(self):
         sources = {name: (BOT / name).read_text(encoding='utf-8') for name in ('botpro.js', 'app/app.js', 'app/lists.js')}

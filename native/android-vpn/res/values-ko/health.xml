@@ -61,12 +61,12 @@
     <string name="health_msg_reserve_preparing">예비 서버를 준비하고 있어요.</string>
     <string name="health_msg_reserve_empty_doubled">아직 예비 서버가 없어요. 이중 보호에서는 자동으로 모으지 않아요.</string>
     <string name="health_msg_reserve_empty">제한된 네트워크용 예비 서버가 아직 없어요.</string>
-    <string name="health_msg_reserve_stale">예비 서버가 %1$s 있지만 일주일 넘게 업데이트되지 않았어요.</string>
+    <string name="health_msg_reserve_stale">예비로 %1$s가 있지만 일주일이 넘었어요.</string>
     <string name="health_msg_reserve_ready">예비 서버가 준비됐어요: %1$s.</string>
     <string name="health_msg_engine_ok">엔진이 시작되고 응답해요.</string>
     <string name="health_msg_engine_failed">엔진이 시작되지 않았거나 응답하지 않았어요.</string>
-    <string name="health_msg_conn_pool_ok">개인 서버 묶음 연결이 활성화됐어요.</string>
-    <string name="health_msg_conn_pool_waiting">개인 서버 묶음 연결을 시작하고 있어요.</string>
+    <string name="health_msg_conn_pool_ok">개인 풀 연결이 켜져 있어요.</string>
+    <string name="health_msg_conn_pool_waiting">개인 풀 연결을 시작하고 있어요.</string>
     <string name="health_msg_conn_ok">현재 연결로 데이터가 전송돼요.</string>
     <string name="health_msg_conn_check_issue">마지막 연결 확인에서 문제가 발견됐어요.</string>
     <string name="health_msg_conn_cut">이 서버에서는 네트워크가 긴 다운로드를 끊어요.</string>
@@ -75,12 +75,12 @@
     <string name="health_msg_conn_no_data">VPN은 켜져 있지만 지금 데이터가 전송되지 않아요.</string>
     <string name="health_msg_conn_failed">마지막 연결 시도에 실패했어요.</string>
     <string name="health_msg_conn_off">현재 연결되지 않았어요.</string>
-    <string name="health_msg_battery_ok">배터리 설정에서 VPN을 계속 켜 둘 수 있어요.</string>
+    <string name="health_msg_battery_ok">이 앱은 Android 배터리 최적화가 꺼져 있어요. 휴대전화에 다른 제한이 있을 수도 있어요.</string>
     <string name="health_msg_battery_optimized">Android에서 배터리를 아끼려고 VPN을 중지할 수 있어요.</string>
     <string name="health_msg_battery_power_save">배터리 절약 모드가 켜져 있어 VPN이 중지될 수 있어요.</string>
     <string name="health_msg_battery_data_saver">백그라운드 데이터 제한으로 VPN이 중지될 수 있어요.</string>
     <string name="health_msg_notif_ok">알림이 켜져 있어요.</string>
-    <string name="health_msg_notif_off">알림이 꺼져 있어 VPN이 중지돼도 놓칠 수 있어요.</string>
+    <string name="health_msg_notif_off">일부 알림이 꺼져 있어요. VPN 상태가 바뀌어도 놓칠 수 있어요.</string>
     <string name="health_msg_space_unknown">저장 공간을 확인할 수 없어요.</string>
     <string name="health_msg_space_critical">남은 저장 공간이 거의 없어요 (%1$s).</string>
     <string name="health_msg_space_low">남은 저장 공간이 부족해지고 있어요 (%1$s).</string>
@@ -88,7 +88,7 @@
     <string name="health_msg_update_ready">%1$s 버전을 다운로드했어요. 설치할 수 있어요.</string>
     <string name="health_msg_update_available">새 버전을 사용할 수 있어요: %1$s.</string>
     <string name="health_msg_update_auto_off">자동 업데이트 확인이 꺼져 있어요.</string>
-    <string name="health_msg_update_ok">새 버전이 없는 것으로 확인됐어요.</string>
+    <string name="health_msg_update_ok">확인된 새 버전이 없어요.</string>
     <string name="health_source_from">출처: %1$s.</string>
     <string name="health_source_custom">내 주소</string>
     <string name="health_source_mirror">미러</string>
@@ -141,5 +141,5 @@
     <string name="health_age_now">최근 업데이트됨</string>
     <string name="health_age_hours">%1$s시간 전에 업데이트됨</string>
     <string name="health_age_days">%1$s일 전에 업데이트됨</string>
-    <string name="health_size_gb">%1$s기가바이트</string>
+    <string name="health_size_gb">%1$sGB</string>
 </resources>

@@ -17,7 +17,7 @@
     <string name="links_github_hint">Kode dan pertanyaan</string>
     <string name="links_iphone">Untuk iPhone</string>
     <string name="links_iphone_page">Halaman untuk iPhone</string>
-    <string name="links_iphone_page_hint">Pengaturan tanpa komputer</string>
+    <string name="links_iphone_page_hint">Atur tanpa komputer</string>
     <string name="links_closed">Tidak ada aplikasi di sini yang bisa membuka tautan ini. Salin alamatnya, lalu buka di tempat lain.</string>
     <string name="links_closed_tv">Tidak ada aplikasi di sini yang bisa membuka tautan ini. Pindai kode dengan ponsel atau ketik alamatnya.</string>
     <string name="links_copy">Ketuk untuk menyalin alamat</string>

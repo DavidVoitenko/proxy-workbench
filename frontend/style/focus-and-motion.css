@@ -316,8 +316,8 @@ aside.sidebar nav button.nav.active {
 
 .card-stagger > .card,
 .card-stagger > .scenario-card {
-  opacity: 0;
-  animation: pw-fadeUp 300ms var(--ease-spring, cubic-bezier(0.16,1,0.3,1)) forwards;
+  /* `both` hides a card until its turn. Without the movement, for people who do not want any, the cards simply stand there. */
+  animation: pw-fadeUp 300ms var(--ease-spring, cubic-bezier(0.16,1,0.3,1)) both;
 }
 
 .card-stagger > .card:nth-child(1),
@@ -790,7 +790,7 @@ aside.sidebar nav button.nav:focus-visible {
 .lang-menu-item.active::after { content: '✓'; }
 .lang-menu-code {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted, #8b9bb4);
 }
 @keyframes langMenuIn {

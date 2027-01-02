@@ -138,6 +138,22 @@ class ApplyTests(unittest.TestCase):
         self.assertEqual(receipt['source'], str(self.source))
         self.assertIn('gui-settings.json', receipt['copied'])
 
+    def test_the_password_of_the_gateway_moves_and_the_files_of_a_run_are_no_errors(self):
+        password = self.source / 'gateway-password.json'
+        password.write_text('{"password": "' + 'x' * 32 + '"}', encoding='utf-8')
+        password.chmod(0o600)
+        (self.source / 'unblock').mkdir()
+        for name in ('desktop-instance.lock', 'unblock/owner.json'):
+            (self.source / name).write_text('{}', encoding='utf-8')
+        result = desktop.apply_migration(desktop.plan_migration(self.layout, source=self.source), execute=True)
+        self.assertTrue(result.ok, result.errors)
+        moved = self.layout.data / password.name
+        self.assertEqual(moved.read_bytes(), password.read_bytes())
+        self.assertEqual(moved.stat().st_mode & 0o777, password.stat().st_mode & 0o777)
+        self.assertFalse((Path(result.backup) / password.name).exists())
+        self.assertFalse((self.layout.data / 'desktop-instance.lock').exists())
+        self.assertFalse((self.layout.data / 'unblock' / 'owner.json').exists())
+
     def test_the_old_folder_is_never_deleted(self):
         desktop.apply_migration(self.plan, execute=True)
         self.assertTrue((self.source / 'proxies.sqlite3').is_file())

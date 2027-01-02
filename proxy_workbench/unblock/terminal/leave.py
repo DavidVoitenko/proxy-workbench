@@ -31,6 +31,10 @@ _LEFT = dict(
     results=('результаты проверок', 'results of checks'),
     access_keys=('ключи доступа к облакам: они в хранилище паролей системы', 'access keys to clouds: they are in the password store of the system'),
     guests=('приглашения для близких: они ведут на этот компьютер', 'invitations for people close to you: they lead to this computer'),
+    home_exit=('коды своих устройств для выхода через дом: они ведут на этот компьютер',
+               'codes of your own devices for the exit through your home: they lead to this computer'),
+    home_door=('приглашения к порту этого компьютера', 'invitations to a port of this computer'),
+    home_devices=('устройства с файлами WireGuard для этого компьютера', 'devices with WireGuard files for this computer'),
     programs=('дополнительные программы, например Tor', 'additional programs such as Tor'),
     ssh_key=('файл SSH-ключа вашего сервера: перенесите его сами', 'the SSH key file of your server: take it along yourself'))
 

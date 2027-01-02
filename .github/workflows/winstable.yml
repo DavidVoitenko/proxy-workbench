@@ -19,7 +19,7 @@ jobs:
           - {os: windows-2025, arch: x64}
           - {os: windows-11-arm, arch: arm64}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 75
     env:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
@@ -47,9 +47,70 @@ jobs:
           }
       - name: Install, open, update while running, remove and check the ZIP
         run: python packaging/verify_windows_setup.py dist
+      - name: The command of the download page and the line for the next sign-in
+        if: ${{ !cancelled() && matrix.arch == 'x64' }}
+        run: python -m unittest -v tests.delivery.test_one_command.Windows tests.desktop.test_return_proxy tests.desktop.updates.test_windows_arm_update
+      - name: Open and install the setup in each of its languages
+        if: ${{ !cancelled() }}
+        run: python packaging/verify_setup_languages.py (Get-ChildItem dist/*-setup.exe).FullName pictures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: setup-pictures-${{ matrix.arch }}
+          path: pictures/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Give the proxy back after a power cut
+        if: ${{ !cancelled() }}
+        run: |
+          Expand-Archive (Get-ChildItem dist/*-portable.zip).FullName -DestinationPath "$env:RUNNER_TEMP/zip"
+          python packaging/native_checks/return_proxy_windows.py "$env:RUNNER_TEMP/zip"
+      - name: Move a published x64 copy to the programs for ARM
+        if: ${{ !cancelled() && matrix.arch == 'arm64' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python packaging/verify_move_to_arm.py dist
+      - name: Whole computer through the VPN on ARM
+        if: ${{ !cancelled() && matrix.arch == 'arm64' }}
+        timeout-minutes: 30
+        # PowerShell, which looks at the routes here, needs half a minute for each answer on these machines. So every wait is longer.
+        run: >-
+          python -B -c "import sys; sys.path.insert(0, 'packaging/native_checks'); import device_vpn as check; wait = check.wait;
+          check.LIMIT = 1500; check.wait = lambda probe, code, seconds=20, pause=.1: wait(probe, code, seconds * 4, pause);
+          sys.exit(check.main([]))"
+      - name: Look at the files with Microsoft Defender
+        if: ${{ !cancelled() }}
+        run: python packaging/scan_defender.py dist "$env:RUNNER_TEMP/zip" --result defender.json
       - name: Restore WinINet after disconnect, crash and interrupted writes
         if: ${{ !cancelled() }}
         run: python packaging/native_checks/system_proxy_windows.py
       - name: Start at login, the switch of Task Manager and an account without administrator rights
         if: ${{ !cancelled() }}
         run: python packaging/native_checks/windows_login.py
+
+  # Programs of all systems, as people can download them now. A scanner that learns something new says so here.
+  defender:
+    name: Microsoft Defender and the published release
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Fetch the newest release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" --repo "$GITHUB_REPOSITORY" --dir files
+      - name: Renew the data of Defender and look
+        run: python packaging/scan_defender.py files --result defender.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: defender
+          path: defender.json
+          retention-days: 7
+          if-no-files-found: warn

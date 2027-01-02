@@ -9,6 +9,10 @@ country or a server of their own, AI services, sites that show an address, and w
 blocked is not asked directly without a second yes, because the provider would see its name. When a direct question meets a
 block, the names beside it are not asked directly any more.
 
+Each name is asked itself, and all names of one site go one way, so that a page with several of them does not show two
+addresses. The site moves when one of its names is clearly better off that way and none is worse off, and the names that are
+open at that time move together. A single name that loses by it takes the whole site back to the usual way.
+
 Only exact names are remembered, for some hours, for this network, and in memory: that would be a history of visited sites,
 so nothing of it gets on the disk.
 """
@@ -16,7 +20,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache, partial
 import secrets
 import threading
@@ -72,10 +76,44 @@ def usual_way(mode):
     return 'direct' if mode == 'blocked' else 'vpn'
 
 
+#: Endings under which anybody gets a name of his own: `a.github.io` and `b.github.io` are two sites. Nobody contacts these
+#: names, they only say where a site begins. So they are not written like addresses: the last part, then what stands before it.
+HOSTING = frozenset(f'{name}.{end}' for end, names in dict(
+    app='csb framer lovable netlify ngrok ngrok-free ondigitalocean railway replit streamlit up.railway vercel web',
+    co='carrd repl',
+    com='appspot blogspot firebaseapp githubusercontent googleusercontent hatenablog herokuapp livejournal medium mooo myshopify '
+        'onrender pythonanywhere substack trycloudflare tumblr weebly wixsite wordpress zendesk',
+    dev='deno fly pages r2 replit workers',
+    io='bitbucket codesandbox gitbook github gitlab itch ngrok readthedocs webflow',
+    lt='loca', me='glitch',
+    net='azureedge azurefd azurewebsites b-cdn cloudfront ddns dynv6 sytes',
+    org='altervista duckdns eu hopto neocities no-ip zapto',
+    ru='narod ucoz', sh='surge', site='notion', space='hf', website='framer', ws='tilda').items() for name in names.split())
+#: The same with parts of their own between the name and the ending, like a region. There each name is a site for itself.
+STORES = frozenset(f'{name}.{end}' for end, names in dict(
+    app='run', com='amazonaws backblazeb2 digitaloceanspaces storage.googleapis wasabisys', net='core.windows fastly').items()
+    for name in names.split())
+#: What countries put before their own ending: `shop.co.uk` is a site, and `co.uk` is none.
+REGISTRY = frozenset('''
+ac ad adv art asn assn biz blog co com ed edu eng firm gc gen go gob gouv gov gr gub id idv in ind inf info int law lg ltd me med
+mil mob msk mus name ne net ngo nhs nic nom or org ph plc pp pro re res sch school spb sport store tm tv vet web
+'''.split())
+#: These countries also sell names under short names of their regions, too many to list them.
+REGIONS = frozenset('br ca it jp no pl tr ua us za'.split())
+
+
+@lru_cache(maxsize=2000)
 def family(name):
-    """The site to which a name belongs, or a little more: `shop.example.co.uk` belongs to `example.co.uk`."""
-    parts = name.split('.')
-    return '.'.join(parts[-3 if len(parts) > 2 and len(parts[-1]) == 2 and len(parts[-2]) <= 3 else -2:])
+    """The site to which a name belongs, or a little less: in doubt two names are two sites."""
+    if _covers(STORES, name):
+        return name
+    parts = name.removeprefix('www.').split('.')
+    for place in range(1, len(parts) - 1):
+        if '.'.join(parts[place:]) in HOSTING:
+            return '.'.join(parts[place - 1:])
+    short = len(parts) > 2 and len(parts[-1]) == 2 and (
+        parts[-2] in REGISTRY or len(parts[-2]) <= 3 and parts[-1] in REGIONS)
+    return '.'.join(parts[-3 if short else -2:])
 
 
 @dataclass(frozen=True)
@@ -100,6 +138,14 @@ def better(usual, direct, vpn):
     if its_code is not None:
         return usual
     return other if code is not None or its < spent * PART and spent - its >= GAIN else usual
+
+
+def worse(usual, direct, vpn):
+    """Whether this name loses by the other way: it opens only on the usual one, or the other one does not even reach it."""
+    def rank(code):
+        return 0 if code is None else 2 if code in CLOSED else 1
+    other, its = (direct, vpn) if usual == 'vpn' else (vpn, direct)
+    return rank(other[0]) > rank(its[0])
 
 
 class FirstWay:
@@ -188,17 +234,22 @@ class FirstWay:
         if not self.chosen(settings)[0] or self.paused(settings, mode, options):
             return {}
         usual, connection = usual_way(mode), self._service.connection
+        field = 'first_direct' if usual == 'vpn' else 'first_vpn'
         result, now = dict(first_login=self._login), time.monotonic()
+        # The names of an open page move together, so a site waits until all of them have been asked. What has moved stays there.
+        there = frozenset(getattr(getattr(connection.session, 'options', None), field, None) or ())
         with self._lock:
+            asking = {family(name) for name in (*self._waiting, *list(self._running))}
             mine = self._place is not None and self._place[1] == usual
-            names = tuple(sorted(site for site, row in self._rows.items() if row.way != usual and row.end > now)) if mine else ()
+            names = tuple(sorted(site for site, row in self._rows.items() if row.way != usual and row.end > now and (
+                site in there or family(site) not in asking))) if mine else ()
         if usual == 'direct' and names:
             # Without a working server these sites go back to the way that they had before.
             session = connection.session
             if session is None or session.state()['state'] != 'on':
                 names = ()
         if names:
-            result['first_direct' if usual == 'vpn' else 'first_vpn'] = names
+            result[field] = names
         return result
 
     # While connected
@@ -250,6 +301,7 @@ class FirstWay:
                     self._rows.pop(site, None)
         with self._lock:
             self._shut = {name: end for name, end in self._shut.items() if end > now}
+        self._settle(allowed)                   # One that has just gone may have moved the others.
 
     async def _look(self, session, options, settings, allowed):
         try:
@@ -314,9 +366,6 @@ class FirstWay:
         if (count != self._count or connection.session is not session or not connection.steady()
                 or session.loaded.first_login != self._login or server != self._server()):
             return                              # Something has changed on the way, and either answer may belong to it.
-        way = better(usual, direct, vpn)
-        if usual == 'direct' and way == 'vpn' and direct[0] is None and self._stranger():
-            way = usual                         # Speed alone is no reason to show a stranger one more site.
         now = time.monotonic()
         lasts = DOUBT if direct[0] is not None and vpn[0] is not None else LASTS
         with self._lock:
@@ -325,9 +374,33 @@ class FirstWay:
             if usual == 'vpn' and not allowed and direct[0] in CLOSED:
                 self._shut[family(name)] = now + LASTS
             self._rows.pop(name, None)
-            self._rows[name] = Found(name, way, direct, vpn, server, int(time.time()), now, now + lasts)
+            self._rows[name] = Found(name, usual, direct, vpn, server, int(time.time()), now, now + lasts)
             while len(self._rows) > MAX_FIRST:  # The oldest one, and first those that go the usual way anyway.
                 del self._rows[next((site for site, row in self._rows.items() if row.way == usual), next(iter(self._rows)))]
+        self._settle(allowed)
+
+    def _settle(self, allowed):
+        """One way for all names of each site. What has been measured decides it, and nothing else is remembered."""
+        stranger, now, sites = self._stranger(), time.monotonic(), {}
+        with self._lock:
+            if self._place is None:
+                return
+            usual = self._place[1]
+            for name, row in self._rows.items():
+                if row.end > now:
+                    sites.setdefault(family(name), []).append(row)
+            for site, rows in sites.items():
+                way = usual
+                # Beside a block nobody is asked directly any more, so the names there could only go two ways.
+                shut = usual == 'vpn' and not allowed and self._shut.get(site, 0.0) > now
+                if not shut and not any(worse(usual, row.direct, row.vpn) for row in rows) and any(
+                        # Speed alone is no reason to show a stranger one more site.
+                        better(usual, row.direct, row.vpn) != usual and not (
+                            usual == 'direct' and stranger and row.direct[0] is None) for row in rows):
+                    way = 'direct' if usual == 'vpn' else 'vpn'
+                for row in rows:
+                    if row.way != way:
+                        self._rows[row.site] = replace(row, way=way)
 
     def _stranger(self):
         return (self._service.connection.view()['current'] or {}).get('source') != 'personal'
@@ -388,8 +461,8 @@ def forget(service, site):
         first.clear()
     else:
         name = service.pins.clean_site(site)
-        with first._lock:
-            first._rows.pop(name, None)
+        with first._lock:                       # The names of one site were found out together.
+            first._rows = {found: row for found, row in first._rows.items() if family(found) != family(name)}
             first._shut.pop(family(name), None)
     return first.view()
 

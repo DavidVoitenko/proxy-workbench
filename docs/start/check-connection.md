@@ -13,19 +13,20 @@ order: 13
 
 You are connected and want to know whether the server is any good? One button answers three questions: is it fast, do sites like its address, and does anything go past the VPN.
 
-**The button you need: Speed and cleanliness**
+**The buttons you need: Speed and cleanliness** and **What opens and what is wrong with a site**
 
 ## Check the connection in this browser
 
 Open [Check VPN](https://proxyworkbench.com/vpn-check.html). **Run deeper check** is optional. It checks DNS via bash.ws, WebRTC via Cloudflare STUN and your visible address via Cloudflare. Those services see the address used for the test. Close the page to finish. A browser result cannot confirm how another app connects.
 
-On the computer, **From the exit address** means the app checked the address seen by sites. **From the list** and **From the name or server address** are hints. Look at the time of the check. **Not checked yet** means there is no measurement.
+On the computer, **Country checked** means the app checked the address seen by sites. **Country by the list** and **Country by the name or address** are hints. Look at the time of the check. **Not checked yet** means there is no measurement.
 
 ## On a computer
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.
 2. Press **Speed and cleanliness**. Three cards fill one after the other, usually within half a minute.
 3. A card is bad? Press **Another server** in it. The app moves to the next one and checks again.
+4. Does one site not open, or is it slow? Press **What opens and what is wrong with a site** on the same page. It shows which sites open now, who is to blame and which server helps. [More](../vpn/site-fit.md).
 
 <img src="../assets/screenshots/open/speed-check.webp" alt="Three cards: speed, clean address, leaks" width="440">
 

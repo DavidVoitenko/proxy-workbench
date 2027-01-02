@@ -29,6 +29,7 @@ import org.proxyworkbench.vpn.check.Checkup;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.check.Safety;
 import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.AwayStore;
 import org.proxyworkbench.vpn.search.Known;
 import org.proxyworkbench.vpn.search.Pairs;
 import org.proxyworkbench.vpn.search.ReserveKeeper;
@@ -284,7 +285,8 @@ public final class CoreSession implements Runnable {
             // In a quest the owner is recorded by position, separately from the list of candidates.
             if (quest != null && !allowed)
                 for (int i = 0; i < open.nodes.size(); i++) if (!quest.mine(i)) throw new IOException();
-            return Pairs.mark(open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient(), allowed, more()),
+            return Pairs.mark(open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient(), allowed,
+                descriptor == null ? java.util.Collections.emptySet() : AwayStore.refused(context, open), more()),
                 quest, descriptor == null ? null : open, Shield.doubled(context));
         }
         return new JSONObject().put("Server", node.ip).put("Port", node.port)

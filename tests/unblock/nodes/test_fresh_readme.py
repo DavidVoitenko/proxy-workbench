@@ -74,7 +74,7 @@ class ParsingAndSplitting(unittest.TestCase):
             ('FR', 70, 0, 640),
         )
 
-    def test_split_servers_by_country_preserves_life_speed_delay_order(self):
+    def test_split_servers_by_country_keeps_the_order_of_the_collector(self):
         text = '\n'.join([
             'ss://a@1.1.1.1:443#%F0%9F%87%A9%F0%9F%87%AA%20Germany%2030%20ms%20%C2%B7%2020%20Mbps',
             _make_vmess('🇩🇪 Germany 220 ms · 48 h · 500 kbps'),
@@ -86,10 +86,10 @@ class ParsingAndSplitting(unittest.TestCase):
         self.assertEqual(
             [fresh_readme.parse_server_marks(line) for line in by_country['DE']],
             [
+                ('DE', 30, 0, 20000),
                 ('DE', 220, 48, 500),
                 ('DE', 90, 24, 12000),
                 ('DE', 60, 24, 0),
-                ('DE', 30, 0, 20000),
             ],
         )
 
@@ -113,19 +113,27 @@ class ParsingAndSplitting(unittest.TestCase):
                 'updated_at': '<script>evil</script>',
                 'entries': {
                     '0123456789abcdef': [4, 1766400000, 0],
+                    '1123456789abcdef': [4, 1766400000, 0, 1766410000],
                     '../bad': [2, 1766400000, 0],
                     'fedcba9876543210': [True, 1766400000, 0],
                 },
             }), encoding='utf-8')
+            (new_dir / 'stability.json').write_text(json.dumps({
+                'schema': 1, 'updated_at': '2026-12-23T12:00:00Z', 'runs': [1766400000],
+                'entries': {'0123456789abcdef': [1, 1766400000]},
+                'false_pages': {'2123456789abcdef': 1766400000, '<b>': 1766400000},
+            }), encoding='utf-8')
             fresh_readme.build_branch_files(new_dir, None, out_dir)
+            stability = json.loads((out_dir / 'stability.json').read_text(encoding='utf-8'))
+            self.assertEqual(stability['false_pages'], {'2123456789abcdef': 1766400000})
             life_doc = json.loads((out_dir / 'life.json').read_text(encoding='utf-8'))
             self.assertEqual(life_doc, {
                 'schema': 1,
                 'updated_at': '2026-12-23T12:00:00Z',
-                'entries': {'0123456789abcdef': [4, 1766400000, 0]},
+                'entries': {'0123456789abcdef': [4, 1766400000, 0], '1123456789abcdef': [4, 1766400000, 0, 1766410000]},
             })
 
-    def test_split_servers_by_country_sorts_fastest_first(self):
+    def test_split_servers_by_country_reads_every_kind_of_title(self):
         text = '\n'.join([
             'ss://a@1.1.1.1:443#%F0%9F%87%A9%F0%9F%87%AA%20Germany%20220%20ms',
             _make_vmess('🇩🇪 Germany 95 ms'),
@@ -136,7 +144,7 @@ class ParsingAndSplitting(unittest.TestCase):
         by_country, best_ms = fresh_readme.split_servers_by_country(text)
         self.assertEqual(set(by_country), {'DE', 'NL'})
         self.assertEqual(len(by_country['DE']), 2)
-        self.assertTrue(by_country['DE'][0].startswith('vmess://'))
+        self.assertTrue(by_country['DE'][1].startswith('vmess://'))
         self.assertEqual(best_ms, {'DE': 95, 'NL': 120})
 
     def test_split_proxies_by_kind(self):
@@ -227,6 +235,32 @@ class BadgesAndReadme(unittest.TestCase):
         self.assertNotIn('!', md)
         self.assertNotIn('—', md)
 
+    def test_readme_counts_machines_and_names_the_open_lists(self):
+        def row(named, asked, answered):
+            return {'named': named, 'asked': asked, 'answered': answered, 'alone': 0, 'alone_answered': 0}
+        summary = {
+            'checked_at': '2027-01-02T12:00:00Z', 'published': 9, 'countries': {'DE': 9}, 'machines': {'DE': 4, 'XX': 7},
+            'sources': {'f0rc3run': row(900, 890, 870), 'openproxylist': row(0, 0, 0), 'v2go': row(1600, 1500, 1400),
+                        'mahsa-mci': row(29, 27, 19), 'mahsa-mtn': row(28, 26, 18),
+                        'nobody-knows-it': row(5, 5, 5), 'barabama': 'broken', 'ss-collector': row(1, 1, 2)},
+        }
+        md = fresh_readme.render_readme(summary, None)
+        self.assertIn('Behind them are 4 different machines.', md)
+        table = md.split('## Where the servers come from\n', 1)[1].split('## How to use', 1)[0]
+        self.assertEqual([line for line in table.splitlines() if line.startswith('| [')], [
+            '| [Danialsamadi/v2go](https://github.com/Danialsamadi/v2go) | 1600 | 1500 | 1400 |',
+            '| [F0rc3Run/F0rc3Run](https://github.com/F0rc3Run/F0rc3Run) | 900 | 890 | 870 |',
+            '| [mahsanet/MahsaFreeConfig](https://github.com/mahsanet/MahsaFreeConfig), mahsa-mci | 29 | 27 | 19 |',
+            '| [mahsanet/MahsaFreeConfig](https://github.com/mahsanet/MahsaFreeConfig), mahsa-mtn | 28 | 26 | 18 |',
+            '| [roosterkid/openproxylist](https://github.com/roosterkid/openproxylist) | did not arrive | 0 | 0 |',
+        ])
+        self.assertNotIn('!', md)
+        self.assertNotIn('—', md)
+        for broken in ({}, {'machines': [], 'sources': []}, {'machines': {'DE': True}, 'sources': {'v2go': {'named': -1}}}):
+            plain = fresh_readme.render_readme({'published': 1, 'countries': {'DE': 1}, **broken}, None)
+            self.assertNotIn('different machine', plain)
+            self.assertNotIn('Where the servers come from', plain)
+
     def test_render_readme_handles_partial_snapshots(self):
         only_servers = fresh_readme.render_readme(
             {'checked_at': '2026-12-23T12:00:00Z', 'published': 1, 'countries': {'DE': 1}},
@@ -289,7 +323,7 @@ class BadgesAndReadme(unittest.TestCase):
             self.assertEqual(merged['best_ms'], {'DE': 65, 'JP': 180})
             de_lines = (out_dir / 'servers' / 'DE.txt').read_text(encoding='utf-8').splitlines()
             self.assertEqual(len(de_lines), 2)
-            self.assertTrue(de_lines[0].startswith('vmess://'))
+            self.assertTrue(de_lines[1].startswith('vmess://'))
 
     def test_build_branch_files_merges_full_country_files_and_caps_at_400(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -316,7 +350,7 @@ class BadgesAndReadme(unittest.TestCase):
             (new_dir / 'servers' / 'evil.txt').write_text(full_de[0] + '\n', encoding='utf-8')
             fresh_readme.build_branch_files(new_dir, None, out_dir)
             de_out = (out_dir / 'servers' / 'DE.txt').read_text(encoding='utf-8').splitlines()
-            self.assertEqual(len(de_out), 400)
+            self.assertEqual(de_out, full_de[:400])
             self.assertFalse((out_dir / 'servers' / 'XX.txt').exists())
             self.assertFalse((out_dir / 'servers' / 'evil.txt').exists())
             readme = (out_dir / 'README.md').read_text(encoding='utf-8')

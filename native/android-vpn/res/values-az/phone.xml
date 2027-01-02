@@ -9,13 +9,13 @@
     <string name="phone_road">Yolda</string>
     <string name="phone_road_hint">Bu tətbiqlər sonra quraşdırılsa belə, VPN xaricində işləyib ünvanınızı görə bilər. Digər seçimləriniz dəyişməz qalır.\n%1$s</string>
     <string name="phone_road_direct">Xəritələr və musiqi VPN xaricində</string>
-    <string name="phone_road_guard">Yalnız bütün saytlar üçün VPN olduqda işləyir. VPN-i seçilmiş tətbiqlərlə məhdudlaşdırdıqda, ünvanınızı həmişə gizlətdikdə, iki server və ya Tor istifadə etdikdə, yaxud Android digər bağlantıları blokladıqda dayanır.</string>
+    <string name="phone_road_guard">Yalnız bütün saytlar üçün VPN olduqda işləyir. VPN-i seçilmiş tətbiqlərlə məhdudlaşdırdıqda, ünvanınızı həmişə gizlətdikdə, iki server və ya Tor istifadə etdikdə və ya Android digər bağlantıları blokladıqda dayanır.</string>
     <string name="phone_road_none">Bu ayar hazırda heç bir tətbiq əlavə etmir.</string>
     <string name="phone_road_next">Növbəti qoşulmada VPN xaricində\n%1$s</string>
     <string name="phone_outside">İndi VPN xaricində\n%1$s</string>
     <string name="phone_data">Mobil internet</string>
     <string name="phone_save">Mobil internetə qənaət</string>
-    <string name="phone_save_hint">VPN-də reklamları və izləyiciləri bloklayın. Server siyahılarının və tətbiqin avtomatik yenilənməsi Wi-Fi-ı gözləyir. Aşağıdan istədiyinizi dərhal başlada bilərsiniz.</string>
+    <string name="phone_save_hint">VPN-də reklamları və izləyiciləri bloklayır. Server siyahılarının və tətbiqin avtomatik yenilənməsi Wi-Fi-ni gözləyir. Aşağıdan istədiyinizi dərhal başlada bilərsiniz.</string>
     <string name="phone_ads">Qənaət rejimi filtri aktiv saxlayır. Bu açar sonradan nə olacağını müəyyən edir.</string>
     <string name="phone_lists">Server siyahılarını indi yenilə</string>
     <string name="phone_lists_done">Server siyahıları yoxlanıldı.</string>

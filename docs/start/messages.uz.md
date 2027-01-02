@@ -33,7 +33,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Ilova qayta ishga tushirildi, bu sahifa esa oldingi seansdan qolgan. Sahifani yangilang.
 - Bekor qilindi.
 - Ilovaning bir qismi juda sekin ishga tushdi. Kompyuter band bo‘lishi mumkin. Biroz kutib, qayta urinib ko‘ring.
-- Kompyuter sozlamalari o‘zgarmadi. Manzilni qo‘lda kiriting yoki qayta urinib ko‘ring.
+- Kompyuter sozlamalari o‘zgarmadi. Qayta urinib ko‘ring: tizim parolingizni so‘rashi mumkin.
 - Ilovaning joriy rejimida bu funksiya mavjud emas. Uni bu kompyuterda odatdagidek qayta ishga tushiring.
 - Holatni aniqlab bo‘lmadi
 - Ilova javob bermayapti, shuning uchun ulanish ishlayaptimi yoki yo‘qmi noma’lum
@@ -50,9 +50,11 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Kirish rad etildi. Ruxsatlaringiz va so‘ralgan manzilni tekshiring.
 - Bu til paketini yuklab bo‘lmadi.
 - Ulanib bo‘lmadi. Sababi ilovada ko‘rsatilgan.
+- Pauza tugadi, lekin VPN qayta yoqilmadi. Ilovani oching.
 - Tekshiruv xizmati javob bermadi. Qayta urinib ko‘ring.
 - Hali boshqa tekshiruv davom etmoqda. Birozdan keyin urinib ko‘ring.
 - Boshqa serverga o‘tib bo‘lmadi. Qayta urinib ko‘ring.
+- Ro‘yxat yuklanmadi. Ulanib, qayta urinib ko‘ring.
 
 <a id="wait"></a>
 
@@ -68,6 +70,8 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Ilovaning bir qismi yuklab olinmoqda…
 - Ishlaydigan usul qidirilmoqda…
 - Aloqa uzildi. Qayta ulanmoqda…
+- Pauzada
+- VPN pauzada
 - Zaif aloqa
 - Hech narsa qilish shart emas: ilova boshqa server tanlamoqda
 - Hozir birorta ham server javob bermayapti. Ilova urinishda davom etmoqda
@@ -103,8 +107,9 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 [Mehmonxona, kafe yoki aeroport Wi-Fi tarmog‘i](hotel-wifi.uz.md)
 
-- Bu tarmoq avval kirish yoki to‘lovni so‘raydi. Brauzerda istalgan saytni ochib buni bajaring: qidiruv o‘zi davom etadi.
-- Bu tarmoq avval kirish yoki to‘lovni so‘raydi, internet esa manzilingizni yashirish uchun yopilgan. “Uzish” tugmasini bosing, tarmoqqa kiring va qayta ulaning.
+- Avval Wi-Fi’ga kiring
+- Bu tarmoq avval kirish yoki to‘lovni so‘raydi. “Kirish sahifasini ochish” tugmasini bosing: shundan keyin qidiruv o‘zi davom etadi.
+- Bu tarmoq avval kirish yoki to‘lovni so‘raydi, internet esa manzilingizni yashirish uchun yopilgan. “Kirish sahifasini ochish” tugmasini bosing: faqat shu sahifa ochiladi, keyin ilova o‘zi davom etadi.
 - Notanish tarmoq. VPN o‘zi yoqilmadi
 - Notanish tarmoq. Ilovani ochib, VPN’ni yoqing.
 - Notanish tarmoq, ammo VPN o‘zi yoqilmadi. Ilovani oching.
@@ -129,6 +134,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 [Mamlakatni tanlang](choose-country.uz.md)
 
+- Oldingi server javob bermayapti yoki mos emas. Ulanish o‘zgarishsiz qoldi.
 - Hech bir server javob bermadi. Boshqa mamlakatni tanlang yoki tarmoqni almashtiring.
 - Server hozir ishlamayapti. Keyinroq tekshiring yoki boshqasini tanlang.
 - Server javob bermayapti. Tarmoq uni bloklayotgan bo‘lishi mumkin. Boshqasini tanlang.
@@ -138,6 +144,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Server saytlarni soxtalashtirdi, shuning uchun ulanishni yopdik. Boshqa serverni tanlang yoki “Uzish”ni bosing.
 - Bu server orqali saytlar manzilingizni ko‘rardi, shuning uchun u ishlatilmadi. Boshqa server yoki mamlakatni sinab ko‘ring.
 - Saytlar qaysi manzilni ko‘rishini tekshirib bo‘lmadi, shuning uchun ulanish yoqilmadi. Qayta urinib ko‘ring yoki “Qaysi saytlar ulanish orqali o‘tadi” bo‘limida ruxsat bering.
+- Bu server orqali javob yo‘q. Qayta urinib ko‘ring yoki boshqa server tanlang.
 - Istisno qilingan mamlakatlardan tashqarida server qolmadi. Ayrim mamlakatlarni ro‘yxatdan olib tashlang yoki o‘z serveringizni qo‘shing.
 - Hozir ishlaydigan bepul proksi topilmadi. Keyinroq urinib ko‘ring yoki boshqa usuldan foydalaning: taklifnoma, Tor yoki o‘z kalitingiz.
 - Faqat ommaviy serverlar qoldi. Avval xavf haqida o‘qib, rozilik bildiring.
@@ -178,6 +185,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Ro‘yxatda ko‘pi bilan 8 ta sayt qoldiring.
 - Bu sayt barcha serverlarni rad etadi: …. Tarmoq joyida, muammo saytning o‘zida.
 - Sayt bu yerdan ochiladi. Brauzer xato ko‘rsatsa, sahifani yangilang yoki kengaytmalarni o‘chiring.
+- VPN’siz bu sayt ochiladi. Brauzeringizda yuklanmayotgan bo‘lsa, server xalaqit bermoqda: boshqasini tanlang.
 - Tarmoq bu sayt uchun soxta manzil bermoqda. Quyidagi usullar yordam beradi.
 - Tarmoq bu sayt manzilini bloklamoqda. Uni chet eldagi server orqali ochish mumkin.
 - Tarmoq bu saytni nomidan taniydi va ulanishni uzadi. Quyidagi usullar yordam beradi.
@@ -218,6 +226,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 - Bu havola yoki proksiga o‘xshamaydi. Uni birinchi harfidan oxirgisigacha qayta nusxalang.
 - Ilova bunday server bilan ishlamaydi. Uni bergan joydan boshqasini so‘rang.
+- Bu OpenVPN fayli. Matnni .ovpn kengaytmali fayl qilib saqlang va uni “Internet” sahifasida “.conf yoki .ovpn faylim bor” tugmasi orqali tanlang. U yerda ilova parol so‘raydi yoki nima noto‘g‘ri ekanini aytadi.
 - Bir vaqtda kalitlar juda ko‘p. Ularni bo‘lib-bo‘lib qo‘shing yoki keraksizlarini o‘chiring.
 - Obuna yuklanmadi. Avvalgi kalitlar saqlanib qoldi. Manzilni tekshiring yoki boshqa tarmoqdan urinib ko‘ring.
 - Obuna manzili https:// bilan boshlanishi kerak. Uni tekshirib, qayta kiriting.
@@ -242,6 +251,8 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Kerakli sayt serveringiz orqali ochilmayapti
 - Bu ilova qo‘llamaydigan serverlar: …
 - Kalitlar muddati tugagan, ular qo‘shilmaydi.
+- Qulflangan. … qulfini ochib, qayta urinib ko‘ring. Serverlaringiz o‘chirilmagan.
+- … omboridan kalit topilmadi. Zaxira nusxasidan tiklang yoki shifrlangan fayllarni alohida saqlang.
 
 <a id="proxy"></a>
 
@@ -267,6 +278,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - “Mening proksilarim”ni hozir o‘qib bo‘lmaydi. O‘sha sahifada parollar omborini ochib, qayta urinib ko‘ring.
 - Proksingizda o‘z shifrlashi yo‘q, shuning uchun u faqat birinchi bo‘la oladi. Aks holda birinchi server saytlarni ko‘rib qoladi.
 - Proksi ishlamayapti, shuning uchun hech narsa yoqilmadi.
+- Bu kompyuterda Chrome, Chromium yoki Edge topilmadi. Manzilni o‘z brauzeringizga nusxalang.
 
 <a id="telegram"></a>
 
@@ -326,6 +338,10 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Ulangan, lekin faqat tanlangan saytlar uchun
 - “Butun kompyuter”ni yoqing: shunda hech narsa ulanishni chetlab o‘tmaydi.
 - Brauzer hozir ulanishdan foydalanmayapti, shuning uchun saytlar manzilingizni ko‘radi. “Butun kompyuter” barcha dasturlarni himoyalaydi.
+- Himoya sozlamalari mahalliy tarmoqqa kirishga ruxsat bermaydi. Qoidalar o‘zgarmadi.
+- VPN qayta ulanishini kutib, yana urinib ko‘ring.
+- So‘rovni yuborib bo‘lmadi. Mahalliy tarmoqqa kirish ruxsatini va xavfsizlik devori qoidalarini tekshiring.
+- Natijani tasdiqlab bo‘lmadi. Bu panelni qayta ochib, yana tekshiring.
 - Faqat brauzer himoyalangan. Barcha dasturlar uchun ilovani ochib, “Butun kompyuter”ni yoqing.
 - Notanish tarmoq. VPN o‘zi yoqildi, ammo faqat brauzer uchun. Barcha dasturlar uchun ilovani oching.
 
@@ -359,12 +375,12 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Hozircha ikki karra himoya yo‘q: birga ishlaydigan ikkita server topilmadi. Qayta urinib ko‘ring yoki bitta serverni tanlang.
 - Hozircha ikki karra himoya yo‘q: birga ishlaydigan ikkita server topilmadi. Qayta urinib ko‘ring.
 - Tor bu yerda hozir ishlamayapti va uning o‘rniga boshqa hech narsa yoqilmadi.
-- Hozir hech bir server juftligi ishlamayapti, shuning uchun ulanish yopildi. Yangi juftlik topish uchun boshidan boshlash kerak: “Uzish”, keyin “Ulanish”ni bosing. Orada saytlar manzilingizni ko‘radi.
+- Hozir hech bir server juftligi ishlamayapti, shuning uchun ulanish yopildi. Yangi juftlik topish uchun “Uzish: saytlar manzilingizni ko‘radi”, keyin “Ulanish”ni bosing. Avval muhim sahifalarni yoping: orada saytlar manzilingizni ko‘radi.
 - Ikki karra himoya uchun ikkita server kerak. Begona odamlarning bepul serverlariga ruxsat bermagansiz, o‘zingizniki esa hali ikkita emas.
 - Hozircha yopiq himoya yo‘q: ishlaydigan UDP server va Cloudflare yo‘li topilmadi. Qayta urinib ko‘ring yoki bitta serverni tanlang.
 - Hozircha yopiq himoya yo‘q: ishlaydigan UDP server va Cloudflare yo‘li topilmadi. Qayta urinib ko‘ring.
 - Yopiq himoya uchun Cloudflare’dan oldin UDP qo‘llaydigan server kerak. Bepul serverlarga ruxsat bering yoki o‘zingiznikini qo‘shing.
-- Yopiq yo‘l uzildi, shuning uchun trafik to‘xtatildi. Qayta qidirish uchun “Uzish”, keyin “Ulanish”ni bosing. Orada saytlar manzilingizni ko‘radi.
+- Yopiq yo‘l uzildi, shuning uchun ulanish yopildi. Qayta qidirish uchun “Uzish: saytlar manzilingizni ko‘radi”, keyin “Ulanish”ni bosing. Avval muhim sahifalarni yoping: orada saytlar manzilingizni ko‘radi.
 
 <a id="clock"></a>
 
@@ -401,6 +417,16 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - VPN serveri o‘z vaqtida javob bermadi. VPN → “Qo‘shimcha parametrlar” → “Tahrirlash”ni ochib, manzilni tekshiring. IPsec uchun administratordan UDP 500 va 4500 portlarini tekshirishni so‘rang.
 - DNS server nomini topa olmadi. VPN → “Qo‘shimcha parametrlar” → “Tahrirlash”ni ochib, nomni tekshiring. To‘g‘ri bo‘lsa, “Tekshirish”ni bosib, DNS’ni ko‘rib chiqing.
 
+<a id="leave"></a>
+
+### Bu kompyuterdan hamma narsani olib tashlash
+
+[Ilovani olib tashlash](remove-the-app.uz.md)
+
+- Router tasdiqlamadi. Uy tarmog‘ingizda qayta urinib ko‘ring.
+- Sozlamalarni ilovaning boshqa nusxasi ushlab turibdi. Uni yopib, qayta urinib ko‘ring.
+- Ishlamadi. Qayta urinib ko‘ring.
+
 <a id="dns"></a>
 
 ### Himoyalangan DNS
@@ -409,7 +435,6 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 - Kompyuterning DNS sozlamalari o‘zgarmadi. Qayta urinib ko‘ring.
 - Himoyalangan DNS allaqachon yoqilgan yoki oldingi o‘zgartirish tugamagan.
-- Ro‘yxat yuklanmadi. Ulanib, qayta urinib ko‘ring.
 
 <a id="tor"></a>
 
@@ -450,8 +475,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Serverda VPN’ga kerakli portni boshqa dastur, ko‘pincha veb-server band qilgan. Xosting panelida toza Ubuntu yoki Debian’ni qayta o‘rnating (serverdagi hamma narsa o‘chadi) va qaytadan sozlang.
 - Server sozlandi, lekin bu yerdan javob bermayapti. Xosting paneli xavfsizlik devorida quyidagi portlarni oching, keyin “Ulanish” tugmasini bosing: ….
 - Avval 1-qadamda kalit yaratib, uni serverga qo‘shing. Usiz ilova serverga kira olmaydi.
-- Qulflangan. … qulfini ochib, qayta urinib ko‘ring. Serverlaringiz o‘chirilmagan.
-- … omboridan kalit topilmadi. Zaxira nusxasidan tiklang yoki shifrlangan fayllarni alohida saqlang.
+- Ilova bu serverni hali sozlamagan. Avval “Nima o‘zgarishini ko‘rish” tugmasini bosing.
 
 <a id="entry"></a>
 
@@ -523,6 +547,23 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Bu kompyuterdagi port band. Uni ishlatayotgan dasturni yopib, qayta urinib ko‘ring.
 - Oldingi taklifnoma endi ishlamaydi. Qayta nusxalab, yangisini yuboring.
 - Kamroq odamga rozilik bergansiz. Ko‘prog‘ini taklif qilish uchun ulashishni to‘xtatib, o‘zgarishlarni yana ko‘rib chiqing: hozir ulanganlar biroz uzilib qoladi.
+
+<a id="homeexit"></a>
+
+### Uyim orqali chiqish
+
+[Safarda uy internetidan foydalanish](home-exit.uz.md)
+
+- Bu tarmoq har bir ulanish uchun yangi port oladi, shuning uchun uy va qurilma bir-birini topa olmaydi. Boshqa tarmoqdan urinib ko‘ring. Bu yerda Tailscale yoki o‘z serveringiz ham ishlaydi.
+- Bu tarmoq UDP’ni o‘tkazmaydi, usiz tomonlar uchrasha olmaydi. Boshqa tarmoqni sinab ko‘ring.
+- Uchrashuv nuqtasi javob bermayapti. Keyinroq urinib ko‘ring yoki o‘zingiznikini kiriting.
+- Uchrashuv nuqtasi bu kalitni qabul qilmayapti. Kalitni tekshiring.
+- Uchrashuv nuqtasi manzilingizdan boshqa uylarni qabul qilmayapti. Provayder bir manzil ortida ko‘p uylarni tutganda shunday bo‘ladi. Keyinroq urinib ko‘ring yoki o‘zingiznikini kiriting.
+- Uchrashuv nuqtasida bu uyning nomi band, masalan uni ilovaning ikkinchi nusxasi olgan bo‘lishi mumkin. Yana bir bor yoqing: uy yangi nom oladi va har bir qurilmaga yangi kod kerak bo‘ladi.
+- Bu uchrashuv nuqtasi manziliga o‘xshamaydi. U mana shunday bo‘ladi: meet.example.org:8443.
+- Uy uchrashuv nuqtasida yo‘q. U yerdagi kompyuter o‘chgan, uyquda, internetsiz qolgan yoki chiqish o‘chirilgan. U yerda hammasi yoniq bo‘lsa, ikki daqiqadan keyin urinib ko‘ring: manzil o‘zgargach uyga biroz vaqt kerak. Yordam bermasa, yangi kod so‘rang.
+- Manzilingizni yashirishni tanlagansiz, lekin boshqa qurilmalar hali ham shu kompyuter orqali internetga chiqib, uni ko‘rsatmoqda
+- Manzilingizni yashirishni tanlagansiz. Mehmonlaringiz va ular ochadigan saytlar uni ko‘radi.
 
 <a id="devices"></a>
 
@@ -609,12 +650,8 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Saqlab bo‘lmadi. Bo‘sh joy va ilova papkasiga kirish huquqini tekshiring.
 - Papka ochilmadi. Yo‘lni nusxalab, faylni o‘zingiz toping.
 - Bu yerda fayl tanlash oynasi ochilmaydi. To‘liq yo‘lni maydonga yozing.
-- Bu kompyuterda Chrome, Chromium yoki Edge topilmadi. Manzilni o‘z brauzeringizga nusxalang.
-- Router tasdiqlamadi. Uy tarmog‘ingizda qayta urinib ko‘ring.
-- Sozlamalarni ilovaning boshqa nusxasi ushlab turibdi. Uni yopib, qayta urinib ko‘ring.
-- Ishlamadi. Qayta urinib ko‘ring.
 - Fayl hali tayyor emas.
-- Fayl hajmi 32 MB dan katta.
+- Fayl hajmi 20 MB dan katta.
 - Mahalliy ma’lumotlarga kirish yo‘q. Papka ruxsatlari va bo‘sh joyni tekshiring.
 - Shaxsiy ma’lumotlarni himoyalash uchun tanilmagan jurnal qatori yashirildi.
 
@@ -632,10 +669,6 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Hozirgi himoya sozlamalari bilan ma’lumot uzatib bo‘lmaydi.
 - Saytlar ochilmadi.
 - VPN holatiga qarab sababini aniqlab bo‘lmadi.
-- Himoya sozlamalari mahalliy tarmoqqa kirishga ruxsat bermaydi. Qoidalar o‘zgarmadi.
-- VPN qayta ulanishini kutib, yana urinib ko‘ring.
-- So‘rovni yuborib bo‘lmadi. Mahalliy tarmoqqa kirish ruxsatini va xavfsizlik devori qoidalarini tekshiring.
-- Natijani tasdiqlab bo‘lmadi. Bu panelni qayta ochib, yana tekshiring.
 
 <a id="fields"></a>
 
@@ -781,7 +814,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Hozircha xabar beradigan narsa yo‘q. Avval tekshiring.
 - Ulanib bo‘lmadi.
 - Ulanish uzildi.
-- VPN ulanmagan. Qayta urinib ko‘ring. Bo‘lmasa, telefonni qayta yoqing.
+- VPN ishga tushmadi. Qayta urinib ko‘ring. Yordam bermasa, telefonni qayta yoqing.
 - VPN ishga tushmadi.
 - Tekshiruv amalga oshmadi.
 - Tekshirib bo‘lmadi. Qayta urinib ko‘ring.
@@ -790,7 +823,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Hozir ulanmagan.
 - VPN yoqilgan, lekin hozir ma’lumot uzatmayapti.
 - Oxirgi ulanish tekshiruvida muammo topildi.
-- Dvigatel ishga tushmadi yoki javob bermadi.
+- Ulanish tizimi ishga tushmadi yoki javob bermadi.
 - Bu telefonda yaqinda nosozlik qayd etilgan.
 - VPN to‘xtadi
 - Mahalliy port ochilmadi. Qayta urinib ko‘ring.
@@ -809,7 +842,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 [Bitta tugma bilan bloklangan saytlarni ochish](connect.uz.md)
 
 - Aloqa zaiflashdi, qayta ulanmoqda…
-- Saytlar ochilishini tekshirmoqda…
+- Saytlar ochilishi tekshirilmoqda…
 - Hozir ulanmoqda.
 - Zaxira hozir tayyorlanmoqda.
 - Serverlar javob bermayapti, internet uzilgan
@@ -843,9 +876,9 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 [Mehmonxona, kafe yoki aeroport Wi-Fi tarmog‘i](hotel-wifi.uz.md)
 
 - Bu tarmoq avval o‘z sahifasida kirishingizni so‘raydi. Shundan keyin qidiruv o‘zi boshlanadi.
-- Bu Wi-Fi avval o‘z sahifasida tizimga kirishingizni so‘raydi.
+- Bu Wi-Fi avval o‘z sahifasida kirishingizni so‘raydi.
 - Bu Wi-Fi avval kirish sahifasini ochadi.
-- Hozir: tizimga kirishni kutayotgan Wi-Fi
+- Hozir: Wi-Fi kirishni kutmoqda
 - Android VPNni fonda ishga tushirishni blokladi. Yoqish uchun Ulanish tugmasini bosing.
 
 <a id="android-not-yet"></a>
@@ -858,7 +891,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Hozircha saytlar ochilmaydi.
 - Serverlar tayyor emas, ommaviy ro‘yxatlar esa o‘chiq.
 - Serverlar ro‘yxati hali yuklanmagan.
-- Ichki serverlar ro‘yxatini o‘qib bo‘lmadi.
+- Ichki manbalar ro‘yxatini o‘qib bo‘lmadi.
 - Serverlar ro‘yxati eskirgan (…).
 
 <a id="android-server"></a>
@@ -868,6 +901,8 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 [Mamlakatni tanlang](choose-country.uz.md)
 
 - Bu mamlakatdagi hech bir server hozir javob bermayapti.
+- No working server was found outside the countries you left out. Allow some of them again or add your own server.
+- The previous server does not answer any more. This connection stays.
 - Hech bir server hozir javob bermayapti.
 - Tanlangan xizmatlar ishlaydigan server topilmadi
 - Bu sayt sinab ko‘rilgan serverlarning hech birida ochilmadi. Uy manzilli o‘z proksingiz ko‘pincha yordam beradi.
@@ -876,8 +911,8 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Hech bir server javob bermayapti
 - Ulanish tasdiqlanmadi
 - Manzilingiz yashirilgani aniq emas
-- Tarmoq uzoq yuklashlarni uzib qo‘yadi, boshqa server yordam berishi mumkin
-- Bu serverda tarmoq katta yuklab olishlarni uzib qo‘yadi.
+- Tarmoq uzoq yuklab olishlarni uzib qo‘yadi, boshqa server yordam berishi mumkin
+- Bu serverda tarmoq uzoq yuklab olishlarni uzib qo‘yadi.
 - Hozircha internet yopiq, shunda saytlar manzilingizni ko‘rmaydi.
 - Bu sayt server manzilini qabul qilmaydi
 - Bu server saytni ochmaydi
@@ -907,7 +942,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Bu tarmoqda hozir faqat ruxsat berilgan saytlar ochiladi. Uy Wi-Fi’i kabi boshqa tarmoqni yoki bunday cheklovlarga mos serverni sinab ko‘ring.
 - Bu tarmoqda faqat ruxsat berilgan saytlar ochiladi.
 - Bu tarmoqda hozir faqat ruxsat berilgan saytlar ochiladi. Oddiy serverlar ishlamasligi mumkin.
-- Cheklangan tarmoqlar uchun zaxira hali yo‘q.
+- Yopiq tarmoqlar uchun zaxira hali yo‘q.
 - Zaxira hali yo‘q. Ikki karra himoyada u avtomatik yig‘ilmaydi.
 - Zaxirada … bor, lekin u bir haftadan eski.
 - Bu tarmoqda serverlar ro‘yxatini yuklab bo‘lmadi. Oddiy tarmoqda urinib ko‘ring.
@@ -958,12 +993,19 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 [O‘z serveringizni ulang](i-have-a-key.uz.md)
 
 - Bu server havolasiga o‘xshamaydi. Uni boshidan oxirigacha qayta nusxalang.
-- Ilova bunday server turini qo‘llamaydi. Havolani bergan kishidan boshqasini so‘rang.
+- Ilova bunday server turini qo‘llab-quvvatlamaydi. Havolani bergan kishidan boshqasini so‘rang.
 - Bir vaqtda serverlar juda ko‘p. Ularni bo‘lib qo‘shing yoki ayrimlarini o‘chiring.
 - Serverlar ro‘yxati yuklanmadi. Avvalgi serverlar joyida. Manzilni tekshiring yoki boshqa tarmoqdan urinib ko‘ring.
 - Serveringiz javob bermayapti.
 - Manzillarni solishtirib bo‘lmadi. Bu o‘z serveringiz. Agar server uyingizda bo‘lsa, saytlar manzilingizni ko‘radi. Ulanasizmi?
 - Saqlangan serverlarni o‘qib bo‘lmadi.
+- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
+- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
+- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
+- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
+- Enter both the name and the password.
+- This file wants to start programs on your device. The app never does that, so it did not take the file.
+- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
 - Saqlangan serverlarni o‘qib bo‘lmadi
 - Serveringiz javob bermayapti
 - Saqlangan ilova ma’lumotlarini o‘qib bo‘lmadi.
@@ -1029,7 +1071,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Android batareyani tejash uchun VPNni to‘xtatishi mumkin.
 - Batareyani tejash yoqilgan va VPNni to‘xtatishi mumkin.
 - Fon ma’lumotlari cheklovi VPNni to‘xtatishi mumkin.
-- Bildirishnomalar o‘chiq. VPN to‘xtasa, buni bilmay qolishingiz mumkin.
+- Ayrim bildirishnomalar o‘chiq. VPN holati o‘zgarganini o‘tkazib yuborishingiz mumkin.
 - Bu ilova VPN’dan tashqarida qola olmaydi: ….
 - Ilovalar tanlovi eskirgan. VPN tunnel pauzada. Ulanishni uzib, qayta tanlang.
 - Ilovalar, serverlar ro‘yxati va ruxsatni tekshiring. Trafik odatdagidek o‘tmoqda.
@@ -1095,7 +1137,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 [Televizor, pristavka yoki router](tv-console-router.uz.md)
 
-- Ulashish uchun faol server kerak. Serverni chetlab o‘tish rejimida ulashib bo‘lmaydi.
+- Ulashish uchun faol server kerak. Serversiz rejimda ulashib bo‘lmaydi.
 - Bu seansda hali hech bir qurilmaga ruxsat berilmadi.
 - Bu yerda havolani ochadigan ilova yo‘q. Kodni telefon bilan skanerlang yoki manzilni yozing.
 - Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
@@ -1131,7 +1173,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Kodlar uchun bu juda ko‘p. Kamroq server tanlang yoki fayl yuboring.
 - Saqlab bo‘lmadi. Telefonda bo‘sh joy borligini tekshiring.
 - Bu fayl boshqa dasturga tegishli. Oddiy havola so‘rang.
-- Nimani ulashishni tanlang: serverlarnimi yoki ilovanimi?
+- Nimani ulashishni tanlang: serverlar yoki ilovani.
 - The picture was not saved. Check the free space and try again.
 - Saqlab bo‘lmadi. Bo‘sh joyni tekshiring.
 - Bo‘sh joy juda kam (…).

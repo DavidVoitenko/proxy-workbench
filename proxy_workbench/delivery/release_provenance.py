@@ -63,12 +63,18 @@ ANDROID_MORE_MIN_VERSION = (4, 0, 0)
 # The Windows portable kit and both Linux AppImages joined after 3.3.3.
 PORTABLE_MIN_VERSION = (3, 3, 4)
 LINUX_ARCHES = ('x86_64', 'arm64')
+# Programs of its own for Windows on Arm. Before 4.8.0 such a computer ran the x64 ones.
+WINDOWS_ARM = 'windows-arm64'
+WINDOWS_ARM_MIN_VERSION = (4, 8, 0)
+# The same Linux program as a package for Debian, Ubuntu, Mint and Kali and one for Fedora and openSUSE.
+LINUX_PACKAGES_MIN_VERSION = (4, 8, 0)
 BASE_PLATFORMS = ('windows-x64', 'macos-arm64', 'macos-x86_64', 'linux')
-PLATFORMS = (*BASE_PLATFORMS, ANDROID_PLATFORM, *ANDROID_MORE)
+PLATFORMS = (*BASE_PLATFORMS, ANDROID_PLATFORM, *ANDROID_MORE, WINDOWS_ARM)
 # A future package may have any plain file name, never a path or an option.
 _NEW_ASSET = re.compile(r'[A-Za-z0-9_][A-Za-z0-9._-]{0,199}')
-# Since 4.6.0 a person attaches the package for routers after SHA256SUMS is finished, with a checksum of its own.
-_BY_HAND = re.compile(r'luci-app-proxy-workbench_([0-9.]{5,29})-r[0-9]{1,9}_all\.ipk(?:\.sha256)?')
+# Since 4.6.0 a person attaches the package for routers after SHA256SUMS is finished, with a checksum of its own. The one
+# for OpenWrt 25 has another ending and no word about the processor.
+_BY_HAND = re.compile(r'luci-app-proxy-workbench(?:_([0-9.]{5,29})-r[0-9]{1,9}_all\.ipk|-([0-9.]{5,29})-r[0-9]{1,9}\.apk)(?:\.sha256)?')
 
 
 def _numbers(tag):
@@ -98,6 +104,16 @@ def includes_portable(tag):
     return _stable_since(tag, PORTABLE_MIN_VERSION)
 
 
+def includes_windows_arm(tag):
+    """Stable releases with a setup and a ZIP for Windows on Arm."""
+    return _stable_since(tag, WINDOWS_ARM_MIN_VERSION)
+
+
+def includes_linux_packages(tag):
+    """Stable releases with a .deb and an .rpm for each processor."""
+    return _stable_since(tag, LINUX_PACKAGES_MIN_VERSION)
+
+
 def _newer_than_installed(tag):
     try:
         return _numbers(tag)[0] > _numbers('v' + PRODUCT_VERSION)[0]
@@ -111,13 +127,15 @@ def _by_hand(tag, name, uploader):
     The index does not name it, so it takes no part in the comparison. It is never selected, fetched or vouched for.
     """
     match = isinstance(name, str) and _BY_HAND.fullmatch(name)
-    return bool(match and 'v' + match[1] == tag
+    return bool(match and 'v' + (match[1] or match[2]) == tag
                 and not (isinstance(uploader, dict) and uploader.get('login') == 'github-actions[bot]'))
 
 
 def platforms_for_tag(tag):
-    if includes_more_android(tag):
+    if includes_windows_arm(tag):
         return PLATFORMS
+    if includes_more_android(tag):
+        return tuple(platform for platform in PLATFORMS if platform != WINDOWS_ARM)
     return (*BASE_PLATFORMS, ANDROID_PLATFORM) if includes_android(tag) else BASE_PLATFORMS
 
 
@@ -125,6 +143,12 @@ def appimage_name(version, arch):
     if arch not in LINUX_ARCHES:
         raise ValueError(f'unsupported AppImage architecture: {arch}')
     return f'proxy-workbench-{version}-linux-{arch}.AppImage'
+
+
+def linux_packages(version, arch):
+    """The names that these systems expect, made by packaging/linux_packages/build.py."""
+    debian, fedora = {'x86_64': ('amd64', 'x86_64'), 'arm64': ('arm64', 'aarch64')}[arch]
+    return f'proxy-workbench_{version}_{debian}.deb', f'proxy-workbench-{version}-1.{fedora}.rpm'
 
 
 def asset_names(tag, platforms=PLATFORMS):
@@ -138,11 +162,15 @@ def asset_names(tag, platforms=PLATFORMS):
         names.update((f'proxy-workbench-{tag}.tar.gz', f'proxy_workbench-{version}-py3-none-any.whl'))
         if includes_portable(tag):
             names.update(appimage_name(version, arch) for arch in LINUX_ARCHES)
+        if includes_linux_packages(tag):
+            names.update(name for arch in LINUX_ARCHES for name in linux_packages(version, arch))
     if 'windows-x64' in platforms:
         names.update(('proxy-workbench-gui.exe', 'proxy-workbench-cli.exe',
                       f'{windows}-portable.zip', f'{windows}-setup.exe', f'{windows}.manifest.json'))
         if includes_portable(tag):
             names.add(f'{windows}-portable-kit.zip')
+    if WINDOWS_ARM in platforms and includes_windows_arm(tag):
+        names.update(f'proxy-workbench-{version}-{WINDOWS_ARM}-{kind}' for kind in ('setup.exe', 'portable.zip'))
     if ANDROID_PLATFORM in platforms and includes_android(tag):
         names.add(f'workbench-vpn-{version}-android-arm64.apk')
     if includes_more_android(tag):

@@ -9,7 +9,7 @@
     <string name="autonet_wifi_hint">Үй деп белгіленбеген Wi-Fi желілерінде қосылады</string>
     <string name="autonet_mobile">Мобильді желіде қосу</string>
     <string name="autonet_mobile_hint">Мобильді интернетті пайдаланғанда өздігінен қосылады</string>
-    <string name="autonet_now_section">Ағымдағы желі</string>
+    <string name="autonet_now_section">Қазіргі желі</string>
     <string name="autonet_now_strange">Қазір: бейтаныс желі</string>
     <string name="autonet_now_home">Қазір: үй желісі</string>
     <string name="autonet_now_mobile">Қазір: мобильді желі</string>
@@ -19,7 +19,7 @@
     <string name="autonet_now_none">Қазір: Wi-Fi жоқ</string>
     <string name="autonet_mark_home">Бұл үй</string>
     <string name="autonet_forget_this">Бұл желіні ұмыту</string>
-    <string name="autonet_router_note">Желілер орналасқан жерге рұқсатсыз және Wi-Fi атауын пайдаланбай, маршрутизатор мекенжайлары арқылы танылады. Маршрутизаторының баптаулары бірдей дәмхана үй желісі болып көрінуі мүмкін. Ерекшеліксіз барлық желіде VPN керек болса, төмендегі әрдайым қосулы VPN-ді пайдаланыңыз. Маршрутизаторды ауыстырсаңыз, «Бұл үй» түймесін қайта басыңыз.</string>
+    <string name="autonet_router_note">Желілер орналасқан жерге рұқсатсыз және Wi-Fi атауын пайдаланбай, роутер мекенжайлары арқылы танылады. Роутерінің баптаулары бірдей дәмхана үй желісі болып көрінуі мүмкін. Ерекшеліксіз барлық желіде VPN керек болса, төмендегі әрдайым қосулы VPN-ді пайдаланыңыз. Роутерді ауыстырсаңыз, «Бұл үй» түймесін қайта басыңыз.</string>
     <string name="autonet_home_section">Үй желісінде</string>
     <string name="autonet_home_nothing">Ештеңе істемеу</string>
     <string name="autonet_home_turn_off">Өздігінен қосылса, өшіру</string>

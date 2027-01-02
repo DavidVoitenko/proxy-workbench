@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_first">Verbinden Sie sich zuerst. Danach zeigt ein Tipp die Geschwindigkeit, die Adresse, die Websites sehen, und ob etwas am VPN vorbeigeht.</string>
+    <string name="check_first">Verbinden Sie sich zuerst. Danach zeigt ein Tippen die Geschwindigkeit, wie Websites Ihre Adresse sehen und ob etwas am VPN vorbeigeht.</string>
     <string name="check_start">Prüfen</string>
     <string name="check_stop">Stopp</string>
     <string name="check_other">Anderer Server</string>
@@ -29,15 +29,15 @@
     <string name="check_speed_weak">Sehr langsam</string>
     <string name="check_speed_weak_more">Selbst Websites laden langsam.</string>
     <string name="check_speed_unknown_more">Die Testdateien ließen sich nicht öffnen. Prüfen Sie es später noch einmal.</string>
-    <string name="check_clean">Unauffällige Adresse</string>
-    <string name="check_clean_clean">Unauffällig</string>
-    <string name="check_clean_clean_more">Sie wirkt wie eine gewöhnliche Adresse. Websites sollten Sie ohne Rückfragen aufrufen können.</string>
+    <string name="check_clean">Saubere Adresse</string>
+    <string name="check_clean_clean">Sauber</string>
+    <string name="check_clean_clean_more">Sie wirkt wie eine gewöhnliche Adresse. Websites sollten Sie ohne Rückfragen zulassen.</string>
     <string name="check_clean_quiet">Keine Auffälligkeiten</string>
-    <string name="check_clean_quiet_more">Sie steht auf keiner schwarzen Liste und wird von niemandem als VPN-Adresse erkannt.</string>
+    <string name="check_clean_quiet_more">Sie steht auf keiner Sperrliste und wird von niemandem als VPN-Adresse erkannt.</string>
     <string name="check_clean_seen">Sieht nach VPN aus</string>
     <string name="check_clean_seen_more">ChatGPT und Shops verlangen möglicherweise einen Nachweis, dass Sie kein Roboter sind.</string>
     <string name="check_clean_listed_more">Manche Websites lassen Sie möglicherweise nicht rein.</string>
-    <string name="check_clean_unknown_more">Die Dienste haben nicht geantwortet oder sind uneinig. Prüfen Sie es später erneut.</string>
+    <string name="check_clean_unknown_more">Die Dienste haben nicht geantwortet oder liefern unterschiedliche Angaben. Prüfen Sie es später erneut.</string>
     <string name="check_clean_own">Das ist Ihre eigene Adresse</string>
     <string name="check_clean_own_more">Websites sehen Ihre eigene Adresse. Wählen Sie einen Server, um sie zu verbergen.</string>
     <string name="check_leaks">Datenlecks</string>
@@ -62,10 +62,10 @@
     <string name="check_place_center">Rechenzentrum</string>
     <string name="check_known">Als VPN oder Proxy bekannt</string>
     <string name="check_known_yes">ja</string>
-    <string name="check_known_some">ein Dienst von zwei sagt ja</string>
+    <string name="check_known_some">einer von zwei Diensten sagt ja</string>
     <string name="check_known_no">nein</string>
     <string name="check_tor">Tor-Netzwerk</string>
-    <string name="check_lists">Schwarze Listen</string>
+    <string name="check_lists">Sperrlisten</string>
     <string name="check_lists_of">%1$s von %2$s</string>
     <string name="check_yes">ja</string>
     <string name="check_no">nein</string>
@@ -77,7 +77,7 @@
     <string name="check_state_hidden">verborgen</string>
     <string name="check_state_closed">geschlossen, nichts geht nach außen</string>
     <string name="check_state_visible">sichtbar</string>
-    <string name="check_asked">Die App hat Cloudflare oder CacheFly zur Geschwindigkeit und proxycheck.io, IPQuery, das Tor Project sowie drei schwarze Listen zur Adresse des Servers befragt. Es wird nichts an uns gesendet.</string>
+    <string name="check_asked">Die App hat Cloudflare oder CacheFly zur Geschwindigkeit und proxycheck.io, IPQuery, das Tor Project sowie drei Sperrlisten zur Adresse des Servers befragt. Es wird nichts an uns gesendet.</string>
     <string name="check_title">Geschwindigkeit und Adresse</string>
     <string name="check_clean_listed">Auf einer Sperrliste</string>
 </resources>

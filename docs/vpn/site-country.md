@@ -11,16 +11,16 @@ order: 13.3
 
 [Русский](site-country.ru.md)
 
-You can pick a separate country for a site, for example `example.org`, while the rest of your traffic stays on the main connection. If the field is empty, everything works as before.
+You can pick a separate country for a site, for example `example.org`, while the rest of your traffic stays on the main connection. If the list is empty, everything works as before.
 
 If you also pin an exit for the same site, the country rule and the pin have to select the **same server**. Otherwise the site stays closed. Remove the pin or the country rule and retry.
 
 ## How to set a country for a site
 
-1. Open **Internet** and expand **Which sites go through the connection**.
+1. Open **Internet → All ways and settings → Choose which sites go through the connection** (or expand **Servers and settings → Which sites go through the connection**).
 2. Find **Open a site from a country**.
 3. Enter the site name (for example `example.org`), choose a country from the list, and press **Add**.
-4. The rule shows the country it uses, for example **Opens from Germany**.
+4. While disconnected, the rule shows **Selected country:** and the country name. While connected through a working server of that country, it shows **Opens from** and the country name.
 5. To clear the rule, press **Remove** beside the site. It returns to the usual connection immediately.
 
 ## Limits and checks
@@ -31,7 +31,7 @@ If you also pin an exit for the same site, the country rule and the pin have to 
 
 ## If no working server is found
 
-The site never opens directly and never switches silently to another country. Instead, the app blocks that site and shows a message: **No working server**. You can press **Find server**, add a key in that country, or press **Remove** to clear the rule.
+The site never opens directly and never switches silently to another country. Instead, the app blocks that site and shows a message: **No working server (country). The site is closed.** You can press **Find server**, add a key in that country, or press **Remove** to clear the rule. **Find server** cannot search if that country is listed under **Don’t connect through…** or if **Entire computer** or **Stay offline if the connection drops** is on. Turn that off, find the server and turn it on again.
 
 ## What takes priority
 
@@ -43,7 +43,7 @@ These settings win over per-site country rules. While any of them is active, the
 - A server fixed or chosen manually for the entire connection
 - Connection without a server
 - **Only these programs through the VPN**
-- Site mode rules: in **Only blocked sites**, an unlisted site is not sent through the VPN; in **Everything except**, a direct exception stays direct.
+- Site mode rules: in **Only sites from my list**, an unlisted site is not sent through the VPN; in **Everything except**, a direct exception stays direct.
 - Gateway mode.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

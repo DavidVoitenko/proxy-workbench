@@ -81,6 +81,19 @@ class ShieldWarpCacheTests(HeldUnblockCase):
         p1.unlink()
         self.assertEqual(made._warp_accounts(), ())
 
+    def test_a_closed_password_store_is_no_missing_account(self):
+        account, path = _warp_account(), warp.account_paths(self.folder)[0]
+        warp.save(account, path)
+        made = self._shield()
+        for code in ('vault_locked', 'vault_key_lost'):
+            with mock.patch.object(warp, 'load', side_effect=UnblockError(code)):
+                self.assertEqual(made._warp_accounts(), ())     # The state of the page goes on.
+                for ask in (warp.load_accounts, warp.pick_account):
+                    with self.assertRaises(UnblockError) as caught:     # Else a second registration would follow.
+                        ask(self.folder)
+                    self.assertEqual(caught.exception.code, code)
+        self.assertEqual(made._warp_accounts(), (account,))     # The file has not changed, only the store is open.
+
 
 class PrivateAndCoreTests(HeldUnblockCase):
 

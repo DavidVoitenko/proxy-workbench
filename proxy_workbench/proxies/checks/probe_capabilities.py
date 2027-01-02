@@ -311,7 +311,7 @@ def parse_media_manifest(body, *, max_segments=1) -> tuple[str, ...]:
     if text.startswith('{'):
         try:
             document = json.loads(text)
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, RecursionError):
             return ()
         items = document.get('segments') if isinstance(document, dict) else None
         if not isinstance(items, (list, tuple)):

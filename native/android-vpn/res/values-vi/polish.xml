@@ -3,9 +3,9 @@
 <resources>
     <string name="polish_checking">Đang kiểm tra</string>
     <string name="polish_opens_summary">%1$s/%2$s trang web mở được</string>
-    <string name="polish_was_place_vol">Tại %1$s: %2$s, %3$s</string>
+    <string name="polish_was_place_vol">Ở %1$s trong %2$s, %3$s</string>
     <string name="polish_was_place">Ở %1$s trong %2$s</string>
-    <string name="polish_was_vol">Kết nối trong %1$s, %2$s</string>
+    <string name="polish_was_vol">Đã kết nối trong %1$s, %2$s</string>
     <string name="polish_was">Đã kết nối trong %1$s</string>
     <string name="polish_under_min">chưa đến một phút</string>
     <string name="polish_min_one">%1$s phút</string>

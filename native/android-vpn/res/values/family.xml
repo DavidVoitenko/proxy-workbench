@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">Family and friends</string>
-    <string name="family_share">Share finds on home Wi-Fi</string>
+    <string name="family_share">Hand over free servers on home Wi-Fi</string>
     <string name="family_local">Only on your own Wi-Fi. Both devices must allow public servers. This transfer goes directly over Wi-Fi outside the VPN. No personal servers are sent.</string>
     <string name="family_how">Open access for 5 minutes to up to 8 public servers that passed a check in the last day. Give the one-use code only to your other device.</string>
     <string name="family_offer">Share once</string>

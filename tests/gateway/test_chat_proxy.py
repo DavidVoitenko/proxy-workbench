@@ -23,6 +23,7 @@ DOMAIN = 'relay.example.org'
 WA = ['whatsapp', '--host', HOST]
 SIGNAL = ['signal', '--host', HOST, '--domain', DOMAIN]
 ID = 'c' * 64
+DOCKER = wa._docker     # The fixture replaces it.
 
 
 class Docker:
@@ -100,6 +101,18 @@ class ChatProxy(unittest.TestCase):
         else:
             self.assertEqual(result, 0, body)
         return body if text else json.loads(body)
+
+    def test_a_slow_line_has_time_to_download_the_image(self):
+        seen = []
+
+        def run(command, **options):
+            seen.append((command[5:7], options['timeout']))
+            return SimpleNamespace(returncode=0, stdout=b'done')
+
+        with patch.object(wa.subprocess, 'run', run), patch.object(wa.Path, 'is_file', return_value=True):
+            DOCKER('image', 'pull', '--quiet', 'example')
+            DOCKER('container', 'inspect', 'example')
+        self.assertEqual(seen, [(['image', 'pull'], 1800), (['container', 'inspect'], 30)])
 
     def test_preview_offline_and_confirm_bound_to_service_host_and_arch(self):
         wa_plan = self.cli(WA)

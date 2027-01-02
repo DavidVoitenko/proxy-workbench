@@ -33,7 +33,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - L’app è stata riavviata e questa pagina appartiene all’avvio precedente. Ricaricala.
 - Annullato.
 - Una parte dell’app si è avviata troppo lentamente. Forse il computer è occupato. Aspetta un po’ e riprova.
-- Le impostazioni del computer non sono cambiate. Imposta l’indirizzo a mano o riprova.
+- Le impostazioni del computer non sono cambiate. Riprova: il sistema potrebbe chiederti la password.
 - Non disponibile in questa modalità dell’app. Riavviala come al solito su questo computer.
 - Impossibile leggere lo stato
 - L’app non risponde, quindi non si sa se la connessione funziona
@@ -50,9 +50,11 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Accesso negato. Controlla i permessi e l'indirizzo richiesto.
 - Impossibile caricare questo pacchetto linguistico.
 - Connessione non riuscita. L'app spiega il motivo.
+- La pausa è finita, ma la VPN non si è riattivata. Apri l’app.
 - Il servizio di verifica non ha risposto. Riprova.
 - È già in corso un’altra verifica. Riprova tra poco.
 - L’app non è riuscita a passare a un altro server. Riprova.
+- Impossibile caricare l'elenco. Connettiti e riprova.
 
 <a id="wait"></a>
 
@@ -68,6 +70,8 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Scaricamento di una parte dell’app…
 - Ricerca di un modo che funzioni…
 - Connessione persa. Nuovo tentativo…
+- In pausa
+- VPN in pausa
 - Connessione debole
 - Non devi fare nulla: l’app sta scegliendo un altro server
 - Ora nessun server risponde. L’app continua a provare
@@ -103,8 +107,9 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Wi-Fi in hotel, bar o aeroporto](hotel-wifi.it.md)
 
-- Prima devi accedere o pagare per usare questa rete. Apri un sito qualsiasi nel browser e fallo: la ricerca riprenderà da sola.
-- Questa rete richiede prima l’accesso o un pagamento, e internet è bloccato per nascondere il tuo indirizzo. Premi «Disconnetti», accedi e poi riconnettiti.
+- Prima accedi al Wi-Fi
+- Questa rete richiede prima l’accesso o un pagamento. Premi «Apri la pagina di accesso»: poi la ricerca riprenderà da sola.
+- Questa rete richiede prima l’accesso o un pagamento, e internet è bloccato per nascondere il tuo indirizzo. Premi «Apri la pagina di accesso»: si aprirà solo quella pagina, poi l’app continuerà da sola.
 - Rete sconosciuta. La VPN non si è attivata da sola
 - Rete sconosciuta. Apri l'app e attiva la VPN.
 - Rete sconosciuta, e la VPN non si è attivata da sola. Apri l'app.
@@ -129,6 +134,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Scegli un paese](choose-country.it.md)
 
+- Il server precedente non risponde o non va bene. La connessione resta com’era.
 - Nessun server ha risposto. Prova un altro paese o cambia rete.
 - Il server ora non funziona. Controllalo più tardi o usane un altro.
 - Il server non risponde. Forse questa rete lo blocca. Scegline un altro.
@@ -138,6 +144,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Il server falsificava i siti, quindi abbiamo chiuso la connessione. Scegli un altro server o premi «Disconnetti».
 - Con questo server i siti vedrebbero il tuo indirizzo: escluso. Prova un altro server o paese.
 - Impossibile verificare quale indirizzo vedono i siti, quindi non è stato connesso nulla. Riprova o consenti l'accesso in «Quali siti passano dalla connessione».
+- Nessuna risposta tramite questo server. Riprova o scegli un altro server.
 - Solo server nei paesi esclusi: togli un paese o usane uno tuo.
 - Ora non è stato trovato alcun proxy gratuito funzionante. Riprova più tardi o usa un altro modo: un invito, Tor o una tua chiave.
 - Restano solo server pubblici. Prima leggi il rischio e accettalo.
@@ -178,6 +185,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Lascia al massimo 8 siti nell’elenco.
 - Questo sito rifiuta tutti i server: …. La rete funziona, il blocco dipende dal sito stesso.
 - Da qui il sito si apre. Se il browser mostra un errore, ricarica la pagina o disattiva le estensioni.
+- Senza VPN questo sito si apre. Se nel browser non si carica, il problema è il server: scegline un altro.
 - La rete fornisce un indirizzo falso di questo sito. I modi qui sotto aiutano.
 - La rete blocca l’indirizzo di questo sito. Si può aprire tramite un server all’estero.
 - La rete riconosce questo sito dal nome e interrompe la connessione. I modi qui sotto aiutano.
@@ -218,6 +226,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 - Non sembra un link né un proxy. Copialo di nuovo, dalla prima all’ultima lettera.
 - L’app non supporta questo tipo di server. Chiedine un altro a chi te l’ha dato.
+- Questo è un file OpenVPN. Salva il testo in un file .ovpn e sceglilo nella pagina «Internet», pulsante «Ho un file .conf o .ovpn». Lì l’app ti chiederà la password o ti dirà cosa non va.
 - Troppe chiavi insieme. Aggiungile a gruppi o elimina quelle superflue.
 - L’abbonamento non si è caricato. Le chiavi precedenti sono conservate. Controlla l’indirizzo o prova da un’altra rete.
 - L’indirizzo dell’abbonamento deve iniziare con https://. Controllalo e incollalo di nuovo.
@@ -242,6 +251,8 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Un sito che ti serve non si apre tramite il tuo server
 - Server non supportati da questa app: …
 - Le chiavi sono scadute e non verranno aggiunte.
+- Portachiavi bloccato. Sblocca … e riprova. I tuoi server non sono stati eliminati.
+- Chiave non trovata in …. Ripristina un backup o metti da parte i file cifrati.
 
 <a id="proxy"></a>
 
@@ -267,6 +278,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Impossibile leggere «I miei proxy» ora. Sblocca lì l’archivio password e riprova.
 - Il tuo proxy non è cifrato, quindi può essere usato solo come primo server. Altrimenti il primo server vedrebbe i siti.
 - Il proxy non funziona, quindi non è stato attivato nulla.
+- Chrome, Chromium o Edge non sono installati su questo computer. Copia l'indirizzo nel tuo browser.
 
 <a id="telegram"></a>
 
@@ -326,6 +338,10 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Connesso, ma solo per i siti scelti
 - Attiva «Tutto il computer»: così nulla passerà al di fuori della connessione.
 - Il browser al momento non usa la connessione, quindi i siti vedono il tuo indirizzo. «Tutto il computer» protegge tutti i programmi.
+- Le impostazioni di protezione impediscono l’accesso locale. Nessuna modifica.
+- Aspetta che la VPN si riconnetta e prova di nuovo.
+- Impossibile inviare la richiesta. Controlla il permesso di accesso alla rete locale e le regole del firewall.
+- Impossibile confermare il risultato. Riapri questo pannello e ripeti la verifica.
 - È protetto solo il browser. Per tutti i programmi apri l'app e attiva «Tutto il computer».
 - Rete sconosciuta. La VPN si è attivata da sola, ma solo per il browser. Per tutti i programmi apri l'app.
 
@@ -359,12 +375,12 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Protezione doppia non disponibile: non abbiamo trovato due server che funzionino insieme. Riprova o usa un solo server.
 - Protezione doppia non disponibile: non abbiamo trovato due server che funzionino insieme. Riprova.
 - Tor al momento non funziona qui e non è stato attivato nient'altro.
-- Al momento non funziona nessuna coppia di server, quindi la connessione è chiusa. Per una nuova coppia devi riconnetterti: premi «Disconnetti», poi «Connetti». Nel frattempo i siti vedono il tuo indirizzo.
+- Al momento non funziona nessuna coppia di server, quindi la connessione è chiusa. Per cercare una nuova coppia, premi «Disconnetti: i siti vedranno il tuo indirizzo», poi «Connetti». Chiudi prima le pagine private: nel frattempo i siti vedono il tuo indirizzo.
 - Per la protezione doppia servono due server. Non hai consentito l’uso di server gratuiti di altre persone e non hai ancora due server tuoi.
 - Protezione sigillata non disponibile: non abbiamo trovato un server UDP funzionante con un percorso verso Cloudflare. Riprova oppure scegli un server.
 - Protezione sigillata non disponibile: non abbiamo trovato un server UDP funzionante con un percorso verso Cloudflare. Riprova.
 - La protezione sigillata richiede un server con UDP prima di Cloudflare. Consenti i server gratuiti oppure aggiungi il tuo.
-- Il percorso sigillato si è interrotto e il traffico è bloccato. Per cercare di nuovo, premi «Disconnetti» e poi «Connetti». Nel frattempo i siti vedono il tuo indirizzo.
+- Il percorso sigillato si è interrotto, quindi la connessione è chiusa. Per cercare di nuovo, premi «Disconnetti: i siti vedranno il tuo indirizzo», poi «Connetti». Chiudi prima le pagine private: nel frattempo i siti vedono il tuo indirizzo.
 
 <a id="clock"></a>
 
@@ -401,6 +417,16 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Il server VPN non ha risposto in tempo. Apri VPN → Opzioni avanzate → Modifica e controlla l’indirizzo. Per IPsec chiedi all’amministratore di verificare le porte UDP 500 e 4500.
 - Il DNS non ha trovato il nome del server. Apri VPN → Opzioni avanzate → Modifica e controlla il nome. Se è corretto, premi Esamina e controlla il DNS.
 
+<a id="leave"></a>
+
+### Rimuovi tutto da questo computer
+
+[Rimuovi l’app](remove-the-app.it.md)
+
+- Il router non ha confermato. Riprova dalla rete domestica.
+- Un'altra copia dell'app sta usando le impostazioni. Chiudila e riprova.
+- Non ha funzionato. Riprova.
+
 <a id="dns"></a>
 
 ### DNS protetto
@@ -409,7 +435,6 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 - Le impostazioni DNS del computer non sono cambiate. Riprova.
 - Il DNS cifrato è già attivo o la modifica precedente non è finita.
-- Impossibile caricare l'elenco. Connettiti e riprova.
 
 <a id="tor"></a>
 
@@ -450,8 +475,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Un altro programma sul server, spesso un server web, occupa già una porta necessaria alla VPN. Reinstalla Ubuntu o Debian senza modifiche dal pannello di hosting (il server verrà cancellato), poi configurala di nuovo.
 - Il server è configurato, ma da qui non risponde. Apri queste porte nel firewall del pannello di hosting, poi premi «Connetti»: ….
 - Prima crea una chiave al passaggio 1 e aggiungila al server. Senza, l’app non può accedere.
-- Portachiavi bloccato. Sblocca … e riprova. I tuoi server non sono stati eliminati.
-- Chiave non trovata in …. Ripristina un backup o metti da parte i file cifrati.
+- L’app non ha ancora configurato questo server. Premi prima «Guarda cosa cambierà».
 
 <a id="entry"></a>
 
@@ -523,6 +547,23 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - La porta su questo computer è occupata. Chiudi il programma che la usa e riprova.
 - L’invito precedente non funziona più. Copialo di nuovo e invia quello nuovo.
 - Hai accettato meno persone. Per invitarne altre, smetti di condividere e rivedi le modifiche: chi è connesso ora perderà la connessione per un po’.
+
+<a id="homeexit"></a>
+
+### Naviga da casa mia
+
+[Usare la connessione di casa in viaggio](home-exit.it.md)
+
+- Questa rete usa una porta nuova per ogni connessione, quindi la casa e il dispositivo non si trovano. Prova da un’altra rete. Qui funzionano anche Tailscale o un tuo server.
+- Questa rete non lascia passare UDP e senza di esso non ci si può collegare. Prova un’altra rete.
+- Il punto d’incontro non risponde. Riprova più tardi o inseriscine uno tuo.
+- Il punto d’incontro non accetta questa chiave. Controllala.
+- Il punto d’incontro non accetta altre case dal tuo indirizzo. Succede quando il provider ne mette molte dietro uno solo. Riprova più tardi o inseriscine uno tuo.
+- Il nome di questa casa è già usato al punto d’incontro, per esempio da una seconda copia dell’app. Attiva di nuovo: la casa avrà un nuovo nome e ogni dispositivo avrà bisogno di un nuovo codice.
+- Non sembra l’indirizzo di un punto d’incontro. Dovrebbe avere la forma meet.example.org:8443.
+- La casa non è al punto d’incontro. Il computer lì è spento, in sospensione o senza internet, oppure l’uscita è disattivata. Se lì è tutto acceso, riprova tra un paio di minuti: dopo un cambio di indirizzo serve un attimo. Se non basta, chiedi un nuovo codice.
+- Hai scelto di nascondere l’indirizzo, ma altri vanno online da questo computer e lo mostrano
+- Hai scelto di nascondere il tuo indirizzo. I tuoi ospiti e i siti che aprono lo vedranno.
 
 <a id="devices"></a>
 
@@ -609,12 +650,8 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Impossibile salvare. Controlla lo spazio libero e l’accesso alla cartella dell’app.
 - La cartella non si è aperta. Copia il percorso e cerca il file da solo.
 - Qui non si può aprire la finestra dei file. Scrivi il percorso completo nel campo.
-- Chrome, Chromium o Edge non sono installati su questo computer. Copia l'indirizzo nel tuo browser.
-- Il router non ha confermato. Riprova dalla rete domestica.
-- Un'altra copia dell'app sta usando le impostazioni. Chiudila e riprova.
-- Non ha funzionato. Riprova.
 - Il file non è ancora pronto.
-- Il file supera i 32 MB.
+- Il file supera i 20 MB.
 - Impossibile accedere ai dati locali. Controlla i permessi della cartella e lo spazio libero.
 - Una voce di registro non riconosciuta è stata nascosta per proteggere i dati privati.
 
@@ -632,10 +669,6 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - La tua protezione attuale impedisce questo trasferimento.
 - I siti non si sono aperti.
 - Lo stato della VPN non indica la causa.
-- Le impostazioni di protezione impediscono l’accesso locale. Nessuna modifica.
-- Aspetta che la VPN si riconnetta e prova di nuovo.
-- Impossibile inviare la richiesta. Controlla il permesso di accesso alla rete locale e le regole del firewall.
-- Impossibile confermare il risultato. Riapri questo pannello e ripeti la verifica.
 
 <a id="fields"></a>
 
@@ -749,7 +782,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - **Il browser ha perso il contatto con l’app desktop.**<br>Apri l’app desktop in esecuzione. Controlla lo stato del processo prima di ripetere un’azione.
 - **L’applicazione locale ha restituito una risposta illeggibile.**<br>Apri l’app desktop in esecuzione. Controlla lo stato del processo prima di ripetere un’azione.
 - **Un’impostazione del profilo di controllo non è valida.**<br>Correggi questa impostazione prima di rivedere il piano.
-- **Impossibile completare l’operazione.**<br>Controlla le impostazioni selezionate. Se il problema persiste, apri la Guida e prepara una segnalazione senza dati privati.
+- **Impossibile completare l’operazione.**<br>Controlla le impostazioni selezionate. Se il problema persiste, apri «Come funziona» e prepara una segnalazione senza dati privati.
 - **Il servizio ha rifiutato temporaneamente la richiesta.**<br>Attendi fino alle … prima di riprovare.
 
 <a id="start"></a>
@@ -812,7 +845,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Verifica che i siti si aprano…
 - Connessione in corso.
 - La riserva è in preparazione.
-- Nessun server risponde, Internet è bloccato
+- Nessun server risponde, internet è bloccato
 - Verifica del DNS attraverso il tunnel.
 
 <a id="android-offline"></a>
@@ -824,13 +857,13 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Nessuna rete. Attiva il Wi-Fi o i dati mobili.
 - La rete c’è, ma internet non risponde.
 - Non c’è rete, oppure è cambiata durante la verifica. Riprova.
-- Internet non c’è. Controlla il Wi-Fi, i dati mobili o il credito e riprova.
+- Nessuna connessione internet. Controlla il Wi-Fi, i dati mobili o il credito e riprova.
 - Nessuna rete
 - Internet non risponde
 - Al momento non è connessa nessuna rete.
-- La rete è connessa, ma Internet non risponde.
+- La rete è connessa, ma internet non risponde.
 - Internet non è ancora stato confermato su questa rete.
-- Su questa rete non c’è Internet.
+- Su questa rete non c’è internet.
 - Ora: nessuna rete Wi-Fi
 - Nessun indirizzo Wi-Fi o hotspot locale trovato.
 - Nessuna connessione
@@ -867,7 +900,9 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Scegli un paese](choose-country.it.md)
 
-- Nessun server di questo Paese risponde ora.
+- Nessun server di questo paese risponde ora.
+- No working server was found outside the countries you left out. Allow some of them again or add your own server.
+- The previous server does not answer any more. This connection stays.
 - Nessun server risponde ora.
 - Nessun server trovato funziona con i servizi che hai scelto
 - Questo sito non si è aperto con nessuno dei server provati. Spesso aiuta un tuo proxy con un indirizzo di casa.
@@ -878,7 +913,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Non sappiamo se il tuo indirizzo è nascosto
 - La rete interrompe i download lunghi, un altro server può aiutare
 - La rete interrompe i download lunghi su questo server.
-- Per ora Internet resta chiuso, così i siti non vedono il tuo indirizzo.
+- Per ora internet resta bloccato, così i siti non vedono il tuo indirizzo.
 - Il sito non accetta l’indirizzo di questo server
 - Questo server non apre il sito
 - Qui chiamate e giochi potrebbero non funzionare
@@ -908,12 +943,12 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - In questa rete ora si aprono solo i siti consentiti. Prova un’altra rete, come il Wi-Fi di casa, o un server adatto a queste restrizioni.
 - Su questa rete si aprono solo i siti autorizzati.
 - In questa rete ora si aprono solo i siti autorizzati. I server normali potrebbero non funzionare.
-- Non c’è ancora una riserva per le reti con restrizioni.
+- Non c’è ancora una riserva per le reti chiuse.
 - La riserva non è ancora pronta. Con la protezione doppia non viene raccolta automaticamente.
 - La riserva contiene …, ma non viene aggiornata da più di una settimana.
 - Impossibile caricare gli elenchi di server su questa rete. Prova con una rete normale.
 - Nessuna riserva
-- Qui non ci sono righe di ponti.
+- Qui non ci sono righe di bridge.
 
 <a id="android-site"></a>
 
@@ -936,7 +971,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - La connessione è già attiva. Ricarica la pagina del sito.
 - Il sito porta a …, quindi il risultato riguarda quell’indirizzo.
 - La causa non è chiara
-- La rete non c’entra. Di solito aiuta un altro Paese.
+- La rete non c’entra. Di solito aiuta un altro paese.
 - Al sito non piace l’indirizzo da cui ti colleghi. Prova un altro indirizzo.
 - Senza server non ha funzionato
 - Internet funziona, ma i siti bloccati non si sono aperti. Serve un server.
@@ -965,6 +1000,13 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Il tuo server non risponde.
 - Non è stato possibile confrontare gli indirizzi. Questo è il tuo server. Se si trova a casa tua, i siti vedranno il tuo indirizzo. Connetti?
 - I server salvati non sono leggibili.
+- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
+- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
+- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
+- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
+- Enter both the name and the password.
+- This file wants to start programs on your device. The app never does that, so it did not take the file.
+- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
 - I server salvati non sono leggibili
 - Il tuo server non risponde
 - Non è possibile leggere i dati salvati dell’app.
@@ -977,7 +1019,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Scrivi da 1 a 8 nomi diversi di app installate separati da virgole. Questa VPN e le app con UID condiviso non si possono scegliere
 - Questi server sono scaduti e non verranno aggiunti.
 - È l’indirizzo di una pagina normale, non di un server.
-- Non riconosciute o non supportate: ….
+- Non riconosciuti o non supportati: ….
 - Un elenco può contenere fino a … server. Non aggiunti: ….
 
 <a id="android-proxy"></a>
@@ -1007,14 +1049,14 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Come disattivare o rimuovere qualsiasi VPN](turn-off-vpn.it.md)
 
-- Una VPN attiva lo impedisce. Spegnila e riprova.
+- Una VPN attiva lo impedisce. Disattivala e riprova.
 - Android permette una sola VPN alla volta. Se l’ha attivata il tuo datore di lavoro, può disattivarla solo lui.
 - È attiva un’altra VPN e blocca questa app.
 - Il traffico passa da un’altra app VPN.
 - Un’altra VPN nasconde il tipo di questa rete.
 - Android rifiuta la VPN, spesso perché un’altra VPN è impostata come sempre attiva.
 - Disattiva l’altra VPN per controllare qui il permesso.
-- Android ha spento questa VPN. Forse è stata attivata un’altra VPN.
+- Android ha disattivato questa VPN. Forse è stata attivata un’altra VPN.
 - È attiva un’altra VPN, quindi il risultato riguarda il suo percorso.
 - Ora: un’altra VPN è attiva
 
@@ -1030,7 +1072,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Android potrebbe fermare la VPN per risparmiare batteria.
 - Il risparmio batteria è attivo e potrebbe sospendere la VPN.
 - I limiti ai dati in background potrebbero fermare la VPN.
-- Le notifiche sono disattivate e potresti non accorgerti se la VPN si ferma.
+- Alcune notifiche sono disattivate. Potresti non accorgerti se lo stato della VPN cambia.
 - Questa app non può restare fuori dalla VPN: ….
 - La scelta delle app non è aggiornata. Il tunnel è in pausa. Disconnettiti e scegli di nuovo.
 - Controlla le app, il gruppo e il permesso. Il traffico va come al solito.
@@ -1088,7 +1130,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 [Configura un tuo server](own-server.it.md)
 
 - In pausa mentre condividi la VPN con la TV, per non interromperne la connessione.
-- Non cambia il server che hai scelto tu.
+- Non cambia un tuo server scelto manualmente.
 
 <a id="android-devices"></a>
 
@@ -1096,7 +1138,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [TV, console o router](tv-console-router.it.md)
 
-- Per condividerla serve un server attivo. La modalità senza server non è disponibile.
+- Per condividerla serve un server attivo. Nella modalità senza server la condivisione non è disponibile.
 - Nessun dispositivo autorizzato in questa sessione.
 - Nessuna app qui può aprire questo link. Inquadra il codice con il telefono o scrivi l’indirizzo.
 - Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
@@ -1126,8 +1168,8 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Passa l’app senza internet](without-internet.it.md)
 
-- Il file è danneggiato o è stato modificato lungo la strada. Fattelo dare di nuovo.
-- La password non va bene. Controllala e riprova.
+- Il file è danneggiato o è stato modificato durante il trasferimento. Chiedilo di nuovo.
+- La password non è corretta. Controllala e riprova.
 - È stato fatto con una versione più recente. Aggiorna l’app.
 - È troppo per dei codici. Scegli meno server o invia un file.
 - Non è stato possibile salvare. Controlla che il telefono abbia spazio libero.

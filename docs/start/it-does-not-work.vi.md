@@ -55,7 +55,7 @@ Nhấn nút để dừng, rồi nhấn lại.<br>[Mở trang web bị chặn ch�
 **Mạng nào?**
 
 - **Ở nhà hoặc dùng internet di động**<br>Bật điểm phát sóng trên điện thoại, chọn mạng đó trong danh sách Wi‑Fi trên máy tính rồi thử lại.<br>[Mở trang web bị chặn chỉ với một nút](connect.vi.md)
-- **Ở khách sạn, quán cà phê hoặc sân bay**<br>Mạng này yêu cầu đăng nhập hoặc thanh toán trước. Hãy mở trang web bất kỳ trong trình duyệt để thực hiện: tìm kiếm sẽ tự tiếp tục.<br>[Wi-Fi khách sạn, quán cà phê hoặc sân bay](hotel-wifi.vi.md)
+- **Ở khách sạn, quán cà phê hoặc sân bay**<br>Mạng này yêu cầu đăng nhập hoặc thanh toán trước. Nhấn “Mở trang đăng nhập”: sau đó quá trình tìm kiếm sẽ tự tiếp tục.<br>[Wi-Fi khách sạn, quán cà phê hoặc sân bay](hotel-wifi.vi.md)
 - **Ở nơi làm việc hoặc trường học**<br>Trên máy tính của cơ quan hoặc trường học, hãy hỏi quản trị viên. Trên thiết bị của bạn, hãy chuyển sang internet di động.<br>[Trang web bị chặn trên mạng trường học hoặc đại học](school-or-university-block.vi.md)
 - **Ở đây chỉ mở được vài trang web**<br>Hiện mạng này chỉ mở các trang trong danh sách cho phép. Hãy thử mạng khác, chẳng hạn Wi-Fi ở nhà, hoặc khóa dành cho giới hạn này.<br>[Chỉ mở được các trang web được duyệt](allowed-sites-only.vi.md)
 
@@ -69,7 +69,7 @@ Nhấn nút để dừng, rồi nhấn lại.<br>[Mở trang web bị chặn ch�
 **Mạng nào?**
 
 - **Ở nhà hoặc dùng internet di động**<br>Không có internet. Hãy kiểm tra Wi-Fi hoặc cáp mạng rồi thử lại.<br>[Đã kết nối nhưng không mở được gì](connected-but-nothing-opens.vi.md)
-- **Ở khách sạn, quán cà phê hoặc sân bay**<br>Mạng này yêu cầu đăng nhập hoặc thanh toán trước, nhưng Internet đang bị khóa để ẩn địa chỉ của bạn. Nhấn “Ngắt kết nối”, đăng nhập rồi kết nối lại.<br>[Wi-Fi khách sạn, quán cà phê hoặc sân bay](hotel-wifi.vi.md)
+- **Ở khách sạn, quán cà phê hoặc sân bay**<br>Mạng này yêu cầu đăng nhập hoặc thanh toán trước, còn Internet đang bị khóa để ẩn địa chỉ của bạn. Nhấn “Mở trang đăng nhập”: chỉ trang đó mở ra, rồi ứng dụng sẽ tự tiếp tục.<br>[Wi-Fi khách sạn, quán cà phê hoặc sân bay](hotel-wifi.vi.md)
 - **Ở nơi làm việc hoặc trường học**<br>Trên máy tính của cơ quan hoặc trường học, hãy hỏi quản trị viên. Trên thiết bị của bạn, hãy chuyển sang internet di động.<br>[Trang web bị chặn trên mạng trường học hoặc đại học](school-or-university-block.vi.md)
 
 </details>
@@ -106,7 +106,7 @@ Kết nối đã bật. Hãy tải lại trang web.<br>[Trang web hoặc ứng d
 <details markdown="1">
 <summary>Đã kết nối nhưng không mở được gì</summary>
 
-Máy chủ hiện không hoạt động. Hãy kiểm tra lại sau hoặc chọn máy chủ khác.<br>[Đã kết nối nhưng không mở được gì](connected-but-nothing-opens.vi.md)
+Hãy chọn máy chủ khác. Nếu vẫn không mở được gì, nhấn “Ngắt kết nối” rồi kiểm tra lại mạng internet, ngày và giờ, cũng như xem có VPN khác đang bật không.<br>[Đã kết nối nhưng không mở được gì](connected-but-nothing-opens.vi.md)
 
 </details>
 
@@ -160,7 +160,7 @@ Xem [cách mở ứng dụng an toàn](../program/download-warnings.md#if-your-s
 - **Ở nhà hoặc dùng internet di động**<br>Chọn mạng khác<br>[Mở trang web bị chặn trên điện thoại Android](phone-android.vi.md)
 - **Ở khách sạn, quán cà phê hoặc sân bay**<br>Mạng này yêu cầu bạn đăng nhập trên trang riêng trước. Sau đó, ứng dụng sẽ tự bắt đầu tìm.<br>[Wi-Fi khách sạn, quán cà phê hoặc sân bay](hotel-wifi.vi.md)
 - **Ở nơi làm việc hoặc trường học**<br>Trên máy tính của cơ quan hoặc trường học, hãy hỏi quản trị viên. Trên thiết bị của bạn, hãy chuyển sang internet di động.<br>[Trang web bị chặn trên mạng trường học hoặc đại học](school-or-university-block.vi.md)
-- **Ở đây chỉ mở được vài trang web**<br>Hiện mạng này chỉ mở các trang được phép.<br>[Chỉ mở được các trang web được duyệt](allowed-sites-only.vi.md)
+- **Ở đây chỉ mở được vài trang web**<br>Hiện mạng này chỉ mở các trang được phép. Nếu dùng dữ liệu di động, đôi khi bật rồi tắt chế độ máy bay một lần sẽ giúp ích.<br>[Chỉ mở được các trang web được duyệt](allowed-sites-only.vi.md)
 
 </details>
 
@@ -169,7 +169,7 @@ Xem [cách mở ứng dụng an toàn](../program/download-warnings.md#if-your-s
 <details markdown="1">
 <summary>Mạng đã kết nối nhưng Internet không phản hồi.</summary>
 
-Không có internet. Hãy kiểm tra Wi-Fi, dữ liệu di động hoặc số dư rồi thử lại.<br>[Đã kết nối nhưng không mở được gì](connected-but-nothing-opens.vi.md)
+Không có Internet. Hãy kiểm tra Wi-Fi, dữ liệu di động hoặc số dư rồi thử lại.<br>[Đã kết nối nhưng không mở được gì](connected-but-nothing-opens.vi.md)
 
 </details>
 

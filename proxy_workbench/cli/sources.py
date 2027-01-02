@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 from pathlib import Path
 
 
@@ -94,6 +95,9 @@ def _source_command(workbench, args, action):
         values = list(args.text) + list(args.items[1:])
         redacted = [sourcedesk.redact_url(value) for value in values if value]
         leaks = sourcedesk.find_secret_leaks(redacted, values) if redacted else []
+        if not getattr(args, 'include_secret', False):
+            # The answer of this command is made to be passed on.
+            leaks = [(place, '***') for place, _ in leaks]
         return emit(args, {'redacted': redacted, 'leaks': list(leaks)},
                     '\n'.join(redacted) or tr('Нечего редактировать.', 'nothing to redact'))
 
@@ -288,7 +292,8 @@ def _source_command(workbench, args, action):
         record = source_catalog.source_by_id(catalog, source_id, selection.get('custom_sources'))
         if record is None:
             return emit(args, {'source_id': source_id, 'known': False, 'recovered': False, 'cleared': 0,
-                               'reason': 'источник не в каталоге или недоступен для сбора'},
+                               'reason': tr('источник не в каталоге или недоступен для сбора',
+                                            'the source is not in the catalog or cannot be collected')},
                         tr(f'Восстанавливать нечего: {source_id}', f'nothing to recover: {source_id}'))
         keys = {source_id, *(source_key(spec) for spec in record.get('legacy_specs', []))}
         if record.get('url'):
@@ -316,7 +321,8 @@ def _source_command(workbench, args, action):
         rows = [{'source_id': key, **_as_json(value)} for key, value in sorted(snapshot.items())]
         return emit(args, {'sources': rows, 'count': len(rows)},
                     '\n'.join(f"{item['source_id']}: {_as_json(item.get('http_state'))} "
-                              f"принято {item.get('accepted', 0)}" for item in rows)
+                              + tr(f"принято {item.get('accepted', 0)}", f"accepted {item.get('accepted', 0)}")
+                              for item in rows)
                     or tr('Источники ещё не собирались.', 'no sources collected yet'))
 
     if action == 'exclude-scope':
@@ -364,6 +370,13 @@ def _source_command(workbench, args, action):
                             f'unknown source action: {action}'), 'E_VALIDATION_FIELD')
 
 
+def _number(value, kind):
+    number = float(value) if kind == 'number' else int(value)
+    if not math.isfinite(number):
+        raise ValueError(value)
+    return number
+
+
 def _source_comparison_args(args):
     """The comparison knobs, validated once, in the shape every surface uses."""
     from proxy_workbench.proxies.checks.engine import WorkbenchError, tr
@@ -376,7 +389,7 @@ def _source_comparison_args(args):
             continue
         try:
             field = {'since': 'start', 'until': 'end'}.get(name, name)
-            cohort_spec[field] = float(value) if kind == 'number' else int(value)
+            cohort_spec[field] = _number(value, kind)
         except (TypeError, ValueError):
             raise WorkbenchError(tr(f'Неверное значение {name}: {value!r}',
                                     f'invalid {name}: {value!r}'), 'E_VALIDATION_FIELD') from None
@@ -386,7 +399,7 @@ def _source_comparison_args(args):
         if value in (None, ''):
             continue
         try:
-            criterion[name] = float(value) if kind == 'number' else int(value)
+            criterion[name] = _number(value, kind)
         except (TypeError, ValueError):
             raise WorkbenchError(tr(f'Неверное значение {name}: {value!r}',
                                     f'invalid {name}: {value!r}'), 'E_VALIDATION_FIELD') from None
@@ -410,7 +423,7 @@ def _source_comparison_windows(args):
                    f'window {text!r} must be a start:end pair (unix seconds).'),
                 'E_VALIDATION_FIELD')
         try:
-            spans.append((float(low), float(high)))
+            spans.append((_number(low, 'number'), _number(high, 'number')))
         except ValueError:
             raise WorkbenchError(tr(f'Окно {text!r}: границы должны быть числами.',
                                     f'window {text!r}: both bounds must be numbers.'),
@@ -440,6 +453,9 @@ def _cmd_source_compare(workbench, args):
     profile_id = _source_flag(args, 'profile_id', default='') or ''
     collection_id = _source_flag(args, 'collection', 'collection_id', default='') or ''
 
+    if collection_id:
+        collection_id = _cli_collection_id(workbench.conn, collection_id)
+
     if _source_flag(args, 'suppliers'):
         pair = _source_ids_argument(args)
         if len(pair) != 2:
@@ -460,10 +476,11 @@ def _cmd_source_compare(workbench, args):
                 tr('Укажите источники: source compare --cohorts ... ИД1 ИД2',
                    'name the sources: source compare --cohorts ... ID1 ID2'),
                 'E_VALIDATION_FIELD')
+        same = {name: value for name, value in cohort_spec.items() if name not in ('start', 'end')}
         cohorts = tuple(
             workbench.source_cohort(sources, profile_id=profile_id,
                                     collection_id=collection_id,
-                                    label=f'window-{index + 1}', start=low, end=high)
+                                    label=f'window-{index + 1}', start=low, end=high, **same)
             for index, (low, high) in enumerate(_source_comparison_windows(args)))
         body = workbench.source_cohort_comparison(sources, cohorts, **criterion)
         return emit(args, body, _cohorts_text(body))
@@ -473,8 +490,6 @@ def _cmd_source_compare(workbench, args):
         raise WorkbenchError(
             tr('Укажите источники: source compare ИД1 ИД2',
                'name the sources: source compare ID1 ID2'), 'E_VALIDATION_FIELD')
-    if collection_id:
-        collection_id = _cli_collection_id(workbench.conn, collection_id)
     cohort = workbench.source_cohort(sources, profile_id=profile_id, collection_id=collection_id,
                                      label='window-1', **cohort_spec)
     windows = max(0, int(getattr(args, 'survival_windows', 0) or 0))
@@ -514,80 +529,94 @@ def _percent(value):
 
 def _comparison_text(body):
     """One screen a person reads: the rate, then everything that qualifies it."""
+    from proxy_workbench.base.i18n import tr
+
     cohort = body.get('cohort') or {}
-    lines = [f'Окно {cohort.get("start", 0):.0f}..{cohort.get("end", 0):.0f}, '
-             f'профиль {cohort.get("profile_id") or "—"}/r{cohort.get("profile_revision", 1)}, '
-             f'порог {_percent(cohort.get("min_success"))}']
+    span = (f'{cohort.get("start", 0):.0f}..{cohort.get("end", 0):.0f}',
+            f'{cohort.get("profile_id") or "—"}/r{cohort.get("profile_revision", 1)}', _percent(cohort.get("min_success")))
+    lines = [tr('Окно {}, профиль {}, порог {}', 'Window {}, profile {}, threshold {}').format(*span)]
     for note in body.get('warnings') or ():
         lines.append(f'! {note}')
     for row in body.get('rows') or ():
-        lines.append(
-            f'{row["source_id"]:<14} {row.get("status", "?"):<13} отдал {row.get("offered", 0):>6}  '
-            f'измерено {row.get("measured", 0):>6}  прошло {row.get("passed", 0):>6}  '
-            f'неизвестно {row.get("unknown", 0):>6}  пригодно {row.get("admitted", 0):>5}  '
-            f'доля {_percent(row.get("reliability")):>6}  '
-            f'[{_percent(row.get("reliability_low"))}, {_percent(row.get("reliability_high"))}]  '
-            f'своих {row.get("unique_offered", 0):>6} (пригодных {row.get("unique_admitted", 0):>5})  '
-            f'семейство {row.get("family_id") or "—"}')
+        lines.append(f'{row["source_id"]:<14} {row.get("status", "?"):<13} ' + tr(
+            'отдал {:>6}  измерено {:>6}  прошло {:>6}  неизвестно {:>6}  пригодно {:>5}  доля {:>6}  [{}, {}]  '
+            'своих {:>6} (пригодных {:>5})  семейство {}',
+            'offered {:>6}  measured {:>6}  passed {:>6}  unknown {:>6}  usable {:>5}  rate {:>6}  [{}, {}]  '
+            'unique {:>6} (usable {:>5})  family {}').format(
+            row.get("offered", 0), row.get("measured", 0), row.get("passed", 0), row.get("unknown", 0),
+            row.get("admitted", 0), _percent(row.get("reliability")), _percent(row.get("reliability_low")),
+            _percent(row.get("reliability_high")), row.get("unique_offered", 0), row.get("unique_admitted", 0),
+            row.get("family_id") or "—"))
         for note in row.get('notes') or ():
             lines.append(f'    · {note}')
     for family in body.get('families') or ():
         if len(family.get('members') or ()) > 1:
-            lines.append(f'семейство {family["family_id"]}: '
-                         f'{" ".join(family["members"])} — адресов {family.get("endpoints", 0)}, '
-                         f'своих {family.get("unique_endpoints", 0)}'
-                         + (' (наборы идентичны)' if family.get('identical_group') else ''))
+            lines.append(tr('семейство {}: {}, адресов {}, своих {}', 'family {}: {}, addresses {}, unique {}').format(
+                family["family_id"], " ".join(family["members"]), family.get("endpoints", 0),
+                family.get("unique_endpoints", 0))
+                + (tr(' (наборы одинаковые)', ' (identical lists)') if family.get('identical_group') else ''))
     for pair in body.get('overlaps') or ():
-        lines.append(f'пересечение {pair["left"]} / {pair["right"]}: общих {pair.get("shared", 0)}, '
-                     f'jaccard {_percent(pair.get("jaccard"))}, '
-                     f'только в первом {pair.get("left_only", 0)}, '
-                     f'только во втором {pair.get("right_only", 0)}'
-                     + (' — ОДИНАКОВЫЕ НАБОРЫ' if pair.get('identical') else ''))
+        lines.append(tr('пересечение {} / {}: общих {}, jaccard {}, только в первом {}, только во втором {}',
+                        'overlap {} / {}: shared {}, jaccard {}, only in the first {}, only in the second {}').format(
+            pair["left"], pair["right"], pair.get("shared", 0), _percent(pair.get("jaccard")),
+            pair.get("left_only", 0), pair.get("right_only", 0))
+            + (tr(' — ОДИНАКОВЫЕ НАБОРЫ', ' — IDENTICAL LISTS') if pair.get('identical') else ''))
     for cost, row in zip(body.get('cost') or (), body.get('rows') or ()):
-        lines.append(f'цена пригодного {row["source_id"]}: секунд {cost.get("seconds")}, '
-                     f'байт {cost.get("bytes")}, попыток {cost.get("attempts")}'
-                     + (f' — {cost["reason"]}' if cost.get('reason') else ''))
+        lines.append(tr('цена пригодного {}: секунд {}, байт {}, попыток {}',
+                        'cost of one usable address, {}: seconds {}, bytes {}, attempts {}').format(
+            row["source_id"], cost.get("seconds"), cost.get("bytes"), cost.get("attempts"))
+            + (f', {cost["reason"]}' if cost.get('reason') else ''))
     if body.get('efficiency'):
-        lines.append(f'Сейчас в коллекции {body["efficiency_collection"]}, минимум измерений {body["sample_floor"]}')
+        lines.append(tr('Сейчас в коллекции {}, минимум измерений {}', 'Now in collection {}, minimum measurements {}')
+                     .format(body["efficiency_collection"], body["sample_floor"]))
         for row in body['efficiency']:
-            rate = row['per_second']
-            value = f'{rate:.3g}/с' if rate is not None else 'нет оценки'
-            duration = row['download_seconds']
-            elapsed = f'{duration:.3g} с' if duration is not None else 'нет свежей загрузки'
-            lines.append(f'{row["source_id"]}  загрузка {elapsed}, проверено {row["measured"]}, '
-                         f'уникальных пригодных {row["unique_admitted"]}, {value}')
+            rate, duration = row['per_second'], row['download_seconds']
+            lines.append('{}  '.format(row["source_id"]) + tr(
+                'загрузка {}, проверено {}, уникальных пригодных {}, {}',
+                'download {}, checked {}, unique usable {}, {}').format(
+                f'{duration:.3g} ' + tr('с', 's') if duration is not None else
+                tr('нет свежей загрузки', 'no recent download'), row["measured"], row["unique_admitted"],
+                f'{rate:.3g}/' + tr('с', 's') if rate is not None else tr('нет оценки', 'no estimate')))
     for step in body.get('survival_minutes') or ():
-        value = _percent(step['rate']) if step['rate'] is not None else 'нет оценки'
-        lines.append(f'Через {step["minutes"]} мин (проверка в течение минуты) выжило '
-                     f'{step["alive"]} из {step["sample_size"]}, {value}, без проверки {step["censored"]}')
+        lines.append(tr('Через {} мин (проверка в течение минуты) выжило {} из {}, {}, без проверки {}',
+                        'After {} min (checked within a minute) {} of {} survived, {}, not checked {}').format(
+            step["minutes"], step["alive"], step["sample_size"],
+            _percent(step['rate']) if step['rate'] is not None else tr('нет оценки', 'no estimate'), step["censored"]))
     for step in body.get('survival') or ():
-        lines.append(f'окно {step["index"] + 1} [{step["start"]:.0f}..{step["end"]:.0f}]: '
-                     f'вошло {step["entered"]}, выжило {step["alive"]}, умерло {step["dead"]}, '
-                     f'не проверено {step["censored"]}, доля {_percent(step.get("rate"))}')
+        lines.append(tr('окно {} [{:.0f}..{:.0f}]: вошло {}, выжило {}, умерло {}, не проверено {}, доля {}',
+                        'window {} [{:.0f}..{:.0f}]: entered {}, alive {}, dead {}, not checked {}, rate {}').format(
+            step["index"] + 1, step["start"], step["end"], step["entered"], step["alive"], step["dead"],
+            step["censored"], _percent(step.get("rate"))))
     for note in body.get('biases') or ():
-        lines.append(f'СМЕЩЕНИЕ {note["code"]}: {note["detail"]}')
+        lines.append(tr('СМЕЩЕНИЕ', 'BIAS') + f' {note["code"]}: {note["detail"]}')
     return '\n'.join(lines)
 
 
 def _supplier_text(body):
-    lines = [f'Поставщики {body["left"]["source_id"]} / {body["right"]["source_id"]}: '
-             f'одинаковые условия: {"да" if body.get("equal_terms") else "нет"}']
+    from proxy_workbench.base.i18n import tr
+
+    lines = [tr('Поставщики {} / {}: одинаковые условия: {}', 'Suppliers {} / {}: equal terms: {}').format(
+        body["left"]["source_id"], body["right"]["source_id"],
+        tr('да', 'yes') if body.get("equal_terms") else tr('нет', 'no'))]
     lines.extend(_comparison_text(body.get('comparison') or {}).splitlines()[1:])
     overlap = body.get('overlap')
     if overlap is not None:
-        lines.append(f'пересечение: общих {overlap.get("shared", 0)}, '
-                     f'jaccard {_percent(overlap.get("jaccard"))}'
-                     + (' — ОДИНАКОВЫЕ НАБОРЫ, уникальный вклад второго равен нулю'
-                        if overlap.get('identical') else ''))
+        lines.append(tr('пересечение: общих {}, jaccard {}', 'overlap: shared {}, jaccard {}').format(
+            overlap.get("shared", 0), _percent(overlap.get("jaccard")))
+            + (tr(' — ОДИНАКОВЫЕ НАБОРЫ, уникальный вклад второго равен нулю',
+                  ' — IDENTICAL LISTS, the second one adds nothing of its own')
+               if overlap.get('identical') else ''))
     for note in body.get('warnings') or ():
         lines.append(f'! {note}')
     return '\n'.join(lines)
 
 
 def _cohorts_text(body):
+    from proxy_workbench.base.i18n import tr
+
     lines = []
     for index, comparison in enumerate(body.get('cohorts') or ()):
-        lines.append(f'--- когорта {index + 1} ---')
+        lines.append(tr('--- период {} ---', '--- period {} ---').format(index + 1))
         lines.extend(_comparison_text(comparison).splitlines())
     for note in body.get('warnings') or ():
         lines.append(f'! {note}')

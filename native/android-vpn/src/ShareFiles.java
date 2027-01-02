@@ -20,6 +20,7 @@ import java.nio.channels.SeekableByteChannel;
 import java.util.List;
 import java.util.UUID;
 import org.proxyworkbench.vpn.servers.Handoff;
+import org.proxyworkbench.vpn.servers.KitFile;
 import org.proxyworkbench.vpn.servers.LocalPage;
 import org.proxyworkbench.vpn.update.ApkFiles;
 import org.proxyworkbench.vpn.update.OtherDevice;
@@ -78,7 +79,8 @@ public final class ShareFiles extends ContentProvider {
             try (FileInputStream input = source) {
                 copy = create(context, "received.bin");
                 try (FileOutputStream target = new FileOutputStream(copy)) {
-                    Handoff.receive(input, target, Handoff.MAX_BUNDLE);
+                    // A file of the project is larger than one of a friend. It may take half of what is free and no more.
+                    Handoff.receive(input, target, Math.max(Handoff.MAX_BUNDLE, Math.min(KitFile.MAX_KIT, copy.getUsableSpace() / 2)));
                 }
             }
             return new FileInputStream(copy).getChannel();

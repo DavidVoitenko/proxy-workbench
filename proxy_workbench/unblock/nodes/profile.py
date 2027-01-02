@@ -29,7 +29,7 @@ from typing import NamedTuple
 from urllib.parse import urlsplit
 
 from ..connection import pins
-from . import modern
+from . import modern, openvpn
 from .model import CLOSED, MAX_NAME, Node, UnblockError, host, port, unique
 
 
@@ -90,7 +90,10 @@ BAD_ESCAPE = re.compile('%(?![0-9A-Fa-f]{2})')
 #: One name a line, alone or with all names below it.
 _PATTERN = r'(?:\+?\.)?[a-z0-9_](?:[a-z0-9_.-]{0,251}[a-z0-9_])?'
 _PATTERNS = re.compile(f'{_PATTERN}(?:\n{_PATTERN})*')
-_UDP_OPTION = frozenset({'vless', 'vmess', 'trojan', 'ss', 'ssr', 'snell', 'mieru', 'anytls', 'wireguard'})
+_UDP_OPTION = frozenset({'vless', 'vmess', 'trojan', 'ss', 'ssr', 'snell', 'mieru', 'anytls', 'wireguard', 'openvpn',
+                         'trusttunnel', 'shadowquic', 'sudoku'})
+#: Kinds that carry addresses only, so they look up every site themselves.
+TUNNELS = frozenset({'wireguard', 'openvpn'})
 
 
 @dataclass(frozen=True)
@@ -168,6 +171,8 @@ class Options:
     first_login: str = ''              # Our own two questions about a new site get in by it, see `service.first_way`.
     first_direct: tuple = ()           # Exact names whose pages open better past the server, for now
     first_vpn: tuple = ()              # The same for the other way, where only listed sites go through the server
+    paused: bool = False               # For some minutes everything of this computer goes directly, see `service.pause`
+    sign_in_login: str = ''            # The window with the sign-in page of a hotel goes past the server by it, for some minutes
 
     def __post_init__(self):
         for item in fields(self):
@@ -202,6 +207,10 @@ class Options:
         if (self.first_login or self.first_direct or self.first_vpn) and (
                 self.pairs or self.chain or self.proving or self.gateway or self.lan):
             raise UnblockError('invalid_option', 'first_login')
+        if self.paused and (self.gateway or self.lan or self.proving or self.dns_guard):
+            raise UnblockError('invalid_option', 'paused')      # Another device never asked for it, and a proof goes on.
+        if type(self.sign_in_login) is not str or self.sign_in_login and not re.fullmatch('signin-[a-f0-9]{16}', self.sign_in_login):
+            raise UnblockError('invalid_option', 'sign_in_login')
         for name in ('first_direct', 'first_vpn'):
             value = getattr(self, name)
             if len(value) > MAX_FIRST or len(set(value)) != len(value) or not all(map(_page_name, value)):
@@ -644,6 +653,13 @@ def udp_default(node):
     return node.kind in _UDP_OPTION and not (node.options.get('plugin') and not node.options.get('udp-over-tcp'))
 
 
+def single_key(node):
+    """What only one connection at a time may use, or None. With two of them the server answers just the last one."""
+    if node.kind == 'wireguard':
+        return node.options.get('private-key')
+    return openvpn.account(node.options) if node.kind == 'openvpn' else None
+
+
 def _asked_for(node):
     """Whether the core itself looks up the name of this server as soon as a program sends datagrams through it.
 
@@ -676,7 +692,11 @@ def encrypted(node, shared=False):
         return False
     if node.kind == 'wireguard' or node.security == 'reality' or (node.kind == 'ssh' and options.get('host-key')):
         return True
-    if node.kind == 'mieru' and not shared:
+    if node.kind == 'openvpn':              # The core checks who signed the certificate, but not whose name it carries.
+        return not openvpn.public_authority(options)
+    if node.kind == 'sudoku' and options.get('server-key'):
+        return True
+    if node.kind in ('mieru', 'shadowquic', 'sudoku') and not shared:
         return True
     if node.kind == 'snell' and not shared:
         return options.get('mode') != 'unsafe-raw'      # that mode of version 6 has no encryption
@@ -708,7 +728,8 @@ def proven(node):
             return node.security == 'reality' or _certified(node)
         return node.security == 'reality' or _certified(node) or bool(
             _MODERN_SS.match(str(node.options.get('cipher', '')).lower()))
-    if node.source == 'public' and node.kind in ('vmess', 'snell', 'mieru'):
+    if node.source == 'public' and (node.kind in ('vmess', 'snell', 'mieru', 'shadowquic')
+                                    or node.kind == 'sudoku' and not node.options.get('server-key')):
         return node.security == 'reality' or _certified(node)
     return encrypted(node)
 
@@ -718,7 +739,8 @@ def way_encrypted(node):
     options = node.options
     if modern.unencrypted(node):
         return False
-    if node.security != 'none' or node.kind in ('wireguard', 'mieru', 'ssh', 'hysteria', 'hysteria2', 'tuic', 'trojan', 'anytls'):
+    if node.security != 'none' or node.kind in (
+            'wireguard', 'mieru', 'ssh', 'hysteria', 'hysteria2', 'tuic', 'trojan', 'anytls', 'openvpn', 'shadowquic', 'sudoku'):
         return True
     if node.kind == 'snell':
         return options.get('mode') != 'unsafe-raw'
@@ -836,13 +858,13 @@ def plan(nodes, options):
 
 
 def with_own_dns(proxy, dns=DEFAULT_DNS):
-    """Let a WireGuard outbound ask its DNS through its own tunnel.
+    """Let a WireGuard or OpenVPN outbound ask its DNS through its own tunnel.
 
     It carries addresses only, so it looks up every site itself, the address of the node test
     included. The core would send those questions through the main group. With the kill switch on,
     the group refuses everything until this very node has passed the test.
     """
-    if proxy.get('type') == 'wireguard':
+    if proxy.get('type') in TUNNELS:
         proxy.setdefault('udp', True)       # Off by default, and then a plain DNS server in the tunnel is out of reach.
         if not (proxy.get('remote-dns-resolve') and proxy.get('dns')):
             proxy.update({'remote-dns-resolve': True, 'dns': list(dns)})
@@ -887,8 +909,15 @@ def guests(nodes, options, *, taken=()):
                 proxy.setdefault('udp', True)
             rows.append(proxy)
             via = name
-        rules.append(f'IN-USER,{login},{via}')
+        rules += [f'IN-USER,{login},{via}', *_line(login, via)]
     return rows, rules
+
+
+def _line(login, via):
+    """The core does not know the login of a datagram, only the port it came from. So that port is a part of the login."""
+    port = re.search(r'-u(\d{1,5})$', login)
+    same = port and f'AND,((NETWORK,UDP),(SRC-IP-CIDR,{LOOPBACK}/32),(SRC-PORT,{port[1]}))'
+    return [f'{same},{via}', f'{same},REJECT'] if port else []
 
 
 def _hosts(nodes, options):
@@ -950,13 +979,13 @@ def _no_core_check(route, options):
 
     A WireGuard peer replies only to the last endpoint that shook hands with its key, so
     health checks across sealed pairs or duplicate WireGuard keys steal replies from the
-    active tunnel.
+    active tunnel. An OpenVPN server throws out the first connection of an account in the same way.
     """
     exits = set(route.exits)
     wg_keys = [
-        link.node.options.get('private-key')
+        single_key(link.node)
         for link in route.links
-        if link.name in exits and link.node.kind == 'wireguard'
+        if link.name in exits and link.node.kind in TUNNELS
     ]
     if options.pairs and wg_keys:
         return True
@@ -1137,6 +1166,10 @@ def _rules(route, options):
         # Who asks our port means the VPN, first of all our own questions: whether the server answers and what sites see.
         mine = f',(OR,((RULE-SET,tunnel-apps),({PORT_TYPES})))'
     rules.direct('helpers', networks=targets(options.bypass_addresses)[1], apps=options.local_apps)
+    if options.paused:
+        # The servers stay in the document and are asked as before, so the way back needs no search and no password.
+        add('MATCH,DIRECT')
+        return rules
     if options.gateway:
         allowed_src = (*LOOPBACK_NETWORKS, *TUN_NETWORKS, *gateway_allowed_sources(options))
         not_allowed = ','.join(f'(NOT,((SRC-IP-CIDR,{item})))' for item in allowed_src)
@@ -1219,7 +1252,8 @@ def _rules(route, options):
 def _dns(options):
     # The core does not tell who asks for a name. While its questions go directly only those may ask who go directly
     # themselves, and that is up to the wall of the gateway, see `Session.gate`.
-    through = '#' + (SPARE if past_a_closed_gateway(options) else OPEN) if options.dns_upstream_via_proxy else ''
+    through = '#' + (SPARE if past_a_closed_gateway(options) else OPEN) if (
+        options.dns_upstream_via_proxy and not options.paused) else ''
     encrypted = [resolver(value) for value in options.dns]
     chosen = [resolver(value, plain=True) for value in options.direct_dns]
     if options.gateway:
@@ -1367,6 +1401,9 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         first = [f'IN-USER,{options.proving},{OPEN}', 'MATCH,REJECT']
         if password is not None:
             config['authentication'].append(f'{options.proving}:{options.proving}')
+    if options.sign_in_login and password is not None:      # Without accounts nobody could be told apart by a login.
+        first.insert(0, f'IN-USER,{options.sign_in_login},DIRECT')
+        config['authentication'].append(f'{options.sign_in_login}:{options.sign_in_login}')
     config.update({
         'mode': 'rule', 'log-level': 'silent', 'tcp-concurrent': True,
         # On even when the person turned IPv6 off: a node may only have an IPv6 address, and the

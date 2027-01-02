@@ -32,7 +32,8 @@ def main(argv=None):
         CACHE_ENV, DATA_ENV, LOGS_ENV, DesktopHost, LayoutError, ensure_layout, frozen, resolve_layout, sys,
     )
 
-    argv = list(sys.argv[1:] if argv is None else argv)
+    from . import link_handler
+    argv, link = link_handler.split(sys.argv[1:] if argv is None else argv)
     given, environment = list(argv), dict(os.environ)
     # Resolve --data before taking the instance lock. Otherwise two folders
     # share one host, while its interface and journal point at different data.
@@ -64,6 +65,8 @@ def main(argv=None):
     except LayoutError as exc:
         startup_help.tell(str(exc), quiet='--background' in argv)
         return 2
+    if link and link_handler.by_helper():
+        return link_handler.bring(layout, link, given, environment)
     os.environ.update({DATA_ENV: str(layout.data), CACHE_ENV: str(layout.cache), LOGS_ENV: str(layout.logs)})
     try:
         host = DesktopHost(layout, argv)
@@ -73,14 +76,19 @@ def main(argv=None):
     from .updates import self_update
     if self_update.wait_for_install(layout) and frozen():
         # This is still the program from before the exchange.
-        return self_update.start_again(given, environment)
-    if not host.claim() and (forwarded := host.forward()) >= 0:
-        return forwarded
+        return self_update.start_again([*given, *([link_handler.FLAG, link] if link else [])], environment)
+    if not host.claim():
+        if link and link_handler.hand_over(layout, link):
+            return 0
+        if (forwarded := host.forward()) >= 0:
+            return forwarded
     updater = host.keep_updated()
     before = updater.before_start(quiet=host.background)
     if before is not None:
         host.release()
-        return before(given, environment)
+        return before([*given, *([link_handler.FLAG, link] if link else [])], environment)
+    if link and link_handler.enabled(layout):
+        link_handler.WAITING.put(link, told=False)          # The page that opens now asks about it.
     try:
         deferred = host.defer_to_interface()
         if deferred >= 0:
@@ -189,7 +197,11 @@ def _host_command(argv):
             if sys.platform != 'win32' or len(argv) != 3 or argv[1] != '--for-setup' or not argv[2]:
                 return 2
             return _quit_running(layout, reason='uninstall', expected_program=argv[2])
-        return _quit_running(layout, reason='uninstall' if argv[1:] == ['--uninstall'] else 'command')
+        if argv[1:] == ['--uninstall']:
+            from . import link_handler
+            link_handler.left_over(layout)          # Otherwise a click on a server link would look for a program that is gone.
+            return _quit_running(layout, reason='uninstall')
+        return _quit_running(layout, reason='command')
     if command == '--new-gateway-password':
         return _new_gateway_password(layout)
     location = os.environ.get(UPDATE_MANIFEST_ENV)
@@ -238,7 +250,7 @@ def _quit_running(layout, *, timeout=QUIT_WAIT_S, reason='command', expected_pro
         except (OSError, ValueError, OverflowError):
             return 2
     answer = control_request(running.control, running.token, dict(action='quit', reason=reason))
-    if not answer.get('bye'):
+    if not desktop_control.will_quit(answer):
         print(tr(f'Приложение не ответило на запрос выхода: {answer.get("error") or answer}',
                  f'The application did not accept the quit request: {answer.get("error") or answer}'),
               file=sys.stderr, flush=True)

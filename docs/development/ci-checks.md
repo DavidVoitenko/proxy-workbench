@@ -68,13 +68,14 @@
 | --- | --- | --- |
 | Раздельный туннель для шести протоколов | macOS, Windows | `split_tun.py` |
 | VPN для всего компьютера: утечки, выключатель, страницы без шифрования через чужой сервер, убитые процессы | Linux, macOS, Windows | `device_vpn.py` |
+| Пауза: что видят программы до неё, во время неё и после | Linux, macOS, Windows | `pause.py` |
 | Маршруты приложений | macOS 26, Windows | `app_routes.py` |
 | Фильтр туннеля PF | macOS | `macos_pf.py` |
 | Служба туннеля, Wintun и WFP | Windows x64 и ARM64 | `windows_tunnel.py` |
 | Системный прокси | macOS, Windows | `system_proxy_macos.py`, `system_proxy_windows.py` |
 | Шифрованный DNS | Linux, macOS, Windows | `system_dns.py` |
 | Личный префикс IPv6 | Linux | `ipv6_prefix_linux.py` |
-| Общий доступ для близкого за роутером | Linux | `friend_router_linux.py` |
+| Общий доступ для близкого за роутером и дом без открытого порта | Linux | `friend_router_linux.py`, `meeting_linux.py` |
 | Автозапуск и обычная учётная запись | Windows | `windows_login.py` |
 | Сеанс через OpenSSH | Windows | `windows_ssh.py` |
 | Установка, удаление и запись в `Path` | Windows | `windows_setup.py` |

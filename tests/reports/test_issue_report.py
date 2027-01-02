@@ -2,6 +2,7 @@
 import json
 import shutil
 import sqlite3
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -21,6 +22,17 @@ class ReportTests(unittest.TestCase):
         self.addCleanup(self.assertEqual, attempts, [])
         self.enterContext(patch.object(diagnostics, 'check_control', side_effect=AssertionError('unexpected probe')))
         self.enterContext(patch.object(diagnostics, 'local_environment', side_effect=AssertionError('host details')))
+
+    def test_a_text_full_of_backslashes_is_read_at_once(self):
+        # Each pair once doubled the time: 26 of them without a closing quote took 20 seconds.
+        line = "    'workspace.unblock.err.long': \"" + '\\\\a' * 24
+        catalog = 'const messages = {\n  en: {\n    \'workspace.unblock.err.good\': "Said \\"so\\"",\n' + line + '\n  },\n};\n'
+        self.addCleanup(issue_report._unblock_sentences.cache_clear)
+        issue_report._unblock_sentences.cache_clear()
+        began = time.monotonic()
+        with patch.object(issue_report, '_APP_JS', Mock(read_text=lambda encoding: catalog)):
+            self.assertEqual(issue_report._unblock_sentences('en'), {'good': 'Said \\"so\\"'})
+        self.assertLess(time.monotonic() - began, 2)
 
     def test_strict_projection_cannot_copy_unsafe_text_or_untrusted_numeric_fields(self):
         app = Mock()

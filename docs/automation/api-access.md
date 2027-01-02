@@ -5,11 +5,11 @@ Give a script temporary access to results, pause a key or find out who changed i
 
 ## Connect my HTTP client
 
-1. Open Proxy Workbench and turn on **Advanced mode** at the top.
+1. Open Proxy Workbench and turn on **Advanced mode** at the top (on a narrow window, open **Settings** and switch **Interface** to **Advanced**).
 2. Choose **API Keys** on the left.
 3. If you have no administrator key yet, press **Issue the first key**.
 4. Save the secret in a password manager. You see it only once.
-5. In your HTTP client, enter the address shown on that page up to but excluding `/v1`. The paths below already include it.
+5. In your HTTP client, enter the **Base address** shown under **Your keys** up to but excluding `/v1`. The paths below already include it.
 6. Set the header `Authorization: Bearer SECRET`. Replace `SECRET` with your administrator secret. Keep it out of URLs and scripts you share.
 
 For each new `POST`, `PATCH` or `DELETE`, add a fresh header such as `Idempotency-Key: change-001`. Reuse the value only to retry the same request. Send JSON with `Content-Type: application/json`. Where no body is shown for a change, use `{}`.
@@ -31,7 +31,7 @@ For each new `POST`, `PATCH` or `DELETE`, add a fresh header such as `Idempotenc
 6. Send `GET /v1/subscriptions` to check the subscription’s `id` and `expires_at`.
 7. To end access early, send `POST /v1/subscriptions/{id}/revoke`. Replace `{id}` with the subscription ID.
 
-Without `expires_at`, access has no end date. The API accepts `max_age_seconds` but ignores it when setting the expiry.
+Without `expires_at`, access has no end date. Instead of a date you can send a length of time: `"max_age_seconds":86400` ends access a day after the request. If you send both, the earlier end counts.
 
 ## Pause a key and update its description
 
@@ -44,6 +44,14 @@ Without `expires_at`, access has no end date. The API accepts `max_age_seconds` 
 
 From the terminal, with your administrator secret in `PROXY_WORKBENCH_ADMIN_KEY`, use `python -m proxy_workbench api-key disable ID` or `python -m proxy_workbench api-key enable ID`. Replace `ID` with the script’s key ID.
 
+## Change a secret without stopping my script
+
+1. In your HTTP client, send `POST /v1/keys/{id}/rotate` with `{"rotation_grace_seconds":3600}`. Use a key that has `admin.keys` and the script’s key ID.
+2. Save the new `secret`. You see it only once. For the next hour the previous secret works too.
+3. Give the script the new secret within that time.
+
+Without `rotation_grace_seconds` the previous secret stops at once. Within that time it reads and runs what the key may do, but it no longer manages keys.
+
 ## Check who changed access and remove an old key
 
 1. In your HTTP client, send `GET /v1/audit` with a key that has `admin.audit`. The newest entries come first.
@@ -52,9 +60,9 @@ From the terminal, with your administrator secret in `PROXY_WORKBENCH_ADMIN_KEY`
 4. If you want to end access permanently and the key is still unrevoked, send `POST /v1/keys/{id}/revoke` with its ID. You cannot undo this with `enable`.
 5. To remove the revoked record from the list, send `DELETE /v1/keys/{id}`.
 
-## Save a gateway address, limits and pool
+## Find the gateway address and save limits and a pool
 
-1. In your HTTP client, send `GET /v1/gateway/listeners` with `gateway.read`. Read `host` and `port` in `items`. The API always returns `running: false` here, even if a gateway is running.
+1. In your HTTP client, send `GET /v1/gateway/listeners` with `gateway.read`. Read `host` and `port` in `items`. `running` tells whether a proxy answers at this address right now.
 2. Send `GET /v1/gateway/config` to find the current `revision`.
 3. With `gateway.write`, send `PATCH /v1/gateway/config` with `{"max_per_proxy":4,"connect_timeout_s":10}`. Set `If-Match: 1` if the revision is 1, otherwise use the number you read. This saves a limit per proxy and a connection timeout in seconds.
 4. Send `GET /v1/pools` with `pools.read` to find the pool’s `id`.

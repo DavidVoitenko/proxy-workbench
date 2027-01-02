@@ -347,7 +347,7 @@ def collect_chains(entries, domains, max_steps=DEFAULT_MAX_STEPS):
 
 def _walk(start, entries, successor, domains, max_steps):
     hops, issues, members = [], set(), [start.order]
-    visited = {start.url}
+    visited = {(start.method, start.url)}
     current, outcome, final_status, final_host, final_url = start, None, None, None, None
     while outcome is None:
         if current.status not in REDIRECT_STATUSES:
@@ -374,17 +374,19 @@ def _walk(start, entries, successor, domains, max_steps):
             issues.add('https_downgrade')
         if not host_allowed(target_host, domains):
             outcome, final_host, final_url = 'left_domain', target_host, target_url
-        elif target_url in visited:
+            break
+        following = entries[successor[current.order]] if current.order in successor else None
+        # A sent form that returns to its own page with GET is no loop.
+        if (following.method if following else current.method, target_url) in visited:
             outcome = 'loop'
-        elif current.order not in successor:
+        elif following is None:
             outcome = 'target_not_observed'
         else:
-            following = entries[successor[current.order]]
             if current.status in (307, 308) and following.method != current.method:
                 issues.add('method_not_preserved')
             elif current.status == 303 and following.method not in ('GET', 'HEAD'):
                 issues.add('method_not_preserved')
-            visited.add(target_url)
+            visited.add((following.method, target_url))
             members.append(following.order)
             current = following
     return {'_start': start.url, '_method': start.method, '_members': members, '_final_host': final_host,

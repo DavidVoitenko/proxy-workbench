@@ -8,6 +8,9 @@ the defect is the mirror image: a request that already reached one upstream must
 never be written to another one, whatever its method.
 """
 import asyncio
+import contextlib
+import errno
+import socket
 import unittest
 from unittest import mock
 
@@ -133,6 +136,105 @@ class HealthTests(GatewayCase):
         self.assertTrue(await self.wait_for(lambda: not pool.active), f'active={pool.active}')
         self.assertEqual(pool.snapshot()['capped'], 1, 'the cap is visible to the GUI and the API')
         await shutdown(writer)
+
+    async def test_a_long_download_is_not_idle_because_its_client_is_silent(self):
+        # The client sends its request once and then only reads. That side of the
+        # tunnel stays quiet for longer than the idle time, the connection does not.
+        async def slow(reader, writer):
+            for _ in range(25 if await reader.read(4) else 0):
+                writer.write(b'part')
+                await writer.drain()
+                await asyncio.sleep(0.1)
+            await shutdown(writer)
+
+        target = await self.listen(slow)
+        up = await self.socks_upstream('socks5')
+        self.publish([up.url])
+        server, address = await self.start(idle_timeout=1.5)
+        granted, reader, writer = await self.socks_client(address, target_port=target)
+        self.assertTrue(granted)
+        writer.write(b'file')
+        self.assertEqual(await asyncio.wait_for(reader.read(-1), 20), b'part' * 25)
+        self.assertEqual(server.gateway.pool.stats['closed_idle'], 0)
+        await shutdown(writer)
+
+        # With both sides quiet the same time still ends the connection.
+        granted, reader, writer = await self.socks_client(address, target_port=target)
+        self.assertTrue(granted)
+        self.assertEqual(await asyncio.wait_for(reader.read(-1), 20), b'')
+        self.assertTrue(await self.wait_for(lambda: server.gateway.pool.stats['closed_idle'] == 1))
+        await shutdown(writer)
+
+    async def test_a_connection_that_the_system_gives_up_ends_at_once(self):
+        # A lost network ends a socket with the same class of error as a wait that is over.
+        loop = asyncio.get_running_loop()
+        reader = asyncio.StreamReader()
+        reader.set_exception(TimeoutError(errno.ETIMEDOUT, 'Operation timed out'))
+        begun = loop.time()
+        with self.assertRaises(ConnectionError):
+            await gateway.pipe(reader, mock.Mock(), 3, state={'moved': begun})
+        self.assertLess(loop.time() - begun, 2)
+
+    async def test_a_slow_upload_outlasts_the_wait_for_an_answer(self):
+        # The proxy answers after the whole body. While the body is on its way, the silence is no fault.
+        up = await self.http_upstream('relay')
+
+        async def swallow(reader, writer):
+            with contextlib.suppress(asyncio.IncompleteReadError):
+                await reader.readuntil(b'\r\n\r\n')
+                body = await reader.readexactly(10)
+                writer.write(b'HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n' + body)
+                await writer.drain()
+            await shutdown(writer)
+
+        up.port = await self.listen(swallow)
+        self.publish([up.url])
+        server, address = await self.start(response_timeout=1)
+        reader, writer = await self.http_client(
+            address, b'POST http://example.test/up HTTP/1.1\r\nHost: example.test\r\nContent-Length: 10\r\n\r\n')
+        for _ in range(10):
+            writer.write(b'x')
+            await writer.drain()
+            await asyncio.sleep(0.2)
+        self.assertIn(b'200 OK', await asyncio.wait_for(reader.read(-1), 20))
+        self.assertEqual(server.gateway.pool.report(up.url)['ok'], 1)
+        await shutdown(writer)
+
+        # A body that has stopped moving still gets the plain refusal.
+        reader, writer = await self.http_client(
+            address, b'POST http://example.test/up HTTP/1.1\r\nHost: example.test\r\nContent-Length: 10\r\n\r\nx')
+        self.assertIn(b'504 Gateway Timeout', await asyncio.wait_for(reader.read(-1), 20))
+        await shutdown(writer)
+
+    async def test_a_name_that_does_not_exist_rests_no_proxy(self):
+        # socks5 and socks4 ask for the address on this computer. A typo in it says nothing about them.
+        ups = [await self.socks_upstream('socks5'), await self.socks_upstream('socks4')]
+        self.publish([up.url for up in ups])
+        server, address = await self.start(max_failures=2, cooldown=300)
+        pool = server.gateway.pool
+        unknown = mock.AsyncMock(side_effect=socket.gaierror(socket.EAI_NONAME, 'unknown'))
+        with mock.patch.object(asyncio.get_running_loop(), 'getaddrinfo', unknown):
+            for _ in range(3):
+                granted, _reader, writer = await self.socks_client(address, target_host='no-such-name.invalid')
+                self.assertFalse(granted)
+                await shutdown(writer)
+        self.assertEqual([pool.report(up.url)['failed'] for up in ups], [0, 0])
+        self.assertEqual(sorted(pool.available()), sorted(up.url for up in ups))
+
+    async def test_a_proxy_that_works_again_stops_resting(self):
+        # After a break of the network every proxy rests. The one that carries
+        # traffic again must not wait behind the dead ones for five minutes.
+        pool = gateway.Pool(self.home)
+        dead, alive = 'http://11.0.0.1:80', 'http://11.0.0.2:80'
+        self.publish([dead, alive])
+        pool.refresh()
+        for proxy in (dead, alive):
+            for _ in range(2):
+                pool.outcome(proxy, 'handshake_failed')
+        self.assertEqual(pool.available(), [])
+        pool.outcome(alive, 'response')
+        self.assertEqual(pool.available(), [alive])
+        self.assertEqual(pool.pick(), alive)
 
     async def test_a_fractional_session_cap_is_not_truncated_into_no_cap(self):
         # Rounded to whole seconds, every sub-second cap became zero, and zero

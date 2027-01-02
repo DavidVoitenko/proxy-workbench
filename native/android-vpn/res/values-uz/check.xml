@@ -2,13 +2,13 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="check_title">Tezlik va manzil</string>
-    <string name="check_first">Avval ulaning. Keyin bir marta bosib tezlikni, saytlar manzilingizni qanday ko‘rishini va VPNdan tashqariga ma’lumot chiqayotganini tekshiring.</string>
+    <string name="check_first">Avval ulaning. Keyin bir marta bosib tezlikni, saytlar manzilingizni qanday ko‘rishini va biror narsa VPNdan tashqariga chiqayotgan-chiqmayotganini ko‘ring.</string>
     <string name="check_start">Tekshirish</string>
     <string name="check_stop">To‘xtatish</string>
     <string name="check_other">Boshqa server</string>
     <string name="check_other_was">Boshqa server edi</string>
     <string name="check_hint">Taxminan yarim daqiqa oladi va %1$s MB gacha ishlatadi.</string>
-    <string name="check_data">Tekshiruv mobil internetingizdan %1$s MB gacha sarflaydi. Boshlaymi?</string>
+    <string name="check_data">Tekshiruv mobil internetingizdan %1$s MB gacha sarflaydi. Boshlansinmi?</string>
     <string name="check_changed">Tekshiruv paytida ulanish o‘zgardi. Qayta tekshiring.</string>
     <string name="check_running">Tekshirilmoqda…</string>
     <string name="check_waits">Navbatda</string>
@@ -30,7 +30,7 @@
     <string name="check_speed_weak">Juda sekin</string>
     <string name="check_speed_weak_more">Hatto saytlar ham sekin ochiladi.</string>
     <string name="check_speed_unknown_more">Sinov fayllari ochilmadi. Birozdan keyin qayta tekshiring.</string>
-    <string name="check_clean">Manzil holati</string>
+    <string name="check_clean">Toza manzil</string>
     <string name="check_clean_clean">Toza</string>
     <string name="check_clean_clean_more">Oddiy manzilga o‘xshaydi. Saytlar sizni savolsiz kiritishi kerak.</string>
     <string name="check_clean_quiet">Muammo yo‘q</string>
@@ -43,12 +43,12 @@
     <string name="check_clean_own">Bu o‘z manzilingiz</string>
     <string name="check_clean_own_more">Saytlar telefoningizning o‘z manzilini ko‘radi. Uni yashirish uchun server tanlang.</string>
     <string name="check_leaks">Sizib chiqishlar</string>
-    <string name="check_leaks_none">Ma’lumot sizib chiqmayapti</string>
+    <string name="check_leaks_none">Sizib chiqish yo‘q</string>
     <string name="check_leaks_none_more">Hammasi VPN orqali o‘tadi.</string>
     <string name="check_leaks_apart">Siz chetda qoldirgan ilovalardan tashqari hammasi VPN orqali o‘tadi: %1$s.</string>
     <string name="check_leaks_part">Faqat ayrim saytlar yashirilgan</string>
-    <string name="check_leaks_part_more">Buni «Qaysi saytlar VPNdan foydalanadi» bo‘limida tanlagansiz. Boshqa saytlar manzilingizni ko‘radi.</string>
-    <string name="check_leaks_open">Ma’lumot sizib chiqmoqda</string>
+    <string name="check_leaks_part_more">Buni “Qaysi saytlar VPNdan foydalanadi” bo‘limida tanlagansiz. Boshqa saytlar manzilingizni ko‘radi.</string>
+    <string name="check_leaks_open">Sizib chiqish bor</string>
     <string name="check_leaks_open_more">Nimadir VPNdan tashqariga chiqmoqda. Qayta ulaning.</string>
     <string name="check_leaks_unknown_more">Hamma savolga javob olinmadi. Keyinroq qayta tekshiring.</string>
     <string name="check_leaks_own">Manzilingiz yashirilmagan</string>
@@ -56,7 +56,7 @@
     <string name="check_line">%1$s: %2$s</string>
     <string name="check_country">Mamlakat</string>
     <string name="check_country_two">%1$s, lekin bir xizmat %2$s deb ko‘rsatmoqda</string>
-    <string name="check_provider">Internet provayder</string>
+    <string name="check_provider">Provayder</string>
     <string name="check_place">Manzil turi</string>
     <string name="check_place_home">uy</string>
     <string name="check_place_mobile">mobil</string>

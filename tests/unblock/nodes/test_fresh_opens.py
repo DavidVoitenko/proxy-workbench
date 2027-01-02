@@ -409,7 +409,7 @@ class PublishSignAndWorkflow(unittest.TestCase):
         self.assertIn('packaging/fresh_opens.py', WORKFLOW)
         self.assertIn('opens.json', WORKFLOW.split('\n  publish:\n', 1)[1])
         self.assertLess(WORKFLOW.index('Collect and check public servers'), WORKFLOW.index('Check where services open'))
-        self.assertLess(WORKFLOW.index('Check where services open'), WORKFLOW.index('Collect and check free proxies'))
+        self.assertLess(WORKFLOW.index('Check where services open'), WORKFLOW.index('Decide whether to publish'))
         step = WORKFLOW.split('- name: Check where services open\n', 1)[1].split('      - name:', 1)[0]
         self.assertIn("if: steps.servers.outputs.ok == 'true'", step)
         script = dedent(step.split('run: |\n', 1)[1])

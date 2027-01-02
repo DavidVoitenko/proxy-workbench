@@ -5,11 +5,11 @@
     <string name="project_lead">Bir tugmali bepul VPN va bepul proksilar, ochiq kodli. GitHub bo‘lmasa ham hammasi ishlaydi.</string>
     <string name="project_open">Hisob kerak emas</string>
     <string name="project_account">GitHub hisobi bilan</string>
-    <string name="project_tell">Do‘stingizga ayting</string>
+    <string name="project_tell">Do‘stga aytish</string>
     <string name="project_report">Ilova to‘ldiradi, siz yuborasiz</string>
     <string name="project_versions">Yangi versiyalar</string>
     <string name="project_code">Manba kodi</string>
-    <string name="project_star">Yulduzcha bosing</string>
+    <string name="project_star">Yulduzcha qo‘yish</string>
     <string name="project_star_hint">Boshqalar ilovani topishiga yordam beradi</string>
     <string name="project_vote">G‘oyalar va ovozlar</string>
     <string name="project_vote_hint">G‘oya yozing yoki boshqasini qo‘llab-quvvatlang</string>
@@ -41,11 +41,11 @@
     <string name="write_preview_hint">Bu yerda manzil, sayt, server havolasi yoki nomlar yo‘q. Ilova o‘zi hech narsa yubormaydi.</string>
     <string name="write_telegram">Nusxalab Telegram’ni ochish</string>
     <string name="write_github">Nusxalab GitHub’ni ochish</string>
-    <string name="write_copy_only">Faqat nusxa</string>
+    <string name="write_copy_only">Faqat nusxalash</string>
     <string name="write_paste_chat">Nusxalandi. Matnni chatga qo‘ying.</string>
     <string name="write_paste_github">Nusxalandi. Matnni GitHub’dagi yangi muhokamaga qo‘ying.</string>
     <string name="write_copied_later">Nusxalandi. Keyinroq qo‘yib yuborishingiz mumkin.</string>
-    <string name="write_blocked_note">Bu yerda Telegram va GitHub bloklangan bo‘lsa, “Faqat nusxa” tugmasini bosing va matnni keyin uchun saqlang.</string>
-    <string name="write_mail">Xat yozish</string>
+    <string name="write_blocked_note">Bu yerda Telegram va GitHub bloklangan bo‘lsa, “Faqat nusxalash” tugmasini bosing va matnni keyin uchun saqlang.</string>
+    <string name="write_mail">Pochtadan yozish</string>
     <string name="write_no_mail_app">Pochta ilovasi topilmadi. Matn nusxalandi, manzil: %1$s.</string>
 </resources>

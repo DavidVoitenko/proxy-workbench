@@ -32,7 +32,7 @@
     <string name="move_checking">جارٍ فحص الملف…</string>
     <string name="move_preview_title">ما الذي سينتقل</string>
     <string name="move_replace">استبدال كل شيء على هذا الهاتف</string>
-    <string name="move_replace_ask">ستُستبدل الخوادم والمفضّلات والإعدادات الحالية على هذا الهاتف.</string>
+    <string name="move_replace_ask">ستُستبدل خوادمك الخاصة والمفضّلة والإعدادات الحالية على هذا الهاتف.</string>
     <string name="move_add">إضافة إلى الموجود</string>
     <string name="move_no_autoconnect">لن يتصل أي شيء تلقائيًا بعد النقل.</string>
     <string name="move_applying">جارٍ تطبيق الإعدادات…</string>

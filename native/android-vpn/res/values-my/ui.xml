@@ -6,7 +6,7 @@
     <string name="ui_step_ready">အသင့်ဖြစ်ပြီ</string>
     <string name="ui_today">ယနေ့</string>
     <string name="ui_traffic_quiet">ငြိမ်နေသည်</string>
-    <string name="ui_traffic_idle">စာမျက်နှာများ ဖွင့်သည့်အခါ အမြန်နှုန်း ပြမည်</string>
+    <string name="ui_traffic_idle">စာမျက်နှာများ ပွင့်သည့်အခါ အမြန်နှုန်း ပြမည်</string>
     <string name="ui_size_gb">%1$s GB</string>
     <string name="ui_other_ways">အခြားနည်းလမ်းများ</string>
     <string name="ui_other_ways_hide">အခြားနည်းလမ်းများကို ဖျောက်ရန်</string>

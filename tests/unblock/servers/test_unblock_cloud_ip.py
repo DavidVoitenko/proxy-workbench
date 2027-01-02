@@ -1156,11 +1156,24 @@ class Access(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(load_secret('vultr', {'VULTR_API_KEY': 'env-SECRET'}, chain).token, 'env-SECRET')
         self.assertTrue(cloud_ip.forget_secret('vultr', chain))
         self.assertFalse(cloud_ip.forget_secret('vultr', chain))
+        self.assertEqual(self.code(cloud_ip.forget_secret, 'nobody', chain), 'unknown_provider')
         self.assertEqual(self.code(load_secret, 'nobody', {}, chain), 'unknown_provider')
         self.assertEqual(self.code(cloud_ip.save_secret, 'lightsail', 'SECRET', chain), 'invalid_token')
         for damaged, code in (('SECRET not json', 'keychain_unavailable'), ('{"a": "SECRET"}', 'invalid_token')):
             chain[cloud_ip.SERVICE, 'vultr'] = damaged
             self.assertEqual(self.code(load_secret, 'vultr', {}, chain), code)
+
+    async def test_a_locked_keychain_does_not_pretend_that_the_token_is_gone(self):
+        class Locked(Keychain):
+            def delete_password(self, service, name):
+                raise RuntimeError('SECRET: the user refused')
+
+        chain = Locked()
+        cloud_ip.save_secret('vultr', 'saved-SECRET', chain)
+        self.assertEqual(self.code(cloud_ip.forget_secret, 'vultr', chain), 'keychain_unavailable')
+        self.assertEqual(load_secret('vultr', {}, chain).token, 'saved-SECRET')
+        with patch.object(cloud_ip, '_keychain', return_value=None):
+            self.assertEqual(self.code(cloud_ip.forget_secret, 'vultr'), 'keychain_unavailable')
 
     async def test_connect_reads_the_place_and_hides_the_token(self):
         values = {'AWS_SECRET_ACCESS_KEY': 'SECRET', 'AWS_ACCESS_KEY_ID': 'AKID', 'AWS_DEFAULT_REGION': 'eu-central-1'}

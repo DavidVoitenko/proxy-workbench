@@ -167,6 +167,16 @@ class LightPage(unittest.TestCase):
         finally:
             scheduled.close()
 
+    def test_a_file_is_written_while_another_thread_still_loads_the_scanner(self):
+        """Its module stands in sys.modules from the first moment of the import. On a Mac 1 start of 16 ended with that."""
+        import types
+        from proxy_workbench.web.documents import atomic_write
+        name = 'proxy_workbench.proxies.checks.engine'
+        path = self.home / 'gui-address.json'
+        with patch.dict(sys.modules, {name: types.ModuleType(name)}):
+            atomic_write(path, '{"port": 1}')
+        self.assertEqual(path.read_text('utf-8'), '{"port": 1}')
+
     def test_sidecar_caches_unchanged_json_and_invalidates_on_change(self):
         from proxy_workbench.web.documents import Sidecar
         path = self.home / 'sidecar.json'

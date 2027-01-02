@@ -667,7 +667,7 @@ tbody tr:nth-child(even) td,
 
 .latency-cell.lat-neutral .lat-val,
 .latency-cell.lat-warn .lat-val {
-  color: #e2e8f0 !important;
+  color: var(--ink) !important;          /* The old pale grey could not be seen on a light page. */
 }
 
 /* Dim (> 700ms): Muted/Rose Tint */

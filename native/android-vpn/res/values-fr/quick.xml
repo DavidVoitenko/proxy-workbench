@@ -15,8 +15,8 @@
     <string name="quick_widget_off">Désactivé</string>
     <string name="quick_widget_desc">Activer et désactiver Workbench VPN depuis l’écran d’accueil</string>
     <string name="quick_widget_pin">Ajouter un bouton à l’écran d’accueil</string>
-    <string name="quick_widget_manual">Maintenez un espace vide sur l’écran d’accueil, ouvrez Widgets et ajoutez Workbench VPN.</string>
+    <string name="quick_widget_manual">Appuyez longuement sur un espace vide de l’écran d’accueil, ouvrez Widgets et ajoutez Workbench VPN.</string>
     <string name="quick_remove">Retirer</string>
     <string name="quick_recent_hide_ask">Masquer les pays récents de l’écran d’accueil ?</string>
-    <string name="quick_recent_connect">Se connecter à %1$s</string>
+    <string name="quick_recent_connect">Se connecter : %1$s</string>
 </resources>

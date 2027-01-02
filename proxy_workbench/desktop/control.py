@@ -390,6 +390,11 @@ def activate_instance(running, argv, *, background, send):
     return False if answer.get('error') == 'closing' else None
 
 
+def will_quit(answer):
+    """Whether the owner has taken a request to quit. One that is busy, or has just started, ends first and answers too late."""
+    return bool(answer.get('bye')) or str(answer.get('error')).startswith('TimeoutError')
+
+
 def wait_for_release(layout, *, timeout, read):
     """Wait for the owner to clear the published record after accepting a quit request."""
     deadline = time.monotonic() + timeout

@@ -15,10 +15,10 @@ If you can install an app, try the [automatic profile](iphone-auto-switch.md) fi
 
 ## Transfer your own IKEv2 profile with a QR code
 
-1. Connect the iPhone and computer to the same home network. In Proxy Workbench open **Phone and other devices → iPhone and Apple TV → Built-in VPN**.
-2. If an IKEv2 server is already set up in the app, select your device. Otherwise choose your existing XML `.mobileconfig` file up to 256 KB. Profiles can contain passwords and certificates. Use only a file from your own server.
-3. Press **Show QR code** and keep the code private. Within five minutes use the camera to open it in Safari. If the browser warns about the certificate, compare the address and SHA-256 fingerprint with the computer screen. Cancel if they differ or you cannot check them. The link closes after the first download.
-4. Allow the download, open Settings → Profile Downloaded and check the server address, certificates and on-demand rules. Install the profile within eight minutes and switch on VPN. The computer can now be off.
+1. Connect the iPhone and computer to the same home network. In Proxy Workbench open **Internet → All ways and settings → Connect a phone, a TV, a console or a router** (this opens **Phone and other devices**), then choose **iPhone and Apple TV → Built-in VPN**.
+2. If an IKEv2 server is already set up in the app, select your device from **Device** (iPhone, iPad or Mac entries appear here). Otherwise choose **Choose a file** if shown and pick your existing XML `.mobileconfig` file up to 256 KB. Profiles can contain passwords and certificates. Use only a file from your own server.
+3. Press **Show QR code** and keep the code private. Within five minutes use the camera to open it in Safari. If the browser warns about the certificate, compare the address and SHA-256 fingerprint with the computer screen. Cancel if they differ or you cannot check them. The link closes after the first download attempt.
+4. Allow the download, open Settings → Profile Downloaded and check the server address, certificates and any on-demand rules (profiles from the app's device list do not enable auto-connect). Install the profile within eight minutes and switch on VPN. The computer can now be off.
 
 Press **Cancel download** to withdraw the link. To remove an installed profile open Settings → General → VPN & Device Management, select the profile and tap Remove Profile.
 
@@ -39,7 +39,7 @@ To disconnect, turn VPN off. To remove all entries from this profile, go to **Se
 
 ## If it did not work
 
-- **No profile or an old date.** The checker uses the [VPN Gate list](https://www.vpngate.net/api/iphone/) and skips servers marked for academic use only. It checks the exit address, country, website response and speed twice, with a minute between rounds. If fewer than three servers pass, the previous profile stays available. A server can go offline later. To update the list on your phone, download and install the new profile.
+- **No profile or an old date.** The checker uses the [VPN Gate list](https://www.vpngate.net/api/iphone/) and skips servers marked as academic, restricted, commercial, private or “do not use”. It checks the exit address, country, website response and speed twice, with a minute between rounds. If fewer than three servers pass, the previous profile stays available. A server can go offline later. To update the list on your phone, download and install the new profile.
 - **Set up one connection manually.** On [VPN Gate](https://www.vpngate.net/en/), find a public server marked L2TP/IPsec and check the operator’s terms. In the VPN list, tap “Add VPN Configuration”, choose L2TP and enter the server address. The [public account, password and shared secret](https://www.vpngate.net/en/howto_l2tp.aspx) are all `vpn`. Choose whether to send all traffic and save.
 - **No connection.** Some networks block L2TP/IPsec or IKEv2. Try a different server, the [Wi-Fi proxy](iphone-dns-proxy.md) or an [iPhone app](iphone.md). VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC and WireGuard need an app. Encrypted DNS alone does not provide a VPN.
 

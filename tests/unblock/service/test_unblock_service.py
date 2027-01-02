@@ -148,6 +148,9 @@ class Session(runtime.Ruled):
         self.settle()
         return self.state()
 
+    def part_port(self):
+        self.log.append('part_port')
+
     def change(self, **options):
         self.options = replace(self.options, **options)
         self.log.append('change')
@@ -514,6 +517,13 @@ class JobTests(unittest.TestCase):
         self.assertEqual(missing, {}, 'add these codes to CODES in service_jobs.py')
         self.assertLessEqual(set(service_jobs.ALIASES.values()), service_jobs.CODES)
 
+    def test_reasons_that_a_helper_hands_on_reach_the_page(self):
+        # They are no argument of an error in the source, so the test above does not see them.
+        from proxy_workbench.unblock.ways import dns_tunnel
+        for code in ('turn_dns_failed', 'turn_integrity', 'peer_dns_failed', 'tunnel_exited',
+                     *dns_tunnel._REASONS, *dns_tunnel._FATAL):
+            self.assertEqual(service_jobs.code_of(UnblockError(code)), (code, None))
+
     def test_calls_fit_the_signatures_of_the_modules(self):
         """The modules change on their own. This finds a renamed function or argument without running it."""
         checked = set()
@@ -587,7 +597,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many', 'networks', 'truth', 'pins', 'first_way', 'shield', 'game', 'vault'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many', 'networks', 'truth', 'pins', 'first_way', 'shield', 'game', 'vault', 'pause', 'previous', 'recent', 'ended'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -1060,6 +1070,47 @@ class SystemProxyTests(Case):
         self.ok('start', remember=False, system_proxy=True)
         until(lambda: self.view()['system_proxy'])
         self.assertIs(self.service.options()['system_proxy'], False)
+
+    def test_which_connection_has_a_way_back_after_a_power_cut(self):
+        """The saved wishes are read at the next sign-in. Only one that is saved nowhere has to count before."""
+        kept, adapter = [], self.adapter
+        adapter.data, adapter.closes = None, False
+        adapter.record_kept = lambda: None if adapter.closes else kept.append(adapter.data)
+        adapter.record_gone = kept.clear
+        self.enterContext(mock.patch.object(Session, 'data', 'the folder', create=True))
+        self.connect('One', system_proxy=True)
+        until(lambda: self.view()['system_proxy'])
+        self.assertEqual(kept, ['the folder'])
+        for wish in (dict(hide_address=True), dict(kill_switch=True)):
+            with self.subTest(wish=wish):           # A press for this time only, while the settings are in use.
+                self.ok('start', remember=False, system_proxy=True, **wish)
+                until(lambda: not kept)
+                self.assertTrue(self.view()['system_proxy'])
+                self.ok('start', system_proxy=True)
+                until(lambda: kept == ['the folder'])
+        # The search for a server that keeps the wish can take minutes. It counts from the press on.
+        connection, asked, go = self.service.connection, threading.Event(), threading.Event()
+        self.addCleanup(go.set)
+
+        async def slow(nodes, options, proven=connection._proven, **more):
+            asked.set()
+            await service_jobs.blocking(go.wait, 10)
+            return await proven(nodes, options, **more)
+        with mock.patch.object(connection, '_proven', slow):
+            self.ok('start', remember=False, system_proxy=True, hide_address=True)
+            self.assertTrue(asked.wait(10))
+            self.assertEqual(kept, [])
+            self.assertTrue(self.view()['system_proxy'])
+            go.set()
+            self.phase('connected')
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertEqual(kept, [])
+        self.ok('save_options', hide_address=True)
+        self.ok('start', system_proxy=True)
+        until(lambda: self.view()['system_proxy'])
+        self.assertTrue(self.sessions[-1].closes)
+        self.assertEqual(kept, ['the folder'])
 
     def test_a_desktop_that_takes_only_a_personal_gateway_follows_this_connection(self):
         """On GNOME nobody who had agreed to free servers ever got the system proxy, not even for an own one."""
@@ -1787,6 +1838,59 @@ class ToolTests(Case):
         self.ok('sharing.stop')
         friend.stop.assert_called_once_with()
         self.assertIsNone(self.service.marks.get('sharing'))
+
+    def test_the_last_limits_stand_in_the_form_and_own_limits_of_a_guest_stay(self):
+        from proxy_workbench.unblock.sharing.friend import Limits, Settings
+        self.assertIsNone(self.ok('sharing.saved')['settings'])
+        self.assertIsNone(self.ok('volunteer.saved')['settings'])
+        common, own = Limits(mb_per_day=100, days=2), Limits(mb_per_day=100, days=2, devices=5)
+        friend = mock.Mock(settings=Settings(limits=common, guests=('A', 'B')),
+                           guests={'g1': dict(name='A', limits=common), 'g2': dict(name='B', limits=own), 'g3': dict(name='C', limits=common)})
+        friend.preview.return_value = dict(confirm='inner', ports=[], warnings=[], sees=[], blocked=[])
+        friend.invite.side_effect = lambda ident: dict(guest=ident, name=ident, links=['vless://invite'], expires=5)
+        friend.state.return_value = dict(guests=[], online=0, used=0, phase='running', notes=[], events=[])
+        self.service._friend = friend
+        self.assertEqual(self.ok('sharing.saved')['settings'], dict(limit_mb=100, days=2, guests=3))
+        self.ok('sharing.start', confirm=self.ok('sharing.preview', limit_mb=100, days=2, guests=3)['confirm'])
+        friend.set_limits.assert_not_called()       # Nobody has asked for new limits, so nobody gets them, nor a new term.
+        self.ok('sharing.stop')
+        self.ok('sharing.start', confirm=self.ok('sharing.preview', limit_mb=300, days=2, guests=3)['confirm'])
+        self.assertEqual({call.args for call in friend.set_limits.call_args_list},
+                         {(ident, Limits(mb_per_day=300, days=2)) for ident in ('g1', 'g2', 'g3')})
+
+    def test_a_file_of_another_computer_takes_no_protection_away(self):
+        from proxy_workbench.unblock.service import moving
+        names = 'hide_address', 'kill_switch', 'checked_only', 'strict_network'
+        for level, other in (('two', 'one'), ('sealed', 'two'), ('tor', None)):
+            with self.subTest(level=level, other=other):
+                self.service.save_options(dict.fromkeys(names, True) | dict(shield=level, block_ads=False))
+                moving._take_private(self.service, dict(options=dict.fromkeys(names, False) | dict(block_ads=True) | (
+                    dict(shield=other) if other else {})))
+                now = self.service.options()
+                self.assertEqual([now[name] for name in names], [True] * 4)
+                self.assertEqual((now['shield'], now['block_ads']), (level, True))
+        # What the file adds is taken.
+        self.service.save_options(dict.fromkeys(names, False) | dict(shield='one'))
+        moving._take_private(self.service, dict(options=dict(kill_switch=True, shield='two')))
+        now = self.service.options()
+        self.assertEqual((now['kill_switch'], now['hide_address'], now['shield']), (True, False, 'two'))
+
+    def test_a_site_for_this_search_is_checked_beside_the_saved_ones(self):
+        from proxy_workbench.unblock.service import proxies
+        self.ok('save_options', must_open=['a.test', 'b.test'])
+        with mock.patch.object(proxies, 'search', mock.AsyncMock(return_value=3)) as search:
+            for site in ('b.test', 'news.test', None):
+                self.assertEqual(self.job('proxies.find', consent=True, **({'site': site} if site else {}))['result'], dict(found=3))
+        self.assertEqual([call.args[1] for call in search.call_args_list],
+                         [['b.test', 'a.test'], ['news.test', 'a.test', 'b.test'], ['a.test', 'b.test']])
+
+    def test_an_unfinished_change_of_an_address_names_its_place(self):
+        from proxy_workbench.unblock.servers.cloud_ip import Guard
+        guard = Guard(self.service.folder / 'cloud-ip.json')
+        for ident, provider, place in (('a', 'scaleway', 'fr-par-1'), ('b', 'hetzner', '')):
+            guard.save(dict(id=ident, at=1.0, provider=provider, place=place, server='7', done=False))
+        self.assertEqual(self.ok('cloud.unfinished')['records'], [
+            dict(id='a', provider='scaleway', place='fr-par-1', at=1), dict(id='b', provider='hetzner', place=None, at=1)])
 
     def test_a_server_is_changed_only_by_the_reviewed_plan(self):
         from proxy_workbench.unblock.servers import install as server_install

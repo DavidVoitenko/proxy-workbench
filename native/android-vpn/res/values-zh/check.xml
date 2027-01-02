@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_first">请先连接。然后点按一次即可查看速度、网站看到的地址，以及是否有流量绕过 VPN。</string>
+    <string name="check_first">请先连接。然后点击一次即可查看速度、网站看到的地址，以及是否有流量绕过 VPN。</string>
     <string name="check_start">检查</string>
     <string name="check_stop">停止</string>
-    <string name="check_other">其他服务器</string>
-    <string name="check_other_was">刚才使用的是其他服务器</string>
+    <string name="check_other">换一台服务器</string>
+    <string name="check_other_was">上次检查的是另一台服务器</string>
     <string name="check_hint">约需半分钟，最多使用 %1$s MB。</string>
     <string name="check_data">检查最多会使用 %1$s MB 移动数据。开始吗？</string>
     <string name="check_changed">检查期间连接发生了变化。请重新检查。</string>
@@ -29,8 +29,8 @@
     <string name="check_speed_weak">很慢</string>
     <string name="check_speed_weak_more">连网站也会打开得很慢。</string>
     <string name="check_speed_unknown_more">测试文件无法打开。请稍后再检查。</string>
-    <string name="check_clean">地址状况</string>
-    <string name="check_clean_clean">良好</string>
+    <string name="check_clean">地址纯净度</string>
+    <string name="check_clean_clean">干净</string>
     <string name="check_clean_clean_more">看起来像普通地址。网站应该会让您直接访问。</string>
     <string name="check_clean_quiet">没有问题</string>
     <string name="check_clean_quiet_more">该地址不在黑名单中，也没有被标记为 VPN。</string>
@@ -44,11 +44,11 @@
     <string name="check_leaks_none">没有泄漏</string>
     <string name="check_leaks_none_more">所有流量都通过 VPN。</string>
     <string name="check_leaks_apart">所有流量都通过 VPN，您排除的应用除外：%1$s。</string>
-    <string name="check_leaks_part">仅部分网站被隐藏</string>
+    <string name="check_leaks_part">仅部分网站隐藏了地址</string>
     <string name="check_leaks_part_more">您在“使用 VPN 的网站”中选择了此设置。其他网站会看到您的地址。</string>
     <string name="check_leaks_open">存在泄漏</string>
     <string name="check_leaks_open_more">有流量绕过了 VPN。请重新连接。</string>
-    <string name="check_leaks_unknown_more">部分问题尚未得到答复。请稍后再检查。</string>
+    <string name="check_leaks_unknown_more">部分检查项目未收到响应。请稍后再试。</string>
     <string name="check_leaks_own">您的地址未隐藏</string>
     <string name="check_leaks_own_more">网站可以打开，但会看到您的地址。</string>
     <string name="check_line">%1$s：%2$s</string>

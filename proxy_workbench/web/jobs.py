@@ -240,7 +240,11 @@ class JobsMixin:
                     body['items'] = [item.to_json() for item in store.items(wanted, limit=200)]
                 except Exception:  # noqa: BLE001
                     body['items'] = []
-                body['events'] = [event.to_json() for event in store.events(wanted, after_seq=after_seq)]
+                try:
+                    body['events'] = [event.to_json() for event in store.events(wanted, after_seq=after_seq)]
+                except jobs_module.JobError:
+                    # The data was cleared while a page still showed this job.
+                    body['selected'] = None
                 if body['events']:
                     body['cursor'] = body['events'][-1]['seq']
         return body
