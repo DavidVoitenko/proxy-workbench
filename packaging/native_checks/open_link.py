@@ -235,9 +235,14 @@ def run(program, home, layout):
     print('ok    the answer "Add only" saves it, and nothing connects', flush=True)
 
     program.stop()
+    pages = home / 'pages'                      # Only on Linux a little script stands in for the browser.
+    before = pages.read_text().count('\n') if sys.platform == 'linux' else 0
     said = click(link(4))
     program.reached()
     wait(program.waiting, f'the program was started without the link ({said})', 60)
+    if sys.platform == 'linux':
+        page = wait(lambda: pages.read_text().split('\n')[before:-1], 'no page was opened')[0]
+        require(page.endswith('?ob=open-link#unblock'), f'the first page does not ask: {page}')
     require(program.ask('link.preview')['servers'][0]['address'] == '192.0.2.4:443', 'another link')
     require(program.saved() == ['192.0.2.3'], 'a server was saved without a question')
     click(link(7))

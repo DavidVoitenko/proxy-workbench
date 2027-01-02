@@ -90,6 +90,7 @@ CASES = (
     Case('udp, compress stub-v2', server='allow-compression yes\ncompress stub-v2', client='compress stub-v2'),
     Case('udp, new keys every 12 seconds', rekey=True, server='reneg-sec 12'),
     Case('tcp, the first place is silent', proto='tcp', dead_first=True),
+    Case('udp, the first place is silent', dead_first=True),
     Case('udp, login, addresses in pairs', login=True, certificate=False, topology='net30'),
     Case('wrong password', login=True, certificate=False, word='other', works=False),
     Case('server of another authority', forged='other', works=False),
@@ -327,7 +328,8 @@ class Lab:
     def ask(self, case, nodes, inside):
         """First the check every server of the program goes through, then the document of a connection."""
         url, began = f'http://{inside}:{WEB}/generate_204', time.monotonic()
-        rows = controller.check(self.data, nodes, url=url, timeout=20)
+        # Of several places the first one that answers is taken, as `servers.first` does it.
+        rows = controller.check(self.data, nodes, url=url, **(dict(timeout=8, want=1) if case.dead_first else dict(timeout=20)))
         took, good = time.monotonic() - began, [row.node for row in rows if row.ok]
         if not case.works:
             assert not good and not Web.asked, 'a server that must be refused was accepted'

@@ -32412,7 +32412,7 @@ function createOpenLink(kit) {
   const LIMIT = 256 * 1024, MOST = 5;
   let file = null, turn = 0, link = null, seen = 0, asked = false, links = null;
   el('ways').querySelector('[data-ob-open="buy"]').after(el('links-open'));
-  el('wg-conf-preview').after(el('ovpn'));
+  el('wg-conf-preview').after(el('ovpn-job'), el('ovpn'));
   el('panel-body').append(el('open-link'), el('links'));
   const chooser = el('wg-conf-file'), card = el('wg-conf');
   chooser.accept = '.conf,.ovpn,.crt,.cer,.pem,.key,.ca,.txt';
@@ -32551,13 +32551,23 @@ function createOpenLink(kit) {
   el('ovpn-add').addEventListener('click', () => saveFile(false));
   el('ovpn-other').addEventListener('click', () => { forgetFile(); notice('wg-conf'); chooser.click(); });
 
+  /** The connection to what was added. Of a server with several places the one that answers now: only one is taken along. */
+  async function start(ids, shieldOn) {
+    if (ids.length > 1 && !shieldOn) {
+      try {
+        if (!kit.state()?.core?.installed) await kit.task('core.install', {confirm: true});
+        ids = [(await kit.task('servers.first', {ids})).id];
+      } catch (error) { if (error?.code === 'cancelled') throw error; }       // Whatever else it was, the connection says it better.
+    }
+    return kit.connectAdded(ids, shieldOn);
+  }
   /** What is said after a server was added, and the connection when it was asked for. */
   async function added(area, reply, connect) {
     const {options = {}, shield = {}} = kit.state() || {}, ids = list(reply.ids);
     const shieldOn = Boolean((options.shield && options.shield !== 'one') || (shield.level && shield.level !== 'one'));
-    if (connect && !(shieldOn && running())) return kit.connectAdded(ids, shieldOn);
+    if (connect && !(shieldOn && running())) return start(ids, shieldOn);
     notice(area, {...(reply.added ? {key: 'added', values: {count: reply.added}, tone: 'good'} : {key: 'addedDuplicate'}),
-      buttons: running() ? [] : [[kit.withSize('connect'), () => work(area, () => kit.connectAdded(ids, shieldOn))]]});
+      buttons: running() ? [] : [[kit.withSize('connect'), () => work(area, () => start(ids, shieldOn))]]});
   }
 
   // ---- A link ----------------------------------------------------------------
