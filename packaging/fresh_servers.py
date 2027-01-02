@@ -814,6 +814,16 @@ def _atomic_write(path: Path, text: str) -> None:
         raise
 
 
+def _look_at_pages(args, measured, prev_life, now_ts, *, runner, clock) -> tuple[list[Measured], set[str], dict]:
+    """The servers without those that show false pages, the marks of these, and two numbers for the summary."""
+    if args.honest_budget <= 0:
+        return measured, set(), {}
+    due = [row.node for row in measured if fresh_honest.due(row.node.key, prev_life, now_ts)]
+    false, looked = fresh_honest.look(args.engine, due, budget=args.honest_budget, runner=runner, clock=clock)
+    kept, marks = fresh_honest.without(measured, false, fresh_quality.canonical_host)
+    return kept, marks, {'looked': looked, 'dropped': len(measured) - len(kept)}
+
+
 def _poor_lists(prev_dir: Path | None) -> frozenset[str]:
     if prev_dir is None:
         return frozenset()
@@ -856,11 +866,11 @@ def main(
     parser.add_argument('--country-limit', type=int, default=COUNTRY_FILE_LIMIT, help='max servers per country file')
     parser.add_argument('--max-candidates', type=int, default=MAX_CANDIDATES, help='max upstream servers to probe')
     parser.add_argument('--batch', type=int, default=BATCH_SIZE, help='servers per engine invocation')
+    parser.add_argument('--honest-budget', type=int, default=0, help='seconds for a look at false certificates and pages')
     parser.add_argument('--budget', type=int, default=BUDGET_SECONDS, help='total probe time budget in seconds')
     parser.add_argument('--speed-budget', type=int, default=240, help='max total seconds for speed checks')
     parser.add_argument('--recheck-wait', type=int, default=0, help='seconds to wait before second verification pass')
     parser.add_argument('--recheck-budget', type=int, default=180, help='seconds budget for second verification pass')
-    parser.add_argument('--honest-budget', type=int, default=0, help='seconds for a look at false certificates and pages')
     parser.add_argument('--reliable-limit', type=int, default=fresh_quality.RELIABLE_MAX, help='max servers in reliable.txt')
     args = parser.parse_args(argv)
 
@@ -938,17 +948,11 @@ def main(
                 runner=runner,
                 clock=clock,
             )
+        answered_keys = {row.node.key for row in measured}
+        measured, false_marks, honest = _look_at_pages(args, measured, prev_life, now_ts, runner=runner, clock=clock)
     except (subprocess.SubprocessError, OSError, ValueError) as exc:
         print(f'Probe failed ({type(exc).__name__}).', file=sys.stderr)
         return 1
-
-    answered_keys = {row.node.key for row in measured}
-    false_marks, honest = set(), {}
-    if args.honest_budget > 0:
-        looked_at = [row.node for row in measured if fresh_honest.due(row.node.key, prev_life, now_ts)]
-        false, looked = fresh_honest.look(args.engine, looked_at, budget=args.honest_budget, runner=runner, clock=clock)
-        measured, false_marks = fresh_honest.without(measured, false, fresh_quality.canonical_host)
-        honest = {'looked': looked, 'dropped': len(answered_keys) - len(measured)}
 
     enriched = []
     for row in measured:
