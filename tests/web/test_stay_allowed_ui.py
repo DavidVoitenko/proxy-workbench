@@ -82,7 +82,7 @@ class StayAllowedPage(unittest.TestCase):
 
     def test_a_refusal_changes_no_setting_of_the_connection(self):
         for code, words in (('device_refused', 'nothing changed'), ('device_busy', 'Turn off'), ('helper_folder_unavailable', 'not be safe'),
-                            ('helper_not_registered', 'nothing was installed'), ('helper_silent', 'is on this computer'), ('helper_failed', 'did not work')):
+                            ('helper_not_registered', 'nothing was installed'), ('helper_silent', 'is on this computer'), ('helper_failed', 'nothing changed')):
             self.job('stay.allow', code=code)
             self.open(OFFER)
             self.look()
@@ -132,6 +132,64 @@ class StayAllowedPage(unittest.TestCase):
                         item.offsetParent && item.scrollWidth > item.clientWidth + 2 && getComputedStyle(item).display !== 'inline')
                         .map(item => item.id || item.tagName + item.textContent)""", '#ob-' + place)
                     self.assertEqual(cut, [])
+
+    def test_all_states_have_consistent_heading_text_and_buttons(self):
+        """One matrix checking heading + explanation + buttons + non-contradiction for every required state."""
+        cases = [
+            ('absent', OFFER, 'Do not ask any more', 'Give the permission once.', ['Allow'], ()),
+            ('ready', READY, 'No more questions', 'turns on without a question', ['Ask me every time again'], ('asks as before',)),
+            ('old', dict(READY, state='old', works=False), 'Update the helper', 'system will ask once more',
+             ['Allow again', 'Ask me every time again'], ('No more questions', 'turns on without a question')),
+            ('silent', dict(READY, state='silent', works=False), 'Do not ask any more', 'did not start it on the last check',
+             ['Allow again', 'Ask me every time again'], ('No more questions', 'turns on without a question')),
+            ('unsure', dict(READY, state='unsure', works=False), 'Do not ask any more', 'checking whether it answers',
+             ['Ask me every time again'], ('No more questions', 'turns on without a question', 'Until then the system asks as before')),
+            ('newer', dict(READY, state='newer', works=False), 'Do not ask any more', 'newer version of the app',
+             ['Ask me every time again'], ('No more questions', 'turns on without a question')),
+            ('broken', dict(READY, state='broken', works=False), 'Do not ask any more', 'Parts of the helper are missing',
+             ['Allow again', 'Ask me every time again'], ('No more questions', 'turns on without a question')),
+        ]
+        for name, stay, title, must_have, buttons, forbidden in cases:
+            with self.subTest(state=name):
+                self.open(stay, 'state-' + name)
+                self.look()
+                heading, text = self.text('stay-title'), self.text('stay-text')
+                self.assertEqual(heading, title)
+                self.assertIn(must_have, text)
+                self.assertEqual(self.buttons(), buttons)
+                for bad in forbidden:
+                    self.assertNotIn(bad, heading + ' ' + text)
+        # Busy state (device_busy during revoke).
+        self.job('stay.forget', code='device_busy')
+        self.open(READY, 'state-busy')
+        self.look()
+        self.page.locator('#ob-stay-off').click()
+        self.until("!document.querySelector('#ob-stay-off').disabled && document.querySelector('#ob-stay-message .ob-bad')")
+        self.assertEqual(self.text('stay-title'), 'No more questions')
+        self.assertIn('Turn off', self.text('stay-message'))
+        self.assertNotIn('You are asked as before', self.text('stay-message'))
+        # Failed revoke with unknown error while ready must NEVER say "You are asked as before".
+        self.job('stay.forget', code='helper_failed')
+        self.open(READY, 'state-failed-revoke')
+        self.look()
+        self.page.locator('#ob-stay-off').click()
+        self.until("!document.querySelector('#ob-stay-off').disabled && document.querySelector('#ob-stay-message .ob-bad')")
+        self.assertEqual(self.text('stay-title'), 'No more questions')
+        self.assertIn('nothing changed', self.text('stay-message'))
+        self.assertNotIn('You are asked as before', self.text('stay-message'))
+
+    def test_unsure_state_polls_until_answered(self):
+        unsure = dict(READY, state='unsure', works=False)
+        self.open(unsure, 'unsure-poll')
+        self.assertEqual(self.text('stay-title'), 'Do not ask any more')
+        self.stub.state['stay'] = READY
+        self.until("document.querySelector('#ob-stay-title').textContent === 'No more questions'")
+
+    def test_allowed_false_hides_card_and_announces_password(self):
+        disabled = dict(state='absent', works=False, used=False, offered=False, problem='helper_not_needed', system='darwin')
+        self.open(disabled, 'disabled')
+        self.assertIsNone(self.text('stay-open'))
+        self.until("document.querySelector('#ob-device-sub').innerText.trim() === 'Turn on for every program. The system will ask for your password'")
 
 
 if __name__ == '__main__':

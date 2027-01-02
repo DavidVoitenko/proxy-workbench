@@ -4401,7 +4401,7 @@
       renderDesktopBits(session().phase === 'connected');
     }
   }
-  const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.auto?.running || turns.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
+  const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.stay?.state === 'unsure' || view?.auto?.running || turns.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
     ['desync', 'telegram', 'tor', 'sharing', 'homeexit', 'wifi', 'family', 'homepc'].some(name => tools()[name]?.running) || Boolean(tools().homeexit?.waiting);
 
   async function read() {

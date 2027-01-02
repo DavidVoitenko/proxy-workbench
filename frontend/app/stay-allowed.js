@@ -27,7 +27,7 @@ function createStayAllowed(kit) {
     const offers = now === 'absent' && found.offered === true;
     const canAllow = offers || ['old', 'broken', 'silent'].includes(now);
     el('stay-open').hidden = !(mine || offers || now === 'other' && found.used);
-    write(el('stay-title'), label(now === 'ready' || now === 'old' ? 'stay.onTitle' : 'stay.title'));
+    write(el('stay-title'), label(now === 'ready' ? 'stay.onTitle' : now === 'old' ? 'stay.oldTitle' : 'stay.title'));
     const text = now === 'absent' && !offers ? '' : label('stay.' + (now === 'absent' ? 'offer' : now));
     write(el('stay-sub'), text);
     write(el('stay-text'), text);
