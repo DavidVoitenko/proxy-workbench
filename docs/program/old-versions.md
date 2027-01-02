@@ -32,6 +32,8 @@ New functions are off after the update, or wait until you choose them.
 
 **Is the old app still running?** Just open the new one. It asks the old app to close, takes its place and connects again if you were connected. The connection is interrupted for a few seconds, and sites may open without the VPN in that time. If that matters, close the browser first.
 
+**Is the page of the app open in the browser?** After the update it opens itself anew. If you are typing at that moment or reading a window on top of the page, it waits and keeps what you wrote. Pages of version 4.8 and later do this; reload an older one with F5 or the button of the browser.
+
 **Start at login** on Windows and Mac moves to the new app as soon as you open it, even if it lies in another folder. You can delete the old folder after that. One exception: a copy from a ZIP that you open beside an installed app does not take its place.
 
 ### Linux and the portable kit

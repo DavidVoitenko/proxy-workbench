@@ -8,7 +8,7 @@ This page shows what the app can do, sorted by what you want. It is there in the
 
 Under **Tools → Lock keys with the system**, choose **Turn lock on** to encrypt saved servers and passwords using your system key store. It starts off. **Turn lock off** restores ordinary files.
 
-If the system store is locked, unlock it and press **Try again**. **Move aside and turn off** requires confirmation. It sets encrypted files aside as `*.locked-*.vault`. Their keys stay locked and will be missing from the active list. Keep those files for recovery.
+If the system store is locked, unlock it and press **Try again**. On a Mac this is also needed after an update of the app, because the system does not know the new version. Press **Try again**, type the password of your Mac and choose **Always Allow**. **Move aside and turn off** requires confirmation. It sets encrypted files aside as `*.locked-*.vault`. Their keys stay locked and will be missing from the active list. Keep those files for recovery.
 
 ## How to use it
 
