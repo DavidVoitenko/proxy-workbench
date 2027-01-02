@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: neverdark-${{ github.ref }}
+  group: neverdark-${{ github.run_id }}
   cancel-in-progress: false
 
 env:
