@@ -1525,6 +1525,21 @@ class ReturnTests(Case):
         until(lambda: self.view()['phase'] == 'stopped' and self.view()['code'] == 'no_nodes')
         self.assertFalse(self.again())
 
+    def test_resume_is_cleared_before_stopped_state_is_visible(self):
+        self.connect()
+        original = self.service.connected
+
+        async def slow_connected(port):
+            if port is None:
+                await asyncio.sleep(0.2)
+            return await original(port)
+
+        with mock.patch.object(self.service, 'connected', slow_connected):
+            self.ok('remove', ids=[self.ident('One')])
+            until(lambda: self.view()['phase'] == 'stopped' and self.view()['code'] == 'no_nodes')
+            self.assertIsNone(self.service.private.get('resume'))
+            self.assertFalse(self.service.waiting())
+
     def test_a_terminal_leaves_nothing_for_the_application(self):
         self.service.application = None
         self.connect()

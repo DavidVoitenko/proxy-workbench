@@ -760,6 +760,7 @@ def _write_search_file(data, entries, more):
     if target_dir.is_symlink() or not target_dir.is_dir() or target.is_symlink():
         return False
     payload = json.dumps({'entries': entries, 'more': int(more)}, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    fd = None
     temp_path = None
     try:
         fd, temp_path = tempfile.mkstemp(dir=target_dir, prefix='.' + SEARCH_FILE + '.')
@@ -790,6 +791,9 @@ def _write_search_file(data, entries, more):
     except OSError:
         return False
     finally:
+        if fd is not None:
+            with suppress(OSError):
+                os.close(fd)
         if temp_path is not None:
             with suppress(OSError):
                 os.unlink(temp_path)
@@ -883,22 +887,24 @@ def child(data):
     baseline = _read_search_file(data)
     base_entries, base_more = baseline if baseline is not None else ({}, 0)
     stop = threading.Event()
+    flush_lock = threading.Lock()
 
     def flush():
         global _dirty
-        with _lock:
-            if not _dirty:
-                return
-            flushed_seq = _seq
-            current = {name: list(row) for name, row in _entries.items()}
-            current_more = len(_overflow_hashes) + _overflow_more
-        if not current and not current_more:
-            return
-        merged, overflow = _merge_maps(base_entries, current)
-        if _write_search_file(data, merged, base_more + current_more + overflow):
+        with flush_lock:
             with _lock:
-                if _seq == flushed_seq:
-                    _dirty = False
+                if not _dirty:
+                    return
+                flushed_seq = _seq
+                current = {name: list(row) for name, row in _entries.items()}
+                current_more = len(_overflow_hashes) + _overflow_more
+            if not current and not current_more:
+                return
+            merged, overflow = _merge_maps(base_entries, current)
+            if _write_search_file(data, merged, base_more + current_more + overflow):
+                with _lock:
+                    if _seq == flushed_seq:
+                        _dirty = False
 
     def loop():
         while not stop.wait(FLUSH_INTERVAL):
@@ -910,7 +916,7 @@ def child(data):
         yield
     finally:
         stop.set()
-        worker.join(timeout=1.0)
+        worker.join(timeout=5.0)
         flush()
         with _lock:
             _active_child = False
