@@ -45,6 +45,17 @@ def _network_boundaries(networks):
     return bounds
 
 
+def _plain(address):
+    """``::ffff:192.0.2.5`` reaches the same computer as ``192.0.2.5``."""
+    return getattr(address, 'ipv4_mapped', None) or address
+
+
+def _plain_network(network):
+    if network.version == 6 and network.prefixlen >= 96 and network.network_address.ipv4_mapped:
+        return ipaddress.ip_network((network.network_address.ipv4_mapped, network.prefixlen - 96))
+    return network
+
+
 class Denylist:
     """Parsed local rules without any network or filesystem side effects."""
 
@@ -77,9 +88,9 @@ class Denylist:
             parsed = None
             try:
                 if "/" in value:
-                    parsed = ("cidr", ipaddress.ip_network(value, strict=False))
+                    parsed = ("cidr", _plain_network(ipaddress.ip_network(value, strict=False)))
                 else:
-                    parsed = ("ip", ipaddress.ip_address(value))
+                    parsed = ("ip", _plain(ipaddress.ip_address(value)))
             except ValueError:
                 try:
                     normalized = normalizer(value) if normalizer else None
@@ -152,6 +163,7 @@ class Denylist:
             return None
         if address is None:
             return None
+        address = _plain(address)
         if address in self.ips:
             return "ip"
         # An odd insertion position falls between a start and its end.
