@@ -21,8 +21,8 @@
       {%- assign apps = seen.presses[id] %}
       <tr>
         <th scope="row">{{ lab.networks[id].name }}<span class="net-sub">{{ lab.networks[id].about }}</span>
-          {%- if apps["computer-with-core"].strict.opens == "no" %}<span class="net-sub">{{ lab.computer }}: {{ lab.strict }}</span>{% endif -%}
-          {%- if apps.phone.strict.opens == "no" %}<span class="net-sub">{{ lab.phone }}: {{ lab.strict }}</span>{% endif -%}
+          {%- if apps["computer-with-core"].all.opens == "yes" and apps["computer-with-core"].strict.opens == "no" %}<span class="net-sub">{{ lab.computer }}: {{ lab.strict }}</span>{% endif -%}
+          {%- if apps.phone.all.opens == "yes" and apps.phone.strict.opens == "no" %}<span class="net-sub">{{ lab.phone }}: {{ lab.strict }}</span>{% endif -%}
         </th>
         {%- for case in cases %}
         <td data-label="{{ lab.cases[case] | escape }}">

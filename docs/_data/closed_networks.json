@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "date": "2026-12-23",
+ "date": "2027-01-02",
  "kinds": {
   "entropy-and-poison": {
    "vless-reality · rare": "yes",
@@ -34,6 +34,11 @@
    "tuic · rare": "yes",
    "http · rare": "no",
    "socks5 · rare": "no",
+   "ss-shadowtls · rare": "yes",
+   "snell · rare": "chance",
+   "mieru · rare": "chance",
+   "vless-xhttp · cdn": "yes",
+   "vless-xhttp · rare": "yes",
    "wireguard · rare": "no",
    "amneziawg · rare": "yes"
   },
@@ -69,6 +74,11 @@
    "tuic · rare": "no",
    "http · rare": "no",
    "socks5 · rare": "no",
+   "ss-shadowtls · rare": "yes",
+   "snell · rare": "yes",
+   "mieru · rare": "yes",
+   "vless-xhttp · cdn": "cut",
+   "vless-xhttp · rare": "yes",
    "wireguard · rare": "no",
    "amneziawg · rare": "yes"
   },
@@ -104,6 +114,11 @@
    "tuic · rare": "no",
    "http · rare": "no",
    "socks5 · rare": "no",
+   "ss-shadowtls · rare": "no",
+   "snell · rare": "no",
+   "mieru · rare": "no",
+   "vless-xhttp · cdn": "no",
+   "vless-xhttp · rare": "no",
    "wireguard · rare": "no",
    "amneziawg · rare": "no"
   },
@@ -139,6 +154,11 @@
    "tuic · rare": "yes",
    "http · rare": "yes",
    "socks5 · rare": "yes",
+   "ss-shadowtls · rare": "yes",
+   "snell · rare": "yes",
+   "mieru · rare": "yes",
+   "vless-xhttp · cdn": "yes",
+   "vless-xhttp · rare": "yes",
    "wireguard · rare": "yes",
    "amneziawg · rare": "yes"
   },
@@ -174,6 +194,11 @@
    "tuic · rare": "no",
    "http · rare": "no",
    "socks5 · rare": "no",
+   "ss-shadowtls · rare": "yes",
+   "snell · rare": "no",
+   "mieru · rare": "no",
+   "vless-xhttp · cdn": "no",
+   "vless-xhttp · rare": "yes",
    "wireguard · rare": "no",
    "amneziawg · rare": "no"
   },
@@ -209,6 +234,11 @@
    "tuic · rare": "no",
    "http · rare": "no",
    "socks5 · rare": "no",
+   "ss-shadowtls · rare": "no",
+   "snell · rare": "no",
+   "mieru · rare": "no",
+   "vless-xhttp · cdn": "no",
+   "vless-xhttp · rare": "no",
    "wireguard · rare": "no",
    "amneziawg · rare": "no"
   }
@@ -219,7 +249,7 @@
     "all": {
      "opens": "yes",
      "way": "public",
-     "seconds": 26,
+     "seconds": 22,
      "hidden": true
     },
     "closed": {
@@ -230,13 +260,13 @@
     "all": {
      "opens": "yes",
      "way": "public",
-     "seconds": 17,
+     "seconds": 9,
      "hidden": true
     },
     "closed": {
-     "opens": "partly",
+     "opens": "yes",
      "way": "public",
-     "seconds": 22,
+     "seconds": 10,
      "hidden": true
     },
     "none": {
@@ -245,13 +275,13 @@
     "own": {
      "opens": "yes",
      "way": "own",
-     "seconds": 2,
+     "seconds": 6,
      "hidden": true
     },
     "packed": {
-     "opens": "partly",
+     "opens": "yes",
      "way": "public",
-     "seconds": 52,
+     "seconds": 36,
      "hidden": true
     }
    },
@@ -259,13 +289,13 @@
     "all": {
      "opens": "yes",
      "way": "public",
-     "seconds": 2,
+     "seconds": 4,
      "hidden": true
     },
     "closed": {
      "opens": "yes",
      "way": "public",
-     "seconds": 2,
+     "seconds": 4,
      "hidden": true
     },
     "none": {
@@ -277,13 +307,13 @@
     "own": {
      "opens": "yes",
      "way": "own",
-     "seconds": 0,
+     "seconds": 3,
      "hidden": true
     },
     "packed": {
      "opens": "yes",
      "way": "public",
-     "seconds": 2,
+     "seconds": 4,
      "hidden": true
     }
    }
@@ -293,7 +323,7 @@
     "all": {
      "opens": "yes",
      "way": "public",
-     "seconds": 16,
+     "seconds": 12,
      "hidden": true
     },
     "closed": {
@@ -304,31 +334,31 @@
     "all": {
      "opens": "yes",
      "way": "public",
-     "seconds": 17,
+     "seconds": 10,
      "hidden": true
     },
     "closed": {
      "opens": "yes",
      "way": "public",
-     "seconds": 22,
+     "seconds": 12,
      "hidden": true
     },
     "none": {
-     "opens": "partly",
+     "opens": "yes",
      "way": "without_server",
-     "seconds": 56,
+     "seconds": 60,
      "hidden": false
     },
     "own": {
      "opens": "yes",
      "way": "own",
-     "seconds": 2,
+     "seconds": 6,
      "hidden": true
     },
     "packed": {
      "opens": "yes",
      "way": "public",
-     "seconds": 56,
+     "seconds": 34,
      "hidden": true
     }
    },
@@ -336,31 +366,31 @@
     "all": {
      "opens": "yes",
      "way": "public",
-     "seconds": 3,
+     "seconds": 5,
      "hidden": true
     },
     "closed": {
      "opens": "yes",
      "way": "public",
-     "seconds": 2,
+     "seconds": 4,
      "hidden": true
     },
     "none": {
      "opens": "yes",
      "way": "without_server",
-     "seconds": 64,
+     "seconds": 78,
      "hidden": false
     },
     "own": {
      "opens": "yes",
      "way": "own",
-     "seconds": 0,
+     "seconds": 3,
      "hidden": true
     },
     "packed": {
      "opens": "yes",
      "way": "public",
-     "seconds": 14,
+     "seconds": 4,
      "hidden": true
     }
    }
@@ -378,13 +408,13 @@
     "all": {
      "opens": "yes",
      "way": "reserve",
-     "seconds": 19,
+     "seconds": 27,
      "hidden": true
     },
     "closed": {
      "opens": "yes",
      "way": "reserve",
-     "seconds": 19,
+     "seconds": 26,
      "hidden": true
     },
     "none": {
@@ -396,8 +426,11 @@
     "packed": {
      "opens": "yes",
      "way": "reserve",
-     "seconds": 19,
+     "seconds": 27,
      "hidden": true
+    },
+    "strict": {
+     "opens": "no"
     }
    },
    "phone": {
@@ -424,6 +457,9 @@
      "way": "reserve",
      "seconds": 12,
      "hidden": true
+    },
+    "strict": {
+     "opens": "no"
     }
    }
   },
@@ -432,7 +468,7 @@
     "all": {
      "opens": "yes",
      "way": "public",
-     "seconds": 17,
+     "seconds": 12,
      "hidden": true
     },
     "closed": {
@@ -443,19 +479,19 @@
     "all": {
      "opens": "yes",
      "way": "public",
-     "seconds": 10,
+     "seconds": 5,
      "hidden": true
     },
     "closed": {
      "opens": "yes",
      "way": "public",
-     "seconds": 19,
+     "seconds": 9,
      "hidden": true
     },
     "none": {
      "opens": "yes",
      "way": "without_server",
-     "seconds": 47,
+     "seconds": 65,
      "hidden": false
     },
     "own": {
@@ -467,7 +503,7 @@
     "packed": {
      "opens": "yes",
      "way": "public",
-     "seconds": 35,
+     "seconds": 5,
      "hidden": true
     }
    },
@@ -475,91 +511,20 @@
     "all": {
      "opens": "yes",
      "way": "public",
-     "seconds": 3,
+     "seconds": 2,
      "hidden": true
     },
     "closed": {
      "opens": "yes",
      "way": "public",
-     "seconds": 2,
+     "seconds": 3,
      "hidden": true
     },
     "none": {
      "opens": "yes",
      "way": "without_server",
-     "seconds": 58,
+     "seconds": 76,
      "hidden": false
-    },
-    "own": {
-     "opens": "yes",
-     "way": "own",
-     "seconds": 0,
-     "hidden": true
-    },
-    "packed": {
-     "opens": "yes",
-     "way": "public",
-     "seconds": 14,
-     "hidden": true
-    }
-   }
-  },
-  "reassembling": {
-   "computer": {
-    "all": {
-     "opens": "yes",
-     "way": "public",
-     "seconds": 19,
-     "hidden": true
-    },
-    "closed": {
-     "opens": "no"
-    }
-   },
-   "computer-with-core": {
-    "all": {
-     "opens": "yes",
-     "way": "public",
-     "seconds": 14,
-     "hidden": true
-    },
-    "closed": {
-     "opens": "yes",
-     "way": "public",
-     "seconds": 19,
-     "hidden": true
-    },
-    "none": {
-     "opens": "no"
-    },
-    "own": {
-     "opens": "yes",
-     "way": "own",
-     "seconds": 2,
-     "hidden": true
-    },
-    "packed": {
-     "opens": "yes",
-     "way": "public",
-     "seconds": 54,
-     "hidden": true
-    }
-   },
-   "phone": {
-    "all": {
-     "opens": "yes",
-     "way": "public",
-     "seconds": 3,
-     "hidden": true
-    },
-    "closed": {
-     "opens": "yes",
-     "way": "public",
-     "seconds": 2,
-     "hidden": true
-    },
-    "none": {
-     "opens": "no"
     },
     "own": {
      "opens": "yes",
@@ -570,7 +535,78 @@
     "packed": {
      "opens": "yes",
      "way": "public",
-     "seconds": 14,
+     "seconds": 2,
+     "hidden": true
+    }
+   }
+  },
+  "reassembling": {
+   "computer": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 12,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "no"
+    }
+   },
+   "computer-with-core": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 9,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 9,
+     "hidden": true
+    },
+    "none": {
+     "opens": "no"
+    },
+    "own": {
+     "opens": "yes",
+     "way": "own",
+     "seconds": 6,
+     "hidden": true
+    },
+    "packed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 34,
+     "hidden": true
+    }
+   },
+   "phone": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 5,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 4,
+     "hidden": true
+    },
+    "none": {
+     "opens": "no"
+    },
+    "own": {
+     "opens": "yes",
+     "way": "own",
+     "seconds": 3,
+     "hidden": true
+    },
+    "packed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 5,
      "hidden": true
     }
    }
@@ -599,6 +635,9 @@
     },
     "packed": {
      "opens": "no"
+    },
+    "strict": {
+     "opens": "no"
     }
    },
    "phone": {
@@ -615,6 +654,9 @@
      "opens": "no"
     },
     "packed": {
+     "opens": "no"
+    },
+    "strict": {
      "opens": "no"
     }
    }
