@@ -23,7 +23,6 @@ def main(address, folder):
     with sync_playwright() as play:
         browser = play.chromium.launch(channel='chrome', args=['--no-sandbox'])
         page = browser.new_page(viewport={'width': 1200, 'height': 900})
-        page.on('pageerror', lambda error: problems.append(str(error)))
 
         def picture(name):
             page.screenshot(path=folder / f'{name}.png', full_page=True)
@@ -32,6 +31,8 @@ def main(address, folder):
                 problems.append(f'{name}: {wide} points wider than the window')
 
         log_in(page, address)
+        # Not earlier: LuCI itself asks for settings before the login and complains.
+        page.on('pageerror', lambda error: problems.append(str(error)))
         expect(page.get_by_role('button', name='Disconnect')).to_be_visible()
         expect(page.get_by_text('203.0.113.10:443').first).to_be_visible()
         picture('computer')
@@ -66,8 +67,8 @@ def main(address, folder):
 
         browser = play.chromium.launch(channel='chrome', args=['--no-sandbox'])
         page = browser.new_page(viewport={'width': 390, 'height': 844}, locale='ru-RU')
-        page.on('pageerror', lambda error: problems.append(str(error)))
         log_in(page, address)
+        page.on('pageerror', lambda error: problems.append(str(error)))
         expect(page.get_by_role('button', name='Отключить')).to_be_visible(timeout=30000)
         expect(page.get_by_text('Устройства дома')).to_be_visible()
         picture('phone-ru')
