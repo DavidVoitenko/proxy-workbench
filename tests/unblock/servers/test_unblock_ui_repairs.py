@@ -193,9 +193,14 @@ class Repairs(unittest.TestCase):
                                saved=dict(rules=dict(site_countries=[dict(site='shop.test', country='DE', state='missing')], site_countries_waits=None)))
         self.stub.state['options'] = dict(kill_switch=True, site_countries={'shop.test': 'DE'})
         self.stub.replies['site_countries.find'] = lambda body: self.stub.job('site_countries.find', lambda: None, code='not_allowed')
-        self.reopen('ways/routes')
-        self.page.locator('#ob-site-countries-list').get_by_role('button', name='Find server').click()
-        self.see('site-countries-message', 'The search waits while “Stay offline if the connection drops” is on')
+        for device in (False, True):                # Nothing looks past a connection that carries the whole computer either.
+            if device:
+                self.stub.state['options']['kill_switch'] = False
+                self.stub.connected()
+                self.stub.state['session']['device'] = True
+            self.reopen('ways/routes')
+            self.page.locator('#ob-site-countries-list').get_by_role('button', name='Find server').click()
+            self.see('site-countries-message', 'The search waits while “Entire computer” or “Stay offline if the connection drops” is on')
 
     def test_telegram_opens_at_the_first_press_after_the_page_was_loaded_anew(self):
         from playwright.sync_api import expect
@@ -219,12 +224,22 @@ class Repairs(unittest.TestCase):
         why.locator('#ob-host').fill('example.org')
         why.locator('#ob-host').press('Enter')
         self.see('why-result', 'Certificates: Device clock looks wrong. Check the date of this computer.')
+        # A service that speaks Russian beside an English page: the reason stands there in the language of the page.
+        self.stub.replies['diagnose'] = lambda body: self.stub.job('diagnose', lambda: None, dict(
+            code='unknown', confidence='low', evidence=[], advice=[], certificate=dict(issue='dates', advice='Сверьте часы.')))
+        why.locator('#ob-host').press('Enter')
+        self.see('why-result', 'Certificates: Certificate dates are invalid.')
+        self.assertNotIn('Сверьте', self.page.locator('#ob-why-result').inner_text())
 
     def test_tor_is_used_by_the_button_below_its_message(self):
         self.stub.state['tools']['tor'] = dict(available=True, running=True, progress=100)
-        self.stub.state['nodes'] = [node(1, name='Mine'), node(2, name='Tor', kind='socks5', server='127.0.0.1')]
+        # A proxy of the person with the same name and place, for example the one of Tor Browser.
+        self.stub.state['nodes'] = [node(1, name='Tor', kind='socks5', server='127.0.0.1')]
         self.open()
         tor = self.section('tor')
+        self.assertEqual(tor.locator('#ob-tor-message').inner_text(), '')       # It joins the list a moment later.
+        self.stub.state['nodes'].append(node(2, name='Tor', kind='socks5', server='127.0.0.1'))
+        self.stub.state['tools']['tor']['id'] = 'n2'
         tor.locator('#ob-tor-message').get_by_role('button', name='Connect').click()
         self.until("document.querySelector('#ob-state').textContent.includes('Connected')")
         self.assertEqual(self.last('select')['id'], 'n2')

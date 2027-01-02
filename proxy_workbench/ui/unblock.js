@@ -6218,8 +6218,8 @@
     notice('site-countries', {key: 'siteCountry.finding', values: {country: place}});
     return work('site-countries', async () => {
       const reply = await task('site_countries.find', {country: code}).catch(error => {
-        // The look at new servers goes past the connection, which this wish forbids.
-        if (error.code !== 'not_allowed' || !(view?.options?.kill_switch === true || session().kill_switch === true)) throw error;
+        // The look at new servers goes past the connection, and both of these keep everything inside it.
+        if (error.code !== 'not_allowed' || ![view?.options?.kill_switch, session().kill_switch, session().device].includes(true)) throw error;
       });
       if (!reply) return notice('site-countries', {key: 'siteCountry.findClosed', tone: 'bad'});
       if (reply?.need_public) return notice('site-countries', {key: 'siteCountry.needPublic', values: {country: place}, tone: 'bad'});
@@ -6666,9 +6666,10 @@
     }
     const low = result.confidence === 'low' || (typeof result.confidence === 'number' && result.confidence < 0.6);
     if (low && !['ok', 'unknown'].includes(code)) box.append(node('p', 'hint', label('why.unsure')));
-    const issue = result.certificate?.issue;
+    const issue = result.certificate?.issue, help = String(result.certificate?.advice || '').slice(0, 600);
+    // The service knows two languages and not the one of this page: its advice stands here only when both agree.
     if (typeof issue === 'string' && Object.hasOwn(messages.en, 'workspace.netUi.vpnCheck.cert.' + issue)) box.append(node('div', 'ob-risk',
-      t('workspace.netUi.vpnCheck.cert') + ': ' + t('workspace.netUi.vpnCheck.cert.' + issue) + '. ' + String(result.certificate.advice || '').slice(0, 600)));
+      t('workspace.netUi.vpnCheck.cert') + ': ' + t('workspace.netUi.vpnCheck.cert.' + issue) + '.' + (help && lang === (/[а-я]/i.test(help) ? 'ru' : 'en') ? ' ' + help : '')));
     const fixes = absent ? [] : fixesFor(result, host);
     // The large button already is the first way out.
     const rest = blockedHere ? fixes : fixes.slice(1);
@@ -6980,8 +6981,8 @@
     const percent = Math.min(100, Math.max(0, Number(tor.progress) || 0)), ready = tor.running && percent >= 100;
     el('tor-progress').hidden = !tor.running || ready;
     el('tor-progress').value = percent;
-    const torNode = nodes().find(item => item.name === 'Tor' && item.server === '127.0.0.1');
-    toolNotice('tor', Boolean(ready), {key: 'tor.on', tone: 'good', buttons: torNode ? [['connect', () => work('tor', () => useKey(torNode.id))]] : []});
+    // Ready a moment before it joins the servers. The button needs its place in that list.
+    toolNotice('tor', Boolean(ready && tor.id), {key: 'tor.on', tone: 'good', buttons: [['connect', () => work('tor', () => useKey(tools().tor.id))]]});
     const warpState = view?.shield?.warp || {};
     const sealedLevel = (guard?.level() || view?.shield?.level || view?.options?.shield) === 'sealed';
     el('warp-sealed-hint').hidden = !(sealedLevel || options().hide_address === true);
