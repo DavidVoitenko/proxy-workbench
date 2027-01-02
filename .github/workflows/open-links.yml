@@ -12,8 +12,6 @@ on:
       - proxy_workbench/unblock/service/open_link.py
       - packaging/proxy-workbench-macos.spec
   workflow_dispatch:
-  push:
-    branches: [new48/keys]
 
 permissions:
   contents: read
