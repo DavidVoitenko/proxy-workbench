@@ -154,6 +154,13 @@ def main():
         if not MAC:
             os.environ.update({desktop.DATA_ENV: str(home / 'data'), desktop.LOGS_ENV: str(home / 'logs'),
                                desktop.CACHE_ENV: str(home / 'cache')})
+        # A real page would open and take the link before this check can ask about it.
+        if WINDOWS:
+            os.environ['BROWSER'] = 'C:/Windows/System32/where.exe'
+        if MAC:
+            for name, value in (('BROWSER', '/usr/bin/true'), ('PROXY_WORKBENCH_UPDATES', 'off')):
+                subprocess.run(['launchctl', 'setenv', name, value], check=True, timeout=30)
+                os.environ[name] = value
         environment = dict(os.environ, PROXY_WORKBENCH_UPDATES='off', PROXY_WORKBENCH_LANG='en', PYTHONUTF8='1')
         os.environ['PROXY_WORKBENCH_UPDATES'] = 'off'
         if args.app:
