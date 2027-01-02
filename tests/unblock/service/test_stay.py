@@ -131,7 +131,8 @@ class ReturnTests(base.ReturnTests):
             self.assertTrue(self.again())
             base.until(self.connected)
             base.until(lambda: self.ok('state')['truth']['partly'])
-            self.assertEqual((self.view()['device'], self.view()['system_proxy']), (False, True))
+            base.until(lambda: self.view()['system_proxy'])
+            self.assertFalse(self.view()['device'])
 
     def test_a_card_that_fails_at_the_last_moment_too(self):
         self.connect(device=True)
@@ -146,7 +147,8 @@ class ReturnTests(base.ReturnTests):
         with mock.patch.object(base.Session, 'start', fail):
             self.assertTrue(self.again((0,)))
             base.until(self.connected)
-        self.assertEqual((self.view()['device'], self.view()['system_proxy']), (False, True))
+            base.until(lambda: self.view()['system_proxy'])
+        self.assertFalse(self.view()['device'])
         base.until(lambda: self.ok('state')['truth']['partly'])
 
 
