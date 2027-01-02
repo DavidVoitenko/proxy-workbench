@@ -173,8 +173,6 @@ def main():
         if args.app:
             bundle = args.app.resolve()
             command = [str(bundle / 'Contents' / 'MacOS' / 'Proxy Workbench')]
-            subprocess.run(['/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister',
-                            '-f', str(bundle)], check=True, timeout=120)
             layout = desktop.resolve_layout(frozen_=True, executable=command[0])
         else:
             command = [str(args.program.resolve())] if args.program else [sys.executable, str(ROOT / 'proxy_workbench' / 'desktop.py')]
@@ -234,7 +232,9 @@ def run(program, home, layout):
         before = reopened(layout)
         subprocess.run(['/usr/bin/open', str(program.bundle)], check=True, timeout=60)
         wait(lambda: reopened(layout) > before, 'after a start by a click the Dock does not reach the program', 30)
-        print('ok    the Dock reaches a program that a click has started', flush=True)
+        subprocess.run(['/usr/bin/osascript', '-e', 'tell application id "org.proxyworkbench.app" to quit'], check=True, timeout=60)
+        wait(lambda: desktop.read_instance(layout) is None, 'after a start by a click Quit in the Dock does not reach the program', 60)
+        print('ok    the Dock reaches a program that a click has started, and Quit ends it', flush=True)
 
     if MAC:
         program.stop()
@@ -242,12 +242,15 @@ def run(program, home, layout):
         click(link(6))
         wait(program.waiting, 'the link did not reach a program that the login item has started', 60)
         require(program.ask('link.preview')['servers'][0]['address'] == '192.0.2.6:443', 'another link')
-        print('ok    a click also reaches a program that macOS has not started itself', flush=True)
+        wait(lambda: subprocess.run(['/usr/bin/pgrep', '-x', 'server-links'], capture_output=True).returncode, 'the small program stays', 30)
+        print('ok    a click also reaches a program that macOS has not started itself, and the small program has ended', flush=True)
 
     now = program.ask('links.turn', on=False)
     require(now.get('on') is False, f'the switch does not turn off: {now}')
-    if not MAC:
-        require(link_handler.left_over(layout) == [], 'an entry has stayed')
+    require(link_handler.left_over(layout) == [], 'an entry has stayed')
+    if MAC:
+        require(not link_handler._macos_paths(layout)[0].parent.exists(), 'the small program has stayed')
+        require(link_handler.LINKS_ID not in {link_handler._macos_opener(name) for name in link_handler.SCHEMES}, 'macOS still knows it')
     if sys.platform == 'linux':
         entry, chosen = link_handler._linux_paths()
         require(not entry.exists() and link_handler.DESKTOP_NAME not in chosen.read_text(), 'an entry has stayed')

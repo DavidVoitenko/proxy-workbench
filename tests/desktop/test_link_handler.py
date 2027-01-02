@@ -2,6 +2,7 @@
 import contextlib
 import os
 from pathlib import Path
+import plistlib
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,7 @@ from unittest.mock import patch
 from proxy_workbench import __main__ as launcher
 from proxy_workbench.desktop import commands, host as desktop, link_handler as links
 
+PYTHON = sys.executable
 LINK = 'vless://11111111-2222-4333-8444-555555555555@192.0.2.1:443?security=none#My server'
 
 
@@ -236,44 +238,9 @@ class OneLink(Place):
                 patch.dict(os.environ), patch.object(sys, 'stdout') as out, \
                 patch.object(desktop.DesktopHost, 'forward', side_effect=AssertionError('a second page')):
             self.assertEqual(commands.main(['--data', str(self.layout.data), links.FLAG, LINK]), 0)
-        self.assertEqual(sent, [dict(action=links.ACTION, link=LINK)])
+        self.assertEqual(sent, [dict(action=links.ACTION, link=LINK, first=False)])
         self.assertEqual((said, out.write.call_args_list), ([], []))
         self.assertEqual([path for path in self.home.rglob('*') if path.is_file() and LINK[:20] in path.read_text(errors='ignore')], [])
-
-    def test_a_copy_of_macos_begins_anew_with_its_link(self):
-        from proxy_workbench.desktop import macos_events
-        begun, given = [], ['--no-browser', '--data', str(self.layout.data)]
-        here = dict(XPC_SERVICE_NAME='application.org.proxyworkbench.app.1.2', HOME='/Users/me')
-        with patch.object(desktop.sys, 'platform', 'darwin'), patch.object(desktop, 'frozen', return_value=True), \
-                patch.object(desktop, 'macos_bundle', return_value=Path('/Applications/Proxy Workbench.app')), \
-                patch.object(links.os, 'execve', side_effect=lambda *call: begun.append(call)), \
-                patch.dict(os.environ, here), patch.object(macos_events, 'launched_with', return_value=LINK) as first:
-            self.assertEqual(links.started_by(given, dict(os.environ)), LINK)       # Here `execve` has come back.
-            (program, argv, environment), = begun
-            self.assertEqual((program, argv), (sys.executable, [sys.executable, *given, links.FLAG, LINK]))
-            self.assertEqual((environment[links.ASKED], environment['HOME']), ('1', '/Users/me'))
-            self.assertEqual(links.split(argv[1:]), (given, LINK))
-            first.return_value = None                                               # An ordinary start keeps its arguments.
-            self.assertIsNone(links.started_by(given, dict(os.environ)))
-            self.assertEqual(begun[1][1], [sys.executable, *given])
-            first.side_effect = AssertionError('asked without a reason')
-            again = dict(os.environ, **{links.ASKED: '1'})
-            self.assertIsNone(links.started_by(given, again))                       # Once, and nobody inherits the mark.
-            self.assertNotIn(links.ASKED, again)
-            self.assertIsNone(links.started_by([*given, '--background'], dict(os.environ)))     # The login item.
-            with patch.dict(os.environ, XPC_SERVICE_NAME='0'):
-                self.assertIsNone(links.started_by(given, dict(os.environ)))        # A terminal.
-            with patch.object(desktop, 'macos_bundle', return_value=None):
-                self.assertIsNone(links.started_by(given, dict(os.environ)))
-        self.assertEqual(len(begun), 2)
-
-    def test_a_second_copy_hands_its_link_over(self):
-        sent = []
-        with patch.dict(os.environ), patch.object(desktop, 'resolve_layout', return_value=self.layout), \
-                patch.object(desktop.DesktopHost, 'claim', return_value=False), \
-                patch.object(links, 'hand_over', lambda layout, link: sent.append(link) or True):
-            self.assertEqual(commands.main(['--data', str(self.layout.data), links.FLAG, LINK]), 0)
-        self.assertEqual(sent, [LINK])
 
     def test_a_closing_program_does_not_take_it(self):
         running = SimpleNamespace(control='x', token='t')
@@ -286,28 +253,111 @@ class OneLink(Place):
         self.assertEqual(links.received(host, LINK)['error'], 'closing')
         self.assertEqual(links.received(self.host(url=''), LINK)['error'], 'starting')
 
-    def test_the_bundle_names_the_same_kinds_of_links(self):
-        text = (Path(__file__).parents[2] / 'packaging' / 'proxy-workbench-macos.spec').read_text()
-        self.assertIn('link_handler.SCHEMES', text)
+    def test_the_launcher_knows_the_same_word(self):
         self.assertEqual(launcher.OPEN_LINK, links.FLAG)
 
 
-@unittest.skipUnless(sys.platform == 'darwin', 'Launch Services')
-class Mac(unittest.TestCase):
-    def test_nobody_has_started_this_process_with_a_link(self):
-        code = ('import time\nfrom proxy_workbench.desktop import macos_events as e\nbegan = time.monotonic()\n'
-                'print(e.launched_with(.4), time.monotonic() - began < 5)')
-        done = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=60,
-                              cwd=Path(__file__).resolve().parents[2])
-        self.assertEqual(done.stdout.split(), ['None', 'True'], done.stderr[-800:])
+class MacOS(Place):
+    """The small program of the switch. Launch Services itself is asked on the machines of `.github/workflows/open-links.yml`."""
+    system = 'darwin'
 
+    def setUp(self):
+        super().setUp()
+        self.program = self.home / 'Proxy Workbench.app' / 'Contents' / 'MacOS' / 'Proxy Workbench'
+        self.helper = self.home / 'helper'
+        self.helper.write_bytes(b'native')
+        self.others, self.told = {'vmess': 'com.example.other'}, []
+        self.bundle, self.command = links._macos_paths(self.layout)
+
+        def opener(name):
+            kinds = plistlib.loads((self.bundle / 'Contents' / 'Info.plist').read_bytes())['CFBundleURLTypes'][0][
+                'CFBundleURLSchemes'] if self.told and self.bundle.is_dir() else []
+            return self.others.get(name) or (links.LINKS_ID if name in kinds else '')
+
+        self.enterContext(patch.object(desktop.sys, 'executable', str(self.program)))
+        self.enterContext(patch.object(desktop.sys, 'frozen', True, create=True))
+        self.enterContext(patch.object(links, '_macos_helper', lambda: self.helper if self.helper.is_file() else None))
+        self.enterContext(patch.object(links, '_macos_opener', opener))
+        self.enterContext(patch.object(links, '_macos_told', self.told.append))
+        self.run = self.enterContext(patch.object(links.subprocess, 'run'))
+
+    def test_on_and_off(self):
+        self.assertEqual(links.status(self.layout), dict(supported=True, on=False, stale=False, other=['vmess'], reason=''))
+        self.assertEqual([*self.layout.data.iterdir()], [])
+        now = links.turn(self.layout, True)
+        self.assertEqual((now['on'], now['other'], self.told), (True, ['vmess'], [self.bundle]))
+        plist = plistlib.loads((self.bundle / 'Contents' / 'Info.plist').read_bytes())
+        self.assertEqual(plist['CFBundleURLTypes'][0]['CFBundleURLSchemes'], [name for name in links.SCHEMES if name != 'vmess'])
+        self.assertTrue(plist['LSUIElement'])
+        self.assertEqual((self.bundle / 'Contents' / 'MacOS' / plist['CFBundleExecutable']).read_bytes(), b'native')
+        self.assertEqual(self.command.read_text().split('\n'), [str(self.program), links.FLAG, ''])
+        self.run.assert_not_called()
+        self.assertFalse(links.turn(self.layout, False)['on'])
+        self.assertEqual(self.run.call_args.args[0], [links._REGISTER, '-u', str(self.bundle)])
+        self.assertEqual([*self.layout.data.iterdir()], [])
+        links.turn(self.layout, True)
+        self.assertEqual((links.left_over(self.layout), [*self.layout.data.iterdir()]), ([], []))
+
+    def test_a_start_after_an_update_or_a_move(self):
+        links.renew(self.layout)
+        self.assertEqual(self.told, [])                     # Off stays off.
+        links.turn(self.layout, True)
+        links.renew(self.layout)
+        self.assertEqual(len(self.told), 1)                 # Nothing has changed.
+        self.helper.write_bytes(b'newer')
+        links.renew(self.layout)
+        self.assertEqual((self.bundle / 'Contents' / 'MacOS' / links.HELPER_NAME).read_bytes(), b'newer')
+        with patch.object(desktop.sys, 'executable', str(self.home / 'Moved.app' / 'Contents' / 'MacOS' / 'Proxy Workbench')):
+            self.assertEqual((links.status(self.layout)['on'], links.status(self.layout)['stale']), (False, True))
+            links.renew(self.layout)
+            self.assertTrue(links.status(self.layout)['on'])
+            self.assertIn('Moved.app', self.command.read_text())
+        self.helper.unlink()
+        links.renew(self.layout)
+        self.assertEqual(links.status(self.layout)['reason'], 'bundle')
+
+    def test_the_system_starts_the_program_and_the_link_follows(self):
+        from proxy_workbench.desktop.updates import self_update
+        running, sent, started = [], [], []
+
+        def start(place, arguments, environment):
+            started.append((place.kind, place.target, arguments))
+            running.append(SimpleNamespace(control='x', token='t'))
+
+        def send(_address, _token, request):
+            sent.append(request)
+            return dict(ok=True)
+        with patch.object(desktop, 'control_request', send), patch.object(self_update, 'start_program', start), \
+                patch.object(desktop, 'read_instance', lambda _: running[0] if running else None), \
+                patch.object(desktop, 'resolve_layout', return_value=self.layout), patch.dict(os.environ), \
+                patch.object(desktop.DesktopHost, 'claim', side_effect=AssertionError('this process became the program')):
+            given = ['--data', str(self.layout.data)]
+            self.assertEqual(commands.main([*given, links.FLAG, LINK]), 0)      # The switch is off.
+            self.assertEqual((sent, started), ([], []))
+            links.turn(self.layout, True)
+            self.assertEqual(commands.main([*given, links.FLAG, LINK]), 0)
+            self.assertEqual(started, [('macos-app', self.program.parents[2], given)])
+            self.assertEqual(commands.main([*given, links.FLAG, LINK]), 0)      # It runs now.
+        self.assertEqual(len(started), 1)
+        self.assertEqual(sent, [dict(action=links.ACTION, link=LINK, first=first) for first in (True, False)])
+
+    def test_the_first_page_takes_the_link_that_came_before_it(self):
+        host = desktop.DesktopHost(self.layout, ['--no-tray'])
+        with patch.object(links, 'enabled', return_value=True), patch.object(host, 'open_interface') as page:
+            request = dict(action=links.ACTION, link=LINK)
+            self.assertEqual(host.handle(request)['error'], 'starting')
+            self.assertEqual(host.handle(dict(request, first=True)), dict(ok=True))
+            self.assertEqual(links.WAITING.look()['open'], True)
+            page.assert_not_called()
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'Launch Services')
     def test_reading_who_opens_a_link(self):
-        self.assertEqual(links._macos_opener('proxy-workbench-nobody'), '')
-        self.assertTrue(links._macos_opener('https'))
-        done = subprocess.run([sys.executable, '-c', 'from proxy_workbench.desktop import link_handler as l, host as h, json\n'
-                               'print(l.status(h.resolve_layout()))'.replace(', json', '')], capture_output=True, text=True, timeout=60,
-                              cwd=Path(__file__).resolve().parents[2])
-        self.assertIn("'reason': 'bundle'", done.stdout, done.stderr[-800:])
+        code = ('from proxy_workbench.desktop import link_handler as l, host as h\n'
+                'print([l._macos_opener("proxy-workbench-nobody"), bool(l._macos_opener("https")), l.status(h.resolve_layout())["reason"]])')
+        done = subprocess.Popen([PYTHON, '-c', code], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                cwd=Path(__file__).resolve().parents[2])
+        out, err = done.communicate(timeout=60)
+        self.assertEqual(out.strip(), "['', True, 'bundle']", err[-800:])
 
 
 if __name__ == '__main__':

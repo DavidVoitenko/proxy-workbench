@@ -45,6 +45,7 @@ from proxy_workbench.desktop import host as desktop
 from release_manifest import ProvenanceError, build_manifest, write_manifest
 from verify_delivery import (CheckError, child_environment, verify_component, verify_service_catalog,
                              wait_for_gui_page)
+import links_helper
 import package_files
 import tray_helper
 
@@ -196,7 +197,10 @@ def sign_app(bundle, identity):
     if not helper:
         raise BuildError('The menu bar helper is missing.')
     command = ['codesign', '--force', '--options', 'runtime', '--timestamp', '--sign', identity]
-    run([*command, helper, explanation_helper(bundle)])
+    links = links_helper.in_bundle(bundle)
+    if not links:
+        raise BuildError('The program for clicked links is missing.')
+    run([*command, helper, explanation_helper(bundle), links])
     run([*command, bundle])
     return require_signature(bundle, identity)
 
@@ -445,6 +449,9 @@ def verify_bundle(bundle):
         raise BuildError(f'The local explanation helper is missing or redirected: {explanation}')
     if not os.access(explanation, os.X_OK):
         raise BuildError(f'The local explanation helper is not executable: {explanation}')
+    links = links_helper.in_bundle(bundle)
+    if links is None or not os.access(links, os.X_OK):
+        raise BuildError('The program for clicked links is missing or not executable.')
     needs = verify_system(bundle)
     if needs:
         print(f'{len(needs)} native files, the newest system that one of them needs: macOS '
@@ -710,6 +717,8 @@ def main(argv=None):
     try:
         bundle = build_app(root, dist, arch=args.arch, pyinstaller=args.pyinstaller, identity=identity)
         helper, fixed = make_executable(bundle, desktop.TRAY_HELPER_NAME)
+        if links_helper.in_bundle(bundle):
+            os.chmod(links_helper.in_bundle(bundle), 0o755)
         verify_bundle(bundle)
         changed = remove_empty_helper_link(bundle)
         if args.sign:

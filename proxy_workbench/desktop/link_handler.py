@@ -1,8 +1,8 @@
 """Links of servers that open in this program by a click: the entry in the system and the way of one link to the page.
 
 Nothing is registered until the person asks for it, and only for this account: the registry of the user on Windows, one
-`.desktop` file and lines of `mimeapps.list` on Linux, Launch Services on macOS. A kind of link that another program opens
-already stays with it. Taking the entry out leaves everything that is not ours.
+`.desktop` file and lines of `mimeapps.list` on Linux, a small bundle in the data folder on macOS. A kind of link that another
+program opens already stays with it. Taking the entry out leaves everything that is not ours.
 
 A link comes from a web page or a chat, so it is text of a stranger. It is one argument at the end of the command line and
 never chooses a command, it is kept in memory only, no journal and no output repeats it, and the page asks before anything
@@ -13,7 +13,9 @@ from __future__ import annotations
 import contextlib
 import os
 from pathlib import Path
+import plistlib
 import re
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -27,11 +29,12 @@ MAX_LINK = 32 * 1024            # The control channel and the command line of Wi
 KEEP = 600.0                    # A link nobody looks at is forgotten after this many seconds.
 TAB_PAUSE = 3.0                 # A page that sends link after link does not fill the browser with tabs.
 HAND_OVER = 10.0
-FIRST_EVENT = 2.0               # macOS answers at once why it has started a copy.
-ASKED = 'PWB_ASKED_FOR_LINK'    # In the environment of a copy that has begun anew.
+START = 120.0                   # The first start after an update takes long on an old Mac.
 MARK = 'ProxyWorkbenchLinks'    # Our name inside an entry of the registry or a `.desktop` file.
 DESKTOP_NAME = 'proxy-workbench-links.desktop'
-BUNDLE_ID = 'org.proxyworkbench.app'
+LINKS_ID = 'org.proxyworkbench.links'
+HELPER_FOLDER, HELPER_NAME = 'server-links', 'server-links'
+_REGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
 _LINK = re.compile(rf'(?:{"|".join(SCHEMES)})://[\x21-\x7e\u00a0-\ud7ff\ue000-\U0010ffff ]+', re.I)
 
 
@@ -53,27 +56,6 @@ def clean(text):
         return None
     text = text.strip()
     return text if _LINK.fullmatch(text) else None
-
-
-def started_by(given, environment):
-    """On macOS the link that starts a copy comes as an event and not in the command line. Returns it, or begins anew with it.
-
-    An event that nobody takes keeps back all later ones: links, a click in the Dock, the end of the session. To take it, a library
-    for windows has to be asked, and that one keeps the later events for itself. So the same process begins anew afterwards, and
-    gets the link in its command line, as on the other systems. Only a copy that macOS itself has started has such an event.
-    """
-    from .host import frozen, macos_bundle, sys
-    asked = environment.pop(ASKED, None) or os.environ.pop(ASKED, None)
-    if (sys.platform != 'darwin' or asked or '--background' in given or not frozen() or not macos_bundle()
-            or not os.environ.get('XPC_SERVICE_NAME', '').startswith('application.')):
-        return None
-    from .macos_events import launched_with
-    from .updates.self_install import clean_environment
-    link = clean(launched_with(FIRST_EVENT))
-    with contextlib.suppress(OSError):
-        os.execve(sys.executable, [sys.executable, *given, *([FLAG, link] if link else [])],
-                  dict(clean_environment(environment), **{ASKED: '1'}))
-    return link
 
 
 class Waiting:
@@ -114,13 +96,13 @@ class Waiting:
 WAITING = Waiting()
 
 
-def hand_over(layout, link, *, send=None, read=None, wait=HAND_OVER):
-    """Give the link to the program that runs already. False when none takes it."""
+def hand_over(layout, link, *, send=None, read=None, wait=HAND_OVER, first=False):
+    """Give the link to the program that runs already. False when none takes it. `first`: its first page is still to come."""
     from .host import control_request, read_instance
     send, read, end = send or control_request, read or read_instance, time.monotonic() + wait
     while True:
         running = read(layout)
-        answer = send(running.control, running.token, dict(action=ACTION, link=link)) if running is not None else {}
+        answer = send(running.control, running.token, dict(action=ACTION, link=link, first=first)) if running is not None else {}
         if answer.get('ok'):
             return True
         if answer.get('error') == 'closing' or time.monotonic() >= end:
@@ -189,7 +171,7 @@ def turn(layout, on, *, platform=None):
         if platform == 'win32':
             (_windows_on if on else _windows_off)(layout)
         elif platform == 'darwin':
-            _macos_turn(layout, on)
+            (_macos_on if on else _macos_off)(layout)
         elif platform.startswith('linux'):
             (_linux_on if on else _linux_off)(layout)
     except (ValueError, ImportError, AttributeError) as exc:    # A list in an unknown spelling, a system without the registry.
@@ -207,9 +189,14 @@ def left_over(layout=None):
         if platform.startswith('linux'):
             _linux_off(layout)
             return [str(path) for path in (_linux_paths()[0],) if os.path.lexists(path)]
+        if platform == 'darwin':
+            from .host import resolve_layout
+            layout = layout or resolve_layout()
+            _macos_off(layout)
+            return [str(path) for path in _macos_paths(layout) if os.path.lexists(path)]
     except (OSError, ImportError):
         return ['links']
-    return []                                   # macOS forgets the program together with its bundle.
+    return []
 
 
 # Windows
@@ -424,8 +411,6 @@ def _services():
     core.CFRelease.argtypes = [c.c_void_p]
     services.LSCopyDefaultHandlerForURLScheme.argtypes = [c.c_void_p]
     services.LSCopyDefaultHandlerForURLScheme.restype = c.c_void_p
-    services.LSSetDefaultHandlerForURLScheme.argtypes = [c.c_void_p, c.c_void_p]
-    services.LSSetDefaultHandlerForURLScheme.restype = c.c_int32
     return core, services
 
 
@@ -453,31 +438,113 @@ def _macos_opener(name):
         core.CFRelease(found)
 
 
-def _macos_switch(layout):
-    return layout.data / 'unblock' / 'open-links'
+def _macos_paths(layout):
+    """(the small bundle, the command of the program next to it)."""
+    folder = layout.data / HELPER_FOLDER
+    return folder / 'Proxy Workbench Links.app', folder / 'program'
+
+
+def _macos_command(layout):
+    return '\n'.join(command(layout)) + '\n'
+
+
+def _macos_helper():
+    """The program that receives the links, out of the installed application."""
+    from .host import macos_bundle, resource_path
+    with contextlib.suppress(OSError):
+        if macos_bundle() and (path := resource_path(HELPER_FOLDER, HELPER_NAME)).is_file():
+            return path
+    return None
 
 
 def _macos_status(layout):
-    from .host import macos_bundle
-    if not macos_bundle():
+    if _macos_helper() is None:
         return dict(supported=False, on=False, stale=False, other=[], reason='bundle')
-    on = _macos_switch(layout).is_file()
+    bundle, program = _macos_paths(layout)
+    written = bundle.is_dir() and program.is_file()
+    right = written and program.read_text('utf-8') == _macos_command(layout)
     openers = {name: _macos_opener(name) for name in SCHEMES}
-    return dict(supported=True, on=on, stale=False, reason='',
-                other=[name for name, opener in openers.items() if opener not in ('', BUNDLE_ID)])
+    return dict(supported=True, on=right and LINKS_ID in openers.values(), stale=written and not right, reason='',
+                other=[name for name, opener in openers.items() if opener not in ('', LINKS_ID)])
 
 
-def _macos_turn(layout, on):
-    """The bundle names its kinds of links itself, so the switch is a file: without it a link is not even read."""
-    switch = _macos_switch(layout)
-    if not on:
-        with contextlib.suppress(FileNotFoundError):
-            switch.unlink()
-        return
+def _macos_told(bundle):
+    """Launch Services reads the kinds of links out of the bundle. They go to it while no other program opens them."""
+    import ctypes as c
     core, services = _services()
-    for name in SCHEMES:
-        if _macos_opener(name) == '':
-            with _text(core, name) as scheme, _text(core, BUNDLE_ID) as bundle:
-                services.LSSetDefaultHandlerForURLScheme(scheme, bundle)
-    switch.parent.mkdir(parents=True, exist_ok=True)
-    switch.touch(mode=0o600)
+    core.CFURLCreateFromFileSystemRepresentation.argtypes = [c.c_void_p, c.c_char_p, c.c_long, c.c_ubyte]
+    core.CFURLCreateFromFileSystemRepresentation.restype = c.c_void_p
+    services.LSRegisterURL.argtypes, services.LSRegisterURL.restype = [c.c_void_p, c.c_ubyte], c.c_int32
+    path = os.fsencode(bundle)
+    place = core.CFURLCreateFromFileSystemRepresentation(None, path, len(path), True)
+    try:
+        if not place or services.LSRegisterURL(place, True):
+            raise OSError('LSRegisterURL')
+    finally:
+        if place:
+            core.CFRelease(place)
+
+
+def _macos_on(layout):
+    helper, (bundle, program) = _macos_helper(), _macos_paths(layout)
+    kinds = [name for name in SCHEMES if name not in _macos_status(layout)['other']]
+    _macos_off(layout)
+    inside = bundle / 'Contents'
+    (inside / 'MacOS').mkdir(parents=True, mode=0o700)
+    (inside / 'MacOS' / HELPER_NAME).write_bytes(helper.read_bytes())
+    (inside / 'MacOS' / HELPER_NAME).chmod(0o700)
+    (inside / 'Info.plist').write_bytes(plistlib.dumps({
+        'CFBundleIdentifier': LINKS_ID, 'CFBundleName': 'Proxy Workbench', 'CFBundleDisplayName': 'Proxy Workbench',
+        'CFBundleExecutable': HELPER_NAME, 'CFBundlePackageType': 'APPL', 'CFBundleVersion': '1', 'LSUIElement': True,
+        'LSMinimumSystemVersion': '11.0', 'CFBundleURLTypes': [{
+            'CFBundleURLName': LINKS_ID, 'CFBundleTypeRole': 'Viewer', 'LSHandlerRank': 'Alternate', 'CFBundleURLSchemes': kinds}]}))
+    _replace(program, _macos_command(layout))
+    _macos_told(bundle)
+
+
+def _macos_off(layout):
+    bundle, program = _macos_paths(layout)
+    if bundle.is_dir() and not bundle.is_symlink():
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            subprocess.run([_REGISTER, '-u', str(bundle)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=30, check=False)
+        shutil.rmtree(bundle)
+    program.unlink(missing_ok=True)
+    with contextlib.suppress(OSError):
+        program.parent.rmdir()
+
+
+def renew(layout):
+    """macOS, at every start: after an update or a move the small bundle has to be the one of this application."""
+    try:
+        bundle, program = _macos_paths(layout)
+        if layout.portable or not bundle.is_dir() or (helper := _macos_helper()) is None:
+            return
+        if (program.read_text('utf-8') != _macos_command(layout)
+                or (bundle / 'Contents' / 'MacOS' / HELPER_NAME).read_bytes() != helper.read_bytes()):
+            _macos_on(layout)
+    except (OSError, ValueError, AttributeError):
+        pass                                    # The page says that the switch is off or belongs to another copy.
+
+
+def by_helper():
+    """Whether a link in the command line comes from the small program of macOS and not from the system itself."""
+    return _platform() == 'darwin'
+
+
+def bring(layout, link, given, environment):
+    """macOS: the small program has started this process for one link. Returns the exit code.
+
+    The link goes to the program that runs. If none does, the system starts it as from the Finder, so that the Dock and the end of
+    the session reach it, and then it gets the link in the same way.
+    """
+    from .host import macos_bundle, read_instance
+    from .updates import self_install, self_update
+    if not enabled(layout):
+        return 0
+    if read_instance(layout) is not None and hand_over(layout, link):
+        return 0
+    if not (bundle := macos_bundle()):
+        return 1
+    self_update.start_program(self_install.Installation('macos-app', bundle), given, environment)
+    return 0 if hand_over(layout, link, first=True, wait=START) else 1

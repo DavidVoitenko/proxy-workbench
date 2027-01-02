@@ -888,7 +888,7 @@ class DesktopHost:
                 self.open_interface()
             return dict(self.status(), bye=False)
         if action == link_handler.ACTION:
-            return link_handler.received(self, request.get('link'))
+            return link_handler.received(self, request.get('link'), told=bool(self.url) or request.get('first') is not True)
         if action == 'version':
             if self.url and self.app is not None:
                 self.open_interface(self.url + '?notice=version#help')
@@ -978,10 +978,6 @@ class DesktopHost:
                 environment.pop(name, None)
         return subprocess.Popen(['/usr/bin/open', '-n', str(bundle)], stdin=subprocess.DEVNULL, env=environment,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-
-    def link_clicked(self, text):
-        """A server link of a web page or a chat, see `link_handler`."""
-        return link_handler.received(self, text, told=bool(self.url))
 
     def quit_by_system(self):
         """Quit in the Dock, a logout or a restart. macOS waits for the end of this process."""
@@ -1144,7 +1140,8 @@ class DesktopHost:
             SESSION.watch(self.session_over)
         if self.platform == sys.platform == 'darwin' and frozen() and macos_bundle():
             from .macos_events import listen
-            listen(dict(reopen=self.reopened, quit=self.quit_by_system, link=self.link_clicked))
+            listen(dict(reopen=self.reopened, quit=self.quit_by_system))
+            link_handler.renew(self.layout)
         if self.tray_requested:
             address = self.control.address if self.control else ''
             if self.platform in ('linux', 'win32'):

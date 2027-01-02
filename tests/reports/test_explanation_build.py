@@ -25,7 +25,8 @@ class ExplanationBuildTests(unittest.TestCase):
         self.frameworks = self.bundle / 'Contents' / 'Frameworks'
         self.tray = self.frameworks / 'tray' / desktop.TRAY_HELPER_NAME
         self.helper = build.bundle_executable(self.bundle).parent / 'local-explanation' / 'proxy-workbench-local-explanation'
-        for path in (self.tray, build.bundle_executable(self.bundle)):
+        self.links = self.frameworks / 'server-links' / 'server-links'
+        for path in (self.tray, self.links, build.bundle_executable(self.bundle)):
             path.parent.mkdir(parents=True)
             path.touch(mode=0o755)
         (self.bundle / 'Contents' / 'Info.plist').write_text(
@@ -61,8 +62,10 @@ class ExplanationBuildTests(unittest.TestCase):
         pack.assert_called_once_with('darwin-amd64', core)
         self.assertEqual(steps['Analysis'].return_value.datas, listed)
         self.assertIn((str(archive), 'proxy_workbench/core'), steps['Analysis'].call_args.kwargs['datas'])
-        compiler.assert_called_once()
-        command = compiler.call_args.args[0]
+        (command,), (links,) = (call.args for call in compiler.call_args_list)
+        self.assertEqual(links[:4], ['swiftc', '-O', '-target', 'x86_64-apple-macosx11.0'])
+        self.assertTrue((ROOT / links[-1].relative_to(self.home)).is_file())
+        self.assertIn((str(links[5]), 'server-links'), steps['Analysis'].call_args.kwargs['datas'])
         self.assertEqual(command[:4], ['swiftc', '-O', '-target', 'x86_64-apple-macosx11.0'])
         self.assertEqual(command[-1], self.home / 'native' / 'local-explanation' / 'main.swift')
         self.assertTrue((ROOT / command[-1].relative_to(self.home)).is_file())
@@ -89,6 +92,9 @@ class ExplanationBuildTests(unittest.TestCase):
             build.verify_bundle(self.bundle)
         self.helper.chmod(0o755)
         self.assertTrue(build.verify_bundle(self.bundle))
+        self.links.unlink()
+        with self.assertRaisesRegex(build.BuildError, 'clicked links'):
+            build.verify_bundle(self.bundle)
         with patch.object(sys, 'executable', str(build.bundle_executable(self.bundle))), \
                 patch.object(sys, 'frozen', True, create=True), patch.object(sys, 'platform', 'darwin'):
             verified, reason = local_explanation.resolve_helper()
@@ -130,12 +136,12 @@ class ExplanationBuildTests(unittest.TestCase):
             self.assertTrue(link.is_symlink())
             command.assert_not_called()
 
-    def test_sign_both_tools_before_the_bundle(self):
+    def test_sign_the_tools_before_the_bundle(self):
         identity = 'Developer ID Application: Example (TEST)'
         self.helper.parent.mkdir()
         self.helper.touch(mode=0o755)
         with patch.object(build, 'run') as run, patch.object(build, 'require_signature') as verify:
             build.sign_app(self.bundle, identity)
         command = ['codesign', '--force', '--options', 'runtime', '--timestamp', '--sign', identity]
-        self.assertEqual(run.call_args_list, [call([*command, self.tray, self.helper]), call([*command, self.bundle])])
+        self.assertEqual(run.call_args_list, [call([*command, self.tray, self.helper, self.links]), call([*command, self.bundle])])
         verify.assert_called_once_with(self.bundle, identity)

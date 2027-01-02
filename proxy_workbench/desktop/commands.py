@@ -56,7 +56,6 @@ def main(argv=None):
         # never taken.
         from proxy_workbench.proxies.checks import engine as proxytool
         return proxytool.main(argv)
-    link = link or link_handler.started_by(given, environment)
     from proxy_workbench.base import startup_help, vault as os_vault
     os_vault.disable_core_dumps()
     layout = resolve_layout()
@@ -65,6 +64,8 @@ def main(argv=None):
     except LayoutError as exc:
         startup_help.tell(str(exc), quiet='--background' in argv)
         return 2
+    if link and link_handler.by_helper():
+        return link_handler.bring(layout, link, given, environment)
     os.environ.update({DATA_ENV: str(layout.data), CACHE_ENV: str(layout.cache), LOGS_ENV: str(layout.logs)})
     try:
         host = DesktopHost(layout, argv)
