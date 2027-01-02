@@ -113,27 +113,25 @@ class Counter:
             self._sock.settimeout(.2)
             self._work = self._linux
         elif sys.platform == 'darwin':
-            card = re.search(r'interface: (\S+)', output('/sbin/route', '-n', 'get', '192.0.2.1'))[1] if self._card is None else self._card
+            card = re.search(r'interface: (\S+)', output('/sbin/route', '-n', 'get', 'default'))[1]
             self._tool = subprocess.Popen(['/usr/sbin/tcpdump', '-n', '-l', '--immediate-mode', '-i', card, '-s', '0',
                                            'host 1.1.1.1 or host 2606:4700:4700::1111 or port 53'],
                                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
             self._work = self._mac
         else:
             self._file = Path(tempfile.mkdtemp()) / 'packets.etl'
-            output('pktmon', 'stop')
-            output('pktmon', 'filter', 'remove')
-            output('pktmon', 'filter', 'add', 'site', '-i', '1.1.1.1')
-            output('pktmon', 'filter', 'add', 'names', '-p', '53')
-            told = output('pktmon', 'start', '--capture', '--comp', 'nics', '--pkt-size', '0', '--file-name', str(self._file))
-            require('1.1.1.1' in output('pktmon', 'filter', 'list'), 'packets_are_not_counted', told)
+            for words in (('stop',), ('filter', 'remove'), ('filter', 'add', 'site', '-i', '1.1.1.1'), ('filter', 'add', 'names', '-p', '53')):
+                output('pktmon', *words)
+            self._told = output('pktmon', 'start', '--capture', '--pkt-size', '0', '--file-name', str(self._file))
+            time.sleep(1)
             return self
         self._thread = threading.Thread(target=self._work, daemon=True)
         self._thread.start()
         time.sleep(1.5)
         return self
 
-    def __init__(self, card=None):
-        self._card = card
+    def __init__(self, address):
+        self._address = address
 
     def _linux(self):
         while not self._stop.is_set():
@@ -154,13 +152,17 @@ class Counter:
         time.sleep(1)
         self._stop.set()
         if sys.platform == 'win32':
-            output('pktmon', 'stop')
+            self._told += output('pktmon', 'stop', seconds=60)
             text = self._file.with_suffix('.txt')
-            output('pktmon', 'etl2txt', str(self._file), '--out', str(text), '--verbose', '3', seconds=60)
-            found = text.read_text(encoding='utf-8', errors='replace').lower() if text.exists() else ''
-            require(found or not self._file.exists(), 'packets_were_not_read')
-            self.sites = len(re.findall(r'> 1\.1\.1\.1\.80\b', found))
-            self.names = len(re.findall(r'\.github\.io', found))
+            self._told += output('pktmon', 'etl2txt', str(self._file), '--out', str(text), '--verbose', '3', seconds=60)
+            # It sees every card, the one of the VPN too. Only packets with the address of the real one have left.
+            rows = [row.lower() for row in text.read_text(encoding='utf-8', errors='replace').splitlines()] if text.exists() else []
+            require(rows, 'packets_were_not_read', self._told[-3000:])
+            left = [row for row in rows if re.search(r'\b' + re.escape(self._address) + r'\.\d+ > ', row)]
+            self.sites = sum('> 1.1.1.1.80:' in row for row in left)
+            self.names = sum('.github.io' in row for row in left)
+            if not left:
+                say('packets: ' + ' | '.join(rows[:12])[:1500] + self._told[-600:])
             output('pktmon', 'filter', 'remove')
             return
         if sys.platform == 'darwin':
@@ -233,7 +235,7 @@ def check_break(found, before, world):
         require(through(session['port']), 'no_way_through_the_server', name)
         nodes, began = found.connection.session.live(), time.monotonic()
         reached = len(world.targets)
-        with Counter() as counter:
+        with Counter(before['source4']) as counter:
             result = act(found, 'check.break', confirm=True)
         say(f'{result} sites={counter.sites} names={counter.names} in {time.monotonic() - began:.1f} s')
         told[name] = dict(status=result['status'], channels=result['channels'], fixes=result['fixes'], sites=counter.sites, names=counter.names,
