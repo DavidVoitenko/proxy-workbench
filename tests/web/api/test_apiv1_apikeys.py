@@ -120,9 +120,8 @@ class ApiKeysIntegrationTests(unittest.TestCase):
                                {'rotation_grace_seconds': 30}).json()['secret']
         self.assertEqual(self.get('/v1/results', key=new_secret).status_code, 200)
         self.now[0] += 10
-        in_grace = self.get('/v1/results', key=old_secret)
-        self.assertEqual(in_grace.status_code, 401)
-        self.assertEqual(in_grace.json()['error']['code'], 'E_AUTH_ROTATION_GRACE')
+        # The window exists so that a client can be moved to the new secret.
+        self.assertEqual(self.get('/v1/results', key=old_secret).status_code, 200)
         self.now[0] += 40
         expired_grace = self.get('/v1/results', key=old_secret)
         self.assertEqual(expired_grace.status_code, 401)

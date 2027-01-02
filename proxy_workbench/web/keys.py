@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 
 from proxy_workbench.base.i18n import tr
@@ -151,11 +152,13 @@ class KeyManagementMixin:
         days = payload.get('ttl_days')
         if days in (None, '', 0):
             return None
+        if isinstance(days, bool):
+            raise ValueError('Срок действия должен быть числом дней.')
         try:
             value = float(days)
         except (TypeError, ValueError):
             raise ValueError('Срок действия должен быть числом дней.') from None
-        if value <= 0 or value > 3650:
+        if not math.isfinite(value) or value <= 0 or value > 3650:
             raise ValueError('Срок действия: от 1 до 3650 дней.')
         return value * 86400
 
@@ -200,8 +203,14 @@ class KeyManagementMixin:
         actor = self.key_admin_actor(payload.get('admin_secret'))
         try:
             if action == 'rotate':
-                grace = float(payload.get('grace_s') or 0)
-                if grace < 0 or grace > 86400:
+                raw_grace = payload.get('grace_s')
+                if isinstance(raw_grace, bool):
+                    raise ValueError('Окно ротации: от 0 до 86400 секунд.')
+                try:
+                    grace = float(0 if raw_grace in (None, '') else raw_grace)
+                except (TypeError, ValueError):
+                    raise ValueError('Окно ротации: от 0 до 86400 секунд.') from None
+                if not math.isfinite(grace) or grace < 0 or grace > 86400:
                     raise ValueError('Окно ротации: от 0 до 86400 секунд.')
                 return manager.rotate(key_id, actor=actor, grace_s=grace).as_json()
             if action == 'update':
