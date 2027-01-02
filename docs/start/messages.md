@@ -27,7 +27,7 @@ Find the words that you see. Next to them is what to do.
 [Open blocked sites with one button](connect.md)
 
 - It did not work. Try again. If it repeats, open the details and send the code to the developers.
-- The previous action is still running. Wait for it or press “Cancel”.
+- This is already running or already on. Wait a moment.
 - Something changed since the review. Look through it again and confirm.
 - The app lost track of this action. Start it again.
 - The app was started again, and this page belongs to the earlier start. Reload the page.
@@ -42,13 +42,13 @@ Find the words that you see. Next to them is what to do.
 - Try again or add a key
 - Reload this page to reconnect.
 - Application error
-- The request took too long; the operation may still finish in the background.
+- The reply took too long. The task may still go on: look at its state before you repeat it.
 - The server is unreachable. Is the application still running?
 - The operation could not be completed. Refresh the page and check the settings.
-- The connection failed. Check your network and the service address.
+- The connection failed. Check your internet, the address and the port, then try again.
 - Wait at least … seconds before trying again.
 - Access denied. Check your permissions and the requested address.
-- This language pack failed to load.
+- This language did not load. Refresh the page or choose another one.
 - Could not connect. The app tells why.
 - The pause is over, but the VPN did not come back. Open the app.
 - The checking service did not answer. Try again.
@@ -136,6 +136,7 @@ Find the words that you see. Next to them is what to do.
 
 - The previous server does not answer or does not fit. The connection stays as it was.
 - No server answered. Try another country or switch networks.
+- No server in this country works right now. Choose another country.
 - The server does not work now. Check it later or take another one.
 - The server does not answer. This network may block it. Choose another one.
 - The server refused the connection. It is probably off. Choose another one.
@@ -143,7 +144,7 @@ Find the words that you see. Next to them is what to do.
 - None of the working servers supports games and calls right now. Try another country or add your own server.
 - The server forged sites, so we closed the connection. Choose another server or press “Disconnect”.
 - Sites would see your address through this server, so it was not used. Try another server or country.
-- Could not check which address sites see, so nothing was connected. Try again or allow it in “Which sites go through the connection”.
+- Could not check which address sites see, so we did not connect. Try again or turn off “Always hide my address”.
 - No answer through this server. Try once more or take another server.
 - No servers left outside the countries you chose to avoid. Remove a country from the avoid list or add your own server.
 - No free proxy that works was found now. Try again later or use another way: an invitation, Tor or your own key.
@@ -225,9 +226,13 @@ Find the words that you see. Next to them is what to do.
 [Connect your own server](i-have-a-key.md)
 
 - This does not look like a link or a proxy. Copy it once more, from the first letter to the last.
+- The field is empty. Paste the whole link there, from the first letter to the last.
 - The app does not support this kind of server. Ask for another one where you got it.
 - This is a file of OpenVPN. Save the text as a file with the ending .ovpn and choose it on the page Internet, “I have a .conf or .ovpn file”. There the app asks for the password or says what is wrong.
-- Too many keys at once. Add them in parts or delete the ones you do not need.
+- That is too much at once. Take something out or add it in parts.
+- This SSH key has a password of its own, and the app cannot enter it. Ask for a key without one.
+- Your servers are locked, and the system did not give the key. Unlock the password store of the computer and try again. Nothing is deleted.
+- The system no longer has the key to the lock of your servers. Open the page of the lock: a copy of your servers helps, or a new start without them.
 - The subscription did not load. Your previous keys are kept. Check the address or try from another network.
 - The subscription address must start with https://. Check it and paste again.
 - First add a server link, read a QR code, or choose a way without a server.
@@ -268,10 +273,10 @@ Find the words that you see. Next to them is what to do.
 - The term or the traffic of the proxy is used up. Renew it with the seller.
 - Too many connections at once. Wait, or close other programs that use this proxy.
 - The proxy opens only pages without HTTPS. It is no use for today’s sites.
-- The proxy forbids this site.
+- The proxy does not allow this site. Take another proxy for it.
 - The proxy answers but has no way to the internet itself. Take another one.
 - The proxy is of another kind than written. Delete it and paste the line without http:// or socks5://.
-- The certificate of the proxy itself is wrong. Ask the seller for an address without encryption.
+- The certificate of this proxy does not pass the check. Ask the seller for another address.
 - This is SOCKS4, it does not work here. Ask the seller for SOCKS5 or HTTP.
 - Put the IPv6 address in brackets: \[2001:db8::1\]:1080.
 - It is unclear where the login is in this line. Write it like this: login:password@address:port.
@@ -396,6 +401,7 @@ Find the words that you see. Next to them is what to do.
 
 [Fix internet after a VPN](fix-internet.md)
 
+- The internet settings from the last connection are not back yet. Bring them back first, then connect again.
 - The check or change could not finish. Inspect again to undo completed steps.
 - Organization settings or DNS rules are present. Ask your administrator. Inspection only.
 - Protection, a connection or recovery is active. Check the app’s VPN, proxy and DNS controls. Inspection only.
@@ -425,6 +431,8 @@ Find the words that you see. Next to them is what to do.
 
 - The router did not confirm it. Try again in your home network.
 - Another copy of the app holds the settings. Close it and try again.
+- The former internet settings are not back yet. Try again: the system may ask for the password.
+- The app runs from the terminal, so it is deleted there as well: proxy-workbench unblock undo --everything
 - It did not work. Try again.
 
 <a id="dns"></a>
@@ -443,6 +451,9 @@ Find the words that you see. Next to them is what to do.
 [Open blocked sites with one button](connect.md)
 
 - Tor did not start. Install Tor Browser and try again.
+- Tor is already running, here or in another copy of the app. Turn it off there and try again.
+- Tor is not connected now. Turn it on and wait until it is connected.
+- This part of the app does not exist for your computer. Choose another way.
 - These bridges do not work. Get new ones and paste them in full.
 - First accept the terms of the service.
 - Cloudflare refused to give a key. Try later, or connect with another key first.
@@ -460,7 +471,9 @@ Find the words that you see. Next to them is what to do.
 
 [Set up your own server](own-server.md)
 
-- Could not work with the server. Check the address, user, key file and fingerprint.
+- Could not sign in to the server. Check the address, the user name and the key file.
+- The server does not answer. Check its address and that it is on in the panel of the hosting company.
+- This computer has no ssh program. In Windows add “OpenSSH Client” in the optional features, in Linux install openssh-client. Then try again.
 - This cover site is not suitable. Choose another large site.
 - This user may not set the server up without a password. Sign in as root, or allow sudo without a password for this user.
 - The server has no Python 3. Install it there with “apt install python3” and try again.
@@ -544,6 +557,8 @@ Find the words that you see. Next to them is what to do.
 [Share your internet with someone close](help-relatives.md)
 
 - Your provider does not let others connect to this computer. Try another provider or set up your own server.
+- The router did not open a way in to this computer. Turn on UPnP in its settings or set up your own server.
+- This server works only on your computer, like Tor or a tunnel. It is no use to others. Choose another one.
 - The port on this computer is taken. Close the program that uses it and try again.
 - The earlier invitation no longer works. Copy it again and send the new one.
 - You agreed to fewer people. To invite more, stop sharing and look through the changes again: those who are connected now will be cut off for a while.
@@ -579,7 +594,7 @@ Find the words that you see. Next to them is what to do.
 - This server uses a masked kind of WireGuard. An ordinary router cannot do that. Choose another server or OpenClash.
 - This code no longer works. Press “One more phone” for a new one.
 - The TV did not confirm. Check the prompt or get a new pairing code and search again.
-- The download or verification failed. No file was sent to the TV.
+- The app did not download or did not pass the check. Nothing was sent to the TV. Check the internet and search for the TV again.
 - Check the app list on the TV before trying again. The result could not be confirmed.
 - Could not prepare the profile. Check your connection and try again.
 - Protection prevents a direct connection. Clear the direct connection checkbox and try again.
@@ -596,32 +611,32 @@ Find the words that you see. Next to them is what to do.
 
 [Open blocked sites on an Android phone](phone-android.md)
 
-- Another copy of Workbench VPN with a different signature is already on the phone. We do not remove it automatically.
+- Another copy of Workbench VPN with a different signature is on the phone. Remove it there yourself, its servers go with it, and check again.
 - Not enough free space on the phone. Free at least 200 MB and try again.
 - A newer version is already installed on the phone.
 - The phone refused USB installation. Allow Install via USB in Developer options (or turn off Auto Blocker on Samsung).
 - The installation was cancelled on the phone.
-- Android refused to verify the app file.
-- The downloaded file is damaged or does not match this phone.
-- Android refused the installation.
+- Android could not check the app. Turn on the internet on the phone and check again.
+- The downloaded file is damaged or does not fit this phone. Check again later.
+- Android refused to install the app. Check the free space and the protection against unknown apps on the phone, then check again.
 - Could not confirm the result. Check the phone before trying again.
 - The phone was disconnected or changed. Check again.
 - The phone stopped responding over USB. Reconnect the cable.
 - Switch the phone to its main user profile and try again.
-- This phone processor is not supported by the release APK.
+- The app does not work on the processor of this phone. Take another device.
 - The installed adb is too old. Update Android Platform Tools from Google.
 - Another adb version is already running on this computer. Close it or update Android Platform Tools.
-- Could not start the local adb server on this computer.
-- adb returned an error. Reconnect the cable and check again.
+- The adb program on this computer does not answer. Start it with “adb start-server” and check again.
+- The phone did not answer as expected. Reconnect the cable and check again.
 - The adb file changed during the check. Check again.
-- Could not read the installed app version on the phone.
-- Android still keeps data of an older removed copy on this phone.
-- The downloaded file does not have the project signing certificate.
-- The app signature check failed.
-- The downloaded file does not match the release checksum.
-- No trusted release checksum was found for this file.
-- Could not download the app file. Check your internet connection.
-- The phone or adb took too long to respond.
+- Could not read the version of the app on the phone. Unlock the screen and check again.
+- Android still keeps data of an older copy. Restart the phone and check again.
+- The downloaded file is not signed by this project, so it was not installed. Check again later.
+- The signature of the app did not pass the check, so it was not installed. Check again later.
+- The downloaded file does not match the release, so it was not installed. Check again later.
+- There is no checksum for this file, so it was not installed. Check again later.
+- The app did not download. Check the internet on this computer and check again.
+- The phone or the app on this computer does not answer. Reconnect the cable and check again.
 - The check expired. Press Check again.
 - Installation cancelled.
 - Unexpected error. Reconnect the cable and check again.
@@ -636,9 +651,14 @@ Find the words that you see. Next to them is what to do.
 
 - Choose a valid two-letter country code.
 - Could not load a fresh signed server list. Check your connection and try again.
-- A part of the app did not download or does not start. Check the internet and try again.
+- A part of the app does not start or is damaged. Try again: if it has to, the app downloads it anew.
+- A part of the app did not download. What has arrived is kept: try again, and it goes on from there.
+- Another copy of the app is changing the list of servers right now. Close it or wait a moment, then try again.
+- There is already something with this name. Choose another folder or another name.
+- A newer version of the app made this file. Update the app and try again.
+- It is not here any more: it was deleted or moved earlier.
 - The app could not be downloaded from any place. Connect first or try later.
-- The file is damaged or was changed on the way. Ask for it again.
+- This file does not fit: it is empty, damaged or of another kind. Ask for it again.
 - Choose a file first.
 - The file was not read to the end. Choose it again.
 - There is no component for this computer in the file. Ask for the archive of the component made for your system.
@@ -650,9 +670,9 @@ Find the words that you see. Next to them is what to do.
 - Could not save. Check free space and access to the app folder.
 - The folder did not open. Copy the path and find the file yourself.
 - A file window cannot be opened here. Type the full path into the field.
-- The file is not ready yet.
+- The file is not ready yet. Wait for the check to finish and try again.
 - The file is larger than 20 MB.
-- Cannot access local data. Check folder permissions and free space.
+- Could not read or save the data. Check the access to the data folder and the free space, then try again.
 - Unrecognized log entry hidden to protect private data.
 
 <a id="helpers"></a>
@@ -679,14 +699,22 @@ Find the words that you see. Next to them is what to do.
 - Fill in both times or leave both empty.
 - Check the numbers in the form.
 - Check the input and try again.
-- A limit was reached. Reduce the workload or review the limits.
+- A limit of time, size or number was reached. Take less at once or raise the limit in the settings.
 - Maximum 20 services.
 - At least one service is required.
 - Enter HTTP codes, for example 200, 204 or 200-299.
 - HTTP codes must be between 100 and 599.
 - Service headers must be valid JSON.
 - Enter a URL for every service.
-- Could not read the source. Check the list address and format.
+- Could not load or read the source. Check its address and the format of the list, then try again.
+- Choose a source from the catalog or enter the address of a list.
+- The list does not have the chosen format, or the site has changed it. Check the format of the source or choose another one.
+- The address of this source leads to another place. Open it in a browser and enter the final address of the list.
+- This source failed several times and is resting. The app tries it again later by itself.
+- The site of this source does not allow programs to read the list. Choose another source.
+- The source did not answer in time. Try again later or choose another one.
+- The site does not let this address in or asks to sign in.
+- The list is too long for this window. Save it as a file on the page with results.
 - Clash understands only HTTP and SOCKS5, and none of the found proxies is of these kinds. Choose the protocol HTTP or SOCKS5 and search again.
 
 <a id="checks"></a>
@@ -695,52 +723,52 @@ Find the words that you see. Next to them is what to do.
 
 [Check my own list of proxies](check-my-list.md)
 
-- **Name did not resolve to an address**<br>Check DNS and the name format: without an A/AAAA record the address is not measured.
-- **DNS did not answer in time**<br>Retry later or change the resolver: too many parallel names overload DNS.
+- **Name did not resolve to an address**<br>Check the name for typing errors and the DNS settings. Without an address behind the name nothing can be checked.
+- **DNS did not answer in time**<br>Try again later, check fewer addresses at once or choose another DNS server.
 - **Address accepts no connection**<br>Check that the port is open and that your provider or network does not block the address.
-- **No answer while connecting**<br>Raise the connect timeout or reduce the address batch; the port may be filtered.
+- **No answer while connecting**<br>Raise the connection timeout or check fewer addresses at once. The port may also be closed.
 - **Connection refused**<br>Nothing listens on that port. Check the source port or leave the address for a later round.
-- **Connection reset**<br>The address resets right after accept. Retry later or exclude it.
-- **Target did not answer in time**<br>Raise the timeout or try another target: the current one may be slow or unreachable.
-- **The proxy speaks another protocol**<br>The scheme does not match the address. Check http/socks and try the other scheme.
-- **TLS error**<br>Check the system clock and the certificate chain; a custom CA is available for a trusted scope.
+- **Connection reset**<br>The address breaks the connection at once. Try again later or take it out of the list.
+- **Target did not answer in time**<br>Raise the timeout in the settings of the check or take another site: this one may be slow or closed.
+- **The proxy speaks another protocol**<br>The chosen kind does not fit this address. Try another one: HTTP, SOCKS4 or SOCKS5.
+- **TLS error**<br>Check the clock of the computer and the address of the site. For your own server add its certificate in the settings.
 - **TLS certificate did not validate**<br>Check the server name against the certificate, the device clock, the validity dates and the chain of trust. Keep TLS verification enabled.
 - **Forges websites: shows a false certificate**<br>Do not use this proxy for sensitive sites: it replaces TLS certificates. For a personal or corporate proxy, check whether a company filter is in place.
 - **Target answered with a redirect**<br>Check the target URL: it redirects elsewhere or to a captcha page.
 - **Target rejected the request**<br>Check the expected status and target headers: another response code may be required.
 - **Target returned a server error**<br>That is a target failure, not an address failure. Retry later or change the target.
-- **Response larger than the limit**<br>Raise max\_bytes for this target or reduce how much is downloaded.
+- **Response larger than the limit**<br>Raise the size limit of the answer in the settings of the check or take a smaller page.
 - **Response was cut short**<br>The connection breaks during transfer, which unstable addresses do.
 - **Response below the minimum size**<br>Compare the minimum size with a normal response from the target.
 - **Unexpected content type**<br>Check the expected Content-Type. The target may have returned an error page.
 - **JSON check failed**<br>Check the JSON format and the rules for required fields.
 - **Response text did not match the rule**<br>The target served different content. Update the assertion or choose another target.
 - **Response hash did not match**<br>Content changed or was substituted. Refresh the expected hash if that is intended.
-- **The reputation of the address could not be checked**<br>DNSBL was unavailable or errored. The verdict stays unknown; the address is not marked bad.
+- **The reputation of the address could not be checked**<br>The reputation list (DNSBL) did not answer. The address does not count as bad. Try again later.
 - **No DNSBL zones configured**<br>Configure DNSBL zones in the profile or turn off the strict reputation mode.
 - **Proxy rejected the credentials**<br>Check the access login and password and rotate it: an old check result is not carried over.
 - **Secret store is locked**<br>Unlock the store in the app and retry: without access no password is substituted.
 - **Request refused by a rate limit**<br>Wait the stated time and lower the rate; source and target are budgeted separately.
 - **Budget exhausted**<br>Raise the request, byte or time budget, or reduce the size of the job.
 - **Address is outside the check scope**<br>Relax the filters (country, protocol, hosting) or add the address to the right collection.
-- **Address is on the local denylist**<br>Remove the address from the denylist if the exception is no longer needed; the deny applies before probes.
+- **Address is on the local denylist**<br>Take the address out of your denylist if you want to check it.
 - **Address is listed in a DNSBL**<br>That is an address state, not a check failure. Wait for the listing to clear or relax the strict mode.
 - **Everything passed the check, nothing reached the export**<br>Relax the export filters (country, latency, query, hosting) or drop the deny for this selection.
 - **The export holds no address**<br>Check the funnel counters: the stage where addresses were lost is named below.
 - **No address is inside the check scope**<br>Drop the filters or add candidates: right now no address in the collection matches.
 - **Sources produced no candidate**<br>Add or enable a source and collect again; the candidate list stays empty until then.
 - **Sources could not be downloaded**<br>Check the network and the source URL; the last good source data is kept.
-- **Source answered without addresses**<br>The response format changed or the list was withdrawn. Update the source adapter.
+- **Source answered without addresses**<br>Open the address of the list in a browser. If it is empty or has changed, choose another source.
 - **Line does not look like an address**<br>Check the source format; such lines are dropped and never checked.
 - **Source larger than the limit**<br>Raise the source byte budget or enable paginated fetching.
 - **Source produced more candidates than allowed**<br>Raise the candidate limit or pick a smaller source; the rest will not be checked.
 - **Source line larger than the limit**<br>The source returns unexpectedly long lines. Cap the bytes per line or use another source.
-- **Source points at a private or metadata address**<br>Public collection does not reach internal addresses. Drop such a source or enable the trusted mode explicitly.
-- **Source is not UTF-8**<br>Re-encode the source or use the text adapter that finds addresses in any encoding.
+- **Source points at a private or metadata address**<br>The app does not ask addresses inside your network by itself. Remove this source or allow local addresses in its preview.
+- **Source is not UTF-8**<br>Save the list in UTF-8 or choose the format “text”: it finds addresses in any text.
 - **This device has no network**<br>Reconnect the network and retry. No address is judged bad: the network was down here, not there.
 - **This device cannot resolve names**<br>Check DNS settings and the VPN: without name resolution nothing can be measured.
 - **The target is down for every address**<br>Change the target or retry later. This is not an address error and must not lower their reputation.
-- **Result expired**<br>Run a recheck or raise max-age in the profile revision if that is acceptable.
+- **Result expired**<br>Check the addresses again or let results stay fresh for longer in the settings.
 - **Measurement time is unknown**<br>A row without a measurement time proves nothing. Measure it again.
 - **Measurement time is in the future**<br>Check the device clock. A suspicious time does not extend the row lifetime.
 - **The device clock rolled back**<br>Time moved backwards, so the old measurement is void. Measure again after fixing the clock.
@@ -750,20 +778,20 @@ Find the words that you see. Next to them is what to do.
 - **The check scope is not pinned**<br>Pin the collection, profile and revision: without them a result cannot be explained or repeated.
 - **No profile to reproduce the measurement**<br>Pass the profile configuration, otherwise target, timeouts and assertions are unknown.
 - **The row carries no samples**<br>A sample list (status and code per attempt) is required to reproduce a measurement honestly.
-- **Key or client exceeded the request rate**<br>Wait for Retry-After and lower the request rate to the API.
+- **Key or client exceeded the request rate**<br>Wait a little and send requests to the API less often.
 - **The job budget is exhausted**<br>Raise the request, byte or time budget. A zero budget stops the run without bypassing policy.
 - **The concurrency limit is reached**<br>Lower the number of parallel checks or raise the limit if the machine can take it.
-- **The row lifetime expired**<br>Expired rows await a recheck; raise max-age or run a recheck.
+- **The row lifetime expired**<br>Check the addresses again or let results stay fresh for longer in the settings.
 - **The row time is unknown**<br>A row without a measured time proves nothing and must be measured again.
 - **The row time is in the future**<br>Check the device clock and measure again; a suspicious time is never counted as fresh.
 - **The clock rolled back**<br>A previous measurement is void after a clock rollback. Fix the clock and measure again.
-- **The row records no lifetime**<br>A new row without a recorded lifetime is inconsistent: measure it again. A legacy row gets one backfilled deadline.
+- **The row records no lifetime**<br>This result does not say how long it is good for. Check the address again.
 - **The snapshot is stale**<br>Publish a new snapshot: an expired one must not be served as current, while its fresh rows stay.
 - **No published snapshot**<br>Run a check and publish a set; consumers do not switch output silently.
 - **Secret store is locked**<br>Unlock the store and retry: without access no password is substituted and the address cannot pass.
 - **No credentials provided**<br>Set the access for the address: without login and password an authenticating proxy cannot pass.
 - **File or source not recognised**<br>Check the format: TXT, CSV, JSON or URI. The failing line is visible in the import report.
-- **The pool is empty**<br>The shortfall is shown with a number and a reason. A direct fallback is forbidden: refill from reserve and sources.
+- **The pool is empty**<br>No working proxies are left. Add sources or run a check. The app does not go out directly in their place.
 
 <a id="window"></a>
 
@@ -773,14 +801,14 @@ Find the words that you see. Next to them is what to do.
 
 - **The current session is no longer valid.**<br>Reload this page to reconnect.
 - **Another operation is still using these data.**<br>Wait for that operation to finish. Refresh the list before trying again.
-- **The selection changed or the confirmation expired.**<br>Refresh the list, select the entries again and review the new preview.
-- **The operation could not read or save local data.**<br>Cannot access local data. Check folder permissions and free space.
+- **The selection changed or the confirmation expired.**<br>Refresh the list and repeat. If you had selected entries, select them again.
+- **The operation could not read or save local data.**<br>Could not read or save the data. Check the access to the data folder and the free space, then try again.
 - **The selected password store is unavailable.**<br>Unlock the selected password store and confirm that the original account is still there.
 - **The request or selection exceeded a limit.**<br>Reduce the selection or file size and review the request limits.
-- **The account or key does not allow this action.**<br>Review the permissions for the selected collection. Avoid sending the same request repeatedly.
+- **The account or key does not allow this action.**<br>Check the rights of the API key: it may have expired or been revoked. A new one is made on the page “API Keys”.
 - **The application could not accept the input.**<br>Check the input and try again.
-- **The browser lost contact with the desktop app.**<br>Open the running desktop app. Check the job status before repeating an action.
-- **The local application returned an unreadable reply.**<br>Open the running desktop app. Check the job status before repeating an action.
+- **The browser lost contact with the desktop app.**<br>Check that the app is running and look at the state of the task before you repeat it.
+- **The local application returned an unreadable reply.**<br>Check that the app is running and look at the state of the task before you repeat it.
 - **A check profile has an invalid setting.**<br>Correct this setting before reviewing the plan.
 - **The operation could not finish.**<br>Review the selected settings. If the problem persists, open “How it works” and prepare a problem report without private data.
 - **The service temporarily refused the request.**<br>Wait until … before trying again.
@@ -809,11 +837,11 @@ Find the words that you see. Next to them is what to do.
 
 [Open blocked sites with one button](connect.md)
 
-- Wait a moment: the VPN is starting.
+- Wait a moment: the app is busy with a search or a start of the VPN.
 - It did not work. Try again.
 - There is nothing to tell yet. Run a check first.
-- Could not connect.
-- The connection was switched off.
+- Could not connect. Try again or from another network.
+- The connection has ended. Tap the button to connect again.
 - The VPN did not start. Try again. If it does not help, restart the phone.
 - The VPN did not start.
 - The check failed.
@@ -826,7 +854,7 @@ Find the words that you see. Next to them is what to do.
 - The engine did not start or did not answer.
 - A recent crash was recorded on this phone.
 - The VPN has stopped
-- Could not open a local port. Try again.
+- Sharing could not start. Try again, or close other apps that share the internet.
 - The VPN is not connected yet. Connect first to share it.
 - The picture could not be made. Free some memory on the phone and try again.
 - Check failed
@@ -855,7 +883,7 @@ Find the words that you see. Next to them is what to do.
 [Connected, but nothing opens](connected-but-nothing-opens.md)
 
 - No network. Turn on Wi-Fi or mobile data.
-- The network is on, but the internet does not answer.
+- The network is on, but the internet does not answer. Check the router or the balance, or take another network.
 - There is no network, or it changed during the check. Try again.
 - There is no internet. Check Wi-Fi, mobile data or your balance and try again.
 - No network
@@ -865,7 +893,7 @@ Find the words that you see. Next to them is what to do.
 - The internet has not been confirmed in this network yet.
 - There is no internet in this network.
 - Now: no Wi-Fi
-- No local Wi-Fi or hotspot address found.
+- The phone is not on Wi-Fi, and its hotspot is off. Turn on one of them and try again.
 - No internet
 - Waiting for a network.
 
@@ -887,7 +915,7 @@ Find the words that you see. Next to them is what to do.
 
 [Open blocked sites with one button](connect.md)
 
-- The internet works, but this network blocks everything we tried.
+- The internet works, but this network blocks everything we tried. Another network helps most.
 - Until then sites do not open.
 - No servers are ready and public lists are off.
 - Server lists have not been loaded yet.
@@ -900,11 +928,11 @@ Find the words that you see. Next to them is what to do.
 
 [Choose a country](choose-country.md)
 
-- No server in this country answers now.
+- No server in this country answers right now. Try later, or choose “Take the fastest country” under “Other ways”.
 - No working server was found outside the countries you left out. Allow some of them again or add your own server.
 - The previous server does not answer any more. This connection stays.
-- No server answers now.
-- No server was found with which the services you chose work
+- No server answers now. Try again a little later or from another network.
+- No server works with all selected services. Tap “Use any server” under “Other ways” or try again later.
 - This site did not open through any server we tried. A proxy of your own with a home address often helps.
 - With this server sites would see your own address. “Always hide my address” is on, so everything stays closed.
 - A server answers, but it is not certain that it hides your address. “Always hide my address” is on, so everything stays closed.
@@ -992,13 +1020,13 @@ Find the words that you see. Next to them is what to do.
 
 [Connect your own server](i-have-a-key.md)
 
-- This does not look like a link to a server. Copy it again, from the first letter to the last.
-- The app does not support this kind of server. Ask for another link where you got this one.
-- Too many servers at once. Add them in parts or delete some.
-- The list of servers did not load. The earlier servers are still here. Check the address or try another network.
-- Your server does not answer.
+- Could not read these details or one value is invalid. Check them and paste or choose again.
+- This link uses a server type or option the app does not support. Ask for another link where you got this one.
+- That is too much at once. Take something out or add it in parts.
+- The list of servers did not load. What you had is still here. Check the address, try later or from another network.
+- Your server does not answer. Check that it is on, or try another network.
 - Could not compare the addresses. This is your server. If this server stands at your home, sites will see your address. Connect?
-- The saved servers cannot be read.
+- The saved servers cannot be read. Delete them here and start again.
 - This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
 - The certificate in this OpenVPN file is no longer valid. Ask for a new file.
 - Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
@@ -1010,12 +1038,12 @@ Find the words that you see. Next to them is what to do.
 - Your server does not answer
 - Saved app data cannot be read.
 - The saved pool cannot be read. Tap “Delete the pool”, then open the file again.
-- The file was not accepted. Check its format (.pwb or .txt), its size and repeated servers.
+- The file was not accepted. Check that it opens, its format (.pwb or .txt), its size and repeated servers.
 - Saving was not confirmed. Check the list of servers.
-- Wrong phrase or damaged file
+- Wrong phrase or damaged file. Check the phrase or choose another file.
 - The selection is out of date. Check the server and the apps again.
 - Enter a public IPv4 without a port
-- Enter 1–8 different names of installed apps separated by commas. This VPN and apps with a shared UID cannot be selected
+- Enter 1–8 different names of installed apps separated by commas. This VPN and parts of the system cannot be selected.
 - These servers have expired and will not be added.
 - This is the address of an ordinary page, not of a server.
 - Not recognized or not supported: ….
@@ -1027,8 +1055,8 @@ Find the words that you see. Next to them is what to do.
 
 [Connect through my own proxy](own-proxy.md)
 
-- This is SOCKS4, it does not work here. Ask the seller for SOCKS5 or HTTP.
-- Put the IPv6 address in brackets: \[2001:db8::1\]:1080.
+- This older proxy type (SOCKS4) is not supported. Ask the seller for SOCKS5 or HTTP.
+- Put the address with colons in brackets, like \[2001:db8::1\]:1080.
 - Does not answer now
 - The lists did not open in this network. Try another one.
 - The proxy could not start
@@ -1049,7 +1077,7 @@ Find the words that you see. Next to them is what to do.
 [How to turn off or remove any VPN](turn-off-vpn.md)
 
 - A VPN is on and gets in the way. Turn it off and try again.
-- Android allows only one VPN at a time. If your employer turned it on, only they can turn it off.
+- Android allows only one VPN at a time. Turn the other one off in the settings. If your employer turned it on, only they can turn it off.
 - Another VPN is on and blocks this app.
 - Traffic goes through another VPN app.
 - Another VPN hides the type of this network.
@@ -1065,7 +1093,8 @@ Find the words that you see. Next to them is what to do.
 
 [Choose what goes through the VPN](whole-computer.md)
 
-- Android needs your permission to connect.
+- Android needs your permission for the VPN. Agree in its window.
+- This way needs your yes, and there is none now. Choose below.
 - Android did not get your permission for the VPN. Tap the button again and agree in the window of Android.
 - VPN permission was not granted.
 - Android may stop the VPN to save battery.
@@ -1073,9 +1102,12 @@ Find the words that you see. Next to them is what to do.
 - Background data limits may stop the VPN.
 - Some notifications are off. You may miss a change in VPN status.
 - This app cannot stay outside the VPN: ….
+- This app cannot be chosen: it is the VPN itself or a part of the system.
 - The choice of apps is out of date. The tunnel is paused. Disconnect and choose again.
 - Check the apps, the pool and the permission. Traffic flows as usual.
 - Check the permission and your servers.
+- Tor is switched off in the settings. Turn it on there.
+- First accept the terms of Cloudflare on the page WARP.
 - Check the permission and the saved pool.
 - Goes through the VPN. In the car it may not start.
 
@@ -1105,7 +1137,7 @@ Find the words that you see. Next to them is what to do.
 - No two servers work together right now. Connect through one server?
 - No sealed route was found right now. Connect through one server?
 - No sealed route was found right now. You chose to always hide your address, so no weaker way is used.
-- Could not register through a server right now. Try again later.
+- Could not register through a server. Check that the VPN is on and works, and try again later.
 - Accept the terms of Cloudflare first to use sealed protection. Your device will be registered through a server so Cloudflare does not see your address.
 - Not available while two servers in a row are turned on.
 - No two servers work together right now. You have chosen to always hide your address, so we take no weaker way.
@@ -1152,7 +1184,7 @@ Find the words that you see. Next to them is what to do.
 - From the developers, but for another kind of device. It does not fit here.
 - From the developers, but not newer than yours.
 - It pretends to be this app, but somebody else signed it. Do not install it.
-- The file is not from the developers of this app. It has been deleted.
+- Nothing proves that this file is from the developers of the app, so it was deleted. Download it again later.
 - The app could not be downloaded from any place. Connect first or try later.
 - Android did not open the installer. Try again, or install the app from the file.
 - The file is already gone. Get it again.
@@ -1167,15 +1199,14 @@ Find the words that you see. Next to them is what to do.
 
 [Pass the app on without internet](without-internet.md)
 
-- The file is damaged or was changed on the way. Ask for it again.
+- This file does not fit: it is empty, damaged, too large or of another kind. Ask for it again or choose another one.
 - The password does not fit. Check it and try again.
 - This was made with a newer version. Update the app.
 - This is too much for codes. Choose fewer servers or send a file.
-- Could not save. Check that the phone has free space.
+- Could not save. Check the free space of the phone and try again.
 - This file belongs to another program. Ask for an ordinary link.
 - Choose what to share: servers or the app.
 - The picture was not saved. Check the free space and try again.
-- Could not save. Check the free space.
 - Very little free space left (…).
 - Free space is getting low (…).
 - This phone has no app that opens files.
@@ -1184,7 +1215,7 @@ Find the words that you see. Next to them is what to do.
 - The code was read with an error. Show it once more.
 - The camera did not open. Close other apps that use it, or choose a picture with the code.
 - The camera is not allowed. Allow it in the settings of Android, or choose a picture with the code.
-- No QR code was found in the picture. Choose a sharper one.
+- No QR code could be read from this file. Choose a sharp picture or show the code to the camera.
 - This code belongs to another set. Show the codes of one set.
 - This device has no camera. Open a picture of the code or a file.
 - No app here can open this link. Copy the address and open it elsewhere.

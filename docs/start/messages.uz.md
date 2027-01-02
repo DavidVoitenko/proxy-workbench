@@ -136,6 +136,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 - Oldingi server javob bermayapti yoki mos emas. Ulanish o‘zgarishsiz qoldi.
 - Hech bir server javob bermadi. Boshqa mamlakatni tanlang yoki tarmoqni almashtiring.
+- Bu mamlakatda hozir ishlaydigan server yo‘q. Boshqa mamlakatni tanlang.
 - Server hozir ishlamayapti. Keyinroq tekshiring yoki boshqasini tanlang.
 - Server javob bermayapti. Tarmoq uni bloklayotgan bo‘lishi mumkin. Boshqasini tanlang.
 - Server ulanishni rad etdi. Ehtimol, u o‘chiq. Boshqasini tanlang.
@@ -225,9 +226,13 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 [O‘z serveringizni ulang](i-have-a-key.uz.md)
 
 - Bu havola yoki proksiga o‘xshamaydi. Uni birinchi harfidan oxirgisigacha qayta nusxalang.
+- Maydon bo‘sh. Havolani birinchi harfidan oxirgisigacha to‘liq joylashtiring.
 - Ilova bunday server bilan ishlamaydi. Uni bergan joydan boshqasini so‘rang.
 - Bu OpenVPN fayli. Matnni .ovpn kengaytmali fayl qilib saqlang va uni “Internet” sahifasida “.conf yoki .ovpn faylim bor” tugmasi orqali tanlang. U yerda ilova parol so‘raydi yoki nima noto‘g‘ri ekanini aytadi.
 - Bir vaqtda kalitlar juda ko‘p. Ularni bo‘lib-bo‘lib qo‘shing yoki keraksizlarini o‘chiring.
+- Bu SSH kalitining o‘z paroli bor, ilova uni kirita olmaydi. Parolsiz kalit so‘rang.
+- Serverlaringiz qulflangan, tizim esa kalitni bermadi. Kompyuterning parollar ombori qulfini ochib, qayta urinib ko‘ring. Hech narsa o‘chirilmagan.
+- Tizimda serverlaringiz qulfining kaliti endi yo‘q. “Kalitlarni tizim orqali himoyalash” sahifasini oching: zaxira nusxa yoki ularsiz boshidan boshlash yordam beradi.
 - Obuna yuklanmadi. Avvalgi kalitlar saqlanib qoldi. Manzilni tekshiring yoki boshqa tarmoqdan urinib ko‘ring.
 - Obuna manzili https:// bilan boshlanishi kerak. Uni tekshirib, qayta kiriting.
 - Avval server havolasini qo‘shing, QR-kodni skanerlang yoki serversiz usulni tanlang.
@@ -396,6 +401,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 [VPN’dan keyin internetni tuzatish](fix-internet.uz.md)
 
+- Oldingi ulanishdan keyingi internet sozlamalari hali qaytmagan. Avval ularni qaytaring, keyin qayta ulaning.
 - Tekshiruv yoki o‘zgarishni yakunlab bo‘lmadi. Bajarilgan qadamlarni qaytarish uchun qayta tekshiring.
 - Tashkilot sozlamalari yoki DNS qoidalari mavjud. Administratoringizga murojaat qiling. Faqat tekshirish mumkin.
 - Dasturda faol himoya, ulanish yoki tugallanmagan tiklash bor. VPN, proksi va DNS holatini dasturning o‘zida tekshiring. Faqat tekshirish mumkin.
@@ -425,6 +431,8 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 - Router tasdiqlamadi. Uy tarmog‘ingizda qayta urinib ko‘ring.
 - Sozlamalarni ilovaning boshqa nusxasi ushlab turibdi. Uni yopib, qayta urinib ko‘ring.
+- Oldingi internet sozlamalari hali qaytmagan. Qayta urinib ko‘ring: tizim parol so‘rashi mumkin.
+- Ilova terminaldan ishga tushirilgan, shuning uchun o‘sha yerdan o‘chiriladi: proxy-workbench unblock undo --everything
 - Ishlamadi. Qayta urinib ko‘ring.
 
 <a id="dns"></a>
@@ -443,6 +451,9 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 [Bitta tugma bilan bloklangan saytlarni ochish](connect.uz.md)
 
 - Tor ishga tushmadi. Tor Browser’ni o‘rnatib, qayta urinib ko‘ring.
+- Tor allaqachon ishlayapti: shu yerda yoki ilovaning boshqa nusxasida. O‘sha yerdan o‘chirib, qayta urinib ko‘ring.
+- Tor hozir ulanmagan. Uni yoqib, ulanguncha kuting.
+- Kompyuteringiz uchun ilovaning bu qismi yo‘q. Boshqa usulni tanlang.
 - Bu ko‘priklar ishlamayapti. Yangilarini olib, to‘liq kiriting.
 - Avval xizmat shartlarini qabul qiling.
 - Cloudflare kalit berishni rad etdi. Keyinroq urinib ko‘ring yoki avval boshqa kalit bilan ulaning.
@@ -461,6 +472,8 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 [O‘z serveringizni sozlash](own-server.uz.md)
 
 - Server bilan ishlab bo‘lmadi. Manzil, foydalanuvchi, kalit fayli va barmoq izini tekshiring.
+- Server javob bermayapti. Manzilini va xosting panelida yoqilganini tekshiring.
+- Bu kompyuterda ssh yo‘q. Windows’da qo‘shimcha komponentlardan “OpenSSH Client”ni qo‘shing, Linux’da openssh-client o‘rnating. Keyin qayta urinib ko‘ring.
 - Bu niqob sayti mos emas. Boshqa yirik sayt tanlang.
 - Bu foydalanuvchi serverni parolsiz sozlay olmaydi. root sifatida kiring yoki unga parolsiz sudo ruxsatini bering.
 - Serverda Python 3 yo‘q. Uni “apt install python3” buyrug‘i bilan o‘rnatib, qayta urinib ko‘ring.
@@ -544,6 +557,8 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 [Internetingizni yaqin odamingiz bilan ulashing](help-relatives.uz.md)
 
 - Provayderingiz bu kompyuterga tashqaridan ulanishga ruxsat bermaydi. Boshqa provayderni sinang yoki o‘z serveringizni sozlang.
+- Router bu kompyuterga kirish yo‘lini ochmadi. Uning sozlamalarida UPnP’ni yoqing yoki o‘z serveringizni sozlang.
+- Bu server faqat kompyuteringizda ishlaydi, masalan Tor yoki tunnel. Boshqalarga yaramaydi. Boshqasini tanlang.
 - Bu kompyuterdagi port band. Uni ishlatayotgan dasturni yopib, qayta urinib ko‘ring.
 - Oldingi taklifnoma endi ishlamaydi. Qayta nusxalab, yangisini yuboring.
 - Kamroq odamga rozilik bergansiz. Ko‘prog‘ini taklif qilish uchun ulashishni to‘xtatib, o‘zgarishlarni yana ko‘rib chiqing: hozir ulanganlar biroz uzilib qoladi.
@@ -634,9 +649,14 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 [Ilovani internetsiz uzating](without-internet.uz.md)
 
-- Ikki harfli toʻgʻri mamlakat kodini tanlang.
-- Imzolangan yangi serverlar roʻyxatini yuklab boʻlmadi. Aloqani tekshirib qayta urinib koʻring.
+- Ikki harfli to‘g‘ri mamlakat kodini tanlang.
+- Imzolangan yangi serverlar ro‘yxatini yuklab bo‘lmadi. Aloqani tekshirib qayta urinib ko‘ring.
 - Ilovaning bir qismi yuklanmadi yoki ishga tushmayapti. Internetni tekshirib, qayta urinib ko‘ring.
+- Ilovaning bir qismi yuklab olinmadi. Olingani saqlangan: qayta urinib ko‘ring, shu joydan davom etadi.
+- Serverlar ro‘yxatini hozir ilovaning boshqa nusxasi o‘zgartiryapti. Uni yoping yoki biroz kutib, qayta urinib ko‘ring.
+- U yerda bunday nomli narsa allaqachon bor. Boshqa papka yoki nom tanlang.
+- Bu fayl ilovaning yangiroq versiyasida yaratilgan. Ilovani yangilab, qayta urinib ko‘ring.
+- Bu yerda endi yo‘q: avvalroq o‘chirilgan yoki ko‘chirilgan.
 - Ilovani hech qayerdan yuklab bo‘lmadi. Avval ulaning yoki keyinroq urinib ko‘ring.
 - Fayl shikastlangan yoki yo‘lda o‘zgartirilgan. Uni qayta so‘rang.
 - Avval fayl tanlang.
@@ -687,6 +707,14 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Servis sarlavhalari to‘g‘ri JSON bo‘lishi kerak.
 - Har bir servis uchun URL kiriting.
 - Manbani o‘qib bo‘lmadi. Ro‘yxat manzili va formatini tekshiring.
+- Katalogdan manba tanlang yoki ro‘yxat manzilini kiriting.
+- Ro‘yxat tanlangan formatda emas yoki sayt uni o‘zgartirgan. Manba formatini tekshiring yoki boshqasini tanlang.
+- Bu manba manzili boshqa joyga olib bormoqda. Uni brauzerda ochib, ro‘yxatning yakuniy manzilini kiriting.
+- Bu manba bir necha marta javob bermadi va hozir dam olmoqda. Keyinroq dastur uni o‘zi sinab ko‘radi.
+- Bu manba sayti dasturlarga ro‘yxatni o‘qishga ruxsat bermaydi. Boshqa manba tanlang.
+- Manba o‘z vaqtida javob bermadi. Keyinroq urinib ko‘ring yoki boshqasini tanlang.
+- Sayt bu manzilni kiritmayapti yoki kirishni so‘rayapti.
+- Ro‘yxat bu oyna uchun juda uzun. Uni natijalar sahifasida fayl qilib saqlang.
 - Clash faqat HTTP va SOCKS5’ni tushunadi, topilganlar orasida esa bunday proksilar yo‘q. HTTP yoki SOCKS5 protokolini tanlab, qayta qidiring.
 
 <a id="checks"></a>
@@ -713,8 +741,8 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - **Parallel tekshiruvlar chegarasiga yetildi**<br>Bir vaqtdagi tekshiruvlar sonini kamaytiring yoki tizim ko‘tarsa, chegarani oshiring.
 - **Hisob ma’lumotlari berilmagan**<br>Manzilga kirishni belgilang: login va parolsiz avtorizatsiyali proksi o‘tmaydi.
 - **Maxfiy ombor qulflangan**<br>Omborni ochib, qayta urinib ko‘ring: ruxsatsiz parol qo‘yilmaydi va manzil o‘tmaydi.
-- **E’lon qilingan kesim yo‘q**<br>Tekshiruvni ishga tushirib, to‘plamni e’lon qiling; iste’molchilar jimlik bilan chiqishga o‘tmaydi.
-- **Pul bo‘sh**<br>Yetishmovchilik son va sabab bilan ko‘rsatilgan. To‘g‘ridan-to‘g‘ri chetlab o‘tish taqiqlanadi: pulni zaxira va manbalardan to‘ldiring.
+- **E’lon qilingan kesim yo‘q**<br>Tekshiruvni ishga tushirib, to‘plamni e’lon qiling; iste’molchilar chiqishni bildirmasdan almashtirmaydi.
+- **Pool bo‘sh**<br>Yetishmovchilik son va sabab bilan ko‘rsatilgan. To‘g‘ridan-to‘g‘ri chetlab o‘tish taqiqlanadi: poolni zaxira va manbalardan to‘ldiring.
 - **Kesim eskirgan**<br>Yangi kesim e’lon qiling: eskirgan kesimni dolzarb deb berib bo‘lmaydi, lekin undagi yangi qatorlar saqlanib qoladi.
 - **Soat orqaga qaytdi**<br>Soat orqaga qaytgandan keyin avvalgi o‘lchov yaroqsiz. Soatni tuzatib, qayta o‘lchang.
 - **Qator vaqti kelajakda**<br>Qurilma soatini tekshirib, qayta o‘lchang: shubhali vaqt yangi deb hisoblanmaydi.
@@ -739,10 +767,10 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - **Manzil mahalliy taqiq ro‘yxatida**<br>Istisno endi kerak bo‘lmasa, manzilni taqiq ro‘yxatidan olib tashlang: taqiq o‘lchovlardan oldin qo‘llanadi.
 - **Tekshiruv doirasida birorta ham manzil yo‘q**<br>Filtrlarni olib tashlang yoki nomzodlar qo‘shing: hozir kolleksiyada filtrga mos manzil yo‘q.
 - **Manzil tekshiruv doirasidan tashqarida**<br>Filtrlarni yumshating (mamlakat, protokol, hosting) yoki manzilni kerakli kolleksiyaga qo‘shing.
-- **Hammasi tekshiruvdan o‘tdi, lekin eksportga hech biri tushmadi**<br>Eksport filtrlarini yumshating (mamlakat, latency, qidiruv satri, hosting) yoki bu tanlov uchun deny’ni olib tashlang.
+- **Hammasi tekshiruvdan o‘tdi, lekin eksportga hech biri tushmadi**<br>Eksport filtrlarini yumshating (mamlakat, kechikish, qidiruv, hosting) yoki bu tanlov uchun taqiqni olib tashlang.
 - **Manzil DNSBL ro‘yxatida bor**<br>Bu tekshiruv xatosi emas, manzil holati. Ro‘yxatdan chiqarilishini kuting yoki qat’iy rejimni o‘chiring.
 - **Tekshiruv doirasi belgilanmagan**<br>Kolleksiya, profil va reviziyani ko‘rsating: ularsiz natijani tushuntirib yoki takrorlab bo‘lmaydi.
-- **Obro‘ tekshiruvi hukm bermadi**<br>DNSBL mavjud emas yoki xato qaytardi. Hukm unknown bo‘lib qoladi; manzil yomon deb belgilanmaydi.
+- **Obro‘ tekshiruvi xulosa bermadi**<br>DNSBL mavjud emas yoki xato qaytardi. Xulosa noma’lum qoladi; manzil yomon deb belgilanmaydi.
 - **Manba ruxsat etilganidan ko‘proq nomzod berdi**<br>Nomzodlar limitini oshiring yoki kichikroq manbani tanlang; ortiqchalari tekshirilmaydi.
 - **Manba manzillarsiz javob berdi**<br>Javob formati o‘zgargan yoki ro‘yxat olib tashlangan. Manba adapterini yangilang.
 - **Manba UTF-8 formatida emas**<br>Manbani qayta kodlang yoki istalgan kodlashda manzillarni qidiradigan matn adapteridan foydalaning.
@@ -751,10 +779,10 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - **Manba limitdan katta**<br>Manba bayt budjetini oshiring yoki sahifalab yuklashni yoqing.
 - **Manbalarni yuklab bo‘lmadi**<br>Tarmoq va manba URL’ini tekshiring; oxirgi muvaffaqiyatli manba ma’lumotlari saqlanib qoladi.
 - **Maqsad barcha manzillar uchun mavjud emas**<br>Maqsadni almashtiring yoki keyinroq qayta urinib ko‘ring. Bu manzillar xatosi emas va ularning obro‘sini tushirmasligi kerak.
-- **Ulanish rad etildi**<br>Bu portda hech narsa tinglamayapti. Manba portini tekshiring yoki manzilni keyingi davraga qoldiring.
-- **Ulanish uzib yuborildi**<br>Manzil accept’dan keyin darhol ulanishni uzadi. Keyinroq qayta urinib ko‘ring yoki uni chiqarib tashlang.
-- **Ulanishda javob yo‘q**<br>connect timeout qiymatini oshiring yoki bir to‘plamdagi manzillar sonini kamaytiring; port filtrlanayotgan bo‘lishi mumkin.
-- **Maqsad o‘z vaqtida javob bermadi**<br>timeout qiymatini oshiring yoki boshqa maqsadni sinang: joriysi sekin yoki mavjud bo‘lmasligi mumkin.
+- **Ulanish rad etildi**<br>Bu portda hech narsa tinglamayapti. Manba portini tekshiring yoki manzilni keyingi raundga qoldiring.
+- **Ulanish uzib yuborildi**<br>Manzil ulanishni qabul qilgach darhol uzadi. Keyinroq qayta urinib ko‘ring yoki uni chiqarib tashlang.
+- **Ulanishda javob yo‘q**<br>Ulanish taymautini oshiring yoki bir to‘plamdagi manzillar sonini kamaytiring; port filtrlanayotgan bo‘lishi mumkin.
+- **Maqsad o‘z vaqtida javob bermadi**<br>Taymautni oshiring yoki boshqa maqsadni sinang: joriysi sekin yoki mavjud bo‘lmasligi mumkin.
 - **O‘lchov vaqti kelajakda**<br>Qurilma soatini tekshiring. Shubhali vaqt qator muddatini uzaytirmaydi.
 - **O‘lchov vaqti noma’lum**<br>O‘lchov vaqtisiz qator hech narsani isbotlamaydi. Qayta o‘lchang.
 - **Saytlarni almashtiradi: soxta sertifikat ko‘rsatmoqda**<br>Muhim saytlar uchun bu proksidan foydalanmang: u TLS sertifikatlarini almashtiradi. Shaxsiy yoki korporativ proksida kompaniya filtri yo‘qligini tekshiring.
@@ -1066,6 +1094,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 [VPN orqali nima o‘tishini tanlang](whole-computer.uz.md)
 
 - Android ulanish uchun ruxsatingizni kutmoqda.
+- This way needs your yes, and there is none now. Choose below.
 - Android VPN uchun ruxsat olmadi. Tugmani yana bosing va Android oynasida ruxsat bering.
 - VPN uchun ruxsat berilmadi.
 - Android batareyani tejash uchun VPNni to‘xtatishi mumkin.
@@ -1073,9 +1102,12 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Fon ma’lumotlari cheklovi VPNni to‘xtatishi mumkin.
 - Ayrim bildirishnomalar o‘chiq. VPN holati o‘zgarganini o‘tkazib yuborishingiz mumkin.
 - Bu ilova VPN’dan tashqarida qola olmaydi: ….
+- This app cannot be chosen: it is the VPN itself or a part of the system.
 - Ilovalar tanlovi eskirgan. VPN tunnel pauzada. Ulanishni uzib, qayta tanlang.
 - Ilovalar, serverlar ro‘yxati va ruxsatni tekshiring. Trafik odatdagidek o‘tmoqda.
 - Ruxsat va serverlaringizni tekshiring.
+- Tor is switched off in the settings. Turn it on there.
+- First accept the terms of Cloudflare on the page WARP.
 - Ruxsat va saqlangan serverlar ro‘yxatini tekshiring.
 - VPN orqali ishlaydi. Mashinada ishga tushmasligi mumkin.
 

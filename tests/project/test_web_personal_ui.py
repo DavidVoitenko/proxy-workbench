@@ -92,7 +92,7 @@ assert.doesNotMatch(renderRowMarks({tags:['<evil>'],note:'<bad>'}),/<evil>|<bad>
         ws.node_ok("""
 const assert=require('node:assert/strict');
 const nodes={}, $=id=>nodes[id]??={querySelectorAll(){return [];},focus(){},showModal(){this.open=true;},close(){this.open=false;}};
-const lang='en',t=(key,params)=>key+JSON.stringify(params||{}),fmt=String,esc=String;
+const lang='en',wordsNow=()=>lang,t=(key,params)=>key+JSON.stringify(params||{}),fmt=String,esc=String;
 let reloads=0;
 const calls=[],api=async (path,body)=>{
   calls.push([path,body.id,body.preview_token]);

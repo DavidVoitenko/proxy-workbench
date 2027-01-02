@@ -136,6 +136,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 - El servidor anterior no responde o no sirve. La conexión sigue igual.
 - Ningún servidor respondió. Pruebe otro país o cambie de red.
+- Ningún servidor de este país funciona ahora mismo. Elija otro país.
 - El servidor no funciona ahora. Compruébelo más tarde o use otro.
 - El servidor no responde. Quizá esta red lo bloquee. Elija otro.
 - El servidor rechazó la conexión. Seguramente está apagado. Elija otro.
@@ -225,9 +226,13 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 [Conecte su propio servidor](i-have-a-key.es.md)
 
 - Esto no parece un enlace ni un proxy. Cópielo otra vez, de la primera letra a la última.
+- El campo está vacío. Pegue ahí el enlace completo, de la primera letra a la última.
 - La aplicación no admite este tipo de servidor. Pida otro a quien se lo dio.
 - Es un archivo de OpenVPN. Guarde el texto con la extensión .ovpn y elíjalo en la página «Internet», en «Tengo un archivo .conf o .ovpn». Allí la aplicación pedirá la contraseña o dirá qué falla.
 - Demasiadas claves a la vez. Añádalas por partes o elimine las que sobren.
+- Esta clave SSH tiene contraseña propia y la aplicación no puede introducirla. Pida una clave sin contraseña.
+- Sus servidores están bloqueados y el sistema no dio la clave. Desbloquee el almacén de contraseñas del ordenador e inténtelo de nuevo. No se eliminó nada.
+- El sistema ya no tiene la clave que protege sus servidores. Abra los ajustes de cifrado: le servirá una copia de sus servidores o empezar de nuevo sin ellos.
 - La suscripción no se cargó. Sus claves anteriores se conservan. Revise la dirección o pruebe desde otra red.
 - La dirección de la suscripción debe empezar por https://. Revísela y péguela de nuevo.
 - Añada primero un servidor o elija una opción que no lo requiera.
@@ -396,6 +401,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Reparar internet después de una VPN](fix-internet.es.md)
 
+- Aún no se han restaurado los ajustes de internet de la última conexión. Restáurelos primero y vuelva a conectarse.
 - No se pudo terminar la comprobación o el cambio. Inspeccione de nuevo para deshacer los pasos ya realizados.
 - Hay ajustes de organización o reglas DNS. Pregunte a su administrador. Solo inspección.
 - Hay una protección, conexión o recuperación activa. Revise los controles de VPN, proxy y DNS de la aplicación. Solo inspección.
@@ -425,6 +431,8 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 - El router no lo confirmó. Inténtelo de nuevo desde su red doméstica.
 - Otra copia de la aplicación está usando los ajustes. Ciérrela e inténtelo de nuevo.
+- Aún no se han restaurado los ajustes anteriores de internet. Inténtelo de nuevo: el sistema puede pedirle la contraseña.
+- La aplicación se inició desde la terminal, así que también se elimina allí: proxy-workbench unblock undo --everything
 - No funcionó. Inténtelo de nuevo.
 
 <a id="dns"></a>
@@ -443,6 +451,9 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 [Abra sitios bloqueados con un botón](connect.es.md)
 
 - Tor no arrancó. Instale Tor Browser y vuelva a intentarlo.
+- Tor ya está activo aquí o en otra copia de la aplicación. Apáguelo allí y vuelva a intentarlo.
+- Tor no está conectado ahora. Actívelo y espere a que se conecte.
+- Esta parte de la aplicación no existe para su ordenador. Elija otro método.
 - Estos puentes no funcionan. Consiga otros y péguelos completos.
 - Primero acepte las condiciones del servicio.
 - Cloudflare se negó a dar una clave. Pruebe más tarde o conéctese primero con otra clave.
@@ -461,6 +472,8 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 [Configure su propio servidor](own-server.es.md)
 
 - No se pudo trabajar con el servidor. Revise la dirección, el usuario, el archivo de clave y la huella.
+- El servidor no responde. Compruebe su dirección y que esté encendido en el panel del alojamiento.
+- Este ordenador no tiene ssh. En Windows añada «Cliente OpenSSH» en características opcionales; en Linux instale openssh-client. Luego vuelva a intentarlo.
 - Este sitio no sirve como camuflaje. Elija otro sitio grande.
 - Este usuario no puede configurar el servidor sin contraseña. Entre como root o permítale usar sudo sin contraseña.
 - En el servidor falta Python 3. Instálelo allí con «apt install python3» y vuelva a intentarlo.
@@ -544,6 +557,8 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 [Comparta su internet con alguien cercano](help-relatives.es.md)
 
 - Su proveedor no permite conectarse a este ordenador desde fuera. Pruebe con otro proveedor o configure su propio servidor.
+- El router no abrió acceso a este ordenador. Active UPnP en sus ajustes o configure su propio servidor.
+- Este servidor solo funciona en su ordenador, como Tor o un túnel, y no sirve para otros. Elija otro.
 - El puerto está ocupado en este ordenador. Cierre el programa que lo usa y vuelva a intentarlo.
 - La invitación anterior ya no funciona. Cópiela de nuevo y envíe la nueva.
 - Aceptó menos personas. Para invitar a más, deje de compartir y vuelva a revisar los cambios: quienes estén conectados perderán la conexión durante un rato.
@@ -637,6 +652,11 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Elija un código de país válido de dos letras.
 - No se pudo cargar una lista firmada de servidores recientes. Compruebe la conexión e inténtelo de nuevo.
 - Una parte de la aplicación no se descargó o no se inicia. Compruebe la conexión a internet e inténtelo de nuevo.
+- No se pudo descargar una parte de la aplicación. Lo ya descargado se conserva: inténtelo de nuevo y seguirá desde ahí.
+- Otra copia de la aplicación está cambiando la lista de servidores. Ciérrela o espere un momento e inténtelo de nuevo.
+- Ya existe un archivo o carpeta con ese nombre. Elija otra carpeta u otro nombre.
+- Este archivo es de una versión más nueva de la aplicación. Actualícela e inténtelo de nuevo.
+- Ya no está aquí: se eliminó o se movió antes.
 - No se pudo descargar la aplicación desde ningún sitio. Conéctese primero o pruebe más tarde.
 - El archivo está dañado o se cambió por el camino. Pida que se lo den otra vez.
 - Elija primero un archivo.
@@ -687,6 +707,14 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Las cabeceras del servicio deben ser JSON válido.
 - Introduzca una URL para cada servicio.
 - No se pudo leer la fuente. Revise la dirección y el formato de la lista.
+- Elija una fuente del catálogo o escriba la dirección de una lista.
+- La lista no está en el formato elegido o el sitio lo ha cambiado. Revise el formato de la fuente o elija otra.
+- La dirección de esta fuente lleva a otro sitio. Ábrala en el navegador y escriba la dirección final de la lista.
+- Esta fuente falló varias veces y está en pausa. La aplicación volverá a probarla sola más tarde.
+- El sitio de esta fuente no permite que las aplicaciones lean la lista. Elija otra fuente.
+- La fuente no respondió a tiempo. Inténtelo más tarde o elija otra.
+- El sitio no deja entrar a esta dirección o pide iniciar sesión.
+- La lista es demasiado larga para esta ventana. Guárdela como archivo en la página de resultados.
 - Clash solo admite HTTP y SOCKS5, y ninguno de los proxies encontrados es de esos tipos. Elija el protocolo HTTP o SOCKS5 y vuelva a buscar.
 
 <a id="checks"></a>
@@ -705,7 +733,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - **Error en la negociación del proxy**<br>El esquema no coincide con la dirección. Comprueba http/socks y prueba el otro esquema.
 - **Error de TLS**<br>Comprueba el reloj del sistema y la cadena de certificados; se puede usar una CA personalizada para un ámbito de confianza.
 - **El certificado TLS no se pudo validar**<br>Compara el nombre del servidor con el certificado y comprueba el reloj del dispositivo, las fechas de validez y la cadena de confianza. Mantén activada la verificación TLS.
-- **Falsifica sitios web: muestra un certificado falso**<br>No uses este proxy para sitios importantes: sustituye los certificados TLS. En un proxy personal o corporativo, comprueba si hay un filtro de empresa.
+- **Falsifica sitios web: muestra un certificado falso**<br>No uses este proxy para sitios sensibles: sustituye los certificados TLS. En un proxy personal o corporativo, comprueba si hay un filtro de empresa.
 - **El destino respondió con una redirección**<br>Comprueba la URL de destino: redirige a otro lugar o a una página de captcha.
 - **El destino rechazó la solicitud**<br>Comprueba el estado esperado y los encabezados del destino: puede que se requiera otro código de respuesta.
 - **El destino devolvió un error del servidor**<br>Es un fallo del destino, no de la dirección. Vuelve a intentarlo más tarde o cambia el destino.
@@ -714,7 +742,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - **La respuesta está por debajo del tamaño mínimo**<br>Compara el tamaño mínimo con una respuesta normal del destino.
 - **Tipo de contenido inesperado**<br>Comprueba el Content-Type esperado. Puede que el destino haya devuelto una página de error.
 - **Falló la comprobación de JSON**<br>Comprueba el formato JSON y las reglas de los campos obligatorios.
-- **El texto de la respuesta no coincide con la regla**<br>El destino sirvió contenido distinto. Actualiza la aserción o elige otro destino.
+- **El texto de la respuesta no coincide con la regla**<br>El destino sirvió contenido distinto. Actualiza la regla o elige otro destino.
 - **El hash de la respuesta no coincide**<br>El contenido cambió o fue sustituido. Actualiza el hash esperado si ese cambio es intencional.
 - **La comprobación de reputación no emitió un veredicto**<br>DNSBL no estaba disponible o produjo un error. El veredicto sigue siendo desconocido; la dirección no se marca como incorrecta.
 - **No hay zonas DNSBL configuradas**<br>Configura zonas DNSBL en el perfil o desactiva el modo estricto de reputación.
@@ -748,7 +776,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - **Se desconoce la versión del programa**<br>Anota la versión manualmente (proxy-workbench --version) y adjúntala al informe.
 - **Se desconoce la versión del esquema de la base de datos**<br>Comprueba que la base de datos esté abierta con la misma versión del programa y que ninguna otra herramienta la esté editando.
 - **El ámbito de comprobación no está fijado**<br>Fija la colección, el perfil y la revisión: sin ellos no se puede explicar ni repetir un resultado.
-- **No hay ningún perfil para reproducir la medición**<br>Proporciona la configuración del perfil; de lo contrario, se desconocen el destino, los tiempos de espera y las aserciones.
+- **No hay ningún perfil para reproducir la medición**<br>Proporciona la configuración del perfil; de lo contrario, se desconocen el destino, los tiempos de espera y las reglas.
 - **La fila no contiene muestras**<br>Se necesita una lista de muestras (estado y código de cada intento) para reproducir una medición de forma fiable.
 - **La clave o el cliente superaron la frecuencia de solicitudes**<br>Espera a que pase el tiempo indicado en Retry-After y reduce la frecuencia de solicitudes a la API.
 - **Se agotó el presupuesto del trabajo**<br>Aumenta el presupuesto de solicitudes, bytes o tiempo. Un presupuesto de cero detiene la ejecución sin eludir las políticas.
@@ -763,7 +791,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - **El almacén de secretos está bloqueado**<br>Desbloquea el almacén y vuelve a intentarlo: sin acceso no se sustituye ninguna contraseña y la dirección no puede aprobarse.
 - **No se proporcionaron credenciales**<br>Configura el acceso para la dirección: sin usuario y contraseña no se puede aprobar un proxy que requiere autenticación.
 - **Archivo o fuente no reconocidos**<br>Comprueba el formato: TXT, CSV, JSON o URI. La línea que falla aparece en el informe de importación.
-- **El conjunto está vacío**<br>El déficit se muestra con una cifra y un motivo. No se permite recurrir directamente a una alternativa: repón desde la reserva y las fuentes.
+- **El conjunto está vacío**<br>El déficit se muestra con una cifra y un motivo. No se permite la conexión directa: repón desde la reserva y las fuentes.
 
 <a id="window"></a>
 
@@ -1067,6 +1095,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 [Elija qué pasa por la VPN](whole-computer.es.md)
 
 - Android necesita su permiso para conectarse.
+- This way needs your yes, and there is none now. Choose below.
 - Android no recibió su permiso para la VPN. Toque el botón otra vez y acepte en la ventana de Android.
 - No se concedió el permiso de VPN.
 - Android podría detener la VPN para ahorrar batería.
@@ -1074,9 +1103,12 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Los límites de datos en segundo plano podrían detener la VPN.
 - Algunas notificaciones están desactivadas. Podría perderse un cambio en el estado de la VPN.
 - Esta aplicación no puede quedar fuera de la VPN: ….
+- This app cannot be chosen: it is the VPN itself or a part of the system.
 - La selección de aplicaciones está anticuada. El túnel está en pausa. Desconéctese y vuelva a elegir.
 - Revise las aplicaciones, el grupo y el permiso. El tráfico va como siempre.
 - Compruebe el permiso y sus servidores.
+- Tor is switched off in the settings. Turn it on there.
+- First accept the terms of Cloudflare on the page WARP.
 - Revise el permiso y el grupo guardado.
 - Pasa por la VPN. Es posible que no arranque en el coche.
 

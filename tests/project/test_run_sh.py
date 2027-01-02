@@ -121,13 +121,22 @@ class RunSh(unittest.TestCase):
         self.python(packages=f'touch {self.base}/busy; exec sleep 20')
         (self.tools / 'touch').symlink_to(shutil.which('touch'))
         child = subprocess.Popen(['/bin/sh', str(self.folder / 'run.sh')], env={'PATH': str(self.tools)}, start_new_session=True,
+                                 preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        end = time.monotonic() + 20
-        while not (self.base / 'busy').exists():
-            self.assertLess(time.monotonic(), end)
-            time.sleep(.05)
-        os.killpg(child.pid, signal.SIGINT)
-        self.assertNotEqual(child.wait(20), 0)
+        try:
+            end = time.monotonic() + 20
+            while not (self.base / 'busy').exists():
+                self.assertLess(time.monotonic(), end)
+                time.sleep(.05)
+            os.killpg(child.pid, signal.SIGINT)
+            self.assertNotEqual(child.wait(20), 0)
+        finally:
+            if child.poll() is None:
+                try:
+                    os.killpg(child.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                child.wait(5)
         self.assertFalse(self.venv.exists())
 
     @unittest.skipUnless(shutil.which('dash'), 'dash is the shell of Debian')
