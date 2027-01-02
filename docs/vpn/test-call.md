@@ -27,7 +27,7 @@ The app opens two channels of its own and for ten seconds sends as much as a voi
 
 - **Voice passes cleanly.** No more than 1% is lost, and the delay one way is no more than 150 ms.
 - **Voice with gaps.** You can talk, but words will get lost or come late.
-- **Voice cannot pass.** More than a fifth is lost, or the server lets no data of calls through.
+- **Voice cannot pass.** More than a fifth is lost, the delay is more than a second, or the server lets no data of calls through.
 
 If the result is not clean, the button **Another server** appears. The server that it finds is pinned. You can return to the automatic choice in the list of servers.
 
