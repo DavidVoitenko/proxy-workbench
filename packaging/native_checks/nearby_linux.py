@@ -4,8 +4,8 @@
 
 Two network namespaces are two ends of one cable. In the first one is the computer: CUPS, Avahi, ffmpeg, a sender for AirPlay
 and one for Chromecast, and the product's own `Session` with the pinned core and the real firewall. In the second one is the
-home: a printer (`ippeveprinter` of CUPS), an AirPlay receiver (shairport-sync), a camera (live555), a HomeKit lamp
-(HAP-python), all announced by Avahi, and a receiver that speaks the protocol of Chromecast and is written here.
+home: a printer (`ippeveprinter` of CUPS), an AirPlay receiver (shairport-sync), a camera (the RTSP server of GStreamer), a
+HomeKit lamp (HAP-python), all announced by Avahi, and a receiver that speaks the protocol of Chromecast and is written here.
 
 The same errands are run without the VPN, in the usual mode, with the kill switch, after "I'm home" and with closed local
 access. A sheet counts as printed when the printer has it. Everything that leaves the computer is read at the other end of
@@ -167,7 +167,7 @@ def home(work):
           'PWB Printer')
     subprocess.Popen(['shairport-sync', '-a', 'PWB Speaker', '-p', str(RAOP), '-o', 'stdout'], stdin=subprocess.DEVNULL,
                      stdout=sound.open('ab'), stderr=log)
-    start(log, 'live555MediaServer', cwd=work)
+    start(log, '/usr/bin/python3', '-B', Path(__file__).resolve(), '--camera', work)
     start(log, sys.executable, '-B', Path(__file__).resolve(), '--lamp', work)
     start(log, 'avahi-publish', '-s', 'PWB Cast', '_googlecast._tcp', CAST, 'id=' + '0' * 32, 'md=Chromecast', 'fn=PWB Cast', 'ca=4101')
     start(log, 'avahi-publish', '-s', 'PWB Camera', '_rtsp._tcp', CAMERA)
@@ -179,6 +179,22 @@ def home(work):
         place = work / 'notes.new'
         place.write_text(json.dumps(notes))
         place.replace(work / 'notes.json')
+
+
+def camera(_work):
+    """With the Python of the system: GStreamer has its module there."""
+    import gi
+    gi.require_version('GstRtspServer', '1.0')
+    from gi.repository import GLib, Gst, GstRtspServer
+    Gst.init(None)
+    server, factory = GstRtspServer.RTSPServer(), GstRtspServer.RTSPMediaFactory()
+    server.set_address(HOME)
+    server.set_service(str(CAMERA))
+    factory.set_launch('( videotestsrc is-live=true ! video/x-raw,width=320,height=240,framerate=25/1 ! vp8enc deadline=1 '
+                       '! rtpvp8pay name=pay0 pt=96 )')
+    server.get_mount_points().add_factory('/film', factory)
+    server.attach(None)
+    GLib.MainLoop().run()
 
 
 def lamp(work):
@@ -271,7 +287,7 @@ class Errands:
 
     def _watch(self, kind):
         text = run('ffmpeg', '-hide_banner', '-rtsp_transport', kind, '-timeout', '6000000', '-i',
-                   f'rtsp://{HOME}:{CAMERA}/film.mkv', '-t', '1', '-f', 'null', '-', check=False, seconds=40)
+                   f'rtsp://{HOME}:{CAMERA}/film', '-t', '1', '-f', 'null', '-', check=False, seconds=40)
         found = re.findall(r'frame=\s*(\d+)', text)
         return bool(found) and int(found[-1]) > 5
 
@@ -397,9 +413,7 @@ def cable():
 
 
 def material(work):
-    """A film, a tone and a certificate for the receiver."""
-    run('ffmpeg', '-hide_banner', '-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=25', '-t', '20', '-c:v', 'libx264', '-g', '25',
-        '-pix_fmt', 'yuv420p', work / 'film.mkv')
+    """A tone and a certificate for the receiver."""
     run('ffmpeg', '-hide_banner', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=44100', '-t', '3', '-ac', '2', work / 'tone.wav')
     run('openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=cast', '-days', '2', '-keyout', work / 'key.pem', '-out', work / 'crt.pem')
     (work / 'cast.pem').write_text((work / 'crt.pem').read_text() + (work / 'key.pem').read_text())
@@ -439,10 +453,10 @@ def all_of_it():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    for name in ('home', 'computer', 'lamp', 'cast'):
+    for name in ('home', 'computer', 'camera', 'lamp', 'cast'):
         parser.add_argument('--' + name, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
-    for name, work in (('home', home), ('computer', computer), ('lamp', lamp), ('cast', send_cast)):
+    for name, work in (('home', home), ('computer', computer), ('camera', camera), ('lamp', lamp), ('cast', send_cast)):
         if value := getattr(args, name):
             try:
                 disposable(('linux',))
