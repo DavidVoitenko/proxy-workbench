@@ -1476,7 +1476,7 @@ After Wi-Fi sign-in, the [recovery panel](../vpn/vpn-wake.md#recovering-an-inter
 
 [Desktop notices route loss](../vpn/vpn-wake.md#events-and-limits) even with the browser closed. Review delivery again when the network returns.
 
-On Linux with NetworkManager, set `PROXY_WORKBENCH_HOST_VPN=1` before launch to enable [temporary WireGuard profiles](../vpn/wireguard-profile.md#временный-wireguard-в-desktop-linux) in **Gateway**. Confirming a connection can change system routes and DNS.
+On Linux with NetworkManager, set `PROXY_WORKBENCH_HOST_VPN=1` before launch to enable [temporary WireGuard profiles](../vpn/wireguard-profile.md#temporary-wireguard-in-desktop-linux) in **Gateway**. Confirming a connection can change system routes and DNS.
 
 Open **Sources → VPN setup** and create an HTTPS invitation. To [include your screenshots](../phone/device-invite.md#invitation-pictures), attach them before sharing the link. The first person to activate the invitation receives the images.
 

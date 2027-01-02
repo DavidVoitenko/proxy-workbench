@@ -1476,7 +1476,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 [Desktop отслеживает потерю маршрута](../vpn/vpn-wake.md#events-and-limits) и без открытой вкладки. После возврата сети заново подтвердите выдачу ссылки.
 
-В Linux с NetworkManager можно включить [временный WireGuard](../vpn/wireguard-profile.md#временный-wireguard-в-desktop-linux) в разделе «Шлюз». Задайте `PROXY_WORKBENCH_HOST_VPN=1` до запуска. Подтверждение подключения может изменить маршруты и DNS всего компьютера.
+В Linux с NetworkManager можно включить [временный WireGuard](../vpn/wireguard-profile.ru.md#временный-wireguard-в-desktop-linux) в разделе «Шлюз». Задайте `PROXY_WORKBENCH_HOST_VPN=1` до запуска. Подтверждение подключения может изменить маршруты и DNS всего компьютера.
 
 В разделе «Источники» откройте настройку VPN и создайте приглашение по HTTPS. Чтобы [показать свои снимки на телефоне](../phone/device-invite.md#invitation-pictures), приложите их до передачи ссылки. Их увидит первый получатель, активировавший приглашение.
 
