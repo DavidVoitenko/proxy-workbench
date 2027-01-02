@@ -237,7 +237,7 @@ def may_choose(service):
     connection = service.connection
     settings = connection.settings
     return not (connection.session is None or settings.get('chain') or settings.get('pairs') or settings.get('without_server')
-                or settings.get('game_mode') or settings.get('strategy') == 'manual' or service._chosen_order(settings)
+                or settings.get('game_mode') or settings.get('two_paths') or settings.get('strategy') == 'manual' or service._chosen_order(settings)
                 or settings.get('shield', 'one') != 'one' or service.options()['shield'] != 'one'
                 or service.promise.options()['shield'] != 'one' or service.private.get('selected'))
 
@@ -378,57 +378,78 @@ class Chosen:
     """What is known about the choice of the person for the running connection. The page shows it, see `view`."""
 
     def __init__(self):
-        self.forget()
         self.task = None
+        self.forget()
 
     def forget(self):
         self.name = self.session = self.found = None
-        self.at, self.busy = float('-inf'), False
+        self.at, self.busy, self.vain = float('-inf'), None, 0      # `busy` is the comparison that runs, if any.
 
     def old(self, name, session):
         return self.name != name or self.session is not session
 
     def tick(self, service):
-        """Once a second while a server works, from `Truth.tick`. One thing at a time, and never two at once."""
+        """Once a second while a server works, from `Truth.tick`. One thing at a time."""
         if (self.task is None or self.task.done()) and (work := due(service)) is not None:
             async def quiet():
                 with suppress(UnblockError):        # Nobody has pressed anything, so nobody waits for an answer.
                     await work
             self.task = asyncio.ensure_future(quiet())
 
-    def due(self, service, session, name):
-        """Whether the servers have to be compared: once for each connection, and later only when the one in use does not fit."""
+    def next(self, service, session, name):
+        """What the choice needs now: `compare`, `move` or None. The servers are compared once for each connection, and
+        later only when the one in use does not fit."""
         if name == DEFAULT or self.busy or service.auto.active or not service.connection.steady() or session.state()['current'] is None:
-            return False
-        if self.old(name, session) or self.found is None:
-            return True
-        waited = time.monotonic() - self.at
-        if self.found['note'] == 'changed':
-            return waited > 5
-        fits = ((session.state()['current'] or {}).get('id')) in self.found['ranks']
-        return not fits and waited > (AGAIN_VIDEO if name == 'video' else AGAIN)
+            return None
+        if self.old(name, session):
+            return 'compare'
+        waited, note = time.monotonic() - self.at, self.found['note'] if self.found else 'changed'
+        if note == 'talking':
+            return 'move' if waited > 30 else None      # The servers are known. Only the talk has to end.
+        if note in ('held', 'listed', 'metered'):       # To look whether that is still so costs nothing.
+            return 'compare' if waited > 5 else None
+        long = AGAIN_VIDEO if name == 'video' else AGAIN
+        if note == 'changed':                           # It may have loaded something already, so the pauses grow.
+            return 'compare' if waited > min(5 * 4 ** max(0, self.vain - 1), long) else None
+        return 'compare' if session.state()['current']['id'] not in self.found['ranks'] and waited > long else None
 
 
 async def apply(service, name, *, pressed=False):
     """Compare the servers for `name` and let the best one carry the traffic. Nobody who talks or plays is cut off."""
     chosen, session = service.truth.chosen, service.connection.session
-    chosen.name, chosen.session, chosen.busy, chosen.at = name, session, True, time.monotonic()
+    if chosen.old(name, session):
+        chosen.forget()
+    mine = chosen.busy = object()
+    chosen.name, chosen.session, chosen.at = name, session, time.monotonic()
+    found = None
     try:
         found = await evaluate(service, name)
-        if service.connection.session is not session or current(service) != name:
+        if service.connection.session is not session or chosen.busy is not mine or session is None:
             return None                             # The person has done something else meanwhile.
-        moved = False
         if found['best'] and not pressed and await service.truth.talking():
             found = dict(found, note='talking')
-        elif session is not None:
-            before = (session.state()['current'] or {}).get('id')
-            if found['note'] not in ('held', 'changed') and may_choose(service):
-                await blocking(session.prefer, found['ranks'])
-            moved = (session.state()['current'] or {}).get('id') != before
-        chosen.found, chosen.at = found, time.monotonic()
-        return dict(found, moved=moved)
+        return dict(found, moved=await _move(service, session, found))
     finally:
-        chosen.busy = False
+        if chosen.busy is mine:
+            chosen.busy, chosen.at = None, time.monotonic()
+            chosen.vain = chosen.vain + 1 if found is None or found['note'] == 'changed' else 0
+            if found is not None:
+                chosen.found = found
+
+
+async def _move(service, session, found):
+    """Whether another server carries the traffic now."""
+    if found['note'] in ('held', 'changed', 'talking') or not may_choose(service):
+        return False
+    return await blocking(session.prefer, found['ranks'])
+
+
+async def _after_the_talk(service):
+    chosen, session = service.truth.chosen, service.connection.session
+    found, chosen.at = chosen.found, time.monotonic()
+    if not await service.truth.talking() and chosen.found is found and chosen.session is session:
+        chosen.found = found = dict(found, note=None)
+        await _move(service, session, found)
 
 
 def view(service):
@@ -437,7 +458,7 @@ def view(service):
     row = dict(purpose=name, busy=False, matched=None, note=None, numbers=None, faster_auto=service.private.get('faster_auto') is True)
     if session is None or name == DEFAULT or chosen.old(name, session):
         return row
-    row['busy'] = chosen.busy
+    row['busy'] = chosen.busy is not None
     if chosen.found is not None:
         here = (session.state()['current'] or {}).get('id')
         row.update(note=chosen.found['note'], numbers=chosen.found['metrics'].get(here),
@@ -516,8 +537,8 @@ def due(service):
     session, name = service.connection.session, current(service)
     if session is None:
         return None
-    if service.truth.chosen.due(service, session, name):
-        return apply(service, name)
+    if (wanted := service.truth.chosen.next(service, session, name)) is not None:
+        return apply(service, name) if wanted == 'compare' else _after_the_talk(service)
     if service.private.get('faster_auto') is True and faster_view(service) is not None:
         return take_faster(service, pressed=False)
     return None

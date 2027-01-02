@@ -236,7 +236,7 @@ class OfferTests(unittest.TestCase):
 
     def test_nobody_is_disturbed(self):
         """A talk, a game, a fixed server, two servers in a row, and a network where megabytes cost."""
-        for state in (dict(talk=True), dict(options=dict(game_mode=True)), dict(chosen='key'), dict(metered=True), dict(state='no_node'),
+        for state in (dict(talk=True), dict(options=dict(game_mode=True)), dict(options=dict(two_paths=True)), dict(chosen='key'), dict(metered=True), dict(state='no_node'),
                       dict(options=dict(chain=('a',))), dict(options=dict(pairs=('a:b',))), dict(options=dict(proving='x'))):
             with self.subTest(state):
                 session = Session(dict(slow=400, best=20000), **state)
@@ -251,6 +251,12 @@ class OfferTests(unittest.TestCase):
             return found
         session.beside = and_then_a_call
         self.assertIsNone(session.watch())
+
+    def test_only_servers_that_suit_are_offered(self):
+        session = Session(dict(slow=400, other=5000, best=20000))
+        session._places = {session.nodes[name].key[:16]: 1 for name in ('slow', 'other')}
+        self.assertEqual(session.watch()['name'], 'other')
+        self.assertEqual(session.visits, [['slow', 'other']])
 
     def test_an_offer_ends(self):
         session = Session(dict(slow=400, best=20000))

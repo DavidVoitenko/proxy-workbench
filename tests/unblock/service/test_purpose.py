@@ -303,13 +303,26 @@ class ChoiceTests(base.Case):
         self.assertEqual(self.page()['matched'], None)
         self.assertEqual(self.job('purpose.apply', purpose='calls')['result']['matched'], True, 'a few questions cost nothing')
 
+    def later(self, seconds):
+        """The clock of the choice goes on by so many seconds."""
+        self.service.truth.chosen.at -= seconds
+
     def test_a_talk_is_not_cut_by_a_new_connection(self):
         self.talks = True
         self.ok('purpose.set', purpose='calls')
         session = self.connect()
         until(lambda: self.page()['note'] == 'talking')
         self.assertEqual((session.places, self.name() != 'C'), ([], True))
-        self.assertEqual(self.job('purpose.apply', purpose='calls')['result']['moved'], True, 'but a press is a press')
+        self.later(31)
+        time.sleep(2.5)
+        self.assertEqual((session.places, self.page()['note']), ([], 'talking'))
+        self.talks = False
+        self.later(31)
+        until(lambda: self.name() == 'C')
+        self.assertEqual(len(session.visits), 1, 'the servers were known already')
+        self.talks = True
+        self.ok('purpose.set', purpose='games')
+        self.assertEqual(self.job('purpose.apply', purpose='video')['result']['moved'], True, 'but a press is a press')
 
     def test_a_forbidden_country_never_gets_the_traffic(self):
         self.service.exits.lately = lambda node: SimpleNamespace(country={'A': 'DE', 'B': 'DE', 'C': 'FR'}[node.name])
@@ -332,10 +345,43 @@ class ChoiceTests(base.Case):
         self.assertEqual((result['state'], asked, session.visits[-1]), ('done', [True], ['A', 'B']), result)
 
     def test_the_connection_changes_meanwhile(self):
-        session = self.connect()
-        session.beside = lambda *args: None
+        session, asked = self.connect(), []
+        session.beside = lambda *args: asked.append(1)
         self.assertEqual(self.job('purpose.apply', purpose='calls')['result']['note'], 'changed')
         self.assertEqual(session.places, [])
+        chosen = self.service.truth.chosen
+        for vain, pause in ((1, 5), (2, 20), (3, 80), (4, 320), (9, 900)):      # It may have loaded something each time.
+            chosen.vain = vain
+            for later, wanted in ((pause - 1, None), (pause + 1, 'compare')):
+                with mock.patch.object(service_purpose.time, 'monotonic', lambda now=chosen.at: now + later):
+                    self.assertEqual(chosen.next(self.service, session, 'calls'), wanted, (vain, later))
+        chosen.vain = 1
+        self.later(6)
+        until(lambda: len(asked) == 2)
+        until(lambda: chosen.vain == 2)
+
+    def test_what_held_the_server_ends(self):
+        session = self.connect()
+        ident = next(row['id'] for row in self.ok('state')['nodes'] if row['name'] == 'A')
+        self.ok('select', id=ident)
+        until(lambda: session.chosen)
+        self.job('purpose.apply', purpose='calls')
+        self.service.private.set(selected=None)
+        session.select(None)
+        self.later(6)
+        until(lambda: self.name() == 'C')
+        self.assertEqual(self.page()['matched'], True)
+
+    def test_an_error_is_not_repeated_every_second(self):
+        session, asked = self.connect(), []
+
+        def broken(*args):
+            asked.append(1)
+            raise UnblockError('controller_failed')
+        session.beside = broken
+        self.assertEqual(self.job('purpose.apply', purpose='calls')['code'], 'controller_failed')
+        time.sleep(2.5)
+        self.assertEqual((len(asked), self.page()['busy'], self.page()['matched']), (1, False, None))
 
     def test_only_known_choices(self):
         for wrong in ('downloads', 5, None):
@@ -347,10 +393,10 @@ class ChoiceTests(base.Case):
         session = self.connect()
         self.job('purpose.apply', purpose='calls')
         chosen = self.service.truth.chosen
-        for later, fits, again in ((10, False, False), (901, False, True), (90000, True, False)):
+        for later, fits, again in ((10, False, None), (901, False, 'compare'), (90000, True, None)):
             session.now = next(node for node in session.nodes if node.name == ('C' if fits else 'A'))
             with mock.patch.object(service_purpose.time, 'monotonic', lambda now=chosen.at: now + later):
-                self.assertIs(chosen.due(self.service, session, 'calls'), again, (later, fits))
+                self.assertEqual(chosen.next(self.service, session, 'calls'), again, (later, fits))
 
     def test_a_faster_server(self):
         session = self.connect()
@@ -382,12 +428,12 @@ class ChoiceTests(base.Case):
     def test_a_faster_server_that_is_not_allowed_any_more(self):
         session = self.connect()
         ids = {node.name: node.key[:16] for node in session.nodes}
-        before = self.name()
         session.offer = dict(id=ids['C'], name='C', current_kbps=900, spare_kbps=9000)
-        self.service.exits.lately = lambda node: SimpleNamespace(country='FR')
+        self.service.exits.lately = lambda node: SimpleNamespace(country={'C': 'FR'}.get(node.name, 'DE'))
         self.ok('save_options', avoid_countries=['FR'])
         self.assertEqual(self.job('faster.switch')['code'], 'no_working_node')
-        self.assertEqual((self.name(), session.offer), (before, None))
+        self.assertNotEqual(self.name(), 'C')
+        self.assertIsNone(session.offer)
 
 
 if __name__ == '__main__':

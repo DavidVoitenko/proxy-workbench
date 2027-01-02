@@ -80,7 +80,7 @@ class Faster:
         """Never with a server that the person has fixed, where several have to work together, and where every megabyte costs."""
         options = self._options
         return (self._state == 'on' and not self._chosen and not self._manual() and self._metered is not True
-                and not any(getattr(options, name, None) for name in ('game_mode', 'chain', 'pairs', 'proving'))
+                and not any(getattr(options, name, None) for name in ('game_mode', 'two_paths', 'chain', 'pairs', 'proving'))
                 and not self._sealed_keys())
 
     def _watch_download(self, core, down):
@@ -107,8 +107,9 @@ class Faster:
                 self._compare_at = time.monotonic() + AFTER_TALK
                 return
             self._compare_at, self._pause = time.monotonic() + self._pause, min(2 * self._pause, LONGEST)
-            spares = [other for other in self._others(node.name).values()
-                      if other.key != node.key and self.permitted(other, self._options)][:SPARES]
+            # Who has said what the VPN is for gets no offer of a server that does not suit that.
+            spares = [other for other in self._others(node.name).values() if other.key != node.key and self.permitted(
+                other, self._options) and (not self._places or other.key[:16] in self._places)][:SPARES]
             found = self._samples([node, *spares]) if spares else None
             if not found or self._current != node.name or not self._may_compare():
                 return
