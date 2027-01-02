@@ -43,6 +43,11 @@ class Files(unittest.TestCase):
             self.assertIn('javascript', reply.headers['content-type'])
             self.assertIn('no-cache', reply.headers['cache-control'])
 
+    def test_an_installed_program_has_both_files(self):
+        listed = (ROOT / 'pyproject.toml').read_text('utf-8')
+        for name in ('program-closed-worker', 'program-closed-page'):
+            self.assertIn(f'"ui/{name}.js"', listed)
+
     def test_the_program_signs_its_answers_with_the_name_that_the_page_waits_for(self):
         reply = self.server.client.head('/')
         self.assertTrue(reply.headers['server'].startswith('ProxyWorkbench/'))
