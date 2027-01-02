@@ -555,7 +555,7 @@ class Actions(fixture.Case):
         self.assertNotIn('door_open', self.codes())
         self.service.save_options(dict(shield='two'))
         self.assertTrue(self.tool()['running'])
-        self.assertEqual((self.tool()['asks'], self.codes()[-1]), (True, 'door_open'))
+        self.assertEqual((self.tool()['asks'], self.tool()['closes'], self.codes()[-1]), (True, True, 'door_open'))
         self.service.save_options(dict(country='DE'))           # Another choice is no reason to say it again.
         self.assertEqual(self.codes().count('door_open'), 1)
         self.service.loop.run(self.service.drop('homeexit'))
@@ -585,7 +585,8 @@ class Actions(fixture.Case):
         self.service.loop.run(self.service.drop('homeexit'))
         with patch.object(home_exit_actions, '_AGAIN', (0, 0)):
             self.service.loop.run(home_exit_actions.come_back(self.service))
-        self.assertEqual((self.tool()['running'], self.tool()['asks']), (True, True))
+        # It would open again after the next restart too, so the window must not promise that it stays closed.
+        self.assertEqual((self.tool()['running'], self.tool()['asks'], self.tool()['closes']), (True, True, False))
 
     def test_sharing_takes_the_same_way_after_the_check(self):
         self.assertEqual(self.ok('sharing.way'), dict(ok=True, on=False, own='', next=None, open=False))
@@ -714,9 +715,12 @@ class Window(unittest.TestCase):
 
   // A wish that came later: the door is open, the window says so and can close it.
   assert.equal(part('question').hidden, true);
-  home = {...home, asks: true};
+  home = {...home, asks: true, closes: false};
   page.render();
   assert.deepEqual(part('question').words(), ['homeexit.openLater', 'homeexit.leaveOpen', 'turnOff']);
+  home = {...home, closes: true};
+  page.render();
+  assert.deepEqual(part('question').words(), ['homeexit.openLater homeexit.openCloses', 'homeexit.leaveOpen', 'turnOff']);
   await press(part('question'), 'homeexit.leaveOpen');
   assert.ok(calls.some(([action, fields]) => action === 'homeexit.answer' && fields.open === true));
   await press(part('question'), 'turnOff');

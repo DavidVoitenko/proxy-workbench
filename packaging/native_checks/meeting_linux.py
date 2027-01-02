@@ -287,6 +287,23 @@ def traveller(data, link, seconds, path):
     print(json.dumps(dict(seen=answer, seconds=round(time.monotonic() - begun, 1))))
 
 
+def program(data, link):
+    """The same guest with our own program instead of a bare core: its document, its names, its check of the server and its port."""
+    from proxy_workbench.unblock.connection.runtime import Session
+    from proxy_workbench.unblock.nodes import links
+    from proxy_workbench.unblock.nodes.profile import Options
+
+    names, page = Path('/etc/resolv.conf').read_text().split()[1], 'http://site.example.org/'
+    session, begun, seen = Session(Path(data), kill_switch=True, transferable=False), time.monotonic(), ''
+    try:
+        state = session.start([links.parse_link(link)], Options(test_url=page, direct_dns=(names,)))
+        if state['state'] == 'on':
+            seen = run('curl', '-s', '-m', '12', '-x', f'socks5h://127.0.0.1:{state["port"]}', page, check=False)
+    finally:
+        session.stop()
+    print(json.dumps(dict(seen=seen, state=state['state'], code=state['code'], seconds=round(time.monotonic() - begun, 1))))
+
+
 def reason(link):
     """What the guest's own program says about his network and the home."""
     from proxy_workbench.unblock.nodes import links
@@ -294,7 +311,8 @@ def reason(link):
     print(json.dumps(meeting.why(links.parse_link(link))))
 
 
-ROLES = {'--meeting-net': internet, '--meeting-home': home, '--meeting-traveller': traveller, '--meeting-why': reason}
+ROLES = {'--meeting-net': internet, '--meeting-home': home, '--meeting-traveller': traveller, '--meeting-program': program,
+         '--meeting-why': reason}
 
 
 # The check ----------------------------------------------------------------------------
@@ -336,6 +354,9 @@ class Stage:
     def visit(self, link, seconds=40, path=''):
         return json.loads(self.role(AWAY, '--meeting-traveller', self.data, link, seconds, path).communicate(timeout=seconds + 60)[0])
 
+    def connect(self, link):
+        return json.loads(self.role(AWAY, '--meeting-program', self.data, link).communicate(timeout=120)[0])
+
     def why(self, link):
         return json.loads(self.role(AWAY, '--meeting-why', link).communicate(timeout=60)[0])
 
@@ -366,7 +387,9 @@ def check(script, data, router):
                 assert 'link' in first, (name, first)
                 met = stage.visit(first['link'])
                 assert met['seen'] == expected, (name, met, stage.tell('state'))
-                found[name] = dict(start=first['seconds'], page=met['seconds'])
+                own = stage.connect(first['link'])
+                assert own['seen'] == expected, (name, 'the program of the guest did not get in', own, stage.tell('state'))
+                found[name] = dict(start=first['seconds'], page=met['seconds'], program=own['seconds'])
                 print(name, found[name], flush=True)
                 if name != 'only IPv6':
                     laptop = stage.tell('add')

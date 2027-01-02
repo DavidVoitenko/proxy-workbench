@@ -121,8 +121,9 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
   /** The same choice after the fact: the wish came later, or the computer has started again. */
   function drawQuestion(home) {
     const waits = !home.running && home.waiting && saved?.asks, kind = home.running && home.asks ? 'openLater' : waits ? 'openWaits' : '';
-    if (questioned === lang + kind) return;
-    questioned = lang + kind;
+    const words = [kind, kind === 'openLater' && home.closes && 'openCloses'].filter(Boolean);
+    if (questioned === lang + words) return;
+    questioned = lang + words;
     part('question').hidden = !kind;
     if (!kind) return part('question').replaceChildren();
     const actions = node('div', 'ob-actions');
@@ -130,7 +131,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       await task('homeexit.answer', {open: true});
       await remember();
     })), button(waits ? 'homeexit.leaveClosed' : 'turnOff', turnOff));
-    part('question').replaceChildren(node('p', '', text(kind)), actions);
+    part('question').replaceChildren(node('p', '', words.map(key => text(key)).join(' ')), actions);
   }
   click('start', () => work('homeexit', async () => {
     const offer = confirm;

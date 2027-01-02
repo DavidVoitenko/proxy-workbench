@@ -87,7 +87,7 @@ Then open **I have a meeting point of my own** in the same block and enter `YOUR
 
 With **Always hide my address** or double protection on, the app asks before it opens the exit and names who will see the address of your home. Choose **Open anyway** or **Leave closed**. Everything else on the computer stays protected as before.
 
-Your answer is remembered for this exit, so it comes back after a power cut. If you turn the protection on later, an open exit stays open, and the window says so and lets you close it. Without an answer it stays closed after the next restart.
+Your answer is remembered for this exit, so it comes back after a power cut. If you turn the protection on later, an open exit stays open, and the window says so and lets you close it. Without an answer it stays closed after the next restart. An exit that you turned on in an earlier version opens as before until you answer.
 
 ### When the address of your home changes
 

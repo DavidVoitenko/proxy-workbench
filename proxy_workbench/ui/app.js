@@ -9733,7 +9733,8 @@ const messages = {
     'workspace.unblock.homeexit.openAnyway': "Open anyway",
     'workspace.unblock.homeexit.leaveClosed': "Leave closed",
     'workspace.unblock.homeexit.leaveOpen': "Leave it open",
-    'workspace.unblock.homeexit.openLater': "You have chosen to hide your address, but this exit is open: your devices and the sites they open see the address of your home. Without an answer it will stay closed after the next restart.",
+    'workspace.unblock.homeexit.openLater': "You have chosen to hide your address, but this exit is open: your devices and the sites they open see the address of your home.",
+    'workspace.unblock.homeexit.openCloses': "Without an answer it will stay closed after the next restart.",
     'workspace.unblock.homeexit.openWaits': "The exit has not opened after the restart, because you have chosen to hide your address. If you open it, your devices and the sites they open will see the address of your home.",
     'workspace.unblock.homeexit.openKnown': "Your address is hidden, but not in this exit. You have allowed that.",
     'workspace.unblock.help.addressOpen': "You have chosen to hide your address. Your guests and the sites they open will see it.",
@@ -9746,7 +9747,7 @@ const messages = {
     'workspace.unblock.meeting.own': "I have a meeting point of my own",
     'workspace.unblock.meeting.address': "Its address",
     'workspace.unblock.meeting.token': "Its key",
-    'workspace.unblock.meeting.ownHint': "For example, meet.example.org:8443. Only over HTTPS. If you leave the key empty, the saved one is used.",
+    'workspace.unblock.meeting.ownHint': "For example, meet.example.org:8443. Only over HTTPS. If you leave the key empty, the saved one is used. The key goes into every code, so do not use one that opens anything else.",
     'workspace.unblock.meeting.check': "Check this way",
     'workspace.unblock.meeting.checkHint': "The app asks these servers and opens nothing yet.",
     'workspace.unblock.meeting.next': "The next step is the form above: press “See what will change”. Guests will come through {host}.",
@@ -22086,7 +22087,8 @@ const messages = {
     'workspace.unblock.homeexit.openAnyway': "Всё равно открыть",
     'workspace.unblock.homeexit.leaveClosed': "Оставить закрытым",
     'workspace.unblock.homeexit.leaveOpen': "Оставить открытым",
-    'workspace.unblock.homeexit.openLater': "Вы выбрали скрывать свой адрес, но этот выход открыт: ваши устройства и сайты, которые они открывают, видят адрес вашего дома. Без ответа после следующего перезапуска он останется закрытым.",
+    'workspace.unblock.homeexit.openLater': "Вы выбрали скрывать свой адрес, но этот выход открыт: ваши устройства и сайты, которые они открывают, видят адрес вашего дома.",
+    'workspace.unblock.homeexit.openCloses': "Без ответа после следующего перезапуска он останется закрытым.",
     'workspace.unblock.homeexit.openWaits': "После перезапуска выход не открылся: вы выбрали скрывать свой адрес. Если открыть его, ваши устройства и сайты, которые они открывают, увидят адрес вашего дома.",
     'workspace.unblock.homeexit.openKnown': "Ваш адрес скрыт, но не в этом выходе. Вы это разрешили.",
     'workspace.unblock.help.addressOpen': "Вы выбрали скрывать свой адрес. Ваши гости и сайты, которые они открывают, его увидят.",
@@ -22099,7 +22101,7 @@ const messages = {
     'workspace.unblock.meeting.own': "У меня есть своя точка встречи",
     'workspace.unblock.meeting.address': "Её адрес",
     'workspace.unblock.meeting.token': "Её ключ",
-    'workspace.unblock.meeting.ownHint': "Например, meet.example.org:8443. Только по HTTPS. Если оставить ключ пустым, возьмётся сохранённый.",
+    'workspace.unblock.meeting.ownHint': "Например, meet.example.org:8443. Только по HTTPS. Если оставить ключ пустым, возьмётся сохранённый. Ключ попадёт в каждый код, поэтому не берите тот, который открывает что-то ещё.",
     'workspace.unblock.meeting.check': "Проверить этот путь",
     'workspace.unblock.meeting.checkHint': "Программа спросит эти серверы и пока ничего не откроет.",
     'workspace.unblock.meeting.next': "Дальше форма выше: нажмите «Посмотреть, что изменится». Гости будут входить через {host}.",
@@ -29243,8 +29245,9 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
   /** The same choice after the fact: the wish came later, or the computer has started again. */
   function drawQuestion(home) {
     const waits = !home.running && home.waiting && saved?.asks, kind = home.running && home.asks ? 'openLater' : waits ? 'openWaits' : '';
-    if (questioned === lang + kind) return;
-    questioned = lang + kind;
+    const words = [kind, kind === 'openLater' && home.closes && 'openCloses'].filter(Boolean);
+    if (questioned === lang + words) return;
+    questioned = lang + words;
     part('question').hidden = !kind;
     if (!kind) return part('question').replaceChildren();
     const actions = node('div', 'ob-actions');
@@ -29252,7 +29255,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       await task('homeexit.answer', {open: true});
       await remember();
     })), button(waits ? 'homeexit.leaveClosed' : 'turnOff', turnOff));
-    part('question').replaceChildren(node('p', '', text(kind)), actions);
+    part('question').replaceChildren(node('p', '', words.map(key => text(key)).join(' ')), actions);
   }
   click('start', () => work('homeexit', async () => {
     const offer = confirm;

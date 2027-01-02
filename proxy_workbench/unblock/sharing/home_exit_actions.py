@@ -31,7 +31,8 @@ def _own_vpn(service):
 
 def _tool(service, home):
     def view():
-        shown = dict(home.view(), asks=meeting_actions.unanswered(service), hidden=meeting_actions.conflict(service))
+        shown = dict(home.view(), asks=meeting_actions.unanswered(service), closes=meeting_actions.stays_closed(service),
+                     hidden=meeting_actions.conflict(service))
         return {**shown, 'vpn': True} if _own_vpn(service) else shown
 
     async def close():

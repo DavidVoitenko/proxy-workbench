@@ -33,7 +33,7 @@ def keep_answer(service, agree):
 
 
 def stays_closed(service):
-    """Whether the way home waits for an answer and not for the network."""
+    """Whether the way home waits for an answer and not for the network, or will do so after the next start."""
     return conflict(service) and service.private.get(ANSWER) is False
 
 
