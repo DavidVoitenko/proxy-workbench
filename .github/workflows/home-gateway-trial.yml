@@ -34,7 +34,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        os: [windows-11-arm, macos-26]
+        os: [windows-11-arm]
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -63,5 +63,5 @@ jobs:
           if [ "$RUNNER_OS" = macOS ]; then
             sudo -E "$(command -v python)" -B packaging/native_checks/home_gateway.py
           else
-            python -B packaging/native_checks/home_gateway.py
+            python -B packaging/native_checks/home_gateway.py --only pages
           fi

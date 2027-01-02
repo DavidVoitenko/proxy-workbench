@@ -39,7 +39,8 @@ the question of the system.
 ## What it does not protect from
 
 The border is the account. Any program of the same person can turn this VPN on without a question, lead the computer through a server of
-its own or keep it offline while that program runs. It gets no other power: no file, no program and no other account. The window and the
+its own or keep it offline while that program runs. It can also let up to eight devices of the home network send their packets into that
+VPN, and only while the VPN works, see `elevated_home.py`. It gets no other power: no file, no program and no other account. The window and the
 guide say this before the yes.
 
 ## How it is checked

@@ -584,8 +584,13 @@ def check_pages(authority, neighbours, before):
             other = second.Device(neighbours, second.OTHER, second.OWN)
             if sys.platform == 'win32' and named.find(SERVICE, 3) is None:
                 say('the firewall of Windows keeps the device out until a person allows incoming connections')
-                whole.powershell(f"New-NetFirewallRule -DisplayName '{LABEL}' -Direction Inbound -Action Allow "
-                                 f"-Program '{Path(sys.executable).resolve()}' | Out-Null")
+                # Where nobody sees the question, Windows 11 writes a refusal down by itself. A yes takes its place.
+                program = Path(sys.executable).resolve()
+                whole.powershell(f"Get-NetFirewallApplicationFilter -Program '{program}' -ErrorAction SilentlyContinue | "
+                                 "Get-NetFirewallRule | Where-Object Action -eq Block | Remove-NetFirewallRule; "
+                                 f"New-NetFirewallRule -DisplayName '{LABEL}' -Direction Inbound -Action Allow "
+                                 f"-Program '{program}' | Out-Null")
+                wait(lambda: named.find(SERVICE, 3), 'not_let_in_after_a_yes', 60)
             require(named.find(SERVICE) == second.OWN, 'pages_dns')
             require(named.page(SERVICE, second.OWN) == ANSWER, 'pages_http')
             require(named.find(SERVICE) == second.OWN, 'pages_dns')
@@ -636,7 +641,7 @@ def wintun(binary, work):
     raise CheckFailed('wintun_not_found')
 
 
-def run():
+def run(only=None):
     from proxy_workbench.unblock.connection import elevated, elevated_home
     faulthandler.dump_traceback_later(200, repeat=True)
     require(elevated.administrator(), 'administrator_required')
@@ -656,17 +661,21 @@ def run():
         rows = nodes(exit_.port, exit_.password)
         check_watcher(named)
         restored(before, 'control_left_something')
-        check_everything(data, rows, exit_, named, other, before, False)
-        check_everything(data, rows, exit_, named, other, before, True)
-        check_killed(data, rows, exit_, named, before, 'application')
-        check_killed(data, rows, exit_, named, before, 'administrator')
-        check_card(data, authority, named, other, before)
-        check_pages(authority, neighbours, before)
+        if only in (None, 'everything'):
+            check_everything(data, rows, exit_, named, other, before, False)
+            check_everything(data, rows, exit_, named, other, before, True)
+            check_killed(data, rows, exit_, named, before, 'application')
+            check_killed(data, rows, exit_, named, before, 'administrator')
+        if only in (None, 'card'):
+            check_card(data, authority, named, other, before)
+        if only in (None, 'pages'):
+            check_pages(authority, neighbours, before)
     return dict(ok=True, platform=elevated.PLATFORM, version=version, second_device=type(cable).__name__, restored=True)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument('--only', choices=('everything', 'card', 'pages'), help='one part instead of all three')
     parser.add_argument('--application', help=argparse.SUPPRESS)
     parser.add_argument('--pages', type=int, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
@@ -679,7 +688,7 @@ def main(argv=None):
 
     def action():
         disposable(PLATFORMS)
-        return run()
+        return run(args.only)
 
     return split_tun.finish('A second device through this computer', action)
 
