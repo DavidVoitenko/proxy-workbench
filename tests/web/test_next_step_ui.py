@@ -61,7 +61,7 @@ class Page(unittest.TestCase):
 
     def test_a_source_that_failed_says_why_and_not_half_a_code(self):
         self.open('sources')
-        self.page.wait_for_function('typeof renderSources === "function"')
+        self.page.wait_for_function('() => typeof renderSources === "function" && Boolean(document.querySelector("#page-sources")?.classList.contains("active"))')
         text = self.page.evaluate("""() => {
           renderSources({sources: [
             {source: 1, rows: 0, complete: false, error: 'SOURCE_PRIVATE_DESTINATION'},
