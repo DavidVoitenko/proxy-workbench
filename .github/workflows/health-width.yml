@@ -15,7 +15,7 @@ jobs:
     strategy:
       max-parallel: 1
       matrix:
-        ref: [f5254a20698c5ec882e19025af07cf43050db7fb, new48/health]
+        ref: [f5254a20698c5ec882e19025af07cf43050db7fb, 43b3ac6008cac4bea0afe27ca4d01290bf4314a0, new48/health]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -31,16 +31,25 @@ jobs:
           import os, unittest
           os.environ['PROXY_WORKBENCH_TEST_CHROME'] = '1'
           from tests.unblock.servers.test_unblock_ui import Desktop
-          JS = '''() => { const out = []; for (const e of document.querySelectorAll('body *')) { const r = e.getBoundingClientRect();
-            if (r.width && r.right > 320.5 && r.right < 340) out.push([e.tagName, e.id, String(e.className).slice(0, 60), r.left, r.right, e.textContent.slice(0, 40)]); }
-            return [document.documentElement.scrollWidth, out.slice(0, 12)]; }'''
+          JS = '''() => { const r = e => { const b = document.querySelector(e).getBoundingClientRect(); return [b.left, b.right]; };
+            const p = getComputedStyle(document.querySelector('#page-unblock').parentElement);
+            return [document.documentElement.scrollWidth, innerWidth, document.documentElement.clientWidth, r('#ob-hero'), r('#page-unblock'), p.paddingLeft, p.transitionProperty.slice(0, 60),
+              getComputedStyle(document.querySelector('#ob-hero')).marginLeft, document.querySelector('[data-shell-layout]')?.dataset.shellLayout, document.getAnimations().length]; }'''
           class Take(Desktop):
               def runTest(self):
-                  try:
-                      self.test_places_countries_orders_regions_one_country_ban_pardon_and_how()
-                      print('WIDTH passed')
-                  except AssertionError as error:
-                      print('WIDTH', str(error)[:80], self.page.evaluate(JS))
+                  plain = self.assertLessEqual
+                  def watch(one, two, *rest):
+                      if two != 320:
+                          return plain(one, two, *rest)
+                      rows = []
+                      for _ in range(12):
+                          rows.append(self.page.evaluate(JS))
+                          self.page.wait_for_timeout(100)
+                      print('WIDTH first', one, 'then', [row[0] for row in rows])
+                      print('WIDTH at once', rows[0])
+                      print('WIDTH at last', rows[-1])
+                  self.assertLessEqual = watch
+                  self.test_places_countries_orders_regions_one_country_ban_pardon_and_how()
           unittest.TextTestRunner(verbosity=0).run(Take())
           X
-          python -B -W ignore width.py 2>&1 | tail -15
+          for turn in 1 2 3 4; do python -B -W ignore width.py 2>&1 | grep 'WIDTH\|Error'; done
