@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Домашний компьютер](docs/start/home-pc-remote.ru.md) и [Minecraft с другом](docs/start/minecraft-with-friend.ru.md) по одному приглашению.** Отправьте сообщение, и другой компьютер получит один ваш порт: экран, файлы или игру. Остальное закрыто, в выбранный час доступ закрывается сам, и видно, кто подключён. Мир Minecraft Java сам появляется у друга в игре. Proxy Workbench нужен на обоих компьютерах, а дом должен быть доступен снаружи.
+- **[Your home computer](docs/start/home-pc-remote.md) and [Minecraft with a friend](docs/start/minecraft-with-friend.md) by one invitation.** Send a message, and the other computer gets one port of yours: the screen, files or a game. Everything else stays closed, the access ends by itself at the hour you choose, and you see who is connected. A Minecraft Java world shows up in your friend’s game by itself. Both computers need Proxy Workbench, and your home has to be reachable from outside.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**
