@@ -1,5 +1,5 @@
 ---
-title: "All 1,453 functions"
+title: "All 1,454 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,453 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.7.0 includes 1,453 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.7.0 includes 1,454 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -1000,6 +1000,7 @@ Version 4.7.0 includes 1,453 functions. Everyday tasks come first, followed by a
 - [Remove the project link line everywhere](../development/project-sign.md). Removes the short project link line from phone pages, reports, and exported settings files.
 - [View app and third-party license terms](licences.md). Displays the app license terms, third-party libraries inside this exact copy, and opens the full texts.
 - [See who sees what](../start/is-it-safe.md). A living picture shows what the provider, the owner of the server and the site see in five cases.
+- [See what the program contacted](what-it-asks.md). Shows an in-memory live list of host names the program itself contacted since start, with the reason, count, and whether each went directly or via VPN. · `Internet → All ways and settings → What the program contacted`
 
 **A look from the phone**
 

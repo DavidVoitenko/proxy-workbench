@@ -1419,7 +1419,7 @@ Under **Results**, open **Regional redirect review (HAR)** and select [**Compare
 
 ### How safe are free servers and proxies?
 
-Strangers run them. The owner sees which sites you open, and can read and change pages without HTTPS. Sites and videos are fine, but open your bank, work, documents and anything with a password without a stranger's server. [How safe is it?](../start/is-it-safe.md) compares a free server, a free and a paid proxy, your own server and the way without a server. It also says what to do if you have already typed a password. The same page is in the app: **Internet → All ways and settings → How safe is it?**
+Strangers run them. The owner sees which sites you open, and can read and change pages without HTTPS. Sites and videos are fine, but open your bank, work, documents and anything with a password without a stranger's server. [How safe is it?](../start/is-it-safe.md) compares a free server, a free and a paid proxy, your own server and the way without a server. It also says what to do if you have already typed a password. The same page is in the app: **Internet → All ways and settings → How safe is it?** To see every host name the program itself has contacted since start, open **Internet → All ways and settings → What the program contacted** ([details](what-it-asks.md)).
 
 ### How do I filter by country offline?
 
