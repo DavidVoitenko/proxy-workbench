@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import contextlib
 from contextlib import closing
 from copy import deepcopy
 import datetime
 import hashlib
+import io
 import json
 from pathlib import Path
 import sqlite3
@@ -321,6 +323,22 @@ class GithubDatesTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(await self.refresh(raw))
         self.assertEqual(self.asked, 1)
         self.assertTrue(await self.refresh(raw, now=self.file.stat().st_mtime + abandoned.DATES_EVERY_S))
+
+    async def test_a_collection_asks_for_the_dates_unless_it_has_limits_of_its_own(self):
+        from proxy_workbench import __main__
+        own = self.data / 'list.txt'
+        own.write_text(ADDRESS + '\n', encoding='utf-8')
+        for options, asked in (((), 1), (('--collect-max-requests', '5'), 0), (('--collect-max-bytes', '5000'), 0)):
+            with (self.subTest(options=options), mock.patch.object(abandoned, 'refresh_github_dates') as refresh,
+                  contextlib.redirect_stdout(io.StringIO())):
+                arguments = ['collect', '--data', str(self.data / 'run'), '--no-sources', '--input', str(own),
+                             '--allow-private-endpoints', *options]
+                self.assertEqual(await asyncio.to_thread(__main__.main, arguments), 0)
+                self.assertEqual(refresh.await_count, asked)
+                if asked:
+                    folder, report = refresh.await_args.args
+                    self.assertEqual(folder, self.data / 'run')
+                    self.assertEqual(report['collection_size'], 1)
 
     async def test_a_bad_answer_keeps_the_last_table_and_never_stops_a_collection(self):
         raw = 'https://raw.githubusercontent.com/owner/list/main/http.txt'

@@ -812,7 +812,14 @@ def _dispatch(p, args, resources=None):
                 selected = selected[:args.top]
             # Even an empty selection must leave redirected output fail-closed.
             res = programs.render_program(args.format, selected)
-            print(res.content, end='' if res.content.endswith('\n') else '\n')
+            out = getattr(sys.stdout, 'buffer', None)
+            if out is None:
+                sys.stdout.write(res.content)
+            else:
+                # The same bytes as from the window: text mode would write other line ends on Windows.
+                sys.stdout.flush()
+                out.write(res.content.encode('utf-8'))
+                out.flush()
             if not res.included or res.skipped or res.verification == 'form_only':
                 print(tr(res.summary_ru, res.summary_en), file=sys.stderr)
             return 0 if res.included else 1
